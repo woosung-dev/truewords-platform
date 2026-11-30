@@ -331,6 +331,33 @@ describe("AI 목소리 재생", () => {
     expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:0");
   });
 
+  it("문장 사이에 멈췄다가 다음 문장을 받기 전에 이어 들으면 끝난 문장을 다시 재생하지 않는다", async () => {
+    let finish: (audio: VoiceAudio) => void = () => {};
+    vi.mocked(fetchVoiceAudio).mockImplementation(async (url: string) => {
+      if (url.includes("/c0/sentences/1"))
+        return new Promise<VoiceAudio>((resolve) => {
+          finish = resolve;
+        });
+      return audioOf(url, url.includes("/c0/") ? 2 : 1);
+    });
+    show();
+    await clickPlay();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(1));
+    const firstSrc = mp3Plays()[0].src;
+    act(() => {
+      mp3Plays()[0].element.dispatchEvent(new Event("ended"));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "일시정지" }));
+    fireEvent.click(screen.getByRole("button", { name: "이어 듣기" }));
+    // 아직 1번 문장을 받는 중 — 끝난 0번 문장을 다시 틀면 안 된다
+    expect(mp3Plays().filter((item) => item.src === firstSrc)).toHaveLength(1);
+
+    await act(async () => finish(audioOf("s1", 2)));
+    await waitFor(() => expect(mp3Plays()).toHaveLength(2));
+    expect(mp3Plays()[1].src).not.toBe(firstSrc);
+    expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:0");
+  });
+
   it("첫 합성을 기다리는 동안 재생 버튼이 로딩 상태다", async () => {
     let finish: (audio: VoiceAudio) => void = () => {};
     vi.mocked(fetchVoiceAudio).mockImplementationOnce(

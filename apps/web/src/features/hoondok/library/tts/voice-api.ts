@@ -53,22 +53,12 @@ async function errorCode(response: Response): Promise<string | null> {
 /** 요청 빈도 제한(429 RATE_LIMIT_EXCEEDED)에 걸리면 이만큼 기다렸다가 다시 받는다. 모임에서 한 IP 를 함께 쓸 때 잠깐 걸린다. */
 export const RATE_LIMIT_RETRY_MS = [600, 1500] as const;
 
-function wait(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        reject(signal.reason);
-      },
-      { once: true },
-    );
-  });
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /** 문장 mp3 를 받는다. 실패는 VoiceAudioError 로 이유를 구분한다 — 호출자가 브라우저 음성으로 돌아간다. */
-export async function fetchVoiceAudio(url: string, signal?: AbortSignal): Promise<VoiceAudio> {
+export async function fetchVoiceAudio(url: string): Promise<VoiceAudio> {
   for (let attempt = 0; ; attempt += 1) {
     let response: Response;
     try {
@@ -76,10 +66,8 @@ export async function fetchVoiceAudio(url: string, signal?: AbortSignal): Promis
       response = await hoondokFetch(url, {
         credentials: "include",
         headers: { "X-Requested-With": "XMLHttpRequest" },
-        signal,
       });
-    } catch (error) {
-      if (signal?.aborted) throw error;
+    } catch {
       throw new VoiceAudioError("error");
     }
     if (response.ok) return { blob: await response.blob(), sentenceCount: sentenceCount(response) };
@@ -89,7 +77,7 @@ export async function fetchVoiceAudio(url: string, signal?: AbortSignal): Promis
       // 일시적이다 — 잠깐 기다렸다 다시 받는다. 그래도 안 되면 이번만 기기 음성으로 읽는다(고정하지 않는다).
       const delay = RATE_LIMIT_RETRY_MS[attempt];
       if (delay === undefined) throw new VoiceAudioError("busy");
-      await wait(delay, signal);
+      await wait(delay);
       continue;
     }
     if (code === "TTS_QUOTA_EXCEEDED") throw new VoiceAudioError("quota");
