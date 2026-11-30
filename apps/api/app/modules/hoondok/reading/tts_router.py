@@ -1,10 +1,12 @@
-"""훈독 AI 낭독 목소리 API (PLAN-HD-011, API-HD-044·045).
+"""훈독 AI 낭독 목소리 API (PLAN-HD-011, API-HD-044·045·072).
 
-목록(044)은 공개. 단락 음성(045)은 hoondok_token 로그인 사용자만 — 합성 비용이 드는 경로라
+목록(044)은 공개. 문장 음성(072)·단락 음성(045, 옛 앱 호환용)은 hoondok_token 로그인 사용자만 — 합성 비용이 드는 경로라
 비로그인 읽기(원문·오늘 말씀은 공개)와 달리 계정을 요구한다. 비로그인은 클라이언트가 브라우저 음성을 쓴다.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, status
+from typing import Any
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, status
 from fastapi.responses import Response
 
 from app.core.common.schemas import ErrorResponse
@@ -25,6 +27,8 @@ tts_user_limiter = RateLimiter(max_requests=60, window_seconds=60)
 tts_ip_limiter = RateLimiter(max_requests=600, window_seconds=60)
 # 파일 내용은 (목소리, 본문)에 묶여 바뀌지 않는다. 본문 정리 규칙이 바뀌어도 30일이면 새로 받는다.
 AUDIO_CACHE_CONTROL = "private, max-age=2592000"
+# 문장(072)은 같은 주소의 내용·문장 수가 나누기 규칙에 따라 바뀐다. 브라우저가 쓸 때마다 ETag 로 확인한다(304).
+SENTENCE_CACHE_CONTROL = "private, no-cache"
 
 _errors = {
     code: {"model": ErrorResponse, "description": desc}
@@ -41,6 +45,15 @@ _errors = {
     }.items()
 }
 _audio_responses = {200: {"content": {"audio/mpeg": {}}, "description": "단락 mp3"}, **_errors}
+_sentence_responses: dict[int | str, dict[str, Any]] = {
+    200: {
+        "content": {"audio/mpeg": {}},
+        "description": "문장 mp3",
+        "headers": {"X-Tts-Sentence-Count": {"description": "이 단락의 문장 수", "schema": {"type": "integer"}}},
+    },
+    304: {"description": "If-None-Match 일치 — 본문 없음. ETag·문장 수 헤더는 그대로"},
+    **_errors,
+}
 
 
 async def require_same_origin_fetch(request: Request) -> None:
@@ -55,16 +68,14 @@ async def check_tts_limit(request: Request, user: User = Depends(get_current_use
     tts_user_limiter.check(f"user:{user.id}")
 
 
-def _mp3(audio: TtsAudio) -> Response:
-    return Response(
-        content=audio.content,
-        media_type="audio/mpeg",
-        headers={
-            "Cache-Control": AUDIO_CACHE_CONTROL,
-            "ETag": f'"{audio.cache_key}"',
-            "X-Tts-Cache": "hit" if audio.is_cached else "miss",
-        },
-    )
+def _mp3(audio: TtsAudio, cache_control: str = AUDIO_CACHE_CONTROL) -> Response:
+    headers = {"Cache-Control": cache_control, "ETag": audio.etag}
+    if audio.sentence_count is not None:
+        headers["X-Tts-Sentence-Count"] = str(audio.sentence_count)
+    if audio.not_modified:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    headers["X-Tts-Cache"] = "hit" if audio.is_cached else "miss"
+    return Response(content=audio.content, media_type="audio/mpeg", headers=headers)
 
 
 @router.get("/voices", response_model=TtsVoicesResponse)
@@ -85,5 +96,25 @@ async def get_chunk_audio(
     user: User = Depends(get_current_user),
     service: TtsService = Depends(get_tts_service),
 ) -> Response:
-    """API-HD-045 원문 뷰 단락(청크) 1개의 mp3. 본문은 서버가 display_text 로 조회한다."""
+    """API-HD-045 원문 뷰 단락(청크) 1개의 mp3. 본문은 서버가 display_text 로 조회한다. 옛 앱 호환용 — 제거 예정."""
     return _mp3(await service.chunk_audio(chunk_id, voice, user.id))
+
+
+@router.get(
+    "/chunks/{chunk_id}/sentences/{index}",
+    response_class=Response,
+    responses=_sentence_responses,
+    dependencies=[Depends(require_same_origin_fetch), Depends(check_tts_limit)],
+)
+async def get_sentence_audio(
+    chunk_id: str = Path(max_length=128),
+    index: int = Path(ge=0, le=9999),
+    voice: str = Query(max_length=16),
+    if_none_match: str | None = Header(default=None, max_length=1024),
+    user: User = Depends(get_current_user),
+    service: TtsService = Depends(get_tts_service),
+) -> Response:
+    """API-HD-072 원문 뷰 단락(청크)의 index 번째 문장 mp3. 문장 자르기는 서버가 하고, 문장 수를 헤더로 알린다.
+    브라우저는 매번 If-None-Match 로 확인하고, 그대로면 304 를 받는다."""
+    audio = await service.sentence_audio(chunk_id, index, voice, user.id, if_none_match=if_none_match)
+    return _mp3(audio, SENTENCE_CACHE_CONTROL)

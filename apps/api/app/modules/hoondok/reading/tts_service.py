@@ -2,6 +2,8 @@
 
 임의 텍스트는 받지 않는다 — 클라이언트는 식별자(원문 청크 id)만 보내고
 서버가 화면에 보이는 본문을 직접 조회해 합성한다. 처음 들을 때 만들어 파일로 저장하고 이후에는 저장본을 준다.
+단위는 문장 하나(API-HD-072)다 — 단락 본문을 서버가 문장으로 자르고 클라이언트는 문장 번호만 보낸다.
+단락 통째(API-HD-045)는 이미 설치된 옛 앱 호환용으로만 남긴다.
 
 - 캐시 키 = sha256(voice | speakingRate | 합성할 텍스트). 파일은 `{cache_dir}/{key[:2]}/{key}.mp3`,
   임시 파일에 쓴 뒤 `os.replace` 로 원자적으로 바꾼다.
@@ -23,7 +25,7 @@ import os
 import re
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from weakref import WeakKeyDictionary
@@ -33,7 +35,7 @@ from app.core.common.clock import utcnow
 from app.modules.hoondok.exceptions import TtsError
 from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.models import TtsUsage
-from app.modules.hoondok.reading.tts_google import TtsUpstreamError, synthesize_mp3
+from app.modules.hoondok.reading.tts_google import TtsUpstreamError, split_sentences, synthesize_mp3
 from app.modules.hoondok.reading.tts_repository import TtsRepository
 from app.modules.hoondok.reading.tts_schemas import TtsVoice, TtsVoiceId, TtsVoicesResponse
 
@@ -76,6 +78,18 @@ def cache_key(voice: str, text: str, speaking_rate: float = SPEAKING_RATE) -> st
     return hashlib.sha256(f"{voice}|{speaking_rate}|{text}".encode()).hexdigest()
 
 
+def sentence_etag(key: str, sentence_count: int) -> str:
+    """문장 응답(API-HD-072)의 ETag. 문장 수를 넣어, 나누기 규칙이 바뀌면 같은 문장이어도 다른 값이 된다."""
+    return f'"{key}.{sentence_count}"'
+
+
+def etag_matches(if_none_match: str | None, etag: str) -> bool:
+    """If-None-Match 목록에 etag 가 있는가. 약한 비교(W/ 무시), "*" 는 다루지 않는다."""
+    if not if_none_match:
+        return False
+    return any(tag.strip().removeprefix("W/") == etag for tag in if_none_match.split(","))
+
+
 def billing_month(now: datetime | None = None) -> str:
     """Google 청구 달 "YYYY-MM" (America/Los_Angeles). now 는 aware datetime(기본 지금)."""
     return (now or utcnow()).astimezone(BILLING_TZ).strftime("%Y-%m")
@@ -86,6 +100,14 @@ class TtsAudio:
     content: bytes
     cache_key: str
     is_cached: bool
+    sentence_count: int | None = None  # 문장 단위 응답만 — 그 단락의 문장 수
+    not_modified: bool = False  # If-None-Match 가 맞아 본문을 읽지 않았다(304)
+
+    @property
+    def etag(self) -> str:
+        if self.sentence_count is None:
+            return f'"{self.cache_key}"'
+        return sentence_etag(self.cache_key, self.sentence_count)
 
 
 # 같은 키 동시 합성 방지. 락은 키마다 만들고, 기다리는 요청이 없으면 치운다.
@@ -200,6 +222,26 @@ class TtsService:
         if not text:
             raise self._not_found()
         return await self._audio(voice, spec, text, user_id)
+
+    async def sentence_audio(
+        self, chunk_id: str, index: int, voice: str, user_id: uuid.UUID, *, if_none_match: str | None = None
+    ) -> TtsAudio:
+        """원문 뷰 단락의 index 번째 문장 1개. 문장 수를 함께 돌려준다 — 클라이언트가 다음 문장 번호를 안다.
+
+        if_none_match 가 지금 ETag 와 맞으면 음원을 읽거나 만들지 않고 not_modified 로 돌려준다(304).
+        권리·본문·번호 확인은 그 전에 똑같이 한다.
+        """
+        spec = await self._check(voice)
+        text = await self.journey.chunk_display_text(chunk_id)
+        sentences = split_sentences(normalize_for_speech(text or ""))
+        if not 0 <= index < len(sentences):
+            raise self._not_found()
+        key = cache_key(voice, sentences[index])
+        if etag_matches(if_none_match, sentence_etag(key, len(sentences))):
+            await self.repo.release()
+            return TtsAudio(b"", key, True, len(sentences), not_modified=True)
+        audio = await self._audio(voice, spec, sentences[index], user_id)
+        return replace(audio, sentence_count=len(sentences))
 
     def _path(self, key: str) -> Path:
         return self.cache_dir / key[:2] / f"{key}.mp3"

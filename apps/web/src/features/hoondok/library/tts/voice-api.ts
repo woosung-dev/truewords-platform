@@ -1,4 +1,4 @@
-// PLAN-HD-011 AI 낭독 목소리 API 어댑터. 목록(API-HD-044)은 생성 SDK, 단락 mp3(API-HD-045·046)는 바이너리라
+// PLAN-HD-011 AI 낭독 목소리 API 어댑터. 목록(API-HD-044)은 생성 SDK, 문장 mp3(API-HD-072)는 바이너리라
 // SDK 대신 같은 origin 프록시를 직접 fetch 한다. 텍스트는 보내지 않는다 — 서버가 식별자로 본문을 찾는다.
 import type { TtsVoice, TtsVoicesResponse } from "@truewords/api-client-ts/types";
 import { HOONDOK_API_BASE as BASE, hoondokRequest as request } from "../../api-client";
@@ -23,9 +23,20 @@ export const voiceAPI = {
   voices: () => request<TtsVoicesResponse>("/hoondok/tts/voices", { cache: "no-store" }),
 };
 
-/** 원문 뷰 단락(청크) mp3 경로. */
-export function chunkAudioUrl(chunkId: string, voice: AiVoiceId): string {
-  return `${BASE}/hoondok/tts/chunks/${encodeURIComponent(chunkId)}?voice=${voice}`;
+/** 원문 뷰 단락(청크)의 sentence 번째 문장 mp3 경로. 문장 자르기는 서버가 한다. */
+export function chunkSentenceAudioUrl(chunkId: string, sentence: number, voice: AiVoiceId): string {
+  return `${BASE}/hoondok/tts/chunks/${encodeURIComponent(chunkId)}/sentences/${sentence}?voice=${voice}`;
+}
+
+export type VoiceAudio = {
+  blob: Blob;
+  /** 이 단락의 문장 수(X-Tts-Sentence-Count). 헤더가 없거나 이상하면 null. */
+  sentenceCount: number | null;
+};
+
+function sentenceCount(response: Response): number | null {
+  const value = Number(response.headers.get("X-Tts-Sentence-Count"));
+  return Number.isInteger(value) && value > 0 ? value : null;
 }
 
 async function errorCode(response: Response): Promise<string | null> {
@@ -56,8 +67,8 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** 단락 mp3 를 받는다. 실패는 VoiceAudioError 로 이유를 구분한다 — 호출자가 브라우저 음성으로 돌아간다. */
-export async function fetchVoiceAudio(url: string, signal?: AbortSignal): Promise<Blob> {
+/** 문장 mp3 를 받는다. 실패는 VoiceAudioError 로 이유를 구분한다 — 호출자가 브라우저 음성으로 돌아간다. */
+export async function fetchVoiceAudio(url: string, signal?: AbortSignal): Promise<VoiceAudio> {
   for (let attempt = 0; ; attempt += 1) {
     let response: Response;
     try {
@@ -71,7 +82,7 @@ export async function fetchVoiceAudio(url: string, signal?: AbortSignal): Promis
       if (signal?.aborted) throw error;
       throw new VoiceAudioError("error");
     }
-    if (response.ok) return response.blob();
+    if (response.ok) return { blob: await response.blob(), sentenceCount: sentenceCount(response) };
     if (response.status === 401) throw new VoiceAudioError("login");
     const code = await errorCode(response);
     if (code === "RATE_LIMIT_EXCEEDED") {
