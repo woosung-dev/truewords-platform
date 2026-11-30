@@ -10005,6 +10005,79 @@ export type GetChunkAudioHoondokTtsChunksChunkIdGetResponses = {
 
 export type GetChunkAudioHoondokTtsChunksChunkIdGetResponse = GetChunkAudioHoondokTtsChunksChunkIdGetResponses[keyof GetChunkAudioHoondokTtsChunksChunkIdGetResponses];
 
+export type GetSentenceAudioHoondokTtsChunksChunkIdSentencesIndexGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * If-None-Match
+         */
+        'if-none-match'?: string | null;
+    };
+    path: {
+        /**
+         * Chunk Id
+         */
+        chunk_id: string;
+        /**
+         * Index
+         */
+        index: number;
+    };
+    query: {
+        /**
+         * Voice
+         */
+        voice: string;
+    };
+    url: '/hoondok/tts/chunks/{chunk_id}/sentences/{index}';
+};
+
+export type GetSentenceAudioHoondokTtsChunksChunkIdSentencesIndexGetErrors = {
+    /**
+     * 로그인 필요
+     */
+    401: ErrorResponse;
+    /**
+     * X-Requested-With 헤더 없음 — 다른 사이트에서 온 요청
+     */
+    403: ErrorResponse;
+    /**
+     * TTS_SOURCE_NOT_FOUND — 본문 없음·권리 없음·단락 번호 범위 밖
+     */
+    404: ErrorResponse;
+    /**
+     * TTS_INVALID_VOICE — 알 수 없는 목소리
+     */
+    422: ErrorResponse;
+    /**
+     * TTS_QUOTA_EXCEEDED — 이번 달 글자 상한 · TTS_USER_LIMIT_EXCEEDED — 사용자 24시간 한도 · RATE_LIMIT_EXCEEDED — 요청 빈도(잠시 뒤 재시도)
+     */
+    429: ErrorResponse;
+    /**
+     * TTS_UPSTREAM_FAILED — Google 오류·네트워크
+     */
+    502: ErrorResponse;
+    /**
+     * TTS_DISABLED — GOOGLE_TTS_API_KEY 미설정 또는 캐시 디렉터리 쓰기 불가
+     */
+    503: ErrorResponse;
+    /**
+     * TTS_TIMEOUT — 합성 시간 상한(45초) 초과
+     */
+    504: ErrorResponse;
+};
+
+export type GetSentenceAudioHoondokTtsChunksChunkIdSentencesIndexGetError = GetSentenceAudioHoondokTtsChunksChunkIdSentencesIndexGetErrors[keyof GetSentenceAudioHoondokTtsChunksChunkIdSentencesIndexGetErrors];
+
+export type GetSentenceAudioHoondokTtsChunksChunkIdSentencesIndexGetResponses = {
+    /**
+     * 문장 mp3
+     */
+    200: Blob | File;
+};
+
+export type GetSentenceAudioHoondokTtsChunksChunkIdSentencesIndexGetResponse = GetSentenceAudioHoondokTtsChunksChunkIdSentencesIndexGetResponses[keyof GetSentenceAudioHoondokTtsChunksChunkIdSentencesIndexGetResponses];
+
 export type GetTtsVoicesHoondokTtsVoicesGetData = {
     body?: never;
     path?: never;

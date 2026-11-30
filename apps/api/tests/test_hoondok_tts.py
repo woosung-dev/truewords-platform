@@ -1,4 +1,4 @@
-"""훈독 AI 낭독 목소리 (PLAN-HD-011, API-HD-044·045) — 캐시·월 상한·꺼짐·식별자 조회·Google 오류·라우터 경계.
+"""훈독 AI 낭독 목소리 (PLAN-HD-011, API-HD-044·045·072) — 캐시·월 상한·꺼짐·식별자 조회·Google 오류·라우터 경계.
 
 실제 Google 호출은 하지 않는다. 서비스 테스트는 synth_fn 을, 전송층 테스트는 httpx.MockTransport 를 쓴다.
 """
@@ -39,6 +39,7 @@ from app.modules.hoondok.reading.tts_google import (
     MAX_CHARS_PER_REQUEST,
     MAX_CHARS_PER_SENTENCE,
     split_for_synthesis,
+    split_sentences,
     synthesize_mp3,
 )
 from app.modules.hoondok.reading.tts_repository import TtsRepository
@@ -47,6 +48,7 @@ from app.modules.hoondok.reading.tts_service import (
     billing_month,
     cache_key,
     normalize_for_speech,
+    sentence_etag,
 )
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository
 from app.modules.identity.models import User
@@ -378,6 +380,92 @@ def test_split_for_synthesis_breaks_long_sentence_even_when_paragraph_is_short()
     assert " ".join(pieces) == text
 
 
+def test_split_sentences_returns_each_sentence_and_breaks_long_ones():
+    text = "첫 문장이다. 정말인가? 그렇다! 끝"
+    assert split_sentences(text) == ["첫 문장이다.", "정말인가?", "그렇다!", "끝"]
+    assert split_sentences("") == []
+    assert split_sentences("  짧다.  ") == ["짧다."]
+    long_sentence = "그러나 그들이 타락됨으로 인하여 이것이 사탄의 침범을 당하였기 때문에, " * 12 + "세울 수 없게 되었다."
+    text = f"앞 문장이다. {long_sentence} 뒤 문장이다."
+    pieces = split_sentences(text)
+    assert pieces[0] == "앞 문장이다." and pieces[-1] == "뒤 문장이다."
+    assert len(pieces) > 3
+    assert all(len(p) <= MAX_CHARS_PER_SENTENCE for p in pieces)
+    assert " ".join(pieces) == text
+
+
+def test_split_sentences_attaches_list_numbers_to_the_next_sentence():
+    # 가정맹세처럼 "2." 번호만 따로 떨어지면 0.3초짜리 소리와 요청이 하나 더 생긴다.
+    text = "맹세하나이다. 2. 천일국 주인 우리 가정은 맹세하나이다. 3. 끝 문장이다. 4."
+    assert split_sentences(text) == ["맹세하나이다.", "2. 천일국 주인 우리 가정은 맹세하나이다.", "3. 끝 문장이다.", "4."]
+
+
+SENTENCES = ["하나님은 사랑과 진리와 생명의 본체이십니다.", "참부모님께서는 실체로 오셨습니다."]
+
+
+@pytest.mark.asyncio
+async def test_sentence_audio_synthesizes_only_that_sentence_and_reports_count(db, tmp_path):
+    await _allow(db, scope_full_text=True)
+    service, _, synth = _make(db, tmp_path)
+
+    for index, sentence in enumerate(SENTENCES):
+        audio = await service.sentence_audio(CHUNK_ID, index, "sulafat", USER)
+        synth.assert_awaited_with("ko-KR-Chirp3-HD-Sulafat", sentence)
+        assert (audio.sentence_count, audio.cache_key) == (2, cache_key("sulafat", sentence))
+
+    # 같은 문장 두 번째는 저장본 — 합성·사용량 추가 없음.
+    again = await service.sentence_audio(CHUNK_ID, 0, "sulafat", USER)
+    assert (again.is_cached, again.sentence_count) == (True, 2)
+    assert synth.await_count == 2
+    assert [u.chars for u in await _usage(db)] == [len(s) for s in SENTENCES]
+
+
+@pytest.mark.asyncio
+async def test_sentence_index_out_of_range_is_404_without_synthesis(db, tmp_path):
+    await _allow(db, scope_full_text=True)
+    service, _, synth = _make(db, tmp_path)
+    with pytest.raises(TtsError) as err:
+        await service.sentence_audio(CHUNK_ID, 2, "sulafat", USER)
+    assert err.value.status_code == 404
+    synth.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_sentence_etag_matches_without_synthesis_or_usage(db, tmp_path):
+    await _allow(db, scope_full_text=True)
+    service, _, synth = _make(db, tmp_path)
+    first = await service.sentence_audio(CHUNK_ID, 0, "sulafat", USER)
+    assert first.etag == sentence_etag(cache_key("sulafat", SENTENCES[0]), 2)
+
+    same = await service.sentence_audio(CHUNK_ID, 0, "sulafat", USER, if_none_match=f'W/{first.etag}, "x"')
+    assert (same.not_modified, same.content) == (True, b"")
+    assert synth.await_count == 1
+    assert len(await _usage(db)) == 1
+
+
+@pytest.mark.asyncio
+async def test_sentence_etag_changes_when_split_changes(db, tmp_path):
+    # 0번 문장은 같아도 단락의 문장 수가 바뀌면 다른 ETag — 브라우저가 옛 응답을 다시 쓰지 않는다.
+    await _allow(db, scope_full_text=True)
+    service, qdrant, _ = _make(db, tmp_path)
+    old = await service.sentence_audio(CHUNK_ID, 0, "sulafat", USER)
+    qdrant.retrieve.return_value = [_point(0, text=f"{CHUNK_TEXT} 세 번째 문장입니다.")]
+    new = await service.sentence_audio(CHUNK_ID, 0, "sulafat", USER, if_none_match=old.etag)
+    assert (new.not_modified, new.sentence_count) == (False, 3)
+    assert new.etag != old.etag
+
+
+@pytest.mark.asyncio
+async def test_sentence_etag_does_not_skip_rights_check(db, tmp_path):
+    await _allow(db, scope_full_text=True)
+    service, qdrant, _ = _make(db, tmp_path)
+    first = await service.sentence_audio(CHUNK_ID, 0, "sulafat", USER)
+    qdrant.retrieve.return_value = [_point(0, volume="not-allowed")]
+    with pytest.raises(TtsError) as err:
+        await service.sentence_audio(CHUNK_ID, 0, "sulafat", USER, if_none_match=first.etag)
+    assert err.value.status_code == 404
+
+
 # --- 라우터 -----------------------------------------------------------------------
 
 
@@ -601,3 +689,36 @@ def test_billing_month_follows_pacific_time():
     # 겨울(PST, UTC-8)
     assert billing_month(datetime(2027, 1, 1, 7, 59, tzinfo=timezone.utc)) == "2026-12"
     assert billing_month(datetime(2027, 1, 1, 8, 0, tzinfo=timezone.utc)) == "2027-01"
+
+
+def test_sentence_audio_route_returns_mp3_with_sentence_count(client):
+    client.cookies.set(COOKIE_NAME, IdentityService.issue_token(client.me))
+    response = client.get(f"/hoondok/tts/chunks/{CHUNK_ID}/sentences/1?voice=sulafat")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/mpeg"
+    assert response.headers["x-tts-sentence-count"] == "2"
+    assert response.headers["cache-control"] == "private, no-cache"
+    client.synth.assert_awaited_once_with("ko-KR-Chirp3-HD-Sulafat", SENTENCES[1])
+    # 같은 ETag 로 다시 물으면 304 — 본문 없이 헤더만, 합성 추가 없음.
+    again = client.get(
+        f"/hoondok/tts/chunks/{CHUNK_ID}/sentences/1?voice=sulafat",
+        headers={"If-None-Match": response.headers["etag"]},
+    )
+    assert (again.status_code, again.content) == (304, b"")
+    assert again.headers["etag"] == response.headers["etag"]
+    assert again.headers["cache-control"] == "private, no-cache"
+    assert again.headers["x-tts-sentence-count"] == "2"
+    client.synth.assert_awaited_once()
+    # 단락 통째(045)에는 문장 수 헤더가 없다.
+    assert "x-tts-sentence-count" not in client.get(f"/hoondok/tts/chunks/{CHUNK_ID}?voice=sulafat").headers
+
+
+def test_sentence_audio_route_errors(client):
+    assert client.get(f"/hoondok/tts/chunks/{CHUNK_ID}/sentences/0?voice=sulafat").status_code == 401
+    client.cookies.set(COOKIE_NAME, IdentityService.issue_token(client.me))
+    out = client.get(f"/hoondok/tts/chunks/{CHUNK_ID}/sentences/2?voice=sulafat")
+    assert (out.status_code, out.json()["error_code"]) == (404, "TTS_SOURCE_NOT_FOUND")
+    bad_voice = client.get(f"/hoondok/tts/chunks/{CHUNK_ID}/sentences/0?voice=nope")
+    assert (bad_voice.status_code, bad_voice.json()["error_code"]) == (422, "TTS_INVALID_VOICE")
+    assert client.get(f"/hoondok/tts/chunks/{CHUNK_ID}/sentences/-1?voice=sulafat").status_code == 422
+    client.synth.assert_not_awaited()

@@ -49,6 +49,7 @@
 | `API-HD-043` | ~~GET · DELETE~~ | ~~`/admin/hoondok/groups` · `/admin/hoondok/groups/{group_id}`~~ — 제거(2026-11-04, `DEC-PWA-027`) | — | HD-010 |
 | `API-HD-044` | GET | `/hoondok/tts/voices` | 공개 | HD-011 |
 | `API-HD-045` | GET | `/hoondok/tts/chunks/{chunk_id}?voice=` | `hoondok_token` + limiter | HD-011 |
+| `API-HD-072` | GET | `/hoondok/tts/chunks/{chunk_id}/sentences/{index}?voice=` | `hoondok_token` + limiter | HD-011 |
 | `API-HD-046` | ~~GET~~ | ~~`/hoondok/tts/readings/{reading_id}/{paragraph}`~~ — 제거(2026-11-02) | — | HD-011 |
 | `API-HD-047` | GET | `/hoondok/cards/today` | 없음(공개) | HD-012 |
 | `API-HD-048` | GET | `/hoondok/cards/{card_id}` | 없음(공개) | HD-012 |
@@ -671,13 +672,17 @@ body `{ book_series, status, scope_search, scope_full_text, scope_jeongseong, au
 
 ### API-HD-045 `GET /hoondok/tts/chunks/{chunk_id}?voice=`
 
-200 `audio/mpeg` 단락 mp3, `Cache-Control: private, max-age=2592000`, `ETag`, `X-Tts-Cache: hit|miss`. 합성 원문은 원문 뷰(`API-HD-016`)가 그 단락에 보이는 `display_text`(페이지 첫 청크는 앞 청크 겹침을 자르지 않는 같은 규칙) — `scope_full_text` 허용 저작물만.
+200 `audio/mpeg` 단락 mp3, `Cache-Control: private, max-age=2592000`, `ETag`, `X-Tts-Cache: hit|miss`. 합성 원문은 원문 뷰(`API-HD-016`)가 그 단락에 보이는 `display_text`(페이지 첫 청크는 앞 청크 겹침을 자르지 않는 같은 규칙) — `scope_full_text` 허용 저작물만. **옛 앱 호환용** — 웹은 API-HD-072 를 쓴다. 설치된 옛 앱이 새 버전으로 바뀐 뒤 제거한다(ID 재사용 금지).
+
+### API-HD-072 `GET /hoondok/tts/chunks/{chunk_id}/sentences/{index}?voice=`
+
+045 와 같은 단락 본문을 공백 정규화한 뒤 서버가 문장으로 잘라 `index`(0부터) 번째 문장 하나의 mp3 를 준다. 첫 소리까지의 대기를 문장 하나 합성 시간으로 줄이기 위해서다. 응답 헤더는 `Cache-Control: private, no-cache`, `ETag: "{문장 캐시 키}.{문장 수}"`, `X-Tts-Cache`, `X-Tts-Sentence-Count`(그 단락의 문장 수)다 — 클라이언트는 문장 수로 다음 문장·다음 단락을 정한다. 같은 주소의 문장·문장 수가 자르기 규칙이나 본문 변경으로 바뀔 수 있어 30일 캐시 대신 매번 확인한다: `If-None-Match` 가 지금 ETag 와 맞으면 voice·켜짐·본문(권리)·번호 확인 뒤 음원을 읽거나 합성하지 않고 304(본문 없음, ETag·`Cache-Control`·`X-Tts-Sentence-Count` 포함)를 준다. 문장 자르기 규칙은 서버만 가진다(마침표·물음표·느낌표·`。` 뒤 공백, 200자 넘는 문장은 쉼표 → 글자 수로 나눔). `index` 가 문장 수 이상이면 404 `TTS_SOURCE_NOT_FOUND`, 음수는 422. 캐시 키·사용량·한도·오류·limiter 는 아래 045 규칙과 같고 본문 자리에 문장이 들어간다.
 
 ### API-HD-046 오늘 훈독 단락 낭독 — 제거됨
 
 2026-09-26 오늘 훈독 듣기 바를 뺀 뒤 부르는 화면이 없어 2026-11-02 엔드포인트를 없앴다(ID 재사용 금지).
 
-API-HD-045 규칙:
+API-HD-045·072 규칙:
 
 - 캐시 키 `sha256(voice|0.9|공백 정규화한 본문)`, 저장 `HOONDOK_TTS_CACHE_DIR/{key[:2]}/{key}.mp3`(임시 파일 → `os.replace`). 적중이면 합성·상한 검사 없이 준다. 같은 키 동시 요청은 프로세스 락으로 1회만 합성한다.
 - 새 합성만 `hoondok_tts_usage`(ENT-HD-018) 에 글자 수를 남긴다. 월 상한(`HOONDOK_TTS_MONTHLY_CHAR_LIMIT`)과 사용자 최근 24시간 한도(`HOONDOK_TTS_USER_DAILY_CHAR_LIMIT`, 기본 30,000)를 검사하고 **합성 전에 글자 수를 예약·커밋**한다(전역 락 — 동시 요청이 상한을 넘지 않고, Google 호출 동안 DB 커넥션을 쥐지 않는다). 합성이 실패하면 Google 이 과금했을 수 있는 글자 수(성공한 조각 + 결과를 모르는 조각)로 줄이거나 지우고, 시간 초과는 예약을 그대로 둔다. 캐시 파일은 사용량 커밋 뒤에 쓴다.

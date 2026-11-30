@@ -48,7 +48,7 @@ import { writeLastReading } from "../last-reading";
 import { hasSearchHit, markSearchTerms } from "../search-highlight";
 import { TtsBar } from "../tts/tts-bar";
 import { useReadAloud } from "../tts/use-read-aloud";
-import { type AiVoiceId, chunkAudioUrl } from "../tts/voice-api";
+import { type AiVoiceId, chunkSentenceAudioUrl } from "../tts/voice-api";
 import { isPendingHighlight, useHighlights, useHighlightWriter, useSavedReadingPosition } from "../use-reading";
 import { useReadingChrome } from "../use-reading-chrome";
 
@@ -336,7 +336,8 @@ export function WordsScreen({
   );
   // AI 목소리는 청크 id 만 보낸다 — 서버가 같은 display_text 를 조회해 합성한다(임의 텍스트 합성 금지).
   const audioUrl = useCallback(
-    (index: number, voice: AiVoiceId) => chunkAudioUrl(speechParagraphs[index]?.id ?? "", voice),
+    (index: number, sentence: number, voice: AiVoiceId) =>
+      chunkSentenceAudioUrl(speechParagraphs[index]?.id ?? "", sentence, voice),
     [speechParagraphs],
   );
   const reader = useReadAloud(speechParagraphs, `${volume}|${lastPage ?? ""}`, audioUrl);
