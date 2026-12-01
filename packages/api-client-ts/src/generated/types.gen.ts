@@ -63,6 +63,345 @@ export type AdminUserResponse = {
 };
 
 /**
+ * AiDailyCreate
+ */
+export type AiDailyCreate = {
+    /**
+     * From
+     */
+    from: number;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * To
+     */
+    to: number;
+};
+
+/**
+ * AiDailyDraft
+ *
+ * 모델 응답과 관리자 편집이 같은 검증을 탄다. 보기·실천은 정확히 3개.
+ */
+export type AiDailyDraft = {
+    /**
+     * Apply Explanation
+     */
+    apply_explanation: string;
+    /**
+     * Apply Missions
+     */
+    apply_missions: [
+        string,
+        string,
+        string
+    ];
+    /**
+     * Discover Explanation
+     */
+    discover_explanation: string;
+    /**
+     * Discover Options
+     */
+    discover_options: [
+        string,
+        string,
+        string
+    ];
+    /**
+     * Discover Question
+     */
+    discover_question: string;
+    /**
+     * Grounds
+     */
+    grounds?: Array<number>;
+    /**
+     * Key Paragraph
+     */
+    key_paragraph: number;
+    /**
+     * Key Sentence
+     */
+    key_sentence: string;
+    /**
+     * Opening
+     */
+    opening: string;
+    /**
+     * Prayer
+     */
+    prayer: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * AiDailyListItem
+ */
+export type AiDailyListItem = {
+    /**
+     * Generated At
+     */
+    generated_at?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Location Label
+     */
+    location_label: string;
+    /**
+     * Open Date
+     */
+    open_date?: string | null;
+    /**
+     * Paragraph From
+     */
+    paragraph_from: number;
+    /**
+     * Paragraph To
+     */
+    paragraph_to: number;
+    /**
+     * Published
+     */
+    published: boolean;
+    /**
+     * Quote Ok
+     */
+    quote_ok: boolean;
+    /**
+     * Status
+     */
+    status: 'generating' | 'ready' | 'failed';
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Toc Slug
+     */
+    toc_slug: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * AiDailyPreview
+ */
+export type AiDailyPreview = {
+    /**
+     * Location Label
+     */
+    location_label: string;
+    /**
+     * Paragraph From
+     */
+    paragraph_from: number;
+    /**
+     * Paragraph To
+     */
+    paragraph_to: number;
+    /**
+     * Paragraphs
+     */
+    paragraphs: Array<string>;
+    /**
+     * Slug
+     */
+    slug: string;
+};
+
+/**
+ * AiDailyPublish
+ */
+export type AiDailyPublish = {
+    /**
+     * Open Date
+     */
+    open_date: string;
+};
+
+/**
+ * AiDailyResponse
+ */
+export type AiDailyResponse = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    draft?: AiDailyDraft | null;
+    /**
+     * Error Message
+     */
+    error_message?: string | null;
+    /**
+     * Generated At
+     */
+    generated_at?: string | null;
+    /**
+     * Generation Seconds
+     */
+    generation_seconds?: number | null;
+    /**
+     * Generation Started At
+     */
+    generation_started_at?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Location Label
+     */
+    location_label: string;
+    /**
+     * Model
+     */
+    model: string;
+    /**
+     * Open Date
+     */
+    open_date?: string | null;
+    /**
+     * Paragraph From
+     */
+    paragraph_from: number;
+    /**
+     * Paragraph To
+     */
+    paragraph_to: number;
+    /**
+     * Published
+     */
+    published: boolean;
+    /**
+     * Quote Ok
+     */
+    quote_ok: boolean;
+    /**
+     * Source Paragraphs
+     */
+    source_paragraphs: Array<string>;
+    /**
+     * Status
+     */
+    status: 'generating' | 'ready' | 'failed';
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Toc Slug
+     */
+    toc_slug: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * AiDailyTocItem
+ *
+ * 천성경 절 하나. 화면이 편 › 장 › 절 선택 상자로 묶는다.
+ */
+export type AiDailyTocItem = {
+    /**
+     * Jang No
+     */
+    jang_no: number;
+    /**
+     * Jang Title
+     */
+    jang_title: string;
+    /**
+     * Jeol No
+     */
+    jeol_no: number;
+    /**
+     * Jeol Title
+     */
+    jeol_title: string;
+    /**
+     * Paragraph Count
+     */
+    paragraph_count: number;
+    /**
+     * Pyeon No
+     */
+    pyeon_no: number;
+    /**
+     * Pyeon Title
+     */
+    pyeon_title: string;
+    /**
+     * Slug
+     */
+    slug: string;
+};
+
+/**
+ * AiDailyToday
+ *
+ * 공개 응답 — 생성 모델·오류·작성자 같은 관리 정보는 내보내지 않는다.
+ */
+export type AiDailyToday = {
+    content: AiDailyDraft;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Location Label
+     */
+    location_label: string;
+    /**
+     * Open Date
+     */
+    open_date: string;
+    /**
+     * Paragraph From
+     */
+    paragraph_from: number;
+    /**
+     * Paragraph To
+     */
+    paragraph_to: number;
+    /**
+     * Source Paragraphs
+     */
+    source_paragraphs: Array<string>;
+};
+
+/**
+ * AiDailyUpdate
+ */
+export type AiDailyUpdate = {
+    draft: AiDailyDraft;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
  * AskQuota
  *
  * 오늘(KST) 남은 질문 횟수. resets_at 은 다음 KST 자정(+09:00).
@@ -6890,6 +7229,285 @@ export type DeleteVolumeAdminDataSourcesVolumesVolumeKeyDeleteResponses = {
 
 export type DeleteVolumeAdminDataSourcesVolumesVolumeKeyDeleteResponse = DeleteVolumeAdminDataSourcesVolumesVolumeKeyDeleteResponses[keyof DeleteVolumeAdminDataSourcesVolumesVolumeKeyDeleteResponses];
 
+export type AdminAiDailyListAdminHoondokAiDailyGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/ai-daily';
+};
+
+export type AdminAiDailyListAdminHoondokAiDailyGetResponses = {
+    /**
+     * Response Admin Ai Daily List Admin Hoondok Ai Daily Get
+     *
+     * Successful Response
+     */
+    200: Array<AiDailyListItem>;
+};
+
+export type AdminAiDailyListAdminHoondokAiDailyGetResponse = AdminAiDailyListAdminHoondokAiDailyGetResponses[keyof AdminAiDailyListAdminHoondokAiDailyGetResponses];
+
+export type AdminAiDailyCreateAdminHoondokAiDailyPostData = {
+    body: AiDailyCreate;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/ai-daily';
+};
+
+export type AdminAiDailyCreateAdminHoondokAiDailyPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyCreateAdminHoondokAiDailyPostError = AdminAiDailyCreateAdminHoondokAiDailyPostErrors[keyof AdminAiDailyCreateAdminHoondokAiDailyPostErrors];
+
+export type AdminAiDailyCreateAdminHoondokAiDailyPostResponses = {
+    /**
+     * Successful Response
+     */
+    202: AiDailyResponse;
+};
+
+export type AdminAiDailyCreateAdminHoondokAiDailyPostResponse = AdminAiDailyCreateAdminHoondokAiDailyPostResponses[keyof AdminAiDailyCreateAdminHoondokAiDailyPostResponses];
+
+export type AdminAiDailyPreviewAdminHoondokAiDailyPreviewGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Slug
+         */
+        slug: string;
+        /**
+         * From
+         */
+        from: number;
+        /**
+         * To
+         */
+        to: number;
+    };
+    url: '/admin/hoondok/ai-daily/preview';
+};
+
+export type AdminAiDailyPreviewAdminHoondokAiDailyPreviewGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyPreviewAdminHoondokAiDailyPreviewGetError = AdminAiDailyPreviewAdminHoondokAiDailyPreviewGetErrors[keyof AdminAiDailyPreviewAdminHoondokAiDailyPreviewGetErrors];
+
+export type AdminAiDailyPreviewAdminHoondokAiDailyPreviewGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiDailyPreview;
+};
+
+export type AdminAiDailyPreviewAdminHoondokAiDailyPreviewGetResponse = AdminAiDailyPreviewAdminHoondokAiDailyPreviewGetResponses[keyof AdminAiDailyPreviewAdminHoondokAiDailyPreviewGetResponses];
+
+export type AdminAiDailyTocAdminHoondokAiDailyTocGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/ai-daily/toc';
+};
+
+export type AdminAiDailyTocAdminHoondokAiDailyTocGetResponses = {
+    /**
+     * Response Admin Ai Daily Toc Admin Hoondok Ai Daily Toc Get
+     *
+     * Successful Response
+     */
+    200: Array<AiDailyTocItem>;
+};
+
+export type AdminAiDailyTocAdminHoondokAiDailyTocGetResponse = AdminAiDailyTocAdminHoondokAiDailyTocGetResponses[keyof AdminAiDailyTocAdminHoondokAiDailyTocGetResponses];
+
+export type AdminAiDailyDeleteAdminHoondokAiDailyContentIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/ai-daily/{content_id}';
+};
+
+export type AdminAiDailyDeleteAdminHoondokAiDailyContentIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyDeleteAdminHoondokAiDailyContentIdDeleteError = AdminAiDailyDeleteAdminHoondokAiDailyContentIdDeleteErrors[keyof AdminAiDailyDeleteAdminHoondokAiDailyContentIdDeleteErrors];
+
+export type AdminAiDailyDeleteAdminHoondokAiDailyContentIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type AdminAiDailyDeleteAdminHoondokAiDailyContentIdDeleteResponse = AdminAiDailyDeleteAdminHoondokAiDailyContentIdDeleteResponses[keyof AdminAiDailyDeleteAdminHoondokAiDailyContentIdDeleteResponses];
+
+export type AdminAiDailyDetailAdminHoondokAiDailyContentIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/ai-daily/{content_id}';
+};
+
+export type AdminAiDailyDetailAdminHoondokAiDailyContentIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyDetailAdminHoondokAiDailyContentIdGetError = AdminAiDailyDetailAdminHoondokAiDailyContentIdGetErrors[keyof AdminAiDailyDetailAdminHoondokAiDailyContentIdGetErrors];
+
+export type AdminAiDailyDetailAdminHoondokAiDailyContentIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiDailyResponse;
+};
+
+export type AdminAiDailyDetailAdminHoondokAiDailyContentIdGetResponse = AdminAiDailyDetailAdminHoondokAiDailyContentIdGetResponses[keyof AdminAiDailyDetailAdminHoondokAiDailyContentIdGetResponses];
+
+export type AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchData = {
+    body: AiDailyUpdate;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/ai-daily/{content_id}';
+};
+
+export type AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchError = AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchErrors[keyof AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchErrors];
+
+export type AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiDailyResponse;
+};
+
+export type AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchResponse = AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchResponses[keyof AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchResponses];
+
+export type AdminAiDailyPublishAdminHoondokAiDailyContentIdPublishPostData = {
+    body: AiDailyPublish;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/ai-daily/{content_id}/publish';
+};
+
+export type AdminAiDailyPublishAdminHoondokAiDailyContentIdPublishPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyPublishAdminHoondokAiDailyContentIdPublishPostError = AdminAiDailyPublishAdminHoondokAiDailyContentIdPublishPostErrors[keyof AdminAiDailyPublishAdminHoondokAiDailyContentIdPublishPostErrors];
+
+export type AdminAiDailyPublishAdminHoondokAiDailyContentIdPublishPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiDailyResponse;
+};
+
+export type AdminAiDailyPublishAdminHoondokAiDailyContentIdPublishPostResponse = AdminAiDailyPublishAdminHoondokAiDailyContentIdPublishPostResponses[keyof AdminAiDailyPublishAdminHoondokAiDailyContentIdPublishPostResponses];
+
+export type AdminAiDailyRegenerateAdminHoondokAiDailyContentIdRegeneratePostData = {
+    body?: never;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/ai-daily/{content_id}/regenerate';
+};
+
+export type AdminAiDailyRegenerateAdminHoondokAiDailyContentIdRegeneratePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyRegenerateAdminHoondokAiDailyContentIdRegeneratePostError = AdminAiDailyRegenerateAdminHoondokAiDailyContentIdRegeneratePostErrors[keyof AdminAiDailyRegenerateAdminHoondokAiDailyContentIdRegeneratePostErrors];
+
+export type AdminAiDailyRegenerateAdminHoondokAiDailyContentIdRegeneratePostResponses = {
+    /**
+     * Successful Response
+     */
+    202: AiDailyResponse;
+};
+
+export type AdminAiDailyRegenerateAdminHoondokAiDailyContentIdRegeneratePostResponse = AdminAiDailyRegenerateAdminHoondokAiDailyContentIdRegeneratePostResponses[keyof AdminAiDailyRegenerateAdminHoondokAiDailyContentIdRegeneratePostResponses];
+
+export type AdminAiDailyUnpublishAdminHoondokAiDailyContentIdUnpublishPostData = {
+    body?: never;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/ai-daily/{content_id}/unpublish';
+};
+
+export type AdminAiDailyUnpublishAdminHoondokAiDailyContentIdUnpublishPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyUnpublishAdminHoondokAiDailyContentIdUnpublishPostError = AdminAiDailyUnpublishAdminHoondokAiDailyContentIdUnpublishPostErrors[keyof AdminAiDailyUnpublishAdminHoondokAiDailyContentIdUnpublishPostErrors];
+
+export type AdminAiDailyUnpublishAdminHoondokAiDailyContentIdUnpublishPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiDailyResponse;
+};
+
+export type AdminAiDailyUnpublishAdminHoondokAiDailyContentIdUnpublishPostResponse = AdminAiDailyUnpublishAdminHoondokAiDailyContentIdUnpublishPostResponses[keyof AdminAiDailyUnpublishAdminHoondokAiDailyContentIdUnpublishPostResponses];
+
 export type CreateSummaryAdminHoondokAiSummariesPostData = {
     body: SummaryInput;
     path?: never;
@@ -8231,6 +8849,22 @@ export type HealthHealthGetResponses = {
      */
     200: unknown;
 };
+
+export type AiDailyTodayHoondokAiDailyTodayGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/ai-daily/today';
+};
+
+export type AiDailyTodayHoondokAiDailyTodayGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiDailyToday;
+};
+
+export type AiDailyTodayHoondokAiDailyTodayGetResponse = AiDailyTodayHoondokAiDailyTodayGetResponses[keyof AiDailyTodayHoondokAiDailyTodayGetResponses];
 
 export type ListSummariesHoondokAiSummariesGetData = {
     body?: never;

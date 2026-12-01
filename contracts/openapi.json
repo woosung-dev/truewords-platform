@@ -84,6 +84,561 @@
         "title": "AdminUserResponse",
         "type": "object"
       },
+      "AiDailyCreate": {
+        "properties": {
+          "from": {
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "From",
+            "type": "integer"
+          },
+          "slug": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Slug",
+            "type": "string"
+          },
+          "to": {
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "To",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "from",
+          "to"
+        ],
+        "title": "AiDailyCreate",
+        "type": "object"
+      },
+      "AiDailyDraft": {
+        "description": "모델 응답과 관리자 편집이 같은 검증을 탄다. 보기·실천은 정확히 3개.",
+        "properties": {
+          "apply_explanation": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Apply Explanation",
+            "type": "string"
+          },
+          "apply_missions": {
+            "items": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Apply Missions",
+            "type": "array"
+          },
+          "discover_explanation": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Discover Explanation",
+            "type": "string"
+          },
+          "discover_options": {
+            "items": {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Discover Options",
+            "type": "array"
+          },
+          "discover_question": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Discover Question",
+            "type": "string"
+          },
+          "grounds": {
+            "items": {
+              "maximum": 999.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 50,
+            "title": "Grounds",
+            "type": "array"
+          },
+          "key_paragraph": {
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "Key Paragraph",
+            "type": "integer"
+          },
+          "key_sentence": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Key Sentence",
+            "type": "string"
+          },
+          "opening": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Opening",
+            "type": "string"
+          },
+          "prayer": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Prayer",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "opening",
+          "key_sentence",
+          "key_paragraph",
+          "discover_explanation",
+          "discover_question",
+          "discover_options",
+          "apply_explanation",
+          "apply_missions",
+          "prayer"
+        ],
+        "title": "AiDailyDraft",
+        "type": "object"
+      },
+      "AiDailyListItem": {
+        "properties": {
+          "generated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "open_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Date"
+          },
+          "paragraph_from": {
+            "title": "Paragraph From",
+            "type": "integer"
+          },
+          "paragraph_to": {
+            "title": "Paragraph To",
+            "type": "integer"
+          },
+          "published": {
+            "title": "Published",
+            "type": "boolean"
+          },
+          "quote_ok": {
+            "title": "Quote Ok",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "generating",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "toc_slug": {
+            "title": "Toc Slug",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "toc_slug",
+          "location_label",
+          "paragraph_from",
+          "paragraph_to",
+          "status",
+          "quote_ok",
+          "published",
+          "updated_at"
+        ],
+        "title": "AiDailyListItem",
+        "type": "object"
+      },
+      "AiDailyPreview": {
+        "properties": {
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "paragraph_from": {
+            "title": "Paragraph From",
+            "type": "integer"
+          },
+          "paragraph_to": {
+            "title": "Paragraph To",
+            "type": "integer"
+          },
+          "paragraphs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Paragraphs",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "location_label",
+          "paragraph_from",
+          "paragraph_to",
+          "paragraphs"
+        ],
+        "title": "AiDailyPreview",
+        "type": "object"
+      },
+      "AiDailyPublish": {
+        "properties": {
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "open_date"
+        ],
+        "title": "AiDailyPublish",
+        "type": "object"
+      },
+      "AiDailyResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiDailyDraft"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "generation_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation Seconds"
+          },
+          "generation_started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation Started At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "open_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Date"
+          },
+          "paragraph_from": {
+            "title": "Paragraph From",
+            "type": "integer"
+          },
+          "paragraph_to": {
+            "title": "Paragraph To",
+            "type": "integer"
+          },
+          "published": {
+            "title": "Published",
+            "type": "boolean"
+          },
+          "quote_ok": {
+            "title": "Quote Ok",
+            "type": "boolean"
+          },
+          "source_paragraphs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Paragraphs",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "generating",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "toc_slug": {
+            "title": "Toc Slug",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "toc_slug",
+          "location_label",
+          "paragraph_from",
+          "paragraph_to",
+          "status",
+          "quote_ok",
+          "published",
+          "updated_at",
+          "volume",
+          "source_paragraphs",
+          "model",
+          "version",
+          "created_at"
+        ],
+        "title": "AiDailyResponse",
+        "type": "object"
+      },
+      "AiDailyTocItem": {
+        "description": "천성경 절 하나. 화면이 편 › 장 › 절 선택 상자로 묶는다.",
+        "properties": {
+          "jang_no": {
+            "title": "Jang No",
+            "type": "integer"
+          },
+          "jang_title": {
+            "title": "Jang Title",
+            "type": "string"
+          },
+          "jeol_no": {
+            "title": "Jeol No",
+            "type": "integer"
+          },
+          "jeol_title": {
+            "title": "Jeol Title",
+            "type": "string"
+          },
+          "paragraph_count": {
+            "title": "Paragraph Count",
+            "type": "integer"
+          },
+          "pyeon_no": {
+            "title": "Pyeon No",
+            "type": "integer"
+          },
+          "pyeon_title": {
+            "title": "Pyeon Title",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "pyeon_no",
+          "pyeon_title",
+          "jang_no",
+          "jang_title",
+          "jeol_no",
+          "jeol_title",
+          "paragraph_count"
+        ],
+        "title": "AiDailyTocItem",
+        "type": "object"
+      },
+      "AiDailyToday": {
+        "description": "공개 응답 — 생성 모델·오류·작성자 같은 관리 정보는 내보내지 않는다.",
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/AiDailyDraft"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          },
+          "paragraph_from": {
+            "title": "Paragraph From",
+            "type": "integer"
+          },
+          "paragraph_to": {
+            "title": "Paragraph To",
+            "type": "integer"
+          },
+          "source_paragraphs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Paragraphs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "open_date",
+          "location_label",
+          "paragraph_from",
+          "paragraph_to",
+          "source_paragraphs",
+          "content"
+        ],
+        "title": "AiDailyToday",
+        "type": "object"
+      },
+      "AiDailyUpdate": {
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/AiDailyDraft"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "draft"
+        ],
+        "title": "AiDailyUpdate",
+        "type": "object"
+      },
       "AskQuota": {
         "description": "오늘(KST) 남은 질문 횟수. resets_at 은 다음 KST 자정(+09:00).",
         "properties": {
@@ -11365,6 +11920,430 @@
         ]
       }
     },
+    "/admin/hoondok/ai-daily": {
+      "get": {
+        "operationId": "admin_ai_daily_list_admin_hoondok_ai_daily_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyListItem"
+                  },
+                  "title": "Response Admin Ai Daily List Admin Hoondok Ai Daily Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Ai Daily List",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "description": "원문을 뽑아 `generating` 행을 만들고 바로 돌려준다. 생성은 백그라운드에서 이어진다.",
+        "operationId": "admin_ai_daily_create_admin_hoondok_ai_daily_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Create",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/preview": {
+      "get": {
+        "operationId": "admin_ai_daily_preview_admin_hoondok_ai_daily_preview_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "maximum": 999,
+              "minimum": 1,
+              "title": "From",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "maximum": 999,
+              "minimum": 1,
+              "title": "To",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Preview",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/toc": {
+      "get": {
+        "description": "천성경 편·장·절 목록과 절마다 말씀 수.",
+        "operationId": "admin_ai_daily_toc_admin_hoondok_ai_daily_toc_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyTocItem"
+                  },
+                  "title": "Response Admin Ai Daily Toc Admin Hoondok Ai Daily Toc Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Ai Daily Toc",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/{content_id}": {
+      "delete": {
+        "operationId": "admin_ai_daily_delete_admin_hoondok_ai_daily__content_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Delete",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "get": {
+        "operationId": "admin_ai_daily_detail_admin_hoondok_ai_daily__content_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Detail",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "patch": {
+        "operationId": "admin_ai_daily_update_admin_hoondok_ai_daily__content_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Update",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/{content_id}/publish": {
+      "post": {
+        "operationId": "admin_ai_daily_publish_admin_hoondok_ai_daily__content_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyPublish"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Publish",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/{content_id}/regenerate": {
+      "post": {
+        "operationId": "admin_ai_daily_regenerate_admin_hoondok_ai_daily__content_id__regenerate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Regenerate",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/{content_id}/unpublish": {
+      "post": {
+        "operationId": "admin_ai_daily_unpublish_admin_hoondok_ai_daily__content_id__unpublish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Unpublish",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/ai-summaries": {
       "post": {
         "operationId": "create_summary_admin_hoondok_ai_summaries_post",
@@ -13644,6 +14623,28 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/hoondok/ai-daily/today": {
+      "get": {
+        "description": "오늘(KST) 오픈일로 공개된 AI 훈독 콘텐츠. 없으면 404.",
+        "operationId": "ai_daily_today_hoondok_ai_daily_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyToday"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ai Daily Today",
+        "tags": [
+          "hoondok"
+        ]
       }
     },
     "/hoondok/ai-summaries": {
