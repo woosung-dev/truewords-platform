@@ -36,6 +36,7 @@ from app.modules.hoondok.notify.notifications_router import router as hoondok_no
 from app.modules.hoondok.content_admin.admin_router import admin_router as hoondok_admin_router
 from app.modules.hoondok.content_admin.source_router import router as source_admin_router
 from app.modules.hoondok.content_admin.summary_router import router as summary_router, admin_router as summary_admin_router
+from app.modules.hoondok.content_admin.ai_daily_router import router as ai_daily_router, admin_router as ai_daily_admin_router
 from app.modules.hoondok.reading.tts_router import router as hoondok_tts_router
 from app.modules.hoondok.cards.cards_router import router as hoondok_cards_router
 from app.modules.hoondok.cards.cards_admin_router import cards_admin_router
@@ -150,6 +151,7 @@ app.include_router(hoondok_router)  # 훈독 공개 읽기 — 비로그인 (PLA
 app.include_router(hoondok_notifications_router)  # 훈독 알림 설정·푸시 구독 (PLAN-HD-006)
 app.include_router(hoondok_library_router)  # 훈독 서고 3계층·읽기 기록 (PLAN-HD-007)
 app.include_router(summary_router)
+app.include_router(ai_daily_router)
 app.include_router(hoondok_tts_router)  # 훈독 AI 낭독 목소리 /hoondok/tts/* (PLAN-HD-011)
 app.include_router(hoondok_cards_router)  # 오늘의 책갈피 /hoondok/cards·me/cards (PLAN-HD-012)
 app.include_router(hoondok_public_questions_router)  # 공개 질문 /hoondok/questions·me/questions (DEC-PWA-025)
@@ -169,6 +171,7 @@ app.include_router(chunks_router)  # 공개 유지 — 채팅 원문보기 모�
 app.include_router(analytics_router, dependencies=_ADMIN_GATE)
 app.include_router(rag_trace_router, dependencies=_ADMIN_GATE)  # 파이프라인 추적 /admin/rag-trace (저장 없음)
 app.include_router(summary_admin_router, dependencies=_ADMIN_GATE)
+app.include_router(ai_daily_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(source_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(rights_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(hoondok_admin_router, dependencies=_ADMIN_GATE)  # 훈독 편성 /admin/hoondok/daily-readings (Phase 3 A)

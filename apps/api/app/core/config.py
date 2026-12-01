@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     # 합성한 단락 mp3 저장 위치. 운영은 컨테이너 밖 볼륨으로 마운트한다(infra/oracle-vm/README.md).
     hoondok_summary_media_dir: str = "var/hoondok-summary-media"
     hoondok_tts_cache_dir: str = "var/hoondok-tts"
+    # 관리자 AI 훈독 콘텐츠 생성 모델·시간 상한. 실측 1건 130~137초(thinking 포함)라 기본 Gemini 상한(30초)과 따로 둔다.
+    hoondok_ai_daily_model: str = "gemini-4-hydrogen"
+    hoondok_ai_daily_timeout_seconds: float = 300.0
 
     def is_hoondok_tts_enabled(self) -> bool:
         key = self.google_tts_api_key

@@ -1,0 +1,438 @@
+"""관리자 AI 훈독 콘텐츠 — 원문 절 추출, 비동기 생성, 편집, 오픈일 공개.
+
+생성은 1건 2분 남짓 걸려 요청 안에서 기다리지 않는다. 요청은 `generating` 행을 커밋하고 돌려주며,
+백그라운드 작업이 **새 DB 세션**으로 결과를 채운다. 늦게 끝난 옛 생성이 다시 생성한 결과를 덮지 않게
+작업은 시작할 때의 `version` 이 그대로일 때만 쓴다.
+"""
+
+import asyncio
+import logging
+import uuid
+from collections.abc import Awaitable, Callable
+from datetime import date
+from time import perf_counter
+
+from pydantic import ValidationError
+
+from app.core.common.clock import today_kst, utcnow
+from app.core.common.database import async_session_factory
+from app.core.common.gemini import generate_text
+from app.core.config import settings
+from app.core.errors import ConflictError, DomainError, InvalidError, NotFoundError
+from app.modules.hoondok.ai_daily_models import AiDailyContent
+from app.modules.hoondok.content_admin.ai_daily_repository import DATE_TAKEN, AiDailyRepository
+from app.modules.hoondok.content_admin.ai_daily_schemas import (
+    AiDailyDraft,
+    AiDailyPreview,
+    AiDailyResponse,
+    AiDailyTocItem,
+    AiDailyToday,
+)
+from app.modules.hoondok.content_admin.ai_daily_text import (
+    chapter_range,
+    extract_jeol,
+    numbered,
+    quote_matches,
+)
+from app.modules.hoondok.content_admin.summary_service import work_toc
+from app.modules.qdrant.filters import build_filter, field_match, field_range
+
+logger = logging.getLogger(__name__)
+
+VOLUME = "천성경.pdf"
+WORK = "cheonseong"
+# 한 번에 만드는 말씀 수 상한 [가정] — 하루 7분 훈독 분량
+MAX_PARAGRAPHS = 10
+# 장 구간 뒤로 더 읽는 청크 수. 편의 마지막 절은 장 끝 청크 너머까지 이어진다(실측, 15 미만이면 누락).
+TAIL_CHUNKS = 15
+# 일시 오류(429·5xx·시간 초과) 재시도 간격(초). 3회 재시도.
+RETRY_DELAYS = (5.0, 15.0, 45.0)
+RETRY_CODES = {429, 500, 503, 504}
+
+EXTRACT_FAILED = "이 절은 자동으로 원문을 찾지 못했어요"
+QUOTE_MISMATCH = "오늘의 문장이 원문과 다릅니다"
+TARGET_TABLE = "hoondok_ai_daily_contents"
+
+# 백그라운드 생성 작업의 강한 참조. 참조가 없으면 이벤트 루프가 끝나기 전 작업이 수거될 수 있다.
+_JOBS: set[asyncio.Task] = set()
+
+# --- 아래 SYSTEM·SCHEMA 는 실측 실험(gen.py)의 지시문·응답 스키마를 그대로 옮겼다. 바꾸면 품질 재실측이 필요하다.
+SYSTEM = """당신은 가정연합 성도가 하루 7분 '훈독'을 하도록 돕는 글을 쓰는 도우미입니다.
+주어진 천성경 말씀 원문만 근거로 쓰고, 원문에 없는 교리·사실·인용을 만들지 마세요.
+- 읽는 사람은 60~70대 어르신이 많아요. 짧은 문장, 쉬운 낱말, 해요체로 씁니다(기도문만 기도체).
+- 하나님은 '하늘부모님'으로 부릅니다. 원문 인용(key_sentence)은 원문 그대로 둡니다.
+- 꾸밈말·과장·설교조('반드시', '진정한 의미') 대신 담백하게 씁니다.
+- 실천은 오늘 하루 안에 10분 이내로 할 수 있는 구체적 행동입니다.
+- 기도문은 '하늘부모님,'으로 시작해 3~4문장, 오늘 말씀의 낱말을 하나 이상 넣습니다."""
+
+SCHEMA = {"type": "OBJECT", "properties": {
+    "title": {"type": "STRING", "description": "오늘 훈독 제목, 18자 이내, 말씀의 핵심 낱말을 담아"},
+    "opening": {"type": "STRING", "description": "부엉이가 건네는 여는 말 1~2문장, 70자 이내, 해요체"},
+    "key_sentence": {"type": "STRING", "description": "원문에서 그대로 옮긴 가장 마음에 남을 한 문장(글자 그대로, 60자 이내)"},
+    "key_paragraph": {"type": "INTEGER", "description": "key_sentence 가 나온 말씀 번호"},
+    "discover_explanation": {"type": "STRING", "description": "말씀이 무엇을 말하는지 쉬운 해설 2~3문장, 130자 이내, 해요체"},
+    "discover_question": {"type": "STRING", "description": "이 말씀에서 만난 하늘부모님에 대한 질문 한 문장"},
+    "discover_options": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "질문의 보기 3개, 각 18자 이내, 서로 다른 관점"},
+    "apply_explanation": {"type": "STRING", "description": "오늘 삶에 옮기는 도움말 2문장, 110자 이내, 해요체"},
+    "apply_missions": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "오늘 할 작은 실천 3개, 각 22자 이내"},
+    "prayer": {"type": "STRING", "description": "기도문 3~4문장, 180자 이내"},
+    "grounds": {"type": "ARRAY", "items": {"type": "INTEGER"}, "description": "해설이 주로 기댄 말씀 번호"},
+}, "required": ["title", "opening", "key_sentence", "key_paragraph", "discover_explanation", "discover_question", "discover_options", "apply_explanation", "apply_missions", "prayer", "grounds"]}
+
+
+GenerateFn = Callable[..., Awaitable[str]]
+
+
+def toc() -> tuple[dict, ...]:
+    return work_toc(WORK)
+
+
+def location_label(entry: dict, start: int, end: int) -> str:
+    """화면 위치 이름이자 생성 프롬프트 첫 줄."""
+    return (
+        f"천성경 제{entry['pyeon_no']}편 {entry['pyeon_title']} · 제{entry['jang_no']}장 {entry['jang_title']}"
+        f" · {entry['jeol_no']}절 {entry['jeol_title']} · 말씀 {start}–{end}"
+    )
+
+
+def build_prompt(label: str, paragraphs: list[str]) -> str:
+    """LLM 입력은 번호 말씀만. 소제목 문단은 넣지 않는다."""
+    return f"{label}\n\n[원문]\n" + "\n\n".join(numbered(paragraphs))
+
+
+def is_transient(exc: BaseException) -> bool:
+    if isinstance(exc, TimeoutError):
+        return True
+    return getattr(exc, "code", None) in RETRY_CODES
+
+
+def failure_message(exc: BaseException) -> str:
+    if isinstance(exc, TimeoutError):
+        return "모델 응답 시간이 지났어요. 다시 생성해 주세요"
+    if isinstance(exc, ValidationError):
+        return "모델 응답 형식이 맞지 않아요. 다시 생성해 주세요"
+    code = getattr(exc, "code", None)
+    if code is not None:
+        return f"모델 호출 실패({code}). 다시 생성해 주세요"
+    return f"생성 실패({type(exc).__name__}). 다시 생성해 주세요"
+
+
+def to_response(row: AiDailyContent) -> AiDailyResponse:
+    draft = AiDailyDraft.model_validate(row.draft) if row.draft else None
+    return AiDailyResponse(
+        id=row.id,
+        toc_slug=row.toc_slug,
+        location_label=row.location_label,
+        paragraph_from=row.paragraph_from,
+        paragraph_to=row.paragraph_to,
+        title=draft.title if draft else None,
+        status=row.status,  # pyright: ignore[reportArgumentType]
+        quote_ok=row.quote_ok,
+        open_date=row.open_date,
+        published=row.published,
+        generated_at=row.generated_at,
+        updated_at=row.updated_at,
+        volume=row.volume,
+        source_paragraphs=row.source_paragraphs,
+        error_message=row.error_message,
+        model=row.model,
+        generation_started_at=row.generation_started_at,
+        generation_seconds=row.generation_seconds,
+        draft=draft,
+        version=row.version,
+        created_at=row.created_at,
+    )
+
+
+class AiDailyService:
+    def __init__(
+        self,
+        repo: AiDailyRepository,
+        source_client=None,
+        generate: GenerateFn = generate_text,
+        session_factory=async_session_factory,
+        start_job: Callable[[uuid.UUID, int], None] | None = None,
+        retry_delays: tuple[float, ...] = RETRY_DELAYS,
+    ):
+        self.repo = repo
+        self.source_client = source_client
+        self.generate = generate
+        self.session_factory = session_factory
+        self.start_job = start_job or self.spawn
+        self.retry_delays = retry_delays
+
+    # --- 원문 ---
+
+    def entry(self, slug: str) -> dict:
+        for row in toc():
+            if row["slug"] == slug:
+                return row
+        raise NotFoundError("목차에 없는 절입니다")
+
+    def check_range(self, entry: dict, start: int, end: int) -> None:
+        if not 1 <= start <= end <= entry["paragraph_count"]:
+            raise InvalidError(f"말씀 범위는 1–{entry['paragraph_count']} 안에서 시작 ≤ 끝이어야 해요")
+        if end - start + 1 > MAX_PARAGRAPHS:
+            raise InvalidError(f"한 번에 말씀 {MAX_PARAGRAPHS}개까지 만들 수 있어요")
+
+    async def chunks(self, lo: int, hi: int) -> list[str]:
+        """청크 [lo, hi] 원본을 읽기 순서로. 중간이 비면 이어 붙일 수 없어 실패로 본다."""
+        if self.source_client is None:
+            raise DomainError(status_code=503, detail="원문 저장소에 연결할 수 없어요")
+        texts: dict[int, str] = {}
+        offset = None
+        flt = build_filter(must=[field_match("volume", VOLUME), field_range("chunk_index", gte=lo, lte=hi)])
+        try:
+            while True:
+                points, offset = await self.source_client.scroll(
+                    settings.collection_name,
+                    scroll_filter=flt,
+                    with_payload=["chunk_index", "text"],
+                    limit=256,
+                    offset=offset,
+                )
+                for point in points:
+                    payload = point.payload or {}
+                    texts[int(payload["chunk_index"])] = str(payload.get("text") or "")
+                if offset is None:
+                    break
+        except Exception:
+            logger.exception("ai_daily source scroll failed")
+            raise DomainError(status_code=503, detail="원문을 불러오지 못했어요. 다시 시도해 주세요") from None
+        indices = sorted(texts)
+        if not indices or indices != list(range(indices[0], indices[0] + len(indices))):
+            raise InvalidError(EXTRACT_FAILED)
+        return [texts[i] for i in indices]
+
+    async def source(self, slug: str, start: int, end: int) -> tuple[dict, list[str]]:
+        entry = self.entry(slug)
+        self.check_range(entry, start, end)
+        span = chapter_range(await self.repo.sections(VOLUME), entry)
+        if span is None:
+            raise InvalidError(EXTRACT_FAILED)
+        rows = toc()
+        position = rows.index(entry)
+        following = rows[position + 1] if position + 1 < len(rows) else None
+        next_heading = (following["jeol_no"], following["jeol_title"]) if following else None
+        chunks = await self.chunks(max(span[0] - 1, 0), span[1] + TAIL_CHUNKS - 1)
+        paragraphs = extract_jeol(chunks, entry["jeol_no"], entry["jeol_title"], next_heading, start, end)
+        if paragraphs is None:
+            raise InvalidError(EXTRACT_FAILED)
+        return entry, paragraphs
+
+    def toc_items(self) -> list[AiDailyTocItem]:
+        return [AiDailyTocItem.model_validate(row) for row in toc()]
+
+    async def preview(self, slug: str, start: int, end: int) -> AiDailyPreview:
+        entry, paragraphs = await self.source(slug, start, end)
+        return AiDailyPreview(
+            slug=slug,
+            location_label=location_label(entry, start, end),
+            paragraph_from=start,
+            paragraph_to=end,
+            paragraphs=paragraphs,
+        )
+
+    # --- 생성 ---
+
+    def spawn(self, content_id: uuid.UUID, version: int) -> None:
+        task = asyncio.create_task(self.run_generation(content_id, version))
+        _JOBS.add(task)
+        task.add_done_callback(_JOBS.discard)
+
+    async def call_model(self, prompt: str, model: str) -> str:
+        """일시 오류만 지수 간격으로 재시도한다. 형식 오류·권한 오류는 바로 실패."""
+        attempt = 0
+        while True:
+            try:
+                return await self.generate(
+                    prompt,
+                    system_instruction=SYSTEM,
+                    model=model,
+                    response_schema=SCHEMA,
+                    timeout_seconds=settings.hoondok_ai_daily_timeout_seconds,
+                )
+            except Exception as exc:
+                if attempt >= len(self.retry_delays) or not is_transient(exc):
+                    raise
+                logger.warning("ai_daily generate retry %s: %s", attempt + 1, type(exc).__name__)
+                await asyncio.sleep(self.retry_delays[attempt])
+                attempt += 1
+
+    async def run_generation(self, content_id: uuid.UUID, version: int) -> None:
+        """백그라운드 생성. 요청 세션과 따로 새 세션을 열고, 모델을 기다리는 동안은 세션을 잡지 않는다."""
+        try:
+            async with self.session_factory() as session:
+                row = await AiDailyRepository(session).get(content_id)
+                if row is None or row.version != version or row.status != "generating":
+                    return
+                prompt = build_prompt(row.location_label, row.source_paragraphs)
+                model, source = row.model, list(row.source_paragraphs)
+            started = perf_counter()
+            draft: AiDailyDraft | None = None
+            error: str | None = None
+            try:
+                draft = AiDailyDraft.model_validate_json(await self.call_model(prompt, model))
+            except Exception as exc:
+                logger.warning("ai_daily generate failed: %s", type(exc).__name__)
+                error = failure_message(exc)
+            elapsed = round(perf_counter() - started, 1)
+            async with self.session_factory() as session:
+                repo = AiDailyRepository(session)
+                row = await repo.get(content_id, lock=True)
+                if row is None or row.version != version or row.status != "generating":
+                    return  # 그사이 다시 생성·삭제됐다
+                row.generation_seconds = elapsed
+                row.updated_at = utcnow()
+                if draft is not None:
+                    row.draft = draft.model_dump()
+                    row.quote_ok = quote_matches(draft.key_sentence, source)
+                    row.status, row.error_message, row.generated_at = "ready", None, utcnow()
+                else:
+                    row.status, row.error_message = "failed", error
+                await repo.save(row)
+                await repo.commit()
+        except Exception:
+            # 여기서 못 쓰면 행이 generating 으로 남는다 — 관리자가 "다시 생성"으로 복구한다.
+            logger.exception("ai_daily generation job crashed")
+
+    async def audit(self, row: AiDailyContent, audit, actor, action: str, **changes) -> None:
+        """감사 기록이 세션을 커밋한다 — 이 뒤에야 백그라운드 작업이 행을 볼 수 있다."""
+        await audit.log_audit(
+            admin_user_id=actor,
+            action=f"ai_daily.{action}",
+            target_table=TARGET_TABLE,
+            target_id=row.id,
+            changes={"version": row.version, "status": row.status, **changes},
+        )
+
+    async def create(self, slug: str, start: int, end: int, audit, actor) -> AiDailyResponse:
+        entry, paragraphs = await self.source(slug, start, end)
+        row = AiDailyContent(
+            volume=VOLUME,
+            toc_slug=slug,
+            location_label=location_label(entry, start, end),
+            paragraph_from=start,
+            paragraph_to=end,
+            source_paragraphs=paragraphs,
+            model=settings.hoondok_ai_daily_model,
+            created_by=actor,
+            generation_started_at=utcnow(),
+        )
+        await self.repo.save(row)
+        await self.audit(row, audit, actor, "create", slug=slug, paragraph_from=start, paragraph_to=end)
+        self.start_job(row.id, row.version)
+        return to_response(row)
+
+    async def regenerate(self, content_id: uuid.UUID, audit, actor) -> AiDailyResponse:
+        """원문 스냅숏 그대로 다시 만든다. 생성 중으로 남은 행(서버 재시작 등)도 이것으로 복구한다."""
+        row = await self.get(content_id, lock=True)
+        if row.published:
+            raise ConflictError("공개 중에는 다시 생성할 수 없어요. 먼저 공개를 취소해 주세요")
+        now = utcnow()
+        row.status, row.error_message = "generating", None
+        row.draft, row.quote_ok = None, False
+        row.model = settings.hoondok_ai_daily_model
+        row.generation_started_at, row.generated_at, row.generation_seconds = now, None, None
+        row.version += 1
+        row.updated_at = now
+        await self.repo.save(row)
+        await self.audit(row, audit, actor, "regenerate")
+        self.start_job(row.id, row.version)
+        return to_response(row)
+
+    # --- 조회·편집·공개 ---
+
+    async def get(self, content_id: uuid.UUID, lock: bool = False) -> AiDailyContent:
+        row = await self.repo.get(content_id, lock=lock)
+        if row is None:
+            raise NotFoundError("AI 훈독 콘텐츠를 찾을 수 없어요")
+        return row
+
+    async def items(self) -> list[AiDailyResponse]:
+        return [to_response(row) for row in await self.repo.all()]
+
+    async def detail(self, content_id: uuid.UUID) -> AiDailyResponse:
+        return to_response(await self.get(content_id))
+
+    def check_ready(self, row: AiDailyContent) -> AiDailyDraft:
+        if row.status == "generating":
+            raise ConflictError("생성 중이에요. 끝난 뒤 다시 시도해 주세요")
+        if row.status != "ready" or not row.draft:
+            raise ConflictError("생성에 실패한 콘텐츠예요. 다시 생성해 주세요")
+        return AiDailyDraft.model_validate(row.draft)
+
+    async def update(
+        self, content_id: uuid.UUID, version: int, draft: AiDailyDraft, audit, actor
+    ) -> AiDailyResponse:
+        row = await self.get(content_id, lock=True)
+        self.check_ready(row)
+        if row.version != version:
+            raise ConflictError("다른 곳에서 먼저 바뀌었어요. 새로 불러온 뒤 다시 고쳐 주세요")
+        quote_ok = quote_matches(draft.key_sentence, row.source_paragraphs)
+        if row.published and not quote_ok:
+            # 공개 중인 글은 원문과 다른 인용으로 바꾸지 않는다 [가정]
+            raise DomainError(status_code=400, detail=QUOTE_MISMATCH)
+        row.draft, row.quote_ok = draft.model_dump(), quote_ok
+        row.version += 1
+        row.updated_at = utcnow()
+        await self.repo.save(row)
+        await self.audit(row, audit, actor, "update", quote_ok=quote_ok)
+        return to_response(row)
+
+    async def has_right(self) -> bool:
+        """원문 요약과 같은 권리 기준 — 허용 상태이고 전문 공개 범위."""
+        right = await self.repo.right_for(VOLUME)
+        return bool(right and right.status == "allowed" and right.scope_full_text)
+
+    async def publish(self, content_id: uuid.UUID, open_date: date, audit, actor) -> AiDailyResponse:
+        row = await self.get(content_id, lock=True)
+        draft = self.check_ready(row)
+        if not quote_matches(draft.key_sentence, row.source_paragraphs):
+            raise DomainError(status_code=400, detail=QUOTE_MISMATCH)
+        if open_date < today_kst():
+            raise InvalidError("오늘(KST) 이전 날짜로는 공개할 수 없어요")
+        if not await self.has_right():
+            raise DomainError(status_code=403, detail="이 책은 원문 공개 권리가 없어요")
+        taken = await self.repo.published_on(open_date)
+        if taken is not None and taken.id != row.id:
+            raise ConflictError(DATE_TAKEN)
+        row.open_date, row.published, row.quote_ok = open_date, True, True
+        row.version += 1
+        row.updated_at = utcnow()
+        await self.repo.save(row)
+        await self.audit(row, audit, actor, "publish", open_date=open_date.isoformat())
+        return to_response(row)
+
+    async def unpublish(self, content_id: uuid.UUID, audit, actor) -> AiDailyResponse:
+        row = await self.get(content_id, lock=True)
+        if not row.published:
+            raise ConflictError("공개된 콘텐츠가 아니에요")
+        row.published = False
+        row.version += 1
+        row.updated_at = utcnow()
+        await self.repo.save(row)
+        await self.audit(row, audit, actor, "unpublish")
+        return to_response(row)
+
+    async def delete(self, content_id: uuid.UUID, audit, actor) -> None:
+        row = await self.get(content_id, lock=True)
+        if row.published:
+            raise ConflictError("공개 중에는 지울 수 없어요. 먼저 공개를 취소해 주세요")
+        await self.repo.delete(row)
+        await self.audit(row, audit, actor, "delete")
+
+    async def today(self) -> AiDailyToday:
+        """오늘(KST) 오픈일로 공개된 1건. 권리가 빠지면 내리지 않고 숨긴다."""
+        row = await self.repo.published_on(today_kst())
+        if row is None or not row.draft or row.open_date is None or not await self.has_right():
+            raise NotFoundError("오늘 공개된 AI 훈독 콘텐츠가 없어요")
+        return AiDailyToday(
+            id=row.id,
+            open_date=row.open_date,
+            location_label=row.location_label,
+            paragraph_from=row.paragraph_from,
+            paragraph_to=row.paragraph_to,
+            source_paragraphs=row.source_paragraphs,
+            content=AiDailyDraft.model_validate(row.draft),
+        )
