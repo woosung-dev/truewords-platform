@@ -18,6 +18,7 @@ from app.modules.chat.models import (  # noqa: F401
     AnswerCitation,
     AnswerFeedback,
 )
+from app.modules.admin.answer_term_models import AnswerTermRule  # noqa: F401
 from app.modules.chatbot.models import ChatbotConfig  # noqa: F401
 from app.modules.datasource.models import DataSourceCategory  # noqa: F401
 from app.modules.hoondok.models import ContentRight, ClientErrorEvent, JeongseongReading, DailyReading, JeongseongPeriod, MissionLog  # noqa: F401

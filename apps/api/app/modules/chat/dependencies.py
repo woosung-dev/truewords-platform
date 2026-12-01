@@ -5,6 +5,8 @@ import logging
 import time
 import uuid
 
+from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
+from app.modules.admin.answer_term_service import AnswerTermRuleService
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -91,12 +93,14 @@ async def get_chat_service(
     chatbot_service: ChatbotService = Depends(get_chatbot_service),
     cache_service: SemanticCacheService | None = Depends(get_cache_service),
     ingestion_repo: IngestionJobRepository = Depends(get_ingestion_repository),
+    term_rule_service: AnswerTermRuleService = Depends(get_answer_term_rule_service),
 ) -> ChatService:
     return ChatService(
         chat_repo=chat_repo,
         chatbot_service=chatbot_service,
         cache_service=cache_service,
         ingestion_repo=ingestion_repo,
+        term_rule_service=term_rule_service,
     )
 
 

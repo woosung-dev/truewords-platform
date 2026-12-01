@@ -40,6 +40,8 @@ from app.modules.chat.prompt import BASE_SYSTEM_PROMPT
 from app.modules.chat.repository import ChatRepository
 from app.modules.chat.schemas import ChatRequest, ChatResponse, FeedbackRequest, Source
 from app.modules.chat.stream_generator import generate_answer_stream, sanitize_answer_stream
+from app.modules.safety.term_substitution import TermSubstituter, apply_term_rules
+from app.modules.admin.answer_term_service import AnswerTermRuleService
 from app.modules.malssum.service import pick_malssum_for_answer
 from app.modules.chatbot.runtime_config import (
     ChatbotRuntimeConfig,
@@ -72,6 +74,22 @@ DEFAULT_RUNTIME_CONFIG = ChatbotRuntimeConfig(
 )
 
 
+
+def _shown(ctx: ChatContext, text: str) -> str:
+    """사용자에게 보이는 답변 — 관리자 용어 규칙을 적용한다. 원문(ctx.answer·캐시)은 그대로 둔다."""
+    return apply_term_rules(text, ctx.term_rules)
+
+
+def _apply_terms_to_extras(ctx: ChatContext) -> None:
+    """맺음말·후속 질문도 답변의 일부로 보고 치환한다. 출처·말씀 카드는 원문 그대로."""
+    if not ctx.term_rules:
+        return
+    if ctx.closing:
+        ctx.closing = apply_term_rules(ctx.closing, ctx.term_rules)
+    if ctx.suggested_followups:
+        ctx.suggested_followups = [apply_term_rules(q, ctx.term_rules) for q in ctx.suggested_followups]
+
+
 class ChatService:
     """RAG 채팅 오케스트레이터.
 
@@ -90,6 +108,7 @@ class ChatService:
         chatbot_service: ChatbotService,
         cache_service: SemanticCacheService | None = None,
         ingestion_repo: IngestionJobRepository | None = None,
+        term_rule_service: AnswerTermRuleService | None = None,
     ) -> None:
         self.chat_repo = chat_repo
         self.chatbot_service = chatbot_service
@@ -97,6 +116,8 @@ class ChatService:
         # Cache invalidation 의 corpus_updated_at trigger 조회용. None 이면 cache
         # 가 corpus 갱신 검증 없이 동작 (테스트 fixture 호환).
         self.ingestion_repo = ingestion_repo
+        # 답변 용어 치환 규칙 조회. None 이면 치환하지 않는다.
+        self.term_rule_service = term_rule_service
         # R1 Phase 2 + 3: 전체 Stage 체인 (process_chat 동기 경로).
         self.input_validation_stage = InputValidationStage()
         self.session_stage = SessionStage(chat_repo, chatbot_service)
@@ -170,6 +191,9 @@ class ChatService:
             # facade 로 cross-domain 조회 좁힘 (audit P1-9).
             ctx.corpus_updated_at = await get_corpus_updated_at(self.ingestion_repo)
         ctx = await self.input_validation_stage.execute(ctx)
+        # 막힌 입력은 DB 를 건드리지 않도록 검증 뒤에 규칙을 읽는다
+        if self.term_rule_service is not None:
+            ctx.term_rules = await self.term_rule_service.rules_for(request.chatbot_id)
         ctx = await self.session_stage.execute(ctx)
         ctx = await self.embedding_stage.execute(ctx)
         ctx = await self.cache_check_stage.execute(ctx)
@@ -199,9 +223,8 @@ class ChatService:
 
         # Cache hit early return (mini-persist — full PersistStage 미실행)
         if ctx.cache_hit and ctx.cache_response and ctx.session:
-            assistant_msg = await self._persist_assistant_message_only(
-                ctx.session.id, ctx.cache_response.answer
-            )
+            shown_answer = _shown(ctx, ctx.cache_response.answer)
+            assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
             display_name_lookup = await self._build_display_name_lookup()
             cache_sources: list[Source] = []
             for s in ctx.cache_response.sources:
@@ -211,7 +234,7 @@ class ChatService:
             # 레드팀 시연 — 캐시 답변에도 주제 매칭 말씀 (매 응답 fresh, 캐시 미저장).
             featured = await pick_malssum_for_answer(ctx.cache_response.answer)
             return ChatResponse(
-                answer=ctx.cache_response.answer,
+                answer=shown_answer,
                 sources=cache_sources,
                 session_id=ctx.session.id,
                 message_id=assistant_msg.id,
@@ -225,11 +248,12 @@ class ChatService:
         # Meta intent early return (Search/Rerank/Generation 스킵, Safety + mini-persist 만)
         if ctx.pipeline_state == PipelineState.META_TERMINATED and ctx.session:
             ctx = await self.safety_output_stage.execute(ctx)
+            shown_answer = _shown(ctx, ctx.answer or "")
             assistant_msg = await self._persist_assistant_message_only(
-                ctx.session.id, ctx.answer or ""
+                ctx.session.id, shown_answer
             )
             return ChatResponse(
-                answer=ctx.answer or "",
+                answer=shown_answer,
                 sources=[],
                 session_id=ctx.session.id,
                 message_id=assistant_msg.id,
@@ -253,11 +277,12 @@ class ChatService:
             return_exceptions=True,
         )
         featured = gathered[2] if isinstance(gathered[2], dict) else None
+        _apply_terms_to_extras(ctx)
         ctx = await self.persist_stage.execute(ctx)
 
         display_name_lookup = await self._build_display_name_lookup()
         return ChatResponse(
-            answer=ctx.answer or "",
+            answer=_shown(ctx, ctx.answer or ""),
             sources=[
                 Source(
                     volume=r.volume,
@@ -297,8 +322,9 @@ class ChatService:
             cache_mode, _, _ = resolve_answer_mode(
                 requested_mode=request.answer_mode, intent=None, query=request.query
             )
-            assistant_msg = await self._persist_assistant_message_only(ctx.session.id, safe_answer)
-            yield f"event: chunk\ndata: {json.dumps({'text': safe_answer}, ensure_ascii=False)}\n\n"
+            shown_answer = _shown(ctx, safe_answer)
+            assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
+            yield f"event: chunk\ndata: {json.dumps({'text': shown_answer}, ensure_ascii=False)}\n\n"
             display_name_lookup = await self._build_display_name_lookup()
             sources_data = []
             for s in ctx.cache_response.sources[:3]:
@@ -328,10 +354,11 @@ class ChatService:
             # Meta intent early return (SSE chunk + sources + done + mini-persist)
             if ctx.pipeline_state == PipelineState.META_TERMINATED and ctx.session:
                 ctx = await self.safety_output_stage.execute(ctx)
+                shown_answer = _shown(ctx, ctx.answer or "")
                 assistant_msg = await self._persist_assistant_message_only(
-                    ctx.session.id, ctx.answer or ""
+                    ctx.session.id, shown_answer
                 )
-                yield f"event: chunk\ndata: {json.dumps({'text': ctx.answer or ''}, ensure_ascii=False)}\n\n"
+                yield f"event: chunk\ndata: {json.dumps({'text': shown_answer}, ensure_ascii=False)}\n\n"
                 # META 응답은 검색/closing/followups 가 없어 None 으로 키만 유지 —
                 # frontend SSE 컨슈머가 어느 분기에서든 같은 schema 로 dict.get 가능.
                 meta_sources_payload = {
@@ -370,16 +397,21 @@ class ChatService:
                 request.query, context_results, generation_config=gen_cfg_for_call,
                 history=select_history_window(ctx.history) or None,
             )
+            # ctx.answer 는 원문으로 쌓이고, 내보내는 조각만 치환한다(낱말이 조각 경계에 걸리면 붙잡아 둔다).
+            term_sub = TermSubstituter(ctx.term_rules)
             async for released in sanitize_answer_stream(chunks, ctx):
-                yield f"event: chunk\ndata: {json.dumps({'text': released}, ensure_ascii=False)}\n\n"
+                if shown := term_sub.feed(released):
+                    yield f"event: chunk\ndata: {json.dumps({'text': shown}, ensure_ascii=False)}\n\n"
 
             # 동기 GenerationStage 와 같게 위기 답변엔 상담전화를 항상 붙인다 (모델 누락·빈 답 방어).
             if ctx.resolved_answer_mode == "pastoral":
                 streamed = ctx.answer or ""
                 ctx.answer = ensure_hotline_in_answer(streamed)
                 hotline_tail = ctx.answer[len(streamed):]
-                if hotline_tail:
-                    yield f"event: chunk\ndata: {json.dumps({'text': hotline_tail}, ensure_ascii=False)}\n\n"
+                if hotline_tail and (shown := term_sub.feed(hotline_tail)):
+                    yield f"event: chunk\ndata: {json.dumps({'text': shown}, ensure_ascii=False)}\n\n"
+            if shown := term_sub.flush():
+                yield f"event: chunk\ndata: {json.dumps({'text': shown}, ensure_ascii=False)}\n\n"
 
             ctx = await self.safety_output_stage.execute(ctx)
             # 말씀 주제 매칭 LLM 분류를 followups/closing 과 병렬 → 추가 지연 0.
@@ -390,6 +422,7 @@ class ChatService:
                 return_exceptions=True,
             )
             featured = gathered[2] if isinstance(gathered[2], dict) else None
+            _apply_terms_to_extras(ctx)
             ctx = await self.persist_stage.execute(ctx)
 
             # Sources + Done 이벤트 yield (closing / suggested_followups 포함).
