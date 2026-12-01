@@ -84,6 +84,104 @@
         "title": "AdminUserResponse",
         "type": "object"
       },
+      "AnswerTermRuleResponse": {
+        "properties": {
+          "chatbot_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chatbot Ids"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "source_term": {
+            "title": "Source Term",
+            "type": "string"
+          },
+          "target_term": {
+            "title": "Target Term",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_term",
+          "target_term",
+          "enabled",
+          "chatbot_ids",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AnswerTermRuleResponse",
+        "type": "object"
+      },
+      "AnswerTermRuleWrite": {
+        "description": "만들기·고치기 공통 본문(전체 교체).",
+        "properties": {
+          "chatbot_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chatbot Ids"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "source_term": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Source Term",
+            "type": "string"
+          },
+          "target_term": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Target Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_term",
+          "target_term"
+        ],
+        "title": "AnswerTermRuleWrite",
+        "type": "object"
+      },
       "AskQuota": {
         "description": "오늘(KST) 남은 질문 횟수. resets_at 은 다음 KST 자정(+09:00).",
         "properties": {
@@ -10395,6 +10493,157 @@
         "summary": "Get Session Detail",
         "tags": [
           "analytics"
+        ]
+      }
+    },
+    "/admin/answer-term-rules": {
+      "get": {
+        "operationId": "list_rules_admin_answer_term_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnswerTermRuleResponse"
+                  },
+                  "title": "Response List Rules Admin Answer Term Rules Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Rules",
+        "tags": [
+          "admin-answer-terms"
+        ]
+      },
+      "post": {
+        "operationId": "create_rule_admin_answer_term_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerTermRuleWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerTermRuleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Rule",
+        "tags": [
+          "admin-answer-terms"
+        ]
+      }
+    },
+    "/admin/answer-term-rules/{rule_id}": {
+      "delete": {
+        "operationId": "delete_rule_admin_answer_term_rules__rule_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Rule",
+        "tags": [
+          "admin-answer-terms"
+        ]
+      },
+      "put": {
+        "operationId": "update_rule_admin_answer_term_rules__rule_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerTermRuleWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerTermRuleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Rule",
+        "tags": [
+          "admin-answer-terms"
         ]
       }
     },

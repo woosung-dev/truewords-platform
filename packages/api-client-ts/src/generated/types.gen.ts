@@ -63,6 +63,64 @@ export type AdminUserResponse = {
 };
 
 /**
+ * AnswerTermRuleResponse
+ */
+export type AnswerTermRuleResponse = {
+    /**
+     * Chatbot Ids
+     */
+    chatbot_ids: Array<string> | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Source Term
+     */
+    source_term: string;
+    /**
+     * Target Term
+     */
+    target_term: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * AnswerTermRuleWrite
+ *
+ * 만들기·고치기 공통 본문(전체 교체).
+ */
+export type AnswerTermRuleWrite = {
+    /**
+     * Chatbot Ids
+     */
+    chatbot_ids?: Array<string> | null;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Source Term
+     */
+    source_term: string;
+    /**
+     * Target Term
+     */
+    target_term: string;
+};
+
+/**
  * AskQuota
  *
  * 오늘(KST) 남은 질문 횟수. resets_at 은 다음 KST 자정(+09:00).
@@ -6269,6 +6327,109 @@ export type GetSessionDetailAdminAnalyticsSessionsSessionIdGetResponses = {
 };
 
 export type GetSessionDetailAdminAnalyticsSessionsSessionIdGetResponse = GetSessionDetailAdminAnalyticsSessionsSessionIdGetResponses[keyof GetSessionDetailAdminAnalyticsSessionsSessionIdGetResponses];
+
+export type ListRulesAdminAnswerTermRulesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/answer-term-rules';
+};
+
+export type ListRulesAdminAnswerTermRulesGetResponses = {
+    /**
+     * Response List Rules Admin Answer Term Rules Get
+     *
+     * Successful Response
+     */
+    200: Array<AnswerTermRuleResponse>;
+};
+
+export type ListRulesAdminAnswerTermRulesGetResponse = ListRulesAdminAnswerTermRulesGetResponses[keyof ListRulesAdminAnswerTermRulesGetResponses];
+
+export type CreateRuleAdminAnswerTermRulesPostData = {
+    body: AnswerTermRuleWrite;
+    path?: never;
+    query?: never;
+    url: '/admin/answer-term-rules';
+};
+
+export type CreateRuleAdminAnswerTermRulesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateRuleAdminAnswerTermRulesPostError = CreateRuleAdminAnswerTermRulesPostErrors[keyof CreateRuleAdminAnswerTermRulesPostErrors];
+
+export type CreateRuleAdminAnswerTermRulesPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: AnswerTermRuleResponse;
+};
+
+export type CreateRuleAdminAnswerTermRulesPostResponse = CreateRuleAdminAnswerTermRulesPostResponses[keyof CreateRuleAdminAnswerTermRulesPostResponses];
+
+export type DeleteRuleAdminAnswerTermRulesRuleIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Rule Id
+         */
+        rule_id: string;
+    };
+    query?: never;
+    url: '/admin/answer-term-rules/{rule_id}';
+};
+
+export type DeleteRuleAdminAnswerTermRulesRuleIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteRuleAdminAnswerTermRulesRuleIdDeleteError = DeleteRuleAdminAnswerTermRulesRuleIdDeleteErrors[keyof DeleteRuleAdminAnswerTermRulesRuleIdDeleteErrors];
+
+export type DeleteRuleAdminAnswerTermRulesRuleIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteRuleAdminAnswerTermRulesRuleIdDeleteResponse = DeleteRuleAdminAnswerTermRulesRuleIdDeleteResponses[keyof DeleteRuleAdminAnswerTermRulesRuleIdDeleteResponses];
+
+export type UpdateRuleAdminAnswerTermRulesRuleIdPutData = {
+    body: AnswerTermRuleWrite;
+    path: {
+        /**
+         * Rule Id
+         */
+        rule_id: string;
+    };
+    query?: never;
+    url: '/admin/answer-term-rules/{rule_id}';
+};
+
+export type UpdateRuleAdminAnswerTermRulesRuleIdPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateRuleAdminAnswerTermRulesRuleIdPutError = UpdateRuleAdminAnswerTermRulesRuleIdPutErrors[keyof UpdateRuleAdminAnswerTermRulesRuleIdPutErrors];
+
+export type UpdateRuleAdminAnswerTermRulesRuleIdPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: AnswerTermRuleResponse;
+};
+
+export type UpdateRuleAdminAnswerTermRulesRuleIdPutResponse = UpdateRuleAdminAnswerTermRulesRuleIdPutResponses[keyof UpdateRuleAdminAnswerTermRulesRuleIdPutResponses];
 
 export type GetAuditLogsAdminAuditLogsGetData = {
     body?: never;

@@ -298,6 +298,16 @@
                 }
             }
         ],
+        "./app/modules/admin/answer_term_models.py": [
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 39,
+                    "lineCount": 1
+                }
+            }
+        ],
         "./app/modules/admin/data_router.py": [
             {
                 "code": "reportArgumentType",
