@@ -10,6 +10,7 @@ import {
   MessageSquare,
   ScrollText,
   Settings,
+  Sparkles,
   Waypoints,
 } from "lucide-react";
 
@@ -37,6 +38,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/hoondok/cards", label: "오늘의 책갈피", icon: Bookmark, group: "hoondok" },
   { href: "/hoondok/questions", label: "추천 질문 고르기", icon: MessageCircleQuestionMark, group: "hoondok" },
   { href: "/hoondok/summaries", label: "말씀 AI 요약", icon: ScrollText, group: "hoondok" },
+  { href: "/hoondok/ai-daily", label: "AI 훈독 콘텐츠", icon: Sparkles, group: "hoondok" },
   { href: "/hoondok/rights", label: "훈독 권리", icon: ScrollText, group: "hoondok" },
   { href: "/feedback", label: "피드백", icon: MessageSquare, group: "quality" },
   { href: "/rag-trace", label: "파이프라인 추적", icon: Waypoints, group: "quality" },

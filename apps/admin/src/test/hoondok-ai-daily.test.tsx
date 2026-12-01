@@ -1,0 +1,125 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AiDailyEditor } from "@/features/hoondok/ai-daily/ai-daily-editor";
+import { type AiDailyResponse, aiDailyAPI, isSubtitle, statusBadge } from "@/features/hoondok/ai-daily/api";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/features/hoondok/ai-daily/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/hoondok/ai-daily/api")>();
+  return {
+    ...actual,
+    aiDailyAPI: {
+      get: vi.fn(),
+      update: vi.fn(),
+      regenerate: vi.fn(),
+      publish: vi.fn(),
+      unpublish: vi.fn(),
+      remove: vi.fn(),
+    },
+  };
+});
+
+const item: AiDailyResponse = {
+  id: "c1",
+  volume: "천성경.pdf",
+  toc_slug: "cheon-01-01-03",
+  location_label: "천성경 제1편 · 말씀 1–3",
+  paragraph_from: 1,
+  paragraph_to: 3,
+  source_paragraphs: ["1 첫째 말씀입니다.", "가운데 소제목", "2 둘째 말씀입니다."],
+  status: "ready",
+  model: "gemini-4-hydrogen",
+  quote_ok: true,
+  published: false,
+  version: 2,
+  title: "빛이신 하늘",
+  generated_at: "2026-12-02T01:00:00Z",
+  created_at: "2026-12-02T00:59:00Z",
+  updated_at: "2026-12-02T01:00:00Z",
+  draft: {
+    title: "빛이신 하늘",
+    opening: "여는 말",
+    key_sentence: "첫째 말씀입니다.",
+    key_paragraph: 1,
+    discover_explanation: "설명",
+    discover_question: "질문",
+    discover_options: ["가", "나", "다"],
+    apply_explanation: "적용",
+    apply_missions: ["하나", "둘", "셋"],
+    prayer: "기도",
+    grounds: [1],
+  },
+};
+
+function renderEditor() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <AiDailyEditor id="c1" />
+    </QueryClientProvider>,
+  );
+  return client;
+}
+
+describe("AI 훈독 콘텐츠 상태 배지", () => {
+  it("생성·실패·준비·공개 예정·공개 중을 KST 날짜로 구분한다", () => {
+    const today = "2026-12-02";
+    expect(statusBadge({ status: "generating", published: false }, today).label).toBe("생성 중");
+    expect(statusBadge({ status: "failed", published: false }, today).label).toBe("실패");
+    expect(statusBadge({ status: "ready", published: false }, today).label).toBe("준비됨");
+    expect(statusBadge({ status: "ready", published: true, open_date: "2026-12-05" }, today).label).toBe(
+      "공개 예정 2026-12-05",
+    );
+    expect(statusBadge({ status: "ready", published: true, open_date: today }, today).label).toBe("공개 중");
+  });
+
+  it("번호로 시작하지 않는 원문 줄은 소제목이다", () => {
+    expect(isSubtitle("가운데 소제목")).toBe(true);
+    expect(isSubtitle("12 말씀입니다.")).toBe(false);
+  });
+});
+
+describe("AI 훈독 콘텐츠 편집", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("같은 생성 결과를 다시 받아도 편집 중인 글을 덮지 않는다", async () => {
+    vi.mocked(aiDailyAPI.get).mockResolvedValue(item);
+    const client = renderEditor();
+    const title = await screen.findByLabelText("제목");
+    fireEvent.change(title, { target: { value: "고친 제목" } });
+    expect(screen.getByText("AI가 만든 글 · 공식 해설·기도문 아님")).toBeInTheDocument();
+
+    await client.refetchQueries({ queryKey: ["ai-daily", "detail", "c1"] });
+    expect(screen.getByLabelText("제목")).toHaveValue("고친 제목");
+
+    vi.mocked(aiDailyAPI.update).mockResolvedValue({ ...item, version: 3 });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() =>
+      expect(aiDailyAPI.update).toHaveBeenCalledWith("c1", 2, expect.objectContaining({ title: "고친 제목" })),
+    );
+  });
+
+  it("다시 만들기는 화면 안 확인을 거친다", async () => {
+    vi.mocked(aiDailyAPI.get).mockResolvedValue(item);
+    vi.mocked(aiDailyAPI.regenerate).mockResolvedValue({
+      ...item,
+      status: "generating",
+      draft: null,
+      generated_at: null,
+    });
+    renderEditor();
+    fireEvent.click(await screen.findByRole("button", { name: "다시 만들기" }));
+    expect(aiDailyAPI.regenerate).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("지금 편집한 글은 사라져요");
+    fireEvent.click(screen.getByRole("button", { name: "다시 만들기" }));
+    await waitFor(() => expect(aiDailyAPI.regenerate).toHaveBeenCalledWith("c1"));
+    expect(await screen.findByText(/AI가 글을 만들고 있어요/)).toBeInTheDocument();
+  });
+
+  it("오늘의 문장이 원문과 다르면 공개 버튼을 막는다", async () => {
+    vi.mocked(aiDailyAPI.get).mockResolvedValue({ ...item, quote_ok: false });
+    renderEditor();
+    expect(await screen.findByRole("button", { name: "이 날짜에 공개" })).toBeDisabled();
+  });
+});

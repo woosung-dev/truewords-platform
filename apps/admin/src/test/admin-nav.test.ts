@@ -7,6 +7,7 @@ describe("findActiveNavItem", () => {
     expect(findActiveNavItem("/hoondok/cards")?.label).toBe("오늘의 책갈피");
     expect(findActiveNavItem("/hoondok/summaries/abc")?.label).toBe("말씀 AI 요약");
     expect(findActiveNavItem("/hoondok")?.label).toBe("훈독 편성");
+    expect(findActiveNavItem("/hoondok/ai-daily/x")?.label).toBe("AI 훈독 콘텐츠");
     expect(findActiveNavItem("/hoondok/2026-11-27/edit")?.label).toBe("훈독 편성");
   });
 
@@ -32,9 +33,9 @@ describe("메뉴 이름 검색", () => {
 
   it("같은 등급이면 즐겨찾기를 먼저 둔다", () => {
     const plain = searchByLabel(NAV_ITEMS, "훈독").map((i) => i.label);
-    expect(plain).toEqual(["훈독 편성", "훈독 권리"]);
+    expect(plain).toEqual(["훈독 편성", "훈독 권리", "AI 훈독 콘텐츠"]);
     const starred = searchByLabel(NAV_ITEMS, "훈독", ["/hoondok/rights"]).map((i) => i.label);
-    expect(starred).toEqual(["훈독 권리", "훈독 편성"]);
+    expect(starred).toEqual(["훈독 권리", "훈독 편성", "AI 훈독 콘텐츠"]);
   });
 
   it("그룹 이름으로는 찾지 않는다(별칭 없음)", () => {
