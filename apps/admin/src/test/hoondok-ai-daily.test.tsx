@@ -199,6 +199,16 @@ describe("내 AI로 만들기", () => {
     expect(screen.getByText("2 둘째 말씀입니다.")).toBeInTheDocument();
     expect(aiDailyAPI.importExternal).not.toHaveBeenCalled();
 
+    // 빈 칸은 서버의 영어 422 대신 화면에서 막는다. 오늘의 문장을 고치면 불러올 때의 인용 경고는 내린다
+    fireEvent.change(screen.getByLabelText("제목"), { target: { value: " " } });
+    expect(screen.getByRole("button", { name: "등록" })).toBeDisabled();
+    expect(screen.getByText("제목이(가) 비어 있어요")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("오늘의 문장 (원문 그대로)"), { target: { value: "고친 문장" } });
+    expect(screen.queryByText(/오늘의 문장이 원문 말씀과 글자 그대로 맞지 않아요/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("오늘의 문장 (원문 그대로)"), {
+      target: { value: checked.draft.key_sentence },
+    });
+
     fireEvent.change(screen.getByLabelText("제목"), { target: { value: "고친 제목" } });
     fireEvent.change(screen.getByLabelText("쓴 AI"), { target: { value: "Claude" } });
     vi.mocked(aiDailyAPI.importExternal).mockResolvedValueOnce({ ...item, id: "c9" });

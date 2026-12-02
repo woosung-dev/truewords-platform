@@ -23,6 +23,26 @@ const MAX_FILE_BYTES = 100 * 1024;
 
 type Mode = "paste" | "file";
 
+// 등록 요청 본문 검증(FastAPI)은 필드 이름을 한국어로 알려 주지 못하니, 빈 칸·번호 오류는 화면에서 먼저 막는다.
+function blankField(form: AiDailyDraft): string | null {
+  const texts: [string, string][] = [
+    ["제목", form.title],
+    ["여는 말", form.opening],
+    ["오늘의 문장", form.key_sentence],
+    ["발견 설명", form.discover_explanation],
+    ["질문", form.discover_question],
+    ...form.discover_options.map((v, i): [string, string] => [`보기 ${i + 1}`, v]),
+    ["적용 설명", form.apply_explanation],
+    ...form.apply_missions.map((v, i): [string, string] => [`실천 ${i + 1}`, v]),
+    ["기도문", form.prayer],
+  ];
+  const empty = texts.find(([, value]) => !value.trim());
+  if (empty) return `${empty[0]}이(가) 비어 있어요`;
+  if (!Number.isInteger(form.key_paragraph) || form.key_paragraph < 1)
+    return "문장이 있는 말씀 번호를 1 이상 정수로 적어 주세요";
+  return null;
+}
+
 function errorText(err: unknown, fallback: string): string {
   // 422 는 서버가 어느 필드가 틀렸는지 알려 준다
   if (err instanceof ApiError && err.status !== 401 && err.status !== 403) return err.message;
@@ -94,11 +114,14 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
   function startOver() {
     setReview(null);
     setForm(null);
+    setFile(null);
+    setFileError("");
     check.reset();
     register.reset();
   }
 
   if (review && form) {
+    const problem = blankField(form);
     return (
       <section aria-label="불러온 결과 검토" className="space-y-4 rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -111,7 +134,8 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
           아직 등록되지 않았어요. 원문과 대조해 고친 뒤 등록을 눌러야 저장돼요. 공개 날짜는 등록 뒤 상세 화면에서
           정해요.
         </p>
-        {!review.quote_ok && (
+        {/* 불러올 때 계산한 결과다. 오늘의 문장을 고치면 등록할 때 서버가 다시 확인한다 */}
+        {!review.quote_ok && form.key_sentence === review.draft.key_sentence && (
           <p role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-4 text-sm">
             오늘의 문장이 원문 말씀과 글자 그대로 맞지 않아요. 원문에서 그대로 옮겨 고쳐 주세요. 맞지 않으면 등록은
             되지만 공개할 수 없어요.
@@ -139,10 +163,15 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
               ))}
             </NativeSelect>
           </div>
-          <Button disabled={register.isPending} onClick={() => register.mutate(form)}>
+          <Button disabled={register.isPending || problem !== null} onClick={() => register.mutate(form)}>
             {register.isPending ? "등록하는 중…" : "등록"}
           </Button>
         </div>
+        {problem && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {problem}
+          </p>
+        )}
         {register.isError && (
           <p role="alert" className="text-sm text-destructive">
             {errorText(register.error, "등록하지 못했어요. 입력 내용은 그대로 있어요")}
