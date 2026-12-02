@@ -29,3 +29,13 @@ PUT /hoondok/groups/{group_id}/shares/{share_id}/reaction api path removed witho
 GET /admin/hoondok/ai-summaries/cheonseong-toc api path removed without deprecation
 # 2026-11-19 인증 없는 답변 피드백 코멘트에 길이 상한. 현재 웹·관리자에 이 경로를 부르는 화면이 없다.
 POST /chat/feedback the `comment/anyOf[subschema #1]/` request property's maxLength was set to `1000`
+# 2026-12-02 오늘 AI 훈독 조회는 공개분이 없으면 404 대신 200 null(홈이 매번 불러 404 가 콘솔 오류가 됨). 호출처는 함께 배포되는 우리 웹뿐이다.
+GET /hoondok/ai-daily/today added `#/components/schemas/AiDailyToday, subschema #2` to the response body `anyOf` list for the response status `200`
+GET /hoondok/ai-daily/today the response's body `type` changed from `object` to `any` for status `200`
+GET /hoondok/ai-daily/today removed the required property `content` from the response with the `200` status
+GET /hoondok/ai-daily/today removed the required property `id` from the response with the `200` status
+GET /hoondok/ai-daily/today removed the required property `location_label` from the response with the `200` status
+GET /hoondok/ai-daily/today removed the required property `open_date` from the response with the `200` status
+GET /hoondok/ai-daily/today removed the required property `paragraph_from` from the response with the `200` status
+GET /hoondok/ai-daily/today removed the required property `paragraph_to` from the response with the `200` status
+GET /hoondok/ai-daily/today removed the required property `source_paragraphs` from the response with the `200` status
