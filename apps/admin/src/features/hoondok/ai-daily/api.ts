@@ -2,6 +2,8 @@ import type {
   AiDailyCreate,
   AiDailyDraft,
   AiDailyImport,
+  AiDailyImportCheck,
+  AiDailyImportPreview,
   AiDailyListItem,
   AiDailyPreview,
   AiDailyPrompt,
@@ -11,7 +13,7 @@ import type {
 import type { StatusTone } from "@/components/status-badge";
 import { fetchAPI } from "@/lib/api";
 
-export type { AiDailyDraft, AiDailyListItem, AiDailyResponse, AiDailyTocItem };
+export type { AiDailyDraft, AiDailyImportPreview, AiDailyListItem, AiDailyResponse, AiDailyTocItem };
 
 const BASE = "/admin/hoondok/ai-daily";
 const json = (method: string, body?: unknown) => ({
@@ -25,6 +27,8 @@ export const aiDailyAPI = {
     fetchAPI<AiDailyPreview>(`${BASE}/preview?${new URLSearchParams({ slug, from: `${from}`, to: `${to}` })}`),
   prompt: (slug: string, from: number, to: number) =>
     fetchAPI<AiDailyPrompt>(`${BASE}/prompt?${new URLSearchParams({ slug, from: `${from}`, to: `${to}` })}`),
+  checkExternal: (data: AiDailyImportCheck) =>
+    fetchAPI<AiDailyImportPreview>(`${BASE}/import/check`, json("POST", data)),
   importExternal: (data: AiDailyImport) => fetchAPI<AiDailyResponse>(`${BASE}/import`, json("POST", data)),
   list: () => fetchAPI<AiDailyListItem[]>(BASE),
   get: (id: string) => fetchAPI<AiDailyResponse>(`${BASE}/${id}`),

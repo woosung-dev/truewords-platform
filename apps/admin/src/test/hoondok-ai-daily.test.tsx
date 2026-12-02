@@ -21,6 +21,7 @@ vi.mock("@/features/hoondok/ai-daily/api", async (importOriginal) => {
       unpublish: vi.fn(),
       remove: vi.fn(),
       prompt: vi.fn(),
+      checkExternal: vi.fn(),
       importExternal: vi.fn(),
     },
   };
@@ -143,43 +144,112 @@ describe("내 AI로 만들기", () => {
     expect(screen.getByText(/오늘의 문장이 원문 말씀과 글자 그대로 맞지 않아요/)).toBeInTheDocument();
   });
 
-  it("프롬프트를 복사하고 붙여넣은 결과를 가져온다. 형식 오류는 서버 문구를 보여 준다", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    const text = "지시문\n\n[원문]\n1 첫째 말씀입니다.";
+  const promptText = "지시문\n\n[원문]\n1 첫째 말씀입니다.";
+  function renderExternal() {
     vi.mocked(aiDailyAPI.prompt).mockResolvedValue({
       slug: "cheon-01-01-03",
       location_label: "천성경 제1편 · 말씀 1–3",
       paragraph_from: 1,
       paragraph_to: 3,
-      prompt: text,
+      prompt: promptText,
     });
     renderWith(<AiDailyExternal slug="cheon-01-01-03" from={1} to={3} />);
+  }
+  const checked = {
+    slug: "cheon-01-01-03",
+    location_label: "천성경 제1편 · 말씀 1–3",
+    paragraph_from: 1,
+    paragraph_to: 3,
+    source_paragraphs: item.source_paragraphs,
+    draft: item.draft as NonNullable<AiDailyResponse["draft"]>,
+    quote_ok: false,
+  };
 
-    expect(await screen.findByLabelText("프롬프트")).toHaveValue(text);
+  it("붙여넣은 결과를 불러와 폼에서 고친 뒤 등록한다. 형식 오류는 서버 문구를 보여 준다", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderExternal();
+
+    expect(await screen.findByLabelText("프롬프트")).toHaveValue(promptText);
     fireEvent.click(screen.getByRole("button", { name: "프롬프트 복사" }));
     expect(await screen.findByText("복사됨")).toBeInTheDocument();
-    expect(writeText).toHaveBeenCalledWith(text);
+    expect(writeText).toHaveBeenCalledWith(promptText);
 
-    const importButton = screen.getByRole("button", { name: "가져오기" });
-    expect(importButton).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("쓴 AI"), { target: { value: "Claude" } });
+    const loadButton = screen.getByRole("button", { name: "불러오기" });
+    expect(loadButton).toBeDisabled();
     fireEvent.change(screen.getByLabelText("AI 결과 붙여넣기"), { target: { value: '{"title": "빛"}' } });
-    vi.mocked(aiDailyAPI.importExternal).mockRejectedValueOnce(
+    vi.mocked(aiDailyAPI.checkExternal).mockRejectedValueOnce(
       new ApiError(422, "결과 형식이 맞지 않아요: opening 키가 없어요"),
     );
-    fireEvent.click(importButton);
+    fireEvent.click(loadButton);
     expect(await screen.findByText("결과 형식이 맞지 않아요: opening 키가 없어요")).toBeInTheDocument();
-    expect(aiDailyAPI.importExternal).toHaveBeenCalledWith({
+    expect(aiDailyAPI.checkExternal).toHaveBeenCalledWith({
       slug: "cheon-01-01-03",
       from: 1,
       to: 3,
       raw: '{"title": "빛"}',
-      source_label: "Claude",
+      strict: false,
     });
 
+    // 불러오기는 저장하지 않는다 — 폼에 채워 검토하게 한다
+    vi.mocked(aiDailyAPI.checkExternal).mockResolvedValueOnce(checked);
+    fireEvent.click(loadButton);
+    expect(await screen.findByLabelText("제목")).toHaveValue("빛이신 하늘");
+    expect(screen.getByText(/오늘의 문장이 원문 말씀과 글자 그대로 맞지 않아요/)).toBeInTheDocument();
+    expect(screen.getByText("2 둘째 말씀입니다.")).toBeInTheDocument();
+    expect(aiDailyAPI.importExternal).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("제목"), { target: { value: "고친 제목" } });
+    fireEvent.change(screen.getByLabelText("쓴 AI"), { target: { value: "Claude" } });
     vi.mocked(aiDailyAPI.importExternal).mockResolvedValueOnce({ ...item, id: "c9" });
-    fireEvent.click(importButton);
+    fireEvent.click(screen.getByRole("button", { name: "등록" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/hoondok/ai-daily/c9"));
+    expect(aiDailyAPI.importExternal).toHaveBeenCalledWith({
+      slug: "cheon-01-01-03",
+      from: 1,
+      to: 3,
+      draft: { ...checked.draft, title: "고친 제목" },
+      source_label: "Claude",
+    });
+  });
+
+  it("다른 결과 불러오기는 폼을 비우고 입력 단계로 돌아간다", async () => {
+    renderExternal();
+    fireEvent.change(await screen.findByLabelText("AI 결과 붙여넣기"), { target: { value: "{}" } });
+    vi.mocked(aiDailyAPI.checkExternal).mockResolvedValueOnce(checked);
+    await waitFor(() => expect(screen.getByRole("button", { name: "불러오기" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "불러오기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "다른 결과 불러오기" }));
+    expect(screen.queryByLabelText("제목")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("AI 결과 붙여넣기")).toBeInTheDocument();
+  });
+
+  it("JSON 파일 모드는 .json 이 아닌 파일을 바로 거절하고, 고른 파일은 엄격 검사로 보낸다", async () => {
+    renderExternal();
+    await screen.findByLabelText("프롬프트");
+    fireEvent.click(screen.getByRole("button", { name: "JSON 파일" }));
+    const input = screen.getByLabelText(/JSON 파일 \(\.json/);
+
+    fireEvent.change(input, { target: { files: [new File(["{}"], "result.txt", { type: "text/plain" })] } });
+    expect(await screen.findByText("JSON 파일(.json)만 올릴 수 있어요")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "불러오기" })).toBeDisabled();
+
+    const big = new File(["x".repeat(100 * 1024 + 1)], "big.json", { type: "application/json" });
+    fireEvent.change(input, { target: { files: [big] } });
+    expect(await screen.findByText(/파일이 너무 커요/)).toBeInTheDocument();
+
+    const body = JSON.stringify(checked.draft);
+    fireEvent.change(input, { target: { files: [new File([body], "result.json", { type: "application/json" })] } });
+    expect(await screen.findByText("선택한 파일: result.json")).toBeInTheDocument();
+    vi.mocked(aiDailyAPI.checkExternal).mockResolvedValueOnce(checked);
+    fireEvent.click(screen.getByRole("button", { name: "불러오기" }));
+    expect(await screen.findByLabelText("제목")).toHaveValue("빛이신 하늘");
+    expect(aiDailyAPI.checkExternal).toHaveBeenCalledWith({
+      slug: "cheon-01-01-03",
+      from: 1,
+      to: 3,
+      raw: body,
+      strict: true,
+    });
   });
 });

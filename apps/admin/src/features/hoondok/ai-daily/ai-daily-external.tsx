@@ -8,8 +8,8 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { ApiError } from "@/lib/api";
-import { TEXTAREA_CLASS } from "./ai-daily-editor";
-import { aiDailyAPI } from "./api";
+import { DraftFields, SourcePanel, TEXTAREA_CLASS } from "./ai-daily-fields";
+import { type AiDailyDraft, type AiDailyImportPreview, aiDailyAPI } from "./api";
 
 // 값은 model 칸에 `external:<값>` 으로 남고 상세 화면에 "<값>로 만들어 가져옴"으로 보인다.
 const SOURCES = [
@@ -18,6 +18,10 @@ const SOURCES = [
   { value: "Gemini", label: "Gemini" },
   { value: "외부 AI", label: "기타" },
 ];
+const MAX_RAW = 20000; // 서버 한도(글자 수)와 같다
+const MAX_FILE_BYTES = 100 * 1024;
+
+type Mode = "paste" | "file";
 
 function errorText(err: unknown, fallback: string): string {
   // 422 는 서버가 어느 필드가 틀렸는지 알려 준다
@@ -25,20 +29,37 @@ function errorText(err: unknown, fallback: string): string {
   return loadErrorMessage(err, fallback);
 }
 
-/** 관리자 구독 AI(ChatGPT·Claude·Gemini 앱 등)로 만들기 — 프롬프트 복사 → 결과 붙여넣기 → 가져오기. */
+/**
+ * 관리자 구독 AI(ChatGPT·Claude·Gemini 앱 등)로 만들기.
+ * 프롬프트 복사 → 결과 붙여넣기·JSON 파일 → 불러오기(검증만) → 폼에서 검토·수정 → 등록.
+ */
 export function AiDailyExternal({ slug, from, to }: { slug: string; from: number; to: number }) {
   const router = useRouter();
-  const [source, setSource] = useState(SOURCES[0].value);
+  const [mode, setMode] = useState<Mode>("paste");
   const [raw, setRaw] = useState("");
+  const [file, setFile] = useState<{ name: string; text: string } | null>(null);
+  const [fileError, setFileError] = useState("");
+  const [source, setSource] = useState(SOURCES[0].value);
   const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+  const [review, setReview] = useState<AiDailyImportPreview | null>(null);
+  const [form, setForm] = useState<AiDailyDraft | null>(null);
 
   const prompt = useQuery({
     queryKey: ["ai-daily", "prompt", slug, from, to],
     queryFn: () => aiDailyAPI.prompt(slug, from, to),
     retry: false,
   });
-  const importResult = useMutation({
-    mutationFn: () => aiDailyAPI.importExternal({ slug, from, to, raw, source_label: source }),
+  const content = mode === "file" ? (file?.text ?? "") : raw;
+  const check = useMutation({
+    // 파일은 엄격(내용 전체가 정해진 키의 JSON 객체 하나), 붙여넣기는 앞뒤 설명·코드펜스를 허용한다
+    mutationFn: () => aiDailyAPI.checkExternal({ slug, from, to, raw: content, strict: mode === "file" }),
+    onSuccess: (result) => {
+      setReview(result);
+      setForm(result.draft);
+    },
+  });
+  const register = useMutation({
+    mutationFn: (draft: AiDailyDraft) => aiDailyAPI.importExternal({ slug, from, to, draft, source_label: source }),
     onSuccess: (item) => router.push(`/hoondok/ai-daily/${item.id}`),
   });
 
@@ -58,13 +79,89 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
     }
   }
 
+  async function pickFile(picked: File | undefined) {
+    setFile(null);
+    setFileError("");
+    check.reset();
+    if (!picked) return;
+    if (!picked.name.toLowerCase().endsWith(".json")) return setFileError("JSON 파일(.json)만 올릴 수 있어요");
+    if (picked.size > MAX_FILE_BYTES) return setFileError("파일이 너무 커요. 100KB 이하 JSON 파일만 올릴 수 있어요");
+    const text = await picked.text();
+    if (text.length > MAX_RAW) return setFileError(`파일 내용이 너무 길어요(최대 ${MAX_RAW.toLocaleString()}자)`);
+    setFile({ name: picked.name, text });
+  }
+
+  function startOver() {
+    setReview(null);
+    setForm(null);
+    check.reset();
+    register.reset();
+  }
+
+  if (review && form) {
+    return (
+      <section aria-label="불러온 결과 검토" className="space-y-4 rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">불러온 결과 검토</h2>
+          <Button variant="outline" size="sm" disabled={register.isPending} onClick={startOver}>
+            다른 결과 불러오기
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          아직 등록되지 않았어요. 원문과 대조해 고친 뒤 등록을 눌러야 저장돼요. 공개 날짜는 등록 뒤 상세 화면에서
+          정해요.
+        </p>
+        {!review.quote_ok && (
+          <p role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-4 text-sm">
+            오늘의 문장이 원문 말씀과 글자 그대로 맞지 않아요. 원문에서 그대로 옮겨 고쳐 주세요. 맞지 않으면 등록은
+            되지만 공개할 수 없어요.
+          </p>
+        )}
+        <SourcePanel from={review.paragraph_from} to={review.paragraph_to} paragraphs={review.source_paragraphs} />
+        <DraftFields
+          form={form}
+          disabled={register.isPending}
+          onChange={(update) => setForm((prev) => (prev ? update(prev) : prev))}
+        />
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="ai-daily-source">쓴 AI</Label>
+            <NativeSelect
+              id="ai-daily-source"
+              className="w-40"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+            >
+              {SOURCES.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <Button disabled={register.isPending} onClick={() => register.mutate(form)}>
+            {register.isPending ? "등록하는 중…" : "등록"}
+          </Button>
+        </div>
+        {register.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            {errorText(register.error, "등록하지 못했어요. 입력 내용은 그대로 있어요")}
+          </p>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section aria-label="내 AI로 만들기" className="space-y-4 rounded-xl border bg-card p-4">
       <h2 className="text-sm font-semibold">내 AI로 만들기</h2>
       <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
         <li>아래 프롬프트를 복사해 ChatGPT·Claude·Gemini 앱의 새 대화에 붙여넣어요.</li>
-        <li>AI가 답한 JSON 전체를 복사해요. 앞뒤 설명이나 ``` 표시가 붙어 있어도 괜찮아요.</li>
-        <li>쓴 AI를 고르고 결과를 붙여넣은 뒤 가져오기를 눌러요.</li>
+        <li>
+          AI가 답한 JSON 전체를 복사해 붙여넣어요. 앞뒤 설명이나 ``` 표시가 붙어 있어도 괜찮아요. 결과를 .json 파일로
+          저장해 올려도 돼요.
+        </li>
+        <li>불러오기를 누르면 아래에 글이 채워져요. 원문과 대조해 고친 뒤 등록해요.</li>
       </ol>
 
       <div className="space-y-1.5">
@@ -103,36 +200,68 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
         )}
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="ai-daily-source">쓴 AI</Label>
-        <NativeSelect id="ai-daily-source" className="w-40" value={source} onChange={(e) => setSource(e.target.value)}>
-          {SOURCES.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
+      <div className="space-y-2">
+        <div role="group" aria-label="결과 넣는 방식" className="flex gap-2">
+          {(
+            [
+              ["paste", "붙여넣기"],
+              ["file", "JSON 파일"],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              size="sm"
+              variant={mode === value ? "secondary" : "outline"}
+              aria-pressed={mode === value}
+              onClick={() => {
+                setMode(value);
+                check.reset();
+              }}
+            >
+              {label}
+            </Button>
           ))}
-        </NativeSelect>
+        </div>
+        {mode === "paste" ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="ai-daily-raw">AI 결과 붙여넣기</Label>
+            <textarea
+              id="ai-daily-raw"
+              className={`${TEXTAREA_CLASS} h-48 font-mono text-xs md:text-xs`}
+              maxLength={MAX_RAW}
+              placeholder='{"title": "…", "opening": "…", …}'
+              value={raw}
+              onChange={(e) => setRaw(e.target.value)}
+            />
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <Label htmlFor="ai-daily-file">JSON 파일 (.json, 100KB 이하)</Label>
+            <input
+              id="ai-daily-file"
+              type="file"
+              accept=".json,application/json"
+              className="block text-sm file:mr-3 file:rounded-md file:border file:bg-transparent file:px-3 file:py-1.5 file:text-sm"
+              onChange={(e) => void pickFile(e.target.files?.[0])}
+            />
+            <p className="text-xs text-muted-foreground">
+              파일 내용 전체가 JSON 객체 하나여야 해요. 코드블록(```)·설명·정해진 키 밖의 항목이 있으면 받지 않아요.
+            </p>
+            {file && <p className="text-sm">선택한 파일: {file.name}</p>}
+            {fileError && (
+              <p role="alert" className="text-sm text-destructive">
+                {fileError}
+              </p>
+            )}
+          </div>
+        )}
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="ai-daily-raw">AI 결과 붙여넣기</Label>
-        <textarea
-          id="ai-daily-raw"
-          className={`${TEXTAREA_CLASS} h-48 font-mono text-xs md:text-xs`}
-          maxLength={20000}
-          placeholder='{"title": "…", "opening": "…", …}'
-          value={raw}
-          onChange={(e) => setRaw(e.target.value)}
-        />
-      </div>
-      <Button
-        disabled={!raw.trim() || !prompt.isSuccess || importResult.isPending}
-        onClick={() => importResult.mutate()}
-      >
-        {importResult.isPending ? "가져오는 중…" : "가져오기"}
+      <Button disabled={!content.trim() || !prompt.isSuccess || check.isPending} onClick={() => check.mutate()}>
+        {check.isPending ? "불러오는 중…" : "불러오기"}
       </Button>
-      {importResult.isError && (
+      {check.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {errorText(importResult.error, "가져오지 못했어요. 잠시 뒤 다시 시도해 주세요")}
+          {errorText(check.error, "불러오지 못했어요. 잠시 뒤 다시 시도해 주세요")}
         </p>
       )}
     </section>

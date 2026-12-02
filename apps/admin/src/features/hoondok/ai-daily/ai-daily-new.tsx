@@ -75,7 +75,7 @@ export function AiDailyNew() {
         <h1 className="text-2xl font-bold tracking-tight">새 AI 훈독 콘텐츠</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           천성경의 편·장·절과 말씀 범위를 고르면 AI가 훈독 4단계 글을 만들어요. Gemini로 만들면 1–2분쯤 걸리고, 내 AI로
-          만들면 프롬프트를 복사해 쓰는 AI 앱에서 만든 결과를 붙여넣어요.
+          만들면 프롬프트를 복사해 쓰는 AI 앱에서 만든 결과를 붙여넣거나 JSON 파일로 올려 검토한 뒤 등록해요.
         </p>
       </header>
       {toc.isPending && <p role="status">목차를 불러오고 있어요.</p>}
