@@ -1058,7 +1058,7 @@ export const healthHealthGet = <ThrowOnError extends boolean = false>(options?: 
 /**
  * Ai Daily Today
  *
- * 오늘(KST) 오픈일로 공개된 AI 훈독 콘텐츠. 없으면 404.
+ * 오늘(KST) 오픈일로 공개된 AI 훈독 콘텐츠. 없으면 null — 홈이 매번 부르므로 쉬는 날을 오류(404)로 내지 않는다.
  */
 export const aiDailyTodayHoondokAiDailyTodayGet = <ThrowOnError extends boolean = false>(options?: Options<AiDailyTodayHoondokAiDailyTodayGetData, ThrowOnError>): RequestResult<AiDailyTodayHoondokAiDailyTodayGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AiDailyTodayHoondokAiDailyTodayGetResponses, unknown, ThrowOnError>({ url: '/hoondok/ai-daily/today', ...options });
 

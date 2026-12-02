@@ -262,7 +262,9 @@ async def test_generate_edit_publish_lifecycle(api):
     assert (await client.post(f"/admin/hoondok/ai-daily/{other}/publish", json={"open_date": past})).status_code == 422
 
     # 오늘 공개분만 공개 API 로 나간다. 관리 정보는 빠진다
-    assert (await client.get("/hoondok/ai-daily/today")).status_code == 404
+    empty = await client.get("/hoondok/ai-daily/today")
+    assert empty.status_code == 200
+    assert empty.json() is None
     today = await client.post(f"/admin/hoondok/ai-daily/{other}/publish", json={"open_date": today_kst().isoformat()})
     assert today.status_code == 200
     public = (await client.get("/hoondok/ai-daily/today")).json()

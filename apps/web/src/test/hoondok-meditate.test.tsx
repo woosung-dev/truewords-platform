@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { ApiError } from "@truewords/api-client-ts";
 import type { AiDailyToday } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -58,8 +57,8 @@ beforeEach(() => {
 });
 
 describe("홈 네 단계 훈독 항목", () => {
-  it("오늘 공개분이 없으면(404) 그리지 않는다", async () => {
-    vi.mocked(hoondokRequest).mockRejectedValue(new ApiError(404, { message: "없음" }));
+  it("오늘 공개분이 없으면(null) 그리지 않는다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(null);
     const { container } = render(wrap(<MeditateHomeItem />));
     await waitFor(() => expect(hoondokRequest).toHaveBeenCalled());
     await waitFor(() => expect(container).toBeEmptyDOMElement());
@@ -83,8 +82,8 @@ describe("홈 네 단계 훈독 항목", () => {
 });
 
 describe("/meditate", () => {
-  it("404 면 쉬는 날 화면이다", async () => {
-    vi.mocked(hoondokRequest).mockRejectedValue(new ApiError(404, { message: "없음" }));
+  it("공개분이 없으면(null) 쉬는 날 화면이다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(null);
     render(wrap(<MeditateFlow />));
     expect(await screen.findByRole("heading", { name: "오늘은 쉬는 날이에요" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "홈으로" })).toHaveAttribute("href", "/");

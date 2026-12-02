@@ -1,6 +1,6 @@
 "use client";
 
-// 홈 "오늘의 실천" 맨 위 네 단계 훈독 항목. 오늘 공개분이 있을 때만 그린다 — 404(쉬는 날)·네트워크 오류·불러오는 중에는 아무것도 없다.
+// 홈 "오늘의 실천" 맨 위 네 단계 훈독 항목. 오늘 공개분이 있을 때만 그린다 — 공개분 없음(쉬는 날)·네트워크 오류·불러오는 중에는 아무것도 없다.
 // 진행 문구는 이 기기 저장소에서 읽는다(서버 기록 없음).
 import { FootprintsIcon } from "@phosphor-icons/react/dist/ssr/Footprints";
 import { useMemo, useSyncExternalStore } from "react";

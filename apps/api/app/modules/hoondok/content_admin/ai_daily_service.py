@@ -646,11 +646,11 @@ class AiDailyService:
         for image in images:
             (self.media_dir / image.filename).unlink(missing_ok=True)
 
-    async def today(self) -> AiDailyToday:
-        """오늘(KST) 오픈일로 공개된 1건. 권리가 빠지면 내리지 않고 숨긴다."""
+    async def today(self) -> AiDailyToday | None:
+        """오늘(KST) 오픈일로 공개된 1건. 없으면 None. 권리가 빠지면 내리지 않고 숨긴다."""
         row = await self.repo.published_on(today_kst())
         if row is None or not row.draft or row.open_date is None or not await self.has_right():
-            raise NotFoundError("오늘 공개된 AI 훈독 콘텐츠가 없어요")
+            return None
         return AiDailyToday(
             id=row.id,
             open_date=row.open_date,

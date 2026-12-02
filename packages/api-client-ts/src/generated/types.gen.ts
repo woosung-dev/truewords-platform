@@ -9537,9 +9537,11 @@ export type AiDailyTodayHoondokAiDailyTodayGetData = {
 
 export type AiDailyTodayHoondokAiDailyTodayGetResponses = {
     /**
+     * Response Ai Daily Today Hoondok Ai Daily Today Get
+     *
      * Successful Response
      */
-    200: AiDailyToday;
+    200: AiDailyToday | null;
 };
 
 export type AiDailyTodayHoondokAiDailyTodayGetResponse = AiDailyTodayHoondokAiDailyTodayGetResponses[keyof AiDailyTodayHoondokAiDailyTodayGetResponses];

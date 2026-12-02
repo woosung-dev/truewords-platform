@@ -61,7 +61,7 @@ export function MeditateFlow() {
       </Frame>
     );
   }
-  // 404 만 쉬는 날이다. 네트워크·서버 오류는 다시 시도를 둔다([가정])
+  // 서버 null 만 쉬는 날이다. 네트워크·서버 오류는 다시 시도를 둔다([가정])
   if (today.isError) {
     return (
       <Frame>
