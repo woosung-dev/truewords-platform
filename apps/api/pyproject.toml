@@ -1,7 +1,7 @@
 [project]
 name = "truewords-backend"
 version = "0.1.0"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.165.0",
     "uvicorn[standard]>=0.54.0",
@@ -44,7 +44,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py314"
 extend-exclude = ["alembic/versions"]
 
 [tool.ruff.lint]
@@ -74,7 +74,7 @@ select = ["E9", "F"]
 include = ["app", "tests", "scripts", "alembic"]
 venvPath = "."
 venv = ".venv"
-pythonVersion = "3.12"
+pythonVersion = "3.14"
 typeCheckingMode = "standard"
 reportMissingImports = "error"
 reportMissingTypeStubs = "none"

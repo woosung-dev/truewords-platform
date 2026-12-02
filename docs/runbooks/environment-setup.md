@@ -4,7 +4,7 @@
 
 ## 웹만 개발하기
 
-Node.js 22와 pnpm 12.3.4를 사용한다(`corepack enable` 이면 루트 `packageManager` 필드가 버전을 고른다. pnpm 10+ 는 `package.json` 의 `pnpm.*` 설정을 읽지 않으므로 overrides·allowBuilds 는 `pnpm-workspace.yaml` 에 있다). API용 uv나 Flutter SDK는 이 경로의 필수 조건이 아니다.
+Node.js 24와 pnpm 12.3.4를 사용한다(`corepack enable` 이면 루트 `packageManager` 필드가 버전을 고른다. pnpm 10+ 는 `package.json` 의 `pnpm.*` 설정을 읽지 않으므로 overrides·allowBuilds 는 `pnpm-workspace.yaml` 에 있다). API용 uv나 Flutter SDK는 이 경로의 필수 조건이 아니다.
 
 ```bash
 # 저장소 루트
@@ -18,7 +18,7 @@ pnpm dev
 
 ## API와 로컬 인프라
 
-Python 3.12·uv·Docker Compose가 필요하다.
+Python 3.14·uv·Docker Compose가 필요하다.
 
 1. `apps/api/.env.example`을 같은 디렉터리의 `.env`로 복사하고 **개발용 값만** 입력한다.
 2. 기존 데이터가 있다면 [Compose project·볼륨 보존](monorepo-migration-and-rollback.md#로컬-compose-볼륨-보존)을 먼저 확인한다.

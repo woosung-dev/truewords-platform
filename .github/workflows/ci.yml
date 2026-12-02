@@ -108,7 +108,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: "22"
+          node-version: "24"
       - run: node tooling/checks/docs-links.mjs
       - run: node tooling/checks/boundaries.mjs
       - run: node tooling/checks/hoondok-css.mjs
@@ -130,7 +130,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: "22"
+          node-version: "24"
       - name: Reject failures, cancellation, or unexpected skips
         env:
           CI_NEEDS: ${{ toJSON(needs) }}

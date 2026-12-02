@@ -1,5 +1,5 @@
 # === Stage 1: builder ===
-FROM python:3.12-slim AS builder
+FROM python:3.14-slim AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.10.4 /uv /uvx /bin/
 
@@ -26,7 +26,7 @@ RUN /app/.venv/bin/alembic heads | head -1 | awk '{print $1}' > /app/ALEMBIC_EXP
  && echo "[build] ALEMBIC_EXPECTED_HEAD=$(cat /app/ALEMBIC_EXPECTED_HEAD)"
 
 # === Stage 2: runtime ===
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 

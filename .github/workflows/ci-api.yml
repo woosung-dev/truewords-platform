@@ -14,7 +14,7 @@ jobs:
           version: "0.10.4"
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - run: uv sync --frozen
       - name: Ruff lint
         run: uv run --frozen ruff check .
