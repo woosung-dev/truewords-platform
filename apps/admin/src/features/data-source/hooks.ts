@@ -50,7 +50,7 @@ export function useRemoveVolumeTag() {
   return useMutation({
     mutationFn: (data: VolumeTagRequest) => dataSourceCategoryAPI.removeVolumeTag(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["category-stats"] });
+      invalidateVolumeQueries(queryClient);
     },
   });
 }
