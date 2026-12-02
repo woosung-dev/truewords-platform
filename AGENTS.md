@@ -4,13 +4,13 @@
 
 - 대화·계획·문서는 한국어, 코드 이름·커밋 접두사는 영어, 주석은 한국어로 쓴다.
 - 새 작업에서는 이 파일과 변경 대상 앱의 `AGENTS.md`를 읽고, 필요한 경우 `docs/README.md`에서 현재 명세를 찾는다. 오래된 계획의 완료 표시보다 현재 코드·테스트·운영 runbook을 우선한다.
-- 사용자 웹은 `apps/web`, 관리자는 `apps/admin`, 업무 규칙·최종 권한 검사는 `apps/api`가 소유한다. 공유 패키지는 `packages/api-client-ts`, `packages/eslint-config`, `packages/typescript-config`뿐이다. 앱 간 UI·테마·CSS를 공유하지 않는다.
+- 사용자 웹은 `apps/web`, 관리자는 `apps/admin`, 업무 규칙·최종 권한 검사는 `apps/api`가 소유한다. 공유 패키지는 `packages/api-client-ts`, `packages/typescript-config`뿐이다. 앱 간 UI·테마·CSS를 공유하지 않는다.
 - FastAPI 라우트·Pydantic 모델이 API 원본이다. `contracts/openapi.json`과 생성 SDK를 직접 수정하지 않는다. SSE는 별도 이벤트 계약을 따른다.
 
 ## 웹 앱 공통 (`apps/web`·`apps/admin`)
 
 - 각 앱의 UI·테마·표시 유틸은 그 앱의 `src/components/ui`·`src/app/globals.css`·`src/lib/utils.ts`가 소유한다. `@/components/ui/*`·`@/lib/utils`를 쓰고 다른 앱의 UI·CSS를 import하지 않는다.
-- 생성 DTO/SDK는 `@truewords/api-client-ts`, 공통 검사 설정은 `@truewords/eslint-config`·`@truewords/typescript-config`를 쓴다. 공유 패키지는 앱을 import하지 않는다.
+- 생성 DTO/SDK는 `@truewords/api-client-ts`, 공통 TypeScript 설정은 `@truewords/typescript-config`를 쓴다. 린트·포맷은 루트 `biome.json` 하나가 맡는다. 공유 패키지는 앱을 import하지 않는다.
 - API는 같은 origin의 `/api/backend` 프록시·쿠키 경로로 호출한다. 앱 간 이동은 `NEXT_PUBLIC_WEB_URL`·`NEXT_PUBLIC_ADMIN_URL`을 쓰고, 계정 쿠키가 다른 hostname과 공유된다고 가정하거나 복사하지 않는다.
 - 인증 실패 후 이동은 각 앱이 소유한다. 공통 SDK가 브라우저 위치를 바꾸지 않는다.
 - TypeScript strict를 유지하고 불명확한 API 값은 `unknown`으로 검증한다. 동적 `params`/`searchParams`는 Promise로 다룬다.

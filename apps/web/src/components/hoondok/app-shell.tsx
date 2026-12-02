@@ -229,7 +229,7 @@ export function HoondokAppShell({ children }: { children: ReactNode }) {
           inert={searchVariant === "mobile"}
         >
           <Link className="nav__brand" href="/" inert={isSearching}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
+            {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
             <img className="nav__mark" src={HOONDOK_LOGO} alt="" width={32} height={32} />
             훈독
           </Link>

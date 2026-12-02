@@ -20,6 +20,6 @@ jobs:
         env:
           APP: ${{ inputs.app }}
         run: |
-          pnpm exec turbo run test lint --filter="@truewords/${APP}..."
+          pnpm exec turbo run test --filter="@truewords/${APP}..."
           pnpm exec turbo run build --filter="@truewords/${APP}"
           pnpm exec turbo run typecheck --filter="@truewords/${APP}..."

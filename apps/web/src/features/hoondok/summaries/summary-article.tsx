@@ -19,7 +19,7 @@ function InlineFigure({ image }: { image: SummaryPublicImage | undefined }) {
   return (
     <figure className="sum-art__fig">
       {/* 권리 검사를 거치는 같은 origin 이미지라 이미지 프록시 캐시를 쓰지 않는다. 설명은 alt 에만 둔다. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* biome-ignore lint/performance/noImgElement: 위 주석의 이유(같은 origin 권리 검사 이미지) */}
       <img src={image.url} alt={image.alt} loading="lazy" />
     </figure>
   );

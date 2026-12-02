@@ -26,7 +26,7 @@ vi.mock("next/navigation", () => ({
 // 글로벌 fetch 가 없을 수 있으므로 정의되지 않았을 때만 shim 추가.
 // .catch() 로 처리되지만 TypeError 자체가 sync throw 되지 않도록.
 if (typeof globalThis.fetch !== "function") {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // biome-ignore lint/suspicious/noExplicitAny: 테스트용 fetch shim 을 전역에 붙인다
   (globalThis as any).fetch = vi.fn(() => Promise.resolve(new Response(null)));
 }
 

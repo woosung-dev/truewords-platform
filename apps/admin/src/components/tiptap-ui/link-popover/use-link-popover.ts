@@ -92,7 +92,7 @@ export function useLinkHandler(props: LinkHandlerProps) {
     const { href } = editor.getAttributes("link");
 
     if (isLinkActive(editor) && url === null) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 현재 링크 URL 초기화(업스트림 템플릿 동작 유지).
+      // biome-ignore lint/nursery/useReactCompiler: 마운트 시 현재 링크 URL 초기화(업스트림 템플릿 동작 유지).
       setUrl(href || "");
     }
   }, [editor, url]);

@@ -57,8 +57,8 @@ export default function DeleteConfirmDialog({
   useEffect(() => {
     if (open) {
       // open 전이 시점에 typed input을 reset + 포커스. 기존 chatbot-form/volume-transfer-sheet
-      // 와 동일 패턴 (eslint react-hooks/set-state-in-effect는 의도된 동작이라 disable).
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // 와 동일 패턴 (effect 안 setState 는 의도된 동작이라 린트를 끈다).
+      // biome-ignore lint/nursery/useReactCompiler: 위 주석의 이유(open 전이 시 입력 초기화)
       setTypedValue("");
       // a11y — focus-management: base-ui Dialog의 자체 focus trap이 default focusable
       // (보통 Close 버튼)에 먼저 focus를 주므로, setTimeout으로 다음 tick에서 input에 다시 이동.

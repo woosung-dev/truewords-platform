@@ -1,7 +1,7 @@
 # Biome 전환 제안 ADR — ESLint(eslint-config-next) → Biome 2.x, 포맷터 첫 도입
 
 - **작성일**: 2026-09-06
-- **상태**: **결정 확정 (2026-09-06 사용자 승인).** P3 ①·② 는 브랜치 `chore/biome-format-baseline` 에서 실행 완료(아래 실행 기록), ③·④ 는 후속 PR. ④ 전까지 `packages/eslint-config` 와 ESLint 는 그대로 둔다
+- **상태**: **결정 확정 (2026-09-06 사용자 승인).** P3 ①·② 는 브랜치 `chore/biome-format-baseline` 에서 실행 완료, ④(ESLint 제거 · CI 전환)는 2026-12-02 `chore/biome-only-lint` 에서 실행(아래 실행 기록). ③(위반 수동 정리)은 남아 있다
 - **관련**: [툴체인 최신화 ADR](2026-09-06-toolchain-latest-decisions.md) · [모노레포 설계 ARCH-MONO-001](../architecture/2026-09-05-pwa-flutter-monorepo.md) · [웹 규칙](../../apps/web/AGENTS.md) · [관리자 규칙](../../apps/admin/AGENTS.md)
 
 ## 배경
@@ -43,3 +43,27 @@
 - **남은 진단(③ 범위, ② 적용 후 실측)**: **error 57 / warning 43 / info 7** — error: `useButtonType` 17 · `noArrayIndexKey` 16 · `useExhaustiveDependencies` 8 · `useIterableCallbackReturn` 6 · `noLabelWithoutControl` 4 · `useSemanticElements` 4 · `noStaticElementInteractions` 1 · `noAssignInExpressions` 1 / warning: `useImportType` 13 · `useReactCompiler` 7 · `noImportantStyles` 6 · `noUndeclaredEnvVars` 5 · `noNonNullAssertion` 5 · `noGlobalIsNan` 3 · `noExplicitAny` 2 · `noConfusingVoidType` 1 · `noDescendingSpecificity` 1. 위 실측 표의 "307 errors" 와 예상 "~200건" 은 포맷 134 + organizeImports 진단을 lint 와 합산한 수치였다 — 수동 정리 대상은 100건이며 ③ 은 2~3 PR 로 줄어든다.
 - **브랜치 배치**: 작업 시점의 유일한 열린 사람 PR #256(이 ADR 을 담은 툴체인 PR) 위에 스택해 실행했고, #256 이 main 에 squash 머지(`b281ee5`)된 직후 main 으로 rebase 했다(트리 동일, 충돌 0). 열린 사람 PR 이 0 인 상태에서 main 으로 PR 을 낸다 — ADR 의 실행 조건 충족.
 - **`.git-blame-ignore-revs` 는 머지 후 등록**: squash · rebase 머지가 SHA 를 바꾸므로 브랜치 SHA 를 지금 넣으면 무효가 된다. 머지된 포맷 커밋 SHA 로 ③ 첫 PR 에서 추가한다.
+
+## 실행 기록 (2026-12-02, P3 ④)
+
+- **순서를 바꿨다**: ③ 을 끝내기 전에 ④ 를 했다(사용자 결정 2026-12-02). 지금 error 가 나는 규칙 18종만 `biome.json` 에서 warn 으로 내려 `biome ci .` 를 통과시켰다. Biome 기본값이 error 이고 위반이 0건인 규칙은 그대로 error 라 그 종류의 새 위반은 막는다(기본값이 warn 인 규칙 중 ESLint 에서 error 였던 6종은 error 로 올렸다 — 아래 "없어진 검사" 참고). 앱 코드의 동작은 바꾸지 않았다.
+- **바뀐 것**: 루트 `pnpm lint` = `biome ci .`(포맷 · import 정렬 · 린트). CI 는 `ci.yml` 의 Repository checks 가 모든 PR 에서 돈다. `packages/eslint-config`, 두 앱의 `eslint.config.mjs` · `eslint` 의존성 · `lint` 스크립트, turbo `lint` 태스크를 지웠다(lockfile 패키지 −250). `eslint-disable` 주석은 `biome-ignore` 로 옮겼다. 예외는 은퇴 서비스워커 `apps/web/public/hoondok/sw.js` 다. 주석 한 줄만 바뀌어도 스크립트 바이트가 달라져 설치된 기기가 서비스워커를 새로 받으므로 파일은 그대로 두고 `biome.json` overrides 에서 이 파일의 `noUnusedVariables` 를 껐다.
+- **실측(Biome 2.6.9, 743 파일)**: error 0 / warning 352 / info 9. warning 은 종료 코드에 영향이 없다.
+- **ESLint 대조(삭제 전, `eslint --no-inline-config`)**: React Compiler 경고 13건의 위치가 전부 Biome `useReactCompiler` 14건에 들어 있다. ESLint 만 잡는 컴파일러 경고는 0건, Biome 만 잡는 것은 테스트 파일 1건이다. 빌드에서 React Compiler 는 꺼져 있어 이 규칙은 참고용이며 warn 으로 둔다.
+- **게이트 반증**: 조건부 훅 호출 · 반복문 `key` 누락 · `<img>` `alt` 누락을 넣은 임시 파일로 `pnpm lint` 가 exit 1 로 실패하는 것을 확인했다(`useHookAtTopLevel` · `useJsxKeyInIterable` · `useAltText`).
+
+### warn 으로 내린 규칙 (③ 정리 대상, 건수는 2026-12-02)
+
+| 그룹 | 규칙 (건수) |
+|---|---|
+| a11y | `useSemanticElements` 30 · `noLabelWithoutControl` 11 · `useAriaPropsSupportedByRole` 11 · `useButtonType` 10 · `useKeyWithClickEvents` 7 · `noNoninteractiveTabindex` 5 · `noStaticElementInteractions` 4 · `noAutofocus` 2 · `noSvgWithoutTitle` 2 · `useFocusableInteractive` 2 |
+| correctness | `useExhaustiveDependencies` 10 · `noComponentHookFactories` 2 |
+| suspicious | `noArrayIndexKey` 37 · `useIterableCallbackReturn` 14 · `noAssignInExpressions` 3 · `noDuplicateProperties` 2 · `noControlCharactersInRegex` 1 · `noShadowRestrictedNames` 1 |
+
+가져온 템플릿인 `apps/admin/src/components/tiptap-*` 는 a11y 그룹을 껐다(42건: `noSvgWithoutTitle` 37 · `useSemanticElements` 3 · `noStaticElementInteractions` 2). 정리를 마친 규칙은 `biome.json` 에서 warn 지정을 지워 error 로 되돌린다.
+
+### ESLint 와 함께 없어진 검사
+
+- **Biome 에 대응 규칙이 없다**: `@next/next/no-html-link-for-pages`(내부 링크에 `<a>`, 리뷰에서 본다), `@next/next/no-location-assign-relative-destination`(해당 1곳의 suppress 주석은 지웠다).
+- **지금 설정에서 진단이 나오지 않는다**(임시 위반 파일로 확인): 동기 `<script src>`, 문서 밖 `beforeInteractive` Script, async 클라이언트 컴포넌트, 쓰이지 않는 표현식, `<head>` 요소. `noSyncScripts` · `noNextAsyncClientComponent` · `noUnusedExpressions` 처럼 Biome 에 규칙이 있어도 recommended 가 아니라 켜지지 않는다. `namespace` 선언 · `require()` · `var` 도 ESLint 에서는 error 였고 지금은 진단이 없다. 필요해지면 규칙을 하나씩 켠다.
+- **ESLint 에서는 error 였는데 Biome 기본값이 더 약한 6종은 error 로 올렸다**(사용자 결정 2026-12-02, 위반 0건): 기본값이 warn 인 `noExplicitAny` · `noTsIgnore` · `useConst` · `noBannedTypes`(`Function` · `Object` · `{}`)와 info 인 `noUselessThisAlias` · `useArrayLiterals` 를 `biome.json` 에서 `"error"` 로 지정했고, 임시 위반 파일로 6종 모두 `pnpm lint` 를 실패시키는 것을 확인했다. 쓰이지 않는 변수는 ESLint 에서도 warn 이었다.

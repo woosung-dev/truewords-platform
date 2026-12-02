@@ -12,7 +12,7 @@ PR은 GitHub Actions에서 검증하고, main 의 CI 가 성공하면 `release.y
 | `apps/api` | `ci-api.yml` 전체 pytest, 계약·양 웹 소비자 검사 |
 | `contracts`, 생성 SDK·codegen | `ci-contracts.yml` 재생성 일치·기준 계약 대비 호환성·소비자 검사 |
 | 공통 lockfile·설정·tooling·workflow | 필요한 앱·API·계약 검사까지 확대 |
-| 문서·모든 PR | Repository checks: 링크·경계·tooling 테스트·`infra/oracle-vm/*.sh` 각 파일을 순회하는 `bash -n` 구문 검사 |
+| 문서·모든 PR | Repository checks: Biome(`pnpm lint` — 포맷·import 정렬·린트)·링크·경계·tooling 테스트·`infra/oracle-vm/*.sh` 각 파일을 순회하는 `bash -n` 구문 검사 |
 
 `CI Required`가 하위 job 결과를 집계한다. 변경이 없어 정상 skip한 job만 허용하며, 변경 감지 실패·검사 실패·취소·예상하지 않은 skip은 성공으로 바꾸지 않는다. required check 설정을 바꿀 때 저장소 branch protection의 실제 이름도 확인한다. 기존 검사 이름을 제거해 보호 규칙을 우회하지 않는다. main 은 ruleset `main-protection` 으로 보호한다: PR 필수, `CI Required` 필수 체크, 강제 push·삭제 금지. 실제 설정은 `gh api repos/{owner}/{repo}/rulesets` 로 확인한다(도입 경위는 [ADR](../adr/2026-09-05-cicd-audit-decisions.md)).
 
@@ -23,14 +23,14 @@ PR은 GitHub Actions에서 검증하고, main 의 CI 가 성공하면 `release.y
 | API | `cd apps/api` → `uv sync --frozen`(dev 그룹만, `eval` 그룹은 평가 스크립트 전용) → `uv run --frozen ruff check .` → `uv run --frozen basedpyright -p pyproject.toml` → `GEMINI_API_KEY=test-key-for-ci EMBED_BATCH_SLEEP=0.001 uv run pytest` |
 | JS/TS | 루트 `pnpm install --frozen-lockfile`; 앱·패키지별 test/typecheck/build |
 | 계약 | `pnpm contracts:generate` 후 생성 산출물 diff·`pnpm contracts:check`. 전제: 사전 `uv sync`, **Docker 데몬**(oasdiff 컨테이너), 기준 커밋을 포함한 git 이력. 비교 기준은 PR=base 브랜치 tip, main push=직전 커밋, 로컬·수동 실행=`merge-base HEAD origin/main` |
-| 저장소 | `pnpm docs:check`, `pnpm boundaries:check`, `pnpm tooling:test`, `bash -n infra/oracle-vm/*.sh` |
+| 저장소 | `pnpm lint`(`biome ci .`, warning 은 통과), `pnpm docs:check`, `pnpm boundaries:check`, `pnpm tooling:test`, `bash -n infra/oracle-vm/*.sh` |
 | 통합 | `pnpm test:e2e`; web/admin/API와 격리된 테스트 데이터, 실제 실행 범위는 테스트 설정 참조. 로컬은 `make e2e`가 격리 compose 기동→migration→시드→실행→정리를 묶는다 |
 
 루트 `make ci`는 ci.yml의 검사 집합(E2E 제외)을 로컬에서 재현하고, `make e2e`가 `ci-e2e.yml`과 같은 격리 compose·시드·env로 E2E를 돌린다. CI를 바꾸면 두 target과 이 문서를 함께 맞춘다. `make backend-test`는 CI와 같은 env·범위로 전체 회귀를 실행한다(과거의 테스트 제외 옵션은 제거했다). Judge LLM/RAGAS 유료 평가는 CI에 추가하지 않는다.
 
 실제 실행 횟수·통과/실패·외부 의존으로 실행하지 못한 항목은 PR 본문에 남긴다. 최초 M1~M4 완료 증거와 후속 앱별 UI 분리 검증의 당시 기록은 Git 이력 `318ad53b`의 `docs/plans/completed/`에 있다. 과거 청구 차단 기록을 현재 Actions 장애로 단정하지 않는다.
 
-UI·CSS는 앱별 소유이므로 다른 앱의 소스·스타일에 의존하지 않는지 경계 검사를 유지한다. API SDK·ESLint·TypeScript 설정은 공유 패키지로 유지하며 변경 시 양 앱 소비자를 검사한다. Docker 빌드는 각 앱 로컬 UI·테마와 필요한 공유 패키지를 포함한다.
+UI·CSS는 앱별 소유이므로 다른 앱의 소스·스타일에 의존하지 않는지 경계 검사를 유지한다. API SDK·TypeScript 설정은 공유 패키지로 유지하며 변경 시 양 앱 소비자를 검사한다. 린트·포맷은 루트 `biome.json` 하나로 본다. Docker 빌드는 각 앱 로컬 UI·테마와 필요한 공유 패키지를 포함한다.
 
 ## 계약 생성·호환성
 

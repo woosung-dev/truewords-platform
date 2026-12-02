@@ -49,7 +49,7 @@ export function SummaryFigures({ images, id }: { images: SummaryPublicImage[]; i
       <figure className="sum-figure">
         <div className="sum-figure__frame">
           {/* 권리 검사를 거치는 같은 origin 이미지에는 이미지 프록시 캐시를 쓰지 않는다. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {/* biome-ignore lint/performance/noImgElement: 위 주석의 이유(같은 origin 권리 검사 이미지) */}
           <img src={current.url} alt={current.alt} />
           <button type="button" className="sum-figure__zoom" onClick={() => setZoomed(true)}>
             <Maximize2 size={16} aria-hidden="true" />
@@ -73,7 +73,7 @@ export function SummaryFigures({ images, id }: { images: SummaryPublicImage[]; i
             <button type="button" className="sum-zoom__close" onClick={close} aria-label="크게 보기 닫기">
               <X size={22} aria-hidden="true" />
             </button>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* biome-ignore lint/performance/noImgElement: 위 그림과 같은 이유(같은 origin 권리 검사 이미지) */}
             <img src={current.url} alt={current.alt} />
             {current.caption && <p className="sum-zoom__caption">{current.caption}</p>}
           </>

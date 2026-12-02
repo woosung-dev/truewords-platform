@@ -12,7 +12,7 @@
 - 알림 권한 요청은 클릭 핸들러 안에서 동기적으로 시작한다(iOS 제스처 요건).
 - 개발 서버는 `pnpm --filter @truewords/web dev`로만 띄운다. 이 스크립트의 `NEXT_TRACE_SPAN_THRESHOLD_MS`가 요청 쿼리를 `.next/dev/trace`에 남기지 않게 막는다. 공식 OFF 옵션이 아니며 직접 `next dev`는 이 보호를 우회한다.
 - Next를 올릴 때는 검색 sentinel을 보내 stdout·stderr·디스크 trace에 쿼리가 남지 않는지 다시 확인한다. 과거 trace는 자동 삭제하지 않는다.
-- 검증: 루트에서 `pnpm --filter @truewords/web test`, `typecheck`, `lint`, `build`. 통합은 `pnpm test:e2e`.
+- 검증: 루트에서 `pnpm --filter @truewords/web test`, `typecheck`, `build`, 그리고 저장소 전체를 보는 `pnpm lint`(Biome). 통합은 `pnpm test:e2e`.
 - 명세: [사용자 웹 UI/UX](../../docs/specs/web/ui-ux.md), [훈독 디자인 시스템](../../docs/specs/web/hoondok-design-system.md), [훈독 API](../../docs/specs/api/hoondok-api.md).
 
 <!-- BEGIN:nextjs-agent-rules -->

@@ -73,7 +73,7 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
     if (decided.current || !isResolved) return;
     decided.current = true;
     if (isReceived) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 비동기 받음 판정 뒤 한 번만 정한다. markReceived 가 isReceived 를 바로 바꿔 렌더 파생으로는 모션 여부를 지킬 수 없다
+      // biome-ignore lint/nursery/useReactCompiler: 비동기 받음 판정 뒤 한 번만 정한다. markReceived 가 isReceived 를 바로 바꿔 렌더 파생으로는 모션 여부를 지킬 수 없다
       setPhase("read");
       return;
     }

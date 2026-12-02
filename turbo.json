@@ -20,7 +20,6 @@
       "outputs": [".next/**", "!.next/cache/**"]
     },
     "typecheck": { "dependsOn": ["^typecheck"], "outputs": [] },
-    "lint": { "dependsOn": ["^lint"], "outputs": [] },
     "test": { "dependsOn": ["^typecheck"], "outputs": [] },
     "@truewords/api#test": { "cache": false },
     "contracts:export": {

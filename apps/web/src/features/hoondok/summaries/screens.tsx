@@ -122,7 +122,7 @@ export function SummaryListScreen({ volume }: { volume?: string }) {
                 <li key={item.id}>
                   <Link href={`/summaries/${item.id}`}>
                     {item.cover_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
+                      // biome-ignore lint/performance/noImgElement: 권리 검사를 거치는 같은 origin 표지라 이미지 프록시 캐시를 쓰지 않는다
                       <img src={item.cover_url} alt="" loading="lazy" />
                     ) : (
                       <span className="sum-list__ph" aria-hidden="true">

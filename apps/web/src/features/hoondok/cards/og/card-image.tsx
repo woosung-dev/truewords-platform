@@ -1,7 +1,7 @@
 // 책갈피 공유 이미지 (PLAN-HD-012, SCR-PWA-024). next/og(Satori) 로 서버에서 그린다 — flexbox·절대 위치만, CSS 변수·grid 없음.
 // 색은 hoondok.css 토큰과 같은 값을 여기에 한 번 더 적는다(Satori 는 CSS 변수를 읽지 못한다). 출처와 "훈독" 은 모든 형식에 늘 인쇄한다.
 // link(카톡 미리보기)·square 는 종이 카드 그대로, feed(4:5)·story(9:16) 는 사진 카드다. 사진은 public 의 JPEG 사본(Satori 는 webp 를 못 읽는다).
-/* eslint-disable @next/next/no-img-element -- Satori(next/og)는 next/image 를 그리지 못해 <img> 만 쓴다 */
+// biome-ignore-all lint/performance/noImgElement: Satori(next/og)는 next/image 를 그리지 못해 <img> 만 쓴다
 import type { CSSProperties, ReactElement } from "react";
 import type { CardPublic } from "../api";
 import { bookName } from "../components/book";

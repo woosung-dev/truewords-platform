@@ -13,7 +13,7 @@
     "build": "turbo run build --filter=@truewords/web --filter=@truewords/admin",
     "test": "turbo run test --filter=!@truewords/api --filter=!@truewords/e2e",
     "typecheck": "turbo run typecheck --filter=!@truewords/api",
-    "lint": "turbo run lint --filter=!@truewords/api",
+    "lint": "biome ci .",
     "format": "biome check --linter-enabled=false --write .",
     "format:check": "biome check --linter-enabled=false .",
     "test:e2e": "pnpm --filter @truewords/e2e test",

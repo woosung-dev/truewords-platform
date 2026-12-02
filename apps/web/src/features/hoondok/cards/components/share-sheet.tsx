@@ -135,7 +135,7 @@ export function ImagePreview({
           </button>
         </div>
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- 서버가 만든 /c/{id}/image PNG 를 그대로 미리 보여 준다(최적화기가 다시 인코딩하면 안 된다)
+        // biome-ignore lint/performance/noImgElement: 서버가 만든 /c/{id}/image PNG 를 그대로 미리 보여 준다(최적화기가 다시 인코딩하면 안 된다)
         <img
           key={`${base}#${current.attempt}`}
           src={src}

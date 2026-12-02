@@ -14,7 +14,7 @@
 ## 변경 경계와 검증
 
 - 관리자 UI·CSS를 import하지 않는다. 같은 토큰 값·primitive 코드가 있어도 양 앱 동시 변경이나 공용 패키지 생성을 요구하지 않는다.
-- `api-client-ts`, `eslint-config`, `typescript-config`는 공유한다. 제품 요구사항·업무 규칙·최종 권한은 공통 PRD/spec와 FastAPI가 담당하며 이 문서에 복제하지 않는다.
+- `api-client-ts`, `typescript-config`는 공유한다. 제품 요구사항·업무 규칙·최종 권한은 공통 PRD/spec와 FastAPI가 담당하며 이 문서에 복제하지 않는다.
 - 앱은 라이트 고정이다(`DEC-PWA-017`). 변경 시 좁은 화면·Portal·키보드 동작, 로딩/빈 결과/오류, 로그인·계정 전환, SSE 중간 표시·취소·단절을 회귀 검증한다. 기존 테스트 수치를 새 변경의 통과 증거로 사용하지 않는다.
 
 ## 미승인 디자인과 과거 자료

@@ -22,6 +22,14 @@
     {
       "includes": ["apps/admin/src/components/tiptap-*/**", "apps/admin/src/features/hoondok/summaries/**"],
       "assist": { "actions": { "source": { "organizeImports": "off" } } }
+    },
+    {
+      "includes": ["apps/admin/src/components/tiptap-*/**"],
+      "linter": { "rules": { "a11y": "off" } }
+    },
+    {
+      "includes": ["apps/web/public/hoondok/sw.js"],
+      "linter": { "rules": { "correctness": { "noUnusedVariables": "off" } } }
     }
   ],
   "linter": {
@@ -29,6 +37,40 @@
     "domains": { "react": "recommended", "next": "recommended" },
     "rules": {
       "preset": "recommended",
+      "a11y": {
+        "noAutofocus": "warn",
+        "noLabelWithoutControl": "warn",
+        "noNoninteractiveTabindex": "warn",
+        "noStaticElementInteractions": "warn",
+        "noSvgWithoutTitle": "warn",
+        "useAriaPropsSupportedByRole": "warn",
+        "useButtonType": "warn",
+        "useFocusableInteractive": "warn",
+        "useKeyWithClickEvents": "warn",
+        "useSemanticElements": "warn"
+      },
+      "complexity": {
+        "noBannedTypes": "error",
+        "noUselessThisAlias": "error"
+      },
+      "correctness": {
+        "noComponentHookFactories": "warn",
+        "useExhaustiveDependencies": "warn"
+      },
+      "style": {
+        "useArrayLiterals": "error",
+        "useConst": "error"
+      },
+      "suspicious": {
+        "noArrayIndexKey": "warn",
+        "noAssignInExpressions": "warn",
+        "noControlCharactersInRegex": "warn",
+        "noDuplicateProperties": "warn",
+        "noExplicitAny": "error",
+        "noShadowRestrictedNames": "warn",
+        "noTsIgnore": "error",
+        "useIterableCallbackReturn": "warn"
+      },
       "nursery": { "useReactCompiler": "warn", "useTailwindSortedClasses": "off" }
     }
   }

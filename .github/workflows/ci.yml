@@ -106,9 +106,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # 포맷·import 정렬·린트를 한 번에 본다. 루트 단위라 앱별 job 이 아니라 여기서 돈다.
+      - run: pnpm lint
       - run: node tooling/checks/docs-links.mjs
       - run: node tooling/checks/boundaries.mjs
       - run: node tooling/checks/hoondok-css.mjs
