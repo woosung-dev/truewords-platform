@@ -18,7 +18,6 @@ truewords-platform/
 │           └── modules/     # chat/search/cache/pipeline/admin 등 기존 도메인
 ├── packages/
 │   ├── api-client-ts/       # 생성 DTO/SDK + 플랫폼 중립 transport
-│   ├── eslint-config/
 │   └── typescript-config/
 ├── contracts/               # FastAPI 생성 OpenAPI + 공통 REST/SSE fixture
 ├── tooling/                 # 코드 생성·계약/경계/문서 검사
@@ -37,7 +36,7 @@ truewords-platform/
 | 공통 API 모델                     | FastAPI Pydantic → `contracts/openapi.json` → TS SDK                       |
 | SSE                               | 실제 서버 이벤트와 fixture·소비자 테스트. OpenAPI 생성만으로 검증하지 않음 |
 | React UI·테마·화면 UX             | 각 앱의 `src/components/ui`, `src/app/globals.css`, 앱별 UI/UX 명세        |
-| 공통 개발 설정                    | `packages/eslint-config`, `packages/typescript-config`                     |
+| 공통 개발 설정                    | 루트 `biome.json`, `packages/typescript-config`                            |
 
 `pnpm-lock.yaml`은 JS/TS, `apps/api/uv.lock`은 Python 의존성을 고정한다. Turbo는 작업 실행·캐시를 조율하며 Python/Dart import를 자동 분석하는 도구로 취급하지 않는다.
 

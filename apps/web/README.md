@@ -17,12 +17,12 @@ pnpm --filter @truewords/web dev
 ```bash
 pnpm --filter @truewords/web test
 pnpm --filter @truewords/web typecheck
-pnpm --filter @truewords/web lint
+pnpm lint
 pnpm --filter @truewords/web build
 pnpm test:e2e
 ```
 
-공통 DTO/transport는 `@truewords/api-client-ts`, 검사 설정은 `@truewords/eslint-config`·`@truewords/typescript-config`를 사용한다. React primitive는 `src/components/ui`, 테마는 `src/app/globals.css`, 표시 유틸은 `src/lib/utils.ts`가 소유한다. 관리자 앱의 UI·CSS를 가져오지 않으며 같은 모양이라는 이유로 공용 UI 패키지를 만들지 않는다.
+공통 DTO/transport는 `@truewords/api-client-ts`, TypeScript 설정은 `@truewords/typescript-config`를 사용하고, 린트·포맷은 루트 `biome.json`을 따른다. React primitive는 `src/components/ui`, 테마는 `src/app/globals.css`, 표시 유틸은 `src/lib/utils.ts`가 소유한다. 관리자 앱의 UI·CSS를 가져오지 않으며 같은 모양이라는 이유로 공용 UI 패키지를 만들지 않는다.
 
 [사용자 웹 UI/UX 명세](../../docs/specs/web/ui-ux.md)는 현재 화면·소유권·미승인 리디자인의 경계를 기록한다.
 

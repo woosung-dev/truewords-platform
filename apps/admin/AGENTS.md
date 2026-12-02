@@ -13,5 +13,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 관리자 화면만 소유한다. 사용자 채팅·기록은 `apps/web`이며 루트 `/`는 `/dashboard`로 이동한다. 공통 규칙은 루트 `AGENTS.md`의 "웹 앱 공통"을 따른다.
 - 기존 시연 관리자 gate와 FastAPI 최종 권한 검사를 유지한다. 비관리자는 `/access-denied`에서 멈추며 루트로 반복 이동하지 않는다.
 - [관리자 UI/UX 명세](../../docs/specs/admin/ui-ux.md)를 따른다. 사용자 웹과 동일한 디자인을 강제하지 않으며 새 디자인·리디자인은 별도 승인한다. Portal의 관리자 테마·키보드 동작을 보존한다.
-- 루트에서 `pnpm --filter @truewords/admin test`, `typecheck`, `lint`, `build`로 검증한다. E2E는 `tests/e2e`에 있다.
+- 루트에서 `pnpm --filter @truewords/admin test`, `typecheck`, `build`, 그리고 저장소 전체를 보는 `pnpm lint`(Biome)로 검증한다. E2E는 `tests/e2e`에 있다.
 - Docker 빌드 context는 저장소 루트다. standalone entrypoint는 `apps/admin/server.js`다.

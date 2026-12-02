@@ -6,6 +6,7 @@
 - 분석 기준: `main`의 `59e3a59`. 운영 서버 접속·배포·실기기 검증은 수행하지 않았다.
 - 실행 계획: 단계별 이전·검증 계획(완료 후 삭제, Git 이력 `318ad53b`의 `docs/plans/completed/2026-09-05-monorepo-migration.md`)
 - 후속 결정: `APP-UI-001`(완료 후 삭제, Git 이력 `318ad53b`의 `docs/plans/completed/2026-09-05-app-owned-ui.md`). 최초 `ui-web` 선택을 대체하고 API SDK·ESLint·TypeScript 설정 3개 패키지만 유지한다. 기존 검증 결과는 당시 기록이며 후속 변경의 검증 증거로 재사용하지 않는다.
+- 후속 결정: [Biome 전환 ADR](../adr/2026-09-06-biome-migration-proposal.md). ESLint 설정 패키지를 지우고 린트·포맷은 루트 `biome.json` 하나로 본다. 공유 패키지는 API SDK·TypeScript 설정 2개다.
 
 ## 1. 결정한 방향과 이번 문서의 범위
 
@@ -98,7 +99,6 @@ repo/
 │   ├── api-client-ts/
 │   │   └── src/{generated,transport}/
 │   ├── api-client-dart/             # [추후]
-│   ├── eslint-config/
 │   └── typescript-config/
 ├── contracts/
 │   ├── openapi.json                 # 생성 산출물, 직접 편집 금지
@@ -161,7 +161,7 @@ flowchart LR
 
 web → admin 내부 import, admin → web 내부 import와 다른 앱 CSS 참조를 금지한다. Tailwind v4는 앱 로컬 소스를 기준으로 검사하며 CSS 토큰·폰트·Portal 테마·키보드 동작을 앱별로 검증한다. React/Next 버전 업그레이드는 구조 이전과 별도 변경으로 둔다.
 
-공유 패키지는 `api-client-ts`, `eslint-config`, `typescript-config` 3개를 유지하고 공개 export로만 참조한다. SDK는 실제 양 앱 소비자를 같은 계약에 연결하며 설정 패키지는 공통 검사 기준을 제공한다. UI 소유권 분리를 이유로 DTO·HTTP 처리·생성 검사나 TypeScript/ESLint 기준을 앱별로 복제하지 않는다. 공유 패키지는 앱을 import하지 않는다.
+공유 패키지는 `api-client-ts`, `typescript-config` 2개를 유지하고 공개 export로만 참조한다. SDK는 실제 양 앱 소비자를 같은 계약에 연결하며 설정 패키지는 공통 TypeScript 기준을 제공한다. 린트·포맷 기준은 루트 `biome.json` 하나다. UI 소유권 분리를 이유로 DTO·HTTP 처리·생성 검사나 TypeScript·린트 기준을 앱별로 복제하지 않는다. 공유 패키지는 앱을 import하지 않는다.
 
 `api-client-ts/src/generated`는 생성기 전용이다. `transport`에는 HTTP·오류 변환·스트림 처리만 둔다. 현재 `lib/api.ts`의 `window.location.href = "/login"` 같은 화면 이동은 앱의 인증 계층으로 옮긴다. 오류의 HTTP status·request_id를 보존하고 204·비JSON·네트워크 실패를 별도로 처리한다.
 
@@ -288,7 +288,7 @@ FCM 도입은 Flutter 단계의 선택이다. iOS FCM에도 APNs와 플랫폼 ca
 
 | 변경 | 필수 검증 |
 |---|---|
-| web/admin | 해당 앱 타입·lint·단위·빌드, 라우팅·권한 E2E |
+| web/admin | 해당 앱 타입·단위·빌드, 라우팅·권한 E2E. 린트·포맷은 모든 PR 의 저장소 검사가 본다 |
 | API | pytest, OpenAPI export·계약 차이, 관련 소비자 검증 |
 | SDK/계약 | 재생성 일치, 파괴적 변경 검사, web/admin 소비자 테스트, 추후 Dart 파싱 |
 | 공통 설정·lockfile·tooling·CI | 의존 앱과 공유 태스크까지 검증 확대 |
