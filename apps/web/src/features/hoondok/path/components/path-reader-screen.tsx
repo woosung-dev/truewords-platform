@@ -351,8 +351,7 @@ function Reader({
   }, [stage, step]);
 
   useEffect(() => {
-    if (stepQuery.error && isUnauthorized(stepQuery.error))
-      window.location.assign(onboardingHref(`/path/read/${day}`));
+    if (stepQuery.error && isUnauthorized(stepQuery.error)) window.location.assign(onboardingHref(`/path/read/${day}`));
   }, [stepQuery.error, day]);
 
   if (!step)
