@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- 장식·사진은 크기를 맞춘 public 정적 자산이고 CSS 가 크기를 정한다. /_next/image 는 SW 오프라인 대체를 우회한다 */
 
 // 맞춤 첫 말씀 질문 흐름 (/start): 환영 → 질문 1 관심 주제 → 질문 2 요즘 마음 → 질문 3 읽는 때(선택) → 첫 말씀.
 // 단계는 이 화면의 상태이고 주소에 답을 싣지 않는다. 단계가 바뀌면 새 제목(h2)으로 포커스를 옮기고 document.title 을 고친다.

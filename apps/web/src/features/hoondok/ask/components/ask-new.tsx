@@ -120,6 +120,7 @@ function AskNewForm({ initial }: { initial: AskNewInitial }) {
   useEffect(() => {
     if (!initial.isResume) return;
     const draft = takeDraft();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 기기 저장소는 마운트 뒤에만 읽는다(서버 렌더와 맞춘다)
     if (draft) setQuestion((current) => current || draft);
   }, [initial.isResume]);
 

@@ -63,6 +63,7 @@ export function PhotoCard({
       {isSolid ? (
         <span className="pc__solid" aria-hidden="true" />
       ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다
         <img className="pc__img" src={photoSrc(bg)} alt="" />
       )}
       <span className="pc__shade" aria-hidden="true" />

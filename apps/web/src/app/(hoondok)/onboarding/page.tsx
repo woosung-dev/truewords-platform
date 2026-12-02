@@ -311,6 +311,7 @@ export default function HoondokOnboardingPage() {
       {/* 첫 화면 사진 히어로 (DES-PWA-003 §5 001 · 2026-09-22 DES-PWA-003-Q2 되돌림).
           글자를 올리지 않는 장식 사진이라 veil 위 텍스트는 없고 alt 는 장면만 말한다. */}
       <div className="shot onb-hero">
+        {/* eslint-disable-next-line @next/next/no-img-element -- 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
         <img src="/hoondok/photos/onboarding-sunlit-field.webp" alt="아침 햇살 속 들판" />
       </div>
       <p className="onb-eyebrow">독립 운영 베타</p>

@@ -20,10 +20,10 @@ import type { CardPublic } from "../api";
 import { defaultBackground } from "../look";
 import { prefersReducedMotion } from "../motion";
 import { cardWordsHref } from "../share";
-import { useCardReceipt, useMarkShared, useMyCards } from "../use-cards";
+import { useCardReceipt, useMyCards } from "../use-cards";
 import { bookName } from "./book";
 import { PhotoCard } from "./photo-card";
-import { isGivenOutcome, type ShareOutcome, ShareSheet, ShareToast, shareToastMessage } from "./share-sheet";
+import { useShareFlow } from "./share-sheet";
 
 const EXPO = "cubic-bezier(.16,1,.3,1)";
 const SPRING = "cubic-bezier(.34,1.45,.64,1)";
@@ -181,11 +181,9 @@ export function HomeBookmarkBoard({
 }) {
   const kickId = useId();
   const { isReceived, isResolved, markReceived, userId } = useCardReceipt(card.id);
-  const markShared = useMarkShared();
+  const share = useShareFlow(userId);
   // markReceived 는 기기 기록을 바로 써서 isReceived 가 즉시 바뀐다 — 모션 순서는 판이 따로 쥔다
   const [phase, setPhase] = useState<Phase>("idle");
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
   const coreRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const motion = useRef<Motion>({ list: [], timers: [], isReduced: true, h0: 0, from: null });
@@ -341,19 +339,6 @@ export function HomeBookmarkBoard({
     );
   }, [phase]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 2400);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
-  function handleShareDone(outcome: ShareOutcome) {
-    if (isGivenOutcome(outcome) && userId) markShared.mutate(card.id);
-    const message = shareToastMessage(outcome, Boolean(userId));
-    if (message) setToast(message);
-    if (outcome === "file" || outcome === "link") setIsSheetOpen(false);
-  }
-
   if (view === "loading") return <HomeBoardSkeleton serverSlot={serverSlot} />;
   return (
     <section className="home-board" data-state={view} aria-labelledby={kickId}>
@@ -415,7 +400,7 @@ export function HomeBookmarkBoard({
                 className="pc-frame__share"
                 type="button"
                 aria-label="건네기"
-                onClick={() => setIsSheetOpen(true)}
+                onClick={() => share.open(card)}
               >
                 <Share2 aria-hidden="true" />
               </button>
@@ -434,15 +419,7 @@ export function HomeBookmarkBoard({
         )}
         <ShelfRow isIn={phase !== "idle"} />
       </div>
-      {!isSheetOpen && <ShareToast message={toast} />}
-      {isSheetOpen && (
-        <ShareSheet
-          card={card}
-          onClose={() => setIsSheetOpen(false)}
-          onDone={handleShareDone}
-          toast={<ShareToast message={toast} />}
-        />
-      )}
+      {share.view}
     </section>
   );
 }

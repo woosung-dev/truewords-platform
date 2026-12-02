@@ -14,10 +14,6 @@ export function pathErrorCode(error: unknown): string | undefined {
   return error instanceof ApiError ? error.errorCode : undefined;
 }
 
-export function isUnauthorizedError(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 401;
-}
-
 /** 401(미인증)·404(API 플래그 꺼짐)는 "정성 없음"으로 본다. 5xx·네트워크는 오류로 남긴다 — 없다고 단정하지 않는다. */
 async function fetchCurrentRun(): Promise<PathRunView | null> {
   try {

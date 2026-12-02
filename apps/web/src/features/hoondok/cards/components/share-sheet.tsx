@@ -23,6 +23,7 @@ import {
 import { isKakaoShareConfigured, loadKakaoSdk, sendKakaoFeed } from "../kakao";
 import { type CardShareResult, cardLink, copyCardText, photoCardImagePath, photoFileName, shareCard } from "../share";
 import { readCardLook, writeCardLook } from "../storage";
+import { useMarkShared } from "../use-cards";
 import { ChoiceGroup } from "./choice-group";
 
 export type PreparedImage = {
@@ -134,6 +135,7 @@ export function ImagePreview({
           </button>
         </div>
       ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- 서버가 만든 /c/{id}/image PNG 를 그대로 미리 보여 준다(최적화기가 다시 인코딩하면 안 된다)
         <img
           key={`${base}#${current.attempt}`}
           src={src}
@@ -182,6 +184,36 @@ export function ShareToast({ message }: { message: string | null }) {
       {message}
     </p>
   );
+}
+
+/** 건네기 시트 + 토스트 + 건넴 표시(050). 오늘의 판·책갈피 화면·나의 책갈피가 같이 쓴다 */
+export function useShareFlow(userId: string | null) {
+  const markShared = useMarkShared();
+  const [card, setCard] = useState<CardPublic | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 2400);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  function handleDone(target: CardPublic, outcome: ShareOutcome) {
+    if (isGivenOutcome(outcome) && userId) markShared.mutate(target.id);
+    const message = shareToastMessage(outcome, Boolean(userId));
+    if (message) setToast(message);
+    if (outcome === "file" || outcome === "link") setCard(null);
+  }
+  const view = card ? (
+    <ShareSheet
+      card={card}
+      onClose={() => setCard(null)}
+      onDone={(outcome) => handleDone(card, outcome)}
+      toast={<ShareToast message={toast} />}
+    />
+  ) : (
+    <ShareToast message={toast} />
+  );
+  return { open: setCard, setToast, view };
 }
 
 /**

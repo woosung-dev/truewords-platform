@@ -6,22 +6,22 @@
 // 날짜 빈칸·연속일·열람 수는 없다(비처벌 원칙). 숫자는 서버 값만 쓴다.
 import { Bookmark, LayoutGrid, RotateCcw } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { formatKstMonthDay } from "@/features/hoondok/today";
 import { useKstDate } from "@/features/hoondok/use-kst-date";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import type { CardPublic, CardReceiptItem, CardShelf, MyCardsFilter } from "../api";
+import type { CardReceiptItem, CardShelf, MyCardsFilter } from "../api";
 import { bookColorIndex, COLLAGE_MAX, COLLAGE_PHOTOS, defaultLook, photoSrc } from "../look";
 import { cardPath } from "../share";
 import { readCardLook } from "../storage";
-import { useMarkShared, useMyCards, useSyncAnonReceipt } from "../use-cards";
+import { useMyCards, useSyncAnonReceipt } from "../use-cards";
 import { type CollageOutcome, CollageSheet } from "./collage-sheet";
 import { FanDialog } from "./fan-dialog";
 import { PhotoCard } from "./photo-card";
-import { isGivenOutcome, type ShareOutcome, ShareSheet, ShareToast, shareToastMessage } from "./share-sheet";
+import { useShareFlow } from "./share-sheet";
 
 const TABS: { id: MyCardsFilter; label: string }[] = [
   { id: "received", label: "책장" },
@@ -45,36 +45,6 @@ function sharedLabel(sharedAt: string | null): string | null {
   if (!sharedAt) return null;
   const date = new Date(sharedAt);
   return Number.isNaN(date.getTime()) ? null : formatKstMonthDay(date);
-}
-
-/** 건네기 시트 + 토스트 + 건넴 표시(050). 책장·갤러리가 같이 쓴다 */
-function useShareFlow(userId: string) {
-  const markShared = useMarkShared();
-  const [card, setCard] = useState<CardPublic | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 2400);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
-  function handleDone(target: CardPublic, outcome: ShareOutcome) {
-    if (isGivenOutcome(outcome) && userId) markShared.mutate(target.id);
-    const message = shareToastMessage(outcome, Boolean(userId));
-    if (message) setToast(message);
-    if (outcome === "file" || outcome === "link") setCard(null);
-  }
-  const view = card ? (
-    <ShareSheet
-      card={card}
-      onClose={() => setCard(null)}
-      onDone={(outcome) => handleDone(card, outcome)}
-      toast={<ShareToast message={toast} />}
-    />
-  ) : (
-    <ShareToast message={toast} />
-  );
-  return { open: setCard, setToast, view };
 }
 
 function Shelf({ shelves, onOpen }: { shelves: CardShelf[]; onOpen: (title: string) => void }) {
@@ -140,6 +110,7 @@ function CollageEntry({ month, count, onOpen }: { month: number; count: number; 
         </div>
         <span className="bks-collage__mosaic" aria-hidden="true">
           {COLLAGE_PHOTOS.map((photo) => (
+            // eslint-disable-next-line @next/next/no-img-element -- 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다
             <img key={photo} src={photoSrc(photo)} alt="" />
           ))}
         </span>
