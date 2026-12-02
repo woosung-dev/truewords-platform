@@ -19,9 +19,7 @@ export const useComposedRef = <T extends HTMLElement>(libRef: React.RefObject<T 
 
   return React.useCallback(
     (instance: T | null) => {
-      if (libRef && "current" in libRef) {
-        (libRef as { current: T | null }).current = instance;
-      }
+      updateRef(libRef, instance);
 
       if (prevUserRef.current) {
         updateRef(prevUserRef.current, null);
