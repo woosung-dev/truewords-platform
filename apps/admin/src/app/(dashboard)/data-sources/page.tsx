@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SettingsConfigResponse } from "@truewords/api-client-ts/types";
 import {
   AlertCircle,
   ArrowUpFromLine,
@@ -91,12 +92,7 @@ export default function DataSourcesPage() {
   const { data: configData } = useQuery({
     queryKey: ["admin-config"],
     queryFn: () =>
-      fetchAPI<{
-        gemini_tier: string;
-        environment: string;
-        collection_name: string;
-        qdrant_host: string;
-      }>("/admin/settings/config"),
+      fetchAPI<SettingsConfigResponse>("/admin/settings/config"),
   });
 
   const defaultSource = "";

@@ -111,11 +111,6 @@ function initialized(sdk: KakaoSdk, key: string): KakaoSdk | null {
   }
 }
 
-/** 테스트용: 불러오기 상태를 비운다 */
-export function resetKakaoSdkForTest(): void {
-  loading = null;
-}
-
 /** 카카오톡 공유 창을 연다. 보냈는지는 SDK 가 알려 주지 않으므로 연 것까지만 성공으로 본다 */
 export function sendKakaoFeed(sdk: KakaoSdk, card: FeedCard, look: CardLook, origin: string): boolean {
   try {

@@ -95,7 +95,7 @@
 }
 
 :root {
-  /* 세리프 패밀리 — truewords-fonts.ts·truewords-reading-fonts.ts 의 Fontsource import 가 @font-face 를 등록한다.
+  /* 세리프 패밀리 — 이 앱은 두 글꼴의 @font-face 를 등록하지 않는다(기기에 설치돼 있을 때만 쓰인다).
      대체 폰트는 이전 Google 폰트 로더의 Fallback(Times New Roman)과 같게 두고 generic(serif)은 넣지 않는다 —
      serif 를 넣으면 Cormorant 에 없는 한글이 시스템 명조로 바뀌어 font-display 제목 모양이 달라진다. */
   --font-reading: "Noto Serif KR", "Times New Roman";
