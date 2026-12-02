@@ -8,7 +8,7 @@
  */
 
 import { Info, Search, User } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -107,13 +107,10 @@ export function ChatbotForm({
   // edit 모드에서 initialValues 가 비동기(useQuery) 로 들어오는 경우 1회 반영.
   const [initialized, setInitialized] = useState(mode === "create" || initialValues !== undefined);
 
-  useEffect(() => {
-    if (mode === "edit" && initialValues && !initialized) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 전환 중 비동기 초기 데이터로 편집 폼을 한 번 채우는 동작을 보존한다.
-      setValues(buildInitial(initialValues));
-      setInitialized(true);
-    }
-  }, [mode, initialValues, initialized]);
+  if (mode === "edit" && initialValues && !initialized) {
+    setValues(buildInitial(initialValues));
+    setInitialized(true);
+  }
 
   function patch<K extends keyof ChatbotFormValues>(key: K, value: ChatbotFormValues[K]) {
     setValues((s) => ({ ...s, [key]: value }));

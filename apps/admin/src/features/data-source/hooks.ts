@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dataAPI, dataSourceCategoryAPI } from "./api";
 import type {
   CategoryDocumentStats,
@@ -30,6 +30,12 @@ export function useActiveCategories() {
 
 export function useSearchableCategories() {
   return useQuery({ ...categoriesQuery, select: selectSearchable });
+}
+
+// 볼륨 태그·적재·삭제 뒤 카테고리 통계와 볼륨 목록은 항상 함께 낡는다.
+export function invalidateVolumeQueries(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ["category-stats"] });
+  queryClient.invalidateQueries({ queryKey: ["all-volumes"] });
 }
 
 export function useCategoryStats() {
