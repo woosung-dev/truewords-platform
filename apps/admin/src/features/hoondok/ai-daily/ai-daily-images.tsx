@@ -211,39 +211,41 @@ export function AiDailyImages({ item, disabled }: { item: AiDailyResponse; disab
                 />
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap gap-2">
-                    <NativeSelect
-                      aria-label="놓을 화면"
-                      className="w-24"
-                      value={image.placement}
-                      disabled={busy}
-                      onChange={(e) =>
-                        update.mutate({
-                          imageId: image.id,
-                          data: { placement: e.target.value as AiDailyImage["placement"] },
-                        })
-                      }
-                    >
-                      {Object.entries(PLACEMENTS).map(([value, text]) => (
-                        <option key={value} value={value}>
-                          {text}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                    <NativeSelect
-                      aria-label="글 위·아래"
-                      className="w-24"
-                      value={image.position}
-                      disabled={busy}
-                      onChange={(e) =>
-                        update.mutate({
-                          imageId: image.id,
-                          data: { position: e.target.value as AiDailyImage["position"] },
-                        })
-                      }
-                    >
-                      <option value="above">글 위</option>
-                      <option value="below">글 아래</option>
-                    </NativeSelect>
+                    <div className="w-28">
+                      <NativeSelect
+                        aria-label="놓을 화면"
+                        value={image.placement}
+                        disabled={busy}
+                        onChange={(e) =>
+                          update.mutate({
+                            imageId: image.id,
+                            data: { placement: e.target.value as AiDailyImage["placement"] },
+                          })
+                        }
+                      >
+                        {Object.entries(PLACEMENTS).map(([value, text]) => (
+                          <option key={value} value={value}>
+                            {text}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </div>
+                    <div className="w-28">
+                      <NativeSelect
+                        aria-label="글 위·아래"
+                        value={image.position}
+                        disabled={busy}
+                        onChange={(e) =>
+                          update.mutate({
+                            imageId: image.id,
+                            data: { position: e.target.value as AiDailyImage["position"] },
+                          })
+                        }
+                      >
+                        <option value="above">글 위</option>
+                        <option value="below">글 아래</option>
+                      </NativeSelect>
+                    </div>
                   </div>
                   <Input
                     key={`${image.id}:${image.caption ?? ""}`}
