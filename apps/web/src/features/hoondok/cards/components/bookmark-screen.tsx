@@ -23,25 +23,34 @@ import {
   receiveSteps,
 } from "../motion";
 import { cardWordsHref } from "../share";
-import { useCardReceipt, useMarkShared } from "../use-cards";
+import { useCardReceipt } from "../use-cards";
 import { Book, bookName } from "./book";
 import { PhotoCard } from "./photo-card";
-import { isGivenOutcome, type ShareOutcome, ShareSheet, ShareToast, shareToastMessage } from "./share-sheet";
+import { useShareFlow } from "./share-sheet";
 
 type Phase = "wait" | "moment" | "read" | "fold";
 
 export function BookmarkScreen({ card, today, from }: { card: CardPublic; today: string; from?: string }) {
   const router = useRouter();
   const { isReceived, isResolved, markReceived, userId } = useCardReceipt(card.id);
-  const markShared = useMarkShared();
+  const share = useShareFlow(userId);
   const [phase, setPhase] = useState<Phase>("wait");
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
 
   const els = useRef<Partial<Record<MotionTarget, HTMLElement | null>>>({});
-  const bind = (target: MotionTarget) => (element: HTMLElement | null) => {
-    els.current[target] = element;
-  };
+  // 모션 대상마다 ref 콜백을 한 번만 만든다(렌더마다 새 콜백이면 React 가 null→요소로 다시 붙인다).
+  const [bind] = useState(() => {
+    const callbacks = new Map<MotionTarget, (element: HTMLElement | null) => void>();
+    return (target: MotionTarget) => {
+      let callback = callbacks.get(target);
+      if (!callback) {
+        callback = (element) => {
+          els.current[target] = element;
+        };
+        callbacks.set(target, callback);
+      }
+      return callback;
+    };
+  });
   const stageRef = useRef<HTMLDivElement>(null);
   const resolve = useCallback((target: MotionTarget) => els.current[target], []);
 
@@ -64,6 +73,7 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
     if (decided.current || !isResolved) return;
     decided.current = true;
     if (isReceived) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 비동기 받음 판정 뒤 한 번만 정한다. markReceived 가 isReceived 를 바로 바꿔 렌더 파생으로는 모션 여부를 지킬 수 없다
       setPhase("read");
       return;
     }
@@ -122,19 +132,6 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
     void playSteps(steps, resolve).then(() => router.push(href));
   }, [phase, card, resolve, ribbonRect, router]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 2400);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
-  function handleShareDone(outcome: ShareOutcome) {
-    if (isGivenOutcome(outcome) && userId) markShared.mutate(card.id);
-    const message = shareToastMessage(outcome, Boolean(userId));
-    if (message) setToast(message);
-    if (outcome === "file" || outcome === "link") setIsSheetOpen(false);
-  }
-
   const isMomentShown = phase === "moment" || phase === "fold";
   const className = ["bmk", `bmk--${phase}`].join(" ");
   return (
@@ -178,21 +175,13 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
           <Link className="btn btn-line" href="/bookmarks">
             나의 책갈피
           </Link>
-          <button className="btn btn-line" type="button" onClick={() => setIsSheetOpen(true)}>
+          <button className="btn btn-line" type="button" onClick={() => share.open(card)}>
             <Share2 size={20} aria-hidden="true" />
             건네기
           </button>
         </div>
       </div>
-      {!isSheetOpen && <ShareToast message={toast} />}
-      {isSheetOpen && (
-        <ShareSheet
-          card={card}
-          onClose={() => setIsSheetOpen(false)}
-          onDone={handleShareDone}
-          toast={<ShareToast message={toast} />}
-        />
-      )}
+      {share.view}
     </section>
   );
 }
