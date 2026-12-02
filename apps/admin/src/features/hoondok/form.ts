@@ -83,10 +83,7 @@ export function fromReading(reading: DailyReading): DailyReadingFormValues {
  * 등급은 R(권리 확인 중)·검수는 unverified 로 둔다 — 코퍼스에서 뽑았다는 사실이 출처 확인을
  * 뜻하지 않기 때문이며, web 카드는 이 상태를 "확인되지 않음" 배지로 보여 준다.
  */
-export function fromCandidate(
-  candidate: DailyReadingCandidate,
-  reading_date: string,
-): DailyReadingFormValues {
+export function fromCandidate(candidate: DailyReadingCandidate, reading_date: string): DailyReadingFormValues {
   return {
     ...emptyValues(reading_date),
     title: candidate.suggested_title,

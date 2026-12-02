@@ -56,6 +56,7 @@ const AiExplain = dynamic(() => import("./ai-explain").then((module) => module.A
   loading: () => <p role="status">설명 화면을 불러오고 있어요</p>,
 });
 
+import { SummaryMarks, usePublishedSummaries } from "../../summaries/marks";
 import { AiSegment } from "./ai-segment";
 import { type HighlightActions, HighlightLayer } from "./highlight-layer";
 import { HighlightNotes } from "./highlight-notes";
@@ -67,7 +68,6 @@ import { ReaderToast, useReaderToast } from "./reader-toast";
 import { READER_TOOLS, type ReaderAction } from "./reader-tools";
 import { ReadingEnd } from "./reading-end";
 import { tocLabel, WordsToc } from "./words-toc";
-import { SummaryMarks, usePublishedSummaries } from "../../summaries/marks";
 
 const SEGMENTS = [
   { id: "text", label: "본문" },
@@ -545,9 +545,7 @@ export function WordsScreen({
       </aside>
       <div className="words__main">
         {/* 저작물 제목은 앱바 h1 이 이미 보여준다(screens.ts titleSource: "work") */}
-        {!marksAtStart && (
-          <SummaryMarks items={sectionSummaries} />
-        )}
+        {!marksAtStart && <SummaryMarks items={sectionSummaries} />}
         <div className="masthead">
           {currentSection && <span className="masthead__nm">{currentSection.title}</span>}
           <span className="masthead__dt">

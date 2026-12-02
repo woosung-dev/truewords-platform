@@ -2,11 +2,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
-import { summariesAPI, type SummaryTocItem, type SummaryWork } from "./api";
+import { type SummaryTocItem, type SummaryWork, summariesAPI } from "./api";
 import { Field, message, normalizeStatus, STATUS, STATUS_TONE, type Status } from "./shared";
 import "./summaries.css";
 
@@ -62,8 +62,7 @@ export function SummaryList() {
   const all = query.data ?? [];
   const pyeonOptions = Array.from(groupToc(all), ([no, item]) => ({ no, title: item.title }));
   const rows = all.filter(
-    (row) =>
-      (!status || normalizeStatus(row.status) === status) && (!pyeon || row.pyeon_no === Number(pyeon)),
+    (row) => (!status || normalizeStatus(row.status) === status) && (!pyeon || row.pyeon_no === Number(pyeon)),
   );
   const counts = all.reduce<Record<string, number>>((acc, row) => {
     const key = normalizeStatus(row.status);

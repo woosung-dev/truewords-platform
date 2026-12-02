@@ -32,8 +32,8 @@ import {
   ingestProgressSignature,
   ingestStatusQuery,
   ingestStatusRefetchInterval,
-  useActiveCategories,
   invalidateVolumeQueries,
+  useActiveCategories,
 } from "@/features/data-source/hooks";
 import type {
   DuplicateCheckResponse,

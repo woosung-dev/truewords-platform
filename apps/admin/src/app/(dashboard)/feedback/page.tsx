@@ -94,9 +94,7 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat("ko-KR", {
 });
 
 function formatDate(isoString: string): string {
-  return DATE_TIME_FORMAT.format(new Date(isoString))
-    .replace(/\. /g, ".")
-    .replace(/\.$/, "");
+  return DATE_TIME_FORMAT.format(new Date(isoString)).replace(/\. /g, ".").replace(/\.$/, "");
 }
 
 // ─────────────────────────────────────────────

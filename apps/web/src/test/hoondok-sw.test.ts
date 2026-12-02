@@ -113,7 +113,11 @@ describe("훈독 서비스워커", () => {
       { url: `${ORIGIN}/onboarding/done?status=signed_in&returnTo=%2Fread`, method: "GET", mode: "navigate" },
       // 가입 직후 이름 확인 화면도 온보딩 접두라 관여하지 않는다
       { url: `${ORIGIN}/onboarding/name?returnTo=%2Fread`, method: "GET", mode: "navigate" },
-      { url: `${ORIGIN}/api/backend/hoondok/auth/oauth/google/callback?code=c&state=s`, method: "GET", mode: "navigate" },
+      {
+        url: `${ORIGIN}/api/backend/hoondok/auth/oauth/google/callback?code=c&state=s`,
+        method: "GET",
+        mode: "navigate",
+      },
       { url: `${ORIGIN}/hoondok/missions/read/complete`, method: "POST", mode: "cors" },
       { url: "https://cdn.jsdelivr.net/x.css", method: "GET", mode: "no-cors" },
       { url: `${ORIGIN}/api/chat/stream`, method: "GET", mode: "cors" },

@@ -79,33 +79,33 @@ export function DeleteAccountCard() {
 
   return (
     <div className="ra-sub ra-sub--wide">
-    <div className="st-danger ra-confirm" role="group" aria-label="내 데이터 삭제 확인">
-      <p className="st-danger__lead">
-        <span className="st-danger__ic" aria-hidden="true">
-          <Trash2 size={20} />
-        </span>
-        <span>{CONFIRM_TEXT}</span>
-      </p>
-      <div className="st-danger__cta">
-        <HoondokButton isSmall onClick={handleDelete} isLoading={deleteMe.isPending}>
-          {deleteMe.isPending ? "지우는 중…" : "지우기"}
-        </HoondokButton>
-        <HoondokButton
-          variant="ghost"
-          isSmall
-          ref={cancelRef}
-          onClick={() => setIsConfirming(false)}
-          disabled={deleteMe.isPending}
-        >
-          취소
-        </HoondokButton>
-      </div>
-      {deleteMe.isError && !isUnauthorized(deleteMe.error) && (
-        <p className="hint" role="alert">
-          <span>{FAILURE_TEXT}</span>
+      <div className="st-danger ra-confirm" role="group" aria-label="내 데이터 삭제 확인">
+        <p className="st-danger__lead">
+          <span className="st-danger__ic" aria-hidden="true">
+            <Trash2 size={20} />
+          </span>
+          <span>{CONFIRM_TEXT}</span>
         </p>
-      )}
-    </div>
+        <div className="st-danger__cta">
+          <HoondokButton isSmall onClick={handleDelete} isLoading={deleteMe.isPending}>
+            {deleteMe.isPending ? "지우는 중…" : "지우기"}
+          </HoondokButton>
+          <HoondokButton
+            variant="ghost"
+            isSmall
+            ref={cancelRef}
+            onClick={() => setIsConfirming(false)}
+            disabled={deleteMe.isPending}
+          >
+            취소
+          </HoondokButton>
+        </div>
+        {deleteMe.isError && !isUnauthorized(deleteMe.error) && (
+          <p className="hint" role="alert">
+            <span>{FAILURE_TEXT}</span>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

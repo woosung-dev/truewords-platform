@@ -53,7 +53,11 @@ afterEach(() => {
 describe("카카오 피드 템플릿", () => {
   it("스토리를 골라도 4:5 이미지로 보내고, 링크는 모두 같은 origin 이다", async () => {
     const { kakaoFeedTemplate } = await import("@/features/hoondok/cards/kakao");
-    const template = kakaoFeedTemplate(CARD, { format: "story", bg: "orchard", src: "book" }, "https://truewords.woosung.dev");
+    const template = kakaoFeedTemplate(
+      CARD,
+      { format: "story", bg: "orchard", src: "book" },
+      "https://truewords.woosung.dev",
+    );
     expect(template.content.imageUrl).toBe(
       `https://truewords.woosung.dev/c/${CARD.id}/image?f=feed&bg=orchard&src=book`,
     );

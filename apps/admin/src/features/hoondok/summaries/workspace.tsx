@@ -2,25 +2,21 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import type { JSONContent } from "@tiptap/react";
+import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import type { SummaryMediaResponse } from "@truewords/api-client-ts/types";
 import { ImagePlus, Plus, Trash2 } from "lucide-react";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { rightsAPI } from "@/features/hoondok/rights-api";
-import {
-  summariesAPI,
-  type SummaryInput,
-  type SummaryAdminResponse,
-} from "./api";
+import { type SummaryAdminResponse, type SummaryInput, summariesAPI } from "./api";
 import { SummaryEditor, summaryExtensions } from "./editor";
 import { Field, message, normalizeStatus, STATUS, STATUS_TONE } from "./shared";
 import { SourcePicker } from "./source-picker";
@@ -88,9 +84,7 @@ function isStoredDraft(value: unknown): value is SummaryInput {
   const source = data.source as Record<string, unknown> | undefined;
   const body = data.body as Record<string, unknown> | undefined;
   return (
-    ["content_right_id", "slug", "group_title", "title", "lead"].every(
-      (key) => typeof data[key] === "string",
-    ) &&
+    ["content_right_id", "slug", "group_title", "title", "lead"].every((key) => typeof data[key] === "string") &&
     (data.position === undefined || (typeof data.position === "number" && Number.isFinite(data.position))) &&
     [data.key_points, data.reflection_questions, data.uncertainty].every(
       (list) => Array.isArray(list) && list.every((item) => typeof item === "string"),
@@ -530,7 +524,13 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                   <div className="summary-d-card" key={kind}>
                     <h3 className="text-sm font-medium">{KIND_LABEL[kind]}</h3>
                     {url ? (
-                      <Image unoptimized width={600} height={400} src={url} alt={image?.alt || `${KIND_LABEL[kind]} 미리보기`} />
+                      <Image
+                        unoptimized
+                        width={600}
+                        height={400}
+                        src={url}
+                        alt={image?.alt || `${KIND_LABEL[kind]} 미리보기`}
+                      />
                     ) : (
                       <p className="summary-d-empty">아직 그림이 없어요</p>
                     )}
@@ -672,8 +672,12 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
         <aside className="summary-d-settings" aria-label="게시글 설정">
           <h2 className="font-semibold">게시글 설정</h2>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
-            <StatusBadge tone={status ? STATUS_TONE[status] : "neutral"}>{status ? STATUS[status] : "새 초안"}</StatusBadge>
-            {record?.published && status !== "published" && <StatusBadge tone="success">이전 공개본 공개 중</StatusBadge>}
+            <StatusBadge tone={status ? STATUS_TONE[status] : "neutral"}>
+              {status ? STATUS[status] : "새 초안"}
+            </StatusBadge>
+            {record?.published && status !== "published" && (
+              <StatusBadge tone="success">이전 공개본 공개 중</StatusBadge>
+            )}
           </div>
           <p className="mt-4 text-xs leading-6 text-muted-foreground">
             {selectedRight && selectedRight.status !== "allowed"

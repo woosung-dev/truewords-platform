@@ -309,10 +309,7 @@ type BookmarkEntry = { kind: "ask"; item: MyAskSummary } | { kind: "pub"; item: 
  * 북마크한 내 질문(saved) + 북마크한 추천 질문을 한 목록으로. 두 목록에 같은 "북마크한 시각"이 없어
  * 서로 다른 시각을 섞어 가짜 시간순을 만들지 않는다 — 내 질문(최근 답 순) 뒤에 추천 질문(서버의 최근 북마크 순)을 잇는다.
  */
-export function mergeBookmarks(
-  asks: readonly MyAskSummary[],
-  pubs: readonly PublicQuestionSummary[],
-): BookmarkEntry[] {
+export function mergeBookmarks(asks: readonly MyAskSummary[], pubs: readonly PublicQuestionSummary[]): BookmarkEntry[] {
   const mine = asks
     .filter((item) => item.saved)
     .sort((a, b) => Date.parse(b.last_at) - Date.parse(a.last_at))
@@ -391,10 +388,7 @@ function BookmarksPanel({ term, showToast }: { term: string; showToast: ShowToas
           <NoSearchResult term={term} />
         ) : (
           !partial && (
-            <EmptyState
-              title="북마크한 질문이 없어요"
-              body="추천 질문이나 내 답에서 북마크를 누르면 여기에 모여요."
-            />
+            <EmptyState title="북마크한 질문이 없어요" body="추천 질문이나 내 답에서 북마크를 누르면 여기에 모여요." />
           )
         )}
       </>
@@ -517,8 +511,7 @@ function MyAsksPanel({ term, showToast }: { term: string; showToast: ShowToast }
 }
 
 const PUBLIC_COPY_NOTE = {
-  published:
-    "추천 질문으로 공개된 사본은 함께 지워지지 않아요. 먼저 질문을 열어 '추천에서 내리기'를 눌러 주세요.",
+  published: "추천 질문으로 공개된 사본은 함께 지워지지 않아요. 먼저 질문을 열어 '추천에서 내리기'를 눌러 주세요.",
   pending: "공개를 허용한 사본은 함께 지워지지 않아요. 먼저 질문을 열어 '공개 허용 취소'를 눌러 주세요.",
   hidden: "공개를 허용한 사본은 함께 지워지지 않아요. 먼저 질문을 열어 '공개 허용 취소'를 눌러 주세요.",
 } as const;

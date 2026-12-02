@@ -20,7 +20,10 @@ const nextConfig: NextConfig = {
       // OAuth 콜백 쿼리(code·state)도 남기지 않는다.
       ignore: [
         /^\/api\/backend\/hoondok\/auth\/oauth\//,
-        /^\/api\/backend\/hoondok\/search(?:[/?]|$)/, /^\/search(?:[/?]|$)/, /^\/hoondok\/search(?:[/?]|$)/],
+        /^\/api\/backend\/hoondok\/search(?:[/?]|$)/,
+        /^\/search(?:[/?]|$)/,
+        /^\/hoondok\/search(?:[/?]|$)/,
+      ],
     },
   },
   outputFileTracingRoot: path.join(__dirname, "../.."),

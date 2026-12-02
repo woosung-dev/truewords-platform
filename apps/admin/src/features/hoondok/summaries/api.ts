@@ -1,14 +1,14 @@
 import type {
-  SummaryInput,
-  SummaryUpdate,
-  SummaryAdminResponse,
   SummaryActionInput,
+  SummaryAdminResponse,
+  SummaryInput,
   SummaryMediaResponse,
   SummaryTocItem,
+  SummaryUpdate,
 } from "@truewords/api-client-ts/types";
 import { fetchAPI } from "@/lib/api";
 
-export type { SummaryInput, SummaryAdminResponse, SummaryTocItem };
+export type { SummaryAdminResponse, SummaryInput, SummaryTocItem };
 export type SummaryWork = "cheonseong" | "pyeonghwa";
 const BASE = "/admin/hoondok/ai-summaries";
 export const summariesAPI = {

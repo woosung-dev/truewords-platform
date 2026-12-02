@@ -46,7 +46,8 @@ export function progressKey(contentId: string): string {
 }
 
 const isStep = (value: unknown): value is Step => value === 1 || value === 2 || value === 3 || value === 4;
-const steps = (value: unknown): Step[] => (Array.isArray(value) ? [...new Set(value.filter(isStep))].sort((a, b) => a - b) : []);
+const steps = (value: unknown): Step[] =>
+  Array.isArray(value) ? [...new Set(value.filter(isStep))].sort((a, b) => a - b) : [];
 const choiceOf = (value: unknown): number | null =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= OWN_CHOICE ? value : null;
 const textOf = (value: unknown): string => (typeof value === "string" ? value.slice(0, 500) : "");
@@ -178,7 +179,12 @@ export function skipStep(progress: Progress, step: Step): Progress {
 }
 
 export function finish(progress: Progress): Progress {
-  return { ...progress, completed: withStep(progress.completed, 4), skipped: without(progress.skipped, 4), finished: true };
+  return {
+    ...progress,
+    completed: withStep(progress.completed, 4),
+    skipped: without(progress.skipped, 4),
+    finished: true,
+  };
 }
 
 /** 표지에서 시작. 짧게 하기는 발견·적용을 건너뛴다(이미 마친 단계는 그대로). */
@@ -203,5 +209,10 @@ export function prayOnly(progress: Progress): Progress {
 
 /** 단계에서 닫기: 그 자리를 멈춘 곳으로 남겨 다음에 이어 한다 */
 export function closeAt(progress: Progress, step: Step): Progress {
-  return { ...progress, at: step, completed: without(progress.completed, step), skipped: without(progress.skipped, step) };
+  return {
+    ...progress,
+    at: step,
+    completed: without(progress.completed, step),
+    skipped: without(progress.skipped, step),
+  };
 }

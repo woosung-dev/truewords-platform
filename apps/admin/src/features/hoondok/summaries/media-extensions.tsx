@@ -1,8 +1,8 @@
 "use client";
 
+import { mergeAttributes, Node } from "@tiptap/core";
+import { NodeViewContent, type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
 import Image from "next/image";
-import { Node, mergeAttributes } from "@tiptap/core";
-import { NodeViewWrapper, NodeViewContent, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import type { PointerEvent } from "react";
 
 type MediaOptions = { resolveAsset: (id: string) => string | undefined };

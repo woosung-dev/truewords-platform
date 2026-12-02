@@ -1,123 +1,100 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import type { Editor } from "@tiptap/react"
-
-// --- Hooks ---
-import { useIsMobile } from "@/hooks/use-mobile"
-import { useTiptapEditor } from "@/hooks/use-tiptap-editor"
-
+import type { Editor } from "@tiptap/react";
+import * as React from "react";
 // --- Icons ---
-import { CornerDownLeftIcon } from "@/components/tiptap-icons/corner-down-left-icon"
-import { ExternalLinkIcon } from "@/components/tiptap-icons/external-link-icon"
-import { LinkIcon } from "@/components/tiptap-icons/link-icon"
-import { TrashIcon } from "@/components/tiptap-icons/trash-icon"
-
+import { CornerDownLeftIcon } from "@/components/tiptap-icons/corner-down-left-icon";
+import { ExternalLinkIcon } from "@/components/tiptap-icons/external-link-icon";
+import { LinkIcon } from "@/components/tiptap-icons/link-icon";
+import { TrashIcon } from "@/components/tiptap-icons/trash-icon";
 // --- Tiptap UI ---
-import type { UseLinkPopoverConfig } from "@/components/tiptap-ui/link-popover"
-import { useLinkPopover } from "@/components/tiptap-ui/link-popover"
-
+import type { UseLinkPopoverConfig } from "@/components/tiptap-ui/link-popover";
+import { useLinkPopover } from "@/components/tiptap-ui/link-popover";
 // --- UI Primitives ---
-import type { ButtonProps } from "@/components/tiptap-ui-primitive/button"
-import { Button, ButtonGroup } from "@/components/tiptap-ui-primitive/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/tiptap-ui-primitive/popover"
-import { Separator } from "@/components/tiptap-ui-primitive/separator"
-import {
-  Card,
-  CardBody,
-  CardItemGroup,
-} from "@/components/tiptap-ui-primitive/card"
-import { Input, InputGroup } from "@/components/tiptap-ui-primitive/input"
+import type { ButtonProps } from "@/components/tiptap-ui-primitive/button";
+import { Button, ButtonGroup } from "@/components/tiptap-ui-primitive/button";
+import { Card, CardBody, CardItemGroup } from "@/components/tiptap-ui-primitive/card";
+import { Input, InputGroup } from "@/components/tiptap-ui-primitive/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/tiptap-ui-primitive/popover";
+import { Separator } from "@/components/tiptap-ui-primitive/separator";
+// --- Hooks ---
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useTiptapEditor } from "@/hooks/use-tiptap-editor";
 
 export interface LinkMainProps {
   /**
    * The URL to set for the link.
    */
-  url: string
+  url: string;
   /**
    * Function to update the URL state.
    */
-  setUrl: React.Dispatch<React.SetStateAction<string | null>>
+  setUrl: React.Dispatch<React.SetStateAction<string | null>>;
   /**
    * Function to set the link in the editor.
    */
-  setLink: () => void
+  setLink: () => void;
   /**
    * Function to remove the link from the editor.
    */
-  removeLink: () => void
+  removeLink: () => void;
   /**
    * Function to open the link.
    */
-  openLink: () => void
+  openLink: () => void;
   /**
    * Whether the link is currently active in the editor.
    */
-  isActive: boolean
+  isActive: boolean;
 }
 
-export interface LinkPopoverProps
-  extends Omit<ButtonProps, "type">,
-    UseLinkPopoverConfig {
+export interface LinkPopoverProps extends Omit<ButtonProps, "type">, UseLinkPopoverConfig {
   /**
    * Callback for when the popover opens or closes.
    */
-  onOpenChange?: (isOpen: boolean) => void
+  onOpenChange?: (isOpen: boolean) => void;
   /**
    * Whether to automatically open the popover when a link is active.
    * @default true
    */
-  autoOpenOnLinkActive?: boolean
+  autoOpenOnLinkActive?: boolean;
 }
 
 /**
  * Link button component for triggering the link popover
  */
-export const LinkButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, children, ...props }, ref) => {
-    return (
-      <Button
-        type="button"
-        className={className}
-        data-style="ghost"
-        role="button"
-        tabIndex={-1}
-        aria-label="Link"
-        tooltip="Link"
-        ref={ref}
-        {...props}
-      >
-        {children || <LinkIcon className="tiptap-button-icon" />}
-      </Button>
-    )
-  }
-)
+export const LinkButton = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, children, ...props }, ref) => {
+  return (
+    <Button
+      type="button"
+      className={className}
+      data-style="ghost"
+      role="button"
+      tabIndex={-1}
+      aria-label="Link"
+      tooltip="Link"
+      ref={ref}
+      {...props}
+    >
+      {children || <LinkIcon className="tiptap-button-icon" />}
+    </Button>
+  );
+});
 
-LinkButton.displayName = "LinkButton"
+LinkButton.displayName = "LinkButton";
 
 /**
  * Main content component for the link popover
  */
-const LinkMain: React.FC<LinkMainProps> = ({
-  url,
-  setUrl,
-  setLink,
-  removeLink,
-  openLink,
-  isActive,
-}) => {
-  const isMobile = useIsMobile()
+const LinkMain: React.FC<LinkMainProps> = ({ url, setUrl, setLink, removeLink, openLink, isActive }) => {
+  const isMobile = useIsMobile();
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Enter") {
-      event.preventDefault()
-      setLink()
+      event.preventDefault();
+      setLink();
     }
-  }
+  };
 
   return (
     <Card
@@ -146,13 +123,7 @@ const LinkMain: React.FC<LinkMainProps> = ({
           </InputGroup>
 
           <ButtonGroup orientation="horizontal">
-            <Button
-              type="button"
-              onClick={setLink}
-              title="Apply link"
-              disabled={!url && !isActive}
-              data-style="ghost"
-            >
+            <Button type="button" onClick={setLink} title="Apply link" disabled={!url && !isActive} data-style="ghost">
               <CornerDownLeftIcon className="tiptap-button-icon" />
             </Button>
           </ButtonGroup>
@@ -183,31 +154,28 @@ const LinkMain: React.FC<LinkMainProps> = ({
         </CardItemGroup>
       </CardBody>
     </Card>
-  )
-}
+  );
+};
 
 /**
  * Link content component for standalone use
  */
 export const LinkContent: React.FC<{
-  editor?: Editor | null
+  editor?: Editor | null;
 }> = ({ editor }) => {
   const linkPopover = useLinkPopover({
     editor,
-  })
+  });
 
-  return <LinkMain {...linkPopover} />
-}
+  return <LinkMain {...linkPopover} />;
+};
 
 /**
  * Link popover component for Tiptap editors.
  *
  * For custom popover implementations, use the `useLinkPopover` hook instead.
  */
-export const LinkPopover = React.forwardRef<
-  HTMLButtonElement,
-  LinkPopoverProps
->(
+export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>(
   (
     {
       editor: providedEditor,
@@ -219,59 +187,48 @@ export const LinkPopover = React.forwardRef<
       children,
       ...buttonProps
     },
-    ref
+    ref,
   ) => {
-    const { editor } = useTiptapEditor(providedEditor)
-    const [isOpen, setIsOpen] = React.useState(false)
+    const { editor } = useTiptapEditor(providedEditor);
+    const [isOpen, setIsOpen] = React.useState(false);
 
-    const {
-      isVisible,
-      canSet,
-      isActive,
-      url,
-      setUrl,
-      setLink,
-      removeLink,
-      openLink,
-      label,
-      Icon,
-    } = useLinkPopover({
+    const { isVisible, canSet, isActive, url, setUrl, setLink, removeLink, openLink, label, Icon } = useLinkPopover({
       editor,
       hideWhenUnavailable,
       onSetLink,
-    })
+    });
 
     const handleOnOpenChange = React.useCallback(
       (nextIsOpen: boolean) => {
-        setIsOpen(nextIsOpen)
-        onOpenChange?.(nextIsOpen)
+        setIsOpen(nextIsOpen);
+        onOpenChange?.(nextIsOpen);
       },
-      [onOpenChange]
-    )
+      [onOpenChange],
+    );
 
     const handleSetLink = React.useCallback(() => {
-      setLink()
-      setIsOpen(false)
-    }, [setLink])
+      setLink();
+      setIsOpen(false);
+    }, [setLink]);
 
     const handleClick = React.useCallback(
       (event: React.MouseEvent<HTMLButtonElement>) => {
-        onClick?.(event)
-        if (event.defaultPrevented) return
-        setIsOpen(!isOpen)
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        setIsOpen(!isOpen);
       },
-      [onClick, isOpen]
-    )
+      [onClick, isOpen],
+    );
 
     React.useEffect(() => {
       if (autoOpenOnLinkActive && isActive) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- 링크 활성 시 자동 열림(업스트림 템플릿 동작 유지).
-        setIsOpen(true)
+        setIsOpen(true);
       }
-    }, [autoOpenOnLinkActive, isActive])
+    }, [autoOpenOnLinkActive, isActive]);
 
     if (!isVisible) {
-      return null
+      return null;
     }
 
     return (
@@ -302,10 +259,10 @@ export const LinkPopover = React.forwardRef<
           />
         </PopoverContent>
       </Popover>
-    )
-  }
-)
+    );
+  },
+);
 
-LinkPopover.displayName = "LinkPopover"
+LinkPopover.displayName = "LinkPopover";
 
-export default LinkPopover
+export default LinkPopover;

@@ -239,4 +239,3 @@ describe("설정 — 관리자 계정 생성", () => {
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith("서버에 연결할 수 없습니다"));
   });
 });
-

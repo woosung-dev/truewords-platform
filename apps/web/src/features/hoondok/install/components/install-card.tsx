@@ -21,7 +21,11 @@ export const INSTALL_CARD_BODY: Record<Exclude<InstallVariant, "hidden">, string
 
 // iPhone 은 버튼 하나로 설치할 수 없다. 웹은 Safari 버튼을 가리킬 수 없고 메뉴 아이콘도 탭 배치마다 달라서
 // (iOS 27 기본 배치는 주소창 왼쪽 ≡) 화살표 없이 단계만 하단 안내 자리에 펼쳐 둔다.
-export const IOS_INSTALL_STEPS = ["주소창의 메뉴(≡ 또는 ⋯)나 공유 버튼 누르기", "공유 → 아래쪽 '더 보기'", "'홈 화면에 추가' 누르기"];
+export const IOS_INSTALL_STEPS = [
+  "주소창의 메뉴(≡ 또는 ⋯)나 공유 버튼 누르기",
+  "공유 → 아래쪽 '더 보기'",
+  "'홈 화면에 추가' 누르기",
+];
 
 /**
  * 설정 화면(SCR-PWA-015)의 설치 안내. 사용자가 스스로 찾아온 자리라 자격·"나중에" 숨김·설치 기록과 무관하게 보인다.

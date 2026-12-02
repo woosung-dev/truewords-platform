@@ -1,19 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Dialog } from "@base-ui/react/dialog";
-import { DialogContent } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { fetchAPI } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
 import type {
-  SourceBook,
-  SourceSnapshotInfo,
   SourceBlock,
+  SourceBook,
   SourcePassages,
   SourceRangeResult,
+  SourceSnapshotInfo,
 } from "@truewords/api-client-ts/types";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { fetchAPI } from "@/lib/api";
 
 // 책을 다시 불러온 뒤 늦게 끝난 이전 작업을 멈추는 신호. task 가 조용히 삼켜 오류로 보이지 않는다.
 class StaleLoad extends Error {}

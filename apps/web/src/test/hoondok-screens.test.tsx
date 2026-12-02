@@ -106,7 +106,8 @@ describe("훈독 앱 셸", () => {
     );
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("관리");
     expect(screen.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/");
-    for (const link of screen.getAllByRole("link", { name: "관리" })) expect(link).toHaveAttribute("aria-current", "page");
+    for (const link of screen.getAllByRole("link", { name: "관리" }))
+      expect(link).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: /나의 정원/ })).toHaveAttribute("aria-current", "page");
     expect(container.querySelector("main")).toHaveClass("app__main--app");
     expect(screen.getAllByRole("button", { name: "말씀 검색" })).toHaveLength(2);

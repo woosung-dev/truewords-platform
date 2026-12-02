@@ -81,58 +81,58 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <AuthGuard requireAdmin>
       <NavPrefsProvider>
-      {/* 키보드 사용자가 사이드바 메뉴를 건너뛰고 본문으로 바로 가는 링크. 포커스될 때만 보인다. */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
-      >
-        본문으로 건너뛰기
-      </a>
-      <div className="flex min-h-screen bg-admin-bg">
-        {/* 데스크톱 사이드바 */}
-        <aside className="hidden w-56 shrink-0 md:block border-r border-sidebar-border">
-          <div className="sticky top-0 h-screen">
-            <SidebarContent onLogout={handleLogout} />
+        {/* 키보드 사용자가 사이드바 메뉴를 건너뛰고 본문으로 바로 가는 링크. 포커스될 때만 보인다. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+        >
+          본문으로 건너뛰기
+        </a>
+        <div className="flex min-h-screen bg-admin-bg">
+          {/* 데스크톱 사이드바 */}
+          <aside className="hidden w-56 shrink-0 md:block border-r border-sidebar-border">
+            <div className="sticky top-0 h-screen">
+              <SidebarContent onLogout={handleLogout} />
+            </div>
+          </aside>
+
+          <div className="flex flex-1 flex-col min-w-0">
+            {/* 상단 헤더 */}
+            <header className="flex h-14 items-center gap-3 border-b bg-admin-bg px-4 shrink-0">
+              {/* 모바일 햄버거 */}
+              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                <SheetTrigger
+                  aria-label="관리자 메뉴 열기"
+                  className={buttonVariants({
+                    variant: "ghost",
+                    size: "sm",
+                    className: "md:hidden -ml-2",
+                  })}
+                >
+                  <Menu className="w-5 h-5" />
+                </SheetTrigger>
+                <SheetContent
+                  side="left"
+                  className="w-56 p-0 border-r border-sidebar-border [&_[data-slot=sheet-close]]:text-sidebar-foreground [&_[data-slot=sheet-close]]:hover:bg-sidebar-accent [&_[data-slot=sheet-close]]:focus-visible:ring-sidebar-ring"
+                >
+                  <SheetTitle className="sr-only">관리자 메뉴</SheetTitle>
+                  <SheetDescription className="sr-only">관리할 화면을 선택하세요.</SheetDescription>
+                  <SidebarContent onNavigate={() => setMobileOpen(false)} onLogout={handleLogout} />
+                </SheetContent>
+              </Sheet>
+
+              <PageTitle />
+              <MenuSearch />
+              {/* 제목 폭과 맞춰 검색창을 가운데에 둔다 */}
+              <div aria-hidden="true" className="hidden md:block md:w-40 md:shrink-0" />
+            </header>
+
+            {/* 메인 콘텐츠 */}
+            <main id="main-content" tabIndex={-1} className="flex-1 p-6 bg-admin-bg outline-none">
+              {children}
+            </main>
           </div>
-        </aside>
-
-        <div className="flex flex-1 flex-col min-w-0">
-          {/* 상단 헤더 */}
-          <header className="flex h-14 items-center gap-3 border-b bg-admin-bg px-4 shrink-0">
-            {/* 모바일 햄버거 */}
-            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-              <SheetTrigger
-                aria-label="관리자 메뉴 열기"
-                className={buttonVariants({
-                  variant: "ghost",
-                  size: "sm",
-                  className: "md:hidden -ml-2",
-                })}
-              >
-                <Menu className="w-5 h-5" />
-              </SheetTrigger>
-              <SheetContent
-                side="left"
-                className="w-56 p-0 border-r border-sidebar-border [&_[data-slot=sheet-close]]:text-sidebar-foreground [&_[data-slot=sheet-close]]:hover:bg-sidebar-accent [&_[data-slot=sheet-close]]:focus-visible:ring-sidebar-ring"
-              >
-                <SheetTitle className="sr-only">관리자 메뉴</SheetTitle>
-                <SheetDescription className="sr-only">관리할 화면을 선택하세요.</SheetDescription>
-                <SidebarContent onNavigate={() => setMobileOpen(false)} onLogout={handleLogout} />
-              </SheetContent>
-            </Sheet>
-
-            <PageTitle />
-            <MenuSearch />
-            {/* 제목 폭과 맞춰 검색창을 가운데에 둔다 */}
-            <div aria-hidden="true" className="hidden md:block md:w-40 md:shrink-0" />
-          </header>
-
-          {/* 메인 콘텐츠 */}
-          <main id="main-content" tabIndex={-1} className="flex-1 p-6 bg-admin-bg outline-none">
-            {children}
-          </main>
         </div>
-      </div>
       </NavPrefsProvider>
     </AuthGuard>
   );

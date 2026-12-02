@@ -28,11 +28,11 @@ import { useBookmarkToggle } from "../bookmarks";
 import { askFullDate, SOURCE_UNVERIFIED, sourceLabel } from "../format";
 import { useClearLegacyAskItems } from "../legacy";
 import {
+  clearLivePublicOutcome,
   EMPTY_LIVE_ASKS,
   type LiveAsk,
   type LivePublicOutcome,
   type LiveStatus,
-  clearLivePublicOutcome,
   liveAsksOf,
   readLiveAsks,
   retryLiveAsk,
@@ -45,7 +45,14 @@ import { PUBLIC_STATUS_LABEL, publicQuestionsAPI } from "../public-api";
 import { AskLoginGate, AskQuotaNote, DAILY_LIMIT_DONE, useAskQuota } from "./ask-gate";
 import { askNewReturnHref, keepDraft } from "./ask-new";
 import { BookmarkButton } from "./bookmark-button";
-import { EvidenceIndex, EvidenceRail, EvidenceRefs, EvidenceSheet, type RailItem, useEvidenceSheet } from "./evidence-rail";
+import {
+  EvidenceIndex,
+  EvidenceRail,
+  EvidenceRefs,
+  EvidenceSheet,
+  type RailItem,
+  useEvidenceSheet,
+} from "./evidence-rail";
 import { ModeSheet } from "./mode-sheet";
 
 // react-markdown(unified·micromark) 은 답이 있을 때만 받는다 — 대기·근거 없음 화면의 첫 로드 JS 에서 뺀다.
@@ -227,15 +234,7 @@ function useOriginalLink(enabled: boolean) {
   };
 }
 
-function AnswerNote({
-  answer,
-  disclaimer,
-  refs,
-}: {
-  answer: string;
-  disclaimer?: string;
-  refs?: ReactNode;
-}) {
+function AnswerNote({ answer, disclaimer, refs }: { answer: string; disclaimer?: string; refs?: ReactNode }) {
   return (
     <div className="ai-note">
       <div className="ai-note__lab">
@@ -570,7 +569,6 @@ export function AskDetail({ id }: { id: string }) {
 
       {isAnswered && (
         <>
-
           <SourcedAnswer
             answer={first.answer}
             sources={first.sources}

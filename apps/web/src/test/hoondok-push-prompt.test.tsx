@@ -37,9 +37,14 @@ import {
 } from "@/features/hoondok/install/components/install-card";
 import { externalNavigation, inAppBrowser, kakaoOpenExternalUrl } from "@/features/hoondok/install/platform";
 import { markInstallEligible } from "@/features/hoondok/install/storage";
-import { notificationsAPI } from "@/features/hoondok/notifications/api";
 import { HoondokNoticeSlot } from "@/features/hoondok/notice/components/notice-slot";
-import { collapseNotice, type NoticeSignal, useNoticeSignal, useNoticeState } from "@/features/hoondok/notice/notice-store";
+import {
+  collapseNotice,
+  type NoticeSignal,
+  useNoticeSignal,
+  useNoticeState,
+} from "@/features/hoondok/notice/notice-store";
+import { notificationsAPI } from "@/features/hoondok/notifications/api";
 import {
   PUSH_PROMPT_IOS_TITLE,
   PUSH_PROMPT_PICK_LABEL,
