@@ -31,6 +31,8 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
       <div className="px-3 py-3 border-t border-sidebar-border">
         <a
           href={WEB_ORIGIN}
+          target="_blank"
+          rel="noopener noreferrer"
           className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm text-sidebar-foreground/60 hover:text-sidebar-foreground ${SIDEBAR_FOCUS}`}
         >
           <MessageSquare className="w-4 h-4 shrink-0" />

@@ -128,8 +128,8 @@ export async function signInWithPassword(
   credentials: { email: string; password: string },
   options: { stopAtLinkPrompt?: boolean } = {},
 ): Promise<void> {
-  await page.goto("/onboarding");
-  await page.getByRole("button", { name: "예전에 이메일로 가입했어요" }).click();
+  // 화면에 진입 버튼이 없다 — 안내 링크와 같은 `?login=email` 로 폼을 펼친다
+  await page.goto("/onboarding?login=email");
   const form = page.getByRole("form", { name: "이메일 로그인" });
   await form.getByLabel("이메일", { exact: true }).fill(credentials.email);
   await form.getByLabel("비밀번호", { exact: true }).fill(credentials.password);

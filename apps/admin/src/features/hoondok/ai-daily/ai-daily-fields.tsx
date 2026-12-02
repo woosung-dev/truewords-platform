@@ -7,7 +7,7 @@ import { type AiDailyDraft, isSubtitle } from "./api";
 
 // 상세 편집과 외부 AI 결과 검토가 같은 원문 패널·필드 폼을 쓴다.
 
-// Textarea primitive 가 없어 기본 <textarea> 에 Input 과 같은 토큰 클래스를 쓴다(rag-trace 와 같은 방식).
+// Textarea primitive 가 없어 기본 <textarea> 에 Input 과 같은 토큰 클래스를 쓴다.
 export const TEXTAREA_CLASS =
   "min-h-24 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 

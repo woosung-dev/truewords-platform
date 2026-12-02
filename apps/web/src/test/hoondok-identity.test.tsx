@@ -8,11 +8,13 @@ const mockReplace = vi.fn();
 const mockPush = vi.fn();
 let returnToParam: string | null = "/read";
 let errorParam: string | null = null;
+let loginParam: string | null = null;
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, prefetch: vi.fn() }),
   usePathname: () => "/onboarding",
   useSearchParams: () => ({
-    get: (key: string) => (key === "returnTo" ? returnToParam : key === "error" ? errorParam : null),
+    get: (key: string) =>
+      key === "returnTo" ? returnToParam : key === "error" ? errorParam : key === "login" ? loginParam : null,
   }),
 }));
 vi.mock("@/features/identity/api", () => ({
@@ -36,6 +38,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   returnToParam = "/read";
   errorParam = null;
+  loginParam = null;
   vi.mocked(identityAPI.me).mockRejectedValue(new ApiError(401, { message: "로그인이 필요합니다" }));
 });
 
@@ -115,23 +118,23 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
     expect(screen.queryByLabelText("비밀번호")).toBeNull();
   });
 
-  it("구글 버튼은 login 의도·returnTo·초대 코드로 start 를 부르고 인증 주소로 이동한다", async () => {
+  it("구글 버튼은 login 의도·returnTo 로 start 를 부르고 인증 주소로 이동한다", async () => {
     vi.mocked(identityAPI.oauthStart).mockResolvedValueOnce({
       authorization_url: "https://accounts.google.com/o/oauth2/v2/auth?x=1",
     });
     render(wrap(<OnboardingPage />));
-    fireEvent.click(screen.getByText("초대 코드가 있어요"));
-    fireEvent.change(screen.getByLabelText(/초대 코드/), { target: { value: "  새벽-2026 " } });
+    expect(screen.queryByText("초대 코드가 있어요")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Google로 계속하기" }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://accounts.google.com/o/oauth2/v2/auth?x=1"));
-    expect(identityAPI.oauthStart).toHaveBeenCalledWith("google", {
-      intent: "login",
-      return_to: "/read",
-      invite_code: "새벽-2026",
-    });
+    expect(identityAPI.oauthStart).toHaveBeenCalledWith("google", { intent: "login", return_to: "/read" });
   });
 
-  it("초대 코드를 비우면 invite_code 를 보내지 않고, 외부 returnTo 는 홈으로 바꾼다", async () => {
+  it("카카오 버튼은 준비 중이라 누를 수 없다", () => {
+    render(wrap(<OnboardingPage />));
+    expect(screen.getByRole("button", { name: /카카오로 계속하기/ })).toBeDisabled();
+  });
+
+  it("외부 returnTo 는 홈으로 바꾼다", async () => {
     returnToParam = "https://evil.example/x";
     vi.mocked(identityAPI.oauthStart).mockResolvedValueOnce({ authorization_url: "https://g.example/a" });
     render(wrap(<OnboardingPage />));
@@ -172,7 +175,7 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("구글 로그인을 마치지 못했어요");
   });
 
-  it("인앱 브라우저는 구글 버튼 대신 안내와 주소 복사를 보이고 비밀번호 경로는 남는다", async () => {
+  it("인앱 브라우저는 구글 버튼 대신 안내와 주소 복사를 보인다", async () => {
     Object.defineProperty(navigator, "userAgent", {
       value: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/128 Mobile Safari/537.36 KAKAOTALK 10.4.0",
       configurable: true,
@@ -184,7 +187,7 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
     expect(screen.queryByRole("button", { name: "Google로 계속하기" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "주소 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://t.example/onboarding"));
-    expect(screen.getByRole("button", { name: "예전에 이메일로 가입했어요" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "예전에 이메일로 가입했어요" })).toBeNull();
   });
 
   it("isInAppBrowser 는 인앱·웹뷰 UA 만 가린다", () => {
@@ -204,9 +207,16 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
       expect(isInAppBrowser(ua), ua).toBe(false);
   });
 
-  async function openPasswordForm() {
+  it("?login=email 이면 진입 버튼 없이 비밀번호 폼을 펼친다", () => {
+    loginParam = "email";
     render(wrap(<OnboardingPage />));
-    fireEvent.click(screen.getByRole("button", { name: "예전에 이메일로 가입했어요" }));
+    expect(screen.getByRole("form", { name: "이메일 로그인" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  async function openPasswordForm() {
+    loginParam = "email";
+    render(wrap(<OnboardingPage />));
     fireEvent.change(await screen.findByLabelText("이메일"), { target: { value: "old@example.com" } });
     fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "password1" } });
     fireEvent.submit(screen.getByRole("form", { name: "이메일 로그인" }));
