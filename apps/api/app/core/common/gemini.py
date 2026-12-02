@@ -67,10 +67,12 @@ async def generate_text(
     system_instruction: str = "",
     model: str = MODEL_GENERATE,
     response_schema: dict | None = None,
+    timeout_seconds: float | None = None,
 ) -> str:
     """텍스트 생성 (비동기).
 
     audit 2차 S-4: ``settings.gemini_generate_timeout_seconds`` hard cutoff.
+    ``timeout_seconds`` 를 주면 그 값이 상한이다(긴 생성 전용, 생략하면 기존 동작).
     ``response_schema`` 를 주면 JSON 모드로 호출해 모델이 그 스키마의 JSON 만 내게 한다.
     """
     config_kwargs: dict = {}
@@ -83,7 +85,7 @@ async def generate_text(
     t = current_trace.get()
     started = perf_counter() if t is not None else 0.0
     try:
-        async with asyncio.timeout(settings.gemini_generate_timeout_seconds):
+        async with asyncio.timeout(timeout_seconds or settings.gemini_generate_timeout_seconds):
             response = await _client.aio.models.generate_content(
                 model=model,
                 contents=prompt,
