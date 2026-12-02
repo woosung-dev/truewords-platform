@@ -46,8 +46,8 @@
 
 ## 실행 기록 (2026-12-02, P3 ④)
 
-- **순서를 바꿨다**: ③ 을 끝내기 전에 ④ 를 했다(사용자 결정 2026-12-02). 지금 error 가 나는 규칙 18종만 `biome.json` 에서 warn 으로 내려 `biome ci .` 를 통과시켰다. error 가 0건인 규칙은 그대로 error 라 새 종류의 위반은 막는다. 앱 코드의 동작은 바꾸지 않았다.
-- **바뀐 것**: 루트 `pnpm lint` = `biome ci .`(포맷 · import 정렬 · 린트). CI 는 `ci.yml` 의 Repository checks 가 모든 PR 에서 돈다. `packages/eslint-config`, 두 앱의 `eslint.config.mjs` · `eslint` 의존성 · `lint` 스크립트, turbo `lint` 태스크를 지웠다(lockfile 패키지 −250). `eslint-disable` 주석은 `biome-ignore` 로 옮겼다.
+- **순서를 바꿨다**: ③ 을 끝내기 전에 ④ 를 했다(사용자 결정 2026-12-02). 지금 error 가 나는 규칙 18종만 `biome.json` 에서 warn 으로 내려 `biome ci .` 를 통과시켰다. Biome 기본값이 error 이고 위반이 0건인 규칙은 그대로 error 라 그 종류의 새 위반은 막는다(기본값이 warn 인 규칙은 아래 "없어진 검사" 참고). 앱 코드의 동작은 바꾸지 않았다.
+- **바뀐 것**: 루트 `pnpm lint` = `biome ci .`(포맷 · import 정렬 · 린트). CI 는 `ci.yml` 의 Repository checks 가 모든 PR 에서 돈다. `packages/eslint-config`, 두 앱의 `eslint.config.mjs` · `eslint` 의존성 · `lint` 스크립트, turbo `lint` 태스크를 지웠다(lockfile 패키지 −250). `eslint-disable` 주석은 `biome-ignore` 로 옮겼다. 예외는 은퇴 서비스워커 `apps/web/public/hoondok/sw.js` 다. 주석 한 줄만 바뀌어도 스크립트 바이트가 달라져 설치된 기기가 서비스워커를 새로 받으므로 파일은 그대로 두고 `biome.json` overrides 에서 이 파일의 `noUnusedVariables` 를 껐다.
 - **실측(Biome 2.6.9, 743 파일)**: error 0 / warning 352 / info 9. warning 은 종료 코드에 영향이 없다.
 - **ESLint 대조(삭제 전, `eslint --no-inline-config`)**: React Compiler 경고 13건의 위치가 전부 Biome `useReactCompiler` 14건에 들어 있다. ESLint 만 잡는 컴파일러 경고는 0건, Biome 만 잡는 것은 테스트 파일 1건이다. 빌드에서 React Compiler 는 꺼져 있어 이 규칙은 참고용이며 warn 으로 둔다.
 - **게이트 반증**: 조건부 훅 호출 · 반복문 `key` 누락 · `<img>` `alt` 누락을 넣은 임시 파일로 `pnpm lint` 가 exit 1 로 실패하는 것을 확인했다(`useHookAtTopLevel` · `useJsxKeyInIterable` · `useAltText`).
@@ -65,4 +65,5 @@
 ### ESLint 와 함께 없어진 검사
 
 - **Biome 에 대응 규칙이 없다**: `@next/next/no-html-link-for-pages`(내부 링크에 `<a>`, 리뷰에서 본다), `@next/next/no-location-assign-relative-destination`(해당 1곳의 suppress 주석은 지웠다).
-- **지금 설정에서 진단이 나오지 않는다**(임시 위반 파일로 확인): 동기 `<script src>`, 문서 밖 `beforeInteractive` Script, async 클라이언트 컴포넌트, 쓰이지 않는 표현식, `<head>` 요소. `noSyncScripts` · `noNextAsyncClientComponent` · `noUnusedExpressions` 처럼 Biome 에 규칙이 있어도 recommended 가 아니라 켜지지 않는다. 필요해지면 규칙을 하나씩 켠다.
+- **지금 설정에서 진단이 나오지 않는다**(임시 위반 파일로 확인): 동기 `<script src>`, 문서 밖 `beforeInteractive` Script, async 클라이언트 컴포넌트, 쓰이지 않는 표현식, `<head>` 요소. `noSyncScripts` · `noNextAsyncClientComponent` · `noUnusedExpressions` 처럼 Biome 에 규칙이 있어도 recommended 가 아니라 켜지지 않는다. `namespace` 선언 · `require()` · `var` 도 ESLint 에서는 error 였고 지금은 진단이 없다. 필요해지면 규칙을 하나씩 켠다.
+- **ESLint 에서는 error 였는데 Biome 기본값이 더 약하다**(임시 위반 파일로 확인, 지금 위반은 모두 0건): `noExplicitAny` · `noTsIgnore` · `useConst` · `noBannedTypes`(`Function` · `Object` · `{}`)는 warn, `noUselessThisAlias` · `useArrayLiterals` 는 info 다. CI 를 막지 않으므로 새 위반은 warning 으로만 보인다. 막으려면 `biome.json` 에서 이 6종을 `"error"` 로 지정한다. 쓰이지 않는 변수는 ESLint 에서도 warn 이었다.

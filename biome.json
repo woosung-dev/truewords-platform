@@ -26,6 +26,10 @@
     {
       "includes": ["apps/admin/src/components/tiptap-*/**"],
       "linter": { "rules": { "a11y": "off" } }
+    },
+    {
+      "includes": ["apps/web/public/hoondok/sw.js"],
+      "linter": { "rules": { "correctness": { "noUnusedVariables": "off" } } }
     }
   ],
   "linter": {
