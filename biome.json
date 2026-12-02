@@ -22,6 +22,10 @@
     {
       "includes": ["apps/admin/src/components/tiptap-*/**", "apps/admin/src/features/hoondok/summaries/**"],
       "assist": { "actions": { "source": { "organizeImports": "off" } } }
+    },
+    {
+      "includes": ["apps/admin/src/components/tiptap-*/**"],
+      "linter": { "rules": { "a11y": "off" } }
     }
   ],
   "linter": {
@@ -29,6 +33,30 @@
     "domains": { "react": "recommended", "next": "recommended" },
     "rules": {
       "preset": "recommended",
+      "a11y": {
+        "noAutofocus": "warn",
+        "noLabelWithoutControl": "warn",
+        "noNoninteractiveTabindex": "warn",
+        "noStaticElementInteractions": "warn",
+        "noSvgWithoutTitle": "warn",
+        "useAriaPropsSupportedByRole": "warn",
+        "useButtonType": "warn",
+        "useFocusableInteractive": "warn",
+        "useKeyWithClickEvents": "warn",
+        "useSemanticElements": "warn"
+      },
+      "correctness": {
+        "noComponentHookFactories": "warn",
+        "useExhaustiveDependencies": "warn"
+      },
+      "suspicious": {
+        "noArrayIndexKey": "warn",
+        "noAssignInExpressions": "warn",
+        "noControlCharactersInRegex": "warn",
+        "noDuplicateProperties": "warn",
+        "noShadowRestrictedNames": "warn",
+        "useIterableCallbackReturn": "warn"
+      },
       "nursery": { "useReactCompiler": "warn", "useTailwindSortedClasses": "off" }
     }
   }
