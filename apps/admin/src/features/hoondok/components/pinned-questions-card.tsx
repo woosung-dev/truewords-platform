@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isNotFound, loadErrorMessage, mutationErrorMessage } from "@/features/hoondok/api-errors";
-import { ApiError } from "@/lib/api";
 import {
   MAX_PINNED,
   type PublicQuestionAdminItem,
   type PublicQuestionPinsResponse,
   questionsAPI,
 } from "@/features/hoondok/questions-api";
+import { ApiError } from "@/lib/api";
 
 export const QUESTIONS_KEY = ["hoondok", "questions"] as const;
 export const PINS_KEY = [...QUESTIONS_KEY, "pins"] as const;
@@ -159,7 +159,9 @@ export function PinnedQuestionsCard({ externalBusy = false }: { externalBusy?: b
           </div>
         ) : isError ? (
           <div className="p-5 text-center space-y-3">
-            <p className="text-sm text-muted-foreground">{loadErrorMessage(error, "고정 목록을 불러올 수 없습니다.")}</p>
+            <p className="text-sm text-muted-foreground">
+              {loadErrorMessage(error, "고정 목록을 불러올 수 없습니다.")}
+            </p>
             <Button variant="outline" size="sm" onClick={() => refetch()}>
               다시 시도
             </Button>
@@ -173,7 +175,10 @@ export function PinnedQuestionsCard({ externalBusy = false }: { externalBusy?: b
             {items.map((item, index) => {
               const name = shortQuestion(item.question);
               return (
-                <li key={item.id} className={`flex flex-wrap items-start gap-3 px-5 py-3 ${index > 0 ? "border-t" : ""}`}>
+                <li
+                  key={item.id}
+                  className={`flex flex-wrap items-start gap-3 px-5 py-3 ${index > 0 ? "border-t" : ""}`}
+                >
                   <span className="w-6 text-sm text-muted-foreground tabular-nums pt-1.5">{index + 1}</span>
                   <p className="flex-1 min-w-[12rem] text-sm line-clamp-2 pt-1.5">{item.question}</p>
                   <span className="hidden sm:block text-xs text-muted-foreground tabular-nums whitespace-nowrap pt-2">

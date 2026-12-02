@@ -93,7 +93,10 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
   const originalLocation = window.location;
   beforeEach(() => {
     assign.mockReset();
-    Object.defineProperty(window, "location", { value: { ...originalLocation, assign, href: "https://t.example/onboarding" }, configurable: true });
+    Object.defineProperty(window, "location", {
+      value: { ...originalLocation, assign, href: "https://t.example/onboarding" },
+      configurable: true,
+    });
   });
   afterEach(() => {
     Object.defineProperty(window, "location", { value: originalLocation, configurable: true });
@@ -113,7 +116,9 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
   });
 
   it("구글 버튼은 login 의도·returnTo·초대 코드로 start 를 부르고 인증 주소로 이동한다", async () => {
-    vi.mocked(identityAPI.oauthStart).mockResolvedValueOnce({ authorization_url: "https://accounts.google.com/o/oauth2/v2/auth?x=1" });
+    vi.mocked(identityAPI.oauthStart).mockResolvedValueOnce({
+      authorization_url: "https://accounts.google.com/o/oauth2/v2/auth?x=1",
+    });
     render(wrap(<OnboardingPage />));
     fireEvent.click(screen.getByText("초대 코드가 있어요"));
     fireEvent.change(screen.getByLabelText(/초대 코드/), { target: { value: "  새벽-2026 " } });

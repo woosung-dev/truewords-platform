@@ -21,11 +21,7 @@ import type {
 export type OnDuplicateMode = "merge" | "replace" | "skip";
 
 export const dataAPI = {
-  uploadFile: async (
-    file: File,
-    source: string,
-    onDuplicate: OnDuplicateMode = "merge",
-  ): Promise<UploadResponse> => {
+  uploadFile: async (file: File, source: string, onDuplicate: OnDuplicateMode = "merge"): Promise<UploadResponse> => {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("source", source);

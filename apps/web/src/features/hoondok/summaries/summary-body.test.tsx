@@ -114,7 +114,10 @@ describe("근거 표기", () => {
     expect(parseCitation("(말씀 12)")).toEqual({ unit: "말씀", from: 12, to: 12 });
   });
   it("onCite 를 주면 근거 표기가 누르는 칩이 되고, 없으면 낮춘 글자로 남는다", () => {
-    const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "해설 (말씀 5–7)" }] }] };
+    const body = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "해설 (말씀 5–7)" }] }],
+    };
     const onCite = vi.fn();
     const { unmount } = render(<SummaryBody body={body} onCite={onCite} />);
     fireEvent.click(screen.getByRole("button", { name: "말씀 5–7 근거 원문 보기" }));

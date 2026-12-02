@@ -2,7 +2,13 @@ import type { AiDailyImage, AiDailyToday } from "./api";
 
 /** 인덱스 = 단계 번호(1~4). 0 은 비운다 */
 export const STEP_NAMES = ["", "새김", "발견", "적용", "기도"] as const;
-export const STEP_TITLES = ["", "말씀을 마음에 새겨요", "하늘부모님의 뜻을 찾아요", "내 삶에 옮겨요", "기도로 마무리해요"] as const;
+export const STEP_TITLES = [
+  "",
+  "말씀을 마음에 새겨요",
+  "하늘부모님의 뜻을 찾아요",
+  "내 삶에 옮겨요",
+  "기도로 마무리해요",
+] as const;
 export const STEP_DESC = [
   "",
   "말씀을 천천히 읽기",
@@ -55,10 +61,7 @@ function findKey(sentences: string[], key: string): number {
 export function parseVerses(paragraphs: string[], keyParagraph: number, keySentence: string): Verse[] {
   const verses = paragraphs.map(splitParagraph);
   const key = squash(keySentence);
-  const order = [
-    ...verses.filter((v) => v.n === keyParagraph),
-    ...verses.filter((v) => v.n !== keyParagraph),
-  ];
+  const order = [...verses.filter((v) => v.n === keyParagraph), ...verses.filter((v) => v.n !== keyParagraph)];
   let target: { verse: Omit<Verse, "keyIndex">; index: number } | null = null;
   for (const verse of order) {
     const index = findKey(verse.sentences, key);

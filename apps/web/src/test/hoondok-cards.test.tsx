@@ -6,14 +6,6 @@ import type { CardPublic, CardReceiptItem } from "@/features/hoondok/cards/api";
 import { bookName, bookParts } from "@/features/hoondok/cards/components/book";
 import { markParagraphs } from "@/features/hoondok/cards/components/words-card";
 import {
-  bookColorIndex,
-  defaultBackground,
-  parseCollageQuery,
-  parseImageQuery,
-  sourceText,
-  toLook,
-} from "@/features/hoondok/cards/look";
-import {
   dragPosition,
   fanGeometry,
   fanPose,
@@ -21,6 +13,14 @@ import {
   releaseIndex,
   stepIndex,
 } from "@/features/hoondok/cards/fan-geometry";
+import {
+  bookColorIndex,
+  defaultBackground,
+  parseCollageQuery,
+  parseImageQuery,
+  sourceText,
+  toLook,
+} from "@/features/hoondok/cards/look";
 import { findCardSentence, normalizeForMatch } from "@/features/hoondok/cards/match";
 import {
   foldSteps,
@@ -764,7 +764,8 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     fetchMock.mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/hoondok/auth/me")) return json({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
-      if (url.includes("/hoondok/me/cards")) return json({ items: many, shelves: [{ work_title: "천성경", count: 6 }] });
+      if (url.includes("/hoondok/me/cards"))
+        return json({ items: many, shelves: [{ work_title: "천성경", count: 6 }] });
       return json({ detail: "not found" }, 404);
     });
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");

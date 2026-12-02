@@ -7,7 +7,10 @@ import { ApiError } from "@/lib/api";
 
 vi.mock("@/features/hoondok/questions-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/hoondok/questions-api")>();
-  return { ...actual, questionsAPI: { list: vi.fn(), pins: vi.fn(), reorderPins: vi.fn(), update: vi.fn(), review: vi.fn() } };
+  return {
+    ...actual,
+    questionsAPI: { list: vi.fn(), pins: vi.fn(), reorderPins: vi.fn(), update: vi.fn(), review: vi.fn() },
+  };
 });
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
@@ -127,7 +130,9 @@ describe("추천 질문 고르기", () => {
     show();
     await screen.findByText("가족과 자주 다투는데 말씀에서는?");
     fireEvent.click(screen.getByRole("button", { name: "추천 안 함", pressed: false }));
-    await waitFor(() => expect(questionsAPI.list).toHaveBeenLastCalledWith({ status: "hidden", sort: "oldest", q: "", page: 1 }));
+    await waitFor(() =>
+      expect(questionsAPI.list).toHaveBeenLastCalledWith({ status: "hidden", sort: "oldest", q: "", page: 1 }),
+    );
   });
 
   it("추천하기를 누르면 published 로 PATCH 후 목록을 다시 읽는다", async () => {
@@ -242,7 +247,15 @@ describe("추천 질문 고르기", () => {
 });
 
 const pinned = (n: number, overrides: Partial<PublicQuestionAdminItem> = {}) =>
-  question({ id: `p${n}`, question: `고정 질문 ${n}`, status: "published", pin_order: n - 1, view_count: 10 * n, ask_count: n, ...overrides });
+  question({
+    id: `p${n}`,
+    question: `고정 질문 ${n}`,
+    status: "published",
+    pin_order: n - 1,
+    view_count: 10 * n,
+    ask_count: n,
+    ...overrides,
+  });
 
 describe("상단 고정", () => {
   const three = () => [pinned(1), pinned(2), pinned(3)];
@@ -294,12 +307,8 @@ describe("상단 고정", () => {
     show();
     const card = within(await screen.findByRole("region", { name: /추천 상단 고정/ }));
     fireEvent.click(await card.findByRole("button", { name: "1번 '고정 질문 1' 아래로 이동" }));
-    await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith("순서를 바꾸지 못했습니다. 원래 순서로 돌렸습니다"),
-    );
-    await waitFor(() =>
-      expect(card.getAllByRole("listitem")[0].textContent).toContain("고정 질문 1"),
-    );
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("순서를 바꾸지 못했습니다. 원래 순서로 돌렸습니다"));
+    await waitFor(() => expect(card.getAllByRole("listitem")[0].textContent).toContain("고정 질문 1"));
   });
 
   it("해제하면 pinned=false 로 보내고 고정 목록과 표를 다시 읽는다", async () => {

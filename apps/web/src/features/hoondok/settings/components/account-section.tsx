@@ -37,57 +37,57 @@ export function AccountSection({ user, logout }: AccountSectionProps) {
     <>
       {isConfirming ? (
         <div className="ra-sub ra-sub--wide">
-        <fieldset className="gd-logout ra-confirm" aria-label="로그아웃 확인" ref={cardRef}>
-          <p className="st-danger__lead">
-            <span className="st-danger__ic" aria-hidden="true">
-              <LogOut size={20} />
-            </span>
-            <span>
-              <b className="gd-logout__t">로그아웃할까요?</b>
-              계정에 저장된 기록은 그대로 남아요. 다시 로그인하면 이어서 볼 수 있어요.
-            </span>
-          </p>
-          <label className="gd-logout__opt">
-            <input
-              type="checkbox"
-              checked={shouldClearDevice}
-              onChange={(event) => setShouldClearDevice(event.target.checked)}
-              disabled={logout.isPending}
-            />
-            <span>
-              <b className="gd-logout__t">이 기기에 남은 기록도 지우기</b>
-              <span className="gd-logout__d">
-                오늘의 한 줄·읽던 자리는 이 기기에만 있어요. 여럿이 쓰는 기기라면 켜 두세요.
+          <fieldset className="gd-logout ra-confirm" aria-label="로그아웃 확인" ref={cardRef}>
+            <p className="st-danger__lead">
+              <span className="st-danger__ic" aria-hidden="true">
+                <LogOut size={20} />
               </span>
-            </span>
-          </label>
-          <div className="st-danger__cta">
-            <HoondokButton
-              isSmall
-              onClick={() => logout.mutate({ clearDevice: shouldClearDevice })}
-              isLoading={logout.isPending}
-            >
-              {logout.isPending ? "로그아웃 중…" : "로그아웃"}
-            </HoondokButton>
-            <HoondokButton
-              variant="ghost"
-              isSmall
-              ref={cancelRef}
-              onClick={() => {
-                logout.reset();
-                setIsConfirming(false);
-              }}
-              disabled={logout.isPending}
-            >
-              취소
-            </HoondokButton>
-          </div>
-          {logout.isError && (
-            <p className="hint" role="alert">
-              <span>{FAILURE_TEXT}</span>
+              <span>
+                <b className="gd-logout__t">로그아웃할까요?</b>
+                계정에 저장된 기록은 그대로 남아요. 다시 로그인하면 이어서 볼 수 있어요.
+              </span>
             </p>
-          )}
-        </fieldset>
+            <label className="gd-logout__opt">
+              <input
+                type="checkbox"
+                checked={shouldClearDevice}
+                onChange={(event) => setShouldClearDevice(event.target.checked)}
+                disabled={logout.isPending}
+              />
+              <span>
+                <b className="gd-logout__t">이 기기에 남은 기록도 지우기</b>
+                <span className="gd-logout__d">
+                  오늘의 한 줄·읽던 자리는 이 기기에만 있어요. 여럿이 쓰는 기기라면 켜 두세요.
+                </span>
+              </span>
+            </label>
+            <div className="st-danger__cta">
+              <HoondokButton
+                isSmall
+                onClick={() => logout.mutate({ clearDevice: shouldClearDevice })}
+                isLoading={logout.isPending}
+              >
+                {logout.isPending ? "로그아웃 중…" : "로그아웃"}
+              </HoondokButton>
+              <HoondokButton
+                variant="ghost"
+                isSmall
+                ref={cancelRef}
+                onClick={() => {
+                  logout.reset();
+                  setIsConfirming(false);
+                }}
+                disabled={logout.isPending}
+              >
+                취소
+              </HoondokButton>
+            </div>
+            {logout.isError && (
+              <p className="hint" role="alert">
+                <span>{FAILURE_TEXT}</span>
+              </p>
+            )}
+          </fieldset>
         </div>
       ) : (
         <>

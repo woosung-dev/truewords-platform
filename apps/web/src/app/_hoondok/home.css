@@ -427,9 +427,7 @@
     margin-top: -52px;
     padding: 6px;
     border-radius: var(--r-sheet);
-    box-shadow:
-      var(--home-ring),
-      var(--shadow-panel);
+    box-shadow: var(--home-ring), var(--shadow-panel);
   }
   /* 반투명 쉘의 흐림은 의사 요소에 둔다. 판 자체에 backdrop-filter 를 걸면
      안쪽 position: fixed(건네기 결과 토스트)가 화면이 아니라 판 기준으로 놓인다. */

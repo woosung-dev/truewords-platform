@@ -9,6 +9,7 @@ import { Copy, Download, Loader2, Lock, MessageCircle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet";
 import type { CardPublic } from "../api";
+import { isKakaoShareConfigured, loadKakaoSdk, sendKakaoFeed } from "../kakao";
 import {
   BACKGROUND_LABEL,
   bookColorIndex,
@@ -20,7 +21,6 @@ import {
   photoSrc,
   type SourceMode,
 } from "../look";
-import { isKakaoShareConfigured, loadKakaoSdk, sendKakaoFeed } from "../kakao";
 import { type CardShareResult, cardLink, copyCardText, photoCardImagePath, photoFileName, shareCard } from "../share";
 import { readCardLook, writeCardLook } from "../storage";
 import { ChoiceGroup } from "./choice-group";

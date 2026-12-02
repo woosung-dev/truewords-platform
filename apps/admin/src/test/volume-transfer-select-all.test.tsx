@@ -14,9 +14,7 @@ const VOLUMES = [
 
 function renderTransfer() {
   const onMove = vi.fn();
-  render(
-    <VolumeTransfer allVolumes={VOLUMES} includedVolumes={new Set()} onMove={onMove} categoryMap={new Map()} />,
-  );
+  render(<VolumeTransfer allVolumes={VOLUMES} includedVolumes={new Set()} onMove={onMove} categoryMap={new Map()} />);
   // 데스크톱 3열 그리드는 CSS로만 숨기므로 jsdom에서는 첫 패널이 데스크톱 패널이다.
   const panel = screen.getAllByText("전체 문서")[0].closest("div.border") as HTMLElement;
   return { onMove, panel };

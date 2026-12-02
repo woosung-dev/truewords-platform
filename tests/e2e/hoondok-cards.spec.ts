@@ -54,7 +54,10 @@ async function grantClipboard(context: BrowserContext, origin: string) {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
 }
 
-test("홈 오늘의 책갈피 꺼내기 → 받기 화면 → 건네기 시트 → 원문 밑줄 → 다시 꺼내기 (비로그인)", async ({ page, baseURL }) => {
+test("홈 오늘의 책갈피 꺼내기 → 받기 화면 → 건네기 시트 → 원문 밑줄 → 다시 꺼내기 (비로그인)", async ({
+  page,
+  baseURL,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const card = await todayCard(page);
 

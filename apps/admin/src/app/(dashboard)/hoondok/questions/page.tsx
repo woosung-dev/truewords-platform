@@ -13,7 +13,13 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { isNotFound, loadErrorMessage, mutationErrorMessage } from "@/features/hoondok/api-errors";
-import { PINS_KEY, PinnedQuestionsCard, QUESTIONS_KEY, pinLabel, shortQuestion } from "@/features/hoondok/components/pinned-questions-card";
+import {
+  PINS_KEY,
+  PinnedQuestionsCard,
+  pinLabel,
+  QUESTIONS_KEY,
+  shortQuestion,
+} from "@/features/hoondok/components/pinned-questions-card";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import {
   ANSWER_MODE_LABEL,
@@ -167,7 +173,8 @@ export default function HoondokQuestionsPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
   const busy = patchMutation.isPending;
   // 뒤쪽 쪽의 마지막 항목을 추천하거나 빼면 그 쪽이 비고 쪽 넘김도 사라진다 — 남은 마지막 쪽으로 옮긴다
-  if (data && !isLoading && !isPlaceholderData && items.length === 0 && page > 1) setPage(totalPages < page ? totalPages : page - 1);
+  if (data && !isLoading && !isPlaceholderData && items.length === 0 && page > 1)
+    setPage(totalPages < page ? totalPages : page - 1);
 
   return (
     <div className="space-y-5 page-wide">
@@ -368,8 +375,12 @@ function QuestionRow({ item, open, onToggle, busy, pinLimitReached, onPatch }: Q
         <TableCell>
           <Badge className={STATUS_BADGE[item.status]}>{QUESTION_STATUS_LABEL[item.status]}</Badge>
         </TableCell>
-        <TableCell className="w-16 text-right text-sm tabular-nums hidden lg:table-cell">{nf(item.view_count)}</TableCell>
-        <TableCell className="w-24 text-right text-sm tabular-nums hidden lg:table-cell">{nf(item.ask_count)}</TableCell>
+        <TableCell className="w-16 text-right text-sm tabular-nums hidden lg:table-cell">
+          {nf(item.view_count)}
+        </TableCell>
+        <TableCell className="w-24 text-right text-sm tabular-nums hidden lg:table-cell">
+          {nf(item.ask_count)}
+        </TableCell>
         <TableCell className="w-16 text-right text-sm tabular-nums font-medium">{nf(item.score)}</TableCell>
         <TableCell className="whitespace-nowrap text-sm tabular-nums text-muted-foreground hidden md:table-cell">
           {kstDate(item.created_at)}

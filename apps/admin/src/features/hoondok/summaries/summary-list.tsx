@@ -62,8 +62,7 @@ export function SummaryList() {
   const all = query.data ?? [];
   const pyeonOptions = Array.from(groupToc(all), ([no, item]) => ({ no, title: item.title }));
   const rows = all.filter(
-    (row) =>
-      (!status || normalizeStatus(row.status) === status) && (!pyeon || row.pyeon_no === Number(pyeon)),
+    (row) => (!status || normalizeStatus(row.status) === status) && (!pyeon || row.pyeon_no === Number(pyeon)),
   );
   const counts = all.reduce<Record<string, number>>((acc, row) => {
     const key = normalizeStatus(row.status);

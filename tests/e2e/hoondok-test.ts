@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { expect, test as base, type Page, type TestInfo } from "@playwright/test";
+import { test as base, expect, type Page, type TestInfo } from "@playwright/test";
 
 export { expect };
 
@@ -60,9 +60,11 @@ function resolveIdentity(identity: GoogleIdentity): ResolvedGoogleIdentity {
 /** 다음 구글 로그인에 쓸 신원을 이 브라우저 컨텍스트에 지정한다. */
 export async function setFakeGoogleIdentity(page: Page, identity: ResolvedGoogleIdentity): Promise<void> {
   const origin = test.info().project.use.baseURL ?? process.env.E2E_WEB_ORIGIN ?? "http://127.0.0.1:3000";
-  await page.context().addCookies([
-    { name: FAKE_IDENTITY_COOKIE, value: Buffer.from(JSON.stringify(identity)).toString("base64url"), url: origin },
-  ]);
+  await page
+    .context()
+    .addCookies([
+      { name: FAKE_IDENTITY_COOKIE, value: Buffer.from(JSON.stringify(identity)).toString("base64url"), url: origin },
+    ]);
 }
 
 const NAME_CONFIRM_PATH = "/onboarding/name";

@@ -158,7 +158,11 @@ test("설정에서 구글 연결: 비밀번호 계정은 비밀번호를 다시 
   const before = await me(page);
 
   const stamp = Date.now();
-  await setFakeGoogleIdentity(page, { sub: `e2e-sub-s-${stamp}`, email: `e2e-s-${stamp}@example.com`, name: "설정구글" });
+  await setFakeGoogleIdentity(page, {
+    sub: `e2e-sub-s-${stamp}`,
+    email: `e2e-s-${stamp}@example.com`,
+    name: "설정구글",
+  });
   await page.goto("/settings");
   await page.getByRole("button", { name: "구글 계정 연결", exact: true }).click();
   const form = page.getByRole("form", { name: "구글 연결을 위한 비밀번호 확인" });

@@ -1,6 +1,6 @@
-import Image from "next/image";
 import { renderJSONContentToReactElement } from "@tiptap/static-renderer/json/react";
 import type { SummaryMediaResponse } from "@truewords/api-client-ts/types";
+import Image from "next/image";
 import type { CSSProperties } from "react";
 
 type Mark = { type: string; attrs?: Record<string, unknown> };
@@ -136,7 +136,12 @@ function withCitations(text: string, onCite?: CiteHandler) {
   return text.split(CITE).map((part, i) => {
     if (i % 2 === 0) return part;
     const cite = onCite ? parseCitation(part) : null;
-    if (!onCite || !cite) return <span key={i} className="sum-cite">{part}</span>;
+    if (!onCite || !cite)
+      return (
+        <span key={i} className="sum-cite">
+          {part}
+        </span>
+      );
     const range = cite.from === cite.to ? `${cite.from}` : `${cite.from}–${cite.to}`;
     return (
       <button

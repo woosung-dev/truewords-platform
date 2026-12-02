@@ -32,7 +32,6 @@ production CSS 최적화는 OKLCH를 Lab으로 표현할 수 있어 색상 문�
 
 부분 실행: `pnpm --filter @truewords/e2e exec playwright test --project=ui-theme-chromium`. 현재 전체 실행 목록은 `pnpm --filter @truewords/e2e exec playwright test --list`로 확인한다.
 
-
 ## 훈독 여정 (PLAN-HD-005)
 
 `make e2e`는 관리자·챗봇·오늘 편성·훈독 사용자 다음 `seed_hoondok_journey.py`를 실행한다.

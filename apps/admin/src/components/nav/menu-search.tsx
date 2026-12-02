@@ -3,9 +3,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { searchByLabel } from "./menu-match";
 import { findActiveNavItem, groupLabel, NAV_GROUPS, NAV_ITEMS, type NavItem, navItemByHref } from "./nav-items";
 import { useNavPrefs } from "./nav-prefs";
-import { searchByLabel } from "./menu-match";
 
 const noopSubscribe = () => () => {};
 
@@ -180,9 +180,7 @@ export function MenuSearch() {
           }
         }}
         className={cn(
-          mobileOpen
-            ? "fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-2 border-b bg-admin-bg px-4"
-            : "hidden",
+          mobileOpen ? "fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-2 border-b bg-admin-bg px-4" : "hidden",
           "md:static md:z-auto md:mx-auto md:flex md:h-auto md:w-full md:max-w-md md:border-0 md:bg-transparent md:px-0",
         )}
       >
@@ -228,7 +226,12 @@ export function MenuSearch() {
               onMouseDown={(e) => e.preventDefault()}
               className="absolute inset-x-0 top-full z-50 mt-1.5 overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
             >
-              <div id={listId} role="listbox" aria-label="메뉴 검색 결과" className="max-h-[min(60vh,24rem)] overflow-y-auto p-1">
+              <div
+                id={listId}
+                role="listbox"
+                aria-label="메뉴 검색 결과"
+                className="max-h-[min(60vh,24rem)] overflow-y-auto p-1"
+              >
                 {noResults && (
                   <p className="px-2.5 py-2 text-sm text-muted-foreground">‘{trimmed}’와 맞는 메뉴가 없습니다.</p>
                 )}
@@ -242,10 +245,7 @@ export function MenuSearch() {
                       setActiveIndex(0);
                     }}
                     onMouseMove={() => setActiveIndex(0)}
-                    className={cn(
-                      "cursor-pointer rounded-md px-2.5 py-2 text-sm",
-                      safeIndex === 0 && "bg-muted",
-                    )}
+                    className={cn("cursor-pointer rounded-md px-2.5 py-2 text-sm", safeIndex === 0 && "bg-muted")}
                   >
                     전체 메뉴 보기
                   </div>

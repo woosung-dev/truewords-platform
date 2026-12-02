@@ -80,9 +80,7 @@ describe("구글 로그인 도착 페이지 (/onboarding/done)", () => {
 
   it("error 는 코드와 검증된 returnTo 를 들고 온보딩으로 replace 한다", async () => {
     await renderDone({ error: "email_exists", returnTo: "/read" });
-    await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith("/onboarding?error=email_exists&returnTo=%2Fread"),
-    );
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/onboarding?error=email_exists&returnTo=%2Fread"));
     expect(identityAPI.me).not.toHaveBeenCalled();
   });
 

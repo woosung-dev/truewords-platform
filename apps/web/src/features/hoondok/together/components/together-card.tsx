@@ -34,7 +34,11 @@ export function TogetherCard({ readState, readHref }: { readState: TogetherReadS
   const isDone = readState === "done" || readState === "done-local";
 
   let title: string;
-  if (isDone) title = readState === "done" && count !== null ? `오늘 ${formatCount(count)}명이 함께 훈독했어요` : "오늘 식구들과 함께 훈독했어요";
+  if (isDone)
+    title =
+      readState === "done" && count !== null
+        ? `오늘 ${formatCount(count)}명이 함께 훈독했어요`
+        : "오늘 식구들과 함께 훈독했어요";
   else title = count !== null ? `오늘 ${formatCount(count)}명이 훈독했어요` : "오늘도 식구들이 훈독하고 있어요";
 
   return (

@@ -30,8 +30,8 @@ vi.mock("@/features/hoondok/missions-api", () => ({
 }));
 
 import { INSTALL_CARD_TITLE } from "@/features/hoondok/install/components/install-card";
-import { SettingsScreen } from "@/features/hoondok/settings/components/settings-screen";
 import { missionsAPI } from "@/features/hoondok/missions-api";
+import { SettingsScreen } from "@/features/hoondok/settings/components/settings-screen";
 import { identityAPI } from "@/features/identity/api";
 
 const USER = { id: "u1", email: "a@b.c", display_name: "효진" };

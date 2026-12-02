@@ -65,9 +65,7 @@ test.afterAll(async () => {
   await admin?.dispose();
 });
 
-test("기록 없음: 홈 실천은 이어 읽기 → 기도하기, 함께 읽기 숫자 없음 · 훈독하기는 서고가 주 버튼", async ({
-  page,
-}) => {
+test("기록 없음: 홈 실천은 이어 읽기 → 기도하기, 함께 읽기 숫자 없음 · 훈독하기는 서고가 주 버튼", async ({ page }) => {
   await page.goto("/");
   // 홈 맨 위 판은 오늘의 책갈피라 편성 유무와 무관하다 — 빈 날 안내는 /read 가 갖는다
   await expect(page.locator(".home-board")).toBeVisible();

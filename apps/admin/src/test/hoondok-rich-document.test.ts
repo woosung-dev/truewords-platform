@@ -95,11 +95,24 @@ it("Word 붙여넣기의 pt 크기와 rgb 색을 저장 가능한 값으로 정�
   ).toEqual([{ type: "textStyle", attrs: { fontSize: "20px", color: "#224433" } }]);
 });
 
-
 it("공식 이미지 업로드 폼은 임시 UI로만 유지하고 다른 본문은 저장한다", () => {
-  expect(persistableDocument({ type: "doc", content: [
-    { type: "paragraph", content: [{ type: "text", text: "작성 중인 본문" }] },
-    { type: "imageUpload", attrs: { accept: "image/*", limit: 5 } },
-    { type: "image", attrs: { asset_id: "11111111-1111-4111-8111-111111111111", alt: "이미지", caption: "", width_percent: 100, align: "center" } },
-  ] }).content?.map((node) => node.type)).toEqual(["paragraph", "image"]);
+  expect(
+    persistableDocument({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "작성 중인 본문" }] },
+        { type: "imageUpload", attrs: { accept: "image/*", limit: 5 } },
+        {
+          type: "image",
+          attrs: {
+            asset_id: "11111111-1111-4111-8111-111111111111",
+            alt: "이미지",
+            caption: "",
+            width_percent: 100,
+            align: "center",
+          },
+        },
+      ],
+    }).content?.map((node) => node.type),
+  ).toEqual(["paragraph", "image"]);
 });

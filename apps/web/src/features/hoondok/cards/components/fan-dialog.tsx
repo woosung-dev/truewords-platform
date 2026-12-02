@@ -18,15 +18,7 @@ import {
   useState,
 } from "react";
 import type { CardPublic, CardReceiptItem } from "../api";
-import {
-  dragPosition,
-  dragUnit,
-  type FanGeometry,
-  fanPose,
-  fitFan,
-  releaseIndex,
-  stepIndex,
-} from "../fan-geometry";
+import { dragPosition, dragUnit, type FanGeometry, fanPose, fitFan, releaseIndex, stepIndex } from "../fan-geometry";
 import { defaultBackground, sourceText } from "../look";
 import { prefersReducedMotion } from "../motion";
 import { readCardLook } from "../storage";
