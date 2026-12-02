@@ -1,0 +1,144 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { AiDailyToday } from "@truewords/api-client-ts/types";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/meditate",
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock("@/features/hoondok/api-client", () => ({ hoondokRequest: vi.fn() }));
+
+import { hoondokRequest } from "@/features/hoondok/api-client";
+import { MeditateFlow } from "@/features/hoondok/meditate/components/meditate-flow";
+import { MeditateHomeItem } from "@/features/hoondok/meditate/components/meditate-home-item";
+import { freshProgress, parseProgress, progressKey } from "@/features/hoondok/meditate/progress";
+
+const CONTENT: AiDailyToday = {
+  id: "c1",
+  open_date: "2026-12-02",
+  location_label: "천성경 1권 1장 1절",
+  paragraph_from: 1,
+  paragraph_to: 2,
+  source_paragraphs: ["1 하나님은 사랑이시다. 사랑은 주는 것이다. (1-1, 59.01.01)", "2 참사랑은 위하여 사는 것이다."],
+  images: [
+    { id: "i2", placement: "s2", sort_order: 0, url: "/api/backend/img/2", width: 10, height: 10, kind: "scene", caption: "발견 그림" },
+    { id: "i3", placement: "s3", sort_order: 0, url: "/api/backend/img/3", width: 10, height: 10, kind: "scene", caption: "적용 그림" },
+  ],
+  content: {
+    title: "사랑은 주는 것",
+    opening: "오늘은 주는 사랑을 생각해요.",
+    key_paragraph: 1,
+    key_sentence: "사랑은 주는 것이다.",
+    discover_explanation: "해설 본문",
+    discover_question: "하나님이 바라시는 것은?",
+    discover_options: ["주는 사랑", "받는 사랑", "모르겠다"],
+    apply_explanation: "적용 본문",
+    apply_missions: ["전화하기", "편지 쓰기", "안아 주기"],
+    prayer: "하늘부모님, 감사합니다.",
+  },
+} as AiDailyToday;
+
+function wrap(children: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+function seed(partial: Partial<ReturnType<typeof freshProgress>>) {
+  localStorage.setItem(progressKey(CONTENT.id), JSON.stringify({ ...freshProgress(), ...partial }));
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+});
+
+describe("홈 네 단계 훈독 항목", () => {
+  it("오늘 공개분이 없으면(null) 그리지 않는다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(null);
+    const { container } = render(wrap(<MeditateHomeItem />));
+    await waitFor(() => expect(hoondokRequest).toHaveBeenCalled());
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+
+  it("네트워크 오류여도 그리지 않는다", async () => {
+    vi.mocked(hoondokRequest).mockRejectedValue(new TypeError("Failed to fetch"));
+    const { container } = render(wrap(<MeditateHomeItem />));
+    await waitFor(() => expect(hoondokRequest).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("공개분이 있으면 저장된 진행을 문구로 보인다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(CONTENT);
+    seed({ at: 3, completed: [1, 2] });
+    render(wrap(<MeditateHomeItem />));
+    expect(await screen.findByText("사랑은 주는 것")).toBeInTheDocument();
+    expect(screen.getByText("2단계까지 했어요 · 적용부터 이어하기")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /네 단계 훈독/ })).toHaveAttribute("href", "/meditate");
+  });
+});
+
+describe("/meditate", () => {
+  it("공개분이 없으면(null) 쉬는 날 화면이다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(null);
+    render(wrap(<MeditateFlow />));
+    expect(await screen.findByRole("heading", { name: "오늘은 쉬는 날이에요" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "홈으로" })).toHaveAttribute("href", "/");
+  });
+
+  it("저장된 진행에서 이어하면 멈춘 단계와 고른 답·적은 글이 돌아온다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(CONTENT);
+    seed({ at: 2, completed: [1], choice: { find: 1, act: null }, lines: { find: "나는 오늘", act: "" } });
+    render(wrap(<MeditateFlow />));
+    fireEvent.click(await screen.findByRole("button", { name: "발견부터 이어하기" }));
+    expect(screen.getByRole("heading", { name: "하늘부모님의 뜻을 찾아요" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "받는 사랑" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("textbox")).toHaveValue("나는 오늘");
+  });
+
+  it("고르고 다음으로 가면 진행이 저장된다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(CONTENT);
+    render(wrap(<MeditateFlow />));
+    fireEvent.click(await screen.findByRole("button", { name: /네 단계로 시작/ }));
+    fireEvent.click(screen.getByRole("button", { name: "다음 · 발견" }));
+    fireEvent.click(screen.getByRole("radio", { name: "주는 사랑" }));
+    fireEvent.click(screen.getByRole("button", { name: "다음 · 적용" }));
+    const saved = parseProgress(localStorage.getItem(progressKey(CONTENT.id)));
+    expect(saved.at).toBe(3);
+    expect(saved.completed).toEqual([1, 2]);
+    expect(saved.choice.find).toBe(0);
+  });
+
+  it("깨진 저장값은 처음 상태로 본다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(CONTENT);
+    localStorage.setItem(progressKey(CONTENT.id), "{not json");
+    render(wrap(<MeditateFlow />));
+    expect(await screen.findByRole("button", { name: /네 단계로 시작/ })).toBeInTheDocument();
+    expect(parseProgress(JSON.stringify({ v: 99, at: 3 }))).toEqual(freshProgress());
+  });
+
+  it("그림은 자기 단계(s2 발견 · s3 적용)에만 나온다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(CONTENT);
+    seed({ at: 2, completed: [1] });
+    render(wrap(<MeditateFlow />));
+    fireEvent.click(await screen.findByRole("button", { name: "발견부터 이어하기" }));
+    expect(screen.getByRole("img", { name: "발견 그림" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "적용 그림" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "다음 · 적용" }));
+    expect(screen.getByRole("img", { name: "적용 그림" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "발견 그림" })).not.toBeInTheDocument();
+  });
+
+  it("짧게 하기는 새김 다음에 기도로 간다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(CONTENT);
+    render(wrap(<MeditateFlow />));
+    fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "다음 · 기도" }));
+    expect(screen.getByRole("heading", { name: "기도로 마무리해요" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "훈독 마치기" }));
+    expect(screen.getByRole("heading", { name: "네 단계 중 두 단계를 걸었어요" })).toBeInTheDocument();
+  });
+});

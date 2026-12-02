@@ -15796,14 +15796,22 @@
     },
     "/hoondok/ai-daily/today": {
       "get": {
-        "description": "오늘(KST) 오픈일로 공개된 AI 훈독 콘텐츠. 없으면 404.",
+        "description": "오늘(KST) 오픈일로 공개된 AI 훈독 콘텐츠. 없으면 null — 홈이 매번 부르므로 쉬는 날을 오류(404)로 내지 않는다.",
         "operationId": "ai_daily_today_hoondok_ai_daily_today_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AiDailyToday"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AiDailyToday"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Ai Daily Today Hoondok Ai Daily Today Get"
                 }
               }
             },
