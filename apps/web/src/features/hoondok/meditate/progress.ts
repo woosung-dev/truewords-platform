@@ -25,6 +25,8 @@ export type Progress = {
   lines: { find: string; act: string };
   prayed: boolean;
   finished: boolean;
+  /** 새김에서 그은 밑줄. "단락순번-문장순번" 키 */
+  marks: string[];
 };
 
 export function freshProgress(): Progress {
@@ -38,6 +40,7 @@ export function freshProgress(): Progress {
     lines: { find: "", act: "" },
     prayed: false,
     finished: false,
+    marks: [],
   };
 }
 
@@ -51,6 +54,11 @@ const steps = (value: unknown): Step[] =>
 const choiceOf = (value: unknown): number | null =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= OWN_CHOICE ? value : null;
 const textOf = (value: unknown): string => (typeof value === "string" ? value.slice(0, 500) : "");
+const MARK_MAX = 50;
+const isMarkKey = (value: unknown): value is string => typeof value === "string" && /^\d{1,3}-\d{1,3}$/.test(value);
+// 밑줄이 없던 예전 저장본도 빈 밑줄로 읽는다
+const marksOf = (value: unknown): string[] =>
+  Array.isArray(value) ? [...new Set(value.filter(isMarkKey))].slice(0, MARK_MAX) : [];
 
 /** 저장된 원문을 검증한다. 깨졌거나 버전이 다르면 새로 시작한다. */
 export function parseProgress(raw: string | null): Progress {
@@ -82,6 +90,7 @@ export function parseProgress(raw: string | null): Progress {
     lines: { find: textOf(lines.find), act: textOf(lines.act) },
     prayed: record.prayed === true,
     finished: record.finished === true,
+    marks: marksOf(record.marks),
   };
 }
 
@@ -215,4 +224,12 @@ export function closeAt(progress: Progress, step: Step): Progress {
     completed: without(progress.completed, step),
     skipped: without(progress.skipped, step),
   };
+}
+
+/** 새김의 문장 밑줄을 켜고 끈다 */
+export function toggleMark(progress: Progress, key: string): Progress {
+  const marks = progress.marks.includes(key)
+    ? progress.marks.filter((mark) => mark !== key)
+    : [...progress.marks, key].slice(0, MARK_MAX);
+  return { ...progress, marks };
 }

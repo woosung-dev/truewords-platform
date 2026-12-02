@@ -138,6 +138,16 @@ describe("/meditate", () => {
     expect(parseProgress(JSON.stringify({ v: 99, at: 3 }))).toEqual(freshProgress());
   });
 
+  it("밑줄이 없던 예전 저장본은 빈 밑줄로 읽고, 잘못된 밑줄 키는 버린다", () => {
+    const old = { ...freshProgress(), at: 2, completed: [1] } as Record<string, unknown>;
+    delete old.marks;
+    expect(parseProgress(JSON.stringify(old)).marks).toEqual([]);
+    expect(parseProgress(JSON.stringify({ ...old, marks: ["0-1", "x", 3, "0-1", "1-0"] })).marks).toEqual([
+      "0-1",
+      "1-0",
+    ]);
+  });
+
   it("그림은 자기 단계(s2 발견 · s3 적용)에만 나온다", async () => {
     vi.mocked(hoondokRequest).mockResolvedValue(CONTENT);
     seed({ at: 2, completed: [1] });
