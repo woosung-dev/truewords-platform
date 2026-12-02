@@ -19,6 +19,8 @@ import queue
 import threading
 from pathlib import Path
 
+from app.modules.admin.ingest_service import process_file_standard
+
 logger = logging.getLogger(__name__)
 
 # 즉시 모드 업로드 워커 큐
@@ -30,9 +32,6 @@ _worker_thread: "threading.Thread | None" = None
 
 def _ingest_worker() -> None:
     """즉시 모드 파일을 Queue 에서 하나씩 꺼내 처리하는 전용 워커."""
-    # 순환 import 회피 — service 가 worker 의 get_main_loop 을 import 하므로 함수 안에서 lazy.
-    from app.modules.admin.ingest_service import process_file_standard
-
     logger.info("[ingest-worker] 워커 시작")
     while True:
         try:
