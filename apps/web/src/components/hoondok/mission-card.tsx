@@ -43,9 +43,7 @@ export function MissionCard({
 }: MissionCardProps) {
   const body = (
     <>
-      <span className="mission__ic">
-        {art ?? (Icon && <Icon size={24} aria-hidden="true" />)}
-      </span>
+      <span className="mission__ic">{art ?? (Icon && <Icon size={24} aria-hidden="true" />)}</span>
       <span className="mission__bd">
         <span className="mission__kind">{isDisabled && disabledNote ? `${kind} · ${disabledNote}` : kind}</span>
         <span className="mission__title">

@@ -16,16 +16,7 @@ import { ShareIcon } from "@phosphor-icons/react/dist/ssr/Share";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr/WarningCircle";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import Link from "next/link";
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
 import type { AiDailyToday } from "../api";
 import {
@@ -712,9 +703,7 @@ function StepChoose({
               maxLength={LINE_MAX}
               placeholder={text.placeholder}
               value={line}
-              onChange={(event) =>
-                onChange({ ...progress, lines: { ...progress.lines, [kind]: event.target.value } })
-              }
+              onChange={(event) => onChange({ ...progress, lines: { ...progress.lines, [kind]: event.target.value } })}
             />
             <p className="md-saved" role="status">
               {line.trim() !== "" &&
@@ -858,7 +847,12 @@ function Done({
           카드에 넣을 문장{" "}
           <span>{marked.length > 0 ? "· 내가 그은 밑줄" : "· 밑줄이 없어 오늘의 책갈피 문장을 넣었어요"}</span>
         </h3>
-        <Options label="카드에 넣을 문장" options={sentences} value={Math.min(pick, sentences.length - 1)} onChange={setPick} />
+        <Options
+          label="카드에 넣을 문장"
+          options={sentences}
+          value={Math.min(pick, sentences.length - 1)}
+          onChange={setPick}
+        />
         <div className="md-vow">
           <span id={vowId}>
             오늘의 다짐도 넣기

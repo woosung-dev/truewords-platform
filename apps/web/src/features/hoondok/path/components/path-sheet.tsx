@@ -10,7 +10,15 @@ function openDialog(dialog: HTMLDialogElement): void {
   else dialog.setAttribute("open", "");
 }
 
-export function PathSheet({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+export function PathSheet({
+  title,
+  onClose,
+  children,
+}: {
+  title: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
