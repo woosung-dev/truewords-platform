@@ -212,6 +212,50 @@
         "title": "AiDailyDraft",
         "type": "object"
       },
+      "AiDailyImport": {
+        "description": "외부 AI(관리자 구독 앱) 결과 가져오기. 원문은 서버가 범위로 다시 뽑는다.",
+        "properties": {
+          "from": {
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "From",
+            "type": "integer"
+          },
+          "raw": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Raw",
+            "type": "string"
+          },
+          "slug": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Slug",
+            "type": "string"
+          },
+          "source_label": {
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Source Label",
+            "type": "string"
+          },
+          "to": {
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "To",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "from",
+          "to",
+          "raw",
+          "source_label"
+        ],
+        "title": "AiDailyImport",
+        "type": "object"
+      },
       "AiDailyListItem": {
         "properties": {
           "generated_at": {
@@ -341,6 +385,40 @@
           "paragraphs"
         ],
         "title": "AiDailyPreview",
+        "type": "object"
+      },
+      "AiDailyPrompt": {
+        "description": "외부 AI에 붙여넣을 메타 프롬프트(지시문 + 원문 + 출력 형식).",
+        "properties": {
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "paragraph_from": {
+            "title": "Paragraph From",
+            "type": "integer"
+          },
+          "paragraph_to": {
+            "title": "Paragraph To",
+            "type": "integer"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "location_label",
+          "paragraph_from",
+          "paragraph_to",
+          "prompt"
+        ],
+        "title": "AiDailyPrompt",
         "type": "object"
       },
       "AiDailyPublish": {
@@ -11985,6 +12063,48 @@
         ]
       }
     },
+    "/admin/hoondok/ai-daily/import": {
+      "post": {
+        "description": "외부 AI 결과(JSON)를 검증해 `ready` 행으로 저장한다. 결과 형식이 틀리면 422.",
+        "operationId": "admin_ai_daily_import_admin_hoondok_ai_daily_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Import",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/ai-daily/preview": {
       "get": {
         "operationId": "admin_ai_daily_preview_admin_hoondok_ai_daily_preview_get",
@@ -12046,6 +12166,73 @@
           }
         },
         "summary": "Admin Ai Daily Preview",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/prompt": {
+      "get": {
+        "description": "관리자 구독 AI(ChatGPT·Claude·Gemini 앱 등)에 붙여넣을 메타 프롬프트.",
+        "operationId": "admin_ai_daily_prompt_admin_hoondok_ai_daily_prompt_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "maximum": 999,
+              "minimum": 1,
+              "title": "From",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "maximum": 999,
+              "minimum": 1,
+              "title": "To",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyPrompt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Prompt",
         "tags": [
           "admin-hoondok"
         ]

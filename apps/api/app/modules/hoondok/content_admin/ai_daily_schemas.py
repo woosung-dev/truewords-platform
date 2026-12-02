@@ -35,6 +35,14 @@ class AiDailyCreate(BaseModel):
     paragraph_to: int = Field(alias="to", ge=1, le=999)
 
 
+class AiDailyImport(AiDailyCreate):
+    """외부 AI(관리자 구독 앱) 결과 가져오기. 원문은 서버가 범위로 다시 뽑는다."""
+
+    raw: str = Field(min_length=1, max_length=20000)
+    # 화면 표시·감사용 AI 이름(ChatGPT·Claude·Gemini·기타)
+    source_label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+
+
 class AiDailyUpdate(BaseModel):
     version: int
     draft: AiDailyDraft
@@ -64,6 +72,16 @@ class AiDailyPreview(BaseModel):
     paragraph_to: int
     # 소제목 문단도 포함한다. 번호로 시작하는 문단만 말씀이다.
     paragraphs: list[str]
+
+
+class AiDailyPrompt(BaseModel):
+    """외부 AI에 붙여넣을 메타 프롬프트(지시문 + 원문 + 출력 형식)."""
+
+    slug: str
+    location_label: str
+    paragraph_from: int
+    paragraph_to: int
+    prompt: str
 
 
 AiDailyStatus = Literal["generating", "ready", "failed"]

@@ -16,8 +16,10 @@ from app.modules.admin.service import AdminService
 from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository
 from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyCreate,
+    AiDailyImport,
     AiDailyListItem,
     AiDailyPreview,
+    AiDailyPrompt,
     AiDailyPublish,
     AiDailyResponse,
     AiDailyTocItem,
@@ -50,7 +52,7 @@ async def ai_daily_today(response: Response, svc: AiDailyService = Depends(servi
     return await svc.today()
 
 
-# 고정 경로(/toc·/preview)를 /{content_id} 보다 먼저 선언한다.
+# 고정 경로(/toc·/preview·/prompt·/import)를 /{content_id} 보다 먼저 선언한다.
 @admin_router.get("/toc", response_model=list[AiDailyTocItem])
 async def admin_ai_daily_toc(svc: AiDailyService = Depends(service)):
     """천성경 편·장·절 목록과 절마다 말씀 수."""
@@ -67,6 +69,32 @@ async def admin_ai_daily_preview(
 ):
     no_cache(response)
     return await svc.preview(slug, paragraph_from, paragraph_to)
+
+
+@admin_router.get("/prompt", response_model=AiDailyPrompt)
+async def admin_ai_daily_prompt(
+    response: Response,
+    slug: str = Query(min_length=1, max_length=100),
+    paragraph_from: int = Query(alias="from", ge=1, le=999),
+    paragraph_to: int = Query(alias="to", ge=1, le=999),
+    svc: AiDailyService = Depends(service),
+):
+    """관리자 구독 AI(ChatGPT·Claude·Gemini 앱 등)에 붙여넣을 메타 프롬프트."""
+    no_cache(response)
+    return await svc.prompt(slug, paragraph_from, paragraph_to)
+
+
+@admin_router.post("/import", response_model=AiDailyResponse, status_code=201)
+async def admin_ai_daily_import(
+    data: AiDailyImport,
+    svc: AiDailyService = Depends(service),
+    audit: AdminService = Depends(get_admin_service),
+    admin: AdminPrincipal = Depends(get_current_admin),
+):
+    """외부 AI 결과(JSON)를 검증해 `ready` 행으로 저장한다. 결과 형식이 틀리면 422."""
+    return await svc.import_external(
+        data.slug, data.paragraph_from, data.paragraph_to, data.raw, data.source_label, audit, admin["user_id"]
+    )
 
 
 @admin_router.get("", response_model=list[AiDailyListItem])

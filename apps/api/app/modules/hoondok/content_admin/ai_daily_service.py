@@ -6,6 +6,7 @@
 """
 
 import asyncio
+import json
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
@@ -24,6 +25,7 @@ from app.modules.hoondok.content_admin.ai_daily_repository import DATE_TAKEN, Ai
 from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyDraft,
     AiDailyPreview,
+    AiDailyPrompt,
     AiDailyResponse,
     AiDailyTocItem,
     AiDailyToday,
@@ -98,6 +100,94 @@ def location_label(entry: dict, start: int, end: int) -> str:
 def build_prompt(label: str, paragraphs: list[str]) -> str:
     """LLM 입력은 번호 말씀만. 소제목 문단은 넣지 않는다."""
     return f"{label}\n\n[원문]\n" + "\n\n".join(numbered(paragraphs))
+
+
+# --- 외부 AI(관리자 구독 앱)로 만들기: 위 SYSTEM·build_prompt·SCHEMA 를 그대로 써서 한 덩어리 프롬프트로 낸다.
+EXTERNAL_PREFIX = "external:"
+_TYPE_NAMES = {"STRING": "문자열", "INTEGER": "정수"}
+
+
+def _type_name(spec: dict) -> str:
+    if spec["type"] == "ARRAY":
+        return f"{_TYPE_NAMES[spec['items']['type']]} 배열"
+    return _TYPE_NAMES[spec["type"]]
+
+
+def output_format(first: int) -> str:
+    """SCHEMA 의 키·설명과 AiDailyDraft 의 개수 제약으로 출력 형식 안내를 만든다."""
+    limits = AiDailyDraft.model_json_schema()["properties"]
+    lines = []
+    skeleton: dict = {}
+    for key in SCHEMA["required"]:
+        spec = SCHEMA["properties"][key]
+        kind = _type_name(spec)
+        size = limits[key].get("minItems")
+        if size is not None and size == limits[key].get("maxItems"):
+            kind += f", 정확히 {size}개"
+        lines.append(f"- {key} ({kind}): {spec['description']}")
+        if spec["type"] == "ARRAY":
+            item = first if spec["items"]["type"] == "INTEGER" else "…"
+            skeleton[key] = [item] * (size or 1)
+        else:
+            skeleton[key] = first if spec["type"] == "INTEGER" else "…"
+    return (
+        "[출력 형식]\n"
+        f"아래 키 {len(lines)}개를 모두 담은 JSON 객체 하나만 답하세요. 코드블록(```)·머리말·설명 없이 JSON만 씁니다.\n"
+        "말씀 번호(key_paragraph·grounds)는 따옴표 없는 정수로 씁니다. key_sentence 는 원문 문장을 글자 그대로 옮깁니다.\n"
+        + "\n".join(lines)
+        + "\n\n[예시 골격]\n"
+        + json.dumps(skeleton, ensure_ascii=False, indent=2)
+    )
+
+
+def external_prompt(label: str, paragraphs: list[str], first: int) -> str:
+    """Gemini 호출의 system_instruction·입력·response_schema 를 붙여넣기용 한 덩어리로 합친다."""
+    return f"{SYSTEM}\n\n{build_prompt(label, paragraphs)}\n\n{output_format(first)}"
+
+
+def _field_error(error) -> str:
+    field = ".".join(str(part) for part in error["loc"]) or "결과"
+    kind, ctx = error["type"], error.get("ctx") or {}
+    if kind == "missing":
+        reason = "키가 없어요"
+    elif kind in ("too_short", "too_long"):
+        bound = ctx.get("min_length") if kind == "too_short" else ctx.get("max_length")
+        exact = AiDailyDraft.model_json_schema()["properties"].get(field, {})
+        rule = "정확히" if exact.get("minItems") == exact.get("maxItems") else ("최소" if kind == "too_short" else "최대")
+        reason = f"{rule} {bound}개여야 해요(지금 {ctx.get('actual_length', '?')}개)"
+    elif kind in ("int_type", "int_parsing", "int_from_float"):
+        reason = "정수여야 해요"
+    elif kind == "string_type":
+        reason = "문자열이어야 해요"
+    elif kind == "list_type":
+        reason = "배열이어야 해요"
+    elif kind == "string_too_short":
+        reason = "비어 있어요"
+    elif kind == "string_too_long":
+        reason = f"너무 길어요(최대 {ctx.get('max_length')}자)"
+    elif kind in ("greater_than_equal", "less_than_equal"):
+        reason = "1–999 사이 수여야 해요"
+    else:
+        reason = error["msg"]
+    return f"{field} {reason}"
+
+
+def parse_external(raw: str) -> AiDailyDraft:
+    """코드펜스·앞뒤 설명이 붙어 와도 첫 `{` ~ 마지막 `}` 만 JSON 으로 읽는다. 실패하면 고칠 곳을 알려 준다."""
+    start, end = raw.find("{"), raw.rfind("}")
+    if start < 0 or end < start:
+        raise InvalidError("결과에서 JSON 객체({ … })를 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
+    try:
+        data = json.loads(raw[start : end + 1])
+    except json.JSONDecodeError as exc:
+        line = raw[:start].count("\n") + exc.lineno
+        raise InvalidError(f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요") from None
+    try:
+        return AiDailyDraft.model_validate(data)
+    except ValidationError as exc:
+        problems = [_field_error(error) for error in exc.errors()]
+        more = f" 외 {len(problems) - 5}건" if len(problems) > 5 else ""
+        raise InvalidError("결과 형식이 맞지 않아요: " + " · ".join(problems[:5]) + more) from None
 
 
 def is_transient(exc: BaseException) -> bool:
@@ -233,6 +323,17 @@ class AiDailyService:
             paragraphs=paragraphs,
         )
 
+    async def prompt(self, slug: str, start: int, end: int) -> AiDailyPrompt:
+        entry, paragraphs = await self.source(slug, start, end)
+        label = location_label(entry, start, end)
+        return AiDailyPrompt(
+            slug=slug,
+            location_label=label,
+            paragraph_from=start,
+            paragraph_to=end,
+            prompt=external_prompt(label, paragraphs, start),
+        )
+
     # --- 생성 ---
 
     def spawn(self, content_id: uuid.UUID, version: int) -> None:
@@ -322,6 +423,34 @@ class AiDailyService:
         await self.repo.save(row)
         await self.audit(row, audit, actor, "create", slug=slug, paragraph_from=start, paragraph_to=end)
         self.start_job(row.id, row.version)
+        return to_response(row)
+
+    async def import_external(
+        self, slug: str, start: int, end: int, raw: str, source_label: str, audit, actor
+    ) -> AiDailyResponse:
+        """관리자가 외부 AI에서 받은 결과를 `ready` 행으로 저장한다. 원문은 클라이언트 값이 아니라 서버가 다시 뽑는다."""
+        draft = parse_external(raw)
+        entry, paragraphs = await self.source(slug, start, end)
+        now = utcnow()
+        row = AiDailyContent(
+            volume=VOLUME,
+            toc_slug=slug,
+            location_label=location_label(entry, start, end),
+            paragraph_from=start,
+            paragraph_to=end,
+            source_paragraphs=paragraphs,
+            model=f"{EXTERNAL_PREFIX}{source_label}",
+            status="ready",
+            draft=draft.model_dump(),
+            quote_ok=quote_matches(draft.key_sentence, paragraphs),
+            generated_at=now,
+            created_by=actor,
+        )
+        await self.repo.save(row)
+        await self.audit(
+            row, audit, actor, "import", slug=slug, paragraph_from=start, paragraph_to=end,
+            source=source_label, quote_ok=row.quote_ok,
+        )
         return to_response(row)
 
     async def regenerate(self, content_id: uuid.UUID, audit, actor) -> AiDailyResponse:

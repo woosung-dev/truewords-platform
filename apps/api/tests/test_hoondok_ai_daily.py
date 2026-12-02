@@ -309,6 +309,70 @@ async def test_generating_guards_and_stale_job(api):
     assert item["status"] == "ready" and item["draft"]["key_sentence"] == "빛은 어둠을 밝힙니다."
 
 
+IMPORT = "/admin/hoondok/ai-daily/import"
+
+
+def imported(raw, **over):
+    return {"slug": SLUG, "from": 1, "to": 3, "raw": raw, "source_label": "ChatGPT", **over}
+
+
+async def test_external_prompt_carries_source_and_output_keys(api):
+    client, *_ = api
+    result = await client.get("/admin/hoondok/ai-daily/prompt", params={"slug": SLUG, "from": 1, "to": 3})
+    assert result.status_code == 200, result.text
+    prompt = result.json()["prompt"]
+    # Gemini 경로와 같은 지시문·입력을 쓴다(문구를 두 벌 두지 않는다)
+    label = "천성경 제1편 하나님 · 제1장 하나님의 존재와 속성 · 3절 말씀이신 하나님 · 말씀 1–3"
+    assert prompt.startswith(SYSTEM + "\n\n" + build_prompt(label, [P1, P2, SUBTITLE, P3]))
+    assert SUBTITLE not in prompt and P1 in prompt and P3 in prompt
+    for key in SCHEMA["required"]:
+        assert f"- {key} (" in prompt and f'"{key}":' in prompt
+    assert "discover_options (문자열 배열, 정확히 3개)" in prompt
+    assert "key_paragraph (정수)" in prompt and "grounds (정수 배열)" in prompt
+    assert "JSON 객체 하나만" in prompt and "코드블록" in prompt
+
+
+async def test_import_external_result(api):
+    client, svc, model, jobs, _ = api
+    body = json.dumps(draft(), ensure_ascii=False, indent=2)
+    raw = f"네, 만들어 드릴게요.\n```json\n{body}\n```\n도움이 되길 바라요!"
+    result = await client.post(IMPORT, json=imported(raw))
+    assert result.status_code == 201, result.text
+    item = result.json()
+    assert item["status"] == "ready" and item["quote_ok"] is True
+    assert item["model"] == "external:ChatGPT" and item["generation_seconds"] is None and item["generated_at"]
+    assert item["source_paragraphs"] == [P1, P2, SUBTITLE, P3]  # 원문은 서버가 다시 뽑는다
+    assert item["draft"]["title"] == "빛이신 하늘"
+    assert jobs == [] and model.calls == []  # 생성 작업을 띄우지 않는다
+
+    # 원문에 없는 오늘의 문장도 저장은 되지만 공개는 막힌다
+    bad = await client.post(IMPORT, json=imported(json.dumps(draft("빛은 어둠을 밝혀요."), ensure_ascii=False)))
+    assert bad.status_code == 201 and bad.json()["quote_ok"] is False
+    tomorrow = (today_kst() + timedelta(days=1)).isoformat()
+    refused = await client.post(f"/admin/hoondok/ai-daily/{bad.json()['id']}/publish", json={"open_date": tomorrow})
+    assert refused.status_code == 400
+
+    # 가져온 글도 다시 만들기를 하면 설정의 Gemini 모델로 돌아간다
+    regenerated = await client.post(f"/admin/hoondok/ai-daily/{item['id']}/regenerate")
+    assert regenerated.status_code == 202 and not regenerated.json()["model"].startswith("external:")
+
+
+async def test_import_rejects_broken_results(api):
+    client, *_ = api
+    broken = await client.post(IMPORT, json=imported('{"title": "빛이신 하늘", "opening": }'))
+    assert broken.status_code == 422 and "JSON 형식" in broken.json()["detail"]
+    nothing = await client.post(IMPORT, json=imported("죄송해요, 만들 수 없어요."))
+    assert nothing.status_code == 422 and "찾지 못했어요" in nothing.json()["detail"]
+    two = await client.post(IMPORT, json=imported(json.dumps(draft(discover_options=["하나", "둘"]), ensure_ascii=False)))
+    assert two.status_code == 422
+    assert "discover_options 정확히 3개여야 해요(지금 2개)" in two.json()["detail"]
+    text_no = await client.post(IMPORT, json=imported(json.dumps(draft(key_paragraph="첫째"), ensure_ascii=False)))
+    assert text_no.status_code == 422 and "key_paragraph 정수여야 해요" in text_no.json()["detail"]
+    assert (await client.post(IMPORT, json=imported("{}", source_label=" "))).status_code == 422
+    assert (await client.post(IMPORT, json=imported("x" * 20001))).status_code == 422
+    assert (await client.get("/admin/hoondok/ai-daily")).json() == []
+
+
 async def test_extraction_failure_and_range_validation(api):
     client, svc, *_ = api
     svc.source_client = FakeSource([CHUNK_B])  # 절 제목 줄이 없다
@@ -347,6 +411,7 @@ def test_admin_endpoints_require_authentication_and_csrf():
     try:
         assert client.post("/admin/hoondok/ai-daily", json={}).status_code == 403
         assert client.patch(f"/admin/hoondok/ai-daily/{uuid.uuid4()}", json={}).status_code == 403
+        assert client.post("/admin/hoondok/ai-daily/import", json={}).status_code == 403
     finally:
         app.dependency_overrides.pop(get_current_admin, None)
         app.dependency_overrides.pop(require_admin_gate, None)
