@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
 from app.core.errors import ConflictError
-from app.modules.hoondok.ai_daily_models import AiDailyContent
+from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailyImage
 from app.modules.hoondok.models import ContentRight, VolumeSection
 
 DATE_TAKEN = "이 날짜에 이미 공개된 콘텐츠가 있어요"
@@ -51,6 +51,20 @@ class AiDailyRepository:
             await self.session.rollback()
             raise ConflictError(DATE_TAKEN) from None
         return row
+
+    async def images(self, content_id: uuid.UUID) -> list[AiDailyImage]:
+        q = select(AiDailyImage).where(AiDailyImage.content_id == content_id)
+        q = q.order_by(col(AiDailyImage.placement), col(AiDailyImage.sort_order), col(AiDailyImage.created_at))
+        return list((await self.session.execute(q)).scalars().all())
+
+    async def save_image(self, image: AiDailyImage) -> AiDailyImage:
+        self.session.add(image)
+        await self.session.flush()
+        return image
+
+    async def delete_image(self, image: AiDailyImage) -> None:
+        await self.session.delete(image)
+        await self.session.flush()
 
     async def delete(self, row: AiDailyContent) -> None:
         await self.session.delete(row)

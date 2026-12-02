@@ -3,12 +3,16 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Column, Index, text
+from sqlalchemy import JSON, Column, ForeignKey, Index, Uuid, text
 from sqlmodel import Field, SQLModel
 
 from app.core.common.clock import utcnow
 
 AI_DAILY_STATUSES = ("generating", "ready", "failed")
+# 그림 자리(표지·새김·발견·적용·기도), 글 위/아래, 그림 종류(일상 장면·개념 비유)
+AI_DAILY_PLACEMENTS = ("cover", "s1", "s2", "s3", "s4")
+AI_DAILY_POSITIONS = ("above", "below")
+AI_DAILY_IMAGE_KINDS = ("scene", "concept")
 
 
 class AiDailyContent(SQLModel, table=True):
@@ -47,3 +51,27 @@ class AiDailyContent(SQLModel, table=True):
     created_by: uuid.UUID | None = Field(default=None)
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
+
+
+class AiDailyImage(SQLModel, table=True):
+    """콘텐츠에 매단 그림. 파일은 미디어 폴더에 `{id}.{확장자}` 로 두고 레코드만 DB에 둔다."""
+
+    __tablename__ = "hoondok_ai_daily_images"  # pyright: ignore[reportAssignmentType]
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    content_id: uuid.UUID = Field(
+        sa_column=Column(
+            Uuid, ForeignKey("hoondok_ai_daily_contents.id", ondelete="CASCADE"), nullable=False, index=True
+        )
+    )
+    filename: str = Field(max_length=100)
+    mime_type: str = Field(max_length=40)
+    width: int
+    height: int
+    placement: str = Field(max_length=8)  # AI_DAILY_PLACEMENTS
+    position: str = Field(default="above", max_length=8)  # AI_DAILY_POSITIONS
+    # 같은 자리 안의 0부터 순서. 서버가 빈틈 없이 다시 매긴다.
+    sort_order: int = 0
+    caption: str | None = Field(default=None, max_length=120)
+    kind: str = Field(max_length=16)  # AI_DAILY_IMAGE_KINDS
+    created_at: datetime = Field(default_factory=utcnow)

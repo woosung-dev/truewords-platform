@@ -78,6 +78,7 @@ services:
       # (docs/runbooks/hoondok-pwa-rollout.md §AI 낭독 목소리 운영 ON). GOOGLE_TTS_API_KEY 가 없으면 쓰지 않는다.
       - HOONDOK_TTS_CACHE_DIR=/data/tts-cache
       - HOONDOK_SUMMARY_MEDIA_DIR=/data/summary-media
+      - HOONDOK_AI_DAILY_MEDIA_DIR=/data/summary-media/ai-daily
     volumes:
       - /opt/truewords/tts-cache:/data/tts-cache
       - /opt/truewords/summary-media:/data/summary-media

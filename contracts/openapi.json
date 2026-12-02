@@ -212,6 +212,233 @@
         "title": "AiDailyDraft",
         "type": "object"
       },
+      "AiDailyImage": {
+        "description": "콘텐츠 그림. sort_order 는 같은 자리(placement) 안의 0부터 순서다.",
+        "properties": {
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "scene",
+              "concept"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "placement": {
+            "enum": [
+              "cover",
+              "s1",
+              "s2",
+              "s3",
+              "s4"
+            ],
+            "title": "Placement",
+            "type": "string"
+          },
+          "position": {
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Position",
+            "type": "string"
+          },
+          "sort_order": {
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "width",
+          "height",
+          "placement",
+          "position",
+          "sort_order",
+          "kind"
+        ],
+        "title": "AiDailyImage",
+        "type": "object"
+      },
+      "AiDailyImagePrompt": {
+        "description": "관리자 AI(ChatGPT·Gemini 등)에 붙여넣을 그림 프롬프트와 추천 자리.",
+        "properties": {
+          "heaven_parent": {
+            "enum": [
+              "light",
+              "human",
+              "symbol"
+            ],
+            "title": "Heaven Parent",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "scene",
+              "concept"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "people": {
+            "enum": [
+              "youth",
+              "family",
+              "all_ages",
+              "none"
+            ],
+            "title": "People",
+            "type": "string"
+          },
+          "placement": {
+            "enum": [
+              "cover",
+              "s1",
+              "s2",
+              "s3",
+              "s4"
+            ],
+            "title": "Placement",
+            "type": "string"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "ratio": {
+            "enum": [
+              "16:9",
+              "4:5",
+              "1:1"
+            ],
+            "title": "Ratio",
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "watercolor",
+              "soft_illust",
+              "photo",
+              "flat"
+            ],
+            "title": "Style",
+            "type": "string"
+          },
+          "text_in_image": {
+            "enum": [
+              "none",
+              "short"
+            ],
+            "title": "Text In Image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "style",
+          "people",
+          "heaven_parent",
+          "ratio",
+          "text_in_image",
+          "placement",
+          "prompt"
+        ],
+        "title": "AiDailyImagePrompt",
+        "type": "object"
+      },
+      "AiDailyImageUpdate": {
+        "description": "보낸 필드만 바꾼다. 빈 설명(\"\")은 설명 지우기다.",
+        "properties": {
+          "caption": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "placement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cover",
+                  "s1",
+                  "s2",
+                  "s3",
+                  "s4"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placement"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "enum": [
+                  "above",
+                  "below"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          }
+        },
+        "title": "AiDailyImageUpdate",
+        "type": "object"
+      },
       "AiDailyImport": {
         "description": "관리자가 불러와 검토·수정한 외부 AI 결과 등록. 원문은 서버가 범위로 다시 뽑는다.",
         "properties": {
@@ -588,6 +815,13 @@
             "title": "Id",
             "type": "string"
           },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyImage"
+            },
+            "title": "Images",
+            "type": "array"
+          },
           "location_label": {
             "title": "Location Label",
             "type": "string"
@@ -747,6 +981,13 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyImage"
+            },
+            "title": "Images",
+            "type": "array"
           },
           "location_label": {
             "title": "Location Label",
@@ -934,6 +1175,68 @@
           "created_at"
         ],
         "title": "AuditLogResponse",
+        "type": "object"
+      },
+      "Body_admin_ai_daily_image_upload_admin_hoondok_ai_daily__content_id__images_post": {
+        "properties": {
+          "caption": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "kind": {
+            "default": "scene",
+            "enum": [
+              "scene",
+              "concept"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "placement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cover",
+                  "s1",
+                  "s2",
+                  "s3",
+                  "s4"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placement"
+          },
+          "position": {
+            "default": "above",
+            "enum": [
+              "above",
+              "below"
+            ],
+            "title": "Position",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_admin_ai_daily_image_upload_admin_hoondok_ai_daily__content_id__images_post",
         "type": "object"
       },
       "Body_upload_document_admin_data_sources_upload_post": {
@@ -12519,6 +12822,354 @@
         ]
       }
     },
+    "/admin/hoondok/ai-daily/{content_id}/image-prompt": {
+      "get": {
+        "description": "관리자 AI(ChatGPT·Gemini 등)에 붙여넣을 그림 프롬프트와 추천 자리. 생성 전·실패 글은 409.",
+        "operationId": "admin_ai_daily_image_prompt_admin_hoondok_ai_daily__content_id__image_prompt_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "scene",
+              "enum": [
+                "scene",
+                "concept"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "style",
+            "required": false,
+            "schema": {
+              "default": "soft_illust",
+              "enum": [
+                "watercolor",
+                "soft_illust",
+                "photo",
+                "flat"
+              ],
+              "title": "Style",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "people",
+            "required": false,
+            "schema": {
+              "default": "youth",
+              "enum": [
+                "youth",
+                "family",
+                "all_ages",
+                "none"
+              ],
+              "title": "People",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "heaven_parent",
+            "required": false,
+            "schema": {
+              "default": "light",
+              "enum": [
+                "light",
+                "human",
+                "symbol"
+              ],
+              "title": "Heaven Parent",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ratio",
+            "required": false,
+            "schema": {
+              "default": "16:9",
+              "enum": [
+                "16:9",
+                "4:5",
+                "1:1"
+              ],
+              "title": "Ratio",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "text_in_image",
+            "required": false,
+            "schema": {
+              "default": "none",
+              "enum": [
+                "none",
+                "short"
+              ],
+              "title": "Text In Image",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyImagePrompt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Image Prompt",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/{content_id}/images": {
+      "post": {
+        "description": "그림 1장(PNG·JPEG·WebP, 10MB) 올리기. 자리를 안 주면 종류로 정한다(장면→표지, 개념→발견). 콘텐츠당 4장.",
+        "operationId": "admin_ai_daily_image_upload_admin_hoondok_ai_daily__content_id__images_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_admin_ai_daily_image_upload_admin_hoondok_ai_daily__content_id__images_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Image Upload",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/{content_id}/images/{image_id}": {
+      "delete": {
+        "description": "그림 레코드와 파일을 함께 지운다.",
+        "operationId": "admin_ai_daily_image_delete_admin_hoondok_ai_daily__content_id__images__image_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Image Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Image Delete",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "get": {
+        "operationId": "admin_ai_daily_image_admin_hoondok_ai_daily__content_id__images__image_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Image Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Image",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "patch": {
+        "description": "자리·글 위아래·설명·같은 자리 안 순서를 바꾼다.",
+        "operationId": "admin_ai_daily_image_update_admin_hoondok_ai_daily__content_id__images__image_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Image Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyImageUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Image Update",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/ai-daily/{content_id}/publish": {
       "post": {
         "operationId": "admin_ai_daily_publish_admin_hoondok_ai_daily__content_id__publish_post",
@@ -14956,6 +15607,53 @@
           }
         },
         "summary": "Ai Daily Today",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/ai-daily/{content_id}/images/{image_id}": {
+      "get": {
+        "description": "공개 중이고 오픈일(KST)이 지난 콘텐츠의 그림만 준다. 그 밖에는 404.",
+        "operationId": "ai_daily_image_hoondok_ai_daily__content_id__images__image_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Content Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Image Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ai Daily Image",
         "tags": [
           "hoondok"
         ]

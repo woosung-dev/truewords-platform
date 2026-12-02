@@ -141,6 +141,114 @@ export type AiDailyDraft = {
 };
 
 /**
+ * AiDailyImage
+ *
+ * 콘텐츠 그림. sort_order 는 같은 자리(placement) 안의 0부터 순서다.
+ */
+export type AiDailyImage = {
+    /**
+     * Caption
+     */
+    caption?: string | null;
+    /**
+     * Height
+     */
+    height: number;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: 'scene' | 'concept';
+    /**
+     * Placement
+     */
+    placement: 'cover' | 's1' | 's2' | 's3' | 's4';
+    /**
+     * Position
+     */
+    position: 'above' | 'below';
+    /**
+     * Sort Order
+     */
+    sort_order: number;
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Width
+     */
+    width: number;
+};
+
+/**
+ * AiDailyImagePrompt
+ *
+ * 관리자 AI(ChatGPT·Gemini 등)에 붙여넣을 그림 프롬프트와 추천 자리.
+ */
+export type AiDailyImagePrompt = {
+    /**
+     * Heaven Parent
+     */
+    heaven_parent: 'light' | 'human' | 'symbol';
+    /**
+     * Kind
+     */
+    kind: 'scene' | 'concept';
+    /**
+     * People
+     */
+    people: 'youth' | 'family' | 'all_ages' | 'none';
+    /**
+     * Placement
+     */
+    placement: 'cover' | 's1' | 's2' | 's3' | 's4';
+    /**
+     * Prompt
+     */
+    prompt: string;
+    /**
+     * Ratio
+     */
+    ratio: '16:9' | '4:5' | '1:1';
+    /**
+     * Style
+     */
+    style: 'watercolor' | 'soft_illust' | 'photo' | 'flat';
+    /**
+     * Text In Image
+     */
+    text_in_image: 'none' | 'short';
+};
+
+/**
+ * AiDailyImageUpdate
+ *
+ * 보낸 필드만 바꾼다. 빈 설명("")은 설명 지우기다.
+ */
+export type AiDailyImageUpdate = {
+    /**
+     * Caption
+     */
+    caption?: string | null;
+    /**
+     * Placement
+     */
+    placement?: 'cover' | 's1' | 's2' | 's3' | 's4' | null;
+    /**
+     * Position
+     */
+    position?: 'above' | 'below' | null;
+    /**
+     * Sort Order
+     */
+    sort_order?: number | null;
+};
+
+/**
  * AiDailyImport
  *
  * 관리자가 불러와 검토·수정한 외부 AI 결과 등록. 원문은 서버가 범위로 다시 뽑는다.
@@ -374,6 +482,10 @@ export type AiDailyResponse = {
      */
     id: string;
     /**
+     * Images
+     */
+    images?: Array<AiDailyImage>;
+    /**
      * Location Label
      */
     location_label: string;
@@ -482,6 +594,10 @@ export type AiDailyToday = {
      * Id
      */
     id: string;
+    /**
+     * Images
+     */
+    images?: Array<AiDailyImage>;
     /**
      * Location Label
      */
@@ -599,6 +715,32 @@ export type AuditLogResponse = {
      * Target Table
      */
     target_table: string;
+};
+
+/**
+ * Body_admin_ai_daily_image_upload_admin_hoondok_ai_daily__content_id__images_post
+ */
+export type BodyAdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPost = {
+    /**
+     * Caption
+     */
+    caption?: string | null;
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Kind
+     */
+    kind?: 'scene' | 'concept';
+    /**
+     * Placement
+     */
+    placement?: 'cover' | 's1' | 's2' | 's3' | 's4' | null;
+    /**
+     * Position
+     */
+    position?: 'above' | 'below';
 };
 
 /**
@@ -7620,6 +7762,191 @@ export type AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchResponses = {
 
 export type AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchResponse = AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchResponses[keyof AdminAiDailyUpdateAdminHoondokAiDailyContentIdPatchResponses];
 
+export type AdminAiDailyImagePromptAdminHoondokAiDailyContentIdImagePromptGetData = {
+    body?: never;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+    };
+    query?: {
+        /**
+         * Kind
+         */
+        kind?: 'scene' | 'concept';
+        /**
+         * Style
+         */
+        style?: 'watercolor' | 'soft_illust' | 'photo' | 'flat';
+        /**
+         * People
+         */
+        people?: 'youth' | 'family' | 'all_ages' | 'none';
+        /**
+         * Heaven Parent
+         */
+        heaven_parent?: 'light' | 'human' | 'symbol';
+        /**
+         * Ratio
+         */
+        ratio?: '16:9' | '4:5' | '1:1';
+        /**
+         * Text In Image
+         */
+        text_in_image?: 'none' | 'short';
+    };
+    url: '/admin/hoondok/ai-daily/{content_id}/image-prompt';
+};
+
+export type AdminAiDailyImagePromptAdminHoondokAiDailyContentIdImagePromptGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyImagePromptAdminHoondokAiDailyContentIdImagePromptGetError = AdminAiDailyImagePromptAdminHoondokAiDailyContentIdImagePromptGetErrors[keyof AdminAiDailyImagePromptAdminHoondokAiDailyContentIdImagePromptGetErrors];
+
+export type AdminAiDailyImagePromptAdminHoondokAiDailyContentIdImagePromptGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiDailyImagePrompt;
+};
+
+export type AdminAiDailyImagePromptAdminHoondokAiDailyContentIdImagePromptGetResponse = AdminAiDailyImagePromptAdminHoondokAiDailyContentIdImagePromptGetResponses[keyof AdminAiDailyImagePromptAdminHoondokAiDailyContentIdImagePromptGetResponses];
+
+export type AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostData = {
+    body: BodyAdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPost;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/ai-daily/{content_id}/images';
+};
+
+export type AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostError = AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostErrors[keyof AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostErrors];
+
+export type AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: AiDailyResponse;
+};
+
+export type AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostResponse = AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostResponses[keyof AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostResponses];
+
+export type AdminAiDailyImageDeleteAdminHoondokAiDailyContentIdImagesImageIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+        /**
+         * Image Id
+         */
+        image_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/ai-daily/{content_id}/images/{image_id}';
+};
+
+export type AdminAiDailyImageDeleteAdminHoondokAiDailyContentIdImagesImageIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyImageDeleteAdminHoondokAiDailyContentIdImagesImageIdDeleteError = AdminAiDailyImageDeleteAdminHoondokAiDailyContentIdImagesImageIdDeleteErrors[keyof AdminAiDailyImageDeleteAdminHoondokAiDailyContentIdImagesImageIdDeleteErrors];
+
+export type AdminAiDailyImageDeleteAdminHoondokAiDailyContentIdImagesImageIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiDailyResponse;
+};
+
+export type AdminAiDailyImageDeleteAdminHoondokAiDailyContentIdImagesImageIdDeleteResponse = AdminAiDailyImageDeleteAdminHoondokAiDailyContentIdImagesImageIdDeleteResponses[keyof AdminAiDailyImageDeleteAdminHoondokAiDailyContentIdImagesImageIdDeleteResponses];
+
+export type AdminAiDailyImageAdminHoondokAiDailyContentIdImagesImageIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+        /**
+         * Image Id
+         */
+        image_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/ai-daily/{content_id}/images/{image_id}';
+};
+
+export type AdminAiDailyImageAdminHoondokAiDailyContentIdImagesImageIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyImageAdminHoondokAiDailyContentIdImagesImageIdGetError = AdminAiDailyImageAdminHoondokAiDailyContentIdImagesImageIdGetErrors[keyof AdminAiDailyImageAdminHoondokAiDailyContentIdImagesImageIdGetErrors];
+
+export type AdminAiDailyImageAdminHoondokAiDailyContentIdImagesImageIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchData = {
+    body: AiDailyImageUpdate;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+        /**
+         * Image Id
+         */
+        image_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/ai-daily/{content_id}/images/{image_id}';
+};
+
+export type AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchError = AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchErrors[keyof AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchErrors];
+
+export type AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiDailyResponse;
+};
+
+export type AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchResponse = AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchResponses[keyof AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchResponses];
+
 export type AdminAiDailyPublishAdminHoondokAiDailyContentIdPublishPostData = {
     body: AiDailyPublish;
     path: {
@@ -9067,6 +9394,38 @@ export type AiDailyTodayHoondokAiDailyTodayGetResponses = {
 };
 
 export type AiDailyTodayHoondokAiDailyTodayGetResponse = AiDailyTodayHoondokAiDailyTodayGetResponses[keyof AiDailyTodayHoondokAiDailyTodayGetResponses];
+
+export type AiDailyImageHoondokAiDailyContentIdImagesImageIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Content Id
+         */
+        content_id: string;
+        /**
+         * Image Id
+         */
+        image_id: string;
+    };
+    query?: never;
+    url: '/hoondok/ai-daily/{content_id}/images/{image_id}';
+};
+
+export type AiDailyImageHoondokAiDailyContentIdImagesImageIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AiDailyImageHoondokAiDailyContentIdImagesImageIdGetError = AiDailyImageHoondokAiDailyContentIdImagesImageIdGetErrors[keyof AiDailyImageHoondokAiDailyContentIdImagesImageIdGetErrors];
+
+export type AiDailyImageHoondokAiDailyContentIdImagesImageIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type ListSummariesHoondokAiSummariesGetData = {
     body?: never;

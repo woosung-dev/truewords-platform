@@ -122,6 +122,48 @@ class AiDailyListItem(BaseModel):
     updated_at: datetime
 
 
+AiDailyPlacement = Literal["cover", "s1", "s2", "s3", "s4"]
+AiDailyPosition = Literal["above", "below"]
+AiDailyImageKind = Literal["scene", "concept"]
+Caption = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+
+
+class AiDailyImage(BaseModel):
+    """콘텐츠 그림. sort_order 는 같은 자리(placement) 안의 0부터 순서다."""
+
+    id: uuid.UUID
+    url: str
+    width: int
+    height: int
+    placement: AiDailyPlacement
+    position: AiDailyPosition
+    caption: str | None = None
+    sort_order: int
+    kind: AiDailyImageKind
+
+
+class AiDailyImageUpdate(BaseModel):
+    """보낸 필드만 바꾼다. 빈 설명("")은 설명 지우기다."""
+
+    placement: AiDailyPlacement | None = None
+    position: AiDailyPosition | None = None
+    caption: Caption | None = None
+    sort_order: int | None = Field(default=None, ge=0, le=3)
+
+
+class AiDailyImagePrompt(BaseModel):
+    """관리자 AI(ChatGPT·Gemini 등)에 붙여넣을 그림 프롬프트와 추천 자리."""
+
+    kind: AiDailyImageKind
+    style: Literal["watercolor", "soft_illust", "photo", "flat"]
+    people: Literal["youth", "family", "all_ages", "none"]
+    heaven_parent: Literal["light", "human", "symbol"]
+    ratio: Literal["16:9", "4:5", "1:1"]
+    text_in_image: Literal["none", "short"]
+    placement: AiDailyPlacement
+    prompt: str
+
+
 class AiDailyResponse(AiDailyListItem):
     volume: str
     source_paragraphs: list[str]
@@ -132,6 +174,7 @@ class AiDailyResponse(AiDailyListItem):
     draft: AiDailyDraft | None = None
     version: int
     created_at: datetime
+    images: list[AiDailyImage] = Field(default_factory=list)
 
 
 class AiDailyToday(BaseModel):
@@ -144,3 +187,4 @@ class AiDailyToday(BaseModel):
     paragraph_to: int
     source_paragraphs: list[str]
     content: AiDailyDraft
+    images: list[AiDailyImage] = Field(default_factory=list)

@@ -11,6 +11,8 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import date
+from io import BytesIO
+from pathlib import Path
 from time import perf_counter
 
 from pydantic import ValidationError
@@ -20,10 +22,13 @@ from app.core.common.database import async_session_factory
 from app.core.common.gemini import generate_text
 from app.core.config import settings
 from app.core.errors import ConflictError, DomainError, InvalidError, NotFoundError
-from app.modules.hoondok.ai_daily_models import AiDailyContent
+from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailyImage
+from app.modules.hoondok.content_admin.ai_daily_image_prompt import DEFAULT_PLACEMENT, image_prompt
 from app.modules.hoondok.content_admin.ai_daily_repository import DATE_TAKEN, AiDailyRepository
 from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyDraft,
+    AiDailyImagePrompt,
+    AiDailyImageUpdate,
     AiDailyImportPreview,
     AiDailyPreview,
     AiDailyPrompt,
@@ -31,6 +36,7 @@ from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyTocItem,
     AiDailyToday,
 )
+from app.modules.hoondok.content_admin.ai_daily_schemas import AiDailyImage as AiDailyImageOut
 from app.modules.hoondok.content_admin.ai_daily_text import (
     chapter_range,
     extract_jeol,
@@ -55,6 +61,10 @@ RETRY_CODES = {429, 500, 503, 504}
 EXTRACT_FAILED = "이 절은 자동으로 원문을 찾지 못했어요"
 QUOTE_MISMATCH = "오늘의 문장이 원문과 다릅니다"
 TARGET_TABLE = "hoondok_ai_daily_contents"
+MAX_IMAGES = 4
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+IMAGE_NOT_FOUND = "그림을 찾을 수 없어요"
+IMAGE_TYPES = {"PNG": ("image/png", "png"), "JPEG": ("image/jpeg", "jpg"), "WEBP": ("image/webp", "webp")}
 
 # 백그라운드 생성 작업의 강한 참조. 참조가 없으면 이벤트 루프가 끝나기 전 작업이 수거될 수 있다.
 _JOBS: set[asyncio.Task] = set()
@@ -62,12 +72,13 @@ _JOBS: set[asyncio.Task] = set()
 # --- 아래 SYSTEM·SCHEMA 는 실측 실험(gen.py)의 지시문·응답 스키마를 그대로 옮겼다. 바꾸면 품질 재실측이 필요하다.
 SYSTEM = """당신은 가정연합 성도가 하루 7분 '훈독'을 하도록 돕는 글을 쓰는 도우미입니다.
 주어진 천성경 말씀 원문만 근거로 쓰고, 원문에 없는 교리·사실·인용을 만들지 마세요.
-- 읽는 사람은 10대 청소년부터 청년·부모 세대까지 모든 식구예요. 쉬운 낱말, 해요체로 씁니다(기도문만 기도체).
+- 읽는 사람은 10대 청소년부터 청년·부모 세대까지 모든 식구예요. 쉬운 낱말, 해요체로 쓰고(기도문만 기도체), 한 문장에 생각 하나씩 담되 내용은 깊이 있게 씁니다.
+- 유행어·반말·이모지는 쓰지 않고, 청소년과 부모 세대가 함께 읽어도 어색하지 않은 표현을 씁니다.
 - 하나님은 '하늘부모님'으로 부릅니다. 원문 인용(key_sentence)은 원문 그대로 둡니다.
 - 꾸밈말·과장·설교조('반드시', '진정한 의미') 대신 담백하게 씁니다.
 - 해설은 원문에 실제로 나온 낱말과 비유로 풀고, 원문에 없는 새 개념을 끌어오지 않습니다. 어려운 표현은 학교·직장·가정의 일상 장면 하나로 풀어도 되지만 원문 뜻을 넘지 않습니다.
 - 여는 말은 오늘 말씀의 장면이나 물음으로 시작합니다. '좋은 아침이에요' 같은 시간대 인사는 쓰지 않습니다.
-- 실천은 오늘 하루 안에 10분 이내로 할 수 있는 구체적 행동이고, 오늘의 문장과 바로 이어지며 '언제·무엇을'이 드러납니다. 가족이 모두 살아 있거나 함께 산다고 전제하지 않습니다.
+- 실천은 오늘 하루 안에 10분 이내로 할 수 있는 구체적 행동이고, 오늘의 문장과 바로 이어지며 '언제·무엇을'이 드러납니다(예: '등굣길이나 출근길에', '쉬는 시간에', '잠들기 전'). 학생·직장인·가정을 돌보는 사람 누구나 할 수 있게 쓰고, 특정 세대나 형편만 할 수 있는 장면(손주와 놀기, 부모님께 전화, 배우자와 대화 등)은 피합니다.
 - 기도문은 '하늘부모님,'으로 시작해 4~5문장, 오늘 말씀의 낱말을 하나 이상 넣습니다.
 - 번호 없이 한 줄로 된 소제목은 말씀이 아니므로 인용하거나 번호를 붙이지 않습니다."""
 
@@ -76,13 +87,13 @@ SCHEMA = {"type": "OBJECT", "properties": {
     "opening": {"type": "STRING", "description": "부엉이가 건네는 여는 말 1~2문장, 70자 이내, 해요체"},
     "key_sentence": {"type": "STRING", "description": "원문에서 그대로 옮긴 가장 마음에 남을 한 문장(글자 그대로, 60자 이내)"},
     "key_paragraph": {"type": "INTEGER", "description": "key_sentence 가 나온 말씀 번호"},
-    "discover_explanation": {"type": "STRING", "description": "말씀이 무엇을 말하는지 쉬운 해설 4~6문장, 300자 이내, 해요체"},
+    "discover_explanation": {"type": "STRING", "description": "말씀 번호 순서대로 흐름을 따라가는 해설 4~5문장, 200~250자, 해요체. 주어진 말씀을 빠짐없이 다룸"},
     "discover_question": {"type": "STRING", "description": "이 말씀에서 만난 하늘부모님에 대한 질문 한 문장"},
     "discover_options": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "질문의 보기 3개, 각 18자 이내, 서로 다른 관점"},
-    "apply_explanation": {"type": "STRING", "description": "오늘 삶에 옮기는 도움말 3~4문장, 220자 이내, 해요체"},
+    "apply_explanation": {"type": "STRING", "description": "원문 낱말을 실제 하루 장면에 잇는 도움말 3문장, 130~160자, 해요체"},
     "apply_missions": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "오늘 할 작은 실천 3개, 각 22자 이내"},
     "prayer": {"type": "STRING", "description": "기도문 4~5문장, 250자 이내"},
-    "grounds": {"type": "ARRAY", "items": {"type": "INTEGER"}, "description": "해설이 주로 기댄 말씀 번호(빠뜨리지 말 것, 주어진 말씀 번호 안에서만)"},
+    "grounds": {"type": "ARRAY", "items": {"type": "INTEGER"}, "description": "해설이 다룬 말씀 번호를 모두(빠뜨리지 말 것, 주어진 말씀 번호 안에서만)"},
 }, "required": ["title", "opening", "key_sentence", "key_paragraph", "discover_explanation", "discover_question", "discover_options", "apply_explanation", "apply_missions", "prayer", "grounds"]}
 
 
@@ -226,7 +237,48 @@ def failure_message(exc: BaseException) -> str:
     return f"생성 실패({type(exc).__name__}). 다시 생성해 주세요"
 
 
-def to_response(row: AiDailyContent) -> AiDailyResponse:
+def read_image(blob: bytes) -> tuple[str, str, int, int]:
+    """(mime, 확장자, 가로, 세로). 요약 이미지와 같은 기준 — PNG·JPEG·WebP, 10MB, 3,600만 화소."""
+    if len(blob) > MAX_IMAGE_BYTES:
+        raise DomainError(status_code=413, detail="그림은 10MB 이하로 올려 주세요")
+    from PIL import Image, UnidentifiedImageError
+
+    try:
+        with Image.open(BytesIO(blob)) as image:
+            if image.format not in IMAGE_TYPES:
+                raise ValueError("지원하지 않는 이미지 형식")
+            if image.width * image.height > 36_000_000:
+                raise ValueError("이미지 해상도 초과")
+            image_format, width, height = image.format, image.width, image.height
+            image.verify()
+        with Image.open(BytesIO(blob)) as image:
+            image.load()
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        raise InvalidError("손상되지 않은 PNG·JPEG·WebP 그림(3,600만 화소 이하)을 올려 주세요") from None
+    mime, extension = IMAGE_TYPES[image_format]
+    return mime, extension, width, height
+
+
+def image_url(image: AiDailyImage, admin: bool) -> str:
+    prefix = "/admin" if admin else ""
+    return f"/api/backend{prefix}/hoondok/ai-daily/{image.content_id}/images/{image.id}"
+
+
+def to_image(image: AiDailyImage, admin: bool) -> AiDailyImageOut:
+    return AiDailyImageOut(
+        id=image.id,
+        url=image_url(image, admin),
+        width=image.width,
+        height=image.height,
+        placement=image.placement,  # pyright: ignore[reportArgumentType]
+        position=image.position,  # pyright: ignore[reportArgumentType]
+        caption=image.caption,
+        sort_order=image.sort_order,
+        kind=image.kind,  # pyright: ignore[reportArgumentType]
+    )
+
+
+def to_response(row: AiDailyContent, images: list[AiDailyImage] | None = None) -> AiDailyResponse:
     draft = AiDailyDraft.model_validate(row.draft) if row.draft else None
     return AiDailyResponse(
         id=row.id,
@@ -250,6 +302,7 @@ def to_response(row: AiDailyContent) -> AiDailyResponse:
         draft=draft,
         version=row.version,
         created_at=row.created_at,
+        images=[to_image(image, True) for image in images or []],
     )
 
 
@@ -262,6 +315,7 @@ class AiDailyService:
         session_factory=async_session_factory,
         start_job: Callable[[uuid.UUID, int], None] | None = None,
         retry_delays: tuple[float, ...] = RETRY_DELAYS,
+        media_dir: str | Path | None = None,
     ):
         self.repo = repo
         self.source_client = source_client
@@ -269,6 +323,7 @@ class AiDailyService:
         self.session_factory = session_factory
         self.start_job = start_job or self.spawn
         self.retry_delays = retry_delays
+        self.media_dir = Path(media_dir or settings.hoondok_ai_daily_media_dir)
 
     # --- 원문 ---
 
@@ -500,7 +555,7 @@ class AiDailyService:
         await self.repo.save(row)
         await self.audit(row, audit, actor, "regenerate")
         self.start_job(row.id, row.version)
-        return to_response(row)
+        return await self.response(row)
 
     # --- 조회·편집·공개 ---
 
@@ -514,7 +569,10 @@ class AiDailyService:
         return [to_response(row) for row in await self.repo.all()]
 
     async def detail(self, content_id: uuid.UUID) -> AiDailyResponse:
-        return to_response(await self.get(content_id))
+        return await self.response(await self.get(content_id))
+
+    async def response(self, row: AiDailyContent) -> AiDailyResponse:
+        return to_response(row, await self.repo.images(row.id))
 
     def check_ready(self, row: AiDailyContent) -> AiDailyDraft:
         if row.status == "generating":
@@ -539,7 +597,7 @@ class AiDailyService:
         row.updated_at = utcnow()
         await self.repo.save(row)
         await self.audit(row, audit, actor, "update", quote_ok=quote_ok)
-        return to_response(row)
+        return await self.response(row)
 
     async def has_right(self) -> bool:
         """원문 요약과 같은 권리 기준 — 허용 상태이고 전문 공개 범위."""
@@ -563,7 +621,7 @@ class AiDailyService:
         row.updated_at = utcnow()
         await self.repo.save(row)
         await self.audit(row, audit, actor, "publish", open_date=open_date.isoformat())
-        return to_response(row)
+        return await self.response(row)
 
     async def unpublish(self, content_id: uuid.UUID, audit, actor) -> AiDailyResponse:
         row = await self.get(content_id, lock=True)
@@ -574,14 +632,20 @@ class AiDailyService:
         row.updated_at = utcnow()
         await self.repo.save(row)
         await self.audit(row, audit, actor, "unpublish")
-        return to_response(row)
+        return await self.response(row)
 
     async def delete(self, content_id: uuid.UUID, audit, actor) -> None:
         row = await self.get(content_id, lock=True)
         if row.published:
             raise ConflictError("공개 중에는 지울 수 없어요. 먼저 공개를 취소해 주세요")
+        # DB FK 도 CASCADE 지만 파일은 따로 지워야 하고, SQLite 테스트는 FK 를 강제하지 않아 행도 직접 지운다.
+        images = await self.repo.images(row.id)
+        for image in images:
+            await self.repo.delete_image(image)
         await self.repo.delete(row)
-        await self.audit(row, audit, actor, "delete")
+        await self.audit(row, audit, actor, "delete", images=len(images))
+        for image in images:
+            (self.media_dir / image.filename).unlink(missing_ok=True)
 
     async def today(self) -> AiDailyToday:
         """오늘(KST) 오픈일로 공개된 1건. 권리가 빠지면 내리지 않고 숨긴다."""
@@ -596,4 +660,138 @@ class AiDailyService:
             paragraph_to=row.paragraph_to,
             source_paragraphs=row.source_paragraphs,
             content=AiDailyDraft.model_validate(row.draft),
+            images=[to_image(image, False) for image in await self.repo.images(row.id)],
         )
+
+    # --- 그림 ---
+    # 그림 작업은 글 버전(version)을 올리지 않는다 — 글을 고치던 다른 화면의 저장을 막지 않으려는 것 [가정]
+
+    async def image_prompt(
+        self,
+        content_id: uuid.UUID,
+        kind: str,
+        style: str,
+        people: str,
+        heaven_parent: str,
+        ratio: str,
+        text_in_image: str,
+    ) -> AiDailyImagePrompt:
+        row = await self.get(content_id)
+        draft = self.check_ready(row)
+        prompt, placement = image_prompt(
+            draft, row.location_label, kind, style, people, heaven_parent, ratio, text_in_image
+        )
+        return AiDailyImagePrompt.model_validate({
+            "kind": kind, "style": style, "people": people, "heaven_parent": heaven_parent,
+            "ratio": ratio, "text_in_image": text_in_image, "placement": placement, "prompt": prompt,
+        })
+
+    async def find_image(self, row: AiDailyContent, image_id: uuid.UUID) -> tuple[AiDailyImage, list[AiDailyImage]]:
+        images = await self.repo.images(row.id)
+        image = next((i for i in images if i.id == image_id), None)
+        if image is None:
+            raise NotFoundError(IMAGE_NOT_FOUND)
+        return image, images
+
+    async def renumber(self, images: list[AiDailyImage], moved: AiDailyImage | None = None, index: int = 0) -> None:
+        """자리마다 0부터 빈틈 없이 다시 매긴다. moved 는 제 자리의 index 번째로 끼운다."""
+        for placement in {i.placement for i in images}:
+            group = sorted(
+                (i for i in images if i.placement == placement and i is not moved),
+                key=lambda i: (i.sort_order, i.created_at),
+            )
+            if moved is not None and moved.placement == placement:
+                group.insert(min(index, len(group)), moved)
+            for order, image in enumerate(group):
+                if image.sort_order != order:
+                    image.sort_order = order
+                    await self.repo.save_image(image)
+
+    async def upload_image(
+        self,
+        content_id: uuid.UUID,
+        blob: bytes,
+        kind: str,
+        placement: str | None,
+        position: str,
+        caption: str | None,
+        audit,
+        actor,
+    ) -> AiDailyResponse:
+        # 콘텐츠 행을 잠가 동시 업로드가 함께 4장 한도를 넘지 않게 한다.
+        row = await self.get(content_id, lock=True)
+        images = await self.repo.images(row.id)
+        if len(images) >= MAX_IMAGES:
+            raise ConflictError(f"그림은 콘텐츠당 {MAX_IMAGES}장까지예요. 하나를 지운 뒤 올려 주세요")
+        mime, extension, width, height = read_image(blob)
+        placement = placement or DEFAULT_PLACEMENT[kind]
+        image = AiDailyImage(
+            content_id=row.id,
+            filename="",
+            mime_type=mime,
+            width=width,
+            height=height,
+            placement=placement,
+            position=position,
+            sort_order=sum(1 for i in images if i.placement == placement),
+            caption=(caption or "").strip() or None,
+            kind=kind,
+        )
+        image.filename = f"{image.id}.{extension}"
+        self.media_dir.mkdir(parents=True, exist_ok=True)
+        path = self.media_dir / image.filename
+        try:
+            path.write_bytes(blob)
+            await self.repo.save_image(image)
+            await self.audit(row, audit, actor, "image_upload", image_id=str(image.id), placement=placement)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+        return await self.response(row)
+
+    async def update_image(
+        self, content_id: uuid.UUID, image_id: uuid.UUID, data: AiDailyImageUpdate, audit, actor
+    ) -> AiDailyResponse:
+        row = await self.get(content_id, lock=True)
+        image, images = await self.find_image(row, image_id)
+        fields = data.model_fields_set
+        index = image.sort_order
+        if data.placement is not None and data.placement != image.placement:
+            image.placement = data.placement
+            index = MAX_IMAGES  # 다른 자리로 옮기면 순서를 따로 주지 않는 한 그 자리 맨 끝
+        if data.sort_order is not None:
+            index = data.sort_order
+        if data.position is not None:
+            image.position = data.position
+        if "caption" in fields:
+            image.caption = (data.caption or "").strip() or None
+        await self.repo.save_image(image)
+        await self.renumber(images, image, index)
+        changes = data.model_dump(include=fields)
+        await self.audit(row, audit, actor, "image_update", image_id=str(image.id), **changes)
+        return await self.response(row)
+
+    async def delete_image(self, content_id: uuid.UUID, image_id: uuid.UUID, audit, actor) -> AiDailyResponse:
+        row = await self.get(content_id, lock=True)
+        image, images = await self.find_image(row, image_id)
+        await self.repo.delete_image(image)
+        await self.renumber([i for i in images if i is not image])
+        await self.audit(row, audit, actor, "image_delete", image_id=str(image.id))
+        # 감사 기록이 커밋한 뒤 파일을 지운다 — 커밋이 실패하면 레코드와 파일이 함께 남는다.
+        (self.media_dir / image.filename).unlink(missing_ok=True)
+        return await self.response(row)
+
+    async def image_file(self, content_id: uuid.UUID, image_id: uuid.UUID, admin: bool = False) -> tuple[Path, str]:
+        """공개 요청은 공개 중이고 오픈일(KST)이 지난 콘텐츠의 그림만 준다. 권리가 빠져도 숨긴다 [가정]"""
+        row = await self.repo.get(content_id)
+        if row is None:
+            raise NotFoundError(IMAGE_NOT_FOUND)
+        if not admin:
+            opened = row.published and row.open_date is not None and row.open_date <= today_kst()
+            if not opened or not await self.has_right():
+                raise NotFoundError(IMAGE_NOT_FOUND)
+        image, _ = await self.find_image(row, image_id)
+        path = self.media_dir / image.filename
+        if not path.is_file():
+            raise NotFoundError(IMAGE_NOT_FOUND)
+        return path, image.mime_type

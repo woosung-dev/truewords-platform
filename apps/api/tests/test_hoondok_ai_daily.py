@@ -149,7 +149,13 @@ async def factory(tmp_path):
             SQLModel.metadata.create_all,
             tables=[
                 SQLModel.metadata.tables[name]
-                for name in ("content_rights", "volume_sections", "hoondok_ai_daily_contents", "admin_audit_logs")
+                for name in (
+                    "content_rights",
+                    "volume_sections",
+                    "hoondok_ai_daily_contents",
+                    "hoondok_ai_daily_images",
+                    "admin_audit_logs",
+                )
             ],
         )
     sessions = async_sessionmaker(engine, expire_on_commit=False)
@@ -169,7 +175,7 @@ async def factory(tmp_path):
 
 
 @pytest.fixture
-async def api(factory):
+async def api(factory, tmp_path):
     """관리자 인증을 통과시킨 클라이언트와 서비스. 생성 작업은 바로 띄우지 않고 jobs 에 모은다."""
     model = FakeModel(json.dumps(draft(), ensure_ascii=False))
     jobs: list[tuple[uuid.UUID, int]] = []
@@ -181,6 +187,7 @@ async def api(factory):
             session_factory=factory,
             start_job=lambda cid, ver: jobs.append((cid, ver)),
             retry_delays=(0, 0, 0),
+            media_dir=tmp_path / "media",
         )
         app.dependency_overrides[service] = lambda: svc
         app.dependency_overrides[get_current_admin] = lambda: {"user_id": uuid.UUID(int=1)}
@@ -450,6 +457,134 @@ def test_admin_endpoints_require_authentication_and_csrf():
         assert client.patch(f"/admin/hoondok/ai-daily/{uuid.uuid4()}", json={}).status_code == 403
         assert client.post("/admin/hoondok/ai-daily/import", json={}).status_code == 403
         assert client.post("/admin/hoondok/ai-daily/import/check", json={}).status_code == 403
+        assert client.post(f"/admin/hoondok/ai-daily/{uuid.uuid4()}/images", files={}).status_code == 403
     finally:
         app.dependency_overrides.pop(get_current_admin, None)
         app.dependency_overrides.pop(require_admin_gate, None)
+
+
+# --- 그림 ---
+
+
+def png(width=32, height=18, fmt="PNG") -> bytes:
+    from io import BytesIO
+
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.new("RGB", (width, height), (250, 240, 220)).save(buffer, format=fmt)
+    return buffer.getvalue()
+
+
+async def upload(client, content_id, blob=None, name="a.png", mime="image/png", **form):
+    files = {"file": (name, blob if blob is not None else png(), mime)}
+    return await client.post(f"/admin/hoondok/ai-daily/{content_id}/images", files=files, data=form)
+
+
+async def test_image_upload_rules_and_default_placement(api, tmp_path):
+    client, svc, _, jobs, _ = api
+    content_id = await created(client, svc, jobs)
+
+    gif = await upload(client, content_id, png(fmt="GIF"), "a.gif", "image/gif")
+    assert gif.status_code == 422
+    assert (await upload(client, content_id, b"not an image")).status_code == 422
+    big = await upload(client, content_id, b"\0" * (10 * 1024 * 1024 + 1))
+    assert big.status_code == 413
+
+    scene = await upload(client, content_id, kind="scene")
+    assert scene.status_code == 201, scene.text
+    image = scene.json()["images"][0]
+    assert (image["kind"], image["placement"], image["position"], image["sort_order"]) == ("scene", "cover", "above", 0)
+    assert (image["width"], image["height"]) == (32, 18)
+    assert image["url"] == f"/api/backend/admin/hoondok/ai-daily/{content_id}/images/{image['id']}"
+    concept = (await upload(client, content_id, kind="concept", caption=" 퍼즐 ")).json()["images"]
+    assert [(i["placement"], i["caption"]) for i in concept] == [("cover", None), ("s2", "퍼즐")]
+    explicit = (await upload(client, content_id, kind="concept", placement="s4", position="below")).json()["images"]
+    assert ("s4", "below") in [(i["placement"], i["position"]) for i in explicit]
+
+    assert (await upload(client, content_id)).status_code == 201  # 4장째
+    fifth = await upload(client, content_id)
+    assert fifth.status_code == 409 and "4장" in fifth.json()["detail"]
+    assert len(list((tmp_path / "media").iterdir())) == 4
+
+    detail = (await client.get(f"/admin/hoondok/ai-daily/{content_id}")).json()
+    assert len(detail["images"]) == 4
+    admin_file = await client.get(detail["images"][0]["url"].removeprefix("/api/backend"))
+    assert admin_file.status_code == 200 and admin_file.headers["content-type"] == "image/png"
+    assert admin_file.headers["x-content-type-options"] == "nosniff"
+
+
+async def test_image_edit_order_and_delete_removes_file(api, tmp_path):
+    client, svc, _, jobs, _ = api
+    content_id = await created(client, svc, jobs)
+    first = (await upload(client, content_id)).json()["images"][0]["id"]
+    second = (await upload(client, content_id)).json()["images"][1]["id"]
+    version = (await client.get(f"/admin/hoondok/ai-daily/{content_id}")).json()["version"]
+    base = f"/admin/hoondok/ai-daily/{content_id}/images"
+
+    moved = (await client.patch(f"{base}/{second}", json={"sort_order": 0, "caption": "둘째"})).json()
+    assert [(i["id"], i["sort_order"]) for i in moved["images"]] == [(second, 0), (first, 1)]
+    assert moved["version"] == version  # 그림 작업은 글 버전을 올리지 않는다
+    relocated = (await client.patch(f"{base}/{second}", json={"placement": "s3", "position": "below"})).json()
+    by_id = {i["id"]: i for i in relocated["images"]}
+    assert (by_id[second]["placement"], by_id[second]["position"], by_id[second]["caption"]) == ("s3", "below", "둘째")
+    assert by_id[first]["sort_order"] == 0
+    assert (await client.patch(f"{base}/{uuid.uuid4()}", json={"caption": "x"})).status_code == 404
+
+    assert len(list((tmp_path / "media").iterdir())) == 2
+    left = await client.delete(f"{base}/{first}")
+    assert left.status_code == 200 and [i["id"] for i in left.json()["images"]] == [second]
+    assert len(list((tmp_path / "media").iterdir())) == 1
+    # 콘텐츠를 지우면 남은 그림 파일도 지운다
+    assert (await client.delete(f"/admin/hoondok/ai-daily/{content_id}")).status_code == 204
+    assert list((tmp_path / "media").iterdir()) == []
+
+
+async def test_public_image_only_after_publish_and_open_date(api):
+    client, svc, _, jobs, _ = api
+    content_id = await created(client, svc, jobs)
+    image = (await upload(client, content_id)).json()["images"][0]
+    public = f"/hoondok/ai-daily/{content_id}/images/{image['id']}"
+    assert (await client.get(public)).status_code == 404  # 미공개
+
+    base = f"/admin/hoondok/ai-daily/{content_id}"
+    tomorrow = (today_kst() + timedelta(days=1)).isoformat()
+    assert (await client.post(base + "/publish", json={"open_date": tomorrow})).status_code == 200
+    assert (await client.get(public)).status_code == 404  # 오픈일 전
+    assert (await client.post(base + "/unpublish")).status_code == 200
+    assert (await client.post(base + "/publish", json={"open_date": today_kst().isoformat()})).status_code == 200
+    shown = await client.get(public)
+    assert shown.status_code == 200 and shown.headers["cache-control"] == "private, no-store"
+    today = (await client.get("/hoondok/ai-daily/today")).json()
+    assert today["images"][0]["url"] == f"/api/backend{public}"
+    assert (await client.get(f"/hoondok/ai-daily/{uuid.uuid4()}/images/{image['id']}")).status_code == 404
+
+
+async def test_image_prompt_reflects_options(api):
+    client, svc, _, jobs, _ = api
+    content_id = await created(client, svc, jobs)
+    url = f"/admin/hoondok/ai-daily/{content_id}/image-prompt"
+
+    default = (await client.get(url)).json()
+    assert default["placement"] == "cover" and default["kind"] == "scene"
+    prompt = default["prompt"]
+    assert "빛이신 하늘" in prompt and "빛은 어둠을 밝힙니다." in prompt and "'표지' 화면" in prompt
+    assert "부드러운 디지털 일러스트" in prompt and "20~30대 청년" in prompt and "16:9 가로" in prompt
+    assert "따뜻한 빛과 햇살로만" in prompt and "글자·숫자·로고를 넣지 마세요" in prompt
+    assert "실존 인물이나 종교 지도자의 얼굴" in prompt and "폭력·공포" in prompt and "말씀에 없는 장면" in prompt
+
+    params = {
+        "kind": "concept", "style": "watercolor", "people": "family",
+        "heaven_parent": "symbol", "ratio": "4:5", "text_in_image": "short",
+    }
+    concept = (await client.get(url, params=params)).json()
+    assert concept["placement"] == "s2" and "'발견' 화면" in concept["prompt"]
+    for text in ("퍼즐 조각", "수채화", "부부 또는 부모와 아이", "단순한 상징", "4:5 세로", "짧은 한국어 글귀"):
+        assert text in concept["prompt"]
+    # 사람이 없는 그림에서는 하늘부모님도 사람 형상 대신 빛으로
+    alone = (await client.get(url, params={"people": "none", "heaven_parent": "human"})).json()["prompt"]
+    assert "따뜻한 빛과 햇살로만" in alone and "실루엣" not in alone
+    assert (await client.get(url, params={"style": "oil"})).status_code == 422
+
+    pending = await created(client, svc, jobs, run=False)
+    assert (await client.get(f"/admin/hoondok/ai-daily/{pending}/image-prompt")).status_code == 409
