@@ -1,4 +1,4 @@
-# 훈독 API 명세 — `/hoondok/*` · 편성 admin `/admin/hoondok/*`
+# 훈독 API 명세 — `/hoondok/*` · 관리자 `/admin/hoondok/*`
 
 > 추가일: 2026-09-16 (S4, [PLAN-HD-001](../../plans/active/2026-09-17-hoondok-mvp.md) §2)
 > 관련 도메인: [훈독 도메인 명세](../domain/hoondok-entities.md)
@@ -15,13 +15,13 @@
 | `API-HD-003` | POST | `/hoondok/auth/login` (**deprecated**) · POST `/hoondok/auth/logout` · GET `/hoondok/auth/me` | login 없음 / logout·me 는 `hoondok_token` | 2 |
 | `API-HD-004` | GET | `/hoondok/me/summary` | `hoondok_token` | 2 |
 | `API-HD-005` | POST | `/hoondok/missions/{kind}/complete` | `hoondok_token` | 2 |
-| `API-HD-006` | GET | `/admin/hoondok/daily-readings` · GET `/admin/hoondok/daily-readings/{id}` | `admin_token` + `require_admin_gate` | 3 |
-| `API-HD-007` | POST | `/admin/hoondok/daily-readings` | `admin_token` + 게이트 + `X-Requested-With` | 3 |
-| `API-HD-008` | PUT | `/admin/hoondok/daily-readings/{id}` | `admin_token` + 게이트 + `X-Requested-With` | 3 |
+| `API-HD-006` | ~~GET~~ | ~~`/admin/hoondok/daily-readings` · `/admin/hoondok/daily-readings/{id}`~~ — 제거(2026-12-02, `DEC-PWA-030` 후속) | — | 3 |
+| `API-HD-007` | ~~POST~~ | ~~`/admin/hoondok/daily-readings`~~ — 제거(2026-12-02, `DEC-PWA-030` 후속) | — | 3 |
+| `API-HD-008` | ~~PUT~~ | ~~`/admin/hoondok/daily-readings/{id}`~~ — 제거(2026-12-02, `DEC-PWA-030` 후속) | — | 3 |
 | `API-HD-009` | GET · POST · DELETE | `/hoondok/me/jeongseong` | `hoondok_token` (POST·DELETE 는 `X-Requested-With`) | W0-B |
 | `API-HD-010` | GET | `/hoondok/me/history?month=YYYY-MM` | `hoondok_token` | W0-B |
 | `API-HD-011` | DELETE | `/hoondok/auth/me` | `hoondok_token` + `X-Requested-With` | W0-B |
-| `API-HD-012` | GET | `/admin/hoondok/daily-readings/candidates` | `admin_token` + `require_admin_gate` | HD-003 |
+| `API-HD-012` | ~~GET~~ | ~~`/admin/hoondok/daily-readings/candidates`~~ — 제거(2026-12-02, `DEC-PWA-030` 후속) | — | HD-003 |
 | `API-HD-019` | GET | `/hoondok/push/config` | 없음(공개) | HD-006 |
 | `API-HD-020` | GET · PUT | `/hoondok/me/notifications` | `hoondok_token` (PUT 은 `X-Requested-With`) | HD-006 |
 | `API-HD-021` | POST | `/hoondok/me/push` | `hoondok_token` + `X-Requested-With` | HD-006 |
@@ -84,7 +84,7 @@
 - 날짜(`date`)는 `YYYY-MM-DD`, 서버가 KST 로 계산한다. 클라이언트가 날짜를 보내는 파라미터는 없다.
 - 오류 본문은 기존 FastAPI 규약(`{"detail": ...}`)을 따른다. 예외: API-HD-002 의 403 `INVITE_REQUIRED` 는 중앙 핸들러의 `ErrorResponse{ error_code, message, request_id }` 형식이다(SEC-MONO-001 의 `SESSION_FORBIDDEN` 과 같다) — 웹이 CSRF 403 과 `error_code` 로 구분한다. 로그인 수단 오류(API-HD-002 의 410 `PASSWORD_SIGNUP_CLOSED`, API-HD-066·067 의 `OAUTH_PROVIDER_UNAVAILABLE`·`REAUTH_REQUIRED`·`IDENTITY_NOT_FOUND`·`LAST_LOGIN_METHOD`)도 같은 `ErrorResponse` 형식이다.
 - Phase 2 항목은 2026-09-16 sub-PR A(002·003)·B(004·005)에서 확정했다.
-- `API-HD-006~008`·`API-HD-012~013`은 예외로 **관리자 블록**이다: prefix `/admin/hoondok/daily-readings`, tag `admin-hoondok`, `main.py` 에 `_ADMIN_GATE` 로 등록, 라우터 레벨 `verify_csrf`. 훈독 사용자 쿠키(`hoondok_token`)로는 호출할 수 없다. 2026-09-19 Phase 3 sub-PR A 에서 확정.
+- `/admin/hoondok/*`(예: `API-HD-013`)는 예외로 **관리자 블록**이다: `main.py` 에 `_ADMIN_GATE` 로 등록, 상태 변경은 `verify_csrf`. 훈독 사용자 쿠키(`hoondok_token`)로는 호출할 수 없다. 편성 관리자 API(`API-HD-006~008`·`012`)는 2026-12-02 제거했다.
 - `API-HD-019~022` 는 PLAN-HD-006(Web Push)이며 라우터는 `apps/api/app/modules/hoondok/notify/notifications_router.py` 다. `API-HD-021` 의 409 `PUSH_DISABLED` 도 `ErrorResponse` 형식이다.
 - `API-HD-009~011` 은 2026-09-19 PLAN-HD-002 W0-B 에서 확정했다(정성 기간·월 기록·계정 삭제). 모두 `hoondok_token` 이며 상태 변경(POST·DELETE)은 `X-Requested-With` 가 없으면 403.
 
@@ -176,62 +176,10 @@ GET /hoondok/today
 
 ---
 
-## API-HD-006 `GET /admin/hoondok/daily-readings` · `GET /admin/hoondok/daily-readings/{id}` (Phase 3)
+## API-HD-006~008 · API-HD-012 편성 관리자 — 제거
 
-편성 목록·단건. 비개발자 편성자가 `apps/admin` 편성 화면(sub-PR B)에서 쓴다(결정 2026-09-19).
-
-```
-GET /admin/hoondok/daily-readings?from=2026-09-19&to=2026-10-03
-```
-
-| 파라미터 | 기본 | 규칙 |
-|---|---|---|
-| `from` | 서버 KST 오늘 | 시작일(포함) |
-| `to` | `from` + 14일 | 종료일(포함). `to < from` 또는 366일 초과 → 422 |
-
-응답 200: `DailyReadingAdminResponse[]` 날짜 오름차순. 편성 없는 날은 행이 없다(빈 날 표시는 화면이 한다). 관리자 응답은 공개 스키마와 달리 `source_note`·`chunk_id`·`created_at`·`updated_at` 을 포함한다. 단건은 404 `"편성을 찾을 수 없습니다"`.
-
-## API-HD-007 `POST /admin/hoondok/daily-readings` (Phase 3)
-
-본문 `DailyReadingAdminCreate` = `ENT-HD-002` 전 컬럼(id·타임스탬프 제외). `title`·`body`·`speaker`·`work_title` 은 1자 이상, `authority_grade ∈ {O1..O5, R}`, `review_status ∈ {reviewed, unverified, withdrawn}`(기본 `unverified`), `estimated_minutes` 1~60(기본 3). 201 `DailyReadingAdminResponse`. 409 같은 `reading_date`(`"그 날짜에는 이미 편성이 있어요"`) · 422 검증 · 401 쿠키 없음 · 403 게이트 계정 아님 또는 `X-Requested-With` 없음. 감사 로그 `daily_reading.create`.
-
-## API-HD-008 `PUT /admin/hoondok/daily-readings/{id}` (Phase 3)
-
-본문 `DailyReadingAdminUpdate` — 모든 필드 선택, **보낸 필드만** 바꾼다(`exclude_unset`). `updated_at` 은 서버가 갱신한다. **DELETE 는 없다**: 철회는 `review_status=withdrawn` 이며 그날 `GET /hoondok/today` 는 `status=withdrawn`(본문 미노출)이 된다. 404 없음 · 409 `reading_date` 변경이 다른 편성과 충돌 · 422 · 401 · 403(게이트·CSRF). 감사 로그 `daily_reading.update`(변경 필드만).
-
-## API-HD-012 `GET /admin/hoondok/daily-readings/candidates` (PLAN-HD-003)
-
-편성 후보 검색. **추출형(extractive)** 이다 — 말씀 코퍼스에서 원문 청크를 찾아 그대로 돌려주며 **생성 LLM 을 부르지 않는다.** 편성자가 417,579 청크를 훑는 대신 10~20건만 보고 고르게 하는 것이 이 API 의 전부이고, 무엇을 편성할지는 사람이 정한다(결정 5 "대체 생성 없음" 유지).
-
-```
-GET /admin/hoondok/daily-readings/candidates?q=참사랑&sources=B&sources=O&limit=12
-```
-
-| 파라미터 | 기본 | 규칙 |
-|---|---|---|
-| `q` | (필수) | 주제·키워드 1~200자. 공백만이면 422 |
-| `sources` | 전체 | 코퍼스 카테고리 키 반복 지정(`L`·`M`·`N`·`O`·`B`·`P`·`Q`) |
-| `min_len`·`max_len` | 50·300 | 본문 글자 수 범위(1~2000). `min > max` → 422 |
-| `limit` | 12 | 1~30 |
-
-응답 200 `DailyReadingCandidateResponse` — `query` + `candidates[]`. 후보가 없어도 200·빈 배열이다(검색 실패와 구분된다).
-
-| 후보 필드 | 내용 |
-|---|---|
-| `chunk_id` | Qdrant point id. `ENT-HD-002` 의 `chunk_id` 에 그대로 들어가 원문 역추적을 잇는다 |
-| `text` | **코퍼스 원문 그대로.** 서버가 다듬지 않는다 |
-| `char_count`·`score` | 길이와 RRF 점수(편성자 판단용) |
-| `source`·`source_label` | 카테고리 키와 읽기 쉬운 이름 |
-| `work_title` | 권 이름(파일 확장자 제거) |
-| `suggested_title`·`suggested_speaker` | **제안값.** 첫 문장 60자 · 출처 라벨 기반이며 편성자가 폼에서 고친다 |
-
-검색은 기존 `hybrid_search`(dense+sparse RRF)를 재사용한다. 돌아온 결과에서 길이 범위를 벗어나거나, 문장이 끊겼거나(한국어 종결어미 없음), 페이지 인용 조각·파일명이 섞였거나, `chunk_id` 가 없는 것을 버린다 — 판정은 `hoondok/candidates.py`.
-
-화면이 후보를 고르면 등급은 `R`(권리 확인 중)·검수는 `unverified` 로 채워진다. 코퍼스에서 뽑았다는 사실이 출처·권리 확인을 뜻하지 않기 때문이며, web 카드는 이 상태를 "확인되지 않음" 배지로 보여 준다.
-
-오류: 422 검색어 없음·길이 역전 · 401 쿠키 없음 · 403 게이트 계정 아님 · **502 검색 실패**(Qdrant·임베딩 장애를 500 대신 이유 있는 응답으로 낸다). 조회이므로 감사 로그를 남기지 않는다(API-HD-006 과 같다).
-
-> **라우트 순서**: `/candidates` 는 `/{reading_id}` 보다 **먼저** 등록해야 한다. FastAPI 는 등록 순서로 매칭하므로 뒤에 두면 "candidates" 가 UUID 로 파싱돼 422 가 난다. `tests/test_hoondok_candidates.py` 가 고정한다.
+2026-12-02 관리자 훈독 편성 화면과 함께 제거했다. 홈 편성 보드는 `DEC-PWA-030`(2026-11-25)에서 이미 내렸다.
+`daily_readings` 테이블과 공개 `API-HD-001`은 남아 있다. `/read`·read 미션·연속일 skip·푸시 대상이 아직 이 테이블을 읽기 때문이다. 편성 행은 로컬·E2E 시드(`seed_daily_readings.py`)로만 만든다. 후보 추출 순수 로직(`content_admin/candidates.py`)은 정성 본문이 계속 쓴다.
 
 ---
 
@@ -447,6 +395,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-11-04 | 원문 뷰 "AI 설명"도 `POST /hoondok/ask/stream` 으로 옮겨 로그인·하루 횟수에 넣는다. 익명 `POST /chat`·`/chat/stream` 은 그 비용 상한을 우회하므로 관리자 게이트(`require_admin_gate`) 뒤로 닫았다(보안 점검) | 확정 |
 | 2026-11-13 | 구글 로그인 도입(DEC-PWA-028): API-HD-002 가입은 410 `PASSWORD_SIGNUP_CLOSED`, API-HD-003 비밀번호 로그인은 기존 가입자의 구글 연결용 deprecated 임시 경로, `login_methods`·세션 버전 `sv` 추가, API-HD-066(start·callback)·067(수단 해제) 신설. 콜백은 항상 302·GET 은 `state` 로 CSRF 방어, 비밀번호 계정의 연결은 비밀번호 재확인. 초대 코드 게이트는 구글 신규 가입에 적용 | 확정 |
 | 2026-11-14 | API-HD-068 표시 이름 변경 신설. 구글 가입 직후 이름 확인 화면과 설정의 이름 항목이 쓴다. 계약은 추가만(하위 호환) | 확정 |
+| 2026-12-02 | API-HD-006~008·012 제거(관리자 편성 화면과 함께). `daily_readings`·API-HD-001 은 `/read`·연속일·푸시 대체가 정해질 때까지 유지 `[확인 필요]` | 확정 |
 
 ---
 

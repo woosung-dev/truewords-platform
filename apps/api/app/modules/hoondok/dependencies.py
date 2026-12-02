@@ -33,8 +33,6 @@ from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRe
 from app.modules.hoondok.ask.public_questions_service import PublicQuestionAdminService, PublicQuestionService
 from app.modules.hoondok.practice.repository import DailyReadingRepository, JeongseongRepository, MissionLogRepository
 from app.modules.hoondok.practice.service import (
-    DailyReadingAdminService,
-    DailyReadingCandidateService,
     HoondokService,
     JeongseongService,
     MissionService,
@@ -55,17 +53,6 @@ async def get_hoondok_service(
     repo: DailyReadingRepository = Depends(get_hoondok_repository),
 ) -> HoondokService:
     return HoondokService(repo)
-
-
-async def get_daily_reading_admin_service(
-    repo: DailyReadingRepository = Depends(get_hoondok_repository),
-) -> DailyReadingAdminService:
-    return DailyReadingAdminService(repo)
-
-
-async def get_daily_reading_candidate_service() -> DailyReadingCandidateService:
-    """후보 검색은 Qdrant 만 쓴다 — DB 세션이 필요 없어 리포지토리를 받지 않는다."""
-    return DailyReadingCandidateService(get_raw_client())
 
 
 async def get_mission_repository(

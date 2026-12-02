@@ -20,7 +20,6 @@ export default defineConfig({
       testMatch: [
         "admin-flow.spec.ts",
         "data-source-delete.spec.ts",
-        "hoondok-curation.spec.ts",
         "hoondok-rights.spec.ts",
         "hoondok-summaries-admin.spec.ts",
       ],

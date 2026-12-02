@@ -2,7 +2,6 @@ import {
   BarChart3,
   Bookmark,
   Bot,
-  CalendarDays,
   Database,
   LayoutDashboard,
   type LucideIcon,
@@ -35,7 +34,6 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "대시보드", icon: LayoutDashboard, group: "status" },
   { href: "/analytics", label: "검색 분석", icon: BarChart3, group: "status" },
-  { href: "/hoondok", label: "훈독 편성", icon: CalendarDays, group: "hoondok" },
   { href: "/hoondok/cards", label: "오늘의 책갈피", icon: Bookmark, group: "hoondok" },
   { href: "/hoondok/questions", label: "추천 질문 고르기", icon: MessageCircleQuestionMark, group: "hoondok" },
   { href: "/hoondok/summaries", label: "말씀 AI 요약", icon: ScrollText, group: "hoondok" },
@@ -58,7 +56,7 @@ export function navItemByHref(href: string): NavItem | undefined {
   return NAV_ITEMS.find((item) => item.href === href);
 }
 
-/** 가장 긴 href 접두사(세그먼트 경계)가 활성 메뉴다. /hoondok/cards 에서 "훈독 편성"이 켜지면 안 된다. */
+/** 가장 긴 href 접두사(세그먼트 경계)가 활성 메뉴다. /hoondok/summaries/new 에서 "말씀 AI 요약"이 켜진다. */
 export function findActiveNavItem(pathname: string): NavItem | undefined {
   let best: NavItem | undefined;
   for (const item of NAV_ITEMS) {
