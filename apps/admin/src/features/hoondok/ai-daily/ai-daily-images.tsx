@@ -1,9 +1,9 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ImagePlus, Trash2 } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,6 +72,8 @@ export function AiDailyImages({ item, disabled }: { item: AiDailyResponse; disab
   const prompt = useQuery({
     queryKey: ["ai-daily", "image-prompt", item.id, options],
     queryFn: () => aiDailyAPI.imagePrompt(item.id, options),
+    // 선택을 바꾸는 동안 이전 프롬프트를 보여 준다(칸이 "불러오는 중…"으로 깜빡이지 않게)
+    placeholderData: keepPreviousData,
   });
 
   function applied(next: AiDailyResponse, message: string) {
@@ -116,8 +118,14 @@ export function AiDailyImages({ item, disabled }: { item: AiDailyResponse; disab
     } catch {
       setCopied("failed");
     }
-    setTimeout(() => setCopied(null), 2000);
   }
+
+  // 연달아 눌러도 마지막 복사 기준 2초 뒤에 문구를 되돌리고, 화면을 떠나면 타이머를 지운다
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
   return (
     <Group title="그림">

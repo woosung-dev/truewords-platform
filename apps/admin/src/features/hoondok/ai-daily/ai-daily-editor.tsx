@@ -39,7 +39,7 @@ export function AiDailyEditor({ id }: { id: string }) {
     setFormKey(key);
     setForm(item.draft ?? null);
   }
-  const [openDate, setOpenDate] = useState(kstTodayIso());
+  const [openDate, setOpenDate] = useState(kstTodayIso);
   const [confirm, setConfirm] = useState<"regenerate" | "delete" | null>(null);
   const [error, setError] = useState("");
 
