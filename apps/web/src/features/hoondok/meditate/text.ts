@@ -11,12 +11,12 @@ export const STEP_TITLES = [
 ] as const;
 export const STEP_DESC = [
   "",
-  "말씀을 천천히 읽기",
+  "말씀에 밑줄 긋기",
   "하늘부모님의 뜻 찾기",
   "작은 실천 하나 고르기",
   "기도문 읽고 마음 남기기",
 ] as const;
-export const STEP_MINUTES = ["", "약 2분", "약 2분", "약 2분", "약 1분"] as const;
+export const STEP_MINUTES = ["", "2분", "2분", "2분", "1분"] as const;
 export const KNUM = ["", "한", "두", "세", "네"] as const;
 
 // 원문 단락 문자열을 화면용 절(번호 · 문장들 · 끝 출처)로 나눈다. 단락은 "1 본문 … (135-347, 85.12.16, p. 23)" 꼴이다.

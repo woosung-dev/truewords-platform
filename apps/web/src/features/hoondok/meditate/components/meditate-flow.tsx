@@ -1,22 +1,39 @@
 "use client";
 
 // /meditate — 네 단계 훈독. 표지(처음·이어하기) → 새김 → 발견 → 적용 → 기도 → 마침. 단계는 이 화면의 상태이고 주소에 싣지 않는다.
-// 진행·고른 답·적은 글은 이 기기에만 둔다(progress.ts). 화면 상태가 원본이고 저장은 바뀔 때마다 덮어쓴다 — 저장이 막혀도 화면은 이어진다.
+// 진행·밑줄·고른 답·적은 글은 이 기기에만 둔다(progress.ts). 화면 상태가 원본이고 저장은 바뀔 때마다 덮어쓴다 — 저장이 막혀도 화면은 이어진다.
 // 화면이 바뀌면 맨 위로 올리고 새 제목(h2)으로 포커스를 옮긴다. 앱 셸이 h1 을 그리므로 제목은 h2 다.
+// 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 배경음·훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
+import { BellIcon } from "@phosphor-icons/react/dist/ssr/Bell";
+import { BookOpenIcon } from "@phosphor-icons/react/dist/ssr/BookOpen";
+import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
+import { HandsPrayingIcon } from "@phosphor-icons/react/dist/ssr/HandsPraying";
+import { HouseIcon } from "@phosphor-icons/react/dist/ssr/House";
 import { LockIcon } from "@phosphor-icons/react/dist/ssr/Lock";
 import { ShareIcon } from "@phosphor-icons/react/dist/ssr/Share";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr/WarningCircle";
+import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import Link from "next/link";
-import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
-import { PathTop } from "@/features/hoondok/path/components/path-top";
-import { ChoiceRadioGroup } from "@/features/hoondok/personal/components/choice-row";
 import type { AiDailyToday } from "../api";
 import {
   closeAt,
   completeStep,
   freshProgress,
   hasProgress,
+  jumpTo,
   nextFrom,
   OWN_CHOICE,
   type Progress,
@@ -28,6 +45,7 @@ import {
   type Step,
   skipStep,
   start,
+  toggleMark,
   writeProgress,
 } from "../progress";
 import {
@@ -41,9 +59,10 @@ import {
   STEP_NAMES,
   STEP_TITLES,
   stampLabel,
+  type Verse,
 } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
-import { MeditateWordSheet, Verses } from "./meditate-word";
+import { MeditateWordSheet, markSentence, ReWordButton, Verses } from "./meditate-word";
 
 type Screen = "cover" | Step | "done";
 const LINE_MAX = 500;
@@ -53,7 +72,7 @@ export function MeditateFlow() {
   if (today.isPending) {
     return (
       <Frame>
-        <div className="path-skel" aria-busy="true">
+        <div className="path-skel md-pad" aria-busy="true">
           <span className="wd-skel wd-skel--head" aria-hidden="true" />
           <span className="wd-skel path-skel__choice" aria-hidden="true" />
           <span className="wd-skel path-skel__choice" aria-hidden="true" />
@@ -65,12 +84,15 @@ export function MeditateFlow() {
   if (today.isError) {
     return (
       <Frame>
-        <div className="path-alert md-alert" role="alert">
-          <WarningCircleIcon size={20} aria-hidden="true" />
-          <span className="path-alert__tx">오늘 훈독을 불러오지 못했어요.</span>
-          <HoondokButton variant="line" isSmall className="path-alert__retry" onClick={() => today.refetch()}>
-            다시 시도
-          </HoondokButton>
+        <CloseBar />
+        <div className="md-pad">
+          <div className="path-alert md-alert" role="alert">
+            <WarningCircleIcon size={20} aria-hidden="true" />
+            <span className="path-alert__tx">오늘 훈독을 불러오지 못했어요.</span>
+            <HoondokButton variant="line" isSmall className="path-alert__retry" onClick={() => today.refetch()}>
+              다시 시도
+            </HoondokButton>
+          </div>
         </div>
       </Frame>
     );
@@ -78,6 +100,7 @@ export function MeditateFlow() {
   if (!today.data) {
     return (
       <Frame>
+        <CloseBar />
         <div className="empty md-empty">
           <HoondokMascot pose="rest" size={96} />
           <h2 className="empty__title">오늘은 쉬는 날이에요</h2>
@@ -92,28 +115,32 @@ export function MeditateFlow() {
   return <Flow key={today.data.id} content={today.data} />;
 }
 
-function Frame({ children, top }: { children: ReactNode; top?: ReactNode }) {
+function Frame({ children }: { children: ReactNode }) {
+  return <section className="col col--read md">{children}</section>;
+}
+
+/** 표지·마침의 머리: 닫기(X)만 둔다 */
+function CloseBar() {
   return (
-    <section className="col col--read path md">
-      {top ?? (
-        <PathTop left={{ label: "닫기", href: "/" }} center={<span className="path-top__t">네 단계 훈독</span>} />
-      )}
-      {children}
-    </section>
+    <header className="md-appbar">
+      <Link className="md-ibtn" href="/" aria-label="닫기">
+        <XIcon size={24} aria-hidden="true" />
+      </Link>
+    </header>
   );
 }
 
 function Title({
   titleRef,
-  id,
+  className,
   children,
 }: {
   titleRef: RefObject<HTMLHeadingElement | null>;
-  id?: string;
+  className: string;
   children: ReactNode;
 }) {
   return (
-    <h2 className="md-title" id={id} tabIndex={-1} ref={titleRef}>
+    <h2 className={className} tabIndex={-1} ref={titleRef}>
       {children}
     </h2>
   );
@@ -150,16 +177,25 @@ function Flow({ content }: { content: AiDailyToday }) {
   }
 
   const toStep = (next: Progress): Screen => (next.finished ? "done" : next.at === 0 ? "cover" : next.at);
+  const onToggleMark = (key: string) => save(toggleMark(progress, key));
   const openSheet = () => setIsSheetOpen(true);
   const sheet = isSheetOpen && (
-    <MeditateWordSheet content={content} verses={verses} onClose={() => setIsSheetOpen(false)} />
+    <MeditateWordSheet
+      content={content}
+      verses={verses}
+      marks={progress.marks}
+      onToggle={onToggleMark}
+      onClose={() => setIsSheetOpen(false)}
+    />
   );
 
   if (screen === "cover") {
     return (
       <Frame>
+        <CloseBar />
         <Cover
           content={content}
+          verses={verses}
           progress={progress}
           titleRef={titleRef}
           onStart={(short) => go(start(progress, short), 1)}
@@ -174,8 +210,10 @@ function Flow({ content }: { content: AiDailyToday }) {
   if (screen === "done") {
     return (
       <Frame>
+        <CloseBar />
         <Done
           content={content}
+          verses={verses}
           progress={progress}
           titleRef={titleRef}
           onOpenWord={openSheet}
@@ -189,89 +227,138 @@ function Flow({ content }: { content: AiDailyToday }) {
   const step = screen;
   const next = nextFrom(progress, step);
   const prev = prevFrom(progress, step);
-  const top = (
-    <PathTop
-      left={{ label: "닫기", onClick: () => go(closeAt(progress, step), "cover") }}
-      center={<Trail progress={progress} step={step} />}
-      right={
-        step < 4
-          ? { label: "건너뛰기", onClick: () => go(skipStep(progress, step), toStep(skipStep(progress, step))) }
-          : null
-      }
-    />
-  );
 
   return (
-    <Frame top={top}>
-      <p className="md-kicker">
-        {STEP_NAMES[step]} · {step}/4
-      </p>
-      <Title titleRef={titleRef}>{STEP_TITLES[step]}</Title>
-      {step === 1 && <StepWord content={content} verses={verses} />}
-      {step === 2 && (
-        <StepChoose
-          kind="find"
-          content={content}
-          progress={progress}
-          isSaved={isSaved}
-          onChange={save}
-          onOpenWord={openSheet}
-        />
-      )}
-      {step === 3 && (
-        <StepChoose
-          kind="act"
-          content={content}
-          progress={progress}
-          isSaved={isSaved}
-          onChange={save}
-          onOpenWord={openSheet}
-        />
-      )}
-      {step === 4 && <StepPray content={content} progress={progress} onChange={save} onOpenWord={openSheet} />}
-      <div className="onb-bar md-bar">
-        <div className="md-bar__row">
-          <HoondokButton
-            variant="line"
-            onClick={() => (prev ? go({ ...progress, at: prev }, prev) : go(progress, "cover"))}
+    <Frame>
+      <div className="md-stage-top">
+        <div className="md-stage-top__row">
+          <button
+            type="button"
+            className="md-ibtn"
+            aria-label="닫고 나중에 이어하기"
+            onClick={() => go(closeAt(progress, step), "cover")}
           >
-            이전
-          </HoondokButton>
-          <HoondokButton
-            onClick={() => {
-              const done = completeStep(progress, step);
-              go(done, toStep(done));
-            }}
-          >
-            {next && step < 4 ? `다음 · ${STEP_NAMES[next]}` : "훈독 마치기"}
-          </HoondokButton>
+            <XIcon size={24} aria-hidden="true" />
+          </button>
+          <span className="md-stage-top__n">
+            {STEP_NAMES[step]} · <span className="md-num">{step}/4</span>
+          </span>
+          {step < 4 ? (
+            <button
+              type="button"
+              className="md-text-btn"
+              onClick={() => {
+                const skipped = skipStep(progress, step);
+                go(skipped, toStep(skipped));
+              }}
+            >
+              건너뛰기
+            </button>
+          ) : (
+            <span className="md-spacer" aria-hidden="true" />
+          )}
         </div>
+        <Trail progress={progress} step={step} onJump={(to) => go(jumpTo(progress, step, to), to)} />
+      </div>
+      <div className="md-stage">
+        <Title titleRef={titleRef} className="md-stage__h">
+          {STEP_TITLES[step]}
+        </Title>
+        {step === 1 && <StepWord content={content} verses={verses} marks={progress.marks} onToggle={onToggleMark} />}
+        {step === 2 && (
+          <StepChoose
+            kind="find"
+            content={content}
+            progress={progress}
+            isSaved={isSaved}
+            onChange={save}
+            onOpenWord={openSheet}
+          />
+        )}
+        {step === 3 && (
+          <StepChoose
+            kind="act"
+            content={content}
+            progress={progress}
+            isSaved={isSaved}
+            onChange={save}
+            onOpenWord={openSheet}
+          />
+        )}
+        {step === 4 && <StepPray content={content} progress={progress} onChange={save} onOpenWord={openSheet} />}
+      </div>
+      <div className="md-bar">
+        <HoondokButton
+          variant="line"
+          onClick={() => (prev ? go({ ...progress, at: prev }, prev) : go(progress, "cover"))}
+        >
+          이전
+        </HoondokButton>
+        <HoondokButton
+          onClick={() => {
+            const done = completeStep(progress, step);
+            go(done, toStep(done));
+          }}
+        >
+          {next && step < 4 ? `다음 · ${STEP_NAMES[next]}` : "훈독 마치기"}
+        </HoondokButton>
       </div>
       {sheet}
     </Frame>
   );
 }
 
-/** 단계 머리의 네 점. 색만으로 알리지 않게 현재 단계는 aria-current, 화면 읽기에는 단계 이름이 읽힌다 */
-function Trail({ progress, step }: { progress: Progress; step: Step }) {
+const nodeState = (progress: Progress, s: Step, step: Step) =>
+  s === step ? "now" : progress.skipped.includes(s) ? "skip" : progress.completed.includes(s) ? "done" : "todo";
+
+const NODE_SUFFIX = { now: ", 지금", skip: ", 건너뜀", done: ", 마침", todo: "" } as const;
+
+/** 단계 머리의 가로 오솔길. 점을 누르면 그 단계로 옮기고, 부엉이가 지금 단계로 걸어간다(전역 reduced-motion 규칙이 끈다) */
+function Trail({ progress, step, onJump }: { progress: Progress; step: Step; onJump: (to: Step) => void }) {
+  const owlLeft = `${12.5 + 25 * (step - 1)}%`;
   return (
-    <ol className="md-trail" aria-label="네 단계">
-      {STEP_NUMBERS.map((s) => {
-        const state =
-          s === step ? "now" : progress.skipped.includes(s) ? "skip" : progress.completed.includes(s) ? "done" : "todo";
-        return (
-          <li key={s} className="md-trail__node" data-s={state} aria-current={s === step ? "step" : undefined}>
-            <span className="md-trail__dot" aria-hidden="true" />
-            <span className="md-trail__name">{STEP_NAMES[s]}</span>
-          </li>
-        );
-      })}
-    </ol>
+    <div className="md-trail">
+      <span className="md-trail__line" aria-hidden="true" />
+      <span className="md-trail__fill" style={{ width: `${25 * (step - 1)}%` }} aria-hidden="true" />
+      <div className="md-trail__nodes">
+        {STEP_NUMBERS.map((s) => {
+          const state = nodeState(progress, s, step);
+          return (
+            <button
+              key={s}
+              type="button"
+              className="md-tnode"
+              data-s={state}
+              aria-label={`${s}단계 ${STEP_NAMES[s]}${NODE_SUFFIX[state]}`}
+              aria-current={state === "now" ? "step" : undefined}
+              onClick={() => s !== step && onJump(s)}
+            >
+              <span className="md-tnode__dot">
+                {state === "done" && <CheckIcon size={16} weight="bold" aria-hidden="true" />}
+              </span>
+              <span className="md-tnode__lab">{STEP_NAMES[s]}</span>
+            </button>
+          );
+        })}
+      </div>
+      <span className="md-trail__owl" style={{ left: owlLeft }}>
+        <HoondokMascot pose="focus" size={38} motion="none" />
+      </span>
+    </div>
   );
+}
+
+function choiceText(progress: Progress, content: AiDailyToday, kind: "find" | "act"): string | null {
+  const choice = progress.choice[kind];
+  if (choice === null) return null;
+  if (choice === OWN_CHOICE) return progress.lines[kind].trim() || null;
+  const options = kind === "find" ? content.content.discover_options : content.content.apply_missions;
+  return options[choice] ?? null;
 }
 
 function Cover({
   content,
+  verses,
   progress,
   titleRef,
   onStart,
@@ -280,6 +367,7 @@ function Cover({
   onRestart,
 }: {
   content: AiDailyToday;
+  verses: Verse[];
   progress: Progress;
   titleRef: RefObject<HTMLHeadingElement | null>;
   onStart: (short: boolean) => void;
@@ -291,117 +379,162 @@ function Cover({
   const at = progress.at === 0 ? 1 : progress.at;
   const { content: draft } = content;
 
-  function tag(s: Step): string {
-    if (isResume && s === at) return "여기서 멈춤";
-    if (progress.skipped.includes(s)) return progress.short && (s === 2 || s === 3) ? "짧게 하기에서 빠짐" : "건너뜀";
-    if (progress.completed.includes(s)) return "마침";
+  function state(s: Step): "skip" | "done" | "now" | "todo" {
+    if (!isResume) return "todo";
+    if (s === at) return "now";
+    if (progress.skipped.includes(s)) return "skip";
+    if (progress.completed.includes(s)) return "done";
+    return "todo";
+  }
+
+  function tag(s: Step, st: ReturnType<typeof state>): string {
+    if (st === "skip") return progress.short && (s === 2 || s === 3) ? "짧게 하기에서 빠짐" : "건너뜀";
+    if (st === "now") return "여기서 멈춤";
+    if (st === "done") return "마침";
     return STEP_MINUTES[s];
   }
 
+  function trace(s: Step, st: ReturnType<typeof state>): ReactNode {
+    if (!isResume || (st !== "done" && st !== "now")) return null;
+    if (s === 1) {
+      const sentences = progress.marks.map((key) => markSentence(verses, key)).filter((t): t is string => Boolean(t));
+      if (sentences.length === 0) return null;
+      return (
+        <div className="md-trace">
+          <small>남긴 밑줄 {sentences.length}개</small>
+          <mark>{sentences[0]}</mark>
+          {sentences.length > 1 && ` 외 ${sentences.length - 1}개`}
+        </div>
+      );
+    }
+    if (s === 2 || s === 3) {
+      const kind = s === 2 ? "find" : "act";
+      if (progress.choice[kind] === null) return null;
+      const own = s === 2 ? "내 말로 적기로 했어요" : "내 실천을 적기로 했어요";
+      return (
+        <div className="md-trace">
+          <small>{s === 2 ? "고른 답" : "고른 실천"}</small>
+          {choiceText(progress, content, kind) ?? own}
+        </div>
+      );
+    }
+    return null;
+  }
+
   return (
-    <>
-      <p className="md-meta">
+    <div className="md-cover">
+      <Title titleRef={titleRef} className="md-cover__t">
+        {draft.title}
+      </Title>
+      <p className="md-cover__m">
         {openDateLabel(content.open_date)} · {rangeLabel(content)} · {progress.short ? "짧게 약 3분" : "네 단계 약 7분"}
       </p>
-      <Title titleRef={titleRef}>{draft.title}</Title>
-      {draft.opening && (
-        // 여는 글은 앱의 안내 문장으로 둔다. 부엉이를 옆에 두면 말하는 것처럼 보여 여기에는 두지 않는다
-        <div className="md-guide">
-          <p className="md-guide__tx">{draft.opening}</p>
+      {(isResume || draft.opening) && (
+        <div className="md-owl-say">
+          <HoondokMascot pose="reading" size={60} />
+          <p className="md-bubble">
+            {isResume ? (
+              <>
+                <b>{STEP_NAMES[at]}</b>에서 멈췄어요. 그은 밑줄과 고른 답은 그대로 있어요. 그 자리부터 이어 걸어요.
+              </>
+            ) : (
+              draft.opening
+            )}
+          </p>
         </div>
       )}
-      <ol className="md-path">
-        {STEP_NUMBERS.map((s) => (
-          <li
-            key={s}
-            className="md-path__step"
-            data-s={
-              isResume && s === at
-                ? "now"
-                : progress.skipped.includes(s)
-                  ? "skip"
-                  : progress.completed.includes(s)
-                    ? "done"
-                    : "todo"
-            }
-          >
-            <span className="md-path__num" aria-hidden="true">
-              {s}
-            </span>
-            <span className="md-path__bd">
-              <span className="md-path__name">{STEP_NAMES[s]}</span>
-              <span className="md-path__desc">{STEP_DESC[s]}</span>
-            </span>
-            <span className="md-path__tag">{tag(s)}</span>
-          </li>
-        ))}
+      <ol className="md-path" aria-label="훈독 네 단계">
+        {STEP_NUMBERS.map((s) => {
+          const st = state(s);
+          return (
+            <li key={s} className="md-path__st" data-s={st}>
+              <span className="md-path__dot" aria-hidden="true">
+                {st === "done" ? <CheckIcon size={20} weight="bold" /> : s}
+              </span>
+              <div className="md-path__bd">
+                <div className="md-path__name">
+                  {STEP_NAMES[s]}
+                  <span>{tag(s, st)}</span>
+                </div>
+                <p className="md-path__desc">{STEP_DESC[s]}</p>
+                {trace(s, st)}
+              </div>
+            </li>
+          );
+        })}
       </ol>
-      {isResume && (
-        <>
-          <Traces content={content} progress={progress} />
-          <p className="md-resume">
-            <b>{STEP_NAMES[at]}</b>에서 멈췄어요. 고른 답과 적은 글은 그대로 있어요.
-          </p>
-        </>
-      )}
-      <div className="onb-bar md-bar">
+      <div className="md-cover__go">
         {isResume ? (
           <>
             <HoondokButton onClick={onResume}>{STEP_NAMES[at]}부터 이어하기</HoondokButton>
             {at < 4 && (
-              <HoondokButton variant="line" onClick={onPrayOnly}>
-                기도만 하고 마치기 · 약 1분
-              </HoondokButton>
+              <button type="button" className="md-alt" onClick={onPrayOnly}>
+                <b>기도만 하고 마치기</b> · 약 1분
+              </button>
             )}
-            <HoondokButton variant="ghost" onClick={onRestart}>
-              처음부터
-            </HoondokButton>
           </>
         ) : (
           <>
             <HoondokButton onClick={() => onStart(false)}>네 단계로 시작 · 약 7분</HoondokButton>
-            <HoondokButton variant="line" onClick={() => onStart(true)}>
-              짧게 하기 · 새김과 기도만, 약 3분
-            </HoondokButton>
+            <button type="button" className="md-alt" onClick={() => onStart(true)}>
+              <b>짧게 하기</b> · 새김과 기도만, 약 3분
+            </button>
           </>
         )}
+        <div className="md-tools">
+          {isResume ? (
+            <button type="button" onClick={onRestart}>
+              <ArrowCounterClockwiseIcon size={24} aria-hidden="true" />
+              처음부터
+            </button>
+          ) : (
+            // 알림 시각은 알림 화면이 갖는다. 표지에는 시각을 싣지 않는다([가정])
+            <Link href="/notifications">
+              <BellIcon size={24} aria-hidden="true" />
+              알림
+            </Link>
+          )}
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 
-/** 이어하기 표지에 남긴 흔적: 고른 답 · 고른 실천 */
-function Traces({ content, progress }: { content: AiDailyToday; progress: Progress }) {
-  const { discover_options: findOptions, apply_missions: actOptions } = content.content;
-  const label = (choice: number | null, options: readonly string[], own: string) =>
-    choice === null ? null : choice === OWN_CHOICE ? own : (options[choice] ?? null);
-  const find = label(progress.choice.find, findOptions, "내 말로 적기로 했어요");
-  const act = label(progress.choice.act, actOptions, "내 실천을 적기로 했어요");
-  if (!find && !act) return null;
-  return (
-    <dl className="md-traces">
-      {find && (
-        <div className="md-trace">
-          <dt>고른 답</dt>
-          <dd>{find}</dd>
-        </div>
-      )}
-      {act && (
-        <div className="md-trace">
-          <dt>고른 실천</dt>
-          <dd>{act}</dd>
-        </div>
-      )}
-    </dl>
-  );
-}
-
-function StepWord({ content, verses }: { content: AiDailyToday; verses: ReturnType<typeof parseVerses> }) {
+function StepWord({
+  content,
+  verses,
+  marks,
+  onToggle,
+}: {
+  content: AiDailyToday;
+  verses: Verse[];
+  marks: string[];
+  onToggle: (key: string) => void;
+}) {
   return (
     <>
-      <p className="md-lead">소리 내어 천천히 읽어요. 굵은 문장이 오늘 마음에 새길 말씀이에요.</p>
-      <Verses verses={verses} />
-      <p className="md-src">{content.location_label}</p>
+      <div className="md-guide" role="status" aria-live="polite">
+        <HoondokMascot pose="focus" size={44} />
+        <p>
+          {marks.length > 0 ? (
+            <>
+              밑줄 <b>{marks.length}개</b>를 그었어요. 마지막에 이 문장으로 책갈피 카드를 만들어요.
+            </>
+          ) : (
+            <>
+              마음에 닿는 문장을 누르면 밑줄이 그어져요. <b>고른 문장은 책갈피 카드</b>가 돼요.
+            </>
+          )}
+        </p>
+      </div>
+      <article className="md-word" aria-label="오늘의 말씀 원문">
+        <div className="md-word__head">
+          <span className="md-word__src">{rangeLabel(content)}</span>
+          <span className="badge">원문</span>
+        </div>
+        <Verses verses={verses} marks={marks} onToggle={onToggle} />
+        <p className="md-word__loc">{content.location_label}</p>
+      </article>
     </>
   );
 }
@@ -409,22 +542,27 @@ function StepWord({ content, verses }: { content: AiDailyToday; verses: ReturnTy
 function Explain({
   label,
   note,
+  pose,
   images,
   body,
   grounds,
 }: {
   label: string;
   note?: string;
+  pose: "search";
   images?: AiDailyToday["images"];
   body: string;
   grounds?: number[];
 }) {
   return (
     <div className="md-ai">
-      <p className="md-ai__label">
-        {label}
-        {note && <span className="md-ai__note">{note}</span>}
-      </p>
+      <div className="md-ai__lab">
+        <HoondokMascot pose={pose} size={32} />
+        <span>
+          {label}
+          {note && <small>{note}</small>}
+        </span>
+      </div>
       {images?.map((image) => (
         <figure key={image.id} className="md-fig">
           {/* 관리자가 올린 그림을 원본 크기 그대로 보인다(next/image 최적화 경로를 거치지 않는다) */}
@@ -441,35 +579,82 @@ function Explain({
         </figure>
       ))}
       <p className="md-ai__body">{body}</p>
-      {grounds && grounds.length > 0 && <p className="md-ai__src">근거 말씀 {grounds.join("·")}</p>}
+      {grounds && grounds.length > 0 && (
+        <div className="md-ai__src">
+          <BookOpenIcon size={20} aria-hidden="true" />
+          <span>근거 {grounds.join("·")}단락</span>
+        </div>
+      )}
     </div>
-  );
-}
-
-function ReReadButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" className="md-reread" onClick={onClick}>
-      말씀 다시 보기
-    </button>
   );
 }
 
 const CHOOSE_TEXT = {
   find: {
     label: "해설",
-    hint: "하나만 고르면 돼요",
     own: "내 말로 적을래요",
     lineLabel: "한 줄 더 적어 볼까요",
     placeholder: "그래서 나는…",
   },
   act: {
     label: "적용 도움말",
-    hint: "하나만 고르면 돼요",
     own: "내 실천을 적을래요",
     lineLabel: "누구에게, 언제?",
     placeholder: "예: 점심에 어머니께 전화",
   },
 } as const;
+
+/** 보기 하나만 고르는 라디오 묶음. 화살표로 옮기면 바로 고른다(WAI 라디오 패턴) */
+function Options({
+  labelledBy,
+  label,
+  options,
+  ownIndex,
+  value,
+  onChange,
+}: {
+  labelledBy?: string;
+  label?: string;
+  options: readonly string[];
+  ownIndex?: number;
+  value: number | null;
+  onChange: (index: number) => void;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const focusIndex = value ?? 0;
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const delta = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    const nextIndex = (index + delta + options.length) % options.length;
+    onChange(nextIndex);
+    refs.current[nextIndex]?.focus();
+  }
+
+  return (
+    <div className="md-opts" role="radiogroup" aria-labelledby={labelledBy} aria-label={label}>
+      {options.map((option, index) => (
+        <button
+          key={`${index}-${option}`}
+          ref={(node) => {
+            refs.current[index] = node;
+          }}
+          type="button"
+          role="radio"
+          aria-checked={value === index}
+          tabIndex={index === focusIndex ? 0 : -1}
+          className={index === ownIndex ? "md-opt md-opt--own" : "md-opt"}
+          onClick={() => onChange(index)}
+          onKeyDown={(event) => onKeyDown(event, index)}
+        >
+          <span className="md-opt__r" aria-hidden="true" />
+          {option}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function StepChoose({
   kind,
@@ -491,53 +676,59 @@ function StepChoose({
   const text = CHOOSE_TEXT[kind];
   const draft = content.content;
   const isFind = kind === "find";
-  const options = [...(isFind ? draft.discover_options : draft.apply_missions), text.own].map((label, index) => ({
-    id: String(index),
-    label,
-    description: "",
-  }));
+  const options = [...(isFind ? draft.discover_options : draft.apply_missions), text.own];
   const choice = progress.choice[kind];
   const line = progress.lines[kind];
 
   return (
     <>
-      <ReReadButton onClick={onOpenWord} />
+      <ReWordButton onClick={onOpenWord} />
       <Explain
         label={text.label}
+        pose="search"
         images={imagesFor(content.images, isFind ? "s2" : "s3")}
         body={isFind ? draft.discover_explanation : draft.apply_explanation}
         grounds={isFind ? draft.grounds : undefined}
       />
-      <h3 className="md-q" id={questionId}>
-        {isFind ? draft.discover_question : "오늘 해 볼 작은 실천을 하나 골라요"}
-      </h3>
-      <p className="md-hint">{text.hint}</p>
-      <ChoiceRadioGroup
-        className="onb-choices md-opts"
-        labelledBy={questionId}
-        options={options}
-        value={choice === null ? null : String(choice)}
-        onChange={(id) =>
-          onChange({ ...progress, choice: { ...progress.choice, [kind]: id === null ? null : Number(id) } })
-        }
-      />
-      <label className="md-line__label" htmlFor={lineId}>
-        {text.lineLabel} <span>안 적어도 돼요</span>
-      </label>
-      <textarea
-        id={lineId}
-        className="md-line"
-        rows={3}
-        maxLength={LINE_MAX}
-        placeholder={text.placeholder}
-        value={line}
-        onChange={(event) => onChange({ ...progress, lines: { ...progress.lines, [kind]: event.target.value } })}
-      />
-      {line.trim() !== "" && (
-        <p className="md-saved" role="status">
-          {isSaved ? "이 기기에 저장했어요" : "이 기기에 저장하지 못했어요. 화면을 닫으면 사라져요"}
-        </p>
-      )}
+      <div className="md-q">
+        <h3 className="md-q__h" id={questionId}>
+          {isFind ? draft.discover_question : "오늘 해 볼 작은 실천을 하나 골라요"}
+        </h3>
+        {isFind && <p className="md-q__by">하나만 고르면 돼요</p>}
+        <Options
+          labelledBy={questionId}
+          options={options}
+          ownIndex={OWN_CHOICE}
+          value={choice}
+          onChange={(index) => onChange({ ...progress, choice: { ...progress.choice, [kind]: index } })}
+        />
+        {(choice !== null || line !== "") && (
+          <div className="md-line">
+            <label className="md-line__lab" htmlFor={lineId}>
+              {text.lineLabel} <span>안 적어도 돼요</span>
+            </label>
+            <textarea
+              id={lineId}
+              maxLength={LINE_MAX}
+              placeholder={text.placeholder}
+              value={line}
+              onChange={(event) =>
+                onChange({ ...progress, lines: { ...progress.lines, [kind]: event.target.value } })
+              }
+            />
+            <p className="md-saved" role="status">
+              {line.trim() !== "" &&
+                (isSaved ? (
+                  <>
+                    <CheckIcon size={16} weight="bold" aria-hidden="true" />이 기기에 저장했어요
+                  </>
+                ) : (
+                  "이 기기에 저장하지 못했어요. 화면을 닫으면 사라져요"
+                ))}
+            </p>
+          </div>
+        )}
+      </div>
     </>
   );
 }
@@ -555,18 +746,19 @@ function StepPray({
 }) {
   return (
     <>
-      <ReReadButton onClick={onOpenWord} />
-      <Explain label="기도문" note="내 말로 바꿔 드려도 좋아요" body={content.content.prayer} />
+      <ReWordButton onClick={onOpenWord} />
+      <Explain label="기도문" note="내 말로 바꿔 드려도 좋아요" pose="search" body={content.content.prayer} />
       <button
         type="button"
         className="md-prayed"
         aria-pressed={progress.prayed}
         onClick={() => onChange({ ...progress, prayed: !progress.prayed })}
       >
+        <HandsPrayingIcon size={24} aria-hidden="true" />
         {progress.prayed ? "기도했어요 · 남겼어요" : "기도했어요"}
       </button>
       <p className="md-private">
-        <LockIcon size={16} aria-hidden="true" />
+        <LockIcon size={20} aria-hidden="true" />
         고른 답과 적은 글은 이 기기에만 남아요. 서버로 보내지 않아요.
       </p>
     </>
@@ -577,25 +769,37 @@ type ShareState = "idle" | "copied" | "failed";
 
 function Done({
   content,
+  verses,
   progress,
   titleRef,
   onOpenWord,
   onRestart,
 }: {
   content: AiDailyToday;
+  verses: Verse[];
   progress: Progress;
   titleRef: RefObject<HTMLHeadingElement | null>;
   onOpenWord: () => void;
   onRestart: () => void;
 }) {
   const [shareState, setShareState] = useState<ShareState>("idle");
+  // 카드 문장·다짐 켬은 이 화면에서만 고른다(저장하지 않는다 [가정])
+  const [pick, setPick] = useState(0);
+  const [isVowOn, setIsVowOn] = useState(false);
+  const vowId = useId();
   const count = progress.completed.length;
-  const skipped = progress.skipped.map((s) => STEP_NAMES[s]);
-  const { key_sentence: sentence } = content.content;
+  const skipped = STEP_NUMBERS.filter((s) => !progress.completed.includes(s)).map((s) => STEP_NAMES[s]);
+  const marked = progress.marks.map((key) => markSentence(verses, key)).filter((t): t is string => Boolean(t));
+  const sentences = marked.length > 0 ? marked : [content.content.key_sentence];
+  const sentence = sentences[Math.min(pick, sentences.length - 1)];
+  const act = progress.completed.includes(3) ? choiceText(progress, content, "act") : null;
+  const vow = isVowOn && act ? act : null;
 
   async function share() {
-    // 나누는 것은 말씀 문장과 출처뿐이다. 고른 답·적은 글은 싣지 않는다
-    const text = `${sentence}\n— ${content.location_label}`;
+    // 나누는 것은 카드에 실린 말씀 문장·출처와, 사용자가 켠 경우에만 오늘의 다짐이다. 적은 글·고른 답은 싣지 않는다
+    const text = [sentence, `— ${content.location_label}`, vow ? `오늘의 다짐 · ${vow}` : null]
+      .filter(Boolean)
+      .join("\n");
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ text });
@@ -614,45 +818,97 @@ function Done({
 
   return (
     <div className="md-done">
-      <HoondokMascot pose="welcome" size={72} />
-      <Title titleRef={titleRef}>
-        {count >= 4 ? "네 단계를 모두 걸었어요" : `네 단계 중 ${KNUM[count]} 단계를 걸었어요`}
-      </Title>
+      <div className="md-done__top">
+        <HoondokMascot pose="heart" size={80} />
+        <div>
+          <Title titleRef={titleRef} className="md-done__h">
+            {count >= 4 ? "네 단계를 모두 걸었어요" : `네 단계 중 ${KNUM[count]} 단계를 걸었어요`}
+          </Title>
+          <p className="md-done__s">오늘 말씀을 마음에 담았어요. 부엉이도 함께 기뻐해요.</p>
+        </div>
+      </div>
       <ol className="md-mini" aria-label="오늘 걸은 단계">
-        {STEP_NUMBERS.map((s) => (
-          <li key={s} className="md-mini__step" data-s={progress.completed.includes(s) ? "done" : "skip"}>
-            {progress.completed.includes(s) ? STEP_NAMES[s] : `${STEP_NAMES[s]} · 건너뜀`}
-          </li>
-        ))}
+        {STEP_NUMBERS.map((s) => {
+          const isDone = progress.completed.includes(s);
+          return (
+            <li key={s} data-s={isDone ? "done" : "skip"}>
+              {isDone ? STEP_NAMES[s] : `${STEP_NAMES[s]} · 건너뜀`}
+            </li>
+          );
+        })}
       </ol>
       {skipped.length > 0 && <p className="md-skipnote">건너뛴 단계: {skipped.join(", ")}</p>}
-      <figure className="md-bm">
-        <p className="md-bm__date">{stampLabel(content.open_date)} · 오늘 훈독</p>
-        <blockquote className="md-bm__q">{sentence}</blockquote>
-        <figcaption className="md-bm__src">{content.location_label}</figcaption>
+
+      <figure className="md-bm" aria-label="책갈피 카드 미리보기">
+        <span className="md-bm__tassel" aria-hidden="true" />
+        <div className="md-bm__plate">
+          <span className="md-bm__date">{stampLabel(content.open_date)} · 오늘 훈독</span>
+          <blockquote className="md-bm__q">{sentence}</blockquote>
+          <figcaption className="md-bm__src">{content.location_label}</figcaption>
+          {vow && <span className="md-bm__vow">오늘의 다짐 · {vow}</span>}
+          <span className="md-bm__foot">
+            훈독
+            <HoondokMascot pose="welcome" size={30} motion="none" />
+          </span>
+        </div>
       </figure>
-      <HoondokButton onClick={share}>
-        <ShareIcon size={18} aria-hidden="true" />
-        문장 나누기
-      </HoondokButton>
-      <p className="md-saved" role="status">
-        {shareState === "copied"
-          ? "문장을 복사했어요"
-          : shareState === "failed"
-            ? "복사하지 못했어요. 문장을 길게 눌러 복사해 주세요"
-            : ""}
-      </p>
-      <div className="md-links">
-        <button type="button" className="md-reread" onClick={onOpenWord}>
-          오늘 말씀 다시 보기
-        </button>
-        <button type="button" className="md-reread" onClick={onRestart}>
-          처음부터 다시
-        </button>
-        <Link className="md-reread" href="/">
-          홈으로
-        </Link>
+
+      <div className="md-pick">
+        <h3 className="md-pick__h">
+          카드에 넣을 문장{" "}
+          <span>{marked.length > 0 ? "· 내가 그은 밑줄" : "· 밑줄이 없어 오늘의 책갈피 문장을 넣었어요"}</span>
+        </h3>
+        <Options label="카드에 넣을 문장" options={sentences} value={Math.min(pick, sentences.length - 1)} onChange={setPick} />
+        <div className="md-vow">
+          <span id={vowId}>
+            오늘의 다짐도 넣기
+            <small>
+              {act ?? (progress.completed.includes(3) ? "고른 실천이 없어요" : "적용을 건너뛰어 넣을 다짐이 없어요")}
+            </small>
+          </span>
+          <button
+            type="button"
+            className="md-switch"
+            role="switch"
+            aria-checked={Boolean(vow)}
+            aria-labelledby={vowId}
+            disabled={!act}
+            onClick={() => setIsVowOn((on) => !on)}
+          />
+        </div>
       </div>
+
+      <div className="md-share">
+        <HoondokButton variant="line" onClick={share}>
+          <ShareIcon size={24} aria-hidden="true" />
+          보내기
+        </HoondokButton>
+        <p className="md-saved" role="status">
+          {shareState === "copied"
+            ? "문장을 복사했어요"
+            : shareState === "failed"
+              ? "복사하지 못했어요. 문장을 길게 눌러 복사해 주세요"
+              : ""}
+        </p>
+      </div>
+
+      <nav className="md-links" aria-label="더 보기">
+        <button type="button" onClick={onOpenWord}>
+          <BookOpenIcon size={24} aria-hidden="true" />
+          오늘 말씀 다시 보기
+          <CaretRightIcon size={20} aria-hidden="true" />
+        </button>
+        <button type="button" onClick={onRestart}>
+          <ArrowCounterClockwiseIcon size={24} aria-hidden="true" />
+          처음부터 다시
+          <CaretRightIcon size={20} aria-hidden="true" />
+        </button>
+        <Link href="/">
+          <HouseIcon size={24} aria-hidden="true" />
+          홈으로
+          <CaretRightIcon size={20} aria-hidden="true" />
+        </Link>
+      </nav>
     </div>
   );
 }

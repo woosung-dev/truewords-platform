@@ -233,3 +233,15 @@ export function toggleMark(progress: Progress, key: string): Progress {
     : [...progress.marks, key].slice(0, MARK_MAX);
   return { ...progress, marks };
 }
+
+/** 머리 오솔길의 단계를 눌러 옮긴다. 앞으로 건너뛰면 지나친 단계는 답이 있으면 한 것·없으면 건너뜀(확정 시안 동작) */
+export function jumpTo(progress: Progress, from: Step, to: Step): Progress {
+  let next = { ...progress, at: to, skipped: without(progress.skipped, to) };
+  for (let step = from; step < to; step += 1) {
+    if (!isStep(step) || next.completed.includes(step)) continue;
+    next = hasAnswer(next, step)
+      ? { ...next, completed: withStep(next.completed, step), skipped: without(next.skipped, step) }
+      : { ...next, skipped: withStep(next.skipped, step) };
+  }
+  return next;
+}
