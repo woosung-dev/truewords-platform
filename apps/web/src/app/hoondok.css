@@ -1100,18 +1100,6 @@
     border-color: var(--line);
   }
 
-  .form__switch {
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
-    text-align: center;
-    margin: 0;
-  }
-  .form__switch button {
-    color: var(--accent-strong);
-    font-weight: 600;
-    text-decoration: underline;
-    min-height: 44px;
-  }
   .onb-eyebrow {
     font-size: var(--fs-xs);
     font-weight: 600;
