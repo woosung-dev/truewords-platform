@@ -23,6 +23,10 @@ vi.mock("@/features/hoondok/ai-daily/api", async (importOriginal) => {
       prompt: vi.fn(),
       checkExternal: vi.fn(),
       importExternal: vi.fn(),
+      imagePrompt: vi.fn(),
+      uploadImage: vi.fn(),
+      updateImage: vi.fn(),
+      removeImage: vi.fn(),
     },
   };
 });
@@ -44,6 +48,7 @@ const item: AiDailyResponse = {
   generated_at: "2026-12-02T01:00:00Z",
   created_at: "2026-12-02T00:59:00Z",
   updated_at: "2026-12-02T01:00:00Z",
+  images: [],
   draft: {
     title: "빛이신 하늘",
     opening: "여는 말",
@@ -86,7 +91,56 @@ describe("AI 훈독 콘텐츠 상태 배지", () => {
 });
 
 describe("AI 훈독 콘텐츠 편집", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(aiDailyAPI.imagePrompt).mockImplementation(async (_id, options) => ({
+      ...options,
+      placement: options.kind === "concept" ? "s2" : "cover",
+      prompt: `프롬프트 ${options.kind} ${options.style}`,
+    }));
+  });
+
+  it("그림 옵션으로 프롬프트를 만들고, 올린 그림의 자리를 바꾸며, 4장이면 더 올리지 못한다", async () => {
+    vi.mocked(aiDailyAPI.get).mockResolvedValue(item);
+    renderEditor();
+    await screen.findByLabelText("그림 프롬프트");
+    await waitFor(() => expect(screen.getByLabelText("그림 프롬프트")).toHaveValue("프롬프트 scene soft_illust"));
+
+    fireEvent.change(screen.getByLabelText("그림 종류"), { target: { value: "concept" } });
+    await waitFor(() => expect(screen.getByLabelText("그림 프롬프트")).toHaveValue("프롬프트 concept soft_illust"));
+    expect(screen.getByText(/'발견' 화면에 먼저 놓여요/)).toBeInTheDocument();
+
+    const image = {
+      id: "i1",
+      url: "/api/backend/admin/hoondok/ai-daily/c1/images/i1",
+      width: 1600,
+      height: 900,
+      placement: "s2" as const,
+      position: "above" as const,
+      caption: null,
+      sort_order: 0,
+      kind: "concept" as const,
+    };
+    vi.mocked(aiDailyAPI.uploadImage).mockResolvedValueOnce({ ...item, images: [image] });
+    const file = new File(["png"], "a.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("그림 파일 고르기"), { target: { files: [file] } });
+    await waitFor(() => expect(aiDailyAPI.uploadImage).toHaveBeenCalledWith("c1", file, "concept"));
+    expect(await screen.findByLabelText("놓을 화면")).toHaveValue("s2");
+
+    vi.mocked(aiDailyAPI.updateImage).mockResolvedValueOnce({
+      ...item,
+      images: Array.from({ length: 4 }, (_, i) => ({
+        ...image,
+        id: `i${i}`,
+        placement: "cover" as const,
+        sort_order: i,
+      })),
+    });
+    fireEvent.change(screen.getByLabelText("놓을 화면"), { target: { value: "cover" } });
+    await waitFor(() => expect(aiDailyAPI.updateImage).toHaveBeenCalledWith("c1", "i1", { placement: "cover" }));
+    expect(await screen.findByText(/그림은 4장까지예요/)).toBeInTheDocument();
+    expect(screen.getByLabelText("그림 파일 고르기")).toBeDisabled();
+  });
 
   it("같은 생성 결과를 다시 받아도 편집 중인 글을 덮지 않는다", async () => {
     vi.mocked(aiDailyAPI.get).mockResolvedValue(item);

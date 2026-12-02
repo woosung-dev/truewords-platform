@@ -1,6 +1,9 @@
 import type {
   AiDailyCreate,
   AiDailyDraft,
+  AiDailyImage,
+  AiDailyImagePrompt,
+  AiDailyImageUpdate,
   AiDailyImport,
   AiDailyImportCheck,
   AiDailyImportPreview,
@@ -13,7 +16,21 @@ import type {
 import type { StatusTone } from "@/components/status-badge";
 import { fetchAPI } from "@/lib/api";
 
-export type { AiDailyDraft, AiDailyImportPreview, AiDailyListItem, AiDailyResponse, AiDailyTocItem };
+export type {
+  AiDailyDraft,
+  AiDailyImage,
+  AiDailyImagePrompt,
+  AiDailyImportPreview,
+  AiDailyListItem,
+  AiDailyResponse,
+  AiDailyTocItem,
+};
+
+/** 그림 프롬프트 옵션 — 키 이름이 서버 쿼리 이름과 같다. */
+export type ImagePromptOptions = Pick<
+  AiDailyImagePrompt,
+  "kind" | "style" | "people" | "heaven_parent" | "ratio" | "text_in_image"
+>;
 
 const BASE = "/admin/hoondok/ai-daily";
 const json = (method: string, body?: unknown) => ({
@@ -40,6 +57,18 @@ export const aiDailyAPI = {
     fetchAPI<AiDailyResponse>(`${BASE}/${id}/publish`, json("POST", { open_date: openDate })),
   unpublish: (id: string) => fetchAPI<AiDailyResponse>(`${BASE}/${id}/unpublish`, json("POST")),
   remove: (id: string) => fetchAPI<void>(`${BASE}/${id}`, json("DELETE")),
+  imagePrompt: (id: string, options: ImagePromptOptions) =>
+    fetchAPI<AiDailyImagePrompt>(`${BASE}/${id}/image-prompt?${new URLSearchParams(options)}`),
+  uploadImage: (id: string, file: File, kind: AiDailyImage["kind"]) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("kind", kind);
+    return fetchAPI<AiDailyResponse>(`${BASE}/${id}/images`, { method: "POST", body: form });
+  },
+  updateImage: (id: string, imageId: string, data: AiDailyImageUpdate) =>
+    fetchAPI<AiDailyResponse>(`${BASE}/${id}/images/${imageId}`, json("PATCH", data)),
+  removeImage: (id: string, imageId: string) =>
+    fetchAPI<AiDailyResponse>(`${BASE}/${id}/images/${imageId}`, json("DELETE")),
 };
 
 type StatusFields = Pick<AiDailyListItem, "status" | "published" | "open_date">;

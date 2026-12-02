@@ -13,6 +13,7 @@ import { loadErrorMessage, mutationErrorMessage } from "@/features/hoondok/api-e
 import { kstTodayIso } from "@/features/hoondok/dates";
 import { ApiError } from "@/lib/api";
 import { DraftFields, Group, SourcePanel } from "./ai-daily-fields";
+import { AiDailyImages } from "./ai-daily-images";
 import { type AiDailyDraft, type AiDailyResponse, aiDailyAPI, sourceLabel, statusBadge } from "./api";
 
 function errorText(err: unknown, fallback: string): string {
@@ -162,6 +163,8 @@ export function AiDailyEditor({ id }: { id: string }) {
           ) : (
             item.status !== "generating" && <p className="text-sm text-muted-foreground">아직 만든 글이 없어요.</p>
           )}
+
+          {item.draft && <AiDailyImages item={item} disabled={locked} />}
 
           <Group title="공개">
             {item.published ? (
