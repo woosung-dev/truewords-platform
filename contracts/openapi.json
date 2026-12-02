@@ -245,21 +245,10 @@
           },
           "placement": {
             "enum": [
-              "cover",
-              "s1",
               "s2",
-              "s3",
-              "s4"
+              "s3"
             ],
             "title": "Placement",
-            "type": "string"
-          },
-          "position": {
-            "enum": [
-              "above",
-              "below"
-            ],
-            "title": "Position",
             "type": "string"
           },
           "sort_order": {
@@ -281,7 +270,6 @@
           "width",
           "height",
           "placement",
-          "position",
           "sort_order",
           "kind"
         ],
@@ -320,11 +308,8 @@
           },
           "placement": {
             "enum": [
-              "cover",
-              "s1",
               "s2",
-              "s3",
-              "s4"
+              "s3"
             ],
             "title": "Placement",
             "type": "string"
@@ -393,11 +378,8 @@
             "anyOf": [
               {
                 "enum": [
-                  "cover",
-                  "s1",
                   "s2",
-                  "s3",
-                  "s4"
+                  "s3"
                 ],
                 "type": "string"
               },
@@ -406,21 +388,6 @@
               }
             ],
             "title": "Placement"
-          },
-          "position": {
-            "anyOf": [
-              {
-                "enum": [
-                  "above",
-                  "below"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Position"
           },
           "sort_order": {
             "anyOf": [
@@ -1209,11 +1176,8 @@
             "anyOf": [
               {
                 "enum": [
-                  "cover",
-                  "s1",
                   "s2",
-                  "s3",
-                  "s4"
+                  "s3"
                 ],
                 "type": "string"
               },
@@ -1222,15 +1186,6 @@
               }
             ],
             "title": "Placement"
-          },
-          "position": {
-            "default": "above",
-            "enum": [
-              "above",
-              "below"
-            ],
-            "title": "Position",
-            "type": "string"
           }
         },
         "required": [
@@ -12958,7 +12913,7 @@
     },
     "/admin/hoondok/ai-daily/{content_id}/images": {
       "post": {
-        "description": "그림 1장(PNG·JPEG·WebP, 10MB) 올리기. 자리를 안 주면 종류로 정한다(장면→표지, 개념→발견). 콘텐츠당 4장.",
+        "description": "그림 1장(PNG·JPEG·WebP, 10MB) 올리기. 자리를 안 주면 종류로 정한다(개념→발견, 장면→적용). 콘텐츠당 4장.",
         "operationId": "admin_ai_daily_image_upload_admin_hoondok_ai_daily__content_id__images_post",
         "parameters": [
           {
@@ -13108,7 +13063,7 @@
         ]
       },
       "patch": {
-        "description": "자리·글 위아래·설명·같은 자리 안 순서를 바꾼다.",
+        "description": "자리(발견·적용)·설명·같은 자리 안 순서를 바꾼다.",
         "operationId": "admin_ai_daily_image_update_admin_hoondok_ai_daily__content_id__images__image_id__patch",
         "parameters": [
           {

@@ -28,7 +28,6 @@ def upgrade() -> None:
         sa.Column("width", sa.Integer(), nullable=False),
         sa.Column("height", sa.Integer(), nullable=False),
         sa.Column("placement", sa.String(8), nullable=False),
-        sa.Column("position", sa.String(8), nullable=False, server_default="above"),
         sa.Column("sort_order", sa.Integer(), nullable=False, server_default=sa.text("0")),
         sa.Column("caption", sa.String(120), nullable=True),
         sa.Column("kind", sa.String(16), nullable=False),

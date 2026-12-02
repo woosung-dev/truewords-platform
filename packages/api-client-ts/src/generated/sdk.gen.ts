@@ -482,7 +482,7 @@ export const adminAiDailyImagePromptAdminHoondokAiDailyContentIdImagePromptGet =
 /**
  * Admin Ai Daily Image Upload
  *
- * 그림 1장(PNG·JPEG·WebP, 10MB) 올리기. 자리를 안 주면 종류로 정한다(장면→표지, 개념→발견). 콘텐츠당 4장.
+ * 그림 1장(PNG·JPEG·WebP, 10MB) 올리기. 자리를 안 주면 종류로 정한다(개념→발견, 장면→적용). 콘텐츠당 4장.
  */
 export const adminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPost = <ThrowOnError extends boolean = false>(options: Options<AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostData, ThrowOnError>): RequestResult<AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostResponses, AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostErrors, ThrowOnError> => (options.client ?? client).post<AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostResponses, AdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPostErrors, ThrowOnError>({
     ...formDataBodySerializer,
@@ -509,7 +509,7 @@ export const adminAiDailyImageAdminHoondokAiDailyContentIdImagesImageIdGet = <Th
 /**
  * Admin Ai Daily Image Update
  *
- * 자리·글 위아래·설명·같은 자리 안 순서를 바꾼다.
+ * 자리(발견·적용)·설명·같은 자리 안 순서를 바꾼다.
  */
 export const adminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatch = <ThrowOnError extends boolean = false>(options: Options<AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchData, ThrowOnError>): RequestResult<AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchResponses, AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchErrors, ThrowOnError> => (options.client ?? client).patch<AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchResponses, AdminAiDailyImageUpdateAdminHoondokAiDailyContentIdImagesImageIdPatchErrors, ThrowOnError>({
     url: '/admin/hoondok/ai-daily/{content_id}/images/{image_id}',

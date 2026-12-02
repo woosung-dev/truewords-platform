@@ -494,13 +494,20 @@ async def test_image_upload_rules_and_default_placement(api, tmp_path):
     scene = await upload(client, content_id, kind="scene")
     assert scene.status_code == 201, scene.text
     image = scene.json()["images"][0]
-    assert (image["kind"], image["placement"], image["position"], image["sort_order"]) == ("scene", "cover", "above", 0)
+    assert (image["kind"], image["placement"], image["sort_order"]) == ("scene", "s3", 0)
+    assert "position" not in image
     assert (image["width"], image["height"]) == (32, 18)
     assert image["url"] == f"/api/backend/admin/hoondok/ai-daily/{content_id}/images/{image['id']}"
     concept = (await upload(client, content_id, kind="concept", caption=" 퍼즐 ")).json()["images"]
-    assert [(i["placement"], i["caption"]) for i in concept] == [("cover", None), ("s2", "퍼즐")]
-    explicit = (await upload(client, content_id, kind="concept", placement="s4", position="below")).json()["images"]
-    assert ("s4", "below") in [(i["placement"], i["position"]) for i in explicit]
+    assert [(i["placement"], i["caption"]) for i in concept] == [("s2", "퍼즐"), ("s3", None)]
+    # 자리는 발견(s2)·적용(s3) 두 곳뿐이다
+    for gone in ("cover", "s1", "s4"):
+        assert (await upload(client, content_id, placement=gone)).status_code == 422
+    explicit = (await upload(client, content_id, kind="concept", placement="s3")).json()["images"]
+    assert [(i["kind"], i["placement"], i["sort_order"]) for i in explicit if i["placement"] == "s3"] == [
+        ("scene", "s3", 0),
+        ("concept", "s3", 1),
+    ]
 
     assert (await upload(client, content_id)).status_code == 201  # 4장째
     fifth = await upload(client, content_id)
@@ -525,9 +532,10 @@ async def test_image_edit_order_and_delete_removes_file(api, tmp_path):
     moved = (await client.patch(f"{base}/{second}", json={"sort_order": 0, "caption": "둘째"})).json()
     assert [(i["id"], i["sort_order"]) for i in moved["images"]] == [(second, 0), (first, 1)]
     assert moved["version"] == version  # 그림 작업은 글 버전을 올리지 않는다
-    relocated = (await client.patch(f"{base}/{second}", json={"placement": "s3", "position": "below"})).json()
+    relocated = (await client.patch(f"{base}/{second}", json={"placement": "s2"})).json()
     by_id = {i["id"]: i for i in relocated["images"]}
-    assert (by_id[second]["placement"], by_id[second]["position"], by_id[second]["caption"]) == ("s3", "below", "둘째")
+    assert (by_id[second]["placement"], by_id[second]["caption"]) == ("s2", "둘째")
+    assert (await client.patch(f"{base}/{second}", json={"placement": "cover"})).status_code == 422
     assert by_id[first]["sort_order"] == 0
     assert (await client.patch(f"{base}/{uuid.uuid4()}", json={"caption": "x"})).status_code == 404
 
@@ -566,9 +574,9 @@ async def test_image_prompt_reflects_options(api):
     url = f"/admin/hoondok/ai-daily/{content_id}/image-prompt"
 
     default = (await client.get(url)).json()
-    assert default["placement"] == "cover" and default["kind"] == "scene"
+    assert default["placement"] == "s3" and default["kind"] == "scene"
     prompt = default["prompt"]
-    assert "빛이신 하늘" in prompt and "빛은 어둠을 밝힙니다." in prompt and "'표지' 화면" in prompt
+    assert "빛이신 하늘" in prompt and "빛은 어둠을 밝힙니다." in prompt and "'적용' 화면의 AI 해설 상자 안, 해설 글 위" in prompt
     assert "부드러운 디지털 일러스트" in prompt and "20~30대 청년" in prompt and "16:9 가로" in prompt
     assert "따뜻한 빛과 햇살로만" in prompt and "글자·숫자·로고를 넣지 마세요" in prompt
     assert "실존 인물이나 종교 지도자의 얼굴" in prompt and "폭력·공포" in prompt and "말씀에 없는 장면" in prompt
@@ -578,7 +586,7 @@ async def test_image_prompt_reflects_options(api):
         "heaven_parent": "symbol", "ratio": "4:5", "text_in_image": "short",
     }
     concept = (await client.get(url, params=params)).json()
-    assert concept["placement"] == "s2" and "'발견' 화면" in concept["prompt"]
+    assert concept["placement"] == "s2" and "'발견' 화면의 AI 해설 상자 안" in concept["prompt"]
     for text in ("퍼즐 조각", "수채화", "부부 또는 부모와 아이", "단순한 상징", "4:5 세로", "짧은 한국어 글귀"):
         assert text in concept["prompt"]
     # 사람이 없는 그림에서는 하늘부모님도 사람 형상 대신 빛으로

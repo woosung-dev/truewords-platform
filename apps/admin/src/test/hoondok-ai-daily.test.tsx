@@ -95,7 +95,7 @@ describe("AI 훈독 콘텐츠 편집", () => {
     vi.clearAllMocks();
     vi.mocked(aiDailyAPI.imagePrompt).mockImplementation(async (_id, options) => ({
       ...options,
-      placement: options.kind === "concept" ? "s2" : "cover",
+      placement: options.kind === "concept" ? "s2" : "s3",
       prompt: `프롬프트 ${options.kind} ${options.style}`,
     }));
   });
@@ -108,7 +108,7 @@ describe("AI 훈독 콘텐츠 편집", () => {
 
     fireEvent.change(screen.getByLabelText("그림 종류"), { target: { value: "concept" } });
     await waitFor(() => expect(screen.getByLabelText("그림 프롬프트")).toHaveValue("프롬프트 concept soft_illust"));
-    expect(screen.getByText(/'발견' 화면에 먼저 놓여요/)).toBeInTheDocument();
+    expect(screen.getByText(/'발견' 화면 AI 해설 위에 먼저 놓여요/)).toBeInTheDocument();
 
     const image = {
       id: "i1",
@@ -116,7 +116,6 @@ describe("AI 훈독 콘텐츠 편집", () => {
       width: 1600,
       height: 900,
       placement: "s2" as const,
-      position: "above" as const,
       caption: null,
       sort_order: 0,
       kind: "concept" as const,
@@ -126,18 +125,19 @@ describe("AI 훈독 콘텐츠 편집", () => {
     fireEvent.change(screen.getByLabelText("그림 파일 고르기"), { target: { files: [file] } });
     await waitFor(() => expect(aiDailyAPI.uploadImage).toHaveBeenCalledWith("c1", file, "concept"));
     expect(await screen.findByLabelText("놓을 화면")).toHaveValue("s2");
+    expect(screen.queryByLabelText("글 위·아래")).not.toBeInTheDocument();
 
     vi.mocked(aiDailyAPI.updateImage).mockResolvedValueOnce({
       ...item,
       images: Array.from({ length: 4 }, (_, i) => ({
         ...image,
         id: `i${i}`,
-        placement: "cover" as const,
+        placement: "s3" as const,
         sort_order: i,
       })),
     });
-    fireEvent.change(screen.getByLabelText("놓을 화면"), { target: { value: "cover" } });
-    await waitFor(() => expect(aiDailyAPI.updateImage).toHaveBeenCalledWith("c1", "i1", { placement: "cover" }));
+    fireEvent.change(screen.getByLabelText("놓을 화면"), { target: { value: "s3" } });
+    await waitFor(() => expect(aiDailyAPI.updateImage).toHaveBeenCalledWith("c1", "i1", { placement: "s3" }));
     expect(await screen.findByText(/그림은 4장까지예요/)).toBeInTheDocument();
     expect(screen.getByLabelText("그림 파일 고르기")).toBeDisabled();
   });

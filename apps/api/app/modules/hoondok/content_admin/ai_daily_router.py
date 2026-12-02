@@ -228,16 +228,15 @@ async def admin_ai_daily_image_upload(
     content_id: uuid.UUID,
     file: UploadFile = File(...),
     kind: Literal["scene", "concept"] = Form("scene"),
-    placement: Literal["cover", "s1", "s2", "s3", "s4"] | None = Form(None),
-    position: Literal["above", "below"] = Form("above"),
+    placement: Literal["s2", "s3"] | None = Form(None),
     caption: str | None = Form(None, max_length=120),
     svc: AiDailyService = Depends(service),
     audit: AdminService = Depends(get_admin_service),
     admin: AdminPrincipal = Depends(get_current_admin),
 ):
-    """그림 1장(PNG·JPEG·WebP, 10MB) 올리기. 자리를 안 주면 종류로 정한다(장면→표지, 개념→발견). 콘텐츠당 4장."""
+    """그림 1장(PNG·JPEG·WebP, 10MB) 올리기. 자리를 안 주면 종류로 정한다(개념→발견, 장면→적용). 콘텐츠당 4장."""
     blob = await file.read(MAX_IMAGE_BYTES + 1)
-    return await svc.upload_image(content_id, blob, kind, placement, position, caption, audit, admin["user_id"])
+    return await svc.upload_image(content_id, blob, kind, placement, caption, audit, admin["user_id"])
 
 
 @admin_router.get("/{content_id}/images/{image_id}", response_class=FileResponse)
@@ -254,7 +253,7 @@ async def admin_ai_daily_image_update(
     audit: AdminService = Depends(get_admin_service),
     admin: AdminPrincipal = Depends(get_current_admin),
 ):
-    """자리·글 위아래·설명·같은 자리 안 순서를 바꾼다."""
+    """자리(발견·적용)·설명·같은 자리 안 순서를 바꾼다."""
     return await svc.update_image(content_id, image_id, data, audit, admin["user_id"])
 
 

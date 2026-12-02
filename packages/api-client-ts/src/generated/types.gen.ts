@@ -165,11 +165,7 @@ export type AiDailyImage = {
     /**
      * Placement
      */
-    placement: 'cover' | 's1' | 's2' | 's3' | 's4';
-    /**
-     * Position
-     */
-    position: 'above' | 'below';
+    placement: 's2' | 's3';
     /**
      * Sort Order
      */
@@ -205,7 +201,7 @@ export type AiDailyImagePrompt = {
     /**
      * Placement
      */
-    placement: 'cover' | 's1' | 's2' | 's3' | 's4';
+    placement: 's2' | 's3';
     /**
      * Prompt
      */
@@ -237,11 +233,7 @@ export type AiDailyImageUpdate = {
     /**
      * Placement
      */
-    placement?: 'cover' | 's1' | 's2' | 's3' | 's4' | null;
-    /**
-     * Position
-     */
-    position?: 'above' | 'below' | null;
+    placement?: 's2' | 's3' | null;
     /**
      * Sort Order
      */
@@ -736,11 +728,7 @@ export type BodyAdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPost = 
     /**
      * Placement
      */
-    placement?: 'cover' | 's1' | 's2' | 's3' | 's4' | null;
-    /**
-     * Position
-     */
-    position?: 'above' | 'below';
+    placement?: 's2' | 's3' | null;
 };
 
 /**

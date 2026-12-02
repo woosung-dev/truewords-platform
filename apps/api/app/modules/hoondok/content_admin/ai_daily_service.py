@@ -271,7 +271,6 @@ def to_image(image: AiDailyImage, admin: bool) -> AiDailyImageOut:
         width=image.width,
         height=image.height,
         placement=image.placement,  # pyright: ignore[reportArgumentType]
-        position=image.position,  # pyright: ignore[reportArgumentType]
         caption=image.caption,
         sort_order=image.sort_order,
         kind=image.kind,  # pyright: ignore[reportArgumentType]
@@ -713,7 +712,6 @@ class AiDailyService:
         blob: bytes,
         kind: str,
         placement: str | None,
-        position: str,
         caption: str | None,
         audit,
         actor,
@@ -732,7 +730,6 @@ class AiDailyService:
             width=width,
             height=height,
             placement=placement,
-            position=position,
             sort_order=sum(1 for i in images if i.placement == placement),
             caption=(caption or "").strip() or None,
             kind=kind,
@@ -761,8 +758,6 @@ class AiDailyService:
             index = MAX_IMAGES  # 다른 자리로 옮기면 순서를 따로 주지 않는 한 그 자리 맨 끝
         if data.sort_order is not None:
             index = data.sort_order
-        if data.position is not None:
-            image.position = data.position
         if "caption" in fields:
             image.caption = (data.caption or "").strip() or None
         await self.repo.save_image(image)

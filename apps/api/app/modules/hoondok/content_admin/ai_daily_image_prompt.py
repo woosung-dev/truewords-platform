@@ -5,9 +5,9 @@
 
 from app.modules.hoondok.content_admin.ai_daily_schemas import AiDailyDraft
 
-# 그림 종류별 추천 자리 — 일상 장면은 표지, 개념 비유는 발견(풀이) 화면.
-DEFAULT_PLACEMENT = {"scene": "cover", "concept": "s2"}
-PLACEMENT_LABELS = {"cover": "표지", "s1": "새김", "s2": "발견", "s3": "적용", "s4": "기도"}
+# 그림 종류별 추천 자리 — 개념 비유는 발견(풀이), 일상 장면은 적용 화면. 둘 다 AI 해설 상자 안 해설 위다.
+DEFAULT_PLACEMENT = {"scene": "s3", "concept": "s2"}
+PLACEMENT_LABELS = {"s2": "발견", "s3": "적용"}
 
 SCENES = {
     "scene": (
@@ -77,7 +77,7 @@ def image_prompt(
         text = "그림 안에 글자·숫자·로고를 넣지 마세요."
     rules = "\n".join(f"- {rule}" for rule in RULES)
     prompt = f"""[그림의 목적]
-가정연합 식구들이 하루 7분 말씀을 훈독하는 앱의 '{PLACEMENT_LABELS[placement]}' 화면에 넣을 그림 한 장을 만들어 주세요.
+가정연합 식구들이 하루 7분 말씀을 훈독하는 앱의 '{PLACEMENT_LABELS[placement]}' 화면의 AI 해설 상자 안, 해설 글 위에 넣을 그림 한 장을 만들어 주세요.
 
 [오늘 말씀] {location}
 - 제목: {draft.title}

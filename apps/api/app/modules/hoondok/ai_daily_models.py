@@ -9,9 +9,8 @@ from sqlmodel import Field, SQLModel
 from app.core.common.clock import utcnow
 
 AI_DAILY_STATUSES = ("generating", "ready", "failed")
-# 그림 자리(표지·새김·발견·적용·기도), 글 위/아래, 그림 종류(일상 장면·개념 비유)
-AI_DAILY_PLACEMENTS = ("cover", "s1", "s2", "s3", "s4")
-AI_DAILY_POSITIONS = ("above", "below")
+# 그림 자리(발견·적용 화면의 AI 해설 상자 안, 해설 위), 그림 종류(일상 장면·개념 비유)
+AI_DAILY_PLACEMENTS = ("s2", "s3")
 AI_DAILY_IMAGE_KINDS = ("scene", "concept")
 
 
@@ -69,7 +68,6 @@ class AiDailyImage(SQLModel, table=True):
     width: int
     height: int
     placement: str = Field(max_length=8)  # AI_DAILY_PLACEMENTS
-    position: str = Field(default="above", max_length=8)  # AI_DAILY_POSITIONS
     # 같은 자리 안의 0부터 순서. 서버가 빈틈 없이 다시 매긴다.
     sort_order: int = 0
     caption: str | None = Field(default=None, max_length=120)

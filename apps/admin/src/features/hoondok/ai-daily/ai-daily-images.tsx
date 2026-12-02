@@ -17,12 +17,10 @@ import { type AiDailyImage, type AiDailyResponse, aiDailyAPI, type ImagePromptOp
 const MAX_IMAGES = 4;
 const MAX_BYTES = 10 * 1024 * 1024;
 
+// 그림은 이 화면의 AI 해설 상자 안, 해설 위에 놓인다
 const PLACEMENTS: Record<AiDailyImage["placement"], string> = {
-  cover: "표지",
-  s1: "새김",
   s2: "발견",
   s3: "적용",
-  s4: "기도",
 };
 
 // 선택지 문구. 실제 프롬프트 문장은 서버(ai_daily_image_prompt.py)가 만든다.
@@ -158,7 +156,7 @@ export function AiDailyImages({ item, disabled }: { item: AiDailyResponse; disab
         />
         <p className="text-xs text-muted-foreground">
           내 AI(ChatGPT·Gemini 등)에 붙여넣어 그림을 만든 뒤 아래에 올려 주세요.
-          {prompt.data && ` 올리면 '${PLACEMENTS[prompt.data.placement]}' 화면에 먼저 놓여요.`}
+          {prompt.data && ` 올리면 '${PLACEMENTS[prompt.data.placement]}' 화면 AI 해설 위에 먼저 놓여요.`}
         </p>
       </div>
 
@@ -210,42 +208,24 @@ export function AiDailyImages({ item, disabled }: { item: AiDailyResponse; disab
                   className="h-24 w-32 shrink-0 rounded-md bg-muted object-cover"
                 />
                 <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex flex-wrap gap-2">
-                    <div className="w-28">
-                      <NativeSelect
-                        aria-label="놓을 화면"
-                        value={image.placement}
-                        disabled={busy}
-                        onChange={(e) =>
-                          update.mutate({
-                            imageId: image.id,
-                            data: { placement: e.target.value as AiDailyImage["placement"] },
-                          })
-                        }
-                      >
-                        {Object.entries(PLACEMENTS).map(([value, text]) => (
-                          <option key={value} value={value}>
-                            {text}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </div>
-                    <div className="w-28">
-                      <NativeSelect
-                        aria-label="글 위·아래"
-                        value={image.position}
-                        disabled={busy}
-                        onChange={(e) =>
-                          update.mutate({
-                            imageId: image.id,
-                            data: { position: e.target.value as AiDailyImage["position"] },
-                          })
-                        }
-                      >
-                        <option value="above">글 위</option>
-                        <option value="below">글 아래</option>
-                      </NativeSelect>
-                    </div>
+                  <div className="w-28">
+                    <NativeSelect
+                      aria-label="놓을 화면"
+                      value={image.placement}
+                      disabled={busy}
+                      onChange={(e) =>
+                        update.mutate({
+                          imageId: image.id,
+                          data: { placement: e.target.value as AiDailyImage["placement"] },
+                        })
+                      }
+                    >
+                      {Object.entries(PLACEMENTS).map(([value, text]) => (
+                        <option key={value} value={value}>
+                          {text}
+                        </option>
+                      ))}
+                    </NativeSelect>
                   </div>
                   <Input
                     key={`${image.id}:${image.caption ?? ""}`}

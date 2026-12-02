@@ -122,8 +122,7 @@ class AiDailyListItem(BaseModel):
     updated_at: datetime
 
 
-AiDailyPlacement = Literal["cover", "s1", "s2", "s3", "s4"]
-AiDailyPosition = Literal["above", "below"]
+AiDailyPlacement = Literal["s2", "s3"]
 AiDailyImageKind = Literal["scene", "concept"]
 Caption = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
 
@@ -136,7 +135,6 @@ class AiDailyImage(BaseModel):
     width: int
     height: int
     placement: AiDailyPlacement
-    position: AiDailyPosition
     caption: str | None = None
     sort_order: int
     kind: AiDailyImageKind
@@ -146,7 +144,6 @@ class AiDailyImageUpdate(BaseModel):
     """보낸 필드만 바꾼다. 빈 설명("")은 설명 지우기다."""
 
     placement: AiDailyPlacement | None = None
-    position: AiDailyPosition | None = None
     caption: Caption | None = None
     sort_order: int | None = Field(default=None, ge=0, le=3)
 
