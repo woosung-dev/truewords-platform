@@ -1010,6 +1010,104 @@
         "title": "AiDailyUpdate",
         "type": "object"
       },
+      "AnswerTermRuleResponse": {
+        "properties": {
+          "chatbot_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chatbot Ids"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "source_term": {
+            "title": "Source Term",
+            "type": "string"
+          },
+          "target_term": {
+            "title": "Target Term",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_term",
+          "target_term",
+          "enabled",
+          "chatbot_ids",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AnswerTermRuleResponse",
+        "type": "object"
+      },
+      "AnswerTermRuleWrite": {
+        "description": "만들기·고치기 공통 본문(전체 교체).",
+        "properties": {
+          "chatbot_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chatbot Ids"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "source_term": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Source Term",
+            "type": "string"
+          },
+          "target_term": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Target Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_term",
+          "target_term"
+        ],
+        "title": "AnswerTermRuleWrite",
+        "type": "object"
+      },
       "AskQuota": {
         "description": "오늘(KST) 남은 질문 횟수. resets_at 은 다음 KST 자정(+09:00).",
         "properties": {
@@ -11374,6 +11472,157 @@
         ]
       }
     },
+    "/admin/answer-term-rules": {
+      "get": {
+        "operationId": "list_rules_admin_answer_term_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnswerTermRuleResponse"
+                  },
+                  "title": "Response List Rules Admin Answer Term Rules Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Rules",
+        "tags": [
+          "admin-answer-terms"
+        ]
+      },
+      "post": {
+        "operationId": "create_rule_admin_answer_term_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerTermRuleWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerTermRuleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Rule",
+        "tags": [
+          "admin-answer-terms"
+        ]
+      }
+    },
+    "/admin/answer-term-rules/{rule_id}": {
+      "delete": {
+        "operationId": "delete_rule_admin_answer_term_rules__rule_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Rule",
+        "tags": [
+          "admin-answer-terms"
+        ]
+      },
+      "put": {
+        "operationId": "update_rule_admin_answer_term_rules__rule_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerTermRuleWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerTermRuleResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Rule",
+        "tags": [
+          "admin-answer-terms"
+        ]
+      }
+    },
     "/admin/audit-logs": {
       "get": {
         "operationId": "get_audit_logs_admin_audit_logs_get",
@@ -18228,7 +18477,7 @@
     },
     "/hoondok/tts/chunks/{chunk_id}": {
       "get": {
-        "description": "API-HD-045 원문 뷰 단락(청크) 1개의 mp3. 본문은 서버가 display_text 로 조회한다.",
+        "description": "API-HD-045 원문 뷰 단락(청크) 1개의 mp3. 본문은 서버가 display_text 로 조회한다. 옛 앱 호환용 — 제거 예정.",
         "operationId": "get_chunk_audio_hoondok_tts_chunks__chunk_id__get",
         "parameters": [
           {
@@ -18341,6 +18590,165 @@
           }
         },
         "summary": "Get Chunk Audio",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/tts/chunks/{chunk_id}/sentences/{index}": {
+      "get": {
+        "description": "API-HD-072 원문 뷰 단락(청크)의 index 번째 문장 mp3. 문장 자르기는 서버가 하고, 문장 수를 헤더로 알린다.\n브라우저는 매번 If-None-Match 로 확인하고, 그대로면 304 를 받는다.",
+        "operationId": "get_sentence_audio_hoondok_tts_chunks__chunk_id__sentences__index__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chunk_id",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "title": "Chunk Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "maximum": 9999,
+              "minimum": 0,
+              "title": "Index",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "voice",
+            "required": true,
+            "schema": {
+              "maxLength": 16,
+              "title": "Voice",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-none-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1024,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-None-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "audio/mpeg": {}
+            },
+            "description": "문장 mp3",
+            "headers": {
+              "X-Tts-Sentence-Count": {
+                "description": "이 단락의 문장 수",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "If-None-Match 일치 — 본문 없음. ETag·문장 수 헤더는 그대로"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "X-Requested-With 헤더 없음 — 다른 사이트에서 온 요청"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "TTS_SOURCE_NOT_FOUND — 본문 없음·권리 없음·단락 번호 범위 밖"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "TTS_INVALID_VOICE — 알 수 없는 목소리"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "TTS_QUOTA_EXCEEDED — 이번 달 글자 상한 · TTS_USER_LIMIT_EXCEEDED — 사용자 24시간 한도 · RATE_LIMIT_EXCEEDED — 요청 빈도(잠시 뒤 재시도)"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "TTS_UPSTREAM_FAILED — Google 오류·네트워크"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "TTS_DISABLED — GOOGLE_TTS_API_KEY 미설정 또는 캐시 디렉터리 쓰기 불가"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "TTS_TIMEOUT — 합성 시간 상한(45초) 초과"
+          }
+        },
+        "summary": "Get Sentence Audio",
         "tags": [
           "hoondok"
         ]

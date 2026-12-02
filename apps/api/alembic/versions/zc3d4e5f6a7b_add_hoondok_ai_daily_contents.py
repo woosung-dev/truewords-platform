@@ -1,14 +1,14 @@
 """add hoondok_ai_daily_contents — 관리자 AI 훈독 콘텐츠 생성·편집·오픈일 공개
 
 Revision ID: zc3d4e5f6a7b
-Revises: a2f3b4c5d6e7
+Revises: b3c4d5e6f7a8
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "zc3d4e5f6a7b"
-down_revision = "a2f3b4c5d6e7"
+down_revision = "b3c4d5e6f7a8"
 branch_labels = None
 depends_on = None
 

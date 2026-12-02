@@ -39,7 +39,7 @@ const TRANSIENT: ReadonlySet<VoiceFailure> = new Set<VoiceFailure>(["busy", "err
 export function useReadAloud(
   paragraphs: SpeechParagraph[],
   resetKey: string | number,
-  urlFor: (index: number, voice: AiVoiceId) => string,
+  urlFor: (index: number, sentence: number, voice: AiVoiceId) => string,
 ) {
   const prefs = useVoicePrefs();
   const identity = useCurrentUser();

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from app.modules.chat.pipeline.state import PipelineState
 from app.modules.chat.schemas import ChatRequest
+from app.modules.safety.term_substitution import TermRule
 from app.modules.search.intent_classifier import Intent
 
 if TYPE_CHECKING:
@@ -55,7 +56,10 @@ class ChatContext:
     # SearchStage 가 채우고 cascading/weighted_search 의 hybrid_search 로 전달된다.
     # 빈 dict 면 metadata filter 적용 안 함 (= v5 baseline).
     query_metadata: dict[str, int] = field(default_factory=dict)
+    # 원문 답변(캐시 저장용). 사용자에게 나가는 텍스트는 term_rules 로 바꾼 것.
     answer: str | None = None
+    # 관리자가 정한 답변 용어 치환 규칙 — _run_pre_pipeline 이 채운다. 출처(sources)에는 쓰지 않는다.
+    term_rules: list[TermRule] = field(default_factory=list)
     stream_sanitizer_aborted: bool = False
     assistant_message: SessionMessage | None = None
 

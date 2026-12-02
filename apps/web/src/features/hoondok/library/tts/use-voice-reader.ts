@@ -1,6 +1,7 @@
 "use client";
 
-// PLAN-HD-011 AI 목소리 듣기. 단락(청크)마다 서버가 만든 mp3 를 순서대로 재생하고 다음 단락을 미리 받아 둔다.
+// PLAN-HD-011 AI 목소리 듣기. 단락(청크)을 서버가 문장으로 나눠 만든 mp3 를 순서대로 재생하고, 바로 다음 문장
+// (단락의 마지막 문장이면 다음 단락 첫 문장) 하나를 미리 받아 둔다. 단락의 문장 수는 첫 응답 헤더로 안다.
 // 상태 모양은 useSpeechReader 와 같다(듣기 바가 둘을 같은 방식으로 그린다). 실패하면 onFailure 로 알리고 멈춘다 —
 // 브라우저 음성으로 이어 읽을지는 호출자(useReadAloud)가 정한다.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,7 +12,7 @@ export type VoiceFailure = VoiceAudioError["reason"];
 
 type Options = {
   count: number;
-  urlFor: (index: number, voice: AiVoiceId) => string;
+  urlFor: (index: number, sentence: number, voice: AiVoiceId) => string;
   resetKey: string | number;
   rate: SpeechRate;
   /** 받기·재생 실패. index 는 실패한 단락이다. */
@@ -46,6 +47,9 @@ function silentWav(): string {
 }
 let silentSrc: string | null = null;
 
+type Position = { index: number; sentence: number };
+type Loaded = { src: string; count: number | null };
+
 export function useVoiceReader({ count, urlFor, resetKey, rate, onFailure }: Options) {
   const [status, setStatus] = useState<SpeechStatus>("idle");
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -54,9 +58,16 @@ export function useVoiceReader({ count, urlFor, resetKey, rate, onFailure }: Opt
   const audioRef = useRef<HTMLAudioElement | null>(null);
   // 세대 토큰 — 시작·정지마다 올린다. 늦게 끝난 받기·ended 는 옛 세대라 무시한다.
   const generation = useRef(0);
-  // url → objectURL 약속. 지금 단락과 다음 단락만 남기고 치운다.
-  const blobs = useRef(new Map<string, Promise<string>>());
-  const pausedWhileLoading = useRef(false);
+  // url → (objectURL, 단락 문장 수) 약속. 지금 문장과 다음 문장만 남기고 치운다.
+  const blobs = useRef(new Map<string, Promise<Loaded>>());
+  // 단락 번호 → 문장 수. 구간이 바뀌면 비운다.
+  const sentenceCounts = useRef(new Map<number, number>());
+  // 지금 문장 번호. 화면은 단락 단위라 상태로 두지 않는다 — 이어 듣기가 이 문장부터 다시 받는다.
+  const currentSentence = useRef(0);
+  // 오디오에 지금 문장 소리가 걸려 있다. 아니면(받는 중·이전 문장 소리) 이어 듣기가 그 문장부터 다시 시작한다.
+  const ready = useRef(false);
+  // 사용자가 멈춤을 눌렀다. 문장 사이(다음 문장을 받는 틈)에 멈추면 받은 소리를 걸어만 두고 재생하지 않는다.
+  const userPaused = useRef(false);
   const latest = useRef({ count, urlFor, rate, onFailure });
   useEffect(() => {
     latest.current = { count, urlFor, rate, onFailure };
@@ -72,25 +83,36 @@ export function useVoiceReader({ count, urlFor, resetKey, rate, onFailure }: Opt
     for (const [url, promise] of blobs.current) {
       if (keep.has(url)) continue;
       blobs.current.delete(url);
-      void promise.then((src) => URL.revokeObjectURL(src)).catch(() => {});
+      void promise.then(({ src }) => URL.revokeObjectURL(src)).catch(() => {});
     }
   }, []);
 
-  const load = useCallback((url: string): Promise<string> => {
+  const load = useCallback((url: string): Promise<Loaded> => {
     const cached = blobs.current.get(url);
     if (cached) return cached;
-    const promise = fetchVoiceAudio(url).then((blob) => URL.createObjectURL(blob));
+    const promise = fetchVoiceAudio(url).then(({ blob, sentenceCount }) => ({
+      src: URL.createObjectURL(blob),
+      count: sentenceCount,
+    }));
     blobs.current.set(url, promise);
     // 실패한 약속은 남기지 않는다 — 다음 시도에서 다시 받는다.
     promise.catch(() => blobs.current.delete(url));
     return promise;
   }, []);
 
-  // ended 에서 다음 단락을 부를 때 자기 자신을 참조한다 — 최신 playAt 을 ref 로 건넨다.
-  const playAtRef = useRef<(index: number, voice: AiVoiceId, token: number) => Promise<void>>(async () => {});
+  /** (단락, 문장) 다음 차례. 단락 문장 수를 아직 모르면 null. */
+  const nextOf = useCallback((index: number, sentence: number): Position | null => {
+    const count = sentenceCounts.current.get(index);
+    if (count === undefined) return null;
+    return sentence + 1 < count ? { index, sentence: sentence + 1 } : { index: index + 1, sentence: 0 };
+  }, []);
+
+  // ended 에서 다음 문장을 부를 때 자기 자신을 참조한다 — 최신 playAt 을 ref 로 건넨다.
+  const playAtRef = useRef<(at: Position, voice: AiVoiceId, token: number) => Promise<void>>(async () => {});
   const playAt = useCallback(
-    async (index: number, voice: AiVoiceId, token: number): Promise<void> => {
+    async ({ index, sentence }: Position, voice: AiVoiceId, token: number): Promise<void> => {
       if (token !== generation.current) return;
+      ready.current = false;
       const { count: total, urlFor: toUrl } = latest.current;
       if (index >= total) {
         setStatus("ended");
@@ -98,12 +120,14 @@ export function useVoiceReader({ count, urlFor, resetKey, rate, onFailure }: Opt
         return;
       }
       setCurrentIndex(index);
-      const url = toUrl(index, voice);
-      const nextUrl = index + 1 < total ? toUrl(index + 1, voice) : null;
-      release(new Set([url, ...(nextUrl ? [nextUrl] : [])]));
-      let src: string;
+      currentSentence.current = sentence;
+      const url = toUrl(index, sentence, voice);
+      const urlOf = (at: Position | null) => (at && at.index < total ? toUrl(at.index, at.sentence, voice) : null);
+      const before = urlOf(nextOf(index, sentence));
+      release(new Set([url, ...(before ? [before] : [])]));
+      let loaded: Loaded;
       try {
-        src = await load(url);
+        loaded = await load(url);
       } catch (error) {
         if (token !== generation.current) return;
         setStatus("idle");
@@ -112,13 +136,18 @@ export function useVoiceReader({ count, urlFor, resetKey, rate, onFailure }: Opt
         return;
       }
       if (token !== generation.current) return;
+      // [가정] 헤더가 빠지면 문장 1개로 보고 다음 단락으로 넘어간다 — 서버는 항상 보낸다.
+      sentenceCounts.current.set(index, loaded.count ?? 1);
+      const next = nextOf(index, sentence) ?? { index: index + 1, sentence: 0 };
+      const nextUrl = urlOf(next);
       const element = audio();
-      element.src = src;
+      element.src = loaded.src;
+      ready.current = true;
       element.playbackRate = latest.current.rate;
-      element.onended = () => void playAtRef.current(index + 1, voice, token);
+      element.onended = () => void playAtRef.current(next, voice, token);
       setIsLoading(false);
-      if (nextUrl) load(nextUrl).catch(() => {}); // 미리 받기 실패는 그 단락 차례에 다시 시도한다
-      if (pausedWhileLoading.current) return;
+      if (nextUrl) load(nextUrl).catch(() => {}); // 미리 받기 실패는 그 문장 차례에 다시 시도한다
+      if (userPaused.current) return;
       try {
         await element.play();
       } catch {
@@ -126,7 +155,7 @@ export function useVoiceReader({ count, urlFor, resetKey, rate, onFailure }: Opt
         if (token === generation.current) setStatus("paused");
       }
     },
-    [audio, load, release],
+    [audio, load, release, nextOf],
   );
 
   useEffect(() => {
@@ -134,11 +163,12 @@ export function useVoiceReader({ count, urlFor, resetKey, rate, onFailure }: Opt
   }, [playAt]);
 
   const start = useCallback(
-    (fromIndex: number, voice: AiVoiceId) => {
+    (fromIndex: number, voice: AiVoiceId, fromSentence = 0) => {
       const total = latest.current.count;
       if (total === 0) return;
       generation.current += 1;
-      pausedWhileLoading.current = false;
+      ready.current = false;
+      userPaused.current = false;
       const element = audio();
       element.pause();
       // 누른 순간 재생을 한 번 걸어 둔다(iOS 제스처 잠금 해제). 실제 소리는 받은 뒤 바뀐다.
@@ -149,27 +179,28 @@ export function useVoiceReader({ count, urlFor, resetKey, rate, onFailure }: Opt
       setCurrentIndex(index);
       setStatus("playing");
       setIsLoading(true);
-      void playAt(index, voice, generation.current);
+      void playAt({ index, sentence: index === fromIndex ? fromSentence : 0 }, voice, generation.current);
     },
     [audio, playAt],
   );
 
   const pause = useCallback(() => {
     if (status !== "playing") return;
-    if (isLoading) pausedWhileLoading.current = true;
+    userPaused.current = true;
     audioRef.current?.pause();
     setStatus("paused");
-  }, [status, isLoading]);
+  }, [status]);
 
   const resume = useCallback(
     (voice: AiVoiceId) => {
       if (status !== "paused") return;
       const element = audioRef.current;
-      // 받는 중에 멈췄거나 소리가 아직 걸리지 않았으면 그 단락부터 다시 시작한다.
-      if (!element || pausedWhileLoading.current || !element.src.startsWith("blob:")) {
-        start(currentIndex, voice);
+      // 지금 문장 소리가 아직 걸리지 않았으면 그 문장부터 다시 시작한다(받아 둔 약속을 재사용한다).
+      if (!element || !ready.current) {
+        start(currentIndex, voice, currentSentence.current);
         return;
       }
+      userPaused.current = false;
       setStatus("playing");
       element.play()?.catch(() => setStatus("paused"));
     },
@@ -178,8 +209,9 @@ export function useVoiceReader({ count, urlFor, resetKey, rate, onFailure }: Opt
 
   const stop = useCallback(() => {
     generation.current += 1;
-    pausedWhileLoading.current = false;
+    ready.current = false;
     audioRef.current?.pause();
+    currentSentence.current = 0;
     setStatus("idle");
     setCurrentIndex(0);
     setIsLoading(false);
@@ -199,6 +231,8 @@ export function useVoiceReader({ count, urlFor, resetKey, rate, onFailure }: Opt
       generation.current += 1;
       audioRef.current?.pause();
       release(new Set());
+      sentenceCounts.current.clear();
+      currentSentence.current = 0;
     },
     [resetKey, release],
   );

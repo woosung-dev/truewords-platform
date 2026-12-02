@@ -76,10 +76,39 @@ def split_for_synthesis(
             continue
         result.extend(_pack(short, limit))
         short = []
-        for clause in _pack(_CLAUSE_END.split(sentence), sentence_limit):
-            # 쉼표도 없는 긴 문장은 글자 수로 자른다(드묾).
-            result.extend(clause[i : i + sentence_limit] for i in range(0, len(clause), sentence_limit))
+        result.extend(_split_long(sentence, sentence_limit))
     result.extend(_pack(short, limit))
+    return result
+
+
+def _split_long(sentence: str, sentence_limit: int) -> list[str]:
+    """sentence_limit 자보다 긴 문장을 쉼표 → 글자 수 순서로 나눈다."""
+    result: list[str] = []
+    for clause in _pack(_CLAUSE_END.split(sentence), sentence_limit):
+        # 쉼표도 없는 긴 문장은 글자 수로 자른다(드묾).
+        result.extend(clause[i : i + sentence_limit] for i in range(0, len(clause), sentence_limit))
+    return result
+
+
+def split_sentences(text: str, sentence_limit: int = MAX_CHARS_PER_SENTENCE) -> list[str]:
+    """문장 단위 낭독(API-HD-072)용. 문장을 묶지 않고 하나씩 돌려준다. 이어 붙이면 원문과 같다(공백 1칸 기준).
+
+    sentence_limit 자보다 긴 문장은 split_for_synthesis 와 같은 규칙(쉼표 → 글자 수)으로 나눠 여러 개가 된다.
+    글자가 없는 조각("2." 같은 목록 번호)은 따로 두지 않고 다음 문장 앞에 붙인다 — 0.3초짜리 소리·요청이 생기지 않게.
+    """
+    result: list[str] = []
+    carry = ""
+    for sentence in _SENTENCE_END.split(text.strip()):
+        if not sentence:
+            continue
+        if not any(ch.isalpha() for ch in sentence):
+            carry = f"{carry} {sentence}" if carry else sentence
+            continue
+        if carry:
+            sentence, carry = f"{carry} {sentence}", ""
+        result.extend([sentence] if len(sentence) <= sentence_limit else _split_long(sentence, sentence_limit))
+    if carry:
+        result.append(carry)
     return result
 
 

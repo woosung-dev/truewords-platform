@@ -1,5 +1,7 @@
 """훈독 DI 조립."""
 
+from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
+from app.modules.admin.answer_term_service import AnswerTermRuleService
 from collections.abc import Callable
 from datetime import date
 
@@ -230,6 +232,7 @@ async def get_ask_chat_service(
     chat_repo: ChatRepository = Depends(get_chat_repository),
     chatbot_service: ChatbotService = Depends(get_chatbot_service),
     ingestion_repo: IngestionJobRepository = Depends(get_ingestion_repository),
+    term_rule_service: AnswerTermRuleService = Depends(get_answer_term_rule_service),
 ) -> ChatService:
     """훈독 AI 질문용 채팅 파이프라인 — 시맨틱 캐시를 끈다(cache_service=None, 조회·저장 모두).
 
@@ -241,6 +244,7 @@ async def get_ask_chat_service(
         chatbot_service=chatbot_service,
         cache_service=None,
         ingestion_repo=ingestion_repo,
+        term_rule_service=term_rule_service,
     )
 
 

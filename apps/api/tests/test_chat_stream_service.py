@@ -382,3 +382,90 @@ class TestSourcesAnswerMode:
         assert _sources_payload(events)["answer_mode"] == "standard"
         saved = chat_repo.create_message.await_args_list[-1].args[0]
         assert saved.resolved_answer_mode is None  # 근거 없는 안내문 — 공개 신청 대상 아님
+
+
+class TestAnswerTermRules:
+    """관리자 용어 치환 — 답변·저장본은 바뀌고 출처와 캐시(원문)는 그대로."""
+
+    RAW = "아멘이여, 하나님은 아멘을 들으신다."
+    SHOWN = "아주여, 하늘 부모님은 아주를 들으신다."
+
+    def _service_with_rules(self):
+        from app.modules.safety.term_substitution import TermRule
+
+        service, chat_repo, _ = _make_chat_service()
+        rules = AsyncMock()
+        rules.rules_for.return_value = [TermRule("아멘", "아주"), TermRule("하나님", "하늘 부모님")]
+        service.term_rule_service = rules
+        cache_service = AsyncMock()
+        cache_service.check_cache.return_value = None
+        service.cache_check_stage.cache_service = cache_service
+        service.persist_stage.cache_service = cache_service
+        return service, chat_repo, cache_service, rules
+
+    def _results(self):
+        results = _make_search_results(3)
+        results[0].text = "하나님께 아멘으로 답한다"  # 출처 원문
+        return results
+
+    @pytest.mark.asyncio
+    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
+    @patch("app.modules.chat.service.generate_answer_stream")
+    async def test_stream(self, mock_stream, mock_search, mock_embed) -> None:
+        service, chat_repo, cache_service, rules = self._service_with_rules()
+        mock_search.return_value = self._results()
+        raw = self.RAW
+
+        async def fake_gen(*args, **kwargs):
+            # 낱말이 조각 경계에 걸치게 자른다
+            yield raw[:2]
+            yield raw[2:12]
+            yield raw[12:]
+
+        mock_stream.return_value = fake_gen()
+        request = ChatRequest(query="아멘이란?", chatbot_id="malssum_priority")
+        events = [e async for e in service.process_chat_stream(request)]
+
+        rules.rules_for.assert_awaited_once_with("malssum_priority")
+        streamed = "".join(
+            json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk")
+        )
+        assert streamed == self.SHOWN
+        assert _sources_payload(events)["sources"][0]["text"] == "하나님께 아멘으로 답한다"
+        assert chat_repo.create_message.await_args_list[-1].args[0].content.startswith(self.SHOWN + "\n")
+        assert cache_service.store_cache.await_args.kwargs["answer"].startswith(self.RAW + "\n")  # 원문 그대로
+
+    @pytest.mark.asyncio
+    async def test_sync(self) -> None:
+        from app.modules.chat.pipeline.stages import generation
+
+        service, chat_repo, cache_service, _ = self._service_with_rules()
+        with (
+            patch("app.modules.chat.pipeline.stages.intent_classifier.classify_intent", new_callable=AsyncMock, return_value="conceptual"),
+            patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock, return_value=self._results()),
+            patch.object(generation, "generate_answer", new_callable=AsyncMock, return_value=self.RAW),
+            patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072),
+        ):
+            response = await service.process_chat(ChatRequest(query="아멘이란?", chatbot_id="malssum_priority"))
+
+        assert response.answer.startswith(self.SHOWN + "\n")
+        assert response.sources[0].text == "하나님께 아멘으로 답한다"
+        assert chat_repo.create_message.await_args_list[-1].args[0].content.startswith(self.SHOWN + "\n")
+        assert cache_service.store_cache.await_args.kwargs["answer"].startswith(self.RAW + "\n")  # 원문 그대로
+
+    @pytest.mark.asyncio
+    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    async def test_cache_hit_is_substituted(self, mock_embed) -> None:
+        from app.modules.cache.schemas import CacheHit
+
+        service, chat_repo, cache_service, _ = self._service_with_rules()
+        cache_service.check_cache.return_value = CacheHit(
+            question="아멘?", answer=self.RAW, sources=[], score=0.95, created_at=1.0,
+        )
+        events = [e async for e in service.process_chat_stream(ChatRequest(query="아멘이란?", chatbot_id="malssum_priority"))]
+        streamed = "".join(
+            json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk")
+        )
+        assert streamed.startswith(self.SHOWN + "\n")  # 캐시엔 원문, 내보낼 때 바꾼다
+        assert chat_repo.create_message.await_args_list[-1].args[0].content.startswith(self.SHOWN + "\n")

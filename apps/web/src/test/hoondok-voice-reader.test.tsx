@@ -18,8 +18,9 @@ import { TtsBar } from "@/features/hoondok/library/tts/tts-bar";
 import { SAMPLE_MS, useReadAloud } from "@/features/hoondok/library/tts/use-read-aloud";
 import {
   type AiVoiceId,
-  chunkAudioUrl,
+  chunkSentenceAudioUrl,
   fetchVoiceAudio,
+  type VoiceAudio,
   VoiceAudioError,
   voiceAPI,
 } from "@/features/hoondok/library/tts/voice-api";
@@ -46,7 +47,7 @@ const PARAGRAPHS = [
 function Harness() {
   const paragraphs = useMemo(() => PARAGRAPHS, []);
   const urlFor = useCallback(
-    (index: number, voice: AiVoiceId) => chunkAudioUrl(paragraphs[index].id, voice),
+    (index: number, sentence: number, voice: AiVoiceId) => chunkSentenceAudioUrl(paragraphs[index].id, sentence, voice),
     [paragraphs],
   );
   const reader = useReadAloud(paragraphs, "page-1", urlFor);
@@ -94,6 +95,9 @@ function installSpeech() {
   });
 }
 
+/** 받은 문장 mp3 대역. 단락마다 문장 1개다(문장 여러 개는 해당 테스트가 따로 정한다). */
+const audioOf = (url: string, sentenceCount = 1) => ({ blob: new Blob([url], { type: "audio/mpeg" }), sentenceCount });
+
 /** 실제 mp3 재생만 모은다(iOS 잠금 해제용 무음 data: 는 뺀다). */
 const mp3Plays = () => played.filter((item) => !item.src.startsWith("data:"));
 
@@ -105,7 +109,7 @@ beforeEach(() => {
   spoken = [];
   vi.mocked(identityAPI.me).mockResolvedValue({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
   vi.mocked(voiceAPI.voices).mockResolvedValue(VOICES);
-  vi.mocked(fetchVoiceAudio).mockImplementation(async (url: string) => new Blob([url], { type: "audio/mpeg" }));
+  vi.mocked(fetchVoiceAudio).mockImplementation(async (url: string) => audioOf(url));
   let objectUrls = 0;
   URL.createObjectURL = vi.fn(() => {
     objectUrls += 1;
@@ -251,10 +255,10 @@ describe("AI 목소리 재생", () => {
     show();
     await clickPlay();
     await waitFor(() => expect(mp3Plays()).toHaveLength(1));
-    expect(fetchVoiceAudio).toHaveBeenCalledWith("/api/backend/hoondok/tts/chunks/c0?voice=sulafat");
+    expect(fetchVoiceAudio).toHaveBeenCalledWith("/api/backend/hoondok/tts/chunks/c0/sentences/0?voice=sulafat");
     // 다음 단락 미리 받기
     await waitFor(() =>
-      expect(fetchVoiceAudio).toHaveBeenCalledWith("/api/backend/hoondok/tts/chunks/c1?voice=sulafat"),
+      expect(fetchVoiceAudio).toHaveBeenCalledWith("/api/backend/hoondok/tts/chunks/c1/sentences/0?voice=sulafat"),
     );
     expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:0");
     expect(screen.getByText("단락 1 / 3")).toBeInTheDocument();
@@ -265,14 +269,100 @@ describe("AI 목소리 재생", () => {
     await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:1"));
     await waitFor(() => expect(mp3Plays()).toHaveLength(2));
     // 이미 받아 둔 c1 은 다시 받지 않는다
-    expect(vi.mocked(fetchVoiceAudio).mock.calls.filter(([url]) => url.includes("/c1?")).length).toBe(1);
+    expect(vi.mocked(fetchVoiceAudio).mock.calls.filter(([url]) => url.includes("/c1/")).length).toBe(1);
+  });
+
+  it("단락 안의 문장을 차례로 재생하고, 바로 다음 문장 하나만 미리 받는다", async () => {
+    // c0 은 문장 3개, 나머지는 1개
+    vi.mocked(fetchVoiceAudio).mockImplementation(async (url: string) => audioOf(url, url.includes("/c0/") ? 3 : 1));
+    const sentenceUrl = (id: string, sentence: number) =>
+      `/api/backend/hoondok/tts/chunks/${id}/sentences/${sentence}?voice=sulafat`;
+    const requested = () => vi.mocked(fetchVoiceAudio).mock.calls.map(([url]) => url);
+    const finishCurrent = () =>
+      act(() => {
+        mp3Plays().at(-1)?.element.dispatchEvent(new Event("ended"));
+      });
+    show();
+    await clickPlay();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(1));
+    await waitFor(() => expect(requested()).toEqual([sentenceUrl("c0", 0), sentenceUrl("c0", 1)]));
+
+    finishCurrent();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(2));
+    await waitFor(() => expect(requested()).toContain(sentenceUrl("c0", 2)));
+    // 화면은 단락 단위 — 문장이 바뀌어도 단락 0 그대로
+    expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:0");
+    expect(requested()).not.toContain(sentenceUrl("c1", 0));
+
+    finishCurrent();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(3));
+    // 단락의 마지막 문장을 듣는 동안 다음 단락 첫 문장을 미리 받는다
+    await waitFor(() => expect(requested()).toContain(sentenceUrl("c1", 0)));
+    expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:0");
+
+    finishCurrent();
+    await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:1"));
+    // 이미 받은 문장은 다시 받지 않는다
+    expect(new Set(requested()).size).toBe(requested().length);
+  });
+
+  it("문장 사이(다음 문장을 받는 중)에 멈추면 받은 뒤에도 재생하지 않고, 이어 듣기에 그 문장을 재생한다", async () => {
+    let finish: (audio: VoiceAudio) => void = () => {};
+    vi.mocked(fetchVoiceAudio).mockImplementation(async (url: string) => {
+      if (url.includes("/c0/sentences/1"))
+        return new Promise<VoiceAudio>((resolve) => {
+          finish = resolve;
+        });
+      return audioOf(url, url.includes("/c0/") ? 2 : 1);
+    });
+    show();
+    await clickPlay();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(1));
+    act(() => {
+      mp3Plays()[0].element.dispatchEvent(new Event("ended"));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "일시정지" }));
+    expect(screen.getByTestId("state")).toHaveTextContent("ai:paused:0");
+    await act(async () => finish(audioOf("s1", 2)));
+    expect(mp3Plays()).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "이어 듣기" }));
+    await waitFor(() => expect(mp3Plays()).toHaveLength(2));
+    expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:0");
+  });
+
+  it("문장 사이에 멈췄다가 다음 문장을 받기 전에 이어 들으면 끝난 문장을 다시 재생하지 않는다", async () => {
+    let finish: (audio: VoiceAudio) => void = () => {};
+    vi.mocked(fetchVoiceAudio).mockImplementation(async (url: string) => {
+      if (url.includes("/c0/sentences/1"))
+        return new Promise<VoiceAudio>((resolve) => {
+          finish = resolve;
+        });
+      return audioOf(url, url.includes("/c0/") ? 2 : 1);
+    });
+    show();
+    await clickPlay();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(1));
+    const firstSrc = mp3Plays()[0].src;
+    act(() => {
+      mp3Plays()[0].element.dispatchEvent(new Event("ended"));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "일시정지" }));
+    fireEvent.click(screen.getByRole("button", { name: "이어 듣기" }));
+    // 아직 1번 문장을 받는 중 — 끝난 0번 문장을 다시 틀면 안 된다
+    expect(mp3Plays().filter((item) => item.src === firstSrc)).toHaveLength(1);
+
+    await act(async () => finish(audioOf("s1", 2)));
+    await waitFor(() => expect(mp3Plays()).toHaveLength(2));
+    expect(mp3Plays()[1].src).not.toBe(firstSrc);
+    expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:0");
   });
 
   it("첫 합성을 기다리는 동안 재생 버튼이 로딩 상태다", async () => {
-    let finish: (blob: Blob) => void = () => {};
+    let finish: (audio: VoiceAudio) => void = () => {};
     vi.mocked(fetchVoiceAudio).mockImplementationOnce(
       () =>
-        new Promise<Blob>((resolve) => {
+        new Promise<VoiceAudio>((resolve) => {
           finish = resolve;
         }),
     );
@@ -280,7 +370,7 @@ describe("AI 목소리 재생", () => {
     await clickPlay();
     const busy = await screen.findByRole("button", { name: "목소리를 준비하고 있어요" });
     expect(busy).toHaveAttribute("aria-busy", "true");
-    await act(async () => finish(new Blob(["x"])));
+    await act(async () => finish(audioOf("x")));
     expect(await screen.findByRole("button", { name: "일시정지" })).not.toHaveAttribute("aria-busy");
   });
 
@@ -296,9 +386,9 @@ describe("AI 목소리 재생", () => {
     const { dialog } = await openSheet();
     fireEvent.click(within(dialog).getByRole("radio", { name: /또렷한 남성/ }));
     await waitFor(() =>
-      expect(fetchVoiceAudio).toHaveBeenCalledWith("/api/backend/hoondok/tts/chunks/c1?voice=iapetus"),
+      expect(fetchVoiceAudio).toHaveBeenCalledWith("/api/backend/hoondok/tts/chunks/c1/sentences/0?voice=iapetus"),
     );
-    expect(fetchVoiceAudio).not.toHaveBeenCalledWith("/api/backend/hoondok/tts/chunks/c0?voice=iapetus");
+    expect(fetchVoiceAudio).not.toHaveBeenCalledWith("/api/backend/hoondok/tts/chunks/c0/sentences/0?voice=iapetus");
     expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:1");
     expect(played.some((item) => item.src.includes("/hoondok/voices/"))).toBe(false);
   });
@@ -358,8 +448,8 @@ describe("브라우저 음성 대체", () => {
   it("재생 중 상한(429)에 걸리면 그 단락에 기기 음성을 멈춰 두고, 이어 듣기를 누르면 거기서 읽는다", async () => {
     installSpeech();
     vi.mocked(fetchVoiceAudio).mockImplementation(async (url: string) => {
-      if (url.includes("/c1?")) throw new VoiceAudioError("quota");
-      return new Blob([url]);
+      if (url.includes("/c1/")) throw new VoiceAudioError("quota");
+      return audioOf(url);
     });
     show();
     await clickPlay();
@@ -389,7 +479,7 @@ describe("브라우저 음성 대체", () => {
         failOnce = false;
         throw new VoiceAudioError("busy");
       }
-      return new Blob([url]);
+      return audioOf(url);
     });
     show();
     await clickPlay();

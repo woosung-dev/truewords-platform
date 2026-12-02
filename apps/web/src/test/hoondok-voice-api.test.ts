@@ -7,7 +7,7 @@ vi.mock("@/features/hoondok/observability/report", () => ({ hoondokFetch: vi.fn(
 import { fetchVoiceAudio, RATE_LIMIT_RETRY_MS, VoiceAudioError } from "@/features/hoondok/library/tts/voice-api";
 import { hoondokFetch } from "@/features/hoondok/observability/report";
 
-const URL_ = "/api/backend/hoondok/tts/chunks/c0?voice=sulafat";
+const URL_ = "/api/backend/hoondok/tts/chunks/c0/sentences/0?voice=sulafat";
 
 function json(status: number, error_code: string): Response {
   return new Response(JSON.stringify({ error_code, message: "x" }), {
@@ -24,6 +24,18 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("fetchVoiceAudio", () => {
+  it("단락의 문장 수를 응답 헤더에서 읽고, 없거나 이상하면 null 로 둔다", async () => {
+    const withCount = (value: string) =>
+      new Response("mp3", { status: 200, headers: { "content-type": "audio/mpeg", "X-Tts-Sentence-Count": value } });
+    vi.mocked(hoondokFetch)
+      .mockResolvedValueOnce(withCount("7"))
+      .mockResolvedValueOnce(mp3())
+      .mockResolvedValueOnce(withCount("abc"));
+    expect((await fetchVoiceAudio(URL_)).sentenceCount).toBe(7);
+    expect((await fetchVoiceAudio(URL_)).sentenceCount).toBeNull();
+    expect((await fetchVoiceAudio(URL_)).sentenceCount).toBeNull();
+  });
+
   it("다른 사이트 요청과 구분되도록 X-Requested-With 헤더를 붙인다", async () => {
     vi.mocked(hoondokFetch).mockResolvedValueOnce(mp3());
     await fetchVoiceAudio(URL_);
@@ -35,7 +47,7 @@ describe("fetchVoiceAudio", () => {
     vi.mocked(hoondokFetch).mockResolvedValueOnce(json(429, "RATE_LIMIT_EXCEEDED")).mockResolvedValueOnce(mp3());
     const pending = fetchVoiceAudio(URL_);
     await vi.advanceTimersByTimeAsync(RATE_LIMIT_RETRY_MS[0]);
-    expect((await pending).size).toBe(3);
+    expect((await pending).blob.size).toBe(3);
     expect(hoondokFetch).toHaveBeenCalledTimes(2);
   });
 

@@ -44,6 +44,7 @@ from app.modules.hoondok.ask.public_questions_router import router as hoondok_pu
 from app.modules.hoondok.ask.asks_router import router as hoondok_asks_router
 from app.modules.hoondok.practice.paths_router import router as hoondok_paths_router
 from app.modules.hoondok.ask.public_questions_admin_router import public_questions_admin_router
+from app.modules.admin.answer_term_router import admin_router as answer_terms_admin_router
 from app.modules.identity.router import router as identity_router
 from app.core.common.exception_handlers import (
     ask_daily_limit_handler,
@@ -177,6 +178,7 @@ app.include_router(rights_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(hoondok_admin_router, dependencies=_ADMIN_GATE)  # 훈독 편성 /admin/hoondok/daily-readings (Phase 3 A)
 app.include_router(cards_admin_router, dependencies=_ADMIN_GATE)  # 책갈피 풀 /admin/hoondok/cards (PLAN-HD-012)
 app.include_router(public_questions_admin_router, dependencies=_ADMIN_GATE)  # 공개 질문 검수 /admin/hoondok/questions (DEC-PWA-025)
+app.include_router(answer_terms_admin_router, dependencies=_ADMIN_GATE)  # 답변 용어 치환 /admin/answer-term-rules
 
 
 @app.get("/health")
