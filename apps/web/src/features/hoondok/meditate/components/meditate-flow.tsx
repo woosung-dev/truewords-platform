@@ -428,7 +428,7 @@ function Explain({
       {images?.map((image) => (
         <figure key={image.id} className="md-fig">
           {/* 관리자가 올린 그림을 원본 크기 그대로 보인다(next/image 최적화 경로를 거치지 않는다) */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {/* biome-ignore lint/performance/noImgElement: 위 주석의 이유(원본 크기 그대로) */}
           <img
             src={image.url}
             width={image.width}

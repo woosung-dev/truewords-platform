@@ -61,7 +61,7 @@ export default function VolumeTransferSheet({
   useEffect(() => {
     if (open && allVolumes.length > 0 && effectiveKey) {
       const included = new Set(allVolumes.filter((v) => (v.sources ?? []).includes(effectiveKey)).map((v) => v.volume));
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 전환 중 시트 열기에 따른 기존 선택 집합 초기화를 보존한다.
+      // biome-ignore lint/nursery/useReactCompiler: 전환 중 시트 열기에 따른 기존 선택 집합 초기화를 보존한다.
       setIncludedVolumes(included);
       setInitialIncluded(included);
     }

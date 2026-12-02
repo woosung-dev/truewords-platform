@@ -8,7 +8,7 @@
    fetch 처리기는 두지 않는다 — /hoondok/* 요청은 네트워크로 가서 308 을 탄다.
    업데이트 검사가 이 파일을 받으려면 리다이렉트 없이 200 이어야 한다 — next.config 의 /hoondok 308 규칙에서 제외한다.
    SW_VERSION 은 smoke 가 엣지 stale 을 판정하는 표지다. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- 코드에서 읽지 않고 smoke 가 파일 본문으로 확인한다
+// biome-ignore lint/correctness/noUnusedVariables: 코드에서 읽지 않고 smoke 가 파일 본문으로 확인한다
 const SW_VERSION = "retired-2026-11-04.2";
 const OLD_CACHE_PREFIX = "hoondok-";
 const ROOT_CACHE_PREFIX = "hoondok-root-";

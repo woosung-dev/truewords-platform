@@ -228,7 +228,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
         if (!initialId && isStoredDraft(candidate) && isStoredRecord(recoveredRecord)) {
           recordRef.current = recoveredRecord;
           // 서버 렌더에는 없는 탭 저장소를 마운트 후 한 번 복구한다.
-          // eslint-disable-next-line react-hooks/set-state-in-effect
+          // biome-ignore lint/nursery/useReactCompiler: 위 주석의 이유(마운트 후 탭 저장소 복구)
           setRecord(recoveredRecord);
           setAssets(recoveredRecord.assets);
           setSaved(JSON.stringify(payload(recoveredRecord)));
@@ -261,7 +261,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
       else window.sessionStorage.removeItem(recoveryKey);
     } catch {
       // 외부 저장소의 실제 쓰기 실패를 표시하며 이후 쓰기 시도를 중단한다.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // biome-ignore lint/nursery/useReactCompiler: 위 주석의 이유(외부 저장소 쓰기 실패 표시)
       setStorageUnavailable(true);
     }
   }, [values, record, assets, dirty, recoveryKey, recoveryReady, storageUnavailable]);

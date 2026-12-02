@@ -60,7 +60,7 @@ export function NavPrefsProvider({ children }: { children: React.ReactNode }) {
 
   // 서버 렌더와 첫 화면을 맞추려고 저장값은 마운트 뒤에 읽는다
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 위 주석의 이유(hydration 일치)로 마운트 뒤 한 번 읽는다.
+    // biome-ignore lint/nursery/useReactCompiler: 위 주석의 이유(hydration 일치)로 마운트 뒤 한 번 읽는다.
     setState(readPrefs());
     setLoaded(true);
   }, []);
@@ -74,7 +74,7 @@ export function NavPrefsProvider({ children }: { children: React.ReactNode }) {
     if (!loaded) return;
     const active = findActiveNavItem(pathname);
     if (!active) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 화면 이동(pathname)을 최근 메뉴에 반영하는 외부 상태 동기화다.
+    // biome-ignore lint/nursery/useReactCompiler: 화면 이동(pathname)을 최근 메뉴에 반영하는 외부 상태 동기화다.
     setState((s) =>
       s.recent[0] === active.href
         ? s

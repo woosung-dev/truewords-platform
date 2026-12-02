@@ -143,9 +143,9 @@ export const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>
   const context = useTooltipContext();
   const childrenRef = React.isValidElement(children)
     ? parseInt(React.version, 10) >= 19
-      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ? // biome-ignore lint/suspicious/noExplicitAny: 자식 요소의 ref 타입을 알 수 없다(업스트림 템플릿 유지)
         (children as { props: { ref?: React.Ref<any> } }).props.ref
-      : // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      : // biome-ignore lint/suspicious/noExplicitAny: React 18 이하 ref 위치(업스트림 템플릿 유지)
         (children as any).ref
     : undefined;
   const ref = useMergeRefs([context.refs.setReference, propRef, childrenRef]);
@@ -157,7 +157,7 @@ export const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>
 
     return React.cloneElement(
       children,
-      // eslint-disable-next-line react-hooks/refs -- floating-ui 병합 ref 전달이며 렌더 중 .current 를 읽지 않는다(업스트림 템플릿 유지).
+      // biome-ignore lint/nursery/useReactCompiler: floating-ui 병합 ref 전달이며 렌더 중 .current 를 읽지 않는다(업스트림 템플릿 유지).
       context.getReferenceProps({
         ref,
         ...props,

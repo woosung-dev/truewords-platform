@@ -14,7 +14,7 @@ export function TruncateTooltip({ text, className = "", maxWidth = "max-w-md" }:
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 전환 중 hydration 이후 기기 판별 동작을 보존한다.
+    // biome-ignore lint/nursery/useReactCompiler: 전환 중 hydration 이후 기기 판별 동작을 보존한다.
     setIsTouchDevice(window.matchMedia("(hover: none)").matches);
   }, []);
 

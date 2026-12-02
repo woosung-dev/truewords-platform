@@ -49,7 +49,7 @@ export interface ImageUploadNodeOptions {
    * @default {}
    * @example { class: 'foo' }
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // biome-ignore lint/suspicious/noExplicitAny: Tiptap HTMLAttributes 관례 타입(업스트림 템플릿 유지)
   HTMLAttributes: Record<string, any>;
 }
 
