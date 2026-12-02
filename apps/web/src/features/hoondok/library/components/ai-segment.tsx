@@ -38,12 +38,7 @@ export function AiSegment({
           ))}
         </div>
       )}
-      <SummaryArticle
-        key={current.id}
-        summaryId={current.id}
-        onBackToText={onBackToText}
-        onOpenSource={onOpenSource}
-      />
+      <SummaryArticle key={current.id} summaryId={current.id} onBackToText={onBackToText} onOpenSource={onOpenSource} />
       <section className="sum-art__more" aria-labelledby="ai-seg-more">
         <h3 id="ai-seg-more">고른 단락만 AI에게 묻기</h3>
         {explain}

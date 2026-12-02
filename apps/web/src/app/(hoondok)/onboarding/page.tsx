@@ -10,8 +10,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, Suspense, useState, useSyncExternalStore } from "react";
 import { HoondokButton } from "@/components/hoondok";
-import { identityAPI } from "@/features/identity/api";
 import { completeSignIn } from "@/features/identity/after-sign-in";
+import { identityAPI } from "@/features/identity/api";
 import { safeReturnTo } from "@/features/identity/gate";
 import { isInAppBrowser, oauthErrorMessage, oauthStartErrorMessage, startOAuth } from "@/features/identity/oauth";
 import type { HoondokUser } from "@/features/identity/types";
@@ -53,7 +53,9 @@ function InAppBrowserNotice() {
   return (
     <div className="card" role="status">
       <p className="greet">다른 브라우저(Chrome·Safari)로 열어 주세요</p>
-      <p className="field__help">이 앱 안의 브라우저에서는 구글 로그인을 쓸 수 없어요. 주소를 복사해 기본 브라우저에서 열어 주세요.</p>
+      <p className="field__help">
+        이 앱 안의 브라우저에서는 구글 로그인을 쓸 수 없어요. 주소를 복사해 기본 브라우저에서 열어 주세요.
+      </p>
       <div className="onb-cta">
         <HoondokButton variant="ghost" onClick={handleCopy}>
           주소 복사
@@ -68,7 +70,15 @@ function InAppBrowserNotice() {
 // initialPassword 는 방금 로그인에 쓴 비밀번호다 — 서버가 연결 시작 때 재확인하므로 다시 묻지 않고 함께 보낸다.
 // start 가 REAUTH_REQUIRED 를 주면(비었거나 맞지 않음) 카드 안에 비밀번호 확인 입력을 펼쳐 다시 받는다.
 // 비밀번호는 컴포넌트 상태에만 두고 localStorage·sessionStorage·쿼리 캐시에 넣지 않는다.
-function LinkPrompt({ returnTo, initialPassword, onLater }: { returnTo: string; initialPassword: string; onLater: () => void }) {
+function LinkPrompt({
+  returnTo,
+  initialPassword,
+  onLater,
+}: {
+  returnTo: string;
+  initialPassword: string;
+  onLater: () => void;
+}) {
   const [message, setMessage] = useState("");
   const [isStarting, setIsStarting] = useState(false);
   const [password, setPassword] = useState(initialPassword);
@@ -237,7 +247,8 @@ function OnboardingBody() {
     );
   }
 
-  if (linkPrompt) return <LinkPrompt returnTo={returnTo} initialPassword={linkPassword} onLater={() => router.replace(returnTo)} />;
+  if (linkPrompt)
+    return <LinkPrompt returnTo={returnTo} initialPassword={linkPassword} onLater={() => router.replace(returnTo)} />;
 
   if (!isLoading && user) {
     return (

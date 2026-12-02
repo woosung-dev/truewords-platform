@@ -5,8 +5,8 @@ import { ApiError } from "@truewords/api-client-ts";
 import { KeyRound } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
-import { startOAuth, oauthStartErrorMessage } from "@/features/identity/oauth";
 import { identityAPI } from "@/features/identity/api";
+import { oauthStartErrorMessage, startOAuth } from "@/features/identity/oauth";
 import { CURRENT_USER_KEY, useCurrentUser } from "@/features/identity/use-current-user";
 
 // 로그인 수단 관리 — 연결된 수단을 보이고, 구글을 연결·해제한다. 마지막 수단은 해제할 수 없다(서버도 409 로 막는다).

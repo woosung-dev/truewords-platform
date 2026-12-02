@@ -24,8 +24,26 @@ const CONTENT: AiDailyToday = {
   paragraph_to: 2,
   source_paragraphs: ["1 하나님은 사랑이시다. 사랑은 주는 것이다. (1-1, 59.01.01)", "2 참사랑은 위하여 사는 것이다."],
   images: [
-    { id: "i2", placement: "s2", sort_order: 0, url: "/api/backend/img/2", width: 10, height: 10, kind: "scene", caption: "발견 그림" },
-    { id: "i3", placement: "s3", sort_order: 0, url: "/api/backend/img/3", width: 10, height: 10, kind: "scene", caption: "적용 그림" },
+    {
+      id: "i2",
+      placement: "s2",
+      sort_order: 0,
+      url: "/api/backend/img/2",
+      width: 10,
+      height: 10,
+      kind: "scene",
+      caption: "발견 그림",
+    },
+    {
+      id: "i3",
+      placement: "s3",
+      sort_order: 0,
+      url: "/api/backend/img/3",
+      width: 10,
+      height: 10,
+      kind: "scene",
+      caption: "적용 그림",
+    },
   ],
   content: {
     title: "사랑은 주는 것",

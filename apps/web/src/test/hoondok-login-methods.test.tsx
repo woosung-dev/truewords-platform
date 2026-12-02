@@ -95,7 +95,14 @@ describe("로그인 수단 카드", () => {
     for (const store of [window.localStorage, window.sessionStorage]) {
       expect(JSON.stringify({ ...store })).not.toContain("password1");
     }
-    expect(JSON.stringify(client.getQueryCache().getAll().map((query) => query.state.data))).not.toContain("password1");
+    expect(
+      JSON.stringify(
+        client
+          .getQueryCache()
+          .getAll()
+          .map((query) => query.state.data),
+      ),
+    ).not.toContain("password1");
   });
 
   it("401 REAUTH_REQUIRED 면 비밀번호가 올바르지 않다고 안내하고 이동하지 않는다", async () => {

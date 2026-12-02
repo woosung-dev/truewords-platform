@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SettingsConfigResponse } from "@truewords/api-client-ts/types";
 import {
   AlertCircle,
   ArrowUpFromLine,
@@ -30,8 +31,8 @@ import {
   ingestProgressSignature,
   ingestStatusQuery,
   ingestStatusRefetchInterval,
-  useActiveCategories,
   invalidateVolumeQueries,
+  useActiveCategories,
 } from "@/features/data-source/hooks";
 import type {
   DuplicateCheckResponse,
@@ -90,13 +91,7 @@ export default function DataSourcesPage() {
   // 사용자가 "어떤 컬렉션에 데이터가 들어가는지" 인지하여 운영 사고 방지.
   const { data: configData } = useQuery({
     queryKey: ["admin-config"],
-    queryFn: () =>
-      fetchAPI<{
-        gemini_tier: string;
-        environment: string;
-        collection_name: string;
-        qdrant_host: string;
-      }>("/admin/settings/config"),
+    queryFn: () => fetchAPI<SettingsConfigResponse>("/admin/settings/config"),
   });
 
   const defaultSource = "";

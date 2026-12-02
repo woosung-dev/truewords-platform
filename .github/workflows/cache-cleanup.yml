@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      issues: write   # 실패 시 Issue 로 알린다 (아래 마지막 스텝)
+      issues: write # 실패 시 Issue 로 알린다 (아래 마지막 스텝)
     defaults:
       run:
         working-directory: apps/api

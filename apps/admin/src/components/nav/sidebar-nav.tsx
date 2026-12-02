@@ -168,13 +168,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           <ul id={`${idPrefix}-${FAVORITES_ID}`} hidden={!favoritesOpen} className="mt-0.5 space-y-0.5">
             {favoriteItems.length > 0 ? (
               favoriteItems.map((item) => (
-                <NavRow
-                  key={item.href}
-                  item={item}
-                  active={item === active}
-                  inFavorites
-                  onNavigate={onNavigate}
-                />
+                <NavRow key={item.href} item={item} active={item === active} inFavorites onNavigate={onNavigate} />
               ))
             ) : (
               <li className="flex items-center gap-2 px-3 py-2 text-xs text-sidebar-foreground/50">

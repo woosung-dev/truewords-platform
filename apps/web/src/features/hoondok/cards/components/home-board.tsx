@@ -405,12 +405,7 @@ export function HomeBookmarkBoard({
         ) : (
           <div className="home-board__pk">
             <div className="pc-frame" ref={frameRef} tabIndex={-1} role="group" aria-label="꺼낸 오늘의 책갈피">
-              <PhotoCard
-                card={card}
-                bg={defaultBackground(card.id)}
-                className="pc--wide"
-                label="오늘의 책갈피 카드"
-              />
+              <PhotoCard card={card} bg={defaultBackground(card.id)} className="pc--wide" label="오늘의 책갈피 카드" />
               <button
                 className="pc-frame__share"
                 type="button"

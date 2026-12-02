@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 
-from app.modules.admin.data_router import _compute_content_hash, _predict_outcome
+from app.modules.admin.ingest_service import _compute_content_hash, _predict_outcome
 
 
 def test_compute_content_hash_is_sha256_of_utf8():
@@ -106,7 +106,7 @@ def test_complete_job_accepts_total_chunks_kwarg():
 # ---------------------------------------------------------------------------
 
 
-from app.modules.admin.data_router import _resolve_upload_strategy
+from app.modules.admin.ingest_service import _resolve_upload_strategy
 
 
 def _strategy(**overrides) -> dict:

@@ -40,7 +40,8 @@ export default function RuleDialog({ rule, bots, onClose, onSaved }: Props) {
   ];
 
   const save = useMutation({
-    mutationFn: (data: AnswerTermRuleWrite) => (rule ? answerTermAPI.update(rule.id, data) : answerTermAPI.create(data)),
+    mutationFn: (data: AnswerTermRuleWrite) =>
+      rule ? answerTermAPI.update(rule.id, data) : answerTermAPI.create(data),
     onSuccess: () => onSaved("규칙을 저장했습니다."),
   });
   const remove = useMutation({
@@ -122,9 +123,7 @@ export default function RuleDialog({ rule, bots, onClose, onSaved }: Props) {
                           disabled={pending}
                           checked={picked.includes(bot.id)}
                           onCheckedChange={(checked) =>
-                            setPicked((prev) =>
-                              checked ? [...prev, bot.id] : prev.filter((id) => id !== bot.id),
-                            )
+                            setPicked((prev) => (checked ? [...prev, bot.id] : prev.filter((id) => id !== bot.id)))
                           }
                         />
                         {bot.name}

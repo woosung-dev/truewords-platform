@@ -95,13 +95,23 @@ export function MeditateFlow() {
 function Frame({ children, top }: { children: ReactNode; top?: ReactNode }) {
   return (
     <section className="col col--read path md">
-      {top ?? <PathTop left={{ label: "닫기", href: "/" }} center={<span className="path-top__t">네 단계 훈독</span>} />}
+      {top ?? (
+        <PathTop left={{ label: "닫기", href: "/" }} center={<span className="path-top__t">네 단계 훈독</span>} />
+      )}
       {children}
     </section>
   );
 }
 
-function Title({ titleRef, id, children }: { titleRef: RefObject<HTMLHeadingElement | null>; id?: string; children: ReactNode }) {
+function Title({
+  titleRef,
+  id,
+  children,
+}: {
+  titleRef: RefObject<HTMLHeadingElement | null>;
+  id?: string;
+  children: ReactNode;
+}) {
   return (
     <h2 className="md-title" id={id} tabIndex={-1} ref={titleRef}>
       {children}
@@ -141,7 +151,9 @@ function Flow({ content }: { content: AiDailyToday }) {
 
   const toStep = (next: Progress): Screen => (next.finished ? "done" : next.at === 0 ? "cover" : next.at);
   const openSheet = () => setIsSheetOpen(true);
-  const sheet = isSheetOpen && <MeditateWordSheet content={content} verses={verses} onClose={() => setIsSheetOpen(false)} />;
+  const sheet = isSheetOpen && (
+    <MeditateWordSheet content={content} verses={verses} onClose={() => setIsSheetOpen(false)} />
+  );
 
   if (screen === "cover") {
     return (
@@ -162,7 +174,13 @@ function Flow({ content }: { content: AiDailyToday }) {
   if (screen === "done") {
     return (
       <Frame>
-        <Done content={content} progress={progress} titleRef={titleRef} onOpenWord={openSheet} onRestart={() => go(freshProgress(), "cover")} />
+        <Done
+          content={content}
+          progress={progress}
+          titleRef={titleRef}
+          onOpenWord={openSheet}
+          onRestart={() => go(freshProgress(), "cover")}
+        />
         {sheet}
       </Frame>
     );
@@ -175,7 +193,11 @@ function Flow({ content }: { content: AiDailyToday }) {
     <PathTop
       left={{ label: "닫기", onClick: () => go(closeAt(progress, step), "cover") }}
       center={<Trail progress={progress} step={step} />}
-      right={step < 4 ? { label: "건너뛰기", onClick: () => go(skipStep(progress, step), toStep(skipStep(progress, step))) } : null}
+      right={
+        step < 4
+          ? { label: "건너뛰기", onClick: () => go(skipStep(progress, step), toStep(skipStep(progress, step))) }
+          : null
+      }
     />
   );
 
@@ -197,7 +219,14 @@ function Flow({ content }: { content: AiDailyToday }) {
         />
       )}
       {step === 3 && (
-        <StepChoose kind="act" content={content} progress={progress} isSaved={isSaved} onChange={save} onOpenWord={openSheet} />
+        <StepChoose
+          kind="act"
+          content={content}
+          progress={progress}
+          isSaved={isSaved}
+          onChange={save}
+          onOpenWord={openSheet}
+        />
       )}
       {step === 4 && <StepPray content={content} progress={progress} onChange={save} onOpenWord={openSheet} />}
       <div className="onb-bar md-bar">
@@ -286,7 +315,15 @@ function Cover({
           <li
             key={s}
             className="md-path__step"
-            data-s={isResume && s === at ? "now" : progress.skipped.includes(s) ? "skip" : progress.completed.includes(s) ? "done" : "todo"}
+            data-s={
+              isResume && s === at
+                ? "now"
+                : progress.skipped.includes(s)
+                  ? "skip"
+                  : progress.completed.includes(s)
+                    ? "done"
+                    : "todo"
+            }
           >
             <span className="md-path__num" aria-hidden="true">
               {s}
@@ -369,7 +406,19 @@ function StepWord({ content, verses }: { content: AiDailyToday; verses: ReturnTy
   );
 }
 
-function Explain({ label, note, images, body, grounds }: { label: string; note?: string; images?: AiDailyToday["images"]; body: string; grounds?: number[] }) {
+function Explain({
+  label,
+  note,
+  images,
+  body,
+  grounds,
+}: {
+  label: string;
+  note?: string;
+  images?: AiDailyToday["images"];
+  body: string;
+  grounds?: number[];
+}) {
   return (
     <div className="md-ai">
       <p className="md-ai__label">
@@ -380,7 +429,14 @@ function Explain({ label, note, images, body, grounds }: { label: string; note?:
         <figure key={image.id} className="md-fig">
           {/* 관리자가 올린 그림을 원본 크기 그대로 보인다(next/image 최적화 경로를 거치지 않는다) */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image.url} width={image.width} height={image.height} alt={image.caption ?? ""} loading="lazy" decoding="async" />
+          <img
+            src={image.url}
+            width={image.width}
+            height={image.height}
+            alt={image.caption ?? ""}
+            loading="lazy"
+            decoding="async"
+          />
           {image.caption && <figcaption>{image.caption}</figcaption>}
         </figure>
       ))}
@@ -461,7 +517,9 @@ function StepChoose({
         labelledBy={questionId}
         options={options}
         value={choice === null ? null : String(choice)}
-        onChange={(id) => onChange({ ...progress, choice: { ...progress.choice, [kind]: id === null ? null : Number(id) } })}
+        onChange={(id) =>
+          onChange({ ...progress, choice: { ...progress.choice, [kind]: id === null ? null : Number(id) } })
+        }
       />
       <label className="md-line__label" htmlFor={lineId}>
         {text.lineLabel} <span>안 적어도 돼요</span>
@@ -557,7 +615,9 @@ function Done({
   return (
     <div className="md-done">
       <HoondokMascot pose="welcome" size={72} />
-      <Title titleRef={titleRef}>{count >= 4 ? "네 단계를 모두 걸었어요" : `네 단계 중 ${KNUM[count]} 단계를 걸었어요`}</Title>
+      <Title titleRef={titleRef}>
+        {count >= 4 ? "네 단계를 모두 걸었어요" : `네 단계 중 ${KNUM[count]} 단계를 걸었어요`}
+      </Title>
       <ol className="md-mini" aria-label="오늘 걸은 단계">
         {STEP_NUMBERS.map((s) => (
           <li key={s} className="md-mini__step" data-s={progress.completed.includes(s) ? "done" : "skip"}>
@@ -576,7 +636,11 @@ function Done({
         문장 나누기
       </HoondokButton>
       <p className="md-saved" role="status">
-        {shareState === "copied" ? "문장을 복사했어요" : shareState === "failed" ? "복사하지 못했어요. 문장을 길게 눌러 복사해 주세요" : ""}
+        {shareState === "copied"
+          ? "문장을 복사했어요"
+          : shareState === "failed"
+            ? "복사하지 못했어요. 문장을 길게 눌러 복사해 주세요"
+            : ""}
       </p>
       <div className="md-links">
         <button type="button" className="md-reread" onClick={onOpenWord}>

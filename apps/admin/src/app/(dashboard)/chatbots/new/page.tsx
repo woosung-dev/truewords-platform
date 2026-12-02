@@ -5,8 +5,8 @@ import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { chatbotAPI } from "@/features/chatbot/api";
-import { ApiError } from "@/lib/api";
 import { ChatbotForm, type ChatbotFormValues } from "@/features/chatbot/components/chatbot-form";
+import { ApiError } from "@/lib/api";
 
 export default function NewChatbotPage() {
   const router = useRouter();

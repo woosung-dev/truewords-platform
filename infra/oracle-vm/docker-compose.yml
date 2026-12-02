@@ -8,7 +8,7 @@ services:
     container_name: postgres
     restart: unless-stopped
     ports:
-      - "127.0.0.1:5432:5432"      # 루프백 전용 — 덤프/복구·디버깅용. 외부 노출 아님
+      - "127.0.0.1:5432:5432" # 루프백 전용 — 덤프/복구·디버깅용. 외부 노출 아님
     volumes:
       - /opt/postgres/data:/var/lib/postgresql/data
     environment:
@@ -90,7 +90,13 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)",
+        ]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -112,7 +118,13 @@ services:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/login',r=>process.exit(r.statusCode<400?0:1)).on('error',()=>process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:3000/login',r=>process.exit(r.statusCode<400?0:1)).on('error',()=>process.exit(1))",
+        ]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -133,7 +145,13 @@ services:
     # 웹 루트는 훈독이다(DEC-PWA-026, 시연 챗 /login 삭제). 화면은 훈독 플래그·백엔드 응답에 따라 달라지므로
     # 헬스체크는 플래그와 무관한 정적 manifest 로 Next 서버 생존만 본다. 화면 확인은 smoke.sh 가 한다.
     healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/hoondok/manifest.webmanifest',r=>process.exit(r.statusCode<400?0:1)).on('error',()=>process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:3000/hoondok/manifest.webmanifest',r=>process.exit(r.statusCode<400?0:1)).on('error',()=>process.exit(1))",
+        ]
       interval: 30s
       timeout: 5s
       retries: 3

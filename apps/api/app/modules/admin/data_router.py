@@ -2,9 +2,7 @@
 
 audit P0-8 fix (2026-05-15): 기존 866 줄 파일을 router (본 모듈) + ingest_service
 (파일 처리 로직) + ingest_worker (queue/thread state) 로 3분할. router 는 HTTP
-endpoint + delete_volume_artifacts 만. backward compat 을 위해 test 가 사용하던
-내부 helper (`_compute_content_hash`, `_predict_outcome`, `_process_file_standard`) 는
-re-export.
+endpoint + delete_volume_artifacts 만.
 """
 
 import logging
@@ -18,13 +16,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 logger = logging.getLogger(__name__)
 
 from app.modules.admin.dependencies import AdminPrincipal, get_current_admin, verify_csrf
-from app.modules.admin.ingest_service import (
-    _compute_content_hash,
-    _get_existing_snapshot,
-    _predict_outcome,
-    _resolve_upload_strategy,
-    process_file_standard as _process_file_standard,
-)
+from app.modules.admin.ingest_service import _predict_outcome
 from app.modules.admin.ingest_worker import (
     enqueue_file_ingestion as _process_file,
 )
@@ -61,18 +53,6 @@ router = APIRouter(
     tags=["data-sources"],
     dependencies=[Depends(verify_csrf)],
 )
-
-
-__all__ = [
-    "router",
-    # backward-compat for tests
-    "_compute_content_hash",
-    "_predict_outcome",
-    "_resolve_upload_strategy",
-    "_process_file_standard",
-    "_process_file",
-    "_get_existing_snapshot",
-]
 
 
 @router.post("/upload", status_code=202, response_model=UploadResponse)

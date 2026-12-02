@@ -1,11 +1,5 @@
 import { hoondokRequest as request } from "@/features/hoondok/api-client";
-import type {
-  LoginRequest,
-  OAuthStartRequest,
-  OAuthStartResponse,
-  ProfileUpdateRequest,
-  UserEnvelope,
-} from "./types";
+import type { LoginRequest, OAuthStartRequest, OAuthStartResponse, ProfileUpdateRequest, UserEnvelope } from "./types";
 
 // 훈독 계정 API (쿠키 hoondok_token). 401 처리는 features/identity/gate.ts 가 /onboarding 으로 한다.
 // 비밀번호 가입(POST /signup)은 서버가 410 으로 닫았으므로 호출하지 않는다.

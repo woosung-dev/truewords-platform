@@ -9,35 +9,35 @@
 
 ## 디렉토리 구성
 
-| 파일 | 역할 |
-|---|---|
-| `docker-compose.yml` | web, admin, backend, qdrant, postgres, cloudflared 6컨테이너와 기존 공용 네트워크를 정의합니다. 운영 적용 전입니다. |
-| `.env.example` | VM 통합 환경 변수 템플릿입니다. VM 의 `~/truewords/.env` 로 복사해 채웁니다. |
-| `setup-vm.sh` | Docker 설치, Qdrant 디렉토리, 4GB swap, 로그 로테이션, Compose 기동을 처리합니다. |
-| `backup-db.sh` | Postgres 백업 (6시간마다 · pg_dump → 무결성 검증 → Object Storage 업로드 → 보관 기간 정리). |
-| `restore-drill.sh` | 백업 복구 리허설. 운영 DB 는 읽기만 하고 임시 DB 로 복원해 대조합니다. |
-| `refresh-questions.sh` | 봇별 추천 질문 주간 갱신. backend 컨테이너 안에서 실행합니다. |
-| `send-hoondok-push.sh` | 훈독 Web Push 발송(PLAN-HD-006). 15분마다 backend 컨테이너 안에서 돌며 발송 창(`read_time` ~ +2h)에 든 사용자에게 보냅니다. VAPID 3값이 `.env` 에 없으면 no-op(exit 0)이라 알림을 켜기 전에 등록해도 무해합니다. |
-| `prune-images.sh` | truewords 이미지 GC. web/admin/backend repo의 최신 3개·실행 중 이미지·명시적 보존 태그를 남깁니다. 최초 전환 전 admin 태그도 보존 대상으로 지정합니다. 빌드 캐시도 `until=168h` 로 정리합니다. |
-| `preserve-images.example` | VM `preserve-images.txt`의 형식 예제입니다. 실제 전환 전 통합 admin 태그를 기록하면 배포 자동 GC·주간 cron에서도 보존됩니다. |
-| `cache-cleanup.sh` | semantic_cache TTL 만료 point 정리 **수동 진입점**. 스케줄은 `cache-cleanup.yml`(GHA) 이 갖습니다 — cron 에 등록하지 않습니다. |
-| `ops-check.sh` | 운영 불변식 점검. 예약 작업이 "돌지 않은" 것까지 결과 기준으로 잡습니다. Gemini 키 생존도 함께 봅니다(§`gemini-key`) — probe 본체는 backend 이미지의 `scripts/gemini_key_probe.py` 라 이 디렉토리에 없습니다. 훈독 편성 재고는 §`hoondok-today` 가 WARN 으로 봅니다. FAIL/WARN 이면 ntfy 푸시를 보냅니다(§전달). |
-| `deploy.sh` | VM 에서 서비스를 교체하는 **유일한** 코드 경로(이미지 준비 → migration 게이트 → 파일 동기화 → 교체·검사 → 자동 복구·기록). Actions 와 `make deploy-*` 가 함께 씁니다. §배포와 롤백 |
-| `deploy-entry.sh` | Actions 배포 키의 강제 명령 진입점. VM `~/truewords/bin/deploy-entry` 로 설치되며 배포로 갱신되지 않습니다 |
-| `install-deploy-access.sh` | 배포 접근 준비(VM 의 sparse 체크아웃·진입점 설치). 다시 실행해도 같은 결과이며 `authorized_keys` 는 바꾸지 않습니다 |
-| `build-args.env` | web/admin 빌드 인자(공개 값)의 원본. Actions 와 비상 경로가 같은 파일을 읽습니다 |
-| `smoke.sh` | 배포 직후 **공개 URL** 스모크. VM 이 아니라 **로컬 또는 Actions 러너에서** 실행합니다(`make smoke-web`, Release 의 검증 단계) — 검사 대상이 Cloudflare 엣지·터널·Next 라우팅을 통과하는 공개 경로 그 자체라 ssh 를 쓰지 않습니다. 절차는 [훈독 PWA 롤아웃 runbook](../../docs/runbooks/hoondok-pwa-rollout.md). |
+| 파일                       | 역할                                                                                                                                                                                                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker-compose.yml`       | web, admin, backend, qdrant, postgres, cloudflared 6컨테이너와 기존 공용 네트워크를 정의합니다. 운영 적용 전입니다.                                                                                                                                                                                              |
+| `.env.example`             | VM 통합 환경 변수 템플릿입니다. VM 의 `~/truewords/.env` 로 복사해 채웁니다.                                                                                                                                                                                                                                     |
+| `setup-vm.sh`              | Docker 설치, Qdrant 디렉토리, 4GB swap, 로그 로테이션, Compose 기동을 처리합니다.                                                                                                                                                                                                                                |
+| `backup-db.sh`             | Postgres 백업 (6시간마다 · pg_dump → 무결성 검증 → Object Storage 업로드 → 보관 기간 정리).                                                                                                                                                                                                                      |
+| `restore-drill.sh`         | 백업 복구 리허설. 운영 DB 는 읽기만 하고 임시 DB 로 복원해 대조합니다.                                                                                                                                                                                                                                           |
+| `refresh-questions.sh`     | 봇별 추천 질문 주간 갱신. backend 컨테이너 안에서 실행합니다.                                                                                                                                                                                                                                                    |
+| `send-hoondok-push.sh`     | 훈독 Web Push 발송(PLAN-HD-006). 15분마다 backend 컨테이너 안에서 돌며 발송 창(`read_time` ~ +2h)에 든 사용자에게 보냅니다. VAPID 3값이 `.env` 에 없으면 no-op(exit 0)이라 알림을 켜기 전에 등록해도 무해합니다.                                                                                                 |
+| `prune-images.sh`          | truewords 이미지 GC. web/admin/backend repo의 최신 3개·실행 중 이미지·명시적 보존 태그를 남깁니다. 최초 전환 전 admin 태그도 보존 대상으로 지정합니다. 빌드 캐시도 `until=168h` 로 정리합니다.                                                                                                                   |
+| `preserve-images.example`  | VM `preserve-images.txt`의 형식 예제입니다. 실제 전환 전 통합 admin 태그를 기록하면 배포 자동 GC·주간 cron에서도 보존됩니다.                                                                                                                                                                                     |
+| `cache-cleanup.sh`         | semantic_cache TTL 만료 point 정리 **수동 진입점**. 스케줄은 `cache-cleanup.yml`(GHA) 이 갖습니다 — cron 에 등록하지 않습니다.                                                                                                                                                                                   |
+| `ops-check.sh`             | 운영 불변식 점검. 예약 작업이 "돌지 않은" 것까지 결과 기준으로 잡습니다. Gemini 키 생존도 함께 봅니다(§`gemini-key`) — probe 본체는 backend 이미지의 `scripts/gemini_key_probe.py` 라 이 디렉토리에 없습니다. 훈독 편성 재고는 §`hoondok-today` 가 WARN 으로 봅니다. FAIL/WARN 이면 ntfy 푸시를 보냅니다(§전달). |
+| `deploy.sh`                | VM 에서 서비스를 교체하는 **유일한** 코드 경로(이미지 준비 → migration 게이트 → 파일 동기화 → 교체·검사 → 자동 복구·기록). Actions 와 `make deploy-*` 가 함께 씁니다. §배포와 롤백                                                                                                                               |
+| `deploy-entry.sh`          | Actions 배포 키의 강제 명령 진입점. VM `~/truewords/bin/deploy-entry` 로 설치되며 배포로 갱신되지 않습니다                                                                                                                                                                                                       |
+| `install-deploy-access.sh` | 배포 접근 준비(VM 의 sparse 체크아웃·진입점 설치). 다시 실행해도 같은 결과이며 `authorized_keys` 는 바꾸지 않습니다                                                                                                                                                                                              |
+| `build-args.env`           | web/admin 빌드 인자(공개 값)의 원본. Actions 와 비상 경로가 같은 파일을 읽습니다                                                                                                                                                                                                                                 |
+| `smoke.sh`                 | 배포 직후 **공개 URL** 스모크. VM 이 아니라 **로컬 또는 Actions 러너에서** 실행합니다(`make smoke-web`, Release 의 검증 단계) — 검사 대상이 Cloudflare 엣지·터널·Next 라우팅을 통과하는 공개 경로 그 자체라 ssh 를 쓰지 않습니다. 절차는 [훈독 PWA 롤아웃 runbook](../../docs/runbooks/hoondok-pwa-rollout.md).  |
 
 ## 인프라 사양
 
-| 항목 | 값 |
-|---|---|
-| 인스턴스 | `VM.Standard.A1.Flex` (Always Free 한도와 정확히 일치) |
-| CPU / 메모리 | 2 OCPU / 12GB RAM |
-| 부트 볼륨 | 100GB |
-| 리전 / OS | ap-tokyo-1 / Ubuntu 22.04 aarch64 |
-| Oracle Security List | TCP 22만 inbound 허용 |
-| 외부 서비스 | Cloudflare Tunnel outbound 연결만 사용 |
+| 항목                 | 값                                                     |
+| -------------------- | ------------------------------------------------------ |
+| 인스턴스             | `VM.Standard.A1.Flex` (Always Free 한도와 정확히 일치) |
+| CPU / 메모리         | 2 OCPU / 12GB RAM                                      |
+| 부트 볼륨            | 100GB                                                  |
+| 리전 / OS            | ap-tokyo-1 / Ubuntu 22.04 aarch64                      |
+| Oracle Security List | TCP 22만 inbound 허용                                  |
+| 외부 서비스          | Cloudflare Tunnel outbound 연결만 사용                 |
 
 ## 아키텍처 (2026-09-06 분리 컷오버 이후)
 
@@ -71,14 +71,14 @@
 
 ### 메모리 배분
 
-| 컨테이너 | `mem_limit` | 근거 |
-|---|---|---|
-| qdrant | 6g | dense 벡터만 2.57GB (417,579 × 1536 × 4B). sparse + HNSW 포함 |
-| backend | 3g | fastembed sparse 모델 + 요청 동시성 |
-| postgres | 1g | DB 44MB 로 작음 |
-| admin | 512m | 분리한 관리자 Next standalone, 실부하 검증 필요 |
-| web | 512m | 분리한 사용자 Next standalone, 실부하 검증 필요 |
-| cloudflared | 512m | 터널 프록시 |
+| 컨테이너    | `mem_limit` | 근거                                                          |
+| ----------- | ----------- | ------------------------------------------------------------- |
+| qdrant      | 6g          | dense 벡터만 2.57GB (417,579 × 1536 × 4B). sparse + HNSW 포함 |
+| backend     | 3g          | fastembed sparse 모델 + 요청 동시성                           |
+| postgres    | 1g          | DB 44MB 로 작음                                               |
+| admin       | 512m        | 분리한 관리자 Next standalone, 실부하 검증 필요               |
+| web         | 512m        | 분리한 사용자 Next standalone, 실부하 검증 필요               |
+| cloudflared | 512m        | 터널 프록시                                                   |
 
 합계 **11.5g / 12g**로 OS·페이지 캐시 여유가 작다. **새 구성의 대표 채팅·SSE·업로드 동시 부하와 peak 메모리 검증 전 운영 배포하지 않는다.** 과거 4/5컨테이너의 실사용 기록과 4GB swap은 새 구성의 안전성 증거가 아니다.
 
@@ -88,12 +88,12 @@
 
 터널 `truewords-oracle` 의 Published application routes 는 아래 표다(2026-09-06 컷오버에서 `app` 을 `web:3000` 으로 전환, `truewords-admin` 신규 등록). 터널은 **원격 관리형**이라 설정은 대시보드에서만 바뀐다.
 
-| Public Hostname | Service |
-|---|---|
-| `truewords.<zone>` | `http://web:3000` (canonical, 2026-09-06 추가. 구 `app.<zone>` route·DNS 는 같은 날 **삭제** — 실사용자 없어 301 생략) |
-| `truewords-admin.<zone>` | `http://admin:3000` (2026-09-06 등록) |
-| `api.<zone>` | `http://backend:8080` |
-| `vdb.<zone>` | `http://qdrant:6333` (Cloudflare Access 서비스 토큰 필수, 아래 참고) |
+| Public Hostname          | Service                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `truewords.<zone>`       | `http://web:3000` (canonical, 2026-09-06 추가. 구 `app.<zone>` route·DNS 는 같은 날 **삭제** — 실사용자 없어 301 생략) |
+| `truewords-admin.<zone>` | `http://admin:3000` (2026-09-06 등록)                                                                                  |
+| `api.<zone>`             | `http://backend:8080`                                                                                                  |
+| `vdb.<zone>`             | `http://qdrant:6333` (Cloudflare Access 서비스 토큰 필수, 아래 참고)                                                   |
 
 > `vdb.<zone>` 은 Qdrant API 키에 더해 Cloudflare Access 앱 `truewords-vdb` 로 막는다. 정책은 서비스 토큰 `truewords-gha-cache-cleanup` 하나만 허용하는 `Service Auth` 다. 브라우저·사람 로그인은 허용하지 않는다. 이 경로를 쓰는 곳은 GHA `cache-cleanup.yml` 뿐이고 저장소 Secret `CF_ACCESS_CLIENT_ID`·`CF_ACCESS_CLIENT_SECRET` 으로 헤더를 보낸다. VM 안의 `make cron-cache-cleanup` 은 `http://qdrant:6333` 을 직접 쓰므로 영향이 없다. 로컬에서 `vdb.<zone>` 을 호출할 때는 `CF-Access-Client-Id`·`CF-Access-Client-Secret` 헤더를 함께 보낸다. 토큰을 교체하면 Secret 두 개를 같이 갱신한다.
 
@@ -205,27 +205,27 @@ VM 에서는 배포가 ssh 세션과 떨어진 프로세스로 돈다. 연결이
 
 수동 배포로 되돌릴 때는 `release.yml` deploy job 의 `if:` 에서 `workflow_run` 조건 줄을 지운다. 승인 대기 중인 배포는 하나만 남는다 — 더 새 머지의 배포가 옛 대기를 취소하고, 운영 태그 기준으로 밀린 변경까지 함께 올린다.
 
-| 결과 | 뜻 | 대처 |
-|---|---|---|
-| `CI 가 아직 끝나지 않았다`·`CI 가 <결론> 로 끝났다`·`CI 실행이 없다` (Resolve commit 단계) | 그 sha 의 main push CI 가 초록이 아니다. 빌드·VM 모두 손대지 않았고 이슈도 열지 않는다 | 진행 중이면 끝난 뒤 다시 실행한다. 실패·취소면 메시지의 실행 URL 에서 원인을 고치거나 재실행해 초록을 만든 뒤 실행한다 |
-| `MIGRATION_REQUIRED` (종료 3) | 이미지와 DB 의 alembic head 가 다르다. 아무것도 바꾸지 않았다 | migration 내용을 확인하고 `production-migrate` 를 승인한다 |
-| 잠금 점유 (종료 4) | 다른 배포(비상 경로 포함)가 진행 중이다 | 끝난 뒤 다시 실행한다 |
-| 검사 실패·복구함 (종료 5) | 교체 후 이미지 ID·healthy·내부 HTTP 검사가 실패해 이전 태그로 되돌렸다 | 이슈의 실행 로그와 `make oracle-logs` 로 원인을 본다 |
-| 복구 실패 (종료 6) · migration 뒤 실패 | 운영이 어중간한 상태일 수 있다 | `ssh truewords-oracle 'grep _TAG ~/truewords/.env; tail ~/truewords/deploy.log'` 로 상태를 보고 아래 롤백 절차를 따른다 |
-| 후퇴 배포 거부 (Plan 단계) | 운영 태그가 이 sha 의 조상이 아니다 | 의도한 되돌리기면 `rollback=true` 로 다시 실행한다 |
-| `VM status 출력에 … 가 없다` (Plan 단계) | VM 상태를 끝까지 읽지 못했다(ssh 실패·잘린 출력) | VM 접속을 확인하고 다시 실행한다. 빈 결과를 첫 배포로 보지 않는다 |
-| DB head 가 비었다·여러 개다·이미지가 모른다 (종료 1) | migration 으로 풀 수 없는 DB 상태이거나, DB 가 이미지보다 앞섰다(옛 backend 로 되돌리는 중) | 백업 전에 멈췄다. DB 의 `alembic_version` 을 사람이 확인한다 |
-| 배포 뒤 상태를 읽지 못함 | 교체는 끝났을 수 있지만 검증 직전 ssh 가 끊겼다 | 자동 롤백하지 않았다. `status` 와 공개 URL 을 직접 확인한다 |
-| 결과를 알 수 없다 (종료 7, 128 이상) | VM 의 실행이 결과 코드 없이 끝났거나 시그널로 죽었다. 교체가 일부 됐을 수 있다 | `deploy-runs/` 의 그 실행 로그와 `status` 를 본다 |
-| `VM 직전 배포가 <상태> 로 끝남` (Plan 단계) | 직전 실행이 `switching`·`migrating`·`restore_failed`·`failed_after_migration` 으로 끝나 운영이 `.env` 와 다른 이미지로 돌 수 있다. 같은 sha 를 다시 돌려 "바꿀 것 없음" 으로 통과시키지 않는다 | `switching`·`restore_failed` 는 `make rollback-last`. `migrating`(upgrade 실패·중단)과 `failed_after_migration` 은 DB 를 확인한 뒤 비상 경로로 마무리한다(성공하면 `deployed` 로 돌아온다) |
+| 결과                                                                                       | 뜻                                                                                                                                                                                             | 대처                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CI 가 아직 끝나지 않았다`·`CI 가 <결론> 로 끝났다`·`CI 실행이 없다` (Resolve commit 단계) | 그 sha 의 main push CI 가 초록이 아니다. 빌드·VM 모두 손대지 않았고 이슈도 열지 않는다                                                                                                         | 진행 중이면 끝난 뒤 다시 실행한다. 실패·취소면 메시지의 실행 URL 에서 원인을 고치거나 재실행해 초록을 만든 뒤 실행한다                                                                     |
+| `MIGRATION_REQUIRED` (종료 3)                                                              | 이미지와 DB 의 alembic head 가 다르다. 아무것도 바꾸지 않았다                                                                                                                                  | migration 내용을 확인하고 `production-migrate` 를 승인한다                                                                                                                                 |
+| 잠금 점유 (종료 4)                                                                         | 다른 배포(비상 경로 포함)가 진행 중이다                                                                                                                                                        | 끝난 뒤 다시 실행한다                                                                                                                                                                      |
+| 검사 실패·복구함 (종료 5)                                                                  | 교체 후 이미지 ID·healthy·내부 HTTP 검사가 실패해 이전 태그로 되돌렸다                                                                                                                         | 이슈의 실행 로그와 `make oracle-logs` 로 원인을 본다                                                                                                                                       |
+| 복구 실패 (종료 6) · migration 뒤 실패                                                     | 운영이 어중간한 상태일 수 있다                                                                                                                                                                 | `ssh truewords-oracle 'grep _TAG ~/truewords/.env; tail ~/truewords/deploy.log'` 로 상태를 보고 아래 롤백 절차를 따른다                                                                    |
+| 후퇴 배포 거부 (Plan 단계)                                                                 | 운영 태그가 이 sha 의 조상이 아니다                                                                                                                                                            | 의도한 되돌리기면 `rollback=true` 로 다시 실행한다                                                                                                                                         |
+| `VM status 출력에 … 가 없다` (Plan 단계)                                                   | VM 상태를 끝까지 읽지 못했다(ssh 실패·잘린 출력)                                                                                                                                               | VM 접속을 확인하고 다시 실행한다. 빈 결과를 첫 배포로 보지 않는다                                                                                                                          |
+| DB head 가 비었다·여러 개다·이미지가 모른다 (종료 1)                                       | migration 으로 풀 수 없는 DB 상태이거나, DB 가 이미지보다 앞섰다(옛 backend 로 되돌리는 중)                                                                                                    | 백업 전에 멈췄다. DB 의 `alembic_version` 을 사람이 확인한다                                                                                                                               |
+| 배포 뒤 상태를 읽지 못함                                                                   | 교체는 끝났을 수 있지만 검증 직전 ssh 가 끊겼다                                                                                                                                                | 자동 롤백하지 않았다. `status` 와 공개 URL 을 직접 확인한다                                                                                                                                |
+| 결과를 알 수 없다 (종료 7, 128 이상)                                                       | VM 의 실행이 결과 코드 없이 끝났거나 시그널로 죽었다. 교체가 일부 됐을 수 있다                                                                                                                 | `deploy-runs/` 의 그 실행 로그와 `status` 를 본다                                                                                                                                          |
+| `VM 직전 배포가 <상태> 로 끝남` (Plan 단계)                                                | 직전 실행이 `switching`·`migrating`·`restore_failed`·`failed_after_migration` 으로 끝나 운영이 `.env` 와 다른 이미지로 돌 수 있다. 같은 sha 를 다시 돌려 "바꿀 것 없음" 으로 통과시키지 않는다 | `switching`·`restore_failed` 는 `make rollback-last`. `migrating`(upgrade 실패·중단)과 `failed_after_migration` 은 DB 를 확인한 뒤 비상 경로로 마무리한다(성공하면 `deployed` 로 돌아온다) |
 
 ### 롤백
 
-| 상황 | 방법 |
-|---|---|
-| 방금 배포를 되돌린다 | `make rollback-last` — `deploy-state/last-deploy.env` 의 직전 태그로 되돌린다. 교체 도중 끊긴 배포(`LAST_STATUS=switching`, VM 재부팅·프로세스 강제 종료)와 복구가 실패한 배포(`restore_failed`)도 같은 명령으로 돌린다. migration 이 포함된 배포는 거부한다 |
-| 특정 태그로 | `make rollback-backend TAG=<태그>` (`admin`·`web` 동일). 태그는 7~12자 sha. VM 에 없으면 GHCR 에서 받는다. VM compose 가 아직 옛 이미지 이름이면(Release 배포·sync 를 한 번도 안 했으면) 아무것도 하지 않고 멈춘다 |
-| 특정 커밋으로(Actions) | Release 를 그 `sha` + `deploy=true` + `rollback=true` 로 실행한다 |
+| 상황                    | 방법                                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 방금 배포를 되돌린다    | `make rollback-last` — `deploy-state/last-deploy.env` 의 직전 태그로 되돌린다. 교체 도중 끊긴 배포(`LAST_STATUS=switching`, VM 재부팅·프로세스 강제 종료)와 복구가 실패한 배포(`restore_failed`)도 같은 명령으로 돌린다. migration 이 포함된 배포는 거부한다                                                                    |
+| 특정 태그로             | `make rollback-backend TAG=<태그>` (`admin`·`web` 동일). 태그는 7~12자 sha. VM 에 없으면 GHCR 에서 받는다. VM compose 가 아직 옛 이미지 이름이면(Release 배포·sync 를 한 번도 안 했으면) 아무것도 하지 않고 멈춘다                                                                                                              |
+| 특정 커밋으로(Actions)  | Release 를 그 `sha` + `deploy=true` + `rollback=true` 로 실행한다                                                                                                                                                                                                                                                               |
 | migration 이 돈 backend | 자동화하지 않는다. 이전 backend 이미지는 새 revision 을 몰라 기동하지 못한다(deploy.sh 도 "DB 가 이미지보다 앞섰다" 로 거부한다). [§실제 복구](#실제-복구)로 DB 를 배포 직전 백업(`--migrate` 가 만든 것)으로 되돌린 뒤 `rollback-backend TAG=<이전>`. 같은 배포에서 실패한 admin·web 은 deploy.sh 가 이미 이전 태그로 되돌렸다 |
 
 롤백도 `deploy.log` 에 `rollback … manual|auto|auto-restore` 로 남는다. `prune-images.sh` 는 `.env` 의 현재 태그와 직전 태그(`PREV_*`)를 지우지 않지만, 그보다 오래된 태그는 GHCR 에서 다시 받는다고 생각한다. 단일 Compose 교체는 무중단을 보장하지 않는다.
@@ -244,12 +244,12 @@ make oracle-logs                       # compose 로그 follow (최근 100줄)
 
 세 번째 조건(운영 태그 ∈ HEAD 조상)은 2026-09-20 후퇴 배포 미수 뒤에 들어왔다 — 그때 `4e15f8c` 로 backend 를 배포했다면 운영(`c066b02`)에만 있던 `API-HD-012` 가 사라졌을 텐데, `4e15f8c` 도 `origin/main` 의 조상이라 옛 가드를 통과했다. 가드는 호출부가 넘긴 `DEPLOY_SERVICE`(`BACKEND`·`ADMIN`·`WEB`)로 VM `~/truewords/.env` 의 `<SVC>_TAG` 를 읽어 판정하고, 후퇴면 **사라지는 커밋 목록을 출력하고 중단**한다.
 
-| 증상 | 뜻 | 대처 |
-|---|---|---|
-| `ssh … 연결 실패(255)` | VM 에 닿지 못했다 | 터널·키를 확인한다. 확인하지 못한 채 배포하지 않는다 |
-| `~/truewords/.env 를 읽을 수 없습니다` | 파일이 없거나 권한이 없다 | VM 에서 파일을 확인한다. **"첫 배포" 로 보고 통과하지 않는다** |
-| `운영 태그 <sha> 를 로컬 git 에서 찾을 수 없습니다` | 운영 태그가 로컬에 없다 | `git fetch --all` 후 재시도 |
-| `후퇴 배포입니다` + 커밋 목록 | 배포하면 그 커밋들이 운영에서 사라진다 | 의도한 되돌리기면 `rollback-*` 를 쓰고, 그래도 강행하려면 `FORCE_DEPLOY=1` 로 명시한다 |
+| 증상                                                | 뜻                                     | 대처                                                                                   |
+| --------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------- |
+| `ssh … 연결 실패(255)`                              | VM 에 닿지 못했다                      | 터널·키를 확인한다. 확인하지 못한 채 배포하지 않는다                                   |
+| `~/truewords/.env 를 읽을 수 없습니다`              | 파일이 없거나 권한이 없다              | VM 에서 파일을 확인한다. **"첫 배포" 로 보고 통과하지 않는다**                         |
+| `운영 태그 <sha> 를 로컬 git 에서 찾을 수 없습니다` | 운영 태그가 로컬에 없다                | `git fetch --all` 후 재시도                                                            |
+| `후퇴 배포입니다` + 커밋 목록                       | 배포하면 그 커밋들이 운영에서 사라진다 | 의도한 되돌리기면 `rollback-*` 를 쓰고, 그래도 강행하려면 `FORCE_DEPLOY=1` 로 명시한다 |
 
 비상 경로는 사람의 ssh 세션에서 **포그라운드로** 돈다. 교체 도중 연결이 끊기면 그 자리에서 멈출 수 있으니 안정된 연결에서 실행하고, 끊겼다면 `LAST_STATUS` 를 보고 `make rollback-last` 로 정리한다.
 
@@ -270,16 +270,19 @@ make oracle-logs                       # compose 로그 follow (최근 100줄)
 순서대로 한다. 2·3 은 VM, 4 이후는 GitHub 이다.
 
 1. 로컬에서 키 두 개를 만든다 — 배포 키, migration 키. 다른 용도로 쓰지 않는다.
+
    ```bash
    ssh-keygen -t ed25519 -N '' -C truewords-deploy@github-actions -f ~/.ssh/truewords_deploy
    ssh-keygen -t ed25519 -N '' -C truewords-deploy-migrate@github-actions -f ~/.ssh/truewords_deploy_migrate
    ```
 2. VM 에 체크아웃과 진입점을 설치한다(다시 실행해도 같은 결과). 마지막에 `authorized_keys` 에 넣을 줄을 **출력만** 한다.
+
    ```bash
    ssh truewords-oracle "DEPLOY_PUBKEY='$(cat ~/.ssh/truewords_deploy.pub)' MIGRATE_PUBKEY='$(cat ~/.ssh/truewords_deploy_migrate.pub)' bash -s" < infra/oracle-vm/install-deploy-access.sh
    ```
 3. 출력된 줄 중 `truewords-deploy@github-actions`(강제 명령 `…/deploy-entry`)와 `truewords-deploy-migrate@github-actions`(`env TW_ALLOW_MIGRATE=1 …/deploy-entry`) 두 줄을 확인하고 VM `~/.ssh/authorized_keys` 에 추가한다. 확인: `ssh -i ~/.ssh/truewords_deploy -o IdentitiesOnly=yes <user>@<host> status` 가 태그를 출력하고, `… 'status; id'` 와 배포 키의 `… 'deploy <sha> backend --migrate'` 는 거부돼야 한다. VM sshd 의 `AcceptEnv` 가 `LANG LC_*` 뿐이고 `PermitUserEnvironment` 가 꺼져 있는지도 본다(`sudo sshd -T | grep -Ei 'acceptenv|permituserenvironment'`) — 클라이언트가 `TW_ALLOW_MIGRATE` 를 보낼 수 없어야 한다. 함께 출력되는 `truewords-ops-read@github-actions` 줄은 ops-check 결과(`/opt/ops-status.json`)만 읽는 `ops-alert.yml` 용 키다 — [§전달 — GitHub Issue](#전달--github-issue-ops-alertyml) 설정에서 넣는다.
 4. GitHub 환경 두 개를 만든다 — `production`, `production-migrate`. 둘 다 Required reviewers = 저장소 소유자, Deployment branches = `main` 만. 키·VM 주소·호스트 키는 **환경 secret** 이다(공개 저장소의 Actions 로그에서 마스킹된다). 같은 secret 이름에 환경마다 다른 키를 넣는다. `DEPLOY_HOST` 는 DNS 이름이 아니라 **IP** 로 넣는다 — 이름이면 ssh 오류 메시지에 해석된 IP 가 찍혀 마스킹을 비켜 간다. 호스트 키는 `ssh-keyscan` 결과를 VM 안의 지문(`ssh truewords-oracle 'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub'`)과 대조한 뒤에만 넣는다.
+
    ```bash
    gh secret set DEPLOY_SSH_KEY --env production < ~/.ssh/truewords_deploy
    gh secret set DEPLOY_SSH_KEY --env production-migrate < ~/.ssh/truewords_deploy_migrate
@@ -289,6 +292,7 @@ make oracle-logs                       # compose 로그 follow (최근 100줄)
    done
    ```
 5. 저장소 Variable 을 넣는다(공개돼도 되는 값만).
+
    ```bash
    gh variable set DEPLOY_USER --body ubuntu
    gh variable set DEPLOY_PORT --body 22          # 22 면 생략 가능
@@ -330,16 +334,16 @@ ARM web/admin/API 이미지 3개 빌드·로컬 기동과 양 웹 컨테이너 �
 
 ### 컷오버 검증 결과 (2026-07-30)
 
-| 검사 | 결과 |
-|---|---|
-| `app.<zone>` `/login` · `/` · `/history` · `/dashboard` · `/about` | 전부 200 |
-| 정적 자산 (`_next/static/**.css`) | 200 |
-| rewrite `/api/chatbots` | 200 (실 데이터) |
-| rewrite `/admin/auth/me` | 401 (쿠키 없음 — 정상) |
-| **SSE 스트리밍** 실제 채팅 1회 | 10초, `chunk` 15 + `sources` 1 + `done` 1 |
-| **15MB 업로드** `POST /admin/data-sources/upload` | 401 (프록시 통과 — 413 이면 `proxyClientMaxBodySize` 미적용) |
-| `ADMIN_FRONTEND_URL` → `app.<zone>` 교체 후 재기동 | 5컨테이너 healthy, 양쪽 도메인 정상 |
-| admin 메모리 | 61.5MiB / 768MiB |
+| 검사                                                               | 결과                                                         |
+| ------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `app.<zone>` `/login` · `/` · `/history` · `/dashboard` · `/about` | 전부 200                                                     |
+| 정적 자산 (`_next/static/**.css`)                                  | 200                                                          |
+| rewrite `/api/chatbots`                                            | 200 (실 데이터)                                              |
+| rewrite `/admin/auth/me`                                           | 401 (쿠키 없음 — 정상)                                       |
+| **SSE 스트리밍** 실제 채팅 1회                                     | 10초, `chunk` 15 + `sources` 1 + `done` 1                    |
+| **15MB 업로드** `POST /admin/data-sources/upload`                  | 401 (프록시 통과 — 413 이면 `proxyClientMaxBodySize` 미적용) |
+| `ADMIN_FRONTEND_URL` → `app.<zone>` 교체 후 재기동                 | 5컨테이너 healthy, 양쪽 도메인 정상                          |
+| admin 메모리                                                       | 61.5MiB / 768MiB                                             |
 
 ## 일상 운영
 
@@ -366,13 +370,13 @@ sudo docker stats
 */15 * * * *  /home/ubuntu/truewords/send-hoondok-push.sh >> /home/ubuntu/truewords-cron.log   2>&1
 ```
 
-| 작업 | 주기 | 왜 VM 이어야 하는가 |
-|---|---|---|
-| `backup-db.sh` | **6시간마다** (KST 09/15/21/03시) | Postgres 가 `127.0.0.1` 바인딩이라 외부에서 닿을 수 없다 |
-| `refresh-questions.sh` | 매주 월 03:30 KST | 같은 이유 (Postgres 필요) |
-| `ops-check.sh` | 매일 03:45 KST | **감시자는 감시 대상과 다른 실패 도메인에 있어야 한다.** GHA 가 멈춘 사고에서 유일하게 정상 작동한 게 VM cron 이었다 |
-| `prune-images.sh` | 매주 월 04:15 KST | 이미지는 VM 로컬 자원이다. 배포 때마다도 돌지만, 배포가 없는 주에도 빌드 캐시가 쌓이므로 주간 보루를 둔다 |
-| `send-hoondok-push.sh` | **15분마다** | Postgres 가 필요하고, GHA 청구 차단으로 예약 작업이 25일간 조용히 멈춘 이력이 있다(PLAN-HD-006 §2-6). 사용자마다 발송 시각이 달라 창에 든 사람을 15분 간격으로 찾는다 — 하루 1회 보장은 `push_subscriptions.last_sent_on` 이 갖는다 |
+| 작업                   | 주기                              | 왜 VM 이어야 하는가                                                                                                                                                                                                                 |
+| ---------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backup-db.sh`         | **6시간마다** (KST 09/15/21/03시) | Postgres 가 `127.0.0.1` 바인딩이라 외부에서 닿을 수 없다                                                                                                                                                                            |
+| `refresh-questions.sh` | 매주 월 03:30 KST                 | 같은 이유 (Postgres 필요)                                                                                                                                                                                                           |
+| `ops-check.sh`         | 매일 03:45 KST                    | **감시자는 감시 대상과 다른 실패 도메인에 있어야 한다.** GHA 가 멈춘 사고에서 유일하게 정상 작동한 게 VM cron 이었다                                                                                                                |
+| `prune-images.sh`      | 매주 월 04:15 KST                 | 이미지는 VM 로컬 자원이다. 배포 때마다도 돌지만, 배포가 없는 주에도 빌드 캐시가 쌓이므로 주간 보루를 둔다                                                                                                                           |
+| `send-hoondok-push.sh` | **15분마다**                      | Postgres 가 필요하고, GHA 청구 차단으로 예약 작업이 25일간 조용히 멈춘 이력이 있다(PLAN-HD-006 §2-6). 사용자마다 발송 시각이 달라 창에 든 사람을 15분 간격으로 찾는다 — 하루 1회 보장은 `push_subscriptions.last_sent_on` 이 갖는다 |
 
 `cache-cleanup.sh` 는 **cron 에 등록하지 않는다.** 스케줄 주인은 `.github/workflows/cache-cleanup.yml` 이고 (Qdrant 는 HTTPS 라 어디서든 닿는다), VM 쪽 스크립트는 수동 실행 진입점으로만 남긴다. 스케줄러가 둘이면 같은 작업이 두 번 돈다.
 
@@ -422,17 +426,17 @@ docker compose --env-file .env exec -T backend \
 
 그래서 감시를 **다른 실패 도메인**(VM cron)에 두고, "job 이 돌았는가" 대신 **"결과가 기대대로인가"** 를 본다.
 
-| 검사 | 임계 | 잡는 것 |
-|---|---|---|
-| `backup` | 로컬 최신 덤프 < 8h | `backup-db.sh` 미실행·실패 |
-| `backup-remote` | Object Storage 사본 < 8h (`truewords-` prefix 전체 조회) | 업로드가 조용히 실패 (스크립트가 의도적으로 무시하는 경로). 버킷은 다른 프로젝트와 공유하고 `object list` 는 이름순 100개만 돌려주므로 prefix 없이 보면 오탐(2026-08-27~09-05 "209h 전" 사례) |
-| `cache-ttl` | 만료 ≤ 50건 | `cache-cleanup.yml` 미실행 (스케줄러 위치 무관) |
-| `suggested-q` | `max(suggested_at)` < 10일 | `refresh-questions.sh` 미실행 |
-| `containers` | 이 VM 의 compose 에 정의된 서비스 전부 — cloudflared 는 up, 나머지 healthy | 분리 전(5개)·분리 후(web 포함 6개) 구성을 같은 스크립트로. compose 에 없는 web 은 오탐이 아니고, 정의됐는데 죽으면 FAIL |
-| `disk` | < 70% 주의 / < 80% 임계 | 디스크 포화. 한 달에 25GB 늘던 실측(2026-08-30)에서 80% 는 남은 시간이 3주도 안 됐다. WARN 은 종료코드를 바꾸지 않는다 |
-| `gemini-key` | embed + generate 둘 다 HTTP 성공, embed 차원 = 1536 | **유일한 외부 의존 사망** — 키 회수·청구 중단·quota 소진·모델 폐기·차원 변경 |
-| `hoondok-today` | 오늘·내일 편성 존재 | 운영자 수기 편성이 끊겨 홈이 "오늘 말씀 없음" 이 되는 것. WARN 이라 종료코드를 바꾸지 않는다 |
-| `hoondok-push` | 구독이 있는데 `max(last_sent_on)` 이 어제보다 이전 · 또는 알림 켠 사용자 ≥1 인데 구독 0 | 발송 cron 중단·VAPID 누락 · 구독이 삭제됨(발송기 prune·브라우저 데이터 삭제). 켠 사용자도 0이면 아직 아무도 켜지 않은 정상 상태라 OK. WARN |
+| 검사            | 임계                                                                                    | 잡는 것                                                                                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backup`        | 로컬 최신 덤프 < 8h                                                                     | `backup-db.sh` 미실행·실패                                                                                                                                                                    |
+| `backup-remote` | Object Storage 사본 < 8h (`truewords-` prefix 전체 조회)                                | 업로드가 조용히 실패 (스크립트가 의도적으로 무시하는 경로). 버킷은 다른 프로젝트와 공유하고 `object list` 는 이름순 100개만 돌려주므로 prefix 없이 보면 오탐(2026-08-27~09-05 "209h 전" 사례) |
+| `cache-ttl`     | 만료 ≤ 50건                                                                             | `cache-cleanup.yml` 미실행 (스케줄러 위치 무관)                                                                                                                                               |
+| `suggested-q`   | `max(suggested_at)` < 10일                                                              | `refresh-questions.sh` 미실행                                                                                                                                                                 |
+| `containers`    | 이 VM 의 compose 에 정의된 서비스 전부 — cloudflared 는 up, 나머지 healthy              | 분리 전(5개)·분리 후(web 포함 6개) 구성을 같은 스크립트로. compose 에 없는 web 은 오탐이 아니고, 정의됐는데 죽으면 FAIL                                                                       |
+| `disk`          | < 70% 주의 / < 80% 임계                                                                 | 디스크 포화. 한 달에 25GB 늘던 실측(2026-08-30)에서 80% 는 남은 시간이 3주도 안 됐다. WARN 은 종료코드를 바꾸지 않는다                                                                        |
+| `gemini-key`    | embed + generate 둘 다 HTTP 성공, embed 차원 = 1536                                     | **유일한 외부 의존 사망** — 키 회수·청구 중단·quota 소진·모델 폐기·차원 변경                                                                                                                  |
+| `hoondok-today` | 오늘·내일 편성 존재                                                                     | 운영자 수기 편성이 끊겨 홈이 "오늘 말씀 없음" 이 되는 것. WARN 이라 종료코드를 바꾸지 않는다                                                                                                  |
+| `hoondok-push`  | 구독이 있는데 `max(last_sent_on)` 이 어제보다 이전 · 또는 알림 켠 사용자 ≥1 인데 구독 0 | 발송 cron 중단·VAPID 누락 · 구독이 삭제됨(발송기 prune·브라우저 데이터 삭제). 켠 사용자도 0이면 아직 아무도 켜지 않은 정상 상태라 OK. WARN                                                    |
 
 ```bash
 make ops-check
@@ -452,13 +456,13 @@ make ops-check
 
 **왜 generateContent 하나로는 부족한가.** 채팅은 semantic cache 히트여도 매 요청 `embed_content` 를 부른다 (Embedding Stage 가 CacheCheck **앞**). 임베딩만 죽어도 채팅은 100% 실패하므로, generate 만 찌르면 **초록인데 챗봇은 죽어 있다.** 그래서 두 surface 를 다 호출하고, **한쪽이 실패해도 나머지를 끝까지 호출한다** — 어느 쪽이 살아 있는지가 원인을 갈라 주기 때문이다(`backup-remote` 와 같은 원칙이라 검사 행은 하나다).
 
-| embed | generate | 진단 |
-|---|---|---|
-| OK | OK | 정상 |
-| FAIL 400 | FAIL 400 | 양쪽 동일 실패 → **키 자체가 무효** (회수·삭제) |
-| FAIL 403 | FAIL 403 | 권한·API 비활성·**청구 중단**. `paid` tier 이므로 청구를 먼저 본다 |
-| OK | FAIL 404 | **키는 살아 있다.** `MODEL_GENERATE` 가 폐기됐다 |
-| FAIL `dim-3072` | OK | **키는 살아 있다.** HTTP 200 인데 차원이 바뀌었다 → Qdrant 가 전부 깨진다 |
+| embed           | generate | 진단                                                                      |
+| --------------- | -------- | ------------------------------------------------------------------------- |
+| OK              | OK       | 정상                                                                      |
+| FAIL 400        | FAIL 400 | 양쪽 동일 실패 → **키 자체가 무효** (회수·삭제)                           |
+| FAIL 403        | FAIL 403 | 권한·API 비활성·**청구 중단**. `paid` tier 이므로 청구를 먼저 본다        |
+| OK              | FAIL 404 | **키는 살아 있다.** `MODEL_GENERATE` 가 폐기됐다                          |
+| FAIL `dim-3072` | OK       | **키는 살아 있다.** HTTP 200 인데 차원이 바뀌었다 → Qdrant 가 전부 깨진다 |
 
 **요청에 옵션을 더하지 않는다.** `max_output_tokens` / `thinking_config` 를 넣지 않는다 — gemini-3.5 계열은 `thinking_budget` 대신 `thinking_level` 을 받아 400 이 될 수 있고, 그러면 이 검사가 **정상인 키를 "무효" 로 보고**한다. 경보를 못 믿게 만드는 게 검사가 없는 것보다 나쁘다. 원칙: **probe 요청은 운영이 매일 성공시키는 요청의 부분집합이어야 한다.** 실측 결과 `think=0` 이라 옵션이 애초에 불필요했다.
 
@@ -485,10 +489,10 @@ ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec
 
 **비용 — 실측.** 한 번에 generate 입력 2 / 출력 9 토큰 + embed 입력 약 2 토큰. paid 단가(입력 $0.30, 출력 $2.50, 임베딩 $0.15 / 1M) 기준 **1회 약 $0.0000234**.
 
-| 빈도 | 연간 비용 |
-|---|---|
-| cron 1회/일 (기본) | **약 $0.0085** (1센트 미만) |
-| 배포 포함 5회/일 (과다 가정) | **약 $0.043** |
+| 빈도                         | 연간 비용                   |
+| ---------------------------- | --------------------------- |
+| cron 1회/일 (기본)           | **약 $0.0085** (1센트 미만) |
+| 배포 포함 5회/일 (과다 가정) | **약 $0.043**               |
 
 무시할 수준이다. 429 는 신호이므로 재시도하지 않아(`retry_429=False`) probe 가 quota 를 되풀이 소모하지 않는다.
 
@@ -500,13 +504,13 @@ backend 컨테이너가 비정상이면 이 검사는 `SKIP` 하고 `containers`
 
 탐지(위 9건)와 별개로 **전달**이 없어 2026-08-07~31 에 `cache-cleanup.yml` 이 25일간 안 돌았는데도(GHA 청구 차단 재발) 아무도 몰랐다. `ops-check.sh` 는 매일 `cache-ttl FAIL` 을 `/opt/ops-status.json` 에 적고 있었다. 그래서 스크립트 마지막에 [ntfy.sh](https://ntfy.sh) 푸시 한 줄을 붙였다.
 
-| 항목 | 값 |
-|---|---|
-| 채널 | `https://ntfy.sh/$NTFY_TOPIC` — 계정·키 없음. 토픽 이름이 비밀이라 `truewords-$(openssl rand -hex 8)` 같은 값을 쓴다 |
-| 설정 | VM `~/truewords/.env` 에 `NTFY_TOPIC=…` 한 줄 + 수신 측 구독(폰 ntfy 앱 또는 웹 `https://ntfy.sh/<topic>`). **앱 없이 받는 방식(healthchecks.io 이메일 등)은 `docs/TODO.md` 전달 채널 항목에서 결정 대기** — `NTFY_TOPIC` 이 비어 있으면 이 블록은 아무것도 하지 않는다 |
-| 발송 조건 | FAIL ≥ 1 → priority `high`, WARN 만 있으면 `default`. **OK 는 보내지 않는다** — 매일 오는 초록 알림은 곧 안 읽게 된다 |
-| 본문 | OK 가 아닌 행만(이름·판정·DETAIL). 전문은 `/opt/ops-status.json` |
-| 실패 시 | 전송 실패는 판정을 바꾸지 않는다. stderr 에 경고만 남고 종료코드는 검사 결과 그대로 |
+| 항목      | 값                                                                                                                                                                                                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 채널      | `https://ntfy.sh/$NTFY_TOPIC` — 계정·키 없음. 토픽 이름이 비밀이라 `truewords-$(openssl rand -hex 8)` 같은 값을 쓴다                                                                                                                                                    |
+| 설정      | VM `~/truewords/.env` 에 `NTFY_TOPIC=…` 한 줄 + 수신 측 구독(폰 ntfy 앱 또는 웹 `https://ntfy.sh/<topic>`). **앱 없이 받는 방식(healthchecks.io 이메일 등)은 `docs/TODO.md` 전달 채널 항목에서 결정 대기** — `NTFY_TOPIC` 이 비어 있으면 이 블록은 아무것도 하지 않는다 |
+| 발송 조건 | FAIL ≥ 1 → priority `high`, WARN 만 있으면 `default`. **OK 는 보내지 않는다** — 매일 오는 초록 알림은 곧 안 읽게 된다                                                                                                                                                   |
+| 본문      | OK 가 아닌 행만(이름·판정·DETAIL). 전문은 `/opt/ops-status.json`                                                                                                                                                                                                        |
+| 실패 시   | 전송 실패는 판정을 바꾸지 않는다. stderr 에 경고만 남고 종료코드는 검사 결과 그대로                                                                                                                                                                                     |
 
 리허설은 반증 가능하게 한다 — 정상 실행에서는 푸시가 **오지 않아야** 하고, 임계값을 강제로 깨면 **와야** 한다.
 
@@ -521,13 +525,13 @@ ssh truewords-oracle 'BACKUP_MAX_AGE_H=0 bash ~/truewords/ops-check.sh'   # back
 
 앱 없이 받는 1차 채널이다. Actions 가 매일 19:20 UTC(ops-check 35분 뒤)에 VM 의 `/opt/ops-status.json` 을 **당겨 와** 판정하고, 문제가 있으면 `[ops-alert] VM 점검 — …` 이슈를 연다(새 이슈는 저장소 소유자에게 메일). VM 에는 GitHub 토큰을 두지 않는다. 판정 규칙의 원본은 `tooling/checks/ops-alert-report.mjs` 다.
 
-| 결과 | 이슈 |
-|---|---|
-| FAIL·WARN 항목 | 항목별 이름·판정·DETAIL. 버킷 이름·키 지문(`sha8=`)·OCID·IP 는 가린다(공개 저장소) |
-| VM 에 닿지 못함 · ops-status 를 읽지 못함 · ssh 설정 실패 | ssh 오류 원문은 싣지 않는다(주소가 섞인다). 종료 코드로만 구분한다 |
-| 결과가 낡음(`checked_at` 이 26시간 넘게 지남) | VM cron 이 멈췄다 — `crontab -l`·`~/truewords-cron.log` |
-| 결과 JSON 형식 오류 | 원문 대신 크기만 적는다 |
-| 전부 OK(SKIP 포함) | 이 워크플로가 연 `[ops-alert] VM 점검` 이슈만 닫는다. `cache-cleanup.yml` 의 이슈는 건드리지 않는다 |
+| 결과                                                      | 이슈                                                                                                |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| FAIL·WARN 항목                                            | 항목별 이름·판정·DETAIL. 버킷 이름·키 지문(`sha8=`)·OCID·IP 는 가린다(공개 저장소)                  |
+| VM 에 닿지 못함 · ops-status 를 읽지 못함 · ssh 설정 실패 | ssh 오류 원문은 싣지 않는다(주소가 섞인다). 종료 코드로만 구분한다                                  |
+| 결과가 낡음(`checked_at` 이 26시간 넘게 지남)             | VM cron 이 멈췄다 — `crontab -l`·`~/truewords-cron.log`                                             |
+| 결과 JSON 형식 오류                                       | 원문 대신 크기만 적는다                                                                             |
+| 전부 OK(SKIP 포함)                                        | 이 워크플로가 연 `[ops-alert] VM 점검` 이슈만 닫는다. `cache-cleanup.yml` 의 이슈는 건드리지 않는다 |
 
 열린 이슈가 있으면 새로 열지 않고 댓글을 단다. 수동 실행: Actions → **Ops alert** → Run workflow(main).
 
@@ -536,11 +540,13 @@ ssh truewords-oracle 'BACKUP_MAX_AGE_H=0 bash ~/truewords/ops-check.sh'   # back
 1. 키를 만든다: `ssh-keygen -t ed25519 -N '' -C truewords-ops-read@github-actions -f ~/.ssh/truewords_ops_read`
 2. 설치 스크립트를 `OPS_PUBKEY="$(cat ~/.ssh/truewords_ops_read.pub)"` 와 함께 실행하고, 출력된 `truewords-ops-read@github-actions` 줄(`env SSH_ORIGINAL_COMMAND=ops-status …/deploy-entry`)을 `authorized_keys` 에 넣는다. 확인: `ssh -i ~/.ssh/truewords_ops_read -o IdentitiesOnly=yes <user>@<IP> 'deploy x'` 도 JSON 만 출력해야 한다.
 3. GitHub 환경 `ops-read` — Required reviewers **없음**(예약 실행이 승인을 기다리지 않게), Deployment branches = `main` 만. 환경 secret:
+
    ```bash
    gh secret set OPS_READ_SSH_KEY --env ops-read < ~/.ssh/truewords_ops_read
    gh secret set DEPLOY_HOST --env ops-read --body '<VM 공인 IP>'
    gh secret set DEPLOY_HOST_KEY --env ops-read --body "$(ssh-keyscan -t ed25519 <VM 공인 IP> 2>/dev/null)"
    ```
+
    `DEPLOY_USER`·`DEPLOY_PORT` 는 배포와 같은 저장소 Variable 을 쓴다.
 4. Run workflow 로 한 번 돌려 정상이면 이슈가 생기지 않는 것, `ops-read` secret 하나를 일부러 비우면 "ssh 설정 실패" 이슈가 생기는 것을 본다(반증 가능한 리허설). 확인 뒤 되돌리고 이슈를 닫는다.
 
@@ -558,14 +564,14 @@ ssh truewords-oracle 'BACKUP_MAX_AGE_H=0 bash ~/truewords/ops-check.sh'   # back
 0 0,6,12,18 * * * /home/ubuntu/truewords/backup-db.sh >> /home/ubuntu/truewords-backup.log 2>&1
 ```
 
-| 항목 | 값 |
-|---|---|
-| 방식 | `pg_dump -Fc` (커스텀 포맷, 자체 압축). 덤프 약 11MB / 1초 |
-| 주기 | **6시간마다** (00/06/12/18 UTC). RPO 6h |
-| 무결성 검증 | 덤프 직후 `pg_restore --list` 로 헤더 판독. 실패 시 스크립트 중단 |
-| VM 로컬 보관 | `/opt/backups`, 14일 (`RETAIN_DAYS`) |
-| 원격 보관 | OCI Object Storage `truewords-backups`, 90일 lifecycle 자동 삭제 |
-| 인증 | **Instance Principal** — VM 에 개인키를 두지 않는다 (dynamic group `truewords-vm-dg`) |
+| 항목         | 값                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------- |
+| 방식         | `pg_dump -Fc` (커스텀 포맷, 자체 압축). 덤프 약 11MB / 1초                            |
+| 주기         | **6시간마다** (00/06/12/18 UTC). RPO 6h                                               |
+| 무결성 검증  | 덤프 직후 `pg_restore --list` 로 헤더 판독. 실패 시 스크립트 중단                     |
+| VM 로컬 보관 | `/opt/backups`, 14일 (`RETAIN_DAYS`)                                                  |
+| 원격 보관    | OCI Object Storage `truewords-backups`, 90일 lifecycle 자동 삭제                      |
+| 인증         | **Instance Principal** — VM 에 개인키를 두지 않는다 (dynamic group `truewords-vm-dg`) |
 
 업로드가 실패해도 로컬 백업은 남고 경고만 기록한다. 47MB DB 에 WAL 아카이빙은 과하고 복구 절차만 복잡해지므로 전체 덤프를 택했다.
 
@@ -593,16 +599,16 @@ scp infra/oracle-vm/restore-drill.sh truewords-oracle:~/truewords/
 ssh truewords-oracle 'bash ~/truewords/restore-drill.sh'
 ```
 
-검사 방식이 단순 행 수 비교가 **아니라는** 점이 중요하다. 덤프 시각 이후에도 실사용 트래픽이 계속 들어오므로 행 수는 원래 어긋난다. 대신 백업이 보장해야 할 성질 — *덤프에 담긴 모든 행이 원본과 동일하게 되살아난다* — 을 `(id, 행 전체 JSON)` 집합의 차집합(`복원본 EXCEPT 운영본`)이 0인지로 검사한다. dump 이후 새로 생긴 행은 운영본에만 있으므로 이 방향에서는 잡히지 않는다. 대조는 `dblink` 로 같은 클러스터의 두 DB 를 잇는다.
+검사 방식이 단순 행 수 비교가 **아니라는** 점이 중요하다. 덤프 시각 이후에도 실사용 트래픽이 계속 들어오므로 행 수는 원래 어긋난다. 대신 백업이 보장해야 할 성질 — _덤프에 담긴 모든 행이 원본과 동일하게 되살아난다_ — 을 `(id, 행 전체 JSON)` 집합의 차집합(`복원본 EXCEPT 운영본`)이 0인지로 검사한다. dump 이후 새로 생긴 행은 운영본에만 있으므로 이 방향에서는 잡히지 않는다. 대조는 `dblink` 로 같은 클러스터의 두 DB 를 잇는다.
 
 **2026-07-29 리허설 결과 — PASS**
 
-| 항목 | 값 |
-|---|---|
-| 대상 덤프 | `truewords-2026-07-29-1441.dump` (11MB) |
-| 복원 시간 | 1초, `pg_restore` rc=0 |
-| 대조 | 11개 테이블 34,377행 전부 `복원본 EXCEPT 운영본` = 0 |
-| alembic head | `a1c9e7d0b2f3` 양쪽 일치 |
+| 항목         | 값                                                   |
+| ------------ | ---------------------------------------------------- |
+| 대상 덤프    | `truewords-2026-07-29-1441.dump` (11MB)              |
+| 복원 시간    | 1초, `pg_restore` rc=0                               |
+| 대조         | 11개 테이블 34,377행 전부 `복원본 EXCEPT 운영본` = 0 |
+| alembic head | `a1c9e7d0b2f3` 양쪽 일치                             |
 
 ### 실제 복구
 
@@ -645,29 +651,29 @@ Object Storage 사본을 쓸 때는 먼저 내려받는다.
 
 ## 트러블슈팅
 
-| 증상 | 확인 및 조치 |
-|---|---|
-| Cloudflare 502 | `sudo docker compose logs -f cloudflared backend` 로 터널과 backend 헬스체크를 확인합니다. |
-| backend가 시작하지 않음 | `BACKEND_TAG` 와 `sudo docker image ls truewords-backend` 의 태그가 같은지 확인합니다. |
-| web이 시작하지 않음 | `WEB_TAG`·`truewords-web` 이미지, standalone entrypoint와 backend health를 확인합니다. |
-| admin이 시작하지 않음 | `ADMIN_TAG` 와 `sudo docker image ls truewords-admin` 의 태그를 확인합니다. admin 은 backend healthy 를 기다리므로 backend 부터 봅니다. |
-| web/admin 에서 API 가 404/502 | 빌드 시 `NEXT_PUBLIC_API_URL` 이 `http://backend:8080` 이었는지 확인합니다. rewrites 는 빌드 타임에 구워져 재빌드해야 바뀝니다. |
-| 관리자 화면 전체가 403 / access-denied | `.env` 의 `DEMO_ADMIN_EMAIL` 이 비어 있거나 로그인 계정과 다릅니다. 값을 채우고 `sudo docker compose up -d --wait backend`. admin 이미지도 같은 값으로 빌드돼야 합니다(`make deploy-admin DEMO_ADMIN_EMAIL=…`). |
-| backend 가 DB 에 못 붙음 | `sudo docker compose ps postgres` 가 healthy 인지, `.env` 의 `DATABASE_URL` 호스트가 `postgres` 인지 확인합니다. |
-| Qdrant OOM | `docker stats` 로 메모리를 확인하고 적재와 대량 검색을 분리합니다. 6GB 제한을 임의로 낮추지 않습니다. |
-| VM 디스크가 증가함 | `make prune-images` (또는 `ssh truewords-oracle 'bash ~/truewords/prune-images.sh'`) 를 돌립니다. **`docker image prune` 은 여기서 무효입니다** — 구버전 이미지가 전부 커밋 sha 태그를 달고 있어 dangling 이 아닙니다. 그래도 부족하면 `/opt/qdrant/snapshots` 와 `/opt/backups` 를 확인합니다. |
-| 백업이 안 돎 | `tail ~/truewords-backup.log` 와 `crontab -l` 을 확인합니다. Object Storage 업로드 실패는 경고만 남고 로컬 백업은 정상입니다. |
-| 터널이 두 곳으로 연결됨 | 다른 환경이 같은 토큰을 쓰는지 확인하고 `truewords-oracle` 전용 토큰으로 교체합니다. |
+| 증상                                   | 확인 및 조치                                                                                                                                                                                                                                                                                    |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare 502                         | `sudo docker compose logs -f cloudflared backend` 로 터널과 backend 헬스체크를 확인합니다.                                                                                                                                                                                                      |
+| backend가 시작하지 않음                | `BACKEND_TAG` 와 `sudo docker image ls truewords-backend` 의 태그가 같은지 확인합니다.                                                                                                                                                                                                          |
+| web이 시작하지 않음                    | `WEB_TAG`·`truewords-web` 이미지, standalone entrypoint와 backend health를 확인합니다.                                                                                                                                                                                                          |
+| admin이 시작하지 않음                  | `ADMIN_TAG` 와 `sudo docker image ls truewords-admin` 의 태그를 확인합니다. admin 은 backend healthy 를 기다리므로 backend 부터 봅니다.                                                                                                                                                         |
+| web/admin 에서 API 가 404/502          | 빌드 시 `NEXT_PUBLIC_API_URL` 이 `http://backend:8080` 이었는지 확인합니다. rewrites 는 빌드 타임에 구워져 재빌드해야 바뀝니다.                                                                                                                                                                 |
+| 관리자 화면 전체가 403 / access-denied | `.env` 의 `DEMO_ADMIN_EMAIL` 이 비어 있거나 로그인 계정과 다릅니다. 값을 채우고 `sudo docker compose up -d --wait backend`. admin 이미지도 같은 값으로 빌드돼야 합니다(`make deploy-admin DEMO_ADMIN_EMAIL=…`).                                                                                 |
+| backend 가 DB 에 못 붙음               | `sudo docker compose ps postgres` 가 healthy 인지, `.env` 의 `DATABASE_URL` 호스트가 `postgres` 인지 확인합니다.                                                                                                                                                                                |
+| Qdrant OOM                             | `docker stats` 로 메모리를 확인하고 적재와 대량 검색을 분리합니다. 6GB 제한을 임의로 낮추지 않습니다.                                                                                                                                                                                           |
+| VM 디스크가 증가함                     | `make prune-images` (또는 `ssh truewords-oracle 'bash ~/truewords/prune-images.sh'`) 를 돌립니다. **`docker image prune` 은 여기서 무효입니다** — 구버전 이미지가 전부 커밋 sha 태그를 달고 있어 dangling 이 아닙니다. 그래도 부족하면 `/opt/qdrant/snapshots` 와 `/opt/backups` 를 확인합니다. |
+| 백업이 안 돎                           | `tail ~/truewords-backup.log` 와 `crontab -l` 을 확인합니다. Object Storage 업로드 실패는 경고만 남고 로컬 백업은 정상입니다.                                                                                                                                                                   |
+| 터널이 두 곳으로 연결됨                | 다른 환경이 같은 토큰을 쓰는지 확인하고 `truewords-oracle` 전용 토큰으로 교체합니다.                                                                                                                                                                                                            |
 
 ## ⚠️ 외부 의존 하나 — Gemini API 키의 소유 프로젝트
 
 서비스의 유일한 외부 의존이다. 그리고 있는 곳이 직관에 어긋난다.
 
-| 항목 | 값 |
-|---|---|
-| GCP 프로젝트 | **`d-project-497004`** ("D-Project") |
-| 계정 | 운영자 개인 Google 계정 — `jetaime-dev` 소유 계정과 **다름**. 주소는 public 문서에 두지 않는다(VM `.env` 관리자가 안다) |
-| 키 이름 | Gemini API Key |
+| 항목         | 값                                                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| GCP 프로젝트 | **`d-project-497004`** ("D-Project")                                                                                    |
+| 계정         | 운영자 개인 Google 계정 — `jetaime-dev` 소유 계정과 **다름**. 주소는 public 문서에 두지 않는다(VM `.env` 관리자가 안다) |
+| 키 이름      | Gemini API Key                                                                                                          |
 
 인프라 작업에 쓰던 `jetaime-dev` 프로젝트(별도 계정)가 **아니다.** `jetaime-dev` 에도 "DEV Gemini API Key" 가 있지만 그건 운영 키가 아니다(해시 대조로 확인).
 

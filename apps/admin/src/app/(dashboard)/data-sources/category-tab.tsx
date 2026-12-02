@@ -17,11 +17,11 @@ import { getCategoryColors } from "@/features/data-source/category-colors";
 import DeleteConfirmDialog, { type DeleteTarget } from "@/features/data-source/components/delete-confirm-dialog";
 import VolumeTransferSheet from "@/features/data-source/components/volume-transfer-sheet";
 import {
+  invalidateVolumeQueries,
   useAllVolumes,
   useCategoryStats,
   useDataSourceCategories,
   useRemoveVolumeTag,
-  invalidateVolumeQueries,
 } from "@/features/data-source/hooks";
 import type { CategoryDocumentStats, DataSourceCategory } from "@/features/data-source/types";
 
