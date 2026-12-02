@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.modules.chat.models import ResearchSession, SessionMessage, MessageRole
+from app.modules.chat.models import ResearchSession, SessionMessage
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.stages.persist import PersistStage
 from app.modules.chat.schemas import ChatRequest

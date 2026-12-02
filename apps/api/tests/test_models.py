@@ -1,9 +1,8 @@
 """DB 모델 단위 테스트 (테이블 생성 없이 인스턴스 검증)."""
 
 import uuid
-from datetime import datetime, timezone
 
-from app.modules.admin.models import AdminRole, AdminUser, AdminAuditLog
+from app.modules.admin.models import AdminRole, AdminUser
 from app.modules.chat.models import (
     FeedbackType,
     MessageRole,

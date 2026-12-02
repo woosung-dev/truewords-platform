@@ -1,7 +1,7 @@
 """훈독 일반 사용자 DB 모델 — ENT-HD-001 users (docs/specs/domain/hoondok-entities.md)."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 
 from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, SQLModel

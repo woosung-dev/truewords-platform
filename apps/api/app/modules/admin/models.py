@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 
 from sqlmodel import Field, SQLModel, Column
-from sqlalchemy import JSON, Text
+from sqlalchemy import JSON
 
 from app.core.common.clock import utcnow
 

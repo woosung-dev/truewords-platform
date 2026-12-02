@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.modules.chat.service import ChatService
 from app.modules.chat.schemas import ChatRequest
-from app.modules.chat.models import ResearchSession, SessionMessage, MessageRole
+from app.modules.chat.models import ResearchSession, SessionMessage
 from app.modules.chatbot.runtime_config import (
     ChatbotRuntimeConfig,
     GenerationConfig,
@@ -108,7 +108,7 @@ async def test_process_chat_without_rerank():
 
     with (
         patch("app.modules.chat.pipeline.stages.intent_classifier.classify_intent", new_callable=AsyncMock, return_value="conceptual"),
-        patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock, return_value=results) as mock_cascade,
+        patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock, return_value=results),
         patch("app.modules.chat.pipeline.stages.generation.generate_answer", new_callable=AsyncMock, return_value="답변입니다."),
         patch("app.modules.chat.pipeline.stages.rerank.rerank", new_callable=AsyncMock) as mock_rerank,
         patch(_EMBED_PATCH, new_callable=AsyncMock, return_value=[0.1] * 3072),
