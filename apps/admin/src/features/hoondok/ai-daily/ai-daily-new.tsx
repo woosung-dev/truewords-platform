@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { ApiError } from "@/lib/api";
+import { AiDailyExternal } from "./ai-daily-external";
 import { type AiDailyTocItem, aiDailyAPI, isSubtitle } from "./api";
 
 const MAX_PARAGRAPHS = 10; // 서버 한도와 같다
@@ -35,6 +36,7 @@ export function AiDailyNew() {
   const [slug, setSlug] = useState("");
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(DEFAULT_TO);
+  const [external, setExternal] = useState(false);
 
   const jangs = rows.filter((row) => row.pyeon_no === pyeon);
   const jeols = jangs.filter((row) => row.jang_no === jang);
@@ -72,7 +74,8 @@ export function AiDailyNew() {
       <header>
         <h1 className="text-2xl font-bold tracking-tight">새 AI 훈독 콘텐츠</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          천성경의 편·장·절과 말씀 범위를 고르면 AI가 훈독 4단계 글을 만들어요. 1–2분쯤 걸립니다.
+          천성경의 편·장·절과 말씀 범위를 고르면 AI가 훈독 4단계 글을 만들어요. Gemini로 만들면 1–2분쯤 걸리고, 내 AI로
+          만들면 프롬프트를 복사해 쓰는 AI 앱에서 만든 결과를 붙여넣어요.
         </p>
       </header>
       {toc.isPending && <p role="status">목차를 불러오고 있어요.</p>}
@@ -169,7 +172,15 @@ export function AiDailyNew() {
           />
         </div>
         <Button disabled={!ready || !preview.isSuccess || create.isPending} onClick={() => create.mutate()}>
-          {create.isPending ? "요청하는 중…" : "AI로 만들기"}
+          {create.isPending ? "요청하는 중…" : "Gemini로 만들기"}
+        </Button>
+        <Button
+          variant={external ? "secondary" : "outline"}
+          aria-pressed={external}
+          disabled={!ready || !preview.isSuccess}
+          onClick={() => setExternal((open) => !open)}
+        >
+          내 AI로 만들기
         </Button>
       </div>
       {rangeError && (
@@ -208,6 +219,10 @@ export function AiDailyNew() {
             </>
           )}
         </section>
+      )}
+      {/* 범위가 바뀌면 새로 그려 옛 범위의 붙여넣은 결과가 새 범위로 들어가지 않게 한다 */}
+      {external && ready && preview.isSuccess && (
+        <AiDailyExternal key={`${slug}:${from}:${to}`} slug={slug} from={from} to={to} />
       )}
     </div>
   );

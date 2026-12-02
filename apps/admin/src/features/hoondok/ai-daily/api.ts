@@ -1,8 +1,10 @@
 import type {
   AiDailyCreate,
   AiDailyDraft,
+  AiDailyImport,
   AiDailyListItem,
   AiDailyPreview,
+  AiDailyPrompt,
   AiDailyResponse,
   AiDailyTocItem,
 } from "@truewords/api-client-ts/types";
@@ -21,6 +23,9 @@ export const aiDailyAPI = {
   toc: () => fetchAPI<AiDailyTocItem[]>(`${BASE}/toc`),
   preview: (slug: string, from: number, to: number) =>
     fetchAPI<AiDailyPreview>(`${BASE}/preview?${new URLSearchParams({ slug, from: `${from}`, to: `${to}` })}`),
+  prompt: (slug: string, from: number, to: number) =>
+    fetchAPI<AiDailyPrompt>(`${BASE}/prompt?${new URLSearchParams({ slug, from: `${from}`, to: `${to}` })}`),
+  importExternal: (data: AiDailyImport) => fetchAPI<AiDailyResponse>(`${BASE}/import`, json("POST", data)),
   list: () => fetchAPI<AiDailyListItem[]>(BASE),
   get: (id: string) => fetchAPI<AiDailyResponse>(`${BASE}/${id}`),
   create: (data: AiDailyCreate) => fetchAPI<AiDailyResponse>(BASE, json("POST", data)),
@@ -50,4 +55,11 @@ export function statusBadge(item: StatusFields, todayIso: string): { label: stri
 /** 원문 단락 중 "번호 + 공백"으로 시작하지 않는 줄은 소제목이다(모델에 보내지 않고 인용 검증도 안 한다). */
 export function isSubtitle(paragraph: string): boolean {
   return !/^\d{1,3} /.test(paragraph);
+}
+
+const EXTERNAL = "external:";
+
+/** 만든 경로 표시. 외부 AI로 만들어 가져온 글은 model 이 `external:<AI 이름>` 이다. */
+export function sourceLabel(model: string): string {
+  return model.startsWith(EXTERNAL) ? `${model.slice(EXTERNAL.length)}로 만들어 가져옴` : `모델 ${model}`;
 }

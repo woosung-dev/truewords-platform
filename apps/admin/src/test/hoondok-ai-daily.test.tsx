@@ -1,10 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AiDailyEditor } from "@/features/hoondok/ai-daily/ai-daily-editor";
+import { AiDailyExternal } from "@/features/hoondok/ai-daily/ai-daily-external";
 import { type AiDailyResponse, aiDailyAPI, isSubtitle, statusBadge } from "@/features/hoondok/ai-daily/api";
+import { ApiError } from "@/lib/api";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/features/hoondok/ai-daily/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/hoondok/ai-daily/api")>();
   return {
@@ -16,6 +20,8 @@ vi.mock("@/features/hoondok/ai-daily/api", async (importOriginal) => {
       publish: vi.fn(),
       unpublish: vi.fn(),
       remove: vi.fn(),
+      prompt: vi.fn(),
+      importExternal: vi.fn(),
     },
   };
 });
@@ -52,15 +58,13 @@ const item: AiDailyResponse = {
   },
 };
 
-function renderEditor() {
+function renderWith(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={client}>
-      <AiDailyEditor id="c1" />
-    </QueryClientProvider>,
-  );
+  render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
   return client;
 }
+
+const renderEditor = () => renderWith(<AiDailyEditor id="c1" />);
 
 describe("AI 훈독 콘텐츠 상태 배지", () => {
   it("생성·실패·준비·공개 예정·공개 중을 KST 날짜로 구분한다", () => {
@@ -121,5 +125,61 @@ describe("AI 훈독 콘텐츠 편집", () => {
     vi.mocked(aiDailyAPI.get).mockResolvedValue({ ...item, quote_ok: false });
     renderEditor();
     expect(await screen.findByRole("button", { name: "이 날짜에 공개" })).toBeDisabled();
+  });
+});
+
+describe("내 AI로 만들기", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("외부 AI로 가져온 글은 출처를 보여 주고 생성 시간이 없어도 그린다", async () => {
+    vi.mocked(aiDailyAPI.get).mockResolvedValue({
+      ...item,
+      model: "external:ChatGPT",
+      generation_seconds: null,
+      quote_ok: false,
+    });
+    renderEditor();
+    expect(await screen.findByText("ChatGPT로 만들어 가져옴")).toBeInTheDocument();
+    expect(screen.getByText(/오늘의 문장이 원문 말씀과 글자 그대로 맞지 않아요/)).toBeInTheDocument();
+  });
+
+  it("프롬프트를 복사하고 붙여넣은 결과를 가져온다. 형식 오류는 서버 문구를 보여 준다", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const text = "지시문\n\n[원문]\n1 첫째 말씀입니다.";
+    vi.mocked(aiDailyAPI.prompt).mockResolvedValue({
+      slug: "cheon-01-01-03",
+      location_label: "천성경 제1편 · 말씀 1–3",
+      paragraph_from: 1,
+      paragraph_to: 3,
+      prompt: text,
+    });
+    renderWith(<AiDailyExternal slug="cheon-01-01-03" from={1} to={3} />);
+
+    expect(await screen.findByLabelText("프롬프트")).toHaveValue(text);
+    fireEvent.click(screen.getByRole("button", { name: "프롬프트 복사" }));
+    expect(await screen.findByText("복사됨")).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(text);
+
+    const importButton = screen.getByRole("button", { name: "가져오기" });
+    expect(importButton).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("쓴 AI"), { target: { value: "Claude" } });
+    fireEvent.change(screen.getByLabelText("AI 결과 붙여넣기"), { target: { value: '{"title": "빛"}' } });
+    vi.mocked(aiDailyAPI.importExternal).mockRejectedValueOnce(
+      new ApiError(422, "결과 형식이 맞지 않아요: opening 키가 없어요"),
+    );
+    fireEvent.click(importButton);
+    expect(await screen.findByText("결과 형식이 맞지 않아요: opening 키가 없어요")).toBeInTheDocument();
+    expect(aiDailyAPI.importExternal).toHaveBeenCalledWith({
+      slug: "cheon-01-01-03",
+      from: 1,
+      to: 3,
+      raw: '{"title": "빛"}',
+      source_label: "Claude",
+    });
+
+    vi.mocked(aiDailyAPI.importExternal).mockResolvedValueOnce({ ...item, id: "c9" });
+    fireEvent.click(importButton);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/hoondok/ai-daily/c9"));
   });
 });

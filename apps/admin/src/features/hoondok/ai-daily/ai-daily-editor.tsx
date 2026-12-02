@@ -12,10 +12,10 @@ import { Label } from "@/components/ui/label";
 import { loadErrorMessage, mutationErrorMessage } from "@/features/hoondok/api-errors";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import { ApiError } from "@/lib/api";
-import { type AiDailyDraft, type AiDailyResponse, aiDailyAPI, isSubtitle, statusBadge } from "./api";
+import { type AiDailyDraft, type AiDailyResponse, aiDailyAPI, isSubtitle, sourceLabel, statusBadge } from "./api";
 
 // Textarea primitive 가 없어 기본 <textarea> 에 Input 과 같은 토큰 클래스를 쓴다(rag-trace 와 같은 방식).
-const TEXTAREA_CLASS =
+export const TEXTAREA_CLASS =
   "min-h-24 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 
 type Triple = [string, string, string];
@@ -171,7 +171,7 @@ export function AiDailyEditor({ id }: { id: string }) {
         </div>
         <p className="text-sm text-muted-foreground">{item.location_label}</p>
         <p className="text-xs text-muted-foreground">
-          모델 {item.model}
+          {sourceLabel(item.model)}
           {item.generation_seconds != null && ` · 생성 ${Math.round(item.generation_seconds)}초`}
         </p>
       </header>
