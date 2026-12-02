@@ -326,8 +326,9 @@ def _run_file_standard(file_path: Path, filename: str, source: str, on_duplicate
 
     except Exception as e:
         logger.exception("[%s] 처리 실패", volume_key)
+        error_message = str(e)
         try:
-            run_repo(lambda r: r.fail_job(volume_key, str(e)))
+            run_repo(lambda r: r.fail_job(volume_key, error_message))
         except Exception:
             logger.exception("[%s] 실패 상태 기록도 실패", volume_key)
     finally:

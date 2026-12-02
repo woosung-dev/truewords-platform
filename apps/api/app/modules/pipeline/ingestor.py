@@ -217,7 +217,6 @@ def ingest_chunks(
 
     idx = 0
     batch_num = 0
-    rate_limit_exhausted = False
 
     while idx < effective_total:
         # 배치 빌더: 글자 수 합계와 텍스트 수 모두 제한
@@ -244,7 +243,6 @@ def ingest_chunks(
         except (genai_errors.ClientError, RuntimeError):
             logger.warning("임베딩 실패로 중단 — 여기까지 처리 후 부분 완료 처리")
             idx -= len(batch_chunks)  # 실패한 배치 롤백
-            rate_limit_exhausted = True
             break
 
         # Sparse 임베딩 (로컬 CPU, API 호출 없음)

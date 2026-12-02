@@ -165,8 +165,8 @@ def main() -> None:
             is_rate_limit = "429" in err_str or "rate" in err_str.lower() or "quota" in err_str.lower()
             if is_rate_limit:
                 print(
-                    f"\n🛑 Rate limit 3회 연속 실패 — RPD 쿼터 소진으로 판단합니다.\n"
-                    f"   내일 자정(UTC) 이후 --resume 옵션으로 재시작하세요."
+                    "\n🛑 Rate limit 3회 연속 실패 — RPD 쿼터 소진으로 판단합니다.\n"
+                    "   내일 자정(UTC) 이후 --resume 옵션으로 재시작하세요."
                 )
                 break
 

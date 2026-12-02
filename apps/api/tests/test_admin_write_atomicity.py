@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel, select
 from testcontainers.core.container import DockerContainer
 
-import app.main  # 모든 FK 모델 등록
+import app.main  # noqa: F401 — 모든 FK 모델 등록
 from app.modules.admin.models import AdminUser, AdminAuditLog
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
