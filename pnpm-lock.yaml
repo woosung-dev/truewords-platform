@@ -298,9 +298,6 @@ importers:
       '@truewords/api-client-ts':
         specifier: workspace:*
         version: link:../../packages/api-client-ts
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
       lucide-react:
         specifier: ^1.83.0
         version: 1.83.0(@types/react@19.3.3)(react@19.3.1)
@@ -316,9 +313,6 @@ importers:
       react-markdown:
         specifier: ^10.1.0
         version: 10.1.0(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0)
-      tailwind-merge:
-        specifier: ^3.7.1
-        version: 3.7.1
       tw-animate-css:
         specifier: ^1.4.0
         version: 1.4.0
