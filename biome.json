@@ -49,16 +49,26 @@
         "useKeyWithClickEvents": "warn",
         "useSemanticElements": "warn"
       },
+      "complexity": {
+        "noBannedTypes": "error",
+        "noUselessThisAlias": "error"
+      },
       "correctness": {
         "noComponentHookFactories": "warn",
         "useExhaustiveDependencies": "warn"
+      },
+      "style": {
+        "useArrayLiterals": "error",
+        "useConst": "error"
       },
       "suspicious": {
         "noArrayIndexKey": "warn",
         "noAssignInExpressions": "warn",
         "noControlCharactersInRegex": "warn",
         "noDuplicateProperties": "warn",
+        "noExplicitAny": "error",
         "noShadowRestrictedNames": "warn",
+        "noTsIgnore": "error",
         "useIterableCallbackReturn": "warn"
       },
       "nursery": { "useReactCompiler": "warn", "useTailwindSortedClasses": "off" }
