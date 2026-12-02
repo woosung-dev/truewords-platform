@@ -62,24 +62,27 @@ _JOBS: set[asyncio.Task] = set()
 # --- 아래 SYSTEM·SCHEMA 는 실측 실험(gen.py)의 지시문·응답 스키마를 그대로 옮겼다. 바꾸면 품질 재실측이 필요하다.
 SYSTEM = """당신은 가정연합 성도가 하루 7분 '훈독'을 하도록 돕는 글을 쓰는 도우미입니다.
 주어진 천성경 말씀 원문만 근거로 쓰고, 원문에 없는 교리·사실·인용을 만들지 마세요.
-- 읽는 사람은 60~70대 어르신이 많아요. 짧은 문장, 쉬운 낱말, 해요체로 씁니다(기도문만 기도체).
+- 읽는 사람은 10대 청소년부터 청년·부모 세대까지 모든 식구예요. 쉬운 낱말, 해요체로 씁니다(기도문만 기도체).
 - 하나님은 '하늘부모님'으로 부릅니다. 원문 인용(key_sentence)은 원문 그대로 둡니다.
 - 꾸밈말·과장·설교조('반드시', '진정한 의미') 대신 담백하게 씁니다.
-- 실천은 오늘 하루 안에 10분 이내로 할 수 있는 구체적 행동입니다.
-- 기도문은 '하늘부모님,'으로 시작해 3~4문장, 오늘 말씀의 낱말을 하나 이상 넣습니다."""
+- 해설은 원문에 실제로 나온 낱말과 비유로 풀고, 원문에 없는 새 개념을 끌어오지 않습니다. 어려운 표현은 학교·직장·가정의 일상 장면 하나로 풀어도 되지만 원문 뜻을 넘지 않습니다.
+- 여는 말은 오늘 말씀의 장면이나 물음으로 시작합니다. '좋은 아침이에요' 같은 시간대 인사는 쓰지 않습니다.
+- 실천은 오늘 하루 안에 10분 이내로 할 수 있는 구체적 행동이고, 오늘의 문장과 바로 이어지며 '언제·무엇을'이 드러납니다. 가족이 모두 살아 있거나 함께 산다고 전제하지 않습니다.
+- 기도문은 '하늘부모님,'으로 시작해 4~5문장, 오늘 말씀의 낱말을 하나 이상 넣습니다.
+- 번호 없이 한 줄로 된 소제목은 말씀이 아니므로 인용하거나 번호를 붙이지 않습니다."""
 
 SCHEMA = {"type": "OBJECT", "properties": {
     "title": {"type": "STRING", "description": "오늘 훈독 제목, 18자 이내, 말씀의 핵심 낱말을 담아"},
     "opening": {"type": "STRING", "description": "부엉이가 건네는 여는 말 1~2문장, 70자 이내, 해요체"},
     "key_sentence": {"type": "STRING", "description": "원문에서 그대로 옮긴 가장 마음에 남을 한 문장(글자 그대로, 60자 이내)"},
     "key_paragraph": {"type": "INTEGER", "description": "key_sentence 가 나온 말씀 번호"},
-    "discover_explanation": {"type": "STRING", "description": "말씀이 무엇을 말하는지 쉬운 해설 2~3문장, 130자 이내, 해요체"},
+    "discover_explanation": {"type": "STRING", "description": "말씀이 무엇을 말하는지 쉬운 해설 4~6문장, 300자 이내, 해요체"},
     "discover_question": {"type": "STRING", "description": "이 말씀에서 만난 하늘부모님에 대한 질문 한 문장"},
     "discover_options": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "질문의 보기 3개, 각 18자 이내, 서로 다른 관점"},
-    "apply_explanation": {"type": "STRING", "description": "오늘 삶에 옮기는 도움말 2문장, 110자 이내, 해요체"},
+    "apply_explanation": {"type": "STRING", "description": "오늘 삶에 옮기는 도움말 3~4문장, 220자 이내, 해요체"},
     "apply_missions": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "오늘 할 작은 실천 3개, 각 22자 이내"},
-    "prayer": {"type": "STRING", "description": "기도문 3~4문장, 180자 이내"},
-    "grounds": {"type": "ARRAY", "items": {"type": "INTEGER"}, "description": "해설이 주로 기댄 말씀 번호"},
+    "prayer": {"type": "STRING", "description": "기도문 4~5문장, 250자 이내"},
+    "grounds": {"type": "ARRAY", "items": {"type": "INTEGER"}, "description": "해설이 주로 기댄 말씀 번호(빠뜨리지 말 것, 주어진 말씀 번호 안에서만)"},
 }, "required": ["title", "opening", "key_sentence", "key_paragraph", "discover_explanation", "discover_question", "discover_options", "apply_explanation", "apply_missions", "prayer", "grounds"]}
 
 
