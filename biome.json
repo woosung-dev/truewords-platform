@@ -21,6 +21,16 @@
   "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
   "css": { "parser": { "tailwindDirectives": true } },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "overrides": [
+    {
+      "includes": [
+        "apps/admin/src/components/tiptap-*/**",
+        "apps/admin/src/features/hoondok/summaries/**",
+        "apps/admin/src/hooks/**"
+      ],
+      "assist": { "actions": { "source": { "organizeImports": "off" } } }
+    }
+  ],
   "linter": {
     "enabled": true,
     "domains": { "react": "recommended", "next": "recommended" },

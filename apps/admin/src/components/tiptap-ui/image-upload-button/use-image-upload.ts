@@ -1,8 +1,8 @@
 "use client";
 
-import { type Editor } from "@tiptap/react";
 import * as React from "react";
 import { useHotkeys } from "react-hotkeys-hook";
+import { type Editor } from "@tiptap/react";
 // --- Icons ---
 import { ImagePlusIcon } from "@/components/tiptap-icons/image-plus-icon";
 import { useIsMobile } from "@/hooks/use-mobile";

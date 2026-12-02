@@ -1,7 +1,7 @@
 "use client";
 
-import { type Editor } from "@tiptap/react";
 import * as React from "react";
+import { type Editor } from "@tiptap/react";
 import { useHotkeys } from "react-hotkeys-hook";
 // --- Icons ---
 import { HighlighterIcon } from "@/components/tiptap-icons/highlighter-icon";

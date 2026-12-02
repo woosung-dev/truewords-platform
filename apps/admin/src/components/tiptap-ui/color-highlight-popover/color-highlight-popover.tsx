@@ -1,5 +1,5 @@
-import { type Editor } from "@tiptap/react";
 import * as React from "react";
+import { type Editor } from "@tiptap/react";
 // --- Icons ---
 import { BanIcon } from "@/components/tiptap-icons/ban-icon";
 import { HighlighterIcon } from "@/components/tiptap-icons/highlighter-icon";

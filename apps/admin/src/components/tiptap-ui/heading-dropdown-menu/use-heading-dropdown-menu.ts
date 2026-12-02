@@ -1,7 +1,7 @@
 "use client";
 
-import type { Editor } from "@tiptap/react";
 import * as React from "react";
+import type { Editor } from "@tiptap/react";
 // --- Icons ---
 import { HeadingIcon } from "@/components/tiptap-icons/heading-icon";
 // --- Tiptap UI ---

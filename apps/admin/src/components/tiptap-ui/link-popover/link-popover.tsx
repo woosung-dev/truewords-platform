@@ -1,7 +1,7 @@
 "use client";
 
-import type { Editor } from "@tiptap/react";
 import * as React from "react";
+import type { Editor } from "@tiptap/react";
 // --- Icons ---
 import { CornerDownLeftIcon } from "@/components/tiptap-icons/corner-down-left-icon";
 import { ExternalLinkIcon } from "@/components/tiptap-icons/external-link-icon";

@@ -1,5 +1,5 @@
-import { type Editor } from "@tiptap/react";
 import * as React from "react";
+import { type Editor } from "@tiptap/react";
 // --- Icons ---
 import { ChevronDownIcon } from "@/components/tiptap-icons/chevron-down-icon";
 // --- Tiptap UI ---
