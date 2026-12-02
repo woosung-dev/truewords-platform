@@ -41,16 +41,12 @@ export async function startOAuth(options: {
   provider?: string;
   intent: OAuthIntent;
   returnTo?: string;
-  inviteCode?: string;
   /** 비밀번호 계정이 intent=link 를 시작할 때의 재확인. 호출자 상태에서만 오고, 어디에도 저장하지 않는다. */
   password?: string;
 }): Promise<void> {
-  const inviteCode = options.inviteCode?.trim();
   const { authorization_url } = await identityAPI.oauthStart(options.provider ?? "google", {
     intent: options.intent,
     return_to: options.returnTo ?? null,
-    // 비워 두면 보내지 않는다
-    ...(inviteCode ? { invite_code: inviteCode } : {}),
     ...(options.password ? { password: options.password } : {}),
   });
   window.location.assign(authorization_url);

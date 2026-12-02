@@ -1,8 +1,8 @@
 "use client";
 
-// SCR-PWA-001 온보딩 — 구글로 계속하기(가입·로그인 공통) + 예전 이메일 가입자의 비밀번호 로그인.
+// SCR-PWA-001 온보딩 — 구글로 계속하기(가입·로그인 공통) + email_exists 로 돌아온 예전 이메일 가입자의 비밀번호 로그인.
 // 비밀번호 가입은 서버가 닫았다(410). 비밀번호 로그인은 기존 가입자가 구글을 연결하는 임시 경로다.
-// 교회 선택·약관 동의 체크는 비범위(DEC-PWA-001 확정 전). 초대 코드는 서버 HOONDOK_INVITE_CODE 가 설정된 환경에서만 요구된다.
+// 교회 선택·약관 동의 체크는 비범위(DEC-PWA-001 확정 전). 초대 코드 입력은 두지 않는다(운영 게이트 OFF).
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import { AlertCircle } from "lucide-react";
@@ -207,9 +207,8 @@ function OnboardingBody() {
   const errorMessage = oauthErrorMessage(params.get("error"));
   const { user, isLoading } = useCurrentUser();
   const isInApp = useSyncExternalStore(subscribeNever, inAppSnapshot, () => false);
-  // email_exists 는 예전 이메일 계정이 있다는 뜻이라 비밀번호 폼을 바로 펼친다
-  const [showPassword, setShowPassword] = useState(params.get("error") === "email_exists");
-  const [inviteCode, setInviteCode] = useState("");
+  // 비밀번호 로그인 입구 링크는 없앴다. 구글 가입이 email_exists 로 돌아온 예전 이메일 가입자에게만 폼을 펼친다
+  const showPassword = params.get("error") === "email_exists";
   const [oauthMessage, setOauthMessage] = useState("");
   const [isStarting, setIsStarting] = useState(false);
   const [linkPrompt, setLinkPrompt] = useState(false);
@@ -221,7 +220,7 @@ function OnboardingBody() {
     setOauthMessage("");
     setIsStarting(true);
     try {
-      await startOAuth({ intent: "login", returnTo, inviteCode });
+      await startOAuth({ intent: "login", returnTo });
     } catch (error) {
       setOauthMessage(oauthStartErrorMessage(error, "login"));
       setIsStarting(false);
@@ -280,21 +279,6 @@ function OnboardingBody() {
             </HoondokButton>
           </div>
           {oauthMessage && <ErrorHint message={oauthMessage} />}
-          <details>
-            <summary>초대 코드가 있어요</summary>
-            <label className="field">
-              <span className="field__label">초대 코드</span>
-              <input
-                name="invite_code"
-                autoComplete="off"
-                autoCapitalize="off"
-                maxLength={64}
-                value={inviteCode}
-                onChange={(e) => setInviteCode(e.target.value)}
-              />
-              <span className="field__help">베타 초대를 받았다면 입력해요. 없으면 비워 두세요</span>
-            </label>
-          </details>
         </>
       )}
       <div className="onb-cta">
@@ -302,15 +286,7 @@ function OnboardingBody() {
           둘러보기 (로그인 없이)
         </Link>
       </div>
-      {showPassword ? (
-        <PasswordLoginForm onSignedIn={handlePasswordSignedIn} />
-      ) : (
-        <p className="form__switch">
-          <button type="button" onClick={() => setShowPassword(true)}>
-            예전에 이메일로 가입했어요
-          </button>
-        </p>
-      )}
+      {showPassword && <PasswordLoginForm onSignedIn={handlePasswordSignedIn} />}
     </div>
   );
 }

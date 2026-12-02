@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -107,6 +107,8 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
     render(wrap(<OnboardingPage />));
     expect(screen.getByRole("button", { name: "Google로 계속하기" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /둘러보기/ })).toHaveAttribute("href", "/");
+    expect(screen.queryByText("초대 코드가 있어요")).toBeNull();
+    expect(screen.queryByRole("button", { name: "예전에 이메일로 가입했어요" })).toBeNull();
     expect(screen.getByRole("img", { name: "아침 햇살 속 들판" })).toBeInTheDocument();
     expect(screen.queryByLabelText(/이름/)).toBeNull();
     expect(screen.queryByRole("button", { name: "가입하기" })).toBeNull();
@@ -115,23 +117,7 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
     expect(screen.queryByLabelText("비밀번호")).toBeNull();
   });
 
-  it("구글 버튼은 login 의도·returnTo·초대 코드로 start 를 부르고 인증 주소로 이동한다", async () => {
-    vi.mocked(identityAPI.oauthStart).mockResolvedValueOnce({
-      authorization_url: "https://accounts.google.com/o/oauth2/v2/auth?x=1",
-    });
-    render(wrap(<OnboardingPage />));
-    fireEvent.click(screen.getByText("초대 코드가 있어요"));
-    fireEvent.change(screen.getByLabelText(/초대 코드/), { target: { value: "  새벽-2026 " } });
-    fireEvent.click(screen.getByRole("button", { name: "Google로 계속하기" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://accounts.google.com/o/oauth2/v2/auth?x=1"));
-    expect(identityAPI.oauthStart).toHaveBeenCalledWith("google", {
-      intent: "login",
-      return_to: "/read",
-      invite_code: "새벽-2026",
-    });
-  });
-
-  it("초대 코드를 비우면 invite_code 를 보내지 않고, 외부 returnTo 는 홈으로 바꾼다", async () => {
+  it("구글 버튼은 login 의도로 start 를 부르고, 외부 returnTo 는 홈으로 바꾼다", async () => {
     returnToParam = "https://evil.example/x";
     vi.mocked(identityAPI.oauthStart).mockResolvedValueOnce({ authorization_url: "https://g.example/a" });
     render(wrap(<OnboardingPage />));
@@ -172,7 +158,7 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("구글 로그인을 마치지 못했어요");
   });
 
-  it("인앱 브라우저는 구글 버튼 대신 안내와 주소 복사를 보이고 비밀번호 경로는 남는다", async () => {
+  it("인앱 브라우저는 구글 버튼 대신 안내와 주소 복사를 보인다", async () => {
     Object.defineProperty(navigator, "userAgent", {
       value: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/128 Mobile Safari/537.36 KAKAOTALK 10.4.0",
       configurable: true,
@@ -184,7 +170,7 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
     expect(screen.queryByRole("button", { name: "Google로 계속하기" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "주소 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://t.example/onboarding"));
-    expect(screen.getByRole("button", { name: "예전에 이메일로 가입했어요" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "예전에 이메일로 가입했어요" })).toBeNull();
   });
 
   it("isInAppBrowser 는 인앱·웹뷰 UA 만 가린다", () => {
@@ -205,8 +191,8 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
   });
 
   async function openPasswordForm() {
+    errorParam = "email_exists";
     render(wrap(<OnboardingPage />));
-    fireEvent.click(screen.getByRole("button", { name: "예전에 이메일로 가입했어요" }));
     fireEvent.change(await screen.findByLabelText("이메일"), { target: { value: "old@example.com" } });
     fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "password1" } });
     fireEvent.submit(screen.getByRole("form", { name: "이메일 로그인" }));
@@ -298,11 +284,13 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
   it("401 · 네트워크 오류를 구분해 안내한다", async () => {
     vi.mocked(identityAPI.login).mockRejectedValueOnce(new ApiError(401, { message: "x" }));
     await openPasswordForm();
-    expect(await screen.findByRole("alert")).toHaveTextContent("이메일 또는 비밀번호가 올바르지 않습니다");
-    expect(screen.getByRole("alert").querySelector("svg")).not.toBeNull();
+    // 화면 위 email_exists 안내와 구분해 폼 안의 오류만 본다
+    const form = screen.getByRole("form", { name: "이메일 로그인" });
+    expect(await within(form).findByRole("alert")).toHaveTextContent("이메일 또는 비밀번호가 올바르지 않습니다");
+    expect(within(form).getByRole("alert").querySelector("svg")).not.toBeNull();
     vi.mocked(identityAPI.login).mockRejectedValueOnce(new TypeError("fetch failed"));
-    fireEvent.submit(screen.getByRole("form", { name: "이메일 로그인" }));
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("서버에 연결할 수 없어요"));
+    fireEvent.submit(form);
+    await waitFor(() => expect(within(form).getByRole("alert")).toHaveTextContent("서버에 연결할 수 없어요"));
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

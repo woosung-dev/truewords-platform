@@ -128,8 +128,8 @@ export async function signInWithPassword(
   credentials: { email: string; password: string },
   options: { stopAtLinkPrompt?: boolean } = {},
 ): Promise<void> {
-  await page.goto("/onboarding");
-  await page.getByRole("button", { name: "예전에 이메일로 가입했어요" }).click();
+  // 입구 링크는 없앴다 — 구글 가입이 email_exists 로 돌아온 상태로 폼을 연다
+  await page.goto("/onboarding?error=email_exists");
   const form = page.getByRole("form", { name: "이메일 로그인" });
   await form.getByLabel("이메일", { exact: true }).fill(credentials.email);
   await form.getByLabel("비밀번호", { exact: true }).fill(credentials.password);
