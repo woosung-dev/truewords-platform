@@ -62,6 +62,15 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     hideNav: true,
   },
   {
+    match: "/meditate",
+    title: "네 단계 훈독",
+    tabId: "today",
+    variant: "onb",
+    hideSettingsLink: true,
+    hideSearchLink: true,
+    hideNav: true,
+  },
+  {
     match: "/path/read/",
     title: "오늘 읽을 장",
     tabId: "today",

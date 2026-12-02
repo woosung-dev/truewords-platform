@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { MissionCard } from "@/components/hoondok";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
 import { useResumeCard } from "@/features/hoondok/library/use-resume";
+import { MeditateHomeItem } from "@/features/hoondok/meditate/components/meditate-home-item";
 import { useHeroReadButton } from "@/features/hoondok/path/components/path-home-slot";
 import { readPending, subscribePending } from "@/features/hoondok/pending";
 import { useNoticeSignal } from "@/features/hoondok/notice/notice-store";
@@ -93,6 +94,7 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
             </>
           ) : (
             <>
+              <MeditateHomeItem />
               {studyCard}
               {prayCard}
             </>
