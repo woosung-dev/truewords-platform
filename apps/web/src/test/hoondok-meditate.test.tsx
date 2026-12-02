@@ -75,11 +75,11 @@ beforeEach(() => {
 });
 
 describe("홈 네 단계 훈독 항목", () => {
-  it("오늘 공개분이 없으면(null) 그리지 않는다", async () => {
+  it("오늘 공개분이 없으면(null) 링크 없는 쉬는 날 카드를 그린다", async () => {
     vi.mocked(hoondokRequest).mockResolvedValue(null);
-    const { container } = render(wrap(<MeditateHomeItem />));
-    await waitFor(() => expect(hoondokRequest).toHaveBeenCalled());
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    render(wrap(<MeditateHomeItem />));
+    expect(await screen.findByText("오늘은 쉬어 가요")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("네트워크 오류여도 그리지 않는다", async () => {
@@ -94,7 +94,8 @@ describe("홈 네 단계 훈독 항목", () => {
     seed({ at: 3, completed: [1, 2] });
     render(wrap(<MeditateHomeItem />));
     expect(await screen.findByText("사랑은 주는 것")).toBeInTheDocument();
-    expect(screen.getByText("2단계까지 했어요 · 적용부터 이어하기")).toBeInTheDocument();
+    const meta = document.querySelector(".mission__meta");
+    expect(meta?.textContent).toBe("2단계까지 했어요 · 적용부터 이어하기");
     expect(screen.getByRole("link", { name: /네 단계 훈독/ })).toHaveAttribute("href", "/meditate");
   });
 });

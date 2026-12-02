@@ -1038,4 +1038,42 @@
     flex: none;
     margin-top: 2px;
   }
+
+  /* ---------- 홈 "오늘의 실천" 훈독 항목 (실천 카드 + 읽는 부엉이 + 네 칸 진행 막대) ---------- */
+  .mission--hd .mission__meta b {
+    color: var(--accent-strong);
+    font-weight: 600;
+  }
+  .mission--hd[data-done] .mission__meta b {
+    color: var(--ok-strong);
+  }
+  .mission--hd .mission__ic img {
+    width: 44px;
+    height: 44px;
+  }
+  .mission__dots {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin: 10px 0 0;
+  }
+  .mission__dots span {
+    height: 5px;
+    border-radius: 3px;
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+  .mission__dots [data-s="done"] {
+    background: var(--accent);
+    box-shadow: none;
+  }
+  .mission__dots [data-s="now"] {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+  .mission__dots [data-s="skip"] {
+    background: repeating-linear-gradient(90deg, var(--ink-3) 0 4px, transparent 4px 8px);
+    opacity: 0.55;
+    box-shadow: none;
+  }
 }
