@@ -21,6 +21,7 @@ import {
   useCategoryStats,
   useDataSourceCategories,
   useRemoveVolumeTag,
+  invalidateVolumeQueries,
 } from "@/features/data-source/hooks";
 import type { CategoryDocumentStats, DataSourceCategory } from "@/features/data-source/types";
 
@@ -126,8 +127,7 @@ export default function CategoryTab() {
       toast.success(
         `${targets.length}개 파일 영구 삭제 완료 (총 ${totalChunks.toLocaleString()}개 청크${skippedSuffix})`,
       );
-      queryClient.invalidateQueries({ queryKey: ["category-stats"] });
-      queryClient.invalidateQueries({ queryKey: ["all-volumes"] });
+      invalidateVolumeQueries(queryClient);
       queryClient.invalidateQueries({ queryKey: ["ingest-status"] });
       setDeleteDialog({ open: false, targets: [], busy: false });
     } catch (err) {

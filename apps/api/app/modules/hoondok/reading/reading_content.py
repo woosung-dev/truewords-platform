@@ -24,7 +24,7 @@ from app.modules.search.exceptions import SearchFailedError
 from app.modules.search.hybrid import SearchResult, point_to_search_result
 
 
-def _point_id(chunk_id: str) -> str | int | None:
+def qdrant_point_id(chunk_id: str) -> str | int | None:
     try:
         return str(uuid.UUID(chunk_id))
     except ValueError:
@@ -72,7 +72,7 @@ class ReaderContent:
                 )
             if chunk_id:
                 # Qdrant ID는 UUID 또는 unsigned integer뿐이다. 잘못된 ID도 404로 통일한다.
-                point_id = _point_id(chunk_id)
+                point_id = qdrant_point_id(chunk_id)
                 if point_id is None:
                     raise NotFoundError("원문을 찾을 수 없습니다")
                 records = await self.client.retrieve(
@@ -146,7 +146,7 @@ class ReaderContent:
         )
 
     async def chunk_display_text(self, chunk_id: str) -> str | None:
-        point_id = _point_id(chunk_id)
+        point_id = qdrant_point_id(chunk_id)
         if point_id is None:
             return None
         try:

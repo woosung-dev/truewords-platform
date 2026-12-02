@@ -3,7 +3,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { dataAPI } from "@/features/data-source/api";
@@ -25,12 +25,13 @@ export function DisplayNameEditor({ volumeKey, initialValue, placeholder }: Disp
   const [savedValue, setSavedValue] = useState(initialValue ?? "");
   const [justSaved, setJustSaved] = useState(false);
 
-  // jobs query refetch 로 initialValue 가 바뀌면 동기화 (편집 중인 경우 외).
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 전환 중 query 갱신에 따른 기존 편집 값 동기화를 보존한다.
+  // jobs query refetch 로 initialValue 가 바뀌면 렌더 중에 동기화한다(편집 중이어도 서버 값으로 덮는다).
+  const [syncedInitial, setSyncedInitial] = useState(initialValue);
+  if (initialValue !== syncedInitial) {
+    setSyncedInitial(initialValue);
     setValue(initialValue ?? "");
     setSavedValue(initialValue ?? "");
-  }, [initialValue]);
+  }
 
   const mutation = useMutation({
     mutationFn: () =>
