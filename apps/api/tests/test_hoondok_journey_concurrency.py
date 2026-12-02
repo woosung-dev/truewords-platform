@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy import delete, func, text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import select
 
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
@@ -160,9 +160,8 @@ async def test_delete_locks_parent_before_child_delete(pg):
     factory, user_id, period_id, volume = pg
     child_deleted, allow_delete = asyncio.Event(), asyncio.Event()
     async with factory() as deleter, factory() as writer:
-        writer_pid = (
-            await writer.execute(text("SELECT pg_backend_pid()"))
-        ).scalar_one()
+        # writer 연결을 deleter보다 먼저 확보해 둔다
+        await writer.execute(text("SELECT pg_backend_pid()"))
         original_execute = deleter.execute
 
         async def paused_execute(statement, *args, **kwargs):

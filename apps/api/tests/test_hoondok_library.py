@@ -16,7 +16,6 @@ from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
 from app.modules.hoondok.dependencies import get_journey_service, get_library_service
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
-from app.modules.hoondok.reading import journey_service, library_service
 from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.reading.library_series import label_sort_key, series_title, volume_label

@@ -40,7 +40,7 @@ def execution(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(service, "ingest_chunks", ingest)
     delete = Mock()
-    monkeypatch.setattr(ingestor, "_sync_delete_by_filter", delete)
+    monkeypatch.setattr(ingestor, "sync_delete_by_filter", delete)
 
     def run(policy="merge"):
         service._run_file_standard(

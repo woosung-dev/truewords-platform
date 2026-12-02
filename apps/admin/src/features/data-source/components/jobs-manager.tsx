@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { dataAPI } from "@/features/data-source/api";
-import { useIngestionJobs } from "@/features/data-source/hooks";
+import { invalidateVolumeQueries, useIngestionJobs } from "@/features/data-source/hooks";
 import type { IngestionJobInfo } from "@/features/data-source/types";
 import DeleteConfirmDialog, { type DeleteTarget } from "./delete-confirm-dialog";
 import { DisplayNameEditor } from "./display-name-editor";
@@ -138,9 +138,9 @@ export function JobsManager() {
       toast.success(
         `파일 영구 삭제 완료 (총 ${(res.total_chunks_deleted ?? 0).toLocaleString()}개 청크${skipped > 0 ? ` · 스킵 ${skipped}` : ""})`,
       );
-      for (const key of ["ingestion-jobs", "category-stats", "all-volumes", "ingest-status"]) {
-        queryClient.invalidateQueries({ queryKey: [key] });
-      }
+      queryClient.invalidateQueries({ queryKey: ["ingestion-jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["ingest-status"] });
+      invalidateVolumeQueries(queryClient);
       closeDelete();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "삭제 실패: 다시 시도해주세요");

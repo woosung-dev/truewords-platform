@@ -14,7 +14,7 @@
   ],
   "venvPath": "apps/api",
   "venv": ".venv",
-  "pythonVersion": "3.12",
+  "pythonVersion": "3.14",
   "extraPaths": ["apps/api"],
   "reportMissingImports": "warning",
   "reportMissingTypeStubs": "none"

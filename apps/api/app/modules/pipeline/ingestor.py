@@ -86,7 +86,7 @@ def _ensure_payload_indexes(collection_name: str) -> None:
                 )
 
 
-def _sync_delete_by_filter(collection_name: str, filter_dict: dict) -> None:
+def sync_delete_by_filter(collection_name: str, filter_dict: dict) -> None:
     """raw httpx (HTTP/1.1, sync) Qdrant delete by filter. SDK HTTP/2 hang 회피."""
     with httpx.Client(http2=False, timeout=_INGEST_TIMEOUT) as client:
         resp = client.post(
@@ -217,7 +217,6 @@ def ingest_chunks(
 
     idx = 0
     batch_num = 0
-    rate_limit_exhausted = False
 
     while idx < effective_total:
         # 배치 빌더: 글자 수 합계와 텍스트 수 모두 제한
@@ -244,7 +243,6 @@ def ingest_chunks(
         except (genai_errors.ClientError, RuntimeError):
             logger.warning("임베딩 실패로 중단 — 여기까지 처리 후 부분 완료 처리")
             idx -= len(batch_chunks)  # 실패한 배치 롤백
-            rate_limit_exhausted = True
             break
 
         # Sparse 임베딩 (로컬 CPU, API 호출 없음)

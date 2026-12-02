@@ -446,11 +446,11 @@ class SummaryService:
 
     async def verify_source(self, payload):
         from app.core.config import settings
-        from app.modules.hoondok.reading.reading_content import _point_id
+        from app.modules.hoondok.reading.reading_content import qdrant_point_id
         from app.modules.search.hybrid import point_to_search_result
         from app.modules.datasource.chunk_merge import merge_with_dedup
 
-        ids = [_point_id(i) for i in payload.source.chunk_ids]
+        ids = [qdrant_point_id(i) for i in payload.source.chunk_ids]
         if any(i is None for i in ids) or len(set(ids)) != len(ids):
             raise InvalidError("원문 범위를 다시 선택해 주세요")
         if self.source_client is None:

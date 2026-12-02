@@ -31,6 +31,7 @@ import {
   ingestStatusQuery,
   ingestStatusRefetchInterval,
   useActiveCategories,
+  invalidateVolumeQueries,
 } from "@/features/data-source/hooks";
 import type {
   DuplicateCheckResponse,
@@ -216,8 +217,7 @@ export default function DataSourcesPage() {
         toast.success(`${pf.file.name} 업로드 완료, 백그라운드 처리 시작`);
       }
       queryClient.invalidateQueries({ queryKey: ["ingest-status"] });
-      queryClient.invalidateQueries({ queryKey: ["category-stats"] });
-      queryClient.invalidateQueries({ queryKey: ["all-volumes"] });
+      invalidateVolumeQueries(queryClient);
       // 10초 후 processing 상태 제거 (status 폴링이 처리 결과를 가져옴)
       const timer = setTimeout(() => {
         processingTimers.current.delete(timer);
@@ -279,8 +279,7 @@ export default function DataSourcesPage() {
         });
         toast.success(`${pendingFile.file.name}에 "${pendingFile.source}" 태그 추가 완료`);
         setPendingFiles((prev) => prev.filter((f) => f.id !== pendingFile.id));
-        queryClient.invalidateQueries({ queryKey: ["category-stats"] });
-        queryClient.invalidateQueries({ queryKey: ["all-volumes"] });
+        invalidateVolumeQueries(queryClient);
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "태그 추가 실패");
       }

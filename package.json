@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@12.3.4",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "turbo run dev --filter=@truewords/web --filter=@truewords/admin",
@@ -27,10 +27,10 @@
     "tooling:test": "node --test tooling/checks/*.test.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.4",
+    "@biomejs/biome": "2.6.9",
     "@hey-api/openapi-ts": "0.99.0",
-    "turbo": "2.11.10",
+    "turbo": "2.11.13",
     "typescript": "6.0.3",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   }
 }

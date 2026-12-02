@@ -6,7 +6,6 @@
 - 비공개 = 내 계정에서만. 목록·상세·삭제는 본인 것만, 남의 것과 없는 것은 구분 없이 404.
 """
 
-import json
 import logging
 import uuid
 from collections.abc import AsyncIterator, Callable
@@ -20,6 +19,7 @@ from app.modules.chat.exceptions import SessionOwnershipError
 from app.modules.chat.models import MessageRole, SessionMessage
 from app.modules.chat.schemas import ChatRequest, Source
 from app.modules.chat.service import ChatService
+from app.modules.chat.sse import parse_sse_frame
 from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.ask.asks_schemas import (
     AskQuota,
@@ -175,7 +175,7 @@ class AskService:
         self, user_id: uuid.UUID, day: date, frame: str, public_question_id: str | None = None
     ) -> None:
         try:
-            data = json.loads(frame.split("\ndata: ", 1)[1])
+            _, data = parse_sse_frame(frame)
             await self.repo.record_turn(
                 AskTurn(
                     message_id=uuid.UUID(data["message_id"]),

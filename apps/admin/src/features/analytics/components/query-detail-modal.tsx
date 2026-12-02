@@ -3,7 +3,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,14 +27,13 @@ export default function QueryDetailModal({ open, onOpenChange, queryText, days =
     staleTime: 30_000,
   });
 
-  // 모달이 다시 열릴 때 펼침 상태 초기화
-  const [expanded, setExpanded] = useState<Record<number, boolean>>({});
-  useEffect(() => {
-    if (open && data) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 전환 중 기존 모달 열기 초기화 동작을 보존한다.
-      setExpanded({ 0: true }); // 첫 발생만 기본 펼침
-    }
-  }, [open, data]);
+  // 모달이 열리거나 데이터가 바뀌면 렌더 중에 펼침 상태를 첫 발생만 펼친 상태로 되돌린다.
+  const [expanded, setExpanded] = useState((): Record<number, boolean> => (open && data ? { 0: true } : {}));
+  const [seen, setSeen] = useState({ open, data });
+  if (seen.open !== open || seen.data !== data) {
+    setSeen({ open, data });
+    if (open && data) setExpanded({ 0: true });
+  }
 
   const toggle = (i: number) => setExpanded((prev) => ({ ...prev, [i]: !prev[i] }));
 

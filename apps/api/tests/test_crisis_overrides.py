@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
 
 from app.modules.chat.pipeline.stages.generation import (
     PASTORAL_HOTLINE_FOOTER,
