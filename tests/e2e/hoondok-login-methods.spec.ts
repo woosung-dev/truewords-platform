@@ -114,43 +114,6 @@ test("설정: 로그인 수단이 구글 하나뿐이면 연결 해제 버튼이
   expect(response.status()).toBe(409);
 });
 
-test("기존 비밀번호 계정: 로그인 → 연결 안내 → 구글 연결 → 설정에 구글 · 비밀번호 로그인은 실패", async ({ page }) => {
-  const email = `e2e-legacy-${Date.now()}@example.com`;
-  seedPasswordUser(email, "예전식구");
-
-  await signInWithPassword(page, { email, password: PASSWORD }, { stopAtLinkPrompt: true });
-  const before = await me(page);
-  expect(before.login_methods?.map((method) => method.provider)).toEqual(["password"]);
-
-  // 연결 안내에서 구글 연결 → (가짜 제공자) → 콜백 linked → 돌아온다
-  const stamp = Date.now();
-  const linked = { sub: `e2e-sub-link-${stamp}`, email: `e2e-linked-${stamp}@example.com`, name: "연결구글" };
-  await setFakeGoogleIdentity(page, linked);
-  await page.getByRole("button", { name: "구글 계정 연결하기" }).click();
-  await page.waitForURL((url) => !url.pathname.startsWith("/onboarding"));
-
-  // 같은 계정에 구글이 붙었고 비밀번호 수단은 사라졌다
-  const after = await me(page);
-  expect(after.id).toBe(before.id);
-  expect(after.login_methods?.map((method) => method.provider)).toEqual(["google"]);
-  await page.goto("/settings");
-  await expect(page.getByText("구글", { exact: true })).toBeVisible();
-  await expect(page.getByText("이메일·비밀번호")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "구글 연결 해제" })).toBeDisabled();
-
-  // 같은 비밀번호로는 더 이상 로그인되지 않는다
-  expect((await page.request.post("/api/backend/hoondok/auth/logout", { headers: XHR })).status()).toBe(204);
-  const login = await page.request.post("/api/backend/hoondok/auth/login", {
-    headers: XHR,
-    data: { email, password: PASSWORD },
-  });
-  expect(login.status()).toBe(401);
-
-  // 그 구글 신원으로 로그인하면 같은 계정이다
-  await signInWithGoogle(page, linked);
-  expect((await me(page)).id).toBe(before.id);
-});
-
 test("설정에서 구글 연결: 비밀번호 계정은 비밀번호를 다시 확인한 뒤 연결된다", async ({ page }) => {
   const email = `e2e-legacy-settings-${Date.now()}@example.com`;
   seedPasswordUser(email, "설정연결");

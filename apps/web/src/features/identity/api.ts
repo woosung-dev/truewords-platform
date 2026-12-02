@@ -1,12 +1,10 @@
 import { hoondokRequest as request } from "@/features/hoondok/api-client";
-import type { LoginRequest, OAuthStartRequest, OAuthStartResponse, ProfileUpdateRequest, UserEnvelope } from "./types";
+import type { OAuthStartRequest, OAuthStartResponse, ProfileUpdateRequest, UserEnvelope } from "./types";
 
 // 훈독 계정 API (쿠키 hoondok_token). 401 처리는 features/identity/gate.ts 가 /onboarding 으로 한다.
 // 비밀번호 가입(POST /signup)은 서버가 410 으로 닫았으므로 호출하지 않는다.
 
 export const identityAPI = {
-  login: (body: LoginRequest) =>
-    request<UserEnvelope>("/hoondok/auth/login", { method: "POST", body: JSON.stringify(body) }),
   logout: () => request<Record<string, never>>("/hoondok/auth/logout", { method: "POST" }),
   me: () => request<UserEnvelope>("/hoondok/auth/me"),
   /** 표시 이름 변경. 서버가 앞뒤 공백을 지우고 1~64자를 검사한다(아니면 422). 세션은 그대로다. */

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("@/features/identity/api", () => ({
-  identityAPI: { login: vi.fn(), logout: vi.fn(), me: vi.fn(), oauthStart: vi.fn(), unlinkIdentity: vi.fn() },
+  identityAPI: { logout: vi.fn(), me: vi.fn(), oauthStart: vi.fn(), unlinkIdentity: vi.fn() },
 }));
 
 import OnboardingPage from "@/app/(hoondok)/onboarding/page";
@@ -88,7 +88,7 @@ describe("fetchCurrentUser", () => {
   });
 });
 
-describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
+describe("온보딩 (구글 로그인)", () => {
   const assign = vi.fn();
   const originalLocation = window.location;
   beforeEach(() => {
@@ -139,12 +139,12 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("서버에 연결할 수 없어요"));
   });
 
-  it("?error=email_exists 면 문구를 보이고 비밀번호 폼을 바로 펼친다", () => {
+  it("?error=email_exists 면 안내 문구만 보이고 비밀번호 폼은 없다", () => {
     errorParam = "email_exists";
     render(wrap(<OnboardingPage />));
-    expect(screen.getByRole("alert")).toHaveTextContent("이 이메일로 가입한 계정이 있어요");
-    expect(screen.getByRole("form", { name: "이메일 로그인" })).toBeInTheDocument();
-    expect(screen.getByLabelText("비밀번호")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("이 이메일로 가입한 예전 계정이 있어");
+    expect(screen.queryByRole("form", { name: "이메일 로그인" })).toBeNull();
+    expect(screen.queryByLabelText("비밀번호")).toBeNull();
   });
 
   it("다른 오류 코드는 코드별 문구를, 모르는 코드는 일반 실패 문구를 보인다", () => {
@@ -188,110 +188,6 @@ describe("온보딩 (구글 로그인 + 예전 이메일 로그인)", () => {
       "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/604.1",
     ])
       expect(isInAppBrowser(ua), ua).toBe(false);
-  });
-
-  async function openPasswordForm() {
-    errorParam = "email_exists";
-    render(wrap(<OnboardingPage />));
-    fireEvent.change(await screen.findByLabelText("이메일"), { target: { value: "old@example.com" } });
-    fireEvent.change(screen.getByLabelText("비밀번호"), { target: { value: "password1" } });
-    fireEvent.submit(screen.getByRole("form", { name: "이메일 로그인" }));
-  }
-
-  it("비밀번호 로그인에 구글이 이미 연결돼 있으면 바로 returnTo 로 간다", async () => {
-    vi.mocked(identityAPI.login).mockResolvedValueOnce({
-      user: {
-        ...USER,
-        login_methods: [
-          { provider: "password", identity_id: null },
-          { provider: "google", identity_id: "i1", email: "a@gmail.com" },
-        ],
-      },
-    });
-    await openPasswordForm();
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/read"));
-    expect(identityAPI.login).toHaveBeenCalledWith({ email: "old@example.com", password: "password1" });
-  });
-
-  it("비밀번호뿐인 계정은 연결 안내를 보이고, 연결하기는 link 의도로 start 를 부른다", async () => {
-    vi.mocked(identityAPI.login).mockResolvedValueOnce({
-      user: { ...USER, login_methods: [{ provider: "password", identity_id: null }] },
-    });
-    vi.mocked(identityAPI.oauthStart).mockResolvedValueOnce({ authorization_url: "https://g.example/link" });
-    await openPasswordForm();
-    fireEvent.click(await screen.findByRole("button", { name: "구글 계정 연결하기" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://g.example/link"));
-    // 방금 입력한 비밀번호를 다시 묻지 않고 start 에 실어 보낸다(서버가 연결 시작 때 재확인한다)
-    expect(identityAPI.oauthStart).toHaveBeenCalledWith("google", {
-      intent: "link",
-      return_to: "/read",
-      password: "password1",
-    });
-    expect(screen.queryByLabelText("비밀번호 확인")).toBeNull();
-    for (const store of [window.localStorage, window.sessionStorage]) {
-      expect(JSON.stringify({ ...store })).not.toContain("password1");
-    }
-    expect(mockReplace).not.toHaveBeenCalled();
-  });
-
-  it("연결 안내에서 start 가 비밀번호 재확인에 실패하면 안내하고 머문다", async () => {
-    vi.mocked(identityAPI.login).mockResolvedValueOnce({
-      user: { ...USER, login_methods: [{ provider: "password", identity_id: null }] },
-    });
-    vi.mocked(identityAPI.oauthStart).mockRejectedValueOnce(
-      new ApiError(401, { error_code: "REAUTH_REQUIRED", message: "x" }),
-    );
-    await openPasswordForm();
-    fireEvent.click(await screen.findByRole("button", { name: "구글 계정 연결하기" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("비밀번호가 올바르지 않아요");
-    expect(assign).not.toHaveBeenCalled();
-  });
-
-  it("재확인에 실패하면 카드 안에 비밀번호 확인 입력을 펼쳐 다시 받아 재시도한다", async () => {
-    vi.mocked(identityAPI.login).mockResolvedValueOnce({
-      user: { ...USER, login_methods: [{ provider: "password", identity_id: null }] },
-    });
-    vi.mocked(identityAPI.oauthStart)
-      .mockRejectedValueOnce(new ApiError(401, { error_code: "REAUTH_REQUIRED", message: "x" }))
-      .mockResolvedValueOnce({ authorization_url: "https://g.example/link" });
-    await openPasswordForm();
-    expect(screen.queryByLabelText("비밀번호 확인")).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "구글 계정 연결하기" }));
-    const input = await screen.findByLabelText("비밀번호 확인");
-    expect(input).toHaveAttribute("type", "password");
-    expect(input).toHaveValue(""); // 틀린 값은 비운다
-    fireEvent.change(input, { target: { value: "new-pass-2" } });
-    fireEvent.submit(screen.getByRole("form", { name: "구글 연결을 위한 비밀번호 확인" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://g.example/link"));
-    expect(identityAPI.oauthStart).toHaveBeenLastCalledWith("google", {
-      intent: "link",
-      return_to: "/read",
-      password: "new-pass-2",
-    });
-    for (const store of [window.localStorage, window.sessionStorage]) {
-      expect(JSON.stringify({ ...store })).not.toContain("new-pass-2");
-    }
-  });
-
-  it("연결 안내에서 나중에 할게요는 returnTo 로 이동한다", async () => {
-    vi.mocked(identityAPI.login).mockResolvedValueOnce({ user: { ...USER, login_methods: [] } });
-    await openPasswordForm();
-    fireEvent.click(await screen.findByRole("button", { name: "나중에 할게요" }));
-    expect(mockReplace).toHaveBeenCalledWith("/read");
-    expect(identityAPI.oauthStart).not.toHaveBeenCalled();
-  });
-
-  it("401 · 네트워크 오류를 구분해 안내한다", async () => {
-    vi.mocked(identityAPI.login).mockRejectedValueOnce(new ApiError(401, { message: "x" }));
-    await openPasswordForm();
-    // 화면 위 email_exists 안내와 구분해 폼 안의 오류만 본다
-    const form = screen.getByRole("form", { name: "이메일 로그인" });
-    expect(await within(form).findByRole("alert")).toHaveTextContent("이메일 또는 비밀번호가 올바르지 않습니다");
-    expect(within(form).getByRole("alert").querySelector("svg")).not.toBeNull();
-    vi.mocked(identityAPI.login).mockRejectedValueOnce(new TypeError("fetch failed"));
-    fireEvent.submit(form);
-    await waitFor(() => expect(within(form).getByRole("alert")).toHaveTextContent("서버에 연결할 수 없어요"));
-    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it("이미 로그인이면 폼 대신 계속하기·로그아웃을 보인다", async () => {
