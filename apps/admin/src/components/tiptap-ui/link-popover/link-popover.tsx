@@ -226,6 +226,7 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 
     React.useEffect(() => {
       if (autoOpenOnLinkActive && isActive) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- 링크 활성 시 자동 열림(업스트림 템플릿 동작 유지).
         setIsOpen(true);
       }
     }, [autoOpenOnLinkActive, isActive]);

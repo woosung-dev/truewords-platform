@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronRight, Minus, ThumbsDown, ThumbsUp, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { formatDateTime } from "@/features/analytics/format";
 import type { QueryOccurrence } from "@/features/analytics/types";
 
 interface Props {
@@ -9,17 +10,6 @@ interface Props {
   occurrence: QueryOccurrence;
   expanded: boolean;
   onToggle: () => void;
-}
-
-function formatDateTime(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString("ko-KR", {
-      dateStyle: "short",
-      timeStyle: "short",
-    });
-  } catch {
-    return iso;
-  }
 }
 
 // 긍정 폴러리티 판별 (backend enum 은 대문자 name 으로 직렬화될 수 있음).

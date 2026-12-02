@@ -157,6 +157,7 @@ export const TooltipTrigger = React.forwardRef<HTMLElement, TooltipTriggerProps>
 
     return React.cloneElement(
       children,
+      // eslint-disable-next-line react-hooks/refs -- floating-ui 병합 ref 전달이며 렌더 중 .current 를 읽지 않는다(업스트림 템플릿 유지).
       context.getReferenceProps({
         ref,
         ...props,
