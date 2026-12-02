@@ -23,7 +23,7 @@ dependencies = [
     "python-multipart>=0.0.34",
     "pywebpush>=2.5.0",
     "langchain-text-splitters>=1.2.0",
-    "pillow==12.3.0",
+    "pillow==13.0.0",
 ]
 
 [dependency-groups]
