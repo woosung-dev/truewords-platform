@@ -5,11 +5,14 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import StreamingResponse
 
-from app.modules.admin.dependencies import AdminPrincipal, require_admin_gate
+from app.modules.admin.dependencies import (
+    AdminPrincipal,
+    get_current_admin,
+    require_admin_gate,
+)
 from app.modules.chat.anon_session import get_or_issue_session_id
 from app.modules.chat.dependencies import (
     get_chat_service,
-    get_current_admin,
     get_optional_user_id,
 )
 from app.modules.chat.schemas import (

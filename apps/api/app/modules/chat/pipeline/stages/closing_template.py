@@ -87,7 +87,7 @@ class ClosingTemplateStage:
                 ),
                 timeout=CLOSING_TIMEOUT_SECONDS,
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning(
                 "closing_template: 타임아웃 (%.1fs 초과) kind=%s",
                 CLOSING_TIMEOUT_SECONDS,
