@@ -11,8 +11,6 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.admin.auth import decode_access_token
-# 대화 기록 목록/단건 열람은 admin JWT 인증을 재사용 (라우터가 chat.dependencies 에서 임포트).
-from app.modules.admin.dependencies import get_current_admin  # noqa: F401
 from app.modules.cache.service import SemanticCacheService
 from app.modules.cache.setup import ensure_cache_collection
 from app.modules.chat.repository import ChatRepository

@@ -5,6 +5,7 @@ import uuid
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.common.csrf import verify_csrf  # noqa: F401 — 기존 import 경로 유지
 from app.core.common.database import get_async_session
 from app.core.config import settings
 from app.modules.admin.auth import decode_access_token
@@ -117,12 +118,6 @@ def decode_hoondok_session(token: str) -> tuple[uuid.UUID, int] | None:
         return None
 
 
-def decode_hoondok_token(token: str) -> uuid.UUID | None:
-    """훈독 토큰 → user id (sv 는 get_optional_user 가 DB 값과 대조한다)."""
-    session = decode_hoondok_session(token)
-    return session[0] if session is not None else None
-
-
 async def _authenticate(request: Request, repo: UserRepository) -> AuthSession | None:
     """hoondok_token 이 유효하고 삭제되지 않은 계정이며 sv 가 DB 와 같으면 AuthSession, 아니면 None. admin_token 은 읽지 않는다."""
     token = request.cookies.get(COOKIE_NAME)
@@ -167,10 +162,3 @@ async def get_current_user(user: User | None = Depends(get_optional_user)) -> Us
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="로그인이 필요합니다")
     return user
-
-
-async def verify_csrf(request: Request) -> None:
-    """상태 변경 요청은 SameSite 쿠키 + 커스텀 헤더(SDK 가 자동 부착)로 CSRF 를 막는다."""
-    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
-        if request.headers.get("X-Requested-With") != "XMLHttpRequest":
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="CSRF 검증 실패")

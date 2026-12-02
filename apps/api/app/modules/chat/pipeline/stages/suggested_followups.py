@@ -97,7 +97,7 @@ class SuggestedFollowupsStage:
                 ),
                 timeout=SUGGESTED_FOLLOWUPS_TIMEOUT_SECONDS,
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning(
                 "suggested_followups: 타임아웃 (%.1fs 초과) | query=%s",
                 SUGGESTED_FOLLOWUPS_TIMEOUT_SECONDS,
