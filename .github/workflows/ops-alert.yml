@@ -51,7 +51,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version: "24"
 
       # 실패해도 다음 단계가 "ssh 설정 실패" 로 알린다.
       - name: SSH
