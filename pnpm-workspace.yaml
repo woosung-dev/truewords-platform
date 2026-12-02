@@ -4,14 +4,11 @@ packages:
   - tests/e2e
 allowBuilds:
   "@parcel/watcher": false
-  unrs-resolver: true
 # pnpm 10+ 는 package.json 의 pnpm.overrides 를 읽지 않는다 — 보안 상향(#231·#234) 을 여기로 이동
 overrides:
   "@babel/core": 7.29.7
   "@hono/node-server": 1.19.17
-  "@humanfs/node": 0.16.8
   "body-parser": 2.3.0
-  "brace-expansion@1": 1.1.18
   "brace-expansion@5": 5.0.9
   "browserslist": 4.28.9
   "fast-uri": 3.1.7
