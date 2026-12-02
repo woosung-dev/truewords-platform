@@ -1,14 +1,20 @@
 import type { Icon } from "@phosphor-icons/react";
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 // 미션 카드 (DES-PWA-003 §2.1). 카드 본체는 <a>, 체크는 형제 <button> — 중첩 인터랙티브 금지.
 // Phase 1 은 표시·이동만이며 체크 기록(mission_logs)은 Phase 2 다.
 export type MissionCardProps = {
   kind: string;
   title: string;
-  meta: string;
-  icon: Icon;
+  meta: ReactNode;
+  /** 아이콘 자리. art 를 주면 아이콘 대신 그것을 그린다(네 단계 훈독의 부엉이) */
+  icon?: Icon;
+  art?: ReactNode;
+  /** 메타 아래 덧붙이는 줄(네 단계 훈독의 진행 막대) */
+  extra?: ReactNode;
+  className?: string;
   href?: string;
   isDone?: boolean;
   /** 준비 중 (기도하기·말씀 읽기). 이동·체크 모두 비활성 */
@@ -23,6 +29,9 @@ export function MissionCard({
   title,
   meta,
   icon: Icon,
+  art,
+  extra,
+  className,
   href,
   isDone,
   isDisabled,
@@ -31,9 +40,7 @@ export function MissionCard({
 }: MissionCardProps) {
   const body = (
     <>
-      <span className="mission__ic">
-        <Icon size={24} aria-hidden="true" />
-      </span>
+      <span className="mission__ic">{art ?? (Icon && <Icon size={24} aria-hidden="true" />)}</span>
       <span className="mission__bd">
         <span className="mission__kind">{isDisabled ? `${kind} · 준비 중` : kind}</span>
         <span className="mission__title">
@@ -42,12 +49,13 @@ export function MissionCard({
         <span className="mission__meta">
           {isPending ? <span className="mission__skel" aria-hidden="true" /> : meta}
         </span>
+        {extra}
       </span>
     </>
   );
   return (
     <div
-      className="mission"
+      className={className ? `mission ${className}` : "mission"}
       data-done={isDone ? "" : undefined}
       data-disabled={isDisabled ? "" : undefined}
       data-pending={isPending ? "" : undefined}

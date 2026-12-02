@@ -79,7 +79,7 @@ describe("홈 네 단계 훈독 항목", () => {
     vi.mocked(hoondokRequest).mockResolvedValue(null);
     const { container } = render(wrap(<MeditateHomeItem />));
     await waitFor(() => expect(hoondokRequest).toHaveBeenCalled());
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("네트워크 오류여도 그리지 않는다", async () => {
@@ -94,7 +94,8 @@ describe("홈 네 단계 훈독 항목", () => {
     seed({ at: 3, completed: [1, 2] });
     render(wrap(<MeditateHomeItem />));
     expect(await screen.findByText("사랑은 주는 것")).toBeInTheDocument();
-    expect(screen.getByText("2단계까지 했어요 · 적용부터 이어하기")).toBeInTheDocument();
+    const meta = document.querySelector(".mission__meta");
+    expect(meta?.textContent).toBe("2단계까지 했어요 · 적용부터 이어하기");
     expect(screen.getByRole("link", { name: /네 단계 훈독/ })).toHaveAttribute("href", "/meditate");
   });
 });
@@ -136,6 +137,16 @@ describe("/meditate", () => {
     render(wrap(<MeditateFlow />));
     expect(await screen.findByRole("button", { name: /네 단계로 시작/ })).toBeInTheDocument();
     expect(parseProgress(JSON.stringify({ v: 99, at: 3 }))).toEqual(freshProgress());
+  });
+
+  it("밑줄이 없던 예전 저장본은 빈 밑줄로 읽고, 잘못된 밑줄 키는 버린다", () => {
+    const old = { ...freshProgress(), at: 2, completed: [1] } as Record<string, unknown>;
+    delete old.marks;
+    expect(parseProgress(JSON.stringify(old)).marks).toEqual([]);
+    expect(parseProgress(JSON.stringify({ ...old, marks: ["0-1", "x", 3, "0-1", "1-0"] })).marks).toEqual([
+      "0-1",
+      "1-0",
+    ]);
   });
 
   it("그림은 자기 단계(s2 발견 · s3 적용)에만 나온다", async () => {
