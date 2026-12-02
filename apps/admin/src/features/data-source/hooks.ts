@@ -3,7 +3,6 @@ import { dataAPI, dataSourceCategoryAPI } from "./api";
 import type {
   CategoryDocumentStats,
   DataSourceCategory,
-  IngestionJobInfo,
   IngestionStatus,
   VolumeInfo,
   VolumeTagRequest,
@@ -108,10 +107,11 @@ export function ingestStatusRefetchInterval(
   return msSinceProgress < INGEST_STALL_AFTER_MS ? INGEST_POLL_MS : INGEST_STALLED_POLL_MS;
 }
 
+export const ingestionJobsQuery = queryOptions({
+  queryKey: ["ingestion-jobs"],
+  queryFn: dataAPI.getJobs,
+});
+
 export function useIngestionJobs() {
-  return useQuery<IngestionJobInfo[]>({
-    queryKey: ["ingestion-jobs"],
-    queryFn: dataAPI.getJobs,
-    staleTime: 30_000,
-  });
+  return useQuery({ ...ingestionJobsQuery, staleTime: 30_000 });
 }

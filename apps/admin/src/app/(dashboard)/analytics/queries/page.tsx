@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { analyticsAPI } from "@/features/analytics/api";
 
 import { TruncateTooltip } from "@/features/analytics/components/truncate-tooltip";
+import { formatDateTime } from "@/features/analytics/format";
 import type { QuerySortKey } from "@/features/analytics/types";
 
 const QueryDetailModal = dynamic(() => import("@/features/analytics/components/query-detail-modal"));
@@ -23,17 +24,6 @@ const SORT_LABEL: Record<QuerySortKey, string> = {
   recent_desc: "최근 발생 ↓",
   recent_asc: "최근 발생 ↑",
 };
-
-function formatDateTime(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString("ko-KR", {
-      dateStyle: "short",
-      timeStyle: "short",
-    });
-  } catch {
-    return iso;
-  }
-}
 
 export default function QueriesExplorerPage() {
   const router = useRouter();

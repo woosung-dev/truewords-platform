@@ -126,6 +126,7 @@ export function SummaryEditor({
   const editor = useEditor({
     extensions: [
       ...summaryExtensions((id) => assetURLs.get(id)),
+      // eslint-disable-next-line react-hooks/refs -- uploadRef 는 업로드 콜백 안에서만 읽는다(렌더 중 읽지 않음).
       ImageUploadNode.configure({
         accept: "image/png,image/jpeg,image/webp", limit: 5, maxSize: 10 * 1024 * 1024,
         upload: async (file, onProgress, signal) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SettingsConfigResponse } from "@truewords/api-client-ts/types";
 import {
   AlertCircle,
   ArrowUpFromLine,
@@ -27,6 +28,7 @@ import DuplicateConfirmDialog, {
 } from "@/features/data-source/components/duplicate-confirm-dialog";
 import { JobsManager } from "@/features/data-source/components/jobs-manager";
 import {
+  ingestionJobsQuery,
   ingestProgressSignature,
   ingestStatusQuery,
   ingestStatusRefetchInterval,
@@ -90,13 +92,7 @@ export default function DataSourcesPage() {
   // 사용자가 "어떤 컬렉션에 데이터가 들어가는지" 인지하여 운영 사고 방지.
   const { data: configData } = useQuery({
     queryKey: ["admin-config"],
-    queryFn: () =>
-      fetchAPI<{
-        gemini_tier: string;
-        environment: string;
-        collection_name: string;
-        qdrant_host: string;
-      }>("/admin/settings/config"),
+    queryFn: () => fetchAPI<SettingsConfigResponse>("/admin/settings/config"),
   });
 
   const defaultSource = "";
@@ -116,10 +112,7 @@ export default function DataSourcesPage() {
 
   // 파일별 IngestionJob 목록 — display_name 인라인 편집용. completed row 와
   // filename 으로 lookup.
-  const { data: jobs } = useQuery({
-    queryKey: ["ingestion-jobs"],
-    queryFn: dataAPI.getJobs,
-  });
+  const { data: jobs } = useQuery(ingestionJobsQuery);
   const jobsByFilename = useMemo(() => {
     const map = new Map<string, IngestionJobInfo>();
     jobs?.forEach((j) => map.set(j.filename, j));
