@@ -1,7 +1,7 @@
 "use client";
 
 // 홈 "오늘의 실천" 맨 위 네 단계 훈독 항목. 모양은 확정 시안(실천 카드 + 읽는 부엉이 + 네 칸 진행 막대)을 따른다.
-// 오늘 공개분이 없으면(서버 null) 쉬는 날 카드를 그린다. 네트워크 오류·불러오는 중에는 아무것도 없다.
+// 오늘 공개분이 있을 때만 그린다 — 공개분 없음(쉬는 날)·네트워크 오류·불러오는 중에는 아무것도 없다.
 // 진행은 이 기기 저장소에서 읽는다(서버 기록 없음).
 import { FootprintsIcon } from "@phosphor-icons/react/dist/ssr/Footprints";
 import { useMemo, useSyncExternalStore } from "react";
@@ -70,21 +70,8 @@ export function MeditateHomeItem() {
     () => null,
   );
   const progress = useMemo(() => parseProgress(raw), [raw]);
-  if (today.isPending || today.isError) return null;
-  if (!data) {
-    // 쉬는 날: 다음 공개일은 서버가 알려 주지 않아 날짜 없이 말한다([가정])
-    return (
-      <MissionCard
-        className="mission--hd"
-        kind="네 단계 훈독 · 쉬는 날"
-        title="오늘은 쉬어 가요"
-        meta="새 말씀이 열리는 날 다시 찾아와요"
-        art={<HoondokMascot pose="rest" size={44} motion="none" fallback={FOOTPRINTS} />}
-        isDisabled
-        disabledNote={null}
-      />
-    );
-  }
+  // 공개분이 없는 날은 홈에 아무것도 두지 않는다 — 아직 매일 편성되지 않아 쉬는 날 카드가 거의 매일 뜬다
+  if (!data) return null;
   return (
     <MissionCard
       className="mission--hd"

@@ -75,11 +75,11 @@ beforeEach(() => {
 });
 
 describe("홈 네 단계 훈독 항목", () => {
-  it("오늘 공개분이 없으면(null) 링크 없는 쉬는 날 카드를 그린다", async () => {
+  it("오늘 공개분이 없으면(null) 그리지 않는다", async () => {
     vi.mocked(hoondokRequest).mockResolvedValue(null);
-    render(wrap(<MeditateHomeItem />));
-    expect(await screen.findByText("오늘은 쉬어 가요")).toBeInTheDocument();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    const { container } = render(wrap(<MeditateHomeItem />));
+    await waitFor(() => expect(hoondokRequest).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("네트워크 오류여도 그리지 않는다", async () => {
