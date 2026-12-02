@@ -21,7 +21,6 @@ from app.modules.admin.dependencies import get_current_admin
 from app.modules.identity.dependencies import (
     COOKIE_NAME,
     decode_hoondok_session,
-    decode_hoondok_token,
     get_current_user,
     get_identity_repository,
     get_optional_user,
@@ -128,7 +127,7 @@ async def test_login_unknown_email_still_runs_bcrypt(repo: UserRepository):
 def test_hoondok_token_round_trips_with_aud():
     user = User(email="a@b.c", password_hash="x", display_name="n")
     token = IdentityService.issue_token(user)
-    assert decode_hoondok_token(token) == user.id
+    assert decode_hoondok_session(token) == (user.id, 0)
 
 
 def test_issue_token_carries_session_version_and_decoder_reads_it():
@@ -153,13 +152,13 @@ def test_token_with_non_integer_sv_is_rejected(bad):
 def test_admin_style_token_without_aud_is_rejected_by_hoondok_decoder():
     """python-jose 는 aud 없는 토큰을 audience 검사에서 통과시킨다 — 명시 검사 회귀."""
     token = create_access_token({"sub": str(uuid.uuid4()), "role": "admin", "email": "admin@test.com"})
-    assert decode_hoondok_token(token) is None
+    assert decode_hoondok_session(token) is None
 
 
 def test_wrong_audience_and_garbage_are_rejected():
     token = create_access_token({"sub": str(uuid.uuid4()), "aud": "other"})
-    assert decode_hoondok_token(token) is None
-    assert decode_hoondok_token("not.a.jwt") is None
+    assert decode_hoondok_session(token) is None
+    assert decode_hoondok_session("not.a.jwt") is None
 
 
 @pytest.mark.asyncio

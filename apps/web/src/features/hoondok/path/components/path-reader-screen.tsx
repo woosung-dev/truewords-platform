@@ -17,10 +17,10 @@ import { findWholeChunkHighlight, highlightInput, wholeChunkRange } from "@/feat
 import { useHighlights, useHighlightWriter } from "@/features/hoondok/library/use-reading";
 import { ChoiceRadioGroup } from "@/features/hoondok/personal/components/choice-row";
 import { useHoondokScreenTitle } from "@/features/hoondok/screen-title";
-import { onboardingHref } from "@/features/identity/gate";
+import { isUnauthorized, onboardingHref } from "@/features/identity/gate";
 import type { PathRunView, PathStepContentResponse, PathStepSummary } from "../api";
 import { minutesLabel } from "../format";
-import { isUnauthorizedError, pathErrorCode, useCompletePathStep, usePathRun, usePathStep } from "../use-path-run";
+import { pathErrorCode, useCompletePathStep, usePathRun, usePathStep } from "../use-path-run";
 import { PathTop } from "./path-top";
 
 type Stage = "breath" | "read" | "finish" | "pick" | "withdrawn";
@@ -351,8 +351,7 @@ function Reader({
   }, [stage, step]);
 
   useEffect(() => {
-    if (stepQuery.error && isUnauthorizedError(stepQuery.error))
-      window.location.assign(onboardingHref(`/path/read/${day}`));
+    if (stepQuery.error && isUnauthorized(stepQuery.error)) window.location.assign(onboardingHref(`/path/read/${day}`));
   }, [stepQuery.error, day]);
 
   if (!step)
@@ -432,7 +431,7 @@ function Reader({
         setStage("finish");
       },
       onError: (error) => {
-        if (isUnauthorizedError(error)) {
+        if (isUnauthorized(error)) {
           window.location.assign(onboardingHref(`/path/read/${day}`));
           return;
         }

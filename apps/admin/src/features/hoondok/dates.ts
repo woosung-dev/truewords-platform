@@ -7,14 +7,18 @@ export const LIST_DAYS = 14;
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+// 포매터는 호출마다 만들지 않고 모듈에서 한 번만 만든다(요청 상태가 없는 불변 객체)
+const KST_DATE_PARTS = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const WEEKDAY_SHORT = new Intl.DateTimeFormat("ko-KR", { weekday: "short", timeZone: "UTC" });
+
 /** KST 오늘 `YYYY-MM-DD`. 서버 `today_kst()` 와 같은 날짜를 낸다. */
 export function kstTodayIso(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
+  const parts = KST_DATE_PARTS.formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
@@ -42,8 +46,6 @@ export function dateRange(fromIso: string, days: number): string[] {
 /** "9/19 (금)" — 요일은 같은 날짜의 UTC 정오로 계산해 시간대 영향이 없다. */
 export function formatDayLabel(iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);
-  const weekday = new Intl.DateTimeFormat("ko-KR", { weekday: "short", timeZone: "UTC" }).format(
-    new Date(Date.UTC(year, month - 1, day, 12)),
-  );
+  const weekday = WEEKDAY_SHORT.format(new Date(Date.UTC(year, month - 1, day, 12)));
   return `${month}/${day} (${weekday})`;
 }

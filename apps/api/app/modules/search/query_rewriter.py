@@ -120,7 +120,7 @@ async def rewrite_query(query: str, *, enabled: bool = True) -> str:
         )
         return stripped
 
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.warning(
             "query_rewriter: 타임아웃 (%.1fs 초과), 원본 쿼리 사용 | query=%s",
             REWRITE_TIMEOUT_SECONDS,
@@ -185,7 +185,7 @@ async def condense_query(
             query_fingerprint(stripped),
         )
         return stripped
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.warning(
             "condense_query: 타임아웃 (%.1fs 초과), 원본 쿼리 사용 | query=%s",
             CONDENSE_TIMEOUT_SECONDS,

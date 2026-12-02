@@ -34,6 +34,7 @@ export function HoondokMascot({
 }) {
   if (!isHoondokMascotEnabled()) return <>{fallback}</>;
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다
     <img
       className={motion === "none" ? "owl" : `owl owl--${motion}`}
       src={POSE_SRC[pose]}

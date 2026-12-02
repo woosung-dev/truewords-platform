@@ -11,6 +11,7 @@ from app.modules.admin.analytics_service import AnalyticsService
 from app.modules.admin.auth import decode_access_token
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
+from app.core.common.csrf import verify_csrf  # noqa: F401 — 기존 import 경로 유지
 from app.core.common.database import get_async_session
 from app.core.config import settings
 
@@ -89,18 +90,3 @@ async def require_admin_gate(
             detail="관리자 권한이 없습니다",
         )
     return current_admin
-
-
-async def verify_csrf(request: Request) -> None:
-    """상태 변경 요청(POST/PUT/PATCH/DELETE)에 대한 CSRF 방어.
-    SameSite=Lax + 커스텀 헤더 검증.
-
-    audit 2차 C-2 (2026-05-15): PATCH 누락 보강. data_router 의
-    /display-name PATCH 등 신규 도메인 변경 메서드가 통과하던 결함 fix.
-    """
-    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
-        if request.headers.get("X-Requested-With") != "XMLHttpRequest":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="CSRF 검증 실패",
-            )

@@ -5,11 +5,13 @@ audit P0-8 fix (2026-05-15): 기존 866 줄 파일을 router (본 모듈) + inge
 endpoint + delete_volume_artifacts 만.
 """
 
+import asyncio
 import logging
 import shutil
 import unicodedata
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import BinaryIO
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 
@@ -45,6 +47,14 @@ from app.modules.qdrant import get_raw_client  # audit 2차 B-6 — src.qdrant_c
 
 # 재업로드 정책 (ADR-30) — merge / replace / skip
 _VALID_ON_DUPLICATE = ("merge", "replace", "skip")
+
+
+def _save_upload_to_temp(src: BinaryIO, suffix: str) -> Path:
+    """업로드 스트림을 임시 파일로 복사한다 (블로킹 I/O — 스레드에서 호출)."""
+    with NamedTemporaryFile(delete=False, suffix=suffix) as tmp_file:
+        src.seek(0)
+        shutil.copyfileobj(src, tmp_file)
+        return Path(tmp_file.name)
 
 # audit 2차 C-2 (2026-05-15): destructive POST/PUT/PATCH/DELETE 8 routes 에
 # verify_csrf 일괄 적용. GET endpoint 에서는 verify_csrf 내부 분기로 noop.
@@ -118,10 +128,8 @@ async def upload_document(
 
     try:
         suffix = Path(safe_filename).suffix
-        with NamedTemporaryFile(delete=False, suffix=suffix) as tmp_file:
-            file.file.seek(0)
-            shutil.copyfileobj(file.file, tmp_file)
-            tmp_path = Path(tmp_file.name)
+        # 큰 파일 복사가 이벤트 루프를 막지 않도록 스레드에서 실행한다.
+        tmp_path = await asyncio.to_thread(_save_upload_to_temp, file.file, suffix)
     except Exception:
         # audit 2차 P-2 (2026-05-15, Agent B P1 6/10): 기존엔 raw exception 메시지를
         # 사용자에 그대로 노출 → 민감 경로/스택 누출 가능. logger.exception 으로 서버

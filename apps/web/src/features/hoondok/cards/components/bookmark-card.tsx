@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- 장식·사진은 크기를 맞춘 public 정적 자산이고 CSS 가 크기를 정한다. /_next/image 는 SW 오프라인 대체를 우회한다 */
 import type { Ref } from "react";
 import type { CardPublic } from "../api";
 import { HeartIcon } from "./book";

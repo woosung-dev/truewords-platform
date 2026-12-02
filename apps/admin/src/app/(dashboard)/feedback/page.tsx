@@ -83,19 +83,18 @@ function getBadgeVariant(feedbackType: string): BadgeVariant {
 // ─────────────────────────────────────────────
 // 날짜 포맷 (ko-KR, YYYY.MM.DD HH:mm)
 // ─────────────────────────────────────────────
+// 행마다 포매터를 새로 만들지 않도록 한 번만 만든다
+const DATE_TIME_FORMAT = new Intl.DateTimeFormat("ko-KR", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 function formatDate(isoString: string): string {
-  const date = new Date(isoString);
-  return new Intl.DateTimeFormat("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  })
-    .format(date)
-    .replace(/\. /g, ".")
-    .replace(/\.$/, "");
+  return DATE_TIME_FORMAT.format(new Date(isoString)).replace(/\. /g, ".").replace(/\.$/, "");
 }
 
 // ─────────────────────────────────────────────

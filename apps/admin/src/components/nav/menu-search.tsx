@@ -1,6 +1,6 @@
 import { Search, Star, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { searchByLabel } from "./menu-match";
@@ -115,16 +115,18 @@ export function MenuSearch() {
   }
 
   // ⌘K / Ctrl+K: 어느 화면에서나 검색을 열고, 열려 있으면 닫는다
+  // 리스너는 마운트 때 한 번만 붙이고, 최신 open·close·openSearch 는 effect event 로 읽는다
+  const onShortcut = useEffectEvent((e: KeyboardEvent) => {
+    if (!(e.metaKey || e.ctrlKey) || e.code !== "KeyK") return;
+    e.preventDefault();
+    if (open && document.activeElement === inputRef.current) close({ restoreFocus: true });
+    else openSearch();
+  });
   useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (!(e.metaKey || e.ctrlKey) || e.code !== "KeyK") return;
-      e.preventDefault();
-      if (open && document.activeElement === inputRef.current) close({ restoreFocus: true });
-      else openSearch();
-    }
+    const onKey = (e: KeyboardEvent) => onShortcut(e);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     // 한글 조합 중 Enter·방향키는 IME 몫이다

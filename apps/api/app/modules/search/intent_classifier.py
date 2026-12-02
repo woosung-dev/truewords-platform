@@ -155,7 +155,7 @@ async def classify_intent(query: str, *, enabled: bool = True) -> Intent:
             intent,
         )
         return intent
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.warning(
             "intent_classifier: 타임아웃 (%.1fs 초과), 기본 intent 반환 | query=%s",
             INTENT_TIMEOUT_SECONDS,

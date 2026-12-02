@@ -10,11 +10,11 @@ import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } fr
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
 import { ChoiceRadioGroup } from "@/features/hoondok/personal/components/choice-row";
 import { useAbandonJeongseong, useJeongseongCurrent } from "@/features/hoondok/use-jeongseong";
-import { onboardingHref } from "@/features/identity/gate";
+import { isUnauthorized, onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import type { MinutesTier, PreferredSlot, ReadingPathSummary } from "../api";
 import { minutesLabel, slotLabel } from "../format";
-import { isUnauthorizedError, pathErrorCode, usePathRun, usePaths, useStartPathRun } from "../use-path-run";
+import { pathErrorCode, usePathRun, usePaths, useStartPathRun } from "../use-path-run";
 import { PathSheet } from "./path-sheet";
 import { PathProgress, PathTop } from "./path-top";
 
@@ -177,7 +177,7 @@ function Flow({ initialStep }: { initialStep: Step }) {
       {
         onSuccess: () => router.replace("/"),
         onError: (error) => {
-          if (isUnauthorizedError(error)) {
+          if (isUnauthorized(error)) {
             window.location.assign(onboardingHref(PATH_HREF));
             return;
           }
