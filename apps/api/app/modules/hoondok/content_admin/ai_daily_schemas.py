@@ -35,10 +35,18 @@ class AiDailyCreate(BaseModel):
     paragraph_to: int = Field(alias="to", ge=1, le=999)
 
 
-class AiDailyImport(AiDailyCreate):
-    """외부 AI(관리자 구독 앱) 결과 가져오기. 원문은 서버가 범위로 다시 뽑는다."""
+class AiDailyImportCheck(AiDailyCreate):
+    """외부 AI(관리자 구독 앱) 결과 불러오기 — 검증만 하고 저장하지 않는다."""
 
     raw: str = Field(min_length=1, max_length=20000)
+    # 파일 업로드는 true — 내용 전체가 정해진 키만 가진 JSON 객체 하나여야 한다(코드펜스·설명·여분 키 거절)
+    strict: bool = False
+
+
+class AiDailyImport(AiDailyCreate):
+    """관리자가 불러와 검토·수정한 외부 AI 결과 등록. 원문은 서버가 범위로 다시 뽑는다."""
+
+    draft: AiDailyDraft
     # 화면 표시·감사용 AI 이름(ChatGPT·Claude·Gemini·기타)
     source_label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
 
@@ -82,6 +90,18 @@ class AiDailyPrompt(BaseModel):
     paragraph_from: int
     paragraph_to: int
     prompt: str
+
+
+class AiDailyImportPreview(BaseModel):
+    """불러온 결과 검토용. 저장 전이라 id·상태가 없다."""
+
+    slug: str
+    location_label: str
+    paragraph_from: int
+    paragraph_to: int
+    source_paragraphs: list[str]
+    draft: AiDailyDraft
+    quote_ok: bool
 
 
 AiDailyStatus = Literal["generating", "ready", "failed"]

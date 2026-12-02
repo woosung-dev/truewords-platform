@@ -24,6 +24,7 @@ from app.modules.hoondok.ai_daily_models import AiDailyContent
 from app.modules.hoondok.content_admin.ai_daily_repository import DATE_TAKEN, AiDailyRepository
 from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyDraft,
+    AiDailyImportPreview,
     AiDailyPreview,
     AiDailyPrompt,
     AiDailyResponse,
@@ -172,22 +173,37 @@ def _field_error(error) -> str:
     return f"{field} {reason}"
 
 
-def parse_external(raw: str) -> AiDailyDraft:
-    """코드펜스·앞뒤 설명이 붙어 와도 첫 `{` ~ 마지막 `}` 만 JSON 으로 읽는다. 실패하면 고칠 곳을 알려 준다."""
-    start, end = raw.find("{"), raw.rfind("}")
-    if start < 0 or end < start:
-        raise InvalidError("결과에서 JSON 객체({ … })를 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
+def parse_external(raw: str, strict: bool = False) -> AiDailyDraft:
+    """붙여넣기는 코드펜스·앞뒤 설명이 붙어 와도 첫 `{` ~ 마지막 `}` 만 JSON 으로 읽는다.
+    strict(파일 업로드)는 내용 전체가 정해진 키만 가진 JSON 객체 하나여야 한다. 실패하면 고칠 곳을 알려 준다."""
+    if strict:
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise InvalidError(f"JSON 형식이 아니에요({exc.lineno}번째 줄 근처). 파일 내용 전체가 JSON 객체 하나여야 해요") from None
+        if not isinstance(data, dict):
+            raise InvalidError("JSON 형식이 아니에요. 파일 내용 전체가 JSON 객체({ … }) 하나여야 해요")
+    else:
+        start, end = raw.find("{"), raw.rfind("}")
+        if start < 0 or end < start:
+            raise InvalidError("결과에서 JSON 객체({ … })를 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
+        try:
+            data = json.loads(raw[start : end + 1])
+        except json.JSONDecodeError as exc:
+            line = raw[:start].count("\n") + exc.lineno
+            raise InvalidError(f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요") from None
+    # 파일은 정해진 형식을 강제한다 — AiDailyDraft 에 없는 키도 틀린 것으로 본다
+    extra = [f"{key} 정해진 키가 아니에요" for key in data if strict and key not in AiDailyDraft.model_fields]
+    problems = list(extra)
     try:
-        data = json.loads(raw[start : end + 1])
-    except json.JSONDecodeError as exc:
-        line = raw[:start].count("\n") + exc.lineno
-        raise InvalidError(f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요") from None
-    try:
-        return AiDailyDraft.model_validate(data)
+        draft = AiDailyDraft.model_validate(data)
     except ValidationError as exc:
-        problems = [_field_error(error) for error in exc.errors()]
-        more = f" 외 {len(problems) - 5}건" if len(problems) > 5 else ""
-        raise InvalidError("결과 형식이 맞지 않아요: " + " · ".join(problems[:5]) + more) from None
+        problems += [_field_error(error) for error in exc.errors()]
+    else:
+        if not problems:
+            return draft
+    more = f" 외 {len(problems) - 5}건" if len(problems) > 5 else ""
+    raise InvalidError("결과 형식이 맞지 않아요: " + " · ".join(problems[:5]) + more)
 
 
 def is_transient(exc: BaseException) -> bool:
@@ -425,11 +441,24 @@ class AiDailyService:
         self.start_job(row.id, row.version)
         return to_response(row)
 
+    async def check_external(self, slug: str, start: int, end: int, raw: str, strict: bool) -> AiDailyImportPreview:
+        """외부 AI 결과를 검증해 검토용으로 돌려준다. 행·감사 기록을 만들지 않는다."""
+        draft = parse_external(raw, strict)
+        entry, paragraphs = await self.source(slug, start, end)
+        return AiDailyImportPreview(
+            slug=slug,
+            location_label=location_label(entry, start, end),
+            paragraph_from=start,
+            paragraph_to=end,
+            source_paragraphs=paragraphs,
+            draft=draft,
+            quote_ok=quote_matches(draft.key_sentence, paragraphs),
+        )
+
     async def import_external(
-        self, slug: str, start: int, end: int, raw: str, source_label: str, audit, actor
+        self, slug: str, start: int, end: int, draft: AiDailyDraft, source_label: str, audit, actor
     ) -> AiDailyResponse:
-        """관리자가 외부 AI에서 받은 결과를 `ready` 행으로 저장한다. 원문은 클라이언트 값이 아니라 서버가 다시 뽑는다."""
-        draft = parse_external(raw)
+        """검토를 마친 외부 AI 결과를 `ready` 행으로 저장한다. 원문·인용 검사는 클라이언트 값이 아니라 서버가 다시 한다."""
         entry, paragraphs = await self.source(slug, start, end)
         now = utcnow()
         row = AiDailyContent(

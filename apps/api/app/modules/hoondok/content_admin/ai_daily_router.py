@@ -17,6 +17,8 @@ from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyReposit
 from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyCreate,
     AiDailyImport,
+    AiDailyImportCheck,
+    AiDailyImportPreview,
     AiDailyListItem,
     AiDailyPreview,
     AiDailyPrompt,
@@ -84,6 +86,17 @@ async def admin_ai_daily_prompt(
     return await svc.prompt(slug, paragraph_from, paragraph_to)
 
 
+@admin_router.post("/import/check", response_model=AiDailyImportPreview)
+async def admin_ai_daily_import_check(
+    response: Response,
+    data: AiDailyImportCheck,
+    svc: AiDailyService = Depends(service),
+):
+    """외부 AI 결과(JSON)를 검증만 해 검토 폼에 채울 값을 돌려준다. 저장하지 않으며 형식이 틀리면 422."""
+    no_cache(response)
+    return await svc.check_external(data.slug, data.paragraph_from, data.paragraph_to, data.raw, data.strict)
+
+
 @admin_router.post("/import", response_model=AiDailyResponse, status_code=201)
 async def admin_ai_daily_import(
     data: AiDailyImport,
@@ -91,9 +104,9 @@ async def admin_ai_daily_import(
     audit: AdminService = Depends(get_admin_service),
     admin: AdminPrincipal = Depends(get_current_admin),
 ):
-    """외부 AI 결과(JSON)를 검증해 `ready` 행으로 저장한다. 결과 형식이 틀리면 422."""
+    """검토를 마친 외부 AI 결과를 `ready`·미공개 행으로 저장한다."""
     return await svc.import_external(
-        data.slug, data.paragraph_from, data.paragraph_to, data.raw, data.source_label, audit, admin["user_id"]
+        data.slug, data.paragraph_from, data.paragraph_to, data.draft, data.source_label, audit, admin["user_id"]
     )
 
 

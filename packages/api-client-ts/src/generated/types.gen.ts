@@ -143,9 +143,34 @@ export type AiDailyDraft = {
 /**
  * AiDailyImport
  *
- * 외부 AI(관리자 구독 앱) 결과 가져오기. 원문은 서버가 범위로 다시 뽑는다.
+ * 관리자가 불러와 검토·수정한 외부 AI 결과 등록. 원문은 서버가 범위로 다시 뽑는다.
  */
 export type AiDailyImport = {
+    draft: AiDailyDraft;
+    /**
+     * From
+     */
+    from: number;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Source Label
+     */
+    source_label: string;
+    /**
+     * To
+     */
+    to: number;
+};
+
+/**
+ * AiDailyImportCheck
+ *
+ * 외부 AI(관리자 구독 앱) 결과 불러오기 — 검증만 하고 저장하지 않는다.
+ */
+export type AiDailyImportCheck = {
     /**
      * From
      */
@@ -159,13 +184,46 @@ export type AiDailyImport = {
      */
     slug: string;
     /**
-     * Source Label
+     * Strict
      */
-    source_label: string;
+    strict?: boolean;
     /**
      * To
      */
     to: number;
+};
+
+/**
+ * AiDailyImportPreview
+ *
+ * 불러온 결과 검토용. 저장 전이라 id·상태가 없다.
+ */
+export type AiDailyImportPreview = {
+    draft: AiDailyDraft;
+    /**
+     * Location Label
+     */
+    location_label: string;
+    /**
+     * Paragraph From
+     */
+    paragraph_from: number;
+    /**
+     * Paragraph To
+     */
+    paragraph_to: number;
+    /**
+     * Quote Ok
+     */
+    quote_ok: boolean;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Source Paragraphs
+     */
+    source_paragraphs: Array<string>;
 };
 
 /**
@@ -7352,6 +7410,31 @@ export type AdminAiDailyImportAdminHoondokAiDailyImportPostResponses = {
 };
 
 export type AdminAiDailyImportAdminHoondokAiDailyImportPostResponse = AdminAiDailyImportAdminHoondokAiDailyImportPostResponses[keyof AdminAiDailyImportAdminHoondokAiDailyImportPostResponses];
+
+export type AdminAiDailyImportCheckAdminHoondokAiDailyImportCheckPostData = {
+    body: AiDailyImportCheck;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/ai-daily/import/check';
+};
+
+export type AdminAiDailyImportCheckAdminHoondokAiDailyImportCheckPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyImportCheckAdminHoondokAiDailyImportCheckPostError = AdminAiDailyImportCheckAdminHoondokAiDailyImportCheckPostErrors[keyof AdminAiDailyImportCheckAdminHoondokAiDailyImportCheckPostErrors];
+
+export type AdminAiDailyImportCheckAdminHoondokAiDailyImportCheckPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiDailyImportPreview;
+};
+
+export type AdminAiDailyImportCheckAdminHoondokAiDailyImportCheckPostResponse = AdminAiDailyImportCheckAdminHoondokAiDailyImportCheckPostResponses[keyof AdminAiDailyImportCheckAdminHoondokAiDailyImportCheckPostResponses];
 
 export type AdminAiDailyPreviewAdminHoondokAiDailyPreviewGetData = {
     body?: never;

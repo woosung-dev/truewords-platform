@@ -310,10 +310,15 @@ async def test_generating_guards_and_stale_job(api):
 
 
 IMPORT = "/admin/hoondok/ai-daily/import"
+CHECK = IMPORT + "/check"
 
 
-def imported(raw, **over):
-    return {"slug": SLUG, "from": 1, "to": 3, "raw": raw, "source_label": "ChatGPT", **over}
+def checked(raw, **over):
+    return {"slug": SLUG, "from": 1, "to": 3, "raw": raw, **over}
+
+
+def registered(body, **over):
+    return {"slug": SLUG, "from": 1, "to": 3, "draft": body, "source_label": "ChatGPT", **over}
 
 
 async def test_external_prompt_carries_source_and_output_keys(api):
@@ -332,21 +337,31 @@ async def test_external_prompt_carries_source_and_output_keys(api):
     assert "JSON 객체 하나만" in prompt and "코드블록" in prompt
 
 
-async def test_import_external_result(api):
+async def test_import_check_then_register_edited_draft(api):
     client, svc, model, jobs, _ = api
     body = json.dumps(draft(), ensure_ascii=False, indent=2)
     raw = f"네, 만들어 드릴게요.\n```json\n{body}\n```\n도움이 되길 바라요!"
-    result = await client.post(IMPORT, json=imported(raw))
+    checked_result = await client.post(CHECK, json=checked(raw))
+    assert checked_result.status_code == 200, checked_result.text
+    preview = checked_result.json()
+    assert preview["quote_ok"] is True and preview["draft"]["title"] == "빛이신 하늘"
+    assert preview["source_paragraphs"] == [P1, P2, SUBTITLE, P3]
+    assert preview["location_label"].endswith("말씀 1–3")
+    assert (await client.get("/admin/hoondok/ai-daily")).json() == []  # 불러오기는 저장하지 않는다
+
+    # 관리자가 고친 값 그대로 등록된다
+    edited = {**preview["draft"], "title": "고쳐 쓴 제목", "apply_missions": ["하나", "둘", "셋"]}
+    result = await client.post(IMPORT, json=registered(edited))
     assert result.status_code == 201, result.text
     item = result.json()
-    assert item["status"] == "ready" and item["quote_ok"] is True
+    assert item["status"] == "ready" and item["published"] is False and item["quote_ok"] is True
+    assert item["draft"]["title"] == "고쳐 쓴 제목" and item["draft"]["apply_missions"] == ["하나", "둘", "셋"]
     assert item["model"] == "external:ChatGPT" and item["generation_seconds"] is None and item["generated_at"]
     assert item["source_paragraphs"] == [P1, P2, SUBTITLE, P3]  # 원문은 서버가 다시 뽑는다
-    assert item["draft"]["title"] == "빛이신 하늘"
     assert jobs == [] and model.calls == []  # 생성 작업을 띄우지 않는다
 
-    # 원문에 없는 오늘의 문장도 저장은 되지만 공개는 막힌다
-    bad = await client.post(IMPORT, json=imported(json.dumps(draft("빛은 어둠을 밝혀요."), ensure_ascii=False)))
+    # 인용 검사는 등록할 때 서버가 다시 한다 — 원문에 없는 문장은 저장되지만 공개가 막힌다
+    bad = await client.post(IMPORT, json=registered(draft("빛은 어둠을 밝혀요.")))
     assert bad.status_code == 201 and bad.json()["quote_ok"] is False
     tomorrow = (today_kst() + timedelta(days=1)).isoformat()
     refused = await client.post(f"/admin/hoondok/ai-daily/{bad.json()['id']}/publish", json={"open_date": tomorrow})
@@ -357,19 +372,41 @@ async def test_import_external_result(api):
     assert regenerated.status_code == 202 and not regenerated.json()["model"].startswith("external:")
 
 
-async def test_import_rejects_broken_results(api):
+async def test_import_check_rejects_broken_results(api):
     client, *_ = api
-    broken = await client.post(IMPORT, json=imported('{"title": "빛이신 하늘", "opening": }'))
+    broken = await client.post(CHECK, json=checked('{"title": "빛이신 하늘", "opening": }'))
     assert broken.status_code == 422 and "JSON 형식" in broken.json()["detail"]
-    nothing = await client.post(IMPORT, json=imported("죄송해요, 만들 수 없어요."))
+    nothing = await client.post(CHECK, json=checked("죄송해요, 만들 수 없어요."))
     assert nothing.status_code == 422 and "찾지 못했어요" in nothing.json()["detail"]
-    two = await client.post(IMPORT, json=imported(json.dumps(draft(discover_options=["하나", "둘"]), ensure_ascii=False)))
+    two = await client.post(CHECK, json=checked(json.dumps(draft(discover_options=["하나", "둘"]), ensure_ascii=False)))
     assert two.status_code == 422
     assert "discover_options 정확히 3개여야 해요(지금 2개)" in two.json()["detail"]
-    text_no = await client.post(IMPORT, json=imported(json.dumps(draft(key_paragraph="첫째"), ensure_ascii=False)))
+    text_no = await client.post(CHECK, json=checked(json.dumps(draft(key_paragraph="첫째"), ensure_ascii=False)))
     assert text_no.status_code == 422 and "key_paragraph 정수여야 해요" in text_no.json()["detail"]
-    assert (await client.post(IMPORT, json=imported("{}", source_label=" "))).status_code == 422
-    assert (await client.post(IMPORT, json=imported("x" * 20001))).status_code == 422
+    assert (await client.post(CHECK, json=checked("x" * 20001))).status_code == 422
+    assert (await client.post(IMPORT, json=registered(draft(), source_label=" "))).status_code == 422
+    assert (await client.post(IMPORT, json=registered(draft(discover_options=["하나"])))).status_code == 422
+    assert (await client.get("/admin/hoondok/ai-daily")).json() == []
+
+
+async def test_import_check_strict_file_requires_exact_json(api):
+    """파일 업로드(strict)는 관대 파싱 없이 정해진 키만 가진 JSON 객체 하나만 받는다."""
+    client, *_ = api
+    body = json.dumps(draft(), ensure_ascii=False, indent=2)
+    fenced = await client.post(CHECK, json=checked(f"```json\n{body}\n```", strict=True))
+    assert fenced.status_code == 422 and "JSON 형식이 아니에요" in fenced.json()["detail"]
+    listed = await client.post(CHECK, json=checked(f"[{body}]", strict=True))
+    assert listed.status_code == 422 and "JSON 형식이 아니에요" in listed.json()["detail"]
+    extra = await client.post(CHECK, json=checked(json.dumps({**draft(), "note": "덧붙임"}), strict=True))
+    assert extra.status_code == 422 and "note 정해진 키가 아니에요" in extra.json()["detail"]
+    without_prayer = {k: v for k, v in draft().items() if k != "prayer"}
+    missing = await client.post(CHECK, json=checked(json.dumps(without_prayer), strict=True))
+    assert missing.status_code == 422 and "prayer 키가 없어요" in missing.json()["detail"]
+
+    ok = await client.post(CHECK, json=checked(body + "\n", strict=True))
+    assert ok.status_code == 200 and ok.json()["draft"]["title"] == "빛이신 하늘"
+    # 같은 여분 키도 붙여넣기(기본)에서는 받는다 — 관대 파싱은 그대로
+    assert (await client.post(CHECK, json=checked(json.dumps({**draft(), "note": "덧붙임"})))).status_code == 200
     assert (await client.get("/admin/hoondok/ai-daily")).json() == []
 
 
@@ -412,6 +449,7 @@ def test_admin_endpoints_require_authentication_and_csrf():
         assert client.post("/admin/hoondok/ai-daily", json={}).status_code == 403
         assert client.patch(f"/admin/hoondok/ai-daily/{uuid.uuid4()}", json={}).status_code == 403
         assert client.post("/admin/hoondok/ai-daily/import", json={}).status_code == 403
+        assert client.post("/admin/hoondok/ai-daily/import/check", json={}).status_code == 403
     finally:
         app.dependency_overrides.pop(get_current_admin, None)
         app.dependency_overrides.pop(require_admin_gate, None)

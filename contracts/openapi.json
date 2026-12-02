@@ -213,19 +213,16 @@
         "type": "object"
       },
       "AiDailyImport": {
-        "description": "외부 AI(관리자 구독 앱) 결과 가져오기. 원문은 서버가 범위로 다시 뽑는다.",
+        "description": "관리자가 불러와 검토·수정한 외부 AI 결과 등록. 원문은 서버가 범위로 다시 뽑는다.",
         "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/AiDailyDraft"
+          },
           "from": {
             "maximum": 999.0,
             "minimum": 1.0,
             "title": "From",
             "type": "integer"
-          },
-          "raw": {
-            "maxLength": 20000,
-            "minLength": 1,
-            "title": "Raw",
-            "type": "string"
           },
           "slug": {
             "maxLength": 100,
@@ -250,10 +247,98 @@
           "slug",
           "from",
           "to",
-          "raw",
+          "draft",
           "source_label"
         ],
         "title": "AiDailyImport",
+        "type": "object"
+      },
+      "AiDailyImportCheck": {
+        "description": "외부 AI(관리자 구독 앱) 결과 불러오기 — 검증만 하고 저장하지 않는다.",
+        "properties": {
+          "from": {
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "From",
+            "type": "integer"
+          },
+          "raw": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Raw",
+            "type": "string"
+          },
+          "slug": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Slug",
+            "type": "string"
+          },
+          "strict": {
+            "default": false,
+            "title": "Strict",
+            "type": "boolean"
+          },
+          "to": {
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "To",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "from",
+          "to",
+          "raw"
+        ],
+        "title": "AiDailyImportCheck",
+        "type": "object"
+      },
+      "AiDailyImportPreview": {
+        "description": "불러온 결과 검토용. 저장 전이라 id·상태가 없다.",
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/AiDailyDraft"
+          },
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "paragraph_from": {
+            "title": "Paragraph From",
+            "type": "integer"
+          },
+          "paragraph_to": {
+            "title": "Paragraph To",
+            "type": "integer"
+          },
+          "quote_ok": {
+            "title": "Quote Ok",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "source_paragraphs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Paragraphs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slug",
+          "location_label",
+          "paragraph_from",
+          "paragraph_to",
+          "source_paragraphs",
+          "draft",
+          "quote_ok"
+        ],
+        "title": "AiDailyImportPreview",
         "type": "object"
       },
       "AiDailyListItem": {
@@ -12065,7 +12150,7 @@
     },
     "/admin/hoondok/ai-daily/import": {
       "post": {
-        "description": "외부 AI 결과(JSON)를 검증해 `ready` 행으로 저장한다. 결과 형식이 틀리면 422.",
+        "description": "검토를 마친 외부 AI 결과를 `ready`·미공개 행으로 저장한다.",
         "operationId": "admin_ai_daily_import_admin_hoondok_ai_daily_import_post",
         "requestBody": {
           "content": {
@@ -12100,6 +12185,48 @@
           }
         },
         "summary": "Admin Ai Daily Import",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/import/check": {
+      "post": {
+        "description": "외부 AI 결과(JSON)를 검증만 해 검토 폼에 채울 값을 돌려준다. 저장하지 않으며 형식이 틀리면 422.",
+        "operationId": "admin_ai_daily_import_check_admin_hoondok_ai_daily_import_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyImportCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyImportPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Import Check",
         "tags": [
           "admin-hoondok"
         ]
