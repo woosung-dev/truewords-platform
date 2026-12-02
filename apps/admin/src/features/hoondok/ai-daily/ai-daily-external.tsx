@@ -38,8 +38,8 @@ function blankField(form: AiDailyDraft): string | null {
   ];
   const empty = texts.find(([, value]) => !value.trim());
   if (empty) return `${empty[0]}이(가) 비어 있어요`;
-  if (!Number.isInteger(form.key_paragraph) || form.key_paragraph < 1)
-    return "문장이 있는 말씀 번호를 1 이상 정수로 적어 주세요";
+  if (!Number.isInteger(form.key_paragraph) || form.key_paragraph < 1 || form.key_paragraph > 999)
+    return "문장이 있는 말씀 번호를 1–999 정수로 적어 주세요";
   return null;
 }
 

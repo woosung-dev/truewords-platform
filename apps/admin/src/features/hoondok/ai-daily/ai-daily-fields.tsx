@@ -147,6 +147,7 @@ export function DraftFields(props: {
           label="설명"
           multiline
           value={form.discover_explanation}
+          maxLength={600}
           disabled={disabled}
           onChange={(v) => set("discover_explanation", v)}
         />
@@ -176,6 +177,7 @@ export function DraftFields(props: {
           label="설명"
           multiline
           value={form.apply_explanation}
+          maxLength={600}
           disabled={disabled}
           onChange={(v) => set("apply_explanation", v)}
         />
