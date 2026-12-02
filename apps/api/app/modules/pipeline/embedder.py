@@ -34,15 +34,6 @@ def get_sparse_model() -> SparseTextEmbedding:
 
 # --- 동기 함수 (pipeline/ingestor.py 전용) ---
 
-def embed_dense_document(text: str) -> list[float]:
-    result = _client.models.embed_content(
-        model="gemini-embedding-001",
-        contents=text,
-        config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT"),
-    )
-    return result.embeddings[0].values
-
-
 def embed_dense_batch(texts: list[str], title: str = "") -> list[list[float]]:
     """여러 텍스트를 1회 API 호출로 배치 임베딩. RPD 소비를 1/90로 줄임.
 
@@ -71,15 +62,6 @@ def embed_sparse_batch(texts: list[str]) -> list[tuple[list[int], list[float]]]:
         return []
     model = get_sparse_model()
     return [(e.indices.tolist(), e.values.tolist()) for e in model.embed(texts)]
-
-
-def embed_dense_query(text: str) -> list[float]:
-    result = _client.models.embed_content(
-        model="gemini-embedding-001",
-        contents=text,
-        config=types.EmbedContentConfig(task_type="RETRIEVAL_QUERY"),
-    )
-    return result.embeddings[0].values
 
 
 def embed_sparse(text: str) -> tuple[list[int], list[float]]:

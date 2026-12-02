@@ -86,7 +86,7 @@ def _ensure_payload_indexes(collection_name: str) -> None:
                 )
 
 
-def _sync_delete_by_filter(collection_name: str, filter_dict: dict) -> None:
+def sync_delete_by_filter(collection_name: str, filter_dict: dict) -> None:
     """raw httpx (HTTP/1.1, sync) Qdrant delete by filter. SDK HTTP/2 hang 회피."""
     with httpx.Client(http2=False, timeout=_INGEST_TIMEOUT) as client:
         resp = client.post(

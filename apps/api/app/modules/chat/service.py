@@ -5,7 +5,6 @@
 """
 
 import asyncio
-import json
 import uuid
 from collections.abc import AsyncGenerator
 
@@ -38,6 +37,7 @@ from app.modules.chat.pipeline.state import PipelineState, force_transition_to
 from app.modules.search.intent_classifier import generation_context_slice_for
 from app.modules.chat.prompt import BASE_SYSTEM_PROMPT
 from app.modules.chat.repository import ChatRepository
+from app.modules.chat.sse import sse_frame
 from app.modules.chat.schemas import ChatRequest, ChatResponse, FeedbackRequest, Source
 from app.modules.chat.stream_generator import generate_answer_stream, sanitize_answer_stream
 from app.modules.safety.term_substitution import TermSubstituter, apply_term_rules
@@ -324,7 +324,7 @@ class ChatService:
             )
             shown_answer = _shown(ctx, safe_answer)
             assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
-            yield f"event: chunk\ndata: {json.dumps({'text': shown_answer}, ensure_ascii=False)}\n\n"
+            yield sse_frame("chunk", {'text': shown_answer})
             display_name_lookup = await self._build_display_name_lookup()
             sources_data = []
             for s in ctx.cache_response.sources[:3]:
@@ -342,8 +342,8 @@ class ChatService:
                 "featured_malssum": featured,
                 "answer_mode": cache_mode,
             }
-            yield f"event: sources\ndata: {json.dumps(cache_sources_payload, ensure_ascii=False)}\n\n"
-            yield f"event: done\ndata: {json.dumps({'disclaimer': DISCLAIMER}, ensure_ascii=False)}\n\n"
+            yield sse_frame("sources", cache_sources_payload)
+            yield sse_frame("done", {'disclaimer': DISCLAIMER})
             return
 
         try:
@@ -358,7 +358,7 @@ class ChatService:
                 assistant_msg = await self._persist_assistant_message_only(
                     ctx.session.id, shown_answer
                 )
-                yield f"event: chunk\ndata: {json.dumps({'text': shown_answer}, ensure_ascii=False)}\n\n"
+                yield sse_frame("chunk", {'text': shown_answer})
                 # META 응답은 검색/closing/followups 가 없어 None 으로 키만 유지 —
                 # frontend SSE 컨슈머가 어느 분기에서든 같은 schema 로 dict.get 가능.
                 meta_sources_payload = {
@@ -373,8 +373,8 @@ class ChatService:
                     # 메시지에는 모드를 남기지 않는다 — 근거 없는 안내문이라 공개 신청 대상이 아니다.
                     "answer_mode": "standard",
                 }
-                yield f"event: sources\ndata: {json.dumps(meta_sources_payload, ensure_ascii=False)}\n\n"
-                yield f"event: done\ndata: {json.dumps({'disclaimer': DISCLAIMER}, ensure_ascii=False)}\n\n"
+                yield sse_frame("sources", meta_sources_payload)
+                yield sse_frame("done", {'disclaimer': DISCLAIMER})
                 return
 
             # 본 chain: 쿼리 재작성 → 검색 → 리랭킹
@@ -401,7 +401,7 @@ class ChatService:
             term_sub = TermSubstituter(ctx.term_rules)
             async for released in sanitize_answer_stream(chunks, ctx):
                 if shown := term_sub.feed(released):
-                    yield f"event: chunk\ndata: {json.dumps({'text': shown}, ensure_ascii=False)}\n\n"
+                    yield sse_frame("chunk", {'text': shown})
 
             # 동기 GenerationStage 와 같게 위기 답변엔 상담전화를 항상 붙인다 (모델 누락·빈 답 방어).
             if ctx.resolved_answer_mode == "pastoral":
@@ -409,9 +409,9 @@ class ChatService:
                 ctx.answer = ensure_hotline_in_answer(streamed)
                 hotline_tail = ctx.answer[len(streamed):]
                 if hotline_tail and (shown := term_sub.feed(hotline_tail)):
-                    yield f"event: chunk\ndata: {json.dumps({'text': shown}, ensure_ascii=False)}\n\n"
+                    yield sse_frame("chunk", {'text': shown})
             if shown := term_sub.flush():
-                yield f"event: chunk\ndata: {json.dumps({'text': shown}, ensure_ascii=False)}\n\n"
+                yield sse_frame("chunk", {'text': shown})
 
             ctx = await self.safety_output_stage.execute(ctx)
             # 말씀 주제 매칭 LLM 분류를 followups/closing 과 병렬 → 추가 지연 0.
@@ -451,10 +451,8 @@ class ChatService:
                 # 항상 있어 None 이 될 수 없지만, 계약상 필수 필드라 resolve 기본값(standard)으로 막아 둔다.
                 "answer_mode": ctx.resolved_answer_mode or "standard",
             }
-            yield (
-                f"event: sources\ndata: {json.dumps(sources_payload, ensure_ascii=False)}\n\n"
-            )
-            yield f"event: done\ndata: {json.dumps({'disclaimer': DISCLAIMER}, ensure_ascii=False)}\n\n"
+            yield sse_frame("sources", sources_payload)
+            yield sse_frame("done", {'disclaimer': DISCLAIMER})
         except (asyncio.CancelledError, GeneratorExit):
             force_transition_to(ctx, PipelineState.STREAM_ABORTED, reason="client_disconnect")
             raise

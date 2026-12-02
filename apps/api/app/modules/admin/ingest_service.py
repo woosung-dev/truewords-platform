@@ -259,9 +259,9 @@ def _run_file_standard(file_path: Path, filename: str, source: str, on_duplicate
         # 6. ADR-30 P1: COMPLETED 재업로드는 reset 후 0부터 적재. start_chunk 자동 재개를
         #    그대로 두면 같은 길이 재업로드 시 effective_chunks=[]로 빠져 silent no-op 발생.
         if strategy["needs_reset"]:
-            from app.modules.pipeline.ingestor import _sync_delete_by_filter
+            from app.modules.pipeline.ingestor import sync_delete_by_filter
 
-            _sync_delete_by_filter(
+            sync_delete_by_filter(
                 settings.collection_name,
                 {"must": [{"key": "volume", "match": {"value": volume}}]},
             )
