@@ -1,6 +1,6 @@
 "use client";
 
-// SCR-PWA-001 온보딩 — 구글로 계속하기(가입·로그인 공통) + 예전 이메일 가입자의 비밀번호 로그인.
+// SCR-PWA-001 온보딩 — 구글로 계속하기(가입·로그인 공통, 카카오는 준비 중 비활성 버튼) + 예전 이메일 가입자의 비밀번호 로그인.
 // 비밀번호 가입은 서버가 닫았다(410). 비밀번호 로그인은 기존 가입자가 구글을 연결하는 임시 경로다.
 // 교회 선택·약관 동의 체크는 비범위(DEC-PWA-001 확정 전). 초대 코드는 서버 HOONDOK_INVITE_CODE 가 설정된 환경에서만 요구된다.
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import { completeSignIn } from "@/features/identity/after-sign-in";
 import { identityAPI } from "@/features/identity/api";
 import { safeReturnTo } from "@/features/identity/gate";
 import { isInAppBrowser, oauthErrorMessage, oauthStartErrorMessage, startOAuth } from "@/features/identity/oauth";
+import { SocialLoginButtons } from "@/features/identity/social-login-buttons";
 import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useLogout } from "@/features/identity/use-logout";
@@ -274,11 +275,7 @@ function OnboardingBody() {
         <InAppBrowserNotice />
       ) : (
         <>
-          <div className="onb-cta">
-            <HoondokButton onClick={handleGoogle} isLoading={isStarting}>
-              Google로 계속하기
-            </HoondokButton>
-          </div>
+          <SocialLoginButtons onGoogle={handleGoogle} isGoogleLoading={isStarting} />
           {oauthMessage && <ErrorHint message={oauthMessage} />}
           <details>
             <summary>초대 코드가 있어요</summary>

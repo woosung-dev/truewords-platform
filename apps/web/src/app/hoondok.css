@@ -53,6 +53,10 @@
   --accent-ink: #ffffff;
   --accent-soft: #fbe9e1;
   --accent-strong: #a03a1a;
+  /* 소셜 로그인 버튼 — 카카오 로그인 디자인 가이드의 컨테이너·심볼 색 */
+  --kakao: #fee500;
+  --kakao-ink: rgba(0, 0, 0, 0.85);
+  --kakao-badge: rgba(0, 0, 0, 0.1);
   --ok: #2f7a4f;
   --ok-soft: #e4f1e8;
   --ok-strong: #26633f;
@@ -1132,6 +1136,47 @@
     flex-direction: column;
     gap: 10px;
     margin-top: 4px;
+  }
+
+  /* 온보딩 소셜 로그인 — 알약 모양 브랜드 버튼. 카카오는 준비 중이라 노란색을 옅게 두고 누를 수 없게 한다 */
+  .btn-social {
+    position: relative;
+    border-radius: var(--r-full);
+    min-height: 54px;
+    gap: 10px;
+  }
+  .btn-social__icon {
+    flex: none;
+  }
+  .btn-social--google {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-1);
+  }
+  .btn-social--google[disabled] {
+    background: var(--surface);
+    color: var(--ink);
+    cursor: progress;
+  }
+  .btn-social--kakao,
+  .btn-social--kakao[disabled] {
+    background: var(--kakao);
+    color: var(--kakao-ink);
+  }
+  .btn-social--kakao[disabled] {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-social--kakao:active {
+    transform: none;
+  }
+  .btn-social__badge {
+    padding: 2px 8px;
+    border-radius: var(--r-full);
+    background: var(--kakao-badge);
+    font-size: var(--fs-xs);
+    font-weight: 600;
   }
 }
 

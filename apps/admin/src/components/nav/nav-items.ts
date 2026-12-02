@@ -12,7 +12,6 @@ import {
   ScrollText,
   Settings,
   Sparkles,
-  Waypoints,
 } from "lucide-react";
 
 // 그룹은 운영자의 하루 흐름 순서: 현황 확인 → 훈독 콘텐츠 → 챗봇·검색 품질 → 시스템
@@ -42,7 +41,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/hoondok/ai-daily", label: "AI 훈독 콘텐츠", icon: Sparkles, group: "hoondok" },
   { href: "/hoondok/rights", label: "훈독 권리", icon: ScrollText, group: "hoondok" },
   { href: "/feedback", label: "피드백", icon: MessageSquare, group: "quality" },
-  { href: "/rag-trace", label: "파이프라인 추적", icon: Waypoints, group: "quality" },
   { href: "/chatbots", label: "챗봇", icon: Bot, group: "quality" },
   { href: "/answer-terms", label: "답변 용어 바꾸기", icon: Replace, group: "quality" },
   { href: "/data-sources", label: "데이터 소스", icon: Database, group: "quality" },
