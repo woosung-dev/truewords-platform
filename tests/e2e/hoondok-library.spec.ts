@@ -34,6 +34,7 @@ for (const width of [375, 768, 1280]) {
       0,
     );
     await page.getByRole("button", { name: "오늘 말씀 읽음으로 기록", exact: true }).click();
+    await page.getByRole("button", { name: "이번엔 그냥 마칠게요" }).click();
     await page.goto("/");
     await expect(page.locator(".mission").filter({ hasText: "말씀 읽기" })).toHaveAttribute("data-done", "");
   });

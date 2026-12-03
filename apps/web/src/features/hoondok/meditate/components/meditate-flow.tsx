@@ -177,10 +177,10 @@ function Flow({ content }: { content: AiDailyToday }) {
 
   const toStep = (next: Progress): Screen => (next.finished ? "done" : next.at === 0 ? "cover" : next.at);
   // 다음 화면으로 — 이번 이동으로 네 단계를 마치면(마치기·마지막 건너뛰기) 오늘 완료를 남긴다.
-  // 비로그인은 먼저 로그인을 묻고, 시트에서 고른 뒤에 마침 화면으로 간다.
+  // 비로그인은 먼저 로그인을 묻고, 시트에서 고른 뒤에 마침 화면으로 간다. 오늘 이미 남겼으면(다시 하기) 다시 묻지 않는다.
   function advance(next: Progress) {
     if (next.finished && !progress.finished) {
-      if (!user && !isLoading) {
+      if (!user && !isLoading && !completion.isDone) {
         setAskingFinish(next);
         return;
       }
