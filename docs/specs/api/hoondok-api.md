@@ -76,6 +76,7 @@
 | `API-HD-069` | POST | `/hoondok/questions/{question_id}/views` | 없음(로그인했으면 계정 우선) + `X-Requested-With` + 조회 전용 IP 한도(분당 60회, 채팅 한도와 별도) | DEC-PWA-025 |
 | `API-HD-070` | PUT · DELETE · GET | `/hoondok/questions/{question_id}/bookmark` · `/hoondok/me/question-bookmarks?limit=` | `hoondok_token` (쓰기는 `X-Requested-With`) | DEC-PWA-025 |
 | `API-HD-071` | GET · PUT | `/admin/hoondok/questions/pins` | `admin_token` + 게이트 (쓰기는 `X-Requested-With`) | DEC-PWA-025 |
+| `API-HD-073` | GET | `/admin/hoondok/stats/today` | `admin_token` + 게이트 | 관리자 오늘 운영 |
 
 공통 규칙:
 
@@ -396,6 +397,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-11-13 | 구글 로그인 도입(DEC-PWA-028): API-HD-002 가입은 410 `PASSWORD_SIGNUP_CLOSED`, API-HD-003 비밀번호 로그인은 기존 가입자의 구글 연결용 deprecated 임시 경로, `login_methods`·세션 버전 `sv` 추가, API-HD-066(start·callback)·067(수단 해제) 신설. 콜백은 항상 302·GET 은 `state` 로 CSRF 방어, 비밀번호 계정의 연결은 비밀번호 재확인. 초대 코드 게이트는 구글 신규 가입에 적용 | 확정 |
 | 2026-11-14 | API-HD-068 표시 이름 변경 신설. 구글 가입 직후 이름 확인 화면과 설정의 이름 항목이 쓴다. 계약은 추가만(하위 호환) | 확정 |
 | 2026-12-02 | API-HD-006~008·012 제거(관리자 편성 화면과 함께). `daily_readings`·API-HD-001 은 `/read`·연속일·푸시 대체가 정해질 때까지 유지 `[확인 필요]` | 확정 |
+| 2026-12-03 | API-HD-073 관리자 오늘 운영 요약 신설. 관리자 `/dashboard` 를 챗봇 요약에서 훈독 송출 점검으로 바꾼다. 개수만 내보내고 송출 판정은 사용자 화면 규칙을 그대로 따른다. 계약은 추가만 | 확정 |
 
 ---
 
@@ -659,6 +661,38 @@ API-HD-045·072 규칙:
 - `API-HD-051` `{shelves[{work_title, count}], items[{card, received_on, shared_at}]}` — 책장은 개수 내림차순, 목록은 받은 날 최신순, active 카드만.
 - `API-HD-054` `{items[CardPublic]}` — active 카드 전부, `(created_at, id)` 순, 쿼리 파라미터 없음. 맞춤 첫 말씀은 웹이 기기 안에서 고른다 — 관심 주제·마음 선택값은 서버로 보내지 않는다.
 - `API-HD-052` 목록(`status`·`page`·`page_size`)·등록(기본 draft)·PATCH(`status`·`pinned_on` 만, 그 밖의 필드는 422 — 본문 불변). 같은 날짜 고정은 409. 변경마다 `log_audit`.
+
+## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
+
+관리자 첫 화면(`/dashboard`)이 쓰는 읽기 전용 요약이다. 날짜는 KST 오늘이다. 응답에는 **개수와 상태만** 담고, 사용자 식별자·메모·질문 본문은 넣지 않는다. 읽기만 하므로 감사 기록은 남기지 않는다.
+
+- `checks.ai_daily.status`: 사용자 화면(AI 훈독 오늘)과 같은 판정이다.
+  - `published`: 오늘 오픈일로 공개됐고, 본문이 있고, `천성경.pdf` 권리가 `allowed` 이면서 `scope_full_text` 다.
+  - `no_right`: 공개는 했지만 본문이 비었거나 권리 기준을 넘지 못해 사용자에게 숨겨진 상태다.
+  - `unpublished`: 오늘 오픈일 글의 공개를 취소한 상태다.
+  - `missing`: 오늘 오픈일 글이 없다.
+  - 글이 있으면 `title`(`draft.title`)과 `location_label` 을 함께 보낸다.
+- `checks.card`: `status` 는 `pick_today_card` 와 같은 규칙으로 `pinned` / `rotation` / `none` 중 하나이고, `active_count` 를 함께 보낸다.
+- `checks.push`
+  - `sent_today`: `last_sent_on` 이 오늘인 구독 수
+  - `failing`: `failed_count > 0` 인 구독 수
+  - `enabled_users`: 알림을 켠 사용자 수(삭제 사용자 제외)
+  - 발송 로그가 없으므로 구독 단위로만 센다.
+- `week[7]`: 오늘부터 7일. 날짜마다
+  - `ai_daily`: `ready`(공개) / `draft`(그날 오픈일 글이 있으나 미공개) / `empty`
+  - `card`: 위 `checks.card` 와 같은 판정
+- `queue`: 처리를 기다리는 개수
+  - `ai_daily_failed`: 생성 실패
+  - `ai_daily_unpublished`: 준비됨·미공개
+  - `questions_pending`
+  - `summaries_in_review`: draft + review
+  - `rights_pending`
+  - `ingest_failed`: 적재 현황 `failed_count` 와 같은 정의로, 실패 작업이 있는 서로 다른 파일명 수
+- `today`: 모두 삭제 사용자를 뺀다.
+  - `read_users{today, yesterday}`: read 미션을 완료한 서로 다른 사용자 수
+  - `ai_questions{today, yesterday}`: `hoondok_ask_usage.used` 합. 환불된 질문은 빠진다.
+  - `jeongseong{total, by_duration{"7","21","40"}}`: 진행 중인 정성 기간 수
+- 오류: 401 미인증, 403 비관리자.
 
 ## 원문 기반 AI 요약
 

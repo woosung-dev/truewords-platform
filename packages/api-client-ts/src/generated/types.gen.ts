@@ -2280,6 +2280,27 @@ export type HighlightsResponse = {
 };
 
 /**
+ * HoondokTodayStats
+ */
+export type HoondokTodayStats = {
+    checks: StatsChecks;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Generated At
+     */
+    generated_at: string;
+    queue: StatsQueue;
+    today: StatsMetrics;
+    /**
+     * Week
+     */
+    week: Array<StatsWeekDay>;
+};
+
+/**
  * InProgressEntry
  */
 export type InProgressEntry = {
@@ -4893,6 +4914,154 @@ export type StageSpan = {
      * Ttft Ms
      */
     ttft_ms?: number | null;
+};
+
+/**
+ * StatsAiDailyCheck
+ *
+ * 오늘 사용자에게 AI 훈독이 보이는지. `no_right` 는 공개했지만 권리 기준(허용·전문)을 못 넘어 숨는 경우다.
+ */
+export type StatsAiDailyCheck = {
+    /**
+     * Location Label
+     */
+    location_label?: string | null;
+    /**
+     * Status
+     */
+    status: 'published' | 'unpublished' | 'missing' | 'no_right';
+    /**
+     * Title
+     */
+    title?: string | null;
+};
+
+/**
+ * StatsCardCheck
+ */
+export type StatsCardCheck = {
+    /**
+     * Active Count
+     */
+    active_count: number;
+    /**
+     * Status
+     */
+    status: 'pinned' | 'rotation' | 'none';
+};
+
+/**
+ * StatsChecks
+ */
+export type StatsChecks = {
+    ai_daily: StatsAiDailyCheck;
+    card: StatsCardCheck;
+    push: StatsPushCheck;
+};
+
+/**
+ * StatsDayPair
+ */
+export type StatsDayPair = {
+    /**
+     * Today
+     */
+    today: number;
+    /**
+     * Yesterday
+     */
+    yesterday: number;
+};
+
+/**
+ * StatsJeongseong
+ */
+export type StatsJeongseong = {
+    /**
+     * By Duration
+     */
+    by_duration: {
+        [key: string]: number;
+    };
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * StatsMetrics
+ */
+export type StatsMetrics = {
+    ai_questions: StatsDayPair;
+    jeongseong: StatsJeongseong;
+    read_users: StatsDayPair;
+};
+
+/**
+ * StatsPushCheck
+ */
+export type StatsPushCheck = {
+    /**
+     * Enabled Users
+     */
+    enabled_users: number;
+    /**
+     * Failing
+     */
+    failing: number;
+    /**
+     * Sent Today
+     */
+    sent_today: number;
+};
+
+/**
+ * StatsQueue
+ */
+export type StatsQueue = {
+    /**
+     * Ai Daily Failed
+     */
+    ai_daily_failed: number;
+    /**
+     * Ai Daily Unpublished
+     */
+    ai_daily_unpublished: number;
+    /**
+     * Ingest Failed
+     */
+    ingest_failed: number;
+    /**
+     * Questions Pending
+     */
+    questions_pending: number;
+    /**
+     * Rights Pending
+     */
+    rights_pending: number;
+    /**
+     * Summaries In Review
+     */
+    summaries_in_review: number;
+};
+
+/**
+ * StatsWeekDay
+ */
+export type StatsWeekDay = {
+    /**
+     * Ai Daily
+     */
+    ai_daily: 'ready' | 'draft' | 'empty';
+    /**
+     * Card
+     */
+    card: 'pinned' | 'rotation' | 'none';
+    /**
+     * Date
+     */
+    date: string;
 };
 
 /**
@@ -8758,6 +8927,22 @@ export type SourcePassagesAdminHoondokSourceSnapshotsSnapshotIdPassagesGetRespon
 };
 
 export type SourcePassagesAdminHoondokSourceSnapshotsSnapshotIdPassagesGetResponse = SourcePassagesAdminHoondokSourceSnapshotsSnapshotIdPassagesGetResponses[keyof SourcePassagesAdminHoondokSourceSnapshotsSnapshotIdPassagesGetResponses];
+
+export type GetTodayStatsAdminHoondokStatsTodayGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/stats/today';
+};
+
+export type GetTodayStatsAdminHoondokStatsTodayGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: HoondokTodayStats;
+};
+
+export type GetTodayStatsAdminHoondokStatsTodayGetResponse = GetTodayStatsAdminHoondokStatsTodayGetResponses[keyof GetTodayStatsAdminHoondokStatsTodayGetResponses];
 
 export type RunRagTraceAdminRagTracePostData = {
     body: RagTraceRequest;

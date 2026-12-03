@@ -38,6 +38,8 @@ from app.modules.hoondok.practice.service import (
     MissionService,
 )
 from app.modules.hoondok.practice.together_service import TogetherService
+from app.modules.hoondok.stats.stats_repository import HoondokStatsRepository
+from app.modules.hoondok.stats.stats_service import HoondokStatsService
 from app.modules.hoondok.reading.tts_repository import TtsRepository
 from app.modules.hoondok.reading.tts_service import TtsService
 from app.modules.qdrant import get_raw_client  # raw httpx — SDK HTTP/2 hang 회피 (docs/dev-log/47)
@@ -241,3 +243,11 @@ async def get_ask_stream_service(
 ) -> AskService:
     # get_async_session 은 요청당 캐시되므로 횟수 차감·답 기록과 채팅 파이프라인이 같은 세션을 쓴다.
     return AskService(repo, chat, daily_limit=settings.hoondok_ask_daily_limit)
+
+
+async def get_hoondok_stats_service(
+    session: AsyncSession = Depends(get_async_session),
+    today_fn: Callable[[], date] = Depends(get_today_fn),
+) -> HoondokStatsService:
+    """API-HD-073 관리자 오늘 운영 요약."""
+    return HoondokStatsService(HoondokStatsRepository(session), today_fn)

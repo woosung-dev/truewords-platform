@@ -3800,6 +3800,46 @@
         "title": "HighlightsResponse",
         "type": "object"
       },
+      "HoondokTodayStats": {
+        "properties": {
+          "checks": {
+            "$ref": "#/components/schemas/StatsChecks"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/StatsQueue"
+          },
+          "today": {
+            "$ref": "#/components/schemas/StatsMetrics"
+          },
+          "week": {
+            "items": {
+              "$ref": "#/components/schemas/StatsWeekDay"
+            },
+            "title": "Week",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "generated_at",
+          "checks",
+          "week",
+          "queue",
+          "today"
+        ],
+        "title": "HoondokTodayStats",
+        "type": "object"
+      },
       "InProgressEntry": {
         "properties": {
           "next_chunk": {
@@ -8103,6 +8143,245 @@
           "duration_ms"
         ],
         "title": "StageSpan",
+        "type": "object"
+      },
+      "StatsAiDailyCheck": {
+        "description": "오늘 사용자에게 AI 훈독이 보이는지. `no_right` 는 공개했지만 권리 기준(허용·전문)을 못 넘어 숨는 경우다.",
+        "properties": {
+          "location_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Label"
+          },
+          "status": {
+            "enum": [
+              "published",
+              "unpublished",
+              "missing",
+              "no_right"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "StatsAiDailyCheck",
+        "type": "object"
+      },
+      "StatsCardCheck": {
+        "properties": {
+          "active_count": {
+            "title": "Active Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pinned",
+              "rotation",
+              "none"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "active_count"
+        ],
+        "title": "StatsCardCheck",
+        "type": "object"
+      },
+      "StatsChecks": {
+        "properties": {
+          "ai_daily": {
+            "$ref": "#/components/schemas/StatsAiDailyCheck"
+          },
+          "card": {
+            "$ref": "#/components/schemas/StatsCardCheck"
+          },
+          "push": {
+            "$ref": "#/components/schemas/StatsPushCheck"
+          }
+        },
+        "required": [
+          "ai_daily",
+          "card",
+          "push"
+        ],
+        "title": "StatsChecks",
+        "type": "object"
+      },
+      "StatsDayPair": {
+        "properties": {
+          "today": {
+            "title": "Today",
+            "type": "integer"
+          },
+          "yesterday": {
+            "title": "Yesterday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "today",
+          "yesterday"
+        ],
+        "title": "StatsDayPair",
+        "type": "object"
+      },
+      "StatsJeongseong": {
+        "properties": {
+          "by_duration": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Duration",
+            "type": "object"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "by_duration"
+        ],
+        "title": "StatsJeongseong",
+        "type": "object"
+      },
+      "StatsMetrics": {
+        "properties": {
+          "ai_questions": {
+            "$ref": "#/components/schemas/StatsDayPair"
+          },
+          "jeongseong": {
+            "$ref": "#/components/schemas/StatsJeongseong"
+          },
+          "read_users": {
+            "$ref": "#/components/schemas/StatsDayPair"
+          }
+        },
+        "required": [
+          "read_users",
+          "ai_questions",
+          "jeongseong"
+        ],
+        "title": "StatsMetrics",
+        "type": "object"
+      },
+      "StatsPushCheck": {
+        "properties": {
+          "enabled_users": {
+            "title": "Enabled Users",
+            "type": "integer"
+          },
+          "failing": {
+            "title": "Failing",
+            "type": "integer"
+          },
+          "sent_today": {
+            "title": "Sent Today",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sent_today",
+          "failing",
+          "enabled_users"
+        ],
+        "title": "StatsPushCheck",
+        "type": "object"
+      },
+      "StatsQueue": {
+        "properties": {
+          "ai_daily_failed": {
+            "title": "Ai Daily Failed",
+            "type": "integer"
+          },
+          "ai_daily_unpublished": {
+            "title": "Ai Daily Unpublished",
+            "type": "integer"
+          },
+          "ingest_failed": {
+            "title": "Ingest Failed",
+            "type": "integer"
+          },
+          "questions_pending": {
+            "title": "Questions Pending",
+            "type": "integer"
+          },
+          "rights_pending": {
+            "title": "Rights Pending",
+            "type": "integer"
+          },
+          "summaries_in_review": {
+            "title": "Summaries In Review",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ai_daily_failed",
+          "ai_daily_unpublished",
+          "questions_pending",
+          "summaries_in_review",
+          "rights_pending",
+          "ingest_failed"
+        ],
+        "title": "StatsQueue",
+        "type": "object"
+      },
+      "StatsWeekDay": {
+        "properties": {
+          "ai_daily": {
+            "enum": [
+              "ready",
+              "draft",
+              "empty"
+            ],
+            "title": "Ai Daily",
+            "type": "string"
+          },
+          "card": {
+            "enum": [
+              "pinned",
+              "rotation",
+              "none"
+            ],
+            "title": "Card",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "ai_daily",
+          "card"
+        ],
+        "title": "StatsWeekDay",
         "type": "object"
       },
       "SummaryActionInput": {
@@ -14432,6 +14711,28 @@
         "summary": "Source Passages",
         "tags": [
           "admin-hoondok-sources"
+        ]
+      }
+    },
+    "/admin/hoondok/stats/today": {
+      "get": {
+        "description": "API-HD-073 오늘 송출 점검·7일 콘텐츠 띠·처리 대기·오늘 지표. 개수만 담는다.",
+        "operationId": "get_today_stats_admin_hoondok_stats_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoondokTodayStats"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Today Stats",
+        "tags": [
+          "admin-hoondok"
         ]
       }
     },

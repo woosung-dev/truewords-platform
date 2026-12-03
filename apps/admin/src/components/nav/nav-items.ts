@@ -2,8 +2,8 @@ import {
   BarChart3,
   Bookmark,
   Bot,
+  CalendarCheck,
   Database,
-  LayoutDashboard,
   type LucideIcon,
   MessageCircleQuestionMark,
   MessageSquare,
@@ -32,7 +32,7 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "대시보드", icon: LayoutDashboard, group: "status" },
+  { href: "/dashboard", label: "오늘 운영", icon: CalendarCheck, group: "status" },
   { href: "/analytics", label: "검색 분석", icon: BarChart3, group: "status" },
   { href: "/hoondok/cards", label: "오늘의 책갈피", icon: Bookmark, group: "hoondok" },
   { href: "/hoondok/questions", label: "추천 질문 고르기", icon: MessageCircleQuestionMark, group: "hoondok" },
