@@ -1,32 +1,18 @@
 "use client";
 
-// SCR-PWA-001 온보딩 — 구글로 계속하기(가입·로그인 공통, 카카오는 준비 중 비활성 버튼) + 예전 이메일 가입자의 비밀번호 로그인.
-// 비밀번호 가입은 서버가 닫았다(410). 비밀번호 로그인은 기존 가입자가 구글을 연결하는 임시 경로라 화면에 진입 버튼을 두지 않고,
-// 콜백이 `?error=email_exists` 로 돌려보냈거나 안내 링크 `?login=email` 로 왔을 때만 폼을 펼친다.
+// SCR-PWA-001 온보딩 — 로그인은 구글로 계속하기(가입·로그인 공통) 하나뿐이고, 카카오는 준비 중 비활성 버튼으로만 보인다.
+// 비밀번호 가입은 서버가 닫았고(410), 예전 이메일 계정은 리셋하기로 해 화면의 비밀번호 로그인도 없앴다.
 // 교회 선택·약관 동의 체크는 비범위(DEC-PWA-001 확정 전). 초대 코드 입력 칸은 두지 않는다(서버 HOONDOK_INVITE_CODE 게이트를 켜면 다시 필요하다).
-import { useQueryClient } from "@tanstack/react-query";
-import { ApiError } from "@truewords/api-client-ts";
 import { AlertCircle } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, Suspense, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import { HoondokButton } from "@/components/hoondok";
-import { completeSignIn } from "@/features/identity/after-sign-in";
-import { identityAPI } from "@/features/identity/api";
 import { safeReturnTo } from "@/features/identity/gate";
 import { isInAppBrowser, oauthErrorMessage, oauthStartErrorMessage, startOAuth } from "@/features/identity/oauth";
 import { SocialLoginButtons } from "@/features/identity/social-login-buttons";
-import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useLogout } from "@/features/identity/use-logout";
-
-function passwordErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) {
-    if (error.status === 401) return "이메일 또는 비밀번호가 올바르지 않습니다";
-    if (error.status === 422) return "입력값을 확인해 주세요";
-  }
-  return "서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요";
-}
 
 const subscribeNever = () => () => {};
 // 서버·hydration 첫 렌더는 false(일반 안내)이고 클라이언트에서 UA 를 읽는다.
@@ -69,152 +55,14 @@ function InAppBrowserNotice() {
   );
 }
 
-// initialPassword 는 방금 로그인에 쓴 비밀번호다 — 서버가 연결 시작 때 재확인하므로 다시 묻지 않고 함께 보낸다.
-// start 가 REAUTH_REQUIRED 를 주면(비었거나 맞지 않음) 카드 안에 비밀번호 확인 입력을 펼쳐 다시 받는다.
-// 비밀번호는 컴포넌트 상태에만 두고 localStorage·sessionStorage·쿼리 캐시에 넣지 않는다.
-function LinkPrompt({
-  returnTo,
-  initialPassword,
-  onLater,
-}: {
-  returnTo: string;
-  initialPassword: string;
-  onLater: () => void;
-}) {
-  const [message, setMessage] = useState("");
-  const [isStarting, setIsStarting] = useState(false);
-  const [password, setPassword] = useState(initialPassword);
-  const [askPassword, setAskPassword] = useState(false);
-  async function startLink() {
-    setMessage("");
-    setIsStarting(true);
-    try {
-      await startOAuth({ intent: "link", returnTo, password });
-    } catch (error) {
-      setMessage(oauthStartErrorMessage(error, "link"));
-      if (error instanceof ApiError && error.status === 401 && error.errorCode === "REAUTH_REQUIRED") {
-        setPassword(""); // 틀린 값을 남겨 두지 않고 다시 받는다
-        setAskPassword(true);
-      }
-      setIsStarting(false);
-    }
-  }
-  function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void startLink();
-  }
-  return (
-    <div className="card" role="group" aria-label="구글 계정 연결 안내">
-      <p className="greet">구글 계정을 연결해 두세요</p>
-      <p className="field__help">
-        이메일·비밀번호 로그인은 곧 없어질 예정이에요. 구글 계정을 연결하면 지금 기록 그대로 구글로 로그인할 수 있어요.
-      </p>
-      {askPassword && (
-        <form className="form" onSubmit={handlePasswordSubmit} aria-label="구글 연결을 위한 비밀번호 확인">
-          <label className="field">
-            <span className="field__label">비밀번호 확인</span>
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              maxLength={128}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-          <p className="field__help">계정을 지키기 위해 한 번 더 확인해요</p>
-          <HoondokButton type="submit" isLoading={isStarting}>
-            구글 계정 연결 계속하기
-          </HoondokButton>
-        </form>
-      )}
-      {message && <ErrorHint message={message} />}
-      <div className="onb-cta">
-        {!askPassword && (
-          <HoondokButton onClick={() => void startLink()} isLoading={isStarting}>
-            구글 계정 연결하기
-          </HoondokButton>
-        )}
-        <HoondokButton variant="ghost" onClick={onLater} disabled={isStarting}>
-          나중에 할게요
-        </HoondokButton>
-      </div>
-    </div>
-  );
-}
-
-function PasswordLoginForm({ onSignedIn }: { onSignedIn: (user: HoondokUser, password: string) => void }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setMessage("");
-    setIsSubmitting(true);
-    try {
-      const { user } = await identityAPI.login({ email, password });
-      onSignedIn(user, password);
-    } catch (error) {
-      setMessage(passwordErrorMessage(error));
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  return (
-    <form className="form" onSubmit={handleSubmit} aria-label="이메일 로그인">
-      <label className="field">
-        <span className="field__label">이메일</span>
-        <input
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      <label className="field">
-        <span className="field__label">비밀번호</span>
-        <input
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          minLength={8}
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
-      {message && <ErrorHint message={message} />}
-      <div className="onb-cta">
-        {/* 저장 중에는 라벨을 유지한 채 스피너를 붙이고 중복 제출을 막는다 (DES §1.5 loading) */}
-        <HoondokButton type="submit" isLoading={isSubmitting}>
-          로그인
-        </HoondokButton>
-      </div>
-    </form>
-  );
-}
-
 function OnboardingBody() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const params = useSearchParams();
   const returnTo = safeReturnTo(params.get("returnTo"));
   const errorMessage = oauthErrorMessage(params.get("error"));
   const { user, isLoading } = useCurrentUser();
   const isInApp = useSyncExternalStore(subscribeNever, inAppSnapshot, () => false);
-  // email_exists 는 예전 이메일 계정이 있다는 뜻이라 비밀번호 폼을 바로 펼친다
-  const showPassword = params.get("error") === "email_exists" || params.get("login") === "email";
   const [oauthMessage, setOauthMessage] = useState("");
   const [isStarting, setIsStarting] = useState(false);
-  const [linkPrompt, setLinkPrompt] = useState(false);
-  const [linkPassword, setLinkPassword] = useState("");
   const [message, setMessage] = useState("");
   const logout = useLogout();
 
@@ -229,17 +77,6 @@ function OnboardingBody() {
     }
   }
 
-  function handlePasswordSignedIn(signedIn: HoondokUser, password: string) {
-    completeSignIn(queryClient, signedIn, false);
-    // 비밀번호뿐인 계정이면 바로 떠나지 않고 구글 연결을 한 번 권한다
-    const hasOtherMethod = (signedIn.login_methods ?? []).some((method) => method.provider !== "password");
-    if (hasOtherMethod) router.replace(returnTo);
-    else {
-      setLinkPassword(password);
-      setLinkPrompt(true);
-    }
-  }
-
   function handleLogout() {
     // 공용 기기에서 다음 사람이 앞 사람의 질문·읽던 위치를 보지 않게 기기 기록도 함께 지운다.
     logout.mutate(
@@ -247,9 +84,6 @@ function OnboardingBody() {
       { onError: () => setMessage("로그아웃하지 못했어요. 연결을 확인하고 다시 시도해 주세요.") },
     );
   }
-
-  if (linkPrompt)
-    return <LinkPrompt returnTo={returnTo} initialPassword={linkPassword} onLater={() => router.replace(returnTo)} />;
 
   if (!isLoading && user) {
     return (
@@ -284,7 +118,6 @@ function OnboardingBody() {
           둘러보기 (로그인 없이)
         </Link>
       </div>
-      {showPassword && <PasswordLoginForm onSignedIn={handlePasswordSignedIn} />}
     </div>
   );
 }

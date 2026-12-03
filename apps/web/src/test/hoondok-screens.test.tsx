@@ -29,6 +29,8 @@ describe("훈독 화면 레지스트리", () => {
     for (const pathname of ["/ask", "/ask/q-123", "/ask/p/pq1"])
       expect(screenFor(pathname).hideSearchLink).toBeUndefined();
     expect(screenFor("/ask/new").hideSearchLink).toBe(true);
+    // 로그인 화면은 앱바 검색 아이콘을 두지 않는다
+    expect(screenFor("/onboarding").hideSearchLink).toBe(true);
     expect(pick("/search")).toEqual(["말씀 검색", "/library", "library", "app"]);
     expect(pick("/words")).toEqual(["원문 읽기", "/library", "library", "read"]);
     // 미등록 경로는 홈 항목으로 떨어진다

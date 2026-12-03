@@ -39,6 +39,7 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     tabId: "today",
     variant: "app",
     hideSettingsLink: true,
+    hideSearchLink: true,
     hideNav: true,
   },
   // 맞춤 첫 말씀 질문 흐름 (환영 → 질문 1~3 → 첫 말씀). 탭바·헤더 없이 화면이 단계 머리를 그리므로 앱바 아이콘·뒤로 링크를 두지 않는다

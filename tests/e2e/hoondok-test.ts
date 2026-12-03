@@ -120,23 +120,11 @@ export async function signInWithGoogleApi(
 }
 
 /**
- * 예전 이메일 가입자의 비밀번호 로그인(임시 경로). 소셜 수단이 없으면 구글 연결 안내가 먼저 뜨므로 `나중에 할게요` 로 넘기고 returnTo 에 도착한다.
- * 구글 연결까지 이어가려면 stopAtLinkPrompt 를 true 로 두고 안내에서 멈춘다(호출자가 `구글 계정 연결하기` 를 누른다).
+ * 예전 이메일 가입자의 비밀번호 로그인. 화면의 비밀번호 폼은 없앴으므로 서버 API(유지)로 세션 쿠키만 받고 홈으로 간다.
+ * 쿠키는 page 컨텍스트와 공유되므로 이후 page.goto 가 로그인 상태다.
  */
-export async function signInWithPassword(
-  page: Page,
-  credentials: { email: string; password: string },
-  options: { stopAtLinkPrompt?: boolean } = {},
-): Promise<void> {
-  // 화면에 진입 버튼이 없다 — 안내 링크와 같은 `?login=email` 로 폼을 펼친다
-  await page.goto("/onboarding?login=email");
-  const form = page.getByRole("form", { name: "이메일 로그인" });
-  await form.getByLabel("이메일", { exact: true }).fill(credentials.email);
-  await form.getByLabel("비밀번호", { exact: true }).fill(credentials.password);
-  await form.getByRole("button", { name: "로그인", exact: true }).click();
-  const prompt = page.getByRole("group", { name: "구글 계정 연결 안내" });
-  await expect(prompt).toBeVisible();
-  if (options.stopAtLinkPrompt) return;
-  await prompt.getByRole("button", { name: "나중에 할게요" }).click();
-  await page.waitForURL((url) => !url.pathname.startsWith("/onboarding"));
+export async function signInWithPassword(page: Page, credentials: { email: string; password: string }): Promise<void> {
+  const login = await page.request.post("/api/backend/hoondok/auth/login", { headers: XHR, data: credentials });
+  expect(login.status()).toBe(200);
+  await page.goto("/");
 }

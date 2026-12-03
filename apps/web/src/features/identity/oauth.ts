@@ -11,7 +11,7 @@ export const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   already_linked: "이미 다른 계정에 연결된 구글 계정이에요",
   session_mismatch: "로그인한 계정이 바뀌어 연결을 마치지 못했어요. 다시 로그인한 뒤 시도해 주세요",
   provider_linked: "이 계정에는 이미 다른 구글 계정이 연결돼 있어요",
-  email_exists: "이 이메일로 가입한 계정이 있어요. 이메일과 비밀번호로 로그인한 뒤 구글 계정을 연결해 주세요",
+  email_exists: "이 이메일로 가입한 예전 계정이 있어 구글로 시작할 수 없어요. 운영팀에 문의해 주세요",
   invite_required: "지금은 초대받은 분만 가입할 수 있어요. 운영진에게 문의해 주세요",
 };
 
@@ -41,16 +41,12 @@ export async function startOAuth(options: {
   provider?: string;
   intent: OAuthIntent;
   returnTo?: string;
-  inviteCode?: string;
   /** 비밀번호 계정이 intent=link 를 시작할 때의 재확인. 호출자 상태에서만 오고, 어디에도 저장하지 않는다. */
   password?: string;
 }): Promise<void> {
-  const inviteCode = options.inviteCode?.trim();
   const { authorization_url } = await identityAPI.oauthStart(options.provider ?? "google", {
     intent: options.intent,
     return_to: options.returnTo ?? null,
-    // 비워 두면 보내지 않는다
-    ...(inviteCode ? { invite_code: inviteCode } : {}),
     ...(options.password ? { password: options.password } : {}),
   });
   window.location.assign(authorization_url);
