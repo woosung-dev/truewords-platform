@@ -5,7 +5,9 @@
 // 오늘 훈독으로 가는 링크는 읽음을 남긴 뒤에만 보인다(그 전에는 하단 탭이 같은 곳으로 간다).
 import { ArrowRight, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useId } from "react";
+import { usePathname } from "next/navigation";
+import { useId, useState } from "react";
+import { RecordLoginSheet } from "@/features/hoondok/components/record-login-sheet";
 import { useMissionCompletion, useSummary } from "@/features/hoondok/use-missions";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
@@ -16,6 +18,9 @@ function StudyCheck() {
   const { user, isLoading } = useCurrentUser();
   const { data: summary } = useSummary(Boolean(user));
   const completion = useMissionCompletion("study", user, isLoading);
+  const pathname = usePathname();
+  // 로그인 뒤 돌아올 곳 — 지금 읽던 구간(?page=)까지 그대로. 시트가 열려 있는 동안만 값이 있다
+  const [returnTo, setReturnTo] = useState<string | null>(null);
   const isDone = completion.isDone || Boolean(summary?.today.study);
   return (
     <>
@@ -41,25 +46,30 @@ function StudyCheck() {
             aria-describedby={helpId}
             aria-busy={completion.isSaving || undefined}
             disabled={isLoading || completion.isSaving}
-            onClick={completion.markDone}
+            onClick={() =>
+              user ? completion.markDone() : setReturnTo(window.location.pathname + window.location.search)
+            }
           >
             <span className="wd-ring" aria-hidden="true">
               {completion.isSaving && <span className="btn__spinner" />}
             </span>
             <span className="wd-done__tx">
               오늘 말씀 읽음으로 기록
-              <small id={helpId}>연속 훈독일은 ‘훈독하기’ 완료를 기준으로 세요</small>
+              <small id={helpId}>기록하면 이번 주 별에 오늘이 채워져요</small>
             </span>
           </button>
         )}
       </div>
       {completion.isUnsynced && (
-        <Link className="wd-end__note" href={onboardingHref("/library")}>
+        <Link className="wd-end__note" href={onboardingHref(pathname)}>
           로그인하면 오늘 기록이 남아요 →
         </Link>
       )}
       {completion.hasSaveFailed && (
         <p className="wd-end__note">기록을 아직 저장하지 못했어요. 연결되면 다시 시도해요.</p>
+      )}
+      {returnTo && (
+        <RecordLoginSheet returnTo={returnTo} onRecord={completion.markDone} onClose={() => setReturnTo(null)} />
       )}
     </>
   );

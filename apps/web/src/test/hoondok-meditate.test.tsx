@@ -15,6 +15,7 @@ import { hoondokRequest } from "@/features/hoondok/api-client";
 import { MeditateFlow } from "@/features/hoondok/meditate/components/meditate-flow";
 import { MeditateHomeItem } from "@/features/hoondok/meditate/components/meditate-home-item";
 import { freshProgress, parseProgress, progressKey } from "@/features/hoondok/meditate/progress";
+import { formatKstDate } from "@/features/hoondok/today";
 
 const CONTENT: AiDailyToday = {
   id: "c1",
@@ -168,6 +169,39 @@ describe("/meditate", () => {
     fireEvent.click(screen.getByRole("button", { name: "다음 · 기도" }));
     expect(screen.getByRole("heading", { name: "기도로 마무리해요" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "훈독 마치기" }));
+    fireEvent.click(screen.getByRole("button", { name: "이번엔 그냥 마칠게요" }));
+    expect(screen.getByRole("heading", { name: "네 단계 중 두 단계를 걸었어요" })).toBeInTheDocument();
+  });
+
+  it("로그인: 묻지 않고 마칠 때 한 번만 meditate 완료를 보낸다", async () => {
+    vi.mocked(hoondokRequest).mockImplementation(async (path: string) => {
+      if (path === "/hoondok/auth/me") return { user: { id: "u1", email: "a@b.c", display_name: "효진" } };
+      if (path === "/hoondok/missions/meditate/complete") return { kind: "meditate" };
+      if (path === "/hoondok/me/summary") return null;
+      return CONTENT;
+    });
+    render(wrap(<MeditateFlow />));
+    const completeCalls = () =>
+      vi.mocked(hoondokRequest).mock.calls.filter(([path]) => String(path).includes("/missions/"));
+    await waitFor(() => expect(hoondokRequest).toHaveBeenCalledWith("/hoondok/auth/me"));
+    fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "다음 · 기도" }));
+    expect(completeCalls()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "훈독 마치기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { name: "네 단계 중 두 단계를 걸었어요" })).toBeInTheDocument();
+    await waitFor(() => expect(completeCalls()).toHaveLength(1));
+    expect(completeCalls()[0][0]).toBe("/hoondok/missions/meditate/complete");
+  });
+
+  it("비로그인: 오늘 이미 남겼으면 다시 할 때 묻지 않는다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(CONTENT);
+    localStorage.setItem("hoondok:pending:meditate", formatKstDate().iso);
+    render(wrap(<MeditateFlow />));
+    fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "다음 · 기도" }));
+    fireEvent.click(screen.getByRole("button", { name: "훈독 마치기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { name: "네 단계 중 두 단계를 걸었어요" })).toBeInTheDocument();
   });
 });

@@ -4554,7 +4554,8 @@
             "enum": [
               "read",
               "pray",
-              "study"
+              "study",
+              "meditate"
             ],
             "title": "Kind",
             "type": "string"
@@ -9703,6 +9704,11 @@
       },
       "TodayFlags": {
         "properties": {
+          "meditate": {
+            "default": false,
+            "title": "Meditate",
+            "type": "boolean"
+          },
           "pray": {
             "default": false,
             "title": "Pray",
@@ -17518,7 +17524,8 @@
               "enum": [
                 "read",
                 "pray",
-                "study"
+                "study",
+                "meditate"
               ],
               "title": "Kind",
               "type": "string"

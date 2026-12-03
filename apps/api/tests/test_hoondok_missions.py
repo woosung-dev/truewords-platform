@@ -223,7 +223,7 @@ async def test_summary_reads_schedule_once_for_streak_span():
         async def kinds_on(self, user_id, mission_date):
             return set()
 
-        async def list_dates(self, user_id, kind):
+        async def list_dates_in(self, user_id, kinds):
             return self.dates
 
     class _Readings:
@@ -243,6 +243,24 @@ async def test_summary_reads_schedule_once_for_streak_span():
     ).summary(uuid.uuid4())
     assert readings.calls == [(_day(-30), TODAY)]
     assert (summary.streak_days, summary.best_streak_days) == (2, 2)  # 사이 날이 모두 편성 없음
+
+
+@pytest.mark.asyncio
+async def test_summary_star_counts_read_study_meditate_once_per_day(repo: MissionLogRepository):
+    """별(연속·이번 주·누적)은 훈독하기·말씀 읽기·네 단계 훈독 중 하나라도 마친 날이다. 기도는 세지 않는다."""
+    user_id = uuid.uuid4()
+    rows = [(-3, "read"), (-2, "study"), (-1, "meditate"), (0, "read"), (0, "study"), (0, "meditate"), (-5, "pray")]
+    for offset, kind in rows:
+        await repo.create(MissionLog(user_id=user_id, mission_date=_day(offset), kind=kind))
+    service = MissionService(repo, DailyReadingRepository(repo.session), today_fn=lambda: TODAY)
+
+    summary = await service.summary(user_id)
+    assert (summary.streak_days, summary.best_streak_days, summary.total_days) == (4, 4, 4)
+    assert summary.today.meditate is True and summary.today.study is True
+    assert [d.done for d in summary.week] == [True, True, True, True, False, False, False]  # 월~일, 오늘=목
+
+    history = await service.history(user_id, f"{TODAY:%Y-%m}")
+    assert {d.date for d in history.days if d.done} == _days(-3, -2, -1, 0)
 
 
 @pytest.mark.asyncio
@@ -284,8 +302,8 @@ class _Logs:
         self.rows.add(key)
         return log
 
-    async def list_dates(self, user_id, kind):
-        return sorted(d for u, d, k in self.rows if u == user_id and k == kind)
+    async def list_dates_in(self, user_id, kinds):
+        return sorted({d for u, d, k in self.rows if u == user_id and k in kinds})
 
     async def kinds_on(self, user_id, mission_date):
         return {k for u, d, k in self.rows if u == user_id and d == mission_date}
@@ -332,12 +350,13 @@ def test_complete_flow_201_409_422_and_summary(client: TestClient):
     assert set(first.json()) == {"mission_date", "kind", "completed_at"} and first.json()["kind"] == "read"
     assert client.post("/hoondok/missions/read/complete", headers=XHR).status_code == 409
     assert client.post("/hoondok/missions/nap/complete", headers=XHR).status_code == 422
+    assert client.post("/hoondok/missions/meditate/complete", headers=XHR).status_code == 201
     assert client.post("/hoondok/missions/read/complete").status_code == 403  # CSRF 헤더 없음
 
     summary = client.get("/hoondok/me/summary")
     assert summary.status_code == 200
     body = summary.json()
-    assert body["today"] == {"read": True, "pray": False, "study": False}
+    assert body["today"] == {"read": True, "pray": False, "study": False, "meditate": True}
     assert body["streak_days"] == 1 and body["best_streak_days"] == 1 and body["total_days"] == 1
     assert len(body["week"]) == 7 and sum(d["done"] for d in body["week"]) == 1
     assert body["week"][0]["date"] < body["week"][6]["date"]

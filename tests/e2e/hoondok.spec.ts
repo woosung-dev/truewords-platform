@@ -84,8 +84,9 @@ test("비로그인 완료 → 온보딩 가입 → 당일 소급 → 홈 연속 
   await expect(card.getByText("권리 확인 중")).toBeVisible();
   await expect(card.getByText("확인되지 않음", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "훈독 완료" }).click();
-  await expect(page.getByRole("status")).toContainText("오늘 훈독을 마쳤어요");
-  await page.getByRole("link", { name: /로그인하면 오늘 기록이 남아요/ }).click();
+  // 비로그인은 기록 순간에 묻는다 — 로그인하고 기록은 이 기기에 남기고 돌아올 주소로 로그인한다
+  await expect(page.getByRole("dialog", { name: "오늘 기록을 남길까요?" })).toBeVisible();
+  await page.getByRole("button", { name: "로그인하고 기록" }).click();
   await expect(page).toHaveURL(/\/onboarding\?returnTo=%2Fread$/);
 
   // 온보딩 최소형: 베타 고지 · 교회 선택 없음 · 구글로 계속하기(가입은 구글로만)

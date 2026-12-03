@@ -34,8 +34,8 @@ class _Logs:
         self.rows: set[tuple] = set()
         self.session = MagicMock()
 
-    async def list_dates(self, user_id, kind):
-        return sorted(d for u, d, k in self.rows if u == user_id and k == kind)
+    async def list_dates_in(self, user_id, kinds):
+        return sorted({d for u, d, k in self.rows if u == user_id and k in kinds})
 
 
 @pytest.fixture
@@ -82,12 +82,13 @@ def test_history_days_count_feb_leap_and_sep(auth_client: TestClient):
     assert len(sep["days"]) == 30 and sep["days"][-1]["date"] == "2026-09-30"
 
 
-def test_history_done_flags_from_read_logs_only(auth_client: TestClient):
+def test_history_done_flags_from_star_kinds_only(auth_client: TestClient):
     uid = auth_client.hoondok_user.id
     auth_client.logs.rows |= {
         (uid, date(2026, 9, 1), "read"),
-        (uid, date(2026, 9, 18), "read"),
-        (uid, date(2026, 9, 5), "pray"),  # read 가 아니면 무시
+        (uid, date(2026, 9, 18), "meditate"),
+        (uid, date(2026, 9, 18), "study"),  # 같은 날 여러 종류도 한 날
+        (uid, date(2026, 9, 5), "pray"),  # 기도는 별에 세지 않는다
         (uid, date(2026, 8, 31), "read"),  # 다른 달
         (uuid.uuid4(), date(2026, 9, 2), "read"),  # 다른 사용자
     }

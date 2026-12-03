@@ -45,3 +45,5 @@ GET /admin/hoondok/daily-readings/candidates api path removed without deprecatio
 GET /admin/hoondok/daily-readings/{reading_id} api path removed without deprecation
 POST /admin/hoondok/daily-readings api path removed without deprecation
 PUT /admin/hoondok/daily-readings/{reading_id} api path removed without deprecation
+# 2026-12-03 미션 완료 kind 에 meditate(네 단계 마침) 추가. 응답 kind 는 요청한 경로의 kind 를 그대로 돌려주므로 meditate 를 보낸 클라이언트만 받는다. 호출처는 함께 배포되는 우리 웹뿐이다.
+POST /hoondok/missions/{kind}/complete added the new `meditate` enum value to the `kind` response property for the response status `201`
