@@ -1,14 +1,37 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import type { Page } from "@playwright/test";
 import { expect, test, waitPastKstMidnight } from "./hoondok-test";
 
-// 편성 없는 날(C3 안 A). 시드는 KST 오늘부터 20일분이라 오늘 편성을 관리자 API(API-HD-007)로 60일 뒤로 옮겨
-// 진짜 빈 날(행 없음)을 만들고, 끝나면 반드시 되돌린다. workers=1 이라 다른 스펙과 겹치지 않는다.
-// 합성 코퍼스 "말씀선집 355권"(seed_hoondok_journey.py)으로 이어 읽기 기록을 만든다.
-const adminOrigin = process.env.E2E_ADMIN_ORIGIN || "http://localhost:3001";
-const adminEmail = process.env.E2E_ADMIN_EMAIL || "demo-admin@example.com";
-const csrf = { "X-Requested-With": "XMLHttpRequest" };
+// 편성 없는 날(C3 안 A). 시드는 KST 오늘부터 20일분이라 오늘 편성 행을 DB fixture 로 60일 뒤로 옮겨
+// 진짜 빈 날(행 없음)을 만들고, 끝나면 반드시 되돌린다. 관리자 편성 API 는 제거했다(격리 truewords_e2e 에서만 돈다).
+// workers=1 이라 다른 스펙과 겹치지 않는다. 합성 코퍼스 "말씀선집 355권"(seed_hoondok_journey.py)으로 이어 읽기 기록을 만든다.
+const API_DIR = path.resolve(__dirname, "../../apps/api");
 const volume = "말씀선집 355권";
 const wordsPath = `/words/${encodeURIComponent(volume)}`;
+
+// reading_date 가 from 인 편성 1행을 to 로 옮기고 옮긴 행 수를 출력한다.
+const MOVE_PY = `
+import asyncio, os, sys
+from datetime import date
+from urllib.parse import urlparse
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+
+url = os.environ["DATABASE_URL"]
+if urlparse(url).path != "/truewords_e2e":
+    raise SystemExit("e2e fixture 는 truewords_e2e 에서만 돈다")
+src, dst = date.fromisoformat(sys.argv[1]), date.fromisoformat(sys.argv[2])
+
+async def main():
+    engine = create_async_engine(url)
+    async with engine.begin() as conn:
+        result = await conn.execute(text("UPDATE daily_readings SET reading_date = :dst WHERE reading_date = :src"), {"src": src, "dst": dst})
+        print(result.rowcount)
+    await engine.dispose()
+
+asyncio.run(main())
+`;
 
 function kstToday(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -24,16 +47,16 @@ function addDaysIso(iso: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
-let admin: APIRequestContext;
-let moved: { id: string; date: string } | null = null;
-
-async function moveReading(id: string, readingDate: string) {
-  const response = await admin.put(`/api/backend/admin/hoondok/daily-readings/${id}`, {
-    headers: csrf,
-    data: { reading_date: readingDate },
+function moveReading(from: string, to: string): number {
+  const out = execFileSync("uv", ["run", "--frozen", "python", "-c", MOVE_PY, from, to], {
+    cwd: API_DIR,
+    stdio: "pipe",
+    env: process.env,
   });
-  expect(response.status()).toBe(200);
+  return Number(out.toString().trim());
 }
+
+let moved: { from: string; to: string } | null = null;
 
 function missionOrder(page: Page) {
   return page
@@ -43,26 +66,19 @@ function missionOrder(page: Page) {
 
 test.describe.configure({ mode: "serial" });
 
-test.beforeAll(async ({ playwright }, testInfo) => {
+// biome-ignore lint/correctness/noEmptyPattern: Playwright hook 은 첫 인자를 구조 분해로 받아야 한다
+test.beforeAll(async ({}, testInfo) => {
   // 오늘 편성을 옮긴 뒤 자정을 넘기면 빈 날이 아니게 된다 — 파일 전체(약 20초)와 테스트별 대기 창(2분)을 넘는 창으로 먼저 기다린다.
   await waitPastKstMidnight(240_000, testInfo);
-  admin = await playwright.request.newContext({ baseURL: adminOrigin });
-  const login = await admin.post("/api/backend/admin/auth/login", {
-    headers: csrf,
-    data: { email: adminEmail, password: "test1234" },
-  });
-  expect(login.status()).toBe(200);
   const today = kstToday();
-  const list = await admin.get(`/api/backend/admin/hoondok/daily-readings?from=${today}&to=${today}`);
-  const rows = (await list.json()) as { id: string; reading_date: string }[];
-  expect(rows).toHaveLength(1); // 시드 전제 — 오늘 편성이 있어야 비울 수 있다
-  moved = { id: rows[0].id, date: today };
-  await moveReading(moved.id, addDaysIso(today, 60));
+  const later = addDaysIso(today, 60);
+  // 시드 전제 — 오늘 편성이 있어야 비울 수 있다
+  expect(moveReading(today, later)).toBe(1);
+  moved = { from: today, to: later };
 });
 
-test.afterAll(async () => {
-  if (moved) await moveReading(moved.id, moved.date);
-  await admin?.dispose();
+test.afterAll(() => {
+  if (moved) moveReading(moved.to, moved.from);
 });
 
 test("기록 없음: 홈 실천은 이어 읽기 → 기도하기, 함께 읽기 숫자 없음 · 훈독하기는 서고가 주 버튼", async ({ page }) => {

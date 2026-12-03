@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -58,7 +58,6 @@ vi.mock("recharts", () => ({
 
 import AnalyticsPage from "@/app/(dashboard)/analytics/page";
 import AuditLogsPage from "@/app/(dashboard)/audit-logs/page";
-import DashboardPage from "@/app/(dashboard)/dashboard/page";
 import FeedbackPage from "@/app/(dashboard)/feedback/page";
 import SettingsPage from "@/app/(dashboard)/settings/page";
 
@@ -106,15 +105,6 @@ afterEach(cleanup);
 
 describe("관리자 조회 실패와 복구", () => {
   it.each([
-    {
-      name: "대시보드",
-      Page: DashboardPage,
-      fail: () => mocks.summary.mockRejectedValue(new Error("503")),
-      recover: () => mocks.summary.mockResolvedValue(SUMMARY),
-      missing: "시스템 요약을 불러오지 못했습니다.",
-      restored: "17",
-      empty: "",
-    },
     {
       name: "검색 분석",
       Page: AnalyticsPage,
@@ -190,18 +180,6 @@ describe("관리자 조회 실패와 복구", () => {
       expect(screen.queryByText(missing)).not.toBeInTheDocument();
     },
   );
-
-  it("대시보드 재조회 실패는 이전 값을 유지하며 최신 정보가 아님을 알린다", async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    client.setQueryData(["dashboard-summary"], SUMMARY);
-    mocks.summary.mockRejectedValue(new Error("503"));
-    renderPage(DashboardPage, client);
-    await act(async () => {
-      await client.invalidateQueries({ queryKey: ["dashboard-summary"] });
-    });
-    expect(await screen.findByText("이전에 불러온 정보를 표시하고 있습니다.")).toBeInTheDocument();
-    expect(screen.getByText("17")).toBeInTheDocument();
-  });
 
   it("감사 로그 0건은 1–0건 대신 0건으로 표시한다", async () => {
     renderPage(AuditLogsPage);

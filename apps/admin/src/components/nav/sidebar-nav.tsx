@@ -2,7 +2,6 @@ import { ChevronDown, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
-import { ScheduleStockNavBadge } from "@/features/hoondok/components/schedule-stock";
 import { cn } from "@/lib/utils";
 import { findActiveNavItem, NAV_GROUPS, NAV_ITEMS, type NavItem, navItemByHref } from "./nav-items";
 import { useNavPrefs } from "./nav-prefs";
@@ -51,8 +50,6 @@ function NavRow({
       >
         <Icon aria-hidden="true" className={cn("size-4 shrink-0", active && "text-sidebar-primary")} />
         <span className="truncate">{item.label}</span>
-        {/* 편성 재고: 어느 관리 화면에서나 남은 일수를 본다. 편성 화면과 같은 쿼리라 요청이 늘지 않는다. */}
-        {item.href === "/hoondok" && <ScheduleStockNavBadge />}
       </Link>
       {/* 별은 링크 밖 형제 버튼: 링크 이름에 섞이지 않고 키보드·터치로 바로 누른다 */}
       <button
@@ -80,14 +77,12 @@ function SectionHead({
   open,
   current,
   onToggle,
-  children,
 }: {
   label: string;
   controls: string;
   open: boolean;
   current?: boolean;
   onToggle: () => void;
-  children?: React.ReactNode;
 }) {
   return (
     <button
@@ -111,7 +106,6 @@ function SectionHead({
         className={cn("size-3.5 shrink-0 transition-transform motion-reduce:transition-none", !open && "-rotate-90")}
       />
       {label}
-      {children}
       {current && <span className="ml-auto font-normal text-sidebar-foreground/50">현재</span>}
     </button>
   );
@@ -193,10 +187,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                 open={open}
                 current={current}
                 onToggle={() => toggleCollapsed(group.id)}
-              >
-                {/* 접혀 있어도 편성 재고 경고는 보인다 */}
-                {group.id === "hoondok" && !open && <ScheduleStockNavBadge />}
-              </SectionHead>
+              />
               <ul id={listId} hidden={!open} className="mt-0.5 space-y-0.5">
                 {items.map((item) => (
                   <NavRow

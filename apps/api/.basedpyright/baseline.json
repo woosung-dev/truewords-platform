@@ -1802,14 +1802,6 @@
         ],
         "./app/modules/hoondok/practice/repository.py": [
             {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 22,
-                    "endColumn": 47,
-                    "lineCount": 1
-                }
-            },
-            {
                 "code": "reportCallIssue",
                 "range": {
                     "startColumn": 12,
@@ -3096,32 +3088,6 @@
                 }
             }
         ],
-        "./tests/test_hoondok_candidates.py": [
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 47,
-                    "endColumn": 55,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 15,
-                    "endColumn": 23,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 46,
-                    "endColumn": 54,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./tests/test_hoondok_cards.py": [
             {
                 "code": "reportOptionalMemberAccess",
@@ -3184,16 +3150,6 @@
                 "range": {
                     "startColumn": 93,
                     "endColumn": 102,
-                    "lineCount": 1
-                }
-            }
-        ],
-        "./tests/test_hoondok_curation.py": [
-            {
-                "code": "reportAttributeAccessIssue",
-                "range": {
-                    "startColumn": 79,
-                    "endColumn": 88,
                     "lineCount": 1
                 }
             }
