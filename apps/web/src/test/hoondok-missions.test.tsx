@@ -95,11 +95,26 @@ describe("ReadCompleteButton", () => {
     render(wrap(<ReadCompleteButton askHref={ASK_HREF} />));
     expect(await screen.findByText("완료 기록은 로그인 후 남아요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /훈독 완료/ }));
+    // 비로그인은 먼저 묻는다 — 배경막으로 닫으면 남기지 않고, 고르면 남긴다
+    expect(screen.getByRole("dialog", { name: "오늘 기록을 남길까요?" })).toBeInTheDocument();
+    expect(localStorage.getItem(KEY)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "이번엔 그냥 마칠게요" }));
     expect(screen.getByRole("status")).toHaveTextContent("오늘 훈독을 마쳤어요");
     expect(screen.getByRole("link", { name: /로그인하면 오늘 기록이 남아요/ })).toHaveAttribute(
       "href",
       "/onboarding?returnTo=%2Fread",
     );
+    expect(localStorage.getItem(KEY)).toBe(TODAY);
+    expect(missionsAPI.complete).not.toHaveBeenCalled();
+  });
+
+  it("비로그인: 로그인하고 기록은 이 기기에 남기고 돌아올 주소로 로그인한다", async () => {
+    loggedOut();
+    render(wrap(<ReadCompleteButton askHref={ASK_HREF} />));
+    await screen.findByText("완료 기록은 로그인 후 남아요");
+    fireEvent.click(screen.getByRole("button", { name: /훈독 완료/ }));
+    fireEvent.click(screen.getByRole("button", { name: "로그인하고 기록" }));
+    expect(mockPush).toHaveBeenCalledWith("/onboarding?returnTo=%2Fread");
     expect(localStorage.getItem(KEY)).toBe(TODAY);
     expect(missionsAPI.complete).not.toHaveBeenCalled();
   });

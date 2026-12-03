@@ -301,6 +301,8 @@ describe("원문 읽기", () => {
     const button = await screen.findByRole("button", { name: "오늘 말씀 읽음으로 기록" });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
+    // 비로그인은 기록 전에 로그인 여부를 묻는다
+    fireEvent.click(await screen.findByRole("button", { name: "이번엔 그냥 마칠게요" }));
     expect(await screen.findByText("오늘 말씀 읽기를 마쳤어요")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "오늘 훈독" })).toHaveAttribute("href", "/");
     expect(localStorage.getItem("hoondok:pending:study")).not.toBeNull();

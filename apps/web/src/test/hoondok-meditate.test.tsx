@@ -168,6 +168,7 @@ describe("/meditate", () => {
     fireEvent.click(screen.getByRole("button", { name: "다음 · 기도" }));
     expect(screen.getByRole("heading", { name: "기도로 마무리해요" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "훈독 마치기" }));
+    fireEvent.click(screen.getByRole("button", { name: "이번엔 그냥 마칠게요" }));
     expect(screen.getByRole("heading", { name: "네 단계 중 두 단계를 걸었어요" })).toBeInTheDocument();
   });
 });

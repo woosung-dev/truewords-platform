@@ -2951,7 +2951,7 @@ export type MissionCompleteResponse = {
     /**
      * Kind
      */
-    kind: 'read' | 'pray' | 'study';
+    kind: 'read' | 'pray' | 'study' | 'meditate';
     /**
      * Mission Date
      */
@@ -5877,6 +5877,10 @@ export type TodayCardResponse = {
  * TodayFlags
  */
 export type TodayFlags = {
+    /**
+     * Meditate
+     */
+    meditate?: boolean;
     /**
      * Pray
      */
@@ -10974,7 +10978,7 @@ export type CompleteMissionHoondokMissionsKindCompletePostData = {
         /**
          * Kind
          */
-        kind: 'read' | 'pray' | 'study';
+        kind: 'read' | 'pray' | 'study' | 'meditate';
     };
     query?: never;
     url: '/hoondok/missions/{kind}/complete';

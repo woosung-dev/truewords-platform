@@ -9,7 +9,9 @@ from pydantic import BaseModel, Field, field_validator
 AuthorityGrade = Literal["O1", "O2", "O3", "O4", "O5", "R"]
 ReviewStatus = Literal["reviewed", "unverified", "withdrawn"]
 TodayStatus = Literal["available", "none", "withdrawn"]
-MissionKind = Literal["read", "pray", "study"]  # 경로 파라미터 검증 → 알 수 없는 kind 는 422
+MissionKind = Literal["read", "pray", "study", "meditate"]  # 경로 파라미터 검증 → 알 수 없는 kind 는 422
+# 별(연속일·이번 주·누적·월 기록)을 세는 완료 — 훈독하기·말씀 읽기·네 단계 훈독 중 하나. 기도는 세지 않는다.
+STAR_KINDS: tuple[MissionKind, ...] = ("read", "study", "meditate")
 JeongseongDuration = Literal[7, 21, 40]
 JeongseongStatus = Literal["active", "completed", "abandoned"]  # DB 저장 상태
 JeongseongState = Literal["upcoming", "active", "completed"]  # 오늘 기준 계산 상태(저장 안 함)
@@ -63,6 +65,7 @@ class TodayFlags(BaseModel):
     read: bool = False
     pray: bool = False
     study: bool = False
+    meditate: bool = False
 
 
 class WeekDay(BaseModel):

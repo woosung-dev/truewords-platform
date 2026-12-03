@@ -161,18 +161,18 @@ GET /hoondok/today
 
 ## API-HD-004 `GET /hoondok/me/summary` (Phase 2)
 
-200 `{ today: { read, pray, study }, streak_days, best_streak_days, total_days, week: [{ date, done }] × 7 }`. 401 미인증.
+200 `{ today: { read, pray, study, meditate }, streak_days, best_streak_days, total_days, week: [{ date, done }] × 7 }`. 401 미인증.
 
-- `today.*` 는 오늘(KST) 종류별 완료 여부. `streak_days`·`best_streak_days`·`total_days`·`week[].done` 은 **`read`(훈독하기) 완료 기준**(계획 §10, 2026-09-16)이며 `mission_logs` 에서 매번 계산하고 저장하지 않는다(`hoondok/streak.py`).
+- `today.*` 는 오늘(KST) 종류별 완료 여부. `streak_days`·`best_streak_days`·`total_days`·`week[].done` 은 **`read`(훈독하기)·`study`(말씀 읽음)·`meditate`(네 단계 마침) 중 하나라도 완료한 날 기준**(2026-12-03, 이전 `read` 만)이며 `mission_logs` 에서 매번 계산하고 저장하지 않는다(`hoondok/streak.py`).
 - `streak_days`: 오늘 완료면 오늘부터, 아니면 어제부터 거슬러 센다(오늘 아직 안 읽었다고 연속이 끊기지 않는다). 편성이 있는데 읽지 않은 날에서 끊긴다.
 - 편성 없는 날(`daily_readings` 행 없음·`withdrawn`)은 `streak_days`·`best_streak_days` 에서 건너뛴다 — 읽지 않았어도 끊지 않고 늘리지도 않는다. 읽은 날은 편성 여부와 상관없이 센다(정성 진행자는 빈 날에도 정성 말씀을 읽는다) `[가정]`.
 - `week`: 월요일 시작 7칸, 홈 요일 스트립과 같은 순서.
 
 ## API-HD-005 `POST /hoondok/missions/{kind}/complete` (Phase 2)
 
-`kind ∈ {read, pray, study}`(경로 파라미터 Literal). 201 `{ mission_date, kind, completed_at }`. 409 같은 날 같은 kind 재요청(unique 제약, 본문 `"오늘은 이미 완료했어요"`). 401 미인증(`admin_token` 만 있는 브라우저도 401, 회귀 테스트). 422 알 수 없는 kind. 403 `X-Requested-With` 헤더 없음.
+`kind ∈ {read, pray, study, meditate}`(경로 파라미터 Literal). 201 `{ mission_date, kind, completed_at }`. 409 같은 날 같은 kind 재요청(unique 제약, 본문 `"오늘은 이미 완료했어요"`). 401 미인증(`admin_token` 만 있는 브라우저도 401, 회귀 테스트). 422 알 수 없는 kind. 403 `X-Requested-With` 헤더 없음.
 
-날짜 파라미터가 없고 서버가 `today_kst()` 로 `mission_date` 를 정하므로, 비로그인 체크의 소급 기록(AC-016-02)은 구조상 **당일만** 가능하다.
+날짜 파라미터가 없고 서버가 `today_kst()` 로 `mission_date` 를 정하므로, 비로그인 체크의 소급 기록(AC-016-02)은 구조상 **당일만** 가능하다. `meditate` 는 마친 사실만 보내고 고른 답·적은 글은 기기에만 둔다.
 
 ---
 
@@ -315,7 +315,7 @@ GET /hoondok/me/history?month=2026-09
 |---|---|---|
 | `month` | 오늘(KST)의 월 | `^\d{4}-(0[1-9]\|1[0-2])$`. 형식 위반 422, 연도 `2020` ~ 올해+1 밖 422 |
 
-응답 200 `{ month: "2026-09", days: [{ date, done }] × 그 달의 일수 }`(`calendar.monthrange`, 윤년 반영). `done` 은 `mission_logs.kind = read` 기준이며 미래 날은 항상 `false`. `days[].date`·`done` 은 API-HD-004 `week[]` 와 같은 `WeekDay` 스키마다. 401 미인증.
+응답 200 `{ month: "2026-09", days: [{ date, done }] × 그 달의 일수 }`(`calendar.monthrange`, 윤년 반영). `done` 은 API-HD-004 와 같은 별 기준(`read`·`study`·`meditate`)이며 미래 날은 항상 `false`. `days[].date`·`done` 은 API-HD-004 `week[]` 와 같은 `WeekDay` 스키마다. 401 미인증.
 
 ## API-HD-011 `DELETE /hoondok/auth/me` (W0-B)
 

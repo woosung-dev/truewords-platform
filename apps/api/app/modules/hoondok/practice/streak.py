@@ -1,6 +1,6 @@
 """연속일 계산 — 순수 함수. 저장하지 않고 mission_logs 의 날짜 집합에서 매번 계산한다 (API-HD-004).
 
-기준(PLAN-HD-001 §10, 2026-09-16): 연속일·이번 주 done 은 `read`(훈독하기) 완료 기준. KST 자정 경계는
+기준(2026-12-03): 연속일·이번 주 done 은 훈독하기·말씀 읽기·네 단계 훈독(STAR_KINDS) 중 하나라도 마친 날. KST 자정 경계는
 호출자가 today_kst() 로 넘긴 `today` 에 이미 반영돼 있다. "쉬어가기" 면제는 비범위.
 
 편성 없는 날(C3 S1, 2026-09-29): `skip_dates` 에 든 날은 읽지 않았어도 연속을 끊지 않고 늘리지도 않는다.
@@ -49,15 +49,15 @@ def week_of(today: date, done_dates: set[date]) -> list[WeekDay]:
 
 
 def compute_summary(
-    read_dates: set[date],
+    done_dates: set[date],
     today: date,
     today_flags: TodayFlags,
     skip_dates: AbstractSet[date] = frozenset(),
 ) -> SummaryResponse:
     return SummaryResponse(
         today=today_flags,
-        streak_days=current_streak(read_dates, today, skip_dates),
-        best_streak_days=best_streak(read_dates, skip_dates),
-        total_days=len(read_dates),
-        week=week_of(today, read_dates),
+        streak_days=current_streak(done_dates, today, skip_dates),
+        best_streak_days=best_streak(done_dates, skip_dates),
+        total_days=len(done_dates),
+        week=week_of(today, done_dates),
     )

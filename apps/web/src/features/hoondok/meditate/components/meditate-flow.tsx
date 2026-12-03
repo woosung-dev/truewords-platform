@@ -1,7 +1,7 @@
 "use client";
 
 // /meditate — 네 단계 훈독. 표지(처음·이어하기) → 새김 → 발견 → 적용 → 기도 → 마침. 단계는 이 화면의 상태이고 주소에 싣지 않는다.
-// 진행·밑줄·고른 답·적은 글은 이 기기에만 둔다(progress.ts). 화면 상태가 원본이고 저장은 바뀔 때마다 덮어쓴다 — 저장이 막혀도 화면은 이어진다.
+// 진행·밑줄·고른 답·적은 글은 이 기기에만 둔다(progress.ts). 서버에는 오늘 네 단계를 마쳤다는 사실(meditate 완료)만 보낸다. 화면 상태가 원본이고 저장은 바뀔 때마다 덮어쓴다 — 저장이 막혀도 화면은 이어진다.
 // 화면이 바뀌면 맨 위로 올리고 새 제목(h2)으로 포커스를 옮긴다. 앱 셸이 h1 을 그리므로 제목은 h2 다.
 // 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 배경음·훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
@@ -18,6 +18,10 @@ import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import Link from "next/link";
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
+import { onboardingHref } from "@/features/identity/gate";
+import { useCurrentUser } from "@/features/identity/use-current-user";
+import { RecordLoginSheet } from "../../components/record-login-sheet";
+import { useMissionCompletion } from "../../use-missions";
 import type { AiDailyToday } from "../api";
 import {
   closeAt,
@@ -143,6 +147,10 @@ function Flow({ content }: { content: AiDailyToday }) {
   const [screen, setScreen] = useState<Screen>(() => (progress.finished ? "done" : "cover"));
   const [isSaved, setIsSaved] = useState(true);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
+  const [askingFinish, setAskingFinish] = useState<Progress | null>(null);
+  const { user, isLoading } = useCurrentUser();
+  const completion = useMissionCompletion("meditate", user, isLoading);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const hasMoved = useRef(false);
   const verses = useMemo(
@@ -168,6 +176,18 @@ function Flow({ content }: { content: AiDailyToday }) {
   }
 
   const toStep = (next: Progress): Screen => (next.finished ? "done" : next.at === 0 ? "cover" : next.at);
+  // 다음 화면으로 — 이번 이동으로 네 단계를 마치면(마치기·마지막 건너뛰기) 오늘 완료를 남긴다.
+  // 비로그인은 먼저 로그인을 묻고, 시트에서 고른 뒤에 마침 화면으로 간다.
+  function advance(next: Progress) {
+    if (next.finished && !progress.finished) {
+      if (!user && !isLoading) {
+        setAskingFinish(next);
+        return;
+      }
+      completion.markDone();
+    }
+    go(next, toStep(next));
+  }
   const onToggleMark = (key: string) => save(toggleMark(progress, key));
   const openSheet = () => setIsSheetOpen(true);
   const sheet = isSheetOpen && (
@@ -210,6 +230,11 @@ function Flow({ content }: { content: AiDailyToday }) {
           onOpenWord={openSheet}
           onRestart={() => go(freshProgress(), "cover")}
         />
+        {completion.isUnsynced && (
+          <Link className="md-unsynced" href={onboardingHref("/meditate")}>
+            로그인하면 오늘 기록이 남아요 →
+          </Link>
+        )}
         {sheet}
       </Frame>
     );
@@ -239,8 +264,7 @@ function Flow({ content }: { content: AiDailyToday }) {
               type="button"
               className="md-text-btn"
               onClick={() => {
-                const skipped = skipStep(progress, step);
-                go(skipped, toStep(skipped));
+                advance(skipStep(progress, step));
               }}
             >
               건너뛰기
@@ -287,14 +311,24 @@ function Flow({ content }: { content: AiDailyToday }) {
         </HoondokButton>
         <HoondokButton
           onClick={() => {
-            const done = completeStep(progress, step);
-            go(done, toStep(done));
+            advance(completeStep(progress, step));
           }}
         >
           {next && step < 4 ? `다음 · ${STEP_NAMES[next]}` : "훈독 마치기"}
         </HoondokButton>
       </div>
       {sheet}
+      {askingFinish && (
+        <RecordLoginSheet
+          returnTo="/meditate"
+          onRecord={() => {
+            // 로그인으로 떠나기 전에 마친 진행을 저장해 둔다 — 돌아오면 마침 화면에서 시작한다
+            completion.markDone();
+            go(askingFinish, "done");
+          }}
+          onClose={() => setAskingFinish(null)}
+        />
+      )}
     </Frame>
   );
 }
@@ -748,7 +782,7 @@ function StepPray({
       </button>
       <p className="md-private">
         <LockIcon size={20} aria-hidden="true" />
-        고른 답과 적은 글은 이 기기에만 남아요. 서버로 보내지 않아요.
+        고른 답과 적은 글은 이 기기에만 남아요. 서버에는 마쳤다는 사실만 보내요.
       </p>
     </>
   );

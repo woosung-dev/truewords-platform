@@ -31,6 +31,7 @@ from app.modules.hoondok.practice.schemas import (
     MissionCompleteResponse,
     MissionKind,
     MonthHistoryResponse,
+    STAR_KINDS,
     SummaryResponse,
     TodayFlags,
     TodayReadingResponse,
@@ -101,15 +102,20 @@ class MissionService:
     async def summary(self, user_id: uuid.UUID) -> SummaryResponse:
         today = self.today_fn()
         kinds_today = await self.repo.kinds_on(user_id, today)
-        read_dates = set(await self.repo.list_dates(user_id, "read"))
-        flags = TodayFlags(read="read" in kinds_today, pray="pray" in kinds_today, study="study" in kinds_today)
-        return compute_summary(read_dates, today, flags, await self._unscheduled_days(read_dates, today))
+        done_dates = set(await self.repo.list_dates_in(user_id, STAR_KINDS))
+        flags = TodayFlags(
+            read="read" in kinds_today,
+            pray="pray" in kinds_today,
+            study="study" in kinds_today,
+            meditate="meditate" in kinds_today,
+        )
+        return compute_summary(done_dates, today, flags, await self._unscheduled_days(done_dates, today))
 
-    async def _unscheduled_days(self, read_dates: set[date], today: date) -> set[date]:
+    async def _unscheduled_days(self, done_dates: set[date], today: date) -> set[date]:
         """첫 완료일~오늘 중 편성 없는 날(행 없음·철회). 연속은 첫 완료일 전으로 이어질 수 없어 그 구간만 한 번에 읽는다."""
-        if not read_dates:
+        if not done_dates:
             return set()
-        start = min(read_dates)
+        start = min(done_dates)
         scheduled = await self.readings.list_scheduled_dates(start, today)
         span = (today - start).days + 1
         return {start + timedelta(days=i) for i in range(span)} - scheduled
@@ -123,10 +129,10 @@ class MissionService:
             raise InvalidError(
                 detail=f"조회 연도는 {HISTORY_MIN_YEAR}~{today.year + 1} 사이여야 해요",
             )
-        read_dates = set(await self.repo.list_dates(user_id, "read"))
+        done_dates = set(await self.repo.list_dates_in(user_id, STAR_KINDS))
         _, days_in_month = calendar.monthrange(year, mon)
         days = [
-            WeekDay(date=d, done=(d <= today and d in read_dates))  # 미래 날은 항상 false
+            WeekDay(date=d, done=(d <= today and d in done_dates))  # 미래 날은 항상 false
             for d in (date(year, mon, i) for i in range(1, days_in_month + 1))
         ]
         return MonthHistoryResponse(month=month, days=days)

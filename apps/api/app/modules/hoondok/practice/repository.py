@@ -1,13 +1,14 @@
 """훈독 Repository — AsyncSession 은 여기만 보유한다."""
 
 import uuid
+from collections.abc import Iterable
 from datetime import date
 
 from sqlalchemy import delete, func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.core.common.clock import utcnow
 from app.modules.hoondok.models import ClientErrorEvent, DailyReading, JeongseongPeriod, JeongseongReading, MissionLog
@@ -110,6 +111,16 @@ class MissionLogRepository:
             select(MissionLog.mission_date)
             .where(MissionLog.user_id == user_id, MissionLog.kind == kind)
             .order_by(MissionLog.mission_date)
+        )
+        return list(result.scalars().all())
+
+    async def list_dates_in(self, user_id: uuid.UUID, kinds: Iterable[str]) -> list[date]:
+        """한 사용자가 주어진 종류 중 하나라도 마친 날(중복 없음, 오름차순)."""
+        result = await self.session.execute(
+            select(col(MissionLog.mission_date))
+            .where(MissionLog.user_id == user_id, col(MissionLog.kind).in_(list(kinds)))
+            .distinct()
+            .order_by(col(MissionLog.mission_date))
         )
         return list(result.scalars().all())
 
