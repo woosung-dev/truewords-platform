@@ -39,3 +39,5 @@ GET /hoondok/ai-daily/today removed the required property `open_date` from the r
 GET /hoondok/ai-daily/today removed the required property `paragraph_from` from the response with the `200` status
 GET /hoondok/ai-daily/today removed the required property `paragraph_to` from the response with the `200` status
 GET /hoondok/ai-daily/today removed the required property `source_paragraphs` from the response with the `200` status
+# 2026-12-03 미션 완료 kind 에 meditate(네 단계 마침) 추가. 응답 kind 는 요청한 경로의 kind 를 그대로 돌려주므로 meditate 를 보낸 클라이언트만 받는다. 호출처는 함께 배포되는 우리 웹뿐이다.
+POST /hoondok/missions/{kind}/complete added the new `meditate` enum value to the `kind` response property for the response status `201`
