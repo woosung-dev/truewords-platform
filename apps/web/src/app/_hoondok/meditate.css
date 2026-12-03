@@ -753,6 +753,15 @@
     flex: none;
     margin-top: 2px;
   }
+  /* 마침 화면 아래 — 비로그인으로 마친 오늘 기록을 로그인으로 잇는 한 줄 */
+  .md-unsynced {
+    display: block;
+    margin: 16px 0 0;
+    padding: 12px 0;
+    font-size: 16px;
+    color: var(--accent-ink);
+    text-align: center;
+  }
 
   /* 하단 고정 이전/다음: 불투명 바탕 + 위 선. 본문 아래 여백(.md-stage 128px)이 바 높이를 비운다 */
   .md-bar {

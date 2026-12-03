@@ -1634,246 +1634,6 @@ export type DailyModeCount = {
 };
 
 /**
- * DailyReadingAdminCreate
- *
- * POST 본문. ENT-HD-002 전 컬럼(id·타임스탬프 제외). 하루 1건은 unique 가 지킨다(409).
- */
-export type DailyReadingAdminCreate = {
-    /**
-     * Authority Grade
-     */
-    authority_grade: 'O1' | 'O2' | 'O3' | 'O4' | 'O5' | 'R';
-    /**
-     * Body
-     */
-    body: string;
-    /**
-     * Chunk Id
-     */
-    chunk_id?: string | null;
-    /**
-     * Edition
-     */
-    edition?: string | null;
-    /**
-     * Estimated Minutes
-     */
-    estimated_minutes?: number;
-    /**
-     * Reading Date
-     */
-    reading_date: string;
-    /**
-     * Review Status
-     */
-    review_status?: 'reviewed' | 'unverified' | 'withdrawn';
-    /**
-     * Source Note
-     */
-    source_note?: string | null;
-    /**
-     * Speaker
-     */
-    speaker: string;
-    /**
-     * Spoken On
-     */
-    spoken_on?: string | null;
-    /**
-     * Title
-     */
-    title: string;
-    /**
-     * Work Title
-     */
-    work_title: string;
-};
-
-/**
- * DailyReadingAdminResponse
- *
- * 관리자 응답 — 공개 스키마와 달리 source_note·chunk_id·타임스탬프를 포함한다.
- */
-export type DailyReadingAdminResponse = {
-    /**
-     * Authority Grade
-     */
-    authority_grade: 'O1' | 'O2' | 'O3' | 'O4' | 'O5' | 'R';
-    /**
-     * Body
-     */
-    body: string;
-    /**
-     * Chunk Id
-     */
-    chunk_id: string | null;
-    /**
-     * Created At
-     */
-    created_at: string;
-    /**
-     * Edition
-     */
-    edition: string | null;
-    /**
-     * Estimated Minutes
-     */
-    estimated_minutes: number;
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Reading Date
-     */
-    reading_date: string;
-    /**
-     * Review Status
-     */
-    review_status: 'reviewed' | 'unverified' | 'withdrawn';
-    /**
-     * Source Note
-     */
-    source_note: string | null;
-    /**
-     * Speaker
-     */
-    speaker: string;
-    /**
-     * Spoken On
-     */
-    spoken_on: string | null;
-    /**
-     * Title
-     */
-    title: string;
-    /**
-     * Updated At
-     */
-    updated_at: string;
-    /**
-     * Work Title
-     */
-    work_title: string;
-};
-
-/**
- * DailyReadingAdminUpdate
- *
- * PUT 본문. 보낸 필드만 바꾼다(exclude_unset). `review_status=withdrawn` 이 철회 수단이며 DELETE 는 없다.
- */
-export type DailyReadingAdminUpdate = {
-    /**
-     * Authority Grade
-     */
-    authority_grade?: 'O1' | 'O2' | 'O3' | 'O4' | 'O5' | 'R' | null;
-    /**
-     * Body
-     */
-    body?: string | null;
-    /**
-     * Chunk Id
-     */
-    chunk_id?: string | null;
-    /**
-     * Edition
-     */
-    edition?: string | null;
-    /**
-     * Estimated Minutes
-     */
-    estimated_minutes?: number | null;
-    /**
-     * Reading Date
-     */
-    reading_date?: string | null;
-    /**
-     * Review Status
-     */
-    review_status?: 'reviewed' | 'unverified' | 'withdrawn' | null;
-    /**
-     * Source Note
-     */
-    source_note?: string | null;
-    /**
-     * Speaker
-     */
-    speaker?: string | null;
-    /**
-     * Spoken On
-     */
-    spoken_on?: string | null;
-    /**
-     * Title
-     */
-    title?: string | null;
-    /**
-     * Work Title
-     */
-    work_title?: string | null;
-};
-
-/**
- * DailyReadingCandidate
- *
- * 편성 후보 1건. 편성자가 고르면 폼이 이 값으로 채워진다.
- */
-export type DailyReadingCandidate = {
-    /**
-     * Char Count
-     */
-    char_count: number;
-    /**
-     * Chunk Id
-     */
-    chunk_id: string;
-    /**
-     * Score
-     */
-    score: number;
-    /**
-     * Source
-     */
-    source: string;
-    /**
-     * Source Label
-     */
-    source_label: string;
-    /**
-     * Suggested Speaker
-     */
-    suggested_speaker: string;
-    /**
-     * Suggested Title
-     */
-    suggested_title: string;
-    /**
-     * Text
-     */
-    text: string;
-    /**
-     * Work Title
-     */
-    work_title: string;
-};
-
-/**
- * DailyReadingCandidateResponse
- *
- * API-HD-012 응답. 조건에 맞는 후보가 없으면 `candidates` 가 빈 배열이다(200).
- */
-export type DailyReadingCandidateResponse = {
-    /**
-     * Candidates
-     */
-    candidates: Array<DailyReadingCandidate>;
-    /**
-     * Query
-     */
-    query: string;
-};
-
-/**
  * DailyReadingPublic
  *
  * 공개 필드만. source_note·chunk_id·타임스탬프는 내지 않는다.
@@ -2520,6 +2280,27 @@ export type HighlightsResponse = {
 };
 
 /**
+ * HoondokTodayStats
+ */
+export type HoondokTodayStats = {
+    checks: StatsChecks;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Generated At
+     */
+    generated_at: string;
+    queue: StatsQueue;
+    today: StatsMetrics;
+    /**
+     * Week
+     */
+    week: Array<StatsWeekDay>;
+};
+
+/**
  * InProgressEntry
  */
 export type InProgressEntry = {
@@ -2951,7 +2732,7 @@ export type MissionCompleteResponse = {
     /**
      * Kind
      */
-    kind: 'read' | 'pray' | 'study';
+    kind: 'read' | 'pray' | 'study' | 'meditate';
     /**
      * Mission Date
      */
@@ -5136,6 +4917,154 @@ export type StageSpan = {
 };
 
 /**
+ * StatsAiDailyCheck
+ *
+ * 오늘 사용자에게 AI 훈독이 보이는지. `no_right` 는 공개했지만 권리 기준(허용·전문)을 못 넘어 숨는 경우다.
+ */
+export type StatsAiDailyCheck = {
+    /**
+     * Location Label
+     */
+    location_label?: string | null;
+    /**
+     * Status
+     */
+    status: 'published' | 'unpublished' | 'missing' | 'no_right';
+    /**
+     * Title
+     */
+    title?: string | null;
+};
+
+/**
+ * StatsCardCheck
+ */
+export type StatsCardCheck = {
+    /**
+     * Active Count
+     */
+    active_count: number;
+    /**
+     * Status
+     */
+    status: 'pinned' | 'rotation' | 'none';
+};
+
+/**
+ * StatsChecks
+ */
+export type StatsChecks = {
+    ai_daily: StatsAiDailyCheck;
+    card: StatsCardCheck;
+    push: StatsPushCheck;
+};
+
+/**
+ * StatsDayPair
+ */
+export type StatsDayPair = {
+    /**
+     * Today
+     */
+    today: number;
+    /**
+     * Yesterday
+     */
+    yesterday: number;
+};
+
+/**
+ * StatsJeongseong
+ */
+export type StatsJeongseong = {
+    /**
+     * By Duration
+     */
+    by_duration: {
+        [key: string]: number;
+    };
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * StatsMetrics
+ */
+export type StatsMetrics = {
+    ai_questions: StatsDayPair;
+    jeongseong: StatsJeongseong;
+    read_users: StatsDayPair;
+};
+
+/**
+ * StatsPushCheck
+ */
+export type StatsPushCheck = {
+    /**
+     * Enabled Users
+     */
+    enabled_users: number;
+    /**
+     * Failing
+     */
+    failing: number;
+    /**
+     * Sent Today
+     */
+    sent_today: number;
+};
+
+/**
+ * StatsQueue
+ */
+export type StatsQueue = {
+    /**
+     * Ai Daily Failed
+     */
+    ai_daily_failed: number;
+    /**
+     * Ai Daily Unpublished
+     */
+    ai_daily_unpublished: number;
+    /**
+     * Ingest Failed
+     */
+    ingest_failed: number;
+    /**
+     * Questions Pending
+     */
+    questions_pending: number;
+    /**
+     * Rights Pending
+     */
+    rights_pending: number;
+    /**
+     * Summaries In Review
+     */
+    summaries_in_review: number;
+};
+
+/**
+ * StatsWeekDay
+ */
+export type StatsWeekDay = {
+    /**
+     * Ai Daily
+     */
+    ai_daily: 'ready' | 'draft' | 'empty';
+    /**
+     * Card
+     */
+    card: 'pinned' | 'rotation' | 'none';
+    /**
+     * Date
+     */
+    date: string;
+};
+
+/**
  * SummaryActionInput
  */
 export type SummaryActionInput = {
@@ -5877,6 +5806,10 @@ export type TodayCardResponse = {
  * TodayFlags
  */
 export type TodayFlags = {
+    /**
+     * Meditate
+     */
+    meditate?: boolean;
     /**
      * Pray
      */
@@ -8610,185 +8543,6 @@ export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponses = {
 
 export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponse = UpdateContentRightAdminHoondokContentRightsRightIdPutResponses[keyof UpdateContentRightAdminHoondokContentRightsRightIdPutResponses];
 
-export type ListDailyReadingsAdminHoondokDailyReadingsGetData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * From
-         *
-         * 시작일(KST). 기본 오늘
-         */
-        from?: string | null;
-        /**
-         * To
-         *
-         * 종료일(포함). 기본 시작일 +14일
-         */
-        to?: string | null;
-    };
-    url: '/admin/hoondok/daily-readings';
-};
-
-export type ListDailyReadingsAdminHoondokDailyReadingsGetErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type ListDailyReadingsAdminHoondokDailyReadingsGetError = ListDailyReadingsAdminHoondokDailyReadingsGetErrors[keyof ListDailyReadingsAdminHoondokDailyReadingsGetErrors];
-
-export type ListDailyReadingsAdminHoondokDailyReadingsGetResponses = {
-    /**
-     * Response List Daily Readings Admin Hoondok Daily Readings Get
-     *
-     * Successful Response
-     */
-    200: Array<DailyReadingAdminResponse>;
-};
-
-export type ListDailyReadingsAdminHoondokDailyReadingsGetResponse = ListDailyReadingsAdminHoondokDailyReadingsGetResponses[keyof ListDailyReadingsAdminHoondokDailyReadingsGetResponses];
-
-export type CreateDailyReadingAdminHoondokDailyReadingsPostData = {
-    body: DailyReadingAdminCreate;
-    path?: never;
-    query?: never;
-    url: '/admin/hoondok/daily-readings';
-};
-
-export type CreateDailyReadingAdminHoondokDailyReadingsPostErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type CreateDailyReadingAdminHoondokDailyReadingsPostError = CreateDailyReadingAdminHoondokDailyReadingsPostErrors[keyof CreateDailyReadingAdminHoondokDailyReadingsPostErrors];
-
-export type CreateDailyReadingAdminHoondokDailyReadingsPostResponses = {
-    /**
-     * Successful Response
-     */
-    201: DailyReadingAdminResponse;
-};
-
-export type CreateDailyReadingAdminHoondokDailyReadingsPostResponse = CreateDailyReadingAdminHoondokDailyReadingsPostResponses[keyof CreateDailyReadingAdminHoondokDailyReadingsPostResponses];
-
-export type SearchDailyReadingCandidatesAdminHoondokDailyReadingsCandidatesGetData = {
-    body?: never;
-    path?: never;
-    query: {
-        /**
-         * Q
-         *
-         * 주제·키워드
-         */
-        q: string;
-        /**
-         * Sources
-         *
-         * 코퍼스 카테고리 키(L/M/N/O/B/P/Q). 생략 시 전체
-         */
-        sources?: Array<string> | null;
-        /**
-         * Min Len
-         *
-         * 본문 최소 글자 수
-         */
-        min_len?: number;
-        /**
-         * Max Len
-         *
-         * 본문 최대 글자 수
-         */
-        max_len?: number;
-        /**
-         * Limit
-         */
-        limit?: number;
-    };
-    url: '/admin/hoondok/daily-readings/candidates';
-};
-
-export type SearchDailyReadingCandidatesAdminHoondokDailyReadingsCandidatesGetErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type SearchDailyReadingCandidatesAdminHoondokDailyReadingsCandidatesGetError = SearchDailyReadingCandidatesAdminHoondokDailyReadingsCandidatesGetErrors[keyof SearchDailyReadingCandidatesAdminHoondokDailyReadingsCandidatesGetErrors];
-
-export type SearchDailyReadingCandidatesAdminHoondokDailyReadingsCandidatesGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: DailyReadingCandidateResponse;
-};
-
-export type SearchDailyReadingCandidatesAdminHoondokDailyReadingsCandidatesGetResponse = SearchDailyReadingCandidatesAdminHoondokDailyReadingsCandidatesGetResponses[keyof SearchDailyReadingCandidatesAdminHoondokDailyReadingsCandidatesGetResponses];
-
-export type GetDailyReadingAdminHoondokDailyReadingsReadingIdGetData = {
-    body?: never;
-    path: {
-        /**
-         * Reading Id
-         */
-        reading_id: string;
-    };
-    query?: never;
-    url: '/admin/hoondok/daily-readings/{reading_id}';
-};
-
-export type GetDailyReadingAdminHoondokDailyReadingsReadingIdGetErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type GetDailyReadingAdminHoondokDailyReadingsReadingIdGetError = GetDailyReadingAdminHoondokDailyReadingsReadingIdGetErrors[keyof GetDailyReadingAdminHoondokDailyReadingsReadingIdGetErrors];
-
-export type GetDailyReadingAdminHoondokDailyReadingsReadingIdGetResponses = {
-    /**
-     * Successful Response
-     */
-    200: DailyReadingAdminResponse;
-};
-
-export type GetDailyReadingAdminHoondokDailyReadingsReadingIdGetResponse = GetDailyReadingAdminHoondokDailyReadingsReadingIdGetResponses[keyof GetDailyReadingAdminHoondokDailyReadingsReadingIdGetResponses];
-
-export type UpdateDailyReadingAdminHoondokDailyReadingsReadingIdPutData = {
-    body: DailyReadingAdminUpdate;
-    path: {
-        /**
-         * Reading Id
-         */
-        reading_id: string;
-    };
-    query?: never;
-    url: '/admin/hoondok/daily-readings/{reading_id}';
-};
-
-export type UpdateDailyReadingAdminHoondokDailyReadingsReadingIdPutErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type UpdateDailyReadingAdminHoondokDailyReadingsReadingIdPutError = UpdateDailyReadingAdminHoondokDailyReadingsReadingIdPutErrors[keyof UpdateDailyReadingAdminHoondokDailyReadingsReadingIdPutErrors];
-
-export type UpdateDailyReadingAdminHoondokDailyReadingsReadingIdPutResponses = {
-    /**
-     * Successful Response
-     */
-    200: DailyReadingAdminResponse;
-};
-
-export type UpdateDailyReadingAdminHoondokDailyReadingsReadingIdPutResponse = UpdateDailyReadingAdminHoondokDailyReadingsReadingIdPutResponses[keyof UpdateDailyReadingAdminHoondokDailyReadingsReadingIdPutResponses];
-
 export type ListPublicQuestionsAdminAdminHoondokQuestionsGetData = {
     body?: never;
     path?: never;
@@ -9177,6 +8931,22 @@ export type SourcePassagesAdminHoondokSourceSnapshotsSnapshotIdPassagesGetRespon
 };
 
 export type SourcePassagesAdminHoondokSourceSnapshotsSnapshotIdPassagesGetResponse = SourcePassagesAdminHoondokSourceSnapshotsSnapshotIdPassagesGetResponses[keyof SourcePassagesAdminHoondokSourceSnapshotsSnapshotIdPassagesGetResponses];
+
+export type GetTodayStatsAdminHoondokStatsTodayGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/stats/today';
+};
+
+export type GetTodayStatsAdminHoondokStatsTodayGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: HoondokTodayStats;
+};
+
+export type GetTodayStatsAdminHoondokStatsTodayGetResponse = GetTodayStatsAdminHoondokStatsTodayGetResponses[keyof GetTodayStatsAdminHoondokStatsTodayGetResponses];
 
 export type RunRagTraceAdminRagTracePostData = {
     body: RagTraceRequest;
@@ -10974,7 +10744,7 @@ export type CompleteMissionHoondokMissionsKindCompletePostData = {
         /**
          * Kind
          */
-        kind: 'read' | 'pray' | 'study';
+        kind: 'read' | 'pray' | 'study' | 'meditate';
     };
     query?: never;
     url: '/hoondok/missions/{kind}/complete';

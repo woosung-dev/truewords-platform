@@ -6,9 +6,8 @@ describe("findActiveNavItem", () => {
   it("하위 경로에서는 가장 긴 메뉴가 활성이다", () => {
     expect(findActiveNavItem("/hoondok/cards")?.label).toBe("오늘의 책갈피");
     expect(findActiveNavItem("/hoondok/summaries/abc")?.label).toBe("말씀 AI 요약");
-    expect(findActiveNavItem("/hoondok")?.label).toBe("훈독 편성");
+    expect(findActiveNavItem("/hoondok")).toBeUndefined();
     expect(findActiveNavItem("/hoondok/ai-daily/x")?.label).toBe("AI 훈독 콘텐츠");
-    expect(findActiveNavItem("/hoondok/2026-11-27/edit")?.label).toBe("훈독 편성");
   });
 
   it("세그먼트 경계가 아닌 접두사는 맞추지 않는다", () => {
@@ -32,10 +31,10 @@ describe("메뉴 이름 검색", () => {
   });
 
   it("같은 등급이면 즐겨찾기를 먼저 둔다", () => {
-    const plain = searchByLabel(NAV_ITEMS, "훈독").map((i) => i.label);
-    expect(plain).toEqual(["훈독 편성", "훈독 권리", "AI 훈독 콘텐츠"]);
-    const starred = searchByLabel(NAV_ITEMS, "훈독", ["/hoondok/rights"]).map((i) => i.label);
-    expect(starred).toEqual(["훈독 권리", "훈독 편성", "AI 훈독 콘텐츠"]);
+    const plain = searchByLabel(NAV_ITEMS, "기").map((i) => i.label);
+    expect(plain).toEqual(["추천 질문 고르기", "답변 용어 바꾸기"]);
+    const starred = searchByLabel(NAV_ITEMS, "기", ["/answer-terms"]).map((i) => i.label);
+    expect(starred).toEqual(["답변 용어 바꾸기", "추천 질문 고르기"]);
   });
 
   it("그룹 이름으로는 찾지 않는다(별칭 없음)", () => {

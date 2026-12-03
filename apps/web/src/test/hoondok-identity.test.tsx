@@ -117,7 +117,23 @@ describe("온보딩 (구글 로그인)", () => {
     expect(screen.queryByLabelText("비밀번호")).toBeNull();
   });
 
-  it("구글 버튼은 login 의도로 start 를 부르고, 외부 returnTo 는 홈으로 바꾼다", async () => {
+  it("구글 버튼은 login 의도·returnTo 로 start 를 부르고 인증 주소로 이동한다", async () => {
+    vi.mocked(identityAPI.oauthStart).mockResolvedValueOnce({
+      authorization_url: "https://accounts.google.com/o/oauth2/v2/auth?x=1",
+    });
+    render(wrap(<OnboardingPage />));
+    expect(screen.queryByText("초대 코드가 있어요")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Google로 계속하기" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://accounts.google.com/o/oauth2/v2/auth?x=1"));
+    expect(identityAPI.oauthStart).toHaveBeenCalledWith("google", { intent: "login", return_to: "/read" });
+  });
+
+  it("카카오 버튼은 준비 중이라 누를 수 없다", () => {
+    render(wrap(<OnboardingPage />));
+    expect(screen.getByRole("button", { name: /카카오로 계속하기/ })).toBeDisabled();
+  });
+
+  it("외부 returnTo 는 홈으로 바꾼다", async () => {
     returnToParam = "https://evil.example/x";
     vi.mocked(identityAPI.oauthStart).mockResolvedValueOnce({ authorization_url: "https://g.example/a" });
     render(wrap(<OnboardingPage />));

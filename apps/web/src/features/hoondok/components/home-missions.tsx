@@ -45,6 +45,8 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
   const { data: summary } = useSummary(Boolean(user));
   const completion = useMissionCompletion("read", user, isLoading);
   const study = useMissionCompletion("study", user, isLoading);
+  // 네 단계 마침은 /meditate 가 기록한다. 로그인 뒤 홈으로 왔어도 이 기기의 오늘 마침을 소급하도록 훅만 붙인다.
+  useMissionCompletion("meditate", user, isLoading);
   // 마지막으로 읽던 원문 구간. 기록이 없거나 불러오지 못하면 지금까지와 같은 서고 안내 카드다
   const resume = useResumeCard();
   const isReadDone = completion.isDone || Boolean(summary?.today.read);

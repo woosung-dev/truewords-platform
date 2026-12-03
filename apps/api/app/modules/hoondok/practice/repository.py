@@ -1,13 +1,14 @@
 """훈독 Repository — AsyncSession 은 여기만 보유한다."""
 
 import uuid
+from collections.abc import Iterable
 from datetime import date
 
 from sqlalchemy import delete, func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.core.common.clock import utcnow
 from app.modules.hoondok.models import ClientErrorEvent, DailyReading, JeongseongPeriod, JeongseongReading, MissionLog
@@ -23,18 +24,6 @@ class DailyReadingRepository:
             select(DailyReading).where(DailyReading.reading_date == reading_date)
         )
         return result.scalar_one_or_none()
-
-    async def get_by_id(self, reading_id: uuid.UUID) -> DailyReading | None:
-        return await self.session.get(DailyReading, reading_id)
-
-    async def list_range(self, start: date, end: date) -> list[DailyReading]:
-        """[start, end] 양끝 포함, 날짜 오름차순. 편성 없는 날은 행이 없다 — 빈 날 표시는 화면이 한다."""
-        result = await self.session.execute(
-            select(DailyReading)
-            .where(DailyReading.reading_date >= start, DailyReading.reading_date <= end)
-            .order_by(DailyReading.reading_date)
-        )
-        return list(result.scalars().all())
 
     async def list_scheduled_dates(self, start: date, end: date) -> set[date]:
         """[start, end] 에서 편성이 살아 있는 날짜(철회 제외). 연속일(API-HD-004)이 빈 날을 가르는 데 쓴다 — 날짜 열만 읽는다."""
@@ -110,6 +99,16 @@ class MissionLogRepository:
             select(MissionLog.mission_date)
             .where(MissionLog.user_id == user_id, MissionLog.kind == kind)
             .order_by(MissionLog.mission_date)
+        )
+        return list(result.scalars().all())
+
+    async def list_dates_in(self, user_id: uuid.UUID, kinds: Iterable[str]) -> list[date]:
+        """한 사용자가 주어진 종류 중 하나라도 마친 날(중복 없음, 오름차순)."""
+        result = await self.session.execute(
+            select(col(MissionLog.mission_date))
+            .where(MissionLog.user_id == user_id, col(MissionLog.kind).in_(list(kinds)))
+            .distinct()
+            .order_by(col(MissionLog.mission_date))
         )
         return list(result.scalars().all())
 
