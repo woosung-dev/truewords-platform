@@ -51,6 +51,9 @@
   --line: #e5e1da;
   --accent: #c24721;
   --accent-ink: #ffffff;
+  /* 카카오 로그인 버튼 브랜드 색 (카카오 디자인 가이드: 배경 #FEE500, 글자 85% 검정) */
+  --kakao: #fee500;
+  --kakao-ink: #191919;
   --accent-soft: #fbe9e1;
   --accent-strong: #a03a1a;
   --ok: #2f7a4f;
@@ -792,6 +795,26 @@
     background: var(--surface-2);
     color: var(--ink-3);
     cursor: not-allowed;
+  }
+  /* 카카오 버튼: 비활성(준비 중)이어도 회색·투명으로 바꾸지 않고 노랑을 꽉 채운다. 준비 중은 안의 배지로 알린다 */
+  .btn-kakao,
+  .btn-kakao[disabled] {
+    background: var(--kakao);
+    color: var(--kakao-ink);
+  }
+  /* 비활성 표시: 노랑은 채운 채 살짝 옅게, 눌림 효과 없이 금지 커서 */
+  .btn-kakao[disabled] {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-kakao__soon {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--kakao-ink);
+    color: var(--kakao);
   }
   /* 작은 버튼도 누르는 높이는 44px (화면마다 덮어쓰던 보정을 여기 하나로 모았다) */
   .btn--sm {
