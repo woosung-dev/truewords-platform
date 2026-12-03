@@ -33,13 +33,13 @@ from app.modules.hoondok.reading.library_router import router as hoondok_library
 from app.modules.hoondok.content_admin.rights_admin_router import router as rights_admin_router
 from app.modules.hoondok.notify.client_errors import router as client_errors_router
 from app.modules.hoondok.notify.notifications_router import router as hoondok_notifications_router
-from app.modules.hoondok.content_admin.admin_router import admin_router as hoondok_admin_router
 from app.modules.hoondok.content_admin.source_router import router as source_admin_router
 from app.modules.hoondok.content_admin.summary_router import router as summary_router, admin_router as summary_admin_router
 from app.modules.hoondok.content_admin.ai_daily_router import router as ai_daily_router, admin_router as ai_daily_admin_router
 from app.modules.hoondok.reading.tts_router import router as hoondok_tts_router
 from app.modules.hoondok.cards.cards_router import router as hoondok_cards_router
 from app.modules.hoondok.cards.cards_admin_router import cards_admin_router
+from app.modules.hoondok.stats.stats_admin_router import stats_admin_router
 from app.modules.hoondok.ask.public_questions_router import router as hoondok_public_questions_router
 from app.modules.hoondok.ask.asks_router import router as hoondok_asks_router
 from app.modules.hoondok.practice.paths_router import router as hoondok_paths_router
@@ -175,8 +175,8 @@ app.include_router(summary_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(ai_daily_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(source_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(rights_admin_router, dependencies=_ADMIN_GATE)
-app.include_router(hoondok_admin_router, dependencies=_ADMIN_GATE)  # 훈독 편성 /admin/hoondok/daily-readings (Phase 3 A)
 app.include_router(cards_admin_router, dependencies=_ADMIN_GATE)  # 책갈피 풀 /admin/hoondok/cards (PLAN-HD-012)
+app.include_router(stats_admin_router, dependencies=_ADMIN_GATE)  # 오늘 운영 요약 /admin/hoondok/stats (API-HD-073)
 app.include_router(public_questions_admin_router, dependencies=_ADMIN_GATE)  # 공개 질문 검수 /admin/hoondok/questions (DEC-PWA-025)
 app.include_router(answer_terms_admin_router, dependencies=_ADMIN_GATE)  # 답변 용어 치환 /admin/answer-term-rules
 

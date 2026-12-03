@@ -3,7 +3,6 @@
 import os
 import time
 import uuid
-from datetime import date
 from unittest.mock import AsyncMock
 
 import pytest
@@ -31,12 +30,9 @@ from app.modules.hoondok.reading.library_service import LibraryService
 from app.modules.hoondok.reading.library_schemas import BulkRightsInput
 from app.modules.hoondok.models import (
     ContentRight,
-    DailyReading,
     WordCard,
 )
-from app.modules.hoondok.practice.repository import DailyReadingRepository, JeongseongRepository
-from app.modules.hoondok.practice.schemas import DailyReadingAdminCreate, DailyReadingAdminUpdate
-from app.modules.hoondok.practice.service import DailyReadingAdminService
+from app.modules.hoondok.practice.repository import JeongseongRepository
 
 
 @pytest.fixture(scope="module")
@@ -119,22 +115,6 @@ async def prepare(session, case, audit, actor):
         return lambda: service.save_right_with_audit(
             patch, audit, actor, row.id
         ), ContentRight
-    if case.startswith("daily"):
-        service = DailyReadingAdminService(DailyReadingRepository(session))
-        data = DailyReadingAdminCreate(
-            reading_date=date(2026, 10, 24),
-            title="말씀",
-            body="본문",
-            speaker="화자",
-            work_title="원문",
-            authority_grade="R",
-        )
-        if case == "daily-create":
-            return lambda: service.create_with_audit(data, audit, actor), DailyReading
-        row = await service.create(data)
-        return lambda: service.update_with_audit(
-            row.id, DailyReadingAdminUpdate(review_status="withdrawn"), audit, actor
-        ), DailyReading
     if case.startswith("card"):
         service = CardAdminService(CardRepository(session))
         data = CardAdminCreate(
@@ -175,8 +155,6 @@ CASES = [
     "right-create",
     "right-update",
     "right-bulk",
-    "daily-create",
-    "daily-update",
     "card-create",
     "card-update",
     "chatbot-create",
@@ -230,7 +208,7 @@ async def test_admin_write_and_audit_commit_together(
             assert logs[0].admin_user_id == actor.id
 
 
-@pytest.mark.parametrize("case", ["right-create", "daily-create", "chatbot-create"])
+@pytest.mark.parametrize("case", ["right-create", "chatbot-create"])
 async def test_failed_mutation_does_not_add_audit(database, case, monkeypatch):
     from fastapi import HTTPException
 

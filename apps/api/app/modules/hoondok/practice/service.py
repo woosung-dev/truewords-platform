@@ -1,4 +1,4 @@
-"""훈독 Service — 오늘 말씀 조회 · 미션 완료 · 요약 · 월 기록 · 정성 기간(API-HD-009) · 편성 admin(API-HD-006~008)."""
+"""훈독 Service — 오늘 말씀 조회 · 미션 완료 · 요약 · 월 기록 · 정성 기간(API-HD-009)."""
 
 import calendar
 import uuid
@@ -6,23 +6,17 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Protocol
 
-import httpx
 from fastapi import status
 from sqlalchemy.exc import IntegrityError
 
-from app.core.errors import ConflictError, DomainError, InvalidError, NotFoundError
-from app.modules.admin.service import AdminService
+
+from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.core.common.clock import today_kst, utcnow
-from app.modules.hoondok.content_admin.candidates import filter_results
 from app.modules.hoondok.exceptions import PathError
 from app.modules.hoondok.practice.jeongseong import compute_progress, period_end
-from app.modules.hoondok.models import DailyReading, JeongseongPeriod, MissionLog
+from app.modules.hoondok.models import JeongseongPeriod, MissionLog
 from app.modules.hoondok.practice.repository import DailyReadingRepository, JeongseongRepository, MissionLogRepository
 from app.modules.hoondok.practice.schemas import (
-    DailyReadingAdminCreate,
-    DailyReadingAdminUpdate,
-    DailyReadingCandidate,
-    DailyReadingCandidateResponse,
     DailyReadingPublic,
     JeongseongCreate,
     JeongseongCurrentResponse,
@@ -38,8 +32,6 @@ from app.modules.hoondok.practice.schemas import (
     WeekDay,
 )
 from app.modules.hoondok.practice.streak import compute_summary
-from app.modules.qdrant.raw_client import RawQdrantClient
-from app.modules.search.hybrid import hybrid_search
 
 class PathRunGuard(Protocol):
     """정성 기간 시작이 보는 7일 정성 진행(PathRepository). service 끼리 순환 import 를 피하려고 모양만 둔다."""
@@ -251,139 +243,4 @@ class JeongseongService:
             reminder_time=period.reminder_time,
             status=period.status,
             progress=compute_progress(period.started_on, period.duration_days, read_dates, today),
-        )
-
-
-DEFAULT_LIST_DAYS = 14  # 기본 목록 범위: 오늘 ~ +14일
-MAX_LIST_DAYS = 366
-
-
-class DailyReadingAdminService:
-    """편성 운영(API-HD-006~008). 비개발자 편성자가 admin 화면에서 쓴다 — 결정 2026-09-19.
-
-    삭제는 없다. 철회는 `review_status=withdrawn` 이며 공개 API 는 그날을 `withdrawn` 으로 알린다.
-    """
-
-    def __init__(
-        self,
-        repo: DailyReadingRepository,
-        today_fn: Callable[[], date] = today_kst,
-    ) -> None:
-        self.repo = repo
-        self.today_fn = today_fn
-
-    async def list(self, start: date | None, end: date | None) -> list[DailyReading]:
-        start = start or self.today_fn()
-        end = end or start + timedelta(days=DEFAULT_LIST_DAYS)
-        if end < start:
-            raise InvalidError(detail="종료일이 시작일보다 앞섭니다")
-        if (end - start).days > MAX_LIST_DAYS:
-            raise InvalidError(
-                detail=f"조회 범위는 최대 {MAX_LIST_DAYS}일입니다"
-            )
-        return await self.repo.list_range(start, end)
-
-    async def get(self, reading_id: uuid.UUID) -> DailyReading:
-        reading = await self.repo.get_by_id(reading_id)
-        if reading is None:
-            raise NotFoundError(detail="편성을 찾을 수 없습니다")
-        return reading
-
-    async def create(self, data: DailyReadingAdminCreate, *, commit: bool = True) -> DailyReading:
-        try:
-            return await self.repo.create(DailyReading(**data.model_dump()), commit=commit)
-        except IntegrityError:
-            raise ConflictError(detail="그 날짜에는 이미 편성이 있어요")
-
-    async def update(self, reading_id: uuid.UUID, data: DailyReadingAdminUpdate, *, commit: bool = True) -> DailyReading:
-        reading = await self.get(reading_id)
-        for field, value in data.model_dump(exclude_unset=True).items():
-            setattr(reading, field, value)
-        reading.updated_at = utcnow()
-        try:
-            return await self.repo.save(reading, commit=commit)
-        except IntegrityError:
-            raise ConflictError(detail="그 날짜에는 이미 편성이 있어요")
-
-    async def create_with_audit(self, data: DailyReadingAdminCreate, audit: AdminService, actor_id: uuid.UUID) -> DailyReading:
-        reading = await self.create(data, commit=False)
-        await audit.log_audit(
-            admin_user_id=actor_id,
-            action="daily_reading.create",
-            target_table="daily_readings",
-            target_id=reading.id,
-            changes=data.model_dump(mode="json"),
-        )
-        return reading
-
-    async def update_with_audit(self, reading_id: uuid.UUID, data: DailyReadingAdminUpdate, audit: AdminService, actor_id: uuid.UUID) -> DailyReading:
-        reading = await self.update(reading_id, data, commit=False)
-        await audit.log_audit(
-            admin_user_id=actor_id,
-            action="daily_reading.update",
-            target_table="daily_readings",
-            target_id=reading_id,
-            changes=data.model_dump(exclude_unset=True, mode="json"),
-        )
-        return reading
-
-
-# --- 편성 후보 추출 (API-HD-012, PLAN-HD-003) --------------------------------
-# 길이 기본값은 `scripts/extract_malssum_candidates.py` 와 같다(50~300자) — 같은 코퍼스에서
-# "카드에 올릴 만한 짧은 본문" 을 고르는 같은 작업이라 기준을 갈라 둘 이유가 없다.
-DEFAULT_CANDIDATE_MIN_LEN = 50
-DEFAULT_CANDIDATE_MAX_LEN = 300
-DEFAULT_CANDIDATE_LIMIT = 12
-MAX_CANDIDATE_LIMIT = 30
-# 길이·카드 적합성 통과율이 낮아(2026-09-20 실측 1~2%) 넉넉히 받아 거른다. limit 을 못 채우면
-# 빈 배열이 아니라 "찾은 만큼" 을 주고, 화면이 키워드를 바꾸라고 안내한다.
-_CANDIDATE_OVERFETCH = 12
-_MAX_CANDIDATE_FETCH = 300
-
-
-class DailyReadingCandidateService:
-    """편성 후보 검색(API-HD-012). **추출형** — 생성 LLM 을 부르지 않는다.
-
-    기존 `hybrid_search`(dense+sparse RRF) 를 그대로 재사용하고, 돌아온 원문 청크를
-    길이·카드 적합성으로 거른다. 편성자가 보는 본문은 언제나 코퍼스 원문이며
-    `chunk_id` 로 원문까지 역추적된다(ENT-HD-002).
-    """
-
-    def __init__(self, client: RawQdrantClient, search_fn: Callable = hybrid_search) -> None:
-        self.client = client
-        self.search_fn = search_fn
-
-    async def search(
-        self,
-        query: str,
-        *,
-        sources: list[str] | None = None,
-        min_len: int = DEFAULT_CANDIDATE_MIN_LEN,
-        max_len: int = DEFAULT_CANDIDATE_MAX_LEN,
-        limit: int = DEFAULT_CANDIDATE_LIMIT,
-    ) -> DailyReadingCandidateResponse:
-        text = query.strip()
-        if not text:
-            raise InvalidError(detail="검색어를 입력해 주세요")
-        if min_len > max_len:
-            raise InvalidError(
-                detail="최소 길이가 최대 길이보다 큽니다"
-            )
-        limit = min(limit, MAX_CANDIDATE_LIMIT)
-        top_k = min(limit * _CANDIDATE_OVERFETCH, _MAX_CANDIDATE_FETCH)
-
-        try:
-            results = await self.search_fn(
-                self.client, text, top_k=top_k, source_filter=sources or None
-            )
-        except httpx.HTTPError as exc:
-            # 검색·임베딩은 외부 의존(Qdrant·Gemini)이다. 편성 화면이 500 대신 이유를 받게 한다.
-            raise DomainError(
-                status_code=status.HTTP_502_BAD_GATEWAY, detail="말씀 검색에 실패했어요. 잠시 후 다시 시도해 주세요"
-            ) from exc
-
-        candidates = filter_results(results, min_len=min_len, max_len=max_len, limit=limit)
-        return DailyReadingCandidateResponse(
-            query=text,
-            candidates=[DailyReadingCandidate(**c) for c in candidates],
         )

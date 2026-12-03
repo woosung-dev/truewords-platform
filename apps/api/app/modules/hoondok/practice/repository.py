@@ -25,18 +25,6 @@ class DailyReadingRepository:
         )
         return result.scalar_one_or_none()
 
-    async def get_by_id(self, reading_id: uuid.UUID) -> DailyReading | None:
-        return await self.session.get(DailyReading, reading_id)
-
-    async def list_range(self, start: date, end: date) -> list[DailyReading]:
-        """[start, end] 양끝 포함, 날짜 오름차순. 편성 없는 날은 행이 없다 — 빈 날 표시는 화면이 한다."""
-        result = await self.session.execute(
-            select(DailyReading)
-            .where(DailyReading.reading_date >= start, DailyReading.reading_date <= end)
-            .order_by(DailyReading.reading_date)
-        )
-        return list(result.scalars().all())
-
     async def list_scheduled_dates(self, start: date, end: date) -> set[date]:
         """[start, end] 에서 편성이 살아 있는 날짜(철회 제외). 연속일(API-HD-004)이 빈 날을 가르는 데 쓴다 — 날짜 열만 읽는다."""
         result = await self.session.execute(

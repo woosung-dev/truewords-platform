@@ -3,7 +3,10 @@ import type { NextConfig } from "next";
 
 // rewrites/redirects는 빌드 시 고정된다. 운영 이미지는 각 origin을 build ARG로 받는다.
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const WEB_ORIGIN = process.env.NEXT_PUBLIC_WEB_URL || "http://localhost:3000";
+// 기본값은 src/lib/origins.ts 와 같다(운영 빌드는 현재 서비스 중인 사용자 웹 주소, 개발은 localhost).
+const WEB_ORIGIN =
+  process.env.NEXT_PUBLIC_WEB_URL?.trim().replace(/\/+$/, "") ||
+  (process.env.NODE_ENV === "production" ? "https://truewords.woosung.dev" : "http://localhost:3000");
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],

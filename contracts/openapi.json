@@ -2811,497 +2811,6 @@
         "title": "DailyModeCount",
         "type": "object"
       },
-      "DailyReadingAdminCreate": {
-        "description": "POST 본문. ENT-HD-002 전 컬럼(id·타임스탬프 제외). 하루 1건은 unique 가 지킨다(409).",
-        "properties": {
-          "authority_grade": {
-            "enum": [
-              "O1",
-              "O2",
-              "O3",
-              "O4",
-              "O5",
-              "R"
-            ],
-            "title": "Authority Grade",
-            "type": "string"
-          },
-          "body": {
-            "minLength": 1,
-            "title": "Body",
-            "type": "string"
-          },
-          "chunk_id": {
-            "anyOf": [
-              {
-                "maxLength": 128,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chunk Id"
-          },
-          "edition": {
-            "anyOf": [
-              {
-                "maxLength": 120,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Edition"
-          },
-          "estimated_minutes": {
-            "default": 3,
-            "maximum": 60.0,
-            "minimum": 1.0,
-            "title": "Estimated Minutes",
-            "type": "integer"
-          },
-          "reading_date": {
-            "format": "date",
-            "title": "Reading Date",
-            "type": "string"
-          },
-          "review_status": {
-            "default": "unverified",
-            "enum": [
-              "reviewed",
-              "unverified",
-              "withdrawn"
-            ],
-            "title": "Review Status",
-            "type": "string"
-          },
-          "source_note": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Note"
-          },
-          "speaker": {
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "Speaker",
-            "type": "string"
-          },
-          "spoken_on": {
-            "anyOf": [
-              {
-                "maxLength": 32,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Spoken On"
-          },
-          "title": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          },
-          "work_title": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Work Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "reading_date",
-          "title",
-          "body",
-          "speaker",
-          "work_title",
-          "authority_grade"
-        ],
-        "title": "DailyReadingAdminCreate",
-        "type": "object"
-      },
-      "DailyReadingAdminResponse": {
-        "description": "관리자 응답 — 공개 스키마와 달리 source_note·chunk_id·타임스탬프를 포함한다.",
-        "properties": {
-          "authority_grade": {
-            "enum": [
-              "O1",
-              "O2",
-              "O3",
-              "O4",
-              "O5",
-              "R"
-            ],
-            "title": "Authority Grade",
-            "type": "string"
-          },
-          "body": {
-            "title": "Body",
-            "type": "string"
-          },
-          "chunk_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chunk Id"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "edition": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Edition"
-          },
-          "estimated_minutes": {
-            "title": "Estimated Minutes",
-            "type": "integer"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "reading_date": {
-            "format": "date",
-            "title": "Reading Date",
-            "type": "string"
-          },
-          "review_status": {
-            "enum": [
-              "reviewed",
-              "unverified",
-              "withdrawn"
-            ],
-            "title": "Review Status",
-            "type": "string"
-          },
-          "source_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Note"
-          },
-          "speaker": {
-            "title": "Speaker",
-            "type": "string"
-          },
-          "spoken_on": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Spoken On"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          },
-          "work_title": {
-            "title": "Work Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "reading_date",
-          "title",
-          "body",
-          "speaker",
-          "spoken_on",
-          "work_title",
-          "edition",
-          "authority_grade",
-          "review_status",
-          "source_note",
-          "chunk_id",
-          "estimated_minutes",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "DailyReadingAdminResponse",
-        "type": "object"
-      },
-      "DailyReadingAdminUpdate": {
-        "description": "PUT 본문. 보낸 필드만 바꾼다(exclude_unset). `review_status=withdrawn` 이 철회 수단이며 DELETE 는 없다.",
-        "properties": {
-          "authority_grade": {
-            "anyOf": [
-              {
-                "enum": [
-                  "O1",
-                  "O2",
-                  "O3",
-                  "O4",
-                  "O5",
-                  "R"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Authority Grade"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body"
-          },
-          "chunk_id": {
-            "anyOf": [
-              {
-                "maxLength": 128,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chunk Id"
-          },
-          "edition": {
-            "anyOf": [
-              {
-                "maxLength": 120,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Edition"
-          },
-          "estimated_minutes": {
-            "anyOf": [
-              {
-                "maximum": 60.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Estimated Minutes"
-          },
-          "reading_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reading Date"
-          },
-          "review_status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "reviewed",
-                  "unverified",
-                  "withdrawn"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Status"
-          },
-          "source_note": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Note"
-          },
-          "speaker": {
-            "anyOf": [
-              {
-                "maxLength": 64,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Speaker"
-          },
-          "spoken_on": {
-            "anyOf": [
-              {
-                "maxLength": 32,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Spoken On"
-          },
-          "title": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
-          },
-          "work_title": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Work Title"
-          }
-        },
-        "title": "DailyReadingAdminUpdate",
-        "type": "object"
-      },
-      "DailyReadingCandidate": {
-        "description": "편성 후보 1건. 편성자가 고르면 폼이 이 값으로 채워진다.",
-        "properties": {
-          "char_count": {
-            "title": "Char Count",
-            "type": "integer"
-          },
-          "chunk_id": {
-            "title": "Chunk Id",
-            "type": "string"
-          },
-          "score": {
-            "title": "Score",
-            "type": "number"
-          },
-          "source": {
-            "title": "Source",
-            "type": "string"
-          },
-          "source_label": {
-            "title": "Source Label",
-            "type": "string"
-          },
-          "suggested_speaker": {
-            "title": "Suggested Speaker",
-            "type": "string"
-          },
-          "suggested_title": {
-            "title": "Suggested Title",
-            "type": "string"
-          },
-          "text": {
-            "title": "Text",
-            "type": "string"
-          },
-          "work_title": {
-            "title": "Work Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "chunk_id",
-          "text",
-          "char_count",
-          "source",
-          "source_label",
-          "work_title",
-          "suggested_title",
-          "suggested_speaker",
-          "score"
-        ],
-        "title": "DailyReadingCandidate",
-        "type": "object"
-      },
-      "DailyReadingCandidateResponse": {
-        "description": "API-HD-012 응답. 조건에 맞는 후보가 없으면 `candidates` 가 빈 배열이다(200).",
-        "properties": {
-          "candidates": {
-            "items": {
-              "$ref": "#/components/schemas/DailyReadingCandidate"
-            },
-            "title": "Candidates",
-            "type": "array"
-          },
-          "query": {
-            "title": "Query",
-            "type": "string"
-          }
-        },
-        "required": [
-          "query",
-          "candidates"
-        ],
-        "title": "DailyReadingCandidateResponse",
-        "type": "object"
-      },
       "DailyReadingPublic": {
         "description": "공개 필드만. source_note·chunk_id·타임스탬프는 내지 않는다.",
         "properties": {
@@ -4289,6 +3798,46 @@
           "items"
         ],
         "title": "HighlightsResponse",
+        "type": "object"
+      },
+      "HoondokTodayStats": {
+        "properties": {
+          "checks": {
+            "$ref": "#/components/schemas/StatsChecks"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/StatsQueue"
+          },
+          "today": {
+            "$ref": "#/components/schemas/StatsMetrics"
+          },
+          "week": {
+            "items": {
+              "$ref": "#/components/schemas/StatsWeekDay"
+            },
+            "title": "Week",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "generated_at",
+          "checks",
+          "week",
+          "queue",
+          "today"
+        ],
+        "title": "HoondokTodayStats",
         "type": "object"
       },
       "InProgressEntry": {
@@ -8595,6 +8144,245 @@
           "duration_ms"
         ],
         "title": "StageSpan",
+        "type": "object"
+      },
+      "StatsAiDailyCheck": {
+        "description": "오늘 사용자에게 AI 훈독이 보이는지. `no_right` 는 공개했지만 권리 기준(허용·전문)을 못 넘어 숨는 경우다.",
+        "properties": {
+          "location_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Label"
+          },
+          "status": {
+            "enum": [
+              "published",
+              "unpublished",
+              "missing",
+              "no_right"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "StatsAiDailyCheck",
+        "type": "object"
+      },
+      "StatsCardCheck": {
+        "properties": {
+          "active_count": {
+            "title": "Active Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pinned",
+              "rotation",
+              "none"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "active_count"
+        ],
+        "title": "StatsCardCheck",
+        "type": "object"
+      },
+      "StatsChecks": {
+        "properties": {
+          "ai_daily": {
+            "$ref": "#/components/schemas/StatsAiDailyCheck"
+          },
+          "card": {
+            "$ref": "#/components/schemas/StatsCardCheck"
+          },
+          "push": {
+            "$ref": "#/components/schemas/StatsPushCheck"
+          }
+        },
+        "required": [
+          "ai_daily",
+          "card",
+          "push"
+        ],
+        "title": "StatsChecks",
+        "type": "object"
+      },
+      "StatsDayPair": {
+        "properties": {
+          "today": {
+            "title": "Today",
+            "type": "integer"
+          },
+          "yesterday": {
+            "title": "Yesterday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "today",
+          "yesterday"
+        ],
+        "title": "StatsDayPair",
+        "type": "object"
+      },
+      "StatsJeongseong": {
+        "properties": {
+          "by_duration": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Duration",
+            "type": "object"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "by_duration"
+        ],
+        "title": "StatsJeongseong",
+        "type": "object"
+      },
+      "StatsMetrics": {
+        "properties": {
+          "ai_questions": {
+            "$ref": "#/components/schemas/StatsDayPair"
+          },
+          "jeongseong": {
+            "$ref": "#/components/schemas/StatsJeongseong"
+          },
+          "read_users": {
+            "$ref": "#/components/schemas/StatsDayPair"
+          }
+        },
+        "required": [
+          "read_users",
+          "ai_questions",
+          "jeongseong"
+        ],
+        "title": "StatsMetrics",
+        "type": "object"
+      },
+      "StatsPushCheck": {
+        "properties": {
+          "enabled_users": {
+            "title": "Enabled Users",
+            "type": "integer"
+          },
+          "failing": {
+            "title": "Failing",
+            "type": "integer"
+          },
+          "sent_today": {
+            "title": "Sent Today",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sent_today",
+          "failing",
+          "enabled_users"
+        ],
+        "title": "StatsPushCheck",
+        "type": "object"
+      },
+      "StatsQueue": {
+        "properties": {
+          "ai_daily_failed": {
+            "title": "Ai Daily Failed",
+            "type": "integer"
+          },
+          "ai_daily_unpublished": {
+            "title": "Ai Daily Unpublished",
+            "type": "integer"
+          },
+          "ingest_failed": {
+            "title": "Ingest Failed",
+            "type": "integer"
+          },
+          "questions_pending": {
+            "title": "Questions Pending",
+            "type": "integer"
+          },
+          "rights_pending": {
+            "title": "Rights Pending",
+            "type": "integer"
+          },
+          "summaries_in_review": {
+            "title": "Summaries In Review",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ai_daily_failed",
+          "ai_daily_unpublished",
+          "questions_pending",
+          "summaries_in_review",
+          "rights_pending",
+          "ingest_failed"
+        ],
+        "title": "StatsQueue",
+        "type": "object"
+      },
+      "StatsWeekDay": {
+        "properties": {
+          "ai_daily": {
+            "enum": [
+              "ready",
+              "draft",
+              "empty"
+            ],
+            "title": "Ai Daily",
+            "type": "string"
+          },
+          "card": {
+            "enum": [
+              "pinned",
+              "rotation",
+              "none"
+            ],
+            "title": "Card",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "ai_daily",
+          "card"
+        ],
+        "title": "StatsWeekDay",
         "type": "object"
       },
       "SummaryActionInput": {
@@ -14257,326 +14045,6 @@
         ]
       }
     },
-    "/admin/hoondok/daily-readings": {
-      "get": {
-        "description": "API-HD-006 편성 목록. 날짜 오름차순, 편성 없는 날은 행이 없다. 422 종료일 < 시작일 또는 366일 초과.",
-        "operationId": "list_daily_readings_admin_hoondok_daily_readings_get",
-        "parameters": [
-          {
-            "description": "시작일(KST). 기본 오늘",
-            "in": "query",
-            "name": "from",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "시작일(KST). 기본 오늘",
-              "title": "From"
-            }
-          },
-          {
-            "description": "종료일(포함). 기본 시작일 +14일",
-            "in": "query",
-            "name": "to",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "종료일(포함). 기본 시작일 +14일",
-              "title": "To"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/DailyReadingAdminResponse"
-                  },
-                  "title": "Response List Daily Readings Admin Hoondok Daily Readings Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "List Daily Readings",
-        "tags": [
-          "admin-hoondok"
-        ]
-      },
-      "post": {
-        "description": "API-HD-007 편성 등록. 201 · 409 같은 날짜 · 422 검증.",
-        "operationId": "create_daily_reading_admin_hoondok_daily_readings_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DailyReadingAdminCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DailyReadingAdminResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create Daily Reading",
-        "tags": [
-          "admin-hoondok"
-        ]
-      }
-    },
-    "/admin/hoondok/daily-readings/candidates": {
-      "get": {
-        "description": "API-HD-012 편성 후보 검색(추출형).\n\n말씀 코퍼스에서 **원문 그대로** 후보를 찾아 준다. 생성 LLM 을 부르지 않으므로\n돌아오는 본문은 편집되지 않은 청크이고 `chunk_id` 로 원문까지 역추적된다.\n조건에 맞는 후보가 없어도 200 · 빈 배열이다. 422 검색어 없음·길이 역전 · 502 검색 실패.",
-        "operationId": "search_daily_reading_candidates_admin_hoondok_daily_readings_candidates_get",
-        "parameters": [
-          {
-            "description": "주제·키워드",
-            "in": "query",
-            "name": "q",
-            "required": true,
-            "schema": {
-              "description": "주제·키워드",
-              "maxLength": 200,
-              "minLength": 1,
-              "title": "Q",
-              "type": "string"
-            }
-          },
-          {
-            "description": "코퍼스 카테고리 키(L/M/N/O/B/P/Q). 생략 시 전체",
-            "in": "query",
-            "name": "sources",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "코퍼스 카테고리 키(L/M/N/O/B/P/Q). 생략 시 전체",
-              "title": "Sources"
-            }
-          },
-          {
-            "description": "본문 최소 글자 수",
-            "in": "query",
-            "name": "min_len",
-            "required": false,
-            "schema": {
-              "default": 50,
-              "description": "본문 최소 글자 수",
-              "maximum": 2000,
-              "minimum": 1,
-              "title": "Min Len",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "본문 최대 글자 수",
-            "in": "query",
-            "name": "max_len",
-            "required": false,
-            "schema": {
-              "default": 300,
-              "description": "본문 최대 글자 수",
-              "maximum": 2000,
-              "minimum": 1,
-              "title": "Max Len",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 12,
-              "maximum": 30,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DailyReadingCandidateResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Search Daily Reading Candidates",
-        "tags": [
-          "admin-hoondok"
-        ]
-      }
-    },
-    "/admin/hoondok/daily-readings/{reading_id}": {
-      "get": {
-        "description": "API-HD-006 편성 단건. 404 없음.",
-        "operationId": "get_daily_reading_admin_hoondok_daily_readings__reading_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "reading_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Reading Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DailyReadingAdminResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Daily Reading",
-        "tags": [
-          "admin-hoondok"
-        ]
-      },
-      "put": {
-        "description": "API-HD-008 편성 수정(보낸 필드만). `review_status=withdrawn` 이 철회. 404 없음 · 409 날짜 충돌.",
-        "operationId": "update_daily_reading_admin_hoondok_daily_readings__reading_id__put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "reading_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Reading Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DailyReadingAdminUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DailyReadingAdminResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update Daily Reading",
-        "tags": [
-          "admin-hoondok"
-        ]
-      }
-    },
     "/admin/hoondok/questions": {
       "get": {
         "description": "검수 목록. 기본 oldest(신청 오래된 순), newest(신청 최신순), popular(인기도 → 신청 최신순). `status=pending` 이 검수 대기열이다.",
@@ -15249,6 +14717,28 @@
         "summary": "Source Passages",
         "tags": [
           "admin-hoondok-sources"
+        ]
+      }
+    },
+    "/admin/hoondok/stats/today": {
+      "get": {
+        "description": "API-HD-073 오늘 송출 점검·7일 콘텐츠 띠·처리 대기·오늘 지표. 개수만 담는다.",
+        "operationId": "get_today_stats_admin_hoondok_stats_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoondokTodayStats"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Today Stats",
+        "tags": [
+          "admin-hoondok"
         ]
       }
     },

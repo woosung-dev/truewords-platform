@@ -22,7 +22,7 @@ E2E_API_ORIGIN=http://127.0.0.1:18000 \
 pnpm test:e2e
 ```
 
-`admin-flow`는 기존 관리자 편집·권한 시나리오, `data-source-delete`는 삭제 확인 UI(데이터 API mock), `hoondok-curation`은 훈독 편성 화면(admin 에서 오늘 편성 제목 수정 → web 루트 `/` 홈 노출 → 원복, 시드 `seed_daily_readings.py`의 오늘 행이 전제), `split-apps`는 origin 이동·호스트별 쿠키·alias·CSRF·계정 간 대화 기록 격리를 API 경로로 검증한다. 시연 챗 웹 화면은 삭제했고(`DEC-PWA-026`) 웹 화면 시나리오는 `hoondok*` 스펙이 맡는다.
+`admin-flow`는 기존 관리자 편집·권한 시나리오, `data-source-delete`는 삭제 확인 UI(데이터 API mock), `split-apps`는 origin 이동·호스트별 쿠키·alias·CSRF·계정 간 대화 기록 격리를 API 경로로 검증한다. 시연 챗 웹 화면은 삭제했고(`DEC-PWA-026`) 웹 화면 시나리오는 `hoondok*` 스펙이 맡는다.
 
 ## 앱별 UI·테마 회귀
 
