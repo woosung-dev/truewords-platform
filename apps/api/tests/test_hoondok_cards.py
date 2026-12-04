@@ -18,7 +18,7 @@ from app.modules.admin.service import AdminService
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardAdminService, CardService, pick_today_card
 from app.modules.hoondok.dependencies import get_card_admin_service, get_card_service
-from app.modules.hoondok.models import CardReceipt, WordCard
+from app.modules.hoondok.models import CardReceipt, ContentRight, WordCard
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository
 from app.modules.identity.models import User
 from app.modules.identity.repository import UserRepository
@@ -96,7 +96,7 @@ async def ctx():
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
-            tables=[User.__table__, WordCard.__table__, CardReceipt.__table__, AdminAuditLog.__table__],
+            tables=[User.__table__, WordCard.__table__, CardReceipt.__table__, AdminAuditLog.__table__, ContentRight.__table__],  # pyright: ignore[reportAttributeAccessIssue]
         )
     session = AsyncSession(engine, expire_on_commit=False)
     repo = CardRepository(session)
@@ -127,7 +127,7 @@ async def ctx():
         await engine.dispose()
 
 
-async def add(client: TestClient, *cards: WordCard) -> None:
+async def add(client: TestClient, *cards: SQLModel) -> None:
     session: AsyncSession = client.session  # type: ignore[attr-defined]
     session.add_all(cards)
     await session.commit()
@@ -155,6 +155,30 @@ async def test_today_returns_pinned_card_with_source_link_fields(ctx: TestClient
     assert card["id"] == str(uuid.UUID(int=2))
     assert {card["volume"], card["chunk_id"], card["chunk_index"]} == {"천성경.pdf", "chunk-2", 2}
     assert "status" not in card and "pinned_on" not in card  # 공개 응답에 운영 필드 없음
+
+
+@pytest.mark.asyncio
+async def test_can_read_full_text_follows_reader_rights(ctx: TestClient):
+    # 원문 화면(ReaderContent.allowed)과 같은 기준이라야 "책에 다시 꽂기"가 404 로 끝나지 않는다.
+    locked = make_card(2)
+    locked.volume = "검색만.pdf"
+    withdrawn = make_card(3)
+    withdrawn.volume = "철회.pdf"
+    await add(
+        ctx,
+        make_card(1),
+        locked,
+        withdrawn,
+        ContentRight(volume="천성경.pdf", status="allowed", scope_full_text=True, work_title="천성경"),
+        ContentRight(volume="검색만.pdf", status="allowed", scope_search=True, work_title="검색만"),
+        ContentRight(volume="철회.pdf", status="withdrawn", scope_full_text=True, work_title="철회"),
+    )
+    items = {c["id"]: c["can_read_full_text"] for c in ctx.get("/hoondok/cards").json()["items"]}
+    assert items == {str(uuid.UUID(int=1)): True, str(uuid.UUID(int=2)): False, str(uuid.UUID(int=3)): False}
+    assert ctx.get(f"/hoondok/cards/{uuid.UUID(int=2)}").json()["can_read_full_text"] is False
+    await login(ctx)
+    received = ctx.post(f"/hoondok/me/cards/{uuid.UUID(int=1)}/receive", headers=XHR).json()
+    assert received["card"]["can_read_full_text"] is True
 
 
 @pytest.mark.asyncio

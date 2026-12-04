@@ -25,7 +25,10 @@ function excerpt(text: string, limit = 60): string {
   return chars.length > limit ? `${chars.slice(0, limit).join("")}…` : chars.join("");
 }
 
-type FeedCard = Pick<CardPublic, "id" | "text" | "work_title" | "source_label" | "volume" | "chunk_id">;
+type FeedCard = Pick<
+  CardPublic,
+  "id" | "text" | "work_title" | "source_label" | "volume" | "chunk_id" | "can_read_full_text"
+>;
 
 /** 피드 템플릿. 링크는 모두 같은 origin(카카오 앱 "웹 도메인"에 등록된 곳)이어야 카톡이 연다 */
 export function kakaoFeedTemplate(card: FeedCard, look: CardLook, origin: string) {
@@ -43,7 +46,10 @@ export function kakaoFeedTemplate(card: FeedCard, look: CardLook, origin: string
       link: { webUrl: cardUrl, mobileWebUrl: cardUrl },
     },
     buttons: [
-      { title: "원문에서 앞뒤 읽기", link: { webUrl: wordsUrl, mobileWebUrl: wordsUrl } },
+      // 원문이 닫힌 책이면 받은 사람이 404 를 보게 되므로 원문 버튼을 뺀다
+      ...(card.can_read_full_text
+        ? [{ title: "원문에서 앞뒤 읽기", link: { webUrl: wordsUrl, mobileWebUrl: wordsUrl } }]
+        : []),
       { title: "훈독에서 매일 한 장 받기", link: { webUrl: homeUrl, mobileWebUrl: homeUrl } },
     ],
   };

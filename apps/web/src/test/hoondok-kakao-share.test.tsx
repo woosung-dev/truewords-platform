@@ -14,6 +14,7 @@ const CARD: CardPublic = {
   work_title: "천성경",
   source_label: "천성경 제1편 하나님 p.42",
   topic: "용서",
+  can_read_full_text: true,
 };
 
 function wrap(children: ReactNode) {
@@ -67,6 +68,16 @@ describe("카카오 피드 템플릿", () => {
     expect(template.content.link.mobileWebUrl).toBe(`https://truewords.woosung.dev/c/${CARD.id}`);
     expect(template.buttons.map((button) => button.title)).toEqual(["원문에서 앞뒤 읽기", "훈독에서 매일 한 장 받기"]);
     expect(template.buttons[0].link.webUrl).toMatch(/^https:\/\/truewords\.woosung\.dev\/.+card=11111111/);
+  });
+
+  it("원문이 닫힌 책이면 원문 버튼을 빼서 받은 사람이 404 를 보지 않는다", async () => {
+    const { kakaoFeedTemplate } = await import("@/features/hoondok/cards/kakao");
+    const template = kakaoFeedTemplate(
+      { ...CARD, can_read_full_text: false },
+      { format: "feed", bg: "orchard", src: "book" },
+      "https://truewords.woosung.dev",
+    );
+    expect(template.buttons.map((button) => button.title)).toEqual(["훈독에서 매일 한 장 받기"]);
   });
 });
 

@@ -7,7 +7,7 @@ from sqlalchemy import delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
-from app.modules.hoondok.models import CardReceipt, WordCard
+from app.modules.hoondok.models import CardReceipt, ContentRight, WordCard
 
 
 class CardRepository:
@@ -54,6 +54,19 @@ class CardRepository:
             raise
         await self.session.refresh(card)
         return card
+
+    async def readable_volumes(self, volumes: set[str]) -> set[str]:
+        """원문을 열 수 있는 권. 원문 화면(ReaderContent.allowed)과 같은 기준: allowed + scope_full_text."""
+        if not volumes:
+            return set()
+        result = await self.session.execute(
+            select(ContentRight.volume).where(
+                ContentRight.volume.in_(volumes),  # pyright: ignore[reportAttributeAccessIssue]
+                ContentRight.status == "allowed",
+                ContentRight.scope_full_text == True,  # noqa: E712
+            )
+        )
+        return set(result.scalars().all())
 
     # --- 나의 책갈피 (ENT-HD-020) --------------------------------------------
 

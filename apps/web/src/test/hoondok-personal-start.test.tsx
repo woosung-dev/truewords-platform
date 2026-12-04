@@ -25,6 +25,7 @@ const FAMILY_CARD: CardPublic = {
   work_title: "천성경",
   source_label: "천성경 제1편 3장 10",
   topic: "부부, 가정",
+  can_read_full_text: true,
 };
 const TODAY_CARD: CardPublic = { ...FAMILY_CARD, id: "today-card", topic: "사랑", source_label: "천성경 제1편 3장 2" };
 

@@ -61,6 +61,7 @@ const CARD: CardPublic = {
   work_title: "천성경",
   source_label: "천성경 제1편 하나님 p.42",
   topic: "용서",
+  can_read_full_text: true,
 };
 
 afterEach(() => {
@@ -431,6 +432,24 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     render(wrap(<HomeBookmarkBoard card={CARD} dateLabel="9월 28일 월요일" serverSlot="day" />));
     expect(await screen.findByRole("link", { name: /책에 다시 꽂기/ })).toHaveAttribute("href", cardWordsHref(CARD));
     expect(screen.queryByRole("button", { name: "오늘의 책갈피 꺼내기" })).toBeNull();
+  });
+
+  it("홈 오늘의 책갈피: 원문이 닫힌 책이면 책에 다시 꽂기를 두지 않는다", async () => {
+    const locked = { ...CARD, can_read_full_text: false };
+    writeLocalReceipt({ date: TODAY, cardId: locked.id });
+    const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
+    render(wrap(<HomeBookmarkBoard card={locked} dateLabel="9월 28일 월요일" serverSlot="day" />));
+    expect(await screen.findByText(locked.text)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /책에 다시 꽂기/ })).toBeNull();
+  });
+
+  it("책갈피 화면: 원문이 닫힌 책이면 책에 다시 꽂기 버튼이 없다", async () => {
+    const locked = { ...CARD, can_read_full_text: false };
+    const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
+    const { container } = render(wrap(<BookmarkScreen card={locked} today={TODAY} />));
+    await waitFor(() => expect(container.querySelector(".bmk--read")).not.toBeNull());
+    expect(screen.queryByRole("button", { name: /책에 다시 꽂기/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "건네기" })).toBeInTheDocument();
   });
 
   it("홈 오늘의 책갈피(로그인): 받은 장수는 서버 값이고, 꺼내면 서버에 받은 기록을 남긴다", async () => {

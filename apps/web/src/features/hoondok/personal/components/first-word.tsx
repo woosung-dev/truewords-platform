@@ -38,9 +38,11 @@ function WordCard({ card }: { card: CardPublic }) {
       </div>
       <p className="scripture">{card.text}</p>
       <div className="onb-word__acts">
-        <Link className="btn btn-primary" href={cardWordsHref(card)}>
-          이 단락 읽기
-        </Link>
+        {card.can_read_full_text && (
+          <Link className="btn btn-primary" href={cardWordsHref(card)}>
+            이 단락 읽기
+          </Link>
+        )}
         {canListen && (
           <button
             type="button"
