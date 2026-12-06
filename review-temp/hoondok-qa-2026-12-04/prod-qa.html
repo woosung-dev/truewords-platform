@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘의 훈독 운영 QA</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#1b1a18,#ecebe8);--mut:light-dark(#5d5a55,#a9a59f);--line:light-dark(#e4e1dc,#2e2c29);--soft:light-dark(#faf7f2,#1b1a18);--gold:#d99a1e;--red:light-dark(#c62828,#ff6b6b);--org:light-dark(#c85419,#f08a4b);--ok:light-dark(#2e7d32,#66bb6a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.6vw,46px)}
+h2{font-size:24px;margin-bottom:14px}
+h3{font-size:17px}
+p{margin:0 0 10px;max-width:70ch}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{background:var(--soft);border-bottom:1px solid var(--line)}
+.meta{color:var(--mut);font-size:14px;margin-top:10px}
+.lead{font-size:18px;margin-top:18px;max-width:62ch}
+.tally{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;background:var(--bg);white-space:nowrap}
+.chip b{font-size:16px}
+.p0{color:var(--red)}.p1{color:var(--org)}
+.verd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;margin-bottom:8px}
+.t-ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.t-warn{background:color-mix(in srgb,var(--gold) 20%,transparent);color:light-dark(#8a5a00,#f2c35a)}
+.t-bad{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.card ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+.flow{display:flex;flex-wrap:wrap;margin-top:8px;align-items:stretch}
+.st{flex:1 1 140px;position:relative;padding:14px 12px 14px 0}
+.st .dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;margin-bottom:8px}
+.st::before{content:"";position:absolute;left:34px;right:0;top:31px;height:3px;background:var(--line)}
+.st:last-child::before{display:none}
+.st.ok .dot{background:var(--gold)}
+.st.bad .dot{background:var(--red)}
+.st.bad::before{background:repeating-linear-gradient(90deg,var(--red) 0 6px,transparent 6px 12px)}
+.st b{display:block;font-size:15px}
+.st span{font-size:13.5px;color:var(--mut);display:block}
+.branch{margin-top:12px;padding:12px 16px;border-left:4px solid var(--red);background:color-mix(in srgb,var(--red) 7%,transparent);font-size:15px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13.5px;color:var(--mut);font-weight:600}
+td.sev{white-space:nowrap;font-weight:700}
+code{font-size:13.5px;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+.per{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.per .card p{font-size:15px}
+.quote{color:var(--mut);border-left:3px solid var(--gold);padding-left:10px;margin:8px 0}
+.tree{font-size:15px;line-height:1.8}
+.small{font-size:14px;color:var(--mut)}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+@media(max-width:760px){.verd,.cols,.per{grid-template-columns:minmax(0,1fr)}.st{flex-basis:45%}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>로그인 상태에서는 별이 켜진다. 로그아웃에서 시작하면 오늘 기록이 사라진다.</h1>
+<p class="meta">오늘의 훈독 운영 QA · 2026-12-04(금) 10:45~11:20 KST · 운영 truewords.woosung.dev / truewords-admin.woosung.dev · Playwright · 계정 3개(관리자, 사용자 A 기존, 사용자 B 신규)</p>
+<p class="lead">세 항목 모두 기본 동작은 한다. 다만 기존 계정 사용자가 로그아웃 상태로 훈독을 마치고 로그인하면 오늘 기록이 넘어오지 않고(P0), 연속일은 편성이 비어 있어 절대 끊기지 않는다(P1).</p>
+<div class="tally">
+<span class="chip"><b class="p0">1</b> P0 · 약속한 기록이 사라짐</span>
+<span class="chip"><b class="p1">5</b> P1 · 숫자 오류·막히는 버튼</span>
+<span class="chip"><b>14</b> P2 · 문구·글씨·화면 지연</span>
+<span class="chip">콘솔 에러 <b>0</b></span>
+</div>
+<div class="verd">
+<div class="card"><span class="tag t-warn">조건부 통과</span><h3>1. 오늘의 실천</h3>
+<ul><li>카드 3장 노출: 네 단계 훈독 · 말씀 읽기 · 기도하기(준비 중)</li><li>네 단계 훈독·짧게 하기 모두 끝까지 진행, 로그인 상태 <code>meditate</code> 201</li><li>카드 오른쪽 '완료' 동그라미가 눌리지 않고 안내도 없음(P1)</li></ul></div>
+<div class="card"><span class="tag t-warn">조건부 통과</span><h3>2. 오늘의 말씀 편성</h3>
+<ul><li>편성 화면은 #476에서 삭제됨. 실제 경로는 관리자 AI 훈독 공개</li><li>'이 날짜에 공개' → 대시보드·사용자 홈에 즉시 반영</li><li>12/5~12/10 전부 '채우기' → 내일부터 훈독 카드가 다시 사라짐</li><li><code>/read</code>는 빈 날 안내 2개가 겹쳐 보임(P2)</li></ul></div>
+<div class="card"><span class="tag t-bad">실패 포함</span><h3>3. 이번 주 별 출석</h3>
+<ul><li>로그인 상태 read·study·meditate 중 하나 → 금요일 금색 별, 중복은 409</li><li>로그아웃 완료 → 기존 계정 로그인: 소급 안 됨(P0)</li><li>연속일이 끊기지 않음, 대시보드 '훈독 완료' 0(P1)</li></ul></div>
+</div>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>가장 중요한 흐름: 로그아웃 → 훈독 → 로그인 → 별</h2>
+<div class="flow">
+<div class="st ok"><div class="dot">1</div><b>홈</b><span>이번 주 별 7칸, 금요일 '오늘'</span></div>
+<div class="st ok"><div class="dot">2</div><b>오늘의 실천</b><span>네 단계 훈독 카드 · 약 7분</span></div>
+<div class="st ok"><div class="dot">3</div><b>새김·발견·적용·기도</b><span>밑줄·선택·기도 모두 동작</span></div>
+<div class="st ok"><div class="dot">4</div><b>훈독 마치기</b><span>로그인 시트, pending 키 저장</span></div>
+<div class="st bad"><div class="dot">5</div><b>구글 로그인</b><span>기존 계정이면 기기 저장소 비움</span></div>
+<div class="st bad"><div class="dot">6</div><b>홈 별</b><span>빈 별, POST 요청 없음</span></div>
+</div>
+<p class="branch"><b>원인:</b> <code>apps/web/src/features/identity/device-owner.ts</code>의 <code>claimDeviceForUser</code>가 주인 표시 없는 기기에 기존 계정이 로그인하면 <code>hoondok:</code> 키를 모두 지운다. 이때 <code>hoondok:pending:meditate</code>와 네 단계 진행 상태가 함께 사라진다. 신규 가입(B)만 보존된다. 기존 테스트에 "새 기기 + 기존 계정 + pending" 경우가 없다.</p>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap">
+<h2>지금 고쳐야 할 것</h2>
+<div class="scroll"><table>
+<thead><tr><th>등급</th><th>문제</th><th>재현</th><th>원인·근거</th></tr></thead>
+<tbody>
+<tr><td class="sev p0">P0</td><td>로그아웃 상태로 마친 훈독이 로그인 후 소급되지 않음</td><td>로그아웃 → 네 단계 훈독 → 마치기 → 로그인하고 기록 → 기존 구글 계정</td><td><code>device-owner.ts</code> claimDeviceForUser가 pending까지 삭제</td></tr>
+<tr><td class="sev p1">P1</td><td>연속일이 끊기지 않음 (A: 월~목 기록 없음인데 연속 3→4일)</td><td>며칠 비우고 오늘 하나 완료</td><td><code>practice/service.py</code> <code>_unscheduled_days</code>가 편성 없는 날을 skip으로 처리, 운영 편성이 비어 모든 날이 skip</td></tr>
+<tr><td class="sev p1">P1</td><td>관리자 대시보드 '훈독 완료'가 0으로 남음</td><td>A meditate 201 직후 대시보드 확인</td><td>대시보드는 <code>read</code>만 셈, 별 기준은 read·study·meditate</td></tr>
+<tr><td class="sev p1">P1</td><td>온보딩 맨 위 노란 '카카오로 계속하기'가 눌리지 않음</td><td>로그인 시트 → 온보딩</td><td>disabled · 준비 중인데 가장 크고 눈에 띔. 카톡 사용자가 멈춤</td></tr>
+<tr><td class="sev p1">P1</td><td>홈 카드의 '완료' 동그라미가 눌리지 않고 반응 없음</td><td>오늘의 실천 오른쪽 원 누름</td><td><code>button[disabled]</code> 30×30px</td></tr>
+<tr><td class="sev p1">P1</td><td>로그인 시트의 이유 설명 글씨가 작음</td><td>훈독 마치기 → 시트</td><td>"로그인하면 이번 주 별에 오늘이 채워져요." 12.5px 회색</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>다음에 다듬을 것 (P2)</h2>
+<div class="cols">
+<div><h3>사용자 화면</h3><ul>
+<li>홈 첫 렌더에 별·연속일·이름·책갈피가 비어 있다가 3~8초 뒤 채워짐. 방금 한 기록이 안 된 줄 알 수 있음</li>
+<li><code>/read</code> 빈 날: "정성 말씀을 찾지 못했어요" + "정해진 말씀이 없어요" 두 문장 겹침</li>
+<li>하단 설치 배너가 오늘의 실천 일부를 가림</li>
+<li>'기도했어요'와 '훈독 마치기' 중 무엇이 완료인지 헷갈림</li>
+<li>2단계 질문이 첫 화면 밖, 고르지 않아도 안내 없이 넘어감</li>
+<li>하단 탭·온보딩 안내 11px, 상단 아이콘 4개에 글자 없음('관리' 이름 모호)</li>
+<li>적용 선택지가 학생·직장인 기준("등굣길·출근길")</li>
+<li>홈은 "7분·별", 온보딩은 "3분·연속일"로 말이 다름</li>
+<li>온보딩 '뒤로'가 returnTo가 아닌 홈으로 감</li>
+<li>로그아웃인데 "서버에는 마쳤다는 사실만 보내요" 안내</li>
+<li>원문 소제목이 문장 버튼으로 잡히고 "믿음․소망"이 "믿음.소망"으로 보임</li>
+</ul></div>
+<div><h3>관리자 화면</h3><ul>
+<li>'이 날짜에 공개'가 확인 단계 없이 즉시 운영 공개</li>
+<li>AI 훈독 목록의 날짜가 생성일인지 공개일인지 라벨 없음, 준비됨 글의 예정 공개일이 안 보임</li>
+<li>7일 띠가 비어도 경고 없이 '채우기' 링크만 — 내일 공백 위험이 묻힘</li>
+</ul>
+<h3 style="margin-top:18px">정상 확인</h3><ul>
+<li>375px 가로 스크롤 없음, 32px 미만 터치 대상 없음</li>
+<li>금요일 <code>aria-current="date"</code>, <code>aria-label</code>에 완료 여부 포함</li>
+<li>중복 완료 409를 화면이 완료로 처리, 같은 날 study 추가해도 연속일 유지</li>
+<li><code>/path</code>(7일 정성) 404는 플래그 off라 의도된 동작</li>
+</ul></div>
+</div>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap">
+<h2>페르소나별 소감</h2>
+<div class="per">
+<div class="card"><span class="tag t-bad">이탈</span><h3>부족한 사용자 · 60대, 앱 낯섦 (로그아웃 → A)</h3>
+<p class="quote">"동그라미 눌렀는데 아무 일도 안 생겨. 고장났나?" · "카카오가 제일 크게 있는데 안 눌려. 구글 비밀번호는 아들이 알 텐데."</p>
+<p>문장에 밑줄 긋기는 재미있어 했다. 완료 버튼이 두 개라 헷갈리고, 로그인 앞에서 멈춘다. 로그인까지 가도 기록이 사라진다(P0).</p></div>
+<div class="card"><span class="tag t-ok">통과</span><h3>보통 사용자 · 신규 가입 (B)</h3>
+<p class="quote">"질문 세 개 답하니 나를 위해 고른 첫 말씀이 나오네. 왜 골랐는지도 알려줘서 좋다."</p>
+<p>첫 말씀 → 이 단락 읽기 → "오늘 말씀 읽음으로 기록"(study 201) → 금요일 금색 별, 연속 1일. 가장 매끄러운 흐름이었다.</p></div>
+<div class="card"><span class="tag t-warn">조건부</span><h3>적극 사용자 · 매일 하는 사람 (A)</h3>
+<p class="quote">"말씀 탭 들어가니 못 찾았다, 정해진 게 없다, 두 번 말하네. 그럼 오늘은 뭘 읽어?"</p>
+<p>중복 완료·추가 완료는 정확하게 처리됐다. 하지만 며칠 쉬어도 연속일이 그대로라 숫자를 믿기 어렵다. 내일은 훈독 카드 자체가 없을 수 있다.</p></div>
+<div class="card"><span class="tag t-warn">조건부</span><h3>전문 QA</h3>
+<p>기능 계약(201/409, 별 기준, 접근성 속성)은 지켜진다. 문제는 경계 상태: 기기 저장소 초기화 순서, 편성 없는 날의 의미, 대시보드 지표 정의가 서로 다르다. 홈 데이터가 클라이언트에서 늦게 채워져(요청 시작 약 0.6초, 일부 1.4초 이후) 첫 화면에 빈 별이 먼저 보인다.</p></div>
+</div>
+</div></section>
+<hr>
+
+<section class="band"><div class="wrap">
+<h2>사이트 구조</h2>
+<div class="cols">
+<div><h3>사용자 웹 (하단 4탭)</h3><ul class="tree">
+<li><b>오늘 훈독</b> <code>/</code> — 이번 주 별 · 오늘의 책갈피 · 오늘의 실천 3장 · 정성 기간
+<ul><li><code>/meditate</code> 네 단계 훈독(새김·발견·적용·기도), 짧게 하기</li><li><code>/read</code> 오늘 말씀(편성 없으면 이어 읽기·서고 안내)</li><li><code>/bookmark</code> 책갈피 · <code>/notifications</code> 알림</li></ul></li>
+<li><b>AI 질문</b> <code>/ask</code> — 로그인 필수, 하루 5회</li>
+<li><b>말씀</b> <code>/library</code> — 서고, 원문 끝 "읽음으로 기록"</li>
+<li><b>나의 정원</b> <code>/garden</code> — 기록·설정</li>
+<li><code>/onboarding?returnTo=</code> 구글 로그인(카카오 준비 중)</li>
+</ul></div>
+<div><h3>관리자 (홈에 영향 주는 곳)</h3><ul class="tree">
+<li><code>/dashboard</code> 오늘 운영 — AI 훈독 상태, 책갈피 순환, 7일 띠, 처리 대기, 오늘 지표</li>
+<li><code>/hoondok/ai-daily</code> AI 훈독 — 공개일 지정 → 홈 네 단계 훈독 카드</li>
+<li><code>/hoondok/cards</code> 오늘의 책갈피 — 고정 없으면 순환(활성 588장)</li>
+<li>처리 대기: 문서 적재 실패 1, 추천 질문 검수 1, 훈독 권리 확인 617건</li>
+</ul>
+<h3 style="margin-top:14px">별이 켜지는 규칙</h3>
+<p style="font-size:15px">그날(KST) <code>read</code>·<code>study</code>·<code>meditate</code> 중 하나 완료. 홈 방문만으로는 안 켜짐. 기록: <code>POST /hoondok/missions/{kind}/complete</code>(201, 중복 409), 조회: <code>GET /hoondok/me/summary</code>.</p></div>
+</div>
+</div></section>
+
+<section class="band top" style="border-top:1px solid var(--line);border-bottom:0"><div class="wrap">
+<h2>운영에 남은 흔적</h2>
+<ul>
+<li>AI 훈독 "믿음과 소망 끝에 남는 사랑"을 2026-12-04로 공개(승인 받고 실행)</li>
+<li>사용자 A: 12/4 <code>meditate</code>·<code>study</code> 기록 · 사용자 B: 신규 가입, 12/4 <code>study</code> 기록</li>
+</ul>
+<p class="small">QA만 진행했고 코드 변경·커밋은 없다. 스크린샷 29장은 작성자 로컬에만 있다.</p>
+</div></section>
+</body>
+</html>
