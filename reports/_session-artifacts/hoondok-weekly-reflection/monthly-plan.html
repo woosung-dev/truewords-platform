@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이번 달 모은 말씀 다시 기획</title>
+<style>
+/* VOICE: 조용한 묵상 노트, 판단은 짧게
+   IDEA: "만들기"에서 "다시 읽고 하나 고르기"로
+   PICTURE: 실제 훈독 화면 크기의 폰 목업을 안마다 나란히
+   COLOUR: 훈독 토큰(paper·ink·accent) 그대로, 새 색 없음
+   TYPE: 시스템 산세리프, 구절만 명조 계열
+   LAYOUT: 한 열 문서, 안마다 설명 + 폰 2~3대 가로 스크롤 */
+:root{--paper:#fbfaf8;--surface:#fff;--surface-2:#f1efea;--ink:#23211f;--ink-2:#5a5652;--ink-3:#6f6a65;--line:#e5e1da;--accent:#c24721;--accent-soft:#fbe9e1;--on-accent:#fff;--ok:#2f7a4f;--card-paper:#efe9e0;--cover:#d8c2a4;--shadow:0 2px 4px rgba(87,62,40,.08),0 18px 40px rgba(87,62,40,.16)}
+:root[data-theme=dark]{--paper:#1b1a18;--surface:#24221f;--surface-2:#2d2a26;--ink:#efebe5;--ink-2:#c9c3ba;--ink-3:#a39d94;--line:#3a3631;--accent:#e2774f;--accent-soft:#3b2820;--on-accent:#1b1a18;--ok:#6cbf8c;--card-paper:#2f2b26;--cover:#6b5a45;--shadow:0 2px 4px rgba(0,0,0,.3),0 18px 40px rgba(0,0,0,.4)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#1b1a18;--surface:#24221f;--surface-2:#2d2a26;--ink:#efebe5;--ink-2:#c9c3ba;--ink-3:#a39d94;--line:#3a3631;--accent:#e2774f;--accent-soft:#3b2820;--on-accent:#1b1a18;--ok:#6cbf8c;--card-paper:#2f2b26;--cover:#6b5a45;--shadow:0 2px 4px rgba(0,0,0,.3),0 18px 40px rgba(0,0,0,.4)}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 -apple-system,"Apple SD Gothic Neo","Pretendard",sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:28px;line-height:1.25;margin:0 0 8px;letter-spacing:-.02em}h2{font-size:22px;margin:56px 0 6px;letter-spacing:-.01em}
+.lede{color:var(--ink-2);max-width:62ch;margin:0}
+code{overflow-wrap:anywhere;font-size:13px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-top:16px}
+.box ul{margin:6px 0 0;padding-left:20px}.box li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--ink-3);font-weight:600}
+.have{color:var(--ok);font-weight:600}.need{color:var(--accent);font-weight:600}
+.stars{color:var(--accent);letter-spacing:2px;font-size:15px}
+.why{color:var(--ink-2);margin:4px 0 0;max-width:66ch}
+.phones{display:flex;gap:20px;overflow-x:auto;padding:20px 4px 12px;scroll-snap-type:x mandatory}
+.ph{flex:0 0 300px;scroll-snap-align:start}
+.cap{font-size:13px;color:var(--ink-3);margin:10px 2px 0}
+.scr{height:560px;background:var(--paper);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.bar{padding:16px 18px 10px;font-weight:700;font-size:17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.bar small{font-weight:400;color:var(--ink-3);font-size:13px}
+.body{padding:14px 16px;flex:1;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.entry{background:var(--card-paper);border-radius:14px;padding:16px}
+.entry .m{font-size:13px;color:var(--ink-3)}.entry .t{font-size:18px;font-weight:700;margin:2px 0}.entry .s{font-size:14px;color:var(--ink-2)}
+.cta{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:15px;margin-top:12px}
+.ghost{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px solid var(--line);color:var(--ink);font-size:14px;background:var(--surface)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.src{font-size:12px;color:var(--ink-3)}.date{font-size:12px;color:var(--ink-3);float:right}
+.verse{font-family:"Nanum Myeongjo","AppleMyungjo",serif;font-size:15px;line-height:1.75;margin:6px 0 0}
+.ph-line{height:10px;border-radius:5px;background:var(--surface-2);margin:7px 0}
+.mark{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px}
+.mark.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.pick{border:2px solid var(--accent);box-shadow:var(--shadow)}
+.memo{border:1px dashed var(--line);border-radius:10px;padding:10px;font-size:14px;color:var(--ink-3)}
+.badge{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:1px 6px;margin-left:4px;vertical-align:2px}
+.dots{display:flex;gap:6px;justify-content:center}.dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent);width:18px}
+.q{font-size:15px;font-weight:600}.mono{font-variant-numeric:tabular-nums}
+.stat{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mosaic{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.mosaic span{aspect-ratio:1;border-radius:8px;background:var(--cover)}
+.next{background:var(--accent-soft);border-radius:12px;padding:16px 18px;margin-top:40px}
+@media(max-width:480px){h1{font-size:24px}.ph{flex-basis:270px}.scr{height:560px}}
+@media(max-width:600px){table,tbody,tr,td{display:block}tr:first-child{display:none}tr{border-bottom:1px solid var(--line);padding:6px 0}td{border:0;padding:2px 0}}
+</style>
+</head>
+<body>
+<main>
+<h1>"이번 달 모은 말씀" 다시 기획</h1>
+<p class="lede">지금 화면은 카드를 사진 한 장으로 묶는 제작 도구입니다. 모은 말씀을 다시 읽게 만들지 못합니다. 아래 네 안 가운데 A안을 추천합니다.</p>
+
+<h2>지금 화면 진단</h2>
+<div class="box">
+<ul>
+<li><b>하는 일이 "만들기"뿐입니다.</b> 최대 4장을 골라 사진으로 저장·공유합니다. 구절을 다시 읽을 이유가 없습니다.</li>
+<li><b>건네기 카드와 겹칩니다.</b> 카드 한 장 건네기가 이미 있어, 콜라주는 그 사진판의 반복입니다.</li>
+<li><b>받는 사람에게도 약합니다.</b> 구절 4개가 작게 붙은 사진은 한 구절보다 덜 읽힐 것으로 봅니다[판단]. 다시 읽기와 공유를 직접 비교한 자료는 찾지 못했습니다.</li>
+<li><b>장수가 적은 달이 허전합니다.</b> 1장만 있어도 "N장을 한 장에 담아 건네요"가 뜹니다(<code>monthItems.length &gt; 0</code>).</li>
+</ul>
+</div>
+
+<h2>쓸 수 있는 데이터와 새로 필요한 것</h2>
+<div class="box">
+<table>
+<tr><th>화면에 쓰는 것</th><th>지금</th><th>출처</th></tr>
+<tr><td>카드 원문·출처·책 이름</td><td class="have">있음</td><td><code>CardPublic.text · source_label · work_title</code></td></tr>
+<tr><td>받은 날·건넨 날</td><td class="have">있음</td><td><code>CardReceiptItem.received_on · shared_at</code></td></tr>
+<tr><td>원문으로 가기 가능 여부</td><td class="have">있음</td><td><code>can_read_full_text</code> (닫힌 책은 링크 없음)</td></tr>
+<tr><td>"마음에 남음" 표시</td><td class="need">새 저장</td><td>받기 기록에 필드 없음. 기기 저장으로 시작 가능</td></tr>
+<tr><td>이달의 한 구절·한 줄 메모</td><td class="need">새 저장 + API</td><td>로그인은 <code>CardReceipt</code> 새 컬럼, 비로그인은 기기 저장 후 로그인 시트로 연결</td></tr>
+<tr><td>책장 맨 위 "이달의 한 구절" 자리</td><td class="need">확인 필요</td><td>책장은 책별 묶음이라 월 단위 자리가 없음. 새 칸을 둘지 정해야 함</td></tr>
+<tr><td>(B안) 홈 주간 진입·알림 켜기·질문 답</td><td class="need">새 진입점 + 새 저장</td><td>홈 화면 칸·알림 주기 설정 없음. 답 저장은 선택</td></tr>
+<tr><td>(C안) 받은 장수·많이 꺼낸 책·건넨 장수</td><td class="have">있음</td><td><code>received_on · work_title · shared_at</code> 집계</td></tr>
+<tr><td>(D안) 콜라주</td><td class="have">있음</td><td>지금 화면 그대로, 노출 조건만 바꿈</td></tr>
+<tr><td>주제 묶음</td><td class="need">확인 필요</td><td><code>topic</code>은 비어 있을 수 있음. 운영 카드의 채움 비율부터 세야 함</td></tr>
+</table>
+</div>
+
+<h2>A안. 이번 달의 한 구절 <span class="stars">★★★★★</span></h2>
+<p class="why">이번 달 카드를 다시 넘겨 읽고, 마음에 남은 것에 표시하고, 한 구절을 고릅니다. 고른 구절은 책장에 남고, 건네기는 그 한 장만 합니다. 장수가 적어도 성립하고, 사적인 묵상 기록과 맞습니다. 밀리 "나만의 베스트셀러"(직접 한 권 고르기), Readwise 다시 읽기와 같은 구조입니다.</p>
+<div class="phones">
+<div class="ph"><div class="scr"><div class="bar">나의 책갈피</div><div class="body">
+<div class="entry"><div class="m">12월 · 이번 달 받은 말씀 9장</div><div class="t">이달의 한 구절을 골라 볼까요</div><div class="s">다시 읽고, 마음에 남은 하나만 책장에 남겨요</div><div class="cta">다시 읽기 시작</div></div>
+<div class="card"><div class="src">11월의 한 구절</div><div class="ph-line" style="width:94%;margin-top:10px"></div><div class="ph-line" style="width:68%"></div><div class="src" style="margin-top:6px">지난달 고른 카드의 source_label</div></div>
+<div class="src">지난달에 고른 구절이 책장 맨 위에 남습니다.</div>
+</div></div><p class="cap">진입 카드. 월말 일주일과 다음 달 첫 주에만 보입니다.</p></div>
+
+<div class="ph"><div class="scr"><div class="bar">다시 읽기 <small class="mono">3 / 9</small></div><div class="body">
+<div class="dots"><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="card" style="flex:1"><span class="date">12월 3일 받음</span><div class="src">천성경 제1편 하나님 p.42</div>
+<p class="verse">우리가 원수를 대하여 분하고 절통한 마음이 우러날 때마다 하나님은 용서의 눈물을 흘리신다는 것을 알아야 합니다.</p>
+<span class="mark on">♡ 마음에 남음</span><span class="badge">새 저장</span>
+<div class="src" style="margin-top:14px">원문에서 앞뒤 읽기 →</div></div>
+<div class="ghost">다음 카드</div>
+</div></div><p class="cap">한 장씩 넘겨 다시 읽기. 원문 링크는 열린 책에만 보입니다.</p></div>
+
+<div class="ph"><div class="scr"><div class="bar">다시 읽기 <small class="mono">5 / 9</small></div><div class="body">
+<div class="dots"><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="card" style="flex:1"><span class="date">12월 8일 받음</span><div class="src">원문이 닫힌 책의 source_label</div>
+<div class="ph-line" style="width:96%;margin-top:12px"></div><div class="ph-line" style="width:90%"></div><div class="ph-line" style="width:70%"></div>
+<span class="mark">♡ 마음에 남음</span></div>
+<div class="ghost">다음 카드</div>
+</div></div><p class="cap">닫힌 책 카드. 원문 링크 줄이 없습니다. 회색 줄은 실제 카드 원문 자리입니다.</p></div>
+
+<div class="ph"><div class="scr"><div class="bar">하나 고르기 <small>표시한 3장</small></div><div class="body">
+<div class="card pick"><div class="src">천성경 제1편 하나님 p.42</div><p class="verse">…하나님은 용서의 눈물을 흘리신다는 것을 알아야 합니다.</p></div>
+<div class="card"><div class="src">표시한 카드 2</div><div class="ph-line" style="width:88%"></div></div>
+<div class="card"><div class="src">표시한 카드 3</div><div class="ph-line" style="width:76%"></div></div>
+<div class="memo">왜 이 구절이었는지 한 줄 (적지 않아도 돼요) <span class="badge">새 저장</span></div>
+<div class="cta" style="margin-top:auto">이달의 한 구절로 남기기</div>
+</div></div><p class="cap">표시한 카드 중 하나를 고르고 메모는 선택. 하나도 표시 안 했으면 전체에서 고릅니다.</p></div>
+
+<div class="ph"><div class="scr"><div class="bar">나의 책갈피</div><div class="body">
+<div class="entry"><div class="m">12월 · 이번 달 받은 말씀 2장</div><div class="t">이번 달 두 장을 다시 읽어 볼까요</div><div class="s">한 장이어도 그 한 장이 이달의 구절이 돼요</div><div class="cta">다시 읽기</div></div>
+<div class="src">장수 비교나 "더 모아 보세요" 같은 문구는 두지 않습니다.</div>
+</div></div><p class="cap">적게 모은 달. 같은 흐름, 압박 문구 없음.</p></div>
+</div>
+<div class="box"><b>함께 정할 것</b><ul><li>비로그인은 표시·고르기를 이 기기에 저장하고, 고를 때 "로그인하고 기록" 시트를 띄울지</li><li>메모를 넣을지, 1차에는 고르기만 할지(메모를 빼면 새 컬럼 1개로 끝남)</li><li>콜라주는 이 화면으로 대체하고 지울지</li></ul></div>
+
+<h2>B안. 주간 되새김 <span class="stars">★★★★</span></h2>
+<p class="why">일주일에 한 번, 지난 카드 1~3장을 질문 하나와 함께 다시 꺼냅니다. 간격 반복 연구와 가장 맞지만 새 진입점·알림·빈도 설정이 필요해 범위가 큽니다. A안 뒤에 붙이기 좋습니다.</p>
+<div class="phones">
+<div class="ph"><div class="scr"><div class="bar">홈</div><div class="body">
+<div class="entry"><div class="m">일요일 되새김 <span class="badge">새 진입점</span></div><div class="t">이번 주에 받은 3장</div><div class="s">1분이면 다시 읽을 수 있어요</div><div class="cta">펼치기</div></div>
+</div></div><p class="cap">홈에 주 1회 뜨는 카드. 알림은 사용자가 켤 때만.</p></div>
+<div class="ph"><div class="scr"><div class="bar">되새김 <small class="mono">1 / 3</small></div><div class="body">
+<div class="card"><span class="date">12월 3일</span><div class="src">천성경 제1편 하나님 p.42</div><p class="verse">우리가 원수를 대하여 분하고 절통한 마음이 우러날 때마다 하나님은 용서의 눈물을 흘리신다는 것을 알아야 합니다.</p></div>
+<p class="q">이번 주 이 말씀이 떠오른 순간이 있었나요?</p>
+<div class="ghost">있었어요</div><div class="ghost">다음에 생각할게요</div>
+</div></div><p class="cap">답은 저장하지 않고 넘겨도 됩니다(저장하면 새 데이터).</p></div>
+</div>
+
+<h2>C안. 한 달의 이야기 <span class="stars">★★★</span></h2>
+<p class="why">Wrapped 방식으로 3~4장 넘김: 받은 장수, 가장 많이 받은 책, 첫 카드와 마지막 카드. 지금 데이터로 대부분 되지만 월 30장 이하로는 얇고, 수치 나열이라 다시 읽기로 잘 이어지지 않습니다. 주제 묶음은 <code>topic</code> 채움 비율을 확인한 뒤에만 넣습니다.</p>
+<div class="phones">
+<div class="ph"><div class="scr"><div class="bar">12월의 말씀 <small class="mono">2 / 4</small></div><div class="body">
+<div class="stat"><span>받은 말씀</span><b class="mono">9장</b></div>
+<div class="stat"><span>가장 많이 꺼낸 책</span><b>천성경 · 5번</b></div>
+<div class="stat"><span>건넨 말씀</span><b class="mono">2장</b></div>
+<div class="card"><div class="src">이달의 첫 카드 · 12월 1일</div><div class="ph-line" style="width:92%"></div><div class="ph-line" style="width:64%"></div></div>
+<div class="cta" style="margin-top:auto">다음</div>
+</div></div><p class="cap">모두 지금 있는 필드(received_on·shared_at·work_title)로 계산.</p></div>
+</div>
+
+<h2>D안. 지금 콜라주 다듬기 <span class="stars">★★</span></h2>
+<p class="why">진입 문구를 "보내는 사람"에 맞추고 2장 이하인 달에는 진입 카드를 숨깁니다. 작업은 가장 작지만 다시 읽기 문제는 그대로입니다.</p>
+<div class="phones">
+<div class="ph"><div class="scr"><div class="bar">나의 책갈피</div><div class="body">
+<div class="entry"><div class="m">12월 · 9장</div><div class="t">이번 달 말씀을 한 장으로</div><div class="s">고마운 분께 네 구절을 묶어 보내요</div><div class="mosaic"><span></span><span></span><span></span><span></span></div><div class="cta">한 장으로 만들기</div></div>
+</div></div><p class="cap">3장 이상인 달에만 보입니다.</p></div>
+</div>
+
+<div class="next"><b>추천 순서</b>: A안 1차(다시 읽기 + 마음에 남음 + 고르기, 메모 없이) → 반응을 본 뒤 메모·B안. 콜라주는 A안이 들어갈 때 지웁니다.<br>
+<span class="src">볼 지표: 진입 카드 열기 비율, 다시 읽기 끝까지 넘긴 비율, 고르기 완료 비율, 다음 달 재방문.</span></div>
+</main>
+</body>
+</html>

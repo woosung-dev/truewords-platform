@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주간 되새김 7회차 — 최종</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fbfaf8;--surface:#fff;--surface-2:#f1efea;--ink:#23211f;--ink-2:#5a5652;--ink-3:#6f6a65;--line:#e5e1da;--accent:#c24721;--accent-soft:#fbe9e1;--on-accent:#fff;--ok:#2f7a4f;--card-paper:#efe9e0;--cover:#d8c2a4;--shadow:0 2px 4px rgba(87,62,40,.08),0 18px 40px rgba(87,62,40,.16)}
+:root[data-theme=dark]{--paper:#1b1a18;--surface:#24221f;--surface-2:#2d2a26;--ink:#efebe5;--ink-2:#c9c3ba;--ink-3:#a39d94;--line:#3a3631;--accent:#e2774f;--accent-soft:#3b2820;--on-accent:#1b1a18;--ok:#6cbf8c;--card-paper:#2f2b26;--cover:#6b5a45;--shadow:0 2px 4px rgba(0,0,0,.3),0 18px 40px rgba(0,0,0,.4)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#1b1a18;--surface:#24221f;--surface-2:#2d2a26;--ink:#efebe5;--ink-2:#c9c3ba;--ink-3:#a39d94;--line:#3a3631;--accent:#e2774f;--accent-soft:#3b2820;--on-accent:#1b1a18;--ok:#6cbf8c;--card-paper:#2f2b26;--cover:#6b5a45;--shadow:0 2px 4px rgba(0,0,0,.3),0 18px 40px rgba(0,0,0,.4)}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 -apple-system,"Apple SD Gothic Neo","Pretendard",sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 20px 80px}
+h1{font-size:28px;line-height:1.25;margin:0 0 8px;letter-spacing:-.02em}h2{font-size:22px;margin:56px 0 6px;letter-spacing:-.01em}
+.lede{color:var(--ink-2);max-width:62ch;margin:0}
+code{overflow-wrap:anywhere;font-size:13px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-top:16px}
+.box ul{margin:6px 0 0;padding-left:20px}.box li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--ink-3);font-weight:600}
+.have{color:var(--ok);font-weight:600}.need{color:var(--accent);font-weight:600}
+.stars{color:var(--accent);letter-spacing:2px;font-size:15px}
+.why{color:var(--ink-2);margin:4px 0 0;max-width:66ch}
+.phones{display:flex;gap:20px;overflow-x:auto;padding:20px 4px 12px;scroll-snap-type:x mandatory}
+.ph{flex:0 0 300px;scroll-snap-align:start}
+.cap{font-size:13px;color:var(--ink-3);margin:10px 2px 0}
+.scr{height:560px;background:var(--paper);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.bar{padding:16px 18px 10px;font-weight:700;font-size:17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.bar small{font-weight:400;color:var(--ink-3);font-size:13px}
+.body{padding:14px 16px;flex:1;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.entry{background:var(--card-paper);border-radius:14px;padding:16px}
+.entry .m{font-size:13px;color:var(--ink-3)}.entry .t{font-size:18px;font-weight:700;margin:2px 0}.entry .s{font-size:14px;color:var(--ink-2)}
+.cta{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:15px;margin-top:12px}
+.ghost{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px solid var(--line);color:var(--ink);font-size:14px;background:var(--surface)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.src{font-size:12px;color:var(--ink-3)}.date{font-size:12px;color:var(--ink-3);float:right}
+.verse{font-family:"Nanum Myeongjo","AppleMyungjo",serif;font-size:15px;line-height:1.75;margin:6px 0 0}
+.ph-line{height:10px;border-radius:5px;background:var(--surface-2);margin:7px 0}
+.mark{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px}
+.mark.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.pick{border:2px solid var(--accent);box-shadow:var(--shadow)}
+.memo{border:1px dashed var(--line);border-radius:10px;padding:10px;font-size:14px;color:var(--ink-3)}
+.badge{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:1px 6px;margin-left:4px;vertical-align:2px}
+.dots{display:flex;gap:6px;justify-content:center}.dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--accent);width:18px}
+.q{font-size:15px;font-weight:600}.mono{font-variant-numeric:tabular-nums}
+.stat{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mosaic{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.mosaic span{aspect-ratio:1;border-radius:8px;background:var(--cover)}
+.next{background:var(--accent-soft);border-radius:12px;padding:16px 18px;margin-top:40px}
+@media(max-width:480px){h1{font-size:24px}.ph{flex-basis:270px}.scr{height:560px}}
+@media(max-width:600px){table,tbody,tr,td{display:block}tr:first-child{display:none}tr{border-bottom:1px solid var(--line);padding:6px 0}td{border:0;padding:2px 0}}
+
+*{min-width:0}body{overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+h1,h2{text-wrap:balance}
+.verse{text-wrap:balance}
+.glance{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:20px}
+@media(max-width:640px){.glance{grid-template-columns:minmax(0,1fr)}}
+.flow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:600;margin-top:8px}
+.flow span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.flow span.new{border-color:var(--accent);color:var(--accent)}
+.flow i{color:var(--ink-3);font-style:normal}
+.vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;margin-top:56px}
+.vhead h2{margin:0}
+.lab{font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--accent-soft);color:var(--accent)}
+.lab.b{background:var(--surface-2);color:var(--ink-2)}
+.fix{margin:8px 0 0;padding-left:20px;color:var(--ink-2);max-width:70ch}.fix li{margin:2px 0}
+.joy{margin:10px 0 0;font-size:15px;max-width:70ch}.joy b{color:var(--accent)}
+.data{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.data span{font-size:13px;border-radius:6px;padding:2px 8px;border:1px solid var(--line)}
+.data .have{border-color:var(--ok)}.data .need{border-color:var(--accent)}
+.tbl{overflow-x:auto}.tbl table{min-width:560px}
+.sp{flex:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.serif{font-family:"Nanum Myeongjo","AppleMyungjo",serif}
+/* ---------- Before ---------- */
+.stage{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-3)}.stage b{color:var(--accent)}
+.trail{display:flex;gap:4px}.trail i{flex:1;height:4px;border-radius:2px;background:var(--line)}.trail i.on{background:var(--accent)}
+.ask{font-size:19px;font-weight:700;line-height:1.4;margin:2px 0 0}
+.hint{font-size:13px;color:var(--ink-3);margin:0}
+.opt{display:flex;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:15px;background:var(--surface)}
+.opt.on{border:2px solid var(--accent);background:var(--accent-soft);font-weight:600}
+.opt.write{border-style:dashed;color:var(--ink-3)}
+.sum{border-left:3px solid var(--accent);padding:2px 0 2px 12px}.sum .m{font-size:12px;color:var(--ink-3)}.sum .v{font-size:15px}
+/* ---------- C · ui-ux-pro-max: 내 줄에서 시작 ---------- */
+.c .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.c .seg span{font-size:12px;text-align:center;color:var(--ink-3);border-top:3px solid var(--line);padding-top:6px}
+.c .seg span.on{color:var(--accent);border-color:var(--accent);font-weight:700}
+.c .seg span.done{border-color:var(--accent)}
+.c .q{font-size:20px;font-weight:700;line-height:1.38;margin:0;text-wrap:balance}
+.c .pickq{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface)}
+.c .pickq::before{content:"";flex:none;width:20px;height:20px;margin-top:3px;border-radius:50%;border:2px solid var(--ink-3)}
+.c .pickq.on{border:2px solid var(--accent)}
+.c .pickq.on::before{border:6px solid var(--accent)}
+.c .pickq .verse{margin:0;font-size:15px;line-height:1.6}
+.c .pickq .src{display:block;margin-top:2px;font-size:12px}
+.c .tl{font-size:15px;color:var(--ink-2);border:1px solid var(--line);border-radius:12px;min-height:44px;display:flex;align-items:center;justify-content:center;background:var(--surface)}
+.c .lk{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px;color:var(--ink-2);border-top:1px solid var(--line);margin-top:2px}
+.c .kept{font-size:13px;color:var(--ink-3);text-align:center}
+.c .hero{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.c .hero .k{font-size:13px;color:var(--accent);font-weight:700}
+.c .hero .verse{font-size:16px;margin:6px 0 4px}
+.c .row{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.c .row>span{color:var(--ink-3);font-size:13px;padding-top:2px}
+.c .tg{display:flex;align-items:center;gap:12px;min-height:52px;font-size:14px;line-height:1.45}
+.c .tg i{flex:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative}
+.c .tg i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--on-accent)}
+/* ---------- D · minimalist: 한 주 한 문장 노트 ---------- */
+.d .body{padding:26px 24px 20px;gap:0}
+.d .k{font:13px/1.4 "SF Mono",ui-monospace,Menlo,monospace;color:var(--ink-2);letter-spacing:.02em}
+.d .t{font-family:"Nanum Myeongjo","AppleMyungjo",serif;font-size:26px;font-weight:700;line-height:1.3;letter-spacing:-.03em;margin:10px 0 22px;text-wrap:balance}
+.d .li{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid var(--line);font-size:15px;font-family:"Nanum Myeongjo","AppleMyungjo",serif;line-height:1.45;padding:8px 0}
+.d .li:first-of-type{border-top:1px solid var(--line)}
+.d .li em{font:11px "SF Mono",ui-monospace,Menlo,monospace;color:var(--ink-3);font-style:normal;flex:none;width:2.2em}
+.d .li.on{font-weight:700;background:var(--surface-2);margin:0 -12px;padding:8px 12px}
+.d .li.w{color:var(--ink-3);font-family:inherit}
+.d .go{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:6px;background:var(--ink);color:var(--paper);font-weight:700;font-size:16px}
+.d .big{font-family:"Nanum Myeongjo","AppleMyungjo",serif;font-size:22px;font-weight:700;line-height:1.5;letter-spacing:-.02em;margin:12px 0 0;text-wrap:balance}
+.d .ask2{font-size:14px;color:var(--ink-3);margin:20px 0 4px}
+.d .line{font-size:17px;border-bottom:1px solid var(--ink);padding:6px 0 8px;line-height:1.5}
+.d .line i{display:inline-block;width:1px;height:18px;background:var(--ink);vertical-align:-3px;margin-left:2px}
+.d .wk{display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.d .wk:first-of-type{border-top:1px solid var(--line)}
+.d .wk .k{padding-top:3px}
+.d .wk p{margin:0;font-family:"Nanum Myeongjo","AppleMyungjo",serif;font-size:15px;line-height:1.5}
+.d .wk small{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
+/* ---------- E · taste: 말씀 표지 ---------- */
+.e .scr{background:var(--paper)}
+.e .cover{background:var(--cover);color:#2b2118;padding:26px 22px 22px;display:flex;flex-direction:column;gap:12px}
+.e .cover .k{font-size:12px;letter-spacing:.06em;opacity:.8}
+.e .cover .verse{font-size:24px;line-height:1.45;font-weight:700;letter-spacing:-.02em;margin:0}
+.e .cover .src{color:#4a3b2c;font-size:12px}
+.e .cover.sm{padding:18px 22px 14px}.e .cover.sm .verse{font-size:17px}
+.e .cover.full{flex:1;justify-content:center;position:relative}
+.e .cover.full::before{content:"";position:absolute;inset:14px;border:1px solid rgba(43,33,24,.28);border-radius:2px;pointer-events:none}
+.e .in{padding:14px 22px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.e .in .q{font-size:17px;font-weight:700;margin:0;line-height:1.4}
+.e .chips{display:flex;flex-wrap:wrap;gap:8px}
+.e .chips span{border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:14px;min-height:44px;display:inline-flex;align-items:center;background:var(--surface)}
+.e .chips span.on{border-color:var(--ink);background:var(--ink);color:var(--paper);font-weight:600}
+.e .bt{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:700}
+.e .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 22px}
+.e .thumbs span{background:var(--cover);color:#2b2118;border-radius:3px;padding:8px;font-size:11px;line-height:1.35;font-family:"Nanum Myeongjo","AppleMyungjo",serif;min-height:62px}
+.e .thumbs b{display:block;font:600 10px -apple-system,sans-serif;opacity:.75;margin-bottom:2px}
+.e .thumbs span.now{outline:2px solid var(--accent);outline-offset:1px}
+.e .shelf{display:flex;gap:4px;align-items:flex-end;height:54px;padding:0 22px}
+.e .shelf i{width:16px;border-radius:2px 2px 0 0;background:var(--cover);opacity:.55}
+.e .shelf i.now{opacity:1;width:20px;outline:2px solid var(--accent);outline-offset:1px}
+.e .foot{padding:10px 22px 18px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.e .foot span{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;font-weight:700;font-size:15px}
+.e .foot .a{background:var(--ink);color:var(--paper)}.e .foot .b2{border:1px solid var(--line);background:var(--surface)}
+/* ---------- F · redesign: 지난 7일 돌려보기 ---------- */
+.f .days{display:flex;gap:8px}
+.f .days span{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:999px;font-size:13px;background:var(--surface)}
+.f .days span.now{border:2px solid var(--accent);color:var(--accent);font-weight:700}
+.f .week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px;color:var(--ink-3)}
+.f .week span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.f .week span i{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);display:block}
+.f .week span.r i{background:var(--accent-soft);border-color:var(--accent)}
+.f .week span.now{color:var(--accent);font-weight:700}
+.f .week span.now i{border:2px solid var(--accent)}
+.f .rc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.f .rc .m{font-size:12px;color:var(--ink-3)}
+.f .rc .verse{margin:4px 0 0;font-size:15px}
+.f .rc .note{font-size:13px;color:var(--ink-2);margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+.f .nav2{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;color:var(--ink-2)}
+.f .nav2 span{min-height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.f .q{font-size:18px;font-weight:700;line-height:1.4;margin:0}
+.f .opt{min-height:56px;line-height:1.35;padding:8px 14px;flex-direction:column;align-items:flex-start;justify-content:center}
+.f .opt small{display:block;font-size:12px;color:var(--ink-3);font-weight:400}
+.f .past{background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:14px}
+.f .past .m{font-size:12px;color:var(--ink-3)}
+/* ---------- G · soft: 길잡이 편지 ---------- */
+.g .scr{background:linear-gradient(180deg,var(--paper),var(--surface-2))}
+.g .body{padding:22px 20px;gap:14px}
+.g .owl{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink-2)}
+.g .owl i{flex:none;width:40px;height:40px;border-radius:50%;background:var(--cover);position:relative}
+.g .owl i::before,.g .owl i::after{content:"";position:absolute;top:13px;width:10px;height:10px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 3px #2b2118}
+.g .owl i::before{left:8px}.g .owl i::after{right:8px}
+.g .env{background:var(--surface);border-radius:24px;box-shadow:var(--shadow);padding:26px 22px;position:relative;overflow:hidden}
+.g .env::before{content:"";position:absolute;left:-10%;right:-10%;top:-70px;height:130px;border-radius:0 0 50% 50%;background:var(--surface-2);box-shadow:0 6px 14px rgba(87,62,40,.08)}
+.g .env .stamp{position:absolute;right:18px;top:18px;width:46px;height:54px;border:2px dashed var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--accent);font-weight:700;text-align:center;line-height:1.2;background:var(--accent-soft)}
+.g .env .t{font-size:20px;font-weight:700;line-height:1.4;margin:56px 0 4px}
+.g .env .s{font-size:14px;color:var(--ink-3);margin:0}
+.g .pill{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:16px}
+.g .paper{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:22px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+.g .paper .k{font-size:12px;color:var(--ink-3)}
+.g .paper .verse{font-size:17px;margin:0}
+.g .paper .say{font-size:15px;line-height:1.6;margin:0;color:var(--ink-2)}
+.g .reply{border-radius:14px;background:var(--surface-2);padding:12px 14px;font-size:15px;min-height:64px}
+.g .ps{font-size:14px;color:var(--ink-2);min-height:44px;display:flex;align-items:center;border:1px dashed var(--line);border-radius:12px;padding:0 12px}
+.g .box2{display:flex;flex-direction:column;gap:8px}
+.g .letter{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:16px;padding:12px 14px;box-shadow:0 1px 2px rgba(87,62,40,.08)}
+.g .letter b{font-size:14px;display:block}.g .letter small{font-size:12px;color:var(--ink-3)}
+.g .letter .sq{flex:none;width:34px;height:40px;border-radius:5px;border:1.5px dashed var(--accent);font-size:10px;color:var(--accent);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15}
+.g .letter.new{outline:2px solid var(--accent)}
+.g .next2{border-radius:16px;background:var(--accent-soft);padding:12px 14px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>주간 되새김 7회차 · 최종 — 6회차 심사를 반영한 시안</h1>
+<p class="lede"><b>7회차에서 고친 것</b> · 날짜 사이 빈칸으로 읽지 않은 날이 드러나던 표시와 "W49" 같은 주 번호를 없앴습니다. 미리 채워져 있던 한 걸음 문구는 비운 입력 칸으로 바꿨고, 누를 수 있는 곳은 모두 44px 이상으로 키웠습니다. 새 알림이 필요한 곳에는 "새로 필요"를 표시했습니다.<br><br><b>6회차에서 고친 것</b> · 빠졌던 감사·놓아줌을 다섯 시안 모두에 되살렸습니다. 읽지 않은 날이 드러나는 표시와 양을 그래프처럼 보이는 표시는 없앴고, 지어낸 선택지는 실제 기록으로 바꿨습니다.<br><br>4회차까지는 "되짚기 → 감사 → 놓아줌 → 한 걸음" 흐름을 지키고 화면만 다듬었습니다. 5회차는 흐름을 바꿔도 된다는 전제로 다시 그렸습니다. 기준은 하나입니다. <b>일요일 저녁, 이 앱을 다시 열고 싶어지는가. 한 해 뒤 돌아봤을 때 말씀과 함께한 추억이 남는가.</b> 스킬끼리 섞지 않고, 각 스킬의 가치로 서로 다른 흐름을 하나씩 골랐습니다.</p>
+
+<div class="glance">
+<div class="box"><b>앱에 이미 쌓이는 기록부터 씁니다</b>
+<p class="why" style="margin-top:6px">빈 질문으로 시작하면 머리가 하얘집니다. 그래서 다섯 시안 모두 <b>이번 주에 내가 남긴 것</b>으로 시작합니다.</p>
+<div class="data"><span class="have">그은 구절과 메모 ✓</span><span class="have">받은 책갈피 ✓</span><span class="have">건넨 책갈피 ✓</span><span class="have">훈독·말씀 읽은 날 ✓</span><span class="need">되새김 답 저장 · 새로 필요</span></div></div>
+<div class="box"><b>지키는 선</b>
+<ul class="fix" style="margin-top:4px">
+<li>기도 단계는 넣지 않습니다.</li>
+<li>횟수, 연속 기록, 지난주와의 비교는 보여 주지 않습니다.</li>
+<li>아쉬움은 반성이 아니라 "놓아줌"으로 묻고, 감사 뒤에 둡니다.</li>
+</ul></div>
+</div>
+
+<!-- Before -->
+<div class="vhead"><span class="lab b">Before</span><h2>지금 시안 (A안) · 질문부터 시작</h2></div>
+<div class="flow"><span>되짚기</span><i>→</i><span>감사</span><i>→</i><span>놓아줌</span><i>→</i><span>한 걸음</span></div>
+<ul class="fix">
+<li>첫 화면이 빈 질문이라, 이번 주를 떠올리는 일을 사용자 기억에만 맡깁니다.</li>
+<li>끝나면 요약 한 장이 사라지고, 다음 주에 다시 볼 이유가 남지 않습니다.</li>
+</ul>
+<div class="phones">
+<div class="ph"><div class="scr">
+<div class="bar">홈 <small>일요일 저녁</small></div>
+<div class="body">
+<div class="entry"><div class="m">주간 되새김 · 12월 첫째 주</div><div class="t">이번 한 주를 돌아볼까요</div><div class="s">6분 · 네 단계</div><div class="cta">되새김 시작</div></div>
+<div class="card"><div class="src">오늘 훈독</div><div class="ph-line" style="width:70%"></div><div class="ph-line"></div></div>
+<div class="card"><div class="src">오늘의 책갈피</div><div class="ph-line" style="width:55%"></div><div class="ph-line"></div></div>
+</div></div><p class="cap">홈 진입</p></div>
+<div class="ph"><div class="scr">
+<div class="bar">주간 되새김 <small>닫기</small></div>
+<div class="body">
+<div class="stage"><span><b>감사</b> · 2/4</span><span>2분</span></div>
+<div class="trail"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+<p class="ask">이번 주, 하늘부모님의 사랑을 느낀 때는 언제였나요?</p>
+<div class="opt">가족과 밥을 먹을 때</div>
+<div class="opt on">누군가 먼저 안부를 물어 줄 때</div>
+<div class="opt">혼자 말씀을 읽는 조용한 시간</div>
+<div class="opt write">내 말로 적기</div>
+<div class="sp"></div><div class="cta">다음</div>
+</div></div><p class="cap">감사 질문</p></div>
+<div class="ph"><div class="scr">
+<div class="bar">주간 되새김 <small>닫기</small></div>
+<div class="body">
+<p class="ask">새 한 주를 시작해요</p>
+<div class="sum"><div class="m">남은 한 줄</div><div class="v verse">하나님은 용서의 눈물을 흘리신다…</div></div>
+<div class="sum"><div class="m">받은 사랑</div><div class="v">누군가 먼저 안부를 물어 줄 때</div></div>
+<div class="sum"><div class="m">다음 주 한 걸음</div><div class="v">서운한 사람에게 짧은 안부 보내기</div></div>
+<div class="sp"></div><div class="cta">홈으로</div>
+</div></div><p class="cap">마무리</p></div>
+</div>
+
+<!-- After C -->
+<div class="vhead"><span class="lab">After C</span><h2>ui-ux-pro-max · 내가 그은 줄에서 시작</h2></div>
+<div class="flow"><span class="new">그은 줄 고르기</span><i>→</i><span>감사</span><i>→</i><span>놓아줌</span><i>→</i><span>한 걸음</span><i>→</i><span class="new">다음 일요일 다시 보기</span></div>
+<p class="joy"><b>즐거움·가치</b> · 빈 질문 대신 이번 주에 직접 그은 구절이 첫 화면에 다시 나타납니다(그은 줄이 없는 주에는 오늘의 책갈피로 시작합니다). 끝나면 그 구절을 다음 일요일 알림으로 한 번 더 만납니다. 누구나 3초 안에 "고르면 된다"를 알 수 있게, 고르기 → 답하기의 같은 동작을 반복합니다.</p>
+<div class="data"><span class="have">그은 구절·출처 ✓</span><span class="have">알림 구독 ✓</span><span class="need">간직한 쪽지 모음 · 새로 필요</span><span class="need">되새김 답 저장 · 새로 필요</span><span class="need">일요일 알림 문구 · 새로 필요</span></div>
+<div class="phones c">
+<div class="ph"><div class="scr">
+<div class="bar">홈 <small>일요일 저녁</small></div>
+<div class="body">
+<div class="hero">
+<div class="k">주간 되새김</div>
+<p class="verse serif">"사랑은 주고 잊어버리는 것입니다."</p>
+<div class="src">수요일에 그은 줄 · 천성경</div>
+<div class="cta">이 줄로 한 주 돌아보기</div>
+<div class="lk"><span>간직한 쪽지 모아 보기</span><span aria-hidden="true">›</span></div>
+</div>
+<div class="card"><div class="src">오늘의 책갈피</div><div class="ph-line" style="width:60%"></div><div class="ph-line"></div></div>
+</div></div><p class="cap">홈 · 내가 그은 줄이 먼저</p></div>
+<div class="ph"><div class="scr">
+<div class="bar">주간 되새김 <small>닫기</small></div>
+<div class="body">
+<div class="seg" aria-label="4단계 중 1단계"><span class="on">줄 고르기</span><span>감사</span><span>놓아줌</span><span>한 걸음</span></div>
+<p class="q">이번 주 그은 줄 중, 가장 오래 남은 하나는?</p>
+<div class="pickq on"><div><p class="verse serif">사랑은 주고 잊어버리는 것입니다.</p><span class="src">수요일 · 천성경</span></div></div>
+<div class="pickq"><div><p class="verse serif">참된 사랑은 위하여 사는 데서 시작됩니다.</p><span class="src">금요일 · 평화신경</span></div></div>
+<div class="tl">그은 줄 없이 시작하기</div>
+<div class="sp"></div><div class="cta">이 줄로 다음</div>
+</div></div><p class="cap">줄 고르기 · 고르기만 하면 됩니다</p></div>
+<div class="ph"><div class="scr">
+<div class="bar">이번 주 쪽지 <small>닫기</small></div>
+<div class="body">
+<div class="hero"><div class="k">이번 주 내 줄</div><p class="verse serif">사랑은 주고 잊어버리는 것입니다.</p></div>
+<div class="row"><span>감사</span>엄마 생각이 난 수요일 아침</div>
+<div class="row"><span>놓아줌</span>서운했던 말 한마디</div>
+<div class="row"><span>한 걸음</span>먼저 짧은 안부 보내기</div>
+<div class="tg" role="switch" aria-checked="false"><i aria-hidden="true"></i><span>다음 일요일 저녁, 이 줄 다시 보기<small style="display:block;color:var(--ink-3);font-size:12.5px">켜면 알림을 허용할지 물어요</small></span></div>
+<div class="sp"></div><div class="cta">쪽지 간직하기</div><div class="kept">홈의 "간직한 쪽지"에 모여요</div>
+</div></div><p class="cap">마무리 · 다음 일요일 다시 만나기</p></div>
+</div>
+
+<!-- After D -->
+<div class="vhead"><span class="lab">After D</span><h2>minimalist · 한 주 한 문장 노트</h2></div>
+<div class="flow"><span class="new">받은 책갈피에서 한 장</span><i>→</i><span>감사 한 문장</span><i>→</i><span>놓아줌 (선택)</span><i>→</i><span class="new">쌓인 노트</span></div>
+<p class="joy"><b>즐거움·가치</b> · 네 단계를 두 동작으로 덜어냈습니다. 이번 주 받은 책갈피 중 한 장을 고르고, 그 말씀 곁에서 고마웠던 일을 한 문장으로 적습니다. 놓아줄 것은 적고 싶을 때만 한 줄 더합니다. 주마다 한 줄씩 쌓여, 한 해가 지나면 말씀과 내 문장이 나란한 노트 한 권이 됩니다.</p>
+<div class="data"><span class="have">받은 책갈피(날짜·문장) ✓</span><span class="have">그은 구절 ✓</span><span class="need">감사·놓아줌 문장 저장 · 새로 필요</span></div>
+<div class="phones d">
+<div class="ph"><div class="scr">
+<div class="body">
+<div class="k">12월 첫째 주 · 12.01 – 12.07</div>
+<p class="t">이번 주 받은 말씀 중 한 장</p>
+<div class="li">참사랑은 주고도 잊어버리는 사랑</div>
+<div class="li on">먼저 위하는 자리에 하늘이 함께하신다</div>
+<div class="li">가정은 하늘나라의 출발점</div>
+<div class="li w">그은 구절에서 고르기</div>
+<div class="sp"></div><div class="go">이 말씀으로</div>
+</div></div><p class="cap">고르기 · 받은 책갈피에서</p></div>
+<div class="ph"><div class="scr">
+<div class="body">
+<div class="k">12월 첫째 주 · 한 문장</div>
+<p class="big">먼저 위하는 자리에 하늘이 함께하신다</p>
+<div class="k" style="margin-top:6px">이번 주 받은 책갈피</div>
+<p class="ask2">이 말씀 곁에서, 이번 주 고마웠던 일</p>
+<div class="line">먼저 사과를 받아 준 동료<i></i></div>
+<p class="ask2" style="margin-top:18px">놓아줄 것 · 적고 싶을 때만</p>
+<div class="line" style="color:var(--ink-3);border-color:var(--line)">한 줄</div>
+<p class="k" style="margin:14px 0 0">이 두 줄은 한 문장 노트에 함께 쌓여요</p>
+<div class="sp"></div><div class="go">노트에 남기기</div>
+</div></div><p class="cap">한 문장 · 쓰기 하나만</p></div>
+<div class="ph"><div class="scr">
+<div class="body">
+<div class="k">한 문장 노트 · 2026년</div>
+<p class="t" style="margin-bottom:18px">주마다 한 줄</p>
+<div class="wk"><span class="k">12월 1주</span><p>먼저 위하는 자리에 하늘이 함께하신다<small>먼저 사과를 받아 준 동료</small></p></div>
+<div class="wk"><span class="k">11월 4주</span><p>참사랑은 주고도 잊어버리는 사랑<small>엄마 병원에 다녀온 길</small></p></div>
+<div class="wk"><span class="k">11월 3주</span><p>감사는 모든 문을 엽니다<small>첫눈 오던 아침</small></p></div>
+</div></div><p class="cap">쌓인 노트 · 한 해가 한 권으로</p></div>
+</div>
+
+<!-- After E -->
+<div class="vhead"><span class="lab">After E</span><h2>taste-skill · 이번 주 말씀 표지 만들기</h2></div>
+<div class="flow"><span class="new">이번 주 표지 문장</span><i>→</i><span>감사 · 놓아줌을 뒷면에</span><i>→</i><span class="new">표지 완성 · 서가에 꽂기</span></div>
+<p class="joy"><b>즐거움·가치</b> · 되새김이 "답하는 일"에서 "한 장을 만드는 일"로 바뀝니다. 이번 주 그은 줄이 그대로 표지가 되고, 감사 한 줄과, 원하면 놓아줄 것 한 줄이 뒷면에 적힙니다. 감사 선택지는 내 메모와 책갈피에서 만듭니다. 표지는 서가에 한 권씩 꽂히고, 가족에게 건넬 수도 있습니다. 말씀이 늘 화면의 주인공입니다.</p>
+<div class="data"><span class="have">그은 구절 ✓</span><span class="have">책갈피 건네기 흐름 ✓</span><span class="need">표지 저장·서가 · 새로 필요</span><span class="need">표지 이미지 만들기 · 새로 필요</span></div>
+<div class="phones e">
+<div class="ph"><div class="scr">
+<div class="cover full">
+<div class="k">12월 첫째 주 · 당신이 그은 줄</div>
+<p class="verse serif" style="font-size:30px;line-height:1.35">사랑은 주고<br>잊어버리는 것입니다.</p>
+<div class="src">수요일 · 천성경</div>
+</div>
+<div class="in" style="flex:0 0 auto;gap:8px"><p class="q" style="font-size:15px;font-weight:600">한 주를, 이 말씀 한 장의 표지로</p><div class="bt">이 줄로 표지 만들기</div></div>
+</div><p class="cap">시작 · 그은 줄이 곧 표지</p></div>
+<div class="ph"><div class="scr">
+<div class="cover sm">
+<div class="k">표지 문장</div>
+<p class="verse serif">사랑은 주고 잊어버리는 것입니다.</p>
+</div>
+<div class="in">
+<p class="q">뒷면 · 이번 주 고마웠던 일</p>
+<div class="chips"><span class="on">수요일 메모 · 엄마 생각</span><span>토요일 받은 책갈피</span><span>토요일 건넨 책갈피</span><span>내 말로 적기</span></div>
+<p class="q" style="font-size:14px;margin-top:4px">놓아줄 것 · 적고 싶을 때만</p>
+<div class="chips"><span style="border-style:dashed;color:var(--ink-3)">한 줄 적기</span></div>
+<div class="sp"></div><div class="bt">뒷면에 적기</div>
+</div>
+</div><p class="cap">감사 · 표지 뒷면에 적는 한 줄</p></div>
+<div class="ph"><div class="scr">
+<div class="cover full" style="flex:0 0 230px">
+<div class="k">12월 첫째 주의 표지</div>
+<p class="verse serif" style="font-size:20px">사랑은 주고 잊어버리는 것입니다.</p>
+<div class="src">뒷면 · 수요일 아침 엄마 생각</div>
+</div>
+<div class="in" style="gap:6px;padding-bottom:6px;flex:0 0 auto"><b style="font-size:14px">나의 서가 · 지난 표지</b></div>
+<div class="thumbs"><span class="now"><b>12월 1주</b>사랑은 주고…</span><span><b>11월 4주</b>참사랑은 위하여…</span><span><b>11월 3주</b>감사는 모든 문을…</span></div>
+<div class="foot"><span class="b2">가족에게 건네기</span><span class="a">서가에 꽂기</span></div>
+</div><p class="cap">완성 · 한 권씩 꽂히는 서가</p></div>
+</div>
+
+<!-- After F -->
+<div class="vhead"><span class="lab">After F</span><h2>redesign · 지난 7일 돌려보기로 시작</h2></div>
+<div class="flow"><span class="new">내 기록 돌려보기</span><i>→</i><span>감사(내 기록에서)</span><i>→</i><span>놓아줌·한 걸음</span><i>→</i><span class="new">지난 되새김 다시 보기</span></div>
+<p class="joy"><b>즐거움·가치</b> · 지금 화면의 문제는 "빈 질문으로 시작"과 "끝나면 사라짐" 두 가지였습니다. 그래서 첫 화면을 기록 하나씩 넘겨 보는 화면으로 바꾸고(날짜 목록을 두지 않아 읽지 않은 날이 드러나지 않습니다), 감사 선택지도 내 기록에서 만듭니다. 마지막에는 몇 주 전 같은 질문에 내가 적은 답이 나타나 작은 반가움을 줍니다. 지금 훈독 화면의 카드·버튼을 그대로 씁니다.</p>
+<div class="data"><span class="have">훈독·말씀 읽은 날 ✓</span><span class="have">그은 구절·메모 ✓</span><span class="have">받은 책갈피 ✓</span><span class="need">되새김 답 저장 · 새로 필요</span><span class="need">지난 답은 쌓인 뒤부터</span></div>
+<div class="phones f">
+<div class="ph"><div class="scr">
+<div class="bar">이번 주 돌려보기 <small>닫기</small></div>
+<div class="body">
+<div class="rc"><div class="m">수요일 · 그은 줄</div><p class="verse serif">사랑은 주고 잊어버리는 것입니다.</p><div class="note">메모 · 엄마 생각이 났다</div></div>
+<div class="rc"><div class="m">수요일 · 받은 책갈피</div><p class="verse serif">먼저 위하는 자리에 하늘이 함께하신다</p></div>
+<div class="sp"></div>
+<div class="nav2"><span>← 이전 기록</span><span>다음 기록 →</span></div>
+<div class="cta" style="margin-top:4px">이 한 주로 감사 적기</div>
+</div></div><p class="cap">돌려보기 · 기록 하나씩 넘기기</p></div>
+<div class="ph"><div class="scr">
+<div class="bar">감사 <small>1/2</small></div>
+<div class="body">
+<p class="q">이번 주, 고마웠던 순간은?</p>
+<div class="opt on">엄마 생각이 난 수요일 아침<small>그은 줄에 남긴 메모에서</small></div>
+<div class="opt">토요일 받은 가정 말씀<small>받은 책갈피에서</small></div>
+<div class="opt write">내 말로 적기</div>
+<div class="past"><div class="m">11월 첫째 주의 나는 이렇게 적었어요</div>"출근길에 들은 낭독 한 구절"</div>
+<div class="sp"></div><div class="cta">다음</div>
+</div></div><p class="cap">감사 · 선택지가 내 기록에서, 지난 내 답과 함께</p></div>
+<div class="ph"><div class="scr">
+<div class="bar">놓아줌 · 한 걸음 <small>2/2</small></div>
+<div class="body">
+<div class="sum"><div class="m">고마웠던 순간</div><div class="v">엄마 생각이 난 수요일 아침</div></div>
+<p class="q" style="font-size:16px">놓아줄 것 하나 · 적고 싶을 때만</p>
+<div class="opt" style="min-height:48px">답장 늦은 친구에게 서운함</div>
+<p class="q" style="font-size:16px">다음 주 한 걸음</p>
+<div class="opt" style="min-height:48px;color:var(--ink-3);border-style:dashed">한 줄 적기 · 비워 두어도 돼요</div>
+<div class="sp"></div><div class="cta">되새김 마치기</div>
+</div></div><p class="cap">2/2 · 놓아줌·한 걸음</p></div>
+</div>
+
+<!-- After G -->
+<div class="vhead"><span class="lab">After G</span><h2>soft-skill · 길잡이 부엉이의 일요일 편지</h2></div>
+<div class="flow"><span class="new">편지 열기</span><i>→</i><span class="new">길잡이에게 감사 답장</span><i>→</i><span class="new">편지함 · 월요일 한 걸음</span></div>
+<p class="joy"><b>즐거움·가치</b> · 되새김을 "과제"가 아니라 일요일마다 오는 편지로 바꿉니다. 앱의 길잡이 부엉이가 이번 주 내가 그은 줄 하나를 골라 편지를 두고 가고, 나는 감사 한 줄로 답장합니다. 편지는 계절 우표와 함께 편지함에 쌓입니다. 놓아줌과 다음 주 한 걸음은 추신 두 줄로 가볍게 남깁니다.</p>
+<div class="data"><span class="have">길잡이 부엉이 ✓</span><span class="have">계절 부엉이 ✓</span><span class="have">그은 구절 ✓</span><span class="need">편지 문장 규칙 · 새로 필요</span><span class="need">편지함 · 새로 필요</span><span class="need">월요일 한 걸음 알림 · 새로 필요</span></div>
+<div class="phones g">
+<div class="ph"><div class="scr">
+<div class="body">
+<div class="owl"><i aria-hidden="true"></i>길잡이가 편지를 두고 갔어요</div>
+<div class="env"><span class="stamp">12월<br>1주</span>
+<p class="t">이번 주 당신이 그은 줄 하나를 담았어요</p>
+<p class="s">일요일 저녁 · 3분</p></div>
+<div class="sp"></div><div class="pill">편지 열기</div>
+</div></div><p class="cap">일요일 · 편지가 도착</p></div>
+<div class="ph"><div class="scr">
+<div class="body">
+<div class="paper">
+<div class="k">길잡이의 편지 · 12월 첫째 주</div>
+<p class="verse serif">"사랑은 주고 잊어버리는 것입니다."</p>
+<p class="say">수요일에 이 줄을 그었지요. 이 줄 곁에서 고마웠던 일 하나 들려줄래요?</p>
+<div class="reply" style="min-height:52px">먼저 안부를 물어 준 친구</div>
+<div class="ps">추신 1 · 놓아주고 싶은 것 (선택)</div>
+<div class="ps">추신 2 · 다음 주 해 볼 한 가지 (선택)</div>
+</div>
+<div class="pill">답장 보내기</div>
+</div></div><p class="cap">편지 · 감사로 답장</p></div>
+<div class="ph"><div class="scr">
+<div class="body">
+<div class="owl"><i aria-hidden="true"></i>답장이 편지함에 담겼어요</div>
+<div class="box2">
+<div class="letter new"><span class="sq">12월<br>1주</span><div><b>사랑은 주고 잊어버리는 것</b><small>답장 · 먼저 안부를 물어 준 친구</small></div></div>
+<div class="letter"><span class="sq">11월<br>4주</span><div><b>참사랑은 위하여 사는 것</b><small>답장 · 엄마와 걸은 저녁</small></div></div>
+<div class="letter"><span class="sq">11월<br>3주</span><div><b>감사는 모든 문을 엽니다</b><small>답장 · 첫눈 오던 아침</small></div></div>
+</div>
+<div class="next2">추신 2에 한 걸음을 적으면, 월요일 아침 길잡이가 꺼내 드려요 <small style="display:block;color:var(--ink-3)">알림을 켠 분께만</small></div>
+<div class="sp"></div><div class="pill">홈으로</div>
+</div></div><p class="cap">편지함 · 주마다 한 통씩 쌓이는 추억</p></div>
+</div>
+
+<h2>다섯 흐름 한눈에</h2>
+<div class="tbl"><table>
+<tr><th>시안</th><th>바뀐 흐름</th><th>다시 열고 싶은 이유</th><th>남는 추억</th></tr>
+<tr><td>C</td><td>그은 줄 고르기로 시작</td><td>다음 일요일에 내 줄을 다시 만남</td><td>주마다 쪽지 한 장</td></tr>
+<tr><td>D</td><td>두 동작(고르기·한 문장)</td><td>부담이 가장 적음</td><td>한 해 한 권 문장 노트</td></tr>
+<tr><td>E</td><td>표지 만들기</td><td>무언가를 만드는 즐거움, 건네기</td><td>서가에 꽂힌 표지</td></tr>
+<tr><td>F</td><td>7일 돌려보기로 시작</td><td>몇 주 전 내 답과 마주치는 반가움</td><td>요일별 기록과 지난 답</td></tr>
+<tr><td>G</td><td>길잡이 편지에 답장</td><td>일요일마다 오는 편지</td><td>계절 우표가 붙은 편지함</td></tr>
+</table></div>
+<p class="why" style="margin-top:12px">예시 문장·날짜·메모는 자리 채움입니다. 말씀 문장은 실제 출처 확인 전 예시입니다. "새로 필요"로 표시한 저장·서가·편지함·알림 문구는 아직 코드에 없습니다.</p>
+</main>
+</body>
+</html>
