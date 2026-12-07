@@ -58,7 +58,9 @@ function row(text: string) {
 
 beforeEach(() => {
   vi.mocked(cardsAPI.list).mockReset().mockResolvedValue({ items, total: 120, page: 1, page_size: 50 });
-  vi.mocked(cardsAPI.today).mockReset().mockResolvedValue({ date: "2026-09-28", card: { ...items[1], can_read_full_text: true } });
+  vi.mocked(cardsAPI.today)
+    .mockReset()
+    .mockResolvedValue({ date: "2026-09-28", card: { ...items[1], can_read_full_text: true } });
   vi.mocked(cardsAPI.update).mockReset().mockResolvedValue(items[0]);
   toastSuccess.mockReset();
   toastError.mockReset();
