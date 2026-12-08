@@ -10,6 +10,7 @@ import asyncio
 import logging
 
 from fastembed import SparseTextEmbedding
+from google import genai
 from google.genai import types
 from app.core.common.gemini_client import get_client
 
@@ -34,11 +35,14 @@ def get_sparse_model() -> SparseTextEmbedding:
 
 # --- 동기 함수 (pipeline/ingestor.py 전용) ---
 
-def embed_dense_batch(texts: list[str], title: str = "") -> list[list[float]]:
+def embed_dense_batch(
+    texts: list[str], title: str = "", client: genai.Client | None = None
+) -> list[list[float]]:
     """여러 텍스트를 1회 API 호출로 배치 임베딩. RPD 소비를 1/90로 줄임.
 
     title 제공 시 RETRIEVAL_DOCUMENT 품질 향상 (Gemini 공식 권장).
-    output_dimensionality=1536: 3072 대비 품질 손실 ~1%, 저장 50% 절감."""
+    output_dimensionality=1536: 3072 대비 품질 손실 ~1%, 저장 50% 절감.
+    client 를 주면(관리자 외부 키) 서버 기본 클라이언트 대신 그것으로 호출한다."""
     if not texts:
         return []
     contents: list[str | types.Part] = list(texts)
@@ -47,13 +51,22 @@ def embed_dense_batch(texts: list[str], title: str = "") -> list[list[float]]:
         output_dimensionality=1536,
         title=title if title else None,
     )
-    result = _client.models.embed_content(
+    result = (client or _client).models.embed_content(
         model="gemini-embedding-001",
         contents=contents,
         config=embed_config,
     )
     embeddings = result.embeddings or []
     return [emb.values for emb in embeddings if emb.values is not None]
+
+
+async def verify_embed_client(client: genai.Client) -> None:
+    """짧은 임베딩 한 번으로 외부 키가 동작하는지 확인한다. 실패하면 genai 오류를 그대로 올린다."""
+    await client.aio.models.embed_content(
+        model="gemini-embedding-001",
+        contents=["키 확인"],
+        config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT", output_dimensionality=1536),
+    )
 
 
 def embed_sparse_batch(texts: list[str]) -> list[tuple[list[int], list[float]]]:

@@ -26,7 +26,9 @@ import { DisplayNameEditor } from "@/features/data-source/components/display-nam
 import DuplicateConfirmDialog, {
   type DuplicateDecision,
 } from "@/features/data-source/components/duplicate-confirm-dialog";
+import { GeminiKeyInput, isGeminiKey, isKeyRejection } from "@/features/data-source/components/gemini-key-input";
 import { JobsManager } from "@/features/data-source/components/jobs-manager";
+import ResumeUploadDialog, { type ResumeTarget } from "@/features/data-source/components/resume-upload-dialog";
 import {
   ingestionJobsQuery,
   ingestProgressSignature,
@@ -42,7 +44,7 @@ import type {
   UploadResponse,
 } from "@/features/data-source/types";
 import { isPredictedOutcome } from "@/features/data-source/types";
-import { fetchAPI } from "@/lib/api";
+import { ApiError, fetchAPI } from "@/lib/api";
 import { stripFileExt } from "@/lib/utils";
 import CategoryTab from "./category-tab";
 
@@ -52,6 +54,10 @@ interface PendingFile {
   source: string;
   status: "pending" | "uploading" | "processing";
 }
+
+// 외부 키 문제로 업로드를 멈춰야 할 때 performUpload가 돌려주는 표식.
+const KEY_STOP = "key-stop" as const;
+type UploadResult = UploadResponse | typeof KEY_STOP | null;
 
 export default function DataSourcesPage() {
   const queryClient = useQueryClient();
@@ -67,10 +73,18 @@ export default function DataSourcesPage() {
       timers.clear();
     };
   }, []);
+  const [resumeTarget, setResumeTarget] = useState<ResumeTarget | null>(null);
   const [activeTab, setActiveTab] = useState<"upload" | "categories" | "jobs">("upload");
   // ADR-30 follow-up: 일괄 업로드 시 이미 적재된 파일은 건너뛰는 skip 모드 토글.
   // 단건 업로드(파일 1개)는 dialog가 사용자 선택을 받으므로 이 토글의 영향을 받지 않는다.
   const [bulkSkipMode, setBulkSkipMode] = useState(false);
+  // 외부 Gemini 키 — 화면 state에만 두고 업로드 요청에만 실어 보낸다. 저장·로그 금지.
+  const [useExternalKey, setUseExternalKey] = useState(false);
+  const [uploadKey, setUploadKey] = useState("");
+  const [uploadKeyError, setUploadKeyError] = useState<string | null>(null);
+  const uploadKeyRef = useRef<HTMLInputElement>(null);
+  const uploadKeyArg = useExternalKey ? uploadKey.trim() : undefined;
+  const keyBlocked = useExternalKey && !isGeminiKey(uploadKey);
 
   // 중복 업로드 확인 다이얼로그 상태
   const [duplicateDialog, setDuplicateDialog] = useState<{
@@ -199,10 +213,10 @@ export default function DataSourcesPage() {
     pf: PendingFile,
     onDuplicate: OnDuplicateMode = "merge",
     options: { silent?: boolean } = {},
-  ): Promise<UploadResponse | null> => {
+  ): Promise<UploadResult> => {
     setPendingFiles((prev) => prev.map((f) => (f.id === pf.id ? { ...f, status: "uploading" as const } : f)));
     try {
-      const res = await dataAPI.uploadFile(pf.file, pf.source, onDuplicate);
+      const res = await dataAPI.uploadFile(pf.file, pf.source, onDuplicate, uploadKeyArg);
       // 업로드 성공 → "처리 중" 상태로 변경
       setPendingFiles((prev) => prev.map((f) => (f.id === pf.id ? { ...f, status: "processing" as const } : f)));
       // ADR-30 follow-up: 일괄 업로드는 끝에 통계 토스트 1회만 표시 (BUG-C 픽스).
@@ -219,13 +233,27 @@ export default function DataSourcesPage() {
       processingTimers.current.add(timer);
       return res;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : `${pf.file.name} 업로드 실패`);
       setPendingFiles((prev) => prev.map((f) => (f.id === pf.id ? { ...f, status: "pending" as const } : f)));
+      // 외부 키가 거절·한도 초과·확인 불가면 다음 파일도 같은 이유로 실패하므로 키 칸에 알리고 멈춤을 알린다.
+      if (uploadKeyArg && (isKeyRejection(err) || (err instanceof ApiError && err.status === 502))) {
+        setUploadKeyError(err.message);
+        uploadKeyRef.current?.focus();
+        return KEY_STOP;
+      }
+      toast.error(err instanceof Error ? err.message : `${pf.file.name} 업로드 실패`);
       return null;
     }
   };
 
-  const uploadOne = async (pf: PendingFile, onDuplicate: OnDuplicateMode = "merge"): Promise<UploadResponse | null> => {
+  // 재개 업로드: source를 비우고 merge로 보내 기존 출처를 유지한 채 중단 지점부터 잇는다.
+  const resumeUpload = async (file: File, geminiApiKey: string | undefined) => {
+    await dataAPI.uploadFile(file, "", "merge", geminiApiKey);
+    toast.success(`${file.name} 재개를 시작했습니다`);
+    queryClient.invalidateQueries({ queryKey: ["ingest-status"] });
+    invalidateVolumeQueries(queryClient);
+  };
+
+  const uploadOne = async (pf: PendingFile, onDuplicate: OnDuplicateMode = "merge"): Promise<UploadResult> => {
     // 1. 업로드 전 중복 검사
     try {
       const dup = await dataAPI.checkDuplicate(pf.file.name);
@@ -291,8 +319,14 @@ export default function DataSourcesPage() {
     let attempted = 0;
     let failed = 0;
     let other = 0;
-    for (const pf of files) {
+    let stopped = 0;
+    for (const [i, pf] of files.entries()) {
       const res = await performUpload(pf, policy, { silent: true });
+      if (res === KEY_STOP) {
+        // 키 문제는 남은 파일에도 그대로라 멈추고, 이 파일과 남은 파일은 대기로 둔다.
+        stopped = files.length - i;
+        break;
+      }
       attempted += 1;
       if (res) {
         if (isPredictedOutcome(res.predicted_outcome)) stats[res.predicted_outcome] += 1;
@@ -303,6 +337,10 @@ export default function DataSourcesPage() {
     }
     const failedSuffix = failed > 0 ? ` · 실패 ${failed}` : "";
     const otherSuffix = other > 0 ? ` · 기타 ${other}` : "";
+    if (stopped > 0) {
+      toast.error(`키 문제로 일괄 업로드를 멈췄습니다. ${stopped}개는 대기 목록에 남아 있습니다.`);
+      if (attempted === 0) return;
+    }
     toast.success(
       `일괄 업로드 (${attempted}개): 신규 ${stats.new} · 병합 ${stats.merge} · 덮어쓰기 ${stats.replace} · 스킵 ${stats.skip}${failedSuffix}${otherSuffix}`,
     );
@@ -361,6 +399,13 @@ export default function DataSourcesPage() {
   return (
     <div className="page-wide space-y-6">
       {/* 중복 업로드 확인 다이얼로그 (단건) */}
+      <ResumeUploadDialog
+        target={resumeTarget}
+        onOpenChange={(open) => {
+          if (!open) setResumeTarget(null);
+        }}
+        onSubmit={resumeUpload}
+      />
       <DuplicateConfirmDialog
         open={duplicateDialog.open}
         onOpenChange={(open) => setDuplicateDialog((prev) => ({ ...prev, open }))}
@@ -548,6 +593,38 @@ export default function DataSourcesPage() {
                 </span>
               </span>
             </label>
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={useExternalKey}
+                disabled={hasAnyUploading}
+                onChange={(e) => {
+                  setUseExternalKey(e.target.checked);
+                  setUploadKeyError(null);
+                }}
+                className="accent-primary mt-0.5"
+                aria-describedby="external-key-hint"
+              />
+              <span className="text-sm">
+                다른 Gemini 키로 임베딩
+                <span id="external-key-hint" className="block text-xs text-muted-foreground">
+                  서버 기본 키 한도가 찼을 때 씁니다. 이번 화면의 업로드에만 쓰고 저장하지 않습니다.
+                </span>
+              </span>
+            </label>
+            {useExternalKey && (
+              <div className="pl-6">
+                <GeminiKeyInput
+                  id="upload-gemini-key"
+                  value={uploadKey}
+                  onChange={setUploadKey}
+                  error={uploadKeyError}
+                  onErrorChange={setUploadKeyError}
+                  disabled={hasAnyUploading}
+                  inputRef={uploadKeyRef}
+                />
+              </div>
+            )}
           </Card>
 
           {/* 대기 목록 */}
@@ -569,7 +646,12 @@ export default function DataSourcesPage() {
                   )}
                 </div>
                 {pendingCount >= 2 && (
-                  <Button size="sm" className="h-7 text-xs" disabled={hasAnyUploading} onClick={uploadAll}>
+                  <Button
+                    size="sm"
+                    className="h-7 text-xs"
+                    disabled={hasAnyUploading || keyBlocked}
+                    onClick={uploadAll}
+                  >
                     {hasAnyUploading ? (
                       <Loader2 className="w-3 h-3 mr-1 animate-spin" />
                     ) : (
@@ -641,8 +723,9 @@ export default function DataSourcesPage() {
                           size="sm"
                           variant="outline"
                           className="h-7 px-2.5 text-xs shrink-0"
+                          disabled={keyBlocked}
                           onClick={() => uploadOne(pf)}
-                          title="업로드"
+                          title={keyBlocked ? "Gemini 키를 먼저 입력하세요" : "업로드"}
                         >
                           <Upload className="w-3 h-3" />
                         </Button>
@@ -696,28 +779,15 @@ export default function DataSourcesPage() {
                           </span>
                         </div>
                       </div>
-                      <label className="cursor-pointer">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 px-2.5 text-xs border-warning-border text-warning hover:bg-warning-soft shrink-0 pointer-events-none"
-                          tabIndex={-1}
-                        >
-                          <Upload className="w-3 h-3 mr-1" />
-                          재개 업로드
-                        </Button>
-                        <input
-                          type="file"
-                          className="hidden"
-                          accept=".txt,.pdf,.docx"
-                          onChange={(e) => {
-                            if (e.target.files?.length) {
-                              addFiles(e.target.files);
-                              e.target.value = "";
-                            }
-                          }}
-                        />
-                      </label>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2.5 text-xs border-warning-border text-warning hover:bg-warning-soft shrink-0"
+                        onClick={() => setResumeTarget({ filename, done: entry.next_chunk, total: entry.total })}
+                      >
+                        <Upload className="w-3 h-3 mr-1" />
+                        재개 업로드
+                      </Button>
                     </div>
                   );
                 })}
