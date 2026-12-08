@@ -798,6 +798,12 @@ export type BodyUploadDocumentAdminDataSourcesUploadPost = {
      */
     file: Blob | File;
     /**
+     * Gemini Api Key
+     *
+     * 이번 업로드에만 쓸 외부 Gemini API 키. 비우면 서버 기본 키. 저장하지 않는다.
+     */
+    gemini_api_key?: null;
+    /**
      * On Duplicate
      *
      * 재업로드 정책 (ADR-30). merge: 기존 카테고리 ∪ 신규 (default), replace: 신규로 통째 교체, skip: COMPLETED 동일 파일이면 임베딩 생략.
@@ -6474,6 +6480,34 @@ export type WordsResponse = {
     work_title: string;
 };
 
+/**
+ * Body_upload_document_admin_data_sources_upload_post
+ */
+export type BodyUploadDocumentAdminDataSourcesUploadPostWritable = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Gemini Api Key
+     *
+     * 이번 업로드에만 쓸 외부 Gemini API 키. 비우면 서버 기본 키. 저장하지 않는다.
+     */
+    gemini_api_key?: string | null;
+    /**
+     * On Duplicate
+     *
+     * 재업로드 정책 (ADR-30). merge: 기존 카테고리 ∪ 신규 (default), replace: 신규로 통째 교체, skip: COMPLETED 동일 파일이면 임베딩 생략.
+     */
+    on_duplicate?: string;
+    /**
+     * Source
+     *
+     * 데이터 소스 카테고리 key (비워두면 미분류로 적재)
+     */
+    source?: string;
+};
+
 export type GetDashboardSummaryAdminAnalyticsDashboardSummaryGetData = {
     body?: never;
     path?: never;
@@ -7370,7 +7404,7 @@ export type GetIngestStatusAdminDataSourcesStatusGetResponses = {
 export type GetIngestStatusAdminDataSourcesStatusGetResponse = GetIngestStatusAdminDataSourcesStatusGetResponses[keyof GetIngestStatusAdminDataSourcesStatusGetResponses];
 
 export type UploadDocumentAdminDataSourcesUploadPostData = {
-    body: BodyUploadDocumentAdminDataSourcesUploadPost;
+    body: BodyUploadDocumentAdminDataSourcesUploadPostWritable;
     path?: never;
     query?: never;
     url: '/admin/data-sources/upload';

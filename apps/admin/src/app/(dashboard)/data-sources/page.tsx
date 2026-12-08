@@ -27,6 +27,7 @@ import DuplicateConfirmDialog, {
   type DuplicateDecision,
 } from "@/features/data-source/components/duplicate-confirm-dialog";
 import { JobsManager } from "@/features/data-source/components/jobs-manager";
+import ResumeUploadDialog, { type ResumeTarget } from "@/features/data-source/components/resume-upload-dialog";
 import {
   ingestionJobsQuery,
   ingestProgressSignature,
@@ -67,6 +68,7 @@ export default function DataSourcesPage() {
       timers.clear();
     };
   }, []);
+  const [resumeTarget, setResumeTarget] = useState<ResumeTarget | null>(null);
   const [activeTab, setActiveTab] = useState<"upload" | "categories" | "jobs">("upload");
   // ADR-30 follow-up: 일괄 업로드 시 이미 적재된 파일은 건너뛰는 skip 모드 토글.
   // 단건 업로드(파일 1개)는 dialog가 사용자 선택을 받으므로 이 토글의 영향을 받지 않는다.
@@ -225,6 +227,14 @@ export default function DataSourcesPage() {
     }
   };
 
+  // 재개 업로드: source를 비우고 merge로 보내 기존 출처를 유지한 채 중단 지점부터 잇는다.
+  const resumeUpload = async (file: File, geminiApiKey: string | undefined) => {
+    await dataAPI.uploadFile(file, "", "merge", geminiApiKey);
+    toast.success(`${file.name} 재개를 시작했습니다`);
+    queryClient.invalidateQueries({ queryKey: ["ingest-status"] });
+    invalidateVolumeQueries(queryClient);
+  };
+
   const uploadOne = async (pf: PendingFile, onDuplicate: OnDuplicateMode = "merge"): Promise<UploadResponse | null> => {
     // 1. 업로드 전 중복 검사
     try {
@@ -361,6 +371,13 @@ export default function DataSourcesPage() {
   return (
     <div className="page-wide space-y-6">
       {/* 중복 업로드 확인 다이얼로그 (단건) */}
+      <ResumeUploadDialog
+        target={resumeTarget}
+        onOpenChange={(open) => {
+          if (!open) setResumeTarget(null);
+        }}
+        onSubmit={resumeUpload}
+      />
       <DuplicateConfirmDialog
         open={duplicateDialog.open}
         onOpenChange={(open) => setDuplicateDialog((prev) => ({ ...prev, open }))}
@@ -696,28 +713,15 @@ export default function DataSourcesPage() {
                           </span>
                         </div>
                       </div>
-                      <label className="cursor-pointer">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 px-2.5 text-xs border-warning-border text-warning hover:bg-warning-soft shrink-0 pointer-events-none"
-                          tabIndex={-1}
-                        >
-                          <Upload className="w-3 h-3 mr-1" />
-                          재개 업로드
-                        </Button>
-                        <input
-                          type="file"
-                          className="hidden"
-                          accept=".txt,.pdf,.docx"
-                          onChange={(e) => {
-                            if (e.target.files?.length) {
-                              addFiles(e.target.files);
-                              e.target.value = "";
-                            }
-                          }}
-                        />
-                      </label>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2.5 text-xs border-warning-border text-warning hover:bg-warning-soft shrink-0"
+                        onClick={() => setResumeTarget({ filename, done: entry.next_chunk, total: entry.total })}
+                      >
+                        <Upload className="w-3 h-3 mr-1" />
+                        재개 업로드
+                      </Button>
                     </div>
                   );
                 })}

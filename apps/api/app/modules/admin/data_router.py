@@ -14,6 +14,9 @@ from tempfile import NamedTemporaryFile
 from typing import BinaryIO
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from google import genai
+from google.genai import errors as genai_errors
+from pydantic import SecretStr
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +25,7 @@ from app.modules.admin.ingest_service import _predict_outcome
 from app.modules.admin.ingest_worker import (
     enqueue_file_ingestion as _process_file,
 )
+from app.core.common.gemini_client import build_ingest_client
 from app.core.config import settings
 from app.modules.datasource.dependencies import get_datasource_service, get_qdrant_service
 from app.modules.datasource.qdrant_service import DataSourceQdrantService
@@ -42,6 +46,7 @@ from app.modules.datasource.schemas import (
 )
 from app.modules.datasource.service import DataSourceCategoryService
 from app.modules.pipeline.dependencies import get_ingestion_service, ingestion_service_session_scope
+from app.modules.pipeline.embedder import verify_embed_client
 from app.modules.pipeline.ingestion_service import IngestionJobService
 from app.modules.qdrant import get_raw_client  # audit 2차 B-6 — src.qdrant_client deprecated shim 이관
 
@@ -55,6 +60,39 @@ def _save_upload_to_temp(src: BinaryIO, suffix: str) -> Path:
         src.seek(0)
         shutil.copyfileobj(src, tmp_file)
         return Path(tmp_file.name)
+
+async def _external_embed_client(api_key: SecretStr | None) -> genai.Client | None:
+    """관리자가 넣은 외부 Gemini 키를 짧은 임베딩으로 확인하고 클라이언트를 돌려준다.
+
+    업로드는 202 로 바로 응답하므로 키 거절은 여기서 먼저 알려야 모달에서 보인다.
+    키 값은 저장·로그·오류 문구 어디에도 남기지 않는다.
+    """
+    if api_key is None:
+        return None
+    key = api_key.get_secret_value().strip()
+    if not key:
+        raise HTTPException(status_code=400, detail="외부 Gemini 키가 비어 있습니다.")
+    client = build_ingest_client(key)
+    try:
+        await verify_embed_client(client)
+    except genai_errors.ClientError as e:
+        if e.code == 429:
+            raise HTTPException(
+                status_code=429,
+                detail="이 키도 오늘 한도가 찼습니다. 다른 키를 넣거나 내일 다시 시도해 주세요.",
+            ) from None
+        raise HTTPException(
+            status_code=400,
+            detail="Google이 이 키를 거절했습니다. 키를 다시 확인해 주세요.",
+        ) from None
+    except Exception as e:
+        logger.warning("[upload_document] 외부 키 확인 실패 (%s)", type(e).__name__)
+        raise HTTPException(
+            status_code=502,
+            detail="키를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        ) from None
+    return client
+
 
 # audit 2차 C-2 (2026-05-15): destructive POST/PUT/PATCH/DELETE 8 routes 에
 # verify_csrf 일괄 적용. GET endpoint 에서는 verify_csrf 내부 분기로 noop.
@@ -76,6 +114,10 @@ async def upload_document(
             "재업로드 정책 (ADR-30). merge: 기존 카테고리 ∪ 신규 (default), "
             "replace: 신규로 통째 교체, skip: COMPLETED 동일 파일이면 임베딩 생략."
         ),
+    ),
+    gemini_api_key: SecretStr | None = Form(
+        None,
+        description="이번 업로드에만 쓸 외부 Gemini API 키. 비우면 서버 기본 키. 저장하지 않는다.",
     ),
     current_admin: AdminPrincipal = Depends(get_current_admin),
     datasource_service: DataSourceCategoryService = Depends(get_datasource_service),
@@ -116,6 +158,8 @@ async def upload_document(
             detail=f"지원하지 않는 파일 형식입니다. (지원: {', '.join(allowed_extensions)})"
         )
 
+    embed_client = await _external_embed_client(gemini_api_key)
+
     # ADR-30 follow-up: 처리 예상 outcome을 사전에 노출. 실제 결과는 polling으로 확인.
     volume_key = unicodedata.normalize("NFC", safe_filename)
     existing_job = await ingestion_service.find_by_filename(safe_filename)
@@ -140,7 +184,7 @@ async def upload_document(
     file.file.close()
 
     background_tasks.add_task(
-        _process_file, tmp_path, safe_filename, source, on_duplicate
+        _process_file, tmp_path, safe_filename, source, on_duplicate, embed_client
     )
     return UploadResponse(
         message="파일 업로드 및 처리 예약 완료",
