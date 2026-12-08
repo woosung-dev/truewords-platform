@@ -17,17 +17,19 @@ export default function ChatbotsPage() {
   const [page, setPage] = useState(0);
   const [showInactive, setShowInactive] = useState(false);
 
+  const activeOnly = !showInactive;
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: chatbotListKey(PAGE_SIZE, page * PAGE_SIZE),
-    queryFn: () => chatbotAPI.list(PAGE_SIZE, page * PAGE_SIZE),
+    queryKey: chatbotListKey(PAGE_SIZE, page * PAGE_SIZE, activeOnly),
+    queryFn: () => chatbotAPI.list(PAGE_SIZE, page * PAGE_SIZE, activeOnly),
   });
 
   const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
 
-  // 비활성 숨김 (기본) — 데이터 소스 카테고리 페이지와 동일 패턴
-  const allItems = data?.items ?? [];
-  const inactiveCount = allItems.filter((c) => !c.is_active).length;
-  const visibleItems = showInactive ? allItems : allItems.filter((c) => c.is_active);
+  // 필터가 바뀌면 페이지 수가 달라지므로 첫 페이지로 돌아간다.
+  const toggleInactive = () => {
+    setShowInactive((v) => !v);
+    setPage(0);
+  };
 
   return (
     <div className="space-y-5 page-wide">
@@ -36,22 +38,18 @@ export default function ChatbotsPage() {
           <h1 className="text-2xl font-bold tracking-tight">챗봇 관리</h1>
           {data && (
             <p className="text-sm text-muted-foreground mt-1">
-              총 {data.total}개
-              {!showInactive && inactiveCount > 0 && (
-                <span className="text-xs ml-1">· 활성 {data.total - inactiveCount}개 표시</span>
-              )}
+              {activeOnly ? `활성 ${data.total}개` : `전체 ${data.total}개`}
             </p>
           )}
         </div>
         <div className="flex items-center gap-2">
-          {inactiveCount > 0 && (
-            <button
-              onClick={() => setShowInactive((v) => !v)}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {showInactive ? "비활성 숨기기" : `비활성 ${inactiveCount}개 보기`}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={toggleInactive}
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {showInactive ? "비활성 숨기기" : "비활성 포함해 보기"}
+          </button>
           <Link href="/chatbots/new" className={buttonVariants({ size: "sm" })}>
             <Plus className="w-4 h-4 mr-1.5" />새 챗봇
           </Link>
@@ -73,21 +71,19 @@ export default function ChatbotsPage() {
             다시 시도
           </Button>
         </div>
-      ) : data && data.items.length === 0 ? (
+      ) : data && data.total === 0 && activeOnly ? (
+        <div className="rounded-xl border border-dashed p-10 text-center space-y-3">
+          <p className="text-muted-foreground text-sm">활성 챗봇이 없습니다.</p>
+          <Button variant="outline" size="sm" onClick={toggleInactive}>
+            비활성 포함해 보기
+          </Button>
+        </div>
+      ) : data && data.total === 0 ? (
         <div className="rounded-xl border border-dashed p-10 text-center space-y-3">
           <p className="text-muted-foreground text-sm">등록된 챗봇이 없습니다. 첫 챗봇을 만들어보세요.</p>
           <Link href="/chatbots/new" className={buttonVariants({ variant: "outline", size: "sm" })}>
             <Plus className="w-4 h-4 mr-1.5" />새 챗봇 만들기
           </Link>
-        </div>
-      ) : visibleItems.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center space-y-3">
-          <p className="text-muted-foreground text-sm">활성 챗봇이 없습니다.</p>
-          {inactiveCount > 0 && (
-            <Button variant="outline" size="sm" onClick={() => setShowInactive(true)}>
-              비활성 {inactiveCount}개 보기
-            </Button>
-          )}
         </div>
       ) : (
         <>
@@ -104,7 +100,7 @@ export default function ChatbotsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {visibleItems.map((config) => (
+                {(data?.items ?? []).map((config) => (
                   <TableRow key={config.id} className="hover:bg-admin-muted/30 transition-colors">
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">

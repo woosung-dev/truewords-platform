@@ -167,7 +167,7 @@ export const getMeAdminAuthMeGet = <ThrowOnError extends boolean = false>(option
 /**
  * List All Configs
  *
- * 챗봇 설정 목록 조회 (페이지네이션, created_at DESC).
+ * 챗봇 설정 목록 조회 (페이지네이션, created_at DESC). active_only 면 활성만, total 도 활성 기준.
  */
 export const listAllConfigsAdminChatbotConfigsGet = <ThrowOnError extends boolean = false>(options?: Options<ListAllConfigsAdminChatbotConfigsGetData, ThrowOnError>): RequestResult<ListAllConfigsAdminChatbotConfigsGetResponses, ListAllConfigsAdminChatbotConfigsGetErrors, ThrowOnError> => (options?.client ?? client).get<ListAllConfigsAdminChatbotConfigsGetResponses, ListAllConfigsAdminChatbotConfigsGetErrors, ThrowOnError>({ url: '/admin/chatbot-configs', ...options });
 

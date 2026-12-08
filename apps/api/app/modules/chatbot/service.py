@@ -38,11 +38,11 @@ class ChatbotService:
         return await self.repo.list_all()
 
     async def list_paginated(
-        self, limit: int = 20, offset: int = 0
+        self, limit: int = 20, offset: int = 0, active_only: bool = False
     ) -> tuple[list[ChatbotConfig], int]:
-        """페이지네이션된 전체 목록 + 총 개수."""
-        items = await self.repo.list_paginated(limit=limit, offset=offset)
-        total = await self.repo.count_all()
+        """페이지네이션된 목록 + 같은 필터의 총 개수."""
+        items = await self.repo.list_paginated(limit=limit, offset=offset, active_only=active_only)
+        total = await self.repo.count_all(active_only=active_only)
         return items, total
 
     async def get_by_id(self, config_id: uuid.UUID) -> ChatbotConfig:

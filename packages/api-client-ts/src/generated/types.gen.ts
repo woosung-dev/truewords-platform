@@ -7052,6 +7052,10 @@ export type ListAllConfigsAdminChatbotConfigsGetData = {
          * Offset
          */
         offset?: number;
+        /**
+         * Active Only
+         */
+        active_only?: boolean;
     };
     url: '/admin/chatbot-configs';
 };
