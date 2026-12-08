@@ -18,6 +18,7 @@ import uuid
 from typing import Callable
 
 import httpx
+from google import genai
 from google.genai import errors as genai_errors
 
 from app.core.config import settings
@@ -104,7 +105,9 @@ def _build_text_for_embedding(chunk: Chunk) -> str:
     return chunk.text
 
 
-def _embed_batch_with_retry(texts: list[str], title: str = "") -> list[list[float]]:
+def _embed_batch_with_retry(
+    texts: list[str], title: str = "", client: genai.Client | None = None
+) -> list[list[float]]:
     """배치 dense 임베딩 + 429 지수 백오프 (90→180→360초, 최대 3회).
 
     SDK 내부 retry에서 429를 제외했으므로 여기서 직접 제어한다.
@@ -116,6 +119,7 @@ def _embed_batch_with_retry(texts: list[str], title: str = "") -> list[list[floa
     Args:
         texts: 임베딩할 텍스트 리스트.
         title: Gemini 임베딩 품질 향상용 문서 제목.
+        client: 관리자 외부 키 클라이언트. None 이면 서버 기본 키.
 
     Returns:
         각 텍스트에 대응하는 dense 벡터 리스트.
@@ -128,7 +132,7 @@ def _embed_batch_with_retry(texts: list[str], title: str = "") -> list[list[floa
 
     for attempt in range(max_retries):
         try:
-            return embed_dense_batch(texts, title=title)
+            return embed_dense_batch(texts, title=title, client=client)
         except genai_errors.ClientError as e:
             if e.code != 429:
                 raise
@@ -163,6 +167,7 @@ def ingest_chunks(
     title: str = "",
     on_progress: Callable[[int], None] | None = None,
     payload_sources: list[str] | None = None,
+    client: genai.Client | None = None,
 ) -> dict:
     """청크를 배치 임베딩 후 Qdrant에 upsert — 청크 레벨 체크포인트 지원.
 
@@ -180,6 +185,7 @@ def ingest_chunks(
         payload_sources: 모든 청크에 적용할 source 리스트. None이면 chunk.source를
             그대로 사용. 재업로드 merge 모드에서 기존 ∪ 신규 source를 미리 계산해
             전달한다. ADR-30 참조.
+        client: 관리자 외부 키 클라이언트. None 이면 서버 기본 키로 임베딩한다.
 
     Returns:
         dict: chunk_count, total_chunks, elapsed_sec, is_partial.
@@ -239,7 +245,7 @@ def ingest_chunks(
 
         # Dense 임베딩 (429 시 3회 재시도, 소진 시 부분 완료)
         try:
-            dense_vectors = _embed_batch_with_retry(batch_texts, title=title)
+            dense_vectors = _embed_batch_with_retry(batch_texts, title=title, client=client)
         except (genai_errors.ClientError, RuntimeError):
             logger.warning("임베딩 실패로 중단 — 여기까지 처리 후 부분 완료 처리")
             idx -= len(batch_chunks)  # 실패한 배치 롤백

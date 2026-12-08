@@ -1299,6 +1299,20 @@
             "title": "File",
             "type": "string"
           },
+          "gemini_api_key": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "이번 업로드에만 쓸 외부 Gemini API 키. 비우면 서버 기본 키. 저장하지 않는다.",
+            "title": "Gemini Api Key"
+          },
           "on_duplicate": {
             "default": "merge",
             "description": "재업로드 정책 (ADR-30). merge: 기존 카테고리 ∪ 신규 (default), replace: 신규로 통째 교체, skip: COMPLETED 동일 파일이면 임베딩 생략.",
