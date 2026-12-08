@@ -1,6 +1,7 @@
 "use client";
 
-import { Smartphone } from "lucide-react";
+import { Download, Ellipsis, EllipsisVertical, Menu, Share, Smartphone, SquarePlus } from "lucide-react";
+import type { ReactNode } from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
 import { type InstallVariant, useInstallCard } from "../use-install-card";
 
@@ -11,6 +12,8 @@ export const INSTALL_AFTER_READ_TITLE = "오늘 훈독을 마쳤어요";
 export const INSTALL_AFTER_READ_SUB = "홈 화면에 두면 내일 아침 바로 이어 읽어요";
 export const INSTALL_HOWTO_LABEL = "방법 보기";
 export const INSTALL_HOWTO_TITLE = "홈 화면에 추가하는 방법";
+// 안드로이드 Chrome 이 설치 창(beforeinstallprompt)을 내줬을 때 모든 자리의 버튼 이름 — 누르면 바로 설치 창이 뜬다.
+export const INSTALL_PROMPT_LABEL = "앱 설치";
 
 export const INSTALL_CARD_BODY: Record<Exclude<InstallVariant, "hidden">, string> = {
   // iOS 26+ Safari 기본 배치는 공유 버튼이 숨어 있다 — 주소창 메뉴(≡/⋯)에서 공유 → 더 보기로 들어간다.
@@ -21,11 +24,68 @@ export const INSTALL_CARD_BODY: Record<Exclude<InstallVariant, "hidden">, string
 
 // iPhone 은 버튼 하나로 설치할 수 없다. 웹은 Safari 버튼을 가리킬 수 없고 메뉴 아이콘도 탭 배치마다 달라서
 // (iOS 27 기본 배치는 주소창 왼쪽 ≡) 화살표 없이 단계만 하단 안내 자리에 펼쳐 둔다.
+// 마지막 단계("추가"로 끝)를 적어 둔다 — 시트가 한 번 더 뜨는 데서 멈추는 사람이 많다.
 export const IOS_INSTALL_STEPS = [
   "주소창의 메뉴(≡ 또는 ⋯)나 공유 버튼 누르기",
   "공유 → 아래쪽 '더 보기'",
   "'홈 화면에 추가' 누르기",
+  "오른쪽 위 '추가'를 누르면 끝",
 ];
+
+// 안드로이드는 설치 버튼(beforeinstallprompt)이 안 뜬 경우의 수동 단계. Chrome·삼성 인터넷 모두 메뉴 이름이 둘 중 하나다.
+export const ANDROID_INSTALL_STEPS = [
+  "오른쪽 위 메뉴(⋮) 누르기",
+  "'홈 화면에 추가' 또는 '앱 설치' 고르기",
+  "'설치'나 '추가'를 누르면 끝",
+];
+
+// 단계마다 화면에서 찾을 모양을 옆에 그린다 — 글보다 아이콘을 먼저 찾는 사람이 많다. 순서는 위 단계 문구와 같다.
+const IOS_STEP_ICONS: ReactNode[] = [
+  <>
+    <Menu size={18} />
+    <Ellipsis size={18} />
+    <Share size={18} />
+  </>,
+  <Share key="share" size={18} />,
+  <SquarePlus key="add" size={18} />,
+  <span key="done" className="install-steps__word">
+    추가
+  </span>,
+];
+const ANDROID_STEP_ICONS: ReactNode[] = [
+  <EllipsisVertical key="menu" size={18} />,
+  <>
+    <SquarePlus size={18} />
+    <Download size={18} />
+  </>,
+  <span key="done" className="install-steps__word">
+    설치
+  </span>,
+];
+
+/** 설치 단계 목록 — 번호 · 문구 · 찾을 모양. ?install 안내와 하단 안내 자리가 같이 쓴다. */
+export function InstallSteps({ platform, isCompact = false }: { platform: "ios" | "android"; isCompact?: boolean }) {
+  const steps = platform === "ios" ? IOS_INSTALL_STEPS : ANDROID_INSTALL_STEPS;
+  const icons = platform === "ios" ? IOS_STEP_ICONS : ANDROID_STEP_ICONS;
+  return (
+    <ol className={isCompact ? "install-steps install-steps--compact" : "install-steps"}>
+      {steps.map((step, index) => (
+        <li key={step} className="install-steps__item">
+          <span className="install-steps__num" aria-hidden="true">
+            {index + 1}
+          </span>
+          <span className="install-steps__text">{step}</span>
+          <span className="install-steps__ic" aria-hidden="true">
+            {icons[index]}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// 왜 설치하는지 한 줄. iPhone 은 홈 화면 앱에서만 웹 푸시를 받는다 — 사실 그대로 알림을 이유로 든다.
+export const INSTALL_WHY = "홈 화면에서 열어야 아침 훈독 알림을 받을 수 있어요";
 
 /**
  * 설정 화면(SCR-PWA-015)의 설치 안내. 사용자가 스스로 찾아온 자리라 자격·"나중에" 숨김·설치 기록과 무관하게 보인다.
@@ -52,7 +112,7 @@ export function InstallCard() {
       {variant === "prompt" && (
         <div className="install__actions">
           <HoondokButton isSmall onClick={() => void promptInstall()}>
-            지금 추가
+            {INSTALL_PROMPT_LABEL}
           </HoondokButton>
         </div>
       )}
