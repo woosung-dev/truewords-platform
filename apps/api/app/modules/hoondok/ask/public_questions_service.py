@@ -4,7 +4,8 @@
 - 마음 돌봄(pastoral)·위기 신호 답, 근거 인용이 없는 답, 이어 물은 답(세션 첫 답이 아님)은 공개하지 않는다(409).
 - 본인이 같은 답을 다시 신청하면 기존 신청을 그대로 돌려준다(응답 유실 복구).
 - 공개 범위는 status=published 뿐. 본인 삭제는 행을 지워 관리자도 되살릴 수 없게 한다.
-- 공개 목록은 고정(관리자 지정, 최대 MAX_PINNED) → 오늘의 편성(public_questions_feed: 최근 인기 7·신규 2·탐색 1, 이후 최근 인기순).
+- 공개 목록은 고정(관리자 지정, 최대 MAX_PINNED) → 오늘의 편성(public_questions_feed: 15칸 묶음 — 요즘 인기 7·요즘 관심 4·골고루 4 반복).
+  사용자 목록(검색 제외)은 고정 + 관리자가 정한 개수(15의 배수)까지만 보여 준다.
   편성은 KST 하루에 한 번 첫 요청이 만들어 저장하고, 공개·숨김·고정이 바뀌면 지워 다음 요청이 다시 만든다.
   페이지는 offset 을 담은 불투명 cursor 로 잇는다.
   조회는 (질문, 조회자, KST 날짜)당 1회만 세고, 질문 수는 공개 질문을 보고 새로 물어 답을 받은 계정당 1회다.
@@ -28,11 +29,12 @@ from app.modules.chat.models import MessageRole
 from app.modules.hoondok.models import PublicQuestion
 from app.modules.hoondok.ask.public_questions_feed import (
     HOT_WINDOW_DAYS,
-    SLOT_PATTERN,
+    BLOCK_SIZE,
     FeedCandidate,
     build_feed,
     hot_score,
 )
+from app.modules.hoondok.ask.public_questions_interest import refresh_interest
 from app.modules.hoondok.ask.public_questions_repository import (
     POPULARITY_ASK_WEIGHT,
     AdminSort,
@@ -48,6 +50,7 @@ from app.modules.hoondok.ask.public_questions_schemas import (
     PublicQuestionDetail,
     PublicQuestionFeedItem,
     PublicQuestionFeedResponse,
+    PublicQuestionFeedSize,
     PublicQuestionListResponse,
     PublicQuestionPinsReorder,
     PublicQuestionPinsResponse,
@@ -66,7 +69,7 @@ MAX_CURSOR_LENGTH = 9
 MAX_CURSOR_OFFSET = 100_000
 SOURCE_LIMIT = 3
 PREVIEW_LENGTH = 120
-FEED_PREVIEW_LIMIT = 30
+SETTINGS_AUDIT_ID = uuid.UUID(int=1)  # 설정은 한 행(id=1)뿐이라 감사 대상 id 를 고정한다
 NOT_FOUND = "질문을 찾을 수 없어요"
 ANSWER_NOT_FOUND = "답을 찾을 수 없어요"
 DUPLICATE = "이미 공개를 신청한 답이에요"
@@ -141,19 +144,19 @@ async def _build_feed_items(repo: PublicQuestionRepository, today: date) -> list
         events[question_id].append((day, viewers))
     for question_id, asked_at in await repo.asks_since(datetime.combine(since, time.min, tzinfo=KST)):
         events[question_id].append((_kst_date(asked_at), POPULARITY_ASK_WEIGHT))
+    # '요즘 관심' 점수는 3일마다만 다시 센다 — 편성을 만들 때(하루 최대 1번)만 확인한다.
+    await refresh_interest(repo, today)
     candidates = [
         FeedCandidate(
             id=question_id,
             published_at=published_at,
-            published_on=_kst_date(published_at),
             hot=hot_score(events[question_id], today),
             total=total,
+            interest=interest,
         )
-        for question_id, published_at, total in await repo.list_feed_candidates()
+        for question_id, published_at, total, interest in await repo.list_feed_candidates()
     ]
-    yesterday = await repo.get_feed(today - timedelta(days=1))
-    yesterday_head = {item["id"] for item in (yesterday.items if yesterday else [])[: len(SLOT_PATTERN)]}
-    return [{"id": question_id, "reason": reason} for question_id, reason in build_feed(candidates, today, yesterday_head)]
+    return [{"id": question_id, "reason": reason} for question_id, reason in build_feed(candidates, today)]
 
 
 async def ordered_public_ids(repo: PublicQuestionRepository, today: date, keyword: str | None) -> list[tuple[str, str]]:
@@ -171,7 +174,12 @@ async def ordered_public_ids(repo: PublicQuestionRepository, today: date, keywor
     ordered += [(item["id"], item["reason"]) for item in feed.items if item["id"] in unpinned]
     placed = {question_id for question_id, _ in ordered}
     late = sorted((q for q in unpinned if q not in placed), key=lambda q: (unpinned[q], q), reverse=True)
-    return ordered + [(question_id, "new") for question_id in late]
+    return ordered + [(question_id, "hot") for question_id in late]
+
+
+async def _cap_feed(repo: PublicQuestionRepository, ordered: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    pinned = sum(1 for _, reason in ordered if reason == "pinned")
+    return ordered[: pinned + await repo.get_feed_size(BLOCK_SIZE)]
 
 
 class PublicQuestionService:
@@ -274,7 +282,11 @@ class PublicQuestionService:
         """cursor 는 불투명 문자열(offset). 숫자가 아니면 422 — 예전 keyset cursor(질문 id)도 422 다."""
         offset = _parse_cursor(cursor)
         keyword = (q or "").strip() or None
-        ids = [question_id for question_id, _ in await ordered_public_ids(self.repo, self.today_fn(), keyword)]
+        ordered = await ordered_public_ids(self.repo, self.today_fn(), keyword)
+        if keyword is None:
+            # 추천 목록은 고정 + 관리자가 정한 개수까지. 검색은 전체에서 찾는다.
+            ordered = await _cap_feed(self.repo, ordered)
+        ids = [question_id for question_id, _ in ordered]
         has_more = len(ids) > offset + limit
         found = await self.repo.get_many(ids[offset : offset + limit])
         rows = [found[question_id] for question_id in ids[offset : offset + limit] if question_id in found]
@@ -328,16 +340,35 @@ class PublicQuestionAdminService:
         self.today_fn = today_fn
 
     async def feed(self) -> PublicQuestionFeedResponse:
-        """오늘 공개 목록 앞부분과 자리별 이유 — 사용자 목록과 같은 순서."""
+        """오늘 추천 목록 전체(고정 + 표시 개수)와 자리별 이유 — 사용자 목록과 같은 순서."""
         today = self.today_fn()
-        head = (await ordered_public_ids(self.repo, today, None))[:FEED_PREVIEW_LIMIT]
+        head = await _cap_feed(self.repo, await ordered_public_ids(self.repo, today, None))
         found = await self.repo.get_many([question_id for question_id, _ in head])
         items = [
             PublicQuestionFeedItem(**_admin(found[question_id]).model_dump(), reason=reason)  # type: ignore[arg-type]
             for question_id, reason in head
             if question_id in found
         ]
-        return PublicQuestionFeedResponse(day=today, items=items)
+        return PublicQuestionFeedResponse(
+            day=today,
+            items=items,
+            size=await self.repo.get_feed_size(BLOCK_SIZE),
+            interest_on=await self.repo.get_last_interest_on(),
+        )
+
+    async def set_feed_size(
+        self, data: PublicQuestionFeedSize, audit: AdminService, actor_id: uuid.UUID
+    ) -> PublicQuestionFeedResponse:
+        """추천 표시 개수(15의 배수) 바꾸기. 편성은 그대로 두고 읽을 때 자르므로 편성을 지우지 않는다."""
+        await self.repo.set_feed_size(data.size)
+        await audit.log_audit(
+            admin_user_id=actor_id,
+            action="public_question.feed_size",
+            target_table="hoondok_public_question_settings",
+            target_id=SETTINGS_AUDIT_ID,
+            changes={"size": data.size},
+        )
+        return await self.feed()
 
     async def list(
         self, status_filter: str | None, q: str | None, sort: AdminSort, page: int, page_size: int

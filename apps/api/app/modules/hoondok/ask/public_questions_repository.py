@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.core.common.clock import utcnow
 from app.core.config import settings
@@ -26,6 +26,7 @@ from app.modules.hoondok.models import (
     PublicQuestionAsk,
     PublicQuestionBookmark,
     PublicQuestionFeed,
+    PublicQuestionSettings,
     PublicQuestionView,
 )
 
@@ -131,16 +132,60 @@ class PublicQuestionRepository:
         result = await self.session.execute(query)
         return [(row[0], row[1], row[2]) for row in result.all()]
 
-    async def list_feed_candidates(self) -> list[tuple[str, datetime, int]]:
-        """편성 후보 — 고정되지 않은 published 의 (id, 공개 시각, 누적 인기도)."""
+    async def list_feed_candidates(self) -> list[tuple[str, datetime, int, int]]:
+        """편성 후보 — 고정되지 않은 published 의 (id, 공개 시각, 누적 인기도, 요즘 관심)."""
         result = await self.session.execute(
             select(
                 PublicQuestion.id,
                 func.coalesce(PublicQuestion.reviewed_at, PublicQuestion.created_at),
                 popularity_score(),
+                PublicQuestion.interest,
             ).where(PublicQuestion.status == "published", PublicQuestion.pin_order.is_(None))  # type: ignore[union-attr]
         )
-        return [(row[0], row[1], int(row[2])) for row in result.all()]
+        return [(row[0], row[1], int(row[2]), int(row[3])) for row in result.all()]
+
+    async def list_interest_targets(self) -> list[tuple[str, str, list[float] | None, date | None]]:
+        """요즘 관심을 셀 published 의 (id, 질문, 저장된 임베딩, 마지막으로 센 날)."""
+        result = await self.session.execute(
+            select(
+                PublicQuestion.id, PublicQuestion.question, col(PublicQuestion.embedding), col(PublicQuestion.interest_on)
+            ).where(PublicQuestion.status == "published")
+        )
+        return [(row[0], row[1], row[2], row[3]) for row in result.all()]
+
+    async def save_interest(self, values: dict[str, tuple[list[float], int]], day: date) -> None:
+        """질문별 (임베딩, 관심 수) 와 센 날을 저장한다. 커밋한다."""
+        for question_id, (embedding, interest) in values.items():
+            await self.session.execute(
+                update(PublicQuestion)
+                .where(PublicQuestion.id == question_id)  # type: ignore[arg-type]
+                .values(embedding=embedding, interest=interest, interest_on=day)
+                .execution_options(synchronize_session=False)
+            )
+        await self.session.commit()
+
+    async def get_last_interest_on(self) -> date | None:
+        result = await self.session.execute(
+            select(func.max(PublicQuestion.interest_on)).where(PublicQuestion.status == "published")
+        )
+        return result.scalar_one_or_none()
+
+    # --- 설정 -------------------------------------------------------------------------
+
+    async def get_feed_size(self, default: int) -> int:
+        row = await self.session.get(PublicQuestionSettings, 1)
+        return row.feed_size if row else default
+
+    async def set_feed_size(self, size: int) -> None:
+        """추천 표시 수를 저장한다. 커밋하지 않는다(감사 기록과 같은 커밋)."""
+        row = await self.session.get(PublicQuestionSettings, 1)
+        if row is None:
+            self.session.add(PublicQuestionSettings(id=1, feed_size=size))
+        else:
+            row.feed_size = size
+            row.updated_at = utcnow()
+            self.session.add(row)
+        await self.session.flush()
 
     async def daily_views_since(self, since: date) -> list[tuple[str, date, int]]:
         """(질문, KST 날짜, 그날 조회자 수) — since 이후."""

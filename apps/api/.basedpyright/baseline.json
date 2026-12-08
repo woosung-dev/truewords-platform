@@ -1379,6 +1379,14 @@
                 "code": "reportAssignmentType",
                 "range": {
                     "startColumn": 20,
+                    "endColumn": 54,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
                     "endColumn": 55,
                     "lineCount": 1
                 }
@@ -3894,6 +3902,14 @@
                 "range": {
                     "startColumn": 35,
                     "endColumn": 44,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportAttributeAccessIssue",
+                "range": {
+                    "startColumn": 39,
+                    "endColumn": 48,
                     "lineCount": 1
                 }
             },

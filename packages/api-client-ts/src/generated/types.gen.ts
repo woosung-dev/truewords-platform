@@ -3505,7 +3505,7 @@ export type PublicQuestionDetail = {
 /**
  * PublicQuestionFeedItem
  *
- * 오늘 공개 목록의 한 자리 — 왜 이 자리에 왔는지(고정·인기·신규·탐색).
+ * 오늘 공개 목록의 한 자리 — 왜 이 자리에 왔는지(고정·요즘 인기·요즘 관심·골고루).
  */
 export type PublicQuestionFeedItem = {
     /**
@@ -3539,7 +3539,7 @@ export type PublicQuestionFeedItem = {
     /**
      * Reason
      */
-    reason: 'pinned' | 'hot' | 'new' | 'explore';
+    reason: 'pinned' | 'hot' | 'interest' | 'random';
     /**
      * Reviewed At
      */
@@ -3565,7 +3565,7 @@ export type PublicQuestionFeedItem = {
 /**
  * PublicQuestionFeedResponse
  *
- * 오늘(KST) 공개 목록 순서 — 사용자 목록과 같은 순서의 앞부분.
+ * 오늘(KST) 추천 목록 순서 — 사용자 목록과 같은 순서(고정 + size 개).
  */
 export type PublicQuestionFeedResponse = {
     /**
@@ -3573,9 +3573,29 @@ export type PublicQuestionFeedResponse = {
      */
     day: string;
     /**
+     * Interest On
+     */
+    interest_on: string | null;
+    /**
      * Items
      */
     items: Array<PublicQuestionFeedItem>;
+    /**
+     * Size
+     */
+    size: number;
+};
+
+/**
+ * PublicQuestionFeedSize
+ *
+ * PUT /feed/size 본문 — 고정을 뺀 추천 표시 개수(15의 배수, 15~90).
+ */
+export type PublicQuestionFeedSize = {
+    /**
+     * Size
+     */
+    size: number;
 };
 
 /**
@@ -8720,6 +8740,31 @@ export type GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponses = {
 };
 
 export type GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponse = GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponses[keyof GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponses];
+
+export type SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutData = {
+    body: PublicQuestionFeedSize;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/questions/feed/size';
+};
+
+export type SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutError = SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutErrors[keyof SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutErrors];
+
+export type SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicQuestionFeedResponse;
+};
+
+export type SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutResponse = SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutResponses[keyof SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutResponses];
 
 export type ListPinnedQuestionsAdminHoondokQuestionsPinsGetData = {
     body?: never;

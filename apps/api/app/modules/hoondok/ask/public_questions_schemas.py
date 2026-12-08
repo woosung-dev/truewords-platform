@@ -131,16 +131,29 @@ class PublicQuestionPinsResponse(BaseModel):
 
 
 class PublicQuestionFeedItem(PublicQuestionAdminItem):
-    """오늘 공개 목록의 한 자리 — 왜 이 자리에 왔는지(고정·인기·신규·탐색)."""
+    """오늘 공개 목록의 한 자리 — 왜 이 자리에 왔는지(고정·요즘 인기·요즘 관심·골고루)."""
 
-    reason: Literal["pinned", "hot", "new", "explore"]
+    reason: Literal["pinned", "hot", "interest", "random"]
 
 
 class PublicQuestionFeedResponse(BaseModel):
-    """오늘(KST) 공개 목록 순서 — 사용자 목록과 같은 순서의 앞부분."""
+    """오늘(KST) 추천 목록 순서 — 사용자 목록과 같은 순서(고정 + size 개)."""
 
     day: date
     items: list[PublicQuestionFeedItem]
+    size: int
+    interest_on: date | None
+
+
+FEED_SIZE_STEP = 15
+
+
+class PublicQuestionFeedSize(BaseModel):
+    """PUT /feed/size 본문 — 고정을 뺀 추천 표시 개수(15의 배수, 15~90)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    size: int = Field(ge=FEED_SIZE_STEP, le=FEED_SIZE_STEP * 6, multiple_of=FEED_SIZE_STEP)
 
 
 class PublicQuestionPinsReorder(BaseModel):

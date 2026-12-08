@@ -23,6 +23,7 @@ from app.modules.hoondok.models import (
     PublicQuestionAsk,
     PublicQuestionBookmark,
     PublicQuestionFeed,
+    PublicQuestionSettings,
     PublicQuestionView,
 )
 from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository, viewer_key
@@ -58,6 +59,7 @@ async def ctx():
                 PublicQuestionAsk.__table__,
                 PublicQuestionBookmark.__table__,
                 PublicQuestionFeed.__table__,
+                PublicQuestionSettings.__table__,
                 AdminAuditLog.__table__,
             ],
         )
@@ -494,6 +496,24 @@ async def test_admin_feed_shows_today_with_reasons(ctx: TestClient):
     assert body["day"] == today_kst().isoformat()
     assert [(i["id"], i["reason"]) for i in body["items"]] == [(b, "pinned"), (a, "hot")]
     assert [i["id"] for i in body["items"]] == public_ids(ctx)
+
+
+@pytest.mark.asyncio
+async def test_feed_size_caps_recommendations_but_not_search(ctx: TestClient):
+    await login(ctx)
+    ids = [await make_published(ctx, f"질문 {n:02}", n) for n in range(17)]
+    pin(ctx, ids[0])
+    body = ctx.get("/admin/hoondok/questions/feed").json()
+    assert body["size"] == 15 and len(body["items"]) == 16  # 고정 1 + 15
+    listed = ctx.get("/hoondok/questions", params={"limit": 50}).json()
+    assert len(listed["items"]) == 16 and listed["next_cursor"] is None
+    assert len(ctx.get("/hoondok/questions", params={"q": "질문", "limit": 50}).json()["items"]) == 17
+
+    for bad in (14, 20, 105):
+        assert ctx.put("/admin/hoondok/questions/feed/size", json={"size": bad}, headers=XHR).status_code == 422
+    resp = ctx.put("/admin/hoondok/questions/feed/size", json={"size": 30}, headers=XHR)
+    assert resp.status_code == 200
+    assert resp.json()["size"] == 30 and len(resp.json()["items"]) == 17
 
 
 @pytest.mark.asyncio
