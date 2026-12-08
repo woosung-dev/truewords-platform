@@ -9,7 +9,14 @@ vi.mock("@/features/hoondok/questions-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/hoondok/questions-api")>();
   return {
     ...actual,
-    questionsAPI: { list: vi.fn(), pins: vi.fn(), reorderPins: vi.fn(), update: vi.fn(), review: vi.fn() },
+    questionsAPI: {
+      list: vi.fn(),
+      feed: vi.fn(),
+      pins: vi.fn(),
+      reorderPins: vi.fn(),
+      update: vi.fn(),
+      review: vi.fn(),
+    },
   };
 });
 const toastSuccess = vi.fn();
@@ -72,6 +79,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ items: [question({})], total: 1, page: 1, page_size: 50 });
   vi.mocked(questionsAPI.pins).mockReset().mockResolvedValue({ items: [] });
+  vi.mocked(questionsAPI.feed).mockReset().mockResolvedValue({ day: "2026-12-09", items: [] });
   vi.mocked(questionsAPI.reorderPins).mockReset().mockResolvedValue({ items: [] });
   vi.mocked(questionsAPI.update)
     .mockReset()
@@ -81,6 +89,26 @@ beforeEach(() => {
 });
 
 describe("추천 질문 고르기", () => {
+  it("오늘 추천 순서를 자리별 이유와 함께 보여 준다", async () => {
+    vi.mocked(questionsAPI.feed).mockResolvedValue({
+      day: "2026-12-09",
+      items: [
+        { ...question({ id: "a", question: "고정한 질문" }), reason: "pinned" },
+        { ...question({ id: "b", question: "요즘 많이 본 질문" }), reason: "hot" },
+        { ...question({ id: "c", question: "어제 올린 질문" }), reason: "new" },
+      ],
+    });
+    show();
+    const card = within(await screen.findByRole("region", { name: /오늘 추천 순서/ }));
+    expect(await card.findByText("요즘 많이 본 질문")).toBeInTheDocument();
+    expect(card.getByRole("heading")).toHaveTextContent("오늘 추천 순서 · 2026-12-09");
+    expect(card.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "1고정한 질문고정",
+      "2요즘 많이 본 질문요즘 인기",
+      "3어제 올린 질문새 질문",
+    ]);
+  });
+
   it("후보 목록을 신청일(KST)·답한 모델·조회·나도 물어보기·점수와 함께 보여 준다", async () => {
     vi.mocked(questionsAPI.list).mockResolvedValue({
       items: [question({ view_count: 1200, ask_count: 4, score: 1212 })],
@@ -400,7 +428,7 @@ describe("정렬·검색", () => {
       expect(questionsAPI.list).toHaveBeenLastCalledWith({ status: "pending", sort: "popular", q: "", page: 1 }),
     );
     expect(screen.getByRole("columnheader", { name: "점수" })).toHaveAttribute("aria-sort", "descending");
-    expect(screen.getByText("점수 = 조회 + 나도 물어보기 × 3")).toBeInTheDocument();
+    expect(screen.getByText("점수 = 지금까지 조회 + 나도 물어보기 × 3")).toBeInTheDocument();
   });
 
   it("검색어는 디바운스 뒤 q 로 보내고, 결과가 없으면 검색 지우기를 보인다", async () => {

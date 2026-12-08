@@ -910,58 +910,34 @@
                 }
             },
             {
-                "code": "reportAttributeAccessIssue",
+                "code": "reportCallIssue",
                 "range": {
-                    "startColumn": 41,
-                    "endColumn": 44,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportOptionalMemberAccess",
-                "range": {
-                    "startColumn": 41,
-                    "endColumn": 44,
+                    "startColumn": 12,
+                    "endColumn": 88,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 16,
-                    "endColumn": 40,
+                    "startColumn": 51,
+                    "endColumn": 73,
                     "lineCount": 1
                 }
             },
             {
-                "code": "reportAttributeAccessIssue",
+                "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 35,
-                    "endColumn": 39,
+                    "startColumn": 19,
+                    "endColumn": 85,
                     "lineCount": 1
                 }
             },
             {
-                "code": "reportAttributeAccessIssue",
+                "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 43,
-                    "endColumn": 47,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportOptionalMemberAccess",
-                "range": {
-                    "startColumn": 43,
-                    "endColumn": 47,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportAttributeAccessIssue",
-                "range": {
-                    "startColumn": 34,
-                    "endColumn": 38,
+                    "startColumn": 45,
+                    "endColumn": 74,
                     "lineCount": 1
                 }
             },
@@ -1388,6 +1364,14 @@
                 "range": {
                     "startColumn": 20,
                     "endColumn": 50,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportAssignmentType",
+                "range": {
+                    "startColumn": 20,
+                    "endColumn": 51,
                     "lineCount": 1
                 }
             },
@@ -3902,6 +3886,14 @@
                 "range": {
                     "startColumn": 39,
                     "endColumn": 48,
+                    "lineCount": 1
+                }
+            },
+            {
+                "code": "reportAttributeAccessIssue",
+                "range": {
+                    "startColumn": 35,
+                    "endColumn": 44,
                     "lineCount": 1
                 }
             },

@@ -1,7 +1,7 @@
 """공개 질문 계약 (DEC-PWA-025). 작성자 정보(user_id·이메일·이름)는 어떤 응답에도 넣지 않는다."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema, model_validator
@@ -128,6 +128,19 @@ class PublicQuestionPinsResponse(BaseModel):
     """고정 질문 목록 — pin_order 순."""
 
     items: list[PublicQuestionAdminItem]
+
+
+class PublicQuestionFeedItem(PublicQuestionAdminItem):
+    """오늘 공개 목록의 한 자리 — 왜 이 자리에 왔는지(고정·인기·신규·탐색)."""
+
+    reason: Literal["pinned", "hot", "new", "explore"]
+
+
+class PublicQuestionFeedResponse(BaseModel):
+    """오늘(KST) 공개 목록 순서 — 사용자 목록과 같은 순서의 앞부분."""
+
+    day: date
+    items: list[PublicQuestionFeedItem]
 
 
 class PublicQuestionPinsReorder(BaseModel):

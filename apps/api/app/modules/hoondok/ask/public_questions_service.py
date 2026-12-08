@@ -4,7 +4,9 @@
 - 마음 돌봄(pastoral)·위기 신호 답, 근거 인용이 없는 답, 이어 물은 답(세션 첫 답이 아님)은 공개하지 않는다(409).
 - 본인이 같은 답을 다시 신청하면 기존 신청을 그대로 돌려준다(응답 유실 복구).
 - 공개 범위는 status=published 뿐. 본인 삭제는 행을 지워 관리자도 되살릴 수 없게 한다.
-- 공개 목록은 고정(관리자 지정, 최대 MAX_PINNED) → 인기도(조회 수 + 3 × 질문 수) → 최근 공개순. 페이지는 offset 을 담은 불투명 cursor 로 잇는다.
+- 공개 목록은 고정(관리자 지정, 최대 MAX_PINNED) → 오늘의 편성(public_questions_feed: 최근 인기 7·신규 2·탐색 1, 이후 최근 인기순).
+  편성은 KST 하루에 한 번 첫 요청이 만들어 저장하고, 공개·숨김·고정이 바뀌면 지워 다음 요청이 다시 만든다.
+  페이지는 offset 을 담은 불투명 cursor 로 잇는다.
   조회는 (질문, 조회자, KST 날짜)당 1회만 세고, 질문 수는 공개 질문을 보고 새로 물어 답을 받은 계정당 1회다.
 - 신청자는 답이 달린 채팅 세션의 소유자(research_sessions.user_id = 훈독 user id)여야 한다. 아니면 없는 답과 같은 404 —
   훈독 AI 질문은 POST /hoondok/ask/stream 으로만 계정 세션에 묶인다(DEC-PWA-025 2차).
@@ -13,16 +15,24 @@
 import re
 import secrets
 import uuid
+from collections import defaultdict
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy.exc import IntegrityError
 
 from app.core.errors import ConflictError, InvalidError, NotFoundError
-from app.core.common.clock import today_kst, utcnow
+from app.core.common.clock import KST, today_kst, utcnow
 from app.modules.admin.service import AdminService
 from app.modules.chat.models import MessageRole
 from app.modules.hoondok.models import PublicQuestion
+from app.modules.hoondok.ask.public_questions_feed import (
+    HOT_WINDOW_DAYS,
+    SLOT_PATTERN,
+    FeedCandidate,
+    build_feed,
+    hot_score,
+)
 from app.modules.hoondok.ask.public_questions_repository import (
     POPULARITY_ASK_WEIGHT,
     AdminSort,
@@ -36,6 +46,8 @@ from app.modules.hoondok.ask.public_questions_schemas import (
     PublicQuestionAdminListResponse,
     PublicQuestionBookmarkListResponse,
     PublicQuestionDetail,
+    PublicQuestionFeedItem,
+    PublicQuestionFeedResponse,
     PublicQuestionListResponse,
     PublicQuestionPinsReorder,
     PublicQuestionPinsResponse,
@@ -54,6 +66,7 @@ MAX_CURSOR_LENGTH = 9
 MAX_CURSOR_OFFSET = 100_000
 SOURCE_LIMIT = 3
 PREVIEW_LENGTH = 120
+FEED_PREVIEW_LIMIT = 30
 NOT_FOUND = "질문을 찾을 수 없어요"
 ANSWER_NOT_FOUND = "답을 찾을 수 없어요"
 DUPLICATE = "이미 공개를 신청한 답이에요"
@@ -114,6 +127,51 @@ def _parse_cursor(cursor: str | None) -> int:
 def _published_at(row: PublicQuestion):
     # published 행은 검수 때 reviewed_at 이 항상 채워진다. 직접 넣은 데이터 대비로 신청 시각을 쓴다.
     return row.reviewed_at or row.created_at
+
+
+def _kst_date(at: datetime) -> date:
+    # sqlite 는 tz 없이 돌려준다 — 저장 값은 UTC 다.
+    return (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(KST).date()
+
+
+async def _build_feed_items(repo: PublicQuestionRepository, today: date) -> list[dict[str, str]]:
+    since = today - timedelta(days=HOT_WINDOW_DAYS - 1)
+    events: dict[str, list[tuple[date, int]]] = defaultdict(list)
+    for question_id, day, viewers in await repo.daily_views_since(since):
+        events[question_id].append((day, viewers))
+    for question_id, asked_at in await repo.asks_since(datetime.combine(since, time.min, tzinfo=KST)):
+        events[question_id].append((_kst_date(asked_at), POPULARITY_ASK_WEIGHT))
+    candidates = [
+        FeedCandidate(
+            id=question_id,
+            published_at=published_at,
+            published_on=_kst_date(published_at),
+            hot=hot_score(events[question_id], today),
+            total=total,
+        )
+        for question_id, published_at, total in await repo.list_feed_candidates()
+    ]
+    yesterday = await repo.get_feed(today - timedelta(days=1))
+    yesterday_head = {item["id"] for item in (yesterday.items if yesterday else [])[: len(SLOT_PATTERN)]}
+    return [{"id": question_id, "reason": reason} for question_id, reason in build_feed(candidates, today, yesterday_head)]
+
+
+async def ordered_public_ids(repo: PublicQuestionRepository, today: date, keyword: str | None) -> list[tuple[str, str]]:
+    """오늘 공개 목록 전체 순서 (id, 이유). 편성이 없으면 만든다(커밋).
+
+    편성 뒤 내려간 질문은 빼고, 편성 뒤 올라온 질문(편성 무효화와 엇갈린 경우)은 끝에 최근 공개순으로 붙인다.
+    """
+    keys = await repo.list_published_keys(keyword)
+    pinned = sorted((pin, question_id) for question_id, pin, _ in keys if pin is not None)
+    unpinned = {question_id: published_at for question_id, pin, published_at in keys if pin is None}
+    feed = await repo.get_feed(today)
+    if feed is None:
+        feed = await repo.insert_feed(today, await _build_feed_items(repo, today))
+    ordered = [(question_id, "pinned") for _, question_id in pinned]
+    ordered += [(item["id"], item["reason"]) for item in feed.items if item["id"] in unpinned]
+    placed = {question_id for question_id, _ in ordered}
+    late = sorted((q for q in unpinned if q not in placed), key=lambda q: (unpinned[q], q), reverse=True)
+    return ordered + [(question_id, "new") for question_id in late]
 
 
 class PublicQuestionService:
@@ -216,9 +274,10 @@ class PublicQuestionService:
         """cursor 는 불투명 문자열(offset). 숫자가 아니면 422 — 예전 keyset cursor(질문 id)도 422 다."""
         offset = _parse_cursor(cursor)
         keyword = (q or "").strip() or None
-        rows = await self.repo.list_published(keyword, offset, limit + 1)
-        has_more = len(rows) > limit
-        rows = rows[:limit]
+        ids = [question_id for question_id, _ in await ordered_public_ids(self.repo, self.today_fn(), keyword)]
+        has_more = len(ids) > offset + limit
+        found = await self.repo.get_many(ids[offset : offset + limit])
+        rows = [found[question_id] for question_id in ids[offset : offset + limit] if question_id in found]
         mine = await self.repo.bookmarked_ids(user_id, [r.id for r in rows]) if user_id else set()
         return PublicQuestionListResponse(
             items=[self._summary(r, r.id in mine) for r in rows],
@@ -264,8 +323,21 @@ class PublicQuestionService:
 class PublicQuestionAdminService:
     """검수 — 대기열 조회와 공개·숨김."""
 
-    def __init__(self, repo: PublicQuestionRepository) -> None:
+    def __init__(self, repo: PublicQuestionRepository, *, today_fn: Callable[[], date] = today_kst) -> None:
         self.repo = repo
+        self.today_fn = today_fn
+
+    async def feed(self) -> PublicQuestionFeedResponse:
+        """오늘 공개 목록 앞부분과 자리별 이유 — 사용자 목록과 같은 순서."""
+        today = self.today_fn()
+        head = (await ordered_public_ids(self.repo, today, None))[:FEED_PREVIEW_LIMIT]
+        found = await self.repo.get_many([question_id for question_id, _ in head])
+        items = [
+            PublicQuestionFeedItem(**_admin(found[question_id]).model_dump(), reason=reason)  # type: ignore[arg-type]
+            for question_id, reason in head
+            if question_id in found
+        ]
+        return PublicQuestionFeedResponse(day=today, items=items)
 
     async def list(
         self, status_filter: str | None, q: str | None, sort: AdminSort, page: int, page_size: int
@@ -315,6 +387,9 @@ class PublicQuestionAdminService:
         if unpin:
             # 남은 고정을 0..n-1 로 이어 붙인다.
             await self.repo.renumber_pins()
+        if len(changes) > 1:
+            # 후보가 바뀌었다 — 오늘 편성을 지워 다음 요청이 다시 만들게 한다(감사 기록과 같은 커밋).
+            await self.repo.delete_feed(self.today_fn())
         # target_id 는 UUID 컬럼이라 slug 대신 원본 message_id 를 남기고, slug 는 changes 에 둔다.
         await audit.log_audit(
             admin_user_id=actor_id,

@@ -3497,6 +3497,82 @@ export type PublicQuestionDetail = {
 };
 
 /**
+ * PublicQuestionFeedItem
+ *
+ * 오늘 공개 목록의 한 자리 — 왜 이 자리에 왔는지(고정·인기·신규·탐색).
+ */
+export type PublicQuestionFeedItem = {
+    /**
+     * Answer Md
+     */
+    answer_md: string;
+    /**
+     * Answer Mode
+     */
+    answer_mode: 'standard' | 'theological' | 'pastoral' | 'beginner' | 'kids';
+    /**
+     * Ask Count
+     */
+    ask_count: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Pin Order
+     */
+    pin_order: number | null;
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Reason
+     */
+    reason: 'pinned' | 'hot' | 'new' | 'explore';
+    /**
+     * Reviewed At
+     */
+    reviewed_at: string | null;
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Sources
+     */
+    sources: Array<PublicQuestionSource>;
+    /**
+     * Status
+     */
+    status: 'pending' | 'published' | 'hidden';
+    /**
+     * View Count
+     */
+    view_count: number;
+};
+
+/**
+ * PublicQuestionFeedResponse
+ *
+ * 오늘(KST) 공개 목록 순서 — 사용자 목록과 같은 순서의 앞부분.
+ */
+export type PublicQuestionFeedResponse = {
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Items
+     */
+    items: Array<PublicQuestionFeedItem>;
+};
+
+/**
  * PublicQuestionListResponse
  *
  * 고정 질문(관리자 순서) → 인기순(조회 수 + 3 × 질문 수) → 최근 공개순. next_cursor 는 불투명 문자열이며 다음 요청의 cursor 로 보내면 이어진다(없으면 끝).
@@ -8594,6 +8670,22 @@ export type ListPublicQuestionsAdminAdminHoondokQuestionsGetResponses = {
 };
 
 export type ListPublicQuestionsAdminAdminHoondokQuestionsGetResponse = ListPublicQuestionsAdminAdminHoondokQuestionsGetResponses[keyof ListPublicQuestionsAdminAdminHoondokQuestionsGetResponses];
+
+export type GetPublicQuestionFeedAdminHoondokQuestionsFeedGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/questions/feed';
+};
+
+export type GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicQuestionFeedResponse;
+};
+
+export type GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponse = GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponses[keyof GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponses];
 
 export type ListPinnedQuestionsAdminHoondokQuestionsPinsGetData = {
     body?: never;

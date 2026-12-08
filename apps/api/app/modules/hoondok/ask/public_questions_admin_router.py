@@ -2,7 +2,7 @@
 
 main.py 관리자 블록에 `_ADMIN_GATE` 로 등록한다. 상태 변경은 라우터 레벨 verify_csrf, 변경마다 log_audit.
 질문·답 본문은 서버 기록 복사본이라 바꾸지 않는다 — PATCH 는 status(published|hidden)·pinned 만 받는다.
-`/pins` 는 `/{question_id}` 보다 먼저 등록한다(경로 매칭 순서).
+`/pins`·`/feed` 는 `/{question_id}` 보다 먼저 등록한다(경로 매칭 순서).
 """
 
 from typing import Literal
@@ -15,6 +15,7 @@ from app.modules.hoondok.dependencies import get_public_question_admin_service
 from app.modules.hoondok.ask.public_questions_schemas import (
     PublicQuestionAdminItem,
     PublicQuestionAdminListResponse,
+    PublicQuestionFeedResponse,
     PublicQuestionPinsReorder,
     PublicQuestionPinsResponse,
     PublicQuestionReview,
@@ -50,6 +51,15 @@ async def list_pinned_questions(
 ) -> PublicQuestionPinsResponse:
     """고정된 질문(pin_order 순, 최대 10개)."""
     return await service.list_pins()
+
+
+@public_questions_admin_router.get("/feed", response_model=PublicQuestionFeedResponse)
+async def get_public_question_feed(
+    service: PublicQuestionAdminService = Depends(get_public_question_admin_service),
+    current_admin: AdminPrincipal = Depends(get_current_admin),
+) -> PublicQuestionFeedResponse:
+    """오늘(KST) 공개 목록 앞 30개와 자리별 이유(pinned·hot·new·explore). 오늘 편성이 없으면 만든다."""
+    return await service.feed()
 
 
 @public_questions_admin_router.put("/pins", response_model=PublicQuestionPinsResponse)

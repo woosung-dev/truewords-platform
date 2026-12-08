@@ -5879,6 +5879,140 @@
         "title": "PublicQuestionDetail",
         "type": "object"
       },
+      "PublicQuestionFeedItem": {
+        "description": "오늘 공개 목록의 한 자리 — 왜 이 자리에 왔는지(고정·인기·신규·탐색).",
+        "properties": {
+          "answer_md": {
+            "title": "Answer Md",
+            "type": "string"
+          },
+          "answer_mode": {
+            "enum": [
+              "standard",
+              "theological",
+              "pastoral",
+              "beginner",
+              "kids"
+            ],
+            "title": "Answer Mode",
+            "type": "string"
+          },
+          "ask_count": {
+            "title": "Ask Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "pin_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pin Order"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "pinned",
+              "hot",
+              "new",
+              "explore"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/PublicQuestionSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "published",
+              "hidden"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "view_count": {
+            "title": "View Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "answer_md",
+          "sources",
+          "answer_mode",
+          "status",
+          "created_at",
+          "reviewed_at",
+          "view_count",
+          "ask_count",
+          "score",
+          "pin_order",
+          "reason"
+        ],
+        "title": "PublicQuestionFeedItem",
+        "type": "object"
+      },
+      "PublicQuestionFeedResponse": {
+        "description": "오늘(KST) 공개 목록 순서 — 사용자 목록과 같은 순서의 앞부분.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicQuestionFeedItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "day",
+          "items"
+        ],
+        "title": "PublicQuestionFeedResponse",
+        "type": "object"
+      },
       "PublicQuestionListResponse": {
         "description": "고정 질문(관리자 순서) → 인기순(조회 수 + 3 × 질문 수) → 최근 공개순. next_cursor 는 불투명 문자열이며 다음 요청의 cursor 로 보내면 이어진다(없으면 끝).",
         "properties": {
@@ -14162,6 +14296,28 @@
           }
         },
         "summary": "List Public Questions Admin",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/questions/feed": {
+      "get": {
+        "description": "오늘(KST) 공개 목록 앞 30개와 자리별 이유(pinned·hot·new·explore). 오늘 편성이 없으면 만든다.",
+        "operationId": "get_public_question_feed_admin_hoondok_questions_feed_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicQuestionFeedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Public Question Feed",
         "tags": [
           "admin-hoondok"
         ]
