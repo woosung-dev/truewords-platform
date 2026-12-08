@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { isHoondokEnabled } from "@/features/hoondok/flag";
+import { ReaderToast } from "./library/components/reader-toast";
 import { retireLegacyRegistration } from "./notifications/legacy-push";
 import { reportClientError } from "./observability/report";
 
@@ -9,6 +10,8 @@ export const HOONDOK_SW_URL = "/sw.js";
 export const HOONDOK_SW_SCOPE = "/";
 // public/sw.js 의 NOTIFICATION_TAG 와 같은 값이다.
 export const HOONDOK_NOTIFICATION_TAG = "hoondok-read";
+export const UPDATE_READY_MESSAGE = "새 버전이 있어요";
+export const UPDATE_RELOAD_LABEL = "새로고침";
 
 /** 띄워 둔 훈독 알림을 닫는다 — 앱을 연 사람에게 알림 목록의 "오늘 훈독" 은 이미 할 일이 아니다. */
 async function closeShownNotifications(registration: ServiceWorkerRegistration): Promise<void> {
@@ -34,15 +37,15 @@ export const pageReload = {
 //
 // 새 버전 반영: 홈 화면 앱은 며칠씩 닫히지 않아 브라우저의 자동 확인(탐색 때)만으로는 늦다. 앱으로 돌아올 때마다
 // update() 로 sw.js 를 다시 확인하고, sw.js 가 skipWaiting·clients.claim 하므로 새 SW 가 제어를 넘겨받는다(controllerchange).
-// 넘겨받은 순간 바로 새로고침하면 읽던 화면이 사라지므로, 화면이 가려져 있을 때 하거나 다음에 돌아올 때 한 번만 한다.
-// 처음 설치(이전 제어자 없음)는 새 버전이 아니라서 새로고침하지 않는다.
+// 저절로 새로고침하지 않는다 — 쓰던 AI 질문·받던 답이 사라진다. 토스트로 알리고 사람이 누를 때만 새로고침한다.
+// 처음 설치(이전 제어자 없음)는 새 버전이 아니라서 알리지 않는다.
 export function HoondokServiceWorker() {
+  const [isUpdateReady, setUpdateReady] = useState(false);
+
   useEffect(() => {
     if (!isHoondokEnabled() || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     const container = navigator.serviceWorker;
     const hadController = Boolean(container.controller);
-    let isReloadPending = false;
-    let isReloaded = false;
 
     const registered = container
       .register(HOONDOK_SW_URL, { scope: HOONDOK_SW_SCOPE, updateViaCache: "none" })
@@ -58,24 +61,12 @@ export function HoondokServiceWorker() {
     // (서버가 루트로 308 한다) 은퇴 스크립트가 알림을 계속 띄우며, 다음 방문에서 다시 시도한다.
     retireLegacyRegistration(container).catch(() => undefined);
 
-    function reloadOnce() {
-      if (isReloaded) return;
-      isReloaded = true;
-      pageReload.run();
-    }
-
     function onControllerChange() {
-      if (!hadController) return;
-      if (document.visibilityState === "hidden") reloadOnce();
-      else isReloadPending = true;
+      if (hadController) setUpdateReady(true);
     }
 
     function onVisibilityChange() {
       if (document.visibilityState !== "visible") return;
-      if (isReloadPending) {
-        reloadOnce();
-        return;
-      }
       void registered.then((registration) => {
         if (!registration) return;
         void registration.update().catch(() => undefined);
@@ -90,5 +81,17 @@ export function HoondokServiceWorker() {
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
-  return null;
+
+  if (!isUpdateReady) return null;
+  // 누를 때까지 남긴다 — 시간이 지나 사라지면 새 버전을 놓친다.
+  return (
+    <ReaderToast
+      toast={{
+        key: 0,
+        message: UPDATE_READY_MESSAGE,
+        action: { label: UPDATE_RELOAD_LABEL, run: () => pageReload.run() },
+      }}
+      onDismiss={() => setUpdateReady(false)}
+    />
+  );
 }

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -155,10 +155,12 @@ describe("훈독 서비스워커 등록 컴포넌트 (Phase 3 D)", () => {
     }
   });
 
-  it("돌아오면 새 버전을 확인하고 훈독 알림을 닫는다, 새 SW 가 넘겨받으면 읽는 중엔 미뤘다가 다음에 돌아올 때 한 번 새로고침한다", async () => {
+  it("돌아오면 새 버전을 확인하고 훈독 알림을 닫는다, 새 SW 가 넘겨받으면 토스트로 알리고 누를 때만 새로고침한다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_ENABLED", "1");
     vi.resetModules();
-    const { HoondokServiceWorker, pageReload } = await import("../features/hoondok/service-worker");
+    const { HoondokServiceWorker, pageReload, UPDATE_READY_MESSAGE, UPDATE_RELOAD_LABEL } = await import(
+      "../features/hoondok/service-worker"
+    );
     const reload = vi.spyOn(pageReload, "run").mockImplementation(() => undefined);
 
     const notification = { close: vi.fn() };
@@ -176,7 +178,7 @@ describe("훈독 서비스워커 등록 컴포넌트 (Phase 3 D)", () => {
       }),
       removeEventListener: vi.fn(),
     };
-    const visibility: DocumentVisibilityState = "visible";
+    let visibility: DocumentVisibilityState = "visible";
     Object.defineProperty(document, "visibilityState", { get: () => visibility, configurable: true });
     Object.defineProperty(navigator, "serviceWorker", { value: container, configurable: true });
     try {
@@ -189,12 +191,15 @@ describe("훈독 서비스워커 등록 컴포넌트 (Phase 3 D)", () => {
       document.dispatchEvent(new Event("visibilitychange"));
       await vi.waitFor(() => expect(registration.update).toHaveBeenCalledOnce());
 
-      // 읽는 중(보이는 상태)에 새 SW 가 넘겨받으면 바로 새로고침하지 않는다
-      listeners.controllerchange?.();
+      // 새 SW 가 넘겨받으면 가려져 있든 보이든 저절로 새로고침하지 않고 토스트로 알린다
+      visibility = "hidden";
+      act(() => listeners.controllerchange?.());
+      visibility = "visible";
+      document.dispatchEvent(new Event("visibilitychange"));
       expect(reload).not.toHaveBeenCalled();
-      // 다음에 돌아올 때 한 번만 새로고침한다
-      document.dispatchEvent(new Event("visibilitychange"));
-      document.dispatchEvent(new Event("visibilitychange"));
+      expect(screen.getByText(UPDATE_READY_MESSAGE)).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: UPDATE_RELOAD_LABEL }));
       expect(reload).toHaveBeenCalledOnce();
     } finally {
       Reflect.deleteProperty(navigator, "serviceWorker");
@@ -202,40 +207,27 @@ describe("훈독 서비스워커 등록 컴포넌트 (Phase 3 D)", () => {
     }
   });
 
-  it("가려진 상태에서 넘겨받으면 바로 새로고침, 처음 설치(이전 제어자 없음)는 새로고침하지 않는다", async () => {
+  it("처음 설치(이전 제어자 없음)는 새 버전 토스트를 띄우지 않는다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_ENABLED", "1");
     vi.resetModules();
-    const { HoondokServiceWorker, pageReload } = await import("../features/hoondok/service-worker");
-    const reload = vi.spyOn(pageReload, "run").mockImplementation(() => undefined);
-    Object.defineProperty(document, "visibilityState", { get: () => "hidden", configurable: true });
-
-    function mount(controller: object | null) {
-      const listeners: Record<string, () => void> = {};
-      const container = {
-        controller,
-        register: vi.fn(async () => ({ update: vi.fn(async () => undefined) })),
-        getRegistrations: vi.fn(async () => []),
-        addEventListener: (type: string, fn: () => void) => {
-          listeners[type] = fn;
-        },
-        removeEventListener: vi.fn(),
-      };
-      Object.defineProperty(navigator, "serviceWorker", { value: container, configurable: true });
-      const view = render(createElement(HoondokServiceWorker));
-      return { listeners, view };
-    }
+    const { HoondokServiceWorker, UPDATE_READY_MESSAGE } = await import("../features/hoondok/service-worker");
+    const listeners: Record<string, () => void> = {};
+    const container = {
+      controller: null,
+      register: vi.fn(async () => ({ update: vi.fn(async () => undefined) })),
+      getRegistrations: vi.fn(async () => []),
+      addEventListener: (type: string, fn: () => void) => {
+        listeners[type] = fn;
+      },
+      removeEventListener: vi.fn(),
+    };
+    Object.defineProperty(navigator, "serviceWorker", { value: container, configurable: true });
     try {
-      const first = mount(null);
-      first.listeners.controllerchange?.();
-      expect(reload).not.toHaveBeenCalled();
-      first.view.unmount();
-
-      const updated = mount({});
-      updated.listeners.controllerchange?.();
-      expect(reload).toHaveBeenCalledOnce();
+      render(createElement(HoondokServiceWorker));
+      act(() => listeners.controllerchange?.());
+      expect(screen.queryByText(UPDATE_READY_MESSAGE)).toBeNull();
     } finally {
       Reflect.deleteProperty(navigator, "serviceWorker");
-      Reflect.deleteProperty(document, "visibilityState");
     }
   });
 
