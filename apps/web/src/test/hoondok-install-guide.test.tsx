@@ -139,6 +139,20 @@ describe("?install 전체 화면 안내", () => {
   });
 });
 
+describe("?install 인앱 보존", () => {
+  it("인앱에서는 안내를 그리지 않고 ?install 을 남겨 외부 브라우저로 넘긴다", () => {
+    const restore = stubNavigator({ userAgent: ANDROID_NAVER_UA, maxTouchPoints: 5 });
+    window.history.replaceState(null, "", "/?install");
+    try {
+      render(<HoondokInstallGuide />);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(window.location.search).toBe("?install");
+    } finally {
+      restore();
+    }
+  });
+});
+
 describe("알림 차단 안내", () => {
   it("브라우저 탭은 주소창 경로, 홈 화면 앱은 기기 설정 경로를 말한다", () => {
     expect(supportHint("denied")).toBe(SUPPORT_HINTS.denied);

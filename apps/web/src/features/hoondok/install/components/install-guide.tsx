@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
-import { isAndroid } from "../platform";
+import { inAppBrowser, isAndroid } from "../platform";
 import { markInstalled } from "../storage";
 import { useInstallCard } from "../use-install-card";
 import {
@@ -38,6 +38,8 @@ export function HoondokInstallGuide() {
   // 검색 파라미터는 마운트 뒤에 읽는다 — 서버 렌더와 어긋나지 않게. 한 번 열면 주소에서 지운다.
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has(INSTALL_GUIDE_PARAM)) return;
+    // 인앱에서는 지우지 않는다 — 배너의 Chrome·외부 브라우저 열기가 이 주소를 그대로 넘겨 거기서 안내가 뜨게.
+    if (inAppBrowser()) return;
     dropParam();
     setStage("steps");
   }, []);
