@@ -5,15 +5,15 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
 import {
-  ANDROID_INSTALL_STEPS,
   INSTALL_AFTER_READ_SUB,
   INSTALL_AFTER_READ_TITLE,
   INSTALL_CARD_BODY,
   INSTALL_CARD_TITLE,
   INSTALL_HOWTO_LABEL,
   INSTALL_HOWTO_TITLE,
+  INSTALL_PROMPT_LABEL,
   INSTALL_WHY,
-  IOS_INSTALL_STEPS,
+  InstallSteps,
 } from "@/features/hoondok/install/components/install-card";
 import { isAndroid } from "@/features/hoondok/install/platform";
 import { recordInstallVisit } from "@/features/hoondok/install/storage";
@@ -100,7 +100,7 @@ function InstallNotice({
 
   if (isExpanded && variant !== "prompt") {
     // 펼침은 클릭 뒤에만 그려지므로 UA 를 바로 읽어도 hydration 과 어긋나지 않는다.
-    const steps = variant === "ios" ? IOS_INSTALL_STEPS : isAndroid() ? ANDROID_INSTALL_STEPS : null;
+    const platform = variant === "ios" ? "ios" : isAndroid() ? "android" : null;
     return (
       <NoticeFrame
         isDelayedEnter={isAfterRead}
@@ -111,12 +111,8 @@ function InstallNotice({
         onClose={collapseNotice}
       >
         {variant === "ios" && <p className="notice-slot__text">{INSTALL_WHY}</p>}
-        {steps ? (
-          <ol className="notice-slot__steps">
-            {steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
+        {platform ? (
+          <InstallSteps platform={platform} isCompact />
         ) : (
           <p className="notice-slot__text">{INSTALL_CARD_BODY.manual}</p>
         )}
@@ -134,7 +130,7 @@ function InstallNotice({
       action={
         variant === "prompt" ? (
           <HoondokButton isSmall onClick={onInstall}>
-            설치
+            {INSTALL_PROMPT_LABEL}
           </HoondokButton>
         ) : (
           <HoondokButton isSmall onClick={() => expandNotice("install")}>

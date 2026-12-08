@@ -7,11 +7,11 @@ import { inAppBrowser, isAndroid } from "../platform";
 import { markInstalled } from "../storage";
 import { useInstallCard } from "../use-install-card";
 import {
-  ANDROID_INSTALL_STEPS,
   INSTALL_CARD_BODY,
   INSTALL_HOWTO_TITLE,
+  INSTALL_PROMPT_LABEL,
   INSTALL_WHY,
-  IOS_INSTALL_STEPS,
+  InstallSteps,
 } from "./install-card";
 
 // `?install` 로 연 링크 전용 설치 안내 (hoondok layout 에 마운트). 공지·단톡방에 "설치 링크" 를 돌릴 때,
@@ -77,8 +77,9 @@ export function HoondokInstallGuide() {
     );
   }
 
-  const steps =
-    variant === "ios" ? IOS_INSTALL_STEPS : variant === "manual" && isAndroid() ? ANDROID_INSTALL_STEPS : null;
+  // 안드로이드는 Chrome 이 설치 창을 내주면(prompt) 버튼 하나로 끝난다. 아직 안 내줬으면 수동 단계를 보이다가,
+  // 몇 초 뒤 beforeinstallprompt 가 오면 같은 화면이 버튼으로 바뀐다(useInstallCard 구독).
+  const platform = variant === "ios" ? "ios" : variant === "manual" && isAndroid() ? "android" : null;
   return (
     <div className="install-guide" role="dialog" aria-modal="true" aria-labelledby="install-guide-title">
       <div className="install-guide__card">
@@ -89,18 +90,14 @@ export function HoondokInstallGuide() {
           {INSTALL_HOWTO_TITLE}
         </h2>
         <p className="install-guide__body">{INSTALL_WHY}</p>
-        {variant === "prompt" ? null : steps ? (
-          <ol className="install-guide__steps">
-            {steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
+        {variant === "prompt" ? null : platform ? (
+          <InstallSteps platform={platform} />
         ) : (
           <p className="install-guide__body">{INSTALL_CARD_BODY.manual}</p>
         )}
         <div className="install-guide__actions">
           {variant === "prompt" ? (
-            <HoondokButton onClick={() => void installNow()}>지금 설치</HoondokButton>
+            <HoondokButton onClick={() => void installNow()}>{INSTALL_PROMPT_LABEL}</HoondokButton>
           ) : (
             <HoondokButton onClick={finish}>{INSTALL_GUIDE_DONE_LABEL}</HoondokButton>
           )}

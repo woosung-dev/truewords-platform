@@ -24,6 +24,7 @@ import {
   INSTALL_CARD_TITLE,
   INSTALL_HOWTO_LABEL,
   INSTALL_HOWTO_TITLE,
+  INSTALL_PROMPT_LABEL,
   InstallCard,
   IOS_INSTALL_STEPS,
 } from "@/features/hoondok/install/components/install-card";
@@ -241,6 +242,20 @@ describe("install/platform + getInstallVariant", () => {
       restore();
     }
   });
+
+  it("설치 창이 있으면 첫 방문(자격 없음)에도 prompt, 숨김·설치 기록은 그대로 따른다", () => {
+    const restore = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
+    try {
+      render(<HoondokInstallPromptListener />);
+      expect(getInstallVariant()).toBe("hidden");
+      fireInstallPrompt("dismissed");
+      expect(getInstallVariant()).toBe("prompt");
+      dismissInstallCard();
+      expect(getInstallVariant()).toBe("hidden");
+    } finally {
+      restore();
+    }
+  });
 });
 
 /** 하단 안내 자리 — 기본은 홈 밖 화면(말씀 서고)에서 그린다. 훈독하기는 다 읽은 신호가 있어야 그린다. */
@@ -293,7 +308,7 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
       const { prompt } = fireInstallPrompt("accepted");
       markInstallEligible();
       expect(await screen.findByText("버튼 한 번이면 설치돼요")).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "설치" }));
+      fireEvent.click(screen.getByRole("button", { name: INSTALL_PROMPT_LABEL }));
       await waitFor(() => expect(prompt).toHaveBeenCalledOnce());
       await waitFor(() => expect(localStorage.getItem(KEY_INSTALLED)).toBe("1"));
       await waitFor(() => expect(slotTitle()).toBeNull());
@@ -309,7 +324,7 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
       renderSlot("/library", <HoondokInstallPromptListener />);
       const { prompt } = fireInstallPrompt("dismissed");
       markInstallEligible();
-      fireEvent.click(await screen.findByRole("button", { name: "설치" }));
+      fireEvent.click(await screen.findByRole("button", { name: INSTALL_PROMPT_LABEL }));
       await waitFor(() => expect(prompt).toHaveBeenCalledOnce());
       expect(await screen.findByRole("button", { name: INSTALL_HOWTO_LABEL })).toBeInTheDocument();
       expect(localStorage.getItem(KEY_INSTALLED)).toBeNull();

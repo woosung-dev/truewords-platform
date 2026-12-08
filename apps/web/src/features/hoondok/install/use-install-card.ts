@@ -16,7 +16,7 @@ export type InstallVariant = "hidden" | "ios" | "prompt" | "manual";
 export type InstallVisibility = { isAlwaysVisible?: boolean };
 
 /**
- * 순수 함수 — 저장소 → standalone → iOS → prompt 캡처 여부 순으로 판정한다.
+ * 순수 함수 — 저장소(prompt 가 있으면 자격 면제) → standalone → iOS → prompt 캡처 여부 순으로 판정한다.
  * 문자열 하나를 돌려주므로 useSyncExternalStore 스냅샷이 안정적이고, navigator 는 노출 판정을 통과한 뒤에만 읽는다.
  */
 export function getInstallVariant(
@@ -24,7 +24,12 @@ export function getInstallVariant(
   { isAlwaysVisible = false }: InstallVisibility = {},
 ): InstallVariant {
   const { isEligible, isHidden, isInstalled } = readInstallState(now);
-  if (!isAlwaysVisible && (!isEligible || isHidden || isInstalled)) return "hidden";
+  if (!isAlwaysVisible) {
+    if (isHidden || isInstalled) return "hidden";
+    // Chrome 이 설치 창(beforeinstallprompt)을 내줬으면 두 번째 방문을 기다리지 않는다 — 브라우저가 이미 관심을 확인했고,
+    // 버튼 한 번이면 끝나 부담이 작다. 수동 단계(ios·manual)만 자격을 기다린다.
+    if (!isEligible && !getDeferredPrompt()) return "hidden";
+  }
   // 상시 노출이어도 이미 홈 화면 앱으로 열렸으면 안내할 것이 없다 — 호출자가 한 줄 안내로 바꾼다.
   if (isStandalone()) return "hidden";
   // 인앱 브라우저(카카오톡 등)는 홈 화면 추가가 안 된다 — 상단 인앱 안내가 대신 말한다.
