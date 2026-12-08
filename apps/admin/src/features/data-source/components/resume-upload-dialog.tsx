@@ -1,16 +1,12 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { Check, Eye, EyeOff, Loader2, RotateCcw, Upload, X } from "lucide-react";
+import { Check, Loader2, RotateCcw, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
-import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-
-// 키는 이 컴포넌트 state에만 두고 업로드 요청 한 번에만 보낸다. 저장·로그 금지.
-const KEY_PATTERN = /^AIza[\w-]{35}$/;
-const KEY_HINT = "Google AI Studio의 API 키 화면에서 복사합니다.";
+import { GeminiKeyInput, isGeminiKey, isKeyRejection } from "./gemini-key-input";
 
 type KeyMode = "external" | "server";
 
@@ -32,7 +28,6 @@ const sameName = (a: string, b: string) => a.normalize("NFC") === b.normalize("N
 export default function ResumeUploadDialog({ target, onOpenChange, onSubmit }: ResumeUploadDialogProps) {
   const [mode, setMode] = useState<KeyMode>("external");
   const [key, setKey] = useState("");
-  const [showKey, setShowKey] = useState(false);
   const [keyError, setKeyError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -43,7 +38,6 @@ export default function ResumeUploadDialog({ target, onOpenChange, onSubmit }: R
   const reset = () => {
     setMode("external");
     setKey("");
-    setShowKey(false);
     setKeyError(null);
     setFile(null);
     setFormError(null);
@@ -58,7 +52,7 @@ export default function ResumeUploadDialog({ target, onOpenChange, onSubmit }: R
   if (!target) return null;
 
   const external = mode === "external";
-  const keyValid = KEY_PATTERN.test(key.trim());
+  const keyValid = isGeminiKey(key);
   const fileOk = file !== null && sameName(file.name, target.filename);
   const canStart = !busy && fileOk && (!external || keyValid);
   const pct = target.total > 0 ? Math.round((target.done / target.total) * 100) : 0;
@@ -75,8 +69,8 @@ export default function ResumeUploadDialog({ target, onOpenChange, onSubmit }: R
     } catch (err) {
       setBusy(false);
       const message = err instanceof Error ? err.message : "재개를 시작하지 못했습니다.";
-      // 키 확인 실패(400·429)는 키 칸 아래에, 그 밖은 창 아래에 보여 준다.
-      if (external && err instanceof ApiError && (err.status === 400 || err.status === 429)) {
+      // 키 거절·한도 초과는 키 칸 아래에, 그 밖은 창 아래에 보여 준다.
+      if (external && isKeyRejection(err)) {
         setKeyError(message);
         keyRef.current?.focus();
         keyRef.current?.select();
@@ -162,55 +156,15 @@ export default function ResumeUploadDialog({ target, onOpenChange, onSubmit }: R
           </fieldset>
 
           {external && (
-            <div className="space-y-1.5">
-              <label htmlFor="resume-gemini-key" className="text-sm font-medium">
-                Gemini API 키
-              </label>
-              <div className="relative">
-                <input
-                  ref={keyRef}
-                  id="resume-gemini-key"
-                  type={showKey ? "text" : "password"}
-                  value={key}
-                  disabled={busy}
-                  autoComplete="off"
-                  spellCheck={false}
-                  autoCapitalize="off"
-                  placeholder="AIza로 시작하는 39자"
-                  aria-describedby="resume-gemini-key-hint"
-                  aria-invalid={keyError ? true : undefined}
-                  onChange={(e) => {
-                    setKey(e.target.value);
-                    if (KEY_PATTERN.test(e.target.value.trim())) setKeyError(null);
-                  }}
-                  onBlur={() => {
-                    if (key && !KEY_PATTERN.test(key.trim())) {
-                      setKeyError('형식이 맞지 않습니다. "AIza"로 시작하는 39자인지 확인하세요.');
-                    }
-                  }}
-                  className={cn(
-                    "h-9 w-full rounded-lg border bg-background px-3 pr-10 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    keyError && "border-destructive",
-                  )}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowKey((v) => !v)}
-                  aria-label={showKey ? "키 숨기기" : "키 보기"}
-                  aria-pressed={showKey}
-                  className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground hover:text-foreground"
-                >
-                  {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-              <p
-                id="resume-gemini-key-hint"
-                className={cn("text-xs", keyError ? "text-destructive" : "text-muted-foreground")}
-                role={keyError ? "alert" : undefined}
-              >
-                {keyError ?? KEY_HINT}
-              </p>
-            </div>
+            <GeminiKeyInput
+              id="resume-gemini-key"
+              value={key}
+              onChange={setKey}
+              error={keyError}
+              onErrorChange={setKeyError}
+              disabled={busy}
+              inputRef={keyRef}
+            />
           )}
 
           <div className="space-y-1.5">

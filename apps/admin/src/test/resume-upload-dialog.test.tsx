@@ -50,7 +50,7 @@ describe("ResumeUploadDialog", () => {
   it("서버가 키를 거절하면 키 칸 아래에 이유를 보이고 창을 닫지 않는다", async () => {
     const message = "Google이 이 키를 거절했습니다.";
     const { onOpenChange, pickFile, typeKey, startButton } = setup(
-      vi.fn().mockRejectedValue(new ApiError(400, message)),
+      vi.fn().mockRejectedValue(new ApiError(422, message)),
     );
     pickFile(TARGET.filename);
     typeKey(VALID_KEY);

@@ -46,7 +46,7 @@ def test_valid_key_returns_client_built_from_that_key():
     ("error", "status"),
     [
         (genai_errors.ClientError(429, {"error": {"message": f"quota {_KEY}"}}), 429),
-        (genai_errors.ClientError(400, {"error": {"message": f"bad key {_KEY}"}}), 400),
+        (genai_errors.ClientError(400, {"error": {"message": f"bad key {_KEY}"}}), 422),
         (genai_errors.ServerError(503, {"error": {"message": "down"}}), 502),
     ],
 )
@@ -60,7 +60,7 @@ def test_rejected_key_maps_status_without_leaking_key(error, status):
 def test_blank_key_is_rejected():
     with pytest.raises(HTTPException) as exc:
         _check("   ", AsyncMock())
-    assert exc.value.status_code == 400
+    assert exc.value.status_code == 422
 
 
 def test_ingest_chunks_embeds_with_given_client():

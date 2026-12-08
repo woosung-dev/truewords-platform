@@ -70,8 +70,9 @@ async def _external_embed_client(api_key: SecretStr | None) -> genai.Client | No
     if api_key is None:
         return None
     key = api_key.get_secret_value().strip()
+    # 키 거절은 422 — 파일 검사 실패(400)와 구분해야 일괄 업로드가 키 문제에서만 멈춘다.
     if not key:
-        raise HTTPException(status_code=400, detail="외부 Gemini 키가 비어 있습니다.")
+        raise HTTPException(status_code=422, detail="외부 Gemini 키가 비어 있습니다.")
     client = build_ingest_client(key)
     try:
         await verify_embed_client(client)
@@ -82,7 +83,7 @@ async def _external_embed_client(api_key: SecretStr | None) -> genai.Client | No
                 detail="이 키도 오늘 한도가 찼습니다. 다른 키를 넣거나 내일 다시 시도해 주세요.",
             ) from None
         raise HTTPException(
-            status_code=400,
+            status_code=422,
             detail="Google이 이 키를 거절했습니다. 키를 다시 확인해 주세요.",
         ) from None
     except Exception as e:
