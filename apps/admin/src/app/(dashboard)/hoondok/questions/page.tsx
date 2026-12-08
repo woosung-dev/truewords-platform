@@ -20,6 +20,7 @@ import {
   QUESTIONS_KEY,
   shortQuestion,
 } from "@/features/hoondok/components/pinned-questions-card";
+import { TodayFeedCard } from "@/features/hoondok/components/today-feed-card";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import {
   ANSWER_MODE_LABEL,
@@ -181,10 +182,12 @@ export default function HoondokQuestionsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">추천 질문 고르기</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          식구님들이 공개를 허용한 질문과 답이에요. 추천한 것만 훈독 AI 질문의 추천 목록에 이름 없이 보여요. 추천 목록은
-          상단 고정 → 점수(조회 + 나도 물어보기 × 3) 순이에요.
+          식구님들이 공개를 허용한 질문과 답이에요. 추천한 것만 훈독 AI 질문의 추천 목록에 이름 없이 보여요. 순서는 매일
+          자동으로 정해지니 추천만 하면 돼요.
         </p>
       </div>
+
+      <TodayFeedCard />
 
       <PinnedQuestionsCard externalBusy={busy} />
 
@@ -268,7 +271,7 @@ export default function HoondokQuestionsPage() {
         </div>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">점수 = 조회 + 나도 물어보기 × 3</p>
+          <p className="text-xs text-muted-foreground">점수 = 지금까지 조회 + 나도 물어보기 × 3</p>
           <Card className="p-0 overflow-x-auto">
             <Table>
               <TableHeader>

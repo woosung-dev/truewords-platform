@@ -354,12 +354,16 @@ class PublicQuestion(SQLModel, table=True):
     view_count: int = Field(default=0, sa_column_kwargs={"server_default": text("0")})
     ask_count: int = Field(default=0, sa_column_kwargs={"server_default": text("0")})
     pin_order: int | None = Field(default=None)  # None = 고정 안 함, 작을수록 위. 숨김 땐 풀린다
+    # 요즘 관심 — 질문 임베딩(RETRIEVAL_QUERY, 한 번만 만든다)과 최근 7일 비슷한 AI 질문 수. 3일마다 다시 센다.
+    embedding: list | None = Field(default=None, sa_column=Column(JSON, nullable=True))
+    interest: int = Field(default=0, sa_column_kwargs={"server_default": text("0")})
+    interest_on: date | None = Field(default=None)  # 마지막으로 관심을 센 KST 날짜
 
 
 class PublicQuestionView(SQLModel, table=True):
     """공개 질문 조회 중복 방지 행. viewer_key 는 HMAC-SHA256(서버 비밀, 사용자 id 또는 익명 IP)라 원본 id·IP 를 저장하지 않는다.
 
-    day 는 KST 날짜. 오래된 행(오늘 - 2일 미만)은 새 행을 넣을 때 함께 지운다.
+    day 는 KST 날짜. 오늘의 추천 편성이 최근 14일 조회를 읽으므로, 오늘 - 15일보다 오래된 행은 새 행을 넣을 때 함께 지운다.
     """
 
     __tablename__ = "hoondok_public_question_views"
@@ -378,6 +382,30 @@ class PublicQuestionAsk(SQLModel, table=True):
     question_id: str = Field(foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16)
     user_id: uuid.UUID = Field(foreign_key="users.id", primary_key=True, index=True)
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class PublicQuestionFeed(SQLModel, table=True):
+    """KST 날짜별 추천 질문 순서 — 그날 첫 목록 요청 때 한 번 만들어 하루 동안 같은 순서를 보인다.
+
+    items 는 [{"id": slug, "reason": hot|interest|random}] 순서 목록이다. 고정 질문은 넣지 않는다(읽을 때 맨 앞).
+    질문이 숨겨지거나 지워져도 여기서는 지우지 않는다 — 읽을 때 지금 공개 중인 것만 남긴다.
+    """
+
+    __tablename__ = "hoondok_public_question_feeds"
+
+    day: date = Field(primary_key=True)
+    items: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    built_at: datetime = Field(default_factory=utcnow)
+
+
+class PublicQuestionSettings(SQLModel, table=True):
+    """추천 질문 설정 한 줄(id=1). feed_size 는 고정 다음에 보일 추천 수(15의 배수)."""
+
+    __tablename__ = "hoondok_public_question_settings"
+
+    id: int = Field(default=1, primary_key=True)
+    feed_size: int = Field(default=15)
+    updated_at: datetime = Field(default_factory=utcnow)
 
 
 class PublicQuestionBookmark(SQLModel, table=True):

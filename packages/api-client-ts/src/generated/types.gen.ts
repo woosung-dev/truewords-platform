@@ -3503,6 +3503,102 @@ export type PublicQuestionDetail = {
 };
 
 /**
+ * PublicQuestionFeedItem
+ *
+ * 오늘 공개 목록의 한 자리 — 왜 이 자리에 왔는지(고정·요즘 인기·요즘 관심·골고루).
+ */
+export type PublicQuestionFeedItem = {
+    /**
+     * Answer Md
+     */
+    answer_md: string;
+    /**
+     * Answer Mode
+     */
+    answer_mode: 'standard' | 'theological' | 'pastoral' | 'beginner' | 'kids';
+    /**
+     * Ask Count
+     */
+    ask_count: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Pin Order
+     */
+    pin_order: number | null;
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Reason
+     */
+    reason: 'pinned' | 'hot' | 'interest' | 'random';
+    /**
+     * Reviewed At
+     */
+    reviewed_at: string | null;
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Sources
+     */
+    sources: Array<PublicQuestionSource>;
+    /**
+     * Status
+     */
+    status: 'pending' | 'published' | 'hidden';
+    /**
+     * View Count
+     */
+    view_count: number;
+};
+
+/**
+ * PublicQuestionFeedResponse
+ *
+ * 오늘(KST) 추천 목록 순서 — 사용자 목록과 같은 순서(고정 + size 개).
+ */
+export type PublicQuestionFeedResponse = {
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Interest On
+     */
+    interest_on: string | null;
+    /**
+     * Items
+     */
+    items: Array<PublicQuestionFeedItem>;
+    /**
+     * Size
+     */
+    size: number;
+};
+
+/**
+ * PublicQuestionFeedSize
+ *
+ * PUT /feed/size 본문 — 고정을 뺀 추천 표시 개수(15의 배수, 15~90).
+ */
+export type PublicQuestionFeedSize = {
+    /**
+     * Size
+     */
+    size: number;
+};
+
+/**
  * PublicQuestionListResponse
  *
  * 고정 질문(관리자 순서) → 인기순(조회 수 + 3 × 질문 수) → 최근 공개순. next_cursor 는 불투명 문자열이며 다음 요청의 cursor 로 보내면 이어진다(없으면 끝).
@@ -8628,6 +8724,47 @@ export type ListPublicQuestionsAdminAdminHoondokQuestionsGetResponses = {
 };
 
 export type ListPublicQuestionsAdminAdminHoondokQuestionsGetResponse = ListPublicQuestionsAdminAdminHoondokQuestionsGetResponses[keyof ListPublicQuestionsAdminAdminHoondokQuestionsGetResponses];
+
+export type GetPublicQuestionFeedAdminHoondokQuestionsFeedGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/questions/feed';
+};
+
+export type GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicQuestionFeedResponse;
+};
+
+export type GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponse = GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponses[keyof GetPublicQuestionFeedAdminHoondokQuestionsFeedGetResponses];
+
+export type SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutData = {
+    body: PublicQuestionFeedSize;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/questions/feed/size';
+};
+
+export type SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutError = SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutErrors[keyof SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutErrors];
+
+export type SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicQuestionFeedResponse;
+};
+
+export type SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutResponse = SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutResponses[keyof SetPublicQuestionFeedSizeAdminHoondokQuestionsFeedSizePutResponses];
 
 export type ListPinnedQuestionsAdminHoondokQuestionsPinsGetData = {
     body?: never;

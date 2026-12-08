@@ -1,7 +1,7 @@
 """공개 질문 계약 (DEC-PWA-025). 작성자 정보(user_id·이메일·이름)는 어떤 응답에도 넣지 않는다."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema, model_validator
@@ -128,6 +128,32 @@ class PublicQuestionPinsResponse(BaseModel):
     """고정 질문 목록 — pin_order 순."""
 
     items: list[PublicQuestionAdminItem]
+
+
+class PublicQuestionFeedItem(PublicQuestionAdminItem):
+    """오늘 공개 목록의 한 자리 — 왜 이 자리에 왔는지(고정·요즘 인기·요즘 관심·골고루)."""
+
+    reason: Literal["pinned", "hot", "interest", "random"]
+
+
+class PublicQuestionFeedResponse(BaseModel):
+    """오늘(KST) 추천 목록 순서 — 사용자 목록과 같은 순서(고정 + size 개)."""
+
+    day: date
+    items: list[PublicQuestionFeedItem]
+    size: int
+    interest_on: date | None
+
+
+FEED_SIZE_STEP = 15
+
+
+class PublicQuestionFeedSize(BaseModel):
+    """PUT /feed/size 본문 — 고정을 뺀 추천 표시 개수(15의 배수, 15~90)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    size: int = Field(ge=FEED_SIZE_STEP, le=FEED_SIZE_STEP * 6, multiple_of=FEED_SIZE_STEP)
 
 
 class PublicQuestionPinsReorder(BaseModel):

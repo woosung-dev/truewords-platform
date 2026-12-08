@@ -1,13 +1,37 @@
 import type {
   PublicQuestionAdminItem,
   PublicQuestionAdminListResponse,
+  PublicQuestionFeedResponse,
+  PublicQuestionFeedSize,
   PublicQuestionPinsReorder,
   PublicQuestionPinsResponse,
   PublicQuestionReview,
 } from "@truewords/api-client-ts/types";
 import { fetchAPI } from "@/lib/api";
 
-export type { PublicQuestionAdminItem, PublicQuestionAdminListResponse, PublicQuestionPinsResponse };
+export type {
+  PublicQuestionAdminItem,
+  PublicQuestionAdminListResponse,
+  PublicQuestionFeedResponse,
+  PublicQuestionPinsResponse,
+};
+export type FeedReason = PublicQuestionFeedResponse["items"][number]["reason"];
+
+// 오늘 추천 순서에서 각 자리가 왜 거기 있는지.
+export const FEED_REASON_LABEL: Record<FeedReason, string> = {
+  pinned: "고정",
+  hot: "요즘 인기",
+  interest: "요즘 관심",
+  random: "골고루",
+};
+/** 고정 다음 순서는 이 15칸 묶음을 되풀이한다(서버 BLOCK 과 같다). */
+export const FEED_BLOCK: Exclude<FeedReason, "pinned">[] = [
+  ...Array<"hot">(7).fill("hot"),
+  ...Array<"interest">(4).fill("interest"),
+  ...Array<"random">(4).fill("random"),
+];
+/** 표시 개수 선택지 — 15의 배수, 서버 한도(15~90)와 같다. */
+export const FEED_SIZE_OPTIONS = [15, 30, 45, 60, 75, 90] as const;
 export type QuestionStatus = PublicQuestionAdminItem["status"];
 export type QuestionReviewStatus = PublicQuestionReview["status"];
 export type QuestionAnswerMode = PublicQuestionAdminItem["answer_mode"];
@@ -63,6 +87,14 @@ export const questionsAPI = {
     if (term) params.set("q", term);
     return fetchAPI<PublicQuestionAdminListResponse>(`${BASE}?${params}`);
   },
+  /** 오늘(KST) 사용자에게 보이는 추천 순서 전체(고정 + 표시 개수)와 자리별 이유. */
+  feed: () => fetchAPI<PublicQuestionFeedResponse>(`${BASE}/feed`),
+  /** 고정 다음에 보일 추천 개수(15의 배수)를 바꾸고 바뀐 오늘 순서를 받는다. */
+  setFeedSize: (size: number) =>
+    fetchAPI<PublicQuestionFeedResponse>(`${BASE}/feed/size`, {
+      method: "PUT",
+      body: JSON.stringify({ size } satisfies PublicQuestionFeedSize),
+    }),
   /** 고정 목록 — 고정 순서대로 온다. */
   pins: () => fetchAPI<PublicQuestionPinsResponse>(`${BASE}/pins`),
   /** 현재 고정된 질문 전체를 새 순서로 보낸다(집합이 다르면 422). */
