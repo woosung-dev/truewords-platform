@@ -22,7 +22,7 @@ vi.mock("@/features/hoondok/observability/report", async (importOriginal) => ({
 }));
 
 import { notificationsAPI } from "@/features/hoondok/notifications/api";
-import { SAVED_TEXT } from "@/features/hoondok/notifications/components/read-notification-card";
+import { SAVED_TEXT, SUPPORT_HINTS } from "@/features/hoondok/notifications/components/read-notification-card";
 import type { NotificationPrefs } from "@/features/hoondok/notifications/types";
 import { PUSH_MESSAGES } from "@/features/hoondok/notifications/use-push-notifications";
 import { reportClientError } from "@/features/hoondok/observability/report";
@@ -350,7 +350,7 @@ describe("켤 수 없는 상태", () => {
         },
         text: "홈 화면에 추가한 뒤 켤 수 있어요",
       },
-      { setup: () => stubReadyBrowser("denied"), text: "브라우저 설정에서 알림을 허용해 주세요" },
+      { setup: () => stubReadyBrowser("denied"), text: SUPPORT_HINTS.denied },
     ];
     for (const { setup, text } of cases) {
       setup();

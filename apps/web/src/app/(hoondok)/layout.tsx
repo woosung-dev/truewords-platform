@@ -28,6 +28,7 @@ import "@/app/_hoondok/meditate.css";
 import { HoondokAppShell } from "@/components/hoondok";
 import { isHoondokEnabled } from "@/features/hoondok/flag";
 import { HoondokInAppBrowserBanner } from "@/features/hoondok/install/components/in-app-browser-banner";
+import { HoondokInstallGuide } from "@/features/hoondok/install/components/install-guide";
 import { HoondokInstallPromptListener } from "@/features/hoondok/install/components/install-prompt-listener";
 import { HoondokNoticeSlot } from "@/features/hoondok/notice/components/notice-slot";
 import { HoondokErrorListener } from "@/features/hoondok/observability/listener";
@@ -78,6 +79,7 @@ export default function HoondokLayout({ children }: { children: ReactNode }) {
       <HoondokInAppBrowserBanner />
       <HoondokAppShell>{children}</HoondokAppShell>
       <HoondokNoticeSlot />
+      <HoondokInstallGuide />
       <HoondokErrorListener />
       <HoondokServiceWorker />
       <HoondokInstallPromptListener />

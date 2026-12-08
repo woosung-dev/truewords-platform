@@ -136,7 +136,10 @@ describe("훈독 서비스워커 등록 컴포넌트 (Phase 3 D)", () => {
     const legacy = { scope: `${window.location.origin}/hoondok`, unregister: vi.fn(async () => true) };
     const current = { scope: `${window.location.origin}/`, unregister: vi.fn(async () => true) };
     const getRegistrations = vi.fn(async () => [legacy, current]);
-    Object.defineProperty(navigator, "serviceWorker", { value: { register, getRegistrations }, configurable: true });
+    Object.defineProperty(navigator, "serviceWorker", {
+      value: { register, getRegistrations, addEventListener: vi.fn(), removeEventListener: vi.fn() },
+      configurable: true,
+    });
     try {
       render(createElement(HoondokServiceWorker));
       await vi.waitFor(() => expect(legacy.unregister).toHaveBeenCalledOnce());
@@ -149,6 +152,90 @@ describe("훈독 서비스워커 등록 컴포넌트 (Phase 3 D)", () => {
       });
     } finally {
       Reflect.deleteProperty(navigator, "serviceWorker");
+    }
+  });
+
+  it("돌아오면 새 버전을 확인하고 훈독 알림을 닫는다, 새 SW 가 넘겨받으면 읽는 중엔 미뤘다가 다음에 돌아올 때 한 번 새로고침한다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_ENABLED", "1");
+    vi.resetModules();
+    const { HoondokServiceWorker, pageReload } = await import("../features/hoondok/service-worker");
+    const reload = vi.spyOn(pageReload, "run").mockImplementation(() => undefined);
+
+    const notification = { close: vi.fn() };
+    const registration = {
+      update: vi.fn(async () => undefined),
+      getNotifications: vi.fn(async () => [notification]),
+    };
+    const listeners: Record<string, () => void> = {};
+    const container = {
+      controller: {},
+      register: vi.fn(async () => registration),
+      getRegistrations: vi.fn(async () => []),
+      addEventListener: vi.fn((type: string, fn: () => void) => {
+        listeners[type] = fn;
+      }),
+      removeEventListener: vi.fn(),
+    };
+    const visibility: DocumentVisibilityState = "visible";
+    Object.defineProperty(document, "visibilityState", { get: () => visibility, configurable: true });
+    Object.defineProperty(navigator, "serviceWorker", { value: container, configurable: true });
+    try {
+      render(createElement(HoondokServiceWorker));
+      // 처음 열 때 이미 떠 있던 훈독 알림을 닫는다
+      await vi.waitFor(() => expect(notification.close).toHaveBeenCalledOnce());
+      expect(registration.getNotifications).toHaveBeenCalledWith({ tag: "hoondok-read" });
+
+      // 앱으로 돌아오면 sw.js 를 다시 확인한다
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.waitFor(() => expect(registration.update).toHaveBeenCalledOnce());
+
+      // 읽는 중(보이는 상태)에 새 SW 가 넘겨받으면 바로 새로고침하지 않는다
+      listeners.controllerchange?.();
+      expect(reload).not.toHaveBeenCalled();
+      // 다음에 돌아올 때 한 번만 새로고침한다
+      document.dispatchEvent(new Event("visibilitychange"));
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(reload).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(navigator, "serviceWorker");
+      Reflect.deleteProperty(document, "visibilityState");
+    }
+  });
+
+  it("가려진 상태에서 넘겨받으면 바로 새로고침, 처음 설치(이전 제어자 없음)는 새로고침하지 않는다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_ENABLED", "1");
+    vi.resetModules();
+    const { HoondokServiceWorker, pageReload } = await import("../features/hoondok/service-worker");
+    const reload = vi.spyOn(pageReload, "run").mockImplementation(() => undefined);
+    Object.defineProperty(document, "visibilityState", { get: () => "hidden", configurable: true });
+
+    function mount(controller: object | null) {
+      const listeners: Record<string, () => void> = {};
+      const container = {
+        controller,
+        register: vi.fn(async () => ({ update: vi.fn(async () => undefined) })),
+        getRegistrations: vi.fn(async () => []),
+        addEventListener: (type: string, fn: () => void) => {
+          listeners[type] = fn;
+        },
+        removeEventListener: vi.fn(),
+      };
+      Object.defineProperty(navigator, "serviceWorker", { value: container, configurable: true });
+      const view = render(createElement(HoondokServiceWorker));
+      return { listeners, view };
+    }
+    try {
+      const first = mount(null);
+      first.listeners.controllerchange?.();
+      expect(reload).not.toHaveBeenCalled();
+      first.view.unmount();
+
+      const updated = mount({});
+      updated.listeners.controllerchange?.();
+      expect(reload).toHaveBeenCalledOnce();
+    } finally {
+      Reflect.deleteProperty(navigator, "serviceWorker");
+      Reflect.deleteProperty(document, "visibilityState");
     }
   });
 

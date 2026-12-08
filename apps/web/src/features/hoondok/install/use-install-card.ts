@@ -41,15 +41,19 @@ export function useInstallCard({ isAlwaysVisible = false }: InstallVisibility = 
   const getSnapshot = useCallback(() => getInstallVariant(Date.now(), { isAlwaysVisible }), [isAlwaysVisible]);
   const variant = useSyncExternalStore(subscribeInstall, getSnapshot, getServerVariant);
 
-  const promptInstall = useCallback(async () => {
+  /** 설치 창을 띄운다. 사용자가 설치를 고르면 true. */
+  const promptInstall = useCallback(async (): Promise<boolean> => {
     const deferred = getDeferredPrompt();
-    if (!deferred) return;
+    if (!deferred) return false;
     try {
       await deferred.prompt();
       const { outcome } = await deferred.userChoice;
-      if (outcome === "accepted") markInstalled();
+      if (outcome !== "accepted") return false;
+      markInstalled();
+      return true;
     } catch {
       reportClientError("install_prompt");
+      return false;
     } finally {
       // prompt() 는 한 번만 유효하다 — 거절했으면 일반 안내(manual)로 내려간다
       consumeDeferredPrompt();

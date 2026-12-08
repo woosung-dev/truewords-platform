@@ -280,6 +280,71 @@
     gap: 8px;
   }
 
+  /* ---------- ?install 링크 설치 안내 (전체 화면) ----------
+     공지 링크로 처음 들어온 사람에게 단계 → 완료 두 장만 보인다. 하단 안내 자리보다 위(z-index)에 뜬다. */
+  .install-guide {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+    background: var(--paper);
+    overflow-y: auto;
+  }
+  .install-guide__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 360px;
+    text-align: center;
+  }
+  .install-guide__title {
+    margin: 0;
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .install-guide__body {
+    margin: 0;
+    font-size: var(--fs-md);
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .install-guide__steps {
+    align-self: stretch;
+    margin: 4px 0 0;
+    padding: 16px 16px 16px 36px;
+    list-style: decimal;
+    text-align: left;
+    font-size: var(--fs-md);
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+  }
+  .install-guide__steps li + li {
+    margin-top: 6px;
+  }
+  .install-guide__done-ic {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--r-full);
+    color: var(--ok-strong);
+    background: var(--ok-soft);
+  }
+  .install-guide__actions {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: 8px;
+    margin-top: 8px;
+  }
   /* ---------- 하단 안내 자리 (설치 권유 · 알림 제안, layout 에 하나) ----------
      하단 4탭 바로 위에 떠 있다. 한 번에 하나만 보이고, 펼치면 같은 자리에서 위로 자란다. */
   .notice-slot {

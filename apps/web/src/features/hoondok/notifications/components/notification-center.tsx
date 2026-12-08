@@ -9,7 +9,7 @@ import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { formatKoreanTime } from "../format";
 import { usePushNotifications } from "../use-push-notifications";
-import { SUPPORT_HINTS } from "./read-notification-card";
+import { supportHint } from "./read-notification-card";
 
 // 알림센터 = 알림 / 공지 / 함께해요 세 탭. 보낸 알림 기록·공지·행사는 아직 서버에 없다 —
 // 가짜 목록이나 안 읽음 숫자를 만들지 않고, 빈 상태에서 할 수 있는 일(알림 켜기·설정)만 보인다.
@@ -161,7 +161,7 @@ function SignedInAlerts() {
         </>
       ) : (
         <p className="ra-empty__b">
-          {push.support === "disabled" ? "알림 준비가 아직 끝나지 않았어요." : SUPPORT_HINTS[push.support]}
+          {push.support === "disabled" ? "알림 준비가 아직 끝나지 않았어요." : supportHint(push.support)}
         </p>
       )}
     </EmptyCard>

@@ -5,14 +5,17 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
 import {
+  ANDROID_INSTALL_STEPS,
   INSTALL_AFTER_READ_SUB,
   INSTALL_AFTER_READ_TITLE,
   INSTALL_CARD_BODY,
   INSTALL_CARD_TITLE,
   INSTALL_HOWTO_LABEL,
   INSTALL_HOWTO_TITLE,
+  INSTALL_WHY,
   IOS_INSTALL_STEPS,
 } from "@/features/hoondok/install/components/install-card";
+import { isAndroid } from "@/features/hoondok/install/platform";
 import { recordInstallVisit } from "@/features/hoondok/install/storage";
 import { type InstallVariant, useInstallCard } from "@/features/hoondok/install/use-install-card";
 import { PushPromptNotice } from "@/features/hoondok/notifications/components/push-prompt-card";
@@ -96,18 +99,21 @@ function InstallNotice({
   const owl = <HoondokMascot pose="welcome" size={40} fallback={<Smartphone size={20} />} />;
 
   if (isExpanded && variant !== "prompt") {
+    // 펼침은 클릭 뒤에만 그려지므로 UA 를 바로 읽어도 hydration 과 어긋나지 않는다.
+    const steps = variant === "ios" ? IOS_INSTALL_STEPS : isAndroid() ? ANDROID_INSTALL_STEPS : null;
     return (
       <NoticeFrame
         isDelayedEnter={isAfterRead}
         lead={owl}
         title={INSTALL_HOWTO_TITLE}
-        sub={variant === "ios" ? "Safari 메뉴를 열었다 닫아도 여기 그대로 있어요" : undefined}
+        sub={variant === "ios" ? "Safari 메뉴를 열었다 닫아도 여기 그대로 있어요" : INSTALL_WHY}
         closeLabel="접기"
         onClose={collapseNotice}
       >
-        {variant === "ios" ? (
+        {variant === "ios" && <p className="notice-slot__text">{INSTALL_WHY}</p>}
+        {steps ? (
           <ol className="notice-slot__steps">
-            {IOS_INSTALL_STEPS.map((step) => (
+            {steps.map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>
