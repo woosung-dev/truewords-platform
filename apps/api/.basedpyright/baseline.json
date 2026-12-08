@@ -556,16 +556,6 @@
                 }
             }
         ],
-        "./app/modules/chatbot/repository.py": [
-            {
-                "code": "reportAttributeAccessIssue",
-                "range": {
-                    "startColumn": 47,
-                    "endColumn": 51,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./app/modules/datasource/models.py": [
             {
                 "code": "reportAssignmentType",
