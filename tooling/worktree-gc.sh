@@ -59,11 +59,15 @@ log() { printf '%s\n' "$*"; }
 # ── 중복 실행 방지 ──────────────────────────────────────────────────────────
 # 병렬 세션이 동시에 시작하면 GC 가 겹친다. macOS 기본 bash 에는 flock 이 없어
 # mkdir 의 원자성을 쓴다. 죽은 프로세스의 잠금은 10분 뒤 회수한다.
-REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
+# worktree 안에서는 .git 이 파일이라 그 아래에 잠금을 만들 수 없고,
+# --show-toplevel 은 그 worktree 를 가리켜 SCOPE 경로가 어긋난다.
+# 그래서 모든 worktree 가 공유하는 공통 git 디렉터리와 그 메인 체크아웃을 쓴다.
+GIT_COMMON_DIR=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {
   log "❌ git 저장소가 아닙니다"; exit 1
 }
+REPO_ROOT=$(dirname "$GIT_COMMON_DIR")
 cd "$REPO_ROOT" || exit 1
-LOCK_DIR="$REPO_ROOT/.git/worktree-gc.lock"
+LOCK_DIR="$GIT_COMMON_DIR/worktree-gc.lock"
 if ! mkdir "$LOCK_DIR" 2>/dev/null; then
   if [ -n "$(find "$LOCK_DIR" -maxdepth 0 -mmin +10 2>/dev/null)" ]; then
     log "⚠️  10분 이상 된 잠금을 회수합니다: $LOCK_DIR"
