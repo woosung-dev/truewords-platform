@@ -16,8 +16,7 @@ type WeekDay = HoondokTodayStats["week"][number];
 type Queue = HoondokTodayStats["queue"];
 
 const AI_DAILY_CHECK: Record<Checks["ai_daily"]["status"], { label: string; tone: StatusTone }> = {
-  published: { label: "공개 중", tone: "success" },
-  unpublished: { label: "공개 취소됨", tone: "warning" },
+  published: { label: "편성됨", tone: "success" },
   missing: { label: "오늘 글 없음", tone: "danger" },
   no_right: { label: "권리 없음·숨김", tone: "danger" },
 };
@@ -32,7 +31,7 @@ const CARD_CHECK: Record<Checks["card"]["status"], { label: string; tone: Status
 const QUEUE_ITEMS: { key: keyof Queue; label: string; href: string; urgent?: boolean }[] = [
   { key: "ai_daily_failed", label: "AI 훈독 생성 실패", href: "/hoondok/ai-daily", urgent: true },
   { key: "ingest_failed", label: "문서 적재 실패", href: "/data-sources", urgent: true },
-  { key: "ai_daily_unpublished", label: "AI 훈독 준비됨·미공개", href: "/hoondok/ai-daily" },
+  { key: "ai_daily_empty_days", label: "AI 훈독 7일 중 편성 빈 날", href: "/hoondok/ai-daily" },
   { key: "questions_pending", label: "추천 질문 검수 대기", href: "/hoondok/questions" },
   { key: "summaries_in_review", label: "말씀 AI 요약 작성·검수 중", href: "/hoondok/summaries" },
   { key: "rights_pending", label: "훈독 권리 확인 대기", href: "/hoondok/rights" },
@@ -203,9 +202,7 @@ function ChecksSection({ checks, loading }: { checks: Checks | undefined; loadin
                 {ai.location_label && <span className="block text-xs mt-0.5">{ai.location_label}</span>}
               </>
             ) : ai?.status === "missing" ? (
-              "오늘 날짜로 공개한 글이 없어 사용자 화면이 비어 있습니다."
-            ) : ai?.status === "unpublished" ? (
-              "오늘 글의 공개를 취소했습니다. 다시 공개하거나 다른 글을 공개해 주세요."
+              "오늘 날짜에 편성한 글이 없어 사용자 화면이 비어 있습니다."
             ) : null
           }
           href={ai?.status === "missing" ? "/hoondok/ai-daily/new" : "/hoondok/ai-daily"}
@@ -239,8 +236,7 @@ function ChecksSection({ checks, loading }: { checks: Checks | undefined; loadin
 }
 
 const WEEK_AI_TONE: Record<WeekDay["ai_daily"], { label: string; tone: StatusTone }> = {
-  ready: { label: "공개", tone: "success" },
-  draft: { label: "미공개", tone: "warning" },
+  ready: { label: "편성", tone: "success" },
   empty: { label: "비어 있음", tone: "danger" },
 };
 

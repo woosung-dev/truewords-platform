@@ -131,14 +131,13 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
           </Button>
         </div>
         <p className="text-sm text-muted-foreground">
-          아직 등록되지 않았어요. 원문과 대조해 고친 뒤 등록을 눌러야 저장돼요. 공개 날짜는 등록 뒤 상세 화면에서
-          정해요.
+          아직 등록되지 않았어요. 원문과 대조해 고친 뒤 등록을 눌러야 저장돼요. 나갈 날짜는 등록 뒤 편성표에서 정해요.
         </p>
         {/* 불러올 때 계산한 결과다. 오늘의 문장을 고치면 등록할 때 서버가 다시 확인한다 */}
         {!review.quote_ok && form.key_sentence === review.draft.key_sentence && (
           <p role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-4 text-sm">
             오늘의 문장이 원문 말씀과 글자 그대로 맞지 않아요. 원문에서 그대로 옮겨 고쳐 주세요. 맞지 않으면 등록은
-            되지만 공개할 수 없어요.
+            되지만 편성할 수 없어요.
           </p>
         )}
         <SourcePanel from={review.paragraph_from} to={review.paragraph_to} paragraphs={review.source_paragraphs} />

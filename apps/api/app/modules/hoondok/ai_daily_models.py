@@ -1,4 +1,4 @@
-"""관리자 AI 훈독 콘텐츠 — 절 말씀 범위로 생성한 하루 훈독 글과 오픈일 공개."""
+"""관리자 AI 훈독 콘텐츠 — 절 말씀 범위로 생성한 하루 훈독 글(보관함)과 날짜별 편성표."""
 
 import uuid
 from datetime import date, datetime
@@ -15,9 +15,10 @@ AI_DAILY_IMAGE_KINDS = ("scene", "concept")
 
 
 class AiDailyContent(SQLModel, table=True):
-    """생성 원문은 생성 당시 스냅숏(source_paragraphs)으로 고정한다. 공개는 오픈일(KST)당 1건."""
+    """생성 원문은 생성 당시 스냅숏(source_paragraphs)으로 고정한다. 언제 내보낼지는 편성표(AiDailySchedule)가 정한다."""
 
     __tablename__ = "hoondok_ai_daily_contents"  # pyright: ignore[reportAssignmentType]
+    # 옛 공개 방식의 인덱스·열(open_date·published)은 편성표로 옮긴 뒤 코드에서 쓰지 않는다. 다음 배포에서 삭제.
     __table_args__ = (
         Index(
             "uq_hoondok_ai_daily_open_date_published",
@@ -43,8 +44,8 @@ class AiDailyContent(SQLModel, table=True):
     generation_seconds: float | None = Field(default=None)
     draft: dict | None = Field(default=None, sa_column=Column(JSON, nullable=True))
     quote_ok: bool = Field(default=False)
-    open_date: date | None = Field(default=None)  # KST
-    published: bool = Field(default=False)
+    open_date: date | None = Field(default=None)  # 쓰지 않음 — 다음 배포에서 삭제
+    published: bool = Field(default=False)  # 쓰지 않음 — 다음 배포에서 삭제
     # 편집·다시 생성마다 올린다. 늦게 끝난 옛 생성이 새 결과를 덮지 않게 생성 완료도 이 값으로 확인한다.
     version: int = 1
     created_by: uuid.UUID | None = Field(default=None)
@@ -73,3 +74,16 @@ class AiDailyImage(SQLModel, table=True):
     caption: str | None = Field(default=None, max_length=120)
     kind: str = Field(max_length=16)  # AI_DAILY_IMAGE_KINDS
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class AiDailySchedule(SQLModel, table=True):
+    """편성표 — 날짜(KST)마다 콘텐츠 1건. 같은 콘텐츠를 여러 날에 다시 편성할 수 있다."""
+
+    __tablename__ = "hoondok_ai_daily_schedule"  # pyright: ignore[reportAssignmentType]
+
+    day: date = Field(primary_key=True)
+    content_id: uuid.UUID = Field(
+        sa_column=Column(Uuid, ForeignKey("hoondok_ai_daily_contents.id"), nullable=False, index=True)
+    )
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)

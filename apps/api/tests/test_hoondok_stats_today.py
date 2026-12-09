@@ -12,7 +12,7 @@ from sqlmodel import SQLModel
 from app.core.config import settings
 from app.main import app
 from app.modules.admin.dependencies import get_current_admin
-from app.modules.hoondok.ai_daily_models import AiDailyContent
+from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
 from app.modules.hoondok.dependencies import get_hoondok_stats_service
 from app.modules.hoondok.models import (
     AskUsage,
@@ -38,6 +38,7 @@ URL = "/admin/hoondok/stats/today"
 TABLE_NAMES = [
     "users",
     "hoondok_ai_daily_contents",
+    "hoondok_ai_daily_schedule",
     "content_rights",
     "word_cards",
     "push_subscriptions",
@@ -90,8 +91,10 @@ def user(n: int, *, deleted: bool = False) -> User:
     )
 
 
-def ai_daily(open_date: date | None, *, published: bool, status: str = "ready", title: str = "오늘의 말씀") -> AiDailyContent:
-    return AiDailyContent(
+def ai_daily(day: date | None, *, status: str = "ready", title: str = "오늘의 말씀") -> list[object]:
+    """콘텐츠 1건 — day 를 주면 그날 편성표 행도 함께 만든다."""
+    row = AiDailyContent(
+        id=uuid.uuid4(),
         volume="천성경.pdf",
         toc_slug="p1-c1-s1",
         location_label="제1편 1장 1절",
@@ -101,9 +104,8 @@ def ai_daily(open_date: date | None, *, published: bool, status: str = "ready", 
         status=status,
         model="test",
         draft={"title": title} if status == "ready" else None,
-        open_date=open_date,
-        published=published,
     )
+    return [row] if day is None else [row, AiDailySchedule(day=day, content_id=row.id)]
 
 
 def right(status: str = "allowed", full_text: bool = True) -> ContentRight:
@@ -135,6 +137,7 @@ async def test_empty_db_reports_missing_and_zeroes(ctx):
     assert body["checks"]["push"] == {"sent_today": 0, "failing": 0, "enabled_users": 0}
     assert [d["date"] for d in body["week"]] == [(TODAY + timedelta(days=i)).isoformat() for i in range(7)]
     assert all(d == {"date": d["date"], "ai_daily": "empty", "card": "none"} for d in body["week"])
+    assert body["queue"].pop("ai_daily_empty_days") == 7  # 편성이 하나도 없으면 7일 모두 빈 날
     assert set(body["queue"].values()) == {0}
     assert body["today"]["jeongseong"] == {"total": 0, "by_duration": {"7": 0, "21": 0, "40": 0}}
 
@@ -143,9 +146,10 @@ async def test_published_with_right_and_week_strip(ctx):
     await add(
         ctx,
         right(),
-        ai_daily(TODAY, published=True),
-        ai_daily(TODAY + timedelta(days=2), published=False),  # 공개 취소한 글 → draft
-        ai_daily(TODAY - timedelta(days=1), published=True),  # 띠 밖
+        *ai_daily(TODAY),
+        *ai_daily(TODAY + timedelta(days=2)),
+        *ai_daily(None),  # 보관함에만 있는 글은 띠에 안 잡힌다
+        *ai_daily(TODAY - timedelta(days=1)),  # 띠 밖
         card(1),
         card(2, pinned_on=TODAY + timedelta(days=1)),
         card(3, status="draft", pinned_on=TODAY),  # draft 고정은 무시
@@ -157,13 +161,13 @@ async def test_published_with_right_and_week_strip(ctx):
         "location_label": "제1편 1장 1절",
     }
     assert body["checks"]["card"] == {"status": "rotation", "active_count": 2}
-    assert [d["ai_daily"] for d in body["week"]] == ["ready", "empty", "draft", "empty", "empty", "empty", "empty"]
+    assert [d["ai_daily"] for d in body["week"]] == ["ready", "empty", "ready", "empty", "empty", "empty", "empty"]
     assert [d["card"] for d in body["week"]][:3] == ["rotation", "pinned", "rotation"]
 
 
 @pytest.mark.parametrize("r", [None, right(status="pending"), right(full_text=False)])
 async def test_published_without_right_is_hidden(ctx, r):
-    rows = [ai_daily(TODAY, published=True)]
+    rows: list[object] = [*ai_daily(TODAY)]
     if r is not None:
         rows.append(r)
     await add(ctx, *rows)
@@ -173,9 +177,9 @@ async def test_published_without_right_is_hidden(ctx, r):
     assert check["title"] == "오늘의 말씀"
 
 
-async def test_unpublished_today_row(ctx):
-    await add(ctx, right(), ai_daily(TODAY, published=False))
-    assert ctx.get(URL).json()["checks"]["ai_daily"]["status"] == "unpublished"
+async def test_ready_but_unscheduled_is_missing(ctx):
+    await add(ctx, right(), *ai_daily(None))
+    assert ctx.get(URL).json()["checks"]["ai_daily"]["status"] == "missing"
 
 
 async def test_queue_counts(ctx):
@@ -185,11 +189,11 @@ async def test_queue_counts(ctx):
         user(1),
         cr,
         right_other := ContentRight(volume="말씀선집 1권", status="pending", work_title="말씀선집"),
-        ai_daily(None, published=False, status="failed"),
-        ai_daily(None, published=False, status="failed"),
-        ai_daily(None, published=False),  # 준비됨·미공개
-        ai_daily(None, published=False, status="generating"),
-        ai_daily(TODAY, published=True),  # 공개 중이라 대기 아님
+        *ai_daily(None, status="failed"),
+        *ai_daily(None, status="failed"),
+        *ai_daily(None),  # 준비됨·편성 안 됨 — 대기로 세지 않는다
+        *ai_daily(None, status="generating"),
+        *ai_daily(TODAY),  # 오늘만 편성 → 7일 중 빈 날 6
         PublicQuestion(
             id="q1", user_id=uuid.UUID(int=1), message_id=uuid.uuid4(), question="?", answer_md="!",
             answer_mode="standard", status="pending",
@@ -210,7 +214,7 @@ async def test_queue_counts(ctx):
     )
     assert ctx.get(URL).json()["queue"] == {
         "ai_daily_failed": 2,
-        "ai_daily_unpublished": 1,
+        "ai_daily_empty_days": 6,
         "questions_pending": 1,
         "summaries_in_review": 2,
         "rights_pending": 2,
