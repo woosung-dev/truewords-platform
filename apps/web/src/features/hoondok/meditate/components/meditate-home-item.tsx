@@ -64,9 +64,10 @@ export function MeditateHomeItem() {
   const today = useAiDailyToday();
   const data = today.data;
   const contentId = data?.id ?? null;
+  const openDate = data?.open_date ?? null;
   const raw = useSyncExternalStore(
     subscribeProgress,
-    () => (contentId ? readProgressRaw(contentId) : null),
+    () => (contentId && openDate ? readProgressRaw(contentId, openDate) : null),
     () => null,
   );
   const progress = useMemo(() => parseProgress(raw), [raw]);
