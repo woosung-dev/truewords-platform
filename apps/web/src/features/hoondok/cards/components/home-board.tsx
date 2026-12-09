@@ -353,7 +353,9 @@ export function HomeBookmarkBoard({
               새 책갈피가 한 장 꽂혀 있어요
             </p>
             <p className="home-board__lede" data-prep="">
-              꺼내면 이 문장이 있는 원문 자리로 바로 들어가요.
+              {card.can_read_full_text
+                ? "꺼내면 이 문장이 있는 원문 자리로 바로 들어가요."
+                : "꺼내면 오늘 고른 한 문장을 읽어요."}
             </p>
             <div className="home-board__pocket" aria-hidden="true">
               <div className="home-board__slip" data-slip="">
@@ -396,15 +398,18 @@ export function HomeBookmarkBoard({
               </button>
               <span className="pc-frame__paper" aria-hidden="true" />
             </div>
-            <Link className="pc-cta" href={cardWordsHref(card)} data-cta="">
-              <span>
-                책에 다시 꽂기
-                <small>앞뒤 문맥을 원문에서 읽어요</small>
-              </span>
-              <span className="pc-cta__ic" aria-hidden="true">
-                <BookOpen size={22} />
-              </span>
-            </Link>
+            {/* 원문이 닫힌 책이면 원문 화면이 404 라 연결을 두지 않는다 */}
+            {card.can_read_full_text && (
+              <Link className="pc-cta" href={cardWordsHref(card)} data-cta="">
+                <span>
+                  책에 다시 꽂기
+                  <small>앞뒤 문맥을 원문에서 읽어요</small>
+                </span>
+                <span className="pc-cta__ic" aria-hidden="true">
+                  <BookOpen size={22} />
+                </span>
+              </Link>
+            )}
           </div>
         )}
         <ShelfRow isIn={phase !== "idle"} />

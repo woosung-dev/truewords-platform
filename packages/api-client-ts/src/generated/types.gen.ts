@@ -1103,8 +1103,14 @@ export type CardListResponse = {
  * CardPublic
  *
  * 공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다.
+ *
+ * `can_read_full_text` 가 false 면 그 권의 원문이 공개되지 않아 원문 화면이 404 다 — 웹은 원문 연결을 숨긴다.
  */
 export type CardPublic = {
+    /**
+     * Can Read Full Text
+     */
+    can_read_full_text: boolean;
     /**
      * Chunk Id
      */

@@ -1872,8 +1872,12 @@
         "type": "object"
       },
       "CardPublic": {
-        "description": "공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다.",
+        "description": "공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다.\n\n`can_read_full_text` 가 false 면 그 권의 원문이 공개되지 않아 원문 화면이 404 다 — 웹은 원문 연결을 숨긴다.",
         "properties": {
+          "can_read_full_text": {
+            "title": "Can Read Full Text",
+            "type": "boolean"
+          },
           "chunk_id": {
             "title": "Chunk Id",
             "type": "string"
@@ -1923,7 +1927,8 @@
           "chunk_index",
           "work_title",
           "source_label",
-          "topic"
+          "topic",
+          "can_read_full_text"
         ],
         "title": "CardPublic",
         "type": "object"

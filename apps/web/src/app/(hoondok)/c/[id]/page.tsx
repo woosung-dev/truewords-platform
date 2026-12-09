@@ -48,14 +48,20 @@ export default async function HoondokCardPage({ params }: Props) {
     <section className="col rcv">
       <BookmarkCard card={card} eyebrow="오늘의 책갈피" className="bm--full rcv__card" />
       <div className="rcv__actions">
-        <Link className="btn btn-primary" href={cardWordsHref(card)}>
-          원문에서 앞뒤 읽기
-        </Link>
-        <Link className="btn btn-line" href="/">
+        {card.can_read_full_text && (
+          <Link className="btn btn-primary" href={cardWordsHref(card)}>
+            원문에서 앞뒤 읽기
+          </Link>
+        )}
+        <Link className={card.can_read_full_text ? "btn btn-line" : "btn btn-primary"} href="/">
           훈독에서 매일 한 장 받기
         </Link>
       </div>
-      <p className="notice">가입하지 않아도 이 책갈피와 원문은 볼 수 있어요</p>
+      <p className="notice">
+        {card.can_read_full_text
+          ? "가입하지 않아도 이 책갈피와 원문은 볼 수 있어요"
+          : "가입하지 않아도 이 책갈피는 볼 수 있어요"}
+      </p>
     </section>
   );
 }

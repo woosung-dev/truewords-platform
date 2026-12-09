@@ -10,9 +10,7 @@ CardStatus = Literal["draft", "active", "retired"]
 CardFilter = Literal["shared"]
 
 
-class CardPublic(BaseModel):
-    """공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다."""
-
+class CardBase(BaseModel):
     id: uuid.UUID
     text: str
     volume: str
@@ -21,6 +19,15 @@ class CardPublic(BaseModel):
     work_title: str
     source_label: str
     topic: str | None
+
+
+class CardPublic(CardBase):
+    """공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다.
+
+    `can_read_full_text` 가 false 면 그 권의 원문이 공개되지 않아 원문 화면이 404 다 — 웹은 원문 연결을 숨긴다.
+    """
+
+    can_read_full_text: bool
 
 
 class TodayCardResponse(BaseModel):
@@ -84,7 +91,7 @@ class CardAdminUpdate(BaseModel):
     pinned_on: date | None = None
 
 
-class CardAdminItem(CardPublic):
+class CardAdminItem(CardBase):
     status: CardStatus
     pinned_on: date | None
     created_at: datetime
