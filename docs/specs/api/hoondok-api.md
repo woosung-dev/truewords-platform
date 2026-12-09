@@ -77,6 +77,10 @@
 | `API-HD-070` | PUT · DELETE · GET | `/hoondok/questions/{question_id}/bookmark` · `/hoondok/me/question-bookmarks?limit=` | `hoondok_token` (쓰기는 `X-Requested-With`) | DEC-PWA-025 |
 | `API-HD-071` | GET · PUT | `/admin/hoondok/questions/pins` | `admin_token` + 게이트 (쓰기는 `X-Requested-With`) | DEC-PWA-025 |
 | `API-HD-073` | GET | `/admin/hoondok/stats/today` | `admin_token` + 게이트 | 관리자 오늘 운영 |
+| `API-HD-074` | GET · PUT · DELETE | `/admin/hoondok/ai-daily/schedule?start=&end=` · `/admin/hoondok/ai-daily/schedule` · `/admin/hoondok/ai-daily/schedule?days=` | `admin_token` + 게이트 (쓰기는 `X-Requested-With`) | AI 훈독 편성표 |
+| `API-HD-075` | GET | `/admin/hoondok/ai-daily/schedule/fill-suggestions?days=` | `admin_token` + 게이트 | AI 훈독 편성표 |
+| `API-HD-076` | POST | `/admin/hoondok/ai-daily/batch` | `admin_token` + 게이트 + `X-Requested-With` | AI 훈독 대량 생성 |
+| `API-HD-077` | POST | `/admin/hoondok/ai-daily/prompt/batch` · `/admin/hoondok/ai-daily/import/batch/check` · `/admin/hoondok/ai-daily/import/batch` | `admin_token` + 게이트 + `X-Requested-With` | AI 훈독 대량 생성(외부 AI) |
 
 공통 규칙:
 
@@ -398,6 +402,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-11-14 | API-HD-068 표시 이름 변경 신설. 구글 가입 직후 이름 확인 화면과 설정의 이름 항목이 쓴다. 계약은 추가만(하위 호환) | 확정 |
 | 2026-12-02 | API-HD-006~008·012 제거(관리자 편성 화면과 함께). `daily_readings`·API-HD-001 은 `/read`·연속일·푸시 대체가 정해질 때까지 유지 `[확인 필요]` | 확정 |
 | 2026-12-03 | API-HD-073 관리자 오늘 운영 요약 신설. 관리자 `/dashboard` 를 챗봇 요약에서 훈독 송출 점검으로 바꾼다. 개수만 내보내고 송출 판정은 사용자 화면 규칙을 그대로 따른다. 계약은 추가만 | 확정 |
+| 2026-12-09 | API-HD-074~077 신설. AI 훈독을 보관함(날짜 없는 콘텐츠)과 편성표(날짜마다 1건, 같은 글 반복 가능)로 나눈다. 콘텐츠의 공개/공개 내리기 API·`open_date`·`published` 응답 필드 제거(하위 호환 깨짐, 관리자 화면 함께 변경). API-HD-073 의 `unpublished`·`draft`·`ai_daily_unpublished` 를 없애고 `ai_daily_empty_days` 를 넣는다 | 확정 |
 
 ---
 
@@ -667,10 +672,9 @@ API-HD-045·072 규칙:
 관리자 첫 화면(`/dashboard`)이 쓰는 읽기 전용 요약이다. 날짜는 KST 오늘이다. 응답에는 **개수와 상태만** 담고, 사용자 식별자·메모·질문 본문은 넣지 않는다. 읽기만 하므로 감사 기록은 남기지 않는다.
 
 - `checks.ai_daily.status`: 사용자 화면(AI 훈독 오늘)과 같은 판정이다.
-  - `published`: 오늘 오픈일로 공개됐고, 본문이 있고, `천성경.pdf` 권리가 `allowed` 이면서 `scope_full_text` 다.
-  - `no_right`: 공개는 했지만 본문이 비었거나 권리 기준을 넘지 못해 사용자에게 숨겨진 상태다.
-  - `unpublished`: 오늘 오픈일 글의 공개를 취소한 상태다.
-  - `missing`: 오늘 오픈일 글이 없다.
+  - `published`: 오늘 편성된 글이 있고, 본문이 있고, `천성경.pdf` 권리가 `allowed` 이면서 `scope_full_text` 다.
+  - `no_right`: 편성은 했지만 본문이 비었거나 권리 기준을 넘지 못해 사용자에게 숨겨진 상태다.
+  - `missing`: 오늘 편성된 글이 없다.
   - 글이 있으면 `title`(`draft.title`)과 `location_label` 을 함께 보낸다.
 - `checks.card`: `status` 는 `pick_today_card` 와 같은 규칙으로 `pinned` / `rotation` / `none` 중 하나이고, `active_count` 를 함께 보낸다.
 - `checks.push`
@@ -679,11 +683,11 @@ API-HD-045·072 규칙:
   - `enabled_users`: 알림을 켠 사용자 수(삭제 사용자 제외)
   - 발송 로그가 없으므로 구독 단위로만 센다.
 - `week[7]`: 오늘부터 7일. 날짜마다
-  - `ai_daily`: `ready`(공개) / `draft`(그날 오픈일 글이 있으나 미공개) / `empty`
+  - `ai_daily`: `ready`(편성됨) / `empty`(편성 없음)
   - `card`: 위 `checks.card` 와 같은 판정
 - `queue`: 처리를 기다리는 개수
   - `ai_daily_failed`: 생성 실패
-  - `ai_daily_unpublished`: 준비됨·미공개
+  - `ai_daily_empty_days`: 오늘부터 7일 중 편성이 빈 날 수
   - `questions_pending`
   - `summaries_in_review`: draft + review
   - `rights_pending`
@@ -693,6 +697,24 @@ API-HD-045·072 규칙:
   - `ai_questions{today, yesterday}`: `hoondok_ask_usage.used` 합. 환불된 질문은 빠진다.
   - `jeongseong{total, by_duration{"7","21","40"}}`: 진행 중인 정성 기간 수
 - 오류: 401 미인증, 403 비관리자.
+
+## AI 훈독 편성표·대량 생성 (API-HD-074~077)
+
+콘텐츠는 날짜 없이 보관함에 쌓이고, 편성표(`hoondok_ai_daily_schedule`, 날짜 PK)가 KST 날짜마다 1건을 정한다. 같은 글을 여러 날에 다시 편성할 수 있다. 승인 단계는 없다. 쓰기마다 `log_audit`(`ai_daily.schedule`·`ai_daily.unschedule`).
+
+- 사용자 화면(`/hoondok/ai-daily/today`)은 오늘 편성된 글을 보여 준다. 그림은 그 글의 편성일 중 하루라도 오늘 이전·오늘이면 공개된다.
+- 콘텐츠 목록·상세 응답의 편성 집계: `air_count`(오늘까지 나간 날 수), `last_aired`(오늘 포함 마지막 날), `next_aired`(내일부터 가장 가까운 날).
+- 오늘·앞으로 편성된 글은 다시 만들기·삭제가 409 다. 지난 편성만 있는 글을 지우면 그 편성 행도 함께 지운다 `[가정]`. 편성된 글을 원문과 다른 오늘의 문장으로 저장하면 400.
+- `API-HD-074`
+  - `GET ?start=&end=` → `AiDailyScheduleDay[]`(`{day, content{id, title, location_label, …}}`, 편성된 날만). `end < start` 422, 62일 초과 422.
+  - `PUT {days[1..31], content_id}` → 그 날짜들을 이 글로 바꾼 결과 `AiDailyScheduleDay[]`. 지난 날짜 409, 글이 없으면 404, 준비되지 않은 글 409, 권리 없음 403, 오늘의 문장 원문 불일치 400.
+  - `DELETE ?days=`(1~31개) 204. 지난 날짜 409.
+- `API-HD-075` `days`(1~62, 기본 14)개 빈 날을 채울 후보 순서 — 한 번도 편성 안 된 글(만든 순) 먼저, 그다음 마지막 편성일이 오래된 순으로 돌아가며 고른다. 저장하지 않는다.
+- `API-HD-076` `{items[AiDailyCreate ≤7]}` 202 → `AiDailyResponse[]`(모두 `generating`). 범위 하나라도 틀리면 아무것도 만들지 않는다(422/400). 생성은 순서대로 하나씩 돈다.
+- `API-HD-077` 외부 AI 대량 가져오기(최대 5범위)
+  - `prompt/batch` `{items}` → `{items[AiDailyPreview], prompt}`. 프롬프트는 범위마다 `### 범위 i` 원문을 싣고, 답을 **원소가 정확히 N개인 JSON 배열 하나**(범위 순서대로, 원소는 단건 가져오기와 같은 키)로 요구한다.
+  - `import/batch/check` `{items, raw, source, strict}` → `{items[{index, ok, error, preview}]}`. 저장하지 않는다. 개수가 다르거나 JSON 이 아니면 400.
+  - `import/batch` `{items[AiDailyImport]}` 201 → `AiDailyResponse[]`. 하나라도 틀리면 아무것도 저장하지 않고 400 `"{n}번째 범위: …"`.
 
 ## 원문 기반 AI 요약
 

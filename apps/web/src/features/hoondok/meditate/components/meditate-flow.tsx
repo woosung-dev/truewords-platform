@@ -107,7 +107,7 @@ export function MeditateFlow() {
       </Frame>
     );
   }
-  return <Flow key={today.data.id} content={today.data} />;
+  return <Flow key={`${today.data.open_date}:${today.data.id}`} content={today.data} />;
 }
 
 function Frame({ children }: { children: ReactNode }) {
@@ -143,7 +143,9 @@ function Title({
 
 function Flow({ content }: { content: AiDailyToday }) {
   // 데이터가 온 뒤(브라우저)에만 그려지므로 저장소를 첫 상태로 바로 읽어도 서버 렌더와 어긋나지 않는다
-  const [progress, setProgress] = useState<Progress>(() => parseProgress(readProgressRaw(content.id)));
+  const [progress, setProgress] = useState<Progress>(() =>
+    parseProgress(readProgressRaw(content.id, content.open_date)),
+  );
   const [screen, setScreen] = useState<Screen>(() => (progress.finished ? "done" : "cover"));
   const [isSaved, setIsSaved] = useState(true);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -166,7 +168,7 @@ function Flow({ content }: { content: AiDailyToday }) {
 
   function save(next: Progress) {
     setProgress(next);
-    setIsSaved(writeProgress(content.id, next));
+    setIsSaved(writeProgress(content.id, content.open_date, next));
   }
 
   function go(next: Progress, target: Screen) {

@@ -66,7 +66,7 @@ function wrap(children: ReactNode) {
 }
 
 function seed(partial: Partial<ReturnType<typeof freshProgress>>) {
-  localStorage.setItem(progressKey(CONTENT.id), JSON.stringify({ ...freshProgress(), ...partial }));
+  localStorage.setItem(progressKey(CONTENT.id, CONTENT.open_date), JSON.stringify({ ...freshProgress(), ...partial }));
 }
 
 beforeEach(() => {
@@ -126,15 +126,22 @@ describe("/meditate", () => {
     fireEvent.click(screen.getByRole("button", { name: "다음 · 발견" }));
     fireEvent.click(screen.getByRole("radio", { name: "주는 사랑" }));
     fireEvent.click(screen.getByRole("button", { name: "다음 · 적용" }));
-    const saved = parseProgress(localStorage.getItem(progressKey(CONTENT.id)));
+    const saved = parseProgress(localStorage.getItem(progressKey(CONTENT.id, CONTENT.open_date)));
     expect(saved.at).toBe(3);
     expect(saved.completed).toEqual([1, 2]);
     expect(saved.choice.find).toBe(0);
   });
 
+  it("같은 글이 다른 날 다시 나오면 지난 날 진행과 상관없이 처음부터 한다", async () => {
+    seed({ at: 4, completed: [1, 2, 3, 4], finished: true });
+    vi.mocked(hoondokRequest).mockResolvedValue({ ...CONTENT, open_date: "2026-12-09" });
+    render(wrap(<MeditateFlow />));
+    expect(await screen.findByRole("button", { name: /네 단계로 시작/ })).toBeInTheDocument();
+  });
+
   it("깨진 저장값은 처음 상태로 본다", async () => {
     vi.mocked(hoondokRequest).mockResolvedValue(CONTENT);
-    localStorage.setItem(progressKey(CONTENT.id), "{not json");
+    localStorage.setItem(progressKey(CONTENT.id, CONTENT.open_date), "{not json");
     render(wrap(<MeditateFlow />));
     expect(await screen.findByRole("button", { name: /네 단계로 시작/ })).toBeInTheDocument();
     expect(parseProgress(JSON.stringify({ v: 99, at: 3 }))).toEqual(freshProgress());

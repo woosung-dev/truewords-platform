@@ -17,8 +17,6 @@ vi.mock("@/features/hoondok/ai-daily/api", async (importOriginal) => {
       get: vi.fn(),
       update: vi.fn(),
       regenerate: vi.fn(),
-      publish: vi.fn(),
-      unpublish: vi.fn(),
       remove: vi.fn(),
       prompt: vi.fn(),
       checkExternal: vi.fn(),
@@ -42,7 +40,7 @@ const item: AiDailyResponse = {
   status: "ready",
   model: "gemini-4-hydrogen",
   quote_ok: true,
-  published: false,
+  air_count: 0,
   version: 2,
   title: "빛이신 하늘",
   generated_at: "2026-12-02T01:00:00Z",
@@ -73,15 +71,16 @@ function renderWith(ui: ReactNode) {
 const renderEditor = () => renderWith(<AiDailyEditor id="c1" />);
 
 describe("AI 훈독 콘텐츠 상태 배지", () => {
-  it("생성·실패·준비·공개 예정·공개 중을 KST 날짜로 구분한다", () => {
+  it("생성·실패·준비·편성·오늘·지난 송출을 KST 날짜로 구분한다", () => {
     const today = "2026-12-02";
-    expect(statusBadge({ status: "generating", published: false }, today).label).toBe("생성 중");
-    expect(statusBadge({ status: "failed", published: false }, today).label).toBe("실패");
-    expect(statusBadge({ status: "ready", published: false }, today).label).toBe("준비됨");
-    expect(statusBadge({ status: "ready", published: true, open_date: "2026-12-05" }, today).label).toBe(
-      "공개 예정 2026-12-05",
+    expect(statusBadge({ status: "generating" }, today).label).toBe("생성 중");
+    expect(statusBadge({ status: "failed" }, today).label).toBe("실패");
+    expect(statusBadge({ status: "ready" }, today).label).toBe("준비됨");
+    expect(statusBadge({ status: "ready", next_aired: "2026-12-05" }, today).label).toBe("편성 2026-12-05");
+    expect(statusBadge({ status: "ready", last_aired: today, next_aired: "2026-12-05" }, today).label).toBe(
+      "오늘 나가는 중",
     );
-    expect(statusBadge({ status: "ready", published: true, open_date: today }, today).label).toBe("공개 중");
+    expect(statusBadge({ status: "ready", last_aired: "2026-11-30" }, today).label).toBe("지난 송출 2026-11-30");
   });
 
   it("번호로 시작하지 않는 원문 줄은 소제목이다", () => {
@@ -176,10 +175,11 @@ describe("AI 훈독 콘텐츠 편집", () => {
     expect(await screen.findByText(/AI가 글을 만들고 있어요/)).toBeInTheDocument();
   });
 
-  it("오늘의 문장이 원문과 다르면 공개 버튼을 막는다", async () => {
-    vi.mocked(aiDailyAPI.get).mockResolvedValue({ ...item, quote_ok: false });
+  it("앞으로 편성된 글은 다시 만들기·삭제를 보여 주지 않는다", async () => {
+    vi.mocked(aiDailyAPI.get).mockResolvedValue({ ...item, next_aired: "2999-01-01" });
     renderEditor();
-    expect(await screen.findByRole("button", { name: "이 날짜에 공개" })).toBeDisabled();
+    expect(await screen.findByText(/다음 2999-01-01/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "삭제" })).not.toBeInTheDocument();
   });
 });
 

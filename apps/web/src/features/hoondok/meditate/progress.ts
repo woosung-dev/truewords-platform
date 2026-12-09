@@ -5,7 +5,8 @@
 import { safeLocalStorage as storage } from "@/lib/safe-storage";
 
 const PREFIX = "hoondok:meditate:";
-const VERSION = 1;
+// v2: 같은 글이 여러 날 나갈 수 있어 키에 공개 날짜를 넣었다(v1 기록은 버린다)
+const VERSION = 2;
 const CHANGE_EVENT = "hoondok:meditate-change";
 
 /** 단계 번호 1 새김 · 2 발견 · 3 적용 · 4 기도 */
@@ -44,8 +45,9 @@ export function freshProgress(): Progress {
   };
 }
 
-export function progressKey(contentId: string): string {
-  return `${PREFIX}v${VERSION}:${contentId}`;
+/** 같은 글이라도 나간 날마다 진행을 따로 둔다 */
+export function progressKey(contentId: string, openDate: string): string {
+  return `${PREFIX}v${VERSION}:${openDate}:${contentId}`;
 }
 
 const isStep = (value: unknown): value is Step => value === 1 || value === 2 || value === 3 || value === 4;
@@ -95,9 +97,9 @@ export function parseProgress(raw: string | null): Progress {
 }
 
 /** useSyncExternalStore 스냅샷용 원문. 읽기 실패는 null(시작 전) */
-export function readProgressRaw(contentId: string): string | null {
+export function readProgressRaw(contentId: string, openDate: string): string | null {
   try {
-    return storage()?.getItem(progressKey(contentId)) ?? null;
+    return storage()?.getItem(progressKey(contentId, openDate)) ?? null;
   } catch {
     return null;
   }
@@ -112,12 +114,12 @@ function notify(): void {
 }
 
 /** 저장하고 다른 날 콘텐츠의 진행은 지운다. 실패해도 화면 상태는 그대로 두고 false 를 돌려준다. */
-export function writeProgress(contentId: string, progress: Progress): boolean {
+export function writeProgress(contentId: string, openDate: string, progress: Progress): boolean {
   const store = storage();
   if (!store) return false;
   let saved = false;
   try {
-    const key = progressKey(contentId);
+    const key = progressKey(contentId, openDate);
     store.setItem(key, JSON.stringify(progress));
     saved = true;
     const stale: string[] = [];

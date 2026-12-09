@@ -1,6 +1,6 @@
 """관리자 오늘 운영 요약 (API-HD-073).
 
-판정은 사용자 화면과 같은 규칙을 따른다 — AI 훈독은 공개 + 본문 있음 + 권리(허용·전문),
+판정은 사용자 화면과 같은 규칙을 따른다 — AI 훈독은 오늘 편성 + 본문 있음 + 권리(허용·전문),
 책갈피는 `pick_today_card`(고정 → 회전). 규칙이 바뀌면 이 요약도 같은 함수를 쓰므로 함께 바뀐다.
 """
 
@@ -53,9 +53,7 @@ class HoondokStatsService:
         yesterday = today - timedelta(days=1)
         last = today + timedelta(days=WEEK_DAYS - 1)
 
-        rows = await self.repo.ai_daily_between(today, last)
-        published = {r.open_date: r for r in rows if r.published}
-        drafted = {r.open_date for r in rows if not r.published}
+        scheduled = await self.repo.ai_daily_between(today, last)
         right = await self.repo.right_for(VOLUME)
         has_right = bool(right and right.status == "allowed" and right.scope_full_text)
         cards = await self.repo.active_cards()
@@ -63,7 +61,7 @@ class HoondokStatsService:
         week: list[StatsWeekDay] = []
         for offset in range(WEEK_DAYS):
             day = today + timedelta(days=offset)
-            ai: WeekAiDaily = "ready" if day in published else "draft" if day in drafted else "empty"
+            ai: WeekAiDaily = "ready" if day in scheduled else "empty"
             week.append(StatsWeekDay(date=day, ai_daily=ai, card=card_status(cards, day)))
 
         durations = await self.repo.active_jeongseong_by_duration()
@@ -73,7 +71,7 @@ class HoondokStatsService:
             date=today,
             generated_at=utcnow(),
             checks=StatsChecks(
-                ai_daily=self._ai_daily_check(published.get(today), today in drafted, has_right),
+                ai_daily=self._ai_daily_check(scheduled.get(today), has_right),
                 card=StatsCardCheck(status=card_status(cards, today), active_count=len(cards)),
                 push=StatsPushCheck(
                     sent_today=await self.repo.push_sent_on(today),
@@ -84,7 +82,7 @@ class HoondokStatsService:
             week=week,
             queue=StatsQueue(
                 ai_daily_failed=await self.repo.ai_daily_failed(),
-                ai_daily_unpublished=await self.repo.ai_daily_unpublished(),
+                ai_daily_empty_days=sum(1 for d in week if d.ai_daily == "empty"),
                 questions_pending=await self.repo.questions_pending(),
                 summaries_in_review=await self.repo.summaries_in_review(),
                 rights_pending=await self.repo.rights_pending(),
@@ -104,9 +102,9 @@ class HoondokStatsService:
         )
 
     @staticmethod
-    def _ai_daily_check(row: AiDailyContent | None, drafted: bool, has_right: bool) -> StatsAiDailyCheck:
+    def _ai_daily_check(row: AiDailyContent | None, has_right: bool) -> StatsAiDailyCheck:
         if row is None:
-            return StatsAiDailyCheck(status="unpublished" if drafted else "missing")
+            return StatsAiDailyCheck(status="missing")
         title = _title(row)
         # 사용자 화면(/hoondok/ai-daily/today)은 본문이 비었거나 권리가 없으면 글을 숨긴다
         status = "published" if has_right and row.draft else "no_right"
