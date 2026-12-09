@@ -205,8 +205,8 @@ function ChecksSection({ checks, loading }: { checks: Checks | undefined; loadin
               "오늘 날짜에 편성한 글이 없어 사용자 화면이 비어 있습니다."
             ) : null
           }
-          href={ai?.status === "missing" ? "/hoondok/ai-daily/new" : "/hoondok/ai-daily"}
-          action={ai?.status === "missing" ? "AI 훈독 만들기" : "AI 훈독 콘텐츠"}
+          href="/hoondok/ai-daily"
+          action={ai?.status === "missing" ? "AI 훈독 편성하기" : "AI 훈독 콘텐츠"}
         />
         <CheckCard
           title="오늘의 책갈피"
@@ -257,7 +257,7 @@ function WeekSection({ week, loading }: { week: WeekDay[] | undefined; loading: 
                   <div className="flex items-center justify-between gap-1 text-xs">
                     <span>AI 훈독</span>
                     {day.ai_daily === "empty" ? (
-                      <Link href="/hoondok/ai-daily/new" aria-label={`${dayLabel(day.date)} AI 훈독 만들기`}>
+                      <Link href="/hoondok/ai-daily" aria-label={`${dayLabel(day.date)} AI 훈독 편성하기`}>
                         <StatusBadge tone="danger">채우기</StatusBadge>
                       </Link>
                     ) : (
