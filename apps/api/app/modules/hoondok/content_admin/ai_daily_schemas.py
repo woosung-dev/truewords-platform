@@ -56,8 +56,43 @@ class AiDailyUpdate(BaseModel):
     draft: AiDailyDraft
 
 
-class AiDailyPublish(BaseModel):
-    open_date: date  # KST 날짜
+# 편성표 한도 — 한 번에 정하는 날 31일(한 달), 한 번에 보는 기간 62일(두 달) [가정]
+MAX_SCHEDULE_DAYS = 31
+MAX_SCHEDULE_SPAN = 62
+# 대량 생성 7건(일주일), 외부 AI 한 번에 5건 [가정]
+MAX_BATCH = 7
+MAX_EXTERNAL_BATCH = 5
+
+
+class AiDailyScheduleSet(BaseModel):
+    """같은 콘텐츠를 여러 날에 편성한다. 이미 다른 콘텐츠가 있는 날은 바꾼다. 날짜는 KST."""
+
+    days: list[date] = Field(min_length=1, max_length=MAX_SCHEDULE_DAYS)
+    content_id: uuid.UUID
+
+
+class AiDailyBatchCreate(BaseModel):
+    """여러 범위를 한 번에 만든다. 생성은 백그라운드에서 한 건씩 차례로 돈다."""
+
+    items: list[AiDailyCreate] = Field(min_length=1, max_length=MAX_BATCH)
+
+
+class AiDailyExternalBatch(BaseModel):
+    """외부 AI 한 번에 여러 범위 — 프롬프트 하나, 답은 범위 순서대로 JSON 배열."""
+
+    items: list[AiDailyCreate] = Field(min_length=1, max_length=MAX_EXTERNAL_BATCH)
+
+
+class AiDailyBatchImportCheck(AiDailyExternalBatch):
+    raw: str = Field(min_length=1, max_length=100000)
+    # 파일 업로드는 true — 내용 전체가 JSON 배열 하나여야 하고 원소마다 정해진 키만 둔다
+    strict: bool = False
+
+
+class AiDailyBatchImport(BaseModel):
+    """검사를 통과한 항목만 보낸다. 하나라도 원문을 다시 뽑지 못하면 아무것도 저장하지 않는다."""
+
+    items: list[AiDailyImport] = Field(min_length=1, max_length=MAX_EXTERNAL_BATCH)
 
 
 class AiDailyTocItem(BaseModel):
@@ -116,8 +151,10 @@ class AiDailyListItem(BaseModel):
     title: str | None = None
     status: AiDailyStatus
     quote_ok: bool
-    open_date: date | None = None
-    published: bool
+    # 편성표 집계(KST) — 오늘까지 나간 횟수, 마지막으로 나간 날(오늘 포함), 다음에 나갈 날(내일부터)
+    air_count: int = 0
+    last_aired: date | None = None
+    next_aired: date | None = None
     generated_at: datetime | None = None
     updated_at: datetime
 
@@ -174,11 +211,44 @@ class AiDailyResponse(AiDailyListItem):
     images: list[AiDailyImage] = Field(default_factory=list)
 
 
+class AiDailyScheduleContent(BaseModel):
+    id: uuid.UUID
+    title: str | None = None
+    location_label: str
+    status: AiDailyStatus
+    quote_ok: bool
+
+
+class AiDailyScheduleDay(BaseModel):
+    day: date
+    content: AiDailyScheduleContent
+
+
+class AiDailyPromptBatch(BaseModel):
+    """여러 범위를 담은 메타 프롬프트 하나. items 는 범위 순서 그대로다."""
+
+    items: list[AiDailyPreview]
+    prompt: str
+
+
+class AiDailyBatchCheckItem(BaseModel):
+    """배열 원소 하나의 검사 결과. ok 이면 preview, 아니면 error."""
+
+    index: int
+    ok: bool
+    error: str | None = None
+    preview: AiDailyImportPreview | None = None
+
+
+class AiDailyBatchCheck(BaseModel):
+    items: list[AiDailyBatchCheckItem]
+
+
 class AiDailyToday(BaseModel):
     """공개 응답 — 생성 모델·오류·작성자 같은 관리 정보는 내보내지 않는다."""
 
     id: uuid.UUID
-    open_date: date
+    open_date: date  # 편성 날짜(오늘, KST)
     location_label: str
     paragraph_from: int
     paragraph_to: int

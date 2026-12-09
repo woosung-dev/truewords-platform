@@ -23,7 +23,7 @@ export function AiDailyList() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">AI 훈독 콘텐츠</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            천성경 절의 말씀 범위로 AI가 훈독 4단계 글을 만들고, 편집한 뒤 오픈일에 공개합니다.
+            천성경 절의 말씀 범위로 AI가 훈독 4단계 글을 만들고, 편집한 뒤 편성표에 날짜를 정합니다.
           </p>
         </div>
         <Link href="/hoondok/ai-daily/new" className={buttonVariants()}>

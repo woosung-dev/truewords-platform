@@ -7,8 +7,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { loadErrorMessage, mutationErrorMessage } from "@/features/hoondok/api-errors";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import { ApiError } from "@/lib/api";
@@ -39,7 +37,6 @@ export function AiDailyEditor({ id }: { id: string }) {
     setFormKey(key);
     setForm(item.draft ?? null);
   }
-  const [openDate, setOpenDate] = useState(kstTodayIso);
   const [confirm, setConfirm] = useState<"regenerate" | "delete" | null>(null);
   const [error, setError] = useState("");
 
@@ -62,16 +59,6 @@ export function AiDailyEditor({ id }: { id: string }) {
     onSuccess: (next) => applied(next, "다시 만들기를 시작했어요"),
     onError: failed("다시 만들기를 시작하지 못했어요"),
   });
-  const publish = useMutation({
-    mutationFn: () => aiDailyAPI.publish(id, openDate),
-    onSuccess: (next) => applied(next, `${next.open_date} 공개로 정했어요`),
-    onError: failed("공개하지 못했어요"),
-  });
-  const unpublish = useMutation({
-    mutationFn: () => aiDailyAPI.unpublish(id),
-    onSuccess: (next) => applied(next, "공개를 내렸어요"),
-    onError: failed("공개를 내리지 못했어요"),
-  });
   const remove = useMutation({
     mutationFn: () => aiDailyAPI.remove(id),
     onSuccess: () => {
@@ -81,7 +68,7 @@ export function AiDailyEditor({ id }: { id: string }) {
     },
     onError: failed("삭제하지 못했어요"),
   });
-  const busy = save.isPending || regenerate.isPending || publish.isPending || unpublish.isPending || remove.isPending;
+  const busy = save.isPending || regenerate.isPending || remove.isPending;
 
   if (query.isPending) return <p role="status">콘텐츠를 불러오고 있어요.</p>;
   if (query.isError || !item)
@@ -128,7 +115,7 @@ export function AiDailyEditor({ id }: { id: string }) {
       )}
       {item.status === "ready" && !item.quote_ok && (
         <p role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-4 text-sm">
-          오늘의 문장이 원문 말씀과 글자 그대로 맞지 않아요. 원문에서 그대로 옮긴 뒤 저장해야 공개할 수 있어요.
+          오늘의 문장이 원문 말씀과 글자 그대로 맞지 않아요. 원문에서 그대로 옮긴 뒤 저장해야 편성할 수 있어요.
         </p>
       )}
       {error && (
@@ -166,38 +153,16 @@ export function AiDailyEditor({ id }: { id: string }) {
 
           {item.draft && <AiDailyImages item={item} disabled={locked} />}
 
-          <Group title="공개">
-            {item.published ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm">오픈일 {item.open_date} (KST)</span>
-                <Button variant="outline" disabled={busy} onClick={() => unpublish.mutate()}>
-                  공개 내리기
-                </Button>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-end gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="f-open-date">오픈일 (KST)</Label>
-                  <Input
-                    id="f-open-date"
-                    type="date"
-                    min={kstTodayIso()}
-                    value={openDate}
-                    onChange={(e) => setOpenDate(e.target.value)}
-                  />
-                </div>
-                <Button
-                  disabled={locked || dirty || !item.quote_ok || !openDate || busy}
-                  onClick={() => publish.mutate()}
-                >
-                  이 날짜에 공개
-                </Button>
-                {dirty && <span className="text-sm text-muted-foreground">먼저 저장해 주세요</span>}
-              </div>
-            )}
+          <Group title="편성">
+            <p className="text-sm">
+              {(item.air_count ?? 0) > 0 ? `지금까지 ${item.air_count}번 나갔어요` : "아직 나간 적 없어요"}
+              {item.last_aired && ` · 마지막 ${item.last_aired}`}
+              {item.next_aired && ` · 다음 ${item.next_aired}`}
+            </p>
           </Group>
 
-          {!item.published && (
+          {/* 오늘·앞으로 편성된 글은 서버가 다시 만들기·삭제를 막는다(409) */}
+          {!(item.next_aired || item.last_aired === kstTodayIso()) && (
             <Group title="다시 만들기·삭제">
               {confirm ? (
                 <div role="alertdialog" aria-label="확인" className="space-y-3">

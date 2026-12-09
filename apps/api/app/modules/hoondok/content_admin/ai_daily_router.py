@@ -1,6 +1,7 @@
-"""관리자 AI 훈독 콘텐츠 생성·편집·공개와 오늘의 공개 콘텐츠 조회."""
+"""관리자 AI 훈독 콘텐츠 생성·편집·편성과 오늘 편성된 콘텐츠 조회."""
 
 import uuid
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
@@ -17,7 +18,14 @@ from app.modules.admin.dependencies import (
 from app.modules.admin.service import AdminService
 from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository
 from app.modules.hoondok.content_admin.ai_daily_schemas import (
+    MAX_SCHEDULE_DAYS,
+    MAX_SCHEDULE_SPAN,
+    AiDailyBatchCheck,
+    AiDailyBatchCreate,
+    AiDailyBatchImport,
+    AiDailyBatchImportCheck,
     AiDailyCreate,
+    AiDailyExternalBatch,
     AiDailyImagePrompt,
     AiDailyImageUpdate,
     AiDailyImport,
@@ -26,8 +34,10 @@ from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyListItem,
     AiDailyPreview,
     AiDailyPrompt,
-    AiDailyPublish,
+    AiDailyPromptBatch,
     AiDailyResponse,
+    AiDailyScheduleDay,
+    AiDailyScheduleSet,
     AiDailyTocItem,
     AiDailyToday,
     AiDailyUpdate,
@@ -61,18 +71,18 @@ def image_response(path, mime: str) -> FileResponse:
 
 @router.get("/today", response_model=AiDailyToday | None)
 async def ai_daily_today(response: Response, svc: AiDailyService = Depends(service)):
-    """오늘(KST) 오픈일로 공개된 AI 훈독 콘텐츠. 없으면 null — 홈이 매번 부르므로 쉬는 날을 오류(404)로 내지 않는다."""
+    """오늘(KST) 편성된 AI 훈독 콘텐츠. 없으면 null — 홈이 매번 부르므로 쉬는 날을 오류(404)로 내지 않는다."""
     no_cache(response)
     return await svc.today()
 
 
 @router.get("/{content_id}/images/{image_id}", response_class=FileResponse)
 async def ai_daily_image(content_id: uuid.UUID, image_id: uuid.UUID, svc: AiDailyService = Depends(service)):
-    """공개 중이고 오픈일(KST)이 지난 콘텐츠의 그림만 준다. 그 밖에는 404."""
+    """오늘(KST)이나 그 전에 편성된 콘텐츠의 그림만 준다. 그 밖에는 404."""
     return image_response(*await svc.image_file(content_id, image_id))
 
 
-# 고정 경로(/toc·/preview·/prompt·/import)를 /{content_id} 보다 먼저 선언한다.
+# 고정 경로(/toc·/preview·/prompt·/import·/schedule·/batch)를 /{content_id} 보다 먼저 선언한다.
 @admin_router.get("/toc", response_model=list[AiDailyTocItem])
 async def admin_ai_daily_toc(svc: AiDailyService = Depends(service)):
     """천성경 편·장·절 목록과 절마다 말씀 수."""
@@ -122,10 +132,96 @@ async def admin_ai_daily_import(
     audit: AdminService = Depends(get_admin_service),
     admin: AdminPrincipal = Depends(get_current_admin),
 ):
-    """검토를 마친 외부 AI 결과를 `ready`·미공개 행으로 저장한다."""
+    """검토를 마친 외부 AI 결과를 `ready` 행으로 저장한다. 편성은 따로 한다."""
     return await svc.import_external(
         data.slug, data.paragraph_from, data.paragraph_to, data.draft, data.source_label, audit, admin["user_id"]
     )
+
+
+@admin_router.post("/prompt/batch", response_model=AiDailyPromptBatch)
+async def admin_ai_daily_prompt_batch(
+    response: Response, data: AiDailyExternalBatch, svc: AiDailyService = Depends(service)
+):
+    """여러 범위(최대 5개)를 한 번에 맡기는 프롬프트. 답은 범위 순서대로 담은 JSON 배열이다."""
+    no_cache(response)
+    return await svc.prompt_batch(data.items)
+
+
+@admin_router.post("/import/batch/check", response_model=AiDailyBatchCheck)
+async def admin_ai_daily_import_batch_check(
+    response: Response, data: AiDailyBatchImportCheck, svc: AiDailyService = Depends(service)
+):
+    """배열을 항목마다 따로 검사한다. 배열 자체를 못 읽으면 422. 저장하지 않는다."""
+    no_cache(response)
+    return await svc.check_external_batch(data.items, data.raw, data.strict)
+
+
+@admin_router.post("/import/batch", response_model=list[AiDailyResponse], status_code=201)
+async def admin_ai_daily_import_batch(
+    data: AiDailyBatchImport,
+    svc: AiDailyService = Depends(service),
+    audit: AdminService = Depends(get_admin_service),
+    admin: AdminPrincipal = Depends(get_current_admin),
+):
+    """검사를 통과한 항목만 보낸다. 원문을 하나라도 못 뽑으면 아무것도 저장하지 않는다(400, 몇 번째인지)."""
+    return await svc.import_external_batch(data.items, audit, admin["user_id"])
+
+
+@admin_router.post("/batch", response_model=list[AiDailyResponse], status_code=202)
+async def admin_ai_daily_batch(
+    data: AiDailyBatchCreate,
+    svc: AiDailyService = Depends(service),
+    audit: AdminService = Depends(get_admin_service),
+    admin: AdminPrincipal = Depends(get_current_admin),
+):
+    """여러 범위(최대 7개)를 한 번에 만든다. 하나라도 틀리면 아무것도 만들지 않는다. 생성은 한 건씩 차례로."""
+    return await svc.create_batch(data.items, audit, admin["user_id"])
+
+
+@admin_router.get("/schedule", response_model=list[AiDailyScheduleDay])
+async def admin_ai_daily_schedule(
+    response: Response,
+    start: date = Query(),
+    end: date = Query(),
+    svc: AiDailyService = Depends(service),
+):
+    """편성된 날만 돌려준다(빈 날은 빠진다). 한 번에 62일까지(MAX_SCHEDULE_SPAN)."""
+    no_cache(response)
+    return await svc.schedule(start, end)
+
+
+@admin_router.put("/schedule", response_model=list[AiDailyScheduleDay])
+async def admin_ai_daily_schedule_set(
+    data: AiDailyScheduleSet,
+    svc: AiDailyService = Depends(service),
+    audit: AdminService = Depends(get_admin_service),
+    admin: AdminPrincipal = Depends(get_current_admin),
+):
+    """같은 콘텐츠를 여러 날에 편성한다. 다른 글이 있던 날은 바꾼다. 지난 날은 409, 오늘은 된다."""
+    return await svc.set_schedule(data.days, data.content_id, audit, admin["user_id"])
+
+
+@admin_router.delete("/schedule", status_code=204)
+async def admin_ai_daily_schedule_clear(
+    days: list[date] = Query(min_length=1, max_length=MAX_SCHEDULE_DAYS),
+    svc: AiDailyService = Depends(service),
+    audit: AdminService = Depends(get_admin_service),
+    admin: AdminPrincipal = Depends(get_current_admin),
+):
+    """편성을 뺀다(?days=2026-12-10&days=2026-12-11). 지난 날은 409."""
+    await svc.clear_schedule(days, audit, admin["user_id"])
+    return Response(status_code=204)
+
+
+@admin_router.get("/schedule/fill-suggestions", response_model=list[AiDailyScheduleDay])
+async def admin_ai_daily_fill_suggestions(
+    response: Response,
+    days: int = Query(14, ge=1, le=MAX_SCHEDULE_SPAN),
+    svc: AiDailyService = Depends(service),
+):
+    """오늘부터 days 일 중 빈 날을 채울 후보. 저장하지 않는다 — 관리자가 확인한 뒤 PUT 으로 편성한다."""
+    no_cache(response)
+    return await svc.fill_suggestions(days)
 
 
 @admin_router.get("", response_model=list[AiDailyListItem])
@@ -172,27 +268,6 @@ async def admin_ai_daily_regenerate(
     admin: AdminPrincipal = Depends(get_current_admin),
 ):
     return await svc.regenerate(content_id, audit, admin["user_id"])
-
-
-@admin_router.post("/{content_id}/publish", response_model=AiDailyResponse)
-async def admin_ai_daily_publish(
-    content_id: uuid.UUID,
-    data: AiDailyPublish,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
-):
-    return await svc.publish(content_id, data.open_date, audit, admin["user_id"])
-
-
-@admin_router.post("/{content_id}/unpublish", response_model=AiDailyResponse)
-async def admin_ai_daily_unpublish(
-    content_id: uuid.UUID,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
-):
-    return await svc.unpublish(content_id, audit, admin["user_id"])
 
 
 @admin_router.delete("/{content_id}", status_code=204)

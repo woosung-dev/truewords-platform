@@ -1,11 +1,11 @@
-"""관리자 AI 훈독 콘텐츠 — 원문 절 추출, 생성 상태 전이, 인용 검증, 오픈일 공개.
+"""관리자 AI 훈독 콘텐츠 — 원문 절 추출, 생성 상태 전이, 인용 검증, 편성표.
 
 원문은 합성 문장이다(실제 경전 본문을 저장소에 두지 않는다). 절 제목만 공개 목차(cheonseong-toc.json)를 따른다.
 """
 
 import json
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 
 import httpx
 import pytest
@@ -13,12 +13,11 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel
 
 from app.core.common.clock import today_kst
-from app.core.errors import ConflictError
 from app.main import app
 from app.modules.admin.dependencies import get_admin_service, get_current_admin, require_admin_gate
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
-from app.modules.hoondok.ai_daily_models import AiDailyContent
+from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
 from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository
 from app.modules.hoondok.content_admin.ai_daily_router import service
 from app.modules.hoondok.content_admin.ai_daily_service import (
@@ -154,6 +153,7 @@ async def factory(tmp_path):
                     "volume_sections",
                     "hoondok_ai_daily_contents",
                     "hoondok_ai_daily_images",
+                    "hoondok_ai_daily_schedule",
                     "admin_audit_logs",
                 )
             ],
@@ -186,6 +186,7 @@ async def api(factory, tmp_path):
             generate=model,
             session_factory=factory,
             start_job=lambda cid, ver: jobs.append((cid, ver)),
+            start_batch=jobs.extend,
             retry_delays=(0, 0, 0),
             media_dir=tmp_path / "media",
         )
@@ -233,11 +234,11 @@ async def test_generate_edit_publish_lifecycle(api):
     assert item["source_paragraphs"] == [P1, P2, SUBTITLE, P3]
     assert item["generation_seconds"] is not None and item["generated_at"]
 
-    # 원문에 없는 문장으로 고치면 저장은 되지만 공개가 막힌다
+    # 원문에 없는 문장으로 고치면 저장은 되지만 편성이 막힌다
     bad = await client.patch(base, json={"version": item["version"], "draft": draft("빛은 어둠을 밝혀요.")})
     assert bad.status_code == 200 and bad.json()["quote_ok"] is False
     tomorrow = (today_kst() + timedelta(days=1)).isoformat()
-    refused = await client.post(base + "/publish", json={"open_date": tomorrow})
+    refused = await client.put(SCHEDULE, json={"days": [tomorrow], "content_id": content_id})
     assert refused.status_code == 400 and refused.json()["detail"] == "오늘의 문장이 원문과 다릅니다"
     stale = await client.patch(base, json={"version": item["version"], "draft": draft()})
     assert stale.status_code == 409
@@ -247,31 +248,34 @@ async def test_generate_edit_publish_lifecycle(api):
     two = draft(discover_options=["하나", "둘"])
     assert (await client.patch(base, json={"version": fixed.json()["version"], "draft": two})).status_code == 422
 
-    published = await client.post(base + "/publish", json={"open_date": tomorrow})
-    assert published.status_code == 200 and published.json()["published"] is True
+    scheduled = await client.put(SCHEDULE, json={"days": [tomorrow], "content_id": content_id})
+    assert scheduled.status_code == 200, scheduled.text
+    assert scheduled.json() == [
+        {"day": tomorrow, "content": {"id": content_id, "title": "빛이신 하늘", "location_label": item["location_label"],
+                                      "status": "ready", "quote_ok": True}}
+    ]
+    # 앞으로 편성된 글은 다시 만들기·지우기·원문과 다른 인용으로 고치기가 막힌다
     assert (await client.post(base + "/regenerate")).status_code == 409
     assert (await client.delete(base)).status_code == 409
-    quoted = await client.patch(base, json={"version": published.json()["version"], "draft": draft("없는 문장")})
+    quoted = await client.patch(base, json={"version": fixed.json()["version"], "draft": draft("없는 문장")})
     assert quoted.status_code == 400
+    assert (await client.get(base)).json()["next_aired"] == tomorrow
 
-    # 같은 오픈일에 둘째 공개는 409
+    # 오늘 편성분만 공개 API 로 나간다. 관리 정보는 빠진다
     other = await created(client, svc, jobs)
-    clash = await client.post(f"/admin/hoondok/ai-daily/{other}/publish", json={"open_date": tomorrow})
-    assert clash.status_code == 409
-    past = (today_kst() - timedelta(days=1)).isoformat()
-    assert (await client.post(f"/admin/hoondok/ai-daily/{other}/publish", json={"open_date": past})).status_code == 422
-
-    # 오늘 공개분만 공개 API 로 나간다. 관리 정보는 빠진다
     empty = await client.get("/hoondok/ai-daily/today")
     assert empty.status_code == 200
     assert empty.json() is None
-    today = await client.post(f"/admin/hoondok/ai-daily/{other}/publish", json={"open_date": today_kst().isoformat()})
+    today = await client.put(SCHEDULE, json={"days": [today_kst().isoformat()], "content_id": other})
     assert today.status_code == 200
     public = (await client.get("/hoondok/ai-daily/today")).json()
     assert public["id"] == other and public["content"]["key_sentence"] == "빛은 어둠을 밝힙니다."
+    assert public["open_date"] == today_kst().isoformat()
     assert "model" not in public and "error_message" not in public
 
-    assert (await client.post(base + "/unpublish")).status_code == 200
+    # 편성에서 빼면 지울 수 있다
+    cleared = await client.delete(SCHEDULE, params={"days": [tomorrow]})
+    assert cleared.status_code == 204
     assert (await client.delete(base)).status_code == 204
     listed = (await client.get("/admin/hoondok/ai-daily")).json()
     assert [row["id"] for row in listed] == [other]
@@ -284,7 +288,8 @@ async def test_failed_generation_and_regenerate(api):
     item = (await client.get(f"/admin/hoondok/ai-daily/{content_id}")).json()
     assert len(model.calls) == 4  # 첫 호출 + 재시도 3회
     assert item["status"] == "failed" and "503" in item["error_message"]
-    assert (await client.post(f"/admin/hoondok/ai-daily/{content_id}/publish", json={"open_date": today_kst().isoformat()})).status_code == 409
+    failed = await client.put(SCHEDULE, json={"days": [today_kst().isoformat()], "content_id": content_id})
+    assert failed.status_code == 409
 
     model.outcomes, model.calls = [ApiError(400)], []
     regenerated = await client.post(f"/admin/hoondok/ai-daily/{content_id}/regenerate")
@@ -304,7 +309,7 @@ async def test_generating_guards_and_stale_job(api):
     content_id = await created(client, svc, jobs, run=False)
     base = f"/admin/hoondok/ai-daily/{content_id}"
     assert (await client.patch(base, json={"version": 1, "draft": draft()})).status_code == 409
-    assert (await client.post(base + "/publish", json={"open_date": today_kst().isoformat()})).status_code == 409
+    assert (await client.put(SCHEDULE, json={"days": [today_kst().isoformat()], "content_id": content_id})).status_code == 409
 
     # 생성 중으로 남은 행을 다시 생성하면 옛 작업은 결과를 쓰지 않는다
     first = jobs[-1]
@@ -363,17 +368,17 @@ async def test_import_check_then_register_edited_draft(api):
     result = await client.post(IMPORT, json=registered(edited))
     assert result.status_code == 201, result.text
     item = result.json()
-    assert item["status"] == "ready" and item["published"] is False and item["quote_ok"] is True
+    assert item["status"] == "ready" and item["air_count"] == 0 and item["quote_ok"] is True
     assert item["draft"]["title"] == "고쳐 쓴 제목" and item["draft"]["apply_missions"] == ["하나", "둘", "셋"]
     assert item["model"] == "external:ChatGPT" and item["generation_seconds"] is None and item["generated_at"]
     assert item["source_paragraphs"] == [P1, P2, SUBTITLE, P3]  # 원문은 서버가 다시 뽑는다
     assert jobs == [] and model.calls == []  # 생성 작업을 띄우지 않는다
 
-    # 인용 검사는 등록할 때 서버가 다시 한다 — 원문에 없는 문장은 저장되지만 공개가 막힌다
+    # 인용 검사는 등록할 때 서버가 다시 한다 — 원문에 없는 문장은 저장되지만 편성이 막힌다
     bad = await client.post(IMPORT, json=registered(draft("빛은 어둠을 밝혀요.")))
     assert bad.status_code == 201 and bad.json()["quote_ok"] is False
     tomorrow = (today_kst() + timedelta(days=1)).isoformat()
-    refused = await client.post(f"/admin/hoondok/ai-daily/{bad.json()['id']}/publish", json={"open_date": tomorrow})
+    refused = await client.put(SCHEDULE, json={"days": [tomorrow], "content_id": bad.json()["id"]})
     assert refused.status_code == 400
 
     # 가져온 글도 다시 만들기를 하면 설정의 Gemini 모델로 돌아간다
@@ -429,22 +434,184 @@ async def test_extraction_failure_and_range_validation(api):
     assert (await client.post("/admin/hoondok/ai-daily", json={"slug": "cheon-99-99-99", "from": 1, "to": 1})).status_code == 404
 
 
-async def test_open_date_unique_index_rejects_concurrent_publish(factory):
-    """서비스 사전 확인을 지나친 동시 공개는 부분 유일 인덱스가 막는다."""
-    day = today_kst()
+SCHEDULE = "/admin/hoondok/ai-daily/schedule"
 
-    def row(published):
+
+def day_after(n: int) -> str:
+    return (today_kst() + timedelta(days=n)).isoformat()
+
+
+async def test_schedule_past_today_multi_day_replace_and_clear(api):
+    client, svc, _, jobs, _ = api
+    first = await created(client, svc, jobs)
+    second = await created(client, svc, jobs)
+
+    past = await client.put(SCHEDULE, json={"days": [day_after(-1), day_after(1)], "content_id": first})
+    assert past.status_code == 409 and "지난 날짜" in past.json()["detail"]
+    assert (await client.put(SCHEDULE, json={"days": [day_after(0)], "content_id": first})).status_code == 200
+    # 같은 글을 여러 날에 다시 편성할 수 있다. 겹친 날짜는 한 번만
+    multi = await client.put(SCHEDULE, json={"days": [day_after(3), day_after(2), day_after(3)], "content_id": first})
+    assert [row["day"] for row in multi.json()] == [day_after(2), day_after(3)]
+    # 다른 글이 있던 날은 바꾼다
+    assert (await client.put(SCHEDULE, json={"days": [day_after(3)], "content_id": second})).status_code == 200
+
+    week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(6)})).json()
+    assert [(row["day"], row["content"]["id"]) for row in week] == [
+        (day_after(0), first), (day_after(2), first), (day_after(3), second)
+    ]
+    assert (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(62)})).status_code == 422
+    assert (await client.get(SCHEDULE, params={"start": day_after(1), "end": day_after(0)})).status_code == 422
+    many = [day_after(n) for n in range(32)]
+    assert (await client.put(SCHEDULE, json={"days": many, "content_id": first})).status_code == 422
+    assert (await client.put(SCHEDULE, json={"days": [day_after(1)], "content_id": str(uuid.uuid4())})).status_code == 404
+
+    async def no_right():
+        return False
+
+    svc.has_right = no_right
+    assert (await client.put(SCHEDULE, json={"days": [day_after(1)], "content_id": first})).status_code == 403
+
+    assert (await client.delete(SCHEDULE, params={"days": [day_after(-1)]})).status_code == 409
+    assert (await client.delete(SCHEDULE, params={"days": [day_after(0), day_after(2)]})).status_code == 204
+    week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(6)})).json()
+    assert [row["day"] for row in week] == [day_after(3)]
+
+
+async def test_list_aggregates_and_delete_keeps_only_past_days(api):
+    client, svc, _, jobs, session = api
+    content_id = await created(client, svc, jobs)
+    for n in (-3, -1):
+        session.add(AiDailySchedule(day=today_kst() + timedelta(days=n), content_id=uuid.UUID(content_id)))
+    await session.commit()
+    assert (await client.put(SCHEDULE, json={"days": [day_after(0), day_after(5)], "content_id": content_id})).status_code == 200
+
+    [item] = (await client.get("/admin/hoondok/ai-daily")).json()
+    assert item["air_count"] == 3  # 오늘 편성도 나간 것으로 센다
+    assert item["last_aired"] == day_after(0) and item["next_aired"] == day_after(5)
+    assert "published" not in item and "open_date" not in item
+
+    base = f"/admin/hoondok/ai-daily/{content_id}"
+    assert (await client.delete(base)).status_code == 409  # 오늘·앞으로 편성이 남았다
+    assert (await client.delete(SCHEDULE, params={"days": [day_after(0), day_after(5)]})).status_code == 204
+    # 지난 편성 기록만 남으면 그 기록과 함께 지운다 [가정]
+    assert (await client.delete(base)).status_code == 204
+    left = await svc.repo.schedule_between(today_kst() - timedelta(days=10), today_kst())
+    assert left == []
+
+
+async def test_fill_suggestions_prefer_never_aired_then_oldest(api):
+    client, svc, _, jobs, session = api
+    old = await created(client, svc, jobs)
+    recent = await created(client, svc, jobs)
+    fresh = await created(client, svc, jobs)
+    session.add(AiDailySchedule(day=today_kst() - timedelta(days=10), content_id=uuid.UUID(old)))
+    await session.commit()
+    assert (await client.put(SCHEDULE, json={"days": [day_after(0)], "content_id": recent})).status_code == 200
+
+    result = await client.get(SCHEDULE + "/fill-suggestions", params={"days": 5})
+    assert result.status_code == 200, result.text
+    # 빈 날(내일부터 4일): 한 번도 안 나간 글 → 마지막 편성이 오래된 글 순, 모자라면 처음부터 다시
+    assert [(row["day"], row["content"]["id"]) for row in result.json()] == [
+        (day_after(1), fresh), (day_after(2), old), (day_after(3), recent), (day_after(4), fresh)
+    ]
+    # 저장하지 않는다
+    week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(6)})).json()
+    assert [row["day"] for row in week] == [day_after(0)]
+    assert (await client.get(SCHEDULE + "/fill-suggestions", params={"days": 63})).status_code == 422
+
+
+async def test_batch_create_is_all_or_nothing_and_runs_in_order(api):
+    client, svc, model, jobs, _ = api
+    item = {"slug": SLUG, "from": 1, "to": 3}
+    assert (await client.post("/admin/hoondok/ai-daily/batch", json={"items": [item] * 8})).status_code == 422
+    broken = await client.post(
+        "/admin/hoondok/ai-daily/batch", json={"items": [item, {"slug": "cheon-99-99-99", "from": 1, "to": 1}]}
+    )
+    assert broken.status_code == 400 and broken.json()["detail"].startswith("2번째 범위")
+    assert (await client.get("/admin/hoondok/ai-daily")).json() == []
+
+    result = await client.post("/admin/hoondok/ai-daily/batch", json={"items": [item, {**item, "to": 2}]})
+    assert result.status_code == 202, result.text
+    rows = result.json()
+    assert [row["status"] for row in rows] == ["generating", "generating"]
+    assert [cid for cid, _ in jobs] == [uuid.UUID(row["id"]) for row in rows]
+    await svc.run_batch(jobs)
+    assert len(model.calls) == 2 and model.calls[1][0].endswith(build_prompt(rows[1]["location_label"], [P1, P2]))
+    listed = (await client.get("/admin/hoondok/ai-daily")).json()
+    assert {row["status"] for row in listed} == {"ready"}
+
+
+async def test_external_batch_prompt_check_and_import(api):
+    client, *_ = api
+    items = [{"slug": SLUG, "from": 1, "to": 3}, {"slug": SLUG, "from": 1, "to": 2}]
+    prompt = await client.post("/admin/hoondok/ai-daily/prompt/batch", json={"items": items})
+    assert prompt.status_code == 200, prompt.text
+    text = prompt.json()["prompt"]
+    assert text.startswith(SYSTEM) and "### 범위 1\n" in text and "### 범위 2\n" in text
+    assert "JSON 배열 하나만" in text and "정확히 2개" in text
+    assert [row["paragraph_to"] for row in prompt.json()["items"]] == [3, 2]
+    assert (await client.post("/admin/hoondok/ai-daily/prompt/batch", json={"items": [items[0]] * 6})).status_code == 422
+
+    check = "/admin/hoondok/ai-daily/import/batch/check"
+    raw = "결과입니다.\n" + json.dumps([draft(), draft(discover_options=["하나", "둘"])], ensure_ascii=False)
+    checked_result = await client.post(check, json={"items": items, "raw": raw})
+    assert checked_result.status_code == 200, checked_result.text
+    first, second = checked_result.json()["items"]
+    assert first["ok"] is True and first["preview"]["quote_ok"] is True and first["error"] is None
+    assert second["ok"] is False and "discover_options" in second["error"] and second["preview"] is None
+    one = json.dumps([draft()], ensure_ascii=False)
+    short = await client.post(check, json={"items": items, "raw": one})
+    assert short.status_code == 422 and "2개여야" in short.json()["detail"]
+    single = await client.post(check, json={"items": items, "raw": json.dumps(draft()), "strict": True})
+    assert single.status_code == 422 and "배열" in single.json()["detail"]
+    assert (await client.get("/admin/hoondok/ai-daily")).json() == []
+
+    batch = "/admin/hoondok/ai-daily/import/batch"
+    bad = await client.post(batch, json={"items": [registered(draft()), registered(draft(), slug="cheon-99-99-99")]})
+    assert bad.status_code == 400 and bad.json()["detail"].startswith("2번째 범위")
+    assert (await client.get("/admin/hoondok/ai-daily")).json() == []
+    saved = await client.post(batch, json={"items": [registered(first["preview"]["draft"])]})
+    assert saved.status_code == 201 and saved.json()[0]["model"] == "external:ChatGPT"
+    assert len((await client.get("/admin/hoondok/ai-daily")).json()) == 1
+
+
+def test_migration_copies_published_open_dates(tmp_path):
+    """옛 공개 행(published + open_date)만 편성표로 옮긴다."""
+    import importlib.util
+    from pathlib import Path
+
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from sqlalchemy import create_engine, text
+
+    path = Path(__file__).parents[1] / "alembic/versions/zg7b8c9d0e1f_add_hoondok_ai_daily_schedule.py"
+    spec = importlib.util.spec_from_file_location("schedule_migration", path)
+    assert spec and spec.loader
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+
+    engine = create_engine(f"sqlite:///{tmp_path}/migration.db")
+    SQLModel.metadata.create_all(engine, tables=[SQLModel.metadata.tables["hoondok_ai_daily_contents"]])
+
+    def row(open_date, published):
         return AiDailyContent(
             volume="천성경.pdf", toc_slug=SLUG, location_label="위치", paragraph_from=1, paragraph_to=1,
-            source_paragraphs=[P1], model="m", status="ready", open_date=day, published=published,
+            source_paragraphs=[P1], model="m", status="ready", open_date=open_date, published=published,
         )
 
-    async with factory() as session:
-        repo = AiDailyRepository(session)
-        await repo.save(row(True))
-        await repo.save(row(False))  # 공개 안 한 행은 같은 날짜여도 된다
-        with pytest.raises(ConflictError):
-            await repo.save(row(True))
+    shown, hidden, undated = row(date(2026, 12, 1), True), row(date(2026, 12, 2), False), row(None, True)
+    from sqlmodel import Session
+
+    with Session(engine) as session:
+        session.add_all([shown, hidden, undated])
+        session.commit()
+        shown_id = shown.id
+    with engine.begin() as connection:
+        with Operations.context(MigrationContext.configure(connection)):
+            migration.upgrade()
+        copied = connection.execute(text("SELECT day, content_id FROM hoondok_ai_daily_schedule")).all()
+    assert copied == [("2026-12-01", shown_id.hex)]
+    engine.dispose()
 
 
 def test_admin_endpoints_require_authentication_and_csrf():
@@ -459,6 +626,10 @@ def test_admin_endpoints_require_authentication_and_csrf():
         assert client.patch(f"/admin/hoondok/ai-daily/{uuid.uuid4()}", json={}).status_code == 403
         assert client.post("/admin/hoondok/ai-daily/import", json={}).status_code == 403
         assert client.post("/admin/hoondok/ai-daily/import/check", json={}).status_code == 403
+        assert client.put("/admin/hoondok/ai-daily/schedule", json={}).status_code == 403
+        assert client.delete("/admin/hoondok/ai-daily/schedule", params={"days": ["2026-12-10"]}).status_code == 403
+        assert client.post("/admin/hoondok/ai-daily/batch", json={}).status_code == 403
+        assert client.post("/admin/hoondok/ai-daily/import/batch", json={}).status_code == 403
         assert client.post(f"/admin/hoondok/ai-daily/{uuid.uuid4()}/images", files={}).status_code == 403
     finally:
         app.dependency_overrides.pop(get_current_admin, None)
@@ -550,19 +721,17 @@ async def test_image_edit_order_and_delete_removes_file(api, tmp_path):
     assert list((tmp_path / "media").iterdir()) == []
 
 
-async def test_public_image_only_after_publish_and_open_date(api):
+async def test_public_image_only_once_scheduled_day_arrives(api):
     client, svc, _, jobs, _ = api
     content_id = await created(client, svc, jobs)
     image = (await upload(client, content_id)).json()["images"][0]
     public = f"/hoondok/ai-daily/{content_id}/images/{image['id']}"
-    assert (await client.get(public)).status_code == 404  # 미공개
+    assert (await client.get(public)).status_code == 404  # 편성 전
 
-    base = f"/admin/hoondok/ai-daily/{content_id}"
     tomorrow = (today_kst() + timedelta(days=1)).isoformat()
-    assert (await client.post(base + "/publish", json={"open_date": tomorrow})).status_code == 200
-    assert (await client.get(public)).status_code == 404  # 오픈일 전
-    assert (await client.post(base + "/unpublish")).status_code == 200
-    assert (await client.post(base + "/publish", json={"open_date": today_kst().isoformat()})).status_code == 200
+    assert (await client.put(SCHEDULE, json={"days": [tomorrow], "content_id": content_id})).status_code == 200
+    assert (await client.get(public)).status_code == 404  # 편성일 전
+    assert (await client.put(SCHEDULE, json={"days": [today_kst().isoformat()], "content_id": content_id})).status_code == 200
     shown = await client.get(public)
     assert shown.status_code == 200 and shown.headers["cache-control"] == "private, no-store"
     today = (await client.get("/hoondok/ai-daily/today")).json()

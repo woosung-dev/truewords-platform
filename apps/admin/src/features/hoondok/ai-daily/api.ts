@@ -53,9 +53,6 @@ export const aiDailyAPI = {
   update: (id: string, version: number, draft: AiDailyDraft) =>
     fetchAPI<AiDailyResponse>(`${BASE}/${id}`, json("PATCH", { version, draft })),
   regenerate: (id: string) => fetchAPI<AiDailyResponse>(`${BASE}/${id}/regenerate`, json("POST")),
-  publish: (id: string, openDate: string) =>
-    fetchAPI<AiDailyResponse>(`${BASE}/${id}/publish`, json("POST", { open_date: openDate })),
-  unpublish: (id: string) => fetchAPI<AiDailyResponse>(`${BASE}/${id}/unpublish`, json("POST")),
   remove: (id: string) => fetchAPI<void>(`${BASE}/${id}`, json("DELETE")),
   imagePrompt: (id: string, options: ImagePromptOptions) =>
     fetchAPI<AiDailyImagePrompt>(`${BASE}/${id}/image-prompt?${new URLSearchParams(options)}`),
@@ -71,17 +68,15 @@ export const aiDailyAPI = {
     fetchAPI<AiDailyResponse>(`${BASE}/${id}/images/${imageId}`, json("DELETE")),
 };
 
-type StatusFields = Pick<AiDailyListItem, "status" | "published" | "open_date">;
+type StatusFields = Pick<AiDailyListItem, "status" | "last_aired" | "next_aired">;
 
 /** 목록·편집 화면이 같은 상태 배지를 쓴다. 날짜는 KST `YYYY-MM-DD` 문자열끼리 비교한다. */
 export function statusBadge(item: StatusFields, todayIso: string): { label: string; tone: StatusTone } {
   if (item.status === "generating") return { label: "생성 중", tone: "info" };
   if (item.status === "failed") return { label: "실패", tone: "danger" };
-  if (item.published && item.open_date) {
-    if (item.open_date > todayIso) return { label: `공개 예정 ${item.open_date}`, tone: "brass" };
-    if (item.open_date === todayIso) return { label: "공개 중", tone: "success" };
-    return { label: `지난 공개 ${item.open_date}`, tone: "neutral" };
-  }
+  if (item.last_aired === todayIso) return { label: "오늘 나가는 중", tone: "success" };
+  if (item.next_aired) return { label: `편성 ${item.next_aired}`, tone: "brass" };
+  if (item.last_aired) return { label: `지난 송출 ${item.last_aired}`, tone: "neutral" };
   return { label: "준비됨", tone: "warning" };
 }
 

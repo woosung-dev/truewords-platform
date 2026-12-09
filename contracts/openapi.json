@@ -84,6 +84,130 @@
         "title": "AdminUserResponse",
         "type": "object"
       },
+      "AiDailyBatchCheck": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyBatchCheckItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AiDailyBatchCheck",
+        "type": "object"
+      },
+      "AiDailyBatchCheckItem": {
+        "description": "배열 원소 하나의 검사 결과. ok 이면 preview, 아니면 error.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiDailyImportPreview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "ok"
+        ],
+        "title": "AiDailyBatchCheckItem",
+        "type": "object"
+      },
+      "AiDailyBatchCreate": {
+        "description": "여러 범위를 한 번에 만든다. 생성은 백그라운드에서 한 건씩 차례로 돈다.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyCreate"
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AiDailyBatchCreate",
+        "type": "object"
+      },
+      "AiDailyBatchImport": {
+        "description": "검사를 통과한 항목만 보낸다. 하나라도 원문을 다시 뽑지 못하면 아무것도 저장하지 않는다.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyImport"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AiDailyBatchImport",
+        "type": "object"
+      },
+      "AiDailyBatchImportCheck": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyCreate"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "raw": {
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Raw",
+            "type": "string"
+          },
+          "strict": {
+            "default": false,
+            "title": "Strict",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "raw"
+        ],
+        "title": "AiDailyBatchImportCheck",
+        "type": "object"
+      },
       "AiDailyCreate": {
         "properties": {
           "from": {
@@ -210,6 +334,25 @@
           "prayer"
         ],
         "title": "AiDailyDraft",
+        "type": "object"
+      },
+      "AiDailyExternalBatch": {
+        "description": "외부 AI 한 번에 여러 범위 — 프롬프트 하나, 답은 범위 순서대로 JSON 배열.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyCreate"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AiDailyExternalBatch",
         "type": "object"
       },
       "AiDailyImage": {
@@ -537,6 +680,11 @@
       },
       "AiDailyListItem": {
         "properties": {
+          "air_count": {
+            "default": 0,
+            "title": "Air Count",
+            "type": "integer"
+          },
           "generated_at": {
             "anyOf": [
               {
@@ -554,11 +702,7 @@
             "title": "Id",
             "type": "string"
           },
-          "location_label": {
-            "title": "Location Label",
-            "type": "string"
-          },
-          "open_date": {
+          "last_aired": {
             "anyOf": [
               {
                 "format": "date",
@@ -568,7 +712,23 @@
                 "type": "null"
               }
             ],
-            "title": "Open Date"
+            "title": "Last Aired"
+          },
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "next_aired": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Aired"
           },
           "paragraph_from": {
             "title": "Paragraph From",
@@ -577,10 +737,6 @@
           "paragraph_to": {
             "title": "Paragraph To",
             "type": "integer"
-          },
-          "published": {
-            "title": "Published",
-            "type": "boolean"
           },
           "quote_ok": {
             "title": "Quote Ok",
@@ -624,7 +780,6 @@
           "paragraph_to",
           "status",
           "quote_ok",
-          "published",
           "updated_at"
         ],
         "title": "AiDailyListItem",
@@ -700,22 +855,35 @@
         "title": "AiDailyPrompt",
         "type": "object"
       },
-      "AiDailyPublish": {
+      "AiDailyPromptBatch": {
+        "description": "여러 범위를 담은 메타 프롬프트 하나. items 는 범위 순서 그대로다.",
         "properties": {
-          "open_date": {
-            "format": "date",
-            "title": "Open Date",
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyPreview"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "prompt": {
+            "title": "Prompt",
             "type": "string"
           }
         },
         "required": [
-          "open_date"
+          "items",
+          "prompt"
         ],
-        "title": "AiDailyPublish",
+        "title": "AiDailyPromptBatch",
         "type": "object"
       },
       "AiDailyResponse": {
         "properties": {
+          "air_count": {
+            "default": 0,
+            "title": "Air Count",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -789,15 +957,7 @@
             "title": "Images",
             "type": "array"
           },
-          "location_label": {
-            "title": "Location Label",
-            "type": "string"
-          },
-          "model": {
-            "title": "Model",
-            "type": "string"
-          },
-          "open_date": {
+          "last_aired": {
             "anyOf": [
               {
                 "format": "date",
@@ -807,7 +967,27 @@
                 "type": "null"
               }
             ],
-            "title": "Open Date"
+            "title": "Last Aired"
+          },
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "next_aired": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Aired"
           },
           "paragraph_from": {
             "title": "Paragraph From",
@@ -816,10 +996,6 @@
           "paragraph_to": {
             "title": "Paragraph To",
             "type": "integer"
-          },
-          "published": {
-            "title": "Published",
-            "type": "boolean"
           },
           "quote_ok": {
             "title": "Quote Ok",
@@ -878,7 +1054,6 @@
           "paragraph_to",
           "status",
           "quote_ok",
-          "published",
           "updated_at",
           "volume",
           "source_paragraphs",
@@ -887,6 +1062,95 @@
           "created_at"
         ],
         "title": "AiDailyResponse",
+        "type": "object"
+      },
+      "AiDailyScheduleContent": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "quote_ok": {
+            "title": "Quote Ok",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "generating",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "location_label",
+          "status",
+          "quote_ok"
+        ],
+        "title": "AiDailyScheduleContent",
+        "type": "object"
+      },
+      "AiDailyScheduleDay": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/AiDailyScheduleContent"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "content"
+        ],
+        "title": "AiDailyScheduleDay",
+        "type": "object"
+      },
+      "AiDailyScheduleSet": {
+        "description": "같은 콘텐츠를 여러 날에 편성한다. 이미 다른 콘텐츠가 있는 날은 바꾼다. 날짜는 KST.",
+        "properties": {
+          "content_id": {
+            "format": "uuid",
+            "title": "Content Id",
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "maxItems": 31,
+            "minItems": 1,
+            "title": "Days",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "content_id"
+        ],
+        "title": "AiDailyScheduleSet",
         "type": "object"
       },
       "AiDailyTocItem": {
@@ -8336,7 +8600,7 @@
         "type": "object"
       },
       "StatsAiDailyCheck": {
-        "description": "오늘 사용자에게 AI 훈독이 보이는지. `no_right` 는 공개했지만 권리 기준(허용·전문)을 못 넘어 숨는 경우다.",
+        "description": "오늘 사용자에게 AI 훈독이 보이는지. `no_right` 는 편성했지만 권리 기준(허용·전문)을 못 넘어 숨는 경우다.",
         "properties": {
           "location_label": {
             "anyOf": [
@@ -8352,7 +8616,6 @@
           "status": {
             "enum": [
               "published",
-              "unpublished",
               "missing",
               "no_right"
             ],
@@ -8504,12 +8767,12 @@
       },
       "StatsQueue": {
         "properties": {
-          "ai_daily_failed": {
-            "title": "Ai Daily Failed",
+          "ai_daily_empty_days": {
+            "title": "Ai Daily Empty Days",
             "type": "integer"
           },
-          "ai_daily_unpublished": {
-            "title": "Ai Daily Unpublished",
+          "ai_daily_failed": {
+            "title": "Ai Daily Failed",
             "type": "integer"
           },
           "ingest_failed": {
@@ -8531,7 +8794,7 @@
         },
         "required": [
           "ai_daily_failed",
-          "ai_daily_unpublished",
+          "ai_daily_empty_days",
           "questions_pending",
           "summaries_in_review",
           "rights_pending",
@@ -8545,7 +8808,6 @@
           "ai_daily": {
             "enum": [
               "ready",
-              "draft",
               "empty"
             ],
             "title": "Ai Daily",
@@ -12648,9 +12910,55 @@
         ]
       }
     },
+    "/admin/hoondok/ai-daily/batch": {
+      "post": {
+        "description": "여러 범위(최대 7개)를 한 번에 만든다. 하나라도 틀리면 아무것도 만들지 않는다. 생성은 한 건씩 차례로.",
+        "operationId": "admin_ai_daily_batch_admin_hoondok_ai_daily_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyBatchCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyResponse"
+                  },
+                  "title": "Response Admin Ai Daily Batch Admin Hoondok Ai Daily Batch Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Batch",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/ai-daily/import": {
       "post": {
-        "description": "검토를 마친 외부 AI 결과를 `ready`·미공개 행으로 저장한다.",
+        "description": "검토를 마친 외부 AI 결과를 `ready` 행으로 저장한다. 편성은 따로 한다.",
         "operationId": "admin_ai_daily_import_admin_hoondok_ai_daily_import_post",
         "requestBody": {
           "content": {
@@ -12685,6 +12993,94 @@
           }
         },
         "summary": "Admin Ai Daily Import",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/import/batch": {
+      "post": {
+        "description": "검사를 통과한 항목만 보낸다. 원문을 하나라도 못 뽑으면 아무것도 저장하지 않는다(400, 몇 번째인지).",
+        "operationId": "admin_ai_daily_import_batch_admin_hoondok_ai_daily_import_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyBatchImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyResponse"
+                  },
+                  "title": "Response Admin Ai Daily Import Batch Admin Hoondok Ai Daily Import Batch Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Import Batch",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/import/batch/check": {
+      "post": {
+        "description": "배열을 항목마다 따로 검사한다. 배열 자체를 못 읽으면 422. 저장하지 않는다.",
+        "operationId": "admin_ai_daily_import_batch_check_admin_hoondok_ai_daily_import_batch_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyBatchImportCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyBatchCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Import Batch Check",
         "tags": [
           "admin-hoondok"
         ]
@@ -12860,6 +13256,240 @@
           }
         },
         "summary": "Admin Ai Daily Prompt",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/prompt/batch": {
+      "post": {
+        "description": "여러 범위(최대 5개)를 한 번에 맡기는 프롬프트. 답은 범위 순서대로 담은 JSON 배열이다.",
+        "operationId": "admin_ai_daily_prompt_batch_admin_hoondok_ai_daily_prompt_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyExternalBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyPromptBatch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Prompt Batch",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/schedule": {
+      "delete": {
+        "description": "편성을 뺀다(?days=2026-12-10&days=2026-12-11). 지난 날은 409.",
+        "operationId": "admin_ai_daily_schedule_clear_admin_hoondok_ai_daily_schedule_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "date",
+                "type": "string"
+              },
+              "maxItems": 31,
+              "minItems": 1,
+              "title": "Days",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Schedule Clear",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "get": {
+        "description": "편성된 날만 돌려준다(빈 날은 빠진다). 한 번에 62일까지(MAX_SCHEDULE_SPAN).",
+        "operationId": "admin_ai_daily_schedule_admin_hoondok_ai_daily_schedule_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyScheduleDay"
+                  },
+                  "title": "Response Admin Ai Daily Schedule Admin Hoondok Ai Daily Schedule Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Schedule",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "description": "같은 콘텐츠를 여러 날에 편성한다. 다른 글이 있던 날은 바꾼다. 지난 날은 409, 오늘은 된다.",
+        "operationId": "admin_ai_daily_schedule_set_admin_hoondok_ai_daily_schedule_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyScheduleSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyScheduleDay"
+                  },
+                  "title": "Response Admin Ai Daily Schedule Set Admin Hoondok Ai Daily Schedule Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Schedule Set",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/schedule/fill-suggestions": {
+      "get": {
+        "description": "오늘부터 days 일 중 빈 날을 채울 후보. 저장하지 않는다 — 관리자가 확인한 뒤 PUT 으로 편성한다.",
+        "operationId": "admin_ai_daily_fill_suggestions_admin_hoondok_ai_daily_schedule_fill_suggestions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "maximum": 62,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyScheduleDay"
+                  },
+                  "title": "Response Admin Ai Daily Fill Suggestions Admin Hoondok Ai Daily Schedule Fill Suggestions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Fill Suggestions",
         "tags": [
           "admin-hoondok"
         ]
@@ -13367,59 +13997,6 @@
         ]
       }
     },
-    "/admin/hoondok/ai-daily/{content_id}/publish": {
-      "post": {
-        "operationId": "admin_ai_daily_publish_admin_hoondok_ai_daily__content_id__publish_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "content_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Content Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AiDailyPublish"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiDailyResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Admin Ai Daily Publish",
-        "tags": [
-          "admin-hoondok"
-        ]
-      }
-    },
     "/admin/hoondok/ai-daily/{content_id}/regenerate": {
       "post": {
         "operationId": "admin_ai_daily_regenerate_admin_hoondok_ai_daily__content_id__regenerate_post",
@@ -13458,49 +14035,6 @@
           }
         },
         "summary": "Admin Ai Daily Regenerate",
-        "tags": [
-          "admin-hoondok"
-        ]
-      }
-    },
-    "/admin/hoondok/ai-daily/{content_id}/unpublish": {
-      "post": {
-        "operationId": "admin_ai_daily_unpublish_admin_hoondok_ai_daily__content_id__unpublish_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "content_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Content Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiDailyResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Admin Ai Daily Unpublish",
         "tags": [
           "admin-hoondok"
         ]
@@ -15555,7 +16089,7 @@
     },
     "/hoondok/ai-daily/today": {
       "get": {
-        "description": "오늘(KST) 오픈일로 공개된 AI 훈독 콘텐츠. 없으면 null — 홈이 매번 부르므로 쉬는 날을 오류(404)로 내지 않는다.",
+        "description": "오늘(KST) 편성된 AI 훈독 콘텐츠. 없으면 null — 홈이 매번 부르므로 쉬는 날을 오류(404)로 내지 않는다.",
         "operationId": "ai_daily_today_hoondok_ai_daily_today_get",
         "responses": {
           "200": {
@@ -15585,7 +16119,7 @@
     },
     "/hoondok/ai-daily/{content_id}/images/{image_id}": {
       "get": {
-        "description": "공개 중이고 오픈일(KST)이 지난 콘텐츠의 그림만 준다. 그 밖에는 404.",
+        "description": "오늘(KST)이나 그 전에 편성된 콘텐츠의 그림만 준다. 그 밖에는 404.",
         "operationId": "ai_daily_image_hoondok_ai_daily__content_id__images__image_id__get",
         "parameters": [
           {

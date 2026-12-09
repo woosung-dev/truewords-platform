@@ -3,10 +3,11 @@
 from datetime import date
 
 from sqlalchemy import func
+from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
-from app.modules.hoondok.ai_daily_models import AiDailyContent
+from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
 from app.modules.hoondok.models import (
     AskUsage,
     ContentRight,
@@ -32,14 +33,14 @@ class HoondokStatsRepository:
 
     # --- 송출 ---------------------------------------------------------------------
 
-    async def ai_daily_between(self, start: date, end: date) -> list[AiDailyContent]:
-        """오픈일이 [start, end] 인 글(공개·공개 취소 모두)."""
-        q = select(AiDailyContent).where(
-            col(AiDailyContent.open_date).is_not(None),
-            col(AiDailyContent.open_date) >= start,
-            col(AiDailyContent.open_date) <= end,
+    async def ai_daily_between(self, start: date, end: date) -> dict[date, AiDailyContent]:
+        """편성표에서 [start, end] 날짜마다 편성된 글."""
+        q = (
+            sa_select(col(AiDailySchedule.day), AiDailyContent)
+            .join(AiDailyContent, col(AiDailyContent.id) == AiDailySchedule.content_id)
+            .where(col(AiDailySchedule.day) >= start, col(AiDailySchedule.day) <= end)
         )
-        return list((await self.session.execute(q)).scalars().all())
+        return {day: row for day, row in (await self.session.execute(q)).all()}
 
     async def right_for(self, volume: str) -> ContentRight | None:
         q = select(ContentRight).where(ContentRight.volume == volume)
@@ -67,11 +68,6 @@ class HoondokStatsRepository:
 
     async def ai_daily_failed(self) -> int:
         return await self._count(select(func.count()).where(AiDailyContent.status == "failed"))
-
-    async def ai_daily_unpublished(self) -> int:
-        return await self._count(
-            select(func.count()).where(AiDailyContent.status == "ready", col(AiDailyContent.published).is_(False))
-        )
 
     async def questions_pending(self) -> int:
         return await self._count(select(func.count()).where(PublicQuestion.status == "pending"))
