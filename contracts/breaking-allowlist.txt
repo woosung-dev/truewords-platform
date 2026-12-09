@@ -47,3 +47,16 @@ POST /admin/hoondok/daily-readings api path removed without deprecation
 PUT /admin/hoondok/daily-readings/{reading_id} api path removed without deprecation
 # 2026-12-03 미션 완료 kind 에 meditate(네 단계 마침) 추가. 응답 kind 는 요청한 경로의 kind 를 그대로 돌려주므로 meditate 를 보낸 클라이언트만 받는다. 호출처는 함께 배포되는 우리 웹뿐이다.
 POST /hoondok/missions/{kind}/complete added the new `meditate` enum value to the `kind` response property for the response status `201`
+# 2026-12-09 AI 훈독 공개 여부를 편성표로 옮김(published·publish·unpublish 폐기). 호출처는 함께 배포되는 관리자뿐이다.
+GET /admin/hoondok/ai-daily removed the required property `items/published` from the response with the `200` status
+POST /admin/hoondok/ai-daily removed the required property `published` from the response with the `202` status
+POST /admin/hoondok/ai-daily/import removed the required property `published` from the response with the `201` status
+GET /admin/hoondok/ai-daily/{content_id} removed the required property `published` from the response with the `200` status
+PATCH /admin/hoondok/ai-daily/{content_id} removed the required property `published` from the response with the `200` status
+POST /admin/hoondok/ai-daily/{content_id}/images removed the required property `published` from the response with the `201` status
+DELETE /admin/hoondok/ai-daily/{content_id}/images/{image_id} removed the required property `published` from the response with the `200` status
+PATCH /admin/hoondok/ai-daily/{content_id}/images/{image_id} removed the required property `published` from the response with the `200` status
+POST /admin/hoondok/ai-daily/{content_id}/publish api path removed without deprecation
+POST /admin/hoondok/ai-daily/{content_id}/regenerate removed the required property `published` from the response with the `202` status
+POST /admin/hoondok/ai-daily/{content_id}/unpublish api path removed without deprecation
+GET /admin/hoondok/stats/today removed the required property `queue/ai_daily_unpublished` from the response with the `200` status
