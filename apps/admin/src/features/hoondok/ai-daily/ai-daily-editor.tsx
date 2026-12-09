@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { loadErrorMessage, mutationErrorMessage } from "@/features/hoondok/api-errors";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import { ApiError } from "@/lib/api";
@@ -63,6 +63,7 @@ export function AiDailyEditor({ id }: { id: string }) {
     mutationFn: () => aiDailyAPI.remove(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["ai-daily", "list"] });
+      void queryClient.invalidateQueries({ queryKey: ["ai-daily", "schedule"] });
       toast.success("삭제했어요");
       router.push("/hoondok/ai-daily");
     },
@@ -154,11 +155,14 @@ export function AiDailyEditor({ id }: { id: string }) {
           {item.draft && <AiDailyImages item={item} disabled={locked} />}
 
           <Group title="편성">
-            <p className="text-sm">
-              {(item.air_count ?? 0) > 0 ? `지금까지 ${item.air_count}번 나갔어요` : "아직 나간 적 없어요"}
-              {item.last_aired && ` · 마지막 ${item.last_aired}`}
-              {item.next_aired && ` · 다음 ${item.next_aired}`}
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm">
+                편성 {item.air_count ?? 0}회{item.next_aired ? ` · 다음 ${item.next_aired}` : " · 다음 편성 없음"}
+              </p>
+              <Link href="/hoondok/ai-daily" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                달력에서 편성
+              </Link>
+            </div>
           </Group>
 
           {/* 오늘·앞으로 편성된 글은 서버가 다시 만들기·삭제를 막는다(409) */}
@@ -169,7 +173,9 @@ export function AiDailyEditor({ id }: { id: string }) {
                   <p className="text-sm">
                     {confirm === "regenerate"
                       ? "같은 원문으로 AI가 글을 다시 만들어요. 지금 편집한 글은 사라져요. 다시 만들까요?"
-                      : "이 콘텐츠를 지워요. 되돌릴 수 없어요. 지울까요?"}
+                      : (item.air_count ?? 0) > 0
+                        ? "이 콘텐츠와 지난 편성 기록을 함께 지워요. 되돌릴 수 없어요. 지울까요?"
+                        : "이 콘텐츠를 지워요. 되돌릴 수 없어요. 지울까요?"}
                   </p>
                   <div className="flex gap-2">
                     <Button

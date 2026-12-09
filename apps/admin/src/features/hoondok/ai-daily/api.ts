@@ -1,4 +1,5 @@
 import type {
+  AiDailyBatchCheck,
   AiDailyCreate,
   AiDailyDraft,
   AiDailyImage,
@@ -10,19 +11,25 @@ import type {
   AiDailyListItem,
   AiDailyPreview,
   AiDailyPrompt,
+  AiDailyPromptBatch,
   AiDailyResponse,
+  AiDailyScheduleDay,
   AiDailyTocItem,
 } from "@truewords/api-client-ts/types";
 import type { StatusTone } from "@/components/status-badge";
-import { fetchAPI } from "@/lib/api";
+import { loadErrorMessage } from "@/features/hoondok/api-errors";
+import { ApiError, fetchAPI } from "@/lib/api";
 
 export type {
+  AiDailyBatchCheck,
+  AiDailyCreate,
   AiDailyDraft,
   AiDailyImage,
   AiDailyImagePrompt,
   AiDailyImportPreview,
   AiDailyListItem,
   AiDailyResponse,
+  AiDailyScheduleDay,
   AiDailyTocItem,
 };
 
@@ -66,7 +73,43 @@ export const aiDailyAPI = {
     fetchAPI<AiDailyResponse>(`${BASE}/${id}/images/${imageId}`, json("PATCH", data)),
   removeImage: (id: string, imageId: string) =>
     fetchAPI<AiDailyResponse>(`${BASE}/${id}/images/${imageId}`, json("DELETE")),
+  // 편성표 — 날짜는 KST `YYYY-MM-DD`
+  schedule: (start: string, end: string) =>
+    fetchAPI<AiDailyScheduleDay[]>(`${BASE}/schedule?${new URLSearchParams({ start, end })}`),
+  setSchedule: (days: string[], contentId: string) =>
+    fetchAPI<AiDailyScheduleDay[]>(`${BASE}/schedule`, json("PUT", { days, content_id: contentId })),
+  clearSchedule: (days: string[]) =>
+    fetchAPI<void>(`${BASE}/schedule?${new URLSearchParams(days.map((day) => ["days", day]))}`, json("DELETE")),
+  fillSuggestions: (days: number) => fetchAPI<AiDailyScheduleDay[]>(`${BASE}/schedule/fill-suggestions?days=${days}`),
+  // 대량 생성
+  createBatch: (items: AiDailyCreate[]) => fetchAPI<AiDailyResponse[]>(`${BASE}/batch`, json("POST", { items })),
+  promptBatch: (items: AiDailyCreate[]) =>
+    fetchAPI<AiDailyPromptBatch>(`${BASE}/prompt/batch`, json("POST", { items })),
+  checkExternalBatch: (items: AiDailyCreate[], raw: string) =>
+    fetchAPI<AiDailyBatchCheck>(`${BASE}/import/batch/check`, json("POST", { items, raw, strict: false })),
+  importExternalBatch: (items: AiDailyImport[]) =>
+    fetchAPI<AiDailyResponse[]>(`${BASE}/import/batch`, json("POST", { items })),
 };
+
+/** 서버 문구(범위 오류·편성 충돌 등)를 그대로 보여 준다. 401·403 만 공통 문구로 바꾼다. */
+export function serverErrorText(err: unknown, fallback: string): string {
+  if (err instanceof ApiError && err.status !== 401 && err.status !== 403) return err.message;
+  return loadErrorMessage(err, fallback);
+}
+
+/** KST 날짜 문자열에 날을 더한다. UTC 자정으로 계산해 브라우저 시간대에 흔들리지 않는다. */
+export function addDays(iso: string, days: number): string {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** 편성할 수 있는 글: 준비됐고 오늘의 문장이 원문과 맞는 글. 한 번도 안 나간 글이 맨 위. */
+export function schedulable(rows: AiDailyListItem[]): AiDailyListItem[] {
+  return rows
+    .filter((row) => row.status === "ready" && row.quote_ok)
+    .sort((a, b) => Number((a.air_count ?? 0) > 0) - Number((b.air_count ?? 0) > 0));
+}
 
 type StatusFields = Pick<AiDailyListItem, "status" | "last_aired" | "next_aired">;
 
