@@ -53,7 +53,7 @@ export default function AuditLogsPage() {
   return (
     <div className="page-wide space-y-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">감사 로그</h1>
+        <h1 className="page-title">감사 로그</h1>
         <p className="text-sm text-muted-foreground mt-1">관리자 작업 이력을 확인합니다</p>
       </div>
 

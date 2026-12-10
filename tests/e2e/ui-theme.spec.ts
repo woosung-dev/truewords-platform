@@ -41,7 +41,7 @@ for (const app of ["admin"] as const) {
     const email = page.getByLabel("이메일");
     const password = page.getByLabel("비밀번호", { exact: true });
     await expect(email).toBeVisible();
-    await expectColor(page.locator("body"), "background-color", "oklch(0.988 0.024 95)");
+    await expectColor(page.locator("body"), "background-color", "#fcfcfa");
     await expect(email).toHaveCSS("height", "44px");
     await email.fill(process.env.E2E_ADMIN_EMAIL || "demo-admin@example.com");
     await email.press("Tab");
@@ -55,17 +55,17 @@ for (const app of ["admin"] as const) {
     await expect(login).toHaveCSS("height", "44px");
     await login.press("Enter");
 
-    await expect(page).toHaveURL(`${origins.admin}/chatbots`);
-    await expect(page.getByRole("table")).toBeVisible();
+    await expect(page).toHaveURL(`${origins.admin}/dashboard`);
+    await expect(page.getByRole("heading", { name: "오늘 운영", level: 1 })).toBeVisible();
     await expect(page.locator("body")).toHaveClass(/admin-scope/);
-    await expectColor(page.locator("body"), "background-color", "oklch(0.985 0.005 250)");
+    await expectColor(page.locator("body"), "background-color", "#fcfcfa");
     await page.locator('[data-slot="sheet-trigger"]').click();
 
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expectColor(dialog, "background-color", "oklch(1 0 0)");
     // Portal은 앱 body의 토큰을 상속해야 하며 다른 앱 CSS를 가져오지 않는다.
-    await expectColor(dialog, "--border", "oklch(0.91 0.005 250)");
+    await expectColor(dialog, "--border", "#d9e1dd");
     const screenshotPath = testInfo.outputPath(`${app}-portal.png`);
     await page.screenshot({ path: screenshotPath, animations: "disabled" });
     await testInfo.attach(`${app}-portal`, { path: screenshotPath, contentType: "image/png" });

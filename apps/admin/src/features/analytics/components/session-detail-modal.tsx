@@ -141,7 +141,10 @@ export default function SessionDetailModal({ open, onOpenChange, sessionId }: Pr
               </span>
             )}
           </div>
-          <Dialog.Close className="rounded-lg p-1 text-muted-foreground hover:bg-admin-muted hover:text-foreground transition-colors shrink-0">
+          <Dialog.Close
+            aria-label="닫기"
+            className="inline-flex max-md:size-11 items-center justify-center rounded-lg p-1 text-muted-foreground hover:bg-admin-muted hover:text-foreground transition-colors shrink-0"
+          >
             <X className="h-4 w-4" />
           </Dialog.Close>
         </div>

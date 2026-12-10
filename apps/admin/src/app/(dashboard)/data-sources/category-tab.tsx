@@ -329,10 +329,9 @@ export default function CategoryTab() {
       )}
 
       {/* 테이블 */}
-      <Card className="p-0 overflow-x-auto" role="region" aria-label="카테고리 목록" tabIndex={0}>
-        <p className="px-4 py-2 text-xs text-muted-foreground sm:hidden">표를 좌우로 밀어 전체 내용을 확인하세요.</p>
-        <table className="w-full min-w-[640px] text-sm">
-          <thead>
+      <Card className="@container p-0" role="region" aria-label="카테고리 목록">
+        <table className="w-full text-sm @max-[40rem]:block">
+          <thead className="@max-[40rem]:sr-only">
             <tr className="border-b bg-admin-muted/40">
               <th className="w-8 px-2 py-2.5" />
               {/* Key 컬럼은 사용자에게 의미가 없어 숨김 (시스템 내부 식별자).
@@ -344,7 +343,7 @@ export default function CategoryTab() {
               <th className="text-right font-medium px-4 py-2.5">액션</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="@max-[40rem]:block">
             {visibleCategories.map((cat) => {
               const colors = getCategoryColors(cat.color);
               const stat = statsMap.get(cat.key);
@@ -354,19 +353,17 @@ export default function CategoryTab() {
               return (
                 <Fragment key={cat.id}>
                   <tr
-                    className={`border-b last:border-0 transition-colors ${
-                      !cat.is_active ? "opacity-50" : ""
-                    } ${hasVolumes ? "cursor-pointer hover:bg-primary/5" : "hover:bg-primary/5"}`}
+                    className={`border-b last:border-0 transition-colors hover:bg-primary/5 @max-[40rem]:grid @max-[40rem]:grid-cols-[auto_minmax(0,1fr)_auto] @max-[40rem]:items-center @max-[40rem]:gap-x-2 @max-[40rem]:p-3 @max-[40rem]:[&>td]:p-0 ${hasVolumes ? "cursor-pointer" : ""}`}
                     onClick={() => hasVolumes && toggleExpand(cat.key)}
                   >
                     {/* 확장 아이콘 */}
-                    <td className="w-8 px-2 py-3 text-center">
+                    <td className="w-8 px-2 py-3 text-center @max-[40rem]:w-auto">
                       {hasVolumes && (
                         <button
                           type="button"
                           aria-label={`${cat.name} 문서 ${isExpanded ? "접기" : "펼치기"}`}
                           aria-expanded={isExpanded}
-                          className="p-0.5 rounded hover:bg-primary/10"
+                          className="inline-flex size-7 items-center justify-center rounded hover:bg-primary/10 @max-[40rem]:size-11"
                           onClick={(e) => {
                             e.stopPropagation();
                             toggleExpand(cat.key);
@@ -381,9 +378,9 @@ export default function CategoryTab() {
                       )}
                     </td>
                     {/* Key cell 숨김 (header 와 일치) */}
-                    <td className="px-4 py-3 font-medium whitespace-nowrap">{cat.name}</td>
+                    <td className="px-4 py-3 font-semibold @max-[40rem]:col-start-2">{cat.name}</td>
                     {/* 문서 / 청크 */}
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap @max-[40rem]:col-span-3 @max-[40rem]:row-start-2">
                       {statsLoading ? (
                         <Skeleton className="h-4 w-28" />
                       ) : stat && stat.volume_count > 0 ? (
@@ -397,10 +394,10 @@ export default function CategoryTab() {
                         <span className="text-sm text-muted-foreground">문서 없음</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 hidden sm:table-cell">
+                    <td className="px-4 py-3 @max-[40rem]:hidden">
                       <div className={`w-5 h-5 rounded-full ${colors.bg} border ${colors.border}`} title={cat.color} />
                     </td>
-                    <td className="px-4 py-3 text-center">
+                    <td className="px-4 py-3 text-center @max-[40rem]:col-start-3 @max-[40rem]:row-start-1">
                       <Badge
                         className={
                           cat.is_active
@@ -411,8 +408,8 @@ export default function CategoryTab() {
                         {cat.is_active ? "활성" : "비활성"}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                    <td className="px-4 py-3 text-right @max-[40rem]:col-span-3 @max-[40rem]:row-start-3">
+                      <div className="flex flex-wrap items-center justify-end gap-1 @max-[40rem]:mt-2 @max-[40rem]:justify-start @max-[40rem]:gap-2">
                         <Button
                           size="sm"
                           variant="ghost"
@@ -425,6 +422,7 @@ export default function CategoryTab() {
                           }}
                         >
                           <Pencil className="w-3.5 h-3.5" />
+                          <span className="hidden @max-[40rem]:inline">편집</span>
                         </Button>
                         <Button
                           size="sm"
@@ -438,6 +436,7 @@ export default function CategoryTab() {
                           aria-label={`${cat.name} 문서 관리`}
                         >
                           <FolderOpen className="w-3.5 h-3.5" />
+                          <span className="hidden @max-[40rem]:inline">문서 관리</span>
                         </Button>
                         {cat.is_active && (
                           <Button
@@ -460,9 +459,9 @@ export default function CategoryTab() {
 
                   {/* 확장 행: volume 목록 */}
                   {isExpanded && stat && (
-                    <tr className="bg-admin-muted/20">
-                      <td />
-                      <td colSpan={6} className="px-4 pb-3 pt-1">
+                    <tr className="bg-admin-muted/20 @max-[40rem]:block">
+                      <td className="@max-[40rem]:hidden" />
+                      <td colSpan={5} className="px-4 pb-3 pt-1 @max-[40rem]:block">
                         <div className={`border-l-[3px] pl-3 ml-2 ${colors.border}`}>
                           <p className="text-xs text-muted-foreground mb-2">포함된 문서</p>
                           <div className="space-y-2">
@@ -475,7 +474,7 @@ export default function CategoryTab() {
                                 </Badge>
                                 <button
                                   type="button"
-                                  className="text-muted-foreground hover:text-foreground transition-colors"
+                                  className="inline-flex size-7 items-center justify-center rounded text-muted-foreground hover:text-foreground transition-colors @max-[40rem]:size-11"
                                   aria-label={`${cat.key} 카테고리에서 ${vol} 제거`}
                                   title={`${cat.key} 카테고리에서 제거 (데이터는 보존)`}
                                   onClick={(e) => {
@@ -492,7 +491,7 @@ export default function CategoryTab() {
                                 </button>
                                 <button
                                   type="button"
-                                  className="text-muted-foreground hover:text-destructive transition-colors"
+                                  className="inline-flex size-7 items-center justify-center rounded text-muted-foreground hover:text-destructive transition-colors @max-[40rem]:size-11"
                                   aria-label={`${vol} 영구 삭제`}
                                   title="파일 영구 삭제 (Qdrant + DB 모두)"
                                   onClick={(e) => {
@@ -513,15 +512,15 @@ export default function CategoryTab() {
               );
             })}
             {uncategorizedVolumes.length > 0 && (
-              <tr className="border-t-2 border-dashed border-warning-border bg-warning-soft/50">
-                <td className="px-4 py-3 w-8"></td>
+              <tr className="border-t-2 border-dashed border-warning-border bg-warning-soft/50 @max-[40rem]:flex @max-[40rem]:flex-wrap @max-[40rem]:items-center @max-[40rem]:gap-2 @max-[40rem]:p-3 @max-[40rem]:[&>td]:p-0">
+                <td className="px-4 py-3 w-8 @max-[40rem]:hidden"></td>
                 {/* Key cell 숨김 (header 와 일치) */}
-                <td className="px-4 py-3 font-semibold text-warning">미분류 문서</td>
+                <td className="px-4 py-3 font-semibold text-warning @max-[40rem]:basis-full">미분류 문서</td>
                 <td className="px-4 py-3 text-warning">
                   {uncategorizedVolumes.length}권 /{" "}
                   {uncategorizedVolumes.reduce((sum, v) => sum + v.chunk_count, 0).toLocaleString()}
                 </td>
-                <td className="px-4 py-3 hidden sm:table-cell">
+                <td className="px-4 py-3 @max-[40rem]:hidden">
                   <div className="w-5 h-5 rounded-full bg-muted-foreground/40 border border-muted-foreground/50" />
                 </td>
                 <td className="px-4 py-3">
@@ -543,7 +542,7 @@ export default function CategoryTab() {
             )}
             {visibleCategories.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
+                <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
                   카테고리가 없습니다. 새 카테고리를 추가하세요.
                 </td>
               </tr>
@@ -591,7 +590,7 @@ export default function CategoryTab() {
               {/* 색상 */}
               <div className="space-y-3">
                 <Label>색상</Label>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   {COLOR_OPTIONS.map((opt) => {
                     const c = getCategoryColors(opt.key);
                     const selected = form.color === opt.key;
@@ -606,6 +605,8 @@ export default function CategoryTab() {
                             : "border-transparent hover:scale-110"
                         }`}
                         title={opt.label}
+                        aria-label={opt.label}
+                        aria-pressed={selected}
                       />
                     );
                   })}

@@ -2,13 +2,12 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminUserResponse } from "@truewords/api-client-ts/types";
-import { Ban, CheckCircle2, Loader2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Ban, CheckCircle2, Loader2, UserCheck, UserPlus, UserX, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,9 +25,15 @@ const FILTERS: { key: StatusFilter; label: string }[] = [
 ];
 
 export default function SettingsPage() {
+  const [showCreate, setShowCreate] = useState(false);
+  const createButtonRef = useRef<HTMLButtonElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [validateConfirmation, setValidateConfirmation] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const confirmationRef = useRef<HTMLInputElement>(null);
+  const passwordMismatch = validateConfirmation && password !== confirmPassword;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   // 비활성화 확인 대상. null 이면 다이얼로그 닫힘.
   const [pendingTarget, setPendingTarget] = useState<AdminUserResponse | null>(null);
@@ -59,20 +64,20 @@ export default function SettingsPage() {
       setEmail("");
       setPassword("");
       setConfirmPassword("");
+      setValidateConfirmation(false);
+      setShowCreate(false);
       queryClient.invalidateQueries({ queryKey: ["admin-users"] });
     },
     onError: (err: Error) => {
-      // 오류 메시지 문자열에는 HTTP 상태가 들어 있지 않으므로 status 로 분기한다.
-      // fetch 자체가 실패하면(네트워크) ApiError 가 아니라 TypeError 가 온다.
-      const msg =
-        err instanceof ApiError && err.status === 409
-          ? "이미 존재하는 이메일입니다"
-          : err instanceof TypeError
-            ? "서버에 연결할 수 없습니다"
-            : "계정 생성에 실패했습니다";
-      toast.error(msg);
+      if (err instanceof ApiError && err.status === 409) emailRef.current?.focus();
     },
   });
+  const emailTaken = createMutation.error instanceof ApiError && createMutation.error.status === 409;
+
+  useEffect(() => {
+    if (showCreate) emailRef.current?.focus();
+    else if (createMutation.isSuccess) createButtonRef.current?.focus();
+  }, [showCreate, createMutation.isSuccess]);
 
   const statusMutation = useMutation({
     mutationFn: (vars: { id: string; email: string; isActive: boolean }) =>
@@ -122,8 +127,10 @@ export default function SettingsPage() {
 
   function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
+    createMutation.reset();
+    setValidateConfirmation(password !== confirmPassword);
     if (password !== confirmPassword) {
-      toast.error("비밀번호가 일치하지 않습니다");
+      confirmationRef.current?.focus();
       return;
     }
     createMutation.mutate();
@@ -131,81 +138,119 @@ export default function SettingsPage() {
 
   return (
     <div className="page-wide space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">설정</h1>
-        <p className="text-sm text-muted-foreground mt-1">관리자 계정을 관리합니다</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">설정</h1>
+        <Button
+          type="button"
+          ref={createButtonRef}
+          variant={showCreate ? "outline" : "default"}
+          aria-controls="admin-create-form"
+          aria-expanded={showCreate}
+          disabled={createMutation.isPending}
+          onClick={() => setShowCreate(!showCreate)}
+        >
+          {showCreate ? <X aria-hidden="true" /> : <UserPlus aria-hidden="true" />}
+          {showCreate ? "입력 접기" : "새 관리자 추가"}
+        </Button>
       </div>
 
-      {/* 관리자 계정 생성 */}
-      <Card className="space-y-4 max-w-lg">
-        <div className="flex items-center gap-2 border-b pb-3">
-          <UserPlus className="w-4 h-4 text-muted-foreground" />
-          <h3 className="font-semibold text-sm">새 관리자 추가</h3>
-        </div>
+      <div id="admin-create-form" hidden={!showCreate}>
+        <form
+          onSubmit={handleSubmit}
+          aria-labelledby="admin-create-heading"
+          className="space-y-4 border-y bg-muted/40 px-4 py-5 sm:px-5"
+        >
+          <h2 id="admin-create-heading" className="font-semibold">
+            관리자 계정 생성
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-email">
+                이메일 <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="admin-email"
+                ref={emailRef}
+                type="email"
+                value={email}
+                readOnly={createMutation.isPending}
+                aria-invalid={emailTaken || undefined}
+                aria-describedby={emailTaken ? "admin-email-error" : undefined}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (emailTaken) createMutation.reset();
+                }}
+                placeholder="admin@example.com"
+                required
+              />
+              {emailTaken && (
+                <p id="admin-email-error" role="alert" className="text-sm text-destructive">
+                  이미 존재하는 이메일입니다. 다른 이메일을 입력하세요.
+                </p>
+              )}
+            </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="admin-email">
-              이메일 <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="admin-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@example.com"
-              required
-            />
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-password">
+                비밀번호 <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="admin-password"
+                type="password"
+                readOnly={createMutation.isPending}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="비밀번호"
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="admin-confirm">
+                비밀번호 확인 <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="admin-confirm"
+                ref={confirmationRef}
+                type="password"
+                readOnly={createMutation.isPending}
+                aria-invalid={passwordMismatch || undefined}
+                aria-describedby={passwordMismatch ? "admin-confirm-error" : undefined}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="비밀번호 재입력"
+                required
+              />
+              {passwordMismatch && (
+                <p id="admin-confirm-error" role="alert" className="text-sm text-destructive">
+                  비밀번호가 일치하지 않습니다. 위와 같은 비밀번호를 입력하세요.
+                </p>
+              )}
+            </div>
           </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="admin-password">
-              비밀번호 <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="admin-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="비밀번호"
-              required
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="admin-confirm">
-              비밀번호 확인 <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="admin-confirm"
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="비밀번호 재입력"
-              required
-            />
-          </div>
-
+          {createMutation.isError && !emailTaken && (
+            <p role="alert" className="text-sm text-destructive">
+              {createMutation.error instanceof TypeError
+                ? "서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요."
+                : "계정 생성에 실패했습니다. 잠시 후 다시 시도하세요."}
+            </p>
+          )}
           <Button type="submit" disabled={createMutation.isPending}>
             {createMutation.isPending ? "생성 중..." : "관리자 추가"}
           </Button>
         </form>
-      </Card>
+      </div>
 
       {/* 관리자 계정 목록 */}
-      <Card className="space-y-4">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-3 border-b pb-3">
-          <Users className="w-4 h-4 text-muted-foreground" />
-          <h3 className="font-semibold text-sm">관리자 계정 목록</h3>
-          {admins && <span className="text-xs text-muted-foreground">({counts.all})</span>}
+      <section aria-labelledby="admin-list-heading" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="admin-list-heading" className="font-semibold">
+            관리자 계정 목록
+          </h2>
 
           {/* 상태 필터 — 비활성 계정이 다수일 때 활성 계정을 바로 찾기 위함 */}
           {admins && admins.length > 0 && (
-            <div
-              role="group"
-              aria-label="상태로 목록 필터"
-              className="ml-auto flex items-center gap-1 rounded-lg border bg-admin-muted/40 p-0.5"
-            >
+            <fieldset aria-label="상태로 목록 필터" className="flex flex-wrap items-center gap-1">
               {FILTERS.map((f) => {
                 const selected = statusFilter === f.key;
                 return (
@@ -214,10 +259,8 @@ export default function SettingsPage() {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setStatusFilter(f.key)}
-                    className={`min-h-11 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                      selected
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
+                    className={`min-h-11 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                      selected ? "bg-secondary text-primary" : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     {f.label}
@@ -225,7 +268,7 @@ export default function SettingsPage() {
                   </button>
                 );
               })}
-            </div>
+            </fieldset>
           )}
         </div>
 
@@ -264,12 +307,12 @@ export default function SettingsPage() {
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="bg-admin-muted/40 hover:bg-admin-muted/40">
+              <TableRow className="border-t bg-muted/60 hover:bg-muted/60">
                 <TableHead className="font-semibold text-foreground">이메일</TableHead>
                 <TableHead className="hidden md:table-cell font-semibold text-foreground">역할</TableHead>
                 <TableHead className="hidden sm:table-cell font-semibold text-foreground">상태</TableHead>
                 <TableHead className="hidden md:table-cell font-semibold text-foreground">생성일</TableHead>
-                <TableHead className="font-semibold text-foreground text-right">액션</TableHead>
+                <TableHead className="font-medium text-muted-foreground text-right">상태 변경</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -301,9 +344,7 @@ export default function SettingsPage() {
                       )}
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
-                      <Badge className="bg-secondary text-muted-foreground hover:bg-secondary border border-border">
-                        {admin.role.toLowerCase()}
-                      </Badge>
+                      <span className="text-sm text-muted-foreground">{admin.role.toLowerCase()}</span>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">
                       {/* color-not-only — 아이콘 + 텍스트로 색 없이도 상태 구분 */}
@@ -372,7 +413,7 @@ export default function SettingsPage() {
             </TableBody>
           </Table>
         )}
-      </Card>
+      </section>
 
       <DeactivateConfirmDialog
         open={pendingTarget !== null}

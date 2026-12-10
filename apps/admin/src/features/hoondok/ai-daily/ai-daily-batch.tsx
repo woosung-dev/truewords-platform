@@ -81,7 +81,7 @@ export function AiDailyBatch() {
   return (
     <div className="page-wide max-w-4xl space-y-6">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">AI 훈독 여러 개 만들기</h1>
+        <h1 className="page-title">AI 훈독 여러 개 만들기</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           편을 고르고 만들 범위에 체크해요. 이미 만든 범위는 “만듦”으로 보여요. Gemini로는 한 번에 {MAX_API}건, 내
           AI로는 {MAX_EXTERNAL}건까지 만들 수 있어요.

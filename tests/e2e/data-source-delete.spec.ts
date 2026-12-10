@@ -29,7 +29,7 @@ async function login(page: Page) {
   await page.locator("#password").click();
   await page.locator("#password").pressSequentially(TEST_PASSWORD, { delay: 5 });
   await page.getByRole("button", { name: "로그인" }).click();
-  await page.waitForURL("**/chatbots", { timeout: 10_000 });
+  await page.waitForURL("**/dashboard", { timeout: 10_000 });
 }
 
 /** 카테고리/볼륨/통계 + 운영 데이터 영향 없는 삭제 응답을 mock으로 inject. */

@@ -93,13 +93,12 @@ export function AiDailyEditor({ id }: { id: string }) {
           ← AI 훈독 콘텐츠
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{form?.title || item.title || "AI 훈독 콘텐츠"}</h1>
+          <h1 className="page-title">{form?.title || item.title || "AI 훈독 콘텐츠"}</h1>
           <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
-          <StatusBadge tone="neutral">AI가 만든 글 · 공식 해설·기도문 아님</StatusBadge>
         </div>
         <p className="text-sm text-muted-foreground">{item.location_label}</p>
         <p className="text-xs text-muted-foreground">
-          {sourceLabel(item.model)}
+          <span>AI가 만든 글 · 공식 해설·기도문 아님</span> · <span>{sourceLabel(item.model)}</span>
           {item.generation_seconds != null && ` · 생성 ${Math.round(item.generation_seconds)}초`}
         </p>
       </header>
@@ -135,19 +134,22 @@ export function AiDailyEditor({ id }: { id: string }) {
 
         <div className="space-y-4">
           {form ? (
-            <>
+            <section aria-labelledby="draft-edit-heading" className="space-y-5">
+              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-background py-2">
+                <h2 id="draft-edit-heading" className="mr-auto text-lg font-semibold">
+                  내용 편집
+                </h2>
+                {dirty && <span className="text-xs text-muted-foreground">저장하지 않은 변경이 있어요</span>}
+                <Button disabled={locked || !dirty || busy} onClick={() => save.mutate()}>
+                  {save.isPending ? "저장하는 중…" : "저장"}
+                </Button>
+              </div>
               <DraftFields
                 form={form}
                 disabled={locked}
                 onChange={(update) => setForm((prev) => (prev ? update(prev) : prev))}
               />
-              <div className="flex flex-wrap items-center gap-3">
-                <Button disabled={locked || !dirty || busy} onClick={() => save.mutate()}>
-                  {save.isPending ? "저장하는 중…" : "저장"}
-                </Button>
-                {dirty && <span className="text-sm text-muted-foreground">저장하지 않은 변경이 있어요</span>}
-              </div>
-            </>
+            </section>
           ) : (
             item.status !== "generating" && <p className="text-sm text-muted-foreground">아직 만든 글이 없어요.</p>
           )}

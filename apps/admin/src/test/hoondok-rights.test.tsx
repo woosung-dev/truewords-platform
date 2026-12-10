@@ -42,6 +42,7 @@ describe("권리 원장", () => {
     vi.mocked(rightsAPI.create).mockResolvedValue(record);
     show();
     expect(await screen.findByText(/등록된 권리가 없습니다/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "권리 등록" }));
     fireEvent.change(screen.getByLabelText("코퍼스 저작물 ID (volume)"), { target: { value: "v" } });
     fireEvent.change(screen.getByLabelText("표시 제목"), { target: { value: "말씀" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
@@ -61,6 +62,7 @@ describe("권리 원장", () => {
   it("저장 실패는 입력을 유지하고 원인 문구를 표시한다", async () => {
     vi.mocked(rightsAPI.create).mockRejectedValue(new Error("fail"));
     show();
+    fireEvent.click(screen.getByRole("button", { name: "권리 등록" }));
     fireEvent.change(screen.getByLabelText("코퍼스 저작물 ID (volume)"), { target: { value: "v" } });
     fireEvent.change(screen.getByLabelText("표시 제목"), { target: { value: "말씀" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));

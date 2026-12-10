@@ -21,7 +21,7 @@ async function login(page: Page) {
   await page.locator("#password").click();
   await page.locator("#password").pressSequentially(TEST_PASSWORD, { delay: 10 });
   await page.getByRole("button", { name: "로그인" }).click();
-  await page.waitForURL("**/chatbots", { timeout: 10_000 });
+  await page.waitForURL("**/dashboard", { timeout: 10_000 });
 }
 
 test.describe("훈독 권리 원장", () => {
@@ -30,6 +30,14 @@ test.describe("훈독 권리 원장", () => {
     await page.goto("/hoondok/rights");
     await expect(page.getByRole("heading", { name: "훈독 권리 원장" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "저작물별 현황" })).toBeVisible();
+
+    const register = page.getByRole("button", { name: "권리 등록" });
+    await register.click();
+    const createDialog = page.getByRole("dialog", { name: "권리 등록" });
+    await expect(createDialog.getByLabel("코퍼스 저작물 ID (volume)")).toBeFocused();
+    await createDialog.getByRole("button", { name: "취소" }).click();
+    await expect(createDialog).toBeHidden();
+    await expect(register).toBeFocused();
 
     const bulkButtons = page.getByRole("button", { name: /일괄 변경$/ });
     await expect

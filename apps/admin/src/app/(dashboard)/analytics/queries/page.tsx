@@ -11,7 +11,6 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { analyticsAPI } from "@/features/analytics/api";
 
-import { TruncateTooltip } from "@/features/analytics/components/truncate-tooltip";
 import { formatDateTime } from "@/features/analytics/format";
 import type { QuerySortKey } from "@/features/analytics/types";
 
@@ -71,7 +70,7 @@ export default function QueriesExplorerPage() {
           <span className="text-muted-foreground">›</span>
           <span className="text-muted-foreground">질문 탐색</span>
         </nav>
-        <h1 className="text-2xl font-bold tracking-tight mt-2">질문 탐색</h1>
+        <h1 className="page-title mt-2">질문 탐색</h1>
         <p className="text-sm text-muted-foreground mt-1">전체 질문을 검색·정렬하고 각 질문의 상세를 확인합니다</p>
       </div>
 
@@ -87,7 +86,7 @@ export default function QueriesExplorerPage() {
             <select
               value={days}
               onChange={(e) => updateParams({ days: Number(e.target.value), page: 1 })}
-              className="rounded-md border bg-background px-2 py-1 text-xs"
+              className="max-md:min-h-11 rounded-md border bg-background px-2 py-1 text-xs"
             >
               {DAYS_OPTIONS.map((d) => (
                 <option key={d} value={d}>
@@ -101,7 +100,7 @@ export default function QueriesExplorerPage() {
             <select
               value={sort}
               onChange={(e) => updateParams({ sort: e.target.value, page: 1 })}
-              className="rounded-md border bg-background px-2 py-1 text-xs"
+              className="max-md:min-h-11 rounded-md border bg-background px-2 py-1 text-xs"
             >
               {(Object.keys(SORT_LABEL) as QuerySortKey[]).map((k) => (
                 <option key={k} value={k}>
@@ -131,12 +130,9 @@ export default function QueriesExplorerPage() {
         ) : !data || data.items.length === 0 ? (
           <p className="text-sm text-muted-foreground py-10 text-center">조건에 맞는 질문이 없습니다</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border" role="region" aria-label="질문 목록" tabIndex={0}>
-            <p className="px-3 py-2 text-xs text-muted-foreground sm:hidden">
-              표를 좌우로 밀어 전체 내용을 확인하세요.
-            </p>
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
+          <div className="@container rounded-lg border" role="region" aria-label="질문 목록">
+            <table className="w-full text-sm @max-[40rem]:block">
+              <thead className="@max-[40rem]:sr-only">
                 <tr className="bg-admin-muted/50 border-b">
                   <th className="py-2 px-3 text-left text-xs font-medium text-muted-foreground min-w-12 whitespace-nowrap">
                     순위
@@ -153,41 +149,47 @@ export default function QueriesExplorerPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="@max-[40rem]:block">
                 {data.items.map((item, i) => {
                   const rank = (page - 1) * size + i + 1;
                   return (
                     <tr
                       key={`${item.query_text}-${i}`}
                       className={
-                        (i !== 0 ? "border-t " : "") + "cursor-pointer hover:bg-admin-muted/40 transition-colors"
+                        (i !== 0 ? "border-t " : "") +
+                        "cursor-pointer hover:bg-admin-muted/40 transition-colors @max-[40rem]:grid @max-[40rem]:grid-cols-[2rem_1fr_1fr] @max-[40rem]:items-center @max-[40rem]:gap-x-2 @max-[40rem]:p-3 @max-[40rem]:[&>td]:p-0"
                       }
                       onClick={() => setSelectedQuery({ query: item.query_text, open: true })}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setSelectedQuery({ query: item.query_text, open: true });
-                        }
-                      }}
-                      title="클릭하면 상세 정보를 확인할 수 있습니다"
                     >
                       <td className="py-2 px-3 text-muted-foreground font-mono text-xs whitespace-nowrap">{rank}</td>
-                      <td className="py-2 px-3 max-w-0 w-full">
-                        <TruncateTooltip text={item.query_text} />
+                      <td className="py-2 px-3 max-w-0 w-full @max-[40rem]:col-span-2 @max-[40rem]:max-w-none">
+                        <button
+                          type="button"
+                          title={item.query_text}
+                          aria-label={`${item.query_text} 상세 보기`}
+                          className="block w-full truncate rounded-sm text-left text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring @max-[40rem]:min-h-11 @max-[40rem]:whitespace-normal @max-[40rem]:font-semibold"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setSelectedQuery({ query: item.query_text, open: true });
+                          }}
+                        >
+                          {item.query_text}
+                        </button>
                       </td>
-                      <td className="py-2 px-3 text-right font-medium whitespace-nowrap">
+                      <td className="py-2 px-3 text-right font-medium whitespace-nowrap @max-[40rem]:col-start-2 @max-[40rem]:text-left @max-[40rem]:text-xs">
+                        <span className="hidden text-muted-foreground @max-[40rem]:inline">질문 횟수 · </span>
                         {item.count.toLocaleString()}
                       </td>
-                      <td className="py-2 px-3 text-right whitespace-nowrap">
+                      <td className="py-2 px-3 text-right whitespace-nowrap @max-[40rem]:col-start-3 @max-[40rem]:text-left @max-[40rem]:text-xs">
+                        <span className="hidden text-muted-foreground @max-[40rem]:inline">부정 피드백 · </span>
                         {item.negative_feedback_count > 0 ? (
                           <span className="text-destructive font-medium">{item.negative_feedback_count}</span>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </td>
-                      <td className="py-2 px-3 text-right text-xs text-muted-foreground whitespace-nowrap">
+                      <td className="py-2 px-3 text-right text-xs text-muted-foreground whitespace-nowrap @max-[40rem]:col-span-2 @max-[40rem]:col-start-2 @max-[40rem]:text-left">
+                        <span className="hidden @max-[40rem]:inline">최근 발생 · </span>
                         {formatDateTime(item.latest_at)}
                       </td>
                     </tr>

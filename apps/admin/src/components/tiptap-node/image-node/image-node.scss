@@ -24,7 +24,7 @@
 
   figure.tiptap-image:hover img,
   figure.tiptap-image.is-selected img {
-    outline-color: var(--tt-brand-color-500, #7b2ac7);
+    outline-color: var(--primary);
   }
 
   // 우하단 코너 리사이즈 핸들(대각선) — hover/선택 시 노출
@@ -34,8 +34,8 @@
     bottom: -0.4375rem;
     width: 0.875rem;
     height: 0.875rem;
-    background: var(--tt-brand-color-500, #7b2ac7);
-    border: 2px solid #fff;
+    background: var(--primary);
+    border: 2px solid var(--card);
     border-radius: 3px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
     cursor: nwse-resize;

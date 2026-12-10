@@ -1,23 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QueryListResponse } from "@/features/analytics/types";
-
-// jsdom에는 window.matchMedia가 없으므로 stub 처리 (TruncateTooltip 사용)
-Object.defineProperty(window, "matchMedia", {
-  writable: true,
-  value: vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })),
-});
 
 const mockGetQueries = vi.fn();
 vi.mock("@/features/analytics/api", () => ({
@@ -121,7 +106,7 @@ describe("QueriesExplorerPage", () => {
     expect(screen.getAllByText("노조와 사조직")).toBeDefined();
   });
 
-  it("행 클릭 시 모달이 열린다(QueryDetailModal)", async () => {
+  it("질문 상세 버튼에서 Enter를 누르면 해당 질문 대화상자가 열린다", async () => {
     const user = userEvent.setup();
     mockGetQueries.mockResolvedValue(
       fixture({
@@ -137,12 +122,10 @@ describe("QueriesExplorerPage", () => {
       }),
     );
     renderPage();
-    const rowButton = await screen.findByRole("button", { name: /천일국/ });
-    await user.click(rowButton);
-    // 모달 열림 → 헤더 제목이 document.body에 나타남
-    await waitFor(() => {
-      expect(document.body.textContent).toContain("천일국");
-    });
+    const button = await screen.findByRole("button", { name: "천일국 상세 보기" });
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "천일국" })).toBeInTheDocument();
   });
 
   it("부정 피드백 0건은 대시(—)로 표기된다", async () => {

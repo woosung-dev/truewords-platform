@@ -430,14 +430,19 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
           <Link href="/hoondok/summaries" className="text-sm text-muted-foreground underline underline-offset-4">
             AI 요약 목록
           </Link>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight">{record ? "요약 편집" : "새 요약 작성"}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            핵심 한 줄·요점·해설·근거·그림을 확인하고 검수·공개합니다.
-          </p>
+          <h1 className="mt-3 page-title">{record ? "요약 편집" : "새 요약 작성"}</h1>
         </div>
-        <Button variant="outline" onClick={() => setPreview(true)}>
-          PC·모바일 미리보기
-        </Button>
+        <div className="flex flex-wrap items-center gap-4">
+          <a
+            href="#summary-settings"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 xl:hidden"
+          >
+            저장·게시 설정
+          </a>
+          <Button variant="outline" onClick={() => setPreview(true)}>
+            PC·모바일 미리보기
+          </Button>
+        </div>
       </header>
       <form
         onSubmit={(event) => {
@@ -479,7 +484,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
               }}
             />
           </section>
-          <label className="sr-only" htmlFor="summary-title">
+          <label className="mb-2 block text-sm font-medium" htmlFor="summary-title">
             제목
           </label>
           <textarea
@@ -492,7 +497,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
             placeholder="제목을 입력해 주세요"
             onChange={(e) => patch("title", e.target.value)}
           />
-          <label className="sr-only" htmlFor="summary-lead">
+          <label className="mt-4 block text-sm font-medium" htmlFor="summary-lead">
             핵심 한 줄
           </label>
           <textarea
@@ -669,7 +674,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
             )}
           </section>
         </div>
-        <aside className="summary-d-settings" aria-label="게시글 설정">
+        <aside id="summary-settings" tabIndex={-1} className="summary-d-settings" aria-label="게시글 설정">
           <h2 className="font-semibold">게시글 설정</h2>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             <StatusBadge tone={status ? STATUS_TONE[status] : "neutral"}>
@@ -716,9 +721,6 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
           )}
           <Button type="submit" className="mt-5 w-full" disabled={busy}>
             {busy ? "저장 중…" : "초안 저장"}
-          </Button>
-          <Button type="button" variant="outline" className="mt-2 w-full" onClick={() => setPreview(true)}>
-            사용자 화면 보기
           </Button>
           {record && (
             <div className="mt-5 grid gap-2">

@@ -72,7 +72,7 @@ describe("LoginPage", () => {
     expect(screen.getByText("TrueWords Admin")).toBeInTheDocument();
   });
 
-  it("관리자 계정 로그인 성공 시 /chatbots로 이동한다", async () => {
+  it("관리자 계정 로그인 성공 시 /dashboard로 이동한다", async () => {
     vi.mocked(authAPI.login).mockResolvedValueOnce({ message: "ok" });
 
     render(<LoginPage />);
@@ -87,7 +87,7 @@ describe("LoginPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "로그인" }));
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith("/chatbots");
+      expect(mockPush).toHaveBeenCalledWith("/dashboard");
       expect(mockClear).toHaveBeenCalledOnce();
     });
   });

@@ -60,7 +60,7 @@ export default function AnswerTermsPage() {
     <div className="page-wide space-y-6">
       <div className="flex flex-wrap items-start gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">답변 용어 바꾸기</h1>
+          <h1 className="page-title">답변 용어 바꾸기</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             챗봇 답변에 나온 표현을 정해 둔 말로 바꿉니다. 출처 원문은 바꾸지 않습니다.
           </p>
@@ -70,7 +70,7 @@ export default function AnswerTermsPage() {
         </Button>
       </div>
 
-      <section className="rounded-xl border bg-card">
+      <section className="border-y">
         {rules.isPending ? (
           <p role="status" className="p-5 text-sm text-muted-foreground">
             불러오는 중…
@@ -85,30 +85,30 @@ export default function AnswerTermsPage() {
         ) : rules.data.length === 0 ? (
           <p className="p-5 text-sm text-muted-foreground">아직 규칙이 없습니다.</p>
         ) : (
-          <table className="w-full text-sm">
+          <table className="w-full table-fixed text-sm">
             <thead className="border-b text-left text-muted-foreground">
               <tr>
-                <th className="px-5 py-3 font-medium">표현</th>
-                <th className="px-5 py-3 font-medium">적용 챗봇</th>
-                <th className="w-20 px-5 py-3 font-medium">사용</th>
+                <th className="px-2 py-3 sm:px-4 font-medium">표현</th>
+                <th className="px-2 py-3 sm:px-4 font-medium">적용 챗봇</th>
+                <th className="w-14 px-1 py-3 text-center font-medium sm:w-20">사용</th>
               </tr>
             </thead>
             <tbody>
               {rules.data.map((rule) => (
                 <tr key={rule.id} className="border-b last:border-0 hover:bg-muted/50">
-                  <td className="px-5 py-3">
+                  <td className="px-2 py-3 sm:px-4">
                     <button
                       type="button"
-                      className="text-left hover:underline focus-visible:underline"
+                      className="min-h-11 text-left font-medium [overflow-wrap:anywhere] hover:underline focus-visible:underline"
                       onClick={() => setEditing(rule)}
                     >
                       {rule.source_term} <span className="text-muted-foreground">→</span> {rule.target_term}
                     </button>
                   </td>
-                  <td className="px-5 py-3 text-muted-foreground">
+                  <td className="px-2 py-3 sm:px-4 [overflow-wrap:anywhere] text-muted-foreground">
                     {rule.chatbot_ids === null ? "모든 챗봇" : rule.chatbot_ids.map(botName).join(", ")}
                   </td>
-                  <td className="px-5 py-3">
+                  <td className="px-1 text-center">
                     <button
                       type="button"
                       role="switch"
@@ -116,9 +116,14 @@ export default function AnswerTermsPage() {
                       aria-label={`${rule.source_term} 규칙 사용`}
                       disabled={toggle.isPending}
                       onClick={() => toggle.mutate(rule)}
-                      className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-input transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-checked:bg-primary max-md:min-h-11"
+                      className="group/switch inline-flex size-11 items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                     >
-                      <span className="ml-0.5 size-4 rounded-full bg-background shadow transition-transform in-aria-checked:translate-x-4" />
+                      <span
+                        aria-hidden
+                        className="flex h-5 w-9 items-center rounded-full bg-input group-aria-checked/switch:bg-primary"
+                      >
+                        <span className="ml-0.5 size-4 rounded-full bg-white transition-transform group-aria-checked/switch:translate-x-4 motion-reduce:transition-none" />
+                      </span>
                     </button>
                   </td>
                 </tr>

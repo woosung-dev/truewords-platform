@@ -78,7 +78,7 @@ export function SummaryList() {
   return (
     <div className="page-wide space-y-6">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight">{meta.title} AI 요약 발행 관리</h1>
+        <h1 className="page-title">{meta.title} AI 요약 발행 관리</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {meta.title} {all.length || meta.size}
           {meta.sizeLabel}의 AI 요약 상태를 보고, 검수·공개·내리기를 관리합니다.

@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Metric, MetricStrip } from "@/components/metric-strip";
+import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -114,7 +116,13 @@ export default function DataSourcesPage() {
   const hasProcessing = pendingFiles.some((f) => f.status === "processing");
   // 진행 중 작업의 진척이 마지막으로 바뀐 시각 — 멈춘 작업 때문에 5초 폴링이 끝없이 돌지 않게 한다.
   const progressRef = useRef({ signature: "", since: 0 });
-  const { data: status } = useQuery({
+  const {
+    data: status,
+    isLoading: statusLoading,
+    isError: statusError,
+    isFetching: statusFetching,
+    refetch: refetchStatus,
+  } = useQuery({
     ...ingestStatusQuery,
     refetchInterval: (query) => {
       const now = Date.now();
@@ -140,11 +148,8 @@ export default function DataSourcesPage() {
 
   const processingFiles = pendingFiles.filter((f) => f.status === "processing");
 
-  // 통계
-  const totalFiles = (status?.summary?.completed_count ?? 0) + (status?.summary?.failed_count ?? 0);
-  const totalChunks = status?.summary?.total_chunks ?? 0;
-  const completedCount = status?.summary?.completed_count ?? 0;
-  const failedCount = status?.summary?.failed_count ?? 0;
+  const summary = status?.summary;
+  const totalFiles = summary ? summary.completed_count + summary.failed_count : undefined;
 
   const addFiles = useCallback(
     (files: FileList | File[]) => {
@@ -428,7 +433,7 @@ export default function DataSourcesPage() {
 
       {/* 헤더 + 적재 대상 컬렉션 indicator (PR #97) */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">데이터 소스</h1>
+        <h1 className="page-title">데이터 소스</h1>
         <p className="text-sm text-muted-foreground mt-1">
           RAG 파이프라인에 문서를 업로드하고 임베딩 상태를 관리합니다
         </p>
@@ -454,39 +459,25 @@ export default function DataSourcesPage() {
         )}
       </div>
 
-      {/* 통계 카드 */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">총 파일</span>
-            <FileText className="w-3.5 h-3.5 text-muted-foreground" />
-          </div>
-          <p className="text-2xl font-bold mt-1">{totalFiles}</p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">생성 청크</span>
-            <Database className="w-3.5 h-3.5 text-primary" />
-          </div>
-          <p className="text-2xl font-bold mt-1 text-primary">{totalChunks.toLocaleString()}</p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">처리 완료</span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-success" />
-          </div>
-          <p className="text-2xl font-bold mt-1 text-success">{completedCount}</p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">실패</span>
-            <AlertCircle className={`w-3.5 h-3.5 ${failedCount > 0 ? "text-destructive" : "text-muted-foreground"}`} />
-          </div>
-          <p className={`text-2xl font-bold mt-1 ${failedCount > 0 ? "text-destructive" : "text-muted-foreground"}`}>
-            {failedCount}
-          </p>
-        </Card>
-      </div>
+      {statusError && (
+        <QueryErrorNotice
+          message="적재 현황을 불러오지 못했습니다."
+          hasPreviousData={status !== undefined}
+          isRetrying={statusFetching}
+          onRetry={() => void refetchStatus()}
+        />
+      )}
+      <MetricStrip>
+        <Metric label="총 파일" value={totalFiles} loading={statusLoading} />
+        <Metric label="생성 청크" value={summary?.total_chunks} loading={statusLoading} />
+        <Metric label="처리 완료" value={summary?.completed_count} loading={statusLoading} />
+        <Metric
+          label="실패"
+          value={summary?.failed_count}
+          danger={(summary?.failed_count ?? 0) > 0}
+          loading={statusLoading}
+        />
+      </MetricStrip>
 
       {/* 탭 */}
       <div className="flex gap-1 border-b">
@@ -852,15 +843,19 @@ export default function DataSourcesPage() {
           )}
 
           {/* 빈 상태 */}
-          {pendingFiles.length === 0 && completedEntries.length === 0 && failedEntries.length === 0 && (
-            <Card className="p-0 flex flex-col items-center justify-center py-16 text-center">
-              <div className="w-12 h-12 rounded-full bg-admin-muted flex items-center justify-center mb-4">
-                <Upload className="w-6 h-6 text-muted-foreground" />
-              </div>
-              <p className="text-sm font-medium">아직 업로드된 문서가 없습니다</p>
-              <p className="text-xs text-muted-foreground mt-1">위 영역에 파일을 드래그하거나 클릭하여 시작하세요</p>
-            </Card>
-          )}
+          {status &&
+            pendingFiles.length === 0 &&
+            inProgressEntries.length === 0 &&
+            completedEntries.length === 0 &&
+            failedEntries.length === 0 && (
+              <Card className="p-0 flex flex-col items-center justify-center py-16 text-center">
+                <div className="w-12 h-12 rounded-full bg-admin-muted flex items-center justify-center mb-4">
+                  <Upload className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <p className="text-sm font-medium">아직 업로드된 문서가 없습니다</p>
+                <p className="text-xs text-muted-foreground mt-1">위 영역에 파일을 드래그하거나 클릭하여 시작하세요</p>
+              </Card>
+            )}
         </div>
       )}
     </div>

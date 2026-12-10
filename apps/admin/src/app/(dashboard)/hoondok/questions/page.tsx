@@ -180,7 +180,7 @@ export default function HoondokQuestionsPage() {
   return (
     <div className="space-y-5 page-wide">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">추천 질문 고르기</h1>
+        <h1 className="page-title">추천 질문 고르기</h1>
         <p className="text-sm text-muted-foreground mt-1">
           식구님들이 공개를 허용한 질문과 답이에요. 추천한 것만 훈독 AI 질문의 추천 목록에 이름 없이 보여요. 순서는 매일
           자동으로 정해지니 추천만 하면 돼요.
