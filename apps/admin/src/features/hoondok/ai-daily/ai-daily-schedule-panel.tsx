@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { todayStatsKey } from "@/features/hoondok/stats-api";
 import { type AiDailyScheduleDay, aiDailyAPI, schedulable, serverErrorText } from "./api";
 
 type Action = { kind: "set"; days: string[]; contentId: string } | { kind: "clear"; days: string[] };
@@ -42,6 +43,7 @@ export function AiDailySchedulePanel({
       setPending(null);
       void queryClient.invalidateQueries({ queryKey: ["ai-daily", "schedule"] });
       void queryClient.invalidateQueries({ queryKey: ["ai-daily", "list"] });
+      void queryClient.invalidateQueries({ queryKey: todayStatsKey });
     },
     onError: () => setPending(null),
   });
@@ -174,14 +176,14 @@ function Picker({ disabled, onPick }: { disabled: boolean; onPick: (contentId: s
       {list.isSuccess && rows.length === 0 && (
         <p className="text-sm text-muted-foreground">편성할 수 있는 글이 없어요.</p>
       )}
-      <ul className="max-h-96 divide-y overflow-y-auto rounded-lg border">
+      <ul className="max-h-64 xl:max-h-96 divide-y overflow-y-auto rounded-lg border">
         {rows.map((row) => (
           <li key={row.id}>
             <button
               type="button"
               disabled={disabled}
               onClick={() => onPick(row.id)}
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted/40 disabled:opacity-50"
+              className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
             >
               <span className="min-w-0 flex-1">
                 {row.title ?? "(제목 없음)"}

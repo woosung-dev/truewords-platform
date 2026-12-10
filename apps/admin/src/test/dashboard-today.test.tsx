@@ -63,13 +63,13 @@ describe("오늘 운영", () => {
     expect(screen.getByText("편성됨")).toBeInTheDocument();
     expect(screen.getByText("순환 카드")).toBeInTheDocument();
     expect(screen.getByText("오늘 40개 기기에 보냄")).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "오늘 훈독 지표" })).getByText("55")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "오늘 훈독 지표" })).getByText("55명")).toBeInTheDocument();
     expect(screen.getByText("어제보다 +3")).toBeInTheDocument();
     expect(screen.getByText("어제와 같음")).toBeInTheDocument();
     expect(screen.getByText("7일 2 · 21일 3 · 40일 1")).toBeInTheDocument();
-    // 빈 날은 만들기 화면으로 바로 보낸다
+    // 같은 달의 다른 빈 날을 실수로 편성하지 않도록 선택한 날짜까지 전달한다.
     const fill = screen.getByRole("link", { name: "12/5 (토) AI 훈독 편성하기" });
-    expect(fill).toHaveAttribute("href", "/hoondok/ai-daily");
+    expect(fill).toHaveAttribute("href", "/hoondok/ai-daily?date=2026-12-05");
   });
 
   it("오늘 글이 없거나 권리가 빠지면 경고로 알린다", async () => {
@@ -84,7 +84,10 @@ describe("오늘 운영", () => {
     );
     renderPage();
     expect(await screen.findByText("오늘 글 없음")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "AI 훈독 편성하기" })).toHaveAttribute("href", "/hoondok/ai-daily");
+    expect(screen.getByRole("link", { name: "AI 훈독 편성하기" })).toHaveAttribute(
+      "href",
+      "/hoondok/ai-daily?date=2026-12-03",
+    );
     expect(screen.getByText("활성 카드 없음")).toBeInTheDocument();
     expect(screen.getByText("실패 4")).toBeInTheDocument();
   });

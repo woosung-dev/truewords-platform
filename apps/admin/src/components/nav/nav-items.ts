@@ -9,16 +9,16 @@ import {
   MessageSquare,
   Replace,
   ScrollText,
-  Settings,
+  ShieldCheck,
   Sparkles,
+  UsersRound,
 } from "lucide-react";
 
-// 그룹은 운영자의 하루 흐름 순서: 현황 확인 → 훈독 콘텐츠 → 챗봇·검색 품질 → 시스템
 export const NAV_GROUPS = [
-  { id: "status", label: "현황" },
-  { id: "hoondok", label: "훈독 콘텐츠" },
-  { id: "quality", label: "챗봇·검색 품질" },
-  { id: "system", label: "시스템" },
+  { id: "hoondok", label: "훈독 운영" },
+  { id: "quality", label: "검색·답변 품질" },
+  { id: "resources", label: "챗봇·자료 관리" },
+  { id: "system", label: "시스템 관리" },
 ] as const;
 
 export type NavGroupId = (typeof NAV_GROUPS)[number]["id"];
@@ -27,23 +27,38 @@ export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  group: NavGroupId;
+  group?: NavGroupId;
+  aliases?: string[];
 }
 
+export const DASHBOARD_ITEM: NavItem = { href: "/dashboard", label: "오늘 운영", icon: CalendarCheck };
+
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "오늘 운영", icon: CalendarCheck, group: "status" },
-  { href: "/analytics", label: "검색 분석", icon: BarChart3, group: "status" },
+  DASHBOARD_ITEM,
+  {
+    href: "/hoondok/ai-daily",
+    label: "AI 훈독 제작·편성",
+    aliases: ["AI 훈독 콘텐츠"],
+    icon: Sparkles,
+    group: "hoondok",
+  },
   { href: "/hoondok/cards", label: "오늘의 책갈피", icon: Bookmark, group: "hoondok" },
-  { href: "/hoondok/questions", label: "추천 질문 고르기", icon: MessageCircleQuestionMark, group: "hoondok" },
+  {
+    href: "/hoondok/questions",
+    label: "추천 질문 검수",
+    aliases: ["추천 질문 고르기"],
+    icon: MessageCircleQuestionMark,
+    group: "hoondok",
+  },
   { href: "/hoondok/summaries", label: "말씀 AI 요약", icon: ScrollText, group: "hoondok" },
-  { href: "/hoondok/ai-daily", label: "AI 훈독 콘텐츠", icon: Sparkles, group: "hoondok" },
-  { href: "/hoondok/rights", label: "훈독 권리", icon: ScrollText, group: "hoondok" },
+  { href: "/hoondok/rights", label: "훈독 권리", icon: ShieldCheck, group: "hoondok" },
+  { href: "/analytics", label: "검색 분석", icon: BarChart3, group: "quality" },
   { href: "/feedback", label: "피드백", icon: MessageSquare, group: "quality" },
-  { href: "/chatbots", label: "챗봇", icon: Bot, group: "quality" },
-  { href: "/answer-terms", label: "답변 용어 바꾸기", icon: Replace, group: "quality" },
-  { href: "/data-sources", label: "데이터 소스", icon: Database, group: "quality" },
+  { href: "/answer-terms", label: "답변 용어 관리", aliases: ["답변 용어 바꾸기"], icon: Replace, group: "quality" },
+  { href: "/chatbots", label: "챗봇", icon: Bot, group: "resources" },
+  { href: "/data-sources", label: "데이터 소스", icon: Database, group: "resources" },
+  { href: "/settings", label: "관리자 계정", aliases: ["설정"], icon: UsersRound, group: "system" },
   { href: "/audit-logs", label: "감사 로그", icon: ScrollText, group: "system" },
-  { href: "/settings", label: "설정", icon: Settings, group: "system" },
 ];
 
 export function groupLabel(id: NavGroupId): string {

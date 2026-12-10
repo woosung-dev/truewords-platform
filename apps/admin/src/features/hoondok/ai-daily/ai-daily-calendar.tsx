@@ -2,9 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Button } from "@/components/ui/button";
+import { todayStatsKey } from "@/features/hoondok/stats-api";
 import { cn } from "@/lib/utils";
 import { AiDailySchedulePanel } from "./ai-daily-schedule-panel";
 import { type AiDailyScheduleDay, addDays, aiDailyAPI, serverErrorText } from "./api";
@@ -15,8 +17,9 @@ const FILL_DAYS = 14;
 /** `YYYY-MM` 달의 첫날·마지막 날. */
 function monthRange(month: string): [string, string] {
   const first = `${month}-01`;
-  const next = addDays(`${month}-28`, 4).slice(0, 7);
-  return [first, addDays(`${next}-01`, -1)];
+  const end = new Date(`${first}T00:00:00Z`);
+  end.setUTCMonth(end.getUTCMonth() + 1, 0);
+  return [first, end.toISOString().slice(0, 10)];
 }
 
 function shiftMonth(month: string, delta: number): string {
@@ -34,12 +37,13 @@ export function groupByContent(rows: AiDailyScheduleDay[]): [string, string[]][]
   return Array.from(groups);
 }
 
-export function AiDailyCalendar({ today }: { today: string }) {
+export function AiDailyCalendar({ today, initialDate }: { today: string; initialDate?: string }) {
   const queryClient = useQueryClient();
-  const [month, setMonth] = useState(today.slice(0, 7));
+  const [month, setMonth] = useState((initialDate ?? today).slice(0, 7));
   const [multi, setMulti] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(initialDate ? [initialDate] : []);
   const [suggestions, setSuggestions] = useState<AiDailyScheduleDay[] | null>(null);
+  const panel = useRef<HTMLElement>(null);
   const [start, end] = monthRange(month);
   const weekEnd = addDays(today, 6);
 
@@ -53,7 +57,13 @@ export function AiDailyCalendar({ today }: { today: string }) {
   });
   // 오늘 확인 대화상자는 다른 달을 보고 있어도 오늘 칸을 알아야 한다
   const scheduled = new Map([...toMap(weekQuery.data), ...toMap(monthQuery.data)]);
-  const emptyThisWeek = weekQuery.isSuccess ? 7 - new Set(weekQuery.data.map((row) => row.day)).size : 0;
+  const weekSchedule = toMap(weekQuery.data);
+  const emptyDates = weekQuery.isSuccess
+    ? Array.from({ length: 7 }, (_, index) => addDays(today, index)).filter((day) => !weekSchedule.has(day))
+    : [];
+  const failedScopes = [monthQuery.isError && "월간 편성표", weekQuery.isError && "앞으로 7일 편성 현황"].filter(
+    Boolean,
+  );
 
   const suggest = useMutation({
     mutationFn: () => aiDailyAPI.fillSuggestions(FILL_DAYS),
@@ -68,13 +78,26 @@ export function AiDailyCalendar({ today }: { today: string }) {
       setSuggestions(null);
       void queryClient.invalidateQueries({ queryKey: ["ai-daily", "schedule"] });
       void queryClient.invalidateQueries({ queryKey: ["ai-daily", "list"] });
+      void queryClient.invalidateQueries({ queryKey: todayStatsKey });
     },
   });
 
   function pick(day: string) {
-    if (!multi) return setSelected([day]);
+    if (!multi) {
+      setSelected([day]);
+      if (window.matchMedia?.("(max-width: 79.99rem)").matches) {
+        requestAnimationFrame(() => panel.current?.focus());
+      }
+      return;
+    }
     if (day < today) return;
     setSelected((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()));
+  }
+
+  function openMonth(next: string) {
+    if (month === next) return;
+    setMonth(next);
+    if (!multi) setSelected([]);
   }
 
   const lead = new Date(`${start}T00:00:00Z`).getUTCDay();
@@ -82,19 +105,31 @@ export function AiDailyCalendar({ today }: { today: string }) {
   const days = Array.from({ length: count }, (_, i) => addDays(start, i));
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+    <div className="min-w-0 space-y-4 rounded-lg border bg-card p-2 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-1">
           <h2 className="mr-1 text-base font-semibold tabular-nums">
             {Number(month.slice(0, 4))}년 {Number(month.slice(5, 7))}월
           </h2>
-          <Button variant="ghost" size="icon-sm" aria-label="이전 달" onClick={() => setMonth(shiftMonth(month, -1))}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="이전 달"
+            disabled={month === "0001-01"}
+            onClick={() => openMonth(shiftMonth(month, -1))}
+          >
             <ChevronLeft aria-hidden />
           </Button>
-          <Button variant="ghost" size="icon-sm" aria-label="다음 달" onClick={() => setMonth(shiftMonth(month, 1))}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="다음 달"
+            disabled={month === "9999-12"}
+            onClick={() => openMonth(shiftMonth(month, 1))}
+          >
             <ChevronRight aria-hidden />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setMonth(today.slice(0, 7))}>
+          <Button variant="ghost" size="sm" onClick={() => openMonth(today.slice(0, 7))}>
             이번 달
           </Button>
         </div>
@@ -115,10 +150,39 @@ export function AiDailyCalendar({ today }: { today: string }) {
           </Button>
         </div>
       </div>
-      {emptyThisWeek > 0 && (
-        <p role="alert" className="border-l-2 border-warning-border pl-3 text-sm font-medium text-foreground">
-          앞으로 7일 중 빈 날 {emptyThisWeek}일
-        </p>
+      {emptyDates.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-warning-border bg-warning-soft px-3 py-1 text-sm text-warning">
+          <p className="font-medium">앞으로 7일 중 빈 날 {emptyDates.length}일</p>
+          <div role="group" aria-label="빈 날짜 선택" className="flex flex-wrap gap-1">
+            {emptyDates.map((day) => (
+              <Button
+                key={day}
+                variant="ghost"
+                size="sm"
+                className="min-h-8 px-2 text-warning underline underline-offset-4 hover:bg-warning/10 hover:text-warning"
+                aria-label={`${day} 빈 날짜 선택`}
+                aria-pressed={selected.includes(day)}
+                onClick={() => {
+                  setMonth(day.slice(0, 7));
+                  pick(day);
+                }}
+              >
+                {Number(day.slice(5, 7))}/{Number(day.slice(8))} ({WEEKDAYS[new Date(day + "T00:00:00Z").getUTCDay()]})
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+      {failedScopes.length > 0 && (
+        <QueryErrorNotice
+          message={`${failedScopes.join(" 및 ")} 조회 실패 · ${serverErrorText(monthQuery.error ?? weekQuery.error, "편성 정보를 불러오지 못했어요")}`}
+          hasPreviousData={Boolean((monthQuery.isError && monthQuery.data) || (weekQuery.isError && weekQuery.data))}
+          isRetrying={monthQuery.isFetching || weekQuery.isFetching}
+          onRetry={() => {
+            if (monthQuery.isError) void monthQuery.refetch();
+            if (weekQuery.isError) void weekQuery.refetch();
+          }}
+        />
       )}
 
       {suggest.isError && (
@@ -162,13 +226,33 @@ export function AiDailyCalendar({ today }: { today: string }) {
         </section>
       )}
 
-      {monthQuery.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          {serverErrorText(monthQuery.error, "편성표를 불러오지 못했어요")}
-        </p>
-      )}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
-        <div className="grid grid-cols-7 border-b text-xs">
+        <aside
+          ref={panel}
+          tabIndex={-1}
+          aria-label="선택한 날짜 편성"
+          className={cn(
+            "min-w-0 scroll-mt-20 rounded-md border bg-background p-4 focus-visible:outline-2 focus-visible:outline-ring xl:col-start-2 xl:row-start-1",
+            selected.length === 0 && "max-xl:hidden",
+          )}
+        >
+          {monthQuery.isSuccess && (!selected.includes(today) || month === today.slice(0, 7) || weekQuery.isSuccess) ? (
+            <AiDailySchedulePanel
+              key={multi ? "multi" : selected[0]}
+              today={today}
+              days={selected}
+              multi={multi}
+              scheduled={scheduled}
+            />
+          ) : (
+            <p role="status" className="text-sm text-muted-foreground">
+              {monthQuery.isError || weekQuery.isError
+                ? "편성표를 확인한 뒤 편집할 수 있어요."
+                : "편성표를 불러오는 중…"}
+            </p>
+          )}
+        </aside>
+        <div className="grid min-w-0 grid-cols-7 overflow-hidden rounded-md border bg-card text-xs xl:col-start-1 xl:row-start-1">
           {WEEKDAYS.map((w) => (
             <div key={w} className="bg-muted/60 py-2 text-center font-medium text-muted-foreground">
               {w}
@@ -176,7 +260,7 @@ export function AiDailyCalendar({ today }: { today: string }) {
           ))}
           {days.map((day) => {
             const content = scheduled.get(day);
-            const label = `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일 ${content ? (content.title ?? "제목 없음") : "빈 날"}`;
+            const label = `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일 ${monthQuery.data ? (content ? (content.title ?? "제목 없음") : "빈 날") : "조회 전"}`;
             return (
               <button
                 key={day}
@@ -184,12 +268,12 @@ export function AiDailyCalendar({ today }: { today: string }) {
                 aria-label={label}
                 aria-pressed={selected.includes(day)}
                 aria-current={day === today ? "date" : undefined}
-                disabled={multi && day < today}
+                disabled={!monthQuery.isSuccess || (multi && day < today)}
                 onClick={() => pick(day)}
                 // 1일을 그 요일 칸부터 시작한다
                 style={day === start ? { gridColumnStart: lead + 1 } : undefined}
                 className={cn(
-                  "relative flex min-h-14 min-w-0 flex-col items-start gap-0.5 border-t p-1.5 text-left hover:bg-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 sm:min-h-20",
+                  "relative flex min-h-14 min-w-0 flex-col items-start gap-0.5 border-t border-r p-1.5 text-left hover:bg-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 sm:min-h-20",
                   day < today && "text-muted-foreground",
                   day === today && "bg-primary/5",
                   selected.includes(day) && "bg-primary/10 ring-2 ring-inset ring-ring",
@@ -217,15 +301,6 @@ export function AiDailyCalendar({ today }: { today: string }) {
             );
           })}
         </div>
-        <aside className="border-t-2 border-primary/40 bg-muted/40 p-4">
-          <AiDailySchedulePanel
-            key={multi ? "multi" : selected[0]}
-            today={today}
-            days={selected}
-            multi={multi}
-            scheduled={scheduled}
-          />
-        </aside>
       </div>
     </div>
   );

@@ -60,7 +60,7 @@ export default function AnswerTermsPage() {
     <div className="page-wide space-y-6">
       <div className="flex flex-wrap items-start gap-4">
         <div>
-          <h1 className="page-title">답변 용어 바꾸기</h1>
+          <h1 className="page-title">답변 용어 관리</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             챗봇 답변에 나온 표현을 정해 둔 말로 바꿉니다. 출처 원문은 바꾸지 않습니다.
           </p>

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import Page from "@/app/(dashboard)/hoondok/ai-daily/page";
 import { AiDailyBatchExternal } from "@/features/hoondok/ai-daily/ai-daily-batch-external";
 import { AiDailyCalendar } from "@/features/hoondok/ai-daily/ai-daily-calendar";
 import { AiDailyLibrary } from "@/features/hoondok/ai-daily/ai-daily-library";
@@ -13,6 +14,7 @@ import {
   addDays,
   aiDailyAPI,
 } from "@/features/hoondok/ai-daily/api";
+import { todayStatsKey } from "@/features/hoondok/stats-api";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -60,7 +62,10 @@ const row = (over: Partial<AiDailyListItem>): AiDailyListItem => ({
 
 function renderWith(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  const view = render(ui, {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  });
+  return { ...view, client };
 }
 
 /** 달 조회와 이번 주 조회 모두 같은 편성표에서 기간만 잘라 돌려준다. */
@@ -78,11 +83,39 @@ beforeEach(() => {
 });
 
 describe("편성 달력", () => {
+  it("날짜 링크는 해당 월·일을 열고 같은 경로의 다음 날짜로 바뀐다", async () => {
+    mockSchedule([]);
+    const { rerender } = renderWith(await Page({ searchParams: Promise.resolve({ date: "2027-01-02" }) }));
+    expect(await screen.findByRole("heading", { name: "1월 2일" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "2027년 1월" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "1월 2일 빈 날" })).toHaveAttribute("aria-pressed", "true");
+    rerender(await Page({ searchParams: Promise.resolve({ date: "2027-02-05" }) }));
+    expect(await screen.findByRole("heading", { name: "2월 5일" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "2027년 2월" })).toBeVisible();
+  });
+
+  it.each([{ date: "2027-02-29" }, { date: "2026-13-01" }, { date: ["2027-01-03", "2027-01-04"] }])(
+    "잘못된 날짜나 중복된 날짜는 미선택 달력으로 연다",
+    async (searchParams) => {
+      const route = await Page({ searchParams: Promise.resolve(searchParams) });
+      expect(route.props.initialDate).toBeUndefined();
+    },
+  );
+
   it("오늘부터 7일 중 빈 날 수를 경고하고, 다 차면 경고를 숨긴다", async () => {
     mockSchedule([day("2026-12-08", "p", "어제 글"), day(TODAY, "a", "가"), day("2026-12-11", "b", "나")]);
     renderWith(<AiDailyCalendar today={TODAY} />);
     // 어제 칸은 세지 않는다: 9·11일만 차 있으니 7일 중 5일이 빈 날
     expect(await screen.findByText("앞으로 7일 중 빈 날 5일")).toBeInTheDocument();
+  });
+
+  it("빈 날짜 안내에서 다음 달로 이동해도 직접 원고를 고르기 전에는 저장하지 않는다", async () => {
+    mockSchedule([]);
+    renderWith(<AiDailyCalendar today="2026-12-30" />);
+    fireEvent.click(await screen.findByRole("button", { name: "2027-01-02 빈 날짜 선택" }));
+    expect(await screen.findByRole("heading", { name: "2027년 1월" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "1월 2일 빈 날" })).toHaveAttribute("aria-pressed", "true");
+    expect(aiDailyAPI.setSchedule).not.toHaveBeenCalled();
   });
 
   it("앞으로 7일이 다 차 있으면 경고가 없다", async () => {
@@ -121,7 +154,8 @@ describe("편성 달력", () => {
       row({ id: "bad", title: "불일치 글", quote_ok: false }),
       row({ id: "new", title: "새 글", air_count: 0 }),
     ]);
-    renderWith(<AiDailyCalendar today={TODAY} />);
+    const { client } = renderWith(<AiDailyCalendar today={TODAY} />);
+    client.setQueryData(todayStatsKey, {});
     fireEvent.click(await screen.findByRole("button", { name: "12월 10일 빈 날" }));
     const items = await screen.findAllByRole("button", { name: /글/ });
     const names = items.map((b) => b.textContent);
@@ -130,6 +164,7 @@ describe("편성 달력", () => {
     expect(names.some((n) => n?.includes("불일치 글"))).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: /새 글/ }));
     await waitFor(() => expect(aiDailyAPI.setSchedule).toHaveBeenCalledWith(["2026-12-10"], "new"));
+    await waitFor(() => expect(client.getQueryState(todayStatsKey)?.isInvalidated).toBe(true));
   });
 
   it("빈 날 채우기는 미리 본 뒤 같은 글끼리 묶어 저장한다", async () => {

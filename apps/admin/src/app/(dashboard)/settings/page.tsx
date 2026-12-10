@@ -139,7 +139,7 @@ export default function SettingsPage() {
   return (
     <div className="page-wide space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">설정</h1>
+        <h1 className="page-title">관리자 계정</h1>
         <Button
           type="button"
           ref={createButtonRef}

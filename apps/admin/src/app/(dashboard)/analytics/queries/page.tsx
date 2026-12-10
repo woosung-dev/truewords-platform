@@ -63,7 +63,10 @@ export default function QueriesExplorerPage() {
       {/* 헤더 */}
       <div>
         <nav className="flex items-center gap-1 text-xs">
-          <Link href="/analytics" className="inline-flex items-center gap-1 text-primary hover:underline">
+          <Link
+            href={days === 7 ? "/analytics?days=7" : "/analytics"}
+            className="inline-flex items-center gap-1 text-primary hover:underline"
+          >
             <ChevronLeft className="h-3.5 w-3.5" />
             검색 분석
           </Link>

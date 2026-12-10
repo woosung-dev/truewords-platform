@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { matchScore, searchByLabel } from "@/components/nav/menu-match";
-import { findActiveNavItem, NAV_ITEMS } from "@/components/nav/nav-items";
+import { DASHBOARD_ITEM, findActiveNavItem, NAV_GROUPS, NAV_ITEMS, navItemByHref } from "@/components/nav/nav-items";
 
 describe("findActiveNavItem", () => {
   it("하위 경로에서는 가장 긴 메뉴가 활성이다", () => {
     expect(findActiveNavItem("/hoondok/cards")?.label).toBe("오늘의 책갈피");
     expect(findActiveNavItem("/hoondok/summaries/abc")?.label).toBe("말씀 AI 요약");
     expect(findActiveNavItem("/hoondok")).toBeUndefined();
-    expect(findActiveNavItem("/hoondok/ai-daily/x")?.label).toBe("AI 훈독 콘텐츠");
+    expect(findActiveNavItem("/hoondok/ai-daily/x")?.label).toBe("AI 훈독 제작·편성");
   });
 
   it("세그먼트 경계가 아닌 접두사는 맞추지 않는다", () => {
@@ -32,12 +32,38 @@ describe("메뉴 이름 검색", () => {
 
   it("같은 등급이면 즐겨찾기를 먼저 둔다", () => {
     const plain = searchByLabel(NAV_ITEMS, "기").map((i) => i.label);
-    expect(plain).toEqual(["추천 질문 고르기", "답변 용어 바꾸기"]);
+    expect(plain).toEqual(["추천 질문 검수", "답변 용어 관리"]);
     const starred = searchByLabel(NAV_ITEMS, "기", ["/answer-terms"]).map((i) => i.label);
-    expect(starred).toEqual(["답변 용어 바꾸기", "추천 질문 고르기"]);
+    expect(starred).toEqual(["답변 용어 관리", "추천 질문 검수"]);
   });
 
-  it("그룹 이름으로는 찾지 않는다(별칭 없음)", () => {
+  it.each([
+    ["AI 훈독 콘텐츠", "/hoondok/ai-daily"],
+    ["추천 질문 고르기", "/hoondok/questions"],
+    ["답변 용어 바꾸기", "/answer-terms"],
+    ["설정", "/settings"],
+  ])("예전 이름 %s와 저장된 경로로 지금 메뉴를 찾는다", (name, href) => {
+    expect(searchByLabel(NAV_ITEMS, name)).toEqual([navItemByHref(href)]);
+  });
+
+  it("그룹 이름만으로 메뉴를 찾지 않는다", () => {
     expect(searchByLabel(NAV_ITEMS, "시스템")).toEqual([]);
   });
+});
+
+it("오늘 운영은 독립 메뉴이고 모든 목적지가 한 번씩 등록된다", () => {
+  expect(NAV_ITEMS[0]).toBe(DASHBOARD_ITEM);
+  expect(NAV_ITEMS.filter((item) => !item.group)).toEqual([DASHBOARD_ITEM]);
+  expect(new Set(NAV_ITEMS.map((item) => item.href)).size).toBe(NAV_ITEMS.length);
+  expect(
+    NAV_GROUPS.map((group) => [
+      group.label,
+      NAV_ITEMS.filter((item) => item.group === group.id).map((item) => item.label),
+    ]),
+  ).toEqual([
+    ["훈독 운영", ["AI 훈독 제작·편성", "오늘의 책갈피", "추천 질문 검수", "말씀 AI 요약", "훈독 권리"]],
+    ["검색·답변 품질", ["검색 분석", "피드백", "답변 용어 관리"]],
+    ["챗봇·자료 관리", ["챗봇", "데이터 소스"]],
+    ["시스템 관리", ["관리자 계정", "감사 로그"]],
+  ]);
 });
