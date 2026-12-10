@@ -183,7 +183,7 @@ export function MenuSearch() {
         }}
         className={cn(
           mobileOpen ? "fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-2 border-b bg-admin-bg px-4" : "hidden",
-          "md:static md:z-auto md:mx-auto md:flex md:h-auto md:w-full md:max-w-md md:border-0 md:bg-transparent md:px-0",
+          "md:static md:z-auto md:ml-auto md:flex md:h-auto md:w-full md:max-w-xs md:border-0 md:bg-transparent md:px-0",
         )}
       >
         <div className="relative flex-1">
@@ -217,7 +217,7 @@ export function MenuSearch() {
             className="h-11 w-full rounded-lg border border-input bg-background pl-8 pr-14 text-base outline-none transition-colors placeholder:text-placeholder focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8 md:text-sm"
           />
           {shortcut && !query && (
-            <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 font-sans text-[11px] text-muted-foreground md:block">
+            <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 font-sans text-2xs text-muted-foreground md:block">
               {shortcut}
             </kbd>
           )}

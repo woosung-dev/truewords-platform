@@ -31,8 +31,8 @@ async function fillLogin(page: Page, email: string) {
 
 async function login(page: Page) {
   await fillLogin(page, ADMIN_EMAIL);
-  // 관리자 계정은 로그인 후 챗봇 목록으로 리다이렉트
-  await page.waitForURL("**/chatbots", { timeout: 10_000 });
+  // 관리자 계정은 로그인 후 오늘 운영으로 이동한다
+  await page.waitForURL("**/dashboard", { timeout: 10_000 });
 }
 
 // --- 테스트 ---
@@ -61,15 +61,34 @@ test.describe("관리자 로그인", () => {
     await expect(page.getByText("관리자 로그인")).toBeVisible();
   });
 
-  test("올바른 계정으로 로그인 성공 → 챗봇 목록 이동", async ({ page }) => {
+  test("올바른 계정으로 로그인 성공 → 오늘 운영 이동", async ({ page }) => {
     await login(page);
-    await expect(page.getByText("챗봇 관리")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "오늘 운영", level: 1 })).toBeVisible();
   });
+});
+
+test("설정에서 계정 목록을 먼저 보고 생성 폼을 열어 비밀번호를 검증한다", async ({ page }) => {
+  await login(page);
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "관리자 계정 목록" })).toBeVisible();
+  const email = page.locator("#admin-email");
+  await expect(email).toBeHidden();
+  await page.getByRole("button", { name: "새 관리자 추가" }).click();
+  await expect(email).toBeFocused();
+  await email.fill("form-check@example.com");
+  await page.locator("#admin-password").fill("test1234");
+  await page.locator("#admin-confirm").fill("mismatch");
+  await page.getByRole("button", { name: "관리자 추가", exact: true }).click();
+  await expect(page.locator("#admin-confirm")).toBeFocused();
+  await expect(page.locator("#admin-confirm")).toHaveAccessibleDescription(/비밀번호가 일치하지 않습니다/);
+  await page.getByRole("button", { name: "입력 접기" }).click();
+  await expect(email).toBeHidden();
 });
 
 test.describe("챗봇 목록", () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
+    await page.goto("/chatbots");
   });
 
   test("챗봇 목록이 표시된다", async ({ page }) => {
@@ -94,6 +113,7 @@ test.describe("챗봇 목록", () => {
 test.describe("챗봇 편집 + search_tiers 수정", () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
+    await page.goto("/chatbots");
     // 첫 번째 챗봇의 편집 페이지로 이동
     const editLink = page.getByRole("link", { name: /편집/ }).first();
     await expect(editLink).toBeVisible({ timeout: 5_000 });
@@ -161,6 +181,7 @@ test.describe("챗봇 편집 + search_tiers 수정", () => {
 test.describe("검색 모드 선택 (Weighted Search)", () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
+    await page.goto("/chatbots");
     const editLink = page.getByRole("link", { name: /편집/ }).first();
     await expect(editLink).toBeVisible({ timeout: 5_000 });
     await editLink.click();

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { findActiveNavItem, NAV_GROUPS, NAV_ITEMS, type NavItem, navItemByHref } from "./nav-items";
 import { useNavPrefs } from "./nav-prefs";
 
-// 사이드바(slate-950) 위에서는 전역 outline-ring/50(1.2:1)이 보이지 않으므로 밝은 sidebar-ring 링을 따로 준다.
+// 메뉴 링크와 보조 버튼은 동일한 키보드 포커스 표시를 쓴다.
 export const SIDEBAR_FOCUS =
   "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring";
 
@@ -31,10 +31,7 @@ function NavRow({
     <li
       className={cn(
         "group/row relative flex items-center rounded-md",
-        active
-          ? // 활성 글자는 밝은 전경(16:1), brass 는 좌측 막대·아이콘에만 쓴다(글자로 쓰면 3.3:1 미달).
-            "bg-sidebar-accent before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary"
-          : "hover:bg-sidebar-accent",
+        active ? "bg-sidebar-accent" : "hover:bg-sidebar-border/50",
       )}
     >
       <Link
@@ -45,7 +42,9 @@ function NavRow({
         className={cn(
           "flex min-w-0 flex-1 items-center max-md:min-h-11 gap-3 rounded-md py-2 pl-3 pr-1 text-sm transition-colors",
           SIDEBAR_FOCUS,
-          active ? "font-medium text-sidebar-foreground" : "text-sidebar-foreground/60 hover:text-sidebar-foreground",
+          active
+            ? "font-semibold text-sidebar-accent-foreground"
+            : "text-sidebar-foreground hover:text-sidebar-foreground",
         )}
       >
         <Icon aria-hidden="true" className={cn("size-4 shrink-0", active && "text-sidebar-primary")} />
@@ -60,9 +59,7 @@ function NavRow({
         className={cn(
           "mr-1 flex size-7 max-md:size-11 shrink-0 items-center justify-center rounded-md transition-colors",
           SIDEBAR_FOCUS,
-          starred
-            ? "text-sidebar-primary"
-            : "text-sidebar-foreground/40 hover:text-sidebar-foreground group-hover/row:text-sidebar-foreground/70",
+          starred ? "text-sidebar-primary" : "text-muted-foreground hover:text-sidebar-primary nav-favorite",
         )}
       >
         <Star aria-hidden="true" className={cn("size-3.5", starred && "fill-current")} />
@@ -96,7 +93,7 @@ function SectionHead({
         if (!current) onToggle();
       }}
       className={cn(
-        "flex w-full items-center gap-1.5 max-md:min-h-11 rounded-md px-2 py-1.5 text-xs font-medium text-sidebar-foreground/60 transition-colors",
+        "flex w-full items-center gap-1.5 max-md:min-h-11 rounded-md px-2 py-1.5 text-xs font-semibold text-muted-foreground transition-colors",
         SIDEBAR_FOCUS,
         current ? "cursor-default" : "hover:bg-sidebar-accent hover:text-sidebar-foreground",
       )}
@@ -106,7 +103,6 @@ function SectionHead({
         className={cn("size-3.5 shrink-0 transition-transform motion-reduce:transition-none", !open && "-rotate-90")}
       />
       {label}
-      {current && <span className="ml-auto font-normal text-sidebar-foreground/50">현재</span>}
     </button>
   );
 }
@@ -138,7 +134,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           type="button"
           onClick={() => setAllCollapsed(ALL_SECTION_IDS, !allCollapsed)}
           className={cn(
-            "rounded-md px-2 py-1 max-md:min-h-11 text-xs text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
+            "rounded-md px-2 py-1 max-md:min-h-11 text-xs text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
             SIDEBAR_FOCUS,
           )}
         >
@@ -149,29 +145,23 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       <nav
         ref={navRef}
         aria-label="관리자 메뉴"
-        // 어두운 사이드바 위에서 기본 밝은 스크롤바가 튀지 않게 얇고 어둡게 둔다
         className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-4 pt-1 [scrollbar-color:var(--sidebar-border)_transparent] [scrollbar-width:thin]"
       >
-        <div>
-          <SectionHead
-            label="즐겨찾기"
-            controls={`${idPrefix}-${FAVORITES_ID}`}
-            open={favoritesOpen}
-            onToggle={() => toggleCollapsed(FAVORITES_ID)}
-          />
-          <ul id={`${idPrefix}-${FAVORITES_ID}`} hidden={!favoritesOpen} className="mt-0.5 space-y-0.5">
-            {favoriteItems.length > 0 ? (
-              favoriteItems.map((item) => (
+        {favoriteItems.length > 0 && (
+          <div>
+            <SectionHead
+              label="즐겨찾기"
+              controls={`${idPrefix}-${FAVORITES_ID}`}
+              open={favoritesOpen}
+              onToggle={() => toggleCollapsed(FAVORITES_ID)}
+            />
+            <ul id={`${idPrefix}-${FAVORITES_ID}`} hidden={!favoritesOpen} className="mt-1">
+              {favoriteItems.map((item) => (
                 <NavRow key={item.href} item={item} active={item === active} inFavorites onNavigate={onNavigate} />
-              ))
-            ) : (
-              <li className="flex items-center gap-2 px-3 py-2 text-xs text-sidebar-foreground/50">
-                <Star aria-hidden="true" className="size-3.5" />
-                별을 눌러 메뉴 담기
-              </li>
-            )}
-          </ul>
-        </div>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {NAV_GROUPS.map((group) => {
           const items = NAV_ITEMS.filter((item) => item.group === group.id);

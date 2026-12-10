@@ -1,13 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Bell, Bookmark, BookOpenCheck, MessageCircleQuestionMark, Sparkles, Timer } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronDown, ChevronRight, CircleAlert } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { Metric } from "@/components/metric-strip";
 import { QueryErrorNotice } from "@/components/query-error-notice";
-import { StatCard } from "@/components/stat-card";
-import { StatusBadge, type StatusTone } from "@/components/status-badge";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type HoondokTodayStats, statsAPI, todayStatsKey } from "@/features/hoondok/stats-api";
 
@@ -15,19 +13,16 @@ type Checks = HoondokTodayStats["checks"];
 type WeekDay = HoondokTodayStats["week"][number];
 type Queue = HoondokTodayStats["queue"];
 
-const AI_DAILY_CHECK: Record<Checks["ai_daily"]["status"], { label: string; tone: StatusTone }> = {
-  published: { label: "편성됨", tone: "success" },
-  missing: { label: "오늘 글 없음", tone: "danger" },
-  no_right: { label: "권리 없음·숨김", tone: "danger" },
-};
+const AI_STATUS = { published: "편성됨", missing: "오늘 글 없음", no_right: "권리 없음·숨김" } satisfies Record<
+  Checks["ai_daily"]["status"],
+  string
+>;
+const CARD_STATUS = { pinned: "고정 카드", rotation: "순환 카드", none: "활성 카드 없음" } satisfies Record<
+  Checks["card"]["status"],
+  string
+>;
 
-const CARD_CHECK: Record<Checks["card"]["status"], { label: string; tone: StatusTone }> = {
-  pinned: { label: "고정 카드", tone: "success" },
-  rotation: { label: "순환 카드", tone: "info" },
-  none: { label: "활성 카드 없음", tone: "danger" },
-};
-
-// 처리 대기 — 사용자에게 바로 보이는 문제부터 놓는다. 링크 화면에는 필터 쿼리가 없어 목록으로만 보낸다.
+// 사용자에게 먼저 보이는 문제부터 놓고, 해당 항목을 조치할 수 있는 목록으로 연결한다.
 const QUEUE_ITEMS: { key: keyof Queue; label: string; href: string; urgent?: boolean }[] = [
   { key: "ai_daily_failed", label: "AI 훈독 생성 실패", href: "/hoondok/ai-daily", urgent: true },
   { key: "ingest_failed", label: "문서 적재 실패", href: "/data-sources", urgent: true },
@@ -36,14 +31,18 @@ const QUEUE_ITEMS: { key: keyof Queue; label: string; href: string; urgent?: boo
   { key: "summaries_in_review", label: "말씀 AI 요약 작성·검수 중", href: "/hoondok/summaries" },
   { key: "rights_pending", label: "훈독 권리 확인 대기", href: "/hoondok/rights" },
 ];
-
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
+const longDate = new Intl.DateTimeFormat("ko-KR", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  weekday: "long",
+  timeZone: "UTC",
+});
 
-/** "2026-12-03" → "12/3 (목)". 날짜 문자열을 그대로 읽어 브라우저 시간대에 흔들리지 않는다. */
 function dayLabel(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const weekday = WEEKDAY[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-  return `${m}/${d} (${weekday})`;
+  const date = new Date(iso);
+  return `${date.getUTCMonth() + 1}/${date.getUTCDate()} (${WEEKDAY[date.getUTCDay()]})`;
 }
 
 function delta(today: number, yesterday: number): string {
@@ -53,20 +52,23 @@ function delta(today: number, yesterday: number): string {
 }
 
 export default function DashboardPage() {
-  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+  const { data, isError, isFetching, refetch } = useQuery({
     queryKey: todayStatsKey,
     queryFn: statsAPI.today,
     staleTime: 60000,
   });
 
   return (
-    <div className="space-y-8 page-wide">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">오늘 운영</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {data ? `${dayLabel(data.date)} · ` : ""}오늘 훈독이 제대로 나가는지, 손볼 일이 있는지 확인합니다
-        </p>
-      </div>
+    <div className="page-wide space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-foreground/25 pb-4">
+        <h1 className="page-title">오늘 운영</h1>
+        {data && (
+          <time dateTime={data.date} className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+            <CalendarDays aria-hidden className="size-4" />
+            {longDate.format(new Date(data.date))}
+          </time>
+        )}
+      </header>
 
       {isError && (
         <QueryErrorNotice
@@ -77,50 +79,48 @@ export default function DashboardPage() {
         />
       )}
 
-      {(data || !isError) && (
+      {data ? (
         <>
-          <ChecksSection checks={data?.checks} loading={isLoading} />
-          <WeekSection week={data?.week} loading={isLoading} />
-          <QueueSection queue={data?.queue} loading={isLoading} />
-
+          <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">
+            <ChecksSection checks={data.checks} />
+            <QueueSection queue={data.queue} />
+          </div>
+          <WeekSection week={data.week} />
           <section aria-labelledby="today-metrics">
             <SectionTitle id="today-metrics">오늘 훈독 지표</SectionTitle>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <MetricCard
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-t py-4 sm:grid-cols-4">
+              <Metric
                 label="훈독 완료"
-                icon={BookOpenCheck}
-                loading={isLoading}
-                value={data?.today.read_users.today}
-                hint={data && delta(data.today.read_users.today, data.today.read_users.yesterday)}
+                value={data.today.read_users.today}
+                hint={delta(data.today.read_users.today, data.today.read_users.yesterday)}
               />
-              <MetricCard
+              <Metric
                 label="진행 중 정성"
-                icon={Timer}
-                loading={isLoading}
-                value={data?.today.jeongseong.total}
-                hint={
-                  data &&
-                  Object.entries(data.today.jeongseong.by_duration)
-                    .map(([days, n]) => `${days}일 ${n}`)
-                    .join(" · ")
-                }
+                value={data.today.jeongseong.total}
+                hint={Object.entries(data.today.jeongseong.by_duration)
+                  .map(([days, n]) => `${days}일 ${n}`)
+                  .join(" · ")}
               />
-              <MetricCard
+              <Metric
                 label="AI 질문"
-                icon={MessageCircleQuestionMark}
-                loading={isLoading}
-                value={data?.today.ai_questions.today}
-                hint={data && delta(data.today.ai_questions.today, data.today.ai_questions.yesterday)}
+                value={data.today.ai_questions.today}
+                hint={delta(data.today.ai_questions.today, data.today.ai_questions.yesterday)}
               />
-              <MetricCard
-                label="알림 켠 사용자"
-                icon={Bell}
-                loading={isLoading}
-                value={data?.checks.push.enabled_users}
-              />
-            </div>
+              <Metric label="알림 켠 사용자" value={data.checks.push.enabled_users} />
+            </dl>
           </section>
         </>
+      ) : (
+        !isError && (
+          <div role="status" aria-busy="true" className="space-y-8">
+            <span className="sr-only">오늘 운영 현황 불러오는 중</span>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <Skeleton className="h-48 w-full" />
+              <Skeleton className="h-48 w-full" />
+            </div>
+            <Skeleton className="h-32 w-full" />
+          </div>
+        )
       )}
     </div>
   );
@@ -128,234 +128,203 @@ export default function DashboardPage() {
 
 function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h2 id={id} className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wider">
+    <h2 id={id} className="mb-3 text-lg font-semibold tracking-tight">
       {children}
     </h2>
   );
 }
 
-function MetricCard(props: {
-  label: string;
-  icon: React.ComponentProps<typeof StatCard>["icon"];
-  value: number | undefined;
-  hint?: string;
-  loading: boolean;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <StatCard label={props.label} value={props.value} icon={props.icon} loading={props.loading} />
-      {props.hint && <p className="text-xs text-muted-foreground px-1">{props.hint}</p>}
-    </div>
-  );
-}
-
-function CheckCard({
-  title,
-  icon: Icon,
-  badge,
-  detail,
-  href,
-  action,
-  loading,
-}: {
-  title: string;
-  icon: typeof Sparkles;
-  badge?: { label: string; tone: StatusTone };
-  detail?: React.ReactNode;
-  href?: string;
-  action?: string;
-  loading: boolean;
-}) {
-  return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-sm font-medium">
-          <Icon className="w-4 h-4 text-muted-foreground" aria-hidden />
-          {title}
-        </span>
-        {loading ? (
-          <Skeleton className="h-5 w-20" />
-        ) : (
-          badge && <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
-        )}
-      </div>
-      <div className="text-sm text-muted-foreground min-h-10">
-        {loading ? <Skeleton className="h-4 w-3/4" /> : detail}
-      </div>
-      {href && action && (
-        <Link
-          href={href}
-          className="mt-auto inline-flex items-center gap-1 text-xs text-primary hover:underline max-md:min-h-11"
-        >
-          {action} <ArrowRight className="w-3 h-3" aria-hidden />
-        </Link>
-      )}
-    </Card>
-  );
-}
-
-function ChecksSection({ checks, loading }: { checks: Checks | undefined; loading: boolean }) {
-  const ai = checks?.ai_daily;
-  const card = checks?.card;
-  const push = checks?.push;
+function ChecksSection({ checks }: { checks: Checks }) {
+  const { ai_daily: ai, card, push } = checks;
   return (
     <section aria-labelledby="today-checks">
       <SectionTitle id="today-checks">오늘 송출 점검</SectionTitle>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <CheckCard
+      <ul className="divide-y border-y">
+        <CheckRow
           title="AI 훈독"
-          icon={Sparkles}
-          loading={loading}
-          badge={ai && AI_DAILY_CHECK[ai.status]}
+          status={AI_STATUS[ai.status]}
           detail={
-            ai?.title ? (
-              <>
-                <span className="text-foreground">{ai.title}</span>
-                {ai.location_label && <span className="block text-xs mt-0.5">{ai.location_label}</span>}
-              </>
-            ) : ai?.status === "missing" ? (
-              "오늘 날짜에 편성한 글이 없어 사용자 화면이 비어 있습니다."
-            ) : null
+            <>
+              {ai.title && <span>{ai.title}</span>}
+              {ai.title && ai.location_label && " · "}
+              {ai.location_label}
+            </>
           }
+          problem={ai.status !== "published"}
           href="/hoondok/ai-daily"
-          action={ai?.status === "missing" ? "AI 훈독 편성하기" : "AI 훈독 콘텐츠"}
+          action={ai.status === "missing" ? "AI 훈독 편성하기" : "AI 훈독 콘텐츠"}
         />
-        <CheckCard
+        <CheckRow
           title="오늘의 책갈피"
-          icon={Bookmark}
-          loading={loading}
-          badge={card && CARD_CHECK[card.status]}
-          detail={card && `활성 카드 ${card.active_count.toLocaleString()}장`}
+          status={CARD_STATUS[card.status]}
+          detail={`활성 카드 ${card.active_count.toLocaleString()}장`}
+          problem={card.status === "none"}
           href="/hoondok/cards"
           action="책갈피 관리"
         />
-        <CheckCard
+        <CheckRow
           title="훈독 알림"
-          icon={Bell}
-          loading={loading}
-          badge={
-            push &&
-            (push.failing > 0 ? { label: `실패 ${push.failing}`, tone: "warning" } : { label: "정상", tone: "success" })
-          }
-          detail={push && `오늘 ${push.sent_today.toLocaleString()}개 기기에 보냄`}
+          status={push.failing > 0 ? `실패 ${push.failing}` : "정상"}
+          detail={`오늘 ${push.sent_today.toLocaleString()}개 기기에 보냄`}
+          problem={push.failing > 0}
         />
+      </ul>
+    </section>
+  );
+}
+
+function CheckRow({
+  title,
+  status,
+  detail,
+  problem,
+  href,
+  action,
+}: {
+  title: string;
+  status: string;
+  detail: React.ReactNode;
+  problem: boolean;
+  href?: string;
+  action?: string;
+}) {
+  const rowId = useId();
+  const content = (
+    <>
+      <div className="min-w-0">
+        <span className="text-sm font-semibold">{title}</span>
+        <div id={`${rowId}-detail`} className="text-xs leading-5 text-muted-foreground">
+          {detail}
+        </div>
       </div>
-    </section>
+      <span
+        id={`${rowId}-status`}
+        className={`ml-auto inline-flex shrink-0 items-center gap-1.5 text-sm ${problem ? "font-semibold text-destructive" : "text-muted-foreground"}`}
+      >
+        {problem && <CircleAlert className="size-3.5" aria-hidden />}
+        {status}
+      </span>
+      {href && <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+    </>
   );
-}
-
-const WEEK_AI_TONE: Record<WeekDay["ai_daily"], { label: string; tone: StatusTone }> = {
-  ready: { label: "편성", tone: "success" },
-  empty: { label: "비어 있음", tone: "danger" },
-};
-
-function WeekSection({ week, loading }: { week: WeekDay[] | undefined; loading: boolean }) {
+  const classes = "flex min-h-14 items-center gap-2 py-2 pr-1";
   return (
-    <section aria-labelledby="week-strip">
-      <SectionTitle id="week-strip">앞으로 7일 콘텐츠</SectionTitle>
-      <Card className="@container p-0">
-        <ol className="grid divide-y @min-[52rem]:grid-cols-7 @min-[52rem]:divide-x @min-[52rem]:divide-y-0">
-          {(week ?? Array.from({ length: 7 }, () => undefined)).map((day, i) => (
-            <li
-              key={day?.date ?? i}
-              className="grid grid-cols-[minmax(0,0.9fr)_repeat(2,minmax(0,1fr))] items-center gap-2 px-3 py-1.5 @min-[52rem]:flex @min-[52rem]:flex-col @min-[52rem]:items-stretch @min-[52rem]:p-3"
-            >
-              {day ? (
-                <>
-                  <p className={`text-xs font-medium ${i === 0 ? "text-primary" : "text-muted-foreground"}`}>
-                    {i === 0 ? "오늘 " : ""}
-                    {dayLabel(day.date)}
-                  </p>
-                  <div className="flex items-center justify-between gap-1 text-xs">
-                    <span>AI 훈독</span>
-                    {day.ai_daily === "empty" ? (
-                      <Link
-                        className="inline-flex items-center justify-center max-md:min-h-11 max-md:min-w-11"
-                        href="/hoondok/ai-daily"
-                        aria-label={`${dayLabel(day.date)} AI 훈독 편성하기`}
-                      >
-                        <StatusBadge tone="danger">채우기</StatusBadge>
-                      </Link>
-                    ) : (
-                      <StatusBadge tone={WEEK_AI_TONE[day.ai_daily].tone}>
-                        {WEEK_AI_TONE[day.ai_daily].label}
-                      </StatusBadge>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between gap-1 text-xs">
-                    <span>책갈피</span>
-                    {day.card === "none" ? (
-                      <Link
-                        className="inline-flex items-center justify-center max-md:min-h-11 max-md:min-w-11"
-                        href="/hoondok/cards"
-                        aria-label={`${dayLabel(day.date)} 책갈피 채우기`}
-                      >
-                        <StatusBadge tone="danger">채우기</StatusBadge>
-                      </Link>
-                    ) : (
-                      <StatusBadge tone={day.card === "pinned" ? "brass" : "neutral"}>
-                        {day.card === "pinned" ? "고정" : "순환"}
-                      </StatusBadge>
-                    )}
-                  </div>
-                </>
-              ) : (
-                loading && <Skeleton className="col-span-full h-9 w-full @min-[52rem]:h-16" />
-              )}
-            </li>
-          ))}
-        </ol>
-      </Card>
-    </section>
+    <li>
+      {href ? (
+        <Link
+          href={href}
+          aria-label={action}
+          aria-describedby={`${rowId}-status ${rowId}-detail`}
+          className={`${classes} rounded-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring`}
+        >
+          {content}
+        </Link>
+      ) : (
+        <div className={`${classes} pr-7`}>{content}</div>
+      )}
+    </li>
   );
 }
 
-function QueueSection({ queue, loading }: { queue: Queue | undefined; loading: boolean }) {
+function QueueSection({ queue }: { queue: Queue }) {
   const [showZero, setShowZero] = useState(false);
-  const items = QUEUE_ITEMS.map((item) => ({ ...item, count: queue?.[item.key] ?? 0 }));
-  const pending = items.filter((item) => item.count > 0);
-  const zero = items.filter((item) => item.count === 0);
-  const visible = showZero ? items : pending;
-
+  const pending = QUEUE_ITEMS.filter(({ key }) => queue[key] > 0);
+  const zeroCount = QUEUE_ITEMS.length - pending.length;
   return (
     <section aria-labelledby="work-queue">
       <SectionTitle id="work-queue">처리 대기</SectionTitle>
-      <Card className="p-0 overflow-hidden">
-        {loading ? (
-          <div className="p-5">
-            <Skeleton className="h-5 w-1/2" />
-          </div>
-        ) : (
-          <>
-            {pending.length === 0 && !showZero && (
-              <p className="px-5 py-4 text-sm text-muted-foreground">처리할 일이 없습니다.</p>
-            )}
-            {visible.map((item, i) => (
-              <Link
-                key={item.key}
-                href={item.href}
-                className={`flex items-center justify-between px-5 py-3.5 hover:bg-primary/5 transition-colors ${
-                  i !== 0 ? "border-t" : ""
-                }`}
-              >
-                <span className="text-sm">{item.label}</span>
-                <StatusBadge tone={item.count === 0 ? "neutral" : item.urgent ? "danger" : "warning"}>
-                  {item.count.toLocaleString()}건
-                </StatusBadge>
-              </Link>
-            ))}
-            {zero.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowZero((v) => !v)}
-                className="w-full border-t px-5 py-2.5 text-xs text-muted-foreground hover:bg-primary/5 text-left"
-              >
-                {showZero ? "0건 항목 접기" : `0건 항목 ${zero.length}개 보기`}
-              </button>
-            )}
-          </>
+      <div className="border-y divide-y">
+        {pending.length === 0 && !showZero && (
+          <p className="py-4 text-sm text-muted-foreground">처리할 일이 없습니다.</p>
         )}
-      </Card>
+        {(showZero ? QUEUE_ITEMS : pending).map(({ key, label, href, urgent }) => (
+          <Link
+            key={key}
+            href={href}
+            className="group flex min-h-11 items-center gap-2 py-2 pr-1 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <span>{label}</span>
+            <span
+              className={`ml-auto shrink-0 font-semibold tabular-nums ${urgent && queue[key] > 0 ? "text-destructive" : "text-foreground"}`}
+            >
+              {queue[key].toLocaleString()}건
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden />
+          </Link>
+        ))}
+      </div>
+      {zeroCount > 0 && (
+        <button
+          type="button"
+          aria-expanded={showZero}
+          onClick={() => setShowZero(!showZero)}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-xs font-medium text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {showZero ? "0건 항목 접기" : `0건 항목 ${zeroCount}개 보기`}
+          <ChevronDown className={`size-3.5 ${showZero ? "rotate-180" : ""}`} aria-hidden />
+        </button>
+      )}
+    </section>
+  );
+}
+
+function WeekSection({ week }: { week: WeekDay[] }) {
+  const linkStyle =
+    "inline-flex min-h-11 items-center gap-1 rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring";
+  return (
+    <section aria-labelledby="week-strip" className="@container">
+      <SectionTitle id="week-strip">앞으로 7일 콘텐츠</SectionTitle>
+      <table className="w-full table-fixed border-y text-left text-sm tabular-nums @min-[52rem]:grid @min-[52rem]:grid-cols-[5rem_repeat(7,minmax(0,1fr))]">
+        <thead className="bg-muted/60 text-xs text-muted-foreground">
+          <tr className="@min-[52rem]:grid @min-[52rem]:grid-rows-[2.25rem_2.75rem_2.75rem] @min-[52rem]:items-center">
+            {["날짜", "AI 훈독", "책갈피"].map((label) => (
+              <th key={label} scope="col" className="px-3 py-2 font-medium">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y @min-[52rem]:contents @min-[52rem]:divide-y-0">
+          {week.map((day, i) => (
+            <tr
+              key={day.date}
+              className={`@min-[52rem]:border-l @min-[52rem]:grid @min-[52rem]:grid-rows-[2.25rem_2.75rem_2.75rem] @min-[52rem]:items-center ${i === 0 ? "bg-primary/5" : ""}`}
+            >
+              <th
+                scope="row"
+                className={`px-3 py-2 text-xs font-medium ${i === 0 ? "text-primary" : "text-foreground"}`}
+              >
+                {i === 0 && "오늘 "}
+                {dayLabel(day.date)}
+              </th>
+              <td className="h-11 px-3 text-muted-foreground">
+                {day.ai_daily === "empty" ? (
+                  <Link
+                    href="/hoondok/ai-daily"
+                    aria-label={`${dayLabel(day.date)} AI 훈독 편성하기`}
+                    className={linkStyle}
+                  >
+                    채우기
+                    <ArrowRight className="size-3" aria-hidden />
+                  </Link>
+                ) : (
+                  <span className="inline-flex min-h-11 items-center">편성</span>
+                )}
+              </td>
+              <td className="h-11 px-3 text-muted-foreground">
+                {day.card === "none" ? (
+                  <Link href="/hoondok/cards" aria-label={`${dayLabel(day.date)} 책갈피 채우기`} className={linkStyle}>
+                    채우기
+                    <ArrowRight className="size-3" aria-hidden />
+                  </Link>
+                ) : (
+                  <span className="inline-flex min-h-11 items-center">{day.card === "pinned" ? "고정" : "순환"}</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

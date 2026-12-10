@@ -33,27 +33,26 @@ export default function ChatbotsPage() {
 
   return (
     <div className="space-y-5 page-wide">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">챗봇 관리</h1>
-          {data && (
-            <p className="text-sm text-muted-foreground mt-1">
-              {activeOnly ? `활성 ${data.total}개` : `전체 ${data.total}개`}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleInactive}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            {showInactive ? "비활성 숨기기" : "비활성 포함해 보기"}
-          </button>
-          <Link href="/chatbots/new" className={buttonVariants({ size: "sm" })}>
-            <Plus className="w-4 h-4 mr-1.5" />새 챗봇
-          </Link>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">챗봇 관리</h1>
+        <Link href="/chatbots/new" className={buttonVariants()}>
+          <Plus aria-hidden="true" />새 챗봇
+        </Link>
+      </div>
+      <div className="flex items-center justify-between gap-3 border-t pt-2">
+        {data && (
+          <p className="text-sm font-medium tabular-nums">
+            {activeOnly ? `활성 ${data.total}개` : `전체 ${data.total}개`}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={toggleInactive}
+          aria-pressed={showInactive}
+          className="ml-auto min-h-11 rounded-md px-2 text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {showInactive ? "비활성 숨기기" : "비활성 포함해 보기"}
+        </button>
       </div>
 
       {isLoading ? (
@@ -87,16 +86,15 @@ export default function ChatbotsPage() {
         </div>
       ) : (
         <>
-          <Card className="@container p-0">
+          <div className="@container border-y">
             <Table className="@max-[36rem]:block">
               <TableHeader className="@max-[36rem]:sr-only">
-                <TableRow className="bg-admin-muted/40 hover:bg-admin-muted/40">
-                  <TableHead className="font-semibold text-foreground">이름</TableHead>
-                  <TableHead className="font-semibold text-foreground">Chatbot ID</TableHead>
-                  <TableHead className="font-semibold text-foreground">상태</TableHead>
-                  <TableHead className="font-semibold text-foreground">티어</TableHead>
-                  <TableHead className="font-semibold text-foreground">최근 수정</TableHead>
-                  <TableHead className="w-20" />
+                <TableRow className="bg-muted/60 hover:bg-muted/60">
+                  <TableHead className="font-medium text-muted-foreground">이름</TableHead>
+                  <TableHead className="font-medium text-muted-foreground">Chatbot ID</TableHead>
+                  <TableHead className="font-medium text-muted-foreground">상태</TableHead>
+                  <TableHead className="font-medium text-muted-foreground">티어</TableHead>
+                  <TableHead className="font-medium text-muted-foreground">최근 수정</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="@max-[36rem]:block">
@@ -106,16 +104,16 @@ export default function ChatbotsPage() {
                     className="hover:bg-admin-muted/30 transition-colors @max-[36rem]:grid @max-[36rem]:grid-cols-[1fr_auto] @max-[36rem]:items-center @max-[36rem]:gap-x-2 @max-[36rem]:gap-y-1 @max-[36rem]:p-4 @max-[36rem]:[&>td]:p-0"
                   >
                     <TableCell className="font-medium @max-[36rem]:whitespace-normal">
-                      <div className="flex items-center gap-2">
-                        <div
-                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                            config.is_active ? "bg-success" : "bg-muted-foreground/40"
-                          }`}
-                        />
+                      <Link
+                        href={`/chatbots/${config.id}/edit`}
+                        aria-label={`${config.display_name} 편집`}
+                        className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-ring"
+                      >
                         {config.display_name}
-                      </div>
+                        <Pencil aria-hidden="true" className="size-3.5 shrink-0" />
+                      </Link>
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground @max-[36rem]:col-start-1 @max-[36rem]:row-start-2 @max-[36rem]:whitespace-normal">
+                    <TableCell className="font-mono text-xs text-muted-foreground break-all @max-[36rem]:col-start-1 @max-[36rem]:col-span-2 @max-[36rem]:row-start-2 @max-[36rem]:whitespace-normal">
                       {config.chatbot_id}
                     </TableCell>
                     <TableCell className="@max-[36rem]:col-start-2 @max-[36rem]:row-start-1 @max-[36rem]:justify-self-end">
@@ -129,37 +127,30 @@ export default function ChatbotsPage() {
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground @max-[36rem]:text-xs">
+                    <TableCell className="text-sm text-muted-foreground @max-[36rem]:col-start-2 @max-[36rem]:row-start-3 @max-[36rem]:text-right @max-[36rem]:text-xs">
                       <span className="hidden @max-[36rem]:inline">티어 · </span>
                       {config.search_tiers?.tiers?.length ?? 0}개
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground @max-[36rem]:col-start-1">
+                    <TableCell className="text-xs text-muted-foreground @max-[36rem]:col-start-1 @max-[36rem]:row-start-3">
                       <span className="hidden @max-[36rem]:inline">최근 수정 · </span>
                       {new Date(config.updated_at).toLocaleDateString("ko-KR")}
-                    </TableCell>
-                    <TableCell className="@max-[36rem]:col-start-2 @max-[36rem]:row-span-3 @max-[36rem]:row-start-2 @max-[36rem]:justify-self-end">
-                      <Link
-                        href={`/chatbots/${config.id}/edit`}
-                        className={buttonVariants({
-                          variant: "ghost",
-                          size: "sm",
-                          className: "text-muted-foreground hover:text-foreground",
-                        })}
-                      >
-                        <Pencil className="w-3.5 h-3.5 mr-1.5" />
-                        편집
-                      </Link>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </Card>
+          </div>
 
           {/* 페이지네이션 */}
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-2">
-              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label="이전 페이지"
+                disabled={page === 0}
+                onClick={() => setPage((p) => p - 1)}
+              >
                 <ChevronLeft className="w-4 h-4" />
               </Button>
               <span className="text-sm text-muted-foreground px-2">
@@ -168,6 +159,7 @@ export default function ChatbotsPage() {
               <Button
                 variant="outline"
                 size="sm"
+                aria-label="다음 페이지"
                 disabled={page >= totalPages - 1}
                 onClick={() => setPage((p) => p + 1)}
               >

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use } from "react";
@@ -79,16 +79,15 @@ export default function EditChatbotPage({ params }: { params: Promise<{ id: stri
 
   return (
     <div className="page-form space-y-1">
-      <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-4">
-        <Link href="/chatbots" className="hover:text-foreground transition-colors">
-          챗봇
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5" />
-        <span className="text-foreground font-medium">{config.display_name}</span>
-      </nav>
+      <Link
+        href="/chatbots"
+        className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary"
+      >
+        <ChevronLeft aria-hidden="true" className="size-4" /> 챗봇 목록
+      </Link>
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">{config.display_name}</h1>
+        <h1 className="page-title">{config.display_name}</h1>
         <p className="text-sm text-muted-foreground font-mono mt-0.5">{config.chatbot_id}</p>
       </div>
 

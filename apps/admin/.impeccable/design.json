@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T04:16:12.620776+00:00",
+  "title": "TrueWords 관리자",
+  "extensions": {
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "48rem"
+      },
+      {
+        "name": "xl",
+        "value": "80rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "주요 작업",
+      "kind": "button",
+      "refersTo": "primary-action",
+      "description": "현재 작업의 주 동작",
+      "html": "<button type=\"button\">저장</button>",
+      "css": "button { min-height: 44px; border: 0; border-radius: 0.55rem; padding: 0 16px; background: #086653; color: white; font: 500 14px/1.5 sans-serif; } button:focus-visible { outline: 2px solid #086653; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "오늘 송출과 처리 대기를 먼저 확인한다.",
+    "rules": [
+      {
+        "name": "표시 순서",
+        "body": "오늘 조치할 항목을 주간 편성과 이용 지표 앞에 둔다.",
+        "section": "layout"
+      }
+    ]
+  }
+}

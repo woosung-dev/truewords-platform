@@ -208,11 +208,25 @@ describe("설정 — 관리자 계정 생성", () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("trial@example.com");
+    const opener = screen.getByRole("button", { name: "새 관리자 추가" });
+    expect(opener).toHaveAttribute("aria-expanded", "false");
+    await user.click(opener);
+    expect(screen.getByLabelText(/이메일/)).toHaveFocus();
     await user.type(screen.getByLabelText(/이메일/), "trial@example.com");
     await user.type(screen.getByLabelText(/^비밀번호/, { selector: "#admin-password" }), "pw-12345");
     await user.type(screen.getByLabelText(/비밀번호 확인/), confirmation);
     await user.click(screen.getByRole("button", { name: "관리자 추가" }));
   }
+
+  it("등록이 완료되면 입력 폼을 접고 추가 버튼으로 포커스를 돌려준다", async () => {
+    mockFetchAPI.mockImplementation((_path: string, init?: RequestInit) =>
+      Promise.resolve(init?.method === "POST" ? ADMINS[1] : ADMINS),
+    );
+    await submitNewAdmin();
+    const opener = await screen.findByRole("button", { name: "새 관리자 추가" });
+    expect(opener).toHaveAttribute("aria-expanded", "false");
+    expect(opener).toHaveFocus();
+  });
 
   it("비밀번호 불일치 시 확인란에 오류와 포커스를 두고 일치하면 안내를 지운다", async () => {
     await submitNewAdmin("pw-1234");

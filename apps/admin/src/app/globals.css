@@ -91,42 +91,31 @@
 }
 
 :root {
-  /* TrueWords Light Mode (Plan A.2) — Paper × Scholar × AI */
-  /* Background: warm paper #FFFBEB */
-  --background: oklch(0.988 0.024 95);
-  /* Foreground: deep ink #1C1714 */
-  --foreground: oklch(0.18 0.012 50);
-  /* Card: pure white surface */
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.012 50);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.012 50);
-  /* Primary: scholarly navy #1E3A8A */
-  --primary: oklch(0.319 0.155 264);
-  --primary-foreground: oklch(1 0 0);
-  /* Secondary: warm muted paper #FAF5EE */
-  --secondary: oklch(0.969 0.014 87);
-  --secondary-foreground: oklch(0.18 0.012 50);
-  /* Muted: same as secondary for shadcn compatibility */
-  --muted: oklch(0.969 0.014 87);
-  /* Muted foreground: warm gray #6B5D4F */
-  --muted-foreground: oklch(0.451 0.024 70);
-  /* Accent: brass / warm gold #B45309 (인용 강조, CTA) */
-  --accent: oklch(0.539 0.166 47);
-  --accent-foreground: oklch(1 0 0);
-  /* Destructive: warm red #B91C1C */
-  --destructive: oklch(0.466 0.211 25);
-  /* Border: warm border #E8DFD0 */
-  --border: oklch(0.89 0.025 78);
-  --input: oklch(0.89 0.025 78);
-  /* Ring: navy primary for focus */
-  --ring: oklch(0.319 0.155 264);
-  --chart-1: oklch(0.319 0.155 264); /* navy */
-  --chart-2: oklch(0.539 0.166 47); /* brass */
-  --chart-3: oklch(0.501 0.152 144); /* success green */
-  --chart-4: oklch(0.486 0.105 213); /* pastoral teal */
-  --chart-5: oklch(0.466 0.211 25); /* destructive */
-  --radius: 0.75rem;
+  /* 화면·인증·포털이 함께 쓰는 관리자 팔레트 */
+  --background: #fcfcfa;
+  --foreground: #192b29;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #086653;
+  --primary-foreground: #ffffff;
+  --secondary: #edf2ef;
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: #51635e;
+  --accent: #285b50;
+  --accent-foreground: #ffffff;
+  --destructive: #aa3736;
+  --border: #d9e1dd;
+  --input: #82958d;
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: #916322;
+  --chart-3: #3c715a;
+  --chart-4: #376281;
+  --chart-5: var(--destructive);
+  --radius: 0.55rem;
   /* TrueWords 확장 토큰 (Plan A.2) */
   /* Pastoral: 목회 상담 모드 톤 #0E7490 (차분 청록) */
   --tw-pastoral: oklch(0.486 0.105 213);
@@ -138,10 +127,10 @@
   --tw-fg-subtle: oklch(0.677 0.022 75);
   /* 입력 placeholder — 입력값(foreground)·보조 글자(muted-fg 7.4:1)보다 옅되 흰 배경 4.8:1 을 지킨다. */
   --tw-placeholder: oklch(0.55 0.015 250);
-  /* Border strong: 인용 brass border #D4C4A8 */
-  --tw-border-strong: oklch(0.808 0.045 75);
+  /* 인용의 경계와 입력 윤곽은 같은 대비를 쓴다. */
+  --tw-border-strong: var(--input);
   /* Surface muted: 인용 카드 배경 (= secondary) */
-  --tw-surface-muted: oklch(0.969 0.014 87);
+  --tw-surface-muted: var(--muted);
   /* === Design Tokens Refactor (PR feat/design-tokens-refactor) === */
   /* Warning: brass 계 amber. 글자로도 쓰이므로 warning-soft 위 5.1:1, 흰 글자 5.7:1 을 지키는 명도로 둔다. */
   --tw-warning: oklch(0.52 0.14 65);
@@ -165,13 +154,10 @@
   --tw-cat-amber: oklch(0.54 0.11 70);
   --tw-cat-rose: oklch(0.5 0.11 15);
   /* 페르소나 아이콘 배경 — 따뜻한 베이지 (#F5EDE0) */
-  --tw-persona-icon-bg: oklch(0.944 0.03 78);
-  /* Admin dashboard 전용 background — chat 페이지의 warm paper 와 분리 */
-  /* light cool slate-50 톤. card(white) 와 미세 대비로 카드가 떠 보이게 */
-  --tw-admin-bg: oklch(0.985 0.005 250);
-  --tw-admin-surface: oklch(1 0 0);
-  /* admin 카드 내부 보조 영역 — cool slate-100 톤 (warm muted paper 대체) */
-  --tw-admin-muted: oklch(0.965 0.005 250);
+  --tw-persona-icon-bg: var(--secondary);
+  --tw-admin-bg: var(--background);
+  --tw-admin-surface: var(--card);
+  --tw-admin-muted: var(--secondary);
   /* Motion 토큰 */
   --tw-duration-fast: 150ms;
   --tw-duration-normal: 250ms;
@@ -179,40 +165,36 @@
   --tw-duration-streaming: 35ms;
   --tw-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --tw-ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --tw-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* Shadow 토큰 */
   --tw-shadow-card: 0 1px 3px oklch(0.18 0.012 50 / 6%), 0 1px 2px oklch(0.18 0.012 50 / 4%);
   --tw-shadow-card-hover: 0 4px 12px oklch(0.18 0.012 50 / 8%), 0 2px 4px oklch(0.18 0.012 50 / 4%);
   --tw-shadow-float: 0 -4px 16px oklch(0.18 0.012 50 / 8%), 0 -1px 2px oklch(0.18 0.012 50 / 4%);
   --tw-shadow-modal: 0 20px 48px oklch(0.18 0.012 50 / 16%), 0 4px 12px oklch(0.18 0.012 50 / 6%);
-  /* 사이드바: 항상 다크 (라이트/다크 모드 무관) */
-  /* slate-950 */
-  --sidebar: oklch(0.129 0.042 265);
-  /* slate-100 */
-  --sidebar-foreground: oklch(0.968 0.007 248);
-  /* navy primary - 어두운 배경에서 잘 보이도록 brass 사용 */
-  --sidebar-primary: oklch(0.539 0.166 47);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  /* slate-900 */
-  --sidebar-accent: oklch(0.208 0.042 266);
-  /* slate-100 */
-  --sidebar-accent-foreground: oklch(0.968 0.007 248);
-  /* slate-800 */
-  --sidebar-border: oklch(0.279 0.041 260);
-  /* 사이드바 포커스 링 — 밝은 brass. slate-950·900 위 7.7:1 이상 */
-  --sidebar-ring: oklch(0.75 0.15 65);
+  --sidebar: #f1f4f0;
+  --sidebar-foreground: #3c5049;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #deebe4;
+  --sidebar-accent-foreground: #16483b;
+  --sidebar-border: #d3ded6;
+  --sidebar-ring: var(--ring);
 }
 
-/* admin 컨텍스트 — chat 의 paper × warm 토큰을 cool slate 로 차단.
-   (dashboard)/layout 이 mount 되면 body 에 admin-scope 클래스 적용. portal
-   (Sheet/Dialog) 도 body 자손이라 자동 inherit. chat 영역은 admin-scope
-   없으므로 paper 토큰 그대로 사용. */
-.admin-scope {
-  --background: var(--tw-admin-bg);
-  --secondary: var(--tw-admin-muted);
-  --muted: var(--tw-admin-muted);
-  --border: oklch(0.91 0.005 250);
-  --input: oklch(0.91 0.005 250);
+@media (hover: hover) and (pointer: fine) {
+  li:not(:hover):not(:focus-within) > .nav-favorite {
+    opacity: 0;
+  }
+}
+
+@utility page-title {
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.24;
+  text-wrap: balance;
+  @media (min-width: 48rem) {
+    font-size: 2rem;
+  }
 }
 
 /* 관리자 본문 폭 규칙 2종 — 화면마다 제각각이던 max-w 를 통일한다.
@@ -236,6 +218,14 @@
     /* 한국어는 어절 단위로 줄바꿈하고, 긴 영문·URL 은 넘치지 않게 끊는다. 표 셀 말줄임(truncate)은 그대로 동작한다. */
     word-break: keep-all;
     overflow-wrap: anywhere;
+  }
+  ::selection {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+  input,
+  textarea {
+    caret-color: var(--primary);
   }
   input::placeholder,
   textarea::placeholder {

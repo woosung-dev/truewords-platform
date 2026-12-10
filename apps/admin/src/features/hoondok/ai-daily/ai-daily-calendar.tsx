@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -82,40 +83,43 @@ export function AiDailyCalendar({ today }: { today: string }) {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div className="flex items-center gap-1">
+          <h2 className="mr-1 text-base font-semibold tabular-nums">
+            {Number(month.slice(0, 4))}년 {Number(month.slice(5, 7))}월
+          </h2>
+          <Button variant="ghost" size="icon-sm" aria-label="이전 달" onClick={() => setMonth(shiftMonth(month, -1))}>
+            <ChevronLeft aria-hidden />
+          </Button>
+          <Button variant="ghost" size="icon-sm" aria-label="다음 달" onClick={() => setMonth(shiftMonth(month, 1))}>
+            <ChevronRight aria-hidden />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setMonth(today.slice(0, 7))}>
+            이번 달
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant={multi ? "default" : "outline"}
+            size="sm"
+            aria-pressed={multi}
+            onClick={() => {
+              setMulti(!multi);
+              setSelected([]);
+            }}
+          >
+            여러 날 고르기
+          </Button>
+          <Button size="sm" disabled={suggest.isPending || fill.isPending} onClick={() => suggest.mutate()}>
+            빈 날 채우기
+          </Button>
+        </div>
+      </div>
       {emptyThisWeek > 0 && (
-        <p role="alert" className="rounded-xl border border-warning-border bg-warning-soft p-3 text-sm">
+        <p role="alert" className="border-l-2 border-warning-border pl-3 text-sm font-medium text-foreground">
           앞으로 7일 중 빈 날 {emptyThisWeek}일
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" aria-label="이전 달" onClick={() => setMonth(shiftMonth(month, -1))}>
-          ‹
-        </Button>
-        <h2 className="min-w-28 text-center font-semibold tabular-nums">
-          {Number(month.slice(0, 4))}년 {Number(month.slice(5, 7))}월
-        </h2>
-        <Button variant="outline" size="sm" aria-label="다음 달" onClick={() => setMonth(shiftMonth(month, 1))}>
-          ›
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => setMonth(today.slice(0, 7))}>
-          이번 달
-        </Button>
-        <span className="flex-1" />
-        <Button
-          variant={multi ? "default" : "outline"}
-          size="sm"
-          aria-pressed={multi}
-          onClick={() => {
-            setMulti(!multi);
-            setSelected([]);
-          }}
-        >
-          여러 날 고르기
-        </Button>
-        <Button size="sm" disabled={suggest.isPending || fill.isPending} onClick={() => suggest.mutate()}>
-          빈 날 채우기
-        </Button>
-      </div>
 
       {suggest.isError && (
         <p role="alert" className="text-sm text-destructive">
@@ -163,10 +167,10 @@ export function AiDailyCalendar({ today }: { today: string }) {
           {serverErrorText(monthQuery.error, "편성표를 불러오지 못했어요")}
         </p>
       )}
-      <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-        <div className="grid grid-cols-7 gap-1 text-xs">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="grid grid-cols-7 border-b text-xs">
           {WEEKDAYS.map((w) => (
-            <div key={w} className="py-1 text-center font-medium text-muted-foreground">
+            <div key={w} className="bg-muted/60 py-2 text-center font-medium text-muted-foreground">
               {w}
             </div>
           ))}
@@ -179,30 +183,41 @@ export function AiDailyCalendar({ today }: { today: string }) {
                 type="button"
                 aria-label={label}
                 aria-pressed={selected.includes(day)}
+                aria-current={day === today ? "date" : undefined}
                 disabled={multi && day < today}
                 onClick={() => pick(day)}
                 // 1일을 그 요일 칸부터 시작한다
                 style={day === start ? { gridColumnStart: lead + 1 } : undefined}
                 className={cn(
-                  "flex min-h-20 flex-col items-start gap-0.5 rounded-lg border p-1.5 text-left hover:bg-muted/40 disabled:opacity-40",
-                  !content && "border-dashed",
-                  day < today && "bg-muted/30 text-muted-foreground",
-                  day === today && "border-primary",
-                  selected.includes(day) && "ring-2 ring-ring",
+                  "relative flex min-h-14 min-w-0 flex-col items-start gap-0.5 border-t p-1.5 text-left hover:bg-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 sm:min-h-20",
+                  day < today && "text-muted-foreground",
+                  day === today && "bg-primary/5",
+                  selected.includes(day) && "bg-primary/10 ring-2 ring-inset ring-ring",
                 )}
               >
-                <span className="font-medium tabular-nums">{Number(day.slice(8, 10))}</span>
+                <span
+                  className={cn(
+                    "inline-flex size-5 items-center justify-center rounded-full font-medium tabular-nums",
+                    day === today && "bg-primary text-primary-foreground",
+                  )}
+                >
+                  {Number(day.slice(8, 10))}
+                </span>
                 {content && (
                   <>
-                    <span className="line-clamp-2">{content.title ?? "(제목 없음)"}</span>
-                    <span className="line-clamp-1 text-[11px] text-muted-foreground">{content.location_label}</span>
+                    <span className="line-clamp-1 max-w-full text-primary sm:line-clamp-2">
+                      {content.title ?? "(제목 없음)"}
+                    </span>
+                    <span className="hidden text-xs text-muted-foreground sm:line-clamp-1">
+                      {content.location_label}
+                    </span>
                   </>
                 )}
               </button>
             );
           })}
         </div>
-        <aside className="rounded-xl border bg-card p-4">
+        <aside className="border-t-2 border-primary/40 bg-muted/40 p-4">
           <AiDailySchedulePanel
             key={multi ? "multi" : selected[0]}
             today={today}

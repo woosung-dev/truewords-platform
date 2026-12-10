@@ -96,6 +96,7 @@ describe("ChatbotForm", () => {
       />,
     );
 
+    fireEvent.click(screen.getByText("검색 세부 옵션"));
     const rerank = screen.getByRole("checkbox", { name: /Rerank/ });
     expect(rerank).not.toBeChecked();
     fireEvent.click(rerank);

@@ -1,27 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ThumbsDown, ThumbsUp, User } from "lucide-react";
-import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { analyticsAPI } from "@/features/analytics/api";
 import SessionDetailModal from "@/features/analytics/components/session-detail-modal";
 import type { NegativeFeedbackItem } from "@/features/analytics/types";
 
-// recharts 는 차트가 보일 때만 싣는다. 자리 표시는 차트 높이(256px)와 같게 둔다.
-const FeedbackPie = dynamic(() => import("@/features/analytics/components/feedback-pie"), {
-  ssr: false,
-  loading: () => <Skeleton className="h-64 w-full" />,
-});
-
-// ─────────────────────────────────────────────
-// 피드백 유형 상수 (cool slate × admin amber 충돌 회피 팔레트)
-// ─────────────────────────────────────────────
-// 차트·카테고리 토큰만 쓴다(흰 배경 위 비텍스트 대비 3:1 이상). 긍정은 차가운 색, 부정은 따뜻한 색·회색.
 const FEEDBACK_COLORS: Record<string, string> = {
   // 긍정
   helpful: "var(--chart-3)", // 초록 — 도움됨
@@ -97,38 +85,59 @@ function formatDate(isoString: string): string {
   return DATE_TIME_FORMAT.format(new Date(isoString)).replace(/\. /g, ".").replace(/\.$/, "");
 }
 
-// ─────────────────────────────────────────────
-// 피드백 유형 분포 PieChart
-// ─────────────────────────────────────────────
-function FeedbackDistributionChart({
+function FeedbackDistribution({
   data,
   loading,
 }: {
   data?: { feedback_type: string; count: number }[];
   loading: boolean;
 }) {
-  const chartData = (data ?? []).map((d) => {
-    const key = normalizeFeedbackType(d.feedback_type);
-    return {
-      name: FEEDBACK_LABELS[key] ?? d.feedback_type,
-      value: d.count,
-      color: FEEDBACK_COLORS[key] ?? FEEDBACK_FALLBACK_COLOR,
-    };
-  });
+  const total = (data ?? []).reduce((sum, item) => sum + item.count, 0);
+  const categories = (data ?? [])
+    .map(({ feedback_type, count }) => {
+      const key = normalizeFeedbackType(feedback_type);
+      return {
+        key,
+        count,
+        name: FEEDBACK_LABELS[key] ?? feedback_type,
+        color: FEEDBACK_COLORS[key] ?? FEEDBACK_FALLBACK_COLOR,
+      };
+    })
+    .sort((a, b) => b.count - a.count);
 
   return (
-    <Card className="space-y-4">
-      <h2 className="text-sm font-semibold">피드백 유형 분포</h2>
+    <section aria-labelledby="distribution-heading" className="space-y-3 border-y py-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="distribution-heading" className="text-sm font-semibold">
+          피드백 유형 분포
+        </h2>
+        {!loading && total > 0 && (
+          <p className="text-sm font-medium tabular-nums">총 {total.toLocaleString("ko-KR")}건</p>
+        )}
+      </div>
       {loading ? (
-        <Skeleton className="h-64 w-full" />
-      ) : chartData.length === 0 ? (
-        <div className="min-h-24 flex items-center justify-center">
-          <p className="text-sm text-muted-foreground">피드백이 없습니다</p>
-        </div>
+        <Skeleton className="h-6 w-full" />
+      ) : total === 0 ? (
+        <p className="text-sm text-muted-foreground">피드백이 없습니다</p>
       ) : (
-        <FeedbackPie data={chartData} />
+        <>
+          <div aria-hidden="true" className="flex h-2 overflow-hidden rounded-sm">
+            {categories.map((item) => (
+              <span key={item.key} style={{ flexGrow: item.count, backgroundColor: item.color }} />
+            ))}
+          </div>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+            {categories.map((item) => (
+              <li key={item.key} className="inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-2 rounded-sm" style={{ backgroundColor: item.color }} />
+                {item.name}{" "}
+                <span className="font-medium tabular-nums text-foreground">{item.count.toLocaleString("ko-KR")}건</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -152,37 +161,27 @@ function FeedbackTable({
 }) {
   const polarityLabel = polarity === "positive" ? "긍정" : "부정";
   return (
-    <Card className="space-y-4">
+    <section aria-labelledby="feedback-list-heading" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">최근 {polarityLabel} 피드백</h2>
-        <div
-          role="group"
-          aria-label="피드백 종류"
-          className="inline-flex rounded-lg border bg-admin-muted/40 p-0.5 text-xs"
-        >
+        <h2 id="feedback-list-heading" className="font-semibold">
+          최근 {polarityLabel} 피드백
+        </h2>
+        <fieldset aria-label="피드백 종류" className="flex items-center gap-1 text-sm">
           {(["negative", "positive"] as const).map((p) => (
             <button
               key={p}
               type="button"
               aria-pressed={polarity === p}
               onClick={() => onPolarityChange(p)}
-              className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1 rounded-md transition-colors ${
-                polarity === p
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+              className={`inline-flex min-h-11 min-w-14 items-center justify-center rounded-md px-3 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                polarity === p ? "bg-secondary text-primary" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {p === "positive" ? (
-                <ThumbsUp size={14} aria-hidden="true" />
-              ) : (
-                <ThumbsDown size={14} aria-hidden="true" />
-              )}
               {p === "positive" ? "긍정" : "부정"}
             </button>
           ))}
-        </div>
+        </fieldset>
       </div>
-      <p className="text-xs text-muted-foreground -mt-2">질문을 선택하면 해당 세션의 전체 대화를 볼 수 있습니다</p>
       {errorNotice}
       {errorNotice && items === undefined ? null : loading ? (
         <div className="space-y-2">
@@ -197,7 +196,7 @@ function FeedbackTable({
           role="region"
           aria-label="피드백 목록"
           tabIndex={0}
-          className="@container overflow-x-auto rounded-lg border focus-visible:outline-2 focus-visible:outline-ring"
+          className="@container overflow-x-auto border-y focus-visible:outline-2 focus-visible:outline-ring"
         >
           <table className="w-full text-sm @max-[52rem]:block">
             <thead className="@max-[52rem]:sr-only">
@@ -233,11 +232,10 @@ function FeedbackTable({
                   <td className="py-2 px-3 @max-[52rem]:order-5">
                     <span className="hidden text-xs text-muted-foreground @max-[52rem]:inline">참여자 · </span>
                     {item.participant_name ? (
-                      <Badge className="gap-1 text-xs bg-primary/10 text-primary hover:bg-primary/10">
-                        <User className="h-3 w-3" />
+                      <span className="text-xs">
                         {item.participant_name}
                         {item.participant_category ? ` · ${item.participant_category}` : ""}
-                      </Badge>
+                      </span>
                     ) : (
                       <span className="text-xs text-muted-foreground">-</span>
                     )}
@@ -245,7 +243,7 @@ function FeedbackTable({
                   <td className="py-2 px-3 @max-[52rem]:order-3 @max-[52rem]:w-full">
                     <button
                       type="button"
-                      className="block min-h-11 w-48 truncate text-left text-xs text-primary @max-[52rem]:w-full @max-[52rem]:whitespace-normal @max-[52rem]:text-sm @max-[52rem]:font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      className="block min-h-11 w-44 truncate text-left text-sm font-medium text-primary underline decoration-primary/30 underline-offset-4 @max-[52rem]:w-full @max-[52rem]:whitespace-normal @max-[52rem]:text-sm @max-[52rem]:font-semibold hover:decoration-primary focus-visible:outline-2 focus-visible:outline-ring"
                       title={item.question}
                       aria-label={`${item.question} 대화 보기`}
                       onClick={() => onSelectSession(item.session_id)}
@@ -282,7 +280,7 @@ function FeedbackTable({
           </table>
         </div>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -331,25 +329,25 @@ export default function FeedbackPage() {
   return (
     <div className="space-y-6 page-wide">
       {/* 헤더 + 기간 선택 */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">피드백 대시보드</h1>
-          <p className="text-sm text-muted-foreground mt-1">사용자 피드백을 분석합니다</p>
-        </div>
-        <label className="flex items-center gap-1.5 shrink-0 mt-1">
-          <span className="text-muted-foreground text-xs">기간</span>
-          <select
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">피드백</h1>
+        <div className="flex items-center gap-2">
+          <label htmlFor="feedback-days" className="shrink-0 text-sm text-muted-foreground">
+            기간
+          </label>
+          <NativeSelect
+            id="feedback-days"
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
-            className="min-h-11 rounded-md border bg-background px-2 py-1 text-sm"
+            className="min-w-28"
           >
             {DAYS_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
             ))}
-          </select>
-        </label>
+          </NativeSelect>
+        </div>
       </div>
 
       {/* 피드백 유형 분포 */}
@@ -362,7 +360,7 @@ export default function FeedbackPage() {
         />
       )}
       {!(summaryError && summary === undefined) && (
-        <FeedbackDistributionChart data={summary?.distribution} loading={summaryLoading} />
+        <FeedbackDistribution data={summary?.distribution} loading={summaryLoading} />
       )}
 
       {/* 피드백 목록 (긍정/부정 토글) */}

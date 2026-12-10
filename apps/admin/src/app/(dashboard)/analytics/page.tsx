@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
+import { Metric, MetricStrip } from "@/components/metric-strip";
 import { QueryErrorNotice } from "@/components/query-error-notice";
-import { StatCard } from "@/components/stat-card";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { analyticsAPI } from "@/features/analytics/api";
@@ -86,7 +86,10 @@ function TopQueriesTable({
     <Card className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">인기 질문 Top 10</h2>
-        <Link href="/analytics/queries" className="text-xs text-primary hover:underline">
+        <Link
+          href="/analytics/queries"
+          className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+        >
           모두 보기 →
         </Link>
       </div>
@@ -100,12 +103,16 @@ function TopQueriesTable({
         <p className="text-sm text-muted-foreground py-4 text-center">인기 질문이 없습니다</p>
       ) : (
         <div className="overflow-hidden rounded-lg border">
-          <table className="w-full text-sm">
+          <table className="w-full table-fixed text-sm">
             <thead>
               <tr className="bg-admin-muted/50 border-b">
-                <th className="py-2 px-3 text-left text-xs font-medium text-muted-foreground w-10">순위</th>
+                <th className="py-2 px-3 text-left text-xs font-medium text-muted-foreground w-14 whitespace-nowrap">
+                  순위
+                </th>
                 <th className="py-2 px-3 text-left text-xs font-medium text-muted-foreground">질문</th>
-                <th className="py-2 px-3 text-right text-xs font-medium text-muted-foreground w-16">횟수</th>
+                <th className="py-2 px-3 text-right text-xs font-medium text-muted-foreground w-16 whitespace-nowrap">
+                  횟수
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -115,7 +122,7 @@ function TopQueriesTable({
                   className={(i !== 0 ? "border-t " : "") + "cursor-pointer hover:bg-admin-muted/40 transition-colors"}
                 >
                   <td className="py-2 px-3 text-muted-foreground font-mono text-xs">{i + 1}</td>
-                  <td className="py-2 px-3 max-w-0 w-full">
+                  <td className="py-2 px-3">
                     <button
                       type="button"
                       className="block min-h-11 w-full truncate text-left hover:underline focus-visible:outline-2 focus-visible:outline-ring"
@@ -126,7 +133,7 @@ function TopQueriesTable({
                       {q.query_text}
                     </button>
                   </td>
-                  <td className="py-2 px-3 text-right font-medium">{q.count.toLocaleString()}</td>
+                  <td className="py-2 px-3 text-right font-medium tabular-nums">{q.count.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
@@ -201,8 +208,8 @@ export default function AnalyticsPage() {
     <div className="space-y-6 page-wide">
       {/* 헤더 */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">검색 분석</h1>
-        <p className="text-sm text-muted-foreground mt-1">검색 파이프라인 성능을 분석합니다</p>
+        <h1 className="page-title">검색 분석</h1>
+        <p className="text-sm text-muted-foreground mt-1">최근 30일의 검색량과 응답 품질</p>
       </div>
 
       {/* 통계 카드 4개 */}
@@ -214,58 +221,62 @@ export default function AnalyticsPage() {
           onRetry={() => void refetchStats()}
         />
       )}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="총 검색 수" value={stats?.total_searches.toLocaleString() ?? "—"} loading={statsLoading} />
-        <StatCard
+      <MetricStrip>
+        <Metric label="총 검색 수" value={stats?.total_searches.toLocaleString() ?? "—"} loading={statsLoading} />
+        <Metric
           label="쿼리 재작성률"
           value={stats ? `${(stats.rewrite_rate * 100).toFixed(1)}%` : "—"}
           loading={statsLoading}
         />
-        <StatCard
+        <Metric
           label="결과 없음 비율"
           value={stats ? `${(stats.zero_result_rate * 100).toFixed(1)}%` : "—"}
           loading={statsLoading}
         />
-        <StatCard
+        <Metric
           label="평균 지연 시간"
           value={stats ? `${Math.round(stats.avg_latency_ms).toLocaleString()} ms` : "—"}
           loading={statsLoading}
         />
-      </div>
+      </MetricStrip>
 
-      {/* 일별 트렌드 차트 */}
-      <Card className="space-y-4">
-        <h2 className="text-sm font-semibold">일별 검색량 (최근 30일)</h2>
-        {trendError && (
-          <QueryErrorNotice
-            message="일별 검색량을 불러오지 못했습니다."
-            hasPreviousData={trend !== undefined}
-            isRetrying={trendFetching}
-            onRetry={() => void refetchTrend()}
-          />
-        )}
-        {trendError && trend === undefined ? null : trendLoading ? (
-          <Skeleton className="h-52 w-full" />
-        ) : chartData.length === 0 ? (
-          <div className="min-h-24 flex items-center justify-center">
-            <p className="text-sm text-muted-foreground">데이터가 없습니다</p>
-          </div>
-        ) : (
-          <DailyTrendBars data={chartData} />
-        )}
-      </Card>
+      <div className="grid gap-4 xl:grid-cols-2">
+        {/* 일별 트렌드 차트 */}
+        <Card className="space-y-4">
+          <h2 className="text-sm font-semibold">일별 검색량 (최근 30일)</h2>
+          {trendError && (
+            <QueryErrorNotice
+              message="일별 검색량을 불러오지 못했습니다."
+              hasPreviousData={trend !== undefined}
+              isRetrying={trendFetching}
+              onRetry={() => void refetchTrend()}
+            />
+          )}
+          {trendError && trend === undefined ? null : trendLoading ? (
+            <Skeleton className="h-52 w-full" />
+          ) : chartData.length === 0 ? (
+            <div className="min-h-24 flex items-center justify-center">
+              <p className="text-sm text-muted-foreground">데이터가 없습니다</p>
+            </div>
+          ) : (
+            <DailyTrendBars data={chartData} />
+          )}
+        </Card>
 
-      {/* BL-6 — 일별 모드 분포 차트 (4주 시범 운영 baseline) */}
-      <div className="space-y-3">
-        {dailyModesError && (
-          <QueryErrorNotice
-            message="일별 모드 분포를 불러오지 못했습니다."
-            hasPreviousData={dailyModes !== undefined}
-            isRetrying={dailyModesFetching}
-            onRetry={() => void refetchDailyModes()}
-          />
-        )}
-        {!(dailyModesError && dailyModes === undefined) && <ModesChart rows={dailyModes} loading={dailyModesLoading} />}
+        {/* BL-6 — 일별 모드 분포 차트 (4주 시범 운영 baseline) */}
+        <div className="space-y-3">
+          {dailyModesError && (
+            <QueryErrorNotice
+              message="일별 모드 분포를 불러오지 못했습니다."
+              hasPreviousData={dailyModes !== undefined}
+              isRetrying={dailyModesFetching}
+              onRetry={() => void refetchDailyModes()}
+            />
+          )}
+          {!(dailyModesError && dailyModes === undefined) && (
+            <ModesChart rows={dailyModes} loading={dailyModesLoading} />
+          )}
+        </div>
       </div>
 
       {/* 하단 2열 */}

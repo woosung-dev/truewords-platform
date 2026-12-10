@@ -70,7 +70,7 @@ export default function QueriesExplorerPage() {
           <span className="text-muted-foreground">›</span>
           <span className="text-muted-foreground">질문 탐색</span>
         </nav>
-        <h1 className="text-2xl font-bold tracking-tight mt-2">질문 탐색</h1>
+        <h1 className="page-title mt-2">질문 탐색</h1>
         <p className="text-sm text-muted-foreground mt-1">전체 질문을 검색·정렬하고 각 질문의 상세를 확인합니다</p>
       </div>
 

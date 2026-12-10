@@ -15,7 +15,7 @@ const pretendard = localFont({
 
 export const metadata: Metadata = {
   title: "TrueWords Admin",
-  description: "말씀 AI 챗봇 관리자 대시보드",
+  description: "TrueWords 훈독 송출과 콘텐츠 운영",
 };
 
 export default function RootLayout({
@@ -25,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
+      <body className="admin-scope min-h-full flex flex-col">
         <Providers>{children}</Providers>
       </body>
     </html>

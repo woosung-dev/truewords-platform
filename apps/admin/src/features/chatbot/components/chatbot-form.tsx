@@ -7,10 +7,9 @@
  * `mode="create"` 에서만 chatbot_id 입력 필드를 노출. 나머지 필드/검색 설정은 동일.
  */
 
-import { Info, Search, User } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -131,57 +130,54 @@ export function ChatbotForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
       {/* 섹션 1: 기본 정보 */}
-      <Card className="space-y-4">
-        <div className="flex items-center gap-2 border-b pb-3">
-          <Info className="w-4 h-4 text-muted-foreground" />
-          <h2 className="font-semibold text-sm">기본 정보</h2>
-        </div>
+      <section aria-labelledby="chatbot-basics" className="space-y-4 border-t pt-4">
+        <h2 id="chatbot-basics" className="font-semibold">
+          기본 정보
+        </h2>
+        <div className={mode === "create" ? "grid gap-4 sm:grid-cols-2" : undefined}>
+          {mode === "create" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="chatbot-id">
+                챗봇 ID
+                <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="chatbot-id"
+                value={values.chatbot_id}
+                onChange={(e) => patch("chatbot_id", e.target.value)}
+                aria-describedby="chatbot-id-hint"
+                placeholder="malssum_priority"
+                required
+              />
+              <p id="chatbot-id-hint" className="text-xs text-muted-foreground">
+                영문 소문자·숫자·밑줄을 사용합니다. 생성 후에는 바꿀 수 없습니다.
+              </p>
+            </div>
+          )}
 
-        {mode === "create" && (
           <div className="space-y-1.5">
-            <Label htmlFor="chatbot-id">
-              챗봇 ID <span className="font-mono text-xs font-normal text-muted-foreground">chatbot_id</span>
-              <span className="text-destructive">*</span>
+            <Label htmlFor="display-name">
+              표시 이름 <span className="text-destructive">*</span>
             </Label>
             <Input
-              id="chatbot-id"
-              value={values.chatbot_id}
-              onChange={(e) => patch("chatbot_id", e.target.value)}
-              placeholder="malssum_priority"
+              id="display-name"
+              value={values.display_name}
+              onChange={(e) => patch("display_name", e.target.value)}
+              placeholder={mode === "create" ? "말씀선집 우선" : undefined}
               required
             />
-            <p className="text-xs text-muted-foreground">
-              한번 설정 후 변경 불가. 영문 소문자, 숫자, 언더스코어만 사용
-            </p>
           </div>
-        )}
-
+        </div>
         <div className="space-y-1.5">
-          <Label htmlFor="display-name">
-            표시 이름 <span className="text-destructive">*</span>
+          <Label htmlFor="description">
+            설명 <span className="text-xs font-normal text-muted-foreground">(선택)</span>
           </Label>
-          <Input
-            id="display-name"
-            value={values.display_name}
-            onChange={(e) => patch("display_name", e.target.value)}
-            placeholder={mode === "create" ? "말씀선집 우선" : undefined}
-            required
-          />
+          <Input id="description" value={values.description} onChange={(e) => patch("description", e.target.value)} />
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="description">설명</Label>
-          <Input
-            id="description"
-            value={values.description}
-            onChange={(e) => patch("description", e.target.value)}
-            placeholder={mode === "create" ? "챗봇 설명 (선택)" : undefined}
-          />
-        </div>
-
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-h-11 items-center gap-2.5">
           <Checkbox id="is-active" checked={values.is_active} onCheckedChange={(c) => patch("is_active", c === true)} />
           <Label htmlFor="is-active" className="cursor-pointer">
             활성화
@@ -194,122 +190,55 @@ export function ChatbotForm({
             checked={values.streaming_enabled}
             onCheckedChange={(c) => patch("streaming_enabled", c === true)}
           />
-          <Label htmlFor="streaming-enabled" className="cursor-pointer">
+          <Label
+            htmlFor="streaming-enabled"
+            className="min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5"
+          >
             응답 스트리밍 (SSE)
-            <span className="ml-1.5 text-xs text-muted-foreground">
+            <span className="font-normal text-xs text-muted-foreground">
               꺼두면 답변이 한 번에 도착합니다 (대기 시간 동일)
             </span>
           </Label>
         </div>
-      </Card>
+      </section>
 
-      {/* 섹션 2: 페르소나 */}
-      <Card className="space-y-4">
-        <div className="flex items-center gap-2 border-b pb-3">
-          <User className="w-4 h-4 text-muted-foreground" />
-          <h2 className="font-semibold text-sm">페르소나 설정</h2>
+      <details className="group/persona border-t">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold focus-visible:outline-2 focus-visible:outline-ring">
+          페르소나 설정
+          <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground group-open/persona:rotate-180" />
+        </summary>
+        <div className="space-y-4 pb-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="persona-name">페르소나 이름</Label>
+            <Input
+              id="persona-name"
+              value={values.persona_name}
+              onChange={(e) => patch("persona_name", e.target.value)}
+              placeholder="예: 30년 경력 목회공직자"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="system-prompt">시스템 프롬프트</Label>
+            <textarea
+              id="system-prompt"
+              aria-describedby="system-prompt-hint"
+              className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm min-h-[180px] resize-y transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+              value={values.system_prompt}
+              onChange={(e) => patch("system_prompt", e.target.value)}
+              placeholder="봇의 역할, 응답 규칙, 가드레일 등을 입력하세요."
+            />
+            <p id="system-prompt-hint" className="text-xs text-muted-foreground">
+              비워두면 기본 시스템 프롬프트가 적용됩니다
+            </p>
+          </div>
         </div>
+      </details>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="persona-name">페르소나 이름</Label>
-          <Input
-            id="persona-name"
-            value={values.persona_name}
-            onChange={(e) => patch("persona_name", e.target.value)}
-            placeholder="예: 30년 경력 목회공직자"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="system-prompt">시스템 프롬프트</Label>
-          <textarea
-            id="system-prompt"
-            className="w-full rounded-lg border bg-background px-3 py-2.5 text-sm min-h-[180px] resize-y transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
-            value={values.system_prompt}
-            onChange={(e) => patch("system_prompt", e.target.value)}
-            placeholder="봇의 역할, 응답 규칙, 가드레일 등을 입력하세요."
-          />
-          <p className="text-xs text-muted-foreground">비워두면 기본 시스템 프롬프트가 적용됩니다</p>
-        </div>
-      </Card>
-
-      {/* 섹션 3: 검색 설정 */}
-      <Card className="space-y-4">
-        <div className="flex items-center gap-2 border-b pb-3">
-          <Search className="w-4 h-4 text-muted-foreground" />
-          <h2 className="font-semibold text-sm">검색 티어 설정</h2>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Checkbox
-            id="query-rewrite-enabled"
-            checked={values.search_tiers.query_rewrite_enabled}
-            onCheckedChange={(c) => patchSearch("query_rewrite_enabled", c === true)}
-          />
-          <Label htmlFor="query-rewrite-enabled" className="cursor-pointer text-sm">
-            Query Rewriting
-          </Label>
-          <span className="text-xs text-muted-foreground">사용자 질문을 종교 용어로 자동 재작성</span>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Checkbox
-            id="rerank-enabled"
-            checked={values.search_tiers.rerank_enabled}
-            onCheckedChange={(c) => patchSearch("rerank_enabled", c === true)}
-          />
-          <Label htmlFor="rerank-enabled" className="cursor-pointer text-sm">
-            검색 결과 재정렬 (Rerank)
-          </Label>
-          <span className="text-xs text-muted-foreground">
-            검색된 문단을 질문과의 관련도로 다시 정렬합니다 (LLM 호출 1회 추가)
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Checkbox
-            id="multiturn-enabled"
-            checked={values.search_tiers.multiturn_enabled}
-            onCheckedChange={(c) => patchSearch("multiturn_enabled", c === true)}
-          />
-          <Label htmlFor="multiturn-enabled" className="cursor-pointer text-sm">
-            대화 이력 기억 (멀티턴)
-          </Label>
-          <span className="text-xs text-muted-foreground">
-            이전 대화를 참고해 후속 질문(그것, 그럼 등)을 이해합니다
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <Checkbox
-            id="dictionary-enabled"
-            checked={values.search_tiers.dictionary_enabled}
-            onCheckedChange={(c) => patchSearch("dictionary_enabled", c === true)}
-            disabled
-          />
-          <Label htmlFor="dictionary-enabled" className="cursor-not-allowed opacity-50 text-sm">
-            용어 사전 자동 주입 (D)
-          </Label>
-          <span className="text-xs text-muted-foreground bg-admin-muted px-2 py-0.5 rounded-md">준비중</span>
-        </div>
-
-        <div className="flex items-start gap-2.5 rounded-lg border border-warning-border bg-warning-soft p-3">
-          <Checkbox
-            id="raw-rag-only"
-            checked={values.search_tiers.raw_rag_only}
-            onCheckedChange={(c) => patchSearch("raw_rag_only", c === true)}
-            className="mt-0.5"
-          />
-          {/* Label 기본 items-center 를 items-start 로 바꿔 제목을 설명과 같은 왼쪽 정렬로 둔다. */}
-          <Label htmlFor="raw-rag-only" className="cursor-pointer text-sm flex flex-col items-start gap-1">
-            <span className="font-medium text-foreground">RAG-only 모드 (시연용 대조군)</span>
-            <span className="text-xs text-foreground font-normal leading-relaxed">
-              켜면 시스템 프롬프트(기본 17원칙·톤·인용형식·범위 제한)를 우회하고 검색 결과만으로 답변합니다. 인용
-              번호·LLM 차원 가드레일이 빠집니다. (PII 필터·면책 고지·rate-limit·입력 인젝션 차단은 그대로 유지됩니다.)
-            </span>
-          </Label>
-        </div>
-
+      <section aria-labelledby="chatbot-search" className="space-y-4 border-t pt-4">
+        <h2 id="chatbot-search" className="font-semibold">
+          검색 티어 설정
+        </h2>
         <SearchModeSelector mode={values.search_tiers.search_mode} onChange={(m) => patchSearch("search_mode", m)} />
 
         <div className="mt-4">
@@ -322,16 +251,100 @@ export function ChatbotForm({
             />
           )}
         </div>
-      </Card>
+        <details className="group/options border-t">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">
+            검색 세부 옵션
+            {values.search_tiers.raw_rag_only && <span className="ml-auto text-xs text-warning">RAG-only 사용 중</span>}
+            <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground group-open/options:rotate-180" />
+          </summary>
+          <div className="space-y-3 pb-2">
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
+              <Checkbox
+                id="query-rewrite-enabled"
+                aria-describedby="query-rewrite-enabled-hint"
+                checked={values.search_tiers.query_rewrite_enabled}
+                onCheckedChange={(c) => patchSearch("query_rewrite_enabled", c === true)}
+              />
+              <Label htmlFor="query-rewrite-enabled" className="cursor-pointer text-sm">
+                Query Rewriting
+              </Label>
+              <span id="query-rewrite-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
+                사용자 질문을 종교 용어로 자동 재작성
+              </span>
+            </div>
+
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
+              <Checkbox
+                id="rerank-enabled"
+                aria-describedby="rerank-enabled-hint"
+                checked={values.search_tiers.rerank_enabled}
+                onCheckedChange={(c) => patchSearch("rerank_enabled", c === true)}
+              />
+              <Label htmlFor="rerank-enabled" className="cursor-pointer text-sm">
+                검색 결과 재정렬 (Rerank)
+              </Label>
+              <span id="rerank-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
+                검색된 문단을 질문과의 관련도로 다시 정렬합니다 (LLM 호출 1회 추가)
+              </span>
+            </div>
+
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
+              <Checkbox
+                id="multiturn-enabled"
+                aria-describedby="multiturn-enabled-hint"
+                checked={values.search_tiers.multiturn_enabled}
+                onCheckedChange={(c) => patchSearch("multiturn_enabled", c === true)}
+              />
+              <Label htmlFor="multiturn-enabled" className="cursor-pointer text-sm">
+                대화 이력 기억 (멀티턴)
+              </Label>
+              <span id="multiturn-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
+                이전 대화를 참고해 후속 질문(그것, 그럼 등)을 이해합니다
+              </span>
+            </div>
+
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
+              <Checkbox
+                id="dictionary-enabled"
+                checked={values.search_tiers.dictionary_enabled}
+                onCheckedChange={(c) => patchSearch("dictionary_enabled", c === true)}
+                disabled
+              />
+              <Label htmlFor="dictionary-enabled" className="cursor-not-allowed opacity-50 text-sm">
+                용어 사전 자동 주입 (D)
+              </Label>
+              <span className="col-start-2 text-xs text-muted-foreground">준비중</span>
+            </div>
+
+            <div className="flex items-start gap-2.5 rounded-lg border border-warning-border bg-warning-soft p-3">
+              <Checkbox
+                id="raw-rag-only"
+                checked={values.search_tiers.raw_rag_only}
+                onCheckedChange={(c) => patchSearch("raw_rag_only", c === true)}
+                className="mt-0.5"
+              />
+              {/* Label 기본 items-center 를 items-start 로 바꿔 제목을 설명과 같은 왼쪽 정렬로 둔다. */}
+              <Label htmlFor="raw-rag-only" className="cursor-pointer text-sm flex flex-col items-start gap-1">
+                <span className="font-medium text-foreground">RAG-only 모드 (시연용 대조군)</span>
+                <span className="text-xs text-foreground font-normal leading-relaxed">
+                  켜면 시스템 프롬프트(기본 17원칙·톤·인용형식·범위 제한)를 우회하고 검색 결과만으로 답변합니다. 인용
+                  번호·LLM 차원 가드레일이 빠집니다. (PII 필터·면책 고지·rate-limit·입력 인젝션 차단은 그대로
+                  유지됩니다.)
+                </span>
+              </Label>
+            </div>
+          </div>
+        </details>
+      </section>
 
       {/* 하단 액션 바 */}
       {/* 폼(page-form) 폭에 맞춘 하단 고정 버튼 바 — 좌우로 삐져나오지 않는다. */}
-      <div className="sticky bottom-0 flex gap-3 border-t bg-background/90 backdrop-blur-sm py-4">
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? submitPendingLabel : submitLabel}
-        </Button>
+      <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-3">
         <Button type="button" variant="outline" onClick={onCancel}>
           {cancelLabel}
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? submitPendingLabel : submitLabel}
         </Button>
       </div>
     </form>

@@ -108,7 +108,7 @@ export default function HoondokCardsPage() {
   return (
     <div className="space-y-5 page-wide">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">오늘의 책갈피</h1>
+        <h1 className="page-title">오늘의 책갈피</h1>
         <p className="text-sm text-muted-foreground mt-1">
           본문은 원문 그대로라 고칠 수 없어요. 상태와 날짜 고정만 바꿔요.
         </p>

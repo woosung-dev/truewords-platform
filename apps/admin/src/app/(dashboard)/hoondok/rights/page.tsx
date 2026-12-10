@@ -1,11 +1,14 @@
 "use client";
 
+import { Dialog } from "@base-ui/react/dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ContentRightInput, ContentRightResponse } from "@truewords/api-client-ts/types";
-import { useState } from "react";
+import { Plus } from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -50,6 +53,9 @@ export default function ContentRightsPage() {
   });
   const [bulkTarget, setBulkTarget] = useState<SeriesSummaryItem | null>(null);
   const [seriesFilter, setSeriesFilter] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const formTrigger = useRef<HTMLButtonElement>(null);
+  const volumeInput = useRef<HTMLInputElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ContentRightInput>(EMPTY);
   const [message, setMessage] = useState("");
@@ -58,24 +64,29 @@ export default function ContentRightsPage() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["hoondok", "content-rights"] });
       setMessage("권리 기록을 저장했습니다.");
-      setEditingId(null);
-      setForm(EMPTY);
+      setFormOpen(false);
     },
   });
-  function edit(right: ContentRightResponse) {
-    setEditingId(right.id);
-    setForm({
-      volume: right.volume,
-      work_title: right.work_title,
-      source_keys: right.source_keys,
-      book_series: right.book_series,
-      authority_grade: right.authority_grade,
-      status: right.status,
-      scope_search: right.scope_search,
-      scope_full_text: right.scope_full_text,
-      scope_jeongseong: right.scope_jeongseong,
-      note: right.note,
-    });
+  function openForm(trigger: HTMLButtonElement, right?: ContentRightResponse) {
+    formTrigger.current = trigger;
+    setFormOpen(true);
+    setEditingId(right?.id ?? null);
+    setForm(
+      right
+        ? {
+            volume: right.volume,
+            work_title: right.work_title,
+            source_keys: right.source_keys,
+            book_series: right.book_series,
+            authority_grade: right.authority_grade,
+            status: right.status,
+            scope_search: right.scope_search,
+            scope_full_text: right.scope_full_text,
+            scope_jeongseong: right.scope_jeongseong,
+            note: right.note,
+          }
+        : EMPTY,
+    );
     setMessage("");
     mutation.reset();
   }
@@ -87,11 +98,11 @@ export default function ContentRightsPage() {
 
   return (
     <div className="page-wide space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">훈독 권리 원장</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          저작물별 승인 상태와 기능별 권리를 각각 확인해 주세요. 새 기록은 확인 대기로 시작합니다.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">훈독 권리 원장</h1>
+        <Button type="button" onClick={(event) => openForm(event.currentTarget)}>
+          <Plus aria-hidden="true" /> 권리 등록
+        </Button>
       </div>
       <section className="space-y-3">
         <h2 className="font-semibold">저작물별 현황</h2>
@@ -110,158 +121,168 @@ export default function ContentRightsPage() {
           }}
         />
       ) : null}
-      <form
-        className="rounded-xl border bg-card p-5 space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setMessage("");
-          mutation.mutate({
-            ...form,
-            source_keys: (form.source_keys ?? []).map((value) => value.trim()).filter(Boolean),
-          });
+      <Dialog.Root
+        open={formOpen}
+        onOpenChange={(open) => {
+          if (!mutation.isPending) setFormOpen(open);
         }}
       >
-        <h2 className="font-semibold">{editingId ? "권리 수정" : "권리 등록"}</h2>
-        {mutation.isError ? (
-          <p role="alert" className="text-destructive">
-            {saveErrorMessage(mutation.error, "저장하지 못했습니다. 입력 내용을 유지했으니 다시 시도해 주세요.")}
-          </p>
-        ) : null}
-        {message ? <p role="status">{message}</p> : null}
-        <fieldset disabled={mutation.isPending} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="volume">코퍼스 저작물 ID (volume)</Label>
-              <Input
-                id="volume"
-                required
-                maxLength={512}
-                value={form.volume}
-                onChange={(e) => setForm({ ...form, volume: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="work-title">표시 제목</Label>
-              <Input
-                id="work-title"
-                required
-                maxLength={200}
-                value={form.work_title}
-                onChange={(e) => setForm({ ...form, work_title: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="sources">출처 키 (쉼표로 구분)</Label>
-              <Input
-                id="sources"
-                value={(form.source_keys ?? []).join(",")}
-                onChange={(e) => setForm({ ...form, source_keys: e.target.value.split(",") })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="series">총서</Label>
-              <Input
-                id="series"
-                maxLength={200}
-                value={form.book_series ?? ""}
-                onChange={(e) => setForm({ ...form, book_series: e.target.value || null })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="status">승인 상태</Label>
-              <NativeSelect
-                id="status"
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as ContentRightInput["status"] })}
-              >
-                {Object.entries(STATUS_LABEL).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="grade">공식성 등급</Label>
-              <NativeSelect
-                id="grade"
-                value={form.authority_grade}
-                onChange={(e) =>
-                  setForm({ ...form, authority_grade: e.target.value as ContentRightInput["authority_grade"] })
-                }
-              >
-                {GRADES.map((value) => (
-                  <option key={value} value={value}>
-                    {gradeOptionLabel(value)}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-          </div>
-          <fieldset className="flex flex-wrap gap-x-6 gap-y-1">
-            <legend className="mb-2 text-sm font-medium">기능별 허용 범위</legend>
-            {SCOPES.map(([key, label]) => (
-              <div key={key} className="flex min-h-11 items-center gap-2.5">
-                <Checkbox
-                  id={`right-${key}`}
-                  // base-ui Checkbox 는 네이티브 input 이 아니라 fieldset disabled 가 닿지 않는다.
-                  disabled={mutation.isPending}
-                  checked={form[key] ?? false}
-                  onCheckedChange={(checked) => setForm({ ...form, [key]: checked === true })}
-                />
-                <Label htmlFor={`right-${key}`} className="cursor-pointer font-normal">
-                  {label}
-                </Label>
-              </div>
-            ))}
-          </fieldset>
-          <div className="space-y-2">
-            <Label htmlFor="note">승인 근거 · 메모</Label>
-            <textarea
-              className="min-h-24 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-              id="note"
-              maxLength={2000}
-              value={form.note ?? ""}
-              onChange={(e) => setForm({ ...form, note: e.target.value })}
-            />
-          </div>
-          <div className="flex gap-2">
-            <Button type="submit">{mutation.isPending ? "저장 중…" : "저장"}</Button>
-            {editingId ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setEditingId(null);
-                  setForm(EMPTY);
-                  mutation.reset();
-                }}
-              >
-                수정 취소
-              </Button>
+        <DialogContent
+          className="max-h-[90dvh] max-w-2xl overflow-y-auto p-5 sm:p-6"
+          initialFocus={volumeInput}
+          finalFocus={formTrigger}
+        >
+          <Dialog.Title className="text-lg font-semibold">{editingId ? "권리 수정" : "권리 등록"}</Dialog.Title>
+          {!editingId && (
+            <Dialog.Description className="mt-1 text-sm text-muted-foreground">
+              새 기록은 확인 대기로 시작합니다.
+            </Dialog.Description>
+          )}
+          <form
+            className="mt-5 space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setMessage("");
+              mutation.mutate({
+                ...form,
+                source_keys: (form.source_keys ?? []).map((value) => value.trim()).filter(Boolean),
+              });
+            }}
+          >
+            {mutation.isError ? (
+              <p role="alert" className="text-destructive">
+                {saveErrorMessage(mutation.error, "저장하지 못했습니다. 입력 내용을 유지했으니 다시 시도해 주세요.")}
+              </p>
             ) : null}
-          </div>
-        </fieldset>
-      </form>
-      {query.isPending ? (
-        <p role="status">권리 목록을 불러오는 중입니다.</p>
-      ) : query.isError ? (
-        <div role="alert">
-          <p>목록을 불러오지 못했습니다.</p>
-          <Button variant="outline" onClick={() => query.refetch()}>
-            다시 시도
-          </Button>
-        </div>
-      ) : query.data.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-8 text-muted-foreground">
-          등록된 권리가 없습니다. 승인 근거를 확인한 저작물을 등록해 주세요.
+            <fieldset disabled={mutation.isPending} className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="volume">코퍼스 저작물 ID (volume)</Label>
+                  <Input
+                    id="volume"
+                    ref={volumeInput}
+                    required
+                    maxLength={512}
+                    value={form.volume}
+                    onChange={(e) => setForm({ ...form, volume: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="work-title">표시 제목</Label>
+                  <Input
+                    id="work-title"
+                    required
+                    maxLength={200}
+                    value={form.work_title}
+                    onChange={(e) => setForm({ ...form, work_title: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="sources">출처 키 (쉼표로 구분)</Label>
+                  <Input
+                    id="sources"
+                    value={(form.source_keys ?? []).join(",")}
+                    onChange={(e) => setForm({ ...form, source_keys: e.target.value.split(",") })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="series">총서</Label>
+                  <Input
+                    id="series"
+                    maxLength={200}
+                    value={form.book_series ?? ""}
+                    onChange={(e) => setForm({ ...form, book_series: e.target.value || null })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="status">승인 상태</Label>
+                  <NativeSelect
+                    id="status"
+                    value={form.status}
+                    onChange={(e) => setForm({ ...form, status: e.target.value as ContentRightInput["status"] })}
+                  >
+                    {Object.entries(STATUS_LABEL).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="grade">공식성 등급</Label>
+                  <NativeSelect
+                    id="grade"
+                    value={form.authority_grade}
+                    onChange={(e) =>
+                      setForm({ ...form, authority_grade: e.target.value as ContentRightInput["authority_grade"] })
+                    }
+                  >
+                    {GRADES.map((value) => (
+                      <option key={value} value={value}>
+                        {gradeOptionLabel(value)}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+              </div>
+              <fieldset className="flex flex-wrap gap-x-6 gap-y-1">
+                <legend className="mb-2 text-sm font-medium">기능별 허용 범위</legend>
+                {SCOPES.map(([key, label]) => (
+                  <div key={key} className="flex min-h-11 items-center gap-2.5">
+                    <Checkbox
+                      id={`right-${key}`}
+                      // base-ui Checkbox 는 네이티브 input 이 아니라 fieldset disabled 가 닿지 않는다.
+                      disabled={mutation.isPending}
+                      checked={form[key] ?? false}
+                      onCheckedChange={(checked) => setForm({ ...form, [key]: checked === true })}
+                    />
+                    <Label htmlFor={`right-${key}`} className="cursor-pointer font-normal">
+                      {label}
+                    </Label>
+                  </div>
+                ))}
+              </fieldset>
+              <div className="space-y-2">
+                <Label htmlFor="note">승인 근거 · 메모</Label>
+                <textarea
+                  className="min-h-24 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  id="note"
+                  maxLength={2000}
+                  value={form.note ?? ""}
+                  onChange={(e) => setForm({ ...form, note: e.target.value })}
+                />
+              </div>
+              <div className="flex justify-end gap-2 border-t pt-4">
+                <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
+                  취소
+                </Button>
+                <Button type="submit">{mutation.isPending ? "저장 중…" : "저장"}</Button>
+              </div>
+            </fieldset>
+          </form>
+        </DialogContent>
+      </Dialog.Root>
+      {message ? (
+        <p role="status" className="text-sm font-medium text-success">
+          {message}
         </p>
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <Label htmlFor="series-filter">총서 필터</Label>
-            <div className="w-56">
-              <NativeSelect id="series-filter" value={seriesFilter} onChange={(e) => setSeriesFilter(e.target.value)}>
+      ) : null}
+      <section aria-labelledby="rights-list-heading" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="rights-list-heading" className="font-semibold">
+            권리 기록
+          </h2>
+          {query.data && query.data.length > 0 && (
+            <div className="flex min-w-0 items-center gap-2">
+              <Label htmlFor="series-filter" className="shrink-0">
+                총서 필터
+              </Label>
+              <NativeSelect
+                className="max-w-48"
+                id="series-filter"
+                value={seriesFilter}
+                onChange={(e) => setSeriesFilter(e.target.value)}
+              >
                 <option value="">전체</option>
                 {seriesOptions.map((value) => (
                   <option key={value} value={value}>
@@ -270,42 +291,59 @@ export default function ContentRightsPage() {
                 ))}
               </NativeSelect>
             </div>
+          )}
+        </div>
+        {query.isPending ? (
+          <p role="status">권리 목록을 불러오는 중입니다.</p>
+        ) : query.isError ? (
+          <div role="alert">
+            <p>목록을 불러오지 못했습니다.</p>
+            <Button variant="outline" onClick={() => query.refetch()}>
+              다시 시도
+            </Button>
           </div>
-          {visibleRights.length === 0 ? (
-            <p className="rounded-xl border border-dashed p-8 text-muted-foreground">
-              이 총서에 해당하는 기록이 없습니다.
-            </p>
-          ) : null}
-          <ul className="divide-y rounded-xl border bg-card">
-            {visibleRights.map((right) => (
-              <li key={right.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-                <div className="min-w-0">
-                  <h2 className="font-medium break-words">{right.work_title}</h2>
-                  <p className="text-sm text-muted-foreground break-all">
-                    {right.volume} · {STATUS_LABEL[right.status ?? "pending"]} ·{" "}
-                    {GRADE_LABEL[right.authority_grade ?? "R"]}
-                    {right.chunk_count != null ? ` · ${right.chunk_count}청크` : ""}
-                  </p>
-                  <p className="text-sm">
-                    {SCOPES.filter(([key]) => right[key])
-                      .map(([, label]) => label)
-                      .join(" · ") || "허용 범위 없음"}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={mutation.isPending}
-                  onClick={() => edit(right)}
-                  aria-label={`${right.work_title} 수정`}
-                >
-                  수정
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+        ) : query.data.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-8 text-muted-foreground">
+            등록된 권리가 없습니다. 승인 근거를 확인한 저작물을 등록해 주세요.
+          </p>
+        ) : (
+          <>
+            {visibleRights.length === 0 ? (
+              <p className="rounded-xl border border-dashed p-8 text-muted-foreground">
+                이 총서에 해당하는 기록이 없습니다.
+              </p>
+            ) : null}
+            <ul className="divide-y border-y">
+              {visibleRights.map((right) => (
+                <li key={right.id} className="flex items-center justify-between gap-3 py-4">
+                  <div className="min-w-0">
+                    <h3 className="font-medium break-words">{right.work_title}</h3>
+                    <p className="text-sm text-muted-foreground break-all">
+                      {right.volume} · {STATUS_LABEL[right.status ?? "pending"]} ·{" "}
+                      {GRADE_LABEL[right.authority_grade ?? "R"]}
+                      {right.chunk_count != null ? ` · ${right.chunk_count}청크` : ""}
+                    </p>
+                    <p className="text-sm">
+                      {SCOPES.filter(([key]) => right[key])
+                        .map(([, label]) => label)
+                        .join(" · ") || "허용 범위 없음"}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={mutation.isPending}
+                    onClick={(event) => openForm(event.currentTarget, right)}
+                    aria-label={`${right.work_title} 수정`}
+                  >
+                    수정
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
     </div>
   );
 }

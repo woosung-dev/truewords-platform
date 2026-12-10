@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { chatbotAPI } from "@/features/chatbot/api";
@@ -35,23 +36,20 @@ export default function NewChatbotPage() {
 
   return (
     <div className="page-form space-y-1">
-      <button
-        onClick={() => router.back()}
-        className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-4"
+      <Link
+        href="/chatbots"
+        className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary"
       >
-        <ChevronLeft className="w-4 h-4" />
-        챗봇 목록
-      </button>
-
-      <h1 className="text-2xl font-bold tracking-tight">새 챗봇 만들기</h1>
-      <p className="text-sm text-muted-foreground pb-4">새로운 AI 챗봇의 기본 설정을 구성합니다</p>
+        <ChevronLeft aria-hidden="true" className="size-4" /> 챗봇 목록
+      </Link>
+      <h1 className="page-title pb-5">새 챗봇 만들기</h1>
 
       <ChatbotForm
         mode="create"
         isSubmitting={mutation.isPending}
         submitLabel="생성"
         submitPendingLabel="생성 중..."
-        onCancel={() => router.back()}
+        onCancel={() => router.push("/chatbots")}
         cancelLabel="취소"
         onSubmit={(values) => mutation.mutateAsync(values)}
       />
