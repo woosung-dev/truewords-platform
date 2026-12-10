@@ -335,13 +335,18 @@
     flex: 1;
     min-width: 0;
     display: flex;
-    flex-direction: column;
+    flex-direction: column; /* 화면 바탕은 옅은 단색(--quiet, home.css)이다. 앱바·시트는 종이색을 그대로 쓴다 */
+    background: var(--quiet);
   }
   .appbar {
     position: sticky;
     top: 0;
     z-index: 20;
     background: var(--paper);
+  }
+  /* 하늘 머리가 없는 화면은 앱바도 화면 바탕과 같은 색이다 */
+  .app__main:not(:has(.sky)) .appbar {
+    background: var(--quiet);
   }
   .appbar__in {
     display: flex;

@@ -204,7 +204,7 @@
       position: static;
       margin: 28px 0 0;
       padding: 16px 0 20px;
-      background: var(--paper);
+      background: var(--quiet);
     }
     .col.ps-form:has(> .ps-bar) {
       padding-bottom: 28px;
