@@ -64,6 +64,8 @@ test.describe("관리자 로그인", () => {
   test("올바른 계정으로 로그인 성공 → 오늘 운영 이동", async ({ page }) => {
     await login(page);
     await expect(page.getByRole("heading", { name: "오늘 운영", level: 1 })).toBeVisible();
+    await expect(page).toHaveTitle("오늘 운영 | TrueWords 관리자");
+    await expect(page.locator("head > title")).toHaveCount(1);
   });
 });
 

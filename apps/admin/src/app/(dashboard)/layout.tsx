@@ -9,7 +9,7 @@ import { useState } from "react";
 import { AdminDocumentTitle } from "@/components/admin-document-title";
 import { AdminWordmark } from "@/components/admin-wordmark";
 import { MenuSearch } from "@/components/nav/menu-search";
-import { findActiveNavItem, groupLabel } from "@/components/nav/nav-items";
+import { findActiveNavItem, groupLabel, type NavItem } from "@/components/nav/nav-items";
 import { NavPrefsProvider } from "@/components/nav/nav-prefs";
 import { SIDEBAR_FOCUS, SidebarNav } from "@/components/nav/sidebar-nav";
 import { buttonVariants } from "@/components/ui/button";
@@ -44,16 +44,9 @@ const detailLabels: Record<string, string> = {
   queries: "질문 탐색",
 };
 
-function WorkspacePath() {
-  const pathname = usePathname();
-  const item = findActiveNavItem(pathname);
-  if (!item) return null;
-  const suffix = pathname.slice(item.href.length).split("/").filter(Boolean);
-  const detail = suffix.length ? (detailLabels[suffix[suffix.length - 1]] ?? "상세") : null;
-
+function WorkspacePath({ item, detail }: { item: NavItem; detail?: string }) {
   return (
     <nav aria-label="현재 경로" className="min-w-0 shrink truncate text-sm">
-      <AdminDocumentTitle title={detail ? `${item.label} · ${detail}` : item.label} />
       <span className="block truncate text-xs font-medium leading-4 text-muted-foreground sm:hidden">
         TrueWords 관리자
       </span>
@@ -143,6 +136,10 @@ function AccountControl({ onLogout }: { onLogout: () => void }) {
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const item = findActiveNavItem(pathname);
+  const suffix = item && pathname.slice(item.href.length).split("/").filter(Boolean).at(-1);
+  const detail = suffix ? (detailLabels[suffix] ?? "상세") : undefined;
   const router = useRouter();
   const queryClient = useQueryClient();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -155,7 +152,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }
 
-  return (
+  const content = (
     <AuthGuard requireAdmin>
       <NavPrefsProvider>
         <a
@@ -186,7 +183,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <SidebarContent onNavigate={() => setMobileOpen(false)} />
                 </SheetContent>
               </Sheet>
-              <WorkspacePath />
+              {item && <WorkspacePath item={item} detail={detail} />}
               <MenuSearch />
               <AccountControl onLogout={handleLogout} />
             </header>
@@ -201,5 +198,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </NavPrefsProvider>
     </AuthGuard>
+  );
+
+  return (
+    <>
+      <AdminDocumentTitle title={[item?.label, detail].filter(Boolean).join(" · ")} />
+      {content}
+    </>
   );
 }
