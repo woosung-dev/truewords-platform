@@ -735,10 +735,10 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                 {values.source.edition} / {values.source.locator}
               </p>
               <div className="summary-source-review-text">{values.source.text}</div>
-              <label className="mt-3 flex items-start gap-2 text-xs leading-6">
+              <label className="mt-3 flex items-start gap-2 text-xs leading-6 max-md:min-h-11 max-md:items-center">
                 <input
                   type="checkbox"
-                  className="mt-1 size-4"
+                  className="size-4 shrink-0 md:mt-1"
                   checked={values.source.verified ?? false}
                   onChange={(e) => sourcePatch("verified", e.target.checked)}
                 />

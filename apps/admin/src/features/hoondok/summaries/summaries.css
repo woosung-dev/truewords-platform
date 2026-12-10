@@ -168,7 +168,7 @@
   font-size: 30px;
   font-weight: 700;
   line-height: 1.4;
-  min-height: 1.4em;
+  min-height: max(44px, 1.4em);
   field-sizing: content;
   resize: none;
   overflow: hidden;
