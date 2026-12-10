@@ -9,7 +9,7 @@ import { ImagePlus, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -32,7 +32,7 @@ const EMPTY: SummaryInput = {
   position: undefined,
   title: "",
   lead: "",
-  key_points: ["", "", ""],
+  key_points: [""],
   body: {
     type: "doc",
     content: [
@@ -193,22 +193,46 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
     queryFn: rightsAPI.list,
   });
   const [values, setValues] = useState<SummaryInput>(() => (initial ? payload(initial) : structuredClone(EMPTY)));
+  const latestValues = useRef(values);
+  useLayoutEffect(() => {
+    latestValues.current = values;
+  }, [values]);
   const [record, setRecord] = useState(initial);
   const recordRef = useRef(initial);
+  const creatingForUpload = useRef<Promise<SummaryAdminResponse> | null>(null);
 
   const [assets, setAssets] = useState<SummaryMediaResponse[]>(initial?.assets ?? []);
   const [saved, setSaved] = useState(() => JSON.stringify(initial ? payload(initial) : EMPTY));
-  const [busy, setBusy] = useState(false);
+  const [working, setWorking] = useState(false);
+  const [pendingUploads, setPendingUploads] = useState(0);
+  const [openingEdit, setOpeningEdit] = useState(false);
+  const busy = working || openingEdit || pendingUploads > 0;
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [saveFeedback, setSaveFeedback] = useState(false);
+  const [feedbackArea, setFeedbackArea] = useState<"save" | "settings" | "source" | "images">("save");
+  const sourceButton = useRef<HTMLButtonElement>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const workspace = workspaceRef.current;
+    const header = workspace?.querySelector<HTMLElement>(".summary-workspace-header");
+    const actions = workspace?.querySelector<HTMLElement>(".summary-actions");
+    if (!workspace || !header || !actions || typeof ResizeObserver === "undefined") return;
+    // 좁은 화면의 헤더는 display: contents다. 오류·확대·줄바꿈 뒤에도 두 도구 모음이 겹치지 않게 한다.
+    const observer = new ResizeObserver(() => {
+      workspace.style.setProperty("--summary-action-height", `${header.offsetHeight || actions.offsetHeight}px`);
+    });
+    observer.observe(header);
+    observer.observe(actions);
+    return () => observer.disconnect();
+  }, []);
   const [preview, setPreview] = useState(false);
   const [mobile, setMobile] = useState(true);
   const [previewKind, setPreviewKind] = useState<ImageKind>("concept");
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [recovered, setRecovered] = useState(false);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
-  const recoveryKey = `truewords:summary-draft:${initial?.id ?? "new"}:${initial?.version ?? 0}`;
+  const recoveryKey =
+    initial && record ? `truewords:summary-draft:${record.id}:${record.version}` : "truewords:summary-draft:new:0";
   const dirty = JSON.stringify(values) !== saved;
   const selectedRight = rights.data?.find((right) => right.id === values.content_right_id);
   // 근거 번호 이름은 서버가 경전 목차로 정한다 — 천성경 "말씀", 평화경 "문단"
@@ -253,7 +277,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
     setRecoveryReady(true);
   }, [initialId, initialVersion, initialRightId, initialSlug]);
   useEffect(() => {
-    if (!recoveryReady || storageUnavailable) return;
+    if (!recoveryReady || storageUnavailable || openingEdit) return;
     try {
       if (dirty)
         window.sessionStorage.setItem(
@@ -266,7 +290,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
       // biome-ignore lint/nursery/useReactCompiler: 위 주석의 이유(외부 저장소 쓰기 실패 표시)
       setStorageUnavailable(true);
     }
-  }, [values, record, assets, dirty, recoveryKey, recoveryReady, storageUnavailable]);
+  }, [values, record, assets, dirty, recoveryKey, recoveryReady, storageUnavailable, openingEdit]);
   useEffect(() => {
     if (!dirty) return;
     const unload = (event: BeforeUnloadEvent) => {
@@ -301,6 +325,14 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
   }
   function apply(result: SummaryAdminResponse) {
     const next = payload(result);
+    // 서버가 정규화한 값 위에 요청 이후 변경한 필드만 이어 쓴다.
+    const current = latestValues.current;
+    const changes = Object.fromEntries(
+      (Object.keys(current) as (keyof SummaryInput)[])
+        .filter((key) => current[key] !== values[key])
+        .map((key) => [key, current[key]]),
+    );
+    const merged: SummaryInput = { ...next, ...changes };
     try {
       window.sessionStorage.removeItem(recoveryKey);
     } catch {
@@ -309,20 +341,24 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
 
     recordRef.current = result;
     setRecord(result);
-    setValues(next);
+    setValues(merged);
     setSaved(JSON.stringify(next));
     setAssets(result.assets);
     queryClient.setQueryData(["summary-admin", result.id], result);
     void queryClient.invalidateQueries({ queryKey: ["summary-admin"] });
+    return JSON.stringify(merged) === JSON.stringify(next) ? null : merged;
   }
   async function save() {
-    setSaveFeedback(true);
+    if (busy) return;
+    setFeedbackArea("save");
     setNotice("");
     if (!values.content_right_id) {
+      setFeedbackArea("source");
+      sourceButton.current?.focus();
       setError("말씀 선택·변경에서 연결할 원문 범위를 먼저 선택해 주세요.");
       return;
     }
-    setBusy(true);
+    setWorking(true);
     setError("");
     try {
       const data = payload(values);
@@ -332,24 +368,41 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
             version: record.version,
           })
         : await summariesAPI.create(data);
-      apply(result);
-      setNotice("초안을 저장했습니다.");
-      if (!initial) router.replace(`/hoondok/summaries/${result.id}/edit`);
+      const unsaved = apply(result);
+      setNotice(
+        unsaved ? "초안을 저장했습니다. 저장 중에 수정한 내용은 다음 저장에 반영됩니다." : "초안을 저장했습니다.",
+      );
+      if (!initial) {
+        if (unsaved) {
+          try {
+            // 새 글 폼이 편집 주소에서 다시 마운트될 때 이 개정의 후속 입력을 복구한다.
+            window.sessionStorage.setItem(
+              `truewords:summary-draft:${result.id}:${result.version}`,
+              JSON.stringify({ values: unsaved }),
+            );
+          } catch {
+            setStorageUnavailable(true);
+            return;
+          }
+        }
+        setOpeningEdit(true);
+        router.replace(`/hoondok/summaries/${result.id}/edit`);
+      }
     } catch (cause) {
       setError(message(cause));
     } finally {
-      setBusy(false);
+      setWorking(false);
     }
   }
   async function action(actionName: "request_review" | "return_to_draft" | "publish" | "withdraw") {
-    if (!record || dirty) return;
+    if (!record || dirty || busy) return;
     if (
       actionName === "withdraw" &&
       !window.confirm("이 요약을 내릴까요? 사용자 화면에서 요약과 그림을 볼 수 없게 됩니다.")
     )
       return;
-    setSaveFeedback(false);
-    setBusy(true);
+    setFeedbackArea("settings");
+    setWorking(true);
     setError("");
     setNotice("");
     try {
@@ -370,28 +423,46 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
     } catch (cause) {
       setError(message(cause));
     } finally {
-      setBusy(false);
+      setWorking(false);
     }
+  }
+  async function createImageDraft() {
+    const created = await summariesAPI.create(payload(values));
+    recordRef.current = created;
+    setRecord(created);
+    setSaved(JSON.stringify(payload(created)));
+    // 최초 업로드 도중 입력한 내용은 유지하고 발급된 식별값만 반영한다.
+    setValues((current) => ({
+      ...current,
+      slug: created.slug,
+      position: current.position === values.position ? created.position : current.position,
+    }));
+    return created;
   }
   async function uploadAsset(file: File): Promise<SummaryMediaResponse> {
-    let target = recordRef.current;
-    if (!target) {
-      if (!values.content_right_id || !values.title.trim()) throw new Error("말씀과 제목을 먼저 선택해 주세요.");
-      target = await summariesAPI.create(payload(values));
-      recordRef.current = target;
-      setRecord(target);
-      setSaved(JSON.stringify(payload(target)));
-      // 업로드 중 추가로 입력한 제목·본문은 유지하고 서버 식별값만 반영한다.
-      const created = target;
-      setValues((current) => ({ ...current, slug: created.slug, position: created.position }));
+    if (working || openingEdit) throw new Error("현재 작업이 끝난 뒤 이미지를 올려 주세요.");
+    if (!recordRef.current && (!values.content_right_id || !values.title.trim())) {
+      throw new Error("말씀과 제목을 먼저 선택해 주세요.");
     }
-    const asset = await summariesAPI.upload(target.id, file);
-    setAssets((current) => (current.some((a) => a.id === asset.id) ? current : [...current, asset]));
-    return asset;
+    setPendingUploads((count) => count + 1);
+    try {
+      let target = recordRef.current;
+      if (!target) {
+        // 본문에서 여러 파일을 선택하면 편집기가 동시에 업로드한다.
+        creatingForUpload.current ??= createImageDraft().finally(() => {
+          creatingForUpload.current = null;
+        });
+        target = await creatingForUpload.current;
+      }
+      const asset = await summariesAPI.upload(target.id, file);
+      setAssets((current) => (current.some((a) => a.id === asset.id) ? current : [...current, asset]));
+      return asset;
+    } finally {
+      setPendingUploads((count) => count - 1);
+    }
   }
   async function uploadImage(kind: ImageKind, file: File) {
-    setSaveFeedback(false);
-    setBusy(true);
+    setFeedbackArea("images");
     setError("");
     try {
       const asset = await uploadAsset(file);
@@ -408,8 +479,6 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
       setNotice(`${KIND_LABEL[kind]}을 바꿨습니다. 대체 텍스트를 확인한 뒤 초안을 저장해 주세요.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : message(cause));
-    } finally {
-      setBusy(false);
     }
   }
   function patchImage(kind: ImageKind, key: "alt" | "caption", value: string) {
@@ -443,34 +512,44 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
     </>
   );
   return (
-    <div className="page-wide space-y-5">
-      <AdminPageHeader
-        title={record ? "요약 편집" : "새 요약 작성"}
-        actions={
-          <>
-            <Link href="/hoondok/summaries" className={buttonVariants({ variant: "ghost" })}>
-              AI 요약 목록
-            </Link>
-            <Button variant="outline" onClick={() => setPreview(true)}>
-              PC·모바일 미리보기
-            </Button>
+    <div className="page-wide summary-workspace" ref={workspaceRef}>
+      <div className="summary-workspace-header">
+        <AdminPageHeader
+          title={record ? "요약 편집" : "새 요약 작성"}
+          actions={
+            <>
+              <Link href="/hoondok/summaries" className={buttonVariants({ variant: "ghost" })}>
+                요약 목록
+              </Link>
+              <Button variant="outline" onClick={() => setPreview(true)}>
+                미리보기
+              </Button>
+            </>
+          }
+        />
+        <div className="summary-actions">
+          <nav aria-label="편집 화면 바로가기" className="flex items-center gap-1 xl:hidden">
+            <a href="#summary-body">본문</a>
+            <a href="#summary-settings">게시 설정</a>
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            {dirty && <span className="text-xs font-medium text-muted-foreground">미저장</span>}
             <Button form="summary-form" type="submit" disabled={busy}>
-              {busy ? "저장 중…" : "초안 저장"}
+              {openingEdit
+                ? "편집 화면 여는 중…"
+                : pendingUploads > 0
+                  ? "그림 업로드 중…"
+                  : working
+                    ? "처리 중…"
+                    : "초안 저장"}
             </Button>
-          </>
-        }
-      >
-        <a
-          href="#summary-settings"
-          className="inline-flex min-h-11 items-center text-sm underline underline-offset-4 xl:hidden"
-        >
-          게시 설정으로 이동
-        </a>
-        {saveFeedback && feedback}
-        {dirty && <p className="text-sm text-muted-foreground">저장하지 않은 변경 내용이 있습니다.</p>}
-      </AdminPageHeader>
+          </div>
+          {feedbackArea === "save" && (error || notice) && <div className="summary-save-feedback">{feedback}</div>}
+        </div>
+      </div>
       <form
         id="summary-form"
+        inert={openingEdit}
         onSubmit={(event) => {
           event.preventDefault();
           void save();
@@ -490,10 +569,13 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
               )}
             </div>
             <SourcePicker
+              triggerRef={sourceButton}
+              descriptionId={feedbackArea === "source" && error ? "summary-source-feedback" : undefined}
               contentRightId={values.content_right_id || undefined}
-              lockBook={Boolean(record)}
+              lockBook={Boolean(record) || busy}
               onApply={(range) => {
-                setSaveFeedback(false);
+                setFeedbackArea("source");
+                setError("");
                 if (record && range.content_right_id !== record.content_right_id) {
                   setError("작성 중인 책 안에서 말씀을 선택해 주세요.");
                   return;
@@ -510,6 +592,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                 setNotice("선택한 말씀 범위를 연결했습니다. 내용을 확인한 뒤 초안을 저장해 주세요.");
               }}
             />
+            {feedbackArea === "source" && (error || notice) && <div id="summary-source-feedback">{feedback}</div>}
           </section>
           <label className="mb-2 block text-sm font-medium" htmlFor="summary-title">
             제목
@@ -543,6 +626,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
               onChange={(items) => patch("key_points", items)}
             />
           </section>
+          <h2 className="mb-2 text-sm font-medium">상세 해설</h2>
           <SummaryEditor
             key={`${initialId ?? "new"}-${recovered}`}
             content={body}
@@ -565,7 +649,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                 return (
                   <div className="summary-d-card" key={kind}>
                     <h3 className="text-sm font-medium">{KIND_LABEL[kind]}</h3>
-                    {url ? (
+                    {url && (
                       <Image
                         unoptimized
                         width={600}
@@ -573,8 +657,6 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                         src={url}
                         alt={image?.alt || `${KIND_LABEL[kind]} 미리보기`}
                       />
-                    ) : (
-                      <p className="summary-d-empty">아직 그림이 없어요</p>
                     )}
                     <label className="summary-upload-button max-md:min-h-11">
                       <ImagePlus className="size-4" />
@@ -611,6 +693,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                 );
               })}
             </div>
+            {feedbackArea === "images" && feedback}
           </section>
           <section className="summary-editor-section space-y-4" aria-label="근거 확인하기">
             <h2 className="font-semibold">근거 확인하기</h2>
@@ -786,7 +869,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
             <div className="mt-4 space-y-4">
               <Field label="책">
                 <NativeSelect
-                  disabled={Boolean(record)}
+                  disabled={Boolean(record) || busy}
                   value={values.content_right_id}
                   onChange={(e) => patch("content_right_id", e.target.value)}
                 >
@@ -837,7 +920,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
               이 브라우저에서는 임시 보관을 사용할 수 없습니다. 이동하기 전에 초안을 저장해 주세요.
             </p>
           )}
-          {!saveFeedback && feedback}
+          {feedbackArea === "settings" && feedback}
         </aside>
       </form>
       <Dialog.Root open={preview} onOpenChange={setPreview}>
@@ -851,10 +934,14 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                 </Dialog.Description>
               </div>
               <div className="flex gap-2">
-                <Button variant={mobile ? "default" : "outline"} onClick={() => setMobile(true)}>
+                <Button aria-pressed={mobile} variant={mobile ? "default" : "outline"} onClick={() => setMobile(true)}>
                   모바일
                 </Button>
-                <Button variant={!mobile ? "default" : "outline"} onClick={() => setMobile(false)}>
+                <Button
+                  aria-pressed={!mobile}
+                  variant={!mobile ? "default" : "outline"}
+                  onClick={() => setMobile(false)}
+                >
                   PC
                 </Button>
                 <Dialog.Close render={<Button variant="ghost" />}>닫기</Dialog.Close>

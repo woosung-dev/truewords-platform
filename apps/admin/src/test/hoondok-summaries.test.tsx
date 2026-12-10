@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { rightsAPI } from "@/features/hoondok/rights-api";
 import { type SummaryAdminResponse, summariesAPI } from "@/features/hoondok/summaries/api";
@@ -7,7 +7,8 @@ import { SummaryList } from "@/features/hoondok/summaries/summary-list";
 import { SummaryForm } from "@/features/hoondok/summaries/workspace";
 import { ApiError } from "@/lib/api";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("@/features/hoondok/rights-api", () => ({
   rightsAPI: { list: vi.fn() },
 }));
@@ -141,6 +142,78 @@ describe("AI 요약 관리자 편집", () => {
     );
     expect(summariesAPI.action).not.toHaveBeenCalled();
   });
+  it.each(["저장", "공개"])("%s 응답을 기다리는 동안 쓴 제목을 다음 저장에 포함한다", async (operation) => {
+    const response = Promise.withResolvers<SummaryAdminResponse>();
+    vi.mocked(operation === "저장" ? summariesAPI.update : summariesAPI.action).mockReturnValueOnce(response.promise);
+    show();
+    fireEvent.click(screen.getByRole("button", { name: operation === "저장" ? "초안 저장" : "공개하기" }));
+    fireEvent.change(screen.getByLabelText("제목"), { target: { value: "응답을 기다리며 쓴 제목" } });
+    await act(async () => response.resolve({ ...draft, lead: "서버에서 정규화한 핵심", version: 4 }));
+    expect(screen.getByLabelText("제목")).toHaveValue("응답을 기다리며 쓴 제목");
+    expect(screen.getByLabelText("핵심 한 줄")).toHaveValue("서버에서 정규화한 핵심");
+    vi.mocked(summariesAPI.update).mockResolvedValueOnce({ ...draft, title: "응답을 기다리며 쓴 제목", version: 5 });
+    fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+    await waitFor(() =>
+      expect(summariesAPI.update).toHaveBeenLastCalledWith(
+        draft.id,
+        expect.objectContaining({
+          version: 4,
+          title: "응답을 기다리며 쓴 제목",
+          lead: "서버에서 정규화한 핵심",
+        }),
+      ),
+    );
+  });
+  it("새 초안의 첫 저장 중 쓴 내용은 발급된 편집 주소에서 복구한다", async () => {
+    const response = Promise.withResolvers<SummaryAdminResponse>();
+    vi.mocked(summariesAPI.create).mockReturnValueOnce(response.promise);
+    const first = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SummaryForm />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "말씀 선택·변경" }));
+    fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+    fireEvent.change(screen.getByLabelText("핵심 한 줄"), { target: { value: "첫 저장 중 이어 쓴 문장" } });
+    const created = { ...draft, title: "새 원문 범위", version: 1 };
+    await act(async () => response.resolve(created));
+    expect(replace).toHaveBeenCalledWith(`/hoondok/summaries/${created.id}/edit`);
+    first.unmount();
+    show(created);
+    expect(screen.getByLabelText("핵심 한 줄")).toHaveValue("첫 저장 중 이어 쓴 문장");
+    expect(screen.getByLabelText("제목")).toHaveValue(created.title);
+    expect(sessionStorage.getItem("truewords:summary-draft:new:0")).toBeNull();
+  });
+  it("임시 보관이 막힌 새 글은 저장 중 쓴 문장을 같은 화면에서 다음 개정으로 저장한다", async () => {
+    const response = Promise.withResolvers<SummaryAdminResponse>();
+    vi.mocked(summariesAPI.create).mockReturnValueOnce(response.promise);
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    try {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <SummaryForm />
+        </QueryClientProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "말씀 선택·변경" }));
+      fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+      fireEvent.change(screen.getByLabelText("제목"), { target: { value: "추가로 쓴 제목" } });
+      await act(async () => response.resolve({ ...draft, version: 1 }));
+      expect(replace).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("제목")).toHaveValue("추가로 쓴 제목");
+      vi.mocked(summariesAPI.update).mockResolvedValueOnce({ ...draft, title: "추가로 쓴 제목", version: 2 });
+      fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+      await waitFor(() => expect(replace).toHaveBeenCalledWith(`/hoondok/summaries/${draft.id}/edit`));
+      expect(summariesAPI.update).toHaveBeenCalledWith(
+        draft.id,
+        expect.objectContaining({ title: "추가로 쓴 제목", version: 1 }),
+      );
+      expect(summariesAPI.create).toHaveBeenCalledTimes(1);
+    } finally {
+      blocked.mockRestore();
+    }
+  });
   it("공개는 현재 개정 번호를 보내고 응답 상태를 표시한다", async () => {
     vi.mocked(summariesAPI.action).mockResolvedValue({ ...draft, version: 4 });
     show();
@@ -228,8 +301,10 @@ describe("AI 요약 관리자 편집", () => {
   });
 });
 
-it("새 글은 첫 이미지 업로드 전에 초안을 자동 생성하고 미저장 본문을 복구한다", async () => {
-  vi.mocked(summariesAPI.create).mockResolvedValue({
+it("새 글의 동시 이미지 업로드는 하나의 초안을 만들고 미저장 본문을 복구한다", async () => {
+  const creating = Promise.withResolvers<SummaryAdminResponse>();
+  vi.mocked(summariesAPI.create).mockReturnValue(creating.promise);
+  const created: SummaryAdminResponse = {
     ...draft,
     slug: "auto-created",
     position: 4,
@@ -237,7 +312,7 @@ it("새 글은 첫 이미지 업로드 전에 초안을 자동 생성하고 미�
     review_status: "draft",
     published: false,
     version: 1,
-  });
+  };
   vi.mocked(summariesAPI.upload).mockResolvedValue({
     id: "33333333-3333-4333-8333-333333333333",
     url: "/api/backend/admin/hoondok/ai-summaries/unit/media/asset",
@@ -251,8 +326,14 @@ it("새 글은 첫 이미지 업로드 전에 초안을 자동 생성하고 미�
     );
   const first = fresh();
   fireEvent.click(screen.getByRole("button", { name: "말씀 선택·변경" }));
-  fireEvent.click(screen.getByRole("button", { name: "본문 이미지 넣기" }));
-  await waitFor(() => expect(summariesAPI.upload).toHaveBeenCalledWith(draft.id, expect.any(File)));
+  const image = screen.getByRole("button", { name: "본문 이미지 넣기" });
+  fireEvent.click(image);
+  fireEvent.click(image);
+  expect(summariesAPI.create).toHaveBeenCalledTimes(1);
+  expect(document.querySelector('button[type="submit"][form="summary-form"]')).toBeDisabled();
+  await act(async () => creating.resolve(created));
+  await waitFor(() => expect(summariesAPI.upload).toHaveBeenCalledTimes(2));
+  expect(summariesAPI.upload).toHaveBeenCalledWith(draft.id, expect.any(File));
   await waitFor(() =>
     expect(window.sessionStorage.getItem("truewords:summary-draft:new:0")).toContain(
       "33333333-3333-4333-8333-333333333333",
