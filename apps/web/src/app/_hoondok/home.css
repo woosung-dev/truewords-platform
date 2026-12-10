@@ -1313,6 +1313,148 @@
     stroke-width: 2;
     transition: stroke 1.1s;
   }
+  /* ---------- 탭 화면 머리의 작은 하늘(AI 질문 · 말씀 · 네 단계 훈독 표지)과 그 아래 옅은 단색 바탕 ---------- */
+  .snowpage {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    background: var(--quiet);
+  }
+  .snowpage > .scene--end {
+    margin-top: auto;
+    padding-top: 20px;
+  }
+  .snowpage .notice,
+  .snowpage .sect__meta {
+    color: var(--ink-2);
+  }
+  .pagesky.sky {
+    position: relative;
+    height: 184px;
+    overflow: hidden;
+    --ox: 61%;
+    --oy: 40%;
+    --wox: 62%;
+    --woy: 36%;
+  }
+  .pagesky.sky[data-sky="dawn"],
+  .pagesky.sky[data-sky="dusk"] {
+    --ox: 52%;
+    --oy: calc(100% - 82px);
+    --wox: 56%;
+    --woy: calc(100% - 110px);
+  }
+  .pagesky .sky__ridge {
+    bottom: 22px;
+    height: 78px;
+  }
+  .pagesky__horizon {
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    display: block;
+    width: 100%;
+    height: 46px;
+  }
+  .pagesky .cloud--1 {
+    top: 40%;
+    left: 30%;
+    width: 132px;
+  }
+  .pagesky .cloud--2 {
+    top: 62%;
+    left: -6%;
+  }
+  .pagesky .cloud--3 {
+    display: none;
+  }
+  .pagesky__in {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    height: 100%;
+    max-width: calc(var(--measure-app) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: 20px var(--gutter) 0;
+  }
+  .pagesky__tx {
+    padding-right: 44px;
+    color: var(--on-sky);
+  }
+  .pagesky__t {
+    margin: 0;
+    font-size: var(--fs-2xl);
+    font-weight: 700;
+    line-height: 1.3;
+    word-break: keep-all;
+  }
+  .pagesky__s {
+    margin: 6px 0 0;
+    font-size: var(--fs-md);
+    font-weight: 500;
+    color: var(--on-sky-2);
+    word-break: keep-all;
+  }
+  .pagesky__owl {
+    position: absolute;
+    right: calc(var(--gutter) + 6px);
+    bottom: 20px;
+    width: 92px;
+    height: 92px;
+  }
+  .pagesky__owl .owl {
+    display: block;
+    width: 92px;
+    height: 92px;
+    animation: hoondok-owl-rest 4.6s ease-in-out infinite alternate;
+  }
+  @media (min-width: 768px) {
+    .pagesky.sky {
+      height: 216px;
+      --oy: 12%;
+      --woy: 10%;
+    }
+    .pagesky__owl,
+    .pagesky__owl .owl {
+      width: 116px;
+      height: 116px;
+    }
+    .pagesky__in {
+      padding-top: 34px;
+    }
+    .pagesky__t {
+      font-size: var(--fs-3xl);
+    }
+  }
+  @media (min-width: 1024px) {
+    .pagesky.sky {
+      height: 232px;
+    }
+    .pagesky .cloud--1 {
+      top: 30%;
+      left: 50%;
+      width: 260px;
+    }
+    .pagesky .cloud--2 {
+      top: 44%;
+      left: 6%;
+      width: 180px;
+    }
+    .pagesky .sky__ridge {
+      bottom: 30px;
+      height: 120px;
+    }
+    .pagesky__horizon {
+      height: 60px;
+    }
+    .pagesky__owl {
+      bottom: 22px;
+    }
+  }
+
   /* 움직임을 줄이면 눈은 거두고 연기는 멈춘 채로 보인다(애니메이션 정지는 hoondok.css 전역 규칙) */
   @media (prefers-reduced-motion: reduce) {
     .sky__snow {
