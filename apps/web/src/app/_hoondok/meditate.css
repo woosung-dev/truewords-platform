@@ -41,9 +41,12 @@
     padding-right: 0;
   }
   .pagesky--md .pagesky__t {
+    text-wrap: balance;
+  }
+  /* 표지 제목은 말씀 제목이라 명조다. 마친 화면 제목은 안내 글이라 고딕 그대로다 */
+  .pagesky--word .pagesky__t {
     font-family: var(--font-word);
     letter-spacing: -0.02em;
-    text-wrap: balance;
   }
   .pagesky--md .pagesky__s {
     max-width: calc(100% - 112px);

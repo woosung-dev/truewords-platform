@@ -141,7 +141,14 @@ function SkyHead({
   pose: "reading" | "heart";
 }) {
   return (
-    <PageSky className="pagesky--md" serverSlot={serverSlot} titleRef={titleRef} title={title} sub={sub} pose={pose}>
+    <PageSky
+      className={pose === "reading" ? "pagesky--md pagesky--word" : "pagesky--md"}
+      serverSlot={serverSlot}
+      titleRef={titleRef}
+      title={title}
+      sub={sub}
+      pose={pose}
+    >
       <Link className="md-ibtn md-skyx" href="/" aria-label="닫기">
         <XIcon size={24} aria-hidden="true" />
       </Link>
