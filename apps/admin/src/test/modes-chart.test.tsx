@@ -12,7 +12,7 @@ afterEach(() => {
 describe("ModesChart", () => {
   it("loading 시 skeleton 노출", () => {
     render(<ModesChart rows={undefined} loading={true} />);
-    expect(screen.getByText("일별 모드 분포 (최근 30일, UTC 기준)")).toBeInTheDocument();
+    expect(screen.getByText("일별 응답 모드 분포")).toBeInTheDocument();
   });
 
   it("빈 데이터 시 '데이터가 없습니다' 노출", () => {
@@ -29,12 +29,12 @@ describe("ModesChart", () => {
     ];
     render(<ModesChart rows={rows} loading={false} />);
     // pastoral 합계 12 (3+7+2), override 3 → 25%
-    expect(screen.getByText("pastoral 위기 override 3/12 (25%)")).toBeInTheDocument();
+    expect(screen.getByText("목회상담 자동 전환 3/12 (25%)")).toBeInTheDocument();
   });
 
   it("pastoral 데이터 없으면 override 라벨 미노출", () => {
     const rows: DailyModeCount[] = [{ date: "2026-05-13", mode: "standard", persona_overridden: false, count: 5 }];
     render(<ModesChart rows={rows} loading={false} />);
-    expect(screen.queryByText(/pastoral 위기 override/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/목회상담 자동 전환/)).not.toBeInTheDocument();
   });
 });

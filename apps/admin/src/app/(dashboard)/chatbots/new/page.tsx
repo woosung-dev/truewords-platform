@@ -5,6 +5,7 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin-page-header";
 import { chatbotAPI } from "@/features/chatbot/api";
 import { ChatbotForm, type ChatbotFormValues } from "@/features/chatbot/components/chatbot-form";
 import { ApiError } from "@/lib/api";
@@ -35,23 +36,32 @@ export default function NewChatbotPage() {
   });
 
   return (
-    <div className="page-form space-y-1">
-      <Link
-        href="/chatbots"
-        className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary"
-      >
-        <ChevronLeft aria-hidden="true" className="size-4" /> 챗봇 목록
-      </Link>
-      <h1 className="page-title pb-5">새 챗봇 만들기</h1>
+    <div className="page-form space-y-5">
+      <AdminPageHeader
+        title="새 챗봇 만들기"
+        actions={
+          <Link
+            href="/chatbots"
+            className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary"
+          >
+            <ChevronLeft aria-hidden="true" className="size-4" /> 챗봇 목록
+          </Link>
+        }
+      />
 
       <ChatbotForm
         mode="create"
+        duplicateId={
+          mutation.error instanceof ApiError && mutation.error.status === 409
+            ? mutation.variables?.chatbot_id
+            : undefined
+        }
         isSubmitting={mutation.isPending}
         submitLabel="생성"
         submitPendingLabel="생성 중..."
         onCancel={() => router.push("/chatbots")}
         cancelLabel="취소"
-        onSubmit={(values) => mutation.mutateAsync(values)}
+        onSubmit={(values) => mutation.mutateAsync(values).catch(() => undefined)}
       />
     </div>
   );

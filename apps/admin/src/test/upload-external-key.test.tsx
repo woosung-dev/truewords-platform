@@ -43,6 +43,7 @@ describe("업로드 화면 외부 Gemini 키", () => {
   it("키 형식이 맞아야 업로드할 수 있고, 키를 각 업로드 요청에 싣는다", async () => {
     uploadFile.mockResolvedValue({ predicted_outcome: "new" });
     setup();
+    fireEvent.click(screen.getByText("업로드 옵션"));
     fireEvent.click(screen.getByLabelText(/다른 Gemini 키로 임베딩/));
     const uploadAll = screen.getByRole("button", { name: /전체 업로드/ });
     expect(uploadAll).toBeDisabled();
@@ -58,11 +59,16 @@ describe("업로드 화면 외부 Gemini 키", () => {
     const message = "Google이 이 키를 거절했습니다.";
     uploadFile.mockResolvedValueOnce({ predicted_outcome: "new" }).mockRejectedValue(new ApiError(422, message));
     setup();
+    const options = screen.getByText("업로드 옵션");
+    fireEvent.click(options);
     fireEvent.click(screen.getByLabelText(/다른 Gemini 키로 임베딩/));
     fireEvent.change(screen.getByLabelText("Gemini API 키"), { target: { value: VALID_KEY } });
+    fireEvent.click(options);
+    expect(options.closest("details")).not.toHaveAttribute("open");
     fireEvent.click(screen.getByRole("button", { name: /전체 업로드/ }));
 
     expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(options.closest("details")).toHaveAttribute("open");
     expect(uploadFile).toHaveBeenCalledTimes(2);
     expect(screen.getByText("대기 2")).toBeInTheDocument();
   });

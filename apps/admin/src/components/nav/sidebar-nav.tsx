@@ -1,9 +1,9 @@
-import { ChevronDown, Star } from "lucide-react";
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { findActiveNavItem, NAV_GROUPS, NAV_ITEMS, type NavItem, navItemByHref } from "./nav-items";
+import { DASHBOARD_ITEM, findActiveNavItem, NAV_GROUPS, NAV_ITEMS, type NavItem, navItemByHref } from "./nav-items";
 import { useNavPrefs } from "./nav-prefs";
 
 // 메뉴 링크와 보조 버튼은 동일한 키보드 포커스 표시를 쓴다.
@@ -40,14 +40,18 @@ function NavRow({
         // 즐겨찾기에도 같은 메뉴가 보이지만 현재 페이지 표시는 그룹 안 원래 항목 하나에만 준다
         aria-current={active && !inFavorites ? "page" : undefined}
         className={cn(
-          "flex min-w-0 flex-1 items-center max-md:min-h-11 gap-3 rounded-md py-2 pl-3 pr-1 text-sm transition-colors",
+          "flex min-h-8 min-w-0 flex-1 items-center gap-2.5 rounded-md py-1 pl-2.5 pr-1 text-sm font-medium transition-colors max-md:min-h-11",
           SIDEBAR_FOCUS,
           active
             ? "font-semibold text-sidebar-accent-foreground"
-            : "text-sidebar-foreground hover:text-sidebar-foreground",
+            : "text-muted-foreground hover:text-sidebar-accent-foreground",
         )}
       >
-        <Icon aria-hidden="true" className={cn("size-4 shrink-0", active && "text-sidebar-primary")} />
+        <Icon
+          aria-hidden="true"
+          strokeWidth={1.7}
+          className={cn("size-[17px] shrink-0", active && "text-sidebar-primary")}
+        />
         <span className="truncate">{item.label}</span>
       </Link>
       {/* 별은 링크 밖 형제 버튼: 링크 이름에 섞이지 않고 키보드·터치로 바로 누른다 */}
@@ -93,16 +97,16 @@ function SectionHead({
         if (!current) onToggle();
       }}
       className={cn(
-        "flex w-full items-center gap-1.5 max-md:min-h-11 rounded-md px-2 py-1.5 text-xs font-semibold text-muted-foreground transition-colors",
+        "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors max-md:min-h-11",
         SIDEBAR_FOCUS,
         current ? "cursor-default" : "hover:bg-sidebar-accent hover:text-sidebar-foreground",
       )}
     >
+      {label}
       <ChevronDown
         aria-hidden="true"
-        className={cn("size-3.5 shrink-0 transition-transform motion-reduce:transition-none", !open && "-rotate-90")}
+        className={cn("size-3 shrink-0 transition-transform motion-reduce:transition-none", !open && "-rotate-90")}
       />
-      {label}
     </button>
   );
 }
@@ -129,24 +133,19 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex justify-end px-3 pt-3">
-        <button
-          type="button"
-          onClick={() => setAllCollapsed(ALL_SECTION_IDS, !allCollapsed)}
-          className={cn(
-            "rounded-md px-2 py-1 max-md:min-h-11 text-xs text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
-            SIDEBAR_FOCUS,
-          )}
-        >
-          {allCollapsed ? "전체 펼치기" : "전체 접기"}
-        </button>
-      </div>
-
       <nav
         ref={navRef}
         aria-label="관리자 메뉴"
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-4 pt-1 [scrollbar-color:var(--sidebar-border)_transparent] [scrollbar-width:thin]"
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3 [scrollbar-color:var(--sidebar-border)_transparent] [scrollbar-width:thin]"
       >
+        <ul>
+          <NavRow
+            item={DASHBOARD_ITEM}
+            active={active === DASHBOARD_ITEM}
+            inFavorites={false}
+            onNavigate={onNavigate}
+          />
+        </ul>
         {favoriteItems.length > 0 && (
           <div>
             <SectionHead
@@ -193,6 +192,23 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           );
         })}
       </nav>
+      <div className="border-t border-sidebar-border px-3 pt-2">
+        <button
+          type="button"
+          onClick={() => setAllCollapsed(ALL_SECTION_IDS, !allCollapsed)}
+          className={cn(
+            "flex min-h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted max-md:min-h-11",
+            SIDEBAR_FOCUS,
+          )}
+        >
+          {allCollapsed ? (
+            <ChevronsUpDown className="size-4" aria-hidden="true" />
+          ) : (
+            <ChevronsDownUp className="size-4" aria-hidden="true" />
+          )}
+          {allCollapsed ? "전체 펼치기" : "전체 접기"}
+        </button>
+      </div>
     </div>
   );
 }

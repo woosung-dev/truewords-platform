@@ -36,6 +36,59 @@
   text-underline-offset: 3px;
   color: var(--primary);
 }
+.summary-workspace-header {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  padding-block: 6px;
+  background: var(--admin-bg, var(--background));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px 8px;
+}
+.summary-workspace > form {
+  margin-top: 16px;
+}
+.summary-workspace :is(input, textarea, button, select, summary, [contenteditable], #summary-settings) {
+  scroll-margin-block-start: calc(var(--summary-action-height, 60px) + 12px);
+}
+.summary-workspace #summary-body {
+  scroll-margin-block-start: calc(var(--summary-action-height, 60px) + 6rem);
+}
+.summary-workspace .summary-rich-editor .tiptap-toolbar[data-variant="fixed"] {
+  position: sticky;
+  top: var(--summary-action-height, 60px);
+}
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.summary-actions:has(.summary-save-feedback) {
+  max-width: 24rem;
+}
+.summary-save-feedback {
+  flex-basis: 100%;
+}
+.summary-save-feedback p,
+#summary-source-feedback p {
+  margin: 0;
+}
+.summary-actions nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 9px;
+  border-radius: 6px;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.summary-actions nav a:focus-visible {
+  outline: 2px solid var(--ring);
+}
 .summary-editor-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
@@ -128,14 +181,6 @@
 }
 
 /* D 편집 화면: 글을 쓰는 캔버스와 공개 설정을 분리한다. */
-.summary-d-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: end;
-  gap: 20px;
-  margin-bottom: 24px;
-}
 .summary-d-grid {
   grid-template-columns: minmax(0, 1fr) 250px;
   gap: 24px;
@@ -143,26 +188,30 @@
 }
 .summary-d-document {
   min-width: 0;
-  padding-inline-end: 28px;
-  border-inline-end: 1px solid var(--border);
+  padding: clamp(16px, 2.5vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
 }
 .summary-source-chip {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 30px;
-  padding: 16px 18px;
-  border-inline-start: 2px solid var(--primary);
-  background: var(--muted);
-  font-size: 13px;
-  line-height: 1.7;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 1.6;
 }
-.summary-source-chip > div {
+.summary-source-chip > div:first-child {
+  flex: 1 1 10rem;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
-.summary-source-chip button {
-  flex-shrink: 0;
+#summary-source-feedback {
+  flex-basis: 100%;
 }
 .summary-d-title {
   display: block;
@@ -174,7 +223,7 @@
   font-size: 30px;
   font-weight: 700;
   line-height: 1.4;
-  min-height: 1.4em;
+  min-height: max(44px, 1.4em);
   field-sizing: content;
   resize: none;
   overflow: hidden;
@@ -218,18 +267,20 @@
   outline-offset: 3px;
 }
 .summary-d-cards {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  padding: 18px 0 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 20px;
+  padding-block: 16px 0;
 }
 .summary-d-card {
-  position: relative;
-  flex: 0 0 180px;
+  display: grid;
+  align-content: start;
+  justify-items: start;
   min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 7px;
+  gap: 10px;
+}
+.summary-d-card .summary-field {
+  width: 100%;
 }
 .summary-d-card img {
   display: block;
@@ -237,38 +288,13 @@
   aspect-ratio: 3 / 2;
   object-fit: cover;
 }
-.summary-d-card textarea,
-.summary-d-card input {
-  width: calc(100% - 16px);
-  margin: 8px;
-  padding: 7px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  font-size: 12px;
-  line-height: 1.7;
-  background: var(--background);
-}
-.summary-d-card input {
-  margin-top: 0;
-}
-.summary-d-card > div {
-  padding: 0 5px 5px;
-}
-.summary-d-empty {
-  margin: 18px 0 0;
-  padding: 24px;
-  border: 1px dashed var(--border);
-  border-radius: 8px;
-  font-size: 13px;
-  color: var(--muted-foreground);
-  text-align: center;
-}
 .summary-d-settings {
   position: sticky;
-  top: 24px;
+  top: calc(var(--summary-action-height, 60px) + 12px);
   padding: 16px;
-  border-top: 2px solid var(--primary);
-  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
   min-width: 0;
   scroll-margin-top: 16px;
 }
@@ -420,12 +446,24 @@
   margin-bottom: 8px;
 }
 @media (max-width: 1279px) {
+  .summary-workspace-header {
+    display: contents;
+  }
+  .summary-workspace-header > header {
+    margin-bottom: 12px;
+  }
+  .summary-actions,
+  .summary-actions:has(.summary-save-feedback) {
+    position: sticky;
+    z-index: 20;
+    top: 0;
+    max-width: none;
+    padding-block: 6px;
+    border-block: 1px solid var(--border);
+    background: var(--admin-bg, var(--background));
+  }
   .summary-d-grid {
     display: block;
-  }
-  .summary-d-document {
-    padding-inline-end: 0;
-    border-inline-end: 0;
   }
   .summary-d-settings {
     position: static;
@@ -434,34 +472,17 @@
   }
 }
 @media (max-width: 760px) {
-  .summary-d-heading {
-    align-items: start;
-    flex-direction: column;
-    gap: 12px;
-    margin-bottom: 20px;
-  }
   .summary-d-title {
     font-size: 26px;
   }
-  .summary-d-lead {
-    font-size: 15px;
-  }
-  .summary-source-chip {
-    padding: 13px;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-bottom: 24px;
+  .summary-textarea,
+  .summary-field select,
+  .summary-d-card input {
+    font-size: 16px;
   }
   .summary-d-carousel {
     margin: 20px 0;
     padding: 20px 0;
-  }
-  .summary-d-card {
-    flex-basis: 175px;
-  }
-  .summary-d-card button {
-    min-height: 44px;
-    min-width: 40px;
   }
   .summary-media-library {
     grid-template-columns: repeat(2, minmax(0, 1fr));

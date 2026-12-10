@@ -47,9 +47,9 @@ export const listIcons = {
 };
 
 export const listLabels: Record<ListType, string> = {
-  bulletList: "Bullet List",
-  orderedList: "Ordered List",
-  taskList: "Task List",
+  bulletList: "글머리 기호 목록",
+  orderedList: "번호 목록",
+  taskList: "할 일 목록",
 };
 
 export const LIST_SHORTCUT_KEYS: Record<ListType, string> = {

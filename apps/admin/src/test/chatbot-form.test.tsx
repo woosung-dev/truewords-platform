@@ -28,6 +28,19 @@ describe("ChatbotForm", () => {
     expect(screen.getByLabelText(/챗봇 ID/)).toBeInTheDocument();
   });
 
+  it("중복 ID로 돌아오면 입력란에 초점을 맞추고 변경한 ID에는 오류를 남기지 않는다", () => {
+    const { rerender } = render(<ChatbotForm mode="create" {...baseProps} />);
+    const id = screen.getByLabelText(/챗봇 ID/);
+    fireEvent.change(id, { target: { value: "taken" } });
+    rerender(<ChatbotForm mode="create" {...baseProps} duplicateId="taken" />);
+    expect(id).toHaveFocus();
+    expect(id).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent("이미 사용 중인 챗봇 ID");
+    fireEvent.change(id, { target: { value: "other" } });
+    expect(id).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("edit 모드에서 챗봇 ID 필드가 렌더되지 않는다", () => {
     render(<ChatbotForm mode="edit" {...baseProps} />);
     expect(screen.queryByLabelText(/챗봇 ID/)).not.toBeInTheDocument();

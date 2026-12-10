@@ -40,10 +40,10 @@ async function login(page: Page) {
 test.describe("관리자 로그인", () => {
   test("로그인 페이지가 렌더링된다", async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByText("관리자 로그인")).toBeVisible();
-    await expect(page.getByText("관리자 계정으로 로그인하세요")).toBeVisible();
-    await expect(page.locator("#email")).toBeVisible();
-    await expect(page.locator("#password")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "관리자 로그인", level: 1 })).toBeVisible();
+    await expect(page.getByLabel("이메일", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("비밀번호", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "로그인", exact: true })).toBeVisible();
   });
 
   test("잘못된 비밀번호로 로그인 실패", async ({ page }) => {
@@ -64,6 +64,8 @@ test.describe("관리자 로그인", () => {
   test("올바른 계정으로 로그인 성공 → 오늘 운영 이동", async ({ page }) => {
     await login(page);
     await expect(page.getByRole("heading", { name: "오늘 운영", level: 1 })).toBeVisible();
+    await expect(page).toHaveTitle("오늘 운영 | TrueWords 관리자");
+    await expect(page.locator("head > title")).toHaveCount(1);
   });
 });
 

@@ -12,22 +12,17 @@ const TABS = [
   { value: "library", label: "보관함" },
 ] as const;
 
-export function AiDailyList() {
+export function AiDailyList({ initialDate }: { initialDate?: string }) {
   const today = kstTodayIso();
   return (
     <div className="page-wide space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="page-title">AI 훈독</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            천성경 말씀으로 만든 글을 날짜별로 편성합니다. 같은 글을 여러 날에 사용할 수 있어요.
-          </p>
-        </div>
+        <h1 className="page-title">AI 훈독 제작·편성</h1>
         <div className="flex gap-2">
           <Link href="/hoondok/ai-daily/batch" className={buttonVariants({ variant: "ghost" })}>
             여러 개 만들기
           </Link>
-          <Link href="/hoondok/ai-daily/new" className={buttonVariants({ variant: "outline" })}>
+          <Link href="/hoondok/ai-daily/new" className={buttonVariants()}>
             새 콘텐츠 만들기
           </Link>
         </div>
@@ -45,7 +40,7 @@ export function AiDailyList() {
           ))}
         </Tabs.List>
         <Tabs.Panel value="calendar">
-          <AiDailyCalendar today={today} />
+          <AiDailyCalendar today={today} initialDate={initialDate} />
         </Tabs.Panel>
         <Tabs.Panel value="library">
           <AiDailyLibrary today={today} />

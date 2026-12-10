@@ -88,8 +88,8 @@ export function ListDropdownMenu({
           tabIndex={-1}
           disabled={!canToggle}
           data-disabled={!canToggle}
-          aria-label="List options"
-          tooltip="List"
+          aria-label="목록 서식"
+          tooltip="목록 서식"
           {...props}
         >
           <Icon className="tiptap-button-icon" />

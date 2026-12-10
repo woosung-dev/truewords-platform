@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { summariesAPI, type SummaryTocItem, type SummaryWork } from "./api";
 import { Field, message, normalizeStatus, STATUS, STATUS_TONE, type Status } from "./shared";
@@ -13,12 +14,9 @@ import "./summaries.css";
 const STATUS_ORDER: (Status | "none")[] = ["published", "review", "draft", "withdrawn", "none"];
 
 // 경전별 목차 모양. 천성경은 편 › 장 › 절, 평화경은 편 › 연설문(제4편 14 만 장까지).
-const WORKS: Record<
-  SummaryWork,
-  { title: string; size: number; sizeLabel: string; unit: string; count: string; here: string }
-> = {
-  cheonseong: { title: "천성경", size: 199, sizeLabel: "절", unit: "말씀", count: "절", here: "이 절" },
-  pyeonghwa: { title: "평화경", size: 182, sizeLabel: "개 연설문·장", unit: "문단", count: "개", here: "이 연설문" },
+const WORKS: Record<SummaryWork, { title: string; unit: string; count: string; here: string }> = {
+  cheonseong: { title: "천성경", unit: "말씀", count: "절", here: "이 절" },
+  pyeonghwa: { title: "평화경", unit: "문단", count: "개", here: "이 연설문" },
 };
 type TocGroup = { title: string; noun: string; rows: SummaryTocItem[] };
 
@@ -77,63 +75,85 @@ export function SummaryList() {
   }
   return (
     <div className="page-wide space-y-6">
-      <header>
-        <h1 className="page-title">{meta.title} AI 요약 발행 관리</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {meta.title} {all.length || meta.size}
-          {meta.sizeLabel}의 AI 요약 상태를 보고, 검수·공개·내리기를 관리합니다.
-        </p>
-      </header>
-      <div role="group" aria-label="경전" className="flex flex-wrap gap-1.5">
-        {(Object.keys(WORKS) as SummaryWork[]).map((key) => (
-          <Button
-            key={key}
-            size="sm"
-            variant={work === key ? "default" : "outline"}
-            aria-pressed={work === key}
-            onClick={() => changeWork(key)}
-          >
-            {WORKS[key].title}
-          </Button>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-end gap-4">
-        <Field label="상태">
-          <NativeSelect value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">전체 상태</option>
-            {(Object.keys(STATUS) as (keyof typeof STATUS)[]).map((key) => (
-              <option key={key} value={key}>
-                {STATUS[key]} ({counts[key] ?? 0})
-              </option>
+      <AdminPageHeader
+        title={`${meta.title} AI 요약 발행 관리`}
+        actions={
+          <Link href="/hoondok/summaries/new" className={buttonVariants()}>
+            새 요약 작성
+          </Link>
+        }
+      />
+      <div className="min-w-0 rounded-lg border bg-card">
+        <div className="flex flex-wrap items-end justify-between gap-3 px-4 py-3">
+          <fieldset aria-label="경전" className="flex flex-wrap gap-1 self-center rounded-md bg-muted p-1">
+            {(Object.keys(WORKS) as SummaryWork[]).map((key) => (
+              <Button
+                key={key}
+                size="sm"
+                className={work === key ? "bg-card shadow-xs" : undefined}
+                variant="ghost"
+                aria-pressed={work === key}
+                onClick={() => changeWork(key)}
+              >
+                {WORKS[key].title}
+              </Button>
             ))}
-          </NativeSelect>
-        </Field>
-        <Field label="편">
-          <NativeSelect value={pyeon} onChange={(e) => setPyeon(e.target.value)}>
-            <option value="">전체 편</option>
-            {pyeonOptions.map((item) => (
-              <option key={item.no} value={item.no}>
-                제{item.no}편 {item.title}
-              </option>
+          </fieldset>
+          <div className="flex max-w-full flex-wrap items-end gap-3">
+            <Field label="상태">
+              <NativeSelect value={status} onChange={(e) => setStatus(e.target.value)}>
+                <option value="">전체 상태</option>
+                {(Object.keys(STATUS) as (keyof typeof STATUS)[]).map((key) => (
+                  <option key={key} value={key}>
+                    {STATUS[key]} ({counts[key] ?? 0})
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field label="편">
+              <NativeSelect value={pyeon} onChange={(e) => setPyeon(e.target.value)}>
+                <option value="">전체 편</option>
+                {pyeonOptions.map((item) => (
+                  <option key={item.no} value={item.no}>
+                    제{item.no}편 {item.title}
+                  </option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <p className="pb-2 text-sm text-muted-foreground" aria-live="polite">
+              {query.isSuccess ? `${rows.length}${meta.count} 표시` : "—"}
+            </p>
+          </div>
+        </div>
+        {all.length > 0 && (
+          <dl className="flex flex-wrap gap-x-5 gap-y-2 border-t px-4 py-3 text-sm" aria-label="상태별 개수">
+            {STATUS_ORDER.map((key) => (
+              <div key={key} className="flex items-center gap-2">
+                <dt>
+                  <StatusBadge tone={STATUS_TONE[key]}>{STATUS[key]}</StatusBadge>
+                </dt>
+                <dd className="font-medium tabular-nums">{counts[key] ?? 0}</dd>
+              </div>
             ))}
-          </NativeSelect>
-        </Field>
-        <p className="pb-2 text-sm text-muted-foreground" aria-live="polite">
-          {rows.length}
-          {meta.count} 표시
-        </p>
+          </dl>
+        )}
       </div>
-      {all.length > 0 && (
-        <dl className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="상태별 개수">
-          {STATUS_ORDER.map((key) => (
-            <div key={key} className="flex items-center gap-2">
-              <dt>
-                <StatusBadge tone={STATUS_TONE[key]}>{STATUS[key]}</StatusBadge>
-              </dt>
-              <dd className="font-medium tabular-nums">{counts[key] ?? 0}</dd>
-            </div>
-          ))}
-        </dl>
+      {query.isSuccess && rows.length === 0 && (
+        <div className="space-y-3 rounded-lg border bg-card p-6 text-sm">
+          <p>{all.length ? "조건에 맞는 요약이 없습니다." : "이 경전에 등록된 목차가 없습니다."}</p>
+          {(status || pyeon) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setStatus("");
+                setPyeon("");
+              }}
+            >
+              필터 초기화
+            </Button>
+          )}
+        </div>
       )}
       {query.isPending && <p role="status">발행 목록을 불러오고 있어요.</p>}
       {query.isError && (

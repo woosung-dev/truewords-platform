@@ -6,6 +6,8 @@ import type { ContentRightInput, ContentRightResponse } from "@truewords/api-cli
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogContent } from "@/components/ui/dialog";
@@ -98,14 +100,16 @@ export default function ContentRightsPage() {
 
   return (
     <div className="page-wide space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">훈독 권리 원장</h1>
-        <Button type="button" onClick={(event) => openForm(event.currentTarget)}>
-          <Plus aria-hidden="true" /> 권리 등록
-        </Button>
-      </div>
+      <AdminPageHeader
+        title="훈독 권리 원장"
+        actions={
+          <Button type="button" onClick={(event) => openForm(event.currentTarget)}>
+            <Plus aria-hidden="true" /> 권리 등록
+          </Button>
+        }
+      />
       <section className="space-y-3">
-        <h2 className="font-semibold">저작물별 현황</h2>
+        <h2 className="text-lg font-semibold">저작물별 현황</h2>
         <SeriesSummary query={summaryQuery} onBulk={setBulkTarget} />
       </section>
       {bulkTarget ? (
@@ -267,10 +271,13 @@ export default function ContentRightsPage() {
           {message}
         </p>
       ) : null}
-      <section aria-labelledby="rights-list-heading" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <section aria-labelledby="rights-list-heading" className="min-w-0 overflow-hidden rounded-lg border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
           <h2 id="rights-list-heading" className="font-semibold">
-            권리 기록
+            권리 기록{" "}
+            {query.isSuccess && (
+              <span className="ml-1.5 text-sm font-normal text-muted-foreground">{visibleRights.length}건</span>
+            )}
           </h2>
           {query.data && query.data.length > 0 && (
             <div className="flex min-w-0 items-center gap-2">
@@ -294,35 +301,55 @@ export default function ContentRightsPage() {
           )}
         </div>
         {query.isPending ? (
-          <p role="status">권리 목록을 불러오는 중입니다.</p>
+          <p role="status" className="p-4">
+            권리 목록을 불러오는 중입니다.
+          </p>
         ) : query.isError ? (
-          <div role="alert">
+          <div role="alert" className="space-y-3 p-4">
             <p>목록을 불러오지 못했습니다.</p>
             <Button variant="outline" onClick={() => query.refetch()}>
               다시 시도
             </Button>
           </div>
         ) : query.data.length === 0 ? (
-          <p className="rounded-xl border border-dashed p-8 text-muted-foreground">
+          <p className="p-6 text-sm text-muted-foreground">
             등록된 권리가 없습니다. 승인 근거를 확인한 저작물을 등록해 주세요.
           </p>
         ) : (
           <>
             {visibleRights.length === 0 ? (
-              <p className="rounded-xl border border-dashed p-8 text-muted-foreground">
-                이 총서에 해당하는 기록이 없습니다.
-              </p>
+              <p className="p-6 text-sm text-muted-foreground">이 총서에 해당하는 기록이 없습니다.</p>
             ) : null}
-            <ul className="divide-y border-y">
+            <ul className="divide-y">
               {visibleRights.map((right) => (
-                <li key={right.id} className="flex items-center justify-between gap-3 py-4">
+                <li
+                  key={right.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] md:items-center"
+                >
                   <div className="min-w-0">
-                    <h3 className="font-medium break-words">{right.work_title}</h3>
-                    <p className="text-sm text-muted-foreground break-all">
-                      {right.volume} · {STATUS_LABEL[right.status ?? "pending"]} ·{" "}
-                      {GRADE_LABEL[right.authority_grade ?? "R"]}
-                      {right.chunk_count != null ? ` · ${right.chunk_count}청크` : ""}
-                    </p>
+                    <h3 className="font-medium">{right.work_title}</h3>
+                    {(right.volume !== right.work_title || right.chunk_count != null) && (
+                      <p className="mt-1 break-all text-xs text-muted-foreground">
+                        {[
+                          right.volume !== right.work_title && right.volume,
+                          right.chunk_count != null && `${right.chunk_count}청크`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                  <div className="col-start-1 row-start-2 space-y-1.5 md:col-start-2 md:row-start-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge
+                        tone={
+                          right.status === "allowed" ? "success" : right.status === "withdrawn" ? "danger" : "warning"
+                        }
+                      >
+                        {STATUS_LABEL[right.status ?? "pending"]}
+                      </StatusBadge>
+                      <span className="text-xs text-muted-foreground">{GRADE_LABEL[right.authority_grade ?? "R"]}</span>
+                    </div>
                     <p className="text-sm">
                       {SCOPES.filter(([key]) => right[key])
                         .map(([, label]) => label)

@@ -5,8 +5,9 @@ import type { AdminUserResponse } from "@truewords/api-client-ts/types";
 import { Ban, CheckCircle2, Loader2, UserCheck, UserPlus, UserX, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin-page-header";
 import { QueryErrorNotice } from "@/components/query-error-notice";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -138,29 +139,31 @@ export default function SettingsPage() {
 
   return (
     <div className="page-wide space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="page-title">설정</h1>
-        <Button
-          type="button"
-          ref={createButtonRef}
-          variant={showCreate ? "outline" : "default"}
-          aria-controls="admin-create-form"
-          aria-expanded={showCreate}
-          disabled={createMutation.isPending}
-          onClick={() => setShowCreate(!showCreate)}
-        >
-          {showCreate ? <X aria-hidden="true" /> : <UserPlus aria-hidden="true" />}
-          {showCreate ? "입력 접기" : "새 관리자 추가"}
-        </Button>
-      </div>
+      <AdminPageHeader
+        title="관리자 계정"
+        actions={
+          <Button
+            type="button"
+            ref={createButtonRef}
+            variant={showCreate ? "outline" : "default"}
+            aria-controls="admin-create-form"
+            aria-expanded={showCreate}
+            disabled={createMutation.isPending}
+            onClick={() => setShowCreate(!showCreate)}
+          >
+            {showCreate ? <X aria-hidden="true" /> : <UserPlus aria-hidden="true" />}
+            {showCreate ? "입력 접기" : "새 관리자 추가"}
+          </Button>
+        }
+      />
 
       <div id="admin-create-form" hidden={!showCreate}>
         <form
           onSubmit={handleSubmit}
           aria-labelledby="admin-create-heading"
-          className="space-y-4 border-y bg-muted/40 px-4 py-5 sm:px-5"
+          className="space-y-4 rounded-lg border bg-card px-4 py-5 sm:px-5"
         >
-          <h2 id="admin-create-heading" className="font-semibold">
+          <h2 id="admin-create-heading" className="text-lg font-semibold tracking-tight">
             관리자 계정 생성
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -172,6 +175,7 @@ export default function SettingsPage() {
                 id="admin-email"
                 ref={emailRef}
                 type="email"
+                autoComplete="off"
                 value={email}
                 readOnly={createMutation.isPending}
                 aria-invalid={emailTaken || undefined}
@@ -197,6 +201,7 @@ export default function SettingsPage() {
               <Input
                 id="admin-password"
                 type="password"
+                autoComplete="new-password"
                 readOnly={createMutation.isPending}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -213,6 +218,7 @@ export default function SettingsPage() {
                 id="admin-confirm"
                 ref={confirmationRef}
                 type="password"
+                autoComplete="new-password"
                 readOnly={createMutation.isPending}
                 aria-invalid={passwordMismatch || undefined}
                 aria-describedby={passwordMismatch ? "admin-confirm-error" : undefined}
@@ -242,15 +248,18 @@ export default function SettingsPage() {
       </div>
 
       {/* 관리자 계정 목록 */}
-      <section aria-labelledby="admin-list-heading" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="admin-list-heading" className="font-semibold">
+      <section aria-labelledby="admin-list-heading" className="overflow-hidden rounded-lg border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+          <h2 id="admin-list-heading" className="text-lg font-semibold tracking-tight">
             관리자 계정 목록
           </h2>
 
           {/* 상태 필터 — 비활성 계정이 다수일 때 활성 계정을 바로 찾기 위함 */}
           {admins && admins.length > 0 && (
-            <fieldset aria-label="상태로 목록 필터" className="flex flex-wrap items-center gap-1">
+            <fieldset
+              aria-label="상태로 목록 필터"
+              className="flex flex-wrap items-center gap-1 rounded-md bg-muted p-1"
+            >
               {FILTERS.map((f) => {
                 const selected = statusFilter === f.key;
                 return (
@@ -259,12 +268,12 @@ export default function SettingsPage() {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setStatusFilter(f.key)}
-                    className={`min-h-11 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
-                      selected ? "bg-secondary text-primary" : "text-muted-foreground hover:text-foreground"
+                    className={`min-h-8 max-md:min-h-11 rounded-sm px-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                      selected ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     {f.label}
-                    <span className="ml-1 tabular-nums opacity-70">{counts[f.key]}</span>
+                    <span className="ml-1 tabular-nums">{counts[f.key]}</span>
                   </button>
                 );
               })}
@@ -289,7 +298,7 @@ export default function SettingsPage() {
           />
         )}
         {isError && admins === undefined ? null : isLoading ? (
-          <div className="space-y-2">
+          <div className="space-y-2 p-4">
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} className="h-10 w-full" />
             ))}
@@ -305,9 +314,9 @@ export default function SettingsPage() {
             </Button>
           </div>
         ) : (
-          <Table>
+          <Table className="[&_th]:px-4 [&_td]:px-4 max-sm:[&_th]:px-3 max-sm:[&_td]:px-3">
             <TableHeader>
-              <TableRow className="border-t bg-muted/60 hover:bg-muted/60">
+              <TableRow className="bg-muted/60 hover:bg-muted/60">
                 <TableHead className="font-semibold text-foreground">이메일</TableHead>
                 <TableHead className="hidden md:table-cell font-semibold text-foreground">역할</TableHead>
                 <TableHead className="hidden sm:table-cell font-semibold text-foreground">상태</TableHead>
@@ -328,7 +337,7 @@ export default function SettingsPage() {
                         상태: {admin.is_active ? "활성" : "비활성"}
                       </span>
                       <details className="md:hidden">
-                        <summary className="cursor-pointer py-3 text-xs font-normal text-primary underline underline-offset-4">
+                        <summary className="min-h-11 content-center cursor-pointer py-3 text-xs font-normal text-primary underline underline-offset-4">
                           계정 정보
                         </summary>
                         <p className="text-xs font-normal text-muted-foreground whitespace-normal">
@@ -337,11 +346,7 @@ export default function SettingsPage() {
                           생성: {new Date(admin.created_at).toLocaleString("ko-KR")}
                         </p>
                       </details>
-                      {isSelf && (
-                        <Badge className="ml-2 bg-secondary text-muted-foreground hover:bg-secondary border border-border">
-                          본인
-                        </Badge>
-                      )}
+                      {isSelf && <StatusBadge className="ml-2">본인</StatusBadge>}
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <span className="text-sm text-muted-foreground">{admin.role.toLowerCase()}</span>
@@ -349,15 +354,15 @@ export default function SettingsPage() {
                     <TableCell className="hidden sm:table-cell">
                       {/* color-not-only — 아이콘 + 텍스트로 색 없이도 상태 구분 */}
                       {admin.is_active ? (
-                        <Badge className="gap-1 bg-success-soft text-success hover:bg-success-soft border border-success-border">
+                        <StatusBadge tone="success" className="gap-1">
                           <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                           활성
-                        </Badge>
+                        </StatusBadge>
                       ) : (
-                        <Badge className="gap-1 bg-secondary text-muted-foreground hover:bg-secondary border border-border">
+                        <StatusBadge className="gap-1">
                           <Ban className="w-3 h-3" aria-hidden="true" />
                           비활성
-                        </Badge>
+                        </StatusBadge>
                       )}
                     </TableCell>
                     <TableCell className="hidden md:table-cell text-sm text-muted-foreground whitespace-nowrap">
@@ -368,7 +373,7 @@ export default function SettingsPage() {
                         <Button
                           variant="outline"
                           // destructive-emphasis — 표 안이라 solid 대신 테두리/텍스트로 위험을 표시
-                          className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed"
                           disabled={!me || isSelf || isBusy}
                           aria-disabled={!me || isSelf || isBusy}
                           title={isSelf ? "본인 계정은 비활성화할 수 없습니다" : `${admin.email} 비활성화`}

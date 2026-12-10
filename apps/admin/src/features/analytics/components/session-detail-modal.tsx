@@ -122,8 +122,8 @@ export default function SessionDetailModal({ open, onOpenChange, sessionId }: Pr
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-3xl">
-        <div className="flex items-start justify-between border-b px-6 py-4 gap-3">
+      <DialogContent className="max-h-[85dvh] max-w-3xl max-md:h-dvh max-md:max-h-dvh max-md:w-full max-md:rounded-none">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b px-4 py-4 sm:px-6">
           <div className="min-w-0 flex-1">
             <Dialog.Title className="text-base font-semibold">대화 상세 기록</Dialog.Title>
             <Dialog.Description className="text-xs text-muted-foreground mt-1">
@@ -131,7 +131,9 @@ export default function SessionDetailModal({ open, onOpenChange, sessionId }: Pr
                 ? `${data.chatbot_name ?? "(봇 미지정)"} · 시작 ${formatDateTime(
                     data.started_at,
                   )} · 메시지 ${(data.messages ?? []).length}건`
-                : "불러오는 중..."}
+                : isError
+                  ? "대화 상세 조회 실패"
+                  : "불러오는 중..."}
             </Dialog.Description>
             {/* 레드팀 시연 — 게이트로 입력된 참여자. 익명 세션은 미표시. */}
             {data?.participant_name && (
@@ -149,7 +151,7 @@ export default function SessionDetailModal({ open, onOpenChange, sessionId }: Pr
           </Dialog.Close>
         </div>
 
-        <div className="overflow-y-auto px-6 py-4 space-y-3">
+        <div className="min-h-0 space-y-3 overflow-y-auto px-4 py-4 sm:px-6">
           {isLoading && (
             <div className="space-y-3">
               {[0, 1, 2].map((i) => (

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin-page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { loadErrorMessage, mutationErrorMessage } from "@/features/hoondok/api-errors";
@@ -88,21 +89,24 @@ export function AiDailyEditor({ id }: { id: string }) {
 
   return (
     <div className="page-wide space-y-6">
-      <header className="space-y-2">
-        <Link href="/hoondok/ai-daily" className="text-sm text-muted-foreground hover:underline">
-          ← AI 훈독 콘텐츠
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="page-title">{form?.title || item.title || "AI 훈독 콘텐츠"}</h1>
+      <AdminPageHeader
+        title={form?.title || item.title || "AI 훈독 콘텐츠"}
+        description={item.location_label}
+        actions={
+          <Link href="/hoondok/ai-daily" className={buttonVariants({ variant: "outline" })}>
+            편성 달력
+          </Link>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+          <span>AI가 만든 글 · 공식 해설·기도문 아님</span> ·{" "}
+          <span>
+            {sourceLabel(item.model)}
+            {item.generation_seconds != null && ` · 생성 ${Math.round(item.generation_seconds)}초`}
+          </span>
         </div>
-        <p className="text-sm text-muted-foreground">{item.location_label}</p>
-        <p className="text-xs text-muted-foreground">
-          <span>AI가 만든 글 · 공식 해설·기도문 아님</span> · <span>{sourceLabel(item.model)}</span>
-          {item.generation_seconds != null && ` · 생성 ${Math.round(item.generation_seconds)}초`}
-        </p>
-      </header>
-
+      </AdminPageHeader>
       {item.status === "generating" && (
         <p role="status" className="rounded-xl border bg-info-soft p-4 text-sm">
           AI가 글을 만들고 있어요. 보통 1–2분 걸리며, 이 화면은 5초마다 상태를 확인해요.
@@ -124,18 +128,22 @@ export function AiDailyEditor({ id }: { id: string }) {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <SourcePanel
           from={item.paragraph_from}
           to={item.paragraph_to}
           paragraphs={item.source_paragraphs}
-          className="self-start lg:sticky lg:top-4"
+          compact
+          className="self-start xl:sticky xl:top-4"
         />
 
         <div className="space-y-4">
           {form ? (
-            <section aria-labelledby="draft-edit-heading" className="space-y-5">
-              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-background py-2">
+            <section
+              aria-labelledby="draft-edit-heading"
+              className="space-y-5 rounded-lg border bg-card px-4 pb-4 sm:px-5"
+            >
+              <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-card py-3">
                 <h2 id="draft-edit-heading" className="mr-auto text-lg font-semibold">
                   내용 편집
                 </h2>

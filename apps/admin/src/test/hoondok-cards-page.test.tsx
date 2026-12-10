@@ -76,7 +76,8 @@ describe("오늘의 책갈피 카드 풀", () => {
     expect(link.getAttribute("href")).toMatch(/^http:\/\/localhost:3000\/words\/.+\?chunk_id=chunk-1$/);
     const today = screen.getByRole("region", { name: "오늘 나가는 카드" });
     expect(await within(today).findByText("활성 카드 본문")).toBeInTheDocument();
-    expect(screen.getByText("총 120장 · 1 / 3쪽")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "카드 목록 120장" })).toBeInTheDocument();
+    expect(screen.getByText("1 / 3쪽")).toBeInTheDocument();
   });
 
   it("상태 필터를 바꾸면 1쪽부터 그 상태로 다시 읽는다", async () => {

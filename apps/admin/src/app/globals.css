@@ -91,57 +91,57 @@
 }
 
 :root {
-  /* 화면·인증·포털이 함께 쓰는 관리자 팔레트 */
-  --background: #fcfcfa;
-  --foreground: #192b29;
+  /* Nexus 일반 관리자 라이트 팔레트. 입력 윤곽과 키보드 포커스는 한 단계 진하게 표시한다. */
+  --background: #ffffff;
+  --foreground: #0a0a0a;
   --card: #ffffff;
-  --card-foreground: var(--foreground);
-  --popover: var(--card);
-  --popover-foreground: var(--foreground);
-  --primary: #086653;
-  --primary-foreground: #ffffff;
-  --secondary: #edf2ef;
-  --secondary-foreground: var(--foreground);
-  --muted: var(--secondary);
-  --muted-foreground: #51635e;
-  --accent: #285b50;
-  --accent-foreground: #ffffff;
-  --destructive: #aa3736;
-  --border: #d9e1dd;
-  --input: #82958d;
-  --ring: var(--primary);
-  --chart-1: var(--primary);
-  --chart-2: #916322;
-  --chart-3: #3c715a;
-  --chart-4: #376281;
-  --chart-5: var(--destructive);
-  --radius: 0.55rem;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --primary: #171717;
+  --primary-foreground: #fafafa;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #6b6b6b;
+  --accent: #f5f5f5;
+  --accent-foreground: #171717;
+  --destructive: #c9000a;
+  --border: #e5e5e5;
+  --input: #8a8a8a;
+  --ring: #737373;
+  --chart-1: #f54a00;
+  --chart-2: #009689;
+  --chart-3: #104e64;
+  --chart-4: #ffb900;
+  --chart-5: #fe9a00;
+  --radius: 0.5rem;
   /* TrueWords 확장 토큰 (Plan A.2) */
   /* Pastoral: 목회 상담 모드 톤 #0E7490 (차분 청록) */
   --tw-pastoral: oklch(0.486 0.105 213);
   --tw-pastoral-fg: oklch(1 0 0);
-  /* Success: 검수 적합 #15803D (forest green) */
-  --tw-success: oklch(0.501 0.152 144);
+  /* 검수 적합 상태 */
+  --tw-success: #047857;
   --tw-success-fg: oklch(1 0 0);
-  /* Subtle: placeholder fg #A89C8A */
-  --tw-fg-subtle: oklch(0.677 0.022 75);
-  /* 입력 placeholder — 입력값(foreground)·보조 글자(muted-fg 7.4:1)보다 옅되 흰 배경 4.8:1 을 지킨다. */
-  --tw-placeholder: oklch(0.55 0.015 250);
+  /* 보조 정보 */
+  --tw-fg-subtle: var(--muted-foreground);
+  /* 입력 도움말은 보조 텍스트 색을 쓴다. */
+  --tw-placeholder: var(--muted-foreground);
   /* 인용의 경계와 입력 윤곽은 같은 대비를 쓴다. */
   --tw-border-strong: var(--input);
   /* Surface muted: 인용 카드 배경 (= secondary) */
   --tw-surface-muted: var(--muted);
   /* === Design Tokens Refactor (PR feat/design-tokens-refactor) === */
-  /* Warning: brass 계 amber. 글자로도 쓰이므로 warning-soft 위 5.1:1, 흰 글자 5.7:1 을 지키는 명도로 둔다. */
-  --tw-warning: oklch(0.52 0.14 65);
+  /* 미편성·처리 대기 경고 */
+  --tw-warning: #92400e;
   --tw-warning-fg: oklch(1 0 0);
-  --tw-warning-soft: oklch(0.965 0.045 85);
-  --tw-warning-border: oklch(0.808 0.08 78);
+  --tw-warning-soft: #fffbeb;
+  --tw-warning-border: #fde68a;
   /* Success/Danger/Info soft fill + border (배지/알림 박스용) */
-  --tw-success-soft: oklch(0.955 0.04 145);
-  --tw-success-border: oklch(0.808 0.06 144);
-  --tw-danger-soft: oklch(0.955 0.03 25);
-  --tw-danger-border: oklch(0.808 0.08 25);
+  --tw-success-soft: #ecfdf5;
+  --tw-success-border: #a7f3d0;
+  --tw-danger-soft: #fff1f2;
+  --tw-danger-border: #fecaca;
   --tw-info: var(--tw-pastoral);
   --tw-info-soft: oklch(0.955 0.03 213);
   --tw-info-border: oklch(0.808 0.06 213);
@@ -155,7 +155,7 @@
   --tw-cat-rose: oklch(0.5 0.11 15);
   /* 페르소나 아이콘 배경 — 따뜻한 베이지 (#F5EDE0) */
   --tw-persona-icon-bg: var(--secondary);
-  --tw-admin-bg: var(--background);
+  --tw-admin-bg: color-mix(in srgb, var(--muted) 20%, var(--background));
   --tw-admin-surface: var(--card);
   --tw-admin-muted: var(--secondary);
   /* Motion 토큰 */
@@ -170,13 +170,13 @@
   --tw-shadow-card-hover: 0 4px 12px oklch(0.18 0.012 50 / 8%), 0 2px 4px oklch(0.18 0.012 50 / 4%);
   --tw-shadow-float: 0 -4px 16px oklch(0.18 0.012 50 / 8%), 0 -1px 2px oklch(0.18 0.012 50 / 4%);
   --tw-shadow-modal: 0 20px 48px oklch(0.18 0.012 50 / 16%), 0 4px 12px oklch(0.18 0.012 50 / 6%);
-  --sidebar: #f1f4f0;
-  --sidebar-foreground: #3c5049;
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: #deebe4;
-  --sidebar-accent-foreground: #16483b;
-  --sidebar-border: #d3ded6;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #0a0a0a;
+  --sidebar-primary: #171717;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #f5f5f5;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #e5e5e5;
   --sidebar-ring: var(--ring);
 }
 
@@ -187,22 +187,22 @@
 }
 
 @utility page-title {
-  font-size: 1.625rem;
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.24;
   text-wrap: balance;
   @media (min-width: 48rem) {
-    font-size: 2rem;
+    font-size: 1.875rem;
   }
 }
 
 /* 관리자 본문 폭 규칙 2종 — 화면마다 제각각이던 max-w 를 통일한다.
-   page-wide: 목록·표·대시보드(1440px 화면에서 사이드바를 빼고 거의 꽉 차는 72rem)
+   page-wide: 목록·표·대시보드의 왼쪽 시작점을 공유한다(최대 80rem).
    page-form: 한 열 입력 폼(42rem). 폼 하단 고정 버튼 바도 이 폭을 따른다. */
 @utility page-wide {
   width: 100%;
-  max-width: 72rem;
+  max-width: 80rem;
 }
 @utility page-form {
   width: 100%;
@@ -218,10 +218,11 @@
     /* 한국어는 어절 단위로 줄바꿈하고, 긴 영문·URL 은 넘치지 않게 끊는다. 표 셀 말줄임(truncate)은 그대로 동작한다. */
     word-break: keep-all;
     overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
   }
   ::selection {
-    background: var(--sidebar-accent);
-    color: var(--sidebar-accent-foreground);
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
   input,
   textarea {

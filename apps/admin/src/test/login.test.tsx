@@ -66,10 +66,11 @@ describe("LoginPage", () => {
     expect(screen.getByRole("button", { name: "로그인" })).toBeInTheDocument();
   });
 
-  it("TrueWords Admin 제목을 표시한다", () => {
+  it("서비스명과 관리자 영역을 표시한다", () => {
     render(<LoginPage />);
 
-    expect(screen.getByText("TrueWords Admin")).toBeInTheDocument();
+    expect(screen.getByText("TrueWords")).toBeInTheDocument();
+    expect(screen.getByText("관리자", { exact: true })).toBeInTheDocument();
   });
 
   it("관리자 계정 로그인 성공 시 /dashboard로 이동한다", async () => {

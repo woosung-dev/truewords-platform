@@ -4,7 +4,15 @@ import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExt
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { searchByLabel } from "./menu-match";
-import { findActiveNavItem, groupLabel, NAV_GROUPS, NAV_ITEMS, type NavItem, navItemByHref } from "./nav-items";
+import {
+  DASHBOARD_ITEM,
+  findActiveNavItem,
+  groupLabel,
+  NAV_GROUPS,
+  NAV_ITEMS,
+  type NavItem,
+  navItemByHref,
+} from "./nav-items";
 import { useNavPrefs } from "./nav-prefs";
 
 const noopSubscribe = () => () => {};
@@ -15,7 +23,10 @@ interface Section {
 }
 
 function groupedSections(): Section[] {
-  return NAV_GROUPS.map((g) => ({ title: g.label, items: NAV_ITEMS.filter((item) => item.group === g.id) }));
+  return [
+    { items: [DASHBOARD_ITEM] },
+    ...NAV_GROUPS.map((g) => ({ title: g.label, items: NAV_ITEMS.filter((item) => item.group === g.id) })),
+  ];
 }
 
 function toItems(hrefs: string[]): NavItem[] {
@@ -183,7 +194,7 @@ export function MenuSearch() {
         }}
         className={cn(
           mobileOpen ? "fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-2 border-b bg-admin-bg px-4" : "hidden",
-          "md:static md:z-auto md:ml-auto md:flex md:h-auto md:w-full md:max-w-xs md:border-0 md:bg-transparent md:px-0",
+          "md:static md:z-auto md:ml-auto md:flex md:h-auto md:w-full md:max-w-[220px] md:border-0 md:bg-transparent md:px-0",
         )}
       >
         <div className="relative flex-1">
@@ -200,7 +211,7 @@ export function MenuSearch() {
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={open && optionCount > 0 ? optionId(safeIndex) : undefined}
-            placeholder="메뉴 이름으로 이동"
+            placeholder="메뉴 검색"
             autoComplete="off"
             spellCheck={false}
             value={query}
@@ -214,7 +225,7 @@ export function MenuSearch() {
             onClick={() => setOpen(true)}
             onKeyDown={onKeyDown}
             // 모바일 16px: iOS 가 입력 시 화면을 확대하지 않는다
-            className="h-11 w-full rounded-lg border border-input bg-background pl-8 pr-14 text-base outline-none transition-colors placeholder:text-placeholder focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8 md:text-sm"
+            className="h-11 w-full rounded-md border border-input bg-muted/60 pl-9 pr-14 text-base outline-none transition-colors placeholder:text-placeholder focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8 md:text-sm"
           />
           {shortcut && !query && (
             <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 font-sans text-2xs text-muted-foreground md:block">
@@ -226,7 +237,7 @@ export function MenuSearch() {
             <div
               // 목록을 눌러도 입력창 포커스를 잃지 않게 한다
               onMouseDown={(e) => e.preventDefault()}
-              className="absolute inset-x-0 top-full z-50 mt-1.5 overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
+              className="absolute inset-x-0 top-full z-50 mt-1.5 md:left-auto md:w-96 overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
             >
               <div
                 id={listId}
@@ -282,7 +293,11 @@ export function MenuSearch() {
                           <span className="min-w-0 flex-1 truncate">
                             <Highlight label={item.label} query={trimmed} />
                           </span>
-                          <span className="shrink-0 text-xs text-muted-foreground">{groupLabel(item.group)}</span>
+                          {item.group && (
+                            <span className="hidden shrink-0 text-xs text-muted-foreground md:inline">
+                              {groupLabel(item.group)}
+                            </span>
+                          )}
                           <button
                             type="button"
                             tabIndex={-1}

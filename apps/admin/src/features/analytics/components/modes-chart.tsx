@@ -1,18 +1,11 @@
 // 일별 resolved_answer_mode 분포 차트 (BL-6 — 4주 시범 운영 baseline)
 "use client";
 
-import dynamic from "next/dynamic";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DailyModeCount } from "@/features/analytics/types";
-
 import { MODES, type Mode } from "./modes";
-
-// recharts 는 차트가 보일 때만 싣는다. 자리 표시는 차트 높이(260px)와 같게 둔다.
-const ModesBars = dynamic(() => import("./modes-bars"), {
-  ssr: false,
-  loading: () => <Skeleton className="h-[260px] w-full" />,
-});
+import ModesBars from "./modes-bars";
 
 type PivotRow = { date: string } & Partial<Record<Mode, number>>;
 
@@ -20,7 +13,7 @@ function pivotToDate(rows: DailyModeCount[]): PivotRow[] {
   // override true/false/null 통합 후 mode 별 합산 (override 분포는 별도 표시 필요 시 확장)
   const map = new Map<string, PivotRow>();
   for (const r of rows) {
-    const dateKey = r.date.slice(5); // "2026-05-14" → "05-14"
+    const dateKey = r.date;
     const existing = map.get(dateKey) ?? { date: dateKey };
     const mode = r.mode as Mode;
     if (MODES.includes(mode)) {
@@ -53,12 +46,15 @@ export function ModesChart({ rows, loading }: { rows?: DailyModeCount[]; loading
   const overrideRate = totalPastoral > 0 ? Math.round((pastoralOverride / totalPastoral) * 100) : 0;
 
   return (
-    <Card className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">일별 모드 분포 (최근 30일, UTC 기준)</h2>
+    <Card className="min-w-0 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <div>
+          <h2 className="text-base font-semibold">일별 응답 모드 분포</h2>
+          <p className="mt-1 text-xs text-muted-foreground">응답 모드가 기록된 메시지 수 · UTC</p>
+        </div>
         {totalPastoral > 0 && (
           <span className="text-xs text-muted-foreground">
-            pastoral 위기 override {pastoralOverride}/{totalPastoral} ({overrideRate}%)
+            목회상담 자동 전환 {pastoralOverride}/{totalPastoral} ({overrideRate}%)
           </span>
         )}
       </div>

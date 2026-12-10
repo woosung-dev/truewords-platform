@@ -11,7 +11,7 @@ const statusBadgeVariants = cva("border", {
       danger: "bg-danger-soft text-destructive border-danger-border [a]:hover:bg-danger-soft",
       info: "bg-info-soft text-info border-info-border [a]:hover:bg-info-soft",
       neutral: "bg-secondary text-muted-foreground border-border [a]:hover:bg-secondary",
-      brass: "bg-accent/10 text-accent border-accent/30 [a]:hover:bg-accent/10",
+      brass: "bg-accent text-accent-foreground border-border [a]:hover:bg-muted",
     },
     solid: {
       true: "",

@@ -14,7 +14,6 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "TrueWords Admin",
   description: "TrueWords 훈독 송출과 콘텐츠 운영",
 };
 

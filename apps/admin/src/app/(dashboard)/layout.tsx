@@ -1,67 +1,148 @@
 "use client";
 
+import { Menu as AccountMenu } from "@base-ui/react/menu";
 import { useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, LogOut, Menu, PanelsTopLeft } from "lucide-react";
+import { ChevronDown, ChevronRight, ExternalLink, Home, LogOut, Menu, Settings, UserRound } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { AdminDocumentTitle } from "@/components/admin-document-title";
 import { AdminWordmark } from "@/components/admin-wordmark";
 import { MenuSearch } from "@/components/nav/menu-search";
-import { findActiveNavItem, groupLabel } from "@/components/nav/nav-items";
+import { findActiveNavItem, groupLabel, type NavItem } from "@/components/nav/nav-items";
 import { NavPrefsProvider } from "@/components/nav/nav-prefs";
 import { SIDEBAR_FOCUS, SidebarNav } from "@/components/nav/sidebar-nav";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { authAPI } from "@/features/auth/api";
 import AuthGuard from "@/features/auth/components/auth-guard";
+import { useMe } from "@/features/auth/hooks";
 import { WEB_ORIGIN } from "@/lib/origins";
 
-function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onLogout: () => void }) {
+function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div className="flex flex-col h-full bg-sidebar">
-      <div className="flex h-16 shrink-0 items-center border-b border-sidebar-border px-5">
-        <AdminWordmark />
+    <div className="flex h-full min-h-0 flex-col bg-sidebar pb-2">
+      <div className="flex h-[60px] shrink-0 items-center border-b border-sidebar-border px-5">
+        <Link
+          href="/dashboard"
+          onClick={onNavigate}
+          aria-label="TrueWords 관리자 홈"
+          className={`rounded-md ${SIDEBAR_FOCUS}`}
+        >
+          <AdminWordmark />
+        </Link>
       </div>
-
       <SidebarNav onNavigate={onNavigate} />
-
-      {/* 로그아웃 */}
-      <div className="px-3 py-3 border-t border-sidebar-border">
-        <a
-          href={WEB_ORIGIN}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`flex items-center gap-3 px-3 py-2 max-md:min-h-11 rounded-md text-sm text-sidebar-foreground hover:bg-sidebar-accent ${SIDEBAR_FOCUS}`}
-        >
-          <ExternalLink className="w-4 h-4 shrink-0" />
-          사용자 웹
-        </a>
-        <button
-          onClick={onLogout}
-          className={`flex items-center gap-3 w-full px-3 py-2 max-md:min-h-11 rounded-md text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors ${SIDEBAR_FOCUS}`}
-        >
-          <LogOut className="w-4 h-4 shrink-0" />
-          로그아웃
-        </button>
-      </div>
     </div>
   );
 }
 
-function WorkspaceSection() {
-  const active = findActiveNavItem(usePathname());
+const detailLabels: Record<string, string> = {
+  new: "새로 만들기",
+  edit: "편집",
+  batch: "여러 개 만들기",
+  queries: "질문 탐색",
+};
+
+function WorkspacePath({ item, detail }: { item: NavItem; detail?: string }) {
   return (
-    <span className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground">
-      <PanelsTopLeft className="hidden size-4 md:block" aria-hidden="true" />
-      {active && groupLabel(active.group)}
-    </span>
+    <nav aria-label="현재 경로" className="min-w-0 shrink truncate text-sm">
+      <span className="block truncate text-xs font-medium leading-4 text-muted-foreground sm:hidden">
+        TrueWords 관리자
+      </span>
+      <ol className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+        <li className="hidden shrink-0 sm:block">
+          <Link
+            href="/dashboard"
+            aria-label="오늘 운영 홈"
+            className={`flex size-7 items-center justify-center rounded hover:text-primary ${SIDEBAR_FOCUS}`}
+          >
+            <Home className="size-4" aria-hidden="true" />
+          </Link>
+        </li>
+        <li className="hidden items-center gap-1.5 whitespace-nowrap sm:flex">
+          <ChevronRight className="size-3" aria-hidden="true" />
+          {item.group && (
+            <>
+              {groupLabel(item.group)}
+              <ChevronRight className="size-3" aria-hidden="true" />
+            </>
+          )}
+        </li>
+        <li className="min-w-0 truncate font-semibold text-foreground" aria-current={detail ? undefined : "page"}>
+          {detail ? (
+            <Link href={item.href} className={`hover:underline ${SIDEBAR_FOCUS}`}>
+              {item.label}
+            </Link>
+          ) : (
+            item.label
+          )}
+        </li>
+        {detail && (
+          <li aria-current="page" className="flex shrink-0 items-center gap-1.5">
+            <ChevronRight className="size-3 shrink-0" aria-hidden="true" />
+            {detail}
+          </li>
+        )}
+      </ol>
+    </nav>
+  );
+}
+
+const accountItem =
+  "flex min-h-9 cursor-pointer items-center gap-2 rounded px-2.5 text-sm text-foreground outline-none data-highlighted:bg-muted max-md:min-h-11";
+
+function AccountControl({ onLogout }: { onLogout: () => void }) {
+  const { data: me } = useMe();
+  return (
+    <AccountMenu.Root>
+      <AccountMenu.Trigger
+        aria-label="관리자 계정 메뉴"
+        className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-md px-1.5 text-sm font-semibold hover:bg-muted max-md:min-h-11 max-md:min-w-11 max-md:justify-center ${SIDEBAR_FOCUS}`}
+      >
+        <span className="grid size-7 place-items-center rounded-full bg-secondary text-sidebar-foreground">
+          <UserRound aria-hidden="true" className="size-4" strokeWidth={1.7} />
+        </span>
+        <span className="hidden lg:inline">관리자</span>
+        <ChevronDown aria-hidden="true" className="hidden size-3 text-muted-foreground lg:inline" />
+      </AccountMenu.Trigger>
+      <AccountMenu.Portal>
+        <AccountMenu.Positioner align="end" sideOffset={8} className="z-50">
+          <AccountMenu.Popup className="w-56 rounded-lg border bg-popover p-1.5 text-popover-foreground shadow-lg">
+            <div className="mb-1 border-b px-2.5 pt-1.5 pb-2.5">
+              <p className="text-sm font-semibold">관리자 계정</p>
+              {me?.email && <p className="mt-0.5 text-xs text-muted-foreground">{me.email}</p>}
+            </div>
+            <AccountMenu.LinkItem render={<Link href="/settings" />} className={accountItem}>
+              <Settings aria-hidden="true" className="size-4" />
+              관리자 계정
+            </AccountMenu.LinkItem>
+            <AccountMenu.LinkItem
+              render={<a href={WEB_ORIGIN} target="_blank" rel="noopener noreferrer" />}
+              className={accountItem}
+            >
+              <ExternalLink aria-hidden="true" className="size-4" />
+              사용자 웹
+            </AccountMenu.LinkItem>
+            <AccountMenu.Item onClick={onLogout} className={accountItem}>
+              <LogOut aria-hidden="true" className="size-4" />
+              로그아웃
+            </AccountMenu.Item>
+          </AccountMenu.Popup>
+        </AccountMenu.Positioner>
+      </AccountMenu.Portal>
+    </AccountMenu.Root>
   );
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const item = findActiveNavItem(pathname);
+  const suffix = item && pathname.slice(item.href.length).split("/").filter(Boolean).at(-1);
+  const detail = suffix ? (detailLabels[suffix] ?? "상세") : undefined;
   const router = useRouter();
   const queryClient = useQueryClient();
   const [mobileOpen, setMobileOpen] = useState(false);
-
   async function handleLogout() {
     try {
       await authAPI.logout();
@@ -71,10 +152,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }
 
-  return (
+  const content = (
     <AuthGuard requireAdmin>
       <NavPrefsProvider>
-        {/* 키보드 사용자가 사이드바 메뉴를 건너뛰고 본문으로 바로 가는 링크. 포커스될 때만 보인다. */}
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
@@ -82,47 +162,35 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           본문으로 건너뛰기
         </a>
         <div className="flex min-h-screen bg-admin-bg">
-          {/* 데스크톱 사이드바 */}
-          <aside className="hidden w-56 shrink-0 md:block xl:w-60 border-r border-sidebar-border">
-            <div className="sticky top-0 h-screen">
-              <SidebarContent onLogout={handleLogout} />
-            </div>
+          <aside className="sticky top-0 hidden h-dvh w-[228px] shrink-0 border-r border-sidebar-border md:block">
+            <SidebarContent />
           </aside>
-
-          <div className="flex flex-1 flex-col min-w-0">
-            {/* 상단 헤더 */}
-            <header className="flex h-14 items-center gap-3 border-b bg-card px-4 md:h-16 md:px-7 xl:px-10 shrink-0">
-              {/* 모바일 햄버거 */}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="relative z-30 flex h-14 shrink-0 items-center gap-1.5 border-b bg-card px-3 sm:gap-3 md:h-[60px] md:px-6 xl:px-8">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                 <SheetTrigger
                   aria-label="관리자 메뉴 열기"
-                  className={buttonVariants({
-                    variant: "ghost",
-                    size: "sm",
-                    className: "md:hidden -ml-2",
-                  })}
+                  className={buttonVariants({ variant: "ghost", size: "icon", className: "md:hidden" })}
                 >
-                  <Menu className="w-5 h-5" />
+                  <Menu aria-hidden="true" className="size-5" />
                 </SheetTrigger>
                 <SheetContent
                   side="left"
-                  className="w-56 p-0 border-r border-sidebar-border [&_[data-slot=sheet-close]]:text-sidebar-foreground [&_[data-slot=sheet-close]]:hover:bg-sidebar-accent [&_[data-slot=sheet-close]]:focus-visible:ring-sidebar-ring"
+                  className="w-[min(84vw,280px)] gap-0 border-r border-sidebar-border p-0 data-[side=left]:w-[min(84vw,280px)] [&_[data-slot=sheet-close]]:top-2 [&_[data-slot=sheet-close]]:right-2"
                 >
                   <SheetTitle className="sr-only">관리자 메뉴</SheetTitle>
                   <SheetDescription className="sr-only">관리할 화면을 선택하세요.</SheetDescription>
-                  <SidebarContent onNavigate={() => setMobileOpen(false)} onLogout={handleLogout} />
+                  <SidebarContent onNavigate={() => setMobileOpen(false)} />
                 </SheetContent>
               </Sheet>
-
-              <WorkspaceSection />
+              {item && <WorkspacePath item={item} detail={detail} />}
               <MenuSearch />
+              <AccountControl onLogout={handleLogout} />
             </header>
-
-            {/* 메인 콘텐츠 */}
             <main
               id="main-content"
               tabIndex={-1}
-              className="mx-auto w-full min-w-0 max-w-[90rem] flex-1 bg-admin-bg px-4 py-6 outline-none sm:px-6 md:px-7 md:py-8 xl:px-10"
+              className="w-full min-w-0 max-w-[92rem] flex-1 px-4 py-5 outline-none sm:px-6 md:py-6 xl:px-8 xl:py-7"
             >
               {children}
             </main>
@@ -130,5 +198,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </NavPrefsProvider>
     </AuthGuard>
+  );
+
+  return (
+    <>
+      <AdminDocumentTitle title={[item?.label, detail].filter(Boolean).join(" · ")} />
+      {content}
+    </>
   );
 }

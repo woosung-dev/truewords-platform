@@ -184,7 +184,7 @@ export function useColorHighlight(config: UseColorHighlightConfig) {
   const handleRemoveHighlight = React.useCallback(() => {
     const success = removeHighlight(editor);
     if (success) {
-      onApplied?.({ color: "", label: "Remove highlight" });
+      onApplied?.({ color: "", label: "강조 지우기" });
     }
     return success;
   }, [editor, onApplied]);
@@ -208,7 +208,7 @@ export function useColorHighlight(config: UseColorHighlightConfig) {
     handleColorHighlight,
     handleRemoveHighlight,
     canColorHighlight: canColorHighlightState,
-    label: label || `Highlight`,
+    label: label || "형광펜",
     shortcutKeys: COLOR_HIGHLIGHT_SHORTCUT_KEY,
     Icon: HighlighterIcon,
   };

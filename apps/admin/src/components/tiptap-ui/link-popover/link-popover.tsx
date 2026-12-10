@@ -75,8 +75,8 @@ export const LinkButton = React.forwardRef<HTMLButtonElement, ButtonProps>(({ cl
       data-style="ghost"
       role="button"
       tabIndex={-1}
-      aria-label="Link"
-      tooltip="Link"
+      aria-label="링크"
+      tooltip="링크"
       ref={ref}
       {...props}
     >
@@ -115,7 +115,8 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, setUrl, setLink, removeLink, o
           <InputGroup>
             <Input
               type="url"
-              placeholder="Paste a link..."
+              aria-label="링크 주소"
+              placeholder="링크 주소 붙여넣기"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -127,7 +128,7 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, setUrl, setLink, removeLink, o
           </InputGroup>
 
           <ButtonGroup orientation="horizontal">
-            <Button type="button" onClick={setLink} title="Apply link" disabled={!url && !isActive} data-style="ghost">
+            <Button type="button" onClick={setLink} title="링크 적용" disabled={!url && !isActive} data-style="ghost">
               <CornerDownLeftIcon className="tiptap-button-icon" />
             </Button>
           </ButtonGroup>
@@ -138,7 +139,7 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, setUrl, setLink, removeLink, o
             <Button
               type="button"
               onClick={openLink}
-              title="Open in new window"
+              title="새 창에서 열기"
               disabled={!url && !isActive}
               data-style="ghost"
             >
@@ -148,7 +149,7 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, setUrl, setLink, removeLink, o
             <Button
               type="button"
               onClick={removeLink}
-              title="Remove link"
+              title="링크 삭제"
               disabled={!url && !isActive}
               data-style="ghost"
             >

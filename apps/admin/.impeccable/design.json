@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T04:16:12.620776+00:00",
-  "title": "TrueWords 관리자",
+  "generatedAt": "2026-12-10T06:27:26+00:00",
+  "title": "TrueWords 관리자 · 운영 콘솔",
   "extensions": {
     "breakpoints": [
       {
@@ -12,24 +12,84 @@
         "name": "xl",
         "value": "80rem"
       }
+    ],
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "차콜 · 주요 실행"
+      },
+      "selected": {
+        "role": "neutral",
+        "displayName": "현재 선택 배경"
+      }
+    },
+    "typographyMeta": {
+      "caption": {
+        "displayName": "보조 정보",
+        "purpose": "측정 단위, 시간대, 축과 범례"
+      }
+    },
+    "motion": [
+      {
+        "name": "상태 전환",
+        "value": "150ms ease-out",
+        "purpose": "호버와 선택 변화에 사용한다. 감소된 모션 설정에서는 즉시 반영한다."
+      }
     ]
   },
   "components": [
     {
-      "name": "주요 작업",
+      "name": "주요 실행",
       "kind": "button",
       "refersTo": "primary-action",
-      "description": "현재 작업의 주 동작",
-      "html": "<button type=\"button\">저장</button>",
-      "css": "button { min-height: 44px; border: 0; border-radius: 0.55rem; padding: 0 16px; background: #086653; color: white; font: 500 14px/1.5 sans-serif; } button:focus-visible { outline: 2px solid #086653; outline-offset: 2px; }"
+      "description": "현재 업무를 완료하는 단일 실행",
+      "html": "<button type=\"button\">편성 저장</button>",
+      "css": "button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: #171717; color: #fff; font: 600 14px/1.5 sans-serif; } button:focus-visible { outline: 2px solid #737373; outline-offset: 2px; }"
+    },
+    {
+      "name": "현재 선택",
+      "kind": "chip",
+      "refersTo": "selected-item",
+      "description": "조회 기간의 현재 값",
+      "html": "<button type=\"button\" aria-pressed=\"true\">최근 30일</button>",
+      "css": "button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: #f5f5f5; color: #0a0a0a; font: 600 14px/1.5 sans-serif; } button:focus-visible { outline: 2px solid #737373; outline-offset: 2px; }"
+    },
+    {
+      "name": "분석 패널 표면",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "같은 범위와 단위를 읽는 분석 영역",
+      "html": "<section><h2>일별 검색량</h2><p>최근 30일 · UTC · 건</p></section>",
+      "css": "section { padding: 16px; border: 1px solid #e5e5e5; border-radius: 8px; background: #fff; color: #0a0a0a; font: 400 14px/1.5 sans-serif; } h2 { margin: 0; font-size: 18px; } p { margin: 4px 0 0; color: #6b6b6b; }"
+    },
+    {
+      "name": "페이지 헤더",
+      "kind": "custom",
+      "refersTo": "page-header",
+      "description": "제목과 주요 작업을 같은 그룹으로 배치하는 목록 상단",
+      "html": "<header><h1>챗봇</h1><a href=\"/chatbots/new\">새 챗봇</a></header>",
+      "css": "header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: #0a0a0a; } h1 { margin: 0; font: 700 30px/1.24 Pretendard, sans-serif; } a { display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: #171717; color: white; font: 600 14px/1.5 Pretendard, sans-serif; } a:focus-visible { outline: 2px solid #737373; outline-offset: 2px; } @media (max-width: 47.99rem) { header { flex-direction: column; align-items: flex-start; } h1 { font-size: 24px; } }"
+    },
+    {
+      "name": "업무 행",
+      "kind": "custom",
+      "refersTo": "work-row",
+      "description": "대상·상태·숫자를 함께 읽고 상세 화면으로 이동하는 행",
+      "html": "<a href=\"/hoondok/ai-daily\"><span><strong>오늘 훈독 편성</strong><small>편성 대기</small></span><b>1건<span aria-hidden=\"true\"> ›</span></b></a>",
+      "css": "a { box-sizing: border-box; display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-bottom: 1px solid #e5e5e5; color: #0a0a0a; background: white; text-decoration: none; font: 400 14px/1.5 Pretendard, sans-serif; } a:focus-visible { outline: 2px solid #737373; outline-offset: -2px; } a:hover strong { text-decoration: underline; } small { display: block; color: #6b6b6b; } b { font-variant-numeric: tabular-nums; }"
     }
   ],
   "narrative": {
-    "northStar": "오늘 송출과 처리 대기를 먼저 확인한다.",
+    "northStar": "운영자는 현재 위치와 처리할 항목을 한눈에 확인하고, 같은 메뉴 체계에서 편성·검수·분석을 오간다.",
     "rules": [
       {
-        "name": "표시 순서",
-        "body": "오늘 조치할 항목을 주간 편성과 이용 지표 앞에 둔다.",
+        "name": "강조의 역할",
+        "body": "주요 실행은 채워진 버튼, 현재 선택은 옅은 배경이나 밑줄, 업무 상태는 상태명과 의미 색을 쓴다.",
+        "section": "colors"
+      },
+      {
+        "name": "같은 분석 범위",
+        "body": "그래프와 원자료 표의 날짜 범위, 시간대, 단위, 집계가 일치해야 한다.",
         "section": "layout"
       }
     ]

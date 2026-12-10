@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, FolderOpen, Pencil, Plus, Power, Tag, Trash2, X } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -53,11 +54,13 @@ const EMPTY_FORM: FormState = {
 
 export default function CategoryTab() {
   const queryClient = useQueryClient();
-  const { data: categories = [], isLoading } = useDataSourceCategories();
+  const categoriesQuery = useDataSourceCategories();
+  const { data: categories = [], isLoading } = categoriesQuery;
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<DataSourceCategory | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const { data: categoryStats, isLoading: statsLoading } = useCategoryStats();
+  const statsQuery = useCategoryStats();
+  const { data: categoryStats, isLoading: statsLoading } = statsQuery;
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
   const removeTagMutation = useRemoveVolumeTag();
 
@@ -267,6 +270,16 @@ export default function CategoryTab() {
   const visibleCategories = showInactive ? categories : categories.filter((c) => c.is_active);
   const inactiveCount = categories.filter((c) => !c.is_active).length;
 
+  if (categoriesQuery.isError && !categoriesQuery.data) {
+    return (
+      <QueryErrorNotice
+        message="카테고리를 불러오지 못했습니다."
+        isRetrying={categoriesQuery.isFetching}
+        onRetry={() => void categoriesQuery.refetch()}
+      />
+    );
+  }
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-48 text-muted-foreground">
@@ -277,11 +290,27 @@ export default function CategoryTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-semibold text-sm">카테고리 관리</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">데이터 소스 분류를 추가하거나 수정합니다</p>
-        </div>
+      {categoriesQuery.isError && (
+        <QueryErrorNotice
+          message="카테고리를 갱신하지 못했습니다."
+          hasPreviousData
+          isRetrying={categoriesQuery.isFetching}
+          onRetry={() => void categoriesQuery.refetch()}
+        />
+      )}
+      {statsQuery.isError && (
+        <QueryErrorNotice
+          message="카테고리별 문서 현황을 불러오지 못했습니다."
+          hasPreviousData={categoryStats !== undefined}
+          isRetrying={statsQuery.isFetching}
+          onRetry={() => void statsQuery.refetch()}
+        />
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold tracking-tight">
+          카테고리 목록{" "}
+          <span className="ml-1 text-sm font-normal text-muted-foreground">{visibleCategories.length}개</span>
+        </h2>
         <div className="flex items-center gap-2">
           {inactiveCount > 0 && (
             <button
@@ -378,7 +407,9 @@ export default function CategoryTab() {
                       )}
                     </td>
                     {/* Key cell 숨김 (header 와 일치) */}
-                    <td className="px-4 py-3 font-semibold @max-[40rem]:col-start-2">{cat.name}</td>
+                    <td className="min-w-0 px-4 py-3 font-semibold [overflow-wrap:anywhere] @max-[40rem]:col-start-2">
+                      {cat.name}
+                    </td>
                     {/* 문서 / 청크 */}
                     <td className="px-4 py-3 whitespace-nowrap @max-[40rem]:col-span-3 @max-[40rem]:row-start-2">
                       {statsLoading ? (
@@ -391,7 +422,9 @@ export default function CategoryTab() {
                           <span className="text-muted-foreground"> 조각</span>
                         </span>
                       ) : (
-                        <span className="text-sm text-muted-foreground">문서 없음</span>
+                        <span className="text-sm text-muted-foreground">
+                          {statsQuery.isError ? "현황 확인 필요" : "문서 없음"}
+                        </span>
                       )}
                     </td>
                     <td className="px-4 py-3 @max-[40rem]:hidden">
@@ -467,7 +500,7 @@ export default function CategoryTab() {
                           <div className="space-y-2">
                             {stat.volumes.map((vol) => (
                               <div key={vol} className="flex items-center gap-2 flex-wrap">
-                                <span className="text-sm">{vol}</span>
+                                <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{vol}</span>
                                 <Badge variant="outline" className="text-xs gap-1">
                                   <Tag className="w-3 h-3" />
                                   {cat.key}
