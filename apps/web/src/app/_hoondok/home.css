@@ -685,6 +685,11 @@
     background: var(--on-sky);
     color: var(--chip-ink);
   }
+  /* 토·일 자리는 판 위 부엉이와 가까워, "오늘" 알약을 별 고리 위로 올린다 */
+  .sky .week__day:nth-child(n + 6) .week__today {
+    position: absolute;
+    bottom: calc(100% + 50px);
+  }
 
   /* ---------- 지평선에 걸친 "오늘의 책갈피" 판 = 홈의 주인공 ----------
      더블 베젤: .home-board 가 바깥 쉘(반투명 + 테두리 고리), .home-board__core 가 안쪽 흰 판이다.
@@ -1739,6 +1744,9 @@
     }
     .sky .week__lines--narrow {
       display: none;
+    }
+    .sky .week__day:nth-child(n + 6) .week__today {
+      position: static;
     }
     .sky .week__lines--wide {
       display: block;
