@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
+import type { AiDailyImportCheck } from "@truewords/api-client-ts/types";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -72,7 +73,7 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
   const content = mode === "file" ? (file?.text ?? "") : raw;
   const check = useMutation({
     // 파일은 엄격(내용 전체가 정해진 키의 JSON 객체 하나), 붙여넣기는 앞뒤 설명·코드펜스를 허용한다
-    mutationFn: () => aiDailyAPI.checkExternal({ slug, from, to, raw: content, strict: mode === "file" }),
+    mutationFn: (input: AiDailyImportCheck) => aiDailyAPI.checkExternal(input),
     onSuccess: (result) => {
       setReview(result);
       setForm(result.draft);
@@ -284,7 +285,10 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
           </div>
         )}
       </div>
-      <Button disabled={!content.trim() || !prompt.isSuccess || check.isPending} onClick={() => check.mutate()}>
+      <Button
+        disabled={!content.trim() || !prompt.isSuccess || check.isPending}
+        onClick={() => check.mutate({ slug, from, to, raw: content, strict: mode === "file" })}
+      >
         {check.isPending ? "불러오는 중…" : "불러오기"}
       </Button>
       {check.isError && (
