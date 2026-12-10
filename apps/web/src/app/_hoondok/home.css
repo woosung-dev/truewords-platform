@@ -32,11 +32,181 @@
     transform: scale(1);
   }
 }
+/* 구름이 좌우로 아주 느리게 오간다 */
+@keyframes hoondok-sky-cloud {
+  from {
+    transform: translateX(-26px);
+  }
+  to {
+    transform: translateX(46px);
+  }
+}
+/* 해무리·달무리가 숨 쉬듯 커졌다 작아진다 */
+@keyframes hoondok-sky-halo {
+  from {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+/* 눈송이가 하늘 높이만큼 내린다 */
+@keyframes hoondok-sky-snow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(14px, 330px, 0);
+  }
+  to {
+    transform: translate3d(-6px, 660px, 0);
+  }
+}
+/* 훈독한 날의 별빛 */
+@keyframes hoondok-sky-starglow {
+  from {
+    filter: drop-shadow(0 0 5px var(--star-glow));
+  }
+  to {
+    filter: drop-shadow(0 0 14px var(--star-glow)) drop-shadow(0 0 3px var(--star-on));
+  }
+}
+/* 오늘 자리 고리 */
+@keyframes hoondok-sky-ring {
+  from {
+    transform: scale(0.94);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+/* 오두막 굴뚝 연기 */
+@keyframes hoondok-scene-smoke {
+  0% {
+    transform: translate(0, 6px) scale(0.6);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(12px, -16px) scale(1.25);
+    opacity: 0;
+  }
+}
+/* 풍경 속 부엉이의 느린 숨 */
+@keyframes hoondok-owl-rest {
+  from {
+    transform: scale(1, 1);
+  }
+  to {
+    transform: scale(1.018, 1.04);
+  }
+}
+/* 촛불 */
+@keyframes hoondok-candle-flame {
+  from {
+    transform: scale(0.94, 0.92) rotate(-2deg);
+  }
+  to {
+    transform: scale(1.04, 1.08) rotate(2deg);
+  }
+}
 
 [data-app="hoondok"] {
+  /* ---------- 시간대별 풍경 색 ----------
+     하늘(.sky[data-sky])이 있는 화면은 그 시간대 색을, 없는 화면은 낮 색을 쓴다.
+     --quiet 는 카드 구간의 옅은 단색 바탕이다. --snow-1 을 바꾸는 자리마다 다시 선언해야 그 값으로 계산된다. */
+  --snow-1: var(--snow-1-day);
+  --snow-2: var(--snow-2-day);
+  --snow-3: var(--snow-3-day);
+  --snow-sh: var(--snow-sh-day);
+  --pine: var(--pine-day);
+  --pine-2: var(--pine-2-day);
+  --wood: var(--wood-day);
+  --wall: var(--wall-day);
+  --win: var(--win-day);
+  --ridge: var(--ridge-day);
+  --ridge-cap: var(--ridge-cap-day);
+  --cloud: var(--cloud-day);
+  --smoke: var(--smoke-day);
+  --halo: var(--halo-day);
+  --cloud-op: 0.86;
+  --glow-op: 0;
+  --walk-1: var(--sky-day-2);
+  --walk-2: var(--sky-day-3);
+  --quiet: color-mix(in srgb, var(--snow-1) 24%, var(--surface));
+  &:has(.sky[data-sky="dawn"]) {
+    --snow-1: var(--snow-1-dawn);
+    --snow-2: var(--snow-2-dawn);
+    --snow-3: var(--snow-3-dawn);
+    --snow-sh: var(--snow-sh-dawn);
+    --pine: var(--pine-dawn);
+    --pine-2: var(--pine-2-dawn);
+    --wood: var(--wood-dawn);
+    --wall: var(--wall-dawn);
+    --win: var(--win-dawn);
+    --ridge: var(--ridge-dawn);
+    --ridge-cap: var(--ridge-cap-dawn);
+    --cloud: var(--cloud-dawn);
+    --smoke: var(--smoke-dawn);
+    --halo: var(--halo-dawn);
+    --cloud-op: 0.5;
+    --glow-op: 0.55;
+    --walk-1: var(--sky-dawn-2);
+    --walk-2: var(--sky-dawn-3);
+    --quiet: color-mix(in srgb, var(--snow-1) 24%, var(--surface));
+  }
+  &:has(.sky[data-sky="dusk"]) {
+    --snow-1: var(--snow-1-dusk);
+    --snow-2: var(--snow-2-dusk);
+    --snow-3: var(--snow-3-dusk);
+    --snow-sh: var(--snow-sh-dusk);
+    --pine: var(--pine-dusk);
+    --pine-2: var(--pine-2-dusk);
+    --wood: var(--wood-dusk);
+    --wall: var(--wall-dusk);
+    --win: var(--win-dusk);
+    --ridge: var(--ridge-dusk);
+    --ridge-cap: var(--ridge-cap-dusk);
+    --cloud: var(--cloud-dusk);
+    --smoke: var(--smoke-dusk);
+    --halo: var(--halo-dusk);
+    --cloud-op: 0.5;
+    --glow-op: 0.6;
+    --walk-1: var(--sky-dusk-2);
+    --walk-2: var(--sky-dusk-3);
+    --quiet: color-mix(in srgb, var(--snow-1) 24%, var(--surface));
+  }
+  &:has(.sky[data-sky="night"]) {
+    --snow-1: var(--snow-1-night);
+    --snow-2: var(--snow-2-night);
+    --snow-3: var(--snow-3-night);
+    --snow-sh: var(--snow-sh-night);
+    --pine: var(--pine-night);
+    --pine-2: var(--pine-2-night);
+    --wood: var(--wood-night);
+    --wall: var(--wall-night);
+    --win: var(--win-night);
+    --ridge: var(--ridge-night);
+    --ridge-cap: var(--ridge-cap-night);
+    --cloud: var(--cloud-night);
+    --smoke: var(--smoke-night);
+    --halo: var(--halo-night);
+    --cloud-op: 0.6;
+    --glow-op: 0.75;
+    --walk-1: var(--sky-night-2);
+    --walk-2: var(--sky-night-3);
+    --quiet: color-mix(in srgb, var(--snow-1) 24%, var(--surface));
+  }
+
   .home {
     width: 100%;
-    padding-bottom: 28px;
+    padding-bottom: 0;
     overflow-x: clip;
   }
   .home__wrap {
@@ -238,6 +408,85 @@
     box-shadow: 0 0 40px 12px var(--sky-sun-dusk-glow);
   }
 
+  /* 구름 · 해무리 · 눈 · 먼 능선 (components/hoondok/scenery.tsx) */
+  .sky__clouds {
+    position: absolute;
+    inset: 0;
+  }
+  .cloud {
+    position: absolute;
+    fill: var(--cloud);
+    opacity: var(--cloud-op);
+    transition:
+      fill 1.1s,
+      opacity 1.1s;
+  }
+  .cloud--1 {
+    width: 150px;
+    top: 2%;
+    left: 56%;
+    animation: hoondok-sky-cloud 118s linear infinite alternate;
+  }
+  .cloud--2 {
+    width: 96px;
+    top: 58%;
+    left: -5%;
+    opacity: calc(var(--cloud-op) * 0.7);
+    animation: hoondok-sky-cloud 146s linear -40s infinite alternate-reverse;
+  }
+  .cloud--3 {
+    width: 84px;
+    top: 1%;
+    left: 42%;
+    opacity: calc(var(--cloud-op) * 0.5);
+    animation: hoondok-sky-cloud 96s linear -20s infinite alternate;
+  }
+  .sky__halo {
+    position: absolute;
+    top: -64px;
+    left: -64px;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--halo) 0, transparent 68%);
+    animation: hoondok-sky-halo 9s ease-in-out infinite alternate;
+  }
+  .sky__snow {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .sky__snow i {
+    position: absolute;
+    top: -12px;
+    left: var(--x);
+    width: var(--w);
+    height: var(--w);
+    border-radius: 50%;
+    background: var(--surface);
+    opacity: 0.85;
+    animation: hoondok-sky-snow var(--d) linear var(--t) infinite;
+  }
+  .sky__ridge {
+    position: absolute;
+    left: 0;
+    bottom: 34px;
+    width: 100%;
+    height: 96px;
+  }
+  .sc-ridge {
+    fill: var(--ridge);
+    transition: fill 1.1s;
+  }
+  .sc-ridge-cap {
+    fill: var(--ridge-cap);
+    transition: fill 1.1s;
+  }
+  /* 먼 오두막은 넓은 화면에서만 */
+  .sky__props {
+    display: none;
+  }
+
   .sky__horizon {
     position: absolute;
     left: 0;
@@ -248,9 +497,11 @@
   }
   .sky__far {
     fill: var(--hill);
+    transition: fill 1.1s;
   }
   .sky__near {
-    fill: var(--paper);
+    fill: var(--snow-1);
+    transition: fill 1.1s;
   }
 
   .sky__in {
@@ -337,6 +588,16 @@
     opacity: 0.9;
     animation: hoondok-sky-fade 0.8s ease both;
   }
+  /* 일곱 자리를 잇는 옅은 점선 안내선 */
+  .sky .week__lines .week__guide {
+    fill: none;
+    stroke: var(--on-sky);
+    stroke-opacity: 0.3;
+    stroke-width: 1.2px;
+    stroke-dasharray: 1 6;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
   .sky .week__lines--wide {
     display: none;
   }
@@ -370,7 +631,12 @@
   }
   .sky .week__day[data-done] .week__star {
     filter: drop-shadow(0 0 8px var(--star-glow));
-    animation: hoondok-sky-pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation:
+      hoondok-sky-pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+      hoondok-sky-starglow 5.2s ease-in-out 0.7s infinite alternate;
+  }
+  .sky .week__day[data-done]:nth-child(odd) .week__star {
+    animation-delay: 0s, 1.9s;
   }
   .sky .week__day[data-done] .week__star path {
     fill: var(--star-on);
@@ -389,6 +655,11 @@
   }
   .sky .week__day[data-today] .week__ring {
     display: block;
+    animation: hoondok-sky-ring 3.6s ease-in-out infinite alternate;
+  }
+  .sky .week__day[data-done] .week__ring {
+    animation: none;
+    opacity: 0.5;
   }
   .sky .week__label {
     position: absolute;
@@ -452,13 +723,29 @@
   .home-board__owl {
     position: absolute;
     z-index: 1;
-    top: -50px;
-    right: 18px;
+    top: -66px;
+    right: 12px;
+    width: 84px;
+    height: 84px;
     pointer-events: none;
   }
   .home-board__owl .owl {
-    width: 56px;
-    height: 56px;
+    position: relative;
+    display: block;
+    width: 84px;
+    height: 84px;
+    animation:
+      hoondok-owl-settle 0.32s ease-out,
+      hoondok-owl-rest 4.6s ease-in-out 0.4s infinite alternate;
+  }
+  .home-board__owl-shadow {
+    position: absolute;
+    left: 16%;
+    right: 16%;
+    bottom: 3px;
+    height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--espresso) 34%, transparent), transparent);
   }
   .home-board__kick {
     display: inline-flex;
@@ -511,7 +798,8 @@
     width: 9em;
   }
 
-  /* 주머니: 책 속지 위에 꽂힌 종이 한 장(리본 + 글줄 4개). 본문은 꺼내기 전까지 그리지 않는다 */
+  /* 주머니: 책 속지 위에 꽂힌 종이 한 장. 본문은 꺼내기 전까지 그리지 않는다.
+     닫힌 판은 여기에 .bkp 를 더해 책 표지에 끈 달린 사진 책갈피가 꽂힌 모습이 된다(아래). 뼈대는 이 기본 모양만 쓴다 */
   .home-board__pocket {
     position: relative;
     height: 150px;
@@ -533,24 +821,6 @@
       inset 0 0 0 1px var(--pages-line),
       0 10px 20px -14px var(--umber-28);
     transition: transform 0.5s var(--home-ease);
-  }
-  .home-board__ln {
-    display: block;
-    height: 7px;
-    margin-top: 9px;
-    border-radius: 4px;
-    background: var(--pages-line);
-  }
-  .home-board__ln:first-of-type {
-    width: 34%;
-    margin-top: 0;
-    background: var(--card-paper);
-  }
-  .home-board__ln:nth-of-type(3) {
-    width: 88%;
-  }
-  .home-board__ln:nth-of-type(4) {
-    width: 62%;
   }
   .home-board__ribbon {
     position: absolute;
@@ -593,6 +863,129 @@
     flex: none;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* 책갈피가 꽂힌 책: 뒤 벽 · 사진 책갈피(끈) · 속지 · 앞표지(금박 테두리와 해 문양) */
+  .bkp.home-board__pocket {
+    height: 196px;
+    overflow: visible;
+    background: linear-gradient(var(--shelf-wall), var(--card-paper) 70%, var(--shelf));
+    box-shadow: inset 0 0 0 1px var(--pages-line);
+  }
+  .bkp__light {
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    background: radial-gradient(70% 60% at 30% 0, var(--sheen-60), transparent 70%);
+    pointer-events: none;
+  }
+  .bkp .home-board__slip {
+    top: 22px;
+    left: 34px;
+    right: 34px;
+    height: 132px;
+    padding: 0;
+    rotate: -1.6deg;
+    border-radius: 10px 10px 0 0;
+    box-shadow:
+      inset 0 0 0 1px var(--pages-line),
+      0 12px 22px -12px var(--umber-28);
+  }
+  .bkp__photo {
+    position: absolute;
+    inset: 6px 6px 0;
+    width: calc(100% - 12px);
+    height: calc(100% - 6px);
+    object-fit: cover;
+    object-position: 50% 30%;
+    border-radius: 6px 6px 0 0;
+  }
+  .bkp__slipshade {
+    position: absolute;
+    inset: 6px 6px 0;
+    border-radius: 6px 6px 0 0;
+    background: linear-gradient(transparent 20%, var(--photo-shade-38));
+  }
+  .bkp .home-board__ribbon {
+    top: -12px;
+    right: 26px;
+    width: 16px;
+    height: 66px;
+    box-shadow: 0 2px 4px -1px var(--umber-28);
+  }
+  .bkp .home-board__pages {
+    left: 14px;
+    right: 14px;
+    height: 118px;
+    border-top: 0;
+    border-radius: 5px 5px 0 0;
+    background: repeating-linear-gradient(90deg, var(--pages) 0 3px, var(--pages-line) 3px 4px);
+    box-shadow: 0 -2px 6px -3px var(--umber-28);
+  }
+  .bkp__cover {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 0;
+    height: 108px;
+    border-radius: 9px 9px 16px 16px;
+    background: linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--book-1) 86%, var(--surface)),
+      var(--book-1) 55%,
+      color-mix(in srgb, var(--book-1) 82%, var(--shade-100))
+    );
+    box-shadow:
+      0 -8px 14px -10px var(--shade-67),
+      inset 0 1px 0 var(--sheen-15);
+  }
+  .bkp__frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--gold-2);
+    stroke-width: 1px;
+    opacity: 0.75;
+  }
+  .bkp__frame rect {
+    vector-effect: non-scaling-stroke;
+  }
+  .bkp__emblem {
+    position: absolute;
+    right: 26px;
+    top: 18px;
+    width: 58px;
+    height: 66px;
+    fill: none;
+    stroke: var(--gold-2);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .bkp .home-board__note {
+    left: 38px;
+    right: 100px;
+    bottom: 26px;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 3px;
+    text-align: left;
+    color: var(--book-ink);
+  }
+  .bkp .home-board__note span:first-child {
+    font-size: var(--fs-md);
+    font-weight: 700;
+  }
+  .bkp .home-board__note span + span {
+    font-size: var(--fs-xs);
+    opacity: 0.92;
+  }
+  .home-board__pull {
+    position: relative;
+    z-index: 1;
   }
 
   /* 버튼-속-버튼: 꼬리 아이콘은 자기 원(nub) 안에 둔다 */
@@ -645,8 +1038,8 @@
   .home-board__go--2 .home-board__nub {
     width: 38px;
     height: 38px;
-    background: var(--surface);
-    box-shadow: var(--home-ring);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
   }
 
   /* 닫힌 판 맨 아래 맞춤 줄(까닭 + 바꾸기/고르기) */
@@ -681,12 +1074,18 @@
     text-underline-offset: 3px;
   }
 
-  /* 연 판: 가로형 사진 카드 + 책에 다시 꽂기 */
+  /* 연 판: 가로형 사진 카드 + 이어 읽기 · 한 사람에게 보내기 */
   .home-board__pk {
     display: flex;
     flex-direction: column;
     gap: 10px;
     margin-top: 14px;
+  }
+  .home-board__pk .pc-frame {
+    box-shadow: 0 18px 34px -18px var(--umber-28);
+  }
+  .home-board__pk .btn {
+    width: 100%;
   }
 
   /* 책장 줄: 판 아래 가장자리에 붙은 52px 줄 = 나의 책갈피 입구 */
@@ -765,7 +1164,7 @@
     font-size: var(--fs-sm);
   }
   .home-board__shelf-t b {
-    font-weight: 600;
+    font-weight: 700;
     color: var(--ink);
   }
   .home-board__shelf-t > span {
@@ -817,7 +1216,233 @@
     }
   }
 
-  /* ---------- 하늘 아래 땅 ---------- */
+  /* ---------- 하늘 아래 땅: 눈빛에서 옅은 단색으로 가라앉고, 맨 끝에만 눈 풍경이 있다 ---------- */
+  .land-wrap {
+    position: relative;
+    background: linear-gradient(var(--snow-1), var(--quiet) 96px);
+  }
+  .home__ground {
+    position: relative;
+  }
+  .home__ground .sect__meta {
+    color: var(--ink-2);
+  }
+  .scene {
+    position: relative;
+    pointer-events: none;
+    line-height: 0;
+  }
+  .scene svg {
+    display: block;
+    width: 100%;
+    height: 168px;
+  }
+  .scene--end {
+    padding-top: 72px;
+    background: linear-gradient(transparent, var(--snow-1) 64px);
+  }
+  .sc-sh,
+  .sc-step {
+    fill: var(--snow-sh);
+    transition: fill 1.1s;
+  }
+  .sc-mid {
+    fill: var(--snow-2);
+    transition: fill 1.1s;
+  }
+  .sc-front {
+    fill: var(--snow-3);
+    transition: fill 1.1s;
+  }
+  .sc-pine {
+    fill: var(--pine);
+    transition: fill 1.1s;
+  }
+  .sc-pine2 {
+    fill: var(--pine-2);
+    transition: fill 1.1s;
+  }
+  .sc-cap {
+    fill: var(--surface);
+  }
+  .sc-wood {
+    fill: var(--wood);
+    stroke: none;
+    transition: fill 1.1s;
+  }
+  .sc-wood[fill="none"] {
+    fill: none;
+    stroke: var(--wood);
+  }
+  .sc-wall {
+    fill: var(--wall);
+    transition: fill 1.1s;
+  }
+  .sc-win {
+    fill: var(--win);
+    transition: fill 1.1s;
+  }
+  .sc-glow {
+    fill: var(--win);
+    opacity: var(--glow-op);
+    filter: blur(7px);
+    transition: opacity 1.1s;
+  }
+  .sc-smoke {
+    fill: var(--smoke);
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: hoondok-scene-smoke 8s ease-in-out infinite;
+  }
+  .sc-smoke--2 {
+    animation-delay: -4s;
+  }
+  .sc-branch {
+    fill: none;
+    stroke: var(--wood);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    transition: stroke 1.1s;
+  }
+  .sc-fruit {
+    fill: var(--accent);
+  }
+  .sc-fence {
+    fill: none;
+    stroke: var(--wood);
+    stroke-width: 2;
+    transition: stroke 1.1s;
+  }
+  /* 움직임을 줄이면 눈은 거두고 연기는 멈춘 채로 보인다(애니메이션 정지는 hoondok.css 전역 규칙) */
+  @media (prefers-reduced-motion: reduce) {
+    .sky__snow {
+      display: none;
+    }
+    .sc-smoke {
+      opacity: 0.7;
+    }
+  }
+
+  /* 실천 카드: 그림 아이콘(펼친 책 · 촛불 · 눈길의 부엉이) */
+  .home__ground .mission {
+    box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--book-2) 60%, transparent);
+  }
+  .home__ground .mission[data-disabled] {
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    box-shadow: none;
+  }
+  .mission__ic--art {
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    overflow: hidden;
+  }
+  .mission__ic--art svg {
+    display: block;
+    width: 56px;
+    height: 56px;
+  }
+  .mission__ic--read {
+    background: linear-gradient(160deg, var(--accent-soft), var(--card-paper));
+  }
+  .mission .mission__ic.mission__ic--pray,
+  .mission[data-disabled] .mission__ic.mission__ic--pray {
+    background: linear-gradient(170deg, var(--sky-night-2), var(--sky-dawn-3));
+  }
+  .mission .mission__ic.mission__ic--walk {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background:
+      radial-gradient(ellipse 90% 34% at 50% 100%, var(--snow-1) 97%, transparent),
+      linear-gradient(170deg, var(--walk-1), var(--walk-2));
+  }
+  .a-page {
+    fill: var(--photo-paper);
+    stroke: var(--plate-line);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+  .a-line {
+    fill: none;
+    stroke: var(--shelf);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+  }
+  .a-ribbon {
+    fill: var(--accent);
+  }
+  .a-halo {
+    fill: var(--gold-2);
+    opacity: 0.28;
+  }
+  .a-flame {
+    fill: var(--gold-2);
+  }
+  .a-candle {
+    fill: var(--photo-paper);
+  }
+  .a-dish {
+    fill: var(--gold);
+  }
+  .mission--hd .mission__dots {
+    margin-top: 8px;
+  }
+
+  /* 정성 기간 카드: 새벽 호수 사진 머리 + 촛불 */
+  .jsx {
+    padding: 0;
+    overflow: hidden;
+    box-shadow: 0 14px 28px -20px color-mix(in srgb, var(--book-2) 70%, transparent);
+  }
+  .jsx__photo {
+    position: relative;
+    height: 128px;
+  }
+  .jsx__photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 62%;
+  }
+  .jsx__shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(200deg, transparent 30%, var(--photo-shade-52));
+  }
+  .jsx__candle {
+    position: absolute;
+    left: 14px;
+    bottom: 8px;
+    width: 52px;
+    height: 52px;
+  }
+  .jsx__candle .a-flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: hoondok-candle-flame 3.4s ease-in-out infinite alternate;
+  }
+  .jsx__bd {
+    padding: 16px;
+  }
+  .jsx .js-card__title {
+    margin: 0;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+  }
+  .jsx .js-card__top {
+    align-items: center;
+    gap: 10px;
+  }
+  .jsx .js-vow {
+    background: var(--photo-paper);
+  }
+  .jsx .js-card__ask {
+    margin: 0;
+    align-self: center;
+  }
+
   .home__practice {
     margin-top: 12px;
   }
@@ -845,6 +1470,26 @@
     .sky__orb {
       width: 68px;
       height: 68px;
+    }
+    .sky__halo {
+      top: -81px;
+      left: -81px;
+      width: 230px;
+      height: 230px;
+    }
+    .scene svg {
+      height: 190px;
+    }
+    .jsx {
+      display: grid;
+      grid-template-columns: minmax(220px, 34%) 1fr;
+    }
+    .jsx__photo {
+      height: auto;
+      min-height: 100%;
+    }
+    .jsx__bd {
+      padding: 20px 22px;
     }
   }
 
@@ -880,6 +1525,40 @@
     }
     .sky[data-sky="dusk"] .sky__orb {
       box-shadow: 0 0 70px 26px var(--sky-sun-dusk-glow);
+    }
+    .sky__halo {
+      top: -104px;
+      left: -104px;
+      width: 300px;
+      height: 300px;
+    }
+    .sky__ridge {
+      bottom: 64px;
+      height: 150px;
+    }
+    .cloud--1 {
+      width: 300px;
+      top: 12%;
+      left: 44%;
+    }
+    .cloud--2 {
+      width: 210px;
+      top: 3%;
+      left: 27%;
+    }
+    .cloud--3 {
+      width: 150px;
+      top: 8%;
+      left: 70%;
+    }
+    .sky__props {
+      display: block;
+      position: absolute;
+      left: 33%;
+      bottom: 38px;
+      width: 250px;
+      height: 100px;
+      overflow: visible;
     }
     .sky__horizon {
       height: 120px;
@@ -958,12 +1637,23 @@
       padding: 26px 28px 24px;
     }
     .home-board__owl {
-      top: -62px;
-      right: 30px;
+      top: -92px;
+      right: 26px;
+      width: 116px;
+      height: 116px;
     }
     .home-board__owl .owl {
-      width: 68px;
-      height: 68px;
+      width: 116px;
+      height: 116px;
+    }
+    .bkp.home-board__pocket {
+      height: 212px;
+    }
+    .bkp .home-board__slip {
+      height: 146px;
+    }
+    .bkp__cover {
+      height: 116px;
     }
     .home-board__title {
       font-size: var(--fs-2xl);

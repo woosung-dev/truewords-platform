@@ -6,6 +6,7 @@
 import { FootprintsIcon } from "@phosphor-icons/react/dist/ssr/Footprints";
 import { useMemo, useSyncExternalStore } from "react";
 import { HoondokMascot, MissionCard } from "@/components/hoondok";
+import { isHoondokMascotEnabled } from "@/features/hoondok/flag";
 import { type Progress, parseProgress, readProgressRaw, STEP_NUMBERS, subscribeProgress } from "../progress";
 import { KNUM, rangeLabel, STEP_NAMES } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
@@ -80,6 +81,7 @@ export function MeditateHomeItem() {
       title={data.content.title}
       meta={progressMeta(progress, rangeLabel(data))}
       art={<HoondokMascot pose="reading" size={44} motion="none" fallback={FOOTPRINTS} />}
+      artClassName={isHoondokMascotEnabled() ? "mission__ic--art mission__ic--walk" : undefined}
       extra={<Dots progress={progress} />}
       href="/meditate"
       isDone={progress.finished}

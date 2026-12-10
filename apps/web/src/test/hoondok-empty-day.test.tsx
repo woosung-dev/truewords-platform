@@ -177,8 +177,9 @@ describe("홈 · 편성 없는 날", () => {
     );
     expect(await screen.findByText("오늘 주제에 맞는 정성 말씀을 찾지 못했어요.")).toBeInTheDocument();
     expect(screen.queryByText(/일반 편성을 보여드려요/)).toBeNull();
-    // 연속일은 그대로 보인다(S1 서버 계산)
-    expect(await screen.findByText("연속 12일")).toBeInTheDocument();
+    // 이번 주 별자리는 그대로 보이고 날수는 적지 않는다
+    expect(await screen.findByText("이번 주")).toBeInTheDocument();
+    expect(screen.queryByText(/연속/)).toBeNull();
   });
 
   it("편성 있는 날도 실천은 같은 두 장이다", async () => {
