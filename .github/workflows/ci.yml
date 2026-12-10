@@ -38,16 +38,19 @@ jobs:
         if: github.event_name == 'pull_request'
         id: filter
         with:
+          # some-with-excludes: 포함 패턴 하나라도 맞고 `!` 패턴에 걸리지 않을 때만 변경으로 본다.
+          predicate-quantifier: some-with-excludes
+          # 문서·예시 env 는 어느 job 의 입력도 아니다(Repository checks 는 항상 돈다).
+          # tooling/checks·Makefile·운영 워크플로는 CI job 이 쓰지 않으므로 shared 에서 뺐다.
           filters: |
             shared: &shared
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'turbo.json'
-              - 'tooling/**'
-              - '.github/workflows/**'
-              - 'Makefile'
-              - '.dockerignore'
+              - '.github/workflows/ci*.yml'
+              - '!**/*.md'
+              - '!**/.env.example'
             api:
               - *shared
               - 'apps/api/**'
@@ -71,6 +74,8 @@ jobs:
               - *shared
               - 'apps/api/**'
               - 'contracts/**'
+              - 'tooling/codegen/**'
+              - 'tooling/checks/contracts.mjs'
               - 'packages/api-client-ts/**'
 
   backend-test:
