@@ -87,9 +87,9 @@ export default function ChatbotsPage() {
         </div>
       ) : (
         <>
-          <Card className="p-0 overflow-x-auto">
-            <Table>
-              <TableHeader>
+          <Card className="@container p-0">
+            <Table className="@max-[36rem]:block">
+              <TableHeader className="@max-[36rem]:sr-only">
                 <TableRow className="bg-admin-muted/40 hover:bg-admin-muted/40">
                   <TableHead className="font-semibold text-foreground">이름</TableHead>
                   <TableHead className="font-semibold text-foreground">Chatbot ID</TableHead>
@@ -99,10 +99,13 @@ export default function ChatbotsPage() {
                   <TableHead className="w-20" />
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="@max-[36rem]:block">
                 {(data?.items ?? []).map((config) => (
-                  <TableRow key={config.id} className="hover:bg-admin-muted/30 transition-colors">
-                    <TableCell className="font-medium">
+                  <TableRow
+                    key={config.id}
+                    className="hover:bg-admin-muted/30 transition-colors @max-[36rem]:grid @max-[36rem]:grid-cols-[1fr_auto] @max-[36rem]:items-center @max-[36rem]:gap-x-2 @max-[36rem]:gap-y-1 @max-[36rem]:p-4 @max-[36rem]:[&>td]:p-0"
+                  >
+                    <TableCell className="font-medium @max-[36rem]:whitespace-normal">
                       <div className="flex items-center gap-2">
                         <div
                           className={`w-1.5 h-1.5 rounded-full shrink-0 ${
@@ -112,8 +115,10 @@ export default function ChatbotsPage() {
                         {config.display_name}
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">{config.chatbot_id}</TableCell>
-                    <TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground @max-[36rem]:col-start-1 @max-[36rem]:row-start-2 @max-[36rem]:whitespace-normal">
+                      {config.chatbot_id}
+                    </TableCell>
+                    <TableCell className="@max-[36rem]:col-start-2 @max-[36rem]:row-start-1 @max-[36rem]:justify-self-end">
                       {config.is_active ? (
                         <Badge className="bg-success-soft text-success hover:bg-success-soft border border-success-border">
                           활성
@@ -124,13 +129,15 @@ export default function ChatbotsPage() {
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell className="text-sm text-muted-foreground @max-[36rem]:text-xs">
+                      <span className="hidden @max-[36rem]:inline">티어 · </span>
                       {config.search_tiers?.tiers?.length ?? 0}개
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="text-xs text-muted-foreground @max-[36rem]:col-start-1">
+                      <span className="hidden @max-[36rem]:inline">최근 수정 · </span>
                       {new Date(config.updated_at).toLocaleDateString("ko-KR")}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="@max-[36rem]:col-start-2 @max-[36rem]:row-span-3 @max-[36rem]:row-start-2 @max-[36rem]:justify-self-end">
                       <Link
                         href={`/chatbots/${config.id}/edit`}
                         className={buttonVariants({

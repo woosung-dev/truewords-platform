@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminUserResponse } from "@truewords/api-client-ts/types";
 import { Ban, CheckCircle2, Loader2, UserCheck, UserPlus, Users, UserX } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +29,10 @@ export default function SettingsPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [validateConfirmation, setValidateConfirmation] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const confirmationRef = useRef<HTMLInputElement>(null);
+  const passwordMismatch = validateConfirmation && password !== confirmPassword;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   // 비활성화 확인 대상. null 이면 다이얼로그 닫힘.
   const [pendingTarget, setPendingTarget] = useState<AdminUserResponse | null>(null);
@@ -62,17 +66,10 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["admin-users"] });
     },
     onError: (err: Error) => {
-      // 오류 메시지 문자열에는 HTTP 상태가 들어 있지 않으므로 status 로 분기한다.
-      // fetch 자체가 실패하면(네트워크) ApiError 가 아니라 TypeError 가 온다.
-      const msg =
-        err instanceof ApiError && err.status === 409
-          ? "이미 존재하는 이메일입니다"
-          : err instanceof TypeError
-            ? "서버에 연결할 수 없습니다"
-            : "계정 생성에 실패했습니다";
-      toast.error(msg);
+      if (err instanceof ApiError && err.status === 409) emailRef.current?.focus();
     },
   });
+  const emailTaken = createMutation.error instanceof ApiError && createMutation.error.status === 409;
 
   const statusMutation = useMutation({
     mutationFn: (vars: { id: string; email: string; isActive: boolean }) =>
@@ -122,8 +119,10 @@ export default function SettingsPage() {
 
   function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
+    createMutation.reset();
+    setValidateConfirmation(password !== confirmPassword);
     if (password !== confirmPassword) {
-      toast.error("비밀번호가 일치하지 않습니다");
+      confirmationRef.current?.focus();
       return;
     }
     createMutation.mutate();
@@ -140,7 +139,7 @@ export default function SettingsPage() {
       <Card className="space-y-4 max-w-lg">
         <div className="flex items-center gap-2 border-b pb-3">
           <UserPlus className="w-4 h-4 text-muted-foreground" />
-          <h3 className="font-semibold text-sm">새 관리자 추가</h3>
+          <h2 className="font-semibold text-sm">새 관리자 추가</h2>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -150,12 +149,24 @@ export default function SettingsPage() {
             </Label>
             <Input
               id="admin-email"
+              ref={emailRef}
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              readOnly={createMutation.isPending}
+              aria-invalid={emailTaken || undefined}
+              aria-describedby={emailTaken ? "admin-email-error" : undefined}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (emailTaken) createMutation.reset();
+              }}
               placeholder="admin@example.com"
               required
             />
+            {emailTaken && (
+              <p id="admin-email-error" role="alert" className="text-sm text-destructive">
+                이미 존재하는 이메일입니다. 다른 이메일을 입력하세요.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -165,6 +176,7 @@ export default function SettingsPage() {
             <Input
               id="admin-password"
               type="password"
+              readOnly={createMutation.isPending}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="비밀번호"
@@ -178,14 +190,30 @@ export default function SettingsPage() {
             </Label>
             <Input
               id="admin-confirm"
+              ref={confirmationRef}
               type="password"
+              readOnly={createMutation.isPending}
+              aria-invalid={passwordMismatch || undefined}
+              aria-describedby={passwordMismatch ? "admin-confirm-error" : undefined}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="비밀번호 재입력"
               required
             />
+            {passwordMismatch && (
+              <p id="admin-confirm-error" role="alert" className="text-sm text-destructive">
+                비밀번호가 일치하지 않습니다. 위와 같은 비밀번호를 입력하세요.
+              </p>
+            )}
           </div>
 
+          {createMutation.isError && !emailTaken && (
+            <p role="alert" className="text-sm text-destructive">
+              {createMutation.error instanceof TypeError
+                ? "서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요."
+                : "계정 생성에 실패했습니다. 잠시 후 다시 시도하세요."}
+            </p>
+          )}
           <Button type="submit" disabled={createMutation.isPending}>
             {createMutation.isPending ? "생성 중..." : "관리자 추가"}
           </Button>
@@ -196,7 +224,7 @@ export default function SettingsPage() {
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-3 border-b pb-3">
           <Users className="w-4 h-4 text-muted-foreground" />
-          <h3 className="font-semibold text-sm">관리자 계정 목록</h3>
+          <h2 className="font-semibold text-sm">관리자 계정 목록</h2>
           {admins && <span className="text-xs text-muted-foreground">({counts.all})</span>}
 
           {/* 상태 필터 — 비활성 계정이 다수일 때 활성 계정을 바로 찾기 위함 */}

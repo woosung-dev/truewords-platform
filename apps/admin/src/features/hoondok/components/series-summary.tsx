@@ -7,6 +7,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { SERIES_TITLE } from "../labels";
 import type { SeriesSummaryItem } from "../types";
 
+const COUNTS = [
+  ["registered", "등록"],
+  ["allowed", "공개"],
+  ["pending", "대기"],
+  ["withdrawn", "철회"],
+  ["chunk_count", "청크 수"],
+] as const;
+
 interface Props {
   query: UseQueryResult<{ items: SeriesSummaryItem[] }>;
   onBulk: (item: SeriesSummaryItem) => void;
@@ -33,29 +41,35 @@ export default function SeriesSummary({ query, onBulk }: Props) {
     );
   }
   return (
-    <Card className="p-0">
-      <Table>
-        <TableHeader>
+    <Card className="@container p-0">
+      <Table className="@max-[36rem]:block">
+        <TableHeader className="@max-[36rem]:sr-only">
           <TableRow>
             <TableHead>저작물</TableHead>
-            <TableHead className="text-right">등록</TableHead>
-            <TableHead className="text-right">공개</TableHead>
-            <TableHead className="text-right">대기</TableHead>
-            <TableHead className="text-right">철회</TableHead>
-            <TableHead className="text-right">청크 수</TableHead>
+            {COUNTS.map(([key, label]) => (
+              <TableHead key={key} className="text-right">
+                {label}
+              </TableHead>
+            ))}
             <TableHead />
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="@max-[36rem]:block">
           {query.data.items.map((item) => (
-            <TableRow key={item.series}>
-              <TableCell className="font-medium">{item.title || SERIES_TITLE[item.series] || item.series}</TableCell>
-              <TableCell className="text-right">{item.registered}</TableCell>
-              <TableCell className="text-right">{item.allowed}</TableCell>
-              <TableCell className="text-right">{item.pending}</TableCell>
-              <TableCell className="text-right">{item.withdrawn}</TableCell>
-              <TableCell className="text-right">{item.chunk_count ?? "—"}</TableCell>
-              <TableCell className="text-right">
+            <TableRow
+              key={item.series}
+              className="@max-[36rem]:grid @max-[36rem]:grid-cols-3 @max-[36rem]:items-center @max-[36rem]:gap-2 @max-[36rem]:p-4 @max-[36rem]:[&>td]:p-0"
+            >
+              <TableCell className="font-medium @max-[36rem]:col-span-2 @max-[36rem]:whitespace-normal">
+                {item.title || SERIES_TITLE[item.series] || item.series}
+              </TableCell>
+              {COUNTS.map(([key, label]) => (
+                <TableCell key={key} className="text-right tabular-nums @max-[36rem]:text-left">
+                  <span className="hidden text-xs text-muted-foreground @max-[36rem]:block">{label}</span>
+                  {item[key] ?? "—"}
+                </TableCell>
+              ))}
+              <TableCell className="text-right @max-[36rem]:col-start-3 @max-[36rem]:row-start-1">
                 <Button
                   type="button"
                   variant="outline"

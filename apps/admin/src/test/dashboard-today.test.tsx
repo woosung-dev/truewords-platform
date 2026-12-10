@@ -62,7 +62,8 @@ describe("오늘 운영", () => {
     expect(fetchAPI).toHaveBeenCalledWith("/admin/hoondok/stats/today");
     expect(screen.getByText("편성됨")).toBeInTheDocument();
     expect(screen.getByText("순환 카드")).toBeInTheDocument();
-    expect(screen.getByText("오늘 40개 기기에 보냄 · 알림 켠 사용자 55명")).toBeInTheDocument();
+    expect(screen.getByText("오늘 40개 기기에 보냄")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "오늘 훈독 지표" })).getByText("55")).toBeInTheDocument();
     expect(screen.getByText("어제보다 +3")).toBeInTheDocument();
     expect(screen.getByText("어제와 같음")).toBeInTheDocument();
     expect(screen.getByText("7일 2 · 21일 3 · 40일 1")).toBeInTheDocument();
@@ -105,10 +106,28 @@ describe("오늘 운영", () => {
     fetchAPI.mockRejectedValue(new Error("503"));
     renderPage();
     expect(await screen.findByText("오늘 운영 현황을 불러오지 못했습니다.")).toBeInTheDocument();
+    expect(screen.queryByText("처리할 일이 없습니다.")).not.toBeInTheDocument();
     fetchAPI.mockResolvedValue(stats());
     await userEvent.setup().click(screen.getByRole("button", { name: "다시 시도" }));
     expect(await screen.findByText("참사랑의 길")).toBeInTheDocument();
     expect(screen.queryByText("오늘 운영 현황을 불러오지 못했습니다.")).not.toBeInTheDocument();
+  });
+
+  it("처리 대기 전부가 0건일 때 빈 상태를 보여 준다", async () => {
+    fetchAPI.mockResolvedValue(
+      stats({
+        queue: {
+          ai_daily_failed: 0,
+          ai_daily_empty_days: 0,
+          questions_pending: 0,
+          summaries_in_review: 0,
+          rights_pending: 0,
+          ingest_failed: 0,
+        },
+      }),
+    );
+    renderPage();
+    expect(await screen.findByText("처리할 일이 없습니다.")).toBeInTheDocument();
   });
 
   it("재조회 실패는 이전 값을 유지하며 최신 정보가 아님을 알린다", async () => {

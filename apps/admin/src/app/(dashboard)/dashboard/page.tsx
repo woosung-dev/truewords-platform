@@ -77,42 +77,51 @@ export default function DashboardPage() {
         />
       )}
 
-      <ChecksSection checks={data?.checks} loading={isLoading} />
-      <WeekSection week={data?.week} loading={isLoading} />
-      <QueueSection queue={data?.queue} loading={isLoading} />
+      {(data || !isError) && (
+        <>
+          <ChecksSection checks={data?.checks} loading={isLoading} />
+          <WeekSection week={data?.week} loading={isLoading} />
+          <QueueSection queue={data?.queue} loading={isLoading} />
 
-      <section aria-labelledby="today-metrics">
-        <SectionTitle id="today-metrics">오늘 훈독 지표</SectionTitle>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <MetricCard
-            label="훈독 완료"
-            icon={BookOpenCheck}
-            loading={isLoading}
-            value={data?.today.read_users.today}
-            hint={data && delta(data.today.read_users.today, data.today.read_users.yesterday)}
-          />
-          <MetricCard
-            label="진행 중 정성"
-            icon={Timer}
-            loading={isLoading}
-            value={data?.today.jeongseong.total}
-            hint={
-              data &&
-              Object.entries(data.today.jeongseong.by_duration)
-                .map(([days, n]) => `${days}일 ${n}`)
-                .join(" · ")
-            }
-          />
-          <MetricCard
-            label="AI 질문"
-            icon={MessageCircleQuestionMark}
-            loading={isLoading}
-            value={data?.today.ai_questions.today}
-            hint={data && delta(data.today.ai_questions.today, data.today.ai_questions.yesterday)}
-          />
-          <MetricCard label="알림 켠 사용자" icon={Bell} loading={isLoading} value={data?.checks.push.enabled_users} />
-        </div>
-      </section>
+          <section aria-labelledby="today-metrics">
+            <SectionTitle id="today-metrics">오늘 훈독 지표</SectionTitle>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <MetricCard
+                label="훈독 완료"
+                icon={BookOpenCheck}
+                loading={isLoading}
+                value={data?.today.read_users.today}
+                hint={data && delta(data.today.read_users.today, data.today.read_users.yesterday)}
+              />
+              <MetricCard
+                label="진행 중 정성"
+                icon={Timer}
+                loading={isLoading}
+                value={data?.today.jeongseong.total}
+                hint={
+                  data &&
+                  Object.entries(data.today.jeongseong.by_duration)
+                    .map(([days, n]) => `${days}일 ${n}`)
+                    .join(" · ")
+                }
+              />
+              <MetricCard
+                label="AI 질문"
+                icon={MessageCircleQuestionMark}
+                loading={isLoading}
+                value={data?.today.ai_questions.today}
+                hint={data && delta(data.today.ai_questions.today, data.today.ai_questions.yesterday)}
+              />
+              <MetricCard
+                label="알림 켠 사용자"
+                icon={Bell}
+                loading={isLoading}
+                value={data?.checks.push.enabled_users}
+              />
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }
@@ -174,7 +183,10 @@ function CheckCard({
         {loading ? <Skeleton className="h-4 w-3/4" /> : detail}
       </div>
       {href && action && (
-        <Link href={href} className="mt-auto text-xs text-primary hover:underline inline-flex items-center gap-1">
+        <Link
+          href={href}
+          className="mt-auto inline-flex items-center gap-1 text-xs text-primary hover:underline max-md:min-h-11"
+        >
           {action} <ArrowRight className="w-3 h-3" aria-hidden />
         </Link>
       )}
@@ -225,10 +237,7 @@ function ChecksSection({ checks, loading }: { checks: Checks | undefined; loadin
             push &&
             (push.failing > 0 ? { label: `실패 ${push.failing}`, tone: "warning" } : { label: "정상", tone: "success" })
           }
-          detail={
-            push &&
-            `오늘 ${push.sent_today.toLocaleString()}개 기기에 보냄 · 알림 켠 사용자 ${push.enabled_users.toLocaleString()}명`
-          }
+          detail={push && `오늘 ${push.sent_today.toLocaleString()}개 기기에 보냄`}
         />
       </div>
     </section>
@@ -244,10 +253,13 @@ function WeekSection({ week, loading }: { week: WeekDay[] | undefined; loading: 
   return (
     <section aria-labelledby="week-strip">
       <SectionTitle id="week-strip">앞으로 7일 콘텐츠</SectionTitle>
-      <Card className="p-0 overflow-x-auto">
-        <ol className="grid grid-cols-7 min-w-[640px]">
+      <Card className="@container p-0">
+        <ol className="grid divide-y @min-[52rem]:grid-cols-7 @min-[52rem]:divide-x @min-[52rem]:divide-y-0">
           {(week ?? Array.from({ length: 7 }, () => undefined)).map((day, i) => (
-            <li key={day?.date ?? i} className={`p-3 space-y-2 ${i !== 0 ? "border-l" : ""}`}>
+            <li
+              key={day?.date ?? i}
+              className="grid grid-cols-[minmax(0,0.9fr)_repeat(2,minmax(0,1fr))] items-center gap-2 px-3 py-1.5 @min-[52rem]:flex @min-[52rem]:flex-col @min-[52rem]:items-stretch @min-[52rem]:p-3"
+            >
               {day ? (
                 <>
                   <p className={`text-xs font-medium ${i === 0 ? "text-primary" : "text-muted-foreground"}`}>
@@ -257,7 +269,11 @@ function WeekSection({ week, loading }: { week: WeekDay[] | undefined; loading: 
                   <div className="flex items-center justify-between gap-1 text-xs">
                     <span>AI 훈독</span>
                     {day.ai_daily === "empty" ? (
-                      <Link href="/hoondok/ai-daily" aria-label={`${dayLabel(day.date)} AI 훈독 편성하기`}>
+                      <Link
+                        className="inline-flex items-center justify-center max-md:min-h-11 max-md:min-w-11"
+                        href="/hoondok/ai-daily"
+                        aria-label={`${dayLabel(day.date)} AI 훈독 편성하기`}
+                      >
                         <StatusBadge tone="danger">채우기</StatusBadge>
                       </Link>
                     ) : (
@@ -269,7 +285,11 @@ function WeekSection({ week, loading }: { week: WeekDay[] | undefined; loading: 
                   <div className="flex items-center justify-between gap-1 text-xs">
                     <span>책갈피</span>
                     {day.card === "none" ? (
-                      <Link href="/hoondok/cards" aria-label={`${dayLabel(day.date)} 책갈피 채우기`}>
+                      <Link
+                        className="inline-flex items-center justify-center max-md:min-h-11 max-md:min-w-11"
+                        href="/hoondok/cards"
+                        aria-label={`${dayLabel(day.date)} 책갈피 채우기`}
+                      >
                         <StatusBadge tone="danger">채우기</StatusBadge>
                       </Link>
                     ) : (
@@ -280,7 +300,7 @@ function WeekSection({ week, loading }: { week: WeekDay[] | undefined; loading: 
                   </div>
                 </>
               ) : (
-                loading && <Skeleton className="h-16 w-full" />
+                loading && <Skeleton className="col-span-full h-9 w-full @min-[52rem]:h-16" />
               )}
             </li>
           ))}

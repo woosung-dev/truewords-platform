@@ -43,7 +43,7 @@ function NavRow({
         // 즐겨찾기에도 같은 메뉴가 보이지만 현재 페이지 표시는 그룹 안 원래 항목 하나에만 준다
         aria-current={active && !inFavorites ? "page" : undefined}
         className={cn(
-          "flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 pl-3 pr-1 text-sm transition-colors",
+          "flex min-w-0 flex-1 items-center max-md:min-h-11 gap-3 rounded-md py-2 pl-3 pr-1 text-sm transition-colors",
           SIDEBAR_FOCUS,
           active ? "font-medium text-sidebar-foreground" : "text-sidebar-foreground/60 hover:text-sidebar-foreground",
         )}
@@ -58,7 +58,7 @@ function NavRow({
         aria-pressed={starred}
         aria-label={`${item.label} 즐겨찾기${starred ? "에서 빼기" : "에 담기"}`}
         className={cn(
-          "mr-1 flex size-7 shrink-0 items-center justify-center rounded-md transition-colors",
+          "mr-1 flex size-7 max-md:size-11 shrink-0 items-center justify-center rounded-md transition-colors",
           SIDEBAR_FOCUS,
           starred
             ? "text-sidebar-primary"
@@ -96,7 +96,7 @@ function SectionHead({
         if (!current) onToggle();
       }}
       className={cn(
-        "flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-sidebar-foreground/60 transition-colors",
+        "flex w-full items-center gap-1.5 max-md:min-h-11 rounded-md px-2 py-1.5 text-xs font-medium text-sidebar-foreground/60 transition-colors",
         SIDEBAR_FOCUS,
         current ? "cursor-default" : "hover:bg-sidebar-accent hover:text-sidebar-foreground",
       )}
@@ -138,7 +138,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           type="button"
           onClick={() => setAllCollapsed(ALL_SECTION_IDS, !allCollapsed)}
           className={cn(
-            "rounded-md px-2 py-1 text-xs text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
+            "rounded-md px-2 py-1 max-md:min-h-11 text-xs text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
             SIDEBAR_FOCUS,
           )}
         >

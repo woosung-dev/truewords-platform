@@ -214,7 +214,7 @@ export function MenuSearch() {
             onClick={() => setOpen(true)}
             onKeyDown={onKeyDown}
             // 모바일 16px: iOS 가 입력 시 화면을 확대하지 않는다
-            className="h-9 w-full rounded-lg border border-input bg-background pl-8 pr-14 text-base outline-none transition-colors placeholder:text-placeholder focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8 md:text-sm"
+            className="h-11 w-full rounded-lg border border-input bg-background pl-8 pr-14 text-base outline-none transition-colors placeholder:text-placeholder focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8 md:text-sm"
           />
           {shortcut && !query && (
             <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 font-sans text-[11px] text-muted-foreground md:block">
@@ -247,7 +247,10 @@ export function MenuSearch() {
                       setActiveIndex(0);
                     }}
                     onMouseMove={() => setActiveIndex(0)}
-                    className={cn("cursor-pointer rounded-md px-2.5 py-2 text-sm", safeIndex === 0 && "bg-muted")}
+                    className={cn(
+                      "cursor-pointer rounded-md px-2.5 py-2 text-sm max-md:flex max-md:min-h-11 max-md:items-center",
+                      safeIndex === 0 && "bg-muted",
+                    )}
                   >
                     전체 메뉴 보기
                   </div>
@@ -271,7 +274,7 @@ export function MenuSearch() {
                           onClick={() => go(item)}
                           onMouseMove={() => setActiveIndex(i)}
                           className={cn(
-                            "flex cursor-pointer items-center gap-2.5 rounded-md py-1.5 pl-2.5 pr-1 text-sm",
+                            "flex min-h-11 cursor-pointer items-center gap-2.5 md:min-h-0 rounded-md md:py-1.5 pl-2.5 pr-1 text-sm",
                             selected && "bg-muted",
                           )}
                         >
@@ -290,7 +293,7 @@ export function MenuSearch() {
                               toggleFavorite(item.href);
                             }}
                             className={cn(
-                              "flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-background",
+                              "flex size-7 max-md:size-11 shrink-0 items-center justify-center rounded-md hover:bg-background",
                               starred ? "text-sidebar-primary" : "text-muted-foreground",
                             )}
                           >

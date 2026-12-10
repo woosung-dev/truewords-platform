@@ -136,7 +136,7 @@ export function ChatbotForm({
       <Card className="space-y-4">
         <div className="flex items-center gap-2 border-b pb-3">
           <Info className="w-4 h-4 text-muted-foreground" />
-          <h3 className="font-semibold text-sm">기본 정보</h3>
+          <h2 className="font-semibold text-sm">기본 정보</h2>
         </div>
 
         {mode === "create" && (
@@ -207,7 +207,7 @@ export function ChatbotForm({
       <Card className="space-y-4">
         <div className="flex items-center gap-2 border-b pb-3">
           <User className="w-4 h-4 text-muted-foreground" />
-          <h3 className="font-semibold text-sm">페르소나 설정</h3>
+          <h2 className="font-semibold text-sm">페르소나 설정</h2>
         </div>
 
         <div className="space-y-1.5">
@@ -237,7 +237,7 @@ export function ChatbotForm({
       <Card className="space-y-4">
         <div className="flex items-center gap-2 border-b pb-3">
           <Search className="w-4 h-4 text-muted-foreground" />
-          <h3 className="font-semibold text-sm">검색 티어 설정</h3>
+          <h2 className="font-semibold text-sm">검색 티어 설정</h2>
         </div>
 
         <div className="flex items-center gap-2.5">

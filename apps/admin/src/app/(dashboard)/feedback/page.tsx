@@ -195,12 +195,12 @@ function FeedbackTable({
       ) : (
         <div
           role="region"
-          aria-label="피드백 목록 표 · 좌우로 스크롤할 수 있습니다"
+          aria-label="피드백 목록"
           tabIndex={0}
-          className="overflow-x-auto rounded-lg border focus-visible:outline-2 focus-visible:outline-ring"
+          className="@container overflow-x-auto rounded-lg border focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <table className="w-full min-w-[52rem] text-sm">
-            <thead>
+          <table className="w-full text-sm @max-[52rem]:block">
+            <thead className="@max-[52rem]:sr-only">
               <tr className="bg-admin-muted/50 border-b">
                 <th className="py-2 px-3 text-left text-xs font-medium text-muted-foreground whitespace-nowrap">
                   시간
@@ -217,14 +217,21 @@ function FeedbackTable({
                 <th className="py-2 px-3 text-left text-xs font-medium text-muted-foreground">코멘트</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="@max-[52rem]:block">
               {items.map((item, i) => (
-                <tr key={item.id} className={`hover:bg-admin-muted/30 transition-colors ${i !== 0 ? "border-t" : ""}`}>
-                  <td className="py-2 px-3 text-xs text-muted-foreground whitespace-nowrap">
+                <tr
+                  key={item.id}
+                  className={`hover:bg-admin-muted/30 transition-colors @max-[52rem]:flex @max-[52rem]:flex-wrap @max-[52rem]:items-center @max-[52rem]:gap-x-3 @max-[52rem]:gap-y-1 @max-[52rem]:p-4 @max-[52rem]:[&>td]:p-0 ${i !== 0 ? "border-t" : ""}`}
+                >
+                  <td className="py-2 px-3 text-xs text-muted-foreground whitespace-nowrap @max-[52rem]:order-2">
                     {formatDate(item.created_at)}
                   </td>
-                  <td className="py-2 px-3 text-xs whitespace-nowrap">{item.chatbot_name ?? "-"}</td>
-                  <td className="py-2 px-3 whitespace-nowrap">
+                  <td className="py-2 px-3 text-xs @max-[52rem]:order-4">
+                    <span className="hidden text-muted-foreground @max-[52rem]:inline">봇 · </span>
+                    {item.chatbot_name ?? "-"}
+                  </td>
+                  <td className="py-2 px-3 @max-[52rem]:order-5">
+                    <span className="hidden text-xs text-muted-foreground @max-[52rem]:inline">참여자 · </span>
                     {item.participant_name ? (
                       <Badge className="gap-1 text-xs bg-primary/10 text-primary hover:bg-primary/10">
                         <User className="h-3 w-3" />
@@ -235,10 +242,10 @@ function FeedbackTable({
                       <span className="text-xs text-muted-foreground">-</span>
                     )}
                   </td>
-                  <td className="py-2 px-3">
+                  <td className="py-2 px-3 @max-[52rem]:order-3 @max-[52rem]:w-full">
                     <button
                       type="button"
-                      className="block min-h-11 w-48 truncate text-left text-xs text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      className="block min-h-11 w-48 truncate text-left text-xs text-primary @max-[52rem]:w-full @max-[52rem]:whitespace-normal @max-[52rem]:text-sm @max-[52rem]:font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                       title={item.question}
                       aria-label={`${item.question} 대화 보기`}
                       onClick={() => onSelectSession(item.session_id)}
@@ -246,24 +253,26 @@ function FeedbackTable({
                       {item.question}
                     </button>
                   </td>
-                  <td className="py-2 px-3">
+                  <td className="py-2 px-3 @max-[52rem]:order-6 @max-[52rem]:w-full">
                     <span
-                      className="block truncate max-w-[200px] text-xs text-muted-foreground"
+                      className="block truncate max-w-[200px] text-xs text-muted-foreground @max-[52rem]:max-w-none @max-[52rem]:whitespace-normal"
                       title={item.answer_snippet}
                     >
+                      <span className="hidden font-medium @max-[52rem]:inline">답변 · </span>
                       {item.answer_snippet}
                     </span>
                   </td>
-                  <td className="py-2 px-3 whitespace-nowrap">
+                  <td className="py-2 px-3 whitespace-nowrap @max-[52rem]:order-1">
                     <Badge variant={getBadgeVariant(item.feedback_type)}>
                       {FEEDBACK_LABELS[normalizeFeedbackType(item.feedback_type)] ?? item.feedback_type}
                     </Badge>
                   </td>
-                  <td className="py-2 px-3">
+                  <td className="py-2 px-3 @max-[52rem]:order-7 @max-[52rem]:w-full">
                     <span
-                      className="block truncate max-w-[200px] text-xs text-muted-foreground"
+                      className="block truncate max-w-[200px] text-xs text-muted-foreground @max-[52rem]:max-w-none @max-[52rem]:whitespace-normal"
                       title={item.comment ?? ""}
                     >
+                      <span className="hidden font-medium @max-[52rem]:inline">코멘트 · </span>
                       {item.comment ?? "-"}
                     </span>
                   </td>

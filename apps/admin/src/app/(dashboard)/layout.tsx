@@ -33,14 +33,14 @@ function SidebarContent({ onNavigate, onLogout }: { onNavigate?: () => void; onL
           href={WEB_ORIGIN}
           target="_blank"
           rel="noopener noreferrer"
-          className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm text-sidebar-foreground/60 hover:text-sidebar-foreground ${SIDEBAR_FOCUS}`}
+          className={`flex items-center gap-3 px-3 py-2 max-md:min-h-11 rounded-md text-sm text-sidebar-foreground/60 hover:text-sidebar-foreground ${SIDEBAR_FOCUS}`}
         >
           <MessageSquare className="w-4 h-4 shrink-0" />
           사용자 웹
         </a>
         <button
           onClick={onLogout}
-          className={`flex items-center gap-3 w-full px-3 py-2 rounded-md text-sm text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors ${SIDEBAR_FOCUS}`}
+          className={`flex items-center gap-3 w-full px-3 py-2 max-md:min-h-11 rounded-md text-sm text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors ${SIDEBAR_FOCUS}`}
         >
           <LogOut className="w-4 h-4 shrink-0" />
           로그아웃

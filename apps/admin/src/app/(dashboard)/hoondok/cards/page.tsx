@@ -158,11 +158,11 @@ export default function HoondokCardsPage() {
         </div>
       ) : (
         <>
-          <Card className="p-0 overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-admin-muted/40 hover:bg-admin-muted/40">
-                  <TableHead className="w-10">
+          <Card className="@container p-0 overflow-hidden">
+            <Table className="@max-[48rem]:block">
+              <TableHeader className="@max-[48rem]:block">
+                <TableRow className="bg-admin-muted/40 hover:bg-admin-muted/40 @max-[48rem]:block">
+                  <TableHead className="w-10 @max-[48rem]:flex @max-[48rem]:h-11 @max-[48rem]:w-full @max-[48rem]:items-center @max-[48rem]:gap-3 @max-[48rem]:px-4">
                     <Checkbox
                       aria-label="활성화할 카드 모두 선택"
                       checked={allSelected}
@@ -171,15 +171,16 @@ export default function HoondokCardsPage() {
                         setSelected(checked ? new Set(selectable.map((c) => c.id)) : new Set())
                       }
                     />
+                    <span className="hidden text-xs @max-[48rem]:inline">활성화할 카드 모두 선택</span>
                   </TableHead>
-                  <TableHead className="font-semibold text-foreground">본문</TableHead>
-                  <TableHead className="font-semibold text-foreground">출처</TableHead>
-                  <TableHead className="font-semibold text-foreground">상태</TableHead>
-                  <TableHead className="font-semibold text-foreground">날짜 고정</TableHead>
-                  <TableHead className="w-24" />
+                  <TableHead className="font-semibold text-foreground @max-[48rem]:sr-only">본문</TableHead>
+                  <TableHead className="font-semibold text-foreground @max-[48rem]:sr-only">출처</TableHead>
+                  <TableHead className="font-semibold text-foreground @max-[48rem]:sr-only">상태</TableHead>
+                  <TableHead className="font-semibold text-foreground @max-[48rem]:sr-only">날짜 고정</TableHead>
+                  <TableHead className="w-24 @max-[48rem]:sr-only" />
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="@max-[48rem]:block">
                 {items.map((card) => (
                   <CardRow
                     key={card.id}
@@ -267,14 +268,19 @@ interface CardRowProps {
 function CardRow({ card, checked, onToggle, pinEditing, onPinEdit, busy, onPatch }: CardRowProps) {
   const isActive = card.status === "active";
   return (
-    <TableRow data-id={card.id} className="hover:bg-admin-muted/30 transition-colors align-top">
-      <TableCell>
+    <TableRow
+      data-id={card.id}
+      className="hover:bg-admin-muted/30 transition-colors align-top @max-[48rem]:grid @max-[48rem]:grid-cols-[auto_minmax(0,1fr)_auto] @max-[48rem]:items-center @max-[48rem]:gap-x-3 @max-[48rem]:gap-y-2 @max-[48rem]:p-4 @max-[48rem]:[&>td]:p-0"
+    >
+      <TableCell className="@max-[48rem]:col-start-1 @max-[48rem]:row-start-1">
         <Checkbox aria-label="활성화할 카드로 선택" checked={checked} disabled={isActive} onCheckedChange={onToggle} />
       </TableCell>
-      <TableCell className="min-w-[16rem] max-w-[28rem]">
-        <p className="text-sm leading-relaxed line-clamp-2 whitespace-normal">{card.text}</p>
+      <TableCell className="min-w-[16rem] max-w-[28rem] @max-[48rem]:col-span-2 @max-[48rem]:min-w-0 @max-[48rem]:max-w-none">
+        <p className="text-sm leading-relaxed line-clamp-2 whitespace-normal @max-[48rem]:line-clamp-none">
+          {card.text}
+        </p>
       </TableCell>
-      <TableCell className="text-sm text-muted-foreground min-w-[12rem] max-w-[18rem] whitespace-normal">
+      <TableCell className="text-sm text-muted-foreground min-w-[12rem] max-w-[18rem] whitespace-normal @max-[48rem]:col-span-2 @max-[48rem]:min-w-0">
         <a
           href={cardSourceUrl(card)}
           target="_blank"
@@ -286,12 +292,14 @@ function CardRow({ card, checked, onToggle, pinEditing, onPinEdit, busy, onPatch
         </a>
         <div className="text-xs">{card.work_title}</div>
       </TableCell>
-      <TableCell>
+      <TableCell className="@max-[48rem]:justify-self-end">
         <Badge className={STATUS_BADGE[card.status]}>{CARD_STATUS_LABEL[card.status]}</Badge>
       </TableCell>
-      <TableCell className="whitespace-nowrap">
+      <TableCell
+        className={`whitespace-nowrap ${pinEditing !== null ? "@max-[48rem]:col-span-3" : "@max-[48rem]:col-span-2"}`}
+      >
         {pinEditing !== null ? (
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Input
               type="date"
               aria-label="고정할 날짜"
@@ -311,7 +319,7 @@ function CardRow({ card, checked, onToggle, pinEditing, onPinEdit, busy, onPatch
           <div className="flex items-center gap-1">
             <button
               type="button"
-              className="text-sm font-medium hover:underline"
+              className="text-sm font-medium hover:underline @max-[48rem]:min-h-11"
               onClick={() => onPinEdit(card.pinned_on ?? "")}
             >
               {card.pinned_on}
@@ -339,7 +347,7 @@ function CardRow({ card, checked, onToggle, pinEditing, onPinEdit, busy, onPatch
           </Button>
         )}
       </TableCell>
-      <TableCell className="text-right whitespace-nowrap">
+      <TableCell className="text-right whitespace-nowrap @max-[48rem]:col-start-3">
         {isActive ? (
           <Button
             size="sm"
