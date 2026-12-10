@@ -217,6 +217,8 @@
     "Pretendard Hoondok", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
     sans-serif;
   --font-scripture: var(--sans);
+  /* 말씀 문장 전용 명조: 새김 원문 · 책갈피 카드 문장 · 네 단계 표지의 말씀 제목. 조작 글자·안내·AI 글은 고딕 그대로 */
+  --font-word: "Noto Serif KR Hoondok", "Noto Serif KR", "Nanum Myeongjo", serif;
 
   --gutter: 20px;
   /* 맞춤 첫 말씀 질문 흐름 (_hoondok/onboarding.css). 답 행은 16.5px 두 줄 + 패딩, 하단 막대는 개수 줄 + 50px 버튼 + 패딩 */

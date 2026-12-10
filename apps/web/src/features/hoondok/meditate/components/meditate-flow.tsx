@@ -909,7 +909,7 @@ function Done({
       </div>
 
       <div className="md-share">
-        <HoondokButton variant="line" onClick={share}>
+        <HoondokButton variant="primary" onClick={share}>
           <ShareIcon size={24} aria-hidden="true" />
           보내기
         </HoondokButton>

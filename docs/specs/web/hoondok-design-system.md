@@ -88,6 +88,8 @@ font-family: "Pretendard Hoondok", "Pretendard Variable", Pretendard, -apple-sys
 
 운영에서는 self-host 한다(시안은 jsdelivr CDN). **2026-11-03 변경**: 공식 가변 **동적 서브셋 92조각**(`apps/web/public/hoondok/fonts/pretendard-1.3.9/`, 조각당 ≤44KB)을 `src/app/hoondok-pretendard.css`(화면 CSS 검사 대상 밖 — 글꼴 선언만 있다) 의 `@font-face`·`unicode-range` 로 연결해 화면에 나온 글자의 조각만 받는다(홈 첫 방문 2.0MB → 약 230KB). CSS 는 pretendard@1.3.9 배포 CSS 에서 패밀리명·경로만 바꾼 생성물이라 손으로 고치지 않는다. 패밀리명 **`"Pretendard Hoondok"`**(루트 layout CDN 의 `Pretendard Variable` 과 분리해 로드 순서와 무관) · `font-weight: 45 920` · `font-display: swap` 으로 연결한다. (2026-09-19 의 전체 가변 파일 1종 1.96MB 는 모든 첫 방문에 2MB 를 받게 해 대체했다.) SIL OFL 1.1 `OFL.txt` 를 같은 폴더에 동봉한다. 사용 굵기는 400·500·600·700 네 단계다.
 
+**말씀 문장 명조(2026-12-10)**: 말씀 문장에만 명조를 쓴다 — 네 단계 새김의 원문 문장, 책갈피 카드 문장, 네 단계 표지의 말씀 제목 세 자리다. 조작 글자·안내·AI 가 쓴 글은 고딕 그대로다. 토큰은 **`--font-word`**(패밀리명 `"Noto Serif KR Hoondok"`)이고, `@fontsource-variable/noto-serif-kr` 5.3.2 의 가변 동적 서브셋 124조각(`apps/web/public/hoondok/fonts/noto-serif-kr-5.3.2/`, SIL OFL 1.1 동봉)을 `src/app/hoondok-noto-serif.css`(생성물, 손으로 고치지 않는다)로 연결한다. `--font-scripture`(말씀 읽기 화면 본문)는 고딕 그대로 둔다.
+
 | 이름 | 크기 | 행간 | 자간 | 굵기 | 쓰는 곳 |
 |---|---|---|---|---|---|
 | `display` | 26px | 1.3 | -0.02em | 700 | 온보딩 헤드라인, 훈독하기 말씀 제목 (`.title-lg`) |

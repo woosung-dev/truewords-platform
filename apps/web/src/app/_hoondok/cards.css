@@ -1295,6 +1295,7 @@
   }
   .pc__text {
     margin: 0;
+    font-family: var(--font-word);
     font-size: 7cqw;
     font-weight: 600;
     line-height: 1.55;

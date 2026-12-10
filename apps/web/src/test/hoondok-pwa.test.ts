@@ -120,6 +120,20 @@ describe("훈독 PWA 설치 메타", () => {
     expect(existsSync(path.join(PUBLIC_DIR, "hoondok/fonts/OFL.txt"))).toBe(true);
     expect(HOONDOK_CSS).toMatch(/--sans:\s*"Pretendard Hoondok",/);
   });
+
+  it("Noto Serif KR self-host: 말씀 문장 명조도 조각마다 파일이 있고 OFL 동봉 + 별도 패밀리명", () => {
+    const fontCss = readFileSync(path.resolve(__dirname, "../app/hoondok-noto-serif.css"), "utf8");
+    const urls = [...fontCss.matchAll(/url\("(\/hoondok\/fonts\/noto-serif-kr-5\.3\.2\/[^"]+\.woff2)"\)/g)].map(
+      (m) => m[1],
+    );
+    expect(urls.length).toBeGreaterThan(100);
+    for (const url of urls) {
+      expect(statSync(path.join(PUBLIC_DIR, url)).size, url).toBeLessThanOrEqual(128 * 1024);
+    }
+    expect(fontCss.match(/font-family:"Noto Serif KR Hoondok"/g)?.length).toBe(urls.length);
+    expect(existsSync(path.join(PUBLIC_DIR, "hoondok/fonts/noto-serif-kr-5.3.2/OFL.txt"))).toBe(true);
+    expect(HOONDOK_CSS).toMatch(/--font-word:\s*"Noto Serif KR Hoondok",/);
+  });
 });
 
 describe("훈독 서비스워커 등록 컴포넌트 (Phase 3 D)", () => {
