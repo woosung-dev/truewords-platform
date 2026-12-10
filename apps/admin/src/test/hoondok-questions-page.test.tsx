@@ -117,6 +117,16 @@ beforeEach(() => {
 });
 
 describe("추천 질문 검수", () => {
+  it("계산식 도움말을 버튼을 눌러 열고 다시 닫는다", async () => {
+    show();
+    openManagement();
+    const trigger = await screen.findByRole("button", { name: "계산식" });
+    fireEvent.click(trigger);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("고정 다음은 이 15칸을 되풀이해요");
+    fireEvent.click(trigger);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+  });
+
   it("오늘 추천 순서를 자리별 이유와 함께 보여 준다", async () => {
     vi.mocked(questionsAPI.feed).mockResolvedValue({
       day: "2026-12-09",

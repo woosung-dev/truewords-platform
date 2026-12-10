@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Info } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
 import { StatusBadge, type StatusTone } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -133,23 +133,34 @@ function FeedList({ items }: { items: PublicQuestionFeedResponse["items"] }) {
   );
 }
 
-/** 계산식 (!) — 마우스를 올리거나 키보드로 닿으면 순서가 어떻게 만들어지는지 보여 준다. */
+/** 계산식은 터치와 키보드, 마우스 호버로 확인할 수 있다. */
 function FormulaTooltip({ interestOn }: { interestOn: string | null }) {
+  const [open, setOpen] = useState(false);
+  const descriptionId = useId();
   return (
     <TooltipProvider delay={150}>
-      <Tooltip>
+      <Tooltip open={open} onOpenChange={setOpen}>
         <TooltipTrigger
+          aria-describedby={open ? descriptionId : undefined}
+          closeOnClick={false}
+          onClick={() => setOpen((previous) => !previous)}
           render={
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 cursor-help"
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 cursor-help max-md:min-h-11"
             />
           }
         >
           <Info aria-hidden="true" className="size-3.5" />
           계산식
         </TooltipTrigger>
-        <TooltipContent side="bottom" align="start" className="block max-w-sm px-4 py-3 text-left">
+        <TooltipContent
+          id={descriptionId}
+          role="tooltip"
+          side="bottom"
+          align="start"
+          className="block max-w-[min(24rem,calc(100vw-1rem))] px-4 py-3 text-left"
+        >
           <p className="font-medium">고정 다음은 이 15칸을 되풀이해요</p>
           <ol aria-label="15칸 묶음" className="mt-2 grid grid-cols-15 gap-0.5">
             {FEED_BLOCK.map((reason, index) => (

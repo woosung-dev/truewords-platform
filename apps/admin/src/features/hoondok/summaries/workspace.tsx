@@ -11,7 +11,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -200,6 +201,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [saveFeedback, setSaveFeedback] = useState(false);
   const [preview, setPreview] = useState(false);
   const [mobile, setMobile] = useState(true);
   const [previewKind, setPreviewKind] = useState<ImageKind>("concept");
@@ -272,8 +274,8 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
     };
     const navigate = (event: MouseEvent) => {
       const target = event.target instanceof Element ? event.target.closest("a[href]") : null;
-      if (target && !window.confirm("저장하지 않은 변경 내용이 있어요. 이 페이지에서 나갈까요?"))
-        event.preventDefault();
+      if (!target || target.getAttribute("href")?.startsWith("#")) return;
+      if (!window.confirm("저장하지 않은 변경 내용이 있어요. 이 페이지에서 나갈까요?")) event.preventDefault();
     };
     window.addEventListener("beforeunload", unload);
     document.addEventListener("click", navigate, true);
@@ -314,13 +316,14 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
     void queryClient.invalidateQueries({ queryKey: ["summary-admin"] });
   }
   async function save() {
+    setSaveFeedback(true);
+    setNotice("");
     if (!values.content_right_id) {
       setError("말씀 선택·변경에서 연결할 원문 범위를 먼저 선택해 주세요.");
       return;
     }
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       const data = payload(values);
       const result = record
@@ -345,6 +348,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
       !window.confirm("이 요약을 내릴까요? 사용자 화면에서 요약과 그림을 볼 수 없게 됩니다.")
     )
       return;
+    setSaveFeedback(false);
     setBusy(true);
     setError("");
     setNotice("");
@@ -386,6 +390,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
     return asset;
   }
   async function uploadImage(kind: ImageKind, file: File) {
+    setSaveFeedback(false);
     setBusy(true);
     setError("");
     try {
@@ -423,28 +428,49 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
   const evidence = values.evidence ?? [];
   const status = record ? normalizeStatus(record.review_status) : null;
   const body = values.body as JSONContent;
+  const feedback = (
+    <>
+      {error && (
+        <p role="alert" className="mt-4 text-sm leading-6 text-destructive">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="mt-4 text-sm leading-6">
+          {notice}
+        </p>
+      )}
+    </>
+  );
   return (
-    <div className="page-wide summary-d-workspace">
-      <header className="summary-d-heading">
-        <div>
-          <Link href="/hoondok/summaries" className="text-sm text-muted-foreground underline underline-offset-4">
-            AI 요약 목록
-          </Link>
-          <h1 className="mt-3 page-title">{record ? "요약 편집" : "새 요약 작성"}</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-4">
-          <a
-            href="#summary-settings"
-            className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4 xl:hidden"
-          >
-            저장·게시 설정
-          </a>
-          <Button variant="outline" onClick={() => setPreview(true)}>
-            PC·모바일 미리보기
-          </Button>
-        </div>
-      </header>
+    <div className="page-wide space-y-5">
+      <AdminPageHeader
+        title={record ? "요약 편집" : "새 요약 작성"}
+        actions={
+          <>
+            <Link href="/hoondok/summaries" className={buttonVariants({ variant: "ghost" })}>
+              AI 요약 목록
+            </Link>
+            <Button variant="outline" onClick={() => setPreview(true)}>
+              PC·모바일 미리보기
+            </Button>
+            <Button form="summary-form" type="submit" disabled={busy}>
+              {busy ? "저장 중…" : "초안 저장"}
+            </Button>
+          </>
+        }
+      >
+        <a
+          href="#summary-settings"
+          className="inline-flex min-h-11 items-center text-sm underline underline-offset-4 xl:hidden"
+        >
+          게시 설정으로 이동
+        </a>
+        {saveFeedback && feedback}
+        {dirty && <p className="text-sm text-muted-foreground">저장하지 않은 변경 내용이 있습니다.</p>}
+      </AdminPageHeader>
       <form
+        id="summary-form"
         onSubmit={(event) => {
           event.preventDefault();
           void save();
@@ -467,6 +493,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
               contentRightId={values.content_right_id || undefined}
               lockBook={Boolean(record)}
               onApply={(range) => {
+                setSaveFeedback(false);
                 if (record && range.content_right_id !== record.content_right_id) {
                   setError("작성 중인 책 안에서 말씀을 선택해 주세요.");
                   return;
@@ -516,6 +543,16 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
               onChange={(items) => patch("key_points", items)}
             />
           </section>
+          <SummaryEditor
+            key={`${initialId ?? "new"}-${recovered}`}
+            content={body}
+            assets={assets}
+            onUpload={uploadAsset}
+            onChange={(next) => {
+              patch("body", next);
+              patch("body_version", 2);
+            }}
+          />
           <section className="summary-d-carousel" aria-label="그림">
             <h2 className="font-semibold">그림</h2>
             <p className="mt-2 text-xs leading-6 text-muted-foreground">
@@ -539,7 +576,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                     ) : (
                       <p className="summary-d-empty">아직 그림이 없어요</p>
                     )}
-                    <label className="summary-upload-button">
+                    <label className="summary-upload-button max-md:min-h-11">
                       <ImagePlus className="size-4" />
                       {image ? "그림 교체" : "그림 올리기"}
                       <input
@@ -575,16 +612,6 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
               })}
             </div>
           </section>
-          <SummaryEditor
-            key={`${initialId ?? "new"}-${recovered}`}
-            content={body}
-            assets={assets}
-            onUpload={uploadAsset}
-            onChange={(next) => {
-              patch("body", next);
-              patch("body_version", 2);
-            }}
-          />
           <section className="summary-editor-section space-y-4" aria-label="근거 확인하기">
             <h2 className="font-semibold">근거 확인하기</h2>
             <p className="text-xs leading-6 text-muted-foreground">요약 문장마다 원문 {unit} 번호 범위를 적어요.</p>
@@ -675,7 +702,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
           </section>
         </div>
         <aside id="summary-settings" tabIndex={-1} className="summary-d-settings" aria-label="게시글 설정">
-          <h2 className="font-semibold">게시글 설정</h2>
+          <h2 className="text-lg font-semibold">게시글 설정</h2>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             <StatusBadge tone={status ? STATUS_TONE[status] : "neutral"}>
               {status ? STATUS[status] : "새 초안"}
@@ -703,7 +730,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
           )}
           {values.source?.text && (
             <details className="summary-source-review">
-              <summary>연결한 원문 확인</summary>
+              <summary className="max-md:min-h-11 max-md:content-center">연결한 원문 확인</summary>
               <p className="mt-3 text-xs text-muted-foreground">
                 {values.source.edition} / {values.source.locator}
               </p>
@@ -719,9 +746,6 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
               </label>
             </details>
           )}
-          <Button type="submit" className="mt-5 w-full" disabled={busy}>
-            {busy ? "저장 중…" : "초안 저장"}
-          </Button>
           {record && (
             <div className="mt-5 grid gap-2">
               <Button
@@ -758,7 +782,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
             </div>
           )}
           <details className="summary-d-meta">
-            <summary>표시 위치와 검수 메모</summary>
+            <summary className="max-md:min-h-11 max-md:content-center">표시 위치와 검수 메모</summary>
             <div className="mt-4 space-y-4">
               <Field label="책">
                 <NativeSelect
@@ -813,16 +837,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
               이 브라우저에서는 임시 보관을 사용할 수 없습니다. 이동하기 전에 초안을 저장해 주세요.
             </p>
           )}
-          {error && (
-            <p role="alert" className="mt-4 text-sm leading-6 text-destructive">
-              {error}
-            </p>
-          )}
-          {notice && (
-            <p role="status" className="mt-4 text-sm leading-6">
-              {notice}
-            </p>
-          )}
+          {!saveFeedback && feedback}
         </aside>
       </form>
       <Dialog.Root open={preview} onOpenChange={setPreview}>

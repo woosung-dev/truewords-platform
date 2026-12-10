@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { AdminPageHeader } from "@/components/admin-page-header";
 import { Metric, MetricStrip } from "@/components/metric-strip";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Button } from "@/components/ui/button";
@@ -209,28 +210,27 @@ function SearchAnalytics() {
 
   return (
     <div className="space-y-6 page-wide">
-      {/* 헤더 */}
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">검색 분석</h1>
-          <p className="mt-1 text-sm text-muted-foreground">최근 {days}일의 검색량과 응답 품질 · UTC 집계</p>
-        </div>
-        <div role="group" aria-label="조회 기간" className="inline-flex gap-1 rounded-md border bg-card p-1">
-          {[7, 30].map((period) => (
-            <Button
-              key={period}
-              type="button"
-              variant={days === period ? "secondary" : "ghost"}
-              className="min-h-8 aria-pressed:font-semibold"
-              size="sm"
-              aria-pressed={days === period}
-              onClick={() => router.replace(`/analytics?days=${period}`, { scroll: false })}
-            >
-              최근 {period}일
-            </Button>
-          ))}
-        </div>
-      </header>
+      <AdminPageHeader
+        title="검색 분석"
+        description={`최근 ${days}일의 검색량과 응답 품질 · UTC 집계`}
+        actions={
+          <div role="group" aria-label="조회 기간" className="inline-flex gap-1 rounded-md border bg-card p-1">
+            {[7, 30].map((period) => (
+              <Button
+                key={period}
+                type="button"
+                variant={days === period ? "secondary" : "ghost"}
+                className="min-h-8 aria-pressed:font-semibold"
+                size="sm"
+                aria-pressed={days === period}
+                onClick={() => router.replace(`/analytics?days=${period}`, { scroll: false })}
+              >
+                최근 {period}일
+              </Button>
+            ))}
+          </div>
+        }
+      />
 
       {/* 통계 카드 4개 */}
       {statsError && (

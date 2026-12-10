@@ -48,7 +48,7 @@ export const TextColorPopover = React.forwardRef<HTMLButtonElement, TextColorPop
             data-style="ghost"
             role="button"
             tabIndex={-1}
-            aria-label="Text color"
+            aria-label="글자 색"
             tooltip="글자 색"
             data-active-state={currentColor ? "on" : "off"}
             {...buttonProps}

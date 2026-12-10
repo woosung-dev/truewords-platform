@@ -118,6 +118,22 @@ describe("편성 달력", () => {
     expect(aiDailyAPI.setSchedule).not.toHaveBeenCalled();
   });
 
+  it("여러 날짜는 선택한 채 원고 검토를 열고 다시 날짜 선택으로 돌아온다", async () => {
+    mockSchedule([]);
+    renderWith(<AiDailyCalendar today={TODAY} />);
+    fireEvent.click(await screen.findByRole("button", { name: "여러 날 고르기" }));
+    const dates = ["12월 10일 빈 날", "12월 11일 빈 날"].map((name) => screen.getByRole("button", { name }));
+    for (const date of dates) fireEvent.click(date);
+    const review = screen.getByRole("button", { name: "선택한 날짜 편성" });
+    expect(review).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(review);
+    expect(screen.getByRole("button", { name: "날짜 선택으로" })).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(review);
+    expect(review).toHaveAttribute("aria-expanded", "false");
+    for (const date of dates) expect(date).toHaveAttribute("aria-pressed", "true");
+    expect(aiDailyAPI.setSchedule).not.toHaveBeenCalled();
+  });
+
   it("앞으로 7일이 다 차 있으면 경고가 없다", async () => {
     mockSchedule(Array.from({ length: 7 }, (_, i) => day(addDays(TODAY, i), `c${i}`, `글${i}`)));
     renderWith(<AiDailyCalendar today={TODAY} />);

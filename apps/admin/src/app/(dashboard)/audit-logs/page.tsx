@@ -2,40 +2,29 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { AuditLogResponse as AuditLog } from "@truewords/api-client-ts/types";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Fragment, useState } from "react";
+import { AdminPageHeader } from "@/components/admin-page-header";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+
 import { fetchAPI } from "@/lib/api";
 
 const PAGE_SIZE = 20;
-
-const ACTION_LABELS: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  create: { label: "생성", variant: "default" },
-  update: { label: "수정", variant: "secondary" },
-  delete: { label: "삭제", variant: "destructive" },
-  login: { label: "로그인", variant: "outline" },
-  logout: { label: "로그아웃", variant: "outline" },
+const ACTION_LABELS: Record<string, string> = {
+  create: "생성",
+  update: "수정",
+  delete: "삭제",
+  login: "로그인",
+  logout: "로그아웃",
 };
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return d.toLocaleString("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+const dateTimeFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short" });
 
 export default function AuditLogsPage() {
   const [offset, setOffset] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-
   const {
     data: logs,
     isLoading,
@@ -47,16 +36,14 @@ export default function AuditLogsPage() {
     queryFn: () => fetchAPI<AuditLog[]>(`/admin/audit-logs?limit=${PAGE_SIZE}&offset=${offset}`),
   });
 
-  const hasPrev = offset > 0;
-  const hasNext = logs?.length === PAGE_SIZE;
+  function movePage(next: number) {
+    setExpandedId(null);
+    setOffset(next);
+  }
 
   return (
-    <div className="page-wide space-y-4">
-      <div>
-        <h1 className="page-title">감사 로그</h1>
-        <p className="text-sm text-muted-foreground mt-1">관리자 작업 이력을 확인합니다</p>
-      </div>
-
+    <div className="page-wide space-y-5">
+      <AdminPageHeader title="감사 로그" />
       {isError && (
         <QueryErrorNotice
           message="감사 로그를 불러오지 못했습니다."
@@ -66,117 +53,142 @@ export default function AuditLogsPage() {
         />
       )}
       {(!isError || logs !== undefined) && (
-        <Card className="p-0 overflow-hidden">
-          <table className="w-full table-fixed text-sm">
-            <thead>
-              <tr className="border-b bg-admin-muted/40">
-                <th className="w-28 text-left font-medium px-3 py-2.5">시간</th>
-                <th className="w-20 text-left font-medium px-3 py-2.5">액션</th>
-                <th className="text-left font-medium px-3 py-2.5">대상 · 변경 내용</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading &&
-                Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="border-b">
-                    <td className="px-4 py-3">
-                      <Skeleton className="h-4 w-full" />
-                    </td>
-                    <td className="px-4 py-3">
-                      <Skeleton className="h-5 w-12" />
-                    </td>
-                    <td className="px-4 py-3">
-                      <Skeleton className="h-4 w-full" />
-                    </td>
-                  </tr>
-                ))}
-              {!isLoading && logs?.length === 0 && (
+        <section
+          aria-labelledby="audit-history"
+          className="@container min-w-0 overflow-hidden rounded-lg border bg-card"
+        >
+          <header className="flex flex-wrap items-baseline justify-between gap-2 border-b px-4 py-3">
+            <h2 id="audit-history" className="text-base font-semibold">
+              작업 이력
+            </h2>
+            {logs !== undefined && (
+              <p className="text-xs tabular-nums text-muted-foreground">
+                {logs.length === 0 ? "0건" : `${offset + 1}–${offset + logs.length}건`}
+              </p>
+            )}
+          </header>
+          {isLoading ? (
+            <div role="status" aria-label="작업 이력 불러오는 중" className="space-y-3 p-4">
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+            </div>
+          ) : !logs?.length ? (
+            <p className="p-8 text-center text-sm text-muted-foreground">감사 로그가 없습니다</p>
+          ) : (
+            <table aria-label="작업 이력" className="w-full text-sm @max-[40rem]:block">
+              <thead className="border-b bg-muted/60 text-left text-xs text-muted-foreground @max-[40rem]:sr-only">
                 <tr>
-                  <td colSpan={3} className="px-4 py-12 text-center text-muted-foreground">
-                    감사 로그가 없습니다
-                  </td>
+                  <th scope="col" className="w-48 px-4 py-2 font-medium">
+                    시간
+                  </th>
+                  <th scope="col" className="w-24 px-4 py-2 font-medium">
+                    작업
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    대상
+                  </th>
+                  <th scope="col" className="w-36 px-4 py-2 font-medium">
+                    변경 내용
+                  </th>
                 </tr>
-              )}
-              {logs?.map((log) => {
-                const actionInfo = ACTION_LABELS[log.action] ?? {
-                  label: log.action,
-                  variant: "outline" as const,
-                };
-                return (
-                  <Fragment key={log.id}>
-                    <tr className="border-b last:border-0 hover:bg-primary/5">
-                      <td className="px-3 py-3 align-top text-xs text-muted-foreground tabular-nums">
-                        {formatDate(log.created_at)}
-                      </td>
-                      <td className="px-3 py-3 align-top">
-                        <Badge variant={actionInfo.variant}>{actionInfo.label}</Badge>
-                      </td>
-                      <td className="px-3 py-3 align-top">
-                        <code className="block w-fit max-w-full break-all text-xs bg-admin-muted px-1.5 py-0.5 rounded">
-                          {log.target_table}
-                        </code>
-                        {Object.keys(log.changes).length > 0 && (
-                          <button
+              </thead>
+              <tbody className="@max-[40rem]:block">
+                {logs.map((log) => {
+                  const expanded = expandedId === log.id;
+                  const hasChanges = Object.keys(log.changes).length > 0;
+                  return (
+                    <Fragment key={log.id}>
+                      <tr className="border-b align-middle last:border-0 @max-[40rem]:grid @max-[40rem]:grid-cols-[minmax(0,1fr)_auto] @max-[40rem]:items-center @max-[40rem]:gap-x-2 @max-[40rem]:gap-y-1 @max-[40rem]:px-4 @max-[40rem]:py-2 @max-[40rem]:[&>td]:p-0">
+                        <td className="whitespace-nowrap px-4 py-2.5 text-xs tabular-nums text-muted-foreground @max-[40rem]:order-2 @max-[40rem]:text-right">
+                          <time dateTime={log.created_at}>{dateTimeFormat.format(new Date(log.created_at))}</time>
+                        </td>
+                        <td className="px-4 py-2.5 @max-[40rem]:order-1">
+                          <Badge variant={log.action === "delete" ? "destructive" : "secondary"}>
+                            {ACTION_LABELS[log.action] ?? log.action}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-2.5 @max-[40rem]:order-3">
+                          <code className="break-all text-sm font-medium">{log.target_table}</code>
+                        </td>
+                        <td className="px-4 py-2 @max-[40rem]:order-4 @max-[40rem]:text-right">
+                          <Button
                             type="button"
-                            className="min-h-11 py-2 text-left text-xs text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
-                            aria-expanded={expandedId === log.id}
-                            aria-controls={`audit-change-${log.id}`}
-                            onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}
+                            size="sm"
+                            variant="ghost"
+                            className="text-xs"
+                            aria-expanded={expanded}
+                            aria-controls={expanded ? `audit-change-${log.id}` : undefined}
+                            onClick={() => setExpandedId(expanded ? null : log.id)}
                           >
-                            {expandedId === log.id ? "변경 내용 접기" : "변경 내용 보기"}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                    {expandedId === log.id && (
-                      <tr>
-                        <td colSpan={3} className="border-b p-3">
-                          <pre
-                            id={`audit-change-${log.id}`}
-                            tabIndex={0}
-                            aria-label="전체 변경 내용"
-                            className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-admin-muted p-3 text-xs leading-relaxed"
-                          >
-                            {JSON.stringify(log.changes, null, 2)}
-                          </pre>
+                            {expanded ? "상세 접기" : hasChanges ? "변경 내용 보기" : "상세 보기"}
+                            <ChevronDown aria-hidden="true" className={expanded ? "rotate-180" : undefined} />
+                          </Button>
                         </td>
                       </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </Card>
-      )}
-
-      {/* 페이지네이션 */}
-      {logs !== undefined && (
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">
-            {logs.length === 0 ? "0건" : `${offset + 1}–${offset + logs.length}건`}
-          </p>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!hasPrev || isFetching}
-              onClick={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
+                      {expanded && (
+                        <tr className="border-b bg-muted/30 @max-[40rem]:block">
+                          <td colSpan={4} className="px-4 py-4 @max-[40rem]:block">
+                            <div id={`audit-change-${log.id}`} className="space-y-3">
+                              <dl className="grid gap-2 text-xs sm:grid-cols-2">
+                                <div>
+                                  <dt className="text-muted-foreground">관리자 ID</dt>
+                                  <dd className="break-all font-mono">{log.admin_user_id}</dd>
+                                </div>
+                                <div>
+                                  <dt className="text-muted-foreground">대상 ID</dt>
+                                  <dd className="break-all font-mono">{log.target_id}</dd>
+                                </div>
+                              </dl>
+                              {hasChanges ? (
+                                <pre
+                                  tabIndex={0}
+                                  aria-label="전체 변경 내용"
+                                  className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md border bg-card p-3 text-xs leading-relaxed focus-visible:outline-2 focus-visible:outline-ring"
+                                >
+                                  {JSON.stringify(log.changes, null, 2)}
+                                </pre>
+                              ) : (
+                                <p className="text-xs text-muted-foreground">기록된 변경 항목이 없습니다.</p>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+          {logs !== undefined && (
+            <nav
+              aria-label="작업 이력 페이지"
+              className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5"
             >
-              <ChevronLeft className="w-4 h-4 mr-1" />
-              이전
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!hasNext || isFetching}
-              onClick={() => setOffset((o) => o + PAGE_SIZE)}
-            >
-              다음
-              <ChevronRight className="w-4 h-4 ml-1" />
-            </Button>
-          </div>
-        </div>
+              <span className="text-xs tabular-nums text-muted-foreground">{offset / PAGE_SIZE + 1}페이지</span>
+              <div className="flex gap-1.5">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={offset === 0 || isFetching}
+                  onClick={() => movePage(Math.max(0, offset - PAGE_SIZE))}
+                >
+                  <ChevronLeft aria-hidden="true" />
+                  이전
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={logs.length < PAGE_SIZE || isFetching}
+                  onClick={() => movePage(offset + PAGE_SIZE)}
+                >
+                  다음
+                  <ChevronRight aria-hidden="true" />
+                </Button>
+              </div>
+            </nav>
+          )}
+        </section>
       )}
     </div>
   );

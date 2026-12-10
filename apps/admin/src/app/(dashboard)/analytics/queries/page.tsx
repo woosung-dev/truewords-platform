@@ -4,10 +4,13 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { QueryErrorNotice } from "@/components/query-error-notice";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { analyticsAPI } from "@/features/analytics/api";
 
@@ -18,38 +21,35 @@ const QueryDetailModal = dynamic(() => import("@/features/analytics/components/q
 
 const DAYS_OPTIONS = [7, 30, 90, 365];
 const SORT_LABEL: Record<QuerySortKey, string> = {
-  count_desc: "횟수 ↓",
-  count_asc: "횟수 ↑",
-  recent_desc: "최근 발생 ↓",
-  recent_asc: "최근 발생 ↑",
+  count_desc: "횟수 많은 순",
+  count_asc: "횟수 적은 순",
+  recent_desc: "최신순",
+  recent_asc: "오래된 순",
 };
 
+function updateParams(changes: Record<string, string | number>) {
+  const params = new URLSearchParams(window.location.search);
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === "") params.delete(key);
+    else params.set(key, String(value));
+  }
+  window.history.pushState(null, "", `/analytics/queries?${params.toString()}`);
+}
+
 export default function QueriesExplorerPage() {
-  const router = useRouter();
   const sp = useSearchParams();
 
   const q = sp.get("q") ?? "";
-  const days = Number(sp.get("days") ?? 30);
-  const sort = (sp.get("sort") ?? "count_desc") as QuerySortKey;
-  const page = Number(sp.get("page") ?? 1);
+  const days = DAYS_OPTIONS.find((option) => option === Number(sp.get("days"))) ?? 30;
+  const sort = (Object.keys(SORT_LABEL) as QuerySortKey[]).find((option) => option === sp.get("sort")) ?? "count_desc";
+  const pageParam = Number(sp.get("page"));
+  const page = Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam : 1;
   const size = 50;
 
   const [selectedQuery, setSelectedQuery] = useState<{ query: string; open: boolean } | null>(null);
-  const queryString = sp.toString();
-  const updateParams = useCallback(
-    (changes: Record<string, string | number>) => {
-      const params = new URLSearchParams(queryString);
-      for (const [k, v] of Object.entries(changes)) {
-        if (v === "") params.delete(k);
-        else params.set(k, String(v));
-      }
-      router.push(`/analytics/queries?${params.toString()}`);
-    },
-    [queryString, router],
-  );
-  const search = useCallback((value: string) => updateParams({ q: value, page: 1 }), [updateParams]);
+  const search = useCallback((value: string) => updateParams({ q: value, page: 1 }), []);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useQuery({
     queryKey: ["queries", q, days, sort, page, size],
     queryFn: () => analyticsAPI.getQueries({ q, days, sort, page, size }),
     placeholderData: keepPreviousData,
@@ -60,80 +60,103 @@ export default function QueriesExplorerPage() {
 
   return (
     <div className="space-y-6 page-wide">
-      {/* 헤더 */}
-      <div>
-        <nav className="flex items-center gap-1 text-xs">
+      <AdminPageHeader
+        title="질문 탐색"
+        actions={
           <Link
             href={days === 7 ? "/analytics?days=7" : "/analytics"}
-            className="inline-flex items-center gap-1 text-primary hover:underline"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            <ChevronLeft className="h-3.5 w-3.5" />
+            <ChevronLeft aria-hidden="true" />
             검색 분석
           </Link>
-          <span className="text-muted-foreground">›</span>
-          <span className="text-muted-foreground">질문 탐색</span>
-        </nav>
-        <h1 className="page-title mt-2">질문 탐색</h1>
-        <p className="text-sm text-muted-foreground mt-1">전체 질문을 검색·정렬하고 각 질문의 상세를 확인합니다</p>
-      </div>
-
-      {/* 필터 바 */}
-      <Card className="p-4 space-y-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <QuerySearchInput key={q} query={q} onSearch={search} />
-        </div>
-        <div className="flex flex-wrap gap-2 text-sm">
-          <label className="flex items-center gap-1.5">
-            <span className="text-muted-foreground text-xs">기간</span>
-            <select
+        }
+      />
+      <section
+        aria-labelledby="query-results"
+        aria-busy={isFetching}
+        className="min-w-0 overflow-hidden rounded-lg border bg-card"
+      >
+        <header className="flex flex-wrap items-baseline gap-2 border-b px-4 py-3">
+          <h2 id="query-results" className="text-base font-semibold">
+            검색된 질문
+          </h2>
+          {data && !isPlaceholderData && (
+            <span className="text-xs tabular-nums text-muted-foreground">{data.total.toLocaleString()}건</span>
+          )}
+        </header>
+        <div className="flex flex-wrap items-end gap-3 border-b p-4">
+          <div className="min-w-0 w-full space-y-1 md:w-auto md:min-w-48 md:flex-1">
+            <label htmlFor="query-search" className="block text-xs font-medium text-muted-foreground">
+              질문 검색
+            </label>
+            <span className="relative block">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <QuerySearchInput query={q} onSearch={search} />
+            </span>
+          </div>
+          <div className="min-w-0 flex-1 space-y-1 md:max-w-36">
+            <label htmlFor="query-days" className="block text-xs font-medium text-muted-foreground">
+              기간
+            </label>
+            <NativeSelect
+              id="query-days"
               value={days}
               onChange={(e) => updateParams({ days: Number(e.target.value), page: 1 })}
-              className="max-md:min-h-11 rounded-md border bg-background px-2 py-1 text-xs"
             >
               {DAYS_OPTIONS.map((d) => (
                 <option key={d} value={d}>
                   최근 {d}일
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-1.5">
-            <span className="text-muted-foreground text-xs">정렬</span>
-            <select
+            </NativeSelect>
+          </div>
+          <div className="min-w-0 flex-1 space-y-1 md:max-w-40">
+            <label htmlFor="query-sort" className="block text-xs font-medium text-muted-foreground">
+              정렬
+            </label>
+            <NativeSelect
+              id="query-sort"
               value={sort}
               onChange={(e) => updateParams({ sort: e.target.value, page: 1 })}
-              className="max-md:min-h-11 rounded-md border bg-background px-2 py-1 text-xs"
             >
               {(Object.keys(SORT_LABEL) as QuerySortKey[]).map((k) => (
                 <option key={k} value={k}>
                   {SORT_LABEL[k]}
                 </option>
               ))}
-            </select>
-          </label>
+            </NativeSelect>
+          </div>
         </div>
-      </Card>
 
-      {/* 테이블 */}
-      <Card className="space-y-4">
         {isLoading && !data ? (
-          <div className="space-y-2">
+          <div className="space-y-2 p-4">
             {Array.from({ length: 10 }).map((_, i) => (
               <Skeleton key={i} className="h-8 w-full" />
             ))}
           </div>
         ) : isError ? (
-          <div className="flex flex-col items-center gap-3 py-10">
-            <p className="text-sm text-muted-foreground">데이터를 불러오지 못했습니다</p>
-            <Button size="sm" variant="outline" onClick={() => refetch()}>
-              다시 시도
-            </Button>
+          <div className="p-4">
+            <QueryErrorNotice
+              message="질문 목록을 불러오지 못했습니다."
+              isRetrying={isFetching}
+              onRetry={() => void refetch()}
+            />
           </div>
         ) : !data || data.items.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-10 text-center">조건에 맞는 질문이 없습니다</p>
+          <div className="space-y-2 py-8 text-center">
+            <p className="text-sm text-muted-foreground">조건에 맞는 질문이 없습니다</p>
+            {q && (
+              <Button size="sm" variant="outline" onClick={() => updateParams({ q: "", page: 1 })}>
+                검색어 지우기
+              </Button>
+            )}
+          </div>
         ) : (
-          <div className="@container rounded-lg border" role="region" aria-label="질문 목록">
+          <section className="@container min-w-0" aria-label="질문 목록">
             <table className="w-full text-sm @max-[40rem]:block">
               <thead className="@max-[40rem]:sr-only">
                 <tr className="bg-admin-muted/50 border-b">
@@ -200,21 +223,19 @@ export default function QueriesExplorerPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </section>
         )}
 
         {/* 페이지네이션 */}
         {data && data.total > 0 && (
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">
-              총 {data.total.toLocaleString()}건 · {size}개/페이지
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-xs">
+            <span className="text-muted-foreground">페이지당 {size}개</span>
             <div className="flex items-center gap-1">
               <Button
                 size="sm"
                 variant="outline"
                 aria-label="이전 페이지"
-                disabled={page <= 1}
+                disabled={page <= 1 || isFetching}
                 onClick={() => updateParams({ page: page - 1 })}
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
@@ -226,7 +247,7 @@ export default function QueriesExplorerPage() {
                 size="sm"
                 variant="outline"
                 aria-label="다음 페이지"
-                disabled={page >= totalPages}
+                disabled={page >= totalPages || isFetching}
                 onClick={() => updateParams({ page: page + 1 })}
               >
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -234,7 +255,7 @@ export default function QueriesExplorerPage() {
             </div>
           </div>
         )}
-      </Card>
+      </section>
 
       {/* 질문 상세 모달 (기존 재사용) */}
       {selectedQuery !== null && (
@@ -251,22 +272,29 @@ export default function QueriesExplorerPage() {
   );
 }
 
-/** URL 검색어가 바뀌면 입력을 새로 열고, 필터 변경에는 진행 중 입력을 유지한다. */
+/** URL의 검색 결과가 갱신돼도 입력 포커스는 유지하고, 뒤로 가면 당시 검색어를 복원한다. */
 function QuerySearchInput({ query, onSearch }: { query: string; onSearch: (value: string) => void }) {
-  const [value, setValue] = useState(query);
+  const [draft, setDraft] = useState({ url: query, value: query, sent: null as string | null });
+  if (draft.url !== query) {
+    setDraft({ url: query, value: query === draft.sent ? draft.value : query, sent: null });
+  }
   useEffect(() => {
-    if (value === query) return;
-    const timer = setTimeout(() => onSearch(value), 300);
+    if (draft.value === query || draft.value === draft.sent) return;
+    const timer = setTimeout(() => {
+      setDraft((current) => ({ ...current, sent: draft.value }));
+      onSearch(draft.value);
+    }, 300);
     return () => clearTimeout(timer);
-  }, [value, query, onSearch]);
+  }, [draft.value, draft.sent, query, onSearch]);
   return (
-    <input
+    <Input
+      id="query-search"
       aria-label="질문 검색"
       type="text"
-      value={value}
-      onChange={(event) => setValue(event.target.value)}
+      value={draft.value}
+      onChange={(event) => setDraft({ ...draft, value: event.target.value })}
       placeholder="질문 검색..."
-      className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border bg-background focus:outline-none focus:ring-2 focus:ring-primary/40"
+      className="pl-9"
     />
   );
 }

@@ -83,9 +83,9 @@ export const HeadingDropdownMenu = React.forwardRef<HTMLButtonElement, HeadingDr
             tabIndex={-1}
             disabled={!canToggle}
             data-disabled={!canToggle}
-            aria-label="Format text as heading"
+            aria-label="제목 서식"
             aria-pressed={isActive}
-            tooltip="Heading"
+            tooltip="제목 서식"
             {...buttonProps}
             ref={ref}
           >
@@ -100,7 +100,7 @@ export const HeadingDropdownMenu = React.forwardRef<HTMLButtonElement, HeadingDr
               <ButtonGroup>
                 {levels.map((level) => (
                   <DropdownMenuItem key={`heading-${level}`} asChild>
-                    <HeadingButton editor={editor} level={level} text={`Heading ${level}`} showTooltip={false} />
+                    <HeadingButton editor={editor} level={level} text={`제목 ${level}`} showTooltip={false} />
                   </DropdownMenuItem>
                 ))}
               </ButtonGroup>

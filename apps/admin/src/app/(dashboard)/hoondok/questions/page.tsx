@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight, Pin, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin-page-header";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,12 +50,10 @@ const LIST_KEY = [...QUESTIONS_KEY, "list"];
 export default function HoondokQuestionsPage() {
   return (
     <div className="page-wide space-y-5">
-      <header className="space-y-1.5">
-        <h1 className="page-title">추천 질문 검수</h1>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          공개에 동의한 질문과 답변을 검수합니다. 추천한 질문은 훈독에 익명으로 표시됩니다.
-        </p>
-      </header>
+      <AdminPageHeader
+        title="추천 질문 검수"
+        description="공개에 동의한 질문과 답변을 검수합니다. 추천한 질문은 훈독에 익명으로 표시됩니다."
+      />
       <Suspense fallback={<QuestionListLoading />}>
         <QuestionReview />
       </Suspense>

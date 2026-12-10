@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
+import { AdminPageHeader } from "@/components/admin-page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -79,97 +80,115 @@ export function AiDailyBatch() {
   const progress = createdIds.map((id) => list.data?.find((row) => row.id === id)).filter((row) => row !== undefined);
 
   return (
-    <div className="page-wide max-w-4xl space-y-6">
-      <header>
-        <h1 className="page-title">AI 훈독 여러 개 만들기</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          편을 고르고 만들 범위에 체크해요. 이미 만든 범위는 “만듦”으로 보여요. Gemini로는 한 번에 {MAX_API}건, 내
-          AI로는 {MAX_EXTERNAL}건까지 만들 수 있어요.
+    <div className="page-form space-y-5">
+      <AdminPageHeader
+        title="AI 훈독 여러 개 만들기"
+        description="한 글에 담을 말씀 수를 정하고, 편별로 만들 범위를 고르세요."
+      />
+      <section aria-labelledby="batch-range-heading" className="space-y-4 rounded-lg border bg-card p-4 sm:p-5">
+        <h2 id="batch-range-heading" className="text-lg font-semibold">
+          제작 범위
+        </h2>
+        {toc.isPending && <p role="status">목차를 불러오고 있어요.</p>}
+        {toc.isError && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+            <p>{loadErrorMessage(toc.error, "목차를 불러오지 못했어요")}</p>
+            <Button variant="outline" size="sm" onClick={() => void toc.refetch()}>
+              다시 시도
+            </Button>
+          </div>
+        )}
+        {toc.isSuccess && !pyeons.size && (
+          <p className="text-sm text-muted-foreground">선택할 수 있는 천성경 목차가 없습니다.</p>
+        )}
+
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="batch-pyeon">편</Label>
+            <NativeSelect
+              id="batch-pyeon"
+              className="w-56 max-w-full"
+              value={pyeon ?? ""}
+              onChange={(e) => setPyeon(e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">편 고르기</option>
+              {Array.from(pyeons, ([no, title]) => (
+                <option key={no} value={no}>
+                  제{no}편 {title}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="batch-size">한 글당 말씀 수</Label>
+            <Input
+              id="batch-size"
+              type="number"
+              min={1}
+              max={MAX_PARAGRAPHS}
+              className="w-24"
+              value={size}
+              onChange={(e) => {
+                setSize(Math.min(MAX_PARAGRAPHS, Math.max(1, Number(e.target.value) || 1)));
+                setPicked(new Map());
+              }}
+            />
+          </div>
+        </div>
+
+        {Array.from(jangs, ([jangNo, jeols]) => {
+          const ranges = jeols.flatMap((jeol) => chunks(jeol, size));
+          const open = ranges.filter((r) => !made.has(keyOf(r)));
+          const all = open.length > 0 && open.every((r) => picked.has(keyOf(r)));
+          return (
+            <fieldset key={jangNo} className="min-w-0 space-y-2 border-t py-3">
+              <legend className="pr-2 text-sm font-semibold">
+                제{jangNo}장 {jeols[0].jang_title}
+              </legend>
+              <label className="inline-flex min-h-11 items-center gap-2 text-sm md:min-h-8">
+                <input
+                  type="checkbox"
+                  checked={all}
+                  disabled={open.length === 0}
+                  onChange={(e) => toggle(open, e.target.checked)}
+                />
+                장 전체
+              </label>
+              {jeols.map((jeol) => (
+                <div key={jeol.slug} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t py-2 text-sm">
+                  <span className="w-full font-medium sm:w-48">
+                    제{jeol.jeol_no}절 {jeol.jeol_title}
+                  </span>
+                  {chunks(jeol, size).map((r) => {
+                    const done = made.has(keyOf(r));
+                    return (
+                      <label
+                        key={keyOf(r)}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 tabular-nums md:min-h-8"
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label={`${jeol.jeol_title} ${r.from}–${r.to}`}
+                          checked={picked.has(keyOf(r))}
+                          disabled={done}
+                          onChange={(e) => toggle([r], e.target.checked)}
+                        />
+                        {r.from}–{r.to}
+                        {done && <StatusBadge tone="neutral">만듦</StatusBadge>}
+                      </label>
+                    );
+                  })}
+                </div>
+              ))}
+            </fieldset>
+          );
+        })}
+      </section>
+      <section aria-label="만들기" className="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
+        <h2 className="text-lg font-semibold">원고 만들기</h2>
+        <p className="text-sm text-muted-foreground">
+          Gemini는 최대 {MAX_API}건, 내 AI는 최대 {MAX_EXTERNAL}건까지 한 번에 만들 수 있습니다.
         </p>
-      </header>
-      {toc.isPending && <p role="status">목차를 불러오고 있어요.</p>}
-      {toc.isError && <p role="alert">{loadErrorMessage(toc.error, "목차를 불러오지 못했어요")}</p>}
-
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="batch-pyeon">편</Label>
-          <NativeSelect
-            id="batch-pyeon"
-            className="w-64"
-            value={pyeon ?? ""}
-            onChange={(e) => setPyeon(e.target.value ? Number(e.target.value) : null)}
-          >
-            <option value="">편 고르기</option>
-            {Array.from(pyeons, ([no, title]) => (
-              <option key={no} value={no}>
-                제{no}편 {title}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="batch-size">한 글당 말씀 수</Label>
-          <Input
-            id="batch-size"
-            type="number"
-            min={1}
-            max={MAX_PARAGRAPHS}
-            className="w-24"
-            value={size}
-            onChange={(e) => {
-              setSize(Math.min(MAX_PARAGRAPHS, Math.max(1, Number(e.target.value) || 1)));
-              setPicked(new Map());
-            }}
-          />
-        </div>
-      </div>
-
-      {Array.from(jangs, ([jangNo, jeols]) => {
-        const ranges = jeols.flatMap((jeol) => chunks(jeol, size));
-        const open = ranges.filter((r) => !made.has(keyOf(r)));
-        const all = open.length > 0 && open.every((r) => picked.has(keyOf(r)));
-        return (
-          <fieldset key={jangNo} className="space-y-2 rounded-xl border bg-card p-4">
-            <legend className="px-1 text-sm font-semibold">
-              제{jangNo}장 {jeols[0].jang_title}
-            </legend>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={all}
-                disabled={open.length === 0}
-                onChange={(e) => toggle(open, e.target.checked)}
-              />
-              장 전체
-            </label>
-            {jeols.map((jeol) => (
-              <div key={jeol.slug} className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-4 text-sm">
-                <span className="w-48 shrink-0">
-                  제{jeol.jeol_no}절 {jeol.jeol_title}
-                </span>
-                {chunks(jeol, size).map((r) => {
-                  const done = made.has(keyOf(r));
-                  return (
-                    <label key={keyOf(r)} className="flex items-center gap-1 tabular-nums">
-                      <input
-                        type="checkbox"
-                        aria-label={`${jeol.jeol_title} ${r.from}–${r.to}`}
-                        checked={picked.has(keyOf(r))}
-                        disabled={done}
-                        onChange={(e) => toggle([r], e.target.checked)}
-                      />
-                      {r.from}–{r.to}
-                      {done && <StatusBadge tone="neutral">만듦</StatusBadge>}
-                    </label>
-                  );
-                })}
-              </div>
-            ))}
-          </fieldset>
-        );
-      })}
-
-      <section aria-label="만들기" className="space-y-4 rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-medium">{items.length}건 골랐어요</span>
           <NativeSelect

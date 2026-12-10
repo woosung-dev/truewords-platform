@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AdminDocumentTitle } from "@/components/admin-document-title";
 import { AdminWordmark } from "@/components/admin-wordmark";
 
 export function AdminEntry({
@@ -7,21 +8,29 @@ export function AdminEntry({
   children,
 }: {
   title: string;
-  description: string;
+  description?: string;
   children: ReactNode;
 }) {
   return (
-    <main className="grid min-h-svh place-items-center px-5 py-10">
-      <div className="w-full max-w-sm">
+    <div className="flex min-h-svh flex-col bg-admin-bg">
+      <AdminDocumentTitle title={title} />
+      <header className="flex min-h-14 items-center border-b bg-card px-4 sm:min-h-[60px] sm:px-8">
         <AdminWordmark />
-        <div className="mt-7 space-y-7 border-t pt-7">
-          <header className="space-y-2">
-            <h1 className="page-title">{title}</h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
-          </header>
+      </header>
+      <main className="grid flex-1 items-start justify-items-center px-4 py-10 sm:items-center sm:py-16">
+        <section
+          aria-labelledby="entry-heading"
+          className="w-full max-w-md space-y-6 rounded-lg border bg-card p-5 sm:p-8"
+        >
+          <div className="space-y-2">
+            <h1 id="entry-heading" className="page-title">
+              {title}
+            </h1>
+            {description && <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>}
+          </div>
           {children}
-        </div>
-      </div>
-    </main>
+        </section>
+      </main>
+    </div>
   );
 }

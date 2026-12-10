@@ -39,9 +39,9 @@ export default function QueryDetailModal({ open, onOpenChange, queryText, days =
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-3xl">
+      <DialogContent className="max-h-[85dvh] max-w-3xl max-md:h-dvh max-md:max-h-dvh max-md:w-full max-md:rounded-none">
         {/* 헤더 */}
-        <div className="flex items-start justify-between border-b px-6 py-4 gap-3">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b px-4 py-4 sm:px-6">
           <div className="min-w-0 flex-1">
             <Dialog.Title className="text-base font-semibold line-clamp-2 break-words">
               {queryText ?? "질문 상세"}
@@ -50,7 +50,9 @@ export default function QueryDetailModal({ open, onOpenChange, queryText, days =
               {data
                 ? `총 ${data.total_count}건 발생 · 최근 ${data.days}일` +
                   (data.total_count > data.returned_count ? ` (상위 ${data.returned_count}건만 표시)` : "")
-                : "불러오는 중..."}
+                : isError
+                  ? "질문 상세 조회 실패"
+                  : "불러오는 중..."}
             </Dialog.Description>
           </div>
           <Dialog.Close
@@ -62,7 +64,7 @@ export default function QueryDetailModal({ open, onOpenChange, queryText, days =
         </div>
 
         {/* 본문 */}
-        <div className="overflow-y-auto px-6 py-4 space-y-3">
+        <div className="min-h-0 space-y-3 overflow-y-auto px-4 py-4 sm:px-6">
           {isLoading && (
             <div className="space-y-3">
               {[0, 1, 2].map((i) => (

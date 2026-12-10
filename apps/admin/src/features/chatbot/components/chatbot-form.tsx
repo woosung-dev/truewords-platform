@@ -8,7 +8,7 @@
  */
 
 import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -46,6 +46,7 @@ export interface ChatbotFormValues {
 
 export interface ChatbotFormProps {
   mode: ChatbotFormMode;
+  duplicateId?: string;
   initialValues?: Partial<ChatbotFormValues>;
   onSubmit: (values: ChatbotFormValues) => void | Promise<unknown>;
   isSubmitting: boolean;
@@ -94,6 +95,7 @@ function buildInitial(initial?: Partial<ChatbotFormValues>): ChatbotFormValues {
 
 export function ChatbotForm({
   mode,
+  duplicateId,
   initialValues,
   onSubmit,
   isSubmitting,
@@ -110,6 +112,12 @@ export function ChatbotForm({
     setValues(buildInitial(initialValues));
     setInitialized(true);
   }
+
+  const idField = useRef<HTMLInputElement>(null);
+  const idTaken = duplicateId !== undefined && values.chatbot_id === duplicateId;
+  useEffect(() => {
+    if (duplicateId && idField.current?.value === duplicateId) idField.current.focus();
+  }, [duplicateId]);
 
   function patch<K extends keyof ChatbotFormValues>(key: K, value: ChatbotFormValues[K]) {
     setValues((s) => ({ ...s, [key]: value }));
@@ -130,10 +138,10 @@ export function ChatbotForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="min-w-0 rounded-lg border bg-card">
       {/* 섹션 1: 기본 정보 */}
-      <section aria-labelledby="chatbot-basics" className="space-y-4 border-t pt-4">
-        <h2 id="chatbot-basics" className="font-semibold">
+      <section aria-labelledby="chatbot-basics" className="space-y-4 px-4 py-5 sm:px-5">
+        <h2 id="chatbot-basics" className="text-lg font-semibold tracking-tight">
           기본 정보
         </h2>
         <div className={mode === "create" ? "grid gap-4 sm:grid-cols-2" : undefined}>
@@ -145,12 +153,19 @@ export function ChatbotForm({
               </Label>
               <Input
                 id="chatbot-id"
+                ref={idField}
+                aria-invalid={idTaken || undefined}
                 value={values.chatbot_id}
                 onChange={(e) => patch("chatbot_id", e.target.value)}
-                aria-describedby="chatbot-id-hint"
+                aria-describedby={idTaken ? "chatbot-id-error chatbot-id-hint" : "chatbot-id-hint"}
                 placeholder="malssum_priority"
                 required
               />
+              {idTaken && (
+                <p id="chatbot-id-error" role="alert" className="text-sm text-destructive">
+                  이미 사용 중인 챗봇 ID입니다. 다른 ID를 입력하세요.
+                </p>
+              )}
               <p id="chatbot-id-hint" className="text-xs text-muted-foreground">
                 영문 소문자·숫자·밑줄을 사용합니다. 생성 후에는 바꿀 수 없습니다.
               </p>
@@ -202,12 +217,12 @@ export function ChatbotForm({
         </div>
       </section>
 
-      <details className="group/persona border-t">
+      <details className="group/persona border-t px-4 sm:px-5">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold focus-visible:outline-2 focus-visible:outline-ring">
           페르소나 설정
           <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground group-open/persona:rotate-180" />
         </summary>
-        <div className="space-y-4 pb-2">
+        <div className="space-y-4 pb-5">
           <div className="space-y-1.5">
             <Label htmlFor="persona-name">페르소나 이름</Label>
             <Input
@@ -235,8 +250,8 @@ export function ChatbotForm({
         </div>
       </details>
 
-      <section aria-labelledby="chatbot-search" className="space-y-4 border-t pt-4">
-        <h2 id="chatbot-search" className="font-semibold">
+      <section aria-labelledby="chatbot-search" className="space-y-4 border-t px-4 py-5 sm:px-5">
+        <h2 id="chatbot-search" className="text-lg font-semibold tracking-tight">
           검색 티어 설정
         </h2>
         <SearchModeSelector mode={values.search_tiers.search_mode} onChange={(m) => patchSearch("search_mode", m)} />
@@ -339,7 +354,7 @@ export function ChatbotForm({
 
       {/* 하단 액션 바 */}
       {/* 폼(page-form) 폭에 맞춘 하단 고정 버튼 바 — 좌우로 삐져나오지 않는다. */}
-      <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-3">
+      <div className="sticky bottom-0 z-10 flex justify-end gap-2 rounded-b-lg border-t bg-card px-4 py-3 sm:px-5">
         <Button type="button" variant="outline" onClick={onCancel}>
           {cancelLabel}
         </Button>

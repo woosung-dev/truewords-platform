@@ -138,7 +138,7 @@ PC에서는 228px 왼쪽 메뉴의 첫 항목에 오늘 운영을 둔다. 훈독
 
 ## Components
 
-**기존에 사용할 부품.** [Button 및 링크용 buttonVariants](src/components/ui/button.tsx), [Table](src/components/ui/table.tsx), [StatusBadge](src/components/status-badge.tsx), [MetricStrip](src/components/metric-strip.tsx), [QueryErrorNotice](src/components/query-error-notice.tsx), [Dialog](src/components/ui/dialog.tsx)를 먼저 확인한다. 업무 규칙과 조회 상태는 각 기능이 소유한다.
+**기존에 사용할 부품.** [페이지 헤더](src/components/admin-page-header.tsx)는 제목·설명·주요 동작의 정렬과 줄바꿈을 맡는다. [Button 및 링크용 buttonVariants](src/components/ui/button.tsx), [Table](src/components/ui/table.tsx), [StatusBadge](src/components/status-badge.tsx), [MetricStrip](src/components/metric-strip.tsx), [QueryErrorNotice](src/components/query-error-notice.tsx), [Dialog](src/components/ui/dialog.tsx)를 먼저 확인한다. 업무 규칙과 조회 상태는 각 기능이 소유한다.
 
 | 공통 패턴               | 디자이너·개발자가 함께 정할 구성                                                                                                                 | 첫 적용 대상                      |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
@@ -147,7 +147,7 @@ PC에서는 228px 왼쪽 메뉴의 첫 항목에 오늘 운영을 둔다. 훈독
 | 업무 행과 상태          | 대상명·보조 설명·상태 또는 수치·행동을 같은 순서로 읽는다. 상세 이동은 링크, 값 변경은 버튼이다. 상태 전환에는 글자로 현재 값을 표시한다.        | 송출 점검·처리 대기·계정 목록     |
 | 분석 패널               | 제목·기간·단위·범례·그림 영역·‘표로 보기’를 한 부품으로 묶는다. 그래프와 표는 같은 데이터로 계산하고 전환 후 키보드 포커스를 보존한다.           | 검색 분석의 일별 검색량·모드 분포 |
 
-두 분석 그래프는 [분석 패널](src/features/analytics/components/series-panel.tsx)을 공유한다. 추천 질문 검수는 같은 상세 내용을 PC의 옆 패널과 모바일 전체 화면에서 보여 준다. 필터와 정렬을 복원할 수 있게 하고 질문의 검색어는 URL에 싣지 않는다. 같은 목적이 반복되는 곳부터 공통화하고 조회·편집 로직은 호출 화면에 남긴다.
+두 분석 그래프는 [분석 패널](src/features/analytics/components/series-panel.tsx)을 공유한다. 추천 질문 검수는 같은 상세 내용을 PC의 옆 패널과 모바일 전체 화면에서 보여 준다. 추천 질문의 필터와 정렬은 복원할 수 있게 하고, 이 검수 화면의 검색어는 URL에 싣지 않는다. 같은 목적이 반복되는 곳부터 공통화하고 조회·편집 로직은 호출 화면에 남긴다.
 
 **상태 예시.** 조회 중에는 목록이나 차트의 자리를 확보한다. 조회 성공 후 0건이면 적용된 조건과 필터 해제 경로를 보여주고, 조회 실패면 오류 문구와 다시 시도 동작을 둔다. 수정 권한이 없는 계정은 권한 안내를 읽을 수 있어야 한다. 상태 배지는 [기존 상태 톤](src/components/status-badge.tsx)을 사용한다.
 

@@ -41,6 +41,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
   const queryClient = useQueryClient();
   const [month, setMonth] = useState((initialDate ?? today).slice(0, 7));
   const [multi, setMulti] = useState(false);
+  const [reviewMulti, setReviewMulti] = useState(false);
   const [selected, setSelected] = useState<string[]>(initialDate ? [initialDate] : []);
   const [suggestions, setSuggestions] = useState<AiDailyScheduleDay[] | null>(null);
   const panel = useRef<HTMLElement>(null);
@@ -91,6 +92,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
       return;
     }
     if (day < today) return;
+    setReviewMulti(false);
     setSelected((prev) => (prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()));
   }
 
@@ -140,6 +142,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
             aria-pressed={multi}
             onClick={() => {
               setMulti(!multi);
+              setReviewMulti(false);
               setSelected([]);
             }}
           >
@@ -226,14 +229,35 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
         </section>
       )}
 
+      {multi && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y px-1 py-1.5 xl:hidden">
+          <span aria-live="polite" className="text-sm font-semibold">
+            {selected.length}일 선택
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!selected.length}
+            aria-controls="calendar-day-editor"
+            aria-expanded={reviewMulti}
+            onClick={() => {
+              setReviewMulti(!reviewMulti);
+              if (!reviewMulti) requestAnimationFrame(() => panel.current?.focus());
+            }}
+          >
+            {reviewMulti ? "날짜 선택으로" : "선택한 날짜 편성"}
+          </Button>
+        </div>
+      )}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
         <aside
+          id="calendar-day-editor"
           ref={panel}
           tabIndex={-1}
           aria-label="선택한 날짜 편성"
           className={cn(
             "min-w-0 scroll-mt-20 rounded-md border bg-background p-4 focus-visible:outline-2 focus-visible:outline-ring xl:col-start-2 xl:row-start-1",
-            selected.length === 0 && "max-xl:hidden",
+            (selected.length === 0 || (multi && !reviewMulti)) && "max-xl:hidden",
           )}
         >
           {monthQuery.isSuccess && (!selected.includes(today) || month === today.slice(0, 7) || weekQuery.isSuccess) ? (
@@ -266,6 +290,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
                 key={day}
                 type="button"
                 aria-label={label}
+                title={label}
                 aria-pressed={selected.includes(day)}
                 aria-current={day === today ? "date" : undefined}
                 disabled={!monthQuery.isSuccess || (multi && day < today)}
@@ -273,7 +298,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
                 // 1일을 그 요일 칸부터 시작한다
                 style={day === start ? { gridColumnStart: lead + 1 } : undefined}
                 className={cn(
-                  "relative flex min-h-14 min-w-0 flex-col items-start gap-0.5 border-t border-r p-1.5 text-left hover:bg-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 sm:min-h-20",
+                  "relative flex min-h-14 min-w-0 flex-col items-start gap-0.5 border-t border-r px-1 py-1.5 text-left sm:px-1.5 hover:bg-muted focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 sm:min-h-20",
                   day < today && "text-muted-foreground",
                   day === today && "bg-primary/5",
                   selected.includes(day) && "bg-primary/10 ring-2 ring-inset ring-ring",
@@ -289,7 +314,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
                 </span>
                 {content && (
                   <>
-                    <span className="line-clamp-1 max-w-full text-primary sm:line-clamp-2">
+                    <span className="line-clamp-2 max-w-full break-all leading-tight text-primary sm:break-normal">
                       {content.title ?? "(제목 없음)"}
                     </span>
                     <span className="hidden text-xs text-muted-foreground sm:line-clamp-1">

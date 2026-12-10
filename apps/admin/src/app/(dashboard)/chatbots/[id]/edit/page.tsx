@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use } from "react";
 import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { QueryErrorNotice } from "@/components/query-error-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chatbotAPI } from "@/features/chatbot/api";
@@ -20,6 +22,8 @@ export default function EditChatbotPage({ params }: { params: Promise<{ id: stri
     data: config,
     isLoading,
     isError,
+    isFetching,
+    refetch,
   } = useQuery({
     queryKey: ["chatbot", id],
     queryFn: () => chatbotAPI.get(id),
@@ -66,10 +70,11 @@ export default function EditChatbotPage({ params }: { params: Promise<{ id: stri
     );
   }
 
-  if (isError || !config) {
+  if (!config) {
     return (
-      <div className="rounded-xl border border-dashed p-10 text-center space-y-3">
-        <p className="text-muted-foreground text-sm">설정을 불러올 수 없습니다.</p>
+      <div className="page-form space-y-4">
+        <AdminPageHeader title="챗봇 편집" />
+        <QueryErrorNotice message="설정을 불러올 수 없습니다." isRetrying={isFetching} onRetry={() => void refetch()} />
         <Link href="/chatbots" className={buttonVariants({ variant: "outline", size: "sm" })}>
           목록으로 돌아가기
         </Link>
@@ -78,50 +83,56 @@ export default function EditChatbotPage({ params }: { params: Promise<{ id: stri
   }
 
   return (
-    <div className="page-form space-y-1">
-      <Link
-        href="/chatbots"
-        className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary"
-      >
-        <ChevronLeft aria-hidden="true" className="size-4" /> 챗봇 목록
-      </Link>
-
-      <div>
-        <h1 className="page-title">{config.display_name}</h1>
-        <p className="text-sm text-muted-foreground font-mono mt-0.5">{config.chatbot_id}</p>
-      </div>
-
-      <div className="pt-4">
-        <ChatbotForm
-          mode="edit"
-          initialValues={{
-            display_name: config.display_name,
-            description: config.description,
-            persona_name: config.persona_name ?? "",
-            system_prompt: config.system_prompt ?? "",
-            is_active: config.is_active,
-            streaming_enabled: config.streaming_enabled,
-            // 서버가 실제로 쓰는 값을 그대로 보여 준다. 비어 있으면 서버 기본값과 같은 값으로 채운다.
-            search_tiers: {
-              search_mode: config.search_tiers?.search_mode ?? SEARCH_TIERS_DEFAULTS.search_mode,
-              tiers: config.search_tiers?.tiers ?? [],
-              weighted_sources: config.search_tiers?.weighted_sources ?? [],
-              rerank_enabled: config.search_tiers?.rerank_enabled ?? SEARCH_TIERS_DEFAULTS.rerank_enabled,
-              dictionary_enabled: config.search_tiers?.dictionary_enabled ?? SEARCH_TIERS_DEFAULTS.dictionary_enabled,
-              query_rewrite_enabled:
-                config.search_tiers?.query_rewrite_enabled ?? SEARCH_TIERS_DEFAULTS.query_rewrite_enabled,
-              multiturn_enabled: config.search_tiers?.multiturn_enabled ?? SEARCH_TIERS_DEFAULTS.multiturn_enabled,
-              raw_rag_only: config.search_tiers?.raw_rag_only ?? SEARCH_TIERS_DEFAULTS.raw_rag_only,
-            },
-          }}
-          isSubmitting={mutation.isPending}
-          submitLabel="저장"
-          submitPendingLabel="저장 중..."
-          onCancel={() => router.push("/chatbots")}
-          cancelLabel="목록으로"
-          onSubmit={(values) => mutation.mutateAsync(values)}
+    <div className="page-form space-y-5">
+      <AdminPageHeader
+        title={config.display_name}
+        description={<span className="font-mono">{config.chatbot_id}</span>}
+        actions={
+          <Link
+            href="/chatbots"
+            className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-primary"
+          >
+            <ChevronLeft aria-hidden="true" className="size-4" /> 챗봇 목록
+          </Link>
+        }
+      />
+      {isError && (
+        <QueryErrorNotice
+          message="설정을 갱신하지 못했습니다."
+          hasPreviousData
+          isRetrying={isFetching}
+          onRetry={() => void refetch()}
         />
-      </div>
+      )}
+      <ChatbotForm
+        mode="edit"
+        initialValues={{
+          display_name: config.display_name,
+          description: config.description,
+          persona_name: config.persona_name ?? "",
+          system_prompt: config.system_prompt ?? "",
+          is_active: config.is_active,
+          streaming_enabled: config.streaming_enabled,
+          // 서버가 실제로 쓰는 값을 그대로 보여 준다. 비어 있으면 서버 기본값과 같은 값으로 채운다.
+          search_tiers: {
+            search_mode: config.search_tiers?.search_mode ?? SEARCH_TIERS_DEFAULTS.search_mode,
+            tiers: config.search_tiers?.tiers ?? [],
+            weighted_sources: config.search_tiers?.weighted_sources ?? [],
+            rerank_enabled: config.search_tiers?.rerank_enabled ?? SEARCH_TIERS_DEFAULTS.rerank_enabled,
+            dictionary_enabled: config.search_tiers?.dictionary_enabled ?? SEARCH_TIERS_DEFAULTS.dictionary_enabled,
+            query_rewrite_enabled:
+              config.search_tiers?.query_rewrite_enabled ?? SEARCH_TIERS_DEFAULTS.query_rewrite_enabled,
+            multiturn_enabled: config.search_tiers?.multiturn_enabled ?? SEARCH_TIERS_DEFAULTS.multiturn_enabled,
+            raw_rag_only: config.search_tiers?.raw_rag_only ?? SEARCH_TIERS_DEFAULTS.raw_rag_only,
+          },
+        }}
+        isSubmitting={mutation.isPending}
+        submitLabel="저장"
+        submitPendingLabel="저장 중..."
+        onCancel={() => router.push("/chatbots")}
+        cancelLabel="목록으로"
+        onSubmit={(values) => mutation.mutateAsync(values).catch(() => undefined)}
+      />
     </div>
   );
 }

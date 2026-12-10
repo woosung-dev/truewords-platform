@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight, ExternalLink, Home, LogOut, Menu, Settings, 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { AdminDocumentTitle } from "@/components/admin-document-title";
 import { AdminWordmark } from "@/components/admin-wordmark";
 import { MenuSearch } from "@/components/nav/menu-search";
 import { findActiveNavItem, groupLabel } from "@/components/nav/nav-items";
@@ -52,6 +53,7 @@ function WorkspacePath() {
 
   return (
     <nav aria-label="현재 경로" className="min-w-0 shrink truncate text-sm">
+      <AdminDocumentTitle title={detail ? `${item.label} · ${detail}` : item.label} />
       <span className="block truncate text-xs font-medium leading-4 text-muted-foreground sm:hidden">
         TrueWords 관리자
       </span>
