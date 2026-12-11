@@ -158,6 +158,7 @@
 | 2026-09-29 | 형광펜을 단락 단위에서 구절(글자 범위) 단위로 옮긴다 — `passage_highlights` 신설(ENT-HD-021, alembic `v7a8b9c0d1e2`). `passage_marks` 는 북마크만 쓰고 예전 `highlight` 행은 옮기거나 지우지 않는다 | 확정 · API-HD-053 |
 | 2026-11-04 | 모임 5테이블 drop(ENT-HD-013~017, alembic `zb2c3d4e5f6a`). 공식 정성도 모임 상세에만 보였으므로 함께 지운다 | 확정 · DEC-PWA-027 |
 | 2026-11-13 | 로그인 수단 분리 — `user_identities`(ENT-HD-022) 신설, `users.password_hash` nullable, `email_verified_at`·`email_verified_by`·`session_version` 추가(alembic `f7a8b9c0d1e2`). 계정 키는 `(issuer, subject_scope, subject)`, 이메일은 키가 아니다 | 확정 · DEC-PWA-028 |
+| 2026-12-11 | ENT-HD-010 `level` 3 추가(절·소제목·Ⅰ.). 컬럼·제약 변경 없음(int + 앱 검증). 평화경 날짜 없는 말씀("14. 천국을 여는 문 참가정") 추출 | 확정 |
 
 ---
 
@@ -206,13 +207,16 @@
 
 ## ENT-HD-010 `volume_sections` — 권 안의 장 목차 (PLAN-HD-007)
 
-`volume`(Qdrant payload 원문 그대로) · `position`(권 안의 표시 순서) · `level`(1 편·장, 2 장·절·설교) ·
+`volume`(Qdrant payload 원문 그대로) · `position`(권 안의 표시 순서) · `level`(1 편·장, 2 장·절·설교, 3 절·소제목·Ⅰ.) ·
 `title` · `start_chunk_index` · `end_chunk_index` · `spoken_on` · `place` · `origin` 을 갖고
 `(volume, position)`이 unique다. 본문 자체는 Qdrant에만 있고 여기에는 **경계만** 둔다.
 `level`·`origin`은 PostgreSQL ENUM이 아니라 int/varchar + 앱 Literal 검증이다.
 `origin`은 `auto`(본문 규칙 추출)와 `manual`(운영자 수기)이며, 추출 스크립트는 권 단위로
 `auto` 행만 전량 교체하고 `manual` 행은 보존한다(`LibraryRepository.replace_auto_sections`).
 장을 수기로 입력하지 않으며 미검출 구간은 행을 만들지 않고 웹이 "구간 N"으로 폴백한다.
+3단계(2026-12-11)는 천성경 "N절", 평화경 말씀 안 소제목(번호 없는 짧은 줄 + 다음 줄이 본문)·"제N장",
+원리강론 "Ⅰ." 줄이다. 웹 목차의 칸(읽음 표시·분량)은 가장 깊은 단계이고, 구간은 칸 경계에서 나뉜다.
+추출 규칙이 바뀌면 `position` 이 다시 매겨지므로 예전에 공유된 `?section=N` 주소는 다른 칸을 연다.
 
 ## ENT-HD-011 `reading_positions` — 이어 읽기 위치 (PLAN-HD-007)
 

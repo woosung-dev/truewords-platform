@@ -404,6 +404,31 @@ describe("원문 목차·단락", () => {
     await showWords();
     expect(await screen.findByText("제1편 감사의 길", { selector: ".masthead__up" })).toBeInTheDocument();
   });
+  it("3단계 칸(절)이면 머리글 위에 편 › 장 경로를 보이고 목차에서 절을 들여 쓴다", async () => {
+    const sub = {
+      position: 9,
+      level: 3,
+      title: "1절 듣는 자리",
+      start_chunk_index: 0,
+      end_chunk_index: 4,
+      spoken_on: null,
+      place: null,
+    };
+    vi.mocked(libraryAPI.sections).mockResolvedValue({
+      volume: VOLUME,
+      sections: [SECTIONS[0], SECTIONS[1], sub, ...SECTIONS.slice(2)].map((item, index) => ({
+        ...item,
+        position: index + 1,
+      })),
+    });
+    vi.mocked(libraryAPI.words).mockResolvedValue({ ...WORDS, section: { position: 3, level: 3, title: sub.title } });
+    await showWords();
+    expect(
+      await screen.findByText("제1편 감사의 길 › 1장 이웃을 듣는 마음", { selector: ".masthead__up" }),
+    ).toBeInTheDocument();
+    const toc = await screen.findByRole("complementary", { name: "목차" });
+    expect(within(toc).getByRole("link", { name: /1절 듣는 자리/ })).toHaveAttribute("data-level", "3");
+  });
   it("칸 경계 구간은 서버가 정한 범위만 보이고 다음 칸 꼬리는 번호 없이 잇는다", async () => {
     // view_start: 앞 칸 꼬리·"back" 을 감추고 제목 줄부터. view_end: 다음 칸 첫 청크의 제목 줄 앞까지만.
     vi.mocked(libraryAPI.words).mockResolvedValue({

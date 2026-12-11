@@ -120,22 +120,21 @@ def _to_rows(volume: str, sections: list[dict]) -> list[VolumeSection]:
 async def run(targets: list[tuple[str, str]], execute: bool) -> None:
     client = RawQdrantClient()
     empty: list[str] = []
-    totals: dict[str, list[int]] = {}  # series → [권, L1, L2, 0건 권]
+    totals: dict[str, list[int]] = {}  # series → [권, L1, L2, L3, 0건 권]
 
     for volume, series in targets:
         chunks = await load_chunks(client, settings.collection_name, volume)
         sections = extract_sections(series, chunks)
-        level1 = sum(1 for item in sections if item["level"] == 1)
-        level2 = len(sections) - level1
-        stats = totals.setdefault(series, [0, 0, 0, 0])
+        counts = [sum(1 for item in sections if item["level"] == level) for level in (1, 2, 3)]
+        stats = totals.setdefault(series, [0, 0, 0, 0, 0])
         stats[0] += 1
-        stats[1] += level1
-        stats[2] += level2
+        for level, count in enumerate(counts, start=1):
+            stats[level] += count
         titles = [str(item["title"])[:24] for item in sections[:3]]
         if not sections:
             empty.append(volume)
-            stats[3] += 1
-        print(f"{volume[:34]:36} L1={level1:4} L2={level2:5} {titles}")
+            stats[4] += 1
+        print(f"{volume[:34]:36} L1={counts[0]:4} L2={counts[1]:5} L3={counts[2]:5} {titles}")
 
         if execute:
             async with async_session_factory() as session:
@@ -143,9 +142,9 @@ async def run(targets: list[tuple[str, str]], execute: bool) -> None:
                     volume, _to_rows(volume, sections)
                 )
 
-    print(f"\n{'시리즈':24} {'권':>5} {'L1':>6} {'L2':>6} {'0건':>5}")
-    for series, (volumes, level1, level2, zeros) in totals.items():
-        print(f"{series:24} {volumes:5} {level1:6} {level2:6} {zeros:5}")
+    print(f"\n{'시리즈':24} {'권':>5} {'L1':>6} {'L2':>6} {'L3':>6} {'0건':>5}")
+    for series, (volumes, level1, level2, level3, zeros) in totals.items():
+        print(f"{series:24} {volumes:5} {level1:6} {level2:6} {level3:6} {zeros:5}")
     if empty:
         print(f"\n장 0건 {len(empty)} 권 (프런트 '구간 N' 폴백):")
         for volume in empty:

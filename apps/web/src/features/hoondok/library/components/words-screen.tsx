@@ -45,7 +45,7 @@ import {
   wholeChunkRange,
 } from "../highlight-range";
 import { writeLastReading } from "../last-reading";
-import { chapterProgress, useReadRanges } from "../read-ranges";
+import { ancestorsOf, chapterProgress, useReadRanges } from "../read-ranges";
 import { charsMinutes, chunksMinutes } from "../reading-time";
 import { sectionAt } from "../resume";
 import { hasSearchHit, markSearchTerms } from "../search-highlight";
@@ -463,17 +463,12 @@ export function WordsScreen({
   const sectionDetail = currentSection
     ? (tocSections.find((item) => item.position === currentSection.position) ?? null)
     : null;
-  // 장(level 2)이면 그 장을 품는 편(level 1) 제목을 머리글 위에 작게 보인다 — 목차 속 자리
-  const parentSection =
-    sectionDetail && sectionDetail.level > 1
-      ? (tocSections.findLast(
-          (item) =>
-            item.level < sectionDetail.level &&
-            item.position < sectionDetail.position &&
-            item.start_chunk_index <= sectionDetail.start_chunk_index &&
-            item.end_chunk_index >= sectionDetail.start_chunk_index,
-        ) ?? null)
-      : null;
+  // 장·절이면 그 칸을 품는 위 목차(편 › 장)를 머리글 위에 작게 보인다 — 목차 속 자리
+  const parentPath = sectionDetail
+    ? ancestorsOf(tocSections, sectionDetail)
+        .map((item) => item.title)
+        .join(" › ")
+    : "";
   const selectedChunk = doc.chunks.find((chunk) => chunk.chunk_id === selectedChunkId) ?? null;
   // 지금 장의 공개 요약 — 머리 표지와 같은 기준. AI 설명 탭이 글로 보인다.
   const sectionSummaries = (summaries.data ?? []).filter(
@@ -643,7 +638,7 @@ export function WordsScreen({
         {/* 저작물 제목은 앱바 h1 이 이미 보여준다(screens.ts titleSource: "work") */}
         {!marksAtStart && <SummaryMarks items={sectionSummaries} />}
         <div className="masthead">
-          {parentSection && <span className="masthead__up">{parentSection.title}</span>}
+          {parentPath && <span className="masthead__up">{parentPath}</span>}
           {currentSection && <span className="masthead__nm">{currentSection.title}</span>}
           <span className="masthead__dt">
             {place.section && place.parts > 1

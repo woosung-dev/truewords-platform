@@ -527,6 +527,13 @@ async def test_admin_toc_by_work_and_paragraph_label():
         SimpleNamespace(level=2, title="하나님과 인간을 위한 이상세계", position=2),
     ]
     assert section_position(sections, rows[0].model_dump()) == 2
+    # 3단계(소제목)에 같은 제목이 있어도 연설문(2) 위치를 고른다
+    deeper = [
+        SimpleNamespace(level=1, title="참평화의 근본원리", position=1),
+        SimpleNamespace(level=3, title="하나님과 인간을 위한 이상세계", position=2),
+        SimpleNamespace(level=2, title="하나님과 인간을 위한 이상세계", position=3),
+    ]
+    assert section_position(deeper, rows[0].model_dump()) == 3
 
 
 def test_admin_toc_endpoint_rejects_unknown_work():

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { parseLastReading } from "@/features/hoondok/library/last-reading";
 import {
   addRange,
+  ancestorsOf,
   chapterProgress,
   coveredCount,
   isLeafSection,
@@ -41,6 +42,21 @@ describe("목차 칸 진행(기기)", () => {
     expect(chapterProgress(SECTIONS, addRange([], 0, 19), SECTIONS[2])).toEqual({ title: "칸 1", read: 2, total: 3 });
     // 편이 없으면(맨 위 칸) 편 진행을 말하지 않는다
     expect(chapterProgress(SECTIONS, [], SECTIONS[0])).toBeNull();
+  });
+  it("3단계 목차면 절이 칸이고, 진행은 바로 위 장 기준으로 센다", () => {
+    // 편(0~29) › 장(0~19: 절 0~9, 10~19) · 장(20~29: 절 없음)
+    const deep = [
+      section(1, 1, 0, 29),
+      section(2, 2, 0, 19),
+      section(3, 3, 0, 9),
+      section(4, 3, 10, 19),
+      section(5, 2, 20, 29),
+    ];
+    expect(deep.map((item) => isLeafSection(deep, item))).toEqual([false, false, true, true, true]);
+    expect(ancestorsOf(deep, deep[3]).map((item) => item.position)).toEqual([1, 2]);
+    expect(chapterProgress(deep, addRange([], 0, 9), deep[3])).toEqual({ title: "칸 2", read: 1, total: 2 });
+    // 절이 없는 장은 편 기준이다
+    expect(chapterProgress(deep, addRange([], 0, 9), deep[4])).toEqual({ title: "칸 1", read: 1, total: 3 });
   });
   it("기기에는 권별 청크 범위만 남고, 깨진 값은 버린다", () => {
     markRead("천성경", 0, 4);
