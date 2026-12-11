@@ -15,7 +15,12 @@ from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.reading.library_schemas import WordSection
 from app.modules.hoondok.models import VolumeSection
 from app.modules.hoondok.reading.pagination import PAGE_MAX_CHUNKS, build_pages, page_of
-from app.modules.hoondok.reading.section_view import has_text, heading_offset, hidden_starts
+from app.modules.hoondok.reading.section_view import (
+    has_text,
+    heading_offset,
+    hidden_starts,
+    shows_text,
+)
 from app.modules.qdrant import RawQdrantClient
 from app.modules.qdrant.filters import (
     build_filter,
@@ -145,6 +150,14 @@ class ReaderContent:
         self._fit_to_headings(chunks, fetched, previous, sections, current.end)
         for chunk in chunks:
             chunk.hidden_starts = hidden_starts(chunk.display_text)
+        # 책 안 차례만 있는 구간(편 첫머리 등)은 차례를 그대로 보인다 — 빈 화면보다 낫다
+        if not any(
+            shows_text(c.display_text, c.view_start, c.view_end, c.hidden_starts)
+            for c in chunks
+            if c.view_end is None
+        ):
+            for chunk in chunks:
+                chunk.hidden_starts = hidden_starts(chunk.display_text, keep_toc=True)
         body_chunks = [c for c in chunks if c.view_end is None]
         body = merge_with_dedup(
             main_text=body_chunks[0].text, before=[], after=[c.text for c in body_chunks[1:]]

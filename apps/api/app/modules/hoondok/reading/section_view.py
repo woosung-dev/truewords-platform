@@ -91,15 +91,28 @@ def _is_toc_line(text: str) -> bool:
     return len(text) <= 80 and bool(_TOC_LINE.match(text)) and not _SENTENCE_END.search(text)
 
 
-def hidden_starts(display_text: str) -> list[int]:
-    """화면에서 감출 문단의 시작 오프셋 — 책 안 차례 묶음과 찌꺼기·구분선 문단."""
+def hidden_starts(display_text: str, *, keep_toc: bool = False) -> list[int]:
+    """화면에서 감출 문단의 시작 오프셋 — 책 안 차례 묶음과 찌꺼기·구분선 문단.
+
+    ``keep_toc`` 이면 찌꺼기·구분선만 감춘다(차례만 있는 구간이 빈 화면이 되지 않게).
+    """
     paragraphs = list(_paragraphs(display_text))
-    toc = toc_paragraphs([text for _, text in paragraphs])
+    toc = set() if keep_toc else toc_paragraphs([text for _, text in paragraphs])
     return [
         start
         for index, (start, text) in enumerate(paragraphs)
         if index in toc or (text.strip() and is_junk(text))
     ]
+
+
+def shows_text(display_text: str, view_start: int | None, view_end: int | None, hidden: Iterable[int]) -> bool:
+    """보일 범위 안에 감추지 않은 글 문단이 하나라도 있는가."""
+    skip = set(hidden)
+    low, high = view_start or 0, len(display_text) if view_end is None else view_end
+    return any(
+        text.strip() and low <= start < high and start not in skip
+        for start, text in _paragraphs(display_text)
+    )
 
 
 def heading_offset(display_text: str, titles: Iterable[str]) -> int | None:
