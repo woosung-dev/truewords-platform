@@ -120,7 +120,12 @@ async function setupMockData(page: Page, options: { deleteHandler?: (route: Rout
 /** 카테고리 탭 → TEST 카테고리 확장 → volume 행 표시까지의 공용 흐름. */
 async function openCategoryAndExpand(page: Page) {
   await page.goto("/data-sources");
-  await page.getByRole("tab", { name: "카테고리 관리" }).click();
+  // 하이드레이션 전 클릭은 무시될 수 있어, 탭이 실제로 선택될 때까지 다시 누른다
+  const categoryTab = page.getByRole("tab", { name: "카테고리 관리" });
+  await expect(async () => {
+    await categoryTab.click();
+    await expect(categoryTab).toHaveAttribute("aria-selected", "true", { timeout: 1_000 });
+  }).toPass();
   // key는 기존 UI에서 숨김이다. 실제 표시 이름을 가진 행을 선택한다.
   const categoryRow = page.getByRole("row").filter({
     has: page.getByRole("cell", { name: "테스트", exact: true }),
