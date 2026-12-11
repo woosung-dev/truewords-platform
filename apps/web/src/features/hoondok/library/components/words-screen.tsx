@@ -45,6 +45,9 @@ import {
   wholeChunkRange,
 } from "../highlight-range";
 import { writeLastReading } from "../last-reading";
+import { chapterProgress, useReadRanges } from "../read-ranges";
+import { charsMinutes, chunksMinutes } from "../reading-time";
+import { sectionAt } from "../resume";
 import { hasSearchHit, markSearchTerms } from "../search-highlight";
 import { TtsBar } from "../tts/tts-bar";
 import { useReadAloud } from "../tts/use-read-aloud";
@@ -66,7 +69,7 @@ import { ReaderDock } from "./reader-dock";
 import { ReaderSheet } from "./reader-sheet";
 import { ReaderToast, useReaderToast } from "./reader-toast";
 import { READER_TOOLS, type ReaderAction } from "./reader-tools";
-import { ReadingEnd } from "./reading-end";
+import { ReadingEnd, type ReadingEndPlace } from "./reading-end";
 import { tocLabel, WordsToc } from "./words-toc";
 
 const SEGMENTS = [
@@ -118,6 +121,36 @@ function PieceText({ piece }: { piece: TextPiece }) {
   return node;
 }
 
+// 원문 PDF 의 쪽 이동 링크 글자만 남은 문단
+const JUNK_PARAGRAPH = /^\s*(back|top)\s*$/i;
+// 장·절 제목 줄 ("제 1 장창조원리", "제2절 …", "Ⅰ. 하나님의 이성성상") — 짧은 줄만
+const HEADING_PARAGRAPH = /^\s*(제\s*\d{1,3}\s*[편장절]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\s*\.)/;
+
+function isJunkParagraph(text: string) {
+  return JUNK_PARAGRAPH.test(text);
+}
+
+/** 화면에 보이는 글 — view 범위 안에서 차례·찌꺼기 문단을 뺀 것. 듣기와 구간 분량에 쓴다. */
+function visibleText(chunk: WordChunk) {
+  const viewStart = chunk.view_start ?? 0;
+  const viewEnd = chunk.view_end ?? chunk.display_text.length;
+  const hidden = new Set(chunk.hidden_starts ?? []);
+  return splitParagraphs(chunk.display_text)
+    .filter(
+      (paragraph) =>
+        paragraph.start >= viewStart &&
+        paragraph.start < viewEnd &&
+        !hidden.has(paragraph.start) &&
+        !isJunkParagraph(paragraph.text),
+    )
+    .map((paragraph) => paragraph.text)
+    .join("\n\n");
+}
+
+function isHeadingParagraph(text: string) {
+  return text.length <= 60 && HEADING_PARAGRAPH.test(text);
+}
+
 /** 단락 하나. 형광펜은 고른 구절만 감싼다(API-HD-053) — 구간 계산은 ../highlight-range 가 맡는다.
  *  표시는 서버가 정리한 display_text(문단 "\n\n")이고, AI 설명·인용은 원본 text 를 쓴다.
  *  문단 span 의 글자는 display_text 조각 그대로여야 한다 — 선택 → 오프셋 계산이 data-start 와 글자 수로 위치를 잡는다. */
@@ -132,6 +165,7 @@ function Verse({
   isArrival,
   searchQuery,
 }: {
+  /** view_start·view_end 가 있으면 그 범위의 문단만 보인다(칸 경계 구간, API-HD-016) */
   chunk: WordChunk;
   /** 이 단락에 걸친 형광펜 구간 */
   decorations: Decoration[];
@@ -167,9 +201,25 @@ function Verse({
         : [];
     return segmentChunk(text, extra.length ? [...decorations, ...extra] : decorations);
   }, [text, decorations, marked, searchQuery]);
+  // 칸 경계 구간은 서버가 정한 범위(문단 경계)만 보인다. 글자는 그대로라 형광펜 오프셋이 맞는다.
+  // 쪽 이동 찌꺼기("back") 문단과 서버가 고른 책 안 차례 문단(hidden_starts)은 어디서나 감춘다.
+  const viewStart = chunk.view_start ?? 0;
+  const viewEnd = chunk.view_end ?? text.length;
+  const hidden = new Set(chunk.hidden_starts ?? []);
+  const visible = pieces.filter(
+    ({ paragraph }) =>
+      paragraph.start >= viewStart &&
+      paragraph.start < viewEnd &&
+      !hidden.has(paragraph.start) &&
+      !isJunkParagraph(paragraph.text),
+  );
+  // 다음 칸 첫 청크에서 가져온 꼬리 — 앞 단락에 이어지는 글이라 번호를 다시 달지 않는다
+  const isTail = chunk.view_end != null;
   const verseRef = useRef<HTMLParagraphElement>(null);
+  if (visible.length === 0) return null;
   const className = [
     "verse",
+    isTail && "verse--tail",
     isSelected && "verse--on",
     isSpeaking && "verse--speaking",
     marked && "verse--card",
@@ -190,12 +240,20 @@ function Verse({
         <CardMarkOverlay verseRef={verseRef} isMatched={marked.isMatched} ribbonRef={cardRibbonRef} />
       )}
       {/* 본문 전체를 버튼으로 만들면 긴 인용문이 링크 이름이 된다(DES §2.2) — 번호만 조작 대상이다 */}
-      <button type="button" className="verse__n" aria-label={`단락 ${number} 표시하기`} onClick={onSelect}>
-        {number}
-      </button>
+      {isTail ? (
+        <span className="verse__n" aria-hidden="true" />
+      ) : (
+        <button type="button" className="verse__n" aria-label={`단락 ${number} 표시하기`} onClick={onSelect}>
+          {number}
+        </button>
+      )}
       <span className="verse__tx">
-        {pieces.map(({ paragraph, segments }) => (
-          <span key={paragraph.start} className="verse__para" data-start={paragraph.start}>
+        {visible.map(({ paragraph, segments }) => (
+          <span
+            key={paragraph.start}
+            className={isHeadingParagraph(paragraph.text) ? "verse__para verse__para--h" : "verse__para"}
+            data-start={paragraph.start}
+          >
             {segments.map((piece) => (
               <Fragment key={piece.start}>
                 <PieceText piece={piece} />
@@ -226,6 +284,7 @@ export function WordsScreen({
   page,
   chunkId,
   section,
+  at,
   cardId,
   searchQuery,
   isResume,
@@ -234,6 +293,8 @@ export function WordsScreen({
   page: number;
   chunkId?: string;
   section?: number;
+  /** 이 청크를 품는 구간을 연다(URL at). 이어 읽기 링크가 쓴다 */
+  at?: number;
   /** 홈 이어 읽기 카드로 들어왔을 때(URL from=resume). 표시용이라 원문 API 로 보내지 않는다 */
   isResume?: boolean;
   /** 검색 결과로 들어왔을 때의 검색어(URL q). 원문 API 로 보내지 않고 화면 표시에만 쓴다 */
@@ -260,7 +321,7 @@ export function WordsScreen({
   const summaries = usePublishedSummaries(volume);
   const router = useRouter();
 
-  const wordsQuery: WordsQuery = { chunkId, section };
+  const wordsQuery: WordsQuery = { chunkId, section, at };
   const query = useQuery({
     queryKey: wordsKey(volume, page, wordsQuery),
     queryFn: ({ signal }) => libraryAPI.words(volume, page, wordsQuery, signal),
@@ -288,8 +349,9 @@ export function WordsScreen({
   const lastVolume = doc?.volume ?? null;
   const lastPage = doc?.page ?? null;
   useEffect(() => {
-    if (lastVolume && lastPage) writeLastReading({ volume: lastVolume, page: lastPage });
-  }, [lastVolume, lastPage]);
+    if (lastVolume && firstChunkIndex !== null) writeLastReading({ volume: lastVolume, chunkIndex: firstChunkIndex });
+  }, [lastVolume, firstChunkIndex]);
+  const readRanges = useReadRanges(volume);
 
   // 목차·검색 결과·나의 기록으로 들어오면 목표 단락이 페이지 중간일 수 있다 — 그 단락까지 한 번 내려 준다.
   // 목차는 장 시작 단락, 검색·나의 기록은 chunk_id 가 가리키는 단락이다.
@@ -330,9 +392,11 @@ export function WordsScreen({
     () => anchorHighlights(highlights.items, docChunks ?? []),
     [highlights.items, docChunks],
   );
+  // 칸 마지막 구간 끝에 붙은 다음 칸 꼬리(view_end)는 앞 단락에 잇는 글이라 단락 수·듣기에서 뺀다
+  const bodyChunks = useMemo(() => (docChunks ?? []).filter((chunk) => chunk.view_end == null), [docChunks]);
   const speechParagraphs = useMemo(
-    () => (docChunks ?? []).map((chunk) => ({ id: chunk.chunk_id, text: chunk.display_text })),
-    [docChunks],
+    () => bodyChunks.map((chunk) => ({ id: chunk.chunk_id, text: visibleText(chunk) })),
+    [bodyChunks],
   );
   // AI 목소리는 청크 id 만 보낸다 — 서버가 같은 display_text 를 조회해 합성한다(임의 텍스트 합성 금지).
   const audioUrl = useCallback(
@@ -342,7 +406,7 @@ export function WordsScreen({
   );
   const reader = useReadAloud(speechParagraphs, `${volume}|${lastPage ?? ""}`, audioUrl);
   const isReading = reader.status === "playing" || reader.status === "paused";
-  const speakingIndex = isReading ? (docChunks?.[reader.currentIndex]?.chunk_index ?? null) : null;
+  const speakingIndex = isReading ? (bodyChunks[reader.currentIndex]?.chunk_index ?? null) : null;
   useEffect(() => {
     if (speakingIndex === null) return;
     // 읽는 단락을 화면 가운데로 따라간다. jsdom 에는 scrollIntoView 가 없다.
@@ -399,6 +463,17 @@ export function WordsScreen({
   const sectionDetail = currentSection
     ? (tocSections.find((item) => item.position === currentSection.position) ?? null)
     : null;
+  // 장(level 2)이면 그 장을 품는 편(level 1) 제목을 머리글 위에 작게 보인다 — 목차 속 자리
+  const parentSection =
+    sectionDetail && sectionDetail.level > 1
+      ? (tocSections.findLast(
+          (item) =>
+            item.level < sectionDetail.level &&
+            item.position < sectionDetail.position &&
+            item.start_chunk_index <= sectionDetail.start_chunk_index &&
+            item.end_chunk_index >= sectionDetail.start_chunk_index,
+        ) ?? null)
+      : null;
   const selectedChunk = doc.chunks.find((chunk) => chunk.chunk_id === selectedChunkId) ?? null;
   // 지금 장의 공개 요약 — 머리 표지와 같은 기준. AI 설명 탭이 글로 보인다.
   const sectionSummaries = (summaries.data ?? []).filter(
@@ -406,6 +481,26 @@ export function WordsScreen({
   );
   const currentPath = `${wordsHref(volume)}?page=${doc.page}`;
   const workTitle = doc.work_title;
+  // 구간 분량과 칸 안 위치(API-HD-016 section_part/parts). 목차가 없는 권은 칸 정보를 쓰지 않는다.
+  const pageChars = doc.chunks.reduce((sum, chunk) => sum + visibleText(chunk).length, 0);
+  const pageMinutes = charsMinutes(pageChars);
+  const firstIndex = doc.chunks[0]?.chunk_index ?? 0;
+  const lastIndex = bodyChunks.at(-1)?.chunk_index ?? firstIndex;
+  const hasPlace = currentSection !== null && tocSections.length > 0;
+  const following = hasPlace ? sectionAt(tocSections, lastIndex + 1) : null;
+  const place: ReadingEndPlace = {
+    page: doc.page,
+    totalPages: doc.total_pages,
+    section: hasPlace ? (currentSection?.title ?? null) : null,
+    part: doc.section_part ?? 1,
+    parts: doc.section_parts ?? 1,
+    nextSection: following && following.position !== currentSection?.position ? following.title : null,
+    nextMinutes:
+      doc.next_page_size == null ? null : chunksMinutes(doc.next_page_size, pageChars / Math.max(bodyChunks.length, 1)),
+    chapter: sectionDetail ? chapterProgress(tocSections, readRanges, sectionDetail) : null,
+    firstChunk: firstIndex,
+    lastChunk: lastIndex,
+  };
   // 검색으로 들어온 경우에만 밑줄 안내를 보인다. 책갈피 카드로 들어온 단락은 카드 밑줄이 우선이다.
   const searchMarksOn = Boolean(searchQuery) && !cardId && showSearchMarks;
   const citedChunk = chunkId ? doc.chunks.find((chunk) => chunk.chunk_id === chunkId) : undefined;
@@ -539,18 +634,32 @@ export function WordsScreen({
           sections={tocSections}
           currentPosition={currentSection?.position ?? null}
           summaryPositions={summaryPositions}
-          page={doc.page}
-          totalPages={doc.total_pages}
+          readRanges={readRanges}
+          firstChunkIndex={firstIndex}
+          totalChunks={doc.total_chunks}
         />
       </aside>
       <div className="words__main">
         {/* 저작물 제목은 앱바 h1 이 이미 보여준다(screens.ts titleSource: "work") */}
         {!marksAtStart && <SummaryMarks items={sectionSummaries} />}
         <div className="masthead">
+          {parentSection && <span className="masthead__up">{parentSection.title}</span>}
           {currentSection && <span className="masthead__nm">{currentSection.title}</span>}
           <span className="masthead__dt">
-            {doc.page} / {doc.total_pages} 구간
+            {place.section && place.parts > 1
+              ? `${place.part} / ${place.parts} 구간`
+              : place.section
+                ? null
+                : `${doc.page} / ${doc.total_pages} 구간`}
+            {place.section && place.parts === 1 ? "" : " · "}약 {pageMinutes}분
           </span>
+          {place.section && place.parts > 1 && (
+            <span className="wd-parts" aria-hidden="true">
+              {Array.from({ length: place.parts }, (_, index) => index + 1).map((part) => (
+                <i key={part} data-on={part === place.part || undefined} data-read={part < place.part || undefined} />
+              ))}
+            </span>
+          )}
         </div>
         <div className="src lede-src">
           {/* 장 데이터가 날짜·장소를 가진 권만 실제 값을 보인다. 없는 값은 지어내지도, 결측 문구로 채우지도 않는다
@@ -589,8 +698,12 @@ export function WordsScreen({
           {segment !== "ai" && (
             <TtsBar
               reader={reader}
-              title={`듣기 · ${doc.page}구간`}
-              total={doc.chunks.length}
+              title={
+                place.section
+                  ? `듣기 · ${place.section}${place.parts > 1 ? ` ${place.part}/${place.parts}` : ""}`
+                  : `듣기 · ${doc.page}구간`
+              }
+              total={bodyChunks.length}
               nextHref={doc.page < doc.total_pages ? wordsPageHref(volume, doc.page + 1) : null}
             />
           )}
@@ -689,7 +802,7 @@ export function WordsScreen({
                   );
                 })}
               </HighlightLayer>
-              <ReadingEnd volume={volume} workTitle={workTitle} page={doc.page} totalPages={doc.total_pages} />
+              <ReadingEnd volume={volume} workTitle={workTitle} place={place} />
             </>
           )}
           {segment === "ai" && (
@@ -721,7 +834,7 @@ export function WordsScreen({
           )}
         </div>
       </div>
-      <ReaderDock reader={reader} total={doc.chunks.length} onAction={handleReaderAction} />
+      <ReaderDock reader={reader} total={bodyChunks.length} onAction={handleReaderAction} />
       {sheet === null && toastNode}
       {sheet === "toc" && (
         <ReaderSheet title={tocLabel(tocSections)} onClose={closeSheet} toast={toastNode}>
@@ -732,8 +845,9 @@ export function WordsScreen({
               sections={tocSections}
               currentPosition={currentSection?.position ?? null}
               summaryPositions={summaryPositions}
-              page={doc.page}
-              totalPages={doc.total_pages}
+              readRanges={readRanges}
+              firstChunkIndex={firstIndex}
+              totalChunks={doc.total_chunks}
               onNavigate={() => setSheet(null)}
             />
           </nav>
@@ -752,7 +866,7 @@ export function WordsScreen({
             reader.isSupported && !reader.isResolving
               ? () => {
                   // iOS 는 제스처 안에서 시작한 재생만 허용한다 — 누른 핸들러에서 바로 부른다.
-                  reader.play(doc.chunks.indexOf(selectedChunk));
+                  reader.play(bodyChunks.indexOf(selectedChunk));
                   setSheet(null);
                 }
               : undefined

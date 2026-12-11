@@ -6614,9 +6614,21 @@ export type WordChunk = {
      */
     display_text: string;
     /**
+     * Hidden Starts
+     */
+    hidden_starts?: Array<number>;
+    /**
      * Text
      */
     text: string;
+    /**
+     * View End
+     */
+    view_end?: number | null;
+    /**
+     * View Start
+     */
+    view_start?: number | null;
 };
 
 /**
@@ -6654,6 +6666,10 @@ export type WordSearchResult = {
      */
     display_text: string;
     /**
+     * Hidden Starts
+     */
+    hidden_starts?: Array<number>;
+    /**
      * Score
      */
     score: number;
@@ -6661,6 +6677,14 @@ export type WordSearchResult = {
      * Text
      */
     text: string;
+    /**
+     * View End
+     */
+    view_end?: number | null;
+    /**
+     * View Start
+     */
+    view_start?: number | null;
     /**
      * Volume
      */
@@ -6708,6 +6732,10 @@ export type WordsResponse = {
      */
     chunks: Array<WordChunk>;
     /**
+     * Next Page Size
+     */
+    next_page_size?: number | null;
+    /**
      * Page
      */
     page: number;
@@ -6716,6 +6744,14 @@ export type WordsResponse = {
      */
     page_size: number;
     section?: WordSection | null;
+    /**
+     * Section Part
+     */
+    section_part?: number;
+    /**
+     * Section Parts
+     */
+    section_parts?: number;
     /**
      * Total Chunks
      */
@@ -11733,6 +11769,10 @@ export type GetWordsHoondokWordsVolumeGetData = {
          * Section
          */
         section?: number | null;
+        /**
+         * At
+         */
+        at?: number | null;
     };
     url: '/hoondok/words/{volume}';
 };

@@ -117,7 +117,9 @@ class _FakeQdrant:
         return self.total
 
     async def scroll(self, _collection, scroll_filter=None, limit=20, **_kwargs):
-        start = self.page_start
+        # 원문 조회는 chunk_index 범위로 읽는다 — 범위가 있으면 그 시작부터 돌려준다
+        ranges = [c["range"] for c in (scroll_filter or {}).get("must", []) if "range" in c]
+        start = ranges[0]["gte"] if ranges else self.page_start
         points = [
             QdrantPoint(
                 start + i,
@@ -340,18 +342,23 @@ async def test_words_section_maps_to_page_and_returns_current_section(ctx: TestC
     )
     await session.commit()
 
-    ctx.qdrant.page_start = 40  # type: ignore[attr-defined]
     body = ctx.get("/hoondok/words/천성경.docx?section=2").json()
-    assert body["page"] == 3  # 45 // 20 + 1
-    # 기존 필드는 그대로
-    assert body["page_size"] == 20 and body["total_chunks"] == 200 and body["total_pages"] == 10
-    assert body["work_title"] == "천성경.docx" and len(body["chunks"]) == 20
-    # 목차로 고른 장이 그대로 현재 장이다 — 페이지 첫 청크(40)가 속한 앞 장을 보이지 않는다
+    # 구간은 목차 칸 경계에서 나뉜다: 0~44(45청크 → 15구간), 45~99(55청크 → 19구간), 100~199(목차 밖 → 34구간)
+    assert body["page"] == 16
+    assert [c["chunk_index"] for c in body["chunks"]] == [45, 46, 47]
+    assert body["page_size"] == 3 and body["total_chunks"] == 200 and body["total_pages"] == 68
+    assert (body["section_part"], body["section_parts"], body["next_page_size"]) == (1, 19, 3)
+    assert body["work_title"] == "천성경.docx"
     assert body["section"] == {"position": 2, "level": 2, "title": "제2장 하나님의 속성"}
 
-    # section 없이 page 로만 들어오면 여전히 첫 청크를 품는 구간이다
+    # page 로만 들어오면 첫 청크를 품는 장이다
     plain = ctx.get("/hoondok/words/천성경.docx?page=3").json()
+    assert [c["chunk_index"] for c in plain["chunks"]][0] == 6
     assert plain["section"] == {"position": 1, "level": 1, "title": "제1편 하나님"}
+
+    # 청크 번호(이어 읽기)로 들어오면 그 청크를 품는 구간이다
+    at = ctx.get("/hoondok/words/천성경.docx?at=47").json()
+    assert at["page"] == 16 and at["section"]["position"] == 2
 
     assert ctx.get("/hoondok/words/천성경.docx?section=99").status_code == 404
 
@@ -552,7 +559,7 @@ async def test_other_user_cannot_see_patch_or_delete_my_highlights(ctx: TestClie
         {"end_chunk_index": 7, "end_offset": 5},  # 끝 = 시작
         {"end_chunk_index": 7, "end_offset": 2},  # 같은 단락에서 끝이 앞
         {"start_chunk_index": 8, "end_chunk_index": 7},  # 단락이 거꾸로
-        {"start_chunk_index": 19, "end_chunk_index": 20},  # 페이지(20청크) 경계를 넘는다
+        {"start_chunk_index": 3, "end_chunk_index": 8},  # 한 구간 길이(5청크)를 넘는다
         {"color": 0},
         {"color": 4},
         {"quote": ""},
@@ -571,11 +578,11 @@ async def test_highlight_range_and_field_validation(ctx: TestClient, override: d
 
 @pytest.mark.asyncio
 async def test_highlight_across_chunks_within_one_page_is_allowed(ctx: TestClient):
-    """한 페이지(0~19, 20~39 …) 안이면 여러 단락에 걸쳐도 된다."""
+    """한 화면 길이(구간 3청크 + 칸 끝에 붙는 다음 청크 1) 안이면 여러 단락에 걸쳐도 된다. 구간 경계는 목차에 따라 달라 길이만 본다."""
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
     await add_right(session, "천성경.docx")
     await login(ctx)
-    for start, end in [(0, 19), (20, 39)]:
+    for start, end in [(0, 3), (21, 24)]:
         response = ctx.post(
             "/hoondok/me/highlights",
             json={**HIGHLIGHT, "start_chunk_index": start, "end_chunk_index": end},

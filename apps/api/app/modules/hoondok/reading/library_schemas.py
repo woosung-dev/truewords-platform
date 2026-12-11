@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from app.modules.hoondok.practice.schemas import AuthorityGrade
-from app.modules.hoondok.reading.display_text import PAGE_SIZE
+from app.modules.hoondok.reading.pagination import PAGE_MAX_CHUNKS
 
 RightStatus = Literal["pending", "allowed", "withdrawn"]
 
@@ -92,9 +92,9 @@ class ReadingPositionsResponse(BaseModel):
 
 # --- API-HD-053 구절 형광펜 -------------------------------------------------
 # 오프셋은 원문 뷰(API-HD-016) 청크 `display_text` 의 글자 위치다(끝은 배타). 한 구절은 여러 단락에
-# 걸칠 수 있지만 한 페이지(PAGE_SIZE 청크) 안이어야 한다 — 화면 하나에서만 고를 수 있기 때문이다.
-
-HIGHLIGHT_PAGE_SIZE = PAGE_SIZE
+# 걸칠 수 있지만 한 구간 안이어야 한다 — 화면 하나에서만 고를 수 있기 때문이다. 구간 경계는 목차에 따라
+# 달라지므로(pagination) 여기서는 한 화면이 넘을 수 없는 길이만 검사한다 — 구간 청크(PAGE_MAX_CHUNKS)에
+# 칸 마지막 구간 끝에 붙는 다음 청크 하나(section_view)까지다.
 
 
 class HighlightInput(BaseModel):
@@ -110,10 +110,10 @@ class HighlightInput(BaseModel):
 
     @model_validator(mode="after")
     def check_range(self) -> "HighlightInput":
-        """끝이 시작보다 뒤여야 하고, 두 끝이 같은 페이지에 있어야 한다."""
+        """끝이 시작보다 뒤여야 하고, 한 구간 길이를 넘지 않아야 한다."""
         if (self.end_chunk_index, self.end_offset) <= (self.start_chunk_index, self.start_offset):
             raise ValueError("구절의 끝이 시작보다 앞에 있어요")
-        if self.start_chunk_index // HIGHLIGHT_PAGE_SIZE != self.end_chunk_index // HIGHLIGHT_PAGE_SIZE:
+        if self.end_chunk_index - self.start_chunk_index > PAGE_MAX_CHUNKS:
             raise ValueError("한 구간 안의 구절만 칠할 수 있어요")
         return self
 

@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import { AuthorityBadge } from "@/components/hoondok";
 import { LIBRARY_KEY } from "@/features/hoondok/query-keys";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { libraryAPI, pageOfChunkIndex, seriesHref, WORDS_PAGE_SIZE, wordsHref, wordsPageHref } from "../api";
+import { libraryAPI, seriesHref, wordsAtHref, wordsHref } from "../api";
 import { pickResume, resumeFromPhrase } from "../resume";
 import { useLastReading, useReadingPositions, useReadingPositionWriter } from "../use-reading";
 
@@ -78,7 +78,7 @@ export function LibraryScreen() {
   const shouldUpload = isLoggedIn && positions.isSuccess && positions.items.length === 0 && device !== null;
   const remember = useReadingPositionWriter();
   useEffect(() => {
-    if (shouldUpload && device) remember(device.volume, (device.page - 1) * WORDS_PAGE_SIZE);
+    if (shouldUpload && device) remember(device.volume, device.chunkIndex);
   }, [shouldUpload, device, remember]);
 
   // 홈 이어 읽기 카드와 같은 규칙 — 원문 공개가 허용된 권만 고른다
@@ -112,14 +112,12 @@ export function LibraryScreen() {
               {resume.source === "account" ? "계정에 저장된 위치" : "이 기기의 마지막 구간"}
             </span>
           </div>
-          <Link className="card resume" href={wordsPageHref(resume.volume, pageOfChunkIndex(resume.chunkIndex))}>
+          <Link className="card resume" href={wordsAtHref(resume.volume, resume.chunkIndex)}>
             <span className="resume__bd">
               <b>{resume.workTitle}</b>
               <span className="resume__meta">
                 {resume.label && resume.label !== resume.workTitle && `${resume.label} · `}
-                {resume.source === "account"
-                  ? resumeFromPhrase(resume.chunkIndex)
-                  : `원문 구간 ${pageOfChunkIndex(resume.chunkIndex)}`}
+                {resumeFromPhrase(resume.chunkIndex)}
               </span>
             </span>
             <GradeBadge grade={resume.authorityGrade} />

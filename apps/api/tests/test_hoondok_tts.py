@@ -259,7 +259,7 @@ async def test_missing_or_unlicensed_chunk_is_404(db, tmp_path, case):
 
 @pytest.mark.asyncio
 async def test_chunk_text_trims_overlap_like_words_page(db, tmp_path):
-    """페이지 중간 청크는 바로 앞 청크와의 겹침을 잘라 화면과 같은 글을 읽는다. 페이지 첫 청크는 앞을 보지 않는다."""
+    """청크는 바로 앞 청크와의 겹침을 잘라 화면과 같은 글을 읽는다. 권의 첫 청크(0)만 앞을 보지 않는다."""
     await _allow(db, scope_full_text=True)
     service, qdrant, synth = _make(db, tmp_path)
     overlap = "겹치는 문장이 여기 있습니다. 앞 청크의 끝과 이 청크의 시작이 같은 글입니다."
@@ -275,7 +275,7 @@ async def test_chunk_text_trims_overlap_like_words_page(db, tmp_path):
     assert "겹치는" not in spoken
 
     qdrant.scroll.reset_mock()
-    qdrant.retrieve.return_value = [_point(20, "페이지 첫 청크입니다.", pid=3)]
+    qdrant.retrieve.return_value = [_point(0, "권 첫 청크입니다.", pid=3)]
     await service.chunk_audio("3", "sulafat", USER)
     qdrant.scroll.assert_not_awaited()
 

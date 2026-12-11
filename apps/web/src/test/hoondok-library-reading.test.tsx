@@ -103,10 +103,13 @@ const WORDS = {
   book_series: SERIES,
   authority_grade: "O1" as const,
   page: 1,
-  page_size: 20,
+  page_size: 5,
   total_chunks: 25,
   total_pages: 2,
   section: { position: 2, level: 2, title: "1장 이웃을 듣는 마음" },
+  section_part: 1,
+  section_parts: 2,
+  next_page_size: 3,
   chunks: [
     { chunk_id: "c0", chunk_index: 0, text: "첫째 단락의 본문", display_text: "첫째 단락의 본문" },
     { chunk_id: "c1", chunk_index: 1, text: "둘째 단락의 본문", display_text: "둘째 단락의 본문" },
@@ -310,17 +313,20 @@ describe("원문 목차·단락", () => {
       "href",
       `${wordsHref(VOLUME)}?section=1`,
     );
-    expect(within(toc).getByRole("link", { name: "1장 이웃을 듣는 마음" })).toHaveAttribute("aria-current", "page");
+    // 칸 이름은 제목으로 시작하고 뒤에 어림 분량이 붙는다
+    expect(within(toc).getByRole("link", { name: /^1장 이웃을 듣는 마음\s*약 \d+분$/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
-  it("장이 0건인 권은 원문 구간 목록으로 폴백한다", async () => {
+  it("장이 0건인 권은 단락 묶음 목록으로 폴백한다", async () => {
     vi.mocked(libraryAPI.sections).mockResolvedValue({ volume: VOLUME, sections: [] });
     vi.mocked(libraryAPI.words).mockResolvedValue({ ...WORDS, section: null });
     await showWords();
     const toc = await screen.findByRole("complementary", { name: "원문 구간" });
-    expect(within(toc).getByRole("link", { name: "원문 구간 2" })).toHaveAttribute(
-      "href",
-      `${wordsHref(VOLUME)}?page=2`,
-    );
+    // 구간은 5단락이라 20단락씩 묶어 보인다 — 링크는 그 묶음 첫 단락을 품는 구간이다
+    expect(within(toc).getByRole("link", { name: "단락 1~20" })).toHaveAttribute("aria-current", "page");
+    expect(within(toc).getByRole("link", { name: "단락 21~25" })).toHaveAttribute("href", `${wordsHref(VOLUME)}?at=20`);
   });
   it("section 쿼리는 원문 요청으로 전달된다", async () => {
     await showWords({ section: "2" });
@@ -386,12 +392,75 @@ describe("원문 목차·단락", () => {
   it("단락 번호(1부터)와 장 제목·구간 번호를 보인다", async () => {
     await showWords();
     expect(await screen.findByText("1장 이웃을 듣는 마음", { selector: ".masthead__nm" })).toBeInTheDocument();
-    expect(screen.getByText("1 / 2 구간")).toBeInTheDocument();
+    // 칸 안 위치와 어림 분량
+    expect(screen.getByText(/^1 \/ 2 구간 · 약 \d+분$/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "단락 2 표시하기" })).toBeInTheDocument();
     // 장이 날짜·장소를 가지면 실제 값을 쓴다
     expect(screen.getByText("1956년 4월 8일")).toBeInTheDocument();
     expect(screen.getByText("전 본부교회")).toBeInTheDocument();
     expect(screen.queryByText("날짜 확인되지 않음")).toBeNull();
+  });
+  it("장 위에 그 장을 품는 편 제목을 작게 보인다", async () => {
+    await showWords();
+    expect(await screen.findByText("제1편 감사의 길", { selector: ".masthead__up" })).toBeInTheDocument();
+  });
+  it("칸 경계 구간은 서버가 정한 범위만 보이고 다음 칸 꼬리는 번호 없이 잇는다", async () => {
+    // view_start: 앞 칸 꼬리·"back" 을 감추고 제목 줄부터. view_end: 다음 칸 첫 청크의 제목 줄 앞까지만.
+    vi.mocked(libraryAPI.words).mockResolvedValue({
+      ...WORDS,
+      chunks: [
+        {
+          chunk_id: "c0",
+          chunk_index: 0,
+          text: "",
+          display_text: "앞 칸 꼬리 문장\n\nback\n\n제1장 감사의 길\n\n첫째 단락의 본문",
+          view_start: "앞 칸 꼬리 문장\n\nback\n\n".length,
+        },
+        {
+          chunk_id: "c1",
+          chunk_index: 1,
+          text: "",
+          display_text: "이 칸 마지막 문장\n\n제2장 다음 칸\n\n다음 칸 본문",
+          view_start: 0,
+          view_end: "이 칸 마지막 문장\n\n".length,
+        },
+      ],
+    });
+    await showWords();
+    const article = await screen.findByRole("article", { name: "원문 본문" });
+    expect(within(article).getByText("제1장 감사의 길")).toHaveClass("verse__para--h");
+    expect(within(article).getByText("이 칸 마지막 문장")).toBeInTheDocument();
+    for (const hidden of ["앞 칸 꼬리 문장", "back", "제2장 다음 칸", "다음 칸 본문"]) {
+      expect(within(article).queryByText(hidden)).toBeNull();
+    }
+    // 꼬리 조각은 번호 단추가 없다 — 단락 수(듣기)는 1이다
+    expect(screen.getByRole("button", { name: "단락 1 표시하기" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "단락 2 표시하기" })).toBeNull();
+  });
+  it("서버가 고른 책 안 차례 문단(hidden_starts)은 감추고, 다 감춰진 청크는 그리지 않는다", async () => {
+    const toc = "| 차 례 |\n\n제1장 만물 창조와 그 의미 599\n\n1절 만물에서 배운다 599";
+    vi.mocked(libraryAPI.words).mockResolvedValue({
+      ...WORDS,
+      chunks: [
+        {
+          chunk_id: "c0",
+          chunk_index: 0,
+          text: "",
+          display_text: `${toc}\n\n1절 만물에서 배운다\n\n첫째 단락의 본문`,
+          hidden_starts: [0, "| 차 례 |\n\n".length, "| 차 례 |\n\n제1장 만물 창조와 그 의미 599\n\n".length],
+        },
+        { chunk_id: "c1", chunk_index: 1, text: "", display_text: "2절 차례 줄 604", hidden_starts: [0] },
+        { chunk_id: "c2", chunk_index: 2, text: "", display_text: "둘째 단락의 본문" },
+      ],
+    });
+    await showWords();
+    const article = await screen.findByRole("article", { name: "원문 본문" });
+    expect(within(article).getByText("1절 만물에서 배운다")).toBeInTheDocument();
+    for (const hidden of ["| 차 례 |", "제1장 만물 창조와 그 의미 599", "1절 만물에서 배운다 599", "2절 차례 줄 604"]) {
+      expect(within(article).queryByText(hidden)).toBeNull();
+    }
+    expect(document.getElementById("verse-1")).toBeNull();
+    expect(within(article).getByText("둘째 단락의 본문")).toBeInTheDocument();
   });
   it("불러오는 동안 머리글·단락 자리를 보이고 문구는 상태 영역에 남긴다", async () => {
     vi.mocked(libraryAPI.words).mockReturnValue(new Promise(() => {}));
@@ -1034,7 +1103,7 @@ describe("이어 읽기", () => {
     await screen.findByText("첫째 단락의 본문");
     expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
     expect(libraryAPI.readingPositions).not.toHaveBeenCalled();
-    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toEqual({ volume: VOLUME, page: 1 });
+    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toEqual({ volume: VOLUME, chunk_index: 0 });
   });
   it("서버 값이 있으면 서버 위치를 이어 읽기로 보인다", async () => {
     loggedIn();
@@ -1055,7 +1124,7 @@ describe("이어 읽기", () => {
     // 저장값은 마지막으로 연 구간의 첫 단락이다 — 홈 카드와 같은 "N단락부터" 문구
     expect(screen.getByRole("link", { name: /001권 · 43단락부터 이어 읽어요/ })).toHaveAttribute(
       "href",
-      `${wordsHref(VOLUME)}?page=3`,
+      `${wordsHref(VOLUME)}?at=42`,
     );
     expect(screen.queryByText(/까지 읽었어요/)).toBeNull();
     expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
@@ -1085,7 +1154,7 @@ describe("이어 읽기", () => {
   });
   it("서버가 비어 있고 기기에만 기록이 있으면 한 번 올린다", async () => {
     loggedIn();
-    writeLastReading({ volume: VOLUME, page: 2 });
+    writeLastReading({ volume: VOLUME, chunkIndex: 20 });
     show(LibraryPage());
     await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 20));
     expect(libraryAPI.saveReadingPosition).toHaveBeenCalledTimes(1);
