@@ -15,11 +15,16 @@ import { LockIcon } from "@phosphor-icons/react/dist/ssr/Lock";
 import { ShareIcon } from "@phosphor-icons/react/dist/ssr/Share";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr/WarningCircle";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
+import { Quote } from "lucide-react";
 import Link from "next/link";
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
-import { HoondokButton, HoondokMascot } from "@/components/hoondok";
+import { HoondokButton, HoondokMascot, SceneEnd } from "@/components/hoondok";
+import type { SkySlot } from "@/features/hoondok/sky";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { HoondokMark } from "../../cards/components/photo-card";
+import { useSkySlot } from "../../components/home-sky";
+import { PageSky } from "../../components/page-sky";
 import { RecordLoginSheet } from "../../components/record-login-sheet";
 import { useMissionCompletion } from "../../use-missions";
 import type { AiDailyToday } from "../api";
@@ -62,7 +67,7 @@ import { MeditateWordSheet, markSentence, ReWordButton, Verses } from "./meditat
 type Screen = "cover" | Step | "done";
 const LINE_MAX = 500;
 
-export function MeditateFlow() {
+export function MeditateFlow({ serverSlot }: { serverSlot: SkySlot }) {
   const today = useAiDailyToday();
   if (today.isPending) {
     return (
@@ -107,11 +112,48 @@ export function MeditateFlow() {
       </Frame>
     );
   }
-  return <Flow key={`${today.data.open_date}:${today.data.id}`} content={today.data} />;
+  return <Flow key={`${today.data.open_date}:${today.data.id}`} content={today.data} serverSlot={serverSlot} />;
 }
 
-function Frame({ children }: { children: ReactNode }) {
-  return <section className="col col--read md">{children}</section>;
+/** 화면 하나의 틀. 표지·마침은 위에 하늘 머리(sky), 맨 끝에 눈 풍경(hasEnd)을 둔다 */
+function Frame({ sky, hasEnd = false, children }: { sky?: ReactNode; hasEnd?: boolean; children: ReactNode }) {
+  return (
+    <div className="md-screen">
+      {sky}
+      <section className="col col--read md">{children}</section>
+      {hasEnd && <SceneEnd />}
+    </div>
+  );
+}
+
+/** 표지·마침의 하늘 머리: 제목(h2)·한 줄·부엉이, 왼쪽 위에 닫기 */
+function SkyHead({
+  serverSlot,
+  titleRef,
+  title,
+  sub,
+  pose,
+}: {
+  serverSlot: SkySlot;
+  titleRef: RefObject<HTMLHeadingElement | null>;
+  title: ReactNode;
+  sub: ReactNode;
+  pose: "reading" | "heart";
+}) {
+  return (
+    <PageSky
+      className={pose === "reading" ? "pagesky--md pagesky--word" : "pagesky--md"}
+      serverSlot={serverSlot}
+      titleRef={titleRef}
+      title={title}
+      sub={sub}
+      pose={pose}
+    >
+      <Link className="md-ibtn md-skyx" href="/" aria-label="닫기">
+        <XIcon size={24} aria-hidden="true" />
+      </Link>
+    </PageSky>
+  );
 }
 
 /** 표지·마침의 머리: 닫기(X)만 둔다 */
@@ -141,7 +183,8 @@ function Title({
   );
 }
 
-function Flow({ content }: { content: AiDailyToday }) {
+function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkySlot }) {
+  const slot = useSkySlot(serverSlot);
   // 데이터가 온 뒤(브라우저)에만 그려지므로 저장소를 첫 상태로 바로 읽어도 서버 렌더와 어긋나지 않는다
   const [progress, setProgress] = useState<Progress>(() =>
     parseProgress(readProgressRaw(content.id, content.open_date)),
@@ -204,13 +247,29 @@ function Flow({ content }: { content: AiDailyToday }) {
 
   if (screen === "cover") {
     return (
-      <Frame>
-        <CloseBar />
+      <Frame
+        hasEnd
+        sky={
+          <SkyHead
+            serverSlot={serverSlot}
+            titleRef={titleRef}
+            title={content.content.title}
+            sub={
+              <>
+                <span>
+                  {openDateLabel(content.open_date)} · {rangeLabel(content)} ·
+                </span>{" "}
+                <span>{progress.short ? "짧게 약 3분" : "네 단계 약 7분"}</span>
+              </>
+            }
+            pose="reading"
+          />
+        }
+      >
         <Cover
           content={content}
           verses={verses}
           progress={progress}
-          titleRef={titleRef}
           onStart={(short) => go(start(progress, short), 1)}
           onResume={() => go(progress, toStep(progress))}
           onPrayOnly={() => go(prayOnly(progress), 4)}
@@ -221,14 +280,24 @@ function Flow({ content }: { content: AiDailyToday }) {
   }
 
   if (screen === "done") {
+    const count = progress.completed.length;
     return (
-      <Frame>
-        <CloseBar />
+      <Frame
+        hasEnd
+        sky={
+          <SkyHead
+            serverSlot={serverSlot}
+            titleRef={titleRef}
+            title={count >= 4 ? "네 단계를 모두 걸었어요" : `네 단계 중 ${KNUM[count]} 단계를 걸었어요`}
+            sub="오늘 말씀을 마음에 담았어요. 부엉이도 함께 기뻐해요."
+            pose="heart"
+          />
+        }
+      >
         <Done
           content={content}
           verses={verses}
           progress={progress}
-          titleRef={titleRef}
           onOpenWord={openSheet}
           onRestart={() => go(freshProgress(), "cover")}
         />
@@ -247,36 +316,54 @@ function Flow({ content }: { content: AiDailyToday }) {
   const prev = prevFrom(progress, step);
 
   return (
-    <Frame>
-      <div className="md-stage-top">
-        <div className="md-stage-top__row">
-          <button
-            type="button"
-            className="md-ibtn"
-            aria-label="닫고 나중에 이어하기"
-            onClick={() => go(closeAt(progress, step), "cover")}
-          >
-            <XIcon size={24} aria-hidden="true" />
-          </button>
-          <span className="md-stage-top__n">
-            {STEP_NAMES[step]} · <span className="md-num">{step}/4</span>
-          </span>
-          {step < 4 ? (
-            <button
-              type="button"
-              className="md-text-btn"
-              onClick={() => {
-                advance(skipStep(progress, step));
-              }}
-            >
-              건너뛰기
-            </button>
-          ) : (
-            <span className="md-spacer" aria-hidden="true" />
-          )}
+    <Frame
+      sky={
+        <div className="md-stage-top">
+          <div className="sky md-topsky" data-sky={slot}>
+            <div className="sky__bg" aria-hidden="true">
+              <span className="sky__layer sky__layer--night" />
+              <span className="sky__layer sky__layer--dawn" />
+              <span className="sky__layer sky__layer--day" />
+              <span className="sky__layer sky__layer--dusk" />
+              <svg className="md-topsky__hill" viewBox="0 0 1280 20" preserveAspectRatio="none">
+                <path className="sky__near" d="M0 14 C 260 2 520 6 760 13 S 1120 18 1280 8 L1280 20 L0 20Z" />
+              </svg>
+            </div>
+            <div className="md-top__in">
+              <div className="md-stage-top__row">
+                <button
+                  type="button"
+                  className="md-ibtn"
+                  aria-label="닫고 나중에 이어하기"
+                  onClick={() => go(closeAt(progress, step), "cover")}
+                >
+                  <XIcon size={24} aria-hidden="true" />
+                </button>
+                <span className="md-stage-top__n">
+                  {STEP_NAMES[step]} · <span className="md-num">{step}/4</span>
+                </span>
+                {step < 4 ? (
+                  <button
+                    type="button"
+                    className="md-text-btn"
+                    onClick={() => {
+                      advance(skipStep(progress, step));
+                    }}
+                  >
+                    건너뛰기
+                  </button>
+                ) : (
+                  <span className="md-spacer" aria-hidden="true" />
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="md-top__in">
+            <Trail progress={progress} step={step} onJump={(to) => go(jumpTo(progress, step, to), to)} />
+          </div>
         </div>
-        <Trail progress={progress} step={step} onJump={(to) => go(jumpTo(progress, step, to), to)} />
-      </div>
+      }
+    >
       <div className="md-stage">
         <Title titleRef={titleRef} className="md-stage__h">
           {STEP_TITLES[step]}
@@ -387,7 +474,6 @@ function Cover({
   content,
   verses,
   progress,
-  titleRef,
   onStart,
   onResume,
   onPrayOnly,
@@ -396,7 +482,6 @@ function Cover({
   content: AiDailyToday;
   verses: Verse[];
   progress: Progress;
-  titleRef: RefObject<HTMLHeadingElement | null>;
   onStart: (short: boolean) => void;
   onResume: () => void;
   onPrayOnly: () => void;
@@ -450,15 +535,8 @@ function Cover({
 
   return (
     <div className="md-cover">
-      <Title titleRef={titleRef} className="md-cover__t">
-        {draft.title}
-      </Title>
-      <p className="md-cover__m">
-        {openDateLabel(content.open_date)} · {rangeLabel(content)} · {progress.short ? "짧게 약 3분" : "네 단계 약 7분"}
-      </p>
       {(isResume || draft.opening) && (
         <div className="md-owl-say">
-          <HoondokMascot pose="reading" size={60} />
           <p className="md-bubble">
             {isResume ? (
               <>
@@ -796,14 +874,12 @@ function Done({
   content,
   verses,
   progress,
-  titleRef,
   onOpenWord,
   onRestart,
 }: {
   content: AiDailyToday;
   verses: Verse[];
   progress: Progress;
-  titleRef: RefObject<HTMLHeadingElement | null>;
   onOpenWord: () => void;
   onRestart: () => void;
 }) {
@@ -812,7 +888,6 @@ function Done({
   const [pick, setPick] = useState(0);
   const [isVowOn, setIsVowOn] = useState(false);
   const vowId = useId();
-  const count = progress.completed.length;
   const skipped = STEP_NUMBERS.filter((s) => !progress.completed.includes(s)).map((s) => STEP_NAMES[s]);
   const marked = progress.marks.map((key) => markSentence(verses, key)).filter((t): t is string => Boolean(t));
   const sentences = marked.length > 0 ? marked : [content.content.key_sentence];
@@ -843,15 +918,6 @@ function Done({
 
   return (
     <div className="md-done">
-      <div className="md-done__top">
-        <HoondokMascot pose="heart" size={80} />
-        <div>
-          <Title titleRef={titleRef} className="md-done__h">
-            {count >= 4 ? "네 단계를 모두 걸었어요" : `네 단계 중 ${KNUM[count]} 단계를 걸었어요`}
-          </Title>
-          <p className="md-done__s">오늘 말씀을 마음에 담았어요. 부엉이도 함께 기뻐해요.</p>
-        </div>
-      </div>
       <ol className="md-mini" aria-label="오늘 걸은 단계">
         {STEP_NUMBERS.map((s) => {
           const isDone = progress.completed.includes(s);
@@ -866,15 +932,24 @@ function Done({
 
       <figure className="md-bm" aria-label="책갈피 카드 미리보기">
         <span className="md-bm__tassel" aria-hidden="true" />
-        <div className="md-bm__plate">
-          <span className="md-bm__date">{stampLabel(content.open_date)} · 오늘 훈독</span>
-          <blockquote className="md-bm__q">{sentence}</blockquote>
-          <figcaption className="md-bm__src">{content.location_label}</figcaption>
-          {vow && <span className="md-bm__vow">오늘의 다짐 · {vow}</span>}
-          <span className="md-bm__foot">
-            훈독
-            <HoondokMascot pose="welcome" size={30} motion="none" />
-          </span>
+        <div className="pc-frame">
+          <div className="pc pc--feed pc--wide">
+            {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산(홈 사진 카드와 같은 사진) */}
+            <img className="pc__img" src="/hoondok/photos/home-morning-field.webp" alt="" />
+            <span className="pc__shade" aria-hidden="true" />
+            <div className="pc__in">
+              <Quote className="pc__quote" aria-hidden="true" fill="currentColor" strokeWidth={0} />
+              <div className="pc__body">
+                <span className="md-bm__date">{stampLabel(content.open_date)} · 오늘 훈독</span>
+                <blockquote className="pc__text">{sentence}</blockquote>
+                {vow && <p className="md-bm__vow">오늘의 다짐 · {vow}</p>}
+                <div className="pc__foot">
+                  <figcaption className="pc__src">{content.location_label}</figcaption>
+                  <HoondokMark />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </figure>
 
@@ -909,7 +984,7 @@ function Done({
       </div>
 
       <div className="md-share">
-        <HoondokButton variant="line" onClick={share}>
+        <HoondokButton variant="primary" onClick={share}>
           <ShareIcon size={24} aria-hidden="true" />
           보내기
         </HoondokButton>

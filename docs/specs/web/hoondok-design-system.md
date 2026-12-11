@@ -36,7 +36,7 @@
 
 | 토큰 | 값 | 용도 |
 |---|---|---|
-| `--paper` | `#fbfaf8` | 앱 바탕. 웜 오프화이트 (크림·베이지 아님) |
+| `--paper` | `#fbfaf8` | 앱 틀·시트·하늘 머리 위 앱바의 바탕. 웜 오프화이트 (크림·베이지 아님). 화면 본문 바탕(`.app__main`)은 옅은 단색 `--quiet` 다 |
 | `--surface` | `#ffffff` | 카드·시트 위 표면·탭바·입력 |
 | `--surface-2` | `#f1efea` | 보조 표면. 미션 아이콘 칩, 진행 바 트랙, 정보 박스, 비활성 |
 | `--ink` | `#23211f` | 본문·제목. 순흑 아님 |
@@ -54,7 +54,7 @@
 | `--hl-2` | `#dcefe3` | 형광펜 초록 |
 | `--hl-3` | `#ffe0d6` | 형광펜 분홍 |
 
-**시안의 `--bg #f4f2ee`는 토큰이 아니다.** 프로토타입에서 폰 프레임 뒤를 채우는 스테이지 배경이며 앱에는 존재하지 않는다. 데스크톱에서 본문 바깥을 채우는 색은 `--paper`다.
+**시안의 `--bg #f4f2ee`는 토큰이 아니다.** 프로토타입에서 폰 프레임 뒤를 채우는 스테이지 배경이며 앱에는 존재하지 않는다. 데스크톱에서 본문 바깥을 채우는 색은 `--quiet`다.
 
 **`#d4562e`는 폐기값이다.** 흰 글자 대비 4.1:1로 WCAG 2.2 AA(4.5:1) 미달이라 시안 제작 중 `#c24721`(4.98:1)로 교체했다. 문서·코드 어디에서 발견되든 오류로 취급하고 `--accent`로 고친다.
 
@@ -75,7 +75,7 @@
 | 진행 링 | 미니 플레이어 `.wd-mini__pp::before` 의 `conic-gradient` + 링 모양 `mask` | 듣기 진행률을 원 둘레로 보인다 |
 | 반투명 흐림 | 리더 독 `.wd-dock` 의 `backdrop-filter: blur(14px) saturate(1.2)` (`_hoondok/library.css`) | 본문 위에 떠 있는 독의 글자를 읽히게 한다. 흐림은 이 한 곳뿐이다 |
 | 공유 버튼 색 | `--kakao`·`--kakao-ink` | 카카오톡 공유 버튼의 브랜드 지정 색 |
-| 홈 하늘 (2026-11-09) | 토큰 `--sky-{night\|dawn\|day\|dusk}-1~4`·`-glow`·`--sky-hill-*`·`--sky-moon*`·`--sky-sun-*`·`--sky-band*`·`--sky-cloud`, 하늘 위 글자·별 `--sky-ink-*`·`--sky-star-*`, 말씀 판 그림자 `--shadow-panel`. 그라데이션은 `_hoondok/home.css` 의 `.sky__layer--*`·`.sky__band-half`·해 `.sky__orb`·`.home .bmhome__env` | 시간대 하늘을 그리는 그림이다. 하늘 위 글자는 네 시간대 모두 실제 바탕 픽셀 기준 AA(4.5:1)를 지킨다 |
+| 홈 하늘 (2026-11-09) | 토큰 `--sky-{night\|dawn\|day\|dusk}-1~4`·`-glow`·`--sky-hill-*`·`--sky-moon*`·`--sky-sun-*`·`--sky-band*`·`--sky-cloud`, 눈 풍경 `--snow-*`·`--pine-*`·`--wood-*`·`--wall-*`·`--win-*`·`--ridge-*`·`--cloud-*`·`--smoke-*`·`--halo-*`, 하늘 위 글자·별 `--sky-ink-*`·`--sky-star-*`, 말씀 판 그림자 `--shadow-panel`. 그라데이션은 `_hoondok/home.css` 의 `.sky__layer--*`·`.sky__band-half`·해 `.sky__orb`·`.home .bmhome__env` | 시간대 하늘을 그리는 그림이다. 하늘 위 글자는 네 시간대 모두 실제 바탕 픽셀 기준 AA(4.5:1)를 지킨다 |
 
 ### 1.2 타이포 스케일
 
@@ -87,6 +87,8 @@ font-family: "Pretendard Hoondok", "Pretendard Variable", Pretendard, -apple-sys
 ```
 
 운영에서는 self-host 한다(시안은 jsdelivr CDN). **2026-11-03 변경**: 공식 가변 **동적 서브셋 92조각**(`apps/web/public/hoondok/fonts/pretendard-1.3.9/`, 조각당 ≤44KB)을 `src/app/hoondok-pretendard.css`(화면 CSS 검사 대상 밖 — 글꼴 선언만 있다) 의 `@font-face`·`unicode-range` 로 연결해 화면에 나온 글자의 조각만 받는다(홈 첫 방문 2.0MB → 약 230KB). CSS 는 pretendard@1.3.9 배포 CSS 에서 패밀리명·경로만 바꾼 생성물이라 손으로 고치지 않는다. 패밀리명 **`"Pretendard Hoondok"`**(루트 layout CDN 의 `Pretendard Variable` 과 분리해 로드 순서와 무관) · `font-weight: 45 920` · `font-display: swap` 으로 연결한다. (2026-09-19 의 전체 가변 파일 1종 1.96MB 는 모든 첫 방문에 2MB 를 받게 해 대체했다.) SIL OFL 1.1 `OFL.txt` 를 같은 폴더에 동봉한다. 사용 굵기는 400·500·600·700 네 단계다.
+
+**말씀 문장 명조(2026-12-10)**: 말씀 문장에만 명조를 쓴다 — 네 단계 새김의 원문 문장, 책갈피 카드 문장, 네 단계 표지의 말씀 제목 세 자리다. 조작 글자·안내·AI 가 쓴 글은 고딕 그대로다. 토큰은 **`--font-word`**(패밀리명 `"Noto Serif KR Hoondok"`)이고, `@fontsource-variable/noto-serif-kr` 5.3.2 의 가변 동적 서브셋 124조각(`apps/web/public/hoondok/fonts/noto-serif-kr-5.3.2/`, SIL OFL 1.1 동봉)을 `src/app/hoondok-noto-serif.css`(생성물, 손으로 고치지 않는다)로 연결한다. `--font-scripture`(말씀 읽기 화면 본문)는 고딕 그대로 둔다.
 
 | 이름 | 크기 | 행간 | 자간 | 굵기 | 쓰는 곳 |
 |---|---|---|---|---|---|
@@ -142,7 +144,7 @@ font-family: "Pretendard Hoondok", "Pretendard Variable", Pretendard, -apple-sys
 | 기준 설계 폭 | **390px** | `REQ-PWA-014`의 하한. 시안은 430px 프레임에서 그렸으나 390px에서 깨지지 않아야 한다 |
 | 화면 거터 | 20px | 좌우. 390px에서 콘텐츠 폭 350px |
 | 컨테이너 패딩 | `8px 20px 24px` | `.pad` |
-| 앱바 | `6px 12px 8px`, 높이 52px, `position: sticky; top: 0`, 배경 `--paper` | |
+| 앱바 | `6px 12px 8px`, 높이 52px, `position: sticky; top: 0`, 배경은 하늘 머리가 있는 화면 `--paper`, 없는 화면 `--quiet` | |
 | 하단 탭바 | 높이 84px, 패딩 `8px 6px 0`, 4등분 | 안전 영역 포함 |
 | 시트 | 패딩 `10px 20px 28px`, 최대 높이 88% | |
 | 본문 읽기 폭 | 640px (≥768px 구간) | §4.2 |
@@ -222,7 +224,7 @@ font-family: "Pretendard Hoondok", "Pretendard Variable", Pretendard, -apple-sys
 | `sermon-thumb-4.webp` | 〃 | https://unsplash.com/photos/VB-w_3dnyvI | Andrew Coelho |
 
 히어로는 1440×900, 썸네일은 720×450 WebP 다. 파일명을 바꿀 때만 캐시가 갱신되도록 `next.config.ts` 가 `/hoondok/photos/:path*` 에 `immutable` 을 준다. 용량 때문에 서비스워커 precache 에는 넣지 않는다 — 오프라인이면 `.shot` 의 `--ink` 바탕이 남고 흰 글자는 그대로 읽힌다.
-- **모션**: 전환은 시트 등장 220ms, 체크 전환 150ms, 버튼 누름 120ms, 토글 150ms 를 기준으로 한다. `@keyframes` 목록(2026-11-09 기준): 공용 `hoondok-spin`(스피너)·`hoondok-sheet-up`(시트)·`hoondok-menu-in`(메뉴 패널), 책갈피 `hoondok-bm-sway`(홈 대기 중 금색 리본 2회 흔들림)·`hoondok-pc-pulse`(사진 카드 미리보기 불러오는 중), 서고·리더 `wd-arrive`(이어 읽기로 도착한 단락 표시)·`wd-skel-pulse`(스켈레톤)·`hl-bar-in`(형광펜 막대)·`rd-toast-in`(리더 토스트)·`wd-dock-pop`(미니 플레이어 등장)·`wd-ring-pop`·`wd-check-draw`(다 읽음 체크), 부엉이 마스코트 `hoondok-owl-settle`(놓일 때 1회)·`hoondok-owl-breathe`(AI 대기 중 2회, 플래그 `NEXT_PUBLIC_HOONDOK_MASCOT`), 홈 하늘 `hoondok-sky-twinkle`(잔별)·`hoondok-sky-drift`(은하수 띠·구름 260초)·`hoondok-sky-fade`(별자리 선)·`hoondok-sky-pop`(훈독한 날 별 1회), 7일 정성 `hoondok-path-breath`(숨 고르기 원 3초 1회). 7일 정성의 부엉이는 말하지 않고 세 곳에만 선다: 질문 1 welcome 72 · 정성 홈 다음 장 행 reading 40 · 7일 마침표 heart 96(한 화면 하나, 돌아온 날 시트·본문·날마다 마침에는 없음). 새 키프레임은 이 목록에 먼저 더한다. `prefers-reduced-motion: reduce`에서 스피너를 뺀 애니메이션과 전환을 모두 끈다(시안이 이미 구현).
+- **모션**: 전환은 시트 등장 220ms, 체크 전환 150ms, 버튼 누름 120ms, 토글 150ms 를 기준으로 한다. `@keyframes` 목록(2026-11-09 기준): 공용 `hoondok-spin`(스피너)·`hoondok-sheet-up`(시트)·`hoondok-menu-in`(메뉴 패널), 책갈피 `hoondok-bm-sway`(홈 대기 중 금색 리본 2회 흔들림)·`hoondok-pc-pulse`(사진 카드 미리보기 불러오는 중), 서고·리더 `wd-arrive`(이어 읽기로 도착한 단락 표시)·`wd-skel-pulse`(스켈레톤)·`hl-bar-in`(형광펜 막대)·`rd-toast-in`(리더 토스트)·`wd-dock-pop`(미니 플레이어 등장)·`wd-ring-pop`·`wd-check-draw`(다 읽음 체크), 부엉이 마스코트 `hoondok-owl-settle`(놓일 때 1회)·`hoondok-owl-breathe`(AI 대기 중 2회, 플래그 `NEXT_PUBLIC_HOONDOK_MASCOT`), 홈 하늘 `hoondok-sky-twinkle`(잔별)·`hoondok-sky-drift`(은하수 띠·구름 260초)·`hoondok-sky-fade`(별자리 선)·`hoondok-sky-pop`(훈독한 날 별 1회)·`hoondok-sky-cloud`(구름)·`hoondok-sky-halo`(해무리)·`hoondok-sky-snow`(눈)·`hoondok-sky-starglow`(금색 별)·`hoondok-sky-ring`(오늘 고리)·`hoondok-scene-smoke`(굴뚝 연기)·`hoondok-owl-rest`(판 위 부엉이 느린 숨)·`hoondok-candle-flame`(촛불), 7일 정성 `hoondok-path-breath`(숨 고르기 원 3초 1회). 7일 정성의 부엉이는 말하지 않고 세 곳에만 선다: 질문 1 welcome 72 · 정성 홈 다음 장 행 reading 40 · 7일 마침표 heart 96(한 화면 하나, 돌아온 날 시트·본문·날마다 마침에는 없음). 새 키프레임은 이 목록에 먼저 더한다. `prefers-reduced-motion: reduce`에서 스피너를 뺀 애니메이션과 전환을 모두 끈다(시안이 이미 구현).
 
 ### 1.7 앱 아이콘·설치 메타 (2026-09-19, PLAN-HD-001 Phase 3 C)
 
@@ -426,9 +428,9 @@ font-family: "Pretendard Hoondok", "Pretendard Variable", Pretendard, -apple-sys
 ### 2.13 홈 "오늘의 하늘" (`SCR-PWA-002`, 2026-11-09)
 
 - 시간대는 **KST** 시각으로 고른다: 새벽 4~7시 · 낮 7~17시 · 저녁 17~20시 · 그 밖 밤. 서버가 요청 시각으로 고른 값으로 렌더·hydration 하고, 직후 기기 시각으로 다시 고른다(경계 시각에 둘이 달라도 불일치 경고 없이 하늘만 한 번 바뀐다). 열어 둔 화면은 경계 시각·화면 복귀 때 바뀐다. 시간대를 고르는 버튼·주소 파라미터는 두지 않는다.
-- 하늘 = 그라데이션 네 장(opacity 전환) + 잔별·은하수 띠/구름 + 해·달(transform). 낮만 짙은 글자(`--sky-ink-day`), 나머지는 흰 글자. 부엉이는 시간대별 그림(새벽 welcome · 낮 cheer · 저녁 rest · 밤 reading)이고 완료·연속일로 바꾸지 않는다(`DEC-PWA-019`).
+- 하늘 = 그라데이션 네 장(opacity 전환) + 잔별·은하수 띠/구름 + 해·달(transform) + 구름·해무리·눈·능선·오두막. 카드 구간 바탕은 옅은 단색(`--quiet`)이고 맨 끝에 눈 풍경 하나를 둔다. 낮만 짙은 글자(`--sky-ink-day`), 나머지는 흰 글자. 부엉이는 시간대별 그림(새벽 welcome · 낮 cheer · 저녁 rest · 밤 reading)이고 완료·연속일로 바꾸지 않는다(`DEC-PWA-019`). 책갈피를 꺼낸 판에서만 heart 다.
 - 하늘 안에 인사(가장 큰 글자)와 "이번 주" 별자리: 빈 날 점선 빈 별, 훈독한 날 금색 별, 오늘 고리 + "오늘", **연속으로 이어진 날끼리만** 금색 선. 값은 summary(API-HD-004) 그대로다.
-- 주인공 판(`DEC-PWA-030`, 2026-11-25, `DEC-PWA-029` 의 판·책장 역할을 대체): 지평선에 걸친 **"오늘의 책갈피" 판** 하나가 홈의 주인공이다. 운영자 편성 말씀 판은 없다. 더블 베젤(반투명 쉘 + 흰 판), 부엉이는 판 오른쪽 위 모서리. 닫힌 판 = 머리 칩 "오늘의 책갈피" · 제목 "새 책갈피가 한 장 꽂혀 있어요" · 주머니에 꽂힌 종이(책 이름·날짜만, 본문·출처는 그리지 않음) · 주 버튼 "꺼내기" · 맞춤 까닭 줄(바꾸기/고르기). 꺼내면 종이가 들리며(transform·opacity·filter, 약 1.4초) 가로 3:2 사진 카드로 바뀌고, 카드 모서리에 건네기, 아래 "책에 다시 꽂기"(→ 원문 단락)가 남는다. 오늘 이미 꺼냈으면 모션 없이 연 판이다. 동작 줄이기면 200ms 페이드만. 카드가 없는 날(플래그 OFF·오늘 카드 없음)은 "말씀 서고" + "서고에서 고르기"(주)·"말씀 검색"(보조). **채운 주황 버튼은 홈에서 이 판 하나뿐이다.**
+- 주인공 판(`DEC-PWA-030`, 2026-11-25, `DEC-PWA-029` 의 판·책장 역할을 대체): 지평선에 걸친 **"오늘의 책갈피" 판** 하나가 홈의 주인공이다. 운영자 편성 말씀 판은 없다. 더블 베젤(반투명 쉘 + 흰 판), 부엉이는 판 오른쪽 위 모서리. 닫힌 판 = 머리 칩 "오늘의 책갈피" · 제목 "새 책갈피가 한 장 꽂혀 있어요" · 책 표지에 끈 달린 책갈피가 꽂힌 그림(책 이름·날짜만, 본문·출처는 그리지 않음) · 주 버튼 "꺼내기" · 맞춤 까닭 줄(바꾸기/고르기). 꺼내면 종이가 들리며(transform·opacity·filter, 약 1.4초) 가로 3:2 사진 카드로 바뀌고, 아래 "이 문장에서 이어 읽기"(→ 원문 단락)와 "한 사람에게 보내기"(건네기 시트)가 남는다. 오늘 이미 꺼냈으면 모션 없이 연 판이다. 동작 줄이기면 200ms 페이드만. 카드가 없는 날(플래그 OFF·오늘 카드 없음)은 "말씀 서고" + "서고에서 고르기"(주)·"말씀 검색"(보조). **채운 주황 버튼은 홈에서 이 판 하나뿐이다.**
 - 땅: 오늘의 실천(이어 읽기 → 기도하기, 훈독하기 카드 없음) → 정성 기간 · 함께 읽기. 1024px 이상은 홈만 1120px 넓은 폭을 쓴다 — 하늘 600px 에 별자리 대각선, 책갈피 판은 오른쪽(폭 46%)에서 하늘로 올라가고, 실천은 왼쪽 칸, 그 아래 정성 기간 · 함께 읽기 나란히(하나뿐이면 한 줄 전체).
 - 나의 책갈피(`SCR-PWA-022`)는 따로 섹션을 두지 않고 판 맨 아래 52px 책장 줄(책등 4개 + "나의 책갈피 N장 · 모두 보기" → `/bookmarks`)이다. 장수는 서버 값이 온 뒤에만 보이고, 비로그인은 "로그인하고 책갈피 모아 두기"(→ 로그인). 남색 밤 판·금색 채운 버튼은 홈에서 쓰지 않는다.
 - 움직임은 transform 만, 곡선 `cubic-bezier(0.32, 0.72, 0, 1)` 하나. 동작 줄이기면 전역 규칙이 끈다. 예외는 꺼내기 모션 한 번(판 높이 전환 포함)이다.

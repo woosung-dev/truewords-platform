@@ -66,7 +66,7 @@ test("훈독 스코프 토큰은 루트 :root --accent 를 바꾸지 않는다",
   expect(root).not.toBe("#c24721");
 });
 
-test("비로그인 완료 → 온보딩 가입 → 당일 소급 → 홈 연속 1일", async ({ page }) => {
+test("비로그인 완료 → 온보딩 가입 → 당일 소급 → 홈 오늘 별", async ({ page }) => {
   await page.goto("/");
   // 데스크톱 홈은 앱바 h1 을 sr-only 로 접으므로 존재만 확인하고, 보이는 제목은 섹션 h2 로 본다.
   await expect(page.getByRole("heading", { name: "오늘 훈독" })).toBeAttached();
@@ -112,7 +112,6 @@ test("비로그인 완료 → 온보딩 가입 → 당일 소급 → 홈 연속 
   await page.getByRole("link", { name: "뒤로" }).click();
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   await expect(page.getByText("이투이님")).toBeVisible();
-  await expect(page.locator(".sect__head", { hasText: "이번 주" })).toContainText("연속 1일");
   await expect(page.locator(".week__day[data-today][data-done]")).toHaveCount(1);
   // 소급 동기화(sync)로 기록된 완료는 설치 안내 자격이 아니다 (Phase 3 E)
   await expect(page.locator(".notice-slot", { hasText: /홈 화면에 추가하면/ })).toHaveCount(0);
@@ -503,8 +502,8 @@ test("알림 제안: 가입 → 홈 카드 → 알림 받기 → POST /hoondok/m
 
   const missions = page.locator(".missions");
   const card = page.locator(".notice-slot");
-  // 요약(연속일)까지 그려진 뒤 — 목록 위 늦은 요소가 모두 자리 잡은 상태에서 잰다
-  await expect(page.locator(".sect__meta").filter({ hasText: /연속 \d+일/ })).toBeVisible();
+  // 이번 주 별자리까지 그려진 뒤 — 목록 위 요소가 모두 자리 잡은 상태에서 잰다
+  await expect(page.locator(".week__day[data-today]")).toHaveCount(1);
   await expect(card).toHaveCount(0);
   const missionsBefore = await missions.boundingBox();
   releaseConfig();

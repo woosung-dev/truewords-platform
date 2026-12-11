@@ -1295,6 +1295,7 @@
   }
   .pc__text {
     margin: 0;
+    font-family: var(--font-word);
     font-size: 7cqw;
     font-weight: 600;
     line-height: 1.55;
@@ -1448,32 +1449,6 @@
   }
   .pc-frame .pc {
     border-radius: inherit;
-  }
-  .pc-frame__share {
-    position: absolute;
-    z-index: 3;
-    top: 14px;
-    right: 14px;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: var(--photo-shade-38);
-    color: var(--surface);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    cursor: pointer;
-  }
-  .pc-frame__share svg {
-    width: 20px;
-    height: 20px;
-  }
-  .pc-frame__share:focus-visible {
-    outline: 2px solid var(--surface);
-    outline-offset: 2px;
   }
   .pc-frame__paper {
     position: absolute;

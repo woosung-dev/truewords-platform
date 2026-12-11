@@ -290,7 +290,7 @@ describe("HomeGreeting 오늘의 하늘", () => {
     vi.setSystemTime(new Date("2026-11-09T12:00:00Z")); // KST 21:00
     loggedOut();
     const { container } = render(wrap(<HomeGreeting serverSlot="day" />));
-    expect(await screen.findByText("오늘도 함께 읽어요.")).toBeInTheDocument();
+    expect(await screen.findByText("잘 오셨어요.")).toBeInTheDocument();
     expect(container.querySelector(".sky")).toHaveAttribute("data-sky", "night");
     expect(container.querySelector("img")).toBeNull();
     expect(screen.queryByText(/효진님/)).toBeNull();
@@ -299,6 +299,6 @@ describe("HomeGreeting 오늘의 하늘", () => {
   it("로그인하면 같은 문장 안에 이름이 들어간다", async () => {
     loggedIn();
     render(wrap(<HomeGreeting serverSlot="day" />));
-    expect(await screen.findByText(/효진님, 오늘도 함께 읽어요/)).toBeInTheDocument();
+    expect(await screen.findByText("효진님, 잘 오셨어요.")).toBeInTheDocument();
   });
 });

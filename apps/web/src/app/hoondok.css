@@ -177,6 +177,67 @@
   --sky-hill-dawn: #352f50;
   --sky-hill-day: #a7c2d6;
   --sky-hill-dusk: #321f3a;
+  /* 눈 풍경(하늘의 구름·해무리·능선, 화면 끝 오두막 풍경)의 시간대별 그림 색. 스코프 규칙이 --snow-1 같은 이름으로 골라 쓴다 */
+  --snow-1-day: #e9f1f7;
+  --snow-2-day: #f3f8fb;
+  --snow-3-day: #fbfdfe;
+  --snow-sh-day: #d3e2ee;
+  --pine-day: #2f4a3a;
+  --pine-2-day: #6f918a;
+  --wood-day: #5a4632;
+  --wall-day: #8f6b4a;
+  --win-day: #f6dfa8;
+  --ridge-day: #b9d2e4;
+  --ridge-cap-day: #f4f8fb;
+  --cloud-day: #ffffff;
+  --smoke-day: #ffffffc7;
+  --halo-day: #fff6c873;
+  --snow-1-dawn: #ebe2ee;
+  --snow-2-dawn: #f4edf4;
+  --snow-3-dawn: #fbf7fa;
+  --snow-sh-dawn: #d6c9e0;
+  --pine-dawn: #2c3350;
+  --pine-2-dawn: #6c6a92;
+  --wood-dawn: #4a3a3a;
+  --wall-dawn: #7b5a55;
+  --win-dawn: #ffd27a;
+  --ridge-dawn: #5a4a78;
+  --ridge-cap-dawn: #c9b3cf;
+  --cloud-dawn: #8f779f;
+  --smoke-dawn: #f1e3eeb8;
+  --halo-dawn: #ffc4a05c;
+  --snow-1-dusk: #f3e1db;
+  --snow-2-dusk: #f8ebe6;
+  --snow-3-dusk: #fcf6f3;
+  --snow-sh-dusk: #e2c6c8;
+  --pine-dusk: #3a2a44;
+  --pine-2-dusk: #7a5a78;
+  --wood-dusk: #4a3238;
+  --wall-dusk: #7d5148;
+  --win-dusk: #ffc766;
+  --ridge-dusk: #5a3355;
+  --ridge-cap-dusk: #d39c96;
+  --cloud-dusk: #93566b;
+  --smoke-dusk: #f6dfd8b8;
+  --halo-dusk: #ffb27a66;
+  --snow-1-night: #d9e1f0;
+  --snow-2-night: #e6ecf6;
+  --snow-3-night: #f2f5fa;
+  --snow-sh-night: #bfcbe2;
+  --pine-night: #1f3040;
+  --pine-2-night: #4c6183;
+  --wood-night: #3a2f2a;
+  --wall-night: #5d4a40;
+  --win-night: #ffcf6b;
+  --ridge-night: #232c4c;
+  --ridge-cap-night: #5f6e96;
+  --cloud-night: #3a4568;
+  --smoke-night: #dfe6f5a6;
+  --halo-night: #f5f0d824;
+  --sheen-15: #ffffff26;
+  --sheen-60: #ffffff99;
+  --shade-67: #000000aa;
+  --shade-100: #000000;
   --sky-moon: #f4e8c8;
   --sky-moon-glow: rgba(244, 232, 200, 0.4);
   --sky-sun-dawn: #fff4de;
@@ -217,6 +278,8 @@
     "Pretendard Hoondok", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
     sans-serif;
   --font-scripture: var(--sans);
+  /* 말씀 문장 전용 명조: 새김 원문 · 책갈피 카드 문장 · 네 단계 표지의 말씀 제목. 조작 글자·안내·AI 글은 고딕 그대로 */
+  --font-word: "Noto Serif KR Hoondok", "Noto Serif KR", "Nanum Myeongjo", serif;
 
   --gutter: 20px;
   /* 맞춤 첫 말씀 질문 흐름 (_hoondok/onboarding.css). 답 행은 16.5px 두 줄 + 패딩, 하단 막대는 개수 줄 + 50px 버튼 + 패딩 */
@@ -272,13 +335,18 @@
     flex: 1;
     min-width: 0;
     display: flex;
-    flex-direction: column;
+    flex-direction: column; /* 화면 바탕은 옅은 단색(--quiet, home.css)이다. 앱바·시트는 종이색을 그대로 쓴다 */
+    background: var(--quiet);
   }
   .appbar {
     position: sticky;
     top: 0;
     z-index: 20;
     background: var(--paper);
+  }
+  /* 하늘 머리가 없는 화면은 앱바도 화면 바탕과 같은 색이다 */
+  .app__main:not(:has(.sky)) .appbar {
+    background: var(--quiet);
   }
   .appbar__in {
     display: flex;

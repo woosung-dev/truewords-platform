@@ -2,13 +2,13 @@
 
 // SCR-PWA-022 홈 "오늘의 책갈피" 판. 하늘 지평선에 걸친 홈의 주인공 판으로, 오늘 꽂힌 책갈피를 그 자리에서 꺼낸다.
 // 꺼내기 전에는 책 이름과 날짜만 보인다 — 본문·출처는 DOM 에 넣지 않는다. 꺼내면 종이가 들리며 가로형 사진 카드로 바뀌고
-// (lift 모션, transform·opacity·filter 만), 카드 아래 "책에 다시 꽂기" 가 원문 자리로 이어 준다. 오늘 이미 꺼냈으면 모션 없이 연 상태다.
+// (lift 모션, transform·opacity·filter 만), 카드 아래 "이 문장에서 이어 읽기" 가 원문 자리로, "한 사람에게 보내기" 가 건네기로 이어 준다. 오늘 이미 꺼냈으면 모션 없이 연 상태다.
 // 판 아래 52px 줄이 "나의 책갈피" 책장 입구다. 비로그인도 꺼낼 수 있고, 줄만 로그인 안내로 바뀐다.
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { ArrowUpIcon } from "@phosphor-icons/react/dist/ssr/ArrowUp";
 import { BooksIcon } from "@phosphor-icons/react/dist/ssr/Books";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
-import { BookOpen, Share2 } from "lucide-react";
+import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { HoondokMascot } from "@/components/hoondok";
@@ -58,11 +58,13 @@ function centerFlip(from: DOMRect, to: DOMRect): string {
   return `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})`;
 }
 
-function BoardOwl({ serverSlot }: { serverSlot: SkySlot }) {
+/** 판 위에 앉은 부엉이. 책갈피를 꺼낸 판에서만 heart 포즈다 */
+function BoardOwl({ serverSlot, isOpen = false }: { serverSlot: SkySlot; isOpen?: boolean }) {
   const slot = useSkySlot(serverSlot);
   return (
     <span className="home-board__owl">
-      <HoondokMascot pose={SKY_OWL[slot]} size={64} />
+      <span className="home-board__owl-shadow" />
+      <HoondokMascot pose={isOpen ? "heart" : SKY_OWL[slot]} size={96} isLarge />
     </span>
   );
 }
@@ -239,10 +241,9 @@ export function HomeBookmarkBoard({
     const frame = frameRef.current;
     frame?.focus({ preventScroll: true });
     if (!core || !frame) return;
-    const cta = core.querySelector("[data-cta]");
-    const row = core.querySelector("[data-row]");
+    const rise = [...core.querySelectorAll("[data-cta]"), core.querySelector("[data-row]")];
     if (m.isReduced) {
-      for (const el of [frame, cta, row]) play(m.list, el, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+      for (const el of [frame, ...rise]) play(m.list, el, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
       m.timers.push(setTimeout(stopMotion, 260));
       return;
     }
@@ -312,12 +313,7 @@ export function HomeBookmarkBoard({
       delay: textEnd,
       easing: "ease-out",
     });
-    play(m.list, q(".pc-frame__share"), [{ opacity: 0 }, { opacity: 1 }], {
-      duration: 300,
-      delay: textEnd,
-      easing: "ease-out",
-    });
-    for (const [index, el] of [cta, row].entries())
+    for (const [index, el] of rise.entries())
       play(
         m.list,
         el,
@@ -342,7 +338,7 @@ export function HomeBookmarkBoard({
   if (view === "loading") return <HomeBoardSkeleton serverSlot={serverSlot} />;
   return (
     <section className="home-board" data-state={view} aria-labelledby={kickId}>
-      <BoardOwl serverSlot={serverSlot} />
+      <BoardOwl serverSlot={serverSlot} isOpen={view === "open"} />
       <div className="home-board__core" ref={coreRef}>
         <h2 className="home-board__kick" id={kickId} data-kick="" data-prep="">
           오늘의 책갈피
@@ -357,15 +353,26 @@ export function HomeBookmarkBoard({
                 ? "꺼내면 이 문장이 있는 원문 자리로 바로 들어가요."
                 : "꺼내면 오늘 고른 한 문장을 읽어요."}
             </p>
-            <div className="home-board__pocket" aria-hidden="true">
+            {/* 책 표지에 끈 달린 사진 책갈피가 꽂힌 모습. 사진은 고정 그림이다 — 카드의 배경·본문을 미리 드러내지 않는다 */}
+            <div className="home-board__pocket bkp" aria-hidden="true">
+              <span className="bkp__light" />
               <div className="home-board__slip" data-slip="">
+                {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
+                <img className="bkp__photo" src="/hoondok/photos/home-morning-field.webp" alt="" decoding="async" />
+                <span className="bkp__slipshade" />
                 <span className="home-board__ribbon" />
-                <span className="home-board__ln" />
-                <span className="home-board__ln" />
-                <span className="home-board__ln" />
-                <span className="home-board__ln" />
               </div>
               <div className="home-board__pages" />
+              <div className="bkp__cover">
+                <svg className="bkp__frame" viewBox="0 0 300 96" preserveAspectRatio="none">
+                  <rect x="8" y="8" width="284" height="80" rx="3" />
+                  <rect x="12.5" y="12.5" width="275" height="71" rx="2" />
+                </svg>
+                <svg className="bkp__emblem" viewBox="0 0 60 68">
+                  <path d="M16 42a14 14 0 0 1 28 0Z" />
+                  <path d="M30 20v5M17 26l3.4 3.6M43 26l-3.4 3.6M11 38h4.5M44.5 38H49M13 46h34" />
+                </svg>
+              </div>
               <p className="home-board__note" data-prep="">
                 <span>{bookName(card)}에서 고른 한 장</span>
                 <span>{dateLabel}</span>
@@ -390,27 +397,40 @@ export function HomeBookmarkBoard({
             )}
           </>
         ) : (
-          <div className="home-board__pk">
-            <div className="pc-frame" ref={frameRef} tabIndex={-1} role="group" aria-label="꺼낸 오늘의 책갈피">
-              <PhotoCard card={card} bg={defaultBackground(card.id)} className="pc--wide" label="오늘의 책갈피 카드" />
-              <button className="pc-frame__share" type="button" aria-label="건네기" onClick={() => share.open(card)}>
-                <Share2 aria-hidden="true" />
+          <>
+            <p className="home-board__title">오늘 꺼낸 한 장</p>
+            <div className="home-board__pk">
+              <div className="pc-frame" ref={frameRef} tabIndex={-1} role="group" aria-label="꺼낸 오늘의 책갈피">
+                <PhotoCard
+                  card={card}
+                  bg={defaultBackground(card.id)}
+                  className="pc--wide"
+                  label="오늘의 책갈피 카드"
+                />
+                <span className="pc-frame__paper" aria-hidden="true" />
+              </div>
+              {/* 원문이 닫힌 책이면 원문 화면이 404 라 연결을 두지 않는다 */}
+              {card.can_read_full_text && (
+                <Link className="btn btn-primary home-board__go" href={cardWordsHref(card)} data-cta="">
+                  이 문장에서 이어 읽기
+                  <span className="home-board__nub" aria-hidden="true">
+                    <ArrowRightIcon size={20} />
+                  </span>
+                </Link>
+              )}
+              <button
+                className="btn btn-line home-board__go home-board__go--2"
+                type="button"
+                onClick={() => share.open(card)}
+                data-cta=""
+              >
+                한 사람에게 보내기
+                <span className="home-board__nub" aria-hidden="true">
+                  <PaperPlaneTiltIcon size={18} />
+                </span>
               </button>
-              <span className="pc-frame__paper" aria-hidden="true" />
             </div>
-            {/* 원문이 닫힌 책이면 원문 화면이 404 라 연결을 두지 않는다 */}
-            {card.can_read_full_text && (
-              <Link className="pc-cta" href={cardWordsHref(card)} data-cta="">
-                <span>
-                  책에 다시 꽂기
-                  <small>앞뒤 문맥을 원문에서 읽어요</small>
-                </span>
-                <span className="pc-cta__ic" aria-hidden="true">
-                  <BookOpen size={22} />
-                </span>
-              </Link>
-            )}
-          </div>
+          </>
         )}
         <ShelfRow isIn={phase !== "idle"} />
       </div>

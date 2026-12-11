@@ -107,6 +107,175 @@
   .shelf__item .badge {
     grid-area: b;
   }
+  /* ---------- 말씀 서고 첫 화면(.lib): 하늘에 걸친 검색 알약 · 요약 입구 · 책장 선반 ---------- */
+  .lib .search-field {
+    position: relative;
+    z-index: 2;
+    min-height: 56px;
+    margin-top: -30px;
+    padding: 0 22px;
+    border-radius: var(--r-full);
+    background: var(--surface);
+    color: var(--ink-2);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent),
+      0 16px 30px -16px color-mix(in srgb, var(--book-2) 70%, transparent);
+  }
+  .lib .sum-entry {
+    margin-top: 16px;
+    padding: 14px 18px 14px 14px;
+    background: linear-gradient(120deg, var(--surface) 50%, var(--accent-soft));
+    box-shadow: 0 10px 22px -18px color-mix(in srgb, var(--book-2) 70%, transparent);
+  }
+  .sumx-art {
+    flex: none;
+    display: block;
+    width: 72px;
+    height: 64px;
+  }
+  .s-card {
+    fill: var(--surface);
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .s-card--b {
+    fill: var(--card-paper);
+  }
+  .s-sky {
+    fill: var(--sky-day-2);
+  }
+  .s-sun {
+    fill: var(--gold-2);
+  }
+  .s-hill {
+    fill: var(--book-1);
+  }
+  .s-ln {
+    fill: none;
+    stroke: var(--shelf);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+  .lib .shelf--works {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .lib .shelf--works .shelf__item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-height: 0;
+    padding: 0 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--surface);
+    overflow: hidden;
+    box-shadow: 0 12px 24px -18px color-mix(in srgb, var(--book-2) 70%, transparent);
+  }
+  .lib .shelf--works .shelf__item > b,
+  .lib .shelf--works .shelf__item > span:not(.cover) {
+    margin-inline: 12px;
+  }
+  .lib .shelf--works .shelf__item > b {
+    margin-top: 8px;
+  }
+  .cover {
+    align-self: stretch;
+    display: grid;
+    place-items: end center;
+    padding: 16px 10px 0;
+    background: linear-gradient(var(--shelf-wall), var(--card-paper));
+    border-bottom: 7px solid var(--shelf);
+    box-shadow: inset 0 -1px 0 var(--shelf-2);
+  }
+  .cover__book {
+    position: relative;
+    display: block;
+    width: min(100%, 104px);
+    aspect-ratio: 3 / 4;
+    border-radius: 2px 5px 5px 2px;
+    overflow: hidden;
+    box-shadow:
+      3px 0 0 0 var(--pages),
+      4px 0 0 0 var(--pages-line),
+      8px 8px 14px -8px var(--shade-67);
+    transform-origin: 50% 100%;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .cover__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .cover--1 .cover__bg {
+    fill: var(--book-2);
+  }
+  .cover--2 .cover__bg {
+    fill: var(--book-1);
+  }
+  .cover--3 .cover__bg {
+    fill: var(--book-3);
+  }
+  .cover__spine {
+    fill: color-mix(in srgb, var(--shade-100) 22%, transparent);
+  }
+  .cover__frame {
+    fill: none;
+    stroke: var(--gold-2);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.8;
+  }
+  .cover__emblem {
+    position: absolute;
+    left: 21%;
+    top: 10%;
+    width: 68%;
+    fill: none;
+    stroke: var(--gold-2);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .cover__t {
+    position: absolute;
+    left: 18%;
+    right: 8%;
+    bottom: 11%;
+    text-align: center;
+    color: var(--gold-2);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+  @media (hover: hover) {
+    .lib .shelf__item:hover .cover__book {
+      transform: translateY(-4px) rotate(-1.5deg);
+    }
+  }
+  @media (min-width: 768px) {
+    .lib .shelf--works {
+      grid-template-columns: repeat(3, minmax(0, 220px));
+      gap: 16px;
+    }
+    .cover {
+      padding-top: 22px;
+    }
+    .cover__book {
+      width: 118px;
+    }
+    .cover__t {
+      font-size: var(--fs-sm);
+    }
+  }
   a.resume:active,
   a.shelf__item:active {
     background: var(--surface-2);
@@ -1392,7 +1561,7 @@
     z-index: 15;
     margin: 0 calc(var(--gutter) * -1);
     padding: 0 var(--gutter) 12px;
-    background: var(--paper);
+    background: var(--quiet);
     transition:
       transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
       box-shadow 0.2s ease;

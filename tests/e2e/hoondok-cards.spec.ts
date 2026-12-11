@@ -69,11 +69,11 @@ test("홈 오늘의 책갈피 꺼내기 → 받기 화면 → 건네기 시트 �
   await expect(home).not.toContainText(card.text);
   await expect(home.getByRole("link", { name: "로그인하고 책갈피 모아 두기" })).toBeVisible();
   await home.getByRole("button", { name: "오늘의 책갈피 꺼내기" }).click();
-  // 같은 자리에서 카드가 열린다 — 본문·건네기·책에 다시 꽂기(원문 링크)
+  // 같은 자리에서 카드가 열린다 — 본문·이어 읽기(원문 링크)·한 사람에게 보내기
   await expect(home).toHaveAttribute("data-state", "open");
   await expect(home).toContainText(card.text);
-  await expect(home.getByRole("button", { name: "건네기" })).toBeVisible();
-  await expect(home.getByRole("link", { name: /책에 다시 꽂기/ })).toHaveAttribute(
+  await expect(home.getByRole("button", { name: "한 사람에게 보내기" })).toBeVisible();
+  await expect(home.getByRole("link", { name: "이 문장에서 이어 읽기" })).toHaveAttribute(
     "href",
     new RegExp(`card=${card.id}`),
   );

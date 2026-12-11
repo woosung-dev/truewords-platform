@@ -402,7 +402,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     expect(container.querySelector(".bmk-moment")).toHaveAttribute("hidden");
   });
 
-  it("홈 오늘의 책갈피(비로그인): 닫힌 판엔 본문이 없고, 꺼내면 같은 자리에서 카드·건네기·책에 다시 꽂기가 열린다", async () => {
+  it("홈 오늘의 책갈피(비로그인): 닫힌 판엔 본문이 없고, 꺼내면 같은 자리에서 카드·이어 읽기·한 사람에게 보내기가 열린다", async () => {
     const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
     const { container } = render(wrap(<HomeBookmarkBoard card={CARD} dateLabel="9월 28일 월요일" serverSlot="day" />));
     const pull = await screen.findByRole("button", { name: "오늘의 책갈피 꺼내기" });
@@ -418,10 +418,13 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     );
     fireEvent.click(pull);
     expect(readLocalReceipt(TODAY)).toEqual({ date: TODAY, cardId: CARD.id });
-    expect(await screen.findByRole("link", { name: /책에 다시 꽂기/ })).toHaveAttribute("href", cardWordsHref(CARD));
+    expect(await screen.findByRole("link", { name: "이 문장에서 이어 읽기" })).toHaveAttribute(
+      "href",
+      cardWordsHref(CARD),
+    );
     expect(container.querySelector(".home-board")).toHaveAttribute("data-state", "open");
     expect(screen.getByText(CARD.text)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "건네기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "한 사람에게 보내기" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "오늘의 책갈피 꺼내기" })).toBeNull();
     expect(cardWordsHref(CARD)).toContain("card=");
   });
@@ -430,17 +433,20 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     writeLocalReceipt({ date: TODAY, cardId: CARD.id });
     const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
     render(wrap(<HomeBookmarkBoard card={CARD} dateLabel="9월 28일 월요일" serverSlot="day" />));
-    expect(await screen.findByRole("link", { name: /책에 다시 꽂기/ })).toHaveAttribute("href", cardWordsHref(CARD));
+    expect(await screen.findByRole("link", { name: "이 문장에서 이어 읽기" })).toHaveAttribute(
+      "href",
+      cardWordsHref(CARD),
+    );
     expect(screen.queryByRole("button", { name: "오늘의 책갈피 꺼내기" })).toBeNull();
   });
 
-  it("홈 오늘의 책갈피: 원문이 닫힌 책이면 책에 다시 꽂기를 두지 않는다", async () => {
+  it("홈 오늘의 책갈피: 원문이 닫힌 책이면 이어 읽기를 두지 않는다", async () => {
     const locked = { ...CARD, can_read_full_text: false };
     writeLocalReceipt({ date: TODAY, cardId: locked.id });
     const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
     render(wrap(<HomeBookmarkBoard card={locked} dateLabel="9월 28일 월요일" serverSlot="day" />));
     expect(await screen.findByText(locked.text)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /책에 다시 꽂기/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "이 문장에서 이어 읽기" })).toBeNull();
   });
 
   it("책갈피 화면: 원문이 닫힌 책이면 책에 다시 꽂기 버튼이 없다", async () => {
@@ -472,7 +478,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
         fetchMock.mock.calls.some(([input, init]) => String(input).includes("/receive") && init?.method === "POST"),
       ).toBe(true),
     );
-    expect(await screen.findByRole("link", { name: /책에 다시 꽂기/ })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "이 문장에서 이어 읽기" })).toBeInTheDocument();
   });
 
   it("홈 오늘의 책갈피: 오늘 카드가 없으면 서고·검색으로 안내한다", async () => {
