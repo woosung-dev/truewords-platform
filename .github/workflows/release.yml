@@ -4,6 +4,7 @@ name: Release
 # 결정: docs/adr/2026-10-02-gha-deploy-pipeline.md · 설정·운영: infra/oracle-vm/README.md §배포와 롤백
 #
 #   CI(main push) 성공 ─ workflow_run ─▶ meta ─▶ build ×3 ─▶ deploy [production 승인]  (VM 에 닿는 변경일 때만)
+#                                                        └▶ supersede (승인 대기 중인 옛 자동 배포 취소)
 #   Run workflow(deploy=true) ─────────▶ meta ─▶ build ×3 ─▶ deploy [production 승인]
 #                                   (CI 성공 확인)             └▶ deploy-migrate [production-migrate 승인]
 #
@@ -276,6 +277,42 @@ jobs:
               ;;
           esac
 
+  # 더 새 커밋의 자동 배포가 준비되면(VM 을 바꾸고 이미지 빌드 성공) 승인 대기 중인 옛 자동 배포 실행을 취소한다.
+  # 옛 대기가 deploy-production 그룹을 쥐고 있으면 이 실행의 deploy 가 승인 요청을 못 하기 때문이다(위 concurrency 주석).
+  # 배포는 운영 태그부터 이 커밋까지를 한 번에 올리고 migration 도 다시 판정하므로 옛 대기를 취소해도 잃는 것이 없다.
+  # 수동 실행·이미 승인되어 도는 실행은 건드리지 않는다. 판정: tooling/checks/supersede-waiting.mjs.
+  # 실패해도 배포를 막지 않는다(그때는 예전처럼 옛 대기를 사람이 취소한다).
+  supersede:
+    name: Cancel older waiting deploys
+    needs: [meta, build]
+    if: github.event_name == 'workflow_run' && needs.meta.outputs.deployable == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: write # 옛 Release 실행 취소
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Cancel superseded runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.meta.outputs.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/release.yml/runs?status=waiting&per_page=100" \
+            > "$RUNNER_TEMP/waiting.json"
+          ids=$(node tooling/checks/supersede-waiting.mjs --sha "$SHA" --run-id "$RUN_ID" --runs "$RUNNER_TEMP/waiting.json")
+          for id in $ids; do
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${id}/cancel" >/dev/null
+            echo "- 옛 승인 대기 run ${id} 취소 (더 새 커밋 ${SHA:0:12} 가 대신 배포)" >> "$GITHUB_STEP_SUMMARY"
+          done
+
   deploy:
     name: Deploy
     needs: [meta, build]
@@ -288,8 +325,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: production
-    # 같은 그룹에는 대기 중인 job 이 하나만 남는다(새 대기가 옛 대기를 조용히 취소한다).
-    # 그래서 deploy-migrate 는 다른 그룹이다 — 한 실행의 migration 승인 대기가 다른 실행의 배포를
+    # 환경 승인을 기다리는 job 도 이 그룹을 쥔다 — 옛 실행이 승인 대기면 새 실행의 deploy 는 승인 요청도 못 하고
+    # 줄을 선다(줄 선 job 끼리는 새것이 옛것을 조용히 취소한다). 승인 대기 중인 옛 자동 배포는 supersede job 이 취소한다.
+    # deploy-migrate 는 다른 그룹이다 — 한 실행의 migration 승인 대기가 다른 실행의 배포를
     # 취소하지 않게. 두 job 이 동시에 VM 에 닿는 것은 VM 잠금(종료 4 → 알림, 다시 실행)이 막는다.
     concurrency:
       group: deploy-production
