@@ -343,22 +343,22 @@ async def test_words_section_maps_to_page_and_returns_current_section(ctx: TestC
     await session.commit()
 
     body = ctx.get("/hoondok/words/천성경.docx?section=2").json()
-    # 구간은 목차 칸 경계에서 나뉜다: 0~44(45청크 → 9구간), 45~99(55청크 → 11구간), 100~199(목차 밖 → 20구간)
-    assert body["page"] == 10
-    assert [c["chunk_index"] for c in body["chunks"]] == [45, 46, 47, 48, 49]
-    assert body["page_size"] == 5 and body["total_chunks"] == 200 and body["total_pages"] == 40
-    assert (body["section_part"], body["section_parts"], body["next_page_size"]) == (1, 11, 5)
+    # 구간은 목차 칸 경계에서 나뉜다: 0~44(45청크 → 15구간), 45~99(55청크 → 19구간), 100~199(목차 밖 → 34구간)
+    assert body["page"] == 16
+    assert [c["chunk_index"] for c in body["chunks"]] == [45, 46, 47]
+    assert body["page_size"] == 3 and body["total_chunks"] == 200 and body["total_pages"] == 68
+    assert (body["section_part"], body["section_parts"], body["next_page_size"]) == (1, 19, 3)
     assert body["work_title"] == "천성경.docx"
     assert body["section"] == {"position": 2, "level": 2, "title": "제2장 하나님의 속성"}
 
     # page 로만 들어오면 첫 청크를 품는 장이다
     plain = ctx.get("/hoondok/words/천성경.docx?page=3").json()
-    assert [c["chunk_index"] for c in plain["chunks"]][0] == 10
+    assert [c["chunk_index"] for c in plain["chunks"]][0] == 6
     assert plain["section"] == {"position": 1, "level": 1, "title": "제1편 하나님"}
 
     # 청크 번호(이어 읽기)로 들어오면 그 청크를 품는 구간이다
     at = ctx.get("/hoondok/words/천성경.docx?at=47").json()
-    assert at["page"] == 10 and at["section"]["position"] == 2
+    assert at["page"] == 16 and at["section"]["position"] == 2
 
     assert ctx.get("/hoondok/words/천성경.docx?section=99").status_code == 404
 
@@ -578,11 +578,11 @@ async def test_highlight_range_and_field_validation(ctx: TestClient, override: d
 
 @pytest.mark.asyncio
 async def test_highlight_across_chunks_within_one_page_is_allowed(ctx: TestClient):
-    """한 구간 길이(5청크) 안이면 여러 단락에 걸쳐도 된다. 구간 경계는 목차에 따라 달라 길이만 본다."""
+    """한 화면 길이(구간 3청크 + 칸 끝에 붙는 다음 청크 1) 안이면 여러 단락에 걸쳐도 된다. 구간 경계는 목차에 따라 달라 길이만 본다."""
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
     await add_right(session, "천성경.docx")
     await login(ctx)
-    for start, end in [(0, 4), (21, 25)]:
+    for start, end in [(0, 3), (21, 24)]:
         response = ctx.post(
             "/hoondok/me/highlights",
             json={**HIGHLIGHT, "start_chunk_index": start, "end_chunk_index": end},

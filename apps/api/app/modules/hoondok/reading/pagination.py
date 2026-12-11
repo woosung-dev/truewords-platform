@@ -2,7 +2,7 @@
 
 예전에는 청크 20개씩 고정으로 잘라 한 구간이 25분 안팎이었고, 장 중간에서 구간이 바뀌었다.
 지금은 목차의 가장 작은 칸(장이 있으면 장, 없으면 편)을 단위로 삼고, 칸이 길면
-`PAGE_MAX_CHUNKS` 이하로 고르게 나눈다(12청크 칸 → 4·4·4). 목차가 없는 권은 앞에서부터
+`PAGE_MAX_CHUNKS` 이하로 고르게 나눈다(12청크 칸 → 3·3·3·3). 목차가 없는 권은 앞에서부터
 `PAGE_MAX_CHUNKS` 씩 자른다. 순수 함수이며 I/O 가 없다.
 """
 
@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from collections.abc import Sequence
 from typing import Protocol
 
-# 한 구간의 최대 청크 수. 표시 청크 하나가 550자 안팎이라 5개면 5분 남짓이다.
-PAGE_MAX_CHUNKS = 5
+# 한 구간의 최대 청크 수. 운영 청크 하나가 평균 670자라 3개면 2,000자, 5분 남짓이다.
+PAGE_MAX_CHUNKS = 3
 
 
 class SectionLike(Protocol):

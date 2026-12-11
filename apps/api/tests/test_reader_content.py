@@ -57,13 +57,13 @@ def reader():
 @pytest.mark.asyncio
 async def test_page_and_audio_share_text():
     content, _ = reader()
-    # 청크 22개 · 목차 없음 → 5청크씩, 20~21 은 다섯째 구간
-    page = await content.words("v", 5, None)
-    assert [chunk.chunk_index for chunk in page.chunks] == [20, 21]
+    # 청크 22개 · 목차 없음 → 3청크씩, 21 은 여덟째 구간(마지막 한 청크)
+    page = await content.words("v", 8, None)
+    assert [chunk.chunk_index for chunk in page.chunks] == [21]
     for chunk in page.chunks:
         assert chunk.display_text == await content.chunk_display_text(chunk.chunk_id)
-    assert page.chunks[1].display_text.startswith("새로운 문장입니다.")
-    assert "겹치는" not in page.chunks[1].display_text
+    assert page.chunks[0].display_text.startswith("새로운 문장입니다.")
+    assert "겹치는" not in page.chunks[0].display_text
 
 
 @pytest.mark.asyncio

@@ -66,19 +66,19 @@ test("공개 API: 기본 거부 · 검색 전용 · 목차 칸 구간 · 출처 
   const first = await request.get(`/api/backend/hoondok${wordsPath}`);
   expect(first.status()).toBe(200);
   const firstPage = await first.json();
-  // 구간은 목차 칸 경계에서 5청크 이하 — 칸 0~19 는 4구간, 칸 20~24 는 1구간
-  expect(firstPage.page_size).toBe(5);
-  expect(firstPage.total_pages).toBe(5);
-  expect([firstPage.section_part, firstPage.section_parts, firstPage.next_page_size]).toEqual([1, 4, 5]);
-  expect(firstPage.chunks.map((chunk: { chunk_index: number }) => chunk.chunk_index)).toEqual([0, 1, 2, 3, 4]);
-  const last = await request.get(`/api/backend/hoondok${wordsPath}?page=5`);
+  // 구간은 목차 칸 경계에서 3청크 이하 — 칸 0~19 는 7구간(3·3·3·3·3·3·2), 칸 20~24 는 2구간(3·2)
+  expect(firstPage.page_size).toBe(3);
+  expect(firstPage.total_pages).toBe(9);
+  expect([firstPage.section_part, firstPage.section_parts, firstPage.next_page_size]).toEqual([1, 7, 3]);
+  expect(firstPage.chunks.map((chunk: { chunk_index: number }) => chunk.chunk_index)).toEqual([0, 1, 2]);
+  const last = await request.get(`/api/backend/hoondok${wordsPath}?page=9`);
   const lastPage = await last.json();
-  expect(lastPage.chunks.map((chunk: { chunk_index: number }) => chunk.chunk_index)).toEqual([20, 21, 22, 23, 24]);
+  expect(lastPage.chunks.map((chunk: { chunk_index: number }) => chunk.chunk_index)).toEqual([23, 24]);
   expect(lastPage.next_page_size).toBeNull();
   const direct = await request.get(`/api/backend/hoondok${wordsPath}?chunk_id=${lastPage.chunks[0].chunk_id}`);
-  expect((await direct.json()).page).toBe(5);
+  expect((await direct.json()).page).toBe(9);
   const at = await request.get(`/api/backend/hoondok${wordsPath}?at=12`);
-  expect((await at.json()).page).toBe(3);
+  expect((await at.json()).page).toBe(5);
   const search = await request.get("/api/backend/hoondok/search?q=감사&limit=50");
   expect(search.status()).toBe(200);
   const { results } = await search.json();

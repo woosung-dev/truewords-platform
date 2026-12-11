@@ -10898,6 +10898,28 @@
           "text": {
             "title": "Text",
             "type": "string"
+          },
+          "view_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View End"
+          },
+          "view_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Start"
           }
         },
         "required": [
@@ -10962,6 +10984,28 @@
           "text": {
             "title": "Text",
             "type": "string"
+          },
+          "view_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View End"
+          },
+          "view_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Start"
           },
           "volume": {
             "title": "Volume",

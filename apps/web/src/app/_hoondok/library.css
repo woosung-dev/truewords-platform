@@ -724,6 +724,12 @@
     gap: 4px 10px;
     margin-top: 6px;
   }
+  /* 지금 장을 품는 편 제목 — 목차 속 자리 */
+  .masthead__up {
+    flex-basis: 100%;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
   .masthead__nm {
     font-size: var(--fs-lg);
     font-weight: 700;
@@ -752,6 +758,16 @@
   }
   .wd-parts i[data-on] {
     background: var(--accent);
+  }
+
+  /* 장·절 제목 줄 — 원문 그대로의 글자를 제목처럼 보인다(글자를 바꾸면 형광펜 오프셋이 어긋난다) */
+  .verse__para--h {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  /* 다음 칸 첫 청크에서 가져온 앞 칸 꼬리 — 앞 단락에 바로 잇는다 */
+  .verse--tail {
+    margin-top: 0;
   }
 
   /* 단락 : 번호가 조작 대상이다. 본문 전체를 버튼으로 만들면 긴 인용문이 버튼 이름이 된다(DES §2.2) */

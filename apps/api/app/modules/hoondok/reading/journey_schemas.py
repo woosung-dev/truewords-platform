@@ -69,6 +69,11 @@ class WordChunk(BaseModel):
     text: str
     # 화면 표시용(PLAN-HD-008) — 앞 청크 겹침·페이지 번호 제거, PDF 줄바꿈 합침, 문단은 "\n\n".
     display_text: str
+    # 이 구간에서 보일 display_text 범위(문단 경계, 끝 배타). 없으면 전부다 (API-HD-016).
+    # 칸 첫 구간의 첫 청크는 제목 줄부터(view_start), 칸 마지막 구간 끝에 붙는 다음 청크는
+    # 다음 칸 제목 줄 앞까지(view_end)만 보인다. 형광펜 오프셋은 그대로 display_text 기준이다.
+    view_start: int | None = None
+    view_end: int | None = None
 
 
 class WordSearchResult(WordChunk):

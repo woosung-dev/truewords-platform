@@ -1,6 +1,7 @@
 """원문 화면·낭독·레거시 발췌의 조회 문맥과 표시 규칙을 소유한다."""
 
 import uuid
+from collections.abc import Sequence
 
 from fastapi import HTTPException
 
@@ -12,7 +13,9 @@ from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_schemas import WordChunk, WordsResponse
 from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.reading.library_schemas import WordSection
+from app.modules.hoondok.models import VolumeSection
 from app.modules.hoondok.reading.pagination import PAGE_MAX_CHUNKS, build_pages, page_of
+from app.modules.hoondok.reading.section_view import has_text, heading_offset
 from app.modules.qdrant import RawQdrantClient
 from app.modules.qdrant.filters import (
     build_filter,
@@ -100,17 +103,19 @@ class ReaderContent:
             if page < 1 or page > len(pages):
                 raise NotFoundError("원문 구간을 찾을 수 없습니다")
             current = pages[page - 1]
-            # 첫 청크의 겹침 머리를 자르려고 바로 앞 청크 하나를 더 읽는다(표시에는 넣지 않는다).
+            # 첫 청크의 겹침 머리를 자르려고 바로 앞 청크를, 다음 칸 제목 앞 꼬리를 붙이려고 바로 뒤 청크를
+            # 하나씩 더 읽는다.
             lower = max(current.start - 1, 0)
+            upper = min(current.end + 2, total)
             points, _ = await self.client.scroll(
                 settings.collection_name,
                 scroll_filter=build_filter(
                     must=[
                         field_match("volume", volume),
-                        field_range("chunk_index", gte=lower, lt=current.end + 1),
+                        field_range("chunk_index", gte=lower, lt=upper),
                     ]
                 ),
-                limit=current.end + 1 - lower,
+                limit=upper - lower,
                 with_vectors=False,
             )
         except HTTPException:
@@ -137,8 +142,10 @@ class ReaderContent:
             )
             for r in ordered
         ]
+        self._fit_to_headings(chunks, fetched, previous, sections, current.end)
+        body_chunks = [c for c in chunks if c.view_end is None]
         body = merge_with_dedup(
-            main_text=chunks[0].text, before=[], after=[c.text for c in chunks[1:]]
+            main_text=body_chunks[0].text, before=[], after=[c.text for c in body_chunks[1:]]
         ).merged_text
         following = pages[page] if page < len(pages) else None
         return WordsResponse(
@@ -158,6 +165,45 @@ class ReaderContent:
             section_parts=current.parts,
             next_page_size=following.size if following else None,
         )
+
+    def _fit_to_headings(
+        self,
+        chunks: list[WordChunk],
+        fetched: list[SearchResult],
+        previous: dict[int, str],
+        sections: Sequence[VolumeSection],
+        end: int,
+    ) -> None:
+        """칸 경계 구간의 보일 범위를 목차 제목 줄에 맞춘다(section_view). 글자는 바꾸지 않는다.
+
+        - 칸의 첫 구간: 첫 청크에서 제목 줄 앞(앞 칸 꼬리·"back")을 감춘다 (``view_start``).
+        - 칸의 마지막 구간: 다음 칸 첫 청크의 제목 줄 앞부분을 이 구간 끝에 붙인다 (``view_end``).
+          그 부분은 이 칸의 글이 청크 경계 때문에 다음 청크로 넘어간 것이다.
+        """
+        titles: dict[int, list[str]] = {}
+        for item in sections:
+            titles.setdefault(item.start_chunk_index, []).append(item.title)
+        first = chunks[0]
+        if first.chunk_index > 0 and first.chunk_index in titles:
+            cut = heading_offset(first.display_text, titles[first.chunk_index])
+            if cut:
+                first.view_start = cut
+        lead = next((r for r in fetched if r.chunk_index == end + 1), None)
+        if lead is None or lead.chunk_index not in titles:
+            return
+        text = self._display(lead, previous.get(lead.chunk_index - 1))
+        cut = heading_offset(text, titles[lead.chunk_index])
+        if cut and has_text(text, cut):
+            chunks.append(
+                WordChunk(
+                    chunk_id=lead.chunk_id,
+                    chunk_index=lead.chunk_index,
+                    text=lead.text,
+                    display_text=text,
+                    view_start=0,
+                    view_end=cut,
+                )
+            )
 
     async def chunk_display_text(self, chunk_id: str) -> str | None:
         point_id = qdrant_point_id(chunk_id)

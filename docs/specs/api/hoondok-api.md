@@ -403,7 +403,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-02 | API-HD-006~008·012 제거(관리자 편성 화면과 함께). `daily_readings`·API-HD-001 은 `/read`·연속일·푸시 대체가 정해질 때까지 유지 `[확인 필요]` | 확정 |
 | 2026-12-03 | API-HD-073 관리자 오늘 운영 요약 신설. 관리자 `/dashboard` 를 챗봇 요약에서 훈독 송출 점검으로 바꾼다. 개수만 내보내고 송출 판정은 사용자 화면 규칙을 그대로 따른다. 계약은 추가만 | 확정 |
 | 2026-12-09 | API-HD-074~077 신설. AI 훈독을 보관함(날짜 없는 콘텐츠)과 편성표(날짜마다 1건, 같은 글 반복 가능)로 나눈다. 콘텐츠의 공개/공개 내리기 API·`open_date`·`published` 응답 필드 제거(하위 호환 깨짐, 관리자 화면 함께 변경). API-HD-073 의 `unpublished`·`draft`·`ai_daily_unpublished` 를 없애고 `ai_daily_empty_days` 를 넣는다 | 확정 |
-| 2026-12-11 | API-HD-016 구간을 20청크 고정에서 목차 칸 경계 기준 5청크 이하로 바꿨다(하루 몇 분 분량). `at`(청크 번호 → 구간)·`section_part`·`section_parts`·`next_page_size` 추가(하위 호환). `page` 번호가 가리키는 곳은 바뀐다. 표시 텍스트는 구간 첫 청크도 앞 청크와의 겹침을 자른다. API-HD-053 형광펜은 같은 구간 대신 5청크 이하 길이만 검사한다 | 확정 |
+| 2026-12-11 | API-HD-016 구간을 20청크 고정에서 목차 칸 경계 기준 3청크 이하(약 5분)로 바꿨다. 칸 첫·마지막 구간은 `view_start`·`view_end` 로 목차 제목 줄에 맞춘다. `at`(청크 번호 → 구간)·`section_part`·`section_parts`·`next_page_size` 추가(하위 호환). `page` 번호가 가리키는 곳은 바뀐다. 표시 텍스트는 구간 첫 청크도 앞 청크와의 겹침을 자른다. API-HD-053 형광펜은 같은 구간 대신 4청크 이하 길이만 검사한다 | 확정 |
 
 ---
 
@@ -459,7 +459,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | `API-HD-013` | GET·POST `/admin/hoondok/content-rights`, PUT `/admin/hoondok/content-rights/{id}` | admin + 게이트 + 변경 시 CSRF | 저작물 권리 목록·등록·수정. 삭제 대신 withdrawn |
 | `API-HD-014` | GET `/hoondok/library` | 공개 | allowed AND (scope_search OR scope_full_text) 저작물 목록. 정성 전용은 제외, 빈 목록은 200 |
 | `API-HD-015` | GET `/hoondok/search?q=&limit=` | 공개 | 검색 허용 volume을 Qdrant dense/sparse 양쪽에 적용. 빈 허용 목록은 검색 없이 빈 결과 |
-| `API-HD-016` | GET `/hoondok/words/{volume}?page=&chunk_id=&section=&at=` | 공개 | full_text 허용 저작물의 한 구간(목차 칸 안 5청크 이하). chunk_id·at은 그 청크를 품는 구간으로 직접 이동 |
+| `API-HD-016` | GET `/hoondok/words/{volume}?page=&chunk_id=&section=&at=` | 공개 | full_text 허용 저작물의 한 구간(목차 칸 안 3청크 이하). chunk_id·at은 그 청크를 품는 구간으로 직접 이동 |
 | `API-HD-017` | GET `/hoondok/me/jeongseong/today` | hoondok_token | 오늘 정성 추출 말씀을 lazy 생성·저장·재사용 |
 | `API-HD-018` | POST `/hoondok/client-errors` | 익명 허용 | 안전한 오류 종류·경로만 수집, IP당 20회/분 제한 |
 
@@ -518,13 +518,22 @@ Next catch-all rewrite의 실패 로그에 검색어가 포함된 upstream URL�
 ### API-HD-016 구간 경계
 
 구간은 목차(API-HD-024)의 칸 경계에서 나뉜다. 모든 편·장의 시작과 끝 다음 청크가 경계이고, 경계 사이 칸이
-5청크(`PAGE_MAX_CHUNKS`)를 넘으면 고르게 나눈다(12청크 → 4·4·4, 7청크 → 4·3). 목차 밖 앞뒤도 같은 규칙이다.
-목차가 없는 권은 앞에서부터 5청크씩 자른다. `page` 는 이렇게 나눈 구간의 순번(1부터)이라 **목차가 바뀌면 같은
+3청크(`PAGE_MAX_CHUNKS`, 운영 청크 평균 670자라 약 5분)를 넘으면 고르게 나눈다(12청크 → 3·3·3·3,
+7청크 → 3·2·2). 목차 밖 앞뒤도 같은 규칙이다. 목차가 없는 권은 앞에서부터 3청크씩 자른다. `page` 는 이렇게 나눈 구간의 순번(1부터)이라 **목차가 바뀌면 같은
 번호가 다른 곳을 가리킨다** — 오래 남는 링크는 `chunk_id`·`section`·`at` 을 쓴다.
 `section_part`·`section_parts` 는 이 구간이 그 칸의 몇 번째인지와 칸을 나눈 구간 수, `next_page_size` 는
 다음 구간의 청크 수(마지막이면 `null`)다. `at`(0 이상 `chunk_index`)은 그 청크를 품는 구간을 낸다 —
 이어 읽기처럼 청크 번호만 아는 곳이 쓴다. 위치 지정 우선순위는 `chunk_id` > `section` > `at` > `page` 다.
 예전 고정 구간(20청크)에서 바뀌었다(2026-12-11).
+
+청크는 검색용으로 700자씩 잘라 넣은 것이라 목차 제목 줄이 청크 중간에 걸린다. 그래서 칸 경계 구간은
+`chunks[]` 항목의 `view_start`·`view_end`(`display_text` 안 문단 경계 위치, 끝 배타, 없으면 전부)로 보일 범위를
+알린다(`section_view`). 글자는 바꾸지 않는다 — 형광펜 오프셋이 `display_text` 기준이다.
+
+- 칸의 첫 구간: 첫 청크에서 그 칸(또는 같은 청크에서 시작하는 칸) 제목 줄 앞(앞 칸 꼬리, PDF 찌꺼기 "back")을 감춘다.
+- 칸의 마지막 구간: 다음 칸 첫 청크가 제목 줄 앞에 이 칸의 글을 품고 있으면 그 청크를 `view_end` 와 함께
+  `chunks[]` 끝에 하나 더 넣는다. 화면은 그 조각을 앞 단락에 잇고 단락 수·듣기에서 뺀다.
+- 제목 줄은 번호 머리("제1장", "제3절", "Ⅰ.") 뒤에 제목이 오는 문단이다. 못 찾으면 범위를 두지 않는다.
 
 ### API-HD-016 확장 `GET /hoondok/words/{volume}?section=`
 

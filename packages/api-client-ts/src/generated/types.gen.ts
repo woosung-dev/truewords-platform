@@ -6617,6 +6617,14 @@ export type WordChunk = {
      * Text
      */
     text: string;
+    /**
+     * View End
+     */
+    view_end?: number | null;
+    /**
+     * View Start
+     */
+    view_start?: number | null;
 };
 
 /**
@@ -6661,6 +6669,14 @@ export type WordSearchResult = {
      * Text
      */
     text: string;
+    /**
+     * View End
+     */
+    view_end?: number | null;
+    /**
+     * View Start
+     */
+    view_start?: number | null;
     /**
      * Volume
      */

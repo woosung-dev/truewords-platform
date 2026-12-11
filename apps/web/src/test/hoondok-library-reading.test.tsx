@@ -400,6 +400,43 @@ describe("원문 목차·단락", () => {
     expect(screen.getByText("전 본부교회")).toBeInTheDocument();
     expect(screen.queryByText("날짜 확인되지 않음")).toBeNull();
   });
+  it("장 위에 그 장을 품는 편 제목을 작게 보인다", async () => {
+    await showWords();
+    expect(await screen.findByText("제1편 감사의 길", { selector: ".masthead__up" })).toBeInTheDocument();
+  });
+  it("칸 경계 구간은 서버가 정한 범위만 보이고 다음 칸 꼬리는 번호 없이 잇는다", async () => {
+    // view_start: 앞 칸 꼬리·"back" 을 감추고 제목 줄부터. view_end: 다음 칸 첫 청크의 제목 줄 앞까지만.
+    vi.mocked(libraryAPI.words).mockResolvedValue({
+      ...WORDS,
+      chunks: [
+        {
+          chunk_id: "c0",
+          chunk_index: 0,
+          text: "",
+          display_text: "앞 칸 꼬리 문장\n\nback\n\n제1장 감사의 길\n\n첫째 단락의 본문",
+          view_start: "앞 칸 꼬리 문장\n\nback\n\n".length,
+        },
+        {
+          chunk_id: "c1",
+          chunk_index: 1,
+          text: "",
+          display_text: "이 칸 마지막 문장\n\n제2장 다음 칸\n\n다음 칸 본문",
+          view_start: 0,
+          view_end: "이 칸 마지막 문장\n\n".length,
+        },
+      ],
+    });
+    await showWords();
+    const article = await screen.findByRole("article", { name: "원문 본문" });
+    expect(within(article).getByText("제1장 감사의 길")).toHaveClass("verse__para--h");
+    expect(within(article).getByText("이 칸 마지막 문장")).toBeInTheDocument();
+    for (const hidden of ["앞 칸 꼬리 문장", "back", "제2장 다음 칸", "다음 칸 본문"]) {
+      expect(within(article).queryByText(hidden)).toBeNull();
+    }
+    // 꼬리 조각은 번호 단추가 없다 — 단락 수(듣기)는 1이다
+    expect(screen.getByRole("button", { name: "단락 1 표시하기" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "단락 2 표시하기" })).toBeNull();
+  });
   it("불러오는 동안 머리글·단락 자리를 보이고 문구는 상태 영역에 남긴다", async () => {
     vi.mocked(libraryAPI.words).mockReturnValue(new Promise(() => {}));
     const view = await showWords();

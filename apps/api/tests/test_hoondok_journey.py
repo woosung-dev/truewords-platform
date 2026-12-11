@@ -151,21 +151,21 @@ async def test_words_locates_chunk_page_and_orders_without_parent(setup):
                     "parent_text": "LEAK",
                 },
             )
-            for i in range(24, 19, -1)
+            for i in range(24, 21, -1)
         ],
         None,
     )
     response = await svc.words("v", 1, "25")
-    # 목차가 없는 권은 5청크씩 — 청크 24 는 다섯째 구간(20~24)이다
-    assert response.page == 5 and response.total_pages == 5
-    assert [c.chunk_index for c in response.chunks] == list(range(20, 25))
+    # 목차가 없는 권은 3청크씩 — 청크 24 는 아홉째 구간(24 한 청크)이다
+    assert response.page == 9 and response.total_pages == 9
+    assert [c.chunk_index for c in response.chunks] == [24]
     assert "LEAK" not in response.body
     # 표시 텍스트는 원본과 별도 필드다(PLAN-HD-008) — 원본 text 는 그대로다.
-    assert [c.text for c in response.chunks] == [str(i) for i in range(20, 25)]
-    assert [c.display_text for c in response.chunks] == [str(i) for i in range(20, 25)]
-    # 첫 청크의 겹침을 자르려고 앞 청크(19)부터 읽는다
+    assert [c.text for c in response.chunks] == ["24"]
+    assert [c.display_text for c in response.chunks] == ["24"]
+    # 첫 청크의 겹침을 자르려고 앞 청크(23)부터, 다음 칸 꼬리를 보려고 뒤 청크까지(권 끝에서 멈춘다) 읽는다
     assert client.scroll.call_args.kwargs["scroll_filter"]["must"][1]["range"] == {
-        "gte": 19,
+        "gte": 23,
         "lt": 25,
     }
     assert response.next_page_size is None
