@@ -15,7 +15,7 @@ from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.reading.library_schemas import WordSection
 from app.modules.hoondok.models import VolumeSection
 from app.modules.hoondok.reading.pagination import PAGE_MAX_CHUNKS, build_pages, page_of
-from app.modules.hoondok.reading.section_view import has_text, heading_offset
+from app.modules.hoondok.reading.section_view import has_text, heading_offset, hidden_starts
 from app.modules.qdrant import RawQdrantClient
 from app.modules.qdrant.filters import (
     build_filter,
@@ -143,6 +143,8 @@ class ReaderContent:
             for r in ordered
         ]
         self._fit_to_headings(chunks, fetched, previous, sections, current.end)
+        for chunk in chunks:
+            chunk.hidden_starts = hidden_starts(chunk.display_text)
         body_chunks = [c for c in chunks if c.view_end is None]
         body = merge_with_dedup(
             main_text=body_chunks[0].text, before=[], after=[c.text for c in body_chunks[1:]]

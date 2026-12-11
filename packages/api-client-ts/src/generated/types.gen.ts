@@ -6614,6 +6614,10 @@ export type WordChunk = {
      */
     display_text: string;
     /**
+     * Hidden Starts
+     */
+    hidden_starts?: Array<number>;
+    /**
      * Text
      */
     text: string;
@@ -6661,6 +6665,10 @@ export type WordSearchResult = {
      * Display Text
      */
     display_text: string;
+    /**
+     * Hidden Starts
+     */
+    hidden_starts?: Array<number>;
     /**
      * Score
      */

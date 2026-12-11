@@ -10895,6 +10895,13 @@
             "title": "Display Text",
             "type": "string"
           },
+          "hidden_starts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Hidden Starts",
+            "type": "array"
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -10976,6 +10983,13 @@
           "display_text": {
             "title": "Display Text",
             "type": "string"
+          },
+          "hidden_starts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Hidden Starts",
+            "type": "array"
           },
           "score": {
             "title": "Score",

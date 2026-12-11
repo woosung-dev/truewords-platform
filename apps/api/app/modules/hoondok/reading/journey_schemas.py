@@ -74,6 +74,9 @@ class WordChunk(BaseModel):
     # 다음 칸 제목 줄 앞까지(view_end)만 보인다. 형광펜 오프셋은 그대로 display_text 기준이다.
     view_start: int | None = None
     view_end: int | None = None
+    # 화면에서 감출 문단의 시작 오프셋(display_text 기준) — 책 안 차례 쪽, 쪽 이동 찌꺼기("back"), 구분선.
+    # 글자는 그대로 두고 보이지만 않게 한다 (API-HD-016).
+    hidden_starts: list[int] = Field(default_factory=list)
 
 
 class WordSearchResult(WordChunk):

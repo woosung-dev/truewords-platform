@@ -437,6 +437,31 @@ describe("원문 목차·단락", () => {
     expect(screen.getByRole("button", { name: "단락 1 표시하기" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "단락 2 표시하기" })).toBeNull();
   });
+  it("서버가 고른 책 안 차례 문단(hidden_starts)은 감추고, 다 감춰진 청크는 그리지 않는다", async () => {
+    const toc = "| 차 례 |\n\n제1장 만물 창조와 그 의미 599\n\n1절 만물에서 배운다 599";
+    vi.mocked(libraryAPI.words).mockResolvedValue({
+      ...WORDS,
+      chunks: [
+        {
+          chunk_id: "c0",
+          chunk_index: 0,
+          text: "",
+          display_text: `${toc}\n\n1절 만물에서 배운다\n\n첫째 단락의 본문`,
+          hidden_starts: [0, "| 차 례 |\n\n".length, "| 차 례 |\n\n제1장 만물 창조와 그 의미 599\n\n".length],
+        },
+        { chunk_id: "c1", chunk_index: 1, text: "", display_text: "2절 차례 줄 604", hidden_starts: [0] },
+        { chunk_id: "c2", chunk_index: 2, text: "", display_text: "둘째 단락의 본문" },
+      ],
+    });
+    await showWords();
+    const article = await screen.findByRole("article", { name: "원문 본문" });
+    expect(within(article).getByText("1절 만물에서 배운다")).toBeInTheDocument();
+    for (const hidden of ["| 차 례 |", "제1장 만물 창조와 그 의미 599", "1절 만물에서 배운다 599", "2절 차례 줄 604"]) {
+      expect(within(article).queryByText(hidden)).toBeNull();
+    }
+    expect(document.getElementById("verse-1")).toBeNull();
+    expect(within(article).getByText("둘째 단락의 본문")).toBeInTheDocument();
+  });
   it("불러오는 동안 머리글·단락 자리를 보이고 문구는 상태 영역에 남긴다", async () => {
     vi.mocked(libraryAPI.words).mockReturnValue(new Promise(() => {}));
     const view = await showWords();

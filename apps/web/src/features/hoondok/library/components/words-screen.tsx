@@ -130,6 +130,23 @@ function isJunkParagraph(text: string) {
   return JUNK_PARAGRAPH.test(text);
 }
 
+/** 화면에 보이는 글 — view 범위 안에서 차례·찌꺼기 문단을 뺀 것. 듣기와 구간 분량에 쓴다. */
+function visibleText(chunk: WordChunk) {
+  const viewStart = chunk.view_start ?? 0;
+  const viewEnd = chunk.view_end ?? chunk.display_text.length;
+  const hidden = new Set(chunk.hidden_starts ?? []);
+  return splitParagraphs(chunk.display_text)
+    .filter(
+      (paragraph) =>
+        paragraph.start >= viewStart &&
+        paragraph.start < viewEnd &&
+        !hidden.has(paragraph.start) &&
+        !isJunkParagraph(paragraph.text),
+    )
+    .map((paragraph) => paragraph.text)
+    .join("\n\n");
+}
+
 function isHeadingParagraph(text: string) {
   return text.length <= 60 && HEADING_PARAGRAPH.test(text);
 }
@@ -185,11 +202,16 @@ function Verse({
     return segmentChunk(text, extra.length ? [...decorations, ...extra] : decorations);
   }, [text, decorations, marked, searchQuery]);
   // 칸 경계 구간은 서버가 정한 범위(문단 경계)만 보인다. 글자는 그대로라 형광펜 오프셋이 맞는다.
-  // 쪽 이동 찌꺼기("back") 문단은 어디서나 감춘다.
+  // 쪽 이동 찌꺼기("back") 문단과 서버가 고른 책 안 차례 문단(hidden_starts)은 어디서나 감춘다.
   const viewStart = chunk.view_start ?? 0;
   const viewEnd = chunk.view_end ?? text.length;
+  const hidden = new Set(chunk.hidden_starts ?? []);
   const visible = pieces.filter(
-    ({ paragraph }) => paragraph.start >= viewStart && paragraph.start < viewEnd && !isJunkParagraph(paragraph.text),
+    ({ paragraph }) =>
+      paragraph.start >= viewStart &&
+      paragraph.start < viewEnd &&
+      !hidden.has(paragraph.start) &&
+      !isJunkParagraph(paragraph.text),
   );
   // 다음 칸 첫 청크에서 가져온 꼬리 — 앞 단락에 이어지는 글이라 번호를 다시 달지 않는다
   const isTail = chunk.view_end != null;
@@ -373,7 +395,7 @@ export function WordsScreen({
   // 칸 마지막 구간 끝에 붙은 다음 칸 꼬리(view_end)는 앞 단락에 잇는 글이라 단락 수·듣기에서 뺀다
   const bodyChunks = useMemo(() => (docChunks ?? []).filter((chunk) => chunk.view_end == null), [docChunks]);
   const speechParagraphs = useMemo(
-    () => bodyChunks.map((chunk) => ({ id: chunk.chunk_id, text: chunk.display_text.slice(chunk.view_start ?? 0) })),
+    () => bodyChunks.map((chunk) => ({ id: chunk.chunk_id, text: visibleText(chunk) })),
     [bodyChunks],
   );
   // AI 목소리는 청크 id 만 보낸다 — 서버가 같은 display_text 를 조회해 합성한다(임의 텍스트 합성 금지).
@@ -460,10 +482,7 @@ export function WordsScreen({
   const currentPath = `${wordsHref(volume)}?page=${doc.page}`;
   const workTitle = doc.work_title;
   // 구간 분량과 칸 안 위치(API-HD-016 section_part/parts). 목차가 없는 권은 칸 정보를 쓰지 않는다.
-  const pageChars = doc.chunks.reduce(
-    (sum, chunk) => sum + chunk.display_text.slice(chunk.view_start ?? 0, chunk.view_end ?? undefined).length,
-    0,
-  );
+  const pageChars = doc.chunks.reduce((sum, chunk) => sum + visibleText(chunk).length, 0);
   const pageMinutes = charsMinutes(pageChars);
   const firstIndex = doc.chunks[0]?.chunk_index ?? 0;
   const lastIndex = bodyChunks.at(-1)?.chunk_index ?? firstIndex;
