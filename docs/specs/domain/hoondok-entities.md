@@ -238,7 +238,7 @@
 `id` · `user_id` FK · `volume`(≤512) · `chunk_id`(≤128, 시작 단락의 Qdrant point id, FK 아님) ·
 `start_chunk_index` · `start_offset` · `end_chunk_index` · `end_offset` · `quote`(text, 필수) · `color`(1~3, 앱 검증) ·
 `note`(text, nullable) · 생성·갱신 시각. index `user_id` · `(user_id, volume)`.
-오프셋은 원문 뷰 청크 `display_text`의 글자 위치이며 끝은 배타다. 한 구절은 같은 페이지(20청크) 안에서만 여러 단락에 걸친다.
+오프셋은 원문 뷰 청크 `display_text`의 글자 위치이며 끝은 배타다. 한 구절은 한 구간 안에서만 여러 단락에 걸친다 — 구간 경계는 목차에 따라 달라 API는 길이(5청크 이하)만 검사한다.
 한 단락에 여러 형광펜을 둘 수 있어 unique가 없다. `quote`는 고른 글 그대로이며 목록 표시와 오프셋이 어긋날 때 다시 고정하는 데 쓴다.
 남의 형광펜은 조회·수정·삭제 조건에서 `user_id`로 걸러진다. 계정 삭제 시 함께 지운다.
 additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).

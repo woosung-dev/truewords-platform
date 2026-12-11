@@ -95,6 +95,11 @@ class WordsResponse(BaseModel):
     body: str
     # API-HD-016 확장 — 반환 페이지 첫 청크를 품는 장. 목차가 없으면 None.
     section: WordSection | None = None
+    # 구간은 목차 칸 경계에서 나뉜다. 이 구간이 그 칸의 몇 번째인지(1부터)와 칸을 나눈 구간 수.
+    section_part: int = 1
+    section_parts: int = 1
+    # 다음 구간의 청크 수 — "다음 구간 · 약 n분" 표시용. 마지막 구간이면 None.
+    next_page_size: int | None = None
 
 
 class JeongseongTodayResponse(BaseModel):

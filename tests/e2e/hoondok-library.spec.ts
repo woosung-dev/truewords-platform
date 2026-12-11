@@ -33,14 +33,15 @@ for (const width of [375, 768, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(
       0,
     );
-    await page.getByRole("button", { name: "오늘 말씀 읽음으로 기록", exact: true }).click();
+    // 그날 첫 기록 전에는 "오늘 말씀 읽었습니다" 한 번 누르기가 다음 구간보다 먼저다
+    await page.getByRole("button", { name: "오늘 말씀 읽었습니다", exact: true }).click();
     await page.getByRole("button", { name: "이번엔 그냥 마칠게요" }).click();
     await page.goto("/");
     await expect(page.locator(".mission").filter({ hasText: "말씀 읽기" })).toHaveAttribute("data-done", "");
   });
 }
 
-test("공개 API: 기본 거부 · 검색 전용 · 20청크 구간 · 출처 직접 이동", async ({ request }) => {
+test("공개 API: 기본 거부 · 검색 전용 · 목차 칸 구간 · 출처 직접 이동", async ({ request }) => {
   const library = await request.get("/api/backend/hoondok/library");
   expect(library.status()).toBe(200);
   const { items, works } = await library.json();
@@ -65,16 +66,19 @@ test("공개 API: 기본 거부 · 검색 전용 · 20청크 구간 · 출처 �
   const first = await request.get(`/api/backend/hoondok${wordsPath}`);
   expect(first.status()).toBe(200);
   const firstPage = await first.json();
-  expect(firstPage.page_size).toBe(20);
-  expect(firstPage.chunks).toHaveLength(20);
-  expect(firstPage.chunks.map((chunk: { chunk_index: number }) => chunk.chunk_index)).toEqual(
-    Array.from({ length: 20 }, (_, index) => index),
-  );
-  const second = await request.get(`/api/backend/hoondok${wordsPath}?page=2`);
-  const secondPage = await second.json();
-  expect(secondPage.chunks).toHaveLength(5);
-  const direct = await request.get(`/api/backend/hoondok${wordsPath}?chunk_id=${secondPage.chunks[0].chunk_id}`);
-  expect((await direct.json()).page).toBe(2);
+  // 구간은 목차 칸 경계에서 5청크 이하 — 칸 0~19 는 4구간, 칸 20~24 는 1구간
+  expect(firstPage.page_size).toBe(5);
+  expect(firstPage.total_pages).toBe(5);
+  expect([firstPage.section_part, firstPage.section_parts, firstPage.next_page_size]).toEqual([1, 4, 5]);
+  expect(firstPage.chunks.map((chunk: { chunk_index: number }) => chunk.chunk_index)).toEqual([0, 1, 2, 3, 4]);
+  const last = await request.get(`/api/backend/hoondok${wordsPath}?page=5`);
+  const lastPage = await last.json();
+  expect(lastPage.chunks.map((chunk: { chunk_index: number }) => chunk.chunk_index)).toEqual([20, 21, 22, 23, 24]);
+  expect(lastPage.next_page_size).toBeNull();
+  const direct = await request.get(`/api/backend/hoondok${wordsPath}?chunk_id=${lastPage.chunks[0].chunk_id}`);
+  expect((await direct.json()).page).toBe(5);
+  const at = await request.get(`/api/backend/hoondok${wordsPath}?at=12`);
+  expect((await at.json()).page).toBe(3);
   const search = await request.get("/api/backend/hoondok/search?q=감사&limit=50");
   expect(search.status()).toBe(200);
   const { results } = await search.json();
@@ -153,11 +157,11 @@ test("장 목차로 이동하고 기기 이어 읽기로 마지막 구간에 복
   await expect(page.getByRole("article", { name: "원문 본문" })).toContainText("21번째 합성 문장");
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("hoondok:read:last")))
-    .toBe(JSON.stringify({ volume, page: 2 }));
+    .toBe(JSON.stringify({ volume, chunk_index: 20 }));
   await page.goto("/library");
   await expect(page.getByRole("heading", { name: "이어 읽기", exact: true })).toBeVisible();
   await page.locator("a.resume").click();
-  await expect(page).toHaveURL(/\?page=2$/);
+  await expect(page).toHaveURL(/\?at=20$/);
   await expect(page.getByRole("article", { name: "원문 본문" })).toContainText("21번째 합성 문장");
 });
 

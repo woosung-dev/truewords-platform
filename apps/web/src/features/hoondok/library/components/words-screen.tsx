@@ -45,6 +45,9 @@ import {
   wholeChunkRange,
 } from "../highlight-range";
 import { writeLastReading } from "../last-reading";
+import { chapterProgress, useReadRanges } from "../read-ranges";
+import { charsMinutes, chunksMinutes } from "../reading-time";
+import { sectionAt } from "../resume";
 import { hasSearchHit, markSearchTerms } from "../search-highlight";
 import { TtsBar } from "../tts/tts-bar";
 import { useReadAloud } from "../tts/use-read-aloud";
@@ -66,7 +69,7 @@ import { ReaderDock } from "./reader-dock";
 import { ReaderSheet } from "./reader-sheet";
 import { ReaderToast, useReaderToast } from "./reader-toast";
 import { READER_TOOLS, type ReaderAction } from "./reader-tools";
-import { ReadingEnd } from "./reading-end";
+import { ReadingEnd, type ReadingEndPlace } from "./reading-end";
 import { tocLabel, WordsToc } from "./words-toc";
 
 const SEGMENTS = [
@@ -226,6 +229,7 @@ export function WordsScreen({
   page,
   chunkId,
   section,
+  at,
   cardId,
   searchQuery,
   isResume,
@@ -234,6 +238,8 @@ export function WordsScreen({
   page: number;
   chunkId?: string;
   section?: number;
+  /** 이 청크를 품는 구간을 연다(URL at). 이어 읽기 링크가 쓴다 */
+  at?: number;
   /** 홈 이어 읽기 카드로 들어왔을 때(URL from=resume). 표시용이라 원문 API 로 보내지 않는다 */
   isResume?: boolean;
   /** 검색 결과로 들어왔을 때의 검색어(URL q). 원문 API 로 보내지 않고 화면 표시에만 쓴다 */
@@ -260,7 +266,7 @@ export function WordsScreen({
   const summaries = usePublishedSummaries(volume);
   const router = useRouter();
 
-  const wordsQuery: WordsQuery = { chunkId, section };
+  const wordsQuery: WordsQuery = { chunkId, section, at };
   const query = useQuery({
     queryKey: wordsKey(volume, page, wordsQuery),
     queryFn: ({ signal }) => libraryAPI.words(volume, page, wordsQuery, signal),
@@ -288,8 +294,9 @@ export function WordsScreen({
   const lastVolume = doc?.volume ?? null;
   const lastPage = doc?.page ?? null;
   useEffect(() => {
-    if (lastVolume && lastPage) writeLastReading({ volume: lastVolume, page: lastPage });
-  }, [lastVolume, lastPage]);
+    if (lastVolume && firstChunkIndex !== null) writeLastReading({ volume: lastVolume, chunkIndex: firstChunkIndex });
+  }, [lastVolume, firstChunkIndex]);
+  const readRanges = useReadRanges(volume);
 
   // 목차·검색 결과·나의 기록으로 들어오면 목표 단락이 페이지 중간일 수 있다 — 그 단락까지 한 번 내려 준다.
   // 목차는 장 시작 단락, 검색·나의 기록은 chunk_id 가 가리키는 단락이다.
@@ -406,6 +413,26 @@ export function WordsScreen({
   );
   const currentPath = `${wordsHref(volume)}?page=${doc.page}`;
   const workTitle = doc.work_title;
+  // 구간 분량과 칸 안 위치(API-HD-016 section_part/parts). 목차가 없는 권은 칸 정보를 쓰지 않는다.
+  const pageChars = doc.chunks.reduce((sum, chunk) => sum + chunk.display_text.length, 0);
+  const pageMinutes = charsMinutes(pageChars);
+  const firstIndex = doc.chunks[0]?.chunk_index ?? 0;
+  const lastIndex = doc.chunks.at(-1)?.chunk_index ?? firstIndex;
+  const hasPlace = currentSection !== null && tocSections.length > 0;
+  const following = hasPlace ? sectionAt(tocSections, lastIndex + 1) : null;
+  const place: ReadingEndPlace = {
+    page: doc.page,
+    totalPages: doc.total_pages,
+    section: hasPlace ? (currentSection?.title ?? null) : null,
+    part: doc.section_part ?? 1,
+    parts: doc.section_parts ?? 1,
+    nextSection: following && following.position !== currentSection?.position ? following.title : null,
+    nextMinutes:
+      doc.next_page_size == null ? null : chunksMinutes(doc.next_page_size, pageChars / Math.max(doc.chunks.length, 1)),
+    chapter: sectionDetail ? chapterProgress(tocSections, readRanges, sectionDetail) : null,
+    firstChunk: firstIndex,
+    lastChunk: lastIndex,
+  };
   // 검색으로 들어온 경우에만 밑줄 안내를 보인다. 책갈피 카드로 들어온 단락은 카드 밑줄이 우선이다.
   const searchMarksOn = Boolean(searchQuery) && !cardId && showSearchMarks;
   const citedChunk = chunkId ? doc.chunks.find((chunk) => chunk.chunk_id === chunkId) : undefined;
@@ -539,8 +566,9 @@ export function WordsScreen({
           sections={tocSections}
           currentPosition={currentSection?.position ?? null}
           summaryPositions={summaryPositions}
-          page={doc.page}
-          totalPages={doc.total_pages}
+          readRanges={readRanges}
+          firstChunkIndex={firstIndex}
+          totalChunks={doc.total_chunks}
         />
       </aside>
       <div className="words__main">
@@ -549,8 +577,20 @@ export function WordsScreen({
         <div className="masthead">
           {currentSection && <span className="masthead__nm">{currentSection.title}</span>}
           <span className="masthead__dt">
-            {doc.page} / {doc.total_pages} 구간
+            {place.section && place.parts > 1
+              ? `${place.part} / ${place.parts} 구간`
+              : place.section
+                ? null
+                : `${doc.page} / ${doc.total_pages} 구간`}
+            {place.section && place.parts === 1 ? "" : " · "}약 {pageMinutes}분
           </span>
+          {place.section && place.parts > 1 && (
+            <span className="wd-parts" aria-hidden="true">
+              {Array.from({ length: place.parts }, (_, index) => index + 1).map((part) => (
+                <i key={part} data-on={part === place.part || undefined} data-read={part < place.part || undefined} />
+              ))}
+            </span>
+          )}
         </div>
         <div className="src lede-src">
           {/* 장 데이터가 날짜·장소를 가진 권만 실제 값을 보인다. 없는 값은 지어내지도, 결측 문구로 채우지도 않는다
@@ -589,7 +629,11 @@ export function WordsScreen({
           {segment !== "ai" && (
             <TtsBar
               reader={reader}
-              title={`듣기 · ${doc.page}구간`}
+              title={
+                place.section
+                  ? `듣기 · ${place.section}${place.parts > 1 ? ` ${place.part}/${place.parts}` : ""}`
+                  : `듣기 · ${doc.page}구간`
+              }
               total={doc.chunks.length}
               nextHref={doc.page < doc.total_pages ? wordsPageHref(volume, doc.page + 1) : null}
             />
@@ -689,7 +733,7 @@ export function WordsScreen({
                   );
                 })}
               </HighlightLayer>
-              <ReadingEnd volume={volume} workTitle={workTitle} page={doc.page} totalPages={doc.total_pages} />
+              <ReadingEnd volume={volume} workTitle={workTitle} place={place} />
             </>
           )}
           {segment === "ai" && (
@@ -732,8 +776,9 @@ export function WordsScreen({
               sections={tocSections}
               currentPosition={currentSection?.position ?? null}
               summaryPositions={summaryPositions}
-              page={doc.page}
-              totalPages={doc.total_pages}
+              readRanges={readRanges}
+              firstChunkIndex={firstIndex}
+              totalChunks={doc.total_chunks}
               onNavigate={() => setSheet(null)}
             />
           </nav>

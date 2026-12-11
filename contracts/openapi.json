@@ -11035,6 +11035,17 @@
             "title": "Chunks",
             "type": "array"
           },
+          "next_page_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Page Size"
+          },
           "page": {
             "title": "Page",
             "type": "integer"
@@ -11052,6 +11063,16 @@
                 "type": "null"
               }
             ]
+          },
+          "section_part": {
+            "default": 1,
+            "title": "Section Part",
+            "type": "integer"
+          },
+          "section_parts": {
+            "default": 1,
+            "title": "Section Parts",
+            "type": "integer"
           },
           "total_chunks": {
             "title": "Total Chunks",
@@ -19134,6 +19155,23 @@
                 }
               ],
               "title": "Section"
+            }
+          },
+          {
+            "in": "query",
+            "name": "at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
             }
           }
         ],

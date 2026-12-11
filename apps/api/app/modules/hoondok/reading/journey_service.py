@@ -142,8 +142,15 @@ class JourneyService:
             ]
         )
 
-    async def words(self, volume: str, page: int, chunk_id: str | None, section: int | None = None) -> WordsResponse:
-        return await ReaderContent(self.repo, self.client, self.sections).words(volume, page, chunk_id, section)
+    async def words(
+        self,
+        volume: str,
+        page: int,
+        chunk_id: str | None,
+        section: int | None = None,
+        at: int | None = None,
+    ) -> WordsResponse:
+        return await ReaderContent(self.repo, self.client, self.sections).words(volume, page, chunk_id, section, at)
 
     async def chunk_display_text(self, chunk_id: str) -> str | None:
         return await ReaderContent(self.repo, self.client, self.sections).chunk_display_text(chunk_id)

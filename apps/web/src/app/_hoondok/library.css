@@ -572,6 +572,50 @@
     color: var(--accent-strong);
     font-weight: 600;
   }
+  /* 목차 칸 : 상태 동그라미 · 제목 · 어림 분량. 장이 없는 편도 칸이면 같은 줄 모양이다 */
+  .toc__item:has(.toc__st, .toc__min) {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .toc__item[data-level="2"] {
+    padding-left: 20px;
+  }
+  .toc__tt {
+    flex: 1;
+    min-width: 0;
+  }
+  .toc__min {
+    flex: none;
+    padding-top: 2px;
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .toc__st {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    border: 1.5px solid var(--line-2);
+    border-radius: 50%;
+  }
+  .toc__st svg {
+    width: 12px;
+    height: 12px;
+  }
+  .toc__st[data-st="part"] {
+    border-color: var(--ok);
+    background: conic-gradient(var(--ok) 0 50%, transparent 50% 100%);
+  }
+  .toc__st[data-st="read"] {
+    display: grid;
+    place-items: center;
+    border-color: var(--ok);
+    background: var(--ok);
+    color: var(--surface);
+  }
 
   /* ---------- lg: 1024px 이상 — 리더 바가 본문 상단 툴바로 올라온다 ---------- */
   @media (min-width: 1024px) {
@@ -689,6 +733,25 @@
     font-size: var(--fs-xs);
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
+  }
+  /* 칸을 나눈 구간 수만큼 짧은 막대 — 지금 구간은 주색, 지난 구간은 옅게 */
+  .wd-parts {
+    display: flex;
+    flex-basis: 100%;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .wd-parts i {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .wd-parts i[data-read] {
+    background: color-mix(in srgb, var(--accent) 35%, var(--line));
+  }
+  .wd-parts i[data-on] {
+    background: var(--accent);
   }
 
   /* 단락 : 번호가 조작 대상이다. 본문 전체를 버튼으로 만들면 긴 인용문이 버튼 이름이 된다(DES §2.2) */
@@ -1814,6 +1877,34 @@
     font-weight: 600;
     color: var(--ok-strong);
     white-space: nowrap;
+  }
+  /* 그날 첫 기록 전 : 한 번 누르는 기록 칸을 다음 구간 위에 크게 둔다 */
+  .wd-done--first {
+    margin: 0 0 10px;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .wd-done--first .wd-done__main {
+    min-height: 64px;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+  }
+  .wd-done--first .wd-ring {
+    width: 32px;
+    height: 32px;
+    border-color: var(--accent);
+  }
+  /* 칸을 다 읽은 구간 끝 제목 앞의 작은 체크 */
+  .wd-fin {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    color: var(--surface);
+    vertical-align: -3px;
   }
   .wd-end__note {
     display: block;

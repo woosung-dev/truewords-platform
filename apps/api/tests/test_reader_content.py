@@ -31,7 +31,7 @@ def reader():
         condition = scroll_filter["must"][1]
         if "range" in condition:
             return list(points.values()), None
-        return [points[index] for index in condition["match"]["any"]], None
+        return [points[index] for index in condition["match"]["any"] if index in points], None
 
     client = AsyncMock()
     client.count.return_value = 22
@@ -57,7 +57,9 @@ def reader():
 @pytest.mark.asyncio
 async def test_page_and_audio_share_text():
     content, _ = reader()
-    page = await content.words("v", 2, None)
+    # 청크 22개 · 목차 없음 → 5청크씩, 20~21 은 다섯째 구간
+    page = await content.words("v", 5, None)
+    assert [chunk.chunk_index for chunk in page.chunks] == [20, 21]
     for chunk in page.chunks:
         assert chunk.display_text == await content.chunk_display_text(chunk.chunk_id)
     assert page.chunks[1].display_text.startswith("새로운 문장입니다.")
@@ -69,5 +71,5 @@ async def test_rights_withdrawn_during_read_are_not_returned():
     content, repo = reader()
     repo.list_rights.side_effect = [repo.list_rights.return_value, []]
     with pytest.raises(HTTPException) as caught:
-        await content.words("v", 2, None)
+        await content.words("v", 5, None)
     assert caught.value.status_code == 404

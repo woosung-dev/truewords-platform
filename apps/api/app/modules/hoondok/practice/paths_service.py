@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.common.clock import today_kst, utcnow
 from app.core.config import settings
-from app.modules.hoondok.reading.display_text import PAGE_SIZE, to_display_text
+from app.modules.hoondok.reading.display_text import to_display_text
 from app.modules.hoondok.exceptions import PathError
 from app.modules.hoondok.reading.journey_schemas import WordChunk
 from app.modules.hoondok.models import ContentRight, PathRun, PathStepCompletion, ReadingPath, ReadingPathStep
@@ -297,8 +297,8 @@ class PathService:
         count = step.end_chunk_index - step.start_chunk_index + 1
         if count <= 0 or count > MAX_STEP_CHUNKS:
             return None
-        # 원문 뷰는 페이지 첫 청크가 아니면 바로 앞 청크와의 겹침을 잘라낸다 — 같은 규칙을 쓰려고 앞 청크도 읽는다.
-        lo = step.start_chunk_index - 1 if step.start_chunk_index % PAGE_SIZE else step.start_chunk_index
+        # 원문 뷰는 바로 앞 청크와의 겹침을 잘라낸다 — 같은 규칙을 쓰려고 앞 청크도 읽는다.
+        lo = max(step.start_chunk_index - 1, 0)
         try:
             points, _ = await self.client.scroll(
                 settings.collection_name,
@@ -322,7 +322,7 @@ class PathService:
             current = by_index.get(index)
             if current is None:
                 return None
-            previous = by_index.get(index - 1) if index % PAGE_SIZE else None
+            previous = by_index.get(index - 1) if index > 0 else None
             out.append(
                 WordChunk(
                     chunk_id=current.chunk_id,

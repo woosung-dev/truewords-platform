@@ -156,16 +156,19 @@ async def test_words_locates_chunk_page_and_orders_without_parent(setup):
         None,
     )
     response = await svc.words("v", 1, "25")
-    assert response.page == 2 and response.total_pages == 2
+    # 목차가 없는 권은 5청크씩 — 청크 24 는 다섯째 구간(20~24)이다
+    assert response.page == 5 and response.total_pages == 5
     assert [c.chunk_index for c in response.chunks] == list(range(20, 25))
     assert "LEAK" not in response.body
     # 표시 텍스트는 원본과 별도 필드다(PLAN-HD-008) — 원본 text 는 그대로다.
     assert [c.text for c in response.chunks] == [str(i) for i in range(20, 25)]
     assert [c.display_text for c in response.chunks] == [str(i) for i in range(20, 25)]
+    # 첫 청크의 겹침을 자르려고 앞 청크(19)부터 읽는다
     assert client.scroll.call_args.kwargs["scroll_filter"]["must"][1]["range"] == {
-        "gte": 20,
-        "lt": 40,
+        "gte": 19,
+        "lt": 25,
     }
+    assert response.next_page_size is None
 
 
 @pytest.mark.asyncio

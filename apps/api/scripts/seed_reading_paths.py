@@ -33,7 +33,7 @@ from sqlmodel import select  # noqa: E402
 
 from app.core.common.clock import utcnow  # noqa: E402
 from app.core.config import settings  # noqa: E402
-from app.modules.hoondok.reading.display_text import PAGE_SIZE, to_display_text  # noqa: E402
+from app.modules.hoondok.reading.display_text import to_display_text  # noqa: E402
 from app.modules.hoondok.models import (  # noqa: E402
     PATH_MINUTES_TIERS,
     ContentRight,
@@ -163,7 +163,7 @@ def qdrant_fetcher(client) -> FetchChunks:
                 chunk_id=r.chunk_id,
                 chunk_index=r.chunk_index,
                 chars=len(
-                    to_display_text(texts.get(r.chunk_index - 1) if r.chunk_index % PAGE_SIZE else None, r.text)
+                    to_display_text(texts.get(r.chunk_index - 1) if r.chunk_index > 0 else None, r.text)
                 ),
             )
             for r in rows
