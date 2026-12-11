@@ -27,7 +27,12 @@ from app.modules.hoondok.content_admin.ai_daily_service import (
     AiDailyService,
     build_prompt,
 )
-from app.modules.hoondok.content_admin.ai_daily_text import extract_jeol, heading_pattern, quote_matches
+from app.modules.hoondok.content_admin.ai_daily_text import (
+    chapter_range,
+    extract_jeol,
+    heading_pattern,
+    quote_matches,
+)
 from app.modules.hoondok.content_admin.evidence_text import evidence_paragraphs, join_chunks
 from app.modules.hoondok.models import ContentRight, VolumeSection
 from app.modules.qdrant import QdrantPoint
@@ -767,3 +772,19 @@ async def test_image_prompt_reflects_options(api):
 
     pending = await created(client, svc, jobs, run=False)
     assert (await client.get(f"/admin/hoondok/ai-daily/{pending}/image-prompt")).status_code == 409
+
+
+def test_chapter_range_ignores_third_level_sections():
+    from types import SimpleNamespace
+
+    def section(level, title, start, end):
+        return SimpleNamespace(level=level, title=title, start_chunk_index=start, end_chunk_index=end)
+
+    sections = [
+        section(1, "하나님", 7, 322),
+        section(2, "하나님의 존재와 속성", 10, 100),
+        section(3, "하나님의 존재와 속성", 10, 43),
+        section(2, "심정과 참사랑이신 하나님", 101, 200),
+    ]
+    entry = {"pyeon_title": "하나님", "jang_title": "하나님의 존재와 속성"}
+    assert chapter_range(sections, entry) == (10, 100)

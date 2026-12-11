@@ -581,6 +581,10 @@
   .toc__item[data-level="2"] {
     padding-left: 20px;
   }
+  .toc__item[data-level="3"] {
+    padding-left: 32px;
+    font-size: var(--fs-sm);
+  }
   .toc__tt {
     flex: 1;
     min-width: 0;

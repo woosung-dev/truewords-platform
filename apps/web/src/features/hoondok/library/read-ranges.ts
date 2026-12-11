@@ -80,7 +80,19 @@ export function sectionStatus(ranges: readonly ReadRange[], section: SectionItem
   return covered > 0 ? "part" : "none";
 }
 
-/** 목차 칸 — 장이 있으면 장, 장이 없는 편은 편. 장을 품은 편은 제목 줄이라 칸이 아니다 */
+/** 위 목차들(편 → 장 순). 칸이 시작하는 청크를 품는 더 얕은 단계 중 단계마다 가장 가까운 것 */
+export function ancestorsOf(sections: readonly SectionItem[], current: SectionItem): SectionItem[] {
+  const byLevel = new Map<number, SectionItem>();
+  for (const item of sections) {
+    if (item.level >= current.level || item.position > current.position) continue;
+    if (item.start_chunk_index > current.start_chunk_index || item.end_chunk_index < current.start_chunk_index)
+      continue;
+    byLevel.set(item.level, item);
+  }
+  return [...byLevel.entries()].sort(([a], [b]) => a - b).map(([, item]) => item);
+}
+
+/** 목차 칸 — 가장 깊은 목차. 아래 목차를 품은 편·장은 제목 줄이라 칸이 아니다 */
 export function isLeafSection(sections: readonly SectionItem[], section: SectionItem): boolean {
   return !sections.some(
     (other) =>
@@ -91,18 +103,14 @@ export function isLeafSection(sections: readonly SectionItem[], section: Section
   );
 }
 
-/** 편 안 칸 중 다 읽은 칸 — "제1편 8칸 중 5칸 읽음" */
+/** 바로 위 칸(가장 가까운 상위 목차) 안 칸 중 다 읽은 칸 — "제1편 8칸 중 5칸 읽음".
+ *  3단계 목차면 절·소제목의 바로 위 장·말씀을 기준으로 센다. */
 export function chapterProgress(
   sections: readonly SectionItem[],
   ranges: readonly ReadRange[],
   current: SectionItem,
 ): { title: string; read: number; total: number } | null {
-  const parent = sections.find(
-    (item) =>
-      item.level < current.level &&
-      item.start_chunk_index <= current.start_chunk_index &&
-      item.end_chunk_index >= current.end_chunk_index,
-  );
+  const parent = ancestorsOf(sections, current).at(-1);
   if (!parent) return null;
   const leaves = sections.filter(
     (item) =>

@@ -2,7 +2,8 @@
 
 // 목차 (SCR-PWA-009). ≥1224px 은 좌측 레일로 상시 노출되고 그 아래 폭은 리더 바 "목차" 가 여는 시트다
 // (DES-PWA-003 §4.3). 장 데이터(API-HD-024)가 0건인 권은 단락 묶음("단락 1~20")으로 폴백한다.
-// 목차 칸(장, 장이 없는 편)마다 이 기기에서 끝까지 읽었는지(읽음·읽는 중)와 어림 분량을 붙인다.
+// 목차 칸(가장 깊은 목차 — 절·소제목, 없으면 장, 장이 없는 편)마다 이 기기에서 끝까지 읽었는지(읽음·읽는 중)와
+// 어림 분량을 붙인다. 목차는 3단계(편 › 장 › 절)까지다.
 import type { SectionItem } from "@truewords/api-client-ts/types";
 import { Check } from "lucide-react";
 import Link from "next/link";

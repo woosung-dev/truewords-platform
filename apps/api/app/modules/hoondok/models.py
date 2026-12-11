@@ -16,7 +16,7 @@ REVIEW_STATUSES = ("reviewed", "unverified", "withdrawn")
 MISSION_KINDS = ("read", "pray", "study")  # 훈독하기 · 기도하기 · 말씀 읽기
 JEONGSEONG_STATUSES = ("active", "completed", "abandoned")
 JEONGSEONG_DURATIONS = (7, 21, 40)  # 앱 검증(Literal). DB CHECK 는 두지 않는다
-SECTION_LEVELS = (1, 2)  # 1 = 편·장, 2 = 장·절·설교 (PLAN-HD-007)
+SECTION_LEVELS = (1, 2, 3)  # 1 = 편·장, 2 = 장·절·설교, 3 = 절·소제목·Ⅰ. (PLAN-HD-007)
 SECTION_ORIGINS = ("auto", "manual")  # 추출 스크립트 산출 / 운영자 수기
 MARK_KINDS = ("bookmark", "highlight")
 CARD_STATUSES = ("draft", "active", "retired")  # 오늘의 책갈피 풀 상태 (PLAN-HD-012)
@@ -196,7 +196,7 @@ class VolumeSection(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     volume: str = Field(max_length=512, index=True)  # Qdrant payload 원문 그대로
     position: int  # 권 안의 표시 순서(1부터)
-    level: int  # SECTION_LEVELS — 1 편·장, 2 장·절·설교
+    level: int  # SECTION_LEVELS — 1 편·장, 2 장·절·설교, 3 절·소제목·Ⅰ.
     title: str = Field(max_length=200)
     start_chunk_index: int
     end_chunk_index: int

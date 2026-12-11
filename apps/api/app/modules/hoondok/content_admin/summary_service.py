@@ -67,8 +67,8 @@ def normalize_status(value):
 
 
 def section_position(sections, entry):
-    """원문 뷰 목차 위치. 목차는 편(1)과 그 아래 한 단계(2)까지만 있다 —
-    천성경은 절이 속한 장, 평화경은 연설문(제4편 14 의 장은 연설문 위치)이다."""
+    """원문 뷰 목차 위치. 편(1) 아래 한 단계(2)에서 찾는다 — 천성경은 절이 속한 장,
+    평화경은 연설문(제4편 14 의 장은 연설문 위치)이다. 3단계(절·소제목)는 보지 않는다."""
     if not entry:
         return None
 
@@ -79,7 +79,7 @@ def section_position(sections, entry):
     for section in sections:
         if section.level == 1:
             in_pyeon = norm(section.title) == norm(entry["pyeon_title"])
-        elif in_pyeon and norm(section.title) == norm(
+        elif section.level == 2 and in_pyeon and norm(section.title) == norm(
             entry.get("jang_title") or entry.get("item_title") or ""
         ):
             return section.position

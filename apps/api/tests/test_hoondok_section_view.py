@@ -95,3 +95,9 @@ def test_missing_chapter_heading_falls_back_to_first_section_or_toc_marker():
     assert cut is not None and VOLUME_TOC[cut:].startswith("| 차 례 |")
     assert has_text(VOLUME_TOC, cut)
     assert not has_text(SPEECH_TOC, SPEECH_TOC.index("1. 한 분의 하나님과 하나의 세계종교\n\n날"))
+
+
+def test_cheonseong_section_number_head():
+    # 천성경 3단계 "1절 하나님의 실존" 줄도 제목 줄이다
+    text = "앞 절 끝 문장입니다.\n\n1절 하나님의 실존\n\n1 선생님은 오랜 기도 끝에"
+    assert heading_offset(text, ["하나님의 실존"]) == len("앞 절 끝 문장입니다.\n\n")

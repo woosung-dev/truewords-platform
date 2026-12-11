@@ -110,7 +110,7 @@ class LibraryRepository:
         return result.scalar_one_or_none()
 
     async def get_section_at(self, volume: str, chunk_index: int) -> VolumeSection | None:
-        """해당 청크를 품는 구간. 편(level 1)과 장(level 2)이 겹치면 더 좁은 level 2 를 고른다."""
+        """해당 청크를 품는 구간. 편·장·절이 겹치면 가장 깊은(좁은) 단계를 고른다."""
         result = await self.session.execute(
             select(VolumeSection)
             .where(

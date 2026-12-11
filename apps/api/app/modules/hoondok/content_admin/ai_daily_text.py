@@ -22,7 +22,7 @@ _END_MARK = "\n999 끝"
 def chapter_range(sections, entry: dict) -> tuple[int, int] | None:
     """절이 속한 장의 청크 구간(start, end). 장 제목이 목차와 안 맞으면 편 구간, 그것도 없으면 None.
 
-    sections 는 position 순 VolumeSection(level 1 편, level 2 장)이다."""
+    sections 는 position 순 VolumeSection(level 1 편, level 2 장, level 3 절)이다. 3단계는 보지 않는다."""
 
     def norm(value):
         return "".join(str(value).split())
@@ -34,7 +34,7 @@ def chapter_range(sections, entry: dict) -> tuple[int, int] | None:
             pyeon = (section.start_chunk_index, section.end_chunk_index) if in_pyeon else pyeon
             if pyeon and not in_pyeon:
                 break
-        elif pyeon and norm(section.title) == norm(entry["jang_title"]):
+        elif section.level == 2 and pyeon and norm(section.title) == norm(entry["jang_title"]):
             return section.start_chunk_index, section.end_chunk_index
     return pyeon
 

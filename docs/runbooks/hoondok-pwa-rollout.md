@@ -389,7 +389,9 @@ make smoke-web WEB_URL=https://truewords.woosung.dev HOONDOK_ENABLED=1
 curl -s https://truewords.woosung.dev/api/backend/hoondok/library | python3 -c 'import sys,json; d=json.load(sys.stdin); print(len(d["works"]), "works")'   # 3 이상
 ```
 
-- 3·4 는 cron 이 아니다. Qdrant 에 권이 추가될 때만 다시 돌린다. 시드 재실행은 운영자가 admin 에서 바꾼 `status`·`scope_*`·등급을 되돌리지 않는다(`--allow` 시리즈만 예외).
+- 3·4 는 cron 이 아니다. Qdrant 에 권이 추가되거나 추출 규칙(`section_rules.py`)이 바뀔 때 다시 돌린다.
+  2026-12-11 3단계 목차(천성경 절·평화경 소제목·원리강론 Ⅰ.)와 평화경 14번 말씀이 추가돼, 그 배포 뒤 4 를
+  `--volume "천성경.pdf"` · `--volume "평화경.txt"` · `--volume "원리강론.txt"` 로 한 번 다시 돌린다(먼저 `--dry-run`). 시드 재실행은 운영자가 admin 에서 바꾼 `status`·`scope_*`·등급을 되돌리지 않는다(`--allow` 시리즈만 예외).
 - 4 를 나눠 돌리려면 `--series father_anthology` 또는 `--volume "천성경.pdf"`. 장이 0건인 권은 화면이 "구간 N" 으로 폴백하므로 개통을 막지 않는다.
 - 로컬 리허설(운영 사본 Qdrant + 별도 Postgres) 결과: 시드 620행(pending 617 · allowed 3), 천성경 78 · 평화경 187 · 원리강론 65 · 통일사상요강 11 · 자서전 74 구간. 저작물 → 원문 → 목차 점프 → 형광펜·북마크 → 이어 읽기 복귀를 375/768/1280 에서 확인(2026-09-23).
 
