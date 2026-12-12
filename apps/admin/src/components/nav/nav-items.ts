@@ -5,6 +5,7 @@ import {
   CalendarCheck,
   Database,
   type LucideIcon,
+  Megaphone,
   MessageCircleQuestionMark,
   MessageSquare,
   Replace,
@@ -43,6 +44,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: "hoondok",
   },
   { href: "/hoondok/cards", label: "오늘의 책갈피", icon: Bookmark, group: "hoondok" },
+  { href: "/hoondok/notices", label: "공지사항", icon: Megaphone, group: "hoondok" },
   {
     href: "/hoondok/questions",
     label: "추천 질문 검수",
