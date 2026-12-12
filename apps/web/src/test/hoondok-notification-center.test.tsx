@@ -96,7 +96,8 @@ describe("알림센터", () => {
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["알림", "공지"]);
     const alerts = screen.getByRole("tab", { name: "알림" });
     expect(alerts).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("link", { name: "알림 설정" })).toHaveAttribute("href", "/settings");
+    // 설정은 상태 줄의 "변경" 하나로 간다(v2) — 따로 떠 있는 "알림 설정" 알약은 없다
+    expect(screen.queryByRole("link", { name: "알림 설정" })).toBeNull();
 
     fireEvent.keyDown(alerts, { key: "ArrowRight" });
     expect(screen.getByRole("tab", { name: "공지" })).toHaveAttribute("aria-selected", "true");
@@ -176,7 +177,7 @@ describe("알림센터", () => {
   it("알림을 끈 로그인 사용자: 빈 상태에서 바로 켜기 — 권한 요청은 클릭 안에서 시작한다", async () => {
     render(wrap(<NotificationCenter />));
     const enable = await screen.findByRole("button", { name: "훈독하기 알림 켜기" });
-    expect(screen.getByRole("heading", { name: "받은 알림이 없어요" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "켜 두면 아침마다 알려드려요" })).toBeInTheDocument();
 
     fireEvent.click(enable);
     expect(Notification.requestPermission).toHaveBeenCalledOnce();
@@ -185,7 +186,12 @@ describe("알림센터", () => {
   it("알림을 켠 사용자는 다음 알림 시각을 보고, 가짜 목록·안 읽은 수는 없다", async () => {
     serverPrefs = { read_enabled: true, read_time: "06:30", subscription_count: 1 };
     render(wrap(<NotificationCenter />));
-    expect(await screen.findByText(/에 훈독하기를 알려드려요/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        (_, el) => el?.className === "nc-line__t" && /오전 6:30.*에 알려드려요/.test(el.textContent ?? ""),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "변경" })).toHaveAttribute("href", "/settings");
     expect(screen.queryByRole("button", { name: "훈독하기 알림 켜기" })).toBeNull();
     expect(screen.getByText("지난 알림 목록은 준비 중이에요.")).toBeInTheDocument();
   });
