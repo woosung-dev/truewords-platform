@@ -57,4 +57,26 @@ describe("기기 기록 소유자", () => {
     expect(localStorage.getItem("hoondok:ask:items")).toBeNull();
     expect(localStorage.getItem("hoondok:device-owner")).toBe(USER_B);
   });
+
+  it("주인 표시 없는 기기에서 기존 계정으로 로그인하면 오늘 익명 완료는 남기고 나머지는 지운다", () => {
+    seedDeviceRecords();
+    localStorage.setItem("hoondok:pending:meditate", "2026-12-04");
+    localStorage.setItem(`hoondok:pending:read:${USER_B}`, "2026-12-04");
+
+    claimDeviceForUser(USER_A, false);
+
+    expect(localStorage.getItem("hoondok:pending:meditate")).toBe("2026-12-04");
+    expect(localStorage.getItem(`hoondok:pending:read:${USER_B}`)).toBeNull();
+    expect(localStorage.getItem("hoondok:ask:items")).toBeNull();
+    expect(localStorage.getItem("hoondok:device-owner")).toBe(USER_A);
+  });
+
+  it("앞 계정이 쓰던 기기에서 다른 계정이 로그인하면 익명 완료도 지운다", () => {
+    claimDeviceForUser(USER_A, false);
+    localStorage.setItem("hoondok:pending:meditate", "2026-12-04");
+
+    claimDeviceForUser(USER_B, false);
+
+    expect(localStorage.getItem("hoondok:pending:meditate")).toBeNull();
+  });
 });
