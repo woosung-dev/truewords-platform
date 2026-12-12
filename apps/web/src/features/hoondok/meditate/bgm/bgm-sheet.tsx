@@ -27,9 +27,7 @@ export function BgmSheet({ bgm, onClose }: { bgm: Bgm; onClose: () => void }) {
             className="md-switch"
             aria-checked={bgm.prefs.isOn}
             onClick={() => bgm.setOn(!bgm.prefs.isOn)}
-          >
-            <span className="md-switch__thumb" aria-hidden="true" />
-          </button>
+          />
         </div>
         <div className="md-bgm__list" role="radiogroup" aria-labelledby={listId}>
           <p className="md-bgm__legend" id={listId}>

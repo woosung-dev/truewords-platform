@@ -263,8 +263,11 @@ function Feed({ userId, isRecorded }: { userId: string | null; isRecorded: boole
       </div>
     );
   }
-  const items = feed.data.pages.flatMap((page) => page.items);
-  if (items.length === 0) return <p className="md-nanum__note">아직 나눔이 없어요. 첫 나눔을 남겨 보세요.</p>;
+  // 내 나눔은 위 "내 나눔" 칸에 이미 있으니 목록에서는 뺀다
+  const items = feed.data.pages.flatMap((page) => page.items).filter((item) => !item.is_mine);
+  if (items.length === 0) {
+    return <p className="md-nanum__note">아직 다른 식구의 나눔이 없어요. 첫 나눔을 남겨 보세요.</p>;
+  }
   return (
     <>
       <ul className="md-nanum__list" aria-label="식구들의 나눔">

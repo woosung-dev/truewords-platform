@@ -103,8 +103,8 @@ describe("훈독 나눔", () => {
         date: "2026-12-12",
         content_id: "c1",
         is_unlocked: true,
-        count: 1,
-        items: [ITEM],
+        count: 2,
+        items: [{ ...ITEM, id: "mine", author: "효진", is_mine: true, act_text: "내 실천" }, ITEM],
       },
       "DELETE /hoondok/me/meditate/share": undefined,
     });
@@ -112,6 +112,8 @@ describe("훈독 나눔", () => {
     const list = await screen.findByRole("list", { name: "식구들의 나눔" });
     expect(list).toHaveTextContent("익명의 식구");
     expect(list).toHaveTextContent("참사랑은 위하여 사는 것이다.");
+    // 내 나눔은 위 "내 나눔" 칸에만 있고 목록에 다시 나오지 않는다
+    expect(list).not.toHaveTextContent("내 실천");
     expect(screen.getByText(/이름과 함께 나눴어요/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "나눔 내리기" }));
