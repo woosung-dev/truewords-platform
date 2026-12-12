@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { MissionCard } from "@/components/hoondok";
+import { isHoondokJeongseongThemeEnabled } from "@/features/hoondok/flag";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
 import { useResumeCard } from "@/features/hoondok/library/use-resume";
 import { MeditateHomeItem } from "@/features/hoondok/meditate/components/meditate-home-item";
@@ -96,6 +97,37 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
       isDone={study.isDone || Boolean(summary?.today.study)}
     />
   );
+
+  // 방향 C: 운영자가 편성해 모두에게 같은 것 = "오늘의 훈독 · 모두 함께". 네 단계 훈독과 이어 읽기만 두고 기도하기(준비 중)는 뺀다
+  if (isHoondokJeongseongThemeEnabled())
+    return (
+      <>
+        {effective.reason && (
+          <p className="notice" role="status">
+            {effective.reason}
+          </p>
+        )}
+        <div className="sect">
+          <div className="sect__head">
+            <h2 className="sect__title">오늘의 훈독</h2>
+            <span className="badge">모두 함께</span>
+          </div>
+          <div className="missions" aria-busy={isUndecided || undefined}>
+            {isUndecided ? (
+              <>
+                <MissionSlot />
+                <MissionSlot />
+              </>
+            ) : (
+              <>
+                <MeditateHomeItem />
+                {studyCard}
+              </>
+            )}
+          </div>
+        </div>
+      </>
+    );
 
   return (
     <>

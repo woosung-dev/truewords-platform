@@ -118,12 +118,24 @@ function ShelfRow({ isIn }: { isIn: boolean }) {
 }
 
 /** 판이 아직 무엇을 그릴지 모를 때(서버·hydration·받음 판정 전)의 정적 자리. 닫힌 판과 같은 높이를 지킨다 */
-export function HomeBoardSkeleton({ serverSlot }: { serverSlot: SkySlot }) {
+export function HomeBoardSkeleton({ serverSlot, title }: { serverSlot: SkySlot; title?: string }) {
   return (
-    <section className="home-board" data-state="loading" aria-busy="true" aria-label="오늘의 책갈피를 불러오는 중">
+    <section
+      className="home-board"
+      data-state="loading"
+      aria-busy="true"
+      aria-label={`${title ?? "오늘의 책갈피"}를 불러오는 중`}
+    >
       <BoardOwl serverSlot={serverSlot} />
       <div className="home-board__core">
-        <span className="home-board__kick">오늘의 책갈피</span>
+        {/* 방향 C(정성 = 책갈피의 기간)는 알약 대신 제목을 둔다 */}
+        {title ? (
+          <div className="jt-head">
+            <span className="home-board__title jt-head__title">{title}</span>
+          </div>
+        ) : (
+          <span className="home-board__kick">오늘의 책갈피</span>
+        )}
         <p className="home-board__title" aria-hidden="true">
           <span className="home-board__skel" />
         </p>
@@ -169,17 +181,35 @@ export function HomeBoardFallback({ serverSlot }: { serverSlot: SkySlot }) {
   );
 }
 
+/**
+ * 방향 C 머리(NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 있으면 "오늘의 책갈피" 알약과 닫힌 판 제목·안내 대신
+ * 제목 + 배지("나에게") + 까닭 한 줄(+ 내가 쓴 한 줄)을 판 맨 위에 두고, 열어도 그대로 둔다. 없으면 지금 판 그대로다.
+ */
+export type BoardTheme = {
+  title: string;
+  badge: string;
+  why: ReactNode;
+  /** 정성 한 줄(나만 봐요). 비면 그리지 않는다 */
+  vow?: ReactNode;
+  /** jeong = 정성 중 책 표지 색 */
+  tone?: "jeong";
+  /** 꺼내기·연 카드 아래(책장 줄 위)에 덧붙일 줄 — 마지막 날 맺기 */
+  after?: ReactNode;
+};
+
 export function HomeBookmarkBoard({
   card,
   dateLabel,
   serverSlot,
   footer,
+  theme,
 }: {
   card: CardPublic;
   dateLabel: string;
   serverSlot: SkySlot;
   /** 닫힌 판 맨 아래 맞춤 줄(까닭·바꾸기 또는 고르기). 연 판에서는 그리지 않는다 */
   footer?: ReactNode;
+  theme?: BoardTheme;
 }) {
   const kickId = useId();
   const { isReceived, isResolved, markReceived, userId } = useCardReceipt(card.id);
@@ -340,21 +370,38 @@ export function HomeBookmarkBoard({
     <section className="home-board" data-state={view} aria-labelledby={kickId}>
       <BoardOwl serverSlot={serverSlot} isOpen={view === "open"} />
       <div className="home-board__core" ref={coreRef}>
-        <h2 className="home-board__kick" id={kickId} data-kick="" data-prep="">
-          오늘의 책갈피
-        </h2>
+        {theme ? (
+          <div className="jt-head" data-kick="" data-prep="">
+            <div className="jt-head__row">
+              <h2 className="home-board__title jt-head__title" id={kickId}>
+                {theme.title}
+              </h2>
+              <span className="badge badge--accent">{theme.badge}</span>
+            </div>
+            <p className="jt-head__why">{theme.why}</p>
+            {theme.vow}
+          </div>
+        ) : (
+          <h2 className="home-board__kick" id={kickId} data-kick="" data-prep="">
+            오늘의 책갈피
+          </h2>
+        )}
         {view === "closed" ? (
           <>
-            <p className="home-board__title" data-prep="">
-              새 책갈피가 한 장 꽂혀 있어요
-            </p>
-            <p className="home-board__lede" data-prep="">
-              {card.can_read_full_text
-                ? "꺼내면 이 문장이 있는 원문 자리로 바로 들어가요."
-                : "꺼내면 오늘 고른 한 문장을 읽어요."}
-            </p>
+            {!theme && (
+              <>
+                <p className="home-board__title" data-prep="">
+                  새 책갈피가 한 장 꽂혀 있어요
+                </p>
+                <p className="home-board__lede" data-prep="">
+                  {card.can_read_full_text
+                    ? "꺼내면 이 문장이 있는 원문 자리로 바로 들어가요."
+                    : "꺼내면 오늘 고른 한 문장을 읽어요."}
+                </p>
+              </>
+            )}
             {/* 책 표지에 끈 달린 사진 책갈피가 꽂힌 모습. 사진은 고정 그림이다 — 카드의 배경·본문을 미리 드러내지 않는다 */}
-            <div className="home-board__pocket bkp" aria-hidden="true">
+            <div className="home-board__pocket bkp" aria-hidden="true" data-book={theme?.tone}>
               <span className="bkp__light" />
               <div className="home-board__slip" data-slip="">
                 {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
@@ -398,7 +445,7 @@ export function HomeBookmarkBoard({
           </>
         ) : (
           <>
-            <p className="home-board__title">오늘 꺼낸 한 장</p>
+            {!theme && <p className="home-board__title">오늘 꺼낸 한 장</p>}
             <div className="home-board__pk">
               <div className="pc-frame" ref={frameRef} tabIndex={-1} role="group" aria-label="꺼낸 오늘의 책갈피">
                 <PhotoCard
@@ -432,6 +479,7 @@ export function HomeBookmarkBoard({
             </div>
           </>
         )}
+        {theme?.after}
         <ShelfRow isIn={phase !== "idle"} />
       </div>
       {share.view}
