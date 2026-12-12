@@ -42,6 +42,8 @@ from app.modules.hoondok.cards.cards_admin_router import cards_admin_router
 from app.modules.hoondok.notices.notices_router import router as hoondok_notices_router
 from app.modules.hoondok.bgm.bgm_router import admin_router as bgm_admin_router
 from app.modules.hoondok.bgm.bgm_router import router as hoondok_bgm_router
+from app.modules.hoondok.share.share_router import admin_router as meditation_share_admin_router
+from app.modules.hoondok.share.share_router import router as hoondok_share_router
 from app.modules.hoondok.notices.notices_admin_router import notices_admin_router
 from app.modules.hoondok.stats.stats_admin_router import stats_admin_router
 from app.modules.hoondok.ask.public_questions_router import router as hoondok_public_questions_router
@@ -161,6 +163,7 @@ app.include_router(hoondok_tts_router)  # 훈독 AI 낭독 목소리 /hoondok/tt
 app.include_router(hoondok_cards_router)  # 오늘의 책갈피 /hoondok/cards·me/cards (PLAN-HD-012)
 app.include_router(hoondok_notices_router)  # 공지 /hoondok/notices (API-HD-078·079)
 app.include_router(hoondok_bgm_router)  # 훈독 배경음 /hoondok/bgm (API-HD-083·084)
+app.include_router(hoondok_share_router)  # 훈독 나눔 /hoondok/meditate/shares·me/meditate/share (API-HD-087·088)
 app.include_router(hoondok_public_questions_router)  # 공개 질문 /hoondok/questions·me/questions (DEC-PWA-025)
 app.include_router(hoondok_paths_router)  # 7일 정성 /hoondok/paths·me/path-runs — 플래그 HOONDOK_PATHS_ENABLED
 app.include_router(hoondok_asks_router)  # 훈독 AI 질문 /hoondok/ask/stream·me/asks — 로그인·하루 횟수 (DEC-PWA-025 2차)
@@ -183,6 +186,7 @@ app.include_router(source_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(rights_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(cards_admin_router, dependencies=_ADMIN_GATE)  # 책갈피 풀 /admin/hoondok/cards (PLAN-HD-012)
 app.include_router(bgm_admin_router, dependencies=_ADMIN_GATE)  # 훈독 배경음 /admin/hoondok/bgm (API-HD-085·086)
+app.include_router(meditation_share_admin_router, dependencies=_ADMIN_GATE)  # 훈독 나눔 숨김 /admin/hoondok/meditate-shares (API-HD-089·090)
 app.include_router(notices_admin_router, dependencies=_ADMIN_GATE)  # 공지·분류 /admin/hoondok/notices·notice-categories (API-HD-080~082)
 app.include_router(stats_admin_router, dependencies=_ADMIN_GATE)  # 오늘 운영 요약 /admin/hoondok/stats (API-HD-073)
 app.include_router(public_questions_admin_router, dependencies=_ADMIN_GATE)  # 공개 질문 검수 /admin/hoondok/questions (DEC-PWA-025)

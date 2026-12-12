@@ -1,7 +1,7 @@
 "use client";
 
 // /meditate — 네 단계 훈독. 표지(처음·이어하기) → 새김 → 발견 → 적용 → 기도 → 마침. 단계는 이 화면의 상태이고 주소에 싣지 않는다.
-// 진행·밑줄·고른 답·적은 글은 이 기기에만 둔다(progress.ts). 서버에는 오늘 네 단계를 마쳤다는 사실(meditate 완료)만 보낸다. 화면 상태가 원본이고 저장은 바뀔 때마다 덮어쓴다 — 저장이 막혀도 화면은 이어진다.
+// 진행·밑줄·고른 답·적은 글은 이 기기에만 둔다(progress.ts). 서버에는 오늘 네 단계를 마쳤다는 사실(meditate 완료)만 보낸다 — 마침 화면의 훈독 나눔에서 본인이 고른 항목만 따로 보낸다. 화면 상태가 원본이고 저장은 바뀔 때마다 덮어쓴다 — 저장이 막혀도 화면은 이어진다.
 // 화면이 바뀌면 맨 위로 올리고 새 제목(h2)으로 포커스를 옮긴다. 앱 셸이 h1 을 그리므로 제목은 h2 다.
 // 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
@@ -51,6 +51,7 @@ import {
   start,
   writeProgress,
 } from "../progress";
+import { MeditateShare } from "../share/meditate-share";
 import {
   imagesFor,
   KNUM,
@@ -316,6 +317,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
           content={content}
           verses={verses}
           progress={progress}
+          isRecorded={completion.isDone && !completion.isSaving}
           onOpenWord={openSheet}
           onRestart={() => go(freshProgress(), "cover")}
         />
@@ -899,12 +901,14 @@ function Done({
   content,
   verses,
   progress,
+  isRecorded,
   onOpenWord,
   onRestart,
 }: {
   content: AiDailyToday;
   verses: Verse[];
   progress: Progress;
+  isRecorded: boolean;
   onOpenWord: () => void;
   onRestart: () => void;
 }) {
@@ -1021,6 +1025,16 @@ function Done({
               : ""}
         </p>
       </div>
+
+      <MeditateShare
+        contentId={content.id}
+        source={{
+          marked,
+          find: progress.completed.includes(2) ? choiceText(progress, content, "find") : null,
+          act,
+        }}
+        isRecorded={isRecorded}
+      />
 
       <nav className="md-links" aria-label="더 보기">
         <button type="button" onClick={onOpenWord}>

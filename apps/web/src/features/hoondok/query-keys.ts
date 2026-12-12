@@ -55,3 +55,7 @@ export const AI_DAILY_TODAY_KEY = ["hoondok", "ai-daily", "today"] as const;
 
 /** 훈독 배경음 목록 (API-HD-083). 모든 훈독이 같은 목록을 쓰고 사용자별 값이 아니다. */
 export const BGM_TRACKS_KEY = ["hoondok", "bgm-tracks"] as const;
+
+/** 훈독 나눔 (API-HD-087·088). 내 나눔을 바꾸면 목록 접두를 함께 무효화한다. */
+export const MEDITATE_SHARES_KEY = ["hoondok", "meditate-shares"] as const;
+export const MEDITATE_SHARE_MINE_KEY = ["hoondok", "meditate-share-mine"] as const;

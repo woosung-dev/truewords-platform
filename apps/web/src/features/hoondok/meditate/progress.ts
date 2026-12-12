@@ -27,7 +27,7 @@ export type Progress = {
   lines: { find: string; act: string };
   prayed: boolean;
   finished: boolean;
-  /** 새김에서 그은 밑줄. "단락순번-문장순번" 키 */
+  /** 새김에서 그은 밑줄. "단락순번:시작-끝"(글자 위치) 키. 예전 "단락순번-문장순번" 키도 읽는다(marks.ts) */
   marks: string[];
 };
 

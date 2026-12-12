@@ -276,3 +276,8 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-025 `hoondok_bgm_tracks` — 훈독 배경음 (API-HD-083~086)
 
 `id` · `title`(≤40) · `description`(≤120, 기본 "") · `image_filename`·`image_mime` · `audio_filename`·`audio_mime`·`audio_bytes` · `is_active`(기본 true) · `position`(작은 값이 앞) · `created_at` · `updated_at`. 파일은 미디어 폴더(`HOONDOK_BGM_MEDIA_DIR`)에 `{uuid}.{확장자}` 로 두고 바꿀 때마다 새 이름을 쓴다. 사용자별 기록은 없다(켬·고른 곡은 기기 저장).
+
+## ENT-HD-026 `hoondok_meditation_shares` — 훈독 나눔 (API-HD-087~090)
+
+`id` · `user_id`(→ users) · `content_id`(AI 훈독 글, FK 없음) · `open_date`(KST) · `marked`(JSON 글귀 목록) · `find_text` · `act_text` · `show_name`(기본 false) · `status`(`visible`/`hidden`, 관리자만 바꾼다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루 한 건을 덮어쓴다. 본인이 내리거나 탈퇴하면 행을 지운다. 진행·밑줄 원본은 계속 기기에만 두고, 여기에는 사용자가 나누기로 고른 글만 복사된다.
+

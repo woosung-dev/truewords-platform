@@ -59,7 +59,13 @@ describe("훈독 배경음 관리", () => {
     fireEvent.change(screen.getByLabelText(/^음원/), { target: { files: [audio] } });
     fireEvent.click(submit);
     await waitFor(() =>
-      expect(bgmAPI.create).toHaveBeenCalledWith({ title: "고요한 강가", description: "", isActive: true, image, audio }),
+      expect(bgmAPI.create).toHaveBeenCalledWith({
+        title: "고요한 강가",
+        description: "",
+        isActive: true,
+        image,
+        audio,
+      }),
     );
   });
 

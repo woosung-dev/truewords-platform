@@ -523,6 +523,30 @@
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
   }
+  /* 네 단계 훈독 카드 아래 줄 — 참여자 수(왼쪽)와 행동 표시(오른쪽) */
+  .mission__row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mission__cta {
+    flex: none;
+    margin-top: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+  }
+  /* 마친 날 — 색이 바뀌어 "기록 보기"로 읽힌다 */
+  .mission__cta[data-state="done"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
   /* 불러오는 중 자리 — 막대가 글자 한 줄(부모 line-height) 안에 들어가 내용이 와도 카드 높이가 그대로다 */
   .mission__skel {
     display: inline-block;

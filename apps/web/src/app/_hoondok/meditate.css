@@ -1063,6 +1063,153 @@
   .md-share .md-saved:empty {
     display: none;
   }
+  /* ---------- 훈독 나눔 (마침 화면) ---------- */
+  .md-nanum {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .md-nanum__h {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .md-nanum__note {
+    margin: 0 0 12px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .md-nanum__note a,
+  .md-nanum__retry {
+    color: var(--accent-strong);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .md-nanum__k {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .md-nanum__warn {
+    color: var(--accent-strong);
+  }
+  .md-nanum__picks {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .md-nanum__pick {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-height: 56px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .md-nanum__pick:has(input:checked) {
+    border-color: var(--ok);
+    background: var(--ok-soft);
+  }
+  .md-nanum__pick input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    accent-color: var(--ok);
+  }
+  .md-nanum__pick span {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .md-nanum__pick b {
+    font-size: 16px;
+  }
+  .md-nanum__pick small {
+    overflow: hidden;
+    font-size: 14px;
+    color: var(--ink-3);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .md-nanum__acts {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .md-nanum__acts > * {
+    flex: 1;
+  }
+  .md-nanum__err {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--accent-strong);
+  }
+  .md-nanum__err:empty {
+    display: none;
+  }
+  .md-nanum__locked {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px dashed var(--line-2);
+    border-radius: var(--r-sm);
+    color: var(--ink-2);
+  }
+  .md-nanum__locked p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .md-nanum__list {
+    display: grid;
+    gap: 10px;
+    margin: 16px 0 12px;
+    padding: 0;
+    list-style: none;
+  }
+  .md-nanum__card {
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+  }
+  .md-nanum__card[data-mine] {
+    border-color: var(--ok);
+  }
+  .md-nanum__who {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-3);
+  }
+  .md-nanum__mark {
+    margin: 0 0 8px;
+    padding-left: 10px;
+    border-left: 3px solid var(--hl-1);
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .md-nanum__line {
+    margin: 4px 0 0;
+    font-size: 15px;
+    line-height: 1.55;
+    white-space: pre-line;
+  }
+  .md-nanum__line b {
+    margin-right: 6px;
+    color: var(--ok-strong);
+  }
+
   .md-links {
     margin-top: 24px;
     border-top: 1px solid var(--line);

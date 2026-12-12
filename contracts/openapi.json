@@ -5051,6 +5051,253 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MeditationShareAdminItem": {
+        "properties": {
+          "act_text": {
+            "title": "Act Text",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "find_text": {
+            "title": "Find Text",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "marked": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marked",
+            "type": "array"
+          },
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          },
+          "show_name": {
+            "title": "Show Name",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "visible",
+              "hidden"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "open_date",
+          "display_name",
+          "show_name",
+          "status",
+          "created_at",
+          "marked",
+          "find_text",
+          "act_text"
+        ],
+        "title": "MeditationShareAdminItem",
+        "type": "object"
+      },
+      "MeditationShareAdminList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeditationShareAdminItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "MeditationShareAdminList",
+        "type": "object"
+      },
+      "MeditationShareAdminUpdate": {
+        "properties": {
+          "status": {
+            "enum": [
+              "visible",
+              "hidden"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "MeditationShareAdminUpdate",
+        "type": "object"
+      },
+      "MeditationShareFeed": {
+        "description": "API-HD-087 오늘 나눔. 오늘 네 단계 훈독을 마친(서버 기록) 로그인 사용자에게만 글을 준다.\n\n잠겨 있으면 `items=[]` 이고 몇 명이 나눴는지(`count`)만 준다.",
+        "properties": {
+          "content_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Id"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "is_unlocked": {
+            "title": "Is Unlocked",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeditationShareItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "date",
+          "content_id",
+          "is_unlocked",
+          "count",
+          "items"
+        ],
+        "title": "MeditationShareFeed",
+        "type": "object"
+      },
+      "MeditationShareInput": {
+        "description": "API-HD-088 나누기. 화면에서 본인이 켠 항목만 담아 보낸다. 셋 다 비면 422.",
+        "properties": {
+          "act_text": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Act Text",
+            "type": "string"
+          },
+          "content_id": {
+            "format": "uuid",
+            "title": "Content Id",
+            "type": "string"
+          },
+          "find_text": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Find Text",
+            "type": "string"
+          },
+          "marked": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Marked",
+            "type": "array"
+          },
+          "show_name": {
+            "default": false,
+            "title": "Show Name",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "content_id"
+        ],
+        "title": "MeditationShareInput",
+        "type": "object"
+      },
+      "MeditationShareItem": {
+        "properties": {
+          "act_text": {
+            "title": "Act Text",
+            "type": "string"
+          },
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "find_text": {
+            "title": "Find Text",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_mine": {
+            "title": "Is Mine",
+            "type": "boolean"
+          },
+          "marked": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marked",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "is_mine",
+          "created_at",
+          "marked",
+          "find_text",
+          "act_text"
+        ],
+        "title": "MeditationShareItem",
+        "type": "object"
+      },
       "MessageResponse": {
         "description": "단순 메시지 응답 (로그인/로그아웃 등).",
         "properties": {
@@ -5377,6 +5624,36 @@
           "items"
         ],
         "title": "MyCardsResponse",
+        "type": "object"
+      },
+      "MyMeditationShare": {
+        "description": "API-HD-088 GET 오늘 내 나눔. 없으면 share=null.",
+        "properties": {
+          "is_hidden": {
+            "default": false,
+            "title": "Is Hidden",
+            "type": "boolean"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeditationShareItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "show_name": {
+            "default": false,
+            "title": "Show Name",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "share"
+        ],
+        "title": "MyMeditationShare",
         "type": "object"
       },
       "MyPublicQuestionItem": {
@@ -15924,6 +16201,154 @@
         ]
       }
     },
+    "/admin/hoondok/meditate-shares": {
+      "get": {
+        "description": "API-HD-089 나눔 목록(숨김 포함, 최신순). 익명으로 나눈 글도 표시 이름이 보인다.",
+        "operationId": "admin_list_meditation_shares_admin_hoondok_meditate_shares_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "visible",
+                    "hidden"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationShareAdminList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin List Meditation Shares",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/meditate-shares/{share_id}": {
+      "patch": {
+        "description": "API-HD-090 숨기기·다시 보이기.",
+        "operationId": "admin_update_meditation_share_admin_hoondok_meditate_shares__share_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "share_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Share Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeditationShareAdminUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationShareAdminItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Update Meditation Share",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/notice-categories": {
       "get": {
         "description": "API-HD-080 분류 전체(순서 → 이름순)와 글 수.",
@@ -19301,6 +19726,81 @@
         ]
       }
     },
+    "/hoondok/me/meditate/share": {
+      "delete": {
+        "description": "API-HD-088 나눔 내리기 → 204(없어도 204).",
+        "operationId": "delete_my_meditation_share_hoondok_me_meditate_share_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Delete My Meditation Share",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "get": {
+        "description": "API-HD-088 오늘 내 나눔.",
+        "operationId": "get_my_meditation_share_hoondok_me_meditate_share_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyMeditationShare"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get My Meditation Share",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-088 나누기(다시 나누면 덮어쓴다). 409 오늘 편성분이 아님 · 오늘 마친 기록이 없음.",
+        "operationId": "put_my_meditation_share_hoondok_me_meditate_share_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeditationShareInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyMeditationShare"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put My Meditation Share",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
     "/hoondok/me/notifications": {
       "get": {
         "description": "API-HD-020 알림 설정. 저장된 행이 없으면 기본값(끔·06:00·neutral). 401 미인증.",
@@ -19937,6 +20437,57 @@
           }
         },
         "summary": "Get Summary",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/meditate/shares": {
+      "get": {
+        "description": "API-HD-087 오늘 훈독 나눔(최신순 20개씩). 오늘 네 단계 훈독을 마친 로그인 사용자에게만 글이 열린다.",
+        "operationId": "list_meditation_shares_hoondok_meditate_shares_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationShareFeed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Meditation Shares",
         "tags": [
           "hoondok"
         ]

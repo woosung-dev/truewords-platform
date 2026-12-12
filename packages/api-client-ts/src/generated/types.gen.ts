@@ -3030,6 +3030,168 @@ export type LoginRequest = {
 };
 
 /**
+ * MeditationShareAdminItem
+ */
+export type MeditationShareAdminItem = {
+    /**
+     * Act Text
+     */
+    act_text: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Find Text
+     */
+    find_text: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Marked
+     */
+    marked: Array<string>;
+    /**
+     * Open Date
+     */
+    open_date: string;
+    /**
+     * Show Name
+     */
+    show_name: boolean;
+    /**
+     * Status
+     */
+    status: 'visible' | 'hidden';
+};
+
+/**
+ * MeditationShareAdminList
+ */
+export type MeditationShareAdminList = {
+    /**
+     * Items
+     */
+    items: Array<MeditationShareAdminItem>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * MeditationShareAdminUpdate
+ */
+export type MeditationShareAdminUpdate = {
+    /**
+     * Status
+     */
+    status: 'visible' | 'hidden';
+};
+
+/**
+ * MeditationShareFeed
+ *
+ * API-HD-087 오늘 나눔. 오늘 네 단계 훈독을 마친(서버 기록) 로그인 사용자에게만 글을 준다.
+ *
+ * 잠겨 있으면 `items=[]` 이고 몇 명이 나눴는지(`count`)만 준다.
+ */
+export type MeditationShareFeed = {
+    /**
+     * Content Id
+     */
+    content_id: string | null;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Is Unlocked
+     */
+    is_unlocked: boolean;
+    /**
+     * Items
+     */
+    items: Array<MeditationShareItem>;
+    /**
+     * Next Before
+     */
+    next_before?: string | null;
+};
+
+/**
+ * MeditationShareInput
+ *
+ * API-HD-088 나누기. 화면에서 본인이 켠 항목만 담아 보낸다. 셋 다 비면 422.
+ */
+export type MeditationShareInput = {
+    /**
+     * Act Text
+     */
+    act_text?: string;
+    /**
+     * Content Id
+     */
+    content_id: string;
+    /**
+     * Find Text
+     */
+    find_text?: string;
+    /**
+     * Marked
+     */
+    marked?: Array<string>;
+    /**
+     * Show Name
+     */
+    show_name?: boolean;
+};
+
+/**
+ * MeditationShareItem
+ */
+export type MeditationShareItem = {
+    /**
+     * Act Text
+     */
+    act_text: string;
+    /**
+     * Author
+     */
+    author: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Find Text
+     */
+    find_text: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Mine
+     */
+    is_mine: boolean;
+    /**
+     * Marked
+     */
+    marked: Array<string>;
+};
+
+/**
  * MessageResponse
  *
  * 단순 메시지 응답 (로그인/로그아웃 등).
@@ -3223,6 +3385,23 @@ export type MyCardsResponse = {
      * Shelves
      */
     shelves: Array<CardShelf>;
+};
+
+/**
+ * MyMeditationShare
+ *
+ * API-HD-088 GET 오늘 내 나눔. 없으면 share=null.
+ */
+export type MyMeditationShare = {
+    /**
+     * Is Hidden
+     */
+    is_hidden?: boolean;
+    share: MeditationShareItem | null;
+    /**
+     * Show Name
+     */
+    show_name?: boolean;
 };
 
 /**
@@ -9680,6 +9859,78 @@ export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponses = {
 
 export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponse = UpdateContentRightAdminHoondokContentRightsRightIdPutResponses[keyof UpdateContentRightAdminHoondokContentRightsRightIdPutResponses];
 
+export type AdminListMeditationSharesAdminHoondokMeditateSharesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Date
+         */
+        date?: string | null;
+        /**
+         * Status
+         */
+        status?: 'visible' | 'hidden' | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/admin/hoondok/meditate-shares';
+};
+
+export type AdminListMeditationSharesAdminHoondokMeditateSharesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminListMeditationSharesAdminHoondokMeditateSharesGetError = AdminListMeditationSharesAdminHoondokMeditateSharesGetErrors[keyof AdminListMeditationSharesAdminHoondokMeditateSharesGetErrors];
+
+export type AdminListMeditationSharesAdminHoondokMeditateSharesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationShareAdminList;
+};
+
+export type AdminListMeditationSharesAdminHoondokMeditateSharesGetResponse = AdminListMeditationSharesAdminHoondokMeditateSharesGetResponses[keyof AdminListMeditationSharesAdminHoondokMeditateSharesGetResponses];
+
+export type AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchData = {
+    body: MeditationShareAdminUpdate;
+    path: {
+        /**
+         * Share Id
+         */
+        share_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/meditate-shares/{share_id}';
+};
+
+export type AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchError = AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchErrors[keyof AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchErrors];
+
+export type AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationShareAdminItem;
+};
+
+export type AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchResponse = AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchResponses[keyof AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchResponses];
+
 export type ListNoticeCategoriesAdminHoondokNoticeCategoriesGetData = {
     body?: never;
     path?: never;
@@ -11803,6 +12054,63 @@ export type GetJeongseongTodayHoondokMeJeongseongTodayGetResponses = {
 
 export type GetJeongseongTodayHoondokMeJeongseongTodayGetResponse = GetJeongseongTodayHoondokMeJeongseongTodayGetResponses[keyof GetJeongseongTodayHoondokMeJeongseongTodayGetResponses];
 
+export type DeleteMyMeditationShareHoondokMeMeditateShareDeleteData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/meditate/share';
+};
+
+export type DeleteMyMeditationShareHoondokMeMeditateShareDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMyMeditationShareHoondokMeMeditateShareDeleteResponse = DeleteMyMeditationShareHoondokMeMeditateShareDeleteResponses[keyof DeleteMyMeditationShareHoondokMeMeditateShareDeleteResponses];
+
+export type GetMyMeditationShareHoondokMeMeditateShareGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/meditate/share';
+};
+
+export type GetMyMeditationShareHoondokMeMeditateShareGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MyMeditationShare;
+};
+
+export type GetMyMeditationShareHoondokMeMeditateShareGetResponse = GetMyMeditationShareHoondokMeMeditateShareGetResponses[keyof GetMyMeditationShareHoondokMeMeditateShareGetResponses];
+
+export type PutMyMeditationShareHoondokMeMeditateSharePutData = {
+    body: MeditationShareInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/meditate/share';
+};
+
+export type PutMyMeditationShareHoondokMeMeditateSharePutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutMyMeditationShareHoondokMeMeditateSharePutError = PutMyMeditationShareHoondokMeMeditateSharePutErrors[keyof PutMyMeditationShareHoondokMeMeditateSharePutErrors];
+
+export type PutMyMeditationShareHoondokMeMeditateSharePutResponses = {
+    /**
+     * Successful Response
+     */
+    200: MyMeditationShare;
+};
+
+export type PutMyMeditationShareHoondokMeMeditateSharePutResponse = PutMyMeditationShareHoondokMeMeditateSharePutResponses[keyof PutMyMeditationShareHoondokMeMeditateSharePutResponses];
+
 export type GetNotificationsHoondokMeNotificationsGetData = {
     body?: never;
     path?: never;
@@ -12221,6 +12529,36 @@ export type GetSummaryHoondokMeSummaryGetResponses = {
 };
 
 export type GetSummaryHoondokMeSummaryGetResponse = GetSummaryHoondokMeSummaryGetResponses[keyof GetSummaryHoondokMeSummaryGetResponses];
+
+export type ListMeditationSharesHoondokMeditateSharesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Before
+         */
+        before?: string | null;
+    };
+    url: '/hoondok/meditate/shares';
+};
+
+export type ListMeditationSharesHoondokMeditateSharesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMeditationSharesHoondokMeditateSharesGetError = ListMeditationSharesHoondokMeditateSharesGetErrors[keyof ListMeditationSharesHoondokMeditateSharesGetErrors];
+
+export type ListMeditationSharesHoondokMeditateSharesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationShareFeed;
+};
+
+export type ListMeditationSharesHoondokMeditateSharesGetResponse = ListMeditationSharesHoondokMeditateSharesGetResponses[keyof ListMeditationSharesHoondokMeditateSharesGetResponses];
 
 export type CompleteMissionHoondokMissionsKindCompletePostData = {
     body?: never;

@@ -9,6 +9,7 @@ import {
   MessageCircleQuestionMark,
   MessageSquare,
   Music,
+  NotebookPen,
   Replace,
   ScrollText,
   ShieldCheck,
@@ -47,6 +48,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/hoondok/cards", label: "오늘의 책갈피", icon: Bookmark, group: "hoondok" },
   { href: "/hoondok/notices", label: "공지사항", icon: Megaphone, group: "hoondok" },
   { href: "/hoondok/bgm", label: "훈독 배경음", icon: Music, group: "hoondok" },
+  { href: "/hoondok/meditate-shares", label: "훈독 나눔", icon: NotebookPen, group: "hoondok" },
   {
     href: "/hoondok/questions",
     label: "추천 질문 검수",
