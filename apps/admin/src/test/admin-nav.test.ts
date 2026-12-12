@@ -5,6 +5,7 @@ import { DASHBOARD_ITEM, findActiveNavItem, NAV_GROUPS, NAV_ITEMS, navItemByHref
 describe("findActiveNavItem", () => {
   it("하위 경로에서는 가장 긴 메뉴가 활성이다", () => {
     expect(findActiveNavItem("/hoondok/cards")?.label).toBe("오늘의 책갈피");
+    expect(findActiveNavItem("/hoondok/notices/new")?.label).toBe("공지사항");
     expect(findActiveNavItem("/hoondok/summaries/abc")?.label).toBe("말씀 AI 요약");
     expect(findActiveNavItem("/hoondok")).toBeUndefined();
     expect(findActiveNavItem("/hoondok/ai-daily/x")?.label).toBe("AI 훈독 제작·편성");
@@ -61,7 +62,7 @@ it("오늘 운영은 독립 메뉴이고 모든 목적지가 한 번씩 등록�
       NAV_ITEMS.filter((item) => item.group === group.id).map((item) => item.label),
     ]),
   ).toEqual([
-    ["훈독 운영", ["AI 훈독 제작·편성", "오늘의 책갈피", "추천 질문 검수", "말씀 AI 요약", "훈독 권리"]],
+    ["훈독 운영", ["AI 훈독 제작·편성", "오늘의 책갈피", "공지사항", "추천 질문 검수", "말씀 AI 요약", "훈독 권리"]],
     ["검색·답변 품질", ["검색 분석", "피드백", "답변 용어 관리"]],
     ["챗봇·자료 관리", ["챗봇", "데이터 소스"]],
     ["시스템 관리", ["관리자 계정", "감사 로그"]],

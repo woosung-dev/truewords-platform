@@ -1,22 +1,26 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// 알림센터 — 보낸 알림 기록·공지·행사 API 가 아직 없어 세 탭 모두 정직한 빈 상태를 보인다.
-// 가짜 목록·안 읽은 수를 그리지 않는 것과, 빈 상태에서 바로 알림을 켤 수 있는 것을 지킨다.
+// 알림센터 — 알림 | 공지 두 탭. 보낸 알림 기록 API 는 아직 없어 알림 탭은 정직한 빈 상태·켜는 길만 보이고,
+// 공지 탭은 게시판(API-HD-078)이다. 가짜 목록·안 읽은 수를 그리지 않는 것과, 빈 상태에서 바로 알림을 켤 수 있는 것을 지킨다.
+let currentSearch = "";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => "/notifications",
+  useSearchParams: () => new URLSearchParams(currentSearch),
 }));
 vi.mock("@/features/identity/api", () => ({
   identityAPI: { signup: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn(), deleteMe: vi.fn() },
 }));
+vi.mock("@/features/hoondok/notices/api", () => ({ noticesAPI: { list: vi.fn() } }));
 vi.mock("@/features/hoondok/notifications/api", () => ({
   notificationsAPI: { config: vi.fn(), prefs: vi.fn(), savePrefs: vi.fn(), subscribe: vi.fn(), unsubscribe: vi.fn() },
 }));
 
+import { type NoticeListResponse, type NoticeSummary, noticesAPI } from "@/features/hoondok/notices/api";
 import { notificationsAPI } from "@/features/hoondok/notifications/api";
 import { NotificationCenter } from "@/features/hoondok/notifications/components/notification-center";
 import type { NotificationPrefs } from "@/features/hoondok/notifications/types";
@@ -42,8 +46,30 @@ function wrap(children: ReactNode) {
 
 let restoreNavigator = () => {};
 
+const EVENT = { id: "c-event", name: "행사" };
+const GUIDE = { id: "c-guide", name: "안내" };
+
+function notice(n: number, extra: Partial<NoticeSummary> = {}): NoticeSummary {
+  return {
+    id: `n${n}`,
+    title: `공지 ${n}`,
+    category: null,
+    pinned: false,
+    published_at: `2026-12-${String(10 + n).padStart(2, "0")}T00:00:00Z`,
+    excerpt: `요약 ${n}`,
+    ...extra,
+  };
+}
+
+function listOf(items: NoticeSummary[], extra: Partial<NoticeListResponse> = {}): NoticeListResponse {
+  return { items, total: items.length, page: 1, page_size: 20, categories: [EVENT, GUIDE], ...extra };
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  currentSearch = "";
+  window.history.replaceState(null, "", "/notifications");
+  vi.mocked(noticesAPI.list).mockResolvedValue(listOf([], { categories: [] }));
   serverPrefs = { read_enabled: false, read_time: "06:00", subscription_count: 0 };
   vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
   vi.mocked(notificationsAPI.config).mockResolvedValue({ enabled: true, public_key: VAPID_KEY });
@@ -65,19 +91,86 @@ afterEach(() => {
 });
 
 describe("알림센터", () => {
-  it("탭 3개(알림·공지·함께해요)를 두고 화살표 키로 옮겨 다닌다 — 공지·행사는 빈 상태만", async () => {
+  it("탭 2개(알림·공지)를 두고 화살표 키로 옮기면 주소도 공지 탭으로 바뀐다 — 공지가 없으면 빈 상태", async () => {
     render(wrap(<NotificationCenter />));
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["알림", "공지"]);
     const alerts = screen.getByRole("tab", { name: "알림" });
     expect(alerts).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("link", { name: "알림 설정" })).toHaveAttribute("href", "/settings");
 
     fireEvent.keyDown(alerts, { key: "ArrowRight" });
     expect(screen.getByRole("tab", { name: "공지" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("heading", { name: "아직 공지가 없어요" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "아직 공지가 없어요" })).toBeInTheDocument();
+    expect(window.location.search).toBe("?tab=notices");
+    // 분류가 하나도 없으면 칩 줄을 그리지 않는다
+    expect(screen.queryByRole("group", { name: "공지 분류" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "함께해요" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("tab", { name: "함께해요" }));
-    expect(screen.getByRole("heading", { name: "아직 열린 행사가 없어요" })).toBeInTheDocument();
-    expect(screen.getByRole("tabpanel")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "알림 설정" })).toHaveAttribute("href", "/settings");
+    fireEvent.click(screen.getByRole("tab", { name: "알림" }));
+    expect(window.location.search).toBe("");
+  });
+
+  it("주소가 ?tab=notices 면 공지 탭으로 열리고, 고정 글 먼저 게시판 줄(분류·날짜·제목·요약)을 보인다", async () => {
+    currentSearch = "tab=notices";
+    vi.mocked(noticesAPI.list).mockResolvedValue(
+      listOf([notice(3, { pinned: true, category: GUIDE }), notice(5, { category: EVENT }), notice(1)]),
+    );
+    render(wrap(<NotificationCenter />));
+    expect(screen.getByRole("tab", { name: "공지" })).toHaveAttribute("aria-selected", "true");
+    const rows = await screen.findAllByRole("link", { name: /공지 \d/ });
+    expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/notices/n3", "/notices/n5", "/notices/n1"]);
+    expect(rows[0]).toHaveTextContent("고정");
+    expect(rows[0]).toHaveTextContent("안내");
+    expect(rows[0]).toHaveTextContent("2026.12.13");
+    expect(rows[0]).toHaveTextContent("요약 3");
+    expect(rows[1]).not.toHaveTextContent("고정");
+    expect(noticesAPI.list).toHaveBeenCalledWith(null, 1);
+  });
+
+  it("분류 칩: 기본은 전체, 고르면 그 분류만 다시 불러오고 주소에 남긴다", async () => {
+    currentSearch = "tab=notices";
+    vi.mocked(noticesAPI.list).mockImplementation(async (category) =>
+      category === EVENT.id
+        ? listOf([notice(5, { category: EVENT })])
+        : listOf([notice(1, { category: GUIDE }), notice(5, { category: EVENT })]),
+    );
+    render(wrap(<NotificationCenter />));
+    const chips = await screen.findByRole("group", { name: "공지 분류" });
+    expect(
+      within(chips)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["전체", "행사", "안내"]);
+    expect(within(chips).getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(within(chips).getByRole("button", { name: "행사" }));
+    await waitFor(() => expect(noticesAPI.list).toHaveBeenLastCalledWith(EVENT.id, 1));
+    expect(await screen.findByRole("button", { name: "행사" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(screen.queryByRole("link", { name: /공지 1/ })).toBeNull());
+    expect(window.location.search).toBe(`?tab=notices&category=${EVENT.id}`);
+  });
+
+  it("글이 더 있으면 더 보기로 다음 쪽을 이어 붙인다", async () => {
+    currentSearch = "tab=notices";
+    vi.mocked(noticesAPI.list).mockImplementation(async (_category, page) =>
+      page === 1
+        ? listOf([notice(2)], { total: 2, page_size: 1 })
+        : listOf([notice(1)], { total: 2, page: 2, page_size: 1 }),
+    );
+    render(wrap(<NotificationCenter />));
+    fireEvent.click(await screen.findByRole("button", { name: "더 보기" }));
+    expect(await screen.findByRole("link", { name: /공지 1/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /공지 2/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
+  });
+
+  it("공지를 못 불러오면 다시 시도를 보인다", async () => {
+    currentSearch = "tab=notices";
+    vi.mocked(noticesAPI.list).mockRejectedValueOnce(new ApiError(500, { message: "x" }));
+    render(wrap(<NotificationCenter />));
+    expect(await screen.findByText("공지를 불러오지 못했어요.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(await screen.findByRole("heading", { name: "아직 공지가 없어요" })).toBeInTheDocument();
   });
 
   it("알림을 끈 로그인 사용자: 빈 상태에서 바로 켜기 — 권한 요청은 클릭 안에서 시작한다", async () => {

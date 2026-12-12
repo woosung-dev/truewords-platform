@@ -3160,6 +3160,297 @@ export type NegativeFeedbackItem = {
 };
 
 /**
+ * NoticeAdminCreate
+ */
+export type NoticeAdminCreate = {
+    /**
+     * Body
+     */
+    body: string;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    /**
+     * Pinned
+     */
+    pinned?: boolean;
+    /**
+     * Status
+     */
+    status?: 'draft' | 'published';
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * NoticeAdminItem
+ */
+export type NoticeAdminItem = {
+    /**
+     * Body
+     */
+    body: string;
+    category: NoticeCategoryPublic | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Pinned
+     */
+    pinned: boolean;
+    /**
+     * Published At
+     */
+    published_at: string | null;
+    /**
+     * Status
+     */
+    status: 'draft' | 'published';
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * NoticeAdminListResponse
+ */
+export type NoticeAdminListResponse = {
+    /**
+     * Items
+     */
+    items: Array<NoticeAdminItem>;
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Page Size
+     */
+    page_size: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * NoticeAdminUpdate
+ *
+ * 보낸 필드만 바꾼다. `category_id: null` 은 분류 없음.
+ */
+export type NoticeAdminUpdate = {
+    /**
+     * Body
+     */
+    body?: string | null;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    /**
+     * Pinned
+     */
+    pinned?: boolean | null;
+    /**
+     * Status
+     */
+    status?: 'draft' | 'published' | null;
+    /**
+     * Title
+     */
+    title?: string | null;
+};
+
+/**
+ * NoticeCategoryAdminItem
+ */
+export type NoticeCategoryAdminItem = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Notice Count
+     */
+    notice_count: number;
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Published Count
+     */
+    published_count: number;
+};
+
+/**
+ * NoticeCategoryAdminListResponse
+ */
+export type NoticeCategoryAdminListResponse = {
+    /**
+     * Items
+     */
+    items: Array<NoticeCategoryAdminItem>;
+};
+
+/**
+ * NoticeCategoryCreate
+ */
+export type NoticeCategoryCreate = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * NoticeCategoryPublic
+ */
+export type NoticeCategoryPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * NoticeCategoryUpdate
+ */
+export type NoticeCategoryUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Position
+     */
+    position?: number | null;
+};
+
+/**
+ * NoticeDetail
+ *
+ * API-HD-079. `prev` = 바로 전에 게시된 글(이전글), `next` = 바로 뒤에 게시된 글(다음글). 분류와 상관없이 게시 순서다.
+ */
+export type NoticeDetail = {
+    /**
+     * Body
+     */
+    body: string;
+    category: NoticeCategoryPublic | null;
+    /**
+     * Id
+     */
+    id: string;
+    next: NoticeNeighbor | null;
+    /**
+     * Pinned
+     */
+    pinned: boolean;
+    prev: NoticeNeighbor | null;
+    /**
+     * Published At
+     */
+    published_at: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * NoticeListResponse
+ *
+ * API-HD-078. `categories` 는 게시된 공지가 하나라도 있는 분류만(분류 필터와 상관없이 같은 목록).
+ */
+export type NoticeListResponse = {
+    /**
+     * Categories
+     */
+    categories: Array<NoticeCategoryPublic>;
+    /**
+     * Items
+     */
+    items: Array<NoticeSummary>;
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Page Size
+     */
+    page_size: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * NoticeNeighbor
+ */
+export type NoticeNeighbor = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * NoticeSummary
+ *
+ * 목록 한 줄. `excerpt` 는 본문 앞부분(공백을 한 칸으로 줄여 최대 80자)이다.
+ */
+export type NoticeSummary = {
+    category: NoticeCategoryPublic | null;
+    /**
+     * Excerpt
+     */
+    excerpt: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Pinned
+     */
+    pinned: boolean;
+    /**
+     * Published At
+     */
+    published_at: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
  * NotificationPreferenceInput
  *
  * API-HD-020 PUT — 부분 수정이 아니라 전체 교체다.
@@ -9040,6 +9331,264 @@ export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponses = {
 
 export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponse = UpdateContentRightAdminHoondokContentRightsRightIdPutResponses[keyof UpdateContentRightAdminHoondokContentRightsRightIdPutResponses];
 
+export type ListNoticeCategoriesAdminHoondokNoticeCategoriesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/notice-categories';
+};
+
+export type ListNoticeCategoriesAdminHoondokNoticeCategoriesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoticeCategoryAdminListResponse;
+};
+
+export type ListNoticeCategoriesAdminHoondokNoticeCategoriesGetResponse = ListNoticeCategoriesAdminHoondokNoticeCategoriesGetResponses[keyof ListNoticeCategoriesAdminHoondokNoticeCategoriesGetResponses];
+
+export type CreateNoticeCategoryAdminHoondokNoticeCategoriesPostData = {
+    body: NoticeCategoryCreate;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/notice-categories';
+};
+
+export type CreateNoticeCategoryAdminHoondokNoticeCategoriesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateNoticeCategoryAdminHoondokNoticeCategoriesPostError = CreateNoticeCategoryAdminHoondokNoticeCategoriesPostErrors[keyof CreateNoticeCategoryAdminHoondokNoticeCategoriesPostErrors];
+
+export type CreateNoticeCategoryAdminHoondokNoticeCategoriesPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: NoticeCategoryAdminItem;
+};
+
+export type CreateNoticeCategoryAdminHoondokNoticeCategoriesPostResponse = CreateNoticeCategoryAdminHoondokNoticeCategoriesPostResponses[keyof CreateNoticeCategoryAdminHoondokNoticeCategoriesPostResponses];
+
+export type DeleteNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/notice-categories/{category_id}';
+};
+
+export type DeleteNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdDeleteError = DeleteNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdDeleteErrors[keyof DeleteNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdDeleteErrors];
+
+export type DeleteNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdDeleteResponse = DeleteNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdDeleteResponses[keyof DeleteNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdDeleteResponses];
+
+export type UpdateNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdPatchData = {
+    body: NoticeCategoryUpdate;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/notice-categories/{category_id}';
+};
+
+export type UpdateNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdPatchError = UpdateNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdPatchErrors[keyof UpdateNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdPatchErrors];
+
+export type UpdateNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoticeCategoryAdminItem;
+};
+
+export type UpdateNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdPatchResponse = UpdateNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdPatchResponses[keyof UpdateNoticeCategoryAdminHoondokNoticeCategoriesCategoryIdPatchResponses];
+
+export type ListAdminNoticesAdminHoondokNoticesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'draft' | 'published' | null;
+        /**
+         * Category
+         */
+        category?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/admin/hoondok/notices';
+};
+
+export type ListAdminNoticesAdminHoondokNoticesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListAdminNoticesAdminHoondokNoticesGetError = ListAdminNoticesAdminHoondokNoticesGetErrors[keyof ListAdminNoticesAdminHoondokNoticesGetErrors];
+
+export type ListAdminNoticesAdminHoondokNoticesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoticeAdminListResponse;
+};
+
+export type ListAdminNoticesAdminHoondokNoticesGetResponse = ListAdminNoticesAdminHoondokNoticesGetResponses[keyof ListAdminNoticesAdminHoondokNoticesGetResponses];
+
+export type CreateNoticeAdminHoondokNoticesPostData = {
+    body: NoticeAdminCreate;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/notices';
+};
+
+export type CreateNoticeAdminHoondokNoticesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateNoticeAdminHoondokNoticesPostError = CreateNoticeAdminHoondokNoticesPostErrors[keyof CreateNoticeAdminHoondokNoticesPostErrors];
+
+export type CreateNoticeAdminHoondokNoticesPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: NoticeAdminItem;
+};
+
+export type CreateNoticeAdminHoondokNoticesPostResponse = CreateNoticeAdminHoondokNoticesPostResponses[keyof CreateNoticeAdminHoondokNoticesPostResponses];
+
+export type DeleteNoticeAdminHoondokNoticesNoticeIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Notice Id
+         */
+        notice_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/notices/{notice_id}';
+};
+
+export type DeleteNoticeAdminHoondokNoticesNoticeIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteNoticeAdminHoondokNoticesNoticeIdDeleteError = DeleteNoticeAdminHoondokNoticesNoticeIdDeleteErrors[keyof DeleteNoticeAdminHoondokNoticesNoticeIdDeleteErrors];
+
+export type DeleteNoticeAdminHoondokNoticesNoticeIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteNoticeAdminHoondokNoticesNoticeIdDeleteResponse = DeleteNoticeAdminHoondokNoticesNoticeIdDeleteResponses[keyof DeleteNoticeAdminHoondokNoticesNoticeIdDeleteResponses];
+
+export type GetAdminNoticeAdminHoondokNoticesNoticeIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Notice Id
+         */
+        notice_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/notices/{notice_id}';
+};
+
+export type GetAdminNoticeAdminHoondokNoticesNoticeIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetAdminNoticeAdminHoondokNoticesNoticeIdGetError = GetAdminNoticeAdminHoondokNoticesNoticeIdGetErrors[keyof GetAdminNoticeAdminHoondokNoticesNoticeIdGetErrors];
+
+export type GetAdminNoticeAdminHoondokNoticesNoticeIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoticeAdminItem;
+};
+
+export type GetAdminNoticeAdminHoondokNoticesNoticeIdGetResponse = GetAdminNoticeAdminHoondokNoticesNoticeIdGetResponses[keyof GetAdminNoticeAdminHoondokNoticesNoticeIdGetResponses];
+
+export type UpdateNoticeAdminHoondokNoticesNoticeIdPatchData = {
+    body: NoticeAdminUpdate;
+    path: {
+        /**
+         * Notice Id
+         */
+        notice_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/notices/{notice_id}';
+};
+
+export type UpdateNoticeAdminHoondokNoticesNoticeIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateNoticeAdminHoondokNoticesNoticeIdPatchError = UpdateNoticeAdminHoondokNoticesNoticeIdPatchErrors[keyof UpdateNoticeAdminHoondokNoticesNoticeIdPatchErrors];
+
+export type UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoticeAdminItem;
+};
+
+export type UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponse = UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponses[keyof UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponses];
+
 export type ListPublicQuestionsAdminAdminHoondokQuestionsGetData = {
     body?: never;
     path?: never;
@@ -11305,6 +11854,76 @@ export type CompleteMissionHoondokMissionsKindCompletePostResponses = {
 };
 
 export type CompleteMissionHoondokMissionsKindCompletePostResponse = CompleteMissionHoondokMissionsKindCompletePostResponses[keyof CompleteMissionHoondokMissionsKindCompletePostResponses];
+
+export type ListNoticesHoondokNoticesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Category
+         *
+         * 분류 id. 없으면 전체
+         */
+        category?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/hoondok/notices';
+};
+
+export type ListNoticesHoondokNoticesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListNoticesHoondokNoticesGetError = ListNoticesHoondokNoticesGetErrors[keyof ListNoticesHoondokNoticesGetErrors];
+
+export type ListNoticesHoondokNoticesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoticeListResponse;
+};
+
+export type ListNoticesHoondokNoticesGetResponse = ListNoticesHoondokNoticesGetResponses[keyof ListNoticesHoondokNoticesGetResponses];
+
+export type GetNoticeHoondokNoticesNoticeIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Notice Id
+         */
+        notice_id: string;
+    };
+    query?: never;
+    url: '/hoondok/notices/{notice_id}';
+};
+
+export type GetNoticeHoondokNoticesNoticeIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetNoticeHoondokNoticesNoticeIdGetError = GetNoticeHoondokNoticesNoticeIdGetErrors[keyof GetNoticeHoondokNoticesNoticeIdGetErrors];
+
+export type GetNoticeHoondokNoticesNoticeIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoticeDetail;
+};
+
+export type GetNoticeHoondokNoticesNoticeIdGetResponse = GetNoticeHoondokNoticesNoticeIdGetResponses[keyof GetNoticeHoondokNoticesNoticeIdGetResponses];
 
 export type ListReadingPathsHoondokPathsGetData = {
     body?: never;

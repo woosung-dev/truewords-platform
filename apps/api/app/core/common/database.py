@@ -56,6 +56,7 @@ async def init_db() -> None:
     from app.modules.hoondok.summary_models import SummaryUnit, SummaryRevision, SummaryAsset  # noqa: F401
     from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule  # noqa: F401
     from app.modules.hoondok.source_models import SourceSnapshot, SourceRange  # noqa: F401
+    from app.modules.hoondok.notice_models import Notice, NoticeCategory  # noqa: F401
     from app.modules.identity.models import User, UserIdentity  # noqa: F401
 
     async with engine.begin() as conn:

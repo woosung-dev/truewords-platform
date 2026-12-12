@@ -21,6 +21,8 @@ from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.ask.asks_service import AskService
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardAdminService, CardService
+from app.modules.hoondok.notices.notices_repository import NoticeRepository
+from app.modules.hoondok.notices.notices_service import NoticeAdminService, NoticeService
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.reading.library_repository import LibraryRepository
@@ -188,6 +190,18 @@ async def get_card_service(repo: CardRepository = Depends(get_card_repository)) 
 
 async def get_card_admin_service(repo: CardRepository = Depends(get_card_repository)) -> CardAdminService:
     return CardAdminService(repo)
+
+
+async def get_notice_repository(session: AsyncSession = Depends(get_async_session)) -> NoticeRepository:
+    return NoticeRepository(session)
+
+
+async def get_notice_service(repo: NoticeRepository = Depends(get_notice_repository)) -> NoticeService:
+    return NoticeService(repo)
+
+
+async def get_notice_admin_service(repo: NoticeRepository = Depends(get_notice_repository)) -> NoticeAdminService:
+    return NoticeAdminService(repo)
 
 
 async def get_public_question_repository(
