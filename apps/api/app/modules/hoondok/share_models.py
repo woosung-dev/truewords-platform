@@ -1,4 +1,4 @@
-"""훈독 나눔 — ENT-HD-026 hoondok_meditation_shares (API-HD-087~090, DEC-PWA-028).
+"""훈독 나눔 — ENT-HD-026 hoondok_meditation_shares (API-HD-087~090, DEC-PWA-031).
 
 네 단계 훈독을 마친 사용자가 **스스로 고른 것만** 올리는 오늘의 기록이다. 기본은 나누지 않음.
 진행·밑줄·적은 글의 원본은 계속 기기에만 있고, 여기에는 사용자가 나누기를 누른 순간의 사본만 있다.

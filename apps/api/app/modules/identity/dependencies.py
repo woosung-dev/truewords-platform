@@ -98,7 +98,7 @@ async def get_user_data_purgers(
     # library = reading_positions·passage_marks·passage_highlights
     # cards = card_receipts (PLAN-HD-012), public_questions = 공개 신청한 질문 (DEC-PWA-025)
     # asks = AI 질문 대화(채팅 세션·메시지·근거 포함)·하루 횟수 (DEC-PWA-025 2차)
-    # paths = 7일 정성 완료·진행·본인 정성 (읽기 정성 1a), shares = 훈독 나눔 (DEC-PWA-028)
+    # paths = 7일 정성 완료·진행·본인 정성 (읽기 정성 1a), shares = 훈독 나눔 (DEC-PWA-031)
     return [missions, jeongseong, notifications, library, cards, public_questions, asks, paths, shares]
 
 

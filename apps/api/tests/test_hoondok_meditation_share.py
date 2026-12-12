@@ -1,4 +1,4 @@
-"""훈독 나눔 (API-HD-087~090, DEC-PWA-028) — 선택 공유 · 마친 사람만 열람 · 익명 · 오늘 편성분 · 숨김 · 계정 삭제."""
+"""훈독 나눔 (API-HD-087~090, DEC-PWA-031) — 선택 공유 · 마친 사람만 열람 · 익명 · 오늘 편성분 · 숨김 · 계정 삭제."""
 
 import uuid
 from datetime import date, datetime, timezone
