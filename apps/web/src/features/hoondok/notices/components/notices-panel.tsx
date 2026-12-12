@@ -112,7 +112,7 @@ function CategoryChips({
 function NoticeRow({ item, showCategory }: { item: NoticeSummary; showCategory: boolean }) {
   const date = formatNoticeDate(item.published_at);
   return (
-    <li>
+    <li className={item.pinned ? "is-pinned" : undefined}>
       <Link className="nt-row" href={`/notices/${item.id}`}>
         <span className="nt-row__meta">
           {item.pinned && <span className="nt-row__pin">고정</span>}
