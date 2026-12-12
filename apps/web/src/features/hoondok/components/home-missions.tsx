@@ -9,6 +9,7 @@ import { useNoticeSignal } from "@/features/hoondok/notice/notice-store";
 import { useHeroReadButton } from "@/features/hoondok/path/components/path-home-slot";
 import { readPending, subscribePending } from "@/features/hoondok/pending";
 import type { TodayResponse } from "@/features/hoondok/today";
+import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
 import { TogetherCard, type TogetherReadState } from "@/features/hoondok/together/components/together-card";
 import { useKstDate } from "@/features/hoondok/use-kst-date";
 import { useMissionCompletion, useSummary } from "@/features/hoondok/use-missions";
@@ -91,6 +92,7 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
       meta={resume.status === "ready" ? resume.meta : "공개된 원문을 읽고 읽음으로 기록해요"}
       art={READ_ART}
       artClassName="mission__ic--art mission__ic--read"
+      extra={<MissionPeople kind="study" />}
       href={resume.status === "ready" ? resume.href : "/library"}
       isPending={resume.status === "pending"}
       isDone={study.isDone || Boolean(summary?.today.study)}

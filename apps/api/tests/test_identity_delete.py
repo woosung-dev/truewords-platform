@@ -29,6 +29,7 @@ from app.modules.hoondok.dependencies import (
     get_mission_repository,
     get_notification_repository,
     get_path_repository,
+    get_meditation_share_repository,
 )
 from app.modules.hoondok.models import ClientErrorEvent, JeongseongPeriod, JeongseongReading, MissionLog
 from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
@@ -283,6 +284,7 @@ def client():
     app.dependency_overrides[get_public_question_repository] = lambda: _FakeCards()  # 공개 질문 purger (DEC-PWA-025)
     app.dependency_overrides[get_ask_repository] = lambda: _FakeCards()  # AI 질문 purger (DEC-PWA-025 2차)
     app.dependency_overrides[get_path_repository] = lambda: _FakePathRuns()  # 7일 정성 purger (읽기 정성 1a)
+    app.dependency_overrides[get_meditation_share_repository] = lambda: _FakeCards()  # 훈독 나눔 purger (DEC-PWA-031)
     try:
         c = TestClient(app)
         c.users, c.logs, c.periods = users, logs, periods  # type: ignore[attr-defined]
@@ -300,6 +302,7 @@ def client():
             get_public_question_repository,
             get_ask_repository,
             get_path_repository,
+            get_meditation_share_repository,
         ):
             app.dependency_overrides.pop(dep, None)
 

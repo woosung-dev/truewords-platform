@@ -920,6 +920,128 @@ export type AuditLogResponse = {
 };
 
 /**
+ * BgmTrackAdmin
+ */
+export type BgmTrackAdmin = {
+    /**
+     * Audio Bytes
+     */
+    audio_bytes: number;
+    /**
+     * Audio Mime
+     */
+    audio_mime: string;
+    /**
+     * Audio Url
+     */
+    audio_url: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Image Url
+     */
+    image_url: string;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * BgmTrackAdminListResponse
+ */
+export type BgmTrackAdminListResponse = {
+    /**
+     * Items
+     */
+    items: Array<BgmTrackAdmin>;
+};
+
+/**
+ * BgmTrackListResponse
+ */
+export type BgmTrackListResponse = {
+    /**
+     * Items
+     */
+    items: Array<BgmTrackPublic>;
+};
+
+/**
+ * BgmTrackPublic
+ *
+ * 사용자에게 보이는 한 곡. 주소 끝 `v` 는 파일이 바뀌면 달라진다(브라우저 캐시 무효화).
+ */
+export type BgmTrackPublic = {
+    /**
+     * Audio Url
+     */
+    audio_url: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Image Url
+     */
+    image_url: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * BgmTrackUpdate
+ *
+ * 제목·설명·공개·순서 고치기. 보낸 필드만 바꾼다.
+ */
+export type BgmTrackUpdate = {
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean | null;
+    /**
+     * Position
+     */
+    position?: number | null;
+    /**
+     * Title
+     */
+    title?: string | null;
+};
+
+/**
  * Body_admin_ai_daily_image_upload_admin_hoondok_ai_daily__content_id__images_post
  */
 export type BodyAdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPost = {
@@ -939,6 +1061,42 @@ export type BodyAdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPost = 
      * Placement
      */
     placement?: 's2' | 's3' | null;
+};
+
+/**
+ * Body_admin_create_bgm_track_admin_hoondok_bgm_tracks_post
+ */
+export type BodyAdminCreateBgmTrackAdminHoondokBgmTracksPost = {
+    /**
+     * Audio
+     */
+    audio: Blob | File;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Image
+     */
+    image: Blob | File;
+    /**
+     * Is Active
+     */
+    is_active?: boolean;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * Body_admin_replace_bgm_file_admin_hoondok_bgm_tracks__track_id___kind__put
+ */
+export type BodyAdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPut = {
+    /**
+     * File
+     */
+    file: Blob | File;
 };
 
 /**
@@ -2872,6 +3030,168 @@ export type LoginRequest = {
 };
 
 /**
+ * MeditationShareAdminItem
+ */
+export type MeditationShareAdminItem = {
+    /**
+     * Act Text
+     */
+    act_text: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Find Text
+     */
+    find_text: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Marked
+     */
+    marked: Array<string>;
+    /**
+     * Open Date
+     */
+    open_date: string;
+    /**
+     * Show Name
+     */
+    show_name: boolean;
+    /**
+     * Status
+     */
+    status: 'visible' | 'hidden';
+};
+
+/**
+ * MeditationShareAdminList
+ */
+export type MeditationShareAdminList = {
+    /**
+     * Items
+     */
+    items: Array<MeditationShareAdminItem>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * MeditationShareAdminUpdate
+ */
+export type MeditationShareAdminUpdate = {
+    /**
+     * Status
+     */
+    status: 'visible' | 'hidden';
+};
+
+/**
+ * MeditationShareFeed
+ *
+ * API-HD-087 오늘 나눔. 오늘 네 단계 훈독을 마친(서버 기록) 로그인 사용자에게만 글을 준다.
+ *
+ * 잠겨 있으면 `items=[]` 이고 몇 명이 나눴는지(`count`)만 준다.
+ */
+export type MeditationShareFeed = {
+    /**
+     * Content Id
+     */
+    content_id: string | null;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Is Unlocked
+     */
+    is_unlocked: boolean;
+    /**
+     * Items
+     */
+    items: Array<MeditationShareItem>;
+    /**
+     * Next Before
+     */
+    next_before?: string | null;
+};
+
+/**
+ * MeditationShareInput
+ *
+ * API-HD-088 나누기. 화면에서 본인이 켠 항목만 담아 보낸다. 셋 다 비면 422.
+ */
+export type MeditationShareInput = {
+    /**
+     * Act Text
+     */
+    act_text?: string;
+    /**
+     * Content Id
+     */
+    content_id: string;
+    /**
+     * Find Text
+     */
+    find_text?: string;
+    /**
+     * Marked
+     */
+    marked?: Array<string>;
+    /**
+     * Show Name
+     */
+    show_name?: boolean;
+};
+
+/**
+ * MeditationShareItem
+ */
+export type MeditationShareItem = {
+    /**
+     * Act Text
+     */
+    act_text: string;
+    /**
+     * Author
+     */
+    author: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Find Text
+     */
+    find_text: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Mine
+     */
+    is_mine: boolean;
+    /**
+     * Marked
+     */
+    marked: Array<string>;
+};
+
+/**
  * MessageResponse
  *
  * 단순 메시지 응답 (로그인/로그아웃 등).
@@ -3065,6 +3385,23 @@ export type MyCardsResponse = {
      * Shelves
      */
     shelves: Array<CardShelf>;
+};
+
+/**
+ * MyMeditationShare
+ *
+ * API-HD-088 GET 오늘 내 나눔. 없으면 share=null.
+ */
+export type MyMeditationShare = {
+    /**
+     * Is Hidden
+     */
+    is_hidden?: boolean;
+    share: MeditationShareItem | null;
+    /**
+     * Show Name
+     */
+    show_name?: boolean;
 };
 
 /**
@@ -6393,6 +6730,26 @@ export type TodayReadingResponse = {
 };
 
 /**
+ * TogetherMissionCount
+ *
+ * 미션 하나의 오늘 완료자 수. threshold 미만이면 count=null.
+ */
+export type TogetherMissionCount = {
+    /**
+     * Count
+     */
+    count: number | null;
+    /**
+     * Is Shown
+     */
+    is_shown: boolean;
+    /**
+     * Kind
+     */
+    kind: 'read' | 'pray' | 'study' | 'meditate';
+};
+
+/**
  * TogetherTodayResponse
  *
  * API-HD-029 오늘(KST) 훈독하기를 마친 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.
@@ -6412,6 +6769,10 @@ export type TogetherTodayResponse = {
      * Is Shown
      */
     is_shown: boolean;
+    /**
+     * Missions
+     */
+    missions?: Array<TogetherMissionCount>;
     /**
      * Threshold
      */
@@ -9124,6 +9485,173 @@ export type AdminSummaryMediaAdminHoondokAiSummariesUnitIdMediaAssetIdGetRespons
     200: unknown;
 };
 
+export type AdminListBgmTracksAdminHoondokBgmTracksGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks';
+};
+
+export type AdminListBgmTracksAdminHoondokBgmTracksGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: BgmTrackAdminListResponse;
+};
+
+export type AdminListBgmTracksAdminHoondokBgmTracksGetResponse = AdminListBgmTracksAdminHoondokBgmTracksGetResponses[keyof AdminListBgmTracksAdminHoondokBgmTracksGetResponses];
+
+export type AdminCreateBgmTrackAdminHoondokBgmTracksPostData = {
+    body: BodyAdminCreateBgmTrackAdminHoondokBgmTracksPost;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks';
+};
+
+export type AdminCreateBgmTrackAdminHoondokBgmTracksPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminCreateBgmTrackAdminHoondokBgmTracksPostError = AdminCreateBgmTrackAdminHoondokBgmTracksPostErrors[keyof AdminCreateBgmTrackAdminHoondokBgmTracksPostErrors];
+
+export type AdminCreateBgmTrackAdminHoondokBgmTracksPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: BgmTrackAdmin;
+};
+
+export type AdminCreateBgmTrackAdminHoondokBgmTracksPostResponse = AdminCreateBgmTrackAdminHoondokBgmTracksPostResponses[keyof AdminCreateBgmTrackAdminHoondokBgmTracksPostResponses];
+
+export type AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks/{track_id}';
+};
+
+export type AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteError = AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteErrors[keyof AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteErrors];
+
+export type AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteResponse = AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteResponses[keyof AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteResponses];
+
+export type AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchData = {
+    body: BgmTrackUpdate;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks/{track_id}';
+};
+
+export type AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchError = AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchErrors[keyof AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchErrors];
+
+export type AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: BgmTrackAdmin;
+};
+
+export type AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchResponse = AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchResponses[keyof AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchResponses];
+
+export type AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetData = {
+    body?: never;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: string;
+        /**
+         * Kind
+         */
+        kind: 'image' | 'audio';
+    };
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks/{track_id}/{kind}';
+};
+
+export type AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetError = AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetErrors[keyof AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetErrors];
+
+export type AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutData = {
+    body: BodyAdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPut;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: string;
+        /**
+         * Kind
+         */
+        kind: 'image' | 'audio';
+    };
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks/{track_id}/{kind}';
+};
+
+export type AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutError = AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutErrors[keyof AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutErrors];
+
+export type AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: BgmTrackAdmin;
+};
+
+export type AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutResponse = AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutResponses[keyof AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutResponses];
+
 export type ListCardsAdminHoondokCardsGetData = {
     body?: never;
     path?: never;
@@ -9330,6 +9858,78 @@ export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponses = {
 };
 
 export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponse = UpdateContentRightAdminHoondokContentRightsRightIdPutResponses[keyof UpdateContentRightAdminHoondokContentRightsRightIdPutResponses];
+
+export type AdminListMeditationSharesAdminHoondokMeditateSharesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Date
+         */
+        date?: string | null;
+        /**
+         * Status
+         */
+        status?: 'visible' | 'hidden' | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/admin/hoondok/meditate-shares';
+};
+
+export type AdminListMeditationSharesAdminHoondokMeditateSharesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminListMeditationSharesAdminHoondokMeditateSharesGetError = AdminListMeditationSharesAdminHoondokMeditateSharesGetErrors[keyof AdminListMeditationSharesAdminHoondokMeditateSharesGetErrors];
+
+export type AdminListMeditationSharesAdminHoondokMeditateSharesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationShareAdminList;
+};
+
+export type AdminListMeditationSharesAdminHoondokMeditateSharesGetResponse = AdminListMeditationSharesAdminHoondokMeditateSharesGetResponses[keyof AdminListMeditationSharesAdminHoondokMeditateSharesGetResponses];
+
+export type AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchData = {
+    body: MeditationShareAdminUpdate;
+    path: {
+        /**
+         * Share Id
+         */
+        share_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/meditate-shares/{share_id}';
+};
+
+export type AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchError = AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchErrors[keyof AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchErrors];
+
+export type AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationShareAdminItem;
+};
+
+export type AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchResponse = AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchResponses[keyof AdminUpdateMeditationShareAdminHoondokMeditateSharesShareIdPatchResponses];
 
 export type ListNoticeCategoriesAdminHoondokNoticeCategoriesGetData = {
     body?: never;
@@ -10821,6 +11421,54 @@ export type SignupHoondokAuthSignupPostResponses = {
 
 export type SignupHoondokAuthSignupPostResponse = SignupHoondokAuthSignupPostResponses[keyof SignupHoondokAuthSignupPostResponses];
 
+export type ListBgmTracksHoondokBgmTracksGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/bgm/tracks';
+};
+
+export type ListBgmTracksHoondokBgmTracksGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: BgmTrackListResponse;
+};
+
+export type ListBgmTracksHoondokBgmTracksGetResponse = ListBgmTracksHoondokBgmTracksGetResponses[keyof ListBgmTracksHoondokBgmTracksGetResponses];
+
+export type GetBgmFileHoondokBgmTracksTrackIdKindGetData = {
+    body?: never;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: string;
+        /**
+         * Kind
+         */
+        kind: 'image' | 'audio';
+    };
+    query?: never;
+    url: '/hoondok/bgm/tracks/{track_id}/{kind}';
+};
+
+export type GetBgmFileHoondokBgmTracksTrackIdKindGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetBgmFileHoondokBgmTracksTrackIdKindGetError = GetBgmFileHoondokBgmTracksTrackIdKindGetErrors[keyof GetBgmFileHoondokBgmTracksTrackIdKindGetErrors];
+
+export type GetBgmFileHoondokBgmTracksTrackIdKindGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type ListCardsHoondokCardsGetData = {
     body?: never;
     path?: never;
@@ -11406,6 +12054,63 @@ export type GetJeongseongTodayHoondokMeJeongseongTodayGetResponses = {
 
 export type GetJeongseongTodayHoondokMeJeongseongTodayGetResponse = GetJeongseongTodayHoondokMeJeongseongTodayGetResponses[keyof GetJeongseongTodayHoondokMeJeongseongTodayGetResponses];
 
+export type DeleteMyMeditationShareHoondokMeMeditateShareDeleteData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/meditate/share';
+};
+
+export type DeleteMyMeditationShareHoondokMeMeditateShareDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMyMeditationShareHoondokMeMeditateShareDeleteResponse = DeleteMyMeditationShareHoondokMeMeditateShareDeleteResponses[keyof DeleteMyMeditationShareHoondokMeMeditateShareDeleteResponses];
+
+export type GetMyMeditationShareHoondokMeMeditateShareGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/meditate/share';
+};
+
+export type GetMyMeditationShareHoondokMeMeditateShareGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MyMeditationShare;
+};
+
+export type GetMyMeditationShareHoondokMeMeditateShareGetResponse = GetMyMeditationShareHoondokMeMeditateShareGetResponses[keyof GetMyMeditationShareHoondokMeMeditateShareGetResponses];
+
+export type PutMyMeditationShareHoondokMeMeditateSharePutData = {
+    body: MeditationShareInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/meditate/share';
+};
+
+export type PutMyMeditationShareHoondokMeMeditateSharePutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutMyMeditationShareHoondokMeMeditateSharePutError = PutMyMeditationShareHoondokMeMeditateSharePutErrors[keyof PutMyMeditationShareHoondokMeMeditateSharePutErrors];
+
+export type PutMyMeditationShareHoondokMeMeditateSharePutResponses = {
+    /**
+     * Successful Response
+     */
+    200: MyMeditationShare;
+};
+
+export type PutMyMeditationShareHoondokMeMeditateSharePutResponse = PutMyMeditationShareHoondokMeMeditateSharePutResponses[keyof PutMyMeditationShareHoondokMeMeditateSharePutResponses];
+
 export type GetNotificationsHoondokMeNotificationsGetData = {
     body?: never;
     path?: never;
@@ -11824,6 +12529,36 @@ export type GetSummaryHoondokMeSummaryGetResponses = {
 };
 
 export type GetSummaryHoondokMeSummaryGetResponse = GetSummaryHoondokMeSummaryGetResponses[keyof GetSummaryHoondokMeSummaryGetResponses];
+
+export type ListMeditationSharesHoondokMeditateSharesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Before
+         */
+        before?: string | null;
+    };
+    url: '/hoondok/meditate/shares';
+};
+
+export type ListMeditationSharesHoondokMeditateSharesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMeditationSharesHoondokMeditateSharesGetError = ListMeditationSharesHoondokMeditateSharesGetErrors[keyof ListMeditationSharesHoondokMeditateSharesGetErrors];
+
+export type ListMeditationSharesHoondokMeditateSharesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationShareFeed;
+};
+
+export type ListMeditationSharesHoondokMeditateSharesGetResponse = ListMeditationSharesHoondokMeditateSharesGetResponses[keyof ListMeditationSharesHoondokMeditateSharesGetResponses];
 
 export type CompleteMissionHoondokMissionsKindCompletePostData = {
     body?: never;
