@@ -406,6 +406,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-11 | API-HD-016 구간을 20청크 고정에서 목차 칸 경계 기준 3청크 이하(약 5분)로 바꿨다. 칸 첫·마지막 구간은 `view_start`·`view_end` 로 목차 제목 줄에 맞춘다. `at`(청크 번호 → 구간)·`section_part`·`section_parts`·`next_page_size` 추가(하위 호환). `page` 번호가 가리키는 곳은 바뀐다. 표시 텍스트는 구간 첫 청크도 앞 청크와의 겹침을 자른다. API-HD-053 형광펜은 같은 구간 대신 4청크 이하 길이만 검사한다 | 확정 |
 | 2026-12-11 | API-HD-016 `chunks[].hidden_starts` 추가(하위 호환) — 책 안 차례 쪽·찌꺼기·구분선 문단을 화면에서 감춘다. 장 제목 줄이 빠진 칸은 첫 "1절" 줄·차례 표지에서 시작한다 | 확정 |
 | 2026-12-12 | API-HD-029 `missions`(미션별 익명 완료자 수) 추가(하위 호환). 기존 `count` 는 그대로 `read` 기준 | 확정(사용자 요청) |
+| 2026-12-12 | API-HD-083~086 훈독 배경음 신설(공통 목록·관리자 업로드). 네 단계 훈독 화면에 배경음 설정을 둔다(이전 "배경음은 두지 않는다"를 바꾼다) | 확정(사용자 요청) |
 
 ---
 
@@ -707,6 +708,17 @@ API-HD-045·072 규칙:
 - `API-HD-081` `/admin/hoondok/notices` — `GET ?status=&category=&page=&page_size=`(초안 포함, 최근 수정순), `POST {title≤120, body, category_id?, status=draft, pinned=false}` 201. 없는 분류 422.
 - `API-HD-082` `/admin/hoondok/notices/{id}` — `GET`, `PATCH`(보낸 필드만, 그 밖의 필드 422), `DELETE` 204. `published_at` 은 처음 게시할 때만 정하고 내렸다 다시 게시해도 유지한다.
 - 쓰기는 CSRF, 변경마다 `log_audit`(`notice_category.*`·`notice.*`). 감사 기록에 본문 원문은 싣지 않는다.
+
+## 훈독 배경음 (API-HD-083~086)
+
+네 단계 훈독(`/meditate`) 동안 반복해서 트는 음악이다. 말씀마다 따로 두지 않고 모든 훈독이 같은 목록을 쓴다(2026-12-12 사용자 결정). 켬·고른 곡은 사용자 기기 `localStorage`(`hoondok:bgm`)에만 두고 서버로 보내지 않는다. 처음에는 켜져 있고 소리는 훈독을 시작하는 순간부터 난다(표지·마침에서는 설정 시트를 연 동안만 미리듣기).
+
+- `API-HD-083` `GET /hoondok/bgm/tracks` → `{items[{id, title, description, image_url, audio_url}]}`. `is_active` 곡만 `position` → 만든 순. 인증 없음. 목록이 비면 화면은 배경음 자리를 숨긴다.
+- `API-HD-084` `GET /hoondok/bgm/tracks/{id}/{image|audio}` — 파일. 꺼진 곡·없는 파일 404. 음원은 Range(206)를 받는다. 주소 끝 `?v=` 는 파일이 바뀔 때마다 달라지므로 `Cache-Control: public, max-age=604800`.
+- `API-HD-085` `/admin/hoondok/bgm/tracks` — `GET` 전체(꺼진 곡 포함, `is_active`·`position`·`audio_mime`·`audio_bytes`), `POST` multipart `{title≤40, description≤120, is_active=true, image, audio}` 201(맨 뒤 순서). 그림은 PNG·JPEG·WebP 10MB(AI 훈독 그림과 같은 검사), 음원은 앞 바이트로 MP3·M4A·OGG·WAV 만 받고 20MB. 형식 422, 크기 413.
+- `API-HD-086` `/admin/hoondok/bgm/tracks/{id}` — `PATCH {title?, description?, is_active?, position?}`, `PUT …/{image|audio}` multipart `file`(파일만 바꾸고 옛 파일은 커밋 뒤 지운다), `GET …/{image|audio}`(꺼진 곡 미리보기, `no-store`), `DELETE` 204(레코드와 파일).
+- 쓰기는 CSRF, 변경마다 `log_audit`(`bgm_track.*`). 파일은 `HOONDOK_BGM_MEDIA_DIR`(운영 `/data/summary-media/bgm`, 백업 범위 — `infra/oracle-vm/README.md`).
+- 시연용 자작(CC0) 음원 4곡과 그림은 `apps/api/scripts/assets/hoondok-bgm/`, 로컬 시드는 `scripts/seed_hoondok_bgm.py`. 정식 음원은 권리를 확인한 뒤 관리자 화면에서 바꾼다.
 
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
 

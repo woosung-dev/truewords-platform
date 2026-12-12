@@ -272,3 +272,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-024 `hoondok_notices` — 공지 글 (API-HD-078~082)
 
 `id` · `category_id`(nullable FK, `ON DELETE SET NULL`, index) · `title`(≤120) · `body`(text, 빈 줄로 문단을 나눈 일반 글) · `status`(`draft`·`published`, varchar) · `pinned` · `published_at`(처음 게시 시각) · `created_at` · `updated_at`. index `(status, published_at)`. 사용자 데이터가 없어 계정 삭제와 무관하다. 두 테이블 모두 additive-only migration `zh8c9d0e1f2a`(down `zg7b8c9d0e1f`).
+
+## ENT-HD-025 `hoondok_bgm_tracks` — 훈독 배경음 (API-HD-083~086)
+
+`id` · `title`(≤40) · `description`(≤120, 기본 "") · `image_filename`·`image_mime` · `audio_filename`·`audio_mime`·`audio_bytes` · `is_active`(기본 true) · `position`(작은 값이 앞) · `created_at` · `updated_at`. 파일은 미디어 폴더(`HOONDOK_BGM_MEDIA_DIR`)에 `{uuid}.{확장자}` 로 두고 바꿀 때마다 새 이름을 쓴다. 사용자별 기록은 없다(켬·고른 곡은 기기 저장).

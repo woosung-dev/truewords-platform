@@ -28,6 +28,8 @@ import { PageSky } from "../../components/page-sky";
 import { RecordLoginSheet } from "../../components/record-login-sheet";
 import { useMissionCompletion } from "../../use-missions";
 import type { AiDailyToday } from "../api";
+import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
+import { useBgm } from "../bgm/use-bgm";
 import { markedTexts } from "../marks";
 import {
   closeAt,
@@ -193,10 +195,14 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
   const [screen, setScreen] = useState<Screen>(() => (progress.finished ? "done" : "cover"));
   const [isSaved, setIsSaved] = useState(true);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isBgmOpen, setIsBgmOpen] = useState(false);
   // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
   const [askingFinish, setAskingFinish] = useState<Progress | null>(null);
   const { user, isLoading } = useCurrentUser();
   const completion = useMissionCompletion("meditate", user, isLoading);
+  // 배경음은 네 단계 화면에서만 돈다. 표지·마침에서는 설정 시트를 연 동안만(미리듣기) 난다.
+  const bgm = useBgm(typeof screen === "number" || isBgmOpen);
+  const bgmSheet = isBgmOpen && <BgmSheet bgm={bgm} onClose={() => setIsBgmOpen(false)} />;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const hasMoved = useRef(false);
   const verses = useMemo(
@@ -271,11 +277,22 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
           content={content}
           verses={verses}
           progress={progress}
-          onStart={(short) => go(start(progress, short), 1)}
-          onResume={() => go(progress, toStep(progress))}
-          onPrayOnly={() => go(prayOnly(progress), 4)}
+          onStart={(short) => {
+            bgm.kick();
+            go(start(progress, short), 1);
+          }}
+          onResume={() => {
+            bgm.kick();
+            go(progress, toStep(progress));
+          }}
+          onPrayOnly={() => {
+            bgm.kick();
+            go(prayOnly(progress), 4);
+          }}
           onRestart={() => go(freshProgress(), "cover")}
+          bgmRow={<BgmRow bgm={bgm} onOpen={() => setIsBgmOpen(true)} />}
         />
+        {bgmSheet}
       </Frame>
     );
   }
@@ -340,6 +357,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
                 >
                   <XIcon size={24} aria-hidden="true" />
                 </button>
+                <BgmButton bgm={bgm} onOpen={() => setIsBgmOpen(true)} />
                 <span className="md-stage-top__n">
                   {STEP_NAMES[step]} · <span className="md-num">{step}/4</span>
                 </span>
@@ -408,6 +426,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
         </HoondokButton>
       </div>
       {sheet}
+      {bgmSheet}
       {askingFinish && (
         <RecordLoginSheet
           returnTo="/meditate"
@@ -479,6 +498,7 @@ function Cover({
   onResume,
   onPrayOnly,
   onRestart,
+  bgmRow,
 }: {
   content: AiDailyToday;
   verses: Verse[];
@@ -487,6 +507,7 @@ function Cover({
   onResume: () => void;
   onPrayOnly: () => void;
   onRestart: () => void;
+  bgmRow?: ReactNode;
 }) {
   const isResume = hasProgress(progress) && !progress.finished && progress.at !== 0;
   const at = progress.at === 0 ? 1 : progress.at;
@@ -587,6 +608,7 @@ function Cover({
             </button>
           </>
         )}
+        {bgmRow}
         <div className="md-tools">
           {isResume ? (
             <button type="button" onClick={onRestart}>

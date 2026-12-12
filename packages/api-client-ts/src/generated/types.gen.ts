@@ -920,6 +920,128 @@ export type AuditLogResponse = {
 };
 
 /**
+ * BgmTrackAdmin
+ */
+export type BgmTrackAdmin = {
+    /**
+     * Audio Bytes
+     */
+    audio_bytes: number;
+    /**
+     * Audio Mime
+     */
+    audio_mime: string;
+    /**
+     * Audio Url
+     */
+    audio_url: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Image Url
+     */
+    image_url: string;
+    /**
+     * Is Active
+     */
+    is_active: boolean;
+    /**
+     * Position
+     */
+    position: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * BgmTrackAdminListResponse
+ */
+export type BgmTrackAdminListResponse = {
+    /**
+     * Items
+     */
+    items: Array<BgmTrackAdmin>;
+};
+
+/**
+ * BgmTrackListResponse
+ */
+export type BgmTrackListResponse = {
+    /**
+     * Items
+     */
+    items: Array<BgmTrackPublic>;
+};
+
+/**
+ * BgmTrackPublic
+ *
+ * 사용자에게 보이는 한 곡. 주소 끝 `v` 는 파일이 바뀌면 달라진다(브라우저 캐시 무효화).
+ */
+export type BgmTrackPublic = {
+    /**
+     * Audio Url
+     */
+    audio_url: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Image Url
+     */
+    image_url: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * BgmTrackUpdate
+ *
+ * 제목·설명·공개·순서 고치기. 보낸 필드만 바꾼다.
+ */
+export type BgmTrackUpdate = {
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Is Active
+     */
+    is_active?: boolean | null;
+    /**
+     * Position
+     */
+    position?: number | null;
+    /**
+     * Title
+     */
+    title?: string | null;
+};
+
+/**
  * Body_admin_ai_daily_image_upload_admin_hoondok_ai_daily__content_id__images_post
  */
 export type BodyAdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPost = {
@@ -939,6 +1061,42 @@ export type BodyAdminAiDailyImageUploadAdminHoondokAiDailyContentIdImagesPost = 
      * Placement
      */
     placement?: 's2' | 's3' | null;
+};
+
+/**
+ * Body_admin_create_bgm_track_admin_hoondok_bgm_tracks_post
+ */
+export type BodyAdminCreateBgmTrackAdminHoondokBgmTracksPost = {
+    /**
+     * Audio
+     */
+    audio: Blob | File;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Image
+     */
+    image: Blob | File;
+    /**
+     * Is Active
+     */
+    is_active?: boolean;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * Body_admin_replace_bgm_file_admin_hoondok_bgm_tracks__track_id___kind__put
+ */
+export type BodyAdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPut = {
+    /**
+     * File
+     */
+    file: Blob | File;
 };
 
 /**
@@ -9148,6 +9306,173 @@ export type AdminSummaryMediaAdminHoondokAiSummariesUnitIdMediaAssetIdGetRespons
     200: unknown;
 };
 
+export type AdminListBgmTracksAdminHoondokBgmTracksGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks';
+};
+
+export type AdminListBgmTracksAdminHoondokBgmTracksGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: BgmTrackAdminListResponse;
+};
+
+export type AdminListBgmTracksAdminHoondokBgmTracksGetResponse = AdminListBgmTracksAdminHoondokBgmTracksGetResponses[keyof AdminListBgmTracksAdminHoondokBgmTracksGetResponses];
+
+export type AdminCreateBgmTrackAdminHoondokBgmTracksPostData = {
+    body: BodyAdminCreateBgmTrackAdminHoondokBgmTracksPost;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks';
+};
+
+export type AdminCreateBgmTrackAdminHoondokBgmTracksPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminCreateBgmTrackAdminHoondokBgmTracksPostError = AdminCreateBgmTrackAdminHoondokBgmTracksPostErrors[keyof AdminCreateBgmTrackAdminHoondokBgmTracksPostErrors];
+
+export type AdminCreateBgmTrackAdminHoondokBgmTracksPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: BgmTrackAdmin;
+};
+
+export type AdminCreateBgmTrackAdminHoondokBgmTracksPostResponse = AdminCreateBgmTrackAdminHoondokBgmTracksPostResponses[keyof AdminCreateBgmTrackAdminHoondokBgmTracksPostResponses];
+
+export type AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks/{track_id}';
+};
+
+export type AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteError = AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteErrors[keyof AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteErrors];
+
+export type AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteResponse = AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteResponses[keyof AdminDeleteBgmTrackAdminHoondokBgmTracksTrackIdDeleteResponses];
+
+export type AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchData = {
+    body: BgmTrackUpdate;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks/{track_id}';
+};
+
+export type AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchError = AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchErrors[keyof AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchErrors];
+
+export type AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: BgmTrackAdmin;
+};
+
+export type AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchResponse = AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchResponses[keyof AdminUpdateBgmTrackAdminHoondokBgmTracksTrackIdPatchResponses];
+
+export type AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetData = {
+    body?: never;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: string;
+        /**
+         * Kind
+         */
+        kind: 'image' | 'audio';
+    };
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks/{track_id}/{kind}';
+};
+
+export type AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetError = AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetErrors[keyof AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetErrors];
+
+export type AdminGetBgmFileAdminHoondokBgmTracksTrackIdKindGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutData = {
+    body: BodyAdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPut;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: string;
+        /**
+         * Kind
+         */
+        kind: 'image' | 'audio';
+    };
+    query?: never;
+    url: '/admin/hoondok/bgm/tracks/{track_id}/{kind}';
+};
+
+export type AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutError = AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutErrors[keyof AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutErrors];
+
+export type AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: BgmTrackAdmin;
+};
+
+export type AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutResponse = AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutResponses[keyof AdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPutResponses];
+
 export type ListCardsAdminHoondokCardsGetData = {
     body?: never;
     path?: never;
@@ -10844,6 +11169,54 @@ export type SignupHoondokAuthSignupPostResponses = {
 };
 
 export type SignupHoondokAuthSignupPostResponse = SignupHoondokAuthSignupPostResponses[keyof SignupHoondokAuthSignupPostResponses];
+
+export type ListBgmTracksHoondokBgmTracksGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/bgm/tracks';
+};
+
+export type ListBgmTracksHoondokBgmTracksGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: BgmTrackListResponse;
+};
+
+export type ListBgmTracksHoondokBgmTracksGetResponse = ListBgmTracksHoondokBgmTracksGetResponses[keyof ListBgmTracksHoondokBgmTracksGetResponses];
+
+export type GetBgmFileHoondokBgmTracksTrackIdKindGetData = {
+    body?: never;
+    path: {
+        /**
+         * Track Id
+         */
+        track_id: string;
+        /**
+         * Kind
+         */
+        kind: 'image' | 'audio';
+    };
+    query?: never;
+    url: '/hoondok/bgm/tracks/{track_id}/{kind}';
+};
+
+export type GetBgmFileHoondokBgmTracksTrackIdKindGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetBgmFileHoondokBgmTracksTrackIdKindGetError = GetBgmFileHoondokBgmTracksTrackIdKindGetErrors[keyof GetBgmFileHoondokBgmTracksTrackIdKindGetErrors];
+
+export type GetBgmFileHoondokBgmTracksTrackIdKindGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type ListCardsHoondokCardsGetData = {
     body?: never;

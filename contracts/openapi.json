@@ -1506,6 +1506,195 @@
         "title": "AuditLogResponse",
         "type": "object"
       },
+      "BgmTrackAdmin": {
+        "properties": {
+          "audio_bytes": {
+            "title": "Audio Bytes",
+            "type": "integer"
+          },
+          "audio_mime": {
+            "title": "Audio Mime",
+            "type": "string"
+          },
+          "audio_url": {
+            "title": "Audio Url",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "image_url",
+          "audio_url",
+          "is_active",
+          "position",
+          "audio_mime",
+          "audio_bytes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "BgmTrackAdmin",
+        "type": "object"
+      },
+      "BgmTrackAdminListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BgmTrackAdmin"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "BgmTrackAdminListResponse",
+        "type": "object"
+      },
+      "BgmTrackListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BgmTrackPublic"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "BgmTrackListResponse",
+        "type": "object"
+      },
+      "BgmTrackPublic": {
+        "description": "사용자에게 보이는 한 곡. 주소 끝 `v` 는 파일이 바뀌면 달라진다(브라우저 캐시 무효화).",
+        "properties": {
+          "audio_url": {
+            "title": "Audio Url",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "image_url",
+          "audio_url"
+        ],
+        "title": "BgmTrackPublic",
+        "type": "object"
+      },
+      "BgmTrackUpdate": {
+        "description": "제목·설명·공개·순서 고치기. 보낸 필드만 바꾼다.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "maximum": 999.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "BgmTrackUpdate",
+        "type": "object"
+      },
       "Body_admin_ai_daily_image_upload_admin_hoondok_ai_daily__content_id__images_post": {
         "properties": {
           "caption": {
@@ -1554,6 +1743,57 @@
           "file"
         ],
         "title": "Body_admin_ai_daily_image_upload_admin_hoondok_ai_daily__content_id__images_post",
+        "type": "object"
+      },
+      "Body_admin_create_bgm_track_admin_hoondok_bgm_tracks_post": {
+        "properties": {
+          "audio": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Audio",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Description",
+            "type": "string"
+          },
+          "image": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Image",
+            "type": "string"
+          },
+          "is_active": {
+            "default": true,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "title": {
+            "maxLength": 40,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "image",
+          "audio"
+        ],
+        "title": "Body_admin_create_bgm_track_admin_hoondok_bgm_tracks_post",
+        "type": "object"
+      },
+      "Body_admin_replace_bgm_file_admin_hoondok_bgm_tracks__track_id___kind__put": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_admin_replace_bgm_file_admin_hoondok_bgm_tracks__track_id___kind__put",
         "type": "object"
       },
       "Body_upload_document_admin_data_sources_upload_post": {
@@ -15065,6 +15305,272 @@
         ]
       }
     },
+    "/admin/hoondok/bgm/tracks": {
+      "get": {
+        "description": "API-HD-085 전체 배경음(꺼진 곡 포함).",
+        "operationId": "admin_list_bgm_tracks_admin_hoondok_bgm_tracks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BgmTrackAdminListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin List Bgm Tracks",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-085 배경음 올리기 → 201. 그림(PNG·JPEG·WebP 10MB)·음원(MP3·M4A·OGG·WAV 20MB) 모두 필요하다. 맨 뒤 순서.",
+        "operationId": "admin_create_bgm_track_admin_hoondok_bgm_tracks_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_admin_create_bgm_track_admin_hoondok_bgm_tracks_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BgmTrackAdmin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Create Bgm Track",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/bgm/tracks/{track_id}": {
+      "delete": {
+        "description": "API-HD-086 레코드와 파일을 함께 지운다 → 204.",
+        "operationId": "admin_delete_bgm_track_admin_hoondok_bgm_tracks__track_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Track Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Delete Bgm Track",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "patch": {
+        "description": "API-HD-086 제목·설명·켜고 끄기·순서.",
+        "operationId": "admin_update_bgm_track_admin_hoondok_bgm_tracks__track_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Track Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BgmTrackUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BgmTrackAdmin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Update Bgm Track",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/bgm/tracks/{track_id}/{kind}": {
+      "get": {
+        "description": "API-HD-086 꺼진 곡도 미리 듣고 본다.",
+        "operationId": "admin_get_bgm_file_admin_hoondok_bgm_tracks__track_id___kind__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Track Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "image",
+                "audio"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Get Bgm File",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-086 그림 또는 음원만 바꾸기.",
+        "operationId": "admin_replace_bgm_file_admin_hoondok_bgm_tracks__track_id___kind__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Track Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "image",
+                "audio"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_admin_replace_bgm_file_admin_hoondok_bgm_tracks__track_id___kind__put"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BgmTrackAdmin"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Replace Bgm File",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/cards": {
       "get": {
         "description": "API-HD-052 카드 풀 목록(최신 등록순). `status` 로 거른다.",
@@ -17851,6 +18357,78 @@
           }
         },
         "summary": "Signup",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/bgm/tracks": {
+      "get": {
+        "description": "API-HD-083 켜진 배경음 목록(순서대로). 없으면 빈 목록 — 화면은 배경음 자리를 숨긴다.",
+        "operationId": "list_bgm_tracks_hoondok_bgm_tracks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BgmTrackListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Bgm Tracks",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/bgm/tracks/{track_id}/{kind}": {
+      "get": {
+        "description": "API-HD-084 그림·음원 파일. 음원은 Range 요청(구간 재생)을 받는다. 꺼진 곡은 404.",
+        "operationId": "get_bgm_file_hoondok_bgm_tracks__track_id___kind__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Track Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "image",
+                "audio"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Bgm File",
         "tags": [
           "hoondok"
         ]

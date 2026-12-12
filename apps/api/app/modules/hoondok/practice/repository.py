@@ -138,8 +138,8 @@ class MissionLogRepository:
         """그날 kind 마다 완료한 서로 다른 사용자 수 (API-HD-029 `missions`). 완료자가 없는 kind 는 키가 없다."""
         result = await self.session.execute(
             select(MissionLog.kind, func.count(func.distinct(MissionLog.user_id)))
-            .join(User, User.id == MissionLog.user_id)
-            .where(MissionLog.mission_date == mission_date, User.deleted_at.is_(None))
+            .join(User, col(User.id) == MissionLog.user_id)
+            .where(MissionLog.mission_date == mission_date, col(User.deleted_at).is_(None))
             .group_by(MissionLog.kind)
         )
         return {str(kind): int(n) for kind, n in result.all()}
