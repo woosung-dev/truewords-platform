@@ -134,6 +134,15 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   // 사람 아이콘(관리)·종(알림센터)이 가리키는 화면. 아이콘은 남기고 현재 위치만 표시한다(앱 셸 aria-current)
   { match: "/settings", title: "관리", backHref: "/", backToHistory: true, tabId: "garden", variant: "app" },
   { match: "/notifications", title: "알림센터", backHref: "/", backToHistory: true, tabId: "today", variant: "app" },
+  // 공지 상세 (API-HD-079). 목록(알림센터 공지 탭)에서 들어오면 그대로 돌아가고, 바로 연 주소면 공지 목록으로 간다
+  {
+    match: "/notices/",
+    title: "공지",
+    backHref: "/notifications?tab=notices",
+    backToHistory: true,
+    tabId: "today",
+    variant: "read",
+  },
   // AI 질문 계열도 모바일 앱바에 말씀 검색을 둔다 — PC 헤더와 같게. 질문 검색(홈 돋보기)은 라벨이 "질문 검색"이라 구분된다.
   // /ask/log 는 홈 "내 질문" 탭으로 리다이렉트만 하므로 항목이 없다.
   { match: "/ask", title: "AI 질문", tabId: "ask", variant: "read" },

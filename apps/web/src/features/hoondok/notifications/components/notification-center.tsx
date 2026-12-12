@@ -2,8 +2,10 @@
 
 import { BellRing, ChevronRight, Settings, Sprout } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { HoondokMascot, type MascotPose } from "@/components/hoondok";
+import { NoticesPanel } from "@/features/hoondok/notices/components/notices-panel";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
@@ -11,18 +13,43 @@ import { formatKoreanTime } from "../format";
 import { usePushNotifications } from "../use-push-notifications";
 import { supportHint } from "./read-notification-card";
 
-// 알림센터 = 알림 / 공지 / 함께해요 세 탭. 보낸 알림 기록·공지·행사는 아직 서버에 없다 —
-// 가짜 목록이나 안 읽음 숫자를 만들지 않고, 빈 상태에서 할 수 있는 일(알림 켜기·설정)만 보인다.
+// 알림센터 = 알림 / 공지 두 탭. 보낸 알림 기록은 아직 서버에 없다 — 가짜 목록이나 안 읽음 숫자를 만들지 않고,
+// 빈 상태에서 할 수 있는 일(알림 켜기·설정)만 보인다. 공지는 게시판(API-HD-078)이다.
+// 탭·분류는 주소(?tab=notices&category=)에 남겨, 공지 상세에서 뒤로 오면 보던 공지 목록이 열린다.
 
 const TABS = [
   { id: "alerts", label: "알림" },
   { id: "notices", label: "공지" },
-  { id: "together", label: "함께해요" },
 ] as const;
-type TabId = (typeof TABS)[number]["id"];
+export type NotificationTabId = (typeof TABS)[number]["id"];
+
+/** 주소의 tab 값 → 탭. 모르는 값은 알림 탭이다. */
+export function parseNotificationTab(value: string | undefined): NotificationTabId {
+  return value === "notices" ? "notices" : "alerts";
+}
+
+function centerHref(tab: NotificationTabId, category: string | null): string {
+  if (tab === "alerts") return "/notifications";
+  const params = new URLSearchParams({ tab });
+  if (category) params.set("category", category);
+  return `/notifications?${params}`;
+}
 
 export function NotificationCenter() {
-  const [tab, setTab] = useState<TabId>("alerts");
+  // 처음 그릴 때만 주소를 읽는다. 공지 상세에서 뒤로 오면 다시 마운트되어 바뀐 주소(공지 탭·분류)를 읽는다.
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState<NotificationTabId>(() => parseNotificationTab(searchParams.get("tab") ?? undefined));
+  const [category, setCategory] = useState<string | null>(() =>
+    tab === "notices" ? searchParams.get("category") || null : null,
+  );
+
+  function go(nextTab: NotificationTabId, nextCategory: string | null) {
+    setTab(nextTab);
+    setCategory(nextCategory);
+    // Next 가 history.replaceState 를 라우터와 맞춰 준다 — 서버 왕복·스크롤 이동 없이 주소만 바꾼다.
+    // 뒤로 오면 이 주소로 돌아오므로 보던 탭·분류가 다시 열린다
+    window.history.replaceState(null, "", centerHref(nextTab, nextCategory));
+  }
 
   return (
     <section className="col ra-page ra-nc">
@@ -37,7 +64,9 @@ export function NotificationCenter() {
             tabIndex={tab === item.id ? 0 : -1}
             aria-controls="nc-panel"
             className={tab === item.id ? "is-on" : undefined}
-            onClick={() => setTab(item.id)}
+            onClick={() => {
+              if (item.id !== tab) go(item.id, category);
+            }}
           >
             {item.label}
           </button>
@@ -45,21 +74,27 @@ export function NotificationCenter() {
       </div>
       <div id="nc-panel" className="ra-page" role="tabpanel" aria-labelledby={`nc-tab-${tab}`}>
         {tab === "alerts" ? (
-          <AlertsPanel />
-        ) : tab === "notices" ? (
-          <EmptyCard pose="reading" title="아직 공지가 없어요" body="업데이트·점검 소식이 생기면 여기에 모아 둘게요." />
+          <>
+            <AlertsPanel />
+            <Link className="ra-set-link" href="/settings">
+              <Settings size={20} aria-hidden="true" />
+              알림 설정
+              <ChevronRight size={18} aria-hidden="true" />
+            </Link>
+          </>
         ) : (
-          <EmptyCard
-            pose="heart"
-            title="아직 열린 행사가 없어요"
-            body="함께 훈독하는 행사가 열리면 여기에서 알려드릴게요."
+          <NoticesPanel
+            category={category}
+            onCategoryChange={(next) => go("notices", next)}
+            empty={
+              <EmptyCard
+                pose="reading"
+                title="아직 공지가 없어요"
+                body="업데이트·점검 소식이 생기면 여기에 모아 둘게요."
+              />
+            }
           />
         )}
-        <Link className="ra-set-link" href="/settings">
-          <Settings size={20} aria-hidden="true" />
-          알림 설정
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>
       </div>
     </section>
   );
