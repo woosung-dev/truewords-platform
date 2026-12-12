@@ -131,7 +131,8 @@
     font-size: var(--fs-2xl);
     font-weight: 700;
     line-height: 1.4;
-    text-wrap: balance;
+    /* balance 는 "2시~4시" 같은 제목을 물결표에서 반씩 끊는다 — 앞줄을 채우고 마지막 줄 외톨이만 막는다 */
+    text-wrap: pretty;
     word-break: keep-all;
   }
   .nt-article__date {
