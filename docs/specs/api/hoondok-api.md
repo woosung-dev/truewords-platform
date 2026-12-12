@@ -695,6 +695,17 @@ API-HD-045·072 규칙:
 - `API-HD-054` `{items[CardPublic]}` — active 카드 전부, `(created_at, id)` 순, 쿼리 파라미터 없음. 맞춤 첫 말씀은 웹이 기기 안에서 고른다 — 관심 주제·마음 선택값은 서버로 보내지 않는다.
 - `API-HD-052` 목록(`status`·`page`·`page_size`)·등록(기본 draft)·PATCH(`status`·`pinned_on` 만, 그 밖의 필드는 422 — 본문 불변). 같은 날짜 고정은 409. 변경마다 `log_audit`.
 
+## 공지 게시판 (API-HD-078~082)
+
+운영팀이 모두에게 알리는 글이다. 알림센터의 공지 탭에 게시판으로 보인다. 분류는 관리자가 만들고 지운다(고정 목록을 코드에 두지 않는다). 공개 범위는 `status=published` 글뿐이고 1단계에서는 푸시를 보내지 않는다.
+
+- `API-HD-078` `GET /hoondok/notices?category=&page=&page_size=`(≤50, 기본 20) → `{items[{id, title, category{id, name}|null, pinned, published_at, excerpt}], total, page, page_size, categories[{id, name}]}`. 고정 글 먼저, 그다음 게시 최신순. `excerpt` 는 공백을 줄인 본문 앞 80자. `categories` 는 게시 글이 있는 분류만(순서 → 이름순)이고 필터와 상관없이 같다. 인증 없음.
+- `API-HD-079` `GET /hoondok/notices/{id}` → 위 필드 + `body` · `prev`(바로 전에 게시된 글) · `next`(바로 뒤에 게시된 글) `{id, title}|null`. 이전·다음은 분류·고정과 상관없이 게시 순서다. 초안·없음은 404.
+- `API-HD-080` `/admin/hoondok/notice-categories` — `GET` 목록(`notice_count`·`published_count` 포함), `POST {name≤20}` 201(맨 뒤 순서), `PATCH {name?, position?}`, `DELETE` 204. 같은 이름 409. 분류를 지우면 글은 남고 분류만 빈다.
+- `API-HD-081` `/admin/hoondok/notices` — `GET ?status=&category=&page=&page_size=`(초안 포함, 최근 수정순), `POST {title≤120, body, category_id?, status=draft, pinned=false}` 201. 없는 분류 422.
+- `API-HD-082` `/admin/hoondok/notices/{id}` — `GET`, `PATCH`(보낸 필드만, 그 밖의 필드 422), `DELETE` 204. `published_at` 은 처음 게시할 때만 정하고 내렸다 다시 게시해도 유지한다.
+- 쓰기는 CSRF, 변경마다 `log_audit`(`notice_category.*`·`notice.*`). 감사 기록에 본문 원문은 싣지 않는다.
+
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
 
 관리자 첫 화면(`/dashboard`)이 쓰는 읽기 전용 요약이다. 날짜는 KST 오늘이다. 응답에는 **개수와 상태만** 담고, 사용자 식별자·메모·질문 본문은 넣지 않는다. 읽기만 하므로 감사 기록은 남기지 않는다.

@@ -159,6 +159,7 @@
 | 2026-11-04 | 모임 5테이블 drop(ENT-HD-013~017, alembic `zb2c3d4e5f6a`). 공식 정성도 모임 상세에만 보였으므로 함께 지운다 | 확정 · DEC-PWA-027 |
 | 2026-11-13 | 로그인 수단 분리 — `user_identities`(ENT-HD-022) 신설, `users.password_hash` nullable, `email_verified_at`·`email_verified_by`·`session_version` 추가(alembic `f7a8b9c0d1e2`). 계정 키는 `(issuer, subject_scope, subject)`, 이메일은 키가 아니다 | 확정 · DEC-PWA-028 |
 | 2026-12-11 | ENT-HD-010 `level` 3 추가(절·소제목·Ⅰ.). 컬럼·제약 변경 없음(int + 앱 검증). 평화경 날짜 없는 말씀("14. 천국을 여는 문 참가정") 추출 | 확정 |
+| 2026-12-12 | 공지 게시판 — `hoondok_notice_categories`(ENT-HD-023)·`hoondok_notices`(ENT-HD-024) 신설(alembic `zh8c9d0e1f2a`). 분류는 관리자가 만든다 | 확정 · API-HD-078~082 |
 
 ---
 
@@ -263,3 +264,11 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-020 `card_receipts` — 나의 책갈피 (PLAN-HD-012)
 
 `id` · `user_id` FK · `card_id` FK · `received_on`(KST) · `shared_at`(nullable, 처음 건넨 시각). unique `(user_id, card_id)` · index `user_id`·`card_id`. 열람 수·받은 사람 정보는 저장하지 않는다. 계정 삭제 시 함께 지운다. 두 테이블 모두 additive-only migration `t5e6f7a8b9c0`(down `s4d5e6f7a8b9`).
+
+## ENT-HD-023 `hoondok_notice_categories` — 공지 분류 (API-HD-080)
+
+`id` · `name`(≤20, unique) · `position`(작은 값이 앞) · `created_at`. 관리자가 만든다. 사용자 화면에는 게시 글이 있는 분류만 탭으로 나온다.
+
+## ENT-HD-024 `hoondok_notices` — 공지 글 (API-HD-078~082)
+
+`id` · `category_id`(nullable FK, `ON DELETE SET NULL`, index) · `title`(≤120) · `body`(text, 빈 줄로 문단을 나눈 일반 글) · `status`(`draft`·`published`, varchar) · `pinned` · `published_at`(처음 게시 시각) · `created_at` · `updated_at`. index `(status, published_at)`. 사용자 데이터가 없어 계정 삭제와 무관하다. 두 테이블 모두 additive-only migration `zh8c9d0e1f2a`(down `zg7b8c9d0e1f`).
