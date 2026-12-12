@@ -3,7 +3,7 @@
 // /meditate — 네 단계 훈독. 표지(처음·이어하기) → 새김 → 발견 → 적용 → 기도 → 마침. 단계는 이 화면의 상태이고 주소에 싣지 않는다.
 // 진행·밑줄·고른 답·적은 글은 이 기기에만 둔다(progress.ts). 서버에는 오늘 네 단계를 마쳤다는 사실(meditate 완료)만 보낸다. 화면 상태가 원본이고 저장은 바뀔 때마다 덮어쓴다 — 저장이 막혀도 화면은 이어진다.
 // 화면이 바뀌면 맨 위로 올리고 새 제목(h2)으로 포커스를 옮긴다. 앱 셸이 h1 을 그리므로 제목은 h2 다.
-// 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 배경음·훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
+// 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
 import { BellIcon } from "@phosphor-icons/react/dist/ssr/Bell";
 import { BookOpenIcon } from "@phosphor-icons/react/dist/ssr/BookOpen";
@@ -28,6 +28,7 @@ import { PageSky } from "../../components/page-sky";
 import { RecordLoginSheet } from "../../components/record-login-sheet";
 import { useMissionCompletion } from "../../use-missions";
 import type { AiDailyToday } from "../api";
+import { markedTexts } from "../marks";
 import {
   closeAt,
   completeStep,
@@ -43,9 +44,9 @@ import {
   readProgressRaw,
   STEP_NUMBERS,
   type Step,
+  setMarks,
   skipStep,
   start,
-  toggleMark,
   writeProgress,
 } from "../progress";
 import {
@@ -62,7 +63,7 @@ import {
   type Verse,
 } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
-import { MeditateWordSheet, markSentence, ReWordButton, Verses } from "./meditate-word";
+import { MeditateWordSheet, ReWordButton, Verses } from "./meditate-word";
 
 type Screen = "cover" | Step | "done";
 const LINE_MAX = 500;
@@ -233,14 +234,14 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
     }
     go(next, toStep(next));
   }
-  const onToggleMark = (key: string) => save(toggleMark(progress, key));
+  const onMarks = (marks: string[]) => save(setMarks(progress, marks));
   const openSheet = () => setIsSheetOpen(true);
   const sheet = isSheetOpen && (
     <MeditateWordSheet
       content={content}
       verses={verses}
       marks={progress.marks}
-      onToggle={onToggleMark}
+      onChange={onMarks}
       onClose={() => setIsSheetOpen(false)}
     />
   );
@@ -368,7 +369,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
         <Title titleRef={titleRef} className="md-stage__h">
           {STEP_TITLES[step]}
         </Title>
-        {step === 1 && <StepWord content={content} verses={verses} marks={progress.marks} onToggle={onToggleMark} />}
+        {step === 1 && <StepWord content={content} verses={verses} marks={progress.marks} onChange={onMarks} />}
         {step === 2 && (
           <StepChoose
             kind="find"
@@ -509,7 +510,7 @@ function Cover({
   function trace(s: Step, st: ReturnType<typeof state>): ReactNode {
     if (!isResume || (st !== "done" && st !== "now")) return null;
     if (s === 1) {
-      const sentences = progress.marks.map((key) => markSentence(verses, key)).filter((t): t is string => Boolean(t));
+      const sentences = markedTexts(verses, progress.marks);
       if (sentences.length === 0) return null;
       return (
         <div className="md-trace">
@@ -609,25 +610,27 @@ function StepWord({
   content,
   verses,
   marks,
-  onToggle,
+  onChange,
 }: {
   content: AiDailyToday;
   verses: Verse[];
   marks: string[];
-  onToggle: (key: string) => void;
+  onChange: (marks: string[]) => void;
 }) {
+  const count = markedTexts(verses, marks).length;
   return (
     <>
       <div className="md-guide" role="status" aria-live="polite">
         <HoondokMascot pose="focus" size={44} />
         <p>
-          {marks.length > 0 ? (
+          {count > 0 ? (
             <>
-              밑줄 <b>{marks.length}개</b>를 그었어요. 마지막에 이 문장으로 책갈피 카드를 만들어요.
+              밑줄 <b>{count}개</b>를 그었어요. 마지막에 이 글귀로 책갈피 카드를 만들어요.
             </>
           ) : (
             <>
-              마음에 닿는 문장을 누르면 밑줄이 그어져요. <b>고른 문장은 책갈피 카드</b>가 돼요.
+              마음에 닿는 글자를 <b>길게 눌러 끌면</b> 원하는 만큼 밑줄을 그을 수 있어요. 밑줄 글귀는 책갈피 카드가
+              돼요.
             </>
           )}
         </p>
@@ -637,7 +640,7 @@ function StepWord({
           <span className="md-word__src">{rangeLabel(content)}</span>
           <span className="badge">원문</span>
         </div>
-        <Verses verses={verses} marks={marks} onToggle={onToggle} />
+        <Verses verses={verses} marks={marks} onChange={onChange} />
         <p className="md-word__loc">{content.location_label}</p>
       </article>
     </>
@@ -889,7 +892,7 @@ function Done({
   const [isVowOn, setIsVowOn] = useState(false);
   const vowId = useId();
   const skipped = STEP_NUMBERS.filter((s) => !progress.completed.includes(s)).map((s) => STEP_NAMES[s]);
-  const marked = progress.marks.map((key) => markSentence(verses, key)).filter((t): t is string => Boolean(t));
+  const marked = markedTexts(verses, progress.marks);
   const sentences = marked.length > 0 ? marked : [content.content.key_sentence];
   const sentence = sentences[Math.min(pick, sentences.length - 1)];
   const act = progress.completed.includes(3) ? choiceText(progress, content, "act") : null;

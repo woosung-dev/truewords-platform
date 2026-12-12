@@ -3,6 +3,7 @@
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다.
 
 import { safeLocalStorage as storage } from "@/lib/safe-storage";
+import { isMarkKey } from "./marks";
 
 const PREFIX = "hoondok:meditate:";
 // v2: 같은 글이 여러 날 나갈 수 있어 키에 공개 날짜를 넣었다(v1 기록은 버린다)
@@ -57,7 +58,6 @@ const choiceOf = (value: unknown): number | null =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= OWN_CHOICE ? value : null;
 const textOf = (value: unknown): string => (typeof value === "string" ? value.slice(0, 500) : "");
 const MARK_MAX = 50;
-const isMarkKey = (value: unknown): value is string => typeof value === "string" && /^\d{1,3}-\d{1,3}$/.test(value);
 // 밑줄이 없던 예전 저장본도 빈 밑줄로 읽는다
 const marksOf = (value: unknown): string[] =>
   Array.isArray(value) ? [...new Set(value.filter(isMarkKey))].slice(0, MARK_MAX) : [];
@@ -228,12 +228,9 @@ export function closeAt(progress: Progress, step: Step): Progress {
   };
 }
 
-/** 새김의 문장 밑줄을 켜고 끈다 */
-export function toggleMark(progress: Progress, key: string): Progress {
-  const marks = progress.marks.includes(key)
-    ? progress.marks.filter((mark) => mark !== key)
-    : [...progress.marks, key].slice(0, MARK_MAX);
-  return { ...progress, marks };
+/** 새김의 밑줄을 바꾼다(글자 범위 키 — marks.ts). 너무 많으면 앞의 것만 남긴다 */
+export function setMarks(progress: Progress, marks: string[]): Progress {
+  return { ...progress, marks: [...new Set(marks)].slice(0, MARK_MAX) };
 }
 
 /** 머리 오솔길의 단계를 눌러 옮긴다. 앞으로 건너뛰면 지나친 단계는 답이 있으면 한 것·없으면 건너뜀(확정 시안 동작) */
