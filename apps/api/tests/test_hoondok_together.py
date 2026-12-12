@@ -129,6 +129,44 @@ async def test_deleted_users_excluded(repo: MissionLogRepository):
     assert await repo.count_users_on(TODAY, "read") == 9
 
 
+# --- 미션별 수 -------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_missions_counted_per_kind_with_same_threshold(repo: MissionLogRepository):
+    """meditate 12명(보임) · study 9명(숨김) · pray 0명(숨김). 한 사람이 여러 미션을 하면 미션마다 1명씩."""
+    users = [await _user(repo) for _ in range(12)]
+    for uid in users:
+        await _done(repo, uid, kind="meditate")
+    for uid in users[:9]:
+        await _done(repo, uid, kind="study")
+    await _done(repo, await _user(repo, deleted=True), kind="meditate")  # 탈퇴자는 빠진다
+    res = await _service(repo).get_today()
+    by_kind = {m.kind: (m.count, m.is_shown) for m in res.missions}
+    assert [m.kind for m in res.missions] == ["meditate", "read", "study", "pray"]
+    assert by_kind == {
+        "meditate": (12, True),
+        "read": (None, False),
+        "study": (None, False),
+        "pray": (None, False),
+    }
+    assert (res.count, res.is_shown) == (None, False)  # 기존 count 는 그대로 read 기준
+
+
+@pytest.mark.asyncio
+async def test_missions_share_cache(repo: MissionLogRepository):
+    now = [1000.0]
+    service = _service(repo, cache_seconds=60, clock=lambda: now[0])
+    for _ in range(10):
+        await _done(repo, await _user(repo), kind="study")
+    first = {m.kind: m.count for m in (await service.get_today()).missions}
+    await _done(repo, await _user(repo), kind="study")
+    now[0] += 30
+    assert {m.kind: m.count for m in (await service.get_today()).missions} == first
+    now[0] += 31
+    assert next(m.count for m in (await service.get_today()).missions if m.kind == "study") == 11
+
+
 # --- KST 날짜 경계 (UTC 15:00 = KST 자정) ---------------------------------
 
 
@@ -194,8 +232,8 @@ class _FixedService:
 @pytest.mark.parametrize(
     ("count", "expected"),
     [
-        (1284, {"date": "2026-09-23", "count": 1284, "is_shown": True, "threshold": 10}),
-        (3, {"date": "2026-09-23", "count": None, "is_shown": False, "threshold": 10}),
+        (1284, {"date": "2026-09-23", "count": 1284, "is_shown": True, "threshold": 10, "missions": []}),
+        (3, {"date": "2026-09-23", "count": None, "is_shown": False, "threshold": 10, "missions": []}),
     ],
 )
 def test_router_public_no_auth(count: int, expected: dict):

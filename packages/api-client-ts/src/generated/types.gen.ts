@@ -6393,6 +6393,26 @@ export type TodayReadingResponse = {
 };
 
 /**
+ * TogetherMissionCount
+ *
+ * 미션 하나의 오늘 완료자 수. threshold 미만이면 count=null.
+ */
+export type TogetherMissionCount = {
+    /**
+     * Count
+     */
+    count: number | null;
+    /**
+     * Is Shown
+     */
+    is_shown: boolean;
+    /**
+     * Kind
+     */
+    kind: 'read' | 'pray' | 'study' | 'meditate';
+};
+
+/**
  * TogetherTodayResponse
  *
  * API-HD-029 오늘(KST) 훈독하기를 마친 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.
@@ -6412,6 +6432,10 @@ export type TogetherTodayResponse = {
      * Is Shown
      */
     is_shown: boolean;
+    /**
+     * Missions
+     */
+    missions?: Array<TogetherMissionCount>;
     /**
      * Threshold
      */

@@ -10731,6 +10731,43 @@
         "title": "TodayReadingResponse",
         "type": "object"
       },
+      "TogetherMissionCount": {
+        "description": "미션 하나의 오늘 완료자 수. threshold 미만이면 count=null.",
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "is_shown": {
+            "title": "Is Shown",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "read",
+              "pray",
+              "study",
+              "meditate"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "count",
+          "is_shown"
+        ],
+        "title": "TogetherMissionCount",
+        "type": "object"
+      },
       "TogetherTodayResponse": {
         "description": "API-HD-029 오늘(KST) 훈독하기를 마친 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.\n\n완료자가 threshold 미만이면 숫자 자체를 내려보내지 않는다(count=null, is_shown=false).",
         "properties": {
@@ -10753,6 +10790,13 @@
           "is_shown": {
             "title": "Is Shown",
             "type": "boolean"
+          },
+          "missions": {
+            "items": {
+              "$ref": "#/components/schemas/TogetherMissionCount"
+            },
+            "title": "Missions",
+            "type": "array"
           },
           "threshold": {
             "title": "Threshold",

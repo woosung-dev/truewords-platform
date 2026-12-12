@@ -512,6 +512,17 @@
     margin-top: 3px;
     display: block;
   }
+  /* 오늘 그 미션을 마친 사람 수 — 익명 숫자만(API-HD-029 missions) */
+  .mission__people {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
   /* 불러오는 중 자리 — 막대가 글자 한 줄(부모 line-height) 안에 들어가 내용이 와도 카드 높이가 그대로다 */
   .mission__skel {
     display: inline-block;
