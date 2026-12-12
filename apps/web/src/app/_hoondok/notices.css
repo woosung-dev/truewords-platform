@@ -54,6 +54,25 @@
   .nt-list > li {
     border-bottom: 1px solid var(--line);
   }
+  /* 고정 글은 minimalist v2 처럼 흰 바탕 + 얇은 테두리 상자 하나로 맨 위에 둔다(색 배지 없음) */
+  .nt-list > li.is-pinned {
+    margin: 12px 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .nt-list > li.is-pinned .nt-row {
+    padding: 16px;
+  }
+  .nt-list:has(> li.is-pinned:first-child) {
+    border-top: 0;
+  }
+  .nt-list > li.is-pinned:first-child {
+    margin-top: 0;
+  }
+  .nt-list > li.is-pinned + li:not(.is-pinned) {
+    border-top: 1px solid var(--line);
+  }
   .nt-row {
     display: flex;
     flex-direction: column;
@@ -91,7 +110,7 @@
   .nt-row__excerpt {
     font-size: var(--fs-sm);
     line-height: 1.5;
-    color: var(--ink-2);
+    color: var(--ink-3);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -144,6 +163,7 @@
   }
   .nt-article__body {
     padding: 24px 0 32px;
+    color: var(--ink-2);
     font-size: 1.0625rem;
     line-height: 1.75;
     word-break: keep-all;

@@ -1155,12 +1155,39 @@
   .ra-nc {
     gap: 20px;
   }
+  /* 알림센터 탭은 minimalist v2 색 — 채운 트랙 대신 글자 + 2px 먹선 밑줄. 다른 화면의 pill-seg 는 그대로다 */
   .ra-nc .pill-seg {
     margin-top: 4px;
+    padding: 0;
+    gap: 16px;
+    border-radius: 0;
+    background: transparent;
+    border-bottom: 1px solid var(--line);
   }
   .ra-nc .pill-seg button {
+    position: relative;
+    flex: none;
     min-height: 48px;
+    min-width: 44px;
+    padding: 0 4px;
+    border-radius: 0;
     font-size: var(--fs-md);
+    color: var(--ink-3);
+  }
+  .ra-nc .pill-seg button.is-on {
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .ra-nc .pill-seg button.is-on::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: -1px;
+    height: 2px;
+    background: var(--ink);
   }
   /* 빈 상태 */
   .ra-empty {
