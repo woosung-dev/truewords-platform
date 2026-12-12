@@ -24,6 +24,7 @@ from app.modules.datasource.models import DataSourceCategory  # noqa: F401
 from app.modules.hoondok.models import ContentRight, ClientErrorEvent, JeongseongReading, DailyReading, JeongseongPeriod, MissionLog  # noqa: F401
 from app.modules.hoondok.summary_models import SummaryUnit, SummaryRevision, SummaryAsset  # noqa: F401
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule  # noqa: F401
+from app.modules.hoondok.notice_models import Notice, NoticeCategory  # noqa: F401
 from app.modules.hoondok.source_models import SourceSnapshot, SourceRange  # noqa: F401
 from app.modules.identity.models import User  # noqa: F401
 from app.modules.pipeline.ingestion_models import IngestionJob  # noqa: F401
