@@ -1,0 +1,2013 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>훈독 개선 시안 비교</title>
+<style>
+/* VOICE: 디자인 리뷰 보드 — 담담하게, 결함마다 지금 화면과 두 시안을 나란히
+   IDEA: 교정지 — 왼쪽 원본, 오른쪽 두 교정안
+   PICTURE: 휴대폰 화면 세 장이 한 줄, 맨 위에 결함 번호
+   COLOUR and TYPE: 훈독 종이색 바탕, 잉크, 주황 강조 하나, Noto Sans KR
+   LAYOUT: 제목 → 결함 번호 띠 → 결함별 3열(좁으면 가로 스크롤 스냅) */
+.page{--paper:#fbfaf8;--ink:#23211f;--ink2:#5a5652;--line:#e5e1da;--accent:#c24721;--soft:#fbe9e1;--ok:#2f7a4f}
+*{box-sizing:border-box}
+body{margin:0;background:#fbfaf8;color:#23211f;font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.page header{padding:clamp(28px,4vw,56px) max(5vw,16px) 20px;max-width:1360px;margin:0 auto}
+.page h1{font-size:clamp(28px,4vw,42px);line-height:1.15;margin:0 0 10px;text-wrap:balance}
+.page .lede{color:#5a5652;max-width:72ch;margin:0}
+.page nav{display:flex;gap:16px;overflow-x:auto;padding:12px max(5vw,16px);border-block:1px solid #e5e1da;font-size:15px;background:#fbfaf8}
+.page nav a{color:#23211f;flex:none;text-decoration:none;padding:6px 0}
+.page nav a:hover{color:#c24721}
+@media(min-width:900px){.page nav{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:64px}
+.area{padding:clamp(28px,4vw,52px) max(5vw,16px);max-width:1360px;margin:0 auto;border-bottom:1px solid #e5e1da}
+.area .head{display:flex;gap:14px;align-items:flex-start;margin-bottom:20px}
+.area .no{flex:none;width:40px;height:40px;border-radius:50%;background:#c24721;color:#fff;display:grid;place-items:center;font-weight:700}
+.area h2{margin:0;font-size:24px;line-height:1.3}
+.area .head p{margin:4px 0 0;color:#5a5652;max-width:70ch}
+.cols{display:flex;gap:28px;align-items:flex-start;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x mandatory}
+.col{flex:none;width:360px;scroll-snap-align:start}
+.tag{font-size:14px;font-weight:700;margin-bottom:10px;padding:6px 10px;border-radius:6px;display:inline-block;background:#f1efea;color:#5a5652}
+.tag.a{background:#e6eefc;color:#1d3f8f}.tag.b{background:#fbe9e1;color:#a03a1a}
+.before img{width:100%;max-width:360px;display:block;border-radius:22px;border:1px solid #e5e1da;box-shadow:0 10px 30px rgba(35,33,31,.08)}
+.sc{margin-left:8px;padding:1px 8px;border-radius:999px;background:#fff;font-variant-numeric:tabular-nums}
+.board{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px;font-size:15px}.board .tag{margin:0 8px 0 0}.board b{font-size:17px}
+.older{margin-top:22px}.older summary{cursor:pointer;color:#5a5652;font-size:15px;padding:8px 0}.older .cols{margin-top:12px}
+.foot{padding:28px max(5vw,16px) 56px;max-width:1360px;margin:0 auto;color:#5a5652;font-size:14px}
+</style>
+<style>
+.uxpm{--paper:#fbfaf8;--surface:#fff;--surface-2:#f1efea;--ink:#23211f;--ink-2:#5a5652;--ink-3:#6f6a65;--line:#e5e1da;--accent:#c24721;--accent-soft:#fbe9e1;--ok:#2f7a4f;--ok-soft:#e4f1e8;--gold:#b8860b;--gold-soft:#fbf3dc;--info:#2f5f8a;--info-soft:#e7eff7;
+  font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;color:var(--ink);display:flex;flex-direction:column;gap:48px}
+.uxpm *{box-sizing:border-box}
+.uxpm .prop{display:flex;flex-direction:column;gap:12px}
+.uxpm .prop>h4{margin:0;font-size:18px;font-weight:700;line-height:1.4}
+.uxpm .prop>.why{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.uxpm .prop>.why b{color:var(--ink);font-weight:600}
+.uxpm .changes{margin:0;padding-left:20px;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.uxpm .changes code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--ink)}
+.uxpm .phone{width:360px;max-width:100%;max-height:720px;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:28px;box-shadow:0 1px 2px rgba(35,33,31,.06),0 8px 24px rgba(35,33,31,.08);display:flex;flex-direction:column;font-size:16px;line-height:1.5}
+.uxpm .bar{display:flex;align-items:center;gap:4px;height:56px;padding:0 8px 0 4px;border-bottom:1px solid var(--line);background:var(--paper)}
+.uxpm .bar h5{margin:0 0 0 8px;flex:1;font-size:18px;font-weight:700}
+.uxpm .ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--ink);border-radius:12px;cursor:pointer;padding:0}
+.uxpm .ib svg,.uxpm .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.uxpm .ico.s{width:18px;height:18px}
+.uxpm button:focus-visible,.uxpm a:focus-visible,.uxpm input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.uxpm .body{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.uxpm .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface);height:60px}
+.uxpm .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--ink-3);text-decoration:none;min-height:44px}
+.uxpm .tabs a[aria-current]{color:var(--accent);font-weight:700}
+.uxpm .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.uxpm .eyebrow{font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:.02em}
+.uxpm .muted{color:var(--ink-3);font-size:14px}
+.uxpm .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;border-radius:14px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;width:100%;border:1px solid transparent}
+.uxpm .btn.pri{background:var(--accent);color:#fff}
+.uxpm .btn.sec{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.uxpm .btn.ghost{background:none;color:var(--ink-2);min-height:44px;font-weight:600}
+/* 상태 칩: 색 + 아이콘 + 글자 세 겹 */
+.uxpm .chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.uxpm .chip.ok{background:var(--ok-soft);color:var(--ok)}
+.uxpm .chip.todo{background:var(--surface-2);color:var(--ink-2)}
+.uxpm .chip.soon{background:var(--surface-2);color:var(--ink-3)}
+.uxpm .chip.info{background:var(--info-soft);color:var(--info)}
+.uxpm .chip.lock{background:var(--surface-2);color:var(--ink-2)}
+.uxpm .note{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;font-size:14px;line-height:1.55}
+.uxpm .note.info{background:var(--info-soft);color:#24496b}
+.uxpm .note.ok{background:var(--ok-soft);color:#245f3d}
+.uxpm .note b{font-weight:700}
+/* 1 이번 주 */
+.uxpm .week h6{margin:0;font-size:18px;font-weight:700}
+.uxpm .streak{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+.uxpm .streak strong{font-size:28px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.uxpm .days{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.uxpm .days li{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:72px;padding:6px 0;border-radius:12px;font-size:14px;color:var(--ink-2)}
+.uxpm .days li.today{background:var(--gold-soft);outline:2px solid var(--gold);outline-offset:-2px;color:var(--ink);font-weight:700}
+.uxpm .days svg{width:26px;height:26px}
+.uxpm .days .on{fill:var(--gold);stroke:var(--gold);stroke-width:1.5}
+.uxpm .days .off{fill:none;stroke:#a39d96;stroke-width:1.5;stroke-dasharray:3 2}
+.uxpm .days .fut{fill:none;stroke:var(--line);stroke-width:1.5}
+.uxpm .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink-3)}
+.uxpm .legend span{display:inline-flex;align-items:center;gap:4px}
+.uxpm .legend svg{width:16px;height:16px}
+.uxpm .def{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-2)}
+/* 2 원문 */
+.uxpm .quote{margin:0;padding:16px;border-left:4px solid var(--accent);background:var(--surface);border-radius:4px 14px 14px 4px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.uxpm .quote p{margin:0;font-size:18px;line-height:1.7;font-weight:500}
+.uxpm .quote cite{display:block;margin-top:10px;font-style:normal;font-size:14px;color:var(--ink-3)}
+.uxpm .stack{display:flex;flex-direction:column;gap:8px}
+/* 3 AI 질문 */
+.uxpm .ans{font-size:16px;line-height:1.7;color:var(--ink)}
+.uxpm .src{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.uxpm .src li{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:15px}
+.uxpm .src li .n{width:24px;height:24px;border-radius:50%;background:var(--surface-2);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.uxpm .src li small{display:block;font-size:13px;color:var(--ink-3)}
+.uxpm .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--surface-2);border-radius:14px}
+.uxpm .seg button{min-height:48px;border:0;border-radius:11px;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.uxpm .seg button[aria-checked="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(35,33,31,.14)}
+.uxpm .seg button[aria-checked="true"] .dot{background:var(--ok)}
+.uxpm .seg .dot{width:10px;height:10px;border-radius:50%;border:2px solid currentColor}
+.uxpm .seg button[aria-checked="true"] .dot{border-color:var(--ok)}
+/* 4 검색 */
+.uxpm label.fl{font-size:14px;font-weight:600;color:var(--ink-2)}
+.uxpm .field{display:flex;align-items:center;gap:4px;height:52px;padding:0 4px 0 12px;background:var(--surface);border:1.5px solid var(--ink-2);border-radius:14px;margin-top:6px}
+.uxpm .field input{flex:1;border:0;background:none;font:inherit;font-size:17px;color:var(--ink);min-width:0;height:44px}
+.uxpm .empty{text-align:center;padding:20px 8px 4px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.uxpm .empty .em{width:56px;height:56px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--ink-2)}
+.uxpm .empty h6{margin:0;font-size:18px;font-weight:700}
+.uxpm .empty p{margin:0;font-size:15px;color:var(--ink-2)}
+.uxpm .tips{margin:4px 0 0;padding:0;list-style:none;text-align:left;font-size:14px;color:var(--ink-2);display:flex;flex-direction:column;gap:4px}
+.uxpm .tips li::before{content:"·  ";font-weight:700}
+.uxpm .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.uxpm .chips button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font:inherit;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}
+.uxpm .anno{border:1.5px dashed #b9b2a9;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.uxpm .anno>.eyebrow{display:flex;align-items:center;gap:6px}
+.uxpm .res h6{margin:0;font-size:16px;font-weight:700}
+.uxpm .res p{margin:6px 0 0;font-size:15px;line-height:1.65;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.uxpm .res .meta{margin-top:8px;font-size:13px;color:var(--ink-3);display:flex;gap:8px;flex-wrap:wrap}
+/* 5 오늘의 실천 */
+.uxpm .task{display:flex;gap:12px;align-items:center;min-height:76px}
+.uxpm .task .tx{flex:1;min-width:0}
+.uxpm .task .tx b{display:block;font-size:16px;font-weight:700;line-height:1.4}
+.uxpm .task .tx span{font-size:14px;color:var(--ink-3)}
+.uxpm .thumb{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.uxpm .thumb.a{background:var(--accent-soft);color:var(--accent)}
+.uxpm .thumb.g{background:var(--ok-soft);color:var(--ok)}
+.uxpm .thumb.p{background:var(--surface-2);color:var(--ink-3)}
+.uxpm .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
+.uxpm .steps i{height:6px;border-radius:3px;background:var(--ok)}
+.uxpm .card.done{border-color:#b9d9c5}
+.uxpm .card.soon{background:var(--surface-2);border-style:dashed;border-color:#cfc9c0}
+.uxpm .card.soon .tx b{color:var(--ink-2)}
+.uxpm .sync{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--ok);font-weight:600}
+.uxpm .sec-t{font-size:18px;font-weight:700;margin:4px 0 0;display:flex;justify-content:space-between;align-items:baseline}
+.uxpm .sec-t small{font-size:14px;color:var(--ink-3);font-weight:600}
+.uxpm .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style><style>
+.uxc{--paper:#fbfaf8;--surface:#fff;--surface-2:#f1efea;--ink:#23211f;--ink-2:#5a5652;--ink-3:#6f6a65;--line:#e5e1da;--accent:#c24721;--accent-soft:#fbe9e1;--ok:#2f7a4f;--ok-soft:#e4f1e8;--gold:#b8860b;--gold-soft:#fbf3dc;
+  font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;color:var(--ink);display:flex;flex-direction:column;gap:48px;word-break:keep-all;overflow-wrap:break-word}
+.uxc *{box-sizing:border-box}
+.uxc .prop{display:flex;flex-direction:column;gap:12px}
+.uxc .prop>h4{margin:0;font-size:18px;font-weight:700;line-height:1.4}
+.uxc .prop>.why{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.uxc .changes{margin:0;padding-left:20px;font-size:14px;line-height:1.6;color:var(--ink-2)}
+/* 폰 공통: 앱바 56 · 탭 60 · 여백 16 · 글자 13/15/17/22 */
+.uxc .phone{width:360px;max-width:100%;max-height:720px;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:28px;box-shadow:0 8px 24px rgba(35,33,31,.08);display:flex;flex-direction:column;font-size:15px;line-height:1.55}
+.uxc .bar{display:flex;align-items:center;height:56px;padding:0 6px;border-bottom:1px solid var(--line)}
+.uxc .bar h5{margin:0 0 0 10px;flex:1;font-size:17px;font-weight:700}
+.uxc .bar .ib+h5{margin-left:0}
+.uxc .ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--ink);border-radius:12px;padding:0;cursor:pointer}
+.uxc .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.uxc .ico.s{width:18px;height:18px}
+.uxc button:focus-visible,.uxc a:focus-visible,.uxc input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.uxc .body{padding:20px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.uxc .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface);height:60px;margin-top:auto}
+.uxc .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--ink-3);text-decoration:none;white-space:nowrap;min-height:44px}
+.uxc .tabs a[aria-current]{color:var(--accent);font-weight:700}
+.uxc .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.uxc .t22{margin:0;font-size:22px;font-weight:800;line-height:1.35}
+.uxc .t17{margin:0;font-size:17px;font-weight:700;line-height:1.45}
+.uxc .t15{margin:0;font-size:15px;color:var(--ink-2)}
+.uxc .t13{margin:0;font-size:13px;color:var(--ink-3)}
+.uxc .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;padding:0 16px;border-radius:14px;border:0;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.uxc .btn.pri{background:var(--accent);color:#fff}
+.uxc .btn.txt{background:none;color:var(--ink-2);min-height:44px;font-weight:600}
+.uxc .link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--accent);cursor:pointer}
+.uxc .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 1 이번 주 */
+.uxc .days{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr)}
+.uxc .days li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:12px;font-size:13px;color:var(--ink-3)}
+.uxc .days li.today{background:var(--gold-soft);color:var(--ink);font-weight:700}
+.uxc .days svg{width:28px;height:28px}
+.uxc .on{fill:var(--gold);stroke:var(--gold);stroke-width:1.5}
+.uxc .off{fill:none;stroke:#b3ada6;stroke-width:1.5}
+/* 2 원문 */
+.uxc .quote{margin:0;padding:16px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:4px 16px 16px 4px}
+.uxc .quote p{margin:0;font-size:17px;line-height:1.7;font-weight:500}
+.uxc .quote cite{display:block;margin-top:8px;font-style:normal;font-size:13px;color:var(--ink-3)}
+.uxc .lockh{display:flex;gap:8px;align-items:center}
+/* 3 AI 질문 */
+.uxc .src{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.uxc .src li{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:15px;font-weight:600}
+.uxc .src li small{margin-left:auto;font-size:13px;font-weight:400;color:var(--ink-3);white-space:nowrap}
+.uxc .src .n{width:24px;height:24px;border-radius:50%;background:var(--surface-2);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.uxc .state{display:flex;align-items:center;gap:12px}
+.uxc .state .ic{width:40px;height:40px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.uxc .state .tx{flex:1;min-width:0}
+/* 4 검색 */
+.uxc .field{display:flex;align-items:center;gap:4px;height:52px;padding:0 4px 0 12px;background:var(--surface);border:1.5px solid var(--ink-2);border-radius:14px}
+.uxc .field input{flex:1;min-width:0;height:44px;border:0;background:none;font:inherit;font-size:17px;color:var(--ink)}
+.uxc .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:28px 8px 8px}
+.uxc .empty .em{width:56px;height:56px;border-radius:50%;background:var(--surface-2);color:var(--ink-2);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+/* 5 오늘의 실천 */
+.uxc .done-h{display:flex;align-items:center;gap:10px}
+.uxc .done-h .ck{width:32px;height:32px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.uxc .tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.uxc .task{display:flex;align-items:center;gap:12px;min-height:72px}
+.uxc .task .tx{flex:1;min-width:0}
+.uxc .tag{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;flex:none}
+.uxc .tag.ok{background:var(--ok-soft);color:var(--ok)}
+.uxc .soon{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;color:var(--ink-3)}
+.uxc .soon .tx{flex:1}
+.uxc .soon b{font-size:15px;color:var(--ink-2);font-weight:600}
+</style><style>
+.uxe{--paper:#fbfaf8;--surface:#fff;--surface-2:#f1efea;--ink:#23211f;--ink-2:#5a5652;--ink-3:#6f6a65;--line:#e5e1da;--accent:#c24721;--accent-soft:#fbe9e1;--ok:#2f7a4f;--ok-soft:#e4f1e8;--gold:#b8860b;--gold-soft:#fbf3dc;
+  font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;color:var(--ink);display:flex;flex-direction:column;gap:48px;word-break:keep-all;overflow-wrap:break-word}
+.uxe *{box-sizing:border-box}
+.uxe .prop{display:flex;flex-direction:column;gap:12px}
+.uxe .prop>h4{margin:0;font-size:18px;font-weight:700;line-height:1.4}
+.uxe .prop>.why{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.uxe .changes{margin:0;padding-left:20px;font-size:14px;line-height:1.6;color:var(--ink-2)}
+/* 폰 공통: 앱바 56 · 탭 60 · 여백 16 · 글자 13/15/17/22 */
+.uxe .phone{width:360px;max-width:100%;max-height:720px;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:28px;box-shadow:0 8px 24px rgba(35,33,31,.08);display:flex;flex-direction:column;font-size:15px;line-height:1.55}
+.uxe .bar{display:flex;align-items:center;height:56px;padding:0 6px;border-bottom:1px solid var(--line)}
+.uxe .bar h5{margin:0 0 0 10px;flex:1;font-size:17px;font-weight:700}
+.uxe .bar .ib+h5{margin-left:0}
+.uxe .ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--ink);border-radius:12px;padding:0;cursor:pointer}
+.uxe .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.uxe .ico.s{width:18px;height:18px}
+.uxe button:focus-visible,.uxe a:focus-visible,.uxe input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.uxe .body{padding:20px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.uxe .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface);height:60px;margin-top:auto}
+.uxe .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--ink-3);text-decoration:none;white-space:nowrap;min-height:44px}
+.uxe .tabs a[aria-current]{color:var(--accent);font-weight:700}
+.uxe .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.uxe .t22{margin:0;font-size:22px;font-weight:800;line-height:1.35}
+.uxe .t17{margin:0;font-size:17px;font-weight:700;line-height:1.45}
+.uxe .t15{margin:0;font-size:15px;color:var(--ink-2)}
+.uxe .t13{margin:0;font-size:13px;color:var(--ink-3)}
+.uxe .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;padding:0 16px;border-radius:14px;border:0;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.uxe .btn.pri{background:var(--accent);color:#fff}
+.uxe .btn.txt{background:none;color:var(--ink-2);min-height:44px;font-weight:600}
+.uxe .link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--accent);cursor:pointer}
+.uxe .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 1 이번 주 */
+.uxe .days{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr)}
+.uxe .days li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:12px;font-size:13px;color:var(--ink-3)}
+.uxe .days li.today{background:var(--surface-2);color:var(--ink);font-weight:700}
+.uxe .days svg{width:28px;height:28px}
+.uxe .on{fill:var(--gold);stroke:var(--gold);stroke-width:1.5}
+.uxe .off{fill:none;stroke:var(--ink-3);stroke-width:1.5}
+/* 2 원문 */
+.uxe .quote{margin:0;padding:16px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:4px 16px 16px 4px}
+.uxe .quote p{margin:0;font-size:15px;line-height:1.7;font-weight:500}
+.uxe .quote cite{display:block;margin-top:8px;font-style:normal;font-size:13px;color:var(--ink-3)}
+.uxe .lockh{display:flex;gap:8px;align-items:center}
+/* 3 AI 질문 */
+.uxe .src{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;margin-top:4px;padding:0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
+.uxe .src small{font-size:13px;font-weight:400;color:var(--ink-3)}
+.uxe .src .ico{margin-left:auto;color:var(--ink-3)}
+/* 4 검색 */
+.uxe .field{display:flex;align-items:center;gap:4px;height:52px;padding:0 4px 0 12px;background:var(--surface);border:1.5px solid var(--ink-2);border-radius:14px}
+.uxe .field input{flex:1;min-width:0;height:44px;border:0;background:none;font:inherit;font-size:17px;color:var(--ink)}
+.uxe .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:28px 8px 8px}
+.uxe .empty .em{width:56px;height:56px;border-radius:50%;background:var(--surface-2);color:var(--ink-2);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+/* 5 오늘의 실천 */
+.uxe .tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.uxe .task{display:flex;align-items:center;gap:12px;min-height:72px}
+.uxe .task .tx{flex:1;min-width:0}
+.uxe .tag{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;flex:none}
+.uxe .tag.ok{background:var(--ok-soft);color:var(--ok)}
+.uxe .soon{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;color:var(--ink-3)}
+.uxe .soon .tx{flex:1}
+.uxe .soon b{font-size:15px;color:var(--ink-2);font-weight:600}
+</style><style>
+.uxg{--paper:#fbfaf8;--surface:#fff;--surface-2:#f1efea;--ink:#23211f;--ink-2:#5a5652;--ink-3:#6f6a65;--line:#e5e1da;--accent:#c24721;--accent-soft:#fbe9e1;--ok:#2f7a4f;--ok-soft:#e4f1e8;--gold:#b8860b;--gold-soft:#fbf3dc;
+  font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;color:var(--ink);display:flex;flex-direction:column;gap:48px;word-break:keep-all;overflow-wrap:break-word}
+.uxg *{box-sizing:border-box}
+.uxg .prop{display:flex;flex-direction:column;gap:12px}
+.uxg .prop>h4{margin:0;font-size:18px;font-weight:700;line-height:1.4}
+.uxg .prop>.why{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.uxg .changes{margin:0;padding-left:20px;font-size:14px;line-height:1.6;color:var(--ink-2)}
+/* 폰 공통: 앱바 56 · 탭 60 · 여백 16 · 글자 13/15/17/22 */
+.uxg .phone{width:360px;max-width:100%;max-height:720px;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:28px;box-shadow:0 8px 24px rgba(35,33,31,.08);display:flex;flex-direction:column;font-size:15px;line-height:1.55}
+.uxg .bar{display:flex;align-items:center;height:56px;padding:0 6px;border-bottom:1px solid var(--line)}
+.uxg .bar h5{margin:0 0 0 10px;flex:1;font-size:17px;font-weight:700}
+.uxg .bar .ib+h5{margin-left:0}
+.uxg .ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--ink);border-radius:12px;padding:0;cursor:pointer}
+.uxg .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.uxg .ico.s{width:18px;height:18px}
+.uxg button:focus-visible,.uxg a:focus-visible,.uxg input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.uxg .body{padding:20px 16px 24px;display:flex;flex-direction:column;gap:16px}
+.uxg .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface);height:60px;margin-top:auto}
+.uxg .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--ink-3);text-decoration:none;white-space:nowrap;min-height:44px}
+.uxg .tabs a[aria-current]{color:var(--accent);font-weight:700}
+.uxg .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.uxg .t22{margin:0;font-size:22px;font-weight:800;line-height:1.35}
+.uxg .t17{margin:0;font-size:17px;font-weight:700;line-height:1.45}
+.uxg .t15{margin:0;font-size:15px;color:var(--ink-2)}
+.uxg .t13{margin:0;font-size:13px;color:var(--ink-3)}
+.uxg .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;padding:0 16px;border-radius:14px;border:0;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.uxg .btn.pri{background:var(--accent);color:#fff}
+.uxg .btn.out{width:auto;background:var(--surface);color:var(--ink);border:1.5px solid var(--ink-3)}
+.uxg .btn.txt{background:none;color:var(--ink-2);min-height:44px;font-weight:600}
+.uxg .link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--accent);cursor:pointer}
+.uxg .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 1 이번 주 */
+.uxg .days{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr)}
+.uxg .days li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-radius:12px;font-size:13px;color:var(--ink-3)}
+.uxg .days li.today{color:var(--ink);font-weight:700}
+.uxg .days li.fut{color:#8f8983}
+.uxg .fut-s{fill:none;stroke:#d6d1ca;stroke-width:1.5;stroke-dasharray:2.5 2}
+.uxg .days svg{width:28px;height:28px}
+.uxg .on{fill:var(--gold);stroke:var(--gold);stroke-width:1.5}
+.uxg .off{fill:none;stroke:var(--ink-3);stroke-width:1.5}
+/* 2 원문 */
+.uxg .quote{margin:0;padding:16px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:4px 16px 16px 4px}
+.uxg .quote p{margin:0;font-size:15px;line-height:1.7;font-weight:500}
+.uxg .quote cite{display:block;margin-top:8px;font-style:normal;font-size:13px;color:var(--ink-3)}
+.uxg .lockh{display:flex;gap:8px;align-items:center}
+/* 3 AI 질문 */
+.uxg .src{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;margin-top:4px;padding:0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:none;font:inherit;font-size:15px;font-weight:600;color:var(--ink);text-align:left;cursor:pointer}
+.uxg .pub{display:flex;align-items:center;gap:8px;padding:12px;background:var(--surface-2);border-radius:12px}
+.uxg .pub>div{flex:1;min-width:0}
+.uxg .src small{font-size:13px;font-weight:400;color:var(--ink-3)}
+.uxg .src .ico{margin-left:auto;color:var(--ink-3)}
+/* 4 검색 */
+.uxg .field{display:flex;align-items:center;gap:4px;height:52px;padding:0 4px 0 12px;background:var(--surface);border:1.5px solid var(--ink-2);border-radius:14px}
+.uxg .field input{flex:1;min-width:0;height:44px;border:0;background:none;font:inherit;font-size:17px;color:var(--ink)}
+.uxg .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:28px 8px 8px}
+.uxg .empty .em{width:56px;height:56px;border-radius:50%;background:var(--surface-2);color:var(--ink-2);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+/* 5 오늘의 실천 */
+.uxg .tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.uxg .task{display:flex;align-items:center;gap:12px;min-height:72px}
+.uxg .task .tx{flex:1;min-width:0}
+.uxg .tag{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;flex:none}
+.uxg .tag.ok{background:var(--ok-soft);color:var(--ok)}
+.uxg .soon{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;color:var(--ink-3)}
+.uxg .soon .tx{flex:1}
+.uxg .soon b{font-size:15px;color:var(--ink-2);font-weight:600}
+</style><style>
+/* taste-skill 시안. 디자인 읽기: 매일 말씀 읽는 한국어 PWA, 60대 포함 독자, 종이·책·아침 햇살의 조용한 지면 언어.
+   다이얼: VARIANCE 4 / MOTION 2 / DENSITY 3. 모양 규칙: 카드·지면 14px, 버튼·칩 전부 알약, 휴대폰 틀 28px. */
+.taste{--paper:#fbfaf8;--surface:#ffffff;--surface-2:#f1efea;--ink:#23211f;--ink-2:#5a5652;--ink-3:#6f6a65;--line:#e5e1da;--accent:#c24721;--accent-soft:#fbe9e1;--accent-strong:#a03a1a;--ok:#2f7a4f;--ok-soft:#e4f1e8;--gold:#b8860b;
+  font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;color:var(--ink);display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:40px 32px;align-items:start;word-break:keep-all}
+.taste *{box-sizing:border-box;margin:0;padding:0}
+.taste .prop{display:flex;flex-direction:column;gap:14px;min-width:0}
+.taste .prop>h4{font-size:19px;font-weight:700;letter-spacing:-0.02em;line-height:1.35}
+.taste .prop>.why{font-size:14px;line-height:1.6;color:var(--ink-2);max-width:60ch}
+.taste .changes{list-style:none;display:grid;gap:8px;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.taste .changes li{padding-left:16px;position:relative}
+.taste .changes li::before{content:"";position:absolute;left:0;top:0.7em;width:8px;height:1px;background:var(--ink-3)}
+
+/* 휴대폰 틀 */
+.taste .phone{width:360px;max-width:100%;max-height:720px;overflow:hidden;border-radius:28px;border:1px solid var(--line);background:var(--paper);display:flex;flex-direction:column;box-shadow:0 18px 40px -24px rgba(90,70,50,.28)}
+.taste .bar{display:flex;align-items:center;gap:4px;height:56px;padding:0 8px 0 12px;flex:none}
+.taste .bar h3{font-size:19px;font-weight:700;letter-spacing:-0.02em;flex:1;padding-left:8px}
+.taste .ibtn{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--ink);border-radius:999px;font:inherit}
+.taste .ibtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.taste .body{flex:1;padding:4px 20px 24px;display:flex;flex-direction:column}
+.taste .tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface);height:64px}
+.taste .tabs span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;color:var(--ink-3)}
+.taste .tabs span.on{color:var(--accent);font-weight:600}
+.taste .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* 공통 타이포·버튼 */
+.taste .meta{font-size:13px;color:var(--ink-3);line-height:1.5}
+.taste .lede{font-size:15px;line-height:1.65;color:var(--ink-2)}
+.taste .btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:0;font:inherit;font-size:16px;font-weight:600;white-space:nowrap;transition:transform .15s ease}
+.taste .btn:active{transform:scale(.98)}
+.taste .btn.primary{background:var(--accent);color:#fff}
+.taste .btn.quiet{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+.taste .btn.line{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.taste .chip{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:15px;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.taste .btn{transition:none}}
+
+/* 1. 이번 주 */
+.taste .dawn{position:relative;padding:8px 20px 28px;background:radial-gradient(120% 90% at 100% 0%,var(--accent-soft) 0%,rgba(251,233,225,0) 58%),var(--paper)}
+.taste .dawn .date{font-size:14px;color:var(--ink-2)}
+.taste .dawn h2{margin-top:8px;font-size:24px;line-height:1.35;font-weight:700;letter-spacing:-0.03em}
+.taste .week{margin:0 20px;padding:22px 18px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;transform:translateY(-12px)}
+.taste .week .count{display:flex;align-items:baseline;gap:8px}
+.taste .week .count b{font-size:52px;font-weight:700;line-height:1;letter-spacing:-0.04em;font-variant-numeric:tabular-nums}
+.taste .week .count span{font-size:17px;font-weight:600}
+.taste .week .def{margin-top:8px;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.taste .days{margin-top:18px;display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line);padding-top:14px}
+.taste .day{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:64px;font-size:14px;color:var(--ink-2)}
+.taste .day svg{width:26px;height:26px}
+.taste .day .miss{fill:none;stroke:var(--ink-3);stroke-width:1.3}
+.taste .day .lit{fill:var(--gold);stroke:var(--gold);stroke-width:1.3}
+.taste .day.future{color:var(--ink-3)}
+.taste .day.future i{width:26px;height:26px;display:block}
+.taste .day.today{color:var(--ink);font-weight:700}
+.taste .day.today em{font-style:normal;font-size:13px;color:var(--gold);font-weight:700;margin-top:-2px}
+.taste .week .foot{margin-top:6px;font-size:13px;color:var(--ink-3)}
+.taste .peek{padding:6px 20px 18px}
+.taste .peek p{font-size:17px;font-weight:700}
+
+/* 2. 원문 */
+.taste .slip{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:26px 22px 20px;position:relative}
+.taste .slip::before{content:"";position:absolute;left:22px;right:22px;top:0;height:3px;background:var(--gold);opacity:.55;border-radius:0 0 3px 3px}
+.taste .slip blockquote{font-size:20px;line-height:1.75;font-weight:500;letter-spacing:-0.02em}
+.taste .slip cite{display:block;margin-top:14px;font-style:normal;font-size:14px;color:var(--ink-2)}
+.taste .reason{margin-top:28px}
+.taste .reason h5{font-size:17px;font-weight:700;line-height:1.4}
+.taste .reason p{margin-top:6px}
+.taste .acts{margin-top:auto;padding-top:28px;display:grid;gap:6px}
+
+/* 3. AI 질문 */
+.taste .q{align-self:flex-end;max-width:82%;background:var(--surface-2);padding:12px 16px;border-radius:14px;font-size:15px;line-height:1.55}
+.taste .a{margin-top:16px;font-size:16px;line-height:1.75}
+.taste .a sup{font-size:12px;color:var(--accent-strong);font-weight:700;padding:0 1px}
+.taste .src{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+.taste .src h5{font-size:15px;font-weight:700}
+.taste .src ol{list-style:none;margin-top:8px;display:grid}
+.taste .src li{display:flex;gap:12px;align-items:baseline;min-height:44px;padding-top:10px;font-size:15px}
+.taste .src li b{font-size:13px;color:var(--accent-strong);width:14px;flex:none}
+.taste .src li span{flex:1}
+.taste .src li small{font-size:13px;color:var(--ink-3)}
+.taste .src .note{margin-top:6px}
+.taste .share{margin-top:18px;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.taste .share div{flex:1}
+.taste .share strong{display:block;font-size:15px;font-weight:700}
+.taste .share p{margin-top:3px;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.taste .toggle{flex:none;width:52px;height:44px;display:grid;place-items:center;border:0;background:none}
+.taste .toggle i{display:block;width:48px;height:28px;border-radius:999px;background:var(--accent);position:relative}
+.taste .toggle i::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:999px;background:#fff}
+.taste .again{margin-top:14px;align-self:flex-start}
+
+/* 4. 검색 */
+.taste .field{display:flex;align-items:center;gap:4px;height:52px;padding:0 4px 0 16px;border:1.5px solid var(--ink);border-radius:999px;background:var(--surface)}
+.taste .field span{flex:1;font-size:17px}
+.taste .empty{margin-top:32px}
+.taste .empty h5{font-size:20px;line-height:1.4;font-weight:700;letter-spacing:-0.02em}
+.taste .empty p{margin-top:8px}
+.taste .chips{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.taste .recent{margin-top:32px}
+.taste .recent h6{font-size:15px;font-weight:700}
+.taste .hit{margin-top:12px;padding:16px 0 4px;border-top:1px solid var(--line)}
+.taste .hit p{font-size:16px;line-height:1.7}
+.taste .hit .meta{margin-top:8px}
+.taste .hit strong{font-weight:700;color:var(--ink)}
+
+/* 5. 오늘의 실천 */
+.taste .sec{display:flex;align-items:baseline;justify-content:space-between;margin-top:8px}
+.taste .sec h5{font-size:19px;font-weight:700;letter-spacing:-0.02em}
+.taste .sec span{font-size:14px;color:var(--ok);font-weight:600}
+.taste .ledger{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.taste .step{color:inherit;text-decoration:none;display:flex;gap:14px;align-items:center;padding:18px 16px;min-height:76px}
+.taste .step+.step{border-top:1px solid var(--line)}
+.taste .step div{flex:1}
+.taste .step small{display:block;font-size:13px;color:var(--ink-3)}
+.taste .step strong{display:block;margin-top:2px;font-size:17px;font-weight:700;letter-spacing:-0.02em}
+.taste .step p{margin-top:4px;font-size:14px;color:var(--ok);font-weight:600}
+.taste .done{flex:none;width:32px;height:32px;border-radius:999px;background:var(--ok);display:grid;place-items:center}
+.taste .done svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.taste .soon{margin-top:16px;padding:0 4px;font-size:14px;line-height:1.6;color:var(--ink-3)}
+.taste .soon b{color:var(--ink-2);font-weight:600}
+.taste .next{margin-top:28px;font-size:19px;font-weight:700}
+</style><style>
+/* taste-skill After D. 디자인 읽기: 매일 말씀 읽는 한국어 PWA, 60대 포함 독자, 종이 지면의 조용한 언어.
+   다이얼: VARIANCE 3 / MOTION 1 / DENSITY 2. 글자 단계 13/15/17/22, 좌우 여백 16px, 앱바 56px, 탭 64px.
+   모양 규칙: 묶음 12px, 버튼·칩 알약, 휴대폰 틀 28px. 주황 채움 버튼은 화면당 최대 1개. */
+.tsd{--paper:#fbfaf8;--surface:#fff;--surface-2:#f1efea;--ink:#23211f;--ink-2:#5a5652;--ink-3:#6f6a65;--line:#e5e1da;--accent:#c24721;--accent-strong:#a03a1a;--ok:#2f7a4f;--gold:#b8860b;
+  font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;color:var(--ink);display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:40px 32px;align-items:start;word-break:keep-all;overflow-wrap:break-word}
+.tsd *{box-sizing:border-box;margin:0;padding:0}
+.tsd .prop{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tsd .prop>h4{font-size:19px;font-weight:700;letter-spacing:-0.02em;line-height:1.35}
+.tsd .prop>.why{font-size:14px;line-height:1.6;color:var(--ink-2)}
+.tsd .changes{list-style:none;display:grid;gap:6px;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.tsd .changes li{padding-left:14px;position:relative}
+.tsd .changes li::before{content:"";position:absolute;left:0;top:.7em;width:7px;height:1px;background:var(--ink-3)}
+
+/* 휴대폰 틀: 다섯 화면 같은 높이·앱바·탭 */
+.tsd .phone{width:360px;max-width:100%;height:640px;overflow:hidden;border-radius:28px;border:1px solid var(--line);background:var(--paper);display:flex;flex-direction:column}
+.tsd .bar{display:flex;align-items:center;height:56px;padding:0 4px;flex:none}
+.tsd .bar h3{font-size:17px;font-weight:700;flex:1;padding-left:12px}
+.tsd .bar .ibtn+h3{padding-left:0}
+.tsd .ibtn{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--ink);border-radius:999px}
+.tsd .ibtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tsd .body{flex:1;min-height:0;padding:8px 16px 20px;display:flex;flex-direction:column}
+.tsd .tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface);height:64px}
+.tsd .tabs span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;color:var(--ink-3);white-space:nowrap}
+.tsd .tabs span.on{color:var(--accent);font-weight:600}
+.tsd .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* 공통 글자·버튼 */
+.tsd .t13{font-size:13px;line-height:1.5;color:var(--ink-3)}
+.tsd .t15{font-size:15px;line-height:1.65;color:var(--ink-2)}
+.tsd .t22{font-size:22px;line-height:1.35;font-weight:700;letter-spacing:-0.02em}
+.tsd .btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:0;font:inherit;font-size:17px;font-weight:600;white-space:nowrap}
+.tsd .btn.primary{background:var(--accent);color:#fff}
+.tsd .btn.text{min-height:44px;background:none;color:var(--ink-2);font-size:15px;font-weight:500}
+.tsd .push{margin-top:auto}
+
+/* 1. 이번 주 */
+.tsd .hello{padding:4px 0 20px}
+.tsd .hello .t22{margin-top:4px}
+.tsd .week{padding:20px 16px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.tsd .week .label{font-size:15px;font-weight:600;color:var(--ink-2)}
+.tsd .week .streak{margin-top:4px;font-size:22px;font-weight:700;letter-spacing:-0.02em;white-space:nowrap}
+.tsd .week .streak b{font-size:30px;color:var(--gold);font-variant-numeric:tabular-nums}
+.tsd .days{margin-top:16px;display:grid;grid-template-columns:repeat(7,1fr)}
+.tsd .day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--ink-3)}
+.tsd .day svg{width:26px;height:26px}
+.tsd .day .miss{fill:none;stroke:#b5aea6;stroke-width:1.3}
+.tsd .day .lit{fill:var(--gold);stroke:var(--gold);stroke-width:1.3}
+.tsd .day i{display:block;width:26px;height:26px}
+.tsd .day.today{color:var(--ink);font-weight:700}
+.tsd .week .t13{margin-top:14px}
+.tsd .next{margin-top:24px;font-size:17px;font-weight:700}
+
+/* 2. 원문 */
+.tsd .slip{margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 18px}
+.tsd .slip blockquote{font-size:22px;line-height:1.6;font-weight:600;letter-spacing:-0.02em}
+.tsd .slip cite{display:block;margin-top:12px;font-style:normal;font-size:15px;color:var(--ink-2)}
+.tsd .why2{margin-top:20px}
+.tsd .acts{display:grid;gap:4px}
+
+/* 3. AI 질문 */
+.tsd .q{align-self:flex-end;max-width:84%;background:var(--surface-2);padding:12px 16px;border-radius:12px;font-size:15px;line-height:1.55}
+.tsd .a{margin-top:16px;font-size:17px;line-height:1.7}
+.tsd .a sup{font-size:13px;color:var(--accent-strong);font-weight:700}
+.tsd .src{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline;font-size:15px}
+.tsd .src b{font-size:13px;color:var(--accent-strong)}
+.tsd .src span{flex:1}
+.tsd .state{display:flex;align-items:center;gap:12px;padding:16px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.tsd .state div{flex:1}
+.tsd .state strong{display:block;font-size:17px;font-weight:700}
+.tsd .state p{margin-top:2px}
+.tsd .toggle{flex:none;width:56px;height:44px;display:grid;place-items:center;border:0;background:none}
+.tsd .toggle i{display:block;width:48px;height:28px;border-radius:999px;background:var(--accent);position:relative}
+.tsd .toggle i::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:999px;background:#fff}
+.tsd .stwrap{margin-top:24px}
+.tsd .again{margin-top:8px;align-self:flex-start;padding:0 8px}
+
+/* 4. 검색 */
+.tsd .field{display:flex;align-items:center;height:52px;padding:0 4px 0 16px;border:1.5px solid var(--ink);border-radius:999px;background:var(--surface)}
+.tsd .field span{flex:1;font-size:17px}
+.tsd .empty{margin-top:40px}
+.tsd .empty .t15{margin-top:8px}
+.tsd .chips{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.tsd .chip{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:15px;color:var(--ink)}
+
+/* 5. 오늘의 실천 */
+.tsd .sec{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.tsd .sec h5{font-size:17px;font-weight:700}
+.tsd .sec span{font-size:15px;color:var(--ok);font-weight:700;white-space:nowrap}
+.tsd .ledger{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.tsd .step{display:flex;gap:12px;align-items:center;padding:16px;min-height:72px;color:inherit;text-decoration:none}
+.tsd .step+.step{border-top:1px solid var(--line)}
+.tsd .step div{flex:1;min-width:0}
+.tsd .step strong{display:block;margin-top:2px;font-size:17px;font-weight:700;letter-spacing:-0.02em}
+.tsd .done{flex:none;width:32px;height:32px;border-radius:999px;background:var(--ok);display:grid;place-items:center}
+.tsd .done svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tsd .soon{margin-top:12px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;min-height:52px;border-radius:12px;background:var(--surface-2);color:var(--ink-3);font-size:15px}
+.tsd .soon b{font-weight:600;color:var(--ink-2)}
+</style><style>
+/* taste-skill After F. 디자인 읽기: 매일 말씀 읽는 한국어 PWA, 60대 포함 독자, 종이 지면의 조용한 언어.
+   다이얼: VARIANCE 3 / MOTION 1 / DENSITY 2. 글자 단계 13/15/17/22, 좌우 여백 16px, 앱바 56px, 탭 64px.
+   모양 규칙: 묶음 12px, 버튼·칩 알약, 휴대폰 틀 28px. 주황 채움 버튼은 화면당 최대 1개. */
+.tsf{--paper:#fbfaf8;--surface:#fff;--surface-2:#f1efea;--ink:#23211f;--ink-2:#5a5652;--ink-3:#6f6a65;--line:#e5e1da;--accent:#c24721;--accent-strong:#a03a1a;--ok:#2f7a4f;--gold:#b8860b;
+  font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;color:var(--ink);display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:40px 32px;align-items:start;word-break:keep-all;overflow-wrap:break-word}
+.tsf *{box-sizing:border-box;margin:0;padding:0}
+.tsf .prop{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tsf .prop>h4{font-size:19px;font-weight:700;letter-spacing:-0.02em;line-height:1.35}
+.tsf .prop>.why{font-size:14px;line-height:1.6;color:var(--ink-2)}
+.tsf .changes{list-style:none;display:grid;gap:6px;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.tsf .changes li{padding-left:14px;position:relative}
+.tsf .changes li::before{content:"";position:absolute;left:0;top:.7em;width:7px;height:1px;background:var(--ink-3)}
+
+/* 휴대폰 틀: 다섯 화면 같은 높이·앱바·탭 */
+.tsf .phone{width:360px;max-width:100%;height:640px;overflow:hidden;border-radius:28px;border:1px solid var(--line);background:var(--paper);display:flex;flex-direction:column}
+.tsf .bar{display:flex;align-items:center;height:56px;padding:0 4px;flex:none}
+.tsf .bar h3{font-size:17px;font-weight:700;flex:1;padding-left:12px}
+.tsf .bar .ibtn+h3{padding-left:0}
+.tsf .ibtn{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--ink);border-radius:999px}
+.tsf .ibtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tsf .body{flex:1;min-height:0;padding:8px 16px 20px;display:flex;flex-direction:column}
+.tsf .tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface);height:64px}
+.tsf .tabs span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;color:var(--ink-3);white-space:nowrap}
+.tsf .tabs span.on{color:var(--accent);font-weight:600}
+.tsf .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* 공통 글자·버튼 */
+.tsf .t13{font-size:13px;line-height:1.5;color:var(--ink-3)}
+.tsf .t15{font-size:15px;line-height:1.65;color:var(--ink-2)}
+.tsf .t22{font-size:22px;line-height:1.35;font-weight:700;letter-spacing:-0.02em}
+.tsf .btn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:0;font:inherit;font-size:17px;font-weight:600;white-space:nowrap}
+.tsf .btn.primary{background:var(--accent);color:#fff}
+.tsf .btn.text{min-height:44px;background:none;color:var(--ink-2);font-size:15px;font-weight:500}
+.tsf .push{margin-top:auto}
+
+/* 1. 이번 주 */
+.tsf .hello{padding:4px 0 20px}
+.tsf .hello .t22{margin-top:4px}
+.tsf .week{padding-top:8px}
+.tsf .week .label{font-size:15px;font-weight:600;color:var(--ink-2)}
+.tsf .week .streak{margin-top:4px;font-size:22px;font-weight:700;letter-spacing:-0.02em;white-space:nowrap}
+.tsf .week .streak b{font-size:30px;color:var(--ink);font-variant-numeric:tabular-nums}
+.tsf .days{margin-top:20px;display:grid;grid-template-columns:repeat(7,1fr)}
+.tsf .day{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--ink-3)}
+.tsf .day svg{width:26px;height:26px}
+.tsf .day .miss{fill:none;stroke:#b5aea6;stroke-width:1.3}
+.tsf .day .lit{fill:var(--gold);stroke:var(--gold);stroke-width:1.3}
+.tsf .day i{display:block;width:26px;height:26px}
+.tsf .day.today{color:var(--ink);font-weight:700}
+
+/* 2. 원문 */
+.tsf .lead{margin-top:16px}
+.tsf .lead+.t15{margin-top:8px}
+.tsf .slip{margin-top:24px;padding-left:16px;border-left:3px solid var(--line)}
+.tsf .slip blockquote{font-size:17px;line-height:1.7;font-weight:500;color:var(--ink)}
+.tsf .slip cite{display:block;margin-top:8px;font-style:normal;font-size:13px;color:var(--ink-3)}
+.tsf .acts{margin-top:32px;display:grid;gap:4px}
+
+/* 3. AI 질문 */
+.tsf .q{align-self:flex-end;max-width:84%;background:var(--surface-2);padding:12px 16px;border-radius:12px;font-size:15px;line-height:1.55}
+.tsf .a{margin-top:16px;font-size:17px;line-height:1.7}
+.tsf .a sup{font-size:13px;color:var(--accent-strong);font-weight:700}
+.tsf .src{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline;font-size:15px}
+.tsf .src b{font-size:13px;color:var(--accent-strong)}
+.tsf .src span{flex:1}
+.tsf .state{display:flex;align-items:center;gap:12px;padding:16px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.tsf .state div{flex:1}
+.tsf .state strong{display:block;font-size:17px;font-weight:700}
+.tsf .state p{margin-top:2px}
+.tsf .toggle{flex:none;width:56px;height:44px;display:grid;place-items:center;border:0;background:none}
+.tsf .toggle i{display:block;width:48px;height:28px;border-radius:999px;background:var(--accent);position:relative}
+.tsf .toggle i::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:999px;background:#fff}
+.tsf .stwrap{margin-top:24px}
+.tsf .btn.line{background:none;color:var(--ink);border:1.5px solid var(--ink);font-size:15px;min-height:44px}
+.tsf .again{margin-top:16px;display:inline-flex}
+
+/* 4. 검색 */
+.tsf .field{display:flex;align-items:center;height:52px;padding:0 4px 0 16px;border:1.5px solid var(--ink);border-radius:999px;background:var(--surface)}
+.tsf .field span{flex:1;font-size:17px}
+.tsf .empty{margin-top:40px}
+.tsf .empty .t15{margin-top:8px}
+.tsf .empty .again{margin-top:24px}
+
+/* 5. 오늘의 실천 */
+.tsf .sec{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.tsf .sec h5{font-size:17px;font-weight:700}
+.tsf .sec span{font-size:15px;color:var(--ok);font-weight:700;white-space:nowrap}
+.tsf .ledger{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.tsf .step{display:flex;gap:12px;align-items:center;padding:16px;min-height:72px;color:inherit;text-decoration:none}
+.tsf .step+.step{border-top:1px solid var(--line)}
+.tsf .step div{flex:1;min-width:0}
+.tsf .step strong{display:block;margin-top:2px;font-size:17px;font-weight:700;letter-spacing:-0.02em}
+.tsf .done{flex:none;width:32px;height:32px;border-radius:999px;background:var(--ok);display:grid;place-items:center}
+.tsf .done svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tsf .soon{margin-top:12px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;min-height:56px;border-radius:12px;border:1px dashed var(--line);color:#a8a29b;font-size:17px;cursor:not-allowed}
+.tsf .soon b{font-weight:600}
+.tsf .badge{font-size:13px;font-weight:600;color:var(--ink-3);background:var(--surface-2);padding:4px 10px;border-radius:999px}
+</style>
+</head>
+<body><div class="page">
+<header>
+<h1>결함 5곳, 지금 화면 → 다듬은 시안</h1>
+<p class="lede">왼쪽이 지금 화면, 오른쪽 둘이 스킬별 최신 시안입니다. 시안마다 독립 평가자가 “3초 안에 읽히는가”를 포함한 100점 채점표로 매기고, 85점을 넘을 때까지 다시 고쳤습니다(최대 3회). 이전 회차는 각 결함 아래 접어 두었습니다.</p>
+<ul class="board"><li><span class="tag a">ui-ux-pro-max</span> A <b>75</b> → C <b>88</b> → E <b>88</b> → G <b>86</b></li><li><span class="tag b">taste-skill</span> B <b>76</b> → D <b>87</b> → F <b>89</b></li></ul>
+</header>
+<nav aria-label="결함 목록"><a href="#streak">1. 홈 · 이번 주 별</a><a href="#deadend">2. 원문 막다른 화면</a><a href="#ask">3. AI 질문 · 공개 상태와 출처</a><a href="#search">4. 말씀 검색</a><a href="#today">5. 홈 · 오늘의 실천</a></nav>
+<section class="area" id="streak"><div class="head"><span class="no">1</span><div><h2>홈 · 이번 주 별</h2><p>별은 금요일 하나인데 “연속 4일”.</p></div></div>
+<div class="cols"><div class="col before"><div class="tag">Before · 지금 화면</div><img src="before/b1.jpg" alt="홈 · 이번 주 별 현재 화면" loading="lazy"></div><div class="col"><div class="tag a">After G · ui-ux-pro-max<span class="sc">87점</span></div><div class="uxg"><article class="prop" data-area="1">
+  <h4>별 하나, 연속 1일</h4>
+  <p class="why">한 기록에서 별과 숫자를 함께 그려(color-not-only) 같은 사실만 말해요.</p>
+  <div class="phone">
+    <div class="bar">
+      <h5>오늘 훈독</h5>
+      <button class="ib" aria-label="검색"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="ib" aria-label="알림"><svg class="ico" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+      <button class="ib" aria-label="메뉴"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <p class="t13">2026. 12. 4. (금)</p>
+      <section class="card" aria-labelledby="uxg-wk">
+        <p class="t15" id="uxg-wk">연속 기록</p>
+        <p class="t22" style="margin-top:2px">1일</p>
+        <p class="t15">금요일 하루 읽었어요</p>
+        <ol class="days" aria-label="이번 주 요일별 기록">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>월<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>화<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>수<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>목<span class="sr">안 읽음</span></li>
+          <li class="today" aria-current="date"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>금<span class="sr">오늘, 읽음</span></li>
+          <li class="fut"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fut-s" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>토<span class="sr">아직 안 온 날</span></li>
+          <li class="fut"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fut-s" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>일<span class="sr">아직 안 온 날</span></li>
+        </ol>
+        <p class="t13" style="margin-top:12px">내일도 읽으면 연속 2일이 돼요</p>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>연속 4일 → 별 수와 같은 1일</li>
+    <li>지난 날과 아직 안 온 날을 별 모양으로 구분</li>
+    <li>하늘 배경·인사말 걷어내고 기록만</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After F · taste-skill<span class="sc">90점</span></div><div class="tsf"><article class="prop" data-area="1">
+  <h4>별 하나, 연속 1일</h4>
+  <p class="why">금색은 별에만 두고, 테두리 없이 여백으로 이번 주를 묶었어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <h3>오늘 훈독</h3>
+      <button class="ibtn" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+      <button class="ibtn" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <div class="hello">
+        <p class="t13">2026. 12. 4. (금)</p>
+        <p class="t22">밤이 깊을수록<br>새벽은 가까워요.</p>
+      </div>
+      <section class="week" aria-label="이번 주 훈독">
+        <p class="label">이번 주</p>
+        <p class="streak">연속 <b>1일</b> 훈독했어요</p>
+        <div class="days">
+          <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>월</div>
+          <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>화</div>
+          <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>수</div>
+          <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>목</div>
+          <div class="day today"><svg viewBox="0 0 24 24" aria-label="훈독함"><path class="lit" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>금</div>
+          <div class="day"><i></i>토</div>
+          <div class="day"><i></i>일</div>
+        </div>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>"연속 4일"을 별과 같은 "연속 1일"로</li>
+    <li>"1일"은 잉크색, 금색은 별에만</li>
+    <li>테두리 카드·설명 줄·빈 제목을 뺌</li>
+  </ul>
+</article></div></div></div>
+<details class="older"><summary>이전 회차 보기 (A·C·E·B·D)</summary><div class="cols"><div class="col"><div class="tag a">After A · ui-ux-pro-max<span class="sc">80점</span></div><div class="uxpm"><article class="prop" data-area="1">
+  <h4>별과 숫자가 같은 기록에서 나온다</h4>
+  <p class="why"><b>Accessibility · color-not-only</b>와 <b>Charts &amp; Data · direct-labeling / legend-visible</b>를 따랐습니다. 별 하나가 곧 숫자 1이 되도록 한 기록에서 뽑고, 별 색만으로 뜻을 전하지 않게 범례와 "연속" 정의를 바로 아래 붙였습니다.</p>
+  <div class="phone">
+    <div class="bar">
+      <h5>오늘 훈독</h5>
+      <button class="ib" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="ib" aria-label="알림"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+      <button class="ib" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <div>
+        <div class="eyebrow">2026. 12. 4. (금)</div>
+        <div style="font-size:22px;font-weight:800;line-height:1.35;margin-top:4px">밤이 깊을수록<br>새벽은 가까워요.</div>
+      </div>
+      <section class="card week" aria-labelledby="uxpm-wk">
+        <h6 id="uxpm-wk">이번 주 훈독</h6>
+        <div class="streak"><strong>1일</strong><span class="muted">연속 · 별 1개</span></div>
+        <ol class="days" aria-label="이번 주 요일별 훈독 기록">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>월<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>화<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>수<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>목<span class="sr">안 읽음</span></li>
+          <li class="today" aria-current="date"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>금<span class="sr">오늘, 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fut" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>토<span class="sr">아직</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fut" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>일<span class="sr">아직</span></li>
+        </ol>
+        <div class="legend" aria-hidden="true">
+          <span><svg viewBox="0 0 24 24"><path class="on" style="fill:var(--gold);stroke:var(--gold)" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>읽은 날</span>
+          <span><svg viewBox="0 0 24 24"><path style="fill:none;stroke:#a39d96;stroke-width:1.5;stroke-dasharray:3 2" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>못 읽은 날</span>
+          <span><svg viewBox="0 0 24 24"><path style="fill:none;stroke:#cfc9c0;stroke-width:1.5" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>남은 날</span>
+        </div>
+        <p class="def" style="margin-bottom:0"><b>연속</b>은 오늘까지 하루도 빠짐없이 훈독한 날 수예요. 내일도 읽으면 2일이 돼요.</p>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1 -3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>"연속 4일" → 큰 숫자 "1일" 옆에 "별 1개"를 같이 적어 별과 숫자가 한 기록에서 나옴 <code>consistency</code></li>
+    <li>못 읽은 날·남은 날을 점선/옅은 선으로 나누고 범례를 붙여 색만으로 구분하지 않음 <code>color-not-only</code></li>
+    <li>"연속"의 정의와 내일 어떻게 되는지를 한 줄로 설명 <code>input-helper-text</code></li>
+    <li>오늘 칸은 테두리+배경, 읽기 프로그램에는 "오늘, 읽음"으로 읽힘 <code>voiceover-sr</code></li>
+  </ul>
+</article></div></div><div class="col"><div class="tag a">After C · ui-ux-pro-max<span class="sc">88점</span></div><div class="uxc"><article class="prop" data-area="1">
+  <h4>별 하나, 연속 1일</h4>
+  <p class="why">한 기록에서 별과 숫자를 함께 그려(color-not-only) 같은 사실만 말해요.</p>
+  <div class="phone">
+    <div class="bar">
+      <h5>오늘 훈독</h5>
+      <button class="ib" aria-label="검색"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="ib" aria-label="알림"><svg class="ico" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+      <button class="ib" aria-label="메뉴"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <p class="t13">2026. 12. 4. (금)</p>
+      <section class="card" aria-labelledby="uxc-wk">
+        <p class="t15" id="uxc-wk">이번 주 훈독</p>
+        <p class="t22" style="margin-top:2px">연속 1일</p>
+        <p class="t15">금요일 하루 읽었어요</p>
+        <ol class="days" aria-label="이번 주 요일별 기록">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>월<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>화<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>수<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>목<span class="sr">안 읽음</span></li>
+          <li class="today" aria-current="date"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>금<span class="sr">오늘, 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>토<span class="sr">아직</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>일<span class="sr">아직</span></li>
+        </ol>
+        <p class="t13" style="margin-top:12px">내일도 읽으면 연속 2일이 돼요</p>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>연속 4일 → 별 수와 같은 연속 1일</li>
+    <li>범례·정의 문단 대신 한 줄 안내</li>
+    <li>하늘 배경·인사말 걷어내고 기록만</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag a">After E · ui-ux-pro-max<span class="sc">84점</span></div><div class="uxe"><article class="prop" data-area="1">
+  <h4>별 하나, 연속 1일</h4>
+  <p class="why">한 기록에서 별과 숫자를 함께 그려(color-not-only) 같은 사실만 말해요.</p>
+  <div class="phone">
+    <div class="bar">
+      <h5>오늘 훈독</h5>
+      <button class="ib" aria-label="검색"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="ib" aria-label="알림"><svg class="ico" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+      <button class="ib" aria-label="메뉴"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <p class="t13">2026. 12. 4. (금)</p>
+      <section class="card" aria-labelledby="uxe-wk">
+        <p class="t15" id="uxe-wk">이번 주 훈독</p>
+        <p class="t22" style="margin-top:2px">연속 1일</p>
+        <p class="t15">금요일 하루 읽었어요</p>
+        <ol class="days" aria-label="이번 주 요일별 기록">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>월<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>화<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>수<span class="sr">안 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>목<span class="sr">안 읽음</span></li>
+          <li class="today" aria-current="date"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>금<span class="sr">오늘, 읽음</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>토<span class="sr">아직</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>일<span class="sr">아직</span></li>
+        </ol>
+        <p class="t13" style="margin-top:12px">내일도 읽으면 연속 2일이 돼요</p>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>연속 4일 → 별 수와 같은 연속 1일</li>
+    <li>범례·정의 문단 대신 한 줄 안내</li>
+    <li>하늘 배경·인사말 걷어내고 기록만</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After B · taste-skill<span class="sc">78점</span></div><div class="taste"><article class="prop" data-area="1">
+  <h4>별 한 개, 숫자 하나</h4>
+  <p class="why">정보 덜어내기와 타이포 위계: 하늘·흩어진 별 장식을 걷어내고 숫자 하나를 크게 세워, 별과 같은 사실만 말하게 했어요. 아침 햇살은 모서리의 옅은 볕 한 줄로만 남겼습니다.</p>
+  <div class="phone">
+    <div class="dawn" style="padding:0"><div class="bar">
+      <h3>오늘 훈독</h3>
+      <button class="ibtn" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+      <button class="ibtn" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div style="padding:8px 20px 28px">
+      <p class="date">12월 4일 금요일</p>
+      <h2>밤이 깊을수록<br>새벽은 가까워요.</h2>
+    </div></div>
+    <section class="week" aria-label="이번 주 훈독">
+      <div class="count"><b>1</b><span>일째 이어 읽는 중</span></div>
+      <p class="def">하루도 거르지 않고 훈독한 날을 세요. 내일도 읽으면 2일이 돼요.</p>
+      <div class="days">
+        <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>월</div>
+        <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>화</div>
+        <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>수</div>
+        <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>목</div>
+        <div class="day today"><svg viewBox="0 0 24 24" aria-label="훈독함"><path class="lit" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>금<em>오늘</em></div>
+        <div class="day future"><i></i>토</div>
+        <div class="day future"><i></i>일</div>
+      </div>
+      <p class="foot">금색 별은 훈독한 날, 빈 별은 쉬어 간 날이에요.</p>
+    </section>
+    <div class="peek"><p>오늘의 책갈피</p></div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>"연속 4일"을 별 개수와 같은 계산의 "1일째"로 바꾸고 가장 큰 글자로 세웠어요.</li>
+    <li>숫자 바로 밑에 "연속"의 뜻(거르지 않고 훈독한 날)과 내일 바뀔 값을 한 줄로 적었어요.</li>
+    <li>흩어져 흔들리던 별을 요일 아래 한 줄로 정렬해 지난 날·오늘·남은 날을 구분했어요.</li>
+    <li>하늘 그림과 부엉이를 걷어내고 옅은 볕 한 줄만 남겨 숫자에 시선이 가게 했어요.</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After D · taste-skill<span class="sc">83점</span></div><div class="tsd"><article class="prop" data-area="1">
+  <h4>별 하나, 연속 1일</h4>
+  <p class="why">숫자와 별이 같은 사실을 말하게 하고 나머지 장식은 걷어냈어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <h3>오늘 훈독</h3>
+      <button class="ibtn" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+      <button class="ibtn" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <div class="hello">
+        <p class="t13">2026. 12. 4. (금)</p>
+        <p class="t22">밤이 깊을수록<br>새벽은 가까워요.</p>
+      </div>
+      <section class="week" aria-label="이번 주 훈독">
+        <p class="label">이번 주</p>
+        <p class="streak">연속 <b>1일</b> 훈독했어요</p>
+        <div class="days">
+          <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>월</div>
+          <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>화</div>
+          <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>수</div>
+          <div class="day"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="miss" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>목</div>
+          <div class="day today"><svg viewBox="0 0 24 24" aria-label="훈독함"><path class="lit" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>금</div>
+          <div class="day"><i></i>토</div>
+          <div class="day"><i></i>일</div>
+        </div>
+        <p class="t13">하루도 거르지 않고 훈독한 날을 세요.</p>
+      </section>
+      <p class="next">오늘의 책갈피</p>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>"연속 4일"을 별과 같은 "연속 1일"로</li>
+    <li>숫자와 글을 한 줄 문장으로 붙임</li>
+    <li>하늘·흩어진 별·부엉이를 걷어냄</li>
+  </ul>
+</article></div></div></div></details></section>
+<section class="area" id="deadend"><div class="head"><span class="no">2</span><div><h2>원문 막다른 화면</h2><p>보던 문장도 이유도 없이 “서고로 돌아가기”만 남음.</p></div></div>
+<div class="cols"><div class="col before"><div class="tag">Before · 지금 화면</div><img src="before/b2.jpg" alt="원문 막다른 화면 현재 화면" loading="lazy"></div><div class="col"><div class="tag a">After G · ui-ux-pro-max<span class="sc">86점</span></div><div class="uxg"><article class="prop" data-area="2">
+  <h4>원문은 닫혀도 문장은 남는다</h4>
+  <p class="why">막힌 이유와 다음 행동 하나(primary-action)만 두어 길을 잃지 않게 해요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5>책갈피 문장</h5>
+    </div>
+    <div class="body">
+      <div>
+        <div class="lockh"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p class="t17">이 책은 원문을 열 수 없어요</p></div>
+        <p class="t15" style="margin-top:4px">공개 권리가 없는 책이에요. 보던 문장은 여기 있어요.</p>
+      </div>
+      <blockquote class="quote">
+        <p>하늘 부모님을 모시고 사는 하루하루가 참된 효정의 길입니다.</p>
+        <cite>참어머님 말씀모음 2018~2019</cite>
+      </blockquote>
+      <div>
+        <button class="btn pri"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>이 문장으로 AI에게 묻기</button>
+        <button class="btn txt" style="margin-top:4px">서고로 돌아가기</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>빈 화면 → 보던 문장과 출처를 보여줌</li>
+    <li>열 수 없는 이유를 한 줄로 밝힘</li>
+    <li>주 행동은 AI 묻기 하나, 서고는 글자로</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After F · taste-skill<span class="sc">90점</span></div><div class="tsf"><article class="prop" data-area="2">
+  <h4>원문은 못 열어요</h4>
+  <p class="why">왜 못 여는지를 먼저 말하고, 버튼을 문장 바로 아래 붙였어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ibtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h3>원문 읽기</h3>
+    </div>
+    <div class="body">
+      <p class="t22 lead">이 책은 원문 전체를 보여드릴 권리가 없어요</p>
+      <p class="t15">보던 문장은 그대로 볼 수 있어요.</p>
+      <figure class="slip">
+        <blockquote>참사랑은 주고 또 주고도 준 것을 잊어버리는 사랑입니다.</blockquote>
+        <cite>참어머님 말씀모음 2018-2019</cite>
+      </figure>
+      <div class="acts">
+        <button class="btn primary">이 문장으로 AI에게 묻기</button>
+        <button class="btn text">서고로 돌아가기</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span class="on"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>권리 없음을 제목으로 맨 위에</li>
+    <li>인용 카드를 왼쪽 선 하나로</li>
+    <li>버튼을 내용 바로 아래로 올림</li>
+  </ul>
+</article></div></div></div>
+<details class="older"><summary>이전 회차 보기 (A·C·E·B·D)</summary><div class="cols"><div class="col"><div class="tag a">After A · ui-ux-pro-max<span class="sc">78점</span></div><div class="uxpm"><article class="prop" data-area="2">
+  <h4>막힌 이유를 말하고 문장은 지킨다</h4>
+  <p class="why"><b>Forms &amp; Feedback · error-clarity / error-recovery</b>와 <b>Navigation · empty-nav-state</b>를 근거로 했습니다. 오류 화면도 "원인 + 다음 행동"을 갖춰야 하므로, 열 수 없는 이유를 구체적으로 밝히고 사용자가 들고 온 문장을 화면 중심에 남겼습니다.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5 style="margin-left:0">원문 읽기</h5>
+      <button class="ib" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <span class="chip lock" style="align-self:flex-start"><svg class="ico s" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>원문 비공개 책</span>
+      <figure class="quote" style="margin:0">
+        <p>하늘 부모님을 모시고 사는 하루하루가 참된 효정의 길입니다.</p>
+        <cite>참어머님 말씀모음 2018~2019</cite>
+      </figure>
+      <div class="note info" role="status">
+        <svg class="ico s" viewBox="0 0 24 24" style="margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+        <div><b>이 책은 원문 전체를 보여 드릴 권리가 없어요.</b><br>그래서 책갈피의 이 문장만 볼 수 있어요. 문장은 책갈피에 그대로 남아 있어요.</div>
+      </div>
+      <div class="stack">
+        <button class="btn pri"><svg class="ico s" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>이 문장으로 AI에게 묻기</button>
+        <button class="btn sec">원문이 열리는 책 보러 가기</button>
+        <button class="btn ghost">오늘 훈독으로 돌아가기</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1 -3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>"열 수 없어요" 한 줄 → 실제 원인(공개 권리 없음)을 한 문장으로 밝힘 <code>error-clarity</code></li>
+    <li>방금 보던 문장과 출처를 큰 글씨 인용으로 남겨 맥락을 잃지 않음 <code>state-preservation</code></li>
+    <li>막다른 버튼 하나 → 주 행동 1개(AI 질문)+보조 2개의 회복 경로 <code>error-recovery</code> <code>primary-action</code></li>
+    <li>안내는 <code>role="status"</code>로 읽어 주고, 자물쇠 칩은 아이콘+글자로 표시</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag a">After C · ui-ux-pro-max<span class="sc">90점</span></div><div class="uxc"><article class="prop" data-area="2">
+  <h4>원문은 닫혀도 문장은 남는다</h4>
+  <p class="why">막힌 이유와 다음 행동 하나(primary-action)만 두어 길을 잃지 않게 해요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5>원문 읽기</h5>
+      <button class="ib" aria-label="메뉴"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <div>
+        <div class="lockh"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p class="t17">이 책은 원문을 열 수 없어요</p></div>
+        <p class="t15" style="margin-top:4px">공개 권리가 없는 책이에요. 보던 문장은 여기 있어요.</p>
+      </div>
+      <blockquote class="quote">
+        <p>하늘 부모님을 모시고 사는 하루하루가 참된 효정의 길입니다.</p>
+        <cite>참어머님 말씀모음 2018~2019</cite>
+      </blockquote>
+      <div>
+        <button class="btn pri"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>이 문장으로 AI에게 묻기</button>
+        <button class="btn txt" style="margin-top:4px">서고로 돌아가기</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>빈 화면 → 보던 문장과 출처를 보여줌</li>
+    <li>열 수 없는 이유를 한 줄로 밝힘</li>
+    <li>주 행동은 AI 묻기 하나, 서고는 글자로</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag a">After E · ui-ux-pro-max<span class="sc">90점</span></div><div class="uxe"><article class="prop" data-area="2">
+  <h4>원문은 닫혀도 문장은 남는다</h4>
+  <p class="why">막힌 이유와 다음 행동 하나(primary-action)만 두어 길을 잃지 않게 해요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5>책갈피 문장</h5>
+    </div>
+    <div class="body">
+      <div>
+        <div class="lockh"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><p class="t17">이 책은 원문을 열 수 없어요</p></div>
+        <p class="t15" style="margin-top:4px">공개 권리가 없는 책이에요. 보던 문장은 여기 있어요.</p>
+      </div>
+      <blockquote class="quote">
+        <p>하늘 부모님을 모시고 사는 하루하루가 참된 효정의 길입니다.</p>
+        <cite>참어머님 말씀모음 2018~2019</cite>
+      </blockquote>
+      <div>
+        <button class="btn pri"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>이 문장으로 AI에게 묻기</button>
+        <button class="btn txt" style="margin-top:4px">서고로 돌아가기</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>빈 화면 → 보던 문장과 출처를 보여줌</li>
+    <li>열 수 없는 이유를 한 줄로 밝힘</li>
+    <li>주 행동은 AI 묻기 하나, 서고는 글자로</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After B · taste-skill<span class="sc">82점</span></div><div class="taste"><article class="prop" data-area="2">
+  <h4>보던 문장은 손에 남긴다</h4>
+  <p class="why">템플릿 같은 빈 오류 화면 대신 책갈피라는 종이 재료를 그대로 이어, 사용자가 들고 온 문장과 출처를 지면 한가운데 두었어요. 이유는 짧은 사실 한 문장, 다음 행동은 하나만 강조합니다.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ibtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h3>원문 읽기</h3>
+    </div>
+    <div class="body" style="min-height:560px">
+      <p class="meta">책갈피에서 열었어요</p>
+      <figure class="slip">
+        <blockquote>참사랑은 주고 또 주고도 준 것을 잊어버리는 사랑입니다.</blockquote>
+        <cite>참어머님 말씀모음 2018-2019</cite>
+      </figure>
+      <div class="reason">
+        <h5>이 책은 이 문장까지만 보여드릴 수 있어요</h5>
+        <p class="lede">원문 전체를 공개할 권리를 아직 받지 못한 책이에요. 책갈피의 문장은 그대로 남아 있어요.</p>
+      </div>
+      <div class="acts">
+        <button class="btn primary">비슷한 말씀 찾기</button>
+        <button class="btn quiet">서고로 돌아가기</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span class="on"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>"열 수 없어요" 대신 들고 온 문장과 출처를 책갈피 쪽지처럼 크게 보여줘요.</li>
+    <li>"허용되지 않았거나 찾을 수 없어요" 두 갈래 추측을 실제 원인(공개 권리 없음) 한 문장으로 바꿨어요.</li>
+    <li>막다른 길 대신 "비슷한 말씀 찾기"로 이 문장을 이어서 읽을 길을 열었어요.</li>
+    <li>"서고로 돌아가기"는 밑줄 글자 버튼으로 낮춰 행동이 하나로 읽히게 했어요.</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After D · taste-skill<span class="sc">86점</span></div><div class="tsd"><article class="prop" data-area="2">
+  <h4>보던 문장은 여기 있어요</h4>
+  <p class="why">오류 대신 들고 온 문장을 중심에 두고, 다음 길은 하나만 밝혔어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ibtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h3>원문 읽기</h3>
+    </div>
+    <div class="body">
+      <figure class="slip">
+        <blockquote>참사랑은 주고 또 주고도 준 것을 잊어버리는 사랑입니다.</blockquote>
+        <cite>참어머님 말씀모음 2018-2019</cite>
+      </figure>
+      <p class="t15 why2">이 책은 원문 전체를 보여드릴 권리가 없어요.<br>이 문장은 그대로 볼 수 있어요.</p>
+      <div class="acts push">
+        <button class="btn primary">이 문장으로 AI에게 묻기</button>
+        <button class="btn text">서고로 돌아가기</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span class="on"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>"열 수 없어요" 대신 보던 문장과 출처</li>
+    <li>두 갈래 추측을 실제 이유 한 줄로</li>
+    <li>주 행동은 "AI에게 묻기" 하나</li>
+  </ul>
+</article></div></div></div></details></section>
+<section class="area" id="ask"><div class="head"><span class="no">3</span><div><h2>AI 질문 · 공개 상태와 출처</h2><p>“공개 허용”과 “내 계정에만 보관”이 함께 보임. 출처는 파일 이름.</p></div></div>
+<div class="cols"><div class="col before"><div class="tag">Before · 지금 화면</div><img src="before/b3.jpg" alt="AI 질문 · 공개 상태와 출처 현재 화면" loading="lazy"></div><div class="col"><div class="tag a">After G · ui-ux-pro-max<span class="sc">87점</span></div><div class="uxg"><article class="prop" data-area="3">
+  <h4>공개 상태는 한 줄로 하나만</h4>
+  <p class="why">상태 문구를 하나로 합쳐 모순을 없애고, 출처는 책 이름으로 읽히게 했어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5>AI 질문</h5>
+    </div>
+    <div class="body">
+      <div>
+        <p class="t13">내 질문</p>
+        <p class="t17">효정은 어디에서 시작하나요?</p>
+      </div>
+      <p style="margin:0;font-size:15px;line-height:1.7">…그러므로 효정은 부모님의 마음을 먼저 헤아리는 데서 시작한다고 말씀하셨어요.</p>
+      <div>
+        <p class="t13">근거로 쓴 말씀</p>
+        <button class="src">참어머님 말씀정선집 2권 <small>2000–2012</small><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <section class="pub" aria-labelledby="uxg-pub">
+        <div><p class="t15" id="uxg-pub" style="color:var(--ink);font-weight:600">공개를 허용했어요</p>
+        <p class="t13">관리자가 골라 추천 질문으로 올릴 수 있어요</p></div>
+        <button class="link">공개 취소</button>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>모순 문구 삭제, 공개 상태는 아래 한 줄</li>
+    <li>답 위에 내 질문 한 줄</li>
+    <li>파일 이름 → 책 이름 · 연도 한 줄</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After F · taste-skill<span class="sc">87점</span></div><div class="tsf"><article class="prop" data-area="3">
+  <h4>지금 공개 중이에요</h4>
+  <p class="why">같은 상태를 두 번 다르게 말하지 않도록 스위치 한 줄로 합쳤어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ibtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h3>AI 질문</h3>
+    </div>
+    <div class="body">
+      <p class="q">마음이 힘들 때 어떻게 기도하면 좋을까요?</p>
+      <p class="a">말씀은 힘든 때일수록 먼저 감사로 시작하라고 권해요.<sup>1</sup></p>
+      <p class="src"><b>1</b><span>참어머님 말씀정선집 2권</span><span class="t13" style="flex:none">2000-2012</span></p>
+      <div class="stwrap">
+        <div class="state">
+          <div>
+            <strong>공개 중</strong>
+            <p class="t13">관리자가 추천 질문으로 올릴 수 있어요.</p>
+          </div>
+          <button class="toggle" role="switch" aria-checked="true" aria-label="공개"><i></i></button>
+        </div>
+        <button class="btn line again">다시 묻기</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span class="on"><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>두 상태 문장을 "공개 중" 하나로</li>
+    <li>파일 이름을 책 이름과 연도로</li>
+    <li>"다시 묻기"를 테두리 버튼으로</li>
+  </ul>
+</article></div></div></div>
+<details class="older"><summary>이전 회차 보기 (A·C·E·B·D)</summary><div class="cols"><div class="col"><div class="tag a">After A · ui-ux-pro-max<span class="sc">76점</span></div><div class="uxpm"><article class="prop" data-area="3">
+  <h4>공개 상태는 한 곳, 한 가지 말만</h4>
+  <p class="why"><b>Style · state-clarity</b>, <b>Forms · read-only-distinction</b>과 <b>Typography · truncation-strategy</b>를 근거로 했습니다. 서로 어긋나는 두 문장 대신 현재 값이 보이는 하나의 선택 컨트롤로 상태를 말하게 하고, 출처는 파일 이름이 아닌 사람이 읽는 책 이름으로 바꿨습니다.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5 style="margin-left:0">AI 질문</h5>
+      <button class="ib" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <p class="ans" style="margin:0">…그러므로 효정은 부모님의 마음을 먼저 헤아리는 데서 시작한다고 말씀하셨어요.</p>
+      <section aria-labelledby="uxpm-src">
+        <div class="eyebrow" id="uxpm-src" style="margin-bottom:8px">근거로 쓴 말씀 3곳</div>
+        <ul class="src">
+          <li><span class="n">1</span><div>참어머님 말씀정선집 2권<small>2000–2012</small></div></li>
+          <li><span class="n">2</span><div>참어머님 말씀정선집 2권<small>2000–2012</small></div></li>
+          <li><span class="n">3</span><div>천성경<small>하나님의 존재와 속성</small></div></li>
+        </ul>
+        <p class="muted" style="margin:8px 0 0;display:flex;gap:6px;align-items:flex-start"><svg class="ico s" viewBox="0 0 24 24" style="margin-top:2px"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>쪽·판본은 아직 확인 전이에요. 책 이름은 정확해요.</p>
+      </section>
+      <section class="card" aria-labelledby="uxpm-share" style="padding:14px">
+        <div id="uxpm-share" style="font-size:16px;font-weight:700">이 질문 공개 범위</div>
+        <div class="seg" role="radiogroup" aria-labelledby="uxpm-share" style="margin-top:10px">
+          <button role="radio" aria-checked="false"><svg class="ico s" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>나만 보기</button>
+          <button role="radio" aria-checked="true"><span class="dot" aria-hidden="true"></span>추천 질문 허용</button>
+        </div>
+        <div class="note ok" role="status" style="margin-top:10px">
+          <svg class="ico s" viewBox="0 0 24 24" style="margin-top:2px"><path d="M5 12l4.5 4.5L19 7"/></svg>
+          <div>관리자가 골라 다른 분들께 추천 질문으로 보여 줄 수 있어요. 이름은 나가지 않아요.</div>
+        </div>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1 -3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>"내 계정에만 보관" + "공개 허용"이 동시에 → 두 칸 선택 하나, 선택된 쪽 설명만 보임 <code>state-clarity</code></li>
+    <li>"공개 허용 취소" 버튼 → 48px 라디오 그룹, 현재 값이 읽기 프로그램에 <code>aria-checked</code>로 전달</li>
+    <li>출처 "…_2권 2000-2012_Final End" → "참어머님 말씀정선집 2권 · 2000–2012"</li>
+    <li>모든 줄의 "확인되지 않음" 반복 → 목록 아래 한 번만, 무엇이 미확인인지 구체적으로 <code>whitespace-balance</code></li>
+  </ul>
+</article></div></div><div class="col"><div class="tag a">After C · ui-ux-pro-max<span class="sc">83점</span></div><div class="uxc"><article class="prop" data-area="3">
+  <h4>공개 상태는 한 줄로 하나만</h4>
+  <p class="why">상태 문구를 하나로 합쳐 모순을 없애고, 출처는 책 이름으로 읽히게 했어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5>AI 질문</h5>
+      <button class="ib" aria-label="메뉴"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <section class="card" aria-labelledby="uxc-pub">
+        <div class="state">
+          <span class="ic" aria-hidden="true"><svg class="ico s" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg></span>
+          <div class="tx">
+            <p class="t17" id="uxc-pub">공개를 허용했어요</p>
+            <p class="t13">관리자가 골라 추천 질문으로 올릴 수 있어요</p>
+          </div>
+        </div>
+        <button class="link" style="margin-top:4px">공개 허용 취소</button>
+      </section>
+      <p style="margin:0;font-size:15px;line-height:1.7">…그러므로 효정은 부모님의 마음을 먼저 헤아리는 데서 시작한다고 말씀하셨어요.</p>
+      <div>
+        <p class="t13">근거로 쓴 말씀</p>
+        <ol class="src">
+          <li><span class="n">1</span>참어머님 말씀정선집 2권<small>2000–2012</small></li>
+          <li><span class="n">2</span>참어머님 말씀정선집 3권<small>2012–2014</small></li>
+        </ol>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>"내 계정에만 보관" 문구 삭제</li>
+    <li>두 칸 토글 → 현재 상태 하나 + 취소</li>
+    <li>파일 이름 → 책 이름 · 연도</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag a">After E · ui-ux-pro-max<span class="sc">88점</span></div><div class="uxe"><article class="prop" data-area="3">
+  <h4>공개 상태는 한 줄로 하나만</h4>
+  <p class="why">상태 문구를 하나로 합쳐 모순을 없애고, 출처는 책 이름으로 읽히게 했어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5>AI 질문</h5>
+    </div>
+    <div class="body">
+      <div>
+        <p class="t13">내 질문</p>
+        <p class="t17">효정은 어디에서 시작하나요?</p>
+      </div>
+      <section class="card" aria-labelledby="uxe-pub">
+        <p class="t17" id="uxe-pub">공개를 허용했어요</p>
+        <p class="t13">관리자가 골라 추천 질문으로 올릴 수 있어요</p>
+        <button class="link" style="margin-top:4px">공개 허용 취소</button>
+      </section>
+      <p style="margin:0;font-size:15px;line-height:1.7">…그러므로 효정은 부모님의 마음을 먼저 헤아리는 데서 시작한다고 말씀하셨어요.</p>
+      <div>
+        <p class="t13">근거로 쓴 말씀</p>
+        <button class="src">참어머님 말씀정선집 2권 <small>2000–2012</small><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>"내 계정에만 보관" 문구 삭제</li>
+    <li>두 칸 토글 → 현재 상태 하나 + 취소</li>
+    <li>파일 이름 → 책 이름 · 연도 한 줄</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After B · taste-skill<span class="sc">78점</span></div><div class="taste"><article class="prop" data-area="3">
+  <h4>공개 상태는 스위치 하나로</h4>
+  <p class="why">한 화면에 같은 사실을 두 번 다르게 말하지 않는다는 절제 원칙으로, 보관 상태 문장 두 개를 켜짐·꺼짐이 한눈에 보이는 스위치 한 줄로 합쳤어요. 출처는 파일 이름 대신 책 이름, 반복 경고는 각주 한 줄로 덜어냈습니다.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ibtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h3>AI 질문</h3>
+    </div>
+    <div class="body">
+      <p class="q">마음이 힘들 때 어떻게 기도하면 좋을까요?</p>
+      <p class="a">말씀은 힘든 때일수록 먼저 감사로 시작하라고 권해요.<sup>1</sup> 하나님의 심정을 헤아리며 내 사정을 솔직히 아뢰는 것이 기도의 자리라고 하셨어요.<sup>2</sup></p>
+      <section class="src">
+        <h5>답에 쓴 말씀</h5>
+        <ol>
+          <li><b>1</b><span>참어머님 말씀정선집 2권</span><small>2000-2012</small></li>
+          <li><b>2</b><span>천성경</span><small>제7편</small></li>
+        </ol>
+        <p class="meta note">인용한 쪽은 아직 확인하지 못했어요.</p>
+      </section>
+      <div class="share">
+        <div>
+          <strong>추천 질문으로 공개</strong>
+          <p>켜져 있어요. 관리자가 골라 다른 분께 보여줄 수 있어요.</p>
+        </div>
+        <button class="toggle" role="switch" aria-checked="true" aria-label="추천 질문으로 공개"><i></i></button>
+      </div>
+      <button class="btn line again">다시 묻기</button>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span class="on"><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>"내 계정에만 보관돼요"와 "공개를 허용했어요"를 스위치 한 줄로 합쳐 상태가 하나만 보여요.</li>
+    <li>"공개 허용 취소" 버튼 대신 스위치를 끄면 되도록 해 되돌리는 길도 같은 자리에 두었어요.</li>
+    <li>"_2권 2000-2012_Final End" 파일 이름을 "참어머님 말씀정선집 2권" 책 이름과 연도로 정리했어요.</li>
+    <li>출처마다 붙던 "확인되지 않음"을 목록 아래 각주 한 줄로 모았어요.</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After D · taste-skill<span class="sc">87점</span></div><div class="tsd"><article class="prop" data-area="3">
+  <h4>지금 공개 중이에요</h4>
+  <p class="why">같은 상태를 두 번 다르게 말하지 않도록 스위치 한 줄로 합쳤어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ibtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h3>AI 질문</h3>
+    </div>
+    <div class="body">
+      <p class="q">마음이 힘들 때 어떻게 기도하면 좋을까요?</p>
+      <p class="a">말씀은 힘든 때일수록 먼저 감사로 시작하라고 권해요.<sup>1</sup></p>
+      <p class="src"><b>1</b><span>참어머님 말씀정선집 2권</span><span class="t13" style="flex:none">2000-2012</span></p>
+      <div class="stwrap">
+        <div class="state">
+          <div>
+            <strong>공개 중</strong>
+            <p class="t13">관리자가 추천 질문으로 올릴 수 있어요.</p>
+          </div>
+          <button class="toggle" role="switch" aria-checked="true" aria-label="공개"><i></i></button>
+        </div>
+        <button class="btn text again">다시 묻기</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span class="on"><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>두 상태 문장을 "공개 중" 하나로</li>
+    <li>파일 이름을 책 이름과 연도로</li>
+    <li>"확인되지 않음" 반복을 지움</li>
+  </ul>
+</article></div></div></div></details></section>
+<section class="area" id="search"><div class="head"><span class="no">4</span><div><h2>말씀 검색</h2><p>아무 글자나 쳐도 “가까운 말씀 20건”.</p></div></div>
+<div class="cols"><div class="col before"><div class="tag">Before · 지금 화면</div><img src="before/b4.jpg" alt="말씀 검색 현재 화면" loading="lazy"></div><div class="col"><div class="tag a">After G · ui-ux-pro-max<span class="sc">85점</span></div><div class="uxg"><article class="prop" data-area="4">
+  <h4>없으면 없다고 말한다</h4>
+  <p class="why">빈 결과 상태(empty-states)에 원인과 다음 시도 한 가지만 남겼어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5>말씀 검색</h5>
+    </div>
+    <div class="body">
+      <label class="field"><span class="sr">찾을 말이나 문장</span>
+        <svg class="ico s" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--ink-3)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input value="zxqvbnmlkj">
+        <button class="ib" aria-label="검색어 지우기"><svg class="ico s" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </label>
+      <div class="empty" role="status">
+        <span class="em" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8.5 11h5"/></svg></span>
+        <p class="t17">찾은 말씀이 없어요</p>
+        <p class="t15">글자가 맞는지 확인하거나<br>짧은 낱말로 다시 찾아 보세요.</p>
+        <button class="btn out" style="margin-top:10px">다시 검색하기</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>뜻 없는 검색어에 가짜 20건 대신 빈 상태</li>
+    <li>뒤로 와도 검색어가 칸에 남음</li>
+    <li>추천 칩·예시 카드 없이 안내 한 줄</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After F · taste-skill<span class="sc">90점</span></div><div class="tsf"><article class="prop" data-area="4">
+  <h4>없으면 없다고 말해요</h4>
+  <p class="why">가짜 결과 대신 없다는 말과 다시 검색하기만 남겼어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ibtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h3>말씀 검색</h3>
+    </div>
+    <div class="body">
+      <div class="field">
+        <span>zxqvbnmlkj</span>
+        <button class="ibtn" aria-label="검색어 지우기"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+      </div>
+      <div class="empty">
+        <p class="t22">찾은 말씀이 없어요</p>
+        <p class="t15">글자가 맞는지 확인하고 다시 찾아보세요.</p>
+        <button class="btn line again">다시 검색하기</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span class="on"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>무의미한 말엔 결과 20건 대신 빈 상태</li>
+    <li>지어낸 추천 검색어 칩을 뺌</li>
+    <li>뒤로 와도 검색어가 칸에 남음</li>
+  </ul>
+</article></div></div></div>
+<details class="older"><summary>이전 회차 보기 (A·C·E·B·D)</summary><div class="cols"><div class="col"><div class="tag a">After A · ui-ux-pro-max<span class="sc">70점</span></div><div class="uxpm"><article class="prop" data-area="4">
+  <h4>없으면 없다고, 있으면 깔끔하게</h4>
+  <p class="why"><b>Forms &amp; Feedback · empty-states</b>와 <b>Navigation · state-preservation / search-accessible</b>를 근거로 했습니다. 맞는 결과가 없을 때 억지 결과 대신 정직한 빈 상태와 다음 행동을 주고, 결과 카드에서는 내부 코드와 반복 문구를 걷어 본문을 읽기 쉽게 했습니다.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5 style="margin-left:0">말씀 검색</h5>
+      <button class="ib" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <div>
+        <label class="fl" for="uxpm-q">찾을 말이나 문장</label>
+        <div class="field">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--ink-3)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="uxpm-q" type="search" value="zxqvbnmlkj" enterkeyhint="search">
+          <button class="ib" aria-label="검색어 지우기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+      </div>
+      <div class="empty" role="status">
+        <div class="em" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8.5 11h5"/></svg></div>
+        <h6>맞는 말씀을 찾지 못했어요</h6>
+        <p>‘zxqvbnmlkj’는 말씀 속 단어와 닮은 곳이 없어요.</p>
+        <ul class="tips"><li>글자가 바르게 입력됐는지 봐 주세요</li><li>‘효정’처럼 짧은 낱말로 찾아보세요</li></ul>
+        <div class="chips" aria-label="추천 검색어"><button>효정</button><button>참사랑</button><button>축복</button></div>
+      </div>
+      <div class="anno" aria-label="다른 상태 예시">
+        <div class="eyebrow"><svg class="ico s" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8"/></svg>결과가 있을 때 카드 · ‘효정’</div>
+        <div class="card res" style="padding:12px">
+          <h6>천성경</h6>
+          <p>이 우주에 나머지 남길 것은 참사랑 중심삼은 상대관계에 있어서 좌우관계 전후관계이며…</p>
+          <div class="meta"><span>252권 201쪽</span><span aria-hidden="true">·</span><span>1993. 12. 30.</span></div>
+        </div>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1 -3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>무의미 검색어에 "뜻이 가까운 말씀 20건" → 빈 상태 + 고쳐 볼 방법 + 44px 추천 검색어 <code>empty-states</code></li>
+    <li>"O1 공식 원문"·"화자·판본 확인되지 않음" 카드마다 반복 → 제거, 책 이름만 제목으로</li>
+    <li>본문에 섞인 "(252-201, 93.12.30, p.673)" → 아래 메타 줄 "252권 201쪽 · 1993. 12. 30."</li>
+    <li>보이는 입력 라벨·지우기 버튼, 뒤로 와도 검색어가 칸에 남음 <code>input-labels</code> <code>state-preservation</code></li>
+  </ul>
+</article></div></div><div class="col"><div class="tag a">After C · ui-ux-pro-max<span class="sc">91점</span></div><div class="uxc"><article class="prop" data-area="4">
+  <h4>없으면 없다고 말한다</h4>
+  <p class="why">빈 결과 상태(empty-states)에 원인과 다음 시도 한 가지만 남겼어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5>말씀 검색</h5>
+      <button class="ib" aria-label="메뉴"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <label class="field"><span class="sr">찾을 말이나 문장</span>
+        <svg class="ico s" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--ink-3)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input value="zxqvbnmlkj">
+        <button class="ib" aria-label="검색어 지우기"><svg class="ico s" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </label>
+      <div class="empty" role="status">
+        <span class="em" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8.5 11h5"/></svg></span>
+        <p class="t17">찾은 말씀이 없어요</p>
+        <p class="t15">짧은 낱말로 다시 찾아 보세요.<br>예: 효정, 참사랑</p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>뜻 없는 검색어에 가짜 20건 대신 빈 상태</li>
+    <li>뒤로 와도 검색어가 칸에 남음</li>
+    <li>추천 칩·예시 카드 없이 한 줄 안내</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag a">After E · ui-ux-pro-max<span class="sc">88점</span></div><div class="uxe"><article class="prop" data-area="4">
+  <h4>없으면 없다고 말한다</h4>
+  <p class="why">빈 결과 상태(empty-states)에 원인과 다음 시도 한 가지만 남겼어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ib" aria-label="뒤로"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h5>말씀 검색</h5>
+    </div>
+    <div class="body">
+      <label class="field"><span class="sr">찾을 말이나 문장</span>
+        <svg class="ico s" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--ink-3)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input value="zxqvbnmlkj">
+        <button class="ib" aria-label="검색어 지우기"><svg class="ico s" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </label>
+      <div class="empty" role="status">
+        <span class="em" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8.5 11h5"/></svg></span>
+        <p class="t17">찾은 말씀이 없어요</p>
+        <p class="t15">글자가 맞는지 확인하거나<br>짧은 낱말로 다시 찾아 보세요.</p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>뜻 없는 검색어에 가짜 20건 대신 빈 상태</li>
+    <li>뒤로 와도 검색어가 칸에 남음</li>
+    <li>추천 칩·예시 카드 없이 안내 한 줄</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After B · taste-skill<span class="sc">72점</span></div><div class="taste"><article class="prop" data-area="4">
+  <h4>없는 것은 없다고 말한다</h4>
+  <p class="why">가짜 풍성함 대신 정직한 빈 상태(이 스킬의 Empty State 원칙)를 지면처럼 차분히 구성하고, 카드마다 붙던 내부 배지·반복 문구를 걷어내 본문과 출처만 남겼어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ibtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h3>말씀 검색</h3>
+    </div>
+    <div class="body">
+      <label class="meta" style="margin-bottom:6px">찾을 말</label>
+      <div class="field">
+        <span>zxqvbnmlkj</span>
+        <button class="ibtn" aria-label="검색어 지우기"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+      </div>
+      <div class="empty">
+        <h5>이 말과 맞는 말씀을 찾지 못했어요</h5>
+        <p class="lede">글자가 섞였는지 확인하시거나, 이런 말로 찾아보세요.</p>
+        <div class="chips">
+          <span class="chip">참사랑</span><span class="chip">축복</span><span class="chip">하나님의 심정</span>
+        </div>
+      </div>
+      <section class="recent">
+        <h6>조금 전 찾은 말씀</h6>
+        <div class="hit">
+          <p>이 우주에 나머지 남길 것은 참사랑 중심삼은 상대관계에 있어서 좌우관계, 전후관계예요.</p>
+          <p class="meta"><strong>천성경</strong> 673쪽, 검색어 "참사랑 중심"</p>
+        </div>
+      </section>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span class="on"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>뜻이 충분히 가깝지 않으면 결과 20건 대신 "찾지 못했어요"와 바로 누를 수 있는 검색어 칩을 보여줘요.</li>
+    <li>"O1 공식 원문" 배지와 매 카드의 "화자·판본 확인되지 않음"을 지우고 책 이름과 쪽만 아래에 둬요.</li>
+    <li>본문에 섞이던 "(252-201, 93.12.30, p. 673)"를 빼고 쪽은 출처 줄의 "673쪽"으로 옮겼어요.</li>
+    <li>뒤로 와도 입력칸에 검색어가 남고, 조금 전 결과가 "어떤 검색어로 찾았는지"와 함께 남아요.</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After D · taste-skill<span class="sc">90점</span></div><div class="tsd"><article class="prop" data-area="4">
+  <h4>없으면 없다고 말해요</h4>
+  <p class="why">가짜 결과 대신 정직한 빈 상태와 바로 누를 다른 말만 남겼어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <button class="ibtn" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h3>말씀 검색</h3>
+    </div>
+    <div class="body">
+      <div class="field">
+        <span>zxqvbnmlkj</span>
+        <button class="ibtn" aria-label="검색어 지우기"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+      </div>
+      <div class="empty">
+        <p class="t22">찾은 말씀이 없어요</p>
+        <p class="t15">글자를 확인하시거나 이런 말로 찾아보세요.</p>
+        <div class="chips">
+          <span class="chip">참사랑</span><span class="chip">축복</span><span class="chip">하나님의 심정</span>
+        </div>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span class="on"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>무의미한 말엔 결과 20건 대신 빈 상태</li>
+    <li>"O1 공식 원문" 같은 내부 배지 제거</li>
+    <li>뒤로 와도 검색어가 칸에 남음</li>
+  </ul>
+</article></div></div></div></details></section>
+<section class="area" id="today"><div class="head"><span class="no">5</span><div><h2>홈 · 오늘의 실천</h2><p>끝낸 훈독이 ‘시작 전’, 준비 중인 기도하기가 눌러질 것 같음.</p></div></div>
+<div class="cols"><div class="col before"><div class="tag">Before · 지금 화면</div><img src="before/b5.jpg" alt="홈 · 오늘의 실천 현재 화면" loading="lazy"></div><div class="col"><div class="tag a">After G · ui-ux-pro-max<span class="sc">87점</span></div><div class="uxg"><article class="prop" data-area="5">
+  <h4>오늘 할 일 2개 끝</h4>
+  <p class="why">완료는 체크와 글자로, 준비 중은 누를 곳 없이(disabled-states) 둬요.</p>
+  <div class="phone">
+    <div class="bar">
+      <h5>오늘 훈독</h5>
+      <button class="ib" aria-label="검색"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="ib" aria-label="알림"><svg class="ico" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+      <button class="ib" aria-label="메뉴"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <p class="t17">오늘의 실천</p>
+      <ul class="tasks">
+        <li class="card task">
+          <div class="tx"><p class="t13">네 단계 훈독</p><p class="t17">믿음과 소망 끝에 남는 사랑</p></div>
+          <span class="tag ok"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>끝냄</span>
+        </li>
+        <li class="card task">
+          <div class="tx"><p class="t13">말씀 읽기</p><p class="t17">천성경 · 하나님의 존재와 속성</p></div>
+          <span class="tag ok"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>끝냄</span>
+        </li>
+      </ul>
+      <div class="soon" aria-disabled="true">
+        <svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <div class="tx"><b>기도하기</b> · 준비 중<br><span style="font-size:13px">곧 열려요</span></div>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>시작 전 원 → 서버 완료대로 끝냄</li>
+    <li>기도하기는 카드·체크 원 없이 글로만</li>
+    <li>진행바·기기 문구 빼고 끝냄 표시만</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After F · taste-skill<span class="sc">87점</span></div><div class="tsf"><article class="prop" data-area="5">
+  <h4>오늘 할 일 다 끝냈어요</h4>
+  <p class="why">끝난 사실은 체크로만 말하고, 못 누르는 기도하기는 흐리게 했어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <h3>오늘 훈독</h3>
+      <button class="ibtn" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+      <button class="ibtn" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <div class="sec"><h5>오늘의 실천</h5></div>
+      <div class="ledger">
+        <a class="step" href="#">
+          <div><p class="t13">네 단계 훈독</p><strong>믿음과 소망 끝에 남는 사랑</strong></div>
+          <span class="done" aria-label="끝냈어요"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>
+        </a>
+        <a class="step" href="#">
+          <div><p class="t13">말씀 읽기</p><strong>천성경 · 하나님의 존재와 속성</strong></div>
+          <span class="done" aria-label="끝냈어요"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>
+        </a>
+      </div>
+      <p class="soon" aria-disabled="true"><b>기도하기</b><span class="badge">준비 중</span></p>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>서버 완료면 "시작 전" 대신 초록 체크</li>
+    <li>앱바를 1번과 같게, 요약 문구 뺌</li>
+    <li>기도하기는 흐린 글자와 배지</li>
+  </ul>
+</article></div></div></div>
+<details class="older"><summary>이전 회차 보기 (A·C·E·B·D)</summary><div class="cols"><div class="col"><div class="tag a">After A · ui-ux-pro-max<span class="sc">72점</span></div><div class="uxpm"><article class="prop" data-area="5">
+  <h4>끝낸 일은 끝냈다, 못 누르는 건 못 누른다</h4>
+  <p class="why"><b>Interaction · disabled-states</b>("눌리는 것처럼 보이지만 아무 일도 없는 컨트롤 금지")와 <b>Accessibility · color-not-only</b>를 근거로 했습니다. 각 카드 상태를 서버 기록 기준의 글자 칩(끝냄·준비 중)으로 말하고, 준비 중 카드에서는 체크 원을 없앴습니다.</p>
+  <div class="phone">
+    <div class="bar">
+      <h5>오늘 훈독</h5>
+      <button class="ib" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="ib" aria-label="알림"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+      <button class="ib" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <div class="sec-t">오늘의 실천 <small>3개 중 2개 끝냄</small></div>
+      <a href="#" class="card done" style="display:block;text-decoration:none;color:inherit">
+        <div class="task">
+          <div class="thumb a" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5c3 0 6 1 8 3 2-2 5-3 8-3v13c-3 0-6 1-8 3-2-2-5-3-8-3z"/><path d="M12 8v13"/></svg></div>
+          <div class="tx"><span>네 단계 훈독 · 약 7분</span><b>믿음과 소망 끝에 남는 사랑</b></div>
+          <span class="chip ok"><svg class="ico s" viewBox="0 0 24 24"><path d="M5 12l4.5 4.5L19 7"/></svg>끝냄</span>
+        </div>
+        <div class="steps" role="img" aria-label="4단계 중 4단계 끝냄"><i></i><i></i><i></i><i></i></div>
+        <div class="sync"><svg class="ico s" viewBox="0 0 24 24"><rect x="3" y="5" width="12" height="9" rx="1.5"/><rect x="15" y="9" width="6" height="11" rx="1.5"/></svg>다른 기기에서 오전 6:42에 끝냈어요</div>
+      </a>
+      <a href="#" class="card" style="display:block;text-decoration:none;color:inherit">
+        <div class="task">
+          <div class="thumb g" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/></svg></div>
+          <div class="tx"><span>말씀 읽기 · 이어 읽기</span><b>천성경 · 하나님의 존재와 속성</b></div>
+          <span class="chip ok"><svg class="ico s" viewBox="0 0 24 24"><path d="M5 12l4.5 4.5L19 7"/></svg>끝냄</span>
+        </div>
+      </a>
+      <div class="card soon" aria-disabled="true">
+        <div class="task">
+          <div class="thumb p" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3c-2 3-5 6-5 11l5 6 5-6c0-5-3-8-5-11z"/></svg></div>
+          <div class="tx"><span>기도하기 · 1분</span><b>오늘의 기도 제목</b><span style="display:block">다음 단계에서 열려요</span></div>
+          <span class="chip soon"><svg class="ico s" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>준비 중</span>
+        </div>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1 -3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>네 단계 카드: 빈 원·빈 진행바 "시작 전" → 서버 기록대로 "끝냄" 칩 + 4칸 채움 <code>success-feedback</code></li>
+    <li>"다른 기기에서 오전 6:42에 끝냈어요"로 왜 끝남인지 출처를 밝힘</li>
+    <li>기도하기: 눌릴 듯한 체크 원 제거 → "준비 중" 칩 + <code>aria-disabled</code> <code>disabled-states</code></li>
+    <li>오른쪽 원 하나로 모든 상태를 표시 → 아이콘+글자 칩(끝냄/준비 중), 머리에 "3개 중 2개" 요약 <code>color-not-only</code></li>
+  </ul>
+</article></div></div><div class="col"><div class="tag a">After C · ui-ux-pro-max<span class="sc">90점</span></div><div class="uxc"><article class="prop" data-area="5">
+  <h4>오늘 할 일 2개 끝</h4>
+  <p class="why">완료는 체크와 글자로, 준비 중은 누를 곳 없이(disabled-states) 둬요.</p>
+  <div class="phone">
+    <div class="bar">
+      <h5>오늘 훈독</h5>
+      <button class="ib" aria-label="검색"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="ib" aria-label="알림"><svg class="ico" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+      <button class="ib" aria-label="메뉴"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <div class="done-h">
+        <span class="ck" aria-hidden="true"><svg class="ico s" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <p class="t17">오늘의 실천 2개를 모두 끝냈어요</p>
+      </div>
+      <ul class="tasks">
+        <li class="card task">
+          <div class="tx"><p class="t13">네 단계 훈독</p><p class="t17">믿음과 소망 끝에 남는 사랑</p></div>
+          <span class="tag ok"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>끝냄</span>
+        </li>
+        <li class="card task">
+          <div class="tx"><p class="t13">말씀 읽기</p><p class="t17">천성경 · 하나님의 존재와 속성</p></div>
+          <span class="tag ok"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>끝냄</span>
+        </li>
+      </ul>
+      <div class="soon" aria-disabled="true">
+        <svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <div class="tx"><b>기도하기</b> · 준비 중<br><span style="font-size:13px">다음 단계에서 열려요</span></div>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>시작 전 원 → 서버 완료대로 끝냄</li>
+    <li>기도하기는 카드·체크 원 없이 글로만</li>
+    <li>진행바·기기 문구 빼고 개수만 요약</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag a">After E · ui-ux-pro-max<span class="sc">88점</span></div><div class="uxe"><article class="prop" data-area="5">
+  <h4>오늘 할 일 2개 끝</h4>
+  <p class="why">완료는 체크와 글자로, 준비 중은 누를 곳 없이(disabled-states) 둬요.</p>
+  <div class="phone">
+    <div class="bar">
+      <h5>오늘 훈독</h5>
+      <button class="ib" aria-label="검색"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="ib" aria-label="알림"><svg class="ico" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+      <button class="ib" aria-label="메뉴"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <p class="t17">오늘의 실천</p>
+      <ul class="tasks">
+        <li class="card task">
+          <div class="tx"><p class="t13">네 단계 훈독</p><p class="t17">믿음과 소망 끝에 남는 사랑</p></div>
+          <span class="tag ok"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>끝냄</span>
+        </li>
+        <li class="card task">
+          <div class="tx"><p class="t13">말씀 읽기</p><p class="t17">천성경 · 하나님의 존재와 속성</p></div>
+          <span class="tag ok"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>끝냄</span>
+        </li>
+      </ul>
+      <div class="soon" aria-disabled="true">
+        <svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <div class="tx"><b>기도하기</b> · 준비 중<br><span style="font-size:13px">다음 단계에서 열려요</span></div>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="주요 메뉴">
+      <a href="#" aria-current="page"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="4"/><path d="M12 3v3M4 13H2m20 0h-2M5.6 6.6l1.5 1.5m10.3-1.5l-1.5 1.5"/></svg>오늘 훈독</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>AI 질문</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15.5 4.5l3.5 1-3.5 14.5-3.5-1z"/></svg>말씀</a>
+      <a href="#"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/></svg>나의 정원</a>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>시작 전 원 → 서버 완료대로 끝냄</li>
+    <li>기도하기는 카드·체크 원 없이 글로만</li>
+    <li>진행바·기기 문구 빼고 끝냄 표시만</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After B · taste-skill<span class="sc">72점</span></div><div class="taste"><article class="prop" data-area="5">
+  <h4>마친 것은 마쳤다고, 준비 중은 조용히</h4>
+  <p class="why">카드는 위계가 있을 때만 쓴다는 원칙에 따라 할 수 있는 일만 한 장의 목록으로 묶고, 아직 없는 기도하기는 카드·체크 원을 떼어 글 한 줄로 물렸어요. 빈 막대 대신 끝난 사실을 글로 말합니다.</p>
+  <div class="phone">
+    <div class="bar">
+      <h3>오늘 훈독</h3>
+      <button class="ibtn" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <div class="sec"><h5>오늘의 실천</h5><span>2개 모두 마쳤어요</span></div>
+      <div class="ledger">
+        <a class="step" href="#">
+          <div>
+            <small>네 단계 훈독</small>
+            <strong>믿음과 소망 끝에 남는 사랑</strong>
+            <p>다른 기기에서 4단계 모두 마쳤어요</p>
+          </div>
+          <span class="done" aria-label="마침"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>
+        </a>
+        <a class="step" href="#">
+          <div>
+            <small>말씀 읽기</small>
+            <strong>천성경, 하나님의 존재와 속성</strong>
+            <p>21단락까지 읽었어요</p>
+          </div>
+          <span class="done" aria-label="마침"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>
+        </a>
+      </div>
+      <p class="soon" aria-disabled="true"><b>기도하기</b>는 준비 중이에요. 가족 기도 제목과 함께 열려요.</p>
+      <p class="next">정성 기간</p>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>서버에 마친 기록이 있으면 "시작 전" 빈 원 대신 초록 체크와 "다른 기기에서 마쳤어요"를 보여줘요.</li>
+    <li>빈 진행 막대 4칸을 지우고 "4단계 모두 마쳤어요" 한 줄로 상태를 말해요.</li>
+    <li>점선 카드와 누를 듯한 체크 원을 떼고 기도하기를 누를 수 없는 회색 글 한 줄로 바꿨어요.</li>
+    <li>제목 옆 "2개 모두 마쳤어요"는 할 수 있는 실천만 세서, 준비 중 항목이 완료를 막지 않아요.</li>
+  </ul>
+</article></div></div><div class="col"><div class="tag b">After D · taste-skill<span class="sc">88점</span></div><div class="tsd"><article class="prop" data-area="5">
+  <h4>오늘 할 일 다 끝냈어요</h4>
+  <p class="why">끝난 사실은 체크 하나로, 못 누르는 기도하기는 회색 한 줄로 물렸어요.</p>
+  <div class="phone">
+    <div class="bar">
+      <h3>오늘 훈독</h3>
+      <button class="ibtn" aria-label="메뉴"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="body">
+      <div class="sec"><h5>오늘의 실천</h5><span>2개 모두 끝냈어요</span></div>
+      <div class="ledger">
+        <a class="step" href="#">
+          <div><p class="t13">네 단계 훈독</p><strong>믿음과 소망 끝에 남는 사랑</strong></div>
+          <span class="done" aria-label="끝냈어요"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>
+        </a>
+        <a class="step" href="#">
+          <div><p class="t13">말씀 읽기</p><strong>천성경 · 하나님의 존재와 속성</strong></div>
+          <span class="done" aria-label="끝냈어요"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span>
+        </a>
+      </div>
+      <p class="soon" aria-disabled="true"><b>기도하기</b><span>준비 중</span></p>
+    </div>
+    <nav class="tabs" aria-label="하단 탭">
+      <span class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M12 4v3M5 8l2 2M19 8l-2 2M3 19h18"/></svg>오늘 훈독</span>
+      <span><svg viewBox="0 0 24 24"><path d="M4 12a8 7 0 1 1 3 5.5L4 19z"/></svg>AI 질문</span>
+      <span><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4l4 1-3 15-4-1z"/></svg>말씀</span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/></svg>나의 정원</span>
+    </nav>
+  </div>
+  <ul class="changes">
+    <li>서버 완료면 "시작 전" 대신 초록 체크</li>
+    <li>빈 진행 막대·부가 문구를 지움</li>
+    <li>기도하기는 원 없는 회색 "준비 중"</li>
+  </ul>
+</article></div></div></div></details></section>
+<p class="foot">2026-12-04 로컬 QA 기준 · 시안은 정적 목업이며 일부 예시 문장은 자리 채움이고, 코드에는 아직 반영하지 않았습니다 · 연속 일수(1번)는 화면보다 서버 계산 수정이 먼저입니다.</p>
+</div></body>
+</html>
