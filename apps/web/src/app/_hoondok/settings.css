@@ -1152,8 +1152,9 @@
   }
 
   /* ---------- 알림센터 ---------- */
+  /* 탭 밑선 바로 아래 상태 줄·분류 칩이 붙는다(v2) */
   .ra-nc {
-    gap: 20px;
+    gap: 8px;
   }
   /* 알림센터 탭은 minimalist v2 색 — 채운 트랙 대신 글자 + 2px 먹선 밑줄. 다른 화면의 pill-seg 는 그대로다 */
   .ra-nc .pill-seg {
@@ -1188,6 +1189,79 @@
     bottom: -1px;
     height: 2px;
     background: var(--ink);
+  }
+  /* 알림센터 본문 (minimalist v2) — 카드 상자 없이 상태 한 줄 + 열린 빈 상태 */
+  .nc-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    border-bottom: 1px solid var(--line);
+  }
+  .nc-line__t {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .nc-line__t b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .nc-line__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    margin-right: -4px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .nc-line__link:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .nc-note {
+    margin: 4px 0 0;
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+    color: var(--ink-3);
+  }
+  .nc-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 36px 8px 8px;
+    text-align: center;
+  }
+  .nc-empty > :first-child {
+    margin-bottom: 14px;
+  }
+  .nc-empty__t {
+    margin: 0;
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--ink);
+    text-wrap: balance;
+    word-break: keep-all;
+  }
+  .nc-empty__b {
+    margin: 8px 0 22px;
+    font-size: var(--fs-sm);
+    line-height: 1.65;
+    color: var(--ink-2);
+    text-wrap: balance;
+    word-break: keep-all;
+  }
+  .nc-empty__btn {
+    align-self: stretch;
+    max-width: 280px;
+    width: 100%;
+    margin: 0 auto 4px;
   }
   /* 빈 상태 */
   .ra-empty {
