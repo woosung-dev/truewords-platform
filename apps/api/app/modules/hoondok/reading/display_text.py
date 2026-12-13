@@ -12,6 +12,10 @@
 5. 앞뒤 공백을 정리한다.
 
 규칙은 천성경(PDF)·원리강론·평화경(TXT) 실데이터로 맞췄다 — 한계는 PLAN-HD-008 참고.
+
+``docx_lines`` (참부모경·창조원리 docx): docx 는 문단마다 한 줄로 뽑히므로 줄바꿈을 모두 문단
+경계로 둔다(짧은 차례·제목 줄이 한 문단으로 붙지 않게). 본문 쪽 표시 줄(``p. 1049``)과 제목 줄 끝
+NBSP 뒤 쪽 번호(``Ⅰ. 피조세계를 창조하신 목적\xa044``)도 화면에서만 뺀다.
 """
 
 from __future__ import annotations
@@ -36,6 +40,11 @@ _JOINABLE = re.compile(r"[가-힣一-鿿]")
 _CLOSER = re.compile(r"[)》」』]")
 _NO_SPACE_BEFORE = re.compile(r"^[.,?!)\]」』”’:;]")
 
+# docx 본문 쪽 표시 줄("p. 1049")
+_DOCX_PAGE_MARK = re.compile(r"^[ \t\xa0]*p\.[ \xa0]*\d{1,4}[ \t\xa0]*$", re.MULTILINE)
+# docx 제목 줄 끝 NBSP + 쪽 번호. 짧은 줄만 본다 — 본문 문장의 숫자는 건드리지 않는다.
+_DOCX_HEADING_PAGE = re.compile(r"^(?P<head>[^\n]{1,60}?)\xa0+\d{1,4}[ \t]*$", re.MULTILINE)
+
 # 이보다 긴 줄은 PDF 줄바꿈이 아니다(실측 PDF 줄 폭 최대 63자) → 줄마다 문단인 TXT 로 본다.
 _MAX_WRAP_WIDTH = 80
 # 줄 폭 추정의 하한 — 목차처럼 짧은 줄만 있는 청크에서 폭이 과소 추정되지 않게 한다.
@@ -47,6 +56,12 @@ _SHORT_UNTERMINATED = 0.6
 
 def _normalize(text: str) -> str:
     return normalize_for_merge(text).replace("﻿", "").replace("\xa0", " ")
+
+
+def _strip_docx_marks(text: str) -> str:
+    """docx 쪽 표시 줄을 비우고 제목 줄 끝 쪽 번호를 뗀다(줄 수는 그대로)."""
+    text = _DOCX_PAGE_MARK.sub("", text)
+    return _DOCX_HEADING_PAGE.sub(lambda matched: matched.group("head"), text)
 
 
 def _collapse(line: str) -> str:
@@ -87,8 +102,14 @@ def _glue(left: str, right: str, had_space: bool) -> str:
     return f"{left} {right}"
 
 
-def to_display_text(prev_text: str | None, text: str) -> str:
-    """청크 원본을 화면 표시용 문단(`\\n\\n` 구분) 텍스트로 바꾼다."""
+def to_display_text(prev_text: str | None, text: str, *, docx_lines: bool = False) -> str:
+    """청크 원본을 화면 표시용 문단(`\\n\\n` 구분) 텍스트로 바꾼다.
+
+    ``docx_lines`` 면 줄마다 문단으로 두고 쪽 표시를 뺀다(참부모경·창조원리 docx 전용).
+    """
+    if docx_lines:
+        text = _strip_docx_marks(text)
+        prev_text = _strip_docx_marks(prev_text) if prev_text else prev_text
     current = _normalize(text)
     previous = _normalize(prev_text) if prev_text else ""
     cut = overlap_length(previous, current)
@@ -105,7 +126,7 @@ def to_display_text(prev_text: str | None, text: str) -> str:
         entries.append((collapsed, line != line.rstrip()) if collapsed else None)
 
     lines = [entry[0] for entry in entries if entry is not None]
-    is_per_line = any(len(line) > _MAX_WRAP_WIDTH for line in lines)
+    is_per_line = docx_lines or any(len(line) > _MAX_WRAP_WIDTH for line in lines)
     # 폭은 앞 청크 줄까지 넣어 추정한다 — 짧은 청크 하나로 폭이 흔들리지 않게.
     width = _wrap_width(
         lines

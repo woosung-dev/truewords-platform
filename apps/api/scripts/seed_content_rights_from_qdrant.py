@@ -4,7 +4,7 @@
   Qdrant `volume` facet(안 되면 scroll) → 시리즈 분류 → `content_rights` upsert
     → `--allow` 로 지정한 시리즈만 `allowed + scope_search + scope_full_text + 등급`
 
-등록 범위는 `library_series.BOOK_SERIES_TITLES`(6시리즈 + 2020 기념문집)다. 참어머님 말씀·기타 파일은
+등록 범위는 `library_series.BOOK_SERIES_TITLES`(6시리즈 + 2020 기념문집 + 참부모경·창조원리)다. 참어머님 말씀·기타 파일은
 건너뛰고 stdout 에 목록만 낸다(계획 §2-3, 후속 과제).
 
 `--series` 를 주면 그 시리즈 권만 읽고 쓴다 — 다른 시리즈 행은 분류·청크 수 보정도 하지 않는다.

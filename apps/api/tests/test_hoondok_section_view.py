@@ -101,3 +101,17 @@ def test_cheonseong_section_number_head():
     # 천성경 3단계 "1절 하나님의 실존" 줄도 제목 줄이다
     text = "앞 절 끝 문장입니다.\n\n1절 하나님의 실존\n\n1 선생님은 오랜 기도 끝에"
     assert heading_offset(text, ["하나님의 실존"]) == len("앞 절 끝 문장입니다.\n\n")
+
+
+def test_chambumo_pyeon_toc_after_marker_and_link_words_are_hidden():
+    # 참부모경 편 첫머리: 링크 글자 "before" · 편 줄 · "|차례|" · 쪽 번호 없는 장 줄 · 절 차례 두 줄(조각 끝)
+    text = (
+        "8 어머님에 대해 얘기할 수 있는 것은 승리적인 신앙이었다는 것입니다.\n\nbefore\n\n"
+        "제3편 공식노정 출발과 세계기독교통일신령협회 창립\n\n|차례|\n\n제1장 참아버님의 공식노정 출발\n\n"
+        "1절 공식노정 출발과 기독교단의 불신 207\n\n2절 평양 전도생활과 대동보안서 섭리 217"
+    )
+    assert _visible(text) == [
+        "8 어머님에 대해 얘기할 수 있는 것은 승리적인 신앙이었다는 것입니다.",
+        "제3편 공식노정 출발과 세계기독교통일신령협회 창립",
+    ]
+    assert is_junk("next") and is_junk("before")

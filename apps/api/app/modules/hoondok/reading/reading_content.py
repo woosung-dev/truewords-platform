@@ -13,6 +13,7 @@ from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_schemas import WordChunk, WordsResponse
 from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.reading.library_schemas import WordSection
+from app.modules.hoondok.reading.library_series import uses_docx_lines
 from app.modules.hoondok.models import VolumeSection
 from app.modules.hoondok.reading.pagination import PAGE_MAX_CHUNKS, build_pages, page_of
 from app.modules.hoondok.reading.section_view import (
@@ -271,7 +272,12 @@ class ReaderContent:
     @staticmethod
     def _display(chunk: SearchResult, previous: str | None) -> str:
         # 앞 청크와의 겹침은 늘 잘라낸다 — 같은 청크는 원문·카드·낭독 어디서나 같은 글로 보인다.
-        return to_display_text(previous if chunk.chunk_index > 0 else None, chunk.text)
+        # 참부모경·창조원리 docx 는 줄마다 문단이고 쪽 표시를 뺀다(display_text docx_lines).
+        return to_display_text(
+            previous if chunk.chunk_index > 0 else None,
+            chunk.text,
+            docx_lines=uses_docx_lines(chunk.volume),
+        )
 
     async def _section_at(self, volume: str, chunk_index: int) -> WordSection | None:
         if self.sections is None:

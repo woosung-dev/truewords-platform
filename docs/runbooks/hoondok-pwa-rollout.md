@@ -411,6 +411,26 @@ ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec
 
 새 권(예: 12·13권)을 더 올리면 같은 두 명령을 다시 돌린다. 이미 있는 행은 운영자 결정이 유지되고(`withdrawn` 은 다시 열지 않는다), 목차는 `origin='auto'` 행만 바뀐다.
 
+### 참부모경·창조원리 추가 (chambumo_gyeong · changjo_wonri)
+
+운영에 올린 `참부모경.docx`(3,569 청크, source M)와 `창조원리.docx`(78 청크, source X)는 서고에 각각 "참부모경" · "창조원리" 카드로 들어간다. 분류는 파일명 규칙(`_BOOK_SERIES_RULES` — "참부모경", "창조원리". 원리강론 규칙이 먼저라 "원리강론 … 창조원리" 파일은 원리강론으로 남는다).
+
+- 목차: 참부모경은 차례에 실린 편·장·절만 본문에서 찾는다(`section_rules.extract_toc_listed`). 편마다 본문 앞에 다시 실린 편 차례는 건너뛰고, 차례에 없는 제목은 만들지 않는다. 로컬에서 운영과 같은 추출·청킹으로 돌린 결과 머리말 + 13편 + 참부모님 주요 섭리 실록 15 · 장 45 · 절 184 를 차례 순서 그대로 찾았다. 창조원리는 원리강론 규칙을 그대로 써서 장 1 · 절 6 · Ⅰ. 18 이다.
+- 원문 화면: 두 권은 docx 라 줄마다 문단으로 보이고, 본문 쪽 표시 줄(`p. 1049`)과 제목 끝 쪽 번호(`…기준 50`)는 화면에서만 뺀다(`display_text` `docx_lines`, 저장값은 그대로).
+- 등급은 둘 다 O1(원문 경전). 창조원리는 원리강론 전편 제1장과 같은 원문이다. `scope_jeongseong` 은 켜지 않는다(시드 기본값 false).
+
+```bash
+# backend 배포 뒤
+ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec -T -w /app -e PYTHONPATH=/app backend \
+  python scripts/seed_content_rights_from_qdrant.py --execute --series chambumo_gyeong --allow chambumo_gyeong --grade O1'
+ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec -T -w /app -e PYTHONPATH=/app backend \
+  python scripts/seed_content_rights_from_qdrant.py --execute --series changjo_wonri --allow changjo_wonri --grade O1'
+ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec -T -w /app -e PYTHONPATH=/app backend \
+  python scripts/extract_volume_sections.py --execute --series chambumo_gyeong'
+ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec -T -w /app -e PYTHONPATH=/app backend \
+  python scripts/extract_volume_sections.py --execute --series changjo_wonri'
+```
+
 **되돌리기**: web 은 `make rollback-web WEB_TAG=<이전 sha>` 로 대칭이다. 원장을 닫으려면 admin 에서 시리즈를 `pending` 으로 일괄 변경하면 서고·검색·원문이 즉시 비노출 된다(테이블 삭제 불필요). backend 마이그레이션은 additive 라 이전 이미지로 돌아가도 새 테이블은 무해하게 남는다(§층 0 원칙 그대로).
 
 ## 구글 로그인 전환 (기존 가입자)
