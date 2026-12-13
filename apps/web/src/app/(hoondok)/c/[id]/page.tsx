@@ -62,6 +62,7 @@ export default async function HoondokCardPage({ params }: Props) {
           ? "가입하지 않아도 이 책갈피와 원문은 볼 수 있어요"
           : "가입하지 않아도 이 책갈피는 볼 수 있어요"}
       </p>
+      <p className="notice">독립 운영 베타</p>
     </section>
   );
 }
