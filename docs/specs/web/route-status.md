@@ -61,4 +61,20 @@
 | 앱 | 대상 | 근거 | 먼저 볼 것 |
 |---|---|---|---|
 | 웹·관리자 | `next.config.ts` rewrite `/api/chat`, `/api/chat/*`, `/api/chat/messages/*`, `/api/chatbots`, `/api/sources/*` | 두 앱 `src`에서 부르는 곳 없음 | 서버 접근 로그 |
-| 관리자 | 챗봇 시절 메뉴(챗봇, 답변 용어 관리) | 사용자 웹에 챗봇 선택이 없음 | AI 질문이 어떤 챗봇 설정을 쓰는지. 데이터 소스·검색 분석·피드백은 AI 질문·말씀 검색과 연결 여부 확인 전 유지 |
+| 서버 | 챗봇 시연용 공개 API | §7 참고 | §7 참고 |
+
+## 7. 챗봇 시연 시절 흔적 (사용자 웹은 훈독 서비스만 둔다)
+
+시연 챗 화면(`/` 채팅·`/history`·`/about`·`/login`)은 2026-11-04에 지웠다(`DEC-PWA-026`). `apps/web/src`에 챗 화면·컴포넌트는 남아 있지 않다. 남은 것은 주소·프록시·검사뿐이다.
+
+| 대상 | 위치 | 처리 | 같이 고칠 곳 |
+|---|---|---|---|
+| 시연 주소 리다이렉트 `/history`→`/ask`, `/about`→`/` | `apps/web/next.config.ts`, `apps/admin/next.config.ts` | 지운다 | `apps/web/src/test/routing.test.ts` |
+| `/login`→`/onboarding` | `apps/web/next.config.ts` | 유지(흔한 주소) | - |
+| 사용자 웹의 옛 관리 주소 `/dashboard`·`/chatbots`·`/data-sources`·`/analytics`·`/feedback`·`/audit-logs` → 관리자 앱 | `apps/web/next.config.ts` | 지운다 | routing 테스트 |
+| 구 alias rewrite `/api/chat*`·`/api/chatbots`·`/api/sources/*` | 두 앱 `next.config.ts` | 지운다(두 앱 `src`에서 부르는 곳 없음) | `tests/e2e/split-apps.spec.ts`, `tooling/checks/smoke-images.mjs`, `apps/web/README.md` |
+| 공개 채팅 API `/chat`, `/chat/stream`, `/chat/sessions*`, 피드백·반응 | `apps/api/app/modules/chat/router.py` | 지울 후보. 프런트 호출 없음, `/chat/stream`은 이미 관리자 게이트 전용 | `smoke-images.mjs`(스트림 검증을 `/hoondok/ask/stream`으로), `legacy-contract.mjs`, `contracts/`, `api-client-ts` 재생성, `docs/architecture/redteam-test-plan.md` |
+| 공개 `/chatbots` 목록, 공개 원문 청크 `/chunks/{id}`(채팅 원문보기 모달용) | `chatbot/router.py`, `datasource/chunks_router.py` | 지울 후보. 사용자 웹은 `/hoondok/*`만 부름 | 계약·클라이언트 재생성 |
+| 시연용 `raw_rag_only` 챗봇 설정 | 운영 DB | 비활성 또는 삭제(`docs/TODO.md`) | - |
+
+**지우면 안 되는 것:** AI 질문·AI 설명(`/hoondok/ask/stream`)은 내부에서 `ChatService`와 챗봇 설정 `all`(`HOONDOK_ASK_CHATBOT_ID`)을 쓴다. 그래서 `chat/service.py`, 챗봇 설정, 답변 용어 규칙, 데이터 소스, 검색 기록·피드백 저장은 훈독 기능의 엔진이다. 관리자 "챗봇·답변 용어·데이터 소스·검색 분석·피드백" 화면도 이 엔진을 관리하므로 남기고, 이름만 훈독 기준으로 바꾸는 것을 검토한다. `apps/web/src/lib/chat-stream.ts`·`sse.ts`도 AI 질문 스트림 해석에 쓰인다.
