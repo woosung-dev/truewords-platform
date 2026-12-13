@@ -33,6 +33,31 @@
   .jt-mood__btn:focus-visible {
     outline-color: var(--on-sky);
   }
+  /* 좁은 화면: 이 줄이 하늘 아래쪽 산 능선 위에 놓여 글자가 그림에 묻힌다 — 옅은 바탕 알약을 깔아 어느 하늘 시간대에도 읽히게 한다 */
+  @media (max-width: 1023.98px) {
+    .jt-mood {
+      width: fit-content;
+      gap: 0 6px;
+      padding: 0 12px;
+      font-size: var(--fs-sm);
+      border-radius: var(--r-full);
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      color: var(--ink-2);
+    }
+    .jt-mood b,
+    .jt-mood__btn {
+      color: var(--ink);
+    }
+    .jt-mood__btn:focus-visible {
+      outline-color: var(--ink);
+    }
+  }
+  /* 아주 좁은 화면(360 등)에서는 한 줄에 들어가게 앞 낱말을 접는다 — 이름은 단추의 aria-label(요즘 마음 바꾸기)에 남는다 */
+  @media (max-width: 379.98px) {
+    .jt-mood > span:first-child {
+      display: none;
+    }
+  }
 
   /* ---------- 나의 책갈피 판 머리: 제목 + 배지 + 까닭 한 줄 (+ 내가 쓴 한 줄) ---------- */
   .jt-head__row {
