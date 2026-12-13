@@ -53,7 +53,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$BASE_URL" ]; then
-  echo "WEB_URL 또는 --url 로 검사할 origin 을 지정하세요 (예: https://truewords.woosung.dev)" >&2
+  echo "WEB_URL 또는 --url 로 검사할 origin 을 지정하세요 (예: https://hoondok.woosung.dev)" >&2
   exit 2
 fi
 case "$HOONDOK" in

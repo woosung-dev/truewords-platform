@@ -57,17 +57,15 @@ describe("카카오 피드 템플릿", () => {
     const template = kakaoFeedTemplate(
       CARD,
       { format: "story", bg: "orchard", src: "book" },
-      "https://truewords.woosung.dev",
+      "https://hoondok.woosung.dev",
     );
-    expect(template.content.imageUrl).toBe(
-      `https://truewords.woosung.dev/c/${CARD.id}/image?f=feed&bg=orchard&src=book`,
-    );
+    expect(template.content.imageUrl).toBe(`https://hoondok.woosung.dev/c/${CARD.id}/image?f=feed&bg=orchard&src=book`);
     expect([template.content.imageWidth, template.content.imageHeight]).toEqual([1080, 1350]);
     expect(template.content.title).toBe("오늘의 책갈피 · 천성경");
     expect(Array.from(template.content.description)).toHaveLength(61); // 60자 + …
-    expect(template.content.link.mobileWebUrl).toBe(`https://truewords.woosung.dev/c/${CARD.id}`);
+    expect(template.content.link.mobileWebUrl).toBe(`https://hoondok.woosung.dev/c/${CARD.id}`);
     expect(template.buttons.map((button) => button.title)).toEqual(["원문에서 앞뒤 읽기", "훈독에서 매일 한 장 받기"]);
-    expect(template.buttons[0].link.webUrl).toMatch(/^https:\/\/truewords\.woosung\.dev\/.+card=11111111/);
+    expect(template.buttons[0].link.webUrl).toMatch(/^https:\/\/hoondok\.woosung\.dev\/.+card=11111111/);
   });
 
   it("원문이 닫힌 책이면 원문 버튼을 빼서 받은 사람이 404 를 보지 않는다", async () => {
@@ -75,7 +73,7 @@ describe("카카오 피드 템플릿", () => {
     const template = kakaoFeedTemplate(
       { ...CARD, can_read_full_text: false },
       { format: "feed", bg: "orchard", src: "book" },
-      "https://truewords.woosung.dev",
+      "https://hoondok.woosung.dev",
     );
     expect(template.buttons.map((button) => button.title)).toEqual(["훈독에서 매일 한 장 받기"]);
   });
