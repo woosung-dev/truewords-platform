@@ -13,11 +13,9 @@ import type {
 } from "@truewords/api-client-ts/types";
 import { hoondokRequest as request } from "../api-client";
 
-/** 원문 한 페이지에 담기는 청크 수 (백엔드 `page_size` 고정값). chunk_index → page 환산에 쓴다. */
-export const WORDS_PAGE_SIZE = 20;
-
-/** 원문 요청의 위치 지정 — 셋 다 없으면 1페이지. `chunkId` 가 있으면 백엔드가 `section` 을 무시한다. */
-export type WordsQuery = { chunkId?: string; section?: number };
+/** 원문 요청의 위치 지정 — 모두 없으면 1구간. 우선순위는 chunkId > section > at > page 다.
+ *  구간 경계는 목차에 따라 서버가 정한다(API-HD-016). 청크 번호만 알면 `at` 으로 그 청크의 구간을 연다. */
+export type WordsQuery = { chunkId?: string; section?: number; at?: number };
 
 export const libraryAPI = {
   list: () => request<LibraryResponse>("/hoondok/library", { cache: "no-store" }),
@@ -27,6 +25,7 @@ export const libraryAPI = {
     const params = new URLSearchParams({ page: String(page) });
     if (query.chunkId) params.set("chunk_id", query.chunkId);
     if (query.section !== undefined) params.set("section", String(query.section));
+    if (query.at !== undefined) params.set("at", String(query.at));
     return request<WordsResponse>(`/hoondok/words/${encodeURIComponent(volume)}?${params}`, {
       signal,
       cache: "no-store",
@@ -76,15 +75,15 @@ export function wordsHref(volume: string, chunkId?: string | null, searchQuery?:
 export function wordsPageHref(volume: string, page: number): string {
   return `${wordsHref(volume)}?page=${page}`;
 }
+/** 청크 번호를 품는 구간. 이어 읽기처럼 chunk_index 만 아는 곳이 쓴다 — 구간 번호는 서버만 안다. */
+export function wordsAtHref(volume: string, chunkIndex: number): string {
+  return `${wordsHref(volume)}?at=${chunkIndex}`;
+}
 export function wordsSectionHref(volume: string, position: number): string {
   return `${wordsHref(volume)}?section=${position}`;
 }
 export function seriesHref(series: string): string {
   return `/library/${encodeURIComponent(series)}`;
-}
-/** 청크 번호가 들어 있는 페이지. 서버 이어 읽기 값(chunk_index)을 원문 링크로 바꾼다. */
-export function pageOfChunkIndex(chunkIndex: number): number {
-  return Math.floor(chunkIndex / WORDS_PAGE_SIZE) + 1;
 }
 /** 사람에게 보이는 단락 번호(1부터). 저장·API 키는 0부터인 chunk_index 그대로다(PLAN-HD-008). */
 export function verseNumber(chunkIndex: number): number {

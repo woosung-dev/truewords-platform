@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Database, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { QueryErrorNotice } from "@/components/query-error-notice";
 import type { StatusTone } from "@/components/status-badge";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -112,7 +113,8 @@ function JobCard({ job, onDelete }: { job: IngestionJobInfo; onDelete: (job: Ing
 }
 
 export function JobsManager() {
-  const { data: jobs = [], isLoading } = useIngestionJobs();
+  const jobsQuery = useIngestionJobs();
+  const { data: jobs = [], isLoading } = jobsQuery;
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const queryClient = useQueryClient();
@@ -170,28 +172,35 @@ export function JobsManager() {
   return (
     <Card className="p-0 overflow-hidden">
       {/* 헤더 */}
-      <div className="flex items-center justify-between gap-3 border-b bg-admin-muted/30 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
         <div className="flex items-center gap-2">
-          <Database className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-medium">임베딩 항목 관리</span>
-          {!isLoading && (
+          <h2 className="text-lg font-semibold tracking-tight">임베딩 항목</h2>
+          {jobsQuery.data && (
             <Badge variant="outline" className="text-xs">
               전체 {jobs.length.toLocaleString()}
             </Badge>
           )}
         </div>
-        <div className="relative w-56">
+        <div className="relative w-full sm:w-56">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="파일명 또는 표시명 검색"
-            className="h-7 pl-8 text-xs"
+            className="pl-8 text-sm"
             aria-label="항목 검색"
           />
         </div>
       </div>
 
+      {jobsQuery.isError && (
+        <QueryErrorNotice
+          message="임베딩 항목을 불러오지 못했습니다."
+          hasPreviousData={jobsQuery.data !== undefined}
+          isRetrying={jobsQuery.isFetching}
+          onRetry={() => void jobsQuery.refetch()}
+        />
+      )}
       {/* 로딩 스켈레톤 */}
       {isLoading && (
         <div className="space-y-2 p-4">
@@ -202,7 +211,7 @@ export function JobsManager() {
       )}
 
       {/* 빈 상태 */}
-      {!isLoading && filtered.length === 0 && (
+      {!isLoading && !jobsQuery.isError && filtered.length === 0 && (
         <div className="py-12 text-center">
           <p className="text-sm text-muted-foreground">
             {search ? `"${search}" 검색 결과 없음` : "적재된 항목이 없습니다"}

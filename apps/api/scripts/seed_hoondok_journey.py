@@ -32,7 +32,7 @@ WORKS = [
 ]
 
 # ENT-HD-010 장 목차 fixture — 편(level 1) 2 + 장(level 2) 1. 추출 스크립트와 같은 `origin='auto'` 다.
-# position 3 은 두 번째 페이지(chunk 20~24)로 들어가 "장을 눌러 페이지 이동" 을 검증한다.
+# position 3 은 다섯째 구간(chunk 20~24)으로 들어가 "장을 눌러 구간 이동" 을 검증한다.
 FIXTURE_SECTIONS = [
     (1, 1, "제1편 감사의 길", 0, 19, None, None),
     (2, 2, "1장 이웃을 듣는 마음", 0, 19, "1956년 4월 8일", "전 본부교회"),

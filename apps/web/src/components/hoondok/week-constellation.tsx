@@ -3,8 +3,8 @@ import type { CSSProperties } from "react";
 import { constellationLinks, STAR_POINTS } from "@/features/hoondok/sky";
 
 // 이번 주 요일 (홈 "오늘의 하늘" 별자리, SCR-PWA-002). 월요일 시작 7칸. 빈 날은 점선 빈 별, 훈독한 날은 금색 별,
-// 연속으로 이어진 날끼리만 금색 선으로 잇는다. 색은 하늘 시간대(.sky[data-sky])가 정한다.
-// 연속일은 섹션 머리(`.sect__meta`)가 한 번만 말한다 — 별자리 옆에 같은 숫자를 다시 두지 않는다.
+// 이어진 날끼리만 금색 선으로 잇는다. 일곱 자리는 옅은 점선 안내선이 늘 이어 보인다. 색은 하늘 시간대(.sky[data-sky])가 정한다.
+// 날수는 어디에도 쓰지 않는다 — 별이 말한다.
 const DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"] as const;
 
 export type WeekConstellationProps = {
@@ -32,6 +32,7 @@ function Lines({ links, layout }: { links: [number, number][]; layout: "narrow" 
           y2={STAR_POINTS[to][layout][1]}
         />
       ))}
+      <polyline className="week__guide" points={STAR_POINTS.map((point) => point[layout].join(",")).join(" ")} />
     </svg>
   );
 }

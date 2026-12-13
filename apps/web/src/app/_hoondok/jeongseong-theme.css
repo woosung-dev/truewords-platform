@@ -1,0 +1,497 @@
+/* 방향 C — 정성 = 책갈피의 기간 (NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 플래그가 켜졌을 때만 쓰는 .jt-* · .home--jt 만 둔다 —
+   꺼진 빌드의 화면에는 이 파일의 어떤 규칙도 걸리지 않는다.
+   토큰만 쓴다(hex·rgba 금지, pnpm hoondok:check). 새 색은 없다: 강조는 행동과 선택에만, 정성 중 책 표지는 --book-3.
+   넓은 화면(≥1024px)은 지금 홈의 두 칸(왼쪽 오늘의 훈독 / 오른쪽 하늘로 끌어올린 나의 책갈피 판)을 그대로 쓰고,
+   요즘 마음 줄만 판 바로 위 하늘에 붙인다. 정성 화면은 앱 폭(720px) 한 기둥 그대로다. */
+
+[data-app="hoondok"] {
+  /* ---------- 하늘 안 "요즘 마음" 한 줄 ---------- */
+  .jt-mood {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    min-height: 44px;
+    max-width: calc(100% - 96px);
+    margin: 6px 0 0;
+    font-size: var(--fs-md);
+    color: var(--on-sky-2);
+  }
+  .jt-mood b {
+    font-weight: 700;
+    color: var(--on-sky);
+  }
+  .jt-mood__btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    color: var(--on-sky);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .jt-mood__btn:focus-visible {
+    outline-color: var(--on-sky);
+  }
+  /* 좁은 화면: 이 줄이 하늘 아래쪽 산 능선 위에 놓여 글자가 그림에 묻힌다 — 옅은 바탕 알약을 깔아 어느 하늘 시간대에도 읽히게 한다 */
+  @media (max-width: 1023.98px) {
+    .jt-mood {
+      width: fit-content;
+      gap: 0 6px;
+      padding: 0 12px;
+      font-size: var(--fs-sm);
+      border-radius: var(--r-full);
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      color: var(--ink-2);
+    }
+    .jt-mood b,
+    .jt-mood__btn {
+      color: var(--ink);
+    }
+    .jt-mood__btn:focus-visible {
+      outline-color: var(--ink);
+    }
+  }
+  /* 아주 좁은 화면(360 등)에서는 한 줄에 들어가게 앞 낱말을 접는다 — 이름은 단추의 aria-label(요즘 마음 바꾸기)에 남는다 */
+  @media (max-width: 379.98px) {
+    .jt-mood:has(b) > span:first-child {
+      display: none;
+    }
+  }
+
+  /* ---------- 나의 책갈피 판 머리: 제목 + 배지 + 까닭 한 줄 (+ 내가 쓴 한 줄) ---------- */
+  .jt-head__row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding-right: 72px;
+  }
+  .jt-head__title {
+    margin: 0;
+  }
+  .jt-head__row .badge {
+    flex: none;
+  }
+  .jt-head__why {
+    margin: 4px 0 0;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .jt-head__why b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .jt-vow {
+    margin-top: 12px;
+  }
+  .jt-head .jt-vow blockquote {
+    font-size: var(--fs-sm);
+  }
+  /* 정성 중에는 책 표지 색이 바뀐다 — 같은 책장 색 중 하나 */
+  .bkp[data-book="jeong"] .bkp__cover {
+    background: linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--book-3) 86%, var(--surface)),
+      var(--book-3) 55%,
+      color-mix(in srgb, var(--book-3) 82%, var(--shade-100))
+    );
+  }
+  /* 마지막 날 맺기 줄 — 채운 주황은 꺼내기 하나라 맺기는 선 버튼이다 */
+  .jt-last {
+    margin-top: 12px;
+  }
+  .jt-last__t {
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .jt-last__go {
+    justify-content: space-between;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 10px;
+    padding: 0 7px 0 24px;
+    border-radius: var(--r-full);
+  }
+  .jt-last__nub {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
+  /* ---------- 땅 아래 정성 한 줄 · 정원 목록 줄 ---------- */
+  .jt-row-sect {
+    margin-top: 20px;
+  }
+  .jt-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 12px 12px 12px 16px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .jt-row__bd {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+  .jt-row__t {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+  .jt-row__s {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .jt-row--link > svg {
+    flex: none;
+    color: var(--ink-3);
+  }
+  .jt-row--link:active {
+    background: var(--surface-2);
+  }
+  .jt-list {
+    padding: 0;
+    overflow: hidden;
+  }
+  .jt-list > .jt-row + .jt-row {
+    border-top: 1px solid var(--line);
+  }
+  .jt-list__empty {
+    margin: 0;
+    padding: 18px 16px;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+
+  /* ---------- 시트 ---------- */
+  .jt-sheet__lede {
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+  }
+  .jt-steps {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .jt-steps li {
+    padding: 4px 10px;
+    border-radius: var(--r-full);
+    background: var(--surface-2);
+  }
+  .jt-steps li[aria-current="step"] {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-weight: 700;
+  }
+  .jt-group__t {
+    margin: 0 0 8px;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .jt-limit {
+    margin-top: 10px;
+  }
+  .jt-lock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+  }
+  .jt-lock a {
+    color: var(--accent-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .jt-labels {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .jt-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  /* 갈래 버튼 — 세 개 모두 같은 크기 */
+  .jt-equal {
+    display: grid;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .jt-equal .btn {
+    flex-direction: column;
+    gap: 1px;
+    min-height: 64px;
+  }
+  .jt-equal small {
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+  .jt-gate {
+    margin-top: 18px;
+  }
+  /* 주제 칩이 길어 1단계 버튼이 화면 밖으로 밀리지 않게 시트 아래에 붙인다 */
+  .jt-sticky {
+    position: sticky;
+    bottom: -28px;
+    margin: 0 calc(-1 * var(--gutter)) -28px;
+    padding: 12px var(--gutter) 28px;
+    background: var(--paper);
+    box-shadow: 0 -1px 0 var(--line);
+  }
+
+  /* ---------- 정성 살펴보기 · 맺기 ---------- */
+  .jt-screen {
+    padding-bottom: 28px;
+  }
+  .jt-skel {
+    min-height: 180px;
+    background: var(--surface-2);
+  }
+  .jt-panel {
+    padding: 18px;
+  }
+  .jt-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .jt-panel__t {
+    margin: 0;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+  }
+  .jt-panel__meta {
+    margin: 12px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .jt-panel__go {
+    width: 100%;
+    margin-top: 16px;
+  }
+  .jt-rlist {
+    margin: 0;
+    padding: 2px 16px;
+    list-style: none;
+  }
+  .jt-ritem {
+    display: flex;
+    gap: 12px;
+    padding: 14px 0;
+  }
+  .jt-ritem + .jt-ritem {
+    border-top: 1px solid var(--line);
+  }
+  .jt-ritem__mark {
+    flex: none;
+    width: 10px;
+    height: 22px;
+    margin-top: 4px;
+    background: var(--book-3);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  }
+  .jt-ritem__q {
+    margin: 0;
+    font-family: var(--font-word);
+    font-size: var(--fs-md);
+    line-height: 1.7;
+    color: var(--ink);
+  }
+  .jt-ritem__s {
+    margin: 4px 0 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .jt-rest {
+    padding: 16px;
+  }
+  .jt-rest__t {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+  .jt-rest__s {
+    margin: 4px 0 0;
+    font-size: var(--fs-sm);
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .jt-rest__ask {
+    margin: 12px 0 0;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--accent-strong);
+  }
+  .jt-rest__btn {
+    margin-top: 12px;
+  }
+  /* 두 갈래 — 같은 크기 */
+  .jt-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .jt-pair .btn {
+    padding-inline: 10px;
+  }
+  .jt-pair--finish {
+    margin-top: 24px;
+  }
+  .jt-finish-hint {
+    margin: 10px 0 0;
+    font-size: var(--fs-xs);
+    text-align: center;
+    color: var(--ink-2);
+  }
+  .jt-lede {
+    margin: 8px 0 0;
+    font-size: var(--fs-2xl);
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .jt-sub {
+    margin: 6px 0 0;
+    font-size: var(--fs-md);
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  /* 맺기에서 고르는 책갈피 — 가로로 넘기는 종이 */
+  .jt-slips {
+    display: flex;
+    gap: 10px;
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 4px var(--gutter) 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .jt-slips::-webkit-scrollbar {
+    display: none;
+  }
+  .jt-slip {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 200px;
+    min-height: 176px;
+    padding: 16px;
+    border: 1.5px solid var(--pages-line);
+    border-radius: var(--r-sm);
+    background: var(--photo-paper);
+    text-align: left;
+    scroll-snap-align: start;
+    box-shadow: 0 8px 18px -14px var(--umber-28);
+    transition:
+      border-color 0.15s ease,
+      transform 0.15s ease;
+  }
+  .jt-slip:active {
+    transform: scale(0.985);
+  }
+  .jt-slip[aria-checked="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .jt-slip__q {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    font-family: var(--font-word);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+    color: var(--ink);
+  }
+  .jt-slip__d {
+    margin-top: auto;
+    padding-top: 10px;
+    font-size: var(--fs-2xs);
+    color: var(--ink-3);
+  }
+
+  /* ---------- 넓은 화면 ---------- */
+  @media (min-width: 1024px) {
+    /* 요즘 마음 줄은 오른쪽 칸(나의 책갈피 판) 바로 위 하늘에 둔다 — 마음이 책갈피를 고른다는 순서가 눈으로 이어지게.
+       칸 위치는 home.css 의 두 칸(1fr · 46%, 사이 48px)과 같은 셈이다 */
+    .home--jt .jt-mood {
+      position: absolute;
+      left: calc(32px + (100% - 64px) * 0.54);
+      bottom: 300px;
+      max-width: 340px;
+      margin: 0;
+      font-size: var(--fs-lg);
+    }
+    .home--jt .jt-head__why {
+      font-size: var(--fs-md);
+    }
+    .home--jt .jt-last__go {
+      width: fit-content;
+      min-width: 260px;
+    }
+    .home--jt .jt-row-sect {
+      margin-top: 0;
+    }
+    /* 두 칸: 오른쪽 판은 두 줄을 차지하고, 왼쪽은 오늘의 훈독(1줄) 아래에 정성 한 줄 · 함께 읽기(2줄)를 바로 잇는다 */
+    .home--jt .home__grid {
+      grid-template-rows: auto 1fr;
+    }
+    .home--jt .home__grid > .home-board {
+      grid-row: 1 / span 2;
+    }
+    .home--jt .home__grid > .home__practice {
+      grid-row: 1;
+    }
+    .home--jt .home__grid > .jt-side {
+      grid-column: 1;
+      grid-row: 2;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .home--jt .jt-side > * {
+      flex: none;
+    }
+    .jt-slips {
+      margin: 0;
+      padding-inline: 0;
+      flex-wrap: wrap;
+      overflow: visible;
+    }
+  }
+}

@@ -162,15 +162,18 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
         </div>
       </div>
       <div className="bmk-actions" ref={bind("ui")}>
-        <button className="pc-cta" type="button" disabled={phase !== "read"} onClick={() => setPhase("fold")}>
-          <span>
-            책에 다시 꽂기
-            <small>앞뒤 문맥을 원문에서 읽어요</small>
-          </span>
-          <span className="pc-cta__ic" aria-hidden="true">
-            <BookOpen size={22} />
-          </span>
-        </button>
+        {/* 원문이 닫힌 책이면 원문 화면이 404 라 버튼을 두지 않는다 */}
+        {card.can_read_full_text && (
+          <button className="pc-cta" type="button" disabled={phase !== "read"} onClick={() => setPhase("fold")}>
+            <span>
+              책에 다시 꽂기
+              <small>앞뒤 문맥을 원문에서 읽어요</small>
+            </span>
+            <span className="pc-cta__ic" aria-hidden="true">
+              <BookOpen size={22} />
+            </span>
+          </button>
+        )}
         <div className="bmk-row2">
           <Link className="btn btn-line" href="/bookmarks">
             나의 책갈피

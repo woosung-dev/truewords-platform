@@ -101,7 +101,7 @@ describe("홈·읽기 공통 오늘 말씀", () => {
     await waitFor(() => expect(missionsAPI.complete).toHaveBeenCalledWith("read"));
     expect(jeongseongAPI.today).toHaveBeenCalledTimes(1);
   });
-  it("이번 주 메타는 요약이 도착한 뒤에만 연속일을 표시한다", async () => {
+  it("이번 주 별자리는 요약이 도착해도 날수를 말하지 않는다", async () => {
     let resolve!: (value: Awaited<ReturnType<typeof missionsAPI.summary>>) => void;
     vi.mocked(missionsAPI.summary).mockReturnValue(
       new Promise((done) => {
@@ -109,10 +109,9 @@ describe("홈·읽기 공통 오늘 말씀", () => {
       }),
     );
     const { wrapper } = setup();
-    // "이번 주" 는 하늘 안 별자리(HomeWeek)로 옮겼다 — 연속일 규칙은 그대로다
+    // "이번 주" 는 하늘 안 별자리(HomeWeek)다 — 이어 온 날수는 홈에 적지 않는다
     const view = render(<HomeWeek today={PUBLIC} todayWeekday={1} />, { wrapper });
     expect(view.container.querySelector(".week__streak")).toBeNull();
-    expect(screen.queryByText("연속 3일")).toBeNull();
     await act(async () =>
       resolve({
         today: { read: true, study: false, pray: false },
@@ -122,10 +121,10 @@ describe("홈·읽기 공통 오늘 말씀", () => {
         total_days: 3,
       }),
     );
-    expect(await screen.findByText("연속 3일")).toHaveClass("sect__meta");
-    // 연속일은 섹션 머리 한 곳에만 — 스트립 옆에 한 번 더 그리지 않는다
+    expect(await screen.findByText("이번 주")).toBeInTheDocument();
     expect(view.container.querySelector(".week__streak")).toBeNull();
-    expect(screen.getAllByText(/연속/)).toHaveLength(1);
+    expect(view.container.querySelector(".sect__meta")).toBeNull();
+    expect(screen.queryByText(/연속/)).toBeNull();
   });
   it.each(["no_candidates", "rights_withdrawn", "upcoming"] as const)(
     "%s 는 이유를 알리고 일반 편성으로 돌아간다",

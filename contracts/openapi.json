@@ -84,6 +84,130 @@
         "title": "AdminUserResponse",
         "type": "object"
       },
+      "AiDailyBatchCheck": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyBatchCheckItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AiDailyBatchCheck",
+        "type": "object"
+      },
+      "AiDailyBatchCheckItem": {
+        "description": "배열 원소 하나의 검사 결과. ok 이면 preview, 아니면 error.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiDailyImportPreview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "index",
+          "ok"
+        ],
+        "title": "AiDailyBatchCheckItem",
+        "type": "object"
+      },
+      "AiDailyBatchCreate": {
+        "description": "여러 범위를 한 번에 만든다. 생성은 백그라운드에서 한 건씩 차례로 돈다.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyCreate"
+            },
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AiDailyBatchCreate",
+        "type": "object"
+      },
+      "AiDailyBatchImport": {
+        "description": "검사를 통과한 항목만 보낸다. 하나라도 원문을 다시 뽑지 못하면 아무것도 저장하지 않는다.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyImport"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AiDailyBatchImport",
+        "type": "object"
+      },
+      "AiDailyBatchImportCheck": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyCreate"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "raw": {
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Raw",
+            "type": "string"
+          },
+          "strict": {
+            "default": false,
+            "title": "Strict",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "raw"
+        ],
+        "title": "AiDailyBatchImportCheck",
+        "type": "object"
+      },
       "AiDailyCreate": {
         "properties": {
           "from": {
@@ -210,6 +334,25 @@
           "prayer"
         ],
         "title": "AiDailyDraft",
+        "type": "object"
+      },
+      "AiDailyExternalBatch": {
+        "description": "외부 AI 한 번에 여러 범위 — 프롬프트 하나, 답은 범위 순서대로 JSON 배열.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyCreate"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AiDailyExternalBatch",
         "type": "object"
       },
       "AiDailyImage": {
@@ -537,6 +680,11 @@
       },
       "AiDailyListItem": {
         "properties": {
+          "air_count": {
+            "default": 0,
+            "title": "Air Count",
+            "type": "integer"
+          },
           "generated_at": {
             "anyOf": [
               {
@@ -554,11 +702,7 @@
             "title": "Id",
             "type": "string"
           },
-          "location_label": {
-            "title": "Location Label",
-            "type": "string"
-          },
-          "open_date": {
+          "last_aired": {
             "anyOf": [
               {
                 "format": "date",
@@ -568,7 +712,23 @@
                 "type": "null"
               }
             ],
-            "title": "Open Date"
+            "title": "Last Aired"
+          },
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "next_aired": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Aired"
           },
           "paragraph_from": {
             "title": "Paragraph From",
@@ -577,10 +737,6 @@
           "paragraph_to": {
             "title": "Paragraph To",
             "type": "integer"
-          },
-          "published": {
-            "title": "Published",
-            "type": "boolean"
           },
           "quote_ok": {
             "title": "Quote Ok",
@@ -624,7 +780,6 @@
           "paragraph_to",
           "status",
           "quote_ok",
-          "published",
           "updated_at"
         ],
         "title": "AiDailyListItem",
@@ -700,22 +855,35 @@
         "title": "AiDailyPrompt",
         "type": "object"
       },
-      "AiDailyPublish": {
+      "AiDailyPromptBatch": {
+        "description": "여러 범위를 담은 메타 프롬프트 하나. items 는 범위 순서 그대로다.",
         "properties": {
-          "open_date": {
-            "format": "date",
-            "title": "Open Date",
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AiDailyPreview"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "prompt": {
+            "title": "Prompt",
             "type": "string"
           }
         },
         "required": [
-          "open_date"
+          "items",
+          "prompt"
         ],
-        "title": "AiDailyPublish",
+        "title": "AiDailyPromptBatch",
         "type": "object"
       },
       "AiDailyResponse": {
         "properties": {
+          "air_count": {
+            "default": 0,
+            "title": "Air Count",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -789,15 +957,7 @@
             "title": "Images",
             "type": "array"
           },
-          "location_label": {
-            "title": "Location Label",
-            "type": "string"
-          },
-          "model": {
-            "title": "Model",
-            "type": "string"
-          },
-          "open_date": {
+          "last_aired": {
             "anyOf": [
               {
                 "format": "date",
@@ -807,7 +967,27 @@
                 "type": "null"
               }
             ],
-            "title": "Open Date"
+            "title": "Last Aired"
+          },
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "next_aired": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Aired"
           },
           "paragraph_from": {
             "title": "Paragraph From",
@@ -816,10 +996,6 @@
           "paragraph_to": {
             "title": "Paragraph To",
             "type": "integer"
-          },
-          "published": {
-            "title": "Published",
-            "type": "boolean"
           },
           "quote_ok": {
             "title": "Quote Ok",
@@ -878,7 +1054,6 @@
           "paragraph_to",
           "status",
           "quote_ok",
-          "published",
           "updated_at",
           "volume",
           "source_paragraphs",
@@ -887,6 +1062,95 @@
           "created_at"
         ],
         "title": "AiDailyResponse",
+        "type": "object"
+      },
+      "AiDailyScheduleContent": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "quote_ok": {
+            "title": "Quote Ok",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "generating",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "location_label",
+          "status",
+          "quote_ok"
+        ],
+        "title": "AiDailyScheduleContent",
+        "type": "object"
+      },
+      "AiDailyScheduleDay": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/AiDailyScheduleContent"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "content"
+        ],
+        "title": "AiDailyScheduleDay",
+        "type": "object"
+      },
+      "AiDailyScheduleSet": {
+        "description": "같은 콘텐츠를 여러 날에 편성한다. 이미 다른 콘텐츠가 있는 날은 바꾼다. 날짜는 KST.",
+        "properties": {
+          "content_id": {
+            "format": "uuid",
+            "title": "Content Id",
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "maxItems": 31,
+            "minItems": 1,
+            "title": "Days",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "content_id"
+        ],
+        "title": "AiDailyScheduleSet",
         "type": "object"
       },
       "AiDailyTocItem": {
@@ -1298,6 +1562,20 @@
             "contentMediaType": "application/octet-stream",
             "title": "File",
             "type": "string"
+          },
+          "gemini_api_key": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "이번 업로드에만 쓸 외부 Gemini API 키. 비우면 서버 기본 키. 저장하지 않는다.",
+            "title": "Gemini Api Key"
           },
           "on_duplicate": {
             "default": "merge",
@@ -1858,8 +2136,12 @@
         "type": "object"
       },
       "CardPublic": {
-        "description": "공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다.",
+        "description": "공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다.\n\n`can_read_full_text` 가 false 면 그 권의 원문이 공개되지 않아 원문 화면이 404 다 — 웹은 원문 연결을 숨긴다.",
         "properties": {
+          "can_read_full_text": {
+            "title": "Can Read Full Text",
+            "type": "boolean"
+          },
           "chunk_id": {
             "title": "Chunk Id",
             "type": "string"
@@ -1909,7 +2191,8 @@
           "chunk_index",
           "work_title",
           "source_label",
-          "topic"
+          "topic",
+          "can_read_full_text"
         ],
         "title": "CardPublic",
         "type": "object"
@@ -5024,6 +5307,523 @@
         "title": "NegativeFeedbackItem",
         "type": "object"
       },
+      "NoticeAdminCreate": {
+        "properties": {
+          "body": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "pinned": {
+            "default": false,
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "status": {
+            "default": "draft",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "title": "NoticeAdminCreate",
+        "type": "object"
+      },
+      "NoticeAdminItem": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoticeCategoryPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pinned": {
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "category",
+          "status",
+          "pinned",
+          "published_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "NoticeAdminItem",
+        "type": "object"
+      },
+      "NoticeAdminListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeAdminItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "NoticeAdminListResponse",
+        "type": "object"
+      },
+      "NoticeAdminUpdate": {
+        "additionalProperties": false,
+        "description": "보낸 필드만 바꾼다. `category_id: null` 은 분류 없음.",
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "published"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "NoticeAdminUpdate",
+        "type": "object"
+      },
+      "NoticeCategoryAdminItem": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notice_count": {
+            "title": "Notice Count",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "published_count": {
+            "title": "Published Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "position",
+          "notice_count",
+          "published_count"
+        ],
+        "title": "NoticeCategoryAdminItem",
+        "type": "object"
+      },
+      "NoticeCategoryAdminListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeCategoryAdminItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "NoticeCategoryAdminListResponse",
+        "type": "object"
+      },
+      "NoticeCategoryCreate": {
+        "properties": {
+          "name": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NoticeCategoryCreate",
+        "type": "object"
+      },
+      "NoticeCategoryPublic": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "NoticeCategoryPublic",
+        "type": "object"
+      },
+      "NoticeCategoryUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "title": "NoticeCategoryUpdate",
+        "type": "object"
+      },
+      "NoticeDetail": {
+        "description": "API-HD-079. `prev` = 바로 전에 게시된 글(이전글), `next` = 바로 뒤에 게시된 글(다음글). 분류와 상관없이 게시 순서다.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoticeCategoryPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoticeNeighbor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pinned": {
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "prev": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoticeNeighbor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "pinned",
+          "published_at",
+          "body",
+          "prev",
+          "next"
+        ],
+        "title": "NoticeDetail",
+        "type": "object"
+      },
+      "NoticeListResponse": {
+        "description": "API-HD-078. `categories` 는 게시된 공지가 하나라도 있는 분류만(분류 필터와 상관없이 같은 목록).",
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeCategoryPublic"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "categories"
+        ],
+        "title": "NoticeListResponse",
+        "type": "object"
+      },
+      "NoticeNeighbor": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "NoticeNeighbor",
+        "type": "object"
+      },
+      "NoticeSummary": {
+        "description": "목록 한 줄. `excerpt` 는 본문 앞부분(공백을 한 칸으로 줄여 최대 80자)이다.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoticeCategoryPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pinned": {
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "pinned",
+          "published_at",
+          "excerpt"
+        ],
+        "title": "NoticeSummary",
+        "type": "object"
+      },
       "NotificationPreferenceInput": {
         "additionalProperties": false,
         "description": "API-HD-020 PUT — 부분 수정이 아니라 전체 교체다.",
@@ -5877,6 +6677,176 @@
           "published_at"
         ],
         "title": "PublicQuestionDetail",
+        "type": "object"
+      },
+      "PublicQuestionFeedItem": {
+        "description": "오늘 공개 목록의 한 자리 — 왜 이 자리에 왔는지(고정·요즘 인기·요즘 관심·골고루).",
+        "properties": {
+          "answer_md": {
+            "title": "Answer Md",
+            "type": "string"
+          },
+          "answer_mode": {
+            "enum": [
+              "standard",
+              "theological",
+              "pastoral",
+              "beginner",
+              "kids"
+            ],
+            "title": "Answer Mode",
+            "type": "string"
+          },
+          "ask_count": {
+            "title": "Ask Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "pin_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pin Order"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "pinned",
+              "hot",
+              "interest",
+              "random"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/PublicQuestionSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "published",
+              "hidden"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "view_count": {
+            "title": "View Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "answer_md",
+          "sources",
+          "answer_mode",
+          "status",
+          "created_at",
+          "reviewed_at",
+          "view_count",
+          "ask_count",
+          "score",
+          "pin_order",
+          "reason"
+        ],
+        "title": "PublicQuestionFeedItem",
+        "type": "object"
+      },
+      "PublicQuestionFeedResponse": {
+        "description": "오늘(KST) 추천 목록 순서 — 사용자 목록과 같은 순서(고정 + size 개).",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "interest_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interest On"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicQuestionFeedItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "items",
+          "size",
+          "interest_on"
+        ],
+        "title": "PublicQuestionFeedResponse",
+        "type": "object"
+      },
+      "PublicQuestionFeedSize": {
+        "additionalProperties": false,
+        "description": "PUT /feed/size 본문 — 고정을 뺀 추천 표시 개수(15의 배수, 15~90).",
+        "properties": {
+          "size": {
+            "maximum": 90.0,
+            "minimum": 15.0,
+            "multipleOf": 15.0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "title": "PublicQuestionFeedSize",
         "type": "object"
       },
       "PublicQuestionListResponse": {
@@ -8147,7 +9117,7 @@
         "type": "object"
       },
       "StatsAiDailyCheck": {
-        "description": "오늘 사용자에게 AI 훈독이 보이는지. `no_right` 는 공개했지만 권리 기준(허용·전문)을 못 넘어 숨는 경우다.",
+        "description": "오늘 사용자에게 AI 훈독이 보이는지. `no_right` 는 편성했지만 권리 기준(허용·전문)을 못 넘어 숨는 경우다.",
         "properties": {
           "location_label": {
             "anyOf": [
@@ -8163,7 +9133,6 @@
           "status": {
             "enum": [
               "published",
-              "unpublished",
               "missing",
               "no_right"
             ],
@@ -8315,12 +9284,12 @@
       },
       "StatsQueue": {
         "properties": {
-          "ai_daily_failed": {
-            "title": "Ai Daily Failed",
+          "ai_daily_empty_days": {
+            "title": "Ai Daily Empty Days",
             "type": "integer"
           },
-          "ai_daily_unpublished": {
-            "title": "Ai Daily Unpublished",
+          "ai_daily_failed": {
+            "title": "Ai Daily Failed",
             "type": "integer"
           },
           "ingest_failed": {
@@ -8342,7 +9311,7 @@
         },
         "required": [
           "ai_daily_failed",
-          "ai_daily_unpublished",
+          "ai_daily_empty_days",
           "questions_pending",
           "summaries_in_review",
           "rights_pending",
@@ -8356,7 +9325,6 @@
           "ai_daily": {
             "enum": [
               "ready",
-              "draft",
               "empty"
             ],
             "title": "Ai Daily",
@@ -10444,9 +11412,38 @@
             "title": "Display Text",
             "type": "string"
           },
+          "hidden_starts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Hidden Starts",
+            "type": "array"
+          },
           "text": {
             "title": "Text",
             "type": "string"
+          },
+          "view_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View End"
+          },
+          "view_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Start"
           }
         },
         "required": [
@@ -10504,6 +11501,13 @@
             "title": "Display Text",
             "type": "string"
           },
+          "hidden_starts": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Hidden Starts",
+            "type": "array"
+          },
           "score": {
             "title": "Score",
             "type": "number"
@@ -10511,6 +11515,28 @@
           "text": {
             "title": "Text",
             "type": "string"
+          },
+          "view_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View End"
+          },
+          "view_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Start"
           },
           "volume": {
             "title": "Volume",
@@ -10584,6 +11610,17 @@
             "title": "Chunks",
             "type": "array"
           },
+          "next_page_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Page Size"
+          },
           "page": {
             "title": "Page",
             "type": "integer"
@@ -10601,6 +11638,16 @@
                 "type": "null"
               }
             ]
+          },
+          "section_part": {
+            "default": 1,
+            "title": "Section Part",
+            "type": "integer"
+          },
+          "section_parts": {
+            "default": 1,
+            "title": "Section Parts",
+            "type": "integer"
           },
           "total_chunks": {
             "title": "Total Chunks",
@@ -11562,7 +12609,7 @@
     },
     "/admin/chatbot-configs": {
       "get": {
-        "description": "챗봇 설정 목록 조회 (페이지네이션, created_at DESC).",
+        "description": "챗봇 설정 목록 조회 (페이지네이션, created_at DESC). active_only 면 활성만, total 도 활성 기준.",
         "operationId": "list_all_configs_admin_chatbot_configs_get",
         "parameters": [
           {
@@ -11586,6 +12633,16 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "active_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Active Only",
+              "type": "boolean"
             }
           }
         ],
@@ -12449,9 +13506,55 @@
         ]
       }
     },
+    "/admin/hoondok/ai-daily/batch": {
+      "post": {
+        "description": "여러 범위(최대 7개)를 한 번에 만든다. 하나라도 틀리면 아무것도 만들지 않는다. 생성은 한 건씩 차례로.",
+        "operationId": "admin_ai_daily_batch_admin_hoondok_ai_daily_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyBatchCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyResponse"
+                  },
+                  "title": "Response Admin Ai Daily Batch Admin Hoondok Ai Daily Batch Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Batch",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/ai-daily/import": {
       "post": {
-        "description": "검토를 마친 외부 AI 결과를 `ready`·미공개 행으로 저장한다.",
+        "description": "검토를 마친 외부 AI 결과를 `ready` 행으로 저장한다. 편성은 따로 한다.",
         "operationId": "admin_ai_daily_import_admin_hoondok_ai_daily_import_post",
         "requestBody": {
           "content": {
@@ -12486,6 +13589,94 @@
           }
         },
         "summary": "Admin Ai Daily Import",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/import/batch": {
+      "post": {
+        "description": "검사를 통과한 항목만 보낸다. 원문을 하나라도 못 뽑으면 아무것도 저장하지 않는다(400, 몇 번째인지).",
+        "operationId": "admin_ai_daily_import_batch_admin_hoondok_ai_daily_import_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyBatchImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyResponse"
+                  },
+                  "title": "Response Admin Ai Daily Import Batch Admin Hoondok Ai Daily Import Batch Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Import Batch",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/import/batch/check": {
+      "post": {
+        "description": "배열을 항목마다 따로 검사한다. 배열 자체를 못 읽으면 422. 저장하지 않는다.",
+        "operationId": "admin_ai_daily_import_batch_check_admin_hoondok_ai_daily_import_batch_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyBatchImportCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyBatchCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Import Batch Check",
         "tags": [
           "admin-hoondok"
         ]
@@ -12661,6 +13852,240 @@
           }
         },
         "summary": "Admin Ai Daily Prompt",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/prompt/batch": {
+      "post": {
+        "description": "여러 범위(최대 5개)를 한 번에 맡기는 프롬프트. 답은 범위 순서대로 담은 JSON 배열이다.",
+        "operationId": "admin_ai_daily_prompt_batch_admin_hoondok_ai_daily_prompt_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyExternalBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiDailyPromptBatch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Prompt Batch",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/schedule": {
+      "delete": {
+        "description": "편성을 뺀다(?days=2026-12-10&days=2026-12-11). 지난 날은 409.",
+        "operationId": "admin_ai_daily_schedule_clear_admin_hoondok_ai_daily_schedule_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "date",
+                "type": "string"
+              },
+              "maxItems": 31,
+              "minItems": 1,
+              "title": "Days",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Schedule Clear",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "get": {
+        "description": "편성된 날만 돌려준다(빈 날은 빠진다). 한 번에 62일까지(MAX_SCHEDULE_SPAN).",
+        "operationId": "admin_ai_daily_schedule_admin_hoondok_ai_daily_schedule_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyScheduleDay"
+                  },
+                  "title": "Response Admin Ai Daily Schedule Admin Hoondok Ai Daily Schedule Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Schedule",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "description": "같은 콘텐츠를 여러 날에 편성한다. 다른 글이 있던 날은 바꾼다. 지난 날은 409, 오늘은 된다.",
+        "operationId": "admin_ai_daily_schedule_set_admin_hoondok_ai_daily_schedule_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyScheduleSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyScheduleDay"
+                  },
+                  "title": "Response Admin Ai Daily Schedule Set Admin Hoondok Ai Daily Schedule Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Schedule Set",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-daily/schedule/fill-suggestions": {
+      "get": {
+        "description": "오늘부터 days 일 중 빈 날을 채울 후보. 저장하지 않는다 — 관리자가 확인한 뒤 PUT 으로 편성한다.",
+        "operationId": "admin_ai_daily_fill_suggestions_admin_hoondok_ai_daily_schedule_fill_suggestions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 14,
+              "maximum": 62,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyScheduleDay"
+                  },
+                  "title": "Response Admin Ai Daily Fill Suggestions Admin Hoondok Ai Daily Schedule Fill Suggestions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Fill Suggestions",
         "tags": [
           "admin-hoondok"
         ]
@@ -13168,59 +14593,6 @@
         ]
       }
     },
-    "/admin/hoondok/ai-daily/{content_id}/publish": {
-      "post": {
-        "operationId": "admin_ai_daily_publish_admin_hoondok_ai_daily__content_id__publish_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "content_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Content Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AiDailyPublish"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiDailyResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Admin Ai Daily Publish",
-        "tags": [
-          "admin-hoondok"
-        ]
-      }
-    },
     "/admin/hoondok/ai-daily/{content_id}/regenerate": {
       "post": {
         "operationId": "admin_ai_daily_regenerate_admin_hoondok_ai_daily__content_id__regenerate_post",
@@ -13259,49 +14631,6 @@
           }
         },
         "summary": "Admin Ai Daily Regenerate",
-        "tags": [
-          "admin-hoondok"
-        ]
-      }
-    },
-    "/admin/hoondok/ai-daily/{content_id}/unpublish": {
-      "post": {
-        "operationId": "admin_ai_daily_unpublish_admin_hoondok_ai_daily__content_id__unpublish_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "content_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Content Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AiDailyResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Admin Ai Daily Unpublish",
         "tags": [
           "admin-hoondok"
         ]
@@ -14045,6 +15374,422 @@
         ]
       }
     },
+    "/admin/hoondok/notice-categories": {
+      "get": {
+        "description": "API-HD-080 분류 전체(순서 → 이름순)와 글 수.",
+        "operationId": "list_notice_categories_admin_hoondok_notice_categories_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeCategoryAdminListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Notice Categories",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-080 분류 만들기 → 201. 맨 뒤 순서로 들어간다. 409 같은 이름.",
+        "operationId": "create_notice_category_admin_hoondok_notice_categories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeCategoryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeCategoryAdminItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Notice Category",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/notice-categories/{category_id}": {
+      "delete": {
+        "description": "API-HD-080 분류 지우기 → 204. 그 분류의 글은 지우지 않고 '분류 없음'으로 남긴다.",
+        "operationId": "delete_notice_category_admin_hoondok_notice_categories__category_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Category Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Notice Category",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "patch": {
+        "description": "API-HD-080 이름·순서 바꾸기. 404 없음, 409 같은 이름.",
+        "operationId": "update_notice_category_admin_hoondok_notice_categories__category_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Category Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeCategoryUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeCategoryAdminItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Notice Category",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/notices": {
+      "get": {
+        "description": "API-HD-081 공지 목록(초안 포함, 최근 수정순).",
+        "operationId": "list_admin_notices_admin_hoondok_notices_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "draft",
+                    "published"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeAdminListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Admin Notices",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-081 공지 쓰기 → 201(기본 초안). 422 없는 분류·빈 제목.",
+        "operationId": "create_notice_admin_hoondok_notices_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeAdminCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeAdminItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Notice",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/notices/{notice_id}": {
+      "delete": {
+        "description": "API-HD-082 공지 지우기 → 204.",
+        "operationId": "delete_notice_admin_hoondok_notices__notice_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Notice",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "get": {
+        "description": "API-HD-082 공지 1건(초안 포함). 404 없음.",
+        "operationId": "get_admin_notice_admin_hoondok_notices__notice_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeAdminItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Admin Notice",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "patch": {
+        "description": "API-HD-082 고치기·게시·내리기·고정. 처음 게시할 때만 published_at 을 정한다.",
+        "operationId": "update_notice_admin_hoondok_notices__notice_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeAdminUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeAdminItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Notice",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/questions": {
       "get": {
         "description": "검수 목록. 기본 oldest(신청 오래된 순), newest(신청 최신순), popular(인기도 → 신청 최신순). `status=pending` 이 검수 대기열이다.",
@@ -14152,6 +15897,70 @@
           }
         },
         "summary": "List Public Questions Admin",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/questions/feed": {
+      "get": {
+        "description": "오늘(KST) 추천 목록(고정 + 표시 개수)과 자리별 이유(pinned·hot·interest·random). 오늘 편성이 없으면 만든다.",
+        "operationId": "get_public_question_feed_admin_hoondok_questions_feed_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicQuestionFeedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Public Question Feed",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/questions/feed/size": {
+      "put": {
+        "description": "추천 표시 개수(고정 제외, 15의 배수 15~90). 사용자 추천 목록이 바로 이 개수로 잘린다.",
+        "operationId": "set_public_question_feed_size_admin_hoondok_questions_feed_size_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicQuestionFeedSize"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicQuestionFeedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Public Question Feed Size",
         "tags": [
           "admin-hoondok"
         ]
@@ -15292,7 +17101,7 @@
     },
     "/hoondok/ai-daily/today": {
       "get": {
-        "description": "오늘(KST) 오픈일로 공개된 AI 훈독 콘텐츠. 없으면 null — 홈이 매번 부르므로 쉬는 날을 오류(404)로 내지 않는다.",
+        "description": "오늘(KST) 편성된 AI 훈독 콘텐츠. 없으면 null — 홈이 매번 부르므로 쉬는 날을 오류(404)로 내지 않는다.",
         "operationId": "ai_daily_today_hoondok_ai_daily_today_get",
         "responses": {
           "200": {
@@ -15322,7 +17131,7 @@
     },
     "/hoondok/ai-daily/{content_id}/images/{image_id}": {
       "get": {
-        "description": "공개 중이고 오픈일(KST)이 지난 콘텐츠의 그림만 준다. 그 밖에는 404.",
+        "description": "오늘(KST)이나 그 전에 편성된 콘텐츠의 그림만 준다. 그 밖에는 404.",
         "operationId": "ai_daily_image_hoondok_ai_daily__content_id__images__image_id__get",
         "parameters": [
           {
@@ -17560,6 +19369,126 @@
         ]
       }
     },
+    "/hoondok/notices": {
+      "get": {
+        "description": "API-HD-078 게시된 공지 — 고정 글 먼저, 그다음 게시 최신순. `categories` 는 게시 글이 있는 분류만.",
+        "operationId": "list_notices_hoondok_notices_get",
+        "parameters": [
+          {
+            "description": "분류 id. 없으면 전체",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "분류 id. 없으면 전체",
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Notices",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/notices/{notice_id}": {
+      "get": {
+        "description": "API-HD-079 공지 1건 + 이전글·다음글. 초안·없음은 404.",
+        "operationId": "get_notice_hoondok_notices__notice_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Notice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Notice",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
     "/hoondok/paths": {
       "get": {
         "description": "발행된 정성 목록(장 권리가 모두 열린 것만)과 하루 분량 단계별 예상 분. 401 미인증.",
@@ -18337,6 +20266,23 @@
                 }
               ],
               "title": "Section"
+            }
+          },
+          {
+            "in": "query",
+            "name": "at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "At"
             }
           }
         ],

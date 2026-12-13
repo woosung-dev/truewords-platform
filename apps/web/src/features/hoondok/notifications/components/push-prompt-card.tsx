@@ -4,7 +4,7 @@ import { BellRing, Check, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
 import { HoondokButton } from "@/components/hoondok";
-import { INSTALL_HOWTO_LABEL, IOS_INSTALL_STEPS } from "@/features/hoondok/install/components/install-card";
+import { INSTALL_HOWTO_LABEL, InstallSteps } from "@/features/hoondok/install/components/install-card";
 import { inAppBrowser } from "@/features/hoondok/install/platform";
 import { NoticeFrame } from "@/features/hoondok/notice/components/notice-frame";
 import { collapseNotice, expandNotice } from "@/features/hoondok/notice/notice-store";
@@ -142,13 +142,7 @@ function PushPromptBody({ placement, isReadDone = false, isExpanded = false }: P
 
   return (
     <NoticeFrame lead={lead} title={title} sub={sub} closeLabel="접기" onClose={collapseNotice}>
-      {isIos && (
-        <ol className="notice-slot__steps">
-          {IOS_INSTALL_STEPS.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-      )}
+      {isIos && <InstallSteps platform="ios" isCompact />}
       {!isIos && push.support === "ready" && (
         <>
           <div className="st-presets st-presets--sm" role="radiogroup" aria-label="알림 받을 시각">

@@ -56,8 +56,8 @@ export const ColorHighlightPopoverButton = React.forwardRef<HTMLButtonElement, B
       data-appearance="default"
       role="button"
       tabIndex={-1}
-      aria-label="Highlight text"
-      tooltip="Highlight"
+      aria-label="형광펜"
+      tooltip="형광펜"
       ref={ref}
       {...props}
     >
@@ -82,7 +82,7 @@ export function ColorHighlightPopoverContent({
   const isMobile = useIsMobile();
   const containerRef = React.useRef<HTMLDivElement>(null);
 
-  const menuItems = React.useMemo(() => [...colors, { label: "Remove highlight", value: "none" }], [colors]);
+  const menuItems = React.useMemo(() => [...colors, { label: "강조 지우기", value: "none" }], [colors]);
 
   const { selectedIndex } = useMenuNavigation({
     containerRef,
@@ -109,7 +109,7 @@ export function ColorHighlightPopoverContent({
                 editor={editor}
                 highlightColor={color.value}
                 tooltip={color.label}
-                aria-label={`${color.label} highlight color`}
+                aria-label={`${color.label} 형광펜`}
                 tabIndex={index === selectedIndex ? 0 : -1}
                 data-highlighted={selectedIndex === index}
               />
@@ -119,8 +119,8 @@ export function ColorHighlightPopoverContent({
           <ButtonGroup orientation="horizontal">
             <Button
               onClick={handleRemoveHighlight}
-              aria-label="Remove highlight"
-              tooltip="Remove highlight"
+              aria-label="강조 지우기"
+              tooltip="강조 지우기"
               tabIndex={selectedIndex === colors.length ? 0 : -1}
               type="button"
               role="menuitem"
@@ -174,7 +174,7 @@ export function ColorHighlightPopover({
           <Icon className="tiptap-button-icon" />
         </ColorHighlightPopoverButton>
       </PopoverTrigger>
-      <PopoverContent aria-label="Highlight colors">
+      <PopoverContent aria-label="형광펜 색">
         <ColorHighlightPopoverContent editor={editor} colors={colors} />
       </PopoverContent>
     </Popover>

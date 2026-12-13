@@ -20,6 +20,7 @@ describe("훈독 화면 레지스트리", () => {
     expect(pick("/garden")).toEqual(["나의 정원", undefined, "garden", "app"]);
     expect(pick("/settings")).toEqual(["관리", "/", "garden", "app"]);
     expect(pick("/notifications")).toEqual(["알림센터", "/", "today", "app"]);
+    expect(pick("/notices/abc")).toEqual(["공지", "/notifications?tab=notices", "today", "read"]);
     expect(pick("/privacy")).toEqual(["개인정보 처리방침", "/", "garden", "read"]);
     expect(pick("/ask")).toEqual(["AI 질문", undefined, "ask", "read"]);
     expect(pick("/ask/new")).toEqual(["새 질문하기", undefined, "ask", "onb"]);

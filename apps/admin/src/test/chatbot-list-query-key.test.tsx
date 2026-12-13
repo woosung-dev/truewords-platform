@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatbotListKey } from "@/features/chatbot/api";
@@ -13,7 +13,10 @@ vi.mock("@/features/chatbot/api", async () => ({
 
 import ChatbotsPage from "@/app/(dashboard)/chatbots/page";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  mockList.mockReset();
+});
 
 function bot(name: string): ChatbotConfig {
   return { id: name, chatbot_id: name, display_name: name, is_active: true } as ChatbotConfig;
@@ -29,8 +32,29 @@ describe("챗봇 목록 쿼리 키", () => {
 
     render(wrap(<ChatbotsPage />));
 
-    expect(mockList).toHaveBeenCalledWith(20, 0);
+    expect(mockList).toHaveBeenCalledWith(20, 0, true);
     expect(screen.queryByText("dashboard-only-bot")).not.toBeInTheDocument();
-    expect(screen.queryByText("총 777개")).not.toBeInTheDocument();
+    expect(screen.queryByText("활성 777개")).not.toBeInTheDocument();
+  });
+
+  it("기본은 서버에 활성만 요청하고, 비활성 포함으로 바꾸면 전체를 첫 페이지부터 요청한다", async () => {
+    mockList.mockImplementation((_l: number, _o: number, activeOnly: boolean) =>
+      Promise.resolve(activeOnly ? { total: 1, items: [bot("active-bot")] } : { total: 24, items: [bot("any-bot")] }),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ChatbotsPage />
+      </QueryClientProvider>,
+    );
+
+    expect((await screen.findAllByText("active-bot")).length).toBeGreaterThan(0);
+    expect(screen.getByText("활성 1개")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "비활성 포함해 보기" }));
+
+    expect((await screen.findAllByText("any-bot")).length).toBeGreaterThan(0);
+    expect(screen.getByText("전체 24개")).toBeInTheDocument();
+    expect(mockList).toHaveBeenLastCalledWith(20, 0, false);
   });
 });

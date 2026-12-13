@@ -56,17 +56,17 @@
   --tt-gray-dark-900: rgba(245, 245, 245, 1);
 
   /* Brand colors */
-  --tt-brand-color-50: rgba(239, 238, 255, 1);
-  --tt-brand-color-100: rgba(222, 219, 255, 1);
-  --tt-brand-color-200: rgba(195, 189, 255, 1);
-  --tt-brand-color-300: rgba(157, 138, 255, 1);
-  --tt-brand-color-400: rgba(122, 82, 255, 1);
-  --tt-brand-color-500: rgba(98, 41, 255, 1);
-  --tt-brand-color-600: rgba(84, 0, 229, 1);
-  --tt-brand-color-700: rgba(75, 0, 204, 1);
-  --tt-brand-color-800: rgba(56, 0, 153, 1);
-  --tt-brand-color-900: rgba(43, 25, 102, 1);
-  --tt-brand-color-950: hsla(257, 100%, 9%, 1);
+  --tt-brand-color-50: var(--secondary);
+  --tt-brand-color-100: var(--sidebar-accent);
+  --tt-brand-color-200: color-mix(in srgb, var(--primary) 22%, var(--card));
+  --tt-brand-color-300: color-mix(in srgb, var(--primary) 45%, var(--card));
+  --tt-brand-color-400: color-mix(in srgb, var(--primary) 72%, var(--card));
+  --tt-brand-color-500: var(--primary);
+  --tt-brand-color-600: color-mix(in srgb, var(--primary) 85%, var(--foreground));
+  --tt-brand-color-700: color-mix(in srgb, var(--primary) 65%, var(--foreground));
+  --tt-brand-color-800: color-mix(in srgb, var(--primary) 45%, var(--foreground));
+  --tt-brand-color-900: color-mix(in srgb, var(--primary) 25%, var(--foreground));
+  --tt-brand-color-950: var(--foreground);
 
   /* Green */
   --tt-color-green-inc-5: hsla(129, 100%, 97%, 1);

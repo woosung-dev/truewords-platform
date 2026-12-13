@@ -312,3 +312,12 @@
     }
   }
 }
+
+@media (max-width: 767px) {
+  .tiptap-button,
+  .tiptap-button[data-size],
+  .tiptap-button[data-weight] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

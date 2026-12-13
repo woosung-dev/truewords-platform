@@ -18,6 +18,8 @@ import logging
 import unicodedata
 from pathlib import Path
 
+from google import genai
+
 from app.core.common.database import async_session_factory
 from app.core.common.event_loop import get_main_loop  # audit 2차 B-3 — worker 역의존 제거
 from app.core.config import settings
@@ -149,6 +151,7 @@ def process_file_standard(
     filename: str,
     source: str,
     on_duplicate: str = "merge",
+    embed_client: genai.Client | None = None,
 ) -> None:
     """즉시 모드: 전용 워커에서 호출. 청크 추출 → 임베딩 → Qdrant 적재.
 
@@ -159,6 +162,8 @@ def process_file_standard(
       - merge   : 기존 payload.source ∪ 신규 source 로 union (default).
       - replace : 신규 source 로 통째로 교체 (기존 동작).
       - skip    : 동일 파일이 COMPLETED 상태면 임베딩/upsert 모두 건너뜀.
+
+    embed_client: 관리자가 넣은 외부 키 클라이언트. None 이면 서버 기본 키.
     """
     volume_key = unicodedata.normalize("NFC", filename)
 
@@ -183,10 +188,16 @@ def process_file_standard(
         future = asyncio.run_coroutine_threadsafe(coro, loop)
         return future.result()
 
-    _run_file_standard(file_path, filename, source, on_duplicate, run_repo=run_repo, run_async=run_async)
+    _run_file_standard(
+        file_path, filename, source, on_duplicate,
+        run_repo=run_repo, run_async=run_async, embed_client=embed_client,
+    )
 
 
-def _run_file_standard(file_path: Path, filename: str, source: str, on_duplicate: str, *, run_repo, run_async) -> None:
+def _run_file_standard(
+    file_path: Path, filename: str, source: str, on_duplicate: str, *,
+    run_repo, run_async, embed_client: genai.Client | None = None,
+) -> None:
     """실제 적재 정책과 I/O 실행. DB·비동기 위임 adapter는 진입점이 조립한다."""
     volume_key = unicodedata.normalize("NFC", filename)
     try:
@@ -304,6 +315,7 @@ def _run_file_standard(file_path: Path, filename: str, source: str, on_duplicate
             start_chunk=start_chunk, title=meta["title"],
             on_progress=on_progress,
             payload_sources=payload_sources,
+            client=embed_client,
         )
 
         # 10. 최종 상태 전이

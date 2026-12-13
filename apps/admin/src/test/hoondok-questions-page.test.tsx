@@ -1,15 +1,37 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import HoondokQuestionsPage from "@/app/(dashboard)/hoondok/questions/page";
 import { type PublicQuestionAdminItem, questionsAPI } from "@/features/hoondok/questions-api";
+import { todayStatsKey } from "@/features/hoondok/stats-api";
 import { ApiError } from "@/lib/api";
+
+// 앱 라우터의 같은 페이지 이동과 뒤로/앞으로가기를 브라우저 기록에 반영한다.
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  const subscribe = (notify: () => void) => {
+    window.addEventListener("popstate", notify);
+    return () => window.removeEventListener("popstate", notify);
+  };
+  return {
+    useSearchParams: () => new URLSearchParams(useSyncExternalStore(subscribe, () => window.location.search)),
+  };
+});
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 
 vi.mock("@/features/hoondok/questions-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/hoondok/questions-api")>();
   return {
     ...actual,
-    questionsAPI: { list: vi.fn(), pins: vi.fn(), reorderPins: vi.fn(), update: vi.fn(), review: vi.fn() },
+    questionsAPI: {
+      list: vi.fn(),
+      feed: vi.fn(),
+      setFeedSize: vi.fn(),
+      pins: vi.fn(),
+      reorderPins: vi.fn(),
+      update: vi.fn(),
+      review: vi.fn(),
+    },
   };
 });
 const toastSuccess = vi.fn();
@@ -43,11 +65,11 @@ function question(overrides: Partial<PublicQuestionAdminItem>): PublicQuestionAd
   };
 }
 
-function show() {
+function show(
+  client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }),
+) {
   return render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <HoondokQuestionsPage />
     </QueryClientProvider>,
   );
@@ -59,19 +81,33 @@ function row(text: string) {
   return within(tr);
 }
 
-// jsdom 은 Tailwind 를 적용하지 않아 좁은 화면용·넓은 화면용 동작 묶음이 모두 보인다 — 동작 열(마지막 칸)만 본다
 function actions(text: string) {
-  const tr = within(screen.getByRole("table")).getByText(text).closest("tr");
-  const cell = tr?.lastElementChild as HTMLElement | null;
-  if (!cell) throw new Error("actions cell not found");
-  return within(cell);
+  const toggle = row(text).getByRole("button");
+  if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+  return within(screen.getByRole("complementary", { name: "질문 상세" }));
+}
+
+function openManagement() {
+  fireEvent.click(screen.getByText("노출 순서와 상단 고정 관리"));
 }
 
 beforeEach(() => {
+  // Next는 History API 변경을 useSearchParams 구독자에게 즉시 전달한다.
+  for (const method of ["pushState", "replaceState"] as const) {
+    vi.spyOn(window.history, method).mockImplementation((...args) => {
+      History.prototype[method].apply(window.history, args);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+  }
+  window.history.replaceState(null, "", "/hoondok/questions");
   vi.mocked(questionsAPI.list)
     .mockReset()
     .mockResolvedValue({ items: [question({})], total: 1, page: 1, page_size: 50 });
   vi.mocked(questionsAPI.pins).mockReset().mockResolvedValue({ items: [] });
+  vi.mocked(questionsAPI.setFeedSize).mockReset();
+  vi.mocked(questionsAPI.feed)
+    .mockReset()
+    .mockResolvedValue({ day: "2026-12-09", size: 15, interest_on: null, items: [] });
   vi.mocked(questionsAPI.reorderPins).mockReset().mockResolvedValue({ items: [] });
   vi.mocked(questionsAPI.update)
     .mockReset()
@@ -80,7 +116,63 @@ beforeEach(() => {
   toastError.mockReset();
 });
 
-describe("추천 질문 고르기", () => {
+describe("추천 질문 검수", () => {
+  it("계산식 도움말을 버튼을 눌러 열고 다시 닫는다", async () => {
+    show();
+    openManagement();
+    const trigger = await screen.findByRole("button", { name: "계산식" });
+    fireEvent.click(trigger);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("고정 다음은 이 15칸을 되풀이해요");
+    fireEvent.click(trigger);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+  });
+
+  it("오늘 추천 순서를 자리별 이유와 함께 보여 준다", async () => {
+    vi.mocked(questionsAPI.feed).mockResolvedValue({
+      day: "2026-12-09",
+      size: 15,
+      interest_on: "2026-12-08",
+      items: [
+        { ...question({ id: "a", question: "고정한 질문" }), reason: "pinned" },
+        { ...question({ id: "b", question: "요즘 많이 본 질문" }), reason: "hot" },
+        { ...question({ id: "c", question: "요즘 비슷하게 묻는 질문" }), reason: "interest" },
+      ],
+    });
+    show();
+    openManagement();
+    const card = within(await screen.findByRole("region", { name: /오늘 추천 순서/ }));
+    expect(await card.findByText("요즘 많이 본 질문")).toBeInTheDocument();
+    expect(card.getByRole("heading")).toHaveTextContent("오늘 추천 순서 · 2026-12-09");
+    expect(card.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "1고정한 질문고정",
+      "2요즘 많이 본 질문요즘 인기",
+      "3요즘 비슷하게 묻는 질문요즘 관심",
+    ]);
+    expect(card.getByText(/고정 1개 다음에 추천 15개가 이어져요/)).toBeInTheDocument();
+  });
+
+  it("표시 개수를 15의 배수로 바꾼다", async () => {
+    vi.mocked(questionsAPI.setFeedSize).mockResolvedValue({
+      day: "2026-12-09",
+      size: 30,
+      interest_on: null,
+      items: [],
+    });
+    show();
+    openManagement();
+    const select = await screen.findByLabelText("표시 개수");
+    await waitFor(() => expect(select).toHaveValue("15"));
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["15개", "30개", "45개", "60개", "75개", "90개"]);
+    fireEvent.change(select, { target: { value: "30" } });
+    await waitFor(() => expect(questionsAPI.setFeedSize).toHaveBeenCalledWith(30));
+    await waitFor(() => expect(select).toHaveValue("30"));
+    expect(toastSuccess).toHaveBeenCalledWith("추천을 30개까지 보여 줍니다");
+  });
+
   it("후보 목록을 신청일(KST)·답한 모델·조회·나도 물어보기·점수와 함께 보여 준다", async () => {
     vi.mocked(questionsAPI.list).mockResolvedValue({
       items: [question({ view_count: 1200, ask_count: 4, score: 1212 })],
@@ -100,12 +192,12 @@ describe("추천 질문 고르기", () => {
     expect(r.getByText("후보")).toBeInTheDocument();
     const a = actions("가족과 자주 다투는데 말씀에서는?");
     expect(a.getByRole("button", { name: /추천하기/ })).toBeInTheDocument();
-    expect(a.getByRole("button", { name: /추천에서 빼기/ })).toBeInTheDocument();
+    expect(a.getByRole("button", { name: /추천 안 함/ })).toBeInTheDocument();
   });
 
   it("화면 이름과 상태 필터를 추천 문구로 보여 준다", async () => {
     show();
-    expect(screen.getByRole("heading", { name: "추천 질문 고르기" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "추천 질문 검수" })).toBeInTheDocument();
     const filters = within(screen.getByRole("group", { name: "상태 필터" }));
     expect(filters.getByRole("button", { name: "후보", pressed: true })).toBeInTheDocument();
     expect(filters.getByRole("button", { name: "추천 중" })).toBeInTheDocument();
@@ -188,7 +280,7 @@ describe("추천 질문 고르기", () => {
     vi.mocked(questionsAPI.update).mockRejectedValue(new ApiError(404, { message: "Not Found" }));
     show();
     await screen.findByText("가족과 자주 다투는데 말씀에서는?");
-    fireEvent.click(actions("가족과 자주 다투는데 말씀에서는?").getByRole("button", { name: /추천에서 빼기/ }));
+    fireEvent.click(actions("가족과 자주 다투는데 말씀에서는?").getByRole("button", { name: /추천 안 함/ }));
     await waitFor(() => expect(toastError).toHaveBeenCalled());
     await waitFor(() => expect(questionsAPI.list).toHaveBeenCalledTimes(2));
   });
@@ -263,6 +355,7 @@ describe("상단 고정", () => {
   it("고정 카드가 순서대로 n/10 과 함께 보이고 처음·끝 이동 버튼은 비활성이다", async () => {
     vi.mocked(questionsAPI.pins).mockResolvedValue({ items: three() });
     show();
+    openManagement();
     const card = within(await screen.findByRole("region", { name: /추천 상단 고정/ }));
     await card.findByText("고정 질문 1");
     expect(card.getByText("3/10")).toBeInTheDocument();
@@ -287,6 +380,7 @@ describe("상단 고정", () => {
     vi.mocked(questionsAPI.pins).mockResolvedValue({ items: three() });
     vi.mocked(questionsAPI.reorderPins).mockResolvedValue({ items: [pinned(2), pinned(1), pinned(3)] });
     show();
+    openManagement();
     fireEvent.click(await screen.findByRole("button", { name: "1번 '고정 질문 1' 아래로 이동" }));
     await waitFor(() => expect(questionsAPI.reorderPins).toHaveBeenCalledWith(["p2", "p1", "p3"]));
     await waitFor(() => expect(screen.getByText("'고정 질문 1'을 2번째로 옮겼습니다")).toBeInTheDocument());
@@ -297,6 +391,7 @@ describe("상단 고정", () => {
     vi.mocked(questionsAPI.pins).mockResolvedValue({ items: three() });
     vi.mocked(questionsAPI.reorderPins).mockResolvedValue({ items: [pinned(1), pinned(3), pinned(2)] });
     show();
+    openManagement();
     fireEvent.click(await screen.findByRole("button", { name: "3번 '고정 질문 3' 위로 이동" }));
     await waitFor(() => expect(questionsAPI.reorderPins).toHaveBeenCalledWith(["p1", "p3", "p2"]));
   });
@@ -305,6 +400,7 @@ describe("상단 고정", () => {
     vi.mocked(questionsAPI.pins).mockResolvedValue({ items: three() });
     vi.mocked(questionsAPI.reorderPins).mockRejectedValue(new ApiError(422, { message: "x" }));
     show();
+    openManagement();
     const card = within(await screen.findByRole("region", { name: /추천 상단 고정/ }));
     fireEvent.click(await card.findByRole("button", { name: "1번 '고정 질문 1' 아래로 이동" }));
     await waitFor(() => expect(toastError).toHaveBeenCalledWith("순서를 바꾸지 못했습니다. 원래 순서로 돌렸습니다"));
@@ -314,6 +410,7 @@ describe("상단 고정", () => {
   it("해제하면 pinned=false 로 보내고 고정 목록과 표를 다시 읽는다", async () => {
     vi.mocked(questionsAPI.pins).mockResolvedValue({ items: three() });
     show();
+    openManagement();
     const card = within(await screen.findByRole("region", { name: /추천 상단 고정/ }));
     fireEvent.click(await card.findByRole("button", { name: "'고정 질문 2' 고정 해제" }));
     await waitFor(() => expect(questionsAPI.update).toHaveBeenCalledWith("p2", { pinned: false }));
@@ -361,8 +458,8 @@ describe("상단 고정", () => {
       return b;
     });
     expect(screen.getByText("가득 참")).toBeInTheDocument();
-    expect(btn).toHaveAttribute("aria-describedby", "pin-limit-note");
-    expect(document.getElementById("pin-limit-note")).toHaveTextContent("상단 고정은 10개까지예요");
+    expect(btn).toHaveAttribute("aria-describedby", "detail-pin-limit");
+    expect(document.getElementById("detail-pin-limit")).toHaveTextContent("상단 고정은 10개까지예요");
   });
 
   it("고정이 409(한도)로 거절되면 한도 안내 토스트를 띄운다", async () => {
@@ -391,6 +488,57 @@ describe("상단 고정", () => {
 });
 
 describe("정렬·검색", () => {
+  it("직접 열기와 뒤로/앞으로가기에서 상태·정렬·페이지를 복원한다", async () => {
+    window.history.replaceState(null, "", "/hoondok/questions?status=published&sort=newest&page=2");
+    show();
+    await waitFor(() =>
+      expect(questionsAPI.list).toHaveBeenLastCalledWith({ status: "published", sort: "newest", page: 2, q: "" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "추천 안 함", pressed: false }));
+    await waitFor(() =>
+      expect(questionsAPI.list).toHaveBeenLastCalledWith({ status: "hidden", sort: "newest", page: 1, q: "" }),
+    );
+    act(() => window.history.back());
+    await waitFor(() => expect(screen.getByRole("button", { name: "추천 중", pressed: true })).toBeInTheDocument());
+    expect(new URLSearchParams(window.location.search).get("page")).toBe("2");
+    act(() => window.history.forward());
+    await waitFor(() => expect(screen.getByRole("button", { name: "추천 안 함", pressed: true })).toBeInTheDocument());
+  });
+
+  it("상세를 닫으면 원래 질문에, 추천으로 후보가 사라지면 이웃 질문에 포커스한다", async () => {
+    const first = question({});
+    const next = question({ id: "q-next", question: "다음으로 검수할 질문" });
+    vi.mocked(questionsAPI.list)
+      .mockResolvedValueOnce({ items: [first, next], total: 2, page: 1, page_size: 50 })
+      .mockResolvedValue({ items: [next], total: 1, page: 1, page_size: 50 });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(todayStatsKey, {});
+    show(client);
+    const trigger = await screen.findByRole("button", { name: first.question });
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByLabelText("질문 검색"), { key: "Escape" });
+    const close = screen.getByRole("button", { name: "상세 닫기" });
+    fireEvent.keyDown(close, { key: "Escape" });
+    expect(trigger).toHaveFocus();
+    fireEvent.click(actions(first.question).getByRole("button", { name: /추천하기/ }));
+    await waitFor(() => expect(screen.getByRole("button", { name: next.question })).toHaveFocus());
+    expect(screen.queryByRole("complementary", { name: "질문 상세" })).toBeNull();
+    expect(client.getQueryState(todayStatsKey)?.isInvalidated).toBe(true);
+  });
+
+  it("목록을 다시 읽지 못하면 앞선 목록을 유지하고 재시도를 제공한다", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    show(client);
+    const trigger = await screen.findByRole("button", { name: question({}).question });
+    vi.mocked(questionsAPI.list).mockRejectedValueOnce(new Error("offline"));
+    await act(() => client.invalidateQueries({ queryKey: ["hoondok", "questions", "list"] }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("이전에 불러온 정보를 표시하고 있습니다.");
+    expect(trigger).toBeInTheDocument();
+    fireEvent.click(within(alert).getByRole("button", { name: "다시 시도" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
   it("정렬을 바꾸면 sort 와 1쪽으로 다시 읽고 aria-sort 가 따라간다", async () => {
     show();
     await screen.findByText("가족과 자주 다투는데 말씀에서는?");
@@ -400,7 +548,7 @@ describe("정렬·검색", () => {
       expect(questionsAPI.list).toHaveBeenLastCalledWith({ status: "pending", sort: "popular", q: "", page: 1 }),
     );
     expect(screen.getByRole("columnheader", { name: "점수" })).toHaveAttribute("aria-sort", "descending");
-    expect(screen.getByText("점수 = 조회 + 나도 물어보기 × 3")).toBeInTheDocument();
+    expect(screen.getByText("점수 = 지금까지 조회 + 나도 물어보기 × 3")).toBeInTheDocument();
   });
 
   it("검색어는 디바운스 뒤 q 로 보내고, 결과가 없으면 검색 지우기를 보인다", async () => {
@@ -413,11 +561,12 @@ describe("정렬·검색", () => {
     await waitFor(() =>
       expect(questionsAPI.list).toHaveBeenLastCalledWith({ status: "pending", sort: "oldest", q: "사랑", page: 1 }),
     );
-    expect(await screen.findByText("'사랑'와 맞는 질문이 없습니다.")).toBeInTheDocument();
+    expect(await screen.findByText("검색어와 일치하는 질문이 없습니다.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "검색 지우기" }));
     await waitFor(() =>
       expect(questionsAPI.list).toHaveBeenLastCalledWith({ status: "pending", sort: "oldest", q: "", page: 1 }),
     );
     expect(screen.getByLabelText("질문 검색")).toHaveValue("");
+    expect(decodeURIComponent(window.location.href)).not.toContain("사랑");
   });
 });

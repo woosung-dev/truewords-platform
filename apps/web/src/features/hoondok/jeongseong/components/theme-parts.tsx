@@ -1,0 +1,110 @@
+"use client";
+
+// 방향 C 화면 조각 — 시트 껍데기, 내가 쓴 한 줄, 주제 칩.
+// 시트는 정성 기간 시트·정성 시트(path-sheet)와 같은 <dialog> 패턴이다 — 배경막·Esc·포커스 가둠은 dialog 가 맡고,
+// 열리면 제목으로 포커스를 옮기며 닫히면 연 곳으로 돌려준다. 넓은 화면(≥1024px)에서는 sheet.css 가 가운데 창으로 바꾼다.
+import { Check, Lock } from "lucide-react";
+import { type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
+
+function openDialog(dialog: HTMLDialogElement): void {
+  if (dialog.open) return;
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+}
+
+export function ThemeSheet({
+  title,
+  lede,
+  onClose,
+  children,
+}: {
+  title: ReactNode;
+  lede?: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const opener = document.activeElement;
+    const dialog = dialogRef.current;
+    if (dialog) openDialog(dialog);
+    titleRef.current?.focus();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
+
+  function handleBackdrop(event: MouseEvent<HTMLDialogElement>) {
+    if (event.target === dialogRef.current) onClose();
+  }
+
+  return (
+    <dialog className="sheet" ref={dialogRef} aria-labelledby={titleId} onClose={onClose} onClick={handleBackdrop}>
+      <div className="sheet__panel jt-sheet">
+        <div className="sheet__grip" aria-hidden="true" />
+        <h2 className="js-title" id={titleId} tabIndex={-1} ref={titleRef}>
+          {title}
+        </h2>
+        {lede && <p className="js-lede jt-sheet__lede">{lede}</p>}
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+/** 내가 쓴 한 줄 — 점선 상자 + "나만 봐요". 본인 화면에만 그린다. */
+export function ThemeVow({ text, caption = "내가 쓴 한 줄 · 나만 봐요" }: { text: string; caption?: string }) {
+  return (
+    <figure className="js-vow jt-vow">
+      <figcaption>
+        <Lock size={14} aria-hidden="true" />
+        {caption}
+      </figcaption>
+      <blockquote>{text}</blockquote>
+    </figure>
+  );
+}
+
+/** 켜고 끄는 칩. 두 개가 찬 뒤의 새 칩은 aria-disabled 로 두고 누르면 onLimit 을 부른다(화면이 안내한다). */
+export function ThemeChip({
+  label,
+  isOn,
+  isBlocked,
+  onToggle,
+  onLimit,
+}: {
+  label: string;
+  isOn: boolean;
+  isBlocked?: boolean;
+  onToggle: () => void;
+  onLimit?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="chip-btn ps-chip"
+      aria-pressed={isOn}
+      aria-disabled={isBlocked || undefined}
+      onClick={() => (isBlocked ? onLimit?.() : onToggle())}
+    >
+      {isOn && <Check size={18} aria-hidden="true" />}
+      {label}
+    </button>
+  );
+}
+
+/** 주제 이름 칩(누를 수 없음). */
+export function ThemeLabels({ labels }: { labels: readonly string[] }) {
+  return (
+    <ul className="chips jt-labels">
+      {labels.map((label) => (
+        <li className="jt-label" key={label}>
+          {label}
+        </li>
+      ))}
+    </ul>
+  );
+}

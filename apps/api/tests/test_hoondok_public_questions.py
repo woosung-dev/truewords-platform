@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
+from app.core.common.clock import today_kst
 from app.core.config import settings
 from app.main import app
 from app.modules.admin.dependencies import get_admin_service, get_current_admin
@@ -21,6 +22,8 @@ from app.modules.hoondok.models import (
     PublicQuestion,
     PublicQuestionAsk,
     PublicQuestionBookmark,
+    PublicQuestionFeed,
+    PublicQuestionSettings,
     PublicQuestionView,
 )
 from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository, viewer_key
@@ -55,6 +58,8 @@ async def ctx():
                 PublicQuestionView.__table__,
                 PublicQuestionAsk.__table__,
                 PublicQuestionBookmark.__table__,
+                PublicQuestionFeed.__table__,
+                PublicQuestionSettings.__table__,
                 AdminAuditLog.__table__,
             ],
         )
@@ -458,6 +463,59 @@ async def test_public_order_pinned_then_popularity_then_recency(ctx: TestClient)
     assert items[1]["view_count"] == 5
 
 
+async def record_views(ctx: TestClient, qid: str, count: int, day) -> None:
+    repo = PublicQuestionRepository(ctx.session)  # type: ignore[attr-defined]
+    for n in range(count):
+        assert await repo.record_view(qid, f"{n:064}", day)
+
+
+@pytest.mark.asyncio
+async def test_recent_views_beat_old_totals_and_feed_stays_fixed_for_the_day(ctx: TestClient):
+    await login(ctx)
+    old_star = await make_published(ctx, "오래 인기", 0)
+    rising = await make_published(ctx, "요즘 인기", 1)
+    await set_counts(ctx, old_star, views=500)  # 누적만 크고 최근 14일 신호는 없다
+    await record_views(ctx, rising, 3, today_kst())
+    assert public_ids(ctx)[:2] == [rising, old_star]
+
+    await record_views(ctx, old_star, 9, today_kst())  # 오늘 안에서는 편성이 바뀌지 않는다
+    assert public_ids(ctx)[:2] == [rising, old_star]
+
+    assert pin(ctx, rising).status_code == 200  # 고정·공개 변경은 오늘 편성을 다시 만든다
+    assert pin(ctx, rising, False).status_code == 200
+    assert public_ids(ctx)[:2] == [old_star, rising]
+
+
+@pytest.mark.asyncio
+async def test_admin_feed_shows_today_with_reasons(ctx: TestClient):
+    await login(ctx)
+    a = await make_published(ctx, "가", 0)
+    b = await make_published(ctx, "나", 1)
+    pin(ctx, b)
+    body = ctx.get("/admin/hoondok/questions/feed").json()
+    assert body["day"] == today_kst().isoformat()
+    assert [(i["id"], i["reason"]) for i in body["items"]] == [(b, "pinned"), (a, "hot")]
+    assert [i["id"] for i in body["items"]] == public_ids(ctx)
+
+
+@pytest.mark.asyncio
+async def test_feed_size_caps_recommendations_but_not_search(ctx: TestClient):
+    await login(ctx)
+    ids = [await make_published(ctx, f"질문 {n:02}", n) for n in range(17)]
+    pin(ctx, ids[0])
+    body = ctx.get("/admin/hoondok/questions/feed").json()
+    assert body["size"] == 15 and len(body["items"]) == 16  # 고정 1 + 15
+    listed = ctx.get("/hoondok/questions", params={"limit": 50}).json()
+    assert len(listed["items"]) == 16 and listed["next_cursor"] is None
+    assert len(ctx.get("/hoondok/questions", params={"q": "질문", "limit": 50}).json()["items"]) == 17
+
+    for bad in (14, 20, 105):
+        assert ctx.put("/admin/hoondok/questions/feed/size", json={"size": bad}, headers=XHR).status_code == 422
+    resp = ctx.put("/admin/hoondok/questions/feed/size", json={"size": 30}, headers=XHR)
+    assert resp.status_code == 200
+    assert resp.json()["size"] == 30 and len(resp.json()["items"]) == 17
+
+
 @pytest.mark.asyncio
 async def test_cursor_paging_has_no_gaps(ctx: TestClient):
     await login(ctx)
@@ -552,12 +610,12 @@ async def test_view_counts_again_next_day_and_prunes_old_rows(ctx: TestClient):
     qid = await make_published(ctx, "조회")
     repo = PublicQuestionRepository(ctx.session)  # type: ignore[attr-defined]
     day = date(2026, 11, 10)
-    assert await repo.record_view(qid, "k" * 64, day - timedelta(days=3))
-    assert await repo.record_view(qid, "k" * 64, day - timedelta(days=2))
+    assert await repo.record_view(qid, "k" * 64, day - timedelta(days=16))
+    assert await repo.record_view(qid, "k" * 64, day - timedelta(days=15))
     assert await repo.record_view(qid, "k" * 64, day)  # 다음 날은 다시 센다
     assert not await repo.record_view(qid, "k" * 64, day)
     days = {r.day for r in (await ctx.session.execute(select(PublicQuestionView))).scalars().all()}  # type: ignore[attr-defined]
-    assert days == {day - timedelta(days=2), day}  # 오늘 - 2일 미만은 지워진다
+    assert days == {day - timedelta(days=15), day}  # 오늘 - 15일 미만은 지워진다(편성이 14일을 읽는다)
 
 
 @pytest.mark.asyncio

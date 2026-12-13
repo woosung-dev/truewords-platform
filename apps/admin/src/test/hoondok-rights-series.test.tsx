@@ -147,11 +147,11 @@ describe("총서 필터", () => {
   it("선택한 총서의 행만 남기고 청크 수를 보여준다", async () => {
     vi.mocked(rightsAPI.list).mockResolvedValue([right, otherRight]);
     show();
-    expect(await screen.findByText("말씀선집 355권")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "말씀선집 355권" })).toBeInTheDocument();
     expect(screen.getByText(/1234청크/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("총서 필터"), { target: { value: "cheonseong_gyeong" } });
     const list = within(screen.getByRole("list"));
-    await waitFor(() => expect(list.queryByText("말씀선집 355권")).not.toBeInTheDocument());
-    expect(list.getByText("천성경")).toBeInTheDocument();
+    await waitFor(() => expect(list.queryByRole("heading", { name: "말씀선집 355권" })).not.toBeInTheDocument());
+    expect(list.getByRole("heading", { name: "천성경" })).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-"""관리자 AI 훈독 콘텐츠 — 원문 절 추출, 비동기 생성, 편집, 오픈일 공개.
+"""관리자 AI 훈독 콘텐츠 — 원문 절 추출, 비동기 생성, 편집, 날짜별 편성.
 
 생성은 1건 2분 남짓 걸려 요청 안에서 기다리지 않는다. 요청은 `generating` 행을 커밋하고 돌려주며,
 백그라운드 작업이 **새 DB 세션**으로 결과를 채운다. 늦게 끝난 옛 생성이 다시 생성한 결과를 덮지 않게
@@ -10,7 +10,7 @@ import json
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import date
+from datetime import date, timedelta
 from io import BytesIO
 from pathlib import Path
 from time import perf_counter
@@ -22,17 +22,25 @@ from app.core.common.database import async_session_factory
 from app.core.common.gemini import generate_text
 from app.core.config import settings
 from app.core.errors import ConflictError, DomainError, InvalidError, NotFoundError
-from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailyImage
+from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailyImage, AiDailySchedule
 from app.modules.hoondok.content_admin.ai_daily_image_prompt import DEFAULT_PLACEMENT, image_prompt
-from app.modules.hoondok.content_admin.ai_daily_repository import DATE_TAKEN, AiDailyRepository
+from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository, AirStats
 from app.modules.hoondok.content_admin.ai_daily_schemas import (
+    MAX_SCHEDULE_SPAN,
+    AiDailyBatchCheck,
+    AiDailyBatchCheckItem,
+    AiDailyCreate,
     AiDailyDraft,
     AiDailyImagePrompt,
     AiDailyImageUpdate,
     AiDailyImportPreview,
     AiDailyPreview,
+    AiDailyImport,
     AiDailyPrompt,
+    AiDailyPromptBatch,
     AiDailyResponse,
+    AiDailyScheduleContent,
+    AiDailyScheduleDay,
     AiDailyTocItem,
     AiDailyToday,
 )
@@ -64,6 +72,8 @@ TARGET_TABLE = "hoondok_ai_daily_contents"
 MAX_IMAGES = 4
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 IMAGE_NOT_FOUND = "그림을 찾을 수 없어요"
+ON_AIR = "오늘이나 앞으로 편성된 날이 있어요. 먼저 편성표에서 빼 주세요"
+NO_RIGHT = "이 책은 원문 공개 권리가 없어요"
 IMAGE_TYPES = {"PNG": ("image/png", "png"), "JPEG": ("image/jpeg", "jpg"), "WEBP": ("image/webp", "webp")}
 
 # 백그라운드 생성 작업의 강한 참조. 참조가 없으면 이벤트 루프가 끝나기 전 작업이 수거될 수 있다.
@@ -128,8 +138,8 @@ def _type_name(spec: dict) -> str:
     return _TYPE_NAMES[spec["type"]]
 
 
-def output_format(first: int) -> str:
-    """SCHEMA 의 키·설명과 AiDailyDraft 의 개수 제약으로 출력 형식 안내를 만든다."""
+def _format_parts(first: int) -> tuple[list[str], dict]:
+    """SCHEMA 의 키·설명과 AiDailyDraft 의 개수 제약으로 키 안내 줄과 예시 골격을 만든다."""
     limits = AiDailyDraft.model_json_schema()["properties"]
     lines = []
     skeleton: dict = {}
@@ -145,6 +155,11 @@ def output_format(first: int) -> str:
             skeleton[key] = [item] * (size or 1)
         else:
             skeleton[key] = first if spec["type"] == "INTEGER" else "…"
+    return lines, skeleton
+
+
+def output_format(first: int) -> str:
+    lines, skeleton = _format_parts(first)
     return (
         "[출력 형식]\n"
         f"아래 키 {len(lines)}개를 모두 담은 JSON 객체 하나만 답하세요. 코드블록(```)·머리말·설명 없이 JSON만 씁니다.\n"
@@ -158,6 +173,27 @@ def output_format(first: int) -> str:
 def external_prompt(label: str, paragraphs: list[str], first: int) -> str:
     """Gemini 호출의 system_instruction·입력·response_schema 를 붙여넣기용 한 덩어리로 합친다."""
     return f"{SYSTEM}\n\n{build_prompt(label, paragraphs)}\n\n{output_format(first)}"
+
+
+def external_batch_prompt(ranges: list[tuple[str, list[str], int]]) -> str:
+    """여러 범위를 프롬프트 하나로. 답은 범위마다 객체 하나씩, 범위 순서대로 담은 JSON 배열이다."""
+    count = len(ranges)
+    blocks = [f"### 범위 {i}\n{build_prompt(label, paragraphs)}" for i, (label, paragraphs, _) in enumerate(ranges, 1)]
+    lines, _ = _format_parts(ranges[0][2])
+    skeleton = [_format_parts(first)[1] for _, _, first in ranges]
+    return (
+        f"{SYSTEM}\n\n아래 범위 {count}개마다 글을 하나씩 따로 씁니다. 범위끼리 내용을 섞지 마세요.\n\n"
+        + "\n\n".join(blocks)
+        + "\n\n[출력 형식]\n"
+        + f"JSON 배열 하나만 답하세요. 원소는 정확히 {count}개이고 범위 1부터 순서대로 놓습니다. "
+        + "코드블록(```)·머리말·설명 없이 JSON만 씁니다.\n"
+        + f"원소마다 아래 키 {len(lines)}개를 모두 담은 객체입니다. "
+        + "말씀 번호(key_paragraph·grounds)는 그 범위의 번호를 따옴표 없는 정수로 씁니다. "
+        + "key_sentence 는 그 범위 원문 문장을 글자 그대로 옮깁니다.\n"
+        + "\n".join(lines)
+        + "\n\n[예시 골격]\n"
+        + json.dumps(skeleton, ensure_ascii=False, indent=2)
+    )
 
 
 def _field_error(error) -> str:
@@ -206,6 +242,12 @@ def parse_external(raw: str, strict: bool = False) -> AiDailyDraft:
         except json.JSONDecodeError as exc:
             line = raw[:start].count("\n") + exc.lineno
             raise InvalidError(f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요") from None
+    return validate_draft(data, strict)
+
+
+def validate_draft(data, strict: bool) -> AiDailyDraft:
+    if not isinstance(data, dict):
+        raise InvalidError("결과 형식이 맞지 않아요: JSON 객체({ … })여야 해요")
     # 파일은 정해진 형식을 강제한다 — AiDailyDraft 에 없는 키도 틀린 것으로 본다
     extra = [f"{key} 정해진 키가 아니에요" for key in data if strict and key not in AiDailyDraft.model_fields]
     problems = list(extra)
@@ -218,6 +260,40 @@ def parse_external(raw: str, strict: bool = False) -> AiDailyDraft:
             return draft
     more = f" 외 {len(problems) - 5}건" if len(problems) > 5 else ""
     raise InvalidError("결과 형식이 맞지 않아요: " + " · ".join(problems[:5]) + more)
+
+
+def parse_external_batch(raw: str, count: int, strict: bool = False) -> list:
+    """배열 전체를 읽지 못하면 422. 원소 검증은 부르는 쪽이 원소마다 따로 한다."""
+    if strict:
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise InvalidError(
+                f"JSON 형식이 아니에요({exc.lineno}번째 줄 근처). 파일 내용 전체가 JSON 배열 하나여야 해요"
+            ) from None
+    else:
+        start, end = raw.find("["), raw.rfind("]")
+        if start < 0 or end < start:
+            raise InvalidError("결과에서 JSON 배열([ … ])을 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
+        try:
+            data = json.loads(raw[start : end + 1])
+        except json.JSONDecodeError as exc:
+            line = raw[:start].count("\n") + exc.lineno
+            raise InvalidError(
+                f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요"
+            ) from None
+    if not isinstance(data, list):
+        raise InvalidError("JSON 배열([ … ])이 아니에요. 범위마다 객체 하나씩 담은 배열이어야 해요")
+    if len(data) != count:
+        raise InvalidError(f"배열 원소가 {count}개여야 해요(지금 {len(data)}개)")
+    return data
+
+
+def numbered_error(index: int, exc: DomainError) -> DomainError:
+    """여러 건 중 어느 것이 틀렸는지 알려 준다. 원문 저장소 장애(5xx)는 그대로 둔다."""
+    if exc.status_code >= 500:
+        return exc
+    return DomainError(status_code=400, detail=f"{index + 1}번째 범위: {exc.detail}")
 
 
 def is_transient(exc: BaseException) -> bool:
@@ -264,6 +340,16 @@ def image_url(image: AiDailyImage, admin: bool) -> str:
     return f"/api/backend{prefix}/hoondok/ai-daily/{image.content_id}/images/{image.id}"
 
 
+def to_schedule_content(row: AiDailyContent) -> AiDailyScheduleContent:
+    return AiDailyScheduleContent(
+        id=row.id,
+        title=(row.draft or {}).get("title"),
+        location_label=row.location_label,
+        status=row.status,  # pyright: ignore[reportArgumentType]
+        quote_ok=row.quote_ok,
+    )
+
+
 def to_image(image: AiDailyImage, admin: bool) -> AiDailyImageOut:
     return AiDailyImageOut(
         id=image.id,
@@ -277,8 +363,11 @@ def to_image(image: AiDailyImage, admin: bool) -> AiDailyImageOut:
     )
 
 
-def to_response(row: AiDailyContent, images: list[AiDailyImage] | None = None) -> AiDailyResponse:
+def to_response(
+    row: AiDailyContent, images: list[AiDailyImage] | None = None, stats: AirStats | None = None
+) -> AiDailyResponse:
     draft = AiDailyDraft.model_validate(row.draft) if row.draft else None
+    air_count, last_aired, next_aired, _ = stats or (0, None, None, None)
     return AiDailyResponse(
         id=row.id,
         toc_slug=row.toc_slug,
@@ -288,8 +377,9 @@ def to_response(row: AiDailyContent, images: list[AiDailyImage] | None = None) -
         title=draft.title if draft else None,
         status=row.status,  # pyright: ignore[reportArgumentType]
         quote_ok=row.quote_ok,
-        open_date=row.open_date,
-        published=row.published,
+        air_count=air_count,
+        last_aired=last_aired,
+        next_aired=next_aired,
         generated_at=row.generated_at,
         updated_at=row.updated_at,
         volume=row.volume,
@@ -313,6 +403,7 @@ class AiDailyService:
         generate: GenerateFn = generate_text,
         session_factory=async_session_factory,
         start_job: Callable[[uuid.UUID, int], None] | None = None,
+        start_batch: Callable[[list[tuple[uuid.UUID, int]]], None] | None = None,
         retry_delays: tuple[float, ...] = RETRY_DELAYS,
         media_dir: str | Path | None = None,
     ):
@@ -321,6 +412,7 @@ class AiDailyService:
         self.generate = generate
         self.session_factory = session_factory
         self.start_job = start_job or self.spawn
+        self.start_batch = start_batch or self.spawn_batch
         self.retry_delays = retry_delays
         self.media_dir = Path(media_dir or settings.hoondok_ai_daily_media_dir)
 
@@ -414,6 +506,16 @@ class AiDailyService:
         _JOBS.add(task)
         task.add_done_callback(_JOBS.discard)
 
+    def spawn_batch(self, jobs: list[tuple[uuid.UUID, int]]) -> None:
+        task = asyncio.create_task(self.run_batch(jobs))
+        _JOBS.add(task)
+        task.add_done_callback(_JOBS.discard)
+
+    async def run_batch(self, jobs: list[tuple[uuid.UUID, int]]) -> None:
+        """한 건씩 차례로 만든다 — 모델 호출 한도(분당 요청)를 한꺼번에 넘지 않으려는 것."""
+        for content_id, version in jobs:
+            await self.run_generation(content_id, version)
+
     async def call_model(self, prompt: str, model: str) -> str:
         """일시 오류만 지수 간격으로 재시도한다. 형식 오류·권한 오류는 바로 실패."""
         attempt = 0
@@ -498,6 +600,112 @@ class AiDailyService:
         self.start_job(row.id, row.version)
         return to_response(row)
 
+    async def sources(self, items: list[AiDailyCreate]) -> list[tuple[dict, list[str]]]:
+        """여러 범위를 모두 뽑는다. 하나라도 틀리면 몇 번째인지 알려 주고 멈춘다."""
+        result = []
+        for index, item in enumerate(items):
+            try:
+                result.append(await self.source(item.slug, item.paragraph_from, item.paragraph_to))
+            except DomainError as exc:
+                raise numbered_error(index, exc) from None
+        return result
+
+    async def create_batch(self, items: list[AiDailyCreate], audit, actor) -> list[AiDailyResponse]:
+        """모두 검사한 뒤에만 만든다(전부 아니면 하나도 안 만든다). 생성은 한 작업이 차례로 돈다."""
+        rows = []
+        for item, (entry, paragraphs) in zip(items, await self.sources(items), strict=True):
+            row = AiDailyContent(
+                volume=VOLUME,
+                toc_slug=item.slug,
+                location_label=location_label(entry, item.paragraph_from, item.paragraph_to),
+                paragraph_from=item.paragraph_from,
+                paragraph_to=item.paragraph_to,
+                source_paragraphs=paragraphs,
+                model=settings.hoondok_ai_daily_model,
+                created_by=actor,
+                generation_started_at=utcnow(),
+            )
+            await self.repo.save(row)
+            rows.append(row)
+        for row in rows:
+            await self.audit(
+                row, audit, actor, "create", slug=row.toc_slug, paragraph_from=row.paragraph_from,
+                paragraph_to=row.paragraph_to, batch=len(rows),
+            )
+        self.start_batch([(row.id, row.version) for row in rows])
+        return [to_response(row) for row in rows]
+
+    async def prompt_batch(self, items: list[AiDailyCreate]) -> AiDailyPromptBatch:
+        previews = [
+            AiDailyPreview(
+                slug=item.slug,
+                location_label=location_label(entry, item.paragraph_from, item.paragraph_to),
+                paragraph_from=item.paragraph_from,
+                paragraph_to=item.paragraph_to,
+                paragraphs=paragraphs,
+            )
+            for item, (entry, paragraphs) in zip(items, await self.sources(items), strict=True)
+        ]
+        ranges = [(p.location_label, p.paragraphs, p.paragraph_from) for p in previews]
+        return AiDailyPromptBatch(items=previews, prompt=external_batch_prompt(ranges))
+
+    async def check_external_batch(self, items: list[AiDailyCreate], raw: str, strict: bool) -> AiDailyBatchCheck:
+        """배열을 원소마다 따로 검사한다. 통과한 것만 preview 를 채운다. 저장하지 않는다."""
+        data = parse_external_batch(raw, len(items), strict)
+        results = []
+        for index, (item, value) in enumerate(zip(items, data, strict=True)):
+            try:
+                draft = validate_draft(value, strict)
+                entry, paragraphs = await self.source(item.slug, item.paragraph_from, item.paragraph_to)
+            except DomainError as exc:
+                if exc.status_code >= 500:
+                    raise
+                results.append(AiDailyBatchCheckItem(index=index, ok=False, error=str(exc.detail)))
+                continue
+            preview = AiDailyImportPreview(
+                slug=item.slug,
+                location_label=location_label(entry, item.paragraph_from, item.paragraph_to),
+                paragraph_from=item.paragraph_from,
+                paragraph_to=item.paragraph_to,
+                source_paragraphs=paragraphs,
+                draft=draft,
+                quote_ok=quote_matches(draft.key_sentence, paragraphs),
+            )
+            results.append(AiDailyBatchCheckItem(index=index, ok=True, preview=preview))
+        return AiDailyBatchCheck(items=results)
+
+    async def import_external_batch(self, items: list[AiDailyImport], audit, actor) -> list[AiDailyResponse]:
+        """검사를 통과한 항목만 받는다. 원문은 서버가 다시 뽑고, 하나라도 못 뽑으면 아무것도 저장하지 않는다."""
+        sources = await self.sources(list(items))
+        rows = [
+            self.external_row(item, entry, paragraphs, actor)
+            for item, (entry, paragraphs) in zip(items, sources, strict=True)
+        ]
+        for row in rows:
+            await self.repo.save(row)
+        for row, item in zip(rows, items, strict=True):
+            await self.audit(
+                row, audit, actor, "import", slug=row.toc_slug, paragraph_from=row.paragraph_from,
+                paragraph_to=row.paragraph_to, source=item.source_label, quote_ok=row.quote_ok, batch=len(rows),
+            )
+        return [to_response(row) for row in rows]
+
+    def external_row(self, item: AiDailyImport, entry: dict, paragraphs: list[str], actor) -> AiDailyContent:
+        return AiDailyContent(
+            volume=VOLUME,
+            toc_slug=item.slug,
+            location_label=location_label(entry, item.paragraph_from, item.paragraph_to),
+            paragraph_from=item.paragraph_from,
+            paragraph_to=item.paragraph_to,
+            source_paragraphs=paragraphs,
+            model=f"{EXTERNAL_PREFIX}{item.source_label}",
+            status="ready",
+            draft=item.draft.model_dump(),
+            quote_ok=quote_matches(item.draft.key_sentence, paragraphs),
+            generated_at=utcnow(),
+            created_by=actor,
+        )
+
     async def check_external(self, slug: str, start: int, end: int, raw: str, strict: bool) -> AiDailyImportPreview:
         """외부 AI 결과를 검증해 검토용으로 돌려준다. 행·감사 기록을 만들지 않는다."""
         draft = parse_external(raw, strict)
@@ -517,21 +725,10 @@ class AiDailyService:
     ) -> AiDailyResponse:
         """검토를 마친 외부 AI 결과를 `ready` 행으로 저장한다. 원문·인용 검사는 클라이언트 값이 아니라 서버가 다시 한다."""
         entry, paragraphs = await self.source(slug, start, end)
-        now = utcnow()
-        row = AiDailyContent(
-            volume=VOLUME,
-            toc_slug=slug,
-            location_label=location_label(entry, start, end),
-            paragraph_from=start,
-            paragraph_to=end,
-            source_paragraphs=paragraphs,
-            model=f"{EXTERNAL_PREFIX}{source_label}",
-            status="ready",
-            draft=draft.model_dump(),
-            quote_ok=quote_matches(draft.key_sentence, paragraphs),
-            generated_at=now,
-            created_by=actor,
+        item = AiDailyImport.model_validate(
+            {"slug": slug, "from": start, "to": end, "draft": draft, "source_label": source_label}
         )
+        row = self.external_row(item, entry, paragraphs, actor)
         await self.repo.save(row)
         await self.audit(
             row, audit, actor, "import", slug=slug, paragraph_from=start, paragraph_to=end,
@@ -542,8 +739,8 @@ class AiDailyService:
     async def regenerate(self, content_id: uuid.UUID, audit, actor) -> AiDailyResponse:
         """원문 스냅숏 그대로 다시 만든다. 생성 중으로 남은 행(서버 재시작 등)도 이것으로 복구한다."""
         row = await self.get(content_id, lock=True)
-        if row.published:
-            raise ConflictError("공개 중에는 다시 생성할 수 없어요. 먼저 공개를 취소해 주세요")
+        if await self.on_air(row):
+            raise ConflictError(ON_AIR)
         now = utcnow()
         row.status, row.error_message = "generating", None
         row.draft, row.quote_ok = None, False
@@ -556,7 +753,7 @@ class AiDailyService:
         self.start_job(row.id, row.version)
         return await self.response(row)
 
-    # --- 조회·편집·공개 ---
+    # --- 조회·편집 ---
 
     async def get(self, content_id: uuid.UUID, lock: bool = False) -> AiDailyContent:
         row = await self.repo.get(content_id, lock=lock)
@@ -565,13 +762,20 @@ class AiDailyService:
         return row
 
     async def items(self) -> list[AiDailyResponse]:
-        return [to_response(row) for row in await self.repo.all()]
+        stats = await self.repo.air_stats(today_kst())
+        return [to_response(row, stats=stats.get(row.id)) for row in await self.repo.all()]
 
     async def detail(self, content_id: uuid.UUID) -> AiDailyResponse:
         return await self.response(await self.get(content_id))
 
     async def response(self, row: AiDailyContent) -> AiDailyResponse:
-        return to_response(row, await self.repo.images(row.id))
+        stats = await self.repo.air_stats(today_kst(), [row.id])
+        return to_response(row, await self.repo.images(row.id), stats.get(row.id))
+
+    async def on_air(self, row: AiDailyContent) -> bool:
+        """오늘이나 앞으로 편성된 날이 있으면 사용자에게 나가는 중(또는 나갈 예정)인 글이다."""
+        today = today_kst()
+        return any(s.day >= today for s in await self.repo.schedule_of(row.id))
 
     def check_ready(self, row: AiDailyContent) -> AiDailyDraft:
         if row.status == "generating":
@@ -588,8 +792,8 @@ class AiDailyService:
         if row.version != version:
             raise ConflictError("다른 곳에서 먼저 바뀌었어요. 새로 불러온 뒤 다시 고쳐 주세요")
         quote_ok = quote_matches(draft.key_sentence, row.source_paragraphs)
-        if row.published and not quote_ok:
-            # 공개 중인 글은 원문과 다른 인용으로 바꾸지 않는다 [가정]
+        if not quote_ok and await self.on_air(row):
+            # 편성된 글은 원문과 다른 인용으로 바꾸지 않는다 [가정]
             raise DomainError(status_code=400, detail=QUOTE_MISMATCH)
         row.draft, row.quote_ok = draft.model_dump(), quote_ok
         row.version += 1
@@ -603,57 +807,31 @@ class AiDailyService:
         right = await self.repo.right_for(VOLUME)
         return bool(right and right.status == "allowed" and right.scope_full_text)
 
-    async def publish(self, content_id: uuid.UUID, open_date: date, audit, actor) -> AiDailyResponse:
-        row = await self.get(content_id, lock=True)
-        draft = self.check_ready(row)
-        if not quote_matches(draft.key_sentence, row.source_paragraphs):
-            raise DomainError(status_code=400, detail=QUOTE_MISMATCH)
-        if open_date < today_kst():
-            raise InvalidError("오늘(KST) 이전 날짜로는 공개할 수 없어요")
-        if not await self.has_right():
-            raise DomainError(status_code=403, detail="이 책은 원문 공개 권리가 없어요")
-        taken = await self.repo.published_on(open_date)
-        if taken is not None and taken.id != row.id:
-            raise ConflictError(DATE_TAKEN)
-        row.open_date, row.published, row.quote_ok = open_date, True, True
-        row.version += 1
-        row.updated_at = utcnow()
-        await self.repo.save(row)
-        await self.audit(row, audit, actor, "publish", open_date=open_date.isoformat())
-        return await self.response(row)
-
-    async def unpublish(self, content_id: uuid.UUID, audit, actor) -> AiDailyResponse:
-        row = await self.get(content_id, lock=True)
-        if not row.published:
-            raise ConflictError("공개된 콘텐츠가 아니에요")
-        row.published = False
-        row.version += 1
-        row.updated_at = utcnow()
-        await self.repo.save(row)
-        await self.audit(row, audit, actor, "unpublish")
-        return await self.response(row)
-
     async def delete(self, content_id: uuid.UUID, audit, actor) -> None:
+        """오늘·앞으로 편성된 글은 지우지 않는다. 지난 편성 기록만 있으면 그 기록과 함께 지운다 [가정]"""
         row = await self.get(content_id, lock=True)
-        if row.published:
-            raise ConflictError("공개 중에는 지울 수 없어요. 먼저 공개를 취소해 주세요")
+        schedule = await self.repo.schedule_of(row.id)
+        if any(s.day >= today_kst() for s in schedule):
+            raise ConflictError(ON_AIR)
+        await self.repo.delete_schedule([s.day for s in schedule])
         # DB FK 도 CASCADE 지만 파일은 따로 지워야 하고, SQLite 테스트는 FK 를 강제하지 않아 행도 직접 지운다.
         images = await self.repo.images(row.id)
         for image in images:
             await self.repo.delete_image(image)
         await self.repo.delete(row)
-        await self.audit(row, audit, actor, "delete", images=len(images))
+        await self.audit(row, audit, actor, "delete", images=len(images), past_days=len(schedule))
         for image in images:
             (self.media_dir / image.filename).unlink(missing_ok=True)
 
     async def today(self) -> AiDailyToday | None:
-        """오늘(KST) 오픈일로 공개된 1건. 없으면 None. 권리가 빠지면 내리지 않고 숨긴다."""
-        row = await self.repo.published_on(today_kst())
-        if row is None or not row.draft or row.open_date is None or not await self.has_right():
+        """오늘(KST) 편성된 1건. 없으면 None. 권리가 빠지면 편성은 두고 숨긴다."""
+        today = today_kst()
+        row = await self.repo.scheduled_on(today)
+        if row is None or not row.draft or not await self.has_right():
             return None
         return AiDailyToday(
             id=row.id,
-            open_date=row.open_date,
+            open_date=today,
             location_label=row.location_label,
             paragraph_from=row.paragraph_from,
             paragraph_to=row.paragraph_to,
@@ -661,6 +839,90 @@ class AiDailyService:
             content=AiDailyDraft.model_validate(row.draft),
             images=[to_image(image, False) for image in await self.repo.images(row.id)],
         )
+
+    # --- 편성표 ---
+
+    async def schedule(self, start: date, end: date) -> list[AiDailyScheduleDay]:
+        if end < start:
+            raise InvalidError("끝 날짜가 시작 날짜보다 앞이에요")
+        if (end - start).days + 1 > MAX_SCHEDULE_SPAN:
+            raise InvalidError(f"한 번에 {MAX_SCHEDULE_SPAN}일까지 볼 수 있어요")
+        return [
+            AiDailyScheduleDay(day=slot.day, content=to_schedule_content(row))
+            for slot, row in await self.repo.schedule_between(start, end)
+        ]
+
+    def check_days(self, days: list[date]) -> list[date]:
+        days = sorted(set(days))
+        if days[0] < today_kst():
+            raise ConflictError("지난 날짜의 편성은 바꿀 수 없어요")
+        return days
+
+    async def set_schedule(
+        self, days: list[date], content_id: uuid.UUID, audit, actor
+    ) -> list[AiDailyScheduleDay]:
+        """같은 콘텐츠를 여러 날에 둔다. 다른 콘텐츠가 있던 날은 바꾼다. 조건은 옛 공개와 같다."""
+        days = self.check_days(days)
+        row = await self.get(content_id, lock=True)
+        draft = self.check_ready(row)
+        if not quote_matches(draft.key_sentence, row.source_paragraphs):
+            raise DomainError(status_code=400, detail=QUOTE_MISMATCH)
+        if not await self.has_right():
+            raise DomainError(status_code=403, detail=NO_RIGHT)
+        existing = {slot.day: slot for slot in await self.repo.schedule_days(days)}
+        replaced = {d.isoformat(): str(slot.content_id) for d, slot in existing.items() if slot.content_id != row.id}
+        now = utcnow()
+        changed = []
+        for day in days:
+            slot = existing.get(day)
+            if slot is None:
+                changed.append(AiDailySchedule(day=day, content_id=row.id, created_at=now, updated_at=now))
+            elif slot.content_id != row.id:
+                slot.content_id, slot.updated_at = row.id, now
+                changed.append(slot)
+        await self.repo.save_schedule(changed)
+        await self.audit(row, audit, actor, "schedule", days=[d.isoformat() for d in days], replaced=replaced)
+        content = to_schedule_content(row)
+        return [AiDailyScheduleDay(day=day, content=content) for day in days]
+
+    async def clear_schedule(self, days: list[date], audit, actor) -> None:
+        """편성을 뺀다. 감사 기록은 빠진 콘텐츠마다 남긴다."""
+        days = self.check_days(days)
+        slots = await self.repo.schedule_days(days)
+        if not slots:
+            return
+        await self.repo.delete_schedule([slot.day for slot in slots])
+        cleared: dict[uuid.UUID, list[str]] = {}
+        for slot in slots:
+            cleared.setdefault(slot.content_id, []).append(slot.day.isoformat())
+        for cid, removed in cleared.items():
+            await self.audit(await self.get(cid), audit, actor, "unschedule", days=sorted(removed))
+
+    async def fill_suggestions(self, count: int) -> list[AiDailyScheduleDay]:
+        """오늘부터 count 일 중 빈 날에 넣을 후보. 저장하지 않는다.
+        한 번도 편성되지 않은 글(먼저 만든 순) → 마지막 편성일이 오래된 글 순. 후보가 모자랄 때만 같은 글을 다시 쓴다."""
+        today = today_kst()
+        days = [today + timedelta(days=i) for i in range(count)]
+        taken = {slot.day for slot, _ in await self.repo.schedule_between(days[0], days[-1])}
+        empty = [day for day in days if day not in taken]
+        if not empty or not await self.has_right():
+            return []
+        stats = await self.repo.air_stats(today)
+        candidates = [
+            row
+            for row in await self.repo.ready()
+            if row.draft and quote_matches(AiDailyDraft.model_validate(row.draft).key_sentence, row.source_paragraphs)
+        ]
+        # 정렬은 안정적이다 — 같은 날짜끼리는 만든 순서를 지킨다
+        never = [row for row in candidates if row.id not in stats]
+        aired = sorted((row for row in candidates if row.id in stats), key=lambda row: stats[row.id][3] or today)
+        ordered = never + aired
+        if not ordered:
+            return []
+        return [
+            AiDailyScheduleDay(day=day, content=to_schedule_content(ordered[i % len(ordered)]))
+            for i, day in enumerate(empty)
+        ]
 
     # --- 그림 ---
     # 그림 작업은 글 버전(version)을 올리지 않는다 — 글을 고치던 다른 화면의 저장을 막지 않으려는 것 [가정]
@@ -777,12 +1039,13 @@ class AiDailyService:
         return await self.response(row)
 
     async def image_file(self, content_id: uuid.UUID, image_id: uuid.UUID, admin: bool = False) -> tuple[Path, str]:
-        """공개 요청은 공개 중이고 오픈일(KST)이 지난 콘텐츠의 그림만 준다. 권리가 빠져도 숨긴다 [가정]"""
+        """공개 요청은 오늘(KST)이나 그 전에 편성된 콘텐츠의 그림만 준다. 권리가 빠져도 숨긴다 [가정]"""
         row = await self.repo.get(content_id)
         if row is None:
             raise NotFoundError(IMAGE_NOT_FOUND)
         if not admin:
-            opened = row.published and row.open_date is not None and row.open_date <= today_kst()
+            today = today_kst()
+            opened = any(s.day <= today for s in await self.repo.schedule_of(row.id))
             if not opened or not await self.has_right():
                 raise NotFoundError(IMAGE_NOT_FOUND)
         image, _ = await self.find_image(row, image_id)

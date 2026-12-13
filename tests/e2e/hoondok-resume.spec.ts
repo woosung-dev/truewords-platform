@@ -10,7 +10,7 @@ function resumeCard(page: Page) {
   return page.locator(".mission").filter({ hasText: "말씀 읽기 · 이어 읽기" });
 }
 
-test("로그인: 원문 2구간을 열면 홈 카드가 그 자리를 보이고 누르면 21단락 앞에 도착한다", async ({ page }) => {
+test("로그인: 21단락 구간을 열면 홈 카드가 그 자리를 보이고 누르면 21단락 앞에 도착한다", async ({ page }) => {
   const { status } = await signInWithGoogleApi(page, { email: `resume-${Date.now()}@example.com`, name: "이어" });
   expect(status).toBe("created");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -18,7 +18,7 @@ test("로그인: 원문 2구간을 열면 홈 카드가 그 자리를 보이고 
   const saved = page.waitForResponse(
     (response) => response.url().includes("/hoondok/me/reading-position/") && response.request().method() === "PUT",
   );
-  await page.goto(`${wordsPath}?page=2`);
+  await page.goto(`${wordsPath}?at=20`);
   await expect(page.getByRole("article", { name: "원문 본문" })).toContainText("21번째 합성 문장");
   expect((await saved).status()).toBe(200);
   // 그냥 연 원문에는 도착 라벨이 없다
@@ -30,7 +30,7 @@ test("로그인: 원문 2구간을 열면 홈 카드가 그 자리를 보이고 
   await expect(card.locator(".mission__meta")).toHaveText("21단락부터 이어 읽어요 · 오늘");
   await card.getByRole("link").click();
 
-  await expect(page).toHaveURL(/\/words\/.+\?page=2&from=resume$/);
+  await expect(page).toHaveURL(/\/words\/.+\?at=20&from=resume$/);
   const label = page.getByRole("status").filter({ hasText: "여기서부터 이어 읽어요" });
   await expect(label).toBeVisible();
   await expect(label).toBeInViewport();
@@ -49,7 +49,7 @@ test("비로그인: 이 기기에서 읽던 곳을 보이고 동작 줄이기에
   await expect(page.getByRole("article", { name: "원문 본문" })).toContainText("1번째 합성 문장");
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("hoondok:read:last")))
-    .toBe(JSON.stringify({ volume, page: 1 }));
+    .toBe(JSON.stringify({ volume, chunk_index: 0 }));
 
   await page.goto("/");
   const card = resumeCard(page);
@@ -57,7 +57,7 @@ test("비로그인: 이 기기에서 읽던 곳을 보이고 동작 줄이기에
   await expect(card.locator(".mission__meta")).toHaveText("1단락부터 이어 읽어요 · 이 기기에서 읽던 곳");
   await card.getByRole("link").click();
 
-  await expect(page).toHaveURL(/\/words\/.+\?page=1&from=resume$/);
+  await expect(page).toHaveURL(/\/words\/.+\?at=0&from=resume$/);
   await expect(page.getByRole("status").filter({ hasText: "여기서부터 이어 읽어요" })).toBeVisible();
   const arrival = page.locator("p.verse--arrive");
   await expect(arrival.getByRole("button", { name: "단락 1 표시하기" })).toBeVisible();

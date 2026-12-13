@@ -79,6 +79,14 @@ def get_client(*, retry_429: bool = True) -> genai.Client:
     )
 
 
+def build_ingest_client(api_key: str) -> genai.Client:
+    """관리자가 업로드 한 건에 넣은 외부 키로 적재용 클라이언트를 만든다.
+
+    키가 요청마다 다르므로 캐시하지 않는다. 재시도 정책은 적재용(429 제외)과 같다.
+    """
+    return genai.Client(api_key=api_key, http_options=_build_restricted_http_options())
+
+
 def clear_cache() -> None:
     """테스트/리로드 용. 일반 코드에서 호출 지양."""
     get_client.cache_clear()

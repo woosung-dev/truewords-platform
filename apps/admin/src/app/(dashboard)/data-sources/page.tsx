@@ -1,22 +1,14 @@
 "use client";
 
+import { Tabs } from "@base-ui/react/tabs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SettingsConfigResponse } from "@truewords/api-client-ts/types";
-import {
-  AlertCircle,
-  ArrowUpFromLine,
-  CheckCircle2,
-  Clock,
-  Database,
-  FileText,
-  FolderOpen,
-  Loader2,
-  RotateCcw,
-  Upload,
-  X,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronDown, Clock, FileText, Loader2, RotateCcw, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { Metric, MetricStrip } from "@/components/metric-strip";
+import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,7 +18,9 @@ import { DisplayNameEditor } from "@/features/data-source/components/display-nam
 import DuplicateConfirmDialog, {
   type DuplicateDecision,
 } from "@/features/data-source/components/duplicate-confirm-dialog";
+import { GeminiKeyInput, isGeminiKey, isKeyRejection } from "@/features/data-source/components/gemini-key-input";
 import { JobsManager } from "@/features/data-source/components/jobs-manager";
+import ResumeUploadDialog, { type ResumeTarget } from "@/features/data-source/components/resume-upload-dialog";
 import {
   ingestionJobsQuery,
   ingestProgressSignature,
@@ -42,7 +36,7 @@ import type {
   UploadResponse,
 } from "@/features/data-source/types";
 import { isPredictedOutcome } from "@/features/data-source/types";
-import { fetchAPI } from "@/lib/api";
+import { ApiError, fetchAPI } from "@/lib/api";
 import { stripFileExt } from "@/lib/utils";
 import CategoryTab from "./category-tab";
 
@@ -52,6 +46,10 @@ interface PendingFile {
   source: string;
   status: "pending" | "uploading" | "processing";
 }
+
+// 외부 키 문제로 업로드를 멈춰야 할 때 performUpload가 돌려주는 표식.
+const KEY_STOP = "key-stop" as const;
+type UploadResult = UploadResponse | typeof KEY_STOP | null;
 
 export default function DataSourcesPage() {
   const queryClient = useQueryClient();
@@ -67,10 +65,18 @@ export default function DataSourcesPage() {
       timers.clear();
     };
   }, []);
-  const [activeTab, setActiveTab] = useState<"upload" | "categories" | "jobs">("upload");
+  const [resumeTarget, setResumeTarget] = useState<ResumeTarget | null>(null);
+  const optionsRef = useRef<HTMLDetailsElement>(null);
   // ADR-30 follow-up: 일괄 업로드 시 이미 적재된 파일은 건너뛰는 skip 모드 토글.
   // 단건 업로드(파일 1개)는 dialog가 사용자 선택을 받으므로 이 토글의 영향을 받지 않는다.
   const [bulkSkipMode, setBulkSkipMode] = useState(false);
+  // 외부 Gemini 키 — 화면 state에만 두고 업로드 요청에만 실어 보낸다. 저장·로그 금지.
+  const [useExternalKey, setUseExternalKey] = useState(false);
+  const [uploadKey, setUploadKey] = useState("");
+  const [uploadKeyError, setUploadKeyError] = useState<string | null>(null);
+  const uploadKeyRef = useRef<HTMLInputElement>(null);
+  const uploadKeyArg = useExternalKey ? uploadKey.trim() : undefined;
+  const keyBlocked = useExternalKey && !isGeminiKey(uploadKey);
 
   // 중복 업로드 확인 다이얼로그 상태
   const [duplicateDialog, setDuplicateDialog] = useState<{
@@ -100,7 +106,13 @@ export default function DataSourcesPage() {
   const hasProcessing = pendingFiles.some((f) => f.status === "processing");
   // 진행 중 작업의 진척이 마지막으로 바뀐 시각 — 멈춘 작업 때문에 5초 폴링이 끝없이 돌지 않게 한다.
   const progressRef = useRef({ signature: "", since: 0 });
-  const { data: status } = useQuery({
+  const {
+    data: status,
+    isLoading: statusLoading,
+    isError: statusError,
+    isFetching: statusFetching,
+    refetch: refetchStatus,
+  } = useQuery({
     ...ingestStatusQuery,
     refetchInterval: (query) => {
       const now = Date.now();
@@ -126,11 +138,8 @@ export default function DataSourcesPage() {
 
   const processingFiles = pendingFiles.filter((f) => f.status === "processing");
 
-  // 통계
-  const totalFiles = (status?.summary?.completed_count ?? 0) + (status?.summary?.failed_count ?? 0);
-  const totalChunks = status?.summary?.total_chunks ?? 0;
-  const completedCount = status?.summary?.completed_count ?? 0;
-  const failedCount = status?.summary?.failed_count ?? 0;
+  const summary = status?.summary;
+  const totalFiles = summary ? summary.completed_count + summary.failed_count : undefined;
 
   const addFiles = useCallback(
     (files: FileList | File[]) => {
@@ -199,10 +208,10 @@ export default function DataSourcesPage() {
     pf: PendingFile,
     onDuplicate: OnDuplicateMode = "merge",
     options: { silent?: boolean } = {},
-  ): Promise<UploadResponse | null> => {
+  ): Promise<UploadResult> => {
     setPendingFiles((prev) => prev.map((f) => (f.id === pf.id ? { ...f, status: "uploading" as const } : f)));
     try {
-      const res = await dataAPI.uploadFile(pf.file, pf.source, onDuplicate);
+      const res = await dataAPI.uploadFile(pf.file, pf.source, onDuplicate, uploadKeyArg);
       // 업로드 성공 → "처리 중" 상태로 변경
       setPendingFiles((prev) => prev.map((f) => (f.id === pf.id ? { ...f, status: "processing" as const } : f)));
       // ADR-30 follow-up: 일괄 업로드는 끝에 통계 토스트 1회만 표시 (BUG-C 픽스).
@@ -219,13 +228,28 @@ export default function DataSourcesPage() {
       processingTimers.current.add(timer);
       return res;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : `${pf.file.name} 업로드 실패`);
       setPendingFiles((prev) => prev.map((f) => (f.id === pf.id ? { ...f, status: "pending" as const } : f)));
+      // 외부 키가 거절·한도 초과·확인 불가면 다음 파일도 같은 이유로 실패하므로 키 칸에 알리고 멈춤을 알린다.
+      if (uploadKeyArg && (isKeyRejection(err) || (err instanceof ApiError && err.status === 502))) {
+        setUploadKeyError(err.message);
+        if (optionsRef.current) optionsRef.current.open = true;
+        uploadKeyRef.current?.focus();
+        return KEY_STOP;
+      }
+      toast.error(err instanceof Error ? err.message : `${pf.file.name} 업로드 실패`);
       return null;
     }
   };
 
-  const uploadOne = async (pf: PendingFile, onDuplicate: OnDuplicateMode = "merge"): Promise<UploadResponse | null> => {
+  // 재개 업로드: source를 비우고 merge로 보내 기존 출처를 유지한 채 중단 지점부터 잇는다.
+  const resumeUpload = async (file: File, geminiApiKey: string | undefined) => {
+    await dataAPI.uploadFile(file, "", "merge", geminiApiKey);
+    toast.success(`${file.name} 재개를 시작했습니다`);
+    queryClient.invalidateQueries({ queryKey: ["ingest-status"] });
+    invalidateVolumeQueries(queryClient);
+  };
+
+  const uploadOne = async (pf: PendingFile, onDuplicate: OnDuplicateMode = "merge"): Promise<UploadResult> => {
     // 1. 업로드 전 중복 검사
     try {
       const dup = await dataAPI.checkDuplicate(pf.file.name);
@@ -291,8 +315,14 @@ export default function DataSourcesPage() {
     let attempted = 0;
     let failed = 0;
     let other = 0;
-    for (const pf of files) {
+    let stopped = 0;
+    for (const [i, pf] of files.entries()) {
       const res = await performUpload(pf, policy, { silent: true });
+      if (res === KEY_STOP) {
+        // 키 문제는 남은 파일에도 그대로라 멈추고, 이 파일과 남은 파일은 대기로 둔다.
+        stopped = files.length - i;
+        break;
+      }
       attempted += 1;
       if (res) {
         if (isPredictedOutcome(res.predicted_outcome)) stats[res.predicted_outcome] += 1;
@@ -303,6 +333,10 @@ export default function DataSourcesPage() {
     }
     const failedSuffix = failed > 0 ? ` · 실패 ${failed}` : "";
     const otherSuffix = other > 0 ? ` · 기타 ${other}` : "";
+    if (stopped > 0) {
+      toast.error(`키 문제로 일괄 업로드를 멈췄습니다. ${stopped}개는 대기 목록에 남아 있습니다.`);
+      if (attempted === 0) return;
+    }
     toast.success(
       `일괄 업로드 (${attempted}개): 신규 ${stats.new} · 병합 ${stats.merge} · 덮어쓰기 ${stats.replace} · 스킵 ${stats.skip}${failedSuffix}${otherSuffix}`,
     );
@@ -361,6 +395,13 @@ export default function DataSourcesPage() {
   return (
     <div className="page-wide space-y-6">
       {/* 중복 업로드 확인 다이얼로그 (단건) */}
+      <ResumeUploadDialog
+        target={resumeTarget}
+        onOpenChange={(open) => {
+          if (!open) setResumeTarget(null);
+        }}
+        onSubmit={resumeUpload}
+      />
       <DuplicateConfirmDialog
         open={duplicateDialog.open}
         onOpenChange={(open) => setDuplicateDialog((prev) => ({ ...prev, open }))}
@@ -382,13 +423,9 @@ export default function DataSourcesPage() {
       />
 
       {/* 헤더 + 적재 대상 컬렉션 indicator (PR #97) */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">데이터 소스</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          RAG 파이프라인에 문서를 업로드하고 임베딩 상태를 관리합니다
-        </p>
+      <AdminPageHeader title="데이터 소스" description="검색에 사용할 문서를 올리고 분류와 임베딩 상태를 확인합니다.">
         {configData && (
-          <div className="flex items-center gap-2 mt-2 text-xs">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
             <Badge
               variant="outline"
               className={`font-mono ${
@@ -401,122 +438,83 @@ export default function DataSourcesPage() {
             >
               {configData.environment.toUpperCase()}
             </Badge>
-            <span className="text-muted-foreground">
+            <span className="min-w-0 [overflow-wrap:anywhere] text-muted-foreground">
               적재 대상: <span className="font-mono font-medium text-foreground">{configData.collection_name}</span>
               <span className="text-muted-foreground ml-1">@ {configData.qdrant_host}</span>
             </span>
           </div>
         )}
+      </AdminPageHeader>
+
+      {statusError && (
+        <QueryErrorNotice
+          message="적재 현황을 불러오지 못했습니다."
+          hasPreviousData={status !== undefined}
+          isRetrying={statusFetching}
+          onRetry={() => void refetchStatus()}
+        />
+      )}
+      <div className="rounded-lg border bg-card px-4 sm:px-5 [&_dl]:border-0">
+        <MetricStrip>
+          <Metric label="총 파일" value={totalFiles} loading={statusLoading} />
+          <Metric label="생성 청크" value={summary?.total_chunks} loading={statusLoading} />
+          <Metric label="처리 완료" value={summary?.completed_count} loading={statusLoading} />
+          <Metric
+            label="실패"
+            value={summary?.failed_count}
+            danger={(summary?.failed_count ?? 0) > 0}
+            loading={statusLoading}
+          />
+        </MetricStrip>
       </div>
 
-      {/* 통계 카드 */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">총 파일</span>
-            <FileText className="w-3.5 h-3.5 text-muted-foreground" />
-          </div>
-          <p className="text-2xl font-bold mt-1">{totalFiles}</p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">생성 청크</span>
-            <Database className="w-3.5 h-3.5 text-primary" />
-          </div>
-          <p className="text-2xl font-bold mt-1 text-primary">{totalChunks.toLocaleString()}</p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">처리 완료</span>
-            <CheckCircle2 className="w-3.5 h-3.5 text-success" />
-          </div>
-          <p className="text-2xl font-bold mt-1 text-success">{completedCount}</p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">실패</span>
-            <AlertCircle className={`w-3.5 h-3.5 ${failedCount > 0 ? "text-destructive" : "text-muted-foreground"}`} />
-          </div>
-          <p className={`text-2xl font-bold mt-1 ${failedCount > 0 ? "text-destructive" : "text-muted-foreground"}`}>
-            {failedCount}
-          </p>
-        </Card>
-      </div>
-
-      {/* 탭 */}
-      <div className="flex gap-1 border-b">
-        <button
-          onClick={() => setActiveTab("upload")}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-            activeTab === "upload"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Upload className="w-3.5 h-3.5 inline-block mr-1.5 -mt-0.5" />
-          문서 업로드
-          {processingFiles.length > 0 && (
-            <span className="ml-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full bg-warning-soft text-warning border border-warning-border text-xs font-bold">
-              {processingFiles.length}
-            </span>
-          )}
-        </button>
-        <button
-          onClick={() => setActiveTab("categories")}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-            activeTab === "categories"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <FolderOpen className="w-3.5 h-3.5 inline-block mr-1.5 -mt-0.5" />
-          카테고리 관리
-        </button>
-        <button
-          onClick={() => setActiveTab("jobs")}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-            activeTab === "jobs"
-              ? "border-primary text-primary"
-              : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Database className="w-3.5 h-3.5 inline-block mr-1.5 -mt-0.5" />
-          임베딩 항목
-        </button>
-      </div>
-
-      {/* 탭 콘텐츠 */}
-      {activeTab === "categories" ? (
-        <CategoryTab />
-      ) : activeTab === "jobs" ? (
-        <JobsManager />
-      ) : (
-        <div className="space-y-5">
+      <Tabs.Root defaultValue="upload" className="space-y-4">
+        <Tabs.List aria-label="데이터 소스 업무" className="flex flex-wrap gap-x-3 border-b sm:gap-x-5">
+          {[
+            ["upload", "문서 업로드"],
+            ["categories", "카테고리 관리"],
+            ["jobs", "임베딩 항목"],
+          ].map(([value, label]) => (
+            <Tabs.Tab
+              key={value}
+              value={value}
+              className="-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 border-transparent px-1 text-sm font-medium text-muted-foreground data-active:border-primary data-active:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {label}
+              {value === "upload" && processingFiles.length > 0 && (
+                <span className="rounded-md bg-warning-soft px-1.5 text-xs text-warning">{processingFiles.length}</span>
+              )}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+        <Tabs.Panel value="categories">
+          <CategoryTab />
+        </Tabs.Panel>
+        <Tabs.Panel value="jobs">
+          <JobsManager />
+        </Tabs.Panel>
+        <Tabs.Panel value="upload" className="space-y-4">
           {/* 드래그 앤 드롭 영역 */}
           <div
             onDragEnter={handleDrag}
             onDragOver={handleDrag}
             onDragLeave={handleDrag}
             onDrop={handleDrop}
-            className={`relative flex h-36 flex-col items-center justify-center rounded-xl border-2 border-dashed transition-all ${
-              dragActive
-                ? "border-primary bg-primary/5 scale-[1.01]"
-                : "border-muted-foreground/20 hover:border-muted-foreground/40 hover:bg-primary/5"
-            } cursor-pointer focus-within:border-ring focus-within:ring-2 focus-within:ring-ring`}
+            className={`relative flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-dashed px-4 py-5 sm:px-5 transition-colors ${dragActive ? "border-primary bg-muted" : "border-input bg-card hover:bg-muted/50"} focus-within:outline-2 focus-within:outline-ring`}
           >
-            <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center mb-3 transition-colors ${
-                dragActive ? "bg-primary/10" : "bg-admin-muted"
-              }`}
-            >
-              <ArrowUpFromLine className={`w-5 h-5 ${dragActive ? "text-primary" : "text-muted-foreground"}`} />
+            <Upload aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+            <div className="min-w-0 flex-1">
+              <p id="upload-label" className="text-sm font-semibold">
+                문서 파일 추가
+              </p>
+              <p id="upload-help" className="mt-0.5 text-xs text-muted-foreground">
+                TXT, PDF, DOCX · 파일당 최대 50MB
+                <span className="hidden sm:inline"> · 여기에 파일을 놓을 수 있습니다.</span>
+              </p>
             </div>
-            <p id="upload-label" className="text-sm font-medium">
-              파일을 드래그하거나 클릭하여 추가
-            </p>
-            <p id="upload-help" className="text-xs text-muted-foreground mt-1">
-              TXT, PDF, DOCX · 최대 50MB
-            </p>
+            <span aria-hidden="true" className="rounded-md border bg-background px-3 py-2 text-sm font-medium">
+              파일 선택
+            </span>
             <input
               type="file"
               multiple
@@ -531,24 +529,65 @@ export default function DataSourcesPage() {
           {/* ADR-30 follow-up — 일괄 업로드 사전 검사 모달의 default 정책에 영향.
               Batch API 처리 방식은 PR #95 에서 제거됨 (polling 인프라 미완성).
               항상 즉시 처리(standard) 로 동작. */}
-          <Card className="p-4 space-y-3">
-            <label className="flex items-start gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={bulkSkipMode}
-                onChange={(e) => setBulkSkipMode(e.target.checked)}
-                className="accent-primary mt-0.5"
-                aria-describedby="bulk-skip-mode-hint"
-              />
-              <span className="text-sm">
-                일괄 업로드 시 중복 파일은 기본으로 <strong>건너뛰기</strong>
-                <span id="bulk-skip-mode-hint" className="block text-xs text-muted-foreground">
-                  사전 검사에서 ‘건너뛰기’를 기본으로 선택합니다. 내용이 같은 파일은 다시 처리하지 않아요. 파일을 하나씩
-                  올릴 때는 처리 방법을 직접 선택합니다.
-                </span>
+          <details ref={optionsRef} className="group/options rounded-lg border bg-card">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
+              업로드 옵션
+              <span className="ml-auto text-xs text-muted-foreground">
+                {[bulkSkipMode && "중복 건너뛰기", useExternalKey && "외부 키 사용"].filter(Boolean).join(" · ")}
               </span>
-            </label>
-          </Card>
+              <ChevronDown className="size-4 group-open/options:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="space-y-4 border-t px-4 py-4">
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bulkSkipMode}
+                  onChange={(e) => setBulkSkipMode(e.target.checked)}
+                  className="accent-primary mt-0.5"
+                  aria-describedby="bulk-skip-mode-hint"
+                />
+                <span className="text-sm">
+                  일괄 업로드 시 중복 파일은 기본으로 <strong>건너뛰기</strong>
+                  <span id="bulk-skip-mode-hint" className="block text-xs text-muted-foreground">
+                    사전 검사에서 ‘건너뛰기’를 기본으로 선택합니다. 내용이 같은 파일은 다시 처리하지 않아요. 파일을
+                    하나씩 올릴 때는 처리 방법을 직접 선택합니다.
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={useExternalKey}
+                  disabled={hasAnyUploading}
+                  onChange={(e) => {
+                    setUseExternalKey(e.target.checked);
+                    setUploadKeyError(null);
+                  }}
+                  className="accent-primary mt-0.5"
+                  aria-describedby="external-key-hint"
+                />
+                <span className="text-sm">
+                  다른 Gemini 키로 임베딩
+                  <span id="external-key-hint" className="block text-xs text-muted-foreground">
+                    서버 기본 키 한도가 찼을 때 씁니다. 이번 화면의 업로드에만 쓰고 저장하지 않습니다.
+                  </span>
+                </span>
+              </label>
+              {useExternalKey && (
+                <div className="pl-6">
+                  <GeminiKeyInput
+                    id="upload-gemini-key"
+                    value={uploadKey}
+                    onChange={setUploadKey}
+                    error={uploadKeyError}
+                    onErrorChange={setUploadKeyError}
+                    disabled={hasAnyUploading}
+                    inputRef={uploadKeyRef}
+                  />
+                </div>
+              )}
+            </div>
+          </details>
 
           {/* 대기 목록 */}
           {pendingFiles.length > 0 && (
@@ -569,7 +608,12 @@ export default function DataSourcesPage() {
                   )}
                 </div>
                 {pendingCount >= 2 && (
-                  <Button size="sm" className="h-7 text-xs" disabled={hasAnyUploading} onClick={uploadAll}>
+                  <Button
+                    size="sm"
+                    className="h-7 text-xs"
+                    disabled={hasAnyUploading || keyBlocked}
+                    onClick={uploadAll}
+                  >
                     {hasAnyUploading ? (
                       <Loader2 className="w-3 h-3 mr-1 animate-spin" />
                     ) : (
@@ -583,7 +627,7 @@ export default function DataSourcesPage() {
                 {pendingFiles.map((pf) => (
                   <div
                     key={pf.id}
-                    className={`flex items-center gap-3 px-4 py-3 transition-colors ${
+                    className={`flex flex-wrap items-center gap-2 px-4 py-3 transition-colors sm:flex-nowrap sm:gap-3 ${
                       pf.status === "processing"
                         ? "bg-warning-soft/60"
                         : pf.status === "uploading"
@@ -601,7 +645,10 @@ export default function DataSourcesPage() {
                     )}
 
                     {/* 파일명 */}
-                    <span className="text-sm truncate flex-1 min-w-0" title={pf.file.name}>
+                    <span
+                      className="min-w-0 basis-[calc(100%-2rem)] break-all text-sm font-medium sm:flex-1 sm:basis-auto"
+                      title={pf.file.name}
+                    >
                       {pf.file.name}
                     </span>
 
@@ -626,7 +673,7 @@ export default function DataSourcesPage() {
                           aria-label={`${pf.file.name} 분류`}
                           value={pf.source}
                           onChange={(e) => updateSource(pf.id, e.target.value)}
-                          className="text-xs border rounded-md px-2 py-1.5 bg-background shrink-0 cursor-pointer"
+                          className="max-w-full min-w-0 max-md:min-h-11 rounded-md border border-input bg-background px-2 py-1.5 text-sm"
                         >
                           <option value="">미분류 (선택 안함)</option>
                           {categories.map((cat) => (
@@ -641,8 +688,9 @@ export default function DataSourcesPage() {
                           size="sm"
                           variant="outline"
                           className="h-7 px-2.5 text-xs shrink-0"
+                          disabled={keyBlocked}
                           onClick={() => uploadOne(pf)}
-                          title="업로드"
+                          title={keyBlocked ? "Gemini 키를 먼저 입력하세요" : "업로드"}
                         >
                           <Upload className="w-3 h-3" />
                         </Button>
@@ -651,7 +699,7 @@ export default function DataSourcesPage() {
                         <button
                           type="button"
                           onClick={() => removePending(pf.id)}
-                          className="text-muted-foreground hover:text-destructive transition-colors shrink-0"
+                          className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
                           title="제거"
                         >
                           <X className="w-4 h-4" />
@@ -696,28 +744,15 @@ export default function DataSourcesPage() {
                           </span>
                         </div>
                       </div>
-                      <label className="cursor-pointer">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 px-2.5 text-xs border-warning-border text-warning hover:bg-warning-soft shrink-0 pointer-events-none"
-                          tabIndex={-1}
-                        >
-                          <Upload className="w-3 h-3 mr-1" />
-                          재개 업로드
-                        </Button>
-                        <input
-                          type="file"
-                          className="hidden"
-                          accept=".txt,.pdf,.docx"
-                          onChange={(e) => {
-                            if (e.target.files?.length) {
-                              addFiles(e.target.files);
-                              e.target.value = "";
-                            }
-                          }}
-                        />
-                      </label>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2.5 text-xs border-warning-border text-warning hover:bg-warning-soft shrink-0"
+                        onClick={() => setResumeTarget({ filename, done: entry.next_chunk, total: entry.total })}
+                      >
+                        <Upload className="w-3 h-3 mr-1" />
+                        재개 업로드
+                      </Button>
                     </div>
                   );
                 })}
@@ -782,17 +817,15 @@ export default function DataSourcesPage() {
           )}
 
           {/* 빈 상태 */}
-          {pendingFiles.length === 0 && completedEntries.length === 0 && failedEntries.length === 0 && (
-            <Card className="p-0 flex flex-col items-center justify-center py-16 text-center">
-              <div className="w-12 h-12 rounded-full bg-admin-muted flex items-center justify-center mb-4">
-                <Upload className="w-6 h-6 text-muted-foreground" />
-              </div>
-              <p className="text-sm font-medium">아직 업로드된 문서가 없습니다</p>
-              <p className="text-xs text-muted-foreground mt-1">위 영역에 파일을 드래그하거나 클릭하여 시작하세요</p>
-            </Card>
-          )}
-        </div>
-      )}
+          {status &&
+            pendingFiles.length === 0 &&
+            inProgressEntries.length === 0 &&
+            completedEntries.length === 0 &&
+            failedEntries.length === 0 && (
+              <p className="py-4 text-center text-sm text-muted-foreground">아직 업로드된 문서가 없습니다</p>
+            )}
+        </Tabs.Panel>
+      </Tabs.Root>
     </div>
   );
 }

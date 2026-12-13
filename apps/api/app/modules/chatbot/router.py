@@ -36,11 +36,12 @@ admin_router = APIRouter(prefix="/admin/chatbot-configs", tags=["admin-chatbot"]
 async def list_all_configs(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    active_only: bool = Query(False),
     service: ChatbotService = Depends(get_chatbot_service),
     current_admin: AdminPrincipal = Depends(get_current_admin),
 ) -> PaginatedResponse[ChatbotConfigResponse]:
-    """챗봇 설정 목록 조회 (페이지네이션, created_at DESC)."""
-    items, total = await service.list_paginated(limit=limit, offset=offset)
+    """챗봇 설정 목록 조회 (페이지네이션, created_at DESC). active_only 면 활성만, total 도 활성 기준."""
+    items, total = await service.list_paginated(limit=limit, offset=offset, active_only=active_only)
     return PaginatedResponse(
         items=[ChatbotConfigResponse.model_validate(c, from_attributes=True) for c in items],
         total=total,

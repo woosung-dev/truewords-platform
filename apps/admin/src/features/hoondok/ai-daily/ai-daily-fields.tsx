@@ -1,8 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { type AiDailyDraft, isSubtitle } from "./api";
 
 // 상세 편집과 외부 AI 결과 검토가 같은 원문 패널·필드 폼을 쓴다.
@@ -15,9 +16,9 @@ type Triple = [string, string, string];
 
 export function Group({ step, title, children }: { step?: string; title: string; children: ReactNode }) {
   return (
-    <fieldset className="space-y-3 rounded-xl border bg-card p-4">
-      <legend className="px-1 text-sm font-semibold">
-        {step && <span className="mr-1.5 text-muted-foreground tabular-nums">{step}</span>}
+    <fieldset className="min-w-0 space-y-3 py-2">
+      <legend className="mb-1 w-full border-b pb-2 text-base font-semibold">
+        {step && <span className="mr-2 text-sm text-primary tabular-nums">{step}</span>}
         {title}
       </legend>
       {children}
@@ -60,13 +61,39 @@ function TextField(props: {
   );
 }
 
-export function SourcePanel(props: { from: number; to: number; paragraphs: string[]; className?: string }) {
+export function SourcePanel(props: {
+  from: number;
+  to: number;
+  paragraphs: string[];
+  className?: string;
+  compact?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const sourceId = useId();
   return (
-    <section aria-label="원문" className={`space-y-2 rounded-xl border bg-card p-4 ${props.className ?? ""}`}>
-      <h2 className="text-sm font-semibold">
+    <section aria-label="원문" className={cn("space-y-3 rounded-lg border bg-card p-4", props.className)}>
+      <h2 className={cn("text-sm font-semibold", props.compact && "max-xl:sr-only")}>
         원문 (말씀 {props.from}–{props.to})
       </h2>
-      <div className="max-h-[70vh] space-y-2 overflow-y-auto text-sm leading-relaxed">
+      {props.compact && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={sourceId}
+          onClick={() => setExpanded(!expanded)}
+          className="flex min-h-11 w-full items-center justify-between gap-3 rounded text-left text-sm font-semibold xl:hidden"
+        >
+          원문 · 말씀 {props.from}–{props.to}
+          <span className="text-xs text-muted-foreground">{expanded ? "접기" : "펼치기"}</span>
+        </button>
+      )}
+      <div
+        id={sourceId}
+        className={cn(
+          "max-h-[32vh] space-y-3 overflow-y-auto text-sm leading-7 xl:max-h-[70vh]",
+          props.compact && !expanded && "max-xl:hidden",
+        )}
+      >
         {props.paragraphs.map((p) =>
           isSubtitle(p) ? (
             <p key={p} className="font-semibold text-muted-foreground">

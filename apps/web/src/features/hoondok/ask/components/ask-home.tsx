@@ -2,22 +2,25 @@
 
 // AI 질문 홈 — 탭 추천(식구들이 공개를 허용한 답 중 관리자가 고른 Q&A) · 북마크 · 내 질문(내 계정) + 돋보기 검색 + "+ 질문하기".
 // 큰 입력창을 두지 않는다: 질문 입력은 "+ 질문하기"나 말씀 단락처럼 행동이 있을 때만 연다(DEC-PWA-025).
+// 머리 하늘에 걸친 알약("말씀에 대해 물어보기")도 입력창이 아니라 새 질문 화면으로 가는 링크다.
 // 추천은 로그인 없이 열람하고, 북마크·내 질문은 훈독 로그인 뒤 계정 목록을 읽는다.
 // 검색은 추천 탭이면 서버(`GET /hoondok/questions?q=`), 북마크·내 질문 탭이면 받아 온 목록 안에서 거른다.
 // 세 탭은 같은 카드(링크 + 형제 행동 버튼)를 쓴다. 조회수·나도 물어보기 수는 보이지 않는다 — 순위는 순서로만 드러난다.
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { MyAskListResponse, MyAskSummary, PublicQuestionSummary } from "@truewords/api-client-ts/types";
-import { ChevronRight, MessageCircleQuestion, Pin, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowRight, ChevronRight, MessageCircleQuestion, Pin, Plus, Search, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
 import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet";
 import { ReaderToast, useReaderToast } from "@/features/hoondok/library/components/reader-toast";
+import { HOONDOK_LOGO } from "@/features/hoondok/pwa";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { PUBLIC_BOOKMARKS_KEY, publicQuestionsKey } from "../../query-keys";
+import type { AnswerMode } from "../ask-stream";
 import { ASK_LIST_KEY, askDetailKey, asksAPI } from "../asks-api";
 import { type BookmarkTarget, type ShowToast, useBookmarkToggle } from "../bookmarks";
 import { askDateLabel, askMetaLabel } from "../format";
@@ -98,6 +101,25 @@ function QuestionCard({
       </Link>
       {action}
     </li>
+  );
+}
+
+/** 추천 질문의 답한 모델 — 작은 동그라미 그림 + 이름. 기본 모델은 훈독 로고, 나머지는 그 모델의 아이콘이다. */
+function AnsweredBy({ mode }: { mode: AnswerMode }) {
+  const info = answerModeInfo(mode);
+  const Icon = info.icon;
+  return (
+    <span className="ql-who">
+      <span className={`who who--${info.id}`} aria-hidden="true">
+        {info.id === "standard" ? (
+          // biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산
+          <img src={HOONDOK_LOGO} width={22} height={22} alt="" />
+        ) : (
+          <Icon size={14} />
+        )}
+      </span>
+      {answeredByLabel(mode)}
+    </span>
   );
 }
 
@@ -213,7 +235,7 @@ function RecommendedPanel({ query, term, showToast }: { query: string; term: str
                         고정
                       </span>
                     )}
-                    <span>{answeredByLabel(entry.answer_mode)}</span>
+                    <AnsweredBy mode={entry.answer_mode} />
                   </>
                 }
                 action={
@@ -598,6 +620,13 @@ function AskHomeView({ initialTab }: { initialTab: AskHomeTab }) {
 
   return (
     <section className="col col--read ask-home">
+      <Link className="askbox" href="/ask/new">
+        <span className="askbox__ph">말씀에 대해 물어보기</span>
+        <span className="askbox__nub" aria-hidden="true">
+          <ArrowRight size={20} />
+        </span>
+      </Link>
+
       {isSearching && (
         <div className="ask-search">
           <Search size={20} aria-hidden="true" />

@@ -1,4 +1,5 @@
 import type {
+  AiDailyBatchCheck,
   AiDailyCreate,
   AiDailyDraft,
   AiDailyImage,
@@ -10,19 +11,25 @@ import type {
   AiDailyListItem,
   AiDailyPreview,
   AiDailyPrompt,
+  AiDailyPromptBatch,
   AiDailyResponse,
+  AiDailyScheduleDay,
   AiDailyTocItem,
 } from "@truewords/api-client-ts/types";
 import type { StatusTone } from "@/components/status-badge";
-import { fetchAPI } from "@/lib/api";
+import { loadErrorMessage } from "@/features/hoondok/api-errors";
+import { ApiError, fetchAPI } from "@/lib/api";
 
 export type {
+  AiDailyBatchCheck,
+  AiDailyCreate,
   AiDailyDraft,
   AiDailyImage,
   AiDailyImagePrompt,
   AiDailyImportPreview,
   AiDailyListItem,
   AiDailyResponse,
+  AiDailyScheduleDay,
   AiDailyTocItem,
 };
 
@@ -53,9 +60,6 @@ export const aiDailyAPI = {
   update: (id: string, version: number, draft: AiDailyDraft) =>
     fetchAPI<AiDailyResponse>(`${BASE}/${id}`, json("PATCH", { version, draft })),
   regenerate: (id: string) => fetchAPI<AiDailyResponse>(`${BASE}/${id}/regenerate`, json("POST")),
-  publish: (id: string, openDate: string) =>
-    fetchAPI<AiDailyResponse>(`${BASE}/${id}/publish`, json("POST", { open_date: openDate })),
-  unpublish: (id: string) => fetchAPI<AiDailyResponse>(`${BASE}/${id}/unpublish`, json("POST")),
   remove: (id: string) => fetchAPI<void>(`${BASE}/${id}`, json("DELETE")),
   imagePrompt: (id: string, options: ImagePromptOptions) =>
     fetchAPI<AiDailyImagePrompt>(`${BASE}/${id}/image-prompt?${new URLSearchParams(options)}`),
@@ -69,19 +73,53 @@ export const aiDailyAPI = {
     fetchAPI<AiDailyResponse>(`${BASE}/${id}/images/${imageId}`, json("PATCH", data)),
   removeImage: (id: string, imageId: string) =>
     fetchAPI<AiDailyResponse>(`${BASE}/${id}/images/${imageId}`, json("DELETE")),
+  // 편성표 — 날짜는 KST `YYYY-MM-DD`
+  schedule: (start: string, end: string) =>
+    fetchAPI<AiDailyScheduleDay[]>(`${BASE}/schedule?${new URLSearchParams({ start, end })}`),
+  setSchedule: (days: string[], contentId: string) =>
+    fetchAPI<AiDailyScheduleDay[]>(`${BASE}/schedule`, json("PUT", { days, content_id: contentId })),
+  clearSchedule: (days: string[]) =>
+    fetchAPI<void>(`${BASE}/schedule?${new URLSearchParams(days.map((day) => ["days", day]))}`, json("DELETE")),
+  fillSuggestions: (days: number) => fetchAPI<AiDailyScheduleDay[]>(`${BASE}/schedule/fill-suggestions?days=${days}`),
+  // 대량 생성
+  createBatch: (items: AiDailyCreate[]) => fetchAPI<AiDailyResponse[]>(`${BASE}/batch`, json("POST", { items })),
+  promptBatch: (items: AiDailyCreate[]) =>
+    fetchAPI<AiDailyPromptBatch>(`${BASE}/prompt/batch`, json("POST", { items })),
+  checkExternalBatch: (items: AiDailyCreate[], raw: string) =>
+    fetchAPI<AiDailyBatchCheck>(`${BASE}/import/batch/check`, json("POST", { items, raw, strict: false })),
+  importExternalBatch: (items: AiDailyImport[]) =>
+    fetchAPI<AiDailyResponse[]>(`${BASE}/import/batch`, json("POST", { items })),
 };
 
-type StatusFields = Pick<AiDailyListItem, "status" | "published" | "open_date">;
+/** 서버 문구(범위 오류·편성 충돌 등)를 그대로 보여 준다. 401·403 만 공통 문구로 바꾼다. */
+export function serverErrorText(err: unknown, fallback: string): string {
+  if (err instanceof ApiError && err.status !== 401 && err.status !== 403) return err.message;
+  return loadErrorMessage(err, fallback);
+}
+
+/** KST 날짜 문자열에 날을 더한다. UTC 자정으로 계산해 브라우저 시간대에 흔들리지 않는다. */
+export function addDays(iso: string, days: number): string {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** 편성할 수 있는 글: 준비됐고 오늘의 문장이 원문과 맞는 글. 한 번도 안 나간 글이 맨 위. */
+export function schedulable(rows: AiDailyListItem[]): AiDailyListItem[] {
+  return rows
+    .filter((row) => row.status === "ready" && row.quote_ok)
+    .sort((a, b) => Number((a.air_count ?? 0) > 0) - Number((b.air_count ?? 0) > 0));
+}
+
+type StatusFields = Pick<AiDailyListItem, "status" | "last_aired" | "next_aired">;
 
 /** 목록·편집 화면이 같은 상태 배지를 쓴다. 날짜는 KST `YYYY-MM-DD` 문자열끼리 비교한다. */
 export function statusBadge(item: StatusFields, todayIso: string): { label: string; tone: StatusTone } {
   if (item.status === "generating") return { label: "생성 중", tone: "info" };
   if (item.status === "failed") return { label: "실패", tone: "danger" };
-  if (item.published && item.open_date) {
-    if (item.open_date > todayIso) return { label: `공개 예정 ${item.open_date}`, tone: "brass" };
-    if (item.open_date === todayIso) return { label: "공개 중", tone: "success" };
-    return { label: `지난 공개 ${item.open_date}`, tone: "neutral" };
-  }
+  if (item.last_aired === todayIso) return { label: "오늘 나가는 중", tone: "success" };
+  if (item.next_aired) return { label: `편성 ${item.next_aired}`, tone: "brass" };
+  if (item.last_aired) return { label: `지난 송출 ${item.last_aired}`, tone: "neutral" };
   return { label: "준비됨", tone: "warning" };
 }
 

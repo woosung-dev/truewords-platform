@@ -4,7 +4,7 @@ import { isHoondokMascotEnabled } from "@/features/hoondok/flag";
 // 포즈 7개만 쓴다. 원본 그림에 박힌 노란 강조선·"z"·불꽃 같은 떨어진 장식을 지운 192px WebP(장당 약 10KB)다.
 // 같은 폴더에 큰 화면용 -512 판도 있다. focus 는 네 단계 훈독(/meditate)의 걷는 부엉이·새김 안내에만 쓴다. cheer·heart 는 연속일 축하·반응으로
 // 읽히기 쉬워 보상 연출 금지(DEC-PWA-019)·반응 1종 규칙을 먼저 확인하고 쓴다 — cheer 는 홈 하늘의 낮 시간대 그림으로만 쓰고
-// 완료·연속일에 따라 바꾸지 않는다. heart 는 7일 정성 마침표 한 곳만(결정 4) 쓴다.
+// 완료·연속일에 따라 바꾸지 않는다. heart 는 7일 정성 마침표와 홈에서 책갈피를 꺼낸 뒤의 판에만 쓴다.
 const POSE_SRC = {
   welcome: "/hoondok/mascot/owl-welcome.webp",
   reading: "/hoondok/mascot/owl-reading.webp",
@@ -28,18 +28,21 @@ export function HoondokMascot({
   size,
   fallback = null,
   motion = "settle",
+  isLarge = false,
 }: {
   pose: MascotPose;
   size: number;
   fallback?: ReactNode;
   motion?: "settle" | "breathe" | "none";
+  /** 100px 넘게 크게 그리는 자리 — 512px 판을 쓴다 */
+  isLarge?: boolean;
 }) {
   if (!isHoondokMascotEnabled()) return <>{fallback}</>;
   return (
     // biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다
     <img
       className={motion === "none" ? "owl" : `owl owl--${motion}`}
-      src={POSE_SRC[pose]}
+      src={isLarge ? POSE_SRC[pose].replace(".webp", "-512.webp") : POSE_SRC[pose]}
       width={size}
       height={size}
       alt=""

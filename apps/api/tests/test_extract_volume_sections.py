@@ -61,6 +61,18 @@ def test_cheonseong_skips_toc_lines_with_page_numbers():
     assert (first["start_chunk_index"], first["end_chunk_index"]) == (2, 4)
 
 
+def test_cheonseong_sections_are_level_three_and_toc_lines_skipped():
+    chunks = [
+        (0, "| 차 례 |\n제1장 하나님의 존재와 속성 23\n1절 하나님의 실존 23\n2절 근원이요 본체이신 하나님 44"),
+        (1, "제 1 편 하나님\n제1장 하나님의 존재와 속성\n1절 하나님의 실존\n1 선생님은 오랜 기도 끝에"),
+        (2, "2절 근원이요 본체이신 하나님\n본문."),
+        (3, "제2장 심정과 참사랑이신 하나님\n1절 심정이신 하나님\n본문."),
+    ]
+    sections = extract_sections("cheonseong_gyeong", chunks)
+    assert _levels(sections, 3) == ["하나님의 실존", "근원이요 본체이신 하나님", "심정이신 하나님"]
+    assert [item["start_chunk_index"] for item in sections if item["level"] == 3] == [1, 2, 3]
+
+
 # --- 평화경 ----------------------------------------------------------------
 
 PYEONGHWA = [
@@ -100,6 +112,32 @@ def test_pyeonghwa_ignores_numbered_line_without_date_confirmation():
     assert len(extract_sections("pyeonghwa_gyeong", chunks)) == 1
 
 
+def test_pyeonghwa_speech_without_date_and_subtitles():
+    # 날짜 줄이 없는 말씀("14. 천국을 여는 문 참가정")은 바로 다음 번호일 때만 말씀으로 받는다.
+    # 소제목(3단계)은 번호 없는 짧은 줄 + 다음 줄이 본문 문단일 때만, 시 행·서명·항목 줄은 받지 않는다.
+    body = "본문 문단입니다. " * 6 + "(평화경 p. 655, 천국을 여는 문 참가정)"
+    chunks = [
+        (0, "13. 하나님의 절대평화이상 모델 (2006.11.21)\n날 짜 : 2006년 11월 21일\n" + body),
+        (1, "이상세계는 어디서부터 추구해야 할 것인가\n" + body),
+        (2, "마음엔 두려움이 없고\n머리는 높이 쳐들려 있는 곳\n지식은 자유스럽고\n" + body),
+        (3, "내 용 : 미국 뉴욕타임스에 게재된 전면 광고\n" + body + "\n문선명 목사 드림"),
+        (4, "14. 천국을 여는 문 참가정\n이 말씀은 8대 교재 교본의 하나입니다."),
+        (5, "제1장 가정은 천국의 중심 모형\n가정은 모든 존재의 중심 모델\n" + body),
+        (6, "3. 본문 안의 열거는 말씀이 아니다\n" + body),
+    ]
+    sections = extract_sections("pyeonghwa_gyeong", chunks)
+    assert _levels(sections, 2) == ["하나님의 절대평화이상 모델", "천국을 여는 문 참가정"]
+    subtitles = _levels(sections, 3)
+    for expected in ["이상세계는 어디서부터 추구해야 할 것인가", "가정은 천국의 중심 모형", "가정은 모든 존재의 중심 모델"]:
+        assert expected in subtitles
+    # 시 행(다음 줄도 짧은 줄)·항목 줄·서명·본문 열거는 소제목이 아니다
+    for rejected in ["마음엔 두려움이 없고", "머리는 높이 쳐들려 있는 곳", "내 용 : 미국 뉴욕타임스에 게재된 전면 광고"]:
+        assert rejected not in subtitles
+    assert not any("드림" in title or "열거" in title for title in subtitles)
+    speech = next(item for item in sections if item["title"] == "천국을 여는 문 참가정")
+    assert (speech["start_chunk_index"], speech["end_chunk_index"]) == (4, 6)
+
+
 # --- 원리강론 · 통일사상요강 ------------------------------------------------
 
 WONRI = [
@@ -123,6 +161,19 @@ def test_wonri_handles_page_suffix_restart_and_body_citation():
         "만유원력과 수수작용",
         "죄의 뿌리",
     ]
+
+
+def test_wonri_roman_subheadings_are_level_three():
+    chunks = [
+        (0, "제 1 장 창 조 원 리\n제 1 절 하나님의 이성성상과 피조세계\nⅠ. 하나님의 이성성상 22\n본문."),
+        (1, "Ⅱ. 하나님과 피조세계와의 관계\n본문."),
+        (2, "Ⅱ. 하나님과 피조세계와의 관계\n같은 제목이 겹쳐 실린 경우."),
+        (3, "제2절 만유원력과 수수작용\nⅠ.만유원력\n본문."),
+    ]
+    sections = extract_sections("wonri_gangron", chunks)
+    assert _levels(sections, 3) == ["하나님의 이성성상", "하나님과 피조세계와의 관계", "만유원력"]
+    first = next(item for item in sections if item["level"] == 3)
+    assert (first["start_chunk_index"], first["end_chunk_index"]) == (0, 0)
 
 
 def test_tongil_thought_finds_chapters_without_sections():

@@ -56,9 +56,11 @@ async def get_words(
     page: int = Query(default=1, ge=1),
     chunk_id: str | None = Query(default=None, max_length=128),
     section: int | None = Query(default=None, ge=1),
+    # 청크 번호로 구간 찾기 — 이어 읽기처럼 chunk_index 만 아는 곳이 쓴다. 구간 경계는 서버만 안다.
+    at: int | None = Query(default=None, ge=0),
     service: JourneyService = Depends(get_journey_service),
 ) -> WordsResponse:
-    return await service.words(volume, page, chunk_id, section)
+    return await service.words(volume, page, chunk_id, section, at)
 
 
 @router.get("/me/jeongseong/today", response_model=JeongseongTodayResponse)

@@ -107,6 +107,7 @@ _ALLOWED_MODULES_TO_MODULES = {
     ("modules.datasource", "modules.chatbot"),
     ("modules.datasource", "modules.qdrant"),
     ("modules.hoondok", "modules.admin"),
+    ("modules.hoondok", "modules.cache"),  # 추천 질문 요즘 관심 점수가 시맨틱 캐시 최근 질문을 센다
     ("modules.hoondok", "modules.chat"),
     ("modules.hoondok", "modules.chatbot"),
     ("modules.hoondok", "modules.datasource"),

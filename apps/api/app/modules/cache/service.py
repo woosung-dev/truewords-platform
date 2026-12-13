@@ -232,3 +232,34 @@ class SemanticCacheService:
                         "error": repr(e),
                     },
                 )
+
+    async def count_recent_similar(
+        self, vectors: list[list[float]], since_ts: float, threshold: float, limit: int
+    ) -> list[int]:
+        """벡터마다 since_ts 뒤에 저장된 뜻이 비슷한 질문 수(최대 limit). 한 번의 batch 호출. 실패는 호출자가 처리한다."""
+        if not vectors:
+            return []
+        must = [
+            {"key": "created_at", "range": {"gte": since_ts}},
+            {"key": "embedding_model", "match": {"value": self.embedding_model}},
+        ]
+        searches = [
+            {
+                "query": vector,
+                "using": "dense",
+                "filter": {"must": must},
+                "score_threshold": threshold,
+                "limit": limit,
+                "with_payload": False,
+                "with_vector": False,
+            }
+            for vector in vectors
+        ]
+        async with httpx.AsyncClient(http2=False, timeout=_HTTP_TIMEOUT) as client:
+            resp = await client.post(
+                f"{self._base}/collections/{self.collection}/points/query/batch",
+                headers=self._headers,
+                json={"searches": searches},
+            )
+            resp.raise_for_status()
+        return [len(result.get("points", [])) for result in resp.json()["result"]]

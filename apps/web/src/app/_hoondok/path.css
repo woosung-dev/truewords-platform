@@ -19,7 +19,7 @@
     position: sticky;
     top: 0;
     z-index: 20;
-    background: var(--paper);
+    background: var(--quiet);
     display: grid;
     /* 양쪽 칸 폭을 같게 둬야 가운데(진행 막대·제목)가 화면 가운데에 온다 — 빈 쪽은 같은 폭의 빈칸이다 */
     grid-template-columns: 88px minmax(0, 1fr) 88px;

@@ -1,6 +1,6 @@
 """공개 질문 Repository — AsyncSession 은 여기만 보유한다 (DEC-PWA-025).
 
-공개 목록 정렬: 고정(pin_order) → 인기도(view_count + 3 × ask_count) → 공개 시각 → id. 페이지는 offset 기반이다.
+공개 목록 순서는 서비스가 정한다(고정 → 오늘의 편성). 여기서는 후보·신호·편성 행을 읽고 쓴다.
 
 원본 질문·답은 chat 도메인 테이블(session_messages·answer_citations)에서 읽기만 한다.
 """
@@ -8,7 +8,7 @@
 import hashlib
 import hmac
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from sqlalchemy import delete, func, update
@@ -16,17 +16,26 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.core.common.clock import utcnow
 from app.core.config import settings
 from app.modules.chat.models import AnswerCitation, MessageRole, ResearchSession, SessionMessage
-from app.modules.hoondok.models import PublicQuestion, PublicQuestionAsk, PublicQuestionBookmark, PublicQuestionView
+from app.modules.hoondok.models import (
+    PublicQuestion,
+    PublicQuestionAsk,
+    PublicQuestionBookmark,
+    PublicQuestionFeed,
+    PublicQuestionSettings,
+    PublicQuestionView,
+)
 
 # 인기도 = 조회 수 + 가중치 × 질문 수. 질문(새로 물어 답을 받음)이 조회보다 강한 관심 신호라 3배로 센다.
 POPULARITY_ASK_WEIGHT = 3
-# 조회 중복 방지 행 보관일 — 오늘 - 2일보다 오래된 행은 새 행을 넣을 때 지운다.
-VIEW_RETENTION_DAYS = 2
+# 조회 행 보관일 — 오늘의 편성이 최근 14일 조회를 읽는다. 오늘 - 15일보다 오래된 행은 새 행을 넣을 때 지운다.
+VIEW_RETENTION_DAYS = 15
+# 편성 행 보관일 — 어제 편성(탐색 자리 판단)만 읽지만 확인용으로 일주일 둔다.
+FEED_RETENTION_DAYS = 7
 
 AdminSort = Literal["oldest", "newest", "popular"]
 
@@ -113,24 +122,121 @@ class PublicQuestionRepository:
         )
         return list(result.scalars().all())
 
-    async def list_published(self, q: str | None, offset: int, limit: int) -> list[PublicQuestion]:
-        """published 만. 고정(pin_order 작은 순, 없으면 뒤) → 인기도 내림차순 → 공개 시각 → id 내림차순."""
-        query = select(PublicQuestion).where(PublicQuestion.status == "published")
+    async def list_published_keys(self, q: str | None) -> list[tuple[str, int | None, datetime]]:
+        """published 의 (id, pin_order, 공개 시각) — 순서는 서비스가 정한다. 본문은 읽지 않는다."""
+        query = select(
+            PublicQuestion.id, PublicQuestion.pin_order, func.coalesce(PublicQuestion.reviewed_at, PublicQuestion.created_at)
+        ).where(PublicQuestion.status == "published")
         if q:
             query = query.where(PublicQuestion.question.ilike(f"%{_escape_like(q)}%", escape="\\"))
-        query = (
-            query.order_by(
-                PublicQuestion.pin_order.is_(None),
-                PublicQuestion.pin_order,
-                popularity_score().desc(),
-                PublicQuestion.reviewed_at.desc(),
-                PublicQuestion.id.desc(),
-            )
-            .offset(offset)
-            .limit(limit)
-        )
         result = await self.session.execute(query)
-        return list(result.scalars().all())
+        return [(row[0], row[1], row[2]) for row in result.all()]
+
+    async def list_feed_candidates(self) -> list[tuple[str, datetime, int, int]]:
+        """편성 후보 — 고정되지 않은 published 의 (id, 공개 시각, 누적 인기도, 요즘 관심)."""
+        result = await self.session.execute(
+            select(
+                PublicQuestion.id,
+                func.coalesce(PublicQuestion.reviewed_at, PublicQuestion.created_at),
+                popularity_score(),
+                PublicQuestion.interest,
+            ).where(PublicQuestion.status == "published", PublicQuestion.pin_order.is_(None))  # type: ignore[union-attr]
+        )
+        return [(row[0], row[1], int(row[2]), int(row[3])) for row in result.all()]
+
+    async def list_interest_targets(self) -> list[tuple[str, str, list[float] | None, date | None]]:
+        """요즘 관심을 셀 published 의 (id, 질문, 저장된 임베딩, 마지막으로 센 날)."""
+        result = await self.session.execute(
+            select(
+                PublicQuestion.id, PublicQuestion.question, col(PublicQuestion.embedding), col(PublicQuestion.interest_on)
+            ).where(PublicQuestion.status == "published")
+        )
+        return [(row[0], row[1], row[2], row[3]) for row in result.all()]
+
+    async def save_interest(self, values: dict[str, tuple[list[float], int]], day: date) -> None:
+        """질문별 (임베딩, 관심 수) 와 센 날을 저장한다. 커밋한다."""
+        for question_id, (embedding, interest) in values.items():
+            await self.session.execute(
+                update(PublicQuestion)
+                .where(PublicQuestion.id == question_id)  # type: ignore[arg-type]
+                .values(embedding=embedding, interest=interest, interest_on=day)
+                .execution_options(synchronize_session=False)
+            )
+        await self.session.commit()
+
+    async def get_last_interest_on(self) -> date | None:
+        result = await self.session.execute(
+            select(func.max(PublicQuestion.interest_on)).where(PublicQuestion.status == "published")
+        )
+        return result.scalar_one_or_none()
+
+    # --- 설정 -------------------------------------------------------------------------
+
+    async def get_feed_size(self, default: int) -> int:
+        row = await self.session.get(PublicQuestionSettings, 1)
+        return row.feed_size if row else default
+
+    async def set_feed_size(self, size: int) -> None:
+        """추천 표시 수를 저장한다. 커밋하지 않는다(감사 기록과 같은 커밋)."""
+        row = await self.session.get(PublicQuestionSettings, 1)
+        if row is None:
+            self.session.add(PublicQuestionSettings(id=1, feed_size=size))
+        else:
+            row.feed_size = size
+            row.updated_at = utcnow()
+            self.session.add(row)
+        await self.session.flush()
+
+    async def daily_views_since(self, since: date) -> list[tuple[str, date, int]]:
+        """(질문, KST 날짜, 그날 조회자 수) — since 이후."""
+        result = await self.session.execute(
+            select(PublicQuestionView.question_id, PublicQuestionView.day, func.count())
+            .where(PublicQuestionView.day >= since)
+            .group_by(PublicQuestionView.question_id, PublicQuestionView.day)
+        )
+        return [(row[0], row[1], int(row[2])) for row in result.all()]
+
+    async def asks_since(self, since: datetime) -> list[tuple[str, datetime]]:
+        """(질문, 물은 시각) — since 이후."""
+        result = await self.session.execute(
+            select(PublicQuestionAsk.question_id, PublicQuestionAsk.created_at).where(PublicQuestionAsk.created_at >= since)
+        )
+        return [(row[0], row[1]) for row in result.all()]
+
+    async def get_many(self, ids: list[str]) -> dict[str, PublicQuestion]:
+        if not ids:
+            return {}
+        result = await self.session.execute(select(PublicQuestion).where(PublicQuestion.id.in_(ids)))  # type: ignore[attr-defined]
+        return {row.id: row for row in result.scalars().all()}
+
+    # --- 오늘의 편성 ---------------------------------------------------------------
+
+    async def get_feed(self, day: date) -> PublicQuestionFeed | None:
+        result = await self.session.execute(
+            select(PublicQuestionFeed).where(PublicQuestionFeed.day == day).execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
+
+    async def insert_feed(self, day: date, items: list[dict[str, str]]) -> PublicQuestionFeed:
+        """그날 편성을 넣는다. 동시 요청이 먼저 넣었으면 그것을 그대로 쓴다. 오래된 편성은 지운다. 커밋한다."""
+        await self.session.execute(
+            self._insert()(PublicQuestionFeed).values(day=day, items=items, built_at=utcnow()).on_conflict_do_nothing()
+        )
+        await self.session.execute(
+            delete(PublicQuestionFeed)
+            .where(PublicQuestionFeed.day < day - timedelta(days=FEED_RETENTION_DAYS))
+            .execution_options(synchronize_session=False)
+        )
+        await self.session.commit()
+        feed = await self.get_feed(day)
+        assert feed is not None  # 방금 넣었거나 먼저 들어간 행
+        return feed
+
+    async def delete_feed(self, day: date) -> None:
+        """그날 편성을 지워 다음 요청이 다시 만들게 한다. 커밋하지 않는다."""
+        await self.session.execute(
+            delete(PublicQuestionFeed).where(PublicQuestionFeed.day == day).execution_options(synchronize_session=False)
+        )
 
     async def page(
         self, status: str | None, q: str | None, sort: AdminSort, offset: int, limit: int

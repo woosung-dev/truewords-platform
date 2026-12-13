@@ -71,6 +71,19 @@ def _hoondok_tts_off(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _hoondok_interest_off(monkeypatch):
+    """편성 테스트가 Gemini 임베딩·Qdrant 를 부르지 않도록 '요즘 관심' 갱신을 끈다.
+
+    갱신 자체를 검증하는 테스트는 public_questions_interest.refresh_interest 를 직접 부른다."""
+    from app.modules.hoondok.ask import public_questions_service as _svc
+
+    async def _noop(*_args, **_kwargs) -> None:
+        return None
+
+    monkeypatch.setattr(_svc, "refresh_interest", _noop)
+
+
+@pytest.fixture(autouse=True)
 def _reset_cache_cooldown():
     """`app.modules.chat.dependencies._cache_last_failure_monotonic` 은 모듈 전역이라
     캐시 lazy init 실패를 유발한 테스트의 타임스탬프가 다음 테스트로 새어나간다.

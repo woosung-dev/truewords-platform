@@ -48,3 +48,20 @@ export const externalNavigation = {
     window.location.href = url;
   },
 };
+
+/** 안드로이드면 true. 인앱에서 Chrome 으로 넘기는 intent 와 안드로이드 설치 단계 안내에 쓴다. */
+export function isAndroid(userAgent?: string): boolean {
+  const agent = userAgent ?? (typeof navigator === "undefined" ? "" : navigator.userAgent);
+  return /Android/i.test(agent);
+}
+
+/**
+ * 안드로이드 인앱(네이버·인스타그램 등)에서 같은 주소를 Chrome 으로 여는 intent URL.
+ * 카카오톡처럼 외부 열기 스킴이 없는 웹뷰도 intent:// 는 대부분 시스템에 넘긴다. Chrome 이 없으면 browser_fallback_url 로 그대로 연다.
+ */
+export function chromeIntentUrl(href: string): string {
+  const url = new URL(href);
+  const scheme = url.protocol.replace(":", "");
+  const fallback = encodeURIComponent(href);
+  return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+}

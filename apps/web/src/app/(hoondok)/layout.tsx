@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import "@/app/hoondok.css";
 import "@/app/hoondok-pretendard.css";
+import "@/app/hoondok-noto-serif.css";
 import "@/app/_hoondok/garden.css";
 import "@/app/_hoondok/settings.css";
 import "@/app/_hoondok/sheet.css";
@@ -23,11 +24,14 @@ import "@/app/_hoondok/onboarding.css";
 import "@/app/_hoondok/personal.css";
 import "@/app/_hoondok/path.css";
 import "@/app/_hoondok/home.css";
+import "@/app/_hoondok/jeongseong-theme.css";
 import "@/app/_hoondok/privacy.css";
 import "@/app/_hoondok/meditate.css";
+import "@/app/_hoondok/notices.css";
 import { HoondokAppShell } from "@/components/hoondok";
 import { isHoondokEnabled } from "@/features/hoondok/flag";
 import { HoondokInAppBrowserBanner } from "@/features/hoondok/install/components/in-app-browser-banner";
+import { HoondokInstallGuide } from "@/features/hoondok/install/components/install-guide";
 import { HoondokInstallPromptListener } from "@/features/hoondok/install/components/install-prompt-listener";
 import { HoondokNoticeSlot } from "@/features/hoondok/notice/components/notice-slot";
 import { HoondokErrorListener } from "@/features/hoondok/observability/listener";
@@ -78,6 +82,7 @@ export default function HoondokLayout({ children }: { children: ReactNode }) {
       <HoondokInAppBrowserBanner />
       <HoondokAppShell>{children}</HoondokAppShell>
       <HoondokNoticeSlot />
+      <HoondokInstallGuide />
       <HoondokErrorListener />
       <HoondokServiceWorker />
       <HoondokInstallPromptListener />

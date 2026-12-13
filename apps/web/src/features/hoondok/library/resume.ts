@@ -1,7 +1,7 @@
 import type { LibraryItem, ReadingPositionItem, SectionItem } from "@truewords/api-client-ts/types";
 import { kstDayOf } from "../kst";
 import { formatKstDate } from "../today";
-import { pageOfChunkIndex, verseNumber, WORDS_PAGE_SIZE, wordsPageHref } from "./api";
+import { verseNumber, wordsAtHref } from "./api";
 import type { LastReading } from "./last-reading";
 
 // 이어 읽기 한 건을 고르고 문구로 바꾸는 순수 함수. 홈 미션 카드와 서고 "이어 읽기" 가 같은 규칙을 쓴다.
@@ -11,7 +11,7 @@ export type ResumeReading = {
   /** account = API-HD-025 서버 기록, device = 이 기기의 `hoondok:read:last` */
   source: "account" | "device";
   volume: string;
-  /** 0부터인 청크 번호. 기기 기록은 원문 구간 첫 단락으로 환산한다(서고 업로드와 같은 환산) */
+  /** 0부터인 청크 번호. 기기 기록도 원문 구간 첫 단락이다 */
   chunkIndex: number;
   workTitle: string;
   /** 권 라벨(API-HD-025). 기기 기록에는 없다 */
@@ -56,7 +56,7 @@ export function pickResume({
   return {
     source: "device",
     volume: device.volume,
-    chunkIndex: (device.page - 1) * WORDS_PAGE_SIZE,
+    chunkIndex: device.chunkIndex,
     workTitle: item.work_title,
     label: null,
     updatedAt: null,
@@ -91,12 +91,12 @@ export function resumeDayLabel(updatedAt: string | null, today: string): "오늘
 
 /** 이어 읽기 도착 링크. `from` 은 원문 화면의 도착 표시용이고 API 로 보내지 않는다. */
 export function resumeHref(resume: ResumeReading): string {
-  return `${wordsPageHref(resume.volume, pageOfChunkIndex(resume.chunkIndex))}&from=resume`;
+  return `${wordsAtHref(resume.volume, resume.chunkIndex)}&from=resume`;
 }
 
 /**
  * 홈 미션 카드 문구. 제목 = 저작물 + 장, 장이 없으면 저작물 + 권 라벨.
- * 장이 없는 권은 원문 구간 번호로 자리를 알리고 장·절로 꾸미지 않는다.
+ * 장이 없는 권도 단락 번호로 자리를 알리고 장·절로 꾸미지 않는다.
  */
 export function resumeCard(
   resume: ResumeReading,
@@ -108,7 +108,6 @@ export function resumeCard(
     resume.label && resume.label !== resume.workTitle ? `${resume.workTitle} ${resume.label}` : resume.workTitle;
   const title = section ? `${resume.workTitle} · ${section.title}` : volumeName;
   const meta = [
-    section ? null : `원문 구간 ${pageOfChunkIndex(resume.chunkIndex)}`,
     resumeFromPhrase(resume.chunkIndex),
     resumeDayLabel(resume.updatedAt, today),
     resume.source === "device" ? "이 기기에서 읽던 곳" : null,

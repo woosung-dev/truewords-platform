@@ -10,6 +10,7 @@ export default async function HoondokWordsPage({
     page?: string;
     chunk_id?: string;
     section?: string;
+    at?: string;
     card?: string;
     q?: string;
     from?: string;
@@ -26,6 +27,7 @@ export default async function HoondokWordsPage({
   }
   const page = Number(query.page ?? "1");
   const section = Number(query.section);
+  const at = Number(query.at);
   return (
     <WordsScreen
       volume={volume}
@@ -34,6 +36,7 @@ export default async function HoondokWordsPage({
       cardId={typeof query.card === "string" && query.card ? query.card : undefined}
       searchQuery={typeof query.q === "string" && query.q.trim() ? query.q.trim().slice(0, 200) : undefined}
       section={query.section !== undefined && Number.isSafeInteger(section) && section > 0 ? section : undefined}
+      at={query.at !== undefined && Number.isSafeInteger(at) && at >= 0 ? at : undefined}
       isResume={query.from === "resume"}
     />
   );

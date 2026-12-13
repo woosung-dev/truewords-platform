@@ -10,7 +10,7 @@ async function login(page: Page) {
   await page.locator("#password").click();
   await page.locator("#password").pressSequentially("test1234", { delay: 10 });
   await page.getByRole("button", { name: "로그인" }).click();
-  await page.waitForURL("**/chatbots", { timeout: 10_000 });
+  await page.waitForURL("**/dashboard", { timeout: 10_000 });
 }
 
 test("발행 관리: 트리에서 절을 골라 초안 → 검수 중 → 공개 → 내림", async ({ page }) => {

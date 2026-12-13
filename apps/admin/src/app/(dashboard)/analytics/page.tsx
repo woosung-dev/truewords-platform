@@ -3,25 +3,24 @@
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { Metric, MetricStrip } from "@/components/metric-strip";
 import { QueryErrorNotice } from "@/components/query-error-notice";
-import { StatCard } from "@/components/stat-card";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { analyticsAPI } from "@/features/analytics/api";
+import DailyTrendBars from "@/features/analytics/components/daily-trend-bars";
 import { ModesChart } from "@/features/analytics/components/modes-chart";
 
-import type { DailyCount, SearchStats, TopQuery } from "@/features/analytics/types";
+import type { SearchStats, TopQuery } from "@/features/analytics/types";
 
 const QueryDetailModal = dynamic(() => import("@/features/analytics/components/query-detail-modal"));
-// recharts 는 차트가 보일 때만 싣는다. 자리 표시는 차트 높이(208px)와 같게 둔다.
-const DailyTrendBars = dynamic(() => import("@/features/analytics/components/daily-trend-bars"), {
-  ssr: false,
-  loading: () => <Skeleton className="h-52 w-full" />,
-});
 
 // ─────────────────────────────────────────────
-// Fallback 분포 — CSS 수평 바
+// 검색 결과 처리 유형 — CSS 수평 바
 // ─────────────────────────────────────────────
 function FallbackDistribution({ stats, loading }: { stats?: SearchStats; loading: boolean }) {
   const total = stats ? stats.fallback_none + stats.fallback_relaxed + stats.fallback_suggestions : 0;
@@ -37,7 +36,7 @@ function FallbackDistribution({ stats, loading }: { stats?: SearchStats; loading
 
   return (
     <Card className="space-y-4">
-      <h2 className="text-sm font-semibold">Fallback 분포</h2>
+      <h2 className="text-base font-semibold">검색 결과 처리 유형</h2>
       {loading ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
@@ -74,10 +73,12 @@ function FallbackDistribution({ stats, loading }: { stats?: SearchStats; loading
 // Top 10 쿼리 테이블
 // ─────────────────────────────────────────────
 function TopQueriesTable({
+  days,
   queries,
   loading,
   onSelect,
 }: {
+  days: number;
   queries?: TopQuery[];
   loading: boolean;
   onSelect: (queryText: string) => void;
@@ -85,8 +86,11 @@ function TopQueriesTable({
   return (
     <Card className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">인기 질문 Top 10</h2>
-        <Link href="/analytics/queries" className="text-xs text-primary hover:underline">
+        <h2 className="text-base font-semibold">자주 검색한 질문</h2>
+        <Link
+          href={`/analytics/queries?days=${days}`}
+          className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+        >
           모두 보기 →
         </Link>
       </div>
@@ -100,22 +104,23 @@ function TopQueriesTable({
         <p className="text-sm text-muted-foreground py-4 text-center">인기 질문이 없습니다</p>
       ) : (
         <div className="overflow-hidden rounded-lg border">
-          <table className="w-full text-sm">
+          <table className="w-full table-fixed text-sm">
             <thead>
               <tr className="bg-admin-muted/50 border-b">
-                <th className="py-2 px-3 text-left text-xs font-medium text-muted-foreground w-10">순위</th>
+                <th className="py-2 px-3 text-left text-xs font-medium text-muted-foreground w-14 whitespace-nowrap">
+                  순위
+                </th>
                 <th className="py-2 px-3 text-left text-xs font-medium text-muted-foreground">질문</th>
-                <th className="py-2 px-3 text-right text-xs font-medium text-muted-foreground w-16">횟수</th>
+                <th className="py-2 px-3 text-right text-xs font-medium text-muted-foreground w-16 whitespace-nowrap">
+                  횟수
+                </th>
               </tr>
             </thead>
             <tbody>
               {queries.map((q, i) => (
-                <tr
-                  key={i}
-                  className={(i !== 0 ? "border-t " : "") + "cursor-pointer hover:bg-admin-muted/40 transition-colors"}
-                >
+                <tr key={i} className={(i !== 0 ? "border-t " : "") + "hover:bg-admin-muted/40 transition-colors"}>
                   <td className="py-2 px-3 text-muted-foreground font-mono text-xs">{i + 1}</td>
-                  <td className="py-2 px-3 max-w-0 w-full">
+                  <td className="py-2 px-3">
                     <button
                       type="button"
                       className="block min-h-11 w-full truncate text-left hover:underline focus-visible:outline-2 focus-visible:outline-ring"
@@ -126,7 +131,7 @@ function TopQueriesTable({
                       {q.query_text}
                     </button>
                   </td>
-                  <td className="py-2 px-3 text-right font-medium">{q.count.toLocaleString()}</td>
+                  <td className="py-2 px-3 text-right font-medium tabular-nums">{q.count.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
@@ -141,10 +146,20 @@ function TopQueriesTable({
 // 메인 페이지
 // ─────────────────────────────────────────────
 // 조회 조건이 응답을 정하므로 쿼리 키에 함께 넣는다. 같은 키를 다른 조건으로 쓰면 캐시가 섞인다.
-const DAYS = 30;
+
 const TOP_QUERY_LIMIT = 10;
 
 export default function AnalyticsPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-52 w-full" />}>
+      <SearchAnalytics />
+    </Suspense>
+  );
+}
+
+function SearchAnalytics() {
+  const router = useRouter();
+  const days = useSearchParams().get("days") === "7" ? 7 : 30;
   const [selectedQuery, setSelectedQuery] = useState<{ query: string; open: boolean } | null>(null);
 
   const {
@@ -154,8 +169,8 @@ export default function AnalyticsPage() {
     isFetching: statsFetching,
     refetch: refetchStats,
   } = useQuery({
-    queryKey: ["search-stats", DAYS],
-    queryFn: () => analyticsAPI.getSearchStats(DAYS),
+    queryKey: ["search-stats", days],
+    queryFn: () => analyticsAPI.getSearchStats(days),
   });
 
   const {
@@ -165,8 +180,8 @@ export default function AnalyticsPage() {
     isFetching: trendFetching,
     refetch: refetchTrend,
   } = useQuery({
-    queryKey: ["daily-trend", DAYS],
-    queryFn: () => analyticsAPI.getDailyTrend(DAYS),
+    queryKey: ["daily-trend", days],
+    queryFn: () => analyticsAPI.getDailyTrend(days),
   });
 
   const {
@@ -176,8 +191,8 @@ export default function AnalyticsPage() {
     isFetching: topQueriesFetching,
     refetch: refetchTopQueries,
   } = useQuery({
-    queryKey: ["top-queries", DAYS, TOP_QUERY_LIMIT],
-    queryFn: () => analyticsAPI.getTopQueries(DAYS, TOP_QUERY_LIMIT),
+    queryKey: ["top-queries", days, TOP_QUERY_LIMIT],
+    queryFn: () => analyticsAPI.getTopQueries(days, TOP_QUERY_LIMIT),
   });
 
   const {
@@ -187,23 +202,35 @@ export default function AnalyticsPage() {
     isFetching: dailyModesFetching,
     refetch: refetchDailyModes,
   } = useQuery({
-    queryKey: ["daily-modes", DAYS],
-    queryFn: () => analyticsAPI.getDailyModes(DAYS),
+    queryKey: ["daily-modes", days],
+    queryFn: () => analyticsAPI.getDailyModes(days),
   });
 
-  // 차트용 날짜 포맷 (MM/DD)
-  const chartData: DailyCount[] = (trend ?? []).map((d) => ({
-    ...d,
-    date: d.date.slice(5), // "2026-04-11" → "04/11"
-  }));
+  const chartData = trend ?? [];
 
   return (
     <div className="space-y-6 page-wide">
-      {/* 헤더 */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">검색 분석</h1>
-        <p className="text-sm text-muted-foreground mt-1">검색 파이프라인 성능을 분석합니다</p>
-      </div>
+      <AdminPageHeader
+        title="검색 분석"
+        description={`최근 ${days}일의 검색량과 응답 품질 · UTC 집계`}
+        actions={
+          <div role="group" aria-label="조회 기간" className="inline-flex gap-1 rounded-md border bg-card p-1">
+            {[7, 30].map((period) => (
+              <Button
+                key={period}
+                type="button"
+                variant={days === period ? "secondary" : "ghost"}
+                className="min-h-8 aria-pressed:font-semibold"
+                size="sm"
+                aria-pressed={days === period}
+                onClick={() => router.replace(`/analytics?days=${period}`, { scroll: false })}
+              >
+                최근 {period}일
+              </Button>
+            ))}
+          </div>
+        }
+      />
 
       {/* 통계 카드 4개 */}
       {statsError && (
@@ -214,58 +241,67 @@ export default function AnalyticsPage() {
           onRetry={() => void refetchStats()}
         />
       )}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="총 검색 수" value={stats?.total_searches.toLocaleString() ?? "—"} loading={statsLoading} />
-        <StatCard
-          label="쿼리 재작성률"
-          value={stats ? `${(stats.rewrite_rate * 100).toFixed(1)}%` : "—"}
-          loading={statsLoading}
-        />
-        <StatCard
-          label="결과 없음 비율"
-          value={stats ? `${(stats.zero_result_rate * 100).toFixed(1)}%` : "—"}
-          loading={statsLoading}
-        />
-        <StatCard
-          label="평균 지연 시간"
-          value={stats ? `${Math.round(stats.avg_latency_ms).toLocaleString()} ms` : "—"}
-          loading={statsLoading}
-        />
+      <div className="rounded-lg border bg-card px-4 sm:px-5 [&_dl]:border-0">
+        <MetricStrip>
+          <Metric label="총 검색 수" value={stats?.total_searches.toLocaleString() ?? "—"} loading={statsLoading} />
+          <Metric
+            label="쿼리 재작성률"
+            value={stats ? `${(stats.rewrite_rate * 100).toFixed(1)}%` : "—"}
+            loading={statsLoading}
+          />
+          <Metric
+            label="결과 없음 비율"
+            value={stats ? `${(stats.zero_result_rate * 100).toFixed(1)}%` : "—"}
+            loading={statsLoading}
+          />
+          <Metric
+            label="평균 지연 시간"
+            value={stats ? `${Math.round(stats.avg_latency_ms).toLocaleString()} ms` : "—"}
+            loading={statsLoading}
+          />
+        </MetricStrip>
       </div>
 
-      {/* 일별 트렌드 차트 */}
-      <Card className="space-y-4">
-        <h2 className="text-sm font-semibold">일별 검색량 (최근 30일)</h2>
-        {trendError && (
-          <QueryErrorNotice
-            message="일별 검색량을 불러오지 못했습니다."
-            hasPreviousData={trend !== undefined}
-            isRetrying={trendFetching}
-            onRetry={() => void refetchTrend()}
-          />
-        )}
-        {trendError && trend === undefined ? null : trendLoading ? (
-          <Skeleton className="h-52 w-full" />
-        ) : chartData.length === 0 ? (
-          <div className="min-h-24 flex items-center justify-center">
-            <p className="text-sm text-muted-foreground">데이터가 없습니다</p>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {/* 일별 트렌드 차트 */}
+        <Card className="min-w-0 space-y-4">
+          <div>
+            <h2 className="text-base font-semibold">일별 검색량</h2>
+            <p className="mt-1 text-xs text-muted-foreground">검색이 기록된 날짜별 건수 · UTC</p>
           </div>
-        ) : (
-          <DailyTrendBars data={chartData} />
-        )}
-      </Card>
+          {trendError && (
+            <QueryErrorNotice
+              message="일별 검색량을 불러오지 못했습니다."
+              hasPreviousData={trend !== undefined}
+              isRetrying={trendFetching}
+              onRetry={() => void refetchTrend()}
+            />
+          )}
+          {trendError && trend === undefined ? null : trendLoading ? (
+            <Skeleton className="h-52 w-full" />
+          ) : chartData.length === 0 ? (
+            <div className="min-h-24 flex items-center justify-center">
+              <p className="text-sm text-muted-foreground">데이터가 없습니다</p>
+            </div>
+          ) : (
+            <DailyTrendBars data={chartData} />
+          )}
+        </Card>
 
-      {/* BL-6 — 일별 모드 분포 차트 (4주 시범 운영 baseline) */}
-      <div className="space-y-3">
-        {dailyModesError && (
-          <QueryErrorNotice
-            message="일별 모드 분포를 불러오지 못했습니다."
-            hasPreviousData={dailyModes !== undefined}
-            isRetrying={dailyModesFetching}
-            onRetry={() => void refetchDailyModes()}
-          />
-        )}
-        {!(dailyModesError && dailyModes === undefined) && <ModesChart rows={dailyModes} loading={dailyModesLoading} />}
+        {/* BL-6 — 일별 모드 분포 차트 (4주 시범 운영 baseline) */}
+        <div className="min-w-0 space-y-3">
+          {dailyModesError && (
+            <QueryErrorNotice
+              message="일별 모드 분포를 불러오지 못했습니다."
+              hasPreviousData={dailyModes !== undefined}
+              isRetrying={dailyModesFetching}
+              onRetry={() => void refetchDailyModes()}
+            />
+          )}
+          {!(dailyModesError && dailyModes === undefined) && (
+            <ModesChart rows={dailyModes} loading={dailyModesLoading} />
+          )}
+        </div>
       </div>
 
       {/* 하단 2열 */}
@@ -282,6 +318,7 @@ export default function AnalyticsPage() {
           )}
           {!(topQueriesError && topQueries === undefined) && (
             <TopQueriesTable
+              days={days}
               queries={topQueries}
               loading={topQueriesLoading}
               onSelect={(q) => setSelectedQuery({ query: q, open: true })}
@@ -297,7 +334,7 @@ export default function AnalyticsPage() {
             setSelectedQuery((current) => (current ? { ...current, open } : null));
           }}
           queryText={selectedQuery.query}
-          days={DAYS}
+          days={days}
         />
       )}
     </div>

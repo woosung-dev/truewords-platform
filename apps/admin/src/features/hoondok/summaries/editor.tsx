@@ -166,6 +166,7 @@ export function SummaryEditor({
     shouldRerenderOnTransaction: false,
     editorProps: {
       attributes: {
+        id: "summary-body",
         "aria-label": "상세 해설",
         role: "textbox",
         "aria-multiline": "true",

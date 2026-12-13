@@ -13,13 +13,95 @@
   /* ---------- AI 질문 홈 : 탭(추천·북마크·내 질문) + 돋보기 + "+ 질문하기" ---------- */
   /* 떠 있는 "+ 질문하기" 가 마지막 행을 가리지 않게 본문 끝을 비운다 */
   .ask-home {
-    padding-bottom: calc(5rem + 28px);
+    padding-bottom: 28px;
+  }
+  /* 머리 하늘에 걸친 알약 — 입력창이 아니라 새 질문 화면으로 가는 링크다 */
+  .askbox {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 60px;
+    margin-top: -30px;
+    padding: 0 8px 0 22px;
+    border-radius: var(--r-full);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: var(--fs-lg);
+    font-weight: 500;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent),
+      0 16px 30px -16px color-mix(in srgb, var(--book-2) 70%, transparent);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .askbox:active {
+    transform: scale(0.985);
+  }
+  .askbox__nub {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (hover: hover) {
+    .askbox:hover .askbox__nub {
+      transform: translateX(3px);
+    }
   }
   .ask-home__head {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-top: 8px;
+    margin-top: 16px;
+  }
+  .ask-home .pill-seg {
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
+  }
+  .ask-home .ql-card {
+    box-shadow: 0 10px 22px -18px color-mix(in srgb, var(--book-2) 70%, transparent);
+  }
+  .ask-home .ql-card:first-child {
+    background: linear-gradient(120deg, var(--surface) 55%, var(--accent-soft));
+  }
+  .ask-home .ql-card__act[aria-pressed="true"] svg {
+    fill: var(--accent);
+  }
+  /* 답한 모델의 작은 동그라미 그림 */
+  .ql-who {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .who {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--surface-2);
+    color: var(--ink-2);
+  }
+  .who img {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
+  .who--beginner {
+    background: var(--ok-soft);
+    color: var(--ok-strong);
+  }
+  .who--kids {
+    background: var(--gold-2);
+    color: var(--gold-ink);
   }
   .ask-home__tabs {
     flex: 1;

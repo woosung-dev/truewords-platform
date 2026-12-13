@@ -1,12 +1,12 @@
-import { ChevronDown, Star } from "lucide-react";
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { findActiveNavItem, NAV_GROUPS, NAV_ITEMS, type NavItem, navItemByHref } from "./nav-items";
+import { DASHBOARD_ITEM, findActiveNavItem, NAV_GROUPS, NAV_ITEMS, type NavItem, navItemByHref } from "./nav-items";
 import { useNavPrefs } from "./nav-prefs";
 
-// 사이드바(slate-950) 위에서는 전역 outline-ring/50(1.2:1)이 보이지 않으므로 밝은 sidebar-ring 링을 따로 준다.
+// 메뉴 링크와 보조 버튼은 동일한 키보드 포커스 표시를 쓴다.
 export const SIDEBAR_FOCUS =
   "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring";
 
@@ -31,10 +31,7 @@ function NavRow({
     <li
       className={cn(
         "group/row relative flex items-center rounded-md",
-        active
-          ? // 활성 글자는 밝은 전경(16:1), brass 는 좌측 막대·아이콘에만 쓴다(글자로 쓰면 3.3:1 미달).
-            "bg-sidebar-accent before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary"
-          : "hover:bg-sidebar-accent",
+        active ? "bg-sidebar-accent" : "hover:bg-sidebar-border/50",
       )}
     >
       <Link
@@ -43,12 +40,18 @@ function NavRow({
         // 즐겨찾기에도 같은 메뉴가 보이지만 현재 페이지 표시는 그룹 안 원래 항목 하나에만 준다
         aria-current={active && !inFavorites ? "page" : undefined}
         className={cn(
-          "flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 pl-3 pr-1 text-sm transition-colors",
+          "flex min-h-8 min-w-0 flex-1 items-center gap-2.5 rounded-md py-1 pl-2.5 pr-1 text-sm font-medium transition-colors max-md:min-h-11",
           SIDEBAR_FOCUS,
-          active ? "font-medium text-sidebar-foreground" : "text-sidebar-foreground/60 hover:text-sidebar-foreground",
+          active
+            ? "font-semibold text-sidebar-accent-foreground"
+            : "text-muted-foreground hover:text-sidebar-accent-foreground",
         )}
       >
-        <Icon aria-hidden="true" className={cn("size-4 shrink-0", active && "text-sidebar-primary")} />
+        <Icon
+          aria-hidden="true"
+          strokeWidth={1.7}
+          className={cn("size-[17px] shrink-0", active && "text-sidebar-primary")}
+        />
         <span className="truncate">{item.label}</span>
       </Link>
       {/* 별은 링크 밖 형제 버튼: 링크 이름에 섞이지 않고 키보드·터치로 바로 누른다 */}
@@ -58,11 +61,9 @@ function NavRow({
         aria-pressed={starred}
         aria-label={`${item.label} 즐겨찾기${starred ? "에서 빼기" : "에 담기"}`}
         className={cn(
-          "mr-1 flex size-7 shrink-0 items-center justify-center rounded-md transition-colors",
+          "mr-1 flex size-7 max-md:size-11 shrink-0 items-center justify-center rounded-md transition-colors",
           SIDEBAR_FOCUS,
-          starred
-            ? "text-sidebar-primary"
-            : "text-sidebar-foreground/40 hover:text-sidebar-foreground group-hover/row:text-sidebar-foreground/70",
+          starred ? "text-sidebar-primary" : "text-muted-foreground hover:text-sidebar-primary nav-favorite",
         )}
       >
         <Star aria-hidden="true" className={cn("size-3.5", starred && "fill-current")} />
@@ -96,17 +97,16 @@ function SectionHead({
         if (!current) onToggle();
       }}
       className={cn(
-        "flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-sidebar-foreground/60 transition-colors",
+        "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors max-md:min-h-11",
         SIDEBAR_FOCUS,
         current ? "cursor-default" : "hover:bg-sidebar-accent hover:text-sidebar-foreground",
       )}
     >
+      {label}
       <ChevronDown
         aria-hidden="true"
-        className={cn("size-3.5 shrink-0 transition-transform motion-reduce:transition-none", !open && "-rotate-90")}
+        className={cn("size-3 shrink-0 transition-transform motion-reduce:transition-none", !open && "-rotate-90")}
       />
-      {label}
-      {current && <span className="ml-auto font-normal text-sidebar-foreground/50">현재</span>}
     </button>
   );
 }
@@ -133,45 +133,34 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex justify-end px-3 pt-3">
-        <button
-          type="button"
-          onClick={() => setAllCollapsed(ALL_SECTION_IDS, !allCollapsed)}
-          className={cn(
-            "rounded-md px-2 py-1 text-xs text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
-            SIDEBAR_FOCUS,
-          )}
-        >
-          {allCollapsed ? "전체 펼치기" : "전체 접기"}
-        </button>
-      </div>
-
       <nav
         ref={navRef}
         aria-label="관리자 메뉴"
-        // 어두운 사이드바 위에서 기본 밝은 스크롤바가 튀지 않게 얇고 어둡게 둔다
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-4 pt-1 [scrollbar-color:var(--sidebar-border)_transparent] [scrollbar-width:thin]"
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3 [scrollbar-color:var(--sidebar-border)_transparent] [scrollbar-width:thin]"
       >
-        <div>
-          <SectionHead
-            label="즐겨찾기"
-            controls={`${idPrefix}-${FAVORITES_ID}`}
-            open={favoritesOpen}
-            onToggle={() => toggleCollapsed(FAVORITES_ID)}
+        <ul>
+          <NavRow
+            item={DASHBOARD_ITEM}
+            active={active === DASHBOARD_ITEM}
+            inFavorites={false}
+            onNavigate={onNavigate}
           />
-          <ul id={`${idPrefix}-${FAVORITES_ID}`} hidden={!favoritesOpen} className="mt-0.5 space-y-0.5">
-            {favoriteItems.length > 0 ? (
-              favoriteItems.map((item) => (
+        </ul>
+        {favoriteItems.length > 0 && (
+          <div>
+            <SectionHead
+              label="즐겨찾기"
+              controls={`${idPrefix}-${FAVORITES_ID}`}
+              open={favoritesOpen}
+              onToggle={() => toggleCollapsed(FAVORITES_ID)}
+            />
+            <ul id={`${idPrefix}-${FAVORITES_ID}`} hidden={!favoritesOpen} className="mt-1">
+              {favoriteItems.map((item) => (
                 <NavRow key={item.href} item={item} active={item === active} inFavorites onNavigate={onNavigate} />
-              ))
-            ) : (
-              <li className="flex items-center gap-2 px-3 py-2 text-xs text-sidebar-foreground/50">
-                <Star aria-hidden="true" className="size-3.5" />
-                별을 눌러 메뉴 담기
-              </li>
-            )}
-          </ul>
-        </div>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {NAV_GROUPS.map((group) => {
           const items = NAV_ITEMS.filter((item) => item.group === group.id);
@@ -203,6 +192,23 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           );
         })}
       </nav>
+      <div className="border-t border-sidebar-border px-3 pt-2">
+        <button
+          type="button"
+          onClick={() => setAllCollapsed(ALL_SECTION_IDS, !allCollapsed)}
+          className={cn(
+            "flex min-h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted max-md:min-h-11",
+            SIDEBAR_FOCUS,
+          )}
+        >
+          {allCollapsed ? (
+            <ChevronsUpDown className="size-4" aria-hidden="true" />
+          ) : (
+            <ChevronsDownUp className="size-4" aria-hidden="true" />
+          )}
+          {allCollapsed ? "전체 펼치기" : "전체 접기"}
+        </button>
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { BellRing, Check } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
+import { isIos, isStandalone } from "@/features/hoondok/install/platform";
 import { onboardingHref } from "@/features/identity/gate";
 import { formatKoreanTime } from "../format";
 import { isPresetTime, READ_TIME_PRESETS } from "../presets";
@@ -23,8 +24,20 @@ export const SAVED_TEXT = "저장했어요";
 export const SUPPORT_HINTS = {
   unsupported: "이 브라우저는 알림을 지원하지 않아요",
   "ios-not-installed": "홈 화면에 추가한 뒤 켤 수 있어요",
-  denied: "브라우저 설정에서 알림을 허용해 주세요",
+  // 어디를 눌러야 하는지까지 적는다. 홈 화면 앱이면 브라우저 주소창이 없어 기기 설정 경로가 다르다 — deniedHint 가 고른다.
+  denied: "주소창 왼쪽 아이콘 → 권한(사이트 설정) → 알림을 허용해 주세요",
 } as const;
+
+export const DENIED_HINT_APP = {
+  ios: "설정 앱 → 알림 → 훈독에서 알림 허용을 켜 주세요",
+  android: "기기 설정 → 애플리케이션 → 훈독 → 알림을 켜 주세요",
+} as const;
+
+/** 켤 수 없는 이유 한 줄. 차단(denied)은 지금 열린 곳(브라우저 탭 / 홈 화면 앱)에 맞는 설정 경로를 고른다. */
+export function supportHint(support: keyof typeof SUPPORT_HINTS): string {
+  if (support === "denied" && isStandalone()) return isIos() ? DENIED_HINT_APP.ios : DENIED_HINT_APP.android;
+  return SUPPORT_HINTS[support];
+}
 
 export function ReadNotificationCard({ push }: { push: PushState }) {
   const nameId = useId();
@@ -33,7 +46,7 @@ export function ReadNotificationCard({ push }: { push: PushState }) {
   // 서버 설정이 없거나(준비 중) 아직 판정 전이면 지금까지와 똑같은 "준비 중" 행이다.
   const isPending = push.support === null || push.support === "disabled";
   const hint =
-    push.support && push.support in SUPPORT_HINTS ? SUPPORT_HINTS[push.support as keyof typeof SUPPORT_HINTS] : null;
+    push.support && push.support in SUPPORT_HINTS ? supportHint(push.support as keyof typeof SUPPORT_HINTS) : null;
   const isOn = isActive && push.prefs.read_enabled;
 
   // 이 화면에서 마지막으로 누른 것과 고른 시각. 저장 중에는 고른 칸을 먼저 보여 주고(되튀지 않게),

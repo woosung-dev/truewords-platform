@@ -12,6 +12,8 @@ export type MissionCardProps = {
   /** 아이콘 자리. art 를 주면 아이콘 대신 그것을 그린다(네 단계 훈독의 부엉이) */
   icon?: Icon;
   art?: ReactNode;
+  /** art 를 담는 아이콘 칸에 더하는 클래스(홈의 그림 아이콘) */
+  artClassName?: string;
   /** 메타 아래 덧붙이는 줄(네 단계 훈독의 진행 막대) */
   extra?: ReactNode;
   className?: string;
@@ -30,6 +32,7 @@ export function MissionCard({
   meta,
   icon: Icon,
   art,
+  artClassName,
   extra,
   className,
   href,
@@ -40,7 +43,9 @@ export function MissionCard({
 }: MissionCardProps) {
   const body = (
     <>
-      <span className="mission__ic">{art ?? (Icon && <Icon size={24} aria-hidden="true" />)}</span>
+      <span className={artClassName ? `mission__ic ${artClassName}` : "mission__ic"}>
+        {art ?? (Icon && <Icon size={24} aria-hidden="true" />)}
+      </span>
       <span className="mission__bd">
         <span className="mission__kind">{isDisabled ? `${kind} · 준비 중` : kind}</span>
         <span className="mission__title">

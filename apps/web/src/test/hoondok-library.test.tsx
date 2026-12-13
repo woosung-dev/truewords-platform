@@ -102,12 +102,12 @@ describe("말씀 서고", () => {
     expect(screen.getByRole("link", { name: "말씀 검색하기" })).toHaveAttribute("href", "/search");
   });
   it("기기의 마지막 원문 구간은 현재 원문 권리가 허용된 경우에만 이어 읽기에 보인다", async () => {
-    writeLastReading({ volume: WORK.volume, page: 2 });
+    writeLastReading({ volume: WORK.volume, chunkIndex: 20 });
     const view = show(LibraryPage());
     expect(await screen.findByRole("heading", { name: "이어 읽기" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /말씀 1권.*원문 구간 2/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /말씀 1권.*21단락부터 이어 읽어요/ })).toHaveAttribute(
       "href",
-      `${wordsHref(WORK.volume)}?page=2`,
+      `${wordsHref(WORK.volume)}?at=20`,
     );
     view.unmount();
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [{ ...WORK, scope_full_text: false }] });
@@ -298,13 +298,21 @@ describe("원문 읽기", () => {
     expect(missionsAPI.complete).not.toHaveBeenCalled();
     // 오늘 훈독으로 가는 링크는 읽음을 남긴 뒤에만 보인다
     expect(screen.queryByRole("link", { name: "오늘 훈독" })).toBeNull();
-    const button = await screen.findByRole("button", { name: "오늘 말씀 읽음으로 기록" });
+    // 그날 첫 기록 전에는 기록 칸이 다음 구간보다 먼저 크게 보인다(한 번 누르기)
+    const button = await screen.findByRole("button", { name: "오늘 말씀 읽었습니다" });
+    const next = screen.getByRole("link", { name: /^다음 구간/ });
+    expect(button.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     // 비로그인은 기록 전에 로그인 여부를 묻는다
     fireEvent.click(await screen.findByRole("button", { name: "이번엔 그냥 마칠게요" }));
     expect(await screen.findByText("오늘 말씀 읽기를 마쳤어요")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "오늘 훈독" })).toHaveAttribute("href", "/");
+    // 기록한 뒤에는 다음 구간이 먼저다
+    const done = screen.getByText("오늘 말씀 읽기를 마쳤어요");
+    expect(
+      screen.getByRole("link", { name: /^다음 구간/ }).compareDocumentPosition(done) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(localStorage.getItem("hoondok:pending:study")).not.toBeNull();
     expect(localStorage.getItem("hoondok:pending:read")).toBeNull();
   });
@@ -343,7 +351,7 @@ describe("원문 읽기", () => {
     ).rejects.toThrow("NEXT_NOT_FOUND");
     expect(libraryAPI.words).not.toHaveBeenCalled();
   });
-  it("실제 저작물 제목을 앱바에 반영하고 원문 구간 목록을 링크로 제공한다", async () => {
+  it("실제 저작물 제목을 앱바에 반영하고 단락 묶음 목록을 링크로 제공한다", async () => {
     pathname = `/words/${encodeURIComponent(WORK.volume)}`;
     show(
       <HoondokAppShell>
@@ -356,16 +364,13 @@ describe("원문 읽기", () => {
       </HoondokAppShell>,
     );
     expect(await screen.findByRole("heading", { level: 1, name: WORK.work_title })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "원문 구간 1" })).toHaveAttribute(
-      "href",
-      `${wordsHref(WORK.volume)}?page=1`,
-    );
-    expect(screen.getByRole("link", { name: "원문 구간 2" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "원문 구간 3" })).toHaveAttribute(
-      "href",
-      `${wordsHref(WORK.volume)}?page=3`,
-    );
-    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toEqual({ volume: WORK.volume, page: 2 });
+    expect(screen.getByRole("link", { name: "단락 1~20" })).toHaveAttribute("href", `${wordsHref(WORK.volume)}?at=0`);
+    expect(screen.getByRole("link", { name: "단락 21~40" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "단락 41~41" })).toHaveAttribute("href", `${wordsHref(WORK.volume)}?at=40`);
+    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toEqual({
+      volume: WORK.volume,
+      chunk_index: 20,
+    });
   });
   it("권리 철회 404 는 편성이나 예시 본문으로 대체하지 않는다", async () => {
     vi.mocked(libraryAPI.words).mockRejectedValue(new ApiError(404, { message: "not found" }));

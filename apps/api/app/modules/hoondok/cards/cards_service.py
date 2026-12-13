@@ -20,6 +20,7 @@ from app.modules.hoondok.cards.cards_schemas import (
     CardAdminItem,
     CardAdminListResponse,
     CardAdminUpdate,
+    CardBase,
     CardListResponse,
     CardPublic,
     CardReceiptItem,
@@ -50,12 +51,15 @@ def pick_today_card(cards: Sequence[WordCard], day: date) -> WordCard | None:
     return pool[day.toordinal() % len(pool)]
 
 
-def _public(card: WordCard) -> CardPublic:
-    return CardPublic.model_validate(card, from_attributes=True)
+def _public(card: WordCard, readable: set[str]) -> CardPublic:
+    base = CardBase.model_validate(card, from_attributes=True)
+    return CardPublic(**base.model_dump(), can_read_full_text=card.volume in readable)
 
 
-def _receipt_item(receipt: CardReceipt, card: WordCard) -> CardReceiptItem:
-    return CardReceiptItem(card=_public(card), received_on=receipt.received_on, shared_at=receipt.shared_at)
+def _receipt_item(receipt: CardReceipt, card: WordCard, readable: set[str]) -> CardReceiptItem:
+    return CardReceiptItem(
+        card=_public(card, readable), received_on=receipt.received_on, shared_at=receipt.shared_at
+    )
 
 
 class CardService:
@@ -67,17 +71,23 @@ class CardService:
         """발송기(push_sender)도 쓰는 오늘 카드 조회."""
         return pick_today_card(await self.repo.list_active(), day)
 
+    async def _readable(self, *cards: WordCard) -> set[str]:
+        return await self.repo.readable_volumes({card.volume for card in cards})
+
     # --- API-HD-047·048·054 공개 ---------------------------------------------------
 
     async def get_today(self) -> TodayCardResponse:
         today = self.today_fn()
         card = await self.today_card(today)
-        return TodayCardResponse(date=today, card=_public(card) if card else None)
+        if card is None:
+            return TodayCardResponse(date=today, card=None)
+        return TodayCardResponse(date=today, card=_public(card, await self._readable(card)))
 
     async def list_public(self) -> CardListResponse:
         """API-HD-054 active 카드 전부. 순서는 (created_at, id) 로 고정해 같은 풀이면 같은 응답이다."""
         cards = sorted(await self.repo.list_active(), key=lambda c: (c.created_at, str(c.id)))
-        return CardListResponse(items=[_public(c) for c in cards])
+        readable = await self._readable(*cards)
+        return CardListResponse(items=[_public(c, readable) for c in cards])
 
     async def _public_card(self, card_id: uuid.UUID) -> WordCard:
         """active 가 아니면(draft·retired·없음) 존재를 알리지 않는 404."""
@@ -87,7 +97,8 @@ class CardService:
         return card
 
     async def get_card(self, card_id: uuid.UUID) -> CardPublic:
-        return _public(await self._public_card(card_id))
+        card = await self._public_card(card_id)
+        return _public(card, await self._readable(card))
 
     # --- API-HD-049~051 나의 책갈피 ------------------------------------------
 
@@ -97,7 +108,7 @@ class CardService:
         if receipt is None:
             receipt = CardReceipt(user_id=user_id, card_id=card.id, received_on=self.today_fn())
         elif not shared or receipt.shared_at is not None:
-            return _receipt_item(receipt, card)  # 바꿀 것이 없다
+            return _receipt_item(receipt, card, await self._readable(card))  # 바꿀 것이 없다
         if shared:
             receipt.shared_at = utcnow()
         try:
@@ -107,7 +118,7 @@ class CardService:
             if await self.repo.get_receipt(user_id, card.id) is None:
                 raise
             return await self._upsert_receipt(user_id, card, shared)
-        return _receipt_item(saved, card)
+        return _receipt_item(saved, card, await self._readable(card))
 
     async def receive(self, user_id: uuid.UUID, card_id: uuid.UUID) -> CardReceiptItem:
         return await self._upsert_receipt(user_id, await self._public_card(card_id), shared=False)
@@ -123,7 +134,8 @@ class CardService:
             CardShelf(work_title=title, count=count)
             for title, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
         ]
-        return MyCardsResponse(shelves=shelves, items=[_receipt_item(r, c) for r, c in rows])
+        readable = await self._readable(*(card for _, card in rows))
+        return MyCardsResponse(shelves=shelves, items=[_receipt_item(r, c, readable) for r, c in rows])
 
 
 class CardAdminService:

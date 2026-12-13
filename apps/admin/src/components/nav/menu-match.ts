@@ -129,14 +129,18 @@ export function matchScore(label: string, query: string): number | null {
 }
 
 /** 등급 > 즐겨찾기 > 원래 순서로 정렬한 일치 목록. */
-export function searchByLabel<T extends { href: string; label: string }>(
+export function searchByLabel<T extends { href: string; label: string; aliases?: readonly string[] }>(
   items: readonly T[],
   query: string,
   favorites: readonly string[] = [],
 ): T[] {
   return items
-    .map((item, index) => ({ item, index, score: matchScore(item.label, query) }))
-    .filter((r): r is { item: T; index: number; score: number } => r.score !== null)
+    .map((item, index) => ({
+      item,
+      index,
+      score: Math.max(...[item.label, ...(item.aliases ?? [])].map((label) => matchScore(label, query) ?? 0)),
+    }))
+    .filter(({ score }) => score > 0)
     .sort(
       (a, b) =>
         b.score - a.score ||

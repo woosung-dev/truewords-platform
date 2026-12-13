@@ -168,7 +168,7 @@ export function PinnedQuestionsCard({ externalBusy = false }: { externalBusy?: b
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-lg border border-dashed m-5 p-6 text-center text-sm text-muted-foreground">
-            고정한 질문이 없어요. 아래 표에서 &apos;추천 중&apos;인 질문의 고정을 누르면 훈독 추천 목록 맨 위에 보여요.
+            고정한 질문이 없어요. &apos;추천 중&apos;인 질문 상세에서 고정을 누르면 훈독 추천 목록 맨 위에 보여요.
           </div>
         ) : (
           <ol>

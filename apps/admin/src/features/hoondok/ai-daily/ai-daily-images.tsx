@@ -170,7 +170,7 @@ export function AiDailyImages({ item, disabled }: { item: AiDailyResponse; disab
 
       <div className="flex flex-wrap items-center gap-3">
         <label
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm ${
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm max-md:min-h-11 ${
             busy || full ? "pointer-events-none opacity-50" : "cursor-pointer hover:bg-muted"
           }`}
         >

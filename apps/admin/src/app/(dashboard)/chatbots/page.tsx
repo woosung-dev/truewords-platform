@@ -4,9 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { QueryErrorNotice } from "@/components/query-error-notice";
+import { StatusBadge } from "@/components/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { chatbotAPI, chatbotListKey } from "@/features/chatbot/api";
@@ -17,163 +18,153 @@ export default function ChatbotsPage() {
   const [page, setPage] = useState(0);
   const [showInactive, setShowInactive] = useState(false);
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: chatbotListKey(PAGE_SIZE, page * PAGE_SIZE),
-    queryFn: () => chatbotAPI.list(PAGE_SIZE, page * PAGE_SIZE),
+  const activeOnly = !showInactive;
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+    queryKey: chatbotListKey(PAGE_SIZE, page * PAGE_SIZE, activeOnly),
+    queryFn: () => chatbotAPI.list(PAGE_SIZE, page * PAGE_SIZE, activeOnly),
   });
 
   const totalPages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
 
-  // 비활성 숨김 (기본) — 데이터 소스 카테고리 페이지와 동일 패턴
-  const allItems = data?.items ?? [];
-  const inactiveCount = allItems.filter((c) => !c.is_active).length;
-  const visibleItems = showInactive ? allItems : allItems.filter((c) => c.is_active);
+  // 필터가 바뀌면 페이지 수가 달라지므로 첫 페이지로 돌아간다.
+  const toggleInactive = () => {
+    setShowInactive((v) => !v);
+    setPage(0);
+  };
 
   return (
     <div className="space-y-5 page-wide">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">챗봇 관리</h1>
+      <AdminPageHeader
+        title="챗봇 관리"
+        actions={
+          <Link href="/chatbots/new" className={buttonVariants()}>
+            <Plus aria-hidden="true" />새 챗봇
+          </Link>
+        }
+      />
+      <section aria-label="챗봇 목록" className="overflow-hidden rounded-lg border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
           {data && (
-            <p className="text-sm text-muted-foreground mt-1">
-              총 {data.total}개
-              {!showInactive && inactiveCount > 0 && (
-                <span className="text-xs ml-1">· 활성 {data.total - inactiveCount}개 표시</span>
-              )}
+            <p className="text-sm font-medium tabular-nums">
+              {activeOnly ? `활성 ${data.total}개` : `전체 ${data.total}개`}
             </p>
           )}
-        </div>
-        <div className="flex items-center gap-2">
-          {inactiveCount > 0 && (
-            <button
-              onClick={() => setShowInactive((v) => !v)}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {showInactive ? "비활성 숨기기" : `비활성 ${inactiveCount}개 보기`}
-            </button>
-          )}
-          <Link href="/chatbots/new" className={buttonVariants({ size: "sm" })}>
-            <Plus className="w-4 h-4 mr-1.5" />새 챗봇
-          </Link>
-        </div>
-      </div>
-
-      {isLoading ? (
-        <Card className="p-0 overflow-hidden">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className={`px-5 py-4 ${i !== 0 ? "border-t" : ""}`}>
-              <Skeleton className="h-5 w-full" />
-            </div>
-          ))}
-        </Card>
-      ) : isError ? (
-        <div className="rounded-xl border border-dashed p-10 text-center space-y-3">
-          <p className="text-muted-foreground text-sm">목록을 불러올 수 없습니다.</p>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            다시 시도
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={toggleInactive}
+            aria-pressed={showInactive}
+            className="ml-auto"
+          >
+            {showInactive ? "비활성 숨기기" : "비활성 포함해 보기"}
           </Button>
         </div>
-      ) : data && data.items.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center space-y-3">
-          <p className="text-muted-foreground text-sm">등록된 챗봇이 없습니다. 첫 챗봇을 만들어보세요.</p>
-          <Link href="/chatbots/new" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            <Plus className="w-4 h-4 mr-1.5" />새 챗봇 만들기
-          </Link>
-        </div>
-      ) : visibleItems.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center space-y-3">
-          <p className="text-muted-foreground text-sm">활성 챗봇이 없습니다.</p>
-          {inactiveCount > 0 && (
-            <Button variant="outline" size="sm" onClick={() => setShowInactive(true)}>
-              비활성 {inactiveCount}개 보기
-            </Button>
-          )}
-        </div>
-      ) : (
-        <>
-          <Card className="p-0 overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-admin-muted/40 hover:bg-admin-muted/40">
-                  <TableHead className="font-semibold text-foreground">이름</TableHead>
-                  <TableHead className="font-semibold text-foreground">Chatbot ID</TableHead>
-                  <TableHead className="font-semibold text-foreground">상태</TableHead>
-                  <TableHead className="font-semibold text-foreground">티어</TableHead>
-                  <TableHead className="font-semibold text-foreground">최근 수정</TableHead>
-                  <TableHead className="w-20" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visibleItems.map((config) => (
-                  <TableRow key={config.id} className="hover:bg-admin-muted/30 transition-colors">
-                    <TableCell className="font-medium">
-                      <div className="flex items-center gap-2">
-                        <div
-                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                            config.is_active ? "bg-success" : "bg-muted-foreground/40"
-                          }`}
-                        />
-                        {config.display_name}
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">{config.chatbot_id}</TableCell>
-                    <TableCell>
-                      {config.is_active ? (
-                        <Badge className="bg-success-soft text-success hover:bg-success-soft border border-success-border">
-                          활성
-                        </Badge>
-                      ) : (
-                        <Badge className="bg-secondary text-muted-foreground hover:bg-secondary border border-border">
-                          비활성
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {config.search_tiers?.tiers?.length ?? 0}개
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {new Date(config.updated_at).toLocaleDateString("ko-KR")}
-                    </TableCell>
-                    <TableCell>
-                      <Link
-                        href={`/chatbots/${config.id}/edit`}
-                        className={buttonVariants({
-                          variant: "ghost",
-                          size: "sm",
-                          className: "text-muted-foreground hover:text-foreground",
-                        })}
-                      >
-                        <Pencil className="w-3.5 h-3.5 mr-1.5" />
-                        편집
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
 
-          {/* 페이지네이션 */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2">
-              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-              <span className="text-sm text-muted-foreground px-2">
-                {page + 1} / {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages - 1}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </Button>
+        {isError && (
+          <QueryErrorNotice
+            message="목록을 불러올 수 없습니다."
+            hasPreviousData={data !== undefined}
+            isRetrying={isFetching}
+            onRetry={() => void refetch()}
+          />
+        )}
+        {isError && data === undefined ? null : isLoading ? (
+          <div role="status" aria-label="챗봇 목록 불러오는 중">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className={`px-5 py-4 ${i !== 0 ? "border-t" : ""}`}>
+                <Skeleton className="h-5 w-full" />
+              </div>
+            ))}
+          </div>
+        ) : data && data.total === 0 && activeOnly ? (
+          <div className="px-4 py-10 text-center">
+            <p className="text-muted-foreground text-sm">활성 챗봇이 없습니다.</p>
+          </div>
+        ) : data && data.total === 0 ? (
+          <div className="px-4 py-10 text-center">
+            <p className="text-muted-foreground text-sm">등록된 챗봇이 없습니다. 첫 챗봇을 만들어보세요.</p>
+          </div>
+        ) : (
+          <>
+            <div className="@container">
+              <Table className="@max-[36rem]:block">
+                <TableHeader className="@max-[36rem]:sr-only">
+                  <TableRow className="bg-muted/60 hover:bg-muted/60">
+                    <TableHead className="font-medium text-muted-foreground">이름</TableHead>
+                    <TableHead className="font-medium text-muted-foreground">챗봇 ID</TableHead>
+                    <TableHead className="font-medium text-muted-foreground">상태</TableHead>
+                    <TableHead className="font-medium text-muted-foreground">검색 티어</TableHead>
+                    <TableHead className="font-medium text-muted-foreground">최근 수정</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="@max-[36rem]:block">
+                  {(data?.items ?? []).map((config) => (
+                    <TableRow
+                      key={config.id}
+                      className="hover:bg-admin-muted/30 transition-colors @max-[36rem]:grid @max-[36rem]:grid-cols-[1fr_auto] @max-[36rem]:items-center @max-[36rem]:gap-x-2 @max-[36rem]:gap-y-1 @max-[36rem]:p-4 @max-[36rem]:[&>td]:p-0"
+                    >
+                      <TableCell className="min-w-0 font-medium whitespace-normal">
+                        <Link
+                          href={`/chatbots/${config.id}/edit`}
+                          aria-label={`${config.display_name} 편집`}
+                          className="inline-flex min-h-11 max-w-full items-center gap-2 font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <span className="[overflow-wrap:anywhere]">{config.display_name}</span>
+                          <Pencil aria-hidden="true" className="size-3.5 shrink-0" />
+                        </Link>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground break-all @max-[36rem]:col-start-1 @max-[36rem]:col-span-2 @max-[36rem]:row-start-2 @max-[36rem]:whitespace-normal">
+                        {config.chatbot_id}
+                      </TableCell>
+                      <TableCell className="@max-[36rem]:col-start-2 @max-[36rem]:row-start-1 @max-[36rem]:justify-self-end">
+                        <StatusBadge tone={config.is_active ? "success" : "neutral"}>
+                          {config.is_active ? "활성" : "비활성"}
+                        </StatusBadge>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground @max-[36rem]:col-start-2 @max-[36rem]:row-start-3 @max-[36rem]:text-right @max-[36rem]:text-xs">
+                        <span className="hidden @max-[36rem]:inline">티어 · </span>
+                        {config.search_tiers?.tiers?.length ?? 0}개
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground @max-[36rem]:col-start-1 @max-[36rem]:row-start-3">
+                        <span className="hidden @max-[36rem]:inline">최근 수정 · </span>
+                        {new Date(config.updated_at).toLocaleDateString("ko-KR")}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
-          )}
-        </>
-      )}
+
+            {/* 페이지네이션 */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-end gap-2 border-t px-4 py-2.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label="이전 페이지"
+                  disabled={page === 0}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <span className="text-sm text-muted-foreground px-2">
+                  {page + 1} / {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label="다음 페이지"
+                  disabled={page >= totalPages - 1}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
     </div>
   );
 }

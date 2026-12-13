@@ -141,3 +141,49 @@ export function firstWordTitle(displayName: string | null | undefined): string {
   const name = displayName?.trim();
   return name ? `${name}님을 위해 고른 첫 말씀` : "오늘의 첫 말씀";
 }
+
+// --- 정성 주제가 들어간 고르기 (방향 C, NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME) -------------------------------
+
+export type ThemedPick = PersonalPick & {
+  /** jeongseong = 정성 주제로 고른 장, personal = 요즘 마음·관심 주제로 고른 장 */
+  source: "jeongseong" | "personal";
+};
+
+/**
+ * 정성 중 고르기. 정성 주제가 있으면 그 주제만으로 먼저 고른다 — 정성 주제가 요즘 마음·관심 주제보다 먼저다.
+ * 주제에 맞는 카드가 없으면 지금과 같은 식(요즘 마음·관심 주제)으로 고르고, 그것도 0점이면 null 이다
+ * (화면은 그날 공통 카드 + FALLBACK_REASON). 위기 표시는 정성 주제 고르기에 섞지 않는다 — 위로 태그만 겹친 장을
+ * "정성 주제에 맞춘 장"이라고 부르지 않기 위해서다. 위기 표시는 아래 요즘 마음 고르기에서 그대로 쓴다.
+ */
+export function pickThemedCard(
+  cards: readonly CardPublic[],
+  input: PickInput & { theme?: { interests: readonly string[]; moods: readonly string[] } | null },
+  today: string,
+): ThemedPick | null {
+  const { theme, ...personal } = input;
+  if (theme && (theme.interests.length > 0 || theme.moods.length > 0)) {
+    const themed = pickPersonalCard(cards, { interests: theme.interests, moods: theme.moods }, today);
+    if (themed) return { ...themed, source: "jeongseong" };
+  }
+  const picked = pickPersonalCard(cards, personal, today);
+  return picked ? { ...picked, source: "personal" } : null;
+}
+
+/** 까닭 줄에 인용하는 이름(겹친 것만, 위기 선택지 제외). 요즘 마음 고르기는 마음을, 정성은 주제 순서(관심 주제 먼저)를 앞에 둔다. */
+function themedNames(pick: ThemedPick): string[] {
+  const moods = pick.moods.filter((o) => o.id !== CRISIS_MOOD_ID).map((o) => o.label);
+  const interests = pick.interests.map((o) => o.label);
+  return (pick.source === "jeongseong" ? [...interests, ...moods] : [...moods, ...interests]).slice(0, 2);
+}
+
+/**
+ * 홈 "나의 책갈피" 판 제목 아래 까닭 한 줄. 예: `‘지쳤어요’ · ‘가정과 부부’에 맞춘 한 장`, 정성 중이면 `정성 ‘…’에 맞춘 한 장`.
+ * 맞춘 장이 없으면 FALLBACK_REASON. 단락 내용을 풀어 쓰지 않는다(공식성).
+ */
+export function themedReason(pick: ThemedPick | null): string {
+  if (!pick) return FALLBACK_REASON;
+  const names = themedNames(pick);
+  if (names.length === 0) return "고르신 마음에 맞춘 한 장";
+  const quoted = names.map(quote).join(" · ");
+  return pick.source === "jeongseong" ? `정성 ${quoted}에 맞춘 한 장` : `${quoted}에 맞춘 한 장`;
+}

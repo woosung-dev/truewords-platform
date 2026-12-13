@@ -1,28 +1,56 @@
 "use client";
 
-import { BellRing, ChevronRight, Settings, Sprout } from "lucide-react";
+import { Sprout } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { HoondokMascot, type MascotPose } from "@/components/hoondok";
+import { NoticesPanel } from "@/features/hoondok/notices/components/notices-panel";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { formatKoreanTime } from "../format";
 import { usePushNotifications } from "../use-push-notifications";
-import { SUPPORT_HINTS } from "./read-notification-card";
+import { supportHint } from "./read-notification-card";
 
-// 알림센터 = 알림 / 공지 / 함께해요 세 탭. 보낸 알림 기록·공지·행사는 아직 서버에 없다 —
-// 가짜 목록이나 안 읽음 숫자를 만들지 않고, 빈 상태에서 할 수 있는 일(알림 켜기·설정)만 보인다.
+// 알림센터 = 알림 / 공지 두 탭. 보낸 알림 기록은 아직 서버에 없다 — 가짜 목록이나 안 읽음 숫자를 만들지 않고,
+// 빈 상태에서 할 수 있는 일(알림 켜기·시간 변경)만 보인다. 공지는 게시판(API-HD-078)이다.
+// 모양은 확정 시안(minimalist v2): 카드 상자 없이 상태 한 줄 + 열린 빈 상태, 설정은 상태 줄의 "변경" 하나로 간다.
+// 탭·분류는 주소(?tab=notices&category=)에 남겨, 공지 상세에서 뒤로 오면 보던 공지 목록이 열린다.
 
 const TABS = [
   { id: "alerts", label: "알림" },
   { id: "notices", label: "공지" },
-  { id: "together", label: "함께해요" },
 ] as const;
-type TabId = (typeof TABS)[number]["id"];
+export type NotificationTabId = (typeof TABS)[number]["id"];
+
+/** 주소의 tab 값 → 탭. 모르는 값은 알림 탭이다. */
+export function parseNotificationTab(value: string | undefined): NotificationTabId {
+  return value === "notices" ? "notices" : "alerts";
+}
+
+function centerHref(tab: NotificationTabId, category: string | null): string {
+  if (tab === "alerts") return "/notifications";
+  const params = new URLSearchParams({ tab });
+  if (category) params.set("category", category);
+  return `/notifications?${params}`;
+}
 
 export function NotificationCenter() {
-  const [tab, setTab] = useState<TabId>("alerts");
+  // 처음 그릴 때만 주소를 읽는다. 공지 상세에서 뒤로 오면 다시 마운트되어 바뀐 주소(공지 탭·분류)를 읽는다.
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState<NotificationTabId>(() => parseNotificationTab(searchParams.get("tab") ?? undefined));
+  const [category, setCategory] = useState<string | null>(() =>
+    tab === "notices" ? searchParams.get("category") || null : null,
+  );
+
+  function go(nextTab: NotificationTabId, nextCategory: string | null) {
+    setTab(nextTab);
+    setCategory(nextCategory);
+    // Next 가 history.replaceState 를 라우터와 맞춰 준다 — 서버 왕복·스크롤 이동 없이 주소만 바꾼다.
+    // 뒤로 오면 이 주소로 돌아오므로 보던 탭·분류가 다시 열린다
+    window.history.replaceState(null, "", centerHref(nextTab, nextCategory));
+  }
 
   return (
     <section className="col ra-page ra-nc">
@@ -37,7 +65,9 @@ export function NotificationCenter() {
             tabIndex={tab === item.id ? 0 : -1}
             aria-controls="nc-panel"
             className={tab === item.id ? "is-on" : undefined}
-            onClick={() => setTab(item.id)}
+            onClick={() => {
+              if (item.id !== tab) go(item.id, category);
+            }}
           >
             {item.label}
           </button>
@@ -46,26 +76,25 @@ export function NotificationCenter() {
       <div id="nc-panel" className="ra-page" role="tabpanel" aria-labelledby={`nc-tab-${tab}`}>
         {tab === "alerts" ? (
           <AlertsPanel />
-        ) : tab === "notices" ? (
-          <EmptyCard pose="reading" title="아직 공지가 없어요" body="업데이트·점검 소식이 생기면 여기에 모아 둘게요." />
         ) : (
-          <EmptyCard
-            pose="heart"
-            title="아직 열린 행사가 없어요"
-            body="함께 훈독하는 행사가 열리면 여기에서 알려드릴게요."
+          <NoticesPanel
+            category={category}
+            onCategoryChange={(next) => go("notices", next)}
+            empty={
+              <EmptyState
+                pose="reading"
+                title="아직 공지가 없어요"
+                body="업데이트·점검 소식이 생기면 여기에 모아 둘게요."
+              />
+            }
           />
         )}
-        <Link className="ra-set-link" href="/settings">
-          <Settings size={20} aria-hidden="true" />
-          알림 설정
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>
       </div>
     </section>
   );
 }
 
-function EmptyCard({
+function EmptyState({
   pose,
   title,
   body,
@@ -77,21 +106,29 @@ function EmptyCard({
   children?: ReactNode;
 }) {
   return (
-    <div className="ac-shell">
-      <div className="ac-core ra-empty">
-        <HoondokMascot
-          pose={pose}
-          size={96}
-          fallback={
-            <span className="ra-empty__ic" aria-hidden="true">
-              <Sprout size={28} />
-            </span>
-          }
-        />
-        <h2 className="ra-empty__t">{title}</h2>
-        <p className="ra-empty__b">{body}</p>
-        {children}
-      </div>
+    <div className="nc-empty">
+      <HoondokMascot
+        pose={pose}
+        size={88}
+        fallback={
+          <span className="ra-empty__ic" aria-hidden="true">
+            <Sprout size={28} />
+          </span>
+        }
+      />
+      <h2 className="nc-empty__t">{title}</h2>
+      <p className="nc-empty__b">{body}</p>
+      {children}
+    </div>
+  );
+}
+
+/** 상태 한 줄 — 왼쪽 글, 오른쪽 링크(있을 때만). 아래 얇은 선으로 목록·빈 상태와 나눈다 */
+function StatusLine({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="nc-line">
+      <p className="nc-line__t">{children}</p>
+      {action}
     </div>
   );
 }
@@ -101,15 +138,15 @@ function AlertsPanel() {
   if (isLoading) return <span className="skeleton ac-skel--hero" aria-busy="true" aria-label="불러오는 중" />;
   if (!user) {
     return (
-      <EmptyCard
+      <EmptyState
         pose="welcome"
         title="로그인하면 훈독하기 알림을 받을 수 있어요"
         body="정한 시간에 하루 한 번 알려드려요."
       >
-        <Link className="btn btn-primary ac-chunky" href={onboardingHref("/notifications")}>
+        <Link className="btn btn-primary ac-chunky nc-empty__btn" href={onboardingHref("/notifications")}>
           시작하기
         </Link>
-      </EmptyCard>
+      </EmptyState>
     );
   }
   return <SignedInAlerts />;
@@ -126,44 +163,50 @@ function SignedInAlerts() {
 
   if (push.prefs.read_enabled) {
     return (
-      <div className="ac-shell">
-        <div className="ac-core nc-status">
-          <span className="nc-status__ic" aria-hidden="true">
-            <BellRing size={22} />
-          </span>
-          <div className="nc-status__text">
-            <h2 className="nc-status__title">매일 {formatKoreanTime(push.prefs.read_time)}에 훈독하기를 알려드려요</h2>
-            <p className="nc-status__body">지난 알림 목록은 준비 중이에요.</p>
-          </div>
-        </div>
-      </div>
+      <>
+        <StatusLine
+          action={
+            <Link className="nc-line__link" href="/settings">
+              변경
+            </Link>
+          }
+        >
+          매일 <b>{formatKoreanTime(push.prefs.read_time)}</b>에 알려드려요
+        </StatusLine>
+        <p className="nc-note">지난 알림 목록은 준비 중이에요.</p>
+      </>
     );
   }
 
   return (
-    <EmptyCard pose="rest" title="받은 알림이 없어요" body="훈독하기 알림을 켜면 정한 시간에 하루 한 번 알려드려요.">
-      {push.support === "ready" ? (
-        <>
-          <button
-            type="button"
-            className="btn btn-primary ac-chunky"
-            disabled={push.isSaving}
-            // 권한 요청은 이 클릭 안에서 바로 시작된다(iOS 제스처 요건) — enable 앞에 await 를 두지 않는다
-            onClick={() => push.enable()}
-          >
-            훈독하기 알림 켜기
-          </button>
-          {push.message && (
-            <p className="ra-empty__b" role="status">
-              {push.message}
-            </p>
-          )}
-        </>
-      ) : (
-        <p className="ra-empty__b">
-          {push.support === "disabled" ? "알림 준비가 아직 끝나지 않았어요." : SUPPORT_HINTS[push.support]}
-        </p>
-      )}
-    </EmptyCard>
+    <>
+      <StatusLine>
+        훈독하기 알림이 <b>꺼져 있어요</b>
+      </StatusLine>
+      <EmptyState pose="rest" title="켜 두면 아침마다 알려드려요" body="정한 시간에 하루 한 번 알려드려요.">
+        {push.support === "ready" ? (
+          <>
+            <button
+              type="button"
+              className="btn btn-primary ac-chunky nc-empty__btn"
+              disabled={push.isSaving}
+              // 권한 요청은 이 클릭 안에서 바로 시작된다(iOS 제스처 요건) — enable 앞에 await 를 두지 않는다
+              onClick={() => push.enable()}
+            >
+              훈독하기 알림 켜기
+            </button>
+            {push.message && (
+              <p className="nc-empty__b" role="status">
+                {push.message}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="nc-empty__b">
+            {push.support === "disabled" ? "알림 준비가 아직 끝나지 않았어요." : supportHint(push.support)}
+          </p>
+        )}
+      </EmptyState>
+    </>
   );
 }

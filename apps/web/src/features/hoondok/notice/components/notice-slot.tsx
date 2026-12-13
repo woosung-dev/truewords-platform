@@ -11,8 +11,11 @@ import {
   INSTALL_CARD_TITLE,
   INSTALL_HOWTO_LABEL,
   INSTALL_HOWTO_TITLE,
-  IOS_INSTALL_STEPS,
+  INSTALL_PROMPT_LABEL,
+  INSTALL_WHY,
+  InstallSteps,
 } from "@/features/hoondok/install/components/install-card";
+import { isAndroid } from "@/features/hoondok/install/platform";
 import { recordInstallVisit } from "@/features/hoondok/install/storage";
 import { type InstallVariant, useInstallCard } from "@/features/hoondok/install/use-install-card";
 import { PushPromptNotice } from "@/features/hoondok/notifications/components/push-prompt-card";
@@ -96,21 +99,20 @@ function InstallNotice({
   const owl = <HoondokMascot pose="welcome" size={40} fallback={<Smartphone size={20} />} />;
 
   if (isExpanded && variant !== "prompt") {
+    // 펼침은 클릭 뒤에만 그려지므로 UA 를 바로 읽어도 hydration 과 어긋나지 않는다.
+    const platform = variant === "ios" ? "ios" : isAndroid() ? "android" : null;
     return (
       <NoticeFrame
         isDelayedEnter={isAfterRead}
         lead={owl}
         title={INSTALL_HOWTO_TITLE}
-        sub={variant === "ios" ? "Safari 메뉴를 열었다 닫아도 여기 그대로 있어요" : undefined}
+        sub={variant === "ios" ? "Safari 메뉴를 열었다 닫아도 여기 그대로 있어요" : INSTALL_WHY}
         closeLabel="접기"
         onClose={collapseNotice}
       >
-        {variant === "ios" ? (
-          <ol className="notice-slot__steps">
-            {IOS_INSTALL_STEPS.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
+        {variant === "ios" && <p className="notice-slot__text">{INSTALL_WHY}</p>}
+        {platform ? (
+          <InstallSteps platform={platform} isCompact />
         ) : (
           <p className="notice-slot__text">{INSTALL_CARD_BODY.manual}</p>
         )}
@@ -128,7 +130,7 @@ function InstallNotice({
       action={
         variant === "prompt" ? (
           <HoondokButton isSmall onClick={onInstall}>
-            설치
+            {INSTALL_PROMPT_LABEL}
           </HoondokButton>
         ) : (
           <HoondokButton isSmall onClick={() => expandNotice("install")}>

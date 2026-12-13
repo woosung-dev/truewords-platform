@@ -50,7 +50,7 @@ function monthDay(iso: string) {
 // 빠진 날을 셀 수 있는 표시 — 읽은 날 수·분수·퍼센트·D-day·고정 "새벽" (DEC-PWA-023)
 const MISSED_DAY_HINTS = ["진행한 날", "/ 21일", "/21일", "%", "D-", "새벽", "밀린 날"];
 
-test("정성 시트에서 21일 정성을 만들면 홈 카드가 1일차 · 20일 남았어요로 바뀐다", async ({ page }) => {
+test("정성 시트에서 21일 정성을 만들면 홈 카드가 1일차로 바뀐다", async ({ page }) => {
   const errors = await collectConsoleErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await signUp(page, "정성");
@@ -85,18 +85,14 @@ test("정성 시트에서 21일 정성을 만들면 홈 카드가 1일차 · 20�
   expect(createdBody).not.toHaveProperty("reminder_time");
   expect(createdBody).not.toHaveProperty("resolution");
 
-  // 성공하면 URL 에서 sheet 가 빠지고 홈 카드가 진행 상태로 바뀐다 (오늘 시작 → 1일차 · 남은 20일)
+  // 성공하면 URL 에서 sheet 가 빠지고 홈 카드가 진행 상태로 바뀐다 (오늘 시작 → 1일차. 막대·남은 날은 홈에 두지 않는다)
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   await expect(page.getByText("21일 정성 · 감사")).toBeVisible();
   await expect(page.getByText("1일차", { exact: true })).toBeVisible();
-  await expect(page.getByText("20일 남았어요")).toBeVisible();
-  await expect(page.getByText(`${monthDay(kstIso())}에 시작했어요`)).toBeVisible();
   await expect(page.getByText(/매일 오전/)).toHaveCount(0);
-  // 막대는 날짜 기준(일차 / 기간)이다
-  const bar = page.getByRole("progressbar", { name: "21일 정성 중 1일차" });
-  await expect(bar).toHaveAttribute("aria-valuenow", "1");
-  await expect(bar).toHaveAttribute("aria-valuemax", "21");
   const homeCard = page.locator(".sect").filter({ has: page.getByRole("heading", { name: "정성 기간", exact: true }) });
+  await expect(homeCard.getByRole("progressbar")).toHaveCount(0);
+  await expect(homeCard).not.toContainText("남았어요");
   for (const hint of MISSED_DAY_HINTS) await expect(homeCard).not.toContainText(hint);
 
   // 사용자당 active 1건 (API-HD-009) — 같은 계정의 재요청은 409

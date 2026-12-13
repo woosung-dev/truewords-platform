@@ -39,6 +39,8 @@ from app.modules.hoondok.content_admin.ai_daily_router import router as ai_daily
 from app.modules.hoondok.reading.tts_router import router as hoondok_tts_router
 from app.modules.hoondok.cards.cards_router import router as hoondok_cards_router
 from app.modules.hoondok.cards.cards_admin_router import cards_admin_router
+from app.modules.hoondok.notices.notices_router import router as hoondok_notices_router
+from app.modules.hoondok.notices.notices_admin_router import notices_admin_router
 from app.modules.hoondok.stats.stats_admin_router import stats_admin_router
 from app.modules.hoondok.ask.public_questions_router import router as hoondok_public_questions_router
 from app.modules.hoondok.ask.asks_router import router as hoondok_asks_router
@@ -155,6 +157,7 @@ app.include_router(summary_router)
 app.include_router(ai_daily_router)
 app.include_router(hoondok_tts_router)  # 훈독 AI 낭독 목소리 /hoondok/tts/* (PLAN-HD-011)
 app.include_router(hoondok_cards_router)  # 오늘의 책갈피 /hoondok/cards·me/cards (PLAN-HD-012)
+app.include_router(hoondok_notices_router)  # 공지 /hoondok/notices (API-HD-078·079)
 app.include_router(hoondok_public_questions_router)  # 공개 질문 /hoondok/questions·me/questions (DEC-PWA-025)
 app.include_router(hoondok_paths_router)  # 7일 정성 /hoondok/paths·me/path-runs — 플래그 HOONDOK_PATHS_ENABLED
 app.include_router(hoondok_asks_router)  # 훈독 AI 질문 /hoondok/ask/stream·me/asks — 로그인·하루 횟수 (DEC-PWA-025 2차)
@@ -176,6 +179,7 @@ app.include_router(ai_daily_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(source_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(rights_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(cards_admin_router, dependencies=_ADMIN_GATE)  # 책갈피 풀 /admin/hoondok/cards (PLAN-HD-012)
+app.include_router(notices_admin_router, dependencies=_ADMIN_GATE)  # 공지·분류 /admin/hoondok/notices·notice-categories (API-HD-080~082)
 app.include_router(stats_admin_router, dependencies=_ADMIN_GATE)  # 오늘 운영 요약 /admin/hoondok/stats (API-HD-073)
 app.include_router(public_questions_admin_router, dependencies=_ADMIN_GATE)  # 공개 질문 검수 /admin/hoondok/questions (DEC-PWA-025)
 app.include_router(answer_terms_admin_router, dependencies=_ADMIN_GATE)  # 답변 용어 치환 /admin/answer-term-rules

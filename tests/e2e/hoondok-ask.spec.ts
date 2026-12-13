@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, signInWithGoogleApi, test } from "./hoondok-test";
+import { expect, selectTab, signInWithGoogleApi, test } from "./hoondok-test";
 
 // 훈독 AI 질문 (DEC-PWA-025 2차) — 로그인 필수 · 계정 보관 · 하루 5회.
 // 답은 e2e 서버의 고정 답(`apps/api/tests/e2e_app.py` — LLM 만 fixture, 로그인·횟수·계정 기록은 실제 코드)을 쓴다.
@@ -60,7 +60,7 @@ test("비로그인은 추천만 보고, 질문·내 질문은 로그인 안내�
   await expect(page.locator(".appbar").getByRole("button", { name: "말씀 검색" })).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "내 질문" }).click();
+  await selectTab(page, "내 질문");
   await expect(page.getByText("로그인하면 내 질문을 볼 수 있어요")).toBeVisible();
 
   await page.goto(`/ask/new?q=${encodeURIComponent(QUESTION)}`);
@@ -136,7 +136,7 @@ test("로그인 → 질문 → 답 → 이어서 질문 → 북마크 → 다시
   const row = page.getByRole("link", { name: /정성을 드린다는 게/ });
   await expect(row).toBeVisible();
   await expect(row).toContainText("말씀 길잡이");
-  await page.getByRole("tab", { name: "북마크" }).click();
+  await selectTab(page, "북마크");
   await expect(page.getByRole("link", { name: /정성을 드린다는 게/ })).toBeVisible();
 
   // 상세에서 ← 는 보던 탭으로 돌아간다

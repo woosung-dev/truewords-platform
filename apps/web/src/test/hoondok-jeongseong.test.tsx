@@ -273,7 +273,7 @@ describe("정성 날짜 기준 진행 jeongseongDayProgress", () => {
 });
 
 describe("홈 정성 카드 (SCR-PWA-002)", () => {
-  it("진행 중이면 N일차 · 날짜 기준 막대 · 시작일 · 남은 날을 보여주고 그만하기는 확인을 거친다", async () => {
+  it("진행 중이면 N일차만 보여주고(막대·남은 날 없음) 그만하기는 확인을 거친다", async () => {
     loggedIn();
     on("GET", "/hoondok/me/jeongseong", () => json({ period: PERIOD }));
     on("DELETE", "/hoondok/me/jeongseong", () => new Response(null, { status: 204 }));
@@ -281,15 +281,11 @@ describe("홈 정성 카드 (SCR-PWA-002)", () => {
 
     expect(await screen.findByText("21일 정성 · 감사")).toBeInTheDocument();
     expect(screen.getByText("7일차")).toBeInTheDocument();
-    expect(screen.getByText("9월 19일에 시작했어요")).toBeInTheDocument();
-    expect(screen.getByText("14일 남았어요")).toBeInTheDocument();
+    // 홈 카드는 막대와 남은 날을 두지 않는다 — 날수로 재촉하지 않는다
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.queryByText(/남았어요/)).toBeNull();
     // 예전 기간에 저장된 reminder_time 이 있어도 카드는 시각을 쓰지 않는다 — 알림은 훈독하기 시각 하나다
     expect(screen.queryByText(/매일 오전/)).toBeNull();
-    // 막대는 일차 / 기간(7/21 = 33%)이다. 읽은 날 기준 percent(24)를 쓰지 않는다
-    const bar = screen.getByRole("progressbar", { name: "21일 정성 중 7일차" });
-    expect(bar).toHaveAttribute("aria-valuenow", "7");
-    expect(bar).toHaveAttribute("aria-valuemax", "21");
-    expect(bar.firstElementChild).toHaveStyle({ width: "33%" });
     // 빠진 날을 셀 수 있는 표시는 없다 — 읽은 날 수·분수·퍼센트·D-day·"새벽" (DEC-PWA-023)
     const text = container.textContent ?? "";
     for (const banned of ["진행한 날", "/ 21일", "/21일", "%", "D-", "새벽", "밀린 날"])
@@ -348,7 +344,7 @@ describe("홈 정성 카드 (SCR-PWA-002)", () => {
     expect(screen.queryByText(/매일 오전/)).toBeNull();
   });
 
-  it("마지막 날은 '오늘이 마지막 날이에요' 로 적는다 — '0일 남았어요' 가 아니다", async () => {
+  it("마지막 날도 N일차만 적는다 — '0일 남았어요' 가 아니다", async () => {
     loggedIn();
     on("GET", "/hoondok/me/jeongseong", () =>
       json({ period: { ...PERIOD, progress: { ...PERIOD.progress, remaining_days: 0 } } }),
@@ -356,9 +352,8 @@ describe("홈 정성 카드 (SCR-PWA-002)", () => {
     render(wrap(<JeongseongCard />));
 
     expect(await screen.findByText("21일차")).toBeInTheDocument();
-    expect(screen.getByText("오늘이 마지막 날이에요")).toBeInTheDocument();
-    expect(screen.queryByText(/0일 남았어요/)).toBeNull();
-    expect(screen.getByRole("progressbar").firstElementChild).toHaveStyle({ width: "100%" });
+    expect(screen.queryByText(/남았어요/)).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("비로그인 홈에서도 섹션과 시작 CTA 는 그리되 조회는 하지 않는다", async () => {

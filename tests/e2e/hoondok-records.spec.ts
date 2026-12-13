@@ -14,13 +14,15 @@ async function signUp(page: Page, prefix: string) {
   expect(status).toBe("created");
 }
 
-/** 원문 두 페이지의 청크(0~24). chunk_id 는 시드가 정하므로 API 로 읽는다. */
+/** 원문 전체 구간의 청크(0~24). chunk_id 는 시드가 정하므로 API 로 읽는다. */
 async function chunks(page: Page): Promise<Chunk[]> {
   const found: Chunk[] = [];
-  for (const pageNo of [1, 2]) {
+  for (let pageNo = 1, totalPages = 1; pageNo <= totalPages; pageNo += 1) {
     const response = await page.request.get(`/api/backend/hoondok/words/${encodeURIComponent(volume)}?page=${pageNo}`);
     expect(response.status()).toBe(200);
-    found.push(...((await response.json()).chunks as Chunk[]));
+    const body = await response.json();
+    totalPages = body.total_pages;
+    found.push(...(body.chunks as Chunk[]));
   }
   return found;
 }

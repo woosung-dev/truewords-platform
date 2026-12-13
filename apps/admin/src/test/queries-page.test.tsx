@@ -1,23 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QueryListResponse } from "@/features/analytics/types";
-
-// jsdom에는 window.matchMedia가 없으므로 stub 처리 (TruncateTooltip 사용)
-Object.defineProperty(window, "matchMedia", {
-  writable: true,
-  value: vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })),
-});
 
 const mockGetQueries = vi.fn();
 vi.mock("@/features/analytics/api", () => ({
@@ -33,11 +18,9 @@ vi.mock("@/features/analytics/api", () => ({
   },
 }));
 
-const mockPush = vi.fn();
-const mockSearchParams = new URLSearchParams();
+const mockPush = vi.spyOn(window.history, "pushState");
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockPush }),
-  useSearchParams: () => mockSearchParams,
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 import QueriesExplorerPage from "@/app/(dashboard)/analytics/queries/page";
@@ -63,9 +46,9 @@ function fixture(overrides: Partial<QueryListResponse> = {}): QueryListResponse 
 }
 
 beforeEach(() => {
-  for (const key of [...mockSearchParams.keys()]) mockSearchParams.delete(key);
+  window.history.replaceState(null, "", "/analytics/queries");
   mockGetQueries.mockReset();
-  mockPush.mockReset();
+  mockPush.mockClear();
 });
 
 afterEach(() => {
@@ -87,7 +70,7 @@ describe("QueriesExplorerPage", () => {
     expect(await screen.findByRole("region", { name: "질문 목록" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "이전 페이지" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "다음 페이지" }));
-    expect(mockPush).toHaveBeenCalledWith("/analytics/queries?page=2");
+    expect(mockPush).toHaveBeenCalledWith(null, "", "/analytics/queries?page=2");
   });
 
   it("빈 결과면 안내 문구를 보여준다", async () => {
@@ -121,7 +104,7 @@ describe("QueriesExplorerPage", () => {
     expect(screen.getAllByText("노조와 사조직")).toBeDefined();
   });
 
-  it("행 클릭 시 모달이 열린다(QueryDetailModal)", async () => {
+  it("질문 상세 버튼에서 Enter를 누르면 해당 질문 대화상자가 열린다", async () => {
     const user = userEvent.setup();
     mockGetQueries.mockResolvedValue(
       fixture({
@@ -137,12 +120,10 @@ describe("QueriesExplorerPage", () => {
       }),
     );
     renderPage();
-    const rowButton = await screen.findByRole("button", { name: /천일국/ });
-    await user.click(rowButton);
-    // 모달 열림 → 헤더 제목이 document.body에 나타남
-    await waitFor(() => {
-      expect(document.body.textContent).toContain("천일국");
-    });
+    const button = await screen.findByRole("button", { name: "천일국 상세 보기" });
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "천일국" })).toBeInTheDocument();
   });
 
   it("부정 피드백 0건은 대시(—)로 표기된다", async () => {
@@ -192,18 +173,40 @@ describe("검색 URL과 debounce", () => {
     await screen.findByText(/조건에 맞는 질문이 없습니다/);
     vi.useFakeTimers();
     fireEvent.change(screen.getByPlaceholderText("질문 검색..."), { target: { value: "감사" } });
-    mockSearchParams.set("days", "90");
+    window.history.replaceState(null, "", "/analytics/queries?days=90");
     view.rerender(<QueriesExplorerPage />);
     act(() => vi.advanceTimersByTime(300));
-    expect(mockPush).toHaveBeenLastCalledWith("/analytics/queries?days=90&q=%EA%B0%90%EC%82%AC&page=1");
+    expect(mockPush).toHaveBeenLastCalledWith(null, "", "/analytics/queries?days=90&q=%EA%B0%90%EC%82%AC&page=1");
   });
+  it("입력한 검색어가 주소에 반영된 뒤에도 같은 검색창에서 이어서 입력한다", async () => {
+    mockGetQueries.mockResolvedValue(fixture());
+    const view = renderPage();
+    await screen.findByText(/조건에 맞는 질문이 없습니다/);
+    vi.useFakeTimers();
+    const input = screen.getByRole("textbox", { name: "질문 검색" });
+    input.focus();
+    fireEvent.change(input, { target: { value: "감사" } });
+    act(() => vi.advanceTimersByTime(300));
+    fireEvent.change(input, { target: { value: "감사의 마음" } });
+    window.history.replaceState(null, "", "/analytics/queries?q=감사");
+    view.rerender(<QueriesExplorerPage />);
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("감사의 마음");
+    act(() => vi.advanceTimersByTime(300));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      null,
+      "",
+      "/analytics/queries?q=%EA%B0%90%EC%82%AC%EC%9D%98+%EB%A7%88%EC%9D%8C&page=1",
+    );
+  });
+
   it("뒤로 가기는 이전 입력 timer를 취소하고 URL 검색어를 표시한다", async () => {
     mockGetQueries.mockResolvedValue(fixture());
     const view = renderPage();
     await screen.findByText(/조건에 맞는 질문이 없습니다/);
     vi.useFakeTimers();
     fireEvent.change(screen.getByPlaceholderText("질문 검색..."), { target: { value: "쓰던 값" } });
-    mockSearchParams.set("q", "이전");
+    window.history.replaceState(null, "", "/analytics/queries?q=이전");
     view.rerender(<QueriesExplorerPage />);
     expect(screen.getByPlaceholderText("질문 검색...")).toHaveValue("이전");
     act(() => vi.advanceTimersByTime(300));

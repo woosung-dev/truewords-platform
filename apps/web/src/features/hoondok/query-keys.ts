@@ -20,8 +20,8 @@ export const READING_POSITIONS_KEY = ["hoondok", "reading-positions"] as const;
 
 export const seriesKey = (series: string) => ["hoondok", "series", series] as const;
 export const sectionsKey = (volume: string) => ["hoondok", "sections", volume] as const;
-export const wordsKey = (volume: string, page: number, query: { chunkId?: string; section?: number }) =>
-  ["hoondok", "words", volume, page, query.chunkId ?? null, query.section ?? null] as const;
+export const wordsKey = (volume: string, page: number, query: { chunkId?: string; section?: number; at?: number }) =>
+  ["hoondok", "words", volume, page, query.chunkId ?? null, query.section ?? null, query.at ?? null] as const;
 /** 구절 형광펜·메모 (API-HD-053). 권별 목록과 나의 기록(전체)이 같은 접두라 쓰기 한 번에 함께 무효화된다. */
 export const HIGHLIGHTS_KEY = ["hoondok", "highlights"] as const;
 export const highlightsKey = (volume?: string) => [...HIGHLIGHTS_KEY, volume ?? "all"] as const;

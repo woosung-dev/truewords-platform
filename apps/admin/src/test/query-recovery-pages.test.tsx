@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -43,17 +43,9 @@ vi.mock("@/lib/api", async () => ({
 }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/features/analytics/components/session-detail-modal", () => ({ default: () => null }));
-vi.mock("recharts", () => ({
-  ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  BarChart: () => null,
-  PieChart: () => null,
-  Bar: () => null,
-  Cell: () => null,
-  Legend: () => null,
-  Pie: () => null,
-  Tooltip: () => null,
-  XAxis: () => null,
-  YAxis: () => null,
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 import AnalyticsPage from "@/app/(dashboard)/analytics/page";

@@ -21,11 +21,18 @@ import type {
 export type OnDuplicateMode = "merge" | "replace" | "skip";
 
 export const dataAPI = {
-  uploadFile: async (file: File, source: string, onDuplicate: OnDuplicateMode = "merge"): Promise<UploadResponse> => {
+  uploadFile: async (
+    file: File,
+    source: string,
+    onDuplicate: OnDuplicateMode = "merge",
+    geminiApiKey?: string,
+  ): Promise<UploadResponse> => {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("source", source);
     formData.append("on_duplicate", onDuplicate);
+    // 외부 키는 이번 요청에만 실어 보낸다. 비우면 서버 기본 키.
+    if (geminiApiKey) formData.append("gemini_api_key", geminiApiKey);
 
     // 공통 transport가 CSRF/쿠키를 보존하고 multipart boundary는 fetch에 맡긴다.
     return fetchAPI<UploadResponse>("/admin/data-sources/upload", {

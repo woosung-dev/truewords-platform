@@ -39,6 +39,7 @@ const FAMILY_CARD: CardPublic = {
   work_title: "천성경",
   source_label: "천성경 제3편 1장 10",
   topic: "부부, 가정",
+  can_read_full_text: true,
 };
 const COMFORT_CARD: CardPublic = {
   ...FAMILY_CARD,

@@ -6,7 +6,7 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 // 기본값은 src/lib/origins.ts 와 같다(운영 빌드는 현재 서비스 중인 사용자 웹 주소, 개발은 localhost).
 const WEB_ORIGIN =
   process.env.NEXT_PUBLIC_WEB_URL?.trim().replace(/\/+$/, "") ||
-  (process.env.NODE_ENV === "production" ? "https://truewords.woosung.dev" : "http://localhost:3000");
+  (process.env.NODE_ENV === "production" ? "https://hoondok.woosung.dev" : "http://localhost:3000");
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],

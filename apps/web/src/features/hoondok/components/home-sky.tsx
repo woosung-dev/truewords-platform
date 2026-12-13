@@ -2,14 +2,14 @@
 
 // 홈 "오늘의 하늘" (SCR-PWA-002). 위쪽이 KST 시간대(새벽·낮·저녁·밤)에 따라 바뀌는 하늘이고, 그 안에 인사와 이번 주 별자리가 있다.
 // 지평선에 걸친 "오늘의 책갈피" 판은 cards/components/home-board.tsx 가 그린다(부엉이·시간대는 여기 SKY_OWL·useSkySlot).
-// 그림은 사진 대신 그라데이션 네 장(opacity 전환)과 잔별·해달(transform)이다.
+// 그림은 사진 대신 그라데이션 네 장(opacity 전환)과 잔별·해달(transform), 구름·눈·능선이다(components/hoondok/scenery.tsx).
 // 시간대: 서버가 요청 시각(KST)으로 고른 값을 serverSlot 으로 받아 hydration 은 그 값으로 하고, 직후 이 기기 시각으로 다시 본다
 // (useSyncExternalStore 의 서버 스냅숏). 경계 시각에 서버·기기가 달라도 불일치 경고 없이 하늘만 한 번 바뀐다.
 import Link from "next/link";
 import { type ReactNode, useSyncExternalStore } from "react";
-import { type MascotPose, WeekConstellation } from "@/components/hoondok";
+import { type MascotPose, SkyBackdrop, SkyCabin, WeekConstellation } from "@/components/hoondok";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
-import { FIELD_STARS, msUntilNextSlot, type SkySlot, skySlotAt } from "@/features/hoondok/sky";
+import { msUntilNextSlot, type SkySlot, skySlotAt } from "@/features/hoondok/sky";
 import { formatKstDate, type TodayResponse } from "@/features/hoondok/today";
 import { useKstDate } from "@/features/hoondok/use-kst-date";
 import { useSummary } from "@/features/hoondok/use-missions";
@@ -62,39 +62,23 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
   const { label: dateLabel } = formatKstDate(new Date(`${date}T12:00:00+09:00`));
   return (
     <div className="sky" data-sky={slot}>
-      <div className="sky__bg" aria-hidden="true">
-        <span className="sky__layer sky__layer--night" />
-        <span className="sky__layer sky__layer--dawn" />
-        <span className="sky__layer sky__layer--day" />
-        <span className="sky__layer sky__layer--dusk" />
-        <span className="sky__band">
-          <span className="sky__band-half" />
-          <span className="sky__band-half" />
-        </span>
-        <span className="sky__stars">
-          {FIELD_STARS.map((star) => (
-            <i
-              key={`${star.left}-${star.top}`}
-              className={star.isTwinkle ? "is-twinkle" : undefined}
-              style={{ left: star.left, top: star.top, width: star.size, height: star.size, opacity: star.alpha }}
-            />
-          ))}
-        </span>
-        <span className="sky__orb-pos">
-          <span className="sky__orb" />
-        </span>
+      <SkyBackdrop>
         <svg className="sky__horizon" viewBox="0 0 1280 132" preserveAspectRatio="none">
           <path className="sky__far" d="M0 64 C 180 26 400 30 620 60 S 1040 92 1280 46 L 1280 132 L 0 132 Z" />
           <path className="sky__near" d="M0 104 C 260 80 520 84 760 104 S 1120 122 1280 98 L 1280 132 L 0 132 Z" />
         </svg>
-      </div>
+        <SkyCabin />
+      </SkyBackdrop>
       <div className="home__wrap sky__in">
         <div className="sky__tx">
           <p className="sky__date">{dateLabel}</p>
           <p className="sky__greet">
             <span>밤이 깊을수록</span> <span>새벽은 가까워요.</span>
           </p>
-          <p className="sky__hello">{user ? `${user.display_name}님, 오늘도 함께 읽어요.` : "오늘도 함께 읽어요."}</p>
+          <p className="sky__hello">
+            <span>{user ? `${user.display_name}님, 잘 오셨어요.` : "잘 오셨어요."}</span>{" "}
+            <span>오늘은 한 장이면 돼요.</span>
+          </p>
         </div>
         {children}
       </div>
@@ -102,7 +86,7 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
   );
 }
 
-/** 하늘 안 "이번 주" 별자리 — summary(API-HD-004)의 week·streak_days 그대로. 연속일은 요약이 도착한 뒤에만 말한다 */
+/** 하늘 안 "이번 주" 별자리 — summary(API-HD-004)의 week 그대로. 날수는 말하지 않는다 */
 export function HomeWeek({ today, todayWeekday }: { today: TodayResponse; todayWeekday: number }) {
   const effective = useEffectiveToday(today);
   const { user, isLoading } = useCurrentUser();
@@ -111,7 +95,6 @@ export function HomeWeek({ today, todayWeekday }: { today: TodayResponse; todayW
     <div className="sect sky-week">
       <div className="sect__head">
         <h2 className="sect__title">이번 주</h2>
-        {user && summary?.streak_days !== undefined && <span className="sect__meta">연속 {summary.streak_days}일</span>}
         {!user && !isLoading && (
           <Link className="sect__meta" href={onboardingHref("/")}>
             로그인 후 기록돼요 →

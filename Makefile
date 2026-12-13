@@ -213,10 +213,11 @@ HOONDOK_ENABLED ?= $(call build_arg,NEXT_PUBLIC_HOONDOK_ENABLED)
 HOONDOK_CARDS ?= $(call build_arg,NEXT_PUBLIC_HOONDOK_CARDS)
 HOONDOK_MASCOT ?= $(call build_arg,NEXT_PUBLIC_HOONDOK_MASCOT)
 HOONDOK_PATHS ?= $(call build_arg,NEXT_PUBLIC_HOONDOK_PATHS)
+HOONDOK_JEONGSEONG_THEME ?= $(call build_arg,NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME)
 deploy-web: ## [비상] 사용자 웹 배포. 빌드 인자는 build-args.env (다른 값은 FORCE_DEPLOY=1).
 	@$(HEAD_ONLY)
-	@[ -n "$(FORCE_DEPLOY)" ] || [ "$(WEB_URL) $(ADMIN_URL) $(HOONDOK_ENABLED) $(HOONDOK_CARDS) $(HOONDOK_MASCOT) $(HOONDOK_PATHS)" = \
-		"$(call build_arg,NEXT_PUBLIC_WEB_URL) $(call build_arg,NEXT_PUBLIC_ADMIN_URL) $(call build_arg,NEXT_PUBLIC_HOONDOK_ENABLED) $(call build_arg,NEXT_PUBLIC_HOONDOK_CARDS) $(call build_arg,NEXT_PUBLIC_HOONDOK_MASCOT) $(call build_arg,NEXT_PUBLIC_HOONDOK_PATHS)" ] \
+	@[ -n "$(FORCE_DEPLOY)" ] || [ "$(WEB_URL) $(ADMIN_URL) $(HOONDOK_ENABLED) $(HOONDOK_CARDS) $(HOONDOK_MASCOT) $(HOONDOK_PATHS) $(HOONDOK_JEONGSEONG_THEME)" = \
+		"$(call build_arg,NEXT_PUBLIC_WEB_URL) $(call build_arg,NEXT_PUBLIC_ADMIN_URL) $(call build_arg,NEXT_PUBLIC_HOONDOK_ENABLED) $(call build_arg,NEXT_PUBLIC_HOONDOK_CARDS) $(call build_arg,NEXT_PUBLIC_HOONDOK_MASCOT) $(call build_arg,NEXT_PUBLIC_HOONDOK_PATHS) $(call build_arg,NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME)" ] \
 		|| { echo "❌ 빌드 인자가 $(BUILD_ARGS_FILE) 와 다릅니다 — 파일을 고쳐 머지하거나(정상) 비상이면 FORCE_DEPLOY=1"; exit 1; }
 	@$(MAKE) --no-print-directory deploy-guard DEPLOY_SERVICE=WEB
 	@$(MAKE) --no-print-directory ops-check || echo "⚠️  ops-check 위반 있음 — 배포는 계속합니다. 위 DETAIL 확인."
@@ -227,6 +228,7 @@ deploy-web: ## [비상] 사용자 웹 배포. 빌드 인자는 build-args.env (�
 		--build-arg NEXT_PUBLIC_HOONDOK_CARDS=$(HOONDOK_CARDS) \
 		--build-arg NEXT_PUBLIC_HOONDOK_MASCOT=$(HOONDOK_MASCOT) \
 		--build-arg NEXT_PUBLIC_HOONDOK_PATHS=$(HOONDOK_PATHS) \
+		--build-arg NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME=$(HOONDOK_JEONGSEONG_THEME) \
 		--build-arg NEXT_PUBLIC_KAKAO_JS_KEY=$(call build_arg,NEXT_PUBLIC_KAKAO_JS_KEY) \
 		--label org.opencontainers.image.revision=$(DEPLOY_SHA) -t $(WEB_IMG) --load .
 	@$(call TRANSFER_IMAGE,$(WEB_IMG),web-$(TAG))
@@ -259,7 +261,7 @@ smoke-web: ## 배포 직후 공개 URL 스모크 (WEB_URL 필수 · HOONDOK_ENAB
 	@# ops-check 는 VM 안을 본다. 컨테이너가 전부 healthy 인데 사용자에게는 404 인
 	@# 고장(터널이 구 컨테이너를 가리킴, 빌드 ARG 누락, 헤더 누락)은 바깥에서 HTTP 로만 보인다.
 	@# ssh 를 쓰지 않는다 — 검사 대상이 공개 경로 그 자체다.
-	@case "$(WEB_URL)" in *localhost*) echo "WEB_URL 에 검사할 origin 을 명시하세요 (예: WEB_URL=https://truewords.woosung.dev)"; exit 1;; esac
+	@case "$(WEB_URL)" in *localhost*) echo "WEB_URL 에 검사할 origin 을 명시하세요 (예: WEB_URL=https://hoondok.woosung.dev)"; exit 1;; esac
 	@bash infra/oracle-vm/smoke.sh --url $(WEB_URL) --hoondok $(HOONDOK_ENABLED)
 
 gemini-check: ## Gemini 운영 키 생존 확인 (ops-check 의 gemini-key 항목만 단독 실행)

@@ -106,18 +106,23 @@ describe("이어 읽기 고르기", () => {
     const resume = pickResume({
       isLoggedIn: true,
       positions: [POSITION, { ...POSITION, volume: "평화경", chunk_index: 0 }],
-      device: { volume: "평화경", page: 3 },
+      device: { volume: "평화경", chunkIndex: 40 },
       items: [ITEM, { ...ITEM, volume: "평화경", work_title: "평화경" }],
     });
     expect(resume).toMatchObject({ source: "account", volume: VOLUME, chunkIndex: 20, updatedAt: POSITION.updated_at });
   });
   it("서버 기록이 없으면 로그인 사용자는 기록 없음이다", () => {
     expect(
-      pickResume({ isLoggedIn: true, positions: [], device: { volume: VOLUME, page: 2 }, items: [ITEM] }),
+      pickResume({ isLoggedIn: true, positions: [], device: { volume: VOLUME, chunkIndex: 20 }, items: [ITEM] }),
     ).toBeNull();
   });
   it("비로그인은 기기 기록의 원문 구간을 첫 단락 번호로 환산한다", () => {
-    const resume = pickResume({ isLoggedIn: false, positions: [], device: { volume: VOLUME, page: 3 }, items: [ITEM] });
+    const resume = pickResume({
+      isLoggedIn: false,
+      positions: [],
+      device: { volume: VOLUME, chunkIndex: 40 },
+      items: [ITEM],
+    });
     expect(resume).toMatchObject({
       source: "device",
       chunkIndex: 40,
@@ -130,10 +135,10 @@ describe("이어 읽기 고르기", () => {
     const closed = [{ ...ITEM, scope_full_text: false }];
     expect(pickResume({ isLoggedIn: true, positions: [POSITION], device: null, items: closed })).toBeNull();
     expect(
-      pickResume({ isLoggedIn: false, positions: [], device: { volume: VOLUME, page: 1 }, items: closed }),
+      pickResume({ isLoggedIn: false, positions: [], device: { volume: VOLUME, chunkIndex: 0 }, items: closed }),
     ).toBeNull();
     expect(
-      pickResume({ isLoggedIn: false, positions: [], device: { volume: "없는 권", page: 1 }, items: [ITEM] }),
+      pickResume({ isLoggedIn: false, positions: [], device: { volume: "없는 권", chunkIndex: 0 }, items: [ITEM] }),
     ).toBeNull();
   });
   it("기록이 없으면 아무것도 고르지 않는다", () => {
@@ -150,14 +155,15 @@ describe("이어 읽기 문구", () => {
     expect(resumeCard(ACCOUNT, SECTIONS, TODAY)).toEqual({
       title: "천성경 · 참사랑은 직단거리를 갑니다",
       meta: "21단락부터 이어 읽어요",
-      href: `${wordsHref(VOLUME)}?page=2&from=resume`,
+      href: `${wordsHref(VOLUME)}?at=20&from=resume`,
     });
   });
-  it("장 목차가 없는 권은 저작물 + 권 라벨, 메타에 원문 구간을 적는다", () => {
+  it("장 목차가 없는 권은 저작물 + 권 라벨, 메타는 단락 번호만 적는다", () => {
     const anthology = { ...ACCOUNT, workTitle: "문선명선생 말씀선집", label: "200권", chunkIndex: 40 };
     expect(resumeCard(anthology, [], TODAY)).toMatchObject({
       title: "문선명선생 말씀선집 200권",
-      meta: "원문 구간 3 · 41단락부터 이어 읽어요",
+      // 구간 경계는 서버가 정하므로 구간 번호를 지어내지 않는다
+      meta: "41단락부터 이어 읽어요",
     });
     // 라벨이 저작물 이름과 같으면 두 번 쓰지 않는다
     expect(resumeCard(ACCOUNT, [], TODAY).title).toBe("천성경");
@@ -244,15 +250,15 @@ describe("홈 이어 읽기 카드", () => {
     show(<HomeMissions today={PUBLIC} />);
     expect(await screen.findByText("천성경 · 참사랑은 직단거리를 갑니다")).toBeInTheDocument();
     expect(screen.getByText("21단락부터 이어 읽어요 · 오늘")).toBeInTheDocument();
-    expect(resumeMission()).toHaveAttribute("href", `${wordsHref(VOLUME)}?page=2&from=resume`);
+    expect(resumeMission()).toHaveAttribute("href", `${wordsHref(VOLUME)}?at=20&from=resume`);
     expect(libraryAPI.sections).toHaveBeenCalledWith(VOLUME, expect.anything());
   });
   it("비로그인은 이 기기의 기록을 서고 권리로 확인해 보인다", async () => {
-    writeLastReading({ volume: VOLUME, page: 1 });
+    writeLastReading({ volume: VOLUME, chunkIndex: 0 });
     show(<HomeMissions today={PUBLIC} />);
     expect(await screen.findByText("천성경 · 참부모님의 탄생")).toBeInTheDocument();
     expect(screen.getByText("1단락부터 이어 읽어요 · 이 기기에서 읽던 곳")).toBeInTheDocument();
-    expect(resumeMission()).toHaveAttribute("href", `${wordsHref(VOLUME)}?page=1&from=resume`);
+    expect(resumeMission()).toHaveAttribute("href", `${wordsHref(VOLUME)}?at=0&from=resume`);
     expect(libraryAPI.readingPositions).not.toHaveBeenCalled();
   });
   it("기록이 없으면 서고 안내 그대로이고 서고 목록도 부르지 않는다", async () => {
@@ -263,7 +269,7 @@ describe("홈 이어 읽기 카드", () => {
     expect(libraryAPI.list).not.toHaveBeenCalled();
   });
   it("원문 공개가 닫힌 권이면 원문 링크를 만들지 않는다", async () => {
-    writeLastReading({ volume: VOLUME, page: 1 });
+    writeLastReading({ volume: VOLUME, chunkIndex: 0 });
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [{ ...ITEM, scope_full_text: false }], works: [] });
     show(<HomeMissions today={PUBLIC} />);
     expect(await screen.findByText("말씀 서고")).toBeInTheDocument();
@@ -278,7 +284,7 @@ describe("홈 이어 읽기 카드", () => {
     expect(resumeMission()).toHaveAttribute("href", "/library");
   });
   it("불러오는 동안은 서고 문구를 먼저 보이지 않고 자리만 지킨다", async () => {
-    writeLastReading({ volume: VOLUME, page: 1 });
+    writeLastReading({ volume: VOLUME, chunkIndex: 0 });
     vi.mocked(libraryAPI.list).mockReturnValue(new Promise(() => {}));
     const view = show(<HomeMissions today={PUBLIC} />);
     await waitFor(() => expect(libraryAPI.list).toHaveBeenCalled());

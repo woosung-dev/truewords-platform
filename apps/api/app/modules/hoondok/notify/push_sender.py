@@ -25,10 +25,12 @@ from datetime import date, datetime, time, timezone
 from pywebpush import WebPushException, webpush
 from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import col
 
 from app.core.common.clock import KST, utcnow
 from app.core.config import Settings, settings as default_settings
 from app.modules.hoondok.practice.jeongseong import period_end
+from app.modules.hoondok.practice.schemas import STAR_KINDS
 from app.modules.hoondok.models import (
     ContentRight,
     JeongseongPeriod,
@@ -57,7 +59,6 @@ BODY_TEXT = "잠깐 시간 내어 함께 읽어요"
 # [확인 필요] 예전 /hoondok 등록이 정리되면(legacy-push 이관) "/read" 로 바꾼다.
 TARGET_URL = "/hoondok/read"
 TITLE_TEXT = "오늘 읽을 말씀이 있어요"  # 말씀 본문·책 이름·신앙 맥락을 넣지 않는다
-MISSION_KIND_READ = "read"
 
 
 def now_kst(now: datetime | None = None) -> datetime:
@@ -190,7 +191,8 @@ class PushSenderRepository:
         result = await self.session.execute(
             select(MissionLog.user_id).where(
                 MissionLog.mission_date == today,
-                MissionLog.kind == MISSION_KIND_READ,
+                # 별과 같은 기준 — 훈독하기·말씀 읽기·네 단계 훈독 중 하나라도 마쳤으면 오늘은 다시 알리지 않는다
+                col(MissionLog.kind).in_(STAR_KINDS),
                 MissionLog.user_id.in_(ids),
             )
         )

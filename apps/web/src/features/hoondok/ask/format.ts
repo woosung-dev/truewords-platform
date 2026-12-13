@@ -42,10 +42,3 @@ export function askMetaLabel(
 export function sourceLabel(source: Pick<Source, "display_name" | "volume">): string {
   return stripFileExt(source.display_name?.trim() || source.volume);
 }
-
-/**
- * 근거 목록 출처 줄의 둘째 줄. `/chat/stream` 은 화자·판본·권위 등급을 주지 않으므로 지어내지 않고
- * 결측 칸을 생략하지 않은 채 한 줄로 모아 적는다 (REQ-PWA-012 · AC-017-02, 검색 결과 `.sr-src` 와 같은 축약).
- * 초록 `badge--rank` 는 O1·O2 정본 전용이라 공식성도 배지가 아닌 글자로 적는다 (DES §2.3).
- */
-export const SOURCE_UNVERIFIED = "화자·판본·공식성 확인되지 않음";

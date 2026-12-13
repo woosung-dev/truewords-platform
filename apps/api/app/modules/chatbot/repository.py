@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from sqlalchemy import func, text
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.core.common.clock import utcnow
 from app.modules.chatbot.models import ChatbotConfig
@@ -38,22 +38,23 @@ class ChatbotRepository:
         return list(result.scalars().all())
 
     async def list_paginated(
-        self, limit: int = 20, offset: int = 0
+        self, limit: int = 20, offset: int = 0, active_only: bool = False
     ) -> list[ChatbotConfig]:
-        """페이지네이션 목록 조회 (created_at DESC)."""
+        """페이지네이션 목록 조회 (created_at DESC). 필터는 자르기 전에 건다."""
+        query = select(ChatbotConfig)
+        if active_only:
+            query = query.where(ChatbotConfig.is_active == True)
         result = await self.session.execute(
-            select(ChatbotConfig)
-            .order_by(ChatbotConfig.created_at.desc())
-            .limit(limit)
-            .offset(offset)
+            query.order_by(col(ChatbotConfig.created_at).desc()).limit(limit).offset(offset)
         )
         return list(result.scalars().all())
 
-    async def count_all(self) -> int:
-        """전체 챗봇 설정 개수."""
-        result = await self.session.execute(
-            select(func.count()).select_from(ChatbotConfig)
-        )
+    async def count_all(self, active_only: bool = False) -> int:
+        """챗봇 설정 개수. active_only 면 활성만 센다."""
+        query = select(func.count()).select_from(ChatbotConfig)
+        if active_only:
+            query = query.where(ChatbotConfig.is_active == True)
+        result = await self.session.execute(query)
         return result.scalar_one()
 
     async def create(self, config: ChatbotConfig) -> ChatbotConfig:

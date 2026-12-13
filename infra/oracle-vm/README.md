@@ -203,7 +203,7 @@ sudo docker compose --env-file .env up -d
 
 VM 에서는 배포가 ssh 세션과 떨어진 프로세스로 돈다. 연결이 끊기거나 실행을 취소해도 교체·검사·자동 복구는 끝까지 가고, 전체 출력은 `~/truewords/deploy-runs/<시각>-<pid>.log`, 결과 코드는 같은 이름의 `.rc` 에 남는다(30일 뒤 삭제). 알림에 "VM 에서는 계속됐을 수 있다" 가 보이면 그 로그와 `status` 부터 본다.
 
-수동 배포로 되돌릴 때는 `release.yml` deploy job 의 `if:` 에서 `workflow_run` 조건 줄을 지운다. 승인 대기 중인 배포는 하나만 남는다 — 더 새 머지의 배포가 옛 대기를 취소하고, 운영 태그 기준으로 밀린 변경까지 함께 올린다.
+수동 배포로 되돌릴 때는 `release.yml` deploy job 의 `if:` 에서 `workflow_run` 조건 줄을 지운다. 승인 대기 중인 배포는 하나만 남는다 — 더 새 머지의 Release 가 이미지 빌드를 마치면 `supersede` job 이 승인 대기 중인 옛 자동 배포 실행을 취소하고(판정: `tooling/checks/supersede-waiting.mjs`), 새 배포가 운영 태그 기준으로 밀린 변경까지 함께 올린다. 그러니 승인할 때는 대기 목록의 최신 커밋만 승인하면 된다. 수동 실행(되돌리기 포함)과 이미 승인되어 도는 배포는 취소하지 않는다. `supersede` 가 실패하면(알림 없음) 예전처럼 옛 대기를 직접 취소한다 — 환경 승인을 기다리는 job 도 `deploy-production` 그룹을 쥐어, 옛 대기가 남아 있으면 새 배포는 승인 요청도 뜨지 않는다.
 
 | 결과                                                                                       | 뜻                                                                                                                                                                                             | 대처                                                                                                                                                                                       |
 | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -315,6 +315,8 @@ make oracle-logs                       # compose 로그 follow (최근 100줄)
 `NEXT_PUBLIC_API_URL`은 `apps/web/next.config.ts`·`apps/admin/next.config.ts`의 API rewrite 목적지다. **Next 는 `rewrites` 를 `next build` 시점에 `routes-manifest.json` 으로 굽기 때문에 런타임 env 로는 바뀌지 않는다.** 그래서 두 앱의 `deploy-*`가 `--build-arg NEXT_PUBLIC_API_URL=http://backend:8080` 으로 넣는다. 값을 바꾸려면 재빌드가 필요하다. 앱 간 링크의 `NEXT_PUBLIC_WEB_URL`·`NEXT_PUBLIC_ADMIN_URL`도 빌드에 전달하고, API의 `WEB_FRONTEND_URL`·`ADMIN_FRONTEND_URL`은 확정 origin으로 맞춘다.
 
 #### 도메인 전환 — 메인 도메인 → web, `admin.<도메인>` → admin `[확인 필요]`
+
+> 2026-12-13: 사용자 웹을 `truewords.woosung.dev` → `hoondok.woosung.dev` 로 옮겼다(아래 1~3단계). 예전 호스트는 리다이렉트 없이 Tunnel route·DNS 를 지웠다. 관리자도 `truewords-admin.woosung.dev` → `hoondok-admin.woosung.dev` 로 같이 옮겼다.
 
 웹 루트가 훈독이 된 뒤(`DEC-PWA-026`) 예정된 전환이다. 실제 도메인·DNS·전환 시점은 정해지지 않았다. 코드에는 도메인을 넣지 않고 아래 값만 바꾼다.
 

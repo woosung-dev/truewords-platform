@@ -1,7 +1,7 @@
 // 서고 API 어댑터의 경로·본문만 본다. volume 은 공백·점이 섞인 Qdrant 원문 키라(`"말씀선집   001권.pdf"`)
 // 경로에 그대로 넣으면 URL 이 깨진다 — 모든 경로에서 한 번 인코딩하는지 확인한다.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { libraryAPI, pageOfChunkIndex, seriesHref, wordsSectionHref } from "@/features/hoondok/library/api";
+import { libraryAPI, seriesHref, wordsAtHref, wordsSectionHref } from "@/features/hoondok/library/api";
 
 const VOLUME = "말씀선집   001권.pdf";
 const ENCODED = encodeURIComponent(VOLUME);
@@ -68,9 +68,10 @@ describe("서고 API 경로", () => {
     await libraryAPI.saveReadingPosition(VOLUME, 0);
     expect(new Headers(lastCall()[1].headers).get("X-Requested-With")).toBe("XMLHttpRequest");
   });
-  it("저작물 링크·장 링크·청크 → 페이지 환산", () => {
+  it("저작물 링크·장 링크·청크 위치 링크", () => {
     expect(seriesHref("father_anthology")).toBe("/library/father_anthology");
     expect(wordsSectionHref(VOLUME, 3)).toBe(`/words/${ENCODED}?section=3`);
-    expect([0, 19, 20, 41].map(pageOfChunkIndex)).toEqual([1, 1, 2, 3]);
+    // 구간 경계는 목차에 따라 서버가 정한다 — 청크 번호만 넘긴다
+    expect(wordsAtHref(VOLUME, 41)).toBe(`/words/${ENCODED}?at=41`);
   });
 });

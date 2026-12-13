@@ -128,3 +128,16 @@ export async function signInWithPassword(page: Page, credentials: { email: strin
   expect(login.status()).toBe(200);
   await page.goto("/");
 }
+
+/**
+ * 탭을 눌러 실제로 선택될 때까지 기다린다.
+ * `page.goto` 직후에는 서버가 그린 탭이 먼저 보이고 하이드레이션 전이라 클릭이 무시될 수 있다.
+ * 선택(aria-selected)이 될 때까지 클릭을 다시 시도한다 — 검사는 그대로, 타이밍만 견딘다.
+ */
+export async function selectTab(page: Page, name: string): Promise<void> {
+  const tab = page.getByRole("tab", { name });
+  await expect(async () => {
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 1_000 });
+  }).toPass();
+}

@@ -112,6 +112,6 @@ test("이 기기에서 읽던 곳이 있으면 홈 실천 첫 카드와 훈독�
   await expect(resume).toContainText("1단락부터 이어 읽어요");
   await expect(page.getByRole("link", { name: "말씀 서고로 가기" })).toBeVisible();
   await resume.click();
-  await expect(page).toHaveURL(/\/words\/.+\?page=1&from=resume$/);
+  await expect(page).toHaveURL(/\/words\/.+\?at=0&from=resume$/);
   await expect(page.getByRole("status").filter({ hasText: "여기서부터 이어 읽어요" })).toBeVisible();
 });

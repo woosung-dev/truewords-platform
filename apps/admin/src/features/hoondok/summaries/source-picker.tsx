@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type Ref } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog } from "@base-ui/react/dialog";
 import { DialogContent } from "@/components/ui/dialog";
@@ -22,8 +22,12 @@ export function SourcePicker({
   contentRightId,
   onApply,
   lockBook = false,
+  triggerRef,
+  descriptionId,
 }: {
   lockBook?: boolean;
+  triggerRef?: Ref<HTMLButtonElement>;
+  descriptionId?: string;
   contentRightId?: string;
   onApply: (range: SourceRangeResult) => void;
 }) {
@@ -184,6 +188,8 @@ export function SourcePicker({
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Button
+        ref={triggerRef}
+        aria-describedby={descriptionId}
         type="button"
         variant="outline"
         onClick={() => {

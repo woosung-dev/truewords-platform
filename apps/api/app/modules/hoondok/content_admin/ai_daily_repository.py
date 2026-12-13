@@ -3,15 +3,19 @@
 import uuid
 from datetime import date
 
+from sqlalchemy import case, func
+from sqlalchemy import select as sa_select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import col, select
+from sqlmodel import col, delete, select
 
 from app.core.errors import ConflictError
-from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailyImage
+from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailyImage, AiDailySchedule
 from app.modules.hoondok.models import ContentRight, VolumeSection
 
-DATE_TAKEN = "이 날짜에 이미 공개된 콘텐츠가 있어요"
+SCHEDULE_RACE = "다른 곳에서 같은 날을 먼저 편성했어요. 새로 불러온 뒤 다시 해 주세요"
+# (오늘까지 나간 횟수, 마지막으로 나간 날, 다음에 나갈 날, 편성된 가장 늦은 날)
+AirStats = tuple[int, date | None, date | None, date | None]
 
 
 class AiDailyRepository:
@@ -28,11 +32,61 @@ class AiDailyRepository:
             q = q.with_for_update()
         return (await self.session.execute(q)).scalar_one_or_none()
 
-    async def published_on(self, open_date: date) -> AiDailyContent | None:
-        q = select(AiDailyContent).where(
-            AiDailyContent.open_date == open_date, col(AiDailyContent.published).is_(True)
+    async def scheduled_on(self, day: date) -> AiDailyContent | None:
+        q = select(AiDailyContent).join(AiDailySchedule, col(AiDailySchedule.content_id) == AiDailyContent.id)
+        return (await self.session.execute(q.where(AiDailySchedule.day == day))).scalar_one_or_none()
+
+    async def schedule_between(self, start: date, end: date) -> list[tuple[AiDailySchedule, AiDailyContent]]:
+        q = (
+            select(AiDailySchedule, AiDailyContent)
+            .join(AiDailyContent, col(AiDailyContent.id) == AiDailySchedule.content_id)
+            .where(col(AiDailySchedule.day) >= start, col(AiDailySchedule.day) <= end)
+            .order_by(col(AiDailySchedule.day))
         )
-        return (await self.session.execute(q)).scalar_one_or_none()
+        return [(s, c) for s, c in (await self.session.execute(q)).all()]
+
+    async def schedule_days(self, days: list[date]) -> list[AiDailySchedule]:
+        q = select(AiDailySchedule).where(col(AiDailySchedule.day).in_(days)).with_for_update()
+        return list((await self.session.execute(q)).scalars().all())
+
+    async def schedule_of(self, content_id: uuid.UUID) -> list[AiDailySchedule]:
+        q = select(AiDailySchedule).where(AiDailySchedule.content_id == content_id)
+        return list((await self.session.execute(q.order_by(col(AiDailySchedule.day)))).scalars().all())
+
+    async def save_schedule(self, rows: list[AiDailySchedule]) -> None:
+        self.session.add_all(rows)
+        try:
+            await self.session.flush()
+        except IntegrityError:
+            # 날짜가 기본 키다 — 같은 날을 동시에 새로 편성하면 늦은 쪽이 여기 걸린다
+            await self.session.rollback()
+            raise ConflictError(SCHEDULE_RACE) from None
+
+    async def delete_schedule(self, days: list[date]) -> None:
+        await self.session.execute(delete(AiDailySchedule).where(col(AiDailySchedule.day).in_(days)))
+        await self.session.flush()
+
+    async def air_stats(self, today: date, content_ids: list[uuid.UUID] | None = None) -> dict[uuid.UUID, AirStats]:
+        """콘텐츠별 편성 집계를 한 번의 GROUP BY 로 낸다. 편성이 없는 콘텐츠는 키가 없다."""
+        day = col(AiDailySchedule.day)
+        aired = day <= today
+        q = sa_select(
+            col(AiDailySchedule.content_id),
+            func.sum(case((aired, 1), else_=0)),
+            func.max(case((aired, day))),
+            func.min(case((day > today, day))),
+            func.max(day),
+        ).group_by(col(AiDailySchedule.content_id))
+        if content_ids is not None:
+            q = q.where(col(AiDailySchedule.content_id).in_(content_ids))
+        return {
+            content_id: (int(count or 0), last, upcoming, latest)
+            for content_id, count, last, upcoming, latest in (await self.session.execute(q)).all()
+        }
+
+    async def ready(self) -> list[AiDailyContent]:
+        q = select(AiDailyContent).where(AiDailyContent.status == "ready").order_by(col(AiDailyContent.created_at))
+        return list((await self.session.execute(q)).scalars().all())
 
     async def right_for(self, volume: str) -> ContentRight | None:
         q = select(ContentRight).where(ContentRight.volume == volume)
@@ -44,12 +98,7 @@ class AiDailyRepository:
 
     async def save(self, row: AiDailyContent) -> AiDailyContent:
         self.session.add(row)
-        try:
-            await self.session.flush()
-        except IntegrityError:
-            # 유일 제약은 공개 오픈일 하나뿐이다. 서비스 사전 확인을 지나친 동시 공개가 여기 걸린다.
-            await self.session.rollback()
-            raise ConflictError(DATE_TAKEN) from None
+        await self.session.flush()
         return row
 
     async def images(self, content_id: uuid.UUID) -> list[AiDailyImage]:

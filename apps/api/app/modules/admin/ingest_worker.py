@@ -19,6 +19,8 @@ import queue
 import threading
 from pathlib import Path
 
+from google import genai
+
 from app.modules.admin.ingest_service import process_file_standard
 
 logger = logging.getLogger(__name__)
@@ -39,9 +41,9 @@ def _ingest_worker() -> None:
             if task is None:
                 _INGEST_QUEUE.task_done()
                 break
-            file_path, filename, source, on_duplicate = task
+            file_path, filename, source, on_duplicate, embed_client = task
             try:
-                process_file_standard(file_path, filename, source, on_duplicate)
+                process_file_standard(file_path, filename, source, on_duplicate, embed_client)
             except Exception:
                 logger.exception("[ingest-worker] 처리 중 예외")
             finally:
@@ -106,6 +108,7 @@ def enqueue_file_ingestion(
     filename: str,
     source: str,
     on_duplicate: str = "merge",
+    embed_client: genai.Client | None = None,
 ) -> None:
     """BackgroundTask 진입점. standard 워커 큐에 투입.
 
@@ -113,8 +116,8 @@ def enqueue_file_ingestion(
     polling 인프라 미완성으로 제거됨 (PR #95). standard 즉시 처리만 지원.
     """
     _ensure_worker()
-    _INGEST_QUEUE.put((file_path, filename, source, on_duplicate))
+    _INGEST_QUEUE.put((file_path, filename, source, on_duplicate, embed_client))
     logger.info(
-        "[%s] 처리 큐에 투입 (대기열 %d개, on_duplicate=%s)",
-        filename, _INGEST_QUEUE.qsize(), on_duplicate,
+        "[%s] 처리 큐에 투입 (대기열 %d개, on_duplicate=%s, 외부 키=%s)",
+        filename, _INGEST_QUEUE.qsize(), on_duplicate, embed_client is not None,
     )

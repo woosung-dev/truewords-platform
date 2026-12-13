@@ -5,13 +5,13 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-AiDailyCheckStatus = Literal["published", "unpublished", "missing", "no_right"]
+AiDailyCheckStatus = Literal["published", "missing", "no_right"]
 CardCheckStatus = Literal["pinned", "rotation", "none"]
-WeekAiDaily = Literal["ready", "draft", "empty"]
+WeekAiDaily = Literal["ready", "empty"]
 
 
 class StatsAiDailyCheck(BaseModel):
-    """오늘 사용자에게 AI 훈독이 보이는지. `no_right` 는 공개했지만 권리 기준(허용·전문)을 못 넘어 숨는 경우다."""
+    """오늘 사용자에게 AI 훈독이 보이는지. `no_right` 는 편성했지만 권리 기준(허용·전문)을 못 넘어 숨는 경우다."""
 
     status: AiDailyCheckStatus
     title: str | None = None
@@ -43,7 +43,7 @@ class StatsWeekDay(BaseModel):
 
 class StatsQueue(BaseModel):
     ai_daily_failed: int
-    ai_daily_unpublished: int  # 생성은 끝났지만 공개하지 않은 글
+    ai_daily_empty_days: int  # 오늘부터 7일 중 편성이 빈 날 수
     questions_pending: int
     summaries_in_review: int  # draft + review
     rights_pending: int

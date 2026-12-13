@@ -4,9 +4,9 @@ import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tan
 import { ExternalLink, Pin, PinOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin-page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -107,110 +107,124 @@ export default function HoondokCardsPage() {
 
   return (
     <div className="space-y-5 page-wide">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">오늘의 책갈피</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          본문은 원문 그대로라 고칠 수 없어요. 상태와 날짜 고정만 바꿔요.
-        </p>
-      </div>
+      <AdminPageHeader title="오늘의 책갈피" description="원문은 그대로 두고 카드의 상태와 송출 날짜를 관리합니다." />
 
       <TodayPreview query={today} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="상태 필터" className="flex flex-wrap gap-1.5">
-          {FILTERS.map((f) => (
-            <Button
-              key={f.label}
-              size="sm"
-              variant={status === f.value ? "default" : "outline"}
-              aria-pressed={status === f.value}
-              onClick={() => changeFilter(f.value)}
-            >
-              {f.label}
+      <section aria-labelledby="card-pool-heading" className="min-w-0 overflow-hidden rounded-lg border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+          <h2 id="card-pool-heading" className="text-base font-semibold">
+            카드 목록{" "}
+            {data && !isError && (
+              <span className="ml-1.5 text-sm font-normal text-muted-foreground">{data.total}장</span>
+            )}
+          </h2>
+          <fieldset aria-label="상태 필터" className="flex flex-wrap gap-1.5">
+            {FILTERS.map((f) => (
+              <Button
+                key={f.label}
+                size="sm"
+                variant={status === f.value ? "secondary" : "ghost"}
+                aria-pressed={status === f.value}
+                onClick={() => changeFilter(f.value)}
+              >
+                {f.label}
+              </Button>
+            ))}
+          </fieldset>
+          {selected.size > 0 && (
+            <Button size="sm" disabled={busy} onClick={() => bulkMutation.mutate([...selected])}>
+              선택한 {selected.size}장 활성화
             </Button>
-          ))}
+          )}
         </div>
-        {selected.size > 0 && (
-          <Button size="sm" disabled={busy} onClick={() => bulkMutation.mutate([...selected])}>
-            선택한 {selected.size}장 활성화
-          </Button>
-        )}
-      </div>
 
-      {isLoading ? (
-        <Card className="p-0 overflow-hidden">
-          {["s1", "s2", "s3", "s4", "s5"].map((key, i) => (
-            <div key={key} className={`px-5 py-4 ${i !== 0 ? "border-t" : ""}`}>
-              <Skeleton className="h-5 w-full" />
-            </div>
-          ))}
-        </Card>
-      ) : isError ? (
-        <div className="rounded-xl border border-dashed p-10 text-center space-y-3">
-          <p className="text-muted-foreground text-sm">{loadErrorMessage(error, "카드 목록을 불러올 수 없습니다.")}</p>
-          <Button variant="outline" size="sm" onClick={() => refetch()}>
-            다시 시도
-          </Button>
-        </div>
-      ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center">
-          <p className="text-muted-foreground text-sm">이 상태의 카드가 없습니다.</p>
-        </div>
-      ) : (
-        <>
-          <Card className="p-0 overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-admin-muted/40 hover:bg-admin-muted/40">
-                  <TableHead className="w-10">
-                    <Checkbox
-                      aria-label="활성화할 카드 모두 선택"
-                      checked={allSelected}
-                      disabled={selectable.length === 0}
-                      onCheckedChange={(checked) =>
-                        setSelected(checked ? new Set(selectable.map((c) => c.id)) : new Set())
-                      }
+        {isLoading ? (
+          <div>
+            {["s1", "s2", "s3", "s4", "s5"].map((key, i) => (
+              <div key={key} className={`px-5 py-4 ${i !== 0 ? "border-t" : ""}`}>
+                <Skeleton className="h-5 w-full" />
+              </div>
+            ))}
+          </div>
+        ) : isError ? (
+          <div role="alert" className="space-y-3 p-8 text-center">
+            <p className="text-muted-foreground text-sm">
+              {loadErrorMessage(error, "카드 목록을 불러올 수 없습니다.")}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              다시 시도
+            </Button>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="space-y-3 p-8 text-center">
+            <p className="text-muted-foreground text-sm">이 상태의 카드가 없습니다.</p>
+            {status && (
+              <Button variant="outline" size="sm" onClick={() => changeFilter(null)}>
+                전체 카드 보기
+              </Button>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="@container">
+              <Table className="@max-[48rem]:block">
+                <TableHeader className="@max-[48rem]:block">
+                  <TableRow className="bg-admin-muted/40 hover:bg-admin-muted/40 @max-[48rem]:block">
+                    <TableHead className="w-10 @max-[48rem]:flex @max-[48rem]:h-11 @max-[48rem]:w-full @max-[48rem]:items-center @max-[48rem]:gap-3 @max-[48rem]:px-4">
+                      <Checkbox
+                        aria-label="활성화할 카드 모두 선택"
+                        checked={allSelected}
+                        disabled={selectable.length === 0}
+                        onCheckedChange={(checked) =>
+                          setSelected(checked ? new Set(selectable.map((c) => c.id)) : new Set())
+                        }
+                      />
+                      <span className="hidden text-xs @max-[48rem]:inline">활성화할 카드 모두 선택</span>
+                    </TableHead>
+                    <TableHead className="font-semibold text-foreground @max-[48rem]:sr-only">본문</TableHead>
+                    <TableHead className="font-semibold text-foreground @max-[48rem]:sr-only">출처</TableHead>
+                    <TableHead className="font-semibold text-foreground @max-[48rem]:sr-only">상태</TableHead>
+                    <TableHead className="font-semibold text-foreground @max-[48rem]:sr-only">날짜 고정</TableHead>
+                    <TableHead className="w-24 @max-[48rem]:sr-only" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="@max-[48rem]:block">
+                  {items.map((card) => (
+                    <CardRow
+                      key={card.id}
+                      card={card}
+                      checked={selected.has(card.id)}
+                      onToggle={() => toggle(card.id)}
+                      pinEditing={pinEditing?.id === card.id ? pinEditing.value : null}
+                      onPinEdit={(value) => setPinEditing(value === null ? null : { id: card.id, value })}
+                      busy={busy}
+                      onPatch={(patch) => updateMutation.mutate({ id: card.id, patch })}
                     />
-                  </TableHead>
-                  <TableHead className="font-semibold text-foreground">본문</TableHead>
-                  <TableHead className="font-semibold text-foreground">출처</TableHead>
-                  <TableHead className="font-semibold text-foreground">상태</TableHead>
-                  <TableHead className="font-semibold text-foreground">날짜 고정</TableHead>
-                  <TableHead className="w-24" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.map((card) => (
-                  <CardRow
-                    key={card.id}
-                    card={card}
-                    checked={selected.has(card.id)}
-                    onToggle={() => toggle(card.id)}
-                    pinEditing={pinEditing?.id === card.id ? pinEditing.value : null}
-                    onPinEdit={(value) => setPinEditing(value === null ? null : { id: card.id, value })}
-                    busy={busy}
-                    onPatch={(patch) => updateMutation.mutate({ id: card.id, patch })}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </Card>
-
-          <nav aria-label="페이지" className="flex items-center justify-between text-sm text-muted-foreground">
-            <span>
-              총 {data?.total ?? 0}장 · {page} / {totalPages}쪽
-            </span>
-            <div className="flex gap-1.5">
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                이전
-              </Button>
-              <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-                다음
-              </Button>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
-          </nav>
-        </>
-      )}
+
+            <nav
+              aria-label="페이지"
+              className="flex items-center justify-between gap-2 border-t px-4 py-2 text-sm text-muted-foreground"
+            >
+              <span>
+                {page} / {totalPages}쪽
+              </span>
+              <div className="flex gap-1.5">
+                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                  이전
+                </Button>
+                <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                  다음
+                </Button>
+              </div>
+            </nav>
+          </>
+        )}
+      </section>
     </div>
   );
 }
@@ -219,9 +233,9 @@ export default function HoondokCardsPage() {
 function TodayPreview({ query }: { query: UseQueryResult<TodayCardResponse> }) {
   const card = query.data?.card;
   return (
-    <section aria-labelledby="today-card-heading" className="rounded-xl border bg-card p-4 space-y-2">
+    <section aria-labelledby="today-card-heading" className="space-y-2 rounded-lg border bg-card p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="today-card-heading" className="text-sm font-medium">
+        <h2 id="today-card-heading" className="text-base font-semibold">
           오늘 나가는 카드
         </h2>
         <span className="text-xs text-muted-foreground">{query.data?.date ?? kstTodayIso()}</span>
@@ -229,7 +243,12 @@ function TodayPreview({ query }: { query: UseQueryResult<TodayCardResponse> }) {
       {query.isLoading ? (
         <Skeleton className="h-12 w-full" />
       ) : query.isError ? (
-        <p className="text-sm text-muted-foreground">오늘 카드를 불러올 수 없습니다.</p>
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+          <p>오늘 카드를 불러올 수 없습니다.</p>
+          <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+            다시 시도
+          </Button>
+        </div>
       ) : !card ? (
         <p className="text-sm text-muted-foreground">활성 카드가 없어 오늘은 나갈 카드가 없어요.</p>
       ) : (
@@ -239,7 +258,7 @@ function TodayPreview({ query }: { query: UseQueryResult<TodayCardResponse> }) {
             href={cardSourceUrl(card)}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground max-md:min-h-11"
           >
             {card.source_label} · {card.work_title}
             <ExternalLink className="w-3 h-3" aria-hidden />
@@ -267,31 +286,38 @@ interface CardRowProps {
 function CardRow({ card, checked, onToggle, pinEditing, onPinEdit, busy, onPatch }: CardRowProps) {
   const isActive = card.status === "active";
   return (
-    <TableRow data-id={card.id} className="hover:bg-admin-muted/30 transition-colors align-top">
-      <TableCell>
+    <TableRow
+      data-id={card.id}
+      className="hover:bg-admin-muted/30 transition-colors align-top @max-[48rem]:grid @max-[48rem]:grid-cols-[auto_minmax(0,1fr)_auto] @max-[48rem]:items-center @max-[48rem]:gap-x-3 @max-[48rem]:gap-y-2 @max-[48rem]:p-4 @max-[48rem]:[&>td]:p-0"
+    >
+      <TableCell className="@max-[48rem]:col-start-1 @max-[48rem]:row-start-1">
         <Checkbox aria-label="활성화할 카드로 선택" checked={checked} disabled={isActive} onCheckedChange={onToggle} />
       </TableCell>
-      <TableCell className="min-w-[16rem] max-w-[28rem]">
-        <p className="text-sm leading-relaxed line-clamp-2 whitespace-normal">{card.text}</p>
+      <TableCell className="min-w-[16rem] max-w-[28rem] @max-[48rem]:col-span-2 @max-[48rem]:min-w-0 @max-[48rem]:max-w-none">
+        <p className="text-sm leading-relaxed line-clamp-2 whitespace-normal @max-[48rem]:line-clamp-none">
+          {card.text}
+        </p>
       </TableCell>
-      <TableCell className="text-sm text-muted-foreground min-w-[12rem] max-w-[18rem] whitespace-normal">
+      <TableCell className="text-sm text-muted-foreground min-w-[12rem] max-w-[18rem] whitespace-normal @max-[48rem]:col-span-2 @max-[48rem]:min-w-0">
         <a
           href={cardSourceUrl(card)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 hover:text-foreground"
+          className="inline-flex items-center gap-1 hover:text-foreground max-md:min-h-11"
         >
           {card.source_label}
           <ExternalLink className="w-3 h-3 shrink-0" aria-hidden />
         </a>
         <div className="text-xs">{card.work_title}</div>
       </TableCell>
-      <TableCell>
+      <TableCell className="@max-[48rem]:justify-self-end">
         <Badge className={STATUS_BADGE[card.status]}>{CARD_STATUS_LABEL[card.status]}</Badge>
       </TableCell>
-      <TableCell className="whitespace-nowrap">
+      <TableCell
+        className={`whitespace-nowrap ${pinEditing !== null ? "@max-[48rem]:col-span-3" : "@max-[48rem]:col-span-2"}`}
+      >
         {pinEditing !== null ? (
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Input
               type="date"
               aria-label="고정할 날짜"
@@ -311,7 +337,7 @@ function CardRow({ card, checked, onToggle, pinEditing, onPinEdit, busy, onPatch
           <div className="flex items-center gap-1">
             <button
               type="button"
-              className="text-sm font-medium hover:underline"
+              className="text-sm font-medium hover:underline @max-[48rem]:min-h-11"
               onClick={() => onPinEdit(card.pinned_on ?? "")}
             >
               {card.pinned_on}
@@ -339,7 +365,7 @@ function CardRow({ card, checked, onToggle, pinEditing, onPinEdit, busy, onPatch
           </Button>
         )}
       </TableCell>
-      <TableCell className="text-right whitespace-nowrap">
+      <TableCell className="text-right whitespace-nowrap @max-[48rem]:col-start-3">
         {isActive ? (
           <Button
             size="sm"

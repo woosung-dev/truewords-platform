@@ -1,6 +1,6 @@
 "use client";
 
-// SCR-PWA-002 홈 "정성 기간" 카드. 진행 중이면 N일차 · 날짜 기준 막대 · 시작일 · 남은 날(+ 나의 각오),
+// SCR-PWA-002 홈 "정성 기간" 카드. 진행 중이면 사진 머리 + N일차(+ 나의 각오) — 막대·남은 날은 홈에 두지 않는다,
 // 막 마친 기간(API-HD-009 last_ended)이 있고 닫지 않았으면 마무리 카드, 둘 다 아니면 시트로 보내는 CTA.
 // 읽은 날 수(`done_days`·`percent`)와 빠진 날 수(`missed_days`)는 화면에 쓰지 않는다 — 진행은 "N일차"로만 보인다 (DEC-PWA-023).
 // 마무리 카드도 함께한 날 수·날짜 범위를 쓰지 않는다 — 둘을 같이 두면 빼기로 빠진 날이 드러난다.
@@ -151,31 +151,42 @@ export function JeongseongCard() {
 
   return (
     <JeongseongSection>
-      <div className="card">
-        <div className="js-card__top">
-          <p className="js-card__title">
-            {period.duration_days}일 정성 · {period.topic}
-          </p>
-          <JeongseongDayBadge period={period} />
+      <div className="card js-card jsx">
+        <div className="jsx__photo" aria-hidden="true">
+          {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
+          <img src="/hoondok/photos/challenge-lake-dawn.webp" alt="" loading="lazy" decoding="async" />
+          <span className="jsx__shade" />
+          <svg className="jsx__candle" viewBox="0 0 56 56">
+            <circle className="a-halo" cx="28" cy="19" r="13" />
+            <path className="a-flame" d="M28 9c4.5 5 6 8 6 11a6 6 0 0 1-12 0c0-3 1.5-6 6-11Z" />
+            <rect className="a-candle" x="22" y="27" width="12" height="19" rx="2" />
+          </svg>
         </div>
-        {period.resolution && <JeongseongVow text={period.resolution} />}
-        <JeongseongProgress period={period} />
-        <div className="js-card__cta">
-          {isConfirming ? (
-            <>
-              <span className="js-card__ask">이 정성을 그만할까요?</span>
-              <HoondokButton variant="ghost" isSmall isLoading={abandon.isPending} onClick={() => abandon.mutate()}>
-                네, 그만할래요
+        <div className="jsx__bd">
+          <div className="js-card__top">
+            <p className="js-card__title">
+              {period.duration_days}일 정성 · {period.topic}
+            </p>
+            <JeongseongDayBadge period={period} />
+          </div>
+          {period.resolution && <JeongseongVow text={period.resolution} />}
+          <div className="js-card__cta">
+            {isConfirming ? (
+              <>
+                <span className="js-card__ask">이 정성을 그만할까요?</span>
+                <HoondokButton variant="ghost" isSmall isLoading={abandon.isPending} onClick={() => abandon.mutate()}>
+                  네, 그만할래요
+                </HoondokButton>
+                <HoondokButton variant="line" isSmall onClick={() => setIsConfirming(false)}>
+                  취소
+                </HoondokButton>
+              </>
+            ) : (
+              <HoondokButton variant="ghost" isSmall onClick={() => setIsConfirming(true)}>
+                그만하기
               </HoondokButton>
-              <HoondokButton variant="line" isSmall onClick={() => setIsConfirming(false)}>
-                취소
-              </HoondokButton>
-            </>
-          ) : (
-            <HoondokButton variant="ghost" isSmall onClick={() => setIsConfirming(true)}>
-              그만하기
-            </HoondokButton>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </JeongseongSection>

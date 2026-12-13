@@ -33,13 +33,13 @@
 make deploy-backend
 
 # 2. admin (편성 화면). 편성 화면이 이미 배포돼 있으면 생략한다.
-make deploy-admin WEB_URL=https://truewords.woosung.dev ADMIN_URL=https://truewords-admin.woosung.dev DEMO_ADMIN_EMAIL=<게이트 계정>
+make deploy-admin WEB_URL=https://hoondok.woosung.dev ADMIN_URL=https://hoondok-admin.woosung.dev DEMO_ADMIN_EMAIL=<게이트 계정>
 
 # 3. web — 훈독을 켜는 단계
-make deploy-web WEB_URL=https://truewords.woosung.dev ADMIN_URL=https://truewords-admin.woosung.dev HOONDOK_ENABLED=1
+make deploy-web WEB_URL=https://hoondok.woosung.dev ADMIN_URL=https://hoondok-admin.woosung.dev HOONDOK_ENABLED=1
 
 # 4. 즉시 검증
-make smoke-web WEB_URL=https://truewords.woosung.dev HOONDOK_ENABLED=1
+make smoke-web WEB_URL=https://hoondok.woosung.dev HOONDOK_ENABLED=1
 ```
 
 `deploy-web` 은 `--no-deps` 로 web 만 교체한다. `.env` 의 한 줄(다른 서비스 태그)이 바뀌면 compose 가 env_file 해시 변화로 backend 까지 재생성하는 함정이 있어(2026-09-06 실측) 프론트 배포는 항상 `--no-deps` 다.
@@ -124,8 +124,8 @@ make rollback-backend TAG=<구 sha>
 ### 층 1 — 라우트만 끄기 (대부분의 경우 이걸로 충분)
 
 ```bash
-make deploy-web WEB_URL=https://truewords.woosung.dev ADMIN_URL=https://truewords-admin.woosung.dev HOONDOK_ENABLED=0
-make smoke-web WEB_URL=https://truewords.woosung.dev HOONDOK_ENABLED=0
+make deploy-web WEB_URL=https://hoondok.woosung.dev ADMIN_URL=https://hoondok-admin.woosung.dev HOONDOK_ENABLED=0
+make smoke-web WEB_URL=https://hoondok.woosung.dev HOONDOK_ENABLED=0
 ```
 
 `/hoondok/*` 이 404 로 돌아간다. 이미 설치한 사람은 앱을 열면 오프라인 안내 또는 404 를 본다. 데이터는 그대로 남는다.
@@ -179,9 +179,9 @@ WARN 을 없애려면 Cloudflare 에 Cache Rule 하나를 건다 (Page Rules 는
 
 ```bash
 # sw (루트 SW·킬스위치)
-curl -sI https://truewords.woosung.dev/sw.js | grep -i 'cache-control\|cf-cache-status\|age'
+curl -sI https://hoondok.woosung.dev/sw.js | grep -i 'cache-control\|cf-cache-status\|age'
 # sw-retired (예전 /hoondok 등록용 은퇴 스크립트)
-curl -sI https://truewords.woosung.dev/hoondok/sw.js | grep -i 'cache-control\|cf-cache-status\|service-worker-allowed'
+curl -sI https://hoondok.woosung.dev/hoondok/sw.js | grep -i 'cache-control\|cf-cache-status\|service-worker-allowed'
 ```
 
 `cf-cache-status: HIT` 이고 `age` 가 크면 엣지가 붙들고 있는 것이므로 대시보드에서 해당 경로를 purge 한다. `smoke-web` 이 `sw` **FAIL**(SW_VERSION 불일치)을 내면 여기부터 본다.
@@ -296,12 +296,12 @@ from cryptography.hazmat.primitives import serialization
 v = Vapid(); v.generate_keys()
 print("HOONDOK_VAPID_PUBLIC_KEY=" + b64urlencode(v.public_key.public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)))
 print("HOONDOK_VAPID_PRIVATE_KEY=" + b64urlencode(v.private_key.private_numbers().private_value.to_bytes(32, "big")))
-print("HOONDOK_VAPID_SUBJECT=https://truewords.woosung.dev")
+print("HOONDOK_VAPID_SUBJECT=https://hoondok.woosung.dev")
 PY
 fi; grep -c "^HOONDOK_VAPID_" .env'   # 3 이어야 한다(값은 출력하지 않는다)
 # 1. backend 만 재생성
 ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env up -d --no-deps backend'
-curl -s https://truewords.woosung.dev/api/backend/hoondok/push/config   # {"enabled":true,"public_key":"..."}
+curl -s https://hoondok.woosung.dev/api/backend/hoondok/push/config   # {"enabled":true,"public_key":"..."}
 # 2. cron 등록 (15분 간격, infra/oracle-vm/README.md §정기 작업)
 #    */15 * * * *  /home/ubuntu/truewords/send-hoondok-push.sh >> /home/ubuntu/truewords-cron.log 2>&1
 # 3. 실기기에서 토글 ON → 즉시 발송으로 증거 확보
@@ -351,7 +351,7 @@ ssh truewords-oracle 'sudo mkdir -p /opt/truewords/tts-cache && sudo chown <위 
 scp infra/oracle-vm/docker-compose.yml truewords-oracle:~/truewords/docker-compose.yml
 # 4. backend 먼저 (alembic s4d5e6f7a8b9 hoondok_tts_usage 포함)
 make deploy-backend
-curl -s https://truewords.woosung.dev/api/backend/hoondok/tts/voices | jq '{enabled, limit_reached}'   # true, false
+curl -s https://hoondok.woosung.dev/api/backend/hoondok/tts/voices | jq '{enabled, limit_reached}'   # true, false
 #    enabled=false 인데 키를 넣었다면 캐시 디렉터리 권한이다 — backend 로그에 "캐시 디렉터리에 쓸 수 없어" 가 찍힌다. 1 을 다시 확인.
 # 5. web 나중 (목소리 시트·견본 mp3). backend 가 먼저 있어야 시트가 AI 목록을 받는다
 make deploy-web
@@ -372,7 +372,7 @@ ssh truewords-oracle 'sudo du -sh /opt/truewords/tts-cache; sudo find /opt/truew
 ```bash
 # 1. backend — alembic n8d9e0f1a2b3 (volume_sections · reading_positions · passage_marks · content_rights.chunk_count)
 make deploy-backend
-curl -s https://truewords.woosung.dev/api/backend/hoondok/library        # {"items":[],"works":[]} 이면 정상(아직 원장 0행)
+curl -s https://hoondok.woosung.dev/api/backend/hoondok/library        # {"items":[],"works":[]} 이면 정상(아직 원장 0행)
 # 2. admin — /hoondok/rights 시리즈 요약 + 일괄 승인 다이얼로그
 make deploy-admin
 # 3. 권리 원장 시드 — Qdrant volume 664 → 6시리즈 620행. 천성경·평화경·원리강론만 allowed + 검색·원문 + O1
@@ -381,15 +381,17 @@ ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec
 # 4. 장 목차 추출 — 수십 분. stdout 의 커버리지 표를 아래 실행 기록에 붙인다
 ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec -T backend \
   python scripts/extract_volume_sections.py --execute'
-# 5. 운영자: https://truewords-admin.woosung.dev/hoondok/rights → 시리즈 요약 → "일괄 승인" 으로 말씀선집 등 나머지 시리즈의 공개 범위·등급 결정
+# 5. 운영자: https://hoondok-admin.woosung.dev/hoondok/rights → 시리즈 요약 → "일괄 승인" 으로 말씀선집 등 나머지 시리즈의 공개 범위·등급 결정
 # 6. web — 서고 3계층·형광펜·북마크·이어 읽기 화면
 make deploy-web HOONDOK_ENABLED=1
 # 7. 확인
-make smoke-web WEB_URL=https://truewords.woosung.dev HOONDOK_ENABLED=1
-curl -s https://truewords.woosung.dev/api/backend/hoondok/library | python3 -c 'import sys,json; d=json.load(sys.stdin); print(len(d["works"]), "works")'   # 3 이상
+make smoke-web WEB_URL=https://hoondok.woosung.dev HOONDOK_ENABLED=1
+curl -s https://hoondok.woosung.dev/api/backend/hoondok/library | python3 -c 'import sys,json; d=json.load(sys.stdin); print(len(d["works"]), "works")'   # 3 이상
 ```
 
-- 3·4 는 cron 이 아니다. Qdrant 에 권이 추가될 때만 다시 돌린다. 시드 재실행은 운영자가 admin 에서 바꾼 `status`·`scope_*`·등급을 되돌리지 않는다(`--allow` 시리즈만 예외).
+- 3·4 는 cron 이 아니다. Qdrant 에 권이 추가되거나 추출 규칙(`section_rules.py`)이 바뀔 때 다시 돌린다.
+  2026-12-11 3단계 목차(천성경 절·평화경 소제목·원리강론 Ⅰ.)와 평화경 14번 말씀이 추가돼, 그 배포 뒤 4 를
+  `--volume "천성경.pdf"` · `--volume "평화경.txt"` · `--volume "원리강론.txt"` 로 한 번 다시 돌린다(먼저 `--dry-run`). 시드 재실행은 운영자가 admin 에서 바꾼 `status`·`scope_*`·등급을 되돌리지 않는다(`--allow` 시리즈만 예외).
 - 4 를 나눠 돌리려면 `--series father_anthology` 또는 `--volume "천성경.pdf"`. 장이 0건인 권은 화면이 "구간 N" 으로 폴백하므로 개통을 막지 않는다.
 - 로컬 리허설(운영 사본 Qdrant + 별도 Postgres) 결과: 시드 620행(pending 617 · allowed 3), 천성경 78 · 평화경 187 · 원리강론 65 · 통일사상요강 11 · 자서전 74 구간. 저작물 → 원문 → 목차 점프 → 형광펜·북마크 → 이어 읽기 복귀를 375/768/1280 에서 확인(2026-09-23).
 
@@ -461,7 +463,7 @@ WHERE u.deleted_at IS NULL
 | `BACKEND_TAG` | `aba5240` |
 | `WEB_TAG` | `aba5240` — main `4e15f8c` 보다 2커밋 뒤(#299·#300 미배포) |
 | `ADMIN_TAG` | `87db69a` |
-| `make smoke-web WEB_URL=https://truewords.woosung.dev HOONDOK_ENABLED=1` | **12건 OK** · `sw-cache` WARN 1건 |
+| `make smoke-web WEB_URL=https://hoondok.woosung.dev HOONDOK_ENABLED=1` | **12건 OK** · `sw-cache` WARN 1건 |
 | `make ops-check` | 8건 OK · `hoondok-today` **WARN** (앞으로 0일분) |
 | `/api/backend/hoondok/today` | `{"date":"2026-09-20","status":"none","reading":null}` |
 | `x-robots-tag` (`/hoondok`) | `noindex, nofollow` |
@@ -527,7 +529,7 @@ PR [#301](https://github.com/woosung-dev/truewords-platform/pull/301) 을 main `
 
 편성자가 `review_status` 를 `reviewed` 로 올렸으므로 "확인되지 않음" 배지는 뜨지 않는다. `authority_grade=R` 배지는 그대로 보인다 — 권리 확인 전이라는 표시는 유지된다.
 
-`make smoke-web WEB_URL=https://truewords.woosung.dev HOONDOK_ENABLED=1` 최종 실행(18:00): **12건 OK · `sw-cache` WARN 1**(위 §Cloudflare 캐시의 알려진 WARN).
+`make smoke-web WEB_URL=https://hoondok.woosung.dev HOONDOK_ENABLED=1` 최종 실행(18:00): **12건 OK · `sw-cache` WARN 1**(위 §Cloudflare 캐시의 알려진 WARN).
 
 **다음 WARN 시점**: 8일분이므로 2026-09-27 경 오늘·내일 편성이 끊긴다. 그 전에 채운다.
 
@@ -540,7 +542,7 @@ PR [#301](https://github.com/woosung-dev/truewords-platform/pull/301) 을 main `
 |---|---|
 | 배포 전 태그(롤백 대상) | web **`aba5240`** · backend `c066b02` · admin `c066b02` |
 | 배포 후 태그 | web **`a93a6c7`** · backend `c066b02`(무변경) · admin `c066b02`(무변경) |
-| 명령 | `make deploy-web WEB_URL=https://truewords.woosung.dev ADMIN_URL=https://truewords-admin.woosung.dev HOONDOK_ENABLED=1` |
+| 명령 | `make deploy-web WEB_URL=https://hoondok.woosung.dev ADMIN_URL=https://hoondok-admin.woosung.dev HOONDOK_ENABLED=1` |
 | alembic | `k5a6b7c8d9e0 (head)` — 2026-09-20 backend 배포에서 이미 적용. 이 배포는 DB 무변경 |
 | 컨테이너 | 6개 정상. web `Healthy`(46초), 나머지 재생성 없음 |
 | 이미지 GC | `truewords-web:8980e0c` 삭제, 122MB 회수, 디스크 37% |

@@ -67,7 +67,7 @@ class HeadingRule:
     """한 레벨의 헤딩 규칙.
 
     Attributes:
-        level: 1 편·장, 2 장·절·설교.
+        level: 1 편·장, 2 장·절·설교, 3 소제목·절·Ⅰ.
         pattern: ``num``(선택)·``title`` 그룹을 갖는 정규식.
         allow_page_suffix: True 면 꼬리 쪽 번호를 떼고 받아들인다(본문 헤딩에도
             쪽 번호가 붙는 원리강론·평화경). False 면 숫자로 끝나는 줄을 목차로 보고 버린다.
@@ -79,6 +79,10 @@ class HeadingRule:
     pattern: re.Pattern[str]
     allow_page_suffix: bool = False
     confirm_next: re.Pattern[str] | None = None
+    # 이 패턴과 맞는 줄은 헤딩이 아니다(본문 문장·출처 표기·날짜 줄 등)
+    reject: re.Pattern[str] | None = None
+    # True 면 번호가 직전 번호 + 1 일 때만 받는다(확인 줄이 없는 헤딩의 오검출 방지)
+    sequential_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -94,6 +98,23 @@ class SeriesRule:
     extras: dict[str, object] = field(default_factory=dict)
 
 
+_ROMAN = {"Ⅰ": 1, "Ⅱ": 2, "Ⅲ": 3, "Ⅳ": 4, "Ⅴ": 5, "Ⅵ": 6, "Ⅶ": 7, "Ⅷ": 8, "Ⅸ": 9, "Ⅹ": 10}
+
+
+def _number(raw: str) -> int:
+    """"12" · "Ⅳ" → 12 · 4."""
+    return int(raw) if raw.isdigit() else _ROMAN.get(raw, 0)
+
+
+# 평화경 소제목이 아닌 짧은 줄 — 출처 표기, 날짜·장소 줄, 문장 끝, 서명, 구분선, 번호 머리
+_PEACE_NOT_SUBTITLE = re.compile(
+    r"\(평화경\s*p\.|^(?:날\s*짜|장\s*소|행\s*사)\s*[:：]|[.?!。,\"”’)]$|(?:19|20)\d{2}\s*년|드림$"
+    r"|^[-─_=]{3,}$|^\d{1,2}\.\s|^제\s*\d+\s*편|^차\s*례$|^끝$|^(?:찾아보기|Index)$"
+    r"|^[가-힣](?:\s?[가-힣]){0,3}\s*[:：]"
+)
+# 소제목 다음 줄은 본문 문단이다 — 시 행처럼 짧은 줄이 이어지면 소제목이 아니다
+_BODY_PARAGRAPH = re.compile(r"^.{61,}")
+
 _DATE_TAIL = r"(?:\s*\((?P<y>\d{4})\.\s*(?P<m>\d{1,2})\.\s*(?P<d>\d{1,2})\)\s*)?"
 
 SERIES_RULES: dict[str, SeriesRule] = {
@@ -102,6 +123,8 @@ SERIES_RULES: dict[str, SeriesRule] = {
         headings=(
             HeadingRule(1, re.compile(r"^제\s*(?P<num>\d+)\s*편\s+(?P<title>.+)$")),
             HeadingRule(2, re.compile(r"^제\s*(?P<num>\d+)\s*장\s+(?P<title>.+)$")),
+            # 절: "1절 참부모는 누구인가". 앞머리 차례의 절 줄은 쪽 번호로 끝나 걸러진다.
+            HeadingRule(3, re.compile(r"^(?P<num>\d{1,2})\s*절\s+(?P<title>.+)$")),
         )
     ),
     # 평화경: 편 헤딩은 본문에서도 "제2편 … 200 차례" 꼴 쪽 머리글로만 나온다.
@@ -118,6 +141,22 @@ SERIES_RULES: dict[str, SeriesRule] = {
                 re.compile(r"^(?P<num>\d{1,2})\.\s+(?P<title>.+?)" + _DATE_TAIL + r"$"),
                 confirm_next=re.compile(r"^날\s*짜\s*[:：]"),
             ),
+            # 날짜 줄이 없는 말씀("14. 천국을 여는 문 참가정") — 바로 다음 번호일 때만 받는다
+            HeadingRule(
+                2,
+                re.compile(r"^(?P<num>\d{1,2})\.\s+(?P<title>[^.?!]{2,40})$"),
+                sequential_only=True,
+            ),
+            # 말씀 안 장("제1장 가정은 천국의 중심 모형", 14번 말씀)도 소제목 단계로 받는다
+            HeadingRule(3, re.compile(r"^제\s*(?P<num>\d+)\s*장\s+(?P<title>.+)$")),
+            # 소제목: 번호 없는 짧은 줄 + 다음 줄이 본문 문단. 본문 문단은 출처 "(평화경 p. …)" 로 끝나고,
+            # 날짜·장소 줄·서명·책 끝 발행 정보는 따로 거른다.
+            HeadingRule(
+                3,
+                re.compile(r"^(?P<title>.{3,60})$"),
+                confirm_next=_BODY_PARAGRAPH,
+                reject=_PEACE_NOT_SUBTITLE,
+            ),
         ),
         body_start_level=2,
     ),
@@ -132,6 +171,12 @@ SERIES_RULES: dict[str, SeriesRule] = {
             HeadingRule(
                 2,
                 re.compile(r"^제\s*(?P<num>\d+)\s*절\s*(?P<title>.*)$"),
+                allow_page_suffix=True,
+            ),
+            # 절 아래(절이 없으면 장 아래) "Ⅰ. 하나님의 이성성상" — 쪽 번호가 붙기도 한다
+            HeadingRule(
+                3,
+                re.compile(r"^(?P<num>[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+)\s*\.\s*(?P<title>.+)$"),
                 allow_page_suffix=True,
             ),
         ),
@@ -189,6 +234,8 @@ def _match_rule(
     matched = heading.pattern.match(line)
     if matched is None:
         return None
+    if heading.reject is not None and heading.reject.search(line):
+        return None
     groups = matched.groupdict()
     title = groups.get("title") or ""
     spoken_on: str | None = None
@@ -205,7 +252,7 @@ def _match_rule(
     title = clean_title(title)
     if not title:
         return None
-    number = int(groups["num"]) if groups.get("num") else None
+    number = _number(groups["num"]) if groups.get("num") else None
     return number, title, spoken_on
 
 
@@ -254,7 +301,10 @@ def _extract_by_headings(chunks: list[Chunk], rule: SeriesRule) -> list[Section]
                 if parsed is None:
                     continue
                 number, title, spoken_on = parsed
-                if not _accepts(number, title, last_number[heading.level], last_title[heading.level]):
+                last = last_number[heading.level]
+                if heading.sequential_only and number != last + 1:
+                    continue
+                if not _accepts(number, title, last, last_title[heading.level]):
                     break
                 last_number[heading.level] = number or 0
                 last_title[heading.level] = title

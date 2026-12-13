@@ -51,6 +51,16 @@ export const markIcons = {
   subscript: SubscriptIcon,
 };
 
+const markLabels: Record<Mark, string> = {
+  bold: "굵게",
+  italic: "기울임",
+  underline: "밑줄",
+  strike: "취소선",
+  code: "인라인 코드",
+  superscript: "위 첨자",
+  subscript: "아래 첨자",
+};
+
 export const MARK_SHORTCUT_KEYS: Record<Mark, string> = {
   bold: "mod+b",
   italic: "mod+i",
@@ -109,7 +119,7 @@ export function shouldShowButton(props: { editor: Editor | null; type: Mark; hid
  * Gets the formatted mark name
  */
 export function getFormattedMarkName(type: Mark): string {
-  return type.charAt(0).toUpperCase() + type.slice(1);
+  return markLabels[type];
 }
 
 /**

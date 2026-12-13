@@ -93,7 +93,7 @@
 
 - 편성 주체는 운영자 1명, N일분 수기 입력(결정 5). Phase 1 은 시드 스크립트로만 채운다. **2026-09-19 확정(Phase 3 A):** 편성자가 비개발자라 운영 입력 수단은 `apps/admin` 편성 화면 + [API-HD-006~008](../api/hoondok-api.md)(`/admin/hoondok/daily-readings`)이다. CSV 안은 폐기, 시드는 로컬·E2E 한정. 삭제 대신 `review_status=withdrawn` 으로 철회한다. **2026-12-02:** 관리자 편성 화면과 API-HD-006~008·012를 제거했다. 운영 입력 수단은 없고, 테이블은 `/read`·연속일 skip·푸시 대상이 대체될 때까지 읽기 전용으로 남는다 `[확인 필요]`.
 - `featured_malssum.json` 20건은 로컬·E2E 시드에만 쓰고 `review_status=unverified`, `source_note` 에 시드 출처를 남긴다(결정 6).
-- 화면 표시: `speaker · work_title · edition · authority_grade` 가 출처 줄, `review_status` 는 `unverified` 일 때 "확인되지 않음" 배지(`badge--dashed`).
+- 화면 표시: `speaker · work_title · edition · authority_grade` 가 출처 줄, `review_status` 는 사용자 웹에 배지로 그리지 않는다(2026-12-13, 미확인 상태 배지 제거). 관리자 화면은 별도.
 
 ---
 
@@ -158,6 +158,8 @@
 | 2026-09-29 | 형광펜을 단락 단위에서 구절(글자 범위) 단위로 옮긴다 — `passage_highlights` 신설(ENT-HD-021, alembic `v7a8b9c0d1e2`). `passage_marks` 는 북마크만 쓰고 예전 `highlight` 행은 옮기거나 지우지 않는다 | 확정 · API-HD-053 |
 | 2026-11-04 | 모임 5테이블 drop(ENT-HD-013~017, alembic `zb2c3d4e5f6a`). 공식 정성도 모임 상세에만 보였으므로 함께 지운다 | 확정 · DEC-PWA-027 |
 | 2026-11-13 | 로그인 수단 분리 — `user_identities`(ENT-HD-022) 신설, `users.password_hash` nullable, `email_verified_at`·`email_verified_by`·`session_version` 추가(alembic `f7a8b9c0d1e2`). 계정 키는 `(issuer, subject_scope, subject)`, 이메일은 키가 아니다 | 확정 · DEC-PWA-028 |
+| 2026-12-11 | ENT-HD-010 `level` 3 추가(절·소제목·Ⅰ.). 컬럼·제약 변경 없음(int + 앱 검증). 평화경 날짜 없는 말씀("14. 천국을 여는 문 참가정") 추출 | 확정 |
+| 2026-12-12 | 공지 게시판 — `hoondok_notice_categories`(ENT-HD-023)·`hoondok_notices`(ENT-HD-024) 신설(alembic `zh8c9d0e1f2a`). 분류는 관리자가 만든다 | 확정 · API-HD-078~082 |
 
 ---
 
@@ -206,13 +208,16 @@
 
 ## ENT-HD-010 `volume_sections` — 권 안의 장 목차 (PLAN-HD-007)
 
-`volume`(Qdrant payload 원문 그대로) · `position`(권 안의 표시 순서) · `level`(1 편·장, 2 장·절·설교) ·
+`volume`(Qdrant payload 원문 그대로) · `position`(권 안의 표시 순서) · `level`(1 편·장, 2 장·절·설교, 3 절·소제목·Ⅰ.) ·
 `title` · `start_chunk_index` · `end_chunk_index` · `spoken_on` · `place` · `origin` 을 갖고
 `(volume, position)`이 unique다. 본문 자체는 Qdrant에만 있고 여기에는 **경계만** 둔다.
 `level`·`origin`은 PostgreSQL ENUM이 아니라 int/varchar + 앱 Literal 검증이다.
 `origin`은 `auto`(본문 규칙 추출)와 `manual`(운영자 수기)이며, 추출 스크립트는 권 단위로
 `auto` 행만 전량 교체하고 `manual` 행은 보존한다(`LibraryRepository.replace_auto_sections`).
 장을 수기로 입력하지 않으며 미검출 구간은 행을 만들지 않고 웹이 "구간 N"으로 폴백한다.
+3단계(2026-12-11)는 천성경 "N절", 평화경 말씀 안 소제목(번호 없는 짧은 줄 + 다음 줄이 본문)·"제N장",
+원리강론 "Ⅰ." 줄이다. 웹 목차의 칸(읽음 표시·분량)은 가장 깊은 단계이고, 구간은 칸 경계에서 나뉜다.
+추출 규칙이 바뀌면 `position` 이 다시 매겨지므로 예전에 공유된 `?section=N` 주소는 다른 칸을 연다.
 
 ## ENT-HD-011 `reading_positions` — 이어 읽기 위치 (PLAN-HD-007)
 
@@ -238,7 +243,7 @@
 `id` · `user_id` FK · `volume`(≤512) · `chunk_id`(≤128, 시작 단락의 Qdrant point id, FK 아님) ·
 `start_chunk_index` · `start_offset` · `end_chunk_index` · `end_offset` · `quote`(text, 필수) · `color`(1~3, 앱 검증) ·
 `note`(text, nullable) · 생성·갱신 시각. index `user_id` · `(user_id, volume)`.
-오프셋은 원문 뷰 청크 `display_text`의 글자 위치이며 끝은 배타다. 한 구절은 같은 페이지(20청크) 안에서만 여러 단락에 걸친다.
+오프셋은 원문 뷰 청크 `display_text`의 글자 위치이며 끝은 배타다. 한 구절은 한 구간 안에서만 여러 단락에 걸친다 — 구간 경계는 목차에 따라 달라 API는 길이(한 화면이 넘을 수 없는 4청크 이하 — 구간 3청크 + 칸 끝에 붙는 다음 청크 1)만 검사한다.
 한 단락에 여러 형광펜을 둘 수 있어 unique가 없다. `quote`는 고른 글 그대로이며 목록 표시와 오프셋이 어긋날 때 다시 고정하는 데 쓴다.
 남의 형광펜은 조회·수정·삭제 조건에서 `user_id`로 걸러진다. 계정 삭제 시 함께 지운다.
 additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
@@ -259,3 +264,11 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-020 `card_receipts` — 나의 책갈피 (PLAN-HD-012)
 
 `id` · `user_id` FK · `card_id` FK · `received_on`(KST) · `shared_at`(nullable, 처음 건넨 시각). unique `(user_id, card_id)` · index `user_id`·`card_id`. 열람 수·받은 사람 정보는 저장하지 않는다. 계정 삭제 시 함께 지운다. 두 테이블 모두 additive-only migration `t5e6f7a8b9c0`(down `s4d5e6f7a8b9`).
+
+## ENT-HD-023 `hoondok_notice_categories` — 공지 분류 (API-HD-080)
+
+`id` · `name`(≤20, unique) · `position`(작은 값이 앞) · `created_at`. 관리자가 만든다. 사용자 화면에는 게시 글이 있는 분류만 탭으로 나온다.
+
+## ENT-HD-024 `hoondok_notices` — 공지 글 (API-HD-078~082)
+
+`id` · `category_id`(nullable FK, `ON DELETE SET NULL`, index) · `title`(≤120) · `body`(text, 빈 줄로 문단을 나눈 일반 글) · `status`(`draft`·`published`, varchar) · `pinned` · `published_at`(처음 게시 시각) · `created_at` · `updated_at`. index `(status, published_at)`. 사용자 데이터가 없어 계정 삭제와 무관하다. 두 테이블 모두 additive-only migration `zh8c9d0e1f2a`(down `zg7b8c9d0e1f`).

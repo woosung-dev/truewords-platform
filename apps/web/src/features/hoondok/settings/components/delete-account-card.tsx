@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { isUnauthorized, onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { useDeleteMe } from "@/features/identity/use-delete-me";
+import type { useDeleteMe } from "@/features/identity/use-delete-me";
 
 // 내 데이터 삭제 2단계 (API-HD-011, PLAN-HD-002 §9 계정 삭제 결정).
 // 1단계 = 평범한 설정 행, 2단계 = 인라인 확인 카드. 되돌릴 수 없으므로 한 번의 탭으로는 지워지지 않는다.
@@ -15,10 +15,14 @@ const SETTINGS_PATH = "/settings";
 const CONFIRM_TEXT = "정말 지울까요? 훈독 기록·정성·계정 정보를 모두 지워요. 되돌릴 수 없어요";
 const FAILURE_TEXT = "지우지 못했어요. 잠시 뒤 다시 시도해 주세요";
 
-export function DeleteAccountCard() {
+type DeleteAccountCardProps = {
+  /** 화면이 들고 있는 삭제 상태. 지우면 계정 카드가 사라지므로 성공 안내("기록을 모두 지웠어요")는 화면이 그린다 */
+  deleteMe: ReturnType<typeof useDeleteMe>;
+};
+
+export function DeleteAccountCard({ deleteMe }: DeleteAccountCardProps) {
   const { user, isLoading } = useCurrentUser();
   const router = useRouter();
-  const deleteMe = useDeleteMe();
   const [isConfirming, setIsConfirming] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -68,8 +72,8 @@ export function DeleteAccountCard() {
 
   function handleDelete() {
     deleteMe.mutate(undefined, {
-      // 캐시·localStorage 정리는 훅이 끝냈다. 화면 이동만 여기서 한다.
-      onSuccess: () => router.replace("/"),
+      // 캐시·localStorage 정리는 훅이 끝냈다. 이 화면이 그대로 비로그인 상태가 되고 맨 위 카드가 결과를 알린다.
+      onSuccess: () => setIsConfirming(false),
       // 쿠키가 이미 만료됐으면 지울 자격부터 다시 받아야 한다.
       onError: (error) => {
         if (isUnauthorized(error)) router.push(onboardingHref(SETTINGS_PATH));

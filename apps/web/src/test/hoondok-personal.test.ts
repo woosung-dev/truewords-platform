@@ -42,6 +42,7 @@ function card(n: number, topic: string | null, workTitle = "천성경"): CardPub
     work_title: workTitle,
     source_label: `${workTitle} ${n}`,
     topic,
+    can_read_full_text: true,
   };
 }
 

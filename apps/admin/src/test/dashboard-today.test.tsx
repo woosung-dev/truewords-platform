@@ -27,7 +27,7 @@ function stats(overrides: Partial<HoondokTodayStats> = {}): HoondokTodayStats {
     week: DAYS.map((date, i) => ({ date, ai_daily: i < 2 ? "ready" : "empty", card: i === 1 ? "pinned" : "rotation" })),
     queue: {
       ai_daily_failed: 1,
-      ai_daily_unpublished: 0,
+      ai_daily_empty_days: 5,
       questions_pending: 3,
       summaries_in_review: 0,
       rights_pending: 0,
@@ -60,15 +60,16 @@ describe("오늘 운영", () => {
     renderPage();
     expect(await screen.findByText("참사랑의 길")).toBeInTheDocument();
     expect(fetchAPI).toHaveBeenCalledWith("/admin/hoondok/stats/today");
-    expect(screen.getByText("공개 중")).toBeInTheDocument();
+    expect(screen.getByText("편성됨")).toBeInTheDocument();
     expect(screen.getByText("순환 카드")).toBeInTheDocument();
-    expect(screen.getByText("오늘 40개 기기에 보냄 · 알림 켠 사용자 55명")).toBeInTheDocument();
+    expect(screen.getByText("오늘 40개 기기에 보냄")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "오늘 훈독 지표" })).getByText("55명")).toBeInTheDocument();
     expect(screen.getByText("어제보다 +3")).toBeInTheDocument();
     expect(screen.getByText("어제와 같음")).toBeInTheDocument();
     expect(screen.getByText("7일 2 · 21일 3 · 40일 1")).toBeInTheDocument();
-    // 빈 날은 만들기 화면으로 바로 보낸다
-    const fill = screen.getByRole("link", { name: "12/5 (토) AI 훈독 만들기" });
-    expect(fill).toHaveAttribute("href", "/hoondok/ai-daily/new");
+    // 같은 달의 다른 빈 날을 실수로 편성하지 않도록 선택한 날짜까지 전달한다.
+    const fill = screen.getByRole("link", { name: "12/5 (토) AI 훈독 편성하기" });
+    expect(fill).toHaveAttribute("href", "/hoondok/ai-daily?date=2026-12-05");
   });
 
   it("오늘 글이 없거나 권리가 빠지면 경고로 알린다", async () => {
@@ -83,7 +84,10 @@ describe("오늘 운영", () => {
     );
     renderPage();
     expect(await screen.findByText("오늘 글 없음")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "AI 훈독 만들기" })).toHaveAttribute("href", "/hoondok/ai-daily/new");
+    expect(screen.getByRole("link", { name: "AI 훈독 편성하기" })).toHaveAttribute(
+      "href",
+      "/hoondok/ai-daily?date=2026-12-03",
+    );
     expect(screen.getByText("활성 카드 없음")).toBeInTheDocument();
     expect(screen.getByText("실패 4")).toBeInTheDocument();
   });
@@ -95,8 +99,9 @@ describe("오늘 운영", () => {
     const queue = within(screen.getByText("처리 대기").closest("section") as HTMLElement);
     expect(queue.getByRole("link", { name: /AI 훈독 생성 실패/ })).toHaveAttribute("href", "/hoondok/ai-daily");
     expect(queue.getByRole("link", { name: /추천 질문 검수 대기/ })).toHaveAttribute("href", "/hoondok/questions");
+    expect(queue.getByRole("link", { name: /AI 훈독 7일 중 편성 빈 날/ })).toHaveAttribute("href", "/hoondok/ai-daily");
     expect(queue.queryByText("훈독 권리 확인 대기")).not.toBeInTheDocument();
-    await userEvent.setup().click(queue.getByRole("button", { name: "0건 항목 4개 보기" }));
+    await userEvent.setup().click(queue.getByRole("button", { name: "0건 항목 3개 보기" }));
     expect(queue.getByText("훈독 권리 확인 대기")).toBeInTheDocument();
   });
 
@@ -104,10 +109,28 @@ describe("오늘 운영", () => {
     fetchAPI.mockRejectedValue(new Error("503"));
     renderPage();
     expect(await screen.findByText("오늘 운영 현황을 불러오지 못했습니다.")).toBeInTheDocument();
+    expect(screen.queryByText("처리할 일이 없습니다.")).not.toBeInTheDocument();
     fetchAPI.mockResolvedValue(stats());
     await userEvent.setup().click(screen.getByRole("button", { name: "다시 시도" }));
     expect(await screen.findByText("참사랑의 길")).toBeInTheDocument();
     expect(screen.queryByText("오늘 운영 현황을 불러오지 못했습니다.")).not.toBeInTheDocument();
+  });
+
+  it("처리 대기 전부가 0건일 때 빈 상태를 보여 준다", async () => {
+    fetchAPI.mockResolvedValue(
+      stats({
+        queue: {
+          ai_daily_failed: 0,
+          ai_daily_empty_days: 0,
+          questions_pending: 0,
+          summaries_in_review: 0,
+          rights_pending: 0,
+          ingest_failed: 0,
+        },
+      }),
+    );
+    renderPage();
+    expect(await screen.findByText("처리할 일이 없습니다.")).toBeInTheDocument();
   });
 
   it("재조회 실패는 이전 값을 유지하며 최신 정보가 아님을 알린다", async () => {

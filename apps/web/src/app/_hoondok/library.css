@@ -107,6 +107,175 @@
   .shelf__item .badge {
     grid-area: b;
   }
+  /* ---------- 말씀 서고 첫 화면(.lib): 하늘에 걸친 검색 알약 · 요약 입구 · 책장 선반 ---------- */
+  .lib .search-field {
+    position: relative;
+    z-index: 2;
+    min-height: 56px;
+    margin-top: -30px;
+    padding: 0 22px;
+    border-radius: var(--r-full);
+    background: var(--surface);
+    color: var(--ink-2);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent),
+      0 16px 30px -16px color-mix(in srgb, var(--book-2) 70%, transparent);
+  }
+  .lib .sum-entry {
+    margin-top: 16px;
+    padding: 14px 18px 14px 14px;
+    background: linear-gradient(120deg, var(--surface) 50%, var(--accent-soft));
+    box-shadow: 0 10px 22px -18px color-mix(in srgb, var(--book-2) 70%, transparent);
+  }
+  .sumx-art {
+    flex: none;
+    display: block;
+    width: 72px;
+    height: 64px;
+  }
+  .s-card {
+    fill: var(--surface);
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .s-card--b {
+    fill: var(--card-paper);
+  }
+  .s-sky {
+    fill: var(--sky-day-2);
+  }
+  .s-sun {
+    fill: var(--gold-2);
+  }
+  .s-hill {
+    fill: var(--book-1);
+  }
+  .s-ln {
+    fill: none;
+    stroke: var(--shelf);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+  .lib .shelf--works {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .lib .shelf--works .shelf__item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-height: 0;
+    padding: 0 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--surface);
+    overflow: hidden;
+    box-shadow: 0 12px 24px -18px color-mix(in srgb, var(--book-2) 70%, transparent);
+  }
+  .lib .shelf--works .shelf__item > b,
+  .lib .shelf--works .shelf__item > span:not(.cover) {
+    margin-inline: 12px;
+  }
+  .lib .shelf--works .shelf__item > b {
+    margin-top: 8px;
+  }
+  .cover {
+    align-self: stretch;
+    display: grid;
+    place-items: end center;
+    padding: 16px 10px 0;
+    background: linear-gradient(var(--shelf-wall), var(--card-paper));
+    border-bottom: 7px solid var(--shelf);
+    box-shadow: inset 0 -1px 0 var(--shelf-2);
+  }
+  .cover__book {
+    position: relative;
+    display: block;
+    width: min(100%, 104px);
+    aspect-ratio: 3 / 4;
+    border-radius: 2px 5px 5px 2px;
+    overflow: hidden;
+    box-shadow:
+      3px 0 0 0 var(--pages),
+      4px 0 0 0 var(--pages-line),
+      8px 8px 14px -8px var(--shade-67);
+    transform-origin: 50% 100%;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .cover__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .cover--1 .cover__bg {
+    fill: var(--book-2);
+  }
+  .cover--2 .cover__bg {
+    fill: var(--book-1);
+  }
+  .cover--3 .cover__bg {
+    fill: var(--book-3);
+  }
+  .cover__spine {
+    fill: color-mix(in srgb, var(--shade-100) 22%, transparent);
+  }
+  .cover__frame {
+    fill: none;
+    stroke: var(--gold-2);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.8;
+  }
+  .cover__emblem {
+    position: absolute;
+    left: 21%;
+    top: 10%;
+    width: 68%;
+    fill: none;
+    stroke: var(--gold-2);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .cover__t {
+    position: absolute;
+    left: 18%;
+    right: 8%;
+    bottom: 11%;
+    text-align: center;
+    color: var(--gold-2);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+  @media (hover: hover) {
+    .lib .shelf__item:hover .cover__book {
+      transform: translateY(-4px) rotate(-1.5deg);
+    }
+  }
+  @media (min-width: 768px) {
+    .lib .shelf--works {
+      grid-template-columns: repeat(3, minmax(0, 220px));
+      gap: 16px;
+    }
+    .cover {
+      padding-top: 22px;
+    }
+    .cover__book {
+      width: 118px;
+    }
+    .cover__t {
+      font-size: var(--fs-sm);
+    }
+  }
   a.resume:active,
   a.shelf__item:active {
     background: var(--surface-2);
@@ -403,6 +572,54 @@
     color: var(--accent-strong);
     font-weight: 600;
   }
+  /* 목차 칸 : 상태 동그라미 · 제목 · 어림 분량. 장이 없는 편도 칸이면 같은 줄 모양이다 */
+  .toc__item:has(.toc__st, .toc__min) {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .toc__item[data-level="2"] {
+    padding-left: 20px;
+  }
+  .toc__item[data-level="3"] {
+    padding-left: 32px;
+    font-size: var(--fs-sm);
+  }
+  .toc__tt {
+    flex: 1;
+    min-width: 0;
+  }
+  .toc__min {
+    flex: none;
+    padding-top: 2px;
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .toc__st {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    border: 1.5px solid var(--line-2);
+    border-radius: 50%;
+  }
+  .toc__st svg {
+    width: 12px;
+    height: 12px;
+  }
+  .toc__st[data-st="part"] {
+    border-color: var(--ok);
+    background: conic-gradient(var(--ok) 0 50%, transparent 50% 100%);
+  }
+  .toc__st[data-st="read"] {
+    display: grid;
+    place-items: center;
+    border-color: var(--ok);
+    background: var(--ok);
+    color: var(--surface);
+  }
 
   /* ---------- lg: 1024px 이상 — 리더 바가 본문 상단 툴바로 올라온다 ---------- */
   @media (min-width: 1024px) {
@@ -511,6 +728,12 @@
     gap: 4px 10px;
     margin-top: 6px;
   }
+  /* 지금 장을 품는 편 제목 — 목차 속 자리 */
+  .masthead__up {
+    flex-basis: 100%;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
   .masthead__nm {
     font-size: var(--fs-lg);
     font-weight: 700;
@@ -520,6 +743,35 @@
     font-size: var(--fs-xs);
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
+  }
+  /* 칸을 나눈 구간 수만큼 짧은 막대 — 지금 구간은 주색, 지난 구간은 옅게 */
+  .wd-parts {
+    display: flex;
+    flex-basis: 100%;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .wd-parts i {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .wd-parts i[data-read] {
+    background: color-mix(in srgb, var(--accent) 35%, var(--line));
+  }
+  .wd-parts i[data-on] {
+    background: var(--accent);
+  }
+
+  /* 장·절 제목 줄 — 원문 그대로의 글자를 제목처럼 보인다(글자를 바꾸면 형광펜 오프셋이 어긋난다) */
+  .verse__para--h {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  /* 다음 칸 첫 청크에서 가져온 앞 칸 꼬리 — 앞 단락에 바로 잇는다 */
+  .verse--tail {
+    margin-top: 0;
   }
 
   /* 단락 : 번호가 조작 대상이다. 본문 전체를 버튼으로 만들면 긴 인용문이 버튼 이름이 된다(DES §2.2) */
@@ -1392,7 +1644,7 @@
     z-index: 15;
     margin: 0 calc(var(--gutter) * -1);
     padding: 0 var(--gutter) 12px;
-    background: var(--paper);
+    background: var(--quiet);
     transition:
       transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
       box-shadow 0.2s ease;
@@ -1645,6 +1897,34 @@
     font-weight: 600;
     color: var(--ok-strong);
     white-space: nowrap;
+  }
+  /* 그날 첫 기록 전 : 한 번 누르는 기록 칸을 다음 구간 위에 크게 둔다 */
+  .wd-done--first {
+    margin: 0 0 10px;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .wd-done--first .wd-done__main {
+    min-height: 64px;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+  }
+  .wd-done--first .wd-ring {
+    width: 32px;
+    height: 32px;
+    border-color: var(--accent);
+  }
+  /* 칸을 다 읽은 구간 끝 제목 앞의 작은 체크 */
+  .wd-fin {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    color: var(--surface);
+    vertical-align: -3px;
   }
   .wd-end__note {
     display: block;

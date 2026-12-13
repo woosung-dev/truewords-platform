@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
+import type { AiDailyImportCheck } from "@truewords/api-client-ts/types";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -72,7 +73,7 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
   const content = mode === "file" ? (file?.text ?? "") : raw;
   const check = useMutation({
     // 파일은 엄격(내용 전체가 정해진 키의 JSON 객체 하나), 붙여넣기는 앞뒤 설명·코드펜스를 허용한다
-    mutationFn: () => aiDailyAPI.checkExternal({ slug, from, to, raw: content, strict: mode === "file" }),
+    mutationFn: (input: AiDailyImportCheck) => aiDailyAPI.checkExternal(input),
     onSuccess: (result) => {
       setReview(result);
       setForm(result.draft);
@@ -131,14 +132,13 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
           </Button>
         </div>
         <p className="text-sm text-muted-foreground">
-          아직 등록되지 않았어요. 원문과 대조해 고친 뒤 등록을 눌러야 저장돼요. 공개 날짜는 등록 뒤 상세 화면에서
-          정해요.
+          아직 등록되지 않았어요. 원문과 대조해 고친 뒤 등록을 눌러야 저장돼요. 나갈 날짜는 등록 뒤 편성표에서 정해요.
         </p>
         {/* 불러올 때 계산한 결과다. 오늘의 문장을 고치면 등록할 때 서버가 다시 확인한다 */}
         {!review.quote_ok && form.key_sentence === review.draft.key_sentence && (
           <p role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-4 text-sm">
             오늘의 문장이 원문 말씀과 글자 그대로 맞지 않아요. 원문에서 그대로 옮겨 고쳐 주세요. 맞지 않으면 등록은
-            되지만 공개할 수 없어요.
+            되지만 편성할 수 없어요.
           </p>
         )}
         <SourcePanel from={review.paragraph_from} to={review.paragraph_to} paragraphs={review.source_paragraphs} />
@@ -285,7 +285,10 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
           </div>
         )}
       </div>
-      <Button disabled={!content.trim() || !prompt.isSuccess || check.isPending} onClick={() => check.mutate()}>
+      <Button
+        disabled={!content.trim() || !prompt.isSuccess || check.isPending}
+        onClick={() => check.mutate({ slug, from, to, raw: content, strict: mode === "file" })}
+      >
         {check.isPending ? "불러오는 중…" : "불러오기"}
       </Button>
       {check.isError && (

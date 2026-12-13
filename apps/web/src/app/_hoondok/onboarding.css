@@ -39,7 +39,7 @@
     position: sticky;
     top: 0;
     z-index: 20;
-    background: var(--paper);
+    background: var(--quiet);
     display: grid;
     grid-template-columns: 44px 1fr auto;
     align-items: center;
@@ -671,7 +671,7 @@
     .onb-bar {
       margin: 24px 0 0;
       padding: 16px 0 28px;
-      background: var(--paper);
+      background: var(--quiet);
     }
     /* PC 버튼 폭 체계 하나: 막대·카드 속 행동 모두 내용 폭, 최소 220. 막대는 오른쪽, 카드는 왼쪽 정렬 */
     .onb-bar > .btn {
