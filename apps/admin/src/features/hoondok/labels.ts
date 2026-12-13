@@ -28,4 +28,6 @@ export const SERIES_TITLE: Record<string, string> = {
   tongil_thought: "통일사상요강",
   chambumo_autobiography: "평화를 사랑하는 세계인으로",
   commemorative_2020: "2020 기념문집",
+  chambumo_gyeong: "참부모경",
+  changjo_wonri: "창조원리",
 };

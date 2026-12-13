@@ -4,6 +4,10 @@
 실데이터 커버리지는 `scripts/extract_volume_sections.py --dry-run` 이 따로 낸다.
 """
 
+import gzip
+import json
+from pathlib import Path
+
 import pytest
 
 from app.modules.hoondok.reading.section_rules import (
@@ -15,6 +19,18 @@ from app.modules.hoondok.reading.section_rules import (
 
 def _levels(sections: list[dict], level: int) -> list[str]:
     return [str(item["title"]) for item in sections if item["level"] == level]
+
+
+_FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _skeleton(name: str) -> list[tuple[int, str]]:
+    """운영과 같은 python-docx 추출 + recursive 700/150 청크(참부모경 3,569 · 창조원리 78)의 골격.
+
+    60자 넘는 본문 줄은 앞 12자만 남기고 줄였다 — 헤딩 후보는 모두 60자 이하라 추출 결과는 원본 청크와 같다.
+    """
+    rows = json.loads(gzip.decompress((_FIXTURES / name).read_bytes()))
+    return [(int(index), str(text)) for index, text in rows]
 
 
 # --- 공통 헬퍼 -------------------------------------------------------------
@@ -355,6 +371,82 @@ def test_commemorative_without_toc_or_matches_falls_back_to_nothing():
     assert extract_sections("commemorative_2020", chunks) == []
 
 
+# --- 참부모경 (차례 목록형) ---------------------------------------------------
+
+
+def test_chambumo_gyeong_real_chunks_follow_the_toc():
+    chunks = _skeleton("hoondok_chambumo_gyeong_skeleton.json.gz")
+    assert len(chunks) == 3569
+    sections = extract_sections("chambumo_gyeong", chunks)
+    pyeon, jang, jeol = (_levels(sections, level) for level in (1, 2, 3))
+    # 머리말 + 13편 + 참부모님 주요 섭리 실록 · 차례의 장 45 · 절 184 를 모두 찾는다
+    assert (len(pyeon), len(jang), len(jeol)) == (15, 45, 184)
+    assert pyeon[:3] == ["머리말", "참부모님 현현과 참부모시대", "참부모님의 성탄과 소명"]
+    assert pyeon[-1] == "참부모님 주요 섭리 실록"
+    assert jang[:3] == ["참부모의 복귀섭리사적 의미", "참부모님 성혼과 참부모시대", "참아버님의 성탄"]
+    assert jeol[:3] == ["참부모는 인류의 참시조", "재림주 참아버지와 성신실체 참어머니", "참부모는 복귀섭리의 완성자"]
+    starts = {str(item["title"]): item["start_chunk_index"] for item in sections}
+    # 본문 첫 말씀 청크에서 1편이 시작한다(앞머리 차례 청크가 아니다)
+    assert starts["머리말"] == 0 and starts["참부모님 현현과 참부모시대"] == 15
+    # 6편은 편 차례 뒤에 편 줄이 다시 나오지 않는다 — 편 차례 머리에서 시작
+    assert "세계순회와 세계선교" in pyeon
+    # 본문 절 제목에 쪽 번호가 붙은 조판 실수("3절 천일국 국민의 생활\t1570")도 받는다
+    assert "천일국 국민의 생활" in jeol
+
+
+CHAMBUMO_MINI = [
+    (0, "참부모경\n머리말\n하나님께서는 인간을 창조하시고"),
+    (
+        1,
+        "|차례|\n머리말\t3\n제1편 가편\t19\n제2편 나편\t117\n참부모님 주요 섭리 실록\t1591\n"
+        "제1편 가편\n 제1장 가장\n  1절 가절\t24\n  2절 나절\t30\n제2편 나편\n|차례|\n 제1장 다장\n  1절 다절\t120",
+    ),
+    (2, "제1편 가편\n 제1장 가장\n  1절 가절\n1 말씀 본문입니다. (053-166, 1972.02.19)"),
+    # 본문 속 편 차례 — 편 줄 + "|차례|" + 장 줄(쪽 번호 없음) + 절 줄(쪽 번호). 장이 중복으로 잡히면 안 된다
+    (3, "  제2절 나절\n2 말씀입니다.\np. 25"),
+    (4, "제2편 나편\n|차례|\n 제1장 다장\n  1절 다절\t120"),
+    (5, "제1장 다장\n\t1절 다절\n1 말씀입니다.\n4 절대신앙이라는 개념은 하나님으로부터 생긴 것입니다."),
+    (6, "  3절 차례에 없는 절\n1 말씀입니다.\n참부모님 주요 섭리 실록\n1. 날짜순으로 정리하였다."),
+]
+
+
+def test_chambumo_gyeong_skips_per_pyeon_toc_and_unlisted_titles():
+    sections = extract_sections("chambumo_gyeong", CHAMBUMO_MINI)
+    assert [(item["level"], item["title"], item["start_chunk_index"]) for item in sections] == [
+        (1, "머리말", 0),
+        (1, "가편", 2),
+        (2, "가장", 2),
+        (3, "가절", 2),
+        (3, "나절", 3),  # "제2절" 표기도 받는다
+        (1, "나편", 4),  # 편 차례 머리(편 줄 + |차례|)에서 시작
+        (2, "다장", 5),
+        (3, "다절", 5),
+        (1, "참부모님 주요 섭리 실록", 6),  # "3절 차례에 없는 절" 은 만들지 않는다
+    ]
+
+
+def test_chambumo_gyeong_without_toc_falls_back_to_nothing():
+    assert extract_sections("chambumo_gyeong", [(0, "제1편 가편\n제1장 가장\n1절 가절\n1 본문")]) == []
+
+
+# --- 창조원리 (원리강론 규칙) ---------------------------------------------------
+
+
+def test_changjo_wonri_real_chunks_use_wonri_rule():
+    chunks = _skeleton("hoondok_changjo_wonri_skeleton.json.gz")
+    assert len(chunks) == 78
+    sections = extract_sections("changjo_wonri", chunks)
+    chapter, sections_2, items = (_levels(sections, level) for level in (1, 2, 3))
+    # "제\xa01\xa0장\xa0창\xa0조\xa0원\xa0리" 는 NBSP·낱글자 띄어쓰기를 정리해 "창조원리"
+    assert chapter == ["창조원리"]
+    assert len(sections_2) == 6 and len(items) == 18
+    assert sections_2[:3] == ["하나님의 이성성상과 피조세계", "만유원력과 수수작용 및 사위기대", "창조목적"]
+    assert items[:3] == ["하나님의 이성성상", "하나님과 피조세계와의 관계", "만유원력"]
+    # 제목 끝 쪽 번호("… 기준\xa050")는 떼고 받는다
+    assert "창조본연의 가치의 결정과 그 가치의 기준" in items
+    assert items[-1] == "육신과 영인체와의 상대적 관계"
+
+
 @pytest.mark.parametrize(
     ("series", "chunks"),
     [
@@ -364,6 +456,9 @@ def test_commemorative_without_toc_or_matches_falls_back_to_nothing():
         ("father_anthology", FATHER),
         ("commemorative_2020", COMMEMORATIVE_06),
         ("commemorative_2020", COMMEMORATIVE_07),
+        ("chambumo_gyeong", CHAMBUMO_MINI),
+        ("chambumo_gyeong", _skeleton("hoondok_chambumo_gyeong_skeleton.json.gz")),
+        ("changjo_wonri", _skeleton("hoondok_changjo_wonri_skeleton.json.gz")),
     ],
 )
 def test_sections_do_not_overlap_within_a_level(series: str, chunks: list[tuple[int, str]]):
@@ -386,3 +481,4 @@ def test_sections_do_not_overlap_within_a_level(series: str, chunks: list[tuple[
         elif parent is not None:
             assert parent["start_chunk_index"] <= item["start_chunk_index"]
             assert item["end_chunk_index"] <= parent["end_chunk_index"]
+

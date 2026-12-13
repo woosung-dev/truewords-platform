@@ -51,6 +51,8 @@ _BOOK_SERIES_RULES = [
     (["평화경"], "pyeonghwa_gyeong"),
     (["참부모경"], "chambumo_gyeong"),
     (["원리강론"], "wonri_gangron"),
+    # 창조원리(원리강론 전편 제1장 단행본). 원리강론 규칙 뒤에 두어 "원리강론 … 창조원리" 파일은 원리강론으로 남긴다.
+    (["창조원리"], "changjo_wonri"),
     (["통일사상요강"], "tongil_thought"),
     (["참부모님 자서전"], "chambumo_autobiography"),
     (["참부모론"], "chambumo_theology"),

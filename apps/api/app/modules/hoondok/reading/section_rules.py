@@ -96,6 +96,7 @@ class SeriesRule:
     max_line: int = MAX_HEADING_LINE
     speeches: bool = False  # 말씀선집 전용 경로
     toc_guided: bool = False  # 책 앞 차례를 읽어 본문에서 찾는 경로(2020 기념문집)
+    toc_listed: bool = False  # 편·장·절 헤딩 중 차례에 실린 것만 받는 경로(참부모경)
     extras: dict[str, object] = field(default_factory=dict)
 
 
@@ -210,7 +211,15 @@ SERIES_RULES: dict[str, SeriesRule] = {
     # 2020 기념문집: 권마다 장 체계가 다르다(제1부/1장/1., 제1장/1/1), 1편/1장/1., 001 휘호 …).
     # 그래서 헤딩 정규식 대신 책 앞 차례를 읽고, 차례에 있는 제목만 본문에서 순서대로 찾는다.
     "commemorative_2020": SeriesRule(toc_guided=True),
+    # 참부모경: 천성경처럼 편 › 장 › 절이지만, 편마다 본문 앞에 그 편 차례("|차례|")가 다시 실리고
+    # 차례의 장 줄은 쪽 번호가 없어 천성경 규칙으로는 차례 장이 본문 장으로 잡힌다. 그래서 차례 묶음을
+    # 따로 걸러 내고, 차례에 실린 제목만 본문에서 받는다(extract_toc_listed).
+    "chambumo_gyeong": SeriesRule(toc_listed=True),
 }
+
+# 창조원리: 원리강론 전편 제1장과 같은 본문·조판("제 1 장 창 조 원 리" › "제 1 절 …" › "Ⅰ. …").
+# NBSP 는 normalize_line 이 공백으로 줄이므로 원리강론 규칙을 그대로 쓴다.
+SERIES_RULES["changjo_wonri"] = SERIES_RULES["wonri_gangron"]
 
 
 def extract_sections(series: str, chunks: list[Chunk]) -> list[Section]:
@@ -223,6 +232,8 @@ def extract_sections(series: str, chunks: list[Chunk]) -> list[Section]:
         return extract_father_anthology(ordered)
     if rule.toc_guided:
         return extract_toc_guided(ordered)
+    if rule.toc_listed:
+        return extract_toc_listed(ordered)
     return _extract_by_headings(ordered, rule)
 
 
@@ -744,4 +755,134 @@ def extract_toc_guided(chunks: list[Chunk]) -> list[Section]:
         for entry, position in zip(entries, chosen, strict=True)
         if position is not None
     ]
+    return _to_sections(found, chunks[-1][0])
+
+
+# --- 차례 목록형 (참부모경) -------------------------------------------------
+#
+# 참부모경(docx)은 천성경처럼 "제N편 제목" › "제N장 제목" › "N절 제목" 3단계다. 다만
+#   - 책 앞 전체 차례 뒤에 편마다 차례가 한 번 더 실리고, 본문 각 편 앞에도 "제N편 …" / "|차례|" /
+#     " 제1장 …" / "  1절 …\t24" 꼴 편 차례가 다시 나온다. 차례의 편·장 줄은 쪽 번호가 없어
+#     본문 헤딩과 글이 같다.
+#   - 본문 헤딩 표기가 섞였다("1절" · "제3절" · 앞 공백·탭).
+# 그래서 줄마다 "다음에 오는 헤딩 아닌 줄"을 본다. 그 줄이 쪽 번호 줄(차례 항목)이나 "|차례|" 표지면
+# 차례 묶음 안의 헤딩이고, 말씀 본문이면 본문 헤딩이다. 본문 헤딩도 차례에 같은 제목이 있을 때만
+# 받는다 — 차례에 없는 제목은 만들지 않는다. 편·장·절이 아닌 차례 항목("머리말 3",
+# "참부모님 주요 섭리 실록 1591")은 같은 글만 있는 줄을 찾아 1단계로 넣는다.
+
+_LISTED_HEADINGS: tuple[tuple[int, re.Pattern[str]], ...] = (
+    (1, re.compile(r"^제\s*(?P<num>\d{1,2})\s*편\s+(?P<title>\S.*)$")),
+    (2, re.compile(r"^제\s*(?P<num>\d{1,2})\s*장\s+(?P<title>\S.*)$")),
+    # "4 절대신앙…" 같은 번호 말씀은 "절" 뒤에 공백이 없어 걸리지 않는다
+    (3, re.compile(r"^(?:제\s*)?(?P<num>\d{1,2})\s*절\s+(?P<title>\S.*)$")),
+)
+# 차례 항목 줄 — 제목 뒤 쪽 번호(원문은 탭 + 숫자). 본문 쪽 표시 "p. 1049" 는 차례가 아니다.
+_LISTED_PAGE_LINE = re.compile(r"^(?!p\.\s*\d)(?P<title>\S.{0,78}?)\s(?P<page>\d{1,4})$")
+_LISTED_TOC_MARKER = re.compile(r"^\|?\s*차\s*례\s*\|?$")
+# 차례 항목 중 본문에서 찾은 비율이 이보다 낮으면 규칙이 맞지 않는 문서로 보고 버린다(구간 N 폴백)
+_LISTED_MIN_COVERAGE = 0.5
+
+
+def _listed_heading(line: str) -> tuple[int, int, str] | None:
+    """(레벨, 번호, 제목) 또는 None."""
+    for level, pattern in _LISTED_HEADINGS:
+        matched = pattern.match(line)
+        if matched is not None:
+            title = clean_title(matched.group("title"))
+            if title:
+                return level, int(matched.group("num")), title
+    return None
+
+
+def _page_entry_title(line: str) -> str:
+    """차례 항목 줄에서 쪽 번호를 뗀 제목."""
+    matched = _LISTED_PAGE_LINE.match(line)
+    return clean_title(matched.group("title")) if matched is not None else ""
+
+
+def extract_toc_listed(chunks: list[Chunk]) -> list[Section]:
+    """차례에 실린 편·장·절 제목만 본문에서 찾는다. 차례가 없거나 절반 넘게 못 찾으면 빈 목록."""
+    stream = _line_stream(chunks)
+    lines = [line for _, line in stream]
+    page_line = [bool(_LISTED_PAGE_LINE.match(line)) for line in lines]
+    marker = [bool(_LISTED_TOC_MARKER.match(line)) for line in lines]
+    heading = [
+        None if page_line[i] or marker[i] else _listed_heading(line) for i, line in enumerate(lines)
+    ]
+
+    # 헤딩 줄 → 차례 묶음 안인가. 뒤에서부터 "다음 헤딩 아닌 줄이 차례 줄인가" 를 끌어온다.
+    in_toc = [False] * len(lines)
+    next_is_toc = False
+    for i in range(len(lines) - 1, -1, -1):
+        if heading[i] is not None:
+            in_toc[i] = next_is_toc
+        else:
+            next_is_toc = page_line[i] or marker[i]
+
+    # 차례 항목 목록 — 편·장·절은 (레벨, 비교용 글) → 차례 제목, 그 밖의 항목은 비교용 글 → 제목
+    listed: dict[tuple[int, str], str] = {}
+    extras: dict[str, str] = {}
+    first_body = next(
+        (i for i in range(len(lines)) if heading[i] is not None and not in_toc[i]), len(lines)
+    )
+    for i, line in enumerate(lines):
+        parsed = heading[i]
+        if page_line[i]:
+            entry_title = _page_entry_title(line)
+            entry = _listed_heading(entry_title)
+            if entry is not None:
+                listed.setdefault((entry[0], _key(entry[2])), entry[2])
+            elif i < first_body and entry_title:
+                extras.setdefault(_key(entry_title), entry_title)
+        elif parsed is not None and in_toc[i]:
+            listed.setdefault((parsed[0], _key(parsed[2])), parsed[2])
+    if not listed:
+        return []
+
+    def toc_like(position: int) -> bool:
+        return 0 <= position < len(lines) and (
+            page_line[position] or marker[position] or heading[position] is not None
+        )
+
+    # 본문 속 외톨이 쪽 번호 헤딩 — 원문 조판 실수로 본문 절 제목에 쪽 번호가 붙은 줄("3절 천일국 국민의 생활 1570").
+    # 앞뒤가 모두 말씀 본문이면 차례가 아니라 본문 헤딩으로 본다.
+    lone: dict[int, tuple[int, int, str]] = {}
+    for i in range(first_body, len(lines)):
+        if page_line[i] and not toc_like(i - 1) and not toc_like(i + 1):
+            entry = _listed_heading(_page_entry_title(lines[i]))
+            if entry is not None:
+                lone[i] = entry
+
+    last_number = {level: 0 for level, _ in _LISTED_HEADINGS}
+    found: list[tuple[int, int, str, str | None]] = []
+    matched: set[tuple[int, str]] = set()
+    for i, (chunk_index, line) in enumerate(stream):
+        parsed = lone.get(i) or heading[i]
+        if parsed is None and (page_line[i] or marker[i]):
+            continue
+        if parsed is None:
+            extra = extras.get(_key(line))
+            if extra is not None and (not found or found[-1][2] != extra):
+                found.append((chunk_index, 1, extra, None))
+                for level in last_number:
+                    last_number[level] = 0
+            continue
+        level, number, title = parsed
+        key = (level, _key(title))
+        # 본문 편 머리는 "제N편 …" 바로 뒤에 그 편 차례("|차례|")가 붙는다 — 이 줄이 편의 시작이다.
+        # (6편처럼 편 차례 뒤에 편 줄이 다시 나오지 않는 편도 있다.)
+        cover = level == 1 and i > first_body and i + 1 < len(lines) and marker[i + 1]
+        if (in_toc[i] and not cover) or key not in listed:
+            continue
+        if not _accepts(number, title, last_number[level], ""):
+            continue
+        last_number[level] = number
+        for deeper in last_number:
+            if deeper > level:
+                last_number[deeper] = 0
+        matched.add(key)
+        found.append((chunk_index, level, listed[key], None))
+
+    if len(matched) < len(listed) * _LISTED_MIN_COVERAGE:
+        return []
     return _to_sections(found, chunks[-1][0])

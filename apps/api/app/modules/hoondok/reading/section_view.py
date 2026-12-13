@@ -18,7 +18,8 @@ _NUMBER_HEAD = re.compile(r"^(?:제\d{1,3}[편장절]?|\d{1,2}절|[ⅠⅡⅢⅣ�
 # 제목 뒤에 붙어도 되는 꼬리 길이 — 쪽 번호("70"), 같은 문단에 붙은 하위 제목 시작.
 _TAIL_SLACK = 40
 # PDF 추출 찌꺼기 문단. 뜻 있는 글이 아니므로 이것만 남은 조각은 옮기지 않는다.
-_JUNK = frozenset({"back", "top", "목차", "차례", "|차례|"})
+# 참부모경 docx 에는 쪽 이동 링크 글자 "next"·"before" 가 홀로 남아 있다.
+_JUNK = frozenset({"back", "top", "next", "before", "목차", "차례", "|차례|"})
 # 책 안 차례 줄 — "제1장 참부모란 143", "2. 이상가정과 평화세계 (1995.8.23) 536", "제5편 절대가치와 새로운 질서 709 차례".
 # 끝의 쪽 번호로 알아본다. 원리강론 본문 제목("제2장 타락론 70")도 쪽 번호가 붙으므로 홀로 있으면 제목이고,
 # 차례 줄이 이웃해 있을 때만 차례로 본다(toc_paragraphs).
@@ -60,9 +61,10 @@ def toc_paragraphs(paragraphs: list[str]) -> set[int]:
     flat = [_SPACES.sub(" ", p).strip() for p in paragraphs]
     marker = [_norm(p) in _TOC_MARKERS for p in flat]
     line = [_is_toc_line(p) for p in flat]
-    # 차례 줄 사이에 낀 구분선·쪽 번호 빠진 제목 줄도 묶음에 넣는다
+    # 차례 줄 사이에 낀 구분선·쪽 번호 빠진 제목 줄도 묶음에 넣는다.
+    # 차례 표지 바로 뒤 장 줄("|차례|" / "제1장 …" / "1절 … 207", 참부모경 편 차례)도 같다.
     for i in range(1, len(flat) - 1):
-        between = line[i - 1] and line[i + 1]
+        between = (line[i - 1] or marker[i - 1]) and line[i + 1]
         if not line[i] and between and (is_junk(flat[i]) or (len(flat[i]) <= 80 and _HEADING_LIKE.match(flat[i]))):
             line[i] = True
     hidden: set[int] = set()

@@ -112,3 +112,37 @@ def test_cheonseong_page1_is_clean():
     assert "천주평화통일국의 실현 방안" in shown[2]
     assert "천주평화통일국의 실현 방안" not in shown[3]
     assert "천운을 움직이는" in shown[1]
+
+
+# --- docx 줄 단위 표시 (참부모경·창조원리) ------------------------------------
+
+
+def test_docx_lines_keep_each_line_as_paragraph_and_drop_page_marks():
+    raw = (
+        "7 형제 교육, 부모 교육을 다시 해야 됩니다. (222-044, 1991.10.27)\n"
+        "p. 1049\n\t교육사업을 하는 이유\n제1편 가편\n 제1장 가장"
+    )
+    assert to_display_text(None, raw, docx_lines=True).split("\n\n") == [
+        "7 형제 교육, 부모 교육을 다시 해야 됩니다. (222-044, 1991.10.27)",
+        "교육사업을 하는 이유",
+        "제1편 가편",
+        "제1장 가장",
+    ]
+    # 기본값은 이전과 같다(짧은 줄 합치기 · 쪽 표시 유지)
+    assert "p. 1049" in to_display_text(None, raw)
+
+
+def test_docx_lines_strip_nbsp_page_number_after_heading_only():
+    raw = "Ⅰ. 창조본연의 가치의 결정과 그 가치의 기준\xa050\n인간은 1\xa0000 년의 역사를 두고 고민하여 왔다."
+    assert to_display_text(None, raw, docx_lines=True).split("\n\n") == [
+        "Ⅰ. 창조본연의 가치의 결정과 그 가치의 기준",
+        "인간은 1 000 년의 역사를 두고 고민하여 왔다.",
+    ]
+
+
+def test_docx_line_mode_is_only_for_chambumo_and_changjo():
+    from app.modules.hoondok.reading.library_series import series_title, uses_docx_lines
+
+    assert uses_docx_lines("참부모경.docx") and uses_docx_lines("창조원리.docx")
+    assert not uses_docx_lines("천성경 (증보판).docx") and not uses_docx_lines("참부모경.pdf")
+    assert (series_title("chambumo_gyeong"), series_title("changjo_wonri")) == ("참부모경", "창조원리")

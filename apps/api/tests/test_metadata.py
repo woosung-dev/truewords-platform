@@ -114,6 +114,13 @@ def test_classify_book_series_specific_books():
     assert classify_book_series(Path("/data/통일사상요강/통일사상요강.pdf")) == "tongil_thought"
 
 
+def test_classify_book_series_chambumo_gyeong_and_changjo_wonri():
+    """운영 업로드 파일명 그대로 — 참부모경.docx · 창조원리.docx. 원리강론 파일은 원리강론으로 남는다."""
+    assert classify_book_series(Path("참부모경.docx")) == "chambumo_gyeong"
+    assert classify_book_series(Path("창조원리.docx")) == "changjo_wonri"
+    assert classify_book_series(Path("/data/원리강론/창조원리.txt")) == "wonri_gangron"
+
+
 def test_classify_book_series_commemorative_2020():
     """2020 기념문집 — 파일명 규칙(01~18 + 공백/'-' + 제목 + " 인쇄용")으로 잡는다. macOS NFD 이름도 같다."""
     import unicodedata

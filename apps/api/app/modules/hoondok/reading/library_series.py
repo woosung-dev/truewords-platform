@@ -5,10 +5,16 @@
 """
 
 import re
+from pathlib import Path
 
-from app.modules.pipeline.metadata import COMMEMORATIVE_2020, parse_commemorative_2020
+from app.modules.pipeline.metadata import (
+    COMMEMORATIVE_2020,
+    classify_book_series,
+    parse_commemorative_2020,
+)
 
-# PLAN-HD-007 §2-3 이 등록 범위로 정한 6시리즈 + 2020 기념문집(세트 1장 카드 안에 권들). 참어머님 말씀·기타는 이번 범위가 아니다.
+# PLAN-HD-007 §2-3 이 등록 범위로 정한 6시리즈 + 2020 기념문집(세트 1장 카드 안에 권들) + 참부모경·창조원리(docx 단권).
+# 참어머님 말씀·기타는 이번 범위가 아니다.
 BOOK_SERIES_TITLES: dict[str, str] = {
     "father_anthology": "문선명선생 말씀선집",
     "cheonseong_gyeong": "천성경",
@@ -17,7 +23,18 @@ BOOK_SERIES_TITLES: dict[str, str] = {
     "tongil_thought": "통일사상요강",
     "chambumo_autobiography": "평화를 사랑하는 세계인으로",
     COMMEMORATIVE_2020: "2020 기념문집",
+    "chambumo_gyeong": "참부모경",
+    "changjo_wonri": "창조원리",
 }
+
+# 원문 화면에서 docx 줄 단위 표시(display_text ``docx_lines``)를 쓰는 시리즈.
+# 다른 docx 권은 기존 표시(형광펜 오프셋)를 바꾸지 않도록 이 두 시리즈로만 좁힌다.
+_DOCX_LINE_SERIES = frozenset({"chambumo_gyeong", "changjo_wonri"})
+
+
+def uses_docx_lines(volume: str) -> bool:
+    """이 권의 원문을 docx 줄 단위로 표시하는가 — 참부모경·창조원리 docx 만."""
+    return volume.lower().endswith(".docx") and classify_book_series(Path(volume)) in _DOCX_LINE_SERIES
 
 # "말씀선집   001권.pdf" · "말씀선집 56권" 처럼 공백·확장자가 섞여 있어 숫자+권 만 집는다.
 _VOLUME_NUMBER = re.compile(r"(\d{1,3})\s*권")
