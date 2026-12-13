@@ -353,7 +353,6 @@ async def test_account_deletion_purges_notification_rows():
         get_jeongseong_repository,
         get_library_repository,
         get_mission_repository,
-        get_path_repository,
         get_meditation_share_repository,
     )
     from app.modules.hoondok.reading.library_repository import LibraryRepository
@@ -406,7 +405,6 @@ async def test_account_deletion_purges_notification_rows():
     app.dependency_overrides[get_card_repository] = lambda: _NoopPurger()  # 이 테스트는 알림 테이블만 본다
     app.dependency_overrides[get_public_question_repository] = lambda: _NoopPurger()
     app.dependency_overrides[get_ask_repository] = lambda: _NoopPurger()
-    app.dependency_overrides[get_path_repository] = lambda: _NoopPurger()
     app.dependency_overrides[get_meditation_share_repository] = lambda: _NoopPurger()  # 훈독 나눔 purger (DEC-PWA-031)
     try:
         client = TestClient(app)
@@ -422,7 +420,6 @@ async def test_account_deletion_purges_notification_rows():
             get_card_repository,
             get_public_question_repository,
             get_ask_repository,
-            get_path_repository,
             get_meditation_share_repository,
         ):
             app.dependency_overrides.pop(provider, None)
