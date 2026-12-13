@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatKstDate } from "@/features/hoondok/today";
+import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
 import { TogetherCard, TogetherDoneNotice } from "@/features/hoondok/together/components/together-card";
 
 // 함께 읽는 사람들 1단계 (PLAN-HD-009, API-HD-029). fetch 만 바꿔 끼워 실제 API 경로로 검증한다.
@@ -132,5 +133,42 @@ describe("TogetherDoneNotice (훈독하기 완료 뒤)", () => {
     const { container } = render(wrap(<TogetherDoneNotice isCounted />));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await waitFor(() => expect(container).toBeEmptyDOMElement(), { timeout: 4000 }); // 훅의 retry 1회(1초) 뒤
+  });
+});
+
+describe("MissionPeople (홈 실천 카드 N명)", () => {
+  const withMissions = () =>
+    json({
+      date: TODAY,
+      count: null,
+      is_shown: false,
+      threshold: 10,
+      missions: [
+        { kind: "meditate", count: 4748, is_shown: true },
+        { kind: "study", count: null, is_shown: false },
+      ],
+    });
+
+  it("기준 이상인 미션만 숫자를 그린다", async () => {
+    respond(withMissions);
+    render(
+      wrap(
+        <>
+          <MissionPeople kind="meditate" />
+          <MissionPeople kind="study" />
+          <MissionPeople kind="pray" />
+        </>,
+      ),
+    );
+    expect(await screen.findByText("오늘 4,748명")).toBeInTheDocument();
+    expect(screen.queryByTestId("mission-people-study")).toBeNull();
+    expect(screen.queryByTestId("mission-people-pray")).toBeNull();
+  });
+
+  it("예전 응답(missions 없음)이면 아무것도 그리지 않는다", async () => {
+    respond(shown(1284));
+    render(wrap(<MissionPeople kind="meditate" />));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.queryByTestId("mission-people-meditate")).toBeNull();
   });
 });

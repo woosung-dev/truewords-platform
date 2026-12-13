@@ -7,6 +7,7 @@ import { FootprintsIcon } from "@phosphor-icons/react/dist/ssr/Footprints";
 import { useMemo, useSyncExternalStore } from "react";
 import { HoondokMascot, MissionCard } from "@/components/hoondok";
 import { isHoondokMascotEnabled } from "@/features/hoondok/flag";
+import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
 import { type Progress, parseProgress, readProgressRaw, STEP_NUMBERS, subscribeProgress } from "../progress";
 import { KNUM, rangeLabel, STEP_NAMES } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
@@ -61,6 +62,16 @@ function Dots({ progress }: { progress: Progress }) {
   );
 }
 
+// 카드 오른쪽 아래 행동 표시. 마친 날에는 색이 바뀌고 "기록 보기"가 된다 — 누르면 /meditate 마침 화면(내 기록·훈독 나눔)이 열린다
+function Cta({ progress }: { progress: Progress }) {
+  const label = progress.finished ? "기록 보기" : progress.at > 0 ? "이어하기" : "시작하기";
+  return (
+    <span className="mission__cta" data-state={progress.finished ? "done" : undefined} aria-hidden="true">
+      {label}
+    </span>
+  );
+}
+
 export function MeditateHomeItem() {
   const today = useAiDailyToday();
   const data = today.data;
@@ -82,7 +93,15 @@ export function MeditateHomeItem() {
       meta={progressMeta(progress, rangeLabel(data))}
       art={<HoondokMascot pose="reading" size={44} motion="none" fallback={FOOTPRINTS} />}
       artClassName={isHoondokMascotEnabled() ? "mission__ic--art mission__ic--walk" : undefined}
-      extra={<Dots progress={progress} />}
+      extra={
+        <>
+          <Dots progress={progress} />
+          <span className="mission__row">
+            <MissionPeople kind="meditate" />
+            <Cta progress={progress} />
+          </span>
+        </>
+      }
       href="/meditate"
       isDone={progress.finished}
     />

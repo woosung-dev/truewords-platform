@@ -134,6 +134,16 @@ class MissionLogRepository:
         )
         return int(result.scalar_one())
 
+    async def count_users_by_kind_on(self, mission_date: date) -> dict[str, int]:
+        """그날 kind 마다 완료한 서로 다른 사용자 수 (API-HD-029 `missions`). 완료자가 없는 kind 는 키가 없다."""
+        result = await self.session.execute(
+            select(MissionLog.kind, func.count(func.distinct(MissionLog.user_id)))
+            .join(User, col(User.id) == MissionLog.user_id)
+            .where(MissionLog.mission_date == mission_date, col(User.deleted_at).is_(None))
+            .group_by(MissionLog.kind)
+        )
+        return {str(kind): int(n) for kind, n in result.all()}
+
 
     async def count_users_any_on(self, mission_date: date, kinds: Iterable[str]) -> int:
         """그날 kinds 중 하나라도 완료한 서로 다른 사용자 수. 소프트 삭제(deleted_at) 사용자는 뺀다.

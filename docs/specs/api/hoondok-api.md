@@ -405,6 +405,9 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-09 | API-HD-074~077 신설. AI 훈독을 보관함(날짜 없는 콘텐츠)과 편성표(날짜마다 1건, 같은 글 반복 가능)로 나눈다. 콘텐츠의 공개/공개 내리기 API·`open_date`·`published` 응답 필드 제거(하위 호환 깨짐, 관리자 화면 함께 변경). API-HD-073 의 `unpublished`·`draft`·`ai_daily_unpublished` 를 없애고 `ai_daily_empty_days` 를 넣는다 | 확정 |
 | 2026-12-11 | API-HD-016 구간을 20청크 고정에서 목차 칸 경계 기준 3청크 이하(약 5분)로 바꿨다. 칸 첫·마지막 구간은 `view_start`·`view_end` 로 목차 제목 줄에 맞춘다. `at`(청크 번호 → 구간)·`section_part`·`section_parts`·`next_page_size` 추가(하위 호환). `page` 번호가 가리키는 곳은 바뀐다. 표시 텍스트는 구간 첫 청크도 앞 청크와의 겹침을 자른다. API-HD-053 형광펜은 같은 구간 대신 4청크 이하 길이만 검사한다 | 확정 |
 | 2026-12-11 | API-HD-016 `chunks[].hidden_starts` 추가(하위 호환) — 책 안 차례 쪽·찌꺼기·구분선 문단을 화면에서 감춘다. 장 제목 줄이 빠진 칸은 첫 "1절" 줄·차례 표지에서 시작한다 | 확정 |
+| 2026-12-12 | API-HD-029 `missions`(미션별 익명 완료자 수) 추가(하위 호환). 기존 `count` 는 그대로 `read` 기준 | 확정(사용자 요청) |
+| 2026-12-12 | API-HD-083~086 훈독 배경음 신설(공통 목록·관리자 업로드). 네 단계 훈독 화면에 배경음 설정을 둔다(이전 "배경음은 두지 않는다"를 바꾼다) | 확정(사용자 요청) |
+| 2026-12-12 | API-HD-087~090 훈독 나눔 신설 — 네 단계 훈독을 마친 사용자가 고른 항목만 나누고, 같은 날 마친 로그인 사용자에게만 보인다(`DEC-PWA-031`) | 확정(사용자 요청) |
 
 ---
 
@@ -639,6 +642,7 @@ body `{ book_series, status, scope_search, scope_full_text, scope_jeongseong, au
 - 집계는 `mission_logs` 의 `mission_date = 오늘(KST)` · `kind = read` 의 `COUNT(DISTINCT user_id)` 이고 `users.deleted_at` 이 있는 사용자는 뺀다. 인덱스 `ix_mission_logs_date_kind(mission_date, kind)`.
 - 원시 수를 프로세스 메모리에 `HOONDOK_TOGETHER_CACHE_SECONDS`(기본 60초) 동안 둔다. 워커별 캐시라 워커 사이 값이 잠시 다를 수 있고, 방금 완료한 사용자가 아직 빠진 값일 수 있다. 0 이면 매 요청 집계한다.
 - 이 숫자는 푸시 알림에 넣지 않는다.
+- `missions`(2026-12-12 추가, 하위 호환): 미션마다 같은 규칙(같은 threshold·탈퇴자 제외·같은 캐시)으로 센 수 — `[{ "kind": "meditate", "count": 4748, "is_shown": true }, …]`, 순서 `meditate`·`read`·`study`·`pray`. 홈 실천 카드의 "오늘 N명" 에 쓴다. 교회·모임 단위 수는 내지 않는다(`DEC-PWA-023` ⑧).
 
 ---
 
@@ -705,6 +709,27 @@ API-HD-045·072 규칙:
 - `API-HD-081` `/admin/hoondok/notices` — `GET ?status=&category=&page=&page_size=`(초안 포함, 최근 수정순), `POST {title≤120, body, category_id?, status=draft, pinned=false}` 201. 없는 분류 422.
 - `API-HD-082` `/admin/hoondok/notices/{id}` — `GET`, `PATCH`(보낸 필드만, 그 밖의 필드 422), `DELETE` 204. `published_at` 은 처음 게시할 때만 정하고 내렸다 다시 게시해도 유지한다.
 - 쓰기는 CSRF, 변경마다 `log_audit`(`notice_category.*`·`notice.*`). 감사 기록에 본문 원문은 싣지 않는다.
+
+## 훈독 배경음 (API-HD-083~086)
+
+네 단계 훈독(`/meditate`) 동안 반복해서 트는 음악이다. 말씀마다 따로 두지 않고 모든 훈독이 같은 목록을 쓴다(2026-12-12 사용자 결정). 켬·고른 곡은 사용자 기기 `localStorage`(`hoondok:bgm`)에만 두고 서버로 보내지 않는다. 처음에는 켜져 있고 소리는 훈독을 시작하는 순간부터 난다(표지·마침에서는 설정 시트를 연 동안만 미리듣기).
+
+- `API-HD-083` `GET /hoondok/bgm/tracks` → `{items[{id, title, description, image_url, audio_url}]}`. `is_active` 곡만 `position` → 만든 순. 인증 없음. 목록이 비면 화면은 배경음 자리를 숨긴다.
+- `API-HD-084` `GET /hoondok/bgm/tracks/{id}/{image|audio}` — 파일. 꺼진 곡·없는 파일 404. 음원은 Range(206)를 받는다. 주소 끝 `?v=` 는 파일이 바뀔 때마다 달라지므로 `Cache-Control: public, max-age=604800`.
+- `API-HD-085` `/admin/hoondok/bgm/tracks` — `GET` 전체(꺼진 곡 포함, `is_active`·`position`·`audio_mime`·`audio_bytes`), `POST` multipart `{title≤40, description≤120, is_active=true, image, audio}` 201(맨 뒤 순서). 그림은 PNG·JPEG·WebP 10MB(AI 훈독 그림과 같은 검사), 음원은 앞 바이트로 MP3·M4A·OGG·WAV 만 받고 20MB. 형식 422, 크기 413.
+- `API-HD-086` `/admin/hoondok/bgm/tracks/{id}` — `PATCH {title?, description?, is_active?, position?}`, `PUT …/{image|audio}` multipart `file`(파일만 바꾸고 옛 파일은 커밋 뒤 지운다), `GET …/{image|audio}`(꺼진 곡 미리보기, `no-store`), `DELETE` 204(레코드와 파일).
+- 쓰기는 CSRF, 변경마다 `log_audit`(`bgm_track.*`). 파일은 `HOONDOK_BGM_MEDIA_DIR`(운영 `/data/summary-media/bgm`, 백업 범위 — `infra/oracle-vm/README.md`).
+- 시연용 자작(CC0) 음원 4곡과 그림은 `apps/api/scripts/assets/hoondok-bgm/`, 로컬 시드는 `scripts/seed_hoondok_bgm.py`. 정식 음원은 권리를 확인한 뒤 관리자 화면에서 바꾼다.
+
+## 훈독 나눔 (API-HD-087~090)
+
+네 단계 훈독 마침 화면 아래의 "훈독 나눔"이다(`DEC-PWA-031`). 나눔은 본인이 고를 때만 하고, 밑줄·발견·실천 중 켠 항목만 보낸다. 이름도 켤 때만 보이며 기본은 "익명의 식구"다. 날짜·글은 오늘(KST) 편성된 AI 훈독(`AiDailySchedule`) 하나에만 묶는다. 반응·댓글은 없다.
+
+- `API-HD-087` `GET /hoondok/meditate/shares?before=` — 인증 선택, `no-store`. `{date, content_id, is_unlocked, count, items[{id, author, is_mine, created_at, marked[], find_text, act_text}], next_before}`. **오늘 `meditate` 완료 기록(서버)이 있는 로그인 사용자에게만** `is_unlocked=true` 로 글을 준다. 그 밖에는 `items=[]`·`count` 만 준다(화면이 가리는 것이 아니라 서버가 내주지 않는다). 숨긴 글은 빠진다. 최신순 20개, `before` 는 앞 쪽의 `next_before`.
+- `API-HD-088` `/hoondok/me/meditate/share` — 로그인 필수. `GET` → `{share|null, show_name, is_hidden}`. `PUT {content_id, marked≤5개·각≤200자, find_text≤500, act_text≤500, show_name=false}` → 같은 응답. 셋 다 비면 422. `content_id` 가 오늘 편성이 아니거나 오늘 완료 기록이 없으면 409. 같은 날 다시 보내면 덮어쓴다(관리자가 숨긴 상태는 유지). `DELETE` 204(없어도 204, 행을 지운다). 쓰기는 CSRF.
+- `API-HD-089` `GET /admin/hoondok/meditate-shares?date=&status=&page=&page_size=` — 숨긴 글 포함 최신순 `{items[{id, open_date, display_name, show_name, status, created_at, marked, find_text, act_text}], total}`. 익명 글도 운영자에게는 표시 이름이 보인다(숨김 판단용).
+- `API-HD-090` `PATCH /admin/hoondok/meditate-shares/{id}` `{status: visible|hidden}` — 운영자는 고치거나 지우지 않고 숨기기만 한다. 감사 `meditation_share.hide|show`(본문은 싣지 않는다).
+- 탈퇴하면 그 사용자의 나눔을 모두 지운다(`UserDataPurger`).
 
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
 

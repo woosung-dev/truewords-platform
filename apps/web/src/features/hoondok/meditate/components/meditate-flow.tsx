@@ -1,9 +1,9 @@
 "use client";
 
 // /meditate — 네 단계 훈독. 표지(처음·이어하기) → 새김 → 발견 → 적용 → 기도 → 마침. 단계는 이 화면의 상태이고 주소에 싣지 않는다.
-// 진행·밑줄·고른 답·적은 글은 이 기기에만 둔다(progress.ts). 서버에는 오늘 네 단계를 마쳤다는 사실(meditate 완료)만 보낸다. 화면 상태가 원본이고 저장은 바뀔 때마다 덮어쓴다 — 저장이 막혀도 화면은 이어진다.
+// 진행·밑줄·고른 답·적은 글은 이 기기에만 둔다(progress.ts). 서버에는 오늘 네 단계를 마쳤다는 사실(meditate 완료)만 보낸다 — 마침 화면의 훈독 나눔에서 본인이 고른 항목만 따로 보낸다. 화면 상태가 원본이고 저장은 바뀔 때마다 덮어쓴다 — 저장이 막혀도 화면은 이어진다.
 // 화면이 바뀌면 맨 위로 올리고 새 제목(h2)으로 포커스를 옮긴다. 앱 셸이 h1 을 그리므로 제목은 h2 다.
-// 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 배경음·훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
+// 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
 import { BellIcon } from "@phosphor-icons/react/dist/ssr/Bell";
 import { BookOpenIcon } from "@phosphor-icons/react/dist/ssr/BookOpen";
@@ -28,6 +28,9 @@ import { PageSky } from "../../components/page-sky";
 import { RecordLoginSheet } from "../../components/record-login-sheet";
 import { useMissionCompletion } from "../../use-missions";
 import type { AiDailyToday } from "../api";
+import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
+import { useBgm } from "../bgm/use-bgm";
+import { markedTexts } from "../marks";
 import {
   closeAt,
   completeStep,
@@ -43,11 +46,12 @@ import {
   readProgressRaw,
   STEP_NUMBERS,
   type Step,
+  setMarks,
   skipStep,
   start,
-  toggleMark,
   writeProgress,
 } from "../progress";
+import { MeditateShare } from "../share/meditate-share";
 import {
   imagesFor,
   KNUM,
@@ -62,7 +66,7 @@ import {
   type Verse,
 } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
-import { MeditateWordSheet, markSentence, ReWordButton, Verses } from "./meditate-word";
+import { MeditateWordSheet, ReWordButton, Verses } from "./meditate-word";
 
 type Screen = "cover" | Step | "done";
 const LINE_MAX = 500;
@@ -192,10 +196,14 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
   const [screen, setScreen] = useState<Screen>(() => (progress.finished ? "done" : "cover"));
   const [isSaved, setIsSaved] = useState(true);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isBgmOpen, setIsBgmOpen] = useState(false);
   // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
   const [askingFinish, setAskingFinish] = useState<Progress | null>(null);
   const { user, isLoading } = useCurrentUser();
   const completion = useMissionCompletion("meditate", user, isLoading);
+  // 배경음은 네 단계 화면에서만 돈다. 표지·마침에서는 설정 시트를 연 동안만(미리듣기) 난다.
+  const bgm = useBgm(typeof screen === "number" || isBgmOpen);
+  const bgmSheet = isBgmOpen && <BgmSheet bgm={bgm} onClose={() => setIsBgmOpen(false)} />;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const hasMoved = useRef(false);
   const verses = useMemo(
@@ -233,14 +241,14 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
     }
     go(next, toStep(next));
   }
-  const onToggleMark = (key: string) => save(toggleMark(progress, key));
+  const onMarks = (marks: string[]) => save(setMarks(progress, marks));
   const openSheet = () => setIsSheetOpen(true);
   const sheet = isSheetOpen && (
     <MeditateWordSheet
       content={content}
       verses={verses}
       marks={progress.marks}
-      onToggle={onToggleMark}
+      onChange={onMarks}
       onClose={() => setIsSheetOpen(false)}
     />
   );
@@ -270,11 +278,22 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
           content={content}
           verses={verses}
           progress={progress}
-          onStart={(short) => go(start(progress, short), 1)}
-          onResume={() => go(progress, toStep(progress))}
-          onPrayOnly={() => go(prayOnly(progress), 4)}
+          onStart={(short) => {
+            bgm.kick();
+            go(start(progress, short), 1);
+          }}
+          onResume={() => {
+            bgm.kick();
+            go(progress, toStep(progress));
+          }}
+          onPrayOnly={() => {
+            bgm.kick();
+            go(prayOnly(progress), 4);
+          }}
           onRestart={() => go(freshProgress(), "cover")}
+          bgmRow={<BgmRow bgm={bgm} onOpen={() => setIsBgmOpen(true)} />}
         />
+        {bgmSheet}
       </Frame>
     );
   }
@@ -298,6 +317,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
           content={content}
           verses={verses}
           progress={progress}
+          isRecorded={completion.isDone && !completion.isSaving}
           onOpenWord={openSheet}
           onRestart={() => go(freshProgress(), "cover")}
         />
@@ -339,6 +359,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
                 >
                   <XIcon size={24} aria-hidden="true" />
                 </button>
+                <BgmButton bgm={bgm} onOpen={() => setIsBgmOpen(true)} />
                 <span className="md-stage-top__n">
                   {STEP_NAMES[step]} · <span className="md-num">{step}/4</span>
                 </span>
@@ -368,7 +389,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
         <Title titleRef={titleRef} className="md-stage__h">
           {STEP_TITLES[step]}
         </Title>
-        {step === 1 && <StepWord content={content} verses={verses} marks={progress.marks} onToggle={onToggleMark} />}
+        {step === 1 && <StepWord content={content} verses={verses} marks={progress.marks} onChange={onMarks} />}
         {step === 2 && (
           <StepChoose
             kind="find"
@@ -407,6 +428,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
         </HoondokButton>
       </div>
       {sheet}
+      {bgmSheet}
       {askingFinish && (
         <RecordLoginSheet
           returnTo="/meditate"
@@ -478,6 +500,7 @@ function Cover({
   onResume,
   onPrayOnly,
   onRestart,
+  bgmRow,
 }: {
   content: AiDailyToday;
   verses: Verse[];
@@ -486,6 +509,7 @@ function Cover({
   onResume: () => void;
   onPrayOnly: () => void;
   onRestart: () => void;
+  bgmRow?: ReactNode;
 }) {
   const isResume = hasProgress(progress) && !progress.finished && progress.at !== 0;
   const at = progress.at === 0 ? 1 : progress.at;
@@ -509,7 +533,7 @@ function Cover({
   function trace(s: Step, st: ReturnType<typeof state>): ReactNode {
     if (!isResume || (st !== "done" && st !== "now")) return null;
     if (s === 1) {
-      const sentences = progress.marks.map((key) => markSentence(verses, key)).filter((t): t is string => Boolean(t));
+      const sentences = markedTexts(verses, progress.marks);
       if (sentences.length === 0) return null;
       return (
         <div className="md-trace">
@@ -586,6 +610,7 @@ function Cover({
             </button>
           </>
         )}
+        {bgmRow}
         <div className="md-tools">
           {isResume ? (
             <button type="button" onClick={onRestart}>
@@ -609,25 +634,27 @@ function StepWord({
   content,
   verses,
   marks,
-  onToggle,
+  onChange,
 }: {
   content: AiDailyToday;
   verses: Verse[];
   marks: string[];
-  onToggle: (key: string) => void;
+  onChange: (marks: string[]) => void;
 }) {
+  const count = markedTexts(verses, marks).length;
   return (
     <>
       <div className="md-guide" role="status" aria-live="polite">
         <HoondokMascot pose="focus" size={44} />
         <p>
-          {marks.length > 0 ? (
+          {count > 0 ? (
             <>
-              밑줄 <b>{marks.length}개</b>를 그었어요. 마지막에 이 문장으로 책갈피 카드를 만들어요.
+              밑줄 <b>{count}개</b>를 그었어요. 마지막에 이 글귀로 책갈피 카드를 만들어요.
             </>
           ) : (
             <>
-              마음에 닿는 문장을 누르면 밑줄이 그어져요. <b>고른 문장은 책갈피 카드</b>가 돼요.
+              마음에 닿는 글자를 <b>길게 눌러 끌면</b> 원하는 만큼 밑줄을 그을 수 있어요. 밑줄 글귀는 책갈피 카드가
+              돼요.
             </>
           )}
         </p>
@@ -637,7 +664,7 @@ function StepWord({
           <span className="md-word__src">{rangeLabel(content)}</span>
           <span className="badge">원문</span>
         </div>
-        <Verses verses={verses} marks={marks} onToggle={onToggle} />
+        <Verses verses={verses} marks={marks} onChange={onChange} />
         <p className="md-word__loc">{content.location_label}</p>
       </article>
     </>
@@ -874,12 +901,14 @@ function Done({
   content,
   verses,
   progress,
+  isRecorded,
   onOpenWord,
   onRestart,
 }: {
   content: AiDailyToday;
   verses: Verse[];
   progress: Progress;
+  isRecorded: boolean;
   onOpenWord: () => void;
   onRestart: () => void;
 }) {
@@ -889,7 +918,7 @@ function Done({
   const [isVowOn, setIsVowOn] = useState(false);
   const vowId = useId();
   const skipped = STEP_NUMBERS.filter((s) => !progress.completed.includes(s)).map((s) => STEP_NAMES[s]);
-  const marked = progress.marks.map((key) => markSentence(verses, key)).filter((t): t is string => Boolean(t));
+  const marked = markedTexts(verses, progress.marks);
   const sentences = marked.length > 0 ? marked : [content.content.key_sentence];
   const sentence = sentences[Math.min(pick, sentences.length - 1)];
   const act = progress.completed.includes(3) ? choiceText(progress, content, "act") : null;
@@ -996,6 +1025,16 @@ function Done({
               : ""}
         </p>
       </div>
+
+      <MeditateShare
+        contentId={content.id}
+        source={{
+          marked,
+          find: progress.completed.includes(2) ? choiceText(progress, content, "find") : null,
+          act,
+        }}
+        isRecorded={isRecorded}
+      />
 
       <nav className="md-links" aria-label="더 보기">
         <button type="button" onClick={onOpenWord}>

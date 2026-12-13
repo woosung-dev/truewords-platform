@@ -99,6 +99,19 @@ describe("홈 네 단계 훈독 항목", () => {
     expect(meta?.textContent).toBe("2단계까지 했어요 · 적용부터 이어하기");
     expect(screen.getByRole("link", { name: /네 단계 훈독/ })).toHaveAttribute("href", "/meditate");
   });
+  it("시작 전에는 시작하기, 마친 날에는 색이 바뀐 기록 보기를 보인다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(CONTENT);
+    seed({ at: 0, completed: [1, 2, 3, 4], finished: true });
+    render(wrap(<MeditateHomeItem />));
+    const cta = await screen.findByText("기록 보기");
+    expect(cta).toHaveAttribute("data-state", "done");
+  });
+
+  it("시작 전에는 시작하기를 보인다", async () => {
+    vi.mocked(hoondokRequest).mockResolvedValue(CONTENT);
+    render(wrap(<MeditateHomeItem />));
+    expect(await screen.findByText("시작하기")).not.toHaveAttribute("data-state");
+  });
 });
 
 describe("/meditate", () => {

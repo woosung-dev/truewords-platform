@@ -22,6 +22,7 @@ from app.modules.hoondok.ask.asks_service import AskService
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardAdminService, CardService
 from app.modules.hoondok.notices.notices_repository import NoticeRepository
+from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.notices.notices_service import NoticeAdminService, NoticeService
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_service import JourneyService
@@ -265,3 +266,9 @@ async def get_hoondok_stats_service(
 ) -> HoondokStatsService:
     """API-HD-073 관리자 오늘 운영 요약."""
     return HoondokStatsService(HoondokStatsRepository(session), today_fn)
+
+
+async def get_meditation_share_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> MeditationShareRepository:
+    return MeditationShareRepository(session)

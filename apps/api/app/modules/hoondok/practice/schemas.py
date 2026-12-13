@@ -41,6 +41,14 @@ class TodayReadingResponse(BaseModel):
     reading: DailyReadingPublic | None = None
 
 
+class TogetherMissionCount(BaseModel):
+    """미션 하나의 오늘 완료자 수. threshold 미만이면 count=null."""
+
+    kind: MissionKind
+    count: int | None
+    is_shown: bool
+
+
 class TogetherTodayResponse(BaseModel):
     """API-HD-029 오늘(KST) 훈독하기를 마친 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.
 
@@ -51,6 +59,8 @@ class TogetherTodayResponse(BaseModel):
     count: int | None
     is_shown: bool
     threshold: int
+    # 미션별 같은 규칙의 익명 수 — 홈 실천 카드의 "N명". 기존 소비자를 위해 기본값을 둔다.
+    missions: list[TogetherMissionCount] = Field(default_factory=list)
 
 
 class MissionCompleteResponse(BaseModel):

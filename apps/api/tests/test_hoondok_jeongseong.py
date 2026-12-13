@@ -20,7 +20,7 @@ from sqlmodel import SQLModel, select
 from app.core.common.clock import today_kst
 from app.main import app
 from app.modules.admin.auth import create_access_token
-from app.modules.hoondok.dependencies import get_jeongseong_repository, get_mission_repository, get_path_repository
+from app.modules.hoondok.dependencies import get_jeongseong_repository, get_meditation_share_repository, get_mission_repository, get_path_repository
 from app.modules.hoondok.practice.jeongseong import compute_progress
 from app.modules.hoondok.models import ClientErrorEvent, JeongseongPeriod, JeongseongReading, MissionLog
 from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
@@ -458,13 +458,14 @@ def client():
     app.dependency_overrides[get_mission_repository] = lambda: _Logs()
     app.dependency_overrides[get_jeongseong_repository] = lambda: periods
     app.dependency_overrides[get_path_repository] = lambda: _NoPathRuns()
+    app.dependency_overrides[get_meditation_share_repository] = lambda: _NoPathRuns()  # 훈독 나눔 purger (DEC-PWA-031)
     try:
         c = TestClient(app)
         c.hoondok_user = user  # type: ignore[attr-defined]
         c.periods = periods  # type: ignore[attr-defined]
         yield c
     finally:
-        for dep in (get_identity_repository, get_mission_repository, get_jeongseong_repository, get_path_repository):
+        for dep in (get_identity_repository, get_mission_repository, get_jeongseong_repository, get_path_repository, get_meditation_share_repository):
             app.dependency_overrides.pop(dep, None)
 
 
