@@ -1,18 +1,19 @@
 "use client";
 
-// 홈 "오늘의 책갈피" 판 맞춤 (기본값 10). 이 기기에 고른 답이 있으면 그 답에 맞춘 카드로 바꾸고 판 맨 아래에 까닭 한 줄과 "바꾸기"를 둔다.
-// 답이 없으면 오늘의 카드 그대로에 "고르기" 줄만 붙인다. 꺼내기 흐름은 HomeBookmarkBoard 그대로다.
-// 답은 기기 저장소에만 있어 서버·hydration 렌더에서는 어느 장인지 모른다. 그동안과 맞춘 장을 고르는 동안은 같은 높이의
-// 자리(스켈레톤)만 그린다 — 오늘의 카드를 먼저 보였다가 다른 장으로 바꾸면 뽑기처럼 보이기 때문이다.
+// 홈 "오늘의 책갈피" 판 맞춤 (기본값 10). 로그인한 계정에 고른 답이 있으면 그 답에 맞춘 카드로 바꾸고 판 맨 아래에 까닭 한 줄과
+// "바꾸기"를 둔다. 답이 없으면 오늘의 카드 그대로에 "고르기" 줄만 붙인다. 비로그인은 오늘의 공통 카드 한 장 + 로그인 안내 한 줄이다.
+// 꺼내기 흐름은 HomeBookmarkBoard 그대로다. 계정·답을 확인하는 동안과 맞춘 장을 고르는 동안은 같은 높이의 자리(스켈레톤)만
+// 그린다 — 오늘의 카드를 먼저 보였다가 다른 장으로 바꾸면 뽑기처럼 보이기 때문이다.
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import type { SkySlot } from "@/features/hoondok/sky";
+import { onboardingHref } from "@/features/identity/gate";
 import type { CardPublic } from "../../cards/api";
 import { HomeBoardFallback, HomeBoardSkeleton, HomeBookmarkBoard } from "../../cards/components/home-board";
 import { FALLBACK_REASON, homeReason } from "../pick";
 import { START_PATH } from "../start";
 import { hasAnswers } from "../storage";
 import { usePersonalAnswers, usePersonalCard } from "../use-personal";
+import { LOGIN_LINE } from "./login-prompt";
 
 export const INTERESTS_PATH = "/garden/interests";
 
@@ -43,7 +44,17 @@ function ReasonLine({
   );
 }
 
-const noopSubscribe = () => () => {};
+/** 비로그인 홈 책갈피 판 맨 아래 한 줄. 로그인 뒤 홈으로 돌아온다 (방향 C 홈도 같은 줄을 쓴다) */
+export function HomeLoginLine() {
+  return (
+    <ReasonLine
+      text={LOGIN_LINE}
+      href={onboardingHref("/")}
+      action="로그인"
+      actionLabel="로그인하고 나에게 맞춘 책갈피 받기"
+    />
+  );
+}
 
 function PickedHomeCard({
   todayCard,
@@ -85,30 +96,30 @@ export function PersonalBookmarkHome({
   dateLabel: string;
   serverSlot: SkySlot;
 }) {
-  const isClient = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-  const { answers } = usePersonalAnswers();
-  if (!isClient) return <HomeBoardSkeleton serverSlot={serverSlot} />;
-  if (hasAnswers(answers))
+  const { answers, isLoggedIn, isLoading, isError } = usePersonalAnswers();
+  // 서버·hydration 렌더에서는 계정 확인 전이라 isLoading 이다
+  if (isLoading) return <HomeBoardSkeleton serverSlot={serverSlot} />;
+  if (isLoggedIn && hasAnswers(answers))
     return <PickedHomeCard todayCard={todayCard} dateLabel={dateLabel} serverSlot={serverSlot} />;
   if (!todayCard) return <HomeBoardFallback serverSlot={serverSlot} />;
+  // 계정 값을 못 읽었으면 고르라고 하지 않고 오늘의 카드만 둔다
+  const footer = !isLoggedIn ? (
+    <HomeLoginLine />
+  ) : isError ? undefined : (
+    <ReasonLine
+      text="관심 주제를 고르면 맞춘 장이 꽂혀요"
+      href={START_PATH}
+      action="고르기"
+      actionLabel="관심 주제 고르기"
+    />
+  );
   return (
     <HomeBookmarkBoard
       key={todayCard.id}
       card={todayCard}
       dateLabel={dateLabel}
       serverSlot={serverSlot}
-      footer={
-        <ReasonLine
-          text="관심 주제를 고르면 맞춘 장이 꽂혀요"
-          href={START_PATH}
-          action="고르기"
-          actionLabel="관심 주제 고르기"
-        />
-      }
+      footer={footer}
     />
   );
 }

@@ -1,36 +1,19 @@
 "use client";
 
-// /garden/interests — 관심사와 마음 바꾸기 (DESIGN-PLAN §6-7). 질문 흐름과 같은 답을 칩 세 묶음으로 고친다.
-// "많이 힘들어요"는 여기 두지 않는다(그날의 위기 안내는 질문 흐름·마음 한 장에서만 연다). 이미 켜진 위기 표시는 저장해도 그대로 둔다.
-// 저장은 이 기기에만 한다. 계정 동기화 토글은 후속 결정이라 없다.
-import { Check, Info, Lock, Trash2 } from "lucide-react";
-import { useId, useMemo, useState } from "react";
-import {
-  CRISIS_MOOD_ID,
-  countLimitedMoods,
-  INTEREST_OPTIONS,
-  MAX_MOODS,
-  MOOD_OPTIONS,
-  type PlainOption,
-  READING_LENGTH_OPTIONS,
-  READING_TIME_OPTIONS,
-  toggleMood,
-} from "../options";
+// /garden/interests — 관심사와 마음 바꾸기 (DESIGN-PLAN §6-7). 질문 흐름과 같은 답을 칩 두 묶음으로 고친다.
+// 답은 계정에 저장한다(API-HD-093, 전체 교체). 비로그인은 고르기 대신 로그인 안내를 보이고 로그인 뒤 이 화면으로 돌아온다.
+import { Check, Info, Lock, RotateCcw, Trash2 } from "lucide-react";
+import { useId, useState } from "react";
+import { INTEREST_OPTIONS, MAX_MOODS, MOOD_OPTIONS, toggleMood } from "../options";
+import { EMPTY_ANSWERS, type PersonalAnswers } from "../storage";
 import { usePersonalAnswers } from "../use-personal";
+import { INTERESTS_PATH } from "./home-bookmark";
 import { InlineConfirm } from "./inline-confirm";
+import { PersonalLoginPrompt } from "./login-prompt";
 
-type Draft = { interests: string[]; moods: string[]; readingTime: string | null; readingLength: string | null };
-
-const LIMITED_MOODS = MOOD_OPTIONS.filter((o) => o.id !== CRISIS_MOOD_ID);
-
-function sameDraft(a: Draft, b: Draft): boolean {
+function sameDraft(a: PersonalAnswers, b: PersonalAnswers): boolean {
   const sameSet = (x: string[], y: string[]) => x.length === y.length && x.every((v) => y.includes(v));
-  return (
-    sameSet(a.interests, b.interests) &&
-    sameSet(a.moods, b.moods) &&
-    a.readingTime === b.readingTime &&
-    a.readingLength === b.readingLength
-  );
+  return sameSet(a.interests, b.interests) && sameSet(a.moods, b.moods);
 }
 
 function Chip({
@@ -75,73 +58,74 @@ function Group({ title, meta, children }: { title: string; meta?: string; childr
   );
 }
 
-function SingleChips({
-  label,
-  options,
-  value,
-  format,
-  onChange,
-}: {
-  label: string;
-  options: readonly PlainOption[];
-  value: string | null;
-  format: (o: PlainOption) => string;
-  onChange: (next: string | null) => void;
-}) {
+function Waiting() {
   return (
-    <fieldset className="ps-sub">
-      <legend className="ps-sub__t">{label}</legend>
-      <div className="chips">
-        {options.map((o) => (
-          <Chip
-            key={o.id}
-            label={format(o)}
-            isOn={value === o.id}
-            onToggle={() => onChange(value === o.id ? null : o.id)}
-          />
-        ))}
-      </div>
-    </fieldset>
+    <section className="col ps-form" role="status" aria-busy="true" aria-label="관심사와 마음을 불러오는 중">
+      <span className="skeleton" style={{ width: "60%", height: 18 }} />
+      <span className="skeleton" style={{ width: "100%", height: 120, marginTop: 16 }} />
+      <span className="skeleton" style={{ width: "100%", height: 96, marginTop: 16 }} />
+    </section>
   );
 }
 
 export function InterestsScreen() {
-  const { answers, save, clear } = usePersonalAnswers();
-  const saved = useMemo<Draft>(
-    () => ({
-      interests: answers.interests,
-      moods: answers.moods,
-      readingTime: answers.readingTime,
-      readingLength: answers.readingLength,
-    }),
-    [answers],
-  );
+  const { answers, isLoggedIn, isLoading, isError, retry, save, isSaving } = usePersonalAnswers();
   // 고치기 전에는 저장값을 그대로 보이고, 하나라도 누르면 그때부터 화면 안의 초안을 쓴다
-  const [edited, setEdited] = useState<Draft | null>(null);
+  const [edited, setEdited] = useState<PersonalAnswers | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+
+  if (isLoading) return <Waiting />;
+  if (!isLoggedIn)
+    return (
+      <section className="col ps-form">
+        <PersonalLoginPrompt returnTo={INTERESTS_PATH} />
+      </section>
+    );
+  if (isError)
+    return (
+      <section className="col ps-form">
+        <div className="onb-state" role="alert">
+          <p className="onb-state__t">고른 답을 불러오지 못했어요</p>
+          <p className="onb-state__b">인터넷 연결을 확인하고 다시 불러와 주세요.</p>
+          <button type="button" className="btn btn-line btn--pc-auto" onClick={retry}>
+            <RotateCcw size={20} aria-hidden="true" />
+            다시 불러오기
+          </button>
+        </div>
+      </section>
+    );
+
+  const saved = answers;
   const draft = edited ?? saved;
   const isChanged = !sameDraft(draft, saved);
-  const isMoodFull = countLimitedMoods(draft.moods) >= MAX_MOODS;
+  const isMoodFull = draft.moods.length >= MAX_MOODS;
 
-  function update(next: Partial<Draft>) {
+  function update(next: Partial<PersonalAnswers>) {
     setEdited({ ...draft, ...next });
     setStatus(null);
   }
 
-  function handleSave() {
-    save({ ...draft, isCrisis: answers.isCrisis });
-    setEdited(null);
-    setStatus("저장했어요. 홈 책갈피가 고른 답에 맞춰 바뀌어요");
+  async function handleSave() {
+    try {
+      await save(draft);
+      setEdited(null);
+      setStatus("저장했어요. 홈 책갈피가 고른 답에 맞춰 바뀌어요");
+    } catch {
+      setStatus("저장하지 못했어요. 연결을 확인하고 다시 눌러 주세요");
+    }
   }
 
-  function handleClear() {
-    clear();
-    setEdited(null);
-    setStatus("고른 답을 이 기기에서 지웠어요");
+  async function handleClear() {
+    try {
+      await save(EMPTY_ANSWERS);
+      setEdited(null);
+      setStatus("고른 답을 계정에서 지웠어요");
+    } catch {
+      setStatus("지우지 못했어요. 연결을 확인하고 다시 눌러 주세요");
+    }
   }
 
-  const hasAny =
-    saved.interests.length > 0 || saved.moods.length > 0 || Boolean(saved.readingTime) || Boolean(saved.readingLength);
+  const hasAny = saved.interests.length > 0 || saved.moods.length > 0;
   const barText = status ?? (isChanged ? "바뀐 내용이 있어요" : "바뀐 내용이 없어요");
 
   return (
@@ -171,7 +155,7 @@ export function InterestsScreen() {
 
       <Group title="요즘 마음" meta="두 개까지">
         <div className="chips">
-          {LIMITED_MOODS.map((o) => {
+          {MOOD_OPTIONS.map((o) => {
             const isOn = draft.moods.includes(o.id);
             return (
               <Chip
@@ -187,26 +171,9 @@ export function InterestsScreen() {
         {isMoodFull && <p className="ps-hint">두 개까지 고를 수 있어요. 하나를 풀면 다른 것을 고를 수 있어요.</p>}
       </Group>
 
-      <Group title="읽는 때와 길이" meta="고르지 않아도 돼요">
-        <SingleChips
-          label="읽는 때"
-          options={READING_TIME_OPTIONS}
-          value={draft.readingTime}
-          format={(o) => o.label}
-          onChange={(readingTime) => update({ readingTime })}
-        />
-        <SingleChips
-          label="한 번에 읽는 길이"
-          options={READING_LENGTH_OPTIONS}
-          value={draft.readingLength}
-          format={(o) => `${o.label} ${o.description}`}
-          onChange={(readingLength) => update({ readingLength })}
-        />
-      </Group>
-
       <p className="onb-why onb-why--store">
         <Lock size={20} aria-hidden="true" />
-        <span>고른 답은 이 기기에만 저장돼요</span>
+        <span>고른 답은 계정에 저장돼요</span>
       </p>
 
       {hasAny && (
@@ -216,9 +183,9 @@ export function InterestsScreen() {
             openIcon={<Trash2 size={20} aria-hidden="true" />}
             openClassName="btn btn-line"
             label="고른 답 모두 지우기 확인"
-            message="관심 주제, 요즘 마음, 읽는 때가 이 기기에서 지워져요. 홈에는 오늘 편성된 장이 꽂혀요."
+            message="관심 주제와 요즘 마음이 계정에서 지워져요. 홈에는 오늘 편성된 장이 꽂혀요."
             confirmLabel="지우기"
-            onConfirm={handleClear}
+            onConfirm={() => void handleClear()}
           />
         </div>
       )}
@@ -227,7 +194,12 @@ export function InterestsScreen() {
         <p className="ps-bar__t" role="status" aria-live="polite">
           {barText}
         </p>
-        <button type="button" className="btn btn-primary" disabled={!isChanged} onClick={handleSave}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={!isChanged || isSaving}
+          onClick={() => void handleSave()}
+        >
           저장
         </button>
       </div>

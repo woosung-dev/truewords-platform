@@ -2,7 +2,7 @@
 
 // 방향 C 홈 시트 셋. URL(`?sheet=mood` · `?sheet=jeongseong`)이 앞의 둘의 열림 상태라 뒤로가기로 닫히고 링크로 다시 열린다.
 // 돌아온 날 시트는 URL 없이 홈이 한 번만 연다.
-// - 요즘 마음: personal 의 선택지·기기 저장(localStorage) 그대로. 위기 선택지는 관심사와 마음 화면처럼 여기 두지 않는다.
+// - 요즘 마음: personal 의 선택지·계정 저장(API-HD-093) 그대로. 비로그인은 고르기 대신 로그인 안내를 보이고 로그인 뒤 이 시트로 돌아온다.
 // - 정성 시작: 2단계(주제 → 한 줄과 기간). 주제는 선택지 라벨을 이어 기존 topic 칸에, 한 줄은 기존 각오 칸에 넣는다.
 // - 돌아온 날: 이어 가기 / 오늘부터 다시 / 여기서 마무리 — 같은 크기 버튼, 쉰 날 수는 말하지 않는다.
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,7 +16,7 @@ import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useMyCards } from "../../cards/use-cards";
 import { type JeongseongDuration, type JeongseongPeriodResponse, jeongseongAPI } from "../../jeongseong-api";
-import { CRISIS_MOOD_ID, countLimitedMoods, MAX_MOODS, MOOD_OPTIONS, toggleMood } from "../../personal/options";
+import { MAX_MOODS, MOOD_OPTIONS, toggleMood } from "../../personal/options";
 import { usePersonalAnswers } from "../../personal/use-personal";
 import { JEONGSEONG_KEY, JEONGSEONG_TODAY_KEY, SUMMARY_KEY } from "../../query-keys";
 import { createErrorMessage, UNAUTHORIZED, useCreateJeongseong } from "../../use-jeongseong";
@@ -42,67 +42,109 @@ const LIMIT_TEXT = "두 개까지 고를 수 있어요. 하나를 먼저 풀어 
 
 // ---------- 요즘 마음 ----------
 
-const LIMITED_MOODS = MOOD_OPTIONS.filter((o) => o.id !== CRISIS_MOOD_ID);
+const MOOD_SHEET = `${HOME}?sheet=mood`;
+const SAVE_ERROR = "저장하지 못했어요. 연결을 확인하고 다시 눌러 주세요.";
 
-function MoodSheet({ onClose }: { onClose: () => void }) {
-  const { answers, save } = usePersonalAnswers();
+function MoodForm({ onClose }: { onClose: () => void }) {
+  const { answers, save, isSaving, isError } = usePersonalAnswers();
   const [draft, setDraft] = useState<string[] | null>(null);
   const [isLimitShown, setIsLimitShown] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const moods = draft ?? answers.moods;
-  const isFull = countLimitedMoods(moods) >= MAX_MOODS;
+  const isFull = moods.length >= MAX_MOODS;
 
-  function handleSave() {
-    // 관심 주제·읽는 때·위기 표시는 그대로 두고 마음만 바꾼다
-    save({ ...answers, moods, isCrisis: answers.isCrisis });
-    onClose();
+  async function handleSave() {
+    setSaveError(false);
+    try {
+      // 관심 주제는 그대로 두고 마음만 바꾼다(전체 교체 PUT 이라 지금 관심 주제를 함께 보낸다)
+      await save({ interests: answers.interests, moods });
+      onClose();
+    } catch {
+      setSaveError(true);
+    }
   }
 
   return (
+    <div className="js-form">
+      <div>
+        <div className="chips" role="group" aria-label="요즘 마음">
+          {MOOD_OPTIONS.map((o) => {
+            const isOn = moods.includes(o.id);
+            return (
+              <ThemeChip
+                key={o.id}
+                label={o.label}
+                isOn={isOn}
+                isBlocked={!isOn && isFull}
+                onLimit={() => setIsLimitShown(true)}
+                onToggle={() => {
+                  setDraft(toggleMood(moods, o.id));
+                  setIsLimitShown(false);
+                }}
+              />
+            );
+          })}
+        </div>
+        {isLimitShown && (
+          <p className="hint hint--alert jt-limit" role="status">
+            {LIMIT_TEXT}
+          </p>
+        )}
+        {(saveError || isError) && (
+          <p className="hint hint--alert jt-limit" role="alert">
+            <AlertCircle size={16} aria-hidden="true" />
+            {saveError ? SAVE_ERROR : "고른 마음을 불러오지 못했어요. 연결을 확인해 주세요."}
+          </p>
+        )}
+      </div>
+      <p className="field__help jt-lock">
+        <Lock size={14} aria-hidden="true" />
+        고른 마음은 계정에 저장돼요.{" "}
+        <Link href="/garden/interests" onClick={onClose}>
+          관심 주제도 바꾸기
+        </Link>
+      </p>
+      <div className="js-cta">
+        <HoondokButton onClick={() => void handleSave()} disabled={isSaving || isError}>
+          이 마음으로 받기
+        </HoondokButton>
+        <HoondokButton variant="ghost" onClick={onClose}>
+          닫기
+        </HoondokButton>
+      </div>
+    </div>
+  );
+}
+
+function MoodSheet({ onClose }: { onClose: () => void }) {
+  const { isLoggedIn, isLoading } = usePersonalAnswers();
+  return (
     <ThemeSheet
       title="요즘 마음"
-      lede="두 개까지 골라요. 고른 마음에 맞춰 오늘 책갈피를 다시 꽂아 드려요."
+      lede={
+        isLoggedIn || isLoading
+          ? "두 개까지 골라요. 고른 마음에 맞춰 오늘 책갈피를 다시 꽂아 드려요."
+          : "요즘 마음은 계정에 저장돼요. 로그인하면 고른 마음에 맞춰 책갈피를 꽂아 드려요."
+      }
       onClose={onClose}
     >
-      <div className="js-form">
-        <div>
-          <div className="chips" role="group" aria-label="요즘 마음">
-            {LIMITED_MOODS.map((o) => {
-              const isOn = moods.includes(o.id);
-              return (
-                <ThemeChip
-                  key={o.id}
-                  label={o.label}
-                  isOn={isOn}
-                  isBlocked={!isOn && isFull}
-                  onLimit={() => setIsLimitShown(true)}
-                  onToggle={() => {
-                    setDraft(toggleMood(moods, o.id));
-                    setIsLimitShown(false);
-                  }}
-                />
-              );
-            })}
-          </div>
-          {isLimitShown && (
-            <p className="hint hint--alert jt-limit" role="status">
-              {LIMIT_TEXT}
-            </p>
-          )}
+      {/* 계정과 고른 마음을 확인하기 전에는 고르기도 로그인 안내도 그리지 않는다 */}
+      {isLoading ? (
+        <div className="js-form" role="status" aria-busy="true" aria-label="요즘 마음을 불러오는 중">
+          <span className="skeleton" style={{ width: "100%", height: 96 }} />
         </div>
-        <p className="field__help jt-lock">
-          <Lock size={14} aria-hidden="true" />
-          고른 마음은 이 기기에만 저장돼요.{" "}
-          <Link href="/garden/interests" onClick={onClose}>
-            관심 주제도 바꾸기
+      ) : isLoggedIn ? (
+        <MoodForm onClose={onClose} />
+      ) : (
+        <div className="js-cta jt-gate">
+          <Link className="btn btn-primary" href={onboardingHref(MOOD_SHEET)}>
+            로그인하고 고르기
           </Link>
-        </p>
-        <div className="js-cta">
-          <HoondokButton onClick={handleSave}>이 마음으로 받기</HoondokButton>
           <HoondokButton variant="ghost" onClick={onClose}>
             닫기
           </HoondokButton>
         </div>
-      </div>
+      )}
     </ThemeSheet>
   );
 }

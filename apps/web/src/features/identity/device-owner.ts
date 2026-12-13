@@ -23,6 +23,11 @@ function writeOwner(userId: string): void {
   }
 }
 
+/** 이 기기 기록의 주인이 이 계정인가. 주인 표시가 없거나 다른 계정이면 false — 남의 기록을 이 계정으로 옮기지 않는다. */
+export function isDeviceOwnedBy(userId: string): boolean {
+  return readOwner() === userId;
+}
+
 /**
  * 로그인·가입 성공 직후 호출. 기기에 남은 기록의 주인이 다르면 먼저 지운다.
  * 가입이면서 앞선 주인 표시가 없을 때만 남긴다 — 둘러보기로 질문한 본인 기록이다.

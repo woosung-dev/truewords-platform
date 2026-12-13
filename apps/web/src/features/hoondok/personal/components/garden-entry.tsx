@@ -1,9 +1,10 @@
 "use client";
 
-// 나의 정원 "나에게 맞추기" — 관심사와 마음 바꾸기·마음 한 장 진입. 둘 다 이 기기 저장소만 쓰므로 로그인과 상관없이 보인다.
-// 책갈피 플래그가 꺼지면 맞춘 카드가 없으므로 그리지 않는다.
-import { ChevronRight, PenLine, Sprout } from "lucide-react";
+// 나의 정원 "나에게 맞추기" — 관심사와 마음 바꾸기 진입. 값은 계정에 있으므로(API-HD-093) 비로그인은 로그인 안내 줄을 보이고
+// 로그인 뒤 관심사 화면으로 돌아온다. 계정 확인 전에는 그리지 않는다. 책갈피 플래그가 꺼지면 맞춘 카드가 없으므로 그리지 않는다.
+import { ChevronRight, Sprout } from "lucide-react";
 import Link from "next/link";
+import { onboardingHref } from "@/features/identity/gate";
 import { isHoondokCardsEnabled } from "../../flag";
 import { interestLabel, moodLabel } from "../options";
 import { usePersonalAnswers } from "../use-personal";
@@ -16,8 +17,8 @@ function answersSummary(names: string[]): string {
 }
 
 export function PersonalGardenEntry() {
-  const { answers } = usePersonalAnswers();
-  if (!isHoondokCardsEnabled()) return null;
+  const { answers, isLoggedIn, isLoading } = usePersonalAnswers();
+  if (!isHoondokCardsEnabled() || isLoading) return null;
   const names = [...answers.interests.map(interestLabel), ...answers.moods.map(moodLabel)].filter(
     (name): name is string => Boolean(name),
   );
@@ -27,19 +28,11 @@ export function PersonalGardenEntry() {
         <h2 className="sect__title">나에게 맞추기</h2>
       </div>
       <div className="card ps-list">
-        <Link className="ps-list__row" href={INTERESTS_PATH}>
+        <Link className="ps-list__row" href={isLoggedIn ? INTERESTS_PATH : onboardingHref(INTERESTS_PATH)}>
           <Sprout size={22} aria-hidden="true" />
           <span className="fm-entry__bd">
             <b>관심사와 마음</b>
-            <span>{answersSummary(names)}</span>
-          </span>
-          <ChevronRight size={20} aria-hidden="true" />
-        </Link>
-        <Link className="ps-list__row" href="/pray">
-          <PenLine size={22} aria-hidden="true" />
-          <span className="fm-entry__bd">
-            <b>마음 한 장</b>
-            <span>지금 마음에 맞는 말씀 한 장 · 한 줄은 이 기기에만</span>
+            <span>{isLoggedIn ? answersSummary(names) : "로그인하면 고를 수 있어요"}</span>
           </span>
           <ChevronRight size={20} aria-hidden="true" />
         </Link>

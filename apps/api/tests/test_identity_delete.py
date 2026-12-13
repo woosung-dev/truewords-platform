@@ -29,6 +29,7 @@ from app.modules.hoondok.dependencies import (
     get_mission_repository,
     get_notification_repository,
     get_meditation_share_repository,
+    get_personalization_repository,
 )
 from app.modules.hoondok.models import ClientErrorEvent, JeongseongPeriod, JeongseongReading, MissionLog
 from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
@@ -273,10 +274,13 @@ def client():
     app.dependency_overrides[get_public_question_repository] = lambda: _FakeCards()  # 공개 질문 purger (DEC-PWA-025)
     app.dependency_overrides[get_ask_repository] = lambda: _FakeCards()  # AI 질문 purger (DEC-PWA-025 2차)
     app.dependency_overrides[get_meditation_share_repository] = lambda: _FakeCards()  # 훈독 나눔 purger (DEC-PWA-031)
+    personalization = _FakeCards()
+    app.dependency_overrides[get_personalization_repository] = lambda: personalization  # 책갈피 개인화 purger (API-HD-093)
     try:
         c = TestClient(app)
         c.users, c.logs, c.periods = users, logs, periods  # type: ignore[attr-defined]
         c.notifications, c.library, c.identities = notifications, library, identities  # type: ignore[attr-defined]
+        c.personalization = personalization  # type: ignore[attr-defined]
         yield c
     finally:
         for dep in (
@@ -290,6 +294,7 @@ def client():
             get_public_question_repository,
             get_ask_repository,
             get_meditation_share_repository,
+            get_personalization_repository,
         ):
             app.dependency_overrides.pop(dep, None)
 
@@ -352,6 +357,7 @@ def test_delete_me_removes_mission_logs_and_jeongseong(client: TestClient):
     assert client.logs.rows == {(other_id, TODAY, "read")}
     assert [p.user_id for p in client.periods.rows.values()] == [other_id]
     assert client.notifications.purged == [me_id]  # 알림 설정·푸시 구독도 같은 삭제에 묶인다
+    assert client.personalization.purged == [me_id]  # 관심 주제·요즘 마음도 함께 지운다 (API-HD-093)
     assert client.library.purged == [me_id]  # 이어 읽기·단락 표시도 함께 지운다 (PLAN-HD-007)
     stored = client.users.users[me_id]
     assert stored.deleted_at is not None and stored.email == f"deleted:{me_id}"

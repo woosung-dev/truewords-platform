@@ -95,7 +95,7 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     tabId: "today",
     variant: "app",
   },
-  // 맞춤 말씀 (기본값 9·10). 둘 다 나의 정원에서 들어오고 본문은 설정형 560 (personal.css `.ps-form`)
+  // 맞춤 말씀 (기본값 10). 나의 정원에서 들어오고 본문은 설정형 560 (personal.css `.ps-form`)
   {
     match: "/garden/interests",
     title: "관심사와 마음",
@@ -103,7 +103,6 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     tabId: "garden",
     variant: "app",
   },
-  { match: "/pray", title: "마음 한 장", backHref: "/garden", tabId: "garden", variant: "app" },
   // 나의 기록 (C1). 기기 기록도 정원에서 들어오므로 뒤로는 정원이다
   { match: "/records", title: "나의 기록", backHref: "/garden", tabId: "garden", variant: "app" },
   {

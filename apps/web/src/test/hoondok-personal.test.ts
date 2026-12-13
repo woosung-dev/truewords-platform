@@ -1,12 +1,10 @@
 import type { CardPublic } from "@truewords/api-client-ts/types";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  CRISIS_MOOD_ID,
-  countLimitedMoods,
-  INTEREST_OPTIONS,
-  MOOD_OPTIONS,
-  toggleMood,
-} from "@/features/hoondok/personal/options";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+vi.mock("@/features/hoondok/personal/api", () => ({ personalizationAPI: api }));
+
+import { INTEREST_OPTIONS, MOOD_OPTIONS, toggleMood } from "@/features/hoondok/personal/options";
 import {
   buildReason,
   cardTags,
@@ -17,19 +15,16 @@ import {
   tieHash,
 } from "@/features/hoondok/personal/pick";
 import {
-  ANSWERS_KEY,
   EMPTY_ANSWERS,
-  NOTE_KEY,
-  NOTE_MAX_LENGTH,
+  LEGACY_ANSWERS_KEY,
+  LEGACY_NOTE_KEY,
   parseAnswers,
-  readAnswers,
-  readNote,
-  writeAnswers,
-  writeNote,
+  readLegacyAnswers,
 } from "@/features/hoondok/personal/storage";
+import { loadAccountAnswers } from "@/features/hoondok/personal/use-personal";
 import { clearHoondokStorage } from "@/features/identity/use-delete-me";
 
-// 맞춤 첫 말씀 — 기기 안 카드 고르기(점수·동점·0점 폴백)·까닭 문장·기기 저장 내성.
+// 맞춤 첫 말씀 — 기기 안 카드 고르기(점수·동점·0점 폴백)·까닭 문장·예전 기기 값을 계정으로 한 번 옮기기.
 const DAY = "2026-10-23";
 
 function card(n: number, topic: string | null, workTitle = "천성경"): CardPublic {
@@ -52,11 +47,40 @@ afterEach(() => {
 });
 
 describe("선택지 정의", () => {
-  it("관심 주제 12개·마음 9개, id 가 겹치지 않는다", () => {
+  it("관심 주제 12개·마음 8개, id 가 겹치지 않고 '많이 힘들어요'는 없다", () => {
     expect(INTEREST_OPTIONS).toHaveLength(12);
-    expect(MOOD_OPTIONS).toHaveLength(9);
+    expect(MOOD_OPTIONS).toHaveLength(8);
     expect(new Set(INTEREST_OPTIONS.map((o) => o.id)).size).toBe(12);
-    expect(new Set(MOOD_OPTIONS.map((o) => o.id)).size).toBe(9);
+    expect(new Set(MOOD_OPTIONS.map((o) => o.id)).size).toBe(8);
+    expect(MOOD_OPTIONS.map((o) => o.label)).not.toContain("많이 힘들어요");
+  });
+
+  it("id 는 서버 검사 목록(API-HD-093)과 같다", () => {
+    // apps/api/app/modules/hoondok/personal/personalization_schemas.py 의 InterestId·MoodId
+    expect(INTEREST_OPTIONS.map((o) => o.id)).toEqual([
+      "family",
+      "children",
+      "tp_life",
+      "prayer",
+      "heart",
+      "blessing",
+      "daily",
+      "others",
+      "principle",
+      "spirit",
+      "peace",
+      "forgive",
+    ]);
+    expect(MOOD_OPTIONS.map((o) => o.id)).toEqual([
+      "tired",
+      "thankful",
+      "worry",
+      "lonely",
+      "seeking",
+      "relation",
+      "restart",
+      "joy",
+    ]);
   });
 
   it("매핑 태그는 기존 카드 태그 23종 안에서만 쓴다", () => {
@@ -73,23 +97,16 @@ describe("선택지 정의", () => {
 });
 
 describe("마음 두 개 제한", () => {
-  it("위기 아닌 마음은 두 개까지만 켜진다", () => {
+  it("마음은 두 개까지만 켜진다", () => {
     let selected = toggleMood([], "tired");
     selected = toggleMood(selected, "thankful");
     expect(toggleMood(selected, "joy")).toEqual(["tired", "thankful"]);
     expect(toggleMood(selected, "tired")).toEqual(["thankful"]);
   });
 
-  it("'많이 힘들어요'는 두 개를 고른 뒤에도 켜지고 개수에 세지 않는다", () => {
-    const selected = toggleMood(["tired", "thankful"], CRISIS_MOOD_ID);
-    expect(selected).toEqual(["tired", "thankful", CRISIS_MOOD_ID]);
-    expect(countLimitedMoods(selected)).toBe(2);
-    // 위기를 먼저 골라도 다른 마음 두 개를 더 고를 수 있다
-    expect(toggleMood(toggleMood([CRISIS_MOOD_ID], "joy"), "lonely")).toEqual([CRISIS_MOOD_ID, "joy", "lonely"]);
-  });
-
-  it("모르는 id 는 무시한다", () => {
+  it("모르는 id·없앤 위기 선택지는 무시한다", () => {
     expect(toggleMood(["tired"], "unknown")).toEqual(["tired"]);
+    expect(toggleMood(["tired"], "hard")).toEqual(["tired"]);
   });
 });
 
@@ -119,10 +136,6 @@ describe("카드 점수", () => {
     expect(scoreCard(card(1, "사랑", "원리강론"), principle).score).toBe(1);
     expect(scoreCard(card(2, null, "통일사상요강"), principle).score).toBe(1);
     expect(scoreCard(card(3, "사랑", "천성경"), principle).score).toBe(0);
-  });
-
-  it("위기 표시는 '많이 힘들어요' 태그(위로)로 점수에 든다", () => {
-    expect(scoreCard(card(1, "위로"), { interests: [], moods: [], isCrisis: true }).score).toBe(2);
   });
 });
 
@@ -190,14 +203,6 @@ describe("까닭 문장", () => {
     );
   });
 
-  it("'많이 힘들어요'는 이름으로 인용하지 않는다", () => {
-    const hard = option(MOOD_OPTIONS, "hard");
-    expect(buildReason({ interests: [family], moods: [hard] })).toBe(
-      "‘가정과 부부’를 고르셔서 그 주제와 겹치는 단락을 먼저 골랐어요.",
-    );
-    expect(buildReason({ interests: [], moods: [hard] })).toBe("고르신 마음과 겹치는 단락을 먼저 골랐어요.");
-  });
-
   it("겹친 것이 없으면 폴백 문장", () => {
     expect(buildReason(null)).toBe(FALLBACK_REASON);
     expect(buildReason({ interests: [], moods: [] })).toBe(FALLBACK_REASON);
@@ -223,69 +228,108 @@ describe("까닭 문장", () => {
   });
 });
 
-describe("기기 저장", () => {
-  it("저장한 답을 다시 읽는다 — 마음은 두 개, 위기는 오늘만", () => {
-    writeAnswers(
-      { interests: ["family", "nope"], moods: ["tired", CRISIS_MOOD_ID, "joy", "lonely"], readingTime: "dawn" },
-      DAY,
-    );
-    const answers = readAnswers(DAY);
-    expect(answers).toEqual({
-      interests: ["family"],
-      moods: ["tired", "joy"],
-      isCrisis: true,
-      readingTime: "dawn",
-      readingLength: null,
-    });
-    // 위기 선택지는 마음 목록에 남지 않고, 다음 날에는 꺼진다
-    expect(JSON.parse(localStorage.getItem(ANSWERS_KEY) ?? "{}").moods).not.toContain(CRISIS_MOOD_ID);
-    expect(readAnswers("2026-10-24").isCrisis).toBe(false);
-  });
-
-  it("깨진 값·다른 형식은 빈 답으로 읽는다", () => {
-    expect(parseAnswers("{not json", DAY)).toEqual(EMPTY_ANSWERS);
-    expect(parseAnswers("[1,2]", DAY).interests).toEqual([]);
-    expect(parseAnswers(JSON.stringify({ interests: "family", moods: [1, "tired"] }), DAY)).toMatchObject({
+describe("예전 기기 값", () => {
+  it("깨진 값·다른 형식은 빈 답으로, 예전 위기 표시·읽는 때·길이는 버리고 마음은 두 개로 읽는다", () => {
+    expect(parseAnswers("{not json")).toEqual(EMPTY_ANSWERS);
+    expect(parseAnswers("[1,2]").interests).toEqual([]);
+    expect(parseAnswers(JSON.stringify({ interests: "family", moods: [1, "tired"] }))).toEqual({
       interests: [],
       moods: ["tired"],
     });
+    const old = {
+      interests: ["family", "nope"],
+      moods: ["hard", "tired", "joy", "lonely"],
+      crisisOn: DAY,
+      readingTime: "dawn",
+    };
+    expect(parseAnswers(JSON.stringify(old))).toEqual({ interests: ["family"], moods: ["tired", "joy"] });
   });
 
-  it("저장소가 던져도 읽기·쓰기가 터지지 않는다", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("quota");
-    });
-    expect(() => writeAnswers({ interests: ["family"] }, DAY)).not.toThrow();
-    expect(readAnswers(DAY)).toEqual(EMPTY_ANSWERS);
-    expect(() => writeNote({ date: DAY, cardId: null, text: "한 줄" })).not.toThrow();
-    expect(readNote()).toBeNull();
-  });
-
-  it("localStorage 접근 자체가 막혀도 빈 답", () => {
+  it("키가 없으면 null, 저장소가 막혀도 터지지 않는다", () => {
+    expect(readLegacyAnswers()).toBeNull();
     vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
       throw new Error("SecurityError");
     });
-    expect(readAnswers(DAY)).toEqual(EMPTY_ANSWERS);
-    expect(() => writeAnswers({ moods: ["tired"] }, DAY)).not.toThrow();
+    expect(readLegacyAnswers()).toBeNull();
   });
 
-  it("한 줄은 앞뒤 공백을 떼고 100자로 자르며, 비면 지운다", () => {
-    writeNote({ date: DAY, cardId: "c1", text: `  ${"가".repeat(NOTE_MAX_LENGTH + 20)}  ` });
-    expect(readNote()?.text).toHaveLength(NOTE_MAX_LENGTH);
-    writeNote({ date: DAY, cardId: "c1", text: "   " });
-    expect(localStorage.getItem(NOTE_KEY)).toBeNull();
-  });
-
-  it("로그아웃 '이 기기 기록 지우기'가 답과 한 줄을 함께 지운다", () => {
-    writeAnswers({ interests: ["family"], moods: ["tired"] }, DAY);
-    writeNote({ date: DAY, cardId: null, text: "한 줄" });
+  it("로그아웃 '이 기기 기록 지우기'가 예전 답과 한 줄도 함께 지운다", () => {
+    localStorage.setItem(LEGACY_ANSWERS_KEY, JSON.stringify({ interests: ["family"] }));
+    localStorage.setItem(LEGACY_NOTE_KEY, JSON.stringify({ date: DAY, text: "한 줄" }));
     localStorage.setItem("other:key", "keep");
     clearHoondokStorage();
-    expect(localStorage.getItem(ANSWERS_KEY)).toBeNull();
-    expect(localStorage.getItem(NOTE_KEY)).toBeNull();
+    expect(localStorage.getItem(LEGACY_ANSWERS_KEY)).toBeNull();
+    expect(localStorage.getItem(LEGACY_NOTE_KEY)).toBeNull();
     expect(localStorage.getItem("other:key")).toBe("keep");
+  });
+});
+
+describe("첫 로그인 때 기기 값을 계정으로 한 번 옮기기", () => {
+  const ME = "user-me";
+  const EMPTY_ACCOUNT = { interests: [], moods: [], updated_at: null };
+  const legacy = { interests: ["family"], moods: ["tired", "hard"], crisisOn: DAY, readingTime: "dawn" };
+
+  beforeEach(() => {
+    api.get.mockReset();
+    api.put.mockReset();
+    api.put.mockImplementation(async (body: { interests: string[]; moods: string[] }) => ({
+      ...body,
+      updated_at: "2026-12-14T00:00:00Z",
+    }));
+  });
+
+  function storeLegacy(owner: string | null) {
+    localStorage.setItem(LEGACY_ANSWERS_KEY, JSON.stringify(legacy));
+    localStorage.setItem(LEGACY_NOTE_KEY, JSON.stringify({ date: DAY, text: "한 줄" }));
+    if (owner) localStorage.setItem("hoondok:device-owner", owner);
+  }
+
+  it("계정에 값이 없고 이 계정의 기기 값이 있으면 한 번 올리고 기기 키를 지운다", async () => {
+    storeLegacy(ME);
+    api.get.mockResolvedValue(EMPTY_ACCOUNT);
+    const result = await loadAccountAnswers(ME);
+    // 위기 선택지·읽는 때는 올리지 않는다
+    expect(api.put).toHaveBeenCalledWith({ interests: ["family"], moods: ["tired"] });
+    expect(result.answers).toEqual({ interests: ["family"], moods: ["tired"] });
+    expect(localStorage.getItem(LEGACY_ANSWERS_KEY)).toBeNull();
+    expect(localStorage.getItem(LEGACY_NOTE_KEY)).toBeNull();
+    // 다음 조회는 올릴 것이 없다
+    api.get.mockResolvedValue({ interests: ["family"], moods: ["tired"], updated_at: "2026-12-14T00:00:00Z" });
+    await loadAccountAnswers(ME);
+    expect(api.put).toHaveBeenCalledTimes(1);
+  });
+
+  it("계정에 값이 있으면(빈 값으로 저장했어도) 계정 값을 따르고 기기 키만 지운다", async () => {
+    storeLegacy(ME);
+    api.get.mockResolvedValue({ interests: [], moods: [], updated_at: "2026-12-01T00:00:00Z" });
+    const result = await loadAccountAnswers(ME);
+    expect(api.put).not.toHaveBeenCalled();
+    expect(result.answers).toEqual(EMPTY_ANSWERS);
+    expect(localStorage.getItem(LEGACY_ANSWERS_KEY)).toBeNull();
+  });
+
+  it("기기 주인이 다른 계정이거나 주인 표시가 없으면 올리지 않는다", async () => {
+    for (const owner of ["user-other", null]) {
+      storeLegacy(owner);
+      api.get.mockResolvedValue(EMPTY_ACCOUNT);
+      await loadAccountAnswers(ME);
+      expect(api.put).not.toHaveBeenCalled();
+      expect(localStorage.getItem(LEGACY_ANSWERS_KEY)).toBeNull();
+      localStorage.clear();
+    }
+  });
+
+  it("올리기가 실패하면 기기 키를 남겨 다음 조회에서 다시 한다", async () => {
+    storeLegacy(ME);
+    api.get.mockResolvedValue(EMPTY_ACCOUNT);
+    api.put.mockRejectedValue(new Error("network"));
+    await expect(loadAccountAnswers(ME)).rejects.toThrow("network");
+    expect(localStorage.getItem(LEGACY_ANSWERS_KEY)).not.toBeNull();
+  });
+
+  it("기기 값이 없으면 계정 값만 읽는다", async () => {
+    api.get.mockResolvedValue({ interests: ["peace"], moods: ["joy"], updated_at: "2026-12-01T00:00:00Z" });
+    expect((await loadAccountAnswers(ME)).answers).toEqual({ interests: ["peace"], moods: ["joy"] });
+    expect(api.put).not.toHaveBeenCalled();
   });
 });

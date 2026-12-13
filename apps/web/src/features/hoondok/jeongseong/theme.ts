@@ -1,9 +1,8 @@
 // 정성 주제 (방향 C — 정성 = 책갈피의 기간). 주제는 맞춤 책갈피와 같은 선택지(관심 주제 + 요즘 마음)에서 두 개까지 고른다.
-// 위기 선택지 "많이 힘들어요"는 기간을 정하는 주제가 아니라서 뺀다.
 // 저장: 서버 정성 기간(API-HD-009)의 topic 칸에 선택지 라벨을 " · " 로 이어 넣는다(40자 안). 고른 id 는 따로 저장하지 않고
 // topic 을 라벨로 되읽어 찾는다 — 원본이 서버 한 곳이라 기기를 바꿔도 같고, 라벨을 못 찾으면(예전 자유 입력 주제·라벨 변경)
 // 주제 없는 정성으로 보아 책갈피가 요즘 마음·관심 주제로 물러난다.
-import { CRISIS_MOOD_ID, INTEREST_OPTIONS, MOOD_OPTIONS } from "../personal/options";
+import { INTEREST_OPTIONS, MOOD_OPTIONS } from "../personal/options";
 
 export const MAX_THEMES = 2;
 export const THEME_SEPARATOR = " · ";
@@ -16,9 +15,11 @@ export const THEME_INTEREST_OPTIONS: readonly ThemeOption[] = INTEREST_OPTIONS.m
   kind: "interest",
 }));
 
-export const THEME_MOOD_OPTIONS: readonly ThemeOption[] = MOOD_OPTIONS.filter((o) => o.id !== CRISIS_MOOD_ID).map(
-  (o) => ({ id: o.id, label: o.label, kind: "mood" }),
-);
+export const THEME_MOOD_OPTIONS: readonly ThemeOption[] = MOOD_OPTIONS.map((o) => ({
+  id: o.id,
+  label: o.label,
+  kind: "mood",
+}));
 
 export const THEME_OPTIONS: readonly ThemeOption[] = [...THEME_INTEREST_OPTIONS, ...THEME_MOOD_OPTIONS];
 

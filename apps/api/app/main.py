@@ -34,6 +34,7 @@ from app.modules.hoondok.reading.library_router import router as hoondok_library
 from app.modules.hoondok.content_admin.rights_admin_router import router as rights_admin_router
 from app.modules.hoondok.notify.client_errors import router as client_errors_router
 from app.modules.hoondok.notify.notifications_router import router as hoondok_notifications_router
+from app.modules.hoondok.personal.personalization_router import router as hoondok_personalization_router
 from app.modules.hoondok.content_admin.source_router import router as source_admin_router
 from app.modules.hoondok.content_admin.summary_router import router as summary_router, admin_router as summary_admin_router
 from app.modules.hoondok.content_admin.ai_daily_router import router as ai_daily_router, admin_router as ai_daily_admin_router
@@ -157,6 +158,7 @@ app.include_router(journey_router)
 app.include_router(client_errors_router)
 app.include_router(hoondok_router)  # 훈독 공개 읽기 — 비로그인 (PLAN-HD-001 Phase 1)
 app.include_router(hoondok_notifications_router)  # 훈독 알림 설정·푸시 구독 (PLAN-HD-006)
+app.include_router(hoondok_personalization_router)  # 책갈피 개인화 /hoondok/me/personalization (API-HD-093)
 app.include_router(hoondok_library_router)  # 훈독 서고 3계층·읽기 기록 (PLAN-HD-007)
 app.include_router(summary_router)
 app.include_router(ai_daily_router)

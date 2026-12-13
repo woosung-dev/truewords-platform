@@ -1,15 +1,16 @@
 "use client";
 
 // 방향 C 홈 조각 (NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 세 낱말 구도: 훈독 = 모두 함께, 책갈피 = 나에게, 정성 = 기간.
-// - 하늘 안 "요즘 마음 · ○○ [바꾸기]" 한 줄 (ThemeMoodLine)
+// - 하늘 안 "요즘 마음 · ○○ [바꾸기]" 한 줄 (ThemeMoodLine). 비로그인은 고르기 대신 "로그인하고 고르기"
+// - 비로그인 판은 그날 공통 책갈피 한 장 + 로그인 안내 한 줄이다 (관심 주제·요즘 마음은 계정에 저장, API-HD-093)
 // - 지평선의 "나의 책갈피" 판 — 정성 중이면 "정성 · N일 중 M일째" 와 정성 주제 까닭·내가 쓴 한 줄 (ThemeBookmarkHome)
 // - 땅 아래 "마음을 정하고 N일 · 정성 [시작]" 또는 "정성 살펴보기" 한 줄 (ThemeJeongseongRow)
 // 진행은 글자로만 말한다. 연속일·남은 날·퍼센트·빠진 날은 쓰지 않는다.
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import type { SkySlot } from "@/features/hoondok/sky";
+import { onboardingHref } from "@/features/identity/gate";
 import type { CardPublic } from "../../cards/api";
 import {
   type BoardTheme,
@@ -17,6 +18,7 @@ import {
   HomeBoardSkeleton,
   HomeBookmarkBoard,
 } from "../../cards/components/home-board";
+import { HomeLoginLine } from "../../personal/components/home-bookmark";
 import { moodLabel } from "../../personal/options";
 import { FALLBACK_REASON } from "../../personal/pick";
 import { hasAnswers } from "../../personal/storage";
@@ -30,16 +32,6 @@ export const START_SHEET_HREF = "/?sheet=jeongseong";
 export const OVERVIEW_HREF = "/jeongseong";
 export const CLOSE_HREF = "/jeongseong/close";
 
-const noopSubscribe = () => () => {};
-/** 답은 기기 저장소에만 있어 서버 렌더에서는 모른다 — hydration 뒤에만 그린다 */
-function useIsClient(): boolean {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-}
-
 /** ‘이름’ 조각만 굵게. 문장 전체는 그대로 읽힌다 */
 function ReasonText({ text }: { text: string }) {
   return (
@@ -52,11 +44,20 @@ function ReasonText({ text }: { text: string }) {
   );
 }
 
-/** 하늘 안 "요즘 마음" 한 줄. 마음은 이 기기에만 있다 */
+/** 하늘 안 "요즘 마음" 한 줄. 마음은 계정에 있다 — 계정 확인 전에는 빈 자리만 둔다(서버 렌더와 같다) */
 export function ThemeMoodLine() {
-  const isClient = useIsClient();
-  const { answers } = usePersonalAnswers();
-  if (!isClient) return <p className="jt-mood" aria-hidden="true" />;
+  const { answers, isLoggedIn, isLoading } = usePersonalAnswers();
+  if (isLoading) return <p className="jt-mood" aria-hidden="true" />;
+  if (!isLoggedIn)
+    return (
+      <p className="jt-mood">
+        <span>요즘 마음</span>
+        {/* 로그인 뒤 홈으로 돌아와 요즘 마음 시트가 열린다 */}
+        <Link className="jt-mood__btn" href={onboardingHref(MOOD_SHEET_HREF)} aria-label="로그인하고 요즘 마음 고르기">
+          로그인하고 고르기
+        </Link>
+      </p>
+    );
   const names = answers.moods.map(moodLabel).filter((name): name is string => Boolean(name));
   return (
     <p className="jt-mood">
@@ -87,14 +88,26 @@ export function ThemeBookmarkHome({
   dateLabel: string;
   serverSlot: SkySlot;
 }) {
-  const isClient = useIsClient();
-  const { state } = useThemeJeongseong();
+  const { state, isLoggedIn } = useThemeJeongseong();
   const { answers } = usePersonalAnswers();
   const active = state?.kind === "active" && !state.isClosed ? state : null;
-  const picked = useThemedCard(active ? active.theme : null);
+  // 비로그인은 고르지 않는다 — 카드 목록도 받지 않는다
+  const picked = useThemedCard(active ? active.theme : null, state !== null && isLoggedIn);
 
-  if (!isClient || state === null || picked.status === "loading")
-    return <HomeBoardSkeleton serverSlot={serverSlot} title={BOARD_TITLE} />;
+  if (state === null) return <HomeBoardSkeleton serverSlot={serverSlot} title={BOARD_TITLE} />;
+  if (!isLoggedIn) {
+    if (!todayCard) return <HomeBoardFallback serverSlot={serverSlot} />;
+    return (
+      <HomeBookmarkBoard
+        key={todayCard.id}
+        card={todayCard}
+        dateLabel={dateLabel}
+        serverSlot={serverSlot}
+        footer={<HomeLoginLine />}
+      />
+    );
+  }
+  if (picked.status === "loading") return <HomeBoardSkeleton serverSlot={serverSlot} title={BOARD_TITLE} />;
 
   const card = picked.status === "ready" ? picked.card : todayCard;
   if (!card) return <HomeBoardFallback serverSlot={serverSlot} />;

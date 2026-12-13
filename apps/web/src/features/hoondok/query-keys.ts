@@ -54,3 +54,6 @@ export const BGM_TRACKS_KEY = ["hoondok", "bgm-tracks"] as const;
 /** 훈독 나눔 (API-HD-087·088). 내 나눔을 바꾸면 목록 접두를 함께 무효화한다. */
 export const MEDITATE_SHARES_KEY = ["hoondok", "meditate-shares"] as const;
 export const MEDITATE_SHARE_MINE_KEY = ["hoondok", "meditate-share-mine"] as const;
+
+/** 책갈피 개인화 관심 주제·요즘 마음 (API-HD-093). 사용자별 값이라 계정 id 를 키에 넣는다 — 로그인·로그아웃이 ["hoondok", …] 접두로 지운다. */
+export const personalizationKey = (userId: string) => ["hoondok", "personalization", userId] as const;

@@ -1,14 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { CardPublic } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// 맞춤 말씀 앱 안 화면 — 홈 책갈피 까닭 줄 · 받기 화면 카드 · 관심사와 마음 바꾸기 · 마음 한 장.
+// 맞춤 말씀 앱 안 화면 — 홈 책갈피 까닭 줄 · 받기 화면 카드 · 관심사와 마음 바꾸기 · 정원 입구.
+// 관심 주제·요즘 마음은 계정 값(API-HD-093)이다 — 비로그인은 고르기 대신 로그인 안내를 본다.
 const cards = vi.hoisted(() => ({ list: vi.fn(), today: vi.fn(), mine: vi.fn(), receive: vi.fn(), shared: vi.fn() }));
 vi.mock("@/features/hoondok/cards/api", () => ({ cardsAPI: cards }));
-// 홈 책갈피 판의 "나의 책갈피" 줄은 로그인 사용자에게만 장 수를 보인다 — 그 묶음에서만 로그인으로 바꾼다
 const session = vi.hoisted(() => ({ user: null as { id: string; email: string; display_name: string } | null }));
+// 계정 저장소 흉내 — GET 은 지금 값, PUT 은 전체 교체
+const account = vi.hoisted(() => ({
+  value: { interests: [] as string[], moods: [] as string[], updated_at: null as string | null },
+}));
+const personalization = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+vi.mock("@/features/hoondok/personal/api", () => ({ personalizationAPI: personalization }));
 vi.mock("@/features/identity/use-current-user", () => ({
   CURRENT_USER_KEY: ["hoondok", "me"],
   useCurrentUser: () => ({ user: session.user, isLoading: false, isError: false, refetch: vi.fn() }),
@@ -22,13 +28,11 @@ vi.mock("@/features/hoondok/cards/components/bookmark-screen", () => ({
   },
 }));
 
+import { PersonalGardenEntry } from "@/features/hoondok/personal/components/garden-entry";
 import { PersonalBookmarkHome } from "@/features/hoondok/personal/components/home-bookmark";
 import { InterestsScreen } from "@/features/hoondok/personal/components/interests-screen";
 import { PersonalBookmarkScreen } from "@/features/hoondok/personal/components/personal-bookmark-screen";
-import { PrayScreen } from "@/features/hoondok/personal/components/pray-screen";
 import { FALLBACK_REASON, homeReason, scoreCard } from "@/features/hoondok/personal/pick";
-import { ANSWERS_KEY, NOTE_KEY } from "@/features/hoondok/personal/storage";
-import { formatKstDate } from "@/features/hoondok/today";
 
 const FAMILY_CARD: CardPublic = {
   id: "00000000-0000-4000-8000-0000000c0002",
@@ -61,15 +65,22 @@ function wrap(children: ReactNode) {
   return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
 }
 
-function storeAnswers(value: Record<string, unknown>) {
-  localStorage.setItem(
-    ANSWERS_KEY,
-    JSON.stringify({ interests: [], moods: [], crisisOn: null, readingTime: null, readingLength: null, ...value }),
-  );
+const ME = { id: "u1", email: "a@b.c", display_name: "효진" };
+
+/** 로그인하고 계정에 답을 둔다 */
+function storeAnswers(value: { interests?: string[]; moods?: string[] }) {
+  session.user = ME;
+  account.value = { interests: [], moods: [], ...value, updated_at: "2026-12-01T00:00:00Z" };
 }
 
 beforeEach(() => {
   localStorage.clear();
+  account.value = { interests: [], moods: [], updated_at: null };
+  personalization.get.mockImplementation(async () => account.value);
+  personalization.put.mockImplementation(async (body: { interests: string[]; moods: string[] }) => {
+    account.value = { ...body, updated_at: "2026-12-14T00:00:00Z" };
+    return account.value;
+  });
   vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
   cards.list.mockResolvedValue({ items: [FAMILY_CARD, COMFORT_CARD, TODAY_CARD] });
   cards.today.mockResolvedValue({ date: "2026-10-23", card: TODAY_CARD });
@@ -84,17 +95,31 @@ afterEach(() => {
 
 describe("홈 책갈피 까닭 한 줄", () => {
   beforeEach(() => {
-    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    session.user = ME;
     cards.mine.mockResolvedValue({ items: [], shelves: [] });
   });
 
-  it("homeReason: 겹친 이름을 두 개까지 인용하고, 위기 선택지는 이름으로 들추지 않는다", () => {
+  it("homeReason: 겹친 이름을 두 개까지 인용한다", () => {
     const both = scoreCard(FAMILY_CARD, { interests: ["family", "blessing", "prayer"], moods: [] });
     expect(homeReason(both)).toBe("‘가정과 부부’와 ‘축복과 결혼 준비’를 고르셔서 꽂아 둔 장이에요");
-    const crisisOnly = scoreCard(COMFORT_CARD, { interests: [], moods: [], isCrisis: true });
-    expect(homeReason(crisisOnly)).toBe("고르신 마음에 맞춰 꽂아 둔 장이에요");
+    const mood = scoreCard(COMFORT_CARD, { interests: [], moods: ["tired"] });
+    expect(homeReason(mood)).toBe("‘지쳤어요’를 고르셔서 꽂아 둔 장이에요");
     expect(homeReason(null)).toBe(FALLBACK_REASON);
-    for (const text of [homeReason(both), homeReason(crisisOnly)]) expect(text).not.toMatch(/[—–!]|많이 힘들어요/);
+    for (const text of [homeReason(both), homeReason(mood)]) expect(text).not.toMatch(/[—–!]/);
+  });
+
+  it("비로그인은 오늘의 공통 카드 한 장 + 로그인 안내 한 줄이고 계정 값·카드 목록을 받지 않는다", async () => {
+    session.user = null;
+    wrap(<PersonalBookmarkHome todayCard={TODAY_CARD} dateLabel="10월 23일" serverSlot="day" />);
+    expect(await screen.findByText("천성경 제1편에서 고른 한 장")).toBeInTheDocument();
+    expect(screen.getByText("로그인하면 나에게 맞춘 책갈피를 받아요")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "로그인하고 나에게 맞춘 책갈피 받기" })).toHaveAttribute(
+      "href",
+      "/onboarding?returnTo=%2F",
+    );
+    expect(screen.queryByRole("link", { name: "관심 주제 고르기" })).not.toBeInTheDocument();
+    expect(personalization.get).not.toHaveBeenCalled();
+    expect(cards.list).not.toHaveBeenCalled();
   });
 
   it("답이 없으면 오늘의 카드 그대로에 '고르기' 줄이 질문 흐름으로 이어지고, 카드 목록을 받지 않는다", async () => {
@@ -133,18 +158,34 @@ describe("받기 화면은 홈과 같은 카드를 받는다", () => {
     expect(bookmarkScreen).not.toHaveBeenCalledWith(TODAY_CARD.id);
   });
 
-  it("답이 없고 오늘 카드도 없으면 빈 상태다", () => {
+  it("답이 없고 오늘 카드도 없으면 빈 상태다", async () => {
+    session.user = ME;
     wrap(<PersonalBookmarkScreen todayCard={null} today="2026-10-23" empty={<p>빈 상태</p>} />);
-    expect(screen.getByText("빈 상태")).toBeInTheDocument();
+    expect(await screen.findByText("빈 상태")).toBeInTheDocument();
   });
 });
 
 describe("관심사와 마음 바꾸기", () => {
-  it("'많이 힘들어요' 칩이 없고, 마음은 두 개까지만 켜진다", () => {
+  it("비로그인은 고르기 대신 로그인 안내이고, 로그인 뒤 이 화면으로 돌아온다", () => {
     wrap(<InterestsScreen />);
-    expect(screen.queryByRole("button", { name: /많이 힘들어요/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "지쳤어요" }));
+    expect(
+      screen.getByRole("heading", { name: "로그인하면 관심 주제와 요즘 마음을 고를 수 있어요" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "로그인하고 고르기" })).toHaveAttribute(
+      "href",
+      "/onboarding?returnTo=%2Fgarden%2Finterests",
+    );
+    expect(screen.queryByRole("button", { name: "가정과 부부" })).not.toBeInTheDocument();
+    expect(personalization.get).not.toHaveBeenCalled();
+  });
+
+  it("'많이 힘들어요' 칩·읽는 때 묶음이 없고, 마음은 두 개까지만 켜진다", async () => {
+    session.user = ME;
+    wrap(<InterestsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "지쳤어요" }));
     fireEvent.click(screen.getByRole("button", { name: "감사해요" }));
+    expect(screen.queryByRole("button", { name: /많이 힘들어요/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("읽는 때와 길이")).not.toBeInTheDocument();
     const third = screen.getByRole("button", { name: "외로워요" });
     expect(third).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(third);
@@ -152,71 +193,58 @@ describe("관심사와 마음 바꾸기", () => {
     expect(screen.getByText(/두 개까지 고를 수 있어요/)).toBeInTheDocument();
   });
 
-  it("저장은 바뀐 것이 있을 때만 되고, 이 기기에만 쓰며 오늘 켜진 위기 표시는 그대로 둔다", () => {
-    const today = formatKstDate().iso;
-    storeAnswers({ interests: ["family"], crisisOn: today });
+  it("저장은 바뀐 것이 있을 때만 되고, 계정에 전체 교체로 쓴다", async () => {
+    storeAnswers({ interests: ["family"], moods: ["tired"] });
     wrap(<InterestsScreen />);
-    const save = screen.getByRole("button", { name: "저장" });
+    const save = await screen.findByRole("button", { name: "저장" });
     expect(save).toBeDisabled();
-    expect(screen.getByText("고른 답은 이 기기에만 저장돼요")).toBeInTheDocument();
+    expect(screen.getByText("고른 답은 계정에 저장돼요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "기도와 정성" }));
     expect(screen.getByRole("status")).toHaveTextContent("바뀐 내용이 있어요");
     fireEvent.click(save);
-    const stored = JSON.parse(localStorage.getItem(ANSWERS_KEY) ?? "{}");
-    expect(stored.interests).toEqual(["family", "prayer"]);
-    expect(stored.crisisOn).toBe(today);
-    expect(screen.getByRole("status")).toHaveTextContent("저장했어요");
+    expect(await screen.findByText(/저장했어요/)).toBeInTheDocument();
+    expect(personalization.put).toHaveBeenCalledWith({ interests: ["family", "prayer"], moods: ["tired"] });
+    expect(localStorage.length).toBe(0);
   });
 
-  it("모두 지우기는 확인 카드를 거쳐 저장값을 지운다", () => {
+  it("저장이 실패하면 고른 답을 그대로 두고 다시 누르라고 알린다", async () => {
+    storeAnswers({ interests: ["family"] });
+    personalization.put.mockRejectedValueOnce(new Error("network"));
+    wrap(<InterestsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "기도와 정성" }));
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    expect(await screen.findByText(/저장하지 못했어요/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "기도와 정성" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("모두 지우기는 확인 카드를 거쳐 계정 값을 비운다", async () => {
     storeAnswers({ interests: ["family"], moods: ["tired"] });
     wrap(<InterestsScreen />);
-    fireEvent.click(screen.getByRole("button", { name: "모두 지우기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "모두 지우기" }));
     const confirm = screen.getByRole("group", { name: "고른 답 모두 지우기 확인" });
     expect(within(confirm).getByRole("button", { name: "취소" })).toHaveFocus();
     fireEvent.click(within(confirm).getByRole("button", { name: "지우기" }));
-    expect(localStorage.getItem(ANSWERS_KEY)).toBeNull();
-    expect(screen.getByRole("button", { name: "가정과 부부" })).toHaveAttribute("aria-pressed", "false");
+    await waitFor(() => expect(personalization.put).toHaveBeenCalledWith({ interests: [], moods: [] }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "가정과 부부" })).toHaveAttribute("aria-pressed", "false"),
+    );
   });
 });
 
-describe("마음 한 장", () => {
-  it("마음 하나 → 맞춘 말씀 → 한 줄(기기에만) → 건네기 → 마침, 단계마다 새 제목으로 포커스", async () => {
-    wrap(<PrayScreen />);
-    expect(screen.getByRole("button", { name: "말씀 받기" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("radio", { name: "지쳤어요" }));
-    expect(screen.getByRole("radio", { name: "지쳤어요" })).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(screen.getByRole("button", { name: "말씀 받기" }));
-    expect(screen.getByRole("heading", { level: 2, name: "지금 마음에 맞춘 말씀이에요" })).toHaveFocus();
-    expect(await screen.findByText(COMFORT_CARD.source_label)).toBeInTheDocument();
-    expect(screen.getByText("앱이 고른 원문 단락이에요. 공식 해설이나 지금 하신 말씀은 아니에요.")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "한 줄 적기" }));
-    fireEvent.change(screen.getByLabelText("내 메모"), { target: { value: "  먼저 고맙다고 말하기  " } });
-    expect(screen.getByText("적은 한 줄은 이 기기에만 남아요")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "다음" }));
-    const note = JSON.parse(localStorage.getItem(NOTE_KEY) ?? "{}");
-    expect(note).toMatchObject({ cardId: COMFORT_CARD.id, text: "먼저 고맙다고 말하기" });
-
-    expect(screen.getByRole("heading", { level: 2, name: "이 말씀을 건넬까요?" })).toHaveFocus();
-    fireEvent.click(screen.getByRole("button", { name: "건네지 않고 마치기" }));
-    expect(screen.getByRole("heading", { level: 2, name: "오늘 마음 한 장을 마쳤어요" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "오늘 훈독으로" })).toHaveAttribute("href", "/");
-    // 마음 한 장의 마음은 저장된 답을 바꾸지 않는다
-    expect(localStorage.getItem(ANSWERS_KEY)).toBeNull();
+describe("나의 정원 '나에게 맞추기'", () => {
+  it("비로그인은 로그인 안내 줄 하나이고 '마음 한 장'은 없다", () => {
+    wrap(<PersonalGardenEntry />);
+    const row = screen.getByRole("link", { name: /관심사와 마음/ });
+    expect(row).toHaveAttribute("href", "/onboarding?returnTo=%2Fgarden%2Finterests");
+    expect(row).toHaveTextContent("로그인하면 고를 수 있어요");
+    expect(screen.queryByText("마음 한 장")).not.toBeInTheDocument();
   });
 
-  it("'많이 힘들어요'를 고르면 상담 안내가 바로 보이고, 말씀 화면에서도 까닭·말씀보다 먼저다", async () => {
-    wrap(<PrayScreen />);
-    fireEvent.click(screen.getByRole("radio", { name: "많이 힘들어요" }));
-    expect(screen.getByRole("region", { name: "혼자 견디지 않으셔도 돼요" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "말씀 받기" }));
-    await screen.findByText(COMFORT_CARD.source_label);
-    const crisis = screen.getByRole("region", { name: "혼자 견디지 않으셔도 돼요" });
-    expect(within(crisis).getByRole("link", { name: /109/ })).toHaveAttribute("href", "tel:109");
-    expect(within(crisis).getByRole("link", { name: /1577-0199/ })).toHaveAttribute("href", "tel:15770199");
-    const card = screen.getByRole("article");
-    expect(crisis.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByText(/‘많이 힘들어요’/)).not.toBeInTheDocument();
+  it("로그인하면 고른 이름을 줄여 보이고 관심사 화면으로 간다", async () => {
+    storeAnswers({ interests: ["family"], moods: ["tired"] });
+    wrap(<PersonalGardenEntry />);
+    const row = await screen.findByRole("link", { name: /관심사와 마음/ });
+    expect(row).toHaveAttribute("href", "/garden/interests");
+    expect(row).toHaveTextContent("가정과 부부 외 1개");
   });
 });

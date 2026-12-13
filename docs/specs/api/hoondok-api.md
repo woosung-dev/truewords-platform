@@ -81,6 +81,7 @@
 | `API-HD-075` | GET | `/admin/hoondok/ai-daily/schedule/fill-suggestions?days=` | `admin_token` + 게이트 | AI 훈독 편성표 |
 | `API-HD-076` | POST | `/admin/hoondok/ai-daily/batch` | `admin_token` + 게이트 + `X-Requested-With` | AI 훈독 대량 생성 |
 | `API-HD-077` | POST | `/admin/hoondok/ai-daily/prompt/batch` · `/admin/hoondok/ai-daily/import/batch/check` · `/admin/hoondok/ai-daily/import/batch` | `admin_token` + 게이트 + `X-Requested-With` | AI 훈독 대량 생성(외부 AI) |
+| `API-HD-093` | GET · PUT | `/hoondok/me/personalization` | `hoondok_token` (PUT 은 `X-Requested-With`) | 책갈피 개인화 |
 
 공통 규칙:
 
@@ -408,6 +409,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-12 | API-HD-029 `missions`(미션별 익명 완료자 수) 추가(하위 호환). 기존 `count` 는 그대로 `read` 기준 | 확정(사용자 요청) |
 | 2026-12-12 | API-HD-083~086 훈독 배경음 신설(공통 목록·관리자 업로드). 네 단계 훈독 화면에 배경음 설정을 둔다(이전 "배경음은 두지 않는다"를 바꾼다) | 확정(사용자 요청) |
 | 2026-12-12 | API-HD-087~090 훈독 나눔 신설 — 네 단계 훈독을 마친 사용자가 고른 항목만 나누고, 같은 날 마친 로그인 사용자에게만 보인다(`DEC-PWA-031`) | 확정(사용자 요청) |
+| 2026-12-14 | API-HD-093 책갈피 개인화 신설. 관심 주제·요즘 마음을 계정에 저장하고 로그인한 사람만 고른다(이전 "선택값은 서버로 보내지 않는다"를 바꾼다). 카드 고르기는 계속 웹이 기기 안에서 한다. 위기 선택지("많이 힘들어요")와 읽는 때·길이는 없앴고 저장하지 않는다 | 확정(사용자 요청) |
 | 2026-12-13 | API-HD-091·092 저작물 표지 그림 신설. 관리자가 시리즈마다 1장 올리고, `API-HD-014` `works[].cover_url`·`API-HD-028` `items[].cover_url` 을 추가했다(하위 호환). 없으면 `null` 이고 화면은 글자 표지를 그린다 | 확정(사용자 요청) |
 | 2026-12-14 | 7일 정성 1a API-HD-062~065 제거(쓰지 않는 기능, 운영 OFF·진행 기록 0건). `HOONDOK_PATHS_ENABLED` 삭제, 정성 기간 시작의 409 `PATH_RUN_ACTIVE` 삭제. 테이블 drop 은 별도 마이그레이션 | 확정(소유자 결정) |
 
@@ -705,7 +707,7 @@ API-HD-045·072 규칙:
 - `API-HD-047` 항상 200 `{date, card}` — 그날 고정 카드, 없으면 active 풀 `(created_at, id)` 정렬 후 `date.toordinal() % n`, 풀이 비면 `card: null`. `API-HD-048` active 가 아니면 404.
 - `API-HD-049·050` 멱등 upsert(`received_on` 은 처음 받은 KST 날짜, `shared_at` 은 처음 건넨 시각). 050 은 받지 않은 카드면 받기도 함께 기록한다. 비공개 카드 404.
 - `API-HD-051` `{shelves[{work_title, count}], items[{card, received_on, shared_at}]}` — 책장은 개수 내림차순, 목록은 받은 날 최신순, active 카드만.
-- `API-HD-054` `{items[CardPublic]}` — active 카드 전부, `(created_at, id)` 순, 쿼리 파라미터 없음. 맞춤 첫 말씀은 웹이 기기 안에서 고른다 — 관심 주제·마음 선택값은 서버로 보내지 않는다.
+- `API-HD-054` `{items[CardPublic]}` — active 카드 전부, `(created_at, id)` 순, 쿼리 파라미터 없음. 맞춤 첫 말씀은 웹이 기기 안에서 고른다 — 카드 요청에는 선택값을 싣지 않는다. 선택값은 `API-HD-093` 으로 계정에 저장한다.
 - `API-HD-052` 목록(`status`·`page`·`page_size`)·등록(기본 draft)·PATCH(`status`·`pinned_on` 만, 그 밖의 필드는 422 — 본문 불변). 같은 날짜 고정은 409. 변경마다 `log_audit`.
 
 ## 공지 게시판 (API-HD-078~082)
@@ -739,6 +741,15 @@ API-HD-045·072 규칙:
 - `API-HD-089` `GET /admin/hoondok/meditate-shares?date=&status=&page=&page_size=` — 숨긴 글 포함 최신순 `{items[{id, open_date, display_name, show_name, status, created_at, marked, find_text, act_text}], total}`. 익명 글도 운영자에게는 표시 이름이 보인다(숨김 판단용).
 - `API-HD-090` `PATCH /admin/hoondok/meditate-shares/{id}` `{status: visible|hidden}` — 운영자는 고치거나 지우지 않고 숨기기만 한다. 감사 `meditation_share.hide|show`(본문은 싣지 않는다).
 - 탈퇴하면 그 사용자의 나눔을 모두 지운다(`UserDataPurger`).
+
+## API-HD-093 책갈피 개인화 `/hoondok/me/personalization` (ENT-HD-028)
+
+맞춤 책갈피의 관심 주제·요즘 마음을 계정에 둔다. 로그인한 사람만 고를 수 있고, 카드 고르기는 웹이 카드 목록(`API-HD-054`)을 받아 기기 안에서 한다.
+
+- `GET` — 로그인 필수. `{interests[], moods[], updated_at|null}`. 고른 적이 없으면(행 없음) 빈 배열과 `updated_at=null`.
+- `PUT {interests[], moods[]}` — 전체 교체, 같은 응답. 값은 웹 `personal/options.ts` 의 선택지 id(관심 주제 12개, 요즘 마음 8개)만 받는다. 모르는 id·마음 3개 이상·모르는 필드는 422, 같은 id 는 한 번만 남긴다. 빈 배열도 저장한다(`updated_at` 이 남는다). 쓰기는 CSRF.
+- 웹은 첫 로그인 때 계정에 저장한 적이 없고(`updated_at=null`) 이 기기에 이 계정의 예전 값(`hoondok:personal:answers`)이 있으면 한 번 올린다. 계정에 값이 있으면 계정 값을 따른다. 그 뒤 기기 키를 지운다.
+- 탈퇴하면 행을 지운다(`UserDataPurger`).
 
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
 

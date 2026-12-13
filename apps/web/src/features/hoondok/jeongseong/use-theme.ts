@@ -48,18 +48,20 @@ export type ThemedCardState =
   | { status: "ready"; card: CardPublic | null; pick: ThemedPick | null; reason: string };
 
 /**
- * 나의 책갈피 한 장. 정성 주제(theme)가 있으면 그 주제로 먼저, 없거나 맞는 장이 없으면 요즘 마음·관심 주제로,
- * 그것도 없으면 그날 공통 카드 + FALLBACK_REASON. 답·주제는 기기 안에서만 쓰고 서버로 보내지 않는다.
+ * 나의 책갈피 한 장(로그인). 정성 주제(theme)가 있으면 그 주제로 먼저, 없거나 맞는 장이 없으면 요즘 마음·관심 주제(계정 값)로,
+ * 그것도 없으면 그날 공통 카드 + FALLBACK_REASON. 고르기는 기기에서 하고 카드 요청에 선택값을 싣지 않는다.
+ * 비로그인은 고르지 않는다(enabled=false) — 홈은 그날 공통 카드와 로그인 안내를 보인다.
  */
-export function useThemedCard(theme: readonly ThemeOption[] | null): ThemedCardState {
+export function useThemedCard(theme: readonly ThemeOption[] | null, enabled = true): ThemedCardState {
   const today = useKstDate();
-  const { answers } = usePersonalAnswers();
-  const list = useCardList();
+  const account = usePersonalAnswers();
+  const answers = account.answers;
+  const list = useCardList(enabled);
   const pick = useMemo(() => {
     if (!list.data) return null;
     return pickThemedCard(list.data, { ...answers, theme: theme ? themePickInput(theme) : null }, today);
   }, [list.data, answers, theme, today]);
-  const needsFallback = list.isSuccess && pick === null;
+  const needsFallback = enabled && list.isSuccess && !account.isLoading && pick === null;
   const todayCard = useQuery({
     queryKey: CARDS_TODAY_KEY,
     queryFn: async (): Promise<TodayCardResponse> => cardsAPI.today(),
@@ -67,6 +69,7 @@ export function useThemedCard(theme: readonly ThemeOption[] | null): ThemedCardS
     retry: false,
   });
 
+  if (account.isLoading) return { status: "loading" };
   if (list.isError) return { status: "error" };
   if (list.isPending) return { status: "loading" };
   if (pick) return { status: "ready", card: pick.card, pick, reason: themedReason(pick) };

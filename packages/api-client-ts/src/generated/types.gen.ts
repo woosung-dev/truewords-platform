@@ -3894,6 +3894,42 @@ export type PaginatedResponseChatbotConfigResponse = {
 };
 
 /**
+ * PersonalizationInput
+ *
+ * API-HD-093 PUT — 부분 수정이 아니라 전체 교체다. 모르는 id·마음 세 개 이상은 422.
+ */
+export type PersonalizationInput = {
+    /**
+     * Interests
+     */
+    interests?: Array<'family' | 'children' | 'tp_life' | 'prayer' | 'heart' | 'blessing' | 'daily' | 'others' | 'principle' | 'spirit' | 'peace' | 'forgive'>;
+    /**
+     * Moods
+     */
+    moods?: Array<'tired' | 'thankful' | 'worry' | 'lonely' | 'seeking' | 'relation' | 'restart' | 'joy'>;
+};
+
+/**
+ * PersonalizationResponse
+ *
+ * API-HD-093. 고른 적이 없으면 빈 배열과 updated_at=null.
+ */
+export type PersonalizationResponse = {
+    /**
+     * Interests
+     */
+    interests: Array<'family' | 'children' | 'tp_life' | 'prayer' | 'heart' | 'blessing' | 'daily' | 'others' | 'principle' | 'spirit' | 'peace' | 'forgive'>;
+    /**
+     * Moods
+     */
+    moods: Array<'tired' | 'thankful' | 'worry' | 'lonely' | 'seeking' | 'relation' | 'restart' | 'joy'>;
+    /**
+     * Updated At
+     */
+    updated_at?: string | null;
+};
+
+/**
  * ProfileUpdateRequest
  *
  * 표시 이름 변경. 앞뒤 공백을 지운 뒤 1~64자(SignupRequest.display_name 과 같은 길이) — 공백만이면 422.
@@ -11982,6 +12018,47 @@ export type PutNotificationsHoondokMeNotificationsPutResponses = {
 };
 
 export type PutNotificationsHoondokMeNotificationsPutResponse = PutNotificationsHoondokMeNotificationsPutResponses[keyof PutNotificationsHoondokMeNotificationsPutResponses];
+
+export type GetPersonalizationHoondokMePersonalizationGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/personalization';
+};
+
+export type GetPersonalizationHoondokMePersonalizationGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonalizationResponse;
+};
+
+export type GetPersonalizationHoondokMePersonalizationGetResponse = GetPersonalizationHoondokMePersonalizationGetResponses[keyof GetPersonalizationHoondokMePersonalizationGetResponses];
+
+export type PutPersonalizationHoondokMePersonalizationPutData = {
+    body: PersonalizationInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/personalization';
+};
+
+export type PutPersonalizationHoondokMePersonalizationPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutPersonalizationHoondokMePersonalizationPutError = PutPersonalizationHoondokMePersonalizationPutErrors[keyof PutPersonalizationHoondokMePersonalizationPutErrors];
+
+export type PutPersonalizationHoondokMePersonalizationPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonalizationResponse;
+};
+
+export type PutPersonalizationHoondokMePersonalizationPutResponse = PutPersonalizationHoondokMePersonalizationPutResponses[keyof PutPersonalizationHoondokMePersonalizationPutResponses];
 
 export type DeletePushSubscriptionHoondokMePushDeleteData = {
     body?: never;

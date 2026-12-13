@@ -30,6 +30,8 @@ from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.reading.library_service import LibraryService
 from app.modules.hoondok.notify.notifications_repository import NotificationRepository
 from app.modules.hoondok.notify.notifications_service import NotificationService
+from app.modules.hoondok.personal.personalization_repository import PersonalizationRepository
+from app.modules.hoondok.personal.personalization_service import PersonalizationService
 from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
 from app.modules.hoondok.ask.public_questions_service import PublicQuestionAdminService, PublicQuestionService
 from app.modules.hoondok.practice.repository import DailyReadingRepository, JeongseongRepository, MissionLogRepository
@@ -156,6 +158,18 @@ async def get_notification_service(
     repo: NotificationRepository = Depends(get_notification_repository),
 ) -> NotificationService:
     return NotificationService(repo)
+
+
+async def get_personalization_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> PersonalizationRepository:
+    return PersonalizationRepository(session)
+
+
+async def get_personalization_service(
+    repo: PersonalizationRepository = Depends(get_personalization_repository),
+) -> PersonalizationService:
+    return PersonalizationService(repo)
 
 
 async def get_card_repository(session: AsyncSession = Depends(get_async_session)) -> CardRepository:

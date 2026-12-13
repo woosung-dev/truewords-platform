@@ -6509,6 +6509,115 @@
         "title": "PaginatedResponse[ChatbotConfigResponse]",
         "type": "object"
       },
+      "PersonalizationInput": {
+        "additionalProperties": false,
+        "description": "API-HD-093 PUT — 부분 수정이 아니라 전체 교체다. 모르는 id·마음 세 개 이상은 422.",
+        "properties": {
+          "interests": {
+            "items": {
+              "enum": [
+                "family",
+                "children",
+                "tp_life",
+                "prayer",
+                "heart",
+                "blessing",
+                "daily",
+                "others",
+                "principle",
+                "spirit",
+                "peace",
+                "forgive"
+              ],
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Interests",
+            "type": "array"
+          },
+          "moods": {
+            "items": {
+              "enum": [
+                "tired",
+                "thankful",
+                "worry",
+                "lonely",
+                "seeking",
+                "relation",
+                "restart",
+                "joy"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Moods",
+            "type": "array"
+          }
+        },
+        "title": "PersonalizationInput",
+        "type": "object"
+      },
+      "PersonalizationResponse": {
+        "description": "API-HD-093. 고른 적이 없으면 빈 배열과 updated_at=null.",
+        "properties": {
+          "interests": {
+            "items": {
+              "enum": [
+                "family",
+                "children",
+                "tp_life",
+                "prayer",
+                "heart",
+                "blessing",
+                "daily",
+                "others",
+                "principle",
+                "spirit",
+                "peace",
+                "forgive"
+              ],
+              "type": "string"
+            },
+            "title": "Interests",
+            "type": "array"
+          },
+          "moods": {
+            "items": {
+              "enum": [
+                "tired",
+                "thankful",
+                "worry",
+                "lonely",
+                "seeking",
+                "relation",
+                "restart",
+                "joy"
+              ],
+              "type": "string"
+            },
+            "title": "Moods",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "interests",
+          "moods"
+        ],
+        "title": "PersonalizationResponse",
+        "type": "object"
+      },
       "ProfileUpdateRequest": {
         "description": "표시 이름 변경. 앞뒤 공백을 지운 뒤 1~64자(SignupRequest.display_name 과 같은 길이) — 공백만이면 422.",
         "properties": {
@@ -19514,6 +19623,68 @@
           }
         },
         "summary": "Put Notifications",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/personalization": {
+      "get": {
+        "description": "API-HD-093 관심 주제·요즘 마음. 고른 적이 없으면 빈 배열·updated_at=null. 401 미인증.",
+        "operationId": "get_personalization_hoondok_me_personalization_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalizationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Personalization",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-093 전체 교체. 422 모르는 id·마음 세 개 이상·모르는 필드, 403 CSRF, 401 미인증.",
+        "operationId": "put_personalization_hoondok_me_personalization_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalizationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalizationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Personalization",
         "tags": [
           "hoondok"
         ]

@@ -285,3 +285,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-027 `hoondok_series_covers` — 저작물 표지 그림 (API-HD-091·092)
 
 `book_series`(PK, ≤200, `content_rights.book_series` 키) · `image_filename`·`image_mime` · `updated_at`. 시리즈마다 1장이고 권별 표지는 없다. 파일은 미디어 폴더(`HOONDOK_SERIES_COVER_MEDIA_DIR`)에 `{uuid}.{확장자}` 로 두고 바꿀 때마다 새 이름을 쓴다. 행이 없으면 화면은 글자 표지를 그린다. additive-only migration `zk1f2a3b4c5d`(down `zj0e1f2a3b4c`).
+
+## ENT-HD-028 `hoondok_personalization` — 책갈피 개인화 (API-HD-093)
+
+`user_id`(PK, → users) · `interests`(JSON, 관심 주제 선택지 id 목록) · `moods`(JSON, 요즘 마음 선택지 id, 두 개까지) · `updated_at`. 사용자당 1행이고 PUT 이 전체를 바꾼다. 행이 없으면 아직 고른 적이 없는 계정이다. 위기 선택지·읽는 때·길이는 저장하지 않는다. 탈퇴하면 행을 지운다. additive-only migration `zl2a3b4c5d6e`(down `zk1f2a3b4c5d`).
