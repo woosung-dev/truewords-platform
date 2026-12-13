@@ -188,6 +188,19 @@ jobs:
             [[ $value =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::${key} 값에 허용되지 않은 문자가 있다"; exit 1; }
             args+="${key}=${value}"$'\n'
           done
+          # Sentry 공개 DSN — 앱마다 다른 키를 읽어 NEXT_PUBLIC_SENTRY_DSN 으로 넘긴다. 비우면 Sentry 없이 빌드된다.
+          case "$SERVICE" in
+            web) dsn_key=NEXT_PUBLIC_SENTRY_DSN_WEB ;;
+            admin) dsn_key=NEXT_PUBLIC_SENTRY_DSN_ADMIN ;;
+            *) dsn_key="" ;;
+          esac
+          if [ -n "$dsn_key" ]; then
+            value=$(sed -n "s/^${dsn_key}=//p" "$file" | tail -1)
+            if [ -n "$value" ]; then
+              [[ $value =~ ^https://[A-Za-z0-9]+@[A-Za-z0-9.-]+/[0-9]+$ ]] || { echo "::error::${dsn_key} 형식 오류"; exit 1; }
+              args+="NEXT_PUBLIC_SENTRY_DSN=${value}"$'\n'
+            fi
+          fi
           if [ "$SERVICE" = admin ]; then
             [ -n "$DEMO_ADMIN_EMAIL" ] || { echo "::error::저장소 Variable DEMO_ADMIN_EMAIL 이 비어 있다 — 비우면 모든 계정이 access-denied 다"; exit 1; }
             [[ $DEMO_ADMIN_EMAIL =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || { echo "::error::DEMO_ADMIN_EMAIL 형식 오류"; exit 1; }

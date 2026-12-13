@@ -197,6 +197,7 @@ deploy-admin: ## [비상] admin 배포 (DEMO_ADMIN_EMAIL 필수 — 저장소 Va
 	@docker buildx build --platform linux/arm64 -f apps/admin/Dockerfile \
 		--build-arg NEXT_PUBLIC_API_URL=$(call build_arg,NEXT_PUBLIC_API_URL) \
 		--build-arg NEXT_PUBLIC_DEMO_ADMIN_EMAIL=$(DEMO_ADMIN_EMAIL) \
+		--build-arg NEXT_PUBLIC_SENTRY_DSN=$(call build_arg,NEXT_PUBLIC_SENTRY_DSN_ADMIN) \
 		--build-arg NEXT_PUBLIC_WEB_URL=$(WEB_URL) --build-arg NEXT_PUBLIC_ADMIN_URL=$(ADMIN_URL) \
 		--label org.opencontainers.image.revision=$(DEPLOY_SHA) -t $(ADMIN_IMG) --load .
 	@$(call TRANSFER_IMAGE,$(ADMIN_IMG),admin-$(TAG))
@@ -230,6 +231,7 @@ deploy-web: ## [비상] 사용자 웹 배포. 빌드 인자는 build-args.env (�
 		--build-arg NEXT_PUBLIC_HOONDOK_PATHS=$(HOONDOK_PATHS) \
 		--build-arg NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME=$(HOONDOK_JEONGSEONG_THEME) \
 		--build-arg NEXT_PUBLIC_KAKAO_JS_KEY=$(call build_arg,NEXT_PUBLIC_KAKAO_JS_KEY) \
+		--build-arg NEXT_PUBLIC_SENTRY_DSN=$(call build_arg,NEXT_PUBLIC_SENTRY_DSN_WEB) \
 		--label org.opencontainers.image.revision=$(DEPLOY_SHA) -t $(WEB_IMG) --load .
 	@$(call TRANSFER_IMAGE,$(WEB_IMG),web-$(TAG))
 	@$(call VM_DEPLOY_SH,$(GUARD_MODE),deploy $(DEPLOY_SHA) web)
