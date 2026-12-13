@@ -6,6 +6,7 @@
 |---|---|
 | 훈독 제품 범위·권리 | [PRD](prd/17-ffwpu-pwa-prd.md), [도메인](specs/domain/hoondok-entities.md), [API](specs/api/hoondok-api.md) |
 | 웹·관리자 화면 기준 | [훈독 디자인](specs/web/hoondok-design-system.md), [웹](specs/web/ui-ux.md), [관리자](specs/admin/ui-ux.md) |
+| 꺼진·예정·옛 경로 | [경로 현황](specs/web/route-status.md) |
 | 시스템 경계·기술 결정 | [모노레포 설계](architecture/2026-09-05-pwa-flutter-monorepo.md), [ADR](adr/) |
 | 개발·배포·복구 | [환경 설정](runbooks/environment-setup.md), [CI/CD](runbooks/ci-cd-pipeline.md), [훈독 롤아웃](runbooks/hoondok-pwa-rollout.md), [Oracle VM](../infra/oracle-vm/README.md) |
 | 남은 결정·운영 작업 | [TODO](TODO.md) |
