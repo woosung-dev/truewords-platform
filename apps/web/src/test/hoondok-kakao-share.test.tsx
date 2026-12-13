@@ -59,9 +59,7 @@ describe("카카오 피드 템플릿", () => {
       { format: "story", bg: "orchard", src: "book" },
       "https://hoondok.woosung.dev",
     );
-    expect(template.content.imageUrl).toBe(
-      `https://hoondok.woosung.dev/c/${CARD.id}/image?f=feed&bg=orchard&src=book`,
-    );
+    expect(template.content.imageUrl).toBe(`https://hoondok.woosung.dev/c/${CARD.id}/image?f=feed&bg=orchard&src=book`);
     expect([template.content.imageWidth, template.content.imageHeight]).toEqual([1080, 1350]);
     expect(template.content.title).toBe("오늘의 책갈피 · 천성경");
     expect(Array.from(template.content.description)).toHaveLength(61); // 60자 + …
