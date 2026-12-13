@@ -15,3 +15,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - [관리자 UI/UX 명세](../../docs/specs/admin/ui-ux.md)를 따른다. 사용자 웹과 동일한 디자인을 강제하지 않으며 새 디자인·리디자인은 별도 승인한다. Portal의 관리자 테마·키보드 동작을 보존한다.
 - 루트에서 `pnpm --filter @truewords/admin test`, `typecheck`, `build`, 그리고 저장소 전체를 보는 `pnpm lint`(Biome)로 검증한다. E2E는 `tests/e2e`에 있다.
 - Docker 빌드 context는 저장소 루트다. standalone entrypoint는 `apps/admin/server.js`다.
+- Sentry는 `NEXT_PUBLIC_SENTRY_DSN`이 있을 때만 켜고 오류만 보낸다. 개인정보 지우기는 `src/lib/sentry-options.ts`의 beforeSend가 맡는다.

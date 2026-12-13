@@ -17,7 +17,10 @@ ARG NEXT_PUBLIC_WEB_URL=https://hoondok.woosung.dev
 ARG NEXT_PUBLIC_ADMIN_URL=https://hoondok-admin.woosung.dev
 # 시연 관리자 게이트 계정(클라이언트 라우팅 힌트). 기본값 없음 — make deploy-admin 이 DEMO_ADMIN_EMAIL 을 강제한다.
 ARG NEXT_PUBLIC_DEMO_ADMIN_EMAIL=
+# Sentry 오류 추적 공개 DSN. 비우면 Sentry 없이 빌드된다(값은 build-args.env 가 원본).
+ARG NEXT_PUBLIC_SENTRY_DSN=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN \
     NEXT_PUBLIC_WEB_URL=$NEXT_PUBLIC_WEB_URL \
     NEXT_PUBLIC_ADMIN_URL=$NEXT_PUBLIC_ADMIN_URL \
     NEXT_PUBLIC_DEMO_ADMIN_EMAIL=$NEXT_PUBLIC_DEMO_ADMIN_EMAIL \
