@@ -18,6 +18,7 @@ from app.modules.hoondok.models import (
     WordCard,
 )
 from app.modules.hoondok.practice.repository import MissionLogRepository
+from app.modules.hoondok.practice.schemas import STAR_KINDS
 from app.modules.hoondok.summary_models import SummaryUnit
 from app.modules.identity.models import User
 from app.modules.pipeline.ingestion_models import IngestionJob, IngestionStatus
@@ -91,7 +92,8 @@ class HoondokStatsRepository:
     # --- 오늘 지표 --------------------------------------------------------------------
 
     async def read_users_on(self, day: date) -> int:
-        return await self.missions.count_users_on(day, "read")
+        """그날 훈독을 마친 사람 수. 사용자 화면의 별·연속일과 같은 기준(STAR_KINDS — 훈독하기·말씀 읽기·네 단계 훈독)이다."""
+        return await self.missions.count_users_any_on(day, STAR_KINDS)
 
     async def ask_used_on(self, day: date) -> int:
         return await self._count(

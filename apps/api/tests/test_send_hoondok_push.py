@@ -108,6 +108,7 @@ async def _seed(
     failed_count: int = 0,
     deleted: bool = False,
     done_today: bool = False,
+    done_kind: str = "read",
 ) -> uuid.UUID:
     async with factory() as session:
         user = User(
@@ -137,7 +138,7 @@ async def _seed(
                 )
             )
         if done_today:
-            session.add(MissionLog(user_id=user.id, mission_date=TODAY, kind="read"))
+            session.add(MissionLog(user_id=user.id, mission_date=TODAY, kind=done_kind))
         await session.commit()
         return user.id
 
@@ -314,6 +315,26 @@ async def test_today_completed_user_is_skipped(factory, push_on, sent_calls):
 
     assert (summary.eligible, summary.sent, summary.skipped_done) == (0, 0, 1)
     assert sent_calls == []
+
+
+@pytest.mark.parametrize("kind", ["study", "meditate"])
+async def test_other_star_kind_completed_user_is_skipped(factory, push_on, sent_calls, kind: str):
+    """말씀 읽기·네 단계 훈독만 마쳐도 오늘 훈독을 한 것이다(별 기준 STAR_KINDS) — 알림을 다시 보내지 않는다."""
+    await _seed(factory, done_today=True, done_kind=kind)
+
+    summary = await _run(factory, execute=True)
+
+    assert (summary.eligible, summary.sent, summary.skipped_done) == (0, 0, 1)
+    assert sent_calls == []
+
+
+async def test_pray_only_user_still_gets_reminder(factory, push_on, sent_calls):
+    """기도는 별이 아니므로 기도만 했으면 훈독 알림은 그대로 간다."""
+    await _seed(factory, done_today=True, done_kind="pray")
+
+    summary = await _run(factory, execute=True)
+
+    assert summary.sent == 1
 
 
 async def test_already_sent_today_is_excluded(factory, push_on, sent_calls):
