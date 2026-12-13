@@ -3,15 +3,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { hoondokRequest as request } from "../api-client";
+import { isHoondokJeongseongThemeEnabled } from "../flag";
 import { jeongseongAPI } from "../jeongseong-api";
 import { JEONGSEONG_TODAY_KEY } from "../query-keys";
 import type { TodayResponse } from "../today";
 import { useKstDate } from "../use-kst-date";
 
-/** 홈·읽기가 같은 사용자/날짜 쿼리를 공유한다. 비공개 말씀은 서버 렌더로 보내지 않는다. */
+/**
+ * 홈·읽기가 같은 사용자/날짜 쿼리를 공유한다. 비공개 말씀은 서버 렌더로 보내지 않는다.
+ * 정성 = 책갈피의 기간(방향 C, 플래그 ON)이면 정성은 책갈피만 바꾸고 훈독(모두 같은 편성)은 바꾸지 않는다 —
+ * 옛 정성 기간의 "주제 검색 말씀"(GET /hoondok/me/jeongseong/today)을 부르지 않고, 그 안내 문구도 쓰지 않는다.
+ */
 export function useEffectiveToday(initialToday: TodayResponse) {
   const date = useKstDate();
   const identity = useCurrentUser();
+  const isSearchReadingOn = !isHoondokJeongseongThemeEnabled();
   const regular = useQuery({
     queryKey: ["hoondok", "today", date],
     queryFn: () => request<TodayResponse>("/hoondok/today", { cache: "no-store" }),
@@ -22,12 +28,12 @@ export function useEffectiveToday(initialToday: TodayResponse) {
   const personal = useQuery({
     queryKey: [...JEONGSEONG_TODAY_KEY, identity.user?.id ?? null, date],
     queryFn: jeongseongAPI.today,
-    enabled: Boolean(identity.user) && !identity.isError,
+    enabled: isSearchReadingOn && Boolean(identity.user) && !identity.isError,
     retry: false,
     staleTime: 0,
     gcTime: 0,
   });
-  const isPersonal = Boolean(identity.user) && !identity.isError;
+  const isPersonal = isSearchReadingOn && Boolean(identity.user) && !identity.isError;
   const personalized =
     isPersonal && !personal.isError && personal.data?.date === date && personal.data.status === "available"
       ? personal.data.reading
@@ -41,7 +47,7 @@ export function useEffectiveToday(initialToday: TodayResponse) {
   // 일반 편성도 없는 날에는 "일반 편성을 보여드려요" 가 사실이 아니라 이유만 말한다
   const withRegular = (fallback: string, alone: string) => (hasRegular ? fallback : alone);
   let reason: string | null = null;
-  if (identity.isError || (isPersonal && personal.isError))
+  if (isSearchReadingOn && (identity.isError || (isPersonal && personal.isError)))
     reason = withRegular("정성 말씀을 확인하지 못해 일반 편성을 보여드려요.", "정성 말씀을 확인하지 못했어요.");
   else if (isPersonal && personal.data?.reason === "no_candidates")
     reason = withRegular(

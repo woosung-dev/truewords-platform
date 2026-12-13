@@ -181,6 +181,39 @@ describe("홈 · 편성 없는 날", () => {
     expect(screen.queryByText(/연속/)).toBeNull();
   });
 
+  it("정성 = 책갈피의 기간(방향 C)이면 옛 주제 검색 말씀을 부르지 않고 그 안내도 없다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME", "1");
+    try {
+      vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
+      vi.mocked(jeongseongAPI.today).mockResolvedValue({
+        date: DATE,
+        status: "none",
+        reason: "no_candidates",
+        period_id: "p",
+        reading: null,
+      } as JeongseongTodayResponse);
+      show(<HomeMissions today={EMPTY} />);
+      expect(await screen.findByText("말씀 서고")).toHaveClass("mission__title");
+      await waitFor(() => expect(identityAPI.me).toHaveBeenCalled());
+      expect(screen.queryByText(/정성 말씀/)).toBeNull();
+      expect(jeongseongAPI.today).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("방향 C 에서 정성 중이어도 훈독하기는 모두 같은 편성 말씀이다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME", "1");
+    try {
+      vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
+      show(<EffectiveReading today={AVAILABLE} />);
+      expect(await screen.findByText("일반 본문")).toBeInTheDocument();
+      expect(jeongseongAPI.today).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("편성 있는 날도 실천은 같은 두 장이다", async () => {
     const view = show(<HomeMissions today={AVAILABLE} />);
     await waitFor(() => expect(missionOrder(view.container)).toEqual(PRACTICE));
