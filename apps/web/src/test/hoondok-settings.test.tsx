@@ -91,8 +91,8 @@ afterEach(() => {
 describe("SCR-PWA-015 알림 (서버 설정 없음 = 준비 중)", () => {
   it("훈독하기 토글은 disabled + '준비 중' 이고, 시간 선택도 누를 수 없다", async () => {
     render(wrap(<SettingsScreen todayWeekday={1} />));
-    // 훈독하기 · 그 밖의 알림 · 조용한 시간 — 훈독하기 행은 서버 설정을 받은 뒤에 "준비 중" 으로 확정된다
-    await waitFor(() => expect(screen.getAllByText("준비 중")).toHaveLength(3));
+    // 알림 줄은 훈독하기 하나뿐 — 그 행은 서버 설정을 받은 뒤에 "준비 중" 으로 확정된다
+    await waitFor(() => expect(screen.getAllByText("준비 중")).toHaveLength(1));
 
     const toggle = screen.getByRole("button", { name: "훈독하기 알림" });
     expect(toggle).toBeDisabled();
@@ -107,12 +107,13 @@ describe("SCR-PWA-015 알림 (서버 설정 없음 = 준비 중)", () => {
     await waitFor(() => expect(identityAPI.me).toHaveBeenCalled());
   });
 
-  it("기도하기·가정예배·공지는 '그 밖의 알림' 한 줄로 접고, 조용한 시간은 '준비 중' · 알림함은 없다", async () => {
+  it("알림은 훈독하기 하나만 둔다 — 그 밖의 알림·조용한 시간·알림함 줄이 없다", async () => {
     render(wrap(<SettingsScreen todayWeekday={1} />));
     await waitFor(() => expect(identityAPI.me).toHaveBeenCalled());
 
-    expect(screen.getByText("그 밖의 알림")).toBeInTheDocument();
-    expect(screen.getByText("기도하기 · 가정예배 · 공지")).toBeInTheDocument();
+    expect(screen.queryByText("그 밖의 알림")).toBeNull();
+    expect(screen.queryByText("기도하기 · 가정예배 · 공지")).toBeNull();
+    expect(screen.queryByText("조용한 시간")).toBeNull();
     for (const label of ["기도하기 알림", "가정예배 알림", "공지 알림"]) {
       expect(screen.queryByRole("button", { name: label })).toBeNull();
     }
@@ -122,10 +123,6 @@ describe("SCR-PWA-015 알림 (서버 설정 없음 = 준비 중)", () => {
     // 공지 설명(소속 교회)을 받지 않는다 (DEC-PWA-023)
     expect(screen.queryByText(/교회/)).toBeNull();
 
-    // 조용한 시간은 누를 수 있는 줄(링크·버튼)이 아니라 '준비 중' 표시다
-    const quiet = screen.getByText("조용한 시간").closest(".ra-row");
-    expect(quiet).toHaveTextContent("준비 중");
-    expect(quiet?.querySelector("a, button")).toBeNull();
     // 알림함은 싣지 않는다 (PLAN-HD-002 W1-S)
     expect(screen.queryByText("알림함")).toBeNull();
   });
@@ -240,12 +237,13 @@ describe("SCR-PWA-015 설치 안내 (상시 노출)", () => {
 });
 
 describe("관리 화면 맨 위 카드·계정 로그아웃", () => {
-  it("로그인하면 누적·현재 연속·최대 연속을 보이고 오늘 훈독·나의 정원으로 가는 길을 둔다", async () => {
+  it("로그인하면 누적일을 보이고(연속일은 없다) 오늘 훈독·나의 정원으로 가는 길을 둔다", async () => {
     loggedIn();
     render(wrap(<SettingsScreen todayWeekday={1} />));
-    expect(await screen.findByText("현재 연속")).toBeInTheDocument();
+    expect(await screen.findByText("누적")).toBeInTheDocument();
     expect(screen.getByText("47")).toBeInTheDocument();
-    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.queryByText(/연속/)).toBeNull();
+    expect(screen.queryByText("12")).toBeNull();
     expect(screen.getByRole("link", { name: "오늘 훈독하기" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: /나의 정원/ })).toHaveAttribute("href", "/garden");
   });

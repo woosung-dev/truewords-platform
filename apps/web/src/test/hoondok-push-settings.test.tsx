@@ -322,11 +322,11 @@ describe("훈독 시간 고르기 (추천 4칸 + 직접 정하기)", () => {
 });
 
 describe("켤 수 없는 상태", () => {
-  it("서버 설정이 없으면 훈독하기도 '준비 중' 이다 (그 밖의 알림 · 조용한 시간과 함께 3곳)", async () => {
+  it("서버 설정이 없으면 훈독하기도 '준비 중' 이다 (알림 줄은 이 하나뿐)", async () => {
     vi.mocked(notificationsAPI.config).mockResolvedValue({ enabled: false, public_key: null });
     render(wrap(<SettingsScreen todayWeekday={1} />));
 
-    await waitFor(() => expect(screen.getAllByText("준비 중")).toHaveLength(3));
+    await waitFor(() => expect(screen.getAllByText("준비 중")).toHaveLength(1));
     const toggle = screen.getByRole("button", { name: READ_TOGGLE });
     expect(toggle).toBeDisabled();
     expect(toggle).toHaveAttribute("aria-pressed", "false");

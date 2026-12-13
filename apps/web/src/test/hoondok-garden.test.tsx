@@ -152,17 +152,17 @@ describe("GardenScreen 비로그인", () => {
 });
 
 describe("GardenScreen 로그인", () => {
-  it("프로필 이니셜 · 통계 3값 · 이번 달 완료 칸 수를 그린다", async () => {
+  it("프로필 이니셜 · 누적일 · 이번 달 완료 칸 수를 그린다 (연속일은 싣지 않는다)", async () => {
     loggedIn();
     const { container } = renderGarden();
 
-    expect(await screen.findByText("현재 연속일")).toBeInTheDocument();
+    expect(await screen.findByText("누적일")).toBeInTheDocument();
     expect(screen.getByText("효진")).toBeInTheDocument();
     expect(container.querySelector(".gd-profile__av")).toHaveTextContent("효");
 
     const stats = container.querySelectorAll(".stats__n");
-    expect(Array.from(stats, (node) => node.textContent)).toEqual(["3", "12", "47"]);
-    expect(screen.getByText("현재 연속일")).toBeInTheDocument();
+    expect(Array.from(stats, (node) => node.textContent)).toEqual(["47"]);
+    expect(screen.queryByText(/연속/)).toBeNull();
 
     expect(historyAPI.month).toHaveBeenCalledWith(MONTH);
     expect(container.querySelectorAll(".gd-cal__day[data-done]")).toHaveLength(3);
@@ -178,7 +178,7 @@ describe("GardenScreen 로그인", () => {
     // 통계 · 월 달력 · 정성 세 카드 자리 (DES §1.5 loading)
     expect(container.querySelectorAll(".skeleton")).toHaveLength(3);
 
-    await screen.findByText("현재 연속일");
+    await screen.findByText("누적일");
     expect(screen.queryByRole("status", { name: "기록을 불러오는 중" })).toBeNull();
   });
 
@@ -235,6 +235,6 @@ describe("GardenScreen 로그인", () => {
 
     vi.mocked(missionsAPI.summary).mockResolvedValue(SUMMARY);
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
-    await waitFor(() => expect(screen.getByText("현재 연속일")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("누적일")).toBeInTheDocument());
   });
 });

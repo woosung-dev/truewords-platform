@@ -51,9 +51,10 @@ test("로그인 → 오늘 완료 → 정원: 통계·달력 오늘 칸·정원 
   await expect(todayCell.locator(".gd-cal__dot--done svg")).toHaveCount(1);
   await expect(todayCell).toHaveAttribute("aria-label", /오늘 완료$/);
 
-  // 연속일 ≥ 1 (오늘 완료를 방금 기록했다)
-  const streak = await page.locator(".stats__n--accent").innerText();
-  expect(Number(streak.replace(/\D/g, ""))).toBeGreaterThanOrEqual(1);
+  // 누적일 ≥ 1 (오늘 완료를 방금 기록했다). 연속일은 싣지 않는다(압박 금지)
+  const total = await page.locator(".stats__n").innerText();
+  expect(Number(total.replace(/\D/g, ""))).toBeGreaterThanOrEqual(1);
+  await expect(page.locator("main").getByText(/연속/)).toHaveCount(0);
 
   await expect(page.getByRole("link", { name: /나의 정원/ })).toHaveAttribute("aria-current", "page");
 

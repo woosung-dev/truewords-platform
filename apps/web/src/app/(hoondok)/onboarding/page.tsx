@@ -139,7 +139,7 @@ export default function HoondokOnboardingPage() {
         오늘을 시작해요
       </h2>
       <p className="onb-lede">
-        매일 말씀 한 편을 읽고, 완료를 기록하면 연속일이 쌓여요. 구글 계정으로 간단히 시작할 수 있어요.
+        매일 말씀 한 편을 읽고, 읽은 날을 나의 정원에 남겨요. 구글 계정으로 간단히 시작할 수 있어요.
       </p>
       <div className="sect">
         <Suspense fallback={null}>

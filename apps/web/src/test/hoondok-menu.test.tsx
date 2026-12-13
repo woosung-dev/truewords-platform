@@ -109,14 +109,22 @@ describe("전체 메뉴 드로어", () => {
     expect(within(dialog).queryByText("5분 설교")).toBeNull();
   });
 
-  it("모임 만들기·모임 참여는 가족·친구처럼 준비 중이다 — 링크·즐겨찾기 별이 없다", () => {
+  it("모임 만들기·모임 참여·가족·친구는 메뉴에 없다", () => {
     const dialog = openMenu();
     for (const label of ["모임 만들기", "모임 참여", "가족·친구"]) {
-      const row = within(dialog).getByText(label).closest(".mn-row") as HTMLElement;
-      expect(within(row).getByText("준비 중")).toBeInTheDocument();
-      expect(within(row).queryByRole("link")).toBeNull();
-      expect(within(row).queryByRole("button")).toBeNull();
+      expect(within(dialog).queryByText(label)).toBeNull();
     }
+  });
+
+  it("지운 메뉴의 예전 즐겨찾기 id 는 칩 없이 조용히 빠지고 나머지 칩은 남는다", () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ menu: ["group-new", "ask", "group-join", "family"], works: [] }));
+    const dialog = openMenu();
+    const band = favBand(dialog, "즐겨찾는 메뉴");
+    expect(
+      within(band)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["질문하기"]);
   });
 
   it("별을 누르면 위 띠에 칩이 생기고 기기에 남는다. 초기화 뒤 되돌리기로 복구된다", () => {

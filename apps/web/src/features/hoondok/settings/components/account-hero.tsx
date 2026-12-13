@@ -8,9 +8,9 @@ import { useSummary } from "@/features/hoondok/use-missions";
 import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 
-// 관리 화면 맨 위 기록 카드. 밀리의 "정기구독 카드" 자리에 훈독 기록 요약(누적·현재 연속·최대 연속·이번 주)을 둔다.
+// 관리 화면 맨 위 기록 카드. 밀리의 "정기구독 카드" 자리에 훈독 기록 요약(누적·이번 주)을 둔다.
 // 숫자는 나의 정원과 같은 요약 API(useSummary)라 두 화면이 다른 값을 보일 수 없다 — 달력·정성·노트는 정원에만 있다.
-// 연속일 옆에 부엉이·불꽃·축하 장식을 두지 않는다: 연속일 압박으로 읽힌다(정원 불꽃 규칙과 같은 이유).
+// 연속일(현재·최대)은 보이지 않는다 — 끊기면 처음부터라는 압박으로 읽힌다(브랜드 원칙: 압박 금지).
 
 const DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"] as const;
 
@@ -56,18 +56,6 @@ export function AccountHero({ user, todayWeekday }: { user: HoondokUser; todayWe
                 <dt>누적</dt>
                 <dd>
                   <b>{stats.total_days}</b>일
-                </dd>
-              </div>
-              <div className="ra-num ra-num--now">
-                <dt>현재 연속</dt>
-                <dd>
-                  <b>{stats.streak_days}</b>일
-                </dd>
-              </div>
-              <div className="ra-num">
-                <dt>최대 연속</dt>
-                <dd>
-                  <b>{stats.best_streak_days}</b>일
                 </dd>
               </div>
             </dl>
@@ -148,7 +136,6 @@ export function GuestHero({
         {!message && (
           <ul className="ra-guest__keep">
             <li>누적일</li>
-            <li>연속일</li>
             <li>훈독하기 알림</li>
           </ul>
         )}

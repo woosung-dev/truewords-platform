@@ -163,18 +163,15 @@ function SignedInAlerts() {
 
   if (push.prefs.read_enabled) {
     return (
-      <>
-        <StatusLine
-          action={
-            <Link className="nc-line__link" href="/settings">
-              변경
-            </Link>
-          }
-        >
-          매일 <b>{formatKoreanTime(push.prefs.read_time)}</b>에 알려드려요
-        </StatusLine>
-        <p className="nc-note">지난 알림 목록은 준비 중이에요.</p>
-      </>
+      <StatusLine
+        action={
+          <Link className="nc-line__link" href="/settings">
+            변경
+          </Link>
+        }
+      >
+        매일 <b>{formatKoreanTime(push.prefs.read_time)}</b>에 알려드려요
+      </StatusLine>
     );
   }
 

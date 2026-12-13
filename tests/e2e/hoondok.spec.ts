@@ -388,8 +388,8 @@ test("알림: backend 에 VAPID 가 없으면 훈독하기도 '준비 중' 이�
   await page.goto("/settings");
 
   const toggle = page.getByRole("button", { name: "훈독하기 알림" });
-  // 훈독하기 · 그 밖의 알림(기도하기·가정예배·공지 한 줄) · 조용한 시간
-  await expect(page.locator("main").getByText("준비 중")).toHaveCount(3);
+  // 알림 줄은 훈독하기 하나뿐이다
+  await expect(page.locator("main").getByText("준비 중")).toHaveCount(1);
   await expect(toggle).toBeDisabled();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   // 켤 수 없으므로 시간도 고를 수 없다 (input 대신 꺼진 행)

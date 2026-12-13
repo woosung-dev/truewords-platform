@@ -1,14 +1,10 @@
 "use client";
 
-import { ChevronRight, Flame, Sprout } from "lucide-react";
+import { ChevronRight, Sprout } from "lucide-react";
 import Link from "next/link";
 // index.ts 의 export 정리는 W4 담당이라 경로를 직접 가리킨다 (PLAN-HD-002 §3.1).
 import { HoondokButton, MonthCalendar } from "@/components/hoondok";
-import {
-  isHoondokCardsEnabled,
-  isHoondokJeongseongThemeEnabled,
-  isHoondokMascotEnabled,
-} from "@/features/hoondok/flag";
+import { isHoondokCardsEnabled, isHoondokJeongseongThemeEnabled } from "@/features/hoondok/flag";
 import { JeongseongDayBadge, JeongseongProgress } from "@/features/hoondok/jeongseong/components/jeongseong-card";
 import { ThemeGardenSections } from "@/features/hoondok/jeongseong/components/theme-screens";
 import type { JeongseongPeriodResponse } from "@/features/hoondok/jeongseong-api";
@@ -130,7 +126,7 @@ export function GardenScreen({ month, today }: GardenScreenProps) {
               <Sprout size={28} />
             </span>
             <h2 className="empty__title">로그인하면 훈독 기록과 정성을 볼 수 있어요</h2>
-            <p className="empty__body">연속일 · 월 달력 · 진행 중인 정성 · 형광펜과 노트가 여기에 모여요.</p>
+            <p className="empty__body">월 달력 · 진행 중인 정성 · 형광펜과 노트가 여기에 모여요.</p>
             {/* 이 화면의 유일한 행동이라 주 버튼이다 (DES §4 한 화면에 primary 하나) */}
             <p className="gd-cta">
               <Link className="btn btn-primary" href={onboardingHref("/garden")}>
@@ -186,18 +182,7 @@ export function GardenScreen({ month, today }: GardenScreenProps) {
             </div>
             <div className="card">
               <div className="stats">
-                <div>
-                  <b className="stats__n stats__n--accent">
-                    {/* 마스코트를 켜면 불꽃(듀오링고 연속일 기호)을 뺀다 — 부엉이와 불꽃이 함께 있으면 연속일 압박으로 읽힌다 */}
-                    {!isHoondokMascotEnabled() && <Flame size={20} aria-hidden="true" />}
-                    {stats.streak_days}
-                  </b>
-                  <span className="stats__lab">현재 연속일</span>
-                </div>
-                <div>
-                  <b className="stats__n">{stats.best_streak_days}</b>
-                  <span className="stats__lab">최대 연속일</span>
-                </div>
+                {/* 연속일(현재·최대)은 싣지 않는다 — 끊기면 처음부터라는 압박으로 읽힌다(브랜드 원칙) */}
                 <div>
                   <b className="stats__n">{stats.total_days}</b>
                   <span className="stats__lab">누적일</span>
