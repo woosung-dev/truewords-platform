@@ -160,6 +160,7 @@
 | 2026-11-13 | 로그인 수단 분리 — `user_identities`(ENT-HD-022) 신설, `users.password_hash` nullable, `email_verified_at`·`email_verified_by`·`session_version` 추가(alembic `f7a8b9c0d1e2`). 계정 키는 `(issuer, subject_scope, subject)`, 이메일은 키가 아니다 | 확정 · DEC-PWA-028 |
 | 2026-12-11 | ENT-HD-010 `level` 3 추가(절·소제목·Ⅰ.). 컬럼·제약 변경 없음(int + 앱 검증). 평화경 날짜 없는 말씀("14. 천국을 여는 문 참가정") 추출 | 확정 |
 | 2026-12-12 | 공지 게시판 — `hoondok_notice_categories`(ENT-HD-023)·`hoondok_notices`(ENT-HD-024) 신설(alembic `zh8c9d0e1f2a`). 분류는 관리자가 만든다 | 확정 · API-HD-078~082 |
+| 2026-12-14 | 7일 정성 1a 테이블 `reading_paths`·`reading_path_steps`·`path_runs`·`path_step_completions`(alembic `e6f7a8b9c0d1`, ENT 번호 없음)은 기능 제거로 더 쓰지 않는다. 모델은 drop 마이그레이션까지만 남기고, 다음 배포에서 테이블을 drop 한다(컬럼·데이터 삭제 2단계 규칙) | 확정(소유자 결정) |
 
 ---
 

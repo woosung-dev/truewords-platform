@@ -66,10 +66,10 @@
 | `API-HD-059` | POST | `/hoondok/ask/stream` (SSE) | `hoondok_token` + `X-Requested-With` + 하루 횟수 | DEC-PWA-025 |
 | `API-HD-060` | GET · PATCH · DELETE | `/hoondok/me/asks` · `/hoondok/me/asks/{session_id}` | `hoondok_token` (쓰기는 `X-Requested-With`) | DEC-PWA-025 |
 | `API-HD-061` | GET | `/hoondok/me/asks/quota` | `hoondok_token` | DEC-PWA-025 |
-| `API-HD-062` | GET | `/hoondok/paths` | `hoondok_token` · 플래그 | 7일 정성 1a |
-| `API-HD-063` | POST · GET · DELETE | `/hoondok/me/path-runs` · `/hoondok/me/path-runs/current` | `hoondok_token` (쓰기는 `X-Requested-With`) · 플래그 | 7일 정성 1a |
-| `API-HD-064` | GET · POST | `/hoondok/me/path-runs/current/steps/{day_index}` · `…/steps/{day_index}/complete` | `hoondok_token` (쓰기는 `X-Requested-With`) · 플래그 | 7일 정성 1a |
-| `API-HD-065` | POST | `/hoondok/me/path-runs/current/finish` | `hoondok_token` + `X-Requested-With` · 플래그 | 7일 정성 1a |
+| `API-HD-062` | ~~GET~~ | ~~`/hoondok/paths`~~ — 제거(2026-12-14, 쓰지 않는 기능) | — | 7일 정성 1a |
+| `API-HD-063` | ~~POST · GET · DELETE~~ | ~~`/hoondok/me/path-runs` · `/hoondok/me/path-runs/current`~~ — 제거(2026-12-14, 쓰지 않는 기능) | — | 7일 정성 1a |
+| `API-HD-064` | ~~GET · POST~~ | ~~`/hoondok/me/path-runs/current/steps/{day_index}` · `…/steps/{day_index}/complete`~~ — 제거(2026-12-14, 쓰지 않는 기능) | — | 7일 정성 1a |
+| `API-HD-065` | ~~POST~~ | ~~`/hoondok/me/path-runs/current/finish`~~ — 제거(2026-12-14, 쓰지 않는 기능) | — | 7일 정성 1a |
 | `API-HD-066` | POST · GET | `/hoondok/auth/oauth/{provider}/start` · `/hoondok/auth/oauth/{provider}/callback` | start 는 없음(연결은 `hoondok_token`) + `X-Requested-With` / callback 은 흐름 쿠키 `hoondok_oauth` + `state` | 구글 로그인 |
 | `API-HD-067` | DELETE | `/hoondok/auth/identities/{identity_id}` | `hoondok_token` + `X-Requested-With` | 구글 로그인 |
 | `API-HD-068` | PATCH | `/hoondok/auth/me` | `hoondok_token` + `X-Requested-With` | 구글 로그인 |
@@ -409,6 +409,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-12 | API-HD-083~086 훈독 배경음 신설(공통 목록·관리자 업로드). 네 단계 훈독 화면에 배경음 설정을 둔다(이전 "배경음은 두지 않는다"를 바꾼다) | 확정(사용자 요청) |
 | 2026-12-12 | API-HD-087~090 훈독 나눔 신설 — 네 단계 훈독을 마친 사용자가 고른 항목만 나누고, 같은 날 마친 로그인 사용자에게만 보인다(`DEC-PWA-031`) | 확정(사용자 요청) |
 | 2026-12-13 | API-HD-091·092 저작물 표지 그림 신설. 관리자가 시리즈마다 1장 올리고, `API-HD-014` `works[].cover_url`·`API-HD-028` `items[].cover_url` 을 추가했다(하위 호환). 없으면 `null` 이고 화면은 글자 표지를 그린다 | 확정(사용자 요청) |
+| 2026-12-14 | 7일 정성 1a API-HD-062~065 제거(쓰지 않는 기능, 운영 OFF·진행 기록 0건). `HOONDOK_PATHS_ENABLED` 삭제, 정성 기간 시작의 409 `PATH_RUN_ACTIVE` 삭제. 테이블 drop 은 별도 마이그레이션 | 확정(소유자 결정) |
 
 ---
 
@@ -810,15 +811,6 @@ API-HD-045·072 규칙:
 - `/admin/hoondok/source-ranges`는 선택 범위 생성·조회·수정과 `/{id}/split`, `/{id}/merge`를 제공한다. `start_offset`·`end_offset`은 시작·끝 문단 내 Unicode codepoint 기준이며 끝은 배타적이다. 기본 `0`·`null`은 문단 전체 선택이다. 변경·병합 충돌은 버전으로 차단하고, 원문 변경 시 재선택을 요구한다.
 - 요약 저장의 `source_range_id`·`source_range_version`은 서버가 원문·해시·순서가 있는 청크 연결로 해석한다. 연결 성공은 판본 검수 완료가 아니며, 새 선택은 `verified=false`다. 구간 재편성은 기존 공개 개정본의 원문을 변경하지 않는다. 기존 직접 원문 입력 계약은 호환하되 새 관리자 화면에서는 내부 주소 입력을 제공하지 않는다.
 
-## 7일 정성 1a — `/hoondok/paths` · `/hoondok/me/path-runs*` (API-HD-062~065)
+## 7일 정성 1a — `/hoondok/paths` · `/hoondok/me/path-runs*` (API-HD-062~065) — 제거
 
-`HOONDOK_PATHS_ENABLED`(기본 false)가 꺼져 있으면 모든 경로가 404 다. 오류는 `ErrorResponse{ error_code, message, request_id }` 다.
-
-- 정성 기간(API-HD-009)과 "진행 중 정성은 하나": 두 시작 경로 모두 사용자 행 잠금 뒤 두 테이블을 확인한다. 7일 정성 시작은 409 `PATH_RUN_ACTIVE`·`JEONGSEONG_ACTIVE`, 정성 기간 시작은 진행 중 7일 정성이 있으면 409 `PATH_RUN_ACTIVE`(플래그와 관계없이 항상).
-- run 은 날짜로 자동 전환하지 않는다. 끝나는 날이 지나도 `active`(`overdue=true`)이고 마지막 장 완료로 `completed`, `DELETE current` 로 `abandoned`.
-- `current` 는 진행 중 run, 또는 마침표 행동(`finish`)을 아직 고르지 않은 `completed` run 이다. 없으면 `{ run: null }`. `today` 는 서버 KST 오늘이다.
-- 장 권리는 `scope_full_text` 와 `scope_jeongseong` 을 모두 요구한다. 시작 때 닫혀 있으면 403 `RIGHTS_CLOSED`, 장을 열 때 닫혔거나 재적재로 chunk_id 가 어긋나면 200 `status:"withdrawn"`(장 상태 `withdrawn`, 완료로 세지 않음).
-- 장 완료(`mode=full` 만, `note` ≤200자)는 완료 행과 그날 `mission_logs` read 를 한 트랜잭션에 넣는다(read 는 이미 있으면 그대로). 순서: 같은 장 재요청 200 기존 값 → 오늘 다른 장 409 `ALREADY_READ_TODAY` → 다음 장이 아니면 409 `STEP_OUT_OF_ORDER`. 응답은 항상 200.
-- `finish {action}`: `next`(+`slug`)·`repeat` 는 같은 하루 분량으로 새 run(응답 `run`), `rest` 는 `run:null`. 진행 중이면 409 `PATH_RUN_NOT_COMPLETED`.
-- `note`(남긴 한 줄)는 본인 응답에만 있다. 계정 삭제(API-HD-011)는 완료 → run → 본인 정성의 장 → 본인 정성 순으로 지우고 `created_by` 는 NULL 로 바꾼다.
-- 시드: `uv run python -m scripts.seed_reading_paths --publish`(분량 = 글자 수 ÷ 분당 500자 [가정], 권리가 닫힌 권이면 실패).
+2026-12-14 쓰지 않는 기능이라 API-HD-062~065 와 `HOONDOK_PATHS_ENABLED` 플래그를 지웠다(운영에서는 꺼져 있었고 진행 기록은 0건). 정성 기간(API-HD-009) 시작의 409 `PATH_RUN_ACTIVE` 확인도 함께 없앴다. 테이블 `reading_paths`·`reading_path_steps`·`path_runs`·`path_step_completions` 는 다음 마이그레이션에서 drop 한다(ENT 명세에 올린 적 없음).
