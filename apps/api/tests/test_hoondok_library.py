@@ -18,7 +18,12 @@ from app.modules.hoondok.dependencies import get_journey_service, get_library_se
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.reading.library_repository import LibraryRepository
-from app.modules.hoondok.reading.library_series import label_sort_key, series_title, volume_label
+from app.modules.hoondok.reading.library_series import (
+    label_sort_key,
+    series_title,
+    volume_label,
+    volume_sort_key,
+)
 from app.modules.hoondok.reading.library_service import LibraryService, majority_grade
 from app.modules.hoondok.models import (
     ContentRight,
@@ -172,6 +177,37 @@ def test_volume_label_and_sort_key():
     assert series_title("what_is_this") == "what_is_this"  # 미등록 키는 키 그대로
 
 
+# 운영 Qdrant volume 키(파일명) 그대로 — 번호 뒤 '-' 또는 공백, 끝에 " 인쇄용.pdf"
+COMMEMORATIVE = {
+    "06-미래의 희망 퓨어워터 인쇄용.pdf": "미래의 희망 퓨어워터",
+    "07 신종족메시아와 천보원 비전 인쇄용.pdf": "신종족메시아와 천보원 비전",
+    "08 참부모님 기도 인쇄용.pdf": "참부모님 기도",
+    "09 참부모님 건강생활 인쇄용.pdf": "참부모님 건강생활",
+    "10 천일국 뜻길 인쇄용.pdf": "천일국 뜻길",
+    "11 창조이상세계와 지구의 미래 인쇄용.pdf": "창조이상세계와 지구의 미래",
+    "17 참부모님 100선 휘호 인쇄용.pdf": "참부모님 100선 휘호",
+}
+
+
+def test_commemorative_label_strips_number_and_print_suffix():
+    assert series_title("commemorative_2020") == "2020 기념문집"
+    for volume, title in COMMEMORATIVE.items():
+        assert volume_label(volume, "commemorative_2020", "2020 기념문집") == title
+    # 이름 규칙에서 벗어난 파일은 원장 work_title 로 폴백한다
+    assert volume_label("기념문집 해설.pdf", "commemorative_2020", "2020 기념문집") == "2020 기념문집"
+
+
+def test_commemorative_sorts_by_file_number_not_title():
+    volumes = list(COMMEMORATIVE)[::-1]
+    ordered = sorted(
+        volumes,
+        key=lambda v: volume_sort_key(v, "commemorative_2020", volume_label(v, "commemorative_2020")),
+    )
+    assert [v[:2] for v in ordered] == ["06", "07", "08", "09", "10", "11", "17"]
+    # 다른 시리즈는 기존 라벨 정렬 그대로
+    assert volume_sort_key("말씀선집 010권.pdf", "father_anthology", "10권") == label_sort_key("10권")
+
+
 def test_majority_grade_ties_fall_back_to_r():
     assert majority_grade(["O1", "O1", "O2"]) == "O1"
     assert majority_grade(["O1", "O2"]) == "R"  # 동률
@@ -247,6 +283,23 @@ async def test_series_detail_sorts_labels_and_counts_sections(ctx: TestClient):
     assert [v["label"] for v in body["volumes"]] == ["1권", "10권", "100권"]
     assert [v["total_chunks"] for v in body["volumes"]] == [100, 300, None]
     assert [v["section_count"] for v in body["volumes"]] == [1, 0, 0]
+
+
+@pytest.mark.asyncio
+async def test_series_detail_commemorative_one_card_with_volumes_in_file_order(ctx: TestClient):
+    session: AsyncSession = ctx.session  # type: ignore[attr-defined]
+    for volume in ("17 참부모님 100선 휘호 인쇄용.pdf", "06-미래의 희망 퓨어워터 인쇄용.pdf", "10 천일국 뜻길 인쇄용.pdf"):
+        await add_right(
+            session, volume, book_series="commemorative_2020", work_title="2020 기념문집", authority_grade="O2"
+        )
+
+    works = ctx.get("/hoondok/library").json()["works"]
+    assert [(w["series"], w["title"], w["allowed_count"]) for w in works] == [
+        ("commemorative_2020", "2020 기념문집", 3)
+    ]
+    body = ctx.get("/hoondok/library/commemorative_2020").json()
+    assert body["title"] == "2020 기념문집" and body["authority_grade"] == "O2"
+    assert [v["label"] for v in body["volumes"]] == ["미래의 희망 퓨어워터", "천일국 뜻길", "참부모님 100선 휘호"]
 
 
 @pytest.mark.asyncio

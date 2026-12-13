@@ -6,7 +6,9 @@
 
 import re
 
-# PLAN-HD-007 §2-3 이 등록 범위로 정한 6시리즈. 참어머님 말씀·기타는 이번 범위가 아니다.
+from app.modules.pipeline.metadata import COMMEMORATIVE_2020, parse_commemorative_2020
+
+# PLAN-HD-007 §2-3 이 등록 범위로 정한 6시리즈 + 2020 기념문집(세트 1장 카드 안에 권들). 참어머님 말씀·기타는 이번 범위가 아니다.
 BOOK_SERIES_TITLES: dict[str, str] = {
     "father_anthology": "문선명선생 말씀선집",
     "cheonseong_gyeong": "천성경",
@@ -14,6 +16,7 @@ BOOK_SERIES_TITLES: dict[str, str] = {
     "wonri_gangron": "원리강론",
     "tongil_thought": "통일사상요강",
     "chambumo_autobiography": "평화를 사랑하는 세계인으로",
+    COMMEMORATIVE_2020: "2020 기념문집",
 }
 
 # "말씀선집   001권.pdf" · "말씀선집 56권" 처럼 공백·확장자가 섞여 있어 숫자+권 만 집는다.
@@ -36,7 +39,21 @@ def volume_label(volume: str, series: str, work_title: str = "") -> str:
         matched = _VOLUME_NUMBER.search(volume)
         if matched is not None:
             return f"{int(matched.group(1))}권"
+    if series == COMMEMORATIVE_2020:
+        # 원장 work_title 은 세트 이름("2020 기념문집")이라 권마다 파일명에서 책 제목만 뗀다.
+        parsed = parse_commemorative_2020(volume)
+        if parsed is not None:
+            return parsed[1]
     return work_title or volume
+
+
+def volume_sort_key(volume: str, series: str, label: str) -> tuple[int, str]:
+    """시리즈 상세의 권 정렬 키. 기념문집은 제목에 번호가 없어 파일명 앞 권 번호(06, 07 … 17)로 줄 세운다."""
+    if series == COMMEMORATIVE_2020:
+        parsed = parse_commemorative_2020(volume)
+        if parsed is not None:
+            return (parsed[0], label)
+    return label_sort_key(label)
 
 
 def label_sort_key(label: str) -> tuple[int, str]:

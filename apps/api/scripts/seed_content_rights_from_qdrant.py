@@ -1,11 +1,14 @@
 """Qdrant volume 목록 → `content_rights` 권리 원장 시드 (PLAN-HD-007 §2-1·3·4).
 
 흐름:
-  Qdrant `volume` facet(안 되면 scroll) → 6시리즈 분류 → `content_rights` upsert
+  Qdrant `volume` facet(안 되면 scroll) → 시리즈 분류 → `content_rights` upsert
     → `--allow` 로 지정한 시리즈만 `allowed + scope_search + scope_full_text + 등급`
 
-등록 범위는 `library_series.BOOK_SERIES_TITLES` 6시리즈다. 참어머님 말씀·기타 파일은
+등록 범위는 `library_series.BOOK_SERIES_TITLES`(6시리즈 + 2020 기념문집)다. 참어머님 말씀·기타 파일은
 건너뛰고 stdout 에 목록만 낸다(계획 §2-3, 후속 과제).
+
+`--series` 를 주면 그 시리즈 권만 읽고 쓴다 — 다른 시리즈 행은 분류·청크 수 보정도 하지 않는다.
+운영에서 새 시리즈 하나만 여는 경우(운영은 dry-run 이 막혀 있다) 이 옵션으로 범위를 좁힌다.
 
 이미 있는 행의 `status`·`scope_*`·`authority_grade`·`note` 는 건드리지 않는다 —
 운영자가 admin 에서 정한 값이 스크립트 재실행으로 되돌아가면 안 된다. 다만 `--allow`
@@ -20,6 +23,8 @@
   uv run python scripts/seed_content_rights_from_qdrant.py --dry-run
   uv run python scripts/seed_content_rights_from_qdrant.py --execute \
       --allow "천성경,평화경,원리강론" --grade O1
+  uv run python scripts/seed_content_rights_from_qdrant.py --execute \
+      --series commemorative_2020 --allow commemorative_2020 --grade O2
 """
 
 from __future__ import annotations
@@ -131,13 +136,24 @@ def _build_new(volume: str, series: str, chunk_count: int) -> ContentRight:
     )
 
 
-async def seed(counts: dict[str, int], allow: set[str], grade: str, execute: bool) -> None:
-    """분류 결과를 원장에 반영하고 계획을 stdout 에 낸다. `execute=False` 면 쓰지 않는다."""
+async def seed(
+    counts: dict[str, int],
+    allow: set[str],
+    grade: str,
+    execute: bool,
+    only: str | None = None,
+) -> None:
+    """분류 결과를 원장에 반영하고 계획을 stdout 에 낸다. `execute=False` 면 쓰지 않는다.
+
+    `only` 가 있으면 그 시리즈 권만 다룬다. 다른 시리즈 권은 건너뜀 목록에도 넣지 않는다.
+    """
     grouped: dict[str, list[tuple[str, int]]] = {}
     skipped: list[str] = []
     withdrawn: list[str] = []
     for volume, count in sorted(counts.items()):
         series = classify_volume_series(volume)
+        if only is not None and series != only:
+            continue
         if not series:
             skipped.append(volume)
             continue
@@ -209,6 +225,12 @@ async def _main() -> int:
     mode.add_argument("--dry-run", action="store_true", help="계획만 출력 (기본값)")
     mode.add_argument("--execute", action="store_true", help="실제 반영")
     parser.add_argument(
+        "--series",
+        default=None,
+        choices=sorted(BOOK_SERIES_TITLES),
+        help="이 시리즈 권만 시드한다 (다른 시리즈 행은 건드리지 않음)",
+    )
+    parser.add_argument(
         "--allow",
         default="",
         help='즉시 허용할 시리즈 쉼표 목록 (예: "천성경,평화경,원리강론")',
@@ -231,6 +253,9 @@ async def _main() -> int:
     except ValueError as error:
         print(str(error), file=sys.stderr)
         return 1
+    if args.series is not None and not allow <= {args.series}:
+        print("--series 를 주면 --allow 는 그 시리즈만 쓸 수 있다", file=sys.stderr)
+        return 1
 
     client = RawQdrantClient()
     try:
@@ -242,7 +267,7 @@ async def _main() -> int:
         print("Qdrant 에서 volume 을 찾지 못했다", file=sys.stderr)
         return 1
 
-    await seed(counts, allow, args.grade, execute=args.execute)
+    await seed(counts, allow, args.grade, execute=args.execute, only=args.series)
     return 0
 
 

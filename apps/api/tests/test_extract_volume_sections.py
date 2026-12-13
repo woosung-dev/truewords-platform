@@ -248,6 +248,113 @@ def test_father_anthology_without_signals_returns_nothing():
 # --- 불변식 ----------------------------------------------------------------
 
 
+# --- 2020 기념문집 (차례 안내형) ---------------------------------------------
+# 원본 PDF(06 미래의 희망 퓨어워터 · 07 신종족메시아와 천보원 비전 · 17 참부모님 100선 휘호)를
+# 운영 적재와 같은 pymupdf + recursive 700/150 으로 잘라 본 조판을 줄여 옮겼다.
+
+# 06 형식: "제1부" / "1장 … _ 쪽" / "1. … • 쪽". 본문 제목은 "1장" / "●" / "제목", "1" / "제목" 으로 갈라진다.
+COMMEMORATIVE_06 = [
+    (0, "미래의 희망 퓨어워터\n| 머리말 |\n교육이란 하늘부모님을 닮도록 자녀를 양육하는 것이며"),
+    (
+        1,
+        "차례\n머리말 • 2\n제1부 참된 자녀교육의 기준\n1장 참부모님의 교육철학 _ 8\n1. 교육목표 • 11\n"
+        "2. 교육이념 • 18\n2장 참부모님께서 받으신 교육 _ 61\n1. 참아버님께서 받으신 교육 • 65",
+    ),
+    (2, "제2부 참된 자녀교육\n1장 가정과 자녀교육의 중요성 _ 154\n1. 자녀교육의 중요성 • 158\n차례\n5"),
+    (3, "일러두기\n1. 세계평화통일가정연합에서는 하나님을 인류의 부모라고 보기 때문에"),
+    # 앞 청크 꼬리의 제목이 다음 청크 머리에 겹쳐 실린다 — 본문이 이어지는 다음 청크를 시작으로 본다
+    (4, "4. 한학자 총재 말씀의 경우 ‘TM’으로 표기했습니다.\n제1부\n참된 자녀교육의 기준\n1장\n●\n참부모님의 교육철학"),
+    (5, "제1부\n참된 자녀교육의 기준\n1장\n●\n참부모님의 교육철학\n참부모님은 하늘부모님을 닮은 자녀를 양육하는 것을"),
+    # 쪽 머리글("제1부 참된 자녀교육의 기준 11")은 쪽 번호가 붙어 제목이 아니다
+    (6, "제1부 참된 자녀교육의 기준 11\n1\n교육목표\n1) 하나님을 닮은 인간\n여러분은 아들딸을 어떻게 길러야 되느냐?"),
+    # 본문 문장 속 제목 인용은 줄 전체가 같지 않아 걸리지 않는다
+    (7, "18 미래의 희망 퓨어워터\n2\n교육이념\n교육이념은 참사랑입니다. (076-288, 1975.03.07)"),
+    (8, "2장\n●\n참부모님께서 받으신 교육\n참아버님께서 받으신 교육은 서당에서 시작되었다."),
+    (9, "제1부 참된 자녀교육의 기준 65\n1\n참아버님께서 받으신 교육\n1) 가훈"),
+    (10, "제2부\n참된 자녀교육\n1장\n●\n가정과 자녀교육의 중요성\n가정은 최고의 교육장소다."),
+    (11, "1\n자녀교육의 중요성\n자녀교육은 부모의 책임입니다."),
+    (12, "끝 본문."),
+]
+
+# 07 형식: "제1장 …"(쪽 없음) / "1 … _ 쪽" / "1) … • 쪽". 본문 장 제목은 세 줄로 꺾인다.
+COMMEMORATIVE_07 = [
+    (
+        0,
+        "차례\n머리말 • 2\n제1장 신종족메시아의 섭리와 사명\n1\t 하늘부모님의 꿈 _ 13\n"
+        "1) 하늘부모님의 꿈과 참부모, 참가정 • 13\n2) 축복가정의 숙명적 책임 • 20\n2\t 환고향 _ 28\n"
+        "1) 신종족메시아 선포 • 28",
+    ),
+    (1, "일러두기\n5. 《평화경》 출처의 말씀은 ‘평’으로 표기했습니다.\n제1장\n신종족메시아의 \n섭리와 사명"),
+    (2, "제1장 신종족메시아의 섭리와 사명 11\n●\n하늘부모님은 창조 이전부터 꿈이 있으셨다."),
+    (3, "제1장 신종족메시아의 섭리와 사명 13\n1\n하늘부모님의 꿈\n1) 하늘부모님의 꿈과 참부모, 참가정\n천지의 중심은"),
+    (4, "(077-106, 1975.04.01)\n2) 축복가정의 숙명적 책임\n여러분은 가정을 구원하기 위한 구주가 되어야 합니다."),
+    (5, "2\n환고향\n1) 신종족메시아 선포\n고향에 돌아가라."),
+]
+
+# 17 휘호집: 번호가 제목 뒤나 긴 제목 중간 줄에 홀로 끼고, 차례 제목에 제어 문자(\x07)가 섞였다.
+COMMEMORATIVE_17 = [
+    (
+        0,
+        "차례\n머리말 • 2\n제1부 참부모님과 효정천원\n001\t 천일국 진성덕황제 • 10\n"
+        "002 심원지화향 천애지대원 • 13\n제2부 연두표어\n028\t \x07참하나님을 절대로 자랑하고 사랑하는 것은\n"
+        "3억6천만쌍 축복완성과 사탄세계 혈통단절 • 73",
+    ),
+    (1, "일러두기\n4. 한학자 총재 말씀의 경우 ‘TM’으로 표기했습니다."),
+    (2, "제1부\n참부모님과 효정천원\n10 참부모님 100선 휘호\n001\n천일국 진성덕황제\n1984년 휘호"),
+    (3, "제1부 참부모님과 효정천원 13\n심원지화향 천애지대원\n002\n심원지화향 천애지대원(心園之花香 天涯之大願)"),
+    (4, "제2부\n연두표어\n제2부 연두표어 73\n참하나님을 절대로 자랑하고 사랑하는 것은 \t 028\n3억6천만쌍 축복완성과 사탄세계 혈통단절"),
+    (5, "1998년 표어입니다."),
+]
+
+
+def test_commemorative_06_parts_chapters_items_from_toc():
+    sections = extract_sections("commemorative_2020", COMMEMORATIVE_06)
+    assert _levels(sections, 1) == ["참된 자녀교육의 기준", "참된 자녀교육"]
+    assert _levels(sections, 2) == ["참부모님의 교육철학", "참부모님께서 받으신 교육", "가정과 자녀교육의 중요성"]
+    assert _levels(sections, 3) == ["교육목표", "교육이념", "참아버님께서 받으신 교육", "자녀교육의 중요성"]
+    starts = {str(item["title"]): item["start_chunk_index"] for item in sections}
+    # 4번 청크 꼬리와 5번 청크 머리에 겹친 제목은 5번에서 시작한다
+    assert starts["참된 자녀교육의 기준"] == 5 and starts["참부모님의 교육철학"] == 5
+    assert starts["교육목표"] == 6 and starts["교육이념"] == 7 and starts["참아버님께서 받으신 교육"] == 9
+    first = sections[0]
+    assert (first["end_chunk_index"], first["spoken_on"], first["place"]) == (9, None, None)
+
+
+def test_commemorative_07_joins_wrapped_heading_lines():
+    sections = extract_sections("commemorative_2020", COMMEMORATIVE_07)
+    assert [(item["level"], item["title"], item["start_chunk_index"]) for item in sections] == [
+        (1, "신종족메시아의 섭리와 사명", 1),
+        (2, "하늘부모님의 꿈", 3),
+        (3, "하늘부모님의 꿈과 참부모, 참가정", 3),
+        (3, "축복가정의 숙명적 책임", 4),
+        (2, "환고향", 5),
+        (3, "신종족메시아 선포", 5),
+    ]
+
+
+def test_commemorative_17_number_after_or_inside_title():
+    sections = extract_sections("commemorative_2020", COMMEMORATIVE_17)
+    assert _levels(sections, 1) == ["참부모님과 효정천원", "연두표어"]
+    assert [(item["title"], item["start_chunk_index"]) for item in sections if item["level"] == 2] == [
+        ("천일국 진성덕황제", 2),
+        ("심원지화향 천애지대원", 3),
+        ("참하나님을 절대로 자랑하고 사랑하는 것은 3억6천만쌍 축복완성과 사탄세계 혈통단절", 4),
+    ]
+
+
+def test_commemorative_without_toc_or_matches_falls_back_to_nothing():
+    # 차례가 없으면 만들지 않는다
+    assert extract_sections("commemorative_2020", [(0, "제1부\n참된 자녀교육의 기준"), (1, "본문")]) == []
+    # 차례는 있지만 본문에서 절반도 못 찾으면 규칙이 맞지 않는 책으로 보고 버린다(구간 N 폴백)
+    chunks = [
+        (0, "차례\n1장 가나다 _ 3\n2장 라마바 _ 5\n3장 사아자 _ 7\n4장 차카타 _ 9"),
+        (1, "일러두기"),
+        (2, "1장\n●\n가나다\n본문"),
+        (3, "본문이 이어진다 라마바"),
+    ]
+    assert extract_sections("commemorative_2020", chunks) == []
+
+
 @pytest.mark.parametrize(
     ("series", "chunks"),
     [
@@ -255,6 +362,8 @@ def test_father_anthology_without_signals_returns_nothing():
         ("pyeonghwa_gyeong", PYEONGHWA),
         ("wonri_gangron", WONRI),
         ("father_anthology", FATHER),
+        ("commemorative_2020", COMMEMORATIVE_06),
+        ("commemorative_2020", COMMEMORATIVE_07),
     ],
 )
 def test_sections_do_not_overlap_within_a_level(series: str, chunks: list[tuple[int, str]]):

@@ -95,6 +95,7 @@ class SeriesRule:
     # 헤딩 후보 줄 길이 상한. 본문이 장·절을 인용하는 저작물은 더 좁힌다.
     max_line: int = MAX_HEADING_LINE
     speeches: bool = False  # 말씀선집 전용 경로
+    toc_guided: bool = False  # 책 앞 차례를 읽어 본문에서 찾는 경로(2020 기념문집)
     extras: dict[str, object] = field(default_factory=dict)
 
 
@@ -206,6 +207,9 @@ SERIES_RULES: dict[str, SeriesRule] = {
         )
     ),
     "father_anthology": SeriesRule(speeches=True),
+    # 2020 기념문집: 권마다 장 체계가 다르다(제1부/1장/1., 제1장/1/1), 1편/1장/1., 001 휘호 …).
+    # 그래서 헤딩 정규식 대신 책 앞 차례를 읽고, 차례에 있는 제목만 본문에서 순서대로 찾는다.
+    "commemorative_2020": SeriesRule(toc_guided=True),
 }
 
 
@@ -217,6 +221,8 @@ def extract_sections(series: str, chunks: list[Chunk]) -> list[Section]:
     ordered = sorted(chunks, key=lambda item: item[0])
     if rule.speeches:
         return extract_father_anthology(ordered)
+    if rule.toc_guided:
+        return extract_toc_guided(ordered)
     return _extract_by_headings(ordered, rule)
 
 
@@ -485,3 +491,257 @@ def _signature_of(
     place = rest.split(",", 1)[1] if "," in rest else ""
     place = clean_title(place)[:MAX_PLACE_LENGTH]
     return spoken_on, place or None
+
+
+# --- 차례 안내형 (2020 기념문집) --------------------------------------------
+#
+# 기념문집 18권은 권마다 장 체계가 다르지만, 모두 책 앞에 "차례" 가 있고 차례 줄은 쪽 번호로 끝난다.
+#   "제1부 참된 자녀교육의 기준"            (부·편·장 — 쪽 번호 없음)
+#   "1장 참부모님의 교육철학 _ 8"            (큰 묶음 — "_ 쪽")
+#   "1. 교육목표 • 11" · "001 효정 • 24"     (작은 묶음 — "• 쪽")
+# 본문 제목은 같은 글이 번호와 제목 줄로 갈라져 나온다("1장" / "●" / "참부모님의 교육철학",
+# "제1장" / "신종족메시아의" / "섭리와 사명", 휘호집은 "효정" / "007" 처럼 번호가 뒤에 온다).
+# 그래서 차례 항목을 먼저 읽고, 본문에서 연속한 몇 줄을 공백 없이 이어 붙인 글이 "번호+제목"
+# (또는 "제목+번호") 과 똑같은 곳만 제목으로 받는다. 쪽 머리글("제1부 참된 자녀교육의 기준 65")은
+# 쪽 번호가 붙어 같지 않으므로 걸러진다. 차례에 없는 제목은 만들지 않는다 — 틀린 제목보다
+# "구간 N" 폴백이 낫다.
+
+_TOC_TITLE = re.compile(r"^차\s*례$")
+_TOC_END = re.compile(r"^일\s*러\s*두\s*기$")
+_TOC_PAGE_REF = re.compile(r"\s*(?P<mark>[_•])\s*(?P<page>\d{1,4})$")
+_TOC_ENTRY = re.compile(
+    r"^(?P<marker>제\s*\d{1,2}\s*[부편장]|\d{1,2}\s*[부편장절]|\d{1,3}\s*[.)]|\d{1,3}|Prologue|Epilogue)"
+    r"(?:\s*\|\s*|\s+)(?P<title>\S.*?)$"
+)
+_TOC_PART_MARKER = re.compile(r"[부편장]$|^(?:Prologue|Epilogue)$")
+_MARKER_DIGITS = re.compile(r"\d+")
+_KEY_DROP = re.compile(r"[\s●|\x00-\x1f\x7f]")
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")  # PDF 차례에 섞인 조판 제어 문자(\x07 등)
+# 차례는 책 앞 이 범위 안에서만 찾는다(가장 긴 기도집 차례도 20 청크 안에 끝난다).
+_TOC_SCAN_CHUNKS = 40
+# 본문 제목이 갈라져 나오는 최대 줄 수 ("제1장" / "신종족메시아의" / "섭리와 사명")
+_TOC_WINDOW_LINES = 4
+# 차례 항목 중 본문에서 찾은 비율이 이보다 낮으면 규칙이 맞지 않는 책으로 보고 버린다.
+_TOC_MIN_COVERAGE = 0.5
+_KIND_ORDER = ("part", "chapter", "item")
+_LINE_NUMBER = re.compile(r"^(?:(?P<rest>.*\S)\s+)?(?P<num>\d{1,3})$")
+
+
+@dataclass(frozen=True)
+class TocEntry:
+    """책 앞 차례의 항목 하나."""
+
+    kind: str  # part · chapter · item
+    marker: str
+    title: str
+
+
+def _key(text: str) -> str:
+    """비교용 글 — 공백·장식(●, |)을 모두 지운다."""
+    return _KEY_DROP.sub("", text)
+
+
+def _line_stream(chunks: list[Chunk]) -> list[tuple[int, str]]:
+    """(chunk_index, 줄) 목록. 청크 겹침(앞 청크 꼬리 = 다음 청크 머리)은 한 번만 남긴다.
+
+    겹친 줄은 뒤 청크 것으로 본다 — 앞 청크 꼬리에 걸린 제목은 다음 청크부터 본문이 이어지므로
+    다음 청크를 시작으로 잡아야 읽기 화면이 제목 다음 글부터 연다.
+    """
+    stream: list[tuple[int, str]] = []
+    previous: list[str] = []
+    for chunk_index, text in chunks:
+        lines = [line for line in _lines(text) if line]
+        overlap = _overlap_size(previous, lines)
+        for position in range(len(stream) - overlap, len(stream)):
+            stream[position] = (chunk_index, stream[position][1])
+        stream.extend((chunk_index, line) for line in lines[overlap:])
+        previous = lines
+    return stream
+
+
+def _overlap_size(previous: list[str], lines: list[str]) -> int:
+    """앞 청크 꼬리와 같은 이 청크 머리 줄 수. 머리 첫 줄은 줄 중간에서 잘린 조각일 수 있다."""
+    for size in range(min(len(previous), len(lines)), 0, -1):
+        tail = previous[-size:]
+        head = lines[:size]
+        if tail[1:] == head[1:] and tail[0].endswith(head[0]):
+            return size
+    return 0
+
+
+def parse_toc(lines: list[str]) -> list[TocEntry]:
+    """차례 줄들 → 항목 목록. 두 줄로 꺾인 항목("028 … 것은" / "3억6천만쌍 … • 73")은 잇는다."""
+    entries: list[TocEntry] = []
+    pending: tuple[str, str] | None = None
+    for line in lines:
+        page_ref = _TOC_PAGE_REF.search(line)
+        body = line[: page_ref.start()] if page_ref else line
+        matched = _TOC_ENTRY.match(body)
+        if matched is None:
+            if pending is not None and page_ref is not None:
+                marker, head = pending
+                entries.append(_toc_entry(marker, f"{head} {body}", page_ref.group("mark")))
+            pending = None
+            continue
+        pending = None
+        marker = _SPACES.sub("", matched.group("marker"))
+        title = matched.group("title").strip()
+        if page_ref is not None:
+            entries.append(_toc_entry(marker, title, page_ref.group("mark")))
+        elif _TOC_PART_MARKER.search(marker):
+            entries.append(TocEntry("part", marker, title))
+        else:
+            pending = (marker, title)  # 다음 줄에서 쪽 번호로 끝나야 항목이 된다
+    return [entry for entry in entries if _key(entry.title)]
+
+
+def _toc_entry(marker: str, title: str, mark: str) -> TocEntry:
+    if marker in ("Prologue", "Epilogue"):
+        return TocEntry("part", marker, title.strip())
+    return TocEntry("chapter" if mark == "_" else "item", marker, title.strip())
+
+
+def _toc_region(stream: list[tuple[int, str]]) -> tuple[list[str], int]:
+    """(차례 줄들, 본문 시작 위치). 차례가 없으면 ([], 0)."""
+    if not stream:
+        return [], 0
+    first_chunk = stream[0][0]
+    start = next(
+        (
+            position
+            for position, (chunk_index, line) in enumerate(stream)
+            if chunk_index - first_chunk < _TOC_SCAN_CHUNKS and _TOC_TITLE.match(line)
+        ),
+        None,
+    )
+    if start is None:
+        return [], 0
+    last_ref = start  # 마지막 쪽 번호 줄 — 차례는 여기서 끝난다(뒤따르는 표지·쪽 번호는 버린다)
+    for position in range(start + 1, len(stream)):
+        chunk_index, line = stream[position]
+        if _TOC_END.match(line) or chunk_index - first_chunk >= _TOC_SCAN_CHUNKS:
+            break
+        # 쪽 번호 줄이 끊긴 뒤 한 청크가 넘으면 차례가 끝난 것이다
+        if chunk_index > stream[last_ref][0] + 1:
+            break
+        if _TOC_PAGE_REF.search(line):
+            last_ref = position
+    return [line for _, line in stream[start + 1 : last_ref + 1]], last_ref + 1
+
+
+def _targets(entry: TocEntry) -> set[str]:
+    """본문에서 이 항목으로 볼 이어 붙인 글들 — 번호 표기는 차례와 달라도 된다("1." → "1")."""
+    title = _key(entry.title)
+    markers = {entry.marker}
+    digits = _MARKER_DIGITS.search(entry.marker)
+    if digits is not None:
+        markers.update({digits.group(0), str(int(digits.group(0)))})
+    targets = {marker + title for marker in markers}
+    targets.update(title + marker for marker in markers)
+    if digits is not None:
+        # 휘호집은 긴 제목 중간 줄에 번호가 홀로 끼기도 한다("참하나님을 … 것은 028" / "3억6천만쌍 …")
+        targets.add(_numbered_key(int(digits.group(0)), title))
+    return targets
+
+
+def _numbered_key(number: int, rest: str) -> str:
+    """번호 줄 하나를 뺀 나머지 글 + 번호. 번호가 어느 줄에 끼었는지와 상관없이 같은 키가 된다."""
+    return f"#{number}#{rest}"
+
+
+def _window_index(stream: list[tuple[int, str]], start: int, longest: int) -> dict[str, list[int]]:
+    """본문 각 위치에서 이어 붙인 1~N 줄 글 → 위치 목록."""
+    index: dict[str, list[int]] = {}
+    for position in range(start, len(stream)):
+        pieces: list[str] = []
+        numbers: list[int] = []
+        rests: list[str] = []
+        for offset in range(position, min(len(stream), position + _TOC_WINDOW_LINES + 2)):
+            line = stream[offset][1]
+            piece = _key(line)
+            if not piece:
+                continue  # "●" 장식 줄
+            pieces.append(piece)
+            joined = "".join(pieces)
+            if len(joined) > longest + 3 or len(pieces) > _TOC_WINDOW_LINES:
+                break
+            index.setdefault(joined, []).append(position)
+            # 번호가 홀로 선 줄("028") 또는 줄 끝에 떨어져 붙은 번호("… 것은   028")를 따로 뗀다
+            numbered = _LINE_NUMBER.match(line)
+            if numbered is not None:
+                numbers.append(int(numbered.group("num")))
+                rests.append(_key(numbered.group("rest") or ""))
+            else:
+                rests.append(piece)
+            if len(numbers) == 1 and len(pieces) >= 2:
+                index.setdefault(_numbered_key(numbers[0], "".join(rests)), []).append(position)
+    return index
+
+
+def _ordered_matches(candidates: list[list[int]]) -> list[int | None]:
+    """항목마다 본문 위치 후보 중 하나를 골라, 차례 순서대로 위치가 늘어나는 가장 긴 조합을 만든다.
+
+    같은 제목이 본문 인용으로 다시 나와도 순서가 어긋나는 후보는 빠진다. 고르지 못한 항목은 None.
+    """
+    # (항목, 위치) 쌍을 항목 오름차순 · 위치 내림차순으로 늘어놓고 위치의 최장 증가 부분열을 찾으면
+    # 항목당 최대 1개만 고르게 된다.
+    pairs = [
+        (entry_index, position)
+        for entry_index, positions in enumerate(candidates)
+        for position in sorted(set(positions), reverse=True)
+    ]
+    tails: list[int] = []  # 길이 k+1 증가열의 마지막 위치를 가진 pairs 번호
+    parent: list[int] = [-1] * len(pairs)
+    for pair_index, (_, position) in enumerate(pairs):
+        low, high = 0, len(tails)
+        while low < high:
+            middle = (low + high) // 2
+            if pairs[tails[middle]][1] < position:
+                low = middle + 1
+            else:
+                high = middle
+        parent[pair_index] = tails[low - 1] if low > 0 else -1
+        if low == len(tails):
+            tails.append(pair_index)
+        else:
+            tails[low] = pair_index
+    chosen: list[int | None] = [None] * len(candidates)
+    cursor = tails[-1] if tails else -1
+    while cursor != -1:
+        entry_index, position = pairs[cursor]
+        chosen[entry_index] = position
+        cursor = parent[cursor]
+    return chosen
+
+
+def _display_title(title: str) -> str:
+    """"심 정" 처럼 두 글자 이상을 낱글자로 띄운 제목도 붙인다(``clean_title`` 은 세 글자부터)."""
+    cleaned = clean_title(_CONTROL.sub(" ", title))
+    if re.fullmatch(r"(?:[가-힣] )+[가-힣]", cleaned):
+        cleaned = cleaned.replace(" ", "")
+    return cleaned
+
+
+def extract_toc_guided(chunks: list[Chunk]) -> list[Section]:
+    """차례를 길잡이로 본문 제목을 찾는다. 차례가 없거나 절반 넘게 못 찾으면 빈 목록(구간 N 폴백)."""
+    stream = _line_stream(chunks)
+    toc_lines, body_start = _toc_region(stream)
+    entries = parse_toc(toc_lines)
+    if not entries:
+        return []
+    kinds = [kind for kind in _KIND_ORDER if any(entry.kind == kind for entry in entries)]
+    level_of = {kind: kinds.index(kind) + 1 for kind in kinds}
+    targets = [_targets(entry) for entry in entries]
+    longest = max(len(target) for group in targets for target in group)
+    index = _window_index(stream, body_start, longest)
+    candidates = [sorted({p for target in group for p in index.get(target, [])}) for group in targets]
+    chosen = _ordered_matches(candidates)
+    matched = sum(1 for position in chosen if position is not None)
+    if matched < 2 or matched < len(entries) * _TOC_MIN_COVERAGE:
+        return []
+    found: list[tuple[int, int, str, str | None]] = [
+        (stream[position][0], level_of[entry.kind], _display_title(entry.title), None)
+        for entry, position in zip(entries, chosen, strict=True)
+        if position is not None
+    ]
+    return _to_sections(found, chunks[-1][0])

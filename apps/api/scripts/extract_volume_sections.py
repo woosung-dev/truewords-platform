@@ -6,7 +6,8 @@ Qdrant 읽기 · 커버리지 보고 · DB 쓰기만 한다. LLM 은 쓰지 않�
 대상 선택:
   --volume "천성경.pdf"   한 권만 (DB 없이도 --dry-run 가능)
   --series cheonseong_gyeong   Qdrant 분류 기준 시리즈 전체 (DB 없이도 --dry-run 가능)
-  (기본)                  `content_rights` 에 등록된 6시리즈 전 권
+  --series commemorative_2020   2020 기념문집만 (운영은 --execute 로만 돈다 — 이 시리즈 권 외에는 쓰지 않는다)
+  (기본)                  `content_rights` 에 등록된 시리즈(BOOK_SERIES_TITLES) 전 권
 
 쓰기는 `LibraryRepository.replace_auto_sections` 로만 한다 — `origin='auto'` 행만 교체하고
 운영자 수기(`manual`) 행은 보존한다. 장이 0건인 권은 stale auto 행만 지우고 아무것도 넣지
