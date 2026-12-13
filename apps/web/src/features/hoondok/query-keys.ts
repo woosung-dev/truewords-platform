@@ -33,11 +33,6 @@ export const TTS_VOICES_KEY = ["hoondok", "tts-voices"] as const;
 export const CARDS_TODAY_KEY = ["hoondok", "cards", "today"] as const;
 export const CARDS_LIST_KEY = ["hoondok", "cards", "list"] as const;
 
-// --- 7일 정성 (읽기 정성 1a). 장 완료는 훈독하기 기록도 남기므로 완료 뒤 PROGRESS_KEYS 도 함께 무효화한다.
-export const PATH_RUN_KEY = ["hoondok", "path-run", "current"] as const;
-export const PATHS_KEY = ["hoondok", "paths"] as const;
-export const pathStepKey = (runId: string, day: number) => ["hoondok", "path-step", runId, day] as const;
-
 // --- AI 요약 목록·상세. 목록 키의 { volume } 은 volume 이 없을 때도 객체로 남는다.
 export const AI_SUMMARIES_KEY = ["hoondok", "summaries"] as const;
 export const aiSummaryListKey = (volume?: string) => [...AI_SUMMARIES_KEY, { volume }] as const;

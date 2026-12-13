@@ -18,7 +18,6 @@ import {
   ThemeMoodLine,
 } from "@/features/hoondok/jeongseong/components/theme-home";
 import { ThemeHomeSheets } from "@/features/hoondok/jeongseong/components/theme-sheets";
-import { PathHomeSlot } from "@/features/hoondok/path/components/path-home-slot";
 import { PersonalBookmarkHome } from "@/features/hoondok/personal/components/home-bookmark";
 import { skySlotAt } from "@/features/hoondok/sky";
 import { formatKstDate } from "@/features/hoondok/today";
@@ -46,11 +45,9 @@ export default async function HoondokHomePage() {
           <div className="home__wrap home__ground">
             <div className="home__grid">
               <ThemeBookmarkHome todayCard={card} dateLabel={cardDayLabel(iso)} serverSlot={skySlot} />
-              <PathHomeSlot>
-                <div className="home__practice">
-                  <HomeMissions today={today} />
-                </div>
-              </PathHomeSlot>
+              <div className="home__practice">
+                <HomeMissions today={today} />
+              </div>
               {/* 넓은 화면에서는 왼쪽 칸(오늘의 훈독 아래)에 이어 붙는다 — 오른쪽 판이 길어 생기는 빈칸을 메운다 */}
               <div className="home__slices jt-side">
                 <ThemeJeongseongRow />
@@ -79,13 +76,9 @@ export default async function HoondokHomePage() {
             ) : (
               <HomeBoardFallback serverSlot={skySlot} />
             )}
-            {/* 7일 정성 — 플래그 OFF 면 children 그대로, 정성 중이면 정성 홈 아래에 오늘의 실천을 접어 둔다.
-                판은 지평선으로 끌어올려 앞 요소를 덮으므로 정성 자리는 판 뒤에 둔다 */}
-            <PathHomeSlot>
-              <div className="home__practice">
-                <HomeMissions today={today} />
-              </div>
-            </PathHomeSlot>
+            <div className="home__practice">
+              <HomeMissions today={today} />
+            </div>
           </div>
 
           <div className="home__slices">

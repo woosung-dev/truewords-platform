@@ -4,8 +4,7 @@
 // 두 버튼 모두 이 기기에 오늘 완료를 남긴다 — 로그인하면 돌아온 화면의 완료 훅이 그 기록을 계정에 올린다(use-missions 소급).
 // 배경막·Esc 로 닫으면 아무것도 남기지 않는다.
 import { useRouter } from "next/navigation";
-import { HoondokButton } from "@/components/hoondok";
-import { PathSheet } from "@/features/hoondok/path/components/path-sheet";
+import { DialogSheet, HoondokButton } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 
 export function RecordLoginSheet({
@@ -19,7 +18,7 @@ export function RecordLoginSheet({
 }) {
   const router = useRouter();
   return (
-    <PathSheet title="오늘 기록을 남길까요?" onClose={onClose}>
+    <DialogSheet title="오늘 기록을 남길까요?" onClose={onClose}>
       <p className="js-lede">로그인하면 이번 주 별에 오늘이 채워져요.</p>
       <div className="js-close__cta">
         <HoondokButton
@@ -40,6 +39,6 @@ export function RecordLoginSheet({
           이번엔 그냥 마칠게요
         </HoondokButton>
       </div>
-    </PathSheet>
+    </DialogSheet>
   );
 }

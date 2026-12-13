@@ -76,10 +76,10 @@ export function MeditateFlow({ serverSlot }: { serverSlot: SkySlot }) {
   if (today.isPending) {
     return (
       <Frame>
-        <div className="path-skel md-pad" aria-busy="true">
+        <div className="md-skel md-pad" aria-busy="true">
           <span className="wd-skel wd-skel--head" aria-hidden="true" />
-          <span className="wd-skel path-skel__choice" aria-hidden="true" />
-          <span className="wd-skel path-skel__choice" aria-hidden="true" />
+          <span className="wd-skel md-skel__choice" aria-hidden="true" />
+          <span className="wd-skel md-skel__choice" aria-hidden="true" />
         </div>
       </Frame>
     );
@@ -90,10 +90,10 @@ export function MeditateFlow({ serverSlot }: { serverSlot: SkySlot }) {
       <Frame>
         <CloseBar />
         <div className="md-pad">
-          <div className="path-alert md-alert" role="alert">
+          <div className="md-alert" role="alert">
             <WarningCircleIcon size={20} aria-hidden="true" />
-            <span className="path-alert__tx">오늘 훈독을 불러오지 못했어요.</span>
-            <HoondokButton variant="line" isSmall className="path-alert__retry" onClick={() => today.refetch()}>
+            <span className="md-alert__tx">오늘 훈독을 불러오지 못했어요.</span>
+            <HoondokButton variant="line" isSmall className="md-alert__retry" onClick={() => today.refetch()}>
               다시 시도
             </HoondokButton>
           </div>

@@ -6,14 +6,14 @@ import { MusicNotesIcon } from "@phosphor-icons/react/dist/ssr/MusicNotes";
 import { SpeakerSlashIcon } from "@phosphor-icons/react/dist/ssr/SpeakerSlash";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import { useId } from "react";
-import { PathSheet } from "@/features/hoondok/path/components/path-sheet";
+import { DialogSheet } from "@/components/hoondok";
 import type { Bgm } from "./use-bgm";
 
 export function BgmSheet({ bgm, onClose }: { bgm: Bgm; onClose: () => void }) {
   const switchId = useId();
   const listId = useId();
   return (
-    <PathSheet title="배경음 설정" onClose={onClose}>
+    <DialogSheet title="배경음 설정" onClose={onClose}>
       <div className="md-bgm">
         <button type="button" className="md-ibtn md-sheet__x" onClick={onClose} aria-label="배경음 설정 닫기">
           <XIcon size={24} aria-hidden="true" />
@@ -60,7 +60,7 @@ export function BgmSheet({ bgm, onClose }: { bgm: Bgm; onClose: () => void }) {
         {bgm.isBlocked && <p className="md-bgm__note">기기에서 소리를 막았어요. 곡을 한 번 눌러 주세요.</p>}
         <p className="md-bgm__note">설정은 이 기기에만 저장돼요. 무음 모드에서는 소리가 나지 않을 수 있어요.</p>
       </div>
-    </PathSheet>
+    </DialogSheet>
   );
 }
 

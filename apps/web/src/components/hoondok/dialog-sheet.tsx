@@ -1,6 +1,6 @@
 "use client";
 
-// 정성 시트 껍데기 (돌아온 날 · 정성 옮기기 확인). ReaderSheet 와 같은 <dialog> 패턴 — 배경막·Esc·포커스 가둠은 dialog 가 맡고,
+// 제목 하나와 본문을 담는 공용 시트 껍데기 (기록 로그인 확인 · 배경음 설정 · 말씀 보기). ReaderSheet 와 같은 <dialog> 패턴 — 배경막·Esc·포커스 가둠은 dialog 가 맡고,
 // 열리면 제목으로 포커스를 옮기며 닫히면 연 곳으로 돌려준다. 닫기 버튼은 각 시트가 자기 문구로 둔다.
 import { type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
 
@@ -10,7 +10,7 @@ function openDialog(dialog: HTMLDialogElement): void {
   else dialog.setAttribute("open", "");
 }
 
-export function PathSheet({
+export function DialogSheet({
   title,
   onClose,
   children,
@@ -45,7 +45,7 @@ export function PathSheet({
 
   return (
     <dialog className="sheet" ref={dialogRef} aria-labelledby={titleId} onClose={onClose} onClick={handleBackdrop}>
-      <div className="sheet__panel path-sheet">
+      <div className="sheet__panel dialog-sheet">
         <div className="sheet__grip" aria-hidden="true" />
         <h2 className="js-title" id={titleId} tabIndex={-1} ref={titleRef}>
           {title}
