@@ -24,7 +24,7 @@ from app.modules.hoondok.reading.library_schemas import (
     SeriesSummaryResponse,
     SeriesVolume,
 )
-from app.modules.hoondok.reading.library_series import label_sort_key, series_title, volume_label
+from app.modules.hoondok.reading.library_series import series_title, volume_label, volume_sort_key
 from app.modules.hoondok.models import ContentRight, PassageHighlight
 from app.modules.qdrant import RawQdrantClient
 
@@ -94,7 +94,7 @@ class LibraryService:
             )
             for r in rights
         ]
-        volumes.sort(key=lambda v: label_sort_key(v.label))
+        volumes.sort(key=lambda v: volume_sort_key(v.volume, series, v.label))
         return SeriesDetailResponse(
             series=series,
             title=series_title(series),

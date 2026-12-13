@@ -105,6 +105,30 @@ def classify_source(filepath: Path) -> str:
     return ""
 
 
+# 2020 기념문집(천지인참부모 성탄 100주년·천주성혼 60주년 기념문집, 01~18권 세트).
+# 파일명에 책 이름 키워드가 없어 이름 규칙으로 잡는다 — "06-미래의 희망 퓨어워터 인쇄용.pdf",
+# "07 신종족메시아와 천보원 비전 인쇄용.pdf": 두 자리 권 번호(01~18) + 공백 또는 '-' + 책 제목 + " 인쇄용".
+COMMEMORATIVE_2020 = "commemorative_2020"
+_COMMEMORATIVE_2020_FILE = re.compile(
+    r"^(?P<number>0[1-9]|1[0-8])(?:\s*-\s*|\s+)(?P<title>\S.*?)\s+인쇄용(?:\.pdf)?$",
+    re.IGNORECASE,
+)
+
+
+def parse_commemorative_2020(name: str) -> tuple[int, str] | None:
+    """기념문집 파일명 → (권 번호, 책 제목). 규칙에 맞지 않으면 None.
+
+    >>> parse_commemorative_2020("06-미래의 희망 퓨어워터 인쇄용.pdf")
+    (6, '미래의 희망 퓨어워터')
+    """
+    import unicodedata
+
+    matched = _COMMEMORATIVE_2020_FILE.match(unicodedata.normalize("NFC", name).strip())
+    if matched is None:
+        return None
+    return int(matched.group("number")), matched.group("title").strip()
+
+
 def classify_book_series(filepath: Path) -> str:
     """폴더/파일명 기반 책 시리즈 분류 — Phase 3 dev-log 53 권고.
 
@@ -114,6 +138,9 @@ def classify_book_series(filepath: Path) -> str:
     매칭 실패 시 빈 문자열.
     """
     import unicodedata
+    # 기념문집 이름 규칙이 가장 구체적이라 먼저 본다(책 제목에 다른 시리즈 키워드가 섞여도 기념문집이다).
+    if parse_commemorative_2020(filepath.name) is not None:
+        return COMMEMORATIVE_2020
     path_str = unicodedata.normalize("NFC", str(filepath))
     for keywords, series in _BOOK_SERIES_RULES:
         for kw in keywords:
