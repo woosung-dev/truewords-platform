@@ -130,19 +130,22 @@ function Frame({ sky, hasEnd = false, children }: { sky?: ReactNode; hasEnd?: bo
   );
 }
 
-/** 표지·마침의 하늘 머리: 제목(h2)·한 줄·부엉이, 왼쪽 위에 닫기 */
+/** 표지·마침의 하늘 머리: 제목(h2)·한 줄·부엉이, 왼쪽 위에 닫기, 오른쪽 위에 배경음 */
 function SkyHead({
   serverSlot,
   titleRef,
   title,
   sub,
   pose,
+  action,
 }: {
   serverSlot: SkySlot;
   titleRef: RefObject<HTMLHeadingElement | null>;
   title: ReactNode;
   sub: ReactNode;
   pose: "reading" | "heart";
+  /** 오른쪽 위 버튼(배경음) */
+  action?: ReactNode;
 }) {
   return (
     <PageSky
@@ -156,6 +159,7 @@ function SkyHead({
       <Link className="md-ibtn md-skyx" href="/" aria-label="닫기">
         <XIcon size={24} aria-hidden="true" />
       </Link>
+      {action && <div className="md-skyact">{action}</div>}
     </PageSky>
   );
 }
@@ -201,8 +205,8 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
   const [askingFinish, setAskingFinish] = useState<Progress | null>(null);
   const { user, isLoading } = useCurrentUser();
   const completion = useMissionCompletion("meditate", user, isLoading);
-  // 배경음은 네 단계 화면에서만 돈다. 표지·마침에서는 설정 시트를 연 동안만(미리듣기) 난다.
-  const bgm = useBgm(typeof screen === "number" || isBgmOpen);
+  // 배경음은 사용자가 튼 뒤로 표지·단계·설정 시트를 오가도 이어진다. 단계에서 마침·표지(나중에 이어하기)로 나가면 잦아든다.
+  const bgm = useBgm();
   const bgmSheet = isBgmOpen && <BgmSheet bgm={bgm} onClose={() => setIsBgmOpen(false)} />;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const hasMoved = useRef(false);
@@ -225,6 +229,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
   function go(next: Progress, target: Screen) {
     save(next);
     hasMoved.current = true;
+    if (typeof screen === "number" && typeof target !== "number") bgm.end();
     setScreen(target);
   }
 
@@ -271,6 +276,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
               </>
             }
             pose="reading"
+            action={<BgmButton bgm={bgm} onOpen={() => setIsBgmOpen(true)} />}
           />
         }
       >
@@ -310,6 +316,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
             title={count >= 4 ? "네 단계를 모두 걸었어요" : `네 단계 중 ${KNUM[count]} 단계를 걸었어요`}
             sub="오늘 말씀을 마음에 담았어요. 부엉이도 함께 기뻐해요."
             pose="heart"
+            action={<BgmButton bgm={bgm} onOpen={() => setIsBgmOpen(true)} />}
           />
         }
       >
@@ -327,6 +334,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
           </Link>
         )}
         {sheet}
+        {bgmSheet}
       </Frame>
     );
   }
@@ -359,10 +367,10 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
                 >
                   <XIcon size={24} aria-hidden="true" />
                 </button>
-                <BgmButton bgm={bgm} onOpen={() => setIsBgmOpen(true)} />
                 <span className="md-stage-top__n">
                   {STEP_NAMES[step]} · <span className="md-num">{step}/4</span>
                 </span>
+                <BgmButton bgm={bgm} onOpen={() => setIsBgmOpen(true)} />
                 {step < 4 ? (
                   <button
                     type="button"
