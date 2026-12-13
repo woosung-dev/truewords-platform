@@ -2,8 +2,10 @@
 
 import uuid
 from collections import Counter
+from pathlib import Path
+from urllib.parse import quote
 
-
+from app.core.config import settings
 from app.core.errors import NotFoundError
 from app.modules.admin.service import AdminService
 from app.core.common.clock import utcnow
@@ -19,16 +21,27 @@ from app.modules.hoondok.reading.library_schemas import (
     ReadingPositionsResponse,
     SectionItem,
     SectionsResponse,
+    SeriesCoverResponse,
     SeriesDetailResponse,
     SeriesSummaryItem,
     SeriesSummaryResponse,
     SeriesVolume,
 )
 from app.modules.hoondok.reading.library_series import series_title, volume_label, volume_sort_key
-from app.modules.hoondok.models import ContentRight, PassageHighlight
+from app.modules.hoondok.content_admin.ai_daily_service import read_image
+from app.modules.hoondok.models import ContentRight, PassageHighlight, SeriesCover
 from app.modules.qdrant import RawQdrantClient
 
 DEFAULT_GRADE = "R"
+COVER_NOT_FOUND = "표지를 찾을 수 없습니다"
+
+
+def cover_url(cover: SeriesCover | None, admin: bool = False) -> str | None:
+    """표지 주소. 파일을 바꿀 때마다 이름(uuid)이 바뀌어 `v` 도 바뀐다 — 공개 주소는 오래 캐시해도 된다."""
+    if cover is None:
+        return None
+    prefix = "/api/backend/admin/hoondok/content-rights/series" if admin else "/api/backend/hoondok/library"
+    return f"{prefix}/{quote(cover.book_series, safe='')}/cover?v={Path(cover.image_filename).stem}"
 
 
 def _clean_note(note: str | None) -> str | None:
@@ -49,10 +62,14 @@ def majority_grade(grades: list[str]) -> str:
 
 
 class LibraryService:
-    def __init__(self, repo: LibraryRepository, client: RawQdrantClient) -> None:
+    def __init__(
+        self, repo: LibraryRepository, client: RawQdrantClient, media_dir: str | Path | None = None
+    ) -> None:
         self.repo = repo
         # 표시 목록의 발췌(API-HD-026 `excerpt=true`)만 Qdrant 를 읽는다.
         self.client = client
+        # 저작물 표지 그림 폴더(ENT-HD-027). 운영은 요약 이미지 볼륨의 하위 폴더다.
+        self.media_dir = Path(media_dir or settings.hoondok_series_cover_media_dir)
 
     # --- 권리 게이트 ---------------------------------------------------------
 
@@ -284,6 +301,7 @@ class LibraryService:
 
     async def series_summary(self) -> SeriesSummaryResponse:
         rows = await self.repo.series_summary()
+        covers = await self.repo.series_covers()
         items = [
             SeriesSummaryItem(
                 series=series,
@@ -293,6 +311,7 @@ class LibraryService:
                 pending=pending,
                 withdrawn=withdrawn,
                 chunk_count=chunks,
+                cover_url=cover_url(covers.get(series), admin=True),
             )
             for series, registered, allowed, pending, withdrawn, chunks in rows
         ]
@@ -309,3 +328,83 @@ class LibraryService:
             changes={**data.model_dump(mode="json"), "updated": result.updated},
         )
         return result
+
+    # --- API-HD-091·092 저작물 표지 ------------------------------------------
+
+    async def cover_file(self, series: str, *, admin: bool = False) -> tuple[Path, str]:
+        """공개 요청은 서고에 보이는 시리즈(허용 권 1건 이상)의 표지만 준다."""
+        if not admin and not any(
+            r.book_series == series and self._is_visible(r) for r in await self._rights()
+        ):
+            raise NotFoundError(COVER_NOT_FOUND)
+        cover = await self.repo.get_cover(series)
+        if cover is None:
+            raise NotFoundError(COVER_NOT_FOUND)
+        path = self.media_dir / cover.image_filename
+        if not path.is_file():
+            raise NotFoundError(COVER_NOT_FOUND)
+        return path, cover.image_mime
+
+    async def _series_anchor(self, series: str) -> uuid.UUID:
+        """원장에 있는 시리즈의 대표 행 id — 감사 로그 target_id. 없는 시리즈는 404."""
+        rows = [r for r in await self._rights() if r.book_series == series]
+        if not rows:
+            raise NotFoundError("저작물을 찾을 수 없습니다")
+        return rows[0].id
+
+    def _unlink(self, name: str | None) -> None:
+        if name:
+            (self.media_dir / name).unlink(missing_ok=True)
+
+    async def replace_cover(
+        self, series: str, blob: bytes, audit: AdminService, actor_id: uuid.UUID
+    ) -> SeriesCoverResponse:
+        """표지 그림 올리기·바꾸기. 검사는 AI 훈독 그림·배경음 그림과 같다(PNG·JPEG·WebP, 10MB).
+
+        새 파일을 먼저 쓰고 레코드 flush 뒤 감사 기록이 커밋한다. 실패하면 새 파일을 지우고, 성공하면 옛 파일을 지운다.
+        """
+        target_id = await self._series_anchor(series)
+        mime, ext, width, height = read_image(blob)
+        self.media_dir.mkdir(parents=True, exist_ok=True)
+        name = f"{uuid.uuid4()}.{ext}"
+        (self.media_dir / name).write_bytes(blob)
+        cover = await self.repo.get_cover(series)
+        old = cover.image_filename if cover else None
+        try:
+            if cover is None:
+                cover = SeriesCover(book_series=series, image_filename=name, image_mime=mime)
+            else:
+                cover.image_filename, cover.image_mime, cover.updated_at = name, mime, utcnow()
+            await self.repo.save_cover(cover)
+            await audit.log_audit(
+                admin_user_id=actor_id,
+                action="series_cover.replace",
+                target_table="hoondok_series_covers",
+                target_id=target_id,  # 시리즈 대표 권리 행 — 실제 대상은 changes 의 book_series
+                changes={"book_series": series, "mime": mime, "bytes": len(blob), "width": width, "height": height},
+            )
+        except Exception:
+            self._unlink(name)
+            raise
+        self._unlink(old)
+        return SeriesCoverResponse(series=series, cover_url=cover_url(cover, admin=True))
+
+    async def delete_cover(
+        self, series: str, audit: AdminService, actor_id: uuid.UUID
+    ) -> SeriesCoverResponse:
+        """표지를 지우면 화면은 글자 표지로 돌아간다. 표지가 없어도 같은 응답(멱등)."""
+        target_id = await self._series_anchor(series)
+        cover = await self.repo.get_cover(series)
+        if cover is not None:
+            name = cover.image_filename
+            await self.repo.delete_cover(cover)
+            await audit.log_audit(
+                admin_user_id=actor_id,
+                action="series_cover.delete",
+                target_table="hoondok_series_covers",
+                target_id=target_id,
+                changes={"book_series": series},
+            )
+            # 감사 기록이 커밋한 뒤 파일을 지운다 — 커밋이 실패하면 레코드와 파일이 함께 남는다.
+            self._unlink(name)
+        return SeriesCoverResponse(series=series, cover_url=None)

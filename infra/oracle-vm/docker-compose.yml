@@ -80,6 +80,7 @@ services:
       - HOONDOK_SUMMARY_MEDIA_DIR=/data/summary-media
       - HOONDOK_AI_DAILY_MEDIA_DIR=/data/summary-media/ai-daily
       - HOONDOK_BGM_MEDIA_DIR=/data/summary-media/bgm
+      - HOONDOK_SERIES_COVER_MEDIA_DIR=/data/summary-media/series-covers
     volumes:
       - /opt/truewords/tts-cache:/data/tts-cache
       - /opt/truewords/summary-media:/data/summary-media

@@ -24,6 +24,8 @@ class LibraryWork(BaseModel):
     authority_grade: AuthorityGrade  # 허용 권의 최빈 등급(동률이면 R)
     scope_search: bool
     scope_full_text: bool
+    # 관리자가 올린 표지 그림 주소(API-HD-091). 없으면 null — 화면은 글자 표지를 그린다.
+    cover_url: str | None = None
 
 
 # --- API-HD-023 시리즈 상세 -------------------------------------------------
@@ -180,7 +182,16 @@ class SeriesSummaryItem(BaseModel):
     pending: int
     withdrawn: int
     chunk_count: int | None
+    # 관리자 미리보기 주소(API-HD-092). 없으면 null.
+    cover_url: str | None = None
 
 
 class SeriesSummaryResponse(BaseModel):
     items: list[SeriesSummaryItem]
+
+
+class SeriesCoverResponse(BaseModel):
+    """API-HD-092 표지 올리기·지우기 응답. 지우면 `cover_url` 이 null 이다."""
+
+    series: str
+    cover_url: str | None

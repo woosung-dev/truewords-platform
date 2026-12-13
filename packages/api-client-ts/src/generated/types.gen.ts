@@ -1100,6 +1100,16 @@ export type BodyAdminReplaceBgmFileAdminHoondokBgmTracksTrackIdKindPut = {
 };
 
 /**
+ * Body_put_series_cover_admin_hoondok_content_rights_series__series__cover_put
+ */
+export type BodyPutSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverPut = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_upload_document_admin_data_sources_upload_post
  */
 export type BodyUploadDocumentAdminDataSourcesUploadPost = {
@@ -2951,6 +2961,10 @@ export type LibraryWork = {
      * Authority Grade
      */
     authority_grade: 'O1' | 'O2' | 'O3' | 'O4' | 'O5' | 'R';
+    /**
+     * Cover Url
+     */
+    cover_url?: string | null;
     /**
      * Scope Full Text
      */
@@ -5035,6 +5049,22 @@ export type SectionsResponse = {
 };
 
 /**
+ * SeriesCoverResponse
+ *
+ * API-HD-092 표지 올리기·지우기 응답. 지우면 `cover_url` 이 null 이다.
+ */
+export type SeriesCoverResponse = {
+    /**
+     * Cover Url
+     */
+    cover_url: string | null;
+    /**
+     * Series
+     */
+    series: string;
+};
+
+/**
  * SeriesDetailResponse
  */
 export type SeriesDetailResponse = {
@@ -5068,6 +5098,10 @@ export type SeriesSummaryItem = {
      * Chunk Count
      */
     chunk_count: number | null;
+    /**
+     * Cover Url
+     */
+    cover_url?: string | null;
     /**
      * Pending
      */
@@ -9829,6 +9863,94 @@ export type GetSeriesSummaryAdminHoondokContentRightsSeriesGetResponses = {
 
 export type GetSeriesSummaryAdminHoondokContentRightsSeriesGetResponse = GetSeriesSummaryAdminHoondokContentRightsSeriesGetResponses[keyof GetSeriesSummaryAdminHoondokContentRightsSeriesGetResponses];
 
+export type DeleteSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Series
+         */
+        series: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/content-rights/series/{series}/cover';
+};
+
+export type DeleteSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverDeleteError = DeleteSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverDeleteErrors[keyof DeleteSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverDeleteErrors];
+
+export type DeleteSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: SeriesCoverResponse;
+};
+
+export type DeleteSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverDeleteResponse = DeleteSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverDeleteResponses[keyof DeleteSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverDeleteResponses];
+
+export type GetSeriesCoverAdminAdminHoondokContentRightsSeriesSeriesCoverGetData = {
+    body?: never;
+    path: {
+        /**
+         * Series
+         */
+        series: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/content-rights/series/{series}/cover';
+};
+
+export type GetSeriesCoverAdminAdminHoondokContentRightsSeriesSeriesCoverGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetSeriesCoverAdminAdminHoondokContentRightsSeriesSeriesCoverGetError = GetSeriesCoverAdminAdminHoondokContentRightsSeriesSeriesCoverGetErrors[keyof GetSeriesCoverAdminAdminHoondokContentRightsSeriesSeriesCoverGetErrors];
+
+export type GetSeriesCoverAdminAdminHoondokContentRightsSeriesSeriesCoverGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type PutSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverPutData = {
+    body: BodyPutSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverPut;
+    path: {
+        /**
+         * Series
+         */
+        series: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/content-rights/series/{series}/cover';
+};
+
+export type PutSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverPutError = PutSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverPutErrors[keyof PutSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverPutErrors];
+
+export type PutSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: SeriesCoverResponse;
+};
+
+export type PutSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverPutResponse = PutSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverPutResponses[keyof PutSeriesCoverAdminHoondokContentRightsSeriesSeriesCoverPutResponses];
+
 export type UpdateContentRightAdminHoondokContentRightsRightIdPutData = {
     body: ContentRightInput;
     path: {
@@ -11601,6 +11723,34 @@ export type GetSeriesHoondokLibrarySeriesGetResponses = {
 };
 
 export type GetSeriesHoondokLibrarySeriesGetResponse = GetSeriesHoondokLibrarySeriesGetResponses[keyof GetSeriesHoondokLibrarySeriesGetResponses];
+
+export type GetSeriesCoverHoondokLibrarySeriesCoverGetData = {
+    body?: never;
+    path: {
+        /**
+         * Series
+         */
+        series: string;
+    };
+    query?: never;
+    url: '/hoondok/library/{series}/cover';
+};
+
+export type GetSeriesCoverHoondokLibrarySeriesCoverGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetSeriesCoverHoondokLibrarySeriesCoverGetError = GetSeriesCoverHoondokLibrarySeriesCoverGetErrors[keyof GetSeriesCoverHoondokLibrarySeriesCoverGetErrors];
+
+export type GetSeriesCoverHoondokLibrarySeriesCoverGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type ListMyAsksHoondokMeAsksGetData = {
     body?: never;

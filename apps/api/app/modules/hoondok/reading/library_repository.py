@@ -13,6 +13,7 @@ from app.modules.hoondok.models import (
     PassageHighlight,
     PassageMark,
     ReadingPosition,
+    SeriesCover,
     VolumeSection,
 )
 
@@ -79,6 +80,35 @@ class LibraryRepository:
         else:
             await self.session.flush()
         return updated
+
+    # --- 저작물 표지 (ENT-HD-027) --------------------------------------------
+
+    async def series_covers(self) -> dict[str, SeriesCover]:
+        """시리즈 키 → 표지. 서고 목록·관리자 요약이 1 쿼리로 함께 붙인다."""
+        result = await self.session.execute(
+            select(SeriesCover).execution_options(populate_existing=True)
+        )
+        return {row.book_series: row for row in result.scalars().all()}
+
+    async def get_cover(self, series: str) -> SeriesCover | None:
+        return await self.session.get(SeriesCover, series, populate_existing=True)
+
+    async def save_cover(self, row: SeriesCover) -> None:
+        """flush 만 한다 — 감사 기록(`log_audit`)이 함께 커밋한다."""
+        self.session.add(row)
+        try:
+            await self.session.flush()
+        except Exception:
+            await self.session.rollback()
+            raise
+
+    async def delete_cover(self, row: SeriesCover) -> None:
+        try:
+            await self.session.delete(row)
+            await self.session.flush()
+        except Exception:
+            await self.session.rollback()
+            raise
 
     # --- 장 목차 (ENT-HD-010) ------------------------------------------------
 

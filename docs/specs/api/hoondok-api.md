@@ -408,6 +408,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-12 | API-HD-029 `missions`(미션별 익명 완료자 수) 추가(하위 호환). 기존 `count` 는 그대로 `read` 기준 | 확정(사용자 요청) |
 | 2026-12-12 | API-HD-083~086 훈독 배경음 신설(공통 목록·관리자 업로드). 네 단계 훈독 화면에 배경음 설정을 둔다(이전 "배경음은 두지 않는다"를 바꾼다) | 확정(사용자 요청) |
 | 2026-12-12 | API-HD-087~090 훈독 나눔 신설 — 네 단계 훈독을 마친 사용자가 고른 항목만 나누고, 같은 날 마친 로그인 사용자에게만 보인다(`DEC-PWA-031`) | 확정(사용자 요청) |
+| 2026-12-13 | API-HD-091·092 저작물 표지 그림 신설. 관리자가 시리즈마다 1장 올리고, `API-HD-014` `works[].cover_url`·`API-HD-028` `items[].cover_url` 을 추가했다(하위 호환). 없으면 `null` 이고 화면은 글자 표지를 그린다 | 확정(사용자 요청) |
 
 ---
 
@@ -495,11 +496,12 @@ Next catch-all rewrite의 실패 로그에 검색어가 포함된 upstream URL�
 ### API-HD-014 확장 `GET /hoondok/library`
 
 `items[]` 는 그대로 두고 `works[]` 를 더한다. 항목은
-`{ series, title, volume_count, allowed_count, authority_grade, scope_search, scope_full_text }` 다.
+`{ series, title, volume_count, allowed_count, authority_grade, scope_search, scope_full_text, cover_url }` 다.
 `book_series` 로 묶으며 **허용(`allowed` AND (`scope_search` OR `scope_full_text`)) 권이 1건 이상인 시리즈만** 오른다.
 `volume_count` 는 원장에 등록된 전체 권 수(`status` 무관), `allowed_count` 는 지금 열려 있는 권 수다.
 `authority_grade` 는 허용 권의 최빈 등급이고 동률이면 가장 보수적인 `R` 이다. `scope_*` 는 허용 권의 OR 다.
 `book_series` 가 비어 있는 행은 저작물로 묶을 수 없어 `works` 에서 빠진다(`items` 에는 남는다). 정렬은 제목순.
+`cover_url` 은 관리자가 올린 표지 그림 주소(`API-HD-091`)이고 없으면 `null` 이다 — 화면은 글자 표지를 그리고, 그림을 불러오지 못해도 글자 표지로 돌아간다.
 
 ### API-HD-023 `GET /hoondok/library/{series}` (공개)
 
@@ -616,6 +618,12 @@ body `{ book_series, status, scope_search, scope_full_text, scope_jeongseong, au
 응답 `{ items: [{ series, title, registered, allowed, pending, withdrawn, chunk_count }] }` — 원장에
 있는 모든 시리즈(제목 미등록 키는 키 그대로). `chunk_count` 는 합이며 전부 미집계면 `null` 이라
 0 과 구분된다. `book_series` 가 빈 행은 집계에서 빠진다. 조회라 감사 로그를 남기지 않는다.
+`cover_url` 은 표지 그림의 관리자 미리보기 주소(`API-HD-092`)이고 없으면 `null` 이다.
+
+### API-HD-091·092 저작물 표지 그림 (ENT-HD-027)
+
+- `API-HD-091` `GET /hoondok/library/{series}/cover` (공개) — 표지 파일. 서고에 보이는 시리즈(허용 권 1건 이상)만 주고, 표지가 없거나 숨은 시리즈는 404. 주소 끝 `?v=` 는 파일이 바뀔 때마다 달라지므로 `Cache-Control: public, max-age=604800`.
+- `API-HD-092` `/admin/hoondok/content-rights/series/{series}/cover` — `PUT` multipart `file` → `{ series, cover_url }`(올리기·바꾸기, 옛 파일은 커밋 뒤 지운다), `DELETE` → `{ series, cover_url: null }`(없어도 같은 응답), `GET` 미리보기(`no-store`, 공개 여부 무관). 그림 검사는 AI 훈독 그림·배경음 그림과 같다(PNG·JPEG·WebP, 10MB, 3,600만 화소) — 형식 422, 크기 413. 원장에 없는 시리즈는 404. 감사 로그 `series_cover.replace`·`series_cover.delete`(`target_table="hoondok_series_covers"`, `target_id` 는 시리즈 대표 권리 행, 실제 대상은 `changes.book_series`). 쓰기는 `X-Requested-With`.
 
 ### `content_rights.chunk_count`
 
