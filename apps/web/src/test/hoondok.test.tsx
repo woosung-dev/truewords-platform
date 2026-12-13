@@ -149,6 +149,41 @@ describe("훈독 컴포넌트", () => {
     expect(container).not.toHaveTextContent("확인되지 않음");
   });
 
+  it("말씀 카드는 미확인 검수 상태 배지를 그리지 않고 아는 등급만 보이며, 문단 안 줄바꿈은 화면에서만 공백으로 잇는다", async () => {
+    const { MalssumCard } = await import("../components/hoondok");
+    const body = "아버지 앞에\n다시 봉헌할 수 있는 목적\n을 위해 살아요.\n\n둘째 문단이에요.";
+    const reading = {
+      id: "r1",
+      title: "제목",
+      body,
+      speaker: "문선명",
+      spoken_on: null,
+      work_title: "천성경",
+      edition: null,
+      authority_grade: "O1",
+      review_status: "unverified",
+    } as unknown as import("../features/hoondok/today").TodayReading;
+    const { container } = render(<MalssumCard status="available" reading={reading} isFull />);
+    expect(screen.getByText("O1 공식 원문")).toBeInTheDocument();
+    expect(container).not.toHaveTextContent("확인되지 않음");
+    expect(container.querySelectorAll(".badge--dashed")).toHaveLength(0);
+    expect(container.querySelector(".scripture")?.textContent).toBe(
+      "아버지 앞에 다시 봉헌할 수 있는 목적 을 위해 살아요.\n\n둘째 문단이에요.",
+    );
+    // 원본 값은 바꾸지 않는다
+    expect(reading.body).toBe(body);
+  });
+
+  it("joinSoftLineBreaks: 한 줄 바꿈은 공백 하나, 빈 줄(여러 줄·공백 섞임)은 문단 나눔 하나, CRLF 도 같다", async () => {
+    const { joinSoftLineBreaks } = await import("../features/hoondok/scripture-text");
+    expect(joinSoftLineBreaks("가\n나")).toBe("가 나");
+    expect(joinSoftLineBreaks("가  \n  나")).toBe("가 나");
+    expect(joinSoftLineBreaks("가\r\n나\r\n\r\n다")).toBe("가 나\n\n다");
+    expect(joinSoftLineBreaks("가\n \n\n\n나\n다")).toBe("가\n\n나 다");
+    expect(joinSoftLineBreaks("\n가\n")).toBe("가");
+    expect(joinSoftLineBreaks("줄바꿈 없음")).toBe("줄바꿈 없음");
+  });
+
   it("KST 날짜 계산은 UTC 15:00 을 다음 날로 본다", async () => {
     const { formatKstDate } = await import("../features/hoondok/today");
     const { iso, weekday } = formatKstDate(new Date("2026-09-16T15:00:00Z"));

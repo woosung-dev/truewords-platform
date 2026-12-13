@@ -1,11 +1,11 @@
 import { BookOpenText, Calendar } from "lucide-react";
 import type { ReactNode } from "react";
-
+import { joinSoftLineBreaks } from "@/features/hoondok/scripture-text";
 import type { TodayReading, TodayStatus } from "@/features/hoondok/today";
-import { AuthorityBadge, ReviewBadge } from "./authority-badge";
+import { AuthorityBadge } from "./authority-badge";
 
 // 말씀 카드 (DES-PWA-003 §2.2): 출처 줄(화자 · 저작물 · 판본 · 등급 배지) + 본문(4px 왼쪽 실선).
-// AC-016-01 메타 6항목 중 화자·날짜·저작물·판본·공식성·검수를 출처 줄과 배지로 보인다.
+// AC-016-01 메타 중 화자·날짜·저작물·판본·공식성을 출처 줄과 배지로 보인다. 미확인 검수 상태는 배지로 그리지 않는다.
 
 // 모르는 값은 "확인되지 않음" 으로 채우지 않고 그 칸(과 구분점)을 통째로 뺀다. API 기본값 "확인되지 않음" 도 모르는 값이다.
 const UNKNOWN_META = "확인되지 않음";
@@ -34,7 +34,6 @@ export function SourceLine({ reading }: { reading: TodayReading }) {
       )}
       <div className="src">
         <AuthorityBadge grade={reading.authority_grade} />
-        <ReviewBadge status={reading.review_status} />
       </div>
     </div>
   );
@@ -67,6 +66,7 @@ export function MalssumCard(props: MalssumCardProps) {
     );
   }
   const { reading, isFull } = props;
+  const body = joinSoftLineBreaks(reading.body);
   return (
     <article className="card malssum" aria-labelledby={`malssum-${reading.id}`}>
       <SourceLine reading={reading} />
@@ -74,9 +74,9 @@ export function MalssumCard(props: MalssumCardProps) {
         {reading.title}
       </h2>
       {isFull ? (
-        <p className="scripture">{reading.body}</p>
+        <p className="scripture">{body}</p>
       ) : (
-        <p className="scripture">{reading.body.length > 120 ? `${reading.body.slice(0, 120)}…` : reading.body}</p>
+        <p className="scripture">{body.length > 120 ? `${body.slice(0, 120)}…` : body}</p>
       )}
     </article>
   );

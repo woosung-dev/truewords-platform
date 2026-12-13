@@ -82,7 +82,8 @@ test("비로그인 완료 → 온보딩 가입 → 당일 소급 → 홈 오늘 
   // make e2e 시드(scripts/seed_daily_readings.py)가 오늘 날짜를 채운다. 시드 데이터는 권리 확인 중(R)·미검수다.
   const card = page.getByRole("article").first();
   await expect(card.getByText("권리 확인 중")).toBeVisible();
-  await expect(card.getByText("확인되지 않음", { exact: true })).toBeVisible();
+  // 미검수(unverified) 상태는 배지로 그리지 않는다 — "확인되지 않음" 배지가 모순·경고로 읽혔다
+  await expect(card.getByText("확인되지 않음", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "훈독 완료" }).click();
   // 비로그인은 기록 순간에 묻는다 — 로그인하고 기록은 이 기기에 남기고 돌아올 주소로 로그인한다
   await expect(page.getByRole("dialog", { name: "오늘 기록을 남길까요?" })).toBeVisible();
