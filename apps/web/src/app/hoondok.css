@@ -782,6 +782,13 @@
     color: var(--ink-2);
     margin: 4px 0 0;
   }
+  /* 404(app/not-found.tsx) 의 이동 버튼 두 개 — 가운데 좁게 세로로 쌓는다 */
+  .notfound__actions {
+    display: grid;
+    gap: 8px;
+    max-width: 320px;
+    margin: 16px auto 0;
+  }
   .notice {
     font-size: var(--fs-2xs);
     color: var(--ink-2);

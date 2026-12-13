@@ -661,11 +661,7 @@ export function WordsScreen({
               (PLAN-HD-008). 파일 이름(volume 키)은 사람에게 의미가 없어 보이지 않는다 */}
           {sectionDetail?.spoken_on && <span>{sectionDetail.spoken_on}</span>}
           {sectionDetail?.place && <span>{sectionDetail.place}</span>}
-          {doc.authority_grade === "R" ? (
-            <span className="badge badge--dashed">공식성 확인되지 않음</span>
-          ) : (
-            <AuthorityBadge grade={doc.authority_grade} />
-          )}
+          {doc.authority_grade !== "R" && <AuthorityBadge grade={doc.authority_grade} />}
         </div>
         <div className="lede-rule" />
         <ReaderBar onAction={handleReaderAction} />

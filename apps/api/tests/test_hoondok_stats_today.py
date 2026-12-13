@@ -253,3 +253,19 @@ async def test_today_metrics_exclude_deleted_users(ctx):
     assert body["checks"]["push"] == {"sent_today": 1, "failing": 1, "enabled_users": 1}
     # 응답에는 개수만 — 사용자 식별자가 새지 않는다
     assert str(uuid.UUID(int=1)) not in str(body)
+
+
+async def test_read_users_count_any_star_kind_once_per_user(ctx):
+    """훈독 완료 = 사용자 별 기준(STAR_KINDS). 네 단계 훈독·말씀 읽기만 한 사람도 세고, 여러 개 해도 1명, 기도만은 세지 않는다."""
+    await add(ctx, user(1), user(2), user(3), user(4))
+    await add(
+        ctx,
+        MissionLog(user_id=uuid.UUID(int=1), mission_date=TODAY, kind="read"),
+        MissionLog(user_id=uuid.UUID(int=1), mission_date=TODAY, kind="meditate"),  # 같은 사람 → 1명
+        MissionLog(user_id=uuid.UUID(int=2), mission_date=TODAY, kind="meditate"),  # 네 단계 훈독만
+        MissionLog(user_id=uuid.UUID(int=3), mission_date=TODAY, kind="study"),  # 말씀 읽기만
+        MissionLog(user_id=uuid.UUID(int=4), mission_date=TODAY, kind="pray"),  # 기도는 별이 아니다
+        MissionLog(user_id=uuid.UUID(int=4), mission_date=YESTERDAY, kind="study"),
+    )
+    body = ctx.get(URL).json()
+    assert body["today"]["read_users"] == {"today": 3, "yesterday": 1}

@@ -811,14 +811,14 @@ describe("질문·답변 상세", () => {
     expect(screen.getByText("비공개 · 내 계정에서만 볼 수 있어요.")).toBeInTheDocument();
   });
 
-  it("근거는 결측 칸을 모아 적고, 색인 칩·답 끝 번호·카드를 누르면 같은 전문 시트가 열려 근거를 넘긴다", async () => {
+  it('근거는 모르는 칸을 "확인되지 않음" 으로 채우지 않고, 색인 칩·답 끝 번호·카드를 누르면 같은 전문 시트가 열려 근거를 넘긴다', async () => {
     currentUser = { id: "u1" };
     const second = { volume: "평화경", text: "두 번째 근거 말씀입니다.", score: 0.6, source: "B" };
     vi.mocked(asksAPI.detail).mockResolvedValue(detail([turn({ sources: [SOURCE, second] })]));
     render(<AskDetail id={SID} />);
     await screen.findByText("정성은 기간을 정해 드리는 실천입니다.");
-    // 화자·판본·공식성을 지어내지 않고 생략하지도 않는다 (REQ-PWA-012)
-    expect(screen.getAllByText("화자·판본·공식성 확인되지 않음")).toHaveLength(2);
+    // 화자·판본·공식성은 주어지지 않으므로 지어내지 않고 결측 문구도 적지 않는다 (REQ-PWA-012)
+    expect(screen.queryByText(/확인되지 않음/)).toBeNull();
 
     // 색인 칩과 답 끝 번호가 같은 근거를 가리킨다
     const refs = screen.getAllByRole("button", { name: "근거 2 평화경 말씀 보기" });
@@ -1062,6 +1062,26 @@ describe("질문·답변 상세", () => {
     vi.mocked(asksAPI.detail).mockResolvedValue(detail());
     fireEvent.click(within(dialog).getByRole("button", { name: "취소하기" }));
     expect(await screen.findByText("공개 허용을 취소했어요. 내 계정에서만 볼 수 있어요.")).toBeInTheDocument();
+  });
+
+  it("공개 허용 취소·허용은 다시 받아 오기를 기다리지 않고 상태 배지를 바로 바꾼다", async () => {
+    currentUser = { id: "u1" };
+    vi.mocked(asksAPI.detail).mockResolvedValue(detail([turn({ public_id: "pq1", public_status: "pending" })]));
+    vi.mocked(publicQuestionsAPI.remove).mockResolvedValue({});
+    render(<AskDetail id={SID} />);
+    expect(await screen.findByText("공개 허용", { selector: ".badge" })).toBeInTheDocument();
+
+    // 다시 받아 오기가 끝나지 않아도(느린 연결) 화면은 바로 바뀌어야 한다
+    vi.mocked(asksAPI.detail).mockReturnValue(new Promise(() => {}));
+    fireEvent.click(screen.getByRole("button", { name: "공개 허용 취소" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "취소하기" }));
+    expect(await screen.findByText("공개 허용을 취소했어요. 내 계정에서만 볼 수 있어요.")).toBeInTheDocument();
+    expect(screen.queryByText("공개 허용", { selector: ".badge" })).toBeNull();
+
+    vi.mocked(publicQuestionsAPI.submit).mockResolvedValue({ id: "pq2", status: "pending" } as never);
+    fireEvent.click(screen.getByRole("button", { name: "다시 공개 허용하기" }));
+    expect(await screen.findByText("공개 허용", { selector: ".badge" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "공개 허용 취소" })).toBeInTheDocument();
   });
 
   it("자동 공개 신청이 끝났는데 대화 기록에 아직 공개 id 가 없으면 보내는 중으로 보인다", async () => {

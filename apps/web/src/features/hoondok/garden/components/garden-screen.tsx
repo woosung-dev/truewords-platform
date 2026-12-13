@@ -4,8 +4,13 @@ import { ChevronRight, Flame, Sprout } from "lucide-react";
 import Link from "next/link";
 // index.ts 의 export 정리는 W4 담당이라 경로를 직접 가리킨다 (PLAN-HD-002 §3.1).
 import { HoondokButton, MonthCalendar } from "@/components/hoondok";
-import { isHoondokCardsEnabled, isHoondokMascotEnabled } from "@/features/hoondok/flag";
+import {
+  isHoondokCardsEnabled,
+  isHoondokJeongseongThemeEnabled,
+  isHoondokMascotEnabled,
+} from "@/features/hoondok/flag";
 import { JeongseongDayBadge, JeongseongProgress } from "@/features/hoondok/jeongseong/components/jeongseong-card";
+import { ThemeGardenSections } from "@/features/hoondok/jeongseong/components/theme-screens";
 import type { JeongseongPeriodResponse } from "@/features/hoondok/jeongseong-api";
 import { PersonalGardenEntry } from "@/features/hoondok/personal/components/garden-entry";
 import { DeviceRecordsEntry } from "@/features/hoondok/records/components/device-records";
@@ -203,7 +208,12 @@ export function GardenScreen({ month, today }: GardenScreenProps) {
 
           <MonthCalendar month={month} days={history.data?.days ?? []} today={today} />
 
-          <JeongseongSection period={jeongseong.data ?? null} />
+          {/* 방향 C 에서는 막대·남은 날 대신 "N일 중 M일째" 한 줄과 마친 정성 줄을 둔다 */}
+          {isHoondokCardsEnabled() && isHoondokJeongseongThemeEnabled() ? (
+            <ThemeGardenSections />
+          ) : (
+            <JeongseongSection period={jeongseong.data ?? null} />
+          )}
         </>
       )}
 

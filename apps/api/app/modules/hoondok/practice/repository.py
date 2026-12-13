@@ -145,6 +145,23 @@ class MissionLogRepository:
         return {str(kind): int(n) for kind, n in result.all()}
 
 
+    async def count_users_any_on(self, mission_date: date, kinds: Iterable[str]) -> int:
+        """그날 kinds 중 하나라도 완료한 서로 다른 사용자 수. 소프트 삭제(deleted_at) 사용자는 뺀다.
+
+        한 사람이 여러 kind 를 마쳐도 1명이다(관리자 "훈독 완료" 지표 — 별과 같은 STAR_KINDS 기준).
+        """
+        result = await self.session.execute(
+            select(func.count(func.distinct(MissionLog.user_id)))
+            .join(User, col(User.id) == col(MissionLog.user_id))
+            .where(
+                MissionLog.mission_date == mission_date,
+                col(MissionLog.kind).in_(list(kinds)),
+                col(User.deleted_at).is_(None),
+            )
+        )
+        return int(result.scalar_one())
+
+
 class JeongseongRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session

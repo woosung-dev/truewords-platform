@@ -15,11 +15,8 @@ import { pickResume, resumeFromPhrase } from "../resume";
 import { useLastReading, useReadingPositions, useReadingPositionWriter } from "../use-reading";
 
 function GradeBadge({ grade }: { grade: LibraryItem["authority_grade"] }) {
-  return grade === "R" ? (
-    <span className="badge badge--dashed">공식성 확인되지 않음</span>
-  ) : (
-    <AuthorityBadge grade={grade} />
-  );
+  // 공식성을 모르는(R) 권은 "확인되지 않음" 배지를 그리지 않는다 — 아는 등급만 보인다
+  return grade === "R" ? null : <AuthorityBadge grade={grade} />;
 }
 
 /** 저작물 카드의 부제 — 전권이 열려 있으면 권 수만, 일부면 공개 비율을 적는다. */
