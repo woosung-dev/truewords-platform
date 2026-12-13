@@ -316,6 +316,8 @@ make oracle-logs                       # compose 로그 follow (최근 100줄)
 
 #### 도메인 전환 — 메인 도메인 → web, `admin.<도메인>` → admin `[확인 필요]`
 
+> 2026-12-13: 사용자 웹을 `truewords.woosung.dev` → `hoondok.woosung.dev` 로 옮겼다(아래 1~3단계). 예전 호스트는 리다이렉트 없이 Tunnel route·DNS 를 지웠다. 관리자도 `truewords-admin.woosung.dev` → `hoondok-admin.woosung.dev` 로 같이 옮겼다.
+
 웹 루트가 훈독이 된 뒤(`DEC-PWA-026`) 예정된 전환이다. 실제 도메인·DNS·전환 시점은 정해지지 않았다. 코드에는 도메인을 넣지 않고 아래 값만 바꾼다.
 
 1. Tunnel `Published application routes` 에 메인 도메인 → `web:3000`, `admin.<도메인>` → `admin:3001` 을 추가한다(기존 호스트는 전환 확인 전까지 둔다).

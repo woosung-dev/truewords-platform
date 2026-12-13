@@ -261,7 +261,7 @@ smoke-web: ## 배포 직후 공개 URL 스모크 (WEB_URL 필수 · HOONDOK_ENAB
 	@# ops-check 는 VM 안을 본다. 컨테이너가 전부 healthy 인데 사용자에게는 404 인
 	@# 고장(터널이 구 컨테이너를 가리킴, 빌드 ARG 누락, 헤더 누락)은 바깥에서 HTTP 로만 보인다.
 	@# ssh 를 쓰지 않는다 — 검사 대상이 공개 경로 그 자체다.
-	@case "$(WEB_URL)" in *localhost*) echo "WEB_URL 에 검사할 origin 을 명시하세요 (예: WEB_URL=https://truewords.woosung.dev)"; exit 1;; esac
+	@case "$(WEB_URL)" in *localhost*) echo "WEB_URL 에 검사할 origin 을 명시하세요 (예: WEB_URL=https://hoondok.woosung.dev)"; exit 1;; esac
 	@bash infra/oracle-vm/smoke.sh --url $(WEB_URL) --hoondok $(HOONDOK_ENABLED)
 
 gemini-check: ## Gemini 운영 키 생존 확인 (ops-check 의 gemini-key 항목만 단독 실행)

@@ -13,8 +13,8 @@ RUN pnpm install --frozen-lockfile --filter @truewords/web...
 COPY apps/web ./apps/web
 
 ARG NEXT_PUBLIC_API_URL=http://backend:8080
-ARG NEXT_PUBLIC_WEB_URL=https://truewords.woosung.dev
-ARG NEXT_PUBLIC_ADMIN_URL=https://truewords-admin.woosung.dev
+ARG NEXT_PUBLIC_WEB_URL=https://hoondok.woosung.dev
+ARG NEXT_PUBLIC_ADMIN_URL=https://hoondok-admin.woosung.dev
 # 훈독 플래그. 운영 기본 OFF — deploy-web HOONDOK_ENABLED=1 로만 켠다 (PLAN-HD-001 결정 10).
 ARG NEXT_PUBLIC_HOONDOK_ENABLED=0
 # 오늘의 책갈피 (PLAN-HD-012 결정 5). 기본 OFF — deploy-web HOONDOK_CARDS=1 로 켠다.
