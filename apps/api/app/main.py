@@ -15,6 +15,7 @@ from app.modules.admin.ingest_worker import shutdown_worker as shutdown_ingest_w
 from app.core.common.database import engine, init_db
 from app.core.common.event_loop import set_main_loop as set_ingest_main_loop  # audit 2차 B-3 — data_router re-export chain 정리
 from app.core.config import settings
+from app.core.sentry import init_sentry
 
 logger = logging.getLogger(__name__)
 from app.modules.chat.router import router as chat_router
@@ -112,6 +113,9 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("engine.dispose 실패")
 
+
+# Sentry 는 앱을 만들기 전에 켠다(FastAPI·Starlette 통합이 앱 생성 시점에 붙는다). DSN 이 없으면 아무것도 하지 않는다.
+init_sentry(settings)
 
 app = FastAPI(
     title="TrueWords RAG Platform",

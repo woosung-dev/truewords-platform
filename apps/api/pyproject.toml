@@ -24,6 +24,7 @@ dependencies = [
     "pywebpush>=2.5.0",
     "langchain-text-splitters>=1.2.0",
     "pillow==13.0.0",
+    "sentry-sdk[fastapi]>=2.78.0,<3",
 ]
 
 [dependency-groups]

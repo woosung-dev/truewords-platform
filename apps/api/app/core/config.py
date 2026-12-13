@@ -5,6 +5,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     # 환경 구분
     environment: str = "development"  # development | production
+    # Sentry 오류 추적(처리 안 된 예외만). 비우면 꺼진다 — 로컬·CI·테스트 기본값. 운영 값은 VM .env 에만 둔다.
+    sentry_dsn: SecretStr | None = None
 
     # AI
     gemini_api_key: SecretStr
