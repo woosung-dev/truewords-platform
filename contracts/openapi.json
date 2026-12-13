@@ -9438,6 +9438,14 @@
             "title": "Id",
             "type": "string"
           },
+          "image_plans": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryImagePlan"
+            },
+            "maxItems": 2,
+            "title": "Image Plans",
+            "type": "array"
+          },
           "images": {
             "items": {
               "$ref": "#/components/schemas/SummaryImage"
@@ -9796,6 +9804,322 @@
         "title": "SummaryEvidenceSource",
         "type": "object"
       },
+      "SummaryExternalCheckInput": {
+        "description": "외부 AI 답(JSON 객체 하나 또는 배열). 각 원소의 slug 로 단위를 찾는다.",
+        "properties": {
+          "raw": {
+            "maxLength": 400000,
+            "minLength": 1,
+            "title": "Raw",
+            "type": "string"
+          },
+          "strict": {
+            "default": false,
+            "title": "Strict",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "raw"
+        ],
+        "title": "SummaryExternalCheckInput",
+        "type": "object"
+      },
+      "SummaryExternalImportInput": {
+        "properties": {
+          "raw": {
+            "maxLength": 400000,
+            "minLength": 1,
+            "title": "Raw",
+            "type": "string"
+          },
+          "source_label": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Source Label",
+            "type": "string"
+          },
+          "strict": {
+            "default": false,
+            "title": "Strict",
+            "type": "boolean"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "raw",
+          "source_label"
+        ],
+        "title": "SummaryExternalImportInput",
+        "type": "object"
+      },
+      "SummaryExternalItem": {
+        "description": "결과 한 건의 검사(·저장) 결과.",
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "enum": [
+                  "created",
+                  "overwritten"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "existing_published": {
+            "default": false,
+            "title": "Existing Published",
+            "type": "boolean"
+          },
+          "existing_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "review",
+                  "published",
+                  "withdrawn"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Status"
+          },
+          "existing_unit_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Unit Id"
+          },
+          "existing_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Version"
+          },
+          "image_plans": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryImagePlan"
+            },
+            "title": "Image Plans",
+            "type": "array"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "lead": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "saved": {
+            "default": false,
+            "title": "Saved",
+            "type": "boolean"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummaryExternalUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "index",
+          "ok"
+        ],
+        "title": "SummaryExternalItem",
+        "type": "object"
+      },
+      "SummaryExternalPrompt": {
+        "description": "외부 AI 에 붙여넣을 프롬프트(작성 규칙 + 단위별 원문 전문 + 출력 JSON 형식).",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryExternalUnit"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "prompt"
+        ],
+        "title": "SummaryExternalPrompt",
+        "type": "object"
+      },
+      "SummaryExternalPromptInput": {
+        "description": "목차 단위 slug 1~5개. 같은 경전이 아니어도 된다.",
+        "properties": {
+          "slugs": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Slugs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slugs"
+        ],
+        "title": "SummaryExternalPromptInput",
+        "type": "object"
+      },
+      "SummaryExternalResult": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryExternalItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SummaryExternalResult",
+        "type": "object"
+      },
+      "SummaryExternalUnit": {
+        "properties": {
+          "location_label": {
+            "title": "Location Label",
+            "type": "string"
+          },
+          "paragraph_count": {
+            "title": "Paragraph Count",
+            "type": "integer"
+          },
+          "paragraph_label": {
+            "title": "Paragraph Label",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "work": {
+            "enum": [
+              "cheonseong",
+              "pyeonghwa",
+              "chambumo",
+              "changjo"
+            ],
+            "title": "Work",
+            "type": "string"
+          },
+          "work_title": {
+            "title": "Work Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "work",
+          "work_title",
+          "location_label",
+          "paragraph_label",
+          "paragraph_count"
+        ],
+        "title": "SummaryExternalUnit",
+        "type": "object"
+      },
       "SummaryGeneration": {
         "additionalProperties": false,
         "description": "생성 기록 — 관리자 응답에만 포함한다.",
@@ -9873,6 +10197,43 @@
         "title": "SummaryImage",
         "type": "object"
       },
+      "SummaryImagePlan": {
+        "additionalProperties": false,
+        "description": "외부 AI 가 낸 그림 계획 — 그림 프롬프트와 미리 쓴 대체 텍스트·설명. 관리자 화면에서만 쓴다.",
+        "properties": {
+          "alt": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Alt",
+            "type": "string"
+          },
+          "caption": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Caption",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "concept",
+              "scene"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "prompt": {
+            "default": "",
+            "maxLength": 3000,
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SummaryImagePlan",
+        "type": "object"
+      },
       "SummaryInput": {
         "additionalProperties": false,
         "properties": {
@@ -9911,6 +10272,14 @@
             "maxLength": 300,
             "title": "Group Title",
             "type": "string"
+          },
+          "image_plans": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryImagePlan"
+            },
+            "maxItems": 2,
+            "title": "Image Plans",
+            "type": "array"
           },
           "images": {
             "items": {
@@ -10549,6 +10918,14 @@
             "maxLength": 300,
             "title": "Group Title",
             "type": "string"
+          },
+          "image_plans": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryImagePlan"
+            },
+            "maxItems": 2,
+            "title": "Image Plans",
+            "type": "array"
           },
           "images": {
             "items": {
@@ -14730,9 +15107,135 @@
         ]
       }
     },
+    "/admin/hoondok/ai-summaries/external/check": {
+      "post": {
+        "description": "외부 AI 답(JSON 객체 또는 배열)을 건별로 검사한다. JSON 자체를 못 읽으면 422. 저장하지 않는다.",
+        "operationId": "admin_external_check_admin_hoondok_ai_summaries_external_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryExternalCheckInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryExternalResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin External Check",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-summaries/external/import": {
+      "post": {
+        "description": "다시 검사해 통과한 건만 초안으로 저장한다. 이미 있는 단위는 작업본만 덮어쓴다(공개본 유지, versions 확인).",
+        "operationId": "admin_external_import_admin_hoondok_ai_summaries_external_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryExternalImportInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryExternalResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin External Import",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/ai-summaries/external/prompt": {
+      "post": {
+        "description": "외부 AI(Claude 등)에 붙여넣을 프롬프트 — 작성 규칙 + 단위별 원문 전문 + 출력 JSON 형식. 저장하지 않는다.",
+        "operationId": "admin_external_prompt_admin_hoondok_ai_summaries_external_prompt_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryExternalPromptInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryExternalPrompt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin External Prompt",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/ai-summaries/toc": {
       "get": {
-        "description": "경전 목차 발행 관리 목록 — 천성경 199절, 평화경 182 연설문·장. 상태·편으로 거른다.",
+        "description": "경전 목차 발행 관리 목록 — 천성경 199절, 평화경 182 연설문·장, 참부모경 184절, 창조원리 6절. 상태·편으로 거른다.",
         "operationId": "admin_toc_admin_hoondok_ai_summaries_toc_get",
         "parameters": [
           {
@@ -14743,7 +15246,9 @@
               "default": "cheonseong",
               "enum": [
                 "cheonseong",
-                "pyeonghwa"
+                "pyeonghwa",
+                "chambumo",
+                "changjo"
               ],
               "title": "Work",
               "type": "string"
@@ -14824,6 +15329,51 @@
       }
     },
     "/admin/hoondok/ai-summaries/{unit_id}": {
+      "delete": {
+        "description": "요약 단위 삭제. 공개 중이면 409(먼저 내림). 그림 파일도 지운다.",
+        "operationId": "delete_summary_admin_hoondok_ai_summaries__unit_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Unit Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Summary",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
       "get": {
         "operationId": "admin_summary_detail_admin_hoondok_ai_summaries__unit_id__get",
         "parameters": [

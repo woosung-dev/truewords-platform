@@ -20,6 +20,10 @@ vi.mock("@/features/hoondok/summaries/api", () => ({
     update: vi.fn(),
     action: vi.fn(),
     upload: vi.fn(),
+    remove: vi.fn(),
+    externalPrompt: vi.fn(),
+    externalCheck: vi.fn(),
+    externalImport: vi.fn(),
   },
 }));
 vi.mock("@/features/hoondok/summaries/source-picker", () => ({
@@ -539,4 +543,121 @@ it("평화경으로 바꾸면 편 › 연설문(날짜) 트리와 제4편 14 장
   expect(screen.getByRole("heading", { name: "14. 천국을 여는 문 참가정" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /1장 가정은 천국의 중심 모형/ }));
   expect(screen.getByRole("status")).toHaveTextContent("이 연설문의 AI 요약");
+});
+
+it("창조원리는 장 › 절 목록이고, 고른 단위로 프롬프트를 만들고 결과를 검사해 초안으로 가져온다", async () => {
+  const unit = {
+    slug: "changjo-01-01",
+    work: "changjo" as const,
+    work_title: "창조원리",
+    location_label: "창조원리 제1장 창조원리 · 제1절 하나님의 이성성상과 피조세계",
+    paragraph_label: "문단",
+    paragraph_count: 29,
+  };
+  vi.mocked(summariesAPI.toc).mockImplementation(async (work) =>
+    work === "changjo"
+      ? [
+          {
+            slug: "changjo-01-01",
+            pyeon_no: 1,
+            pyeon_title: "창조원리",
+            item_no: 1,
+            item_title: "하나님의 이성성상과 피조세계",
+            paragraph_count: 29,
+            image_count: 0,
+            published: false,
+            status: "none" as const,
+          },
+        ]
+      : [],
+  );
+  vi.mocked(summariesAPI.externalPrompt).mockResolvedValue({ items: [unit], prompt: "프롬프트 본문 [문단 1]" });
+  const passed = {
+    index: 0,
+    slug: "changjo-01-01",
+    ok: true,
+    errors: [],
+    warnings: ["근거 번호가 없는 본문 문단이 1개 있어요"],
+    unit,
+    title: "하나님의 이성성상과 피조세계",
+    image_plans: [],
+    existing_unit_id: draft.id,
+    existing_version: 7,
+    existing_status: "published" as const,
+    existing_published: true,
+    saved: false,
+  };
+  vi.mocked(summariesAPI.externalCheck).mockResolvedValue({
+    items: [
+      passed,
+      { index: 1, slug: "nope", ok: false, errors: ["slug 가 목차에 없어요"], warnings: [], saved: false },
+    ],
+  });
+  vi.mocked(summariesAPI.externalImport).mockResolvedValue({
+    items: [{ ...passed, saved: true, action: "overwritten", unit_id: draft.id }],
+  });
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <SummaryList />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "창조원리" }));
+  expect(await screen.findByRole("heading", { name: "제1장 창조원리" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: /제1절 하나님의 이성성상과 피조세계/ })).toHaveTextContent(
+    "문단 29개",
+  );
+  fireEvent.click(screen.getByLabelText("changjo-01-01 프롬프트에 넣기"));
+  fireEvent.click(screen.getByRole("button", { name: "프롬프트 만들기" }));
+  expect(await screen.findByDisplayValue("프롬프트 본문 [문단 1]")).toBeInTheDocument();
+  expect(summariesAPI.externalPrompt).toHaveBeenCalledWith(["changjo-01-01"]);
+  fireEvent.change(screen.getByLabelText("AI 결과(JSON 객체 또는 배열)"), { target: { value: "[{}]" } });
+  fireEvent.click(screen.getByRole("button", { name: "결과 검사" }));
+  const results = await screen.findByRole("list", { name: "검사 결과" });
+  expect(results).toHaveTextContent("작업본만 덮어써요");
+  expect(results).toHaveTextContent("slug 가 목차에 없어요");
+  expect(results).toHaveTextContent("확인: 근거 번호가 없는 본문 문단이 1개 있어요");
+  fireEvent.click(screen.getByRole("button", { name: "통과한 1건 초안으로 가져오기" }));
+  const saved = await screen.findByRole("list", { name: "가져오기 결과" });
+  expect(saved).toHaveTextContent("작업본 덮어씀");
+  expect(summariesAPI.externalImport).toHaveBeenCalledWith("[{}]", false, "Claude Opus", { "changjo-01-01": 7 });
+});
+
+it("편집 화면은 그림 프롬프트를 보이고, 첫 그림에 미리 쓴 설명을 채우며, 공개 중이 아니면 삭제한다", async () => {
+  const withPlans = {
+    ...draft,
+    published: false,
+    review_status: "draft" as const,
+    image_plans: [
+      {
+        kind: "concept" as const,
+        alt: "미리 쓴 대체 텍스트",
+        caption: "미리 쓴 캡션",
+        prompt: "개념 그림 프롬프트 글",
+      },
+    ],
+  };
+  vi.mocked(summariesAPI.upload).mockResolvedValue({ id: "asset-9", url: "/a.png", mime_type: "image/png" });
+  vi.mocked(summariesAPI.remove).mockResolvedValue(undefined);
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  show(withPlans);
+  expect(screen.getByText("개념 그림 프롬프트 글")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("개념 그림 업로드"), {
+    target: { files: [new File(["x"], "a.png", { type: "image/png" })] },
+  });
+  expect(await screen.findByDisplayValue("미리 쓴 대체 텍스트")).toBeInTheDocument();
+  expect(screen.getByDisplayValue("미리 쓴 캡션")).toBeInTheDocument();
+});
+
+it("공개하지 않은 요약은 확인 뒤 삭제하고 목록으로 돌아간다", async () => {
+  vi.mocked(summariesAPI.remove).mockResolvedValue(undefined);
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  show({ ...draft, published: false, review_status: "withdrawn" });
+  fireEvent.click(screen.getByRole("button", { name: "요약 삭제" }));
+  await waitFor(() => expect(summariesAPI.remove).toHaveBeenCalledWith(draft.id, draft.version));
+  expect(replace).toHaveBeenCalledWith("/hoondok/summaries");
+});
+
+it("공개 중인 요약은 삭제 단추가 잠겨 있다", () => {
+  show();
+  expect(screen.getByRole("button", { name: "요약 삭제" })).toBeDisabled();
 });

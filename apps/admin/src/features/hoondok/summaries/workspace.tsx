@@ -76,6 +76,8 @@ function payload(value: SummaryInput): SummaryInput {
     source: value.source ?? EMPTY.source,
     images: value.images ?? [],
     ...(value.generation ? { generation: value.generation } : {}),
+    // 외부 AI 로 가져온 그림 프롬프트 — 저장할 때 빠지지 않게 그대로 돌려보낸다
+    ...(value.image_plans ? { image_plans: value.image_plans } : {}),
   };
 }
 // 이 탭에서 작성한 임시 값만 복구한다. 손상된 저장 값은 무시한다.
@@ -426,6 +428,30 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
       setWorking(false);
     }
   }
+  async function remove() {
+    if (!record || busy) return;
+    if (!window.confirm("이 요약을 삭제할까요? 작업본·공개 기록·올린 그림이 모두 지워지고 되돌릴 수 없어요.")) return;
+    setFeedbackArea("settings");
+    setWorking(true);
+    setError("");
+    try {
+      await summariesAPI.remove(record.id, record.version);
+      void queryClient.invalidateQueries({ queryKey: ["summary-admin"] });
+      router.replace("/hoondok/summaries");
+    } catch (cause) {
+      setError(message(cause));
+      setWorking(false);
+    }
+  }
+  async function copyPrompt(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setFeedbackArea("images");
+      setNotice("그림 프롬프트를 복사했어요. 이미지 AI에 붙여넣어 그림을 만든 뒤 여기에 올려 주세요.");
+    } catch {
+      setError("복사하지 못했어요. 프롬프트 글을 직접 선택해 복사해 주세요.");
+    }
+  }
   async function createImageDraft() {
     const created = await summariesAPI.create(payload(values));
     recordRef.current = created;
@@ -468,11 +494,18 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
       const asset = await uploadAsset(file);
       setValues((current) => {
         const previous = (current.images ?? []).find((image) => image.kind === kind);
+        // 처음 올리는 그림은 외부 AI 가 미리 쓴 대체 텍스트·캡션으로 채운다
+        const plan = (current.image_plans ?? []).find((item) => item.kind === kind);
         return {
           ...current,
           images: [
             ...(current.images ?? []).filter((image) => image.kind !== kind),
-            { kind, asset_id: asset.id, alt: previous?.alt ?? "", caption: previous?.caption ?? "" },
+            {
+              kind,
+              asset_id: asset.id,
+              alt: previous?.alt ?? plan?.alt ?? "",
+              caption: previous?.caption ?? plan?.caption ?? "",
+            },
           ],
         };
       });
@@ -488,6 +521,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
     );
   }
   const images = values.images ?? [];
+  const plan = (kind: ImageKind) => (values.image_plans ?? []).find((item) => item.kind === kind && item.prompt);
   const imageUrl = (kind: ImageKind) => {
     const image = images.find((item) => item.kind === kind);
     return image ? assets.find((asset) => asset.id === image.asset_id)?.url : undefined;
@@ -674,6 +708,20 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                         }}
                       />
                     </label>
+                    {plan(kind) && (
+                      <details className="summary-image-plan">
+                        <summary className="max-md:min-h-11 max-md:content-center">{KIND_LABEL[kind]} 프롬프트</summary>
+                        <pre className="summary-image-plan-text">{plan(kind)?.prompt}</pre>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void copyPrompt(plan(kind)?.prompt ?? "")}
+                        >
+                          {KIND_LABEL[kind]} 프롬프트 복사
+                        </Button>
+                      </details>
+                    )}
                     {image && (
                       <>
                         <Field label={`${KIND_LABEL[kind]} 대체 텍스트`}>
@@ -861,6 +909,16 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                 onClick={() => void action("withdraw")}
               >
                 내리기
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-destructive"
+                disabled={busy || dirty || record.published}
+                title={record.published ? "공개 중인 요약은 먼저 내린 뒤 삭제할 수 있어요" : undefined}
+                onClick={() => void remove()}
+              >
+                요약 삭제
               </Button>
             </div>
           )}

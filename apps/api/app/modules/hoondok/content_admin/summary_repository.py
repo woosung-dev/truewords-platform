@@ -65,6 +65,21 @@ class SummaryRepository:
             .all()
         )
 
+    async def revisions(self, unit_id):
+        return list(
+            (
+                await self.session.execute(
+                    select(SummaryRevision).where(SummaryRevision.unit_id == unit_id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+    async def delete(self, row):
+        await self.session.delete(row)
+        await self.session.flush()
+
     async def save(self, row):
         self.session.add(row)
         try:
