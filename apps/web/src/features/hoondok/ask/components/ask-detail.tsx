@@ -25,7 +25,7 @@ import { LIBRARY_KEY, PUBLIC_QUESTIONS_KEY } from "../../query-keys";
 import { type AnswerMode, ASK_ERROR_MESSAGE, ASK_QUESTION_MAX, type AskErrorKind, askLength } from "../ask-stream";
 import { ASKS_KEY, askDetailKey, asksAPI, isSessionId } from "../asks-api";
 import { useBookmarkToggle } from "../bookmarks";
-import { askFullDate, SOURCE_UNVERIFIED, sourceLabel } from "../format";
+import { askFullDate, sourceLabel } from "../format";
 import { useClearLegacyAskItems } from "../legacy";
 import {
   clearLivePublicOutcome,
@@ -249,13 +249,15 @@ function AnswerNote({ answer, disclaimer, refs }: { answer: string; disclaimer?:
   );
 }
 
-/** 근거 목록 한 줄. 말씀보다 출처가 먼저 오고, 모르는 칸은 비우지 않고 "확인되지 않음" 으로 모아 적는다 (REQ-PWA-012). */
+/**
+ * 근거 목록 한 줄. 말씀보다 출처가 먼저 온다. `/chat/stream` 은 화자·판본·공식성을 주지 않으므로 지어내지 않고,
+ * "확인되지 않음" 으로 채우지도 않고 그 줄을 뺀다 (REQ-PWA-012).
+ */
 function railItems(sources: Source[], original: ReturnType<typeof useOriginalLink>): RailItem[] {
   return sources.map((source, order) => ({
     key: source.chunk_id || `${order}-${source.volume}`,
     label: sourceLabel(source),
     text: source.text,
-    meta: SOURCE_UNVERIFIED,
     href: original.canOpen(source) ? wordsHref(source.volume, source.chunk_id) : undefined,
     notice: original.isPending ? "원문 공개 권한을 확인하고 있어요" : "이 근거의 원문 공개 권한을 확인할 수 없어요",
   }));
@@ -727,6 +729,22 @@ export function AskDetail({ id }: { id: string }) {
 }
 
 /**
+ * 공개 신청·취소가 성공하면 대화 기록 캐시의 그 답 공개 상태를 바로 바꾼다. 다시 받아 오기(무효화)만 기다리면
+ * 응답이 늦거나 실패할 때 새로고침 전까지 옛 상태("공개 허용")가 남는다. 서버 값은 뒤이은 무효화가 다시 맞춘다.
+ */
+function patchPublicState(
+  queryClient: ReturnType<typeof useQueryClient>,
+  messageId: string,
+  patch: Pick<MyAskTurn, "public_id" | "public_status">,
+) {
+  queryClient.setQueriesData<MyAskDetail>({ queryKey: [...ASKS_KEY, "detail"] }, (data) =>
+    data
+      ? { ...data, turns: data.turns.map((item) => (item.message_id === messageId ? { ...item, ...patch } : item)) }
+      : data,
+  );
+}
+
+/**
  * 첫 답의 공개 상태와 신청·내리기. 추천 질문은 식구가 공개를 허용한 답 중 관리자가 고른 것이다(DEC-PWA-025 2차).
  * 내리기는 서버 복사본을 바로 지워 되돌릴 수 없으므로 확인을 받고, 내린 뒤에는 다시 신청할 수 있다.
  */
@@ -750,8 +768,11 @@ function PublicSection({
   };
   const submit = useMutation({
     mutationFn: () => publicQuestionsAPI.submit(turn.messageId as string),
-    onSuccess: () => {
+    onSuccess: (item) => {
       setNotice(null);
+      if (turn.messageId && item?.id) {
+        patchPublicState(queryClient, turn.messageId, { public_id: item.id, public_status: item.status });
+      }
       refresh();
     },
     onError: (error) => {
@@ -765,6 +786,7 @@ function PublicSection({
       if (error && !(error instanceof ApiError && error.status === 404)) return;
       setIsConfirming(false);
       setNotice(turn.publicStatus === "published" ? "withdrawn" : "cancelled");
+      if (turn.messageId) patchPublicState(queryClient, turn.messageId, { public_id: null, public_status: null });
       refresh();
     },
   });

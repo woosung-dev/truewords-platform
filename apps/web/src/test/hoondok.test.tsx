@@ -67,6 +67,28 @@ describe("훈독 탭 정의", () => {
   });
 });
 
+describe("404 화면", () => {
+  it("한국어 안내와 홈·오늘 훈독 링크를 훈독 스코프 안에 그린다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_ENABLED", "1");
+    const { default: NotFound } = await import("../app/not-found");
+    const { container } = render(<NotFound />);
+    expect(screen.getByRole("heading", { name: "찾는 화면이 없어요" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "홈으로" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "오늘 훈독으로" })).toHaveAttribute("href", "/read");
+    expect(screen.getByText("독립 운영 베타")).toBeInTheDocument();
+    expect(container.querySelector('[data-app="hoondok"]')).not.toBeNull();
+    expect(container).not.toHaveTextContent("could not be found");
+  });
+
+  it("플래그 OFF 면 홈도 404 라 이동 링크를 두지 않는다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_ENABLED", "");
+    const { default: NotFound } = await import("../app/not-found");
+    render(<NotFound />);
+    expect(screen.getByRole("heading", { name: "찾는 화면이 없어요" })).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
 describe("훈독 컴포넌트", () => {
   it("권위 배지는 숫자 + 한국어 라벨, R 은 점선", async () => {
     const { AuthorityBadge } = await import("../components/hoondok");
@@ -104,6 +126,27 @@ describe("훈독 컴포넌트", () => {
     render(<MalssumCard status="none" />);
     expect(screen.getByRole("status")).toHaveTextContent("오늘은 정해진 말씀이 없어요");
     expect(document.querySelector(".scripture")).toBeNull();
+  });
+
+  it('출처 줄은 모르는 화자·날짜·판본을 "확인되지 않음" 으로 채우지 않고 그 칸을 뺀다', async () => {
+    const { SourceLine } = await import("../components/hoondok");
+    const { container } = render(
+      <SourceLine
+        reading={
+          {
+            speaker: "확인되지 않음",
+            spoken_on: null,
+            work_title: "천성경",
+            edition: "",
+            authority_grade: "O1",
+            review_status: "approved",
+          } as unknown as import("../features/hoondok/today").TodayReading
+        }
+      />,
+    );
+    const parts = [...container.querySelectorAll(".src__part")].map((part) => part.textContent);
+    expect(parts).toEqual(["천성경"]);
+    expect(container).not.toHaveTextContent("확인되지 않음");
   });
 
   it("KST 날짜 계산은 UTC 15:00 을 다음 날로 본다", async () => {
