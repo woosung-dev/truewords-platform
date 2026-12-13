@@ -1796,6 +1796,20 @@
         "title": "Body_admin_replace_bgm_file_admin_hoondok_bgm_tracks__track_id___kind__put",
         "type": "object"
       },
+      "Body_put_series_cover_admin_hoondok_content_rights_series__series__cover_put": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_put_series_cover_admin_hoondok_content_rights_series__series__cover_put",
+        "type": "object"
+      },
       "Body_upload_document_admin_data_sources_upload_post": {
         "properties": {
           "file": {
@@ -4912,6 +4926,17 @@
             ],
             "title": "Authority Grade",
             "type": "string"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
           },
           "scope_full_text": {
             "title": "Scope Full Text",
@@ -8429,6 +8454,32 @@
         "title": "SectionsResponse",
         "type": "object"
       },
+      "SeriesCoverResponse": {
+        "description": "API-HD-092 표지 올리기·지우기 응답. 지우면 `cover_url` 이 null 이다.",
+        "properties": {
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
+          },
+          "series": {
+            "title": "Series",
+            "type": "string"
+          }
+        },
+        "required": [
+          "series",
+          "cover_url"
+        ],
+        "title": "SeriesCoverResponse",
+        "type": "object"
+      },
       "SeriesDetailResponse": {
         "properties": {
           "authority_grade": {
@@ -8484,6 +8535,17 @@
               }
             ],
             "title": "Chunk Count"
+          },
+          "cover_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Url"
           },
           "pending": {
             "title": "Pending",
@@ -16148,6 +16210,134 @@
         ]
       }
     },
+    "/admin/hoondok/content-rights/series/{series}/cover": {
+      "delete": {
+        "description": "API-HD-092 표지 그림 지우기 — 서고는 글자 표지로 돌아간다. 표지가 없어도 같은 응답.",
+        "operationId": "delete_series_cover_admin_hoondok_content_rights_series__series__cover_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "title": "Series",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesCoverResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Series Cover",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "get": {
+        "description": "API-HD-092 관리자 표지 미리보기 — 공개 여부와 무관하게 주고 캐시하지 않는다.",
+        "operationId": "get_series_cover_admin_admin_hoondok_content_rights_series__series__cover_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "title": "Series",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Series Cover Admin",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-092 저작물 표지 그림 올리기·바꾸기(PNG·JPEG·WebP, 10MB). 원장에 없는 시리즈는 404.",
+        "operationId": "put_series_cover_admin_hoondok_content_rights_series__series__cover_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "title": "Series",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_put_series_cover_admin_hoondok_content_rights_series__series__cover_put"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesCoverResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Series Cover",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/content-rights/{right_id}": {
       "put": {
         "operationId": "update_content_right_admin_hoondok_content_rights__right_id__put",
@@ -19040,6 +19230,42 @@
           }
         },
         "summary": "Get Series",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/library/{series}/cover": {
+      "get": {
+        "description": "API-HD-091 저작물 표지 그림. 서고에 보이는 시리즈만 주고, 없으면 404(화면은 글자 표지).\n\n주소의 `v` 는 파일이 바뀌면 바뀐다 — 배경음 그림처럼 오래 캐시한다.",
+        "operationId": "get_series_cover_hoondok_library__series__cover_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series",
+            "required": true,
+            "schema": {
+              "title": "Series",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Series Cover",
         "tags": [
           "hoondok"
         ]

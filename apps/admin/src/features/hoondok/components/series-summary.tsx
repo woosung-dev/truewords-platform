@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SERIES_TITLE } from "../labels";
 import type { SeriesSummaryItem } from "../types";
+import SeriesCoverCell from "./series-cover-cell";
 
 const COUNTS = [
   ["registered", "등록"],
@@ -20,7 +21,7 @@ interface Props {
   onBulk: (item: SeriesSummaryItem) => void;
 }
 
-/** API-HD-028 시리즈 요약표. 청크 수는 시드가 채우기 전까지 null 이라 "—" 로 둔다. */
+/** API-HD-028 시리즈 요약표. 청크 수는 시드가 채우기 전까지 null 이라 "—" 로 둔다. 표지 칸은 API-HD-092. */
 export default function SeriesSummary({ query, onBulk }: Props) {
   if (query.isPending) return <p role="status">시리즈 요약을 불러오는 중입니다.</p>;
   if (query.isError) {
@@ -46,6 +47,7 @@ export default function SeriesSummary({ query, onBulk }: Props) {
         <TableHeader className="@max-[36rem]:sr-only">
           <TableRow>
             <TableHead>저작물</TableHead>
+            <TableHead>표지</TableHead>
             {COUNTS.map(([key, label]) => (
               <TableHead key={key} className="text-right">
                 {label}
@@ -62,6 +64,9 @@ export default function SeriesSummary({ query, onBulk }: Props) {
             >
               <TableCell className="font-medium @max-[36rem]:col-span-2 @max-[36rem]:whitespace-normal">
                 {item.title || SERIES_TITLE[item.series] || item.series}
+              </TableCell>
+              <TableCell className="@max-[36rem]:col-span-3">
+                <SeriesCoverCell item={item} title={item.title || SERIES_TITLE[item.series] || item.series} />
               </TableCell>
               {COUNTS.map(([key, label]) => (
                 <TableCell key={key} className="text-right tabular-nums @max-[36rem]:text-left">

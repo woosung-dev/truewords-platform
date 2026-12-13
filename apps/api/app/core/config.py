@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     hoondok_ai_daily_media_dir: str = "var/hoondok-ai-daily-media"
     # 훈독 배경음(그림·음원) 저장 위치. 운영은 요약 이미지 볼륨의 bgm 하위 폴더를 쓴다(infra/oracle-vm/README.md).
     hoondok_bgm_media_dir: str = "var/hoondok-bgm-media"
+    # 말씀 서고 저작물 표지 그림 저장 위치. 운영은 요약 이미지 볼륨의 series-covers 하위 폴더를 쓴다(infra/oracle-vm/README.md).
+    hoondok_series_cover_media_dir: str = "var/hoondok-series-cover-media"
 
     def is_hoondok_google_enabled(self) -> bool:
         """구글 client id·secret 이 모두 설정되고 공백이 아닐 때만 True."""

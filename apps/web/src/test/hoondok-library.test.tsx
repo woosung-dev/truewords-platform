@@ -139,6 +139,39 @@ describe("말씀 서고", () => {
     show(LibraryPage());
     expect(await screen.findAllByText("말씀선집 001권")).toHaveLength(1);
   });
+  it("표지 그림이 있는 저작물만 그림을 보이고, 그림을 못 불러오면 글자 표지로 돌아간다", async () => {
+    const work = (series: string, title: string, cover_url: string | null) => ({
+      series,
+      title,
+      volume_count: 2,
+      allowed_count: 2,
+      authority_grade: "R" as const,
+      scope_search: true,
+      scope_full_text: true,
+      cover_url,
+    });
+    vi.mocked(libraryAPI.list).mockResolvedValue({
+      items: [
+        { ...WORK, volume: "천성경 1", book_series: "cheonseong_gyeong" },
+        { ...WORK, volume: "원리강론 1", book_series: "wonri_gangron" },
+      ],
+      works: [
+        work("cheonseong_gyeong", "천성경", "/api/backend/hoondok/library/cheonseong_gyeong/cover?v=a"),
+        work("wonri_gangron", "원리강론", null),
+      ],
+    });
+    const { container } = show(LibraryPage());
+    const img = await screen.findByRole("img", { name: "천성경" });
+    expect(img).toHaveAttribute("src", "/api/backend/hoondok/library/cheonseong_gyeong/cover?v=a");
+    expect(container.querySelectorAll(".cover__img")).toHaveLength(1);
+    expect(container.querySelector(".cover__t")?.textContent).toBe("원리강론");
+    fireEvent.error(img);
+    expect(screen.queryByRole("img", { name: "천성경" })).toBeNull();
+    expect(Array.from(container.querySelectorAll(".cover__t")).map((el) => el.textContent)).toEqual([
+      "천성경",
+      "원리강론",
+    ]);
+  });
   it("오류는 0건으로 가장하지 않고 재시도한다", async () => {
     vi.mocked(libraryAPI.list).mockRejectedValueOnce(new Error("down"));
     show(LibraryPage());

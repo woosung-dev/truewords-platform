@@ -30,6 +30,7 @@ from app.modules.hoondok.models import (
     PassageHighlight,
     PassageMark,
     ReadingPosition,
+    SeriesCover,
     VolumeSection,
 )
 from app.modules.hoondok.practice.repository import JeongseongRepository
@@ -72,6 +73,7 @@ async def ctx():
                 ReadingPosition.__table__,
                 PassageMark.__table__,
                 PassageHighlight.__table__,
+                SeriesCover.__table__,  # pyright: ignore[reportAttributeAccessIssue]
                 AdminAuditLog.__table__,
             ],
         )

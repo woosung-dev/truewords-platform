@@ -8,6 +8,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import FileResponse
 
 from app.modules.hoondok.dependencies import get_library_service
 from app.modules.hoondok.reading.journey_router import check_words_limit
@@ -36,6 +37,23 @@ async def get_series(
 ) -> SeriesDetailResponse:
     """API-HD-023 시리즈의 허용 권 목록. 미등록·허용 0건은 404."""
     return await service.series_detail(series)
+
+
+@router.get("/library/{series}/cover", response_class=FileResponse)
+async def get_series_cover(
+    series: str,
+    service: LibraryService = Depends(get_library_service),
+):
+    """API-HD-091 저작물 표지 그림. 서고에 보이는 시리즈만 주고, 없으면 404(화면은 글자 표지).
+
+    주소의 `v` 는 파일이 바뀌면 바뀐다 — 배경음 그림처럼 오래 캐시한다.
+    """
+    path, mime = await service.cover_file(series)
+    return FileResponse(
+        path,
+        media_type=mime,
+        headers={"Cache-Control": "public, max-age=604800", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get(

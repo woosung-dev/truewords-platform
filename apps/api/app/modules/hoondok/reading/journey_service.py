@@ -16,7 +16,7 @@ from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.reading.library_schemas import LibraryWork
 from app.modules.hoondok.reading.library_series import series_title
-from app.modules.hoondok.reading.library_service import majority_grade
+from app.modules.hoondok.reading.library_service import cover_url, majority_grade
 from app.modules.hoondok.reading.journey_schemas import (
     ContentRightInput,
     JeongseongTodayResponse,
@@ -26,7 +26,7 @@ from app.modules.hoondok.reading.journey_schemas import (
     WordSearchResult,
     WordsResponse,
 )
-from app.modules.hoondok.models import ContentRight, JeongseongReading
+from app.modules.hoondok.models import ContentRight, JeongseongReading, SeriesCover
 from app.modules.hoondok.practice.repository import JeongseongRepository
 from app.modules.hoondok.practice.schemas import DailyReadingPublic
 from app.modules.hoondok.practice.service import today_kst
@@ -88,8 +88,10 @@ class JourneyService:
             for r in all_rights
             if r.status == "allowed" and (r.scope_search or r.scope_full_text)
         }
+        # 표지 그림(ENT-HD-027)은 서고 리포가 읽는다. 없으면 모든 저작물이 글자 표지다.
+        covers = await self.sections.series_covers() if self.sections else {}
         return LibraryResponse(
-            works=_works(all_rights, rights),
+            works=_works(all_rights, rights, covers),
             items=[
                 LibraryItem(
                     volume=r.volume,
@@ -271,7 +273,9 @@ class JourneyService:
 
 
 def _works(
-    all_rights: list[ContentRight], visible: dict[str, ContentRight]
+    all_rights: list[ContentRight],
+    visible: dict[str, ContentRight],
+    covers: dict[str, SeriesCover] | None = None,
 ) -> list[LibraryWork]:
     """API-HD-014 확장 — 허용 권이 1건 이상인 시리즈만 집계한다.
 
@@ -295,6 +299,7 @@ def _works(
             authority_grade=majority_grade([r.authority_grade for r in rows]),  # type: ignore[arg-type]
             scope_search=any(r.scope_search for r in rows),
             scope_full_text=any(r.scope_full_text for r in rows),
+            cover_url=cover_url((covers or {}).get(series)),
         )
         for series, rows in grouped.items()
     ]

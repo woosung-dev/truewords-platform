@@ -116,6 +116,20 @@ class ContentRight(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utcnow)
 
 
+class SeriesCover(SQLModel, table=True):
+    """ENT-HD-027 저작물(시리즈) 표지 그림 1장. 없으면 화면이 글자 표지를 그린다.
+
+    `content_rights` 는 권(volume) 단위라 시리즈 값은 이 표에 둔다. 파일은 미디어 폴더에 `{uuid}.{확장자}` 로 두고
+    바꿀 때마다 새 이름을 써서 공개 주소의 `v` 가 바뀐다(배경음 그림과 같은 방식).
+    """
+
+    __tablename__ = "hoondok_series_covers"  # pyright: ignore[reportAssignmentType]
+    book_series: str = Field(primary_key=True, max_length=200)
+    image_filename: str = Field(max_length=100)
+    image_mime: str = Field(max_length=40)
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
 class JeongseongReading(SQLModel, table=True):
     """KST 날짜별 추출 원문 스냅샷. 읽기 완료 기록은 기존 mission_logs를 사용한다."""
 
