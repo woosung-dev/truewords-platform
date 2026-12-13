@@ -1240,7 +1240,9 @@
   .scene svg {
     display: block;
     width: 100%;
-    height: 168px;
+    /* viewBox 1280×200 을 slice 로 채우므로 넓은 화면에서 높이가 고정이면 나무 꼭대기가 잘린다.
+       폭의 14.7%(그림 188/1280) 이상을 주어 위쪽이 늘 보이게 한다. */
+    height: max(168px, 14.7vw);
   }
   .scene--end {
     padding-top: 72px;
@@ -1624,7 +1626,7 @@
       height: 230px;
     }
     .scene svg {
-      height: 190px;
+      height: max(190px, 14.7vw);
     }
     .jsx {
       display: grid;
