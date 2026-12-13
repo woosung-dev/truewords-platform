@@ -23,7 +23,7 @@ ARG NEXT_PUBLIC_HOONDOK_CARDS=0
 ARG NEXT_PUBLIC_HOONDOK_MASCOT=0
 # 7일 정성(읽기 정성 1a). 기본 OFF — API HOONDOK_PATHS_ENABLED 와 함께 켠다.
 ARG NEXT_PUBLIC_HOONDOK_PATHS=0
-# 정성 = 책갈피의 기간(방향 C). 기본 OFF — 배포 경로(build-args·release)는 켜기로 정할 때 함께 잇는다.
+# 정성 = 책갈피의 기간(방향 C). 기본 OFF — 운영 값은 infra/oracle-vm/build-args.env 가 원본이다.
 ARG NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME=0
 # 카카오톡으로 건네기(공개 JavaScript 키). 비우면 카카오 버튼 없이 빌드된다.
 ARG NEXT_PUBLIC_KAKAO_JS_KEY=
