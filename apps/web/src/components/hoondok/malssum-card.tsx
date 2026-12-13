@@ -7,24 +7,31 @@ import { AuthorityBadge, ReviewBadge } from "./authority-badge";
 // 말씀 카드 (DES-PWA-003 §2.2): 출처 줄(화자 · 저작물 · 판본 · 등급 배지) + 본문(4px 왼쪽 실선).
 // AC-016-01 메타 6항목 중 화자·날짜·저작물·판본·공식성·검수를 출처 줄과 배지로 보인다.
 
+// 모르는 값은 "확인되지 않음" 으로 채우지 않고 그 칸(과 구분점)을 통째로 뺀다. API 기본값 "확인되지 않음" 도 모르는 값이다.
+const UNKNOWN_META = "확인되지 않음";
+
+function knownMeta(value: string | null | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed && trimmed !== UNKNOWN_META ? trimmed : null;
+}
+
 export function SourceLine({ reading }: { reading: TodayReading }) {
-  const parts = [
-    reading.speaker || "화자 확인되지 않음",
-    reading.spoken_on || "날짜 확인되지 않음",
-    reading.work_title || "저작물 확인되지 않음",
-    reading.edition || "판본 확인되지 않음",
-  ];
+  const parts = [reading.speaker, reading.spoken_on, reading.work_title, reading.edition]
+    .map(knownMeta)
+    .filter((part): part is string => part !== null);
   return (
     <div className="src-line">
       {/* 구분점은 모든 항목 앞에 붙이고 줄 머리의 점은 CSS(.src--clip)가 잘라 낸다 — 줄 끝·줄 머리에 "·" 만 남지 않는다 */}
-      <div className="src src--clip">
-        {parts.map((part, index) => (
-          <span className="src__part" key={`${index}-${part}`}>
-            <span className="src__dot" />
-            {part}
-          </span>
-        ))}
-      </div>
+      {parts.length > 0 && (
+        <div className="src src--clip">
+          {parts.map((part, index) => (
+            <span className="src__part" key={`${index}-${part}`}>
+              <span className="src__dot" />
+              {part}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="src">
         <AuthorityBadge grade={reading.authority_grade} />
         <ReviewBadge status={reading.review_status} />

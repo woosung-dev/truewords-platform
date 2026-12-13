@@ -81,7 +81,6 @@ function ResultGroup({
                   ),
                 )}
               </span>
-              <span className="sr-src">화자·판본 확인되지 않음</span>
             </>
           );
           return (

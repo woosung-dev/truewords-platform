@@ -115,14 +115,20 @@ export function AccountHero({ user, todayWeekday }: { user: HoondokUser; todayWe
   );
 }
 
-// 로그인 전(또는 방금 로그아웃한) 관리 화면 맨 위 카드. 이 화면의 유일한 주 버튼이다.
+const GUEST_NOTICE = {
+  loggedOut: { title: "로그아웃했어요", body: "다시 로그인하면 기록과 정성을 이어서 볼 수 있어요." },
+  deleted: { title: "기록을 모두 지웠어요", body: "계정과 훈독 기록을 지웠어요. 언제든 다시 시작할 수 있어요." },
+} as const;
+
+// 로그인 전(또는 방금 로그아웃하거나 내 데이터를 지운) 관리 화면 맨 위 카드. 이 화면의 유일한 주 버튼이다.
 export function GuestHero({
-  hasLoggedOut,
+  notice,
   titleRef,
 }: {
-  hasLoggedOut: boolean;
+  notice: keyof typeof GUEST_NOTICE | null;
   titleRef: RefObject<HTMLHeadingElement | null>;
 }) {
+  const message = notice ? GUEST_NOTICE[notice] : null;
   return (
     <div className="ac-shell ra-rec">
       <section className="ac-core ra-guest">
@@ -136,14 +142,10 @@ export function GuestHero({
           }
         />
         <h2 className="ra-guest__t" ref={titleRef} tabIndex={-1}>
-          {hasLoggedOut ? "로그아웃했어요" : "로그인하면 훈독 기록이 이어져요"}
+          {message ? message.title : "로그인하면 훈독 기록이 이어져요"}
         </h2>
-        <p className="ra-guest__b">
-          {hasLoggedOut
-            ? "다시 로그인하면 기록과 정성을 이어서 볼 수 있어요."
-            : "어느 기기에서나 같은 기록을 볼 수 있어요."}
-        </p>
-        {!hasLoggedOut && (
+        <p className="ra-guest__b">{message ? message.body : "어느 기기에서나 같은 기록을 볼 수 있어요."}</p>
+        {!message && (
           <ul className="ra-guest__keep">
             <li>누적일</li>
             <li>연속일</li>
