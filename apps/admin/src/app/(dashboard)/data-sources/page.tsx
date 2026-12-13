@@ -508,7 +508,7 @@ export default function DataSourcesPage() {
                 문서 파일 추가
               </p>
               <p id="upload-help" className="mt-0.5 text-xs text-muted-foreground">
-                TXT, PDF, DOCX · 파일당 최대 50MB
+                TXT, PDF, DOCX · 파일당 최대 100MB
                 <span className="hidden sm:inline"> · 여기에 파일을 놓을 수 있습니다.</span>
               </p>
             </div>

@@ -97,6 +97,10 @@ async def _external_embed_client(api_key: SecretStr | None) -> genai.Client | No
 
 # audit 2차 C-2 (2026-05-15): destructive POST/PUT/PATCH/DELETE 8 routes 에
 # verify_csrf 일괄 적용. GET endpoint 에서는 verify_csrf 내부 분기로 noop.
+# 문서 업로드 한 파일 상한. 2020 기념문집 17권(67MB) 같은 인쇄용 PDF 를 받는다.
+MAX_UPLOAD_MB = 100
+MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+
 router = APIRouter(
     prefix="/admin/data-sources",
     tags=["data-sources"],
@@ -144,11 +148,11 @@ async def upload_document(
     if not safe_filename or safe_filename.startswith("."):
         raise HTTPException(status_code=400, detail="유효하지 않은 파일명입니다")
 
-    max_size = 50 * 1024 * 1024
-    if file.size and file.size > max_size:
+    # 앞단 Cloudflare(무료)가 요청 본문을 100MB 까지만 받는다. 관리자 프록시는 200MB 라 여기와 Cloudflare 가 상한이다.
+    if file.size and file.size > MAX_UPLOAD_BYTES:
         raise HTTPException(
             status_code=400,
-            detail=f"파일 크기가 50MB를 초과합니다 ({file.size // 1024 // 1024}MB)",
+            detail=f"파일 크기가 {MAX_UPLOAD_MB}MB를 초과합니다 ({file.size // 1024 // 1024}MB)",
         )
 
     allowed_extensions = {".txt", ".pdf", ".docx"}
