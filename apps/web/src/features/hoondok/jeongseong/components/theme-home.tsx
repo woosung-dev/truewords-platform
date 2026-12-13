@@ -61,7 +61,8 @@ export function ThemeMoodLine() {
   return (
     <p className="jt-mood">
       <span>요즘 마음</span>
-      <b>{names.length > 0 ? names.join(" · ") : "아직 고르지 않았어요"}</b>
+      {/* 아직 고르지 않았으면 이름 자리 없이 "요즘 마음 고르기" 한 줄만 둔다 — 좁은 화면에서 두 줄로 넘어가지 않게 */}
+      {names.length > 0 && <b>{names.join(" · ")}</b>}
       <Link
         className="jt-mood__btn"
         href={MOOD_SHEET_HREF}

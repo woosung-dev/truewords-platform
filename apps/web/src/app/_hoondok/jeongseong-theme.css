@@ -54,7 +54,7 @@
   }
   /* 아주 좁은 화면(360 등)에서는 한 줄에 들어가게 앞 낱말을 접는다 — 이름은 단추의 aria-label(요즘 마음 바꾸기)에 남는다 */
   @media (max-width: 379.98px) {
-    .jt-mood > span:first-child {
+    .jt-mood:has(b) > span:first-child {
       display: none;
     }
   }
