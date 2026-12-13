@@ -27,4 +27,5 @@ export const SERIES_TITLE: Record<string, string> = {
   wonri_gangron: "원리강론",
   tongil_thought: "통일사상요강",
   chambumo_autobiography: "평화를 사랑하는 세계인으로",
+  commemorative_2020: "2020 기념문집",
 };

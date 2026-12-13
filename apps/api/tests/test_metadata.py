@@ -7,6 +7,7 @@ from app.modules.pipeline.metadata import (
     classify_source,
     derive_volume,
     extract_metadata,
+    parse_commemorative_2020,
 )
 
 
@@ -111,6 +112,21 @@ def test_classify_book_series_specific_books():
     assert classify_book_series(Path("/data/3대경전(증보판)/평화경.txt")) == "pyeonghwa_gyeong"
     assert classify_book_series(Path("/data/원리강론/원리강론.txt")) == "wonri_gangron"
     assert classify_book_series(Path("/data/통일사상요강/통일사상요강.pdf")) == "tongil_thought"
+
+
+def test_classify_book_series_commemorative_2020():
+    """2020 기념문집 — 파일명 규칙(01~18 + 공백/'-' + 제목 + " 인쇄용")으로 잡는다. macOS NFD 이름도 같다."""
+    import unicodedata
+
+    assert classify_book_series(Path("06-미래의 희망 퓨어워터 인쇄용.pdf")) == "commemorative_2020"
+    assert classify_book_series(Path("/data/2020 기념문집/08 참부모님 기도 인쇄용.pdf")) == "commemorative_2020"
+    nfd = unicodedata.normalize("NFD", "10 천일국 뜻길 인쇄용.pdf")
+    assert classify_book_series(Path(nfd)) == "commemorative_2020"
+    # 세트 밖 인쇄본·번호 범위 밖은 기념문집이 아니다
+    assert classify_book_series(Path("세계평화통일가정연합 대사전 인쇄용.pdf")) == ""
+    assert classify_book_series(Path("19 다른 책 인쇄용.pdf")) == ""
+    assert parse_commemorative_2020("17 참부모님 100선 휘호 인쇄용.pdf") == (17, "참부모님 100선 휘호")
+    assert parse_commemorative_2020("천성경.pdf") is None
 
 
 def test_classify_book_series_default_empty():

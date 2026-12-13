@@ -32,6 +32,8 @@ SAMPLE = {
     "평화를 사랑하는 세계인으로.txt": 415,
     "0.천원궁 관련 참어머님 말씀 (1).docx": 18,
     "한민족 선민 대서사시.txt": 104,
+    "06-미래의 희망 퓨어워터 인쇄용.pdf": 877,
+    "07 신종족메시아와 천보원 비전 인쇄용.pdf": 638,
 }
 
 
@@ -108,6 +110,13 @@ async def _rights(session) -> dict[str, ContentRight]:
         ("평화를 사랑하는 세계인으로.txt", "chambumo_autobiography"),
         ("0.천원궁 관련 참어머님 말씀 (1).docx", ""),
         ("한민족 선민 대서사시.txt", ""),
+        ("06-미래의 희망 퓨어워터 인쇄용.pdf", "commemorative_2020"),
+        ("07 신종족메시아와 천보원 비전 인쇄용.pdf", "commemorative_2020"),
+        ("17 참부모님 100선 휘호 인쇄용.pdf", "commemorative_2020"),
+        # 세트 밖 파일(대사전·번호 없는 인쇄본·19권 이상)은 기념문집이 아니다
+        ("세계평화통일가정연합 대사전 인쇄용.pdf", ""),
+        ("775-참부모님 100년 100사.pdf", ""),
+        ("19 다른 책 인쇄용.pdf", ""),
     ],
 )
 def test_classify_volume_series(volume: str, series: str):
@@ -251,3 +260,37 @@ async def test_invalid_grade_is_rejected():
     finally:
         sys.argv = original
     assert error.value.code == 2
+
+
+async def test_series_option_touches_only_that_series(session):
+    """--series commemorative_2020 은 다른 시리즈 행의 status·분류·청크 수를 건드리지 않는다."""
+    session.add(
+        ContentRight(
+            volume="원리강론.txt",
+            status="pending",
+            scope_search=False,
+            scope_full_text=False,
+            work_title="원리강론",
+            source_keys=[],
+            book_series="wonri_gangron",
+            authority_grade="R",
+            chunk_count=1,
+        )
+    )
+    await session.commit()
+
+    await seed(
+        SAMPLE,
+        allow={"commemorative_2020"},
+        grade="O2",
+        execute=True,
+        only="commemorative_2020",
+    )
+    rights = await _rights(session)
+    assert set(rights) == {"원리강론.txt", "06-미래의 희망 퓨어워터 인쇄용.pdf", "07 신종족메시아와 천보원 비전 인쇄용.pdf"}
+    untouched = rights["원리강론.txt"]
+    assert (untouched.status, untouched.chunk_count) == ("pending", 1)
+    opened = rights["06-미래의 희망 퓨어워터 인쇄용.pdf"]
+    assert (opened.status, opened.scope_search, opened.scope_full_text) == ("allowed", True, True)
+    assert (opened.authority_grade, opened.book_series, opened.chunk_count) == ("O2", "commemorative_2020", 877)
+    assert opened.work_title == "2020 기념문집" and opened.scope_jeongseong is False

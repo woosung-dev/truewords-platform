@@ -395,6 +395,22 @@ curl -s https://hoondok.woosung.dev/api/backend/hoondok/library | python3 -c 'im
 - 4 를 나눠 돌리려면 `--series father_anthology` 또는 `--volume "천성경.pdf"`. 장이 0건인 권은 화면이 "구간 N" 으로 폴백하므로 개통을 막지 않는다.
 - 로컬 리허설(운영 사본 Qdrant + 별도 Postgres) 결과: 시드 620행(pending 617 · allowed 3), 천성경 78 · 평화경 187 · 원리강론 65 · 통일사상요강 11 · 자서전 74 구간. 저작물 → 원문 → 목차 점프 → 형광펜·북마크 → 이어 읽기 복귀를 375/768/1280 에서 확인(2026-09-23).
 
+### 2020 기념문집 추가 (commemorative_2020)
+
+천지인참부모 성탄 100주년·천주성혼 60주년 기념문집(01~18권 세트)은 서고에 "2020 기념문집" 카드 1장으로 묶이고, 카드 안에 권이 파일명 앞 번호(06, 07 … 17) 순으로 들어간다. 권 표시명은 파일명에서 번호·"인쇄용"·확장자를 뗀 책 제목이다(`06-미래의 희망 퓨어워터 인쇄용.pdf` → "미래의 희망 퓨어워터"). 분류는 파일명 규칙(두 자리 01~18 + 공백 또는 '-' + 제목 + " 인쇄용")이라 나머지 권도 같은 이름으로 올리면 자동으로 들어온다. 장 목차는 각 권 앞 "차례" 를 읽어 본문에서 같은 제목을 찾는다(`section_rules.extract_toc_guided`). 찾지 못한 항목은 만들지 않고, 절반 넘게 못 찾으면 그 권은 "구간 N" 으로 폴백한다.
+
+운영은 dry-run 이 막혀 있으므로 `--series commemorative_2020` 으로 대상을 이 시리즈로만 좁혀 `--execute` 한다. 시드는 이 시리즈 권만 읽고 쓰며 다른 시리즈 행의 `status`·분류·청크 수는 건드리지 않는다. 등급은 말씀 편집본이라 O2(공식 편집)다. 원리강론·천성경 원문은 O1 이다.
+
+```bash
+# backend 배포 뒤
+ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec -T -w /app -e PYTHONPATH=/app backend \
+  python scripts/seed_content_rights_from_qdrant.py --execute --series commemorative_2020 --allow commemorative_2020 --grade O2'
+ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec -T -w /app -e PYTHONPATH=/app backend \
+  python scripts/extract_volume_sections.py --execute --series commemorative_2020'
+```
+
+새 권(예: 12·13권)을 더 올리면 같은 두 명령을 다시 돌린다. 이미 있는 행은 운영자 결정이 유지되고(`withdrawn` 은 다시 열지 않는다), 목차는 `origin='auto'` 행만 바뀐다.
+
 **되돌리기**: web 은 `make rollback-web WEB_TAG=<이전 sha>` 로 대칭이다. 원장을 닫으려면 admin 에서 시리즈를 `pending` 으로 일괄 변경하면 서고·검색·원문이 즉시 비노출 된다(테이블 삭제 불필요). backend 마이그레이션은 additive 라 이전 이미지로 돌아가도 새 테이블은 무해하게 남는다(§층 0 원칙 그대로).
 
 ## 구글 로그인 전환 (기존 가입자)
