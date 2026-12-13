@@ -26,38 +26,11 @@ function volumeSummary(work: LibraryWork): string {
     : `${work.allowed_count}/${work.volume_count}권 공개`;
 }
 
-/** 책 표지 문양 세 가지(둥근 해 · 떠오르는 해 · 가지) — 저작물 순서대로 돌려 쓴다. 표지는 장식이다. */
-const COVER_EMBLEMS = [
-  <>
-    <circle cx="30" cy="34" r="11" />
-    <circle cx="30" cy="34" r="4.5" />
-    <path d="M30 17v6M30 45v6M13 34h6M41 34h6" />
-  </>,
-  <>
-    <path d="M16 42a14 14 0 0 1 28 0Z" />
-    <path d="M30 20v5M17 26l3.4 3.6M43 26l-3.4 3.6M11 38h4.5M44.5 38H49M13 46h34" />
-  </>,
-  <>
-    <path d="M18 50C24 40 32 30 44 20" />
-    <path d="M24 42c-6-1-9-5-9-9 5 0 9 3 9 9ZM30 34c-6-2-8-6-7-10 5 1 8 5 7 10ZM37 27c-5-3-6-7-4-11 4 2 6 6 4 11ZM27 41c1-5 5-8 10-8-1 5-5 8-10 8ZM34 33c2-5 6-7 11-6-2 5-6 7-11 6Z" />
-  </>,
-] as const;
-
-function WorkCover({ index, title }: { index: number; title: string }) {
-  const kind = index % COVER_EMBLEMS.length;
+/** 저작물 표지 — 그림 없이 제목 글자만 놓는 종이색 표지(A안). 카드 아래에 같은 제목이 다시 나오므로 표지는 장식으로 숨긴다. */
+function WorkCover({ title }: { title: string }) {
   return (
-    <span className={`cover cover--${kind + 1}`} aria-hidden="true">
-      <span className="cover__book">
-        <svg className="cover__art" viewBox="0 0 60 80" preserveAspectRatio="none">
-          <rect className="cover__bg" width="60" height="80" />
-          <rect className="cover__spine" width="7" height="80" />
-          <rect className="cover__frame" x="11" y="5" width="44" height="70" rx="1.5" />
-        </svg>
-        <svg className="cover__emblem" viewBox="0 0 60 68">
-          {COVER_EMBLEMS[kind]}
-        </svg>
-        <span className="cover__t">{title}</span>
-      </span>
+    <span className="cover" aria-hidden="true">
+      <span className="cover__t">{title}</span>
     </span>
   );
 }
@@ -154,7 +127,7 @@ export function LibraryScreen() {
           </div>
         ) : works.length > 0 ? (
           <div className="shelf shelf--works">
-            {works.map((work, index) => {
+            {works.map((work) => {
               const volumes = items.filter((item) => item.book_series === work.series);
               // 허용 권이 하나뿐이면 권 목록 한 칸을 건너뛰고 바로 원문으로 간다
               const only = volumes.length === 1 && volumes[0].scope_full_text ? volumes[0] : null;
@@ -164,7 +137,7 @@ export function LibraryScreen() {
                   className="shelf__item"
                   href={only ? wordsHref(only.volume) : seriesHref(work.series)}
                 >
-                  <WorkCover index={index} title={work.title} />
+                  <WorkCover title={work.title} />
                   <b>{work.title}</b>
                   <span>{volumeSummary(work)}</span>
                   <GradeBadge grade={work.authority_grade} />
