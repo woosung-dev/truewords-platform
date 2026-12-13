@@ -13,8 +13,8 @@ RUN pnpm install --frozen-lockfile --filter @truewords/web...
 COPY apps/web ./apps/web
 
 ARG NEXT_PUBLIC_API_URL=http://backend:8080
-ARG NEXT_PUBLIC_WEB_URL=https://truewords.woosung.dev
-ARG NEXT_PUBLIC_ADMIN_URL=https://truewords-admin.woosung.dev
+ARG NEXT_PUBLIC_WEB_URL=https://hoondok.woosung.dev
+ARG NEXT_PUBLIC_ADMIN_URL=https://hoondok-admin.woosung.dev
 # 훈독 플래그. 운영 기본 OFF — deploy-web HOONDOK_ENABLED=1 로만 켠다 (PLAN-HD-001 결정 10).
 ARG NEXT_PUBLIC_HOONDOK_ENABLED=0
 # 오늘의 책갈피 (PLAN-HD-012 결정 5). 기본 OFF — deploy-web HOONDOK_CARDS=1 로 켠다.
@@ -23,6 +23,8 @@ ARG NEXT_PUBLIC_HOONDOK_CARDS=0
 ARG NEXT_PUBLIC_HOONDOK_MASCOT=0
 # 7일 정성(읽기 정성 1a). 기본 OFF — API HOONDOK_PATHS_ENABLED 와 함께 켠다.
 ARG NEXT_PUBLIC_HOONDOK_PATHS=0
+# 정성 = 책갈피의 기간(방향 C). 기본 OFF — 운영 값은 infra/oracle-vm/build-args.env 가 원본이다.
+ARG NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME=0
 # 카카오톡으로 건네기(공개 JavaScript 키). 비우면 카카오 버튼 없이 빌드된다.
 ARG NEXT_PUBLIC_KAKAO_JS_KEY=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
@@ -32,6 +34,7 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_HOONDOK_CARDS=$NEXT_PUBLIC_HOONDOK_CARDS \
     NEXT_PUBLIC_HOONDOK_MASCOT=$NEXT_PUBLIC_HOONDOK_MASCOT \
     NEXT_PUBLIC_HOONDOK_PATHS=$NEXT_PUBLIC_HOONDOK_PATHS \
+    NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME=$NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME \
     NEXT_PUBLIC_KAKAO_JS_KEY=$NEXT_PUBLIC_KAKAO_JS_KEY \
     NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @truewords/web build

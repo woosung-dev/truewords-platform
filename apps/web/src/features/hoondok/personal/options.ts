@@ -21,7 +21,12 @@ export const INTEREST_OPTIONS: readonly InterestOption[] = [
   { id: "tp_life", label: "참부모님의 생애", description: "참부모님이 걸어오신 길과 일화", tags: ["참부모님"] },
   { id: "prayer", label: "기도와 정성", description: "기도하는 자리, 정성 들이는 생활", tags: ["기도"] },
   { id: "heart", label: "하나님의 심정", description: "하늘부모님의 사랑과 슬픔", tags: ["하나님(하늘부모님)"] },
-  { id: "blessing", label: "축복과 결혼 준비", description: "축복을 앞둔 청년과 2세의 준비", tags: ["부부", "청년"] },
+  {
+    id: "blessing",
+    label: "축복과 결혼 준비",
+    description: "축복을 앞둔 청년과 축복자녀의 준비",
+    tags: ["부부", "청년"],
+  },
   {
     id: "daily",
     label: "일터와 살림 속 신앙",

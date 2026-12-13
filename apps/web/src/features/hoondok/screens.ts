@@ -113,6 +113,16 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   { match: "/c/", title: "오늘의 책갈피", tabId: "today", variant: "app" },
   { match: "/bookmarks", title: "나의 책갈피", backHref: "/garden", tabId: "garden", variant: "app" },
   { match: "/garden", title: "나의 정원", tabId: "garden", variant: "app" },
+  // 정성 살펴보기·맺기 (방향 C, NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 홈 정성 한 줄에서 들어온다
+  { match: "/jeongseong", title: "정성 살펴보기", backHref: "/", backToHistory: true, tabId: "today", variant: "app" },
+  {
+    match: "/jeongseong/close",
+    title: "정성 · 맺기",
+    backHref: "/",
+    backToHistory: true,
+    tabId: "today",
+    variant: "app",
+  },
   // 맞춤 말씀 (기본값 9·10). 둘 다 나의 정원에서 들어오고 본문은 설정형 560 (personal.css `.ps-form`)
   {
     match: "/garden/interests",

@@ -141,7 +141,7 @@ describe("SCR-PWA-015 내 데이터 삭제 (API-HD-011)", () => {
     expect(identityAPI.deleteMe).not.toHaveBeenCalled();
   });
 
-  it("로그인 → 1단계 행만으로는 호출하지 않고, 2단계 '지우기' 에서 삭제 후 홈으로 보낸다", async () => {
+  it("로그인 → 1단계 행만으로는 호출하지 않고, 2단계 '지우기' 에서 삭제하면 새로고침 없이 바로 비로그인 화면과 결과 안내가 보인다", async () => {
     loggedIn();
     vi.mocked(identityAPI.deleteMe).mockResolvedValue(undefined);
 
@@ -152,9 +152,17 @@ describe("SCR-PWA-015 내 데이터 삭제 (API-HD-011)", () => {
     // 확인 카드를 열기만 해서는 아무것도 지우지 않는다
     expect(identityAPI.deleteMe).not.toHaveBeenCalled();
 
+    // 지우기 전에는 계정 줄이 보인다
+    expect(screen.getByText("이 계정으로 로그인돼 있어요")).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "지우기" }));
     await waitFor(() => expect(identityAPI.deleteMe).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
+    // 옛 이름·기록·로그인 상태가 남지 않고 같은 화면이 비로그인 상태로 바뀐다 (운영에서 새로고침 전까지 남던 문제)
+    expect(await screen.findByRole("heading", { name: "기록을 모두 지웠어요" })).toBeInTheDocument();
+    expect(screen.queryByText("이 계정으로 로그인돼 있어요")).toBeNull();
+    expect(screen.queryByRole("button", { name: /로그아웃/ })).toBeNull();
+    expect(screen.queryByText(USER.display_name)).toBeNull();
+    expect(screen.getByText("로그인하면 내 데이터를 관리할 수 있어요")).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
   });
 

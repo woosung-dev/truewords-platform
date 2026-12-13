@@ -63,11 +63,7 @@ function ResultGroup({
             <>
               <span className="sr-hd">
                 <b>{result.work_title}</b>
-                {result.authority_grade === "R" ? (
-                  <span className="badge badge--dashed">공식성 확인되지 않음</span>
-                ) : (
-                  <AuthorityBadge grade={result.authority_grade} />
-                )}
+                {result.authority_grade !== "R" && <AuthorityBadge grade={result.authority_grade} />}
               </span>
               <span className="sr-snippet">
                 {highlightSnippet(result.display_text, query).map((part, index) =>
@@ -81,7 +77,6 @@ function ResultGroup({
                   ),
                 )}
               </span>
-              <span className="sr-src">화자·판본 확인되지 않음</span>
             </>
           );
           return (

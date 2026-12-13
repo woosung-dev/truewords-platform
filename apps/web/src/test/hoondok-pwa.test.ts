@@ -80,7 +80,9 @@ describe("훈독 PWA 설치 메타", () => {
       lang: "ko",
     });
     expect(manifest.description).toContain("독립 운영 베타");
-    expect(manifest.description).not.toContain("공식 앱이"); // REQ-PWA-001 독립 베타 정체성
+    // REQ-PWA-001 독립 베타 정체성 — 공식 앱이 아니라고 밝히고, 공식 앱이라고 주장하는 문구는 없다
+    expect(manifest.description).toContain("공식 앱이 아닌");
+    expect(manifest.description).not.toMatch(/공식 앱(이에요|입니다)/);
     expect(PAPER).toBeDefined();
     expect(manifest.theme_color).toBe(PAPER);
     expect(manifest.background_color).toBe(PAPER);
