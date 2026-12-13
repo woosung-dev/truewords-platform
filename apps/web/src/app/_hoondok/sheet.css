@@ -313,6 +313,18 @@ body:has([data-app="hoondok"] .sheet[open]) {
     margin-top: 18px;
   }
 
+  /* ---------- 3-1. 공용 시트 껍데기(DialogSheet) — 기록 로그인 확인 · 배경음 설정 · 말씀 보기 ---------- */
+  .dialog-sheet .js-title:focus {
+    outline: none;
+  }
+  .dialog-sheet .btn {
+    font-size: var(--fs-lg);
+  }
+  .dialog-sheet .hint--alert {
+    margin-top: 12px;
+    font-size: var(--fs-md);
+  }
+
   /* ---------- 4. lg : 하단 시트 → 중앙 모달 (DES-PWA-003 §2.7) ---------- */
   @media (min-width: 1024px) {
     .sheet {

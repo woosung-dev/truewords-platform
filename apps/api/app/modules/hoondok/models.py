@@ -476,9 +476,9 @@ class AskUsage(SQLModel, table=True):
     used: int = Field(default=0)
 
 
-# --- 7일 정성 (읽기 정성, 계획 v2.1 §6) ---------------------------------------------
-# 정성 기간(jeongseong_periods)과 섞지 않는 별도 테이블이다. "진행 중 정성은 하나"는 시작 두 곳의 서비스가
-# 사용자 행 잠금 뒤 두 테이블을 함께 확인해 지킨다. 진행·읽은 날은 저장하지 않고 완료 행에서 계산한다.
+# --- 7일 정성 (읽기 정성, 계획 v2.1 §6) — 기능 제거됨(2026-12-14) ----------------------------
+# 7일 정성 API·화면은 지웠다. 아래 모델은 테이블을 drop 하는 다음 마이그레이션까지만 남긴다(컬럼·데이터 삭제 2단계 규칙).
+# 새 코드에서 쓰지 않는다.
 READING_PATH_KINDS = ("fixed", "question", "custom")
 READING_PATH_STATUSES = ("draft", "published", "retired")
 PATH_MINUTES_TIERS = (3, 7, 15)  # 하루 분량(분). 장 스냅샷이 단계마다 따로 있다

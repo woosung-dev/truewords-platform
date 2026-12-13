@@ -9,7 +9,7 @@ import { HighlighterIcon } from "@phosphor-icons/react/dist/ssr/Highlighter";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/ssr/PencilSimple";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { PathSheet } from "@/features/hoondok/path/components/path-sheet";
+import { DialogSheet } from "@/components/hoondok";
 import type { AiDailyToday } from "../api";
 import { addMark, type MarkRange, overlapsMark, rangesByVerse, removeMark, segments, verseText } from "../marks";
 import { rangeLabel, type Verse } from "../text";
@@ -184,7 +184,7 @@ export function MeditateWordSheet({
   onClose: () => void;
 }) {
   return (
-    <PathSheet
+    <DialogSheet
       title={
         <>
           {rangeLabel(content)}
@@ -204,6 +204,6 @@ export function MeditateWordSheet({
         <Verses verses={verses} marks={marks} onChange={onChange} />
         <p className="md-sheet__src">{content.location_label}</p>
       </div>
-    </PathSheet>
+    </DialogSheet>
   );
 }

@@ -1,6 +1,7 @@
 export { HoondokAppShell } from "./app-shell";
 export { AuthorityBadge, DoneBadge } from "./authority-badge";
 export { HoondokButton } from "./button";
+export { DialogSheet } from "./dialog-sheet";
 export { MalssumCard, SourceLine } from "./malssum-card";
 export { HoondokMascot, type MascotPose } from "./mascot";
 export { MissionCard } from "./mission-card";

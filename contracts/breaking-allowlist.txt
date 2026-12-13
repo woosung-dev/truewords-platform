@@ -60,3 +60,11 @@ POST /admin/hoondok/ai-daily/{content_id}/publish api path removed without depre
 POST /admin/hoondok/ai-daily/{content_id}/regenerate removed the required property `published` from the response with the `202` status
 POST /admin/hoondok/ai-daily/{content_id}/unpublish api path removed without deprecation
 GET /admin/hoondok/stats/today removed the required property `queue/ai_daily_unpublished` from the response with the `200` status
+# 2026-12-14 7일 정성 1a 제거(API-HD-062~065, 쓰지 않는 기능·운영 OFF). 호출처는 함께 배포되는 우리 웹뿐이고 운영 웹은 플래그가 꺼져 부르지 않았다.
+DELETE /hoondok/me/path-runs/current api path removed without deprecation
+GET /hoondok/me/path-runs/current api path removed without deprecation
+GET /hoondok/me/path-runs/current/steps/{day_index} api path removed without deprecation
+GET /hoondok/paths api path removed without deprecation
+POST /hoondok/me/path-runs api path removed without deprecation
+POST /hoondok/me/path-runs/current/finish api path removed without deprecation
+POST /hoondok/me/path-runs/current/steps/{day_index}/complete api path removed without deprecation

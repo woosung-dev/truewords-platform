@@ -1821,7 +1821,7 @@
       grid-row: 1 / span 2;
       margin-top: 16px;
     }
-    /* 7일 정성 자리(시작·진행 카드, 접어 둔 오늘의 실천)는 판·실천 아래 한 줄을 다 쓴다 */
+    /* 판·실천 밖의 자리는 판·실천 아래 한 줄을 다 쓴다 */
     .home__grid > :not(.home-board, .home__practice) {
       grid-column: 1 / -1;
     }

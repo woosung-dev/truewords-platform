@@ -22,7 +22,6 @@ import "@/app/_hoondok/cards.css";
 import "@/app/_hoondok/menu.css";
 import "@/app/_hoondok/onboarding.css";
 import "@/app/_hoondok/personal.css";
-import "@/app/_hoondok/path.css";
 import "@/app/_hoondok/home.css";
 import "@/app/_hoondok/jeongseong-theme.css";
 import "@/app/_hoondok/privacy.css";
