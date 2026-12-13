@@ -282,7 +282,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <span className="field__help">
-          하루를 쉬어도 정성은 끊기지 않아요. 진행은 ‘{dayOfText(duration, 3)}’처럼 글로만 보여요. 오늘의 훈독은
+          하루를 쉬어도 정성은 끊기지 않아요. 진행은 ‘{dayOfText(duration, 3)}’처럼 글로만 보여요. 오늘의 실천은
           그대로예요.
         </span>
       </div>
