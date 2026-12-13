@@ -1,12 +1,12 @@
 "use client";
 
-import { ChevronRight, Layers, Moon, ShieldCheck, Smartphone } from "lucide-react";
+import { ChevronRight, ShieldCheck, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { InstallCard } from "@/features/hoondok/install/components/install-card";
 import { inAppBrowser } from "@/features/hoondok/install/platform";
 import { useInstallCard } from "@/features/hoondok/install/use-install-card";
-import { ReadNotificationCard, SOON } from "@/features/hoondok/notifications/components/read-notification-card";
+import { ReadNotificationCard } from "@/features/hoondok/notifications/components/read-notification-card";
 import { usePushNotifications } from "@/features/hoondok/notifications/use-push-notifications";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useDeleteMe } from "@/features/identity/use-delete-me";
@@ -19,8 +19,7 @@ import { LoginMethodsCard } from "./login-methods-card";
 
 // SCR-PWA-015 관리 — 헤더 사람 아이콘이 여는 계정·설정 화면. 위에서부터 주요 카드(기록 요약) · 알림 · 화면 · 계정 · 안내.
 // 로그아웃은 나의 정원에서 이 화면 "계정" 묶음으로 옮겼다 — 정원은 기록을 보는 곳, 관리는 계정·기기를 다루는 곳이다.
-// 실제로 켜고 끄는 알림은 "훈독하기" 한 종류뿐이다 — 기도·가정예배·공지는 보낼 내용이 없어 "준비 중" 한 줄로 접는다.
-// 조용한 시간도 "준비 중" 이고 알림함은 없다 — 누를 수 있는 줄(›)로 그리지 않는다.
+// 알림은 실제로 켜고 끄는 "훈독하기" 한 종류만 둔다 — 아직 없는 알림·조용한 시간을 "준비 중" 줄로 미리 보이지 않는다.
 
 const subscribeNever = () => () => {};
 const isInAppSnapshot = () => inAppBrowser() !== null;
@@ -90,27 +89,6 @@ export function SettingsScreen({ todayWeekday }: { todayWeekday: number }) {
           </h2>
           <div className="ra-list">
             <ReadNotificationCard push={push} />
-            {/* 누를 수 없는 줄이라 caret 을 두지 않는다 (§3.3) */}
-            <div className="ra-row ra-row--muted">
-              <span className="ra-chip" aria-hidden="true">
-                <Layers size={20} />
-              </span>
-              <span className="ra-row__bd">
-                <b className="ra-row__t">그 밖의 알림</b>
-                <span className="ra-row__d">기도하기 · 가정예배 · 공지</span>
-              </span>
-              <span className="ra-soon">{SOON}</span>
-            </div>
-            <div className="ra-row ra-row--muted">
-              <span className="ra-chip" aria-hidden="true">
-                <Moon size={20} />
-              </span>
-              <span className="ra-row__bd">
-                <b className="ra-row__t">조용한 시간</b>
-                <span className="ra-row__d">오후 10시부터 오전 5시까지 알리지 않아요</span>
-              </span>
-              <span className="ra-soon">{SOON}</span>
-            </div>
           </div>
         </section>
 

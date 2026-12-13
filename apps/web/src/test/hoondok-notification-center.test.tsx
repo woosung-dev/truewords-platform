@@ -193,7 +193,7 @@ describe("알림센터", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "변경" })).toHaveAttribute("href", "/settings");
     expect(screen.queryByRole("button", { name: "훈독하기 알림 켜기" })).toBeNull();
-    expect(screen.getByText("지난 알림 목록은 준비 중이에요.")).toBeInTheDocument();
+    expect(screen.queryByText(/준비 중/)).toBeNull();
   });
 
   it("로그인 전에는 시작하기(돌아올 곳 /notifications)를 두고 알림 설정을 부르지 않는다", async () => {

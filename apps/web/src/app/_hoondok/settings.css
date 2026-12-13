@@ -846,9 +846,6 @@
     border-radius: var(--r-full);
     background: var(--surface-2);
   }
-  .ra-row--muted .ra-row__t {
-    color: var(--ink-2);
-  }
   /* 토글 행의 아래 보조 영역(시간 고르기) */
   .ra-sub {
     position: relative;
@@ -992,10 +989,11 @@
     font-size: 1rem;
     color: var(--ink-2);
   }
-  /* 숫자 3개: 상자 대신 세로 구분선으로 한 줄에 묶는다 */
+  /* 숫자: 상자 대신 가로선 사이에 둔다. 칸 수만큼 한 줄로 나누고 칸 사이는 세로 구분선이다 */
   .ra-nums {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     margin: 0;
     padding: 14px 0;
     border-top: 1px solid var(--line);
@@ -1028,9 +1026,6 @@
     letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
     margin-right: 1px;
-  }
-  .ra-num--now b {
-    color: var(--accent-strong);
   }
   .ra-week {
     display: flex;
@@ -1223,12 +1218,6 @@
   .nc-line__link:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
-  }
-  .nc-note {
-    margin: 4px 0 0;
-    font-size: var(--fs-sm);
-    line-height: 1.6;
-    color: var(--ink-3);
   }
   .nc-empty {
     display: flex;

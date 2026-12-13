@@ -50,16 +50,17 @@ test("설정: 알림 준비 중 · 설치 안내 상시 · 내 데이터 삭제 
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "알림", exact: true })).toBeVisible();
 
-  // 로컬 backend 에는 VAPID 가 없다 — 훈독하기도 비활성이고, 나머지 알림은 토글 없이 '그 밖의 알림' 한 줄이다
+  // 로컬 backend 에는 VAPID 가 없다 — 훈독하기도 비활성이고, 다른 알림 줄은 없다
   const toggle = page.getByRole("button", { name: "훈독하기 알림" });
   await expect(toggle).toBeDisabled();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   for (const label of ["기도하기 알림", "가정예배 알림", "공지 알림"]) {
     await expect(page.getByRole("button", { name: label })).toHaveCount(0);
   }
-  await expect(page.getByText("기도하기 · 가정예배 · 공지")).toBeVisible();
-  // 훈독하기 · 그 밖의 알림 · 조용한 시간. 탭 내비의 준비 중 탭은 세지 않도록 본문(main) 안만 센다
-  await expect(page.locator("main").getByText("준비 중")).toHaveCount(3);
+  await expect(page.getByText("기도하기 · 가정예배 · 공지")).toHaveCount(0);
+  await expect(page.getByText("조용한 시간")).toHaveCount(0);
+  // 훈독하기 한 줄뿐. 탭 내비의 준비 중 탭은 세지 않도록 본문(main) 안만 센다
+  await expect(page.locator("main").getByText("준비 중")).toHaveCount(1);
   await expect(page.locator("main").getByText("4종")).toHaveCount(0);
   await expect(page.locator("main").getByText("알림함")).toHaveCount(0);
 
@@ -177,12 +178,12 @@ test("설정: 훈독 시간 — 06:00 은 직접 정하기 · 칸을 고르면 P
   await expect(page.getByLabel("훈독하기 알림 시간")).toHaveValue("06:00");
   const summary = page.getByRole("status").filter({ hasText: "에 알려드려요" });
   await expect(summary).toContainText("매일 오전 6:00에 알려드려요");
-  // ⑤ 켤 수 있어도 그 밖의 알림 · 조용한 시간은 '준비 중', 알림함·'4종'·'아침 훈독' 문구는 없다
-  await expect(page.locator("main").getByText("준비 중")).toHaveCount(2);
+  // ⑤ 켤 수 있으면 '준비 중' 줄이 없다. 알림함·'4종'·'아침 훈독'·조용한 시간 문구도 없다
+  await expect(page.locator("main").getByText("준비 중")).toHaveCount(0);
   await expect(page.locator("main").getByText("알림함")).toHaveCount(0);
   await expect(page.locator("main").getByText("4종")).toHaveCount(0);
   await expect(page.locator("main").getByText(/아침 훈독/)).toHaveCount(0);
-  await expect(page.locator(".ra-row", { hasText: "조용한 시간" }).locator("a, button")).toHaveCount(0);
+  await expect(page.locator("main").getByText("조용한 시간")).toHaveCount(0);
 
   // ② 새벽 5:30 → PUT 한 번, '저장했어요'(status) · 요약 문장, 새로고침해도 그대로
   puts.length = 0;

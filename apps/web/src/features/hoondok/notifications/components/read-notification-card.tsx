@@ -14,7 +14,7 @@ import { PUSH_MESSAGES, type usePushNotifications } from "../use-push-notificati
 export type PushState = ReturnType<typeof usePushNotifications>;
 
 const SETTINGS_PATH = "/settings";
-export const SOON = "준비 중";
+const SOON = "준비 중";
 export const READ_TITLE = "훈독하기";
 export const READ_DESCRIPTION = "정한 시간에 하루 한 번 알려드려요";
 export const READ_TIME_QUESTION = "언제 알려 드릴까요?";
