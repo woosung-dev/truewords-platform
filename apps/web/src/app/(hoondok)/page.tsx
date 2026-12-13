@@ -7,7 +7,7 @@ import { loadToday } from "@/features/hoondok/api";
 import { loadTodayCard } from "@/features/hoondok/cards/api";
 import { HomeBoardFallback } from "@/features/hoondok/cards/components/home-board";
 import { cardDayLabel } from "@/features/hoondok/cards/format";
-import { HomeMissions, HomeTogether } from "@/features/hoondok/components/home-missions";
+import { HomeMissions } from "@/features/hoondok/components/home-missions";
 import { HomeGreeting, HomeWeek } from "@/features/hoondok/components/home-sky";
 import { isHoondokCardsEnabled, isHoondokJeongseongThemeEnabled } from "@/features/hoondok/flag";
 import { JeongseongCard } from "@/features/hoondok/jeongseong/components/jeongseong-card";
@@ -54,7 +54,6 @@ export default async function HoondokHomePage() {
               {/* 넓은 화면에서는 왼쪽 칸(오늘의 훈독 아래)에 이어 붙는다 — 오른쪽 판이 길어 생기는 빈칸을 메운다 */}
               <div className="home__slices jt-side">
                 <ThemeJeongseongRow />
-                <HomeTogether today={today} />
               </div>
             </div>
 
@@ -91,8 +90,6 @@ export default async function HoondokHomePage() {
 
           <div className="home__slices">
             <JeongseongCard />
-            {/* 함께 읽는 사람들 — 익명 숫자 카드 1장 (PLAN-HD-009) */}
-            <HomeTogether today={today} />
           </div>
 
           <p className="notice">독립 운영 베타</p>

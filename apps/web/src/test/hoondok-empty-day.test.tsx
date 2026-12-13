@@ -18,14 +18,13 @@ vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { summary: vi.f
 vi.mock("@/features/hoondok/jeongseong-api", () => ({ jeongseongAPI: { today: vi.fn() } }));
 vi.mock("@/features/hoondok/together/api", () => ({ togetherAPI: { today: vi.fn() } }));
 
-import { HomeMissions, HomeTogether } from "@/features/hoondok/components/home-missions";
+import { HomeMissions } from "@/features/hoondok/components/home-missions";
 import { HomeWeek } from "@/features/hoondok/components/home-sky";
 import { EffectiveReading } from "@/features/hoondok/jeongseong/components/effective-reading";
 import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import { missionsAPI } from "@/features/hoondok/missions-api";
-import { writePending } from "@/features/hoondok/pending";
 import { formatKstDate, type TodayResponse } from "@/features/hoondok/today";
 import { togetherAPI } from "@/features/hoondok/together/api";
 import { identityAPI } from "@/features/identity/api";
@@ -186,49 +185,6 @@ describe("홈 · 편성 없는 날", () => {
     const view = show(<HomeMissions today={AVAILABLE} />);
     await waitFor(() => expect(missionOrder(view.container)).toEqual(PRACTICE));
     expect(screen.queryByRole("link", { name: "서고에서 고르기" })).toBeNull();
-  });
-});
-
-describe("홈 · 함께 읽는 사람들", () => {
-  it("편성 없는 날에는 익명 카드를 그리지 않고 숫자도 부르지 않는다", async () => {
-    const view = show(<HomeTogether today={EMPTY} />);
-    await waitFor(() => expect(identityAPI.me).toHaveBeenCalled());
-    await waitFor(() => expect(view.container).toBeEmptyDOMElement());
-    expect(togetherAPI.today).not.toHaveBeenCalled();
-  });
-
-  it("편성 있는 날에는 그대로 보인다", async () => {
-    show(<HomeTogether today={AVAILABLE} />);
-    expect(await screen.findByRole("heading", { name: "함께 읽는 사람들" })).toBeInTheDocument();
-  });
-
-  it("비로그인 · 읽기 전이면 읽으러 가는 버튼이 있다", async () => {
-    show(<HomeTogether today={AVAILABLE} />);
-    expect(await screen.findByRole("link", { name: "오늘 말씀 읽으러 가기" })).toHaveAttribute("href", "/read");
-    expect(screen.getByText("오늘도 식구들이 훈독하고 있어요")).toBeInTheDocument();
-  });
-
-  it("로그인 · 오늘 기록이 있으면 함께했다는 확인만 보인다", async () => {
-    vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
-    vi.mocked(missionsAPI.summary).mockResolvedValue({
-      today: { read: true, pray: false, study: false },
-      week: [],
-      streak_days: 12,
-      best_streak_days: 12,
-      total_days: 12,
-    });
-    vi.mocked(togetherAPI.today).mockResolvedValue({ date: DATE, count: 24, is_shown: true, threshold: 10 });
-    show(<HomeTogether today={AVAILABLE} />);
-    expect(await screen.findByText("오늘 24명이 함께 훈독했어요")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "오늘 말씀 읽으러 가기" })).toBeNull();
-  });
-
-  it("비로그인 · 이 기기에서만 완료면 숫자를 본인과 엮지 않는다", async () => {
-    writePending("read");
-    vi.mocked(togetherAPI.today).mockResolvedValue({ date: DATE, count: 24, is_shown: true, threshold: 10 });
-    show(<HomeTogether today={AVAILABLE} />);
-    expect(await screen.findByText("오늘 식구들과 함께 훈독했어요")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "오늘 말씀 읽으러 가기" })).toBeNull();
   });
 });
 
