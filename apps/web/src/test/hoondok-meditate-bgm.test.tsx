@@ -16,7 +16,7 @@ import { parseBgmPrefs } from "@/features/hoondok/meditate/bgm/prefs";
 import { MeditateFlow } from "@/features/hoondok/meditate/components/meditate-flow";
 import { formatKstDate } from "@/features/hoondok/today";
 
-// 네 단계 훈독 배경음 (API-HD-083). 표지의 배경음 줄 · 설정 시트 · 단계에서만 재생 · 이 기기 설정.
+// 네 단계 훈독 배경음 (API-HD-083). 표지의 배경음 줄 · 머리의 음악 버튼 · 설정 시트 · 한 번 틀면 시트를 닫아도 이어짐 · 이 기기 설정.
 const CONTENT: AiDailyToday = {
   id: "c1",
   open_date: "2026-12-02",
@@ -111,7 +111,7 @@ describe("배경음", () => {
   it("표지에서는 조용하고, 시작하면 첫 곡을 반복으로 튼다", async () => {
     respond(TRACKS);
     render(wrap(<MeditateFlow serverSlot="day" />));
-    expect(await screen.findByRole("button", { name: /고요한 강가/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "고요한 강가" })).toBeInTheDocument();
     expect(play).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /네 단계로 시작/ }));
     await waitFor(() => expect(play).toHaveBeenCalled());
@@ -122,7 +122,7 @@ describe("배경음", () => {
   it("시트에서 곡을 고르면 바로 들려주고 이 기기에 저장한다 · 끄면 멈춘다", async () => {
     respond(TRACKS);
     render(wrap(<MeditateFlow serverSlot="day" />));
-    fireEvent.click(await screen.findByRole("button", { name: /고요한 강가/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "고요한 강가" }));
     expect(screen.getByRole("switch", { name: "훈독하는 동안 음악 틀기" })).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByRole("radio", { name: /평화의 들판/ }));
     await waitFor(() => expect(lastSrc()).toContain("/api/backend/a2"));
@@ -141,9 +141,55 @@ describe("배경음", () => {
     localStorage.setItem("hoondok:bgm", JSON.stringify({ isOn: false, trackId: null }));
     respond(TRACKS);
     render(wrap(<MeditateFlow serverSlot="day" />));
-    expect(await screen.findByRole("button", { name: /꺼짐/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "꺼짐" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /네 단계로 시작/ }));
     expect(await screen.findByRole("button", { name: /배경음 꺼짐/ })).toBeInTheDocument();
     expect(play).not.toHaveBeenCalled();
+  });
+
+  it("표지 시트에서 곡을 고르고 시트를 닫아도 소리가 이어진다 (닫으면 멈추던 문제)", async () => {
+    respond(TRACKS);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    // 머리 오른쪽 음악 버튼으로 연다
+    fireEvent.click(await screen.findByRole("button", { name: "배경음 켜짐: 고요한 강가 · 설정 열기" }));
+    fireEvent.click(screen.getByRole("radio", { name: /평화의 들판/ }));
+    await waitFor(() => expect(lastSrc()).toContain("/api/backend/a2"));
+    fireEvent.click(screen.getByRole("button", { name: "배경음 설정 닫기" }));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 700));
+    });
+    expect(pause).not.toHaveBeenCalled();
+
+    // 시작해도 같은 곡이 이어지고, 단계에서도 머리에 음악 버튼이 있다
+    fireEvent.click(screen.getByRole("button", { name: /네 단계로 시작/ }));
+    expect(await screen.findByRole("button", { name: "배경음 켜짐: 평화의 들판 · 설정 열기" })).toBeInTheDocument();
+    expect(pause).not.toHaveBeenCalled();
+  });
+
+  it("단계에서 나중에 이어하기로 닫으면 소리가 잦아든다", async () => {
+    respond(TRACKS);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: /네 단계로 시작/ }));
+    await waitFor(() => expect(play).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "닫고 나중에 이어하기" }));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 700));
+    });
+    expect(pause).toHaveBeenCalled();
+  });
+
+  it("iOS 처럼 음량을 바꿀 수 없는 기기에서도 끄면 바로 멈춘다", async () => {
+    // iOS Safari: volume 은 늘 1 이고 대입이 무시된다 — 페이드가 끝나지 않아 멈추지 못하던 문제
+    const volume = vi.spyOn(window.HTMLMediaElement.prototype, "volume", "get").mockReturnValue(1);
+    const setVolume = vi.spyOn(window.HTMLMediaElement.prototype, "volume", "set").mockImplementation(() => {});
+    respond(TRACKS);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: /네 단계로 시작/ }));
+    await waitFor(() => expect(play).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "배경음 켜짐: 고요한 강가 · 설정 열기" }));
+    fireEvent.click(screen.getByRole("switch", { name: "훈독하는 동안 음악 틀기" }));
+    await waitFor(() => expect(pause).toHaveBeenCalled());
+    volume.mockRestore();
+    setVolume.mockRestore();
   });
 });

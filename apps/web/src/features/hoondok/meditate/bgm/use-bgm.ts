@@ -1,8 +1,10 @@
 "use client";
 
 // 네 단계 훈독 배경음 — 곡 목록·이 기기 설정·반복 재생을 한 곳에서 다룬다.
-// <audio> 하나를 화면이 살아 있는 동안 쓰고 loop 로 계속 돈다. 소리는 isActive(단계 화면·설정 시트 미리듣기)일 때만 난다.
-// 브라우저는 사용자 동작 없이 소리를 막으므로 시작·이어하기 버튼 처리기에서 kick() 으로 먼저 틀어 둔다.
+// <audio> 하나를 /meditate 화면이 살아 있는 동안 쓰고 loop 로 계속 돈다.
+// 사용자가 한 번 틀면(시작·이어하기·곡 고르기·켜기) 표지·단계·설정 시트를 오가도 끊지 않고, 끄거나 훈독을 마치면(end) 멈춘다.
+// 브라우저는 사용자 동작 없이 소리를 막으므로 틀기는 늘 버튼 처리기 안에서 바로 부른다(kick·choose·setOn).
+// iOS Safari 는 volume 을 바꿀 수 없다 — 그때는 페이드 없이 바로 틀고 멈춘다(페이드가 끝나지 않아 멈추지 못하던 문제).
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BGM_TRACKS_KEY } from "../../query-keys";
@@ -10,7 +12,9 @@ import { type BgmTrackPublic, bgmAPI } from "./api";
 import { type BgmPrefs, parseBgmPrefs, readBgmRaw, subscribeBgmPrefs, writeBgmPrefs } from "./prefs";
 
 const VOLUME = 0.55;
-const FADE_MS = 600;
+// 켤 때는 천천히(공공장소에서 갑자기 크게 나지 않게), 끌 때는 빨리
+const FADE_IN_MS = 2000;
+const FADE_OUT_MS = 600;
 
 export type Bgm = {
   tracks: BgmTrackPublic[];
@@ -24,9 +28,11 @@ export type Bgm = {
   choose: (trackId: string) => void;
   /** 사용자 동작 처리기 안에서 부른다 — 켜져 있으면 바로 튼다 */
   kick: () => void;
+  /** 훈독을 마치거나 나중에 이어하기로 닫을 때 — 소리를 잦아들게 하고 다시 틀 때까지 멈춘다 */
+  end: () => void;
 };
 
-export function useBgm(isActive: boolean): Bgm {
+export function useBgm(): Bgm {
   const query = useQuery({ queryKey: BGM_TRACKS_KEY, queryFn: bgmAPI.tracks, staleTime: 5 * 60_000, retry: 1 });
   const tracks = useMemo(() => query.data ?? [], [query.data]);
   const raw = useSyncExternalStore(subscribeBgmPrefs, readBgmRaw, () => null);
@@ -36,6 +42,9 @@ export function useBgm(isActive: boolean): Bgm {
   const fadeRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
+  // 이번 화면에서 사용자가 소리를 틀었는가 — 켬 설정(prefs.isOn)과 별개로, 틀기 전에는 소리를 내지 않는다
+  const [isWanted, setIsWanted] = useState(false);
+  const canFadeRef = useRef(true);
 
   const audio = useCallback((): HTMLAudioElement | null => {
     if (typeof Audio === "undefined") return null;
@@ -44,6 +53,8 @@ export function useBgm(isActive: boolean): Bgm {
       el.loop = true;
       el.preload = "none";
       el.volume = 0;
+      // 바꾼 값이 남지 않으면(iOS) 페이드를 쓰지 않는다
+      canFadeRef.current = el.volume === 0;
       el.addEventListener("playing", () => setIsPlaying(true));
       el.addEventListener("pause", () => setIsPlaying(false));
       audioRef.current = el;
@@ -51,9 +62,13 @@ export function useBgm(isActive: boolean): Bgm {
     return audioRef.current;
   }, []);
 
-  const fadeTo = useCallback((el: HTMLAudioElement, target: number, then?: () => void) => {
+  const fadeTo = useCallback((el: HTMLAudioElement, target: number, ms: number, then?: () => void) => {
     clearInterval(fadeRef.current);
-    const step = (target - el.volume) / (FADE_MS / 50);
+    if (!canFadeRef.current) {
+      then?.();
+      return;
+    }
+    const step = (target - el.volume) / (ms / 50);
     if (step === 0) {
       then?.();
       return;
@@ -77,7 +92,7 @@ export function useBgm(isActive: boolean): Bgm {
       if (el.src !== absolute) el.src = absolute;
       const started = el.play();
       setIsBlocked(false);
-      fadeTo(el, VOLUME);
+      fadeTo(el, VOLUME, FADE_IN_MS);
       started?.catch((error: unknown) => {
         // NotAllowedError(자동 재생 막힘)만 따로 알린다. 곡을 바꾸느라 끊긴 AbortError 는 무시한다
         if (error instanceof DOMException && error.name === "NotAllowedError") setIsBlocked(true);
@@ -89,10 +104,10 @@ export function useBgm(isActive: boolean): Bgm {
   const pause = useCallback(() => {
     const el = audioRef.current;
     if (!el) return;
-    fadeTo(el, 0, () => el.pause());
+    fadeTo(el, 0, FADE_OUT_MS, () => el.pause());
   }, [fadeTo]);
 
-  const shouldPlay = isActive && prefs.isOn && track !== null;
+  const shouldPlay = isWanted && prefs.isOn && track !== null;
   useEffect(() => {
     if (shouldPlay && track) play(track.audio_url);
     else pause();
@@ -121,15 +136,19 @@ export function useBgm(isActive: boolean): Bgm {
     isBlocked,
     setOn: (isOn) => {
       writeBgmPrefs({ ...prefs, isOn });
+      setIsWanted(isOn);
       if (isOn && track) play(track.audio_url);
     },
     choose: (trackId) => {
       writeBgmPrefs({ isOn: true, trackId });
+      setIsWanted(true);
       const next = tracks.find((t) => t.id === trackId);
       if (next) play(next.audio_url);
     },
     kick: () => {
+      setIsWanted(true);
       if (prefs.isOn && track) play(track.audio_url);
     },
+    end: () => setIsWanted(false),
   };
 }

@@ -1275,13 +1275,41 @@
   .md-bgm-chip:hover {
     background: var(--line);
   }
-  .md-bgm-btn[data-playing] svg {
+  /* 화면 머리 오른쪽 음악 버튼 — 켜짐/꺼짐 아이콘 + 아래 화살표(누르면 설정 시트) */
+  .md-bgm-pill {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    min-width: 64px;
+    height: 44px;
+    margin-left: 6px;
+    padding: 0 10px 0 14px;
+    border-radius: var(--r-full);
+    border: 1px solid color-mix(in srgb, var(--on-sky) 40%, transparent);
+    background: color-mix(in srgb, var(--on-sky) 14%, transparent);
+    color: var(--on-sky);
+  }
+  .md-bgm-pill:not([data-on]) {
+    opacity: 0.85;
+  }
+  .md-bgm-pill:hover {
+    background: color-mix(in srgb, var(--on-sky) 24%, transparent);
+  }
+  .md-bgm-pill[data-playing] svg:first-child {
     animation: md-bgm-pulse 2.4s ease-in-out infinite;
   }
   @media (prefers-reduced-motion: reduce) {
-    .md-bgm-btn[data-playing] svg {
+    .md-bgm-pill[data-playing] svg:first-child {
       animation: none;
     }
+  }
+  /* 표지·마침 하늘 머리의 오른쪽 위 자리(왼쪽 위 닫기와 같은 높이) */
+  .md-skyact {
+    position: absolute;
+    top: 10px;
+    right: 8px;
+    z-index: 3;
   }
   .md-bgm {
     padding-bottom: 8px;
@@ -1394,6 +1422,10 @@
     .md-skyx {
       top: 14px;
       left: max(8px, calc(50% - var(--measure-read) / 2 + 6px));
+    }
+    .md-skyact {
+      top: 16px;
+      right: max(8px, calc(50% - var(--measure-read) / 2 + 6px));
     }
     .pagesky--md .pagesky__s {
       max-width: calc(100% - 140px);

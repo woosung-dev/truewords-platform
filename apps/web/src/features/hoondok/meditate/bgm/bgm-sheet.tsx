@@ -1,6 +1,7 @@
 "use client";
 
 // 배경음 설정 시트 — 켜고 끄기와 곡 고르기. 곡을 누르면 바로 들어 볼 수 있다(시트가 열린 동안 미리듣기).
+import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
 import { MusicNotesIcon } from "@phosphor-icons/react/dist/ssr/MusicNotes";
 import { SpeakerSlashIcon } from "@phosphor-icons/react/dist/ssr/SpeakerSlash";
@@ -82,24 +83,23 @@ export function BgmRow({ bgm, onOpen }: { bgm: Bgm; onOpen: () => void }) {
   );
 }
 
-/** 단계 화면 머리의 음악 버튼 */
+/** 화면 머리 오른쪽의 음악 버튼(표지·단계·마침). 켜짐/꺼짐이 아이콘으로 보이고, 누르면 배경음 설정 시트가 올라온다 */
 export function BgmButton({ bgm, onOpen }: { bgm: Bgm; onOpen: () => void }) {
   if (bgm.tracks.length === 0) return null;
-  const label = bgm.prefs.isOn && bgm.track ? `배경음: ${bgm.track.title}` : "배경음 꺼짐";
+  const isOn = bgm.prefs.isOn;
+  const label = isOn && bgm.track ? `배경음 켜짐: ${bgm.track.title}` : "배경음 꺼짐";
   return (
     <button
       type="button"
-      className="md-ibtn md-bgm-btn"
+      className="md-bgm-pill"
       aria-label={`${label} · 설정 열기`}
       aria-haspopup="dialog"
+      data-on={isOn || undefined}
       data-playing={bgm.isPlaying || undefined}
       onClick={onOpen}
     >
-      {bgm.prefs.isOn ? (
-        <MusicNotesIcon size={22} aria-hidden="true" />
-      ) : (
-        <SpeakerSlashIcon size={22} aria-hidden="true" />
-      )}
+      {isOn ? <MusicNotesIcon size={22} aria-hidden="true" /> : <SpeakerSlashIcon size={22} aria-hidden="true" />}
+      <CaretDownIcon size={16} weight="bold" aria-hidden="true" />
     </button>
   );
 }
