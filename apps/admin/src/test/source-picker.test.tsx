@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { pickOption } from "./select-helpers";
 
 const fetchAPI = vi.fn();
 vi.mock("@/lib/api", async () => ({
@@ -79,8 +80,7 @@ async function openWithBookA(onApply = vi.fn()) {
   handler = defaultHandler;
   render(wrapPicker(<SourcePicker onApply={onApply} />));
   fireEvent.click(screen.getByText("말씀 선택·변경"));
-  await screen.findByRole("option", { name: "말씀 B" });
-  fireEvent.change(screen.getByLabelText("말씀 책"), { target: { value: "book-a" } });
+  await pickOption(screen.getByLabelText("말씀 책"), "book-a");
   await screen.findByText("A의 구간");
   return onApply;
 }
@@ -93,7 +93,7 @@ describe("SourcePicker", () => {
       return defaultHandler(url);
     };
 
-    fireEvent.change(screen.getByLabelText("말씀 책"), { target: { value: "book-b" } });
+    await pickOption(screen.getByLabelText("말씀 책"), "book-b");
 
     await screen.findByRole("alert");
     expect(screen.queryByText("A의 구간")).toBeNull();

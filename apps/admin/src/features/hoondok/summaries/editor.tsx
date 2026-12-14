@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { EditorContent, EditorContext, useEditor, useEditorState, type JSONContent } from "@tiptap/react";
 import Image from "next/image";
@@ -530,21 +531,21 @@ export function SummaryEditor({
                   </label>
                   <label className="summary-field">
                     표시 폭
-                    <select aria-label="표시 폭" value={width} onChange={(e) => setWidth(Number(e.target.value))}>
+                    <NativeSelect aria-label="표시 폭" value={width} onChange={(e) => setWidth(Number(e.target.value))}>
                       {[25, 50, 75, 100].map((n) => (
                         <option key={n} value={n}>
                           {n}%
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                   </label>
                   <label className="summary-field">
                     이미지 정렬
-                    <select aria-label="이미지 정렬" value={align} onChange={(e) => setAlign(e.target.value)}>
+                    <NativeSelect aria-label="이미지 정렬" value={align} onChange={(e) => setAlign(e.target.value)}>
                       <option value="left">왼쪽</option>
                       <option value="center">가운데</option>
                       <option value="right">오른쪽</option>
-                    </select>
+                    </NativeSelect>
                   </label>
                 </div>
               ) : (

@@ -174,7 +174,7 @@ describe("WeightedSourceEditor 접근성", () => {
   it("이름으로 소스를 선택하고 비중을 조정할 수 있다", () => {
     const onChange = vi.fn();
     render(<WeightedSourceEditor sources={[{ source: "A", weight: 1, score_threshold: 0.1 }]} onChange={onChange} />);
-    expect(screen.getByRole("combobox", { name: "1번째 검색 소스" })).toHaveValue("A");
+    expect(screen.getByRole("combobox", { name: "1번째 검색 소스" })).toHaveAttribute("data-value", "A");
     fireEvent.change(screen.getByRole("spinbutton", { name: "말씀선집 비중" }), { target: { value: "2" } });
     expect(onChange).toHaveBeenCalledWith([{ source: "A", weight: 2, score_threshold: 0.1 }]);
     expect(screen.getByRole("spinbutton", { name: "말씀선집 점수 임계값" })).toHaveValue(0.1);
