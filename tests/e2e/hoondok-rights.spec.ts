@@ -58,6 +58,14 @@ test.describe("훈독 권리 원장", () => {
     await expect(dialog.getByText(/권이 전부 바뀝니다/)).toBeVisible();
     await expect(dialog.getByLabel("승인 상태")).toHaveAttribute("data-value", "allowed");
     await expect(dialog.getByLabel("공식성 등급")).toHaveAttribute("data-value", "keep");
+    // 기본 select 대신 DOM 안에 그리는 드롭다운이라 실제 클릭으로 목록이 뜨고 고를 수 있어야 한다.
+    await dialog.getByLabel("공식성 등급").click();
+    const grades = page.getByRole("listbox", { name: "공식성 등급" });
+    await expect(grades).toBeVisible();
+    await grades.locator("[role=option][data-value=O1]").click();
+    await expect(grades).toBeHidden();
+    await expect(dialog.getByLabel("공식성 등급")).toHaveAttribute("data-value", "O1");
+    await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "취소" }).click();
     await expect(dialog).toBeHidden();
   });
