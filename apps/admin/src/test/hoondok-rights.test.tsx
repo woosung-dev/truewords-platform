@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RightsPage from "@/app/(dashboard)/hoondok/rights/page";
 import { rightsAPI } from "@/features/hoondok/rights-api";
+import { pickOption } from "./select-helpers";
 
 vi.mock("@/features/hoondok/rights-api", () => ({
   rightsAPI: { list: vi.fn(), create: vi.fn(), update: vi.fn(), seriesSummary: vi.fn(), bulk: vi.fn() },
@@ -74,7 +75,7 @@ describe("권리 원장", () => {
     vi.mocked(rightsAPI.update).mockResolvedValue({ ...record, status: "withdrawn" });
     show();
     fireEvent.click(await screen.findByRole("button", { name: "권리 말씀 수정" }));
-    fireEvent.change(screen.getByLabelText("승인 상태"), { target: { value: "withdrawn" } });
+    await pickOption(screen.getByLabelText("승인 상태"), "withdrawn");
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
     await waitFor(() =>
       expect(rightsAPI.update).toHaveBeenCalledWith(

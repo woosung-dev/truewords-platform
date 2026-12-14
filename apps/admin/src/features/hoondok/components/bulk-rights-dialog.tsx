@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { ApiError } from "@/lib/api";
 import { GRADE_LABEL, STATUS_LABEL } from "../labels";
 import { rightsAPI } from "../rights-api";
@@ -90,9 +91,9 @@ export default function BulkRightsDialog({ target, onOpenChange, onDone }: Props
           <fieldset disabled={mutation.isPending} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="bulk-status">승인 상태</Label>
-              <select
+              <NativeSelect
                 id="bulk-status"
-                className="h-10 w-full rounded-md border bg-background px-3"
+                className="h-10 bg-background"
                 value={status}
                 onChange={(event) => setStatus(event.target.value as Status)}
               >
@@ -101,7 +102,7 @@ export default function BulkRightsDialog({ target, onOpenChange, onDone }: Props
                     {label}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <fieldset className="flex flex-wrap gap-4">
               <legend className="mb-2 text-sm font-medium">기능별 허용 범위</legend>
@@ -118,9 +119,9 @@ export default function BulkRightsDialog({ target, onOpenChange, onDone }: Props
             </fieldset>
             <div className="space-y-2">
               <Label htmlFor="bulk-grade">공식성 등급</Label>
-              <select
+              <NativeSelect
                 id="bulk-grade"
-                className="h-10 w-full rounded-md border bg-background px-3"
+                className="h-10 bg-background"
                 value={grade}
                 onChange={(event) => setGrade(event.target.value)}
               >
@@ -130,7 +131,7 @@ export default function BulkRightsDialog({ target, onOpenChange, onDone }: Props
                     {GRADE_LABEL[value]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           </fieldset>
           <div className="flex justify-end gap-2">

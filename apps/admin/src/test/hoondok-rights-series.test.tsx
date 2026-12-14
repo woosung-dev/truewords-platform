@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import RightsPage from "@/app/(dashboard)/hoondok/rights/page";
 import { rightsAPI } from "@/features/hoondok/rights-api";
 import { ApiError } from "@/lib/api";
+import { pickOption } from "./select-helpers";
 
 vi.mock("@/features/hoondok/rights-api", () => ({
   rightsAPI: { list: vi.fn(), create: vi.fn(), update: vi.fn(), seriesSummary: vi.fn(), bulk: vi.fn() },
@@ -86,11 +87,11 @@ describe("일괄 변경 다이얼로그", () => {
   it("기본값은 허용 · 검색 스니펫 · 원문 전재 · 등급 변경하지 않음이다", async () => {
     show();
     const dialog = within(await openBulkDialog());
-    expect(dialog.getByLabelText("승인 상태")).toHaveValue("allowed");
+    expect(dialog.getByLabelText("승인 상태")).toHaveAttribute("data-value", "allowed");
     expect(dialog.getByLabelText("검색 스니펫")).toBeChecked();
     expect(dialog.getByLabelText("원문 전재")).toBeChecked();
     expect(dialog.getByLabelText("정성 말씀")).not.toBeChecked();
-    expect(dialog.getByLabelText("공식성 등급")).toHaveValue("keep");
+    expect(dialog.getByLabelText("공식성 등급")).toHaveAttribute("data-value", "keep");
     expect(dialog.getByText("이 시리즈의 615권이 전부 바뀝니다.")).toBeInTheDocument();
   });
 
@@ -118,7 +119,7 @@ describe("일괄 변경 다이얼로그", () => {
     vi.mocked(rightsAPI.bulk).mockResolvedValue({ book_series: "father_anthology", updated: 3 });
     show();
     const dialog = within(await openBulkDialog());
-    fireEvent.change(dialog.getByLabelText("공식성 등급"), { target: { value: "O1" } });
+    await pickOption(dialog.getByLabelText("공식성 등급"), "O1");
     fireEvent.click(dialog.getByRole("button", { name: "일괄 변경" }));
     await waitFor(() =>
       expect(rightsAPI.bulk).toHaveBeenCalledWith(expect.objectContaining({ authority_grade: "O1" })),
@@ -149,7 +150,7 @@ describe("총서 필터", () => {
     show();
     expect(await screen.findByRole("heading", { name: "말씀선집 355권" })).toBeInTheDocument();
     expect(screen.getByText(/1234청크/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("총서 필터"), { target: { value: "cheonseong_gyeong" } });
+    await pickOption(screen.getByLabelText("총서 필터"), "cheonseong_gyeong");
     const list = within(screen.getByRole("list"));
     await waitFor(() => expect(list.queryByRole("heading", { name: "말씀선집 355권" })).not.toBeInTheDocument());
     expect(list.getByRole("heading", { name: "천성경" })).toBeInTheDocument();

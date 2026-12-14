@@ -6,6 +6,7 @@ import { type SummaryAdminResponse, summariesAPI } from "@/features/hoondok/summ
 import { SummaryList } from "@/features/hoondok/summaries/summary-list";
 import { SummaryForm } from "@/features/hoondok/summaries/workspace";
 import { ApiError } from "@/lib/api";
+import { pickOption } from "./select-helpers";
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
@@ -488,11 +489,11 @@ it("발행 관리 목록은 편·장·절 트리와 상태 거르기, 콘텐츠 
   expect(screen.getByRole("heading", { name: "제2편 참부모" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /2절 근원이요 본체이신 하나님/ }));
   expect(screen.getByRole("status")).toHaveTextContent("콘텐츠 없음");
-  fireEvent.change(screen.getByLabelText("상태"), { target: { value: "published" } });
+  await pickOption(screen.getByLabelText("상태"), "published");
   expect(screen.queryByText(/근원이요 본체이신 하나님/)).not.toBeInTheDocument();
   expect(screen.getByText("1절 표시")).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("상태"), { target: { value: "" } });
-  fireEvent.change(screen.getByLabelText("편"), { target: { value: "2" } });
+  await pickOption(screen.getByLabelText("상태"), "");
+  await pickOption(screen.getByLabelText("편"), "2");
   expect(screen.queryByText(/하나님의 실존/)).not.toBeInTheDocument();
   expect(screen.getByText(/참부모의 의미/)).toBeInTheDocument();
   expect(summariesAPI.toc).toHaveBeenCalledWith("cheonseong");

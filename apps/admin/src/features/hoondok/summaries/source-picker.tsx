@@ -1,5 +1,7 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
+import { bookLabel } from "./book-label";
 import { useRef, useState, type Ref } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog } from "@base-ui/react/dialog";
@@ -211,12 +213,11 @@ export function SourcePicker({
           <Dialog.Close render={<Button type="button" variant="ghost" />}>닫기</Dialog.Close>
         </header>
         <div className="flex flex-wrap items-center gap-2 border-b px-5 py-3">
-          <label className="text-sm">
-            말씀 책{" "}
-            <select
+          <label className="flex w-[min(32rem,70vw)] items-center gap-2 text-sm whitespace-nowrap">
+            말씀 책
+            <NativeSelect
               disabled={lockBook || busy}
               aria-label="말씀 책"
-              className="ml-2 max-w-[60vw] rounded border bg-background p-2"
               value={book}
               onChange={(e) => {
                 const id = e.target.value;
@@ -226,10 +227,10 @@ export function SourcePicker({
               <option value="">책을 선택하세요</option>
               {books.data?.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.title}
+                  {bookLabel(b.title, b.volume)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <Button
             type="button"

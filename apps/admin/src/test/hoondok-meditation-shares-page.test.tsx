@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import HoondokMeditationSharesPage from "@/app/(dashboard)/hoondok/meditate-shares/page";
 import { type MeditationShareAdminItem, meditationShareAPI } from "@/features/hoondok/meditation-share-api";
+import { pickOption } from "./select-helpers";
 
 vi.mock("@/features/hoondok/meditation-share-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/hoondok/meditation-share-api")>();
@@ -46,7 +47,7 @@ describe("훈독 나눔 관리", () => {
     vi.mocked(meditationShareAPI.list).mockResolvedValue({ items: [], total: 0 });
     render(wrap(<HoondokMeditationSharesPage />));
     expect(await screen.findByText(/조건에 맞는 나눔이 없어요/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("상태"), { target: { value: "hidden" } });
+    await pickOption(screen.getByLabelText("상태"), "hidden");
     await waitFor(() =>
       expect(meditationShareAPI.list).toHaveBeenLastCalledWith({ date: "", status: "hidden", page: 1 }),
     );

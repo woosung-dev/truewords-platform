@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
+import { NativeSelect } from "@/components/ui/native-select";
 import { getCategoryColors } from "@/features/data-source/category-colors";
 import VolumeTransfer from "@/features/data-source/components/volume-transfer";
 import {
@@ -170,11 +171,11 @@ export default function VolumeTransferSheet({
         {!categoryKey && (
           <div className="px-6 pt-4 shrink-0">
             <label className="text-sm font-medium text-muted-foreground mb-1.5 block">분류할 카테고리 선택</label>
-            <select
+            <NativeSelect
               aria-label="분류할 카테고리"
               value={selectedCategoryForUncategorized}
               onChange={(e) => setSelectedCategoryForUncategorized(e.target.value)}
-              className="w-full max-w-xs text-sm border rounded-lg px-3 py-2 bg-background"
+              className="bg-background"
             >
               <option value="">카테고리를 선택하세요</option>
               {activeCategories.map((c) => (
@@ -182,7 +183,7 @@ export default function VolumeTransferSheet({
                   {c.name} ({c.key})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         )}
 
