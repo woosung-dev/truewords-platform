@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { clearLiveAsks } from "@/features/hoondok/ask/live";
+import { clearGuestStorage } from "@/features/hoondok/meditate/guest-draft";
 import { identityAPI } from "./api";
 import { clearHoondokStorage } from "./clear-hoondok-storage";
 import { CURRENT_USER_KEY } from "./use-current-user";
@@ -49,6 +50,8 @@ export function useLogout() {
       });
       // 받는 중인 AI 질문(메모리)은 계정 것이라 지우기 설정과 상관없이 버린다 — 같은 탭에 다음 계정이 로그인한다
       clearLiveAsks();
+      // 이 탭의 비로그인 임시본(sessionStorage hoondok:guest:*)도 버린다 — 다음 사람이 로그인하면 넘겨질 수 있다
+      clearGuestStorage();
       if (clearDevice) clearHoondokStorage();
     },
   });

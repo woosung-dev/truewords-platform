@@ -92,6 +92,8 @@ const pause = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  // 비로그인 진행은 탭 임시본(sessionStorage)에 남는다 — 테스트마다 비운다
+  sessionStorage.clear();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.spyOn(window.HTMLMediaElement.prototype, "play").mockImplementation(play);
   vi.spyOn(window.HTMLMediaElement.prototype, "pause").mockImplementation(pause);

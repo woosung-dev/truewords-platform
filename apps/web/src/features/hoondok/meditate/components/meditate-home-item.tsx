@@ -2,15 +2,18 @@
 
 // 홈 "오늘의 실천" 맨 위 네 단계 훈독 항목. 모양은 확정 시안(실천 카드 + 읽는 부엉이 + 네 칸 진행 막대)을 따른다.
 // 오늘 공개분이 있을 때만 그린다 — 공개분 없음(쉬는 날)·네트워크 오류·불러오는 중에는 아무것도 없다.
-// 진행은 이 기기 저장소에서 읽는다(서버 기록 없음).
+// 진행은 로그인이면 /meditate 와 같은 서버 기록 캐시에서, 비로그인이면 이 탭의 임시본(sessionStorage)에서 읽는다.
 import { FootprintsIcon } from "@phosphor-icons/react/dist/ssr/Footprints";
 import { useMemo, useSyncExternalStore } from "react";
 import { HoondokMascot, MissionCard } from "@/components/hoondok";
 import { isHoondokMascotEnabled } from "@/features/hoondok/flag";
 import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
-import { type Progress, parseProgress, readProgressRaw, STEP_NUMBERS, subscribeProgress } from "../progress";
+import { useCurrentUser } from "@/features/identity/use-current-user";
+import { isDraftFor, parseGuestDraft, readGuestDraftRaw, subscribeGuestDraft } from "../guest-draft";
+import { freshProgress, type Progress, STEP_NUMBERS } from "../progress";
 import { KNUM, rangeLabel, STEP_NAMES } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
+import { progressOf, useMeditateRecordQuery } from "../use-meditate-record";
 
 // 부엉이가 꺼진 빌드에서는 예전 발자국 아이콘을 둔다
 const FOOTPRINTS = <FootprintsIcon size={24} aria-hidden="true" />;
@@ -75,14 +78,16 @@ function Cta({ progress }: { progress: Progress }) {
 export function MeditateHomeItem() {
   const today = useAiDailyToday();
   const data = today.data;
-  const contentId = data?.id ?? null;
-  const openDate = data?.open_date ?? null;
-  const raw = useSyncExternalStore(
-    subscribeProgress,
-    () => (contentId && openDate ? readProgressRaw(contentId, openDate) : null),
-    () => null,
-  );
-  const progress = useMemo(() => parseProgress(raw), [raw]);
+  const { user } = useCurrentUser();
+  const record = useMeditateRecordQuery(user);
+  // 서버 스냅샷은 null 이라 서버 렌더와 첫 렌더가 같다
+  const draftRaw = useSyncExternalStore(subscribeGuestDraft, readGuestDraftRaw, () => null);
+  const progress = useMemo(() => {
+    if (!data) return freshProgress();
+    if (user) return progressOf(record.data?.record, data.id);
+    const draft = parseGuestDraft(draftRaw);
+    return isDraftFor(draft, data) ? draft.progress : freshProgress();
+  }, [data, draftRaw, record.data, user]);
   // 공개분이 없는 날은 홈에 아무것도 두지 않는다 — 아직 매일 편성되지 않아 쉬는 날 카드가 거의 매일 뜬다
   if (!data) return null;
   return (

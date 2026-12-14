@@ -6,3 +6,12 @@ export function safeLocalStorage(): Storage | null {
     return null;
   }
 }
+
+/** 브라우저 sessionStorage(탭을 닫으면 사라진다). 서버 렌더이거나 접근이 막혔으면 null. */
+export function safeSessionStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}

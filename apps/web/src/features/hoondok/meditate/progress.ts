@@ -1,14 +1,11 @@
-// 네 단계 훈독 진행·고른 답·적은 글은 이 기기 localStorage 에만 둔다(서버로 보내지 않는다).
-// 키가 "hoondok:" 로 시작해 로그아웃·기기 기록 지우기(clearHoondokStorage)가 함께 지운다.
-// 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다.
+// 네 단계 훈독 진행의 모양과 단계 규칙(순수 함수). 저장은 여기서 하지 않는다 —
+// 로그인하면 서버 기록이 원본이고(use-meditate-record.ts), 비로그인 진행은 화면 상태가 원본이며 탭 안 임시본만 둔다(guest-draft.ts).
+// parseProgress 는 저장본·서버 응답을 같은 규칙으로 정리한다. 서버는 넘치는 값을 422 로 거절하므로 보내기 전에도 이 규칙으로 정리한다(cleanProgress).
 
-import { safeLocalStorage as storage } from "@/lib/safe-storage";
 import { isMarkKey } from "./marks";
 
-const PREFIX = "hoondok:meditate:";
-// v2: 같은 글이 여러 날 나갈 수 있어 키에 공개 날짜를 넣었다(v1 기록은 버린다)
+// v2: 같은 글이 여러 날 나갈 수 있어 진행을 공개 날짜별로 둔다(v1 기록은 버린다)
 const VERSION = 2;
-const CHANGE_EVENT = "hoondok:meditate-change";
 
 /** 단계 번호 1 새김 · 2 발견 · 3 적용 · 4 기도 */
 export type Step = 1 | 2 | 3 | 4;
@@ -46,11 +43,6 @@ export function freshProgress(): Progress {
   };
 }
 
-/** 같은 글이라도 나간 날마다 진행을 따로 둔다 */
-export function progressKey(contentId: string, openDate: string): string {
-  return `${PREFIX}v${VERSION}:${openDate}:${contentId}`;
-}
-
 const isStep = (value: unknown): value is Step => value === 1 || value === 2 || value === 3 || value === 4;
 const steps = (value: unknown): Step[] =>
   Array.isArray(value) ? [...new Set(value.filter(isStep))].sort((a, b) => a - b) : [];
@@ -65,12 +57,15 @@ const marksOf = (value: unknown): string[] =>
 /** 저장된 원문을 검증한다. 깨졌거나 버전이 다르면 새로 시작한다. */
 export function parseProgress(raw: string | null): Progress {
   if (!raw) return freshProgress();
-  let data: unknown;
   try {
-    data = JSON.parse(raw);
+    return readProgress(JSON.parse(raw));
   } catch {
     return freshProgress();
   }
+}
+
+/** 이미 객체로 받은 값(서버 응답·임시본)을 같은 규칙으로 검증한다 */
+export function readProgress(data: unknown): Progress {
   if (typeof data !== "object" || data === null) return freshProgress();
   const record = data as Record<string, unknown>;
   if (record.v !== VERSION) return freshProgress();
@@ -96,53 +91,9 @@ export function parseProgress(raw: string | null): Progress {
   };
 }
 
-/** useSyncExternalStore 스냅샷용 원문. 읽기 실패는 null(시작 전) */
-export function readProgressRaw(contentId: string, openDate: string): string | null {
-  try {
-    return storage()?.getItem(progressKey(contentId, openDate)) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function notify(): void {
-  try {
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  } catch {
-    // SSR·구형 환경
-  }
-}
-
-/** 저장하고 다른 날 콘텐츠의 진행은 지운다. 실패해도 화면 상태는 그대로 두고 false 를 돌려준다. */
-export function writeProgress(contentId: string, openDate: string, progress: Progress): boolean {
-  const store = storage();
-  if (!store) return false;
-  let saved = false;
-  try {
-    const key = progressKey(contentId, openDate);
-    store.setItem(key, JSON.stringify(progress));
-    saved = true;
-    const stale: string[] = [];
-    for (let i = 0; i < store.length; i += 1) {
-      const name = store.key(i);
-      if (name && name.startsWith(PREFIX) && name !== key) stale.push(name);
-    }
-    for (const name of stale) store.removeItem(name);
-  } catch {
-    // 저장 실패(용량·차단)는 조용히 넘긴다. 적은 글을 로그로 보내지 않는다.
-  }
-  notify();
-  return saved;
-}
-
-export function subscribeProgress(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
+/** 보내기 전 정리 — 화면 상태를 저장본과 같은 규칙(글 500자·밑줄 50개·단계 중복 없음)으로 맞춘다 */
+export function cleanProgress(progress: Progress): Progress {
+  return readProgress(JSON.parse(JSON.stringify(progress)));
 }
 
 /** 고른 답이나 적은 글이 있으면 그 단계를 "한 것"으로 본다. 새김은 읽기만으로 한 것이다([가정]). */
