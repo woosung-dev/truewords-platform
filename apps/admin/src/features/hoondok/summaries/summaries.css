@@ -506,3 +506,19 @@
   font-size: 12px;
   line-height: 1.95;
 }
+
+/* 외부 AI 그림 프롬프트 — 카드 안에서 접어 둔다 */
+.summary-image-plan {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+}
+.summary-image-plan-text {
+  margin: 0.5rem 0;
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  border-radius: 0.375rem;
+  background: var(--muted);
+  padding: 0.5rem;
+  font-family: inherit;
+}

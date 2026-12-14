@@ -327,6 +327,16 @@ class SummaryGeneration(BaseModel):
     image_rounds: dict[str, int] = Field(default_factory=dict, max_length=10)
 
 
+class SummaryImagePlan(BaseModel):
+    """외부 AI 가 낸 그림 계획 — 그림 프롬프트와 미리 쓴 대체 텍스트·설명. 관리자 화면에서만 쓴다."""
+
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["concept", "scene"]
+    alt: str = Field(default="", max_length=500)
+    caption: str = Field(default="", max_length=1000)
+    prompt: str = Field(default="", max_length=3000)
+
+
 SummaryStatus = Literal["draft", "review", "published", "withdrawn"]
 
 
@@ -349,6 +359,8 @@ class SummaryInput(BaseModel):
     source: SummarySource = Field(default_factory=SummarySource)
     images: list[SummaryImage] = Field(default_factory=list, max_length=2)
     generation: SummaryGeneration = Field(default_factory=SummaryGeneration)
+    # 외부 AI 로 만든 요약의 그림 프롬프트(개념·장면). 공개 응답에는 담지 않는다.
+    image_plans: list[SummaryImagePlan] = Field(default_factory=list, max_length=2)
     _body = field_validator("body")(validate_document)
 
     @field_validator("images")
@@ -458,3 +470,75 @@ class SummaryEvidenceSource(BaseModel):
 
     paragraphs: list[str]
     exact: bool
+
+
+# --- 외부 AI 로 만들기(프롬프트 내보내기 → 결과 가져오기) ---
+
+SummaryWork = Literal["cheonseong", "pyeonghwa", "chambumo", "changjo"]
+
+
+class SummaryExternalPromptInput(BaseModel):
+    """목차 단위 slug 1~5개. 같은 경전이 아니어도 된다."""
+
+    slugs: list[str] = Field(min_length=1, max_length=5)
+
+
+class SummaryExternalUnit(BaseModel):
+    slug: str
+    work: SummaryWork
+    work_title: str
+    location_label: str
+    # 근거 번호 이름("말씀"·"문단")과 이 단위의 마지막 번호
+    paragraph_label: str
+    paragraph_count: int
+    # 원문 조판에서 빠진 번호(예: 참부모경 chambumo-09-03-03 의 7). 근거로 쓸 수 없다.
+    missing_numbers: list[int] = Field(default_factory=list)
+
+
+class SummaryExternalPrompt(BaseModel):
+    """외부 AI 에 붙여넣을 프롬프트(작성 규칙 + 단위별 원문 전문 + 출력 JSON 형식)."""
+
+    items: list[SummaryExternalUnit]
+    prompt: str
+
+
+class SummaryExternalCheckInput(BaseModel):
+    """외부 AI 답(JSON 객체 하나 또는 배열). 각 원소의 slug 로 단위를 찾는다."""
+
+    raw: str = Field(min_length=1, max_length=400000)
+    # 파일 업로드는 true — 내용 전체가 JSON 이고 정해진 키만 둔다
+    strict: bool = False
+
+
+class SummaryExternalImportInput(SummaryExternalCheckInput):
+    # 감사·생성 기록용 AI 이름(예: Claude Opus)
+    source_label: str = Field(min_length=1, max_length=60)
+    # 이미 요약이 있는 단위는 검사 때 본 version 을 보낸다 — 그 사이 누가 고쳤으면 그 건만 거절한다
+    versions: dict[str, int] = Field(default_factory=dict)
+
+
+class SummaryExternalItem(BaseModel):
+    """결과 한 건의 검사(·저장) 결과."""
+
+    index: int
+    slug: str | None = None
+    ok: bool
+    errors: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    unit: SummaryExternalUnit | None = None
+    title: str | None = None
+    lead: str | None = None
+    image_plans: list[SummaryImagePlan] = Field(default_factory=list)
+    # 이미 있는 요약 — 가져오면 작업본만 덮어쓴다(공개본은 그대로)
+    existing_unit_id: uuid.UUID | None = None
+    existing_version: int | None = None
+    existing_status: SummaryStatus | None = None
+    existing_published: bool = False
+    # 가져오기 응답에서만: 저장 여부와 created(새 초안)·overwritten(작업본 덮어쓰기)
+    saved: bool = False
+    action: Literal["created", "overwritten"] | None = None
+    unit_id: uuid.UUID | None = None
+
+
+class SummaryExternalResult(BaseModel):
+    items: list[SummaryExternalItem]

@@ -29,10 +29,14 @@ from app.modules.hoondok.content_admin.summary_schemas import (
 
 # 경전별 목차 구조(원문 없음). 발행 관리 목록과 원문 뷰 장 연결에 쓴다.
 # 천성경은 편·장·절, 평화경은 편·연설문(제4편 14 만 장까지). 평화경 문단 번호는 연설문 안 1부터다.
+# 참부모경은 편·장·절(말씀 번호는 절 안 1부터), 창조원리는 장(1)·절(6). 창조원리는 번호 없는 문단이라 "문단".
+# slug 접두사는 경전마다 다르다: cheon- · peace- · chambumo- · changjo-.
 TOC_DIR = Path(__file__).resolve().parents[4] / "content/ai-summaries"
 WORKS = {
     "cheonseong": {"title": "천성경", "toc": "cheonseong-toc.json", "unit": "말씀"},
     "pyeonghwa": {"title": "평화경", "toc": "pyeonghwa-toc.json", "unit": "문단"},
+    "chambumo": {"title": "참부모경", "toc": "chambumo-toc.json", "unit": "말씀"},
+    "changjo": {"title": "창조원리", "toc": "changjo-toc.json", "unit": "문단"},
 }
 STATUSES = ("draft", "review", "published", "withdrawn")
 # 근거 원문을 자를 때 읽는 청크 수 — 저장된 시작 청크 한 칸 앞부터. 실데이터 최장 근거(말씀 4개)도 6청크 안이다.
@@ -545,6 +549,34 @@ class SummaryService:
             unit.review_status = "published"
         unit.version += 1
         return await self.audit(unit, audit, actor, data.action)
+
+    async def delete(self, unit_id, version, audit, actor):
+        """요약 단위를 지운다. 공개 중이면 먼저 내려야 한다. 개정본·그림 자산 행과 그림 파일도 함께 지운다."""
+        unit = await self.unit(unit_id, True)
+        self.check_version(unit, version)
+        if unit.published_revision_id is not None:
+            raise ConflictError("공개 중인 요약은 먼저 내린 뒤 삭제하세요")
+        assets = await self.repo.assets(unit.id)
+        revisions = await self.repo.revisions(unit.id)
+        # DB FK 는 CASCADE 가 아니고 SQLite 테스트는 FK 를 강제하지 않아 자식 행을 직접 지운다
+        for row in [*assets, *revisions]:
+            await self.repo.delete(row)
+        await self.repo.delete(unit)
+        await audit.log_audit(
+            admin_user_id=actor,
+            action="ai_summary.delete",
+            target_table="ai_summary_units",
+            target_id=unit.id,
+            changes={
+                "slug": unit.slug,
+                "version": unit.version,
+                "review_status": unit.review_status,
+                "assets": len(assets),
+                "revisions": len(revisions),
+            },
+        )
+        for asset in assets:
+            (self.media_dir / asset.filename).unlink(missing_ok=True)
 
     async def upload(self, unit_id, blob, audit, actor):
         unit = await self.unit(unit_id, True)

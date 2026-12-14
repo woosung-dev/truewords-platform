@@ -26,6 +26,15 @@ from app.modules.hoondok.content_admin.summary_schemas import (
     SummaryDetail,
     SummaryEvidenceSource,
     SummaryTocItem,
+    SummaryWork,
+    SummaryExternalPromptInput,
+    SummaryExternalPrompt,
+    SummaryExternalCheckInput,
+    SummaryExternalImportInput,
+    SummaryExternalResult,
+)
+from app.modules.hoondok.content_admin.summary_external_service import (
+    SummaryExternalService,
 )
 from typing import Literal
 from fastapi import Query
@@ -42,6 +51,10 @@ def service(session: AsyncSession = Depends(get_async_session)):
     return SummaryService(
         SummaryRepository(session), settings.hoondok_summary_media_dir, get_raw_client()
     )
+
+
+def external_service(svc: SummaryService = Depends(service)):
+    return SummaryExternalService(svc, svc.source_client)
 
 
 def no_cache(response: Response):
@@ -96,15 +109,51 @@ async def summary_media(
 @admin_router.get("/toc", response_model=list[SummaryTocItem])
 async def admin_toc(
     response: Response,
-    work: Literal["cheonseong", "pyeonghwa"] = "cheonseong",
+    work: SummaryWork = "cheonseong",
     status: Literal["none", "draft", "review", "published", "withdrawn"]
     | None = None,
     pyeon: int | None = Query(default=None, ge=1, le=13),
     svc: SummaryService = Depends(service),
 ):
-    """경전 목차 발행 관리 목록 — 천성경 199절, 평화경 182 연설문·장. 상태·편으로 거른다."""
+    """경전 목차 발행 관리 목록 — 천성경 199절, 평화경 182 연설문·장, 참부모경 184절, 창조원리 6절. 상태·편으로 거른다."""
     no_cache(response)
     return await svc.admin_toc(status, pyeon, work)
+
+
+@admin_router.post("/external/prompt", response_model=SummaryExternalPrompt)
+async def admin_external_prompt(
+    response: Response,
+    data: SummaryExternalPromptInput,
+    ext: SummaryExternalService = Depends(external_service),
+):
+    """외부 AI(Claude 등)에 붙여넣을 프롬프트 — 작성 규칙 + 단위별 원문 전문 + 출력 JSON 형식. 저장하지 않는다."""
+    no_cache(response)
+    return await ext.prompt(data.slugs)
+
+
+@admin_router.post("/external/check", response_model=SummaryExternalResult)
+async def admin_external_check(
+    response: Response,
+    data: SummaryExternalCheckInput,
+    ext: SummaryExternalService = Depends(external_service),
+):
+    """외부 AI 답(JSON 객체 또는 배열)을 건별로 검사한다. JSON 자체를 못 읽으면 422. 저장하지 않는다."""
+    no_cache(response)
+    result, _ = await ext.check(data.raw, data.strict)
+    return result
+
+
+@admin_router.post("/external/import", response_model=SummaryExternalResult)
+async def admin_external_import(
+    data: SummaryExternalImportInput,
+    ext: SummaryExternalService = Depends(external_service),
+    audit: AdminService = Depends(get_admin_service),
+    admin: AdminPrincipal = Depends(get_current_admin),
+):
+    """다시 검사해 통과한 건만 초안으로 저장한다. 이미 있는 단위는 작업본만 덮어쓴다(공개본 유지, versions 확인)."""
+    return await ext.import_(
+        data.raw, data.strict, data.source_label, data.versions, audit, admin["user_id"]
+    )
 
 
 @admin_router.get("/{unit_id}", response_model=SummaryAdminResponse)
@@ -134,6 +183,19 @@ async def update_summary(
     admin: AdminPrincipal = Depends(get_current_admin),
 ):
     return await svc.update(unit_id, data, audit, admin["user_id"])
+
+
+@admin_router.delete("/{unit_id}", status_code=204)
+async def delete_summary(
+    unit_id: uuid.UUID,
+    version: int = Query(ge=1),
+    svc: SummaryService = Depends(service),
+    audit: AdminService = Depends(get_admin_service),
+    admin: AdminPrincipal = Depends(get_current_admin),
+):
+    """요약 단위 삭제. 공개 중이면 409(먼저 내림). 그림 파일도 지운다."""
+    await svc.delete(unit_id, version, audit, admin["user_id"])
+    return Response(status_code=204)
 
 
 @admin_router.post("/{unit_id}/actions", response_model=SummaryAdminResponse)

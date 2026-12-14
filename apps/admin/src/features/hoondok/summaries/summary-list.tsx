@@ -9,18 +9,22 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { summariesAPI, type SummaryTocItem, type SummaryWork } from "./api";
 import { Field, message, normalizeStatus, STATUS, STATUS_TONE, type Status } from "./shared";
+import { MAX_EXTERNAL_UNITS, SummaryExternal } from "./summary-external";
 import "./summaries.css";
 
 const STATUS_ORDER: (Status | "none")[] = ["published", "review", "draft", "withdrawn", "none"];
 
-// 경전별 목차 모양. 천성경은 편 › 장 › 절, 평화경은 편 › 연설문(제4편 14 만 장까지).
-const WORKS: Record<SummaryWork, { title: string; unit: string; count: string; here: string }> = {
-  cheonseong: { title: "천성경", unit: "말씀", count: "절", here: "이 절" },
-  pyeonghwa: { title: "평화경", unit: "문단", count: "개", here: "이 연설문" },
+// 경전별 목차 모양. 천성경·참부모경은 편 › 장 › 절, 평화경은 편 › 연설문(제4편 14 만 장까지), 창조원리는 장 › 절.
+// top 은 1단계 이름(창조원리는 장 하나뿐이다).
+const WORKS: Record<SummaryWork, { title: string; unit: string; count: string; here: string; top: string }> = {
+  cheonseong: { title: "천성경", unit: "말씀", count: "절", here: "이 절", top: "편" },
+  pyeonghwa: { title: "평화경", unit: "문단", count: "개", here: "이 연설문", top: "편" },
+  chambumo: { title: "참부모경", unit: "말씀", count: "절", here: "이 절", top: "편" },
+  changjo: { title: "창조원리", unit: "문단", count: "절", here: "이 절", top: "장" },
 };
 type TocGroup = { title: string; noun: string; rows: SummaryTocItem[] };
 
-function groupToc(rows: SummaryTocItem[]) {
+function groupToc(rows: SummaryTocItem[], work: SummaryWork) {
   const pyeons = new Map<number, { title: string; groups: Map<string, TocGroup> }>();
   for (const row of rows) {
     const pyeon = pyeons.get(row.pyeon_no) ?? { title: row.pyeon_title, groups: new Map() };
@@ -30,7 +34,9 @@ function groupToc(rows: SummaryTocItem[]) {
         ? [`jang-${row.jang_no}`, `제${row.jang_no}장 ${row.jang_title ?? ""}`, "절"]
         : row.chapter_no != null
           ? [`item-${row.item_no}`, `${row.item_no}. ${row.item_title ?? ""}`, "장"]
-          : ["speeches", "연설문", "편"];
+          : work === "changjo"
+            ? ["sections", "절", "절"]
+            : ["speeches", "연설문", "편"];
     const group = pyeon.groups.get(key) ?? { title, noun, rows: [] };
     group.rows.push(row);
     pyeon.groups.set(key, group);
@@ -39,7 +45,8 @@ function groupToc(rows: SummaryTocItem[]) {
   return pyeons;
 }
 
-function rowTitle(row: SummaryTocItem): ReactNode {
+function rowTitle(row: SummaryTocItem, work: SummaryWork): ReactNode {
+  if (work === "changjo") return `제${row.item_no}절 ${row.item_title ?? ""}`;
   if (row.jeol_no != null) return `${row.jeol_no}절 ${row.jeol_title ?? ""}`;
   if (row.chapter_no != null) return `${row.chapter_no}장 ${row.chapter_title ?? ""}`;
   return (
@@ -57,8 +64,19 @@ export function SummaryList() {
   const [status, setStatus] = useState("");
   const [pyeon, setPyeon] = useState("");
   const [missing, setMissing] = useState("");
+  // 외부 AI 프롬프트로 내보낼 단위(경전이 달라도 된다)
+  const [picked, setPicked] = useState<SummaryTocItem[]>([]);
+  function togglePick(row: SummaryTocItem) {
+    setPicked((current) =>
+      current.some((item) => item.slug === row.slug)
+        ? current.filter((item) => item.slug !== row.slug)
+        : current.length >= MAX_EXTERNAL_UNITS
+          ? current
+          : [...current, row],
+    );
+  }
   const all = query.data ?? [];
-  const pyeonOptions = Array.from(groupToc(all), ([no, item]) => ({ no, title: item.title }));
+  const pyeonOptions = Array.from(groupToc(all, work), ([no, item]) => ({ no, title: item.title }));
   const rows = all.filter(
     (row) => (!status || normalizeStatus(row.status) === status) && (!pyeon || row.pyeon_no === Number(pyeon)),
   );
@@ -110,12 +128,13 @@ export function SummaryList() {
                 ))}
               </NativeSelect>
             </Field>
-            <Field label="편">
+            <Field label={meta.top}>
               <NativeSelect value={pyeon} onChange={(e) => setPyeon(e.target.value)}>
-                <option value="">전체 편</option>
+                <option value="">전체 {meta.top}</option>
                 {pyeonOptions.map((item) => (
                   <option key={item.no} value={item.no}>
-                    제{item.no}편 {item.title}
+                    제{item.no}
+                    {meta.top} {item.title}
                   </option>
                 ))}
               </NativeSelect>
@@ -138,6 +157,7 @@ export function SummaryList() {
           </dl>
         )}
       </div>
+      <SummaryExternal selected={picked} onClear={() => setPicked([])} />
       {query.isSuccess && rows.length === 0 && (
         <div className="space-y-3 rounded-lg border bg-card p-6 text-sm">
           <p>{all.length ? "조건에 맞는 요약이 없습니다." : "이 경전에 등록된 목차가 없습니다."}</p>
@@ -164,10 +184,11 @@ export function SummaryList() {
           </Button>
         </div>
       )}
-      {Array.from(groupToc(rows), ([pyeonNo, pyeonItem]) => (
-        <section key={pyeonNo} className="space-y-3" aria-label={`제${pyeonNo}편 ${pyeonItem.title}`}>
+      {Array.from(groupToc(rows, work), ([pyeonNo, pyeonItem]) => (
+        <section key={pyeonNo} className="space-y-3" aria-label={`제${pyeonNo}${meta.top} ${pyeonItem.title}`}>
           <h2 className="text-lg font-semibold">
-            제{pyeonNo}편 {pyeonItem.title}
+            제{pyeonNo}
+            {meta.top} {pyeonItem.title}
           </h2>
           {Array.from(pyeonItem.groups, ([groupKey, group]) => (
             <div key={groupKey} className="overflow-hidden rounded-xl border bg-card">
@@ -185,7 +206,7 @@ export function SummaryList() {
                   const inner = (
                     <>
                       <span className="min-w-0 basis-full sm:basis-auto sm:flex-1">
-                        <span className="font-medium">{rowTitle(row)}</span>
+                        <span className="font-medium">{rowTitle(row, work)}</span>
                         <span className="ml-2 whitespace-nowrap text-xs text-muted-foreground">
                           {meta.unit} {row.paragraph_count}개
                         </span>
@@ -202,29 +223,48 @@ export function SummaryList() {
                     </>
                   );
                   return (
-                    <li key={row.slug}>
-                      {row.unit_id ? (
-                        <Link
-                          href={`/hoondok/summaries/${row.unit_id}/edit`}
-                          className="flex min-h-11 flex-wrap items-center gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
-                        >
-                          {inner}
-                        </Link>
-                      ) : (
-                        <button
-                          type="button"
-                          className="flex min-h-11 w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-muted/40"
-                          aria-describedby={missing === row.slug ? `missing-${row.slug}` : undefined}
-                          onClick={() => setMissing(row.slug)}
-                        >
-                          {inner}
-                        </button>
-                      )}
-                      {missing === row.slug && (
-                        <p id={`missing-${row.slug}`} role="status" className="px-4 pb-3 text-sm text-muted-foreground">
-                          콘텐츠 없음: {meta.here}의 AI 요약을 아직 가져오지 않았어요.
-                        </p>
-                      )}
+                    <li key={row.slug} className="flex items-start">
+                      <label className="flex min-h-11 shrink-0 items-center pl-4">
+                        <input
+                          type="checkbox"
+                          className="size-4"
+                          aria-label={`${row.slug} 프롬프트에 넣기`}
+                          checked={picked.some((item) => item.slug === row.slug)}
+                          disabled={
+                            !picked.some((item) => item.slug === row.slug) && picked.length >= MAX_EXTERNAL_UNITS
+                          }
+                          onChange={() => togglePick(row)}
+                        />
+                      </label>
+                      <div className="min-w-0 flex-1">
+                        {row.unit_id ? (
+                          <Link
+                            href={`/hoondok/summaries/${row.unit_id}/edit`}
+                            className="flex min-h-11 flex-wrap items-center gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
+                          >
+                            {inner}
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            className="flex min-h-11 w-full flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-muted/40"
+                            aria-describedby={missing === row.slug ? `missing-${row.slug}` : undefined}
+                            onClick={() => setMissing(row.slug)}
+                          >
+                            {inner}
+                          </button>
+                        )}
+                        {missing === row.slug && (
+                          <p
+                            id={`missing-${row.slug}`}
+                            role="status"
+                            className="px-4 pb-3 text-sm text-muted-foreground"
+                          >
+                            콘텐츠 없음: {meta.here}의 AI 요약을 아직 가져오지 않았어요. 왼쪽 칸을 골라 외부 AI로 만들어
+                            보세요.
+                          </p>
+                        )}
+                      </div>
                     </li>
                   );
                 })}

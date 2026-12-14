@@ -5717,6 +5717,10 @@ export type SummaryAdminResponse = {
      */
     id: string;
     /**
+     * Image Plans
+     */
+    image_plans?: Array<SummaryImagePlan>;
+    /**
      * Images
      */
     images?: Array<SummaryImage>;
@@ -5914,6 +5918,187 @@ export type SummaryEvidenceSource = {
 };
 
 /**
+ * SummaryExternalCheckInput
+ *
+ * 외부 AI 답(JSON 객체 하나 또는 배열). 각 원소의 slug 로 단위를 찾는다.
+ */
+export type SummaryExternalCheckInput = {
+    /**
+     * Raw
+     */
+    raw: string;
+    /**
+     * Strict
+     */
+    strict?: boolean;
+};
+
+/**
+ * SummaryExternalImportInput
+ */
+export type SummaryExternalImportInput = {
+    /**
+     * Raw
+     */
+    raw: string;
+    /**
+     * Source Label
+     */
+    source_label: string;
+    /**
+     * Strict
+     */
+    strict?: boolean;
+    /**
+     * Versions
+     */
+    versions?: {
+        [key: string]: number;
+    };
+};
+
+/**
+ * SummaryExternalItem
+ *
+ * 결과 한 건의 검사(·저장) 결과.
+ */
+export type SummaryExternalItem = {
+    /**
+     * Action
+     */
+    action?: 'created' | 'overwritten' | null;
+    /**
+     * Errors
+     */
+    errors?: Array<string>;
+    /**
+     * Existing Published
+     */
+    existing_published?: boolean;
+    /**
+     * Existing Status
+     */
+    existing_status?: 'draft' | 'review' | 'published' | 'withdrawn' | null;
+    /**
+     * Existing Unit Id
+     */
+    existing_unit_id?: string | null;
+    /**
+     * Existing Version
+     */
+    existing_version?: number | null;
+    /**
+     * Image Plans
+     */
+    image_plans?: Array<SummaryImagePlan>;
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Lead
+     */
+    lead?: string | null;
+    /**
+     * Ok
+     */
+    ok: boolean;
+    /**
+     * Saved
+     */
+    saved?: boolean;
+    /**
+     * Slug
+     */
+    slug?: string | null;
+    /**
+     * Title
+     */
+    title?: string | null;
+    unit?: SummaryExternalUnit | null;
+    /**
+     * Unit Id
+     */
+    unit_id?: string | null;
+    /**
+     * Warnings
+     */
+    warnings?: Array<string>;
+};
+
+/**
+ * SummaryExternalPrompt
+ *
+ * 외부 AI 에 붙여넣을 프롬프트(작성 규칙 + 단위별 원문 전문 + 출력 JSON 형식).
+ */
+export type SummaryExternalPrompt = {
+    /**
+     * Items
+     */
+    items: Array<SummaryExternalUnit>;
+    /**
+     * Prompt
+     */
+    prompt: string;
+};
+
+/**
+ * SummaryExternalPromptInput
+ *
+ * 목차 단위 slug 1~5개. 같은 경전이 아니어도 된다.
+ */
+export type SummaryExternalPromptInput = {
+    /**
+     * Slugs
+     */
+    slugs: Array<string>;
+};
+
+/**
+ * SummaryExternalResult
+ */
+export type SummaryExternalResult = {
+    /**
+     * Items
+     */
+    items: Array<SummaryExternalItem>;
+};
+
+/**
+ * SummaryExternalUnit
+ */
+export type SummaryExternalUnit = {
+    /**
+     * Location Label
+     */
+    location_label: string;
+    /**
+     * Missing Numbers
+     */
+    missing_numbers?: Array<number>;
+    /**
+     * Paragraph Count
+     */
+    paragraph_count: number;
+    /**
+     * Paragraph Label
+     */
+    paragraph_label: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Work
+     */
+    work: 'cheonseong' | 'pyeonghwa' | 'chambumo' | 'changjo';
+    /**
+     * Work Title
+     */
+    work_title: string;
+};
+
+/**
  * SummaryGeneration
  *
  * 생성 기록 — 관리자 응답에만 포함한다.
@@ -5968,6 +6153,30 @@ export type SummaryImage = {
 };
 
 /**
+ * SummaryImagePlan
+ *
+ * 외부 AI 가 낸 그림 계획 — 그림 프롬프트와 미리 쓴 대체 텍스트·설명. 관리자 화면에서만 쓴다.
+ */
+export type SummaryImagePlan = {
+    /**
+     * Alt
+     */
+    alt?: string;
+    /**
+     * Caption
+     */
+    caption?: string;
+    /**
+     * Kind
+     */
+    kind: 'concept' | 'scene';
+    /**
+     * Prompt
+     */
+    prompt?: string;
+};
+
+/**
  * SummaryInput
  */
 export type SummaryInput = {
@@ -5994,6 +6203,10 @@ export type SummaryInput = {
      * Group Title
      */
     group_title?: string;
+    /**
+     * Image Plans
+     */
+    image_plans?: Array<SummaryImagePlan>;
     /**
      * Images
      */
@@ -6345,6 +6558,10 @@ export type SummaryUpdate = {
      * Group Title
      */
     group_title?: string;
+    /**
+     * Image Plans
+     */
+    image_plans?: Array<SummaryImagePlan>;
     /**
      * Images
      */
@@ -9008,6 +9225,81 @@ export type CreateSummaryAdminHoondokAiSummariesPostResponses = {
 
 export type CreateSummaryAdminHoondokAiSummariesPostResponse = CreateSummaryAdminHoondokAiSummariesPostResponses[keyof CreateSummaryAdminHoondokAiSummariesPostResponses];
 
+export type AdminExternalCheckAdminHoondokAiSummariesExternalCheckPostData = {
+    body: SummaryExternalCheckInput;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/ai-summaries/external/check';
+};
+
+export type AdminExternalCheckAdminHoondokAiSummariesExternalCheckPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminExternalCheckAdminHoondokAiSummariesExternalCheckPostError = AdminExternalCheckAdminHoondokAiSummariesExternalCheckPostErrors[keyof AdminExternalCheckAdminHoondokAiSummariesExternalCheckPostErrors];
+
+export type AdminExternalCheckAdminHoondokAiSummariesExternalCheckPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SummaryExternalResult;
+};
+
+export type AdminExternalCheckAdminHoondokAiSummariesExternalCheckPostResponse = AdminExternalCheckAdminHoondokAiSummariesExternalCheckPostResponses[keyof AdminExternalCheckAdminHoondokAiSummariesExternalCheckPostResponses];
+
+export type AdminExternalImportAdminHoondokAiSummariesExternalImportPostData = {
+    body: SummaryExternalImportInput;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/ai-summaries/external/import';
+};
+
+export type AdminExternalImportAdminHoondokAiSummariesExternalImportPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminExternalImportAdminHoondokAiSummariesExternalImportPostError = AdminExternalImportAdminHoondokAiSummariesExternalImportPostErrors[keyof AdminExternalImportAdminHoondokAiSummariesExternalImportPostErrors];
+
+export type AdminExternalImportAdminHoondokAiSummariesExternalImportPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SummaryExternalResult;
+};
+
+export type AdminExternalImportAdminHoondokAiSummariesExternalImportPostResponse = AdminExternalImportAdminHoondokAiSummariesExternalImportPostResponses[keyof AdminExternalImportAdminHoondokAiSummariesExternalImportPostResponses];
+
+export type AdminExternalPromptAdminHoondokAiSummariesExternalPromptPostData = {
+    body: SummaryExternalPromptInput;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/ai-summaries/external/prompt';
+};
+
+export type AdminExternalPromptAdminHoondokAiSummariesExternalPromptPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminExternalPromptAdminHoondokAiSummariesExternalPromptPostError = AdminExternalPromptAdminHoondokAiSummariesExternalPromptPostErrors[keyof AdminExternalPromptAdminHoondokAiSummariesExternalPromptPostErrors];
+
+export type AdminExternalPromptAdminHoondokAiSummariesExternalPromptPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: SummaryExternalPrompt;
+};
+
+export type AdminExternalPromptAdminHoondokAiSummariesExternalPromptPostResponse = AdminExternalPromptAdminHoondokAiSummariesExternalPromptPostResponses[keyof AdminExternalPromptAdminHoondokAiSummariesExternalPromptPostResponses];
+
 export type AdminTocAdminHoondokAiSummariesTocGetData = {
     body?: never;
     path?: never;
@@ -9015,7 +9307,7 @@ export type AdminTocAdminHoondokAiSummariesTocGetData = {
         /**
          * Work
          */
-        work?: 'cheonseong' | 'pyeonghwa';
+        work?: 'cheonseong' | 'pyeonghwa' | 'chambumo' | 'changjo';
         /**
          * Status
          */
@@ -9047,6 +9339,41 @@ export type AdminTocAdminHoondokAiSummariesTocGetResponses = {
 };
 
 export type AdminTocAdminHoondokAiSummariesTocGetResponse = AdminTocAdminHoondokAiSummariesTocGetResponses[keyof AdminTocAdminHoondokAiSummariesTocGetResponses];
+
+export type DeleteSummaryAdminHoondokAiSummariesUnitIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Unit Id
+         */
+        unit_id: string;
+    };
+    query: {
+        /**
+         * Version
+         */
+        version: number;
+    };
+    url: '/admin/hoondok/ai-summaries/{unit_id}';
+};
+
+export type DeleteSummaryAdminHoondokAiSummariesUnitIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteSummaryAdminHoondokAiSummariesUnitIdDeleteError = DeleteSummaryAdminHoondokAiSummariesUnitIdDeleteErrors[keyof DeleteSummaryAdminHoondokAiSummariesUnitIdDeleteErrors];
+
+export type DeleteSummaryAdminHoondokAiSummariesUnitIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteSummaryAdminHoondokAiSummariesUnitIdDeleteResponse = DeleteSummaryAdminHoondokAiSummariesUnitIdDeleteResponses[keyof DeleteSummaryAdminHoondokAiSummariesUnitIdDeleteResponses];
 
 export type AdminSummaryDetailAdminHoondokAiSummariesUnitIdGetData = {
     body?: never;
