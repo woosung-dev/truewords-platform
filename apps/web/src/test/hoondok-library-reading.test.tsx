@@ -982,8 +982,9 @@ describe("AI 설명 탭 — 이 장의 공개 요약", () => {
     expect(await screen.findByRole("heading", { name: "이웃을 듣는 마음", level: 2 })).toBeInTheDocument();
     expect(screen.getByText("듣는 마음이 이웃을 살린다는 이야기예요.")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "듣는 마음 도해" })).toBeInTheDocument();
-    // 단락 질문은 글 아래 보조로 남는다
-    expect(screen.getByRole("heading", { name: "고른 단락만 AI에게 묻기" })).toBeInTheDocument();
+    // 단락 질문은 한 줄 안내로 남는다
+    expect(screen.getByText("본문에서 단락 번호를 누르면 그 단락만 따로 설명해요.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "전체 화면으로 보기" })).toHaveAttribute("href", "/summaries/s1");
     fireEvent.click(screen.getByRole("button", { name: "말씀 5–7 근거 원문 보기" }));
     const sheet = await screen.findByRole("dialog", { name: "말씀 5–7" });
     expect(await within(sheet).findByText("근거 원문 단락")).toBeInTheDocument();
@@ -1000,6 +1001,58 @@ describe("AI 설명 탭 — 이 장의 공개 요약", () => {
     await waitFor(() => expect(screen.queryByText(ttsNote)).toBeNull());
     fireEvent.click(screen.getByRole("tab", { name: "본문" }));
     expect(await screen.findByText(ttsNote)).toBeInTheDocument();
+  });
+  it("요약이 있어도 단락을 고르면 단락 설명을 보이고, 요약으로 돌아갈 수 있다", async () => {
+    vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
+    vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
+    await showWords();
+    fireEvent.click(await screen.findByRole("button", { name: "단락 2 표시하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    fireEvent.click(screen.getByRole("tab", { name: "AI 설명" }));
+    expect(await screen.findByRole("button", { name: "이 단락 설명 요청" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "AI 요약으로 돌아가기" }));
+    expect(await screen.findByRole("heading", { name: "이웃을 듣는 마음", level: 2 })).toBeInTheDocument();
+  });
+  it("절 화면은 같은 제목의 절 요약을 본문 표지와 AI 설명 탭에 보인다", async () => {
+    const jeol = {
+      position: 3,
+      level: 3,
+      title: "듣는 마음",
+      start_chunk_index: 0,
+      end_chunk_index: 9,
+      spoken_on: null,
+      place: null,
+    };
+    vi.mocked(libraryAPI.sections).mockResolvedValue({ volume: VOLUME, sections: [...SECTIONS, jeol] });
+    vi.mocked(libraryAPI.words).mockResolvedValue({ ...WORDS, section: { position: 3, level: 3, title: "듣는 마음" } });
+    vi.mocked(summariesAPI.list).mockResolvedValue([
+      { ...LIST_ITEM, group_title: "제1편 · 1장 이웃을 듣는 마음 · 1절 듣는 마음", title: "듣는 마음" },
+      { ...LIST_ITEM, id: "s2", group_title: "제1편 · 1장 이웃을 듣는 마음 · 2절 다른 절", title: "다른 절" },
+    ]);
+    vi.mocked(summariesAPI.detail).mockResolvedValue({ ...DETAIL, title: "듣는 마음" } as never);
+    await showWords();
+    const mark = await screen.findByRole("navigation", { name: "이 절의 AI 요약" });
+    expect(within(mark).queryByText("다른 절")).toBeNull();
+    fireEvent.click(within(mark).getByRole("button", { name: /듣는 마음/ }));
+    expect(screen.getByRole("tab", { name: "AI 설명" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("heading", { name: "듣는 마음", level: 2 })).toBeInTheDocument();
+    expect(screen.getByText(/이 절의 AI 요약 · 약/)).toBeInTheDocument();
+    expect(summariesAPI.detail).toHaveBeenCalledWith("s1", expect.anything());
+  });
+  it("장 화면은 요약이 여럿이면 목록을 먼저 보이고 누르면 탭 안에서 연다", async () => {
+    vi.mocked(summariesAPI.list).mockResolvedValue([
+      LIST_ITEM,
+      { ...LIST_ITEM, id: "s2", title: "둘째 요약", lead: "둘째 핵심" },
+    ]);
+    vi.mocked(summariesAPI.detail).mockResolvedValue({ ...DETAIL, id: "s2", title: "둘째 요약" } as never);
+    await showWords();
+    fireEvent.click(await screen.findByRole("tab", { name: "AI 설명" }));
+    const list = await screen.findByRole("navigation", { name: "이 장의 AI 요약 2개" });
+    expect(within(list).getByText("둘째 핵심")).toBeInTheDocument();
+    fireEvent.click(within(list).getByRole("button", { name: /둘째 요약/ }));
+    expect(await screen.findByRole("heading", { name: "둘째 요약", level: 2 })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "요약 목록" }));
+    expect(await screen.findByRole("navigation", { name: "이 장의 AI 요약 2개" })).toBeInTheDocument();
   });
   it("다른 장의 요약만 있으면 단락 질문만 보인다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([{ ...LIST_ITEM, section_position: 9 }]);

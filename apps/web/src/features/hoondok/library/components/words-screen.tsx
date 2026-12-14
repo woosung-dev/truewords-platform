@@ -60,6 +60,7 @@ const AiExplain = dynamic(() => import("./ai-explain").then((module) => module.A
 });
 
 import { SummaryMarks, usePublishedSummaries } from "../../summaries/marks";
+import { summariesAt, summaryPositionSet } from "../../summaries/section-link";
 import { AiSegment } from "./ai-segment";
 import { type HighlightActions, HighlightLayer } from "./highlight-layer";
 import { HighlightNotes } from "./highlight-notes";
@@ -358,10 +359,10 @@ export function WordsScreen({
   const tocStart = sections.data?.sections.find((item) => item.position === section)?.start_chunk_index ?? null;
   const citedIndex = chunkId ? (doc?.chunks.find((chunk) => chunk.chunk_id === chunkId)?.chunk_index ?? null) : null;
   const scrollTarget = tocStart ?? citedIndex;
-  // 목차로 장에 들어오면 장 시작 단락 바로 위에 "이 장의 AI 요약" 표지를 둔다 — 머리에 두면 스크롤로 지나친다.
-  const chapterSummaries = (summaries.data ?? []).filter(
-    (item) => section !== undefined && item.section_position === section,
-  );
+  // 목차로 장·절에 들어오면 시작 단락 바로 위에 "이 장(절)의 AI 요약" 표지를 둔다 — 머리에 두면 스크롤로 지나친다.
+  // 절 요약은 같은 제목의 하위 절 칸에도 붙는다(summaries/section-link).
+  const chapterMarks = summariesAt(summaries.data ?? [], sections.data?.sections ?? [], section);
+  const chapterSummaries = chapterMarks.items;
   const marksAtStart =
     tocStart !== null && chapterSummaries.length > 0 && Boolean(doc?.chunks.some((c) => c.chunk_index === tocStart));
   // 이어 읽기는 구간 첫 단락이 도착 단락이다(저장값이 그 단락). 라벨이 화면 밖일 때만 라벨 자리로 내린다 —
@@ -455,10 +456,8 @@ export function WordsScreen({
   }
 
   const tocSections = sections.data?.sections ?? [];
-  // 공개된 절 요약이 있는 장 — 목차에 "AI 요약" 표지를 붙인다
-  const summaryPositions = new Set(
-    (summaries.data ?? []).flatMap((item) => (item.section_position == null ? [] : [item.section_position])),
-  );
+  // 공개된 절 요약이 있는 장과 그 절 — 목차에 "AI 요약" 표지를 붙인다
+  const summaryPositions = summaryPositionSet(summaries.data ?? [], tocSections);
   const currentSection = doc.section ?? null;
   const sectionDetail = currentSection
     ? (tocSections.find((item) => item.position === currentSection.position) ?? null)
@@ -470,10 +469,14 @@ export function WordsScreen({
         .join(" › ")
     : "";
   const selectedChunk = doc.chunks.find((chunk) => chunk.chunk_id === selectedChunkId) ?? null;
-  // 지금 장의 공개 요약 — 머리 표지와 같은 기준. AI 설명 탭이 글로 보인다.
-  const sectionSummaries = (summaries.data ?? []).filter(
-    (item) => currentSection != null && item.section_position === currentSection.position,
-  );
+  // 지금 칸의 공개 요약 — 머리 표지와 같은 기준. 장은 그 아래 절 요약까지, 절은 그 절 요약만. AI 설명 탭이 글로 보인다.
+  const sectionMarks = summariesAt(summaries.data ?? [], tocSections, currentSection?.position);
+  const sectionSummaries = sectionMarks.items;
+  // 절 표지를 누르면 AI 설명 탭에서 그 절 요약을 연다(고른 단락은 풀어 요약이 바로 보이게)
+  const openSummaryTab = () => {
+    setSelectedChunkId(null);
+    setSegment("ai");
+  };
   const currentPath = `${wordsHref(volume)}?page=${doc.page}`;
   const workTitle = doc.work_title;
   // 구간 분량과 칸 안 위치(API-HD-016 section_part/parts). 목차가 없는 권은 칸 정보를 쓰지 않는다.
@@ -636,7 +639,7 @@ export function WordsScreen({
       </aside>
       <div className="words__main">
         {/* 저작물 제목은 앱바 h1 이 이미 보여준다(screens.ts titleSource: "work") */}
-        {!marksAtStart && <SummaryMarks items={sectionSummaries} />}
+        {!marksAtStart && <SummaryMarks items={sectionSummaries} scope={sectionMarks.scope} onOpen={openSummaryTab} />}
         <div className="masthead">
           {parentPath && <span className="masthead__up">{parentPath}</span>}
           {currentSection && <span className="masthead__nm">{currentSection.title}</span>}
@@ -772,7 +775,7 @@ export function WordsScreen({
                     <Fragment key={chunk.chunk_id}>
                       {marksAtStart && chunk.chunk_index === tocStart && (
                         <div id="wd-sum-marks">
-                          <SummaryMarks items={chapterSummaries} />
+                          <SummaryMarks items={chapterSummaries} scope={chapterMarks.scope} onOpen={openSummaryTab} />
                         </div>
                       )}
                       <Verse
@@ -798,8 +801,12 @@ export function WordsScreen({
           )}
           {segment === "ai" && (
             <AiSegment
+              key={currentSection?.position ?? doc.page}
               summaries={sectionSummaries}
+              scope={sectionMarks.scope}
               explain={<AiExplain chunk={selectedChunk} />}
+              hasSelection={selectedChunk !== null}
+              onClearSelection={() => setSelectedChunkId(null)}
               onBackToText={() => setSegment("text")}
               onOpenSource={(evidence) => {
                 // 근거 단락이 지금 구간에 있으면 본문 탭에서 그 단락으로, 아니면 그 단락이 있는 구간으로 간다
