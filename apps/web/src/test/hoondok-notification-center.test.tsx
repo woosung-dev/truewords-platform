@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(currentSearch),
 }));
 vi.mock("@/features/identity/api", () => ({
-  identityAPI: { signup: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn(), deleteMe: vi.fn() },
+  identityAPI: { signup: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn() },
 }));
 vi.mock("@/features/hoondok/notices/api", () => ({ noticesAPI: { list: vi.fn() } }));
 vi.mock("@/features/hoondok/notifications/api", () => ({

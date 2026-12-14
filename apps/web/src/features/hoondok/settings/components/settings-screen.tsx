@@ -9,11 +9,9 @@ import { useInstallCard } from "@/features/hoondok/install/use-install-card";
 import { ReadNotificationCard } from "@/features/hoondok/notifications/components/read-notification-card";
 import { usePushNotifications } from "@/features/hoondok/notifications/use-push-notifications";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { useDeleteMe } from "@/features/identity/use-delete-me";
 import { useLogout } from "@/features/identity/use-logout";
 import { AccountHero, GuestHero } from "./account-hero";
 import { AccountSection } from "./account-section";
-import { DeleteAccountCard } from "./delete-account-card";
 import { DisplayNameCard } from "./display-name-card";
 import { LoginMethodsCard } from "./login-methods-card";
 
@@ -58,12 +56,9 @@ export function SettingsScreen({ todayWeekday }: { todayWeekday: number }) {
   const { user, isLoading: isUserLoading } = useCurrentUser();
   // 로그아웃하면 계정 묶음이 사라지므로 상태는 화면이 든다 — 성공이면 맨 위 카드 제목이 "로그아웃했어요" 가 된다
   const logout = useLogout();
-  // 내 데이터 삭제도 같다 — 지우면 계정 카드·기록 요약이 사라지고 맨 위 카드 제목이 "기록을 모두 지웠어요" 가 된다
-  const deleteMe = useDeleteMe();
   const guestTitleRef = useRef<HTMLHeadingElement>(null);
-  const hasDeleted = deleteMe.isSuccess && !user;
   const hasLoggedOut = logout.isSuccess && !user;
-  const guestNotice = hasDeleted ? "deleted" : hasLoggedOut ? "loggedOut" : null;
+  const guestNotice = hasLoggedOut ? "loggedOut" : null;
 
   // 누른 버튼이 사라져 초점이 body 로 떨어진다 — 결과를 알리는 제목으로 옮긴다
   useEffect(() => {
@@ -107,7 +102,6 @@ export function SettingsScreen({ todayWeekday }: { todayWeekday: number }) {
             <DisplayNameCard />
             <LoginMethodsCard />
             {user && <AccountSection user={user} logout={logout} />}
-            <DeleteAccountCard deleteMe={deleteMe} />
           </div>
         </section>
 

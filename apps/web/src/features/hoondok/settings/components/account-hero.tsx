@@ -105,10 +105,9 @@ export function AccountHero({ user, todayWeekday }: { user: HoondokUser; todayWe
 
 const GUEST_NOTICE = {
   loggedOut: { title: "로그아웃했어요", body: "다시 로그인하면 기록과 정성을 이어서 볼 수 있어요." },
-  deleted: { title: "기록을 모두 지웠어요", body: "계정과 훈독 기록을 지웠어요. 언제든 다시 시작할 수 있어요." },
 } as const;
 
-// 로그인 전(또는 방금 로그아웃하거나 내 데이터를 지운) 관리 화면 맨 위 카드. 이 화면의 유일한 주 버튼이다.
+// 로그인 전(또는 방금 로그아웃한) 관리 화면 맨 위 카드. 이 화면의 유일한 주 버튼이다.
 export function GuestHero({
   notice,
   titleRef,

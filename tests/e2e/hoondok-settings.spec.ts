@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from "@playwright/test";
-import { expect, signInWithGoogle, signInWithGoogleApi, test } from "./hoondok-test";
+import { expect, signInWithGoogle, test } from "./hoondok-test";
 
 // SCR-PWA-015 관리(계정·알림·설치) (PLAN-HD-002 W1-S). 계정을 지우는 흐름이라 **매번 새 계정**을 만든다 —
 // 시드 사용자(hoondok@example.com)는 다른 spec 이 계속 쓰므로 절대 삭제하지 않는다.
@@ -42,10 +42,10 @@ async function signUp(page: Page, email: string) {
   return identity;
 }
 
-test("설정: 알림 준비 중 · 설치 안내 상시 · 내 데이터 삭제 2단계 뒤 계정이 사라진다", async ({ page }) => {
+test("설정: 알림 준비 중 · 설치 안내 상시 · 내 데이터 삭제 행 없음", async ({ page }) => {
   const errors = collectConsoleErrors(page);
   const email = `e2e-settings-${Date.now()}@example.com`;
-  const identity = await signUp(page, email);
+  await signUp(page, email);
 
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "알림", exact: true })).toBeVisible();
@@ -78,23 +78,8 @@ test("설정: 알림 준비 중 · 설치 안내 상시 · 내 데이터 삭제 
     expect(overflow, viewport.name).toBeLessThanOrEqual(0);
   }
 
-  // 1단계 행 → 2단계 확인 → 지우기
-  await page.getByRole("button", { name: /내 데이터 삭제/ }).click();
-  const confirm = page.getByRole("group", { name: "내 데이터 삭제 확인" });
-  await expect(confirm).toContainText("되돌릴 수 없어요");
-  // 지우면 홈으로 옮기지 않고 같은 화면이 새로고침 없이 비로그인 상태가 되고, 맨 위 카드가 결과를 알린다
-  await expect(page.getByText("이 계정으로 로그인돼 있어요")).toBeVisible();
-  await confirm.getByRole("button", { name: "지우기" }).click();
-  await expect(page.getByRole("heading", { name: "기록을 모두 지웠어요" })).toBeVisible();
-  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/settings$/);
-  await expect(page.getByText("이 계정으로 로그인돼 있어요")).toHaveCount(0);
-  await expect(page.locator("main").getByRole("button", { name: /로그아웃/ })).toHaveCount(0);
+  // 내 데이터 삭제는 화면에서 뺐다 — 삭제는 개인정보 처리방침의 이메일 요청으로 받는다
   await expect(page.getByRole("button", { name: /내 데이터 삭제/ })).toHaveCount(0);
-
-  // 쿠키가 지워졌고(요약 401), 같은 구글 계정으로 들어가도 지운 계정으로 돌아가지 않는다 — 로그인 수단이 함께 지워져 새 계정이다(API-HD-011)
-  expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(401);
-  const again = await signInWithGoogleApi(page, identity);
-  expect(again.status).toBe("created");
 
   expect(errors).toEqual([]);
 });

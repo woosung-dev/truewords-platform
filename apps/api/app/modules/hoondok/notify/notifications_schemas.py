@@ -61,9 +61,11 @@ class NotificationPreferenceResponse(BaseModel):
 
 
 # 브라우저 푸시 서비스 호스트(정확히 같거나 그 하위 도메인). Chrome·Android·삼성 인터넷·Opera = FCM, Firefox = Mozilla,
-# Safari·iOS = Apple, Edge = WNS. [확인 필요] 이 밖의 브라우저가 구독을 못 한다는 신고가 오면 그 호스트를 더한다.
+# Safari·iOS = Apple, Edge = WNS. Google API 키가 없는 Chromium 빌드(Aside 등)는 FCM 의 jmt17.google.com 주소를 준다.
+# [확인 필요] 이 밖의 브라우저가 구독을 못 한다는 신고가 오면 그 호스트를 더한다. google.com 전체는 넣지 않는다.
 PUSH_SERVICE_HOSTS = (
     "fcm.googleapis.com",
+    "jmt17.google.com",
     "android.googleapis.com",
     "push.services.mozilla.com",
     "push.apple.com",

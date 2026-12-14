@@ -245,17 +245,7 @@
   .st-sub[disabled] {
     cursor: not-allowed;
   }
-  /* 되돌릴 수 없는 행은 나머지 설정과 붙여 두지 않는다 */
-  .st-danger {
-    margin-top: 12px;
-  }
-
-  /* ---------- 내 데이터 삭제 2단계 확인 ---------- */
-  .st-danger {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
+  /* ---------- 로그아웃 확인 카드의 안내 줄·버튼 ---------- */
   .st-danger__lead {
     display: flex;
     align-items: flex-start;
@@ -851,15 +841,12 @@
     position: relative;
     padding: 4px 16px 16px 66px;
   }
-  /* 아이콘 칩 없이 행 폭 전체를 쓰는 확인 상자(로그아웃·데이터 삭제) */
+  /* 아이콘 칩 없이 행 폭 전체를 쓰는 확인 상자(로그아웃) */
   .ra-sub--wide {
     padding: 4px 16px 16px;
   }
   .ra-confirm {
     margin: 0;
-  }
-  .ra-row--danger .ra-row__t {
-    color: var(--accent-strong);
   }
   .ra-sub__lab {
     margin: 0 0 8px;

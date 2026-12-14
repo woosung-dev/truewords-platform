@@ -27,7 +27,7 @@ import {
   writeAnswers,
   writeNote,
 } from "@/features/hoondok/personal/storage";
-import { clearHoondokStorage } from "@/features/identity/use-delete-me";
+import { clearHoondokStorage } from "@/features/identity/clear-hoondok-storage";
 
 // 맞춤 첫 말씀 — 기기 안 카드 고르기(점수·동점·0점 폴백)·까닭 문장·기기 저장 내성.
 const DAY = "2026-10-23";

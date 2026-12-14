@@ -26,6 +26,7 @@ export const PUSH_MESSAGES = {
   pushDisabled: "알림 준비가 아직 끝나지 않았어요. 잠시 뒤 다시 시도해 주세요",
   failed: "알림을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요",
   otherDevice: "이 기기에서 받으려면 다시 켜 주세요",
+  browser: "이 브라우저에서는 알림을 켤 수 없어요. Chrome·Safari 의 일반 창(시크릿 창 제외)에서 열어 켜 주세요",
 } as const;
 
 /** 브라우저 능력·권한은 구독할 외부 스토어가 없다 — 렌더마다 다시 읽기만 한다. */
@@ -33,6 +34,28 @@ const subscribeNever = () => () => {};
 
 /** 권한 거절은 오류가 아니라 사용자의 선택이다 — 보고하지 않고 문구만 바꾼다. */
 class PushPermissionError extends Error {}
+
+/**
+ * 브라우저에 푸시 서비스가 없다 — Chromium 기반이지만 FCM 이 빠진 앱(Aside 등)은 PushManager 가 있어도
+ * subscribe 가 AbortError("push service error") 로 끝난다. 다시 시도해도 같으므로 "잠시 뒤" 가 아니라 브라우저를 바꾸라고 알린다.
+ */
+class PushServiceError extends Error {}
+const PUSH_SERVICE_ERROR_NAMES = new Set(["AbortError", "NotSupportedError"]);
+
+async function subscribeThisBrowser(registration: ServiceWorkerRegistration, publicKey: string) {
+  try {
+    return await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey),
+    });
+  } catch (error) {
+    // Chrome 은 권한 거절(시크릿 창 포함)도 AbortError("… permission denied") 로 준다 — 그건 권한 안내로 보낸다.
+    if (error instanceof DOMException && /permission denied/i.test(error.message)) throw new PushPermissionError();
+    if (error instanceof DOMException && PUSH_SERVICE_ERROR_NAMES.has(error.name))
+      throw new PushServiceError(error.name);
+    throw error;
+  }
+}
 
 type PushIntent = { readEnabled: boolean; readTime: string };
 
@@ -118,10 +141,7 @@ export function usePushNotifications() {
         const permission = await intent.permission;
         if (permission !== "granted") throw new PushPermissionError(permission);
         const registration = await navigator.serviceWorker.ready;
-        const subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(configQuery.data?.public_key ?? ""),
-        });
+        const subscription = await subscribeThisBrowser(registration, configQuery.data?.public_key ?? "");
         try {
           await notificationsAPI.subscribe(subscriptionInput(subscription));
         } catch (error) {
@@ -161,6 +181,10 @@ export function usePushNotifications() {
         return;
       }
       reportClientError("push_subscribe");
+      if (error instanceof PushServiceError) {
+        setMessage(PUSH_MESSAGES.browser);
+        return;
+      }
       const isPushDisabled = error instanceof ApiError && error.errorCode === PUSH_DISABLED_CODE;
       setMessage(isPushDisabled ? PUSH_MESSAGES.pushDisabled : PUSH_MESSAGES.failed);
       if (isPushDisabled) void queryClient.invalidateQueries({ queryKey: PUSH_CONFIG_KEY });
