@@ -293,6 +293,7 @@ def test_subscribe_rejects_non_public_https_endpoint(client: TestClient, push_on
     "endpoint",
     [
         "https://fcm.googleapis.com/fcm/send/abc",
+        "https://jmt17.google.com/fcm/send/abc",  # Aside 등 Google API 키 없는 Chromium
         "https://updates.push.services.mozilla.com/wpush/v2/abc",
         "https://web.push.apple.com/QAbc",
         "https://wns2-par02p.notify.windows.com/w/?token=abc",
