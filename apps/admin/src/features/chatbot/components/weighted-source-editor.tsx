@@ -3,6 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import type { WeightedSource } from "@/features/chatbot/types";
 import { useSearchableCategories } from "@/features/data-source/hooks";
 
@@ -55,11 +56,11 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
               const catName = categories.find((c) => c.key === s.source)?.name ?? s.source;
               return (
                 <div key={`${s.source}-${i}`} className="grid grid-cols-[1fr_80px_100px_40px_60px] gap-2 items-center">
-                  <select
+                  <NativeSelect
                     aria-label={`${i + 1}번째 검색 소스`}
                     value={s.source}
                     onChange={(e) => updateSource(i, { source: e.target.value })}
-                    className="max-md:min-h-11 text-sm border rounded-md px-2 py-1.5 bg-background"
+                    className="bg-background"
                   >
                     <option value={s.source}>
                       {catName} ({s.source})
@@ -74,7 +75,7 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
                             </option>
                           ),
                       )}
-                  </select>
+                  </NativeSelect>
 
                   <Input
                     aria-label={`${catName} 비중`}

@@ -16,6 +16,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { bookLabel } from "./book-label";
 import { rightsAPI } from "@/features/hoondok/rights-api";
 import { summariesAPI, type SummaryInput, type SummaryAdminResponse } from "./api";
 import { SummaryEditor, summaryExtensions } from "./editor";
@@ -876,7 +877,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                   <option value="">책 선택</option>
                   {rights.data?.map((right) => (
                     <option key={right.id} value={right.id}>
-                      {right.work_title || right.volume}
+                      {bookLabel(right.work_title, right.volume)}
                     </option>
                   ))}
                 </NativeSelect>

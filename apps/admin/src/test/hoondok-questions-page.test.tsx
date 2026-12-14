@@ -5,6 +5,7 @@ import HoondokQuestionsPage from "@/app/(dashboard)/hoondok/questions/page";
 import { type PublicQuestionAdminItem, questionsAPI } from "@/features/hoondok/questions-api";
 import { todayStatsKey } from "@/features/hoondok/stats-api";
 import { ApiError } from "@/lib/api";
+import { pickOption } from "./select-helpers";
 
 // 앱 라우터의 같은 페이지 이동과 뒤로/앞으로가기를 브라우저 기록에 반영한다.
 vi.mock("next/navigation", async () => {
@@ -161,15 +162,17 @@ describe("추천 질문 검수", () => {
     show();
     openManagement();
     const select = await screen.findByLabelText("표시 개수");
-    await waitFor(() => expect(select).toHaveValue("15"));
+    await waitFor(() => expect(select).toHaveAttribute("data-value", "15"));
+    // 자체 드롭다운이라 목록을 열어야 항목이 DOM 에 생긴다.
+    fireEvent.click(select);
     expect(
-      within(select)
+      within(screen.getByRole("listbox", { name: "표시 개수" }))
         .getAllByRole("option")
         .map((o) => o.textContent),
     ).toEqual(["15개", "30개", "45개", "60개", "75개", "90개"]);
-    fireEvent.change(select, { target: { value: "30" } });
+    await pickOption(select, "30");
     await waitFor(() => expect(questionsAPI.setFeedSize).toHaveBeenCalledWith(30));
-    await waitFor(() => expect(select).toHaveValue("30"));
+    await waitFor(() => expect(select).toHaveAttribute("data-value", "30"));
     expect(toastSuccess).toHaveBeenCalledWith("추천을 30개까지 보여 줍니다");
   });
 
@@ -543,7 +546,7 @@ describe("정렬·검색", () => {
     show();
     await screen.findByText("가족과 자주 다투는데 말씀에서는?");
     expect(screen.getByRole("columnheader", { name: "신청일" })).toHaveAttribute("aria-sort", "ascending");
-    fireEvent.change(screen.getByLabelText("정렬"), { target: { value: "popular" } });
+    await pickOption(screen.getByLabelText("정렬"), "popular");
     await waitFor(() =>
       expect(questionsAPI.list).toHaveBeenLastCalledWith({ status: "pending", sort: "popular", q: "", page: 1 }),
     );

@@ -15,6 +15,7 @@ import {
   aiDailyAPI,
 } from "@/features/hoondok/ai-daily/api";
 import { todayStatsKey } from "@/features/hoondok/stats-api";
+import { pickOption } from "./select-helpers";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -234,16 +235,15 @@ describe("보관함", () => {
     renderWith(<AiDailyLibrary today={TODAY} />);
     expect(await screen.findByRole("link", { name: "지난 글" })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("편성"), { target: { value: "yes" } });
+    await pickOption(screen.getByLabelText("편성"), "yes");
     expect(screen.getByRole("link", { name: "앞으로 나갈 글" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "지난 글" })).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("편성"), { target: { value: "" } });
-    await screen.findByRole("option", { name: "제2편 참부모" });
-    fireEvent.change(screen.getByLabelText("편"), { target: { value: "2" } });
+    await pickOption(screen.getByLabelText("편성"), "");
+    await pickOption(screen.getByLabelText("편"), "2");
     expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["다른 편 글"]);
 
-    fireEvent.change(screen.getByLabelText("편"), { target: { value: "" } });
+    await pickOption(screen.getByLabelText("편"), "");
     fireEvent.change(screen.getByLabelText("제목으로 찾기"), { target: { value: "지난" } });
     expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["지난 글"]);
   });

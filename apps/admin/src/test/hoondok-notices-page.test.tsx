@@ -6,6 +6,7 @@ import HoondokNoticesPage from "@/app/(dashboard)/hoondok/notices/page";
 import { NoticeForm } from "@/features/hoondok/notices/notice-form";
 import { type NoticeAdminItem, noticesAPI } from "@/features/hoondok/notices-api";
 import { ApiError } from "@/lib/api";
+import { pickOption } from "./select-helpers";
 
 const push = vi.fn();
 const replace = vi.fn();
@@ -122,8 +123,7 @@ describe("공지 쓰기", () => {
     expect(publish.disabled).toBe(true); // 제목·본문이 비면 못 누른다
     fireEvent.change(screen.getByLabelText("제목"), { target: { value: "  점검 안내 " } });
     fireEvent.change(screen.getByLabelText("본문"), { target: { value: "첫 문단\n\n둘째 문단" } });
-    await screen.findByRole("option", { name: "행사" });
-    fireEvent.change(screen.getByLabelText("분류"), { target: { value: "c-event" } });
+    await pickOption(screen.getByLabelText("분류"), "c-event");
     expect(within(screen.getByRole("complementary", { name: "미리보기" })).getByText("둘째 문단")).toBeTruthy();
     fireEvent.click(publish);
     await waitFor(() =>

@@ -6,6 +6,7 @@ import { AiDailyEditor } from "@/features/hoondok/ai-daily/ai-daily-editor";
 import { AiDailyExternal } from "@/features/hoondok/ai-daily/ai-daily-external";
 import { type AiDailyResponse, aiDailyAPI, isSubtitle, statusBadge } from "@/features/hoondok/ai-daily/api";
 import { ApiError } from "@/lib/api";
+import { pickOption } from "./select-helpers";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -105,7 +106,7 @@ describe("AI 훈독 콘텐츠 편집", () => {
     await screen.findByLabelText("그림 프롬프트");
     await waitFor(() => expect(screen.getByLabelText("그림 프롬프트")).toHaveValue("프롬프트 scene soft_illust"));
 
-    fireEvent.change(screen.getByLabelText("그림 종류"), { target: { value: "concept" } });
+    await pickOption(screen.getByLabelText("그림 종류"), "concept");
     await waitFor(() => expect(screen.getByLabelText("그림 프롬프트")).toHaveValue("프롬프트 concept soft_illust"));
     expect(screen.getByText(/'발견' 화면 AI 해설 위에 먼저 놓여요/)).toBeInTheDocument();
 
@@ -123,7 +124,7 @@ describe("AI 훈독 콘텐츠 편집", () => {
     const file = new File(["png"], "a.png", { type: "image/png" });
     fireEvent.change(screen.getByLabelText("그림 파일 고르기"), { target: { files: [file] } });
     await waitFor(() => expect(aiDailyAPI.uploadImage).toHaveBeenCalledWith("c1", file, "concept"));
-    expect(await screen.findByLabelText("놓을 화면")).toHaveValue("s2");
+    expect(await screen.findByLabelText("놓을 화면")).toHaveAttribute("data-value", "s2");
     expect(screen.queryByLabelText("글 위·아래")).not.toBeInTheDocument();
 
     vi.mocked(aiDailyAPI.updateImage).mockResolvedValueOnce({
@@ -135,7 +136,7 @@ describe("AI 훈독 콘텐츠 편집", () => {
         sort_order: i,
       })),
     });
-    fireEvent.change(screen.getByLabelText("놓을 화면"), { target: { value: "s3" } });
+    await pickOption(screen.getByLabelText("놓을 화면"), "s3");
     await waitFor(() => expect(aiDailyAPI.updateImage).toHaveBeenCalledWith("c1", "i1", { placement: "s3" }));
     expect(await screen.findByText(/그림은 4장까지예요/)).toBeInTheDocument();
     expect(screen.getByLabelText("그림 파일 고르기")).toBeDisabled();
@@ -264,7 +265,7 @@ describe("내 AI로 만들기", () => {
     });
 
     fireEvent.change(screen.getByLabelText("제목"), { target: { value: "고친 제목" } });
-    fireEvent.change(screen.getByLabelText("쓴 AI"), { target: { value: "Claude" } });
+    await pickOption(screen.getByLabelText("쓴 AI"), "Claude");
     vi.mocked(aiDailyAPI.importExternal).mockResolvedValueOnce({ ...item, id: "c9" });
     fireEvent.click(screen.getByRole("button", { name: "등록" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/hoondok/ai-daily/c9"));

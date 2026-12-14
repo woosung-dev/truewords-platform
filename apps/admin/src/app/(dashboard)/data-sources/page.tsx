@@ -12,6 +12,7 @@ import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { NativeSelect } from "@/components/ui/native-select";
 import { dataAPI, dataSourceCategoryAPI, type OnDuplicateMode } from "@/features/data-source/api";
 import BulkPrecheckDialog, { type BulkPrecheckEntry } from "@/features/data-source/components/bulk-precheck-dialog";
 import { DisplayNameEditor } from "@/features/data-source/components/display-name-editor";
@@ -669,11 +670,11 @@ export default function DataSourcesPage() {
                     ) : (
                       <>
                         {/* 소스 선택 */}
-                        <select
+                        <NativeSelect
                           aria-label={`${pf.file.name} 분류`}
                           value={pf.source}
                           onChange={(e) => updateSource(pf.id, e.target.value)}
-                          className="max-w-full min-w-0 max-md:min-h-11 rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                          className="bg-background"
                         >
                           <option value="">미분류 (선택 안함)</option>
                           {categories.map((cat) => (
@@ -681,7 +682,7 @@ export default function DataSourcesPage() {
                               {cat.name} ({cat.key})
                             </option>
                           ))}
-                        </select>
+                        </NativeSelect>
 
                         {/* 업로드 버튼 */}
                         <Button
