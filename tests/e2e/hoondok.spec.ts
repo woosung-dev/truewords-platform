@@ -196,9 +196,9 @@ test("가입 → 질문 1~3 → 첫 말씀: 기기에만 저장 · 더 보기 ·
   await expect(page.getByRole("heading", { level: 2, name: "어떤 말씀을 자주 펼치고 싶으세요?" })).toBeFocused();
   await page.getByRole("checkbox", { name: /가정과 부부/ }).click();
   // 묶음마다 3개 먼저 — "더 보기"를 눌러야 나머지가 보인다
-  await expect(page.getByRole("checkbox", { name: /효정/ })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /청년의 길/ })).toHaveCount(0);
   await page.getByRole("button", { name: "가정과 관계 더 보기" }).click();
-  await expect(page.getByRole("checkbox", { name: /효정/ })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /청년의 길/ })).toBeVisible();
   await page.getByRole("button", { name: "다음" }).click();
   await expect(page.getByRole("checkbox", { name: "많이 힘들어요" })).toHaveCount(0);
   await page.getByRole("checkbox", { name: "지쳤어요" }).click();
