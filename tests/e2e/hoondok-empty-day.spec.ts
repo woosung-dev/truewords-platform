@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, test, waitPastKstMidnight } from "./hoondok-test";
+import { expect, test, waitPastKstDayStart } from "./hoondok-test";
 
 // 편성 없는 날(C3 안 A). 시드는 KST 오늘부터 20일분이라 오늘 편성 행을 DB fixture 로 60일 뒤로 옮겨
 // 진짜 빈 날(행 없음)을 만들고, 끝나면 반드시 되돌린다. 관리자 편성 API 는 제거했다(격리 truewords_e2e 에서만 돈다).
@@ -68,8 +68,8 @@ test.describe.configure({ mode: "serial" });
 
 // biome-ignore lint/correctness/noEmptyPattern: Playwright hook 은 첫 인자를 구조 분해로 받아야 한다
 test.beforeAll(async ({}, testInfo) => {
-  // 오늘 편성을 옮긴 뒤 자정을 넘기면 빈 날이 아니게 된다 — 파일 전체(약 20초)와 테스트별 대기 창(2분)을 넘는 창으로 먼저 기다린다.
-  await waitPastKstMidnight(240_000, testInfo);
+  // 오늘 편성을 옮긴 뒤 하루 경계(KST 05시)를 넘기면 빈 날이 아니게 된다 — 파일 전체(약 20초)와 테스트별 대기 창(2분)을 넘는 창으로 먼저 기다린다.
+  await waitPastKstDayStart(240_000, testInfo);
   const today = kstToday();
   const later = addDaysIso(today, 60);
   // 시드 전제 — 오늘 편성이 있어야 비울 수 있다
