@@ -919,3 +919,55 @@ async def test_pins_stay_contiguous_after_withdraw_and_account_purge(ctx: TestCl
     session.expire_all()
     pins = ctx.get("/admin/hoondok/questions/pins").json()["items"]
     assert [(p["id"], p["pin_order"]) for p in pins] == [(ids[2], 0), (ids[3], 1)]
+
+
+def bulk(ctx: TestClient, ids: list[str], status: str):
+    return ctx.post("/admin/hoondok/questions/bulk-review", json={"ids": ids, "status": status}, headers=XHR)
+
+
+async def audit_actions(ctx: TestClient) -> list[str]:
+    return [a.action for a in (await ctx.session.execute(select(AdminAuditLog))).scalars().all()]  # type: ignore[attr-defined]
+
+
+@pytest.mark.asyncio
+async def test_bulk_review_publishes_all_and_undo_returns_to_pending(ctx: TestClient):
+    await login(ctx)
+    ids = [submit(ctx, await add_answer(ctx, question=f"질문 {n}", minutes=n)).json()["id"] for n in range(3)]
+
+    done = bulk(ctx, ids, "published")
+    assert done.status_code == 200
+    assert [(i["id"], i["status"]) for i in done.json()["items"]] == [(qid, "published") for qid in ids]
+    assert sorted(public_ids(ctx)) == sorted(ids)  # 오늘 편성이 다시 만들어졌다
+    assert await audit_actions(ctx) == ["public_question.review"] * 3
+
+    again = bulk(ctx, ids, "published")  # 같은 상태 → 감사 기록 없음
+    assert again.status_code == 200 and len(await audit_actions(ctx)) == 3
+
+    undo = bulk(ctx, ids, "pending")
+    assert [i["status"] for i in undo.json()["items"]] == ["pending"] * 3
+    assert public_ids(ctx) == []
+    assert ctx.get("/admin/hoondok/questions?status=pending").json()["total"] == 3
+
+
+@pytest.mark.asyncio
+async def test_bulk_review_unpins_when_leaving_published(ctx: TestClient):
+    await login(ctx)
+    ids = [await make_published(ctx, f"고정 {n}", n) for n in range(3)]
+    for qid in ids:
+        pin(ctx, qid)
+    hidden = bulk(ctx, [ids[0], ids[1]], "hidden")
+    assert [i["pin_order"] for i in hidden.json()["items"]] == [None, None]
+    pins = ctx.get("/admin/hoondok/questions/pins").json()["items"]
+    assert [(p["id"], p["pin_order"]) for p in pins] == [(ids[2], 0)]
+
+
+@pytest.mark.asyncio
+async def test_bulk_review_is_all_or_nothing_and_validates(ctx: TestClient):
+    await login(ctx)
+    qid = submit(ctx, await add_answer(ctx)).json()["id"]
+    assert bulk(ctx, [qid, "missing"], "published").status_code == 404
+    assert ctx.get("/admin/hoondok/questions?status=pending").json()["total"] == 1  # 아무것도 안 바뀜
+    assert bulk(ctx, [qid, qid], "published").status_code == 422
+    assert bulk(ctx, [], "published").status_code == 422
+    assert bulk(ctx, [qid], "deleted").status_code == 422
+    assert ctx.post("/admin/hoondok/questions/bulk-review", json={"ids": [qid], "status": "published"}).status_code == 403

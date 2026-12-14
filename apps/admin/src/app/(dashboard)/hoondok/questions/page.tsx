@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -46,6 +47,13 @@ const SORTS = Object.keys(QUESTION_SORT_LABEL) as QuestionSort[];
 const LIMIT_MESSAGE = "상단 고정은 10개까지예요. 하나를 해제하고 다시 시도해 주세요.";
 const nf = (n: number) => n.toLocaleString("ko-KR");
 const LIST_KEY = [...QUESTIONS_KEY, "list"];
+const UNDO_MS = 6000;
+
+type BulkAction = "published" | "hidden";
+const BULK_DONE: Record<BulkAction, (n: number) => string> = {
+  published: (n) => `${nf(n)}건 추천했어요`,
+  hidden: (n) => `${nf(n)}건 추천 안 함으로 옮겼어요`,
+};
 
 export default function HoondokQuestionsPage() {
   return (
@@ -93,6 +101,8 @@ function QuestionReview() {
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<{ id: string; scope: string } | null>(null);
   const scope = JSON.stringify([status, sort, page, q]);
+  // 일괄 처리용 체크 — 다른 탭·쪽·검색으로 바뀌면 자동으로 비워진다(scope 가 다르면 무시).
+  const [checked, setChecked] = useState<{ scope: string; ids: Set<string> }>({ scope: "", ids: new Set() });
   const list = useRef<HTMLDivElement>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
   const restoreIndex = useRef<{ id: string; index: number } | null>(null);
@@ -155,7 +165,42 @@ function QuestionReview() {
     },
   });
 
+  const bulkMutation = useMutation({
+    mutationFn: ({ ids, status: next }: { ids: string[]; status: BulkAction | "pending" }) =>
+      questionsAPI.bulkReview(ids, next),
+    onSuccess: (_, { ids, status: next }) => {
+      setChecked({ scope: "", ids: new Set() });
+      refresh();
+      if (next === "pending") {
+        toast.success(`${nf(ids.length)}건을 다시 후보로 돌렸어요`);
+        return;
+      }
+      toast.success(BULK_DONE[next](ids.length), {
+        duration: UNDO_MS,
+        action: { label: "되돌리기", onClick: () => bulkMutation.mutate({ ids, status: "pending" }) },
+      });
+    },
+    onError: (err: Error, { status: next }) => {
+      toast.error(mutationErrorMessage(err, next === "pending" ? "되돌리지 못했습니다" : "일괄 처리에 실패했습니다"));
+      // 404 는 그사이 사라진 질문이 있다는 뜻 — 아무것도 바뀌지 않았으니 목록만 새로 고친다
+      if (isNotFound(err)) refresh();
+    },
+  });
+
   const items = data?.items ?? [];
+  const bulkMode = status === "pending";
+  const checkedIds =
+    bulkMode && checked.scope === scope && !isPlaceholderData
+      ? items.filter((item) => checked.ids.has(item.id)).map((item) => item.id)
+      : [];
+  const allChecked = items.length > 0 && checkedIds.length === items.length;
+  const busy = patchMutation.isPending || bulkMutation.isPending;
+  function toggleChecked(id: string, on: boolean) {
+    const ids = new Set(checked.scope === scope ? checked.ids : []);
+    if (on) ids.add(id);
+    else ids.delete(id);
+    setChecked({ scope, ids });
+  }
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
   const selectedItem =
     selected?.scope === scope && !isPlaceholderData ? items.find((item) => item.id === selected.id) : undefined;
@@ -335,7 +380,20 @@ function QuestionReview() {
                   <Table aria-label="검수 질문" className="text-sm">
                     <TableHeader className="sticky top-0 z-10 bg-muted">
                       <TableRow className="text-xs hover:bg-transparent">
-                        <TableHead scope="col" className="pl-4">
+                        {bulkMode && (
+                          <TableHead scope="col" className="w-10 pr-0 pl-4">
+                            <Checkbox
+                              aria-label="이 쪽 후보 모두 선택"
+                              checked={allChecked}
+                              indeterminate={checkedIds.length > 0 && !allChecked}
+                              disabled={isPlaceholderData || busy}
+                              onCheckedChange={(on) =>
+                                setChecked({ scope, ids: new Set(on ? items.map((item) => item.id) : []) })
+                              }
+                            />
+                          </TableHead>
+                        )}
+                        <TableHead scope="col" className={bulkMode ? "" : "pl-4"}>
                           질문
                         </TableHead>
                         <TableHead scope="col" className="hidden @min-[40rem]:table-cell">
@@ -373,7 +431,19 @@ function QuestionReview() {
                             data-state={open ? "selected" : undefined}
                             className="data-[state=selected]:bg-primary/8"
                           >
-                            <TableCell className="w-full max-w-0 whitespace-normal py-1.5 pr-2 pl-4">
+                            {bulkMode && (
+                              <TableCell className="w-10 pr-0 pl-4">
+                                <Checkbox
+                                  aria-label={`선택: ${item.question}`}
+                                  checked={checkedIds.includes(item.id)}
+                                  disabled={isPlaceholderData || busy}
+                                  onCheckedChange={(on) => toggleChecked(item.id, on)}
+                                />
+                              </TableCell>
+                            )}
+                            <TableCell
+                              className={`w-full max-w-0 whitespace-normal py-1.5 pr-2 ${bulkMode ? "" : "pl-4"}`}
+                            >
                               <button
                                 id={`question-row-${item.id}`}
                                 data-question
@@ -426,9 +496,46 @@ function QuestionReview() {
                     </TableBody>
                   </Table>
                 </div>
+                {checkedIds.length > 0 && (
+                  <div
+                    role="toolbar"
+                    aria-label="선택한 후보 일괄 처리"
+                    className="z-20 flex flex-wrap items-center gap-2 border-t bg-card px-3 py-2 sm:px-4 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-3 max-lg:rounded-lg max-lg:border max-lg:shadow-lg"
+                  >
+                    <span role="status" className="mr-auto text-sm font-medium tabular-nums">
+                      {nf(checkedIds.length)}건 선택
+                    </span>
+                    <Button
+                      size="sm"
+                      className="max-md:min-h-11"
+                      disabled={busy}
+                      onClick={() => bulkMutation.mutate({ ids: checkedIds, status: "published" })}
+                    >
+                      {bulkMutation.isPending ? "처리 중…" : "추천하기"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="max-md:min-h-11"
+                      disabled={busy}
+                      onClick={() => bulkMutation.mutate({ ids: checkedIds, status: "hidden" })}
+                    >
+                      추천 안 함
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="max-md:min-h-11"
+                      disabled={busy}
+                      onClick={() => setChecked({ scope: "", ids: new Set() })}
+                    >
+                      선택 해제
+                    </Button>
+                  </div>
+                )}
                 <nav
                   aria-label="페이지"
-                  className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-sm sm:px-4"
+                  className={`${checkedIds.length > 0 ? "max-lg:mb-20 " : ""}flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-sm sm:px-4`}
                 >
                   <span className="text-muted-foreground tabular-nums">
                     {page} / {totalPages}쪽
@@ -461,7 +568,7 @@ function QuestionReview() {
               item={selectedItem}
               mobile={mobile}
               onClose={closeDetail}
-              busy={patchMutation.isPending}
+              busy={busy}
               pinLimitReached={pinCount >= MAX_PINNED}
               onPatch={(patch) =>
                 patchMutation.mutate({
@@ -486,7 +593,7 @@ function QuestionReview() {
         </summary>
         <div className="space-y-4 border-t p-3 sm:p-4">
           <TodayFeedCard />
-          <PinnedQuestionsCard externalBusy={patchMutation.isPending} />
+          <PinnedQuestionsCard externalBusy={busy} />
         </div>
       </details>
     </>

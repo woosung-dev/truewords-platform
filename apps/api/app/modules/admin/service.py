@@ -146,6 +146,8 @@ class AdminService:
         target_id: uuid.UUID,
         changes: dict,
         ip_address: str | None = None,
+        *,
+        commit: bool = True,
     ) -> None:
         log = AdminAuditLog(
             admin_user_id=admin_user_id,
@@ -157,7 +159,8 @@ class AdminService:
         )
         try:
             await self.repo.create_audit_log(log)
-            await self.repo.commit()
+            if commit:
+                await self.repo.commit()
         except Exception:
             await self.repo.rollback()
             raise

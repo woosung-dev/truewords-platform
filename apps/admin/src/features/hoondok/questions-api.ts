@@ -1,6 +1,8 @@
 import type {
   PublicQuestionAdminItem,
   PublicQuestionAdminListResponse,
+  PublicQuestionBulkReview,
+  PublicQuestionBulkReviewResponse,
   PublicQuestionFeedResponse,
   PublicQuestionFeedSize,
   PublicQuestionPinsReorder,
@@ -109,4 +111,10 @@ export const questionsAPI = {
       body: JSON.stringify(patch),
     }),
   review: (id: string, status: QuestionReviewStatus) => questionsAPI.update(id, { status }),
+  /** 여러 질문의 상태를 한 번에 바꾼다. pending 은 방금 한 일괄 검수 되돌리기용이다. 하나라도 없으면 아무것도 안 바뀐다(404). */
+  bulkReview: (ids: string[], status: QuestionStatus) =>
+    fetchAPI<PublicQuestionBulkReviewResponse>(`${BASE}/bulk-review`, {
+      method: "POST",
+      body: JSON.stringify({ ids, status } satisfies PublicQuestionBulkReview),
+    }),
 };

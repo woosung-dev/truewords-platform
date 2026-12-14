@@ -4008,6 +4008,34 @@ export type PublicQuestionBookmarkListResponse = {
 };
 
 /**
+ * PublicQuestionBulkReview
+ *
+ * POST /bulk-review 본문 — 여러 질문의 상태를 한 번에. pending 은 방금 한 일괄 검수를 되돌릴 때 쓴다.
+ */
+export type PublicQuestionBulkReview = {
+    /**
+     * Ids
+     */
+    ids: Array<string>;
+    /**
+     * Status
+     */
+    status: 'pending' | 'published' | 'hidden';
+};
+
+/**
+ * PublicQuestionBulkReviewResponse
+ *
+ * 바뀐 뒤의 질문들 — 요청한 ids 순서.
+ */
+export type PublicQuestionBulkReviewResponse = {
+    /**
+     * Items
+     */
+    items: Array<PublicQuestionAdminItem>;
+};
+
+/**
  * PublicQuestionCreate
  *
  * 공개 신청 본문. 질문·답은 서버가 message_id 로 복사한다 — 본문을 받지 않는다.
@@ -10378,6 +10406,31 @@ export type ListPublicQuestionsAdminAdminHoondokQuestionsGetResponses = {
 };
 
 export type ListPublicQuestionsAdminAdminHoondokQuestionsGetResponse = ListPublicQuestionsAdminAdminHoondokQuestionsGetResponses[keyof ListPublicQuestionsAdminAdminHoondokQuestionsGetResponses];
+
+export type BulkReviewPublicQuestionsAdminHoondokQuestionsBulkReviewPostData = {
+    body: PublicQuestionBulkReview;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/questions/bulk-review';
+};
+
+export type BulkReviewPublicQuestionsAdminHoondokQuestionsBulkReviewPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type BulkReviewPublicQuestionsAdminHoondokQuestionsBulkReviewPostError = BulkReviewPublicQuestionsAdminHoondokQuestionsBulkReviewPostErrors[keyof BulkReviewPublicQuestionsAdminHoondokQuestionsBulkReviewPostErrors];
+
+export type BulkReviewPublicQuestionsAdminHoondokQuestionsBulkReviewPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicQuestionBulkReviewResponse;
+};
+
+export type BulkReviewPublicQuestionsAdminHoondokQuestionsBulkReviewPostResponse = BulkReviewPublicQuestionsAdminHoondokQuestionsBulkReviewPostResponses[keyof BulkReviewPublicQuestionsAdminHoondokQuestionsBulkReviewPostResponses];
 
 export type GetPublicQuestionFeedAdminHoondokQuestionsFeedGetData = {
     body?: never;
