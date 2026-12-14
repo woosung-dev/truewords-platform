@@ -356,6 +356,8 @@ async def test_account_deletion_purges_notification_rows():
         get_mission_repository,
         get_meditation_record_repository,
         get_meditation_share_repository,
+        get_read_range_repository,
+        get_user_prefs_repository,
     )
     from app.modules.hoondok.reading.library_repository import LibraryRepository
     from app.modules.hoondok.models import (
@@ -409,6 +411,8 @@ async def test_account_deletion_purges_notification_rows():
     app.dependency_overrides[get_ask_repository] = lambda: _NoopPurger()
     app.dependency_overrides[get_meditation_share_repository] = lambda: _NoopPurger()  # 훈독 나눔 purger (DEC-PWA-031)
     app.dependency_overrides[get_meditation_record_repository] = lambda: _NoopPurger()  # 네 단계 훈독 기록 purger (API-HD-094)
+    app.dependency_overrides[get_read_range_repository] = lambda: _NoopPurger()  # 읽음 표시 purger (API-HD-096)
+    app.dependency_overrides[get_user_prefs_repository] = lambda: _NoopPurger()  # 화면 설정 purger (API-HD-097)
     try:
         client = TestClient(app)
         client.cookies.set(COOKIE_NAME, IdentityService.issue_token(me))
@@ -425,6 +429,8 @@ async def test_account_deletion_purges_notification_rows():
             get_ask_repository,
             get_meditation_share_repository,
             get_meditation_record_repository,
+            get_read_range_repository,
+            get_user_prefs_repository,
         ):
             app.dependency_overrides.pop(provider, None)
 

@@ -82,12 +82,15 @@
 | `API-HD-076` | POST | `/admin/hoondok/ai-daily/batch` | `admin_token` + 게이트 + `X-Requested-With` | AI 훈독 대량 생성 |
 | `API-HD-077` | POST | `/admin/hoondok/ai-daily/prompt/batch` · `/admin/hoondok/ai-daily/import/batch/check` · `/admin/hoondok/ai-daily/import/batch` | `admin_token` + 게이트 + `X-Requested-With` | AI 훈독 대량 생성(외부 AI) |
 | `API-HD-094` | GET · PUT | `/hoondok/me/meditate/record` | `hoondok_token` (PUT 은 `X-Requested-With`) | 네 단계 훈독 기록 |
+| `API-HD-095` | GET · PUT | `/hoondok/me/jeongseong/closings` · `/hoondok/me/jeongseong/{period_id}/closing` | `hoondok_token` (PUT 은 `X-Requested-With`) | 정성 맺기 |
+| `API-HD-096` | GET · POST | `/hoondok/me/read-ranges?volume=` · `/hoondok/me/read-ranges` | `hoondok_token` (POST 는 `X-Requested-With`) | 읽음 표시 |
+| `API-HD-097` | GET · PATCH | `/hoondok/me/prefs` | `hoondok_token` (PATCH 는 `X-Requested-With`) | 화면 설정(메뉴 즐겨찾기·카드 모양) |
 
 공통 규칙:
 
 - 라우터 prefix `/hoondok`, tag `hoondok`. `apps/api/app/main.py` 의 **공개 라우터 블록**에 등록한다(`require_admin_gate` 미적용).
 - 인증 쿠키는 `hoondok_token`(HttpOnly, `COOKIE_SECURE` 준수). `admin_token` 은 어떤 훈독 엔드포인트에서도 읽지 않는다.
-- 날짜(`date`)는 `YYYY-MM-DD`, 서버가 KST 로 계산한다. 하루는 KST 05:00 에 넘어간다(00:00~04:59 는 전날, `clock.today_kst`). 클라이언트가 날짜를 보내는 파라미터는 없다.
+- 날짜(`date`)는 `YYYY-MM-DD`, 서버가 KST 로 계산한다. 하루는 KST 05:00 에 넘어간다(00:00~04:59 는 전날, `clock.today_kst`). 클라이언트가 날짜를 보내는 파라미터는 없다. 예외: API-HD-095 `source=device`(예전 기기 기록을 한 번 올릴 때)의 `closed_on` 은 기기에 남은 맺은 날을 그대로 받고 기간 안(시작일~오늘)인지만 검사한다.
 - 오류 본문은 기존 FastAPI 규약(`{"detail": ...}`)을 따른다. 예외: API-HD-002 의 403 `INVITE_REQUIRED` 는 중앙 핸들러의 `ErrorResponse{ error_code, message, request_id }` 형식이다(SEC-MONO-001 의 `SESSION_FORBIDDEN` 과 같다) — 웹이 CSRF 403 과 `error_code` 로 구분한다. 로그인 수단 오류(API-HD-002 의 410 `PASSWORD_SIGNUP_CLOSED`, API-HD-066·067 의 `OAUTH_PROVIDER_UNAVAILABLE`·`REAUTH_REQUIRED`·`IDENTITY_NOT_FOUND`·`LAST_LOGIN_METHOD`)도 같은 `ErrorResponse` 형식이다.
 - Phase 2 항목은 2026-09-16 sub-PR A(002·003)·B(004·005)에서 확정했다.
 - `/admin/hoondok/*`(예: `API-HD-013`)는 예외로 **관리자 블록**이다: `main.py` 에 `_ADMIN_GATE` 로 등록, 상태 변경은 `verify_csrf`. 훈독 사용자 쿠키(`hoondok_token`)로는 호출할 수 없다. 편성 관리자 API(`API-HD-006~008`·`012`)는 2026-12-02 제거했다.
@@ -237,7 +240,9 @@ GET /hoondok/me/jeongseong
 
 `active` 인데 `end_on < today` 면 이 요청이 `status=completed` · `ended_at` 을 기록하고 `period: null` 을 돌려준다(별도 배치 없음). 진행 중인 기간이 없으면 `period: null`. 401 미인증.
 
-`last_ended` `{id, topic, resolution, duration_days, started_on, end_on}` 은 마무리 카드용이다. `period` 가 null 일 때만 채운다. 가장 최근에 끝난 기간(`ended_at` 순)이 `completed` 이고 그 `end_on` 이 `오늘(KST) - 7` 이후일 때만 주고, 가장 최근에 끝난 기간이 `abandoned`(그만두기)면 null 이다. 진행 중·예정 기간이 있어도 null 이다. 완료한 날 수·진행률은 보내지 않는다 — 빠진 날을 계산할 수 없게 한다.
+`period.closed_on`·`last_ended.closed_on` 은 정성 맺기(API-HD-095)로 맺은 날이고 아직 맺지 않았으면 null 이다(2026-12-15 추가, 하위 호환). 웹은 이 값으로 "오늘 맺었어요"·마무리 카드 숨김을 정한다.
+
+`last_ended` `{id, topic, resolution, duration_days, started_on, end_on, closed_on}` 은 마무리 카드용이다. `period` 가 null 일 때만 채운다. 가장 최근에 끝난 기간(`ended_at` 순)이 `completed` 이고 그 `end_on` 이 `오늘(KST) - 7` 이후일 때만 주고, 가장 최근에 끝난 기간이 `abandoned`(그만두기)면 null 이다. 진행 중·예정 기간이 있어도 null 이다. 완료한 날 수·진행률은 보내지 않는다 — 빠진 날을 계산할 수 없게 한다.
 
 ### POST — 시작
 
@@ -412,6 +417,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-13 | API-HD-091·092 저작물 표지 그림 신설. 관리자가 시리즈마다 1장 올리고, `API-HD-014` `works[].cover_url`·`API-HD-028` `items[].cover_url` 을 추가했다(하위 호환). 없으면 `null` 이고 화면은 글자 표지를 그린다 | 확정(사용자 요청) |
 | 2026-12-14 | 7일 정성 1a API-HD-062~065 제거(쓰지 않는 기능, 운영 OFF·진행 기록 0건). `HOONDOK_PATHS_ENABLED` 삭제, 정성 기간 시작의 409 `PATH_RUN_ACTIVE` 삭제. 테이블 drop 은 별도 마이그레이션 | 확정(소유자 결정) |
 | 2026-12-14 | API-HD-094 네 단계 훈독 기록 신설. 로그인 사용자의 진행 원본을 서버에 둔다(이전 "meditate 는 마친 사실만 보내고 고른 답·적은 글은 기기에만 둔다"를 바꾼다). 날짜는 서버가 정하고 오늘 편성 글만 받는다. 비로그인 진행은 로그인 직후 `source=guest` 로 한 번 올리고, 오늘 이미 마친 기록이 있으면 덮어쓰지 않는다. 마친 진행은 오늘 `meditate` 완료(API-HD-005 와 같은 행)를 함께 남긴다. 관리자 API 없음. API-HD-093 은 닫힌 PR(#522)이 먼저 쓴 번호라 건너뛴다 | 확정(사용자 요청) |
+| 2026-12-15 | "기기에만 저장"을 없앤다 — 사용자가 남긴 기록·선택의 원본은 계정이다. API-HD-095 정성 맺기(정성 기간 행에 칸 추가)·API-HD-096 읽음 표시·API-HD-097 화면 설정(메뉴 즐겨찾기·카드 모양) 신설. API-HD-009 `period.closed_on`·`last_ended.closed_on` 추가(하위 호환). 웹은 예전 기기 값을 기기 주인이 같은 계정이면 한 번 올리고 지운다(`source=device`). 관리자 API 없음 | 확정(사용자 요청) |
 
 ---
 
@@ -756,6 +762,44 @@ API-HD-045·072 규칙:
 - `MeditationRecord` = `{ content_id, open_date, progress, finished_at | null, updated_at }`.
 - `progress`(`MeditationProgress`)는 웹 `features/hoondok/meditate/progress.ts` 의 Progress v2 모양이다: `{ v: 2, at: 0~4, short, completed: Step[], skipped: Step[], choice: { find, act }, lines: { find, act }, prayed, finished, marks: string[] }`. `Step` 은 정수 1~4 이고 중복을 지워 정렬한다. `choice.*` 는 `null` 또는 정수 0~3(3 = 내 말로 적기). `lines.*` 는 500자 이하. `marks` 는 50개 이하이고 각 항목은 `"단락순번:시작-끝"`(예전 `"단락순번-문장순번"` 도 허용) 형식이며 중복을 지운다(순서 유지). 불리언은 JSON 불리언만 받는다. 범위·길이·형식을 벗어나면 422 다(웹 parseProgress 와 달리 잘라 저장하지 않는다). 알 수 없는 키는 버린다.
 - 관리자 API 는 없다. 진행 본문은 로그·감사 기록에 싣지 않고, Sentry 는 요청 본문을 보내지 않는다(`app/core/sentry.py`). 탈퇴하면 행을 모두 지운다(`UserDataPurger`).
+
+## API-HD-095 정성 맺기 `/hoondok/me/jeongseong/closings` · `/hoondok/me/jeongseong/{period_id}/closing` (ENT-HD-004)
+
+정성을 맺을 때 고른 책갈피·맺는 방법·지금 마음 한 줄이다. 정성 기간 행(ENT-HD-004)의 `closed_on`·`closing_*` 칸에 둔다. 이전에는 웹 `localStorage`(`hoondok:jeongseong:closings`)에만 있었다. 정성은 원래 로그인 필수라 비로그인 경로가 없다. 라우터는 `practice/router.py` 다.
+
+- 로그인 필수(없으면 401), 응답은 `Cache-Control: private, no-store`. 쓰기는 `X-Requested-With`(없으면 403).
+- `GET /hoondok/me/jeongseong/closings` → `{ items: JeongseongClosingItem[] }` — 맺은 날 최근 순, 최대 30. 항목은 `{ period_id, topic, duration_days, started_on, closed_on, card_id | null, note, way }`. 각오(`resolution`)는 담지 않는다.
+- `PUT /hoondok/me/jeongseong/{period_id}/closing` `{ card_id?: uuid | null, note?: string, way: "share" | "keep", source?: "user" | "device", closed_on?: date }` → `{ closing: JeongseongClosingItem, kept_existing }`.
+  - 본인 기간이 아니면 404(다른 사람 기간인지 드러내지 않는다). 시작일이 오늘 뒤면 409 `{"detail": "시작하지 않은 정성은 맺을 수 없어요"}`. 상태(`active`·`completed`·`abandoned`)는 따지지 않는다 — 마지막 날 맺기·끝난 뒤 맺기·쉬고 맺기(웹이 DELETE 뒤 부른다)가 같은 저장이다.
+  - `note` 는 앞뒤 공백을 지운 뒤 40자 이하(넘으면 422), 비면 저장하지 않는다(응답은 `""`). `way` 는 `share`·`keep` 밖이면 422.
+  - `source=user`(기본): 맺은 날은 서버 오늘(KST)이고 보낸 `closed_on` 은 무시한다. 같은 기간을 다시 맺으면 덮어쓴다.
+  - `source=device`(예전 기기 기록 올리기): 이미 맺은 기간이면 서버 기록을 그대로 두고 `kept_existing=true`. 아니면 `closed_on` 이 필요하고 시작일~오늘 밖이면 422.
+- 관리자 API 는 없다. 고른 책갈피·한 줄은 로그·감사 기록에 싣지 않는다. 탈퇴하면 정성 기간 행과 함께 지운다.
+
+## API-HD-096 읽음 표시 `/hoondok/me/read-ranges` (ENT-HD-030)
+
+원문 구간을 끝까지 읽은 청크 범위 — 목차 칸의 읽음·읽는 중 표시에만 쓴다. 로그인 사용자만 남긴다(비로그인은 웹이 남기지 않는다). 이전에는 웹 `localStorage`(`hoondok:read:ranges`)에만 있었다. 권 이름에 `/` 가 들어갈 수 있어 경로가 아니라 쿼리·본문으로 받는다(`/hoondok/words/{volume:path}` greedy 라우트와 겹치지 않게). 라우터는 `read_ranges/router.py` 다.
+
+- 로그인 필수(없으면 401), 응답은 `Cache-Control: private, no-store`. 쓰기는 `X-Requested-With`(없으면 403).
+- `GET /hoondok/me/read-ranges?volume=` → `{ volume, ranges: [[처음, 끝], …] }`. 기록이 없으면 `ranges: []`. `volume` 은 1~512자(없으면 422).
+- `POST /hoondok/me/read-ranges` `{ items: [{ volume, ranges: [[처음, 끝], …] }] }` → `{ items: [{ volume, ranges }] }`(보낸 권마다 합친 뒤의 범위).
+  - 범위는 `[처음, 끝]` 정수 두 개(0~1,000,000, 처음 ≤ 끝)이고 권마다 1~400개, `items` 는 1~40개. 벗어나면 422.
+  - 보낸 범위를 서버 범위와 합친다. 규칙은 웹 `read-ranges.ts` 의 `addRange` 와 같다 — 처음 번호 순으로 놓고 겹치거나 맞닿으면(다음 처음 ≤ 앞 끝 + 1) 합치고, 권마다 마지막 400개만 남긴다. 같은 요청을 반복해도 결과가 같다.
+  - 사용자마다 최근에 고친 40권만 남긴다. 한 요청 안에서는 `items` 앞쪽이 최근이다(예전 기기 기록을 순서대로 올릴 때).
+- 관리자 API 는 없다. 범위는 로그에 싣지 않는다. 탈퇴하면 행을 모두 지운다(`UserDataPurger`).
+
+## API-HD-097 화면 설정 `/hoondok/me/prefs` (ENT-HD-031)
+
+메뉴 즐겨찾기와 카드마다 마지막에 고른 사진 카드 모양이다. 로그인 사용자만 저장한다 — 비로그인은 웹이 즐겨찾기 별을 로그인 안내 시트로 보내고, 카드 모양은 저장하지 않고 기본값을 쓴다. 이전에는 웹 `localStorage`(`hoondok:favorites`·`hoondok:card:look:*`)에만 있었다. 라우터는 `user_prefs/router.py` 다.
+
+- 로그인 필수(없으면 401), 응답은 `Cache-Control: private, no-store`. 쓰기는 `X-Requested-With`(없으면 403).
+- `GET` → `UserPrefs { favorites: { menu: string[], works: [{ series, title }] }, card_looks: { [카드 id]: { format, bg, src } }, updated_at | null }`. 저장한 적이 없으면 빈 값과 `updated_at: null`. 저장값은 읽을 때 다시 검증해 모양이 틀린 칸은 버린다.
+- `PATCH` `{ favorites?: Favorites, card_looks?: { [카드 id]: CardLook }, source?: "user" | "device" }` → `UserPrefs`. 보낸 칸만 바꾼다.
+  - `source=user`(기본): `favorites` 는 통째로 바꾸고, `card_looks` 는 보낸 카드만 바꾼다(다시 고른 카드는 최근으로).
+  - `source=device`(예전 기기 값 올리기): `favorites` 는 서버 값 뒤에 없는 것만 더하고(합집합, 같은 `series` 는 서버 제목 유지), `card_looks` 는 서버에 없는 카드만 더한다.
+  - 메뉴 id 는 `^[a-z0-9][a-z0-9-]{0,39}$`·40개 이하, 말씀은 `series` 1~512자·`title` 1~200자·60개 이하(중복은 지운다, 순서 유지). `format` 은 `feed`·`story`, `bg` 는 `field`·`sunlit`·`lake`·`orchard`·`book`, `src` 는 `full`·`book`(웹 `cards/look.ts` 허용 목록). 카드 id 는 uuid, 한 번에 200개 이하. 벗어나면 422.
+  - 카드 모양은 최근에 고른 200장만 남긴다.
+- 관리자 API 는 없다. 탈퇴하면 행을 지운다(`UserDataPurger`).
 
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
 

@@ -170,12 +170,29 @@ class JeongseongRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_mine(self, user_id: uuid.UUID, period_id: uuid.UUID) -> JeongseongPeriod | None:
+        """본인 기간 1건(상태 무관). 다른 사람 기간이면 None — 존재 여부를 드러내지 않는다."""
+        result = await self.session.execute(
+            select(JeongseongPeriod).where(JeongseongPeriod.id == period_id, JeongseongPeriod.user_id == user_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def list_closed(self, user_id: uuid.UUID, limit: int) -> list[JeongseongPeriod]:
+        """맺은 기간(closed_on 있음) — 맺은 날 최근 순(같은 날이면 나중에 고친 것 먼저)."""
+        result = await self.session.execute(
+            select(JeongseongPeriod)
+            .where(JeongseongPeriod.user_id == user_id, col(JeongseongPeriod.closed_on).is_not(None))
+            .order_by(col(JeongseongPeriod.closed_on).desc(), col(JeongseongPeriod.updated_at).desc())
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
     async def create(self, period: JeongseongPeriod) -> JeongseongPeriod:
         """부분 unique(user·active) 위반은 IntegrityError 그대로 — service 가 409 로 바꾼다."""
         return await self._save(period)
 
     async def save(self, period: JeongseongPeriod) -> JeongseongPeriod:
-        """상태 전이(completed·abandoned) 저장."""
+        """상태 전이(completed·abandoned)·정성 맺기 저장."""
         return await self._save(period)
 
     async def _save(self, period: JeongseongPeriod) -> JeongseongPeriod:

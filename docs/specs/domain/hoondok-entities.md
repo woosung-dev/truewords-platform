@@ -129,14 +129,19 @@
 | `reminder_time` | time | null | **사용 중단(2026-09-28)** — 웹은 더 보내지도 보여 주지도 않는다. 정성 기간 알림은 ENT-HD-008 `read_time` 의 훈독하기 알림에 통합됐다(PLAN-HD-006 §2-12). 컬럼 삭제는 별도 2단계 |
 | `status` | varchar(16) | not null, server_default `active` | `active` · `completed` · `abandoned`. PG ENUM 아님 |
 | `ended_at` | datetime | null | `completed`·`abandoned` 로 바뀐 시각(UTC) |
+| `closed_on` | date | null | 정성 맺기(API-HD-095)로 맺은 날(KST). null 이면 아직 맺지 않음 |
+| `closing_card_id` | uuid | null | 맺기에서 고른 책갈피(`word_cards.id`, FK 아님). 고르지 않았으면 null |
+| `closing_note` | varchar(40) | null | 지금 마음 한 줄(선택). 앞뒤 공백 제거, 빈 값은 NULL. 본인 응답에만 담는다 |
+| `closing_way` | varchar(8) | null | `share`(한 사람에게 건네기) · `keep`(나에게 보관). PG ENUM 아님 |
 | `created_at` | datetime | not null | |
-| `updated_at` | datetime | not null | 상태 전이 때 갱신 |
+| `updated_at` | datetime | not null | 상태 전이·맺기 때 갱신 |
 | — | — | **부분 unique** `uq_jeongseong_periods_user_active` on (`user_id`) `WHERE status = 'active'` | 사용자당 진행 중 1건. `completed`·`abandoned` 행은 여러 건 남는다 |
 
 - **진행률은 저장하지 않는다.** `end_on = started_on + (duration_days - 1)`, `done_days`·`missed_days`·`remaining_days`·`percent`·`state(upcoming·active·completed)` 는 `mission_logs` 의 `read` 완료일에서 매번 계산한다(`hoondok/jeongseong.py`). `missed_days` 는 어제까지만 센다 — 오늘은 밀린 날이 아니다.
 - 상태 전이: `active → completed` 는 `end_on < today` 인 상태로 `GET/POST/DELETE /hoondok/me/jeongseong` 이 읽는 시점에 기록한다(배치 없음). `active → abandoned` 는 DELETE. 두 전이 모두 `ended_at`·`updated_at` 을 채운다. 되돌리기는 없다. 가장 최근에 끝난 행(`ended_at` 순)이 `completed` 면 `end_on` 뒤 7일 동안 GET `last_ended`(마무리 카드)로 읽히고, `abandoned` 면 아무것도 읽히지 않는다.
 - 부분 unique 는 SQLModel `__table_args__` 의 `Index(..., unique=True, postgresql_where=..., sqlite_where=...)` 로 선언해 aiosqlite 테스트에서도 같은 제약을 재현한다. 동시 생성 경쟁은 IntegrityError → 409.
 - 계정 삭제([API-HD-011](../api/hoondok-api.md))는 본인 행을 하드 삭제한다.
+- 정성 맺기 칸(`closed_on`·`closing_*`)은 상태와 따로 채운다 — 마지막 날 맺기(active), 끝난 뒤 맺기(completed), 쉬고 맺기(abandoned) 모두 같은 저장이다. 다시 맺으면 덮어쓴다. 이전에는 웹 `localStorage`(`hoondok:jeongseong:closings`)에만 있었다. 기간 행에 칸을 더해 정성 기간 삭제가 맺기 기록도 함께 지운다.
 
 ---
 
@@ -161,6 +166,7 @@
 | 2026-12-11 | ENT-HD-010 `level` 3 추가(절·소제목·Ⅰ.). 컬럼·제약 변경 없음(int + 앱 검증). 평화경 날짜 없는 말씀("14. 천국을 여는 문 참가정") 추출 | 확정 |
 | 2026-12-12 | 공지 게시판 — `hoondok_notice_categories`(ENT-HD-023)·`hoondok_notices`(ENT-HD-024) 신설(alembic `zh8c9d0e1f2a`). 분류는 관리자가 만든다 | 확정 · API-HD-078~082 |
 | 2026-12-14 | 7일 정성 1a 테이블 `reading_paths`·`reading_path_steps`·`path_runs`·`path_step_completions`(alembic `e6f7a8b9c0d1`, ENT 번호 없음)은 기능 제거로 더 쓰지 않는다. 모델은 drop 마이그레이션까지만 남기고, 다음 배포에서 테이블을 drop 한다(컬럼·데이터 삭제 2단계 규칙) | 확정(소유자 결정) |
+| 2026-12-15 | 기기에만 두던 기록을 계정으로 옮긴다(alembic `zn4c5d6e7f8a`, down `zm3b4c5d6e7f`). `jeongseong_periods` 에 정성 맺기 칸 4개(nullable 추가만), `hoondok_read_ranges`(ENT-HD-030)·`hoondok_user_prefs`(ENT-HD-031) 신설 | 확정(사용자 요청) |
 
 ---
 
@@ -289,3 +295,11 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-029 `hoondok_meditation_records` — 네 단계 훈독 기록 (API-HD-094)
 
 `id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `content_id`(AI 훈독 글, FK 없음 — 나눔과 같다) · `open_date`(서버 훈독 날짜, KST 05시 기준) · `progress`(JSON, 웹 Progress v2 를 검증한 값) · `finished_at`(nullable, 처음 마친 시각 — 다시 하기로 `finished=false` 가 돼도 지우지 않는다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루·글마다 한 건을 덮어쓴다. 로그인 사용자의 네 단계 훈독 진행(단계·밑줄·고른 답·적은 글) 원본이며 본인에게만 돌려준다(관리자 API 없음). 마치면 같은 트랜잭션에서 `mission_logs`(ENT-HD-003) 에 오늘 `meditate` 를 남긴다. ENT-HD-028 은 닫힌 PR(#522)이 먼저 쓴 번호라 건너뛴다. additive-only migration `zm3b4c5d6e7f`(down `zk1f2a3b4c5d`).
+
+## ENT-HD-030 `hoondok_read_ranges` — 읽음 표시 (API-HD-096)
+
+`id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `volume`(varchar 512, 원시 volume — FK 아님) · `ranges`(JSON `[[처음, 끝], …]`, 끝까지 읽은 청크 번호 범위를 합쳐 처음 번호 순으로) · `created_at` · `updated_at`. `(user_id, volume)` 유일(`uq_hoondok_read_ranges_user_volume`), index `ix_hoondok_read_ranges_user_id`. 권마다 범위 400개, 사용자마다 최근에 고친 40권만 남긴다(웹 예전 기기 저장의 상한과 같다). 목차 칸의 읽음·읽는 중 표시에만 쓰고 본인에게만 돌려준다(관리자 API 없음). 비로그인은 남기지 않는다. 이전에는 웹 `localStorage`(`hoondok:read:ranges`)에만 있었다. migration `zn4c5d6e7f8a`.
+
+## ENT-HD-031 `hoondok_user_prefs` — 화면 설정 (API-HD-097)
+
+`user_id`(PK, → users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `prefs`(JSON `{ favorites: { menu: [메뉴 id], works: [{ series, title }] }, card_looks: { 카드 id: { format, bg, src } } }`) · `created_at` · `updated_at`. 사용자당 1건. 메뉴 즐겨찾기(메뉴 40·말씀 60)와 카드마다 마지막에 고른 사진 카드 모양(200장, 오래전에 고른 것부터 버린다)이다. 읽을 때 다시 검증해 모양이 틀린 칸은 버린다. 본인에게만 돌려준다(관리자 API 없음). 이전에는 웹 `localStorage`(`hoondok:favorites`·`hoondok:card:look:*`)에만 있었다. migration `zn4c5d6e7f8a`.

@@ -28,6 +28,8 @@ from app.modules.hoondok.notice_models import Notice, NoticeCategory  # noqa: F4
 from app.modules.hoondok.bgm_models import BgmTrack  # noqa: F401
 from app.modules.hoondok.share_models import MeditationShare  # noqa: F401
 from app.modules.hoondok.meditate_record_models import MeditationRecordRow  # noqa: F401
+from app.modules.hoondok.read_range_models import ReadRangeRow  # noqa: F401
+from app.modules.hoondok.user_prefs_models import UserPrefsRow  # noqa: F401
 from app.modules.hoondok.source_models import SourceSnapshot, SourceRange  # noqa: F401
 from app.modules.identity.models import User  # noqa: F401
 from app.modules.pipeline.ingestion_models import IngestionJob  # noqa: F401

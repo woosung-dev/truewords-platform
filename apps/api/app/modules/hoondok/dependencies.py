@@ -24,6 +24,8 @@ from app.modules.hoondok.cards.cards_service import CardAdminService, CardServic
 from app.modules.hoondok.notices.notices_repository import NoticeRepository
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
+from app.modules.hoondok.read_ranges.repository import ReadRangeRepository
+from app.modules.hoondok.user_prefs.repository import UserPrefsRepository
 from app.modules.hoondok.notices.notices_service import NoticeAdminService, NoticeService
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_service import JourneyService
@@ -256,3 +258,15 @@ async def get_meditation_record_repository(
     session: AsyncSession = Depends(get_async_session),
 ) -> MeditationRecordRepository:
     return MeditationRecordRepository(session)
+
+
+async def get_read_range_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> ReadRangeRepository:
+    return ReadRangeRepository(session)
+
+
+async def get_user_prefs_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> UserPrefsRepository:
+    return UserPrefsRepository(session)

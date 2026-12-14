@@ -1,4 +1,4 @@
-"""훈독 Pydantic 스키마 — API-HD-001·004·005·009·010·029 + 편성 admin API-HD-006~008 (docs/specs/api/hoondok-api.md)."""
+"""훈독 Pydantic 스키마 — API-HD-001·004·005·009·010·029·095 + 편성 admin API-HD-006~008 (docs/specs/api/hoondok-api.md)."""
 
 import uuid
 from datetime import date, datetime, time
@@ -15,6 +15,10 @@ STAR_KINDS: tuple[MissionKind, ...] = ("read", "study", "meditate")
 JeongseongDuration = Literal[7, 21, 40]
 JeongseongStatus = Literal["active", "completed", "abandoned"]  # DB 저장 상태
 JeongseongState = Literal["upcoming", "active", "completed"]  # 오늘 기준 계산 상태(저장 안 함)
+JeongseongClosingWay = Literal["share", "keep"]  # 정성 맺기 — 한 사람에게 건네기 · 나에게 보관
+JeongseongClosingSource = Literal["user", "device"]  # device = 예전 기기 기록을 계정으로 한 번 올리기
+JEONGSEONG_CLOSING_NOTE_MAX = 40  # 웹 CLOSING_NOTE_MAX_LENGTH 와 같은 값
+JEONGSEONG_CLOSINGS_LIMIT = 30  # 맺은 정성 목록에 돌려주는 최대 수(웹 MAX_CLOSINGS 와 같은 값)
 
 
 class DailyReadingPublic(BaseModel):
@@ -147,6 +151,8 @@ class JeongseongPeriodResponse(BaseModel):
     reminder_time: time | None
     status: JeongseongStatus
     progress: JeongseongProgress
+    # 정성 맺기(API-HD-095)로 맺은 날. 아직 맺지 않았으면 null (마지막 날 맺으면 기간이 끝나기 전에도 채워진다)
+    closed_on: date | None = None
 
 
 class JeongseongLastEnded(BaseModel):
@@ -158,6 +164,8 @@ class JeongseongLastEnded(BaseModel):
     duration_days: int
     started_on: date
     end_on: date
+    # 정성 맺기(API-HD-095)로 맺은 날. 맺었으면 마무리 카드를 띄우지 않는다
+    closed_on: date | None = None
 
 
 class JeongseongCurrentResponse(BaseModel):
@@ -168,3 +176,49 @@ class JeongseongCurrentResponse(BaseModel):
 
     period: JeongseongPeriodResponse | None = None
     last_ended: JeongseongLastEnded | None = None
+
+
+class JeongseongClosingInput(BaseModel):
+    """API-HD-095 PUT 정성 맺기. 고른 책갈피·지금 마음 한 줄·맺는 방법.
+
+    source=user 면 맺은 날은 서버 오늘(KST)이고 다시 맺으면 덮어쓴다. source=device(예전 기기 기록 올리기)는
+    기기에 남은 맺은 날(closed_on)을 받고, 이미 맺은 기간이면 서버 기록을 그대로 둔다.
+    """
+
+    card_id: uuid.UUID | None = None
+    note: str = Field(default="", max_length=JEONGSEONG_CLOSING_NOTE_MAX)
+    way: JeongseongClosingWay
+    source: JeongseongClosingSource = "user"
+    # source=device 일 때만 쓴다(시작일 ~ 오늘 밖이면 422). source=user 면 무시한다
+    closed_on: date | None = None
+
+    @field_validator("note", mode="before")
+    @classmethod
+    def _strip_note(cls, value: object) -> object:
+        # 앞뒤 공백을 지운 뒤 40자를 센다
+        return value.strip() if isinstance(value, str) else value
+
+
+class JeongseongClosingItem(BaseModel):
+    """맺은 정성 한 줄. 각오(resolution)는 담지 않는다."""
+
+    period_id: uuid.UUID
+    topic: str
+    duration_days: int
+    started_on: date
+    closed_on: date
+    card_id: uuid.UUID | None
+    note: str
+    way: JeongseongClosingWay
+
+
+class JeongseongClosingList(BaseModel):
+    """API-HD-095 GET 맺은 정성(맺은 날 최근 순, 최대 30)."""
+
+    items: list[JeongseongClosingItem]
+
+
+class JeongseongClosingSaved(BaseModel):
+    closing: JeongseongClosingItem
+    # source=device 인데 이미 맺은 기간이라 서버 기록을 그대로 둔 경우 true
+    kept_existing: bool

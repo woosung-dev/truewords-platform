@@ -243,6 +243,7 @@ async def test_last_ended_shows_completed_within_seven_days(session: AsyncSessio
                 "duration_days": 21,
                 "started_on": TODAY + timedelta(days=offset - 20),
                 "end_on": TODAY + timedelta(days=offset),
+                "closed_on": None,  # 정성 맺기(API-HD-095) 전
             }
         else:
             assert current.last_ended is None, offset
@@ -485,8 +486,9 @@ def test_router_401_403_422_201_409_and_get_null(client: TestClient):
     assert created.status_code == 201, created.text
     period = created.json()
     assert set(period) == {
-        "id", "topic", "resolution", "duration_days", "started_on", "reminder_time", "status", "progress"
+        "id", "topic", "resolution", "duration_days", "started_on", "reminder_time", "status", "progress", "closed_on"
     }
+    assert period["closed_on"] is None  # 정성 맺기(API-HD-095) 전
     assert period["resolution"] is None  # 안 보내면 각오 없음
     assert period["status"] == "active" and period["reminder_time"] == "06:30:00" and period["duration_days"] == 7
     assert set(period["progress"]) == {"end_on", "done_days", "missed_days", "remaining_days", "percent", "state"}
@@ -548,6 +550,7 @@ def test_router_resolution_and_last_ended_without_day_counts(client: TestClient)
         "duration_days": 7,
         "started_on": (today - timedelta(days=7)).isoformat(),
         "end_on": (today - timedelta(days=1)).isoformat(),
+        "closed_on": None,
     }
 
 

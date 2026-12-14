@@ -14,7 +14,12 @@ from app.modules.hoondok.practice.jeongseong import compute_progress, period_end
 from app.modules.hoondok.models import JeongseongPeriod, MissionLog
 from app.modules.hoondok.practice.repository import DailyReadingRepository, JeongseongRepository, MissionLogRepository
 from app.modules.hoondok.practice.schemas import (
+    JEONGSEONG_CLOSINGS_LIMIT,
     DailyReadingPublic,
+    JeongseongClosingInput,
+    JeongseongClosingItem,
+    JeongseongClosingList,
+    JeongseongClosingSaved,
     JeongseongCreate,
     JeongseongCurrentResponse,
     JeongseongLastEnded,
@@ -159,6 +164,7 @@ class JeongseongService:
             duration_days=period.duration_days,
             started_on=period.started_on,
             end_on=end_on,
+            closed_on=period.closed_on,
         )
 
     async def create(self, user_id: uuid.UUID, data: JeongseongCreate) -> JeongseongPeriodResponse:
@@ -192,6 +198,40 @@ class JeongseongService:
             raise NotFoundError(detail="진행 중인 정성 기간이 없어요")
         await self._transition(period, "abandoned")
 
+    async def closings(self, user_id: uuid.UUID) -> JeongseongClosingList:
+        """API-HD-095 GET 맺은 정성 — 맺은 날 최근 순, 최대 30."""
+        rows = await self.repo.list_closed(user_id, JEONGSEONG_CLOSINGS_LIMIT)
+        return JeongseongClosingList(items=[_closing_item(p) for p in rows if p.closed_on is not None])
+
+    async def close(
+        self, user_id: uuid.UUID, period_id: uuid.UUID, data: JeongseongClosingInput
+    ) -> JeongseongClosingSaved:
+        """API-HD-095 PUT 정성 맺기. 상태(active·completed·abandoned)는 따지지 않는다 — 마지막 날 맺기, 끝난 뒤 맺기,
+        쉬고 맺기(웹이 DELETE 뒤 부른다)가 모두 같은 저장이다. 시작 전 기간은 409.
+
+        source=device 는 이미 맺은 기간이면 그대로 두고(kept_existing), 맺은 날은 기기 값(시작일~오늘)을 쓴다.
+        """
+        today = self.today_fn()
+        period = await self.repo.get_mine(user_id, period_id)
+        if period is None:
+            raise NotFoundError(detail="정성을 찾을 수 없어요")
+        if period.started_on > today:
+            raise ConflictError(detail="시작하지 않은 정성은 맺을 수 없어요")
+        if data.source == "device" and period.closed_on is not None:
+            return JeongseongClosingSaved(closing=_closing_item(period), kept_existing=True)
+        closed_on = today
+        if data.source == "device":
+            if data.closed_on is None or not period.started_on <= data.closed_on <= today:
+                raise InvalidError(detail="맺은 날이 정성 기간과 맞지 않아요")
+            closed_on = data.closed_on
+        period.closed_on = closed_on
+        period.closing_card_id = data.card_id
+        period.closing_note = data.note or None
+        period.closing_way = data.way
+        period.updated_at = utcnow()
+        saved = await self.repo.save(period)
+        return JeongseongClosingSaved(closing=_closing_item(saved), kept_existing=False)
+
     async def _resolve_active(self, user_id: uuid.UUID, today: date) -> JeongseongPeriod | None:
         """active 기간을 돌려주되, end_on 을 지났으면 completed 로 기록하고 None."""
         period = await self.repo.get_active(user_id)
@@ -220,4 +260,19 @@ class JeongseongService:
             reminder_time=period.reminder_time,
             status=period.status,
             progress=compute_progress(period.started_on, period.duration_days, read_dates, today),
+            closed_on=period.closed_on,
         )
+
+
+def _closing_item(period: JeongseongPeriod) -> JeongseongClosingItem:
+    assert period.closed_on is not None
+    return JeongseongClosingItem(
+        period_id=period.id,
+        topic=period.topic,
+        duration_days=period.duration_days,
+        started_on=period.started_on,
+        closed_on=period.closed_on,
+        card_id=period.closing_card_id,
+        note=period.closing_note or "",
+        way="share" if period.closing_way == "share" else "keep",
+    )

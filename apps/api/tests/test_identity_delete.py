@@ -30,6 +30,8 @@ from app.modules.hoondok.dependencies import (
     get_notification_repository,
     get_meditation_record_repository,
     get_meditation_share_repository,
+    get_read_range_repository,
+    get_user_prefs_repository,
 )
 from app.modules.hoondok.models import ClientErrorEvent, JeongseongPeriod, JeongseongReading, MissionLog
 from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
@@ -276,11 +278,16 @@ def client():
     app.dependency_overrides[get_meditation_share_repository] = lambda: _FakeCards()  # 훈독 나눔 purger (DEC-PWA-031)
     meditation_records = _FakeCards()  # 네 단계 훈독 기록 purger (API-HD-094). 실제 삭제는 test_hoondok_meditation_record.py
     app.dependency_overrides[get_meditation_record_repository] = lambda: meditation_records
+    read_ranges = _FakeCards()  # 읽음 표시 purger (API-HD-096). 실제 삭제는 test_hoondok_read_ranges.py
+    app.dependency_overrides[get_read_range_repository] = lambda: read_ranges
+    user_prefs = _FakeCards()  # 화면 설정 purger (API-HD-097). 실제 삭제는 test_hoondok_user_prefs.py
+    app.dependency_overrides[get_user_prefs_repository] = lambda: user_prefs
     try:
         c = TestClient(app)
         c.users, c.logs, c.periods = users, logs, periods  # type: ignore[attr-defined]
         c.notifications, c.library, c.identities = notifications, library, identities  # type: ignore[attr-defined]
         c.meditation_records = meditation_records  # type: ignore[attr-defined]
+        c.read_ranges, c.user_prefs = read_ranges, user_prefs  # type: ignore[attr-defined]
         yield c
     finally:
         for dep in (
@@ -295,6 +302,8 @@ def client():
             get_ask_repository,
             get_meditation_share_repository,
             get_meditation_record_repository,
+            get_read_range_repository,
+            get_user_prefs_repository,
         ):
             app.dependency_overrides.pop(dep, None)
 
@@ -359,6 +368,8 @@ def test_delete_me_removes_mission_logs_and_jeongseong(client: TestClient):
     assert client.notifications.purged == [me_id]  # 알림 설정·푸시 구독도 같은 삭제에 묶인다
     assert client.library.purged == [me_id]  # 이어 읽기·단락 표시도 함께 지운다 (PLAN-HD-007)
     assert client.meditation_records.purged == [me_id]  # 네 단계 훈독 진행도 함께 지운다 (API-HD-094)
+    assert client.read_ranges.purged == [me_id]  # 읽음 표시도 함께 지운다 (API-HD-096)
+    assert client.user_prefs.purged == [me_id]  # 메뉴 즐겨찾기·카드 모양도 함께 지운다 (API-HD-097)
     stored = client.users.users[me_id]
     assert stored.deleted_at is not None and stored.email == f"deleted:{me_id}"
 

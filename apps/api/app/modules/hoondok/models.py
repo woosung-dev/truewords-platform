@@ -16,6 +16,7 @@ REVIEW_STATUSES = ("reviewed", "unverified", "withdrawn")
 MISSION_KINDS = ("read", "pray", "study")  # 훈독하기 · 기도하기 · 말씀 읽기
 JEONGSEONG_STATUSES = ("active", "completed", "abandoned")
 JEONGSEONG_DURATIONS = (7, 21, 40)  # 앱 검증(Literal). DB CHECK 는 두지 않는다
+JEONGSEONG_CLOSING_WAYS = ("share", "keep")  # 정성 맺기 — 한 사람에게 건네기 · 나에게 보관 (API-HD-095)
 SECTION_LEVELS = (1, 2, 3)  # 1 = 편·장, 2 = 장·절·설교, 3 = 절·소제목·Ⅰ. (PLAN-HD-007)
 SECTION_ORIGINS = ("auto", "manual")  # 추출 스크립트 산출 / 운영자 수기
 MARK_KINDS = ("bookmark", "highlight")
@@ -69,6 +70,8 @@ class JeongseongPeriod(SQLModel, table=True):
     진행률(done·missed·percent)은 저장하지 않고 mission_logs 의 read 완료일에서 매번 계산한다(hoondok/jeongseong.py).
     reminder_time 은 사용 중단 — 알림 시각은 notification_preferences.read_time.
     resolution(나의 각오)은 본인 응답에만 담는다 — 가족·관리자 응답에 넣지 않는다.
+    closed_on·closing_*(정성 맺기, API-HD-095)는 맺은 날·고른 책갈피·맺는 방법·지금 마음 한 줄이다.
+    본인 응답에만 담고 로그·관리자 API 에 싣지 않는다. 다시 맺으면 덮어쓴다.
     """
 
     __tablename__ = "jeongseong_periods"
@@ -91,6 +94,10 @@ class JeongseongPeriod(SQLModel, table=True):
     reminder_time: time | None = Field(default=None)
     status: str = Field(default="active", max_length=16, sa_column_kwargs={"server_default": "active"})
     ended_at: datetime | None = Field(default=None)  # completed·abandoned 로 바뀐 시각(UTC)
+    closed_on: date | None = Field(default=None)  # 정성 맺기 — 맺은 날(KST). null 이면 아직 맺지 않음
+    closing_card_id: uuid.UUID | None = Field(default=None)  # 맺기에서 고른 책갈피(FK 아님). 고르지 않았으면 null
+    closing_note: str | None = Field(default=None, max_length=40)  # 지금 마음 한 줄(선택). 빈 값은 NULL
+    closing_way: str | None = Field(default=None, max_length=8)  # share · keep (JEONGSEONG_CLOSING_WAYS)
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 

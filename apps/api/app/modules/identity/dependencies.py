@@ -12,6 +12,8 @@ from app.modules.admin.auth import decode_access_token
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
+from app.modules.hoondok.read_ranges.repository import ReadRangeRepository
+from app.modules.hoondok.user_prefs.repository import UserPrefsRepository
 from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.dependencies import (
     get_ask_repository,
@@ -20,6 +22,8 @@ from app.modules.hoondok.dependencies import (
     get_library_repository,
     get_meditation_record_repository,
     get_meditation_share_repository,
+    get_read_range_repository,
+    get_user_prefs_repository,
     get_mission_repository,
     get_notification_repository,
     get_public_question_repository,
@@ -90,6 +94,8 @@ async def get_user_data_purgers(
     asks: AskRepository = Depends(get_ask_repository),
     shares: MeditationShareRepository = Depends(get_meditation_share_repository),
     meditation_records: MeditationRecordRepository = Depends(get_meditation_record_repository),
+    read_ranges: ReadRangeRepository = Depends(get_read_range_repository),
+    user_prefs: UserPrefsRepository = Depends(get_user_prefs_repository),
 ) -> list[UserDataPurger]:
     """계정 삭제(API-HD-011)에서 함께 지울 훈독 리포. identity → hoondok 의존은 이 DI 한 곳에만 둔다.
 
@@ -99,7 +105,21 @@ async def get_user_data_purgers(
     # cards = card_receipts (PLAN-HD-012), public_questions = 공개 신청한 질문 (DEC-PWA-025)
     # asks = AI 질문 대화(채팅 세션·메시지·근거 포함)·하루 횟수 (DEC-PWA-025 2차)
     # shares = 훈독 나눔 (DEC-PWA-031), meditation_records = 네 단계 훈독 진행 (API-HD-094)
-    return [missions, jeongseong, notifications, library, cards, public_questions, asks, shares, meditation_records]
+    # 정성 맺기(API-HD-095)는 jeongseong_periods 칸이라 jeongseong 이 함께 지운다
+    # read_ranges = 읽음 표시 (API-HD-096), user_prefs = 메뉴 즐겨찾기·카드 모양 (API-HD-097)
+    return [
+        missions,
+        jeongseong,
+        notifications,
+        library,
+        cards,
+        public_questions,
+        asks,
+        shares,
+        meditation_records,
+        read_ranges,
+        user_prefs,
+    ]
 
 
 def decode_hoondok_session(token: str) -> tuple[uuid.UUID, int] | None:

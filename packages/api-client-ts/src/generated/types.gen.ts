@@ -1432,6 +1432,26 @@ export type CardListResponse = {
 };
 
 /**
+ * CardLook
+ *
+ * 사진 카드 모양 — 비율·바탕·출처 표시(웹 look.ts 허용 목록).
+ */
+export type CardLook = {
+    /**
+     * Bg
+     */
+    bg: 'field' | 'sunlit' | 'lake' | 'orchard' | 'book';
+    /**
+     * Format
+     */
+    format: 'feed' | 'story';
+    /**
+     * Src
+     */
+    src: 'full' | 'book';
+};
+
+/**
  * CardPublic
  *
  * 공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다.
@@ -2346,6 +2366,36 @@ export type ErrorResponse = {
 };
 
 /**
+ * FavoriteWork
+ *
+ * 칩 이름을 서고 응답 없이 그리려고 제목을 함께 둔다.
+ */
+export type FavoriteWork = {
+    /**
+     * Series
+     */
+    series: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * Favorites
+ */
+export type Favorites = {
+    /**
+     * Menu
+     */
+    menu?: Array<string>;
+    /**
+     * Works
+     */
+    works?: Array<FavoriteWork>;
+};
+
+/**
  * FeaturedMalssum
  *
  * 레드팀 시연 — 답변 화면에 무작위로 곁들이는 큐레이션 말씀 1개.
@@ -2750,6 +2800,100 @@ export type IngestionStatusSummary = {
 };
 
 /**
+ * JeongseongClosingInput
+ *
+ * API-HD-095 PUT 정성 맺기. 고른 책갈피·지금 마음 한 줄·맺는 방법.
+ *
+ * source=user 면 맺은 날은 서버 오늘(KST)이고 다시 맺으면 덮어쓴다. source=device(예전 기기 기록 올리기)는
+ * 기기에 남은 맺은 날(closed_on)을 받고, 이미 맺은 기간이면 서버 기록을 그대로 둔다.
+ */
+export type JeongseongClosingInput = {
+    /**
+     * Card Id
+     */
+    card_id?: string | null;
+    /**
+     * Closed On
+     */
+    closed_on?: string | null;
+    /**
+     * Note
+     */
+    note?: string;
+    /**
+     * Source
+     */
+    source?: 'user' | 'device';
+    /**
+     * Way
+     */
+    way: 'share' | 'keep';
+};
+
+/**
+ * JeongseongClosingItem
+ *
+ * 맺은 정성 한 줄. 각오(resolution)는 담지 않는다.
+ */
+export type JeongseongClosingItem = {
+    /**
+     * Card Id
+     */
+    card_id: string | null;
+    /**
+     * Closed On
+     */
+    closed_on: string;
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Period Id
+     */
+    period_id: string;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * Topic
+     */
+    topic: string;
+    /**
+     * Way
+     */
+    way: 'share' | 'keep';
+};
+
+/**
+ * JeongseongClosingList
+ *
+ * API-HD-095 GET 맺은 정성(맺은 날 최근 순, 최대 30).
+ */
+export type JeongseongClosingList = {
+    /**
+     * Items
+     */
+    items: Array<JeongseongClosingItem>;
+};
+
+/**
+ * JeongseongClosingSaved
+ */
+export type JeongseongClosingSaved = {
+    closing: JeongseongClosingItem;
+    /**
+     * Kept Existing
+     */
+    kept_existing: boolean;
+};
+
+/**
  * JeongseongCreate
  *
  * POST 본문. started_on 생략 시 오늘(KST), 허용 범위 오늘~오늘+30 은 service 가 422 로 검사한다.
@@ -2796,6 +2940,10 @@ export type JeongseongCurrentResponse = {
  */
 export type JeongseongLastEnded = {
     /**
+     * Closed On
+     */
+    closed_on?: string | null;
+    /**
      * Duration Days
      */
     duration_days: number;
@@ -2825,6 +2973,10 @@ export type JeongseongLastEnded = {
  * JeongseongPeriodResponse
  */
 export type JeongseongPeriodResponse = {
+    /**
+     * Closed On
+     */
+    closed_on?: string | null;
     /**
      * Duration Days
      */
@@ -4711,6 +4863,63 @@ export type RagTraceResponse = {
      * Warnings
      */
     warnings?: Array<string>;
+};
+
+/**
+ * ReadRanges
+ *
+ * 한 권의 읽은 범위(합친 뒤 처음 번호 순). 기록이 없으면 ranges=[].
+ */
+export type ReadRanges = {
+    /**
+     * Ranges
+     */
+    ranges: Array<Array<number>>;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * ReadRangesInput
+ *
+ * API-HD-096 POST. 보낸 범위를 서버 범위와 합친다. items 앞쪽이 최근에 읽은 권이다(예전 기기 기록 올리기).
+ */
+export type ReadRangesInput = {
+    /**
+     * Items
+     */
+    items: Array<ReadRangesVolumeInput>;
+};
+
+/**
+ * ReadRangesSaved
+ *
+ * 보낸 권마다 합친 뒤의 범위.
+ */
+export type ReadRangesSaved = {
+    /**
+     * Items
+     */
+    items: Array<ReadRanges>;
+};
+
+/**
+ * ReadRangesVolumeInput
+ */
+export type ReadRangesVolumeInput = {
+    /**
+     * Ranges
+     */
+    ranges: Array<[
+        number,
+        number
+    ]>;
+    /**
+     * Volume
+     */
+    volume: string;
 };
 
 /**
@@ -7123,6 +7332,47 @@ export type UploadResponse = {
  */
 export type UserEnvelope = {
     user: UserPublic;
+};
+
+/**
+ * UserPrefs
+ *
+ * API-HD-097 GET·PATCH 응답. 저장한 적이 없으면 빈 값과 updated_at=null.
+ */
+export type UserPrefs = {
+    /**
+     * Card Looks
+     */
+    card_looks: {
+        [key: string]: CardLook;
+    };
+    favorites: Favorites;
+    /**
+     * Updated At
+     */
+    updated_at: string | null;
+};
+
+/**
+ * UserPrefsPatch
+ *
+ * API-HD-097 PATCH. 보낸 칸만 바꾼다.
+ *
+ * - source=user: favorites 는 통째로 바꾸고, card_looks 는 보낸 카드만 바꾼다(다른 카드는 그대로).
+ * - source=device(예전 기기 값 올리기): favorites 는 서버 값 뒤에 없는 것만 더하고(합집합), card_looks 는 서버에 없는 카드만 더한다.
+ */
+export type UserPrefsPatch = {
+    /**
+     * Card Looks
+     */
+    card_looks?: {
+        [key: string]: CardLook;
+    } | null;
+    favorites?: Favorites | null;
+    /**
+     * Source
+     */
+    source?: 'user' | 'device';
 };
 
 /**
@@ -12397,6 +12647,22 @@ export type CreateJeongseongHoondokMeJeongseongPostResponses = {
 
 export type CreateJeongseongHoondokMeJeongseongPostResponse = CreateJeongseongHoondokMeJeongseongPostResponses[keyof CreateJeongseongHoondokMeJeongseongPostResponses];
 
+export type ListJeongseongClosingsHoondokMeJeongseongClosingsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/jeongseong/closings';
+};
+
+export type ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: JeongseongClosingList;
+};
+
+export type ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponse = ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponses[keyof ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponses];
+
 export type GetJeongseongTodayHoondokMeJeongseongTodayGetData = {
     body?: never;
     path?: never;
@@ -12412,6 +12678,36 @@ export type GetJeongseongTodayHoondokMeJeongseongTodayGetResponses = {
 };
 
 export type GetJeongseongTodayHoondokMeJeongseongTodayGetResponse = GetJeongseongTodayHoondokMeJeongseongTodayGetResponses[keyof GetJeongseongTodayHoondokMeJeongseongTodayGetResponses];
+
+export type PutJeongseongClosingHoondokMeJeongseongPeriodIdClosingPutData = {
+    body: JeongseongClosingInput;
+    path: {
+        /**
+         * Period Id
+         */
+        period_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/jeongseong/{period_id}/closing';
+};
+
+export type PutJeongseongClosingHoondokMeJeongseongPeriodIdClosingPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutJeongseongClosingHoondokMeJeongseongPeriodIdClosingPutError = PutJeongseongClosingHoondokMeJeongseongPeriodIdClosingPutErrors[keyof PutJeongseongClosingHoondokMeJeongseongPeriodIdClosingPutErrors];
+
+export type PutJeongseongClosingHoondokMeJeongseongPeriodIdClosingPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: JeongseongClosingSaved;
+};
+
+export type PutJeongseongClosingHoondokMeJeongseongPeriodIdClosingPutResponse = PutJeongseongClosingHoondokMeJeongseongPeriodIdClosingPutResponses[keyof PutJeongseongClosingHoondokMeJeongseongPeriodIdClosingPutResponses];
 
 export type GetMyMeditationRecordHoondokMeMeditateRecordGetData = {
     body?: never;
@@ -12551,6 +12847,47 @@ export type PutNotificationsHoondokMeNotificationsPutResponses = {
 };
 
 export type PutNotificationsHoondokMeNotificationsPutResponse = PutNotificationsHoondokMeNotificationsPutResponses[keyof PutNotificationsHoondokMeNotificationsPutResponses];
+
+export type GetMyPrefsHoondokMePrefsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/prefs';
+};
+
+export type GetMyPrefsHoondokMePrefsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserPrefs;
+};
+
+export type GetMyPrefsHoondokMePrefsGetResponse = GetMyPrefsHoondokMePrefsGetResponses[keyof GetMyPrefsHoondokMePrefsGetResponses];
+
+export type PatchMyPrefsHoondokMePrefsPatchData = {
+    body: UserPrefsPatch;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/prefs';
+};
+
+export type PatchMyPrefsHoondokMePrefsPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PatchMyPrefsHoondokMePrefsPatchError = PatchMyPrefsHoondokMePrefsPatchErrors[keyof PatchMyPrefsHoondokMePrefsPatchErrors];
+
+export type PatchMyPrefsHoondokMePrefsPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserPrefs;
+};
+
+export type PatchMyPrefsHoondokMePrefsPatchResponse = PatchMyPrefsHoondokMePrefsPatchResponses[keyof PatchMyPrefsHoondokMePrefsPatchResponses];
 
 export type DeletePushSubscriptionHoondokMePushDeleteData = {
     body?: never;
@@ -12707,6 +13044,61 @@ export type DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponses = 
 };
 
 export type DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponse = DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponses[keyof DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponses];
+
+export type GetMyReadRangesHoondokMeReadRangesGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Volume
+         */
+        volume: string;
+    };
+    url: '/hoondok/me/read-ranges';
+};
+
+export type GetMyReadRangesHoondokMeReadRangesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMyReadRangesHoondokMeReadRangesGetError = GetMyReadRangesHoondokMeReadRangesGetErrors[keyof GetMyReadRangesHoondokMeReadRangesGetErrors];
+
+export type GetMyReadRangesHoondokMeReadRangesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReadRanges;
+};
+
+export type GetMyReadRangesHoondokMeReadRangesGetResponse = GetMyReadRangesHoondokMeReadRangesGetResponses[keyof GetMyReadRangesHoondokMeReadRangesGetResponses];
+
+export type AddMyReadRangesHoondokMeReadRangesPostData = {
+    body: ReadRangesInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/read-ranges';
+};
+
+export type AddMyReadRangesHoondokMeReadRangesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AddMyReadRangesHoondokMeReadRangesPostError = AddMyReadRangesHoondokMeReadRangesPostErrors[keyof AddMyReadRangesHoondokMeReadRangesPostErrors];
+
+export type AddMyReadRangesHoondokMeReadRangesPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReadRangesSaved;
+};
+
+export type AddMyReadRangesHoondokMeReadRangesPostResponse = AddMyReadRangesHoondokMeReadRangesPostResponses[keyof AddMyReadRangesHoondokMeReadRangesPostResponses];
 
 export type PutReadingPositionHoondokMeReadingPositionVolumePutData = {
     body: ReadingPositionInput;

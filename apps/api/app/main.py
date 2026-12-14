@@ -46,6 +46,8 @@ from app.modules.hoondok.bgm.bgm_router import router as hoondok_bgm_router
 from app.modules.hoondok.share.share_router import admin_router as meditation_share_admin_router
 from app.modules.hoondok.share.share_router import router as hoondok_share_router
 from app.modules.hoondok.meditate_record.record_router import router as hoondok_meditate_record_router
+from app.modules.hoondok.read_ranges.router import router as hoondok_read_ranges_router
+from app.modules.hoondok.user_prefs.router import router as hoondok_user_prefs_router
 from app.modules.hoondok.notices.notices_admin_router import notices_admin_router
 from app.modules.hoondok.stats.stats_admin_router import stats_admin_router
 from app.modules.hoondok.ask.public_questions_router import router as hoondok_public_questions_router
@@ -167,6 +169,8 @@ app.include_router(hoondok_notices_router)  # 공지 /hoondok/notices (API-HD-07
 app.include_router(hoondok_bgm_router)  # 훈독 배경음 /hoondok/bgm (API-HD-083·084)
 app.include_router(hoondok_share_router)  # 훈독 나눔 /hoondok/meditate/shares·me/meditate/share (API-HD-087·088)
 app.include_router(hoondok_meditate_record_router)  # 네 단계 훈독 기록 /hoondok/me/meditate/record (API-HD-094)
+app.include_router(hoondok_read_ranges_router)  # 읽음 표시 /hoondok/me/read-ranges (API-HD-096)
+app.include_router(hoondok_user_prefs_router)  # 화면 설정 /hoondok/me/prefs (API-HD-097)
 app.include_router(hoondok_public_questions_router)  # 공개 질문 /hoondok/questions·me/questions (DEC-PWA-025)
 app.include_router(hoondok_asks_router)  # 훈독 AI 질문 /hoondok/ask/stream·me/asks — 로그인·하루 횟수 (DEC-PWA-025 2차)
 app.include_router(identity_router)  # 훈독 계정 /hoondok/auth/* — 쿠키 hoondok_token (Phase 2)
