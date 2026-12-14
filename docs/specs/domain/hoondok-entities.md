@@ -280,8 +280,12 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 ## ENT-HD-026 `hoondok_meditation_shares` — 훈독 나눔 (API-HD-087~090)
 
-`id` · `user_id`(→ users) · `content_id`(AI 훈독 글, FK 없음) · `open_date`(KST) · `marked`(JSON 글귀 목록) · `find_text` · `act_text` · `show_name`(기본 false) · `status`(`visible`/`hidden`, 관리자만 바꾼다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루 한 건을 덮어쓴다. 본인이 내리거나 탈퇴하면 행을 지운다. 진행·밑줄 원본은 계속 기기에만 두고, 여기에는 사용자가 나누기로 고른 글만 복사된다.
+`id` · `user_id`(→ users) · `content_id`(AI 훈독 글, FK 없음) · `open_date`(KST) · `marked`(JSON 글귀 목록) · `find_text` · `act_text` · `show_name`(기본 false) · `status`(`visible`/`hidden`, 관리자만 바꾼다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루 한 건을 덮어쓴다. 본인이 내리거나 탈퇴하면 행을 지운다. 진행·밑줄 원본은 로그인 사용자면 ENT-HD-029(API-HD-094)에 있다(웹 전환은 후속 PR). 여기에는 사용자가 나누기로 고른 글만 복사된다.
 
 ## ENT-HD-027 `hoondok_series_covers` — 저작물 표지 그림 (API-HD-091·092)
 
 `book_series`(PK, ≤200, `content_rights.book_series` 키) · `image_filename`·`image_mime` · `updated_at`. 시리즈마다 1장이고 권별 표지는 없다. 파일은 미디어 폴더(`HOONDOK_SERIES_COVER_MEDIA_DIR`)에 `{uuid}.{확장자}` 로 두고 바꿀 때마다 새 이름을 쓴다. 행이 없으면 화면은 글자 표지를 그린다. additive-only migration `zk1f2a3b4c5d`(down `zj0e1f2a3b4c`).
+
+## ENT-HD-029 `hoondok_meditation_records` — 네 단계 훈독 기록 (API-HD-094)
+
+`id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `content_id`(AI 훈독 글, FK 없음 — 나눔과 같다) · `open_date`(서버 훈독 날짜, KST 05시 기준) · `progress`(JSON, 웹 Progress v2 를 검증한 값) · `finished_at`(nullable, 처음 마친 시각 — 다시 하기로 `finished=false` 가 돼도 지우지 않는다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루·글마다 한 건을 덮어쓴다. 로그인 사용자의 네 단계 훈독 진행(단계·밑줄·고른 답·적은 글) 원본이며 본인에게만 돌려준다(관리자 API 없음). 마치면 같은 트랜잭션에서 `mission_logs`(ENT-HD-003) 에 오늘 `meditate` 를 남긴다. ENT-HD-028 은 닫힌 PR(#522)이 먼저 쓴 번호라 건너뛴다. additive-only migration `zm3b4c5d6e7f`(down `zk1f2a3b4c5d`).

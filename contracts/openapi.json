@@ -5100,6 +5100,225 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MeditationChoice": {
+        "properties": {
+          "act": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Act"
+          },
+          "find": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Find"
+          }
+        },
+        "title": "MeditationChoice",
+        "type": "object"
+      },
+      "MeditationLines": {
+        "properties": {
+          "act": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Act",
+            "type": "string"
+          },
+          "find": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Find",
+            "type": "string"
+          }
+        },
+        "title": "MeditationLines",
+        "type": "object"
+      },
+      "MeditationProgress": {
+        "description": "웹 Progress v2. 알 수 없는 키는 버린다(웹 parseProgress 와 같다).",
+        "properties": {
+          "at": {
+            "default": 0,
+            "enum": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "title": "At",
+            "type": "integer"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/MeditationChoice"
+          },
+          "completed": {
+            "items": {
+              "maximum": 4.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 16,
+            "title": "Completed",
+            "type": "array"
+          },
+          "finished": {
+            "default": false,
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "lines": {
+            "$ref": "#/components/schemas/MeditationLines"
+          },
+          "marks": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Marks",
+            "type": "array"
+          },
+          "prayed": {
+            "default": false,
+            "title": "Prayed",
+            "type": "boolean"
+          },
+          "short": {
+            "default": false,
+            "title": "Short",
+            "type": "boolean"
+          },
+          "skipped": {
+            "items": {
+              "maximum": 4.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 16,
+            "title": "Skipped",
+            "type": "array"
+          },
+          "v": {
+            "const": 2,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v"
+        ],
+        "title": "MeditationProgress",
+        "type": "object"
+      },
+      "MeditationRecord": {
+        "properties": {
+          "content_id": {
+            "format": "uuid",
+            "title": "Content Id",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/MeditationProgress"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content_id",
+          "open_date",
+          "progress",
+          "finished_at",
+          "updated_at"
+        ],
+        "title": "MeditationRecord",
+        "type": "object"
+      },
+      "MeditationRecordInput": {
+        "description": "API-HD-094 PUT. 날짜는 받지 않는다 — 서버 훈독 날짜(오늘)로 정한다.\n\nsource=user 는 덮어쓰고, source=guest(로그인 직후 비로그인 진행 올리기)는 오늘 이미 마친 기록이 있으면 덮어쓰지 않는다.",
+        "properties": {
+          "content_id": {
+            "format": "uuid",
+            "title": "Content Id",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/MeditationProgress"
+          },
+          "source": {
+            "enum": [
+              "user",
+              "guest"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content_id",
+          "progress",
+          "source"
+        ],
+        "title": "MeditationRecordInput",
+        "type": "object"
+      },
+      "MeditationRecordSaved": {
+        "properties": {
+          "completion_recorded": {
+            "title": "Completion Recorded",
+            "type": "boolean"
+          },
+          "kept_existing": {
+            "title": "Kept Existing",
+            "type": "boolean"
+          },
+          "record": {
+            "$ref": "#/components/schemas/MeditationRecord"
+          }
+        },
+        "required": [
+          "record",
+          "kept_existing",
+          "completion_recorded"
+        ],
+        "title": "MeditationRecordSaved",
+        "type": "object"
+      },
       "MeditationShareAdminItem": {
         "properties": {
           "act_text": {
@@ -5673,6 +5892,26 @@
           "items"
         ],
         "title": "MyCardsResponse",
+        "type": "object"
+      },
+      "MyMeditationRecord": {
+        "description": "API-HD-094 GET 오늘 편성된 글에 대한 내 기록. 없거나 오늘 편성이 없으면 record=null.",
+        "properties": {
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeditationRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "record"
+        ],
+        "title": "MyMeditationRecord",
         "type": "object"
       },
       "MyMeditationShare": {
@@ -20047,6 +20286,68 @@
           }
         },
         "summary": "Get Jeongseong Today",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/meditate/record": {
+      "get": {
+        "description": "API-HD-094 오늘(서버 훈독 날짜) 편성된 글에 대한 내 네 단계 훈독 기록. 없으면 record=null.",
+        "operationId": "get_my_meditation_record_hoondok_me_meditate_record_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyMeditationRecord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get My Meditation Record",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-094 저장. source=user 는 덮어쓰고 source=guest 는 오늘 이미 마친 기록을 그대로 둔다.\n마친 진행이면 오늘 meditate 마침 기록도 함께 남긴다. 409 오늘 편성분이 아님.",
+        "operationId": "put_my_meditation_record_hoondok_me_meditate_record_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeditationRecordInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationRecordSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put My Meditation Record",
         "tags": [
           "hoondok"
         ]

@@ -70,6 +70,11 @@ class MissionLogRepository:
         await self.session.refresh(log)
         return log
 
+    def stage(self, log: MissionLog) -> None:
+        """커밋하지 않고 세션에 올린다 — 같은 세션을 쓰는 호출자가 자기 저장과 함께 커밋한다(API-HD-094 마침 기록).
+        unique(user·date·kind) 위반은 호출자의 커밋(또는 autoflush)에서 IntegrityError 로 난다."""
+        self.session.add(log)
+
     async def list_dates(self, user_id: uuid.UUID, kind: str) -> list[date]:
         """한 사용자·한 종류의 완료일 전량 (베타 규모, 연속일 계산용)."""
         result = await self.session.execute(
