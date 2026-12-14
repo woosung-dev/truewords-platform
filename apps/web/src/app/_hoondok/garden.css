@@ -136,70 +136,137 @@
     height: 120px;
   }
 
-  /* ---------- 나의 기록 (C1) : 정원 섹션 · /hoondok/records · /hoondok/records/device ----------
-     수는 입구다 — 이름을 먼저, 잉크색으로 같은 크기에 둔다. 강조색·큰 숫자를 쓰지 않는다 (DEC-PWA-019) */
-  .rc-rec {
-    padding: 0;
-    overflow: hidden;
-  }
-  .rc-tally {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .rc-tally a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 4px 6px;
-    min-height: 56px;
-    padding: 10px 6px;
-    font-size: var(--fs-sm);
-    color: var(--ink);
-    transition: background-color 0.15s ease-out;
-  }
-  .rc-tally a + a {
-    border-left: 1px solid var(--line);
-  }
-  .rc-tally svg {
-    flex: none;
-    color: var(--ink-3);
-  }
-  .rc-tally b {
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .rc-tally a:active,
-  a.rc-latest:active,
-  a.rc-local:active,
-  a.rc-item__main:active {
-    background: var(--surface-2);
-  }
-  .rc-latest {
+  /* ---------- 말씀과 함께한 시간 : 누적일 + 월 달력 한 카드 ---------- */
+  .gd-time {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 14px 16px 16px;
-    border-top: 1px solid var(--line);
-    transition: background-color 0.15s ease-out;
+    gap: 16px;
   }
-  .rc-latest__k {
+  .gd-time .gd-cal {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .gd-cal__title {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 8px;
+    margin-bottom: 12px;
+  }
+  .gd-cal__title h3 {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .gd-cal__title span {
     font-size: var(--fs-xs);
     color: var(--ink-2);
   }
-  .rc-latest__k svg {
-    color: var(--ink-3);
+
+  /* ---------- 지난 훈독 : /garden/past · /garden/past/[date]. 날짜순 목록과 그날 남긴 것만, 수는 세지 않는다 ---------- */
+  .pt-lede {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
   }
-  .rc-latest__m {
+  .pt-list {
+    margin: 0;
+    list-style: none;
+  }
+  .pt-list > li + li {
+    border-top: 1px solid var(--line);
+  }
+  .pt-row {
+    color: var(--ink);
+  }
+  .pt-row__date {
+    flex: none;
+    min-width: 4.5em;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .pt-row:active {
+    background: var(--surface-2);
+  }
+  .pt-more-err {
+    margin: 0;
+    text-align: center;
     font-size: var(--fs-xs);
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
-  .rc-skeleton {
-    min-height: 120px;
+  .pt-day {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pt-day__title {
+    margin: 0;
+    font-size: var(--fs-xl);
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .pt-day__headline {
+    margin: 0;
+    font-size: var(--fs-md);
+    line-height: 1.6;
+    color: var(--ink);
+    word-break: keep-all;
+  }
+  .pt-day__src {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+  }
+  .pt-sect {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pt-marks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pt-marks li {
+    font-size: var(--fs-md);
+    line-height: 1.7;
+    color: var(--ink);
+    word-break: keep-all;
+  }
+  .pt-marks mark {
+    padding: 1px 2px;
+    border-radius: 3px;
+    background: var(--hl-1);
+    color: var(--ink);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .pt-choice {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .pt-text {
+    margin: 0;
+    font-size: var(--fs-md);
+    line-height: 1.7;
+    color: var(--ink);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- 나의 기록 (C1) : /hoondok/records · /hoondok/records/device ----------
+     수는 입구다 — 이름을 먼저, 잉크색으로 같은 크기에 둔다. 강조색·큰 숫자를 쓰지 않는다 (DEC-PWA-019) */
+  a.rc-local:active,
+  a.rc-item__main:active {
+    background: var(--surface-2);
   }
 
   /* 발췌 : 원문 뷰의 형광펜처럼 칠한다. 줄 수만 줄이고 글자는 바꾸지 않는다 */
@@ -465,15 +532,13 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .rc-tally a,
-    .rc-latest,
     .rc-local,
     .rc-item__main {
       transition: none;
     }
   }
 
-  /* ---------- 계정 : 이메일 + 로그아웃 — 관리 화면(settings) 계정 묶음이 쓴다. 행·확인 버튼 줄은 settings.css 의 .st-* ---------- */
+  /* ---------- 계정 : 이메일 + 로그아웃 — 설정 화면(settings) 계정 묶음이 쓴다. 행·확인 버튼 줄은 settings.css 의 .st-* ---------- */
   .gd-account__email {
     overflow-wrap: anywhere;
   }
@@ -539,6 +604,10 @@
   .fm-entry__bd span {
     font-size: var(--fs-xs);
     color: var(--ink-2);
+  }
+  /* 모아 보기 묶음 바로 아래에 오는 안내 한 줄 — 카드끼리 붙지 않게 띄운다 */
+  .fm-entry--note {
+    margin-top: 12px;
   }
   .fm-entry > svg {
     flex: none;

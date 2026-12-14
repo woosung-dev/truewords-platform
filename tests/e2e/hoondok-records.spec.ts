@@ -63,20 +63,22 @@ async function overflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
 
-test("정원 나의 기록: 두 가지 수·최근 형광펜 구절 → 노트 탭 · 분홍 칩 → 원문 → 뒤로 복원", async ({ page }) => {
+test("정원 모아 보기 → 나의 기록: 노트 탭 · 분홍 칩 → 원문 → 뒤로 복원", async ({ page }) => {
   await signUp(page, "records");
   const { at } = await seedMarks(page);
 
   await page.goto("/garden");
-  const tally = page.getByRole("navigation", { name: "나의 기록 종류" });
-  await expect(tally.getByRole("link", { name: "형광펜 3" })).toBeVisible();
-  await expect(tally.getByRole("link", { name: "노트 1" })).toBeVisible();
-  // 최근 형광펜 = 분홍(단락 4). 고른 구절(quote) 그대로다
-  const latest = page.getByRole("link", { name: /최근 형광펜/ });
-  await expect(latest.locator("mark.hl-3")).toHaveText("4번째 합성 문장입니다.");
-  await expect(latest).toContainText("단락 4");
+  // 정원에는 기록 수·최근 형광펜을 싣지 않고 "모아 보기" 의 입구 줄만 둔다
+  await expect(page.getByRole("heading", { name: "모아 보기" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "나의 기록 종류" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /최근 형광펜/ })).toHaveCount(0);
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /^나의 기록/ })
+    .click();
+  await expect(page).toHaveURL(/\/records$/);
 
-  await tally.getByRole("link", { name: "노트 1" }).click();
+  await page.getByRole("tab", { name: "노트 1" }).click();
   await expect(page).toHaveURL(/\/records\?tab=note$/);
   await expect(page.getByRole("tab", { name: "노트 1" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("아이와 함께 읽기");
@@ -134,9 +136,6 @@ test("원문이 막힌 권은 '원문 공개 확인 중' 이고 구절·원문 �
   await expect(panel.getByText("원문 공개 확인 중")).toHaveCount(3);
   await expect(panel.getByRole("link")).toHaveCount(0);
   await expect(panel.getByText("합성 문장입니다.")).toHaveCount(0);
-  await page.goto("/garden");
-  await expect(page.getByRole("link", { name: /최근 형광펜/ })).toHaveCount(0);
-  await expect(page.getByText("원문 공개 확인 중")).toBeVisible();
 });
 
 test("기록 0개 · 비로그인 · 시트 색 이름 · 390/1280 넘침 0", async ({ page }) => {
@@ -158,7 +157,10 @@ test("기록 0개 · 비로그인 · 시트 색 이름 · 390/1280 넘침 0", as
   await seedMarks(page);
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ["/garden", "/records?tab=note", "/records?volume=말씀선집+355권"]) {
+    await page.goto("/garden");
+    await expect(page.getByRole("heading", { name: "모아 보기" })).toBeVisible();
+    expect(await overflow(page)).toBe(0);
+    for (const path of ["/records?tab=note", "/records?volume=말씀선집+355권"]) {
       await page.goto(path);
       await expect(page.locator(".rc-item, .rc-tally").first()).toBeVisible();
       expect(await overflow(page)).toBe(0);

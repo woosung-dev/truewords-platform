@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { HoondokUser } from "@/features/identity/types";
 import { safeLocalStorage } from "@/lib/safe-storage";
 import { markInstallEligible } from "../install/storage";
-import { meditateRecordKey, PROGRESS_KEYS } from "../query-keys";
+import { MEDITATE_PAST_KEY, meditateRecordKey, PROGRESS_KEYS } from "../query-keys";
 import { type MeditationRecord, type MeditationRecordSaved, type MyMeditationRecord, recordAPI } from "./api";
 import { clearGuestDraft } from "./guest-draft";
 import { cleanProgress, freshProgress, type Progress, readProgress } from "./progress";
@@ -89,8 +89,11 @@ export function useMeditateRecordQuery(user: HoondokUser | null) {
 /** 저장 성공 뒤 캐시 — 홈 항목이 같은 기록을 보고, 마쳤으면 요약·정성·기록·함께 읽기를 다시 읽는다 */
 export function applySaved(queryClient: QueryClient, userId: string, saved: MeditationRecordSaved): void {
   queryClient.setQueryData<MyMeditationRecord>(meditateRecordKey(userId), { record: saved.record });
-  if (saved.record.progress.finished === true || saved.completion_recorded)
+  if (saved.record.progress.finished === true || saved.completion_recorded) {
     for (const queryKey of PROGRESS_KEYS) void queryClient.invalidateQueries({ queryKey });
+    // 마친 날은 지난 훈독에 새로 남는다
+    void queryClient.invalidateQueries({ queryKey: MEDITATE_PAST_KEY });
+  }
 }
 
 export function useMeditateRecord(contentId: string, user: HoondokUser | null) {

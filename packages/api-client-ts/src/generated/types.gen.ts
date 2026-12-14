@@ -3070,6 +3070,84 @@ export type MeditationChoice = {
 };
 
 /**
+ * MeditationDay
+ *
+ * API-HD-096 하루 보기 — 화면에 바로 그리는 값. 글이 없어졌으면 원문에서 온 값(headline·source_label·underlines·choice_label·reread_href)은 비운다.
+ */
+export type MeditationDay = {
+    /**
+     * Choice Label
+     */
+    choice_label: string | null;
+    /**
+     * Headline
+     */
+    headline: string | null;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Open Date
+     */
+    open_date: string;
+    /**
+     * Practice
+     */
+    practice: string | null;
+    /**
+     * Prayed
+     */
+    prayed: boolean;
+    /**
+     * Reread Href
+     */
+    reread_href: string | null;
+    /**
+     * Source Label
+     */
+    source_label: string | null;
+    /**
+     * Underlines
+     */
+    underlines: Array<string>;
+};
+
+/**
+ * MeditationHistory
+ *
+ * API-HD-095 마친 기록만 open_date 내림차순. 더 있으면 next_before 로 다음 쪽을 부른다.
+ */
+export type MeditationHistory = {
+    /**
+     * Items
+     */
+    items: Array<MeditationHistoryItem>;
+    /**
+     * Next Before
+     */
+    next_before: string | null;
+};
+
+/**
+ * MeditationHistoryItem
+ */
+export type MeditationHistoryItem = {
+    /**
+     * Headline
+     */
+    headline: string | null;
+    /**
+     * Kinds
+     */
+    kinds: Array<'underline' | 'note' | 'practice' | 'prayer'>;
+    /**
+     * Open Date
+     */
+    open_date: string;
+};
+
+/**
  * MeditationLines
  */
 export type MeditationLines = {
@@ -12453,6 +12531,70 @@ export type PutMyMeditationRecordHoondokMeMeditateRecordPutResponses = {
 };
 
 export type PutMyMeditationRecordHoondokMeMeditateRecordPutResponse = PutMyMeditationRecordHoondokMeMeditateRecordPutResponses[keyof PutMyMeditationRecordHoondokMeMeditateRecordPutResponses];
+
+export type ListMyMeditationRecordsHoondokMeMeditateRecordsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Before
+         */
+        before?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/hoondok/me/meditate/records';
+};
+
+export type ListMyMeditationRecordsHoondokMeMeditateRecordsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMyMeditationRecordsHoondokMeMeditateRecordsGetError = ListMyMeditationRecordsHoondokMeMeditateRecordsGetErrors[keyof ListMyMeditationRecordsHoondokMeMeditateRecordsGetErrors];
+
+export type ListMyMeditationRecordsHoondokMeMeditateRecordsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationHistory;
+};
+
+export type ListMyMeditationRecordsHoondokMeMeditateRecordsGetResponse = ListMyMeditationRecordsHoondokMeMeditateRecordsGetResponses[keyof ListMyMeditationRecordsHoondokMeMeditateRecordsGetResponses];
+
+export type GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetData = {
+    body?: never;
+    path: {
+        /**
+         * Open Date
+         */
+        open_date: string;
+    };
+    query?: never;
+    url: '/hoondok/me/meditate/records/{open_date}';
+};
+
+export type GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetError = GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetErrors[keyof GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetErrors];
+
+export type GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationDay;
+};
+
+export type GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetResponse = GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetResponses[keyof GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetResponses];
 
 export type DeleteMyMeditationShareHoondokMeMeditateShareDeleteData = {
     body?: never;

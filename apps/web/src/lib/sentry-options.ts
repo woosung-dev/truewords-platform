@@ -12,6 +12,13 @@ const SENSITIVE_KEYS = new Set([
   "question",
   "content",
   "note",
+  // 네 단계 훈독 기록(밑줄·고른 답·실천). 본인만 읽는 내용이다
+  "underlines",
+  "marks",
+  "headline",
+  "practice",
+  "choice_label",
+  "lines",
   "body",
   "text",
   "answer",

@@ -82,6 +82,8 @@
 | `API-HD-076` | POST | `/admin/hoondok/ai-daily/batch` | `admin_token` + 게이트 + `X-Requested-With` | AI 훈독 대량 생성 |
 | `API-HD-077` | POST | `/admin/hoondok/ai-daily/prompt/batch` · `/admin/hoondok/ai-daily/import/batch/check` · `/admin/hoondok/ai-daily/import/batch` | `admin_token` + 게이트 + `X-Requested-With` | AI 훈독 대량 생성(외부 AI) |
 | `API-HD-094` | GET · PUT | `/hoondok/me/meditate/record` | `hoondok_token` (PUT 은 `X-Requested-With`) | 네 단계 훈독 기록 |
+| `API-HD-095` | GET | `/hoondok/me/meditate/records` | `hoondok_token` | 지난 네 단계 훈독 목록 |
+| `API-HD-096` | GET | `/hoondok/me/meditate/records/{open_date}` | `hoondok_token` | 지난 네 단계 훈독 하루 |
 
 공통 규칙:
 
@@ -412,6 +414,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-13 | API-HD-091·092 저작물 표지 그림 신설. 관리자가 시리즈마다 1장 올리고, `API-HD-014` `works[].cover_url`·`API-HD-028` `items[].cover_url` 을 추가했다(하위 호환). 없으면 `null` 이고 화면은 글자 표지를 그린다 | 확정(사용자 요청) |
 | 2026-12-14 | 7일 정성 1a API-HD-062~065 제거(쓰지 않는 기능, 운영 OFF·진행 기록 0건). `HOONDOK_PATHS_ENABLED` 삭제, 정성 기간 시작의 409 `PATH_RUN_ACTIVE` 삭제. 테이블 drop 은 별도 마이그레이션 | 확정(소유자 결정) |
 | 2026-12-14 | API-HD-094 네 단계 훈독 기록 신설. 로그인 사용자의 진행 원본을 서버에 둔다(이전 "meditate 는 마친 사실만 보내고 고른 답·적은 글은 기기에만 둔다"를 바꾼다). 날짜는 서버가 정하고 오늘 편성 글만 받는다. 비로그인 진행은 로그인 직후 `source=guest` 로 한 번 올리고, 오늘 이미 마친 기록이 있으면 덮어쓰지 않는다. 마친 진행은 오늘 `meditate` 완료(API-HD-005 와 같은 행)를 함께 남긴다. 관리자 API 없음. API-HD-093 은 닫힌 PR(#522)이 먼저 쓴 번호라 건너뛴다 | 확정(사용자 요청) |
+| 2026-12-15 | API-HD-095·096 지난 네 단계 훈독 목록·하루 보기 신설(읽기만, 테이블 변경 없음). 마친 기록만 보이고 본인 것만 준다 | 확정(사용자 요청) |
 
 ---
 
@@ -756,6 +759,8 @@ API-HD-045·072 규칙:
 - `MeditationRecord` = `{ content_id, open_date, progress, finished_at | null, updated_at }`.
 - `progress`(`MeditationProgress`)는 웹 `features/hoondok/meditate/progress.ts` 의 Progress v2 모양이다: `{ v: 2, at: 0~4, short, completed: Step[], skipped: Step[], choice: { find, act }, lines: { find, act }, prayed, finished, marks: string[] }`. `Step` 은 정수 1~4 이고 중복을 지워 정렬한다. `choice.*` 는 `null` 또는 정수 0~3(3 = 내 말로 적기). `lines.*` 는 500자 이하. `marks` 는 50개 이하이고 각 항목은 `"단락순번:시작-끝"`(예전 `"단락순번-문장순번"` 도 허용) 형식이며 중복을 지운다(순서 유지). 불리언은 JSON 불리언만 받는다. 범위·길이·형식을 벗어나면 422 다(웹 parseProgress 와 달리 잘라 저장하지 않는다). 알 수 없는 키는 버린다.
 - 관리자 API 는 없다. 진행 본문은 로그·감사 기록에 싣지 않고, Sentry 는 요청 본문을 보내지 않는다(`app/core/sentry.py`). 탈퇴하면 행을 모두 지운다(`UserDataPurger`).
+- `API-HD-095` `GET /hoondok/me/meditate/records?before=YYYY-MM-DD&limit=30` — 로그인 필수, `no-store`. `{ items[{ open_date, headline, kinds[] }], next_before }`. 마친 기록(`finished_at` 있음)만 `open_date` 내림차순, `before` 는 그 날짜보다 이전, `limit` 1~60(기본 30). 같은 날 기록이 둘이면 나중에 마친 것. `headline` 은 글의 핵심 문장(`draft.key_sentence`)이고 원문 인용 검사(`quote_ok`)를 넘지 못했거나 글이 지워졌거나 권리가 없으면 `null`. `kinds` 는 실제로 있는 것만 `underline`(원문에서 찾은 밑줄)·`note`(고른 발견 보기나 내 말로 적은 발견)·`practice`(고른 실천 보기나 내 말로 적은 실천)·`prayer`. 보기는 글에서 오므로 글이 없으면 보기로 고른 발견·실천은 빠진다. 개수·연속 일수는 주지 않는다.
+- `API-HD-096` `GET /hoondok/me/meditate/records/{open_date}` — 로그인 필수, `no-store`. `{ open_date, headline, source_label, underlines[], choice_label, note, practice, prayed, reread_href }`. 기록이 없거나 마치지 않았으면 404. `underlines` 는 `marks` 를 원문 단락에서 잘라낸 문장(웹 밑줄 규칙과 같다), `choice_label` 은 고른 발견 보기, `note` 는 내 말로 적은 발견(둘 중 하나만 값이 있다), `practice` 는 고른 실천 보기 또는 내 말로 적은 실천이다. `reread_href` 는 그 글이 있는 장의 원문 보기(`/words/{volume}?section=`, 접두 없음)이고 찾지 못하면 `null`. 글이 없으면 글에서 오는 값(`headline`·`source_label`·`underlines`·`choice_label`·`reread_href`)은 비고 적은 글과 기도 여부만 남는다.
 
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
 

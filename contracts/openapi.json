@@ -5132,6 +5132,176 @@
         "title": "MeditationChoice",
         "type": "object"
       },
+      "MeditationDay": {
+        "description": "API-HD-096 하루 보기 — 화면에 바로 그리는 값. 글이 없어졌으면 원문에서 온 값(headline·source_label·underlines·choice_label·reread_href)은 비운다.",
+        "properties": {
+          "choice_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice Label"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          },
+          "practice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practice"
+          },
+          "prayed": {
+            "title": "Prayed",
+            "type": "boolean"
+          },
+          "reread_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reread Href"
+          },
+          "source_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Label"
+          },
+          "underlines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Underlines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "open_date",
+          "headline",
+          "source_label",
+          "underlines",
+          "choice_label",
+          "note",
+          "practice",
+          "prayed",
+          "reread_href"
+        ],
+        "title": "MeditationDay",
+        "type": "object"
+      },
+      "MeditationHistory": {
+        "description": "API-HD-095 마친 기록만 open_date 내림차순. 더 있으면 next_before 로 다음 쪽을 부른다.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeditationHistoryItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "items",
+          "next_before"
+        ],
+        "title": "MeditationHistory",
+        "type": "object"
+      },
+      "MeditationHistoryItem": {
+        "properties": {
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "kinds": {
+            "items": {
+              "enum": [
+                "underline",
+                "note",
+                "practice",
+                "prayer"
+              ],
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "open_date",
+          "headline",
+          "kinds"
+        ],
+        "title": "MeditationHistoryItem",
+        "type": "object"
+      },
       "MeditationLines": {
         "properties": {
           "act": {
@@ -20348,6 +20518,113 @@
           }
         },
         "summary": "Put My Meditation Record",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/meditate/records": {
+      "get": {
+        "description": "API-HD-095 내 지난 네 단계 훈독 — 마친 기록만 날짜 내림차순. before 는 그 날짜 미만.",
+        "operationId": "list_my_meditation_records_hoondok_me_meditate_records_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 60,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List My Meditation Records",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/meditate/records/{open_date}": {
+      "get": {
+        "description": "API-HD-096 그날 내 기록 하루 보기. 없거나 마치지 않았으면 404.",
+        "operationId": "get_my_meditation_day_hoondok_me_meditate_records__open_date__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "open_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Open Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationDay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get My Meditation Day",
         "tags": [
           "hoondok"
         ]

@@ -86,7 +86,8 @@ export function LoginMethodsCard() {
             {method.provider === "google" ? (
               <>
                 <b className="ra-row__t">구글</b>
-                <span className="ra-row__d">{method.email ?? "연결됨"}</span>
+                {/* 이메일 줄을 따로 두지 않고 이 줄이 "어느 계정으로 들어와 있는지" 를 함께 알린다 */}
+                <span className="ra-row__d gd-account__email">{method.email ?? user.email} · 지금 로그인된 계정</span>
               </>
             ) : (
               <>

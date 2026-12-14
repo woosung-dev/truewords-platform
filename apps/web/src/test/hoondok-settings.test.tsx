@@ -83,7 +83,7 @@ afterEach(() => {
 
 describe("SCR-PWA-015 알림 (서버 설정 없음 = 준비 중)", () => {
   it("훈독하기 토글은 disabled + '준비 중' 이고, 시간 선택도 누를 수 없다", async () => {
-    render(wrap(<SettingsScreen todayWeekday={1} />));
+    render(wrap(<SettingsScreen />));
     // 알림 줄은 훈독하기 하나뿐 — 그 행은 서버 설정을 받은 뒤에 "준비 중" 으로 확정된다
     await waitFor(() => expect(screen.getAllByText("준비 중")).toHaveLength(1));
 
@@ -101,7 +101,7 @@ describe("SCR-PWA-015 알림 (서버 설정 없음 = 준비 중)", () => {
   });
 
   it("알림은 훈독하기 하나만 둔다 — 그 밖의 알림·조용한 시간·알림함 줄이 없다", async () => {
-    render(wrap(<SettingsScreen todayWeekday={1} />));
+    render(wrap(<SettingsScreen />));
     await waitFor(() => expect(identityAPI.me).toHaveBeenCalled());
 
     expect(screen.queryByText("그 밖의 알림")).toBeNull();
@@ -123,7 +123,7 @@ describe("SCR-PWA-015 알림 (서버 설정 없음 = 준비 중)", () => {
 
 describe("SCR-PWA-015 안내", () => {
   it("로그인 여부와 무관하게 개인정보 처리방침으로 가는 행이 있다", async () => {
-    render(wrap(<SettingsScreen todayWeekday={1} />));
+    render(wrap(<SettingsScreen />));
     expect(await screen.findByRole("link", { name: /개인정보 처리방침/ })).toHaveAttribute("href", "/privacy");
   });
 });
@@ -132,7 +132,7 @@ describe("SCR-PWA-015 설치 안내 (상시 노출)", () => {
   it("자격·30일 숨김과 무관하게 일반 안내를 렌더하고 '나중에' 는 두지 않는다", async () => {
     // 홈 조건(자격 없음 + 숨김 기한 안)에서도 설정에서는 보인다
     localStorage.setItem("hoondok:install:hidden-until", new Date(Date.now() + 86_400_000).toISOString());
-    render(wrap(<SettingsScreen todayWeekday={1} />));
+    render(wrap(<SettingsScreen />));
 
     expect(await screen.findByRole("heading", { name: INSTALL_CARD_TITLE })).toBeInTheDocument();
     expect(screen.getByText(/브라우저 메뉴의 '홈 화면에 추가'/)).toBeInTheDocument();
@@ -145,7 +145,7 @@ describe("SCR-PWA-015 설치 안내 (상시 노출)", () => {
       "matchMedia",
       vi.fn(() => ({ matches: true })),
     );
-    render(wrap(<SettingsScreen todayWeekday={1} />));
+    render(wrap(<SettingsScreen />));
 
     expect(await screen.findByText("이미 홈 화면에서 열었어요")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: INSTALL_CARD_TITLE })).toBeNull();
@@ -163,7 +163,7 @@ describe("SCR-PWA-015 설치 안내 (상시 노출)", () => {
       "matchMedia",
       vi.fn(() => ({ matches: true })),
     );
-    render(wrap(<SettingsScreen todayWeekday={1} />));
+    render(wrap(<SettingsScreen />));
 
     expect(await screen.findByText("기본 브라우저에서 열면 홈 화면에 추가할 수 있어요")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: INSTALL_CARD_TITLE })).toBeNull();
@@ -172,20 +172,34 @@ describe("SCR-PWA-015 설치 안내 (상시 노출)", () => {
   });
 });
 
-describe("관리 화면 맨 위 카드·계정 로그아웃", () => {
-  it("로그인하면 누적일을 보이고(연속일은 없다) 오늘 훈독·나의 정원으로 가는 길을 둔다", async () => {
+describe("설정 화면 맨 위 카드·계정 로그아웃", () => {
+  it("로그인하면 기록 요약 카드 없이 계정 → 알림 → 화면 → 안내 순서로 묶음을 둔다", async () => {
     loggedIn();
-    render(wrap(<SettingsScreen todayWeekday={1} />));
-    expect(await screen.findByText("누적")).toBeInTheDocument();
-    expect(screen.getByText("47")).toBeInTheDocument();
+    render(wrap(<SettingsScreen />));
+    expect(await screen.findByText("a@b.c")).toBeInTheDocument();
+    // 숫자 요약(누적·연속)은 정원이 갖는다 — 설정은 부르지도 않는다
+    expect(screen.queryByText("누적")).toBeNull();
     expect(screen.queryByText(/연속/)).toBeNull();
-    expect(screen.queryByText("12")).toBeNull();
-    expect(screen.getByRole("link", { name: "오늘 훈독하기" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: /나의 정원/ })).toHaveAttribute("href", "/garden");
+    expect(missionsAPI.summary).not.toHaveBeenCalled();
+    const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    const order = ["계정", "알림", "나에게 맞추기", "화면", "안내"].filter((t) => titles.includes(t));
+    expect(order.slice(0, 2)).toEqual(["계정", "알림"]);
+    expect(titles.filter((t) => order.includes(t ?? ""))).toEqual(order);
+  });
+
+  it("구글 계정은 구글 줄이 이메일과 '지금 로그인된 계정' 을 함께 보이고 이메일 줄을 따로 두지 않는다", async () => {
+    vi.mocked(identityAPI.me).mockResolvedValue({
+      user: { ...USER, login_methods: [{ provider: "google", identity_id: "g1", email: "a@b.c" }] },
+    } as never);
+    render(wrap(<SettingsScreen />));
+    expect(await screen.findByText("a@b.c · 지금 로그인된 계정")).toBeInTheDocument();
+    expect(screen.queryByText("지금 로그인된 계정")).toBeNull();
+    expect(screen.getAllByText(/a@b\.c/)).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
   });
 
   it("로그인 전에는 기록 요약을 부르지 않고 시작하기(→ 온보딩, 돌아올 곳 /settings)를 둔다", async () => {
-    render(wrap(<SettingsScreen todayWeekday={1} />));
+    render(wrap(<SettingsScreen />));
     expect(await screen.findByRole("heading", { name: "로그인하면 훈독 기록이 이어져요" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "시작하기" })).toHaveAttribute("href", "/onboarding?returnTo=%2Fsettings");
     expect(missionsAPI.summary).not.toHaveBeenCalled();
@@ -193,7 +207,7 @@ describe("관리 화면 맨 위 카드·계정 로그아웃", () => {
 
   async function logoutConfirm() {
     loggedIn();
-    render(wrap(<SettingsScreen todayWeekday={1} />));
+    render(wrap(<SettingsScreen />));
     expect(await screen.findByText("a@b.c")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
     return screen.getByRole("group", { name: "로그아웃 확인" });
