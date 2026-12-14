@@ -58,3 +58,8 @@ export const MEDITATE_SHARE_MINE_KEY = ["hoondok", "meditate-share-mine"] as con
 /** 오늘 편성 글의 내 네 단계 훈독 기록 (API-HD-094). 사용자별 값이라 ["hoondok", …] 아래에 두어 로그아웃이 지운다. */
 export const MEDITATE_RECORD_KEY = ["hoondok", "meditate-record"] as const;
 export const meditateRecordKey = (userId: string | null) => [...MEDITATE_RECORD_KEY, userId] as const;
+/** 지난 네 단계 훈독 목록·하루 (API-HD-095·096). 사용자별 값이라 ["hoondok", …] 아래에 두고, 훈독을 마치면 접두로 다시 읽는다. */
+export const MEDITATE_PAST_KEY = ["hoondok", "meditate-past"] as const;
+export const meditatePastListKey = (userId: string | null) => [...MEDITATE_PAST_KEY, "list", userId] as const;
+export const meditatePastDayKey = (userId: string | null, openDate: string) =>
+  [...MEDITATE_PAST_KEY, "day", userId, openDate] as const;

@@ -6,6 +6,7 @@ import { BookOpenTextIcon } from "@phosphor-icons/react/dist/ssr/BookOpenText";
 import { BooksIcon } from "@phosphor-icons/react/dist/ssr/Books";
 import { ChatCircleDotsIcon } from "@phosphor-icons/react/dist/ssr/ChatCircleDots";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
+import { PenNibIcon } from "@phosphor-icons/react/dist/ssr/PenNib";
 import { PlantIcon } from "@phosphor-icons/react/dist/ssr/Plant";
 import { ScrollIcon } from "@phosphor-icons/react/dist/ssr/Scroll";
 import { SunHorizonIcon } from "@phosphor-icons/react/dist/ssr/SunHorizon";
@@ -57,6 +58,8 @@ const GROUP_DEFS: readonly { id: string; title: string; items: readonly MenuItem
     items: [
       { id: "library", label: "말씀 서고", href: "/library", icon: BooksIcon },
       { id: "search", label: "말씀 검색", href: "/search", icon: MagnifyingGlassIcon },
+      // 마음 한 장은 맞춘 카드가 있어야 하므로 책갈피 플래그를 따른다
+      { id: "pray", label: "마음 한 장", href: "/pray", icon: PenNibIcon, isAvailable: isHoondokCardsEnabled },
     ],
   },
   {
@@ -72,7 +75,7 @@ const GROUP_DEFS: readonly { id: string; title: string; items: readonly MenuItem
         isAvailable: isHoondokCardsEnabled,
       },
       { id: "notifications", label: "알림센터", href: "/notifications", icon: BellSimpleIcon },
-      { id: "settings", label: "관리", href: "/settings", icon: UserCircleIcon },
+      { id: "settings", label: "설정", href: "/settings", icon: UserCircleIcon },
     ],
   },
 ];

@@ -46,7 +46,7 @@ afterEach(() => {
 describe("로그인 수단 카드", () => {
   it("구글 이메일과 비밀번호 안내를 보이고, 수단이 둘이면 해제할 수 있다", async () => {
     renderCard({ ...base, login_methods: [PASSWORD, GOOGLE] });
-    expect(await screen.findByText("g@gmail.com")).toBeInTheDocument();
+    expect(await screen.findByText("g@gmail.com · 지금 로그인된 계정")).toBeInTheDocument();
     expect(screen.getByText("이전 방식이에요. 구글을 연결하면 사라져요")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "구글 계정 연결" })).toBeNull();
     vi.mocked(identityAPI.unlinkIdentity).mockResolvedValueOnce(undefined);

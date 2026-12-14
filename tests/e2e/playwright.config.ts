@@ -50,6 +50,7 @@ export default defineConfig({
         "hoondok-empty-day.spec.ts",
         "hoondok-cards.spec.ts",
         "hoondok-records.spec.ts",
+        "hoondok-meditate-past.spec.ts",
         "hoondok-personal.spec.ts",
         "hoondok-summaries.spec.ts",
       ],

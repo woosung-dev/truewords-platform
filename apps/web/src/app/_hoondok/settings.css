@@ -1,4 +1,4 @@
-/* SCR-PWA-015 관리(계정·알림·설치) (PLAN-HD-002 W1-S).
+/* SCR-PWA-015 설정(계정·알림·설치) (PLAN-HD-002 W1-S).
    프로토타입 app.html 의 .st-* 마크업에는 CSS 가 없어(DES-PWA-003 §2.12 와 같은 사정) 여기서 처음 정의한다.
    값은 프로토타입 hoondok.css 의 이웃 규칙에서 가져왔다 — 행 제목 15/600 · 설명 12.5 --ink-2 · 구분선 1px --line ·
    반지름·색·그림자는 토큰만 쓴다(hex 금지, pnpm hoondok:check). 라이트 단일 테마.
@@ -554,7 +554,7 @@
   }
 }
 
-/* ---------- 관리 화면 기록 카드 · 알림센터 ---------- */
+/* ---------- 설정 로그인 전 카드 · 알림센터 ---------- */
 /* 겹 테두리(바깥 껍데기 + 안쪽 카드)와 아래 띠가 두꺼운 통통한 버튼. 값은 모두 토큰이다 */
 [data-app="hoondok"] {
   .ac-shell {
@@ -574,68 +574,6 @@
   }
   .ac-skel--hero {
     min-height: 300px;
-  }
-  .ac-hero__err {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 0;
-    color: var(--ink-2);
-  }
-  .ac-hero__data {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .ac-skel--stats {
-    min-height: 92px;
-  }
-  .ac-skel--week {
-    min-height: 56px;
-  }
-  .ac-hero .week__days {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
-    justify-items: center;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .ac-hero .week__day {
-    position: relative;
-    width: 100%;
-    max-width: 40px;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font-size: var(--fs-md);
-    color: var(--ink-3);
-    border: 1px solid var(--line);
-    background: var(--surface);
-  }
-  .ac-hero .week__day[data-done] {
-    background: var(--ok-soft);
-    color: var(--ok-strong);
-    border-color: transparent;
-    font-weight: 600;
-  }
-  .ac-hero .week__day[data-today] {
-    border: 2px solid var(--accent);
-    color: var(--accent-strong);
-    font-weight: 700;
-  }
-  .ac-hero .week__check {
-    position: absolute;
-    right: -3px;
-    bottom: -1px;
-    width: 14px;
-    height: 14px;
-    background: var(--surface);
-    color: var(--ok);
-    border-radius: 50%;
   }
   /* 아래 띠가 두꺼운 버튼 — 누르면 띠만큼 내려앉는다 */
   .ac-chunky {
@@ -691,20 +629,6 @@
     font-size: var(--fs-md);
   }
 
-  @media (min-width: 1024px) {
-    .ac-hero {
-      display: grid;
-      grid-template-columns: 1.1fr 1fr;
-      align-items: start;
-      column-gap: 28px;
-    }
-    .ac-hero__data,
-    .ac-hero__err {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .ac-chunky {
       transition: none;
@@ -715,7 +639,7 @@
   }
 }
 
-/* ---------- 관리 · 알림센터 본문 (A안 "정돈된 기록 노트") ---------- */
+/* ---------- 설정 · 알림센터 본문 (A안 "정돈된 기록 노트") ---------- */
 /* 셸은 그대로 두고 본문만 묶음 목록 + 기록 카드로 정리한다. 색은 토큰만 쓴다 */
 [data-app="hoondok"] {
   /* ---------- 공통: 묶음 목록(iOS 설정형) ---------- */
@@ -934,7 +858,7 @@
     color: var(--ink-2);
   }
 
-  /* ---------- 관리: 기록 카드 ---------- */
+  /* ---------- 설정: 본문 · 로그인 전 카드 ---------- */
   .ra-main {
     display: flex;
     flex-direction: column;
@@ -942,149 +866,6 @@
   }
   .ra-rec .ac-core {
     gap: 20px;
-  }
-  .ra-id {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .ra-id__av {
-    flex: none;
-    width: 52px;
-    height: 52px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-full);
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-    font-size: var(--fs-xl);
-    font-weight: 800;
-  }
-  .ra-id__who {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .ra-id__name {
-    font-size: var(--fs-xl);
-    font-weight: 800;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ra-id__sub {
-    font-size: 1rem;
-    color: var(--ink-2);
-  }
-  /* 숫자: 상자 대신 가로선 사이에 둔다. 칸 수만큼 한 줄로 나누고 칸 사이는 세로 구분선이다 */
-  .ra-nums {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    margin: 0;
-    padding: 14px 0;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-  .ra-num {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    min-width: 0;
-  }
-  .ra-num + .ra-num {
-    border-left: 1px solid var(--line);
-  }
-  .ra-num dt {
-    font-size: var(--fs-sm);
-    color: var(--ink-2);
-  }
-  .ra-num dd {
-    margin: 0;
-    font-size: var(--fs-md);
-    color: var(--ink-2);
-  }
-  .ra-num b {
-    font-size: 2rem;
-    line-height: 1.15;
-    font-weight: 800;
-    color: var(--ink);
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-    margin-right: 1px;
-  }
-  .ra-week {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .ra-week__head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    font-size: 1rem;
-    color: var(--ink-2);
-  }
-  .ra-week__head b {
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .ra-days {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .ra-day {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--fs-sm);
-    color: var(--ink-2);
-  }
-  .ra-day__o {
-    width: 100%;
-    max-width: 36px;
-    aspect-ratio: 1;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    border: 1px solid var(--line);
-    background: var(--surface);
-  }
-  .ra-day[data-done] .ra-day__o {
-    border-color: transparent;
-    background: var(--ok-soft);
-    color: var(--ok-strong);
-  }
-  .ra-day[data-today] {
-    color: var(--accent-strong);
-    font-weight: 700;
-  }
-  .ra-day[data-today] .ra-day__o {
-    border: 2px solid var(--accent);
-  }
-  .ra-cta {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .ra-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 44px;
-    font-size: var(--fs-md);
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .ra-link svg {
-    color: var(--ink-3);
   }
   /* 로그인 전 기록 카드 */
   .ra-guest {
@@ -1286,26 +1067,10 @@
     color: var(--ink-2);
   }
 
-  /* ---------- 1024 이상: 관리 2열 (왼쪽 기록 카드 고정) ---------- */
+  /* ---------- 1024 이상: 설정은 한 열 (로그인 전 카드 안쪽 여백만 조정) ---------- */
   @media (min-width: 1024px) {
-    .ra-set {
-      display: grid;
-      grid-template-columns: 272px minmax(0, 1fr);
-      gap: 20px;
-      align-items: start;
-    }
-    .ra-set .ra-rec {
-      position: sticky;
-      top: var(--ra-sticky-top, 140px);
-    }
     .ra-rec .ac-core {
       padding: 20px 18px;
-    }
-    .ra-num b {
-      font-size: var(--fs-3xl);
-    }
-    .ra-days {
-      gap: 4px;
     }
   }
 }

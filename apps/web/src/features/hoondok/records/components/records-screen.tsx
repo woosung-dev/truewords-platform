@@ -42,14 +42,13 @@ const EMPTY_TITLE: Record<RecordTab, string> = {
 };
 
 /** 빈 상태는 문구와 서고 입구만 둔다 — 예시 말씀을 지어 넣지 않는다. 정원 섹션 안에서는 제목을 h3 로 낮춘다. */
-export function RecordsEmpty({ title, isNested = false }: { title: string; isNested?: boolean }) {
-  const Heading = isNested ? "h3" : "h2";
+export function RecordsEmpty({ title }: { title: string }) {
   return (
     <div className="empty gd-empty">
       <span className="empty__ic" aria-hidden="true">
         <HoondokMascot pose="reading" size={72} fallback={<Highlighter size={28} />} />
       </span>
-      <Heading className="empty__title">{title}</Heading>
+      <h2 className="empty__title">{title}</h2>
       <p className="empty__body">말씀 원문에서 구절을 고르면 형광펜·노트를 남길 수 있어요.</p>
       <p className="gd-cta">
         <Link className="btn btn-line btn--sm" href={LIBRARY_HREF}>
@@ -60,11 +59,10 @@ export function RecordsEmpty({ title, isNested = false }: { title: string; isNes
   );
 }
 
-export function RecordsError({ onRetry, isNested = false }: { onRetry: () => void; isNested?: boolean }) {
-  const Heading = isNested ? "h3" : "h2";
+export function RecordsError({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="empty gd-empty" role="status">
-      <Heading className="empty__title">기록을 불러오지 못했어요</Heading>
+      <h2 className="empty__title">기록을 불러오지 못했어요</h2>
       <p className="empty__body">잠시 뒤 다시 시도해 주세요.</p>
       <p className="gd-cta">
         <HoondokButton variant="line" isSmall onClick={onRetry}>

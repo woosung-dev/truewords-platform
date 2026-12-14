@@ -1,4 +1,4 @@
-"""네 단계 훈독 기록 계약 (API-HD-094).
+"""네 단계 훈독 기록 계약 (API-HD-094·095·096).
 
 `MeditationProgress` 는 웹 `features/hoondok/meditate/progress.ts` 의 Progress v2 와 같은 모양이다.
 웹 parseProgress 와 같은 규칙으로 단계(1~4)는 중복을 지우고 정렬하며, 밑줄은 중복을 지운다(순서 유지).
@@ -21,6 +21,10 @@ _MARK_KEY = re.compile(r"^(\d{1,3}):(\d{1,5})-(\d{1,5})$|^(\d{1,3})-(\d{1,3})$")
 Step = Annotated[int, Field(ge=1, le=4, strict=True)]
 Choice = Annotated[int, Field(ge=0, le=OWN_CHOICE, strict=True)]
 RecordSource = Literal["user", "guest"]
+# 지난 기록에 실제 있는 것 — 밑줄 그음 · 한 줄 적음 · 실천 고름(적음) · 기도함
+RecordKind = Literal["underline", "note", "practice", "prayer"]
+HISTORY_LIMIT = 30
+HISTORY_LIMIT_MAX = 60
 
 
 def _steps(value: list[int]) -> list[int]:
@@ -104,3 +108,31 @@ class MeditationRecordSaved(BaseModel):
     kept_existing: bool
     # 이 요청 뒤 오늘 meditate 마침 기록(mission_logs)이 서버에 있으면 true
     completion_recorded: bool
+
+
+class MeditationHistoryItem(BaseModel):
+    open_date: date
+    # 그날 글의 대표 원문 문장(draft.key_sentence). 글이 없어졌거나 원문 권리가 빠졌으면 null
+    headline: str | None
+    kinds: list[RecordKind]
+
+
+class MeditationHistory(BaseModel):
+    """API-HD-095 마친 기록만 open_date 내림차순. 더 있으면 next_before 로 다음 쪽을 부른다."""
+
+    items: list[MeditationHistoryItem]
+    next_before: date | None
+
+
+class MeditationDay(BaseModel):
+    """API-HD-096 하루 보기 — 화면에 바로 그리는 값. 글이 없어졌으면 원문에서 온 값(headline·source_label·underlines·choice_label·reread_href)은 비운다."""
+
+    open_date: date
+    headline: str | None
+    source_label: str | None  # 책 이름·위치(location_label)
+    underlines: list[str]  # 그은 밑줄의 원문 글귀
+    choice_label: str | None  # 발견에서 고른 해설 보기 글
+    note: str | None  # 발견에서 내 말로 적은 한 줄
+    practice: str | None  # 적용에서 고르거나 적은 실천
+    prayed: bool
+    reread_href: str | None  # 그날 말씀을 다시 읽는 웹 경로(접두 없음)

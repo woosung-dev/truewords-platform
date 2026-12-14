@@ -3,20 +3,22 @@
 import { ChevronRight, ShieldCheck, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import { InstallCard } from "@/features/hoondok/install/components/install-card";
 import { inAppBrowser } from "@/features/hoondok/install/platform";
 import { useInstallCard } from "@/features/hoondok/install/use-install-card";
 import { ReadNotificationCard } from "@/features/hoondok/notifications/components/read-notification-card";
 import { usePushNotifications } from "@/features/hoondok/notifications/use-push-notifications";
+import { PersonalSettingsRow } from "@/features/hoondok/personal/components/garden-entry";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useLogout } from "@/features/identity/use-logout";
-import { AccountHero, GuestHero } from "./account-hero";
+import { GuestHero } from "./account-hero";
 import { AccountSection } from "./account-section";
 import { DisplayNameCard } from "./display-name-card";
 import { LoginMethodsCard } from "./login-methods-card";
 
-// SCR-PWA-015 관리 — 헤더 사람 아이콘이 여는 계정·설정 화면. 위에서부터 주요 카드(기록 요약) · 알림 · 화면 · 계정 · 안내.
-// 로그아웃은 나의 정원에서 이 화면 "계정" 묶음으로 옮겼다 — 정원은 기록을 보는 곳, 관리는 계정·기기를 다루는 곳이다.
+// SCR-PWA-015 설정 — 헤더 사람 아이콘이 여는 계정·설정 화면. 위에서부터 계정 · 알림 · 나에게 맞추기 · 화면 · 안내.
+// 기록 숫자는 나의 정원에만 둔다 — 정원은 기록을 보는 곳, 설정은 계정·기기를 다루는 곳이다. 비로그인이면 맨 위에 로그인 카드를 둔다.
 // 알림은 실제로 켜고 끄는 "훈독하기" 한 종류만 둔다 — 아직 없는 알림·조용한 시간을 "준비 중" 줄로 미리 보이지 않는다.
 
 const subscribeNever = () => () => {};
@@ -51,10 +53,10 @@ function InstallSection() {
   return <InstallCard />;
 }
 
-export function SettingsScreen({ todayWeekday }: { todayWeekday: number }) {
+export function SettingsScreen() {
   const push = usePushNotifications();
   const { user, isLoading: isUserLoading } = useCurrentUser();
-  // 로그아웃하면 계정 묶음이 사라지므로 상태는 화면이 든다 — 성공이면 맨 위 카드 제목이 "로그아웃했어요" 가 된다
+  // 로그아웃하면 계정 묶음이 사라지므로 상태는 화면이 든다 — 성공이면 맨 위 로그인 카드 제목이 "로그아웃했어요" 가 된다
   const logout = useLogout();
   const guestTitleRef = useRef<HTMLHeadingElement>(null);
   const hasLoggedOut = logout.isSuccess && !user;
@@ -66,18 +68,23 @@ export function SettingsScreen({ todayWeekday }: { todayWeekday: number }) {
   }, [guestNotice]);
 
   return (
-    <section className="col ra-page ra-set">
-      {isUserLoading ? (
-        <div className="ac-shell ra-rec" aria-busy="true" aria-label="계정을 불러오는 중">
-          <span className="ac-core skeleton ac-skel--hero" />
-        </div>
-      ) : user ? (
-        <AccountHero user={user} todayWeekday={todayWeekday} />
-      ) : (
-        <GuestHero notice={guestNotice} titleRef={guestTitleRef} />
-      )}
+    <section className="col ra-page">
+      {!isUserLoading && !user && <GuestHero notice={guestNotice} titleRef={guestTitleRef} />}
 
       <div className="ra-main">
+        {user && (
+          <section className="ra-grp" aria-labelledby="ra-grp-account">
+            <h2 className="ra-grp__t" id="ra-grp-account">
+              계정
+            </h2>
+            <div className="ra-list">
+              <DisplayNameCard />
+              <LoginMethodsCard />
+              <AccountSection user={user} logout={logout} />
+            </div>
+          </section>
+        )}
+
         <section className="ra-grp" aria-labelledby="ra-grp-alert">
           <h2 className="ra-grp__t" id="ra-grp-alert">
             알림
@@ -87,22 +94,23 @@ export function SettingsScreen({ todayWeekday }: { todayWeekday: number }) {
           </div>
         </section>
 
+        {/* 관심사와 마음은 이 기기에만 저장하므로 로그인과 상관없이 보인다. 맞춘 카드가 없으면(책갈피 플래그 꺼짐) 두지 않는다 */}
+        {isHoondokCardsEnabled() && (
+          <section className="ra-grp" aria-labelledby="ra-grp-personal">
+            <h2 className="ra-grp__t" id="ra-grp-personal">
+              나에게 맞추기
+            </h2>
+            <div className="ra-list">
+              <PersonalSettingsRow />
+            </div>
+          </section>
+        )}
+
         <section className="ra-grp" aria-labelledby="ra-grp-screen">
           <h2 className="ra-grp__t" id="ra-grp-screen">
             화면
           </h2>
           <InstallSection />
-        </section>
-
-        <section className="ra-grp" aria-labelledby="ra-grp-account">
-          <h2 className="ra-grp__t" id="ra-grp-account">
-            계정
-          </h2>
-          <div className="ra-list">
-            <DisplayNameCard />
-            <LoginMethodsCard />
-            {user && <AccountSection user={user} logout={logout} />}
-          </div>
         </section>
 
         <section className="ra-grp" aria-labelledby="ra-grp-info">

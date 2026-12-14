@@ -6,7 +6,7 @@ import { HoondokButton } from "@/components/hoondok";
 import type { HoondokUser } from "@/features/identity/types";
 import type { useLogout } from "@/features/identity/use-logout";
 
-// 관리 화면 계정 묶음의 로그아웃 줄. 어느 계정으로 들어와 있는지 이메일로 보여 주고 로그아웃을 둔다.
+// 설정 화면 계정 묶음의 로그아웃 줄. 로그아웃을 두고, 구글 줄이 없는 계정(이전 이메일·비밀번호만)은 이메일 줄로 어느 계정인지 알린다.
 // 로그아웃은 서버 기록을 지우지 않으므로 위험 행이 아니다.
 // 한 번 탭으로 끝내지 않고 확인 카드를 거친다: 이 기기에만 있는 기록을 함께 지울지 여기서 고른다.
 // 기본은 지우기 — 여럿이 쓰는 기기에서 다음 사람이 앞 사람의 질문을 보지 않게 한다(온보딩 로그아웃과 같은 동작).
@@ -19,6 +19,8 @@ type AccountSectionProps = {
 };
 
 export function AccountSection({ user, logout }: AccountSectionProps) {
+  // 구글이 연결돼 있으면 로그인 수단의 구글 줄이 이메일을 함께 보인다 — 같은 이메일을 두 번 쓰지 않는다
+  const hasGoogleRow = (user.login_methods ?? []).some((method) => method.provider === "google");
   const [isConfirming, setIsConfirming] = useState(false);
   const [shouldClearDevice, setShouldClearDevice] = useState(true);
   const cardRef = useRef<HTMLFieldSetElement>(null);
@@ -91,15 +93,17 @@ export function AccountSection({ user, logout }: AccountSectionProps) {
         </div>
       ) : (
         <>
-          <div className="ra-row">
-            <span className="ra-chip" aria-hidden="true">
-              <Mail size={20} />
-            </span>
-            <span className="ra-row__bd">
-              <b className="ra-row__t gd-account__email">{user.email}</b>
-              <span className="ra-row__d">이 계정으로 로그인돼 있어요</span>
-            </span>
-          </div>
+          {!hasGoogleRow && (
+            <div className="ra-row">
+              <span className="ra-chip" aria-hidden="true">
+                <Mail size={20} />
+              </span>
+              <span className="ra-row__bd">
+                <b className="ra-row__t gd-account__email">{user.email}</b>
+                <span className="ra-row__d">지금 로그인된 계정</span>
+              </span>
+            </div>
+          )}
           <button className="ra-row" type="button" onClick={() => setIsConfirming(true)}>
             <span className="ra-chip" aria-hidden="true">
               <LogOut size={20} />

@@ -7,8 +7,9 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
-from app.modules.hoondok.ai_daily_models import AiDailySchedule
+from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
 from app.modules.hoondok.meditate_record_models import MeditationRecordRow
+from app.modules.hoondok.models import ContentRight, VolumeSection
 
 
 class MeditationRecordRepository:
@@ -32,6 +33,38 @@ class MeditationRecordRepository:
             # 같은 사용자의 동시 저장(손님 진행 올리기와 본인 저장)을 줄 세운다. SQLite 는 무시한다
             q = q.with_for_update()
         return (await self.session.execute(q)).scalar_one_or_none()
+
+    async def finished_days(self, user_id: uuid.UUID, before: date | None, limit: int) -> list[date]:
+        """마친 기록(finished_at 있음)이 있는 날짜, 최근 순. before 는 그 날짜 미만."""
+        q = select(col(MeditationRecordRow.open_date)).where(
+            MeditationRecordRow.user_id == user_id, col(MeditationRecordRow.finished_at).is_not(None)
+        )
+        if before is not None:
+            q = q.where(MeditationRecordRow.open_date < before)
+        q = q.distinct().order_by(col(MeditationRecordRow.open_date).desc()).limit(limit)
+        return list((await self.session.execute(q)).scalars().all())
+
+    async def finished_on(self, user_id: uuid.UUID, days: list[date]) -> list[MeditationRecordRow]:
+        q = select(MeditationRecordRow).where(
+            MeditationRecordRow.user_id == user_id,
+            col(MeditationRecordRow.open_date).in_(days),
+            col(MeditationRecordRow.finished_at).is_not(None),
+        )
+        return list((await self.session.execute(q)).scalars().all())
+
+    async def contents(self, ids: set[uuid.UUID]) -> dict[uuid.UUID, AiDailyContent]:
+        if not ids:
+            return {}
+        q = select(AiDailyContent).where(col(AiDailyContent.id).in_(ids))
+        return {row.id: row for row in (await self.session.execute(q)).scalars().all()}
+
+    async def right_for(self, volume: str) -> ContentRight | None:
+        q = select(ContentRight).where(ContentRight.volume == volume)
+        return (await self.session.execute(q)).scalars().first()
+
+    async def sections(self, volume: str) -> list[VolumeSection]:
+        q = select(VolumeSection).where(VolumeSection.volume == volume).order_by(col(VolumeSection.position))
+        return list((await self.session.execute(q)).scalars().all())
 
     def add(self, row: MeditationRecordRow) -> None:
         """커밋하지 않는다 — 서비스가 마침 기록과 함께 commit() 한다."""

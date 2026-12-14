@@ -1,6 +1,9 @@
 import type {
   AiDailyImage,
   AiDailyToday,
+  MeditationDay,
+  MeditationHistory,
+  MeditationHistoryItem,
   MeditationProgress,
   MeditationRecord,
   MeditationRecordInput,
@@ -14,6 +17,9 @@ import { hoondokRequest as request } from "../api-client";
 export type {
   AiDailyImage,
   AiDailyToday,
+  MeditationDay,
+  MeditationHistory,
+  MeditationHistoryItem,
   MeditationProgress,
   MeditationRecord,
   MeditationRecordInput,
@@ -33,4 +39,17 @@ export const recordAPI = {
   /** 오늘 글이 아니면 409, 형식이 틀리면 422. X-Requested-With 는 SDK transport 가 붙인다 */
   put: (input: MeditationRecordInput) =>
     request<MeditationRecordSaved>("/hoondok/me/meditate/record", { method: "PUT", body: JSON.stringify(input) }),
+};
+
+/** 지난 네 단계 훈독 — 마친 기록만 (API-HD-095·096). 로그인 필수이고 본인 것만 읽는다 */
+export const pastAPI = {
+  /** 날짜 내림차순 한 쪽. before 는 그 날짜 미만(다음 쪽은 받은 next_before 를 넘긴다) */
+  list: (before: string | null, limit = 30) => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (before) params.set("before", before);
+    return request<MeditationHistory>(`/hoondok/me/meditate/records?${params}`, { cache: "no-store" });
+  },
+  /** 그날 하루. 없거나 마치지 않았으면 404 */
+  day: (openDate: string) =>
+    request<MeditationDay>(`/hoondok/me/meditate/records/${encodeURIComponent(openDate)}`, { cache: "no-store" }),
 };

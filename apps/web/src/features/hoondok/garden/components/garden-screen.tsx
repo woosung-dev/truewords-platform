@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Sprout } from "lucide-react";
+import { Bookmark, ChevronRight, Footprints, Highlighter, Sprout } from "lucide-react";
 import Link from "next/link";
 // index.ts 의 export 정리는 W4 담당이라 경로를 직접 가리킨다 (PLAN-HD-002 §3.1).
 import { HoondokButton, MonthCalendar } from "@/components/hoondok";
@@ -8,19 +8,19 @@ import { isHoondokCardsEnabled, isHoondokJeongseongThemeEnabled } from "@/featur
 import { JeongseongDayBadge, JeongseongProgress } from "@/features/hoondok/jeongseong/components/jeongseong-card";
 import { ThemeGardenSections } from "@/features/hoondok/jeongseong/components/theme-screens";
 import type { JeongseongPeriodResponse } from "@/features/hoondok/jeongseong-api";
-import { PersonalGardenEntry } from "@/features/hoondok/personal/components/garden-entry";
+import { PersonalUnsetNote } from "@/features/hoondok/personal/components/garden-entry";
 import { DeviceRecordsEntry } from "@/features/hoondok/records/components/device-records";
-import { RecordsGardenSection } from "@/features/hoondok/records/components/records-section";
 import { useMonthHistory } from "@/features/hoondok/use-history";
 import { useJeongseong } from "@/features/hoondok/use-jeongseong";
 import { useSummary } from "@/features/hoondok/use-missions";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 
-// SCR-PWA-014 나의 정원. 프로필 → 통계 3칸 → 월 달력 → 진행 중인 정성 (프로토타입 data-screen="garden" 순서).
+// SCR-PWA-014 나의 정원. 쌓인 기록만 둔다: 프로필 → 말씀과 함께한 시간(누적일 + 월 달력 한 카드) → 진행 중인 정성 → 모아 보기.
+// 관심사와 마음을 바꾸는 곳은 설정이고, 아직 고르지 않았을 때만 맨 아래 한 줄로 알린다.
 // 읽기 화면이므로 비로그인을 자동으로 내쫓지 않고(gate.ts 원칙) 안내 카드만 보여준다.
 // 정성 진행은 "N일차"로만 적고 빠진 날 수는 쓰지 않는다 (DEC-PWA-023).
-// '나의 기록'(C1)은 자기 요청·오류를 따로 가진다 — 표시 목록이 실패해도 통계·달력은 그대로 보인다.
+// 모아 보기는 이동 행만 둔다(수를 세지 않는다) — 기록 요청이 실패해도 그대로 보인다.
 // 계정(이메일·로그아웃)은 매일 보는 기록과 떨어진 맨 아래에 둔다. 로그아웃하면 이 화면에 머물러 비로그인 카드가 곧 결과 안내가 된다.
 const BETA_NOTICE = "독립 운영 베타";
 const JEONGSEONG_HREF = "/?sheet=jeongseong";
@@ -87,18 +87,44 @@ function JeongseongSection({ period }: { period: JeongseongPeriodResponse | null
   );
 }
 
-/** 나의 책갈피 진입 (PLAN-HD-012 SCR-PWA-026). 플래그가 꺼져 있으면 그리지 않는다. */
-function BookmarksEntrySection() {
-  if (!isHoondokCardsEnabled()) return null;
+/** 모아 보기: 나의 책갈피(플래그) · 지난 훈독 · 나의 기록으로 가는 행 묶음. 수·최근 항목은 싣지 않는다. */
+function CollectionsSection() {
+  const rows = [
+    ...(isHoondokCardsEnabled()
+      ? [
+          {
+            href: "/bookmarks",
+            icon: Bookmark,
+            title: "나의 책갈피",
+            desc: "받은 책갈피가 책별로 꽂혀 있어요 · 건넨 책갈피도 여기에",
+          },
+        ]
+      : []),
+    {
+      href: "/garden/past",
+      icon: Footprints,
+      title: "지난 훈독",
+      desc: "네 단계로 걸은 날의 밑줄과 적은 글을 다시 읽어요",
+    },
+    { href: "/records", icon: Highlighter, title: "나의 기록", desc: "형광펜으로 그은 구절과 노트" },
+  ];
   return (
     <div className="sect">
-      <Link className="card fm-entry" href="/bookmarks">
-        <span className="fm-entry__bd">
-          <b>나의 책갈피</b>
-          <span>받은 책갈피가 책별로 꽂혀 있어요 · 건넨 책갈피도 여기에</span>
-        </span>
-        <ChevronRight size={20} aria-hidden="true" />
-      </Link>
+      <div className="sect__head">
+        <h2 className="sect__title">모아 보기</h2>
+      </div>
+      <div className="card ps-list">
+        {rows.map(({ href, icon: Icon, title, desc }) => (
+          <Link key={href} className="ps-list__row" href={href}>
+            <Icon size={22} aria-hidden="true" />
+            <span className="fm-entry__bd">
+              <b>{title}</b>
+              <span>{desc}</span>
+            </span>
+            <ChevronRight size={20} aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
@@ -135,8 +161,8 @@ export function GardenScreen({ month, today }: GardenScreenProps) {
             </p>
           </div>
         </div>
-        <PersonalGardenEntry />
         <DeviceRecordsEntry isGuest />
+        <PersonalUnsetNote />
         <GardenNotice />
       </section>
     );
@@ -180,7 +206,8 @@ export function GardenScreen({ month, today }: GardenScreenProps) {
               <h2 className="sect__title">말씀과 함께한 시간</h2>
               <span className="sect__meta">나만 봄</span>
             </div>
-            <div className="card">
+            {/* 누적일과 달력을 한 카드에 둔다. 새 합계는 더하지 않는다 */}
+            <div className="card gd-time">
               <div className="stats">
                 {/* 연속일(현재·최대)은 싣지 않는다 — 끊기면 처음부터라는 압박으로 읽힌다(브랜드 원칙) */}
                 <div>
@@ -188,10 +215,9 @@ export function GardenScreen({ month, today }: GardenScreenProps) {
                   <span className="stats__lab">누적일</span>
                 </div>
               </div>
+              <MonthCalendar month={month} days={history.data?.days ?? []} today={today} isBare />
             </div>
           </div>
-
-          <MonthCalendar month={month} days={history.data?.days ?? []} today={today} />
 
           {/* 방향 C 에서는 막대·남은 날 대신 "N일 중 M일째" 한 줄과 마친 정성 줄을 둔다 */}
           {isHoondokCardsEnabled() && isHoondokJeongseongThemeEnabled() ? (
@@ -202,13 +228,11 @@ export function GardenScreen({ month, today }: GardenScreenProps) {
         </>
       )}
 
-      <PersonalGardenEntry />
-
-      <RecordsGardenSection />
+      <CollectionsSection />
 
       <DeviceRecordsEntry />
 
-      <BookmarksEntrySection />
+      <PersonalUnsetNote />
 
       <GardenNotice />
     </section>
