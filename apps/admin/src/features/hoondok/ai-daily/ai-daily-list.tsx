@@ -17,7 +17,12 @@ export function AiDailyList({ initialDate }: { initialDate?: string }) {
   return (
     <div className="page-wide space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="page-title">AI 훈독 제작·편성</h1>
+        <div className="min-w-0 space-y-1.5">
+          <h1 className="page-title">AI 훈독 제작·편성</h1>
+          <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
+            {"매일 앱 '오늘 훈독'에 나가는 글이에요. 만든 뒤 달력에 편성해요."}
+          </p>
+        </div>
         <div className="flex gap-2">
           <Link href="/hoondok/ai-daily/batch" className={buttonVariants({ variant: "ghost" })}>
             여러 개 만들기

@@ -192,6 +192,10 @@ export type AiDailyDraft = {
      */
     grounds?: Array<number>;
     /**
+     * Image Prompt
+     */
+    image_prompt?: string | null;
+    /**
      * Key Paragraph
      */
     key_paragraph: number;
@@ -271,6 +275,10 @@ export type AiDailyImage = {
  * 관리자 AI(ChatGPT·Gemini 등)에 붙여넣을 그림 프롬프트와 추천 자리.
  */
 export type AiDailyImagePrompt = {
+    /**
+     * From Draft
+     */
+    from_draft?: boolean;
     /**
      * Heaven Parent
      */
@@ -409,6 +417,10 @@ export type AiDailyImportPreview = {
      * Source Paragraphs
      */
     source_paragraphs: Array<string>;
+    /**
+     * Warnings
+     */
+    warnings?: Array<string>;
 };
 
 /**

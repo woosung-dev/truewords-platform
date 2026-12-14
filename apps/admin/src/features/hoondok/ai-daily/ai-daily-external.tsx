@@ -52,7 +52,7 @@ function errorText(err: unknown, fallback: string): string {
 
 /**
  * 관리자 구독 AI(ChatGPT·Claude·Gemini 앱 등)로 만들기.
- * 프롬프트 복사 → 결과 붙여넣기·JSON 파일 → 불러오기(검증만) → 폼에서 검토·수정 → 등록.
+ * 프롬프트 복사 → 결과 붙여넣기·JSON 파일 → 결과 검사(검증만) → 폼에서 검토·수정 → 등록.
  */
 export function AiDailyExternal({ slug, from, to }: { slug: string; from: number; to: number }) {
   const router = useRouter();
@@ -124,11 +124,11 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
   if (review && form) {
     const problem = blankField(form);
     return (
-      <section aria-label="불러온 결과 검토" className="space-y-4 rounded-xl border bg-card p-4">
+      <section aria-label="검사한 결과 검토" className="space-y-4 rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold">불러온 결과 검토</h2>
+          <h2 className="text-sm font-semibold">검사한 결과 검토</h2>
           <Button variant="outline" size="sm" disabled={register.isPending} onClick={startOver}>
-            다른 결과 불러오기
+            다른 결과 검사
           </Button>
         </div>
         <p className="text-sm text-muted-foreground">
@@ -140,6 +140,13 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
             오늘의 문장이 원문 말씀과 글자 그대로 맞지 않아요. 원문에서 그대로 옮겨 고쳐 주세요. 맞지 않으면 등록은
             되지만 편성할 수 없어요.
           </p>
+        )}
+        {(review.warnings ?? []).length > 0 && (
+          <ul aria-label="알림" className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            {(review.warnings ?? []).map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
         )}
         <SourcePanel from={review.paragraph_from} to={review.paragraph_to} paragraphs={review.source_paragraphs} />
         <DraftFields
@@ -185,12 +192,13 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
     <section aria-label="내 AI로 만들기" className="space-y-4 rounded-xl border bg-card p-4">
       <h2 className="text-sm font-semibold">내 AI로 만들기</h2>
       <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-        <li>아래 프롬프트를 복사해 ChatGPT·Claude·Gemini 앱의 새 대화에 붙여넣어요.</li>
+        <li>프롬프트 복사: 아래 프롬프트를 복사해 ChatGPT·Claude·Gemini 앱의 새 대화에 붙여넣어요.</li>
         <li>
-          AI가 답한 JSON 전체를 복사해 붙여넣어요. 앞뒤 설명이나 ``` 표시가 붙어 있어도 괜찮아요. 결과를 .json 파일로
-          저장해 올려도 돼요.
+          결과 붙여넣기: AI가 답한 JSON 전체를 복사해 붙여넣어요. 앞뒤 설명이나 ``` 표시가 붙어 있어도 괜찮아요. 결과를
+          .json 파일로 저장해 올려도 돼요.
         </li>
-        <li>불러오기를 누르면 아래에 글이 채워져요. 원문과 대조해 고친 뒤 등록해요.</li>
+        <li>검사: 결과 검사를 누르면 아래에 글이 채워져요. 원문과 대조해 고쳐요.</li>
+        <li>등록(초안으로 저장): 등록을 누르면 보관함에 저장돼요.</li>
       </ol>
 
       <div className="space-y-1.5">
@@ -289,11 +297,11 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
         disabled={!content.trim() || !prompt.isSuccess || check.isPending}
         onClick={() => check.mutate({ slug, from, to, raw: content, strict: mode === "file" })}
       >
-        {check.isPending ? "불러오는 중…" : "불러오기"}
+        {check.isPending ? "검사하는 중…" : "결과 검사"}
       </Button>
       {check.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {errorText(check.error, "불러오지 못했어요. 잠시 뒤 다시 시도해 주세요")}
+          {errorText(check.error, "검사하지 못했어요. 잠시 뒤 다시 시도해 주세요")}
         </p>
       )}
     </section>

@@ -23,6 +23,8 @@ from app.modules.hoondok.content_admin.ai_daily_router import service
 from app.modules.hoondok.content_admin.ai_daily_service import (
     EXTRACT_FAILED,
     SCHEMA,
+    EXTERNAL_SYSTEM,
+    PRAYER_CLOSING,
     SYSTEM,
     AiDailyService,
     build_prompt,
@@ -345,9 +347,12 @@ async def test_external_prompt_carries_source_and_output_keys(api):
     result = await client.get("/admin/hoondok/ai-daily/prompt", params={"slug": SLUG, "from": 1, "to": 3})
     assert result.status_code == 200, result.text
     prompt = result.json()["prompt"]
-    # Gemini 경로와 같은 지시문·입력을 쓴다(문구를 두 벌 두지 않는다)
+    # Gemini 지시문에서 기도문 줄만 바꾼 외부용 지시문과 같은 입력을 쓴다
     label = "천성경 제1편 하나님 · 제1장 하나님의 존재와 속성 · 3절 말씀이신 하나님 · 말씀 1–3"
-    assert prompt.startswith(SYSTEM + "\n\n" + build_prompt(label, [P1, P2, SUBTITLE, P3]))
+    assert prompt.startswith(EXTERNAL_SYSTEM + "\n\n" + build_prompt(label, [P1, P2, SUBTITLE, P3]))
+    assert EXTERNAL_SYSTEM != SYSTEM and PRAYER_CLOSING in prompt and "공백 포함" in prompt
+    assert "해요체 금지" in prompt and "가까운 사람, 가족" in prompt
+    assert "- image_prompt (문자열): 그림 장면 묘사, 한국어 200~600자" in prompt and '"image_prompt":' in prompt
     assert SUBTITLE not in prompt and P1 in prompt and P3 in prompt
     for key in SCHEMA["required"]:
         assert f"- {key} (" in prompt and f'"{key}":' in prompt
@@ -366,6 +371,9 @@ async def test_import_check_then_register_edited_draft(api):
     assert preview["quote_ok"] is True and preview["draft"]["title"] == "빛이신 하늘"
     assert preview["source_paragraphs"] == [P1, P2, SUBTITLE, P3]
     assert preview["location_label"].endswith("말씀 1–3")
+    # 옛 형식(image_prompt·맺음말 없음)도 통과하고 알림만 붙는다
+    assert any("image_prompt" in w for w in preview["warnings"])
+    assert any("맺음말" in w for w in preview["warnings"])
     assert (await client.get("/admin/hoondok/ai-daily")).json() == []  # 불러오기는 저장하지 않는다
 
     # 관리자가 고친 값 그대로 등록된다
@@ -552,7 +560,7 @@ async def test_external_batch_prompt_check_and_import(api):
     prompt = await client.post("/admin/hoondok/ai-daily/prompt/batch", json={"items": items})
     assert prompt.status_code == 200, prompt.text
     text = prompt.json()["prompt"]
-    assert text.startswith(SYSTEM) and "### 범위 1\n" in text and "### 범위 2\n" in text
+    assert text.startswith(EXTERNAL_SYSTEM) and "### 범위 1\n" in text and "### 범위 2\n" in text
     assert "JSON 배열 하나만" in text and "정확히 2개" in text
     assert [row["paragraph_to"] for row in prompt.json()["items"]] == [3, 2]
     assert (await client.post("/admin/hoondok/ai-daily/prompt/batch", json={"items": [items[0]] * 6})).status_code == 422
@@ -788,3 +796,17 @@ def test_chapter_range_ignores_third_level_sections():
     ]
     entry = {"pyeon_title": "하나님", "jang_title": "하나님의 존재와 속성"}
     assert chapter_range(sections, entry) == (10, 100)
+
+
+async def test_import_keeps_image_prompt_and_builds_fixed_prompt(api):
+    client, *_ = api
+    scene = "저녁 식탁에서 가족이 하루 이야기를 나누며 따뜻한 국을 나눠 담는 장면. 창밖에는 노을이 진다."
+    body = {**draft(), "image_prompt": scene, "prayer": f"하늘부모님, 감사합니다. {PRAYER_CLOSING}"}
+    preview = (await client.post(CHECK, json=checked(json.dumps(body, ensure_ascii=False), strict=True))).json()
+    assert preview["warnings"] == [] and preview["draft"]["image_prompt"] == scene
+    item = (await client.post(IMPORT, json=registered(preview["draft"]))).json()
+    assert item["draft"]["image_prompt"] == scene  # 기존 draft JSON 칸에 담긴다
+    result = (await client.get(f"/admin/hoondok/ai-daily/{item['id']}/image-prompt")).json()
+    assert result["from_draft"] is True and result["placement"] == "s3"
+    assert result["prompt"].startswith("오늘 훈독 화면에 넣을 그림. 부드러운 파스텔 수채 일러스트")
+    assert scene in result["prompt"] and result["prompt"].endswith("말씀에 없는 사건을 덧붙이지 않음.")

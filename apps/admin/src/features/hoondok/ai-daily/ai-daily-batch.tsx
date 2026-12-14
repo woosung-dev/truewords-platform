@@ -13,6 +13,7 @@ import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import { AiDailyBatchExternal } from "./ai-daily-batch-external";
 import { type AiDailyCreate, type AiDailyTocItem, aiDailyAPI, serverErrorText, statusBadge } from "./api";
+import { serverGenerationEnabled } from "./flags";
 
 const MAX_API = 7; // 서버 한도와 같다
 const MAX_EXTERNAL = 5;
@@ -35,7 +36,9 @@ export function AiDailyBatch() {
   const [pyeon, setPyeon] = useState<number | null>(null);
   const [size, setSize] = useState(3);
   const [picked, setPicked] = useState<Map<string, AiDailyCreate>>(new Map());
-  const [mode, setMode] = useState<"api" | "external">("api");
+  // 서버 생성(Gemini)은 플래그로 켤 때만 고를 수 있다. 꺼져 있으면 내 AI로만 만든다
+  const serverGeneration = serverGenerationEnabled();
+  const [mode, setMode] = useState<"api" | "external">(serverGeneration ? "api" : "external");
   const [createdIds, setCreatedIds] = useState<string[]>([]);
 
   const toc = useQuery({ queryKey: ["ai-daily", "toc"], queryFn: aiDailyAPI.toc, staleTime: Infinity });
@@ -187,19 +190,23 @@ export function AiDailyBatch() {
       <section aria-label="만들기" className="space-y-3 rounded-lg border bg-card p-4 sm:p-5">
         <h2 className="text-lg font-semibold">원고 만들기</h2>
         <p className="text-sm text-muted-foreground">
-          Gemini는 최대 {MAX_API}건, 내 AI는 최대 {MAX_EXTERNAL}건까지 한 번에 만들 수 있습니다.
+          {serverGeneration
+            ? `Gemini는 최대 ${MAX_API}건, 내 AI는 최대 ${MAX_EXTERNAL}건까지 한 번에 만들 수 있습니다.`
+            : `내 AI로 최대 ${MAX_EXTERNAL}건까지 한 번에 만들 수 있습니다.`}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-medium">{items.length}건 골랐어요</span>
-          <NativeSelect
-            aria-label="만드는 방법"
-            className="w-48"
-            value={mode}
-            onChange={(e) => setMode(e.target.value as "api" | "external")}
-          >
-            <option value="api">Gemini로 만들기</option>
-            <option value="external">내 AI로 만들기</option>
-          </NativeSelect>
+          {serverGeneration && (
+            <NativeSelect
+              aria-label="만드는 방법"
+              className="w-48"
+              value={mode}
+              onChange={(e) => setMode(e.target.value as "api" | "external")}
+            >
+              <option value="api">Gemini로 만들기</option>
+              <option value="external">내 AI로 만들기</option>
+            </NativeSelect>
+          )}
           {mode === "api" && (
             <Button
               disabled={items.length === 0 || items.length > limit || create.isPending}

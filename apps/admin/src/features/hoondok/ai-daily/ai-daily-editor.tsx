@@ -14,6 +14,7 @@ import { ApiError } from "@/lib/api";
 import { DraftFields, Group, SourcePanel } from "./ai-daily-fields";
 import { AiDailyImages } from "./ai-daily-images";
 import { type AiDailyDraft, type AiDailyResponse, aiDailyAPI, sourceLabel, statusBadge } from "./api";
+import { serverGenerationEnabled } from "./flags";
 
 function errorText(err: unknown, fallback: string): string {
   // 409(버전 충돌·상태 충돌)·400(인용 불일치)·422 는 서버 문구가 더 정확하다
@@ -55,6 +56,7 @@ export function AiDailyEditor({ id }: { id: string }) {
     onSuccess: (next) => applied(next, next.quote_ok ? "저장했어요" : "저장했어요. 오늘의 문장이 원문과 달라요"),
     onError: failed("저장하지 못했어요. 입력 내용은 그대로 있어요"),
   });
+  const serverGeneration = serverGenerationEnabled();
   const regenerate = useMutation({
     mutationFn: () => aiDailyAPI.regenerate(id),
     onSuccess: (next) => applied(next, "다시 만들기를 시작했어요"),
@@ -177,7 +179,7 @@ export function AiDailyEditor({ id }: { id: string }) {
 
           {/* 오늘·앞으로 편성된 글은 서버가 다시 만들기·삭제를 막는다(409) */}
           {!(item.next_aired || item.last_aired === kstTodayIso()) && (
-            <Group title="다시 만들기·삭제">
+            <Group title={serverGeneration ? "다시 만들기·삭제" : "삭제"}>
               {confirm ? (
                 <div role="alertdialog" aria-label="확인" className="space-y-3">
                   <p className="text-sm">
@@ -202,9 +204,12 @@ export function AiDailyEditor({ id }: { id: string }) {
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" disabled={busy} onClick={() => setConfirm("regenerate")}>
-                    다시 만들기
-                  </Button>
+                  {/* 다시 만들기는 서버 생성(Gemini)을 부른다 — 플래그로 켤 때만 보인다 */}
+                  {serverGeneration && (
+                    <Button variant="outline" disabled={busy} onClick={() => setConfirm("regenerate")}>
+                      다시 만들기
+                    </Button>
+                  )}
                   <Button variant="destructive" disabled={busy} onClick={() => setConfirm("delete")}>
                     삭제
                   </Button>

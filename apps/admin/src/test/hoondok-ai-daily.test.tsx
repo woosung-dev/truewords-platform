@@ -159,7 +159,16 @@ describe("AI 훈독 콘텐츠 편집", () => {
     );
   });
 
+  it("서버 생성 플래그가 꺼져 있으면 다시 만들기를 숨긴다", async () => {
+    vi.mocked(aiDailyAPI.get).mockResolvedValue(item);
+    renderEditor();
+    expect(await screen.findByRole("button", { name: "삭제" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "다시 만들기" })).not.toBeInTheDocument();
+  });
+
   it("다시 만들기는 화면 안 확인을 거친다", async () => {
+    // 서버 생성(Gemini)은 플래그로 켤 때만 보인다
+    vi.stubEnv("NEXT_PUBLIC_AI_DAILY_SERVER_GENERATION", "true");
     vi.mocked(aiDailyAPI.get).mockResolvedValue(item);
     vi.mocked(aiDailyAPI.regenerate).mockResolvedValue({
       ...item,
@@ -174,6 +183,7 @@ describe("AI 훈독 콘텐츠 편집", () => {
     fireEvent.click(screen.getByRole("button", { name: "다시 만들기" }));
     await waitFor(() => expect(aiDailyAPI.regenerate).toHaveBeenCalledWith("c1"));
     expect(await screen.findByText(/AI가 글을 만들고 있어요/)).toBeInTheDocument();
+    vi.unstubAllEnvs();
   });
 
   it("앞으로 편성된 글은 다시 만들기·삭제를 보여 주지 않는다", async () => {
@@ -230,7 +240,7 @@ describe("내 AI로 만들기", () => {
     expect(await screen.findByText("복사됨")).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(promptText);
 
-    const loadButton = screen.getByRole("button", { name: "불러오기" });
+    const loadButton = screen.getByRole("button", { name: "결과 검사" });
     expect(loadButton).toBeDisabled();
     fireEvent.change(screen.getByLabelText("AI 결과 붙여넣기"), { target: { value: '{"title": "빛"}' } });
     vi.mocked(aiDailyAPI.checkExternal).mockRejectedValueOnce(
@@ -282,9 +292,9 @@ describe("내 AI로 만들기", () => {
     renderExternal();
     fireEvent.change(await screen.findByLabelText("AI 결과 붙여넣기"), { target: { value: "{}" } });
     vi.mocked(aiDailyAPI.checkExternal).mockResolvedValueOnce(checked);
-    await waitFor(() => expect(screen.getByRole("button", { name: "불러오기" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "불러오기" }));
-    fireEvent.click(await screen.findByRole("button", { name: "다른 결과 불러오기" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "결과 검사" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "결과 검사" }));
+    fireEvent.click(await screen.findByRole("button", { name: "다른 결과 검사" }));
     expect(screen.queryByLabelText("제목")).not.toBeInTheDocument();
     expect(screen.getByLabelText("AI 결과 붙여넣기")).toBeInTheDocument();
   });
@@ -297,7 +307,7 @@ describe("내 AI로 만들기", () => {
 
     fireEvent.change(input, { target: { files: [new File(["{}"], "result.txt", { type: "text/plain" })] } });
     expect(await screen.findByText("JSON 파일(.json)만 올릴 수 있어요")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "불러오기" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "결과 검사" })).toBeDisabled();
 
     const big = new File(["x".repeat(100 * 1024 + 1)], "big.json", { type: "application/json" });
     fireEvent.change(input, { target: { files: [big] } });
@@ -307,7 +317,7 @@ describe("내 AI로 만들기", () => {
     fireEvent.change(input, { target: { files: [new File([body], "result.json", { type: "application/json" })] } });
     expect(await screen.findByText("선택한 파일: result.json")).toBeInTheDocument();
     vi.mocked(aiDailyAPI.checkExternal).mockResolvedValueOnce(checked);
-    fireEvent.click(screen.getByRole("button", { name: "불러오기" }));
+    fireEvent.click(screen.getByRole("button", { name: "결과 검사" }));
     expect(await screen.findByLabelText("제목")).toHaveValue("빛이신 하늘");
     expect(aiDailyAPI.checkExternal).toHaveBeenCalledWith({
       slug: "cheon-01-01-03",

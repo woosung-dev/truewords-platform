@@ -290,14 +290,14 @@ describe("내 AI로 여러 개 만들기", () => {
     renderWith(<AiDailyBatchExternal items={items} />);
 
     fireEvent.change(screen.getByLabelText("AI 결과(JSON 배열)"), { target: { value: "[{}, {}]" } });
-    fireEvent.click(screen.getByRole("button", { name: "검사" }));
+    fireEvent.click(screen.getByRole("button", { name: "결과 검사" }));
     const list = await screen.findByRole("list", { name: "검사 결과" });
     expect(within(list).getByText("통과한 글")).toBeInTheDocument();
     expect(within(list).getByText("오늘의 문장 원문 불일치")).toBeInTheDocument();
     expect(within(list).getByText("2번째 글: 기도문이 비어 있어요")).toBeInTheDocument();
     expect(aiDailyAPI.checkExternalBatch).toHaveBeenCalledWith(items, "[{}, {}]");
 
-    fireEvent.click(screen.getByRole("button", { name: "통과한 1건 저장" }));
+    fireEvent.click(screen.getByRole("button", { name: "통과한 1건 등록" }));
     await waitFor(() =>
       expect(aiDailyAPI.importExternalBatch).toHaveBeenCalledWith([
         { slug: "s-1-1-1", from: 1, to: 3, draft, source_label: "ChatGPT" },

@@ -20,7 +20,7 @@ import { bookLabel } from "./book-label";
 import { rightsAPI } from "@/features/hoondok/rights-api";
 import { summariesAPI, type SummaryInput, type SummaryAdminResponse } from "./api";
 import { SummaryEditor, summaryExtensions } from "./editor";
-import { Field, message, normalizeStatus, STATUS, STATUS_TONE } from "./shared";
+import { Field, message, normalizeStatus, STATUS, STATUS_TONE, STRONG_BADGE, statusClass } from "./shared";
 import { SourcePicker } from "./source-picker";
 import "./summaries.css";
 
@@ -836,11 +836,13 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
         <aside id="summary-settings" tabIndex={-1} className="summary-d-settings" aria-label="게시글 설정">
           <h2 className="text-lg font-semibold">게시글 설정</h2>
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
-            <StatusBadge tone={status ? STATUS_TONE[status] : "neutral"}>
+            <StatusBadge tone={status ? STATUS_TONE[status] : "neutral"} className={statusClass(status)}>
               {status ? STATUS[status] : "새 초안"}
             </StatusBadge>
             {record?.published && status !== "published" && (
-              <StatusBadge tone="success">이전 공개본 공개 중</StatusBadge>
+              <StatusBadge tone="neutral" className={STRONG_BADGE}>
+                이전 공개본 공개 중
+              </StatusBadge>
             )}
           </div>
           <p className="mt-4 text-xs leading-6 text-muted-foreground">

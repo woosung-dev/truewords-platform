@@ -16,7 +16,7 @@ async function login(page: Page) {
 test("발행 관리: 트리에서 절을 골라 초안 → 검수 중 → 공개 → 내림", async ({ page }) => {
   await login(page);
   await page.goto("/hoondok/summaries");
-  await expect(page.getByRole("heading", { name: "천성경 AI 요약 발행 관리" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "말씀 AI 요약" })).toBeVisible();
 
   // 시드한 절 중 3절(말씀이신 하나님)은 초안이다. 콘텐츠 없는 절은 링크가 아니라 버튼이다.
   await page.getByRole("link", { name: /3절 말씀이신 하나님/ }).click();

@@ -25,6 +25,8 @@ class AiDailyDraft(BaseModel):
     apply_missions: list[Short] = Field(min_length=3, max_length=3)
     prayer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     grounds: list[Annotated[int, Field(ge=1, le=999)]] = Field(default_factory=list, max_length=50)
+    # 외부 AI가 글과 함께 쓴 그림 장면 묘사(선택). 옛 형식·Gemini 생성은 없다. 화풍·금지 문장은 서버가 앞뒤에 붙인다.
+    image_prompt: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
 
 
 class AiDailyCreate(BaseModel):
@@ -137,6 +139,8 @@ class AiDailyImportPreview(BaseModel):
     source_paragraphs: list[str]
     draft: AiDailyDraft
     quote_ok: bool
+    # 막지 않는 알림(image_prompt 없음, 기도문 맺음말 없음 등)
+    warnings: list[str] = Field(default_factory=list)
 
 
 AiDailyStatus = Literal["generating", "ready", "failed"]
@@ -196,6 +200,8 @@ class AiDailyImagePrompt(BaseModel):
     text_in_image: Literal["none", "short"]
     placement: AiDailyPlacement
     prompt: str
+    # 글을 쓴 AI가 준 장면 묘사로 만든 프롬프트면 true — 화면이 선택 칸을 숨긴다
+    from_draft: bool = False
 
 
 class AiDailyResponse(AiDailyListItem):
