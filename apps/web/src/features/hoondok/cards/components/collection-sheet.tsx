@@ -3,28 +3,39 @@
 // 모음에 담기 시트 (D-2). 체크 목록(기본 모음 맨 위) + 시트 안에서 새 모음 만들기 + "담기" 한 번(API-HD-105 PUT).
 // 처음 체크: 아직 어느 모음에도 없으면 기본 모음, 이미 담겼으면 지금 상태(collections.ts initialChecked).
 // 받은 책갈피(서버 목록에 있는 카드)만 담을 수 있다 — 그 전에는 버튼을 잠근다(PUT 422 방지).
+// 훈독을 마치고 남긴 카드도 같은 시트로 담는다(target.kind="meditation" → API-HD-111).
 import { Check, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { DialogSheet, HoondokButton } from "@/components/hoondok";
 import { initialChecked, savedLabel } from "../collections";
 import { useMyCards } from "../use-cards";
-import { useCollections, useCreateCollection, useSetCardCollections } from "../use-collections";
+import {
+  useCollections,
+  useCreateCollection,
+  useSetCardCollections,
+  useSetMeditationCollections,
+} from "../use-collections";
 import { CollectionNameForm } from "./collection-name-form";
 
-function CollectionSheet({
-  cardId,
+/** 담을 대상: 받은 책갈피(card id) 또는 훈독 카드(record id) */
+export type CollectionTarget = { kind: "bookmark" | "meditation"; id: string };
+
+export function CollectionSheet({
+  target,
   userId,
   currentIds,
   onClose,
 }: {
-  cardId: string;
+  target: CollectionTarget;
   userId: string;
   currentIds: string[];
   onClose: () => void;
 }) {
   const list = useCollections(userId);
   const create = useCreateCollection();
-  const save = useSetCardCollections();
+  const saveCard = useSetCardCollections();
+  const saveMeditation = useSetMeditationCollections();
+  const save = target.kind === "meditation" ? saveMeditation : saveCard;
   // 사용자가 건드리기 전에는 null — 목록이 온 뒤 initialChecked 로 정한다(새로 읽어도 손댄 체크를 덮지 않는다)
   const [touched, setTouched] = useState<string[] | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -102,7 +113,11 @@ function CollectionSheet({
         <HoondokButton
           disabled={!list.isSuccess || isCreating}
           isLoading={save.isPending}
-          onClick={() => save.mutate({ cardId, collectionIds: checked }, { onSuccess: onClose })}
+          onClick={() =>
+            target.kind === "meditation"
+              ? saveMeditation.mutate({ recordId: target.id, collectionIds: checked }, { onSuccess: onClose })
+              : saveCard.mutate({ cardId: target.id, collectionIds: checked }, { onSuccess: onClose })
+          }
         >
           담기
         </HoondokButton>
@@ -132,7 +147,12 @@ export function useCollectionAdd(cardId: string, userId: string | null) {
     open: () => setIsOpen(true),
     view:
       isOpen && userId && item ? (
-        <CollectionSheet cardId={cardId} userId={userId} currentIds={currentIds} onClose={() => setIsOpen(false)} />
+        <CollectionSheet
+          target={{ kind: "bookmark", id: cardId }}
+          userId={userId}
+          currentIds={currentIds}
+          onClose={() => setIsOpen(false)}
+        />
       ) : null,
   };
 }

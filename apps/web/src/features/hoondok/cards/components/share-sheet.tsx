@@ -5,7 +5,7 @@
 // 갈래: 카카오톡(SDK 피드, 키가 있는 빌드에서만) · 다른 앱(Web Share, 파일 → 링크 → 클립보드 → 직접 표시) · 사진 저장 · 글로 복사.
 // 인사 한 줄은 없다(결정 1).
 // 고른 모양은 건넬 때 이 기기에 카드별로 남겨 내 카드 갤러리의 "그대로 다시 건네기" 가 같은 모양으로 연다.
-import { Copy, Download, Loader2, Lock, MessageCircle } from "lucide-react";
+import { Copy, Download, FolderPlus, Loader2, Lock, MessageCircle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet";
 import type { CardPublic } from "../api";
@@ -187,7 +187,7 @@ export function ShareToast({ message }: { message: string | null }) {
 }
 
 /** 건네기 시트 + 토스트 + 건넴 표시(050). 오늘의 판·책갈피 화면·나의 책갈피가 같이 쓴다 */
-export function useShareFlow(userId: string | null) {
+export function useShareFlow(userId: string | null, onCollect?: (card: CardPublic) => void) {
   const markShared = useMarkShared();
   const [card, setCard] = useState<CardPublic | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -209,6 +209,15 @@ export function useShareFlow(userId: string | null) {
       onClose={() => setCard(null)}
       onDone={(outcome) => handleDone(card, outcome)}
       toast={<ShareToast message={toast} />}
+      onCollect={
+        onCollect
+          ? () => {
+              // 시트를 겹치지 않게 건네기 시트를 닫고 담기 시트를 연다
+              setCard(null);
+              onCollect(card);
+            }
+          : undefined
+      }
     />
   ) : (
     <ShareToast message={toast} />
@@ -245,9 +254,12 @@ export function ShareSheet({
   onClose,
   onDone,
   toast,
+  onCollect,
 }: {
   card: CardPublic;
   onClose: () => void;
+  /** 있으면 "모음에 담기" 한 줄을 더한다(나의 책갈피 · 내 카드) */
+  onCollect?: () => void;
   /** 결과마다 한 번. 건넴 표시(050)·토스트는 부르는 쪽이 정한다 */
   onDone: (outcome: ShareOutcome) => void;
   /** 시트 안에 그릴 토스트(ShareToast) */
@@ -347,6 +359,12 @@ export function ShareSheet({
             글로 복사
           </button>
         </div>
+        {onCollect && (
+          <button className="btn btn-line pcs-collect" type="button" onClick={onCollect}>
+            <FolderPlus size={20} aria-hidden="true" />
+            모음에 담기
+          </button>
+        )}
         <div className="pcs-dock">
           <PreparedShareButton
             prepared={prepared}

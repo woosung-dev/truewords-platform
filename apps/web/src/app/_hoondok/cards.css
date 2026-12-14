@@ -917,6 +917,18 @@
   .bkc-sheet__err p {
     margin: 0;
   }
+  .bks-gal__err {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 12px;
+    color: var(--ink-2);
+  }
+  .bks-gal__err p {
+    margin: 0;
+  }
   .bkc-sheet__note {
     margin: 12px 0 0;
     font-size: var(--fs-sm);
@@ -1525,6 +1537,23 @@
     color: var(--ink);
   }
 
+  /* 내 카드 · 훈독 카드 시트 */
+  .mcs-card {
+    max-width: 320px;
+    margin: 4px auto 0;
+  }
+  .mcs-vow {
+    margin: 10px 4px 0;
+    font-size: var(--fs-md);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .mcs-acts {
+    display: grid;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
   /* 콜라주 고르기 */
   .pcs-picks {
     display: flex;
@@ -2032,6 +2061,10 @@
   }
   .pcs-more {
     margin-top: 16px;
+  }
+  .pcs-collect {
+    width: 100%;
+    margin-top: 10px;
   }
   .pcs-dock {
     position: sticky;

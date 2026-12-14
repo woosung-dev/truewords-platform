@@ -4,7 +4,7 @@ ENT-HD-019·020 오늘의 책갈피 (docs/specs/domain/hoondok-entities.md)."""
 import uuid
 from datetime import date, datetime, time
 
-from sqlalchemy import JSON, Column, Index, Text, UniqueConstraint, text
+from sqlalchemy import JSON, CheckConstraint, Column, Index, Text, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
 
 from app.core.common.clock import utcnow
@@ -390,15 +390,30 @@ class CardCollection(SQLModel, table=True):
 
 
 class CardCollectionItem(SQLModel, table=True):
-    """ENT-HD-032 모음에 담은 책갈피. 모음을 지우면 함께 지운다(리포가 먼저 지우고 DB 도 CASCADE)."""
+    """ENT-HD-032 모음에 담은 카드 — 책갈피(card_id) 또는 남긴 훈독 카드(meditation_record_id) 중 정확히 하나.
+
+    모음을 지우면 함께 지운다(리포가 먼저 지우고 DB 도 CASCADE). 훈독 카드를 남기지 않으면 그 항목도 리포가 지운다.
+    """
 
     __tablename__ = "card_collection_items"  # pyright: ignore[reportAssignmentType]
-    __table_args__ = (UniqueConstraint("collection_id", "card_id", name="uq_card_collection_items_collection_card"),)
+    __table_args__ = (
+        UniqueConstraint("collection_id", "card_id", name="uq_card_collection_items_collection_card"),
+        UniqueConstraint(
+            "collection_id", "meditation_record_id", name="uq_card_collection_items_collection_meditation"
+        ),
+        CheckConstraint(
+            "(card_id IS NULL) <> (meditation_record_id IS NULL)", name="ck_card_collection_items_one_kind"
+        ),
+    )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     collection_id: uuid.UUID = Field(foreign_key="card_collections.id", ondelete="CASCADE", index=True)
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
-    card_id: uuid.UUID | None = Field(default=None, foreign_key="word_cards.id", index=True)  # 다른 종류 카드를 담을 자리로 NULL 허용
+    card_id: uuid.UUID | None = Field(default=None, foreign_key="word_cards.id", index=True)  # 책갈피
+    # 남긴 훈독 카드(ENT-HD-029 의 card_* 칼럼) — 기록 한 건이 카드 한 장
+    meditation_record_id: uuid.UUID | None = Field(
+        default=None, foreign_key="hoondok_meditation_records.id", index=True
+    )
     created_at: datetime = Field(default_factory=utcnow)  # 담은 시각 — 상세·미리보기의 "최근 담은 순"
 
 

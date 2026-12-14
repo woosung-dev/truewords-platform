@@ -1,4 +1,4 @@
-"""나만의 모음 API (API-HD-100~106, ENT-HD-031·032).
+"""나만의 모음 API (API-HD-100~106·111·112, ENT-HD-031·032).
 
 전부 `hoondok_token` 로그인 필수·본인 것만이고 쓰기는 CSRF 헤더(X-Requested-With)를 요구한다.
 모음은 본인만 보므로 응답은 `Cache-Control: private, no-store` 다.
@@ -16,6 +16,7 @@ from app.modules.hoondok.collections.collections_schemas import (
     CollectionListResponse,
     CollectionNameInput,
     CollectionSummary,
+    MeditationCardCollectionsResponse,
 )
 from app.modules.hoondok.collections.collections_service import CardCollectionService
 from app.modules.hoondok.dependencies import get_card_collection_service
@@ -65,7 +66,7 @@ async def get_collection(
     user: User = Depends(get_current_user),
     service: CardCollectionService = Depends(get_card_collection_service),
 ) -> CollectionDetail:
-    """API-HD-102 모음 하나 + 담긴 책갈피(최근 담은 것 먼저). 404 없음·남의 모음, 401 미인증."""
+    """API-HD-102 모음 하나 + 담긴 책갈피·훈독 카드(최근 담은 것 먼저). 404 없음·남의 모음, 401 미인증."""
     _no_store(response)
     return await service.detail(user.id, collection_id)
 
@@ -136,3 +137,38 @@ async def remove_collection_card(
     """API-HD-106 모음에서 한 장 빼기(담겨 있지 않아도 204). 404 없음·남의 모음, 403 CSRF, 401 미인증."""
     _no_store(response)
     await service.remove_card(user.id, collection_id, card_id)
+
+
+@router.put(
+    "/me/meditate/record/cards/{record_id}/collections",
+    response_model=MeditationCardCollectionsResponse,
+    dependencies=[Depends(verify_csrf)],
+)
+async def set_meditation_card_collections(
+    record_id: uuid.UUID,
+    data: CardCollectionsInput,
+    response: Response,
+    user: User = Depends(get_current_user),
+    service: CardCollectionService = Depends(get_card_collection_service),
+) -> MeditationCardCollectionsResponse:
+    """API-HD-111 이 훈독 카드가 속할 모음을 한 번에 정한다(멱등, 빠진 모음에서는 뺀다).
+    422 남기지 않은 카드, 404 없음·남의 모음, 403 CSRF, 401 미인증."""
+    _no_store(response)
+    return await service.set_meditation_collections(user.id, record_id, data.collection_ids)
+
+
+@router.delete(
+    "/me/collections/{collection_id}/meditation-items/{record_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(verify_csrf)],
+)
+async def remove_collection_meditation_card(
+    collection_id: uuid.UUID,
+    record_id: uuid.UUID,
+    response: Response,
+    user: User = Depends(get_current_user),
+    service: CardCollectionService = Depends(get_card_collection_service),
+) -> None:
+    """API-HD-112 모음에서 훈독 카드 한 장 빼기(담겨 있지 않아도 204). 404 없음·남의 모음, 403 CSRF, 401 미인증."""
+    _no_store(response)
+    await service.remove_meditation_card(user.id, collection_id, record_id)

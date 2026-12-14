@@ -6,10 +6,16 @@ import type {
   CardPublic,
   CardReceiptItem,
   CardShelf,
+  CollectionCardItem,
   CollectionDetail,
   CollectionListResponse,
+  CollectionMeditationItem,
   CollectionNameInput,
   CollectionSummary,
+  MeditationCard,
+  MeditationCardCollectionsResponse,
+  MeditationCardInput,
+  MeditationCardList,
   MyCardItem,
   MyCardsResponse,
   TodayCardResponse,
@@ -23,8 +29,11 @@ export type {
   CardPublic,
   CardReceiptItem,
   CardShelf,
+  CollectionCardItem,
   CollectionDetail,
+  CollectionMeditationItem,
   CollectionSummary,
+  MeditationCard,
   MyCardItem,
   MyCardsResponse,
   TodayCardResponse,
@@ -66,6 +75,31 @@ export const collectionsAPI = {
     }),
   removeItem: (id: string, cardId: string) =>
     hoondokRequest<unknown>(`${collectionPath(id)}/items/${encodeURIComponent(cardId)}`, { method: "DELETE" }),
+  /** 훈독 카드 한 장을 모음에서 뺀다(API-HD-112) */
+  removeMeditationItem: (id: string, recordId: string) =>
+    hoondokRequest<unknown>(`${collectionPath(id)}/meditation-items/${encodeURIComponent(recordId)}`, {
+      method: "DELETE",
+    }),
+};
+
+// 훈독을 마치고 남긴 카드 (API-HD-107~111). 본인만 보고, 로그인한 화면에서만 부른다.
+const MEDITATION_CARDS_PATH = "/hoondok/me/meditate/record/cards";
+const meditationCardPath = (recordId: string) => `${MEDITATION_CARDS_PATH}/${encodeURIComponent(recordId)}`;
+
+export const meditationCardsAPI = {
+  /** 오늘 마친 기록에 카드를 남기거나 고친다(하루 한 장, 멱등). 마친 진행 저장(API-HD-094)이 끝난 뒤에만 부른다 */
+  keep: (input: MeditationCardInput) =>
+    hoondokRequest<MeditationCard>("/hoondok/me/meditate/record/card", { method: "PUT", body: JSON.stringify(input) }),
+  list: () => hoondokRequest<MeditationCardList>(MEDITATION_CARDS_PATH),
+  /** 남기지 않기 — 담긴 모음에서도 함께 빠진다 */
+  remove: (recordId: string) => hoondokRequest<unknown>(meditationCardPath(recordId), { method: "DELETE" }),
+  shared: (recordId: string) =>
+    hoondokRequest<MeditationCard>(`${meditationCardPath(recordId)}/shared`, { method: "POST" }),
+  setCollections: (recordId: string, collectionIds: string[]) =>
+    hoondokRequest<MeditationCardCollectionsResponse>(`${meditationCardPath(recordId)}/collections`, {
+      method: "PUT",
+      body: JSON.stringify({ collection_ids: collectionIds } satisfies CardCollectionsInput),
+    }),
 };
 
 // 서버 컴포넌트·이미지 라우트: 공개 엔드포인트라 API origin 에 직접 간다(features/hoondok/api.ts 와 같은 방식).

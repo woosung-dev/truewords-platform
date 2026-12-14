@@ -1,10 +1,18 @@
-"""나만의 모음 계약 (API-HD-100~106, ENT-HD-031·032). 개수는 모음마다 담긴 장수만 주고 합계·순위는 두지 않는다."""
+"""나만의 모음 계약 (API-HD-100~106·111·112, ENT-HD-031·032). 개수는 모음마다 담긴 장수만 주고 합계·순위는 두지 않는다.
+
+모음에는 책갈피(bookmark)와 남긴 훈독 카드(meditation) 두 종류가 담긴다. 기존 책갈피 응답 모양은 필드 추가만 한다.
+"""
 
 import uuid
+from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.modules.hoondok.cards.cards_schemas import CardReceiptItem
+from app.modules.hoondok.meditate_record.record_schemas import MeditationCard
+
+CollectionItemKind = Literal["bookmark", "meditation"]
 
 COLLECTION_NAME_MAX = 20  # 시안에서 가장 긴 이름("가족에게 들려주고 싶은 말씀")이 15자
 DEFAULT_COLLECTION_NAME = "다시 읽고 싶은 말씀"
@@ -23,14 +31,18 @@ class CollectionNameInput(BaseModel):
 
 
 class CollectionCover(BaseModel):
-    """목록 미리보기 표지 한 장 — 웹이 work_title 로 책 색을 정한다."""
+    """목록 미리보기 표지 한 장 — 웹이 work_title 로 책 색을 정한다.
+
+    card_id 는 kind=bookmark 면 책갈피 id, kind=meditation 이면 남긴 훈독 카드의 record_id 다.
+    """
 
     card_id: uuid.UUID
     work_title: str
+    kind: CollectionItemKind
 
 
 class CollectionSummary(BaseModel):
-    """모음 한 줄. card_count 는 지금 공개 중인 담긴 책갈피 수, covers 는 최근 담은 것부터 최대 3장."""
+    """모음 한 줄. card_count 는 지금 보이는 담긴 카드 수(책갈피 + 훈독 카드), covers 는 최근 담은 것부터 최대 3장."""
 
     id: uuid.UUID
     name: str
@@ -45,14 +57,33 @@ class CollectionListResponse(BaseModel):
     items: list[CollectionSummary]
 
 
+class CollectionCardItem(CardReceiptItem):
+    """API-HD-102 책갈피 항목 — CardReceiptItem 에 종류·담은 시각을 더한다."""
+
+    kind: Literal["bookmark"]
+    added_at: datetime  # 모음에 담은 시각 — 훈독 카드 항목과 섞어 정렬할 때 쓴다
+
+
+class CollectionMeditationItem(BaseModel):
+    """API-HD-102 남긴 훈독 카드 항목."""
+
+    kind: Literal["meditation"]
+    added_at: datetime
+    card: MeditationCard
+
+
 class CollectionDetail(BaseModel):
-    """API-HD-102. items 는 최근 담은 것 먼저(공개가 내려간 카드는 뺀다)."""
+    """API-HD-102. items(책갈피)·meditation_items(훈독 카드) 모두 최근 담은 것 먼저. 보이지 않는 카드는 뺀다.
+
+    card_count = len(items) + len(meditation_items). 두 목록을 한 줄로 그릴 때는 added_at 내림차순으로 섞는다.
+    """
 
     id: uuid.UUID
     name: str
     is_default: bool
     card_count: int
-    items: list[CardReceiptItem]
+    items: list[CollectionCardItem]
+    meditation_items: list[CollectionMeditationItem]
 
 
 class CardCollectionsInput(BaseModel):
@@ -63,4 +94,11 @@ class CardCollectionsInput(BaseModel):
 
 class CardCollectionsResponse(BaseModel):
     card_id: uuid.UUID
+    collection_ids: list[uuid.UUID]
+
+
+class MeditationCardCollectionsResponse(BaseModel):
+    """API-HD-111. 본문은 CardCollectionsInput 과 같다."""
+
+    record_id: uuid.UUID
     collection_ids: list[uuid.UUID]

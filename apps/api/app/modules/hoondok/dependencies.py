@@ -26,6 +26,7 @@ from app.modules.hoondok.collections.collections_service import CardCollectionSe
 from app.modules.hoondok.notices.notices_repository import NoticeRepository
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
+from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
 from app.modules.hoondok.notices.notices_service import NoticeAdminService, NoticeService
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_service import JourneyService
@@ -188,8 +189,11 @@ async def get_card_collection_repository(
 async def get_card_collection_service(
     repo: CardCollectionRepository = Depends(get_card_collection_repository),
     cards: CardService = Depends(get_card_service),
+    session: AsyncSession = Depends(get_async_session),
 ) -> CardCollectionService:
-    return CardCollectionService(repo, cards)
+    # 남긴 훈독 카드(API-HD-108)의 거름을 그대로 쓰려고 네 단계 훈독 서비스를 함께 넘긴다.
+    meditations = MeditationRecordService(MeditationRecordRepository(session), MissionLogRepository(session))
+    return CardCollectionService(repo, cards, meditations)
 
 
 async def get_jeongseong_closing_repository(
