@@ -2,7 +2,7 @@ import { safeLocalStorage as storage } from "@/lib/safe-storage";
 
 // SCR-PWA-003 "오늘의 한 줄" — 기기 전용 메모. 서버로 보내지 않고 이 브라우저 localStorage 에만 둔다
 // (PLAN-HD-002 §9 2026-09-19 결정: 계정 간 동기화는 비범위).
-// 키가 KST 날짜라 자정이 지나면 새 키가 되어 자연히 빈 칸이 되고, 지난 날짜 키는 지우지 않는다.
+// 키가 KST 날짜라 하루(KST 05시)가 지나면 새 키가 되어 자연히 빈 칸이 되고, 지난 날짜 키는 지우지 않는다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다 — pending.ts 와 같은 규칙.
 
 const PREFIX = "hoondok:note:";

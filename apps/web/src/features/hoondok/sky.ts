@@ -1,27 +1,57 @@
-// 홈 "오늘의 하늘" (SCR-PWA-002) 순수 함수. 시간대는 앱의 날짜 판정과 같은 KST 로 고른다.
+// 홈 "오늘의 하늘" (SCR-PWA-002) 순수 함수. 시간대는 그 달 서울 일출·일몰로 고른다(실제 KST 시각 —
+// 하루 경계 05시와 무관하게 빛은 실제 시각을 따른다).
 // KST 는 서머타임이 없는 UTC+9 고정이라 시각 계산에 Intl 없이 9시간을 더한다.
 
 export type SkySlot = "dawn" | "day" | "dusk" | "night";
 
 const KST_OFFSET_MS = 9 * 3_600_000;
-/** 시간대가 바뀌는 KST 시각. 새벽 4~7, 낮 7~17, 저녁 17~20, 그 밖은 밤 */
-const BOUNDARY_HOURS = [4, 7, 17, 20] as const;
+const MINUTE_MS = 60_000;
+
+/**
+ * 월별 서울 일출·일몰(KST, 그 달 15일 무렵 5분 단위 근사값, 분). 1월부터 12월.
+ * 해마다 1~2분 차이라 고정 표로 둔다.
+ */
+const SEOUL_SUN_TIMES: readonly (readonly [sunrise: number, sunset: number])[] = [
+  [7 * 60 + 45, 17 * 60 + 35],
+  [7 * 60 + 20, 18 * 60 + 10],
+  [6 * 60 + 45, 18 * 60 + 35],
+  [6 * 60, 19 * 60 + 5],
+  [5 * 60 + 25, 19 * 60 + 30],
+  [5 * 60 + 10, 19 * 60 + 55],
+  [5 * 60 + 25, 19 * 60 + 55],
+  [5 * 60 + 50, 19 * 60 + 25],
+  [6 * 60 + 15, 18 * 60 + 45],
+  [6 * 60 + 40, 18 * 60],
+  [7 * 60 + 10, 17 * 60 + 25],
+  [7 * 60 + 35, 17 * 60 + 15],
+];
+
+/** 그 달 시간대 경계(KST 분): 새벽 시작 = 일출 −60, 낮 시작 = 일출 +30, 저녁 시작 = 일몰 −30, 밤 시작 = 일몰 +60 */
+function boundariesFor(monthIndex: number): readonly [number, number, number, number] {
+  const [sunrise, sunset] = SEOUL_SUN_TIMES[monthIndex] ?? [6 * 60, 18 * 60];
+  return [sunrise - 60, sunrise + 30, sunset - 30, sunset + 60];
+}
 
 export function skySlotAt(now: Date = new Date()): SkySlot {
-  const hour = new Date(now.getTime() + KST_OFFSET_MS).getUTCHours();
-  if (hour >= 4 && hour < 7) return "dawn";
-  if (hour >= 7 && hour < 17) return "day";
-  if (hour >= 17 && hour < 20) return "dusk";
+  const kst = new Date(now.getTime() + KST_OFFSET_MS);
+  const minute = kst.getUTCHours() * 60 + kst.getUTCMinutes();
+  const [dawn, day, dusk, night] = boundariesFor(kst.getUTCMonth());
+  if (minute >= dawn && minute < day) return "dawn";
+  if (minute >= day && minute < dusk) return "day";
+  if (minute >= dusk && minute < night) return "dusk";
   return "night";
 }
 
 /** 다음 시간대 경계(KST)까지 남은 밀리초. 열어 둔 화면이 경계에서 하늘을 바꿀 때 쓴다 */
 export function msUntilNextSlot(now: Date = new Date()): number {
   const kst = new Date(now.getTime() + KST_OFFSET_MS);
-  const hour = kst.getUTCHours();
-  const next = BOUNDARY_HOURS.find((boundary) => boundary > hour) ?? BOUNDARY_HOURS[0] + 24;
   const kstMidnight = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate());
-  return kstMidnight + next * 3_600_000 - kst.getTime();
+  const minute = (kst.getTime() - kstMidnight) / MINUTE_MS;
+  const next = boundariesFor(kst.getUTCMonth()).find((boundary) => boundary > minute);
+  if (next !== undefined) return (next - minute) * MINUTE_MS;
+  // 밤 → 다음 날 새벽. 다음 날이 새 달이면 그 달 표를 본다.
+  const tomorrow = new Date(kstMidnight + 86_400_000);
+  return kstMidnight + 86_400_000 + boundariesFor(tomorrow.getUTCMonth())[0] * MINUTE_MS - kst.getTime();
 }
 
 /** 이번 주 별자리 선: 월요일부터 7칸 중 연속으로 이어진 두 날끼리만 잇는다. 빈 날을 건너 잇지 않는다 */

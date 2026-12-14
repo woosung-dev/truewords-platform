@@ -1,5 +1,5 @@
 """훈독 API-HD-009 정성 기간 — 진행률 순수 함수 · 부분 unique(sqlite_where) · 서비스 409/자동 completed ·
-마무리 카드 last_ended(7일·최근이 abandoned 면 없음·KST 자정) · 나의 각오(trim·50자·본인 응답만) · 라우터 401/403/422/201/409 · DELETE 204/404 · admin_token 거부."""
+마무리 카드 last_ended(7일·최근이 abandoned 면 없음·KST 05시) · 나의 각오(trim·50자·본인 응답만) · 라우터 401/403/422/201/409 · DELETE 204/404 · admin_token 거부."""
 
 from __future__ import annotations
 
@@ -333,8 +333,8 @@ async def test_last_ended_gone_after_account_delete(session: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_last_ended_window_follows_kst_midnight(session: AsyncSession):
-    """end_on 이 7일 전이면 그날 밤 23:59(KST)까지 보이고 KST 자정(UTC 15:00)부터 사라진다."""
+async def test_last_ended_window_follows_kst_05(session: AsyncSession):
+    """end_on 이 7일 전이면 다음 날 새벽 04:59(KST)까지 보이고 KST 05:00(UTC 20:00)부터 사라진다."""
     repo = JeongseongRepository(session)
     user_id = uuid.uuid4()
     await _ended(repo, user_id, -7)  # end_on = 9/12, TODAY = 9/19
@@ -342,8 +342,8 @@ async def test_last_ended_window_follows_kst_midnight(session: AsyncSession):
     def at(hour: int, minute: int):
         return lambda: today_kst(datetime(2026, 9, 19, hour, minute, tzinfo=timezone.utc))
 
-    assert (await _service(session, at(14, 59)).get_current(user_id)).last_ended is not None  # KST 9/19 23:59
-    assert (await _service(session, at(15, 0)).get_current(user_id)).last_ended is None  # KST 9/20 00:00
+    assert (await _service(session, at(19, 59)).get_current(user_id)).last_ended is not None  # KST 9/20 04:59
+    assert (await _service(session, at(20, 0)).get_current(user_id)).last_ended is None  # KST 9/20 05:00
 
 
 # --- 나의 각오 resolution ---------------------------------------------------------

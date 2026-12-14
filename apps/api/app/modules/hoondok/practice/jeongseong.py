@@ -1,6 +1,6 @@
 """정성 기간 진행률 계산 — 순수 함수. 저장하지 않고 mission_logs 의 read 완료일 집합에서 매번 계산한다 (API-HD-009).
 
-기간은 [started_on, end_on] 양끝 포함이며 end_on = started_on + (duration_days - 1). KST 자정 경계는 호출자가
+기간은 [started_on, end_on] 양끝 포함이며 end_on = started_on + (duration_days - 1). KST 05시 하루 경계는 호출자가
 today_kst() 로 넘긴 `today` 에 이미 반영돼 있다. **오늘은 아직 밀린 날이 아니다** — missed 는 어제까지만 센다.
 """
 

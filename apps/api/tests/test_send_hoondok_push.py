@@ -740,3 +740,9 @@ def test_script_exits_zero_when_disabled(capsys):
 
     assert module.main(["--dry-run"]) == 0
     assert json.loads(capsys.readouterr().out.strip())["mode"] == "disabled"
+
+
+def test_is_in_window_stops_at_service_day_start():
+    """04:00 설정은 05:00 까지만 본다 — 05시에 시작하는 새 하루에 한 번 더 보내지 않는다."""
+    assert is_in_window(time(4, 0), time(4, 59)) is True
+    assert is_in_window(time(4, 0), time(5, 0)) is False

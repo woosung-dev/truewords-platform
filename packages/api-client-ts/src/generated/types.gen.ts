@@ -836,7 +836,7 @@ export type AnswerTermRuleWrite = {
 /**
  * AskQuota
  *
- * 오늘(KST) 남은 질문 횟수. resets_at 은 다음 KST 자정(+09:00).
+ * 오늘(KST) 남은 질문 횟수. resets_at 은 다음 KST 05:00(+09:00).
  */
 export type AskQuota = {
     /**

@@ -173,9 +173,9 @@ describe("홈·읽기 공통 오늘 말씀", () => {
     act(() => client.setQueryData(CURRENT_USER_KEY, { ...USER, id: "two" }));
     await waitFor(() => expect(result.current.reading?.id).toBe("second"));
   });
-  it("열린 화면은 KST 자정에 날짜 키를 바꾼다", async () => {
+  it("열린 화면은 KST 05시에 날짜 키를 바꾼다", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-09-21T14:59:59.900Z"));
+    vi.setSystemTime(new Date("2026-09-21T19:59:59.900Z"));
     const { result } = renderHook(() => useKstDate());
     expect(result.current).toBe("2026-09-21");
     await act(async () => {

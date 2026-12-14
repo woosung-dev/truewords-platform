@@ -1,13 +1,13 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { formatKstDate } from "./today";
+import { DAY_START_HOUR, formatKstDate } from "./today";
 
 function subscribe(onChange: () => void) {
   let timer: ReturnType<typeof setTimeout>;
   const schedule = () => {
     clearTimeout(timer);
     const today = formatKstDate().iso;
-    const tomorrow = new Date(`${today}T00:00:00+09:00`).getTime() + 86_400_000;
+    const tomorrow = new Date(`${today}T00:00:00+09:00`).getTime() + 86_400_000 + DAY_START_HOUR * 3_600_000;
     timer = setTimeout(
       () => {
         onChange();
@@ -30,7 +30,7 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** 열린 화면도 KST 자정과 백그라운드 복귀 때 새 날짜의 캐시·완료 상태를 읽는다. */
+/** 열린 화면도 서비스 하루가 바뀌는 KST 05시와 백그라운드 복귀 때 새 날짜의 캐시·완료 상태를 읽는다. */
 export function useKstDate(): string {
   return useSyncExternalStore(
     subscribe,

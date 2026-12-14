@@ -62,7 +62,7 @@ class AskRepository:
         """차감 1회 되돌리기 — 답을 만들기 전에 실패한 요청.
 
         같은 요청 세션을 채팅 파이프라인이 쓰다가 예외로 끝났을 수 있어 먼저 롤백한다(커밋 전 질문 메시지만 버려진다).
-        차감한 날(day)을 그대로 받아 자정을 넘긴 실패도 그날 몫으로 되돌린다.
+        차감한 날(day)을 그대로 받아 하루 경계(KST 05시)를 넘긴 실패도 그날 몫으로 되돌린다.
         """
         await self.session.rollback()
         await self.session.execute(

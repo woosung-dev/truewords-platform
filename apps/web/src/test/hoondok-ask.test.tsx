@@ -245,10 +245,7 @@ describe("AI 질문 어댑터", () => {
   });
 
   it.each([
-    [
-      jsonError(429, "ASK_DAILY_LIMIT"),
-      "오늘 물어볼 수 있는 횟수를 모두 썼어요. 내일 다시 물어볼 수 있어요(자정 초기화)",
-    ],
+    [jsonError(429, "ASK_DAILY_LIMIT"), "오늘 물어볼 수 있는 횟수를 모두 썼어요. 새벽 5시에 다시 물어볼 수 있어요"],
     [jsonError(429, "RATE_LIMIT_EXCEEDED"), "지금은 질문이 많아요. 잠시 뒤 다시 물어봐 주세요"],
     [jsonError(400, "INPUT_BLOCKED"), "이 질문은 보낼 수 없어요. 다른 표현으로 고쳐서 물어봐 주세요"],
     [jsonError(403, "SESSION_FORBIDDEN"), "이 대화에는 이어 물을 수 없어요. 새 질문으로 물어봐 주세요"],
@@ -732,14 +729,12 @@ describe("새 질문하기", () => {
     );
   });
 
-  it("오늘 질문을 다 썼으면 보내기를 잠그고 자정 초기화를 알린다", async () => {
+  it("오늘 질문을 다 썼으면 보내기를 잠그고 05시 초기화를 알린다", async () => {
     currentUser = { id: "u1" };
     queryParams = { q: "질문" };
     quota(0);
     render(<AskNew />);
-    expect(
-      await screen.findByText("오늘 질문을 모두 썼어요. 내일 다시 물어볼 수 있어요(자정 초기화)"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("오늘 질문을 모두 썼어요. 새벽 5시에 다시 물어볼 수 있어요")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "보내기" })).toBeDisabled();
   });
 
@@ -935,16 +930,16 @@ describe("질문·답변 상세", () => {
     quota(0);
     vi.mocked(asksAPI.detail).mockResolvedValue(detail());
     render(<AskDetail id={SID} />);
-    const reasons = await screen.findAllByText("오늘 질문을 모두 썼어요. 내일 다시 물어볼 수 있어요(자정 초기화)");
+    const reasons = await screen.findAllByText("오늘 질문을 모두 썼어요. 새벽 5시에 다시 물어볼 수 있어요");
     expect(reasons.length).toBeGreaterThan(0);
     expect(screen.getByRole("textbox", { name: "이어서 질문하기" })).toBeDisabled();
     // 막힌 버튼은 이유 안내를 가리킨다
     expect(screen.getByRole("button", { name: /다시 묻기/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /다시 묻기/ })).toHaveAccessibleDescription(
-      "오늘 질문을 모두 썼어요. 내일 다시 물어볼 수 있어요(자정 초기화)",
+      "오늘 질문을 모두 썼어요. 새벽 5시에 다시 물어볼 수 있어요",
     );
     expect(screen.getByRole("button", { name: "답변 모델 변경" })).toHaveAccessibleDescription(
-      "오늘 질문을 모두 썼어요. 내일 다시 물어볼 수 있어요(자정 초기화)",
+      "오늘 질문을 모두 썼어요. 새벽 5시에 다시 물어볼 수 있어요",
     );
   });
 
@@ -1007,7 +1002,7 @@ describe("질문·답변 상세", () => {
     const key = String(mockReplace.mock.calls[0][0]).split("/").at(-1) as string;
     render(<AskDetail id={key} />);
     expect(
-      await screen.findByText("오늘 물어볼 수 있는 횟수를 모두 썼어요. 내일 다시 물어볼 수 있어요(자정 초기화)"),
+      await screen.findByText("오늘 물어볼 수 있는 횟수를 모두 썼어요. 새벽 5시에 다시 물어볼 수 있어요"),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "다시 시도" })).toBeNull();
   });

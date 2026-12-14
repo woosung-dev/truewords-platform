@@ -14,7 +14,7 @@ from datetime import date, datetime, time, timedelta
 from fastapi import HTTPException, status
 from pydantic import ValidationError
 
-from app.core.common.clock import KST, today_kst, utcnow
+from app.core.common.clock import DAY_START_HOUR, KST, today_kst, utcnow
 from app.modules.chat.exceptions import SessionOwnershipError
 from app.modules.chat.models import MessageRole, SessionMessage
 from app.modules.chat.schemas import ChatRequest, Source
@@ -43,8 +43,8 @@ NOT_FOUND = "대화를 찾을 수 없어요"
 
 
 def next_reset(now: datetime) -> datetime:
-    """다음 KST 자정(+09:00)."""
-    return datetime.combine(today_kst(now) + timedelta(days=1), time.min, tzinfo=KST)
+    """다음 서비스 하루 시작(KST 05:00)."""
+    return datetime.combine(today_kst(now) + timedelta(days=1), time(DAY_START_HOUR), tzinfo=KST)
 
 
 def _mode(value: str | None) -> str:

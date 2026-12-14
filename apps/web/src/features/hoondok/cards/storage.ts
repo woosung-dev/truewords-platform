@@ -15,7 +15,7 @@ function key(userId?: string): string {
   return userId ? `${PREFIX}:${userId}` : PREFIX;
 }
 
-/** 오늘(KST) 기록만 돌려준다. 다른 날짜 기록은 자정이 지난 것이라 지우고 null. */
+/** 오늘(KST) 기록만 돌려준다. 다른 날짜 기록은 하루(KST 05시)가 지난 것이라 지우고 null. */
 export function readLocalReceipt(today: string, userId?: string): LocalReceipt | null {
   const store = storage();
   if (!store) return null;

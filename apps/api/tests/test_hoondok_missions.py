@@ -265,7 +265,7 @@ async def test_summary_star_counts_read_study_meditate_once_per_day(repo: Missio
 
 @pytest.mark.asyncio
 async def test_summary_today_follows_kst_boundary(repo: MissionLogRepository):
-    """UTC 15:00 에 KST 날짜가 바뀐다. 9/28 편성 있음·미완료, 9/29 편성 없음, 9/27 완료."""
+    """UTC 20:00(KST 05:00)에 서비스 하루가 바뀐다. 9/28 편성 있음·미완료, 9/29 편성 없음, 9/27 완료."""
     user_id = uuid.uuid4()
     readings = [_reading(date(2026, 9, 27)), _reading(date(2026, 9, 28))]
     readings_repo = await _seed(repo, user_id, {date(2026, 9, 27)}, readings)
@@ -273,10 +273,10 @@ async def test_summary_today_follows_kst_boundary(repo: MissionLogRepository):
     def at(moment: datetime) -> MissionService:
         return MissionService(repo, readings_repo, today_fn=lambda: today_kst(moment))
 
-    # KST 9/28 23:59 — 오늘(9/28)은 아직 안 읽었을 뿐이라 어제(9/27)부터 센다
-    assert (await at(datetime(2026, 9, 28, 14, 59, tzinfo=timezone.utc)).summary(user_id)).streak_days == 1
-    # KST 9/29 00:00 — 오늘은 편성 없음, 어제(9/28)는 편성 있음·미완료 → 끊긴다
-    assert (await at(datetime(2026, 9, 28, 15, 0, tzinfo=timezone.utc)).summary(user_id)).streak_days == 0
+    # KST 9/29 04:59 — 아직 9/28 몫. 오늘(9/28)은 아직 안 읽었을 뿐이라 어제(9/27)부터 센다
+    assert (await at(datetime(2026, 9, 28, 19, 59, tzinfo=timezone.utc)).summary(user_id)).streak_days == 1
+    # KST 9/29 05:00 — 오늘은 편성 없음, 어제(9/28)는 편성 있음·미완료 → 끊긴다
+    assert (await at(datetime(2026, 9, 28, 20, 0, tzinfo=timezone.utc)).summary(user_id)).streak_days == 0
 
 
 # --- router --------------------------------------------------------------

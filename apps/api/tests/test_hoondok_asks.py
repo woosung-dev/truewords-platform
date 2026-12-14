@@ -220,7 +220,7 @@ async def test_daily_limit_counts_follow_ups_and_returns_429(ctx: TestClient):
     body = over.json()
     assert body["error_code"] == "ASK_DAILY_LIMIT"
     assert body["details"]["remaining"] == 0 and body["details"]["limit"] == 5
-    assert body["details"]["resets_at"].endswith("T00:00:00+09:00")
+    assert body["details"]["resets_at"].endswith("T05:00:00+09:00")
     assert int(over.headers["Retry-After"]) > 0
     assert quota(ctx)["used"] == 5  # 거절은 차감하지 않는다
 
@@ -279,12 +279,12 @@ async def test_record_failure_refunds_quota(ctx: TestClient, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_start_charges_kst_day(ctx: TestClient):
-    """UTC 15:00 = 다음 KST 날 — 질문 경로(start)가 차감하는 날짜가 KST 다."""
+    """UTC 20:00 = KST 05:00 — 질문 경로(start)가 차감하는 날짜가 서비스 하루(KST 05시 시작)다."""
     from app.modules.hoondok.ask.asks_schemas import AskRequest
 
     user = await login(ctx)
     repo = AskRepository(ctx.session)  # type: ignore[attr-defined]
-    at = datetime(2026, 11, 4, 15, 0, tzinfo=timezone.utc)
+    at = datetime(2026, 11, 4, 20, 0, tzinfo=timezone.utc)
     service = AskService(repo, ctx.chat, daily_limit=5, now=lambda: at)  # type: ignore[attr-defined]
     frames = await service.start(user.id, AskRequest(query="참사랑이란?"))
     async for _ in frames:
@@ -320,20 +320,20 @@ async def test_pipeline_failure_before_answer_refunds(ctx: TestClient):
 
 
 @pytest.mark.asyncio
-async def test_quota_resets_at_kst_midnight(ctx: TestClient):
+async def test_quota_resets_at_kst_05(ctx: TestClient):
     user = await login(ctx)
     repo = AskRepository(ctx.session)  # type: ignore[attr-defined]
-    # 2026-11-04 23:59 KST = 14:59 UTC, 다음 날 00:00 KST = 15:00 UTC
-    before = datetime(2026, 11, 4, 14, 59, tzinfo=timezone.utc)
-    after = datetime(2026, 11, 4, 15, 0, tzinfo=timezone.utc)
+    # 2026-11-05 04:59 KST = 11/4 19:59 UTC 는 아직 11/4 몫, 05:00 KST = 20:00 UTC 부터 11/5
+    before = datetime(2026, 11, 4, 19, 59, tzinfo=timezone.utc)
+    after = datetime(2026, 11, 4, 20, 0, tzinfo=timezone.utc)
     service = AskService(repo, None, daily_limit=1, now=lambda: before)
     assert await repo.try_consume(user.id, date(2026, 11, 4), 1)
     assert (await service.quota(user.id)).remaining == 0
-    assert next_reset(before).isoformat() == "2026-11-05T00:00:00+09:00"
+    assert next_reset(before).isoformat() == "2026-11-05T05:00:00+09:00"
     service.now = lambda: after
     fresh = await service.quota(user.id)
     assert fresh.remaining == 1 and fresh.used == 0
-    assert fresh.resets_at.isoformat() == "2026-11-06T00:00:00+09:00"
+    assert fresh.resets_at.isoformat() == "2026-11-06T05:00:00+09:00"
 
 
 @pytest.mark.asyncio

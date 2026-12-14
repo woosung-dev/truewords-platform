@@ -18,7 +18,7 @@ TOGETHER_KIND = "read"  # 훈독하기. 연속일(streak) 계산과 같은 kind
 # 응답 missions 순서. 기도(pray)는 아직 준비 중이라도 같은 규칙으로 내려보낸다(완료자가 없으면 숨김).
 MISSION_ORDER: tuple[MissionKind, ...] = ("meditate", "read", "study", "pray")
 
-# 날짜 → (만료 monotonic 시각, kind → 원시 완료자 수). 날짜가 키라 KST 자정이 지나면 자연히 새 키로 넘어간다.
+# 날짜 → (만료 monotonic 시각, kind → 원시 완료자 수). 날짜가 키라 KST 05시가 지나면 자연히 새 키로 넘어간다.
 _CACHE: dict[date, tuple[float, dict[str, int]]] = {}
 
 

@@ -5,7 +5,7 @@ import { TOGETHER_KEY } from "../query-keys";
 import { useKstDate } from "../use-kst-date";
 import { togetherAPI } from "./api";
 
-/** 오늘(KST) 함께 읽은 식구 수. 날짜가 키에 있어 자정을 넘기면 새로 읽는다. 사용자별 값이 아니라 user id 는 넣지 않는다. */
+/** 오늘(KST) 함께 읽은 식구 수. 날짜가 키에 있어 하루(KST 05시)를 넘기면 새로 읽는다. 사용자별 값이 아니라 user id 는 넣지 않는다. */
 export function useTogether() {
   const date = useKstDate();
   return useQuery({

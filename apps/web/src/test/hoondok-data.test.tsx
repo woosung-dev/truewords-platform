@@ -280,10 +280,10 @@ describe("useMonthHistory", () => {
 });
 
 describe("kst", () => {
-  it("kstMonthKey: UTC 23:30 은 KST 다음날 — 월·연 경계도 KST 로 넘어간다", () => {
-    expect(kstMonthKey(new Date("2026-08-31T15:30:00Z"))).toBe("2026-09");
-    expect(kstMonthKey(new Date("2026-08-31T14:59:59Z"))).toBe("2026-08");
-    expect(kstMonthKey(new Date("2026-12-31T15:00:00Z"))).toBe("2027-01");
+  it("kstMonthKey: UTC 20:00(KST 05시)에 다음 날 — 월·연 경계도 서비스 하루로 넘어간다", () => {
+    expect(kstMonthKey(new Date("2026-08-31T20:00:00Z"))).toBe("2026-09");
+    expect(kstMonthKey(new Date("2026-08-31T19:59:59Z"))).toBe("2026-08");
+    expect(kstMonthKey(new Date("2026-12-31T20:00:00Z"))).toBe("2027-01");
   });
 
   it("monthGrid: 월요일 시작 — 9/1 화요일은 빈 칸 1, 6/1 월요일 0, 11/1 일요일 6", () => {

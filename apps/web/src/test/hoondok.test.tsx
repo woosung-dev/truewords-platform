@@ -184,12 +184,12 @@ describe("훈독 컴포넌트", () => {
     expect(joinSoftLineBreaks("줄바꿈 없음")).toBe("줄바꿈 없음");
   });
 
-  it("KST 날짜 계산은 UTC 15:00 을 다음 날로 본다", async () => {
+  it("KST 날짜 계산은 UTC 20:00(KST 05시)부터 다음 날로 본다", async () => {
     const { formatKstDate } = await import("../features/hoondok/today");
-    const { iso, weekday } = formatKstDate(new Date("2026-09-16T15:00:00Z"));
+    const { iso, weekday } = formatKstDate(new Date("2026-09-16T20:00:00Z"));
     expect(iso).toBe("2026-09-17");
     expect(weekday).toBe(4); // 2026-09-17 목
-    expect(formatKstDate(new Date("2026-09-16T14:59:59Z")).iso).toBe("2026-09-16");
+    expect(formatKstDate(new Date("2026-09-16T19:59:59Z")).iso).toBe("2026-09-16");
   });
 });
 
