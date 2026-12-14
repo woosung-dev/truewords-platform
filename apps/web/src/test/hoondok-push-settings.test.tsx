@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/settings",
 }));
 vi.mock("@/features/identity/api", () => ({
-  identityAPI: { signup: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn(), deleteMe: vi.fn() },
+  identityAPI: { signup: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn() },
 }));
 vi.mock("@/features/hoondok/notifications/api", () => ({
   notificationsAPI: { config: vi.fn(), prefs: vi.fn(), savePrefs: vi.fn(), subscribe: vi.fn(), unsubscribe: vi.fn() },
@@ -164,6 +164,21 @@ describe("훈독하기 알림 켜기", () => {
     expect(reportClientError).toHaveBeenCalledWith("push_subscribe");
     // 서버가 받지 못한 구독은 브라우저에도 남기지 않는다.
     expect(subscription.unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it("푸시 서비스가 없는 브라우저(AbortError)는 다시 시도가 아니라 브라우저를 바꾸라고 알린다", async () => {
+    pushManager.subscribe.mockRejectedValueOnce(
+      new DOMException("Registration failed - push service error", "AbortError"),
+    );
+    render(wrap(<SettingsScreen todayWeekday={1} />));
+    await waitFor(() => expect(readToggle()).toBeEnabled());
+
+    fireEvent.click(readToggle());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(PUSH_MESSAGES.browser);
+    expect(notificationsAPI.subscribe).not.toHaveBeenCalled();
+    expect(notificationsAPI.savePrefs).not.toHaveBeenCalled();
+    expect(reportClientError).toHaveBeenCalledWith("push_subscribe");
   });
 
   it("그 밖의 실패는 push_subscribe 로 보고하고 사용자에게는 한 줄만 보인다", async () => {

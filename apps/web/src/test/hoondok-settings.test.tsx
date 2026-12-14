@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/settings",
 }));
 vi.mock("@/features/identity/api", () => ({
-  identityAPI: { signup: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn(), deleteMe: vi.fn() },
+  identityAPI: { signup: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn() },
 }));
 // 이 파일은 알림이 "준비 중" 인 화면만 본다 — 서버 설정 없음을 고정한다.
 // 켤 수 있을 때의 흐름은 hoondok-push-settings.test.tsx 가 갖는다 (PLAN-HD-006).
@@ -67,13 +67,6 @@ function loggedIn() {
   vi.mocked(missionsAPI.summary).mockResolvedValue(SUMMARY);
 }
 
-/** 1단계 행 → 확인 카드까지 연 상태로 만든다. */
-async function openConfirm() {
-  render(wrap(<SettingsScreen todayWeekday={1} />));
-  fireEvent.click(await screen.findByRole("button", { name: /내 데이터 삭제/ }));
-  return screen.findByRole("group", { name: "내 데이터 삭제 확인" });
-}
-
 let restoreNavigator = () => {};
 
 beforeEach(() => {
@@ -125,63 +118,6 @@ describe("SCR-PWA-015 알림 (서버 설정 없음 = 준비 중)", () => {
 
     // 알림함은 싣지 않는다 (PLAN-HD-002 W1-S)
     expect(screen.queryByText("알림함")).toBeNull();
-  });
-});
-
-describe("SCR-PWA-015 내 데이터 삭제 (API-HD-011)", () => {
-  it("비로그인은 삭제 행 대신 로그인 안내를 보여준다", async () => {
-    render(wrap(<SettingsScreen todayWeekday={1} />));
-
-    expect(await screen.findByText("로그인하면 내 데이터를 관리할 수 있어요")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /로그인/ })).toHaveAttribute("href", "/onboarding?returnTo=%2Fsettings");
-    expect(screen.queryByRole("button", { name: /내 데이터 삭제/ })).toBeNull();
-    expect(identityAPI.deleteMe).not.toHaveBeenCalled();
-  });
-
-  it("로그인 → 1단계 행만으로는 호출하지 않고, 2단계 '지우기' 에서 삭제하면 새로고침 없이 바로 비로그인 화면과 결과 안내가 보인다", async () => {
-    loggedIn();
-    vi.mocked(identityAPI.deleteMe).mockResolvedValue(undefined);
-
-    const confirm = await openConfirm();
-    expect(confirm).toHaveTextContent("정말 지울까요?");
-    expect(confirm).toHaveTextContent("되돌릴 수 없어요");
-    expect(confirm).not.toHaveTextContent("모임");
-    // 확인 카드를 열기만 해서는 아무것도 지우지 않는다
-    expect(identityAPI.deleteMe).not.toHaveBeenCalled();
-
-    // 지우기 전에는 계정 줄이 보인다
-    expect(screen.getByText("이 계정으로 로그인돼 있어요")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "지우기" }));
-    await waitFor(() => expect(identityAPI.deleteMe).toHaveBeenCalledTimes(1));
-    // 옛 이름·기록·로그인 상태가 남지 않고 같은 화면이 비로그인 상태로 바뀐다 (운영에서 새로고침 전까지 남던 문제)
-    expect(await screen.findByRole("heading", { name: "기록을 모두 지웠어요" })).toBeInTheDocument();
-    expect(screen.queryByText("이 계정으로 로그인돼 있어요")).toBeNull();
-    expect(screen.queryByRole("button", { name: /로그아웃/ })).toBeNull();
-    expect(screen.queryByText(USER.display_name)).toBeNull();
-    expect(screen.getByText("로그인하면 내 데이터를 관리할 수 있어요")).toBeInTheDocument();
-    expect(mockPush).not.toHaveBeenCalled();
-  });
-
-  it("'취소' 는 1단계로 되돌리고, 실패는 인라인 오류로 남는다 (401 은 온보딩으로)", async () => {
-    loggedIn();
-    await openConfirm();
-    fireEvent.click(screen.getByRole("button", { name: "취소" }));
-    // React 가 같은 위치의 div 를 재사용하므로 노드 동일성이 아니라 role 질의로 사라짐을 본다
-    await waitFor(() => expect(screen.queryByRole("group", { name: "내 데이터 삭제 확인" })).toBeNull());
-    expect(identityAPI.deleteMe).not.toHaveBeenCalled();
-
-    vi.mocked(identityAPI.deleteMe).mockRejectedValueOnce(new ApiError(503, { message: "down" }));
-    fireEvent.click(screen.getByRole("button", { name: /내 데이터 삭제/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "지우기" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("지우지 못했어요. 잠시 뒤 다시 시도해 주세요");
-    expect(mockReplace).not.toHaveBeenCalled();
-
-    // 401 = 쿠키가 이미 만료됐다 — 오류 문구 대신 온보딩으로 보낸다
-    vi.mocked(identityAPI.deleteMe).mockRejectedValueOnce(new ApiError(401, { message: "로그인이 필요합니다" }));
-    fireEvent.click(screen.getByRole("button", { name: "지우기" }));
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding?returnTo=%2Fsettings"));
-    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 

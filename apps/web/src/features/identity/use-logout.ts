@@ -3,8 +3,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { clearLiveAsks } from "@/features/hoondok/ask/live";
 import { identityAPI } from "./api";
+import { clearHoondokStorage } from "./clear-hoondok-storage";
 import { CURRENT_USER_KEY } from "./use-current-user";
-import { clearHoondokStorage } from "./use-delete-me";
 
 /**
  * 이 기기의 알림 구독을 해지한다. 로그아웃한 기기로 앞 계정의 훈독 알림이 계속 가지 않게 한다.

@@ -19,7 +19,6 @@ import {
 } from "@/features/hoondok/use-jeongseong";
 import type { HoondokUser } from "@/features/identity/types";
 import { CURRENT_USER_KEY } from "@/features/identity/use-current-user";
-import { useDeleteMe } from "@/features/identity/use-delete-me";
 
 // API 모듈을 mock 하지 않고 fetch 만 바꿔 끼운다 — createApiClient 의 헤더·204·오류 변환까지 함께 검증한다.
 const fetchMock = vi.fn<typeof fetch>();
@@ -290,70 +289,5 @@ describe("kst", () => {
     expect(monthGrid("2026-09", HISTORY.days)).toEqual({ leadingBlanks: 1, cells: HISTORY.days });
     expect(monthGrid("2026-06", []).leadingBlanks).toBe(0);
     expect(monthGrid("2026-11", []).leadingBlanks).toBe(6);
-  });
-});
-
-describe("useDeleteMe (API-HD-011)", () => {
-  it("DELETE 204 → me 캐시 null · hoondok 캐시 제거 · hoondok:* 로컬 키 제거(다른 키 보존)", async () => {
-    const client = createClient();
-    client.setQueryData(CURRENT_USER_KEY, USER);
-    client.setQueryData(SUMMARY_KEY, { streak_days: 3 });
-    client.setQueryData(JEONGSEONG_KEY, PERIOD);
-    client.setQueryData(historyKey("2026-09"), HISTORY);
-    client.setQueryData(["chat", "sessions"], [1]);
-    localStorage.setItem("hoondok:pending:read", "2026-09-19");
-    localStorage.setItem("hoondok:install:eligible", "1");
-    localStorage.setItem("hoondok:note:2026-09-19", "메모");
-    localStorage.setItem("theme", "light");
-    fetchMock.mockResolvedValueOnce(noContent());
-
-    const { result } = renderHook(() => useDeleteMe(), { wrapper: createWrapper(client) });
-    result.current.mutate();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    const { url, init, headers } = lastCall();
-    expect(url).toBe("/api/backend/hoondok/auth/me");
-    expect(init.method).toBe("DELETE");
-    expect(headers.get("X-Requested-With")).toBe("XMLHttpRequest");
-
-    expect(client.getQueryData(CURRENT_USER_KEY)).toBeNull();
-    expect(client.getQueryData(SUMMARY_KEY)).toBeUndefined();
-    expect(client.getQueryData(JEONGSEONG_KEY)).toBeUndefined();
-    expect(client.getQueryData(historyKey("2026-09"))).toBeUndefined();
-    expect(client.getQueryData(["chat", "sessions"])).toEqual([1]);
-
-    expect(localStorage.getItem("hoondok:pending:read")).toBeNull();
-    expect(localStorage.getItem("hoondok:install:eligible")).toBeNull();
-    expect(localStorage.getItem("hoondok:note:2026-09-19")).toBeNull();
-    expect(localStorage.getItem("theme")).toBe("light");
-  });
-
-  it("실패(403 CSRF·5xx) 시 캐시·로컬 키를 건드리지 않는다", async () => {
-    const client = createClient();
-    client.setQueryData(CURRENT_USER_KEY, USER);
-    localStorage.setItem("hoondok:pending:read", "2026-09-19");
-    fetchMock.mockResolvedValueOnce(json({ message: "CSRF" }, 403));
-
-    const { result } = renderHook(() => useDeleteMe(), { wrapper: createWrapper(client) });
-    result.current.mutate();
-    await waitFor(() => expect(result.current.isError).toBe(true));
-
-    expect(result.current.error).toMatchObject({ status: 403 });
-    expect(client.getQueryData(CURRENT_USER_KEY)).toEqual(USER);
-    expect(localStorage.getItem("hoondok:pending:read")).toBe("2026-09-19");
-  });
-
-  it("localStorage 가 던져도 삭제 성공 흐름(캐시 정리)은 유지된다", async () => {
-    vi.spyOn(Storage.prototype, "key").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    const client = createClient();
-    client.setQueryData(CURRENT_USER_KEY, USER);
-    fetchMock.mockResolvedValueOnce(noContent());
-
-    const { result } = renderHook(() => useDeleteMe(), { wrapper: createWrapper(client) });
-    result.current.mutate();
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(client.getQueryData(CURRENT_USER_KEY)).toBeNull();
   });
 });

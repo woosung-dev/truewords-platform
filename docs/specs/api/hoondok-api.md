@@ -272,7 +272,7 @@ GET /hoondok/me/history?month=2026-09
 
 ## API-HD-011 `DELETE /hoondok/auth/me` (W0-B)
 
-"내 데이터 삭제 — 기록을 모두 지워요". 인증 `hoondok_token` + `X-Requested-With`.
+"내 데이터 삭제 — 기록을 모두 지워요". 인증 `hoondok_token` + `X-Requested-With`. 사용자 웹 설정 화면에서는 2026-12-14 버튼을 뺐다 — 삭제는 개인정보 처리방침의 이메일 요청으로 받는다. API 는 그대로 둔다.
 
 ```
 DELETE /hoondok/auth/me

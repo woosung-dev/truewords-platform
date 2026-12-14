@@ -131,8 +131,8 @@ export default function HoondokPrivacyPage() {
           <li>보유 기간이 끝나거나 처리 목적을 달성한 개인정보는 지체 없이 파기합니다.</li>
           <li>전자 파일은 복구할 수 없는 방법으로 삭제합니다. 종이로 출력한 개인정보는 두지 않습니다.</li>
           <li>
-            이용자가 설정 → 내 데이터 삭제를 실행하면 훈독 기록·AI 질문·로그인 수단을 즉시 삭제하고, 계정은 누구의
-            것인지 알 수 없게 처리합니다.
+            이용자가 제11조의 이메일로 삭제를 요청하면 본인 확인 뒤 훈독 기록·AI 질문·로그인 수단을 삭제하고, 계정은
+            누구의 것인지 알 수 없게 처리합니다.
           </li>
         </ol>
       </Article>
@@ -147,7 +147,8 @@ export default function HoondokPrivacyPage() {
       <Article id="processors">
         <p>
           운영팀은 서비스 운영을 위해 아래와 같이 처리를 위탁하며, 이 중 국외에 있는 수탁자에게는 서비스 이용 시
-          인터넷(HTTPS 암호화)으로 정보가 전송됩니다. 국외 이전을 원하지 않으면 계정을 삭제하여 전송을 멈출 수 있습니다.
+          인터넷(HTTPS 암호화)으로 정보가 전송됩니다. 국외 이전을 원하지 않으면 제11조의 이메일로 계정 삭제를 요청하여
+          전송을 멈출 수 있습니다.
         </p>
         <div className="pv-table-wrap" role="region" aria-label="위탁 및 국외 이전 표" tabIndex={0}>
           <table className="pv-table pv-table--wide">
@@ -178,7 +179,7 @@ export default function HoondokPrivacyPage() {
       <Article id="rights">
         <ol className="pv-list pv-list--num">
           <li>정보주체는 언제든지 개인정보의 열람·정정·삭제·처리정지를 요구할 수 있습니다.</li>
-          <li>열람: 나의 정원·나의 기록 화면 / 정정: 설정에서 표시 이름 변경 / 삭제: 설정 → 내 데이터 삭제</li>
+          <li>열람: 나의 정원·나의 기록 화면 / 정정: 설정에서 표시 이름 변경 / 삭제: 제11조의 이메일로 요청</li>
           <li>그 밖의 요청은 제11조의 이메일로 보내 주시면 10일 이내에 처리하고 결과를 알려드립니다.</li>
           <li>법정대리인이나 위임받은 사람을 통해서도 요청할 수 있습니다.</li>
         </ol>
