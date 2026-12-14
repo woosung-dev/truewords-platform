@@ -4533,6 +4533,277 @@
         "title": "IngestionStatusSummary",
         "type": "object"
       },
+      "JeongseongClosingDetail": {
+        "description": "API-HD-099. card 는 고른 책갈피(없거나 더는 공개되지 않으면 null), received 는 그 기간(started_on~ended_on)에\n받은 책갈피를 받은 날 순으로 — 웹 closingCandidates 와 같다.",
+        "properties": {
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardReceiptItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closed_on": {
+            "format": "date",
+            "title": "Closed On",
+            "type": "string"
+          },
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "ended_on": {
+            "format": "date",
+            "title": "Ended On",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "period_id": {
+            "format": "uuid",
+            "title": "Period Id",
+            "type": "string"
+          },
+          "received": {
+            "items": {
+              "$ref": "#/components/schemas/CardReceiptItem"
+            },
+            "title": "Received",
+            "type": "array"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "share",
+              "keep"
+            ],
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_id",
+          "topic",
+          "duration_days",
+          "started_on",
+          "ended_on",
+          "closed_on",
+          "note",
+          "resolution",
+          "way",
+          "card",
+          "received"
+        ],
+        "title": "JeongseongClosingDetail",
+        "type": "object"
+      },
+      "JeongseongClosingInput": {
+        "description": "PUT 본문. closed_on 은 기기 기록을 올릴 때만 보낸다(없으면 서버 훈독 날짜 오늘). 범위는 service 가 422 로 검사한다.",
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "closed_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed On"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Note",
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "share",
+              "keep"
+            ],
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "way"
+        ],
+        "title": "JeongseongClosingInput",
+        "type": "object"
+      },
+      "JeongseongClosingItem": {
+        "description": "API-HD-098 한 줄. ended_on 은 기간 끝날과 맺은 날 중 이른 날(이른 맺기면 맺은 날)이다.",
+        "properties": {
+          "closed_on": {
+            "format": "date",
+            "title": "Closed On",
+            "type": "string"
+          },
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "ended_on": {
+            "format": "date",
+            "title": "Ended On",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "period_id": {
+            "format": "uuid",
+            "title": "Period Id",
+            "type": "string"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_id",
+          "topic",
+          "duration_days",
+          "started_on",
+          "ended_on",
+          "closed_on",
+          "note"
+        ],
+        "title": "JeongseongClosingItem",
+        "type": "object"
+      },
+      "JeongseongClosingListResponse": {
+        "description": "API-HD-098 맺은 정성 전부, 최근 맺은 순. 개수·연속 필드는 두지 않는다.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/JeongseongClosingItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "JeongseongClosingListResponse",
+        "type": "object"
+      },
+      "JeongseongClosingSaved": {
+        "description": "API-HD-097 응답 — 저장된 맺기.",
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "closed_on": {
+            "format": "date",
+            "title": "Closed On",
+            "type": "string"
+          },
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "ended_on": {
+            "format": "date",
+            "title": "Ended On",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "period_id": {
+            "format": "uuid",
+            "title": "Period Id",
+            "type": "string"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "share",
+              "keep"
+            ],
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_id",
+          "topic",
+          "duration_days",
+          "started_on",
+          "ended_on",
+          "closed_on",
+          "note",
+          "card_id",
+          "way"
+        ],
+        "title": "JeongseongClosingSaved",
+        "type": "object"
+      },
       "JeongseongCreate": {
         "description": "POST 본문. started_on 생략 시 오늘(KST), 허용 범위 오늘~오늘+30 은 service 가 422 로 검사한다.",
         "properties": {
@@ -20435,6 +20706,124 @@
           }
         },
         "summary": "Create Jeongseong",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/jeongseong/closings": {
+      "get": {
+        "description": "API-HD-098 맺은 정성 전부, 최근 맺은 순. 401 미인증.",
+        "operationId": "list_jeongseong_closings_hoondok_me_jeongseong_closings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JeongseongClosingListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Jeongseong Closings",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/jeongseong/closings/{period_id}": {
+      "get": {
+        "description": "API-HD-099 맺은 정성 하나 + 고른 책갈피 + 그 기간에 받은 책갈피. 404 없음·남의 기간, 401 미인증.",
+        "operationId": "get_jeongseong_closing_hoondok_me_jeongseong_closings__period_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "period_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Period Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JeongseongClosingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Jeongseong Closing",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-097 정성 맺기 저장(다시 맺으면 덮어쓴다). 404 없음·남의 기간, 409 아직 맺을 수 없음,\n422 검증(한 줄 40자·받지 않은 책갈피·맺은 날 범위), 403 CSRF, 401 미인증.",
+        "operationId": "save_jeongseong_closing_hoondok_me_jeongseong_closings__period_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "period_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Period Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JeongseongClosingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JeongseongClosingSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Jeongseong Closing",
         "tags": [
           "hoondok"
         ]

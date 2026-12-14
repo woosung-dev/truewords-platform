@@ -16,6 +16,7 @@ from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.dependencies import (
     get_ask_repository,
     get_card_repository,
+    get_jeongseong_closing_repository,
     get_jeongseong_repository,
     get_library_repository,
     get_meditation_record_repository,
@@ -27,7 +28,11 @@ from app.modules.hoondok.dependencies import (
 from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.notify.notifications_repository import NotificationRepository
 from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
-from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
+from app.modules.hoondok.practice.repository import (
+    JeongseongClosingRepository,
+    JeongseongRepository,
+    MissionLogRepository,
+)
 from app.modules.identity.models import User
 from app.modules.identity.oauth_service import OAuthService
 from app.modules.identity.oidc import LoginProvider, build_login_providers
@@ -82,6 +87,7 @@ def get_login_providers() -> dict[str, LoginProvider]:
 
 async def get_user_data_purgers(
     missions: MissionLogRepository = Depends(get_mission_repository),
+    jeongseong_closings: JeongseongClosingRepository = Depends(get_jeongseong_closing_repository),
     jeongseong: JeongseongRepository = Depends(get_jeongseong_repository),
     notifications: NotificationRepository = Depends(get_notification_repository),
     library: LibraryRepository = Depends(get_library_repository),
@@ -99,7 +105,18 @@ async def get_user_data_purgers(
     # cards = card_receipts (PLAN-HD-012), public_questions = 공개 신청한 질문 (DEC-PWA-025)
     # asks = AI 질문 대화(채팅 세션·메시지·근거 포함)·하루 횟수 (DEC-PWA-025 2차)
     # shares = 훈독 나눔 (DEC-PWA-031), meditation_records = 네 단계 훈독 진행 (API-HD-094)
-    return [missions, jeongseong, notifications, library, cards, public_questions, asks, shares, meditation_records]
+    # jeongseong_closings = 정성 맺기 (API-HD-097) — 기간을 참조하므로(FK) jeongseong 보다 먼저 지운다
+    return [
+        missions,
+        jeongseong_closings,
+        jeongseong,
+        notifications,         library,
+        cards,
+        public_questions,
+        asks,
+        shares,
+        meditation_records,
+    ]
 
 
 def decode_hoondok_session(token: str) -> tuple[uuid.UUID, int] | None:

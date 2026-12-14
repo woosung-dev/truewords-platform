@@ -18,6 +18,8 @@ const SENSITIVE_KEYS = new Set([
   "headline",
   "practice",
   "choice_label",
+  // 정성 처음 정한 마음(맺기 한 줄은 위 note). 본인만 읽는 내용이다
+  "resolution",
   "lines",
   "body",
   "text",

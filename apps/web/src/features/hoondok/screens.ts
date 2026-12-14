@@ -95,6 +95,16 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     tabId: "garden",
     variant: "app",
   },
+  // 마친 정성 (방향 C) — 정원 정성 묶음의 "마친 정성 N개"·"최근에 마친 정성"에서 들어온다. 하루 보기처럼 들어온 곳으로 돌아간다
+  { match: "/garden/jeongseong", title: "마친 정성", backHref: "/garden", tabId: "garden", variant: "app" },
+  {
+    match: "/garden/jeongseong/",
+    title: "마친 정성",
+    backHref: "/garden/jeongseong",
+    backToHistory: true,
+    tabId: "garden",
+    variant: "app",
+  },
   // 정성 살펴보기·맺기 (방향 C, NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 홈 정성 한 줄에서 들어온다
   { match: "/jeongseong", title: "정성 살펴보기", backHref: "/", backToHistory: true, tabId: "today", variant: "app" },
   {

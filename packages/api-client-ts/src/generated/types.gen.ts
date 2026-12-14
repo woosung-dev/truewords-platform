@@ -2750,6 +2750,172 @@ export type IngestionStatusSummary = {
 };
 
 /**
+ * JeongseongClosingDetail
+ *
+ * API-HD-099. card 는 고른 책갈피(없거나 더는 공개되지 않으면 null), received 는 그 기간(started_on~ended_on)에
+ * 받은 책갈피를 받은 날 순으로 — 웹 closingCandidates 와 같다.
+ */
+export type JeongseongClosingDetail = {
+    card: CardReceiptItem | null;
+    /**
+     * Closed On
+     */
+    closed_on: string;
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * Ended On
+     */
+    ended_on: string;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Period Id
+     */
+    period_id: string;
+    /**
+     * Received
+     */
+    received: Array<CardReceiptItem>;
+    /**
+     * Resolution
+     */
+    resolution: string | null;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * Topic
+     */
+    topic: string;
+    /**
+     * Way
+     */
+    way: 'share' | 'keep';
+};
+
+/**
+ * JeongseongClosingInput
+ *
+ * PUT 본문. closed_on 은 기기 기록을 올릴 때만 보낸다(없으면 서버 훈독 날짜 오늘). 범위는 service 가 422 로 검사한다.
+ */
+export type JeongseongClosingInput = {
+    /**
+     * Card Id
+     */
+    card_id?: string | null;
+    /**
+     * Closed On
+     */
+    closed_on?: string | null;
+    /**
+     * Note
+     */
+    note?: string;
+    /**
+     * Way
+     */
+    way: 'share' | 'keep';
+};
+
+/**
+ * JeongseongClosingItem
+ *
+ * API-HD-098 한 줄. ended_on 은 기간 끝날과 맺은 날 중 이른 날(이른 맺기면 맺은 날)이다.
+ */
+export type JeongseongClosingItem = {
+    /**
+     * Closed On
+     */
+    closed_on: string;
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * Ended On
+     */
+    ended_on: string;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Period Id
+     */
+    period_id: string;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * Topic
+     */
+    topic: string;
+};
+
+/**
+ * JeongseongClosingListResponse
+ *
+ * API-HD-098 맺은 정성 전부, 최근 맺은 순. 개수·연속 필드는 두지 않는다.
+ */
+export type JeongseongClosingListResponse = {
+    /**
+     * Items
+     */
+    items: Array<JeongseongClosingItem>;
+};
+
+/**
+ * JeongseongClosingSaved
+ *
+ * API-HD-097 응답 — 저장된 맺기.
+ */
+export type JeongseongClosingSaved = {
+    /**
+     * Card Id
+     */
+    card_id: string | null;
+    /**
+     * Closed On
+     */
+    closed_on: string;
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * Ended On
+     */
+    ended_on: string;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Period Id
+     */
+    period_id: string;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * Topic
+     */
+    topic: string;
+    /**
+     * Way
+     */
+    way: 'share' | 'keep';
+};
+
+/**
  * JeongseongCreate
  *
  * POST 본문. started_on 생략 시 오늘(KST), 허용 범위 오늘~오늘+30 은 service 가 422 로 검사한다.
@@ -12474,6 +12640,82 @@ export type CreateJeongseongHoondokMeJeongseongPostResponses = {
 };
 
 export type CreateJeongseongHoondokMeJeongseongPostResponse = CreateJeongseongHoondokMeJeongseongPostResponses[keyof CreateJeongseongHoondokMeJeongseongPostResponses];
+
+export type ListJeongseongClosingsHoondokMeJeongseongClosingsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/jeongseong/closings';
+};
+
+export type ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: JeongseongClosingListResponse;
+};
+
+export type ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponse = ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponses[keyof ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponses];
+
+export type GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Period Id
+         */
+        period_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/jeongseong/closings/{period_id}';
+};
+
+export type GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetError = GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetErrors[keyof GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetErrors];
+
+export type GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: JeongseongClosingDetail;
+};
+
+export type GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetResponse = GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetResponses[keyof GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetResponses];
+
+export type SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutData = {
+    body: JeongseongClosingInput;
+    path: {
+        /**
+         * Period Id
+         */
+        period_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/jeongseong/closings/{period_id}';
+};
+
+export type SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutError = SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutErrors[keyof SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutErrors];
+
+export type SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: JeongseongClosingSaved;
+};
+
+export type SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutResponse = SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutResponses[keyof SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutResponses];
 
 export type GetJeongseongTodayHoondokMeJeongseongTodayGetData = {
     body?: never;
