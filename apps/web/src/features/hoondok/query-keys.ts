@@ -54,3 +54,7 @@ export const BGM_TRACKS_KEY = ["hoondok", "bgm-tracks"] as const;
 /** 훈독 나눔 (API-HD-087·088). 내 나눔을 바꾸면 목록 접두를 함께 무효화한다. */
 export const MEDITATE_SHARES_KEY = ["hoondok", "meditate-shares"] as const;
 export const MEDITATE_SHARE_MINE_KEY = ["hoondok", "meditate-share-mine"] as const;
+
+/** 오늘 편성 글의 내 네 단계 훈독 기록 (API-HD-094). 사용자별 값이라 ["hoondok", …] 아래에 두어 로그아웃이 지운다. */
+export const MEDITATE_RECORD_KEY = ["hoondok", "meditate-record"] as const;
+export const meditateRecordKey = (userId: string | null) => [...MEDITATE_RECORD_KEY, userId] as const;

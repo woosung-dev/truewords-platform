@@ -1,7 +1,9 @@
 "use client";
 
 // /meditate — 네 단계 훈독. 표지(처음·이어하기) → 새김 → 발견 → 적용 → 기도 → 마침. 단계는 이 화면의 상태이고 주소에 싣지 않는다.
-// 진행·밑줄·고른 답·적은 글은 이 기기에만 둔다(progress.ts). 서버에는 오늘 네 단계를 마쳤다는 사실(meditate 완료)만 보낸다 — 마침 화면의 훈독 나눔에서 본인이 고른 항목만 따로 보낸다. 화면 상태가 원본이고 저장은 바뀔 때마다 덮어쓴다 — 저장이 막혀도 화면은 이어진다.
+// 로그인하면 진행·밑줄·고른 답·적은 글을 계정 기록에 저장한다(use-meditate-record.ts) — 서버가 원본이고 기기에는 남기지 않는다. 마친 진행을 저장하면 서버가 오늘 마침도 함께 남긴다.
+// 비로그인이면 화면 상태가 원본이고 탭 임시본(sessionStorage)에만 둔다(guest-draft.ts). 마칠 때 로그인을 묻고, 로그인하고 돌아오면 그 진행을 계정으로 넘긴다(handoff.ts).
+// 저장이 막혀도 화면은 이어진다. 훈독 나눔은 마침 화면에서 본인이 고른 항목만 따로 보낸다.
 // 화면이 바뀌면 맨 위로 올리고 새 제목(h2)으로 포커스를 옮긴다. 앱 셸이 h1 을 그리므로 제목은 h2 다.
 // 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
@@ -21,15 +23,17 @@ import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, u
 import { HoondokButton, HoondokMascot, SceneEnd } from "@/components/hoondok";
 import type { SkySlot } from "@/features/hoondok/sky";
 import { onboardingHref } from "@/features/identity/gate";
+import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { HoondokMark } from "../../cards/components/photo-card";
 import { useSkySlot } from "../../components/home-sky";
 import { PageSky } from "../../components/page-sky";
 import { RecordLoginSheet } from "../../components/record-login-sheet";
-import { useMissionCompletion } from "../../use-missions";
 import type { AiDailyToday } from "../api";
 import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
+import { writeGuestDraft } from "../guest-draft";
+import { type HandoffNotice, useMeditateStart } from "../handoff";
 import { markedTexts } from "../marks";
 import {
   closeAt,
@@ -40,16 +44,13 @@ import {
   nextFrom,
   OWN_CHOICE,
   type Progress,
-  parseProgress,
   prayOnly,
   prevFrom,
-  readProgressRaw,
   STEP_NUMBERS,
   type Step,
   setMarks,
   skipStep,
   start,
-  writeProgress,
 } from "../progress";
 import { MeditateShare } from "../share/meditate-share";
 import {
@@ -66,41 +67,62 @@ import {
   type Verse,
 } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
+import { type SaveMode, type SaveStatus, useMeditateRecord } from "../use-meditate-record";
 import { MeditateWordSheet, ReWordButton, Verses } from "./meditate-word";
 
 type Screen = "cover" | Step | "done";
 const LINE_MAX = 500;
+const SAVE_FAILED = "저장하지 못했어요. 다시 연결되면 저장할게요";
+/** 비로그인 마침 시트·기도 단계의 안내. 시트와 같은 말을 쓴다 */
+const GUEST_FINISH_TEXT = "로그인하면 적은 글까지 계정에 남아요. 그냥 마치면 이 창을 닫을 때 사라져요.";
+
+/** 적은 글 아래 한 줄 — 로그인이면 저장 상태(status), 비로그인(null)이면 계정에 남기는 방법 */
+function noteFor(status: SaveStatus | null, hasLine: boolean): ReactNode {
+  if (status === null) return hasLine ? "로그인하면 적은 글이 계정에 남아요" : null;
+  if (status === "failed") return SAVE_FAILED;
+  if (!hasLine || status !== "saved") return null;
+  return (
+    <>
+      <CheckIcon size={16} weight="bold" aria-hidden="true" />
+      저장했어요
+    </>
+  );
+}
+
+function Loading() {
+  return (
+    <Frame>
+      <div className="md-skel md-pad" aria-busy="true">
+        <span className="wd-skel wd-skel--head" aria-hidden="true" />
+        <span className="wd-skel md-skel__choice" aria-hidden="true" />
+        <span className="wd-skel md-skel__choice" aria-hidden="true" />
+      </div>
+    </Frame>
+  );
+}
+
+function LoadError({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <Frame>
+      <CloseBar />
+      <div className="md-pad">
+        <div className="md-alert" role="alert">
+          <WarningCircleIcon size={20} aria-hidden="true" />
+          <span className="md-alert__tx">{text}</span>
+          <HoondokButton variant="line" isSmall className="md-alert__retry" onClick={onRetry}>
+            다시 시도
+          </HoondokButton>
+        </div>
+      </div>
+    </Frame>
+  );
+}
 
 export function MeditateFlow({ serverSlot }: { serverSlot: SkySlot }) {
   const today = useAiDailyToday();
-  if (today.isPending) {
-    return (
-      <Frame>
-        <div className="md-skel md-pad" aria-busy="true">
-          <span className="wd-skel wd-skel--head" aria-hidden="true" />
-          <span className="wd-skel md-skel__choice" aria-hidden="true" />
-          <span className="wd-skel md-skel__choice" aria-hidden="true" />
-        </div>
-      </Frame>
-    );
-  }
+  if (today.isPending) return <Loading />;
   // 서버 null 만 쉬는 날이다. 네트워크·서버 오류는 다시 시도를 둔다([가정])
-  if (today.isError) {
-    return (
-      <Frame>
-        <CloseBar />
-        <div className="md-pad">
-          <div className="md-alert" role="alert">
-            <WarningCircleIcon size={20} aria-hidden="true" />
-            <span className="md-alert__tx">오늘 훈독을 불러오지 못했어요.</span>
-            <HoondokButton variant="line" isSmall className="md-alert__retry" onClick={() => today.refetch()}>
-              다시 시도
-            </HoondokButton>
-          </div>
-        </div>
-      </Frame>
-    );
-  }
+  if (today.isError) return <LoadError text="오늘 훈독을 불러오지 못했어요." onRetry={() => void today.refetch()} />;
   if (!today.data) {
     return (
       <Frame>
@@ -116,7 +138,49 @@ export function MeditateFlow({ serverSlot }: { serverSlot: SkySlot }) {
       </Frame>
     );
   }
-  return <Flow key={`${today.data.open_date}:${today.data.id}`} content={today.data} serverSlot={serverSlot} />;
+  return <Start key={`${today.data.open_date}:${today.data.id}`} content={today.data} serverSlot={serverSlot} />;
+}
+
+/** 첫 진행을 정한다 — 로그인이면 서버 기록(또는 넘긴 임시본), 비로그인이면 탭 임시본. 정하는 동안은 불러오는 중으로 그린다 */
+function Start({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkySlot }) {
+  const { user, isLoading } = useCurrentUser();
+  const start = useMeditateStart(content, user, isLoading);
+  if (start.kind === "loading") return <Loading />;
+  if (start.kind === "error") return <LoadError text="오늘 훈독 기록을 불러오지 못했어요." onRetry={start.retry} />;
+  return (
+    <Flow
+      key={`${user?.id ?? "guest"}:${start.key}`}
+      content={content}
+      serverSlot={serverSlot}
+      user={user}
+      initial={start.progress}
+      notice={start.notice}
+      onRetryHandoff={start.retry}
+    />
+  );
+}
+
+const NOTICE_TEXT = {
+  kept: "오늘 이미 남긴 훈독이 있어 그 기록을 보여 드려요",
+  stale: "날짜가 바뀌어 지난 훈독은 옮기지 못했어요",
+  failed: "아직 저장하지 못했어요",
+} as const;
+
+/** 로그인하고 돌아왔을 때 넘기기 결과 한 줄. 실패면 다시 저장을 둔다 */
+function Notice({ notice, onRetry }: { notice: Exclude<HandoffNotice, null>; onRetry?: () => void }) {
+  return (
+    <div className="md-pad">
+      <div className="md-alert" role={notice === "failed" ? "alert" : "status"}>
+        <WarningCircleIcon size={20} aria-hidden="true" />
+        <span className="md-alert__tx">{NOTICE_TEXT[notice]}</span>
+        {notice === "failed" && onRetry && (
+          <HoondokButton variant="line" isSmall className="md-alert__retry" onClick={onRetry}>
+            다시 저장
+          </HoondokButton>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** 화면 하나의 틀. 표지·마침은 위에 하늘 머리(sky), 맨 끝에 눈 풍경(hasEnd)을 둔다 */
@@ -191,20 +255,33 @@ function Title({
   );
 }
 
-function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkySlot }) {
+function Flow({
+  content,
+  serverSlot,
+  user,
+  initial,
+  notice,
+  onRetryHandoff,
+}: {
+  content: AiDailyToday;
+  serverSlot: SkySlot;
+  user: HoondokUser | null;
+  initial: Progress;
+  notice: HandoffNotice;
+  onRetryHandoff?: () => void;
+}) {
   const slot = useSkySlot(serverSlot);
-  // 데이터가 온 뒤(브라우저)에만 그려지므로 저장소를 첫 상태로 바로 읽어도 서버 렌더와 어긋나지 않는다
-  const [progress, setProgress] = useState<Progress>(() =>
-    parseProgress(readProgressRaw(content.id, content.open_date)),
-  );
-  const [screen, setScreen] = useState<Screen>(() => (progress.finished ? "done" : "cover"));
-  const [isSaved, setIsSaved] = useState(true);
+  const [progress, setProgress] = useState<Progress>(initial);
+  const [screen, setScreen] = useState<Screen>(() => (initial.finished ? "done" : "cover"));
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isBgmOpen, setIsBgmOpen] = useState(false);
   // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
   const [askingFinish, setAskingFinish] = useState<Progress | null>(null);
-  const { user, isLoading } = useCurrentUser();
-  const completion = useMissionCompletion("meditate", user, isLoading);
+  const record = useMeditateRecord(content.id, user);
+  // 넘기기 실패 안내는 그 뒤 저장에 한 번 성공하면 거둔다(서버가 원본이 됐다)
+  const notes = notice && !(notice === "failed" && record.hasSaved) && (
+    <Notice notice={notice} onRetry={onRetryHandoff} />
+  );
   // 배경음은 사용자가 튼 뒤로 표지·단계·설정 시트를 오가도 이어진다. 단계에서 마침·표지(나중에 이어하기)로 나가면 잦아든다.
   const bgm = useBgm();
   const bgmSheet = isBgmOpen && <BgmSheet bgm={bgm} onClose={() => setIsBgmOpen(false)} />;
@@ -221,28 +298,30 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
     titleRef.current?.focus();
   }, [screen]);
 
-  function save(next: Progress) {
+  // 로그인이면 계정에 저장(글 입력은 멈추면), 비로그인이면 탭 임시본에 둔다(새로고침 대비)
+  function save(next: Progress, mode: SaveMode = "now") {
     setProgress(next);
-    setIsSaved(writeProgress(content.id, content.open_date, next));
+    if (user) record.save(next, mode);
+    else writeGuestDraft(content, next);
   }
 
-  function go(next: Progress, target: Screen) {
-    save(next);
+  function go(next: Progress, target: Screen, isKept = true) {
+    if (next !== progress) {
+      if (isKept) save(next);
+      else setProgress(next);
+    }
     hasMoved.current = true;
     if (typeof screen === "number" && typeof target !== "number") bgm.end();
     setScreen(target);
   }
 
   const toStep = (next: Progress): Screen => (next.finished ? "done" : next.at === 0 ? "cover" : next.at);
-  // 다음 화면으로 — 이번 이동으로 네 단계를 마치면(마치기·마지막 건너뛰기) 오늘 완료를 남긴다.
-  // 비로그인은 먼저 로그인을 묻고, 시트에서 고른 뒤에 마침 화면으로 간다. 오늘 이미 남겼으면(다시 하기) 다시 묻지 않는다.
+  // 다음 화면으로 — 로그인이면 마친 진행을 저장하면 서버가 오늘 마침도 남긴다.
+  // 비로그인은 이번 이동으로 네 단계를 마치면(마치기·마지막 건너뛰기) 먼저 로그인을 묻고, 시트에서 고른 뒤에 마침 화면으로 간다.
   function advance(next: Progress) {
-    if (next.finished && !progress.finished) {
-      if (!user && !isLoading && !completion.isDone) {
-        setAskingFinish(next);
-        return;
-      }
-      completion.markDone();
+    if (next.finished && !progress.finished && !user) {
+      setAskingFinish(next);
+      return;
     }
     go(next, toStep(next));
   }
@@ -280,6 +359,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
           />
         }
       >
+        {notes}
         <Cover
           content={content}
           verses={verses}
@@ -320,17 +400,29 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
           />
         }
       >
+        {notes}
         <Done
           content={content}
           verses={verses}
           progress={progress}
-          isRecorded={completion.isDone && !completion.isSaving}
+          isRecorded={Boolean(user) && progress.finished && record.status === "saved"}
           onOpenWord={openSheet}
           onRestart={() => go(freshProgress(), "cover")}
         />
-        {completion.isUnsynced && (
-          <Link className="md-unsynced" href={onboardingHref("/meditate")}>
-            로그인하면 오늘 기록이 남아요 →
+        {user ? (
+          record.status === "failed" && (
+            <p className="md-unsynced" role="status">
+              {SAVE_FAILED}
+            </p>
+          )
+        ) : (
+          // 그냥 마쳤어도 마음이 바뀌면 여기서 로그인하고 남긴다 — 마친 진행을 탭 임시본에 두고 간다
+          <Link
+            className="md-unsynced"
+            href={onboardingHref("/meditate")}
+            onClick={() => writeGuestDraft(content, progress)}
+          >
+            로그인하면 적은 글까지 계정에 남아요 →
           </Link>
         )}
         {sheet}
@@ -340,6 +432,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
   }
 
   const step = screen;
+  const saveNote = (hasLine: boolean) => noteFor(user ? record.status : null, hasLine);
   const next = nextFrom(progress, step);
   const prev = prevFrom(progress, step);
 
@@ -403,7 +496,7 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
             kind="find"
             content={content}
             progress={progress}
-            isSaved={isSaved}
+            saveNote={saveNote}
             onChange={save}
             onOpenWord={openSheet}
           />
@@ -413,12 +506,20 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
             kind="act"
             content={content}
             progress={progress}
-            isSaved={isSaved}
+            saveNote={saveNote}
             onChange={save}
             onOpenWord={openSheet}
           />
         )}
-        {step === 4 && <StepPray content={content} progress={progress} onChange={save} onOpenWord={openSheet} />}
+        {step === 4 && (
+          <StepPray
+            content={content}
+            progress={progress}
+            isSignedIn={Boolean(user)}
+            onChange={save}
+            onOpenWord={openSheet}
+          />
+        )}
       </div>
       <div className="md-bar">
         <HoondokButton
@@ -440,10 +541,16 @@ function Flow({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkyS
       {askingFinish && (
         <RecordLoginSheet
           returnTo="/meditate"
+          title="오늘 훈독을 남길까요?"
+          lede={GUEST_FINISH_TEXT}
+          recordLabel="로그인하고 남기기"
           onRecord={() => {
-            // 로그인으로 떠나기 전에 마친 진행을 저장해 둔다 — 돌아오면 마침 화면에서 시작한다
-            completion.markDone();
+            // 로그인으로 떠나기 전에 마친 진행을 탭 임시본에 둔다 — 돌아오면 계정으로 넘기고 마침 화면에서 시작한다
             go(askingFinish, "done");
+          }}
+          onSkip={() => {
+            // 아무것도 저장하지 않고 마침 화면으로(탭 임시본은 마지막 단계 그대로 남는다)
+            go(askingFinish, "done", false);
           }}
           onClose={() => setAskingFinish(null)}
         />
@@ -800,15 +907,16 @@ function StepChoose({
   kind,
   content,
   progress,
-  isSaved,
+  saveNote,
   onChange,
   onOpenWord,
 }: {
   kind: "find" | "act";
   content: AiDailyToday;
   progress: Progress;
-  isSaved: boolean;
-  onChange: (next: Progress) => void;
+  /** 적은 글 아래 한 줄(저장 상태·안내). 글이 있는지를 받는다 */
+  saveNote: (hasLine: boolean) => ReactNode;
+  onChange: (next: Progress, mode?: SaveMode) => void;
   onOpenWord: () => void;
 }) {
   const questionId = useId();
@@ -852,17 +960,12 @@ function StepChoose({
               maxLength={LINE_MAX}
               placeholder={text.placeholder}
               value={line}
-              onChange={(event) => onChange({ ...progress, lines: { ...progress.lines, [kind]: event.target.value } })}
+              onChange={(event) =>
+                onChange({ ...progress, lines: { ...progress.lines, [kind]: event.target.value } }, "typing")
+              }
             />
             <p className="md-saved" role="status">
-              {line.trim() !== "" &&
-                (isSaved ? (
-                  <>
-                    <CheckIcon size={16} weight="bold" aria-hidden="true" />이 기기에 저장했어요
-                  </>
-                ) : (
-                  "이 기기에 저장하지 못했어요. 화면을 닫으면 사라져요"
-                ))}
+              {saveNote(line.trim() !== "")}
             </p>
           </div>
         )}
@@ -874,11 +977,13 @@ function StepChoose({
 function StepPray({
   content,
   progress,
+  isSignedIn,
   onChange,
   onOpenWord,
 }: {
   content: AiDailyToday;
   progress: Progress;
+  isSignedIn: boolean;
   onChange: (next: Progress) => void;
   onOpenWord: () => void;
 }) {
@@ -897,7 +1002,7 @@ function StepPray({
       </button>
       <p className="md-private">
         <LockIcon size={20} aria-hidden="true" />
-        고른 답과 적은 글은 이 기기에만 남아요. 서버에는 마쳤다는 사실만 보내요.
+        {isSignedIn ? "고른 답과 적은 글은 내 계정에만 남아요. 나만 볼 수 있어요." : GUEST_FINISH_TEXT}
       </p>
     </>
   );
