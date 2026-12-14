@@ -30,14 +30,9 @@ function useStoredRaw(key: string): string {
 
 /** 이 기기에 저장된 답. 저장은 `save` 로만 하며 서버로 보내지 않는다. */
 export function usePersonalAnswers() {
-  const today = useKstDate();
   const raw = useStoredRaw(ANSWERS_KEY);
-  const answers = useMemo(() => parseAnswers(raw, today), [raw, today]);
-  const save = useCallback(
-    (next: Partial<Omit<PersonalAnswers, "isCrisis">> & { isCrisis?: boolean }) => writeAnswers(next, today),
-    [today],
-  );
-  return { answers, save, clear: clearAnswers };
+  const answers = useMemo(() => parseAnswers(raw), [raw]);
+  return { answers, save: writeAnswers, clear: clearAnswers };
 }
 
 /** 마음 한 장 한 줄(기기에만). */
@@ -85,7 +80,7 @@ export type PersonalCardState =
  * 고른 답에 맞춘 카드 한 장. 겹치는 카드가 없으면 오늘 편성 카드 + FALLBACK_REASON.
  * 답(`input`)을 넘기면 저장값 대신 그 값으로 고른다(질문 흐름 안에서 아직 저장 전인 답).
  */
-export function usePersonalCard(input?: Pick<PersonalAnswers, "interests" | "moods" | "isCrisis">): PersonalCardState {
+export function usePersonalCard(input?: Pick<PersonalAnswers, "interests" | "moods">): PersonalCardState {
   const today = useKstDate();
   const { answers } = usePersonalAnswers();
   const source = input ?? answers;

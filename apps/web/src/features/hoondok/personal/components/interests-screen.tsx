@@ -1,14 +1,11 @@
 "use client";
 
 // /garden/interests — 관심사와 마음 바꾸기 (DESIGN-PLAN §6-7). 질문 흐름과 같은 답을 칩 세 묶음으로 고친다.
-// "많이 힘들어요"는 여기 두지 않는다(그날의 위기 안내는 질문 흐름·마음 한 장에서만 연다). 이미 켜진 위기 표시는 저장해도 그대로 둔다.
+// 관심 주제는 묶음마다 몇 개만 먼저 보이고 "더 보기"로 나머지를 편다.
 // 저장은 이 기기에만 한다. 계정 동기화 토글은 후속 결정이라 없다.
 import { Check, Info, Lock, Trash2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import {
-  CRISIS_MOOD_ID,
-  countLimitedMoods,
-  INTEREST_OPTIONS,
   MAX_MOODS,
   MOOD_OPTIONS,
   type PlainOption,
@@ -16,12 +13,12 @@ import {
   READING_TIME_OPTIONS,
   toggleMood,
 } from "../options";
+import { useInterestGroups } from "../use-interest-groups";
 import { usePersonalAnswers } from "../use-personal";
 import { InlineConfirm } from "./inline-confirm";
+import { MoreButton } from "./more-button";
 
 type Draft = { interests: string[]; moods: string[]; readingTime: string | null; readingLength: string | null };
-
-const LIMITED_MOODS = MOOD_OPTIONS.filter((o) => o.id !== CRISIS_MOOD_ID);
 
 function sameDraft(a: Draft, b: Draft): boolean {
   const sameSet = (x: string[], y: string[]) => x.length === y.length && x.every((v) => y.includes(v));
@@ -121,7 +118,8 @@ export function InterestsScreen() {
   const [status, setStatus] = useState<string | null>(null);
   const draft = edited ?? saved;
   const isChanged = !sameDraft(draft, saved);
-  const isMoodFull = countLimitedMoods(draft.moods) >= MAX_MOODS;
+  const isMoodFull = draft.moods.length >= MAX_MOODS;
+  const interestGroups = useInterestGroups(draft.interests);
 
   function update(next: Partial<Draft>) {
     setEdited({ ...draft, ...next });
@@ -129,7 +127,7 @@ export function InterestsScreen() {
   }
 
   function handleSave() {
-    save({ ...draft, isCrisis: answers.isCrisis });
+    save(draft);
     setEdited(null);
     setStatus("저장했어요. 홈 책갈피가 고른 답에 맞춰 바뀌어요");
   }
@@ -152,26 +150,34 @@ export function InterestsScreen() {
       </p>
 
       <Group title="관심 주제" meta={`${draft.interests.length}개 골랐어요`}>
-        <div className="chips">
-          {INTEREST_OPTIONS.map((o) => {
-            const isOn = draft.interests.includes(o.id);
-            return (
-              <Chip
-                key={o.id}
-                label={o.label}
-                isOn={isOn}
-                onToggle={() =>
-                  update({ interests: isOn ? draft.interests.filter((v) => v !== o.id) : [...draft.interests, o.id] })
-                }
-              />
-            );
-          })}
-        </div>
+        {interestGroups.map(({ group, options, hiddenCount, open, listRef }) => (
+          <fieldset key={group.id} className="ps-sub">
+            <legend className="ps-sub__t">{group.title}</legend>
+            <div className="chips" ref={listRef}>
+              {options.map((o) => {
+                const isOn = draft.interests.includes(o.id);
+                return (
+                  <Chip
+                    key={o.id}
+                    label={o.label}
+                    isOn={isOn}
+                    onToggle={() =>
+                      update({
+                        interests: isOn ? draft.interests.filter((v) => v !== o.id) : [...draft.interests, o.id],
+                      })
+                    }
+                  />
+                );
+              })}
+              {hiddenCount > 0 && <MoreButton context={group.title} onClick={open} />}
+            </div>
+          </fieldset>
+        ))}
       </Group>
 
       <Group title="요즘 마음" meta="두 개까지">
         <div className="chips">
-          {LIMITED_MOODS.map((o) => {
+          {MOOD_OPTIONS.map((o) => {
             const isOn = draft.moods.includes(o.id);
             return (
               <Chip

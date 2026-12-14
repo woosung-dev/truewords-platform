@@ -3,14 +3,7 @@
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다 — cards/storage.ts 와 같은 관례.
 
 import { safeLocalStorage as storage } from "@/lib/safe-storage";
-import {
-  CRISIS_MOOD_ID,
-  isInterestId,
-  isMoodId,
-  MAX_MOODS,
-  READING_LENGTH_OPTIONS,
-  READING_TIME_OPTIONS,
-} from "./options";
+import { isInterestId, isMoodId, MAX_MOODS, READING_LENGTH_OPTIONS, READING_TIME_OPTIONS } from "./options";
 
 export const ANSWERS_KEY = "hoondok:personal:answers";
 export const NOTE_KEY = "hoondok:personal:note";
@@ -21,10 +14,8 @@ export const NOTE_MAX_LENGTH = 100;
 
 export type PersonalAnswers = {
   interests: string[];
-  /** 위기 선택지를 뺀 마음, 두 개까지 */
+  /** 두 개까지 */
   moods: string[];
-  /** 오늘(KST) "많이 힘들어요"를 골랐는가. 오래 둘 상태가 아니라 날짜가 지나면 꺼진다 */
-  isCrisis: boolean;
   readingTime: string | null;
   readingLength: string | null;
 };
@@ -32,7 +23,6 @@ export type PersonalAnswers = {
 export const EMPTY_ANSWERS: PersonalAnswers = {
   interests: [],
   moods: [],
-  isCrisis: false,
   readingTime: null,
   readingLength: null,
 };
@@ -82,8 +72,8 @@ function oneOf(value: unknown, ids: readonly { id: string }[]): string | null {
   return typeof value === "string" && ids.some((o) => o.id === value) ? value : null;
 }
 
-/** 저장 문자열 → 답. 모르는 id·잘못된 형식은 버리고, 마음은 두 개로 자른다. 위기 표시는 오늘 날짜일 때만 켠다. */
-export function parseAnswers(raw: string, today: string): PersonalAnswers {
+/** 저장 문자열 → 답. 모르는 id·잘못된 형식(예전 "많이 힘들어요" 선택·날짜 표시 포함)은 버리고, 마음은 두 개로 자른다. */
+export function parseAnswers(raw: string): PersonalAnswers {
   if (!raw) return EMPTY_ANSWERS;
   let data: unknown;
   try {
@@ -95,18 +85,14 @@ export function parseAnswers(raw: string, today: string): PersonalAnswers {
   const record = data as Record<string, unknown>;
   return {
     interests: [...new Set(stringList(record.interests).filter(isInterestId))],
-    moods: [...new Set(stringList(record.moods).filter((id) => isMoodId(id) && id !== CRISIS_MOOD_ID))].slice(
-      0,
-      MAX_MOODS,
-    ),
-    isCrisis: record.crisisOn === today,
+    moods: [...new Set(stringList(record.moods).filter(isMoodId))].slice(0, MAX_MOODS),
     readingTime: oneOf(record.readingTime, READING_TIME_OPTIONS),
     readingLength: oneOf(record.readingLength, READING_LENGTH_OPTIONS),
   };
 }
 
-export function readAnswers(today: string): PersonalAnswers {
-  return parseAnswers(readRaw(ANSWERS_KEY), today);
+export function readAnswers(): PersonalAnswers {
+  return parseAnswers(readRaw(ANSWERS_KEY));
 }
 
 /** 답을 고른 적이 있는가(관심 주제나 마음이 하나라도 있으면). 홈의 "고르기" 줄을 보일지 정한다. */
@@ -114,20 +100,11 @@ export function hasAnswers(answers: PersonalAnswers): boolean {
   return answers.interests.length > 0 || answers.moods.length > 0;
 }
 
-/**
- * 답 저장. `moods` 에 위기 선택지가 있으면 목록에서 빼고 오늘 날짜만 남긴다(두 개 제한 밖, 다음 날 꺼짐).
- * `isCrisis: true` 로도 같은 표시를 남길 수 있다.
- */
-export function writeAnswers(
-  answers: Partial<Omit<PersonalAnswers, "isCrisis">> & { isCrisis?: boolean },
-  today: string,
-): void {
-  const moods = answers.moods ?? [];
-  const isCrisis = Boolean(answers.isCrisis) || moods.includes(CRISIS_MOOD_ID);
+/** 답 저장. 모르는 id 는 버리고 마음은 두 개로 자른다. */
+export function writeAnswers(answers: Partial<PersonalAnswers>): void {
   const value = {
     interests: [...new Set((answers.interests ?? []).filter(isInterestId))],
-    moods: [...new Set(moods.filter((id) => isMoodId(id) && id !== CRISIS_MOOD_ID))].slice(0, MAX_MOODS),
-    crisisOn: isCrisis ? today : null,
+    moods: [...new Set((answers.moods ?? []).filter(isMoodId))].slice(0, MAX_MOODS),
     readingTime: oneOf(answers.readingTime, READING_TIME_OPTIONS),
     readingLength: oneOf(answers.readingLength, READING_LENGTH_OPTIONS),
   };

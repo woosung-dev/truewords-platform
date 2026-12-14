@@ -207,6 +207,9 @@
     font-size: var(--fs-sm);
     color: var(--ink-2);
   }
+  .jt-more {
+    margin: 8px 0 0 -8px;
+  }
   .jt-limit {
     margin-top: 10px;
   }

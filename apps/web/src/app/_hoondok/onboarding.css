@@ -147,19 +147,6 @@
     gap: 8px;
     margin-top: 22px;
   }
-  .onb-choices__apart {
-    grid-column: 1 / -1;
-    display: grid;
-    gap: 8px;
-    margin-top: 10px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-  }
-  .onb-choices__apart-t {
-    margin: 0;
-    font-size: var(--fs-sm);
-    color: var(--ink-3);
-  }
   .onb-group {
     margin-top: 24px;
   }
@@ -173,6 +160,13 @@
   }
   .onb-group .onb-choices {
     margin-top: 12px;
+  }
+  /* "더 보기" — 글자를 답 행 왼쪽 끝에 맞춘다(누르는 영역은 8px 더 넓다) */
+  .onb-group__more {
+    margin: 4px 0 0 -8px;
+  }
+  .more-btn:active {
+    background: var(--surface-2);
   }
   .choice {
     display: grid;
@@ -310,74 +304,7 @@
     text-align: right;
   }
 
-  /* ---------- 4. 위기 안내 (질문 2 · 첫 말씀 같은 블록) ---------- */
-  .crisis {
-    grid-column: 1 / -1;
-    border-radius: var(--r);
-    background: var(--surface-2);
-    padding: 18px 16px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .crisis__title {
-    margin: 0;
-    font-size: var(--fs-lg);
-    font-weight: 700;
-    line-height: 1.4;
-  }
-  .crisis__body {
-    margin: -6px 0 0;
-    font-size: var(--fs-md);
-    line-height: 1.6;
-    color: var(--ink-2);
-  }
-  .crisis__calls {
-    display: grid;
-    gap: 8px;
-  }
-  /* 전화 버튼은 감귤을 쓰지 않는다 — 감귤은 "다음" 에만 둔다. --ink 바탕 + 흰 글자, 누르는 높이 48 이상 */
-  .call {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 60px;
-    padding: 10px 16px;
-    border-radius: var(--r-sm);
-    background: var(--ink);
-    color: var(--accent-ink);
-    transition:
-      background 0.12s ease,
-      transform 0.12s ease;
-  }
-  .call:active {
-    transform: scale(0.985);
-  }
-  .call:focus-visible {
-    outline-color: var(--ink);
-  }
-  .call__tx {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    line-height: 1.3;
-  }
-  .call__tx b {
-    font-size: var(--fs-md);
-    font-weight: 600;
-  }
-  .call__tx span {
-    font-size: var(--fs-sm);
-    font-variant-numeric: tabular-nums;
-  }
-  .crisis__after {
-    margin: 0;
-    font-size: var(--fs-sm);
-    color: var(--ink-2);
-  }
-
-  /* ---------- 5. 환영 ---------- */
+  /* ---------- 4. 환영 ---------- */
   .onb-welcome__photo {
     margin: 8px 0 0;
     height: 240px;
@@ -461,7 +388,7 @@
     color: var(--accent-strong);
   }
 
-  /* ---------- 6. 첫 말씀 ---------- */
+  /* ---------- 5. 첫 말씀 ---------- */
   .onb-result__why {
     margin-top: 14px;
   }
@@ -472,13 +399,6 @@
   }
   .onb-result__card {
     margin-top: 20px;
-  }
-  .onb-result__card .crisis {
-    margin-bottom: 16px;
-  }
-  /* 모바일 첫 말씀: 단계 머리 바로 아래 위기 안내 */
-  .onb-result .onb__aside > .only-m > .crisis {
-    margin-top: 8px;
   }
   .onb-word .scripture {
     margin: 12px 0 0;
@@ -570,7 +490,7 @@
     font-size: var(--fs-sm);
   }
 
-  /* ---------- 7. md (768~1023): 1열 · 720 중앙 ---------- */
+  /* ---------- 6. md (768~1023): 1열 · 720 중앙 ---------- */
   @media (min-width: 768px) {
     .onb-choices--md-two {
       grid-template-columns: 1fr 1fr;
@@ -586,7 +506,7 @@
     }
   }
 
-  /* ---------- 8. lg (≥1024): 왼쪽 맥락 400 · 80 · 오른쪽 답 640 ---------- */
+  /* ---------- 7. lg (≥1024): 왼쪽 맥락 400 · 80 · 오른쪽 답 640 ---------- */
   @media (min-width: 1024px) {
     .onb {
       display: grid;
@@ -742,9 +662,6 @@
       .onb-step__skip:hover,
       .onb-text-btn:hover {
         background: var(--surface-2);
-      }
-      .call:hover {
-        background: var(--ink-2);
       }
       .choice:not([aria-checked="true"]):not([aria-disabled="true"]):hover {
         background: var(--surface-2);
