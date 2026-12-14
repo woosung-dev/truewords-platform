@@ -26,7 +26,7 @@ export const PUSH_MESSAGES = {
   pushDisabled: "알림 준비가 아직 끝나지 않았어요. 잠시 뒤 다시 시도해 주세요",
   failed: "알림을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요",
   otherDevice: "이 기기에서 받으려면 다시 켜 주세요",
-  browser: "이 브라우저에서는 알림을 받을 수 없어요. Chrome·Safari 에서 열어 켜 주세요",
+  browser: "이 브라우저에서는 알림을 켤 수 없어요. Chrome·Safari 의 일반 창(시크릿 창 제외)에서 열어 켜 주세요",
 } as const;
 
 /** 브라우저 능력·권한은 구독할 외부 스토어가 없다 — 렌더마다 다시 읽기만 한다. */
@@ -49,6 +49,8 @@ async function subscribeThisBrowser(registration: ServiceWorkerRegistration, pub
       applicationServerKey: urlBase64ToUint8Array(publicKey),
     });
   } catch (error) {
+    // Chrome 은 권한 거절(시크릿 창 포함)도 AbortError("… permission denied") 로 준다 — 그건 권한 안내로 보낸다.
+    if (error instanceof DOMException && /permission denied/i.test(error.message)) throw new PushPermissionError();
     if (error instanceof DOMException && PUSH_SERVICE_ERROR_NAMES.has(error.name))
       throw new PushServiceError(error.name);
     throw error;

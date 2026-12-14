@@ -181,6 +181,19 @@ describe("훈독하기 알림 켜기", () => {
     expect(reportClientError).toHaveBeenCalledWith("push_subscribe");
   });
 
+  it("구독 단계의 권한 거절(AbortError permission denied)은 브라우저 탓이 아니라 권한 안내로 보낸다", async () => {
+    pushManager.subscribe.mockRejectedValueOnce(
+      new DOMException("Registration failed - permission denied", "AbortError"),
+    );
+    render(wrap(<SettingsScreen todayWeekday={1} />));
+    await waitFor(() => expect(readToggle()).toBeEnabled());
+
+    fireEvent.click(readToggle());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(PUSH_MESSAGES.permission);
+    expect(reportClientError).not.toHaveBeenCalled();
+  });
+
   it("그 밖의 실패는 push_subscribe 로 보고하고 사용자에게는 한 줄만 보인다", async () => {
     vi.mocked(notificationsAPI.subscribe).mockRejectedValue(new ApiError(503, { message: "down" }));
     render(wrap(<SettingsScreen todayWeekday={1} />));
