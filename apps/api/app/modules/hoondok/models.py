@@ -364,6 +364,44 @@ class CardReceipt(SQLModel, table=True):
     shared_at: datetime | None = Field(default=None)  # 처음 건넨 시각(UTC)
 
 
+class CardCollection(SQLModel, table=True):
+    """ENT-HD-031 나만의 모음. 본인만 보고(공유·공개 없음) 이름은 본인 글이라 로그·예외 메시지에 넣지 않는다.
+
+    사용자당 기본 모음("다시 읽고 싶은 말씀") 1개 — 부분 unique 인덱스가 지킨다. 계정 삭제 시 하드 삭제한다.
+    """
+
+    __tablename__ = "card_collections"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (
+        Index(
+            "uq_card_collections_user_default",
+            "user_id",
+            unique=True,
+            postgresql_where=text("is_default"),
+            sqlite_where=text("is_default"),  # aiosqlite 테스트에서도 같은 제약을 재현한다
+        ),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
+    name: str = Field(max_length=20)  # COLLECTION_NAME_MAX
+    is_default: bool = Field(default=False, sa_column_kwargs={"server_default": text("false")})
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
+class CardCollectionItem(SQLModel, table=True):
+    """ENT-HD-032 모음에 담은 책갈피. 모음을 지우면 함께 지운다(리포가 먼저 지우고 DB 도 CASCADE)."""
+
+    __tablename__ = "card_collection_items"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (UniqueConstraint("collection_id", "card_id", name="uq_card_collection_items_collection_card"),)
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    collection_id: uuid.UUID = Field(foreign_key="card_collections.id", ondelete="CASCADE", index=True)
+    user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
+    card_id: uuid.UUID | None = Field(default=None, foreign_key="word_cards.id", index=True)  # 다른 종류 카드를 담을 자리로 NULL 허용
+    created_at: datetime = Field(default_factory=utcnow)  # 담은 시각 — 상세·미리보기의 "최근 담은 순"
+
+
 class PublicQuestion(SQLModel, table=True):
     """공개 질문 (DEC-PWA-025). 사용자가 고른 AI 질문·답만 서버에 복사해 두고, 관리자 검수 뒤 익명으로 보인다.
 

@@ -15,6 +15,8 @@ from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardService
 from app.modules.hoondok.dependencies import get_jeongseong_closing_service
 from app.modules.hoondok.models import (
+    CardCollection,
+    CardCollectionItem,
     CardReceipt,
     ClientErrorEvent,
     ContentRight,
@@ -85,6 +87,7 @@ async def ctx():
         "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
     tables = [User, UserIdentity, JeongseongPeriod, JeongseongReading, WordCard, CardReceipt, ContentRight, JeongseongClosing]
+    tables += [CardCollection, CardCollectionItem]  # 내 책갈피 목록(API-HD-051)이 담긴 모음도 읽는다
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
@@ -249,6 +252,7 @@ async def test_detail_has_chosen_card_and_cards_received_in_period(ctx: Ctx):
     assert body["card"]["card"]["id"] == str(later)
     assert body["card"]["received_on"] == "2026-12-06"
     assert body["card"]["card"]["can_read_full_text"] is True
+    assert "collection_ids" not in body["card"]  # 내 책갈피 목록(API-HD-051)에만 붙는 값은 싣지 않는다
     assert [(r["card"]["id"], r["received_on"]) for r in body["received"]] == [
         (str(earlier), "2026-12-02"),
         (str(later), "2026-12-06"),
@@ -305,6 +309,7 @@ async def test_account_deletion_purges_closings_before_periods():
         notifications=noop,  # pyright: ignore[reportArgumentType]
         library=noop,  # pyright: ignore[reportArgumentType]
         cards=noop,  # pyright: ignore[reportArgumentType]
+        card_collections=noop,  # pyright: ignore[reportArgumentType]
         public_questions=noop,  # pyright: ignore[reportArgumentType]
         asks=noop,  # pyright: ignore[reportArgumentType]
         shares=noop,  # pyright: ignore[reportArgumentType]
@@ -338,4 +343,4 @@ def test_alembic_has_single_head():
     root = Path(__file__).resolve().parents[1]
     config = Config(str(root / "alembic.ini"))
     config.set_main_option("script_location", str(root / "alembic"))
-    assert ScriptDirectory.from_config(config).get_heads() == ["zn4c5d6e7f8a"]
+    assert ScriptDirectory.from_config(config).get_heads() == ["zo5d6e7f8a9b"]

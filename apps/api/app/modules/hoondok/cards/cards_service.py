@@ -25,6 +25,7 @@ from app.modules.hoondok.cards.cards_schemas import (
     CardPublic,
     CardReceiptItem,
     CardShelf,
+    MyCardItem,
     MyCardsResponse,
     TodayCardResponse,
 )
@@ -135,7 +136,12 @@ class CardService:
             for title, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
         ]
         readable = await self._readable(*(card for _, card in rows))
-        return MyCardsResponse(shelves=shelves, items=[_receipt_item(r, c, readable) for r, c in rows])
+        in_collections = await self.repo.collection_ids_by_card(user_id)
+        items = [
+            MyCardItem(**_receipt_item(r, c, readable).model_dump(), collection_ids=in_collections.get(c.id, []))
+            for r, c in rows
+        ]
+        return MyCardsResponse(shelves=shelves, items=items)
 
 
 class CardAdminService:

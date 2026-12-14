@@ -70,3 +70,9 @@ export const JEONGSEONG_CLOSINGS_KEY = ["hoondok", "jeongseong-closings"] as con
 export const jeongseongClosingsKey = (userId: string | null) => [...JEONGSEONG_CLOSINGS_KEY, "list", userId] as const;
 export const jeongseongClosingKey = (userId: string | null, periodId: string) =>
   [...JEONGSEONG_CLOSINGS_KEY, "one", userId, periodId] as const;
+
+/** 나만의 모음 목록·한 모음 (API-HD-100·102). 사용자별 값이라 ["hoondok", …] 아래에 두고, 모음·담기를 바꾸면 접두로 다시 읽는다. */
+export const COLLECTIONS_KEY = ["hoondok", "collections"] as const;
+export const collectionsKey = (userId: string | null) => [...COLLECTIONS_KEY, "list", userId] as const;
+export const collectionKey = (userId: string | null, collectionId: string) =>
+  [...COLLECTIONS_KEY, "one", userId, collectionId] as const;

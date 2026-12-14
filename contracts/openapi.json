@@ -2396,6 +2396,47 @@
         "title": "CardAdminUpdate",
         "type": "object"
       },
+      "CardCollectionsInput": {
+        "description": "API-HD-105 본문 — 이 책갈피가 속할 모음 전부. 빠진 모음에서는 빠진다(빈 배열이면 모든 모음에서 뺀다).",
+        "properties": {
+          "collection_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Collection Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "collection_ids"
+        ],
+        "title": "CardCollectionsInput",
+        "type": "object"
+      },
+      "CardCollectionsResponse": {
+        "properties": {
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "collection_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Collection Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "card_id",
+          "collection_ids"
+        ],
+        "title": "CardCollectionsResponse",
+        "type": "object"
+      },
       "CardListResponse": {
         "description": "API-HD-054. active 카드 전부 — 웹이 기기 안에서 관심 주제·마음으로 한 장을 고른다(선택값은 서버로 오지 않는다).",
         "properties": {
@@ -3094,6 +3135,135 @@
           "path"
         ],
         "title": "ClientErrorInput",
+        "type": "object"
+      },
+      "CollectionCover": {
+        "description": "목록 미리보기 표지 한 장 — 웹이 work_title 로 책 색을 정한다.",
+        "properties": {
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "work_title": {
+            "title": "Work Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_id",
+          "work_title"
+        ],
+        "title": "CollectionCover",
+        "type": "object"
+      },
+      "CollectionDetail": {
+        "description": "API-HD-102. items 는 최근 담은 것 먼저(공개가 내려간 카드는 뺀다).",
+        "properties": {
+          "card_count": {
+            "title": "Card Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CardReceiptItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_default",
+          "card_count",
+          "items"
+        ],
+        "title": "CollectionDetail",
+        "type": "object"
+      },
+      "CollectionListResponse": {
+        "description": "API-HD-100. 기본 모음이 맨 위, 나머지는 최근 만든 것 먼저.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CollectionListResponse",
+        "type": "object"
+      },
+      "CollectionNameInput": {
+        "description": "API-HD-101·103 본문. 앞뒤 공백을 지운 뒤 1~20자. 같은 이름도 허용한다.",
+        "properties": {
+          "name": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CollectionNameInput",
+        "type": "object"
+      },
+      "CollectionSummary": {
+        "description": "모음 한 줄. card_count 는 지금 공개 중인 담긴 책갈피 수, covers 는 최근 담은 것부터 최대 3장.",
+        "properties": {
+          "card_count": {
+            "title": "Card Count",
+            "type": "integer"
+          },
+          "covers": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionCover"
+            },
+            "title": "Covers",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_default",
+          "card_count",
+          "covers"
+        ],
+        "title": "CollectionSummary",
         "type": "object"
       },
       "ContentRightInput": {
@@ -6310,12 +6480,53 @@
         "title": "MyAskUpdate",
         "type": "object"
       },
+      "MyCardItem": {
+        "description": "API-HD-051 목록 한 줄. collection_ids 는 이 책갈피가 담긴 나만의 모음(API-HD-100~) — 없으면 빈 배열.",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardPublic"
+          },
+          "collection_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Collection Ids",
+            "type": "array"
+          },
+          "received_on": {
+            "format": "date",
+            "title": "Received On",
+            "type": "string"
+          },
+          "shared_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared At"
+          }
+        },
+        "required": [
+          "card",
+          "received_on",
+          "shared_at",
+          "collection_ids"
+        ],
+        "title": "MyCardItem",
+        "type": "object"
+      },
       "MyCardsResponse": {
         "description": "API-HD-051. shelves 는 개수 내림차순(동률은 책 이름순), items 는 받은 날 최신순.",
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/CardReceiptItem"
+              "$ref": "#/components/schemas/MyCardItem"
             },
             "title": "Items",
             "type": "array"
@@ -20303,6 +20514,60 @@
         ]
       }
     },
+    "/hoondok/me/cards/{card_id}/collections": {
+      "put": {
+        "description": "API-HD-105 이 책갈피가 속할 모음을 한 번에 정한다(멱등, 빠진 모음에서는 뺀다).\n422 받지 않은 책갈피, 404 없음·남의 모음, 403 CSRF, 401 미인증.",
+        "operationId": "set_card_collections_hoondok_me_cards__card_id__collections_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardCollectionsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardCollectionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Card Collections",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
     "/hoondok/me/cards/{card_id}/receive": {
       "post": {
         "description": "API-HD-049 책갈피 받기(멱등, 받은 날은 처음 받은 KST 날짜 유지). 404 비공개 카드, 403 CSRF, 401 미인증.",
@@ -20386,6 +20651,246 @@
           }
         },
         "summary": "Mark Card Shared",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/collections": {
+      "get": {
+        "description": "API-HD-100 내 모음 전부. 기본 모음이 없으면 이때 만든다. 기본 모음이 맨 위. 401 미인증.",
+        "operationId": "list_collections_hoondok_me_collections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Collections",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-101 새 모음. 422 빈 이름·20자 초과, 403 CSRF, 401 미인증.",
+        "operationId": "create_collection_hoondok_me_collections_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionNameInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Collection",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/collections/{collection_id}": {
+      "delete": {
+        "description": "API-HD-104 모음 지우기(담긴 항목도 함께, 책갈피는 남는다). 409 기본 모음, 404 없음·남의 모음, 403 CSRF, 401 미인증.",
+        "operationId": "delete_collection_hoondok_me_collections__collection_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Collection",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "get": {
+        "description": "API-HD-102 모음 하나 + 담긴 책갈피(최근 담은 것 먼저). 404 없음·남의 모음, 401 미인증.",
+        "operationId": "get_collection_hoondok_me_collections__collection_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Collection",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "patch": {
+        "description": "API-HD-103 이름 바꾸기(기본 모음도 된다). 404 없음·남의 모음, 422 이름, 403 CSRF, 401 미인증.",
+        "operationId": "rename_collection_hoondok_me_collections__collection_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionNameInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rename Collection",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/collections/{collection_id}/items/{card_id}": {
+      "delete": {
+        "description": "API-HD-106 모음에서 한 장 빼기(담겨 있지 않아도 204). 404 없음·남의 모음, 403 CSRF, 401 미인증.",
+        "operationId": "remove_collection_card_hoondok_me_collections__collection_id__items__card_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Collection Card",
         "tags": [
           "hoondok"
         ]

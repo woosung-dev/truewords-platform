@@ -293,3 +293,11 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-030 `jeongseong_closings` — 정성 맺기 (API-HD-097~099)
 
 `id` · `period_id`(→ jeongseong_periods, unique — 기간마다 한 건을 덮어쓴다) · `user_id`(→ users, index) · `note`(≤40, 빈 값 허용) · `card_id`(nullable → word_cards, 고른 책갈피) · `way`(`share`·`keep`, varchar) · `closed_on`(KST 맺은 날) · `created_at` · `updated_at`. FK 에 ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 기간보다 먼저 하드 삭제한다. `note` 는 본인에게만 돌려준다(관리자 API 없음). additive-only migration `zn4c5d6e7f8a`(down `zm3b4c5d6e7f`).
+
+## ENT-HD-031 `card_collections` — 나만의 모음 (API-HD-100~106)
+
+`id` · `user_id`(→ users, index) · `name`(≤20, 앞뒤 공백 제거) · `is_default`(기본 false) · `created_at` · `updated_at`. 부분 unique 인덱스 `(user_id) WHERE is_default` — 사용자마다 기본 모음("다시 읽고 싶은 말씀")은 하나다. 기본 모음은 지울 수 없고 이름은 바꿀 수 있다. 본인에게만 돌려준다(관리자 API 없음, 공유·공개 없음). FK 에 ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 항목 다음에 하드 삭제한다. additive-only migration `zo5d6e7f8a9b`(down `zn4c5d6e7f8a`).
+
+## ENT-HD-032 `card_collection_items` — 모음에 담은 책갈피 (API-HD-102·105·106)
+
+`id` · `collection_id`(→ card_collections, ondelete CASCADE, index) · `user_id`(→ users, index) · `card_id`(nullable → word_cards, index) · `created_at`(담은 시각 — 최근 담은 것 먼저 정렬). `(collection_id, card_id)` 유일. `card_id` 가 비었거나 카드 공개가 내려간 항목은 응답에서 뺀다. 같은 migration `zo5d6e7f8a9b`.

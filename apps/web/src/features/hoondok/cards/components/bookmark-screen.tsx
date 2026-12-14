@@ -25,6 +25,7 @@ import {
 import { cardWordsHref } from "../share";
 import { useCardReceipt } from "../use-cards";
 import { Book, bookName } from "./book";
+import { useCollectionAdd } from "./collection-sheet";
 import { PhotoCard } from "./photo-card";
 import { useShareFlow } from "./share-sheet";
 
@@ -34,6 +35,7 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
   const router = useRouter();
   const { isReceived, isResolved, markReceived, userId } = useCardReceipt(card.id);
   const share = useShareFlow(userId);
+  const collect = useCollectionAdd(card.id, userId);
   const [phase, setPhase] = useState<Phase>("wait");
 
   const els = useRef<Partial<Record<MotionTarget, HTMLElement | null>>>({});
@@ -174,7 +176,7 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
             </span>
           </button>
         )}
-        <div className="bmk-row2">
+        <div className={`bmk-row2${collect.isShown ? " bmk-row2--3" : ""}`}>
           <Link className="btn btn-line" href="/bookmarks">
             나의 책갈피
           </Link>
@@ -182,9 +184,22 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
             <Share2 size={20} aria-hidden="true" />
             건네기
           </button>
+          {collect.isShown && (
+            <button
+              className="btn btn-line"
+              type="button"
+              aria-pressed={collect.isSaved}
+              disabled={!collect.isReady}
+              onClick={collect.open}
+            >
+              {collect.isSaved ? "담았어요" : "모음에 담기"}
+            </button>
+          )}
         </div>
+        {collect.isSaved && collect.label && <p className="bmk-saved">{collect.label}</p>}
       </div>
       {share.view}
+      {collect.view}
     </section>
   );
 }

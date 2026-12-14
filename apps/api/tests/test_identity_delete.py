@@ -22,6 +22,7 @@ from app.main import app
 from app.modules.admin.auth import create_access_token, hash_password
 from app.modules.hoondok.dependencies import (
     get_ask_repository,
+    get_card_collection_repository,
     get_card_repository,
     get_public_question_repository,
     get_jeongseong_closing_repository,
@@ -279,12 +280,15 @@ def client():
     app.dependency_overrides[get_meditation_record_repository] = lambda: meditation_records
     jeongseong_closings = _FakeCards()  # 정성 맺기 purger (API-HD-097). 실제 삭제는 test_hoondok_jeongseong_closings.py
     app.dependency_overrides[get_jeongseong_closing_repository] = lambda: jeongseong_closings
+    card_collections = _FakeCards()  # 나만의 모음 purger (API-HD-100). 실제 삭제는 test_hoondok_collections.py
+    app.dependency_overrides[get_card_collection_repository] = lambda: card_collections
     try:
         c = TestClient(app)
         c.users, c.logs, c.periods = users, logs, periods  # type: ignore[attr-defined]
         c.notifications, c.library, c.identities = notifications, library, identities  # type: ignore[attr-defined]
         c.meditation_records = meditation_records  # type: ignore[attr-defined]
         c.jeongseong_closings = jeongseong_closings  # type: ignore[attr-defined]
+        c.card_collections = card_collections  # type: ignore[attr-defined]
         yield c
     finally:
         for dep in (
@@ -300,6 +304,7 @@ def client():
             get_meditation_share_repository,
             get_meditation_record_repository,
             get_jeongseong_closing_repository,
+            get_card_collection_repository,
         ):
             app.dependency_overrides.pop(dep, None)
 
@@ -365,6 +370,7 @@ def test_delete_me_removes_mission_logs_and_jeongseong(client: TestClient):
     assert client.library.purged == [me_id]  # 이어 읽기·단락 표시도 함께 지운다 (PLAN-HD-007)
     assert client.meditation_records.purged == [me_id]  # 네 단계 훈독 진행도 함께 지운다 (API-HD-094)
     assert client.jeongseong_closings.purged == [me_id]  # 정성 맺기도 함께 지운다 (API-HD-097)
+    assert client.card_collections.purged == [me_id]  # 나만의 모음·담은 항목도 함께 지운다 (API-HD-100)
     stored = client.users.users[me_id]
     assert stored.deleted_at is not None and stored.email == f"deleted:{me_id}"
 

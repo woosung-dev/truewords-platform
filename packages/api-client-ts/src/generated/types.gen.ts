@@ -1420,6 +1420,32 @@ export type CardAdminUpdate = {
 };
 
 /**
+ * CardCollectionsInput
+ *
+ * API-HD-105 본문 — 이 책갈피가 속할 모음 전부. 빠진 모음에서는 빠진다(빈 배열이면 모든 모음에서 뺀다).
+ */
+export type CardCollectionsInput = {
+    /**
+     * Collection Ids
+     */
+    collection_ids: Array<string>;
+};
+
+/**
+ * CardCollectionsResponse
+ */
+export type CardCollectionsResponse = {
+    /**
+     * Card Id
+     */
+    card_id: string;
+    /**
+     * Collection Ids
+     */
+    collection_ids: Array<string>;
+};
+
+/**
  * CardListResponse
  *
  * API-HD-054. active 카드 전부 — 웹이 기기 안에서 관심 주제·마음으로 한 장을 고른다(선택값은 서버로 오지 않는다).
@@ -1813,6 +1839,102 @@ export type ClientErrorInput = {
      * Path
      */
     path: string;
+};
+
+/**
+ * CollectionCover
+ *
+ * 목록 미리보기 표지 한 장 — 웹이 work_title 로 책 색을 정한다.
+ */
+export type CollectionCover = {
+    /**
+     * Card Id
+     */
+    card_id: string;
+    /**
+     * Work Title
+     */
+    work_title: string;
+};
+
+/**
+ * CollectionDetail
+ *
+ * API-HD-102. items 는 최근 담은 것 먼저(공개가 내려간 카드는 뺀다).
+ */
+export type CollectionDetail = {
+    /**
+     * Card Count
+     */
+    card_count: number;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Default
+     */
+    is_default: boolean;
+    /**
+     * Items
+     */
+    items: Array<CardReceiptItem>;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * CollectionListResponse
+ *
+ * API-HD-100. 기본 모음이 맨 위, 나머지는 최근 만든 것 먼저.
+ */
+export type CollectionListResponse = {
+    /**
+     * Items
+     */
+    items: Array<CollectionSummary>;
+};
+
+/**
+ * CollectionNameInput
+ *
+ * API-HD-101·103 본문. 앞뒤 공백을 지운 뒤 1~20자. 같은 이름도 허용한다.
+ */
+export type CollectionNameInput = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * CollectionSummary
+ *
+ * 모음 한 줄. card_count 는 지금 공개 중인 담긴 책갈피 수, covers 는 최근 담은 것부터 최대 3장.
+ */
+export type CollectionSummary = {
+    /**
+     * Card Count
+     */
+    card_count: number;
+    /**
+     * Covers
+     */
+    covers: Array<CollectionCover>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Default
+     */
+    is_default: boolean;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -3769,6 +3891,27 @@ export type MyAskUpdate = {
 };
 
 /**
+ * MyCardItem
+ *
+ * API-HD-051 목록 한 줄. collection_ids 는 이 책갈피가 담긴 나만의 모음(API-HD-100~) — 없으면 빈 배열.
+ */
+export type MyCardItem = {
+    card: CardPublic;
+    /**
+     * Collection Ids
+     */
+    collection_ids: Array<string>;
+    /**
+     * Received On
+     */
+    received_on: string;
+    /**
+     * Shared At
+     */
+    shared_at: string | null;
+};
+
+/**
  * MyCardsResponse
  *
  * API-HD-051. shelves 는 개수 내림차순(동률은 책 이름순), items 는 받은 날 최신순.
@@ -3777,7 +3920,7 @@ export type MyCardsResponse = {
     /**
      * Items
      */
-    items: Array<CardReceiptItem>;
+    items: Array<MyCardItem>;
     /**
      * Shelves
      */
@@ -12373,6 +12516,36 @@ export type GetMyCardsHoondokMeCardsGetResponses = {
 
 export type GetMyCardsHoondokMeCardsGetResponse = GetMyCardsHoondokMeCardsGetResponses[keyof GetMyCardsHoondokMeCardsGetResponses];
 
+export type SetCardCollectionsHoondokMeCardsCardIdCollectionsPutData = {
+    body: CardCollectionsInput;
+    path: {
+        /**
+         * Card Id
+         */
+        card_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/cards/{card_id}/collections';
+};
+
+export type SetCardCollectionsHoondokMeCardsCardIdCollectionsPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetCardCollectionsHoondokMeCardsCardIdCollectionsPutError = SetCardCollectionsHoondokMeCardsCardIdCollectionsPutErrors[keyof SetCardCollectionsHoondokMeCardsCardIdCollectionsPutErrors];
+
+export type SetCardCollectionsHoondokMeCardsCardIdCollectionsPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: CardCollectionsResponse;
+};
+
+export type SetCardCollectionsHoondokMeCardsCardIdCollectionsPutResponse = SetCardCollectionsHoondokMeCardsCardIdCollectionsPutResponses[keyof SetCardCollectionsHoondokMeCardsCardIdCollectionsPutResponses];
+
 export type ReceiveCardHoondokMeCardsCardIdReceivePostData = {
     body?: never;
     path: {
@@ -12432,6 +12605,171 @@ export type MarkCardSharedHoondokMeCardsCardIdSharedPostResponses = {
 };
 
 export type MarkCardSharedHoondokMeCardsCardIdSharedPostResponse = MarkCardSharedHoondokMeCardsCardIdSharedPostResponses[keyof MarkCardSharedHoondokMeCardsCardIdSharedPostResponses];
+
+export type ListCollectionsHoondokMeCollectionsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/collections';
+};
+
+export type ListCollectionsHoondokMeCollectionsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollectionListResponse;
+};
+
+export type ListCollectionsHoondokMeCollectionsGetResponse = ListCollectionsHoondokMeCollectionsGetResponses[keyof ListCollectionsHoondokMeCollectionsGetResponses];
+
+export type CreateCollectionHoondokMeCollectionsPostData = {
+    body: CollectionNameInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/collections';
+};
+
+export type CreateCollectionHoondokMeCollectionsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateCollectionHoondokMeCollectionsPostError = CreateCollectionHoondokMeCollectionsPostErrors[keyof CreateCollectionHoondokMeCollectionsPostErrors];
+
+export type CreateCollectionHoondokMeCollectionsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: CollectionSummary;
+};
+
+export type CreateCollectionHoondokMeCollectionsPostResponse = CreateCollectionHoondokMeCollectionsPostResponses[keyof CreateCollectionHoondokMeCollectionsPostResponses];
+
+export type DeleteCollectionHoondokMeCollectionsCollectionIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Collection Id
+         */
+        collection_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/collections/{collection_id}';
+};
+
+export type DeleteCollectionHoondokMeCollectionsCollectionIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteCollectionHoondokMeCollectionsCollectionIdDeleteError = DeleteCollectionHoondokMeCollectionsCollectionIdDeleteErrors[keyof DeleteCollectionHoondokMeCollectionsCollectionIdDeleteErrors];
+
+export type DeleteCollectionHoondokMeCollectionsCollectionIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteCollectionHoondokMeCollectionsCollectionIdDeleteResponse = DeleteCollectionHoondokMeCollectionsCollectionIdDeleteResponses[keyof DeleteCollectionHoondokMeCollectionsCollectionIdDeleteResponses];
+
+export type GetCollectionHoondokMeCollectionsCollectionIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Collection Id
+         */
+        collection_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/collections/{collection_id}';
+};
+
+export type GetCollectionHoondokMeCollectionsCollectionIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetCollectionHoondokMeCollectionsCollectionIdGetError = GetCollectionHoondokMeCollectionsCollectionIdGetErrors[keyof GetCollectionHoondokMeCollectionsCollectionIdGetErrors];
+
+export type GetCollectionHoondokMeCollectionsCollectionIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollectionDetail;
+};
+
+export type GetCollectionHoondokMeCollectionsCollectionIdGetResponse = GetCollectionHoondokMeCollectionsCollectionIdGetResponses[keyof GetCollectionHoondokMeCollectionsCollectionIdGetResponses];
+
+export type RenameCollectionHoondokMeCollectionsCollectionIdPatchData = {
+    body: CollectionNameInput;
+    path: {
+        /**
+         * Collection Id
+         */
+        collection_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/collections/{collection_id}';
+};
+
+export type RenameCollectionHoondokMeCollectionsCollectionIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RenameCollectionHoondokMeCollectionsCollectionIdPatchError = RenameCollectionHoondokMeCollectionsCollectionIdPatchErrors[keyof RenameCollectionHoondokMeCollectionsCollectionIdPatchErrors];
+
+export type RenameCollectionHoondokMeCollectionsCollectionIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollectionSummary;
+};
+
+export type RenameCollectionHoondokMeCollectionsCollectionIdPatchResponse = RenameCollectionHoondokMeCollectionsCollectionIdPatchResponses[keyof RenameCollectionHoondokMeCollectionsCollectionIdPatchResponses];
+
+export type RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Collection Id
+         */
+        collection_id: string;
+        /**
+         * Card Id
+         */
+        card_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/collections/{collection_id}/items/{card_id}';
+};
+
+export type RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteError = RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteErrors[keyof RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteErrors];
+
+export type RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteResponse = RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteResponses[keyof RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteResponses];
 
 export type GetHighlightsHoondokMeHighlightsGetData = {
     body?: never;

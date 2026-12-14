@@ -7,7 +7,7 @@ from sqlalchemy import delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
-from app.modules.hoondok.models import CardReceipt, ContentRight, WordCard
+from app.modules.hoondok.models import CardCollectionItem, CardReceipt, ContentRight, WordCard
 
 
 class CardRepository:
@@ -98,6 +98,18 @@ class CardRepository:
         query = query.order_by(CardReceipt.received_on.desc(), WordCard.work_title, WordCard.id)
         result = await self.session.execute(query)
         return [(receipt, card) for receipt, card in result.all()]
+
+    async def collection_ids_by_card(self, user_id: uuid.UUID) -> dict[uuid.UUID, list[uuid.UUID]]:
+        """본인 책갈피마다 담긴 나만의 모음 id(ENT-HD-032), 담은 순."""
+        result = await self.session.execute(
+            select(CardCollectionItem.card_id, CardCollectionItem.collection_id)
+            .where(CardCollectionItem.user_id == user_id, CardCollectionItem.card_id.is_not(None))  # pyright: ignore[reportOptionalMemberAccess, reportAttributeAccessIssue]
+            .order_by(CardCollectionItem.created_at, CardCollectionItem.id)  # pyright: ignore[reportArgumentType]
+        )
+        by_card: dict[uuid.UUID, list[uuid.UUID]] = {}
+        for card_id, collection_id in result.all():
+            by_card.setdefault(card_id, []).append(collection_id)
+        return by_card
 
     async def delete_for_user(self, user_id: uuid.UUID) -> None:
         """UserDataPurger 규약 — 커밋하지 않는다. 사용자 저장 커밋에 함께 묶인다."""

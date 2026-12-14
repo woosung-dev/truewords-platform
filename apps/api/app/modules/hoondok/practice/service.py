@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.core.common.clock import today_kst, utcnow
 from app.modules.hoondok.practice.jeongseong import compute_progress, period_end
+from app.modules.hoondok.cards.cards_schemas import CardReceiptItem
 from app.modules.hoondok.cards.cards_service import CardService
 from app.modules.hoondok.models import JeongseongClosing, JeongseongPeriod, MissionLog
 from app.modules.hoondok.practice.repository import (
@@ -304,7 +305,7 @@ class JeongseongClosingService:
         item = _item(closing, period)
         # 권리 처리(can_read_full_text)·공개 카드 거르기는 책갈피 모듈의 내 책갈피 목록을 그대로 쓴다.
         mine = (await self.cards.my_cards(user_id, False)).items
-        received = sorted(
+        received: list[CardReceiptItem] = sorted(
             (r for r in mine if item.started_on <= r.received_on <= item.ended_on),
             key=lambda r: (r.received_on, str(r.card.id)),
         )

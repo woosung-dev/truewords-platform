@@ -21,6 +21,8 @@ from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.ask.asks_service import AskService
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardAdminService, CardService
+from app.modules.hoondok.collections.collections_repository import CardCollectionRepository
+from app.modules.hoondok.collections.collections_service import CardCollectionService
 from app.modules.hoondok.notices.notices_repository import NoticeRepository
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
@@ -175,6 +177,19 @@ async def get_card_service(repo: CardRepository = Depends(get_card_repository)) 
 
 async def get_card_admin_service(repo: CardRepository = Depends(get_card_repository)) -> CardAdminService:
     return CardAdminService(repo)
+
+
+async def get_card_collection_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> CardCollectionRepository:
+    return CardCollectionRepository(session)
+
+
+async def get_card_collection_service(
+    repo: CardCollectionRepository = Depends(get_card_collection_repository),
+    cards: CardService = Depends(get_card_service),
+) -> CardCollectionService:
+    return CardCollectionService(repo, cards)
 
 
 async def get_jeongseong_closing_repository(
