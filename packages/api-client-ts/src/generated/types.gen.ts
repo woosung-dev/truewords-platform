@@ -3056,6 +3056,133 @@ export type LoginRequest = {
 };
 
 /**
+ * MeditationChoice
+ */
+export type MeditationChoice = {
+    /**
+     * Act
+     */
+    act?: number | null;
+    /**
+     * Find
+     */
+    find?: number | null;
+};
+
+/**
+ * MeditationLines
+ */
+export type MeditationLines = {
+    /**
+     * Act
+     */
+    act?: string;
+    /**
+     * Find
+     */
+    find?: string;
+};
+
+/**
+ * MeditationProgress
+ *
+ * 웹 Progress v2. 알 수 없는 키는 버린다(웹 parseProgress 와 같다).
+ */
+export type MeditationProgress = {
+    /**
+     * At
+     */
+    at?: 0 | 1 | 2 | 3 | 4;
+    choice?: MeditationChoice;
+    /**
+     * Completed
+     */
+    completed?: Array<number>;
+    /**
+     * Finished
+     */
+    finished?: boolean;
+    lines?: MeditationLines;
+    /**
+     * Marks
+     */
+    marks?: Array<string>;
+    /**
+     * Prayed
+     */
+    prayed?: boolean;
+    /**
+     * Short
+     */
+    short?: boolean;
+    /**
+     * Skipped
+     */
+    skipped?: Array<number>;
+    /**
+     * V
+     */
+    v: 2;
+};
+
+/**
+ * MeditationRecord
+ */
+export type MeditationRecord = {
+    /**
+     * Content Id
+     */
+    content_id: string;
+    /**
+     * Finished At
+     */
+    finished_at: string | null;
+    /**
+     * Open Date
+     */
+    open_date: string;
+    progress: MeditationProgress;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * MeditationRecordInput
+ *
+ * API-HD-094 PUT. 날짜는 받지 않는다 — 서버 훈독 날짜(오늘)로 정한다.
+ *
+ * source=user 는 덮어쓰고, source=guest(로그인 직후 비로그인 진행 올리기)는 오늘 이미 마친 기록이 있으면 덮어쓰지 않는다.
+ */
+export type MeditationRecordInput = {
+    /**
+     * Content Id
+     */
+    content_id: string;
+    progress: MeditationProgress;
+    /**
+     * Source
+     */
+    source: 'user' | 'guest';
+};
+
+/**
+ * MeditationRecordSaved
+ */
+export type MeditationRecordSaved = {
+    /**
+     * Completion Recorded
+     */
+    completion_recorded: boolean;
+    /**
+     * Kept Existing
+     */
+    kept_existing: boolean;
+    record: MeditationRecord;
+};
+
+/**
  * MeditationShareAdminItem
  */
 export type MeditationShareAdminItem = {
@@ -3411,6 +3538,15 @@ export type MyCardsResponse = {
      * Shelves
      */
     shelves: Array<CardShelf>;
+};
+
+/**
+ * MyMeditationRecord
+ *
+ * API-HD-094 GET 오늘 편성된 글에 대한 내 기록. 없거나 오늘 편성이 없으면 record=null.
+ */
+export type MyMeditationRecord = {
+    record: MeditationRecord | null;
 };
 
 /**
@@ -12276,6 +12412,47 @@ export type GetJeongseongTodayHoondokMeJeongseongTodayGetResponses = {
 };
 
 export type GetJeongseongTodayHoondokMeJeongseongTodayGetResponse = GetJeongseongTodayHoondokMeJeongseongTodayGetResponses[keyof GetJeongseongTodayHoondokMeJeongseongTodayGetResponses];
+
+export type GetMyMeditationRecordHoondokMeMeditateRecordGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/meditate/record';
+};
+
+export type GetMyMeditationRecordHoondokMeMeditateRecordGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MyMeditationRecord;
+};
+
+export type GetMyMeditationRecordHoondokMeMeditateRecordGetResponse = GetMyMeditationRecordHoondokMeMeditateRecordGetResponses[keyof GetMyMeditationRecordHoondokMeMeditateRecordGetResponses];
+
+export type PutMyMeditationRecordHoondokMeMeditateRecordPutData = {
+    body: MeditationRecordInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/meditate/record';
+};
+
+export type PutMyMeditationRecordHoondokMeMeditateRecordPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutMyMeditationRecordHoondokMeMeditateRecordPutError = PutMyMeditationRecordHoondokMeMeditateRecordPutErrors[keyof PutMyMeditationRecordHoondokMeMeditateRecordPutErrors];
+
+export type PutMyMeditationRecordHoondokMeMeditateRecordPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationRecordSaved;
+};
+
+export type PutMyMeditationRecordHoondokMeMeditateRecordPutResponse = PutMyMeditationRecordHoondokMeMeditateRecordPutResponses[keyof PutMyMeditationRecordHoondokMeMeditateRecordPutResponses];
 
 export type DeleteMyMeditationShareHoondokMeMeditateShareDeleteData = {
     body?: never;

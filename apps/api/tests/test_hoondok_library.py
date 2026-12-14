@@ -913,6 +913,7 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
         get_jeongseong_repository,
         get_library_repository,
         get_mission_repository,
+        get_meditation_record_repository,
         get_meditation_share_repository,
         get_notification_repository,
     )
@@ -929,6 +930,7 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
     app.dependency_overrides[get_public_question_repository] = lambda: _Noop()
     app.dependency_overrides[get_ask_repository] = lambda: _Noop()
     app.dependency_overrides[get_meditation_share_repository] = lambda: _Noop()  # 훈독 나눔 purger (DEC-PWA-031)
+    app.dependency_overrides[get_meditation_record_repository] = lambda: _Noop()  # 네 단계 훈독 기록 purger (API-HD-094)
     try:
         assert ctx.delete("/hoondok/auth/me", headers=XHR).status_code == 204
     finally:
@@ -941,6 +943,7 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
             get_public_question_repository,
             get_ask_repository,
             get_meditation_share_repository,
+            get_meditation_record_repository,
         ):
             app.dependency_overrides.pop(provider, None)
 
