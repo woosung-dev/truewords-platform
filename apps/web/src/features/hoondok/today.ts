@@ -25,12 +25,20 @@ const KST_LABEL = new Intl.DateTimeFormat("ko-KR", {
 });
 const KST_MONTH_DAY = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" });
 
-/** KST 오늘을 `YYYY-MM-DD` 와 "2026. 9. 17. 수" 표기로. 서버·클라이언트 모두 같은 값을 낸다. */
+/** 서비스 하루가 시작하는 KST 시각. 새벽 0~5시 읽기·질문은 전날 몫이다 (API `clock.DAY_START_HOUR` 와 같은 값). */
+export const DAY_START_HOUR = 5;
+
+/** 서비스 하루 기준 오늘(KST 05시에 넘어감)을 `YYYY-MM-DD` 와 "2026. 9. 17. 수" 표기로. 서버·클라이언트 모두 같은 값을 낸다. */
 export function formatKstDate(now: Date = new Date()): { iso: string; label: string; weekday: number } {
-  const parts = KST_ISO_PARTS.formatToParts(now);
+  return formatKstCalendarDate(new Date(now.getTime() - DAY_START_HOUR * 3_600_000));
+}
+
+/** 시각이 속한 실제 KST 달력 날짜. 저장된 기록 시각을 보여 줄 때 쓴다(05시 하루 경계를 적용하지 않는다). */
+export function formatKstCalendarDate(date: Date): { iso: string; label: string; weekday: number } {
+  const parts = KST_ISO_PARTS.formatToParts(date);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   const iso = `${get("year")}-${get("month")}-${get("day")}`;
-  const label = KST_LABEL.format(now);
+  const label = KST_LABEL.format(date);
   // 0=일 … 6=토 (KST 기준). KST 정오 = 같은 날짜 03:00Z 라 UTC 요일이 KST 요일과 같다.
   const weekday = new Date(`${iso}T12:00:00+09:00`).getUTCDay();
   return { iso, label, weekday };

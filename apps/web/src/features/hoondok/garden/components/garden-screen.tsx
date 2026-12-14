@@ -26,7 +26,7 @@ const BETA_NOTICE = "독립 운영 베타";
 const JEONGSEONG_HREF = "/?sheet=jeongseong";
 
 export type GardenScreenProps = {
-  /** 서버가 계산한 KST 월 `YYYY-MM`. 클라이언트가 다시 계산하면 자정 경계에서 hydration 이 어긋난다 */
+  /** 서버가 계산한 KST 월 `YYYY-MM`. 클라이언트가 다시 계산하면 하루 경계(KST 05시)에서 hydration 이 어긋난다 */
   month: string;
   /** 서버가 계산한 KST 오늘 `YYYY-MM-DD` */
   today: string;

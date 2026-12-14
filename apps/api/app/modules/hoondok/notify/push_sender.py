@@ -27,7 +27,7 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col
 
-from app.core.common.clock import KST, utcnow
+from app.core.common.clock import DAY_START_HOUR, KST, today_kst, utcnow
 from app.core.config import Settings, settings as default_settings
 from app.modules.hoondok.practice.jeongseong import period_end
 from app.modules.hoondok.practice.schemas import STAR_KINDS
@@ -73,10 +73,13 @@ def is_in_window(read_time: time, current: time) -> bool:
     """`read_time` 이상 `read_time + 2h` 미만이면 True.
 
     자정 넘김은 고려하지 않는다(§2-7) — 23:30 설정이면 그날 24:00 까지만 본다.
+    서비스 하루 시작(KST 05시)도 넘기지 않는다 — 04:00 설정이 05시 뒤 새 하루에 한 번 더 나가지 않게.
     경계: 정확히 `read_time` 은 포함, 정확히 +2h 는 제외.
     """
     start = read_time.hour * 60 + read_time.minute
     end = min(start + WINDOW_MINUTES, 24 * 60)
+    if start < DAY_START_HOUR * 60:
+        end = min(end, DAY_START_HOUR * 60)
     minute_of_day = current.hour * 60 + current.minute
     return start <= minute_of_day < end
 
@@ -341,7 +344,7 @@ async def run_push_sender(
         session_factory = async_session_factory
 
     current = now_kst(now)
-    today = current.date()
+    today = today_kst(now)  # 서비스 하루(KST 05시 시작) — 완료·정성·편성·하루 1회 판정이 웹과 같은 날을 본다
 
     async with session_factory() as session:
         repo = PushSenderRepository(session)

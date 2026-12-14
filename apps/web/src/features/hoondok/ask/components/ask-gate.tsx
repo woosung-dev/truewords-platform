@@ -1,13 +1,13 @@
 "use client";
 
-// AI 질문의 로그인 안내와 하루 남은 횟수 (DEC-PWA-025 2차). 질문은 훈독 로그인한 분만, 하루 5번(KST 자정 초기화)까지다.
+// AI 질문의 로그인 안내와 하루 남은 횟수 (DEC-PWA-025 2차). 질문은 훈독 로그인한 분만, 하루 5번(KST 05시 초기화)까지다.
 import { useQuery } from "@tanstack/react-query";
 import { LogIn } from "lucide-react";
 import Link from "next/link";
 import { onboardingHref } from "@/features/identity/gate";
 import { ASK_QUOTA_KEY, asksAPI } from "../asks-api";
 
-export const DAILY_LIMIT_DONE = "오늘 질문을 모두 썼어요. 내일 다시 물어볼 수 있어요(자정 초기화)";
+export const DAILY_LIMIT_DONE = "오늘 질문을 모두 썼어요. 새벽 5시에 다시 물어볼 수 있어요";
 
 /** 오늘 남은 횟수. 로그인 전·불러오기 실패면 remaining 이 null 이다 — 그때는 막지 않고 서버 판정(429)에 맡긴다. */
 export function useAskQuota(isLoggedIn: boolean) {

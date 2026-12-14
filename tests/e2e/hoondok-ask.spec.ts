@@ -163,7 +163,7 @@ test("하루 5번을 다 쓰면 보내기를 잠그고, 서버도 429 로 막는
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/ask/new?q=${encodeURIComponent("여섯 번째")}`);
-  await expect(page.getByText("오늘 질문을 모두 썼어요. 내일 다시 물어볼 수 있어요(자정 초기화)")).toBeVisible();
+  await expect(page.getByText("오늘 질문을 모두 썼어요. 새벽 5시에 다시 물어볼 수 있어요")).toBeVisible();
   await expect(page.getByRole("button", { name: "보내기" })).toBeDisabled();
 
   // 내 질문에는 5건이 계정에 남아 있다

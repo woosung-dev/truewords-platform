@@ -58,11 +58,13 @@ async def repo():
 # --- clock ---------------------------------------------------------------
 
 
-def test_today_kst_rolls_over_at_utc_15():
-    assert today_kst(datetime(2026, 9, 16, 14, 59, 59, tzinfo=timezone.utc)) == date(2026, 9, 16)
-    assert today_kst(datetime(2026, 9, 16, 15, 0, 0, tzinfo=timezone.utc)) == date(2026, 9, 17)
+def test_today_kst_rolls_over_at_kst_05():
+    # KST 05:00 = UTC 20:00. 자정~05시는 아직 전날이다.
+    assert today_kst(datetime(2026, 9, 16, 15, 0, 0, tzinfo=timezone.utc)) == date(2026, 9, 16)  # KST 9/17 00:00
+    assert today_kst(datetime(2026, 9, 16, 19, 59, 59, tzinfo=timezone.utc)) == date(2026, 9, 16)  # KST 9/17 04:59
+    assert today_kst(datetime(2026, 9, 16, 20, 0, 0, tzinfo=timezone.utc)) == date(2026, 9, 17)  # KST 9/17 05:00
     # naive 는 UTC 로 해석한다.
-    assert today_kst(datetime(2026, 9, 16, 15, 0, 0)) == date(2026, 9, 17)
+    assert today_kst(datetime(2026, 9, 16, 20, 0, 0)) == date(2026, 9, 17)
 
 
 # --- repository ----------------------------------------------------------

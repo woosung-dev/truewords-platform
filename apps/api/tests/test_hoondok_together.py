@@ -167,13 +167,13 @@ async def test_missions_share_cache(repo: MissionLogRepository):
     assert next(m.count for m in (await service.get_today()).missions if m.kind == "study") == 11
 
 
-# --- KST 날짜 경계 (UTC 15:00 = KST 자정) ---------------------------------
+# --- 서비스 하루 경계 (UTC 20:00 = KST 05:00) ---------------------------------
 
 
 @pytest.mark.asyncio
-async def test_kst_boundary_at_utc_15(repo: MissionLogRepository):
-    before = datetime(2026, 9, 23, 14, 59, 59, tzinfo=timezone.utc)  # KST 9/23 23:59:59
-    after = datetime(2026, 9, 23, 15, 0, 0, tzinfo=timezone.utc)  # KST 9/24 00:00:00
+async def test_kst_boundary_at_utc_20(repo: MissionLogRepository):
+    before = datetime(2026, 9, 23, 19, 59, 59, tzinfo=timezone.utc)  # KST 9/24 04:59:59 → 9/23 몫
+    after = datetime(2026, 9, 23, 20, 0, 0, tzinfo=timezone.utc)  # KST 9/24 05:00:00
     assert today_kst(before) == date(2026, 9, 23)
     assert today_kst(after) == date(2026, 9, 24)
 

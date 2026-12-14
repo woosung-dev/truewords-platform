@@ -1,11 +1,11 @@
 import { serverDate } from "@/lib/server-date";
-import { formatKstDate } from "../today";
+import { formatKstCalendarDate } from "../today";
 
 /** 서버 시각 → KST `2026.12.28`. 읽지 못하면 빈 문자열. */
 export function formatNoticeDate(value: string): string {
   const date = serverDate(value);
   if (Number.isNaN(date.getTime())) return "";
-  return formatKstDate(date).iso.replaceAll("-", ".");
+  return formatKstCalendarDate(date).iso.replaceAll("-", ".");
 }
 
 /** 본문 → 문단. 빈 줄로 문단을 나누고, 한 줄바꿈은 문단 안에 남긴다(CSS pre-line). */

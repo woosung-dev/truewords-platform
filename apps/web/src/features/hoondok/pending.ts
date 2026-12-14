@@ -12,7 +12,7 @@ function pendingKey(kind: MissionKind, userId?: string): string {
   return PREFIX + kind + (userId ? `:${userId}` : "");
 }
 
-/** 오늘(KST) 키가 있으면 true. 다른 날짜 키는 자정이 지난 것이라 지우고 false. */
+/** 오늘(KST) 키가 있으면 true. 다른 날짜 키는 하루(KST 05시)가 지난 것이라 지우고 false. */
 export function readPending(kind: MissionKind, todayIso: string = formatKstDate().iso, userId?: string): boolean {
   const store = storage();
   if (!store) return false;

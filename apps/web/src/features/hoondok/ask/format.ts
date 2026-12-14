@@ -1,6 +1,6 @@
 import type { MyAskSummary, Source } from "@truewords/api-client-ts/types";
 import { stripFileExt } from "@/lib/utils";
-import { formatKstDate, formatKstMonthDay } from "../today";
+import { formatKstCalendarDate, formatKstMonthDay } from "../today";
 import { answerModeInfo } from "./modes";
 
 // AI 질문 표시 문구 (순수 함수). 저장된 값은 UTC ISO 라 보여 줄 때만 KST 로 바꾼다.
@@ -9,8 +9,8 @@ import { answerModeInfo } from "./modes";
 export function askDateLabel(createdAt: string, now: Date = new Date()): string {
   const created = new Date(createdAt);
   if (Number.isNaN(created.getTime())) return "";
-  const { iso } = formatKstDate(created);
-  if (iso === formatKstDate(now).iso) return "오늘";
+  const { iso } = formatKstCalendarDate(created);
+  if (iso === formatKstCalendarDate(now).iso) return "오늘";
   return formatKstMonthDay(created);
 }
 
@@ -18,7 +18,7 @@ export function askDateLabel(createdAt: string, now: Date = new Date()): string 
 export function askFullDate(createdAt: string): string {
   const created = new Date(createdAt);
   if (Number.isNaN(created.getTime())) return "";
-  return formatKstDate(created).iso.replaceAll("-", ".");
+  return formatKstCalendarDate(created).iso.replaceAll("-", ".");
 }
 
 /**

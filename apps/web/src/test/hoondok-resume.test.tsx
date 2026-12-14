@@ -173,12 +173,12 @@ describe("이어 읽기 문구", () => {
     expect(resumeCard(device, SECTIONS, TODAY).meta).toBe("21단락부터 이어 읽어요 · 이 기기에서 읽던 곳");
   });
   it("KST 오늘·어제만 붙이고 그보다 오래된 기록은 경과를 드러내지 않는다", () => {
-    // 서버 시각은 naive UTC — 15:00Z 가 KST 자정이다
-    expect(resumeDayLabel("2026-09-28T15:00:00", TODAY)).toBe("오늘");
-    expect(resumeDayLabel("2026-09-29T14:59:59.999", TODAY)).toBe("오늘");
-    expect(resumeDayLabel("2026-09-28T14:59:59", TODAY)).toBe("어제");
-    expect(resumeDayLabel("2026-09-27T15:00:00Z", TODAY)).toBe("어제");
-    expect(resumeDayLabel("2026-09-27T14:59:59Z", TODAY)).toBeNull();
+    // 서버 시각은 naive UTC — 20:00Z 가 KST 05시(서비스 하루 시작)다
+    expect(resumeDayLabel("2026-09-28T20:00:00", TODAY)).toBe("오늘");
+    expect(resumeDayLabel("2026-09-29T19:59:59.999", TODAY)).toBe("오늘");
+    expect(resumeDayLabel("2026-09-28T19:59:59", TODAY)).toBe("어제");
+    expect(resumeDayLabel("2026-09-27T20:00:00Z", TODAY)).toBe("어제");
+    expect(resumeDayLabel("2026-09-27T19:59:59Z", TODAY)).toBeNull();
     expect(resumeDayLabel("2026-09-28T23:30:00+09:00", TODAY)).toBe("어제");
     expect(resumeDayLabel(null, TODAY)).toBeNull();
     expect(resumeDayLabel("시각 아님", TODAY)).toBeNull();

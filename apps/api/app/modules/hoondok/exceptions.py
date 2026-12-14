@@ -28,7 +28,7 @@ class TtsError(Exception):
 
 
 class AskDailyLimitError(Exception):
-    """훈독 AI 질문 하루 횟수 초과 (429 ASK_DAILY_LIMIT, DEC-PWA-025 2차). KST 자정에 다시 열린다."""
+    """훈독 AI 질문 하루 횟수 초과 (429 ASK_DAILY_LIMIT, DEC-PWA-025 2차). KST 05시에 다시 열린다."""
 
     def __init__(self, limit: int, used: int, resets_at: datetime) -> None:
         super().__init__(f"오늘 질문 {limit}번을 모두 썼어요. 내일 0시에 다시 물을 수 있어요")

@@ -64,7 +64,7 @@ export type AskErrorKind = "auth" | "daily-limit" | "blocked" | "forbidden" | "r
 
 export const ASK_ERROR_MESSAGE: Record<AskErrorKind, string> = {
   auth: "질문하려면 훈독 로그인이 필요해요",
-  "daily-limit": "오늘 물어볼 수 있는 횟수를 모두 썼어요. 내일 다시 물어볼 수 있어요(자정 초기화)",
+  "daily-limit": "오늘 물어볼 수 있는 횟수를 모두 썼어요. 새벽 5시에 다시 물어볼 수 있어요",
   blocked: "이 질문은 보낼 수 없어요. 다른 표현으로 고쳐서 물어봐 주세요",
   forbidden: "이 대화에는 이어 물을 수 없어요. 새 질문으로 물어봐 주세요",
   "rate-limit": "지금은 질문이 많아요. 잠시 뒤 다시 물어봐 주세요",
