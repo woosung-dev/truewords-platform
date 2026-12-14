@@ -59,9 +59,10 @@ export function AiDailyBatchExternal({ items }: { items: AiDailyCreate[] }) {
   return (
     <div className="space-y-4">
       <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-        <li>프롬프트를 만들어 복사한 뒤 AI 앱의 새 대화에 붙여넣어요.</li>
-        <li>AI가 답한 JSON 배열 전체를 붙여넣고 검사해요.</li>
-        <li>통과한 글만 보관함에 저장돼요. 저장한 뒤 편집 화면에서 다듬어요.</li>
+        <li>프롬프트 복사: 프롬프트를 만들어 복사한 뒤 AI 앱의 새 대화에 붙여넣어요.</li>
+        <li>결과 붙여넣기: AI가 답한 JSON 배열 전체를 붙여넣어요.</li>
+        <li>검사: 결과 검사를 눌러 형식과 원문 인용을 확인해요.</li>
+        <li>등록(초안으로 저장): 통과한 글만 보관함에 저장돼요. 저장한 뒤 편집 화면에서 다듬어요.</li>
       </ol>
       {prompt.data ? (
         <div className="space-y-1.5">
@@ -98,7 +99,7 @@ export function AiDailyBatchExternal({ items }: { items: AiDailyCreate[] }) {
         />
       </div>
       <Button disabled={!raw.trim() || check.isPending} onClick={() => check.mutate()}>
-        {check.isPending ? "검사하는 중…" : "검사"}
+        {check.isPending ? "검사하는 중…" : "결과 검사"}
       </Button>
       {check.isError && (
         <p role="alert" className="text-sm text-destructive">
@@ -120,6 +121,11 @@ export function AiDailyBatchExternal({ items }: { items: AiDailyCreate[] }) {
                       <span className="block text-xs text-muted-foreground">{row.preview.location_label}</span>
                     </span>
                     {!row.preview.quote_ok && <StatusBadge tone="danger">오늘의 문장 원문 불일치</StatusBadge>}
+                    {(row.preview.warnings ?? []).map((w) => (
+                      <span key={w} className="basis-full pl-8 text-xs text-muted-foreground">
+                        알림: {w}
+                      </span>
+                    ))}
                   </>
                 ) : (
                   <>
@@ -147,12 +153,12 @@ export function AiDailyBatchExternal({ items }: { items: AiDailyCreate[] }) {
               </NativeSelect>
             </div>
             <Button disabled={passed.length === 0 || save.isPending} onClick={() => save.mutate()}>
-              {save.isPending ? "저장하는 중…" : `통과한 ${passed.length}건 저장`}
+              {save.isPending ? "등록하는 중…" : `통과한 ${passed.length}건 등록`}
             </Button>
           </div>
           {save.isError && (
             <p role="alert" className="text-sm text-destructive">
-              {serverErrorText(save.error, "저장하지 못했어요")}
+              {serverErrorText(save.error, "등록하지 못했어요")}
             </p>
           )}
         </>

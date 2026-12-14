@@ -290,6 +290,18 @@
             "title": "Grounds",
             "type": "array"
           },
+          "image_prompt": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Prompt"
+          },
           "key_paragraph": {
             "maximum": 999.0,
             "minimum": 1.0,
@@ -422,6 +434,11 @@
       "AiDailyImagePrompt": {
         "description": "관리자 AI(ChatGPT·Gemini 등)에 붙여넣을 그림 프롬프트와 추천 자리.",
         "properties": {
+          "from_draft": {
+            "default": false,
+            "title": "From Draft",
+            "type": "boolean"
+          },
           "heaven_parent": {
             "enum": [
               "light",
@@ -663,6 +680,13 @@
               "type": "string"
             },
             "title": "Source Paragraphs",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
             "type": "array"
           }
         },

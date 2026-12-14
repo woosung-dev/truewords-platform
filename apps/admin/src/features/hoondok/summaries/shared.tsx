@@ -12,14 +12,18 @@ export const STATUS: Record<Status | "none", string> = {
   published: "공개",
   withdrawn: "내림",
 };
-// 발행 관리 트리·편집 화면이 같은 색으로 상태를 읽게 한다
+// 발행 관리 트리·편집 화면이 같은 모양으로 상태를 읽게 한다 — 색 없이 회색 배지, "공개"만 굵게
 export const STATUS_TONE: Record<Status | "none", StatusTone> = {
   none: "neutral",
-  draft: "info",
-  review: "warning",
-  published: "success",
-  withdrawn: "danger",
+  draft: "neutral",
+  review: "neutral",
+  published: "neutral",
+  withdrawn: "neutral",
 };
+export const STRONG_BADGE = "font-semibold text-foreground";
+export function statusClass(status: Status | "none" | null | undefined): string | undefined {
+  return status === "published" ? STRONG_BADGE : undefined;
+}
 // 서버 값은 소문자지만 예전 값·대문자가 와도 같은 상태로 읽는다.
 export function normalizeStatus(value: unknown): Status | "none" {
   const status = typeof value === "string" ? value.toLowerCase() : "";

@@ -68,6 +68,8 @@ export function AiDailyImages({ item, disabled }: { item: AiDailyResponse; disab
   const [error, setError] = useState("");
   const images = item.images ?? [];
   const full = images.length >= MAX_IMAGES;
+  // 글을 쓴 AI가 장면 묘사(image_prompt)를 함께 줬으면 서버가 고정 문장 사이에 넣어 준다 — 선택 칸은 영향이 없어 숨긴다
+  const fromDraft = !!item.draft?.image_prompt;
 
   const prompt = useQuery({
     queryKey: ["ai-daily", "image-prompt", item.id, options],
@@ -129,24 +131,26 @@ export function AiDailyImages({ item, disabled }: { item: AiDailyResponse; disab
 
   return (
     <Group title="그림">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {OPTIONS.map(({ key, label, choices }) => (
-          <div key={key} className="space-y-1.5">
-            <Label htmlFor={`image-${key}`}>{label}</Label>
-            <NativeSelect
-              id={`image-${key}`}
-              value={options[key]}
-              onChange={(e) => setOptions((prev) => ({ ...prev, [key]: e.target.value }))}
-            >
-              {Object.entries(choices).map(([value, text]) => (
-                <option key={value} value={value}>
-                  {text}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-        ))}
-      </div>
+      {!fromDraft && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {OPTIONS.map(({ key, label, choices }) => (
+            <div key={key} className="space-y-1.5">
+              <Label htmlFor={`image-${key}`}>{label}</Label>
+              <NativeSelect
+                id={`image-${key}`}
+                value={options[key]}
+                onChange={(e) => setOptions((prev) => ({ ...prev, [key]: e.target.value }))}
+              >
+                {Object.entries(choices).map(([value, text]) => (
+                  <option key={value} value={value}>
+                    {text}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
@@ -163,7 +167,8 @@ export function AiDailyImages({ item, disabled }: { item: AiDailyResponse; disab
           className="w-full rounded-lg border border-input bg-muted/40 p-2.5 font-mono text-xs leading-relaxed"
         />
         <p className="text-xs text-muted-foreground">
-          내 AI(ChatGPT·Gemini 등)에 붙여넣어 그림을 만든 뒤 아래에 올려 주세요.
+          {fromDraft && "글을 쓴 AI가 고른 장면으로 만든 프롬프트예요. "}내 AI(ChatGPT·Gemini 등)에 붙여넣어 그림을 만든
+          뒤 아래에 올려 주세요.
           {prompt.data && ` 올리면 '${PLACEMENTS[prompt.data.placement]}' 화면 AI 해설 위에 먼저 놓여요.`}
         </p>
       </div>

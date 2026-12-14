@@ -19,7 +19,7 @@ const SOURCES = ["Claude Opus", "Claude", "ChatGPT", "Gemini", "외부 AI"];
 export const MAX_EXTERNAL_UNITS = 5;
 
 /**
- * 외부 AI로 만들기(말씀 AI 요약).
+ * 내 AI로 만들기(말씀 AI 요약).
  * 목차에서 고른 단위의 프롬프트(작성 규칙 + 원문 전문 + 출력 형식)를 복사·내려받기 →
  * 외부 AI 답(JSON)을 붙여넣거나 파일로 열어 검사 → 통과한 건만 초안으로 가져온다.
  * 이미 요약이 있는 단위는 작업본만 덮어쓰고 공개본은 그대로 둔다.
@@ -50,7 +50,7 @@ export function SummaryExternal({ selected, onClear }: { selected: SummaryTocIte
     onSuccess: (result) => {
       setSaved(result.items);
       const count = result.items.filter((row) => row.saved).length;
-      toast.success(`${count}건을 초안으로 가져왔어요`);
+      toast.success(`${count}건을 초안으로 등록했어요`);
       void queryClient.invalidateQueries({ queryKey: ["summary-admin"] });
     },
   });
@@ -81,18 +81,24 @@ export function SummaryExternal({ selected, onClear }: { selected: SummaryTocIte
 
   const shown = saved ?? checked;
   return (
-    <section aria-label="외부 AI로 만들기" className="space-y-4 rounded-lg border bg-card p-4">
+    <section aria-label="내 AI로 만들기" className="space-y-4 rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">외부 AI로 만들기</h2>
+        <h2 className="font-semibold">내 AI로 만들기</h2>
         <span className="text-sm text-muted-foreground">
-          서버는 AI를 부르지 않아요. 프롬프트를 외부 AI에 붙여넣어 만들어요.
+          서버는 AI를 부르지 않아요. 프롬프트를 내 AI에 붙여넣어 만들어요.
         </span>
       </div>
       <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-        <li>아래 목차에서 단위를 고르고(최대 {MAX_EXTERNAL_UNITS}개) 프롬프트를 만들어 복사하거나 내려받아요.</li>
-        <li>외부 AI(Claude 등)의 새 대화에 붙여넣고, 답한 JSON 전체를 붙여넣거나 파일로 열어 검사해요.</li>
-        <li>통과한 건만 초안으로 가져와요. 이미 있는 요약은 작업본만 덮어쓰고 공개본은 그대로예요.</li>
-        <li>편집 화면의 그림 칸에서 그림 프롬프트를 복사해 그림을 만든 뒤 올려요.</li>
+        <li>
+          프롬프트 복사: 아래 목차에서 단위를 고르고(최대 {MAX_EXTERNAL_UNITS}개) 프롬프트를 만들어 복사하거나 내려받아
+          내 AI(Claude 등)의 새 대화에 붙여넣어요.
+        </li>
+        <li>결과 붙여넣기: AI가 답한 JSON 전체를 붙여넣거나 파일로 열어요.</li>
+        <li>검사: 결과 검사를 눌러 형식과 원문 인용을 확인해요.</li>
+        <li>
+          등록(초안으로 저장): 통과한 건만 초안으로 저장돼요. 이미 있는 요약은 작업본만 덮어쓰고 공개본은 그대로예요.
+          그림은 편집 화면의 그림 칸에서 프롬프트를 복사해 만든 뒤 올려요.
+        </li>
       </ol>
 
       <div className="space-y-2">
@@ -183,7 +189,7 @@ export function SummaryExternal({ selected, onClear }: { selected: SummaryTocIte
       )}
 
       {shown && (
-        <ul aria-label={saved ? "가져오기 결과" : "검사 결과"} className="divide-y rounded-lg border text-sm">
+        <ul aria-label={saved ? "등록 결과" : "검사 결과"} className="divide-y rounded-lg border text-sm">
           {shown.map((row) => (
             <li key={row.index} className="space-y-1 px-3 py-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -243,13 +249,13 @@ export function SummaryExternal({ selected, onClear }: { selected: SummaryTocIte
             </NativeSelect>
           </div>
           <Button disabled={passed.length === 0 || save.isPending} onClick={() => save.mutate()}>
-            {save.isPending ? "가져오는 중…" : `통과한 ${passed.length}건 초안으로 가져오기`}
+            {save.isPending ? "등록하는 중…" : `통과한 ${passed.length}건 등록(초안으로 저장)`}
           </Button>
         </div>
       )}
       {save.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {serverErrorText(save.error, "가져오지 못했어요")}
+          {serverErrorText(save.error, "등록하지 못했어요")}
         </p>
       )}
     </section>

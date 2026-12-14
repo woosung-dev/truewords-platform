@@ -536,7 +536,7 @@ it("평화경으로 바꾸면 편 › 연설문(날짜) 트리와 제4편 14 장
     </QueryClientProvider>,
   );
   fireEvent.click(screen.getByRole("button", { name: "평화경" }));
-  expect(await screen.findByRole("heading", { name: "평화경 AI 요약 발행 관리" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "말씀 AI 요약" })).toBeInTheDocument();
   expect(summariesAPI.toc).toHaveBeenLastCalledWith("pyeonghwa");
   const speechRow = await screen.findByRole("button", { name: /1\. 하나님과 인간을 위한 이상세계/ });
   expect(speechRow).toHaveTextContent("(1972.2.4)");
@@ -607,7 +607,7 @@ it("창조원리는 장 › 절 목록이고, 고른 단위로 프롬프트를 �
   expect(await screen.findByRole("button", { name: /제1절 하나님의 이성성상과 피조세계/ })).toHaveTextContent(
     "문단 29개",
   );
-  fireEvent.click(screen.getByLabelText("changjo-01-01 프롬프트에 넣기"));
+  fireEvent.click(screen.getByLabelText(/하나님의 이성성상과 피조세계 프롬프트에 넣기/));
   fireEvent.click(screen.getByRole("button", { name: "프롬프트 만들기" }));
   expect(await screen.findByDisplayValue("프롬프트 본문 [문단 1]")).toBeInTheDocument();
   expect(summariesAPI.externalPrompt).toHaveBeenCalledWith(["changjo-01-01"]);
@@ -617,8 +617,8 @@ it("창조원리는 장 › 절 목록이고, 고른 단위로 프롬프트를 �
   expect(results).toHaveTextContent("작업본만 덮어써요");
   expect(results).toHaveTextContent("slug 가 목차에 없어요");
   expect(results).toHaveTextContent("확인: 근거 번호가 없는 본문 문단이 1개 있어요");
-  fireEvent.click(screen.getByRole("button", { name: "통과한 1건 초안으로 가져오기" }));
-  const saved = await screen.findByRole("list", { name: "가져오기 결과" });
+  fireEvent.click(screen.getByRole("button", { name: "통과한 1건 등록(초안으로 저장)" }));
+  const saved = await screen.findByRole("list", { name: "등록 결과" });
   expect(saved).toHaveTextContent("작업본 덮어씀");
   expect(summariesAPI.externalImport).toHaveBeenCalledWith("[{}]", false, "Claude Opus", { "changjo-01-01": 7 });
 });

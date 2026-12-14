@@ -23,7 +23,11 @@ from app.core.common.gemini import generate_text
 from app.core.config import settings
 from app.core.errors import ConflictError, DomainError, InvalidError, NotFoundError
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailyImage, AiDailySchedule
-from app.modules.hoondok.content_admin.ai_daily_image_prompt import DEFAULT_PLACEMENT, image_prompt
+from app.modules.hoondok.content_admin.ai_daily_image_prompt import (
+    DEFAULT_PLACEMENT,
+    draft_image_prompt,
+    image_prompt,
+)
 from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository, AirStats
 from app.modules.hoondok.content_admin.ai_daily_schemas import (
     MAX_SCHEDULE_SPAN,
@@ -127,8 +131,36 @@ def build_prompt(label: str, paragraphs: list[str]) -> str:
     return f"{label}\n\n[원문]\n" + "\n\n".join(numbered(paragraphs))
 
 
-# --- 외부 AI(관리자 구독 앱)로 만들기: 위 SYSTEM·build_prompt·SCHEMA 를 그대로 써서 한 덩어리 프롬프트로 낸다.
+# --- 외부 AI(관리자 구독 앱)로 만들기: 위 SYSTEM·build_prompt·SCHEMA 를 바탕으로 한 덩어리 프롬프트로 낸다.
+# Gemini 경로(SYSTEM·SCHEMA)는 그대로 두고, 외부 AI용으로 바뀐 줄만 아래에서 갈아 끼운다.
 EXTERNAL_PREFIX = "external:"
+# 기도문 맺음말 — 사용자가 정한 문구라 한 글자도 바꾸지 않는다. 000 은 읽는 사람이 자기 이름을 넣는 자리다.
+PRAYER_CLOSING = "홀리마더한을 모신 축복가정 000의 이름으로 감사기도드립니다. 아주!"
+_GEMINI_PRAYER_RULE = "- 기도문은 '하늘부모님,'으로 시작해 4~5문장, 오늘 말씀의 낱말을 하나 이상 넣습니다."
+EXTERNAL_SYSTEM = SYSTEM.replace(
+    _GEMINI_PRAYER_RULE,
+    "- 기도문은 기도체('~하소서', '~합니다')로 쓰고(해요체 금지), '하늘부모님,'으로 시작해 본문 3~4문장, "
+    "오늘 말씀의 낱말을 하나 이상 넣습니다. 맨 끝은 반드시 이 문장을 글자 그대로 씁니다"
+    f"(000도 그대로 둡니다): {PRAYER_CLOSING}\n"
+    "- 글자 수는 모두 공백 포함입니다.\n"
+    "- 주어진 말씀은 빠짐없이 다루되, 부부·부모처럼 특정 형편의 예는 누구나 읽을 수 있게 "
+    "넓은 말(가까운 사람, 가족)로 풀어 씁니다.",
+)
+# 외부 AI용 설명 덮어쓰기와 추가 키. 그림 프롬프트는 글을 쓴 AI가 함께 쓴다.
+EXTERNAL_DESCRIPTIONS = {
+    "prayer": "기도문. 기도체, '하늘부모님,'으로 시작, 본문 3~4문장 뒤 정해진 맺음말 그대로, 맺음말 포함 300자 이내",
+}
+EXTERNAL_EXTRA: dict[str, dict] = {
+    "image_prompt": {
+        "type": "STRING",
+        "description": (
+            "그림 장면 묘사, 한국어 200~600자. 이 글의 '적용 설명·실천'과 '오늘의 문장'에서 구체적인 일상 장면 하나"
+            "(언제·어디서·무엇을 하는지, 소품)를 골라 묘사한다. 들판에서 두 팔 벌린 사람 같은 흔한 장면은 피하고 "
+            "이 말씀에서만 나올 장면을 고른다. 화풍·금지 사항은 쓰지 않는다(서버가 붙인다). "
+            "말씀에 없는 사건·교리를 넣지 않는다."
+        ),
+    },
+}
 _TYPE_NAMES = {"STRING": "문자열", "INTEGER": "정수"}
 
 
@@ -143,13 +175,14 @@ def _format_parts(first: int) -> tuple[list[str], dict]:
     limits = AiDailyDraft.model_json_schema()["properties"]
     lines = []
     skeleton: dict = {}
-    for key in SCHEMA["required"]:
-        spec = SCHEMA["properties"][key]
+    keys = [*SCHEMA["required"], *EXTERNAL_EXTRA]
+    for key in keys:
+        spec: dict = EXTERNAL_EXTRA.get(key) or SCHEMA["properties"][key]
         kind = _type_name(spec)
         size = limits[key].get("minItems")
         if size is not None and size == limits[key].get("maxItems"):
             kind += f", 정확히 {size}개"
-        lines.append(f"- {key} ({kind}): {spec['description']}")
+        lines.append(f"- {key} ({kind}): {EXTERNAL_DESCRIPTIONS.get(key, spec['description'])}")
         if spec["type"] == "ARRAY":
             item = first if spec["items"]["type"] == "INTEGER" else "…"
             skeleton[key] = [item] * (size or 1)
@@ -172,7 +205,7 @@ def output_format(first: int) -> str:
 
 def external_prompt(label: str, paragraphs: list[str], first: int) -> str:
     """Gemini 호출의 system_instruction·입력·response_schema 를 붙여넣기용 한 덩어리로 합친다."""
-    return f"{SYSTEM}\n\n{build_prompt(label, paragraphs)}\n\n{output_format(first)}"
+    return f"{EXTERNAL_SYSTEM}\n\n{build_prompt(label, paragraphs)}\n\n{output_format(first)}"
 
 
 def external_batch_prompt(ranges: list[tuple[str, list[str], int]]) -> str:
@@ -182,7 +215,7 @@ def external_batch_prompt(ranges: list[tuple[str, list[str], int]]) -> str:
     lines, _ = _format_parts(ranges[0][2])
     skeleton = [_format_parts(first)[1] for _, _, first in ranges]
     return (
-        f"{SYSTEM}\n\n아래 범위 {count}개마다 글을 하나씩 따로 씁니다. 범위끼리 내용을 섞지 마세요.\n\n"
+        f"{EXTERNAL_SYSTEM}\n\n아래 범위 {count}개마다 글을 하나씩 따로 씁니다. 범위끼리 내용을 섞지 마세요.\n\n"
         + "\n\n".join(blocks)
         + "\n\n[출력 형식]\n"
         + f"JSON 배열 하나만 답하세요. 원소는 정확히 {count}개이고 범위 1부터 순서대로 놓습니다. "
@@ -260,6 +293,16 @@ def validate_draft(data, strict: bool) -> AiDailyDraft:
             return draft
     more = f" 외 {len(problems) - 5}건" if len(problems) > 5 else ""
     raise InvalidError("결과 형식이 맞지 않아요: " + " · ".join(problems[:5]) + more)
+
+
+def draft_warnings(draft: AiDailyDraft) -> list[str]:
+    """막지 않고 알리는 것들 — 옛 형식(image_prompt 없음)도 통과시킨다."""
+    warnings = []
+    if not draft.image_prompt:
+        warnings.append("image_prompt 가 없어요. 그림 프롬프트는 기본 틀로 만들어져요")
+    if not draft.prayer.endswith(PRAYER_CLOSING):
+        warnings.append(f"기도문 끝에 정해진 맺음말이 없어요: {PRAYER_CLOSING}")
+    return warnings
 
 
 def parse_external_batch(raw: str, count: int, strict: bool = False) -> list:
@@ -670,6 +713,7 @@ class AiDailyService:
                 source_paragraphs=paragraphs,
                 draft=draft,
                 quote_ok=quote_matches(draft.key_sentence, paragraphs),
+                warnings=draft_warnings(draft),
             )
             results.append(AiDailyBatchCheckItem(index=index, ok=True, preview=preview))
         return AiDailyBatchCheck(items=results)
@@ -718,6 +762,7 @@ class AiDailyService:
             source_paragraphs=paragraphs,
             draft=draft,
             quote_ok=quote_matches(draft.key_sentence, paragraphs),
+            warnings=draft_warnings(draft),
         )
 
     async def import_external(
@@ -939,12 +984,18 @@ class AiDailyService:
     ) -> AiDailyImagePrompt:
         row = await self.get(content_id)
         draft = self.check_ready(row)
-        prompt, placement = image_prompt(
-            draft, row.location_label, kind, style, people, heaven_parent, ratio, text_in_image
-        )
+        if draft.image_prompt:
+            # 글을 쓴 AI의 장면 묘사가 있으면 선택 칸과 상관없이 고정 문장 사이에 넣는다(일상 장면·적용 자리)
+            prompt, placement, from_draft = draft_image_prompt(draft.image_prompt), DEFAULT_PLACEMENT["scene"], True
+        else:
+            prompt, placement = image_prompt(
+                draft, row.location_label, kind, style, people, heaven_parent, ratio, text_in_image
+            )
+            from_draft = False
         return AiDailyImagePrompt.model_validate({
             "kind": kind, "style": style, "people": people, "heaven_parent": heaven_parent,
             "ratio": ratio, "text_in_image": text_in_image, "placement": placement, "prompt": prompt,
+            "from_draft": from_draft,
         })
 
     async def find_image(self, row: AiDailyContent, image_id: uuid.UUID) -> tuple[AiDailyImage, list[AiDailyImage]]:

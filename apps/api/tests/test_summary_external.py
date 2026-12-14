@@ -213,6 +213,10 @@ def test_prompt_contains_rules_source_and_format():
     prompt = external_prompt([("changjo-01-01", "창조원리 제1장", "문단", 3, "[문단 1] 무형으로 계시는")])
     for needle in ("원문에 없는 교리", "축복자녀", "해요체", "공식 해설이 아니라", "근거 번호", "얼굴", "[문단 1] 무형으로", '"slug": "changjo-01-01"', "JSON 객체 하나만"):
         assert needle in prompt
+    # 개선 규칙: 책별 안내·그림 고정 문장·숫자·말한 사람 규칙
+    for needle in ("[책별 안내]", "- 창조원리:", "말씀 AI 요약 화면에 넣을 설명용 그림. 부드러운 파스텔 수채", "대표 68명", "앞뒤 문맥으로 추정하지 않고", "| images |"):
+        assert needle in prompt
+    assert "생전에…" not in prompt
     many = external_prompt([("a", "가", "말씀", 1, "1 가"), ("b", "나", "말씀", 1, "1 나")])
     assert "원소는 정확히 2개" in many
 

@@ -12,6 +12,7 @@ import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { ApiError } from "@/lib/api";
 import { AiDailyExternal } from "./ai-daily-external";
 import { type AiDailyTocItem, aiDailyAPI, isSubtitle } from "./api";
+import { serverGenerationEnabled } from "./flags";
 
 const MAX_PARAGRAPHS = 10; // 서버 한도와 같다
 const DEFAULT_TO = 3;
@@ -38,6 +39,8 @@ export function AiDailyNew() {
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(DEFAULT_TO);
   const [external, setExternal] = useState(false);
+  // 서버 생성(Gemini)은 플래그로 켤 때만 보인다
+  const serverGeneration = serverGenerationEnabled();
 
   const jangs = rows.filter((row) => row.pyeon_no === pyeon);
   const jeols = jangs.filter((row) => row.jang_no === jang);
@@ -229,22 +232,29 @@ export function AiDailyNew() {
         <h2 id="create-source-heading" className="text-lg font-semibold">
           원고 만들기
         </h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          Gemini로 만들면 약 1–2분이 걸립니다. 내 AI를 쓰면 생성한 JSON을 검토한 뒤 등록합니다.
-        </p>
+        {serverGeneration && (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Gemini로 만들면 약 1–2분이 걸립니다. 내 AI를 쓰면 생성한 JSON을 검토한 뒤 등록합니다.
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
-          {" "}
-          <Button disabled={!ready || !preview.isSuccess || create.isPending} onClick={() => create.mutate()}>
-            {create.isPending ? "요청하는 중…" : "Gemini로 만들기"}
-          </Button>
           <Button
-            variant={external ? "secondary" : "outline"}
+            variant={serverGeneration ? (external ? "secondary" : "outline") : "default"}
             aria-pressed={external}
             disabled={!ready || !preview.isSuccess}
             onClick={() => setExternal((open) => !open)}
           >
             내 AI로 만들기
           </Button>
+          {serverGeneration && (
+            <Button
+              variant="outline"
+              disabled={!ready || !preview.isSuccess || create.isPending}
+              onClick={() => create.mutate()}
+            >
+              {create.isPending ? "요청하는 중…" : "Gemini로 만들기"}
+            </Button>
+          )}
         </div>
       </section>
       {/* 범위가 바뀌면 새로 그려 옛 범위의 붙여넣은 결과가 새 범위로 들어가지 않게 한다 */}

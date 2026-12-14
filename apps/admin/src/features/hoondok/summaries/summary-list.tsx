@@ -8,7 +8,7 @@ import { AdminPageHeader } from "@/components/admin-page-header";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { summariesAPI, type SummaryTocItem, type SummaryWork } from "./api";
-import { Field, message, normalizeStatus, STATUS, STATUS_TONE, type Status } from "./shared";
+import { Field, message, normalizeStatus, STATUS, STATUS_TONE, STRONG_BADGE, type Status, statusClass } from "./shared";
 import { MAX_EXTERNAL_UNITS, SummaryExternal } from "./summary-external";
 import "./summaries.css";
 
@@ -57,6 +57,14 @@ function rowTitle(row: SummaryTocItem, work: SummaryWork): ReactNode {
   );
 }
 
+// 체크박스 읽기 이름 — slug 대신 화면에 보이는 제목(예: "1절 하나님의 실존")
+function rowLabel(row: SummaryTocItem, work: SummaryWork): string {
+  if (work === "changjo") return `제${row.item_no}절 ${row.item_title ?? ""}`.trim();
+  if (row.jeol_no != null) return `${row.jeol_no}절 ${row.jeol_title ?? ""}`.trim();
+  if (row.chapter_no != null) return `${row.chapter_no}장 ${row.chapter_title ?? ""}`.trim();
+  return `${row.item_no}. ${row.item_title ?? ""}`.trim();
+}
+
 export function SummaryList() {
   const [work, setWork] = useState<SummaryWork>("cheonseong");
   const meta = WORKS[work];
@@ -94,10 +102,11 @@ export function SummaryList() {
   return (
     <div className="page-wide space-y-6">
       <AdminPageHeader
-        title={`${meta.title} AI 요약 발행 관리`}
+        title="말씀 AI 요약"
+        description="절마다 붙는 요약이에요. 공개하면 말씀 읽기 화면과 AI 요약 목록에 보여요."
         actions={
-          <Link href="/hoondok/summaries/new" className={buttonVariants()}>
-            새 요약 작성
+          <Link href="/hoondok/summaries/new" className={buttonVariants({ variant: "outline" })}>
+            직접 쓰기
           </Link>
         }
       />
@@ -149,7 +158,9 @@ export function SummaryList() {
             {STATUS_ORDER.map((key) => (
               <div key={key} className="flex items-center gap-2">
                 <dt>
-                  <StatusBadge tone={STATUS_TONE[key]}>{STATUS[key]}</StatusBadge>
+                  <StatusBadge tone={STATUS_TONE[key]} className={statusClass(key)}>
+                    {STATUS[key]}
+                  </StatusBadge>
                 </dt>
                 <dd className="font-medium tabular-nums">{counts[key] ?? 0}</dd>
               </div>
@@ -212,9 +223,13 @@ export function SummaryList() {
                         </span>
                       </span>
                       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
-                        <StatusBadge tone={STATUS_TONE[rowStatus]}>{STATUS[rowStatus]}</StatusBadge>
+                        <StatusBadge tone={STATUS_TONE[rowStatus]} className={statusClass(rowStatus)}>
+                          {STATUS[rowStatus]}
+                        </StatusBadge>
                         {row.published && rowStatus !== "published" && (
-                          <StatusBadge tone="success">공개 중</StatusBadge>
+                          <StatusBadge tone="neutral" className={STRONG_BADGE}>
+                            공개 중
+                          </StatusBadge>
                         )}
                         {row.unit_id && <span>그림 {row.image_count}장</span>}
                         {row.text_score != null && <span>점수 {row.text_score}</span>}
@@ -228,7 +243,7 @@ export function SummaryList() {
                         <input
                           type="checkbox"
                           className="size-4"
-                          aria-label={`${row.slug} 프롬프트에 넣기`}
+                          aria-label={`${rowLabel(row, work)} 프롬프트에 넣기`}
                           checked={picked.some((item) => item.slug === row.slug)}
                           disabled={
                             !picked.some((item) => item.slug === row.slug) && picked.length >= MAX_EXTERNAL_UNITS
@@ -260,7 +275,7 @@ export function SummaryList() {
                             role="status"
                             className="px-4 pb-3 text-sm text-muted-foreground"
                           >
-                            콘텐츠 없음: {meta.here}의 AI 요약을 아직 가져오지 않았어요. 왼쪽 칸을 골라 외부 AI로 만들어
+                            콘텐츠 없음: {meta.here}의 AI 요약을 아직 가져오지 않았어요. 왼쪽 칸을 골라 내 AI로 만들어
                             보세요.
                           </p>
                         )}
