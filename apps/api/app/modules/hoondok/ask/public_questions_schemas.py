@@ -124,6 +124,24 @@ class PublicQuestionReview(BaseModel):
         return self
 
 
+BULK_REVIEW_MAX = 200  # 검수 목록 한 쪽 최대 크기와 같다
+
+
+class PublicQuestionBulkReview(BaseModel):
+    """POST /bulk-review 본문 — 여러 질문의 상태를 한 번에. pending 은 방금 한 일괄 검수를 되돌릴 때 쓴다."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ids: list[str] = Field(min_length=1, max_length=BULK_REVIEW_MAX)
+    status: PublicQuestionStatus
+
+
+class PublicQuestionBulkReviewResponse(BaseModel):
+    """바뀐 뒤의 질문들 — 요청한 ids 순서."""
+
+    items: list[PublicQuestionAdminItem]
+
+
 class PublicQuestionPinsResponse(BaseModel):
     """고정 질문 목록 — pin_order 순."""
 

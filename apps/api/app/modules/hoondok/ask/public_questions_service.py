@@ -47,6 +47,8 @@ from app.modules.hoondok.ask.public_questions_schemas import (
     PublicQuestionAdminItem,
     PublicQuestionAdminListResponse,
     PublicQuestionBookmarkListResponse,
+    PublicQuestionBulkReview,
+    PublicQuestionBulkReviewResponse,
     PublicQuestionDetail,
     PublicQuestionFeedItem,
     PublicQuestionFeedResponse,
@@ -65,6 +67,7 @@ INVALID_CURSOR = "목록 위치(cursor)가 올바르지 않아요"
 PIN_NEEDS_PUBLISHED = "공개 중인 질문만 고정할 수 있어요"
 PIN_LIMIT = f"고정 질문은 최대 {MAX_PINNED}개예요"
 PIN_SET_MISMATCH = "고정된 질문 전체를 한 번씩만 보내야 해요"
+BULK_DUPLICATE = "같은 질문을 두 번 보낼 수 없어요"
 MAX_CURSOR_LENGTH = 9
 MAX_CURSOR_OFFSET = 100_000
 SOURCE_LIMIT = 3
@@ -430,6 +433,55 @@ class PublicQuestionAdminService:
             changes=changes,
         )
         return _admin(saved)
+
+    async def bulk_review_with_audit(
+        self, data: PublicQuestionBulkReview, audit: AdminService, actor_id: uuid.UUID
+    ) -> PublicQuestionBulkReviewResponse:
+        """여러 질문의 상태를 한 번에 바꾼다. 하나라도 없으면 아무것도 바꾸지 않는다(404).
+
+        공개가 아닌 상태가 되면 고정을 푼다. 감사 기록은 바뀐 질문마다 남기고, 오늘 편성은 한 번만 지운다.
+        """
+        if len(set(data.ids)) != len(data.ids):
+            raise InvalidError(BULK_DUPLICATE)
+        await self.repo.list_pins(lock=True)
+        rows: dict[str, PublicQuestion] = {}
+        # 잠그는 순서를 정해(id 정렬) 동시 일괄 검수끼리 서로 기다리다 멈추지 않게 한다.
+        for question_id in sorted(data.ids):
+            row = await self.repo.get_for_update(question_id)
+            if row is None:
+                raise NotFoundError(NOT_FOUND)
+            rows[question_id] = row
+        changed: list[tuple[PublicQuestion, dict]] = []
+        unpinned = False
+        now = utcnow()
+        for question_id in data.ids:
+            row = rows[question_id]
+            if row.status == data.status:
+                continue  # 같은 상태 — 검수 시각·감사 기록을 건드리지 않는다
+            row.status = data.status
+            row.reviewed_at = now
+            changes: dict = {"id": row.id, "status": data.status}
+            if row.pin_order is not None and data.status != PUBLIC_STATUS:
+                row.pin_order = None
+                changes["pinned"] = False
+                unpinned = True
+            await self.repo.save(row, commit=False)
+            changed.append((row, changes))
+        if unpinned:
+            await self.repo.renumber_pins()
+        if changed:
+            await self.repo.delete_feed(self.today_fn())
+            # 상태 변경·편성 삭제·감사 기록을 마지막 감사 기록과 함께 한 번에 커밋한다.
+            for index, (row, changes) in enumerate(changed):
+                await audit.log_audit(
+                    admin_user_id=actor_id,
+                    action="public_question.review",
+                    target_table="hoondok_public_questions",
+                    target_id=row.message_id,
+                    changes=changes,
+                    commit=index == len(changed) - 1,
+                )
+        return PublicQuestionBulkReviewResponse(items=[_admin(rows[question_id]) for question_id in data.ids])
 
     async def reorder_pins(
         self, data: PublicQuestionPinsReorder, audit: AdminService, actor_id: uuid.UUID

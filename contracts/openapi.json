@@ -6697,6 +6697,53 @@
         "title": "PublicQuestionBookmarkListResponse",
         "type": "object"
       },
+      "PublicQuestionBulkReview": {
+        "additionalProperties": false,
+        "description": "POST /bulk-review 본문 — 여러 질문의 상태를 한 번에. pending 은 방금 한 일괄 검수를 되돌릴 때 쓴다.",
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "published",
+              "hidden"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ids",
+          "status"
+        ],
+        "title": "PublicQuestionBulkReview",
+        "type": "object"
+      },
+      "PublicQuestionBulkReviewResponse": {
+        "description": "바뀐 뒤의 질문들 — 요청한 ids 순서.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicQuestionAdminItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PublicQuestionBulkReviewResponse",
+        "type": "object"
+      },
       "PublicQuestionCreate": {
         "additionalProperties": false,
         "description": "공개 신청 본문. 질문·답은 서버가 message_id 로 복사한다 — 본문을 받지 않는다.",
@@ -17073,6 +17120,48 @@
           }
         },
         "summary": "List Public Questions Admin",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/questions/bulk-review": {
+      "post": {
+        "description": "여러 질문을 한 번에 추천(published)·추천 안 함(hidden)·후보(pending, 되돌리기)로 바꾼다. 하나라도 없으면 404.",
+        "operationId": "bulk_review_public_questions_admin_hoondok_questions_bulk_review_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicQuestionBulkReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicQuestionBulkReviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk Review Public Questions",
         "tags": [
           "admin-hoondok"
         ]
