@@ -56,8 +56,8 @@ test.describe("훈독 권리 원장", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText(/권이 전부 바뀝니다/)).toBeVisible();
-    await expect(dialog.getByLabel("승인 상태")).toHaveValue("allowed");
-    await expect(dialog.getByLabel("공식성 등급")).toHaveValue("keep");
+    await expect(dialog.getByLabel("승인 상태")).toHaveAttribute("data-value", "allowed");
+    await expect(dialog.getByLabel("공식성 등급")).toHaveAttribute("data-value", "keep");
     await dialog.getByRole("button", { name: "취소" }).click();
     await expect(dialog).toBeHidden();
   });
