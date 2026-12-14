@@ -3,8 +3,8 @@
 // 나만의 모음 읽기·쓰기 (API-HD-100~106). 로그인한 사람만 부르고(키에 사용자 id), 바꾸면 모음 목록과 나의 책갈피(collection_ids)를 함께 다시 읽는다.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
-import { COLLECTIONS_KEY, collectionKey, collectionsKey } from "../query-keys";
-import { type CollectionDetail, collectionsAPI } from "./api";
+import { COLLECTIONS_KEY, collectionKey, collectionsKey, MEDITATION_CARDS_KEY } from "../query-keys";
+import { type CollectionDetail, collectionsAPI, meditationCardsAPI } from "./api";
 import { MY_CARDS_KEY } from "./use-cards";
 
 export function useCollections(userId: string | null, isEnabled = true) {
@@ -40,6 +40,7 @@ function useInvalidate() {
   return (queryKey: readonly unknown[] = COLLECTIONS_KEY) => {
     void queryClient.invalidateQueries({ queryKey });
     void queryClient.invalidateQueries({ queryKey: MY_CARDS_KEY });
+    void queryClient.invalidateQueries({ queryKey: MEDITATION_CARDS_KEY });
   };
 }
 
@@ -78,6 +79,25 @@ export function useRemoveFromCollection() {
   const invalidate = useInvalidate();
   return useMutation({
     mutationFn: ({ id, cardId }: { id: string; cardId: string }) => collectionsAPI.removeItem(id, cardId),
+    onSuccess: () => invalidate(),
+  });
+}
+
+/** 훈독 카드 한 장의 모음을 통째로 바꾼다(API-HD-111) */
+export function useSetMeditationCollections() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ recordId, collectionIds }: { recordId: string; collectionIds: string[] }) =>
+      meditationCardsAPI.setCollections(recordId, collectionIds),
+    onSuccess: () => invalidate(),
+  });
+}
+
+export function useRemoveMeditationFromCollection() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, recordId }: { id: string; recordId: string }) =>
+      collectionsAPI.removeMeditationItem(id, recordId),
     onSuccess: () => invalidate(),
   });
 }

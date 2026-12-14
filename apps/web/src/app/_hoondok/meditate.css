@@ -1096,6 +1096,53 @@
   .md-share .md-saved:empty {
     display: none;
   }
+  /* 내 카드에 남김 (마침 화면, 로그인만) */
+  .md-keep {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-top: 12px;
+  }
+  .md-keep__line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .md-keep__line svg {
+    color: var(--ok-strong);
+  }
+  .md-keep__acts {
+    display: flex;
+    gap: 4px;
+  }
+  .md-keep__btn {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .md-keep__btn:hover {
+    color: var(--ink);
+  }
+  .md-keep__btn:disabled {
+    opacity: 0.45;
+    cursor: wait;
+  }
+  .md-keep .hint {
+    flex-basis: 100%;
+  }
   /* ---------- 훈독 나눔 (마침 화면) ---------- */
   .md-nanum {
     margin-top: 28px;

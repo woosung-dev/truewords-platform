@@ -1,4 +1,4 @@
-"""네 단계 훈독 기록 계약 (API-HD-094·095·096).
+"""네 단계 훈독 기록 계약 (API-HD-094·095·096) · 남긴 훈독 카드 (API-HD-107~111).
 
 `MeditationProgress` 는 웹 `features/hoondok/meditate/progress.ts` 의 Progress v2 와 같은 모양이다.
 웹 parseProgress 와 같은 규칙으로 단계(1~4)는 중복을 지우고 정렬하며, 밑줄은 중복을 지운다(순서 유지).
@@ -23,6 +23,7 @@ Choice = Annotated[int, Field(ge=0, le=OWN_CHOICE, strict=True)]
 RecordSource = Literal["user", "guest"]
 # 지난 기록에 실제 있는 것 — 밑줄 그음 · 한 줄 적음 · 실천 고름(적음) · 기도함
 RecordKind = Literal["underline", "note", "practice", "prayer"]
+CARD_SENTENCE_MAX = 2000  # 밑줄 한 덩이(단락 하나) 넉넉히 — 서버가 본문과 대조하므로 길이는 남용 방지용
 HISTORY_LIMIT = 30
 HISTORY_LIMIT_MAX = 60
 
@@ -136,3 +137,35 @@ class MeditationDay(BaseModel):
     practice: str | None  # 적용에서 고르거나 적은 실천
     prayed: bool
     reread_href: str | None  # 그날 말씀을 다시 읽는 웹 경로(접두 없음)
+
+
+# --- 남긴 훈독 카드 (API-HD-107~111) -------------------------------------------
+
+
+class MeditationCardInput(BaseModel):
+    """API-HD-107 본문. 문장은 그날 본문에 있어야 한다(밑줄 글귀 또는 대표 문장) — 서버가 대조하고 서버 쪽 글을 저장한다."""
+
+    content_id: uuid.UUID
+    sentence: str = Field(min_length=1, max_length=CARD_SENTENCE_MAX)
+    include_vow: StrictBool = False  # 오늘의 다짐(적용 단계에서 고르거나 적은 실천)을 카드에 넣을지
+
+
+class MeditationCard(BaseModel):
+    """남긴 훈독 카드 한 장. 본인만 본다. 개수·합계는 주지 않는다."""
+
+    record_id: uuid.UUID  # 이 카드의 식별자 — 네 단계 훈독 기록(ENT-HD-029) id
+    open_date: date  # 훈독 날짜
+    sentence: str
+    include_vow: bool
+    vow: str | None  # include_vow 이고 그날 실천이 있으면 그 글. 저장하지 않고 기록에서 만든다
+    source_label: str  # 책 이름·위치(location_label)
+    work_title: str  # 책 이름(표지 색)
+    kept_at: datetime  # 처음 남긴 시각
+    shared_at: datetime | None  # 처음 건넨 시각. null = 아직 건네지 않음
+    collection_ids: list[uuid.UUID]  # 담긴 나만의 모음(담은 순)
+
+
+class MeditationCardList(BaseModel):
+    """API-HD-108 남긴 시각 최근 순."""
+
+    items: list[MeditationCard]

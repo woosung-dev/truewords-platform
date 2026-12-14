@@ -45,6 +45,7 @@ export default defineConfig({
         "hoondok-jeongseong.spec.ts",
         "hoondok-jeongseong-closings.spec.ts",
         "hoondok-collections.spec.ts",
+        "hoondok-my-cards.spec.ts",
         "hoondok-ask.spec.ts",
         "hoondok-preview.spec.ts",
         "hoondok-library.spec.ts",

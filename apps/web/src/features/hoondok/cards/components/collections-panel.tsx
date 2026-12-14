@@ -21,7 +21,10 @@ function Covers({ collection }: { collection: CollectionSummary }) {
   return (
     <span className="bkc-covers" aria-hidden="true">
       {collection.covers.map((cover) => (
-        <span key={cover.card_id} className={`bkc-covers__b pc--book-${bookColorIndex(cover.work_title)}`} />
+        <span
+          key={`${cover.kind}-${cover.card_id}`}
+          className={`bkc-covers__b pc--book-${bookColorIndex(cover.work_title)}`}
+        />
       ))}
     </span>
   );

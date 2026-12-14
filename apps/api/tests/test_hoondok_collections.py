@@ -15,8 +15,13 @@ from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardService
 from app.modules.hoondok.collections.collections_repository import CardCollectionRepository
 from app.modules.hoondok.collections.collections_service import CardCollectionService
+from app.modules.hoondok.ai_daily_models import AiDailyContent
 from app.modules.hoondok.dependencies import get_card_collection_service, get_card_service
+from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
+from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
+from app.modules.hoondok.meditate_record_models import MeditationRecordRow
 from app.modules.hoondok.models import CardCollection, CardCollectionItem, CardReceipt, ContentRight, WordCard
+from app.modules.hoondok.practice.repository import MissionLogRepository
 from app.modules.identity.dependencies import get_optional_user
 from app.modules.identity.models import User
 
@@ -79,7 +84,7 @@ async def ctx():
     engine = create_async_engine(
         "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
-    tables = [User, WordCard, CardReceipt, ContentRight, CardCollection, CardCollectionItem]
+    tables = [User, WordCard, CardReceipt, ContentRight, AiDailyContent, MeditationRecordRow, CardCollection, CardCollectionItem]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
@@ -89,7 +94,7 @@ async def ctx():
     cards = CardService(CardRepository(session), lambda: TODAY)
     app.dependency_overrides[get_card_service] = lambda: cards
     app.dependency_overrides[get_card_collection_service] = lambda: CardCollectionService(
-        CardCollectionRepository(session), cards
+        CardCollectionRepository(session), cards, _meditations(session)
     )
     app.dependency_overrides[get_optional_user] = lambda: c.viewer
     try:
@@ -99,6 +104,10 @@ async def ctx():
             app.dependency_overrides.pop(p, None)
         await session.close()
         await engine.dispose()
+
+
+def _meditations(session: AsyncSession) -> MeditationRecordService:
+    return MeditationRecordService(MeditationRecordRepository(session), MissionLogRepository(session))
 
 
 async def _count(session: AsyncSession, model, user: User) -> int:
@@ -167,7 +176,9 @@ async def test_ensure_default_rereads_when_concurrent_request_created_it(ctx: Ct
                 return None
             return await super().get_default(user_id)
 
-    service = CardCollectionService(_Racing(ctx.session), CardService(CardRepository(ctx.session), lambda: TODAY))
+    service = CardCollectionService(
+        _Racing(ctx.session), CardService(CardRepository(ctx.session), lambda: TODAY), _meditations(ctx.session)
+    )
     got = await service.ensure_default(me_id)
     assert got.id == winner.id
     count = select(func.count()).select_from(CardCollection).where(col(CardCollection.user_id) == me_id)
@@ -304,7 +315,11 @@ async def test_detail_orders_recent_first_and_hides_retired_cards(ctx: Ctx):
     assert body["card_count"] == 2 and body["items"][0]["received_on"] == TODAY.isoformat()
     summary = ctx.as_(me).get(URL).json()["items"][0]
     assert summary["card_count"] == 2
-    assert summary["covers"] == [{"card_id": str(b), "work_title": "평화경"}, {"card_id": str(a), "work_title": "천성경"}]
+    assert summary["covers"] == [
+        {"card_id": str(b), "work_title": "평화경", "kind": "bookmark"},
+        {"card_id": str(a), "work_title": "천성경", "kind": "bookmark"},
+    ]
+    assert body["meditation_items"] == [] and body["items"][0]["kind"] == "bookmark"
 
 
 @pytest.mark.asyncio
@@ -333,7 +348,7 @@ async def test_account_deletion_empties_both_tables():
     def _fk_on(dbapi_conn, _record) -> None:  # pyright: ignore[reportUnusedFunction]
         dbapi_conn.execute("PRAGMA foreign_keys=ON")
 
-    tables = [User, WordCard, CardCollection, CardCollectionItem]
+    tables = [User, WordCard, AiDailyContent, MeditationRecordRow, CardCollection, CardCollectionItem]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)

@@ -1,12 +1,30 @@
 """나만의 모음 Repository (ENT-HD-031·032). AsyncSession 은 여기만 보유한다."""
 
 import uuid
+from typing import Literal
 
-from sqlalchemy import delete
+from sqlalchemy import ColumnElement, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
 from app.modules.hoondok.models import CardCollection, CardCollectionItem, CardReceipt
+
+
+# 담을 대상 — ("bookmark", 책갈피 id) 또는 ("meditation", 네 단계 훈독 기록 id)
+ItemTarget = tuple[Literal["bookmark", "meditation"], uuid.UUID]
+
+
+def _is(target: ItemTarget) -> ColumnElement[bool]:
+    kind, target_id = target
+    column = CardCollectionItem.card_id if kind == "bookmark" else CardCollectionItem.meditation_record_id
+    return col(column) == target_id
+
+
+def new_item(collection_id: uuid.UUID, user_id: uuid.UUID, target: ItemTarget) -> CardCollectionItem:
+    kind, target_id = target
+    if kind == "bookmark":
+        return CardCollectionItem(collection_id=collection_id, user_id=user_id, card_id=target_id)
+    return CardCollectionItem(collection_id=collection_id, user_id=user_id, meditation_record_id=target_id)
 
 
 class CardCollectionRepository:
@@ -64,13 +82,11 @@ class CardCollectionRepository:
         await self.session.execute(delete(CardCollection).where(col(CardCollection.id) == collection.id))
         await self.session.commit()
 
-    # --- 담은 책갈피 (ENT-HD-032) ---------------------------------------------
+    # --- 담은 카드 (ENT-HD-032) — 책갈피(card_id) 또는 남긴 훈독 카드(meditation_record_id) -------------
 
     async def items_for_user(self, user_id: uuid.UUID, collection_id: uuid.UUID | None = None) -> list[CardCollectionItem]:
-        """책갈피 항목(card_id 있음)만, 최근 담은 것 먼저. 카드 공개 여부는 서비스가 거른다."""
-        q = select(CardCollectionItem).where(
-            CardCollectionItem.user_id == user_id, col(CardCollectionItem.card_id).is_not(None)
-        )
+        """두 종류 항목 모두, 최근 담은 것 먼저. 카드 공개 여부는 서비스가 거른다."""
+        q = select(CardCollectionItem).where(CardCollectionItem.user_id == user_id)
         if collection_id is not None:
             q = q.where(CardCollectionItem.collection_id == collection_id)
         q = q.order_by(col(CardCollectionItem.created_at).desc(), col(CardCollectionItem.id).desc())
@@ -81,23 +97,21 @@ class CardCollectionRepository:
         q = select(CardReceipt.id).where(CardReceipt.user_id == user_id, CardReceipt.card_id == card_id)
         return (await self.session.execute(q)).first() is not None
 
-    async def collection_ids_for_card(self, user_id: uuid.UUID, card_id: uuid.UUID) -> set[uuid.UUID]:
-        q = select(CardCollectionItem.collection_id).where(
-            CardCollectionItem.user_id == user_id, CardCollectionItem.card_id == card_id
-        )
+    async def collection_ids_for(self, user_id: uuid.UUID, target: ItemTarget) -> set[uuid.UUID]:
+        q = select(CardCollectionItem.collection_id).where(CardCollectionItem.user_id == user_id, _is(target))
         return set((await self.session.execute(q)).scalars().all())
 
     def add_item(self, item: CardCollectionItem) -> None:
         self.session.add(item)
 
-    async def remove_items(self, user_id: uuid.UUID, card_id: uuid.UUID, collection_ids: set[uuid.UUID]) -> None:
+    async def remove_items(self, user_id: uuid.UUID, target: ItemTarget, collection_ids: set[uuid.UUID]) -> None:
         """커밋하지 않는다."""
         if not collection_ids:
             return
         await self.session.execute(
             delete(CardCollectionItem).where(
                 col(CardCollectionItem.user_id) == user_id,
-                col(CardCollectionItem.card_id) == card_id,
+                _is(target),
                 col(CardCollectionItem.collection_id).in_(collection_ids),
             )
         )

@@ -705,12 +705,25 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     collection_ids: n === 1 ? ["c1"] : [],
   }));
   const sharedItem = { card: card(2), received_on: TODAY, shared_at: `${MONTH}-03T01:00:00Z`, collection_ids: [] };
+  const meditationCard = {
+    record_id: "rec-1",
+    open_date: TODAY,
+    sentence: "오늘 고른 말씀 한 문장",
+    source_label: "천성경 1권",
+    work_title: "천성경",
+    include_vow: true,
+    vow: "먼저 웃어 주기",
+    kept_at: `${MONTH}-02T01:00:00Z`,
+    shared_at: null,
+    collection_ids: [],
+  };
 
   beforeEach(() => {
     vi.doMock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/bookmarks" }));
     fetchMock.mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/hoondok/auth/me")) return json({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
+      if (url.includes("/meditate/record/cards")) return json({ items: [meditationCard] });
       if (url.includes("filter=shared"))
         return json({ items: [sharedItem], shelves: [{ work_title: "천성경", count: 1 }] });
       if (url.includes("/hoondok/me/cards"))
@@ -820,7 +833,7 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     writeCardLook(sharedItem.card.id, { format: "story", bg: "lake", src: "book" });
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="shared" />));
-    expect(await screen.findByRole("tab", { name: /내 카드\s*1/ })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: /내 카드\s*2/ })).toHaveAttribute("aria-selected", "true");
     fireEvent.click(await screen.findByRole("button", { name: /3일에 건넨 카드, 그대로 다시 건네기/ }));
     const sheet = screen.getByRole("dialog", { name: "사진 카드로 건네기" });
     expect(within(sheet).getByRole("img", { name: /건넬 사진 카드/ })).toHaveAttribute(
@@ -829,10 +842,27 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     );
   });
 
+  it("내 카드: 훈독 카드와 건넨 책갈피를 최근 순으로 섞고, 훈독 카드는 다짐과 함께 시트로 연다", async () => {
+    const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
+    render(wrap(<BookmarksScreen initialFilter="shared" />));
+    const meditation = await screen.findByRole("button", { name: /훈독 카드, 아직 건네지 않음/ });
+    const bookmark = screen.getByRole("button", { name: /3일에 건넨 카드, 그대로 다시 건네기/ });
+    // 건넨 책갈피(3일)가 남긴 훈독 카드(2일)보다 앞에 온다
+    expect(bookmark.compareDocumentPosition(meditation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /아직 안 건넨 카드\s*1/ }));
+    expect(screen.queryByRole("button", { name: /그대로 다시 건네기/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /훈독 카드, 아직 건네지 않음/ }));
+    const sheet = screen.getByRole("dialog", { name: "훈독 카드" });
+    expect(within(sheet).getByText(/먼저 웃어 주기/)).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: /건네기/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: /모음에 담기/ })).toBeInTheDocument();
+  });
+
   it("목록을 못 불러오면 다시 시도, 건넨 카드가 없으면 빈 갤러리 안내", async () => {
     fetchMock.mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/hoondok/auth/me")) return json({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
+      if (url.includes("/meditate/record/cards")) return json({ items: [] });
       if (url.includes("filter=shared")) return json({ items: [], shelves: [] });
       return json({ detail: "down" }, 503);
     });
@@ -841,7 +871,7 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     // useMyCards 는 한 번 다시 시도한 뒤 실패를 보인다
     expect(await screen.findByText("책갈피를 불러오지 못했어요", {}, { timeout: 4000 })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /내 카드/ }));
-    expect(await screen.findByText("아직 건넨 카드가 없어요")).toBeInTheDocument();
+    expect(await screen.findByText("아직 남은 카드가 없어요")).toBeInTheDocument();
   });
 });
 

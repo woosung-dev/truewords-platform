@@ -76,3 +76,7 @@ export const COLLECTIONS_KEY = ["hoondok", "collections"] as const;
 export const collectionsKey = (userId: string | null) => [...COLLECTIONS_KEY, "list", userId] as const;
 export const collectionKey = (userId: string | null, collectionId: string) =>
   [...COLLECTIONS_KEY, "one", userId, collectionId] as const;
+
+/** 훈독을 마치고 남긴 카드 목록 (API-HD-108). 남기기·빼기·건네기·모음 담기 뒤 접두로 다시 읽는다. */
+export const MEDITATION_CARDS_KEY = ["hoondok", "meditation-cards"] as const;
+export const meditationCardsKey = (userId: string | null) => [...MEDITATION_CARDS_KEY, userId] as const;

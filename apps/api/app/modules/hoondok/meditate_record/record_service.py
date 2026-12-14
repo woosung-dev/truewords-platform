@@ -8,6 +8,10 @@
 - 지난 기록(API-HD-095·096)은 마친 기록(finished_at 있음)만 보인다. 같은 날 기록이 둘이면(편성이 바뀐 날) 마친 시각이 늦은 1건이다.
   고른 답·적은 글·실천은 웹 마침 화면처럼 그 단계를 마쳤을(completed) 때만 보이고, 원문(대표 문장·밑줄·다시 읽기)은
   오늘 훈독과 같은 권리 기준(천성경 허용 + 전문 공개)을 넘을 때만 보인다.
+- 남긴 훈독 카드(API-HD-107~111)는 기록 한 건에 한 장이다. 오늘 마친 기록에만 남기고, 문장은 그날 본문의 밑줄 글귀나
+  원문 인용 검사를 넘은 대표 문장 중 하나여야 한다(클라이언트 문장을 그대로 믿지 않고 서버 쪽 글을 저장한다).
+  다짐은 저장하지 않고 기록의 실천에서 만든다. 글이 지워졌거나 원문 권리가 빠진 카드는 목록·모음에서 뺀다.
+  카드 문장·다짐은 로그·오류 메시지에 싣지 않는다.
 """
 
 import uuid
@@ -18,13 +22,16 @@ from urllib.parse import quote
 from sqlalchemy.exc import IntegrityError
 
 from app.core.common.clock import today_kst, utcnow
-from app.core.errors import ConflictError, NotFoundError
+from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.modules.hoondok.ai_daily_models import AiDailyContent
 from app.modules.hoondok.content_admin.ai_daily_text import chapter_range
 from app.modules.hoondok.content_admin.summary_service import toc_entry
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
 from app.modules.hoondok.meditate_record.record_schemas import (
     OWN_CHOICE,
+    MeditationCard,
+    MeditationCardInput,
+    MeditationCardList,
     MeditationDay,
     MeditationHistory,
     MeditationHistoryItem,
@@ -43,6 +50,10 @@ from app.modules.identity.models import User
 
 NOT_TODAY = "오늘 훈독만 저장할 수 있어요"
 NO_RECORD = "마친 훈독 기록이 없어요"
+NOT_FINISHED = "마친 훈독에만 카드를 남길 수 있어요"
+NOT_IN_TEXT = "그날 말씀에 있는 문장만 카드에 남길 수 있어요"
+NO_VOW = "카드에 넣을 다짐이 없어요"
+NO_CARD = "남긴 카드가 없어요"
 MISSION_KIND = "meditate"
 
 
@@ -80,6 +91,22 @@ def _picked(progress: MeditationProgress, content: AiDailyContent | None, kind: 
     if isinstance(options, list) and choice < len(options) and isinstance(options[choice], str):
         return options[choice], None
     return None, None
+
+
+def _card_sentences(row: MeditationRecordRow, content: AiDailyContent) -> list[str]:
+    """카드에 넣을 수 있는 문장 — 그은 밑줄 글귀 + 원문 인용 검사를 넘은 대표 문장(웹 마침 화면의 후보와 같은 출처)."""
+    progress = MeditationProgress.model_validate(row.progress)
+    found = marked_texts(content.source_paragraphs, progress.marks)
+    key = (content.draft or {}).get("key_sentence")
+    if content.quote_ok and isinstance(key, str) and key.strip():
+        found.append(key.strip())
+    return found
+
+
+def _vow(row: MeditationRecordRow, content: AiDailyContent) -> str | None:
+    """오늘의 다짐 = 적용 단계에서 고르거나 적은 실천(웹 마침 화면 act 와 같다)."""
+    option, own = _picked(MeditationProgress.model_validate(row.progress), content, "act")
+    return option or own
 
 
 class _Day:
@@ -209,3 +236,107 @@ class MeditationRecordService:
             prayed=view.prayed,
             reread_href=await self._reread_href(content) if content else None,
         )
+
+    # --- 남긴 훈독 카드 (API-HD-107~111) ------------------------------------------
+
+    async def _readable_titled(self, ids: set[uuid.UUID]) -> dict[uuid.UUID, tuple[AiDailyContent, str]]:
+        """_readable 과 같은 기준 + 책 이름(content_rights.work_title)."""
+        contents = await self.repo.contents(ids)
+        titles: dict[str, str | None] = {}
+        for volume in {c.volume for c in contents.values()}:
+            right = await self.repo.right_for(volume)
+            ok = right is not None and right.status == "allowed" and right.scope_full_text
+            titles[volume] = right.work_title if ok and right is not None else None
+        out: dict[uuid.UUID, tuple[AiDailyContent, str]] = {}
+        for cid, content in contents.items():
+            title = titles[content.volume]
+            if title is not None and content.draft:
+                out[cid] = (content, title)
+        return out
+
+    async def keep_card(self, user: User, data: MeditationCardInput) -> MeditationCard:
+        """API-HD-107 오늘 마친 기록에 카드를 남기거나 고친다(멱등). 남긴 시각·건넨 시각은 처음 값을 유지한다."""
+        user_id = user.id
+        today = self.today_fn()
+        if await self.repo.scheduled_content(today) != data.content_id:
+            raise ConflictError(NOT_TODAY)
+        row = await self.repo.get_mine(user_id, today, data.content_id, for_update=True)
+        if row is None or row.finished_at is None:
+            raise ConflictError(NOT_FINISHED)
+        readable = (await self._readable_titled({row.content_id})).get(row.content_id)
+        wanted = data.sentence.strip()
+        sentence = next((s for s in _card_sentences(row, readable[0]) if s == wanted), None) if readable else None
+        if readable is None or sentence is None:
+            raise InvalidError(NOT_IN_TEXT)
+        if data.include_vow and _vow(row, readable[0]) is None:
+            raise InvalidError(NO_VOW)
+        # 하루 한 장 — 그날 편성이 바뀌어 기록이 둘이면 다른 기록의 카드는 내린다(같은 커밋)
+        for other in await self.repo.kept_cards(user_id, today):
+            if other.id != row.id:
+                await self._clear_card(user_id, other)
+        row.card_sentence = sentence
+        row.card_include_vow = data.include_vow
+        if row.card_kept_at is None:
+            row.card_kept_at = utcnow()
+        self.repo.add(row)
+        await self.repo.commit()
+        return _card(row, *readable, (await self.repo.collection_ids_by_record(user_id)).get(row.id, []))
+
+    async def cards(self, user_id: uuid.UUID) -> MeditationCardList:
+        """API-HD-108 남긴 카드, 남긴 시각 최근 순. 글이 없어졌거나 원문 권리가 빠진 카드는 뺀다."""
+        rows = await self.repo.kept_cards(user_id)
+        readable = await self._readable_titled({row.content_id for row in rows})
+        in_collections = await self.repo.collection_ids_by_record(user_id)
+        return MeditationCardList(
+            items=[
+                _card(row, *readable[row.content_id], in_collections.get(row.id, []))
+                for row in rows
+                if row.content_id in readable
+            ]
+        )
+
+    async def remove_card(self, user_id: uuid.UUID, record_id: uuid.UUID) -> None:
+        """API-HD-109 남기지 않기 — 카드 칼럼을 비우고 담긴 모음 항목도 함께 뺀다(한 커밋). 남긴 카드가 없어도 성공."""
+        row = await self.repo.get_own(user_id, record_id)
+        if row is None:
+            raise NotFoundError(NO_CARD)
+        await self._clear_card(user_id, row)
+        await self.repo.commit()
+
+    async def _clear_card(self, user_id: uuid.UUID, row: MeditationRecordRow) -> None:
+        """카드 칼럼을 비우고 담긴 모음 항목을 뺀다. 커밋하지 않는다."""
+        await self.repo.remove_from_collections(user_id, row.id)
+        row.card_sentence = None
+        row.card_include_vow = False
+        row.card_kept_at = None
+        row.card_shared_at = None
+        self.repo.add(row)
+
+    async def mark_card_shared(self, user_id: uuid.UUID, record_id: uuid.UUID) -> MeditationCard:
+        """API-HD-110 건넴 표시. 처음 건넨 시각을 유지한다(책갈피 API-HD-050 과 같은 규칙)."""
+        card = next((c for c in (await self.cards(user_id)).items if c.record_id == record_id), None)
+        row = await self.repo.get_own(user_id, record_id) if card else None
+        if card is None or row is None:
+            raise NotFoundError(NO_CARD)
+        if row.card_shared_at is None:
+            row.card_shared_at = utcnow()
+            self.repo.add(row)
+            await self.repo.commit()
+        return card.model_copy(update={"shared_at": row.card_shared_at})
+
+
+def _card(row: MeditationRecordRow, content: AiDailyContent, work_title: str, collection_ids: list[uuid.UUID]) -> MeditationCard:
+    sentence, kept_at = row.card_sentence, row.card_kept_at
+    assert sentence is not None and kept_at is not None  # 남긴 카드만 부른다
+    return MeditationCard(
+        record_id=row.id,
+        open_date=row.open_date,
+        sentence=sentence,
+        include_vow=row.card_include_vow,
+        vow=_vow(row, content) if row.card_include_vow else None,
+        source_label=content.location_label,
+        work_title=work_title,
+        kept_at=kept_at,
+        shared_at=row.card_shared_at,
+        collection_ids=collection_ids,
+    )
