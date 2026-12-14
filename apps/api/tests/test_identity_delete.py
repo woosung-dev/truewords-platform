@@ -24,6 +24,7 @@ from app.modules.hoondok.dependencies import (
     get_ask_repository,
     get_card_repository,
     get_public_question_repository,
+    get_jeongseong_closing_repository,
     get_jeongseong_repository,
     get_library_repository,
     get_mission_repository,
@@ -276,11 +277,14 @@ def client():
     app.dependency_overrides[get_meditation_share_repository] = lambda: _FakeCards()  # 훈독 나눔 purger (DEC-PWA-031)
     meditation_records = _FakeCards()  # 네 단계 훈독 기록 purger (API-HD-094). 실제 삭제는 test_hoondok_meditation_record.py
     app.dependency_overrides[get_meditation_record_repository] = lambda: meditation_records
+    jeongseong_closings = _FakeCards()  # 정성 맺기 purger (API-HD-097). 실제 삭제는 test_hoondok_jeongseong_closings.py
+    app.dependency_overrides[get_jeongseong_closing_repository] = lambda: jeongseong_closings
     try:
         c = TestClient(app)
         c.users, c.logs, c.periods = users, logs, periods  # type: ignore[attr-defined]
         c.notifications, c.library, c.identities = notifications, library, identities  # type: ignore[attr-defined]
         c.meditation_records = meditation_records  # type: ignore[attr-defined]
+        c.jeongseong_closings = jeongseong_closings  # type: ignore[attr-defined]
         yield c
     finally:
         for dep in (
@@ -295,6 +299,7 @@ def client():
             get_ask_repository,
             get_meditation_share_repository,
             get_meditation_record_repository,
+            get_jeongseong_closing_repository,
         ):
             app.dependency_overrides.pop(dep, None)
 
@@ -359,6 +364,7 @@ def test_delete_me_removes_mission_logs_and_jeongseong(client: TestClient):
     assert client.notifications.purged == [me_id]  # 알림 설정·푸시 구독도 같은 삭제에 묶인다
     assert client.library.purged == [me_id]  # 이어 읽기·단락 표시도 함께 지운다 (PLAN-HD-007)
     assert client.meditation_records.purged == [me_id]  # 네 단계 훈독 진행도 함께 지운다 (API-HD-094)
+    assert client.jeongseong_closings.purged == [me_id]  # 정성 맺기도 함께 지운다 (API-HD-097)
     stored = client.users.users[me_id]
     assert stored.deleted_at is not None and stored.email == f"deleted:{me_id}"
 

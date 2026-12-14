@@ -152,6 +152,26 @@ class JeongseongReading(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow)
 
 
+class JeongseongClosing(SQLModel, table=True):
+    """ENT-HD-030 정성 맺기. 기간마다 1건이고 다시 맺으면 덮어쓴다.
+
+    note(지금 마음 한 줄)는 본인에게만 돌려주고 로그·관리자 API·감사 기록에 싣지 않는다. 계정 삭제 시 하드 삭제한다.
+    """
+
+    __tablename__ = "jeongseong_closings"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (UniqueConstraint("period_id", name="uq_jeongseong_closings_period"),)
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    period_id: uuid.UUID = Field(foreign_key="jeongseong_periods.id")
+    user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
+    note: str = Field(default="", max_length=40)  # 빈 문자열 허용
+    card_id: uuid.UUID | None = Field(default=None, foreign_key="word_cards.id")  # 고른 책갈피. 받은 장이 없던 기간이면 NULL
+    way: str = Field(max_length=8)  # share | keep
+    closed_on: date  # KST 맺은 날
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
 class ClientErrorEvent(SQLModel, table=True):
     """사용자 입력을 저장하지 않는 고정 오류 코드와 정규화 경로."""
 

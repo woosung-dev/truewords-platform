@@ -1,14 +1,21 @@
 """훈독 API 라우터 — /hoondok/*. today·today/together 는 공개, missions·me 는 hoondok_token(admin_token 은 읽지 않는다)."""
 
-from fastapi import APIRouter, Depends, Query, status
+import uuid
+
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.modules.hoondok.dependencies import (
     get_hoondok_service,
+    get_jeongseong_closing_service,
     get_jeongseong_service,
     get_mission_service,
     get_together_service,
 )
 from app.modules.hoondok.practice.schemas import (
+    JeongseongClosingDetail,
+    JeongseongClosingInput,
+    JeongseongClosingListResponse,
+    JeongseongClosingSaved,
     JeongseongCreate,
     JeongseongCurrentResponse,
     JeongseongPeriodResponse,
@@ -19,7 +26,12 @@ from app.modules.hoondok.practice.schemas import (
     TodayReadingResponse,
     TogetherTodayResponse,
 )
-from app.modules.hoondok.practice.service import HoondokService, JeongseongService, MissionService
+from app.modules.hoondok.practice.service import (
+    HoondokService,
+    JeongseongClosingService,
+    JeongseongService,
+    MissionService,
+)
 from app.modules.hoondok.practice.together_service import TogetherService
 from app.modules.identity.dependencies import get_current_user, verify_csrf
 from app.modules.identity.models import User
@@ -110,3 +122,49 @@ async def abandon_jeongseong(
 ) -> None:
     """API-HD-009 진행 중인 정성 기간을 그만두기(abandoned). 404 없음, 403 CSRF, 401 미인증."""
     await service.abandon(user.id)
+
+
+def _no_store(response: Response) -> None:
+    # 맺기의 한 줄(note)은 본인 기록이라 브라우저·중간 캐시에 남기지 않는다.
+    response.headers["Cache-Control"] = "private, no-store"
+
+
+@router.get("/me/jeongseong/closings", response_model=JeongseongClosingListResponse)
+async def list_jeongseong_closings(
+    response: Response,
+    user: User = Depends(get_current_user),
+    service: JeongseongClosingService = Depends(get_jeongseong_closing_service),
+) -> JeongseongClosingListResponse:
+    """API-HD-098 맺은 정성 전부, 최근 맺은 순. 401 미인증."""
+    _no_store(response)
+    return await service.list(user.id)
+
+
+@router.get("/me/jeongseong/closings/{period_id}", response_model=JeongseongClosingDetail)
+async def get_jeongseong_closing(
+    period_id: uuid.UUID,
+    response: Response,
+    user: User = Depends(get_current_user),
+    service: JeongseongClosingService = Depends(get_jeongseong_closing_service),
+) -> JeongseongClosingDetail:
+    """API-HD-099 맺은 정성 하나 + 고른 책갈피 + 그 기간에 받은 책갈피. 404 없음·남의 기간, 401 미인증."""
+    _no_store(response)
+    return await service.detail(user.id, period_id)
+
+
+@router.put(
+    "/me/jeongseong/closings/{period_id}",
+    response_model=JeongseongClosingSaved,
+    dependencies=[Depends(verify_csrf)],
+)
+async def save_jeongseong_closing(
+    period_id: uuid.UUID,
+    data: JeongseongClosingInput,
+    response: Response,
+    user: User = Depends(get_current_user),
+    service: JeongseongClosingService = Depends(get_jeongseong_closing_service),
+) -> JeongseongClosingSaved:
+    """API-HD-097 정성 맺기 저장(다시 맺으면 덮어쓴다). 404 없음·남의 기간, 409 아직 맺을 수 없음,
+    422 검증(한 줄 40자·받지 않은 책갈피·맺은 날 범위), 403 CSRF, 401 미인증."""
+    _no_store(response)
+    return await service.save(user.id, period_id, data)

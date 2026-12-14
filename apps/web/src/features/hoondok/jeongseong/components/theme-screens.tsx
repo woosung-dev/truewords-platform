@@ -1,8 +1,8 @@
 "use client";
 
-// 방향 C 정성 화면 — 정성 살펴보기(/jeongseong) · 정성 맺기(/jeongseong/close) · 나의 정원의 정성 두 묶음.
+// 방향 C 정성 화면 — 정성 살펴보기(/jeongseong) · 정성 맺기(/jeongseong/close) · 나의 정원의 정성 묶음.
 // 진행은 "N일 중 M일째" 글자로만. 받은 책갈피 수의 합계·읽은 날 수·남은 날은 쓰지 않는다.
-// 맺기에서 고른 장과 지금 마음 한 줄은 이 기기에만 남는다(closings.ts).
+// 맺기에서 고른 장과 지금 마음 한 줄은 계정에 남는다(API-HD-097). 한 줄은 본인만 보고 로그·오류 수집에 싣지 않는다.
 import { AlertCircle, ChevronRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,14 +11,17 @@ import { HoondokButton } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import type { CardReceiptItem } from "../../cards/api";
+import { bookName } from "../../cards/components/book";
 import { useShareFlow } from "../../cards/components/share-sheet";
 import { useMyCards } from "../../cards/use-cards";
 import { useAbandonJeongseong } from "../../use-jeongseong";
 import { useKstDate } from "../../use-kst-date";
-import { addClosing, CLOSING_NOTE_MAX_LENGTH, type ClosingWay, closingCandidates } from "../closings";
+import { CLOSINGS_PATH, closingDetailHref, gardenClosingView } from "../closed";
+import { CLOSING_NOTE_MAX_LENGTH, type ClosingWay, closingCandidates, keepDeviceClosing } from "../closings";
 import { formatMonthDay } from "../format";
 import { dayOfText, formatMonthDayWeekday, themeLabels } from "../theme-state";
-import { useClosings, useThemeJeongseong } from "../use-theme";
+import { useJeongseongClosings, useSaveJeongseongClosing } from "../use-closings";
+import { useThemeJeongseong } from "../use-theme";
 import { CLOSE_HREF, OVERVIEW_HREF, START_SHEET_HREF } from "./theme-home";
 import { ThemeLabels, ThemeVow } from "./theme-parts";
 
@@ -227,6 +230,7 @@ export function JeongseongCloseScreen() {
   const { state } = useThemeJeongseong();
   const mine = useMyCards("received", user?.id ?? null);
   const abandon = useAbandonJeongseong();
+  const save = useSaveJeongseongClosing();
   const share = useShareFlow(user?.id ?? null);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -304,28 +308,41 @@ export function JeongseongCloseScreen() {
   );
   const picked = candidates.find((item) => item.card.id === pickedId) ?? null;
 
+  const isSaving = abandon.isPending || save.isPending;
+
+  // 순서: (일찍 맺기면) 쉬기 → 저장. 쉬기는 404 도 성공이라 저장만 실패해 다시 눌러도 안전하다.
+  // 저장 전에 대상을 붙잡아 둔다 — 쉬기 뒤 서버 상태가 바뀌어도 고른 장·적은 한 줄이 그대로 남아 다시 누를 수 있게.
   async function finish(way: ClosingWay) {
     if (!target) return;
     setMessage("");
-    if (target.isEarly) {
-      try {
+    let isAbandoned = false;
+    try {
+      if (target.isEarly) {
         await abandon.mutateAsync();
-      } catch {
-        setMessage("저장하지 못했어요. 잠시 뒤 다시 시도해 주세요");
-        return;
+        isAbandoned = true;
       }
+      setSource(target);
+      // [가정] 맺은 날(closed_on)은 보내지 않는다 — 서버가 오늘(훈독 날)로 채운다
+      await save.mutateAsync({
+        periodId: target.id,
+        body: { note, card_id: picked?.card.id ?? null, way },
+      });
+    } catch {
+      // 쉬기는 됐는데 저장만 실패 — 이 화면을 떠나도 잃지 않게 기기에 남겨 다음에 목록을 읽을 때 올린다
+      if (isAbandoned)
+        keepDeviceClosing({
+          periodId: target.id,
+          topic: target.topic,
+          durationDays: target.durationDays,
+          startedOn: target.startedOn,
+          closedOn: today,
+          cardId: picked?.card.id ?? null,
+          note,
+          way,
+        });
+      setMessage("저장하지 못했어요. 잠시 뒤 다시 시도해 주세요");
+      return;
     }
-    setSource(target);
-    addClosing({
-      periodId: target.id,
-      topic: target.topic,
-      durationDays: target.durationDays,
-      startedOn: target.startedOn,
-      closedOn: today,
-      cardId: picked?.card.id ?? null,
-      note,
-      way,
-    });
     if (way === "share" && picked) {
       setDoneWay("share");
       share.open(picked.card);
@@ -372,7 +389,9 @@ export function JeongseongCloseScreen() {
                 onClick={() => setPickedId(item.card.id)}
               >
                 <span className="jt-slip__q">{item.card.text}</span>
-                <span className="jt-slip__d">{formatMonthDay(item.received_on)}에 받음</span>
+                <span className="jt-slip__d">
+                  {bookName(item.card)} · {formatMonthDay(item.received_on)}
+                </span>
               </button>
             ))}
           </div>
@@ -395,7 +414,7 @@ export function JeongseongCloseScreen() {
         <div className="js-vow-foot">
           <span className="field__help js-vow-help">
             <Lock size={14} aria-hidden="true" />
-            나만 봐요 · 이 기기에만 남아요
+            나만 봐요 · 내 계정에 남아요
           </span>
           <span className="js-vow-count">
             {note.length}/{CLOSING_NOTE_MAX_LENGTH}
@@ -412,13 +431,13 @@ export function JeongseongCloseScreen() {
       <div className="jt-pair jt-pair--finish">
         <HoondokButton
           variant="line"
-          disabled={!picked || abandon.isPending}
+          disabled={!picked || isSaving}
           onClick={() => void finish("share")}
           aria-describedby={picked ? undefined : `${pickId}-need`}
         >
           한 사람에게 건네기
         </HoondokButton>
-        <HoondokButton variant="line" isLoading={abandon.isPending} onClick={() => void finish("keep")}>
+        <HoondokButton variant="line" isLoading={isSaving} onClick={() => void finish("keep")}>
           나에게 보관
         </HoondokButton>
       </div>
@@ -433,84 +452,84 @@ export function JeongseongCloseScreen() {
 
 // ---------- 나의 정원 ----------
 
-/** 나의 정원의 "지금 하는 정성" · "마친 정성" (예전 정성 진행 카드 자리). 막대·남은 날 없이 글자로만. */
+/**
+ * 나의 정원의 "정성" 묶음 (예전 정성 진행 카드 자리). 막대·남은 날·합계 없이 글자로만.
+ * 지금 하는 정성 한 줄 + 끝났는데 아직 맺지 않은 정성 + 최근에 맺은 정성 한 줄. 맺은 것이 둘 이상이면 머리에 목록 링크.
+ */
 export function ThemeGardenSections() {
+  const { user } = useCurrentUser();
   const { state } = useThemeJeongseong();
-  const closings = useClosings();
+  const closings = useJeongseongClosings(user);
   if (!state) return null;
 
   const ended = state.kind === "none" ? state.ended : null;
+  const { recent, listCount } = gardenClosingView(closings.data ?? []);
   return (
-    <>
-      <div className="sect">
-        <div className="sect__head">
-          <h2 className="sect__title">지금 하는 정성</h2>
-        </div>
-        <div className="card jt-list">
-          {state.kind === "none" ? (
-            <div className="jt-row">
-              <div className="jt-row__bd">
-                <p className="jt-row__t">지금 하는 정성이 없어요</p>
-                <p className="jt-row__s">마음을 정하고 7·21·40일 · 그동안 책갈피가 정한 마음에 맞춰 와요</p>
-              </div>
-              <Link className="btn btn-line btn--sm" href={START_SHEET_HREF} aria-label="정성 시작하기">
-                시작
-              </Link>
-            </div>
-          ) : state.kind === "active" && state.isClosed ? (
-            <div className="jt-row">
-              <div className="jt-row__bd">
-                <p className="jt-row__t">오늘 정성을 맺었어요</p>
-                <p className="jt-row__s">새 정성은 내일부터 시작할 수 있어요</p>
-              </div>
-            </div>
-          ) : (
-            <Link className="jt-row jt-row--link" href={OVERVIEW_HREF}>
-              <span className="jt-row__bd">
-                <span className="jt-row__t">{themeLabels(state.period.topic).join(" · ")}</span>
-                <span className="jt-row__s">
-                  {state.kind === "active"
-                    ? `${dayOfText(state.period.duration_days, state.day)} · ${formatMonthDayWeekday(state.period.started_on)}에 시작`
-                    : `${formatMonthDayWeekday(state.period.started_on)}부터 시작해요`}
-                </span>
-              </span>
-              <ChevronRight size={20} aria-hidden="true" />
-            </Link>
-          )}
-        </div>
+    <div className="sect">
+      <div className="sect__head">
+        <h2 className="sect__title">정성</h2>
+        {listCount !== null && (
+          <Link className="sect__meta jt-head-link" href={CLOSINGS_PATH}>
+            마친 정성 {listCount}개
+          </Link>
+        )}
       </div>
-
-      <div className="sect">
-        <div className="sect__head">
-          <h2 className="sect__title">마친 정성</h2>
-        </div>
-        <div className="card jt-list">
-          {ended && (
-            <Link className="jt-row jt-row--link" href={CLOSE_HREF}>
-              <span className="jt-row__bd">
-                <span className="jt-row__t">{themeLabels(ended.topic).join(" · ")}</span>
-                <span className="jt-row__s">
-                  {ended.duration_days}일 정성 · {formatMonthDay(ended.end_on)}에 마쳤어요 · 맺기
-                </span>
-              </span>
-              <ChevronRight size={20} aria-hidden="true" />
+      <div className="card jt-list">
+        {state.kind === "none" ? (
+          <div className="jt-row">
+            <div className="jt-row__bd">
+              <p className="jt-row__t">지금 하는 정성이 없어요</p>
+              <p className="jt-row__s">마음을 정하고 7·21·40일 · 그동안 책갈피가 정한 마음에 맞춰 와요</p>
+            </div>
+            <Link className="btn btn-line btn--sm" href={START_SHEET_HREF} aria-label="정성 시작하기">
+              시작
             </Link>
-          )}
-          {closings.map((record) => (
-            <Link className="jt-row jt-row--link" href="/bookmarks" key={record.periodId}>
-              <span className="jt-row__bd">
-                <span className="jt-row__t">{themeLabels(record.topic).join(" · ")}</span>
-                <span className="jt-row__s">
-                  {record.durationDays}일 정성 · {formatMonthDay(record.closedOn)}에 맺었어요
-                  {record.note ? ` · “${record.note}”` : ""}
-                </span>
+          </div>
+        ) : state.kind === "active" && state.isClosed ? (
+          <div className="jt-row">
+            <div className="jt-row__bd">
+              <p className="jt-row__t">오늘 정성을 맺었어요</p>
+              <p className="jt-row__s">새 정성은 내일부터 시작할 수 있어요</p>
+            </div>
+          </div>
+        ) : (
+          <Link className="jt-row jt-row--link" href={OVERVIEW_HREF}>
+            <span className="jt-row__bd">
+              <span className="jt-row__t">{state.kind === "active" ? "지금 하는 정성" : "곧 시작할 정성"}</span>
+              <span className="jt-row__s">
+                {themeLabels(state.period.topic).join(" · ")} ·{" "}
+                {state.kind === "active"
+                  ? `${dayOfText(state.period.duration_days, state.day)} · ${formatMonthDayWeekday(state.period.started_on)}에 시작`
+                  : `${formatMonthDayWeekday(state.period.started_on)}부터 시작해요`}
               </span>
-              <ChevronRight size={20} aria-hidden="true" />
-            </Link>
-          ))}
-          {!ended && closings.length === 0 && <p className="jt-list__empty">맺은 정성이 여기에 한 줄씩 남아요.</p>}
-        </div>
+            </span>
+            <ChevronRight size={20} aria-hidden="true" />
+          </Link>
+        )}
+        {ended && (
+          <Link className="jt-row jt-row--link" href={CLOSE_HREF}>
+            <span className="jt-row__bd">
+              <span className="jt-row__t">{themeLabels(ended.topic).join(" · ")}</span>
+              <span className="jt-row__s">
+                {ended.duration_days}일 정성 · {formatMonthDay(ended.end_on)}에 마쳤어요 · 맺기
+              </span>
+            </span>
+            <ChevronRight size={20} aria-hidden="true" />
+          </Link>
+        )}
+        {recent && (
+          <Link className="jt-row jt-row--link" href={closingDetailHref(recent.period_id)}>
+            <span className="jt-row__bd">
+              <span className="jt-row__t">최근에 마친 정성</span>
+              <span className="jt-row__s">
+                {recent.duration_days}일 정성 · {formatMonthDay(recent.closed_on)}에 맺었어요
+              </span>
+              {recent.note && <span className="jt-row__s jt-row__note">“{recent.note}”</span>}
+            </span>
+            <ChevronRight size={20} aria-hidden="true" />
+          </Link>
+        )}
       </div>
-    </>
+    </div>
   );
 }

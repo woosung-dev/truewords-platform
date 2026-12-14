@@ -178,6 +178,93 @@
     color: var(--ink-2);
   }
 
+  /* ---------- 마친 정성 (정원 묶음 머리 링크 · 목록 · 상세) ---------- */
+  .jt-head-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .jt-row__note {
+    overflow-wrap: anywhere;
+  }
+  .jt-row__topic {
+    font-family: var(--font-word);
+    font-weight: 500;
+  }
+  .jt-closed {
+    margin: 0;
+    list-style: none;
+  }
+  .jt-closed > li + li {
+    border-top: 1px solid var(--line);
+  }
+  .jt-year {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .jt-year__t {
+    font-size: var(--fs-md);
+    font-weight: 700;
+  }
+  .jt-year__n {
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .jt-year__ic {
+    margin-left: auto;
+    color: var(--ink-3);
+    transition: transform 0.2s ease;
+  }
+  .jt-year[aria-expanded="true"] .jt-year__ic {
+    transform: rotate(180deg);
+  }
+  .jt-closed-head .jt-sub {
+    margin-top: 4px;
+  }
+  .jt-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .jt-pick__q {
+    margin: 0;
+    font-family: var(--font-word);
+    font-size: var(--fs-md);
+    line-height: 1.7;
+    color: var(--ink);
+  }
+  .jt-pick__s {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .jt-pick__go {
+    align-self: flex-start;
+    min-height: 44px;
+  }
+  .jt-ritem__badge {
+    margin-bottom: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .jt-year__ic {
+      transition: none;
+    }
+  }
+
   /* ---------- 시트 ---------- */
   .jt-sheet__lede {
     font-size: var(--fs-sm);

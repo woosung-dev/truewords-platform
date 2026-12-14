@@ -1,12 +1,12 @@
 import type { CardPublic, CardReceiptItem, JeongseongPeriodResponse } from "@truewords/api-client-ts/types";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  addClosing,
   CLOSINGS_KEY,
   closingCandidates,
   type JeongseongClosingRecord,
   parseClosings,
   readClosingsRaw,
+  writeDeviceClosings,
 } from "@/features/hoondok/jeongseong/closings";
 import { lastVisitDay, shouldOfferReturnDay } from "@/features/hoondok/jeongseong/return-day";
 import {
@@ -204,7 +204,7 @@ describe("맺기 — 이 기간에 받은 책갈피 후보와 기기 기록", ()
     expect(got).toHaveLength(1);
   });
 
-  it("맺은 기록은 기간마다 한 줄이고, 지금 마음 한 줄은 40자로 자르며, 잘못된 줄은 버린다", () => {
+  it("예전 기기 기록을 읽을 때 지금 마음 한 줄은 40자로 자르고 잘못된 줄은 버리며, 다 올리면 키를 지운다", () => {
     const record: JeongseongClosingRecord = {
       periodId: "p-1",
       topic: "가정과 부부 · 감사해요",
@@ -215,13 +215,14 @@ describe("맺기 — 이 기간에 받은 책갈피 후보와 기기 기록", ()
       note: "  조급하던 마음이 조금 풀렸어요  ",
       way: "keep",
     };
-    addClosing(record);
-    addClosing({ ...record, way: "share", note: "가".repeat(60) });
+    writeDeviceClosings([{ ...record, way: "share", note: "가".repeat(60) }]);
     const saved = parseClosings(readClosingsRaw());
     expect(saved).toHaveLength(1);
     expect(saved[0].way).toBe("share");
     expect(saved[0].note).toHaveLength(40);
     expect(CLOSINGS_KEY.startsWith("hoondok:")).toBe(true);
+    writeDeviceClosings([]);
+    expect(window.localStorage.getItem(CLOSINGS_KEY)).toBeNull();
     expect(parseClosings('[{"periodId":1}, "x"]')).toEqual([]);
     expect(parseClosings("not json")).toEqual([]);
   });
@@ -239,17 +240,8 @@ describe("방향 C 정성 상태", () => {
     expect(last.kind === "active" && last.isLastDay).toBe(true);
   });
 
-  it("이 기기에서 맺은 정성은 닫힌 것으로 보고, 끝난 정성도 맺었으면 다시 맺자고 하지 않는다", () => {
-    const closing = {
-      periodId: "p-1",
-      topic: "t",
-      durationDays: 7,
-      startedOn: "2026-12-07",
-      closedOn: DAY,
-      cardId: null,
-      note: "",
-      way: "keep" as const,
-    };
+  it("계정에 맺은 정성은 닫힌 것으로 보고, 끝난 정성도 맺었으면 다시 맺자고 하지 않는다", () => {
+    const closing = { period_id: "p-1" };
     const active = themeJeongseongState({ period: period({}, 0), last_ended: null }, [closing]);
     expect(active.kind === "active" && active.isClosed).toBe(true);
     const ended = {

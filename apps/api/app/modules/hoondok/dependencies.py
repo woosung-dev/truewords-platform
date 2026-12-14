@@ -33,9 +33,15 @@ from app.modules.hoondok.notify.notifications_repository import NotificationRepo
 from app.modules.hoondok.notify.notifications_service import NotificationService
 from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
 from app.modules.hoondok.ask.public_questions_service import PublicQuestionAdminService, PublicQuestionService
-from app.modules.hoondok.practice.repository import DailyReadingRepository, JeongseongRepository, MissionLogRepository
+from app.modules.hoondok.practice.repository import (
+    DailyReadingRepository,
+    JeongseongClosingRepository,
+    JeongseongRepository,
+    MissionLogRepository,
+)
 from app.modules.hoondok.practice.service import (
     HoondokService,
+    JeongseongClosingService,
     JeongseongService,
     MissionService,
 )
@@ -169,6 +175,20 @@ async def get_card_service(repo: CardRepository = Depends(get_card_repository)) 
 
 async def get_card_admin_service(repo: CardRepository = Depends(get_card_repository)) -> CardAdminService:
     return CardAdminService(repo)
+
+
+async def get_jeongseong_closing_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> JeongseongClosingRepository:
+    return JeongseongClosingRepository(session)
+
+
+async def get_jeongseong_closing_service(
+    repo: JeongseongClosingRepository = Depends(get_jeongseong_closing_repository),
+    cards: CardRepository = Depends(get_card_repository),
+    today_fn: Callable[[], date] = Depends(get_today_fn),
+) -> JeongseongClosingService:
+    return JeongseongClosingService(repo, CardService(cards, today_fn), today_fn=today_fn)
 
 
 async def get_notice_repository(session: AsyncSession = Depends(get_async_session)) -> NoticeRepository:

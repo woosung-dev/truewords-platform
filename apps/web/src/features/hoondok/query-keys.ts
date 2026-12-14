@@ -63,3 +63,10 @@ export const MEDITATE_PAST_KEY = ["hoondok", "meditate-past"] as const;
 export const meditatePastListKey = (userId: string | null) => [...MEDITATE_PAST_KEY, "list", userId] as const;
 export const meditatePastDayKey = (userId: string | null, openDate: string) =>
   [...MEDITATE_PAST_KEY, "day", userId, openDate] as const;
+
+/** 맺은 정성 목록·한 건 (API-HD-098·099). 사용자별 값이라 ["hoondok", …] 아래에 두고, 맺으면 접두로 다시 읽는다.
+ *  JEONGSEONG_KEY 와 첫 두 칸이 달라 정성 무효화에 섞이지 않는다. */
+export const JEONGSEONG_CLOSINGS_KEY = ["hoondok", "jeongseong-closings"] as const;
+export const jeongseongClosingsKey = (userId: string | null) => [...JEONGSEONG_CLOSINGS_KEY, "list", userId] as const;
+export const jeongseongClosingKey = (userId: string | null, periodId: string) =>
+  [...JEONGSEONG_CLOSINGS_KEY, "one", userId, periodId] as const;

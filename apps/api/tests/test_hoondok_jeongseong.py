@@ -368,21 +368,21 @@ async def test_resolution_trimmed_blank_is_null_and_returned_to_owner(session: A
 
 
 def test_resolution_only_in_own_jeongseong_schemas():
-    """각오는 본인 정성(API-HD-009) 스키마에만 있다 — 모임·가족·관리자 응답 어디에도 없다."""
+    """각오는 본인 정성(API-HD-009)·본인 맺기 하나(API-HD-099) 스키마에만 있다 — 모임·가족·관리자 응답 어디에도 없다."""
     schema = app.openapi()
     with_resolution = {
         name
         for name, body in schema["components"]["schemas"].items()
         if "resolution" in body.get("properties", {})
     }
-    assert with_resolution == {"JeongseongCreate", "JeongseongPeriodResponse", "JeongseongLastEnded"}
+    assert with_resolution == {"JeongseongCreate", "JeongseongPeriodResponse", "JeongseongLastEnded", "JeongseongClosingDetail"}
     refs = {f"#/components/schemas/{name}" for name in with_resolution | {"JeongseongCurrentResponse"}}
     paths = {
         path
         for path, ops in schema["paths"].items()
         if any(ref in json.dumps(ops) for ref in refs)
     }
-    assert paths == {PATH}
+    assert paths == {PATH, "/hoondok/me/jeongseong/closings/{period_id}"}
 
 
 # --- router (인메모리 fake) -------------------------------------------------------

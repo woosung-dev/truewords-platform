@@ -1,11 +1,15 @@
-// 방향 C 홈·정원이 함께 쓰는 정성 상태 (순수 함수). 서버 정성(API-HD-009)과 이 기기 맺은 기록을 한 가지 모양으로 줄인다.
-import type { JeongseongCurrentResponse, JeongseongLastEnded, JeongseongPeriodResponse } from "../jeongseong-api";
-import type { JeongseongClosingRecord } from "./closings";
+// 방향 C 홈·정원이 함께 쓰는 정성 상태 (순수 함수). 서버 정성(API-HD-009)과 계정에 맺은 기록(API-HD-098)을 한 가지 모양으로 줄인다.
+import type {
+  JeongseongClosingItem,
+  JeongseongCurrentResponse,
+  JeongseongLastEnded,
+  JeongseongPeriodResponse,
+} from "../jeongseong-api";
 import { formatMonthDay, jeongseongDayProgress } from "./format";
 import { type ThemeOption, themeFromTopic } from "./theme";
 
 export type ThemeJeongseongState =
-  /** 정성이 없다. ended = 끝났는데(서버 last_ended) 아직 이 기기에서 맺지 않은 정성 */
+  /** 정성이 없다. ended = 끝났는데(서버 last_ended) 아직 맺지 않은 정성 */
   | { kind: "none"; ended: JeongseongLastEnded | null }
   /** 시작일이 아직 오지 않았다(예전 화면에서 미래 시작일로 만든 정성) */
   | { kind: "upcoming"; period: JeongseongPeriodResponse }
@@ -21,9 +25,9 @@ export type ThemeJeongseongState =
 
 export function themeJeongseongState(
   data: JeongseongCurrentResponse | null | undefined,
-  closings: readonly JeongseongClosingRecord[],
+  closings: readonly Pick<JeongseongClosingItem, "period_id">[],
 ): ThemeJeongseongState {
-  const closedIds = new Set(closings.map((r) => r.periodId));
+  const closedIds = new Set(closings.map((r) => r.period_id));
   const period = data?.period ?? null;
   if (!period) {
     const ended = data?.last_ended ?? null;
