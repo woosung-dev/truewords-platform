@@ -84,6 +84,15 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   { match: "/bookmark", title: "오늘의 책갈피", backHref: "/", tabId: "today", variant: "app" },
   { match: "/c/", title: "오늘의 책갈피", tabId: "today", variant: "app" },
   { match: "/bookmarks", title: "나의 책갈피", backHref: "/garden", tabId: "garden", variant: "app" },
+  // 나만의 모음 하나 보기 — 모음 탭에서 들어온다
+  {
+    match: "/bookmarks/collections/",
+    title: "모음",
+    backHref: "/bookmarks?filter=collections",
+    backToHistory: true,
+    tabId: "garden",
+    variant: "app",
+  },
   { match: "/garden", title: "나의 정원", tabId: "garden", variant: "app" },
   // 지난 훈독 — 네 단계 훈독을 마친 날 목록(정원 "모아 보기")과 하루 보기. 하루 보기는 목록에서 들어오면 그대로 돌아간다
   { match: "/garden/past", title: "지난 훈독", backHref: "/garden", tabId: "garden", variant: "app" },

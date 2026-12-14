@@ -10,11 +10,13 @@ from app.core.common.database import get_async_session
 from app.core.config import settings
 from app.modules.admin.auth import decode_access_token
 from app.modules.hoondok.cards.cards_repository import CardRepository
+from app.modules.hoondok.collections.collections_repository import CardCollectionRepository
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
 from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.dependencies import (
     get_ask_repository,
+    get_card_collection_repository,
     get_card_repository,
     get_jeongseong_closing_repository,
     get_jeongseong_repository,
@@ -92,6 +94,7 @@ async def get_user_data_purgers(
     notifications: NotificationRepository = Depends(get_notification_repository),
     library: LibraryRepository = Depends(get_library_repository),
     cards: CardRepository = Depends(get_card_repository),
+    card_collections: CardCollectionRepository = Depends(get_card_collection_repository),
     public_questions: PublicQuestionRepository = Depends(get_public_question_repository),
     asks: AskRepository = Depends(get_ask_repository),
     shares: MeditationShareRepository = Depends(get_meditation_share_repository),
@@ -106,12 +109,14 @@ async def get_user_data_purgers(
     # asks = AI 질문 대화(채팅 세션·메시지·근거 포함)·하루 횟수 (DEC-PWA-025 2차)
     # shares = 훈독 나눔 (DEC-PWA-031), meditation_records = 네 단계 훈독 진행 (API-HD-094)
     # jeongseong_closings = 정성 맺기 (API-HD-097) — 기간을 참조하므로(FK) jeongseong 보다 먼저 지운다
+    # card_collections = 나만의 모음·담은 항목 (API-HD-100)
     return [
         missions,
         jeongseong_closings,
         jeongseong,
         notifications,         library,
         cards,
+        card_collections,
         public_questions,
         asks,
         shares,

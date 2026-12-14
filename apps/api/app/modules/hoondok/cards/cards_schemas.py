@@ -58,11 +58,17 @@ class CardShelf(BaseModel):
     count: int
 
 
+class MyCardItem(CardReceiptItem):
+    """API-HD-051 목록 한 줄. collection_ids 는 이 책갈피가 담긴 나만의 모음(API-HD-100~) — 없으면 빈 배열."""
+
+    collection_ids: list[uuid.UUID]
+
+
 class MyCardsResponse(BaseModel):
     """API-HD-051. shelves 는 개수 내림차순(동률은 책 이름순), items 는 받은 날 최신순."""
 
     shelves: list[CardShelf]
-    items: list[CardReceiptItem]
+    items: list[MyCardItem]
 
 
 # --- API-HD-052 admin --------------------------------------------------------

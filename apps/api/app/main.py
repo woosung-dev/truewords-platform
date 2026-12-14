@@ -39,6 +39,7 @@ from app.modules.hoondok.content_admin.summary_router import router as summary_r
 from app.modules.hoondok.content_admin.ai_daily_router import router as ai_daily_router, admin_router as ai_daily_admin_router
 from app.modules.hoondok.reading.tts_router import router as hoondok_tts_router
 from app.modules.hoondok.cards.cards_router import router as hoondok_cards_router
+from app.modules.hoondok.collections.collections_router import router as hoondok_collections_router
 from app.modules.hoondok.cards.cards_admin_router import cards_admin_router
 from app.modules.hoondok.notices.notices_router import router as hoondok_notices_router
 from app.modules.hoondok.bgm.bgm_router import admin_router as bgm_admin_router
@@ -163,6 +164,7 @@ app.include_router(summary_router)
 app.include_router(ai_daily_router)
 app.include_router(hoondok_tts_router)  # 훈독 AI 낭독 목소리 /hoondok/tts/* (PLAN-HD-011)
 app.include_router(hoondok_cards_router)  # 오늘의 책갈피 /hoondok/cards·me/cards (PLAN-HD-012)
+app.include_router(hoondok_collections_router)  # 나만의 모음 /hoondok/me/collections·me/cards/{id}/collections (API-HD-100~106)
 app.include_router(hoondok_notices_router)  # 공지 /hoondok/notices (API-HD-078·079)
 app.include_router(hoondok_bgm_router)  # 훈독 배경음 /hoondok/bgm (API-HD-083·084)
 app.include_router(hoondok_share_router)  # 훈독 나눔 /hoondok/meditate/shares·me/meditate/share (API-HD-087·088)

@@ -7,6 +7,7 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { ArrowUpIcon } from "@phosphor-icons/react/dist/ssr/ArrowUp";
 import { BooksIcon } from "@phosphor-icons/react/dist/ssr/Books";
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";
 import Link from "next/link";
@@ -22,6 +23,7 @@ import { prefersReducedMotion } from "../motion";
 import { cardWordsHref } from "../share";
 import { useCardReceipt, useMyCards } from "../use-cards";
 import { bookName } from "./book";
+import { useCollectionAdd } from "./collection-sheet";
 import { PhotoCard } from "./photo-card";
 import { useShareFlow } from "./share-sheet";
 
@@ -214,6 +216,8 @@ export function HomeBookmarkBoard({
   const kickId = useId();
   const { isReceived, isResolved, markReceived, userId } = useCardReceipt(card.id);
   const share = useShareFlow(userId);
+  // 모음에 담기는 로그인한 사람만 — 비로그인은 아래 책장 줄이 로그인 안내를 맡는다
+  const collect = useCollectionAdd(card.id, userId);
   // markReceived 는 기기 기록을 바로 써서 isReceived 가 즉시 바뀐다 — 모션 순서는 판이 따로 쥔다
   const [phase, setPhase] = useState<Phase>("idle");
   const coreRef = useRef<HTMLDivElement>(null);
@@ -465,17 +469,48 @@ export function HomeBookmarkBoard({
                   </span>
                 </Link>
               )}
-              <button
-                className="btn btn-line home-board__go home-board__go--2"
-                type="button"
-                onClick={() => share.open(card)}
-                data-cta=""
-              >
-                한 사람에게 보내기
-                <span className="home-board__nub" aria-hidden="true">
-                  <PaperPlaneTiltIcon size={18} />
-                </span>
-              </button>
+              {!collect.isShown ? (
+                <button
+                  className="btn btn-line home-board__go home-board__go--2"
+                  type="button"
+                  onClick={() => share.open(card)}
+                  data-cta=""
+                >
+                  한 사람에게 보내기
+                  <span className="home-board__nub" aria-hidden="true">
+                    <PaperPlaneTiltIcon size={18} />
+                  </span>
+                </button>
+              ) : (
+                // 로그인: 보내기·모음에 담기를 나란히(D-5). 좁은 판이라 둥근 아이콘 자리를 빼고 글만 둔다
+                <div className="home-board__duo" data-cta="">
+                  <button
+                    className="btn btn-line home-board__go home-board__go--2"
+                    type="button"
+                    onClick={() => share.open(card)}
+                  >
+                    한 사람에게 보내기
+                  </button>
+                  <button
+                    className="btn btn-line home-board__go home-board__go--2"
+                    type="button"
+                    aria-pressed={collect.isSaved}
+                    disabled={!collect.isReady}
+                    onClick={collect.open}
+                  >
+                    {collect.isSaved && <CheckIcon size={18} aria-hidden="true" />}
+                    {collect.isSaved ? "담았어요" : "모음에 담기"}
+                  </button>
+                </div>
+              )}
+              {collect.isSaved && collect.label && (
+                <p className="home-board__saved">
+                  {collect.label}.{" "}
+                  <button type="button" className="home-board__change" onClick={collect.open}>
+                    모음 바꾸기
+                  </button>
+                </p>
+              )}
             </div>
           </>
         )}
@@ -483,6 +518,7 @@ export function HomeBookmarkBoard({
         <ShelfRow isIn={phase !== "idle"} />
       </div>
       {share.view}
+      {collect.view}
     </section>
   );
 }

@@ -349,6 +349,7 @@ async def test_account_deletion_purges_notification_rows():
     """API-HD-011 계정 삭제가 두 테이블을 함께 비운다 — purger 등록 확인(실 리포·실 라우터)."""
     from app.modules.hoondok.dependencies import (
         get_ask_repository,
+        get_card_collection_repository,
         get_card_repository,
         get_public_question_repository,
         get_jeongseong_closing_repository,
@@ -411,6 +412,7 @@ async def test_account_deletion_purges_notification_rows():
     app.dependency_overrides[get_meditation_share_repository] = lambda: _NoopPurger()  # 훈독 나눔 purger (DEC-PWA-031)
     app.dependency_overrides[get_meditation_record_repository] = lambda: _NoopPurger()  # 네 단계 훈독 기록 purger (API-HD-094)
     app.dependency_overrides[get_jeongseong_closing_repository] = lambda: _NoopPurger()  # 정성 맺기 purger (API-HD-097)
+    app.dependency_overrides[get_card_collection_repository] = lambda: _NoopPurger()  # 나만의 모음 purger (API-HD-100)
     try:
         client = TestClient(app)
         client.cookies.set(COOKIE_NAME, IdentityService.issue_token(me))
@@ -428,6 +430,7 @@ async def test_account_deletion_purges_notification_rows():
             get_meditation_share_repository,
             get_meditation_record_repository,
             get_jeongseong_closing_repository,
+            get_card_collection_repository,
         ):
             app.dependency_overrides.pop(provider, None)
 

@@ -87,6 +87,13 @@
 | `API-HD-097` | PUT | `/hoondok/me/jeongseong/closings/{period_id}` | `hoondok_token` + `X-Requested-With` | 정성 맺기 저장 |
 | `API-HD-098` | GET | `/hoondok/me/jeongseong/closings` | `hoondok_token` | 맺은 정성 목록 |
 | `API-HD-099` | GET | `/hoondok/me/jeongseong/closings/{period_id}` | `hoondok_token` | 맺은 정성 하나 |
+| `API-HD-100` | GET | `/hoondok/me/collections` | `hoondok_token` | 나만의 모음 목록 |
+| `API-HD-101` | POST | `/hoondok/me/collections` | `hoondok_token` + `X-Requested-With` | 모음 만들기 |
+| `API-HD-102` | GET | `/hoondok/me/collections/{collection_id}` | `hoondok_token` | 모음 하나 |
+| `API-HD-103` | PATCH | `/hoondok/me/collections/{collection_id}` | `hoondok_token` + `X-Requested-With` | 모음 이름 바꾸기 |
+| `API-HD-104` | DELETE | `/hoondok/me/collections/{collection_id}` | `hoondok_token` + `X-Requested-With` | 모음 지우기 |
+| `API-HD-105` | PUT | `/hoondok/me/cards/{card_id}/collections` | `hoondok_token` + `X-Requested-With` | 책갈피를 담을 모음 정하기 |
+| `API-HD-106` | DELETE | `/hoondok/me/collections/{collection_id}/items/{card_id}` | `hoondok_token` + `X-Requested-With` | 모음에서 한 장 빼기 |
 
 공통 규칙:
 
@@ -419,6 +426,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-14 | API-HD-094 네 단계 훈독 기록 신설. 로그인 사용자의 진행 원본을 서버에 둔다(이전 "meditate 는 마친 사실만 보내고 고른 답·적은 글은 기기에만 둔다"를 바꾼다). 날짜는 서버가 정하고 오늘 편성 글만 받는다. 비로그인 진행은 로그인 직후 `source=guest` 로 한 번 올리고, 오늘 이미 마친 기록이 있으면 덮어쓰지 않는다. 마친 진행은 오늘 `meditate` 완료(API-HD-005 와 같은 행)를 함께 남긴다. 관리자 API 없음. API-HD-093 은 닫힌 PR(#522)이 먼저 쓴 번호라 건너뛴다 | 확정(사용자 요청) |
 | 2026-12-15 | API-HD-095·096 지난 네 단계 훈독 목록·하루 보기 신설(읽기만, 테이블 변경 없음). 마친 기록만 보이고 본인 것만 준다 | 확정(사용자 요청) |
 | 2026-12-15 | API-HD-097~099 정성 맺기 신설(ENT-HD-030). 기기에만 두던 맺기(한 줄·고른 책갈피·건네기/간직하기)를 계정에 둔다. 계약은 추가만 | 확정(사용자 요청) |
+| 2026-12-15 | API-HD-100~106 나만의 모음 신설(ENT-HD-031·032). 받은 책갈피를 이름 붙인 모음에 담는다. 본인만 보고 공유·공개 없음, 개수 합계·순위 없음. API-HD-051 한 줄에 `collection_ids` 추가(계약은 추가만) | 확정(사용자 요청) |
 
 ---
 
@@ -713,7 +721,7 @@ API-HD-045·072 규칙:
 
 - `API-HD-047` 항상 200 `{date, card}` — 그날 고정 카드, 없으면 active 풀 `(created_at, id)` 정렬 후 `date.toordinal() % n`, 풀이 비면 `card: null`. `API-HD-048` active 가 아니면 404.
 - `API-HD-049·050` 멱등 upsert(`received_on` 은 처음 받은 KST 날짜, `shared_at` 은 처음 건넨 시각). 050 은 받지 않은 카드면 받기도 함께 기록한다. 비공개 카드 404.
-- `API-HD-051` `{shelves[{work_title, count}], items[{card, received_on, shared_at}]}` — 책장은 개수 내림차순, 목록은 받은 날 최신순, active 카드만.
+- `API-HD-051` `{shelves[{work_title, count}], items[{card, received_on, shared_at, collection_ids[]}]}` — 책장은 개수 내림차순, 목록은 받은 날 최신순, active 카드만. `collection_ids` 는 그 책갈피가 담긴 나만의 모음(API-HD-100~106) id 이고 없으면 빈 배열이다.
 - `API-HD-054` `{items[CardPublic]}` — active 카드 전부, `(created_at, id)` 순, 쿼리 파라미터 없음. 맞춤 첫 말씀은 웹이 기기 안에서 고른다 — 관심 주제·마음 선택값은 서버로 보내지 않는다.
 - `API-HD-052` 목록(`status`·`page`·`page_size`)·등록(기본 draft)·PATCH(`status`·`pinned_on` 만, 그 밖의 필드는 422 — 본문 불변). 같은 날짜 고정은 409. 변경마다 `log_audit`.
 
@@ -777,6 +785,18 @@ API-HD-045·072 규칙:
   - `ended_on` 은 기간 끝날과 `closed_on` 중 이른 날이다(이른 맺기면 맺은 날).
 - `API-HD-098` `GET /hoondok/me/jeongseong/closings` → `{ items[{ period_id, topic, duration_days, started_on, ended_on, closed_on, note }] }`. 맺은 정성 전부를 `closed_on` 내림차순(같으면 나중에 저장한 것 먼저)으로 준다.
 - `API-HD-099` `GET /hoondok/me/jeongseong/closings/{period_id}` → 098 한 줄 + `{ resolution, way, card, received[] }`. 맺지 않은 기간도 404. `card` 는 고른 책갈피(`CardReceiptItem` — API-HD-051 한 줄과 같은 모양, 권리에 따른 `can_read_full_text` 포함)이고 고르지 않았거나 공개가 내려간 카드면 `null`. `received` 는 `started_on`~`ended_on` 에 받은 책갈피를 받은 날 오름차순으로 준다(같은 카드는 한 번, 공개 중인 카드만).
+
+## API-HD-100~106 나만의 모음 `/hoondok/me/collections` (ENT-HD-031·032)
+
+받은 책갈피(ENT-HD-020)를 사용자가 이름 붙인 모음에 담는다. 모음은 본인만 본다 — 공유·공개 없음. 로그인 필수(없으면 401), 쓰기는 `X-Requested-With`(없으면 403), 응답은 `Cache-Control: private, no-store`. 남의 모음이나 없는 모음은 404 다. 모음 이름은 본인 응답에만 담고 로그·관리자 API 에 싣지 않는다. 담긴 책갈피는 API-HD-051 처럼 공개 중인 카드만 보이고 `card_count` 도 그것만 센다. 모음 전체 합계·순위는 주지 않는다. 탈퇴하면 모음과 항목을 모두 지운다(`UserDataPurger`).
+
+- `API-HD-100` `GET /hoondok/me/collections` → `{ items[{ id, name, is_default, card_count, covers[{ card_id, work_title }] }] }`. 기본 모음("다시 읽고 싶은 말씀")이 없으면 이때 만든다(동시 요청에도 한 개). 기본 모음이 맨 위, 나머지는 최근 만든 것 먼저. `covers` 는 최근 담은 책갈피 최대 3장.
+- `API-HD-101` `POST /hoondok/me/collections` `{ name }` → 201 + 100 한 줄. `name` 은 앞뒤 공백을 지운 뒤 1~20자, 아니면 422. 같은 이름도 허용한다.
+- `API-HD-102` `GET /hoondok/me/collections/{collection_id}` → `{ id, name, is_default, card_count, items[CardReceiptItem] }`. `items` 는 최근 담은 것 먼저(API-HD-099 `card` 와 같은 모양).
+- `API-HD-103` `PATCH /hoondok/me/collections/{collection_id}` `{ name }` → 100 한 줄. 기본 모음도 이름을 바꿀 수 있다. 이름 규칙은 101 과 같다.
+- `API-HD-104` `DELETE /hoondok/me/collections/{collection_id}` → 204. 담긴 항목도 함께 지우고 책갈피는 남는다. 기본 모음은 409.
+- `API-HD-105` `PUT /hoondok/me/cards/{card_id}/collections` `{ collection_ids[] }` → `{ card_id, collection_ids[] }`. 이 책갈피가 속할 모음을 한 번에 정한다 — 빠진 모음에서는 빼고 이미 담긴 항목은 그대로 둔다(멱등, 중복 id 는 한 번). 받지 않은 책갈피면 422, 남의·없는 모음이 하나라도 있으면 404(422 를 먼저 본다). 기본 모음이 없으면 만든다.
+- `API-HD-106` `DELETE /hoondok/me/collections/{collection_id}/items/{card_id}` → 204. 담겨 있지 않아도 204, 남의·없는 모음은 404.
 
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
 
