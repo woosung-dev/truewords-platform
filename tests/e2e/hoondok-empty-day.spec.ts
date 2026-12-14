@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, test, waitPastKstDayStart } from "./hoondok-test";
+import { expect, hoondokDayIso, test, waitPastKstDayStart } from "./hoondok-test";
 
 // 편성 없는 날(C3 안 A). 시드는 KST 오늘부터 20일분이라 오늘 편성 행을 DB fixture 로 60일 뒤로 옮겨
 // 진짜 빈 날(행 없음)을 만들고, 끝나면 반드시 되돌린다. 관리자 편성 API 는 제거했다(격리 truewords_e2e 에서만 돈다).
@@ -33,14 +33,8 @@ async def main():
 asyncio.run(main())
 `;
 
-function kstToday(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
+// 서버의 오늘은 KST 05시에 바뀐다 — 달력 날짜로 고르면 0~5시에 내일 편성을 옮기게 된다
+const kstToday = () => hoondokDayIso();
 
 function addDaysIso(iso: string, n: number): string {
   const [y, m, d] = iso.split("-").map(Number);

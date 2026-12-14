@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, signInWithGoogle, test } from "./hoondok-test";
+import { expect, hoondokDayIso, signInWithGoogle, test } from "./hoondok-test";
 
 // 훈독 정성 기간 (PLAN-HD-002 W1-J · SCR-PWA-004 시트 + SCR-PWA-002 홈 카드).
 // 시드 사용자는 이미 정성이 있을 수 있어(409) 매 실행 새 계정을 만든다.
@@ -35,12 +35,8 @@ async function horizontalOverflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
 
-/** KST 오늘 + days → `YYYY-MM-DD` (서버 today_kst 와 같은 기준) */
-function kstIso(days = 0) {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
-  const [year, month, day] = today.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
-}
+/** 훈독 날짜 오늘 + days → `YYYY-MM-DD` (서버 today_kst 와 같은 기준 — KST 05시에 바뀐다) */
+const kstIso = hoondokDayIso;
 
 /** `2026-09-05` → `9월 5일` */
 function monthDay(iso: string) {
