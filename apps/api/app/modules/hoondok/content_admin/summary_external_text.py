@@ -61,12 +61,16 @@ FIELDS = """[각 키 설명]
   등장인물, 화면 비율(16:9 가로), 위 [그림 2장 원칙]의 금지 사항을 모두 담은 한국어 지시문입니다."""
 
 
-def unit_block(index: int, slug: str, label: str, paragraph_label: str, count: int, source: str) -> str:
+def unit_block(
+    index: int, slug: str, label: str, paragraph_label: str, count: int, source: str, missing: tuple[int, ...] = ()
+) -> str:
+    # 원문 조판에서 빠진 번호는 근거로 쓰지 않게 알린다
+    gap = f" · 없는 번호: {', '.join(map(str, missing))}(원문에 없음, 근거로 쓰지 마세요)" if missing else ""
     return (
         f"### 단위 {index}\n"
         f"- slug: {slug}\n"
         f"- 위치: {label}\n"
-        f"- 근거 번호 이름: {paragraph_label} (1–{count})\n\n"
+        f"- 근거 번호 이름: {paragraph_label} (1–{count}){gap}\n\n"
         f"[원문]\n{source}"
     )
 
@@ -94,11 +98,11 @@ def skeleton(slug: str, paragraph_label: str) -> dict:
     }
 
 
-def external_prompt(units: list[tuple[str, str, str, int, str]]) -> str:
-    """units: (slug, 위치, 근거 번호 이름, 번호 수, 원문). 1개면 JSON 객체, 여러 개면 순서대로 JSON 배열로 답하게 한다."""
+def external_prompt(units: list[tuple]) -> str:
+    """units: (slug, 위치, 근거 번호 이름, 번호 수, 원문[, 없는 번호 튜플]). 1개면 JSON 객체, 여러 개면 순서대로 JSON 배열로 답하게 한다."""
     count = len(units)
     blocks = "\n\n".join(unit_block(i, *unit) for i, unit in enumerate(units, 1))
-    shapes = [skeleton(slug, label) for slug, _, label, _, _ in units]
+    shapes = [skeleton(unit[0], unit[2]) for unit in units]
     if count == 1:
         answer = "JSON 객체 하나만 답하세요."
         example = shapes[0]
@@ -284,7 +288,7 @@ def _norm(text: str) -> str:
 
 
 def check_summary(
-    value, strict: bool, count: int, paragraph_label: str, source: str
+    value, strict: bool, count: int, paragraph_label: str, source: str, missing: tuple[int, ...] = ()
 ) -> tuple[ExternalSummary | None, list[str], list[str]]:
     """(검사 통과한 결과, 오류, 알림). 오류가 하나라도 있으면 결과는 None 이다.
 
@@ -305,6 +309,12 @@ def check_summary(
         if item.to < item.from_ or item.to > count:
             errors.append(
                 f"evidence.{index} 근거 번호 {item.from_}–{item.to} 가 이 단위의 {paragraph_label} 1–{count} 밖이에요"
+            )
+        elif item.from_ in missing or item.to in missing:
+            # 범위 끝이 원문에 없는 번호면 오류(근거 원문을 짚을 수 없다). 범위 안에 끼어 있으면 괜찮다.
+            errors.append(
+                f"evidence.{index} 근거 번호 {item.from_}–{item.to} 의 끝이 원문에 없는 {paragraph_label} 번호예요"
+                f"(없는 번호: {', '.join(map(str, missing))})"
             )
     plain, paragraphs = body_plain(summary.body)
     if len(plain) < 300:

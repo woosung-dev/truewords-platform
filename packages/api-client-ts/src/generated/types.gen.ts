@@ -6073,6 +6073,10 @@ export type SummaryExternalUnit = {
      */
     location_label: string;
     /**
+     * Missing Numbers
+     */
+    missing_numbers?: Array<number>;
+    /**
      * Paragraph Count
      */
     paragraph_count: number;

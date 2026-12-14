@@ -24,6 +24,7 @@ from app.modules.hoondok.content_admin.summary_router import external_service, s
 from app.modules.hoondok.content_admin.summary_service import WORKS, SummaryService, toc_index, work_toc
 from app.modules.hoondok.content_admin.summary_unit_text import (
     join_exact,
+    missing_numbers,
     paragraph_count,
     unit_paragraphs,
 )
@@ -97,6 +98,21 @@ def test_chambumo_unit_text_splits_glued_numbers_and_stops_at_next_heading():
     assert paragraph_count(paragraphs) == 5
     assert paragraphs[3].text == "소제목 한 줄"
     assert unit_paragraphs(CHAMBUMO_CHUNKS, "없는 절", True) is None
+
+
+def test_subheading_page_numbers_and_missing_numbers():
+    chunks = ["  1절 가절\nⅠ.피조세계를 창조하신 목적 44\n1920\n1 말씀입니다. (001-001, 1960.01.01)\n3 셋째입니다. (001-002, 1960.01.02)"]
+    paragraphs = unit_paragraphs(chunks, "가절", True)
+    assert paragraphs is not None
+    assert [p.text for p in paragraphs if p.number is None] == ["Ⅰ. 피조세계를 창조하신 목적"]
+    assert missing_numbers(paragraphs) == [2]
+    prompt = external_prompt([("a", "가", "말씀", 3, "1 가", (2,))])
+    assert "없는 번호: 2" in prompt
+    bad = result(evidence=[{"claim": "없는 번호", "from": 2, "to": 2}, *result()["evidence"][:2]])
+    assert any("없는 말씀 번호" in e for e in check_summary(bad, False, 3, "말씀", "", (2,))[1])
+    ok = result()["evidence"]
+    spanning = result(evidence=[{"claim": "걸침", "from": 1, "to": 3}, ok[0], ok[2]])
+    assert check_summary(spanning, False, 3, "말씀", "", (2,))[0] is not None
 
 
 def test_join_exact_ignores_short_accidental_overlap():

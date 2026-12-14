@@ -10082,6 +10082,13 @@
             "title": "Location Label",
             "type": "string"
           },
+          "missing_numbers": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Missing Numbers",
+            "type": "array"
+          },
           "paragraph_count": {
             "title": "Paragraph Count",
             "type": "integer"

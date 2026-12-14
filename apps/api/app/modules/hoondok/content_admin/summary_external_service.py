@@ -42,6 +42,7 @@ from app.modules.hoondok.content_admin.summary_unit_text import (
     DOCX_WORKS,
     UnitParagraph,
     find_unit_section,
+    missing_numbers,
     paragraph_count,
     render,
     unit_chunk_span,
@@ -101,6 +102,10 @@ class UnitSource:
         return paragraph_count(self.paragraphs)
 
     @property
+    def missing(self) -> tuple[int, ...]:
+        return tuple(missing_numbers(self.paragraphs))
+
+    @property
     def text(self) -> str:
         return render(self.paragraphs, self.numbered)
 
@@ -112,6 +117,7 @@ class UnitSource:
             location_label=f"{WORKS[self.work]['title']} {location_label(self.work, self.entry)}",
             paragraph_label=WORKS[self.work]["unit"],
             paragraph_count=self.count,
+            missing_numbers=list(self.missing),
         )
 
 
@@ -264,7 +270,10 @@ class SummaryExternalService:
         sources = [await self.source(slug) for slug in slugs]
         units = [s.unit() for s in sources]
         prompt = external_prompt(
-            [(u.slug, u.location_label, u.paragraph_label, u.paragraph_count, s.text) for u, s in zip(units, sources)]
+            [
+                (u.slug, u.location_label, u.paragraph_label, u.paragraph_count, s.text, s.missing)
+                for u, s in zip(units, sources)
+            ]
         )
         return SummaryExternalPrompt(items=units, prompt=prompt)
 
@@ -303,7 +312,7 @@ class SummaryExternalService:
                 item.existing_status = normalize_status(existing.review_status)
                 item.existing_published = existing.published_revision_id is not None
             summary, errors, warnings = check_summary(
-                value, strict, source.count, item.unit.paragraph_label, source.text
+                value, strict, source.count, item.unit.paragraph_label, source.text, source.missing
             )
             item.errors, item.warnings = errors, warnings
             if summary is not None:

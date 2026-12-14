@@ -78,6 +78,31 @@ def heading_matches(line: str, title: str) -> bool:
     return body.endswith(_key(title))
 
 
+# 소제목 끝 쪽 번호("Ⅰ.피조세계를 창조하신 목적 44")와 로마 숫자 뒤 붙은 글("Ⅰ.만유원력")을 정리한다
+_SUB_TAIL_NUMBER = re.compile(r"\s+\d{1,4}$")
+_ROMAN_GLUED = re.compile(r"^([ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.)(?=\S)")
+
+
+def _subheading_text(line: str) -> str:
+    """소제목 글. 쪽 번호만 있는 줄("1920")은 빈 문자열이다."""
+    if line.isdigit():
+        return ""
+    return _ROMAN_GLUED.sub(r"\1 ", _SUB_TAIL_NUMBER.sub("", line))
+
+
+def _add_subheading(result: list["UnitParagraph"], line: str) -> None:
+    text = _subheading_text(line)
+    last = result[-1] if result else None
+    if text and not (last and last.number is None and last.text == text):
+        result.append(UnitParagraph(None, text))
+
+
+def missing_numbers(paragraphs: list["UnitParagraph"]) -> list[int]:
+    """1부터 마지막 번호 사이에 원문에 없는 말씀 번호(원문 조판에서 빠진 번호)."""
+    present = {p.number for p in paragraphs if p.number is not None}
+    return [n for n in range(1, max(present, default=0) + 1) if n not in present]
+
+
 def _is_subheading(line: str) -> bool:
     return len(line) <= 60 and not line.endswith(_SENTENCE_END)
 
@@ -131,12 +156,10 @@ def _collect(lines: list[str], numbered: bool) -> list[UnitParagraph] | None:
                 if _key(line) not in _key(last.text):
                     result[-1] = UnitParagraph(last.number, f"{last.text} {line}")
             elif _is_subheading(line):
-                if not (last and last.number is None and last.text == line):
-                    result.append(UnitParagraph(None, line))
+                _add_subheading(result, line)
         else:
             if _is_subheading(line):
-                if not (last and last.number is None and last.text == line):
-                    result.append(UnitParagraph(None, line))
+                _add_subheading(result, line)
                 continue
             if last and last.number is not None and _key(line) in _key(last.text):
                 continue

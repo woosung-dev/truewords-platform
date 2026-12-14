@@ -491,6 +491,8 @@ class SummaryExternalUnit(BaseModel):
     # 근거 번호 이름("말씀"·"문단")과 이 단위의 마지막 번호
     paragraph_label: str
     paragraph_count: int
+    # 원문 조판에서 빠진 번호(예: 참부모경 chambumo-09-03-03 의 7). 근거로 쓸 수 없다.
+    missing_numbers: list[int] = Field(default_factory=list)
 
 
 class SummaryExternalPrompt(BaseModel):
