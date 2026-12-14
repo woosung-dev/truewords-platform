@@ -21,6 +21,7 @@ function InlineFigure({ image }: { image: SummaryPublicImage | undefined }) {
       {/* 권리 검사를 거치는 같은 origin 이미지라 이미지 프록시 캐시를 쓰지 않는다. 설명은 alt 에만 둔다. */}
       {/* biome-ignore lint/performance/noImgElement: 위 주석의 이유(같은 origin 권리 검사 이미지) */}
       <img src={image.url} alt={image.alt} loading="lazy" />
+      {image.caption && <figcaption>{image.caption}</figcaption>}
     </figure>
   );
 }
@@ -34,10 +35,12 @@ export function findEvidence(evidence: PreviewableEvidence[], from: number): num
 
 function Article({
   item,
+  scope,
   onBackToText,
   onOpenSource,
 }: {
   item: SummaryDetail;
+  scope: "장" | "절";
   onBackToText: () => void;
   onOpenSource: (evidence: PreviewableEvidence) => void;
 }) {
@@ -56,7 +59,7 @@ function Article({
     <article className="sum-art" aria-labelledby="sum-art-title">
       <header className="sum-art__head">
         <p className="sum-art__kick">
-          <Sparkles size={15} aria-hidden="true" />이 장의 AI 요약 · 약 {readingMinutes(item)}분
+          <Sparkles size={15} aria-hidden="true" />이 {scope}의 AI 요약 · 약 {readingMinutes(item)}분
         </p>
         <h2 id="sum-art-title">{item.title}</h2>
         <p className="sum-art__sub">{item.lead}</p>
@@ -152,10 +155,13 @@ function Article({
 /** 공개 요약 하나를 불러와 글로 보인다. */
 export function SummaryArticle({
   summaryId,
+  scope = "장",
   onBackToText,
   onOpenSource,
 }: {
   summaryId: string;
+  /** 머리 문구용 — "이 장의 AI 요약" / "이 절의 AI 요약" */
+  scope?: "장" | "절";
   onBackToText: () => void;
   onOpenSource: (evidence: PreviewableEvidence) => void;
 }) {
@@ -181,5 +187,5 @@ export function SummaryArticle({
         </button>
       </div>
     );
-  return <Article item={query.data} onBackToText={onBackToText} onOpenSource={onOpenSource} />;
+  return <Article item={query.data} scope={scope} onBackToText={onBackToText} onOpenSource={onOpenSource} />;
 }

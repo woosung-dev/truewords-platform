@@ -827,6 +827,38 @@
   flex: 1;
   min-width: 0;
 }
+/* 절 표지·AI 설명 탭 목록은 버튼이다 — 링크 줄과 같은 모양으로 맞춘다 */
+[data-app="hoondok"] button.sum-mark {
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+[data-app="hoondok"] .sum-mark__t small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+[data-app="hoondok"] .ai-seg__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+[data-app="hoondok"] .ai-seg__top a {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+[data-app="hoondok"] .ai-seg__hint {
+  margin-top: 28px;
+}
 [data-app="hoondok"] .sum-mark > svg {
   color: var(--ink-3);
 }
@@ -978,6 +1010,12 @@
   height: auto;
   aspect-ratio: 3 / 2;
   object-fit: contain;
+}
+[data-app="hoondok"] .sum-art__fig figcaption {
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
 }
 [data-app="hoondok"] .sum-art__body .sum-body {
   font-size: 1.0625rem;
