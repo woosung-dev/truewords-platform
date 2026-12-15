@@ -449,7 +449,13 @@ export function HomeBookmarkBoard({
               <span className="bkp__light" />
               <div className="home-board__slip" data-slip="">
                 {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
-                <img className="bkp__photo" src="/hoondok/photos/home-morning-field.webp" alt="" decoding="async" />
+                <img
+                  className="bkp__photo"
+                  src="/hoondok/photos/home-morning-field.webp"
+                  alt=""
+                  decoding="async"
+                  fetchPriority="high"
+                />
                 <span className="bkp__slipshade" />
                 <span className="home-board__ribbon" />
               </div>

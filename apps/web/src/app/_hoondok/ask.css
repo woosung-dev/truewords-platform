@@ -530,6 +530,12 @@
   .ask-state--lead {
     padding-bottom: 4px;
   }
+  /* 불러오는 중·오류도 목록(.ql-list 12px 가 패널 8px 와 겹쳐 12px)과 같은 패널 시작점을 갖게 한다.
+     늘린 바깥 여백 4px 만큼 안쪽 위 여백을 줄여 글자·카드 위치는 그대로다 — 패널이 움직이면 CLS 가 패널 넓이 전체로 잡힌다 */
+  .ask-home__panel > .ask-state:first-child {
+    margin-top: 12px;
+    padding-top: 24px;
+  }
   .ql-skels {
     display: flex;
     flex-direction: column;
