@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, signInWithGoogle, test } from "./hoondok-test";
+import { expect, serviceToday, signInWithGoogle, test } from "./hoondok-test";
 
 // 훈독 정성 기간 (PLAN-HD-002 W1-J · SCR-PWA-004 시트 + SCR-PWA-002 홈 카드).
 // 시드 사용자는 이미 정성이 있을 수 있어(409) 매 실행 새 계정을 만든다.
@@ -33,13 +33,6 @@ async function signUp(page: Page, name: string) {
 
 async function horizontalOverflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-}
-
-/** KST 오늘 + days → `YYYY-MM-DD` (서버 today_kst 와 같은 기준) */
-function kstIso(days = 0) {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
-  const [year, month, day] = today.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
 /** `2026-09-05` → `9월 5일` */
@@ -130,19 +123,19 @@ test("정원 달력은 완료한 칸에만 원을 그리고, 정성 카드는 �
   // 새 계정은 이번 달에 완료한 날이 없다 — 지난날·오늘 모두 날짜만 보인다
   const created = await page.request.post("/api/backend/hoondok/me/jeongseong", {
     headers,
-    data: { topic: "감사", duration_days: 21, started_on: kstIso() },
+    data: { topic: "감사", duration_days: 21, started_on: serviceToday() },
   });
   expect(created.status()).toBe(201);
   await page.goto("/garden");
   await expect(page.getByRole("heading", { name: "말씀과 함께한 시간" })).toBeVisible();
 
   const todayCell = page.locator(".gd-cal__day[data-today]");
-  await expect(todayCell).toHaveAttribute("aria-label", `${monthDay(kstIso())} 오늘`);
+  await expect(todayCell).toHaveAttribute("aria-label", `${monthDay(serviceToday())} 오늘`);
   await expect(page.locator(".gd-cal__day:not([data-done]) .gd-cal__dot")).toHaveCount(0);
   await expect(page.locator('.gd-cal__day[aria-label*="아직"]')).toHaveCount(0);
   // 완료하지 않은 지난날(어제)은 "9월 N일" 만 읽는다. 오늘이 1일이면 어제는 지난달이라 건너뛴다
-  if (Number(kstIso().slice(8, 10)) > 1) {
-    await expect(page.locator(`.gd-cal__day[aria-label="${monthDay(kstIso(-1))}"]`)).toHaveCount(1);
+  if (Number(serviceToday().slice(8, 10)) > 1) {
+    await expect(page.locator(`.gd-cal__day[aria-label="${monthDay(serviceToday(-1))}"]`)).toHaveCount(1);
   }
   const legend = page.locator(".gd-cal__legend > span");
   await expect(legend).toHaveCount(1);
@@ -164,10 +157,10 @@ test("정원 달력은 완료한 칸에만 원을 그리고, 정성 카드는 �
   expect((await page.request.delete("/api/backend/hoondok/me/jeongseong", { headers })).status()).toBe(204);
   const upcoming = await page.request.post("/api/backend/hoondok/me/jeongseong", {
     headers,
-    data: { topic: "감사", duration_days: 21, started_on: kstIso(3) },
+    data: { topic: "감사", duration_days: 21, started_on: serviceToday(3) },
   });
   expect(upcoming.status()).toBe(201);
-  const upcomingLabel = `시작 전 · ${monthDay(kstIso(3))}부터`;
+  const upcomingLabel = `시작 전 · ${monthDay(serviceToday(3))}부터`;
 
   await page.goto("/garden");
   await expect(gardenCard.getByText(upcomingLabel)).toBeVisible();
@@ -231,8 +224,8 @@ test("각오를 적고 시작하면 홈 카드에 보이고, 마친 뒤에는 �
     topic: period.topic,
     resolution: period.resolution,
     duration_days: period.duration_days,
-    started_on: kstIso(-21),
-    end_on: kstIso(-1),
+    started_on: serviceToday(-21),
+    end_on: serviceToday(-1),
   };
   const JEONGSEONG_API = "**/api/backend/hoondok/me/jeongseong";
   await page.route(JEONGSEONG_API, (route) =>
