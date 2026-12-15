@@ -355,7 +355,7 @@
     flex: 1 0 auto;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 300px;
+    min-height: 240px;
     background: var(--espresso);
     color: var(--surface);
     isolation: isolate;
