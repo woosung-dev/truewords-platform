@@ -78,17 +78,17 @@ class LibraryService:
 
     @staticmethod
     def _is_visible(right: ContentRight) -> bool:
-        return right.status == "allowed" and (right.scope_search or right.scope_full_text)
+        return right.allows_search
 
     @staticmethod
     def _is_full_text(right: ContentRight | None) -> bool:
         """원문(full_text)까지 열린 권 — `_readable`·표시 발췌와 같은 기준. 형광펜 `readable` 이 쓴다."""
-        return right is not None and right.status == "allowed" and right.scope_full_text
+        return right is not None and right.allows_full_text
 
     async def _readable(self, volume: str) -> ContentRight:
         """원문(full_text)이 열린 권만 통과. 아니면 존재 자체를 알리지 않는 404."""
         for right in await self._rights():
-            if right.volume == volume and right.status == "allowed" and right.scope_full_text:
+            if right.volume == volume and right.allows_full_text:
                 return right
         raise NotFoundError("원문을 찾을 수 없습니다")
 

@@ -850,7 +850,7 @@ class AiDailyService:
     async def has_right(self) -> bool:
         """원문 요약과 같은 권리 기준 — 허용 상태이고 전문 공개 범위."""
         right = await self.repo.right_for(VOLUME)
-        return bool(right and right.status == "allowed" and right.scope_full_text)
+        return bool(right and right.allows_full_text)
 
     async def delete(self, content_id: uuid.UUID, audit, actor) -> None:
         """오늘·앞으로 편성된 글은 지우지 않는다. 지난 편성 기록만 있으면 그 기록과 함께 지운다 [가정]"""

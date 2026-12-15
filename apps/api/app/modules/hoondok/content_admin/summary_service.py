@@ -175,7 +175,7 @@ class SummaryService:
 
     async def check_right(self, right_id):
         right = await self.repo.right(right_id)
-        if not right or right.status != "allowed" or not right.scope_full_text:
+        if not right or not right.allows_full_text:
             raise NotFoundError("요약을 찾을 수 없습니다")
         return right
 
@@ -202,8 +202,7 @@ class SummaryService:
             right = await self.repo.right(unit.content_right_id)
             if (
                 not right
-                or right.status != "allowed"
-                or not right.scope_full_text
+                or not right.allows_full_text
                 or (volume is not None and right.volume != volume)
             ):
                 continue

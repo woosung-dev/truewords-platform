@@ -156,7 +156,7 @@ class SummaryExternalService:
             .scalars()
             .all()
         )
-        allowed = [r for r in rows if r.status == "allowed" and r.scope_full_text]
+        allowed = [r for r in rows if r.allows_full_text]
         if not allowed:
             raise InvalidError(f"{WORKS[work]['title']}: 원문 공개 권리(허용·전문)가 없어요")
         preferred = DOCX_WORKS.get(work, {}).get("volume")
