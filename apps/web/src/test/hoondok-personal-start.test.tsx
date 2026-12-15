@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { CardPublic } from "@truewords/api-client-ts/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// 맞춤 첫 말씀 질문 흐름 (/start) — 단계 이동·포커스·두 개 제한·위기 안내·기기 저장·첫 말씀 상태.
+// 맞춤 첫 말씀 질문 흐름 (/start) — 단계 이동·포커스·두 개 제한·더 보기·기기 저장·첫 말씀 상태.
 const cards = vi.hoisted(() => ({ list: vi.fn(), today: vi.fn() }));
 vi.mock("@/features/hoondok/cards/api", () => ({ cardsAPI: { list: cards.list, today: cards.today } }));
 const currentUser = vi.hoisted(() => ({ value: { user: null as { display_name: string } | null } }));
@@ -79,7 +79,21 @@ describe("맞춤 첫 말씀 질문 흐름", () => {
     expect(screen.getByRole("button", { name: "다음" })).toBeEnabled();
   });
 
-  it("질문 2: 두 개를 고르면 나머지가 꺼지고, '많이 힘들어요'는 제한 밖이며 위기 안내를 바로 아래 펼친다", () => {
+  it("질문 1은 묶음마다 세 개 먼저 보이고, '더 보기'를 누르면 나머지가 펴지며 버튼이 사라진다", () => {
+    renderFlow();
+    fireEvent.click(screen.getByRole("button", { name: "시작하기" }));
+    const family = screen.getByRole("group", { name: "가정과 관계" });
+    expect(within(family).getAllByRole("checkbox")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "가정과 관계 더 보기" }));
+    expect(screen.queryByRole("button", { name: "가정과 관계 더 보기" })).not.toBeInTheDocument();
+    expect(within(family).getAllByRole("checkbox")).toHaveLength(6);
+    // 새로 나온 첫 선택지로 포커스가 간다
+    expect(within(family).getByRole("checkbox", { name: /축복과 결혼 준비/ })).toHaveFocus();
+    // 다른 묶음은 그대로 접혀 있다
+    expect(within(screen.getByRole("group", { name: "나의 신앙" })).getAllByRole("checkbox")).toHaveLength(3);
+  });
+
+  it("질문 2: 두 개를 고르면 나머지가 꺼지고, '많이 힘들어요'와 상담 연락처는 없다", () => {
     renderFlow();
     fireEvent.click(screen.getByRole("button", { name: "시작하기" }));
     fireEvent.click(screen.getByRole("checkbox", { name: /가정과 부부/ }));
@@ -92,17 +106,8 @@ describe("맞춤 첫 말씀 질문 흐름", () => {
     expect(thankful).toHaveAttribute("aria-checked", "false");
     expect(screen.getByText("두 개까지 고를 수 있어요")).toBeInTheDocument();
 
-    expect(screen.queryByRole("region", { name: "혼자 견디지 않으셔도 돼요" })).not.toBeInTheDocument();
-    const hard = screen.getByRole("checkbox", { name: "많이 힘들어요" });
-    expect(hard).not.toHaveAttribute("aria-disabled");
-    fireEvent.click(hard);
-    expect(hard).toHaveAttribute("aria-checked", "true");
-    const notice = screen.getByRole("region", { name: "혼자 견디지 않으셔도 돼요" });
-    expect(within(notice).getByRole("link", { name: /자살예방상담 109/ })).toHaveAttribute("href", "tel:109");
-    expect(within(notice).getByRole("link", { name: /정신건강위기상담 1577-0199/ })).toHaveAttribute(
-      "href",
-      "tel:15770199",
-    );
+    expect(screen.queryByRole("checkbox", { name: "많이 힘들어요" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /109|1577/ })).not.toBeInTheDocument();
   });
 
   it("질문 3 → 첫 말씀: 답을 이 기기에만 저장하고, 겹치는 실제 카드와 이름 제목·까닭·공식성 안내를 보인다", async () => {
@@ -120,7 +125,7 @@ describe("맞춤 첫 말씀 질문 흐름", () => {
     fireEvent.click(screen.getByRole("button", { name: "첫 말씀 보기" }));
 
     const stored = JSON.parse(localStorage.getItem(ANSWERS_KEY) ?? "{}");
-    expect(stored).toMatchObject({ interests: ["family"], moods: [], readingTime: "commute", crisisOn: null });
+    expect(stored).toMatchObject({ interests: ["family"], moods: [], readingTime: "commute" });
 
     expect(await screen.findByText(FAMILY_CARD.text)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "은혜님을 위해 고른 첫 말씀" })).toHaveFocus();
@@ -150,27 +155,20 @@ describe("맞춤 첫 말씀 질문 흐름", () => {
     ).toBeInTheDocument();
   });
 
-  it("카드를 못 받으면 고른 답을 지키고 다시 받기를 준다. 위기 표시는 결과 맨 위에도 같은 블록이다", async () => {
+  it("카드를 못 받으면 고른 답을 지키고 다시 받기를 준다", async () => {
     // 목록 훅은 한 번 다시 시도한다(retry 1) — 두 번 모두 실패시킨다
     cards.list.mockRejectedValue(new Error("offline"));
     renderFlow();
     fireEvent.click(screen.getByRole("button", { name: "시작하기" }));
     fireEvent.click(screen.getByRole("checkbox", { name: /가정과 부부/ }));
     next();
-    fireEvent.click(screen.getByRole("checkbox", { name: "많이 힘들어요" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "지쳤어요" }));
     next();
     fireEvent.click(screen.getByRole("button", { name: "첫 말씀 보기" }));
     // 재시도 대기(1초) 뒤 오류 상태다
     expect(await screen.findByText("말씀을 받지 못했어요", {}, { timeout: 3000 })).toBeInTheDocument();
-    // 모바일(단계 머리 아래, 제목보다 먼저)·PC(오른쪽 열 맨 위) 자리가 하나씩이고 CSS 가 한쪽만 보인다
-    const notices = screen.getAllByRole("region", { name: "혼자 견디지 않으셔도 돼요" });
-    expect(notices.map((n) => n.id)).toEqual(["onb-result-crisis-m", "onb-result-crisis"]);
-    const title = screen.getByRole("heading", { level: 2 });
-    expect(notices[0].compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // 위기 선택지는 마음 목록이 아니라 오늘 날짜 표시로만 남는다
     const stored = JSON.parse(localStorage.getItem(ANSWERS_KEY) ?? "{}");
-    expect(stored.moods).toEqual([]);
-    expect(typeof stored.crisisOn).toBe("string");
+    expect(stored).toMatchObject({ interests: ["family"], moods: ["tired"] });
 
     cards.list.mockResolvedValue({ items: [FAMILY_CARD, TODAY_CARD] });
     await act(async () => {
@@ -193,7 +191,7 @@ describe("맞춤 첫 말씀 질문 흐름", () => {
 });
 
 describe("부엉이 마스코트(B 길잡이)", () => {
-  it("플래그를 켜면 첫 화면에만 인사하는 부엉이와 바꾸기 안내가 있고, 질문·위기 안내 단계에는 부엉이가 없다", () => {
+  it("플래그를 켜면 첫 화면에만 인사하는 부엉이와 바꾸기 안내가 있고, 질문 단계에는 부엉이가 없다", () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_MASCOT", "1");
     const { container } = renderFlow();
     expect(container.querySelector('img.owl[data-pose="welcome"]')).not.toBeNull();
@@ -203,8 +201,6 @@ describe("부엉이 마스코트(B 길잡이)", () => {
     expect(container.querySelector(".owl")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: /가정과 부부/ }));
     next();
-    fireEvent.click(screen.getByRole("checkbox", { name: "많이 힘들어요" }));
-    expect(screen.getByRole("region", { name: "혼자 견디지 않으셔도 돼요" })).toBeInTheDocument();
     expect(container.querySelector(".owl")).toBeNull();
   });
 

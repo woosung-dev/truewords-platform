@@ -10,16 +10,18 @@ import {
 } from "@/features/hoondok/jeongseong/closings";
 import { lastVisitDay, shouldOfferReturnDay } from "@/features/hoondok/jeongseong/return-day";
 import {
+  DEVOTION_TAG_OPTIONS,
   MAX_THEMES,
+  THEME_FOR_WHOM_OPTIONS,
   THEME_OPTIONS,
   THEME_SEPARATOR,
+  THEME_VIRTUE_OPTIONS,
   themeFromTopic,
   themePickInput,
   themeTopic,
   toggleTheme,
 } from "@/features/hoondok/jeongseong/theme";
 import { dayOfText, themeJeongseongState, themeLabels } from "@/features/hoondok/jeongseong/theme-state";
-import { CRISIS_MOOD_ID } from "@/features/hoondok/personal/options";
 import { FALLBACK_REASON, pickThemedCard, themedReason } from "@/features/hoondok/personal/pick";
 
 // 방향 C — 정성 = 책갈피의 기간. 정성 주제 저장·되읽기, 정성 주제가 먼저인 책갈피 고르기, 돌아온 날 판단, 맺기 후보.
@@ -75,35 +77,59 @@ describe("정성 주제 — 서버 topic 에 라벨로 넣고 되읽는다", () 
   it("되읽으면 같은 선택지가 나온다 — 기기를 바꿔도 서버 topic 하나로 복원된다", () => {
     const topic = themeTopic(["family", "thankful"]);
     expect(themeFromTopic(topic).map((o) => o.id)).toEqual(["family", "thankful"]);
-    expect(themePickInput(themeFromTopic(topic))).toEqual({ interests: ["family"], moods: ["thankful"] });
+    expect(themePickInput(themeFromTopic(topic))).toEqual({
+      interests: ["family"],
+      moods: ["thankful"],
+      extra: [],
+    });
   });
 
   it("예전 자유 입력 주제·일부만 라벨인 주제는 선택지로 읽지 않는다", () => {
-    expect(themeFromTopic("감사")).toEqual([]);
+    expect(themeFromTopic("건강")).toEqual([]);
     expect(themeFromTopic("가정과 부부 · 건강")).toEqual([]);
     expect(themeFromTopic("가정과 부부 · 감사해요 · 지쳤어요")).toEqual([]);
     expect(themeFromTopic("")).toEqual([]);
     expect(themeLabels("가정의 화목")).toEqual(["가정의 화목"]);
   });
 
-  it("라벨은 서로 다르고 구분자를 품지 않으며, 위기 선택지는 주제가 아니다", () => {
+  it("라벨·id 는 서로 다르고 구분자를 품지 않는다 — 서버 topic 한 줄로 되읽으려면 겹치면 안 된다", () => {
     const labels = THEME_OPTIONS.map((o) => o.label);
     expect(new Set(labels).size).toBe(labels.length);
+    expect(new Set(THEME_OPTIONS.map((o) => o.id)).size).toBe(THEME_OPTIONS.length);
     for (const label of labels) expect(label.includes(THEME_SEPARATOR.trim())).toBe(false);
-    expect(THEME_OPTIONS.some((o) => o.id === CRISIS_MOOD_ID)).toBe(false);
+    expect(THEME_OPTIONS.some((o) => o.id === "hard")).toBe(false);
+  });
+
+  it("정성 전용 주제는 누구를 위해 2개·기르고 싶은 마음 7개이고, 주제 목록 맨 앞에 선다", () => {
+    expect(THEME_FOR_WHOM_OPTIONS.map((o) => o.label)).toEqual(["가족을 위해", "이웃과 세상을 위해"]);
+    expect(THEME_VIRTUE_OPTIONS).toHaveLength(7);
+    expect(THEME_OPTIONS.slice(0, 9).every((o) => o.kind === "devotion")).toBe(true);
+    for (const option of DEVOTION_TAG_OPTIONS) expect(option.tags.length, option.id).toBeGreaterThan(0);
+  });
+
+  it("정성 전용 주제도 서버 topic 으로 되읽고, 고르기에는 extra 로 들어간다", () => {
+    const topic = themeTopic(["v_thanks", "for_family"]);
+    expect(topic).toBe("가족을 위해 · 감사");
+    const theme = themeFromTopic(topic);
+    expect(theme.map((o) => o.id)).toEqual(["for_family", "v_thanks"]);
+    const input = themePickInput(theme);
+    expect(input.interests).toEqual([]);
+    expect(input.extra?.map((o) => o.id)).toEqual(["for_family", "v_thanks"]);
+    // 관심 주제와 섞어 골라도 된다
+    expect(themeFromTopic("감사 · 가정과 부부").map((o) => o.id)).toEqual(["v_thanks", "family"]);
   });
 
   it("두 개까지만 켠다", () => {
     expect(toggleTheme(["family", "thankful"], "tired")).toEqual(["family", "thankful"]);
     expect(toggleTheme(["family"], "family")).toEqual([]);
-    expect(toggleTheme([], CRISIS_MOOD_ID)).toEqual([]);
+    expect(toggleTheme([], "hard")).toEqual([]);
     expect(MAX_THEMES).toBe(2);
   });
 });
 
 describe("정성 주제가 들어간 책갈피 고르기", () => {
   const cards = [card(1, "감사"), card(2, "위로, 고난·인내"), card(3, "가정, 부부"), card(4, "평화")];
-  const answers = { interests: [], moods: ["tired"], isCrisis: false };
+  const answers = { interests: [], moods: ["tired"] };
 
   it("정성 중에는 정성 주제가 요즘 마음보다 먼저다", () => {
     const pick = pickThemedCard(cards, { ...answers, theme: { interests: ["family"], moods: [] } }, DAY);
@@ -122,27 +148,28 @@ describe("정성 주제가 들어간 책갈피 고르기", () => {
   it("어디에도 맞지 않으면 null — 화면은 그날 공통 카드와 기본 까닭 문구", () => {
     const pick = pickThemedCard(
       cards,
-      { interests: [], moods: [], isCrisis: false, theme: { interests: ["principle"], moods: [] } },
+      { interests: [], moods: [], theme: { interests: ["principle"], moods: [] } },
       DAY,
     );
     expect(pick).toBeNull();
     expect(themedReason(pick)).toBe(FALLBACK_REASON);
   });
 
-  it("위기 표시는 정성 주제 고르기에 섞지 않는다 — 위로 태그만 겹친 장을 정성 장이라 부르지 않는다", () => {
-    const pick = pickThemedCard(
-      [card(2, "위로")],
-      { interests: [], moods: [], isCrisis: true, theme: { interests: ["family"], moods: [] } },
-      DAY,
-    );
-    expect(pick?.source).toBe("personal");
+  it("정성 전용 주제로 장을 고르고 까닭 줄에 그 이름을 적는다", () => {
+    const theme = themePickInput(themeFromTopic("가족을 위해 · 감사"));
+    const pick = pickThemedCard([...cards, card(5, "가정, 감사")], { ...answers, theme }, DAY);
+    expect(pick?.card.id).toBe(card(5, null).id);
+    expect(pick?.source).toBe("jeongseong");
+    expect(themedReason(pick)).toBe("정성 ‘가족을 위해’ · ‘감사’에 맞춘 한 장");
   });
 
-  it("정성이 없으면 지금의 맞춤 고르기와 같다", () => {
-    const pick = pickThemedCard(cards, { interests: ["family"], moods: ["thankful"], isCrisis: false }, DAY);
+  it("정성이 없으면 평소 맞춤 고르기와 같다 — 관심 주제가 장을 고르고 까닭 줄도 주제 이름이 먼저다", () => {
+    const pick = pickThemedCard(cards, { interests: ["family"], moods: ["thankful"] }, DAY);
     expect(pick?.source).toBe("personal");
-    expect(pick?.card.id).toBe(cards[0].id);
-    expect(themedReason(pick)).toBe("‘감사해요’에 맞춘 한 장");
+    expect(pick?.card.id).toBe(cards[2].id);
+    expect(themedReason(pick)).toBe("‘가정과 부부’에 맞춘 한 장");
+    const both = pickThemedCard([card(7, "가정, 감사")], { interests: ["family"], moods: ["thankful"] }, DAY);
+    expect(themedReason(both)).toBe("‘가정과 부부’ · ‘감사해요’에 맞춘 한 장");
   });
 });
 

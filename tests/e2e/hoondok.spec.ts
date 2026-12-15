@@ -183,7 +183,7 @@ test("설치 안내: 직접 완료 뒤 하단 안내 노출 · 방법 보기 펼
 });
 
 // 맞춤 첫 말씀 질문 흐름 — 가입 직후에만 들어온다. 답은 이 기기에만 저장하고 카드는 기기에서 고른다(시드 카드와 겹치지 않아 오늘 편성 카드로 폴백).
-test("가입 → 질문 1~3 → 첫 말씀: 기기에만 저장 · 위기 안내 · 오늘 훈독으로", async ({ page }) => {
+test("가입 → 질문 1~3 → 첫 말씀: 기기에만 저장 · 더 보기 · 오늘 훈독으로", async ({ page }) => {
   const errors = await collectConsoleErrors(page);
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
@@ -195,20 +195,23 @@ test("가입 → 질문 1~3 → 첫 말씀: 기기에만 저장 · 위기 안내
   await page.getByRole("button", { name: "시작하기" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "어떤 말씀을 자주 펼치고 싶으세요?" })).toBeFocused();
   await page.getByRole("checkbox", { name: /가정과 부부/ }).click();
+  // 묶음마다 3개 먼저 — "더 보기"를 눌러야 나머지가 보인다
+  await expect(page.getByRole("checkbox", { name: /청년의 길/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "가정과 관계 더 보기" }).click();
+  await expect(page.getByRole("checkbox", { name: /청년의 길/ })).toBeVisible();
   await page.getByRole("button", { name: "다음" }).click();
-  await page.getByRole("checkbox", { name: "많이 힘들어요" }).click();
-  await expect(page.getByRole("link", { name: /자살예방상담 109/ })).toHaveAttribute("href", "tel:109");
+  await expect(page.getByRole("checkbox", { name: "많이 힘들어요" })).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "지쳤어요" }).click();
   await page.getByRole("button", { name: "다음" }).click();
   await page.getByRole("button", { name: "첫 말씀 보기" }).click();
 
   await expect(page.getByRole("heading", { level: 2, name: "첫말씀님을 위해 고른 첫 말씀" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "혼자 견디지 않으셔도 돼요" })).toBeVisible();
   await expect(page.getByText("앱이 고른 원문 단락이에요. 공식 해설이나 지금 하신 말씀은 아니에요.")).toBeVisible();
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("hoondok:personal:answers") ?? "{}"));
   expect(stored.interests).toEqual(["family"]);
-  expect(stored.moods).toEqual([]);
+  expect(stored.moods).toEqual(["tired"]);
   // 선택값을 주소·요청에 싣지 않는다
-  expect(requests.filter((url) => /family|hard|interests|moods/.test(url))).toEqual([]);
+  expect(requests.filter((url) => /family|tired|interests|moods/.test(url))).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(
     0,
   );

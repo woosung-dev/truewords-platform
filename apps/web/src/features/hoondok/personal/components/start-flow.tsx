@@ -12,9 +12,6 @@ import { isHoondokMascotEnabled } from "@/features/hoondok/flag";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { HOONDOK_LOGO } from "../../pwa";
 import {
-  CRISIS_MOOD_ID,
-  countLimitedMoods,
-  INTEREST_OPTIONS,
   interestLabel,
   MAX_MOODS,
   MOOD_OPTIONS,
@@ -24,10 +21,11 @@ import {
   toggleMood,
 } from "../options";
 import { firstWordTitle } from "../pick";
+import { useInterestGroups } from "../use-interest-groups";
 import { usePersonalAnswers, usePersonalCard } from "../use-personal";
 import { ChoiceRadioGroup, ChoiceRow } from "./choice-row";
-import { CrisisNotice } from "./crisis-notice";
 import { FirstWordBody, FirstWordReason } from "./first-word";
+import { MoreButton } from "./more-button";
 
 type Step = "welcome" | "interests" | "moods" | "reading" | "result";
 
@@ -46,7 +44,6 @@ const BETA_NOTICE = "독립 운영 베타";
 
 type Draft = {
   interests: string[];
-  /** 위기 선택지("많이 힘들어요")를 포함할 수 있다 — 저장할 때 오늘 날짜 표시로 바뀐다 */
   moods: string[];
   readingTime: string | null;
   readingLength: string | null;
@@ -85,7 +82,7 @@ function AsideFoot({ hasStoreLine = true }: { hasStoreLine?: boolean }) {
   );
 }
 
-/** 지금까지 고른 이름(읽기 전용 칩). 위기 선택지는 칩으로 다시 보여 주지 않는다. */
+/** 지금까지 고른 이름(읽기 전용 칩). */
 function PickedChips({ labels }: { labels: string[] }) {
   return (
     <ul className="chips">
@@ -100,7 +97,7 @@ function PickedChips({ labels }: { labels: string[] }) {
 
 function pickedLabels(draft: Draft, withMoods: boolean): string[] {
   const interests = draft.interests.map(interestLabel);
-  const moods = withMoods ? draft.moods.filter((id) => id !== CRISIS_MOOD_ID).map(moodLabel) : [];
+  const moods = withMoods ? draft.moods.map(moodLabel) : [];
   return [...interests, ...moods].filter((label): label is string => Boolean(label));
 }
 
@@ -210,7 +207,7 @@ export function StartFlow() {
     // 이 기기에 남은 답이 있으면 이어서 고친다
     setDraft({
       interests: answers.interests,
-      moods: answers.isCrisis ? [...answers.moods, CRISIS_MOOD_ID] : answers.moods,
+      moods: answers.moods,
       readingTime: answers.readingTime,
       readingLength: answers.readingLength,
     });
@@ -223,11 +220,8 @@ export function StartFlow() {
     go("result");
   }
 
-  const isCrisis = draft.moods.includes(CRISIS_MOOD_ID);
-  const pickInput = useMemo(
-    () => ({ interests: draft.interests, moods: draft.moods.filter((id) => id !== CRISIS_MOOD_ID), isCrisis }),
-    [draft.interests, draft.moods, isCrisis],
-  );
+  const pickInput = useMemo(() => ({ interests: draft.interests, moods: draft.moods }), [draft.interests, draft.moods]);
+  const interestGroups = useInterestGroups(draft.interests);
 
   if (step === "welcome") {
     return (
@@ -240,7 +234,7 @@ export function StartFlow() {
         <div className="onb__main">
           <div className="onb-welcome__body">
             <Brand />
-            {/* 부엉이는 첫 화면에만 둔다 — 질문 단계·위기 안내(CrisisNotice)·첫 말씀에는 두지 않는다 */}
+            {/* 부엉이는 첫 화면에만 둔다 — 질문 단계·첫 말씀에는 두지 않는다 */}
             <HoondokMascot pose="welcome" size={72} />
             <Title titleRef={titleRef}>먼저 세 가지만 여쭐게요</Title>
             <p className="onb-lede">답에 맞춰 첫 말씀과 오늘 훈독에 꽂아 둘 장을 골라 드려요.</p>
@@ -295,18 +289,32 @@ export function StartFlow() {
           <AsideFoot />
         </div>
         <div className="onb__main">
-          <div className="onb-choices onb-choices--pc-two" role="group" aria-label="관심 주제">
-            {INTEREST_OPTIONS.map((option) => (
-              <ChoiceRow
-                key={option.id}
-                role="checkbox"
-                isChecked={draft.interests.includes(option.id)}
-                label={option.label}
-                description={option.description}
-                onSelect={() => setDraft((d) => ({ ...d, interests: toggle(d.interests, option.id) }))}
-              />
-            ))}
-          </div>
+          {interestGroups.map(({ group, options, hiddenCount, open, listRef }) => (
+            <section key={group.id} className="onb-group" aria-labelledby={`onb-topic-${group.id}`}>
+              <h3 className="onb-group__title" id={`onb-topic-${group.id}`}>
+                {group.title}
+              </h3>
+              {/* biome-ignore lint/a11y/useSemanticElements: 체크박스 묶음 — fieldset 은 이 화면의 격자 배치를 깨뜨린다 */}
+              <div
+                ref={listRef}
+                className="onb-choices onb-choices--pc-two"
+                role="group"
+                aria-labelledby={`onb-topic-${group.id}`}
+              >
+                {options.map((option) => (
+                  <ChoiceRow
+                    key={option.id}
+                    role="checkbox"
+                    isChecked={draft.interests.includes(option.id)}
+                    label={option.label}
+                    description={option.description}
+                    onSelect={() => setDraft((d) => ({ ...d, interests: toggle(d.interests, option.id) }))}
+                  />
+                ))}
+              </div>
+              {hiddenCount > 0 && <MoreButton context={group.title} className="onb-group__more" onClick={open} />}
+            </section>
+          ))}
           <StoreLine className="only-m" />
           <div className="onb__spacer" />
           <ActionBar
@@ -323,10 +331,8 @@ export function StartFlow() {
   }
 
   if (step === "moods") {
-    const limited = countLimitedMoods(draft.moods);
+    const limited = draft.moods.length;
     const isAtLimit = limited >= MAX_MOODS;
-    const regular = MOOD_OPTIONS.filter((o) => o.id !== CRISIS_MOOD_ID);
-    const crisis = MOOD_OPTIONS.find((o) => o.id === CRISIS_MOOD_ID);
     const setMood = (id: string) => setDraft((d) => ({ ...d, moods: toggleMood(d.moods, id) }));
     return (
       <div className="onb">
@@ -336,9 +342,9 @@ export function StartFlow() {
             index={2}
             backLabel="이전 질문"
             onBack={() => go("interests")}
-            // 건너뛰면 이 질문의 답만 비운다. 위기 안내는 안전을 위해 남긴다
+            // 건너뛰면 이 질문의 답만 비운다
             onSkip={() => {
-              setDraft((d) => ({ ...d, moods: d.moods.filter((id) => id === CRISIS_MOOD_ID) }));
+              setDraft((d) => ({ ...d, moods: [] }));
               go("reading");
             }}
           />
@@ -358,7 +364,7 @@ export function StartFlow() {
         </div>
         <div className="onb__main">
           <div className="onb-choices onb-choices--md-two" role="group" aria-label="요즘 마음">
-            {regular.map((option) => {
+            {MOOD_OPTIONS.map((option) => {
               const isChecked = draft.moods.includes(option.id);
               return (
                 <ChoiceRow
@@ -371,18 +377,6 @@ export function StartFlow() {
                 />
               );
             })}
-            {crisis && (
-              <div className="onb-choices__apart">
-                <p className="onb-choices__apart-t">이 마음은 개수와 상관없이 고를 수 있어요</p>
-                <ChoiceRow
-                  role="checkbox"
-                  isChecked={isCrisis}
-                  label={crisis.label}
-                  onSelect={() => setMood(crisis.id)}
-                />
-                {isCrisis && <CrisisNotice id="onb-q2-crisis" />}
-              </div>
-            )}
           </div>
           <StoreLine className="only-m" />
           <div className="onb__spacer" />
@@ -490,7 +484,7 @@ function ResultStep({
   onEdit,
 }: {
   titleRef: RefObject<HTMLHeadingElement | null>;
-  input: { interests: string[]; moods: string[]; isCrisis: boolean };
+  input: { interests: string[]; moods: string[] };
   name: string | null | undefined;
   labels: string[];
   onBack: () => void;
@@ -521,12 +515,6 @@ function ResultStep({
           <span className="onb-step__label">첫 말씀</span>
           <span />
         </div>
-        {/* 모바일은 한 열이라 위기 안내를 단계 머리 바로 아래, 제목·까닭보다 먼저 둔다. PC 는 오른쪽 열 맨 위(FirstWordBody) */}
-        {input.isCrisis && (
-          <div className="only-m">
-            <CrisisNotice id="onb-result-crisis-m" />
-          </div>
-        )}
         <div className="onb__intro">
           <Title titleRef={titleRef}>{title}</Title>
           <FirstWordReason state={state} />
@@ -535,7 +523,7 @@ function ResultStep({
         <AsideFoot hasStoreLine={false} />
       </div>
       <div className="onb__main">
-        <FirstWordBody state={state} isCrisis={input.isCrisis} />
+        <FirstWordBody state={state} />
         <div className="only-m">
           {picked("onb-picked-m")}
           <StoreLine />

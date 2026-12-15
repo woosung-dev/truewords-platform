@@ -3,18 +3,16 @@
 // /pray — 마음 한 장 (기본값 9). ① 마음 고르기 ② 맞춘 말씀 ③ 한 줄 적기(기기에만) ④ 건네기.
 // 건네기는 기존 책갈피 공유 시트로 말씀 카드만 보낸다. 한 줄은 서버로 보내지 않는다.
 // 이 화면에서 고른 마음은 저장된 답(질문 흐름·관심사 바꾸기)을 바꾸지 않는다. 그 순간의 마음이라 카드 고르기에만 쓴다.
-// "많이 힘들어요"를 고르면 말씀보다 위기 안내가 먼저다(맞춘 말씀 화면 맨 위).
 import { Check, Info, Lock } from "lucide-react";
 import Link from "next/link";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { CardPublic } from "../../cards/api";
 import { type ShareOutcome, ShareSheet } from "../../cards/components/share-sheet";
 import { useKstDate } from "../../use-kst-date";
-import { CRISIS_MOOD_ID, MOOD_OPTIONS } from "../options";
+import { MOOD_OPTIONS } from "../options";
 import { FALLBACK_REASON } from "../pick";
 import { NOTE_MAX_LENGTH } from "../storage";
 import { usePersonalCard, usePersonalNote } from "../use-personal";
-import { CrisisNotice } from "./crisis-notice";
 import { FirstWordBody, FirstWordReason } from "./first-word";
 
 type Step = "mood" | "card" | "note" | "share" | "done";
@@ -71,19 +69,16 @@ function CardStep({
   onCard: (card: CardPublic | null) => void;
   titleRef: React.RefObject<HTMLHeadingElement | null>;
 }) {
-  const isCrisis = mood === CRISIS_MOOD_ID;
-  const input = useMemo(() => ({ interests: [], moods: isCrisis ? [] : [mood], isCrisis }), [mood, isCrisis]);
+  const input = useMemo(() => ({ interests: [], moods: [mood] }), [mood]);
   const state = usePersonalCard(input);
   const card = state.status === "ready" ? state.card : null;
   useEffect(() => onCard(card), [card, onCard]);
   const isFallback = state.status === "ready" && state.isFallback;
   // 겹치는 장이 없어 오늘 편성 카드로 돌아갔으면 "맞춘" 말씀이라고 부르지 않는다(질문 흐름 ResultStep 과 같은 규칙)
   const title = isFallback ? "오늘 말씀부터 드릴게요" : "지금 마음에 맞춘 말씀이에요";
-  // 위기 안내는 까닭·말씀보다 먼저 둔다
   return (
     <>
       <StepHead step="card" title={title} titleRef={titleRef} />
-      {isCrisis && <CrisisNotice id="ps-card-crisis" />}
       {state.status === "ready" && !state.isFallback && <FirstWordReason state={state} />}
       {state.status === "ready" && state.isFallback && state.card && (
         <p className="onb-why onb-result__why">
@@ -91,12 +86,12 @@ function CardStep({
           <span>{PRAY_FALLBACK_REASON}</span>
         </p>
       )}
-      <FirstWordBody state={state} isCrisis={false} />
+      <FirstWordBody state={state} />
     </>
   );
 }
 
-/** 마음 9개 라디오 칩. Tab 은 고른 칩(없으면 첫 칩)에만 멈추고 화살표로 옮기며 고른다(APG radio group, 질문 3 ChoiceRadioGroup 과 같다). */
+/** 마음 라디오 칩. Tab 은 고른 칩(없으면 첫 칩)에만 멈추고 화살표로 옮기며 고른다(APG radio group, 질문 3 ChoiceRadioGroup 과 같다). */
 function MoodRadios({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const current = MOOD_OPTIONS.findIndex((o) => o.id === value);
@@ -183,7 +178,6 @@ export function PrayScreen() {
           titleRef={titleRef}
         />
         <MoodRadios value={mood} onChange={setMood} />
-        {mood === CRISIS_MOOD_ID && <CrisisNotice id="ps-mood-crisis" />}
         <Bar isSplit={false}>
           <p className="ps-bar__t">고른 마음은 이 기기에만 남아요</p>
           <button type="button" className="btn btn-primary" disabled={!mood} onClick={() => go("card")}>

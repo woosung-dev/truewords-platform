@@ -2,21 +2,22 @@
 
 // 방향 C 홈 시트 셋. URL(`?sheet=mood` · `?sheet=jeongseong`)이 앞의 둘의 열림 상태라 뒤로가기로 닫히고 링크로 다시 열린다.
 // 돌아온 날 시트는 URL 없이 홈이 한 번만 연다.
-// - 요즘 마음: personal 의 선택지·기기 저장(localStorage) 그대로. 위기 선택지는 관심사와 마음 화면처럼 여기 두지 않는다.
-// - 정성 시작: 2단계(주제 → 한 줄과 기간). 주제는 선택지 라벨을 이어 기존 topic 칸에, 한 줄은 기존 각오 칸에 넣는다.
+// - 요즘 마음: personal 의 선택지·기기 저장(localStorage) 그대로.
+// - 정성 시작: 2단계(주제 → 한 줄과 기간). 정성 전용 주제를 먼저 내고 관심 주제는 "더 보기"로 편다. 주제는 선택지 라벨을 이어 기존 topic 칸에, 한 줄은 기존 각오 칸에 넣는다.
 // - 돌아온 날: 이어 가기 / 오늘부터 다시 / 여기서 마무리 — 같은 크기 버튼, 쉰 날 수는 말하지 않는다.
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import { AlertCircle, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useId, useState } from "react";
+import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useMyCards } from "../../cards/use-cards";
 import { type JeongseongDuration, type JeongseongPeriodResponse, jeongseongAPI } from "../../jeongseong-api";
-import { CRISIS_MOOD_ID, countLimitedMoods, MAX_MOODS, MOOD_OPTIONS, toggleMood } from "../../personal/options";
+import { MoreButton } from "../../personal/components/more-button";
+import { MAX_MOODS, MOOD_OPTIONS, toggleMood } from "../../personal/options";
 import { usePersonalAnswers } from "../../personal/use-personal";
 import { JEONGSEONG_KEY, JEONGSEONG_TODAY_KEY, SUMMARY_KEY } from "../../query-keys";
 import { createErrorMessage, UNAUTHORIZED, useCreateJeongseong } from "../../use-jeongseong";
@@ -25,8 +26,9 @@ import { DURATION_OPTIONS, RESOLUTION_MAX_LENGTH } from "../format";
 import { readLastSeen, shouldOfferReturnDay, writeLastSeen } from "../return-day";
 import {
   MAX_THEMES,
+  THEME_FOR_WHOM_OPTIONS,
   THEME_INTEREST_OPTIONS,
-  THEME_MOOD_OPTIONS,
+  THEME_VIRTUE_OPTIONS,
   type ThemeOption,
   themeOption,
   themeTopic,
@@ -42,18 +44,16 @@ const LIMIT_TEXT = "두 개까지 고를 수 있어요. 하나를 먼저 풀어 
 
 // ---------- 요즘 마음 ----------
 
-const LIMITED_MOODS = MOOD_OPTIONS.filter((o) => o.id !== CRISIS_MOOD_ID);
-
 function MoodSheet({ onClose }: { onClose: () => void }) {
   const { answers, save } = usePersonalAnswers();
   const [draft, setDraft] = useState<string[] | null>(null);
   const [isLimitShown, setIsLimitShown] = useState(false);
   const moods = draft ?? answers.moods;
-  const isFull = countLimitedMoods(moods) >= MAX_MOODS;
+  const isFull = moods.length >= MAX_MOODS;
 
   function handleSave() {
-    // 관심 주제·읽는 때·위기 표시는 그대로 두고 마음만 바꾼다
-    save({ ...answers, moods, isCrisis: answers.isCrisis });
+    // 관심 주제·읽는 때는 그대로 두고 마음만 바꾼다
+    save({ ...answers, moods });
     onClose();
   }
 
@@ -66,7 +66,7 @@ function MoodSheet({ onClose }: { onClose: () => void }) {
       <div className="js-form">
         <div>
           <div className="chips" role="group" aria-label="요즘 마음">
-            {LIMITED_MOODS.map((o) => {
+            {MOOD_OPTIONS.map((o) => {
               const isOn = moods.includes(o.id);
               return (
                 <ThemeChip
@@ -166,9 +166,16 @@ function StartForm({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [themes, setThemes] = useState<string[]>([]);
   const [isLimitShown, setIsLimitShown] = useState(false);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
   const [vow, setVow] = useState("");
   const [duration, setDuration] = useState<JeongseongDuration>(DEFAULT_THEME_DURATION);
   const [message, setMessage] = useState("");
+
+  // 편 뒤에는 새로 나온 첫 주제로 초점을 옮긴다(버튼이 사라져 초점이 시트 밖으로 빠지지 않게)
+  useEffect(() => {
+    if (isMoreOpen) moreRef.current?.querySelector("button")?.focus();
+  }, [isMoreOpen]);
 
   function handleThemes(next: string[]) {
     setThemes(next);
@@ -201,19 +208,32 @@ function StartForm({ onClose }: { onClose: () => void }) {
       <div className="js-form">
         <StepMark step={1} />
         <ThemeGroup
-          title="관심 주제"
-          options={THEME_INTEREST_OPTIONS}
+          title="누구를 위해"
+          options={THEME_FOR_WHOM_OPTIONS}
           selected={themes}
           onChange={handleThemes}
           onLimit={() => setIsLimitShown(true)}
         />
         <ThemeGroup
-          title="요즘 마음"
-          options={THEME_MOOD_OPTIONS}
+          title="기르고 싶은 마음"
+          options={THEME_VIRTUE_OPTIONS}
           selected={themes}
           onChange={handleThemes}
           onLimit={() => setIsLimitShown(true)}
         />
+        {isMoreOpen ? (
+          <div ref={moreRef}>
+            <ThemeGroup
+              title="관심 주제"
+              options={THEME_INTEREST_OPTIONS}
+              selected={themes}
+              onChange={handleThemes}
+              onLimit={() => setIsLimitShown(true)}
+            />
+          </div>
+        ) : (
+          <MoreButton label="관심 주제에서 고르기" className="jt-more" onClick={() => setIsMoreOpen(true)} />
+        )}
         {isLimitShown && (
           <p className="hint hint--alert jt-limit" role="status">
             {LIMIT_TEXT}
