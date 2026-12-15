@@ -9,7 +9,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
 import { readDeviceOwner } from "@/features/identity/device-owner";
-import { CURRENT_USER_KEY, fetchCurrentUser } from "@/features/identity/use-current-user";
+import { currentUserQueryOptions } from "@/features/identity/use-current-user";
 import { flushReading } from "../library/read-sync";
 import { uploadDeviceRecentSearches } from "../library/recent-searches";
 import { flushNotes } from "../note/note-sync";
@@ -28,13 +28,7 @@ export function HoondokPrefsSync() {
     () => false,
   );
   // useCurrentUser 와 같은 키·옵션 — 주인 표시가 없으면 캐시만 본다
-  const query = useQuery({
-    queryKey: CURRENT_USER_KEY,
-    queryFn: fetchCurrentUser,
-    retry: false,
-    staleTime: 5 * 60_000,
-    enabled: owned,
-  });
+  const query = useQuery({ ...currentUserQueryOptions, enabled: owned });
   const isLoading = query.isPending;
   const isError = query.isError;
   const userId = query.data?.id ?? null;

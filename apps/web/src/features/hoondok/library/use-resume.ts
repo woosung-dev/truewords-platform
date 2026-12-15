@@ -4,9 +4,10 @@
 // 서고·원문 화면과 캐시를 나눠 쓴다. 어느 조회든 실패하면 기록 없음과 같은 기본 카드로 떨어진다.
 import { useQuery } from "@tanstack/react-query";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { LIBRARY_KEY, sectionsKey } from "../query-keys";
+import { sectionsKey } from "../query-keys";
 import { useKstDate } from "../use-kst-date";
 import { libraryAPI } from "./api";
+import { libraryQueryOptions } from "./library-query";
 import { pickResume, resumeCard } from "./resume";
 import { useReadingSync } from "./use-read-sync";
 import { useLastReading, useReadingPositions } from "./use-reading";
@@ -30,8 +31,7 @@ export function useResumeCard(): ResumeCardState {
   // 고를 기록이 있을 때만 서고 목록을 부른다 — 기록 없는 홈에서 요청을 늘리지 않는다
   const hasCandidate = isLoggedIn ? positions.items.length > 0 : device !== null;
   const library = useQuery({
-    queryKey: LIBRARY_KEY,
-    queryFn: libraryAPI.list,
+    ...libraryQueryOptions,
     enabled: hasCandidate,
     retry: false,
     staleTime: 0,

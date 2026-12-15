@@ -16,12 +16,13 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
 import { isHoondokMascotEnabled } from "@/features/hoondok/flag";
-import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
+import { wordsHref } from "@/features/hoondok/library/api";
 import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet";
 import { ReaderToast, useReaderToast } from "@/features/hoondok/library/components/reader-toast";
+import { libraryQueryOptions } from "@/features/hoondok/library/library-query";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { LIBRARY_KEY, PUBLIC_QUESTIONS_KEY } from "../../query-keys";
+import { PUBLIC_QUESTIONS_KEY } from "../../query-keys";
 import { type AnswerMode, ASK_ERROR_MESSAGE, ASK_QUESTION_MAX, type AskErrorKind, askLength } from "../ask-stream";
 import { ASKS_KEY, askDetailKey, asksAPI, isSessionId } from "../asks-api";
 import { useBookmarkToggle } from "../bookmarks";
@@ -220,8 +221,7 @@ function AskNoSources() {
 /** 원문을 열 수 있는 근거인지 — 권리 목록에서 전문 공개가 허용된 권만 링크를 단다. */
 function useOriginalLink(enabled: boolean) {
   const rights = useQuery({
-    queryKey: LIBRARY_KEY,
-    queryFn: libraryAPI.list,
+    ...libraryQueryOptions,
     enabled,
     retry: false,
     staleTime: 0,

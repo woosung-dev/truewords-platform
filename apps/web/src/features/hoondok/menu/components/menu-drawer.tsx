@@ -10,8 +10,8 @@ import type { LibraryWork } from "@truewords/api-client-ts/types";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { libraryAPI, seriesHref } from "@/features/hoondok/library/api";
-import { LIBRARY_KEY } from "@/features/hoondok/query-keys";
+import { seriesHref } from "@/features/hoondok/library/api";
+import { libraryQueryOptions } from "@/features/hoondok/library/library-query";
 import {
   type Favorites,
   readFavorites,
@@ -199,8 +199,7 @@ function WorksPanel({
 // 말씀 탭을 열었거나 저장된 말씀 칩을 새 값으로 맞춰야 할 때만 받는다 — 메뉴만 보는 사람에게는 요청이 없다
 function useWorksQuery(isNeeded: boolean) {
   return useQuery({
-    queryKey: LIBRARY_KEY,
-    queryFn: libraryAPI.list,
+    ...libraryQueryOptions,
     retry: false,
     staleTime: WORKS_STALE_MS,
     enabled: isNeeded,

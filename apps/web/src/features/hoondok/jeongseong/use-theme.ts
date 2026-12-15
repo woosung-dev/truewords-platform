@@ -1,14 +1,11 @@
 "use client";
 
 // 방향 C 훅. 정성 상태(서버 정성 + 계정에 맺은 기록)와, 정성 주제가 들어간 책갈피 한 장 고르기.
-import { useQuery } from "@tanstack/react-query";
-import type { CardPublic, TodayCardResponse } from "@truewords/api-client-ts/types";
+import type { CardPublic } from "@truewords/api-client-ts/types";
 import { useMemo } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { cardsAPI } from "../cards/api";
 import { pickThemedCard, type ThemedPick, themedReason } from "../personal/pick";
-import { useCardList, usePersonalAnswers } from "../personal/use-personal";
-import { CARDS_TODAY_KEY } from "../query-keys";
+import { useCardList, usePersonalAnswers, useTodayCard } from "../personal/use-personal";
 import { useJeongseongCurrent } from "../use-jeongseong";
 import { useKstDate } from "../use-kst-date";
 import { type ThemeOption, themePickInput } from "./theme";
@@ -59,12 +56,7 @@ export function useThemedCard(theme: readonly ThemeOption[] | null): ThemedCardS
     return pickThemedCard(list.data, { ...answers, theme: theme ? themePickInput(theme) : null }, today);
   }, [list.data, answers, theme, today]);
   const needsFallback = list.isSuccess && pick === null;
-  const todayCard = useQuery({
-    queryKey: CARDS_TODAY_KEY,
-    queryFn: async (): Promise<TodayCardResponse> => cardsAPI.today(),
-    enabled: needsFallback,
-    retry: false,
-  });
+  const todayCard = useTodayCard(needsFallback);
 
   if (list.isError) return { status: "error" };
   if (list.isPending) return { status: "loading" };

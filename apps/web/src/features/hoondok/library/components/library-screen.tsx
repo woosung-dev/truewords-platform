@@ -8,9 +8,9 @@ import { BookOpenText, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AuthorityBadge } from "@/components/hoondok";
-import { LIBRARY_KEY } from "@/features/hoondok/query-keys";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { libraryAPI, seriesHref, wordsAtHref, wordsHref } from "../api";
+import { seriesHref, wordsAtHref, wordsHref } from "../api";
+import { libraryQueryOptions } from "../library-query";
 import { pickResume, resumeFromPhrase } from "../resume";
 import { useReadingSync } from "../use-read-sync";
 import { useLastReading, useReadingPositions } from "../use-reading";
@@ -49,7 +49,7 @@ function WorkCover({ title, coverUrl }: { title: string; coverUrl?: string | nul
 }
 
 export function LibraryScreen() {
-  const query = useQuery({ queryKey: LIBRARY_KEY, queryFn: libraryAPI.list, retry: false, staleTime: 0 });
+  const query = useQuery({ ...libraryQueryOptions, retry: false, staleTime: 0 });
   const { user } = useCurrentUser();
   const isLoggedIn = Boolean(user);
   const device = useLastReading();
