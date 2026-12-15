@@ -17,6 +17,13 @@ export const PROGRESS_KEYS = [SUMMARY_KEY, JEONGSEONG_KEY, HISTORY_KEY, TOGETHER
 // --- 말씀 서고·읽기 기록 (PLAN-HD-007). 진행 상태와 무효화 주기가 달라 PROGRESS_KEYS 에 넣지 않는다.
 export const LIBRARY_KEY = ["hoondok", "library"] as const;
 export const READING_POSITIONS_KEY = ["hoondok", "reading-positions"] as const;
+/** 읽음 표시 (API-HD-118). 사용자별 값이라 ["hoondok", …] 아래에 두어 로그아웃이 지운다. */
+export const READ_RANGES_KEY = ["hoondok", "read-ranges"] as const;
+export const readRangesKey = (userId: string | null, volume: string) => [...READ_RANGES_KEY, userId, volume] as const;
+
+/** 최근 검색 (API-HD-122). 사용자별 값이라 ["hoondok", …] 아래에 두어 로그아웃이 지운다. */
+export const RECENT_SEARCHES_KEY = ["hoondok", "recent-searches"] as const;
+export const recentSearchesKey = (userId: string | null) => [...RECENT_SEARCHES_KEY, userId] as const;
 
 export const seriesKey = (series: string) => ["hoondok", "series", series] as const;
 export const sectionsKey = (volume: string) => ["hoondok", "sections", volume] as const;
@@ -80,3 +87,9 @@ export const collectionKey = (userId: string | null, collectionId: string) =>
 /** 훈독을 마치고 남긴 카드 목록 (API-HD-108). 남기기·빼기·건네기·모음 담기 뒤 접두로 다시 읽는다. */
 export const MEDITATION_CARDS_KEY = ["hoondok", "meditation-cards"] as const;
 export const meditationCardsKey = (userId: string | null) => [...MEDITATION_CARDS_KEY, userId] as const;
+
+/** 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113~117). 사용자별 값이라 ["hoondok", …] 아래에 두고, 올리기 뒤 접두로 다시 읽는다. */
+export const NOTES_KEY = ["hoondok", "notes"] as const;
+export const dailyNoteKey = (userId: string | null, date: string) => [...NOTES_KEY, "day", userId, date] as const;
+export const notesListKey = (userId: string | null, kind: "daily" | "pray") =>
+  [...NOTES_KEY, "list", userId, kind] as const;

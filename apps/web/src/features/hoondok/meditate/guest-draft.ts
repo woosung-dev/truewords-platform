@@ -1,6 +1,7 @@
 // 비로그인 네 단계 훈독의 탭 임시본. 진행의 원본은 화면 상태이고, 새로고침에 대비해 sessionStorage 에만 둔다
 // (탭을 닫으면 사라진다 — localStorage 에 두지 않는다). 로그인하면 handoff.ts 가 이 임시본을 계정으로 한 번 넘기고 지운다.
-// 키가 "hoondok:guest:" 로 시작해 로그아웃이 함께 지운다(clearGuestStorage). 기기 주인 정리(localStorage)는 이 키를 건드리지 않는다.
+// 키가 "hoondok:guest:" 로 시작해 로그아웃이 함께 지운다(clearGuestStorage). 기기 주인 정리(claimDeviceForUser)가 다른 탭 임시본을
+// 지울 때도 이 임시본은 남긴다 — 마친 뒤 '로그인하고 남기기'를 눌러 본인이 넘기기로 고른 값이다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싸고, 실패해도 화면은 이어진다.
 
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safe-storage";
@@ -92,13 +93,14 @@ export function subscribeGuestDraft(onChange: () => void): () => void {
 }
 
 /** 로그아웃 — 이 탭의 비로그인 임시본(hoondok:guest:*)을 모두 지운다 */
-export function clearGuestStorage(): void {
+export function clearGuestStorage(options: { keepMeditateDraft?: boolean } = {}): void {
   const store = safeSessionStorage();
   if (!store) return;
   try {
     const names: string[] = [];
     for (let i = 0; i < store.length; i += 1) {
       const name = store.key(i);
+      if (options.keepMeditateDraft && name === DRAFT_KEY) continue;
       if (name?.startsWith(GUEST_PREFIX)) names.push(name);
     }
     for (const name of names) store.removeItem(name);

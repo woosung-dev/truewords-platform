@@ -1,46 +1,23 @@
 "use client";
 
-// 맞춤 첫 말씀 훅. 답·한 줄은 이 기기 저장소를 구독하고(storage.ts), 카드는 목록 전체(API-HD-054)를 받아 기기에서 고른다.
+// 맞춤 첫 말씀 훅. 답은 로그인이면 계정 값(account-personal.ts), 아니면 이 기기 값을 구독하고,
+// 카드는 목록 전체(API-HD-054)를 받아 기기에서 고른다(고르기 계산은 서버로 옮기지 않는다).
 import { useQuery } from "@tanstack/react-query";
 import type { CardPublic, TodayCardResponse } from "@truewords/api-client-ts/types";
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { cardsAPI } from "../cards/api";
 import { CARDS_LIST_KEY, CARDS_TODAY_KEY } from "../query-keys";
 import { useKstDate } from "../use-kst-date";
+import { clearPersonalAnswers, readPersonalRaw, savePersonalAnswers } from "./account-personal";
 import { buildReason, FALLBACK_REASON, type PersonalPick, pickPersonalCard } from "./pick";
-import {
-  ANSWERS_KEY,
-  clearAnswers,
-  NOTE_KEY,
-  type PersonalAnswers,
-  type PersonalNote,
-  parseAnswers,
-  parseNote,
-  readRaw,
-  subscribePersonal,
-  writeAnswers,
-  writeNote,
-} from "./storage";
+import { type PersonalAnswers, parseAnswers, subscribePersonal } from "./storage";
 
-function useStoredRaw(key: string): string {
-  const read = useCallback(() => readRaw(key), [key]);
-  // 서버 스냅샷은 "없음" — SSR 과 첫 렌더가 같다
-  return useSyncExternalStore(subscribePersonal, read, () => "");
-}
-
-/** 이 기기에 저장된 답. 저장은 `save` 로만 하며 서버로 보내지 않는다. */
+/** 지금 답. 로그인이면 계정(저장하면 서버로 보낸다), 아니면 이 기기. 저장은 `save`·`clear` 로만 한다. */
 export function usePersonalAnswers() {
-  const raw = useStoredRaw(ANSWERS_KEY);
+  // 서버 스냅샷은 "없음" — SSR 과 첫 렌더가 같다
+  const raw = useSyncExternalStore(subscribePersonal, readPersonalRaw, () => "");
   const answers = useMemo(() => parseAnswers(raw), [raw]);
-  return { answers, save: writeAnswers, clear: clearAnswers };
-}
-
-/** 마음 한 장 한 줄(기기에만). */
-export function usePersonalNote() {
-  const raw = useStoredRaw(NOTE_KEY);
-  const note = useMemo(() => parseNote(raw), [raw]);
-  const save = useCallback((next: PersonalNote) => writeNote(next), []);
-  return { note, save };
+  return { answers, save: savePersonalAnswers, clear: clearPersonalAnswers };
 }
 
 /** active 카드 전부. 사용자별 값이 아니라 오래 둔다. */

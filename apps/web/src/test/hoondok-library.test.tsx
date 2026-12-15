@@ -75,6 +75,7 @@ beforeEach(() => {
   pathname = "/library";
   vi.clearAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
   vi.mocked(libraryAPI.list).mockResolvedValue({ items: [WORK] });
   vi.mocked(libraryAPI.search).mockResolvedValue({ results: [RESULT] });
   vi.mocked(libraryAPI.words).mockResolvedValue(WORDS);
@@ -403,6 +404,7 @@ describe("원문 읽기", () => {
     expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toEqual({
       volume: WORK.volume,
       chunk_index: 20,
+      at: expect.any(Number),
     });
   });
   it("권리 철회 404 는 편성이나 예시 본문으로 대체하지 않는다", async () => {

@@ -27,7 +27,11 @@ describe("훈독 기능 플래그", () => {
     vi.resetModules();
     vi.doMock("next/navigation", () => ({ notFound: vi.fn(), usePathname: () => "/" }));
     const { default: Layout } = await import("../app/(hoondok)/layout");
-    const { container } = render(Layout({ children: <p>본문</p> }));
+    // 계정 설정 동기화가 React Query 를 쓴다 — 실제 앱에서는 루트 layout 의 Provider 가 감싼다
+    const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>{Layout({ children: <p>본문</p> })}</QueryClientProvider>,
+    );
     expect(container.querySelector('[data-app="hoondok"]')).not.toBeNull();
     expect(screen.getByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
   });

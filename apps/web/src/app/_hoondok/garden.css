@@ -301,7 +301,7 @@
     color: var(--ink-2);
   }
 
-  /* 다른 화면으로 가는 한 줄 (이 기기에만 있는 기록) */
+  /* 다른 화면으로 가는 한 줄 (이 기기의 기록) */
   .rc-local {
     display: flex;
     align-items: center;
@@ -460,7 +460,7 @@
     margin-top: 16px;
   }
 
-  /* 이 기기에만 있는 기록 */
+  /* 이 기기의 기록 */
   .rc-info {
     display: flex;
     gap: 12px;
@@ -509,6 +509,21 @@
     font-size: var(--fs-md);
     line-height: 1.6;
     overflow-wrap: anywhere;
+  }
+  /* 나의 한 줄 — 줄마다 지우기 */
+  .rc-lines__rm {
+    display: block;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 6px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .rc-lines__rm:hover {
+    color: var(--ink);
   }
   .rc-copy {
     display: flex;

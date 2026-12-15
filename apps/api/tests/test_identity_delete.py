@@ -32,6 +32,11 @@ from app.modules.hoondok.dependencies import (
     get_notification_repository,
     get_meditation_record_repository,
     get_meditation_share_repository,
+    get_note_repository,
+    get_read_range_repository,
+    get_recent_search_repository,
+    get_user_personal_repository,
+    get_user_prefs_repository,
 )
 from app.modules.hoondok.models import ClientErrorEvent, JeongseongPeriod, JeongseongReading, MissionLog
 from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
@@ -282,6 +287,16 @@ def client():
     app.dependency_overrides[get_jeongseong_closing_repository] = lambda: jeongseong_closings
     card_collections = _FakeCards()  # 나만의 모음 purger (API-HD-100). 실제 삭제는 test_hoondok_collections.py
     app.dependency_overrides[get_card_collection_repository] = lambda: card_collections
+    notes = _FakeCards()  # 한 줄 기록 purger (API-HD-113). 실제 삭제는 test_hoondok_notes.py
+    app.dependency_overrides[get_note_repository] = lambda: notes
+    read_ranges = _FakeCards()  # 읽음 표시 purger (API-HD-118). 실제 삭제는 test_hoondok_read_ranges.py
+    app.dependency_overrides[get_read_range_repository] = lambda: read_ranges
+    user_prefs = _FakeCards()  # 화면 설정 purger (API-HD-120). 실제 삭제는 test_hoondok_user_prefs.py
+    app.dependency_overrides[get_user_prefs_repository] = lambda: user_prefs
+    recent_searches = _FakeCards()  # 최근 검색 purger (API-HD-122). 실제 삭제는 test_hoondok_recent_searches.py
+    app.dependency_overrides[get_recent_search_repository] = lambda: recent_searches
+    user_personal = _FakeCards()  # 맞춤 첫 말씀 답 purger (API-HD-126). 실제 삭제는 test_hoondok_user_personal.py
+    app.dependency_overrides[get_user_personal_repository] = lambda: user_personal
     try:
         c = TestClient(app)
         c.users, c.logs, c.periods = users, logs, periods  # type: ignore[attr-defined]
@@ -289,6 +304,10 @@ def client():
         c.meditation_records = meditation_records  # type: ignore[attr-defined]
         c.jeongseong_closings = jeongseong_closings  # type: ignore[attr-defined]
         c.card_collections = card_collections  # type: ignore[attr-defined]
+        c.notes = notes  # type: ignore[attr-defined]
+        c.read_ranges = read_ranges  # type: ignore[attr-defined]
+        c.user_prefs, c.recent_searches = user_prefs, recent_searches  # type: ignore[attr-defined]
+        c.user_personal = user_personal  # type: ignore[attr-defined]
         yield c
     finally:
         for dep in (
@@ -305,6 +324,11 @@ def client():
             get_meditation_record_repository,
             get_jeongseong_closing_repository,
             get_card_collection_repository,
+            get_note_repository,
+            get_read_range_repository,
+            get_user_prefs_repository,
+            get_recent_search_repository,
+            get_user_personal_repository,
         ):
             app.dependency_overrides.pop(dep, None)
 
@@ -371,6 +395,11 @@ def test_delete_me_removes_mission_logs_and_jeongseong(client: TestClient):
     assert client.meditation_records.purged == [me_id]  # 네 단계 훈독 진행도 함께 지운다 (API-HD-094)
     assert client.jeongseong_closings.purged == [me_id]  # 정성 맺기도 함께 지운다 (API-HD-097)
     assert client.card_collections.purged == [me_id]  # 나만의 모음·담은 항목도 함께 지운다 (API-HD-100)
+    assert client.notes.purged == [me_id]  # 오늘의 한 줄·마음 한 장 한 줄도 함께 지운다 (API-HD-113)
+    assert client.read_ranges.purged == [me_id]  # 읽음 표시도 함께 지운다 (API-HD-118)
+    assert client.user_prefs.purged == [me_id]  # 화면 설정도 함께 지운다 (API-HD-120)
+    assert client.recent_searches.purged == [me_id]  # 최근 검색도 함께 지운다 (API-HD-122)
+    assert client.user_personal.purged == [me_id]  # 맞춤 첫 말씀 답도 함께 지운다 (API-HD-126)
     stored = client.users.users[me_id]
     assert stored.deleted_at is not None and stored.email == f"deleted:{me_id}"
 

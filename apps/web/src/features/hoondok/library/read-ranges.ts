@@ -1,20 +1,22 @@
 "use client";
 
 // 원문을 어디까지 끝까지 읽었는지 — 목차 칸마다 읽음·읽는 중을 보이는 데만 쓴다.
-// 구간 끝까지 내려온 구간의 청크 범위만 기기에 남긴다. 본문·검색어·계정 정보는 저장하지 않는다.
-// 계정 저장은 아직 없다 — 다른 기기에서는 처음부터 보인다.
+// 구간 끝까지 내려온 구간의 청크 범위만 남긴다. 본문·검색어는 저장하지 않는다.
+// 로그인하면 계정(API-HD-118·119)이 원본이다 — 보내기·올리기는 read-sync.ts. 이 파일의 기기 값(`hoondok:read:ranges`)은
+// 비로그인일 때만 쓰고, 로그인하면 계정으로 한 번 올린 뒤 지운다.
 import type { SectionItem } from "@truewords/api-client-ts/types";
 import { useMemo, useSyncExternalStore } from "react";
 
-const KEY = "hoondok:read:ranges";
+export const READ_RANGES_KEY = "hoondok:read:ranges";
 const CHANGE_EVENT = "hoondok:read-ranges-change";
-/** 권 수·권마다 범위 수 상한 — 오래 쓰도 저장소가 커지지 않게 오래된 권부터 버린다 */
-const MAX_VOLUMES = 40;
+/** 권 수·권마다 범위 수 상한 — 오래 쓰도 저장소가 커지지 않게 오래된 권부터 버린다. 서버(API-HD-119)도 같은 상한이다 */
+export const MAX_VOLUMES = 40;
 const MAX_RANGES = 400;
 
 /** [처음, 끝] 청크 번호(둘 다 포함), 겹치거나 맞닿으면 합친다 */
 export type ReadRange = readonly [number, number];
-type Store = { order: string[]; ranges: Record<string, ReadRange[]> };
+/** order 앞쪽이 최근에 읽은 권 */
+export type ReadStore = { order: string[]; ranges: Record<string, ReadRange[]> };
 
 const EMPTY: readonly ReadRange[] = [];
 
@@ -27,15 +29,15 @@ function isRange(value: unknown): value is ReadRange {
   );
 }
 
-export function parseStore(raw: string | null): Store {
-  const empty: Store = { order: [], ranges: {} };
+export function parseStore(raw: string | null): ReadStore {
+  const empty: ReadStore = { order: [], ranges: {} };
   if (!raw) return empty;
   try {
     const value: unknown = JSON.parse(raw);
     if (typeof value !== "object" || value === null || !("order" in value) || !("ranges" in value)) return empty;
     const { order, ranges } = value;
     if (!Array.isArray(order) || typeof ranges !== "object" || ranges === null) return empty;
-    const out: Store = { order: [], ranges: {} };
+    const out: ReadStore = { order: [], ranges: {} };
     for (const volume of order) {
       if (typeof volume !== "string") continue;
       const list: unknown = (ranges as Record<string, unknown>)[volume];
@@ -127,25 +129,41 @@ export function chapterProgress(
   };
 }
 
-function readRaw(): string | null {
+/** 이 권을 맨 앞(최근)으로 올리고 범위를 더한 새 store. 넘친 권은 뒤에서 버린다 */
+export function withRange(store: ReadStore, volume: string, start: number, end: number): ReadStore {
+  const next = addRange(store.ranges[volume] ?? [], start, end);
+  const order = [volume, ...store.order.filter((item) => item !== volume)].slice(0, MAX_VOLUMES);
+  const ranges: Record<string, ReadRange[]> = {};
+  for (const item of order) ranges[item] = item === volume ? next : (store.ranges[item] ?? []);
+  return { order, ranges };
+}
+
+export function readDeviceRangesRaw(): string | null {
   try {
-    return typeof window === "undefined" ? null : window.localStorage.getItem(KEY);
+    return typeof window === "undefined" ? null : window.localStorage.getItem(READ_RANGES_KEY);
   } catch {
     return null;
   }
 }
 
+/** 비로그인 기기 기록 */
 export function markRead(volume: string, start: number, end: number): void {
   try {
-    const store = parseStore(readRaw());
-    const next = addRange(store.ranges[volume] ?? [], start, end);
-    const order = [volume, ...store.order.filter((item) => item !== volume)].slice(0, MAX_VOLUMES);
-    const ranges: Record<string, ReadRange[]> = {};
-    for (const item of order) ranges[item] = item === volume ? next : (store.ranges[item] ?? []);
-    window.localStorage.setItem(KEY, JSON.stringify({ order, ranges }));
+    const store = withRange(parseStore(readDeviceRangesRaw()), volume, start, end);
+    window.localStorage.setItem(READ_RANGES_KEY, JSON.stringify(store));
     window.dispatchEvent(new Event(CHANGE_EVENT));
   } catch {
     /* 저장소가 막혀도 읽기는 계속한다 */
+  }
+}
+
+/** 계정으로 올린 뒤 기기 값을 지운다 */
+export function clearDeviceRanges(): void {
+  try {
+    window.localStorage.removeItem(READ_RANGES_KEY);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  } catch {
+    /* 차단 */
   }
 }
 
@@ -158,9 +176,9 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-/** 이 권에서 끝까지 읽은 범위. 서버 렌더에서는 빈 값이다 */
-export function useReadRanges(volume: string): readonly ReadRange[] {
+/** 이 기기에 남은 이 권의 읽은 범위(비로그인). 서버 렌더에서는 빈 값이다. 로그인 쪽은 use-read-sync.ts 의 useReadRanges */
+export function useDeviceReadRanges(volume: string): readonly ReadRange[] {
   // 저장 문자열을 구독한다(원시값 비교) — 같은 문자열이면 같은 배열을 돌려준다
-  const raw = useSyncExternalStore(subscribe, readRaw, () => null);
+  const raw = useSyncExternalStore(subscribe, readDeviceRangesRaw, () => null);
   return useMemo(() => parseStore(raw).ranges[volume] ?? EMPTY, [raw, volume]);
 }

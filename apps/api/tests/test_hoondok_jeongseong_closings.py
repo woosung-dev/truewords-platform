@@ -314,6 +314,11 @@ async def test_account_deletion_purges_closings_before_periods():
         asks=noop,  # pyright: ignore[reportArgumentType]
         shares=noop,  # pyright: ignore[reportArgumentType]
         meditation_records=noop,  # pyright: ignore[reportArgumentType]
+        notes=noop,  # pyright: ignore[reportArgumentType]
+        read_ranges=noop,  # pyright: ignore[reportArgumentType]
+        user_prefs=noop,  # pyright: ignore[reportArgumentType]
+        recent_searches=noop,  # pyright: ignore[reportArgumentType]
+        user_personal=noop,  # pyright: ignore[reportArgumentType]
     )
     assert purgers.index(closings) < purgers.index(periods)
     for purger in purgers:
@@ -343,4 +348,4 @@ def test_alembic_has_single_head():
     root = Path(__file__).resolve().parents[1]
     config = Config(str(root / "alembic.ini"))
     config.set_main_option("script_location", str(root / "alembic"))
-    assert ScriptDirectory.from_config(config).get_heads() == ["zp6e7f8a9b0c"]
+    assert ScriptDirectory.from_config(config).get_heads() == ["zt0c1d2e3f4a"]

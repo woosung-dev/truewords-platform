@@ -25,6 +25,8 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
     sections: vi.fn(),
     readingPositions: vi.fn(),
     saveReadingPosition: vi.fn(),
+    readRanges: vi.fn(),
+    addReadRanges: vi.fn(),
     highlights: vi.fn(),
     createHighlight: vi.fn(),
     updateHighlight: vi.fn(),
@@ -32,6 +34,7 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
   },
 }));
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn() } }));
+vi.mock("@/features/hoondok/prefs/prefs-api", () => ({ prefsAPI: { get: vi.fn(), patch: vi.fn(async () => ({})) } }));
 vi.mock("@/features/hoondok/summaries/api", () => ({
   summariesAPI: { list: vi.fn(async () => []), detail: vi.fn(), evidence: vi.fn() },
 }));
@@ -49,6 +52,7 @@ import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/ap
 import { EXPLAIN_PREFIX } from "@/features/hoondok/library/components/ai-explain";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import { missionsAPI } from "@/features/hoondok/missions-api";
+import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoondok/prefs/account-prefs";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { identityAPI } from "@/features/identity/api";
 
@@ -165,6 +169,7 @@ beforeEach(() => {
   pathname = "/library";
   vi.clearAllMocks();
   localStorage.clear();
+  clearPrefsCache();
   window.getSelection()?.removeAllRanges();
   serverHighlights = [];
   let created = 0;
@@ -195,6 +200,8 @@ beforeEach(() => {
   vi.mocked(libraryAPI.words).mockResolvedValue(WORDS);
   vi.mocked(libraryAPI.sections).mockResolvedValue({ volume: VOLUME, sections: SECTIONS });
   vi.mocked(libraryAPI.readingPositions).mockResolvedValue({ items: [] });
+  vi.mocked(libraryAPI.readRanges).mockResolvedValue({ volume: VOLUME, ranges: [] });
+  vi.mocked(libraryAPI.addReadRanges).mockResolvedValue({ items: [] });
   vi.mocked(libraryAPI.saveReadingPosition).mockResolvedValue({
     volume: VOLUME,
     chunk_index: 0,
@@ -627,6 +634,7 @@ async function selectText(paragraphText: string, from: number, to: number) {
 describe("구절 형광펜", () => {
   it("글자를 고르고 색을 누르면 그 구절만 칠한다(청크 오프셋·인용)", async () => {
     loggedIn();
+    setPrefsUser(USER.id);
     const view = await showWords();
     await waitFor(() => expect(libraryAPI.highlights).toHaveBeenCalled());
     const toolbar = await selectText("첫째 단락의 본문", 3, 6);
@@ -647,8 +655,9 @@ describe("구절 형광펜", () => {
     // 칠하고 나면 선택과 도구가 사라진다
     expect(screen.queryByRole("toolbar", { name: "고른 구절" })).toBeNull();
     expect(window.getSelection()?.isCollapsed).toBe(true);
-    // 다음 새 구절의 기본색이 된다
-    expect(localStorage.getItem("hoondok:hl-color")).toBe("2");
+    // 다음 새 구절의 기본색이 된다 — 로그인이면 계정 설정이고 기기 원본 키에는 쓰지 않는다
+    expect(readAccountPrefs()?.highlightColor).toBe(2);
+    expect(localStorage.getItem("hoondok:hl-color")).toBeNull();
   });
   it("저장에 실패하면 칠을 되돌리고 알린다", async () => {
     loggedIn();
@@ -1181,7 +1190,11 @@ describe("이어 읽기", () => {
     await screen.findByText("첫째 단락의 본문");
     expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
     expect(libraryAPI.readingPositions).not.toHaveBeenCalled();
-    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toEqual({ volume: VOLUME, chunk_index: 0 });
+    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toEqual({
+      volume: VOLUME,
+      chunk_index: 0,
+      at: expect.any(Number),
+    });
   });
   it("서버 값이 있으면 서버 위치를 이어 읽기로 보인다", async () => {
     loggedIn();
@@ -1232,9 +1245,19 @@ describe("이어 읽기", () => {
   });
   it("서버가 비어 있고 기기에만 기록이 있으면 한 번 올린다", async () => {
     loggedIn();
+    localStorage.setItem("hoondok:device-owner", USER.id);
     writeLastReading({ volume: VOLUME, chunkIndex: 20 });
     show(LibraryPage());
     await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 20));
     expect(libraryAPI.saveReadingPosition).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(localStorage.getItem("hoondok:read:last")).toBeNull());
+  });
+  it("로그인 사용자의 원문 화면은 기기에 이어 읽기를 남기지 않고 계정 읽음 표시를 읽는다", async () => {
+    loggedIn();
+    await showWords();
+    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 0));
+    await waitFor(() => expect(libraryAPI.readRanges).toHaveBeenCalledWith(VOLUME));
+    expect(localStorage.getItem("hoondok:read:last")).toBeNull();
+    expect(localStorage.getItem("hoondok:read:ranges")).toBeNull();
   });
 });

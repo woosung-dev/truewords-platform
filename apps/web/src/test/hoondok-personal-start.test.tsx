@@ -110,7 +110,7 @@ describe("맞춤 첫 말씀 질문 흐름", () => {
     expect(screen.queryByRole("link", { name: /109|1577/ })).not.toBeInTheDocument();
   });
 
-  it("질문 3 → 첫 말씀: 답을 이 기기에만 저장하고, 겹치는 실제 카드와 이름 제목·까닭·공식성 안내를 보인다", async () => {
+  it("질문 3 → 첫 말씀: 비로그인이면 답을 이 기기에 저장하고, 겹치는 실제 카드와 이름 제목·까닭·공식성 안내를 보인다", async () => {
     renderFlow();
     fireEvent.click(screen.getByRole("button", { name: "시작하기" }));
     fireEvent.click(screen.getByRole("checkbox", { name: /가정과 부부/ }));
@@ -232,5 +232,10 @@ describe("가입 직후 이동", () => {
     expect(afterSignupHref("/read")).toBe("/read");
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "0");
     expect(afterSignupHref("/")).toBe("/");
+  });
+
+  it("둘러보며 이미 맞춤 답을 했으면 같은 질문을 다시 묻지 않고 홈으로 보낸다", () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+    expect(afterSignupHref("/", true)).toBe("/");
   });
 });

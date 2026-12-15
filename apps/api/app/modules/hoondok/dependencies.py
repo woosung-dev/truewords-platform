@@ -23,7 +23,17 @@ from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardAdminService, CardService
 from app.modules.hoondok.collections.collections_repository import CardCollectionRepository
 from app.modules.hoondok.collections.collections_service import CardCollectionService
+from app.modules.hoondok.notes.notes_repository import NoteRepository
+from app.modules.hoondok.notes.notes_service import NoteService
 from app.modules.hoondok.notices.notices_repository import NoticeRepository
+from app.modules.hoondok.read_ranges.read_ranges_repository import ReadRangeRepository
+from app.modules.hoondok.read_ranges.read_ranges_service import ReadRangeService
+from app.modules.hoondok.recent_searches.recent_searches_repository import RecentSearchRepository
+from app.modules.hoondok.recent_searches.recent_searches_service import RecentSearchService
+from app.modules.hoondok.personal.personal_repository import UserPersonalRepository
+from app.modules.hoondok.personal.personal_service import UserPersonalService
+from app.modules.hoondok.user_prefs.user_prefs_repository import UserPrefsRepository
+from app.modules.hoondok.user_prefs.user_prefs_service import UserPrefsService
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
 from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
@@ -295,3 +305,50 @@ async def get_meditation_record_repository(
     session: AsyncSession = Depends(get_async_session),
 ) -> MeditationRecordRepository:
     return MeditationRecordRepository(session)
+
+
+async def get_note_repository(session: AsyncSession = Depends(get_async_session)) -> NoteRepository:
+    return NoteRepository(session)
+
+
+async def get_note_service(
+    repo: NoteRepository = Depends(get_note_repository),
+    today_fn: Callable[[], date] = Depends(get_today_fn),
+) -> NoteService:
+    return NoteService(repo, today_fn)
+
+
+async def get_read_range_repository(session: AsyncSession = Depends(get_async_session)) -> ReadRangeRepository:
+    return ReadRangeRepository(session)
+
+
+async def get_read_range_service(repo: ReadRangeRepository = Depends(get_read_range_repository)) -> ReadRangeService:
+    return ReadRangeService(repo)
+
+
+async def get_user_prefs_repository(session: AsyncSession = Depends(get_async_session)) -> UserPrefsRepository:
+    return UserPrefsRepository(session)
+
+
+async def get_user_prefs_service(repo: UserPrefsRepository = Depends(get_user_prefs_repository)) -> UserPrefsService:
+    return UserPrefsService(repo)
+
+
+async def get_user_personal_repository(session: AsyncSession = Depends(get_async_session)) -> UserPersonalRepository:
+    return UserPersonalRepository(session)
+
+
+async def get_user_personal_service(
+    repo: UserPersonalRepository = Depends(get_user_personal_repository),
+) -> UserPersonalService:
+    return UserPersonalService(repo)
+
+
+async def get_recent_search_repository(session: AsyncSession = Depends(get_async_session)) -> RecentSearchRepository:
+    return RecentSearchRepository(session)
+
+
+async def get_recent_search_service(
+    repo: RecentSearchRepository = Depends(get_recent_search_repository),
+) -> RecentSearchService:
+    return RecentSearchService(repo)

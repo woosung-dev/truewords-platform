@@ -1,4 +1,6 @@
-// 맞춤 첫 말씀 답·마음 한 장 한 줄은 이 기기 localStorage 에만 둔다(신앙·마음은 민감정보). 서버·분석·오류 수집으로 보내지 않는다.
+// 맞춤 첫 말씀 답의 기기 저장. 로그인하면 원본은 계정이고(account-personal.ts, API-HD-126) ANSWERS_KEY 는 비로그인 때 고른 답이다 —
+// 로그인하면 한 번 올리고 지운다. 신앙·마음은 민감정보라 분석·오류 수집으로 보내지 않는다.
+// 마음 한 장 한 줄은 이제 계정에 둔다(API-HD-115). NOTE_KEY 는 예전에 이 기기에 남긴 한 줄이라 로그인하면 한 번 올리고 지운다(note/note-sync.ts).
 // 키는 `hoondok:` 접두라 로그아웃 "이 기기 기록 지우기"·기기 주인 변경(clearHoondokStorage)이 함께 지운다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다 — cards/storage.ts 와 같은 관례.
 
@@ -29,7 +31,8 @@ export const EMPTY_ANSWERS: PersonalAnswers = {
 
 export type PersonalNote = { date: string; cardId: string | null; text: string };
 
-function notify(): void {
+/** 답이 바뀌었다고 알린다(account-personal.ts 가 계정 캐시를 바꿀 때도 쓴다) */
+export function notifyPersonal(): void {
   try {
     window.dispatchEvent(new Event(CHANGE_EVENT));
   } catch {
@@ -52,7 +55,7 @@ function write(key: string, value: string): void {
   } catch {
     // 저장 실패해도 화면은 지금 고른 값으로 이어간다(다음 방문에 다시 묻는다)
   }
-  notify();
+  notifyPersonal();
 }
 
 function remove(key: string): void {
@@ -61,7 +64,7 @@ function remove(key: string): void {
   } catch {
     // 무시
   }
-  notify();
+  notifyPersonal();
 }
 
 function stringList(value: unknown): string[] {
@@ -115,7 +118,7 @@ export function clearAnswers(): void {
   remove(ANSWERS_KEY);
 }
 
-/** 마음 한 장 한 줄. 마지막 한 장만 둔다. */
+/** 예전 기기의 마음 한 장 한 줄(마지막 한 장). */
 export function parseNote(raw: string): PersonalNote | null {
   if (!raw) return null;
   try {
@@ -131,16 +134,6 @@ export function parseNote(raw: string): PersonalNote | null {
 
 export function readNote(): PersonalNote | null {
   return parseNote(readRaw(NOTE_KEY));
-}
-
-/** 한 줄 저장. 앞뒤 공백을 떼고 비면 지운다. */
-export function writeNote(note: PersonalNote): void {
-  const text = note.text.trim().slice(0, NOTE_MAX_LENGTH);
-  if (!text) {
-    remove(NOTE_KEY);
-    return;
-  }
-  write(NOTE_KEY, JSON.stringify({ date: note.date, cardId: note.cardId, text }));
 }
 
 /** useSyncExternalStore 용 구독 — 같은 탭 write 와 다른 탭 storage 이벤트. */

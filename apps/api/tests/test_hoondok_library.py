@@ -909,6 +909,11 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
     from app.modules.hoondok.dependencies import (
         get_ask_repository,
         get_card_collection_repository,
+        get_note_repository,
+        get_read_range_repository,
+        get_recent_search_repository,
+        get_user_personal_repository,
+        get_user_prefs_repository,
         get_card_repository,
         get_public_question_repository,
         get_jeongseong_closing_repository,
@@ -935,6 +940,11 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
     app.dependency_overrides[get_meditation_record_repository] = lambda: _Noop()  # 네 단계 훈독 기록 purger (API-HD-094)
     app.dependency_overrides[get_jeongseong_closing_repository] = lambda: _Noop()  # 정성 맺기 purger (API-HD-097)
     app.dependency_overrides[get_card_collection_repository] = lambda: _Noop()  # 나만의 모음 purger (API-HD-100)
+    app.dependency_overrides[get_note_repository] = lambda: _Noop()  # 한 줄 기록 purger (API-HD-113)
+    app.dependency_overrides[get_read_range_repository] = lambda: _Noop()  # 읽음 표시 purger (API-HD-118)
+    app.dependency_overrides[get_user_prefs_repository] = lambda: _Noop()  # 화면 설정 purger (API-HD-120)
+    app.dependency_overrides[get_recent_search_repository] = lambda: _Noop()  # 최근 검색 purger (API-HD-122)
+    app.dependency_overrides[get_user_personal_repository] = lambda: _Noop()  # 맞춤 첫 말씀 답 purger (API-HD-126)
     try:
         assert ctx.delete("/hoondok/auth/me", headers=XHR).status_code == 204
     finally:
@@ -950,6 +960,12 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
             get_meditation_record_repository,
             get_jeongseong_closing_repository,
             get_card_collection_repository,
+            get_note_repository,
+        get_note_repository,
+            get_read_range_repository,
+            get_user_prefs_repository,
+            get_recent_search_repository,
+            get_user_personal_repository,
         ):
             app.dependency_overrides.pop(provider, None)
 

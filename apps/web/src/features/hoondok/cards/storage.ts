@@ -3,6 +3,7 @@
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다.
 
 import { safeLocalStorage as storage } from "@/lib/safe-storage";
+import { CARD_LOOK_DEVICE_PREFIX as LOOK_PREFIX, readAccountPrefs, updateAccountPrefs } from "../prefs/account-prefs";
 import type { CardReceiptItem } from "./api";
 import { type CardLook, toLook } from "./look";
 
@@ -85,10 +86,10 @@ export function isReceivedToday({
 }
 
 // ---------- 마지막에 고른 사진 카드 모양 (내 카드 갤러리 "그대로 다시 건네기") ----------
-// 카드별로 이 기기에만 둔다(서버 저장 없음). 값은 바탕·비율·출처 표시뿐이라 개인 내용이 아니다.
-const LOOK_PREFIX = "hoondok:card:look:";
-
+// 카드별로 둔다. 로그인하면 계정에(API-HD-120·121, prefs/account-prefs.ts), 비로그인이면 이 기기에. 값은 바탕·비율·출처 표시뿐이다.
 export function readCardLook(cardId: string): CardLook | null {
+  const account = readAccountPrefs();
+  if (account) return account.cardLooks[cardId] ?? null;
   try {
     const raw = storage()?.getItem(`${LOOK_PREFIX}${cardId}`);
     return raw ? toLook(JSON.parse(raw)) : null;
@@ -98,6 +99,7 @@ export function readCardLook(cardId: string): CardLook | null {
 }
 
 export function writeCardLook(cardId: string, look: CardLook): void {
+  if (updateAccountPrefs({ cardLook: { cardId, look } })) return;
   try {
     storage()?.setItem(`${LOOK_PREFIX}${cardId}`, JSON.stringify(look));
   } catch {

@@ -8,6 +8,7 @@ import { LIBRARY_KEY, sectionsKey } from "../query-keys";
 import { useKstDate } from "../use-kst-date";
 import { libraryAPI } from "./api";
 import { pickResume, resumeCard } from "./resume";
+import { useReadingSync } from "./use-read-sync";
 import { useLastReading, useReadingPositions } from "./use-reading";
 
 export type ResumeCardState =
@@ -21,6 +22,8 @@ const NONE: ResumeCardState = { status: "none" };
 export function useResumeCard(): ResumeCardState {
   const { user, isLoading } = useCurrentUser();
   const isLoggedIn = Boolean(user);
+  // 로그인 뒤 비로그인 기기 기록을 계정으로 한 번 올린다 — 올리면 READING_POSITIONS_KEY 를 다시 읽는다
+  useReadingSync(user?.id ?? null);
   const device = useLastReading();
   const positions = useReadingPositions(isLoggedIn);
   const today = useKstDate();

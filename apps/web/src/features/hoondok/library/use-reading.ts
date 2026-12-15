@@ -135,7 +135,7 @@ export function useReadingPositions(isEnabled: boolean) {
   return { items: query.data?.items ?? [], isPending: isEnabled && query.isPending, isSuccess: query.isSuccess };
 }
 
-/** 이 기기의 마지막 원문 구간(`hoondok:read:last`). 서버 렌더와 하이드레이션 첫 그림은 null 이다. */
+/** 이 기기의 마지막 원문 구간(`hoondok:read:last`, 비로그인 기록). 서버 렌더와 하이드레이션 첫 그림은 null 이다. */
 export function useLastReading(): LastReading | null {
   const raw = useSyncExternalStore(subscribeLastReading, readLastReadingRaw, () => null);
   return useMemo(() => parseLastReading(raw), [raw]);
@@ -143,7 +143,7 @@ export function useLastReading(): LastReading | null {
 
 /**
  * 이어 읽기 저장기. 같은 (volume, chunk_index) 를 두 번 보내지 않는다 — 리렌더·탭 전환이 PUT 을 반복하면
- * 서버 기록이 같은 값으로 계속 갱신되고 쓰기 예산만 쓴다.
+ * 서버 기록이 같은 값으로 계속 갱신되고 쓰기 예산만 쓴다. 실패하면 표시를 풀어 다음에 같은 값을 다시 보낼 수 있게 한다.
  */
 export function useReadingPositionWriter() {
   const client = useQueryClient();
@@ -158,7 +158,14 @@ export function useReadingPositionWriter() {
       const key = `${target}#${index}`;
       if (sent.current === key) return;
       sent.current = key;
-      mutate({ target, index });
+      mutate(
+        { target, index },
+        {
+          onError: () => {
+            if (sent.current === key) sent.current = null;
+          },
+        },
+      );
     },
     [mutate],
   );

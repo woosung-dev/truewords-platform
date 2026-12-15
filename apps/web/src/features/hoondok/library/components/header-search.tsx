@@ -5,6 +5,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGl
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import Link from "next/link";
 import { type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from "react";
+import { useRecentSearches } from "../use-recent-searches";
 import { SEARCH_LABEL, SEARCH_MAX_LENGTH, SEARCH_PLACEHOLDER, submitSearch, WordSearchBody } from "./word-search";
 
 export type HeaderSearchVariant = "pc" | "mobile";
@@ -32,6 +33,7 @@ export function HeaderSearch({
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState<string | null>(null);
   const isMobile = variant === "mobile";
+  const recent = useRecentSearches();
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -40,6 +42,7 @@ export function HeaderSearch({
   function runSearch(value: string) {
     const next = submitSearch(value);
     if (!next) return;
+    recent.remember(next);
     setQuery(next);
     setSubmitted(next);
   }

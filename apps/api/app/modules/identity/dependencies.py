@@ -13,6 +13,11 @@ from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.collections.collections_repository import CardCollectionRepository
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
+from app.modules.hoondok.notes.notes_repository import NoteRepository
+from app.modules.hoondok.read_ranges.read_ranges_repository import ReadRangeRepository
+from app.modules.hoondok.recent_searches.recent_searches_repository import RecentSearchRepository
+from app.modules.hoondok.user_prefs.user_prefs_repository import UserPrefsRepository
+from app.modules.hoondok.personal.personal_repository import UserPersonalRepository
 from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.dependencies import (
     get_ask_repository,
@@ -24,6 +29,11 @@ from app.modules.hoondok.dependencies import (
     get_meditation_record_repository,
     get_meditation_share_repository,
     get_mission_repository,
+    get_note_repository,
+    get_read_range_repository,
+    get_recent_search_repository,
+    get_user_prefs_repository,
+    get_user_personal_repository,
     get_notification_repository,
     get_public_question_repository,
 )
@@ -99,6 +109,11 @@ async def get_user_data_purgers(
     asks: AskRepository = Depends(get_ask_repository),
     shares: MeditationShareRepository = Depends(get_meditation_share_repository),
     meditation_records: MeditationRecordRepository = Depends(get_meditation_record_repository),
+    notes: NoteRepository = Depends(get_note_repository),
+    read_ranges: ReadRangeRepository = Depends(get_read_range_repository),
+    user_prefs: UserPrefsRepository = Depends(get_user_prefs_repository),
+    recent_searches: RecentSearchRepository = Depends(get_recent_search_repository),
+    user_personal: UserPersonalRepository = Depends(get_user_personal_repository),
 ) -> list[UserDataPurger]:
     """계정 삭제(API-HD-011)에서 함께 지울 훈독 리포. identity → hoondok 의존은 이 DI 한 곳에만 둔다.
 
@@ -109,7 +124,9 @@ async def get_user_data_purgers(
     # asks = AI 질문 대화(채팅 세션·메시지·근거 포함)·하루 횟수 (DEC-PWA-025 2차)
     # shares = 훈독 나눔 (DEC-PWA-031), meditation_records = 네 단계 훈독 진행 (API-HD-094)
     # jeongseong_closings = 정성 맺기 (API-HD-097) — 기간을 참조하므로(FK) jeongseong 보다 먼저 지운다
-    # card_collections = 나만의 모음·담은 항목 (API-HD-100)
+    # card_collections = 나만의 모음·담은 항목 (API-HD-100), notes = 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113)
+    # read_ranges = 읽음 표시 (API-HD-118), user_prefs = 화면 설정 (API-HD-120), recent_searches = 최근 검색 (API-HD-122)
+    # user_personal = 맞춤 첫 말씀 답 (API-HD-126)
     return [
         missions,
         jeongseong_closings,
@@ -121,6 +138,11 @@ async def get_user_data_purgers(
         asks,
         shares,
         meditation_records,
+        notes,
+        read_ranges,
+        user_prefs,
+        recent_searches,
+        user_personal,
     ]
 
 

@@ -56,6 +56,8 @@ export default defineConfig({
         "hoondok-meditate-past.spec.ts",
         "hoondok-personal.spec.ts",
         "hoondok-summaries.spec.ts",
+        "hoondok-notes.spec.ts",
+        "hoondok-guest-handoff.spec.ts",
       ],
       use: { browserName: "chromium", baseURL: webOrigin },
     },

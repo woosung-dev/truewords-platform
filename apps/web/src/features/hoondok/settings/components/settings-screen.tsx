@@ -94,7 +94,7 @@ export function SettingsScreen() {
           </div>
         </section>
 
-        {/* 관심사와 마음은 이 기기에만 저장하므로 로그인과 상관없이 보인다. 맞춘 카드가 없으면(책갈피 플래그 꺼짐) 두지 않는다 */}
+        {/* 관심사와 마음은 비로그인이면 이 기기에 두므로 로그인과 상관없이 보인다. 맞춘 카드가 없으면(책갈피 플래그 꺼짐) 두지 않는다 */}
         {isHoondokCardsEnabled() && (
           <section className="ra-grp" aria-labelledby="ra-grp-personal">
             <h2 className="ra-grp__t" id="ra-grp-personal">

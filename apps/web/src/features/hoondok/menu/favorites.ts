@@ -1,43 +1,30 @@
-// 전체 메뉴의 즐겨찾기. 계정이 아니라 이 기기의 localStorage 한 키에만 둔다 — 로그인 없이 쓰고 서버 계약을 늘리지 않는다.
+// 전체 메뉴의 즐겨찾기. 로그인하면 계정에 둔다(API-HD-120·121, prefs/account-prefs.ts). 비로그인일 때만 이 기기의 localStorage 한 키에 둔다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다. 순서는 추가한 순서다.
 import { useSyncExternalStore } from "react";
 import { safeLocalStorage as storage } from "@/lib/safe-storage";
+import {
+  EMPTY_FAVORITES,
+  type Favorites,
+  type FavoriteWork,
+  FAVORITES_DEVICE_KEY as KEY,
+  readAccountPrefs,
+  subscribeAccountPrefs,
+  toFavorites,
+  updateAccountPrefs,
+} from "../prefs/account-prefs";
 
-const KEY = "hoondok:favorites";
+export { EMPTY_FAVORITES, type Favorites, type FavoriteWork };
+
 const CHANGE_EVENT = "hoondok:favorites-change";
-
-/** 칩 이름을 서고 응답 없이 그리려고 제목을 함께 저장한다 */
-export type FavoriteWork = { series: string; title: string };
-export type Favorites = { menu: readonly string[]; works: readonly FavoriteWork[] };
-
-export const EMPTY_FAVORITES: Favorites = { menu: [], works: [] };
-
-function isFavoriteWork(value: unknown): value is FavoriteWork {
-  if (typeof value !== "object" || value === null) return false;
-  const { series, title } = value as Record<string, unknown>;
-  return typeof series === "string" && series !== "" && typeof title === "string" && title !== "";
-}
 
 /** 저장값 검증. 모양이 틀린 항목은 버리고 나머지는 살린다 — 한 칸이 깨져도 전체를 잃지 않는다. */
 export function parseFavorites(raw: string | null): Favorites {
   if (!raw) return EMPTY_FAVORITES;
-  let data: unknown;
   try {
-    data = JSON.parse(raw);
+    return toFavorites(JSON.parse(raw));
   } catch {
     return EMPTY_FAVORITES;
   }
-  if (typeof data !== "object" || data === null) return EMPTY_FAVORITES;
-  const { menu, works } = data as Record<string, unknown>;
-  const menuIds = Array.isArray(menu) ? menu.filter((id): id is string => typeof id === "string") : [];
-  const workItems = Array.isArray(works) ? works.filter(isFavoriteWork) : [];
-  const seen = new Set<string>();
-  return {
-    menu: [...new Set(menuIds)],
-    works: workItems
-      .filter((work) => !seen.has(work.series) && seen.add(work.series))
-      .map(({ series, title }) => ({ series, title })),
-  };
 }
 
 function readRaw(): string | null {
@@ -53,6 +40,8 @@ let cachedRaw: string | null = null;
 let cachedValue: Favorites = EMPTY_FAVORITES;
 
 export function readFavorites(): Favorites {
+  const account = readAccountPrefs();
+  if (account) return account.favorites;
   const raw = readRaw();
   if (raw !== cachedRaw) {
     cachedRaw = raw;
@@ -62,6 +51,7 @@ export function readFavorites(): Favorites {
 }
 
 export function writeFavorites(next: Favorites): void {
+  if (updateAccountPrefs({ favorites: next })) return;
   try {
     const store = storage();
     if (next.menu.length === 0 && next.works.length === 0) store?.removeItem(KEY);
@@ -91,13 +81,13 @@ export function toggleWorkFavorite(work: FavoriteWork): void {
   writeFavorites({ ...current, works });
 }
 
-/** 같은 탭의 쓰기와 다른 탭의 storage 이벤트를 함께 듣는다 */
+/** 같은 탭의 쓰기·계정 설정 바뀜과 다른 탭의 storage 이벤트를 함께 듣는다 */
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
+  const unsubscribe = subscribeAccountPrefs(onChange);
   return () => {
     window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
+    unsubscribe();
   };
 }
 

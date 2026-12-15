@@ -303,3 +303,23 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-032 `card_collection_items` — 모음에 담은 책갈피·훈독 카드 (API-HD-102·105·106·111·112)
 
 `id` · `collection_id`(→ card_collections, ondelete CASCADE, index) · `user_id`(→ users, index) · `card_id`(nullable → word_cards, index) · `meditation_record_id`(nullable → hoondok_meditation_records, index, ondelete 없음) · `created_at`(담은 시각 — 최근 담은 것 먼저 정렬). CHECK `ck_card_collection_items_one_kind` — `card_id`·`meditation_record_id` 중 정확히 하나. `(collection_id, card_id)`·`(collection_id, meditation_record_id)` 유일. 카드 공개가 내려간 책갈피, 남기지 않았거나 원문 권리가 빠진 훈독 카드 항목은 응답에서 뺀다. 남기지 않기(API-HD-109)는 그 기록의 항목을 지운다. 탈퇴 시 모음 purger 가 네 단계 훈독 기록 purger 보다 먼저 돈다. 모음은 migration `zo5d6e7f8a9b`, `meditation_record_id`·CHECK 는 `zp6e7f8a9b0c`(둘 다 비어 있던 옛 행은 이때 지운다).
+
+## ENT-HD-033 `hoondok_notes` — 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113~117)
+
+`id`(pray 는 클라이언트가 정한 id) · `user_id`(→ users, index, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `kind`(`daily`·`pray`, CHECK) · `note_date`(서비스 하루, KST 05시 기준) · `card_id`(nullable, pray 에서 본 말씀 카드, FK 없음) · `text`(daily ≤200·pray ≤100) · `created_at` · `updated_at`. 부분 unique `(user_id, note_date) WHERE kind = 'daily'` — 오늘의 한 줄은 하루 한 건을 덮어쓰고 마음 한 장 한 줄은 쓸 때마다 쌓인다. 로그인 사용자의 두 한 줄 원본이며 본인에게만 돌려준다(관리자 API·로그·감사 기록 없음). additive-only migration `zq7f8a9b0c1d`(down `zp6e7f8a9b0c`).
+
+## ENT-HD-034 `hoondok_read_ranges` — 읽음 표시 (API-HD-118·119)
+
+`id` · `user_id`(→ users, index, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `volume`(≤512) · `ranges`(JSON `[[start, end], …]`, 합친 뒤 정렬·최대 400개) · `created_at` · `updated_at`. `(user_id, volume)` 유일(`uq_hoondok_read_ranges_user_volume`) — 권마다 한 행을 덮어쓴다. 사용자마다 `updated_at` 최근 40권만 남기고 나머지는 쓰기 때 지운다. 로그인 사용자의 목차 칸 읽음 표시 원본이며 본인에게만 돌려준다(관리자 API 없음). 이어 읽기 위치는 기존 `reading_positions`(API-HD-025)를 쓴다. additive-only migration `zr8a9b0c1d2e`(down `zq7f8a9b0c1d`).
+
+## ENT-HD-035 `hoondok_user_prefs` — 화면 설정 (API-HD-120·121)
+
+`user_id`(PK, → users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `prefs`(JSON `{ favorites: { menu, works }, card_looks: { 카드 id: { format, bg, src } }, highlight_color }`) · `created_at` · `updated_at`. 사용자당 한 행이다. 메뉴 즐겨찾기·사진 카드 모양(최근 200장)·형광펜 마지막 색만 담고 개인 글·검색어는 담지 않는다. 읽을 때 다시 검증해 모양이 틀린 칸은 버린다. 본인에게만 돌려준다(관리자 API·로그 없음). additive-only migration `zs9b0c1d2e3f`(down `zr8a9b0c1d2e`).
+
+## ENT-HD-036 `hoondok_recent_searches` — 최근 검색 (API-HD-122~125)
+
+`id` · `user_id`(→ users, index, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `query`(1~200, 앞뒤 공백 제거) · `searched_at`. `(user_id, query)` 유일(`uq_hoondok_recent_searches_user_query`) — 같은 말은 한 행의 시각만 바꾼다. 사용자마다 `searched_at` 최근 10개만 남기고 나머지는 쓰기 때 지운다. 화면의 "최근 검색" 에만 쓰고 통계·추천에 쓰지 않는다. 본인에게만 돌려준다(관리자 API·로그·오류 수집 없음). 설정 행(ENT-HD-035)과 나눈 이유: 한 개 지우기를 행 id 로 받아 검색어가 주소에 실리지 않게 하고, 중복을 unique 로 막는다. migration `zs9b0c1d2e3f`.
+
+## ENT-HD-037 `hoondok_user_personal` — 맞춤 첫 말씀 답 (API-HD-126~128)
+
+`user_id`(PK, → users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `interests`(JSON 관심 주제 id 목록) · `moods`(JSON 마음 id 목록, ≤2) · `reading_time`(문자열 + check: dawn|commute|noon|night|null) · `reading_length`(문자열 + check: short|long|null) · `created_at` · `updated_at`. 사용자당 한 행이고 답이 모두 비면 행을 지운다. 신앙·마음은 민감해 화면 설정(ENT-HD-035)과 다른 표에 둔다. 본인 화면의 맞춤에만 쓰고 통계·분석·관리자 API·로그·오류 수집에 싣지 않는다. 읽을 때 다시 검증해 목록 밖 값은 버린다. additive-only migration `zt0c1d2e3f4a`(down `zs9b0c1d2e3f`).

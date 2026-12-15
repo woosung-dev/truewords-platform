@@ -96,7 +96,7 @@ export function FirstWordBody({ state }: { state: PersonalCardState }) {
       {state.status === "ready" && !state.card && (
         <div className="onb-state" role="status">
           <p className="onb-state__t">오늘 꽂아 둘 말씀이 아직 없어요</p>
-          <p className="onb-state__b">고르신 답은 이 기기에 남아 있어요. 홈에서 오늘 훈독을 먼저 시작해 보세요.</p>
+          <p className="onb-state__b">고르신 답은 그대로 남아 있어요. 홈에서 오늘 훈독을 먼저 시작해 보세요.</p>
         </div>
       )}
       {state.status === "ready" && state.card && (

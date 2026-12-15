@@ -1458,6 +1458,26 @@ export type CardListResponse = {
 };
 
 /**
+ * CardLook
+ *
+ * 사진 카드 모양 — 비율·바탕·출처 표시(웹 look.ts 허용 목록).
+ */
+export type CardLook = {
+    /**
+     * Bg
+     */
+    bg: 'field' | 'sunlit' | 'lake' | 'orchard' | 'book';
+    /**
+     * Format
+     */
+    format: 'feed' | 'story';
+    /**
+     * Src
+     */
+    src: 'full' | 'book';
+};
+
+/**
  * CardPublic
  *
  * 공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다.
@@ -2154,6 +2174,35 @@ export type DailyModeCount = {
 };
 
 /**
+ * DailyNoteInput
+ *
+ * API-HD-113 본문. 앞뒤 공백을 지운 글이 비면 그날 한 줄을 지운다.
+ *
+ * keep_existing=true(기기에 남은 예전 한 줄·비로그인 임시본 올리기)는 그날 한 줄이 이미 있으면 덮어쓰지 않는다.
+ */
+export type DailyNoteInput = {
+    /**
+     * Keep Existing
+     */
+    keep_existing?: boolean;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * DailyNoteSaved
+ */
+export type DailyNoteSaved = {
+    /**
+     * Kept Existing
+     */
+    kept_existing: boolean;
+    note: Note | null;
+};
+
+/**
  * DailyReadingPublic
  *
  * 공개 필드만. source_note·chunk_id·타임스탬프는 내지 않는다.
@@ -2519,6 +2568,36 @@ export type ErrorResponse = {
      * 요청 추적 식별자
      */
     request_id: string;
+};
+
+/**
+ * FavoriteWork
+ *
+ * 칩 이름을 서고 응답 없이 그리려고 제목을 함께 둔다.
+ */
+export type FavoriteWork = {
+    /**
+     * Series
+     */
+    series: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * Favorites
+ */
+export type Favorites = {
+    /**
+     * Menu
+     */
+    menu?: Array<string>;
+    /**
+     * Works
+     */
+    works?: Array<FavoriteWork>;
 };
 
 /**
@@ -4196,6 +4275,57 @@ export type NegativeFeedbackItem = {
 };
 
 /**
+ * Note
+ */
+export type Note = {
+    /**
+     * Card Id
+     */
+    card_id: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: 'daily' | 'pray';
+    /**
+     * Note Date
+     */
+    note_date: string;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * NoteList
+ *
+ * API-HD-114·116 note_date 내림차순(같은 날은 최근에 쓴 순). 더 있으면 next_before 로 다음 쪽을 부른다.
+ * limit 은 날짜 수다 — 한 날짜의 한 줄은 쪽을 나누지 않는다.
+ */
+export type NoteList = {
+    /**
+     * Items
+     */
+    items: Array<Note>;
+    /**
+     * Next Before
+     */
+    next_before: string | null;
+};
+
+/**
  * NoticeAdminCreate
  */
 export type NoticeAdminCreate = {
@@ -4576,6 +4706,89 @@ export type PaginatedResponseChatbotConfigResponse = {
      * Total
      */
     total: number;
+};
+
+/**
+ * PersonalAnswers
+ *
+ * API-HD-126·127 응답. 저장한 답이 없으면 빈 목록·null·updated_at=null.
+ */
+export type PersonalAnswers = {
+    /**
+     * Interests
+     */
+    interests: Array<'family' | 'children' | 'tp_life' | 'prayer' | 'heart' | 'blessing' | 'daily' | 'others' | 'principle' | 'spirit' | 'peace' | 'forgive' | 'hyojeong' | 'youth' | 'true_love' | 'tm_words' | 'endure' | 'faith' | 'conscience' | 'mission' | 'nature' | 'nation'>;
+    /**
+     * Moods
+     */
+    moods: Array<'tired' | 'thankful' | 'worry' | 'lonely' | 'seeking' | 'relation' | 'restart' | 'joy'>;
+    /**
+     * Reading Length
+     */
+    reading_length: 'short' | 'long' | null;
+    /**
+     * Reading Time
+     */
+    reading_time: 'dawn' | 'commute' | 'noon' | 'night' | null;
+    /**
+     * Updated At
+     */
+    updated_at: string | null;
+};
+
+/**
+ * PersonalAnswersPut
+ *
+ * API-HD-127 본문. 답 전체를 바꾼다.
+ *
+ * - source=user: 보낸 값으로 바꾼다. 모두 비우면 저장한 답을 지운다.
+ * - source=device(로그인 전 기기에서 고른 답 올리기): 계정에 답이 이미 있으면 계정 값을 두고 보낸 값은 버린다.
+ */
+export type PersonalAnswersPut = {
+    /**
+     * Interests
+     */
+    interests?: Array<'family' | 'children' | 'tp_life' | 'prayer' | 'heart' | 'blessing' | 'daily' | 'others' | 'principle' | 'spirit' | 'peace' | 'forgive' | 'hyojeong' | 'youth' | 'true_love' | 'tm_words' | 'endure' | 'faith' | 'conscience' | 'mission' | 'nature' | 'nation'>;
+    /**
+     * Moods
+     */
+    moods?: Array<'tired' | 'thankful' | 'worry' | 'lonely' | 'seeking' | 'relation' | 'restart' | 'joy'>;
+    /**
+     * Reading Length
+     */
+    reading_length?: 'short' | 'long' | null;
+    /**
+     * Reading Time
+     */
+    reading_time?: 'dawn' | 'commute' | 'noon' | 'night' | null;
+    /**
+     * Source
+     */
+    source?: 'user' | 'device';
+};
+
+/**
+ * PrayNoteInput
+ *
+ * API-HD-115 본문. id 는 클라이언트가 만든다 — 같은 id 로 다시 보내면 새로 만들지 않고 있는 한 줄을 돌려준다.
+ */
+export type PrayNoteInput = {
+    /**
+     * Card Id
+     */
+    card_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Note Date
+     */
+    note_date: string;
+    /**
+     * Text
+     */
+    text: string;
 };
 
 /**
@@ -5251,6 +5464,63 @@ export type RagTraceResponse = {
 };
 
 /**
+ * ReadRanges
+ *
+ * 한 권의 읽은 범위(합친 뒤 처음 번호 순). 기록이 없으면 ranges=[].
+ */
+export type ReadRanges = {
+    /**
+     * Ranges
+     */
+    ranges: Array<Array<number>>;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * ReadRangesInput
+ *
+ * API-HD-119 본문. 보낸 범위를 서버 범위와 합친다. items 앞쪽이 최근에 읽은 권이다(기기 값 올리기).
+ */
+export type ReadRangesInput = {
+    /**
+     * Items
+     */
+    items: Array<ReadRangesVolumeInput>;
+};
+
+/**
+ * ReadRangesSaved
+ *
+ * 보낸 권마다 합친 뒤의 범위.
+ */
+export type ReadRangesSaved = {
+    /**
+     * Items
+     */
+    items: Array<ReadRanges>;
+};
+
+/**
+ * ReadRangesVolumeInput
+ */
+export type ReadRangesVolumeInput = {
+    /**
+     * Ranges
+     */
+    ranges: Array<[
+        number,
+        number
+    ]>;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
  * ReadingPositionInput
  */
 export type ReadingPositionInput = {
@@ -5298,6 +5568,50 @@ export type ReadingPositionsResponse = {
      * Items
      */
     items: Array<ReadingPositionItem>;
+};
+
+/**
+ * RecentSearch
+ */
+export type RecentSearch = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Query
+     */
+    query: string;
+    /**
+     * Searched At
+     */
+    searched_at: string;
+};
+
+/**
+ * RecentSearches
+ *
+ * 최근 것이 앞이다. 없으면 items=[].
+ */
+export type RecentSearches = {
+    /**
+     * Items
+     */
+    items: Array<RecentSearch>;
+};
+
+/**
+ * RecentSearchesInput
+ *
+ * API-HD-123 본문. queries 앞쪽이 최근 검색이다(기기 값 올리기는 여러 개, 화면 검색은 한 개).
+ *
+ * 같은 말은 하나로 줄여 맨 앞(최근)으로 옮긴다.
+ */
+export type RecentSearchesInput = {
+    /**
+     * Queries
+     */
+    queries: Array<string>;
 };
 
 /**
@@ -7660,6 +7974,56 @@ export type UploadResponse = {
  */
 export type UserEnvelope = {
     user: UserPublic;
+};
+
+/**
+ * UserPrefs
+ *
+ * API-HD-120·121 응답. 저장한 적이 없으면 빈 값·highlight_color=null·updated_at=null.
+ */
+export type UserPrefs = {
+    /**
+     * Card Looks
+     */
+    card_looks: {
+        [key: string]: CardLook;
+    };
+    favorites: Favorites;
+    /**
+     * Highlight Color
+     */
+    highlight_color: 1 | 2 | 3 | null;
+    /**
+     * Updated At
+     */
+    updated_at: string | null;
+};
+
+/**
+ * UserPrefsPatch
+ *
+ * API-HD-121 본문. 보낸 칸만 바꾼다(null 이나 빠진 칸은 그대로).
+ *
+ * - source=user: favorites 는 통째로 바꾸고, card_looks 는 보낸 카드만 바꾸고, highlight_color 는 바꾼다.
+ * - source=device(예전 기기 값 올리기): favorites 는 서버 값 뒤에 없는 것만 더하고(합집합), card_looks 는 서버에 없는 카드만 더하고,
+ * highlight_color 는 서버에 값이 없을 때만 넣는다.
+ */
+export type UserPrefsPatch = {
+    /**
+     * Card Looks
+     */
+    card_looks?: {
+        [key: string]: CardLook;
+    } | null;
+    favorites?: Favorites | null;
+    /**
+     * Highlight Color
+     */
+    highlight_color?: 1 | 2 | 3 | null;
+    /**
+     * Source
+     */
+    source?: 'user' | 'device';
 };
 
 /**
@@ -13548,6 +13912,159 @@ export type PutMyMeditationShareHoondokMeMeditateSharePutResponses = {
 
 export type PutMyMeditationShareHoondokMeMeditateSharePutResponse = PutMyMeditationShareHoondokMeMeditateSharePutResponses[keyof PutMyMeditationShareHoondokMeMeditateSharePutResponses];
 
+export type ListMyDailyNotesHoondokMeNotesDailyGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Before
+         */
+        before?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/hoondok/me/notes/daily';
+};
+
+export type ListMyDailyNotesHoondokMeNotesDailyGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMyDailyNotesHoondokMeNotesDailyGetError = ListMyDailyNotesHoondokMeNotesDailyGetErrors[keyof ListMyDailyNotesHoondokMeNotesDailyGetErrors];
+
+export type ListMyDailyNotesHoondokMeNotesDailyGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoteList;
+};
+
+export type ListMyDailyNotesHoondokMeNotesDailyGetResponse = ListMyDailyNotesHoondokMeNotesDailyGetResponses[keyof ListMyDailyNotesHoondokMeNotesDailyGetResponses];
+
+export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutData = {
+    body: DailyNoteInput;
+    path: {
+        /**
+         * Note Date
+         */
+        note_date: string;
+    };
+    query?: never;
+    url: '/hoondok/me/notes/daily/{note_date}';
+};
+
+export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutError = PutMyDailyNoteHoondokMeNotesDailyNoteDatePutErrors[keyof PutMyDailyNoteHoondokMeNotesDailyNoteDatePutErrors];
+
+export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponses = {
+    /**
+     * Successful Response
+     */
+    200: DailyNoteSaved;
+};
+
+export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponse = PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponses[keyof PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponses];
+
+export type ListMyPrayNotesHoondokMeNotesPrayGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Before
+         */
+        before?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/hoondok/me/notes/pray';
+};
+
+export type ListMyPrayNotesHoondokMeNotesPrayGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMyPrayNotesHoondokMeNotesPrayGetError = ListMyPrayNotesHoondokMeNotesPrayGetErrors[keyof ListMyPrayNotesHoondokMeNotesPrayGetErrors];
+
+export type ListMyPrayNotesHoondokMeNotesPrayGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoteList;
+};
+
+export type ListMyPrayNotesHoondokMeNotesPrayGetResponse = ListMyPrayNotesHoondokMeNotesPrayGetResponses[keyof ListMyPrayNotesHoondokMeNotesPrayGetResponses];
+
+export type PostMyPrayNoteHoondokMeNotesPrayPostData = {
+    body: PrayNoteInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/notes/pray';
+};
+
+export type PostMyPrayNoteHoondokMeNotesPrayPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostMyPrayNoteHoondokMeNotesPrayPostError = PostMyPrayNoteHoondokMeNotesPrayPostErrors[keyof PostMyPrayNoteHoondokMeNotesPrayPostErrors];
+
+export type PostMyPrayNoteHoondokMeNotesPrayPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: Note;
+};
+
+export type PostMyPrayNoteHoondokMeNotesPrayPostResponse = PostMyPrayNoteHoondokMeNotesPrayPostResponses[keyof PostMyPrayNoteHoondokMeNotesPrayPostResponses];
+
+export type DeleteMyNoteHoondokMeNotesNoteIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Note Id
+         */
+        note_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/notes/{note_id}';
+};
+
+export type DeleteMyNoteHoondokMeNotesNoteIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteMyNoteHoondokMeNotesNoteIdDeleteError = DeleteMyNoteHoondokMeNotesNoteIdDeleteErrors[keyof DeleteMyNoteHoondokMeNotesNoteIdDeleteErrors];
+
+export type DeleteMyNoteHoondokMeNotesNoteIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMyNoteHoondokMeNotesNoteIdDeleteResponse = DeleteMyNoteHoondokMeNotesNoteIdDeleteResponses[keyof DeleteMyNoteHoondokMeNotesNoteIdDeleteResponses];
+
 export type GetNotificationsHoondokMeNotificationsGetData = {
     body?: never;
     path?: never;
@@ -13588,6 +14105,104 @@ export type PutNotificationsHoondokMeNotificationsPutResponses = {
 };
 
 export type PutNotificationsHoondokMeNotificationsPutResponse = PutNotificationsHoondokMeNotificationsPutResponses[keyof PutNotificationsHoondokMeNotificationsPutResponses];
+
+export type DeleteMyPersonalHoondokMePersonalDeleteData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/personal';
+};
+
+export type DeleteMyPersonalHoondokMePersonalDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMyPersonalHoondokMePersonalDeleteResponse = DeleteMyPersonalHoondokMePersonalDeleteResponses[keyof DeleteMyPersonalHoondokMePersonalDeleteResponses];
+
+export type GetMyPersonalHoondokMePersonalGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/personal';
+};
+
+export type GetMyPersonalHoondokMePersonalGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonalAnswers;
+};
+
+export type GetMyPersonalHoondokMePersonalGetResponse = GetMyPersonalHoondokMePersonalGetResponses[keyof GetMyPersonalHoondokMePersonalGetResponses];
+
+export type PutMyPersonalHoondokMePersonalPutData = {
+    body: PersonalAnswersPut;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/personal';
+};
+
+export type PutMyPersonalHoondokMePersonalPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutMyPersonalHoondokMePersonalPutError = PutMyPersonalHoondokMePersonalPutErrors[keyof PutMyPersonalHoondokMePersonalPutErrors];
+
+export type PutMyPersonalHoondokMePersonalPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonalAnswers;
+};
+
+export type PutMyPersonalHoondokMePersonalPutResponse = PutMyPersonalHoondokMePersonalPutResponses[keyof PutMyPersonalHoondokMePersonalPutResponses];
+
+export type GetMyPrefsHoondokMePrefsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/prefs';
+};
+
+export type GetMyPrefsHoondokMePrefsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserPrefs;
+};
+
+export type GetMyPrefsHoondokMePrefsGetResponse = GetMyPrefsHoondokMePrefsGetResponses[keyof GetMyPrefsHoondokMePrefsGetResponses];
+
+export type PatchMyPrefsHoondokMePrefsPatchData = {
+    body: UserPrefsPatch;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/prefs';
+};
+
+export type PatchMyPrefsHoondokMePrefsPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PatchMyPrefsHoondokMePrefsPatchError = PatchMyPrefsHoondokMePrefsPatchErrors[keyof PatchMyPrefsHoondokMePrefsPatchErrors];
+
+export type PatchMyPrefsHoondokMePrefsPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserPrefs;
+};
+
+export type PatchMyPrefsHoondokMePrefsPatchResponse = PatchMyPrefsHoondokMePrefsPatchResponses[keyof PatchMyPrefsHoondokMePrefsPatchResponses];
 
 export type DeletePushSubscriptionHoondokMePushDeleteData = {
     body?: never;
@@ -13745,6 +14360,61 @@ export type DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponses = 
 
 export type DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponse = DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponses[keyof DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponses];
 
+export type GetMyReadRangesHoondokMeReadRangesGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Volume
+         */
+        volume: string;
+    };
+    url: '/hoondok/me/read-ranges';
+};
+
+export type GetMyReadRangesHoondokMeReadRangesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMyReadRangesHoondokMeReadRangesGetError = GetMyReadRangesHoondokMeReadRangesGetErrors[keyof GetMyReadRangesHoondokMeReadRangesGetErrors];
+
+export type GetMyReadRangesHoondokMeReadRangesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReadRanges;
+};
+
+export type GetMyReadRangesHoondokMeReadRangesGetResponse = GetMyReadRangesHoondokMeReadRangesGetResponses[keyof GetMyReadRangesHoondokMeReadRangesGetResponses];
+
+export type AddMyReadRangesHoondokMeReadRangesPostData = {
+    body: ReadRangesInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/read-ranges';
+};
+
+export type AddMyReadRangesHoondokMeReadRangesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AddMyReadRangesHoondokMeReadRangesPostError = AddMyReadRangesHoondokMeReadRangesPostErrors[keyof AddMyReadRangesHoondokMeReadRangesPostErrors];
+
+export type AddMyReadRangesHoondokMeReadRangesPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReadRangesSaved;
+};
+
+export type AddMyReadRangesHoondokMeReadRangesPostResponse = AddMyReadRangesHoondokMeReadRangesPostResponses[keyof AddMyReadRangesHoondokMeReadRangesPostResponses];
+
 export type PutReadingPositionHoondokMeReadingPositionVolumePutData = {
     body: ReadingPositionInput;
     path: {
@@ -13808,6 +14478,93 @@ export type GetReadingPositionsHoondokMeReadingPositionsGetResponses = {
 };
 
 export type GetReadingPositionsHoondokMeReadingPositionsGetResponse = GetReadingPositionsHoondokMeReadingPositionsGetResponses[keyof GetReadingPositionsHoondokMeReadingPositionsGetResponses];
+
+export type ClearMyRecentSearchesHoondokMeRecentSearchesDeleteData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/recent-searches';
+};
+
+export type ClearMyRecentSearchesHoondokMeRecentSearchesDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ClearMyRecentSearchesHoondokMeRecentSearchesDeleteResponse = ClearMyRecentSearchesHoondokMeRecentSearchesDeleteResponses[keyof ClearMyRecentSearchesHoondokMeRecentSearchesDeleteResponses];
+
+export type GetMyRecentSearchesHoondokMeRecentSearchesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/recent-searches';
+};
+
+export type GetMyRecentSearchesHoondokMeRecentSearchesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: RecentSearches;
+};
+
+export type GetMyRecentSearchesHoondokMeRecentSearchesGetResponse = GetMyRecentSearchesHoondokMeRecentSearchesGetResponses[keyof GetMyRecentSearchesHoondokMeRecentSearchesGetResponses];
+
+export type AddMyRecentSearchesHoondokMeRecentSearchesPostData = {
+    body: RecentSearchesInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/recent-searches';
+};
+
+export type AddMyRecentSearchesHoondokMeRecentSearchesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AddMyRecentSearchesHoondokMeRecentSearchesPostError = AddMyRecentSearchesHoondokMeRecentSearchesPostErrors[keyof AddMyRecentSearchesHoondokMeRecentSearchesPostErrors];
+
+export type AddMyRecentSearchesHoondokMeRecentSearchesPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: RecentSearches;
+};
+
+export type AddMyRecentSearchesHoondokMeRecentSearchesPostResponse = AddMyRecentSearchesHoondokMeRecentSearchesPostResponses[keyof AddMyRecentSearchesHoondokMeRecentSearchesPostResponses];
+
+export type DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Search Id
+         */
+        search_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/recent-searches/{search_id}';
+};
+
+export type DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteError = DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteErrors[keyof DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteErrors];
+
+export type DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteResponse = DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteResponses[keyof DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteResponses];
 
 export type GetSummaryHoondokMeSummaryGetData = {
     body?: never;
