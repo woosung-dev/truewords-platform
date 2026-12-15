@@ -48,7 +48,7 @@ export type ThemedCardState =
 
 /**
  * 나의 책갈피 한 장. 정성 주제(theme)가 있으면 그 주제로 먼저, 없거나 맞는 장이 없으면 요즘 마음·관심 주제로,
- * 그것도 없으면 그날 공통 카드 + FALLBACK_REASON. 답·주제는 기기 안에서만 쓰고 서버로 보내지 않는다.
+ * 그것도 없으면 그날 공통 카드 + FALLBACK_REASON. 고르기는 기기 안에서 한다(답은 로그인이면 계정에 저장).
  */
 export function useThemedCard(theme: readonly ThemeOption[] | null): ThemedCardState {
   const today = useKstDate();

@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { clearLiveAsks } from "@/features/hoondok/ask/live";
 import { clearGuestStorage } from "@/features/hoondok/meditate/guest-draft";
+import { clearPersonalCache } from "@/features/hoondok/personal/account-personal";
 import { clearPrefsCache } from "@/features/hoondok/prefs/account-prefs";
 import { identityAPI } from "./api";
 import { clearHoondokStorage } from "./clear-hoondok-storage";
@@ -55,6 +56,7 @@ export function useLogout() {
       clearGuestStorage();
       // 계정 화면 설정 캐시(hoondok:prefs:*)도 지우기 설정과 상관없이 버린다 — 다음 사람에게 앞 계정의 즐겨찾기가 보이지 않게
       clearPrefsCache();
+      clearPersonalCache();
       if (clearDevice) clearHoondokStorage();
     },
   });

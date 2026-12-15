@@ -205,7 +205,7 @@ export function PrayScreen() {
         />
         <MoodRadios value={mood} onChange={setMood} />
         <Bar isSplit={false}>
-          <p className="ps-bar__t">고른 마음은 이 기기에만 남아요</p>
+          <p className="ps-bar__t">고른 마음은 말씀을 고르는 데만 써요</p>
           <button type="button" className="btn btn-primary" disabled={!mood} onClick={() => go("card")}>
             말씀 받기
           </button>

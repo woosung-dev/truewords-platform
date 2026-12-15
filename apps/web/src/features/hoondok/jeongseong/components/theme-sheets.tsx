@@ -45,6 +45,7 @@ const LIMIT_TEXT = "두 개까지 고를 수 있어요. 하나를 먼저 풀어 
 // ---------- 요즘 마음 ----------
 
 function MoodSheet({ onClose }: { onClose: () => void }) {
+  const { user } = useCurrentUser();
   const { answers, save } = usePersonalAnswers();
   const [draft, setDraft] = useState<string[] | null>(null);
   const [isLimitShown, setIsLimitShown] = useState(false);
@@ -91,7 +92,7 @@ function MoodSheet({ onClose }: { onClose: () => void }) {
         </div>
         <p className="field__help jt-lock">
           <Lock size={14} aria-hidden="true" />
-          고른 마음은 이 기기에만 저장돼요.{" "}
+          {user ? "고른 마음은 내 계정에 남아요." : "고른 마음은 로그인하면 계정에 남아요."}{" "}
           <Link href="/garden/interests" onClick={onClose}>
             관심 주제도 바꾸기
           </Link>

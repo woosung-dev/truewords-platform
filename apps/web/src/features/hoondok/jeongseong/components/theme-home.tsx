@@ -31,7 +31,7 @@ export const OVERVIEW_HREF = "/jeongseong";
 export const CLOSE_HREF = "/jeongseong/close";
 
 const noopSubscribe = () => () => {};
-/** 답은 기기 저장소에만 있어 서버 렌더에서는 모른다 — hydration 뒤에만 그린다 */
+/** 답은 브라우저 저장소(계정 캐시·기기 값)에서 읽어 서버 렌더에서는 모른다 — hydration 뒤에만 그린다 */
 function useIsClient(): boolean {
   return useSyncExternalStore(
     noopSubscribe,
@@ -52,7 +52,7 @@ function ReasonText({ text }: { text: string }) {
   );
 }
 
-/** 하늘 안 "요즘 마음" 한 줄. 마음은 이 기기에만 있다 */
+/** 하늘 안 "요즘 마음" 한 줄. 마음은 로그인이면 계정, 아니면 이 기기에 있다 */
 export function ThemeMoodLine() {
   const isClient = useIsClient();
   const { answers } = usePersonalAnswers();

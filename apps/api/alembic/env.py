@@ -32,6 +32,7 @@ from app.modules.hoondok.note_models import HoondokNote  # noqa: F401
 from app.modules.hoondok.read_range_models import ReadRangeRow  # noqa: F401
 from app.modules.hoondok.recent_search_models import RecentSearchRow  # noqa: F401
 from app.modules.hoondok.user_prefs_models import UserPrefsRow  # noqa: F401
+from app.modules.hoondok.personal_models import UserPersonalRow  # noqa: F401
 from app.modules.hoondok.source_models import SourceSnapshot, SourceRange  # noqa: F401
 from app.modules.identity.models import User  # noqa: F401
 from app.modules.pipeline.ingestion_models import IngestionJob  # noqa: F401
