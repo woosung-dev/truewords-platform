@@ -159,9 +159,9 @@ test("설치 안내: 직접 완료 뒤 하단 안내 노출 · 방법 보기 펼
   await expect(page.locator(".week__day[data-today][data-done]")).toHaveCount(1);
   await expect(title).toBeVisible();
   await expect(page.getByRole("button", { name: "설치", exact: true })).toHaveCount(0);
-  // "방법 보기" 는 같은 자리에서 펼쳐 브라우저 메뉴 안내를 보이고, "접기" 로 한 줄로 돌아간다
+  // "방법 보기" 는 같은 자리에서 펼쳐 데스크톱 Chromium 설치 단계를 보이고, "접기" 로 한 줄로 돌아간다
   await page.getByRole("button", { name: "방법 보기" }).click();
-  await expect(page.locator(".notice-slot").getByText(/브라우저 메뉴의 '홈 화면에 추가'/)).toBeVisible();
+  await expect(page.locator(".notice-slot").getByText(/'페이지를 앱으로 설치'/).first()).toBeVisible();
   await page.getByRole("button", { name: "접기" }).click();
   await expect(title).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("hoondok:install:eligible"))).toBe("1");
