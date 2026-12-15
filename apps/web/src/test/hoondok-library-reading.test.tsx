@@ -25,6 +25,8 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
     sections: vi.fn(),
     readingPositions: vi.fn(),
     saveReadingPosition: vi.fn(),
+    readRanges: vi.fn(),
+    addReadRanges: vi.fn(),
     highlights: vi.fn(),
     createHighlight: vi.fn(),
     updateHighlight: vi.fn(),
@@ -195,6 +197,8 @@ beforeEach(() => {
   vi.mocked(libraryAPI.words).mockResolvedValue(WORDS);
   vi.mocked(libraryAPI.sections).mockResolvedValue({ volume: VOLUME, sections: SECTIONS });
   vi.mocked(libraryAPI.readingPositions).mockResolvedValue({ items: [] });
+  vi.mocked(libraryAPI.readRanges).mockResolvedValue({ volume: VOLUME, ranges: [] });
+  vi.mocked(libraryAPI.addReadRanges).mockResolvedValue({ items: [] });
   vi.mocked(libraryAPI.saveReadingPosition).mockResolvedValue({
     volume: VOLUME,
     chunk_index: 0,
@@ -1181,7 +1185,11 @@ describe("이어 읽기", () => {
     await screen.findByText("첫째 단락의 본문");
     expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
     expect(libraryAPI.readingPositions).not.toHaveBeenCalled();
-    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toEqual({ volume: VOLUME, chunk_index: 0 });
+    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toEqual({
+      volume: VOLUME,
+      chunk_index: 0,
+      at: expect.any(Number),
+    });
   });
   it("서버 값이 있으면 서버 위치를 이어 읽기로 보인다", async () => {
     loggedIn();
@@ -1236,5 +1244,14 @@ describe("이어 읽기", () => {
     show(LibraryPage());
     await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 20));
     expect(libraryAPI.saveReadingPosition).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(localStorage.getItem("hoondok:read:last")).toBeNull());
+  });
+  it("로그인 사용자의 원문 화면은 기기에 이어 읽기를 남기지 않고 계정 읽음 표시를 읽는다", async () => {
+    loggedIn();
+    await showWords();
+    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 0));
+    await waitFor(() => expect(libraryAPI.readRanges).toHaveBeenCalledWith(VOLUME));
+    expect(localStorage.getItem("hoondok:read:last")).toBeNull();
+    expect(localStorage.getItem("hoondok:read:ranges")).toBeNull();
   });
 });

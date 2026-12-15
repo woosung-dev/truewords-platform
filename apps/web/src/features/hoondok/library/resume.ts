@@ -8,7 +8,7 @@ import type { LastReading } from "./last-reading";
 // 저장값은 "읽은 곳" 이 아니라 마지막으로 연 원문 구간의 첫 단락이다 — 그래서 "N단락부터" 로 말한다.
 
 export type ResumeReading = {
-  /** account = API-HD-025 서버 기록, device = 이 기기의 `hoondok:read:last` */
+  /** account = API-HD-025 계정 기록(로그인), device = 이 기기의 `hoondok:read:last`(비로그인) */
   source: "account" | "device";
   volume: string;
   /** 0부터인 청크 번호. 기기 기록도 원문 구간 첫 단락이다 */
@@ -16,7 +16,7 @@ export type ResumeReading = {
   workTitle: string;
   /** 권 라벨(API-HD-025). 기기 기록에는 없다 */
   label: string | null;
-  /** 마지막 기록 시각(서버 naive UTC). 기기 기록은 시각을 남기지 않는다 */
+  /** 마지막 기록 시각(서버 naive UTC). 기기 기록은 카드에 시각을 쓰지 않는다 */
   updatedAt: string | null;
   authorityGrade: LibraryItem["authority_grade"];
 };

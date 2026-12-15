@@ -45,13 +45,14 @@ import {
   wholeChunkRange,
 } from "../highlight-range";
 import { writeLastReading } from "../last-reading";
-import { ancestorsOf, chapterProgress, useReadRanges } from "../read-ranges";
+import { ancestorsOf, chapterProgress } from "../read-ranges";
 import { charsMinutes, chunksMinutes } from "../reading-time";
 import { sectionAt } from "../resume";
 import { hasSearchHit, markSearchTerms } from "../search-highlight";
 import { TtsBar } from "../tts/tts-bar";
 import { useReadAloud } from "../tts/use-read-aloud";
 import { type AiVoiceId, chunkSentenceAudioUrl } from "../tts/voice-api";
+import { useReadingSync, useReadRanges } from "../use-read-sync";
 import { isPendingHighlight, useHighlights, useHighlightWriter, useSavedReadingPosition } from "../use-reading";
 import { useReadingChrome } from "../use-reading-chrome";
 
@@ -317,8 +318,9 @@ export function WordsScreen({
   const rootRef = useRef<HTMLElement>(null);
   const chromeAnchorRef = useRef<HTMLDivElement>(null);
   const chromeRef = useRef<HTMLDivElement>(null);
-  const { user } = useCurrentUser();
+  const { user, isLoading: isUserLoading } = useCurrentUser();
   const isLoggedIn = Boolean(user);
+  const userId = user?.id ?? null;
   const summaries = usePublishedSummaries(volume);
   const router = useRouter();
 
@@ -345,14 +347,18 @@ export function WordsScreen({
   const doc = query.isSuccess ? query.data : null;
   useReadingChrome(rootRef, chromeAnchorRef, chromeRef, doc !== null);
   const firstChunkIndex = doc?.chunks[0]?.chunk_index ?? null;
-  // 이어 읽기: 로그인은 서버(API-HD-025), 비로그인은 기기에 남긴다. 같은 값 반복 PUT 은 훅이 막는다.
+  // 이어 읽기: 로그인은 계정(API-HD-025)에만, 비로그인은 이 기기에만 남긴다. 페이지를 열 때 한 번이라 스크롤마다 보내지 않는다.
+  // 같은 값 반복 PUT 은 훅이 막는다. 비로그인 기기 값과 읽음 표시는 로그인 뒤 계정으로 한 번 올린다(useReadingSync).
   useSavedReadingPosition(isLoggedIn, volume, firstChunkIndex);
+  useReadingSync(userId);
+  const isGuest = !isUserLoading && !user;
   const lastVolume = doc?.volume ?? null;
   const lastPage = doc?.page ?? null;
   useEffect(() => {
-    if (lastVolume && firstChunkIndex !== null) writeLastReading({ volume: lastVolume, chunkIndex: firstChunkIndex });
-  }, [lastVolume, firstChunkIndex]);
-  const readRanges = useReadRanges(volume);
+    if (isGuest && lastVolume && firstChunkIndex !== null)
+      writeLastReading({ volume: lastVolume, chunkIndex: firstChunkIndex });
+  }, [isGuest, lastVolume, firstChunkIndex]);
+  const readRanges = useReadRanges(volume, userId);
 
   // 목차·검색 결과·나의 기록으로 들어오면 목표 단락이 페이지 중간일 수 있다 — 그 단락까지 한 번 내려 준다.
   // 목차는 장 시작 단락, 검색·나의 기록은 chunk_id 가 가리키는 단락이다.
@@ -796,7 +802,7 @@ export function WordsScreen({
                   );
                 })}
               </HighlightLayer>
-              <ReadingEnd volume={volume} workTitle={workTitle} place={place} />
+              <ReadingEnd volume={volume} workTitle={workTitle} place={place} userId={userId} />
             </>
           )}
           {segment === "ai" && (

@@ -6,6 +6,9 @@ import type {
   LibraryResponse,
   ReadingPositionItem,
   ReadingPositionsResponse,
+  ReadRanges,
+  ReadRangesInput,
+  ReadRangesSaved,
   SectionsResponse,
   SeriesDetailResponse,
   WordSearchResponse,
@@ -40,6 +43,12 @@ export const libraryAPI = {
   // --- 아래는 모두 로그인(`hoondok_token`) 필요. 쓰기는 SDK 전송층이 X-Requested-With 를 붙인다.
   readingPositions: (limit = 5) =>
     request<ReadingPositionsResponse>(`/hoondok/me/reading-positions?limit=${limit}`, { cache: "no-store" }),
+  /** API-HD-118 이 권에서 끝까지 읽은 범위(로그인). 없으면 ranges=[] */
+  readRanges: (volume: string) =>
+    request<ReadRanges>(`/hoondok/me/read-ranges?volume=${encodeURIComponent(volume)}`, { cache: "no-store" }),
+  /** API-HD-119 읽은 범위 더하기 — 서버 범위와 합친 값을 돌려준다. keepalive 는 페이지를 떠나는 순간 보내기용 */
+  addReadRanges: (body: ReadRangesInput, keepalive = false) =>
+    request<ReadRangesSaved>("/hoondok/me/read-ranges", { method: "POST", body: JSON.stringify(body), keepalive }),
   saveReadingPosition: (volume: string, chunkIndex: number) =>
     request<ReadingPositionItem>(`/hoondok/me/reading-position/${encodeURIComponent(volume)}`, {
       method: "PUT",
