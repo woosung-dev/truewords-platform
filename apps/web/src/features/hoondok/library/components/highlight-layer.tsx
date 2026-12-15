@@ -104,7 +104,6 @@ function FloatingBar({
     bar.dataset.placement = place.placement;
   }, [anchor, wrapRef, gapBelow]);
   return (
-    // biome-ignore lint/a11y/useSemanticElements: 떠 있는 도구 묶음이다 — 폼 필드 묶음(fieldset)이 아니다
     <div
       className="hl-bar"
       role="toolbar"

@@ -55,7 +55,7 @@ export function SeriesPanel({ name, categories }: { name: string; categories: Ca
             variant="outline"
             size="sm"
             type="button"
-            aria-label={name + " 원자료 표"}
+            aria-label={`${name} 원자료 표`}
             aria-pressed={raw}
             onClick={() => setRaw(!raw)}
           >
@@ -67,7 +67,7 @@ export function SeriesPanel({ name, categories }: { name: string; categories: Ca
         <div
           key="source"
           role="region"
-          aria-label={name + " 원자료"}
+          aria-label={`${name} 원자료`}
           tabIndex={0}
           className="h-52 overflow-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring"
         >
@@ -106,7 +106,7 @@ export function SeriesPanel({ name, categories }: { name: string; categories: Ca
           key="chart"
           ref={host}
           role="img"
-          aria-label={name + " 그래프. 같은 수치는 표로 보기에서 확인할 수 있습니다."}
+          aria-label={`${name} 그래프. 같은 수치는 표로 보기에서 확인할 수 있습니다.`}
           className="h-52 w-full"
         />
       )}

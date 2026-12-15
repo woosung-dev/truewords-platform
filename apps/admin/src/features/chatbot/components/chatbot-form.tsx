@@ -48,7 +48,7 @@ export interface ChatbotFormProps {
   mode: ChatbotFormMode;
   duplicateId?: string;
   initialValues?: Partial<ChatbotFormValues>;
-  onSubmit: (values: ChatbotFormValues) => void | Promise<unknown>;
+  onSubmit: (values: ChatbotFormValues) => Promise<unknown> | undefined;
   isSubmitting: boolean;
   submitLabel: string;
   submitPendingLabel: string;

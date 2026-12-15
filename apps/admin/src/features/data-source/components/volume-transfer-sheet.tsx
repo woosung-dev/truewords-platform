@@ -72,9 +72,13 @@ export default function VolumeTransferSheet({
     setIncludedVolumes((prev) => {
       const next = new Set(prev);
       if (direction === "add") {
-        volumes.forEach((v) => next.add(v));
+        volumes.forEach((v) => {
+          next.add(v);
+        });
       } else {
-        volumes.forEach((v) => next.delete(v));
+        volumes.forEach((v) => {
+          next.delete(v);
+        });
       }
       return next;
     });
@@ -103,7 +107,9 @@ export default function VolumeTransferSheet({
           source: effectiveKey,
         });
         totalChunks += res.total_chunks_modified ?? 0;
-        (res.skipped_volumes ?? []).forEach((s) => skippedMessages.push(`${s.volume}: ${s.reason}`));
+        (res.skipped_volumes ?? []).forEach((s) => {
+          skippedMessages.push(`${s.volume}: ${s.reason}`);
+        });
       }
       if (diff.removed.length > 0) {
         const res = await bulkRemoveMutation.mutateAsync({
@@ -111,7 +117,9 @@ export default function VolumeTransferSheet({
           source: effectiveKey,
         });
         totalChunks += res.total_chunks_modified ?? 0;
-        (res.skipped_volumes ?? []).forEach((s) => skippedMessages.push(`${s.volume}: ${s.reason}`));
+        (res.skipped_volumes ?? []).forEach((s) => {
+          skippedMessages.push(`${s.volume}: ${s.reason}`);
+        });
       }
     } catch (e) {
       errors.push(e instanceof Error ? e.message : "요청 실패");

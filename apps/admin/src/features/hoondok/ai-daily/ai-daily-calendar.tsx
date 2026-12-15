@@ -170,7 +170,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
                   pick(day);
                 }}
               >
-                {Number(day.slice(5, 7))}/{Number(day.slice(8))} ({WEEKDAYS[new Date(day + "T00:00:00Z").getUTCDay()]})
+                {Number(day.slice(5, 7))}/{Number(day.slice(8))} ({WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()]})
               </Button>
             ))}
           </div>

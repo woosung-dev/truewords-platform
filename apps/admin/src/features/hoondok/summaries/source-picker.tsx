@@ -412,8 +412,8 @@ export function SourcePicker({
                               version: r.version,
                               after_block_id: start?.id,
                               after_offset: start?.id === end?.id ? endOffset : null,
-                              first_title: r.title + " 앞부분",
-                              second_title: r.title + " 뒷부분",
+                              first_title: `${r.title} 앞부분`,
+                              second_title: `${r.title} 뒷부분`,
                             }),
                           },
                         );

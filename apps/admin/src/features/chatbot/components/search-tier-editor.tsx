@@ -49,7 +49,7 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
 
   function handleScoreInput(index: number, raw: string) {
     const val = parseFloat(raw);
-    if (isNaN(val)) return;
+    if (Number.isNaN(val)) return;
     updateTier(index, {
       score_threshold: Math.round(Math.max(0, Math.min(1, val)) * 100) / 100,
     });

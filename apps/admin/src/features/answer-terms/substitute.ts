@@ -47,14 +47,14 @@ function fixJosa(source: string, target: string, text: string, at: number): [num
   return [0, ""];
 }
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** 긴 표현부터 한 번만 바꾼다(바꾼 결과를 다시 바꾸지 않는다). */
 export function substituteSegments(text: string, rules: TermRule[]): Segment[] {
   const targets = new Map(rules.filter((r) => r.source).map((r) => [r.source, r.target]));
   if (targets.size === 0) return [{ text }];
   const ordered = [...targets.keys()].sort((a, b) => b.length - a.length);
-  const pattern = new RegExp(ordered.map(escape).join("|"), "g");
+  const pattern = new RegExp(ordered.map(escapeRegExp).join("|"), "g");
   const out: Segment[] = [];
   let pos = 0;
   for (const m of text.matchAll(pattern)) {

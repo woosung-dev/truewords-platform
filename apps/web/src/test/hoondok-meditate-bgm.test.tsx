@@ -14,7 +14,6 @@ vi.mock("@/features/hoondok/api-client", () => ({ hoondokRequest: vi.fn() }));
 import { hoondokRequest } from "@/features/hoondok/api-client";
 import { parseBgmPrefs } from "@/features/hoondok/meditate/bgm/prefs";
 import { MeditateFlow } from "@/features/hoondok/meditate/components/meditate-flow";
-import { formatKstDate } from "@/features/hoondok/today";
 
 // 네 단계 훈독 배경음 (API-HD-083). 표지의 배경음 줄 · 머리의 음악 버튼 · 설정 시트 · 한 번 틀면 시트를 닫아도 이어짐 · 이 기기 설정.
 const CONTENT: AiDailyToday = {

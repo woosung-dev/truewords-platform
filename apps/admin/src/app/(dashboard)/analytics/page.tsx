@@ -118,7 +118,7 @@ function TopQueriesTable({
             </thead>
             <tbody>
               {queries.map((q, i) => (
-                <tr key={i} className={(i !== 0 ? "border-t " : "") + "hover:bg-admin-muted/40 transition-colors"}>
+                <tr key={i} className={`${i !== 0 ? "border-t " : ""}hover:bg-admin-muted/40 transition-colors`}>
                   <td className="py-2 px-3 text-muted-foreground font-mono text-xs">{i + 1}</td>
                   <td className="py-2 px-3">
                     <button

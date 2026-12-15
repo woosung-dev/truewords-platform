@@ -50,6 +50,7 @@ function fakes(base) {
     [
       "#!/bin/bash",
       'for last in "$@"; do :; done',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: 셸 스크립트의 ${...} 변수 확장을 그대로 쓴다
       'if [ -f "$FAKE_STATE/env_mv_fail" ] && [ "${last##*/}" = .env ]; then',
       '  n=$(( $(cat "$FAKE_STATE/env_mv_count" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_STATE/env_mv_count"',
       '  case " $(cat "$FAKE_STATE/env_mv_fail") " in *" $n "*) exit 1 ;; esac',
@@ -619,10 +620,13 @@ function entryFixture() {
       path.join(origin, "infra/oracle-vm/deploy.sh"),
       [
         "#!/usr/bin/env bash",
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: 셸 스크립트의 ${...} 변수 확장을 그대로 쓴다
         'sleep "${STUB_SLEEP:-0}"',
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: 셸 스크립트의 ${...} 변수 확장을 그대로 쓴다
         '[ -z "${STUB_KILL_WRAPPER:-}" ] || kill -9 "$PPID"', // 결과 코드를 쓰는 래퍼가 죽은 상황
         `echo "STUB ${name} args=$* mode=$DEPLOY_MODE lock=\${TW_DEPLOY_LOCK_HELD:-} action=\${DEPLOY_ACTION:-} src=\${TW_SRC_SHA:-}"`,
         'echo done > "$TW_DIR/stub-done"',
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: 셸 스크립트의 ${...} 변수 확장을 그대로 쓴다
         'exit "${STUB_RC:-0}"',
         "",
       ].join("\n"),
