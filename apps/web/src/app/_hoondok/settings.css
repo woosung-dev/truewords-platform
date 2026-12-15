@@ -56,7 +56,7 @@
     font-size: var(--fs-xs);
     color: var(--ink-3);
   }
-  /* ---------- 훈독 시간 고르기 : 추천 4칸 + 직접 정하기 (설정 카드 · 알림 받기 제안 카드) ----------
+  /* ---------- 훈독 시간 고르기 : 추천 4칸 + 다른 시각 시트 (설정 카드 · 알림 받기 제안 카드) ----------
      네이티브 라디오를 라벨로 감싼다 — 화살표 키·폼 연결은 브라우저가 맡고 모양만 여기서 입힌다(.js-opt 선례).
      선택 = 테두리 + 배경 + 글자색 + 체크 표시가 함께 바뀐다 (색만으로 구분 금지, §3.3) */
   .st-time {
@@ -70,27 +70,30 @@
     padding: 0;
     min-width: 0;
   }
-  .st-presets {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .st-preset {
-    position: relative;
+  /* 시각 목록 — 추천 4줄 + "다른 시각" 줄(시트를 여는 버튼). 한 줄에 이름·시각·표시를 나란히 둔다 */
+  .tp-list {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 2px;
-    min-height: 60px;
-    padding: 10px 12px;
+    gap: 8px;
+  }
+  .tp-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 14px;
     border: 1.5px solid var(--ink-3);
     border-radius: var(--r-sm);
     background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
     cursor: pointer;
     transition: transform 0.12s ease;
   }
-  .st-preset input {
+  .tp-row input {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -98,97 +101,144 @@
     margin: 0;
     pointer-events: none;
   }
-  .st-preset__k {
-    font-size: var(--fs-xs);
+  .tp-row__k {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-sm);
     color: var(--ink-2);
-    line-height: 1.3;
   }
-  .st-preset__v {
-    font-size: var(--fs-lg);
+  .tp-row__v {
+    font-size: var(--fs-md);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    line-height: 1.25;
   }
-  /* 제안 카드 안의 추천 칸은 한 단계 작게 — 주 버튼이 여전히 가장 굵다 */
-  .st-presets--sm .st-preset {
-    min-height: 56px;
-    padding: 8px 11px;
-  }
-  .st-presets--sm .st-preset__v {
-    font-size: var(--fs-md);
-  }
-  .st-preset__ck {
-    position: absolute;
-    top: 8px;
-    right: 8px;
+  .tp-row__ck {
+    flex: none;
     color: var(--accent-strong);
     visibility: hidden;
   }
-  .st-preset[data-on] {
+  .tp-row__go {
+    flex: none;
+    color: var(--ink-3);
+  }
+  .tp-row--own {
+    border-style: dashed;
+  }
+  .tp-row--own:not([data-on]) .tp-row__v {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--accent-strong);
+  }
+  .tp-row[data-on] {
+    border-style: solid;
     border-color: var(--accent);
     background: var(--accent-soft);
   }
-  .st-preset[data-on] .st-preset__k,
-  .st-preset[data-on] .st-preset__v {
+  .tp-row[data-on] .tp-row__k,
+  .tp-row[data-on] .tp-row__v,
+  .tp-row[data-on] .tp-row__go {
     color: var(--accent-strong);
   }
-  .st-preset[data-on] .st-preset__ck {
+  .tp-row[data-on] .tp-row__ck {
     visibility: visible;
   }
-  .st-preset:has(input:focus-visible) {
+  .tp-row:has(input:focus-visible),
+  .tp-row:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
-  .st-preset:active {
+  .tp-row:active {
     transform: scale(0.985);
   }
   /* 꺼진 동안은 누를 수 없다 — opacity 대신 점선 테두리 (아래 "준비 중 컨트롤" 과 같은 이유) */
-  .st-time__fs:disabled .st-preset {
+  .tp-row:disabled,
+  .st-time__fs:disabled .tp-row {
     border-style: dashed;
     cursor: not-allowed;
-  }
-  .st-time__fs:disabled .st-preset:active {
     transform: none;
   }
-  /* 꺼진 동안의 고른 칸 — 어느 칸인지는 남기되 강조색을 빼서 꺼진 상태가 먼저 보이게 한다 (회색 채움 + 회색 체크) */
-  .st-time__fs:disabled .st-preset[data-on] {
+  /* 꺼진 동안의 고른 줄 — 어느 줄인지는 남기되 강조색을 빼서 꺼진 상태가 먼저 보이게 한다 */
+  .st-time__fs:disabled .tp-row[data-on] {
     border-color: var(--ink-3);
     background: var(--surface-2);
   }
-  .st-time__fs:disabled .st-preset[data-on] .st-preset__k,
-  .st-time__fs:disabled .st-preset[data-on] .st-preset__v {
+  .st-time__fs:disabled .tp-row[data-on] .tp-row__k,
+  .st-time__fs:disabled .tp-row[data-on] .tp-row__v,
+  .st-time__fs:disabled .tp-row .tp-row__go,
+  .st-time__fs:disabled .tp-row--own .tp-row__v {
     color: var(--ink-2);
   }
-  .st-time__fs:disabled .st-preset[data-on] .st-preset__ck {
+  .st-time__fs:disabled .tp-row[data-on] .tp-row__ck {
     color: var(--ink-3);
   }
-  .st-custom {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 10px;
+  /* 시각 고르기 시트 — 미리보기 한 줄 + 오전·오후 / 시 / 분 칸 */
+  .tp-preview {
+    margin: 0 0 16px;
+    font-size: var(--fs-md);
+    color: var(--ink-2);
   }
-  .st-custom__k {
+  .tp-preview b {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .tp-fs {
+    border: 0;
+    margin: 0 0 14px;
+    padding: 0;
+    min-width: 0;
+  }
+  .tp-fs__lab {
+    margin: 0 0 6px;
+    padding: 0;
     font-size: var(--fs-xs);
     color: var(--ink-2);
-    flex: none;
   }
-  /* iOS 가 16px 미만 입력에서 화면을 확대하지 않게 --fs-lg */
-  .st-custom__in {
-    flex: 1;
-    min-width: 0;
-    min-height: 48px;
-    padding: 10px 14px;
-    font-size: var(--fs-lg);
-    font-weight: 600;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1.5px solid var(--ink-3);
+  .tp-seg {
+    display: grid;
+    gap: 6px;
+  }
+  .tp-seg--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tp-seg--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tp-seg--6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .tp-opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border: 1.5px solid var(--line);
     border-radius: var(--r-sm);
+    background: var(--surface);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    cursor: pointer;
   }
-  .st-custom__in:disabled {
-    border-style: dashed;
-    cursor: not-allowed;
+  .tp-opt input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    margin: 0;
+    pointer-events: none;
+  }
+  .tp-opt[data-on] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .tp-opt:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
   /* 요약 한 줄 : 고른 결과를 문장으로 되읽어 준다 (role=status) */
   .st-sum {
@@ -775,70 +825,6 @@
   .ra-sub__lab {
     margin: 0 0 8px;
     font-size: 1rem;
-    color: var(--ink-2);
-  }
-  .ra-times {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .ra-time {
-    min-height: 52px;
-    padding: 6px 12px;
-    border-radius: var(--r-sm);
-    border: 1px solid var(--line);
-    background: var(--paper);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    text-align: left;
-  }
-  .ra-time small {
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
-  }
-  .ra-time b {
-    font-size: var(--fs-md);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-  .ra-time[data-on] {
-    border: 2px solid var(--accent);
-    background: var(--accent-soft);
-    padding: 5px 11px;
-  }
-  .ra-time[data-on] small,
-  .ra-time[data-on] b {
-    color: var(--accent-strong);
-  }
-  /* 시간 고르기는 라디오다 — 둥근 칸이 선택 상태를 보이고 input 은 가린다 */
-  .ra-time {
-    position: relative;
-    cursor: pointer;
-  }
-  .ra-time input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .ra-time:has(input:focus-visible) {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .st-time__fs:disabled .ra-time {
-    opacity: 0.5;
-    cursor: default;
-  }
-  .ra-time--own {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    border-style: dashed;
-    min-height: 48px;
-  }
-  .ra-time--own span {
-    font-size: var(--fs-sm);
     color: var(--ink-2);
   }
   .ra-hint {

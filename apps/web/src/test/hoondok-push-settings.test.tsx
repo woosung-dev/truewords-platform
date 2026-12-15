@@ -23,6 +23,7 @@ vi.mock("@/features/hoondok/observability/report", async (importOriginal) => ({
 
 import { notificationsAPI } from "@/features/hoondok/notifications/api";
 import { SAVED_TEXT, SUPPORT_HINTS } from "@/features/hoondok/notifications/components/read-notification-card";
+import { READ_TIME_CONFIRM, READ_TIME_SHEET_TITLE } from "@/features/hoondok/notifications/components/read-time-picker";
 import type { NotificationPrefs } from "@/features/hoondok/notifications/types";
 import { PUSH_MESSAGES } from "@/features/hoondok/notifications/use-push-notifications";
 import { reportClientError } from "@/features/hoondok/observability/report";
@@ -129,8 +130,8 @@ describe("훈독하기 알림 켜기", () => {
       read_time: "06:00",
     });
     await waitFor(() => expect(readToggle()).toHaveAttribute("aria-pressed", "true"));
-    // 켜진 뒤에만 시간을 고를 수 있다
-    expect(screen.getByLabelText("훈독하기 알림 시간")).toHaveValue("06:00");
+    // 켜진 뒤에만 시간을 고를 수 있다 — 칸에 없는 06:00 은 "직접 고른 시각" 줄에 보인다
+    expect(screen.getByRole("button", { name: /직접 고른 시각\s*오전 6:00/ })).toBeEnabled();
   });
 
   it("권한을 거절하면 구독도 서버 저장도 없고 안내만 바뀐다", async () => {
@@ -231,9 +232,7 @@ describe("훈독하기 알림 끄기·바꾸기", () => {
     render(wrap(<SettingsScreen />));
     // 서버 설정을 읽기 전(기본값 = 꺼짐)에는 시각 칸이 비활성이다 — 켜짐을 확인한 뒤 바꾼다
     await waitFor(() => expect(readToggle()).toHaveAttribute("aria-pressed", "true"));
-    const time = screen.getByLabelText("훈독하기 알림 시간");
-
-    fireEvent.change(time, { target: { value: "05:30" } });
+    fireEvent.click(screen.getByRole("radio", { name: /새벽\s*오전 5:30/ }));
     await waitFor(() =>
       expect(notificationsAPI.savePrefs).toHaveBeenCalledWith({
         read_enabled: true,
@@ -253,26 +252,28 @@ describe("훈독하기 알림 끄기·바꾸기", () => {
   });
 });
 
-describe("훈독 시간 고르기 (추천 4칸 + 직접 정하기)", () => {
+describe("훈독 시간 고르기 (추천 4칸 + 다른 시각 시트)", () => {
   beforeEach(() => {
     serverPrefs = { read_enabled: true, read_time: "06:00", subscription_count: 1 };
     pushManager.getSubscription.mockResolvedValue(subscription);
   });
 
   const radio = (name: RegExp) => screen.getByRole("radio", { name });
+  const ownRow = () => screen.getByRole("button", { name: /직접 고른 시각|다른 시각/ });
   const summary = () => screen.getByText(/에 알려드려요/).closest("p");
+  const sheet = () => screen.getByRole("dialog", { name: READ_TIME_SHEET_TITLE });
 
-  it("켠 상태는 radio 4칸 + 직접 정하기이고, 칸에 없는 기본 06:00 은 '직접 정하기' 로 보인다", async () => {
+  it("켠 상태는 radio 4칸 + 다른 시각 줄이고, 칸에 없는 기본 06:00 은 '직접 고른 시각' 으로 보인다", async () => {
     render(wrap(<SettingsScreen />));
     await waitFor(() => expect(readToggle()).toHaveAttribute("aria-pressed", "true"));
 
     const group = screen.getByRole("group", { name: "언제 알려 드릴까요?" });
-    expect(within(group).getAllByRole("radio")).toHaveLength(5);
+    expect(within(group).getAllByRole("radio")).toHaveLength(4);
     for (const name of [/새벽\s*오전 5:30/, /아침\s*오전 7:30/, /점심\s*오후 12:30/, /저녁\s*오후 9:30/]) {
       expect(radio(name)).not.toBeChecked();
     }
-    expect(radio(/직접 정하기/)).toBeChecked();
-    expect(screen.getByLabelText("훈독하기 알림 시간")).toHaveValue("06:00");
+    expect(ownRow()).toHaveTextContent(/직접 고른 시각\s*오전 6:00/);
+    expect(ownRow()).toHaveAttribute("aria-haspopup", "dialog");
     expect(summary()).toHaveAttribute("role", "status");
     expect(summary()).toHaveTextContent("매일 오전 6:00에 알려드려요");
     // 불러오기만 해서는 저장하지 않는다
@@ -292,8 +293,7 @@ describe("훈독 시간 고르기 (추천 4칸 + 직접 정하기)", () => {
     expect(summary()).toHaveTextContent("매일 오전 5:30에 알려드려요");
     expect(screen.getByText(SAVED_TEXT).closest('[role="status"]')).not.toBeNull();
     expect(radio(/새벽\s*오전 5:30/)).toBeChecked();
-    expect(radio(/직접 정하기/)).not.toBeChecked();
-    expect(screen.queryByLabelText("훈독하기 알림 시간")).toBeNull();
+    expect(ownRow()).toHaveTextContent(/다른 시각\s*고르기/);
     expect(Notification.requestPermission).not.toHaveBeenCalled();
     expect(notificationsAPI.subscribe).not.toHaveBeenCalled();
     expect(notificationsAPI.unsubscribe).not.toHaveBeenCalled();
@@ -303,23 +303,42 @@ describe("훈독 시간 고르기 (추천 4칸 + 직접 정하기)", () => {
     expect(notificationsAPI.savePrefs).toHaveBeenCalledOnce();
   });
 
-  it("직접 정하기는 여는 것만으로는 저장하지 않고, 시각을 바꾸면 그 값으로 한 번 저장한다", async () => {
+  it("다른 시각 시트는 열기·고르기만으로는 저장하지 않고, '이 시각으로 정하기' 에서 한 번 저장한다", async () => {
     serverPrefs = { ...serverPrefs, read_time: "07:30" };
     render(wrap(<SettingsScreen />));
     await waitFor(() => expect(radio(/아침\s*오전 7:30/)).toBeChecked());
-    expect(screen.queryByLabelText("훈독하기 알림 시간")).toBeNull();
 
-    fireEvent.click(radio(/직접 정하기/));
-    const time = screen.getByLabelText("훈독하기 알림 시간");
-    expect(time).toHaveValue("07:30");
+    fireEvent.click(ownRow());
+    expect(within(sheet()).getByText("오전 7:30")).toBeInTheDocument();
+    fireEvent.click(within(sheet()).getByRole("radio", { name: "오후" }));
+    fireEvent.click(within(sheet()).getByRole("radio", { name: "9시" }));
+    fireEvent.click(within(sheet()).getByRole("radio", { name: "00분" }));
+    expect(within(sheet()).getByText("오후 9:00")).toBeInTheDocument();
     expect(notificationsAPI.savePrefs).not.toHaveBeenCalled();
 
-    fireEvent.change(time, { target: { value: "21:00" } });
+    fireEvent.click(within(sheet()).getByRole("button", { name: READ_TIME_CONFIRM }));
     expect(await screen.findByText(SAVED_TEXT)).toBeInTheDocument();
     expect(notificationsAPI.savePrefs).toHaveBeenCalledOnce();
     expect(notificationsAPI.savePrefs).toHaveBeenCalledWith({ read_enabled: true, read_time: "21:00" });
     expect(summary()).toHaveTextContent("매일 오후 9:00에 알려드려요");
-    expect(radio(/직접 정하기/)).toBeChecked();
+    expect(ownRow()).toHaveTextContent(/직접 고른 시각\s*오후 9:00/);
+    expect(screen.queryByRole("dialog", { name: READ_TIME_SHEET_TITLE })).toBeNull();
+  });
+
+  it("시트를 취소하면 고르던 값은 버리고 저장하지 않는다", async () => {
+    render(wrap(<SettingsScreen />));
+    await waitFor(() => expect(readToggle()).toHaveAttribute("aria-pressed", "true"));
+
+    fireEvent.click(ownRow());
+    fireEvent.click(within(sheet()).getByRole("radio", { name: "3시" }));
+    fireEvent.click(within(sheet()).getByRole("button", { name: "취소" }));
+
+    expect(screen.queryByRole("dialog", { name: READ_TIME_SHEET_TITLE })).toBeNull();
+    expect(notificationsAPI.savePrefs).not.toHaveBeenCalled();
+    expect(summary()).toHaveTextContent("매일 오전 6:00에 알려드려요");
+    // 다시 열면 저장된 값에서 시작한다
+    fireEvent.click(ownRow());
+    expect(within(sheet()).getByRole("radio", { name: "6시" })).toBeChecked();
   });
 
   it("저장에 실패하면 원래 칸으로 돌아가고 '저장했어요' 없이 한 줄 안내만 남는다", async () => {
@@ -330,13 +349,13 @@ describe("훈독 시간 고르기 (추천 4칸 + 직접 정하기)", () => {
     fireEvent.click(radio(/점심\s*오후 12:30/));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(PUSH_MESSAGES.failed);
-    expect(radio(/직접 정하기/)).toBeChecked();
+    expect(ownRow()).toHaveTextContent(/직접 고른 시각\s*오전 6:00/);
     expect(radio(/점심\s*오후 12:30/)).not.toBeChecked();
     expect(summary()).toHaveTextContent("매일 오전 6:00에 알려드려요");
     expect(screen.queryByText(SAVED_TEXT)).toBeNull();
   });
 
-  it("끄면 칸이 모두 비활성이 되고 요약 문장이 사라진다", async () => {
+  it("끄면 칸과 다른 시각 줄이 모두 비활성이 되고 요약 문장이 사라진다", async () => {
     render(wrap(<SettingsScreen />));
     await waitFor(() => expect(readToggle()).toHaveAttribute("aria-pressed", "true"));
 
@@ -344,7 +363,7 @@ describe("훈독 시간 고르기 (추천 4칸 + 직접 정하기)", () => {
 
     await waitFor(() => expect(readToggle()).toHaveAttribute("aria-pressed", "false"));
     for (const item of screen.getAllByRole("radio")) expect(item).toBeDisabled();
-    expect(screen.getByLabelText("훈독하기 알림 시간")).toBeDisabled();
+    expect(ownRow()).toBeDisabled();
     expect(screen.queryByText(/에 알려드려요/)).toBeNull();
   });
 });
