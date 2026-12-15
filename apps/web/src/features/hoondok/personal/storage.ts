@@ -1,4 +1,5 @@
-// 맞춤 첫 말씀 답·마음 한 장 한 줄은 이 기기 localStorage 에만 둔다(신앙·마음은 민감정보). 서버·분석·오류 수집으로 보내지 않는다.
+// 맞춤 첫 말씀 답은 이 기기 localStorage 에만 둔다(신앙·마음은 민감정보). 서버·분석·오류 수집으로 보내지 않는다.
+// 마음 한 장 한 줄은 이제 계정에 둔다(API-HD-115). NOTE_KEY 는 예전에 이 기기에 남긴 한 줄이라 로그인하면 한 번 올리고 지운다(note/note-sync.ts).
 // 키는 `hoondok:` 접두라 로그아웃 "이 기기 기록 지우기"·기기 주인 변경(clearHoondokStorage)이 함께 지운다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다 — cards/storage.ts 와 같은 관례.
 
@@ -115,7 +116,7 @@ export function clearAnswers(): void {
   remove(ANSWERS_KEY);
 }
 
-/** 마음 한 장 한 줄. 마지막 한 장만 둔다. */
+/** 예전 기기의 마음 한 장 한 줄(마지막 한 장). */
 export function parseNote(raw: string): PersonalNote | null {
   if (!raw) return null;
   try {
@@ -131,16 +132,6 @@ export function parseNote(raw: string): PersonalNote | null {
 
 export function readNote(): PersonalNote | null {
   return parseNote(readRaw(NOTE_KEY));
-}
-
-/** 한 줄 저장. 앞뒤 공백을 떼고 비면 지운다. */
-export function writeNote(note: PersonalNote): void {
-  const text = note.text.trim().slice(0, NOTE_MAX_LENGTH);
-  if (!text) {
-    remove(NOTE_KEY);
-    return;
-  }
-  write(NOTE_KEY, JSON.stringify({ date: note.date, cardId: note.cardId, text }));
 }
 
 /** useSyncExternalStore 용 구독 — 같은 탭 write 와 다른 탭 storage 이벤트. */

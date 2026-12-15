@@ -19,7 +19,6 @@ import {
   readAnswers,
   readNote,
   writeAnswers,
-  writeNote,
 } from "@/features/hoondok/personal/storage";
 import { clearHoondokStorage } from "@/features/identity/clear-hoondok-storage";
 
@@ -268,7 +267,6 @@ describe("기기 저장", () => {
     });
     expect(() => writeAnswers({ interests: ["family"] })).not.toThrow();
     expect(readAnswers()).toEqual(EMPTY_ANSWERS);
-    expect(() => writeNote({ date: DAY, cardId: null, text: "한 줄" })).not.toThrow();
     expect(readNote()).toBeNull();
   });
 
@@ -280,16 +278,17 @@ describe("기기 저장", () => {
     expect(() => writeAnswers({ moods: ["tired"] })).not.toThrow();
   });
 
-  it("한 줄은 앞뒤 공백을 떼고 100자로 자르며, 비면 지운다", () => {
-    writeNote({ date: DAY, cardId: "c1", text: `  ${"가".repeat(NOTE_MAX_LENGTH + 20)}  ` });
+  it("예전 기기 한 줄은 읽을 때 100자로 자른다", () => {
+    localStorage.setItem(
+      NOTE_KEY,
+      JSON.stringify({ date: DAY, cardId: "c1", text: "가".repeat(NOTE_MAX_LENGTH + 20) }),
+    );
     expect(readNote()?.text).toHaveLength(NOTE_MAX_LENGTH);
-    writeNote({ date: DAY, cardId: "c1", text: "   " });
-    expect(localStorage.getItem(NOTE_KEY)).toBeNull();
   });
 
   it("로그아웃 '이 기기 기록 지우기'가 답과 한 줄을 함께 지운다", () => {
     writeAnswers({ interests: ["family"], moods: ["tired"] });
-    writeNote({ date: DAY, cardId: null, text: "한 줄" });
+    localStorage.setItem(NOTE_KEY, JSON.stringify({ date: DAY, cardId: null, text: "한 줄" }));
     localStorage.setItem("other:key", "keep");
     clearHoondokStorage();
     expect(localStorage.getItem(ANSWERS_KEY)).toBeNull();

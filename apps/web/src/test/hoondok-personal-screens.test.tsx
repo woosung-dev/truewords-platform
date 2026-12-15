@@ -13,6 +13,9 @@ vi.mock("@/features/identity/use-current-user", () => ({
   CURRENT_USER_KEY: ["hoondok", "me"],
   useCurrentUser: () => ({ user: session.user, isLoading: false, isError: false, refetch: vi.fn() }),
 }));
+// 마음 한 장 한 줄은 로그인하면 계정에 보낸다 (API-HD-115)
+const notes = vi.hoisted(() => ({ addPray: vi.fn(), saveDaily: vi.fn(), list: vi.fn(), remove: vi.fn() }));
+vi.mock("@/features/hoondok/note/notes-api", () => ({ notesAPI: notes }));
 // 받기 화면은 모션·FLIP 을 쓰므로 어떤 카드로 열렸는지만 본다
 const bookmarkScreen = vi.hoisted(() => vi.fn());
 vi.mock("@/features/hoondok/cards/components/bookmark-screen", () => ({
@@ -201,7 +204,7 @@ describe("관심사와 마음 바꾸기", () => {
 });
 
 describe("마음 한 장", () => {
-  it("마음 하나 → 맞춘 말씀 → 한 줄(기기에만) → 건네기 → 마침, 단계마다 새 제목으로 포커스", async () => {
+  it("마음 하나 → 맞춘 말씀 → 한 줄(비로그인은 탭에만) → 건네기 → 마침, 단계마다 새 제목으로 포커스", async () => {
     wrap(<PrayScreen />);
     expect(screen.getByRole("button", { name: "말씀 받기" })).toBeDisabled();
     fireEvent.click(screen.getByRole("radio", { name: "지쳤어요" }));
@@ -213,10 +216,12 @@ describe("마음 한 장", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "한 줄 적기" }));
     fireEvent.change(screen.getByLabelText("내 메모"), { target: { value: "  먼저 고맙다고 말하기  " } });
-    expect(screen.getByText("적은 한 줄은 이 기기에만 남아요")).toBeInTheDocument();
+    expect(screen.getByText("적은 한 줄은 로그인하면 계정에 남아요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
-    const note = JSON.parse(localStorage.getItem(NOTE_KEY) ?? "{}");
-    expect(note).toMatchObject({ cardId: COMFORT_CARD.id, text: "먼저 고맙다고 말하기" });
+    // 비로그인은 탭 임시본에만 두고 기기 저장소에는 쓰지 않는다 — 로그인하면 계정으로 넘긴다
+    const guest = JSON.parse(sessionStorage.getItem("hoondok:guest:pray") ?? "[]");
+    expect(guest).toEqual([expect.objectContaining({ card_id: COMFORT_CARD.id, text: "먼저 고맙다고 말하기" })]);
+    expect(localStorage.getItem(NOTE_KEY)).toBeNull();
 
     expect(screen.getByRole("heading", { level: 2, name: "이 말씀을 건넬까요?" })).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "건네지 않고 마치기" }));
@@ -224,5 +229,24 @@ describe("마음 한 장", () => {
     expect(screen.getByRole("link", { name: "오늘 훈독으로" })).toHaveAttribute("href", "/");
     // 마음 한 장의 마음은 저장된 답을 바꾸지 않는다
     expect(localStorage.getItem(ANSWERS_KEY)).toBeNull();
+  });
+
+  it("로그인하면 적은 한 줄을 계정에 보내고 마침 화면에서 알린다", async () => {
+    session.user = { id: "user-1", email: "a@example.com", display_name: "가" };
+    notes.addPray.mockResolvedValue({});
+    wrap(<PrayScreen />);
+    fireEvent.click(screen.getByRole("radio", { name: "지쳤어요" }));
+    fireEvent.click(screen.getByRole("button", { name: "말씀 받기" }));
+    await screen.findByText(COMFORT_CARD.source_label);
+    fireEvent.click(screen.getByRole("button", { name: "한 줄 적기" }));
+    fireEvent.change(screen.getByLabelText("내 메모"), { target: { value: "먼저 듣기" } });
+    expect(screen.getByText("적은 한 줄은 내 계정에 남아요")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    fireEvent.click(screen.getByRole("button", { name: "건네지 않고 마치기" }));
+    expect(await screen.findByText("적은 한 줄은 내 계정에 남았어요.")).toBeInTheDocument();
+    expect(notes.addPray).toHaveBeenCalledWith(
+      expect.objectContaining({ card_id: COMFORT_CARD.id, text: "먼저 듣기" }),
+    );
+    expect(localStorage.getItem(NOTE_KEY)).toBeNull();
   });
 });
