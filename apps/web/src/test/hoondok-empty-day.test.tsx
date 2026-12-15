@@ -1,4 +1,4 @@
-// 편성 없는 날(C3 안 A): 오늘의 실천은 이어 읽기 → 기도하기 그대로다. 훈독하기(/read)는 이어 읽기 → 서고. 대체 말씀은 없다.
+// 편성 없는 날(C3 안 A): 오늘의 실천은 이어 읽기뿐이다(기도하기는 홈에 두지 않는다). 훈독하기(/read)는 이어 읽기 → 서고. 대체 말씀은 없다.
 // 홈 맨 위 판은 "오늘의 책갈피"라 오늘 상태와 무관하다(hoondok-cards 테스트).
 // 이어 읽기 카드 데이터는 A1(useResumeCard) 그대로라 서고 API 만 바꿔 끼운다.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -83,7 +83,7 @@ function missionOrder(container: HTMLElement) {
     (node) => node.querySelector(".mission__kind")?.textContent ?? "",
   );
 }
-const PRACTICE = ["말씀 읽기 · 이어 읽기", "기도하기 · 1분 · 준비 중"];
+const PRACTICE = ["말씀 읽기 · 이어 읽기"];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -110,12 +110,13 @@ beforeEach(() => {
 });
 
 describe("홈 · 편성 없는 날", () => {
-  it("오늘의 실천은 이어 읽기 → 기도하기뿐이고 빈 날 안내·훈독하기 카드가 없다", async () => {
+  it("오늘의 실천은 이어 읽기뿐이고 기도하기·빈 날 안내·훈독하기 카드가 없다", async () => {
     const view = show(<HomeMissions today={EMPTY} />);
     await waitFor(() => expect(missionOrder(view.container)).toEqual(PRACTICE));
     expect(await screen.findByText("말씀 서고")).toHaveClass("mission__title");
     expect(screen.getByText("내 속도로")).toHaveClass("sect__meta");
     expect(screen.queryByText("오늘은 정해진 말씀이 없어요")).toBeNull();
+    expect(screen.queryByText(/기도하기/)).toBeNull();
     expect(screen.getAllByRole("link").filter((link) => link.getAttribute("href") === "/library")).toHaveLength(1);
     expect(screen.queryByRole("link", { name: /훈독하기/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /훈독하기/ })).toBeNull();

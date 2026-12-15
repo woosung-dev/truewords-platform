@@ -14,7 +14,7 @@ import { KNUM, rangeLabel, STEP_NAMES } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
 import { progressOf, useMeditateRecordQuery } from "../use-meditate-record";
 
-// 실천 카드 아이콘은 Phosphor duotone 한 세트로 맞춘다(말씀 읽기 · 기도하기와 같은 칸). 부엉이는 캐릭터라 카드 아이콘에 쓰지 않는다
+// 실천 카드 아이콘은 Phosphor duotone 한 세트로 맞춘다(말씀 읽기와 같은 칸). 부엉이는 캐릭터라 카드 아이콘에 쓰지 않는다
 const MEDITATE_ICON = <NotePencilIcon size={30} weight="duotone" aria-hidden="true" />;
 
 function progressMeta(progress: Progress, range: string) {

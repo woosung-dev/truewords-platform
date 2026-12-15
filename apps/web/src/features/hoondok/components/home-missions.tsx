@@ -1,9 +1,7 @@
 "use client";
 
 import { BookOpenTextIcon } from "@phosphor-icons/react/dist/ssr/BookOpenText";
-import { HandsPrayingIcon } from "@phosphor-icons/react/dist/ssr/HandsPraying";
 import { MissionCard } from "@/components/hoondok";
-import { isHoondokJeongseongThemeEnabled } from "@/features/hoondok/flag";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
 import { useResumeCard } from "@/features/hoondok/library/use-resume";
 import { MeditateHomeItem } from "@/features/hoondok/meditate/components/meditate-home-item";
@@ -16,7 +14,6 @@ import { useCurrentUser } from "@/features/identity/use-current-user";
 
 // 실천 카드 아이콘 — 네 단계 훈독(meditate-home-item)과 같은 Phosphor duotone 한 세트. 칸 색은 home.css 의 .mission__ic--glyph
 const READ_ICON = <BookOpenTextIcon size={30} weight="duotone" aria-hidden="true" />;
-const PRAY_ICON = <HandsPrayingIcon size={30} weight="duotone" aria-hidden="true" />;
 
 /** 오늘 편성이 정해지기 전 실천 카드 자리. 불러오는 중 카드 높이만 지킨다 */
 function MissionSlot() {
@@ -38,7 +35,7 @@ function MissionSlot() {
   );
 }
 
-// 홈 "오늘의 실천" — 이어 읽기 · 기도하기(준비 중). 위 주인공 판은 "오늘의 책갈피"(cards/components/home-board.tsx)이고,
+// 홈 "오늘의 실천" — 네 단계 훈독 · 이어 읽기. 기도하기는 홈에 두지 않는다(제품 결정). 위 주인공 판은 "오늘의 책갈피"(cards/components/home-board.tsx)이고,
 // 오늘 읽을 말씀 전문은 훈독 탭(/read)이 갖는다. summary(API-HD-004)·완료(API-HD-005)는 완료 표시와 하단 안내 신호에만 쓴다.
 // "이번 주" 는 하늘 안 별자리(home-sky.tsx HomeWeek)가 같은 summary 로 그린다.
 export function HomeMissions({ today }: { today: TodayResponse }) {
@@ -55,16 +52,6 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
   // 오늘 편성이 아직 정해지지 않았다 — 위에 정성·빈 날 안내가 붙기 전이라 카드 자리만 잡는다
   const isUndecided = effective.status !== "available" && effective.isResolving;
 
-  const prayCard = (
-    <MissionCard
-      kind="기도하기 · 1분"
-      title="오늘의 기도 제목"
-      meta="가족 기도 제목은 다음 단계에서"
-      art={PRAY_ICON}
-      artClassName="mission__ic--glyph"
-      isDisabled
-    />
-  );
   const studyCard = (
     <MissionCard
       kind="말씀 읽기 · 이어 읽기"
@@ -78,38 +65,6 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
       isDone={study.isDone || Boolean(summary?.today.study)}
     />
   );
-
-  // 방향 C: 제목은 지금 홈과 같은 "오늘의 실천 · 내 속도로"를 그대로 둔다. 네 단계 훈독과 이어 읽기만 두고 기도하기(준비 중)는 뺀다
-  if (isHoondokJeongseongThemeEnabled())
-    return (
-      <>
-        {effective.reason && (
-          <p className="notice" role="status">
-            {effective.reason}
-          </p>
-        )}
-        <div className="sect">
-          <div className="sect__head">
-            <h2 className="sect__title">오늘의 실천</h2>
-            {!isUndecided && <span className="sect__meta">내 속도로</span>}
-          </div>
-          <div className="missions" aria-busy={isUndecided || undefined}>
-            {isUndecided ? (
-              <>
-                <MissionSlot />
-                <MissionSlot />
-              </>
-            ) : (
-              <>
-                <MeditateHomeItem />
-                {studyCard}
-              </>
-            )}
-          </div>
-          {!isUndecided && <TogetherLine />}
-        </div>
-      </>
-    );
 
   return (
     <>
@@ -133,7 +88,6 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
             <>
               <MeditateHomeItem />
               {studyCard}
-              {prayCard}
             </>
           )}
         </div>
