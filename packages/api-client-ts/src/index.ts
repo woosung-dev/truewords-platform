@@ -61,7 +61,7 @@ export interface ApiClientOptions {
   onUnauthorized?: () => void;
 }
 
-// request와 SDK client(sdk-client.ts)가 같은 transport를 쓰도록 공유한다.
+// request와 생성 SDK client가 같은 transport를 쓸 수 있도록 공유한다.
 export function createTransport(options: ApiClientOptions = {}) {
   const baseUrl = (options.baseUrl ?? "/api/backend").replace(/\/$/, "");
   // 사용자 상태/토큰은 모듈 전역에 저장하지 않는다. SSR은 요청별 인스턴스를 만든다.
