@@ -3,6 +3,7 @@
 import { Download, Ellipsis, EllipsisVertical, Menu, Share, Smartphone, SquarePlus } from "lucide-react";
 import type { ReactNode } from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
+import { desktopInstallBrowser, isAndroid } from "../platform";
 import { type InstallVariant, useInstallCard } from "../use-install-card";
 
 // 설치 문구는 이 파일 한 곳에서만 고친다 — 설정 카드·하단 안내 자리·알림 제안(iOS 미설치)이 같이 쓴다.
@@ -24,6 +25,10 @@ export const INSTALL_CARD_BODY: Record<Exclude<InstallVariant, "hidden">, string
 
 // iPhone 은 버튼 하나로 설치할 수 없다. 웹은 Safari 버튼을 가리킬 수 없고 메뉴 아이콘도 탭 배치마다 달라서
 // (iOS 27 기본 배치는 주소창 왼쪽 ≡) 화살표 없이 단계만 하단 안내 자리에 펼쳐 둔다.
+// 데스크톱은 "홈 화면" 이 없다 — 펼친 안내의 제목·이유를 바꾼다. 데스크톱 브라우저는 탭에서도 알림을 받으므로 알림을 이유로 들지 않는다.
+export const INSTALL_DESKTOP_HOWTO_TITLE = "앱으로 설치하는 방법";
+export const INSTALL_DESKTOP_WHY = "설치하면 주소창 없이 훈독 창이 따로 열려요";
+
 // 마지막 단계("추가"로 끝)를 적어 둔다 — 시트가 한 번 더 뜨는 데서 멈추는 사람이 많다.
 export const IOS_INSTALL_STEPS = [
   "주소창의 메뉴(≡ 또는 ⋯)나 공유 버튼 누르기",
@@ -37,6 +42,20 @@ export const ANDROID_INSTALL_STEPS = [
   "오른쪽 위 메뉴(⋮) 누르기",
   "'홈 화면에 추가' 또는 '앱 설치' 고르기",
   "'설치'나 '추가'를 누르면 끝",
+];
+
+// Mac Safari(17+)의 웹 앱은 메뉴 막대 파일 또는 공유 버튼의 'Dock에 추가'로 만든다 (Safari 27.2 한국어 메뉴명 기준).
+export const MAC_SAFARI_INSTALL_STEPS = [
+  "메뉴 막대의 '파일' 또는 공유 버튼 누르기",
+  "'Dock에 추가' 고르기",
+  "'추가'를 누르면 끝",
+];
+
+// 데스크톱 Chrome·Edge 에서 설치 창(beforeinstallprompt)이 안 뜬 경우. 시크릿·InPrivate 창에서는 설치 메뉴가 없다.
+export const DESKTOP_CHROMIUM_INSTALL_STEPS = [
+  "주소창 오른쪽 설치 아이콘, 또는 오른쪽 위 메뉴(⋮·⋯) 누르기",
+  "'캐스팅, 저장, 공유' → '페이지를 앱으로 설치' 고르기 (Edge 는 '앱' 메뉴)",
+  "'설치'를 누르면 끝 (시크릿 창에서는 설치할 수 없어요)",
 ];
 
 // 단계마다 화면에서 찾을 모양을 옆에 그린다 — 글보다 아이콘을 먼저 찾는 사람이 많다. 순서는 위 단계 문구와 같다.
@@ -63,10 +82,55 @@ const ANDROID_STEP_ICONS: ReactNode[] = [
   </span>,
 ];
 
+const MAC_SAFARI_STEP_ICONS: ReactNode[] = [
+  <Share key="share" size={18} />,
+  <SquarePlus key="add" size={18} />,
+  <span key="done" className="install-steps__word">
+    추가
+  </span>,
+];
+const DESKTOP_CHROMIUM_STEP_ICONS: ReactNode[] = [
+  <>
+    <Download size={18} />
+    <EllipsisVertical size={18} />
+  </>,
+  <Download key="install" size={18} />,
+  <span key="done" className="install-steps__word">
+    설치
+  </span>,
+];
+
+export type InstallStepsPlatform = "ios" | "android" | "mac-safari" | "desktop-chromium";
+
+const STEPS: Record<InstallStepsPlatform, { steps: string[]; icons: ReactNode[] }> = {
+  ios: { steps: IOS_INSTALL_STEPS, icons: IOS_STEP_ICONS },
+  android: { steps: ANDROID_INSTALL_STEPS, icons: ANDROID_STEP_ICONS },
+  "mac-safari": { steps: MAC_SAFARI_INSTALL_STEPS, icons: MAC_SAFARI_STEP_ICONS },
+  "desktop-chromium": { steps: DESKTOP_CHROMIUM_INSTALL_STEPS, icons: DESKTOP_CHROMIUM_STEP_ICONS },
+};
+
+/**
+ * 수동 설치 단계를 어느 플랫폼 것으로 보일지. 단계가 없으면(Firefox 등) null — 호출자가 일반 문장(manual)을 보인다.
+ * prompt 는 버튼 하나라 단계가 없다. UA 를 읽으므로 클라이언트 렌더(변형이 hidden 이 아닐 때)에서만 부른다.
+ */
+export function installStepsPlatform(variant: InstallVariant): InstallStepsPlatform | null {
+  if (variant === "ios") return "ios";
+  if (variant !== "manual") return null;
+  if (isAndroid()) return "android";
+  const desktop = desktopInstallBrowser();
+  if (desktop === "mac-safari") return "mac-safari";
+  if (desktop === "chromium") return "desktop-chromium";
+  return null;
+}
+
+/** iOS·안드로이드가 아닌 수동 안내면 true — 제목·이유를 데스크톱 문구로 바꾼다. */
+export function isDesktopManual(variant: InstallVariant): boolean {
+  return variant === "manual" && !isAndroid();
+}
+
 /** 설치 단계 목록 — 번호 · 문구 · 찾을 모양. ?install 안내와 하단 안내 자리가 같이 쓴다. */
-export function InstallSteps({ platform, isCompact = false }: { platform: "ios" | "android"; isCompact?: boolean }) {
-  const steps = platform === "ios" ? IOS_INSTALL_STEPS : ANDROID_INSTALL_STEPS;
-  const icons = platform === "ios" ? IOS_STEP_ICONS : ANDROID_STEP_ICONS;
+export function InstallSteps({ platform, isCompact = false }: { platform: InstallStepsPlatform; isCompact?: boolean }) {
+  const { steps, icons } = STEPS[platform];
   return (
     <ol className={isCompact ? "install-steps install-steps--compact" : "install-steps"}>
       {steps.map((step, index) => (
@@ -87,6 +151,15 @@ export function InstallSteps({ platform, isCompact = false }: { platform: "ios" 
 // 왜 설치하는지 한 줄. iPhone 은 홈 화면 앱에서만 웹 푸시를 받는다 — 사실 그대로 알림을 이유로 든다.
 export const INSTALL_WHY = "홈 화면에서 열어야 아침 훈독 알림을 받을 수 있어요";
 
+// 설정 카드 본문 한 줄 — 데스크톱 수동 안내만 그 브라우저의 실제 메뉴 이름으로 바꾼다.
+function installCardBody(variant: Exclude<InstallVariant, "hidden">): string {
+  const platform = installStepsPlatform(variant);
+  if (platform === "mac-safari") return "Safari 메뉴 막대의 '파일'(또는 공유 버튼)에서 'Dock에 추가'를 고르세요.";
+  if (platform === "desktop-chromium")
+    return "주소창 오른쪽 설치 아이콘이나 메뉴(⋮)의 '캐스팅, 저장, 공유' → '페이지를 앱으로 설치'를 고르세요.";
+  return INSTALL_CARD_BODY[variant];
+}
+
 /**
  * 설정 화면(SCR-PWA-015)의 설치 안내. 사용자가 스스로 찾아온 자리라 자격·"나중에" 숨김·설치 기록과 무관하게 보인다.
  * standalone 이면 null — 호출자가 "이미 홈 화면에서 열었어요" 한 줄로 바꾼다. 다른 화면의 권유는 하단 안내 자리가 맡는다.
@@ -106,7 +179,7 @@ export function InstallCard() {
           <h2 className="install__title" id="hoondok-install-title">
             {INSTALL_CARD_TITLE}
           </h2>
-          <p className="install__body">{INSTALL_CARD_BODY[variant]}</p>
+          <p className="install__body">{installCardBody(variant)}</p>
         </div>
       </div>
       {variant === "prompt" && (
