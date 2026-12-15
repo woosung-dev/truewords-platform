@@ -4,7 +4,7 @@
 // 휴대폰 Chrome 은 길게 눌러 고르면 기본 선택 메뉴와 Google "터치하여 검색" 시트가 글을 가린다. 모드가 켜지면
 // 본문에 user-select·touch-callout·touch-action 을 꺼(CSS `[data-pen]`) 기본 선택이 아예 일어나지 않게 하고,
 // 손가락 좌표에서 글자 위치를 직접 찾는다. 모드가 꺼져 있으면 아무것도 하지 않는다(기존 길게 누르기 그대로).
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 /** overlay 기준 좌표의 사각형 — 긋는 중 미리보기 */
 export type PenBox = { top: number; left: number; width: number; height: number };
@@ -88,16 +88,20 @@ function boxesOf(range: Range, base: DOMRect): PenBox[] {
 /**
  * 밑줄 모드에서 그은 범위를 알린다. `rootRef` 는 글자가 든 본문, `overlayRef` 는 미리보기 사각형을 그릴
  * position: relative 감싸개(본문과 같아도 된다). 다 그으면 onCommit(range, isTouch) 를 부른다.
+ * `isHeld` 면 다 그은 뒤에도 미리보기를 남긴다 — 그은 구절에 도구가 뜨는 화면에서 무엇을 골랐는지 보이게.
+ * 남긴 미리보기는 다음 긋기·모드 끄기·clearPreview() 로 지운다.
  */
 export function usePenDrag({
   rootRef,
   overlayRef,
   isOn,
+  isHeld = false,
   onCommit,
 }: {
   rootRef: RefObject<HTMLElement | null>;
   overlayRef: RefObject<HTMLElement | null>;
   isOn: boolean;
+  isHeld?: boolean;
   onCommit: (range: Range, isTouch: boolean) => void;
 }) {
   const [preview, setPreview] = useState<PenBox[]>([]);
@@ -105,6 +109,11 @@ export function usePenDrag({
   useEffect(() => {
     commitRef.current = onCommit;
   }, [onCommit]);
+  const heldRef = useRef(isHeld);
+  useEffect(() => {
+    heldRef.current = isHeld;
+  }, [isHeld]);
+  const clearPreview = useCallback(() => setPreview([]), []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -156,7 +165,10 @@ export function usePenDrag({
       const { moved, touch } = drag;
       const range = last;
       reset();
-      if (moved && range && !range.collapsed) commitRef.current(range, touch);
+      if (!moved || !range || range.collapsed) return;
+      const overlay = overlayRef.current;
+      if (heldRef.current && overlay) setPreview(boxesOf(range, overlay.getBoundingClientRect()));
+      commitRef.current(range, touch);
     };
     const onCancel = (event: PointerEvent) => {
       if (drag && event.pointerId === drag.id) reset();
@@ -182,7 +194,7 @@ export function usePenDrag({
     };
   }, [isOn, rootRef, overlayRef]);
 
-  return { preview };
+  return { preview, clearPreview };
 }
 
 /** 밑줄 모드의 위·아래 버튼이 굴릴 곳 — 본문을 담은 가장 가까운 스크롤 상자, 없으면 창 */

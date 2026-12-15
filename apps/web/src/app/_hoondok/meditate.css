@@ -648,11 +648,13 @@
   .md-markbar--pen {
     bottom: calc(88px + env(safe-area-inset-bottom));
   }
-  /* "밑줄 긋기" 켜는 버튼 줄 — 말씀 위 오른쪽 */
-  .md-pen {
-    display: flex;
-    justify-content: flex-end;
-    margin: 0 0 10px;
+  /* "밑줄 긋기" 켜는 버튼 — 아래 이전·다음 막대(.md-bar) 위 오른쪽에 떠 있다. 말씀 보기 시트에는 막대가 없다 */
+  .md-pen-fab {
+    right: max(16px, calc(50% - var(--measure-read) / 2 + 16px));
+    bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+  .md-sheet .md-pen-fab {
+    bottom: calc(24px + env(safe-area-inset-bottom));
   }
   .md-markbar__btn {
     display: inline-flex;

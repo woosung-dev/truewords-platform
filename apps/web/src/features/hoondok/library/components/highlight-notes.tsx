@@ -49,7 +49,7 @@ export function HighlightNotes({
         </span>
         <p className="empty__title">이 권에 남긴 형광펜·메모가 아직 없어요</p>
         <p className="empty__body">
-          본문 글자를 길게 누르면 원하는 구절에 형광펜과 메모를 남길 수 있어요. PC에서는 끌어서 고르면 돼요.
+          ‘형광펜’을 누르고 본문 글자 위를 그으면 원하는 구절에 형광펜과 메모를 남길 수 있어요.
         </p>
       </div>
     );

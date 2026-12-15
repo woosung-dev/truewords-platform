@@ -1595,6 +1595,21 @@ html:has([data-app="hoondok"]) {
     font-size: var(--fs-sm);
     font-weight: 700;
   }
+  /* 화면에 떠 있는 켜는 버튼 — 위치(right·bottom)는 화면이 정한다 */
+  .pen-toggle--float {
+    position: fixed;
+    z-index: 31;
+    box-shadow: var(--shadow-2);
+  }
+  /* 손가락 기기에서는 본문 기본 선택을 끈다 — 길게 누르면 뜨는 선택 메뉴·Google 검색 시트가 도구를 가린다.
+     고르기는 밑줄 모드(그어서 고르기)가 맡는다. 마우스·트랙패드는 그대로 끌어서 고를 수 있다 */
+  @media (pointer: coarse) {
+    [data-pen-text] {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+  }
   .pen-toggle[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);

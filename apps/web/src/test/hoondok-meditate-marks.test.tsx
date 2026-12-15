@@ -136,7 +136,8 @@ describe("Verses (밑줄 모드)", () => {
     const restore = stubCaret(container);
     try {
       fireEvent.click(screen.getByRole("button", { name: "밑줄 긋기" }));
-      expect(screen.getByRole("button", { name: "밑줄 긋기" })).toHaveAttribute("aria-pressed", "true");
+      // 켜면 떠 있던 버튼 자리에 밑줄 모드 막대가 뜬다
+      expect(screen.queryByRole("button", { name: "밑줄 긋기" })).toBeNull();
       expect(root).toHaveAttribute("data-pen");
       expect(screen.getByRole("toolbar", { name: "밑줄 모드" })).toBeInTheDocument();
 
@@ -147,6 +148,7 @@ describe("Verses (밑줄 모드)", () => {
       fireEvent.click(screen.getByRole("button", { name: "마치기" }));
       expect(root).not.toHaveAttribute("data-pen");
       expect(screen.queryByRole("toolbar", { name: "밑줄 모드" })).toBeNull();
+      expect(screen.getByRole("button", { name: "밑줄 긋기" })).toBeInTheDocument();
     } finally {
       restore();
     }

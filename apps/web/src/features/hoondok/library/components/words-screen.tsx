@@ -95,13 +95,12 @@ type Sheet = "passage" | "toc" | "memo" | "gate";
 /** 메모 시트 대상 — 새로 고른 구절(저장할 때 이 색으로 칠한다) 또는 이미 칠한 형광펜 */
 type MemoTarget = { range: TextRange; color: HighlightColor } | { id: string };
 
-const HIGHLIGHT_HINT = "칠할 구절을 길게 눌러 고르세요. PC에서는 끌어서 고를 수 있어요.";
 const SAVE_FAILED = "기록을 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.";
 const TOO_LONG = "한 번에 4,000자까지 칠할 수 있어요. 조금 줄여서 골라 주세요.";
 const NO_DECORATIONS: Decoration[] = [];
 
 /** ≥1024px 본문 위 가로 툴바. 폰·태블릿은 하단 독(ReaderDock)이 같은 도구를 보인다. */
-function ReaderBar({ onAction }: { onAction: (action: ReaderAction) => void }) {
+function ReaderBar({ isPen, onAction }: { isPen: boolean; onAction: (action: ReaderAction) => void }) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 툴바 배치가 바뀐다
     <div className="reader reader--top" role="group" aria-label="읽기 도구">
@@ -110,6 +109,7 @@ function ReaderBar({ onAction }: { onAction: (action: ReaderAction) => void }) {
           key={action}
           type="button"
           className={action === "toc" ? "reader__toc" : undefined}
+          aria-pressed={action === "highlight" ? isPen : undefined}
           onClick={() => onAction(action)}
         >
           <Icon size={22} aria-hidden="true" />
@@ -327,7 +327,8 @@ export function WordsScreen({
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [memoTarget, setMemoTarget] = useState<MemoTarget | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
+  // 밑줄 모드 — 독·툴바의 "형광펜"이 켜고 끈다. 켜진 동안 손가락으로 그어 구절을 고른다(HighlightLayer)
+  const [isPen, setIsPen] = useState(false);
   // 첫 사용 안내를 닫았는가(이 기기). 원문은 브라우저에서만 불러오므로 서버 렌더에는 이 안내가 없다.
   const [isHintDismissed, setIsHintDismissed] = useState(readHintDismissed);
   const [showSearchMarks, setShowSearchMarks] = useState(true);
@@ -432,7 +433,7 @@ export function WordsScreen({
   // 단락 번호를 누르면 단락 시트를 연다. memo 된 Verse 가 다시 그려지지 않게 참조를 고정한다
   const openPassage = useCallback((chunkKey: string) => {
     setSelectedChunkId(chunkKey);
-    setHint(null);
+    setIsPen(false);
     setSheet("passage");
   }, []);
   // AI 목소리는 청크 id 만 보낸다 — 서버가 같은 display_text 를 조회해 합성한다(임의 텍스트 합성 금지).
@@ -559,10 +560,10 @@ export function WordsScreen({
     }
     if (action === "highlight") {
       setSegment("text");
-      setHint(HIGHLIGHT_HINT);
+      setIsPen((on) => !on);
       return;
     }
-    setHint(null);
+    setIsPen(false);
     setSegment("note");
   }
 
@@ -697,7 +698,7 @@ export function WordsScreen({
           {doc.authority_grade !== "R" && <AuthorityBadge grade={doc.authority_grade} />}
         </div>
         <div className="lede-rule" />
-        <ReaderBar onAction={handleReaderAction} />
+        <ReaderBar isPen={isPen} onAction={handleReaderAction} />
         <div ref={chromeAnchorRef} />
         <div className="wd-chrome" ref={chromeRef}>
           <div className="pill-seg" role="tablist" onKeyDown={handleSegmentKeyDown} aria-label="원문 보기">
@@ -730,12 +731,6 @@ export function WordsScreen({
               total={bodyChunks.length}
               nextHref={doc.page < doc.total_pages ? wordsPageHref(volume, doc.page + 1) : null}
             />
-          )}
-          {/* 도구를 누른 순간에는 크롬이 보이는 상태다 — 안내를 크롬 안에 두어야 스크롤 위치와 무관하게 보인다 */}
-          {hint && (
-            <p className="notice" role="status">
-              {hint}
-            </p>
           )}
         </div>
         <div id="wd-seg-panel" className="wd-panel" role="tabpanel" aria-labelledby={`wd-seg-${segment}`}>
@@ -777,7 +772,7 @@ export function WordsScreen({
               )}
               {isFirstHintShown && (
                 <p className="notice wd-hl-hint">
-                  ‘밑줄 긋기’를 켜고 글자 위를 그으면 원하는 구절에 형광펜과 메모를 남길 수 있어요.
+                  ‘형광펜’을 누르고 글자 위를 그으면 원하는 구절에 형광펜과 메모를 남길 수 있어요.
                   <button
                     className="notice__action"
                     type="button"
@@ -798,7 +793,13 @@ export function WordsScreen({
                   </span>
                 </p>
               )}
-              <HighlightLayer chunks={doc.chunks} items={highlights.items} actions={highlightActions}>
+              <HighlightLayer
+                chunks={doc.chunks}
+                items={highlights.items}
+                actions={highlightActions}
+                isPen={isPen}
+                onPenChange={setIsPen}
+              >
                 {doc.chunks.map((chunk) => {
                   const isCardChunk = wordsCard.card?.chunk_id === chunk.chunk_id;
                   return (
@@ -862,7 +863,7 @@ export function WordsScreen({
           )}
         </div>
       </div>
-      <ReaderDock reader={reader} total={bodyChunks.length} onAction={handleReaderAction} />
+      <ReaderDock reader={reader} total={bodyChunks.length} isPen={isPen} onAction={handleReaderAction} />
       {sheet === null && toastNode}
       {sheet === "toc" && (
         <ReaderSheet title={tocLabel(tocSections)} onClose={closeSheet} toast={toastNode}>

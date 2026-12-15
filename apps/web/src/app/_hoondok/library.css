@@ -1551,20 +1551,12 @@
     overflow-wrap: anywhere;
   }
 
-  /* 밑줄 모드 (components/hoondok/pen.tsx) — 켜는 버튼은 오른쪽 아래, 켜진 막대는 가운데. 폰은 하단 탭 + 하단 독 위,
+  /* 밑줄 모드 막대 (components/hoondok/pen.tsx) — 켜는 버튼은 독·툴바의 "형광펜"이다. 폰은 하단 탭 + 하단 독 위,
      ≥1024px 은 리더 바가 위로 가서 화면 아래에 둔다(알림 .rd-toast 와 같은 높이) */
-  .wd-pen-toggle {
-    position: fixed;
-    right: 16px;
-    bottom: calc(180px + env(safe-area-inset-bottom));
-    z-index: 16;
-    box-shadow: var(--shadow-2);
-  }
   .wd-pen-bar {
     bottom: calc(180px + env(safe-area-inset-bottom));
   }
   @media (min-width: 1024px) {
-    .wd-pen-toggle,
     .wd-pen-bar {
       bottom: calc(24px + env(safe-area-inset-bottom));
     }
@@ -1707,6 +1699,13 @@
   }
   .wd-dock__tools button:active {
     background: var(--surface-2);
+  }
+  /* "형광펜" = 밑줄 모드 켜짐 */
+  .wd-dock__tools button[aria-pressed="true"],
+  .reader--top button[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-weight: 700;
   }
   .wd-dock__div {
     flex: none;

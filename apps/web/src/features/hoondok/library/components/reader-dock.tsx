@@ -42,10 +42,13 @@ function MiniPlayer({ reader, total }: { reader: ReadAloud; total: number }) {
 export function ReaderDock({
   reader,
   total,
+  isPen,
   onAction,
 }: {
   reader: ReadAloud;
   total: number;
+  /** 밑줄 모드가 켜졌는가 — "형광펜" 버튼이 눌린 상태로 보인다 */
+  isPen: boolean;
   onAction: (action: ReaderAction) => void;
 }) {
   const isListening = reader.isSupported && (reader.status === "playing" || reader.status === "paused");
@@ -54,7 +57,12 @@ export function ReaderDock({
       {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 독 배치가 바뀐다 */}
       <div className="wd-dock__tools" role="group" aria-label="읽기 도구">
         {READER_TOOLS.map(({ action, label, Icon }) => (
-          <button key={action} type="button" onClick={() => onAction(action)}>
+          <button
+            key={action}
+            type="button"
+            aria-pressed={action === "highlight" ? isPen : undefined}
+            onClick={() => onAction(action)}
+          >
             <Icon size={18} aria-hidden="true" />
             {label}
           </button>

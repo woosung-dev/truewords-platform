@@ -105,9 +105,7 @@ export function PassageSheet({
           ))}
         </div>
       </div>
-      <p className="notice rd-sheet__hint">
-        원하는 구절만 칠하려면 본문 글자를 길게 누르세요. PC에서는 끌어서 고르면 돼요.
-      </p>
+      <p className="notice rd-sheet__hint">원하는 구절만 칠하려면 ‘형광펜’을 누르고 본문 글자 위를 그으세요.</p>
     </ReaderSheet>
   );
 }

@@ -2,10 +2,10 @@
 
 // 원문 본문 + 구절 형광펜 도구 (API-HD-053). 글자를 고르면 "고른 구절" 도구(3색·메모·복사)가, 칠한 구절을 누르면
 // 형광펜 도구(색 바꾸기·메모·복사·지우기)가 뜬다. 둘 다 본문 감싸개 안에 absolute 로 놓여 글과 함께 스크롤된다.
-// 도구로 초점을 옮기지 않는다(옮기면 선택이 풀린다). 기본 선택 메뉴(복사·찾기)는 막지 않는다 — 손가락 조작이면
-// 도구를 선택 아래에 두어 겹치지 않게 한다. 쓰기·시트·알림은 원문 뷰가 맡고 여기서는 무엇을 눌렀는지만 알린다.
-// "밑줄 긋기" 버튼으로 밑줄 모드를 켜면 기본 선택 없이 손가락으로 그어 고른다(use-pen-drag) — 휴대폰 Chrome 의
-// 선택 메뉴·Google 검색 시트가 뜨지 않는 길이다. 그은 범위는 같은 "고른 구절" 도구로 이어진다.
+// 도구로 초점을 옮기지 않는다(옮기면 선택이 풀린다). 쓰기·시트·알림은 원문 뷰가 맡고 여기서는 무엇을 눌렀는지만 알린다.
+// 손가락 기기(pointer: coarse)는 본문의 기본 선택을 아예 끈다(data-pen-text) — 휴대폰 Chrome 의 선택 메뉴·Google
+// 검색 시트가 도구를 가린다. 대신 "형광펜"으로 밑줄 모드를 켜고 그어 고른다(use-pen-drag). 그은 범위는 같은
+// "고른 구절" 도구로 이어진다. 마우스는 지금처럼 끌어서 고를 수도 있다.
 import type { HighlightItem, WordChunk } from "@truewords/api-client-ts/types";
 import { Check, Copy, NotebookPen, Trash2 } from "lucide-react";
 import {
@@ -18,7 +18,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { PenBar, PenPreview, PenToggle } from "@/components/hoondok";
+import { PenBar, PenPreview } from "@/components/hoondok";
 import { scrollPage, usePenDrag } from "@/features/hoondok/pen/use-pen-drag";
 import {
   COLOR_NAME,
@@ -179,19 +179,33 @@ export function HighlightLayer({
   chunks,
   items,
   actions,
+  isPen,
+  onPenChange,
   children,
 }: {
   chunks: ChunkText[];
   items: HighlightItem[];
   actions: HighlightActions;
+  /** 밑줄 모드 — 켜고 끄는 버튼은 화면의 "형광펜"(하단 독·툴바)이다 */
+  isPen: boolean;
+  onPenChange: (on: boolean) => void;
   children: ReactNode;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const articleRef = useRef<HTMLElement>(null);
-  const [isPen, setIsPen] = useState(false);
   const selection = useTextSelection({ rootRef: articleRef, wrapRef, chunks, isPaused: isPen });
   const { picked, pick, release, dismiss, hold } = selection;
-  const { preview } = usePenDrag({ rootRef: articleRef, overlayRef: wrapRef, isOn: isPen, onCommit: pick });
+  // 그은 구절은 도구가 닫힐 때까지 칠해 둔다 — 기본 선택이 없어 무엇을 골랐는지 달리 보이지 않는다
+  const { preview, clearPreview } = usePenDrag({
+    rootRef: articleRef,
+    overlayRef: wrapRef,
+    isOn: isPen,
+    isHeld: true,
+    onCommit: pick,
+  });
+  useEffect(() => {
+    if (!picked) clearPreview();
+  }, [picked, clearPreview]);
   const bottomSafe = isPen ? PEN_BOTTOM_SAFE : BOTTOM_SAFE;
   const [popover, setPopover] = useState<{ id: string; anchor: Anchor } | null>(null);
   // 새로 고른 구절이 있으면 형광펜 도구는 물러난다. 지워진 형광펜의 도구도 그리지 않는다.
@@ -244,22 +258,26 @@ export function HighlightLayer({
     <div className="wd-body" ref={wrapRef}>
       {/* 칠한 구절은 포인터 보조 경로다 — 키보드·스크린리더는 메모 표지 버튼, 노트 탭 목록, 단락 시트로 같은 일을 한다 */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: 위임 클릭 — 키보드 경로는 안쪽 버튼이 따로 있다 */}
-      <article aria-label="원문 본문" ref={articleRef} onClick={handleClick} data-pen={isPen ? "" : undefined}>
+      <article
+        aria-label="원문 본문"
+        ref={articleRef}
+        onClick={handleClick}
+        data-pen-text=""
+        data-pen={isPen ? "" : undefined}
+      >
         {children}
       </article>
       <PenPreview boxes={preview} />
-      {isPen ? (
+      {isPen && (
         <PenBar
           className="wd-pen-bar"
           hint="글자 위를 그어 구절을 골라요"
           onScroll={(direction) => scrollPage(articleRef.current, direction)}
           onDone={() => {
-            setIsPen(false);
+            onPenChange(false);
             dismiss();
           }}
         />
-      ) : (
-        <PenToggle className="wd-pen-toggle" isOn={false} onToggle={() => setIsPen(true)} />
       )}
       {picked && (
         <FloatingBar

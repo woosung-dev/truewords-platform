@@ -586,7 +586,7 @@ describe("단락 시트", () => {
     const sheet = await openSheet(1);
     expect(sheet.queryByRole("button", { name: /북마크/ })).toBeNull();
     expect(sheet.queryByRole("textbox")).toBeNull();
-    expect(sheet.getByText(/원하는 구절만 칠하려면 본문 글자를 길게 누르세요/)).toBeInTheDocument();
+    expect(sheet.getByText(/원하는 구절만 칠하려면 ‘형광펜’을 누르고 본문 글자 위를 그으세요/)).toBeInTheDocument();
   });
   it("본문 글자를 눌러도 단락 시트가 열리지 않는다 — 글자 선택과 다투지 않게 번호로만 연다", async () => {
     await showWords();
@@ -632,7 +632,7 @@ async function selectText(paragraphText: string, from: number, to: number) {
 }
 
 describe("구절 형광펜", () => {
-  it("밑줄 긋기를 켜고 그으면 기본 선택 없이 같은 고른 구절 도구가 뜬다", async () => {
+  it("형광펜으로 밑줄 모드를 켜고 그으면 기본 선택 없이 같은 고른 구절 도구가 뜬다", async () => {
     loggedIn();
     setPrefsUser(USER.id);
     await showWords();
@@ -647,7 +647,8 @@ describe("구절 형광펜", () => {
       return range;
     };
     try {
-      fireEvent.click(screen.getByRole("button", { name: "밑줄 긋기" }));
+      // 밑줄 모드는 읽기 도구의 "형광펜"이 켠다
+      fireEvent.click(within(screen.getAllByLabelText("읽기 도구")[0]).getByRole("button", { name: "형광펜" }));
       const article = screen.getByRole("article", { name: "원문 본문" });
       expect(article).toHaveAttribute("data-pen");
       const base = { pointerId: 1, isPrimary: true, button: 0, pointerType: "touch", clientY: 5 };
@@ -867,7 +868,7 @@ describe("구절 형광펜", () => {
     await screen.findByText("첫째 단락의 본문");
     expect(screen.queryByText(/글자 위를 그으면 원하는 구절에/)).toBeNull();
   });
-  it("읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 고르는 법을 알리고 노트는 노트 탭으로 간다", async () => {
+  it("읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 밑줄 모드를 켜고 끄며 노트는 노트 탭으로 간다", async () => {
     await showWords();
     await screen.findByText("첫째 단락의 본문");
     // 폰·태블릿 하단 독과 ≥1024px 가로 툴바가 같은 도구를 보인다. 북마크는 단락 시트에서만 한다
@@ -880,12 +881,20 @@ describe("구절 형광펜", () => {
           .map((button) => button.textContent),
       ).toEqual(["형광펜", "노트", "목차"]);
     const bar = bars[1];
+    const article = screen.getByRole("article", { name: "원문 본문" });
+    // 손가락 기기에서 기본 선택을 끄는 표지는 늘 붙는다(끄는 일은 CSS 가 pointer: coarse 에서만 한다)
+    expect(article).toHaveAttribute("data-pen-text");
     fireEvent.click(within(bar).getByRole("button", { name: "형광펜" }));
-    expect(
-      await screen.findByText("칠할 구절을 길게 눌러 고르세요. PC에서는 끌어서 고를 수 있어요."),
-    ).toBeInTheDocument();
+    expect(article).toHaveAttribute("data-pen");
+    expect(within(bar).getByRole("button", { name: "형광펜" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("toolbar", { name: "밑줄 모드" })).toBeInTheDocument();
+    fireEvent.click(within(bar).getByRole("button", { name: "형광펜" }));
+    expect(article).not.toHaveAttribute("data-pen");
+    fireEvent.click(within(bar).getByRole("button", { name: "형광펜" }));
     fireEvent.click(within(bar).getByRole("button", { name: "노트" }));
     expect(screen.getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
+    // 노트로 가면 밑줄 모드는 꺼진다
+    expect(screen.queryByRole("toolbar", { name: "밑줄 모드" })).toBeNull();
   });
 });
 
@@ -917,12 +926,12 @@ describe("노트 탭", () => {
     document.removeEventListener("click", stayHere);
     expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true");
   });
-  it("비어 있으면 길게 눌러 고르는 법을 알린다", async () => {
+  it("비어 있으면 형광펜으로 그어 고르는 법을 알린다", async () => {
     loggedIn();
     await showWords();
     fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
     expect(await screen.findByText("이 권에 남긴 형광펜·메모가 아직 없어요")).toBeInTheDocument();
-    expect(screen.getByText(/본문 글자를 길게 누르면/)).toBeInTheDocument();
+    expect(screen.getByText(/‘형광펜’을 누르고 본문 글자 위를 그으면/)).toBeInTheDocument();
   });
   it("비로그인은 로그인 안내를 보인다", async () => {
     await showWords();

@@ -112,10 +112,7 @@ export function Verses({
 
   return (
     <>
-      <div className="md-pen">
-        <PenToggle isOn={isPen} onToggle={() => setIsPen((on) => !on)} />
-      </div>
-      <div className="md-verses" ref={rootRef} data-pen={isPen ? "" : undefined}>
+      <div className="md-verses" ref={rootRef} data-pen-text="" data-pen={isPen ? "" : undefined}>
         <PenPreview boxes={preview} />
         {verses.map((verse, vi) => {
           const text = verseText(verse);
@@ -182,6 +179,8 @@ export function Verses({
           </div>
         )}
       </div>
+      {/* 켜는 버튼은 화면 오른쪽 아래에 떠 있고, 켜면 같은 자리에 아래 막대(위·아래 · 마치기)가 뜬다 */}
+      {!isPen && <PenToggle className="pen-toggle--float md-pen-fab" isOn={false} onToggle={() => setIsPen(true)} />}
       {isPen && (
         <PenBar
           hint="글자 위를 그으면 밑줄이 생겨요"
