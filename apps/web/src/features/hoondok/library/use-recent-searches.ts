@@ -24,6 +24,10 @@ export type RecentItem = { id: string | null; query: string };
 
 const EMPTY_ITEMS: readonly RecentItem[] = [];
 
+// 사용자가 지운 말 — 저장 응답이 늦게 와도 다시 보이지 않게 한다. 검색창·목록이 다른 훅 인스턴스라 모듈에서 함께 본다.
+// 같은 말을 다시 찾으면 표시를 푼다. 브라우저 메모리에만 있고 검색어를 어디에도 보내지 않는다.
+const removedQueries = new Set<string>();
+
 export function useRecentSearches() {
   const { user, isLoading } = useCurrentUser();
   const userId = user?.id ?? null;
@@ -43,13 +47,17 @@ export function useRecentSearches() {
   const add = useMutation({
     mutationFn: (text: string) => libraryAPI.addRecentSearches([text]),
     retry: 2,
-    // 화면 목록을 원본으로 두고 서버 id 만 채운다. 보내는 사이에 지운 말은 서버에서도 지운다.
+    // 서버 목록이 원본이다. 그 사이 지운 말은 빼고, 이 말을 지웠다면 서버에서도 지운다.
+    // 아직 저장 응답을 기다리는 다른 말(id "")은 앞에 남긴다.
     onSuccess: (saved, text) => {
-      const current = client.getQueryData<RecentSearches>(key)?.items ?? [];
-      const byQuery = new Map(saved.items.map((row) => [row.query, row]));
-      client.setQueryData<RecentSearches>(key, { items: current.map((row) => byQuery.get(row.query) ?? row) });
-      const dropped = byQuery.get(text);
-      if (dropped && !current.some((row) => row.query === text)) remove.mutate(dropped.id);
+      const savedQueries = new Set(saved.items.map((row) => row.query));
+      const waiting = (client.getQueryData<RecentSearches>(key)?.items ?? []).filter(
+        (row) => row.id === "" && !savedQueries.has(row.query) && !removedQueries.has(row.query),
+      );
+      const visible = saved.items.filter((row) => !removedQueries.has(row.query));
+      client.setQueryData<RecentSearches>(key, { items: [...waiting, ...visible].slice(0, RECENT_MAX) });
+      const own = saved.items.find((row) => row.query === text);
+      if (own && removedQueries.has(text)) remove.mutate(own.id);
     },
   });
   const remove = useMutation({
@@ -78,6 +86,9 @@ export function useRecentSearches() {
         appendRecentSearch(text);
         return;
       }
+      removedQueries.delete(text);
+      // 늦게 도착하는 목록 응답이 방금 넣은 말을 덮지 않게 한다
+      void client.cancelQueries({ queryKey: key });
       setItems((old) =>
         [{ id: "", query: text, searched_at: "" }, ...old.filter((item) => item.query !== text)].slice(0, RECENT_MAX),
       );
@@ -88,6 +99,7 @@ export function useRecentSearches() {
         removeRecentSearch(item.query);
         return;
       }
+      removedQueries.add(item.query);
       setItems((old) => old.filter((row) => row.query !== item.query));
       if (item.id) remove.mutate(item.id);
     },
@@ -96,6 +108,7 @@ export function useRecentSearches() {
         clearRecentSearches();
         return;
       }
+      for (const row of client.getQueryData<RecentSearches>(key)?.items ?? []) removedQueries.add(row.query);
       setItems(() => []);
       clear.mutate();
     },

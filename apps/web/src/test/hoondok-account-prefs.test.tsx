@@ -240,6 +240,31 @@ describe("최근 검색", () => {
     );
     await waitFor(() => expect(libraryAPI.removeRecentSearch).toHaveBeenCalledWith("r4"));
     expect(result.current.items.map((item) => item.query)).toEqual(["평화"]);
+    // 저장 사이 목록 응답이 그 말을 덮어도, 지우지 않은 말은 서버에서 지우지 않는다
+    vi.mocked(libraryAPI.removeRecentSearch).mockClear();
+    let resolveAdd2: (value: { items: { id: string; query: string; searched_at: string }[] }) => void = () => {};
+    vi.mocked(libraryAPI.addRecentSearches).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveAdd2 = resolve;
+      }),
+    );
+    act(() => result.current.remember("말씀"));
+    await waitFor(() => expect(result.current.items.map((item) => item.query)).toEqual(["말씀", "평화"]));
+    act(() => {
+      client.setQueryData(["hoondok", "recent-searches", "u1"], {
+        items: [{ id: "r3", query: "평화", searched_at: "2026-12-15T01:00:00Z" }],
+      });
+    });
+    await act(async () =>
+      resolveAdd2({
+        items: [
+          { id: "r5", query: "말씀", searched_at: "2026-12-15T03:00:00Z" },
+          { id: "r3", query: "평화", searched_at: "2026-12-15T01:00:00Z" },
+        ],
+      }),
+    );
+    await waitFor(() => expect(result.current.items.map((item) => item.query)).toEqual(["말씀", "평화"]));
+    expect(libraryAPI.removeRecentSearch).not.toHaveBeenCalled();
     // 로그인 중에는 기기에 남기지 않는다
     expect(sessionStorage.length).toBe(0);
     expect(localStorage.getItem("hoondok:search:recent")).toBeNull();
