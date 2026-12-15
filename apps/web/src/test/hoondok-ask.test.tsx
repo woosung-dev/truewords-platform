@@ -684,7 +684,8 @@ describe("새 질문하기", () => {
     expect(vi.mocked(globalThis.fetch).mock.calls[0][0]).toBe("/api/backend/hoondok/ask/stream");
     expect(requestBodies()[0]).toEqual({ query: "정성이 뭔가요?" });
     expect(requestBodies()[0]).not.toHaveProperty("public_question_id");
-    expect(publicQuestionsAPI.submit).not.toHaveBeenCalled();
+    // 공개가 기본값이라 답이 끝나면 공개 신청이 따라간다
+    await waitFor(() => expect(publicQuestionsAPI.submit).toHaveBeenCalledWith(MESSAGE_ID));
   });
 
   it("추천 질문의 나도 물어보기(from)로 열었으면 새 질문 요청에 공개 질문 id 를 싣는다", async () => {

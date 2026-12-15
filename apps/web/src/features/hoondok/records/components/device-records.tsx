@@ -88,7 +88,7 @@ export function DeviceRecordsScreen() {
         <div className="card rc-empty">
           <div className="empty gd-empty">
             <h2 className="empty__title">이 기기에 남은 기록이 없어요</h2>
-            <p className="empty__body">오늘 훈독의 ‘오늘의 한 줄’이 여기에 모여요.</p>
+            <p className="empty__body">예전에 이 기기에서 적은 ‘오늘의 한 줄’만 여기에 보여요.</p>
           </div>
         </div>
       )}
