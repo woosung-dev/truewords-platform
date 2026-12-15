@@ -364,6 +364,8 @@ describe("오늘 받음 판정", () => {
 
 // ---------- 화면 ----------
 const push = vi.fn();
+const replace = vi.fn();
+let searchParams = new URLSearchParams();
 const fetchMock = vi.fn<typeof fetch>();
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -376,7 +378,13 @@ function wrap(children: ReactNode) {
 describe("받기·읽기 화면 (SCR-PWA-023)", () => {
   beforeEach(() => {
     push.mockReset();
-    vi.doMock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/bookmark" }));
+    replace.mockReset();
+    searchParams = new URLSearchParams();
+    vi.doMock("next/navigation", () => ({
+      useRouter: () => ({ push, replace }),
+      usePathname: () => "/bookmark",
+      useSearchParams: () => searchParams,
+    }));
     // 비로그인
     fetchMock.mockImplementation(async () => json({ detail: "unauthorized" }, 401));
     vi.stubGlobal("fetch", fetchMock);
@@ -479,6 +487,30 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
       ).toBe(true),
     );
     expect(await screen.findByRole("link", { name: "이 문장에서 이어 읽기" })).toBeInTheDocument();
+  });
+
+  it("홈 ?pull=1: 아직 안 꺼냈으면 판으로 스크롤해 한 번 꺼내고, 주소에서 pull 만 지운다", async () => {
+    searchParams = new URLSearchParams("pull=1&from=c");
+    const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView);
+    scrollIntoView.mockClear();
+    const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
+    render(wrap(<HomeBookmarkBoard card={CARD} dateLabel="9월 28일 월요일" serverSlot="day" />));
+    expect(await screen.findByRole("link", { name: "이 문장에서 이어 읽기" })).toBeInTheDocument();
+    expect(readLocalReceipt(TODAY)).toEqual({ date: TODAY, cardId: CARD.id });
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith("/bookmark?from=c", { scroll: false });
+  });
+
+  it("홈 ?pull=1: 이미 꺼냈으면 스크롤도 꺼내기도 하지 않고 pull 만 지운다", async () => {
+    writeLocalReceipt({ date: TODAY, cardId: CARD.id });
+    searchParams = new URLSearchParams("pull=1");
+    const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView);
+    scrollIntoView.mockClear();
+    const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
+    render(wrap(<HomeBookmarkBoard card={CARD} dateLabel="9월 28일 월요일" serverSlot="day" />));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/bookmark", { scroll: false }));
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("홈 오늘의 책갈피: 오늘 카드가 없으면 서고·검색으로 안내한다", async () => {
@@ -872,6 +904,52 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     expect(await screen.findByText("책갈피를 불러오지 못했어요", {}, { timeout: 4000 })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /내 카드/ }));
     expect(await screen.findByText("아직 남은 카드가 없어요")).toBeInTheDocument();
+  });
+});
+
+describe("받은 사람 화면 (SCR-PWA-025)", () => {
+  const OTHER: CardPublic = { ...CARD, id: "22222222-2222-4222-8222-222222222222" };
+  function serve(todayCard: CardPublic | null) {
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/hoondok/cards/today")) return json({ card: todayCard });
+      if (url.includes(`/hoondok/cards/${CARD.id}`)) return json(CARD);
+      return json({ detail: "unauthorized" }, 401);
+    });
+  }
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  it("사진 카드 아래에 꺼내기 안내를 두고, 원문이 열린 책이면 앞뒤 읽기를 보조로 남긴다", async () => {
+    serve(OTHER);
+    const page = await import("../app/(hoondok)/c/[id]/page");
+    render(wrap(await page.default({ params: Promise.resolve({ id: CARD.id }) })));
+    expect(screen.getByRole("article", { name: "건네받은 말씀 카드" })).toHaveTextContent(CARD.text);
+    expect(screen.getByRole("heading", { name: "건네받은 오늘의 한 장" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "원문에서 앞뒤 읽기" })).toHaveAttribute("href", cardWordsHref(CARD));
+    expect(screen.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" })).toHaveAttribute("href", "/?pull=1");
+    expect(screen.getByText("가입하지 않아도 볼 수 있어요")).toBeInTheDocument();
+    expect(screen.queryByText("훈독에서 매일 한 장 받기")).toBeNull();
+  });
+
+  it("받은 카드가 이 기기 홈의 오늘 카드와 같으면 주 버튼은 훈독 열어 보기(/)", async () => {
+    serve(CARD);
+    const { ReceivePrimary } = await import("@/features/hoondok/cards/components/receive-primary");
+    render(wrap(<ReceivePrimary cardId={CARD.id} isThemeHome={false} />));
+    // 판정 전에는 기본 버튼
+    expect(screen.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" })).toHaveAttribute("href", "/?pull=1");
+    expect(await screen.findByRole("link", { name: "훈독 열어 보기" })).toHaveAttribute("href", "/");
+  });
+
+  it("오늘 카드를 못 받으면 기본 버튼 그대로", async () => {
+    fetchMock.mockImplementation(async () => json({ detail: "down" }, 500));
+    const { ReceivePrimary } = await import("@/features/hoondok/cards/components/receive-primary");
+    render(wrap(<ReceivePrimary cardId={CARD.id} isThemeHome={false} />));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" })).toHaveAttribute("href", "/?pull=1");
+    expect(screen.queryByRole("link", { name: "훈독 열어 보기" })).toBeNull();
   });
 });
 

@@ -4,6 +4,7 @@
 // 꺼내기 전에는 책 이름과 날짜만 보인다 — 본문·출처는 DOM 에 넣지 않는다. 꺼내면 종이가 들리며 가로형 사진 카드로 바뀌고
 // (lift 모션, transform·opacity·filter 만), 카드 아래 "이 문장에서 이어 읽기" 가 원문 자리로, "한 사람에게 보내기" 가 건네기로 이어 준다. 오늘 이미 꺼냈으면 모션 없이 연 상태다.
 // 판 아래 52px 줄이 "나의 책갈피" 책장 입구다. 비로그인도 꺼낼 수 있고, 줄만 로그인 안내로 바뀐다.
+// 받은 화면(/c/)의 "나도 오늘의 한 장 꺼내기"는 /?pull=1 로 온다 — 아직 안 꺼냈으면 판으로 스크롤해 한 번 꺼내 준다.
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { ArrowUpIcon } from "@phosphor-icons/react/dist/ssr/ArrowUp";
 import { BooksIcon } from "@phosphor-icons/react/dist/ssr/Books";
@@ -11,7 +12,8 @@ import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";
 import Link from "next/link";
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { HoondokMascot } from "@/components/hoondok";
 import { SKY_OWL, useSkySlot } from "@/features/hoondok/components/home-sky";
 import type { SkySlot } from "@/features/hoondok/sky";
@@ -119,6 +121,38 @@ function ShelfRow({ isIn }: { isIn: boolean }) {
   );
 }
 
+/**
+ * ?pull=1 로 왔을 때 한 번만 처리한다. 아직 꺼내지 않았으면 판으로 스크롤하고 꺼내며, 이미 꺼냈으면 아무것도 하지 않는다.
+ * 어느 쪽이든 주소에서 pull 만 지운다(다른 쿼리는 둔다). 판이 그려진 뒤(받음 판정 뒤)에만 붙는다.
+ */
+function PullFromLink({
+  isReceived,
+  onPull,
+  targetRef,
+}: {
+  isReceived: boolean;
+  onPull: () => void;
+  targetRef: RefObject<HTMLElement | null>;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const isHandled = useRef(false);
+  useEffect(() => {
+    if (isHandled.current) return;
+    isHandled.current = true;
+    if (!isReceived) {
+      targetRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
+      onPull();
+    }
+    const rest = new URLSearchParams(searchParams.toString());
+    rest.delete("pull");
+    const query = rest.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [isReceived, onPull, targetRef, router, pathname, searchParams]);
+  return null;
+}
+
 /** 판이 아직 무엇을 그릴지 모를 때(서버·hydration·받음 판정 전)의 정적 자리. 닫힌 판과 같은 높이를 지킨다 */
 export function HomeBoardSkeleton({ serverSlot, title }: { serverSlot: SkySlot; title?: string }) {
   return (
@@ -223,6 +257,9 @@ export function HomeBookmarkBoard({
   const coreRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const motion = useRef<Motion>({ list: [], timers: [], isReduced: true, h0: 0, from: null });
+  const sectionRef = useRef<HTMLElement>(null);
+  // 테스트처럼 라우터 문맥이 없으면 null 이다 — 그때는 pull 을 보지 않는다
+  const isPullAsked = useSearchParams()?.get("pull") === "1";
 
   const view =
     phase === "lift" ? "open" : phase === "prep" ? "closed" : !isResolved ? "loading" : isReceived ? "open" : "closed";
@@ -371,7 +408,8 @@ export function HomeBookmarkBoard({
 
   if (view === "loading") return <HomeBoardSkeleton serverSlot={serverSlot} />;
   return (
-    <section className="home-board" data-state={view} aria-labelledby={kickId}>
+    <section className="home-board" data-state={view} aria-labelledby={kickId} ref={sectionRef}>
+      {isPullAsked && <PullFromLink isReceived={isReceived} onPull={pull} targetRef={sectionRef} />}
       <BoardOwl serverSlot={serverSlot} isOpen={view === "open"} />
       <div className="home-board__core" ref={coreRef}>
         {theme ? (

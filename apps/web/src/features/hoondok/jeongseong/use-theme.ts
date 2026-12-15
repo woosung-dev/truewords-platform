@@ -73,3 +73,17 @@ export function useThemedCard(theme: readonly ThemeOption[] | null): ThemedCardS
   if (todayCard.isPending) return { status: "loading" };
   return { status: "ready", card: todayCard.data.card, pick: null, reason: themedReason(null) };
 }
+
+/**
+ * 방향 C 홈 판의 고르기: 진행 중인 정성(맺지 않은 것)이 있으면 그 주제로 한 장을 고른다.
+ * card — undefined = 아직 모름(스켈레톤), null = 카드 없음(서고 안내). 고른 장을 못 받으면 오늘의 카드를 둔다.
+ * 받은 화면(/c/)도 홈과 같은 장인지 볼 때 이 훅을 쓴다.
+ */
+export function useThemeHomeCard(todayCard: CardPublic | null | undefined) {
+  const { state } = useThemeJeongseong();
+  const active = state?.kind === "active" && !state.isClosed ? state : null;
+  const picked = useThemedCard(active ? active.theme : null);
+  const card =
+    state === null || picked.status === "loading" ? undefined : picked.status === "ready" ? picked.card : todayCard;
+  return { card, active, picked };
+}

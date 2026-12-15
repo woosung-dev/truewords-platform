@@ -22,7 +22,7 @@ import { FALLBACK_REASON } from "../../personal/pick";
 import { hasAnswers } from "../../personal/storage";
 import { usePersonalAnswers } from "../../personal/use-personal";
 import { dayOfText, formatMonthDayWeekday, themeLabels } from "../theme-state";
-import { useThemedCard, useThemeJeongseong } from "../use-theme";
+import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
 import { ThemeVow } from "./theme-parts";
 
 export const MOOD_SHEET_HREF = "/?sheet=mood";
@@ -88,15 +88,11 @@ export function ThemeBookmarkHome({
   serverSlot: SkySlot;
 }) {
   const isClient = useIsClient();
-  const { state } = useThemeJeongseong();
+  const { card, active, picked } = useThemeHomeCard(todayCard);
   const { answers } = usePersonalAnswers();
-  const active = state?.kind === "active" && !state.isClosed ? state : null;
-  const picked = useThemedCard(active ? active.theme : null);
 
-  if (!isClient || state === null || picked.status === "loading")
+  if (!isClient || card === undefined || picked.status === "loading")
     return <HomeBoardSkeleton serverSlot={serverSlot} title={BOARD_TITLE} />;
-
-  const card = picked.status === "ready" ? picked.card : todayCard;
   if (!card) return <HomeBoardFallback serverSlot={serverSlot} />;
 
   const reason =

@@ -54,7 +54,7 @@ export function useCardList() {
 }
 
 /** 오늘 편성 카드(0점 폴백). words-card 와 같은 키라 캐시를 함께 쓴다. */
-function useTodayCard(enabled: boolean) {
+export function useTodayCard(enabled: boolean) {
   return useQuery({
     queryKey: CARDS_TODAY_KEY,
     queryFn: async (): Promise<TodayCardResponse> => cardsAPI.today(),
@@ -98,4 +98,17 @@ export function usePersonalCard(input?: Pick<PersonalAnswers, "interests" | "moo
   if (todayCard.isError) return { status: "error", retry: () => void todayCard.refetch() };
   if (todayCard.isPending) return { status: "loading" };
   return { status: "ready", card: todayCard.data.card, reason: FALLBACK_REASON, isFallback: true, pick: null };
+}
+
+/**
+ * 답이 있을 때 홈 판이 그리는 카드. undefined = 아직 모름(스켈레톤), null = 카드 없음(서고 안내).
+ * 목록을 못 받으면 오늘의 카드를 그대로 둔다. 받은 화면(/c/)도 홈과 같은 장인지 볼 때 이 판정을 쓴다.
+ */
+export function pickedHomeCard(
+  state: PersonalCardState,
+  todayCard: CardPublic | null | undefined,
+): CardPublic | null | undefined {
+  if (state.status === "loading") return undefined;
+  if (state.status === "error") return todayCard;
+  return state.card;
 }
