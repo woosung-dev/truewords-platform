@@ -3628,6 +3628,50 @@
         "title": "DailyModeCount",
         "type": "object"
       },
+      "DailyNoteInput": {
+        "description": "API-HD-113 본문. 앞뒤 공백을 지운 글이 비면 그날 한 줄을 지운다.\n\nkeep_existing=true(기기에 남은 예전 한 줄·비로그인 임시본 올리기)는 그날 한 줄이 이미 있으면 덮어쓰지 않는다.",
+        "properties": {
+          "keep_existing": {
+            "default": false,
+            "title": "Keep Existing",
+            "type": "boolean"
+          },
+          "text": {
+            "maxLength": 200,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "DailyNoteInput",
+        "type": "object"
+      },
+      "DailyNoteSaved": {
+        "properties": {
+          "kept_existing": {
+            "title": "Kept Existing",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Note"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "note",
+          "kept_existing"
+        ],
+        "title": "DailyNoteSaved",
+        "type": "object"
+      },
       "DailyReadingPublic": {
         "description": "공개 필드만. source_note·chunk_id·타임스탬프는 내지 않는다.",
         "properties": {
@@ -6999,6 +7043,95 @@
         "title": "NegativeFeedbackItem",
         "type": "object"
       },
+      "Note": {
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "daily",
+              "pray"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note_date": {
+            "format": "date",
+            "title": "Note Date",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "note_date",
+          "card_id",
+          "text",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Note",
+        "type": "object"
+      },
+      "NoteList": {
+        "description": "API-HD-114·116 note_date 내림차순(같은 날은 최근에 쓴 순). 더 있으면 next_before 로 다음 쪽을 부른다.\nlimit 은 날짜 수다 — 한 날짜의 한 줄은 쪽을 나누지 않는다.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "items",
+          "next_before"
+        ],
+        "title": "NoteList",
+        "type": "object"
+      },
       "NoticeAdminCreate": {
         "properties": {
           "body": {
@@ -7657,6 +7790,46 @@
           "offset"
         ],
         "title": "PaginatedResponse[ChatbotConfigResponse]",
+        "type": "object"
+      },
+      "PrayNoteInput": {
+        "description": "API-HD-115 본문. id 는 클라이언트가 만든다 — 같은 id 로 다시 보내면 새로 만들지 않고 있는 한 줄을 돌려준다.",
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note_date": {
+            "format": "date",
+            "title": "Note Date",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "note_date",
+          "text"
+        ],
+        "title": "PrayNoteInput",
         "type": "object"
       },
       "ProfileUpdateRequest": {
@@ -22075,6 +22248,263 @@
           }
         },
         "summary": "Put My Meditation Share",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/notes/daily": {
+      "get": {
+        "description": "API-HD-114 내 오늘의 한 줄 — 날짜 내림차순. before 는 그 날짜 미만. 401 미인증.",
+        "operationId": "list_my_daily_notes_hoondok_me_notes_daily_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 60,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List My Daily Notes",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/notes/daily/{note_date}": {
+      "put": {
+        "description": "API-HD-113 그날 오늘의 한 줄 저장(멱등). 빈 글이면 지운다. keep_existing 이면 이미 있는 한 줄을 그대로 둔다.\n422 서비스 오늘보다 뒤이거나 너무 오래된 날짜·글 200자 초과, 403 CSRF, 401 미인증.",
+        "operationId": "put_my_daily_note_hoondok_me_notes_daily__note_date__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Note Date",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyNoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyNoteSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put My Daily Note",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/notes/pray": {
+      "get": {
+        "description": "API-HD-116 내 마음 한 장 한 줄 — 날짜 내림차순(같은 날은 최근 순). limit 은 날짜 수. 401 미인증.",
+        "operationId": "list_my_pray_notes_hoondok_me_notes_pray_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 60,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List My Pray Notes",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-115 마음 한 장 한 줄 남기기 — 쓸 때마다 한 건. 같은 id 로 다시 보내면 있는 한 줄을 돌려준다.\n422 날짜·빈 글·100자 초과, 409 남이 쓴 id, 403 CSRF, 401 미인증.",
+        "operationId": "post_my_pray_note_hoondok_me_notes_pray_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrayNoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post My Pray Note",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/notes/{note_id}": {
+      "delete": {
+        "description": "API-HD-117 한 줄 지우기. 404 남의·없는 한 줄, 403 CSRF, 401 미인증.",
+        "operationId": "delete_my_note_hoondok_me_notes__note_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Note Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete My Note",
         "tags": [
           "hoondok"
         ]

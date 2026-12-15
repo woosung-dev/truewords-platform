@@ -2154,6 +2154,35 @@ export type DailyModeCount = {
 };
 
 /**
+ * DailyNoteInput
+ *
+ * API-HD-113 본문. 앞뒤 공백을 지운 글이 비면 그날 한 줄을 지운다.
+ *
+ * keep_existing=true(기기에 남은 예전 한 줄·비로그인 임시본 올리기)는 그날 한 줄이 이미 있으면 덮어쓰지 않는다.
+ */
+export type DailyNoteInput = {
+    /**
+     * Keep Existing
+     */
+    keep_existing?: boolean;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * DailyNoteSaved
+ */
+export type DailyNoteSaved = {
+    /**
+     * Kept Existing
+     */
+    kept_existing: boolean;
+    note: Note | null;
+};
+
+/**
  * DailyReadingPublic
  *
  * 공개 필드만. source_note·chunk_id·타임스탬프는 내지 않는다.
@@ -4196,6 +4225,57 @@ export type NegativeFeedbackItem = {
 };
 
 /**
+ * Note
+ */
+export type Note = {
+    /**
+     * Card Id
+     */
+    card_id: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: 'daily' | 'pray';
+    /**
+     * Note Date
+     */
+    note_date: string;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * NoteList
+ *
+ * API-HD-114·116 note_date 내림차순(같은 날은 최근에 쓴 순). 더 있으면 next_before 로 다음 쪽을 부른다.
+ * limit 은 날짜 수다 — 한 날짜의 한 줄은 쪽을 나누지 않는다.
+ */
+export type NoteList = {
+    /**
+     * Items
+     */
+    items: Array<Note>;
+    /**
+     * Next Before
+     */
+    next_before: string | null;
+};
+
+/**
  * NoticeAdminCreate
  */
 export type NoticeAdminCreate = {
@@ -4576,6 +4656,30 @@ export type PaginatedResponseChatbotConfigResponse = {
      * Total
      */
     total: number;
+};
+
+/**
+ * PrayNoteInput
+ *
+ * API-HD-115 본문. id 는 클라이언트가 만든다 — 같은 id 로 다시 보내면 새로 만들지 않고 있는 한 줄을 돌려준다.
+ */
+export type PrayNoteInput = {
+    /**
+     * Card Id
+     */
+    card_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Note Date
+     */
+    note_date: string;
+    /**
+     * Text
+     */
+    text: string;
 };
 
 /**
@@ -13547,6 +13651,159 @@ export type PutMyMeditationShareHoondokMeMeditateSharePutResponses = {
 };
 
 export type PutMyMeditationShareHoondokMeMeditateSharePutResponse = PutMyMeditationShareHoondokMeMeditateSharePutResponses[keyof PutMyMeditationShareHoondokMeMeditateSharePutResponses];
+
+export type ListMyDailyNotesHoondokMeNotesDailyGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Before
+         */
+        before?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/hoondok/me/notes/daily';
+};
+
+export type ListMyDailyNotesHoondokMeNotesDailyGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMyDailyNotesHoondokMeNotesDailyGetError = ListMyDailyNotesHoondokMeNotesDailyGetErrors[keyof ListMyDailyNotesHoondokMeNotesDailyGetErrors];
+
+export type ListMyDailyNotesHoondokMeNotesDailyGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoteList;
+};
+
+export type ListMyDailyNotesHoondokMeNotesDailyGetResponse = ListMyDailyNotesHoondokMeNotesDailyGetResponses[keyof ListMyDailyNotesHoondokMeNotesDailyGetResponses];
+
+export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutData = {
+    body: DailyNoteInput;
+    path: {
+        /**
+         * Note Date
+         */
+        note_date: string;
+    };
+    query?: never;
+    url: '/hoondok/me/notes/daily/{note_date}';
+};
+
+export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutError = PutMyDailyNoteHoondokMeNotesDailyNoteDatePutErrors[keyof PutMyDailyNoteHoondokMeNotesDailyNoteDatePutErrors];
+
+export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponses = {
+    /**
+     * Successful Response
+     */
+    200: DailyNoteSaved;
+};
+
+export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponse = PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponses[keyof PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponses];
+
+export type ListMyPrayNotesHoondokMeNotesPrayGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Before
+         */
+        before?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/hoondok/me/notes/pray';
+};
+
+export type ListMyPrayNotesHoondokMeNotesPrayGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMyPrayNotesHoondokMeNotesPrayGetError = ListMyPrayNotesHoondokMeNotesPrayGetErrors[keyof ListMyPrayNotesHoondokMeNotesPrayGetErrors];
+
+export type ListMyPrayNotesHoondokMeNotesPrayGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoteList;
+};
+
+export type ListMyPrayNotesHoondokMeNotesPrayGetResponse = ListMyPrayNotesHoondokMeNotesPrayGetResponses[keyof ListMyPrayNotesHoondokMeNotesPrayGetResponses];
+
+export type PostMyPrayNoteHoondokMeNotesPrayPostData = {
+    body: PrayNoteInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/notes/pray';
+};
+
+export type PostMyPrayNoteHoondokMeNotesPrayPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostMyPrayNoteHoondokMeNotesPrayPostError = PostMyPrayNoteHoondokMeNotesPrayPostErrors[keyof PostMyPrayNoteHoondokMeNotesPrayPostErrors];
+
+export type PostMyPrayNoteHoondokMeNotesPrayPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: Note;
+};
+
+export type PostMyPrayNoteHoondokMeNotesPrayPostResponse = PostMyPrayNoteHoondokMeNotesPrayPostResponses[keyof PostMyPrayNoteHoondokMeNotesPrayPostResponses];
+
+export type DeleteMyNoteHoondokMeNotesNoteIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Note Id
+         */
+        note_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/notes/{note_id}';
+};
+
+export type DeleteMyNoteHoondokMeNotesNoteIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteMyNoteHoondokMeNotesNoteIdDeleteError = DeleteMyNoteHoondokMeNotesNoteIdDeleteErrors[keyof DeleteMyNoteHoondokMeNotesNoteIdDeleteErrors];
+
+export type DeleteMyNoteHoondokMeNotesNoteIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMyNoteHoondokMeNotesNoteIdDeleteResponse = DeleteMyNoteHoondokMeNotesNoteIdDeleteResponses[keyof DeleteMyNoteHoondokMeNotesNoteIdDeleteResponses];
 
 export type GetNotificationsHoondokMeNotificationsGetData = {
     body?: never;
