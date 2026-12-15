@@ -92,6 +92,7 @@ _ALLOWED_MODULES_TO_MODULES = {
     ("modules.admin", "modules.pipeline"),
     ("modules.admin", "modules.qdrant"),
     ("modules.admin", "modules.safety"),
+    ("modules.cache", "modules.qdrant"),  # 시맨틱 캐시가 공용 Qdrant raw 클라이언트 연결을 재사용한다
     ("modules.chat", "modules.admin"),
     ("modules.chat", "modules.cache"),
     ("modules.chat", "modules.chatbot"),
