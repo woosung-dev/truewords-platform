@@ -2,15 +2,15 @@
 
 import { BellRing, Check } from "lucide-react";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { isIos, isStandalone } from "@/features/hoondok/install/platform";
 import { onboardingHref } from "@/features/identity/gate";
 import { formatKoreanTime } from "../format";
-import { isPresetTime, READ_TIME_PRESETS } from "../presets";
 import { PUSH_MESSAGES, type usePushNotifications } from "../use-push-notifications";
+import { ReadTimeList } from "./read-time-picker";
 
 // 훈독하기 알림 카드 (SCR-PWA-015, PLAN-HD-006). 실제로 켜고 끄는 알림은 이 한 종류뿐이다.
-// 시각은 추천 4칸 + 직접 정하기로 고르고, 고르는 즉시 PUT 한 번으로 저장한다(따로 저장 버튼이 없다).
+// 시각은 추천 4칸을 누르면 바로, 다른 시각은 시트의 "이 시각으로 정하기" 로 PUT 한 번 저장한다.
 export type PushState = ReturnType<typeof usePushNotifications>;
 
 const SETTINGS_PATH = "/settings";
@@ -40,7 +40,6 @@ export function supportHint(support: keyof typeof SUPPORT_HINTS): string {
 }
 
 export function ReadNotificationCard({ push }: { push: PushState }) {
-  const nameId = useId();
   const isReady = push.support === "ready";
   const isActive = isReady && push.isSignedIn;
   // 서버 설정이 없거나(준비 중) 아직 판정 전이면 지금까지와 똑같은 "준비 중" 행이다.
@@ -53,10 +52,8 @@ export function ReadNotificationCard({ push }: { push: PushState }) {
   // 저장이 끝나면 서버 값이 기준이다 — 실패하면 원래 칸으로 돌아간다.
   const [lastAction, setLastAction] = useState<"toggle" | "time" | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [isCustomOpen, setCustomOpen] = useState(false);
   const isTimeSaving = push.isSaving && lastAction === "time";
   const readTime = isTimeSaving && picked ? picked : push.prefs.read_time;
-  const isCustom = isCustomOpen || !isPresetTime(readTime);
   const isSaved = lastAction === "time" && !push.isSaving && !push.message && picked === push.prefs.read_time;
 
   function saveTime(time: string) {
@@ -99,54 +96,12 @@ export function ReadNotificationCard({ push }: { push: PushState }) {
                 막으면 화살표 키로 옮기던 포커스가 사라진다(저장은 훅이 한 줄로 세운다). */}
             <fieldset className="st-time__fs" disabled={!isOn || (push.isSaving && lastAction === "toggle")}>
               <legend className="ra-sub__lab">{READ_TIME_QUESTION}</legend>
-              <div className="ra-times">
-                {READ_TIME_PRESETS.map((preset) => {
-                  const isChecked = !isCustom && readTime === preset.time;
-                  return (
-                    <label className="ra-time" key={preset.time} data-on={isChecked ? "" : undefined}>
-                      <input
-                        type="radio"
-                        name={nameId}
-                        value={preset.time}
-                        checked={isChecked}
-                        onChange={() => {
-                          setCustomOpen(false);
-                          if (preset.time !== readTime) saveTime(preset.time);
-                        }}
-                      />
-                      <small>{preset.label}</small>
-                      <b>{formatKoreanTime(preset.time)}</b>
-                    </label>
-                  );
-                })}
-                <label className="ra-time ra-time--own" data-on={isCustom ? "" : undefined}>
-                  <input
-                    type="radio"
-                    name={nameId}
-                    value="custom"
-                    checked={isCustom}
-                    onChange={() => setCustomOpen(true)}
-                  />
-                  <b>직접 정하기</b>
-                  {isCustom && <span>{formatKoreanTime(readTime)}</span>}
-                </label>
-              </div>
-              {isCustom && (
-                <label className="st-custom">
-                  <span className="st-custom__k">시간</span>
-                  <input
-                    className="st-custom__in"
-                    type="time"
-                    value={readTime}
-                    onChange={(event) => {
-                      // 값을 지우면 "" 가 되어 서버가 422 를 낸다 — 비운 상태는 저장하지 않는다.
-                      const { value } = event.target;
-                      if (value && value !== readTime) saveTime(value);
-                    }}
-                    aria-label={`${READ_TITLE} 알림 시간`}
-                  />
-                </label>
-              )}
+              <ReadTimeList
+                value={readTime}
+                onChange={(time) => {
+                  if (time !== readTime) saveTime(time);
+                }}
+              />
             </fieldset>
 
             {isOn && (

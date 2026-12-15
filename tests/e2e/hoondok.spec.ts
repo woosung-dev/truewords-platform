@@ -463,8 +463,8 @@ test("알림: 권한 허용 → 구독 저장 → 설정 PUT, reload 뒤에도 �
     { endpoint: FAKE_ENDPOINT, keys: { p256dh: "fake-p256dh", auth: "fake-auth" }, user_agent: expect.any(String) },
   ]);
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  // 켜지면 시각 칸(추천 4 + 직접 정하기)을 고를 수 있다
-  await expect(page.getByRole("group", { name: "언제 알려 드릴까요?" }).getByRole("radio")).toHaveCount(5);
+  // 켜지면 시각 칸(추천 4 + 다른 시각)을 고를 수 있다
+  await expect(page.getByRole("group", { name: "언제 알려 드릴까요?" }).getByRole("radio")).toHaveCount(4);
   await expect(page.getByRole("radio", { name: /새벽/ })).toBeEnabled();
 
   // 켜짐의 근거는 서버다 — 새로고침해도, API 로 직접 물어도 같다.

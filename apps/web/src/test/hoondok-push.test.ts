@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notificationsAPI } from "@/features/hoondok/notifications/api";
 import {
+  fromReadTimeParts,
   isPresetTime,
   kstMinutesNow,
   nearestPreset,
   READ_TIME_PRESETS,
+  toReadTimeParts,
 } from "@/features/hoondok/notifications/presets";
 import { detectPushSupport, urlBase64ToUint8Array } from "@/features/hoondok/notifications/push-support";
 
@@ -190,13 +192,34 @@ describe("notificationsAPI", () => {
   });
 });
 
+describe("시트의 오전·오후 / 시 / 15분 칸 ↔ HH:MM", () => {
+  it("자정·정오·밤 늦은 시각을 12시간제 칸으로 나누고 그대로 되돌린다", () => {
+    const cases = [
+      ["00:00", { meridiem: "am", hour12: 12, minute: 0 }],
+      ["12:00", { meridiem: "pm", hour12: 12, minute: 0 }],
+      ["23:45", { meridiem: "pm", hour12: 11, minute: 45 }],
+      ["05:30", { meridiem: "am", hour12: 5, minute: 30 }],
+    ] as const;
+    for (const [time, parts] of cases) {
+      expect(toReadTimeParts(time)).toEqual(parts);
+      expect(fromReadTimeParts(parts)).toBe(time);
+    }
+  });
+
+  it("15분 칸에 없는 값은 가장 가까운 칸으로 맞추고, 자정을 넘으면 00:00 으로 돈다", () => {
+    expect(fromReadTimeParts(toReadTimeParts("06:47"))).toBe("06:45");
+    expect(fromReadTimeParts(toReadTimeParts("06:53"))).toBe("07:00");
+    expect(fromReadTimeParts(toReadTimeParts("23:53"))).toBe("00:00");
+  });
+});
+
 describe("추천 시각 4칸 · 가장 가까운 칸", () => {
   const at = (time: string) => {
     const [hour, minute] = time.split(":").map(Number);
     return nearestPreset(hour * 60 + minute).time;
   };
 
-  it("칸은 새벽·아침·점심·저녁 네 개이고 서버 기본값 06:00 은 칸에 없다(직접 정하기)", () => {
+  it("칸은 새벽·아침·점심·저녁 네 개이고 서버 기본값 06:00 은 칸에 없다(직접 고른 시각)", () => {
     expect(READ_TIME_PRESETS.map((preset) => preset.time)).toEqual(["05:30", "07:30", "12:30", "21:30"]);
     expect(isPresetTime("06:00")).toBe(false);
     expect(isPresetTime("21:30")).toBe(true);
