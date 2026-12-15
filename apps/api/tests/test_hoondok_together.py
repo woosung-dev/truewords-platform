@@ -154,6 +154,40 @@ async def test_missions_counted_per_kind_with_same_threshold(repo: MissionLogRep
 
 
 @pytest.mark.asyncio
+async def test_any_count_is_distinct_union_of_star_kinds(repo: MissionLogRepository):
+    """훈독 6명 + 말씀 읽기 6명(그중 3명은 두 미션 모두) → 9명. 기도만 한 사람·탈퇴자는 빠진다."""
+    users = [await _user(repo) for _ in range(9)]
+    for uid in users[:6]:
+        await _done(repo, uid, kind="meditate")
+    for uid in users[3:]:
+        await _done(repo, uid, kind="study")
+    await _done(repo, await _user(repo), kind="pray")
+    await _done(repo, await _user(repo, deleted=True), kind="read")
+    res = await _service(repo).get_today()
+    assert (res.any_count, res.any_is_shown) == (None, False)  # 9명 < 10
+
+    await _done(repo, await _user(repo), kind="read")
+    res = await _service(repo).get_today()
+    assert (res.any_count, res.any_is_shown) == (10, True)
+    # 미션마다는 아직 기준 미만이라 숨김 — 합친 한 줄만 보인다
+    assert all(not m.is_shown for m in res.missions)
+
+
+@pytest.mark.asyncio
+async def test_any_count_shares_cache(repo: MissionLogRepository):
+    now = [1000.0]
+    service = _service(repo, cache_seconds=60, clock=lambda: now[0])
+    for _ in range(10):
+        await _done(repo, await _user(repo), kind="meditate")
+    assert (await service.get_today()).any_count == 10
+    await _done(repo, await _user(repo), kind="study")
+    now[0] += 30
+    assert (await service.get_today()).any_count == 10
+    now[0] += 31
+    assert (await service.get_today()).any_count == 11
+
+
+@pytest.mark.asyncio
 async def test_missions_share_cache(repo: MissionLogRepository):
     now = [1000.0]
     service = _service(repo, cache_seconds=60, clock=lambda: now[0])
@@ -232,8 +266,8 @@ class _FixedService:
 @pytest.mark.parametrize(
     ("count", "expected"),
     [
-        (1284, {"date": "2026-09-23", "count": 1284, "is_shown": True, "threshold": 10, "missions": []}),
-        (3, {"date": "2026-09-23", "count": None, "is_shown": False, "threshold": 10, "missions": []}),
+        (1284, {"date": "2026-09-23", "count": 1284, "is_shown": True, "threshold": 10, "missions": [], "any_count": None, "any_is_shown": False}),
+        (3, {"date": "2026-09-23", "count": None, "is_shown": False, "threshold": 10, "missions": [], "any_count": None, "any_is_shown": False}),
     ],
 )
 def test_router_public_no_auth(count: int, expected: dict):

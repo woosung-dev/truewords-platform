@@ -65,6 +65,10 @@ class TogetherTodayResponse(BaseModel):
     threshold: int
     # 미션별 같은 규칙의 익명 수 — 홈 실천 카드의 "N명". 기존 소비자를 위해 기본값을 둔다.
     missions: list[TogetherMissionCount] = Field(default_factory=list)
+    # 별과 같은 STAR_KINDS(훈독하기·말씀 읽기·네 단계 훈독) 중 하나라도 마친 서로 다른 사용자 수 — 홈 "오늘 식구 N명" 한 줄.
+    # 같은 threshold 규칙으로 미만이면 null. 기존 소비자를 위해 기본값을 둔다.
+    any_count: int | None = None
+    any_is_shown: bool = False
 
 
 class MissionCompleteResponse(BaseModel):

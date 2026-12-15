@@ -1,12 +1,11 @@
 "use client";
 
-// 홈 "오늘의 실천" 맨 위 네 단계 훈독 항목. 모양은 확정 시안(실천 카드 + 읽는 부엉이 + 네 칸 진행 막대)을 따른다.
+// 홈 "오늘의 실천" 맨 위 네 단계 훈독 항목. 실천 카드 + 네 칸 진행 막대.
 // 오늘 공개분이 있을 때만 그린다 — 공개분 없음(쉬는 날)·네트워크 오류·불러오는 중에는 아무것도 없다.
 // 진행은 로그인이면 /meditate 와 같은 서버 기록 캐시에서, 비로그인이면 이 탭의 임시본(sessionStorage)에서 읽는다.
-import { FootprintsIcon } from "@phosphor-icons/react/dist/ssr/Footprints";
+import { NotePencilIcon } from "@phosphor-icons/react/dist/ssr/NotePencil";
 import { useMemo, useSyncExternalStore } from "react";
-import { HoondokMascot, MissionCard } from "@/components/hoondok";
-import { isHoondokMascotEnabled } from "@/features/hoondok/flag";
+import { MissionCard } from "@/components/hoondok";
 import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { isDraftFor, parseGuestDraft, readGuestDraftRaw, subscribeGuestDraft } from "../guest-draft";
@@ -15,8 +14,8 @@ import { KNUM, rangeLabel, STEP_NAMES } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
 import { progressOf, useMeditateRecordQuery } from "../use-meditate-record";
 
-// 부엉이가 꺼진 빌드에서는 예전 발자국 아이콘을 둔다
-const FOOTPRINTS = <FootprintsIcon size={24} aria-hidden="true" />;
+// 실천 카드 아이콘은 Phosphor duotone 한 세트로 맞춘다(말씀 읽기와 같은 칸). 부엉이는 캐릭터라 카드 아이콘에 쓰지 않는다
+const MEDITATE_ICON = <NotePencilIcon size={30} weight="duotone" aria-hidden="true" />;
 
 function progressMeta(progress: Progress, range: string) {
   if (progress.finished) {
@@ -96,8 +95,8 @@ export function MeditateHomeItem() {
       kind="네 단계 훈독 · 약 7분"
       title={data.content.title}
       meta={progressMeta(progress, rangeLabel(data))}
-      art={<HoondokMascot pose="reading" size={44} motion="none" fallback={FOOTPRINTS} />}
-      artClassName={isHoondokMascotEnabled() ? "mission__ic--art mission__ic--walk" : undefined}
+      art={MEDITATE_ICON}
+      artClassName="mission__ic--glyph"
       extra={
         <>
           <Dots progress={progress} />
