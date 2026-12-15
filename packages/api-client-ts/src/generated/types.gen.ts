@@ -1458,6 +1458,26 @@ export type CardListResponse = {
 };
 
 /**
+ * CardLook
+ *
+ * 사진 카드 모양 — 비율·바탕·출처 표시(웹 look.ts 허용 목록).
+ */
+export type CardLook = {
+    /**
+     * Bg
+     */
+    bg: 'field' | 'sunlit' | 'lake' | 'orchard' | 'book';
+    /**
+     * Format
+     */
+    format: 'feed' | 'story';
+    /**
+     * Src
+     */
+    src: 'full' | 'book';
+};
+
+/**
  * CardPublic
  *
  * 공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다.
@@ -2548,6 +2568,36 @@ export type ErrorResponse = {
      * 요청 추적 식별자
      */
     request_id: string;
+};
+
+/**
+ * FavoriteWork
+ *
+ * 칩 이름을 서고 응답 없이 그리려고 제목을 함께 둔다.
+ */
+export type FavoriteWork = {
+    /**
+     * Series
+     */
+    series: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * Favorites
+ */
+export type Favorites = {
+    /**
+     * Menu
+     */
+    menu?: Array<string>;
+    /**
+     * Works
+     */
+    works?: Array<FavoriteWork>;
 };
 
 /**
@@ -5462,6 +5512,50 @@ export type ReadingPositionsResponse = {
 };
 
 /**
+ * RecentSearch
+ */
+export type RecentSearch = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Query
+     */
+    query: string;
+    /**
+     * Searched At
+     */
+    searched_at: string;
+};
+
+/**
+ * RecentSearches
+ *
+ * 최근 것이 앞이다. 없으면 items=[].
+ */
+export type RecentSearches = {
+    /**
+     * Items
+     */
+    items: Array<RecentSearch>;
+};
+
+/**
+ * RecentSearchesInput
+ *
+ * API-HD-123 본문. queries 앞쪽이 최근 검색이다(기기 값 올리기는 여러 개, 화면 검색은 한 개).
+ *
+ * 같은 말은 하나로 줄여 맨 앞(최근)으로 옮긴다.
+ */
+export type RecentSearchesInput = {
+    /**
+     * Queries
+     */
+    queries: Array<string>;
+};
+
+/**
  * SearchStats
  */
 export type SearchStats = {
@@ -7821,6 +7915,56 @@ export type UploadResponse = {
  */
 export type UserEnvelope = {
     user: UserPublic;
+};
+
+/**
+ * UserPrefs
+ *
+ * API-HD-120·121 응답. 저장한 적이 없으면 빈 값·highlight_color=null·updated_at=null.
+ */
+export type UserPrefs = {
+    /**
+     * Card Looks
+     */
+    card_looks: {
+        [key: string]: CardLook;
+    };
+    favorites: Favorites;
+    /**
+     * Highlight Color
+     */
+    highlight_color: 1 | 2 | 3 | null;
+    /**
+     * Updated At
+     */
+    updated_at: string | null;
+};
+
+/**
+ * UserPrefsPatch
+ *
+ * API-HD-121 본문. 보낸 칸만 바꾼다(null 이나 빠진 칸은 그대로).
+ *
+ * - source=user: favorites 는 통째로 바꾸고, card_looks 는 보낸 카드만 바꾸고, highlight_color 는 바꾼다.
+ * - source=device(예전 기기 값 올리기): favorites 는 서버 값 뒤에 없는 것만 더하고(합집합), card_looks 는 서버에 없는 카드만 더하고,
+ * highlight_color 는 서버에 값이 없을 때만 넣는다.
+ */
+export type UserPrefsPatch = {
+    /**
+     * Card Looks
+     */
+    card_looks?: {
+        [key: string]: CardLook;
+    } | null;
+    favorites?: Favorites | null;
+    /**
+     * Highlight Color
+     */
+    highlight_color?: 1 | 2 | 3 | null;
+    /**
+     * Source
+     */
+    source?: 'user' | 'device';
 };
 
 /**
@@ -13903,6 +14047,47 @@ export type PutNotificationsHoondokMeNotificationsPutResponses = {
 
 export type PutNotificationsHoondokMeNotificationsPutResponse = PutNotificationsHoondokMeNotificationsPutResponses[keyof PutNotificationsHoondokMeNotificationsPutResponses];
 
+export type GetMyPrefsHoondokMePrefsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/prefs';
+};
+
+export type GetMyPrefsHoondokMePrefsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserPrefs;
+};
+
+export type GetMyPrefsHoondokMePrefsGetResponse = GetMyPrefsHoondokMePrefsGetResponses[keyof GetMyPrefsHoondokMePrefsGetResponses];
+
+export type PatchMyPrefsHoondokMePrefsPatchData = {
+    body: UserPrefsPatch;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/prefs';
+};
+
+export type PatchMyPrefsHoondokMePrefsPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PatchMyPrefsHoondokMePrefsPatchError = PatchMyPrefsHoondokMePrefsPatchErrors[keyof PatchMyPrefsHoondokMePrefsPatchErrors];
+
+export type PatchMyPrefsHoondokMePrefsPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserPrefs;
+};
+
+export type PatchMyPrefsHoondokMePrefsPatchResponse = PatchMyPrefsHoondokMePrefsPatchResponses[keyof PatchMyPrefsHoondokMePrefsPatchResponses];
+
 export type DeletePushSubscriptionHoondokMePushDeleteData = {
     body?: never;
     path?: never;
@@ -14177,6 +14362,93 @@ export type GetReadingPositionsHoondokMeReadingPositionsGetResponses = {
 };
 
 export type GetReadingPositionsHoondokMeReadingPositionsGetResponse = GetReadingPositionsHoondokMeReadingPositionsGetResponses[keyof GetReadingPositionsHoondokMeReadingPositionsGetResponses];
+
+export type ClearMyRecentSearchesHoondokMeRecentSearchesDeleteData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/recent-searches';
+};
+
+export type ClearMyRecentSearchesHoondokMeRecentSearchesDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ClearMyRecentSearchesHoondokMeRecentSearchesDeleteResponse = ClearMyRecentSearchesHoondokMeRecentSearchesDeleteResponses[keyof ClearMyRecentSearchesHoondokMeRecentSearchesDeleteResponses];
+
+export type GetMyRecentSearchesHoondokMeRecentSearchesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/recent-searches';
+};
+
+export type GetMyRecentSearchesHoondokMeRecentSearchesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: RecentSearches;
+};
+
+export type GetMyRecentSearchesHoondokMeRecentSearchesGetResponse = GetMyRecentSearchesHoondokMeRecentSearchesGetResponses[keyof GetMyRecentSearchesHoondokMeRecentSearchesGetResponses];
+
+export type AddMyRecentSearchesHoondokMeRecentSearchesPostData = {
+    body: RecentSearchesInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/recent-searches';
+};
+
+export type AddMyRecentSearchesHoondokMeRecentSearchesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AddMyRecentSearchesHoondokMeRecentSearchesPostError = AddMyRecentSearchesHoondokMeRecentSearchesPostErrors[keyof AddMyRecentSearchesHoondokMeRecentSearchesPostErrors];
+
+export type AddMyRecentSearchesHoondokMeRecentSearchesPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: RecentSearches;
+};
+
+export type AddMyRecentSearchesHoondokMeRecentSearchesPostResponse = AddMyRecentSearchesHoondokMeRecentSearchesPostResponses[keyof AddMyRecentSearchesHoondokMeRecentSearchesPostResponses];
+
+export type DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Search Id
+         */
+        search_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/recent-searches/{search_id}';
+};
+
+export type DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteError = DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteErrors[keyof DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteErrors];
+
+export type DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteResponse = DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteResponses[keyof DeleteMyRecentSearchHoondokMeRecentSearchesSearchIdDeleteResponses];
 
 export type GetSummaryHoondokMeSummaryGetData = {
     body?: never;
