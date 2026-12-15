@@ -142,22 +142,22 @@ class DataSourceQdrantService:
           3) 각 source 별 volume facet (source 필터) → volume-source 역매핑
           (source 수가 적어 N=1~10 정도, 전체 ~1초 이내)
         """
-        # 1) 각 volume의 total chunk_count
-        volume_facet = await self.client.facet(
-            self.collection_name,
-            key="volume",
-            limit=_FACET_LIMIT,
+        # 1) 각 volume의 total chunk_count, 2) 어떤 source 값들이 존재하는지 — 서로 독립이라 함께 기다린다
+        volume_facet, source_facet = await asyncio.gather(
+            self.client.facet(
+                self.collection_name,
+                key="volume",
+                limit=_FACET_LIMIT,
+            ),
+            self.client.facet(
+                self.collection_name,
+                key="source",
+                limit=_FACET_LIMIT,
+            ),
         )
         volume_chunks: dict[str, int] = {
             str(h.value): int(h.count) for h in volume_facet if h.value
         }
-
-        # 2) 어떤 source 값들이 존재하는지
-        source_facet = await self.client.facet(
-            self.collection_name,
-            key="source",
-            limit=_FACET_LIMIT,
-        )
         sources = [str(h.value) for h in source_facet if h.value]
 
         # 3) source 별 volume 목록을 병렬 조회 → volume → sources 역매핑

@@ -167,8 +167,11 @@ async def upload_document(
 
     # ADR-30 follow-up: 처리 예상 outcome을 사전에 노출. 실제 결과는 polling으로 확인.
     volume_key = unicodedata.normalize("NFC", safe_filename)
-    existing_job = await ingestion_service.find_by_filename(safe_filename)
-    _, existing_chunk_count = await qdrant_service.get_volume_snapshot(volume_key)
+    # DB 이력과 Qdrant 스냅샷은 서로 독립이라 함께 기다린다(세션을 쓰는 쪽은 DB 하나뿐).
+    existing_job, (_, existing_chunk_count) = await asyncio.gather(
+        ingestion_service.find_by_filename(safe_filename),
+        qdrant_service.get_volume_snapshot(volume_key),
+    )
     predicted = _predict_outcome(
         on_duplicate=on_duplicate,
         existing_status=existing_job.status.value if existing_job else None,
@@ -256,8 +259,11 @@ async def check_duplicate(
     safe_filename = Path(filename).name
     volume_key = unicodedata.normalize("NFC", safe_filename)
 
-    job = await service.find_by_filename(safe_filename)
-    sources, chunk_count = await qdrant_service.get_volume_snapshot(volume_key)
+    # DB 이력과 Qdrant 스냅샷은 서로 독립이라 함께 기다린다(세션을 쓰는 쪽은 DB 하나뿐).
+    job, (sources, chunk_count) = await asyncio.gather(
+        service.find_by_filename(safe_filename),
+        qdrant_service.get_volume_snapshot(volume_key),
+    )
 
     exists = job is not None or chunk_count > 0
     status_value = job.status.value if job else None
