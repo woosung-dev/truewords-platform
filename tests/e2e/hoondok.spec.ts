@@ -133,7 +133,10 @@ test("홈: 함께 읽는 사람들 카드가 없고 숫자 API 는 그대로다"
   await expect(page.locator(".card.together")).toHaveCount(0);
 
   const together = await (await page.request.get("/api/backend/hoondok/today/together")).json();
-  expect(together.threshold).toBe(10);
+  expect(together.threshold).toBe(3);
+  // 읽기·공부·묵상 중 하나라도 한 사람 수 — 기준 미만이면 null 이고 is_shown 이 false 다
+  expect(together).toHaveProperty("any_count");
+  expect(typeof together.any_is_shown).toBe("boolean");
 });
 
 // Phase 3 E — 설치 안내 카드 (PLAN-HD-001 §6 E). 헤드리스 Chromium 은 beforeinstallprompt 를 발사하지 않으므로 일반 안내(manual)
