@@ -475,10 +475,13 @@ class AiDailyService:
             raise InvalidError(EXTRACT_FAILED)
         return [texts[i] for i in indices]
 
-    async def source(self, slug: str, start: int, end: int) -> tuple[dict, list[str]]:
+    async def source(self, slug: str, start: int, end: int, sections: list | None = None) -> tuple[dict, list[str]]:
+        """sections 를 넘기면 그것을 쓴다 — 여러 범위를 한 번에 뽑을 때 같은 목차를 범위마다 다시 읽지 않는다."""
         entry = self.entry(slug)
         self.check_range(entry, start, end)
-        span = chapter_range(await self.repo.sections(VOLUME), entry)
+        if sections is None:
+            sections = await self.repo.sections(VOLUME)
+        span = chapter_range(sections, entry)
         if span is None:
             raise InvalidError(EXTRACT_FAILED)
         rows = toc()
@@ -619,9 +622,10 @@ class AiDailyService:
     async def sources(self, items: list[AiDailyCreate]) -> list[tuple[dict, list[str]]]:
         """여러 범위를 모두 뽑는다. 하나라도 틀리면 몇 번째인지 알려 주고 멈춘다."""
         result = []
+        sections = await self.repo.sections(VOLUME) if items else None
         for index, item in enumerate(items):
             try:
-                result.append(await self.source(item.slug, item.paragraph_from, item.paragraph_to))
+                result.append(await self.source(item.slug, item.paragraph_from, item.paragraph_to, sections))
             except DomainError as exc:
                 raise numbered_error(index, exc) from None
         return result
@@ -669,10 +673,11 @@ class AiDailyService:
         """배열을 원소마다 따로 검사한다. 통과한 것만 preview 를 채운다. 저장하지 않는다."""
         data = parse_external_batch(raw, len(items), strict)
         results = []
+        sections = await self.repo.sections(VOLUME) if items else None
         for index, (item, value) in enumerate(zip(items, data, strict=True)):
             try:
                 draft = validate_draft(value, strict)
-                entry, paragraphs = await self.source(item.slug, item.paragraph_from, item.paragraph_to)
+                entry, paragraphs = await self.source(item.slug, item.paragraph_from, item.paragraph_to, sections)
             except DomainError as exc:
                 if exc.status_code >= 500:
                     raise
