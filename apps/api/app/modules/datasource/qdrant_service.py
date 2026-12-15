@@ -40,7 +40,7 @@ class DataSourceQdrantService:
         self.collection_name = collection_name
 
     async def _scroll_all(
-        self, scroll_filter: dict, *, with_payload: list[str]
+        self, scroll_filter: dict | None, *, with_payload: list[str]
     ) -> AsyncIterator[Any]:
         """필터에 맞는 point 를 1000개씩 끝까지 scroll 하며 하나씩 돌려준다."""
         offset = None

@@ -155,7 +155,8 @@ async def test_store_cache_puts_point(monkeypatch):
             def raise_for_status(self_inner):  # noqa: ARG001
                 return None
 
-            def json(self_inner):  # noqa: ARG001
+            @staticmethod
+            def json():
                 return {}
 
         return _R()
@@ -192,7 +193,8 @@ async def test_store_cache_without_chatbot_id(monkeypatch):
             def raise_for_status(self_inner):  # noqa: ARG001
                 return None
 
-            def json(self_inner):  # noqa: ARG001
+            @staticmethod
+            def json():
                 return {}
 
         return _R()
@@ -336,7 +338,8 @@ async def test_store_cache_writes_invalidation_metadata(monkeypatch):
             def raise_for_status(self_inner):  # noqa: ARG001
                 return None
 
-            def json(self_inner):  # noqa: ARG001
+            @staticmethod
+            def json():
                 return {}
 
         return _R()
