@@ -216,7 +216,7 @@ export default function DataSourcesPage() {
       if (!options.silent) {
         toast.success(`${pf.file.name} 업로드 완료, 백그라운드 처리 시작`);
       }
-      queryClient.invalidateQueries({ queryKey: ["ingest-status"] });
+      queryClient.invalidateQueries({ queryKey: ingestStatusQuery.queryKey });
       invalidateVolumeQueries(queryClient);
       // 10초 후 processing 상태 제거 (status 폴링이 처리 결과를 가져옴)
       const timer = setTimeout(() => {
@@ -243,7 +243,7 @@ export default function DataSourcesPage() {
   const resumeUpload = async (file: File, geminiApiKey: string | undefined) => {
     await dataAPI.uploadFile(file, "", "merge", geminiApiKey);
     toast.success(`${file.name} 재개를 시작했습니다`);
-    queryClient.invalidateQueries({ queryKey: ["ingest-status"] });
+    queryClient.invalidateQueries({ queryKey: ingestStatusQuery.queryKey });
     invalidateVolumeQueries(queryClient);
   };
 

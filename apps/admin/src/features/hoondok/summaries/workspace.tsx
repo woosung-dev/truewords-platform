@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { bookLabel } from "./book-label";
 import { rightsAPI } from "@/features/hoondok/rights-api";
+import { contentRightsKey } from "@/features/hoondok/rights-keys";
 import { summariesAPI, type SummaryInput, type SummaryAdminResponse } from "./api";
 import { SummaryEditor, summaryExtensions } from "./editor";
 import { Field, message, normalizeStatus, STATUS, STATUS_TONE, STRONG_BADGE, statusClass } from "./shared";
@@ -145,7 +146,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const rights = useQuery({
-    queryKey: ["hoondok", "content-rights"],
+    queryKey: contentRightsKey,
     queryFn: rightsAPI.list,
   });
   const [values, setValues] = useState<SummaryInput>(() => (initial ? payload(initial) : structuredClone(EMPTY)));

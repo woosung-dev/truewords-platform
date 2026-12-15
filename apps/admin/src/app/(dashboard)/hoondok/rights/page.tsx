@@ -19,6 +19,7 @@ import BulkRightsDialog from "@/features/hoondok/components/bulk-rights-dialog";
 import SeriesSummary from "@/features/hoondok/components/series-summary";
 import { GRADE_LABEL, SERIES_TITLE, STATUS_LABEL } from "@/features/hoondok/labels";
 import { rightsAPI } from "@/features/hoondok/rights-api";
+import { contentRightsKey, contentRightsSeriesKey } from "@/features/hoondok/rights-keys";
 import type { SeriesSummaryItem } from "@/features/hoondok/types";
 
 const EMPTY: ContentRightInput = {
@@ -48,9 +49,9 @@ function gradeOptionLabel(grade: (typeof GRADES)[number]): string {
 
 export default function ContentRightsPage() {
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["hoondok", "content-rights"], queryFn: rightsAPI.list });
+  const query = useQuery({ queryKey: contentRightsKey, queryFn: rightsAPI.list });
   const summaryQuery = useQuery({
-    queryKey: ["hoondok", "content-rights", "series"],
+    queryKey: contentRightsSeriesKey,
     queryFn: rightsAPI.seriesSummary,
   });
   const [bulkTarget, setBulkTarget] = useState<SeriesSummaryItem | null>(null);
@@ -64,7 +65,7 @@ export default function ContentRightsPage() {
   const mutation = useMutation({
     mutationFn: (data: ContentRightInput) => (editingId ? rightsAPI.update(editingId, data) : rightsAPI.create(data)),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["hoondok", "content-rights"] });
+      await queryClient.invalidateQueries({ queryKey: contentRightsKey });
       setMessage("권리 기록을 저장했습니다.");
       setFormOpen(false);
     },
@@ -121,7 +122,7 @@ export default function ContentRightsPage() {
           }}
           onDone={async (updated) => {
             toast.success(`${updated}권 갱신`);
-            await queryClient.invalidateQueries({ queryKey: ["hoondok", "content-rights"] });
+            await queryClient.invalidateQueries({ queryKey: contentRightsKey });
           }}
         />
       ) : null}

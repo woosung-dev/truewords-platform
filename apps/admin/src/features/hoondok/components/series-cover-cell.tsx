@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { mutationErrorMessage } from "../api-errors";
+import { contentRightsSeriesKey } from "../rights-keys";
 import { rightsAPI } from "../rights-api";
 import type { SeriesSummaryItem } from "../types";
 
@@ -24,7 +25,7 @@ function uploadErrorMessage(err: unknown): string {
 export default function SeriesCoverCell({ item, title }: { item: SeriesSummaryItem; title: string }) {
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["hoondok", "content-rights", "series"] });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: contentRightsSeriesKey });
   const upload = useMutation({
     mutationFn: (file: File) => rightsAPI.uploadCover(item.series, file),
     onSuccess: () => {
