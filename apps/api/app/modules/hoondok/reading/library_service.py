@@ -28,7 +28,7 @@ from app.modules.hoondok.reading.library_schemas import (
     SeriesVolume,
 )
 from app.modules.hoondok.reading.library_series import series_title, volume_label, volume_sort_key
-from app.modules.hoondok.content_admin.ai_daily_service import read_image
+from app.modules.hoondok.media import read_image
 from app.modules.hoondok.models import ContentRight, PassageHighlight, SeriesCover
 from app.modules.qdrant import RawQdrantClient
 

@@ -16,7 +16,7 @@ from app.modules.admin.dependencies import get_admin_service, get_current_admin
 from app.modules.admin.models import AdminAuditLog
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
-from app.modules.hoondok.content_admin.ai_daily_service import MAX_IMAGE_BYTES
+from app.modules.hoondok.media import MAX_IMAGE_BYTES
 from app.modules.hoondok.dependencies import get_journey_service, get_library_service
 from app.modules.hoondok.models import ContentRight, SeriesCover
 from app.modules.hoondok.practice.repository import JeongseongRepository

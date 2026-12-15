@@ -21,7 +21,7 @@ from app.modules.hoondok.bgm.bgm_schemas import (
     BgmTrackUpdate,
 )
 from app.modules.hoondok.bgm_models import BgmTrack
-from app.modules.hoondok.content_admin.ai_daily_service import read_image
+from app.modules.hoondok.media import read_image
 
 MAX_AUDIO_BYTES = 20 * 1024 * 1024
 NOT_FOUND = "배경음을 찾을 수 없어요"

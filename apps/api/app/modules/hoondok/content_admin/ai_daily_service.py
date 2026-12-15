@@ -11,7 +11,6 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import date, timedelta
-from io import BytesIO
 from pathlib import Path
 from time import perf_counter
 
@@ -56,6 +55,7 @@ from app.modules.hoondok.content_admin.ai_daily_text import (
     quote_matches,
 )
 from app.modules.hoondok.content_admin.summary_service import work_toc
+from app.modules.hoondok.media import read_image
 from app.modules.qdrant.filters import build_filter, field_match, field_range
 
 logger = logging.getLogger(__name__)
@@ -74,11 +74,9 @@ EXTRACT_FAILED = "이 절은 자동으로 원문을 찾지 못했어요"
 QUOTE_MISMATCH = "오늘의 문장이 원문과 다릅니다"
 TARGET_TABLE = "hoondok_ai_daily_contents"
 MAX_IMAGES = 4
-MAX_IMAGE_BYTES = 10 * 1024 * 1024
 IMAGE_NOT_FOUND = "그림을 찾을 수 없어요"
 ON_AIR = "오늘이나 앞으로 편성된 날이 있어요. 먼저 편성표에서 빼 주세요"
 NO_RIGHT = "이 책은 원문 공개 권리가 없어요"
-IMAGE_TYPES = {"PNG": ("image/png", "png"), "JPEG": ("image/jpeg", "jpg"), "WEBP": ("image/webp", "webp")}
 
 # 백그라운드 생성 작업의 강한 참조. 참조가 없으면 이벤트 루프가 끝나기 전 작업이 수거될 수 있다.
 _JOBS: set[asyncio.Task] = set()
@@ -354,28 +352,6 @@ def failure_message(exc: BaseException) -> str:
     if code is not None:
         return f"모델 호출 실패({code}). 다시 생성해 주세요"
     return f"생성 실패({type(exc).__name__}). 다시 생성해 주세요"
-
-
-def read_image(blob: bytes) -> tuple[str, str, int, int]:
-    """(mime, 확장자, 가로, 세로). 요약 이미지와 같은 기준 — PNG·JPEG·WebP, 10MB, 3,600만 화소."""
-    if len(blob) > MAX_IMAGE_BYTES:
-        raise DomainError(status_code=413, detail="그림은 10MB 이하로 올려 주세요")
-    from PIL import Image, UnidentifiedImageError
-
-    try:
-        with Image.open(BytesIO(blob)) as image:
-            if image.format not in IMAGE_TYPES:
-                raise ValueError("지원하지 않는 이미지 형식")
-            if image.width * image.height > 36_000_000:
-                raise ValueError("이미지 해상도 초과")
-            image_format, width, height = image.format, image.width, image.height
-            image.verify()
-        with Image.open(BytesIO(blob)) as image:
-            image.load()
-    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-        raise InvalidError("손상되지 않은 PNG·JPEG·WebP 그림(3,600만 화소 이하)을 올려 주세요") from None
-    mime, extension = IMAGE_TYPES[image_format]
-    return mime, extension, width, height
 
 
 def image_url(image: AiDailyImage, admin: bool) -> str:
