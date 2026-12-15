@@ -64,15 +64,11 @@ type KakaoSdk = {
   Share: { sendDefault: (template: KakaoTemplate) => void };
 };
 
+/** init·isInitialized 만 확인한다. 실제 SDK 는 init() 뒤에야 Share 가 생기므로 Share 는 여기서 보지 않는다 */
 function asKakaoSdk(value: unknown): KakaoSdk | null {
   if (typeof value !== "object" || value === null) return null;
   const sdk = value as Partial<KakaoSdk>;
-  const share = sdk.Share as Partial<KakaoSdk["Share"]> | undefined;
-  return typeof sdk.init === "function" &&
-    typeof sdk.isInitialized === "function" &&
-    typeof share?.sendDefault === "function"
-    ? (sdk as KakaoSdk)
-    : null;
+  return typeof sdk.init === "function" && typeof sdk.isInitialized === "function" ? (sdk as KakaoSdk) : null;
 }
 
 function currentSdk(): KakaoSdk | null {
@@ -111,7 +107,8 @@ export function loadKakaoSdk(): Promise<KakaoSdk | null> {
 function initialized(sdk: KakaoSdk, key: string): KakaoSdk | null {
   try {
     if (!sdk.isInitialized()) sdk.init(key);
-    return sdk;
+    // Share 는 init 뒤에 생긴다. 그래도 없으면 보낼 수 없으니 null
+    return typeof (sdk.Share as Partial<KakaoSdk["Share"]> | undefined)?.sendDefault === "function" ? sdk : null;
   } catch {
     return null;
   }

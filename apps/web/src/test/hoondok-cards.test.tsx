@@ -922,11 +922,14 @@ describe("받은 사람 화면 (SCR-PWA-025)", () => {
     vi.stubGlobal("fetch", fetchMock);
   });
 
-  it("사진 카드 아래에 꺼내기 안내를 두고, 원문이 열린 책이면 앞뒤 읽기를 보조로 남긴다", async () => {
+  it("사진 위에 말씀과 출처를 두고 그 아래 꺼내기 안내를 두며, 원문이 열린 책이면 앞뒤 읽기를 보조로 남긴다", async () => {
     serve(OTHER);
     const page = await import("../app/(hoondok)/c/[id]/page");
     render(wrap(await page.default({ params: Promise.resolve({ id: CARD.id }) })));
-    expect(screen.getByRole("article", { name: "건네받은 말씀 카드" })).toHaveTextContent(CARD.text);
+    const word = screen.getByRole("figure");
+    expect(word).toHaveTextContent(CARD.text);
+    expect(word).toHaveTextContent(CARD.source_label);
+    expect(screen.getByRole("link", { name: "훈독" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("heading", { name: "건네받은 오늘의 한 장" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "원문에서 앞뒤 읽기" })).toHaveAttribute("href", cardWordsHref(CARD));
     expect(screen.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" })).toHaveAttribute("href", "/?pull=1");
