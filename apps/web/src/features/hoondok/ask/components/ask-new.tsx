@@ -2,7 +2,7 @@
 
 // 새 질문하기 (전체 화면). "+ 질문하기"·예시 질문·말씀 단락의 "이 단락으로 질문하기"·훈독 완료 링크로만 열린다.
 // 질문은 훈독 로그인이 필요하다(DEC-PWA-025 2차) — 로그인 전이면 안내를 보이고, 로그인에서 돌아오면 문장·모델이 그대로다.
-// 답변 모델(기본 자동)과 공개 여부(기본 비공개)를 고르고 보낸다. 보내기를 누르는 순간 요청을 시작하고(하루 1회 차감)
+// 답변 모델(기본 자동)과 공개 여부(기본 공개)를 고르고 보낸다. 보내기를 누르는 순간 요청을 시작하고(하루 1회 차감)
 // 상세 화면이 그 진행을 이어 보여 준다.
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Globe, Lock, X } from "lucide-react";
@@ -103,7 +103,7 @@ function AskNewForm({ initial }: { initial: AskNewInitial }) {
   const quota = useAskQuota(Boolean(user));
   const [question, setQuestion] = useState(initial.question);
   const [choice, setChoice] = useState<AnswerChoice>(initial.choice);
-  const [visibility, setVisibility] = useState<AskVisibility>("private");
+  const [visibility, setVisibility] = useState<AskVisibility>("public");
   const [sheet, setSheet] = useState<Sheet>(null);
   const text = question.trim();
   const length = askLength(question);
