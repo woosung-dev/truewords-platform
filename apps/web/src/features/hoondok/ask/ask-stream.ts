@@ -1,3 +1,4 @@
+import { errorCode } from "../api-errors";
 import { hoondokFetch } from "../observability/report";
 // SCR-PWA-005·006 AI 질문 어댑터 — 시연 챗과 같은 SSE 계약(chunk → sources → done)을 소비한다.
 //
@@ -90,18 +91,6 @@ export class AskError extends Error {
 /** 던져진 값을 화면 문구로. AbortError 는 사용자가 떠난 것이므로 호출자가 먼저 걸러낸다. */
 export function askErrorMessage(error: unknown): string {
   return error instanceof AskError ? error.message : ASK_ERROR_MESSAGE.failed;
-}
-
-/** 오류 응답의 error_code. 본문이 JSON 이 아니거나 모양이 다르면 null. */
-async function errorCode(res: Response): Promise<string | null> {
-  try {
-    const body: unknown = await res.json();
-    if (typeof body === "object" && body !== null && typeof (body as { error_code?: unknown }).error_code === "string")
-      return (body as { error_code: string }).error_code;
-  } catch {
-    // 본문 없음·JSON 아님
-  }
-  return null;
 }
 
 async function errorKind(res: Response): Promise<AskErrorKind> {

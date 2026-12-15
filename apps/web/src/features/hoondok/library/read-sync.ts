@@ -6,7 +6,7 @@
 // 모든 보내기는 한 줄로 세운다(serial). 범위·권 이름은 로그·오류 수집에 싣지 않는다.
 import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage } from "@/lib/safe-storage";
-import { isRetryable } from "../meditate/use-meditate-record";
+import { isRetryable } from "../api-errors";
 import { libraryAPI } from "./api";
 import { clearLastReading, parseLastReading, readLastReadingRaw } from "./last-reading";
 import {

@@ -8,10 +8,10 @@
 //   원본이 아니라 보낼 대기열이다 — online 이벤트·다음 진입 때 다시 보내고 성공하면 지운다. 키가 "hoondok:" 접두라 로그아웃·기기 정리가 함께 지운다.
 // - 마친 진행이 저장되면 서버가 오늘 meditate 마침도 남기므로 진행 상태 캐시(PROGRESS_KEYS)를 다시 읽는다.
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError } from "@truewords/api-client-ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HoondokUser } from "@/features/identity/types";
 import { safeLocalStorage } from "@/lib/safe-storage";
+import { isRetryable } from "../api-errors";
 import { markInstallEligible } from "../install/storage";
 import { MEDITATE_PAST_KEY, meditateRecordKey, PROGRESS_KEYS } from "../query-keys";
 import { type MeditationRecord, type MeditationRecordSaved, type MyMeditationRecord, recordAPI } from "./api";
@@ -63,12 +63,6 @@ export function clearOutbox(): void {
   } catch {
     // 차단
   }
-}
-
-/** 다시 보내 볼 만한 실패. 409(날짜가 바뀜)·422(형식)는 다시 보내도 같다 */
-export function isRetryable(error: unknown): boolean {
-  if (!(error instanceof ApiError)) return true;
-  return error.status >= 500 || error.status === 401 || error.status === 408 || error.status === 429;
 }
 
 /** 오늘 글의 기록이면 그 진행, 아니면 새 진행 */

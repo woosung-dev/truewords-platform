@@ -8,7 +8,7 @@
 // 책갈피 고르기 계산(pick.ts)은 지금처럼 기기에서 한다. 모든 보내기는 한 줄로 세운다(serial).
 import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage } from "@/lib/safe-storage";
-import { isRetryable } from "../meditate/use-meditate-record";
+import { isRetryable } from "../api-errors";
 import { type AccountAnswers, type PersonalAnswersPut, personalAPI } from "./personal-api";
 import {
   ANSWERS_KEY,

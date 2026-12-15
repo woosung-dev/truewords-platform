@@ -8,9 +8,9 @@
 import type { UserPrefs, UserPrefsPatch } from "@truewords/api-client-ts/types";
 import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage } from "@/lib/safe-storage";
+import { isRetryable } from "../api-errors";
 import { type CardLook, toLook } from "../cards/look";
 import type { HighlightColor } from "../library/highlight-range";
-import { isRetryable } from "../meditate/use-meditate-record";
 import { prefsAPI } from "./prefs-api";
 
 /** 칩 이름을 서고 응답 없이 그리려고 제목을 함께 저장한다 */
