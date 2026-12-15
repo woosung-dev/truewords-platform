@@ -254,6 +254,19 @@ def _field_error(error) -> str:
     return f"{field} {reason}"
 
 
+def _load_lenient(raw: str, opener: str, closer: str, not_found: str):
+    """붙여넣기 앞뒤의 코드펜스·설명을 버리고 첫 opener ~ 마지막 closer 만 JSON 으로 읽는다.
+    오류 줄 번호는 잘라 낸 앞부분까지 더해 원래 붙여넣기 기준으로 알려 준다."""
+    start, end = raw.find(opener), raw.rfind(closer)
+    if start < 0 or end < start:
+        raise InvalidError(not_found)
+    try:
+        return json.loads(raw[start : end + 1])
+    except json.JSONDecodeError as exc:
+        line = raw[:start].count("\n") + exc.lineno
+        raise InvalidError(f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요") from None
+
+
 def parse_external(raw: str, strict: bool = False) -> AiDailyDraft:
     """붙여넣기는 코드펜스·앞뒤 설명이 붙어 와도 첫 `{` ~ 마지막 `}` 만 JSON 으로 읽는다.
     strict(파일 업로드)는 내용 전체가 정해진 키만 가진 JSON 객체 하나여야 한다. 실패하면 고칠 곳을 알려 준다."""
@@ -265,14 +278,7 @@ def parse_external(raw: str, strict: bool = False) -> AiDailyDraft:
         if not isinstance(data, dict):
             raise InvalidError("JSON 형식이 아니에요. 파일 내용 전체가 JSON 객체({ … }) 하나여야 해요")
     else:
-        start, end = raw.find("{"), raw.rfind("}")
-        if start < 0 or end < start:
-            raise InvalidError("결과에서 JSON 객체({ … })를 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
-        try:
-            data = json.loads(raw[start : end + 1])
-        except json.JSONDecodeError as exc:
-            line = raw[:start].count("\n") + exc.lineno
-            raise InvalidError(f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요") from None
+        data = _load_lenient(raw, "{", "}", "결과에서 JSON 객체({ … })를 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
     return validate_draft(data, strict)
 
 
@@ -313,16 +319,7 @@ def parse_external_batch(raw: str, count: int, strict: bool = False) -> list:
                 f"JSON 형식이 아니에요({exc.lineno}번째 줄 근처). 파일 내용 전체가 JSON 배열 하나여야 해요"
             ) from None
     else:
-        start, end = raw.find("["), raw.rfind("]")
-        if start < 0 or end < start:
-            raise InvalidError("결과에서 JSON 배열([ … ])을 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
-        try:
-            data = json.loads(raw[start : end + 1])
-        except json.JSONDecodeError as exc:
-            line = raw[:start].count("\n") + exc.lineno
-            raise InvalidError(
-                f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요"
-            ) from None
+        data = _load_lenient(raw, "[", "]", "결과에서 JSON 배열([ … ])을 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
     if not isinstance(data, list):
         raise InvalidError("JSON 배열([ … ])이 아니에요. 범위마다 객체 하나씩 담은 배열이어야 해요")
     if len(data) != count:
