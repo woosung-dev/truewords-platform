@@ -8,20 +8,20 @@ import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { loadErrorMessage, mutationErrorMessage } from "@/features/hoondok/api-errors";
+import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { kstTodayIso } from "@/features/hoondok/dates";
-import { ApiError } from "@/lib/api";
 import { DraftFields, Group, SourcePanel } from "./ai-daily-fields";
 import { AiDailyImages } from "./ai-daily-images";
-import { type AiDailyDraft, type AiDailyResponse, aiDailyAPI, sourceLabel, statusBadge } from "./api";
+import {
+  type AiDailyDraft,
+  type AiDailyResponse,
+  aiDailyAPI,
+  mutationErrorText,
+  sourceLabel,
+  statusBadge,
+} from "./api";
 import { listQuery } from "./queries";
 import { serverGenerationEnabled } from "./flags";
-
-function errorText(err: unknown, fallback: string): string {
-  // 409(버전 충돌·상태 충돌)·400(인용 불일치)·422 는 서버 문구가 더 정확하다
-  if (err instanceof ApiError && [400, 409, 422].includes(err.status)) return err.message;
-  return mutationErrorMessage(err, fallback);
-}
 
 export function AiDailyEditor({ id }: { id: string }) {
   const router = useRouter();
@@ -50,7 +50,8 @@ export function AiDailyEditor({ id }: { id: string }) {
     setConfirm(null);
     toast.success(message);
   }
-  const failed = (fallback: string) => (err: unknown) => setError(errorText(err, fallback));
+  // 409(버전 충돌·상태 충돌)·400(인용 불일치)·422 는 서버 문구가 더 정확하다
+  const failed = (fallback: string) => (err: unknown) => setError(mutationErrorText(err, fallback, [400, 409, 422]));
 
   const save = useMutation({
     mutationFn: () => aiDailyAPI.update(id, item?.version ?? 0, form as AiDailyDraft),

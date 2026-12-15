@@ -9,10 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { mutationErrorMessage } from "@/features/hoondok/api-errors";
-import { ApiError } from "@/lib/api";
 import { Group } from "./ai-daily-fields";
-import { type AiDailyImage, type AiDailyResponse, aiDailyAPI, type ImagePromptOptions } from "./api";
+import { type AiDailyImage, type AiDailyResponse, aiDailyAPI, type ImagePromptOptions, mutationErrorText } from "./api";
 
 const MAX_IMAGES = 4;
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -54,12 +52,6 @@ const DEFAULT_OPTIONS: ImagePromptOptions = {
   text_in_image: "none",
 };
 
-function errorText(err: unknown, fallback: string): string {
-  // 409(4장 초과·상태 충돌)·413(용량)·422(형식) 는 서버 문구가 더 정확하다
-  if (err instanceof ApiError && [400, 409, 413, 422].includes(err.status)) return err.message;
-  return mutationErrorMessage(err, fallback);
-}
-
 /** 편집 화면의 "그림" 묶음 — 프롬프트 만들기, 올리기, 자리·순서·설명 고치기. 글(draft)이 있을 때만 그린다. */
 export function AiDailyImages({ item, disabled }: { item: AiDailyResponse; disabled: boolean }) {
   const queryClient = useQueryClient();
@@ -83,7 +75,9 @@ export function AiDailyImages({ item, disabled }: { item: AiDailyResponse; disab
     setError("");
     toast.success(message);
   }
-  const failed = (fallback: string) => (err: unknown) => setError(errorText(err, fallback));
+  // 409(4장 초과·상태 충돌)·413(용량)·422(형식) 는 서버 문구가 더 정확하다
+  const failed = (fallback: string) => (err: unknown) =>
+    setError(mutationErrorText(err, fallback, [400, 409, 413, 422]));
 
   const upload = useMutation({
     mutationFn: (file: File) => aiDailyAPI.uploadImage(item.id, file, options.kind),

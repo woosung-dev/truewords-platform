@@ -17,7 +17,7 @@ import type {
   AiDailyTocItem,
 } from "@truewords/api-client-ts/types";
 import type { StatusTone } from "@/components/status-badge";
-import { loadErrorMessage } from "@/features/hoondok/api-errors";
+import { loadErrorMessage, mutationErrorMessage } from "@/features/hoondok/api-errors";
 import { ApiError, fetchAPI } from "@/lib/api";
 
 export type {
@@ -95,6 +95,12 @@ export const aiDailyAPI = {
 export function serverErrorText(err: unknown, fallback: string): string {
   if (err instanceof ApiError && err.status !== 401 && err.status !== 403) return err.message;
   return loadErrorMessage(err, fallback);
+}
+
+/** 저장·변경 실패 문구 — statuses 에 든 상태 코드는 서버 문구가 더 정확해 그대로 보여 준다. */
+export function mutationErrorText(err: unknown, fallback: string, statuses: number[]): string {
+  if (err instanceof ApiError && statuses.includes(err.status)) return err.message;
+  return mutationErrorMessage(err, fallback);
 }
 
 /** KST 날짜 문자열에 날을 더한다. UTC 자정으로 계산해 브라우저 시간대에 흔들리지 않는다. */
