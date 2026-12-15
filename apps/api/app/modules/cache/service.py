@@ -1,6 +1,6 @@
 """Semantic Cache 서비스. Qdrant 컬렉션 기반 유사 질문 캐시.
 
-raw httpx (HTTP/1.1) 로 Qdrant REST API 직접 호출. qdrant-client SDK 의 HTTP/2
+공용 RawQdrantClient(HTTP/1.1) 로 Qdrant REST API 직접 호출. qdrant-client SDK 의 HTTP/2
 경로가 Cloudflare Tunnel + Cloud Run 환경에서 일관 hang 하는 문제를 회피.
 (PR #78 진단으로 HTTP/1.1 정상 동작 검증)
 
@@ -32,6 +32,7 @@ import httpx
 from app.modules.cache.schemas import CacheHit
 from app.core.common.gemini import MODEL_EMBEDDING
 from app.core.config import settings
+from app.modules.qdrant.factory import get_raw_client
 
 logger = logging.getLogger(__name__)
 
@@ -56,14 +57,6 @@ class SemanticCacheService:
         # 임베딩 모델이 바뀌면 vector 가 호환되지 않으므로 cache 전체 무효화 필요.
         # payload 에 모델명을 적어두고 filter 로 mismatch 시 자동 miss 처리.
         self.embedding_model = MODEL_EMBEDDING
-        self._base = settings.qdrant_url.rstrip("/")
-        self._api_key = (
-            settings.qdrant_api_key.get_secret_value() if settings.qdrant_api_key else ""
-        )
-
-    @property
-    def _headers(self) -> dict[str, str]:
-        return {"api-key": self._api_key, "Content-Type": "application/json"}
 
     async def check_cache(
         self,
@@ -104,36 +97,29 @@ class SemanticCacheService:
                 {"key": "corpus_updated_at", "range": {"gte": corpus_updated_at}}
             )
 
-        body = {
-            "query": query_embedding,
-            "using": "dense",
-            "filter": {"must": must},
-            "score_threshold": self.threshold,
-            "limit": 1,
-            "with_payload": True,
-            "with_vector": False,
-        }
+        try:
+            points = await get_raw_client().query_points(
+                coll,
+                query=query_embedding,
+                using="dense",
+                query_filter={"must": must},
+                score_threshold=self.threshold,
+                limit=1,
+                with_payload=True,
+                with_vectors=False,
+                timeout=_HTTP_TIMEOUT,
+            )
+        except Exception as e:
+            logger.warning(
+                "semantic_cache.check error",
+                extra={
+                    "event": "cache_error",
+                    "chatbot_id": chatbot_id,
+                    "error": repr(e),
+                },
+            )
+            return None
 
-        async with httpx.AsyncClient(http2=False, timeout=_HTTP_TIMEOUT) as client:
-            try:
-                resp = await client.post(
-                    f"{self._base}/collections/{coll}/points/query",
-                    headers=self._headers,
-                    json=body,
-                )
-                resp.raise_for_status()
-            except Exception as e:
-                logger.warning(
-                    "semantic_cache.check error",
-                    extra={
-                        "event": "cache_error",
-                        "chatbot_id": chatbot_id,
-                        "error": repr(e),
-                    },
-                )
-                return None
-
-        points = resp.json().get("result", {}).get("points", [])
         if not points:
             # miss 사유는 (TTL/corpus/embedding/threshold/유사도) 모두 Qdrant filter
             # 한 번의 query 로 통합 처리되므로 구분 비용이 크다. 단일 'cache_miss' 로
@@ -151,13 +137,13 @@ class SemanticCacheService:
             return None
 
         p = points[0]
-        payload = p.get("payload") or {}
+        payload = p.payload or {}
         logger.info(
             "semantic_cache.hit",
             extra={
                 "event": "cache_hit",
                 "chatbot_id": chatbot_id,
-                "score": p["score"],
+                "score": p.score,
                 "threshold": self.threshold,
                 "cache_age_seconds": now - float(payload.get("created_at", now)),
             },
@@ -166,7 +152,7 @@ class SemanticCacheService:
             question=payload["question"],
             answer=payload["answer"],
             sources=payload.get("sources", []),
-            score=p["score"],
+            score=p.score,
             created_at=payload["created_at"],
         )
 
@@ -205,33 +191,29 @@ class SemanticCacheService:
             },
         }
 
-        async with httpx.AsyncClient(http2=False, timeout=_HTTP_TIMEOUT) as client:
-            try:
-                resp = await client.put(
-                    f"{self._base}/collections/{coll}/points",
-                    headers=self._headers,
-                    json={"points": [point]},
-                )
-                resp.raise_for_status()
-                logger.info(
-                    "semantic_cache.store",
-                    extra={
-                        "event": "cache_store",
-                        "chatbot_id": chatbot_id,
-                        "corpus_updated_at": corpus_updated_at,
-                        "embedding_model": self.embedding_model,
-                    },
-                )
-            except Exception as e:
-                # store 실패는 RAG 응답엔 영향 없음
-                logger.warning(
-                    "semantic_cache.store_error",
-                    extra={
-                        "event": "cache_store_error",
-                        "chatbot_id": chatbot_id,
-                        "error": repr(e),
-                    },
-                )
+        try:
+            await get_raw_client().upsert(
+                coll, [point], wait=False, timeout=_HTTP_TIMEOUT
+            )
+            logger.info(
+                "semantic_cache.store",
+                extra={
+                    "event": "cache_store",
+                    "chatbot_id": chatbot_id,
+                    "corpus_updated_at": corpus_updated_at,
+                    "embedding_model": self.embedding_model,
+                },
+            )
+        except Exception as e:
+            # store 실패는 RAG 응답엔 영향 없음
+            logger.warning(
+                "semantic_cache.store_error",
+                extra={
+                    "event": "cache_store_error",
+                    "chatbot_id": chatbot_id,
+                    "error": repr(e),
+                },
+            )
 
     async def count_recent_similar(
         self, vectors: list[list[float]], since_ts: float, threshold: float, limit: int
@@ -255,11 +237,7 @@ class SemanticCacheService:
             }
             for vector in vectors
         ]
-        async with httpx.AsyncClient(http2=False, timeout=_HTTP_TIMEOUT) as client:
-            resp = await client.post(
-                f"{self._base}/collections/{self.collection}/points/query/batch",
-                headers=self._headers,
-                json={"searches": searches},
-            )
-            resp.raise_for_status()
-        return [len(result.get("points", [])) for result in resp.json()["result"]]
+        batches = await get_raw_client().query_batch_points(
+            self.collection, searches, timeout=_HTTP_TIMEOUT
+        )
+        return [len(points) for points in batches]

@@ -579,7 +579,8 @@ async def test_query_points_propagates_timeout_exception():
 # ─── HTTP/2 비활성화 (Cloudflare Tunnel 호환성) ───────────────────────────────
 
 
-def test_client_factory_disables_http2():
+@pytest.mark.asyncio
+async def test_client_factory_disables_http2():
     """RawQdrantClient._client() 가 항상 http2=False 인 AsyncClient 를 만든다."""
     transport = httpx.MockTransport(lambda r: httpx.Response(200))
     client = RawQdrantClient(base_url="http://x", api_key="k", transport=transport)
@@ -589,3 +590,9 @@ def test_client_factory_disables_http2():
     assert httpx_client._transport is transport
     # AsyncClient 의 http2 옵션은 transport 가 아닌 경우에만 의미 있으니
     # 실제 회귀는 통합 검증 (Cloudflare Tunnel 호출 < 5s) 으로 마지막에 확인.
+    # 같은 루프에서는 연결을 재사용하고, aclose 뒤에는 새로 만든다.
+    assert client._client() is httpx_client
+    await client.aclose()
+    assert httpx_client.is_closed
+    assert client._client() is not httpx_client
+    await client.aclose()

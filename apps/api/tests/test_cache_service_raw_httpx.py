@@ -22,7 +22,7 @@ async def test_check_cache_hits_returns_cache_hit(monkeypatch):
     """check_cache: 응답 points 비어있지 않으면 CacheHit 반환."""
     captured = {}
 
-    async def mock_post(self, url, headers, json):  # noqa: ARG001
+    async def mock_post(self, url, headers, json, **_kwargs):  # noqa: ARG001
         captured["url"] = url
         captured["body"] = json
         captured["headers"] = headers
@@ -77,7 +77,7 @@ async def test_check_cache_hits_returns_cache_hit(monkeypatch):
 async def test_check_cache_no_points_returns_none(monkeypatch):
     """check_cache: 빈 points → None 반환."""
 
-    async def mock_post(self, url, headers, json):  # noqa: ARG001
+    async def mock_post(self, url, headers, json, **_kwargs):  # noqa: ARG001
         class _R:
             status_code = 200
 
@@ -99,7 +99,7 @@ async def test_check_cache_no_points_returns_none(monkeypatch):
 async def test_check_cache_http_error_returns_none(monkeypatch):
     """check_cache: HTTP 에러 → graceful miss (None 반환)."""
 
-    async def mock_post(self, url, headers, json):  # noqa: ARG001
+    async def mock_post(self, url, headers, json, **_kwargs):  # noqa: ARG001
         raise httpx.ConnectError("simulated")
 
     monkeypatch.setattr(httpx.AsyncClient, "post", mock_post)
@@ -113,7 +113,7 @@ async def test_check_cache_no_chatbot_id(monkeypatch):
     """check_cache: chatbot_id 미지정 시 created_at 필터만 포함."""
     captured = {}
 
-    async def mock_post(self, url, headers, json):  # noqa: ARG001
+    async def mock_post(self, url, headers, json, **_kwargs):  # noqa: ARG001
         captured["body"] = json
 
         class _R:
@@ -145,7 +145,7 @@ async def test_store_cache_puts_point(monkeypatch):
     """store_cache: PUT /collections/{name}/points 로 호출, point payload 정확."""
     captured = {}
 
-    async def mock_put(self, url, headers, json):  # noqa: ARG001
+    async def mock_put(self, url, headers, json, **_kwargs):  # noqa: ARG001
         captured["url"] = url
         captured["body"] = json
 
@@ -154,6 +154,9 @@ async def test_store_cache_puts_point(monkeypatch):
 
             def raise_for_status(self_inner):  # noqa: ARG001
                 return None
+
+            def json(self_inner):  # noqa: ARG001
+                return {}
 
         return _R()
 
@@ -180,7 +183,7 @@ async def test_store_cache_without_chatbot_id(monkeypatch):
     """store_cache: chatbot_id 미지정 시 payload.chatbot_id == '' 빈 문자열."""
     captured = {}
 
-    async def mock_put(self, url, headers, json):  # noqa: ARG001
+    async def mock_put(self, url, headers, json, **_kwargs):  # noqa: ARG001
         captured["body"] = json
 
         class _R:
@@ -188,6 +191,9 @@ async def test_store_cache_without_chatbot_id(monkeypatch):
 
             def raise_for_status(self_inner):  # noqa: ARG001
                 return None
+
+            def json(self_inner):  # noqa: ARG001
+                return {}
 
         return _R()
 
@@ -204,7 +210,7 @@ async def test_store_cache_without_chatbot_id(monkeypatch):
 async def test_store_cache_swallows_errors(monkeypatch):
     """store_cache: 실패해도 예외 전파 X (RAG 응답 영향 없도록)."""
 
-    async def mock_put(self, url, headers, json):  # noqa: ARG001
+    async def mock_put(self, url, headers, json, **_kwargs):  # noqa: ARG001
         raise httpx.ConnectError("simulated")
 
     monkeypatch.setattr(httpx.AsyncClient, "put", mock_put)
@@ -226,7 +232,7 @@ async def test_check_cache_includes_embedding_model_filter(monkeypatch):
     """
     captured = {}
 
-    async def mock_post(self, url, headers, json):  # noqa: ARG001
+    async def mock_post(self, url, headers, json, **_kwargs):  # noqa: ARG001
         captured["body"] = json
 
         class _R:
@@ -258,7 +264,7 @@ async def test_check_cache_includes_corpus_filter_when_provided(monkeypatch):
     """
     captured = {}
 
-    async def mock_post(self, url, headers, json):  # noqa: ARG001
+    async def mock_post(self, url, headers, json, **_kwargs):  # noqa: ARG001
         captured["body"] = json
 
         class _R:
@@ -289,7 +295,7 @@ async def test_check_cache_omits_corpus_filter_when_none(monkeypatch):
     """check_cache: corpus_updated_at=None 이면 corpus 필터 생략 (모두 valid)."""
     captured = {}
 
-    async def mock_post(self, url, headers, json):  # noqa: ARG001
+    async def mock_post(self, url, headers, json, **_kwargs):  # noqa: ARG001
         captured["body"] = json
 
         class _R:
@@ -321,7 +327,7 @@ async def test_store_cache_writes_invalidation_metadata(monkeypatch):
     """
     captured = {}
 
-    async def mock_put(self, url, headers, json):  # noqa: ARG001
+    async def mock_put(self, url, headers, json, **_kwargs):  # noqa: ARG001
         captured["body"] = json
 
         class _R:
@@ -329,6 +335,9 @@ async def test_store_cache_writes_invalidation_metadata(monkeypatch):
 
             def raise_for_status(self_inner):  # noqa: ARG001
                 return None
+
+            def json(self_inner):  # noqa: ARG001
+                return {}
 
         return _R()
 

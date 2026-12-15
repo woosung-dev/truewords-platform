@@ -6,20 +6,21 @@ PR #83 cache 적용 검증 완료)
 
 호출처:
 - ``apps/api/app/modules/search/hybrid.py`` 등 검색 모듈 (PR-B 이후)
-- ``apps/api/app/modules/cache/service.py`` (이미 inline 작성, 향후 일원화 가능)
+- ``apps/api/app/modules/cache/service.py`` (호출마다 짧은 timeout 지정)
 - ``apps/api/app/modules/datasource/qdrant_service.py`` admin (PR-D 이후)
 
 설계:
 - HTTP/1.1 강제 (``http2=False``) — Tunnel + Cloud Run 호환성
 - ``QdrantPoint`` dataclass 로 SDK ``ScoredPoint`` attribute access 호환
-- ``RawQdrantClient`` 인스턴스는 stateless — base URL/api-key 만 보유
-- 매 호출마다 ``httpx.AsyncClient`` 생성 (cache/service.py 와 동일 패턴)
+- ``httpx.AsyncClient`` 하나를 재사용해 연결을 유지한다. 이벤트 루프가 바뀌면(테스트 등)
+  새로 만들고, 앱 종료 시 lifespan 에서 ``aclose()`` 로 닫는다.
 
 상세: ``docs/dev-log/47-qdrant-sdk-http2-permanent-fix.md``
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from typing import Any
@@ -116,34 +117,56 @@ class RawQdrantClient:
             self._api_key = ""
         self._timeout = timeout or _DEFAULT_TIMEOUT
         self._transport = transport
+        self._http: httpx.AsyncClient | None = None
+        self._http_loop: asyncio.AbstractEventLoop | None = None
 
     @property
     def _headers(self) -> dict[str, str]:
         return {"api-key": self._api_key, "Content-Type": "application/json"}
 
     def _client(self) -> httpx.AsyncClient:
-        kwargs: dict = {"http2": False, "timeout": self._timeout}
-        if self._transport is not None:
-            kwargs["transport"] = self._transport
-        return httpx.AsyncClient(**kwargs)
+        # 연결 풀은 만든 이벤트 루프에 묶인다. 루프가 바뀌었거나 닫혔으면 새로 만든다.
+        loop = asyncio.get_running_loop()
+        if self._http is None or self._http.is_closed or self._http_loop is not loop:
+            kwargs: dict = {"http2": False, "timeout": self._timeout}
+            if self._transport is not None:
+                kwargs["transport"] = self._transport
+            self._http = httpx.AsyncClient(**kwargs)
+            self._http_loop = loop
+        return self._http
+
+    async def aclose(self) -> None:
+        """재사용 중인 연결을 닫는다. 앱 종료 시 lifespan 에서 부른다."""
+        if self._http is not None and not self._http.is_closed:
+            await self._http.aclose()
+        self._http = None
+        self._http_loop = None
 
     # ---- 내부 헬퍼 ----------------------------------------------------------
 
-    async def _post(self, path: str, body: dict) -> dict:
-        async with self._client() as client:
-            resp = await client.post(
-                f"{self._base}{path}", headers=self._headers, json=body
-            )
-            resp.raise_for_status()
-            return resp.json()
+    async def _post(
+        self, path: str, body: dict, *, timeout: httpx.Timeout | None = None
+    ) -> dict:
+        resp = await self._client().post(
+            f"{self._base}{path}",
+            headers=self._headers,
+            json=body,
+            timeout=timeout or self._timeout,
+        )
+        resp.raise_for_status()
+        return resp.json()
 
-    async def _put(self, path: str, body: dict) -> dict:
-        async with self._client() as client:
-            resp = await client.put(
-                f"{self._base}{path}", headers=self._headers, json=body
-            )
-            resp.raise_for_status()
-            return resp.json()
+    async def _put(
+        self, path: str, body: dict, *, timeout: httpx.Timeout | None = None
+    ) -> dict:
+        resp = await self._client().put(
+            f"{self._base}{path}",
+            headers=self._headers,
+            json=body,
+            timeout=timeout or self._timeout,
+        )
+        resp.raise_for_status()
+        return resp.json()
 
     # ---- search ----------------------------------------------------------
 
@@ -159,6 +182,7 @@ class RawQdrantClient:
         limit: int = 10,
         with_payload: bool = True,
         with_vectors: bool = False,
+        timeout: httpx.Timeout | None = None,
     ) -> list[QdrantPoint]:
         """Qdrant ``POST /collections/{name}/points/query`` 호출.
 
@@ -174,6 +198,7 @@ class RawQdrantClient:
             limit: 반환 결과 수.
             with_payload: payload 포함 여부.
             with_vectors: vector 포함 여부.
+            timeout: 이 호출만 쓸 timeout. None 이면 클라이언트 기본값.
 
         Returns:
             점수 내림차순 ``QdrantPoint`` 리스트.
@@ -199,7 +224,7 @@ class RawQdrantClient:
             body["score_threshold"] = score_threshold
 
         result = await self._post(
-            f"/collections/{collection_name}/points/query", body
+            f"/collections/{collection_name}/points/query", body, timeout=timeout
         )
         points = result.get("result", {}).get("points", [])
         return [QdrantPoint.from_dict(p) for p in points]
@@ -208,12 +233,15 @@ class RawQdrantClient:
         self,
         collection_name: str,
         searches: list[dict],
+        *,
+        timeout: httpx.Timeout | None = None,
     ) -> list[list[QdrantPoint]]:
         """Qdrant ``POST /collections/{name}/points/query/batch``. 검색 N건 배치 실행.
 
         Args:
             collection_name: 컬렉션명.
             searches: 각 검색 요청 body 리스트 (query_points 와 동일 형식).
+            timeout: 이 호출만 쓸 timeout. None 이면 클라이언트 기본값.
 
         Returns:
             각 검색별 ``QdrantPoint`` 리스트의 리스트.
@@ -221,6 +249,7 @@ class RawQdrantClient:
         result = await self._post(
             f"/collections/{collection_name}/points/query/batch",
             {"searches": searches},
+            timeout=timeout,
         )
         batches = result.get("result", [])
         return [
@@ -236,6 +265,7 @@ class RawQdrantClient:
         points: list[dict],
         *,
         wait: bool = True,
+        timeout: httpx.Timeout | None = None,
     ) -> dict:
         """Qdrant ``PUT /collections/{name}/points``. point 업서트.
 
@@ -243,6 +273,7 @@ class RawQdrantClient:
             collection_name: 컬렉션명.
             points: ``{"id": ..., "vector": ..., "payload": ...}`` 리스트.
             wait: 동기 처리 대기 여부 (기본 True).
+            timeout: 이 호출만 쓸 timeout. None 이면 클라이언트 기본값.
 
         Returns:
             응답 ``result`` dict (예: ``{"operation_id": ..., "status": "completed"}``).
@@ -250,7 +281,7 @@ class RawQdrantClient:
         path = f"/collections/{collection_name}/points"
         if wait:
             path += "?wait=true"
-        result = await self._put(path, {"points": points})
+        result = await self._put(path, {"points": points}, timeout=timeout)
         return result.get("result", {})
 
     # ---- admin scroll / facet / set_payload / delete --------------------
@@ -404,19 +435,17 @@ class RawQdrantClient:
 
     async def get_collection(self, collection_name: str) -> dict:
         """컬렉션 정보 (``GET /collections/{name}``) 의 ``result`` dict. 읽기 전용."""
-        async with self._client() as client:
-            resp = await client.get(
-                f"{self._base}/collections/{collection_name}", headers=self._headers
-            )
-            resp.raise_for_status()
-            return resp.json().get("result", {})
+        resp = await self._client().get(
+            f"{self._base}/collections/{collection_name}", headers=self._headers
+        )
+        resp.raise_for_status()
+        return resp.json().get("result", {})
 
     async def collection_exists(self, collection_name: str) -> bool:
         """컬렉션 존재 여부 확인 (``GET /collections``)."""
-        async with self._client() as client:
-            resp = await client.get(
-                f"{self._base}/collections", headers=self._headers
-            )
-            resp.raise_for_status()
-            existing = resp.json().get("result", {}).get("collections", [])
-            return any(c.get("name") == collection_name for c in existing)
+        resp = await self._client().get(
+            f"{self._base}/collections", headers=self._headers
+        )
+        resp.raise_for_status()
+        existing = resp.json().get("result", {}).get("collections", [])
+        return any(c.get("name") == collection_name for c in existing)
