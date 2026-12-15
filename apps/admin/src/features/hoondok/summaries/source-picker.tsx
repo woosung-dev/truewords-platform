@@ -96,11 +96,17 @@ export function SourcePicker({
     const info = await sourceAPI.snapshot(id);
     ensureCurrent(seq);
     setSnapshot(info);
-    // 원문 첫 쪽과 구간 목록은 서로 기다릴 필요가 없어 함께 조회하고, 둘 다 받은 뒤 한 번에 반영한다.
-    const [data, list] = await Promise.all([sourceAPI.passages(info.id), sourceAPI.ranges(id)]);
+    // 구간 목록은 원문 첫 쪽을 기다릴 필요가 없어 먼저 요청만 보낸다.
+    // 반영 순서는 그대로 둔다: 구간 조회만 실패해도 원문 블록은 화면에 남아야 한다.
+    const rangeList = sourceAPI.ranges(id);
+    // 원문 조회가 먼저 실패하면 이 요청은 기다리지 않으므로, 처리되지 않은 거부로 남지 않게 한다.
+    rangeList.catch(() => {});
+    const data = await sourceAPI.passages(info.id);
     ensureCurrent(seq);
     setBlocks(data.blocks);
     setNext(data.next_offset ?? null);
+    const list = await rangeList;
+    ensureCurrent(seq);
     setRanges(list);
   }
   // 저장한 구간의 첫·끝 블록을 함께 조회한다.
