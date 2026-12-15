@@ -139,7 +139,7 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   { match: "/records", title: "나의 기록", backHref: "/garden", tabId: "garden", variant: "app" },
   {
     match: "/records/device",
-    title: "이 기기에만 있는 기록",
+    title: "이 기기의 기록",
     backHref: "/garden",
     tabId: "garden",
     variant: "app",

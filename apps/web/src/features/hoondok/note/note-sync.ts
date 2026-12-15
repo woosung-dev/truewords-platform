@@ -2,8 +2,10 @@
 // - 로그인: 보낼 글을 먼저 outbox(localStorage, 사용자별 키)에 적고 보낸다. 성공하면 지우고, 네트워크·5xx 실패는 남겨 다음 진입·online 때 다시 보낸다.
 // - 비로그인: 탭 임시본(sessionStorage "hoondok:guest:", 탭을 닫으면 사라진다). 로그인하면 계정으로 한 번 넘긴다.
 // - 예전 기기 값(localStorage hoondok:note:*·hoondok:personal:note): 로그인하면 한 번 올리고 성공한 키만 지운다.
+// - 탭 임시본·예전 기기 값은 이 계정이 기기 주인일 때만 올린다(identity/device-owner — 다른 계정 값이 섞이지 않게).
 // 넘기기·예전 값 올리기는 keep_existing 이라 서버에 그날 한 줄이 이미 있으면 서버 것이 남는다.
 // 모든 보내기는 한 줄로 세워(serial) 늦게 끝난 옛 글이 새 글을 덮지 않게 한다. 글 내용은 로그·오류 수집에 싣지 않는다.
+import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safe-storage";
 import { GUEST_PREFIX } from "../meditate/guest-draft";
 import { isRetryable } from "../meditate/use-meditate-record";
@@ -134,6 +136,14 @@ async function sendPray(userId: string, id: string): Promise<SendResult> {
   return result;
 }
 
+/** 계정에서 그날 한 줄을 지웠을 때 아직 못 보낸 같은 날 글이 다시 올라가지 않게 outbox 에서 뺀다 */
+export function dropDailyOutbox(userId: string, date: string): void {
+  const box = readNoteOutbox(userId);
+  if (!(date in box.daily)) return;
+  delete box.daily[date];
+  writeOutbox(userId, box);
+}
+
 /** 로그인 사용자의 오늘의 한 줄 저장. 먼저 outbox 에 적어 두므로 보내는 중 탭이 닫혀도 다음 진입 때 보낸다 */
 export function saveDailyNote(userId: string, date: string, text: string): Promise<SendResult> {
   const box = readNoteOutbox(userId);
@@ -229,6 +239,8 @@ async function handOff(userId: string): Promise<number> {
   const box = readNoteOutbox(userId);
   for (const date of Object.keys(box.daily)) if ((await sendDaily(userId, date)) === "saved") moved += 1;
   for (const draft of box.pray) if ((await sendPray(userId, draft.id)) === "saved") moved += 1;
+  // 주인이 아직 이 계정이 아니면(로그인 정리 전·다른 계정 기기) 비로그인 값은 건드리지 않는다
+  if (readDeviceOwner() !== userId) return moved;
 
   // 탭 임시본: 실패해도 다시 보낼 수 없는 것(422 등)은 버린다 — 탭을 닫으면 어차피 사라진다
   for (const date of guestDailyDates()) {

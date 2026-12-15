@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/hoondok/prefs/prefs-api", () => ({ prefsAPI: { get: vi.fn(), patch: vi.fn() } }));
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn() } }));
+vi.mock("@/features/hoondok/note/notes-api", () => ({ notesAPI: { saveDaily: vi.fn(), addPray: vi.fn() } }));
 vi.mock("@/features/hoondok/library/api", async (original) => ({
   ...(await original<object>()),
   libraryAPI: {
@@ -27,6 +28,7 @@ import {
 } from "@/features/hoondok/library/recent-searches";
 import { useRecentSearches } from "@/features/hoondok/library/use-recent-searches";
 import { readFavorites, toggleMenuFavorite } from "@/features/hoondok/menu/favorites";
+import { notesAPI } from "@/features/hoondok/note/notes-api";
 import {
   clearPrefsCache,
   flushPrefs,
@@ -37,6 +39,7 @@ import {
 } from "@/features/hoondok/prefs/account-prefs";
 import { prefsAPI } from "@/features/hoondok/prefs/prefs-api";
 import { HoondokPrefsSync } from "@/features/hoondok/prefs/prefs-sync";
+import { completeSignIn } from "@/features/identity/after-sign-in";
 import { identityAPI } from "@/features/identity/api";
 
 const CARD = "3f2b8c1e-6d4a-4b7e-9a1c-2e5f8d9b0a17";
@@ -272,14 +275,73 @@ describe("최근 검색", () => {
 });
 
 describe("로그인 맞추기(HoondokPrefsSync)", () => {
-  function mount() {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  function mount(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
     return render(
       <QueryClientProvider client={client}>
         <HoondokPrefsSync />
       </QueryClientProvider>,
     );
   }
+
+  const NEW_USER = { id: "u1", email: "a@b.c", display_name: "효진" } as never;
+  const GUEST_NOTE = "hoondok:guest:note:2026-12-15";
+
+  function seedGuestTab() {
+    sessionStorage.setItem(GUEST_NOTE, "둘러보며 적은 한 줄");
+    sessionStorage.setItem("hoondok:guest:search:recent", JSON.stringify(["둘러본 검색어"]));
+  }
+
+  it("새로 가입하면 로그인 정리 뒤 어느 화면에서든 탭의 한 줄·최근 검색을 한 번 올린다", async () => {
+    vi.mocked(notesAPI.saveDaily).mockResolvedValue({} as never);
+    vi.mocked(libraryAPI.addRecentSearches).mockResolvedValue({ items: [] });
+    seedGuestTab();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mount(client);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(notesAPI.saveDaily).not.toHaveBeenCalled();
+
+    act(() => completeSignIn(client, NEW_USER, true));
+
+    await waitFor(() =>
+      expect(notesAPI.saveDaily).toHaveBeenCalledWith("2026-12-15", {
+        text: "둘러보며 적은 한 줄",
+        keep_existing: true,
+      }),
+    );
+    await waitFor(() => expect(libraryAPI.addRecentSearches).toHaveBeenCalledWith(["둘러본 검색어"]));
+    expect(notesAPI.saveDaily).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(sessionStorage.getItem(GUEST_NOTE)).toBeNull());
+  });
+
+  it("기존 계정으로 로그인하면 탭의 한 줄·최근 검색을 올리지 않고 지운다", async () => {
+    seedGuestTab();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mount(client);
+
+    act(() => completeSignIn(client, NEW_USER, false));
+
+    await waitFor(() => expect(prefsAPI.get).toHaveBeenCalled());
+    expect(notesAPI.saveDaily).not.toHaveBeenCalled();
+    expect(libraryAPI.addRecentSearches).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(GUEST_NOTE)).toBeNull();
+    expect(sessionStorage.getItem("hoondok:guest:search:recent")).toBeNull();
+  });
+
+  it("다른 계정 기기에서 /me 가 로그인 정리보다 먼저 와도 탭 값을 그 계정에 올리지 않는다", async () => {
+    localStorage.setItem("hoondok:device-owner", "a");
+    seedGuestTab();
+    vi.mocked(identityAPI.me).mockResolvedValue({ user: NEW_USER } as never);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mount(client);
+    await waitFor(() => expect(prefsAPI.get).toHaveBeenCalled());
+
+    act(() => completeSignIn(client, NEW_USER, false));
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(notesAPI.saveDaily).not.toHaveBeenCalled();
+    expect(libraryAPI.addRecentSearches).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(GUEST_NOTE)).toBeNull();
+  });
 
   it("기기 주인이 다른 계정이면 앞 사람의 기기 값을 올리지 않는다", async () => {
     localStorage.setItem("hoondok:device-owner", "a");

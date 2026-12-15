@@ -1,14 +1,15 @@
 "use client";
 
 // SCR-PWA-035 나의 한 줄 (`/records/notes`). 계정에 남은 오늘의 한 줄·마음 한 장 한 줄을 날짜 최신순으로 다시 읽는다(API-HD-114·116).
-// 수는 세지 않는다(DEC-PWA-019). 들어올 때 이 기기에 남은 글을 먼저 계정으로 보낸다(note-sync).
+// 수는 세지 않는다(DEC-PWA-019). 들어올 때 이 기기에 남은 글을 먼저 계정으로 보낸다(note-sync). 줄마다 확인 한 번 뒤 지운다(API-HD-117).
 import Link from "next/link";
-import { HoondokButton } from "@/components/hoondok";
+import { useState } from "react";
+import { DialogSheet, HoondokButton } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { cardDayLabel } from "../../cards/format";
 import type { NoteKind } from "../../note/notes-api";
-import { useNoteSync, useNotesList } from "../../note/use-notes";
+import { type Note, useNoteSync, useNotesList, useRemoveNote } from "../../note/use-notes";
 
 export const NOTES_RECORDS_PATH = "/records/notes";
 
@@ -29,6 +30,8 @@ function NotesSection({
   empty: string;
 }) {
   const list = useNotesList(userId, kind);
+  const remove = useRemoveNote(userId, kind);
+  const [confirming, setConfirming] = useState<Note | null>(null);
   const notes = list.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <div className="sect">
@@ -60,6 +63,17 @@ function NotesSection({
                 <li key={note.id}>
                   <time dateTime={note.note_date}>{cardDayLabel(note.note_date)}</time>
                   <p>{note.text}</p>
+                  <button
+                    className="rc-lines__rm"
+                    type="button"
+                    aria-label={`${cardDayLabel(note.note_date)} 한 줄 지우기`}
+                    onClick={() => {
+                      remove.reset();
+                      setConfirming(note);
+                    }}
+                  >
+                    지우기
+                  </button>
                 </li>
               ))}
             </ul>
@@ -77,6 +91,29 @@ function NotesSection({
             </p>
           )}
         </>
+      )}
+      {remove.isError && !confirming && (
+        <p className="hint hint--alert" role="alert">
+          지우지 못했어요. 다시 눌러 주세요.
+        </p>
+      )}
+      {confirming && (
+        <DialogSheet title="이 한 줄을 지울까요?" onClose={() => setConfirming(null)}>
+          <p className="bkc-sheet__note">{cardDayLabel(confirming.note_date)}에 적은 한 줄이 계정에서 지워져요.</p>
+          <div className="js-close__cta">
+            <HoondokButton
+              onClick={() => {
+                remove.mutate(confirming);
+                setConfirming(null);
+              }}
+            >
+              지우기
+            </HoondokButton>
+            <HoondokButton variant="line" onClick={() => setConfirming(null)}>
+              그만두기
+            </HoondokButton>
+          </div>
+        </DialogSheet>
       )}
     </div>
   );

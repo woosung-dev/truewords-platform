@@ -233,4 +233,9 @@ describe("가입 직후 이동", () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "0");
     expect(afterSignupHref("/")).toBe("/");
   });
+
+  it("둘러보며 이미 맞춤 답을 했으면 같은 질문을 다시 묻지 않고 홈으로 보낸다", () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+    expect(afterSignupHref("/", true)).toBe("/");
+  });
 });
