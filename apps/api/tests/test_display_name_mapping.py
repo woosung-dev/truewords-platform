@@ -101,7 +101,7 @@ async def test_build_display_name_lookup_returns_empty_when_no_repo():
 async def test_build_display_name_lookup_returns_empty_on_exception():
     """repo 조회 예외도 silent — chat 본 흐름이 막히면 안 된다."""
     repo = MagicMock()
-    repo.list_all = AsyncMock(side_effect=RuntimeError("DB down"))
+    repo.list_display_names = AsyncMock(side_effect=RuntimeError("DB down"))
     service = _make_chat_service_with_repo(repo)
     result = await service._build_display_name_lookup()
     assert result == {}
@@ -138,7 +138,9 @@ async def test_build_display_name_lookup_maps_source_and_derived_volume():
         display_name="천성경",
     )
     repo = MagicMock()
-    repo.list_all = AsyncMock(return_value=[job1, job2, job3])
+    repo.list_display_names = AsyncMock(
+        return_value=[(j.source, j.volume_key, j.display_name) for j in (job1, job2, job3)]
+    )
     service = _make_chat_service_with_repo(repo)
 
     lookup = await service._build_display_name_lookup()
