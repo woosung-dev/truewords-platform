@@ -69,7 +69,12 @@ export function Verses({
   );
   const { preview } = usePenDrag({ rootRef, overlayRef: rootRef, isOn: isPen, onCommit: commitPen });
 
+  // 밑줄 모드에서는 기본 선택을 보지 않는다 — 마우스로 그을 때 생긴 선택이 "고른 글자에 밑줄" 막대를 띄우지 않게
   useEffect(() => {
+    if (isPen) {
+      setSelected([]);
+      return;
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     function onSelection() {
       const root = rootRef.current;
@@ -90,7 +95,7 @@ export function Verses({
       clearTimeout(timer);
       document.removeEventListener("selectionchange", onSelection);
     };
-  }, []);
+  }, [isPen]);
 
   function finish(next: string[]) {
     onChange(next);
@@ -185,7 +190,10 @@ export function Verses({
         <PenBar
           hint="글자 위를 그으면 밑줄이 생겨요"
           onScroll={(direction) => scrollPage(rootRef.current, direction)}
-          onDone={() => setIsPen(false)}
+          onDone={() => {
+            setIsPen(false);
+            setTapped(null);
+          }}
         />
       )}
     </>

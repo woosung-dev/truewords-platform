@@ -175,12 +175,15 @@ export function usePenDrag({
     };
     // 모드 중 길게 누르기는 아무 메뉴도 띄우지 않는다
     const onContextMenu = (event: Event) => event.preventDefault();
+    // 마우스로 그을 때도 기본 선택이 생기지 않게 한다(user-select 만으로는 바깥에서 시작한 선택이 남는다)
+    const onSelectStart = (event: Event) => event.preventDefault();
 
     root.addEventListener("pointerdown", onDown);
     root.addEventListener("pointermove", onMove);
     root.addEventListener("pointerup", onUp);
     root.addEventListener("pointercancel", onCancel);
     root.addEventListener("contextmenu", onContextMenu);
+    root.addEventListener("selectstart", onSelectStart);
     // 모드를 켤 때 남아 있던 기본 선택은 지운다
     window.getSelection()?.removeAllRanges();
     return () => {
@@ -189,6 +192,7 @@ export function usePenDrag({
       root.removeEventListener("pointerup", onUp);
       root.removeEventListener("pointercancel", onCancel);
       root.removeEventListener("contextmenu", onContextMenu);
+      root.removeEventListener("selectstart", onSelectStart);
       cancelAnimationFrame(frame);
       setPreview([]);
     };
