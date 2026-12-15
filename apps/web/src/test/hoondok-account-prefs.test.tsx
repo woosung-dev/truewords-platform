@@ -277,7 +277,15 @@ describe("로그인 맞추기(HoondokPrefsSync)", () => {
     await waitFor(() => expect(prefsAPI.get).toHaveBeenCalled());
   });
 
+  it("이 기기에서 로그인한 적이 없으면 /me 를 묻지 않는다", async () => {
+    mount();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(identityAPI.me).not.toHaveBeenCalled();
+    expect(prefsAPI.get).not.toHaveBeenCalled();
+  });
+
   it("/me 가 네트워크 오류면 아무것도 바꾸지 않는다", async () => {
+    localStorage.setItem("hoondok:device-owner", "u1");
     vi.mocked(prefsAPI.get).mockResolvedValueOnce({ ...SERVER, card_looks: { [CARD]: LOOK } });
     setPrefsUser("u1");
     await flushPrefs("u1");
