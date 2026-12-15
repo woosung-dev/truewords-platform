@@ -11,9 +11,16 @@ function seedDeviceRecords(): void {
   localStorage.setItem("hoondok:search:recent", JSON.stringify(["앞사람 검색어"]));
 }
 
+function seedGuestTab(): void {
+  sessionStorage.setItem("hoondok:guest:search:recent", JSON.stringify(["둘러본 검색어"]));
+  sessionStorage.setItem("hoondok:guest:pray", JSON.stringify([{ id: "x", note_date: "2026-12-15", text: "한 줄" }]));
+  sessionStorage.setItem("hoondok:guest:note:2026-12-15", "오늘의 한 줄");
+}
+
 describe("기기 기록 소유자", () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   it("다른 계정이 로그인하면 앞 계정의 질문·이어 읽기·최근 검색을 지운다", () => {
@@ -46,6 +53,42 @@ describe("기기 기록 소유자", () => {
 
     expect(localStorage.getItem("hoondok:ask:items")).toContain("앞사람의 질문");
     expect(localStorage.getItem("hoondok:device-owner")).toBe(USER_A);
+  });
+
+  it("주인 표시 없는 기기에서 기존 계정으로 로그인하면 이 탭의 비로그인 검색어·한 줄도 지운다", () => {
+    seedGuestTab();
+
+    claimDeviceForUser(USER_A, false);
+
+    expect(sessionStorage.getItem("hoondok:guest:search:recent")).toBeNull();
+    expect(sessionStorage.getItem("hoondok:guest:pray")).toBeNull();
+    expect(sessionStorage.getItem("hoondok:guest:note:2026-12-15")).toBeNull();
+  });
+
+  it("다른 계정이 쓰던 기기에서 로그인하면 이 탭의 비로그인 값도 지운다", () => {
+    claimDeviceForUser(USER_A, false);
+    seedGuestTab();
+
+    claimDeviceForUser(USER_B, true);
+
+    expect(sessionStorage.getItem("hoondok:guest:search:recent")).toBeNull();
+  });
+
+  it("새로 가입하거나 같은 주인이면 이 탭의 비로그인 값을 남긴다(로그인 뒤 계정으로 올린다)", () => {
+    seedGuestTab();
+    claimDeviceForUser(USER_A, true);
+    expect(sessionStorage.getItem("hoondok:guest:search:recent")).not.toBeNull();
+
+    claimDeviceForUser(USER_A, false);
+    expect(sessionStorage.getItem("hoondok:guest:pray")).not.toBeNull();
+  });
+
+  it("마치고 '로그인하고 남기기'를 누른 네 단계 훈독 임시본은 남긴다", () => {
+    sessionStorage.setItem("hoondok:guest:meditate", "{}");
+
+    claimDeviceForUser(USER_A, false);
+
+    expect(sessionStorage.getItem("hoondok:guest:meditate")).toBe("{}");
   });
 
   it("앞 계정이 쓰던 기기에서 가입하면 앞 계정 기록을 지운다", () => {

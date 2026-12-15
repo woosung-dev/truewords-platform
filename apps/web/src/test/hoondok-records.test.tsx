@@ -162,7 +162,7 @@ describe("나의 기록 순수 함수", () => {
   it("화면 레지스트리: 두 화면 모두 정원 탭이고 뒤로는 정원이다", () => {
     for (const [path, title] of [
       ["/records", "나의 기록"],
-      ["/records/device", "이 기기에만 있는 기록"],
+      ["/records/device", "이 기기의 기록"],
       ["/records/notes", "나의 한 줄"],
     ]) {
       const screen = screenFor(path);
@@ -415,7 +415,7 @@ describe("나의 기록 화면", () => {
   });
 });
 
-describe("이 기기에만 있는 기록", () => {
+describe("이 기기의 기록", () => {
   it("한 줄은 날짜 최신순이고 날짜가 아닌 키·빈 값은 건너뛴다", () => {
     writeNote("2026-09-21", "새벽에 기도하기");
     writeNote("2026-09-28", "아이에게 먼저 인사하기");
@@ -453,7 +453,7 @@ describe("이 기기에만 있는 기록", () => {
     fetchSpy.mockRestore();
   });
 
-  it("정원 입구는 기기 기록이 있을 때만 — 비로그인 정원에도 보인다", async () => {
+  it("정원 입구는 기기 기록이 있을 때만 — 비로그인 정원에만 둔다", async () => {
     loggedOut();
     const { unmount } = render(wrap(<GardenScreen month="2026-09" today="2026-09-29" />));
     await screen.findByRole("link", { name: "시작하기" });
@@ -490,6 +490,48 @@ describe("나의 한 줄 (SCR-PWA-035)", () => {
     expect(notesAPI.list).toHaveBeenCalledWith("daily", "2026-09-28");
     const times = screen.getAllByRole("listitem").map((item) => item.querySelector("time")?.getAttribute("datetime"));
     expect(times).toEqual(["2026-09-28", "2026-09-20", "2026-09-27"]);
+  });
+
+  it("줄마다 확인 한 번 뒤 계정에서 지우고 목록에서 뺀다", async () => {
+    loggedIn();
+    let daily = [note("daily", "2026-09-28", "새 한 줄"), note("daily", "2026-09-27", "남는 한 줄")];
+    vi.mocked(notesAPI.list).mockImplementation(async (kind) =>
+      kind === "daily" ? { items: daily, next_before: null } : { items: [], next_before: null },
+    );
+    vi.mocked(notesAPI.remove).mockImplementation(async (id) => {
+      daily = daily.filter((item) => item.id !== id);
+    });
+    render(wrap(<NotesRecordsScreen />));
+
+    fireEvent.click(await screen.findByRole("button", { name: "9월 28일 월요일 한 줄 지우기" }));
+    const dialog = await screen.findByRole("dialog", { name: "이 한 줄을 지울까요?" });
+    expect(notesAPI.remove).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "지우기" }));
+
+    await waitFor(() => expect(screen.queryByText("새 한 줄")).toBeNull());
+    expect(notesAPI.remove).toHaveBeenCalledWith("daily-2026-09-28");
+    expect(screen.getByText("남는 한 줄")).toBeInTheDocument();
+  });
+
+  it("지우기가 실패하면 그 줄을 되돌리고 알린다, 그만두기는 아무것도 지우지 않는다", async () => {
+    loggedIn();
+    vi.mocked(notesAPI.list).mockImplementation(async (kind) =>
+      kind === "pray"
+        ? { items: [note("pray", "2026-09-27", "먼저 듣기")], next_before: null }
+        : { items: [], next_before: null },
+    );
+    vi.mocked(notesAPI.remove).mockRejectedValue(new Error("down"));
+    render(wrap(<NotesRecordsScreen />));
+
+    const button = await screen.findByRole("button", { name: "9월 27일 일요일 한 줄 지우기" });
+    fireEvent.click(button);
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "그만두기" }));
+    expect(notesAPI.remove).not.toHaveBeenCalled();
+
+    fireEvent.click(button);
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "지우기" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("지우지 못했어요");
+    expect(screen.getByText("먼저 듣기")).toBeInTheDocument();
   });
 
   it("비로그인은 시작하기로 보내고 서버 한 줄을 읽지 않는다", async () => {

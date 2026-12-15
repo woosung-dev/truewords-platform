@@ -162,7 +162,7 @@ export function GardenScreen({ month, today }: GardenScreenProps) {
             </p>
           </div>
         </div>
-        <DeviceRecordsEntry isGuest />
+        <DeviceRecordsEntry />
         <PersonalUnsetNote />
         <GardenNotice />
       </section>
@@ -229,8 +229,6 @@ export function GardenScreen({ month, today }: GardenScreenProps) {
       )}
 
       <CollectionsSection />
-
-      <DeviceRecordsEntry />
 
       <PersonalUnsetNote />
 

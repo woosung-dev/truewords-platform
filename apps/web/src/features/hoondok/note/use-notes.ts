@@ -1,11 +1,11 @@
 "use client";
 
 // 한 줄 읽기 (API-HD-114·116). 로그인한 사람만 부르고(키에 사용자 id), 들어올 때·연결이 돌아올 때 남은 글을 계정으로 보낸다(note-sync.ts).
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { dailyNoteKey, NOTES_KEY, notesListKey } from "../query-keys";
-import { flushNotes } from "./note-sync";
-import { type Note, type NoteKind, notesAPI } from "./notes-api";
+import { dropDailyOutbox, flushNotes } from "./note-sync";
+import { type Note, type NoteKind, type NoteList, notesAPI } from "./notes-api";
 
 /** 다음 날짜(YYYY-MM-DD) — 그날 한 줄만 읽으려고 before 로 쓴다 */
 export function nextDate(date: string): string {
@@ -52,6 +52,36 @@ export function useNotesList(userId: string | null, kind: NoteKind) {
     getNextPageParam: (last) => last.next_before ?? undefined,
     enabled: Boolean(userId),
     retry: 1,
+  });
+}
+
+/** 한 줄 지우기(API-HD-117). 목록에서 먼저 빼고, 실패하면 되돌린다 */
+export function useRemoveNote(userId: string, kind: NoteKind) {
+  const queryClient = useQueryClient();
+  const listKey = notesListKey(userId, kind);
+  return useMutation({
+    mutationFn: (note: Note) => notesAPI.remove(note.id),
+    onMutate: async (note: Note) => {
+      await queryClient.cancelQueries({ queryKey: listKey });
+      const previous = queryClient.getQueryData<InfiniteData<NoteList>>(listKey);
+      if (previous) {
+        queryClient.setQueryData<InfiniteData<NoteList>>(listKey, {
+          ...previous,
+          pages: previous.pages.map((page) => ({ ...page, items: page.items.filter((item) => item.id !== note.id) })),
+        });
+      }
+      return { previous };
+    },
+    onError: (_error, _note, context) => {
+      if (context?.previous) queryClient.setQueryData(listKey, context.previous);
+    },
+    onSuccess: (_data, note) => {
+      if (kind === "daily") {
+        dropDailyOutbox(userId, note.note_date);
+        queryClient.setQueryData(dailyNoteKey(userId, note.note_date), "");
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: NOTES_KEY }),
   });
 }
 

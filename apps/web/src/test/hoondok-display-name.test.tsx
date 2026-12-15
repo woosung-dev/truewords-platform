@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn(), updateProfile: vi.fn() } }));
 // 카드 기능 플래그와 무관하게 가입 직후 이동 규칙만 본다
 vi.mock("@/features/hoondok/personal/start", () => ({
-  afterSignupHref: (next: string) => (next === "/" ? "/start" : next),
+  afterSignupHref: (next: string, hasAnswers = false) => (next === "/" && !hasAnswers ? "/start" : next),
 }));
 
 import OnboardingNamePage from "@/app/(hoondok)/onboarding/name/page";
@@ -60,6 +60,15 @@ describe("가입 직후 이름 확인 (/onboarding/name)", () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/start"));
     expect(identityAPI.updateProfile).toHaveBeenCalledWith("효진");
     expect(client.getQueryData(CURRENT_USER_KEY)).toEqual(updated);
+  });
+
+  it("둘러보며 맞춤 답을 이미 했으면 질문(/start)을 건너뛴다", async () => {
+    localStorage.setItem("hoondok:device-owner", USER.id);
+    localStorage.setItem("hoondok:personal:answers", JSON.stringify({ interests: ["family"], moods: [] }));
+    await renderNamePage({});
+    fireEvent.click(await screen.findByRole("button", { name: "이 이름으로 시작" }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
+    localStorage.clear();
   });
 
   it("이름을 그대로 두면 API 없이 returnTo 로 간다(외부 주소는 홈 규칙)", async () => {

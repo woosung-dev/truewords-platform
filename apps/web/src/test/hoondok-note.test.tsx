@@ -176,6 +176,20 @@ describe("TodayNote (로그인 — 계정 저장)", () => {
 });
 
 describe("note-sync — 로그인하면 계정으로 넘기기", () => {
+  beforeEach(() => {
+    localStorage.setItem("hoondok:device-owner", USER.id);
+  });
+
+  it("기기 주인이 이 계정이 아니면(로그인 정리 전·다른 계정) 탭 임시본·예전 값을 올리지 않는다", async () => {
+    localStorage.setItem("hoondok:device-owner", "someone-else");
+    sessionStorage.setItem(GUEST_KEY, "둘러보며 적은 한 줄");
+    writeNote("2026-09-20", "앞사람 한 줄");
+
+    expect(await flushNotes(USER.id)).toBe(0);
+    expect(api.saveDaily).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(GUEST_KEY)).toBe("둘러보며 적은 한 줄");
+  });
+
   it("예전 기기 한 줄은 서버 값을 덮지 않게 올리고, 성공한 날짜 키만 지운다", async () => {
     writeNote("2026-09-20", "올라갈 한 줄");
     writeNote("2026-09-21", "거절될 한 줄");

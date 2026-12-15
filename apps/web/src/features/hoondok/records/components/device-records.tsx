@@ -1,9 +1,10 @@
 "use client";
 
-// 이 기기에 남은 기록 (C1 결정 9). 계정 저장 전에 이 브라우저 localStorage 에 남은 오늘의 한 줄(note/storage)을 보여 준다
-// — 이 화면과 입구는 서버를 부르지 않는다. 로그인하면 note-sync 가 이 값을 계정으로 한 번 올리고 성공한 날짜만 지운다.
-// 다만 기기 주인 표시와 다른 계정으로 로그인하거나 로그아웃에서 '기기 기록 지우기'를 고르면 올리기 전에 지워질 수 있다
-// (identity `use-logout`·`device-owner`). 그래서 한 줄을 글로 한 번에 복사할 길도 둔다.
+// 이 기기에 남은 기록 (C1 결정 9). 예전 판이 이 브라우저 localStorage 에 남긴 오늘의 한 줄(note/storage)만 보여 준다
+// — 이 화면과 입구는 서버를 부르지 않는다. 새로 가입하거나 이 기기 주인 계정으로 로그인하면 note-sync 가 계정으로 한 번
+// 올리고 성공한 날짜만 지운다. 그 밖의 계정으로 로그인하거나 로그아웃에서 '기기 기록 지우기'를 고르면 올리지 않고 지운다
+// (identity `use-logout`·`device-owner`). 그래서 한 줄을 글로 한 번에 복사할 길도 둔다. 로그인하면 올라가거나 지워져
+// 남을 것이 없으므로 입구는 비로그인 정원에만 둔다.
 import { ChevronRight, Copy, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
@@ -26,24 +27,22 @@ export function notesAsText(notes: readonly DeviceNote[]): string {
   return notes.map((note) => `${cardLongDate(note.date)}\n${note.text}`).join("\n\n");
 }
 
-/** 정원의 입구. 기기에 남은 기록이 없으면 그리지 않는다. 비로그인 정원에서는 섹션 머리와 함께 둔다. */
-export function DeviceRecordsEntry({ isGuest = false }: { isGuest?: boolean }) {
+/** 비로그인 정원의 입구. 기기에 남은 기록이 없으면 그리지 않는다. */
+export function DeviceRecordsEntry() {
   const { notes } = useDeviceRecords();
   if (notes.length === 0) return null;
   const summary = `오늘의 한 줄 ${notes.length}개`;
   return (
     <div className="sect">
-      {isGuest && (
-        <div className="sect__head">
-          <h2 className="sect__title">이 기기에 있는 기록</h2>
-          <span className="sect__meta">로그인 없이도 보여요</span>
-        </div>
-      )}
+      <div className="sect__head">
+        <h2 className="sect__title">이 기기에 있는 기록</h2>
+        <span className="sect__meta">로그인 없이도 보여요</span>
+      </div>
       <Link className="rc-local" href={DEVICE_RECORDS_PATH}>
         <Smartphone size={22} aria-hidden="true" />
         <span className="rc-local__bd">
-          <b>{isGuest ? summary : "이 기기에 남은 기록"}</b>
-          <span>{isGuest ? "로그인하면 계정으로 옮겨요" : summary}</span>
+          <b>{summary}</b>
+          <span>새로 가입하면 계정에 남아요</span>
         </span>
         <ChevronRight size={18} aria-hidden="true" />
       </Link>
@@ -77,10 +76,10 @@ export function DeviceRecordsScreen() {
       <div className="rc-info">
         <Smartphone size={24} aria-hidden="true" />
         <div>
-          <b>이 브라우저에 남은 기록이에요</b>
+          <b>로그인 전에 이 브라우저에 남은 기록이에요</b>
           <p>
-            로그인하면 내 계정으로 옮겨요. 그 전에 폰을 바꾸거나 인터넷 사용 기록을 지우면 함께 지워져요. 이 기기에 다른
-            계정 기록이 있으면 로그인할 때 지워질 수 있어요.
+            새로 가입하거나 이 브라우저에서 쓰던 계정으로 로그인하면 계정에 남아요. 다른 계정으로 로그인하면 섞이지 않게
+            지워져요. 폰을 바꾸거나 인터넷 사용 기록을 지워도 함께 지워져요.
           </p>
         </div>
       </div>

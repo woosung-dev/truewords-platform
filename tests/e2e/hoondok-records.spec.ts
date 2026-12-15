@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, signInWithGoogleApi, test } from "./hoondok-test";
 
-// C1 나의 기록 · 이 기기에만 있는 기록. 시드(apps/api/scripts/seed_hoondok_journey.py)의 합성 권
+// C1 나의 기록 · 이 기기의 기록. 시드(apps/api/scripts/seed_hoondok_journey.py)의 합성 권
 // `말씀선집 355권`(청크 25개, 목차: 1장 0~19 · 제2편 20~24)에 구절 형광펜(API-HD-053)을 남기고
 // 정원 → 나의 기록 → 원문을 오간다.
 const volume = "말씀선집 355권";
@@ -168,9 +168,7 @@ test("기록 0개 · 비로그인 · 시트 색 이름 · 390/1280 넘침 0", as
   }
 });
 
-test("이 기기에만 있는 기록: 날짜 최신순 · 한 번에 복사 · 서버 요청 0 (AI 답은 계정 보관이라 없다)", async ({
-  page,
-}) => {
+test("이 기기의 기록: 날짜 최신순 · 한 번에 복사 · 서버 요청 0 (AI 답은 계정 보관이라 없다)", async ({ page }) => {
   // 클립보드는 권한 없이 확인하도록 writeText 를 기록만 하는 가짜로 바꾼다
   await page.addInitScript(() => {
     const copied: string[] = [];

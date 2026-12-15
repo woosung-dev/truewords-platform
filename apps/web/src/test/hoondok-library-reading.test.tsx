@@ -1245,6 +1245,7 @@ describe("이어 읽기", () => {
   });
   it("서버가 비어 있고 기기에만 기록이 있으면 한 번 올린다", async () => {
     loggedIn();
+    localStorage.setItem("hoondok:device-owner", USER.id);
     writeLastReading({ volume: VOLUME, chunkIndex: 20 });
     show(LibraryPage());
     await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 20));

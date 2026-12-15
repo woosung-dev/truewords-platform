@@ -1,9 +1,10 @@
 // 읽음 표시·이어 읽기를 계정으로 보내는 순서 (API-HD-118·119·025). 로그인하면 원본은 계정이다.
 // - 읽음 표시: 구간 끝을 지날 때마다 보내지 않고 outbox(localStorage, 사용자별 키)에 모았다가 잠시 뒤 한 번에 보낸다.
 //   페이지를 떠날 때(pagehide·숨김·화면 나가기)와 연결이 돌아올 때도 보낸다. 실패해도 읽기는 막지 않고 outbox 에 남겨 다음에 다시 보낸다.
-// - 비로그인 기기 값(hoondok:read:ranges·hoondok:read:last)은 로그인 뒤 한 번 올리고 지운다.
+// - 비로그인 기기 값(hoondok:read:ranges·hoondok:read:last)은 로그인 뒤 한 번 올리고 지운다. 이 계정이 기기 주인일 때만 올린다.
 //   읽음 표시는 합집합(서버가 합친다), 이어 읽기는 계정 기록보다 기기 값이 더 최근일 때만 올린다.
 // 모든 보내기는 한 줄로 세운다(serial). 범위·권 이름은 로그·오류 수집에 싣지 않는다.
+import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage } from "@/lib/safe-storage";
 import { isRetryable } from "../meditate/use-meditate-record";
 import { libraryAPI } from "./api";
@@ -168,6 +169,8 @@ export function flushReading(userId: string): Promise<number> {
   return serial(async () => {
     // outbox 결과는 READ_RANGES_SAVED_EVENT 로 화면 캐시에 바로 들어가 다시 읽을 필요가 없다
     await sendOutboxNow(userId, false);
+    // 주인이 아직 이 계정이 아니면(로그인 정리 전·다른 계정 기기) 기기 값은 건드리지 않는다
+    if (readDeviceOwner() !== userId) return 0;
     return (await uploadDeviceRanges()) + (await uploadDeviceLast());
   }).catch(() => 0);
 }

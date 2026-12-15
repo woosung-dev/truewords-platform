@@ -87,6 +87,18 @@ describe("읽음 표시 — 로그인/비로그인 갈래", () => {
 });
 
 describe("로그인 뒤 1회 올리기", () => {
+  beforeEach(() => {
+    localStorage.setItem("hoondok:device-owner", USER);
+  });
+
+  it("기기 주인이 이 계정이 아니면(로그인 정리 전·다른 계정) 기기 값을 올리지 않는다", async () => {
+    localStorage.setItem("hoondok:device-owner", "someone-else");
+    markRead("말씀 1권", 0, 19);
+    expect(await flushReading(USER)).toBe(0);
+    expect(libraryAPI.addReadRanges).not.toHaveBeenCalled();
+    expect(localStorage.getItem(RANGES_KEY)).not.toBeNull();
+  });
+
   it("기기 읽음 표시를 한 번 올리고 기기 키를 지운다", async () => {
     markRead("말씀 1권", 0, 19);
     expect(await flushReading(USER)).toBe(1);
