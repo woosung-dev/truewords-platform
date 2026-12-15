@@ -1,15 +1,14 @@
 // 마친 정성 목록·상세·정원 줄이 함께 쓰는 순수 함수 (API-HD-098·099). 수는 목록 머리의 "N개"와 정원의 "마친 정성 N개"만 쓴다 —
 // 합계·연속·완료율은 만들지 않는다.
+import { isUuid } from "@/lib/uuid";
 import type { JeongseongClosingItem } from "../jeongseong-api";
 import { formatMonthDay } from "./format";
 
 export const CLOSINGS_PATH = "/garden/jeongseong";
 
-const PERIOD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** 주소의 기간 id 가 UUID 모양인지 — 아니면 요청하지 않고 "없는 정성"을 보인다. */
 export function isPeriodId(value: string): boolean {
-  return PERIOD_ID.test(value);
+  return isUuid(value);
 }
 
 export function closingDetailHref(periodId: string): string {

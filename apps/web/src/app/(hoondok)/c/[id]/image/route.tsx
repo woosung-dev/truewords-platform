@@ -12,10 +12,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!isHoondokEnabled() || !isHoondokCardsEnabled()) return new Response("Not Found", { status: 404 });
   const query = parseImageQuery(new URL(request.url).searchParams);
   const { id } = await params;
+  // 자산 읽기를 카드 조회와 함께 시작한다. 카드 때문에 먼저 끝나는 경로(404·502)에서 거부가 처리되지 않은 채 남지 않게 catch 를 단다
+  const assets = loadImageAssets();
+  assets.catch(() => undefined);
   const card = await loadCard(id).catch(() => undefined);
   if (card === null) return new Response("Not Found", { status: 404 });
   if (card === undefined) return new Response("Upstream Error", { status: 502 });
-  const { font, images } = await loadImageAssets();
+  const { font, images } = await assets;
   return new ImageResponse(cardImageElement(card, query, images), {
     ...IMAGE_SIZE[query.format],
     fonts: IMAGE_FONTS(font),

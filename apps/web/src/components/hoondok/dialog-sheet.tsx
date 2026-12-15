@@ -4,7 +4,8 @@
 // 열리면 제목으로 포커스를 옮기며 닫히면 연 곳으로 돌려준다. 닫기 버튼은 각 시트가 자기 문구로 둔다.
 import { type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
 
-function openDialog(dialog: HTMLDialogElement): void {
+/** dialog 를 모달로 연다. showModal 이 없는 브라우저는 open 속성만 붙인다. 이미 열려 있으면 그대로 둔다. */
+export function openDialog(dialog: HTMLDialogElement): void {
   if (dialog.open) return;
   if (typeof dialog.showModal === "function") dialog.showModal();
   else dialog.setAttribute("open", "");

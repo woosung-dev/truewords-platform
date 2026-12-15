@@ -1,7 +1,7 @@
 import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safe-storage";
+import { isRetryable } from "../api-errors";
 import { GUEST_PREFIX } from "../meditate/guest-draft";
-import { isRetryable } from "../meditate/use-meditate-record";
 import { libraryAPI } from "./api";
 
 // SCR-PWA-008 최근 검색. 로그인하면 계정에 둔다(API-HD-122~125, use-recent-searches.ts) — 기기에는 남기지 않는다(공용 컴퓨터).

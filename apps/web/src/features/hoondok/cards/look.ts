@@ -1,5 +1,6 @@
 // 사진 카드 모양 (SCR-PWA-024 사진 카드로 건네기, 이번 달 모은 말씀). 화면(DOM)과 이미지 라우트(Satori)가 함께 쓰는 순수 모듈이다.
 // 이미지 주소의 쿼리는 여기 허용 목록으로만 읽는다 — 목록 밖 값은 기본값으로 바꾸고 그대로 쓰지 않는다.
+import { isUuid } from "@/lib/uuid";
 import type { CardPublic } from "./api";
 import { bookName } from "./components/book";
 
@@ -120,14 +121,12 @@ export const COLLAGE_THEMES = ["paper", "night"] as const;
 export type CollageTheme = (typeof COLLAGE_THEMES)[number];
 export type CollageQuery = { ids: string[]; theme: CollageTheme; format: PhotoFormat };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** /c/collage/image 쿼리. ids 는 쉼표로 잇고 UUID 꼴만, 겹치면 하나로, 앞에서 4장까지만 받는다 */
 export function parseCollageQuery(params: URLSearchParams): CollageQuery {
   const ids: string[] = [];
   for (const raw of (params.get("ids") ?? "").split(",")) {
     const id = raw.trim().toLowerCase();
-    if (UUID.test(id) && !ids.includes(id)) ids.push(id);
+    if (isUuid(id) && !ids.includes(id)) ids.push(id);
     if (ids.length === COLLAGE_MAX) break;
   }
   return {

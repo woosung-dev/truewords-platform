@@ -8,8 +8,8 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import type { SkySlot } from "@/features/hoondok/sky";
+import { useIsClient } from "@/lib/use-is-client";
 import type { CardPublic } from "../../cards/api";
 import {
   type BoardTheme,
@@ -29,16 +29,6 @@ export const MOOD_SHEET_HREF = "/?sheet=mood";
 export const START_SHEET_HREF = "/?sheet=jeongseong";
 export const OVERVIEW_HREF = "/jeongseong";
 export const CLOSE_HREF = "/jeongseong/close";
-
-const noopSubscribe = () => () => {};
-/** 답은 브라우저 저장소(계정 캐시·기기 값)에서 읽어 서버 렌더에서는 모른다 — hydration 뒤에만 그린다 */
-function useIsClient(): boolean {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
-}
 
 /** ‘이름’ 조각만 굵게. 문장 전체는 그대로 읽힌다 */
 function ReasonText({ text }: { text: string }) {
