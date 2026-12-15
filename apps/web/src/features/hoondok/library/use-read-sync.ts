@@ -46,6 +46,8 @@ export function useReadRanges(volume: string, userId: string | null): readonly R
     queryKey: readRangesKey(userId, volume),
     queryFn: () => libraryAPI.readRanges(volume),
     enabled: Boolean(userId && volume),
+    // 다른 화면에서 보낸 뒤(저장 이벤트를 받을 화면이 없을 때) 돌아오면 다시 읽는다 — 30초 기본값이면 방금 읽은 칸이 안 읽음으로 보인다
+    staleTime: 0,
     retry: 1,
   });
   // 보낸 뒤 서버가 합친 값으로 캐시를 고친다 — outbox 가 비워져도 표시가 되돌아가지 않게
