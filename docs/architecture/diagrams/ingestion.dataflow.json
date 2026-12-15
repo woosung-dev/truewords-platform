@@ -70,7 +70,7 @@
       "stage": 0,
       "row": 0,
       "width": 136,
-      "tag": "파일 ≤ 50MB"
+      "tag": "파일 ≤ 100MB"
     },
     {
       "id": "upload_api",
@@ -293,7 +293,7 @@
       "dot": "cyan",
       "title": "비동기 실행 경계",
       "items": [
-        "API 50MB 제한 · 임시 파일과 정책 enqueue 뒤 202 즉시 반환",
+        "API 100MB 제한 · 임시 파일과 정책 enqueue 뒤 202 즉시 반환",
         "Queue(100) 단일 ingest-worker가 순차 처리하고 종료 뒤 임시 파일 삭제"
       ]
     },

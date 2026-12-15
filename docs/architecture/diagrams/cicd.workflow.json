@@ -1,0 +1,317 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "CI — PR 검사에서 Release 시작까지",
+    "output": "docs/architecture/diagrams/cicd.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "pr-gate",
+        "label": "PR 검사",
+        "focus": [
+          "pr",
+          "changes",
+          "app_tests",
+          "cross_tests",
+          "repository",
+          "required"
+        ],
+        "note": "PR 은 paths-filter 로 바뀐 영역의 검사만 돌린다. Repository checks 는 항상 돈다. CI Required 가 실패·취소·예상 밖 skip 을 모두 거부한다."
+      },
+      {
+        "id": "merge-release",
+        "label": "머지 → Release",
+        "focus": [
+          "required",
+          "merge",
+          "main_ci",
+          "release"
+        ],
+        "note": "main-protection ruleset 은 CI Required 하나를 필수로 본다. 머지 뒤 main push CI 가 필터 없이 전부 다시 돌고, 성공해야 release.yml 이 workflow_run 으로 시작한다."
+      },
+      {
+        "id": "block",
+        "label": "차단",
+        "focus": [
+          "required",
+          "blocked"
+        ],
+        "note": "tooling/checks/ci-status.mjs 가 needs 결과를 읽어 failure·cancelled 와 의도하지 않은 skip 을 실패로 만든다."
+      }
+    ],
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "GitHub 이벤트 · 규칙"
+        },
+        "backend": {
+          "label": "CI job"
+        },
+        "security": {
+          "label": "게이트 · 차단"
+        }
+      }
+    },
+    "viewBox": [
+      1140,
+      660
+    ]
+  },
+  "lanes": [
+    {
+      "id": "github",
+      "label": "GitHub (PR · ruleset)"
+    },
+    {
+      "id": "gate",
+      "label": "ci.yml 조율"
+    },
+    {
+      "id": "apps",
+      "label": "앱별 검사"
+    },
+    {
+      "id": "cross",
+      "label": "앱 사이 검증"
+    }
+  ],
+  "phases": [
+    {
+      "id": "detect",
+      "label": "변경 감지",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "checks",
+      "label": "병렬 검사",
+      "fromCol": 2,
+      "toCol": 2,
+      "variant": "emphasis"
+    },
+    {
+      "id": "gate",
+      "label": "게이트",
+      "fromCol": 3,
+      "toCol": 3,
+      "variant": "security"
+    },
+    {
+      "id": "release",
+      "label": "main → Release",
+      "fromCol": 4,
+      "toCol": 5
+    }
+  ],
+  "mainPath": [
+    "pr",
+    "changes",
+    "app_tests",
+    "required",
+    "merge",
+    "main_ci",
+    "release"
+  ],
+  "semanticChecks": {
+    "allowedRoots": [
+      "pr",
+      "repository"
+    ],
+    "allowedTerminals": [
+      "release",
+      "blocked"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "pr",
+      "lane": "github",
+      "col": 0,
+      "type": "external",
+      "label": "PR → main · dev/**",
+      "sublabel": "새 push 는 이전 실행 취소",
+      "width": 160
+    },
+    {
+      "id": "changes",
+      "lane": "gate",
+      "col": 1,
+      "type": "backend",
+      "label": "Detect changes",
+      "sublabel": "dorny/paths-filter",
+      "tag": "*.md · .env.example 제외",
+      "width": 160
+    },
+    {
+      "id": "app_tests",
+      "lane": "apps",
+      "col": 2,
+      "type": "backend",
+      "label": "Backend · Web · Admin",
+      "sublabel": "ruff · pyright · pytest · tsc",
+      "tag": "ci-api · ci-web ×2",
+      "width": 180
+    },
+    {
+      "id": "cross_tests",
+      "lane": "cross",
+      "col": 2,
+      "type": "backend",
+      "label": "Contracts · E2E",
+      "sublabel": "openapi 차이 · 격리 compose",
+      "tag": "ci-contracts · ci-e2e",
+      "width": 180
+    },
+    {
+      "id": "repository",
+      "lane": "gate",
+      "col": 2,
+      "type": "backend",
+      "label": "Repository checks",
+      "sublabel": "biome · 문서 링크 · 경계",
+      "tag": "항상 실행",
+      "width": 170
+    },
+    {
+      "id": "required",
+      "lane": "gate",
+      "col": 3,
+      "type": "security",
+      "label": "CI Required",
+      "sublabel": "ci-status.mjs",
+      "tag": "실패 · 취소 · skip 거부",
+      "width": 160
+    },
+    {
+      "id": "blocked",
+      "lane": "github",
+      "col": 3,
+      "type": "security",
+      "label": "머지 차단",
+      "sublabel": "ruleset 필수 검사",
+      "width": 150
+    },
+    {
+      "id": "merge",
+      "lane": "github",
+      "col": 4,
+      "type": "external",
+      "label": "머지 → main",
+      "sublabel": "main-protection ruleset",
+      "width": 160
+    },
+    {
+      "id": "main_ci",
+      "lane": "gate",
+      "col": 4,
+      "type": "backend",
+      "label": "main push CI",
+      "sublabel": "필터 없이 전체 · 취소 안 함",
+      "width": 170
+    },
+    {
+      "id": "release",
+      "lane": "github",
+      "col": 5,
+      "type": "external",
+      "label": "release.yml",
+      "sublabel": "workflow_run · deploy.html",
+      "width": 160
+    }
+  ],
+  "edges": [
+    {
+      "id": "pr-changes",
+      "from": "pr",
+      "to": "changes",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "to-apps",
+      "from": "changes",
+      "to": "app_tests",
+      "label": "api · web · admin",
+      "role": "main",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "to-cross",
+      "from": "changes",
+      "to": "cross_tests",
+      "label": "contracts · 앱 변경",
+      "role": "branch",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "apps-req",
+      "from": "app_tests",
+      "to": "required",
+      "role": "main"
+    },
+    {
+      "id": "cross-req",
+      "from": "cross_tests",
+      "to": "required",
+      "role": "branch"
+    },
+    {
+      "id": "repo-req",
+      "from": "repository",
+      "to": "required",
+      "role": "branch"
+    },
+    {
+      "id": "req-fail",
+      "from": "required",
+      "to": "blocked",
+      "label": "red",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "req-merge",
+      "from": "required",
+      "to": "merge",
+      "label": "green",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "merge-main",
+      "from": "merge",
+      "to": "main_ci",
+      "label": "push main",
+      "role": "main"
+    },
+    {
+      "id": "main-release",
+      "from": "main_ci",
+      "to": "release",
+      "label": "success",
+      "role": "main",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "변경 감지",
+      "items": [
+        "PR 만 paths-filter 를 쓴다. main push · 수동 실행은 모든 job 을 돌린다",
+        "apps/api 변경은 web · admin · E2E 검사도 깨운다 (생성 SDK 를 함께 쓰기 때문)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "점검에서 본 빈칸",
+      "items": [
+        "alembic check(모델 ↔ migration 차이) 가 어느 job 에도 없다 — 지금 5건이 쌓여 있다",
+        "E2E 는 upgrade head 만 돈다. downgrade 는 검증하지 않는다"
+      ]
+    }
+  ]
+}

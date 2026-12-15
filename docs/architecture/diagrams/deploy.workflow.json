@@ -2,376 +2,314 @@
   "schema_version": 2,
   "diagram_type": "workflow",
   "meta": {
-    "title": "운영 배포 워크플로 (make deploy-*)",
+    "title": "운영 배포 — release.yml 에서 VM 반영까지",
     "output": "docs/architecture/diagrams/deploy.html",
     "quality_profile": "showcase",
+    "viewBox": [
+      1200,
+      660
+    ],
     "views": [
       {
-        "id": "happy-path",
-        "label": "정상 배포",
+        "id": "auto",
+        "label": "자동 배포",
         "focus": [
-          "pr_merge",
-          "ci_main",
-          "make_deploy",
-          "guard",
-          "ops_check",
+          "ci_ok",
+          "meta",
           "build",
-          "load",
-          "compose_up",
-          "finish"
+          "prod_gate",
+          "vm_deploy",
+          "smoke"
         ],
-        "note": "main 에 머지된 커밋만 Mac 에서 arm64 이미지로 빌드해 tgz 로 rsync 한 뒤 VM 에서 load 하고, .env 태그 한 줄로 compose 가 컨테이너를 교체한다."
+        "note": "main CI 가 성공하면 release.yml 이 바뀐 서비스만 arm64 로 빌드해 GHCR 에 올린다. production 승인 뒤 ssh deploy-target 이 VM 의 deploy.sh 를 부른다."
       },
       {
-        "id": "guard",
-        "label": "가드 · 중단",
+        "id": "migrate",
+        "label": "migration",
         "focus": [
-          "ci_main",
-          "guard",
-          "guard_fail",
-          "ops_check"
+          "vm_deploy",
+          "migrate",
+          "smoke"
         ],
-        "note": "deploy-guard 는 HEAD ∈ origin/main · 클린 트리 · 운영 태그가 HEAD 의 조상(후퇴 배포 차단) 세 가지를 요구한다. ops-check 는 예약 작업 상태를 보여주지만 배포를 막지 않는다."
+        "note": "alembic heads 가 다르면 deploy.sh 가 종료 3 으로 멈춘다. production-migrate 승인 뒤 backup-db.sh → upgrade head 를 돈다. 이 경로는 자동 rollback 이 없다."
       },
       {
-        "id": "rollback",
-        "label": "롤백",
+        "id": "recover",
+        "label": "복구 · 비상",
         "focus": [
-          "compose_up",
-          "unhealthy",
+          "smoke",
           "rollback",
-          "finish"
+          "alert",
+          "breakglass",
+          "vm_deploy"
         ],
-        "note": "--wait 가 healthcheck 를 못 넘기면 rollback-<svc> TAG=<이전 sha> 로 같은 compose up 을 이전 이미지로 다시 돈다. prune-images 는 최신 3개와 보존 목록을 남긴다."
+        "note": "smoke 실패면 ssh deploy-target rollback. 실패 결과는 alert job 이 issue 로 남긴다. Makefile deploy-* 는 Actions 가 막혔을 때만 쓰는 비상 경로다."
       }
     ],
     "legend": {
       "entries": {
+        "external": {
+          "label": "GitHub 이벤트 · 저장소"
+        },
         "backend": {
-          "label": "make 단계 (Mac)"
+          "label": "Actions job · VM 스크립트"
         },
         "security": {
-          "label": "가드 · 중단 · 롤백"
+          "label": "승인 게이트"
         },
-        "cloud": {
-          "label": "VM 작업 (ssh)"
-        },
-        "external": {
-          "label": "GitHub"
+        "database": {
+          "label": "DB 변경"
         }
       }
     }
   },
   "lanes": [
     {
-      "id": "github",
-      "label": "GitHub · main"
+      "id": "gha",
+      "label": "GitHub Actions (release.yml)"
     },
     {
-      "id": "mac",
-      "label": "개발자 Mac (make)"
+      "id": "approve",
+      "label": "environment 승인"
     },
     {
       "id": "vm",
-      "label": "Oracle VM (ssh · docker)"
+      "label": "Oracle VM (deploy.sh)"
     },
     {
-      "id": "recovery",
-      "label": "중단 · 롤백",
+      "id": "recover",
+      "label": "복구 · 알림",
       "variant": "exception"
     }
   ],
   "phases": [
     {
-      "id": "verified-main",
-      "label": "검증된 main",
+      "id": "gate",
+      "label": "CI 게이트",
       "fromCol": 0,
       "toCol": 1
     },
     {
-      "id": "guard",
-      "label": "가드",
+      "id": "build",
+      "label": "빌드",
       "fromCol": 2,
       "toCol": 2,
-      "variant": "security"
-    },
-    {
-      "id": "build-transfer",
-      "label": "빌드 · 전송",
-      "fromCol": 3,
-      "toCol": 4,
       "variant": "emphasis"
     },
     {
-      "id": "switch-record",
-      "label": "교체 · 기록",
-      "fromCol": 5,
+      "id": "approve",
+      "label": "승인",
+      "fromCol": 3,
+      "toCol": 3,
+      "variant": "security"
+    },
+    {
+      "id": "apply",
+      "label": "VM 반영 · 검증",
+      "fromCol": 4,
       "toCol": 5
     }
   ],
-  "groups": [
-    {
-      "id": "rollback_path",
-      "label": "rollback-<svc> 경로",
-      "lane": "recovery",
-      "fromCol": 4,
-      "toCol": 5,
-      "variant": "security"
-    }
-  ],
   "mainPath": [
-    "pr_merge",
-    "ci_main",
-    "make_deploy",
-    "guard",
-    "ops_check",
+    "ci_ok",
+    "meta",
     "build",
-    "load",
-    "compose_up",
-    "finish"
+    "prod_gate",
+    "vm_deploy",
+    "smoke"
   ],
   "semanticChecks": {
     "allowedRoots": [
-      "pr_merge"
+      "ci_ok",
+      "breakglass"
     ],
     "allowedTerminals": [
-      "finish",
-      "guard_fail"
+      "smoke",
+      "alert"
     ]
   },
   "nodes": [
     {
-      "id": "pr_merge",
-      "lane": "github",
+      "id": "ci_ok",
+      "lane": "gha",
       "col": 0,
       "type": "external",
-      "label": "PR 머지 → main",
-      "sublabel": "sub-PR · 수동 검토",
-      "width": 150
-    },
-    {
-      "id": "ci_main",
-      "lane": "github",
-      "col": 1,
-      "type": "external",
-      "label": "main push CI",
-      "sublabel": "ci.yml 전체 검사 · green",
+      "label": "main CI 성공",
+      "sublabel": "workflow_run · 수동 dispatch",
       "width": 160
     },
     {
-      "id": "make_deploy",
-      "lane": "mac",
+      "id": "meta",
+      "lane": "gha",
       "col": 1,
       "type": "backend",
-      "label": "make deploy-<svc>",
-      "sublabel": "backend · web · admin",
-      "tag": "TAG = git short sha",
+      "label": "meta",
+      "sublabel": "ci-gate · deploy-services",
       "width": 160
-    },
-    {
-      "id": "guard",
-      "lane": "mac",
-      "col": 2,
-      "type": "security",
-      "label": "deploy-guard",
-      "sublabel": "origin/main · 클린 · 태그 조상",
-      "tag": "FORCE_DEPLOY=1 → forced",
-      "width": 170
     },
     {
       "id": "build",
-      "lane": "mac",
+      "lane": "gha",
+      "col": 2,
+      "type": "backend",
+      "label": "build ×3 (arm64)",
+      "sublabel": "backend · admin · web → GHCR",
+      "width": 180
+    },
+    {
+      "id": "prod_gate",
+      "lane": "approve",
       "col": 3,
-      "type": "backend",
-      "label": "docker buildx arm64",
-      "sublabel": "apps/<svc>/Dockerfile · build-arg",
-      "tag": "backend: alembic · uvicorn 스모크",
-      "width": 176
+      "type": "security",
+      "label": "production 승인",
+      "sublabel": "supersede 가 옛 대기 취소",
+      "width": 170
     },
     {
-      "id": "finish",
-      "lane": "mac",
+      "id": "vm_deploy",
+      "lane": "vm",
+      "col": 4,
+      "type": "backend",
+      "label": "deploy.sh deploy",
+      "sublabel": "pull · up --wait · heads 비교",
+      "width": 170
+    },
+    {
+      "id": "migrate",
+      "lane": "approve",
+      "col": 5,
+      "type": "database",
+      "label": "deploy-migrate",
+      "sublabel": "backup-db → upgrade head",
+      "width": 170
+    },
+    {
+      "id": "smoke",
+      "lane": "vm",
       "col": 5,
       "type": "backend",
-      "label": "deploy.log · prune-images",
-      "sublabel": "guarded|forced · 최신 3개 보존",
-      "width": 176,
-      "tag": "배포 후 health · SSE 스모크"
-    },
-    {
-      "id": "ops_check",
-      "lane": "vm",
-      "col": 2,
-      "type": "cloud",
-      "label": "ops-check.sh",
-      "sublabel": "7 불변식 · FAIL 도 계속",
-      "tag": "FAIL/WARN → ntfy",
+      "label": "smoke.sh 통과",
+      "sublabel": "운영 태그 = 이 sha",
       "width": 160
     },
     {
-      "id": "load",
+      "id": "breakglass",
       "lane": "vm",
-      "col": 4,
-      "type": "cloud",
-      "label": "docker load (VM)",
-      "sublabel": "truewords-<svc>:<sha>",
-      "width": 150,
-      "tag": "tmp/<svc>-<sha>.tgz → 삭제"
-    },
-    {
-      "id": "compose_up",
-      "lane": "vm",
-      "col": 5,
-      "type": "cloud",
-      "label": "compose up -d --wait",
-      "sublabel": ".env <SVC>_TAG · 프론트 --no-deps",
-      "tag": "healthcheck 통과까지 대기",
-      "width": 176
-    },
-    {
-      "id": "guard_fail",
-      "lane": "recovery",
       "col": 2,
-      "type": "security",
-      "label": "배포 중단 (exit 1)",
-      "sublabel": "main 미포함 · 더티 트리",
-      "width": 160
-    },
-    {
-      "id": "unhealthy",
-      "lane": "recovery",
-      "col": 4,
-      "type": "security",
-      "label": "--wait 실패",
-      "sublabel": "unhealthy · 재기동 반복",
-      "width": 150
+      "type": "external",
+      "label": "make deploy-* [비상]",
+      "sublabel": "로컬 arm64 빌드 → breakglass",
+      "width": 180
     },
     {
       "id": "rollback",
-      "lane": "recovery",
+      "lane": "recover",
       "col": 5,
-      "type": "security",
-      "label": "rollback-<svc> TAG=<sha>",
-      "sublabel": "이전 이미지 · deploy.log rollback",
-      "width": 176
+      "type": "backend",
+      "label": "rollback",
+      "sublabel": "직전 태그 · migration 배포는 거부",
+      "width": 180
+    },
+    {
+      "id": "alert",
+      "lane": "recover",
+      "col": 3,
+      "type": "external",
+      "label": "alert → issue",
+      "sublabel": "실패 단계 · 복구 결과 기록",
+      "width": 170
     }
   ],
   "edges": [
     {
-      "id": "push-main",
-      "from": "pr_merge",
-      "to": "ci_main",
-      "label": "push main",
-      "role": "main"
-    },
-    {
-      "id": "human-run",
-      "from": "ci_main",
-      "to": "make_deploy",
-      "label": "green 확인 후 사람이 실행",
+      "id": "ci-meta",
+      "from": "ci_ok",
+      "to": "meta",
       "role": "main",
       "variant": "emphasis"
     },
     {
-      "id": "to-guard",
-      "from": "make_deploy",
-      "to": "guard",
-      "role": "main",
-      "variant": "emphasis"
-    },
-    {
-      "id": "to-ops-check",
-      "from": "guard",
-      "to": "ops_check",
-      "label": "ssh",
-      "role": "main"
-    },
-    {
-      "id": "ops-continue",
-      "from": "ops_check",
+      "id": "meta-build",
+      "from": "meta",
       "to": "build",
-      "label": "경고만 · 계속",
+      "label": "deployable",
       "role": "main"
     },
     {
-      "id": "transfer",
+      "id": "build-gate",
       "from": "build",
-      "to": "load",
-      "label": "save → tgz → rsync --partial",
+      "to": "prod_gate",
+      "label": "이미지 준비",
+      "role": "main"
+    },
+    {
+      "id": "gate-vm",
+      "from": "prod_gate",
+      "to": "vm_deploy",
+      "label": "ssh deploy-target",
       "role": "main",
       "variant": "emphasis"
     },
     {
-      "id": "switch",
-      "from": "load",
-      "to": "compose_up",
-      "label": "sed .env → up",
+      "id": "vm-smoke",
+      "from": "vm_deploy",
+      "to": "smoke",
+      "label": "교체 완료",
       "role": "main",
       "variant": "emphasis"
     },
     {
-      "id": "healthy",
-      "from": "compose_up",
-      "to": "finish",
-      "label": "healthy",
-      "role": "return"
+      "id": "vm-migrate",
+      "from": "vm_deploy",
+      "to": "migrate",
+      "label": "종료 3",
+      "role": "branch"
     },
     {
-      "id": "guard-fail",
-      "from": "guard",
-      "to": "guard_fail",
-      "label": "가드 실패",
-      "role": "error",
-      "variant": "security"
+      "id": "migrate-smoke",
+      "from": "migrate",
+      "to": "smoke",
+      "label": "승인 뒤",
+      "role": "branch"
     },
     {
-      "id": "wait-fail",
-      "from": "compose_up",
-      "to": "unhealthy",
-      "label": "timeout · unhealthy",
-      "role": "error",
-      "variant": "security"
-    },
-    {
-      "id": "to-rollback",
-      "from": "unhealthy",
-      "to": "rollback",
-      "label": "TAG=<이전 sha> 명시",
+      "id": "break-vm",
+      "from": "breakglass",
+      "to": "vm_deploy",
+      "label": "비상",
       "role": "branch",
       "variant": "dashed"
     },
     {
-      "id": "rollback-up",
+      "id": "smoke-rollback",
+      "from": "smoke",
+      "to": "rollback",
+      "label": "smoke 실패",
+      "role": "error"
+    },
+    {
+      "id": "rollback-alert",
       "from": "rollback",
-      "to": "compose_up",
-      "label": "이전 태그로 up --wait",
-      "role": "return",
-      "variant": "dashed"
+      "to": "alert",
+      "label": "결과",
+      "role": "return"
     }
   ],
   "cards": [
     {
-      "dot": "rose",
-      "title": "가드 규칙",
-      "items": [
-        "HEAD ∈ origin/main + 클린 트리 + 운영 태그가 HEAD 의 조상 아니면 exit 1 · FORCE_DEPLOY=1 은 forced 로 기록",
-        "ops-check 7건은 경고만 — 배포를 막지 않는다"
-      ]
-    },
-    {
       "dot": "cyan",
-      "title": "전송 · 교체",
+      "title": "배포 규칙",
       "items": [
-        "레지스트리 없음: docker save → 로컬 tgz → rsync --partial --inplace → VM docker load(단계별 재실행 가능)",
-        ".env <SVC>_TAG 만 sed → compose up -d --wait, 프론트는 --no-deps"
+        "운영 태그가 이 sha 의 조상이 아니면 rollback 입력 없이는 멈춘다",
+        "deploy.sh 종료 5 = VM 이 스스로 복구, 6 = 복구 실패 → 즉시 확인"
       ]
     },
     {
-      "dot": "amber",
-      "title": "기록 · 복구",
+      "dot": "rose",
+      "title": "점검에서 본 빈칸",
       "items": [
-        "deploy.log: UTC · deploy|rollback · svc · TAG · guarded|forced|manual",
-        "prune-images 최신 3개·보존 목록 유지 · rollback-<svc> 는 TAG=<이전 sha> 필수"
+        "migration 배포는 자동 rollback 이 없다 — downgrade 를 한 번도 연습하지 않았다",
+        "단일 VM · 메모리 12g 중 11.5g 할당 — 교체 중 여유가 적다"
       ]
     }
   ]

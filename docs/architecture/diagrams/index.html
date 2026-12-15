@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrueWords 아키텍처 다이어그램</title>
+<!-- 다이어그램 목록. 원본·재생성 절차는 README.md 를 본다. -->
+<style>
+:root { color-scheme: light dark; --bg:#f7f7f5; --fg:#1d1d1b; --muted:#6b6b66; --line:#d9d9d4; --card:#fff; --accent:#2f5d50; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151614; --fg:#ececea; --muted:#a3a39d; --line:#33342f; --card:#1d1e1b; --accent:#8cc4b2; } }
+* { box-sizing: border-box; }
+body { margin:0; font:15px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif; background:var(--bg); color:var(--fg); }
+main { max-width:1120px; margin:0 auto; padding:40px 24px 64px; }
+h1 { font-size:24px; margin:0 0 4px; }
+h2 { font-size:15px; color:var(--muted); font-weight:600; margin:32px 0 12px; }
+p.lead { color:var(--muted); margin:0; }
+ul { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:14px; }
+a.card { display:block; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+a.card:hover, a.card:focus-visible { border-color:var(--accent); }
+a.card img { display:block; width:100%; aspect-ratio:2048/1320; object-fit:cover; border-bottom:1px solid var(--line); background:#fff; }
+.body { padding:12px 14px 14px; }
+.title { font-weight:600; }
+.desc { color:var(--muted); font-size:13px; margin-top:2px; }
+.type { font:12px ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--accent); margin-top:6px; }
+</style>
+</head>
+<body>
+<main>
+<h1>TrueWords 아키텍처 다이어그램</h1>
+<p class="lead">main <code>10799e53</code> 기준. 카드를 누르면 인터랙티브 뷰어(검색·관계 추적·내보내기)가 열린다.</p>
+
+<h2>구조</h2>
+<ul>
+  <li><a class="card" href="system-architecture.html"><img src="system-architecture.png" alt="" loading="lazy"><div class="body"><div class="title">운영 아키텍처</div><div class="desc">Cloudflare → web·admin·backend, Postgres·Qdrant, 외부 서비스</div><div class="type">architecture</div></div></a></li>
+  <li><a class="card" href="backend-architecture.html"><img src="backend-architecture.png" alt="" loading="lazy"><div class="body"><div class="title">백엔드 구조</div><div class="desc">app/core + 13 모듈, Router·Service·Repository 층</div><div class="type">architecture</div></div></a></li>
+  <li><a class="card" href="frontend-architecture.html"><img src="frontend-architecture.png" alt="" loading="lazy"><div class="body"><div class="title">프론트엔드 구조</div><div class="desc">web(훈독 PWA)·admin, /api/backend 프록시, 생성 SDK</div><div class="type">architecture</div></div></a></li>
+</ul>
+
+<h2>데이터</h2>
+<ul>
+  <li><a class="card" href="database-schema.html"><img src="database-schema.png" alt="" loading="lazy"><div class="body"><div class="title">데이터 모델 (도메인 요약)</div><div class="desc">64 테이블을 도메인 묶음으로, 묶음 간 FK</div><div class="type">architecture</div></div></a></li>
+  <li><a class="card" href="database-erd.html"><div class="body"><div class="title">DB ERD (전체)</div><div class="desc">테이블·컬럼·PK/FK 전부, 도메인별 탭. Mermaid 를 CDN 에서 읽는다</div><div class="type">mermaid erDiagram · scripts/export_erd.py</div></div></a></li>
+</ul>
+
+<h2>흐름</h2>
+<ul>
+  <li><a class="card" href="chat-request.html"><img src="chat-request.png" alt="" loading="lazy"><div class="body"><div class="title">AI 질문 요청 시퀀스 (SSE)</div><div class="desc">/hoondok/ask/stream → 캐시·검색·rerank·생성·저장</div><div class="type">sequence</div></div></a></li>
+  <li><a class="card" href="ingestion.html"><img src="ingestion.png" alt="" loading="lazy"><div class="body"><div class="title">데이터 적재</div><div class="desc">업로드 → 청크 → 임베딩 → Qdrant upsert</div><div class="type">dataflow</div></div></a></li>
+  <li><a class="card" href="ingestion-job.html"><img src="ingestion-job.png" alt="" loading="lazy"><div class="body"><div class="title">적재 작업 상태</div><div class="desc">작업 상태 전이·재시도·종료</div><div class="type">lifecycle</div></div></a></li>
+</ul>
+
+<h2>CI · 배포</h2>
+<ul>
+  <li><a class="card" href="cicd.html"><img src="cicd.png" alt="" loading="lazy"><div class="body"><div class="title">CI 파이프라인</div><div class="desc">ci.yml 변경 감지 → ci-api·ci-web·ci-contracts·ci-e2e → CI Required</div><div class="type">workflow</div></div></a></li>
+  <li><a class="card" href="deploy.html"><img src="deploy.png" alt="" loading="lazy"><div class="body"><div class="title">운영 배포</div><div class="desc">release.yml: CI 게이트 → GHCR 빌드 → 승인 → deploy·smoke·롤백</div><div class="type">workflow</div></div></a></li>
+</ul>
+</main>
+</body>
+</html>
