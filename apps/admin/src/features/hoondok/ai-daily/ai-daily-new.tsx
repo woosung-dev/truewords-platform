@@ -12,6 +12,7 @@ import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { ApiError } from "@/lib/api";
 import { AiDailyExternal } from "./ai-daily-external";
 import { type AiDailyTocItem, aiDailyAPI, isSubtitle } from "./api";
+import { tocQuery } from "./queries";
 import { serverGenerationEnabled } from "./flags";
 
 const MAX_PARAGRAPHS = 10; // 서버 한도와 같다
@@ -31,7 +32,7 @@ function errorText(err: unknown, fallback: string): string {
 
 export function AiDailyNew() {
   const router = useRouter();
-  const toc = useQuery({ queryKey: ["ai-daily", "toc"], queryFn: aiDailyAPI.toc, staleTime: Infinity });
+  const toc = useQuery(tocQuery);
   const rows = toc.data ?? [];
   const [pyeon, setPyeon] = useState<number | null>(null);
   const [jang, setJang] = useState<number | null>(null);

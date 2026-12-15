@@ -10,6 +10,7 @@ import { todayStatsKey } from "@/features/hoondok/stats-api";
 import { cn } from "@/lib/utils";
 import { AiDailySchedulePanel } from "./ai-daily-schedule-panel";
 import { type AiDailyScheduleDay, addDays, aiDailyAPI, serverErrorText } from "./api";
+import { listQuery } from "./queries";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const FILL_DAYS = 14;
@@ -78,7 +79,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
     onSettled: () => {
       setSuggestions(null);
       void queryClient.invalidateQueries({ queryKey: ["ai-daily", "schedule"] });
-      void queryClient.invalidateQueries({ queryKey: ["ai-daily", "list"] });
+      void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
       void queryClient.invalidateQueries({ queryKey: todayStatsKey });
     },
   });

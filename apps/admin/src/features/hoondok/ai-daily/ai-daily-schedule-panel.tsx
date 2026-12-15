@@ -11,6 +11,7 @@ import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { todayStatsKey } from "@/features/hoondok/stats-api";
 import { type AiDailyScheduleDay, aiDailyAPI, schedulable, serverErrorText } from "./api";
+import { listQuery } from "./queries";
 
 type Action = { kind: "set"; days: string[]; contentId: string } | { kind: "clear"; days: string[] };
 
@@ -42,7 +43,7 @@ export function AiDailySchedulePanel({
       setPicking(false);
       setPending(null);
       void queryClient.invalidateQueries({ queryKey: ["ai-daily", "schedule"] });
-      void queryClient.invalidateQueries({ queryKey: ["ai-daily", "list"] });
+      void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
       void queryClient.invalidateQueries({ queryKey: todayStatsKey });
     },
     onError: () => setPending(null),
@@ -160,7 +161,7 @@ export function AiDailySchedulePanel({
 /** 편성할 글 고르기 — 준비됐고 문장이 원문과 맞는 글만, 한 번도 안 나간 글이 위. */
 function Picker({ disabled, onPick }: { disabled: boolean; onPick: (contentId: string) => void }) {
   const [search, setSearch] = useState("");
-  const list = useQuery({ queryKey: ["ai-daily", "list"], queryFn: aiDailyAPI.list });
+  const list = useQuery(listQuery);
   const term = search.trim();
   const rows = schedulable(list.data ?? []).filter((row) => !term || (row.title ?? "").includes(term));
   return (

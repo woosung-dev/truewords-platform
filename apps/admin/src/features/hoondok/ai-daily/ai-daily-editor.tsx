@@ -14,6 +14,7 @@ import { ApiError } from "@/lib/api";
 import { DraftFields, Group, SourcePanel } from "./ai-daily-fields";
 import { AiDailyImages } from "./ai-daily-images";
 import { type AiDailyDraft, type AiDailyResponse, aiDailyAPI, sourceLabel, statusBadge } from "./api";
+import { listQuery } from "./queries";
 import { serverGenerationEnabled } from "./flags";
 
 function errorText(err: unknown, fallback: string): string {
@@ -44,7 +45,7 @@ export function AiDailyEditor({ id }: { id: string }) {
 
   function applied(next: AiDailyResponse, message: string) {
     queryClient.setQueryData(["ai-daily", "detail", id], next);
-    void queryClient.invalidateQueries({ queryKey: ["ai-daily", "list"] });
+    void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
     setError("");
     setConfirm(null);
     toast.success(message);
@@ -65,7 +66,7 @@ export function AiDailyEditor({ id }: { id: string }) {
   const remove = useMutation({
     mutationFn: () => aiDailyAPI.remove(id),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["ai-daily", "list"] });
+      void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
       void queryClient.invalidateQueries({ queryKey: ["ai-daily", "schedule"] });
       toast.success("삭제했어요");
       router.push("/hoondok/ai-daily");
