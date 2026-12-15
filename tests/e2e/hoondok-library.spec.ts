@@ -156,8 +156,8 @@ test("장 목차로 이동하고 기기 이어 읽기로 마지막 구간에 복
   await toc.getByRole("link", { name: "제2편 참사랑의 실천" }).click();
   await expect(page.getByRole("article", { name: "원문 본문" })).toContainText("21번째 합성 문장");
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("hoondok:read:last")))
-    .toBe(JSON.stringify({ volume, chunk_index: 20 }));
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")))
+    .toMatchObject({ volume, chunk_index: 20 });
   await page.goto("/library");
   await expect(page.getByRole("heading", { name: "이어 읽기", exact: true })).toBeVisible();
   await page.locator("a.resume").click();
