@@ -6,15 +6,10 @@
 // 배경막·포커스 가둠은 <dialog> 가 맡고, Esc·바깥 누르기로 닫으면 포커스는 칩으로 돌아간다(호출자가 opener 를 준다).
 import { Check, Volume2 } from "lucide-react";
 import { type KeyboardEvent, type MouseEvent, type RefObject, useEffect, useId, useRef } from "react";
+import { openDialog } from "@/components/hoondok/dialog-sheet";
 import type { ReadAloud } from "./use-read-aloud";
 import { SPEECH_RATES } from "./use-speech-reader";
 import { DEVICE_VOICE, type VoiceChoice } from "./voice-api";
-
-function openDialog(dialog: HTMLDialogElement): void {
-  if (dialog.open) return;
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
-}
 
 type Row = { id: VoiceChoice; label: string; description: string };
 const DEVICE_ROW: Row = { id: DEVICE_VOICE, label: "기기 음성", description: "이 기기에 들어 있는 목소리" };

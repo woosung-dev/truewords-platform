@@ -10,6 +10,7 @@ import type { LibraryWork } from "@truewords/api-client-ts/types";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { openDialog } from "@/components/hoondok/dialog-sheet";
 import { seriesHref } from "@/features/hoondok/library/api";
 import { libraryQueryOptions } from "@/features/hoondok/library/library-query";
 import {
@@ -31,10 +32,9 @@ const TABS: readonly { id: TabId; label: string }[] = [
 const WORKS_STALE_MS = 5 * 60 * 1000;
 
 /** showModal·close 가 없는 환경(jsdom)에서는 open 속성만 세운다 — 마크업·문구 검증은 그대로 돈다. */
-function openDialog(dialog: HTMLDialogElement): void {
+function openDrawer(dialog: HTMLDialogElement): void {
   if (dialog.open) return;
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
+  openDialog(dialog);
   // 첫 조작 요소(닫기)가 아니라 제목에서 읽기를 시작한다
   dialog.querySelector<HTMLElement>(".mn__title")?.focus();
 }
@@ -223,7 +223,7 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
     // 열기 전 포커스(햄버거 버튼)를 기억했다가 닫힐 때 돌려준다 — 여는 순간 포커스가 패널 안으로 옮겨 가므로 먼저 잡는다
     const opener = document.activeElement;
     const dialog = dialogRef.current;
-    if (dialog) openDialog(dialog);
+    if (dialog) openDrawer(dialog);
     return () => {
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };

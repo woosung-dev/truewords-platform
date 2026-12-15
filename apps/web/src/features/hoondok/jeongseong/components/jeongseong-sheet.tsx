@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type MouseEvent, Suspense, useCallback, useEffect, useRef } from "react";
+import { openDialog } from "@/components/hoondok/dialog-sheet";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { JeongseongForm } from "./jeongseong-form";
@@ -13,10 +14,9 @@ const SHEET_PARAM = "jeongseong";
 const HOME = "/";
 
 /** showModal·close 가 없는 환경(jsdom 29)에서는 open 속성만 세운다 — 마크업·문구 검증은 그대로 돈다. */
-function openDialog(dialog: HTMLDialogElement): void {
+function openSheet(dialog: HTMLDialogElement): void {
   if (dialog.open) return;
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
+  openDialog(dialog);
   // showModal 은 첫 조작 요소(기간 첫 칸)에 포커스를 준다 — 그러면 포커스 링과 기본 선택(채움)이 두 칸에 동시에
   // 떠서 무엇이 골라졌는지 헷갈린다. 시작 포커스는 제목(읽기 시작점)에 두고 조작은 Tab 으로 들어간다.
   dialog.querySelector<HTMLElement>(".js-title")?.focus();
@@ -34,7 +34,7 @@ function JeongseongSheetPanel() {
     // 열기 전 포커스를 기억했다가 닫힐 때 돌려준다 (DES-PWA-003 §2.7) — 여는 순간 포커스가 시트 안으로 옮겨 가므로 먼저 잡는다
     const opener = document.activeElement;
     const dialog = dialogRef.current;
-    if (dialog) openDialog(dialog);
+    if (dialog) openSheet(dialog);
     return () => {
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };

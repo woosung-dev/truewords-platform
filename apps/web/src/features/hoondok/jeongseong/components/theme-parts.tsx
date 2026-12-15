@@ -5,12 +5,7 @@
 // 열리면 제목으로 포커스를 옮기며 닫히면 연 곳으로 돌려준다. 넓은 화면(≥1024px)에서는 sheet.css 가 가운데 창으로 바꾼다.
 import { Check, Lock } from "lucide-react";
 import { type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
-
-function openDialog(dialog: HTMLDialogElement): void {
-  if (dialog.open) return;
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
-}
+import { openDialog } from "@/components/hoondok/dialog-sheet";
 
 export function ThemeSheet({
   title,
