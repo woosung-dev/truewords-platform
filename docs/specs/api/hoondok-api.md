@@ -107,6 +107,12 @@
 | `API-HD-117` | DELETE | `/hoondok/me/notes/{note_id}` | `hoondok_token` + `X-Requested-With` | 한 줄 지우기 |
 | `API-HD-118` | GET | `/hoondok/me/read-ranges?volume=` | `hoondok_token` | 한 권의 읽음 표시 |
 | `API-HD-119` | POST | `/hoondok/me/read-ranges` | `hoondok_token` + `X-Requested-With` | 읽음 표시 합쳐 넣기 |
+| `API-HD-120` | GET | `/hoondok/me/prefs` | `hoondok_token` | 내 화면 설정 |
+| `API-HD-121` | PATCH | `/hoondok/me/prefs` | `hoondok_token` + `X-Requested-With` | 화면 설정 바꾸기·기기 값 합치기 |
+| `API-HD-122` | GET | `/hoondok/me/recent-searches` | `hoondok_token` | 내 최근 검색 |
+| `API-HD-123` | POST | `/hoondok/me/recent-searches` | `hoondok_token` + `X-Requested-With` | 최근 검색 더하기 |
+| `API-HD-124` | DELETE | `/hoondok/me/recent-searches/{search_id}` | `hoondok_token` + `X-Requested-With` | 최근 검색 한 개 지우기 |
+| `API-HD-125` | DELETE | `/hoondok/me/recent-searches` | `hoondok_token` + `X-Requested-With` | 최근 검색 모두 지우기 |
 
 공통 규칙:
 
@@ -443,6 +449,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-15 | API-HD-107~112 내 카드 신설(ENT-HD-029 칼럼 추가·ENT-HD-032 `meditation_record_id`). 네 단계 훈독 마침 화면에서 만든 카드(고른 문장·다짐 포함 여부)를 계정에 남기고 모음에 담는다. 본인만 보고 공유·공개 없음, 개수 합계 없음. API-HD-100 `covers[].kind`, API-HD-102 `items[].kind·added_at`·`meditation_items` 추가(계약은 추가만) | 확정(사용자 요청) |
 | 2026-12-15 | API-HD-113~117 한 줄 기록 신설(ENT-HD-033). 오늘의 한 줄·마음 한 장 한 줄의 원본을 기기에서 계정으로 옮긴다(이전 "오늘의 한 줄은 서버로 보내지 않는다"를 바꾼다). 비로그인 탭 임시본·예전 기기 값은 로그인 뒤 `keep_existing` 으로 한 번 올려 서버 값을 덮지 않는다. 본인만 보고 관리자 API 없음 | 확정(사용자 요청) |
 | 2026-12-15 | API-HD-118·119 읽음 표시 신설(ENT-HD-034). 목차 칸 읽음 표시(끝까지 읽은 단락 범위)의 원본을 기기에서 계정으로 옮긴다. 서버가 겹치거나 이어진 범위를 합치고 권마다 400개·사용자마다 최근 40권을 둔다. 웹은 모았다가 한 번에 보내고(2초 조용하면·페이지를 떠날 때), 실패해도 읽기를 막지 않고 다음에 다시 보낸다. 이어 읽기는 새 테이블 없이 기존 API-HD-025(`reading_positions`)를 원본으로 쓴다 — 이미 사용자·권마다 한 행이고 탈퇴 삭제에 들어 있으며 로그인 웹이 쓰고 있어서다. 비로그인 기기 값은 로그인 뒤 한 번 올리고(읽음 표시는 합집합, 이어 읽기는 더 최근 것) 지운다. 본인만 보고 관리자 API 없음 | 확정(사용자 요청) |
+| 2026-12-15 | API-HD-120·121 화면 설정(ENT-HD-035)·API-HD-122~125 최근 검색(ENT-HD-036) 신설. 메뉴 즐겨찾기·사진 카드 모양·형광펜 마지막 색·최근 검색의 원본을 기기에서 계정으로 옮긴다 — 여러 기기에서 같게 보이고 여럿이 쓰는 기기에 남지 않게 한다. 설정은 사용자당 한 행(JSON), 최근 검색은 별도 표 — 한 개 지우기를 행 id 로 받아 검색어가 주소(접근 로그)에 실리지 않게 하고 중복을 unique 로 막는다. 최근 검색은 화면에만 쓰고 통계·추천에 쓰지 않으며 로그·오류 수집에 싣지 않는다. 비로그인 설정은 기기, 비로그인 최근 검색은 그 탭(sessionStorage)에만 두고 로그인 뒤 한 번 올려 지운다. 본인만 보고 관리자 API 없음 | 확정(사용자 요청) |
 
 ---
 
@@ -849,6 +856,24 @@ API-HD-045·072 규칙:
 - `API-HD-118` `GET /hoondok/me/read-ranges?volume=` → `{ volume, ranges[[start, end]] }`. 기록이 없으면 `ranges: []`.
 - `API-HD-119` `POST /hoondok/me/read-ranges` `{ items[1~40]: { volume ≤512, ranges[1~400]: [start, end] (0 ≤ start ≤ end ≤ 1,000,000) } }` → `{ items[{ volume, ranges }] }`(합친 뒤 값). 기존 범위와 합집합으로 합치고(겹치거나 바로 이어지면 하나로) 처음 번호 순으로 놓아 권마다 마지막 400개만 둔다(웹 `addRange` 와 같은 규칙). 사용자마다 최근에 쓴 40권만 남긴다. 같은 요청의 같은 권은 한 행으로 합친다. 다시 보내도 결과가 같다(멱등).
 - `Note` = `{ id, kind: daily|pray, note_date, card_id(pray 에서 본 말씀 카드, daily 는 null), text, created_at, updated_at }`.
+
+## API-HD-120~121 화면 설정 `/hoondok/me/prefs` (ENT-HD-035)
+
+로그인 필수(401), 쓰기는 `X-Requested-With`(403), 본인 것만, 응답 `Cache-Control: private, no-store`. 값은 로그에 남기지 않는다. 관리자 API 없음. 모르는 키·목록 밖 값·넘치는 개수는 422(잘라 저장하지 않는다).
+
+- `UserPrefs` = `{ favorites: { menu[≤40 메뉴 id `^[a-z0-9][a-z0-9-]{0,39}$`], works[≤60 { series 1~512, title 1~200 }] }, card_looks: { 카드 id(UUID): { format: feed|story, bg: field|sunlit|lake|orchard|book, src: full|book } }, highlight_color: 1|2|3|null, updated_at|null }`. 즐겨찾기 중복은 순서를 지키며 하나로 줄인다. 카드 모양은 오래전에 고른 것이 앞이고 최근 200장만 둔다.
+- `API-HD-120` `GET /hoondok/me/prefs` → `UserPrefs`. 저장한 적이 없으면 빈 값·`highlight_color: null`·`updated_at: null`. 저장값에 모양이 틀린 칸이 있으면 그 칸만 버린다.
+- `API-HD-121` `PATCH /hoondok/me/prefs` `{ favorites?, card_looks?(≤200), highlight_color?, source: user|device = user }` → `UserPrefs`. 보낸 칸만 바꾼다. `source=user`: 즐겨찾기는 통째로 바꾸고, 카드 모양은 보낸 카드만 바꿔 맨 뒤(최근)로 옮기고, 색은 바꾼다. `source=device`(로그인 전 기기 값 한 번 올리기): 즐겨찾기는 서버 값 뒤에 없는 것만 더하고(합집합, 서버 순서 우선), 카드 모양은 서버에 없는 카드만 더하고, 색은 서버에 없을 때만 넣는다.
+
+## API-HD-122~125 최근 검색 `/hoondok/me/recent-searches` (ENT-HD-036)
+
+로그인 필수(401), 쓰기는 `X-Requested-With`(403), 본인 것만, 응답 `Cache-Control: private, no-store`. 검색어는 화면의 "최근 검색" 에만 쓰고 통계·추천·분석에 쓰지 않는다. 로그·오류 수집·관리자 API 에 싣지 않는다. 검색어는 주소(쿼리·경로)에 싣지 않고 본문으로만 받는다. 말씀 검색(API-HD-015) 자체의 로그 정책은 그대로다.
+
+- `RecentSearch` = `{ id, query, searched_at }`. 목록은 최근 것이 앞이고 사용자마다 10개까지 둔다.
+- `API-HD-122` `GET /hoondok/me/recent-searches` → `{ items[RecentSearch] }`.
+- `API-HD-123` `POST /hoondok/me/recent-searches` `{ queries[1~10]: 앞뒤 공백을 지운 1~200자 }` → `{ items[RecentSearch] }`(저장 뒤 목록). `queries` 앞쪽이 최근이다. 같은 말은 한 줄로 두고 맨 앞으로 옮긴다. 11번째부터 오래된 것을 지운다.
+- `API-HD-124` `DELETE /hoondok/me/recent-searches/{search_id}` → 204. 남의·없는 id 는 404.
+- `API-HD-125` `DELETE /hoondok/me/recent-searches` → 204. 내 최근 검색을 모두 지운다.
 
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
 

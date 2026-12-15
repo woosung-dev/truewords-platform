@@ -4,7 +4,7 @@
 // 고르기: 크기(4:5 카톡·피드 / 9:16 스토리) · 바탕(사진 4장 + 책 색) · 출처 표시(자세히 / 책 이름만). 출처와 훈독 표시는 늘 인쇄한다.
 // 갈래: 카카오톡(SDK 피드, 키가 있는 빌드에서만) · 다른 앱(Web Share, 파일 → 링크 → 클립보드 → 직접 표시) · 사진 저장 · 글로 복사.
 // 인사 한 줄은 없다(결정 1).
-// 고른 모양은 건넬 때 이 기기에 카드별로 남겨 내 카드 갤러리의 "그대로 다시 건네기" 가 같은 모양으로 연다.
+// 고른 모양은 건넬 때 카드별로 남겨(로그인이면 계정, 아니면 이 기기) 내 카드 갤러리의 "그대로 다시 건네기" 가 같은 모양으로 연다.
 import { Copy, Download, FolderPlus, Loader2, Lock, MessageCircle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet";

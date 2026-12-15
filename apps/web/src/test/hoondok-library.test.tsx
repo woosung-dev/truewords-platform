@@ -75,6 +75,7 @@ beforeEach(() => {
   pathname = "/library";
   vi.clearAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
   vi.mocked(libraryAPI.list).mockResolvedValue({ items: [WORK] });
   vi.mocked(libraryAPI.search).mockResolvedValue({ results: [RESULT] });
   vi.mocked(libraryAPI.words).mockResolvedValue(WORDS);

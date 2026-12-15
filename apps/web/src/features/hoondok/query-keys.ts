@@ -21,6 +21,10 @@ export const READING_POSITIONS_KEY = ["hoondok", "reading-positions"] as const;
 export const READ_RANGES_KEY = ["hoondok", "read-ranges"] as const;
 export const readRangesKey = (userId: string | null, volume: string) => [...READ_RANGES_KEY, userId, volume] as const;
 
+/** 최근 검색 (API-HD-122). 사용자별 값이라 ["hoondok", …] 아래에 두어 로그아웃이 지운다. */
+export const RECENT_SEARCHES_KEY = ["hoondok", "recent-searches"] as const;
+export const recentSearchesKey = (userId: string | null) => [...RECENT_SEARCHES_KEY, userId] as const;
+
 export const seriesKey = (series: string) => ["hoondok", "series", series] as const;
 export const sectionsKey = (volume: string) => ["hoondok", "sections", volume] as const;
 export const wordsKey = (volume: string, page: number, query: { chunkId?: string; section?: number; at?: number }) =>

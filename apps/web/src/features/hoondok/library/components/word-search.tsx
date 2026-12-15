@@ -2,32 +2,24 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { WordSearchResponse } from "@truewords/api-client-ts/types";
-import { ChevronRight, History, MessageCircleQuestion, SearchX } from "lucide-react";
+import { ChevronRight, History, MessageCircleQuestion, SearchX, X } from "lucide-react";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import { AuthorityBadge } from "@/components/hoondok";
 import { libraryAPI, wordsHref } from "../api";
-import {
-  appendRecentSearch,
-  clearRecentSearches,
-  EMPTY_RECENT,
-  readRecentSearches,
-  subscribeRecentSearches,
-} from "../recent-searches";
 import { hasSearchHit, highlightSnippet } from "../search-highlight";
 import { SEARCH_HOWTO } from "../search-howto";
+import { useRecentSearches } from "../use-recent-searches";
 
 // 프로토타입 앱바 입력의 placeholder·aria-label 그대로. /search 화면과 머리글 검색이 같이 쓴다.
 export const SEARCH_PLACEHOLDER = "단어, 구절, 상황을 입력해 주세요";
 export const SEARCH_LABEL = "말씀 검색";
 export const SEARCH_MAX_LENGTH = 200;
 
-/** 찾기를 눌렀을 때만 부른다. 최근 검색은 이 기기에만 보관하고, 검색어는 검색 API 외에 오류 보고로 보내지 않는다. */
+/** 찾기를 눌렀을 때만 부른다. 최근 검색 남기기는 부른 쪽이 useRecentSearches().remember 로 한다.
+ *  검색어는 검색 API·최근 검색 외에 오류 보고로 보내지 않는다. */
 export function submitSearch(value: string): string | null {
   const next = value.trim();
-  if (!next) return null;
-  appendRecentSearch(next);
-  return next;
+  return next || null;
 }
 
 type SearchResult = WordSearchResponse["results"][number];
@@ -120,8 +112,8 @@ export function WordSearchBody({
   onFill: (value: string) => void;
   replaceLinks?: boolean;
 }) {
-  // 최근 검색의 원본은 이 기기의 localStorage 하나뿐이다. 서버 스냅샷이 빈 배열이라 SSR 과 첫 렌더가 같다.
-  const recent = useSyncExternalStore(subscribeRecentSearches, readRecentSearches, () => EMPTY_RECENT as string[]);
+  // 최근 검색: 로그인이면 계정, 아니면 이 탭 임시본. 서버 렌더와 첫 렌더는 빈 목록이다.
+  const recent = useRecentSearches();
   const search = useQuery({
     queryKey: ["hoondok", "word-search", submitted],
     queryFn: ({ signal }) => libraryAPI.search(submitted ?? "", signal),
@@ -193,20 +185,28 @@ export function WordSearchBody({
         </div>
       )}
 
-      {recent.length > 0 && (
+      {recent.items.length > 0 && (
         <div className="sect">
           <div className="sect__head">
             <h2 className="sect__title">최근 검색</h2>
-            <button className="sect__meta" type="button" onClick={clearRecentSearches}>
-              지우기
+            <button className="sect__meta" type="button" onClick={recent.clear}>
+              모두 지우기
             </button>
           </div>
           <ul className="recent">
-            {recent.map((item) => (
-              <li key={item}>
-                <button type="button" onClick={() => onRun(item)}>
+            {recent.items.map((item) => (
+              <li key={item.query}>
+                <button type="button" onClick={() => onRun(item.query)}>
                   <History size={20} aria-hidden="true" />
-                  {item}
+                  {item.query}
+                </button>
+                <button
+                  className="recent__del"
+                  type="button"
+                  aria-label={`최근 검색 ${item.query} 지우기`}
+                  onClick={() => recent.remove(item)}
+                >
+                  <X size={18} aria-hidden="true" />
                 </button>
               </li>
             ))}

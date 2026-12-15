@@ -34,6 +34,7 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
   },
 }));
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn() } }));
+vi.mock("@/features/hoondok/prefs/prefs-api", () => ({ prefsAPI: { get: vi.fn(), patch: vi.fn(async () => ({})) } }));
 vi.mock("@/features/hoondok/summaries/api", () => ({
   summariesAPI: { list: vi.fn(async () => []), detail: vi.fn(), evidence: vi.fn() },
 }));
@@ -51,6 +52,7 @@ import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/ap
 import { EXPLAIN_PREFIX } from "@/features/hoondok/library/components/ai-explain";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import { missionsAPI } from "@/features/hoondok/missions-api";
+import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoondok/prefs/account-prefs";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { identityAPI } from "@/features/identity/api";
 
@@ -167,6 +169,7 @@ beforeEach(() => {
   pathname = "/library";
   vi.clearAllMocks();
   localStorage.clear();
+  clearPrefsCache();
   window.getSelection()?.removeAllRanges();
   serverHighlights = [];
   let created = 0;
@@ -631,6 +634,7 @@ async function selectText(paragraphText: string, from: number, to: number) {
 describe("구절 형광펜", () => {
   it("글자를 고르고 색을 누르면 그 구절만 칠한다(청크 오프셋·인용)", async () => {
     loggedIn();
+    setPrefsUser(USER.id);
     const view = await showWords();
     await waitFor(() => expect(libraryAPI.highlights).toHaveBeenCalled());
     const toolbar = await selectText("첫째 단락의 본문", 3, 6);
@@ -651,8 +655,9 @@ describe("구절 형광펜", () => {
     // 칠하고 나면 선택과 도구가 사라진다
     expect(screen.queryByRole("toolbar", { name: "고른 구절" })).toBeNull();
     expect(window.getSelection()?.isCollapsed).toBe(true);
-    // 다음 새 구절의 기본색이 된다
-    expect(localStorage.getItem("hoondok:hl-color")).toBe("2");
+    // 다음 새 구절의 기본색이 된다 — 로그인이면 계정 설정이고 기기 원본 키에는 쓰지 않는다
+    expect(readAccountPrefs()?.highlightColor).toBe(2);
+    expect(localStorage.getItem("hoondok:hl-color")).toBeNull();
   });
   it("저장에 실패하면 칠을 되돌리고 알린다", async () => {
     loggedIn();

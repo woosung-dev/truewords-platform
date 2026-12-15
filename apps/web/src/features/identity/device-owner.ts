@@ -2,11 +2,12 @@
 
 import { clearHoondokStorage } from "./clear-hoondok-storage";
 
-// 기기 저장 기록(이어 읽기·최근 검색·한 줄)에는 계정 정보가 없다. AI 질문은 계정에 보관한다(DEC-PWA-025 2차).
+// 기기 저장 기록(비로그인 이어 읽기·화면 설정·한 줄)에는 계정 정보가 없다. AI 질문은 계정에 보관한다(DEC-PWA-025 2차).
 // 주인 표시가 없으면 앞 사람이 남긴 질문·답·읽던 위치가 다음에 로그인한 계정 화면에 그대로 보인다.
 const OWNER_KEY = "hoondok:device-owner";
 
-function readOwner(): string | null {
+/** 이 기기에 마지막으로 로그인한 계정 id. 없거나 읽을 수 없으면 null */
+export function readDeviceOwner(): string | null {
   try {
     return window.localStorage.getItem(OWNER_KEY);
   } catch {
@@ -28,7 +29,7 @@ function writeOwner(userId: string): void {
  * 가입이면서 앞선 주인 표시가 없을 때만 남긴다 — 둘러보기로 질문한 본인 기록이다.
  */
 export function claimDeviceForUser(userId: string, isNewAccount: boolean): void {
-  const owner = readOwner();
+  const owner = readDeviceOwner();
   const isOwnAnonymousData = owner === null && isNewAccount;
   if (owner !== userId && !isOwnAnonymousData) clearHoondokStorage();
   writeOwner(userId);

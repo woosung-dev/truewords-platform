@@ -34,6 +34,7 @@ import { HoondokInstallGuide } from "@/features/hoondok/install/components/insta
 import { HoondokInstallPromptListener } from "@/features/hoondok/install/components/install-prompt-listener";
 import { HoondokNoticeSlot } from "@/features/hoondok/notice/components/notice-slot";
 import { HoondokErrorListener } from "@/features/hoondok/observability/listener";
+import { HoondokPrefsSync } from "@/features/hoondok/prefs/prefs-sync";
 import {
   HOONDOK_APPLE_TOUCH_ICON,
   HOONDOK_FAVICON_32,
@@ -83,6 +84,7 @@ export default function HoondokLayout({ children }: { children: ReactNode }) {
       <HoondokNoticeSlot />
       <HoondokInstallGuide />
       <HoondokErrorListener />
+      <HoondokPrefsSync />
       <HoondokServiceWorker />
       <HoondokInstallPromptListener />
     </div>
