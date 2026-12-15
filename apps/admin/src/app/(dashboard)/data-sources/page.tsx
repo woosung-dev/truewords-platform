@@ -102,8 +102,6 @@ export default function DataSourcesPage() {
     queryFn: () => fetchAPI<SettingsConfigResponse>("/admin/settings/config"),
   });
 
-  const defaultSource = "";
-
   const hasProcessing = pendingFiles.some((f) => f.status === "processing");
   // 진행 중 작업의 진척이 마지막으로 바뀐 시각 — 멈춘 작업 때문에 5초 폴링이 끝없이 돌지 않게 한다.
   const progressRef = useRef({ signature: "", since: 0 });
@@ -128,7 +126,9 @@ export default function DataSourcesPage() {
   const { data: jobs } = useQuery(ingestionJobsQuery);
   const jobsByFilename = useMemo(() => {
     const map = new Map<string, IngestionJobInfo>();
-    jobs?.forEach((j) => map.set(j.filename, j));
+    jobs?.forEach((j) => {
+      map.set(j.filename, j);
+    });
     return map;
   }, [jobs]);
 
@@ -142,31 +142,28 @@ export default function DataSourcesPage() {
   const summary = status?.summary;
   const totalFiles = summary ? summary.completed_count + summary.failed_count : undefined;
 
-  const addFiles = useCallback(
-    (files: FileList | File[]) => {
-      const allowed = [".txt", ".pdf", ".docx"];
-      const newPending: PendingFile[] = [];
+  const addFiles = useCallback((files: FileList | File[]) => {
+    const allowed = [".txt", ".pdf", ".docx"];
+    const newPending: PendingFile[] = [];
 
-      for (const file of Array.from(files)) {
-        const ext = "." + (file.name.split(".").pop()?.toLowerCase() ?? "");
-        if (!allowed.includes(ext)) {
-          toast.error(`${file.name}: TXT, PDF, DOCX만 지원합니다`);
-          continue;
-        }
-        newPending.push({
-          id: crypto.randomUUID(),
-          file,
-          source: defaultSource,
-          status: "pending",
-        });
+    for (const file of Array.from(files)) {
+      const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+      if (!allowed.includes(ext)) {
+        toast.error(`${file.name}: TXT, PDF, DOCX만 지원합니다`);
+        continue;
       }
+      newPending.push({
+        id: crypto.randomUUID(),
+        file,
+        source: "",
+        status: "pending",
+      });
+    }
 
-      if (newPending.length > 0) {
-        setPendingFiles((prev) => [...prev, ...newPending]);
-      }
-    },
-    [defaultSource],
-  );
+    if (newPending.length > 0) {
+      setPendingFiles((prev) => [...prev, ...newPending]);
+    }
+  }, []);
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -361,8 +358,8 @@ export default function DataSourcesPage() {
     );
 
     const duplicates: BulkPrecheckEntry[] = checks
-      .filter((c) => c.dup !== null)
-      .map((c) => ({ filename: c.pf.file.name, duplicate: c.dup! }));
+      .filter((c): c is typeof c & { dup: NonNullable<typeof c.dup> } => c.dup !== null)
+      .map((c) => ({ filename: c.pf.file.name, duplicate: c.dup }));
     const newCount = checks.length - duplicates.length;
 
     // 중복 없으면 사용자 default 정책으로 바로 일괄 적재.

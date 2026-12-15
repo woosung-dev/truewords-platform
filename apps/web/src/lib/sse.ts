@@ -49,8 +49,7 @@ export async function parseSSEStream(
     }
     buffer += decoder.decode(value, { stream: true });
 
-    let lineEnd: number;
-    while ((lineEnd = buffer.indexOf("\n")) >= 0) {
+    for (let lineEnd = buffer.indexOf("\n"); lineEnd >= 0; lineEnd = buffer.indexOf("\n")) {
       const rawLine = buffer.slice(0, lineEnd);
       const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
       buffer = buffer.slice(lineEnd + 1);

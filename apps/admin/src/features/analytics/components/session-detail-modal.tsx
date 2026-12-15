@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -99,7 +99,7 @@ export default function SessionDetailModal({ open, onOpenChange, sessionId }: Pr
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["session-detail", sessionId],
-    queryFn: () => analyticsAPI.getSessionDetail(sessionId!),
+    queryFn: sessionId ? () => analyticsAPI.getSessionDetail(sessionId) : skipToken,
     enabled,
     staleTime: 30_000,
   });

@@ -32,6 +32,23 @@
     {
       "includes": ["apps/web/public/hoondok/sw.js"],
       "linter": { "rules": { "correctness": { "noUnusedVariables": "off" } } }
+    },
+    {
+      "includes": ["tooling/**"],
+      "linter": { "rules": { "suspicious": { "noUndeclaredEnvVars": "off" } } }
+    },
+    {
+      "includes": ["**/*.test.ts", "**/*.test.tsx", "**/*.test.mjs", "**/src/test/**", "tests/e2e/**"],
+      "linter": {
+        "rules": {
+          "style": { "noNonNullAssertion": "off" },
+          "correctness": { "noComponentHookFactories": "off" }
+        }
+      }
+    },
+    {
+      "includes": ["apps/*/public/**/*.svg"],
+      "linter": { "enabled": false }
     }
   ],
   "linter": {
@@ -41,7 +58,10 @@
       "preset": "recommended",
       "a11y": {
         "noAutofocus": "warn",
-        "noLabelWithoutControl": "warn",
+        "noLabelWithoutControl": {
+          "level": "warn",
+          "options": { "inputComponents": ["Input", "NativeSelect", "Checkbox"] }
+        },
         "noNoninteractiveTabindex": "warn",
         "noStaticElementInteractions": "warn",
         "noSvgWithoutTitle": "warn",

@@ -156,7 +156,9 @@ export default function CategoryTab() {
   // source key → stats 매핑 (O(1) 조회용)
   const statsMap = useMemo(() => {
     const map = new Map<string, CategoryDocumentStats>();
-    categoryStats?.forEach((s) => map.set(s.source, s));
+    categoryStats?.forEach((s) => {
+      map.set(s.source, s);
+    });
     return map;
   }, [categoryStats]);
 
@@ -314,6 +316,7 @@ export default function CategoryTab() {
         <div className="flex items-center gap-2">
           {inactiveCount > 0 && (
             <button
+              type="button"
               onClick={() => setShowInactive((v) => !v)}
               className="text-xs text-muted-foreground hover:text-foreground transition-colors"
             >

@@ -105,6 +105,7 @@ function TransferPanel({
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => onSearchChange("")}
               className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-admin-muted"
             >
@@ -202,11 +203,15 @@ export default function VolumeTransfer({ allVolumes, includedVolumes, onMove, ca
     const allSelected = filtered.every((v) => selected.has(v.volume));
     if (allSelected) {
       const next = new Set(selected);
-      filtered.forEach((v) => next.delete(v.volume));
+      filtered.forEach((v) => {
+        next.delete(v.volume);
+      });
       setSelected(next);
     } else {
       const next = new Set(selected);
-      filtered.forEach((v) => next.add(v.volume));
+      filtered.forEach((v) => {
+        next.add(v.volume);
+      });
       setSelected(next);
     }
   };
@@ -288,6 +293,7 @@ export default function VolumeTransfer({ allVolumes, includedVolumes, onMove, ca
       <div className="sm:hidden flex flex-col h-full">
         <div className="grid grid-cols-2 border rounded-lg overflow-hidden mb-3 shrink-0">
           <button
+            type="button"
             onClick={() => setMobileTab("all")}
             className={cn(
               "py-2.5 text-sm font-semibold transition-colors",
@@ -297,6 +303,7 @@ export default function VolumeTransfer({ allVolumes, includedVolumes, onMove, ca
             전체 ({allVolumes.length})
           </button>
           <button
+            type="button"
             onClick={() => setMobileTab("included")}
             className={cn(
               "py-2.5 text-sm font-semibold transition-colors",

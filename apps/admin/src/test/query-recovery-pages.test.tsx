@@ -101,10 +101,14 @@ describe("관리자 조회 실패와 복구", () => {
       name: "검색 분석",
       Page: AnalyticsPage,
       fail: () =>
-        [mocks.stats, mocks.trend, mocks.modes, mocks.top].forEach((fn) => fn.mockRejectedValue(new Error("503"))),
+        [mocks.stats, mocks.trend, mocks.modes, mocks.top].forEach((fn) => {
+          fn.mockRejectedValue(new Error("503"));
+        }),
       recover: () => {
         mocks.stats.mockResolvedValue(STATS);
-        [mocks.trend, mocks.modes, mocks.top].forEach((fn) => fn.mockResolvedValue([]));
+        [mocks.trend, mocks.modes, mocks.top].forEach((fn) => {
+          fn.mockResolvedValue([]);
+        });
       },
       missing: "검색 통계를 불러오지 못했습니다.",
       restored: "37",
@@ -122,7 +126,10 @@ describe("관리자 조회 실패와 복구", () => {
     {
       name: "피드백",
       Page: FeedbackPage,
-      fail: () => [mocks.feedbackSummary, mocks.feedbackList].forEach((fn) => fn.mockRejectedValue(new Error("503"))),
+      fail: () =>
+        [mocks.feedbackSummary, mocks.feedbackList].forEach((fn) => {
+          fn.mockRejectedValue(new Error("503"));
+        }),
       recover: () => {
         mocks.feedbackSummary.mockResolvedValue({ distribution: [] });
         mocks.feedbackList.mockResolvedValue([

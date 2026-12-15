@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ export default function QueryDetailModal({ open, onOpenChange, queryText, days =
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["query-details", queryText, days],
-    queryFn: () => analyticsAPI.getQueryDetails(queryText!, days),
+    queryFn: queryText ? () => analyticsAPI.getQueryDetails(queryText, days) : skipToken,
     enabled,
     staleTime: 30_000,
   });
@@ -88,8 +88,7 @@ export default function QueryDetailModal({ open, onOpenChange, queryText, days =
 
           {!isLoading &&
             !isError &&
-            data &&
-            data.occurrences.map((occ, i) => (
+            data?.occurrences.map((occ, i) => (
               <QueryDetailOccurrence
                 key={occ.search_event_id}
                 index={i}

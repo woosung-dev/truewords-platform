@@ -86,7 +86,7 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
                     value={s.weight}
                     onChange={(e) => {
                       const val = parseFloat(e.target.value);
-                      if (!isNaN(val) && val >= 0.1) updateSource(i, { weight: val });
+                      if (!Number.isNaN(val) && val >= 0.1) updateSource(i, { weight: val });
                     }}
                     className="h-8 text-sm text-center"
                   />
@@ -100,7 +100,7 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
                     value={s.score_threshold}
                     onChange={(e) => {
                       const val = parseFloat(e.target.value);
-                      if (!isNaN(val)) {
+                      if (!Number.isNaN(val)) {
                         updateSource(i, {
                           score_threshold: Math.round(Math.max(0, Math.min(1, val)) * 100) / 100,
                         });

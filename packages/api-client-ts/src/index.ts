@@ -68,7 +68,9 @@ export function createTransport(options: ApiClientOptions = {}) {
   const transport: typeof globalThis.fetch = async (input, init) => {
     const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
     const headers = new Headers(input instanceof Request ? input.headers : undefined);
-    new Headers(init?.headers).forEach((value, name) => headers.set(name, value));
+    new Headers(init?.headers).forEach((value, name) => {
+      headers.set(name, value);
+    });
     if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
       headers.set("X-Requested-With", "XMLHttpRequest");
     }
