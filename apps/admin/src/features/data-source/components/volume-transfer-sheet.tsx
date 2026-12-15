@@ -9,15 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
+import { dataSourceCategoryAPI } from "@/features/data-source/api";
 import { getCategoryColors } from "@/features/data-source/category-colors";
 import VolumeTransfer from "@/features/data-source/components/volume-transfer";
-import {
-  invalidateVolumeQueries,
-  useActiveCategories,
-  useAddVolumeTagsBulk,
-  useAllVolumes,
-  useRemoveVolumeTagsBulk,
-} from "@/features/data-source/hooks";
+import { invalidateVolumeQueries, useActiveCategories, useAllVolumes } from "@/features/data-source/hooks";
 
 interface VolumeTransferSheetProps {
   open: boolean;
@@ -37,8 +32,6 @@ export default function VolumeTransferSheet({
   const queryClient = useQueryClient();
   const { data: allVolumes = [], refetch } = useAllVolumes();
   const { data: activeCategories = [] } = useActiveCategories();
-  const bulkAddMutation = useAddVolumeTagsBulk();
-  const bulkRemoveMutation = useRemoveVolumeTagsBulk();
 
   const [includedVolumes, setIncludedVolumes] = useState<Set<string>>(new Set());
   const [initialIncluded, setInitialIncluded] = useState<Set<string>>(new Set());
@@ -102,7 +95,7 @@ export default function VolumeTransferSheet({
 
     try {
       if (diff.added.length > 0) {
-        const res = await bulkAddMutation.mutateAsync({
+        const res = await dataSourceCategoryAPI.addVolumeTagsBulk({
           volumes: diff.added,
           source: effectiveKey,
         });
@@ -112,7 +105,7 @@ export default function VolumeTransferSheet({
         });
       }
       if (diff.removed.length > 0) {
-        const res = await bulkRemoveMutation.mutateAsync({
+        const res = await dataSourceCategoryAPI.removeVolumeTagsBulk({
           volumes: diff.removed,
           source: effectiveKey,
         });

@@ -1,13 +1,6 @@
 import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dataAPI, dataSourceCategoryAPI } from "./api";
-import type {
-  CategoryDocumentStats,
-  DataSourceCategory,
-  IngestionStatus,
-  VolumeInfo,
-  VolumeTagRequest,
-  VolumeTagsBulkRequest,
-} from "./types";
+import type { CategoryDocumentStats, DataSourceCategory, IngestionStatus, VolumeInfo, VolumeTagRequest } from "./types";
 
 export const categoriesQuery = queryOptions({
   queryKey: ["data-source-categories"],
@@ -60,18 +53,6 @@ export function useAllVolumes() {
     queryKey: ["all-volumes"],
     queryFn: dataSourceCategoryAPI.getAllVolumes,
     staleTime: 60_000,
-  });
-}
-
-export function useAddVolumeTagsBulk() {
-  return useMutation({
-    mutationFn: (data: VolumeTagsBulkRequest) => dataSourceCategoryAPI.addVolumeTagsBulk(data),
-  });
-}
-
-export function useRemoveVolumeTagsBulk() {
-  return useMutation({
-    mutationFn: (data: VolumeTagsBulkRequest) => dataSourceCategoryAPI.removeVolumeTagsBulk(data),
   });
 }
 
