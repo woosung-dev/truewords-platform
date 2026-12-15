@@ -319,3 +319,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-036 `hoondok_recent_searches` — 최근 검색 (API-HD-122~125)
 
 `id` · `user_id`(→ users, index, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `query`(1~200, 앞뒤 공백 제거) · `searched_at`. `(user_id, query)` 유일(`uq_hoondok_recent_searches_user_query`) — 같은 말은 한 행의 시각만 바꾼다. 사용자마다 `searched_at` 최근 10개만 남기고 나머지는 쓰기 때 지운다. 화면의 "최근 검색" 에만 쓰고 통계·추천에 쓰지 않는다. 본인에게만 돌려준다(관리자 API·로그·오류 수집 없음). 설정 행(ENT-HD-035)과 나눈 이유: 한 개 지우기를 행 id 로 받아 검색어가 주소에 실리지 않게 하고, 중복을 unique 로 막는다. migration `zs9b0c1d2e3f`.
+
+## ENT-HD-037 `hoondok_user_personal` — 맞춤 첫 말씀 답 (API-HD-126~128)
+
+`user_id`(PK, → users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `interests`(JSON 관심 주제 id 목록) · `moods`(JSON 마음 id 목록, ≤2) · `reading_time`(문자열 + check: dawn|commute|noon|night|null) · `reading_length`(문자열 + check: short|long|null) · `created_at` · `updated_at`. 사용자당 한 행이고 답이 모두 비면 행을 지운다. 신앙·마음은 민감해 화면 설정(ENT-HD-035)과 다른 표에 둔다. 본인 화면의 맞춤에만 쓰고 통계·분석·관리자 API·로그·오류 수집에 싣지 않는다. 읽을 때 다시 검증해 목록 밖 값은 버린다. additive-only migration `zt0c1d2e3f4a`(down `zs9b0c1d2e3f`).

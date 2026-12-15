@@ -3,7 +3,7 @@
 
 // 맞춤 첫 말씀 질문 흐름 (/start): 환영 → 질문 1 관심 주제 → 질문 2 요즘 마음 → 질문 3 읽는 때(선택) → 첫 말씀.
 // 단계는 이 화면의 상태이고 주소에 답을 싣지 않는다. 단계가 바뀌면 새 제목(h2)으로 포커스를 옮기고 document.title 을 고친다.
-// 답은 첫 말씀으로 넘어갈 때 이 기기에만 저장한다(storage.ts). 서버·분석·오류 수집으로 보내지 않는다.
+// 답은 첫 말씀으로 넘어갈 때 저장한다 — 로그인이면 계정, 아니면 이 기기(로그인하면 계정으로 옮긴다, account-personal.ts). 분석·오류 수집으로 보내지 않는다.
 import { ArrowLeft, Lock } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
@@ -39,7 +39,8 @@ const DOCUMENT_TITLES: Record<Step, string> = {
 
 const PHOTO = "/hoondok/photos/onboarding-sunlit-field.webp";
 // 저장 안내 문장은 화면마다 같은 한 문장이다(DESIGN-PLAN §8-8). 바꾸는 곳은 질문 3 막대 힌트가 알린다
-const STORE_LINE = "고른 답은 이 기기에만 저장돼요";
+const STORE_LINE_SIGNED_IN = "고른 답은 내 계정에 남아요";
+const STORE_LINE_GUEST = "고른 답은 로그인하면 계정에 남아요";
 const BETA_NOTICE = "독립 운영 베타";
 
 type Draft = {
@@ -65,10 +66,11 @@ function Brand() {
 }
 
 function StoreLine({ className = "" }: { className?: string }) {
+  const { user } = useCurrentUser();
   return (
     <p className={`onb-why onb-why--store ${className}`}>
       <Lock size={20} aria-hidden="true" />
-      <span>{STORE_LINE}</span>
+      <span>{user ? STORE_LINE_SIGNED_IN : STORE_LINE_GUEST}</span>
     </p>
   );
 }

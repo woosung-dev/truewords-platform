@@ -30,6 +30,6 @@ export default async function HoondokBookmarkPage({ searchParams }: { searchPara
       </div>
     </section>
   );
-  // 이 기기에 고른 답이 있으면 홈 카드와 같은 맞춘 카드를 받는다(PersonalBookmarkScreen). 둘 다 없으면 빈 상태다.
+  // 고른 답(계정 또는 비로그인 기기)이 있으면 홈 카드와 같은 맞춘 카드를 받는다(PersonalBookmarkScreen). 둘 다 없으면 빈 상태다.
   return <PersonalBookmarkScreen todayCard={card} today={today} from={query.from} empty={empty} />;
 }

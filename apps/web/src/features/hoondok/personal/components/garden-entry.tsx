@@ -1,6 +1,6 @@
 "use client";
 
-// 관심사와 마음 진입. 답은 이 기기 저장소만 쓰므로 로그인과 상관없이 보인다.
+// 관심사와 마음 진입. 답은 로그인이면 계정, 아니면 이 기기에 두므로 로그인과 상관없이 보인다.
 // 바꾸는 곳은 설정 "나에게 맞추기" 한 줄이고, 아직 고르지 않았으면 나의 정원 맨 아래에 한 줄로 알린다.
 // 책갈피 플래그가 꺼지면 맞춘 카드가 없으므로 그리지 않는다.
 import { ChevronRight, Sprout } from "lucide-react";
@@ -45,7 +45,7 @@ export function PersonalSettingsRow() {
 
 const subscribeNever = () => () => {};
 
-/** 나의 정원 맨 아래 한 줄 — 아직 고르지 않았을 때만. 기기 저장소를 읽기 전(서버·hydration 첫 렌더)에는 그리지 않아 깜빡이지 않는다. */
+/** 나의 정원 맨 아래 한 줄 — 아직 고르지 않았을 때만. 브라우저 저장소를 읽기 전(서버·hydration 첫 렌더)에는 그리지 않아 깜빡이지 않는다. */
 export function PersonalUnsetNote() {
   const names = useAnswerNames();
   const isClient = useSyncExternalStore(

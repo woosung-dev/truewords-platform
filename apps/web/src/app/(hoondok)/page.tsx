@@ -24,7 +24,7 @@ import { formatKstDate } from "@/features/hoondok/today";
 
 export default async function HoondokHomePage() {
   // 나의 책갈피(PLAN-HD-012)는 플래그 ON 일 때만 부른다. 풀이 비었거나 못 읽으면 오늘의 카드는 없다.
-  // 이 기기에 고른 답이 있으면 맞춘 카드로 바뀐다(PersonalBookmarkHome — 답은 기기에만 있어 클라이언트가 고른다).
+  // 고른 답이 있으면 맞춘 카드로 바뀐다(PersonalBookmarkHome — 답은 브라우저 저장소에서 읽어 클라이언트가 고른다).
   const isCardsEnabled = isHoondokCardsEnabled();
   const [today, card] = await Promise.all([loadToday(), isCardsEnabled ? loadTodayCard() : null]);
   const { weekday, iso } = formatKstDate();

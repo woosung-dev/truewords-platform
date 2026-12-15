@@ -113,6 +113,9 @@
 | `API-HD-123` | POST | `/hoondok/me/recent-searches` | `hoondok_token` + `X-Requested-With` | 최근 검색 더하기 |
 | `API-HD-124` | DELETE | `/hoondok/me/recent-searches/{search_id}` | `hoondok_token` + `X-Requested-With` | 최근 검색 한 개 지우기 |
 | `API-HD-125` | DELETE | `/hoondok/me/recent-searches` | `hoondok_token` + `X-Requested-With` | 최근 검색 모두 지우기 |
+| `API-HD-126` | GET | `/hoondok/me/personal` | `hoondok_token` | 내 맞춤 첫 말씀 답 |
+| `API-HD-127` | PUT | `/hoondok/me/personal` | `hoondok_token` + `X-Requested-With` | 맞춤 첫 말씀 답 저장·기기 답 올리기 |
+| `API-HD-128` | DELETE | `/hoondok/me/personal` | `hoondok_token` + `X-Requested-With` | 맞춤 첫 말씀 답 지우기 |
 
 공통 규칙:
 
@@ -450,6 +453,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-15 | API-HD-113~117 한 줄 기록 신설(ENT-HD-033). 오늘의 한 줄·마음 한 장 한 줄의 원본을 기기에서 계정으로 옮긴다(이전 "오늘의 한 줄은 서버로 보내지 않는다"를 바꾼다). 비로그인 탭 임시본·예전 기기 값은 로그인 뒤 `keep_existing` 으로 한 번 올려 서버 값을 덮지 않는다. 본인만 보고 관리자 API 없음 | 확정(사용자 요청) |
 | 2026-12-15 | API-HD-118·119 읽음 표시 신설(ENT-HD-034). 목차 칸 읽음 표시(끝까지 읽은 단락 범위)의 원본을 기기에서 계정으로 옮긴다. 서버가 겹치거나 이어진 범위를 합치고 권마다 400개·사용자마다 최근 40권을 둔다. 웹은 모았다가 한 번에 보내고(2초 조용하면·페이지를 떠날 때), 실패해도 읽기를 막지 않고 다음에 다시 보낸다. 이어 읽기는 새 테이블 없이 기존 API-HD-025(`reading_positions`)를 원본으로 쓴다 — 이미 사용자·권마다 한 행이고 탈퇴 삭제에 들어 있으며 로그인 웹이 쓰고 있어서다. 비로그인 기기 값은 로그인 뒤 한 번 올리고(읽음 표시는 합집합, 이어 읽기는 더 최근 것) 지운다. 본인만 보고 관리자 API 없음 | 확정(사용자 요청) |
 | 2026-12-15 | API-HD-120·121 화면 설정(ENT-HD-035)·API-HD-122~125 최근 검색(ENT-HD-036) 신설. 메뉴 즐겨찾기·사진 카드 모양·형광펜 마지막 색·최근 검색의 원본을 기기에서 계정으로 옮긴다 — 여러 기기에서 같게 보이고 여럿이 쓰는 기기에 남지 않게 한다. 설정은 사용자당 한 행(JSON), 최근 검색은 별도 표 — 한 개 지우기를 행 id 로 받아 검색어가 주소(접근 로그)에 실리지 않게 하고 중복을 unique 로 막는다. 최근 검색은 화면에만 쓰고 통계·추천에 쓰지 않으며 로그·오류 수집에 싣지 않는다. 비로그인 설정은 기기, 비로그인 최근 검색은 그 탭(sessionStorage)에만 두고 로그인 뒤 한 번 올려 지운다. 본인만 보고 관리자 API 없음 | 확정(사용자 요청) |
+| 2026-12-15 | API-HD-126~128 맞춤 첫 말씀 답 신설(ENT-HD-037). 관심 주제·요즘 마음·읽는 때·분량의 원본을 기기에서 계정으로 옮긴다(이전 "맞춤 첫 말씀 답은 서버로 보내지 않는다"를 바꾼다) — PC·모바일에서 같은 맞춤이 보이게 한다. 신앙·마음은 민감해 화면 설정(ENT-HD-035)과 다른 표에 두고, 본인 화면의 맞춤에만 쓰며 로그·오류 수집·분석·통계·관리자 화면에 싣지 않는다. 책갈피 고르기 계산은 기기에 둔다. 비로그인 답은 기기에 두고 로그인 뒤 `source=device` 로 한 번 올린다(계정에 답이 있으면 계정 값 우선) | 확정(사용자 요청) |
 
 ---
 
@@ -745,7 +749,7 @@ API-HD-045·072 규칙:
 - `API-HD-047` 항상 200 `{date, card}` — 그날 고정 카드, 없으면 active 풀 `(created_at, id)` 정렬 후 `date.toordinal() % n`, 풀이 비면 `card: null`. `API-HD-048` active 가 아니면 404.
 - `API-HD-049·050` 멱등 upsert(`received_on` 은 처음 받은 KST 날짜, `shared_at` 은 처음 건넨 시각). 050 은 받지 않은 카드면 받기도 함께 기록한다. 비공개 카드 404.
 - `API-HD-051` `{shelves[{work_title, count}], items[{card, received_on, shared_at, collection_ids[]}]}` — 책장은 개수 내림차순, 목록은 받은 날 최신순, active 카드만. `collection_ids` 는 그 책갈피가 담긴 나만의 모음(API-HD-100~106) id 이고 없으면 빈 배열이다.
-- `API-HD-054` `{items[CardPublic]}` — active 카드 전부, `(created_at, id)` 순, 쿼리 파라미터 없음. 맞춤 첫 말씀은 웹이 기기 안에서 고른다 — 관심 주제·마음 선택값은 서버로 보내지 않는다.
+- `API-HD-054` `{items[CardPublic]}` — active 카드 전부, `(created_at, id)` 순, 쿼리 파라미터 없음. 맞춤 첫 말씀은 웹이 기기 안에서 고른다 — 관심 주제·마음 선택값은 이 요청에 싣지 않는다(로그인 계정의 답 저장은 API-HD-127).
 - `API-HD-052` 목록(`status`·`page`·`page_size`)·등록(기본 draft)·PATCH(`status`·`pinned_on` 만, 그 밖의 필드는 422 — 본문 불변). 같은 날짜 고정은 409. 변경마다 `log_audit`.
 
 ## 공지 게시판 (API-HD-078~082)
@@ -874,6 +878,15 @@ API-HD-045·072 규칙:
 - `API-HD-123` `POST /hoondok/me/recent-searches` `{ queries[1~10]: 앞뒤 공백을 지운 1~200자 }` → `{ items[RecentSearch] }`(저장 뒤 목록). `queries` 앞쪽이 최근이다. 같은 말은 한 줄로 두고 맨 앞으로 옮긴다. 11번째부터 오래된 것을 지운다.
 - `API-HD-124` `DELETE /hoondok/me/recent-searches/{search_id}` → 204. 남의·없는 id 는 404.
 - `API-HD-125` `DELETE /hoondok/me/recent-searches` → 204. 내 최근 검색을 모두 지운다.
+
+## API-HD-126~128 맞춤 첫 말씀 답 `/hoondok/me/personal` (ENT-HD-037)
+
+로그인 필수(401), 쓰기는 `X-Requested-With`(403), 본인 것만, 응답 `Cache-Control: private, no-store`. 값은 본인 화면의 말씀 맞춤에만 쓰고 로그·오류 수집·분석·통계·관리자 API 에 싣지 않는다. 고르기 계산은 웹이 기기에서 한다. 자유 글은 받지 않고 웹의 고정 선택지 키만 받는다 — 모르는 키·목록 밖 값·넘치는 개수는 422.
+
+- `PersonalAnswers` = `{ interests[≤22 관심 주제 id], moods[≤2 마음 id], reading_time: dawn|commute|noon|night|null, reading_length: short|long|null, updated_at|null }`. 중복은 순서를 지키며 하나로 줄인다.
+- `API-HD-126` `GET /hoondok/me/personal` → `PersonalAnswers`. 저장한 적이 없으면 빈 값·`updated_at: null`. 저장값에 목록 밖 값이 있으면 그 값만 버린다.
+- `API-HD-127` `PUT /hoondok/me/personal` `{ interests?, moods?, reading_time?, reading_length?, source: user|device = user }` → `PersonalAnswers`. 답 전체를 바꾼다. 모두 비우면 행을 지운다. `source=device`(로그인 전 기기 답 한 번 올리기): 계정에 답이 하나라도 있으면 바꾸지 않고 계정 값을 돌려준다.
+- `API-HD-128` `DELETE /hoondok/me/personal` → 204. 없어도 204.
 
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
 

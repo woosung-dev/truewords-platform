@@ -7880,6 +7880,211 @@
         "title": "PaginatedResponse[ChatbotConfigResponse]",
         "type": "object"
       },
+      "PersonalAnswers": {
+        "description": "API-HD-126·127 응답. 저장한 답이 없으면 빈 목록·null·updated_at=null.",
+        "properties": {
+          "interests": {
+            "items": {
+              "enum": [
+                "family",
+                "children",
+                "tp_life",
+                "prayer",
+                "heart",
+                "blessing",
+                "daily",
+                "others",
+                "principle",
+                "spirit",
+                "peace",
+                "forgive",
+                "hyojeong",
+                "youth",
+                "true_love",
+                "tm_words",
+                "endure",
+                "faith",
+                "conscience",
+                "mission",
+                "nature",
+                "nation"
+              ],
+              "type": "string"
+            },
+            "title": "Interests",
+            "type": "array"
+          },
+          "moods": {
+            "items": {
+              "enum": [
+                "tired",
+                "thankful",
+                "worry",
+                "lonely",
+                "seeking",
+                "relation",
+                "restart",
+                "joy"
+              ],
+              "type": "string"
+            },
+            "title": "Moods",
+            "type": "array"
+          },
+          "reading_length": {
+            "anyOf": [
+              {
+                "enum": [
+                  "short",
+                  "long"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading Length"
+          },
+          "reading_time": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dawn",
+                  "commute",
+                  "noon",
+                  "night"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading Time"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "interests",
+          "moods",
+          "reading_time",
+          "reading_length",
+          "updated_at"
+        ],
+        "title": "PersonalAnswers",
+        "type": "object"
+      },
+      "PersonalAnswersPut": {
+        "additionalProperties": false,
+        "description": "API-HD-127 본문. 답 전체를 바꾼다.\n\n- source=user: 보낸 값으로 바꾼다. 모두 비우면 저장한 답을 지운다.\n- source=device(로그인 전 기기에서 고른 답 올리기): 계정에 답이 이미 있으면 계정 값을 두고 보낸 값은 버린다.",
+        "properties": {
+          "interests": {
+            "items": {
+              "enum": [
+                "family",
+                "children",
+                "tp_life",
+                "prayer",
+                "heart",
+                "blessing",
+                "daily",
+                "others",
+                "principle",
+                "spirit",
+                "peace",
+                "forgive",
+                "hyojeong",
+                "youth",
+                "true_love",
+                "tm_words",
+                "endure",
+                "faith",
+                "conscience",
+                "mission",
+                "nature",
+                "nation"
+              ],
+              "type": "string"
+            },
+            "maxItems": 22,
+            "title": "Interests",
+            "type": "array"
+          },
+          "moods": {
+            "items": {
+              "enum": [
+                "tired",
+                "thankful",
+                "worry",
+                "lonely",
+                "seeking",
+                "relation",
+                "restart",
+                "joy"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Moods",
+            "type": "array"
+          },
+          "reading_length": {
+            "anyOf": [
+              {
+                "enum": [
+                  "short",
+                  "long"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading Length"
+          },
+          "reading_time": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dawn",
+                  "commute",
+                  "noon",
+                  "night"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading Time"
+          },
+          "source": {
+            "default": "user",
+            "enum": [
+              "user",
+              "device"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "title": "PersonalAnswersPut",
+        "type": "object"
+      },
       "PrayNoteInput": {
         "description": "API-HD-115 본문. id 는 클라이언트가 만든다 — 같은 id 로 다시 보내면 새로 만들지 않고 있는 한 줄을 돌려준다.",
         "properties": {
@@ -22927,6 +23132,81 @@
           }
         },
         "summary": "Put Notifications",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/personal": {
+      "delete": {
+        "description": "API-HD-128 내 답을 지운다. 없어도 204. 403 CSRF, 401 미인증.",
+        "operationId": "delete_my_personal_hoondok_me_personal_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Delete My Personal",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "get": {
+        "description": "API-HD-126 내 맞춤 첫 말씀 답. 없으면 빈 값. 401 미인증.",
+        "operationId": "get_my_personal_hoondok_me_personal_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalAnswers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get My Personal",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-127 답 전체를 바꾼다(source=device 는 계정에 답이 없을 때만 넣는다). 422 형식, 403 CSRF, 401 미인증.",
+        "operationId": "put_my_personal_hoondok_me_personal_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalAnswersPut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalAnswers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put My Personal",
         "tags": [
           "hoondok"
         ]

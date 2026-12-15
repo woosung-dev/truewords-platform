@@ -30,6 +30,8 @@ from app.modules.hoondok.read_ranges.read_ranges_repository import ReadRangeRepo
 from app.modules.hoondok.read_ranges.read_ranges_service import ReadRangeService
 from app.modules.hoondok.recent_searches.recent_searches_repository import RecentSearchRepository
 from app.modules.hoondok.recent_searches.recent_searches_service import RecentSearchService
+from app.modules.hoondok.personal.personal_repository import UserPersonalRepository
+from app.modules.hoondok.personal.personal_service import UserPersonalService
 from app.modules.hoondok.user_prefs.user_prefs_repository import UserPrefsRepository
 from app.modules.hoondok.user_prefs.user_prefs_service import UserPrefsService
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
@@ -330,6 +332,16 @@ async def get_user_prefs_repository(session: AsyncSession = Depends(get_async_se
 
 async def get_user_prefs_service(repo: UserPrefsRepository = Depends(get_user_prefs_repository)) -> UserPrefsService:
     return UserPrefsService(repo)
+
+
+async def get_user_personal_repository(session: AsyncSession = Depends(get_async_session)) -> UserPersonalRepository:
+    return UserPersonalRepository(session)
+
+
+async def get_user_personal_service(
+    repo: UserPersonalRepository = Depends(get_user_personal_repository),
+) -> UserPersonalService:
+    return UserPersonalService(repo)
 
 
 async def get_recent_search_repository(session: AsyncSession = Depends(get_async_session)) -> RecentSearchRepository:

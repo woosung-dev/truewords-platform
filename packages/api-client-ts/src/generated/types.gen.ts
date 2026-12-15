@@ -4709,6 +4709,65 @@ export type PaginatedResponseChatbotConfigResponse = {
 };
 
 /**
+ * PersonalAnswers
+ *
+ * API-HD-126·127 응답. 저장한 답이 없으면 빈 목록·null·updated_at=null.
+ */
+export type PersonalAnswers = {
+    /**
+     * Interests
+     */
+    interests: Array<'family' | 'children' | 'tp_life' | 'prayer' | 'heart' | 'blessing' | 'daily' | 'others' | 'principle' | 'spirit' | 'peace' | 'forgive' | 'hyojeong' | 'youth' | 'true_love' | 'tm_words' | 'endure' | 'faith' | 'conscience' | 'mission' | 'nature' | 'nation'>;
+    /**
+     * Moods
+     */
+    moods: Array<'tired' | 'thankful' | 'worry' | 'lonely' | 'seeking' | 'relation' | 'restart' | 'joy'>;
+    /**
+     * Reading Length
+     */
+    reading_length: 'short' | 'long' | null;
+    /**
+     * Reading Time
+     */
+    reading_time: 'dawn' | 'commute' | 'noon' | 'night' | null;
+    /**
+     * Updated At
+     */
+    updated_at: string | null;
+};
+
+/**
+ * PersonalAnswersPut
+ *
+ * API-HD-127 본문. 답 전체를 바꾼다.
+ *
+ * - source=user: 보낸 값으로 바꾼다. 모두 비우면 저장한 답을 지운다.
+ * - source=device(로그인 전 기기에서 고른 답 올리기): 계정에 답이 이미 있으면 계정 값을 두고 보낸 값은 버린다.
+ */
+export type PersonalAnswersPut = {
+    /**
+     * Interests
+     */
+    interests?: Array<'family' | 'children' | 'tp_life' | 'prayer' | 'heart' | 'blessing' | 'daily' | 'others' | 'principle' | 'spirit' | 'peace' | 'forgive' | 'hyojeong' | 'youth' | 'true_love' | 'tm_words' | 'endure' | 'faith' | 'conscience' | 'mission' | 'nature' | 'nation'>;
+    /**
+     * Moods
+     */
+    moods?: Array<'tired' | 'thankful' | 'worry' | 'lonely' | 'seeking' | 'relation' | 'restart' | 'joy'>;
+    /**
+     * Reading Length
+     */
+    reading_length?: 'short' | 'long' | null;
+    /**
+     * Reading Time
+     */
+    reading_time?: 'dawn' | 'commute' | 'noon' | 'night' | null;
+    /**
+     * Source
+     */
+    source?: 'user' | 'device';
+};
+
+/**
  * PrayNoteInput
  *
  * API-HD-115 본문. id 는 클라이언트가 만든다 — 같은 id 로 다시 보내면 새로 만들지 않고 있는 한 줄을 돌려준다.
@@ -14046,6 +14105,63 @@ export type PutNotificationsHoondokMeNotificationsPutResponses = {
 };
 
 export type PutNotificationsHoondokMeNotificationsPutResponse = PutNotificationsHoondokMeNotificationsPutResponses[keyof PutNotificationsHoondokMeNotificationsPutResponses];
+
+export type DeleteMyPersonalHoondokMePersonalDeleteData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/personal';
+};
+
+export type DeleteMyPersonalHoondokMePersonalDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMyPersonalHoondokMePersonalDeleteResponse = DeleteMyPersonalHoondokMePersonalDeleteResponses[keyof DeleteMyPersonalHoondokMePersonalDeleteResponses];
+
+export type GetMyPersonalHoondokMePersonalGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/personal';
+};
+
+export type GetMyPersonalHoondokMePersonalGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonalAnswers;
+};
+
+export type GetMyPersonalHoondokMePersonalGetResponse = GetMyPersonalHoondokMePersonalGetResponses[keyof GetMyPersonalHoondokMePersonalGetResponses];
+
+export type PutMyPersonalHoondokMePersonalPutData = {
+    body: PersonalAnswersPut;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/personal';
+};
+
+export type PutMyPersonalHoondokMePersonalPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutMyPersonalHoondokMePersonalPutError = PutMyPersonalHoondokMePersonalPutErrors[keyof PutMyPersonalHoondokMePersonalPutErrors];
+
+export type PutMyPersonalHoondokMePersonalPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonalAnswers;
+};
+
+export type PutMyPersonalHoondokMePersonalPutResponse = PutMyPersonalHoondokMePersonalPutResponses[keyof PutMyPersonalHoondokMePersonalPutResponses];
 
 export type GetMyPrefsHoondokMePrefsGetData = {
     body?: never;

@@ -155,12 +155,13 @@ describe("관심사와 마음 바꾸기", () => {
     expect(screen.getByText(/두 개까지 고를 수 있어요/)).toBeInTheDocument();
   });
 
-  it("저장은 바뀐 것이 있을 때만 되고, 이 기기에만 쓴다", () => {
+  it("비로그인: 저장은 바뀐 것이 있을 때만 되고 이 기기에 쓰며, 로그인하면 계정에 남는다고 알린다", () => {
     storeAnswers({ interests: ["family"] });
     wrap(<InterestsScreen />);
     const save = screen.getByRole("button", { name: "저장" });
     expect(save).toBeDisabled();
-    expect(screen.getByText("고른 답은 이 기기에만 저장돼요")).toBeInTheDocument();
+    expect(screen.getByText("고른 답은 로그인하면 계정에 남아요")).toBeInTheDocument();
+    expect(screen.queryByText(/이 기기에만/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "기도와 정성" }));
     expect(screen.getByRole("status")).toHaveTextContent("바뀐 내용이 있어요");
     fireEvent.click(save);

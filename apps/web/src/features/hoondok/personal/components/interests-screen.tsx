@@ -2,9 +2,10 @@
 
 // /garden/interests — 관심사와 마음 바꾸기 (DESIGN-PLAN §6-7). 질문 흐름과 같은 답을 칩 세 묶음으로 고친다.
 // 관심 주제는 묶음마다 몇 개만 먼저 보이고 "더 보기"로 나머지를 편다.
-// 저장은 이 기기에만 한다. 계정 동기화 토글은 후속 결정이라 없다.
+// 로그인하면 계정에 저장하고(API-HD-127) 모두 지우면 계정에서도 지운다(API-HD-128). 비로그인은 이 기기에 두고 로그인하면 계정으로 옮긴다.
 import { Check, Info, Lock, Trash2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
+import { useCurrentUser } from "@/features/identity/use-current-user";
 import {
   MAX_MOODS,
   MOOD_OPTIONS,
@@ -116,6 +117,7 @@ export function InterestsScreen() {
   // 고치기 전에는 저장값을 그대로 보이고, 하나라도 누르면 그때부터 화면 안의 초안을 쓴다
   const [edited, setEdited] = useState<Draft | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const { user } = useCurrentUser();
   const draft = edited ?? saved;
   const isChanged = !sameDraft(draft, saved);
   const isMoodFull = draft.moods.length >= MAX_MOODS;
@@ -135,7 +137,7 @@ export function InterestsScreen() {
   function handleClear() {
     clear();
     setEdited(null);
-    setStatus("고른 답을 이 기기에서 지웠어요");
+    setStatus(user ? "고른 답을 계정에서 지웠어요" : "고른 답을 이 기기에서 지웠어요");
   }
 
   const hasAny =
@@ -212,7 +214,7 @@ export function InterestsScreen() {
 
       <p className="onb-why onb-why--store">
         <Lock size={20} aria-hidden="true" />
-        <span>고른 답은 이 기기에만 저장돼요</span>
+        <span>{user ? "고른 답은 내 계정에 남아요" : "고른 답은 로그인하면 계정에 남아요"}</span>
       </p>
 
       {hasAny && (
@@ -222,7 +224,7 @@ export function InterestsScreen() {
             openIcon={<Trash2 size={20} aria-hidden="true" />}
             openClassName="btn btn-line"
             label="고른 답 모두 지우기 확인"
-            message="관심 주제, 요즘 마음, 읽는 때가 이 기기에서 지워져요. 홈에는 오늘 편성된 장이 꽂혀요."
+            message={`관심 주제, 요즘 마음, 읽는 때가 ${user ? "계정" : "이 기기"}에서 지워져요. 홈에는 오늘 편성된 장이 꽂혀요.`}
             confirmLabel="지우기"
             onConfirm={handleClear}
           />

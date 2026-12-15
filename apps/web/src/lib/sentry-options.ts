@@ -24,6 +24,15 @@ const SENSITIVE_KEYS = new Set([
   // 한 줄 outbox(note-sync)의 묶음 — 날짜별 오늘의 한 줄·마음 한 장 한 줄 글을 담는다
   "daily",
   "pray",
+  // 맞춤 첫 말씀 답(account-personal·API-HD-127). 신앙·마음이라 담지 않는다(소문자 비교라 readingTime 도 여기서 걸린다)
+  "answers",
+  "interests",
+  "moods",
+  "mood",
+  "reading_time",
+  "readingtime",
+  "reading_length",
+  "readinglength",
   "body",
   "text",
   "answer",
