@@ -17,6 +17,9 @@ export const PROGRESS_KEYS = [SUMMARY_KEY, JEONGSEONG_KEY, HISTORY_KEY, TOGETHER
 // --- 말씀 서고·읽기 기록 (PLAN-HD-007). 진행 상태와 무효화 주기가 달라 PROGRESS_KEYS 에 넣지 않는다.
 export const LIBRARY_KEY = ["hoondok", "library"] as const;
 export const READING_POSITIONS_KEY = ["hoondok", "reading-positions"] as const;
+/** 읽음 표시 (API-HD-118). 사용자별 값이라 ["hoondok", …] 아래에 두어 로그아웃이 지운다. */
+export const READ_RANGES_KEY = ["hoondok", "read-ranges"] as const;
+export const readRangesKey = (userId: string | null, volume: string) => [...READ_RANGES_KEY, userId, volume] as const;
 
 export const seriesKey = (series: string) => ["hoondok", "series", series] as const;
 export const sectionsKey = (volume: string) => ["hoondok", "sections", volume] as const;

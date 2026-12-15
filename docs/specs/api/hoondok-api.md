@@ -105,6 +105,8 @@
 | `API-HD-115` | POST | `/hoondok/me/notes/pray` | `hoondok_token` + `X-Requested-With` | 마음 한 장 한 줄 남기기 |
 | `API-HD-116` | GET | `/hoondok/me/notes/pray` | `hoondok_token` | 내 마음 한 장 한 줄 목록 |
 | `API-HD-117` | DELETE | `/hoondok/me/notes/{note_id}` | `hoondok_token` + `X-Requested-With` | 한 줄 지우기 |
+| `API-HD-118` | GET | `/hoondok/me/read-ranges?volume=` | `hoondok_token` | 한 권의 읽음 표시 |
+| `API-HD-119` | POST | `/hoondok/me/read-ranges` | `hoondok_token` + `X-Requested-With` | 읽음 표시 합쳐 넣기 |
 
 공통 규칙:
 
@@ -440,6 +442,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-15 | API-HD-100~106 나만의 모음 신설(ENT-HD-031·032). 받은 책갈피를 이름 붙인 모음에 담는다. 본인만 보고 공유·공개 없음, 개수 합계·순위 없음. API-HD-051 한 줄에 `collection_ids` 추가(계약은 추가만) | 확정(사용자 요청) |
 | 2026-12-15 | API-HD-107~112 내 카드 신설(ENT-HD-029 칼럼 추가·ENT-HD-032 `meditation_record_id`). 네 단계 훈독 마침 화면에서 만든 카드(고른 문장·다짐 포함 여부)를 계정에 남기고 모음에 담는다. 본인만 보고 공유·공개 없음, 개수 합계 없음. API-HD-100 `covers[].kind`, API-HD-102 `items[].kind·added_at`·`meditation_items` 추가(계약은 추가만) | 확정(사용자 요청) |
 | 2026-12-15 | API-HD-113~117 한 줄 기록 신설(ENT-HD-033). 오늘의 한 줄·마음 한 장 한 줄의 원본을 기기에서 계정으로 옮긴다(이전 "오늘의 한 줄은 서버로 보내지 않는다"를 바꾼다). 비로그인 탭 임시본·예전 기기 값은 로그인 뒤 `keep_existing` 으로 한 번 올려 서버 값을 덮지 않는다. 본인만 보고 관리자 API 없음 | 확정(사용자 요청) |
+| 2026-12-15 | API-HD-118·119 읽음 표시 신설(ENT-HD-034). 목차 칸 읽음 표시(끝까지 읽은 단락 범위)의 원본을 기기에서 계정으로 옮긴다. 서버가 겹치거나 이어진 범위를 합치고 권마다 400개·사용자마다 최근 40권을 둔다. 웹은 모았다가 한 번에 보내고(2초 조용하면·페이지를 떠날 때), 실패해도 읽기를 막지 않고 다음에 다시 보낸다. 이어 읽기는 새 테이블 없이 기존 API-HD-025(`reading_positions`)를 원본으로 쓴다 — 이미 사용자·권마다 한 행이고 탈퇴 삭제에 들어 있으며 로그인 웹이 쓰고 있어서다. 비로그인 기기 값은 로그인 뒤 한 번 올리고(읽음 표시는 합집합, 이어 읽기는 더 최근 것) 지운다. 본인만 보고 관리자 API 없음 | 확정(사용자 요청) |
 
 ---
 
@@ -603,7 +606,7 @@ Qdrant 원본 그대로이고 AI 설명·인용은 계속 `text` 를 쓴다. `di
 - `PUT /hoondok/me/reading-position/{volume}` body `{ chunk_index }` (0 이상, `X-Requested-With` 필요)
   — `(user_id, volume)` upsert, 200으로 갱신된 항목을 낸다. 원문이 허용되지 않은 권은 404.
 
-서버 값이 있으면 서버가 우선이고 없으면 기기 값을 1회 올린다. 비로그인은 기기 값만 쓴다(PLAN-HD-007 §2-13).
+로그인하면 서버 값이 원본이고 웹은 기기에 이어 읽기를 남기지 않는다. 비로그인은 기기 값만 쓰고, 로그인 뒤 계정이 비었거나 기기 값(`at`)이 계정 최신 `updated_at` 보다 나중일 때만 한 번 올린 다음 기기 값을 지운다(2026-12-15).
 
 ### API-HD-026 단락 표시 — 제거됨
 
@@ -838,6 +841,13 @@ API-HD-045·072 규칙:
 - `API-HD-115` `POST /hoondok/me/notes/pray` `{ id, note_date, card_id?, text 1~100 }` → 201 `Note`. 쓸 때마다 한 건. `id` 는 클라이언트가 정하고 같은 id 로 다시 보내면 있는 한 줄을 돌려준다(재전송이 한 건). 남이 쓴 id 는 409.
 - `API-HD-116` `GET /hoondok/me/notes/pray?before=&limit=` → API-HD-114 와 같은 모양. 같은 날은 최근에 쓴 순이고 한 날짜의 한 줄은 쪽을 나누지 않는다.
 - `API-HD-117` `DELETE /hoondok/me/notes/{note_id}` → 204. 남의·없는 한 줄은 404.
+
+## API-HD-118~119 읽음 표시 `/hoondok/me/read-ranges` (ENT-HD-034)
+
+로그인 필수(401), 본인 것만, 응답 `Cache-Control: private, no-store`. 범위는 원문 뷰 청크 번호 `[start, end]`(양끝 포함)이고 끝까지 읽은 구간만 담는다. 범위·권 이름은 로그에 남기지 않는다. 관리자 API 없음.
+
+- `API-HD-118` `GET /hoondok/me/read-ranges?volume=` → `{ volume, ranges[[start, end]] }`. 기록이 없으면 `ranges: []`.
+- `API-HD-119` `POST /hoondok/me/read-ranges` `{ items[1~40]: { volume ≤512, ranges[1~400]: [start, end] (0 ≤ start ≤ end ≤ 1,000,000) } }` → `{ items[{ volume, ranges }] }`(합친 뒤 값). 기존 범위와 합집합으로 합치고(겹치거나 바로 이어지면 하나로) 처음 번호 순으로 놓아 권마다 마지막 400개만 둔다(웹 `addRange` 와 같은 규칙). 사용자마다 최근에 쓴 40권만 남긴다. 같은 요청의 같은 권은 한 행으로 합친다. 다시 보내도 결과가 같다(멱등).
 - `Note` = `{ id, kind: daily|pray, note_date, card_id(pray 에서 본 말씀 카드, daily 는 null), text, created_at, updated_at }`.
 
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영

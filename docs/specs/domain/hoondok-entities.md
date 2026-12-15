@@ -307,3 +307,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-033 `hoondok_notes` — 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113~117)
 
 `id`(pray 는 클라이언트가 정한 id) · `user_id`(→ users, index, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `kind`(`daily`·`pray`, CHECK) · `note_date`(서비스 하루, KST 05시 기준) · `card_id`(nullable, pray 에서 본 말씀 카드, FK 없음) · `text`(daily ≤200·pray ≤100) · `created_at` · `updated_at`. 부분 unique `(user_id, note_date) WHERE kind = 'daily'` — 오늘의 한 줄은 하루 한 건을 덮어쓰고 마음 한 장 한 줄은 쓸 때마다 쌓인다. 로그인 사용자의 두 한 줄 원본이며 본인에게만 돌려준다(관리자 API·로그·감사 기록 없음). additive-only migration `zq7f8a9b0c1d`(down `zp6e7f8a9b0c`).
+
+## ENT-HD-034 `hoondok_read_ranges` — 읽음 표시 (API-HD-118·119)
+
+`id` · `user_id`(→ users, index, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `volume`(≤512) · `ranges`(JSON `[[start, end], …]`, 합친 뒤 정렬·최대 400개) · `created_at` · `updated_at`. `(user_id, volume)` 유일(`uq_hoondok_read_ranges_user_volume`) — 권마다 한 행을 덮어쓴다. 사용자마다 `updated_at` 최근 40권만 남기고 나머지는 쓰기 때 지운다. 로그인 사용자의 목차 칸 읽음 표시 원본이며 본인에게만 돌려준다(관리자 API 없음). 이어 읽기 위치는 기존 `reading_positions`(API-HD-025)를 쓴다. additive-only migration `zr8a9b0c1d2e`(down `zq7f8a9b0c1d`).

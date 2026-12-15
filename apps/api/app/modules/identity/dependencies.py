@@ -14,6 +14,7 @@ from app.modules.hoondok.collections.collections_repository import CardCollectio
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
 from app.modules.hoondok.notes.notes_repository import NoteRepository
+from app.modules.hoondok.read_ranges.read_ranges_repository import ReadRangeRepository
 from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.dependencies import (
     get_ask_repository,
@@ -26,6 +27,7 @@ from app.modules.hoondok.dependencies import (
     get_meditation_share_repository,
     get_mission_repository,
     get_note_repository,
+    get_read_range_repository,
     get_notification_repository,
     get_public_question_repository,
 )
@@ -102,6 +104,7 @@ async def get_user_data_purgers(
     shares: MeditationShareRepository = Depends(get_meditation_share_repository),
     meditation_records: MeditationRecordRepository = Depends(get_meditation_record_repository),
     notes: NoteRepository = Depends(get_note_repository),
+    read_ranges: ReadRangeRepository = Depends(get_read_range_repository),
 ) -> list[UserDataPurger]:
     """계정 삭제(API-HD-011)에서 함께 지울 훈독 리포. identity → hoondok 의존은 이 DI 한 곳에만 둔다.
 
@@ -113,6 +116,7 @@ async def get_user_data_purgers(
     # shares = 훈독 나눔 (DEC-PWA-031), meditation_records = 네 단계 훈독 진행 (API-HD-094)
     # jeongseong_closings = 정성 맺기 (API-HD-097) — 기간을 참조하므로(FK) jeongseong 보다 먼저 지운다
     # card_collections = 나만의 모음·담은 항목 (API-HD-100), notes = 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113)
+    # read_ranges = 읽음 표시 (API-HD-118)
     return [
         missions,
         jeongseong_closings,
@@ -125,6 +129,7 @@ async def get_user_data_purgers(
         shares,
         meditation_records,
         notes,
+        read_ranges,
     ]
 
 

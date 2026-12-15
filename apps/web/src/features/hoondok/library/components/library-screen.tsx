@@ -6,13 +6,14 @@ import { useQuery } from "@tanstack/react-query";
 import type { LibraryItem, LibraryWork } from "@truewords/api-client-ts/types";
 import { BookOpenText, Search } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AuthorityBadge } from "@/components/hoondok";
 import { LIBRARY_KEY } from "@/features/hoondok/query-keys";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { libraryAPI, seriesHref, wordsAtHref, wordsHref } from "../api";
 import { pickResume, resumeFromPhrase } from "../resume";
-import { useLastReading, useReadingPositions, useReadingPositionWriter } from "../use-reading";
+import { useReadingSync } from "../use-read-sync";
+import { useLastReading, useReadingPositions } from "../use-reading";
 
 function GradeBadge({ grade }: { grade: LibraryItem["authority_grade"] }) {
   // 공식성을 모르는(R) 권은 "확인되지 않음" 배지를 그리지 않는다 — 아는 등급만 보인다
@@ -56,12 +57,8 @@ export function LibraryScreen() {
   const items = query.data?.items ?? [];
   const works = query.data?.works ?? [];
 
-  // §2-13 병합: 서버가 비어 있고 기기에만 기록이 있으면 한 번만 올린다. 반대 방향 복사는 하지 않는다.
-  const shouldUpload = isLoggedIn && positions.isSuccess && positions.items.length === 0 && device !== null;
-  const remember = useReadingPositionWriter();
-  useEffect(() => {
-    if (shouldUpload && device) remember(device.volume, device.chunkIndex);
-  }, [shouldUpload, device, remember]);
+  // 로그인 뒤 비로그인 기기 기록(읽음 표시·이어 읽기)을 계정으로 한 번 올린다. 반대 방향 복사는 하지 않는다.
+  useReadingSync(user?.id ?? null);
 
   // 홈 이어 읽기 카드와 같은 규칙 — 원문 공개가 허용된 권만 고른다
   const resume = pickResume({ isLoggedIn, positions: positions.items, device, items });

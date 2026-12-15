@@ -13,7 +13,7 @@ import { useMissionCompletion, useSummary } from "@/features/hoondok/use-mission
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { wordsPageHref } from "../api";
-import { markRead } from "../read-ranges";
+import { recordRead } from "../use-read-sync";
 
 /** 구간 끝 문구에 필요한 칸 정보. 목차가 없는 권은 section 이 null 이다 */
 export type ReadingEndPlace = {
@@ -135,10 +135,13 @@ export function ReadingEnd({
   volume,
   workTitle,
   place,
+  userId,
 }: {
   volume: string;
   workTitle: string;
   place: ReadingEndPlace;
+  /** 로그인 사용자 — 있으면 계정에, 없으면 이 기기에 남긴다 */
+  userId: string | null;
 }) {
   const study = useStudyCheck();
   const ref = useRef<HTMLElement>(null);
@@ -152,13 +155,13 @@ export function ReadingEnd({
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
         observer.disconnect();
-        markRead(volume, firstChunk, lastChunk);
+        recordRead(userId, volume, firstChunk, lastChunk);
       },
       { threshold: 0.35 },
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [volume, firstChunk, lastChunk]);
+  }, [volume, firstChunk, lastChunk, userId]);
   const isSectionDone = Boolean(place.section) && place.part === place.parts;
   const next = page < totalPages ? nextLabels(place) : null;
   const nextCard = next && (

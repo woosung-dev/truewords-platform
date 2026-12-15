@@ -8970,6 +8970,99 @@
         "title": "RagTraceResponse",
         "type": "object"
       },
+      "ReadRanges": {
+        "description": "한 권의 읽은 범위(합친 뒤 처음 번호 순). 기록이 없으면 ranges=[].",
+        "properties": {
+          "ranges": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Ranges",
+            "type": "array"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "volume",
+          "ranges"
+        ],
+        "title": "ReadRanges",
+        "type": "object"
+      },
+      "ReadRangesInput": {
+        "description": "API-HD-119 본문. 보낸 범위를 서버 범위와 합친다. items 앞쪽이 최근에 읽은 권이다(기기 값 올리기).",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReadRangesVolumeInput"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ReadRangesInput",
+        "type": "object"
+      },
+      "ReadRangesSaved": {
+        "description": "보낸 권마다 합친 뒤의 범위.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReadRanges"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ReadRangesSaved",
+        "type": "object"
+      },
+      "ReadRangesVolumeInput": {
+        "properties": {
+          "ranges": {
+            "items": {
+              "items": {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 400,
+            "minItems": 1,
+            "title": "Ranges",
+            "type": "array"
+          },
+          "volume": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "volume",
+          "ranges"
+        ],
+        "title": "ReadRangesVolumeInput",
+        "type": "object"
+      },
       "ReadingPositionInput": {
         "properties": {
           "chunk_index": {
@@ -22789,6 +22882,91 @@
           }
         },
         "summary": "Delete My Public Question",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/read-ranges": {
+      "get": {
+        "description": "API-HD-118 이 권에서 끝까지 읽은 범위. 없으면 ranges=[]. 401 미인증.",
+        "operationId": "get_my_read_ranges_hoondok_me_read_ranges_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "volume",
+            "required": true,
+            "schema": {
+              "maxLength": 512,
+              "minLength": 1,
+              "title": "Volume",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadRanges"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get My Read Ranges",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-119 읽은 범위 더하기. 서버 범위와 합쳐 보낸 권마다 돌려준다. 422 형식, 403 CSRF, 401 미인증.",
+        "operationId": "add_my_read_ranges_hoondok_me_read_ranges_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadRangesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadRangesSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add My Read Ranges",
         "tags": [
           "hoondok"
         ]

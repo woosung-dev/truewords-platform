@@ -48,8 +48,8 @@ test("비로그인: 이 기기에서 읽던 곳을 보이고 동작 줄이기에
   await page.goto(wordsPath);
   await expect(page.getByRole("article", { name: "원문 본문" })).toContainText("1번째 합성 문장");
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("hoondok:read:last")))
-    .toBe(JSON.stringify({ volume, chunk_index: 0 }));
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")))
+    .toMatchObject({ volume, chunk_index: 0 });
 
   await page.goto("/");
   const card = resumeCard(page);
