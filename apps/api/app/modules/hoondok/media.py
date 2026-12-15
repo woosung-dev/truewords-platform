@@ -5,7 +5,11 @@ from io import BytesIO
 from app.core.errors import DomainError, InvalidError
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
-IMAGE_TYPES = {"PNG": ("image/png", "png"), "JPEG": ("image/jpeg", "jpg"), "WEBP": ("image/webp", "webp")}
+IMAGE_TYPES = {
+    "PNG": ("image/png", "png"),
+    "JPEG": ("image/jpeg", "jpg"),
+    "WEBP": ("image/webp", "webp"),
+}
 
 
 def read_image(blob: bytes) -> tuple[str, str, int, int]:
@@ -24,7 +28,15 @@ def read_image(blob: bytes) -> tuple[str, str, int, int]:
             image.verify()
         with Image.open(BytesIO(blob)) as image:
             image.load()
-    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-        raise InvalidError("손상되지 않은 PNG·JPEG·WebP 그림(3,600만 화소 이하)을 올려 주세요") from None
+    except (
+        UnidentifiedImageError,
+        OSError,
+        ValueError,
+        SyntaxError,
+        Image.DecompressionBombError,
+    ):
+        raise InvalidError(
+            "손상되지 않은 PNG·JPEG·WebP 그림(3,600만 화소 이하)을 올려 주세요"
+        ) from None
     mime, extension = IMAGE_TYPES[image_format]
     return mime, extension, width, height
