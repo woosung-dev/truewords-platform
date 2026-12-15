@@ -370,3 +370,16 @@ async def test_store_cache_writes_invalidation_metadata(monkeypatch):
     payload = captured["body"]["points"][0]["payload"]
     assert payload["corpus_updated_at"] == 0.0
     assert payload["embedding_model"] == svc.embedding_model
+
+
+@pytest.mark.asyncio
+async def test_count_recent_similar_raises_when_result_missing(monkeypatch):
+    """batch 응답에 result 가 없으면 빈 목록 대신 예외 — 호출자(관심 수 갱신)가 경고 후 이전 점수를 유지한다."""
+
+    async def mock_post(self, url, headers, json, **_kwargs):  # noqa: ARG001
+        return httpx.Response(200, json={"status": "ok"}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", mock_post)
+
+    with pytest.raises(ValueError):
+        await SemanticCacheService().count_recent_similar([[0.1] * 4], 0.0, 0.8, 50)

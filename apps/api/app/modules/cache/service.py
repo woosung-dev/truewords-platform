@@ -240,4 +240,9 @@ class SemanticCacheService:
         batches = await get_raw_client().query_batch_points(
             self.collection, searches, timeout=_HTTP_TIMEOUT
         )
+        if len(batches) != len(vectors):
+            # 응답에 result 가 없거나 개수가 어긋나면 이전처럼 예외로 올려 호출자가 처리하게 한다.
+            raise ValueError(
+                f"query batch 결과 수 불일치: {len(batches)} != {len(vectors)}"
+            )
         return [len(points) for points in batches]
