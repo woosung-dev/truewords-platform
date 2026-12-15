@@ -15,7 +15,7 @@ test("로그인해 적은 오늘의 한 줄이 계정에 남아 새 브라우저
   );
   await note.fill(text);
   expect((await saved).status()).toBe(200);
-  await expect(page.getByText("저장됨")).toBeVisible();
+  await expect(page.getByTestId("note-saved")).toHaveText("저장됨");
   // 로그인 상태의 새 글은 기기에 쓰지 않는다
   expect(
     await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith("hoondok:note:"))),
