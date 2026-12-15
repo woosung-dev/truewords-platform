@@ -226,6 +226,7 @@ export function useVoiceReader({ count, urlFor, resetKey, rate, onFailure }: Opt
     setIsLoading(false);
   }
   // 구간을 바꾸거나 화면을 떠나면 재생을 멈추고 받아 둔 소리를 치운다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resetKey(구간)가 바뀌면 cleanup 으로 재생을 멈추는 트리거
   useEffect(
     () => () => {
       generation.current += 1;

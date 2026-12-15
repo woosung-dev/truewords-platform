@@ -56,6 +56,7 @@ export function ReaderSheet({
     if (event.target === dialogRef.current) onClose();
   }
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: 네이티브 dialog 의 바깥(backdrop) 클릭 닫기이고, Esc 닫기는 브라우저가 처리한다
     <dialog className="sheet" ref={dialogRef} aria-labelledby={titleId} onClose={onClose} onClick={handleBackdrop}>
       <div className="sheet__panel">
         <div className="sheet__grip" aria-hidden="true" />
@@ -65,6 +66,7 @@ export function ReaderSheet({
         {children}
         {actions ? (
           <div className="rd-sheet__acts">
+            {/* biome-ignore lint/a11y/noAutofocus: 시트가 열릴 때 처음 포커스를 닫기 버튼에 두라는 initialFocus 요청일 때만 켠다 */}
             <button className="btn btn-ghost" type="button" onClick={onClose} autoFocus={initialFocus === "close"}>
               닫기
             </button>
@@ -75,6 +77,7 @@ export function ReaderSheet({
             className="btn btn-ghost rd-sheet__close"
             type="button"
             onClick={onClose}
+            // biome-ignore lint/a11y/noAutofocus: 시트가 열릴 때 처음 포커스를 닫기 버튼에 두라는 initialFocus 요청일 때만 켠다
             autoFocus={initialFocus === "close"}
           >
             닫기

@@ -41,6 +41,7 @@ export function HoondokInstallGuide() {
     // 인앱에서는 지우지 않는다 — 배너의 Chrome·외부 브라우저 열기가 이 주소를 그대로 넘겨 거기서 안내가 뜨게.
     if (inAppBrowser()) return;
     dropParam();
+    // biome-ignore lint/nursery/useReactCompiler: window.location 을 마운트 뒤에 읽어 맞추는 외부 상태 동기화(렌더 중에 읽으면 hydration 불일치)
     setStage("steps");
   }, []);
 

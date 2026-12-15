@@ -135,7 +135,8 @@ function StatusLine({ children, action }: { children: ReactNode; action?: ReactN
 
 function AlertsPanel() {
   const { user, isLoading } = useCurrentUser();
-  if (isLoading) return <span className="skeleton ac-skel--hero" aria-busy="true" aria-label="불러오는 중" />;
+  if (isLoading)
+    return <span className="skeleton ac-skel--hero" role="status" aria-busy="true" aria-label="불러오는 중" />;
   if (!user) {
     return (
       <EmptyState
@@ -158,7 +159,7 @@ function SignedInAlerts() {
 
   // 설정 판정 전, 또는 켤 수 있는데 서버 수신 설정을 아직 못 읽었으면 "꺼짐" 이라 단정하지 않는다
   if (push.support === null || (push.support === "ready" && !push.isPrefsReady)) {
-    return <span className="skeleton ac-skel--hero" aria-busy="true" aria-label="불러오는 중" />;
+    return <span className="skeleton ac-skel--hero" role="status" aria-busy="true" aria-label="불러오는 중" />;
   }
 
   if (push.prefs.read_enabled) {

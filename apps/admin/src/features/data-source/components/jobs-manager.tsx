@@ -205,6 +205,7 @@ export function JobsManager() {
       {isLoading && (
         <div className="space-y-2 p-4">
           {Array.from({ length: 5 }).map((_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 개수만 정한 로딩 스켈레톤이라 순서가 바뀌지 않는다
             <Skeleton key={i} className="h-10 w-full" />
           ))}
         </div>

@@ -135,6 +135,7 @@ export default function QueriesExplorerPage() {
         {isLoading && !data ? (
           <div className="space-y-2 p-4">
             {Array.from({ length: 10 }).map((_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 개수만 정한 로딩 스켈레톤이라 순서가 바뀌지 않는다
               <Skeleton key={i} className="h-8 w-full" />
             ))}
           </div>
@@ -180,6 +181,7 @@ export default function QueriesExplorerPage() {
                   const rank = (page - 1) * size + i + 1;
                   return (
                     <tr
+                      // biome-ignore lint/suspicious/noArrayIndexKey: 순위 순서대로 받은 읽기 전용 목록이라 순서가 바뀌지 않는다
                       key={`${item.query_text}-${i}`}
                       className={
                         (i !== 0 ? "border-t " : "") +

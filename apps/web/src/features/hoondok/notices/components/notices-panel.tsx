@@ -26,7 +26,7 @@ export function NoticesPanel({ category, onCategoryChange, empty }: Props) {
   });
 
   if (query.isLoading) {
-    return <span className="skeleton ac-skel--hero" aria-busy="true" aria-label="불러오는 중" />;
+    return <span className="skeleton ac-skel--hero" role="status" aria-busy="true" aria-label="불러오는 중" />;
   }
   if (query.isError || !query.data) {
     return (

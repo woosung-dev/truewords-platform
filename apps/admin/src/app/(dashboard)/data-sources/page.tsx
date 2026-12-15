@@ -493,6 +493,7 @@ export default function DataSourcesPage() {
         </Tabs.Panel>
         <Tabs.Panel value="upload" className="space-y-4">
           {/* 드래그 앤 드롭 영역 */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: 파일을 끌어 놓는 영역이고, 키보드 사용자는 안쪽 파일 입력을 쓴다 */}
           <div
             onDragEnter={handleDrag}
             onDragOver={handleDrag}

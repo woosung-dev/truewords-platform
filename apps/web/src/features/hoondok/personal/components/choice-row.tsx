@@ -18,6 +18,7 @@ type ChoiceRowProps = {
 
 export function ChoiceRow({ role, isChecked, isDisabled, label, description, onSelect, tabIndex }: ChoiceRowProps) {
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: role 은 radio·checkbox 중 하나로 넘어와 aria-checked 를 지원한다(동적 role 오탐)
     <button
       type="button"
       className={`choice${description ? "" : " choice--single"}`}

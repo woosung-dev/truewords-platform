@@ -238,6 +238,7 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
       </div>
 
       <div className="space-y-2">
+        {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
         <div role="group" aria-label="결과 넣는 방식" className="flex gap-2">
           {(
             [

@@ -66,7 +66,7 @@ export default function QueryDetailOccurrence({ index, occurrence, expanded, onT
       </button>
 
       {expanded && (
-        <div id={panelId} role="region" aria-labelledby={headerId} className="border-t px-4 py-4 space-y-4 text-sm">
+        <section id={panelId} aria-labelledby={headerId} className="border-t px-4 py-4 space-y-4 text-sm">
           {/* 검색 메타 */}
           <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
             <span>tier {occurrence.search_tier}</span>
@@ -105,6 +105,7 @@ export default function QueryDetailOccurrence({ index, occurrence, expanded, onT
               <ol className="space-y-2">
                 {(occurrence.citations ?? []).map((c, i) => (
                   <li
+                    // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 내용이 겹칠 수 있어 index 를 쓴다
                     key={`${c.source}-${c.volume}-${c.rank_position}-${i}`}
                     className="rounded-md border bg-admin-muted/30 p-3 space-y-1"
                   >
@@ -141,7 +142,7 @@ export default function QueryDetailOccurrence({ index, occurrence, expanded, onT
               </div>
             </div>
           )}
-        </div>
+        </section>
       )}
     </div>
   );

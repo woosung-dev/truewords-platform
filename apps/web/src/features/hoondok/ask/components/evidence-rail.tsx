@@ -164,6 +164,7 @@ export function EvidenceSheet({
     <ReaderSheet title={`근거 ${index + 1} · ${item.label}`} onClose={onClose}>
       <div className="ask-evs">
         {items.length > 1 && (
+          // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
           <div className="ask-evs__pos" role="group" aria-label="근거 고르기">
             {items.map((other, i) => (
               <button

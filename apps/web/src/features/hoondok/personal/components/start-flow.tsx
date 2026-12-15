@@ -365,6 +365,7 @@ export function StartFlow() {
           <AsideFoot />
         </div>
         <div className="onb__main">
+          {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
           <div className="onb-choices onb-choices--md-two" role="group" aria-label="요즘 마음">
             {MOOD_OPTIONS.map((option) => {
               const isChecked = draft.moods.includes(option.id);

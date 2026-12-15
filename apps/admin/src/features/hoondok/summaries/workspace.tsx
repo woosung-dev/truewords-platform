@@ -147,6 +147,7 @@ function ListField({
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium">{label}</legend>
       {items.map((item, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 편집 목록이지만 입력이 모두 제어라 값은 섞이지 않는다. 삭제·이동 때 포커스를 지키는 안정 id 는 상태 모양을 바꾸는 별도 작업
         <div className="flex gap-2" key={index}>
           <Input
             aria-label={`${label} ${index + 1}`}
@@ -748,6 +749,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
             <h2 className="font-semibold">근거 확인하기</h2>
             <p className="text-xs leading-6 text-muted-foreground">요약 문장마다 원문 {unit} 번호 범위를 적어요.</p>
             {evidence.map((item, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 편집 목록이지만 입력이 모두 제어라 값은 섞이지 않는다. 삭제·이동 때 포커스를 지키는 안정 id 는 상태 모양을 바꾸는 별도 작업
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_80px_80px_auto]" key={index}>
                 <Input
                   aria-label={`근거 ${index + 1} 문장`}
@@ -1018,6 +1020,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                 {values.key_points?.some(Boolean) && (
                   <ul className="mb-7 list-disc space-y-2 pl-5 text-sm leading-7">
                     {values.key_points.filter(Boolean).map((p, i) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: 미리보기용 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 문장이 겹칠 수 있다
                       <li key={i}>{p}</li>
                     ))}
                   </ul>
@@ -1061,6 +1064,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                     <h3 className="font-semibold">근거 확인하기</h3>
                     <ul className="mt-3 space-y-2 text-sm leading-7">
                       {evidence.map((item, i) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: 미리보기용 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 문장이 겹칠 수 있다
                         <li key={i}>
                           {item.claim} — {unit} {item.from}
                           {item.to !== item.from ? `–${item.to}` : ""}
@@ -1074,6 +1078,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                     <h3 className="font-semibold">되새길 물음</h3>
                     <ul className="mt-3 space-y-2 leading-8">
                       {values.reflection_questions.filter(Boolean).map((q, i) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: 미리보기용 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 문장이 겹칠 수 있다
                         <li key={i}>{q}</li>
                       ))}
                     </ul>

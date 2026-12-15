@@ -109,6 +109,7 @@ export function useBgm(): Bgm {
 
   const shouldPlay = isWanted && prefs.isOn && track !== null;
   useEffect(() => {
+    // biome-ignore lint/nursery/useReactCompiler: Audio 요소 재생 상태를 맞추는 외부 시스템 동기화
     if (shouldPlay && track) play(track.audio_url);
     else pause();
   }, [shouldPlay, track, play, pause]);

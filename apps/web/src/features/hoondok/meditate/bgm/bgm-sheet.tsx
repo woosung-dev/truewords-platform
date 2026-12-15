@@ -37,6 +37,7 @@ export function BgmSheet({ bgm, onClose }: { bgm: Bgm; onClose: () => void }) {
           {bgm.tracks.map((track) => {
             const isOn = bgm.prefs.isOn && bgm.track?.id === track.id;
             return (
+              // biome-ignore lint/a11y/useSemanticElements: 버튼 모양 선택지에 radio 역할만 준다. input[type=radio] 로 바꾸면 선택지 컴포넌트를 새로 짜야 한다
               <button
                 key={track.id}
                 type="button"

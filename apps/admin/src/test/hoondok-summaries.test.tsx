@@ -62,6 +62,7 @@ vi.mock("@/features/hoondok/summaries/editor", () => ({
     onUpload?: (file: File) => Promise<{ id: string }>;
     onChange: (body: unknown) => void;
   }) => (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: 테스트용 가짜 편집기라 실제 편집기의 이름만 흉내 낸다
     <div aria-label="상세 해설">
       {onUpload && (
         <button

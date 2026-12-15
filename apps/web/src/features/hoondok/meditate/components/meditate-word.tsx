@@ -105,9 +105,12 @@ export function Verses({
               <p className="md-vtext" data-v={vi}>
                 {segments(text, byVerse.get(vi) ?? []).map((seg) =>
                   seg.isMarked ? (
+                    // biome-ignore lint/a11y/useSemanticElements: button 으로 바꾸면 문장 줄바꿈·텍스트 선택이 깨진다
                     <mark
                       key={seg.start}
                       className="md-mark"
+                      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: 문장 흐름 속 밑줄 글자를 눌러 고치는 자리라 mark 를 유지하고 버튼 역할만 준다
+                      role="button"
                       tabIndex={0}
                       aria-label={`밑줄: ${seg.text}`}
                       onClick={() => {

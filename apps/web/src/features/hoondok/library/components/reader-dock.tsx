@@ -51,7 +51,8 @@ export function ReaderDock({
   const isListening = reader.isSupported && (reader.status === "playing" || reader.status === "paused");
   return (
     <div className="wd-dock" data-listening={isListening || undefined}>
-      <div className="wd-dock__tools" aria-label="읽기 도구">
+      {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 독 배치가 바뀐다 */}
+      <div className="wd-dock__tools" role="group" aria-label="읽기 도구">
         {READER_TOOLS.map(({ action, label, Icon }) => (
           <button key={action} type="button" onClick={() => onAction(action)}>
             <Icon size={18} aria-hidden="true" />

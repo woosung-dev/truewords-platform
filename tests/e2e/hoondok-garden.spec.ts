@@ -52,6 +52,7 @@ test("로그인 → 오늘 완료 → 정원: 통계·달력 오늘 칸·정원 
   await expect(todayCell).toHaveAttribute("aria-label", /오늘 완료$/);
 
   // 누적일 ≥ 1 (오늘 완료를 방금 기록했다). 연속일은 싣지 않는다(압박 금지)
+  // biome-ignore lint/performance/useDomNodeTextContent: Playwright Locator.innerText() 는 DOM 속성이 아니고, 화면에 보이는 숫자를 읽는 것이 의도다
   const total = await page.locator(".stats__n").innerText();
   expect(Number(total.replace(/\D/g, ""))).toBeGreaterThanOrEqual(1);
   await expect(page.locator("main").getByText(/연속/)).toHaveCount(0);

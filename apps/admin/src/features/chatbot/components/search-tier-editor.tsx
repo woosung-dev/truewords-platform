@@ -70,6 +70,7 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
   return (
     <div className="space-y-3">
       {tiers.map((tier, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 편집 목록이지만 입력이 모두 제어라 값은 섞이지 않는다. 삭제·이동 때 포커스를 지키는 안정 id 는 상태 모양을 바꾸는 별도 작업
         <div key={index} className="rounded-xl border bg-admin-muted/20 overflow-hidden">
           {/* 티어 헤더 */}
           <div className="flex items-center justify-between px-4 py-2.5 bg-admin-muted/40 border-b">

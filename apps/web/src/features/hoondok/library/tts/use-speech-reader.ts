@@ -132,6 +132,7 @@ export function useSpeechReader(paragraphs: SpeechParagraph[], resetKey: string 
     setIsCued(false);
   }
   // 구간을 바꾸거나 화면을 떠나면 말하던 것을 멈춘다.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resetKey(구간)가 바뀌면 cleanup 으로 낭독을 멈추는 트리거
   useEffect(
     () => () => {
       generation.current += 1;

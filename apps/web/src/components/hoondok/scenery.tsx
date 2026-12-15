@@ -42,7 +42,7 @@ export function SkyBackdrop({ children }: { children?: ReactNode }) {
       </span>
       <span className="sky__clouds">
         {[1, 2, 3].map((n) => (
-          <svg key={n} className={`cloud cloud--${n}`} viewBox="0 0 200 60">
+          <svg aria-hidden="true" key={n} className={`cloud cloud--${n}`} viewBox="0 0 200 60">
             <path d={CLOUD_PATH} />
           </svg>
         ))}
@@ -56,7 +56,7 @@ export function SkyBackdrop({ children }: { children?: ReactNode }) {
           <i key={x} style={{ "--x": x, "--d": d, "--w": w, "--t": t } as CSSProperties} />
         ))}
       </span>
-      <svg className="sky__ridge" viewBox="0 0 1280 160" preserveAspectRatio="none">
+      <svg aria-hidden="true" className="sky__ridge" viewBox="0 0 1280 160" preserveAspectRatio="none">
         <path
           className="sc-ridge"
           d="M0 160 L0 96 L90 62 L150 84 L250 30 L330 78 L400 58 L520 104 L640 70 L720 96 L850 22 L940 74 L1010 52 L1120 98 L1200 60 L1280 90 L1280 160Z"
@@ -74,7 +74,7 @@ export function SkyBackdrop({ children }: { children?: ReactNode }) {
 /** 지평선 위 먼 오두막과 소나무 — 넓은 화면의 홈 하늘에만 보인다 */
 export function SkyCabin() {
   return (
-    <svg className="sky__props" viewBox="0 0 300 120">
+    <svg aria-hidden="true" className="sky__props" viewBox="0 0 300 120">
       <rect className="sc-wood" x="22" y="98.7" width="4.1" height="10.4" />
       <path className="sc-pine2" d="M24 72 L39.1 101 Q24 103.9 8.9 101 Z" />
       <path className="sc-cap" d="M24 72 L30 84.2 Q25.8 81.3 24 85.4 Q21 80.7 17.4 84.8 Z" />
@@ -126,7 +126,7 @@ export function SkyCabin() {
 export function SceneEnd() {
   return (
     <div className="scene scene--end" aria-hidden="true">
-      <svg viewBox="0 0 1280 200" preserveAspectRatio="xMidYMax slice">
+      <svg aria-hidden="true" viewBox="0 0 1280 200" preserveAspectRatio="xMidYMax slice">
         <path className="sc-sh" d="M0 118 C 200 78 420 98 640 92 S 1060 66 1280 106 L1280 200 L0 200Z" />
         <rect className="sc-wood" x="94" y="102.7" width="4.1" height="10.4" />
         <path className="sc-pine2" d="M96 76 L111.1 105 Q96 107.9 80.9 105 Z" />

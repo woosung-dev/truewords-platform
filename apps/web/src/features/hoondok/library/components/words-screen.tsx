@@ -93,7 +93,8 @@ const NO_DECORATIONS: Decoration[] = [];
 /** ≥1024px 본문 위 가로 툴바. 폰·태블릿은 하단 독(ReaderDock)이 같은 도구를 보인다. */
 function ReaderBar({ onAction }: { onAction: (action: ReaderAction) => void }) {
   return (
-    <div className="reader reader--top" aria-label="읽기 도구">
+    // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 툴바 배치가 바뀐다
+    <div className="reader reader--top" role="group" aria-label="읽기 도구">
       {READER_TOOLS.map(({ action, label, Icon }) => (
         <button
           key={action}

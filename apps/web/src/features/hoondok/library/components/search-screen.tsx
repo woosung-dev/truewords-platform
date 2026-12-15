@@ -29,6 +29,7 @@ export function SearchScreen({ initialQuery }: { initialQuery?: string }) {
 
   return (
     <section className="col">
+      {/* biome-ignore lint/a11y/useSemanticElements: <search> 요소는 iOS Safari 17 미만에서 지원되지 않아 form 에 search 역할을 준다 */}
       <form
         className="sf-form"
         role="search"

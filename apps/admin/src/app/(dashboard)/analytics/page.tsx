@@ -97,6 +97,7 @@ function TopQueriesTable({
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 개수만 정한 로딩 스켈레톤이라 순서가 바뀌지 않는다
             <Skeleton key={i} className="h-8 w-full" />
           ))}
         </div>
@@ -118,6 +119,7 @@ function TopQueriesTable({
             </thead>
             <tbody>
               {queries.map((q, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 순위 순서대로 받은 읽기 전용 목록이라 순서가 바뀌지 않는다
                 <tr key={i} className={`${i !== 0 ? "border-t " : ""}hover:bg-admin-muted/40 transition-colors`}>
                   <td className="py-2 px-3 text-muted-foreground font-mono text-xs">{i + 1}</td>
                   <td className="py-2 px-3">
@@ -214,6 +216,7 @@ function SearchAnalytics() {
         title="검색 분석"
         description={`최근 ${days}일의 검색량과 응답 품질 · UTC 집계`}
         actions={
+          // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
           <div role="group" aria-label="조회 기간" className="inline-flex gap-1 rounded-md border bg-card p-1">
             {[7, 30].map((period) => (
               <Button

@@ -105,6 +105,7 @@ export function VoiceSheet({
             const isChecked = reader.choice === row.id;
             const isSampling = reader.sampling === row.id;
             return (
+              // biome-ignore lint/a11y/useSemanticElements: 버튼 모양 선택지에 radio 역할만 준다. input[type=radio] 로 바꾸면 선택지 컴포넌트를 새로 짜야 한다
               <button
                 key={row.id}
                 type="button"
@@ -128,6 +129,7 @@ export function VoiceSheet({
         {reader.notice && <p className="vs__note">{reader.notice}</p>}
         <div className="vs__rate">
           <span id={`${titleId}-rate`}>읽기 속도</span>
+          {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
           <div className="vs__seg" role="group" aria-labelledby={`${titleId}-rate`}>
             {SPEECH_RATES.map((rate) => (
               <button

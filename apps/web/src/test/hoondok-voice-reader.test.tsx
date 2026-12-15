@@ -48,6 +48,7 @@ function Harness() {
   const paragraphs = useMemo(() => PARAGRAPHS, []);
   const urlFor = useCallback(
     (index: number, sentence: number, voice: AiVoiceId) => chunkSentenceAudioUrl(paragraphs[index].id, sentence, voice),
+    // biome-ignore lint/nursery/useReactCompiler: 테스트 하네스라 paragraphs 를 그대로 의존성으로 둔다
     [paragraphs],
   );
   const reader = useReadAloud(paragraphs, "page-1", urlFor);
