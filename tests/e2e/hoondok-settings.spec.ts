@@ -64,8 +64,7 @@ test("설정: 알림 준비 중 · 설치 안내 상시 · 내 데이터 삭제 
   await expect(page.locator("main").getByText("4종")).toHaveCount(0);
   await expect(page.locator("main").getByText("알림함")).toHaveCount(0);
 
-  // 설치 안내는 완료 기록(자격) 없이도 설정에 늘 있다. 헤드리스라 prompt 미캡처 → 일반 안내(manual)
-  expect(await page.evaluate(() => localStorage.getItem("hoondok:install:eligible"))).toBeNull();
+  // 설치 안내는 설정에 늘 있다. 헤드리스라 prompt 미캡처 → 일반 안내(manual)
   await expect(page.getByRole("heading", { name: /홈 화면에 추가하면/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "나중에" })).toHaveCount(0);
 

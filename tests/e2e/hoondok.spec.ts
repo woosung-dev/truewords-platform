@@ -114,8 +114,6 @@ test("비로그인 완료 → 온보딩 가입 → 당일 소급 → 홈 오늘 
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   await expect(page.getByText("이투이님")).toBeVisible();
   await expect(page.locator(".week__day[data-today][data-done]")).toHaveCount(1);
-  // 소급 동기화(sync)로 기록된 완료는 설치 안내 자격이 아니다 (Phase 3 E)
-  await expect(page.locator(".notice-slot", { hasText: /홈 화면에 추가하면/ })).toHaveCount(0);
 
   // 같은 날 재요청은 409 — 화면은 완료 유지, 요약은 그대로 1회
   const again = await page.request.post("/api/backend/hoondok/missions/read/complete", {
@@ -136,27 +134,21 @@ test("홈: 함께 읽는 사람들 카드가 없고 숫자 API 는 그대로다"
   expect(together.threshold).toBe(10);
 });
 
-// Phase 3 E — 설치 안내 카드 (PLAN-HD-001 §6 E). 헤드리스 Chromium 은 beforeinstallprompt 를 발사하지 않으므로 일반 안내(manual)
-// 변형과 자격·숨김 규칙만 본다. prompt()·iOS 공유 분기는 실기기 증거(G 뒤)로 대체한다. 시드 사용자는 재실행 시 이미 완료(체크 disabled)라
-// 새 계정으로 직접 완료(user → 201 recorded)를 만든다.
-test("설치 안내: 직접 완료 뒤 하단 안내 노출 · 방법 보기 펼침 · reload 유지 · 첫 나중에 3일 숨김", async ({ page }) => {
+// 설치 안내 — 첫 방문부터 하단 안내 자리에 뜬다. 헤드리스 Chromium 은 beforeinstallprompt 를 발사하지 않으므로 일반 안내(manual)
+// 변형과 숨김 규칙만 본다. 데스크톱은 알림 제안이 먼저라, 알림 설정을 꺼 둔 서버로 응답해 설치 안내가 바로 자리를 받게 한다.
+test("설치 안내: 첫 방문부터 하단 노출 · 방법 보기 펼침 · reload 유지 · 나중에 시트 3일 숨김", async ({ page }) => {
   const errors = await collectConsoleErrors(page);
+  await page.route("**/api/backend/hoondok/push/config", (route) =>
+    route.fulfill({ json: { enabled: false, public_key: null } }),
+  );
   await signInWithGoogle(page, { name: "설치" });
   // 가입 직후 기본 경로는 맞춤 첫 말씀 질문이다 — 질문 없이 홈으로 간다
   await expect(page).toHaveURL(/\/start$/);
   await page.getByRole("link", { name: "질문 없이 시작하기" }).click();
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   await expect(page.getByText("설치님")).toBeVisible();
-  // 설치 안내는 탭 바 위 하단 안내 자리(.notice-slot) 하나에만 뜬다
+  // 설치 안내는 탭 바 위 하단 안내 자리(.notice-slot) 하나에만 뜬다 — 훈독 완료 전, 첫 방문부터
   const title = page.locator(".notice-slot").getByText(/홈 화면에 추가하면/);
-  await expect(title).toHaveCount(0);
-
-  // 훈독하기의 훈독 완료 = 직접 완료(user) → 201 recorded → 자격. 헤드리스라 prompt 미캡처 → 일반 안내(manual) 변형
-  await page.goto("/read");
-  await page.getByRole("button", { name: "훈독 완료" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "오늘 훈독을 마쳤어요" })).toBeVisible();
-  await page.goto("/");
-  await expect(page.locator(".week__day[data-today][data-done]")).toHaveCount(1);
   await expect(title).toBeVisible();
   await expect(page.getByRole("button", { name: "설치", exact: true })).toHaveCount(0);
   // "방법 보기" 는 같은 자리에서 펼쳐 데스크톱 Chromium 설치 단계를 보이고, "접기" 로 한 줄로 돌아간다
@@ -169,16 +161,17 @@ test("설치 안내: 직접 완료 뒤 하단 안내 노출 · 방법 보기 펼
   ).toBeVisible();
   await page.getByRole("button", { name: "접기" }).click();
   await expect(title).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("hoondok:install:eligible"))).toBe("1");
 
   await page.reload();
   await expect(title).toBeVisible();
 
+  // 나중에 → 언제 다시 알릴지 고르는 시트(3일·7일·한 달)
   await page.getByRole("button", { name: "나중에" }).click();
+  await expect(page.getByText("언제 다시 알려 드릴까요?")).toBeVisible();
+  await page.getByRole("button", { name: "3일 뒤에" }).click();
   await expect(title).toHaveCount(0);
   const hiddenUntil = await page.evaluate(() => localStorage.getItem("hoondok:install:hidden-until"));
   const hiddenDays = (Date.parse(hiddenUntil ?? "") - Date.now()) / 86_400_000;
-  // 누른 횟수에 따라 3일 → 7일 → 30일 — 처음은 3일
   expect(hiddenDays).toBeGreaterThan(2.9);
   expect(hiddenDays).toBeLessThanOrEqual(3);
   await page.reload();
@@ -541,14 +534,15 @@ test("알림 제안: 가입 → 홈 카드 → 알림 받기 → POST /hoondok/m
   expect(["05:30", "07:30", "12:30", "21:30"]).toContain(savedTime);
   await expect(card.getByRole("link", { name: "시각은 설정에서 바꿀 수 있어요" })).toHaveAttribute("href", "/settings");
 
-  // 켜짐의 근거는 서버다 — 새로고침하면 서버 설정(켜짐)을 읽은 뒤 제안 카드는 없고, 설정 토글은 켜져 있다
+  // 켜짐의 근거는 서버다 — 새로고침하면 서버 설정(켜짐)을 읽은 뒤 제안 카드 대신 "끊기지 않게" 설치 안내가 자리를 받고, 설정 토글은 켜져 있다
   const prefsAfterReload = page.waitForResponse(
     (response) => response.url().includes("/hoondok/me/notifications") && response.request().method() === "GET",
   );
   await page.reload();
   expect((await prefsAfterReload).status()).toBe(200);
   await expect(page.getByRole("heading", { name: "오늘의 실천" })).toBeVisible();
-  await expect(page.locator(".notice-slot")).toHaveCount(0);
+  await expect(page.locator(".notice-slot")).toContainText("알림이 끊기지 않게 앱으로 두세요");
+  await expect(page.locator(".notice-slot").getByText("매일 언제 훈독을 알려 드릴까요?")).toHaveCount(0);
   await page.goto("/settings");
   await expect(page.getByRole("button", { name: "훈독하기 알림" })).toHaveAttribute("aria-pressed", "true");
   const prefs = await (await page.request.get("/api/backend/hoondok/me/notifications")).json();

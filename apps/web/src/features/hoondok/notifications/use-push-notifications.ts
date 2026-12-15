@@ -209,6 +209,8 @@ export function usePushNotifications() {
     prefs,
     /** 서버 설정을 실제로 읽었다 — 그 전의 prefs 는 DEFAULT_PREFS(꺼짐)라 "켜져 있지 않다" 의 근거가 못 된다 */
     isPrefsReady: prefsQuery.isSuccess,
+    /** 서버 설정 읽기가 끝났다(성공·실패) — 실패면 알림 제안을 못 하므로 다음 안내로 넘긴다 */
+    isPrefsSettled: prefsQuery.isSuccess || prefsQuery.isError,
     isSaving: mutation.isPending,
     message,
     /** 서버는 켜졌는데 이 기기 구독이 없거나, 서버 구독 행이 하나도 없을 때(발송기가 지운 경우) true */

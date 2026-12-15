@@ -11,6 +11,11 @@ export const INSTALL_CARD_TITLE = "홈 화면에 추가하면 앱처럼 바로 �
 // 훈독 완료 직후 — 방금 마친 사람에게 "내일" 을 약속하는 자리라 문장도 내일을 말한다.
 export const INSTALL_AFTER_READ_TITLE = "오늘 훈독을 마쳤어요";
 export const INSTALL_AFTER_READ_SUB = "홈 화면에 두면 내일 아침 바로 이어 읽어요";
+// iPhone·iPad 는 홈 화면에 둬야만 알림을 받는다 — 하단 안내 자리는 그 이유를 앞에 세운다.
+export const INSTALL_IOS_NOTICE_TITLE = "홈 화면에 추가하면 매일 말씀 알림을 받을 수 있어요";
+export const INSTALL_IOS_AFTER_READ_SUB = "홈 화면에 두면 내일 아침 알림을 받아요";
+// 알림을 이미 켠 브라우저(안드로이드·PC) — 알림 다음 차례로 설치를 권할 때의 제목.
+export const INSTALL_KEEP_PUSH_TITLE = "알림이 끊기지 않게 앱으로 두세요";
 export const INSTALL_HOWTO_LABEL = "방법 보기";
 export const INSTALL_HOWTO_TITLE = "홈 화면에 추가하는 방법";
 // 안드로이드 Chrome 이 설치 창(beforeinstallprompt)을 내줬을 때 모든 자리의 버튼 이름 — 누르면 바로 설치 창이 뜬다.
