@@ -264,7 +264,9 @@ def field_error(error) -> str:
 
 def parse_items(raw: str, strict: bool = False) -> list:
     """객체 하나 또는 배열. 붙여넣기는 코드펜스·앞뒤 설명이 붙어 와도 JSON 부분만 읽는다.
-    strict(파일)는 내용 전체가 JSON 이어야 한다. 배열 자체를 못 읽으면 422."""
+    strict(파일)는 내용 전체가 JSON 이어야 한다. 배열 자체를 못 읽으면 422.
+    오류 줄 번호는 잘라 낸 앞부분까지 더해 원래 붙여넣기 기준으로 알려 준다."""
+    start = 0
     if strict:
         text = raw
     else:
@@ -279,8 +281,9 @@ def parse_items(raw: str, strict: bool = False) -> list:
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
+        line = raw[:start].count("\n") + exc.lineno
         raise InvalidError(
-            f"JSON 형식이 맞지 않아요({exc.lineno}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요"
+            f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요"
         ) from None
     items = data if isinstance(data, list) else [data]
     if not items or len(items) > MAX_UNITS * 4:
