@@ -216,7 +216,7 @@ test("가입 → 질문 1~3 → 첫 말씀: 계정에 저장 · 더 보기 · �
   const stored = await (await saved).json();
   expect(stored.interests).toEqual(["family"]);
   expect(stored.moods).toEqual(["tired"]);
-  // 선택값을 주소·요청에 싣지 않는다
+  // 선택값을 주소와 계정 저장 밖의 요청에 싣지 않는다
   expect(requests.filter((url) => /family|tired|interests|moods/.test(url))).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(
     0,

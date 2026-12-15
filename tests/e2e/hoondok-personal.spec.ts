@@ -82,6 +82,6 @@ test("고르고 시작하면 홈 책갈피에 까닭 줄이 붙고, 바꾸기에
   expect(await page.evaluate(() => localStorage.getItem("hoondok:personal:answers"))).toBeNull();
   await noOverflow(page);
 
-  // 선택값을 주소·요청에 싣지 않는다
+  // 선택값을 주소와 계정 저장 밖의 요청에 싣지 않는다
   expect(leaks).toEqual([]);
 });
