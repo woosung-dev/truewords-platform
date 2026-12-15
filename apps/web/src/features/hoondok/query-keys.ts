@@ -58,3 +58,25 @@ export const MEDITATE_SHARE_MINE_KEY = ["hoondok", "meditate-share-mine"] as con
 /** 오늘 편성 글의 내 네 단계 훈독 기록 (API-HD-094). 사용자별 값이라 ["hoondok", …] 아래에 두어 로그아웃이 지운다. */
 export const MEDITATE_RECORD_KEY = ["hoondok", "meditate-record"] as const;
 export const meditateRecordKey = (userId: string | null) => [...MEDITATE_RECORD_KEY, userId] as const;
+/** 지난 네 단계 훈독 목록·하루 (API-HD-095·096). 사용자별 값이라 ["hoondok", …] 아래에 두고, 훈독을 마치면 접두로 다시 읽는다. */
+export const MEDITATE_PAST_KEY = ["hoondok", "meditate-past"] as const;
+export const meditatePastListKey = (userId: string | null) => [...MEDITATE_PAST_KEY, "list", userId] as const;
+export const meditatePastDayKey = (userId: string | null, openDate: string) =>
+  [...MEDITATE_PAST_KEY, "day", userId, openDate] as const;
+
+/** 맺은 정성 목록·한 건 (API-HD-098·099). 사용자별 값이라 ["hoondok", …] 아래에 두고, 맺으면 접두로 다시 읽는다.
+ *  JEONGSEONG_KEY 와 첫 두 칸이 달라 정성 무효화에 섞이지 않는다. */
+export const JEONGSEONG_CLOSINGS_KEY = ["hoondok", "jeongseong-closings"] as const;
+export const jeongseongClosingsKey = (userId: string | null) => [...JEONGSEONG_CLOSINGS_KEY, "list", userId] as const;
+export const jeongseongClosingKey = (userId: string | null, periodId: string) =>
+  [...JEONGSEONG_CLOSINGS_KEY, "one", userId, periodId] as const;
+
+/** 나만의 모음 목록·한 모음 (API-HD-100·102). 사용자별 값이라 ["hoondok", …] 아래에 두고, 모음·담기를 바꾸면 접두로 다시 읽는다. */
+export const COLLECTIONS_KEY = ["hoondok", "collections"] as const;
+export const collectionsKey = (userId: string | null) => [...COLLECTIONS_KEY, "list", userId] as const;
+export const collectionKey = (userId: string | null, collectionId: string) =>
+  [...COLLECTIONS_KEY, "one", userId, collectionId] as const;
+
+/** 훈독을 마치고 남긴 카드 목록 (API-HD-108). 남기기·빼기·건네기·모음 담기 뒤 접두로 다시 읽는다. */
+export const MEDITATION_CARDS_KEY = ["hoondok", "meditation-cards"] as const;
+export const meditationCardsKey = (userId: string | null) => [...MEDITATION_CARDS_KEY, userId] as const;

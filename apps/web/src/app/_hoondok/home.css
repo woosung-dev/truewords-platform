@@ -1046,6 +1046,45 @@
     background: var(--accent-soft);
     color: var(--accent-strong);
   }
+  /* 로그인: 보내기·모음에 담기 나란히(D-5). PC 의 fit-content 너비를 이긴다 */
+  .home-board__duo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .home-board__duo .home-board__go {
+    display: inline-flex;
+    gap: 6px;
+    justify-content: center;
+    width: auto;
+    min-width: 0;
+    margin-top: 0;
+    padding: 0 12px;
+    text-align: center;
+  }
+  .home-board__duo .home-board__go:disabled {
+    opacity: 0.5;
+  }
+  .home-board__duo .home-board__go[aria-pressed="true"] {
+    color: var(--accent-strong);
+  }
+  .home-board__saved {
+    margin: 6px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-3);
+  }
+  .home-board__change {
+    min-height: 44px;
+    padding: 0 4px;
+    color: var(--ink-2);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .home-board__change:hover {
+    color: var(--ink);
+  }
 
   /* 닫힌 판 맨 아래 맞춤 줄(까닭 + 바꾸기/고르기) */
   .home-board__foot {

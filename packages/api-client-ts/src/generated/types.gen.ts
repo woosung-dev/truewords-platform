@@ -1420,6 +1420,32 @@ export type CardAdminUpdate = {
 };
 
 /**
+ * CardCollectionsInput
+ *
+ * API-HD-105 본문 — 이 책갈피가 속할 모음 전부. 빠진 모음에서는 빠진다(빈 배열이면 모든 모음에서 뺀다).
+ */
+export type CardCollectionsInput = {
+    /**
+     * Collection Ids
+     */
+    collection_ids: Array<string>;
+};
+
+/**
+ * CardCollectionsResponse
+ */
+export type CardCollectionsResponse = {
+    /**
+     * Card Id
+     */
+    card_id: string;
+    /**
+     * Collection Ids
+     */
+    collection_ids: Array<string>;
+};
+
+/**
  * CardListResponse
  *
  * API-HD-054. active 카드 전부 — 웹이 기기 안에서 관심 주제·마음으로 한 장을 고른다(선택값은 서버로 오지 않는다).
@@ -1813,6 +1839,156 @@ export type ClientErrorInput = {
      * Path
      */
     path: string;
+};
+
+/**
+ * CollectionCardItem
+ *
+ * API-HD-102 책갈피 항목 — CardReceiptItem 에 종류·담은 시각을 더한다.
+ */
+export type CollectionCardItem = {
+    /**
+     * Added At
+     */
+    added_at: string;
+    card: CardPublic;
+    /**
+     * Kind
+     */
+    kind: 'bookmark';
+    /**
+     * Received On
+     */
+    received_on: string;
+    /**
+     * Shared At
+     */
+    shared_at: string | null;
+};
+
+/**
+ * CollectionCover
+ *
+ * 목록 미리보기 표지 한 장 — 웹이 work_title 로 책 색을 정한다.
+ *
+ * card_id 는 kind=bookmark 면 책갈피 id, kind=meditation 이면 남긴 훈독 카드의 record_id 다.
+ */
+export type CollectionCover = {
+    /**
+     * Card Id
+     */
+    card_id: string;
+    /**
+     * Kind
+     */
+    kind: 'bookmark' | 'meditation';
+    /**
+     * Work Title
+     */
+    work_title: string;
+};
+
+/**
+ * CollectionDetail
+ *
+ * API-HD-102. items(책갈피)·meditation_items(훈독 카드) 모두 최근 담은 것 먼저. 보이지 않는 카드는 뺀다.
+ *
+ * card_count = len(items) + len(meditation_items). 두 목록을 한 줄로 그릴 때는 added_at 내림차순으로 섞는다.
+ */
+export type CollectionDetail = {
+    /**
+     * Card Count
+     */
+    card_count: number;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Default
+     */
+    is_default: boolean;
+    /**
+     * Items
+     */
+    items: Array<CollectionCardItem>;
+    /**
+     * Meditation Items
+     */
+    meditation_items: Array<CollectionMeditationItem>;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * CollectionListResponse
+ *
+ * API-HD-100. 기본 모음이 맨 위, 나머지는 최근 만든 것 먼저.
+ */
+export type CollectionListResponse = {
+    /**
+     * Items
+     */
+    items: Array<CollectionSummary>;
+};
+
+/**
+ * CollectionMeditationItem
+ *
+ * API-HD-102 남긴 훈독 카드 항목.
+ */
+export type CollectionMeditationItem = {
+    /**
+     * Added At
+     */
+    added_at: string;
+    card: MeditationCard;
+    /**
+     * Kind
+     */
+    kind: 'meditation';
+};
+
+/**
+ * CollectionNameInput
+ *
+ * API-HD-101·103 본문. 앞뒤 공백을 지운 뒤 1~20자. 같은 이름도 허용한다.
+ */
+export type CollectionNameInput = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * CollectionSummary
+ *
+ * 모음 한 줄. card_count 는 지금 보이는 담긴 카드 수(책갈피 + 훈독 카드), covers 는 최근 담은 것부터 최대 3장.
+ */
+export type CollectionSummary = {
+    /**
+     * Card Count
+     */
+    card_count: number;
+    /**
+     * Covers
+     */
+    covers: Array<CollectionCover>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Default
+     */
+    is_default: boolean;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -2750,6 +2926,172 @@ export type IngestionStatusSummary = {
 };
 
 /**
+ * JeongseongClosingDetail
+ *
+ * API-HD-099. card 는 고른 책갈피(없거나 더는 공개되지 않으면 null), received 는 그 기간(started_on~ended_on)에
+ * 받은 책갈피를 받은 날 순으로 — 웹 closingCandidates 와 같다.
+ */
+export type JeongseongClosingDetail = {
+    card: CardReceiptItem | null;
+    /**
+     * Closed On
+     */
+    closed_on: string;
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * Ended On
+     */
+    ended_on: string;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Period Id
+     */
+    period_id: string;
+    /**
+     * Received
+     */
+    received: Array<CardReceiptItem>;
+    /**
+     * Resolution
+     */
+    resolution: string | null;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * Topic
+     */
+    topic: string;
+    /**
+     * Way
+     */
+    way: 'share' | 'keep';
+};
+
+/**
+ * JeongseongClosingInput
+ *
+ * PUT 본문. closed_on 은 기기 기록을 올릴 때만 보낸다(없으면 서버 훈독 날짜 오늘). 범위는 service 가 422 로 검사한다.
+ */
+export type JeongseongClosingInput = {
+    /**
+     * Card Id
+     */
+    card_id?: string | null;
+    /**
+     * Closed On
+     */
+    closed_on?: string | null;
+    /**
+     * Note
+     */
+    note?: string;
+    /**
+     * Way
+     */
+    way: 'share' | 'keep';
+};
+
+/**
+ * JeongseongClosingItem
+ *
+ * API-HD-098 한 줄. ended_on 은 기간 끝날과 맺은 날 중 이른 날(이른 맺기면 맺은 날)이다.
+ */
+export type JeongseongClosingItem = {
+    /**
+     * Closed On
+     */
+    closed_on: string;
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * Ended On
+     */
+    ended_on: string;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Period Id
+     */
+    period_id: string;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * Topic
+     */
+    topic: string;
+};
+
+/**
+ * JeongseongClosingListResponse
+ *
+ * API-HD-098 맺은 정성 전부, 최근 맺은 순. 개수·연속 필드는 두지 않는다.
+ */
+export type JeongseongClosingListResponse = {
+    /**
+     * Items
+     */
+    items: Array<JeongseongClosingItem>;
+};
+
+/**
+ * JeongseongClosingSaved
+ *
+ * API-HD-097 응답 — 저장된 맺기.
+ */
+export type JeongseongClosingSaved = {
+    /**
+     * Card Id
+     */
+    card_id: string | null;
+    /**
+     * Closed On
+     */
+    closed_on: string;
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * Ended On
+     */
+    ended_on: string;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Period Id
+     */
+    period_id: string;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * Topic
+     */
+    topic: string;
+    /**
+     * Way
+     */
+    way: 'share' | 'keep';
+};
+
+/**
  * JeongseongCreate
  *
  * POST 본문. started_on 생략 시 오늘(KST), 허용 범위 오늘~오늘+30 은 service 가 422 로 검사한다.
@@ -3056,6 +3398,102 @@ export type LoginRequest = {
 };
 
 /**
+ * MeditationCard
+ *
+ * 남긴 훈독 카드 한 장. 본인만 본다. 개수·합계는 주지 않는다.
+ */
+export type MeditationCard = {
+    /**
+     * Collection Ids
+     */
+    collection_ids: Array<string>;
+    /**
+     * Include Vow
+     */
+    include_vow: boolean;
+    /**
+     * Kept At
+     */
+    kept_at: string;
+    /**
+     * Open Date
+     */
+    open_date: string;
+    /**
+     * Record Id
+     */
+    record_id: string;
+    /**
+     * Sentence
+     */
+    sentence: string;
+    /**
+     * Shared At
+     */
+    shared_at: string | null;
+    /**
+     * Source Label
+     */
+    source_label: string;
+    /**
+     * Vow
+     */
+    vow: string | null;
+    /**
+     * Work Title
+     */
+    work_title: string;
+};
+
+/**
+ * MeditationCardCollectionsResponse
+ *
+ * API-HD-111. 본문은 CardCollectionsInput 과 같다.
+ */
+export type MeditationCardCollectionsResponse = {
+    /**
+     * Collection Ids
+     */
+    collection_ids: Array<string>;
+    /**
+     * Record Id
+     */
+    record_id: string;
+};
+
+/**
+ * MeditationCardInput
+ *
+ * API-HD-107 본문. 문장은 그날 본문에 있어야 한다(밑줄 글귀 또는 대표 문장) — 서버가 대조하고 서버 쪽 글을 저장한다.
+ */
+export type MeditationCardInput = {
+    /**
+     * Content Id
+     */
+    content_id: string;
+    /**
+     * Include Vow
+     */
+    include_vow?: boolean;
+    /**
+     * Sentence
+     */
+    sentence: string;
+};
+
+/**
+ * MeditationCardList
+ *
+ * API-HD-108 남긴 시각 최근 순.
+ */
+export type MeditationCardList = {
+    /**
+     * Items
+     */
+    items: Array<MeditationCard>;
+};
+
+/**
  * MeditationChoice
  */
 export type MeditationChoice = {
@@ -3067,6 +3505,84 @@ export type MeditationChoice = {
      * Find
      */
     find?: number | null;
+};
+
+/**
+ * MeditationDay
+ *
+ * API-HD-096 하루 보기 — 화면에 바로 그리는 값. 글이 없어졌으면 원문에서 온 값(headline·source_label·underlines·choice_label·reread_href)은 비운다.
+ */
+export type MeditationDay = {
+    /**
+     * Choice Label
+     */
+    choice_label: string | null;
+    /**
+     * Headline
+     */
+    headline: string | null;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Open Date
+     */
+    open_date: string;
+    /**
+     * Practice
+     */
+    practice: string | null;
+    /**
+     * Prayed
+     */
+    prayed: boolean;
+    /**
+     * Reread Href
+     */
+    reread_href: string | null;
+    /**
+     * Source Label
+     */
+    source_label: string | null;
+    /**
+     * Underlines
+     */
+    underlines: Array<string>;
+};
+
+/**
+ * MeditationHistory
+ *
+ * API-HD-095 마친 기록만 open_date 내림차순. 더 있으면 next_before 로 다음 쪽을 부른다.
+ */
+export type MeditationHistory = {
+    /**
+     * Items
+     */
+    items: Array<MeditationHistoryItem>;
+    /**
+     * Next Before
+     */
+    next_before: string | null;
+};
+
+/**
+ * MeditationHistoryItem
+ */
+export type MeditationHistoryItem = {
+    /**
+     * Headline
+     */
+    headline: string | null;
+    /**
+     * Kinds
+     */
+    kinds: Array<'underline' | 'note' | 'practice' | 'prayer'>;
+    /**
+     * Open Date
+     */
+    open_date: string;
 };
 
 /**
@@ -3525,6 +4041,27 @@ export type MyAskUpdate = {
 };
 
 /**
+ * MyCardItem
+ *
+ * API-HD-051 목록 한 줄. collection_ids 는 이 책갈피가 담긴 나만의 모음(API-HD-100~) — 없으면 빈 배열.
+ */
+export type MyCardItem = {
+    card: CardPublic;
+    /**
+     * Collection Ids
+     */
+    collection_ids: Array<string>;
+    /**
+     * Received On
+     */
+    received_on: string;
+    /**
+     * Shared At
+     */
+    shared_at: string | null;
+};
+
+/**
  * MyCardsResponse
  *
  * API-HD-051. shelves 는 개수 내림차순(동률은 책 이름순), items 는 받은 날 최신순.
@@ -3533,7 +4070,7 @@ export type MyCardsResponse = {
     /**
      * Items
      */
-    items: Array<CardReceiptItem>;
+    items: Array<MyCardItem>;
     /**
      * Shelves
      */
@@ -12129,6 +12666,36 @@ export type GetMyCardsHoondokMeCardsGetResponses = {
 
 export type GetMyCardsHoondokMeCardsGetResponse = GetMyCardsHoondokMeCardsGetResponses[keyof GetMyCardsHoondokMeCardsGetResponses];
 
+export type SetCardCollectionsHoondokMeCardsCardIdCollectionsPutData = {
+    body: CardCollectionsInput;
+    path: {
+        /**
+         * Card Id
+         */
+        card_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/cards/{card_id}/collections';
+};
+
+export type SetCardCollectionsHoondokMeCardsCardIdCollectionsPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetCardCollectionsHoondokMeCardsCardIdCollectionsPutError = SetCardCollectionsHoondokMeCardsCardIdCollectionsPutErrors[keyof SetCardCollectionsHoondokMeCardsCardIdCollectionsPutErrors];
+
+export type SetCardCollectionsHoondokMeCardsCardIdCollectionsPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: CardCollectionsResponse;
+};
+
+export type SetCardCollectionsHoondokMeCardsCardIdCollectionsPutResponse = SetCardCollectionsHoondokMeCardsCardIdCollectionsPutResponses[keyof SetCardCollectionsHoondokMeCardsCardIdCollectionsPutResponses];
+
 export type ReceiveCardHoondokMeCardsCardIdReceivePostData = {
     body?: never;
     path: {
@@ -12188,6 +12755,205 @@ export type MarkCardSharedHoondokMeCardsCardIdSharedPostResponses = {
 };
 
 export type MarkCardSharedHoondokMeCardsCardIdSharedPostResponse = MarkCardSharedHoondokMeCardsCardIdSharedPostResponses[keyof MarkCardSharedHoondokMeCardsCardIdSharedPostResponses];
+
+export type ListCollectionsHoondokMeCollectionsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/collections';
+};
+
+export type ListCollectionsHoondokMeCollectionsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollectionListResponse;
+};
+
+export type ListCollectionsHoondokMeCollectionsGetResponse = ListCollectionsHoondokMeCollectionsGetResponses[keyof ListCollectionsHoondokMeCollectionsGetResponses];
+
+export type CreateCollectionHoondokMeCollectionsPostData = {
+    body: CollectionNameInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/collections';
+};
+
+export type CreateCollectionHoondokMeCollectionsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateCollectionHoondokMeCollectionsPostError = CreateCollectionHoondokMeCollectionsPostErrors[keyof CreateCollectionHoondokMeCollectionsPostErrors];
+
+export type CreateCollectionHoondokMeCollectionsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: CollectionSummary;
+};
+
+export type CreateCollectionHoondokMeCollectionsPostResponse = CreateCollectionHoondokMeCollectionsPostResponses[keyof CreateCollectionHoondokMeCollectionsPostResponses];
+
+export type DeleteCollectionHoondokMeCollectionsCollectionIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Collection Id
+         */
+        collection_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/collections/{collection_id}';
+};
+
+export type DeleteCollectionHoondokMeCollectionsCollectionIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteCollectionHoondokMeCollectionsCollectionIdDeleteError = DeleteCollectionHoondokMeCollectionsCollectionIdDeleteErrors[keyof DeleteCollectionHoondokMeCollectionsCollectionIdDeleteErrors];
+
+export type DeleteCollectionHoondokMeCollectionsCollectionIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteCollectionHoondokMeCollectionsCollectionIdDeleteResponse = DeleteCollectionHoondokMeCollectionsCollectionIdDeleteResponses[keyof DeleteCollectionHoondokMeCollectionsCollectionIdDeleteResponses];
+
+export type GetCollectionHoondokMeCollectionsCollectionIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Collection Id
+         */
+        collection_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/collections/{collection_id}';
+};
+
+export type GetCollectionHoondokMeCollectionsCollectionIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetCollectionHoondokMeCollectionsCollectionIdGetError = GetCollectionHoondokMeCollectionsCollectionIdGetErrors[keyof GetCollectionHoondokMeCollectionsCollectionIdGetErrors];
+
+export type GetCollectionHoondokMeCollectionsCollectionIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollectionDetail;
+};
+
+export type GetCollectionHoondokMeCollectionsCollectionIdGetResponse = GetCollectionHoondokMeCollectionsCollectionIdGetResponses[keyof GetCollectionHoondokMeCollectionsCollectionIdGetResponses];
+
+export type RenameCollectionHoondokMeCollectionsCollectionIdPatchData = {
+    body: CollectionNameInput;
+    path: {
+        /**
+         * Collection Id
+         */
+        collection_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/collections/{collection_id}';
+};
+
+export type RenameCollectionHoondokMeCollectionsCollectionIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RenameCollectionHoondokMeCollectionsCollectionIdPatchError = RenameCollectionHoondokMeCollectionsCollectionIdPatchErrors[keyof RenameCollectionHoondokMeCollectionsCollectionIdPatchErrors];
+
+export type RenameCollectionHoondokMeCollectionsCollectionIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollectionSummary;
+};
+
+export type RenameCollectionHoondokMeCollectionsCollectionIdPatchResponse = RenameCollectionHoondokMeCollectionsCollectionIdPatchResponses[keyof RenameCollectionHoondokMeCollectionsCollectionIdPatchResponses];
+
+export type RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Collection Id
+         */
+        collection_id: string;
+        /**
+         * Card Id
+         */
+        card_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/collections/{collection_id}/items/{card_id}';
+};
+
+export type RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteError = RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteErrors[keyof RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteErrors];
+
+export type RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteResponse = RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteResponses[keyof RemoveCollectionCardHoondokMeCollectionsCollectionIdItemsCardIdDeleteResponses];
+
+export type RemoveCollectionMeditationCardHoondokMeCollectionsCollectionIdMeditationItemsRecordIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Collection Id
+         */
+        collection_id: string;
+        /**
+         * Record Id
+         */
+        record_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/collections/{collection_id}/meditation-items/{record_id}';
+};
+
+export type RemoveCollectionMeditationCardHoondokMeCollectionsCollectionIdMeditationItemsRecordIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RemoveCollectionMeditationCardHoondokMeCollectionsCollectionIdMeditationItemsRecordIdDeleteError = RemoveCollectionMeditationCardHoondokMeCollectionsCollectionIdMeditationItemsRecordIdDeleteErrors[keyof RemoveCollectionMeditationCardHoondokMeCollectionsCollectionIdMeditationItemsRecordIdDeleteErrors];
+
+export type RemoveCollectionMeditationCardHoondokMeCollectionsCollectionIdMeditationItemsRecordIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RemoveCollectionMeditationCardHoondokMeCollectionsCollectionIdMeditationItemsRecordIdDeleteResponse = RemoveCollectionMeditationCardHoondokMeCollectionsCollectionIdMeditationItemsRecordIdDeleteResponses[keyof RemoveCollectionMeditationCardHoondokMeCollectionsCollectionIdMeditationItemsRecordIdDeleteResponses];
 
 export type GetHighlightsHoondokMeHighlightsGetData = {
     body?: never;
@@ -12397,6 +13163,82 @@ export type CreateJeongseongHoondokMeJeongseongPostResponses = {
 
 export type CreateJeongseongHoondokMeJeongseongPostResponse = CreateJeongseongHoondokMeJeongseongPostResponses[keyof CreateJeongseongHoondokMeJeongseongPostResponses];
 
+export type ListJeongseongClosingsHoondokMeJeongseongClosingsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/jeongseong/closings';
+};
+
+export type ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: JeongseongClosingListResponse;
+};
+
+export type ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponse = ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponses[keyof ListJeongseongClosingsHoondokMeJeongseongClosingsGetResponses];
+
+export type GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Period Id
+         */
+        period_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/jeongseong/closings/{period_id}';
+};
+
+export type GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetError = GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetErrors[keyof GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetErrors];
+
+export type GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: JeongseongClosingDetail;
+};
+
+export type GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetResponse = GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetResponses[keyof GetJeongseongClosingHoondokMeJeongseongClosingsPeriodIdGetResponses];
+
+export type SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutData = {
+    body: JeongseongClosingInput;
+    path: {
+        /**
+         * Period Id
+         */
+        period_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/jeongseong/closings/{period_id}';
+};
+
+export type SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutError = SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutErrors[keyof SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutErrors];
+
+export type SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: JeongseongClosingSaved;
+};
+
+export type SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutResponse = SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutResponses[keyof SaveJeongseongClosingHoondokMeJeongseongClosingsPeriodIdPutResponses];
+
 export type GetJeongseongTodayHoondokMeJeongseongTodayGetData = {
     body?: never;
     path?: never;
@@ -12453,6 +13295,201 @@ export type PutMyMeditationRecordHoondokMeMeditateRecordPutResponses = {
 };
 
 export type PutMyMeditationRecordHoondokMeMeditateRecordPutResponse = PutMyMeditationRecordHoondokMeMeditateRecordPutResponses[keyof PutMyMeditationRecordHoondokMeMeditateRecordPutResponses];
+
+export type PutMyMeditationCardHoondokMeMeditateRecordCardPutData = {
+    body: MeditationCardInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/meditate/record/card';
+};
+
+export type PutMyMeditationCardHoondokMeMeditateRecordCardPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutMyMeditationCardHoondokMeMeditateRecordCardPutError = PutMyMeditationCardHoondokMeMeditateRecordCardPutErrors[keyof PutMyMeditationCardHoondokMeMeditateRecordCardPutErrors];
+
+export type PutMyMeditationCardHoondokMeMeditateRecordCardPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationCard;
+};
+
+export type PutMyMeditationCardHoondokMeMeditateRecordCardPutResponse = PutMyMeditationCardHoondokMeMeditateRecordCardPutResponses[keyof PutMyMeditationCardHoondokMeMeditateRecordCardPutResponses];
+
+export type ListMyMeditationCardsHoondokMeMeditateRecordCardsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/meditate/record/cards';
+};
+
+export type ListMyMeditationCardsHoondokMeMeditateRecordCardsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationCardList;
+};
+
+export type ListMyMeditationCardsHoondokMeMeditateRecordCardsGetResponse = ListMyMeditationCardsHoondokMeMeditateRecordCardsGetResponses[keyof ListMyMeditationCardsHoondokMeMeditateRecordCardsGetResponses];
+
+export type DeleteMyMeditationCardHoondokMeMeditateRecordCardsRecordIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Record Id
+         */
+        record_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/meditate/record/cards/{record_id}';
+};
+
+export type DeleteMyMeditationCardHoondokMeMeditateRecordCardsRecordIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteMyMeditationCardHoondokMeMeditateRecordCardsRecordIdDeleteError = DeleteMyMeditationCardHoondokMeMeditateRecordCardsRecordIdDeleteErrors[keyof DeleteMyMeditationCardHoondokMeMeditateRecordCardsRecordIdDeleteErrors];
+
+export type DeleteMyMeditationCardHoondokMeMeditateRecordCardsRecordIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMyMeditationCardHoondokMeMeditateRecordCardsRecordIdDeleteResponse = DeleteMyMeditationCardHoondokMeMeditateRecordCardsRecordIdDeleteResponses[keyof DeleteMyMeditationCardHoondokMeMeditateRecordCardsRecordIdDeleteResponses];
+
+export type SetMeditationCardCollectionsHoondokMeMeditateRecordCardsRecordIdCollectionsPutData = {
+    body: CardCollectionsInput;
+    path: {
+        /**
+         * Record Id
+         */
+        record_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/meditate/record/cards/{record_id}/collections';
+};
+
+export type SetMeditationCardCollectionsHoondokMeMeditateRecordCardsRecordIdCollectionsPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetMeditationCardCollectionsHoondokMeMeditateRecordCardsRecordIdCollectionsPutError = SetMeditationCardCollectionsHoondokMeMeditateRecordCardsRecordIdCollectionsPutErrors[keyof SetMeditationCardCollectionsHoondokMeMeditateRecordCardsRecordIdCollectionsPutErrors];
+
+export type SetMeditationCardCollectionsHoondokMeMeditateRecordCardsRecordIdCollectionsPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationCardCollectionsResponse;
+};
+
+export type SetMeditationCardCollectionsHoondokMeMeditateRecordCardsRecordIdCollectionsPutResponse = SetMeditationCardCollectionsHoondokMeMeditateRecordCardsRecordIdCollectionsPutResponses[keyof SetMeditationCardCollectionsHoondokMeMeditateRecordCardsRecordIdCollectionsPutResponses];
+
+export type MarkMyMeditationCardSharedHoondokMeMeditateRecordCardsRecordIdSharedPostData = {
+    body?: never;
+    path: {
+        /**
+         * Record Id
+         */
+        record_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/meditate/record/cards/{record_id}/shared';
+};
+
+export type MarkMyMeditationCardSharedHoondokMeMeditateRecordCardsRecordIdSharedPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type MarkMyMeditationCardSharedHoondokMeMeditateRecordCardsRecordIdSharedPostError = MarkMyMeditationCardSharedHoondokMeMeditateRecordCardsRecordIdSharedPostErrors[keyof MarkMyMeditationCardSharedHoondokMeMeditateRecordCardsRecordIdSharedPostErrors];
+
+export type MarkMyMeditationCardSharedHoondokMeMeditateRecordCardsRecordIdSharedPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationCard;
+};
+
+export type MarkMyMeditationCardSharedHoondokMeMeditateRecordCardsRecordIdSharedPostResponse = MarkMyMeditationCardSharedHoondokMeMeditateRecordCardsRecordIdSharedPostResponses[keyof MarkMyMeditationCardSharedHoondokMeMeditateRecordCardsRecordIdSharedPostResponses];
+
+export type ListMyMeditationRecordsHoondokMeMeditateRecordsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Before
+         */
+        before?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/hoondok/me/meditate/records';
+};
+
+export type ListMyMeditationRecordsHoondokMeMeditateRecordsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMyMeditationRecordsHoondokMeMeditateRecordsGetError = ListMyMeditationRecordsHoondokMeMeditateRecordsGetErrors[keyof ListMyMeditationRecordsHoondokMeMeditateRecordsGetErrors];
+
+export type ListMyMeditationRecordsHoondokMeMeditateRecordsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationHistory;
+};
+
+export type ListMyMeditationRecordsHoondokMeMeditateRecordsGetResponse = ListMyMeditationRecordsHoondokMeMeditateRecordsGetResponses[keyof ListMyMeditationRecordsHoondokMeMeditateRecordsGetResponses];
+
+export type GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetData = {
+    body?: never;
+    path: {
+        /**
+         * Open Date
+         */
+        open_date: string;
+    };
+    query?: never;
+    url: '/hoondok/me/meditate/records/{open_date}';
+};
+
+export type GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetError = GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetErrors[keyof GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetErrors];
+
+export type GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditationDay;
+};
+
+export type GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetResponse = GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetResponses[keyof GetMyMeditationDayHoondokMeMeditateRecordsOpenDateGetResponses];
 
 export type DeleteMyMeditationShareHoondokMeMeditateShareDeleteData = {
     body?: never;

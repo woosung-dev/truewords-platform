@@ -18,7 +18,7 @@ from app.modules.admin.service import AdminService
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardAdminService, CardService, pick_today_card
 from app.modules.hoondok.dependencies import get_card_admin_service, get_card_service
-from app.modules.hoondok.models import CardReceipt, ContentRight, WordCard
+from app.modules.hoondok.models import CardCollection, CardCollectionItem, CardReceipt, ContentRight, WordCard
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository
 from app.modules.identity.models import User
 from app.modules.identity.repository import UserRepository
@@ -96,7 +96,7 @@ async def ctx():
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
-            tables=[User.__table__, WordCard.__table__, CardReceipt.__table__, AdminAuditLog.__table__, ContentRight.__table__],  # pyright: ignore[reportAttributeAccessIssue]
+            tables=[User.__table__, WordCard.__table__, CardReceipt.__table__, AdminAuditLog.__table__, ContentRight.__table__, CardCollection.__table__, CardCollectionItem.__table__],  # pyright: ignore[reportAttributeAccessIssue]
         )
     session = AsyncSession(engine, expire_on_commit=False)
     repo = CardRepository(session)

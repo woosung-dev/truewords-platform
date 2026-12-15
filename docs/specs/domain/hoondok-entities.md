@@ -289,3 +289,17 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-029 `hoondok_meditation_records` — 네 단계 훈독 기록 (API-HD-094)
 
 `id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `content_id`(AI 훈독 글, FK 없음 — 나눔과 같다) · `open_date`(서버 훈독 날짜, KST 05시 기준) · `progress`(JSON, 웹 Progress v2 를 검증한 값) · `finished_at`(nullable, 처음 마친 시각 — 다시 하기로 `finished=false` 가 돼도 지우지 않는다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루·글마다 한 건을 덮어쓴다. 로그인 사용자의 네 단계 훈독 진행(단계·밑줄·고른 답·적은 글) 원본이며 본인에게만 돌려준다(관리자 API 없음). 마치면 같은 트랜잭션에서 `mission_logs`(ENT-HD-003) 에 오늘 `meditate` 를 남긴다. ENT-HD-028 은 닫힌 PR(#522)이 먼저 쓴 번호라 건너뛴다. additive-only migration `zm3b4c5d6e7f`(down `zk1f2a3b4c5d`).
+
+내 카드(API-HD-107~112) 칼럼: `card_sentence`(Text, nullable — NULL 이면 남기지 않음, 그날 말씀에 있는 문장만) · `card_include_vow`(기본 false — 다짐 문구는 저장하지 않고 `progress` 의 실천에서 읽는다) · `card_kept_at`(처음 남긴 시각) · `card_shared_at`(처음 건넨 시각, NULL 이면 아직). 기록 한 건에 카드 하나라 새 테이블을 두지 않는다. 남기지 않기는 네 칼럼을 비운다. additive-only migration `zp6e7f8a9b0c`(down `zo5d6e7f8a9b`).
+
+## ENT-HD-030 `jeongseong_closings` — 정성 맺기 (API-HD-097~099)
+
+`id` · `period_id`(→ jeongseong_periods, unique — 기간마다 한 건을 덮어쓴다) · `user_id`(→ users, index) · `note`(≤40, 빈 값 허용) · `card_id`(nullable → word_cards, 고른 책갈피) · `way`(`share`·`keep`, varchar) · `closed_on`(KST 맺은 날) · `created_at` · `updated_at`. FK 에 ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 기간보다 먼저 하드 삭제한다. `note` 는 본인에게만 돌려준다(관리자 API 없음). additive-only migration `zn4c5d6e7f8a`(down `zm3b4c5d6e7f`).
+
+## ENT-HD-031 `card_collections` — 나만의 모음 (API-HD-100~106)
+
+`id` · `user_id`(→ users, index) · `name`(≤20, 앞뒤 공백 제거) · `is_default`(기본 false) · `created_at` · `updated_at`. 부분 unique 인덱스 `(user_id) WHERE is_default` — 사용자마다 기본 모음("다시 읽고 싶은 말씀")은 하나다. 기본 모음은 지울 수 없고 이름은 바꿀 수 있다. 본인에게만 돌려준다(관리자 API 없음, 공유·공개 없음). FK 에 ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 항목 다음에 하드 삭제한다. additive-only migration `zo5d6e7f8a9b`(down `zn4c5d6e7f8a`).
+
+## ENT-HD-032 `card_collection_items` — 모음에 담은 책갈피·훈독 카드 (API-HD-102·105·106·111·112)
+
+`id` · `collection_id`(→ card_collections, ondelete CASCADE, index) · `user_id`(→ users, index) · `card_id`(nullable → word_cards, index) · `meditation_record_id`(nullable → hoondok_meditation_records, index, ondelete 없음) · `created_at`(담은 시각 — 최근 담은 것 먼저 정렬). CHECK `ck_card_collection_items_one_kind` — `card_id`·`meditation_record_id` 중 정확히 하나. `(collection_id, card_id)`·`(collection_id, meditation_record_id)` 유일. 카드 공개가 내려간 책갈피, 남기지 않았거나 원문 권리가 빠진 훈독 카드 항목은 응답에서 뺀다. 남기지 않기(API-HD-109)는 그 기록의 항목을 지운다. 탈퇴 시 모음 purger 가 네 단계 훈독 기록 purger 보다 먼저 돈다. 모음은 migration `zo5d6e7f8a9b`, `meditation_record_id`·CHECK 는 `zp6e7f8a9b0c`(둘 다 비어 있던 옛 행은 이때 지운다).

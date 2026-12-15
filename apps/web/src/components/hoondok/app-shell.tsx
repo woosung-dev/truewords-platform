@@ -41,7 +41,7 @@ function revealFocusedControl(event: FocusEvent<HTMLElement>) {
 // 앱 셸 = 앱바(헤더) + 탭 내비. 탭 정의 한 목록을 <1024px 하단 5탭, ≥1024px 상단 헤더 4 로 렌더한다
 // (DES-PWA-003 §8 2026-09-16 결정). 형태 차이는 hoondok.css .nav 가 담당하고 마크업은 하나다.
 // 제목·뒤로 링크·본문 폭·활성 탭은 화면 레지스트리(features/hoondok/screens.ts) 가 pathname 으로 정한다.
-// 오른쪽 끝은 사람(관리) · 종(알림센터) · 햄버거(전체 메뉴 드로어) 순이다. 햄버거는 탭이 있는 화면에서만 보인다.
+// 오른쪽 끝은 사람(설정) · 종(알림센터) · 햄버거(전체 메뉴 드로어) 순이다. 햄버거는 탭이 있는 화면에서만 보인다.
 export function HoondokAppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const screen = screenFor(pathname);
@@ -191,7 +191,7 @@ export function HoondokAppShell({ children }: { children: ReactNode }) {
                 <Link
                   className="icon-btn icon-btn--account"
                   href={ACCOUNT_HREF}
-                  aria-label="관리"
+                  aria-label="설정"
                   aria-current={screen.match === ACCOUNT_HREF ? "page" : undefined}
                 >
                   <UserCircleIcon size={24} aria-hidden="true" />
@@ -286,7 +286,7 @@ export function HoondokAppShell({ children }: { children: ReactNode }) {
                 className="nav__user"
                 inert={isSearching}
                 href={ACCOUNT_HREF}
-                aria-label="관리"
+                aria-label="설정"
                 aria-current={screen.match === ACCOUNT_HREF ? "page" : undefined}
               >
                 <UserCircleIcon size={22} aria-hidden="true" />

@@ -8,7 +8,15 @@ from sqlalchemy import delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
-from app.modules.hoondok.models import ClientErrorEvent, DailyReading, JeongseongPeriod, JeongseongReading, MissionLog
+from app.modules.hoondok.models import (
+    CardReceipt,
+    ClientErrorEvent,
+    DailyReading,
+    JeongseongClosing,
+    JeongseongPeriod,
+    JeongseongReading,
+    MissionLog,
+)
 from app.modules.identity.models import User
 
 
@@ -198,3 +206,55 @@ class JeongseongRepository:
         await self.session.execute(delete(JeongseongReading).where(JeongseongReading.period_id.in_(period_ids)))
         await self.session.execute(delete(ClientErrorEvent).where(ClientErrorEvent.user_id == user_id))
         await self.session.execute(delete(JeongseongPeriod).where(JeongseongPeriod.user_id == user_id))
+
+
+class JeongseongClosingRepository:
+    """정성 맺기(ENT-HD-030). 저장은 커밋하지 않고 add 한 뒤 서비스가 commit() 한다."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get_period(
+        self, user_id: uuid.UUID, period_id: uuid.UUID, *, for_update: bool = False
+    ) -> JeongseongPeriod | None:
+        """본인 기간만. for_update 는 같은 기간의 동시 맺기와 계정 삭제를 줄 세운다(SQLite 는 무시한다)."""
+        q = select(JeongseongPeriod).where(JeongseongPeriod.id == period_id, JeongseongPeriod.user_id == user_id)
+        if for_update:
+            q = q.with_for_update()
+        return (await self.session.execute(q)).scalar_one_or_none()
+
+    async def get(self, period_id: uuid.UUID) -> JeongseongClosing | None:
+        q = select(JeongseongClosing).where(JeongseongClosing.period_id == period_id)
+        return (await self.session.execute(q)).scalar_one_or_none()
+
+    async def has_card(self, user_id: uuid.UUID, card_id: uuid.UUID) -> bool:
+        """본인이 받은 책갈피인지(card_receipts). 카드 상태는 보지 않는다."""
+        q = select(CardReceipt.id).where(CardReceipt.user_id == user_id, CardReceipt.card_id == card_id)
+        return (await self.session.execute(q)).first() is not None
+
+    async def list_for_user(self, user_id: uuid.UUID) -> list[tuple[JeongseongClosing, JeongseongPeriod]]:
+        """본인 맺기 전부, 최근 맺은 순(closed_on, 같으면 나중에 저장한 것 먼저)."""
+        q = (
+            select(JeongseongClosing, JeongseongPeriod)
+            .join(JeongseongPeriod, col(JeongseongPeriod.id) == col(JeongseongClosing.period_id))
+            .where(JeongseongClosing.user_id == user_id)
+            .order_by(col(JeongseongClosing.closed_on).desc(), col(JeongseongClosing.updated_at).desc())
+        )
+        return [(closing, period) for closing, period in (await self.session.execute(q)).all()]
+
+    def add(self, closing: JeongseongClosing) -> None:
+        self.session.add(closing)
+
+    async def commit(self) -> None:
+        await self.session.commit()
+
+    async def rollback(self) -> None:
+        await self.session.rollback()
+
+    async def delete_for_user(self, user_id: uuid.UUID) -> None:
+        """계정 삭제(API-HD-011)의 일부 — 커밋하지 않는다. 기간(jeongseong_periods)을 지우기 전에 불려야 한다(FK)."""
+        # 기간을 먼저 잠가 삭제 사이에 새 맺기가 끼어들지 못하게 한다(맺기 저장도 기간을 잠근다).
+        await self.session.execute(
+            select(JeongseongPeriod.id).where(JeongseongPeriod.user_id == user_id).with_for_update()
+        )
+        await self.session.execute(delete(JeongseongClosing).where(col(JeongseongClosing.user_id) == user_id))

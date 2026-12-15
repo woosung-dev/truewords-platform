@@ -1,0 +1,57 @@
+"use client";
+
+// 내 카드의 훈독 카드 한 장 (D-8). 다시 건네기는 마침 화면 "보내기"와 같은 글(문장·출처·켠 다짐)을 기기 공유 창이나 복사로 보낸다.
+// 건넨 뒤에는 건넴을 적는다(API-HD-110, 처음 건넨 시각은 서버가 유지). 모음에 담기는 같은 담기 시트를 쓴다.
+import { FolderPlus, Share2, X } from "lucide-react";
+import { DialogSheet, HoondokButton } from "@/components/hoondok";
+import { meditationShareText, shareText } from "../../meditate/card-keep";
+import type { MeditationCard } from "../api";
+import { useMarkMeditationShared } from "../use-meditation-cards";
+import { PhotoCard } from "./photo-card";
+
+export function MeditationCardSheet({
+  card,
+  onClose,
+  onCollect,
+  onToast,
+}: {
+  card: MeditationCard;
+  onClose: () => void;
+  onCollect: () => void;
+  onToast: (message: string) => void;
+}) {
+  const markShared = useMarkMeditationShared();
+
+  async function handleShare() {
+    const result = await shareText(meditationShareText(card.sentence, card.source_label, card.vow));
+    if (result === "shared" || result === "copied") markShared.mutate(card.record_id);
+    if (result === "copied") onToast("문장을 복사했어요");
+    if (result === "failed") onToast("복사하지 못했어요. 다시 눌러 주세요");
+  }
+
+  return (
+    <DialogSheet title="훈독 카드" onClose={onClose}>
+      <button className="bkc-sheet__x" type="button" aria-label="닫기" onClick={onClose}>
+        <X size={22} aria-hidden="true" />
+      </button>
+      <div className="mcs-card">
+        <PhotoCard
+          card={{ text: card.sentence, source_label: card.source_label, work_title: card.work_title, volume: "" }}
+          bg="field"
+          label="훈독 카드"
+        />
+        {card.vow && <p className="mcs-vow">오늘의 다짐 · {card.vow}</p>}
+      </div>
+      <div className="mcs-acts">
+        <HoondokButton variant="primary" onClick={() => void handleShare()}>
+          <Share2 size={20} aria-hidden="true" />
+          {card.shared_at ? "다시 건네기" : "건네기"}
+        </HoondokButton>
+        <HoondokButton variant="line" onClick={onCollect}>
+          <FolderPlus size={20} aria-hidden="true" />
+          모음에 담기
+        </HoondokButton>
+      </div>
+    </DialogSheet>
+  );
+}

@@ -12,6 +12,11 @@ const DAY_OFFSET_MS = (9 - 5) * 60 * 60 * 1000;
 const GUARD_MS = 120_000; // 가장 긴 훈독 테스트(90초)보다 길게
 const SETTLE_MS = 2_000;
 
+/** 서버와 같은 훈독 날짜(KST 05시에 바뀐다) `YYYY-MM-DD`. 달력 날짜로 세면 KST 0~5시에 서버보다 하루 앞선다. */
+export function hoondokDayIso(days = 0): string {
+  return new Date(Date.now() + DAY_OFFSET_MS + days * DAY_MS).toISOString().slice(0, 10);
+}
+
 /** KST 05시(하루 경계)까지 windowMs 보다 적게 남았으면 경계를 넘길 때까지 기다린다. testInfo 를 주면 그만큼 시간 제한을 늘린다. */
 export async function waitPastKstDayStart(windowMs: number, testInfo?: TestInfo): Promise<void> {
   const left = DAY_MS - ((Date.now() + DAY_OFFSET_MS) % DAY_MS);

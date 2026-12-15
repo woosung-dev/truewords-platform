@@ -4,7 +4,7 @@ ENT-HD-019·020 오늘의 책갈피 (docs/specs/domain/hoondok-entities.md)."""
 import uuid
 from datetime import date, datetime, time
 
-from sqlalchemy import JSON, Column, Index, Text, UniqueConstraint, text
+from sqlalchemy import JSON, CheckConstraint, Column, Index, Text, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
 
 from app.core.common.clock import utcnow
@@ -150,6 +150,26 @@ class JeongseongReading(SQLModel, table=True):
     review_status: str = Field(default="unverified", max_length=16)
     estimated_minutes: int = Field(default=1)
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class JeongseongClosing(SQLModel, table=True):
+    """ENT-HD-030 정성 맺기. 기간마다 1건이고 다시 맺으면 덮어쓴다.
+
+    note(지금 마음 한 줄)는 본인에게만 돌려주고 로그·관리자 API·감사 기록에 싣지 않는다. 계정 삭제 시 하드 삭제한다.
+    """
+
+    __tablename__ = "jeongseong_closings"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (UniqueConstraint("period_id", name="uq_jeongseong_closings_period"),)
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    period_id: uuid.UUID = Field(foreign_key="jeongseong_periods.id")
+    user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
+    note: str = Field(default="", max_length=40)  # 빈 문자열 허용
+    card_id: uuid.UUID | None = Field(default=None, foreign_key="word_cards.id")  # 고른 책갈피. 받은 장이 없던 기간이면 NULL
+    way: str = Field(max_length=8)  # share | keep
+    closed_on: date  # KST 맺은 날
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
 
 
 class ClientErrorEvent(SQLModel, table=True):
@@ -342,6 +362,59 @@ class CardReceipt(SQLModel, table=True):
     card_id: uuid.UUID = Field(foreign_key="word_cards.id", index=True)
     received_on: date  # KST. 서버가 today_kst() 로 정한다
     shared_at: datetime | None = Field(default=None)  # 처음 건넨 시각(UTC)
+
+
+class CardCollection(SQLModel, table=True):
+    """ENT-HD-031 나만의 모음. 본인만 보고(공유·공개 없음) 이름은 본인 글이라 로그·예외 메시지에 넣지 않는다.
+
+    사용자당 기본 모음("다시 읽고 싶은 말씀") 1개 — 부분 unique 인덱스가 지킨다. 계정 삭제 시 하드 삭제한다.
+    """
+
+    __tablename__ = "card_collections"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (
+        Index(
+            "uq_card_collections_user_default",
+            "user_id",
+            unique=True,
+            postgresql_where=text("is_default"),
+            sqlite_where=text("is_default"),  # aiosqlite 테스트에서도 같은 제약을 재현한다
+        ),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
+    name: str = Field(max_length=20)  # COLLECTION_NAME_MAX
+    is_default: bool = Field(default=False, sa_column_kwargs={"server_default": text("false")})
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
+class CardCollectionItem(SQLModel, table=True):
+    """ENT-HD-032 모음에 담은 카드 — 책갈피(card_id) 또는 남긴 훈독 카드(meditation_record_id) 중 정확히 하나.
+
+    모음을 지우면 함께 지운다(리포가 먼저 지우고 DB 도 CASCADE). 훈독 카드를 남기지 않으면 그 항목도 리포가 지운다.
+    """
+
+    __tablename__ = "card_collection_items"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (
+        UniqueConstraint("collection_id", "card_id", name="uq_card_collection_items_collection_card"),
+        UniqueConstraint(
+            "collection_id", "meditation_record_id", name="uq_card_collection_items_collection_meditation"
+        ),
+        CheckConstraint(
+            "(card_id IS NULL) <> (meditation_record_id IS NULL)", name="ck_card_collection_items_one_kind"
+        ),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    collection_id: uuid.UUID = Field(foreign_key="card_collections.id", ondelete="CASCADE", index=True)
+    user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
+    card_id: uuid.UUID | None = Field(default=None, foreign_key="word_cards.id", index=True)  # 책갈피
+    # 남긴 훈독 카드(ENT-HD-029 의 card_* 칼럼) — 기록 한 건이 카드 한 장
+    meditation_record_id: uuid.UUID | None = Field(
+        default=None, foreign_key="hoondok_meditation_records.id", index=True
+    )
+    created_at: datetime = Field(default_factory=utcnow)  # 담은 시각 — 상세·미리보기의 "최근 담은 순"
 
 
 class PublicQuestion(SQLModel, table=True):

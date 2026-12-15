@@ -11,10 +11,22 @@ from sqlalchemy.exc import IntegrityError
 from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.core.common.clock import today_kst, utcnow
 from app.modules.hoondok.practice.jeongseong import compute_progress, period_end
-from app.modules.hoondok.models import JeongseongPeriod, MissionLog
-from app.modules.hoondok.practice.repository import DailyReadingRepository, JeongseongRepository, MissionLogRepository
+from app.modules.hoondok.cards.cards_schemas import CardReceiptItem
+from app.modules.hoondok.cards.cards_service import CardService
+from app.modules.hoondok.models import JeongseongClosing, JeongseongPeriod, MissionLog
+from app.modules.hoondok.practice.repository import (
+    DailyReadingRepository,
+    JeongseongClosingRepository,
+    JeongseongRepository,
+    MissionLogRepository,
+)
 from app.modules.hoondok.practice.schemas import (
     DailyReadingPublic,
+    JeongseongClosingDetail,
+    JeongseongClosingInput,
+    JeongseongClosingItem,
+    JeongseongClosingListResponse,
+    JeongseongClosingSaved,
     JeongseongCreate,
     JeongseongCurrentResponse,
     JeongseongLastEnded,
@@ -221,3 +233,101 @@ class JeongseongService:
             status=period.status,
             progress=compute_progress(period.started_on, period.duration_days, read_dates, today),
         )
+
+
+class JeongseongClosingService:
+    """정성 맺기(API-HD-097~099). note 는 본인 응답에만 담고 로그·예외 메시지에 넣지 않는다."""
+
+    def __init__(
+        self,
+        repo: JeongseongClosingRepository,
+        cards: CardService,
+        today_fn: Callable[[], date] = today_kst,
+    ) -> None:
+        self.repo = repo
+        self.cards = cards
+        self.today_fn = today_fn
+
+    async def save(
+        self, user_id: uuid.UUID, period_id: uuid.UUID, data: JeongseongClosingInput
+    ) -> JeongseongClosingSaved:
+        """멱등 upsert — 같은 기간을 다시 맺으면 덮어쓴다."""
+        try:
+            return await self._save_once(user_id, period_id, data)
+        except IntegrityError:
+            # 같은 기간을 동시에 처음 맺어 유니크에 걸렸다 — 되돌리고 한 번만 다시(이번엔 덮어쓰기).
+            await self.repo.rollback()
+            return await self._save_once(user_id, period_id, data)
+
+    async def _save_once(
+        self, user_id: uuid.UUID, period_id: uuid.UUID, data: JeongseongClosingInput
+    ) -> JeongseongClosingSaved:
+        today = self.today_fn()
+        period = await self.repo.get_period(user_id, period_id, for_update=True)
+        if period is None:
+            raise NotFoundError(detail="정성 기간을 찾을 수 없어요")
+        end_on = period_end(period.started_on, period.duration_days)
+        # 마친(completed)·그만둔(abandoned) 기간, 또는 마지막 날이 된 기간만 맺는다.
+        if period.status == "active" and today < end_on:
+            raise ConflictError(detail="아직 맺을 수 없는 정성 기간이에요")
+        closing = await self.repo.get(period.id)
+        # 날짜 없이 다시 맺으면 처음 맺은 날을 그대로 둔다.
+        closed_on = data.closed_on or (closing.closed_on if closing else today)
+        if not period.started_on <= closed_on <= today:
+            raise InvalidError(detail="맺은 날이 정성 기간과 맞지 않아요")
+        if data.card_id is not None and not await self.repo.has_card(user_id, data.card_id):
+            raise InvalidError(detail="받은 책갈피만 고를 수 있어요")
+
+        if closing is None:
+            closing = JeongseongClosing(
+                period_id=period.id, user_id=user_id, note=data.note, card_id=data.card_id, way=data.way, closed_on=closed_on
+            )
+        else:
+            closing.note = data.note
+            closing.card_id = data.card_id
+            closing.way = data.way
+            closing.closed_on = closed_on
+            closing.updated_at = utcnow()
+        self.repo.add(closing)
+        saved = JeongseongClosingSaved(**_item(closing, period).model_dump(), card_id=closing.card_id, way=data.way)
+        await self.repo.commit()
+        return saved
+
+    async def list(self, user_id: uuid.UUID) -> JeongseongClosingListResponse:
+        rows = await self.repo.list_for_user(user_id)
+        return JeongseongClosingListResponse(items=[_item(closing, period) for closing, period in rows])
+
+    async def detail(self, user_id: uuid.UUID, period_id: uuid.UUID) -> JeongseongClosingDetail:
+        period = await self.repo.get_period(user_id, period_id)
+        closing = await self.repo.get(period_id) if period is not None else None
+        if period is None or closing is None:
+            raise NotFoundError(detail="맺은 정성을 찾을 수 없어요")
+        item = _item(closing, period)
+        # 권리 처리(can_read_full_text)·공개 카드 거르기는 책갈피 모듈의 내 책갈피 목록을 그대로 쓴다.
+        mine = (await self.cards.my_cards(user_id, False)).items
+        received: list[CardReceiptItem] = sorted(
+            (r for r in mine if item.started_on <= r.received_on <= item.ended_on),
+            key=lambda r: (r.received_on, str(r.card.id)),
+        )
+        card = next((r for r in mine if r.card.id == closing.card_id), None)
+        return JeongseongClosingDetail(
+            **item.model_dump(),
+            resolution=period.resolution,
+            way="share" if closing.way == "share" else "keep",
+            card=card,
+            received=received,
+        )
+
+
+def _item(closing: JeongseongClosing, period: JeongseongPeriod) -> JeongseongClosingItem:
+    # 이른 맺기(그만두고 맺음)면 맺은 날까지만 — 맺을 때 웹이 고른 후보 범위와 같다.
+    ended_on = min(period_end(period.started_on, period.duration_days), closing.closed_on)
+    return JeongseongClosingItem(
+        period_id=period.id,
+        topic=period.topic,
+        duration_days=period.duration_days,
+        started_on=period.started_on,
+        ended_on=ended_on,
+        closed_on=closing.closed_on,
+        note=closing.note,
+    )

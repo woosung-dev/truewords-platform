@@ -212,7 +212,7 @@ test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피�
     )
     .toBe(1);
   await page.goto("/bookmarks?filter=shared");
-  await expect(page.getByRole("tab", { name: /내 카드 갤러리/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: /내 카드/ })).toHaveAttribute("aria-selected", "true");
   const again = page.getByRole("button", { name: /그대로 다시 건네기: / });
   await expect(again).toHaveCount(1);
   expect(await overflow(page)).toBe(0);

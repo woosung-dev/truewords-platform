@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.modules.hoondok.cards.cards_schemas import CardReceiptItem
+
 AuthorityGrade = Literal["O1", "O2", "O3", "O4", "O5", "R"]
 ReviewStatus = Literal["reviewed", "unverified", "withdrawn"]
 TodayStatus = Literal["available", "none", "withdrawn"]
@@ -15,6 +17,8 @@ STAR_KINDS: tuple[MissionKind, ...] = ("read", "study", "meditate")
 JeongseongDuration = Literal[7, 21, 40]
 JeongseongStatus = Literal["active", "completed", "abandoned"]  # DB 저장 상태
 JeongseongState = Literal["upcoming", "active", "completed"]  # 오늘 기준 계산 상태(저장 안 함)
+ClosingWay = Literal["share", "keep"]  # 맺기에서 고른 길 — 건네기 · 간직하기
+CLOSING_NOTE_MAX = 40  # 웹 CLOSING_NOTE_MAX_LENGTH 와 같은 값
 
 
 class DailyReadingPublic(BaseModel):
@@ -168,3 +172,56 @@ class JeongseongCurrentResponse(BaseModel):
 
     period: JeongseongPeriodResponse | None = None
     last_ended: JeongseongLastEnded | None = None
+
+
+# --- 정성 맺기 (API-HD-097~099) ------------------------------------------------
+
+
+class JeongseongClosingInput(BaseModel):
+    """PUT 본문. closed_on 은 기기 기록을 올릴 때만 보낸다(없으면 서버 훈독 날짜 오늘). 범위는 service 가 422 로 검사한다."""
+
+    note: str = Field(default="", max_length=CLOSING_NOTE_MAX)  # 지금 마음 한 줄. 빈 문자열 허용
+    card_id: uuid.UUID | None = None  # 고른 책갈피. 받은 장이 없던 기간이면 null
+    way: ClosingWay
+    closed_on: date | None = None
+
+    @field_validator("note", mode="before")
+    @classmethod
+    def _strip_note(cls, value: object) -> object:
+        # 웹 addClosing 처럼 앞뒤 공백을 지운 뒤 40자를 센다.
+        return value.strip() if isinstance(value, str) else value
+
+
+class JeongseongClosingItem(BaseModel):
+    """API-HD-098 한 줄. ended_on 은 기간 끝날과 맺은 날 중 이른 날(이른 맺기면 맺은 날)이다."""
+
+    period_id: uuid.UUID
+    topic: str
+    duration_days: int
+    started_on: date
+    ended_on: date
+    closed_on: date
+    note: str
+
+
+class JeongseongClosingSaved(JeongseongClosingItem):
+    """API-HD-097 응답 — 저장된 맺기."""
+
+    card_id: uuid.UUID | None
+    way: ClosingWay
+
+
+class JeongseongClosingListResponse(BaseModel):
+    """API-HD-098 맺은 정성 전부, 최근 맺은 순. 개수·연속 필드는 두지 않는다."""
+
+    items: list[JeongseongClosingItem]
+
+
+class JeongseongClosingDetail(JeongseongClosingItem):
+    """API-HD-099. card 는 고른 책갈피(없거나 더는 공개되지 않으면 null), received 는 그 기간(started_on~ended_on)에
+    받은 책갈피를 받은 날 순으로 — 웹 closingCandidates 와 같다."""
+
+    resolution: str | None
+    way: ClosingWay
+    card: CardReceiptItem | None
+    received: list[CardReceiptItem]

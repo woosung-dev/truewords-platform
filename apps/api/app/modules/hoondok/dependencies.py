@@ -21,9 +21,12 @@ from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.ask.asks_service import AskService
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardAdminService, CardService
+from app.modules.hoondok.collections.collections_repository import CardCollectionRepository
+from app.modules.hoondok.collections.collections_service import CardCollectionService
 from app.modules.hoondok.notices.notices_repository import NoticeRepository
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
+from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
 from app.modules.hoondok.notices.notices_service import NoticeAdminService, NoticeService
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_service import JourneyService
@@ -33,9 +36,15 @@ from app.modules.hoondok.notify.notifications_repository import NotificationRepo
 from app.modules.hoondok.notify.notifications_service import NotificationService
 from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
 from app.modules.hoondok.ask.public_questions_service import PublicQuestionAdminService, PublicQuestionService
-from app.modules.hoondok.practice.repository import DailyReadingRepository, JeongseongRepository, MissionLogRepository
+from app.modules.hoondok.practice.repository import (
+    DailyReadingRepository,
+    JeongseongClosingRepository,
+    JeongseongRepository,
+    MissionLogRepository,
+)
 from app.modules.hoondok.practice.service import (
     HoondokService,
+    JeongseongClosingService,
     JeongseongService,
     MissionService,
 )
@@ -169,6 +178,36 @@ async def get_card_service(repo: CardRepository = Depends(get_card_repository)) 
 
 async def get_card_admin_service(repo: CardRepository = Depends(get_card_repository)) -> CardAdminService:
     return CardAdminService(repo)
+
+
+async def get_card_collection_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> CardCollectionRepository:
+    return CardCollectionRepository(session)
+
+
+async def get_card_collection_service(
+    repo: CardCollectionRepository = Depends(get_card_collection_repository),
+    cards: CardService = Depends(get_card_service),
+    session: AsyncSession = Depends(get_async_session),
+) -> CardCollectionService:
+    # 남긴 훈독 카드(API-HD-108)의 거름을 그대로 쓰려고 네 단계 훈독 서비스를 함께 넘긴다.
+    meditations = MeditationRecordService(MeditationRecordRepository(session), MissionLogRepository(session))
+    return CardCollectionService(repo, cards, meditations)
+
+
+async def get_jeongseong_closing_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> JeongseongClosingRepository:
+    return JeongseongClosingRepository(session)
+
+
+async def get_jeongseong_closing_service(
+    repo: JeongseongClosingRepository = Depends(get_jeongseong_closing_repository),
+    cards: CardRepository = Depends(get_card_repository),
+    today_fn: Callable[[], date] = Depends(get_today_fn),
+) -> JeongseongClosingService:
+    return JeongseongClosingService(repo, CardService(cards, today_fn), today_fn=today_fn)
 
 
 async def get_notice_repository(session: AsyncSession = Depends(get_async_session)) -> NoticeRepository:

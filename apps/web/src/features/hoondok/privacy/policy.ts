@@ -3,13 +3,13 @@
 // 바뀌면 이 파일과 화면 본문을 함께 고치고 시행일을 올린다. 법적 운영 주체는 아직 정해지지 않았다(docs/TODO.md) — 정해지면 바꾼다.
 
 /** 화면에 보이는 시행일. 내용을 바꾸면 새 날짜로 올리고 PRIVACY_HISTORY 에 이전 날짜를 남긴다. */
-export const PRIVACY_EFFECTIVE_DATE = "2026년 12월 13일";
+export const PRIVACY_EFFECTIVE_DATE = "2026년 12월 15일";
 
 /** 처리방침 버전. 문구·형식만 바꿔도 올린다. */
-export const PRIVACY_VERSION = "1.1";
+export const PRIVACY_VERSION = "1.4";
 
 /** 이전 시행일 (최신이 앞). */
-export const PRIVACY_HISTORY: readonly string[] = ["2026년 11월 19일"];
+export const PRIVACY_HISTORY: readonly string[] = ["2026년 12월 13일", "2026년 11월 19일"];
 
 /**
  * 개인정보 문의·열람·삭제 요청을 받는 곳. 개인정보 보호법 제30조 제1항 제6호는 "보호책임자의 성명 또는

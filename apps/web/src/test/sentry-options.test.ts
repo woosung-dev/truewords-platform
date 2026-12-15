@@ -43,7 +43,7 @@ describe("Sentry 옵션", () => {
       },
       user: { id: "u1", email: "a@b.c", username: "효진", ip_address: "1.2.3.4" },
       extra: { question: "개인 고민", page: "/ask", nested: { Email: "a@b.c" } },
-      contexts: { form: { note: "메모", answer: "답", step: 2 } },
+      contexts: { form: { note: "메모", answer: "답", step: 2 }, jeongseong: { resolution: "다짐", days: 7 } },
       breadcrumbs: [
         { category: "console", message: "개인 고민" },
         { category: "fetch", data: { url: "/api/backend/hoondok/search?q=비밀", method: "GET", body: "개인 고민" } },
@@ -55,7 +55,10 @@ describe("Sentry 옵션", () => {
     expect(result.request).toEqual({ method: "GET", url: "https://hoondok.example/search" });
     expect(result.user).toBeUndefined();
     expect(result.extra).toEqual({ question: "[Filtered]", page: "/ask", nested: { Email: "[Filtered]" } });
-    expect(result.contexts).toEqual({ form: { note: "[Filtered]", answer: "[Filtered]", step: 2 } });
+    expect(result.contexts).toEqual({
+      form: { note: "[Filtered]", answer: "[Filtered]", step: 2 },
+      jeongseong: { resolution: "[Filtered]", days: 7 },
+    });
     expect(result.breadcrumbs).toEqual([
       { category: "fetch", data: { url: "/api/backend/hoondok/search", method: "GET" } },
       { category: "navigation", data: { from: "/search", to: "/read" } },

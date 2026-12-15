@@ -21,7 +21,7 @@ export type HoondokScreen = {
    * 프로토타입에서 `col--read` 를 쓰는 화면만 read 다. onb = 질문 흐름 — 앱바를 시각적으로 접고(h1 은 보조기기용) 화면이 자기 머리를 그린다.
    */
   variant: "home" | "read" | "app" | "onb";
-  /** true 면 앱바·헤더의 사람(관리)·종(알림센터) 아이콘을 함께 숨긴다. 탭 밖 흐름(온보딩·검색 등)이다 */
+  /** true 면 앱바·헤더의 사람(설정)·종(알림센터) 아이콘을 함께 숨긴다. 탭 밖 흐름(온보딩·검색 등)이다 */
   hideSettingsLink?: true;
   /** true 면 앱바의 검색 아이콘을 숨긴다(검색 화면 자신·AI 질문 계열). 헤더(≥1024px) 검색 자리는 남는다 */
   hideSearchLink?: true;
@@ -84,7 +84,36 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   { match: "/bookmark", title: "오늘의 책갈피", backHref: "/", tabId: "today", variant: "app" },
   { match: "/c/", title: "오늘의 책갈피", tabId: "today", variant: "app" },
   { match: "/bookmarks", title: "나의 책갈피", backHref: "/garden", tabId: "garden", variant: "app" },
+  // 나만의 모음 하나 보기 — 모음 탭에서 들어온다
+  {
+    match: "/bookmarks/collections/",
+    title: "모음",
+    backHref: "/bookmarks?filter=collections",
+    backToHistory: true,
+    tabId: "garden",
+    variant: "app",
+  },
   { match: "/garden", title: "나의 정원", tabId: "garden", variant: "app" },
+  // 지난 훈독 — 네 단계 훈독을 마친 날 목록(정원 "모아 보기")과 하루 보기. 하루 보기는 목록에서 들어오면 그대로 돌아간다
+  { match: "/garden/past", title: "지난 훈독", backHref: "/garden", tabId: "garden", variant: "app" },
+  {
+    match: "/garden/past/",
+    title: "지난 훈독",
+    backHref: "/garden/past",
+    backToHistory: true,
+    tabId: "garden",
+    variant: "app",
+  },
+  // 마친 정성 (방향 C) — 정원 정성 묶음의 "마친 정성 N개"·"최근에 마친 정성"에서 들어온다. 하루 보기처럼 들어온 곳으로 돌아간다
+  { match: "/garden/jeongseong", title: "마친 정성", backHref: "/garden", tabId: "garden", variant: "app" },
+  {
+    match: "/garden/jeongseong/",
+    title: "마친 정성",
+    backHref: "/garden/jeongseong",
+    backToHistory: true,
+    tabId: "garden",
+    variant: "app",
+  },
   // 정성 살펴보기·맺기 (방향 C, NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 홈 정성 한 줄에서 들어온다
   { match: "/jeongseong", title: "정성 살펴보기", backHref: "/", backToHistory: true, tabId: "today", variant: "app" },
   {
@@ -95,15 +124,17 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     tabId: "today",
     variant: "app",
   },
-  // 맞춤 말씀 (기본값 9·10). 둘 다 나의 정원에서 들어오고 본문은 설정형 560 (personal.css `.ps-form`)
+  // 맞춤 말씀 (기본값 9·10). 관심사는 설정 "나에게 맞추기"·홈 책갈피에서, 마음 한 장은 전체 메뉴 말씀 묶음에서 들어온다.
+  // 본문은 설정형 560 (personal.css `.ps-form`)
   {
     match: "/garden/interests",
     title: "관심사와 마음",
-    backHref: "/garden",
+    backHref: "/settings",
+    backToHistory: true,
     tabId: "garden",
     variant: "app",
   },
-  { match: "/pray", title: "마음 한 장", backHref: "/garden", tabId: "garden", variant: "app" },
+  { match: "/pray", title: "마음 한 장", backHref: "/library", backToHistory: true, tabId: "library", variant: "app" },
   // 나의 기록 (C1). 기기 기록도 정원에서 들어오므로 뒤로는 정원이다
   { match: "/records", title: "나의 기록", backHref: "/garden", tabId: "garden", variant: "app" },
   {
@@ -113,8 +144,8 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     tabId: "garden",
     variant: "app",
   },
-  // 사람 아이콘(관리)·종(알림센터)이 가리키는 화면. 아이콘은 남기고 현재 위치만 표시한다(앱 셸 aria-current)
-  { match: "/settings", title: "관리", backHref: "/", backToHistory: true, tabId: "garden", variant: "app" },
+  // 사람 아이콘(설정)·종(알림센터)이 가리키는 화면. 아이콘은 남기고 현재 위치만 표시한다(앱 셸 aria-current)
+  { match: "/settings", title: "설정", backHref: "/", backToHistory: true, tabId: "garden", variant: "app" },
   { match: "/notifications", title: "알림센터", backHref: "/", backToHistory: true, tabId: "today", variant: "app" },
   // 공지 상세 (API-HD-079). 목록(알림센터 공지 탭)에서 들어오면 그대로 돌아가고, 바로 연 주소면 공지 목록으로 간다
   {

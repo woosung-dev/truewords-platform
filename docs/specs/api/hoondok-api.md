@@ -82,6 +82,24 @@
 | `API-HD-076` | POST | `/admin/hoondok/ai-daily/batch` | `admin_token` + 게이트 + `X-Requested-With` | AI 훈독 대량 생성 |
 | `API-HD-077` | POST | `/admin/hoondok/ai-daily/prompt/batch` · `/admin/hoondok/ai-daily/import/batch/check` · `/admin/hoondok/ai-daily/import/batch` | `admin_token` + 게이트 + `X-Requested-With` | AI 훈독 대량 생성(외부 AI) |
 | `API-HD-094` | GET · PUT | `/hoondok/me/meditate/record` | `hoondok_token` (PUT 은 `X-Requested-With`) | 네 단계 훈독 기록 |
+| `API-HD-095` | GET | `/hoondok/me/meditate/records` | `hoondok_token` | 지난 네 단계 훈독 목록 |
+| `API-HD-096` | GET | `/hoondok/me/meditate/records/{open_date}` | `hoondok_token` | 지난 네 단계 훈독 하루 |
+| `API-HD-097` | PUT | `/hoondok/me/jeongseong/closings/{period_id}` | `hoondok_token` + `X-Requested-With` | 정성 맺기 저장 |
+| `API-HD-098` | GET | `/hoondok/me/jeongseong/closings` | `hoondok_token` | 맺은 정성 목록 |
+| `API-HD-099` | GET | `/hoondok/me/jeongseong/closings/{period_id}` | `hoondok_token` | 맺은 정성 하나 |
+| `API-HD-100` | GET | `/hoondok/me/collections` | `hoondok_token` | 나만의 모음 목록 |
+| `API-HD-101` | POST | `/hoondok/me/collections` | `hoondok_token` + `X-Requested-With` | 모음 만들기 |
+| `API-HD-102` | GET | `/hoondok/me/collections/{collection_id}` | `hoondok_token` | 모음 하나 |
+| `API-HD-103` | PATCH | `/hoondok/me/collections/{collection_id}` | `hoondok_token` + `X-Requested-With` | 모음 이름 바꾸기 |
+| `API-HD-104` | DELETE | `/hoondok/me/collections/{collection_id}` | `hoondok_token` + `X-Requested-With` | 모음 지우기 |
+| `API-HD-105` | PUT | `/hoondok/me/cards/{card_id}/collections` | `hoondok_token` + `X-Requested-With` | 책갈피를 담을 모음 정하기 |
+| `API-HD-106` | DELETE | `/hoondok/me/collections/{collection_id}/items/{card_id}` | `hoondok_token` + `X-Requested-With` | 모음에서 한 장 빼기 |
+| `API-HD-107` | PUT | `/hoondok/me/meditate/record/card` | `hoondok_token` + `X-Requested-With` | 오늘 훈독 카드 남기기·고치기 |
+| `API-HD-108` | GET | `/hoondok/me/meditate/record/cards` | `hoondok_token` | 내가 남긴 카드 목록 |
+| `API-HD-109` | DELETE | `/hoondok/me/meditate/record/cards/{record_id}` | `hoondok_token` + `X-Requested-With` | 카드 남기지 않기 |
+| `API-HD-110` | POST | `/hoondok/me/meditate/record/cards/{record_id}/shared` | `hoondok_token` + `X-Requested-With` | 카드 건넴 표시 |
+| `API-HD-111` | PUT | `/hoondok/me/meditate/record/cards/{record_id}/collections` | `hoondok_token` + `X-Requested-With` | 훈독 카드를 담을 모음 정하기 |
+| `API-HD-112` | DELETE | `/hoondok/me/collections/{collection_id}/meditation-items/{record_id}` | `hoondok_token` + `X-Requested-With` | 모음에서 훈독 카드 빼기 |
 
 공통 규칙:
 
@@ -412,6 +430,10 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-13 | API-HD-091·092 저작물 표지 그림 신설. 관리자가 시리즈마다 1장 올리고, `API-HD-014` `works[].cover_url`·`API-HD-028` `items[].cover_url` 을 추가했다(하위 호환). 없으면 `null` 이고 화면은 글자 표지를 그린다 | 확정(사용자 요청) |
 | 2026-12-14 | 7일 정성 1a API-HD-062~065 제거(쓰지 않는 기능, 운영 OFF·진행 기록 0건). `HOONDOK_PATHS_ENABLED` 삭제, 정성 기간 시작의 409 `PATH_RUN_ACTIVE` 삭제. 테이블 drop 은 별도 마이그레이션 | 확정(소유자 결정) |
 | 2026-12-14 | API-HD-094 네 단계 훈독 기록 신설. 로그인 사용자의 진행 원본을 서버에 둔다(이전 "meditate 는 마친 사실만 보내고 고른 답·적은 글은 기기에만 둔다"를 바꾼다). 날짜는 서버가 정하고 오늘 편성 글만 받는다. 비로그인 진행은 로그인 직후 `source=guest` 로 한 번 올리고, 오늘 이미 마친 기록이 있으면 덮어쓰지 않는다. 마친 진행은 오늘 `meditate` 완료(API-HD-005 와 같은 행)를 함께 남긴다. 관리자 API 없음. API-HD-093 은 닫힌 PR(#522)이 먼저 쓴 번호라 건너뛴다 | 확정(사용자 요청) |
+| 2026-12-15 | API-HD-095·096 지난 네 단계 훈독 목록·하루 보기 신설(읽기만, 테이블 변경 없음). 마친 기록만 보이고 본인 것만 준다 | 확정(사용자 요청) |
+| 2026-12-15 | API-HD-097~099 정성 맺기 신설(ENT-HD-030). 기기에만 두던 맺기(한 줄·고른 책갈피·건네기/간직하기)를 계정에 둔다. 계약은 추가만 | 확정(사용자 요청) |
+| 2026-12-15 | API-HD-100~106 나만의 모음 신설(ENT-HD-031·032). 받은 책갈피를 이름 붙인 모음에 담는다. 본인만 보고 공유·공개 없음, 개수 합계·순위 없음. API-HD-051 한 줄에 `collection_ids` 추가(계약은 추가만) | 확정(사용자 요청) |
+| 2026-12-15 | API-HD-107~112 내 카드 신설(ENT-HD-029 칼럼 추가·ENT-HD-032 `meditation_record_id`). 네 단계 훈독 마침 화면에서 만든 카드(고른 문장·다짐 포함 여부)를 계정에 남기고 모음에 담는다. 본인만 보고 공유·공개 없음, 개수 합계 없음. API-HD-100 `covers[].kind`, API-HD-102 `items[].kind·added_at`·`meditation_items` 추가(계약은 추가만) | 확정(사용자 요청) |
 
 ---
 
@@ -706,7 +728,7 @@ API-HD-045·072 규칙:
 
 - `API-HD-047` 항상 200 `{date, card}` — 그날 고정 카드, 없으면 active 풀 `(created_at, id)` 정렬 후 `date.toordinal() % n`, 풀이 비면 `card: null`. `API-HD-048` active 가 아니면 404.
 - `API-HD-049·050` 멱등 upsert(`received_on` 은 처음 받은 KST 날짜, `shared_at` 은 처음 건넨 시각). 050 은 받지 않은 카드면 받기도 함께 기록한다. 비공개 카드 404.
-- `API-HD-051` `{shelves[{work_title, count}], items[{card, received_on, shared_at}]}` — 책장은 개수 내림차순, 목록은 받은 날 최신순, active 카드만.
+- `API-HD-051` `{shelves[{work_title, count}], items[{card, received_on, shared_at, collection_ids[]}]}` — 책장은 개수 내림차순, 목록은 받은 날 최신순, active 카드만. `collection_ids` 는 그 책갈피가 담긴 나만의 모음(API-HD-100~106) id 이고 없으면 빈 배열이다.
 - `API-HD-054` `{items[CardPublic]}` — active 카드 전부, `(created_at, id)` 순, 쿼리 파라미터 없음. 맞춤 첫 말씀은 웹이 기기 안에서 고른다 — 관심 주제·마음 선택값은 서버로 보내지 않는다.
 - `API-HD-052` 목록(`status`·`page`·`page_size`)·등록(기본 draft)·PATCH(`status`·`pinned_on` 만, 그 밖의 필드는 422 — 본문 불변). 같은 날짜 고정은 409. 변경마다 `log_audit`.
 
@@ -756,6 +778,50 @@ API-HD-045·072 규칙:
 - `MeditationRecord` = `{ content_id, open_date, progress, finished_at | null, updated_at }`.
 - `progress`(`MeditationProgress`)는 웹 `features/hoondok/meditate/progress.ts` 의 Progress v2 모양이다: `{ v: 2, at: 0~4, short, completed: Step[], skipped: Step[], choice: { find, act }, lines: { find, act }, prayed, finished, marks: string[] }`. `Step` 은 정수 1~4 이고 중복을 지워 정렬한다. `choice.*` 는 `null` 또는 정수 0~3(3 = 내 말로 적기). `lines.*` 는 500자 이하. `marks` 는 50개 이하이고 각 항목은 `"단락순번:시작-끝"`(예전 `"단락순번-문장순번"` 도 허용) 형식이며 중복을 지운다(순서 유지). 불리언은 JSON 불리언만 받는다. 범위·길이·형식을 벗어나면 422 다(웹 parseProgress 와 달리 잘라 저장하지 않는다). 알 수 없는 키는 버린다.
 - 관리자 API 는 없다. 진행 본문은 로그·감사 기록에 싣지 않고, Sentry 는 요청 본문을 보내지 않는다(`app/core/sentry.py`). 탈퇴하면 행을 모두 지운다(`UserDataPurger`).
+- `API-HD-095` `GET /hoondok/me/meditate/records?before=YYYY-MM-DD&limit=30` — 로그인 필수, `no-store`. `{ items[{ open_date, headline, kinds[] }], next_before }`. 마친 기록(`finished_at` 있음)만 `open_date` 내림차순, `before` 는 그 날짜보다 이전, `limit` 1~60(기본 30). 같은 날 기록이 둘이면 나중에 마친 것. `headline` 은 글의 핵심 문장(`draft.key_sentence`)이고 원문 인용 검사(`quote_ok`)를 넘지 못했거나 글이 지워졌거나 권리가 없으면 `null`. `kinds` 는 실제로 있는 것만 `underline`(원문에서 찾은 밑줄)·`note`(고른 발견 보기나 내 말로 적은 발견)·`practice`(고른 실천 보기나 내 말로 적은 실천)·`prayer`. 보기는 글에서 오므로 글이 없으면 보기로 고른 발견·실천은 빠진다. 개수·연속 일수는 주지 않는다.
+- `API-HD-096` `GET /hoondok/me/meditate/records/{open_date}` — 로그인 필수, `no-store`. `{ open_date, headline, source_label, underlines[], choice_label, note, practice, prayed, reread_href }`. 기록이 없거나 마치지 않았으면 404. `underlines` 는 `marks` 를 원문 단락에서 잘라낸 문장(웹 밑줄 규칙과 같다), `choice_label` 은 고른 발견 보기, `note` 는 내 말로 적은 발견(둘 중 하나만 값이 있다), `practice` 는 고른 실천 보기 또는 내 말로 적은 실천이다. `reread_href` 는 그 글이 있는 장의 원문 보기(`/words/{volume}?section=`, 접두 없음)이고 찾지 못하면 `null`. 글이 없으면 글에서 오는 값(`headline`·`source_label`·`underlines`·`choice_label`·`reread_href`)은 비고 적은 글과 기도 여부만 남는다.
+
+## API-HD-097~099 정성 맺기 `/hoondok/me/jeongseong/closings` (ENT-HD-030)
+
+정성 기간(API-HD-009)을 마무리하며 남긴 한 줄·고른 책갈피·고른 길(건네기/간직하기)이다. 기간마다 한 건이다. 로그인 필수(없으면 401), 응답은 `Cache-Control: private, no-store`. 남의 기간이나 없는 기간은 404 다. 개수·연속 일수는 주지 않는다. `note` 는 본인 응답에만 담고 로그·관리자 API·감사 기록에 싣지 않는다. 탈퇴하면 행을 모두 지운다(`UserDataPurger`, 기간보다 먼저).
+
+- `API-HD-097` `PUT /hoondok/me/jeongseong/closings/{period_id}` `{ note: string ≤40(앞뒤 공백 제거, 빈 값 허용), card_id: uuid | null, way: "share" | "keep", closed_on?: YYYY-MM-DD }` → `{ period_id, topic, duration_days, started_on, ended_on, closed_on, note, card_id, way }`. 쓰기는 `X-Requested-With`(없으면 403). 다시 보내면 덮어쓴다.
+  - 마친(`completed`)·그만둔(`abandoned`) 기간이거나 오늘이 기간 끝날 이후인 기간만 맺는다. 그 밖(아직 진행 중)은 409. 웹의 이른 맺기는 먼저 그만두기(`DELETE /hoondok/me/jeongseong`)를 한 뒤 맺는다.
+  - `closed_on` 을 빼면 서버 훈독 날짜(KST) 오늘이고, 이미 맺은 기간이면 처음 맺은 날을 그대로 둔다. 기간 시작일보다 이르거나 오늘보다 늦으면 422.
+  - `card_id` 는 본인이 받은 책갈피(ENT-HD-020)여야 한다. 아니면 422. `note` 41자 이상·알 수 없는 `way` 도 422.
+  - `ended_on` 은 기간 끝날과 `closed_on` 중 이른 날이다(이른 맺기면 맺은 날).
+- `API-HD-098` `GET /hoondok/me/jeongseong/closings` → `{ items[{ period_id, topic, duration_days, started_on, ended_on, closed_on, note }] }`. 맺은 정성 전부를 `closed_on` 내림차순(같으면 나중에 저장한 것 먼저)으로 준다.
+- `API-HD-099` `GET /hoondok/me/jeongseong/closings/{period_id}` → 098 한 줄 + `{ resolution, way, card, received[] }`. 맺지 않은 기간도 404. `card` 는 고른 책갈피(`CardReceiptItem` — API-HD-051 한 줄과 같은 모양, 권리에 따른 `can_read_full_text` 포함)이고 고르지 않았거나 공개가 내려간 카드면 `null`. `received` 는 `started_on`~`ended_on` 에 받은 책갈피를 받은 날 오름차순으로 준다(같은 카드는 한 번, 공개 중인 카드만).
+
+## API-HD-100~106 나만의 모음 `/hoondok/me/collections` (ENT-HD-031·032)
+
+받은 책갈피(ENT-HD-020)를 사용자가 이름 붙인 모음에 담는다. 모음은 본인만 본다 — 공유·공개 없음. 로그인 필수(없으면 401), 쓰기는 `X-Requested-With`(없으면 403), 응답은 `Cache-Control: private, no-store`. 남의 모음이나 없는 모음은 404 다. 모음 이름은 본인 응답에만 담고 로그·관리자 API 에 싣지 않는다. 담긴 책갈피는 API-HD-051 처럼 공개 중인 카드만 보이고 `card_count` 도 그것만 센다. 모음 전체 합계·순위는 주지 않는다. 탈퇴하면 모음과 항목을 모두 지운다(`UserDataPurger`).
+
+- `API-HD-100` `GET /hoondok/me/collections` → `{ items[{ id, name, is_default, card_count, covers[{ card_id, work_title, kind }] }] }`. 기본 모음("다시 읽고 싶은 말씀")이 없으면 이때 만든다(동시 요청에도 한 개). 기본 모음이 맨 위, 나머지는 최근 만든 것 먼저. `card_count` 는 보이는 책갈피와 훈독 카드(API-HD-108 에 보이는 것)의 합이다. `covers` 는 두 종류를 섞어 최근 담은 것 최대 3장이고, `kind` 는 `bookmark`(`card_id` = 책갈피 id) 또는 `meditation`(`card_id` = 네 단계 훈독 기록 id)이다.
+- `API-HD-101` `POST /hoondok/me/collections` `{ name }` → 201 + 100 한 줄. `name` 은 앞뒤 공백을 지운 뒤 1~20자, 아니면 422. 같은 이름도 허용한다.
+- `API-HD-102` `GET /hoondok/me/collections/{collection_id}` → `{ id, name, is_default, card_count, items[CardReceiptItem + { kind: "bookmark", added_at }], meditation_items[{ kind: "meditation", added_at, card: MeditationCard }] }`. 두 목록 모두 최근 담은 것 먼저(`items` 한 줄은 API-HD-099 `card` 와 같은 모양). 섞어 보이려면 `added_at` 으로 합친다.
+- `API-HD-103` `PATCH /hoondok/me/collections/{collection_id}` `{ name }` → 100 한 줄. 기본 모음도 이름을 바꿀 수 있다. 이름 규칙은 101 과 같다.
+- `API-HD-104` `DELETE /hoondok/me/collections/{collection_id}` → 204. 담긴 항목도 함께 지우고 책갈피는 남는다. 기본 모음은 409.
+- `API-HD-105` `PUT /hoondok/me/cards/{card_id}/collections` `{ collection_ids[] }` → `{ card_id, collection_ids[] }`. 이 책갈피가 속할 모음을 한 번에 정한다 — 빠진 모음에서는 빼고 이미 담긴 항목은 그대로 둔다(멱등, 중복 id 는 한 번). 받지 않은 책갈피면 422, 남의·없는 모음이 하나라도 있으면 404(422 를 먼저 본다). 기본 모음이 없으면 만든다.
+- `API-HD-106` `DELETE /hoondok/me/collections/{collection_id}/items/{card_id}` → 204. 담겨 있지 않아도 204, 남의·없는 모음은 404.
+- 훈독 카드를 담고 빼는 것은 API-HD-111·112 다.
+
+## API-HD-107~112 내 카드 `/hoondok/me/meditate/record/card(s)` (ENT-HD-029·032)
+
+네 단계 훈독 마침 화면에서 만든 카드(그날 말씀에서 고른 한 문장 + 다짐을 넣을지)를 계정에 남긴다. 네 단계 훈독 기록(ENT-HD-029) 한 건에 카드 하나이고, 카드는 그 기록 id(`record_id`)로 가리킨다. 로그인 필수(없으면 401), 쓰기는 `X-Requested-With`(없으면 403), 응답은 `Cache-Control: private, no-store`. 본인 것만 보이고 공유·공개 없음, 개수 합계·순위 없음. 고른 문장·다짐은 본인 응답에만 담고 로그·감사 기록·관리자 API 에 싣지 않는다. 탈퇴하면 기록 행과 함께 지운다(`UserDataPurger`, 모음 항목이 먼저).
+
+- `MeditationCard` = `{ record_id, open_date, sentence, include_vow, vow | null, source_label, work_title, kept_at, shared_at | null, collection_ids[] }`. `vow` 는 `include_vow` 일 때만 적용 단계에서 고르거나 적은 실천(따로 저장하지 않고 기록에서 읽는다). `source_label` 은 글의 위치(`location_label`), `work_title` 은 `content_rights.work_title`. `collection_ids` 는 담은 모음(담은 순).
+- `API-HD-107` `PUT /hoondok/me/meditate/record/card` `{ content_id, sentence ≤2000, include_vow=false }` → `MeditationCard`. 오늘(서버 훈독 날짜) 편성 글의 기록에만 남긴다.
+  - `content_id` 가 오늘 편성이 아니면 409 `"오늘 훈독만 저장할 수 있어요"`, 기록이 없거나 마치지 않았으면(`finished_at` 없음) 409 `"마친 훈독에만 카드를 남길 수 있어요"`. 웹은 API-HD-094 로 마친 진행을 저장한 뒤 부른다.
+  - `sentence` 는 앞뒤 공백을 지운 뒤 그날 말씀에 있는 문장이어야 한다 — 그은 밑줄 글귀(`marks` 를 원문에서 자른 것, API-HD-096 `underlines` 와 같다) 또는 원문 인용 검사(`quote_ok`)를 넘은 핵심 문장(`draft.key_sentence`). 아니면 422 `"그날 말씀에 있는 문장만 카드에 남길 수 있어요"`. 원문 권리가 없거나 글이 지워졌어도 422. 저장하는 값은 서버가 찾은 문장이다.
+  - `include_vow=true` 인데 실천이 없으면 422.
+  - 하루 한 장 — 편성이 바뀌어 같은 날 기록이 둘이면 다른 기록의 카드(와 그 모음 항목)는 같은 트랜잭션에서 내린다.
+  - 다시 보내면 문장·다짐 포함 여부만 고친다(멱등). `kept_at`(처음 남긴 시각)·`shared_at` 은 그대로 둔다. API-HD-094 진행 저장은 카드 칼럼을 건드리지 않는다.
+- `API-HD-108` `GET /hoondok/me/meditate/record/cards` → `{ items[MeditationCard] }`. `kept_at` 내림차순. 글이 지워졌거나 원문 권리(`allowed`·`scope_full_text`)가 빠진 글의 카드는 빠진다(모음 장수·미리보기·상세도 같은 거름).
+- `API-HD-109` `DELETE /hoondok/me/meditate/record/cards/{record_id}` → 204. 남기지 않기 — 카드 칼럼(문장·다짐 포함 여부·남긴 시각·건넨 시각)을 비우고 담긴 모음 항목도 같은 트랜잭션에서 뺀다. 훈독 기록 자체는 남는다. 카드가 없어도 204, 남의·없는 기록은 404.
+- `API-HD-110` `POST /hoondok/me/meditate/record/cards/{record_id}/shared` → `MeditationCard`. 건넴 표시 — 처음 건넨 시각만 남긴다(API-HD-050 과 같은 규칙). 남긴 카드가 아니거나 108 에 보이지 않는 카드는 404.
+- `API-HD-111` `PUT /hoondok/me/meditate/record/cards/{record_id}/collections` `{ collection_ids[] }` → `{ record_id, collection_ids[] }`. API-HD-105 와 같은 규칙(멱등, 빠진 모음에서 뺀다, 중복 id 는 한 번, 기본 모음이 없으면 만든다). 108 에 보이는 내 카드가 아니면 422, 남의·없는 모음이 하나라도 있으면 404(422 를 먼저 본다).
+- `API-HD-112` `DELETE /hoondok/me/collections/{collection_id}/meditation-items/{record_id}` → 204. 담겨 있지 않아도 204, 남의·없는 모음은 404. 카드는 남는다.
 
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
 

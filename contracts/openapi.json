@@ -2396,6 +2396,47 @@
         "title": "CardAdminUpdate",
         "type": "object"
       },
+      "CardCollectionsInput": {
+        "description": "API-HD-105 본문 — 이 책갈피가 속할 모음 전부. 빠진 모음에서는 빠진다(빈 배열이면 모든 모음에서 뺀다).",
+        "properties": {
+          "collection_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Collection Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "collection_ids"
+        ],
+        "title": "CardCollectionsInput",
+        "type": "object"
+      },
+      "CardCollectionsResponse": {
+        "properties": {
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "collection_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Collection Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "card_id",
+          "collection_ids"
+        ],
+        "title": "CardCollectionsResponse",
+        "type": "object"
+      },
       "CardListResponse": {
         "description": "API-HD-054. active 카드 전부 — 웹이 기기 안에서 관심 주제·마음으로 한 장을 고른다(선택값은 서버로 오지 않는다).",
         "properties": {
@@ -3094,6 +3135,221 @@
           "path"
         ],
         "title": "ClientErrorInput",
+        "type": "object"
+      },
+      "CollectionCardItem": {
+        "description": "API-HD-102 책갈피 항목 — CardReceiptItem 에 종류·담은 시각을 더한다.",
+        "properties": {
+          "added_at": {
+            "format": "date-time",
+            "title": "Added At",
+            "type": "string"
+          },
+          "card": {
+            "$ref": "#/components/schemas/CardPublic"
+          },
+          "kind": {
+            "const": "bookmark",
+            "title": "Kind",
+            "type": "string"
+          },
+          "received_on": {
+            "format": "date",
+            "title": "Received On",
+            "type": "string"
+          },
+          "shared_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared At"
+          }
+        },
+        "required": [
+          "card",
+          "received_on",
+          "shared_at",
+          "kind",
+          "added_at"
+        ],
+        "title": "CollectionCardItem",
+        "type": "object"
+      },
+      "CollectionCover": {
+        "description": "목록 미리보기 표지 한 장 — 웹이 work_title 로 책 색을 정한다.\n\ncard_id 는 kind=bookmark 면 책갈피 id, kind=meditation 이면 남긴 훈독 카드의 record_id 다.",
+        "properties": {
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "bookmark",
+              "meditation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "work_title": {
+            "title": "Work Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_id",
+          "work_title",
+          "kind"
+        ],
+        "title": "CollectionCover",
+        "type": "object"
+      },
+      "CollectionDetail": {
+        "description": "API-HD-102. items(책갈피)·meditation_items(훈독 카드) 모두 최근 담은 것 먼저. 보이지 않는 카드는 뺀다.\n\ncard_count = len(items) + len(meditation_items). 두 목록을 한 줄로 그릴 때는 added_at 내림차순으로 섞는다.",
+        "properties": {
+          "card_count": {
+            "title": "Card Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionCardItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "meditation_items": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionMeditationItem"
+            },
+            "title": "Meditation Items",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_default",
+          "card_count",
+          "items",
+          "meditation_items"
+        ],
+        "title": "CollectionDetail",
+        "type": "object"
+      },
+      "CollectionListResponse": {
+        "description": "API-HD-100. 기본 모음이 맨 위, 나머지는 최근 만든 것 먼저.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CollectionListResponse",
+        "type": "object"
+      },
+      "CollectionMeditationItem": {
+        "description": "API-HD-102 남긴 훈독 카드 항목.",
+        "properties": {
+          "added_at": {
+            "format": "date-time",
+            "title": "Added At",
+            "type": "string"
+          },
+          "card": {
+            "$ref": "#/components/schemas/MeditationCard"
+          },
+          "kind": {
+            "const": "meditation",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "added_at",
+          "card"
+        ],
+        "title": "CollectionMeditationItem",
+        "type": "object"
+      },
+      "CollectionNameInput": {
+        "description": "API-HD-101·103 본문. 앞뒤 공백을 지운 뒤 1~20자. 같은 이름도 허용한다.",
+        "properties": {
+          "name": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CollectionNameInput",
+        "type": "object"
+      },
+      "CollectionSummary": {
+        "description": "모음 한 줄. card_count 는 지금 보이는 담긴 카드 수(책갈피 + 훈독 카드), covers 는 최근 담은 것부터 최대 3장.",
+        "properties": {
+          "card_count": {
+            "title": "Card Count",
+            "type": "integer"
+          },
+          "covers": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionCover"
+            },
+            "title": "Covers",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_default",
+          "card_count",
+          "covers"
+        ],
+        "title": "CollectionSummary",
         "type": "object"
       },
       "ContentRightInput": {
@@ -4533,6 +4789,277 @@
         "title": "IngestionStatusSummary",
         "type": "object"
       },
+      "JeongseongClosingDetail": {
+        "description": "API-HD-099. card 는 고른 책갈피(없거나 더는 공개되지 않으면 null), received 는 그 기간(started_on~ended_on)에\n받은 책갈피를 받은 날 순으로 — 웹 closingCandidates 와 같다.",
+        "properties": {
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardReceiptItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closed_on": {
+            "format": "date",
+            "title": "Closed On",
+            "type": "string"
+          },
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "ended_on": {
+            "format": "date",
+            "title": "Ended On",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "period_id": {
+            "format": "uuid",
+            "title": "Period Id",
+            "type": "string"
+          },
+          "received": {
+            "items": {
+              "$ref": "#/components/schemas/CardReceiptItem"
+            },
+            "title": "Received",
+            "type": "array"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "share",
+              "keep"
+            ],
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_id",
+          "topic",
+          "duration_days",
+          "started_on",
+          "ended_on",
+          "closed_on",
+          "note",
+          "resolution",
+          "way",
+          "card",
+          "received"
+        ],
+        "title": "JeongseongClosingDetail",
+        "type": "object"
+      },
+      "JeongseongClosingInput": {
+        "description": "PUT 본문. closed_on 은 기기 기록을 올릴 때만 보낸다(없으면 서버 훈독 날짜 오늘). 범위는 service 가 422 로 검사한다.",
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "closed_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed On"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Note",
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "share",
+              "keep"
+            ],
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "way"
+        ],
+        "title": "JeongseongClosingInput",
+        "type": "object"
+      },
+      "JeongseongClosingItem": {
+        "description": "API-HD-098 한 줄. ended_on 은 기간 끝날과 맺은 날 중 이른 날(이른 맺기면 맺은 날)이다.",
+        "properties": {
+          "closed_on": {
+            "format": "date",
+            "title": "Closed On",
+            "type": "string"
+          },
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "ended_on": {
+            "format": "date",
+            "title": "Ended On",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "period_id": {
+            "format": "uuid",
+            "title": "Period Id",
+            "type": "string"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_id",
+          "topic",
+          "duration_days",
+          "started_on",
+          "ended_on",
+          "closed_on",
+          "note"
+        ],
+        "title": "JeongseongClosingItem",
+        "type": "object"
+      },
+      "JeongseongClosingListResponse": {
+        "description": "API-HD-098 맺은 정성 전부, 최근 맺은 순. 개수·연속 필드는 두지 않는다.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/JeongseongClosingItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "JeongseongClosingListResponse",
+        "type": "object"
+      },
+      "JeongseongClosingSaved": {
+        "description": "API-HD-097 응답 — 저장된 맺기.",
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "closed_on": {
+            "format": "date",
+            "title": "Closed On",
+            "type": "string"
+          },
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "ended_on": {
+            "format": "date",
+            "title": "Ended On",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "period_id": {
+            "format": "uuid",
+            "title": "Period Id",
+            "type": "string"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "share",
+              "keep"
+            ],
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_id",
+          "topic",
+          "duration_days",
+          "started_on",
+          "ended_on",
+          "closed_on",
+          "note",
+          "card_id",
+          "way"
+        ],
+        "title": "JeongseongClosingSaved",
+        "type": "object"
+      },
       "JeongseongCreate": {
         "description": "POST 본문. started_on 생략 시 오늘(KST), 허용 범위 오늘~오늘+30 은 service 가 422 로 검사한다.",
         "properties": {
@@ -5100,6 +5627,155 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MeditationCard": {
+        "description": "남긴 훈독 카드 한 장. 본인만 본다. 개수·합계는 주지 않는다.",
+        "properties": {
+          "collection_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Collection Ids",
+            "type": "array"
+          },
+          "include_vow": {
+            "title": "Include Vow",
+            "type": "boolean"
+          },
+          "kept_at": {
+            "format": "date-time",
+            "title": "Kept At",
+            "type": "string"
+          },
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          },
+          "record_id": {
+            "format": "uuid",
+            "title": "Record Id",
+            "type": "string"
+          },
+          "sentence": {
+            "title": "Sentence",
+            "type": "string"
+          },
+          "shared_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared At"
+          },
+          "source_label": {
+            "title": "Source Label",
+            "type": "string"
+          },
+          "vow": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vow"
+          },
+          "work_title": {
+            "title": "Work Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_id",
+          "open_date",
+          "sentence",
+          "include_vow",
+          "vow",
+          "source_label",
+          "work_title",
+          "kept_at",
+          "shared_at",
+          "collection_ids"
+        ],
+        "title": "MeditationCard",
+        "type": "object"
+      },
+      "MeditationCardCollectionsResponse": {
+        "description": "API-HD-111. 본문은 CardCollectionsInput 과 같다.",
+        "properties": {
+          "collection_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Collection Ids",
+            "type": "array"
+          },
+          "record_id": {
+            "format": "uuid",
+            "title": "Record Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_id",
+          "collection_ids"
+        ],
+        "title": "MeditationCardCollectionsResponse",
+        "type": "object"
+      },
+      "MeditationCardInput": {
+        "description": "API-HD-107 본문. 문장은 그날 본문에 있어야 한다(밑줄 글귀 또는 대표 문장) — 서버가 대조하고 서버 쪽 글을 저장한다.",
+        "properties": {
+          "content_id": {
+            "format": "uuid",
+            "title": "Content Id",
+            "type": "string"
+          },
+          "include_vow": {
+            "default": false,
+            "title": "Include Vow",
+            "type": "boolean"
+          },
+          "sentence": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Sentence",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content_id",
+          "sentence"
+        ],
+        "title": "MeditationCardInput",
+        "type": "object"
+      },
+      "MeditationCardList": {
+        "description": "API-HD-108 남긴 시각 최근 순.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeditationCard"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MeditationCardList",
+        "type": "object"
+      },
       "MeditationChoice": {
         "properties": {
           "act": {
@@ -5130,6 +5806,176 @@
           }
         },
         "title": "MeditationChoice",
+        "type": "object"
+      },
+      "MeditationDay": {
+        "description": "API-HD-096 하루 보기 — 화면에 바로 그리는 값. 글이 없어졌으면 원문에서 온 값(headline·source_label·underlines·choice_label·reread_href)은 비운다.",
+        "properties": {
+          "choice_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice Label"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          },
+          "practice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practice"
+          },
+          "prayed": {
+            "title": "Prayed",
+            "type": "boolean"
+          },
+          "reread_href": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reread Href"
+          },
+          "source_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Label"
+          },
+          "underlines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Underlines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "open_date",
+          "headline",
+          "source_label",
+          "underlines",
+          "choice_label",
+          "note",
+          "practice",
+          "prayed",
+          "reread_href"
+        ],
+        "title": "MeditationDay",
+        "type": "object"
+      },
+      "MeditationHistory": {
+        "description": "API-HD-095 마친 기록만 open_date 내림차순. 더 있으면 next_before 로 다음 쪽을 부른다.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeditationHistoryItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "items",
+          "next_before"
+        ],
+        "title": "MeditationHistory",
+        "type": "object"
+      },
+      "MeditationHistoryItem": {
+        "properties": {
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "kinds": {
+            "items": {
+              "enum": [
+                "underline",
+                "note",
+                "practice",
+                "prayer"
+              ],
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "open_date",
+          "headline",
+          "kinds"
+        ],
+        "title": "MeditationHistoryItem",
         "type": "object"
       },
       "MeditationLines": {
@@ -5869,12 +6715,53 @@
         "title": "MyAskUpdate",
         "type": "object"
       },
+      "MyCardItem": {
+        "description": "API-HD-051 목록 한 줄. collection_ids 는 이 책갈피가 담긴 나만의 모음(API-HD-100~) — 없으면 빈 배열.",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/CardPublic"
+          },
+          "collection_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Collection Ids",
+            "type": "array"
+          },
+          "received_on": {
+            "format": "date",
+            "title": "Received On",
+            "type": "string"
+          },
+          "shared_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shared At"
+          }
+        },
+        "required": [
+          "card",
+          "received_on",
+          "shared_at",
+          "collection_ids"
+        ],
+        "title": "MyCardItem",
+        "type": "object"
+      },
       "MyCardsResponse": {
         "description": "API-HD-051. shelves 는 개수 내림차순(동률은 책 이름순), items 는 받은 날 최신순.",
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/CardReceiptItem"
+              "$ref": "#/components/schemas/MyCardItem"
             },
             "title": "Items",
             "type": "array"
@@ -19862,6 +20749,60 @@
         ]
       }
     },
+    "/hoondok/me/cards/{card_id}/collections": {
+      "put": {
+        "description": "API-HD-105 이 책갈피가 속할 모음을 한 번에 정한다(멱등, 빠진 모음에서는 뺀다).\n422 받지 않은 책갈피, 404 없음·남의 모음, 403 CSRF, 401 미인증.",
+        "operationId": "set_card_collections_hoondok_me_cards__card_id__collections_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardCollectionsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardCollectionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Card Collections",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
     "/hoondok/me/cards/{card_id}/receive": {
       "post": {
         "description": "API-HD-049 책갈피 받기(멱등, 받은 날은 처음 받은 KST 날짜 유지). 404 비공개 카드, 403 CSRF, 401 미인증.",
@@ -19945,6 +20886,293 @@
           }
         },
         "summary": "Mark Card Shared",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/collections": {
+      "get": {
+        "description": "API-HD-100 내 모음 전부. 기본 모음이 없으면 이때 만든다. 기본 모음이 맨 위. 401 미인증.",
+        "operationId": "list_collections_hoondok_me_collections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Collections",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-101 새 모음. 422 빈 이름·20자 초과, 403 CSRF, 401 미인증.",
+        "operationId": "create_collection_hoondok_me_collections_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionNameInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Collection",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/collections/{collection_id}": {
+      "delete": {
+        "description": "API-HD-104 모음 지우기(담긴 항목도 함께, 책갈피는 남는다). 409 기본 모음, 404 없음·남의 모음, 403 CSRF, 401 미인증.",
+        "operationId": "delete_collection_hoondok_me_collections__collection_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Collection",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "get": {
+        "description": "API-HD-102 모음 하나 + 담긴 책갈피·훈독 카드(최근 담은 것 먼저). 404 없음·남의 모음, 401 미인증.",
+        "operationId": "get_collection_hoondok_me_collections__collection_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Collection",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "patch": {
+        "description": "API-HD-103 이름 바꾸기(기본 모음도 된다). 404 없음·남의 모음, 422 이름, 403 CSRF, 401 미인증.",
+        "operationId": "rename_collection_hoondok_me_collections__collection_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionNameInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rename Collection",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/collections/{collection_id}/items/{card_id}": {
+      "delete": {
+        "description": "API-HD-106 모음에서 한 장 빼기(담겨 있지 않아도 204). 404 없음·남의 모음, 403 CSRF, 401 미인증.",
+        "operationId": "remove_collection_card_hoondok_me_collections__collection_id__items__card_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Collection Card",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/collections/{collection_id}/meditation-items/{record_id}": {
+      "delete": {
+        "description": "API-HD-112 모음에서 훈독 카드 한 장 빼기(담겨 있지 않아도 204). 404 없음·남의 모음, 403 CSRF, 401 미인증.",
+        "operationId": "remove_collection_meditation_card_hoondok_me_collections__collection_id__meditation_items__record_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Collection Meditation Card",
         "tags": [
           "hoondok"
         ]
@@ -20270,6 +21498,124 @@
         ]
       }
     },
+    "/hoondok/me/jeongseong/closings": {
+      "get": {
+        "description": "API-HD-098 맺은 정성 전부, 최근 맺은 순. 401 미인증.",
+        "operationId": "list_jeongseong_closings_hoondok_me_jeongseong_closings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JeongseongClosingListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Jeongseong Closings",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/jeongseong/closings/{period_id}": {
+      "get": {
+        "description": "API-HD-099 맺은 정성 하나 + 고른 책갈피 + 그 기간에 받은 책갈피. 404 없음·남의 기간, 401 미인증.",
+        "operationId": "get_jeongseong_closing_hoondok_me_jeongseong_closings__period_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "period_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Period Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JeongseongClosingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Jeongseong Closing",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-097 정성 맺기 저장(다시 맺으면 덮어쓴다). 404 없음·남의 기간, 409 아직 맺을 수 없음,\n422 검증(한 줄 40자·받지 않은 책갈피·맺은 날 범위), 403 CSRF, 401 미인증.",
+        "operationId": "save_jeongseong_closing_hoondok_me_jeongseong_closings__period_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "period_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Period Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JeongseongClosingInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JeongseongClosingSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Jeongseong Closing",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
     "/hoondok/me/jeongseong/today": {
       "get": {
         "operationId": "get_jeongseong_today_hoondok_me_jeongseong_today_get",
@@ -20348,6 +21694,312 @@
           }
         },
         "summary": "Put My Meditation Record",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/meditate/record/card": {
+      "put": {
+        "description": "API-HD-107 오늘 마친 훈독의 카드 남기기·고치기(멱등, 하루 한 장).\n409 오늘 편성분이 아님·마치지 않음, 422 그날 말씀에 없는 문장·넣을 다짐 없음, 403 CSRF, 401 미인증.",
+        "operationId": "put_my_meditation_card_hoondok_me_meditate_record_card_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeditationCardInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put My Meditation Card",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/meditate/record/cards": {
+      "get": {
+        "description": "API-HD-108 내가 남긴 카드 — 남긴 시각 최근 순. 원문을 보여 줄 수 없게 된 글의 카드는 빠진다. 401 미인증.",
+        "operationId": "list_my_meditation_cards_hoondok_me_meditate_record_cards_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationCardList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List My Meditation Cards",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/meditate/record/cards/{record_id}": {
+      "delete": {
+        "description": "API-HD-109 남기지 않기 — 카드 칸을 비우고 담긴 모음에서도 뺀다(카드가 없어도 204). 404 남의·없는 기록, 403 CSRF, 401 미인증.",
+        "operationId": "delete_my_meditation_card_hoondok_me_meditate_record_cards__record_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete My Meditation Card",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/meditate/record/cards/{record_id}/collections": {
+      "put": {
+        "description": "API-HD-111 이 훈독 카드가 속할 모음을 한 번에 정한다(멱등, 빠진 모음에서는 뺀다).\n422 남기지 않은 카드, 404 없음·남의 모음, 403 CSRF, 401 미인증.",
+        "operationId": "set_meditation_card_collections_hoondok_me_meditate_record_cards__record_id__collections_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardCollectionsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationCardCollectionsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Meditation Card Collections",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/meditate/record/cards/{record_id}/shared": {
+      "post": {
+        "description": "API-HD-110 카드를 보냈다고 표시 — 처음 보낸 시각만 남긴다. 404 남긴 카드 없음, 403 CSRF, 401 미인증.",
+        "operationId": "mark_my_meditation_card_shared_hoondok_me_meditate_record_cards__record_id__shared_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark My Meditation Card Shared",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/meditate/records": {
+      "get": {
+        "description": "API-HD-095 내 지난 네 단계 훈독 — 마친 기록만 날짜 내림차순. before 는 그 날짜 미만.",
+        "operationId": "list_my_meditation_records_hoondok_me_meditate_records_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 60,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List My Meditation Records",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/meditate/records/{open_date}": {
+      "get": {
+        "description": "API-HD-096 그날 내 기록 하루 보기. 없거나 마치지 않았으면 404.",
+        "operationId": "get_my_meditation_day_hoondok_me_meditate_records__open_date__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "open_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Open Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditationDay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get My Meditation Day",
         "tags": [
           "hoondok"
         ]

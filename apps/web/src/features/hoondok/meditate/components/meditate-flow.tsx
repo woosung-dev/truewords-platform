@@ -25,6 +25,7 @@ import type { SkySlot } from "@/features/hoondok/sky";
 import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { CollectionSheet } from "../../cards/components/collection-sheet";
 import { HoondokMark } from "../../cards/components/photo-card";
 import { useSkySlot } from "../../components/home-sky";
 import { PageSky } from "../../components/page-sky";
@@ -32,6 +33,7 @@ import { RecordLoginSheet } from "../../components/record-login-sheet";
 import type { AiDailyToday } from "../api";
 import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
+import { meditationShareText, shareText } from "../card-keep";
 import { writeGuestDraft } from "../guest-draft";
 import { type HandoffNotice, useMeditateStart } from "../handoff";
 import { markedTexts } from "../marks";
@@ -67,6 +69,7 @@ import {
   type Verse,
 } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
+import { useCardKeep } from "../use-card-keep";
 import { type SaveMode, type SaveStatus, useMeditateRecord } from "../use-meditate-record";
 import { MeditateWordSheet, ReWordButton, Verses } from "./meditate-word";
 
@@ -406,6 +409,7 @@ function Flow({
           verses={verses}
           progress={progress}
           isRecorded={Boolean(user) && progress.finished && record.status === "saved"}
+          userId={user?.id ?? null}
           onOpenWord={openSheet}
           onRestart={() => go(freshProgress(), "cover")}
         />
@@ -1015,6 +1019,7 @@ function Done({
   verses,
   progress,
   isRecorded,
+  userId,
   onOpenWord,
   onRestart,
 }: {
@@ -1022,40 +1027,35 @@ function Done({
   verses: Verse[];
   progress: Progress;
   isRecorded: boolean;
+  userId: string | null;
   onOpenWord: () => void;
   onRestart: () => void;
 }) {
   const [shareState, setShareState] = useState<ShareState>("idle");
-  // 카드 문장·다짐 켬은 이 화면에서만 고른다(저장하지 않는다 [가정])
-  const [pick, setPick] = useState(0);
-  const [isVowOn, setIsVowOn] = useState(false);
+  const [isCollectOpen, setIsCollectOpen] = useState(false);
+  // 로그인해서 마치면 고른 문장·다짐을 내 카드에 남긴다(API-HD-107). 이미 남긴 카드가 있으면 그 값으로 시작한다
+  const keep = useCardKeep({ userId, contentId: content.id, openDate: content.open_date, isSaved: isRecorded });
+  const [touchedPick, setPick] = useState<number | null>(null);
+  const [touchedVow, setIsVowOn] = useState<boolean | null>(null);
   const vowId = useId();
   const skipped = STEP_NUMBERS.filter((s) => !progress.completed.includes(s)).map((s) => STEP_NAMES[s]);
   const marked = markedTexts(verses, progress.marks);
   const sentences = marked.length > 0 ? marked : [content.content.key_sentence];
+  const pick = touchedPick ?? (keep.card ? Math.max(0, sentences.indexOf(keep.card.sentence)) : 0);
+  const isVowOn = touchedVow ?? keep.card?.include_vow ?? false;
   const sentence = sentences[Math.min(pick, sentences.length - 1)];
   const act = progress.completed.includes(3) ? choiceText(progress, content, "act") : null;
   const vow = isVowOn && act ? act : null;
 
+  // 문장·다짐이 정해질 때마다 맞춘다(없으면 저절로 남기고, 다르면 같은 카드를 고친다). 판정은 훅 안에서 한다
+  useEffect(() => {
+    keep.sync(sentence, Boolean(vow));
+  });
+
   async function share() {
-    // 나누는 것은 카드에 실린 말씀 문장·출처와, 사용자가 켠 경우에만 오늘의 다짐이다. 적은 글·고른 답은 싣지 않는다
-    const text = [sentence, `— ${content.location_label}`, vow ? `오늘의 다짐 · ${vow}` : null]
-      .filter(Boolean)
-      .join("\n");
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ text });
-        return;
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      setShareState("copied");
-    } catch {
-      setShareState("failed");
-    }
+    const result = await shareText(meditationShareText(sentence, content.location_label, vow));
+    if (result === "copied" || result === "failed") setShareState(result);
+    if (result === "shared" || result === "copied") keep.markShared();
   }
 
   return (
@@ -1120,7 +1120,7 @@ function Done({
             aria-checked={Boolean(vow)}
             aria-labelledby={vowId}
             disabled={!act}
-            onClick={() => setIsVowOn((on) => !on)}
+            onClick={() => setIsVowOn(!isVowOn)}
           />
         </div>
       </div>
@@ -1138,6 +1138,58 @@ function Done({
               : ""}
         </p>
       </div>
+
+      {userId && isRecorded && (keep.status === "kept" || keep.status === "off" || keep.status === "failed") && (
+        <div className="md-keep">
+          <p className="md-keep__line" role="status">
+            {keep.status === "kept" && <CheckIcon size={18} aria-hidden="true" />}
+            {keep.status === "kept"
+              ? "내 카드에 남겼어요"
+              : keep.status === "off"
+                ? "내 카드에 남기지 않았어요"
+                : "카드를 남기지 못했어요. 다시 눌러 주세요"}
+          </p>
+          <div className="md-keep__acts">
+            {keep.status === "kept" ? (
+              <>
+                <button type="button" className="md-keep__btn" disabled={keep.isBusy} onClick={keep.remove}>
+                  남기지 않기
+                </button>
+                <button
+                  type="button"
+                  className="md-keep__btn"
+                  disabled={keep.isBusy}
+                  onClick={() => setIsCollectOpen(true)}
+                >
+                  모음에 담기
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="md-keep__btn"
+                disabled={keep.isBusy}
+                onClick={() => keep.keepAgain(sentence, Boolean(vow))}
+              >
+                다시 남기기
+              </button>
+            )}
+          </div>
+          {keep.isRemoveFailed && (
+            <p className="hint hint--alert" role="alert">
+              빼지 못했어요. 다시 눌러 주세요.
+            </p>
+          )}
+        </div>
+      )}
+      {isCollectOpen && userId && keep.card && (
+        <CollectionSheet
+          target={{ kind: "meditation", id: keep.card.record_id }}
+          userId={userId}
+          currentIds={keep.collectionIds}
+          onClose={() => setIsCollectOpen(false)}
+        />
+      )}
 
       <MeditateShare
         contentId={content.id}

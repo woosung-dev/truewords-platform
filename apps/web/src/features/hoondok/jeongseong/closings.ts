@@ -1,15 +1,17 @@
-// 정성 맺기 (방향 C). 맺은 정성은 이 기기에 한 줄씩 남는다 — 고른 책갈피와 "지금 마음 한 줄"은 나만 보는 기록이라
-// 서버·분석·오류 수집으로 보내지 않는다. 키가 `hoondok:` 접두라 로그아웃 "이 기기 기록 지우기"·계정 삭제가 함께 지운다.
+// 정성 맺기 (방향 C). 맺은 정성은 내 계정에 남는다(API-HD-097~099) — 고른 책갈피와 "지금 마음 한 줄"은 본인만 읽는 기록이라
+// 분석·오류 수집으로 보내지 않는다.
+// 계정 저장 전에는 이 기기(CLOSINGS_KEY)에만 남겼다. 그 기록은 로그인한 기기에서 한 번 계정으로 올리고(uploadDeviceClosings)
+// 다 처리되면 키를 지운다. 새 맺기는 기기에 쓰지 않는다 — 쉬기까지 된 뒤 저장만 실패한 맺기만 예외로 잠시 남긴다(keepDeviceClosing). 키가 `hoondok:` 접두라 로그아웃 "이 기기 기록 지우기"도 함께 지운다.
 // 맺기 후보 고르기(closingCandidates)는 서버의 받은 책갈피(API-HD-051)에서 이 기간에 받은 장만 남기는 순수 함수다.
-import type { CardReceiptItem } from "@truewords/api-client-ts/types";
+import { ApiError } from "@truewords/api-client-ts";
+import type { CardReceiptItem, JeongseongClosingInput } from "@truewords/api-client-ts/types";
 import { safeLocalStorage as storage } from "@/lib/safe-storage";
 
 export const CLOSINGS_KEY = "hoondok:jeongseong:closings";
-const CHANGE_EVENT = "hoondok:jeongseong-closings-change";
 
 /** 지금 마음 한 줄 최대 글자 수. */
 export const CLOSING_NOTE_MAX_LENGTH = 40;
-/** 기기에 남기는 맺은 정성 수 상한(오래된 것부터 버린다). */
+/** 예전 기기 기록에서 읽는 맺은 정성 수 상한. */
 export const MAX_CLOSINGS = 30;
 
 export type ClosingWay = "share" | "keep";
@@ -70,32 +72,67 @@ export function readClosingsRaw(): string {
   }
 }
 
-/** 맺은 정성 한 줄 더하기. 같은 기간을 다시 맺으면 앞의 기록을 바꾼다. 저장 실패는 조용히 넘긴다(화면은 다음으로 간다). */
-export function addClosing(record: JeongseongClosingRecord): void {
-  const next = [
-    { ...record, note: record.note.trim().slice(0, CLOSING_NOTE_MAX_LENGTH) },
-    ...parseClosings(readClosingsRaw()).filter((r) => r.periodId !== record.periodId),
-  ].slice(0, MAX_CLOSINGS);
+/** 남은 기기 기록을 다시 쓴다. 남은 것이 없으면 키를 지운다. 저장 실패는 조용히 넘긴다(다음에 다시 올린다). */
+export function writeDeviceClosings(records: readonly JeongseongClosingRecord[]): void {
   try {
-    storage()?.setItem(CLOSINGS_KEY, JSON.stringify(next));
+    if (records.length === 0) storage()?.removeItem(CLOSINGS_KEY);
+    else storage()?.setItem(CLOSINGS_KEY, JSON.stringify(records));
   } catch {
     // 사생활 모드 등
   }
-  try {
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  } catch {
-    // SSR
-  }
 }
 
-export function subscribeClosings(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
+/**
+ * 일찍 맺기에서 쉬기는 됐는데 저장만 실패한 맺기를 기기에 남긴다. 화면을 떠나면 그 정성을 다시 맺을 길이 없어서,
+ * 다음에 맺은 목록을 읽을 때 uploadDeviceClosings 가 올린다. 같은 기간은 새 것으로 바꾼다.
+ */
+export function keepDeviceClosing(record: JeongseongClosingRecord): void {
+  const rest = parseClosings(readClosingsRaw()).filter((r) => r.periodId !== record.periodId);
+  writeDeviceClosings([record, ...rest]);
+}
+
+/** 다시 올려도 결과가 같은 실패 — 남의 기간(404)·끝나기 전(409)·검증(422). 기기 기록을 버린다. */
+function isFinalRejection(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.status === 409 || error.status === 422);
+}
+
+/**
+ * 기기에만 남은 맺기를 계정으로 한 번 올린다. 서버에 이미 있는 기간은 덮어쓰지 않고 버린다.
+ * 404·409·422 는 버리고(다른 계정 기록일 수 있다), 고른 장이 422 면 장 없이 한 번 더 보낸다.
+ * 네트워크·5xx 등은 다음에 다시 올리도록 kept 로 돌려준다.
+ */
+export async function uploadDeviceClosings(
+  records: readonly JeongseongClosingRecord[],
+  serverIds: ReadonlySet<string>,
+  save: (periodId: string, body: JeongseongClosingInput) => Promise<unknown>,
+): Promise<{ kept: JeongseongClosingRecord[]; saved: number }> {
+  const kept: JeongseongClosingRecord[] = [];
+  let saved = 0;
+  for (const record of records) {
+    if (serverIds.has(record.periodId)) continue;
+    const body: JeongseongClosingInput = {
+      note: record.note,
+      card_id: record.cardId,
+      way: record.way,
+      closed_on: record.closedOn,
+    };
+    try {
+      await save(record.periodId, body);
+      saved += 1;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 422 && record.cardId !== null) {
+        try {
+          await save(record.periodId, { ...body, card_id: null });
+          saved += 1;
+        } catch (retryError) {
+          if (!isFinalRejection(retryError)) kept.push(record);
+        }
+      } else if (!isFinalRejection(error)) {
+        kept.push(record);
+      }
+    }
+  }
+  return { kept, saved };
 }
 
 /**

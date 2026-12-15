@@ -505,6 +505,92 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
   });
 });
 
+describe("마치고 남기는 훈독 카드", () => {
+  const cardFrom = (body: { content_id: string; sentence: string; include_vow: boolean }) => ({
+    record_id: "rec-1",
+    open_date: CONTENT.open_date,
+    sentence: body.sentence,
+    source_label: "천성경 1권",
+    work_title: "천성경",
+    include_vow: body.include_vow,
+    vow: null,
+    kept_at: "2026-12-02T01:00:00Z",
+    shared_at: null,
+    collection_ids: [],
+  });
+  const cardPuts = () =>
+    vi
+      .mocked(hoondokRequest)
+      .mock.calls.filter(([path, init]) => path === "/hoondok/me/meditate/record/card" && init?.method === "PUT");
+  const withCards = (extra: Routes = {}) =>
+    signedIn({
+      "GET /hoondok/me/meditate/record/cards": { items: [] },
+      "PUT /hoondok/me/meditate/record/card": cardFrom,
+      "DELETE /hoondok/me/meditate/record/cards/rec-1": undefined,
+      ...extra,
+    });
+
+  it("로그인해 마치면 저절로 한 번 남기고, 남기지 않기를 고르면 빼고 이 기기에 표시한 뒤 다시 남길 수 있다", async () => {
+    mockApi(withCards());
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    expect(await screen.findByText("내 카드에 남겼어요")).toBeInTheDocument();
+    expect(cardPuts()).toHaveLength(1);
+    expect(JSON.parse(String(cardPuts()[0][1]?.body))).toMatchObject({ content_id: CONTENT.id });
+    fireEvent.click(screen.getByRole("button", { name: "남기지 않기" }));
+    expect(await screen.findByText("내 카드에 남기지 않았어요")).toBeInTheDocument();
+    expect(hoondokRequest).toHaveBeenCalledWith(
+      "/hoondok/me/meditate/record/cards/rec-1",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+    expect(localStorage.getItem(`hoondok:card-off:meditate:${USER_ID}`)).toBe(CONTENT.open_date);
+    fireEvent.click(screen.getByRole("button", { name: "다시 남기기" }));
+    expect(await screen.findByText("내 카드에 남겼어요")).toBeInTheDocument();
+    expect(cardPuts()).toHaveLength(2);
+    expect(localStorage.getItem(`hoondok:card-off:meditate:${USER_ID}`)).toBeNull();
+  });
+
+  it("남기지 않기를 고른 날은 다시 열어도(예전 기기 진행 정리 뒤에도) 저절로 남기지 않는다", async () => {
+    localStorage.setItem(`hoondok:card-off:meditate:${USER_ID}`, CONTENT.open_date);
+    localStorage.setItem(LEGACY_KEY, JSON.stringify({ ...freshProgress(), at: 2, completed: [1] }));
+    mockApi(
+      withCards({
+        "GET /hoondok/me/meditate/record": recordOf({
+          at: 4,
+          short: true,
+          completed: [1, 4],
+          prayed: true,
+          finished: true,
+        }),
+      }),
+    );
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    expect(await screen.findByText("내 카드에 남기지 않았어요")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "다시 남기기" })).toBeInTheDocument();
+    await waitFor(() => expect(localStorage.getItem(LEGACY_KEY)).toBeNull());
+    expect(cardPuts()).toHaveLength(0);
+    expect(localStorage.getItem(`hoondok:card-off:meditate:${USER_ID}`)).toBe(CONTENT.open_date);
+  });
+
+  it("서버가 남길 수 없다고 하면(422) 카드 줄을 조용히 숨긴다", async () => {
+    mockApi(withCards({ "PUT /hoondok/me/meditate/record/card": new ApiError(422, "그날 문장이 아니에요") }));
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    await waitFor(() => expect(cardPuts()).toHaveLength(1));
+    expect(screen.queryByText("내 카드에 남겼어요")).toBeNull();
+    expect(screen.queryByText(/카드를 남기지 못했어요/)).toBeNull();
+  });
+
+  it("비로그인 마침 화면에는 카드 줄이 없고 카드 API 를 부르지 않는다", async () => {
+    mockApi(GUEST);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    expect(await screen.findByRole("button", { name: "로그인하고 남기기" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "남기지 않기" })).toBeNull();
+    expect(vi.mocked(hoondokRequest).mock.calls.some(([path]) => String(path).includes("/record/card"))).toBe(false);
+  });
+});
+
 describe("로그아웃", () => {
   it("탭의 비로그인 임시본(hoondok:guest:*)을 지운다", async () => {
     mockApi({ "POST /hoondok/auth/logout": {} });

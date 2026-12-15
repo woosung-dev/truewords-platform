@@ -8,7 +8,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Column, ForeignKey, UniqueConstraint, Uuid
+from sqlalchemy import JSON, Column, ForeignKey, Text, UniqueConstraint, Uuid, text
 from sqlmodel import Field, SQLModel
 
 from app.core.common.clock import utcnow
@@ -28,5 +28,10 @@ class MeditationRecordRow(SQLModel, table=True):
     open_date: date  # 서버 훈독 날짜(KST 05시 기준) = 그날 편성
     progress: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))  # 웹 Progress v2 (검증된 값만)
     finished_at: datetime | None = None  # 처음 마친 시각. 다시 하기로 finished=false 가 돼도 지우지 않는다
+    # 남긴 카드(API-HD-107~112) — 하루·글마다 1장. 문장은 서버가 그날 본문(밑줄·대표 문장)에서 확인한 값만 둔다
+    card_sentence: str | None = Field(default=None, sa_column=Column(Text, nullable=True))  # NULL = 남기지 않음
+    card_include_vow: bool = Field(default=False, sa_column_kwargs={"server_default": text("false")})
+    card_kept_at: datetime | None = None  # 처음 남긴 시각. 고쳐도 그대로, 남기지 않기로 비운다
+    card_shared_at: datetime | None = None  # 처음 건넨 시각. NULL = 아직 건네지 않음
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)

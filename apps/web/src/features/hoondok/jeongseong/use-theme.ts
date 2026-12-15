@@ -1,9 +1,9 @@
 "use client";
 
-// 방향 C 훅. 정성 상태(서버 + 이 기기 맺은 기록)와, 정성 주제가 들어간 책갈피 한 장 고르기.
+// 방향 C 훅. 정성 상태(서버 정성 + 계정에 맺은 기록)와, 정성 주제가 들어간 책갈피 한 장 고르기.
 import { useQuery } from "@tanstack/react-query";
 import type { CardPublic, TodayCardResponse } from "@truewords/api-client-ts/types";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { cardsAPI } from "../cards/api";
 import { pickThemedCard, type ThemedPick, themedReason } from "../personal/pick";
@@ -11,15 +11,11 @@ import { useCardList, usePersonalAnswers } from "../personal/use-personal";
 import { CARDS_TODAY_KEY } from "../query-keys";
 import { useJeongseongCurrent } from "../use-jeongseong";
 import { useKstDate } from "../use-kst-date";
-import { parseClosings, readClosingsRaw, subscribeClosings } from "./closings";
 import { type ThemeOption, themePickInput } from "./theme";
 import { type ThemeJeongseongState, themeJeongseongState } from "./theme-state";
+import { useJeongseongClosings } from "./use-closings";
 
-/** 이 기기에 맺은 정성(최근 순). */
-export function useClosings() {
-  const raw = useSyncExternalStore(subscribeClosings, readClosingsRaw, () => "");
-  return useMemo(() => parseClosings(raw), [raw]);
-}
+const NO_CLOSINGS: never[] = [];
 
 /**
  * 정성 상태. 계정·정성 조회가 끝나기 전에는 state 가 null 이다 — 시작 줄과 정성 줄이 번갈아 보이지 않게.
@@ -32,13 +28,16 @@ export function useThemeJeongseong(): {
 } {
   const { user, isLoading } = useCurrentUser();
   const query = useJeongseongCurrent(Boolean(user));
-  const closings = useClosings();
+  const closingsQuery = useJeongseongClosings(user);
+  // [가정] 맺은 목록을 못 읽으면 맺은 것이 없다고 본다 — 정성 화면 전체를 오류로 막지 않는다
+  const closings = closingsQuery.data ?? NO_CLOSINGS;
   // 주제 배열이 렌더마다 새로 생기지 않게 — 책갈피 고르기(useThemedCard)가 이 값을 의존성으로 쓴다
   const ready = useMemo(() => themeJeongseongState(query.data, closings), [query.data, closings]);
   if (isLoading) return { state: null, isError: false, isLoggedIn: false };
   if (!user) return { state: { kind: "none", ended: null }, isError: false, isLoggedIn: false };
   if (query.isError) return { state: { kind: "none", ended: null }, isError: true, isLoggedIn: true };
-  if (query.isPending) return { state: null, isError: false, isLoggedIn: true };
+  // 맺은 목록이 오기 전에는 판단하지 않는다 — 맺은 정성이 잠깐 "맺기 전"으로 보이지 않게
+  if (query.isPending || closingsQuery.isPending) return { state: null, isError: false, isLoggedIn: true };
   return { state: ready, isError: false, isLoggedIn: true };
 }
 

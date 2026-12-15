@@ -243,7 +243,7 @@ describe("나의 기록 순수 함수", () => {
   });
 });
 
-describe("정원 '나의 기록' 섹션", () => {
+describe("정원 '모아 보기' 묶음", () => {
   function renderGarden() {
     vi.mocked(missionsAPI.summary).mockResolvedValue({
       today: { read: false, pray: false, study: false },
@@ -257,61 +257,21 @@ describe("정원 '나의 기록' 섹션", () => {
     return render(wrap(<GardenScreen month="2026-09" today="2026-09-29" />));
   }
 
-  it("이름 먼저 두 가지 수가 각 탭의 입구이고, 최근 형광펜 구절이 원문 그 단락으로 간다", async () => {
+  it("나의 기록·지난 훈독은 수 없이 입구 줄만 두고, 형광펜 목록을 부르지 않는다", async () => {
     loggedIn();
     renderGarden();
-    const nav = await screen.findByRole("navigation", { name: "나의 기록 종류" });
-    expect(within(nav).getByRole("link", { name: "형광펜 3" })).toHaveAttribute("href", "/records");
-    expect(within(nav).getAllByRole("link")).toHaveLength(2);
-    expect(within(nav).getByRole("link", { name: "노트 1" })).toHaveAttribute("href", "/records?tab=note");
-    expect(libraryAPI.highlights).toHaveBeenCalledWith();
-    const latest = screen.getByRole("link", { name: /최근 형광펜/ });
-    expect(latest).toHaveAttribute("href", wordsHref(VOLUME, "c12"));
-    expect(latest.querySelector("mark.hl-3")).toHaveTextContent("단락 12 고른 구절");
-    expect(latest).toHaveTextContent("단락 12");
-    expect(screen.getByRole("link", { name: "모두 보기" })).toHaveAttribute("href", "/records");
-  });
-
-  it("원문이 막힌 최근 형광펜은 quote 대신 안내만 두고 링크를 숨긴다", async () => {
-    loggedIn([highlight({ id: "h1", chunk_id: "c1", start_chunk_index: 0, quote: "숨길 구절", readable: false })]);
-    renderGarden();
-    expect(await screen.findByText("원문 공개 확인 중")).toBeInTheDocument();
-    expect(screen.queryByText("숨길 구절")).toBeNull();
-    expect(screen.queryByRole("link", { name: /최근 형광펜/ })).toBeNull();
-  });
-
-  it("형광펜이 상한(500)이면 '+' 를 붙인다", async () => {
-    loggedIn(manyHighlights(500));
-    renderGarden();
-    expect(await screen.findByRole("link", { name: "형광펜 500+" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "노트 0" })).toBeInTheDocument();
-  });
-
-  it("기록이 없으면 문구와 서고 입구만, 불러오지 못하면 다시 시도", async () => {
-    loggedIn([]);
-    renderGarden();
-    expect(await screen.findByRole("heading", { name: "아직 남긴 기록이 없어요" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "말씀 서고로 가기" })).toHaveAttribute("href", "/library");
+    expect(await screen.findByRole("heading", { name: "모아 보기" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /나의 기록/ })).toHaveAttribute("href", "/records");
+    expect(screen.getByRole("link", { name: /지난 훈독/ })).toHaveAttribute("href", "/garden/past");
     expect(screen.queryByRole("navigation", { name: "나의 기록 종류" })).toBeNull();
+    expect(libraryAPI.highlights).not.toHaveBeenCalled();
   });
 
-  it("형광펜 목록이 실패해도 정원의 나머지는 보이고 다시 시도하면 다시 부른다", async () => {
-    loggedIn();
-    vi.mocked(libraryAPI.highlights).mockRejectedValue(new Error("down"));
-    renderGarden();
-    expect(await screen.findByRole("heading", { name: "기록을 불러오지 못했어요" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "진행 중인 정성" })).toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: "나의 기록 종류" })).toBeNull();
-    vi.mocked(libraryAPI.highlights).mockResolvedValue({ items: HIGHLIGHTS });
-    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
-    expect(await screen.findByRole("link", { name: "형광펜 3" })).toBeInTheDocument();
-    expect(libraryAPI.highlights).toHaveBeenCalledTimes(2);
-  });
-
-  it("비로그인은 기록 목록을 부르지 않는다", async () => {
+  it("비로그인은 모아 보기를 두지 않는다", async () => {
     loggedOut();
     renderGarden();
     expect(await screen.findByRole("link", { name: "시작하기" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "모아 보기" })).toBeNull();
     expect(libraryAPI.highlights).not.toHaveBeenCalled();
   });
 });
