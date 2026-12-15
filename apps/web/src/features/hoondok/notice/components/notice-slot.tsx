@@ -9,13 +9,16 @@ import {
   INSTALL_AFTER_READ_TITLE,
   INSTALL_CARD_BODY,
   INSTALL_CARD_TITLE,
+  INSTALL_DESKTOP_HOWTO_TITLE,
+  INSTALL_DESKTOP_WHY,
   INSTALL_HOWTO_LABEL,
   INSTALL_HOWTO_TITLE,
   INSTALL_PROMPT_LABEL,
   INSTALL_WHY,
   InstallSteps,
+  installStepsPlatform,
+  isDesktopManual,
 } from "@/features/hoondok/install/components/install-card";
-import { isAndroid } from "@/features/hoondok/install/platform";
 import { recordInstallVisit } from "@/features/hoondok/install/storage";
 import { type InstallVariant, useInstallCard } from "@/features/hoondok/install/use-install-card";
 import { PushPromptNotice } from "@/features/hoondok/notifications/components/push-prompt-card";
@@ -101,13 +104,20 @@ function InstallNotice({
 
   if (isExpanded && variant !== "prompt") {
     // 펼침은 클릭 뒤에만 그려지므로 UA 를 바로 읽어도 hydration 과 어긋나지 않는다.
-    const platform = variant === "ios" ? "ios" : isAndroid() ? "android" : null;
+    const platform = installStepsPlatform(variant);
+    const isDesktop = isDesktopManual(variant);
     return (
       <NoticeFrame
         isDelayedEnter={isAfterRead}
         lead={owl}
-        title={INSTALL_HOWTO_TITLE}
-        sub={variant === "ios" ? "Safari 메뉴를 열었다 닫아도 여기 그대로 있어요" : INSTALL_WHY}
+        title={isDesktop ? INSTALL_DESKTOP_HOWTO_TITLE : INSTALL_HOWTO_TITLE}
+        sub={
+          variant === "ios"
+            ? "Safari 메뉴를 열었다 닫아도 여기 그대로 있어요"
+            : isDesktop
+              ? INSTALL_DESKTOP_WHY
+              : INSTALL_WHY
+        }
         closeLabel="접기"
         onClose={collapseNotice}
       >

@@ -1,8 +1,8 @@
 "use client";
 
-import { BellRing, Check, Smartphone } from "lucide-react";
+import { BellRing, Smartphone } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { INSTALL_HOWTO_LABEL, InstallSteps } from "@/features/hoondok/install/components/install-card";
 import { inAppBrowser } from "@/features/hoondok/install/platform";
@@ -11,7 +11,7 @@ import { collapseNotice, expandNotice } from "@/features/hoondok/notice/notice-s
 import { useKstDate } from "@/features/hoondok/use-kst-date";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { formatKoreanTime } from "../format";
-import { kstMinutesNow, nearestPreset, READ_TIME_PRESETS } from "../presets";
+import { kstMinutesNow, nearestPreset } from "../presets";
 import { type PushPromptPlacement, pushPromptVariant } from "../push-prompt-policy";
 import {
   readPushPromptDeclines,
@@ -20,6 +20,7 @@ import {
   subscribePushPrompt,
 } from "../push-prompt-storage";
 import { usePushNotifications } from "../use-push-notifications";
+import { ReadTimeList } from "./read-time-picker";
 
 // 알림 받기 제안 — 하단 안내 자리(HoondokNoticeSlot)가 설치 안내가 없을 때만 그린다. 노출 조건은 push-prompt-policy 한 곳이다.
 // 접힌 한 줄 → "시각 고르기" 로 같은 자리에서 펼쳐 추천 4칸 중 하나를 고른다(지금 KST 와 가장 가까운 칸을 미리 고름).
@@ -54,7 +55,6 @@ export function PushPromptNotice(props: PushPromptProps) {
 }
 
 function PushPromptBody({ placement, isReadDone = false, isExpanded = false }: PushPromptProps) {
-  const groupId = useId();
   const push = usePushNotifications();
   // 서버·hydration 첫 렌더는 null(숨김) — 클라이언트가 저장소를 읽은 뒤에 그린다.
   const declines = useSyncExternalStore(subscribePushPrompt, readPushPromptDeclines, () => null);
@@ -145,26 +145,9 @@ function PushPromptBody({ placement, isReadDone = false, isExpanded = false }: P
       {isIos && <InstallSteps platform="ios" isCompact />}
       {!isIos && push.support === "ready" && (
         <>
-          <div className="st-presets st-presets--sm" role="radiogroup" aria-label="알림 받을 시각">
-            {READ_TIME_PRESETS.map((preset) => {
-              const isChecked = preset.time === readTime;
-              return (
-                <label className="st-preset" key={preset.time} data-on={isChecked ? "" : undefined}>
-                  <input
-                    type="radio"
-                    name={`${groupId}-time`}
-                    value={preset.time}
-                    checked={isChecked}
-                    disabled={push.isSaving}
-                    onChange={() => setReadTime(preset.time)}
-                  />
-                  <span className="st-preset__k">{preset.label}</span>
-                  <b className="st-preset__v">{formatKoreanTime(preset.time)}</b>
-                  <Check className="st-preset__ck" size={18} aria-hidden="true" />
-                </label>
-              );
-            })}
-          </div>
+          <fieldset className="st-time__fs" aria-label="알림 받을 시각">
+            <ReadTimeList value={readTime} onChange={setReadTime} disabled={push.isSaving} />
+          </fieldset>
           <HoondokButton
             isLoading={push.isSaving}
             onClick={() => {

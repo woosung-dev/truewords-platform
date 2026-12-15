@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { expect, signInWithGoogle, test } from "./hoondok-test";
 
 // SCR-PWA-015 설정(계정·알림·설치) (PLAN-HD-002 W1-S). 계정을 지우는 흐름이라 **매번 새 계정**을 만든다 —
@@ -84,7 +84,7 @@ test("설정: 알림 준비 중 · 설치 안내 상시 · 내 데이터 삭제 
   expect(errors).toEqual([]);
 });
 
-// ---------- 훈독 시간 고르기 (추천 4칸 + 직접 정하기, API 변경 없음) ----------
+// ---------- 훈독 시간 고르기 (추천 4칸 + 다른 시각 시트, API 변경 없음) ----------
 // 로컬 backend 에는 VAPID 키가 없다 — 서버 설정은 가짜로 켜고, 권한·구독은 브라우저 안에서 흉내 낸다
 // (hoondok.spec.ts stubPushBrowser 와 같은 방식). 설정 PUT(/hoondok/me/notifications) 은 실제 backend 로 간다.
 const FAKE_VAPID_KEY = "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
@@ -135,10 +135,15 @@ const prefsSaved = (page: Page) =>
 
 /** 네이티브 라디오는 모양 칸(label) 안에 숨어 있다 — 사람처럼 칸을 누른다. */
 function presetLabel(page: Page, name: RegExp) {
-  return page.locator("label.ra-time").filter({ has: page.getByRole("radio", { name }) });
+  return page.locator("label.tp-row").filter({ has: page.getByRole("radio", { name }) });
 }
 
-test("설정: 훈독 시간 — 06:00 은 직접 정하기 · 칸을 고르면 PUT 1회 · 화살표 이동 · 직접 21:00 · 끄면 비활성", async ({
+/** 시트의 오전·오후 / 시 / 분 칸도 라벨을 눌러 고른다. */
+function sheetOption(sheet: Locator, name: string) {
+  return sheet.getByRole("radio", { name, exact: true }).locator("xpath=ancestor::label[1]");
+}
+
+test("설정: 훈독 시간 — 06:00 은 직접 고른 시각 · 칸을 고르면 PUT 1회 · 화살표 이동 · 시트로 21:00 · 끄면 비활성", async ({
   page,
   context,
 }) => {
@@ -156,11 +161,11 @@ test("설정: 훈독 시간 — 06:00 은 직접 정하기 · 칸을 고르면 P
   expect((await enabled).status()).toBe(200);
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
-  // ① 서버 기본 06:00 은 추천 칸에 없다 → 직접 정하기
+  // ① 서버 기본 06:00 은 추천 칸에 없다 → 다섯째 줄이 '직접 고른 시각 오전 6:00'
   const group = page.getByRole("group", { name: "언제 알려 드릴까요?" });
-  await expect(group.getByRole("radio")).toHaveCount(5);
-  await expect(page.getByRole("radio", { name: /직접 정하기/ })).toBeChecked();
-  await expect(page.getByLabel("훈독하기 알림 시간")).toHaveValue("06:00");
+  await expect(group.getByRole("radio")).toHaveCount(4);
+  for (const radio of await group.getByRole("radio").all()) await expect(radio).not.toBeChecked();
+  await expect(group.getByRole("button", { name: /직접 고른 시각\s*오전 6:00/ })).toBeVisible();
   const summary = page.getByRole("status").filter({ hasText: "에 알려드려요" });
   await expect(summary).toContainText("매일 오전 6:00에 알려드려요");
   // ⑤ 켤 수 있으면 '준비 중' 줄이 없다. 알림함·'4종'·'아침 훈독'·조용한 시간 문구도 없다
@@ -185,9 +190,7 @@ test("설정: 훈독 시간 — 06:00 은 직접 정하기 · 칸을 고르면 P
   );
 
   // ⑦ 키보드: 화살표로 다음 칸 → 그 칸이 선택되고 저장된다(포커스가 사라지지 않는다). 칸은 44px 이상
-  for (const box of await Promise.all(
-    (await page.locator("label.ra-time").all()).map((label) => label.boundingBox()),
-  )) {
+  for (const box of await Promise.all((await page.locator(".tp-row").all()).map((row) => row.boundingBox()))) {
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
   }
@@ -203,14 +206,22 @@ test("설정: 훈독 시간 — 06:00 은 직접 정하기 · 칸을 고르면 P
   );
   expect(puts).toEqual([{ read_enabled: true, read_time: "07:30" }]);
 
-  // ③ 직접 정하기: 여는 것만으로는 저장하지 않고, 21:00 을 넣으면 그 값으로 저장한다
+  // ③ 다른 시각: 시트를 열고 칸을 고르는 동안은 저장하지 않고, '이 시각으로 정하기' 에서 한 번 저장한다
   puts.length = 0;
-  await presetLabel(page, /직접 정하기/).click();
-  await expect(page.getByLabel("훈독하기 알림 시간")).toHaveValue("07:30");
+  await group.getByRole("button", { name: /다른 시각/ }).click();
+  const sheet = page.getByRole("dialog", { name: "몇 시에 알려 드릴까요?" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator(".tp-preview")).toContainText("오전 7:30");
+  await sheetOption(sheet, "오후").click();
+  await sheetOption(sheet, "9시").click();
+  await sheetOption(sheet, "00분").click();
+  await expect(sheet.locator(".tp-preview")).toContainText("오후 9:00");
   expect(puts).toEqual([]);
   const customSaved = prefsSaved(page);
-  await page.getByLabel("훈독하기 알림 시간").fill("21:00");
+  await sheet.getByRole("button", { name: "이 시각으로 정하기" }).click();
   expect((await customSaved).status()).toBe(200);
+  await expect(sheet).toBeHidden();
+  await expect(group.getByRole("button", { name: /직접 고른 시각\s*오후 9:00/ })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "에 알려드려요" })).toContainText(
     "매일 오후 9:00에 알려드려요",
   );
@@ -233,6 +244,7 @@ test("설정: 훈독 시간 — 06:00 은 직접 정하기 · 칸을 고르면 P
   expect((await disabled).status()).toBe(200);
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   for (const radio of await page.getByRole("radio").all()) await expect(radio).toBeDisabled();
+  await expect(group.getByRole("button", { name: /직접 고른 시각/ })).toBeDisabled();
   await expect(page.getByText("에 알려드려요")).toHaveCount(0);
 
   // 비로그인 온보딩 첫 로드의 /auth/me 401 은 정상 리소스 로그다 (hoondok.spec 알림 제안 테스트와 같은 필터)
@@ -253,7 +265,7 @@ test("알림 제안 카드: 지금(KST)과 가까운 칸을 미리 고르고, �
   const card = page.locator(".notice-slot");
   // 하단 안내 한 줄 → "시각 고르기" 로 펼쳐야 칸이 보인다
   await card.getByRole("button", { name: "시각 고르기" }).click();
-  const group = card.getByRole("radiogroup", { name: "알림 받을 시각" });
+  const group = card.getByRole("group", { name: "알림 받을 시각" });
   await expect(group.getByRole("radio")).toHaveCount(4);
   await expect(group.getByRole("radio", { name: /아침/ })).toBeChecked();
   const button = card.getByRole("button", { name: "오전 7:30에 알림 받기" });

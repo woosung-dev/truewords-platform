@@ -159,9 +159,14 @@ test("설치 안내: 직접 완료 뒤 하단 안내 노출 · 방법 보기 펼
   await expect(page.locator(".week__day[data-today][data-done]")).toHaveCount(1);
   await expect(title).toBeVisible();
   await expect(page.getByRole("button", { name: "설치", exact: true })).toHaveCount(0);
-  // "방법 보기" 는 같은 자리에서 펼쳐 브라우저 메뉴 안내를 보이고, "접기" 로 한 줄로 돌아간다
+  // "방법 보기" 는 같은 자리에서 펼쳐 데스크톱 Chromium 설치 단계를 보이고, "접기" 로 한 줄로 돌아간다
   await page.getByRole("button", { name: "방법 보기" }).click();
-  await expect(page.locator(".notice-slot").getByText(/브라우저 메뉴의 '홈 화면에 추가'/)).toBeVisible();
+  await expect(
+    page
+      .locator(".notice-slot")
+      .getByText(/'페이지를 앱으로 설치'/)
+      .first(),
+  ).toBeVisible();
   await page.getByRole("button", { name: "접기" }).click();
   await expect(title).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("hoondok:install:eligible"))).toBe("1");
@@ -458,8 +463,8 @@ test("알림: 권한 허용 → 구독 저장 → 설정 PUT, reload 뒤에도 �
     { endpoint: FAKE_ENDPOINT, keys: { p256dh: "fake-p256dh", auth: "fake-auth" }, user_agent: expect.any(String) },
   ]);
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  // 켜지면 시각 칸(추천 4 + 직접 정하기)을 고를 수 있다
-  await expect(page.getByRole("group", { name: "언제 알려 드릴까요?" }).getByRole("radio")).toHaveCount(5);
+  // 켜지면 시각 칸(추천 4 + 다른 시각)을 고를 수 있다
+  await expect(page.getByRole("group", { name: "언제 알려 드릴까요?" }).getByRole("radio")).toHaveCount(4);
   await expect(page.getByRole("radio", { name: /새벽/ })).toBeEnabled();
 
   // 켜짐의 근거는 서버다 — 새로고침해도, API 로 직접 물어도 같다.

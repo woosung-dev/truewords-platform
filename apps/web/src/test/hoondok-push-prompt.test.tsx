@@ -51,6 +51,7 @@ import {
   PUSH_PROMPT_TITLE,
   PushPromptNotice,
 } from "@/features/hoondok/notifications/components/push-prompt-card";
+import { READ_TIME_CONFIRM, READ_TIME_SHEET_TITLE } from "@/features/hoondok/notifications/components/read-time-picker";
 import { type PushPromptInput, pushPromptVariant } from "@/features/hoondok/notifications/push-prompt-policy";
 import {
   readPushPromptDeclines,
@@ -291,8 +292,12 @@ describe("PushPromptCard — ready", () => {
     // 접힌 한 줄에는 시각 칸이 없다 — 같은 자리에서 펼쳐야 고른다
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     await openPicker();
-    const group = screen.getByRole("radiogroup", { name: "알림 받을 시각" });
+    const group = screen.getByRole("group", { name: "알림 받을 시각" });
     expect(within(group).getAllByRole("radio")).toHaveLength(4);
+    expect(within(group).getByRole("button", { name: /다른 시각\s*고르기/ })).toHaveAttribute(
+      "aria-haspopup",
+      "dialog",
+    );
     expect(within(group).getByRole("radio", { name: /아침\s*오전 7:30/ })).toBeChecked();
 
     fireEvent.click(screen.getByRole("button", { name: "오전 7:30에 알림 받기" }));
@@ -330,6 +335,42 @@ describe("PushPromptCard — ready", () => {
     fireEvent.click(screen.getByRole("button", { name: "오전 5:30에 알림 받기" }));
     expect(await screen.findByText("내일 오전 5:30에 알려 드릴게요")).toBeInTheDocument();
     expect(notificationsAPI.savePrefs).toHaveBeenCalledWith({ read_enabled: true, read_time: "05:30" });
+  });
+
+  it("다른 시각: 시트에서 정한 시각이 버튼 문구가 되고 그 시각으로 켠다 — 시트에서는 권한도 저장도 없다", async () => {
+    render(wrap(<PushPromptCard placement="home" />));
+    await openPicker();
+    fireEvent.click(await screen.findByRole("button", { name: /다른 시각/ }));
+    const sheet = screen.getByRole("dialog", { name: READ_TIME_SHEET_TITLE });
+    fireEvent.click(within(sheet).getByRole("radio", { name: "오후" }));
+    fireEvent.click(within(sheet).getByRole("radio", { name: "10시" }));
+    fireEvent.click(within(sheet).getByRole("radio", { name: "15분" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: READ_TIME_CONFIRM }));
+
+    expect(screen.queryByRole("dialog", { name: READ_TIME_SHEET_TITLE })).toBeNull();
+    expect(screen.getByRole("button", { name: /직접 고른 시각\s*오후 10:15/ })).toBeInTheDocument();
+    expect(Notification.requestPermission).not.toHaveBeenCalled();
+    expect(notificationsAPI.savePrefs).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "오후 10:15에 알림 받기" }));
+    expect(Notification.requestPermission).toHaveBeenCalledOnce();
+    await waitFor(() =>
+      expect(notificationsAPI.savePrefs).toHaveBeenCalledWith({ read_enabled: true, read_time: "22:15" }),
+    );
+  });
+
+  it("다른 시각 시트를 취소하면 미리 고른 칸이 그대로다", async () => {
+    render(wrap(<PushPromptCard placement="after-read" isReadDone />));
+    await openPicker();
+    const before = screen.getByRole("button", { name: /에 알림 받기$/ }).textContent;
+    fireEvent.click(await screen.findByRole("button", { name: /다른 시각/ }));
+    const sheet = screen.getByRole("dialog", { name: READ_TIME_SHEET_TITLE });
+    fireEvent.click(within(sheet).getByRole("radio", { name: "11시" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "취소" }));
+
+    expect(screen.queryByRole("dialog", { name: READ_TIME_SHEET_TITLE })).toBeNull();
+    expect(screen.getByRole("button", { name: /에 알림 받기$/ }).textContent).toBe(before);
+    expect(screen.getByRole("button", { name: /다른 시각\s*고르기/ })).toBeInTheDocument();
   });
 
   it("권한을 거절하면 기존 안내 문구가 이 자리에 남고, 다시 물을 수 없으니 알림 받기 버튼은 사라진다", async () => {
