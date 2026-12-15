@@ -26,6 +26,8 @@ from app.modules.hoondok.collections.collections_service import CardCollectionSe
 from app.modules.hoondok.notes.notes_repository import NoteRepository
 from app.modules.hoondok.notes.notes_service import NoteService
 from app.modules.hoondok.notices.notices_repository import NoticeRepository
+from app.modules.hoondok.read_ranges.read_ranges_repository import ReadRangeRepository
+from app.modules.hoondok.read_ranges.read_ranges_service import ReadRangeService
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
 from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
@@ -308,3 +310,11 @@ async def get_note_service(
     today_fn: Callable[[], date] = Depends(get_today_fn),
 ) -> NoteService:
     return NoteService(repo, today_fn)
+
+
+async def get_read_range_repository(session: AsyncSession = Depends(get_async_session)) -> ReadRangeRepository:
+    return ReadRangeRepository(session)
+
+
+async def get_read_range_service(repo: ReadRangeRepository = Depends(get_read_range_repository)) -> ReadRangeService:
+    return ReadRangeService(repo)

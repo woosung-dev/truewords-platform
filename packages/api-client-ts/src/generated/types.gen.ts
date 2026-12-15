@@ -5355,6 +5355,63 @@ export type RagTraceResponse = {
 };
 
 /**
+ * ReadRanges
+ *
+ * 한 권의 읽은 범위(합친 뒤 처음 번호 순). 기록이 없으면 ranges=[].
+ */
+export type ReadRanges = {
+    /**
+     * Ranges
+     */
+    ranges: Array<Array<number>>;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * ReadRangesInput
+ *
+ * API-HD-119 본문. 보낸 범위를 서버 범위와 합친다. items 앞쪽이 최근에 읽은 권이다(기기 값 올리기).
+ */
+export type ReadRangesInput = {
+    /**
+     * Items
+     */
+    items: Array<ReadRangesVolumeInput>;
+};
+
+/**
+ * ReadRangesSaved
+ *
+ * 보낸 권마다 합친 뒤의 범위.
+ */
+export type ReadRangesSaved = {
+    /**
+     * Items
+     */
+    items: Array<ReadRanges>;
+};
+
+/**
+ * ReadRangesVolumeInput
+ */
+export type ReadRangesVolumeInput = {
+    /**
+     * Ranges
+     */
+    ranges: Array<[
+        number,
+        number
+    ]>;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
  * ReadingPositionInput
  */
 export type ReadingPositionInput = {
@@ -14001,6 +14058,61 @@ export type DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponses = 
 };
 
 export type DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponse = DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponses[keyof DeleteMyPublicQuestionHoondokMeQuestionsQuestionIdDeleteResponses];
+
+export type GetMyReadRangesHoondokMeReadRangesGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Volume
+         */
+        volume: string;
+    };
+    url: '/hoondok/me/read-ranges';
+};
+
+export type GetMyReadRangesHoondokMeReadRangesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMyReadRangesHoondokMeReadRangesGetError = GetMyReadRangesHoondokMeReadRangesGetErrors[keyof GetMyReadRangesHoondokMeReadRangesGetErrors];
+
+export type GetMyReadRangesHoondokMeReadRangesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReadRanges;
+};
+
+export type GetMyReadRangesHoondokMeReadRangesGetResponse = GetMyReadRangesHoondokMeReadRangesGetResponses[keyof GetMyReadRangesHoondokMeReadRangesGetResponses];
+
+export type AddMyReadRangesHoondokMeReadRangesPostData = {
+    body: ReadRangesInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/read-ranges';
+};
+
+export type AddMyReadRangesHoondokMeReadRangesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AddMyReadRangesHoondokMeReadRangesPostError = AddMyReadRangesHoondokMeReadRangesPostErrors[keyof AddMyReadRangesHoondokMeReadRangesPostErrors];
+
+export type AddMyReadRangesHoondokMeReadRangesPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReadRangesSaved;
+};
+
+export type AddMyReadRangesHoondokMeReadRangesPostResponse = AddMyReadRangesHoondokMeReadRangesPostResponses[keyof AddMyReadRangesHoondokMeReadRangesPostResponses];
 
 export type PutReadingPositionHoondokMeReadingPositionVolumePutData = {
     body: ReadingPositionInput;
