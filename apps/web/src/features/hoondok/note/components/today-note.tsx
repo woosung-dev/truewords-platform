@@ -50,7 +50,7 @@ export function TodayNote({ readingDate }: { readingDate: string }) {
         <h2 className="sect__title" id="today-note-label">
           오늘의 한 줄
         </h2>
-        <span className="sect__meta">나만 봄 · 이 기기에만 저장돼요</span>
+        <span className="sect__meta">이 기기에만 저장돼요</span>
       </div>
       <textarea
         className="my-note"

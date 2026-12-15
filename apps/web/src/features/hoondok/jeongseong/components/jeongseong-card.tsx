@@ -53,13 +53,13 @@ export function JeongseongProgress({ period }: { period: JeongseongPeriodRespons
   );
 }
 
-/** 나의 각오 — 내 메모 층(점선 상자 + "나만 봐요"). 본인 카드에만 그린다. */
+/** 나의 각오 — 내 메모 층(점선 상자). 본인 카드에만 그린다. */
 function JeongseongVow({ text }: { text: string }) {
   return (
     <figure className="js-vow">
       <figcaption>
         <Lock size={14} aria-hidden="true" />
-        나의 각오 · 나만 봐요
+        나의 각오
       </figcaption>
       <blockquote>{text}</blockquote>
     </figure>

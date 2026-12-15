@@ -184,7 +184,7 @@ body:has([data-app="hoondok"] .sheet[open]) {
     gap: 8px;
   }
 
-  /* 나의 각오(선택) : 두 줄 textarea + "나만 봐요" · 글자 수. 입력 규격은 `.field input` 공용 값과 같다 */
+  /* 나의 각오(선택) : 두 줄 textarea + 저장 위치 안내 · 글자 수. 입력 규격은 `.field input` 공용 값과 같다 */
   .js-optional {
     font-weight: 400;
   }
@@ -242,7 +242,7 @@ body:has([data-app="hoondok"] .sheet[open]) {
   .js-vow + .progress {
     margin-top: 16px;
   }
-  /* 각오 블록 : 내 메모 층(점선 테두리 + "나만 봐요", DES-PWA-003 §2.11). 진행 카드·마무리 카드가 함께 쓴다 */
+  /* 각오 블록 : 내 메모 층(점선 테두리, DES-PWA-003 §2.11). 진행 카드·마무리 카드가 함께 쓴다 */
   .js-vow {
     margin: 14px 0 0;
     padding: 12px 14px;

@@ -216,7 +216,7 @@ export function ClosedDetailScreen({ periodId }: { periodId: string }) {
 
         {closing.note && (
           <DetailSection title="맺으며 남긴 한 줄">
-            <ThemeVow text={closing.note} caption="내가 쓴 한 줄" />
+            <ThemeVow text={closing.note} />
           </DetailSection>
         )}
 

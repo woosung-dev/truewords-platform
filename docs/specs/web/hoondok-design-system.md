@@ -405,7 +405,7 @@ font-family: "Pretendard Hoondok", "Pretendard Variable", Pretendard, -apple-sys
 | **용어 칩** (`.term`) | `--accent-soft` 배경 + `--accent-strong` 글자 `meta-sm` 600 + 책갈피 아이콘, 패딩 `2px 8px`, 반지름 8px, **최소 높이 24px**(§6-4) | **5.73:1** |
 | **칩 버튼** (`.chip-btn`) | `1px --line` + `--surface`, 패딩 `9px 12px`, 반지름 12px, `caption` 1.35, 좌측 정렬 여러 줄 허용 | **16.05:1** |
 | **AI 설명 박스** | 카드 없이 열린 글. 왼쪽 2px 점선(`--line`) + 왼쪽 패딩 16px. 맨 위 라벨 알약 "AI 설명 · 공식 해설 아님"(`1px dashed --ink-3`, `micro` 600 `--ink-2` + sparkle 아이콘). 본문 `--ink` 16.5px/1.8. 공식 원문(흰 카드 + 실선 인용)과 선 종류로 구분한다. 점 격자 배경은 본문 뒤 읽기 소음 때문에 2026-11-25 걷어냈다 | 라벨 **7.27:1**, 본문 `--ink`/`--paper` 16:1 이상 |
-| **내 메모 박스** | `1.5px dashed --line` + 반지름 16px + "나만 봄" 표시 | 본문 **16.05:1** |
+| **내 메모 박스** | `1.5px dashed --line` + 반지름 16px | 본문 **16.05:1** |
 | **토글** | 46×28px, off 배경 `--surface-2` + `1.5px --ink-3` 테두리, on 배경 `--accent`. 22px 흰 썸 | on `--accent`/`--surface` **4.98:1**, off 테두리 **5.35:1** |
 | **체크(원형)** | 30×30px(목록 안 24×24), off `2px --ink-3`, on `--ok` 배경 + 흰 bold 체크 | on **5.23:1**, off **5.35:1** |
 | **라디오** | 22×22px, off `2px --ink-3`, on 테두리 `--accent` + 10px 액센트 점. 실제 탭 대상은 행 전체(48px 이상) | **4.98:1** |

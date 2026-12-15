@@ -209,7 +209,7 @@ export function PrayScreen() {
         <div className="ps-memo">
           <div className="ps-memo__h">
             <label htmlFor="ps-note">내 메모</label>
-            <span className="badge">나만 봄</span>
+            <span className="badge">이 기기에만 저장돼요</span>
           </div>
           <textarea
             id="ps-note"

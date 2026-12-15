@@ -65,7 +65,7 @@ export function MemoSheet({
         />
       </label>
       <p className="rd-memo__foot">
-        <span>나만 봄 · 계정에 저장돼요</span>
+        <span>계정에 저장돼요</span>
         {note.length >= COUNT_FROM && (
           <span className="rd-memo__count">
             {note.length.toLocaleString("ko-KR")} / {MAX_NOTE.toLocaleString("ko-KR")}
