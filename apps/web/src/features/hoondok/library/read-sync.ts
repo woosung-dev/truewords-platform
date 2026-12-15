@@ -7,6 +7,7 @@
 import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage } from "@/lib/safe-storage";
 import { isRetryable } from "../api-errors";
+import { createSerial } from "../serial";
 import { libraryAPI } from "./api";
 import { clearLastReading, parseLastReading, readLastReadingRaw } from "./last-reading";
 import {
@@ -56,12 +57,7 @@ function toItems(store: ReadStore) {
 }
 
 // 보내기 줄. 앞 작업이 실패해도 다음 작업은 돈다
-let chain: Promise<unknown> = Promise.resolve();
-function serial<T>(task: () => Promise<T>): Promise<T> {
-  const run = chain.then(task, task);
-  chain = run.catch(() => undefined);
-  return run;
-}
+const serial = createSerial();
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 

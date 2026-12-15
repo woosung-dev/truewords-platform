@@ -7,8 +7,9 @@
 // - 로그아웃·세션 만료가 확인되면 캐시와 outbox 를 함께 지운다(clearPersonalCache) — 신앙·마음 값이라 다음 사람 기기에 남기지 않는다.
 // 책갈피 고르기 계산(pick.ts)은 지금처럼 기기에서 한다. 모든 보내기는 한 줄로 세운다(serial).
 import { readDeviceOwner } from "@/features/identity/device-owner";
-import { safeLocalStorage } from "@/lib/safe-storage";
+import { localKeysWithPrefix, safeLocalStorage } from "@/lib/safe-storage";
 import { isRetryable } from "../api-errors";
+import { createSerial } from "../serial";
 import { type AccountAnswers, type PersonalAnswersPut, personalAPI } from "./personal-api";
 import {
   ANSWERS_KEY,
@@ -45,20 +46,6 @@ function removeKeys(keys: readonly string[]): void {
   } catch {
     // 차단
   }
-}
-
-function keysWithPrefix(prefix: string): string[] {
-  const keys: string[] = [];
-  try {
-    const store = safeLocalStorage();
-    for (let i = 0; i < (store?.length ?? 0); i += 1) {
-      const key = store?.key(i);
-      if (key?.startsWith(prefix)) keys.push(key);
-    }
-  } catch {
-    // 차단
-  }
-  return keys;
 }
 
 /** 저장 모양(storage.ts parseAnswers 가 읽는 모양)으로. 모르는 값은 parseAnswers 가 버린다 */
@@ -155,12 +142,7 @@ export function clearPersonalAnswers(): void {
 }
 
 // --- 보내기
-let chain: Promise<unknown> = Promise.resolve();
-function serial<T>(task: () => Promise<T>): Promise<T> {
-  const run = chain.then(task, task);
-  chain = run.catch(() => undefined);
-  return run;
-}
+const serial = createSerial();
 
 /** 서버 값을 캐시로. 아직 못 보낸 값이 있으면 그것을 둔다(되돌아가 보이지 않게). 이미 떠난 계정이면 적지 않는다 */
 function applyServer(userId: string, server: string): void {
@@ -239,6 +221,6 @@ export function clearPersonalCache(): void {
     clearTimeout(timer);
     timer = null;
   }
-  removeKeys([...keysWithPrefix(CACHE_PREFIX), ...keysWithPrefix(OUTBOX_PREFIX)]);
+  removeKeys([...localKeysWithPrefix(CACHE_PREFIX), ...localKeysWithPrefix(OUTBOX_PREFIX)]);
   notifyPersonal();
 }

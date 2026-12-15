@@ -11,6 +11,7 @@ import { isUuid } from "@/lib/uuid";
 import { isRetryable } from "../api-errors";
 import { GUEST_PREFIX } from "../meditate/guest-draft";
 import { NOTE_KEY as LEGACY_PRAY_KEY, NOTE_MAX_LENGTH, parseNote } from "../personal/storage";
+import { createSerial } from "../serial";
 import { notesAPI } from "./notes-api";
 import { NOTE_MAX, readAllNotes, writeNote as writeLegacyNote } from "./storage";
 
@@ -89,12 +90,7 @@ function writeOutbox(userId: string, box: Outbox): void {
 }
 
 // 보내기 줄. 앞 작업이 실패해도 다음 작업은 돈다
-let chain: Promise<unknown> = Promise.resolve();
-function serial<T>(task: () => Promise<T>): Promise<T> {
-  const run = chain.then(task, task);
-  chain = run.catch(() => undefined);
-  return run;
-}
+const serial = createSerial();
 
 function outcome(error: unknown): SendResult {
   return isRetryable(error) ? "retry" : "failed";

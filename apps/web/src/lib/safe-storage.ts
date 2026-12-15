@@ -15,3 +15,18 @@ export function safeSessionStorage(): Storage | null {
     return null;
   }
 }
+
+/** localStorage 에서 prefix 로 시작하는 키들. 저장소가 없거나 막혔으면 빈 배열. */
+export function localKeysWithPrefix(prefix: string): string[] {
+  const keys: string[] = [];
+  try {
+    const store = safeLocalStorage();
+    for (let i = 0; i < (store?.length ?? 0); i += 1) {
+      const key = store?.key(i);
+      if (key?.startsWith(prefix)) keys.push(key);
+    }
+  } catch {
+    // 차단
+  }
+  return keys;
+}
