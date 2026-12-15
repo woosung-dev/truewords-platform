@@ -78,8 +78,3 @@ def prefetch(
 def fusion_rrf() -> dict:
     """SDK ``FusionQuery(fusion=Fusion.RRF)`` 동등. RRF(Reciprocal Rank Fusion) 사용."""
     return {"fusion": "rrf"}
-
-
-def fusion_dbsf() -> dict:
-    """SDK ``FusionQuery(fusion=Fusion.DBSF)`` 동등. DBSF(Distribution-Based Score Fusion)."""
-    return {"fusion": "dbsf"}
