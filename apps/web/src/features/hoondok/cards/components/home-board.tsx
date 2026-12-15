@@ -14,6 +14,7 @@ import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTil
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { HoondokMascot } from "@/components/hoondok";
 import { SKY_OWL, useSkySlot } from "@/features/hoondok/components/home-sky";
 import type { SkySlot } from "@/features/hoondok/sky";
@@ -186,6 +187,15 @@ export function HomeBoardSkeleton({ serverSlot, title }: { serverSlot: SkySlot; 
       </div>
     </section>
   );
+}
+
+// 판의 사진은 고정 그림이다. 판은 hydration 뒤에야 사진을 그려 브라우저가 늦게 발견하므로,
+// 서버 HTML 의 head 에 preload 링크를 넣어 먼저 받게 한다(서버 컴포넌트의 preload 는 RSC 힌트로만 가서 HTML 에 안 박힌다).
+const HOME_PHOTO_SRC = "/hoondok/photos/home-morning-field.webp";
+
+export function HomePhotoPreload() {
+  preload(HOME_PHOTO_SRC, { as: "image" });
+  return null;
 }
 
 /** 카드가 없는 날(기능 꺼짐·오늘 카드 없음): 서고·검색으로 안내한다 */
@@ -449,13 +459,7 @@ export function HomeBookmarkBoard({
               <span className="bkp__light" />
               <div className="home-board__slip" data-slip="">
                 {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
-                <img
-                  className="bkp__photo"
-                  src="/hoondok/photos/home-morning-field.webp"
-                  alt=""
-                  decoding="async"
-                  fetchPriority="high"
-                />
+                <img className="bkp__photo" src={HOME_PHOTO_SRC} alt="" decoding="async" fetchPriority="high" />
                 <span className="bkp__slipshade" />
                 <span className="home-board__ribbon" />
               </div>
