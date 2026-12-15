@@ -319,3 +319,29 @@ def test_strategy_qdrant_chunks_without_db_row_no_reset():
     assert s["needs_reset"] is False
     # 그래도 union은 계산
     assert s["payload_sources"] == ["A", "B"]
+
+
+async def test_job_and_snapshot_waits_db_when_qdrant_fails_first():
+    """Qdrant 가 먼저 실패해도 DB 조회가 끝난 뒤 예외를 올려 요청 세션이 실행 중 쿼리 위로 닫히지 않는다."""
+    import asyncio
+
+    import pytest
+
+    from app.modules.admin.data_router import _job_and_snapshot
+
+    db_done = False
+
+    class _Service:
+        async def find_by_filename(self, _filename):
+            nonlocal db_done
+            await asyncio.sleep(0.01)
+            db_done = True
+            return None
+
+    class _Qdrant:
+        async def get_volume_snapshot(self, _volume):
+            raise RuntimeError("qdrant down")
+
+    with pytest.raises(RuntimeError, match="qdrant down"):
+        await _job_and_snapshot(_Service(), _Qdrant(), "a.txt", "a.txt")  # type: ignore[arg-type]
+    assert db_done

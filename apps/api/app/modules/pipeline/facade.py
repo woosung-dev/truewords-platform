@@ -54,11 +54,11 @@ async def build_display_name_lookup(
     repo 조회 실패는 빈 dict 로 graceful (chat UI 가 기존 volume/source fallback).
     """
     try:
-        jobs = await repo.list_all()
+        rows = await repo.list_display_names()
     except Exception:
         return {}
     return {
-        (job.source, derive_volume(job.volume_key)): job.display_name
-        for job in jobs
-        if job.display_name
+        (source, derive_volume(volume_key)): display_name
+        for source, volume_key, display_name in rows
+        if display_name
     }

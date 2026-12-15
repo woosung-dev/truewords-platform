@@ -192,7 +192,7 @@ class MeditationRecordService:
         rights: dict[str, bool] = {}
         for volume in {c.volume for c in contents.values()}:
             right = await self.repo.right_for(volume)
-            rights[volume] = bool(right and right.status == "allowed" and right.scope_full_text)
+            rights[volume] = bool(right and right.allows_full_text)
         return {cid: c for cid, c in contents.items() if rights[c.volume] and c.draft}
 
     async def _reread_href(self, content: AiDailyContent) -> str | None:
@@ -245,7 +245,7 @@ class MeditationRecordService:
         titles: dict[str, str | None] = {}
         for volume in {c.volume for c in contents.values()}:
             right = await self.repo.right_for(volume)
-            ok = right is not None and right.status == "allowed" and right.scope_full_text
+            ok = right is not None and right.allows_full_text
             titles[volume] = right.work_title if ok and right is not None else None
         out: dict[uuid.UUID, tuple[AiDailyContent, str]] = {}
         for cid, content in contents.items():

@@ -11,10 +11,10 @@ from __future__ import annotations
 import logging
 import re
 
-from app.core.config import settings
 from app.core.errors import DomainError, InvalidError, NotFoundError
 from app.modules.hoondok.content_admin.ai_daily_text import chapter_range, extract_jeol
 from app.modules.hoondok.content_admin.evidence_text import join_chunks
+from app.modules.hoondok.content_admin.source_chunks import TAIL_CHUNKS, read_chunks
 from app.modules.hoondok.content_admin.summary_external_text import (
     MAX_UNITS,
     ExternalSummary,
@@ -51,14 +51,10 @@ from app.modules.hoondok.content_admin.summary_unit_text import (
 from app.modules.hoondok.models import ContentRight
 from app.modules.hoondok.reading.display_text import to_display_text
 from app.modules.hoondok.summary_models import SummaryUnit
-from app.modules.qdrant.filters import build_filter, field_match, field_range
-from sqlmodel import select
 
 logger = logging.getLogger(__name__)
 
 EXTRACT_FAILED = "이 단위는 자동으로 원문을 찾지 못했어요"
-# 천성경 편의 마지막 절은 장 끝 청크 너머까지 이어진다(AI 훈독 TAIL_CHUNKS 와 같은 실측값)
-TAIL_CHUNKS = 15
 NUMBER_PREFIX = re.compile(r"^(\d{1,3}) ")
 
 
@@ -147,49 +143,16 @@ class SummaryExternalService:
 
     async def right_for(self, work: str) -> ContentRight:
         """경전 이름(work_title)으로 원문 권리를 찾는다. 허용·전문 공개가 아니면 만들지 않는다."""
-        rows = (
-            (
-                await self.repo.session.execute(
-                    select(ContentRight).where(ContentRight.work_title == WORKS[work]["title"])
-                )
-            )
-            .scalars()
-            .all()
-        )
-        allowed = [r for r in rows if r.status == "allowed" and r.scope_full_text]
+        rows = await self.repo.rights_for_work(WORKS[work]["title"])
+        allowed = [r for r in rows if r.allows_full_text]
         if not allowed:
             raise InvalidError(f"{WORKS[work]['title']}: 원문 공개 권리(허용·전문)가 없어요")
         preferred = DOCX_WORKS.get(work, {}).get("volume")
         return next((r for r in allowed if r.volume == preferred), sorted(allowed, key=lambda r: r.volume)[0])
 
     async def chunks(self, volume: str, lo: int, hi: int) -> list[str]:
-        """청크 [lo, hi] 원본을 읽기 순서로. 중간이 비면 이어 붙일 수 없어 실패로 본다."""
-        if self.source_client is None:
-            raise DomainError(status_code=503, detail="원문 저장소에 연결할 수 없어요")
-        texts: dict[int, str] = {}
-        offset = None
-        flt = build_filter(must=[field_match("volume", volume), field_range("chunk_index", gte=lo, lte=hi)])
-        try:
-            while True:
-                points, offset = await self.source_client.scroll(
-                    settings.collection_name,
-                    scroll_filter=flt,
-                    with_payload=["chunk_index", "text"],
-                    limit=256,
-                    offset=offset,
-                )
-                for point in points:
-                    payload = point.payload or {}
-                    texts[int(payload["chunk_index"])] = str(payload.get("text") or "")
-                if offset is None:
-                    break
-        except Exception:
-            logger.exception("ai_summary source scroll failed")
-            raise DomainError(status_code=503, detail="원문을 불러오지 못했어요. 다시 시도해 주세요") from None
-        indices = sorted(texts)
-        if not indices or indices != list(range(indices[0], indices[0] + len(indices))):
-            raise InvalidError(EXTRACT_FAILED)
-        return [texts[i] for i in indices]
+        """청크 [lo, hi] 원본을 읽기 순서로. 규칙은 source_chunks.read_chunks 가 갖는다."""
+        return await read_chunks(self.source_client, volume, lo, hi, label="ai_summary", extract_failed=EXTRACT_FAILED)
 
     async def source(self, slug: str) -> UnitSource:
         work, entry = toc_index().get(slug, (None, None))

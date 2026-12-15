@@ -11,7 +11,6 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import date, timedelta
-from io import BytesIO
 from pathlib import Path
 from time import perf_counter
 
@@ -55,8 +54,9 @@ from app.modules.hoondok.content_admin.ai_daily_text import (
     numbered,
     quote_matches,
 )
+from app.modules.hoondok.content_admin.source_chunks import TAIL_CHUNKS, read_chunks
 from app.modules.hoondok.content_admin.summary_service import work_toc
-from app.modules.qdrant.filters import build_filter, field_match, field_range
+from app.modules.hoondok.media import read_image
 
 logger = logging.getLogger(__name__)
 
@@ -64,8 +64,6 @@ VOLUME = "천성경.pdf"
 WORK = "cheonseong"
 # 한 번에 만드는 말씀 수 상한 [가정] — 하루 7분 훈독 분량
 MAX_PARAGRAPHS = 10
-# 장 구간 뒤로 더 읽는 청크 수. 편의 마지막 절은 장 끝 청크 너머까지 이어진다(실측, 15 미만이면 누락).
-TAIL_CHUNKS = 15
 # 일시 오류(429·5xx·시간 초과) 재시도 간격(초). 3회 재시도.
 RETRY_DELAYS = (5.0, 15.0, 45.0)
 RETRY_CODES = {429, 500, 503, 504}
@@ -74,11 +72,9 @@ EXTRACT_FAILED = "이 절은 자동으로 원문을 찾지 못했어요"
 QUOTE_MISMATCH = "오늘의 문장이 원문과 다릅니다"
 TARGET_TABLE = "hoondok_ai_daily_contents"
 MAX_IMAGES = 4
-MAX_IMAGE_BYTES = 10 * 1024 * 1024
 IMAGE_NOT_FOUND = "그림을 찾을 수 없어요"
 ON_AIR = "오늘이나 앞으로 편성된 날이 있어요. 먼저 편성표에서 빼 주세요"
 NO_RIGHT = "이 책은 원문 공개 권리가 없어요"
-IMAGE_TYPES = {"PNG": ("image/png", "png"), "JPEG": ("image/jpeg", "jpg"), "WEBP": ("image/webp", "webp")}
 
 # 백그라운드 생성 작업의 강한 참조. 참조가 없으면 이벤트 루프가 끝나기 전 작업이 수거될 수 있다.
 _JOBS: set[asyncio.Task] = set()
@@ -256,6 +252,19 @@ def _field_error(error) -> str:
     return f"{field} {reason}"
 
 
+def _load_lenient(raw: str, opener: str, closer: str, not_found: str):
+    """붙여넣기 앞뒤의 코드펜스·설명을 버리고 첫 opener ~ 마지막 closer 만 JSON 으로 읽는다.
+    오류 줄 번호는 잘라 낸 앞부분까지 더해 원래 붙여넣기 기준으로 알려 준다."""
+    start, end = raw.find(opener), raw.rfind(closer)
+    if start < 0 or end < start:
+        raise InvalidError(not_found)
+    try:
+        return json.loads(raw[start : end + 1])
+    except json.JSONDecodeError as exc:
+        line = raw[:start].count("\n") + exc.lineno
+        raise InvalidError(f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요") from None
+
+
 def parse_external(raw: str, strict: bool = False) -> AiDailyDraft:
     """붙여넣기는 코드펜스·앞뒤 설명이 붙어 와도 첫 `{` ~ 마지막 `}` 만 JSON 으로 읽는다.
     strict(파일 업로드)는 내용 전체가 정해진 키만 가진 JSON 객체 하나여야 한다. 실패하면 고칠 곳을 알려 준다."""
@@ -267,14 +276,7 @@ def parse_external(raw: str, strict: bool = False) -> AiDailyDraft:
         if not isinstance(data, dict):
             raise InvalidError("JSON 형식이 아니에요. 파일 내용 전체가 JSON 객체({ … }) 하나여야 해요")
     else:
-        start, end = raw.find("{"), raw.rfind("}")
-        if start < 0 or end < start:
-            raise InvalidError("결과에서 JSON 객체({ … })를 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
-        try:
-            data = json.loads(raw[start : end + 1])
-        except json.JSONDecodeError as exc:
-            line = raw[:start].count("\n") + exc.lineno
-            raise InvalidError(f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요") from None
+        data = _load_lenient(raw, "{", "}", "결과에서 JSON 객체({ … })를 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
     return validate_draft(data, strict)
 
 
@@ -315,16 +317,7 @@ def parse_external_batch(raw: str, count: int, strict: bool = False) -> list:
                 f"JSON 형식이 아니에요({exc.lineno}번째 줄 근처). 파일 내용 전체가 JSON 배열 하나여야 해요"
             ) from None
     else:
-        start, end = raw.find("["), raw.rfind("]")
-        if start < 0 or end < start:
-            raise InvalidError("결과에서 JSON 배열([ … ])을 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
-        try:
-            data = json.loads(raw[start : end + 1])
-        except json.JSONDecodeError as exc:
-            line = raw[:start].count("\n") + exc.lineno
-            raise InvalidError(
-                f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요"
-            ) from None
+        data = _load_lenient(raw, "[", "]", "결과에서 JSON 배열([ … ])을 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
     if not isinstance(data, list):
         raise InvalidError("JSON 배열([ … ])이 아니에요. 범위마다 객체 하나씩 담은 배열이어야 해요")
     if len(data) != count:
@@ -354,28 +347,6 @@ def failure_message(exc: BaseException) -> str:
     if code is not None:
         return f"모델 호출 실패({code}). 다시 생성해 주세요"
     return f"생성 실패({type(exc).__name__}). 다시 생성해 주세요"
-
-
-def read_image(blob: bytes) -> tuple[str, str, int, int]:
-    """(mime, 확장자, 가로, 세로). 요약 이미지와 같은 기준 — PNG·JPEG·WebP, 10MB, 3,600만 화소."""
-    if len(blob) > MAX_IMAGE_BYTES:
-        raise DomainError(status_code=413, detail="그림은 10MB 이하로 올려 주세요")
-    from PIL import Image, UnidentifiedImageError
-
-    try:
-        with Image.open(BytesIO(blob)) as image:
-            if image.format not in IMAGE_TYPES:
-                raise ValueError("지원하지 않는 이미지 형식")
-            if image.width * image.height > 36_000_000:
-                raise ValueError("이미지 해상도 초과")
-            image_format, width, height = image.format, image.width, image.height
-            image.verify()
-        with Image.open(BytesIO(blob)) as image:
-            image.load()
-    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-        raise InvalidError("손상되지 않은 PNG·JPEG·WebP 그림(3,600만 화소 이하)을 올려 주세요") from None
-    mime, extension = IMAGE_TYPES[image_format]
-    return mime, extension, width, height
 
 
 def image_url(image: AiDailyImage, admin: bool) -> str:
@@ -474,38 +445,16 @@ class AiDailyService:
             raise InvalidError(f"한 번에 말씀 {MAX_PARAGRAPHS}개까지 만들 수 있어요")
 
     async def chunks(self, lo: int, hi: int) -> list[str]:
-        """청크 [lo, hi] 원본을 읽기 순서로. 중간이 비면 이어 붙일 수 없어 실패로 본다."""
-        if self.source_client is None:
-            raise DomainError(status_code=503, detail="원문 저장소에 연결할 수 없어요")
-        texts: dict[int, str] = {}
-        offset = None
-        flt = build_filter(must=[field_match("volume", VOLUME), field_range("chunk_index", gte=lo, lte=hi)])
-        try:
-            while True:
-                points, offset = await self.source_client.scroll(
-                    settings.collection_name,
-                    scroll_filter=flt,
-                    with_payload=["chunk_index", "text"],
-                    limit=256,
-                    offset=offset,
-                )
-                for point in points:
-                    payload = point.payload or {}
-                    texts[int(payload["chunk_index"])] = str(payload.get("text") or "")
-                if offset is None:
-                    break
-        except Exception:
-            logger.exception("ai_daily source scroll failed")
-            raise DomainError(status_code=503, detail="원문을 불러오지 못했어요. 다시 시도해 주세요") from None
-        indices = sorted(texts)
-        if not indices or indices != list(range(indices[0], indices[0] + len(indices))):
-            raise InvalidError(EXTRACT_FAILED)
-        return [texts[i] for i in indices]
+        """청크 [lo, hi] 원본을 읽기 순서로. 규칙은 source_chunks.read_chunks 가 갖는다."""
+        return await read_chunks(self.source_client, VOLUME, lo, hi, label="ai_daily", extract_failed=EXTRACT_FAILED)
 
-    async def source(self, slug: str, start: int, end: int) -> tuple[dict, list[str]]:
+    async def source(self, slug: str, start: int, end: int, sections: list | None = None) -> tuple[dict, list[str]]:
+        """sections 를 넘기면 그것을 쓴다 — 여러 범위를 한 번에 뽑을 때 같은 목차를 범위마다 다시 읽지 않는다."""
         entry = self.entry(slug)
         self.check_range(entry, start, end)
-        span = chapter_range(await self.repo.sections(VOLUME), entry)
+        if sections is None:
+            sections = await self.repo.sections(VOLUME)
+        span = chapter_range(sections, entry)
         if span is None:
             raise InvalidError(EXTRACT_FAILED)
         rows = toc()
@@ -646,9 +595,10 @@ class AiDailyService:
     async def sources(self, items: list[AiDailyCreate]) -> list[tuple[dict, list[str]]]:
         """여러 범위를 모두 뽑는다. 하나라도 틀리면 몇 번째인지 알려 주고 멈춘다."""
         result = []
+        sections = await self.repo.sections(VOLUME) if items else None
         for index, item in enumerate(items):
             try:
-                result.append(await self.source(item.slug, item.paragraph_from, item.paragraph_to))
+                result.append(await self.source(item.slug, item.paragraph_from, item.paragraph_to, sections))
             except DomainError as exc:
                 raise numbered_error(index, exc) from None
         return result
@@ -696,10 +646,11 @@ class AiDailyService:
         """배열을 원소마다 따로 검사한다. 통과한 것만 preview 를 채운다. 저장하지 않는다."""
         data = parse_external_batch(raw, len(items), strict)
         results = []
+        sections = await self.repo.sections(VOLUME) if items else None
         for index, (item, value) in enumerate(zip(items, data, strict=True)):
             try:
                 draft = validate_draft(value, strict)
-                entry, paragraphs = await self.source(item.slug, item.paragraph_from, item.paragraph_to)
+                entry, paragraphs = await self.source(item.slug, item.paragraph_from, item.paragraph_to, sections)
             except DomainError as exc:
                 if exc.status_code >= 500:
                     raise
@@ -850,7 +801,7 @@ class AiDailyService:
     async def has_right(self) -> bool:
         """원문 요약과 같은 권리 기준 — 허용 상태이고 전문 공개 범위."""
         right = await self.repo.right_for(VOLUME)
-        return bool(right and right.status == "allowed" and right.scope_full_text)
+        return bool(right and right.allows_full_text)
 
     async def delete(self, content_id: uuid.UUID, audit, actor) -> None:
         """오늘·앞으로 편성된 글은 지우지 않는다. 지난 편성 기록만 있으면 그 기록과 함께 지운다 [가정]"""

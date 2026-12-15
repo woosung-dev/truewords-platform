@@ -27,7 +27,7 @@ from app.modules.hoondok.bgm.bgm_schemas import (
     BgmTrackUpdate,
 )
 from app.modules.hoondok.bgm.bgm_service import MAX_AUDIO_BYTES, BgmService
-from app.modules.hoondok.content_admin.ai_daily_service import MAX_IMAGE_BYTES
+from app.modules.hoondok.media import MAX_IMAGE_BYTES
 
 FileKind = Literal["image", "audio"]
 

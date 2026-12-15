@@ -47,6 +47,7 @@ from app.modules.datasource.schemas import (
 from app.modules.datasource.service import DataSourceCategoryService
 from app.modules.pipeline.dependencies import get_ingestion_service, ingestion_service_session_scope
 from app.modules.pipeline.embedder import verify_embed_client
+from app.modules.pipeline.ingestion_models import IngestionJob
 from app.modules.pipeline.ingestion_service import IngestionJobService
 from app.modules.qdrant import get_raw_client  # audit 2차 B-6 — src.qdrant_client deprecated shim 이관
 
@@ -60,6 +61,29 @@ def _save_upload_to_temp(src: BinaryIO, suffix: str) -> Path:
         src.seek(0)
         shutil.copyfileobj(src, tmp_file)
         return Path(tmp_file.name)
+
+
+async def _job_and_snapshot(
+    service: IngestionJobService,
+    qdrant_service: DataSourceQdrantService,
+    filename: str,
+    volume_key: str,
+) -> tuple[IngestionJob | None, tuple[list[str], int]]:
+    """DB 이력과 Qdrant 스냅샷을 함께 기다린다.
+
+    한쪽이 먼저 실패해도 DB 조회가 끝난 뒤 반환해, 실행 중인 쿼리 위로 요청 세션이 닫히지 않게 한다.
+    예외는 이전 순차 실행과 같은 순서(DB → Qdrant)로 다시 올린다.
+    """
+    job, snapshot = await asyncio.gather(
+        service.find_by_filename(filename),
+        qdrant_service.get_volume_snapshot(volume_key),
+        return_exceptions=True,
+    )
+    if isinstance(job, BaseException):
+        raise job
+    if isinstance(snapshot, BaseException):
+        raise snapshot
+    return job, snapshot
 
 async def _external_embed_client(api_key: SecretStr | None) -> genai.Client | None:
     """관리자가 넣은 외부 Gemini 키를 짧은 임베딩으로 확인하고 클라이언트를 돌려준다.
@@ -167,8 +191,10 @@ async def upload_document(
 
     # ADR-30 follow-up: 처리 예상 outcome을 사전에 노출. 실제 결과는 polling으로 확인.
     volume_key = unicodedata.normalize("NFC", safe_filename)
-    existing_job = await ingestion_service.find_by_filename(safe_filename)
-    _, existing_chunk_count = await qdrant_service.get_volume_snapshot(volume_key)
+    # DB 이력과 Qdrant 스냅샷은 서로 독립이라 함께 기다린다(세션을 쓰는 쪽은 DB 하나뿐).
+    existing_job, (_, existing_chunk_count) = await _job_and_snapshot(
+        ingestion_service, qdrant_service, safe_filename, volume_key
+    )
     predicted = _predict_outcome(
         on_duplicate=on_duplicate,
         existing_status=existing_job.status.value if existing_job else None,
@@ -256,8 +282,10 @@ async def check_duplicate(
     safe_filename = Path(filename).name
     volume_key = unicodedata.normalize("NFC", safe_filename)
 
-    job = await service.find_by_filename(safe_filename)
-    sources, chunk_count = await qdrant_service.get_volume_snapshot(volume_key)
+    # DB 이력과 Qdrant 스냅샷은 서로 독립이라 함께 기다린다(세션을 쓰는 쪽은 DB 하나뿐).
+    job, (sources, chunk_count) = await _job_and_snapshot(
+        service, qdrant_service, safe_filename, volume_key
+    )
 
     exists = job is not None or chunk_count > 0
     status_value = job.status.value if job else None

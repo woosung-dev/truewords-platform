@@ -55,7 +55,7 @@ class ReaderContent:
         return {
             right.volume: right
             for right in await self.repo.list_rights()
-            if right.status == "allowed" and right.scope_full_text
+            if right.allows_full_text
         }
 
     async def words(

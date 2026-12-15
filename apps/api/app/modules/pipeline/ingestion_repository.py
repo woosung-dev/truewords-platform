@@ -3,7 +3,7 @@
 import os
 
 from sqlalchemy import func
-from sqlmodel import select
+from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import utcnow
@@ -171,6 +171,20 @@ class IngestionJobRepository:
         stmt = select(IngestionJob).order_by(IngestionJob.created_at.desc())
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
+
+    async def list_display_names(self) -> list[tuple[str, str, str]]:
+        """display_name 이 있는 행의 (source, volume_key, display_name). 최신순."""
+        stmt = (
+            select(
+                IngestionJob.source,
+                IngestionJob.volume_key,
+                IngestionJob.display_name,
+            )
+            .where(col(IngestionJob.display_name).is_not(None))
+            .order_by(col(IngestionJob.created_at).desc())
+        )
+        result = await self.session.execute(stmt)
+        return [(row[0], row[1], row[2]) for row in result.all()]
 
     async def get_max_completed_at(self) -> float:
         """현재 corpus 의 max(completed_at) Unix timestamp.

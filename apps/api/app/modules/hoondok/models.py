@@ -115,6 +115,17 @@ class ContentRight(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 
+    # 권리 판정은 이 두 property 만 쓴다. SQL 조건(cards·source·chunks 리포)은 같은 기준을 따로 적는다.
+    @property
+    def allows_full_text(self) -> bool:
+        """원문 전체 공개 — 허용 상태이고 전문 범위가 켜진 권."""
+        return self.status == "allowed" and self.scope_full_text
+
+    @property
+    def allows_search(self) -> bool:
+        """서고·검색 노출 — 허용 상태이고 검색 또는 전문 범위가 켜진 권."""
+        return self.status == "allowed" and (self.scope_search or self.scope_full_text)
+
 
 class SeriesCover(SQLModel, table=True):
     """ENT-HD-027 저작물(시리즈) 표지 그림 1장. 없으면 화면이 글자 표지를 그린다.

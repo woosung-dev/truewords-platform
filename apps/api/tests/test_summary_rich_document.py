@@ -8,6 +8,7 @@ import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
+from app.modules.hoondok.models import ContentRight
 from app.modules.hoondok.summary_models import SummaryUnit, SummaryRevision
 from app.modules.hoondok.content_admin.summary_schemas import (
     SummaryInput,
@@ -190,7 +191,9 @@ async def test_public_media_allows_published_body_only_and_denies_unused_draft(
     unit.published_revision_id = revision.id
     repo = AsyncMock()
     repo.get.return_value = unit
-    repo.right.return_value = SimpleNamespace(status="allowed", scope_full_text=True)
+    repo.right.return_value = ContentRight(
+        volume="v", work_title="w", status="allowed", scope_full_text=True
+    )
     repo.revision.return_value = revision
     repo.assets.return_value = [
         SimpleNamespace(id=i, filename=f"{i}.png", mime_type="image/png")

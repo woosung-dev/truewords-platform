@@ -24,7 +24,7 @@ from app.core.common.database import async_session_factory  # noqa: E402
 from app.modules.hoondok.bgm.bgm_repository import BgmRepository  # noqa: E402
 from app.modules.hoondok.bgm.bgm_service import BgmService, read_audio  # noqa: E402
 from app.modules.hoondok.bgm_models import BgmTrack  # noqa: E402
-from app.modules.hoondok.content_admin.ai_daily_service import read_image  # noqa: E402
+from app.modules.hoondok.media import read_image  # noqa: E402
 
 ASSETS = BACKEND_DIR / "scripts" / "assets" / "hoondok-bgm"
 TRACKS = [

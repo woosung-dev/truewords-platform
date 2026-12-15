@@ -86,7 +86,7 @@ class JourneyService:
         rights = {
             r.volume: r
             for r in all_rights
-            if r.status == "allowed" and (r.scope_search or r.scope_full_text)
+            if r.allows_search
         }
         # 표지 그림(ENT-HD-027)은 서고 리포가 읽는다. 없으면 모든 저작물이 글자 표지다.
         covers = await self.sections.series_covers() if self.sections else {}
