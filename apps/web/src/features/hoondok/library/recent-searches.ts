@@ -1,3 +1,4 @@
+import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safe-storage";
 import { GUEST_PREFIX } from "../meditate/guest-draft";
 import { isRetryable } from "../meditate/use-meditate-record";
@@ -98,9 +99,11 @@ export function subscribeRecentSearches(onChange: () => void): () => void {
 
 /**
  * 로그인 뒤 한 번: 이 탭 임시본과 예전 기기 값을 계정으로 올리고 지운다(최근 것이 앞).
+ * 이 계정이 기기 주인일 때만 올린다(앞 사람 검색어가 다른 계정에 들어가지 않게).
  * 네트워크·5xx 실패면 남겨 다음 진입 때 다시 올린다. 올렸으면 true(목록을 다시 읽을지 판단).
  */
-export async function uploadDeviceRecentSearches(): Promise<boolean> {
+export async function uploadDeviceRecentSearches(userId: string): Promise<boolean> {
+  if (readDeviceOwner() !== userId) return false;
   const guestRaw = readRaw(safeSessionStorage(), GUEST_KEY);
   const legacyRaw = readRaw(safeLocalStorage(), LEGACY_KEY);
   if (guestRaw === null && legacyRaw === null) return false;

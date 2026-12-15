@@ -385,7 +385,8 @@ export function flushPrefs(userId: string): Promise<void> {
     timer = null;
   }
   return serial(async () => {
-    await uploadDevicePrefs(userId);
+    // 기기 값은 이 계정이 주인일 때만 올린다 — 앞 사람이 남긴 값이 다른 계정에 들어가지 않게(주인 표시는 로그인 때 claimDeviceForUser)
+    if (readDeviceOwner() === userId) await uploadDevicePrefs(userId);
     await sendOutboxNow(userId, false);
     applyServer(userId, await prefsAPI.get());
   }).catch(() => undefined);

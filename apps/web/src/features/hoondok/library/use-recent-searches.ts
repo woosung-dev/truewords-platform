@@ -43,7 +43,14 @@ export function useRecentSearches() {
   const add = useMutation({
     mutationFn: (text: string) => libraryAPI.addRecentSearches([text]),
     retry: 2,
-    onSuccess: (saved) => client.setQueryData<RecentSearches>(key, saved),
+    // 화면 목록을 원본으로 두고 서버 id 만 채운다. 보내는 사이에 지운 말은 서버에서도 지운다.
+    onSuccess: (saved, text) => {
+      const current = client.getQueryData<RecentSearches>(key)?.items ?? [];
+      const byQuery = new Map(saved.items.map((row) => [row.query, row]));
+      client.setQueryData<RecentSearches>(key, { items: current.map((row) => byQuery.get(row.query) ?? row) });
+      const dropped = byQuery.get(text);
+      if (dropped && !current.some((row) => row.query === text)) remove.mutate(dropped.id);
+    },
   });
   const remove = useMutation({
     mutationFn: (id: string) => libraryAPI.removeRecentSearch(id),

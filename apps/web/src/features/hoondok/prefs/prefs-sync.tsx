@@ -24,7 +24,7 @@ export function HoondokPrefsSync() {
     setPrefsUser(userId);
     const flush = () => {
       void flushPrefs(userId);
-      void uploadDeviceRecentSearches().then((moved) => {
+      void uploadDeviceRecentSearches(userId).then((moved) => {
         if (moved) void client.invalidateQueries({ queryKey: RECENT_SEARCHES_KEY });
       });
     };

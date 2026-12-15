@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { UserPrefs } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
@@ -36,6 +36,7 @@ import {
   setPrefsUser,
 } from "@/features/hoondok/prefs/account-prefs";
 import { prefsAPI } from "@/features/hoondok/prefs/prefs-api";
+import { HoondokPrefsSync } from "@/features/hoondok/prefs/prefs-sync";
 import { identityAPI } from "@/features/identity/api";
 
 const CARD = "3f2b8c1e-6d4a-4b7e-9a1c-2e5f8d9b0a17";
@@ -107,6 +108,7 @@ describe("화면 설정 — 로그인 여부", () => {
   });
 
   it("로그인 뒤 한 번 기기 값을 source=device 로 올리고 원본 키를 지운다", async () => {
+    localStorage.setItem("hoondok:device-owner", "u1");
     localStorage.setItem("hoondok:favorites", JSON.stringify({ menu: ["ask"], works: [] }));
     localStorage.setItem(`hoondok:card:look:${CARD}`, JSON.stringify(LOOK));
     localStorage.setItem("hoondok:hl-color", "2");
@@ -136,6 +138,7 @@ describe("화면 설정 — 로그인 여부", () => {
   });
 
   it("서버가 4xx 로 거절한 기기 값은 다시 올리지 않고 지운다", async () => {
+    localStorage.setItem("hoondok:device-owner", "u1");
     localStorage.setItem("hoondok:hl-color", "2");
     vi.mocked(prefsAPI.patch).mockRejectedValueOnce(new ApiError(422, { message: "invalid" }));
     setPrefsUser("u1");
@@ -166,21 +169,23 @@ describe("최근 검색", () => {
   });
 
   it("로그인 뒤 한 번 탭 임시본과 예전 기기 값을 계정으로 올리고 지운다", async () => {
+    localStorage.setItem("hoondok:device-owner", "u1");
     appendRecentSearch("축복");
     localStorage.setItem("hoondok:search:recent", JSON.stringify(["참사랑", "축복"]));
     vi.mocked(libraryAPI.addRecentSearches).mockResolvedValue({ items: [] });
-    await expect(uploadDeviceRecentSearches()).resolves.toBe(true);
+    await expect(uploadDeviceRecentSearches("u1")).resolves.toBe(true);
     expect(libraryAPI.addRecentSearches).toHaveBeenCalledWith(["축복", "참사랑"]);
     expect(localStorage.getItem("hoondok:search:recent")).toBeNull();
     expect(readRecentSearches()).toEqual([]);
-    await expect(uploadDeviceRecentSearches()).resolves.toBe(false);
+    await expect(uploadDeviceRecentSearches("u1")).resolves.toBe(false);
     expect(libraryAPI.addRecentSearches).toHaveBeenCalledTimes(1);
   });
 
   it("올리기가 네트워크로 실패하면 남겨 두고 다음에 다시 올린다", async () => {
+    localStorage.setItem("hoondok:device-owner", "u1");
     localStorage.setItem("hoondok:search:recent", JSON.stringify(["참사랑"]));
     vi.mocked(libraryAPI.addRecentSearches).mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    await expect(uploadDeviceRecentSearches()).resolves.toBe(false);
+    await expect(uploadDeviceRecentSearches("u1")).resolves.toBe(false);
     expect(localStorage.getItem("hoondok:search:recent")).not.toBeNull();
   });
 
@@ -215,8 +220,74 @@ describe("최근 검색", () => {
     act(() => result.current.remember("평화"));
     await waitFor(() => expect(result.current.items.map((item) => item.query)).toEqual(["평화"]));
     await waitFor(() => expect(libraryAPI.addRecentSearches).toHaveBeenCalledWith(["평화"]));
+    // 저장 응답 전에 지운 말도 서버에서 지운다
+    let resolveAdd: (value: { items: { id: string; query: string; searched_at: string }[] }) => void = () => {};
+    vi.mocked(libraryAPI.addRecentSearches).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveAdd = resolve;
+      }),
+    );
+    act(() => result.current.remember("축복"));
+    await waitFor(() => expect(result.current.items.map((item) => item.query)).toEqual(["축복", "평화"]));
+    act(() => result.current.remove({ id: "", query: "축복" }));
+    await act(async () =>
+      resolveAdd({
+        items: [
+          { id: "r4", query: "축복", searched_at: "2026-12-15T02:00:00Z" },
+          { id: "r3", query: "평화", searched_at: "2026-12-15T01:00:00Z" },
+        ],
+      }),
+    );
+    await waitFor(() => expect(libraryAPI.removeRecentSearch).toHaveBeenCalledWith("r4"));
+    expect(result.current.items.map((item) => item.query)).toEqual(["평화"]);
     // 로그인 중에는 기기에 남기지 않는다
     expect(sessionStorage.length).toBe(0);
     expect(localStorage.getItem("hoondok:search:recent")).toBeNull();
+  });
+});
+
+describe("로그인 맞추기(HoondokPrefsSync)", () => {
+  function mount() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={client}>
+        <HoondokPrefsSync />
+      </QueryClientProvider>,
+    );
+  }
+
+  it("기기 주인이 다른 계정이면 앞 사람의 기기 값을 올리지 않는다", async () => {
+    localStorage.setItem("hoondok:device-owner", "a");
+    localStorage.setItem("hoondok:favorites", JSON.stringify({ menu: ["ask"], works: [] }));
+    localStorage.setItem("hoondok:search:recent", JSON.stringify(["앞 사람 검색어"]));
+    vi.mocked(identityAPI.me).mockResolvedValue({ user: { id: "b", email: "b@b.c", display_name: "비" } } as never);
+    mount();
+    await waitFor(() => expect(prefsAPI.get).toHaveBeenCalled());
+    expect(prefsAPI.patch).not.toHaveBeenCalled();
+    expect(libraryAPI.addRecentSearches).not.toHaveBeenCalled();
+  });
+
+  it("기기 주인이면 한 번 올리고 서버 값을 읽는다", async () => {
+    localStorage.setItem("hoondok:device-owner", "u1");
+    localStorage.setItem("hoondok:search:recent", JSON.stringify(["참사랑"]));
+    vi.mocked(libraryAPI.addRecentSearches).mockResolvedValue({ items: [] });
+    vi.mocked(identityAPI.me).mockResolvedValue({ user: { id: "u1", email: "a@b.c", display_name: "효진" } } as never);
+    mount();
+    await waitFor(() => expect(libraryAPI.addRecentSearches).toHaveBeenCalledWith(["참사랑"]));
+    await waitFor(() => expect(prefsAPI.get).toHaveBeenCalled());
+  });
+
+  it("/me 가 네트워크 오류면 아무것도 바꾸지 않는다", async () => {
+    vi.mocked(prefsAPI.get).mockResolvedValueOnce({ ...SERVER, card_looks: { [CARD]: LOOK } });
+    setPrefsUser("u1");
+    await flushPrefs("u1");
+    vi.clearAllMocks();
+    vi.mocked(identityAPI.me).mockRejectedValue(new TypeError("Failed to fetch"));
+    mount();
+    await waitFor(() => expect(identityAPI.me).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(readCardLook(CARD)).toEqual(LOOK);
+    expect(prefsAPI.patch).not.toHaveBeenCalled();
+    expect(prefsAPI.get).not.toHaveBeenCalled();
   });
 });
