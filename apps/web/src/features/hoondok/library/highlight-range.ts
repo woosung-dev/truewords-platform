@@ -122,12 +122,12 @@ function timeOf(value: string): number {
 }
 
 function byUpdatedDesc(items: HighlightItem[]): HighlightItem[] {
-  return [...items].sort((a, b) => timeOf(b.updated_at) - timeOf(a.updated_at));
+  return items.toSorted((a, b) => timeOf(b.updated_at) - timeOf(a.updated_at));
 }
 
 /** 노트 탭 목록 순서 — 본문 순서(시작 단락, 시작 글자). */
 export function inReadingOrder(items: HighlightItem[]): HighlightItem[] {
-  return [...items].sort((a, b) => a.start_chunk_index - b.start_chunk_index || a.start_offset - b.start_offset);
+  return items.toSorted((a, b) => a.start_chunk_index - b.start_chunk_index || a.start_offset - b.start_offset);
 }
 
 /** 원문에 그릴 꾸밈 한 조각. 형광펜 외에 검색어 밑줄·책갈피 카드 밑줄도 같은 구간으로 합친다. */
@@ -152,7 +152,7 @@ export type Decoration =
  */
 export function anchorHighlights(items: HighlightItem[], chunks: ChunkText[]): Map<number, Decoration[]> {
   const byIndex = new Map(chunks.map((chunk) => [chunk.chunk_index, chunk]));
-  const ranked = [...items].sort(
+  const ranked = items.toSorted(
     (a, b) => timeOf(a.updated_at) - timeOf(b.updated_at) || timeOf(a.created_at) - timeOf(b.created_at),
   );
   const result = new Map<number, Decoration[]>();

@@ -50,7 +50,7 @@ function TransferPanel({
   const filteredVolumes = useMemo(() => {
     const filtered = filterByQuery(volumes, searchQuery);
     if (!disabledVolumes || disabledVolumes.size === 0) return filtered;
-    return [...filtered].sort((a, b) => {
+    return filtered.toSorted((a, b) => {
       const aDisabled = disabledVolumes.has(a.volume) ? 1 : 0;
       const bDisabled = disabledVolumes.has(b.volume) ? 1 : 0;
       return aDisabled - bDisabled;

@@ -50,10 +50,12 @@ export default async function HoondokCardPage({ params }: Props) {
   const card = await getCard(id);
   if (!card) notFound();
   // 받은 화면 바탕은 카드 id 로 고른 사진 한 장이다(defaultBackground 는 사진만 돌려준다)
-  const backdrop = (
-    // biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다
-    <img className="rcv__img" src={photoSrc(defaultBackground(card.id))} alt="" />
-  );
+  const src = photoSrc(defaultBackground(card.id));
+  // biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다
+  const backdrop = <img className="rcv__img" src={src} alt="" />;
+  // 첫 화면 가장 큰 그림(LCP)이라 먼저 받는다. 같은 주소라 한 번만 받는다
+  // biome-ignore lint/performance/noImgElement: 위와 같은 이유
+  const photo = <img className="rcv__img" src={src} alt="" fetchPriority="high" />;
   return (
     <section className="rcv">
       {/* PC(P-B): 같은 바탕을 흐리게 깔고 가운데에 한 장을 띄운다. 모바일에서는 그리지 않는다 */}
@@ -62,7 +64,7 @@ export default async function HoondokCardPage({ params }: Props) {
       </div>
       <div className="rcv__card">
         <div className={`rcv__photo rcv__photo--${quoteSize(card.text)}`}>
-          {backdrop}
+          {photo}
           <span className="rcv__shade" aria-hidden="true" />
           <div className="rcv__bar">
             <Link className="rcv__brand" href="/">

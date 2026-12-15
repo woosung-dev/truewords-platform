@@ -155,7 +155,7 @@ export type SectionGroup = { section: SectionItem | null; items: RecordEntry[] }
 
 /** 한 권을 원문 순서(단락, 글자 위치)로 놓고 장 머리 아래에 묶는다. 목차가 없거나 장 밖 단락은 머리 없는 묶음이다. */
 export function sectionGroups(items: readonly RecordEntry[], sections: readonly SectionItem[]): SectionGroup[] {
-  const ordered = [...items].sort((a, b) => a.chunk_index - b.chunk_index || a.offset - b.offset);
+  const ordered = items.toSorted((a, b) => a.chunk_index - b.chunk_index || a.offset - b.offset);
   const groups: SectionGroup[] = [];
   for (const mark of ordered) {
     const section = sectionOf(sections, mark.chunk_index);

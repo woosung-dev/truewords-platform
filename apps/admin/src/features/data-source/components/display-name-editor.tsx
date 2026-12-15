@@ -69,7 +69,8 @@ export function DisplayNameEditor({ volumeKey, initialValue, placeholder }: Disp
         onChange={(e) => setValue(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key === "Enter") {
+          // 한글 조합 중 Enter 는 글자 확정용이라 저장하지 않는다
+          if (e.key === "Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
             e.preventDefault();
             commit();
           }
