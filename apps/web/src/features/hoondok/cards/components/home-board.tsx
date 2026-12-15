@@ -273,6 +273,7 @@ export function HomeBookmarkBoard({
   }
 
   // 화면을 떠나면 남은 타이머·모션을 걷는다
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 언마운트 때 한 번만 정리한다. stopMotion 은 ref 만 만지는 함수라 넣으면 렌더마다 모션이 취소된다
   useEffect(() => () => stopMotion(), []);
 
   function pull() {
@@ -305,6 +306,7 @@ export function HomeBookmarkBoard({
   }
 
   // 2) 카드로 바뀐 직후(그리기 전) 새 자리를 재고 모션을 건다
+  // biome-ignore lint/correctness/useExhaustiveDependencies: phase 가 lift 로 바뀔 때만 모션을 건다. stopMotion 은 ref 만 만지므로 넣으면 렌더마다 모션이 다시 걸린다
   useLayoutEffect(() => {
     if (phase !== "lift") return;
     const m = motion.current;
@@ -453,11 +455,11 @@ export function HomeBookmarkBoard({
               </div>
               <div className="home-board__pages" />
               <div className="bkp__cover">
-                <svg className="bkp__frame" viewBox="0 0 300 96" preserveAspectRatio="none">
+                <svg aria-hidden="true" className="bkp__frame" viewBox="0 0 300 96" preserveAspectRatio="none">
                   <rect x="8" y="8" width="284" height="80" rx="3" />
                   <rect x="12.5" y="12.5" width="275" height="71" rx="2" />
                 </svg>
-                <svg className="bkp__emblem" viewBox="0 0 60 68">
+                <svg aria-hidden="true" className="bkp__emblem" viewBox="0 0 60 68">
                   <path d="M16 42a14 14 0 0 1 28 0Z" />
                   <path d="M30 20v5M17 26l3.4 3.6M43 26l-3.4 3.6M11 38h4.5M44.5 38H49M13 46h34" />
                 </svg>
@@ -489,6 +491,7 @@ export function HomeBookmarkBoard({
           <>
             {!theme && <p className="home-board__title">오늘 꺼낸 한 장</p>}
             <div className="home-board__pk">
+              {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
               <div className="pc-frame" ref={frameRef} tabIndex={-1} role="group" aria-label="꺼낸 오늘의 책갈피">
                 <PhotoCard
                   card={card}

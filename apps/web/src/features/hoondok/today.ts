@@ -4,7 +4,6 @@ import type { DailyReadingPublic, TodayReadingResponse } from "@truewords/api-cl
 export type TodayReading = DailyReadingPublic;
 export type TodayStatus = TodayReadingResponse["status"];
 export type AuthorityGrade = DailyReadingPublic["authority_grade"];
-export type ReviewStatus = DailyReadingPublic["review_status"];
 
 /** 화면용 응답. `error` 는 API 를 못 읽었을 때만 있으며 status 는 "none" 으로 둔다. */
 export type TodayResponse = TodayReadingResponse & { error?: string };

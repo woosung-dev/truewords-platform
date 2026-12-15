@@ -18,6 +18,8 @@ import { getCategoryColors } from "@/features/data-source/category-colors";
 import DeleteConfirmDialog, { type DeleteTarget } from "@/features/data-source/components/delete-confirm-dialog";
 import VolumeTransferSheet from "@/features/data-source/components/volume-transfer-sheet";
 import {
+  categoriesQuery as categoriesQueryOptions,
+  ingestStatusQuery,
   invalidateVolumeQueries,
   useAllVolumes,
   useCategoryStats,
@@ -131,7 +133,7 @@ export default function CategoryTab() {
         `${targets.length}개 파일 영구 삭제 완료 (총 ${totalChunks.toLocaleString()}개 청크${skippedSuffix})`,
       );
       invalidateVolumeQueries(queryClient);
-      queryClient.invalidateQueries({ queryKey: ["ingest-status"] });
+      queryClient.invalidateQueries({ queryKey: ingestStatusQuery.queryKey });
       setDeleteDialog({ open: false, targets: [], busy: false });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "삭제 실패: 다시 시도해주세요");
@@ -156,7 +158,9 @@ export default function CategoryTab() {
   // source key → stats 매핑 (O(1) 조회용)
   const statsMap = useMemo(() => {
     const map = new Map<string, CategoryDocumentStats>();
-    categoryStats?.forEach((s) => map.set(s.source, s));
+    categoryStats?.forEach((s) => {
+      map.set(s.source, s);
+    });
     return map;
   }, [categoryStats]);
 
@@ -185,7 +189,7 @@ export default function CategoryTab() {
       }),
     onSuccess: () => {
       toast.success("카테고리가 생성되었습니다");
-      queryClient.invalidateQueries({ queryKey: ["data-source-categories"] });
+      queryClient.invalidateQueries({ queryKey: categoriesQueryOptions.queryKey });
       closeSheet();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -195,7 +199,7 @@ export default function CategoryTab() {
     mutationFn: ({ id, data }: { id: string; data: Partial<FormState> }) => dataSourceCategoryAPI.update(id, data),
     onSuccess: () => {
       toast.success("카테고리가 수정되었습니다");
-      queryClient.invalidateQueries({ queryKey: ["data-source-categories"] });
+      queryClient.invalidateQueries({ queryKey: categoriesQueryOptions.queryKey });
       closeSheet();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -205,7 +209,7 @@ export default function CategoryTab() {
     mutationFn: (id: string) => dataSourceCategoryAPI.delete(id),
     onSuccess: () => {
       toast.success("카테고리가 비활성화되었습니다");
-      queryClient.invalidateQueries({ queryKey: ["data-source-categories"] });
+      queryClient.invalidateQueries({ queryKey: categoriesQueryOptions.queryKey });
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -314,6 +318,7 @@ export default function CategoryTab() {
         <div className="flex items-center gap-2">
           {inactiveCount > 0 && (
             <button
+              type="button"
               onClick={() => setShowInactive((v) => !v)}
               className="text-xs text-muted-foreground hover:text-foreground transition-colors"
             >

@@ -6,6 +6,7 @@ raw httpx (HTTP/1.1) 클라이언트 사용 — qdrant-client SDK HTTP/2 hang �
 
 import asyncio
 import unicodedata
+from collections.abc import AsyncIterator
 from typing import Any
 
 from app.modules.datasource.chunk_merge import merge_with_dedup
@@ -38,6 +39,25 @@ class DataSourceQdrantService:
         self.client = client
         self.collection_name = collection_name
 
+    async def _scroll_all(
+        self, scroll_filter: dict | None, *, with_payload: list[str]
+    ) -> AsyncIterator[Any]:
+        """필터에 맞는 point 를 1000개씩 끝까지 scroll 하며 하나씩 돌려준다."""
+        offset = None
+        while True:
+            points, offset = await self.client.scroll(
+                self.collection_name,
+                scroll_filter=scroll_filter,
+                with_payload=with_payload,
+                with_vectors=False,
+                limit=1000,
+                offset=offset,
+            )
+            for p in points:
+                yield p
+            if offset is None:
+                break
+
     async def get_volume_snapshot(self, volume: str) -> tuple[list[str], int]:
         """특정 volume의 (sources, chunk_count) 조회.
 
@@ -53,27 +73,18 @@ class DataSourceQdrantService:
         sources: set[str] = set()
         chunk_count = 0
         for candidate in candidates:
-            offset = None
-            while True:
-                points, offset = await self.client.scroll(
-                    self.collection_name,
-                    scroll_filter=build_filter(must=[field_match("volume", candidate)]),
-                    with_payload=["source"],
-                    with_vectors=False,
-                    limit=1000,
-                    offset=offset,
-                )
-                for p in points:
-                    chunk_count += 1
-                    payload = p.payload or {}
-                    raw = payload.get("source", [])
-                    if isinstance(raw, str):
-                        if raw:
-                            sources.add(raw)
-                    else:
-                        sources.update(raw)
-                if offset is None:
-                    break
+            async for p in self._scroll_all(
+                build_filter(must=[field_match("volume", candidate)]),
+                with_payload=["source"],
+            ):
+                chunk_count += 1
+                payload = p.payload or {}
+                raw = payload.get("source", [])
+                if isinstance(raw, str):
+                    if raw:
+                        sources.add(raw)
+                else:
+                    sources.update(raw)
 
         return sorted(sources), chunk_count
 
@@ -131,22 +142,22 @@ class DataSourceQdrantService:
           3) 각 source 별 volume facet (source 필터) → volume-source 역매핑
           (source 수가 적어 N=1~10 정도, 전체 ~1초 이내)
         """
-        # 1) 각 volume의 total chunk_count
-        volume_facet = await self.client.facet(
-            self.collection_name,
-            key="volume",
-            limit=_FACET_LIMIT,
+        # 1) 각 volume의 total chunk_count, 2) 어떤 source 값들이 존재하는지 — 서로 독립이라 함께 기다린다
+        volume_facet, source_facet = await asyncio.gather(
+            self.client.facet(
+                self.collection_name,
+                key="volume",
+                limit=_FACET_LIMIT,
+            ),
+            self.client.facet(
+                self.collection_name,
+                key="source",
+                limit=_FACET_LIMIT,
+            ),
         )
         volume_chunks: dict[str, int] = {
             str(h.value): int(h.count) for h in volume_facet if h.value
         }
-
-        # 2) 어떤 source 값들이 존재하는지
-        source_facet = await self.client.facet(
-            self.collection_name,
-            key="source",
-            limit=_FACET_LIMIT,
-        )
         sources = [str(h.value) for h in source_facet if h.value]
 
         # 3) source 별 volume 목록을 병렬 조회 → volume → sources 역매핑
@@ -186,26 +197,17 @@ class DataSourceQdrantService:
 
         # 해당 volume의 모든 청크 조회 → 같은 source 조합끼리 그룹핑
         groups: dict[frozenset[str], list] = {}
-        offset = None
-        while True:
-            points, offset = await self.client.scroll(
-                self.collection_name,
-                scroll_filter=build_filter(must=[field_match_any("volume", volume_forms)]),
-                with_payload=["source"],
-                with_vectors=False,
-                limit=1000,
-                offset=offset,
-            )
-            for p in points:
-                payload = p.payload or {}
-                sources = payload.get("source", [])
-                if isinstance(sources, str):
-                    sources = [sources]
-                if source not in sources:
-                    key = frozenset(sources)
-                    groups.setdefault(key, []).append(p.id)
-            if offset is None:
-                break
+        async for p in self._scroll_all(
+            build_filter(must=[field_match_any("volume", volume_forms)]),
+            with_payload=["source"],
+        ):
+            payload = p.payload or {}
+            sources = payload.get("source", [])
+            if isinstance(sources, str):
+                sources = [sources]
+            if source not in sources:
+                key = frozenset(sources)
+                groups.setdefault(key, []).append(p.id)
 
         # 그룹별로 한 번에 set_payload
         updated = 0
@@ -251,34 +253,23 @@ class DataSourceQdrantService:
         groups: dict[tuple[str, frozenset[str]], list] = {}
         volumes_seen_nfc: set[str] = set()
 
-        offset = None
-        while True:
-            points, offset = await self.client.scroll(
-                self.collection_name,
-                scroll_filter=build_filter(
-                    must=[field_match_any("volume", list(search_terms))]
-                ),
-                with_payload=["source", "volume"],
-                with_vectors=False,
-                limit=1000,
-                offset=offset,
-            )
-            for p in points:
-                payload = p.payload or {}
-                vol_raw = payload.get("volume", "")
-                vol_nfc = unicodedata.normalize("NFC", vol_raw)
-                if vol_nfc not in input_nfc_set:
-                    continue
-                volumes_seen_nfc.add(vol_nfc)
-                sources = payload.get("source", [])
-                if isinstance(sources, str):
-                    sources = [sources]
-                if source in sources:
-                    continue  # 이미 태그 존재
-                key = (vol_nfc, frozenset(sources))
-                groups.setdefault(key, []).append(p.id)
-            if offset is None:
-                break
+        async for p in self._scroll_all(
+            build_filter(must=[field_match_any("volume", list(search_terms))]),
+            with_payload=["source", "volume"],
+        ):
+            payload = p.payload or {}
+            vol_raw = payload.get("volume", "")
+            vol_nfc = unicodedata.normalize("NFC", vol_raw)
+            if vol_nfc not in input_nfc_set:
+                continue
+            volumes_seen_nfc.add(vol_nfc)
+            sources = payload.get("source", [])
+            if isinstance(sources, str):
+                sources = [sources]
+            if source in sources:
+                continue  # 이미 태그 존재
+            key = (vol_nfc, frozenset(sources))
+            groups.setdefault(key, []).append(p.id)
 
         updated_chunks = 0
         updated_nfc: set[str] = set()
@@ -333,34 +324,23 @@ class DataSourceQdrantService:
         volumes_seen_nfc: set[str] = set()
         updated_nfc: set[str] = set()
 
-        offset = None
-        while True:
-            points, offset = await self.client.scroll(
-                self.collection_name,
-                scroll_filter=build_filter(
-                    must=[field_match_any("volume", list(search_terms))]
-                ),
-                with_payload=["source", "volume"],
-                with_vectors=False,
-                limit=1000,
-                offset=offset,
-            )
-            for p in points:
-                payload = p.payload or {}
-                vol_raw = payload.get("volume", "")
-                vol_nfc = unicodedata.normalize("NFC", vol_raw)
-                if vol_nfc not in input_nfc_set:
-                    continue
-                volumes_seen_nfc.add(vol_nfc)
-                sources = payload.get("source", [])
-                if isinstance(sources, str):
-                    sources = [sources]
-                if source not in sources:
-                    continue  # 태그 없으면 skip
-                groups.setdefault(frozenset(sources), []).append(p.id)
-                updated_nfc.add(vol_nfc)
-            if offset is None:
-                break
+        async for p in self._scroll_all(
+            build_filter(must=[field_match_any("volume", list(search_terms))]),
+            with_payload=["source", "volume"],
+        ):
+            payload = p.payload or {}
+            vol_raw = payload.get("volume", "")
+            vol_nfc = unicodedata.normalize("NFC", vol_raw)
+            if vol_nfc not in input_nfc_set:
+                continue
+            volumes_seen_nfc.add(vol_nfc)
+            sources = payload.get("source", [])
+            if isinstance(sources, str):
+                sources = [sources]
+            if source not in sources:
+                continue  # 태그 없으면 skip
+            groups.setdefault(frozenset(sources), []).append(p.id)
+            updated_nfc.add(vol_nfc)
 
         updated_chunks = 0
         for existing_sources, point_ids in groups.items():
@@ -413,27 +393,16 @@ class DataSourceQdrantService:
 
         # 1) 삭제 전 청크 카운트 + volume별 매칭 ID 수집 (skipped 판별용)
         volume_chunk_count: dict[str, int] = {}
-        offset = None
-        while True:
-            points, offset = await self.client.scroll(
-                self.collection_name,
-                scroll_filter=build_filter(
-                    must=[field_match_any("volume", list(search_terms))]
-                ),
-                with_payload=["volume"],
-                with_vectors=False,
-                limit=1000,
-                offset=offset,
-            )
-            for p in points:
-                payload = p.payload or {}
-                vol_raw = str(payload.get("volume", ""))
-                vol_nfc = unicodedata.normalize("NFC", vol_raw)
-                if vol_nfc not in input_nfc_set:
-                    continue
-                volume_chunk_count[vol_nfc] = volume_chunk_count.get(vol_nfc, 0) + 1
-            if offset is None:
-                break
+        async for p in self._scroll_all(
+            build_filter(must=[field_match_any("volume", list(search_terms))]),
+            with_payload=["volume"],
+        ):
+            payload = p.payload or {}
+            vol_raw = str(payload.get("volume", ""))
+            vol_nfc = unicodedata.normalize("NFC", vol_raw)
+            if vol_nfc not in input_nfc_set:
+                continue
+            volume_chunk_count[vol_nfc] = volume_chunk_count.get(vol_nfc, 0) + 1
 
         # 2) 매칭된 volume이 있는 입력만 실제 삭제 (NFC/NFD 모두 search_terms로 한 번에 처리)
         deleted_nfc = set(volume_chunk_count.keys())
@@ -486,31 +455,20 @@ class DataSourceQdrantService:
         )
 
         groups: dict[frozenset[str], list] = {}
-        offset = None
-        while True:
-            points, offset = await self.client.scroll(
-                self.collection_name,
-                scroll_filter=build_filter(
-                    must=[field_match_any("volume", search_terms)]
-                ),
-                with_payload=["source", "volume"],
-                with_vectors=False,
-                limit=1000,
-                offset=offset,
-            )
-            for p in points:
-                payload = p.payload or {}
-                vol_raw = payload.get("volume", "")
-                # Qdrant 필터가 NFC/NFD 둘 다 매칭했으므로 NFC 기준으로 한 번 더 확인.
-                if unicodedata.normalize("NFC", vol_raw) != input_nfc:
-                    continue
-                sources = payload.get("source", [])
-                if isinstance(sources, str):
-                    sources = [sources]
-                if source in sources:
-                    groups.setdefault(frozenset(sources), []).append(p.id)
-            if offset is None:
-                break
+        async for p in self._scroll_all(
+            build_filter(must=[field_match_any("volume", search_terms)]),
+            with_payload=["source", "volume"],
+        ):
+            payload = p.payload or {}
+            vol_raw = payload.get("volume", "")
+            # Qdrant 필터가 NFC/NFD 둘 다 매칭했으므로 NFC 기준으로 한 번 더 확인.
+            if unicodedata.normalize("NFC", vol_raw) != input_nfc:
+                continue
+            sources = payload.get("source", [])
+            if isinstance(sources, str):
+                sources = [sources]
+            if source in sources:
+                groups.setdefault(frozenset(sources), []).append(p.id)
 
         # 그룹별로 한 번에 set_payload
         updated = 0

@@ -52,6 +52,7 @@ export function InlineConfirm({
         {openIcon}
         {openLabel}
       </button>
+      {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
       <div className="tg-confirm" id={boxId} role="group" aria-label={label} hidden={!isOpen}>
         <p>{message}</p>
         <div className="tg-confirm__cta">

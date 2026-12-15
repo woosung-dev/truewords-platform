@@ -79,6 +79,7 @@ test("제목은 모두 '[ops-alert] VM 점검' 으로 시작하고 cache-cleanup
   }
 });
 
+// biome-ignore lint/suspicious/noTemplateCurlyInString: GitHub Actions 표현식 ${{ }} 을 글자 그대로 가리키는 테스트 이름이다
 test("ops-alert.yml 의 이슈 검색·닫기 접두사가 판정 스크립트와 같고, run: 에 ${{ }} 를 쓰지 않는다", () => {
   const workflow = readFileSync(new URL("../../.github/workflows/ops-alert.yml", import.meta.url), "utf8");
   assert.equal(workflow.split(`startswith("${TITLE_PREFIX}")`).length - 1, 2);

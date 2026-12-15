@@ -61,14 +61,16 @@ export interface ApiClientOptions {
   onUnauthorized?: () => void;
 }
 
-// request와 SDK client(sdk-client.ts)가 같은 transport를 쓰도록 공유한다.
+// request와 생성 SDK client가 같은 transport를 쓸 수 있도록 공유한다.
 export function createTransport(options: ApiClientOptions = {}) {
   const baseUrl = (options.baseUrl ?? "/api/backend").replace(/\/$/, "");
   // 사용자 상태/토큰은 모듈 전역에 저장하지 않는다. SSR은 요청별 인스턴스를 만든다.
   const transport: typeof globalThis.fetch = async (input, init) => {
     const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
     const headers = new Headers(input instanceof Request ? input.headers : undefined);
-    new Headers(init?.headers).forEach((value, name) => headers.set(name, value));
+    new Headers(init?.headers).forEach((value, name) => {
+      headers.set(name, value);
+    });
     if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
       headers.set("X-Requested-With", "XMLHttpRequest");
     }

@@ -295,6 +295,7 @@ function Flow({
     [content],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: screen 이 바뀔 때 맨 위로 스크롤하고 제목에 포커스를 옮기는 트리거
   useEffect(() => {
     if (!hasMoved.current) return;
     window.scrollTo(0, 0);
@@ -450,7 +451,7 @@ function Flow({
               <span className="sky__layer sky__layer--dawn" />
               <span className="sky__layer sky__layer--day" />
               <span className="sky__layer sky__layer--dusk" />
-              <svg className="md-topsky__hill" viewBox="0 0 1280 20" preserveAspectRatio="none">
+              <svg aria-hidden="true" className="md-topsky__hill" viewBox="0 0 1280 20" preserveAspectRatio="none">
                 <path className="sky__near" d="M0 14 C 260 2 520 6 760 13 S 1120 18 1280 8 L1280 20 L0 20Z" />
               </svg>
             </div>
@@ -886,7 +887,9 @@ function Options({
   return (
     <div className="md-opts" role="radiogroup" aria-labelledby={labelledBy} aria-label={label}>
       {options.map((option, index) => (
+        // biome-ignore lint/a11y/useSemanticElements: 버튼 모양 선택지에 radio 역할만 준다. input[type=radio] 로 바꾸면 선택지 컴포넌트를 새로 짜야 한다
         <button
+          // biome-ignore lint/suspicious/noArrayIndexKey: 고정 선택지 목록이라 순서가 바뀌지 않는다
           key={`${index}-${option}`}
           ref={(node) => {
             refs.current[index] = node;

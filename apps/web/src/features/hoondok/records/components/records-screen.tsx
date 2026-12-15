@@ -94,6 +94,7 @@ function ColorChips({
 }) {
   const counts = colorCounts(applyFilter(items, filter, "color"));
   return (
+    // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
     <div className="chips rc-chips" role="group" aria-label="형광펜 색">
       <button
         className="chip-btn rc-chip"
@@ -138,6 +139,7 @@ function VolumeChips({
   }
   if (groups.length === 0) return null;
   return (
+    // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
     <div className="chips rc-chips" role="group" aria-label="권">
       <button
         className="chip-btn rc-chip"

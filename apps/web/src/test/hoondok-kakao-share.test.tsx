@@ -62,7 +62,9 @@ beforeEach(() => {
 
 afterEach(() => {
   window.localStorage.clear();
-  document.head.querySelectorAll("script[src*='kakao']").forEach((node) => node.remove());
+  document.head.querySelectorAll("script[src*='kakao']").forEach((node) => {
+    node.remove();
+  });
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.resetModules();

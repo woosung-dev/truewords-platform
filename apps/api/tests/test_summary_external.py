@@ -18,7 +18,8 @@ from app.modules.admin.models import AdminAuditLog
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
 from app.modules.hoondok.content_admin.summary_external_service import SummaryExternalService
-from app.modules.hoondok.content_admin.summary_external_text import check_summary, external_prompt
+from app.core.errors import InvalidError
+from app.modules.hoondok.content_admin.summary_external_text import check_summary, external_prompt, parse_items
 from app.modules.hoondok.content_admin.summary_repository import SummaryRepository
 from app.modules.hoondok.content_admin.summary_router import external_service, service
 from app.modules.hoondok.content_admin.summary_service import WORKS, SummaryService, toc_index, work_toc
@@ -222,6 +223,13 @@ def test_prompt_contains_rules_source_and_format():
 
 
 # --- HTTP: 프롬프트 → 검사 → 가져오기(덮어쓰기) → 삭제 ---
+
+
+def test_parse_items_error_line_counts_text_before_json():
+    # 붙여넣기 앞 설명 2줄을 버리고 읽어도 오류 줄 번호는 붙여넣기 전체 기준이어야 한다
+    raw = 'AI 답입니다.\n```json\n{\n  "slug": "a",\n  "title": "b",,\n}\n```'
+    with pytest.raises(InvalidError, match="5번째 줄"):
+        parse_items(raw)
 
 
 class FakeExternal(SummaryExternalService):

@@ -37,6 +37,7 @@ function Slider({ className, defaultValue, value, min = 0, max = 100, ...props }
             aria-label={props["aria-label"]}
             aria-labelledby={props["aria-labelledby"]}
             data-slot="slider-thumb"
+            // biome-ignore lint/suspicious/noArrayIndexKey: thumb 은 값 배열의 자리 그 자체라 index 가 정체성이다
             key={index}
             className="relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
           />

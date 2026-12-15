@@ -10,6 +10,7 @@ import { todayStatsKey } from "@/features/hoondok/stats-api";
 import { cn } from "@/lib/utils";
 import { AiDailySchedulePanel } from "./ai-daily-schedule-panel";
 import { type AiDailyScheduleDay, addDays, aiDailyAPI, serverErrorText } from "./api";
+import { listQuery } from "./queries";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const FILL_DAYS = 14;
@@ -78,7 +79,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
     onSettled: () => {
       setSuggestions(null);
       void queryClient.invalidateQueries({ queryKey: ["ai-daily", "schedule"] });
-      void queryClient.invalidateQueries({ queryKey: ["ai-daily", "list"] });
+      void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
       void queryClient.invalidateQueries({ queryKey: todayStatsKey });
     },
   });
@@ -156,6 +157,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
       {emptyDates.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-warning-border bg-warning-soft px-3 py-1 text-sm text-warning">
           <p className="font-medium">앞으로 7일 중 빈 날 {emptyDates.length}일</p>
+          {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
           <div role="group" aria-label="빈 날짜 선택" className="flex flex-wrap gap-1">
             {emptyDates.map((day) => (
               <Button
@@ -170,7 +172,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
                   pick(day);
                 }}
               >
-                {Number(day.slice(5, 7))}/{Number(day.slice(8))} ({WEEKDAYS[new Date(day + "T00:00:00Z").getUTCDay()]})
+                {Number(day.slice(5, 7))}/{Number(day.slice(8))} ({WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()]})
               </Button>
             ))}
           </div>

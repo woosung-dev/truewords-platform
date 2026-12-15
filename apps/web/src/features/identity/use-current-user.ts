@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import { identityAPI } from "./api";
 import type { HoondokUser } from "./types";
@@ -17,12 +17,15 @@ export async function fetchCurrentUser(): Promise<HoondokUser | null> {
   }
 }
 
+/** /me 쿼리 정의. 같은 키를 보는 곳(prefs-sync)이 옵션을 함께 쓴다. */
+export const currentUserQueryOptions = queryOptions({
+  queryKey: CURRENT_USER_KEY,
+  queryFn: fetchCurrentUser,
+  retry: false,
+  staleTime: 5 * 60_000,
+});
+
 export function useCurrentUser() {
-  const query = useQuery({
-    queryKey: CURRENT_USER_KEY,
-    queryFn: fetchCurrentUser,
-    retry: false,
-    staleTime: 5 * 60_000,
-  });
+  const query = useQuery(currentUserQueryOptions);
   return { user: query.data ?? null, isLoading: query.isPending, isError: query.isError, refetch: query.refetch };
 }

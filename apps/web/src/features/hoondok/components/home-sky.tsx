@@ -63,7 +63,7 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
   return (
     <div className="sky" data-sky={slot}>
       <SkyBackdrop>
-        <svg className="sky__horizon" viewBox="0 0 1280 132" preserveAspectRatio="none">
+        <svg aria-hidden="true" className="sky__horizon" viewBox="0 0 1280 132" preserveAspectRatio="none">
           <path className="sky__far" d="M0 64 C 180 26 400 30 620 60 S 1040 92 1280 46 L 1280 132 L 0 132 Z" />
           <path className="sky__near" d="M0 104 C 260 80 520 84 760 104 S 1120 122 1280 98 L 1280 132 L 0 132 Z" />
         </svg>

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { createClient } from "./generated/client";
 import { getMeAdminAuthMeGet, loginAdminAuthLoginPost } from "./generated/sdk.gen";
-import { ApiError, createApiClient } from "./index";
-import { createSdkClient } from "./sdk-client";
+import { ApiError, createApiClient, createTransport } from "./index";
 
 function setup(response: Response) {
   const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response);
@@ -10,7 +10,8 @@ function setup(response: Response) {
 
 function setupSdk(response: Response) {
   const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(response);
-  return { fetch, sdk: createSdkClient({ baseUrl: "https://api.test", fetch }) };
+  const { baseUrl, transport } = createTransport({ baseUrl: "https://api.test", fetch });
+  return { fetch, sdk: createClient({ baseUrl, credentials: "include", fetch: transport, throwOnError: true }) };
 }
 
 describe("공유 REST transport", () => {

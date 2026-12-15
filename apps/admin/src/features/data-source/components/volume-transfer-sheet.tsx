@@ -9,15 +9,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
+import { dataSourceCategoryAPI } from "@/features/data-source/api";
 import { getCategoryColors } from "@/features/data-source/category-colors";
 import VolumeTransfer from "@/features/data-source/components/volume-transfer";
-import {
-  invalidateVolumeQueries,
-  useActiveCategories,
-  useAddVolumeTagsBulk,
-  useAllVolumes,
-  useRemoveVolumeTagsBulk,
-} from "@/features/data-source/hooks";
+import { invalidateVolumeQueries, useActiveCategories, useAllVolumes } from "@/features/data-source/hooks";
 
 interface VolumeTransferSheetProps {
   open: boolean;
@@ -37,8 +32,6 @@ export default function VolumeTransferSheet({
   const queryClient = useQueryClient();
   const { data: allVolumes = [], refetch } = useAllVolumes();
   const { data: activeCategories = [] } = useActiveCategories();
-  const bulkAddMutation = useAddVolumeTagsBulk();
-  const bulkRemoveMutation = useRemoveVolumeTagsBulk();
 
   const [includedVolumes, setIncludedVolumes] = useState<Set<string>>(new Set());
   const [initialIncluded, setInitialIncluded] = useState<Set<string>>(new Set());
@@ -72,9 +65,13 @@ export default function VolumeTransferSheet({
     setIncludedVolumes((prev) => {
       const next = new Set(prev);
       if (direction === "add") {
-        volumes.forEach((v) => next.add(v));
+        volumes.forEach((v) => {
+          next.add(v);
+        });
       } else {
-        volumes.forEach((v) => next.delete(v));
+        volumes.forEach((v) => {
+          next.delete(v);
+        });
       }
       return next;
     });
@@ -98,20 +95,24 @@ export default function VolumeTransferSheet({
 
     try {
       if (diff.added.length > 0) {
-        const res = await bulkAddMutation.mutateAsync({
+        const res = await dataSourceCategoryAPI.addVolumeTagsBulk({
           volumes: diff.added,
           source: effectiveKey,
         });
         totalChunks += res.total_chunks_modified ?? 0;
-        (res.skipped_volumes ?? []).forEach((s) => skippedMessages.push(`${s.volume}: ${s.reason}`));
+        (res.skipped_volumes ?? []).forEach((s) => {
+          skippedMessages.push(`${s.volume}: ${s.reason}`);
+        });
       }
       if (diff.removed.length > 0) {
-        const res = await bulkRemoveMutation.mutateAsync({
+        const res = await dataSourceCategoryAPI.removeVolumeTagsBulk({
           volumes: diff.removed,
           source: effectiveKey,
         });
         totalChunks += res.total_chunks_modified ?? 0;
-        (res.skipped_volumes ?? []).forEach((s) => skippedMessages.push(`${s.volume}: ${s.reason}`));
+        (res.skipped_volumes ?? []).forEach((s) => {
+          skippedMessages.push(`${s.volume}: ${s.reason}`);
+        });
       }
     } catch (e) {
       errors.push(e instanceof Error ? e.message : "요청 실패");
@@ -170,7 +171,7 @@ export default function VolumeTransferSheet({
         {/* 미분류 모드: 카테고리 선택 */}
         {!categoryKey && (
           <div className="px-6 pt-4 shrink-0">
-            <label className="text-sm font-medium text-muted-foreground mb-1.5 block">분류할 카테고리 선택</label>
+            <p className="text-sm font-medium text-muted-foreground mb-1.5 block">분류할 카테고리 선택</p>
             <NativeSelect
               aria-label="분류할 카테고리"
               value={selectedCategoryForUncategorized}

@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import HTTPException
 from app.modules.qdrant import QdrantPoint
+from app.modules.hoondok.models import ContentRight
 from app.modules.hoondok.content_admin.source_service import SourceService
 from app.modules.hoondok.content_admin.source_schemas import SourceRangeInput, SourceRangeUpdate, SourceRangeSplit, SourceRangeMerge
 from app.modules.hoondok.content_admin.summary_service import SummaryService
@@ -13,7 +14,7 @@ from app.modules.hoondok.content_admin.summary_service import SummaryService
 
 class Repo:
     def __init__(self):
-        self.book = SimpleNamespace(id=uuid.uuid4(), volume='등록 원문', work_title='원리강론', status='allowed', scope_full_text=True)
+        self.book = ContentRight(id=uuid.uuid4(), volume='등록 원문', work_title='원리강론', status='allowed', scope_full_text=True)
         self.snapshots, self.saved_ranges = {}, {}
     async def books(self): return [self.book] if self.book.status == 'allowed' else []
     async def right(self, id): return self.book if id == self.book.id else None

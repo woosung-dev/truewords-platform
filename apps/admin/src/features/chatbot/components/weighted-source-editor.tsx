@@ -41,7 +41,12 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
       {sources.length === 0 ? (
         <p className="text-sm text-muted-foreground py-4 text-center">소스를 추가하세요</p>
       ) : (
-        <div role="region" aria-label="소스별 검색 비중" tabIndex={0} className="overflow-x-auto">
+        <section
+          aria-label="소스별 검색 비중"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: 넓은 표를 키보드로 가로·세로 스크롤하려면 포커스가 필요하다
+          tabIndex={0}
+          className="overflow-x-auto"
+        >
           <div className="min-w-[32rem] space-y-3">
             <div className="grid grid-cols-[1fr_80px_100px_40px_60px] gap-2 px-1 text-xs font-medium text-muted-foreground">
               <span>소스</span>
@@ -55,6 +60,7 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
               const pct = totalWeight > 0 ? (((s.weight ?? 1) / totalWeight) * 100).toFixed(1) : "0.0";
               const catName = categories.find((c) => c.key === s.source)?.name ?? s.source;
               return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 편집 목록이지만 입력이 모두 제어라 값은 섞이지 않는다. 삭제·이동 때 포커스를 지키는 안정 id 는 상태 모양을 바꾸는 별도 작업
                 <div key={`${s.source}-${i}`} className="grid grid-cols-[1fr_80px_100px_40px_60px] gap-2 items-center">
                   <NativeSelect
                     aria-label={`${i + 1}번째 검색 소스`}
@@ -86,7 +92,7 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
                     value={s.weight}
                     onChange={(e) => {
                       const val = parseFloat(e.target.value);
-                      if (!isNaN(val) && val >= 0.1) updateSource(i, { weight: val });
+                      if (!Number.isNaN(val) && val >= 0.1) updateSource(i, { weight: val });
                     }}
                     className="h-8 text-sm text-center"
                   />
@@ -100,7 +106,7 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
                     value={s.score_threshold}
                     onChange={(e) => {
                       const val = parseFloat(e.target.value);
-                      if (!isNaN(val)) {
+                      if (!Number.isNaN(val)) {
                         updateSource(i, {
                           score_threshold: Math.round(Math.max(0, Math.min(1, val)) * 100) / 100,
                         });
@@ -130,7 +136,7 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
               <span className="tabular-nums font-medium">{totalWeight > 0 ? "100.0%" : "0%"}</span>
             </div>
           </div>
-        </div>
+        </section>
       )}
 
       <Button variant="outline" size="sm" onClick={addSource} disabled={!hasAvailable} className="w-full">

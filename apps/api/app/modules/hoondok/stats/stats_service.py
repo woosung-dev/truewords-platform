@@ -55,7 +55,7 @@ class HoondokStatsService:
 
         scheduled = await self.repo.ai_daily_between(today, last)
         right = await self.repo.right_for(VOLUME)
-        has_right = bool(right and right.status == "allowed" and right.scope_full_text)
+        has_right = bool(right and right.allows_full_text)
         cards = await self.repo.active_cards()
 
         week: list[StatsWeekDay] = []

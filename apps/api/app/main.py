@@ -12,6 +12,7 @@ from pydantic.json_schema import models_json_schema
 import asyncio
 
 from app.modules.admin.ingest_worker import shutdown_worker as shutdown_ingest_worker
+from app.modules.qdrant.factory import get_raw_client
 from app.core.common.database import engine, init_db
 from app.core.common.event_loop import set_main_loop as set_ingest_main_loop  # audit 2차 B-3 — data_router re-export chain 정리
 from app.core.config import settings
@@ -117,6 +118,10 @@ async def lifespan(app: FastAPI):
         logger.info("AsyncEngine connection pool 정리 완료")
     except Exception:
         logger.exception("engine.dispose 실패")
+    try:
+        await get_raw_client().aclose()
+    except Exception:
+        logger.exception("Qdrant raw client 정리 실패")
 
 
 # Sentry 는 앱을 만들기 전에 켠다(FastAPI·Starlette 통합이 앱 생성 시점에 붙는다). DSN 이 없으면 아무것도 하지 않는다.

@@ -65,7 +65,12 @@ function loadWorker(source = SW_SOURCE, { fetchFails = false, windows = [] as Fa
   vm.runInNewContext(source, { self, caches, fetch: fetchMock, Response, URL, console });
   const dispatch = async (type: string, event: Record<string, unknown>) => {
     let pending: Promise<unknown> | undefined;
-    listeners.get(type)?.({ ...event, waitUntil: (p: Promise<unknown>) => void (pending = p) });
+    listeners.get(type)?.({
+      ...event,
+      waitUntil: (p: Promise<unknown>) => {
+        pending = p;
+      },
+    });
     await pending;
   };
   return { store, self, fetchMock, dispatch, listeners };
@@ -73,7 +78,12 @@ function loadWorker(source = SW_SOURCE, { fetchFails = false, windows = [] as Fa
 
 function fetchEvent(worker: ReturnType<typeof loadWorker>, request: FakeRequest) {
   let responded: Promise<Response> | undefined;
-  worker.listeners.get("fetch")?.({ request, respondWith: (p: Promise<Response>) => void (responded = p) });
+  worker.listeners.get("fetch")?.({
+    request,
+    respondWith: (p: Promise<Response>) => {
+      responded = p;
+    },
+  });
   return responded;
 }
 

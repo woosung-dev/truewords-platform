@@ -9,7 +9,9 @@ describe("개인정보 처리방침", () => {
     render(<HoondokPrivacyPage />);
     const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent ?? "");
     expect(titles).toHaveLength(13);
-    titles.forEach((t, i) => expect(t.startsWith(`제${i + 1}조 `)).toBe(true));
+    titles.forEach((t, i) => {
+      expect(t.startsWith(`제${i + 1}조 `)).toBe(true);
+    });
     expect(screen.queryByRole("navigation", { name: "목차" })).toBeNull();
     expect(screen.queryByText("한눈에 보기")).toBeNull();
   });

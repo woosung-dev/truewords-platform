@@ -4,13 +4,7 @@
 // 단락 선택·목차 열기는 뒤로가기로 돌아갈 만한 이동이 아니다. 배경막·Esc·포커스 가둠은 <dialog> 가 맡는다.
 // 모달이 열리면 바깥이 눌리지 않으므로 원문 뷰 알림(되돌리기 등)은 `toast` 로 받아 대화상자 안에 그린다.
 import { type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
-
-/** showModal 이 없는 환경(jsdom)에서는 open 속성만 세운다 — 문구·역할 검증은 그대로 돈다. */
-function openDialog(dialog: HTMLDialogElement): void {
-  if (dialog.open) return;
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
-}
+import { openDialog } from "@/components/hoondok/dialog-sheet";
 
 export function ReaderSheet({
   title,
@@ -56,6 +50,7 @@ export function ReaderSheet({
     if (event.target === dialogRef.current) onClose();
   }
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: 네이티브 dialog 의 바깥(backdrop) 클릭 닫기이고, Esc 닫기는 브라우저가 처리한다
     <dialog className="sheet" ref={dialogRef} aria-labelledby={titleId} onClose={onClose} onClick={handleBackdrop}>
       <div className="sheet__panel">
         <div className="sheet__grip" aria-hidden="true" />
@@ -65,6 +60,7 @@ export function ReaderSheet({
         {children}
         {actions ? (
           <div className="rd-sheet__acts">
+            {/* biome-ignore lint/a11y/noAutofocus: 시트가 열릴 때 처음 포커스를 닫기 버튼에 두라는 initialFocus 요청일 때만 켠다 */}
             <button className="btn btn-ghost" type="button" onClick={onClose} autoFocus={initialFocus === "close"}>
               닫기
             </button>
@@ -75,6 +71,7 @@ export function ReaderSheet({
             className="btn btn-ghost rd-sheet__close"
             type="button"
             onClick={onClose}
+            // biome-ignore lint/a11y/noAutofocus: 시트가 열릴 때 처음 포커스를 닫기 버튼에 두라는 initialFocus 요청일 때만 켠다
             autoFocus={initialFocus === "close"}
           >
             닫기

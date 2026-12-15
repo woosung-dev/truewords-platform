@@ -1,4 +1,5 @@
 import type { AskQuota, MyAskDetail, MyAskListResponse } from "@truewords/api-client-ts/types";
+import { isUuid } from "@/lib/uuid";
 import { hoondokRequest as request } from "../api-client";
 
 // 내 AI 질문 (DEC-PWA-025 2차) — 질문·답·이어 묻기는 계정에만 보관한다(비공개 = 내 계정에서만). 모두 훈독 로그인 필요.
@@ -31,5 +32,5 @@ export const asksAPI = {
 
 /** 질문 화면 상세 주소의 대화 id 가 서버 대화(session_id, UUID)인지. 아니면 아직 답을 받는 중인 임시 id 다. */
 export function isSessionId(id: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  return isUuid(id);
 }

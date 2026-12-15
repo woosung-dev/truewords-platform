@@ -225,14 +225,17 @@ class ChatService:
         if ctx.cache_hit and ctx.cache_response and ctx.session:
             shown_answer = _shown(ctx, ctx.cache_response.answer)
             assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
-            display_name_lookup = await self._build_display_name_lookup()
+            # 표시명 조회(DB)와 말씀 주제 매칭(LLM, DB 미사용)은 서로 독립이라 동시에 기다린다.
+            # 레드팀 시연 — 캐시 답변에도 주제 매칭 말씀 (매 응답 fresh, 캐시 미저장).
+            display_name_lookup, featured = await asyncio.gather(
+                self._build_display_name_lookup(),
+                pick_malssum_for_answer(ctx.cache_response.answer),
+            )
             cache_sources: list[Source] = []
             for s in ctx.cache_response.sources:
                 src = Source(**s)
                 src.display_name = display_name_lookup.get((src.source, src.volume))
                 cache_sources.append(src)
-            # 레드팀 시연 — 캐시 답변에도 주제 매칭 말씀 (매 응답 fresh, 캐시 미저장).
-            featured = await pick_malssum_for_answer(ctx.cache_response.answer)
             return ChatResponse(
                 answer=shown_answer,
                 sources=cache_sources,
@@ -325,13 +328,16 @@ class ChatService:
             shown_answer = _shown(ctx, safe_answer)
             assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
             yield sse_frame("chunk", {'text': shown_answer})
-            display_name_lookup = await self._build_display_name_lookup()
+            # 표시명 조회(DB)와 말씀 주제 매칭(LLM, DB 미사용)은 서로 독립이라 동시에 기다린다.
+            # 레드팀 시연 — 캐시 답변에도 주제 매칭 말씀 (매 응답 fresh).
+            display_name_lookup, featured = await asyncio.gather(
+                self._build_display_name_lookup(),
+                pick_malssum_for_answer(safe_answer),
+            )
             sources_data = []
             for s in ctx.cache_response.sources[:3]:
                 enriched = {**s, "display_name": display_name_lookup.get((s.get("source", ""), s.get("volume", "")))}
                 sources_data.append(enriched)
-            # 레드팀 시연 — 캐시 답변에도 주제 매칭 말씀 (매 응답 fresh).
-            featured = await pick_malssum_for_answer(safe_answer)
             # cache hit 경로는 closing/suggested_followups 가 cache 에 저장되지 않아 None.
             cache_sources_payload = {
                 "sources": sources_data,

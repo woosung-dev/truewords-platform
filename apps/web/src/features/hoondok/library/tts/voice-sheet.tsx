@@ -6,15 +6,10 @@
 // 배경막·포커스 가둠은 <dialog> 가 맡고, Esc·바깥 누르기로 닫으면 포커스는 칩으로 돌아간다(호출자가 opener 를 준다).
 import { Check, Volume2 } from "lucide-react";
 import { type KeyboardEvent, type MouseEvent, type RefObject, useEffect, useId, useRef } from "react";
+import { openDialog } from "@/components/hoondok/dialog-sheet";
 import type { ReadAloud } from "./use-read-aloud";
 import { SPEECH_RATES } from "./use-speech-reader";
 import { DEVICE_VOICE, type VoiceChoice } from "./voice-api";
-
-function openDialog(dialog: HTMLDialogElement): void {
-  if (dialog.open) return;
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
-}
 
 type Row = { id: VoiceChoice; label: string; description: string };
 const DEVICE_ROW: Row = { id: DEVICE_VOICE, label: "기기 음성", description: "이 기기에 들어 있는 목소리" };
@@ -105,6 +100,7 @@ export function VoiceSheet({
             const isChecked = reader.choice === row.id;
             const isSampling = reader.sampling === row.id;
             return (
+              // biome-ignore lint/a11y/useSemanticElements: 버튼 모양 선택지에 radio 역할만 준다. input[type=radio] 로 바꾸면 선택지 컴포넌트를 새로 짜야 한다
               <button
                 key={row.id}
                 type="button"
@@ -128,6 +124,7 @@ export function VoiceSheet({
         {reader.notice && <p className="vs__note">{reader.notice}</p>}
         <div className="vs__rate">
           <span id={`${titleId}-rate`}>읽기 속도</span>
+          {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
           <div className="vs__seg" role="group" aria-labelledby={`${titleId}-rate`}>
             {SPEECH_RATES.map((rate) => (
               <button

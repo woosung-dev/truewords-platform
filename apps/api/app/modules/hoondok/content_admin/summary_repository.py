@@ -43,6 +43,10 @@ class SummaryRepository:
     async def right(self, right_id):
         return await self.session.get(ContentRight, right_id)
 
+    async def rights_for_work(self, work_title: str) -> list[ContentRight]:
+        q = select(ContentRight).where(ContentRight.work_title == work_title)
+        return list((await self.session.execute(q)).scalars().all())
+
     async def sections(self, volume):
         q = select(VolumeSection).where(VolumeSection.volume == volume)
         return list(

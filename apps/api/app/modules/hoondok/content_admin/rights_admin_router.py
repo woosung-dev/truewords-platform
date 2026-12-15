@@ -12,7 +12,7 @@ from app.modules.admin.dependencies import (
     verify_csrf,
 )
 from app.modules.admin.service import AdminService
-from app.modules.hoondok.content_admin.ai_daily_service import MAX_IMAGE_BYTES
+from app.modules.hoondok.media import MAX_IMAGE_BYTES
 from app.modules.hoondok.dependencies import get_journey_service, get_library_service
 from app.modules.hoondok.reading.journey_schemas import ContentRightInput, ContentRightResponse
 from app.modules.hoondok.reading.journey_service import JourneyService

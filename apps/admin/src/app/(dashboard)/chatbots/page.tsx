@@ -72,6 +72,7 @@ export default function ChatbotsPage() {
         {isError && data === undefined ? null : isLoading ? (
           <div role="status" aria-label="챗봇 목록 불러오는 중">
             {Array.from({ length: 3 }).map((_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 개수만 정한 로딩 스켈레톤이라 순서가 바뀌지 않는다
               <div key={i} className={`px-5 py-4 ${i !== 0 ? "border-t" : ""}`}>
                 <Skeleton className="h-5 w-full" />
               </div>

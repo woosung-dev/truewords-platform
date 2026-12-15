@@ -18,13 +18,17 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { bookLabel } from "./book-label";
 import { rightsAPI } from "@/features/hoondok/rights-api";
+import { contentRightsKey } from "@/features/hoondok/rights-keys";
 import { summariesAPI, type SummaryInput, type SummaryAdminResponse } from "./api";
 import { SummaryEditor, summaryExtensions } from "./editor";
 import { Field, message, normalizeStatus, STATUS, STATUS_TONE, STRONG_BADGE, statusClass } from "./shared";
 import { SourcePicker } from "./source-picker";
+import { clearDraft, draftKey, readDraft, writeDraft } from "./draft";
 import "./summaries.css";
 
 type ImageKind = "concept" | "scene";
+// 작성본 쓰기를 모으는 시간(ms)
+const DRAFT_WRITE_DELAY_MS = 300;
 const KIND_LABEL: Record<ImageKind, string> = { concept: "개념 그림", scene: "장면 그림" };
 const EMPTY: SummaryInput = {
   content_right_id: "",
@@ -81,57 +85,6 @@ function payload(value: SummaryInput): SummaryInput {
     ...(value.image_plans ? { image_plans: value.image_plans } : {}),
   };
 }
-// 이 탭에서 작성한 임시 값만 복구한다. 손상된 저장 값은 무시한다.
-function isStoredDraft(value: unknown): value is SummaryInput {
-  if (!value || typeof value !== "object") return false;
-  const data = value as Record<string, unknown>;
-  const source = data.source as Record<string, unknown> | undefined;
-  const body = data.body as Record<string, unknown> | undefined;
-  return (
-    ["content_right_id", "slug", "group_title", "title", "lead"].every((key) => typeof data[key] === "string") &&
-    (data.position === undefined || (typeof data.position === "number" && Number.isFinite(data.position))) &&
-    [data.key_points, data.reflection_questions, data.uncertainty].every(
-      (list) => Array.isArray(list) && list.every((item) => typeof item === "string"),
-    ) &&
-    Array.isArray(data.evidence) &&
-    !!body &&
-    body.type === "doc" &&
-    Array.isArray(body.content) &&
-    !!source &&
-    ["edition", "locator", "text", "sha256"].every((key) => typeof source[key] === "string") &&
-    typeof source.verified === "boolean" &&
-    Array.isArray(source.chunk_ids) &&
-    source.chunk_ids.every((id) => typeof id === "string") &&
-    Array.isArray(data.images) &&
-    data.images.every(
-      (image) =>
-        image &&
-        typeof image === "object" &&
-        (image.kind === "concept" || image.kind === "scene") &&
-        typeof image.asset_id === "string" &&
-        typeof image.alt === "string" &&
-        typeof image.caption === "string",
-    )
-  );
-}
-function isStoredRecord(value: unknown): value is SummaryAdminResponse {
-  if (!isStoredDraft(value)) return false;
-  const data = value as unknown as Record<string, unknown>;
-  return (
-    typeof data.id === "string" &&
-    typeof data.version === "number" &&
-    typeof data.review_status === "string" &&
-    typeof data.published === "boolean" &&
-    Array.isArray(data.assets) &&
-    data.assets.every(
-      (asset: unknown) =>
-        !!asset &&
-        typeof asset === "object" &&
-        typeof (asset as Record<string, unknown>).id === "string" &&
-        typeof (asset as Record<string, unknown>).url === "string",
-    )
-  );
-}
 function ListField({
   label,
   items,
@@ -147,6 +100,7 @@ function ListField({
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium">{label}</legend>
       {items.map((item, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 편집 목록이지만 입력이 모두 제어라 값은 섞이지 않는다. 삭제·이동 때 포커스를 지키는 안정 id 는 상태 모양을 바꾸는 별도 작업
         <div className="flex gap-2" key={index}>
           <Input
             aria-label={`${label} ${index + 1}`}
@@ -192,7 +146,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const rights = useQuery({
-    queryKey: ["hoondok", "content-rights"],
+    queryKey: contentRightsKey,
     queryFn: rightsAPI.list,
   });
   const [values, setValues] = useState<SummaryInput>(() => (initial ? payload(initial) : structuredClone(EMPTY)));
@@ -234,8 +188,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [recovered, setRecovered] = useState(false);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
-  const recoveryKey =
-    initial && record ? `truewords:summary-draft:${record.id}:${record.version}` : "truewords:summary-draft:new:0";
+  const recoveryKey = initial && record ? draftKey(record.id, record.version) : draftKey();
   const dirty = JSON.stringify(values) !== saved;
   const selectedRight = rights.data?.find((right) => right.id === values.content_right_id);
   // 근거 번호 이름은 서버가 경전 목차로 정한다 — 천성경 "말씀", 평화경 "문단"
@@ -245,28 +198,20 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
   const initialRightId = initial?.content_right_id;
   const initialSlug = initial?.slug;
   useEffect(() => {
-    const key = `truewords:summary-draft:${initialId ?? "new"}:${initialVersion ?? 0}`;
     try {
-      const stored = window.sessionStorage.getItem(key);
-      let candidate: unknown = null;
-      try {
-        const parsed: unknown = stored ? JSON.parse(stored) : null;
-        const envelope = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
-        candidate = envelope?.values ?? parsed;
-        const recoveredRecord = envelope?.record;
-        if (!initialId && isStoredDraft(candidate) && isStoredRecord(recoveredRecord)) {
-          recordRef.current = recoveredRecord;
-          // 서버 렌더에는 없는 탭 저장소를 마운트 후 한 번 복구한다.
-          // biome-ignore lint/nursery/useReactCompiler: 위 주석의 이유(마운트 후 탭 저장소 복구)
-          setRecord(recoveredRecord);
-          setAssets(recoveredRecord.assets);
-          setSaved(JSON.stringify(payload(recoveredRecord)));
-        }
-      } catch {
-        window.sessionStorage.removeItem(key);
+      const draft = readDraft(draftKey(initialId, initialVersion));
+      if (!initialId && draft.values && draft.record) {
+        const recoveredRecord = draft.record;
+        recordRef.current = recoveredRecord;
+        // 서버 렌더에는 없는 탭 저장소를 마운트 후 한 번 복구한다.
+        // biome-ignore lint/nursery/useReactCompiler: 위 주석의 이유(마운트 후 탭 저장소 복구)
+        setRecord(recoveredRecord);
+        setAssets(recoveredRecord.assets);
+        setSaved(JSON.stringify(payload(recoveredRecord)));
       }
+      const candidate = draft.values;
       if (
-        isStoredDraft(candidate) &&
+        candidate &&
         (!initialId || (candidate.content_right_id === initialRightId && candidate.slug === initialSlug))
       ) {
         setValues(payload(candidate));
@@ -279,21 +224,43 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
     }
     setRecoveryReady(true);
   }, [initialId, initialVersion, initialRightId, initialSlug]);
+  // 키 입력마다 문서 전체를 직렬화해 쓰지 않도록 작성본 쓰기는 잠깐 모았다가 한 번에 한다.
+  // 아직 쓰지 않은 마지막 값은 화면을 떠나거나(pagehide) 폼이 사라질 때 바로 쓴다.
+  const pendingDraft = useRef<{ timer: ReturnType<typeof setTimeout>; write: () => void } | null>(null);
   useEffect(() => {
+    // 이전 값의 쓰기 예약은 버린다 — 저장 뒤 열린 편집 화면 등에서 낡은 작성본이 되살아나지 않게 한다.
+    pendingDraft.current = null;
     if (!recoveryReady || storageUnavailable || openingEdit) return;
-    try {
-      if (dirty)
-        window.sessionStorage.setItem(
-          recoveryKey,
-          JSON.stringify({ values: payload(values), record: record ? { ...record, assets } : undefined }),
-        );
-      else window.sessionStorage.removeItem(recoveryKey);
-    } catch {
-      // 외부 저장소의 실제 쓰기 실패를 표시하며 이후 쓰기 시도를 중단한다.
-      // biome-ignore lint/nursery/useReactCompiler: 위 주석의 이유(외부 저장소 쓰기 실패 표시)
-      setStorageUnavailable(true);
+    if (!dirty) {
+      try {
+        clearDraft(recoveryKey);
+      } catch {
+        // 외부 저장소의 실제 쓰기 실패를 표시하며 이후 쓰기 시도를 중단한다.
+        // biome-ignore lint/nursery/useReactCompiler: 위 주석의 이유(외부 저장소 쓰기 실패 표시)
+        setStorageUnavailable(true);
+      }
+      return;
     }
+    const write = () => {
+      pendingDraft.current = null;
+      try {
+        writeDraft(recoveryKey, payload(values), record ? { ...record, assets } : undefined);
+      } catch {
+        setStorageUnavailable(true);
+      }
+    };
+    const timer = setTimeout(write, DRAFT_WRITE_DELAY_MS);
+    pendingDraft.current = { timer, write };
+    return () => clearTimeout(timer);
   }, [values, record, assets, dirty, recoveryKey, recoveryReady, storageUnavailable, openingEdit]);
+  useEffect(() => {
+    const flush = () => pendingDraft.current?.write();
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
   useEffect(() => {
     if (!dirty) return;
     const unload = (event: BeforeUnloadEvent) => {
@@ -336,8 +303,11 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
         .map((key) => [key, current[key]]),
     );
     const merged: SummaryInput = { ...next, ...changes };
+    // 저장 전 값의 쓰기 예약이 저장 뒤에 작성본을 되살리지 않게 함께 버린다.
+    if (pendingDraft.current) clearTimeout(pendingDraft.current.timer);
+    pendingDraft.current = null;
     try {
-      window.sessionStorage.removeItem(recoveryKey);
+      clearDraft(recoveryKey);
     } catch {
       /* 저장 차단 환경에서도 서버 저장은 유지한다. */
     }
@@ -379,10 +349,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
         if (unsaved) {
           try {
             // 새 글 폼이 편집 주소에서 다시 마운트될 때 이 개정의 후속 입력을 복구한다.
-            window.sessionStorage.setItem(
-              `truewords:summary-draft:${result.id}:${result.version}`,
-              JSON.stringify({ values: unsaved }),
-            );
+            writeDraft(draftKey(result.id, result.version), unsaved);
           } catch {
             setStorageUnavailable(true);
             return;
@@ -748,6 +715,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
             <h2 className="font-semibold">근거 확인하기</h2>
             <p className="text-xs leading-6 text-muted-foreground">요약 문장마다 원문 {unit} 번호 범위를 적어요.</p>
             {evidence.map((item, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 편집 목록이지만 입력이 모두 제어라 값은 섞이지 않는다. 삭제·이동 때 포커스를 지키는 안정 id 는 상태 모양을 바꾸는 별도 작업
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_80px_80px_auto]" key={index}>
                 <Input
                   aria-label={`근거 ${index + 1} 문장`}
@@ -1018,6 +986,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                 {values.key_points?.some(Boolean) && (
                   <ul className="mb-7 list-disc space-y-2 pl-5 text-sm leading-7">
                     {values.key_points.filter(Boolean).map((p, i) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: 미리보기용 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 문장이 겹칠 수 있다
                       <li key={i}>{p}</li>
                     ))}
                   </ul>
@@ -1061,6 +1030,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                     <h3 className="font-semibold">근거 확인하기</h3>
                     <ul className="mt-3 space-y-2 text-sm leading-7">
                       {evidence.map((item, i) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: 미리보기용 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 문장이 겹칠 수 있다
                         <li key={i}>
                           {item.claim} — {unit} {item.from}
                           {item.to !== item.from ? `–${item.to}` : ""}
@@ -1074,6 +1044,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                     <h3 className="font-semibold">되새길 물음</h3>
                     <ul className="mt-3 space-y-2 leading-8">
                       {values.reflection_questions.filter(Boolean).map((q, i) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: 미리보기용 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 문장이 겹칠 수 있다
                         <li key={i}>{q}</li>
                       ))}
                     </ul>

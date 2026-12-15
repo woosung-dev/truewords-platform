@@ -135,10 +135,11 @@ function EvidenceContent({
             원문을 불러오지 못했어요. 원문 뷰에서 확인해 주세요.
           </p>
         ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 내용이 겹칠 수 있어 index 를 쓴다
           source.data?.paragraphs.map((p, i) => <p key={i}>{p}</p>)
         )}
         {source.isPending && (
-          <span className="sum-ev__skel" aria-label="원문을 불러오고 있어요">
+          <span className="sum-ev__skel" role="status" aria-label="원문을 불러오고 있어요">
             <i />
             <i />
             <i />

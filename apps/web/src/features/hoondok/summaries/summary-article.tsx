@@ -86,6 +86,7 @@ function Article({
           <h3 id="sum-art-points">핵심 정리</h3>
           <ol>
             {item.key_points.map((point, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 내용이 겹칠 수 있어 index 를 쓴다
               <li key={i}>{point}</li>
             ))}
           </ol>
@@ -95,6 +96,7 @@ function Article({
         <section className="sum-art__ask" aria-labelledby="sum-art-ask">
           <h3 id="sum-art-ask">되새길 물음</h3>
           {item.reflection_questions.map((question, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 내용이 겹칠 수 있어 index 를 쓴다
             <p key={i}>{question}</p>
           ))}
         </section>
@@ -107,6 +109,7 @@ function Article({
               const index = previewable.findIndex((p) => p.index === i);
               const label = `${unit} ${rangeLabel(evidence.from, evidence.to)}`;
               return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 근거 index 가 미리보기 상태와 짝을 이루는 읽기 전용 목록이라 순서가 바뀌지 않는다
                 <li key={i}>
                   <p>{evidence.claim}</p>
                   {index >= 0 ? (

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { mutationErrorMessage } from "../api-errors";
 import { rightsAPI } from "../rights-api";
+import { contentRightsSeriesKey } from "../rights-keys";
 import type { SeriesSummaryItem } from "../types";
 
 // 서버 검사(AI 훈독 그림·배경음 그림과 같다)와 맞춘다.
@@ -24,7 +25,7 @@ function uploadErrorMessage(err: unknown): string {
 export default function SeriesCoverCell({ item, title }: { item: SeriesSummaryItem; title: string }) {
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["hoondok", "content-rights", "series"] });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: contentRightsSeriesKey });
   const upload = useMutation({
     mutationFn: (file: File) => rightsAPI.uploadCover(item.series, file),
     onSuccess: () => {

@@ -138,6 +138,7 @@ function withCitations(text: string, onCite?: CiteHandler) {
     const cite = onCite ? parseCitation(part) : null;
     if (!onCite || !cite)
       return (
+        // biome-ignore lint/suspicious/noArrayIndexKey: 본문을 인용 표시로 나눈 조각이라 순서가 바뀌지 않는다
         <span key={i} className="sum-cite">
           {part}
         </span>
@@ -145,6 +146,7 @@ function withCitations(text: string, onCite?: CiteHandler) {
     const range = cite.from === cite.to ? `${cite.from}` : `${cite.from}–${cite.to}`;
     return (
       <button
+        // biome-ignore lint/suspicious/noArrayIndexKey: 본문을 인용 표시로 나눈 조각이라 순서가 바뀌지 않는다
         key={i}
         type="button"
         className="sum-fn"

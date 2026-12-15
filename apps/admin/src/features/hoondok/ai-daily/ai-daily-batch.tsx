@@ -14,6 +14,7 @@ import { kstTodayIso } from "@/features/hoondok/dates";
 import { AiDailyBatchExternal } from "./ai-daily-batch-external";
 import { type AiDailyCreate, type AiDailyTocItem, aiDailyAPI, serverErrorText, statusBadge } from "./api";
 import { serverGenerationEnabled } from "./flags";
+import { listQuery, tocQuery } from "./queries";
 
 const MAX_API = 7; // 서버 한도와 같다
 const MAX_EXTERNAL = 5;
@@ -41,10 +42,9 @@ export function AiDailyBatch() {
   const [mode, setMode] = useState<"api" | "external">(serverGeneration ? "api" : "external");
   const [createdIds, setCreatedIds] = useState<string[]>([]);
 
-  const toc = useQuery({ queryKey: ["ai-daily", "toc"], queryFn: aiDailyAPI.toc, staleTime: Infinity });
+  const toc = useQuery(tocQuery);
   const list = useQuery({
-    queryKey: ["ai-daily", "list"],
-    queryFn: aiDailyAPI.list,
+    ...listQuery,
     // 만든 글의 진행 상황은 목록을 5초마다 다시 읽어 보여 준다
     refetchInterval: (q) => (q.state.data?.some((row) => row.status === "generating") ? 5000 : false),
   });
@@ -64,7 +64,7 @@ export function AiDailyBatch() {
     onSuccess: (created) => {
       setCreatedIds(created.map((item) => item.id));
       setPicked(new Map());
-      void queryClient.invalidateQueries({ queryKey: ["ai-daily", "list"] });
+      void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
     },
   });
 

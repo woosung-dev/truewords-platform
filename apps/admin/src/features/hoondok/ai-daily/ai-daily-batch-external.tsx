@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { TEXTAREA_CLASS } from "./ai-daily-fields";
 import { type AiDailyBatchCheck, type AiDailyCreate, aiDailyAPI, serverErrorText } from "./api";
+import { listQuery } from "./queries";
 
 const SOURCES = ["ChatGPT", "Claude", "Gemini", "외부 AI"];
 
@@ -42,7 +43,7 @@ export function AiDailyBatchExternal({ items }: { items: AiDailyCreate[] }) {
       ),
     onSuccess: (saved) => {
       toast.success(`${saved.length}건을 보관함에 넣었어요`);
-      void queryClient.invalidateQueries({ queryKey: ["ai-daily", "list"] });
+      void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
       router.push("/hoondok/ai-daily");
     },
   });

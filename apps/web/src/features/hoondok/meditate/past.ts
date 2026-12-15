@@ -66,6 +66,6 @@ export function groupByMonth(items: readonly MeditationHistoryItem[]): PastMonth
 
 /** 다시 보기 주소는 같은 origin 상대 경로만 따른다 */
 export function safeRereadHref(href: string | null | undefined): string | null {
-  if (!href || !href.startsWith("/") || href.startsWith("//") || href.startsWith("/\\")) return null;
+  if (!href?.startsWith("/") || href.startsWith("//") || href.startsWith("/\\")) return null;
   return href;
 }

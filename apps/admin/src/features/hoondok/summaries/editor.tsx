@@ -119,6 +119,7 @@ export function SummaryEditor({
   const isMobile = useIsMobile(480);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const [mobileView, setMobileView] = useState<"main" | "highlighter" | "link">("main");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: mobileView 가 바뀔 때 툴바 스크롤을 처음으로 되돌리는 트리거
   useEffect(() => {
     if (toolbarRef.current) toolbarRef.current.scrollLeft = 0;
   }, [mobileView]);
@@ -278,7 +279,13 @@ export function SummaryEditor({
   // 편집기 인스턴스가 바뀔 때만 context 값을 새로 만든다.
   const editorContext = useMemo(() => ({ editor }), [editor]);
   if (!editor)
-    return <div className="min-h-[420px] rounded-lg border bg-muted animate-pulse" aria-label="편집기 불러오는 중" />;
+    return (
+      <div
+        className="min-h-[420px] rounded-lg border bg-muted animate-pulse"
+        role="status"
+        aria-label="편집기 불러오는 중"
+      />
+    );
   return (
     <EditorContext.Provider value={editorContext}>
       <div className="summary-rich-editor admin-editor-embed simple-editor-wrapper">

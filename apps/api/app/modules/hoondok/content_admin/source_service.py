@@ -62,7 +62,7 @@ class SourceService:
 
     async def right(self, right_id):
         right = await self.repo.right(right_id)
-        if not right or right.status != 'allowed' or not right.scope_full_text:
+        if not right or not right.allows_full_text:
             raise NotFoundError('원문을 찾을 수 없습니다')
         return right
 
@@ -207,7 +207,7 @@ class SourceService:
         output = []
         for row in rows:
             right = await self.repo.right(row.content_right_id)
-            if right and right.status == 'allowed' and right.scope_full_text: output.append(await self.result(row))
+            if right and right.allows_full_text: output.append(await self.result(row))
         return output
 
     async def audit(self, row, audit, actor, action):

@@ -9,7 +9,6 @@ from app.modules.qdrant.filters import (
     field_match,
     field_match_any,
     field_range,
-    fusion_dbsf,
     fusion_rrf,
     prefetch,
     sparse_vector,
@@ -127,7 +126,3 @@ def test_prefetch_no_filter_omits_field():
 
 def test_fusion_rrf_dict():
     assert fusion_rrf() == {"fusion": "rrf"}
-
-
-def test_fusion_dbsf_dict():
-    assert fusion_dbsf() == {"fusion": "dbsf"}

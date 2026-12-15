@@ -42,7 +42,8 @@ from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyToday,
     AiDailyUpdate,
 )
-from app.modules.hoondok.content_admin.ai_daily_service import MAX_IMAGE_BYTES, AiDailyService
+from app.modules.hoondok.content_admin.ai_daily_service import AiDailyService
+from app.modules.hoondok.media import MAX_IMAGE_BYTES
 from app.modules.qdrant import get_raw_client
 
 router = APIRouter(prefix="/hoondok/ai-daily", tags=["hoondok"])

@@ -62,6 +62,7 @@ vi.mock("@/features/hoondok/summaries/editor", () => ({
     onUpload?: (file: File) => Promise<{ id: string }>;
     onChange: (body: unknown) => void;
   }) => (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: 테스트용 가짜 편집기라 실제 편집기의 이름만 흉내 낸다
     <div aria-label="상세 해설">
       {onUpload && (
         <button
@@ -289,7 +290,7 @@ describe("AI 요약 관리자 편집", () => {
     show();
     expect(screen.getByLabelText("제목")).toHaveValue(draft.title);
   });
-  it("브라우저 임시 저장이 차단되어도 편집을 유지한다", () => {
+  it("브라우저 임시 저장이 차단되어도 편집을 유지한다", async () => {
     const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("blocked");
     });
@@ -299,7 +300,7 @@ describe("AI 요약 관리자 편집", () => {
         target: { value: "계속 편집하는 제목" },
       });
       expect(screen.getByLabelText("제목")).toHaveValue("계속 편집하는 제목");
-      expect(screen.getByText(/임시 보관을 사용할 수 없습니다/)).toBeInTheDocument();
+      expect(await screen.findByText(/임시 보관을 사용할 수 없습니다/)).toBeInTheDocument();
     } finally {
       blocked.mockRestore();
     }

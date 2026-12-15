@@ -125,6 +125,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   // 저장된 즐겨찾기·접힘은 마운트 뒤에 읽혀 위치가 밀리므로 그때도 다시 맞춘다.
   const favoriteCount = favorites.length;
   const collapsedKey = collapsed.join();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname·즐겨찾기 수·접힘이 바뀔 때 현재 메뉴로 다시 스크롤하는 트리거
   useEffect(() => {
     void favoriteCount;
     void collapsedKey;

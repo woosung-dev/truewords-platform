@@ -2,6 +2,7 @@
 // SDK 대신 같은 origin 프록시를 직접 fetch 한다. 텍스트는 보내지 않는다 — 서버가 식별자로 본문을 찾는다.
 import type { TtsVoice, TtsVoicesResponse } from "@truewords/api-client-ts/types";
 import { HOONDOK_API_BASE as BASE, hoondokRequest as request } from "../../api-client";
+import { errorCode } from "../../api-errors";
 import { hoondokFetch } from "../../observability/report";
 
 export type AiVoiceId = TtsVoice["id"];
@@ -37,17 +38,6 @@ export type VoiceAudio = {
 function sentenceCount(response: Response): number | null {
   const value = Number(response.headers.get("X-Tts-Sentence-Count"));
   return Number.isInteger(value) && value > 0 ? value : null;
-}
-
-async function errorCode(response: Response): Promise<string | null> {
-  try {
-    const body: unknown = await response.json();
-    if (body && typeof body === "object" && "error_code" in body && typeof body.error_code === "string")
-      return body.error_code;
-  } catch {
-    // 본문이 JSON 이 아니면(프록시 오류 페이지 등) 코드 없음
-  }
-  return null;
 }
 
 /** 요청 빈도 제한(429 RATE_LIMIT_EXCEEDED)에 걸리면 이만큼 기다렸다가 다시 받는다. 모임에서 한 IP 를 함께 쓸 때 잠깐 걸린다. */

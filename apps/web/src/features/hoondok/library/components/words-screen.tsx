@@ -14,7 +14,17 @@ import { ArrowDown, BookOpenText, NotebookPen } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  memo,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { AuthorityBadge } from "@/components/hoondok";
 import {
   CardMarkOverlay,
@@ -93,7 +103,8 @@ const NO_DECORATIONS: Decoration[] = [];
 /** ≥1024px 본문 위 가로 툴바. 폰·태블릿은 하단 독(ReaderDock)이 같은 도구를 보인다. */
 function ReaderBar({ onAction }: { onAction: (action: ReaderAction) => void }) {
   return (
-    <div className="reader reader--top" aria-label="읽기 도구">
+    // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 툴바 배치가 바뀐다
+    <div className="reader reader--top" role="group" aria-label="읽기 도구">
       {READER_TOOLS.map(({ action, label, Icon }) => (
         <button
           key={action}
@@ -155,8 +166,9 @@ function isHeadingParagraph(text: string) {
 
 /** 단락 하나. 형광펜은 고른 구절만 감싼다(API-HD-053) — 구간 계산은 ../highlight-range 가 맡는다.
  *  표시는 서버가 정리한 display_text(문단 "\n\n")이고, AI 설명·인용은 원본 text 를 쓴다.
- *  문단 span 의 글자는 display_text 조각 그대로여야 한다 — 선택 → 오프셋 계산이 data-start 와 글자 수로 위치를 잡는다. */
-function Verse({
+ *  문단 span 의 글자는 display_text 조각 그대로여야 한다 — 선택 → 오프셋 계산이 data-start 와 글자 수로 위치를 잡는다.
+ *  낭독·선택 상태가 바뀔 때 장 전체를 다시 그리지 않게 memo 로 감싼다 — prop 은 모두 값이거나 고정된 참조다. */
+const Verse = memo(function Verse({
   chunk,
   decorations,
   isSelected,
@@ -173,7 +185,7 @@ function Verse({
   decorations: Decoration[];
   isSelected: boolean;
   isSpeaking: boolean;
-  onSelect: () => void;
+  onSelect: (chunkId: string) => void;
   /** 오늘의 책갈피가 꽂힌 단락이면 카드 본문 (PLAN-HD-012) — 그 문장에 밑줄·여백 리본 */
   cardText?: string | null;
   cardRibbonRef?: RefObject<HTMLSpanElement | null>;
@@ -245,7 +257,12 @@ function Verse({
       {isTail ? (
         <span className="verse__n" aria-hidden="true" />
       ) : (
-        <button type="button" className="verse__n" aria-label={`단락 ${number} 표시하기`} onClick={onSelect}>
+        <button
+          type="button"
+          className="verse__n"
+          aria-label={`단락 ${number} 표시하기`}
+          onClick={() => onSelect(chunk.chunk_id)}
+        >
           {number}
         </button>
       )}
@@ -279,7 +296,7 @@ function Verse({
       </span>
     </p>
   );
-}
+});
 
 export function WordsScreen({
   volume,
@@ -329,6 +346,8 @@ export function WordsScreen({
     queryKey: wordsKey(volume, page, wordsQuery),
     queryFn: ({ signal }) => libraryAPI.words(volume, page, wordsQuery, signal),
     retry: false,
+    // [가정] 말씀 본문은 권리가 허용된 데이터만 보여준다(#307 권리 규칙과 함께 들어온 값).
+    // 권리가 바뀌면 다음에 열 때 바로 반영되고 원문이 메모리 캐시에 남지 않도록, 캐시하지 않고 열 때마다 다시 받는다.
     staleTime: 0,
     gcTime: 0,
   });
@@ -405,6 +424,17 @@ export function WordsScreen({
     () => bodyChunks.map((chunk) => ({ id: chunk.chunk_id, text: visibleText(chunk) })),
     [bodyChunks],
   );
+  // 구간 분량 — 꼬리(view_end) 청크까지 포함한 보이는 글자 수. 렌더마다 단락을 다시 나누지 않게 기억한다
+  const pageChars = useMemo(
+    () => (docChunks ?? []).reduce((sum, chunk) => sum + visibleText(chunk).length, 0),
+    [docChunks],
+  );
+  // 단락 번호를 누르면 단락 시트를 연다. memo 된 Verse 가 다시 그려지지 않게 참조를 고정한다
+  const openPassage = useCallback((chunkKey: string) => {
+    setSelectedChunkId(chunkKey);
+    setHint(null);
+    setSheet("passage");
+  }, []);
   // AI 목소리는 청크 id 만 보낸다 — 서버가 같은 display_text 를 조회해 합성한다(임의 텍스트 합성 금지).
   const audioUrl = useCallback(
     (index: number, sentence: number, voice: AiVoiceId) =>
@@ -486,7 +516,6 @@ export function WordsScreen({
   const currentPath = `${wordsHref(volume)}?page=${doc.page}`;
   const workTitle = doc.work_title;
   // 구간 분량과 칸 안 위치(API-HD-016 section_part/parts). 목차가 없는 권은 칸 정보를 쓰지 않는다.
-  const pageChars = doc.chunks.reduce((sum, chunk) => sum + visibleText(chunk).length, 0);
   const pageMinutes = charsMinutes(pageChars);
   const firstIndex = doc.chunks[0]?.chunk_index ?? 0;
   const lastIndex = bodyChunks.at(-1)?.chunk_index ?? firstIndex;
@@ -519,11 +548,6 @@ export function WordsScreen({
     (isLoggedIn ? highlights.isSuccess && highlights.items.length === 0 : true);
   const memoItem = memoTarget && "id" in memoTarget ? highlights.items.find((item) => item.id === memoTarget.id) : null;
 
-  function openPassage(chunkKey: string) {
-    setSelectedChunkId(chunkKey);
-    setHint(null);
-    setSheet("passage");
-  }
   function closeSheet() {
     setSheet(null);
     setMemoTarget(null);
@@ -789,7 +813,7 @@ export function WordsScreen({
                         decorations={decorationsByChunk.get(chunk.chunk_index) ?? NO_DECORATIONS}
                         isSelected={chunk.chunk_id === selectedChunkId}
                         isSpeaking={chunk.chunk_index === speakingIndex}
-                        onSelect={() => openPassage(chunk.chunk_id)}
+                        onSelect={openPassage}
                         cardText={isCardChunk ? wordsCard.card?.text : null}
                         cardRibbonRef={cardRibbonRef}
                         isArrival={(!cardId && chunk.chunk_id === chunkId) || chunk.chunk_index === resumeIndex}

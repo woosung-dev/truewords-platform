@@ -153,7 +153,7 @@ export function JeongseongCard() {
           {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
           <img src="/hoondok/photos/challenge-lake-dawn.webp" alt="" loading="lazy" decoding="async" />
           <span className="jsx__shade" />
-          <svg className="jsx__candle" viewBox="0 0 56 56">
+          <svg aria-hidden="true" className="jsx__candle" viewBox="0 0 56 56">
             <circle className="a-halo" cx="28" cy="19" r="13" />
             <path className="a-flame" d="M28 9c4.5 5 6 8 6 11a6 6 0 0 1-12 0c0-3 1.5-6 6-11Z" />
             <rect className="a-candle" x="22" y="27" width="12" height="19" rx="2" />

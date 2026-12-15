@@ -7,10 +7,12 @@
 // 모든 보내기는 한 줄로 세운다(serial).
 import type { UserPrefs, UserPrefsPatch } from "@truewords/api-client-ts/types";
 import { readDeviceOwner } from "@/features/identity/device-owner";
-import { safeLocalStorage } from "@/lib/safe-storage";
+import { localKeysWithPrefix, safeLocalStorage } from "@/lib/safe-storage";
+import { isUuid } from "@/lib/uuid";
+import { isRetryable } from "../api-errors";
 import { type CardLook, toLook } from "../cards/look";
 import type { HighlightColor } from "../library/highlight-range";
-import { isRetryable } from "../meditate/use-meditate-record";
+import { createSerial } from "../serial";
 import { prefsAPI } from "./prefs-api";
 
 /** 칩 이름을 서고 응답 없이 그리려고 제목을 함께 저장한다 */
@@ -38,7 +40,6 @@ const MENU_MAX = 40;
 const WORKS_MAX = 60;
 const LOOKS_MAX = 200;
 const MENU_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type SendResult = "saved" | "retry" | "failed";
 
@@ -76,7 +77,7 @@ function toLooks(value: unknown): Looks {
   const looks: Record<string, CardLook> = {};
   for (const [cardId, raw] of Object.entries(value)) {
     const look = toLook(raw);
-    if (UUID.test(cardId) && look) looks[cardId] = look;
+    if (isUuid(cardId) && look) looks[cardId] = look;
   }
   return trimLooks(looks);
 }
@@ -148,20 +149,6 @@ function removeKeys(keys: readonly string[]): void {
   } catch {
     // 차단
   }
-}
-
-function keysWithPrefix(prefix: string): string[] {
-  const keys: string[] = [];
-  try {
-    const store = safeLocalStorage();
-    for (let i = 0; i < (store?.length ?? 0); i += 1) {
-      const key = store?.key(i);
-      if (key?.startsWith(prefix)) keys.push(key);
-    }
-  } catch {
-    // 차단
-  }
-  return keys;
 }
 
 function notify(): void {
@@ -248,7 +235,7 @@ export function updateAccountPrefs(change: {
   if (!user) return false;
   const wire: Wire = {};
   if (change.favorites) wire.favorites = forAccount(change.favorites);
-  if (change.cardLook && UUID.test(change.cardLook.cardId))
+  if (change.cardLook && isUuid(change.cardLook.cardId))
     wire.card_looks = { [change.cardLook.cardId]: change.cardLook.look };
   if (change.highlightColor !== undefined) wire.highlight_color = change.highlightColor;
   if (isEmpty(wire)) return true;
@@ -264,12 +251,7 @@ export function updateAccountPrefs(change: {
 }
 
 // --- 보내기
-let chain: Promise<unknown> = Promise.resolve();
-function serial<T>(task: () => Promise<T>): Promise<T> {
-  const run = chain.then(task, task);
-  chain = run.catch(() => undefined);
-  return run;
-}
+const serial = createSerial();
 
 /** 서버 값을 캐시로. 아직 못 보낸 칸은 그 위에 다시 얹어 되돌아가 보이지 않게 한다. 이미 떠난 계정이면 적지 않는다 */
 function applyServer(userId: string, server: UserPrefs): void {
@@ -342,12 +324,12 @@ function readDevicePrefs(): { wire: Wire; keys: string[] } {
     }
   }
   const looks: Record<string, CardLook> = {};
-  for (const key of keysWithPrefix(CARD_LOOK_DEVICE_PREFIX)) {
+  for (const key of localKeysWithPrefix(CARD_LOOK_DEVICE_PREFIX)) {
     keys.push(key);
     try {
       const look = toLook(JSON.parse(readRaw(key) ?? "null"));
       const cardId = key.slice(CARD_LOOK_DEVICE_PREFIX.length);
-      if (look && UUID.test(cardId)) looks[cardId] = look;
+      if (look && isUuid(cardId)) looks[cardId] = look;
     } catch {
       // 깨진 값
     }
@@ -399,6 +381,6 @@ export function clearPrefsCache(): void {
     clearTimeout(timer);
     timer = null;
   }
-  removeKeys(keysWithPrefix(CACHE_PREFIX));
+  removeKeys(localKeysWithPrefix(CACHE_PREFIX));
   notify();
 }

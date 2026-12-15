@@ -50,6 +50,16 @@ interface PendingFile {
 
 // 외부 키 문제로 업로드를 멈춰야 할 때 performUpload가 돌려주는 표식.
 const KEY_STOP = "key-stop" as const;
+
+// 중복 검사 실패는 업로드를 막지 않는다. 실패하면 null 을 돌려 신규 파일로 간주한다.
+async function checkDuplicateSafe(filename: string) {
+  try {
+    return await dataAPI.checkDuplicate(filename);
+  } catch (err) {
+    console.warn("중복 검사 실패, 신규로 간주", filename, err);
+    return null;
+  }
+}
 type UploadResult = UploadResponse | typeof KEY_STOP | null;
 
 export default function DataSourcesPage() {
@@ -102,8 +112,6 @@ export default function DataSourcesPage() {
     queryFn: () => fetchAPI<SettingsConfigResponse>("/admin/settings/config"),
   });
 
-  const defaultSource = "";
-
   const hasProcessing = pendingFiles.some((f) => f.status === "processing");
   // 진행 중 작업의 진척이 마지막으로 바뀐 시각 — 멈춘 작업 때문에 5초 폴링이 끝없이 돌지 않게 한다.
   const progressRef = useRef({ signature: "", since: 0 });
@@ -128,7 +136,9 @@ export default function DataSourcesPage() {
   const { data: jobs } = useQuery(ingestionJobsQuery);
   const jobsByFilename = useMemo(() => {
     const map = new Map<string, IngestionJobInfo>();
-    jobs?.forEach((j) => map.set(j.filename, j));
+    jobs?.forEach((j) => {
+      map.set(j.filename, j);
+    });
     return map;
   }, [jobs]);
 
@@ -142,31 +152,28 @@ export default function DataSourcesPage() {
   const summary = status?.summary;
   const totalFiles = summary ? summary.completed_count + summary.failed_count : undefined;
 
-  const addFiles = useCallback(
-    (files: FileList | File[]) => {
-      const allowed = [".txt", ".pdf", ".docx"];
-      const newPending: PendingFile[] = [];
+  const addFiles = useCallback((files: FileList | File[]) => {
+    const allowed = [".txt", ".pdf", ".docx"];
+    const newPending: PendingFile[] = [];
 
-      for (const file of Array.from(files)) {
-        const ext = "." + (file.name.split(".").pop()?.toLowerCase() ?? "");
-        if (!allowed.includes(ext)) {
-          toast.error(`${file.name}: TXT, PDF, DOCX만 지원합니다`);
-          continue;
-        }
-        newPending.push({
-          id: crypto.randomUUID(),
-          file,
-          source: defaultSource,
-          status: "pending",
-        });
+    for (const file of Array.from(files)) {
+      const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+      if (!allowed.includes(ext)) {
+        toast.error(`${file.name}: TXT, PDF, DOCX만 지원합니다`);
+        continue;
       }
+      newPending.push({
+        id: crypto.randomUUID(),
+        file,
+        source: "",
+        status: "pending",
+      });
+    }
 
-      if (newPending.length > 0) {
-        setPendingFiles((prev) => [...prev, ...newPending]);
-      }
-    },
-    [defaultSource],
-  );
+    if (newPending.length > 0) {
+      setPendingFiles((prev) => [...prev, ...newPending]);
+    }
+  }, []);
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -219,7 +226,7 @@ export default function DataSourcesPage() {
       if (!options.silent) {
         toast.success(`${pf.file.name} 업로드 완료, 백그라운드 처리 시작`);
       }
-      queryClient.invalidateQueries({ queryKey: ["ingest-status"] });
+      queryClient.invalidateQueries({ queryKey: ingestStatusQuery.queryKey });
       invalidateVolumeQueries(queryClient);
       // 10초 후 processing 상태 제거 (status 폴링이 처리 결과를 가져옴)
       const timer = setTimeout(() => {
@@ -246,25 +253,18 @@ export default function DataSourcesPage() {
   const resumeUpload = async (file: File, geminiApiKey: string | undefined) => {
     await dataAPI.uploadFile(file, "", "merge", geminiApiKey);
     toast.success(`${file.name} 재개를 시작했습니다`);
-    queryClient.invalidateQueries({ queryKey: ["ingest-status"] });
+    queryClient.invalidateQueries({ queryKey: ingestStatusQuery.queryKey });
     invalidateVolumeQueries(queryClient);
   };
 
   const uploadOne = async (pf: PendingFile, onDuplicate: OnDuplicateMode = "merge"): Promise<UploadResult> => {
     // 1. 업로드 전 중복 검사
-    try {
-      const dup = await dataAPI.checkDuplicate(pf.file.name);
-      if (dup.exists) {
-        // ADR-30: 일괄 업로드(onDuplicate=skip 등 명시적 정책 전달)는 모달 우회.
-        // 단건(default merge)일 때만 사용자 의사 확인 모달을 띄운다.
-        if (onDuplicate === "merge") {
-          setDuplicateDialog({ open: true, pendingFile: pf, duplicate: dup });
-          return null;
-        }
-      }
-    } catch (err) {
-      // 중복 검사 실패는 업로드를 막지 않음 (경고만 토스트)
-      console.warn("중복 검사 실패, 그대로 진행", err);
+    const dup = await checkDuplicateSafe(pf.file.name);
+    // ADR-30: 일괄 업로드(onDuplicate=skip 등 명시적 정책 전달)는 모달 우회.
+    // 단건(default merge)일 때만 사용자 의사 확인 모달을 띄운다.
+    if (dup?.exists && onDuplicate === "merge") {
+      setDuplicateDialog({ open: true, pendingFile: pf, duplicate: dup });
+      return null;
     }
     // 2. 중복 없거나 일괄 정책 명시 → 그대로 업로드
     return await performUpload(pf, onDuplicate);
@@ -350,19 +350,14 @@ export default function DataSourcesPage() {
     // ADR-30 follow-up: 모든 파일을 병렬 사전 검사. BUG-A(단건 dialog 충돌) 해결의 핵심.
     const checks = await Promise.all(
       toUpload.map(async (pf) => {
-        try {
-          const dup = await dataAPI.checkDuplicate(pf.file.name);
-          return { pf, dup: dup.exists ? dup : null };
-        } catch (err) {
-          console.warn("checkDuplicate 실패, 신규로 간주", pf.file.name, err);
-          return { pf, dup: null };
-        }
+        const dup = await checkDuplicateSafe(pf.file.name);
+        return { pf, dup: dup?.exists ? dup : null };
       }),
     );
 
     const duplicates: BulkPrecheckEntry[] = checks
-      .filter((c) => c.dup !== null)
-      .map((c) => ({ filename: c.pf.file.name, duplicate: c.dup! }));
+      .filter((c): c is typeof c & { dup: NonNullable<typeof c.dup> } => c.dup !== null)
+      .map((c) => ({ filename: c.pf.file.name, duplicate: c.dup }));
     const newCount = checks.length - duplicates.length;
 
     // 중복 없으면 사용자 default 정책으로 바로 일괄 적재.
@@ -496,6 +491,7 @@ export default function DataSourcesPage() {
         </Tabs.Panel>
         <Tabs.Panel value="upload" className="space-y-4">
           {/* 드래그 앤 드롭 영역 */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: 파일을 끌어 놓는 영역이고, 키보드 사용자는 안쪽 파일 입력을 쓴다 */}
           <div
             onDragEnter={handleDrag}
             onDragOver={handleDrag}
@@ -527,9 +523,7 @@ export default function DataSourcesPage() {
             />
           </div>
 
-          {/* ADR-30 follow-up — 일괄 업로드 사전 검사 모달의 default 정책에 영향.
-              Batch API 처리 방식은 PR #95 에서 제거됨 (polling 인프라 미완성).
-              항상 즉시 처리(standard) 로 동작. */}
+          {/* ADR-30 follow-up — 일괄 업로드 사전 검사 모달의 default 정책에 영향. */}
           <details ref={optionsRef} className="group/options rounded-lg border bg-card">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
               업로드 옵션
@@ -830,6 +824,3 @@ export default function DataSourcesPage() {
     </div>
   );
 }
-
-// BatchJobList 컴포넌트는 PR #95 에서 제거됨 (Gemini Batch API 폴링 인프라
-// 미완성으로 batch 결과 영구 미반영 결함 발견 → 즉시 처리 standard 단일 모드).
