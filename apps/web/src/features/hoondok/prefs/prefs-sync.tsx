@@ -6,17 +6,23 @@
 // 이 기기에서 로그인한 적이 없으면(주인 표시 없음) /me 를 직접 묻지 않는다 — 비로그인 화면이 서버 요청 없이 열린다.
 // 그래도 로그인하면 completeSignIn 이 같은 캐시에 사용자를 넣으므로 바로 맞춘다.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { readDeviceOwner } from "@/features/identity/device-owner";
 import { CURRENT_USER_KEY, fetchCurrentUser } from "@/features/identity/use-current-user";
 import { uploadDeviceRecentSearches } from "../library/recent-searches";
 import { RECENT_SEARCHES_KEY } from "../query-keys";
 import { clearPrefsCache, flushPrefs, sendPrefsOutbox, setPrefsUser } from "./account-prefs";
 
+const noSubscribe = () => () => {};
+
 export function HoondokPrefsSync() {
   const client = useQueryClient();
-  const [owned, setOwned] = useState(false);
-  useEffect(() => setOwned(readDeviceOwner() !== null), []);
+  // 서버 렌더는 false. 주인 표시는 로그인 때만 바뀌고 그때는 캐시가 먼저 채워지므로 따로 구독하지 않는다
+  const owned = useSyncExternalStore(
+    noSubscribe,
+    () => readDeviceOwner() !== null,
+    () => false,
+  );
   // useCurrentUser 와 같은 키·옵션 — 주인 표시가 없으면 캐시만 본다
   const query = useQuery({
     queryKey: CURRENT_USER_KEY,
