@@ -54,9 +54,9 @@ from app.modules.hoondok.content_admin.ai_daily_text import (
     numbered,
     quote_matches,
 )
+from app.modules.hoondok.content_admin.source_chunks import TAIL_CHUNKS, read_chunks
 from app.modules.hoondok.content_admin.summary_service import work_toc
 from app.modules.hoondok.media import read_image
-from app.modules.qdrant.filters import build_filter, field_match, field_range
 
 logger = logging.getLogger(__name__)
 
@@ -64,8 +64,6 @@ VOLUME = "천성경.pdf"
 WORK = "cheonseong"
 # 한 번에 만드는 말씀 수 상한 [가정] — 하루 7분 훈독 분량
 MAX_PARAGRAPHS = 10
-# 장 구간 뒤로 더 읽는 청크 수. 편의 마지막 절은 장 끝 청크 너머까지 이어진다(실측, 15 미만이면 누락).
-TAIL_CHUNKS = 15
 # 일시 오류(429·5xx·시간 초과) 재시도 간격(초). 3회 재시도.
 RETRY_DELAYS = (5.0, 15.0, 45.0)
 RETRY_CODES = {429, 500, 503, 504}
@@ -447,33 +445,8 @@ class AiDailyService:
             raise InvalidError(f"한 번에 말씀 {MAX_PARAGRAPHS}개까지 만들 수 있어요")
 
     async def chunks(self, lo: int, hi: int) -> list[str]:
-        """청크 [lo, hi] 원본을 읽기 순서로. 중간이 비면 이어 붙일 수 없어 실패로 본다."""
-        if self.source_client is None:
-            raise DomainError(status_code=503, detail="원문 저장소에 연결할 수 없어요")
-        texts: dict[int, str] = {}
-        offset = None
-        flt = build_filter(must=[field_match("volume", VOLUME), field_range("chunk_index", gte=lo, lte=hi)])
-        try:
-            while True:
-                points, offset = await self.source_client.scroll(
-                    settings.collection_name,
-                    scroll_filter=flt,
-                    with_payload=["chunk_index", "text"],
-                    limit=256,
-                    offset=offset,
-                )
-                for point in points:
-                    payload = point.payload or {}
-                    texts[int(payload["chunk_index"])] = str(payload.get("text") or "")
-                if offset is None:
-                    break
-        except Exception:
-            logger.exception("ai_daily source scroll failed")
-            raise DomainError(status_code=503, detail="원문을 불러오지 못했어요. 다시 시도해 주세요") from None
-        indices = sorted(texts)
-        if not indices or indices != list(range(indices[0], indices[0] + len(indices))):
-            raise InvalidError(EXTRACT_FAILED)
-        return [texts[i] for i in indices]
+        """청크 [lo, hi] 원본을 읽기 순서로. 규칙은 source_chunks.read_chunks 가 갖는다."""
+        return await read_chunks(self.source_client, VOLUME, lo, hi, label="ai_daily", extract_failed=EXTRACT_FAILED)
 
     async def source(self, slug: str, start: int, end: int, sections: list | None = None) -> tuple[dict, list[str]]:
         """sections 를 넘기면 그것을 쓴다 — 여러 범위를 한 번에 뽑을 때 같은 목차를 범위마다 다시 읽지 않는다."""
