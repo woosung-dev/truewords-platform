@@ -370,11 +370,11 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
     }
   });
 
-  it("설정·질문 흐름·탭 바 없는 화면에는 싣지 않고, 훈독하기는 읽는 동안 비워 둔다", () => {
+  it("설정·질문 흐름·탭 바 없는 화면·받은 책갈피에는 싣지 않고, 훈독하기는 읽는 동안 비워 둔다", () => {
     markInstallEligible();
     const restore = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
     try {
-      for (const path of ["/read", "/settings", "/onboarding", "/start"]) {
+      for (const path of ["/read", "/settings", "/onboarding", "/start", "/c/abc123"]) {
         const { unmount } = renderSlot(path);
         expect(slotTitle()).toBeNull();
         unmount();

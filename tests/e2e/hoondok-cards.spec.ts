@@ -129,7 +129,10 @@ test("홈 오늘의 책갈피 꺼내기 → 받기 화면 → 건네기 시트 �
 test("받은 사람 화면은 로그인 없이 열리고 OG 는 2:1 이미지를 가리킨다", async ({ page, request }) => {
   const card = await todayCard(page);
   await page.goto(`/c/${card.id}`);
-  await expect(page.locator(".rcv .pc")).toContainText(card.text);
+  await expect(page.locator(".rcv__q")).toContainText(card.text);
+  await expect(page.locator(".rcv__src")).toContainText(card.source_label);
+  // 받은 화면에는 설치 권유 자리를 얹지 않는다
+  await expect(page.locator(".notice-slot")).toHaveCount(0);
   const original = page.getByRole("link", { name: "원문에서 앞뒤 읽기" });
   await expect(original).toHaveAttribute("href", new RegExp(`chunk_id=.*&card=${card.id}`));
   // 이 기기 홈의 오늘 카드와 같은 장이라 꺼내기 대신 훈독으로만 안내한다
@@ -168,7 +171,7 @@ test("오늘 카드가 아닌 장을 받으면 나도 꺼내기 → 홈에서 �
   if (!other) return;
 
   await page.goto(`/c/${other.id}`);
-  await expect(page.locator(".rcv .pc")).toContainText(other.text);
+  await expect(page.locator(".rcv__q")).toContainText(other.text);
   const primary = page.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" });
   await expect(primary).toHaveAttribute("href", "/?pull=1");
   await primary.click();

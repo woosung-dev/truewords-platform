@@ -1,4 +1,4 @@
-// 책갈피 건네기 (PLAN-HD-012 결정 4, SCR-PWA-024). 1단계는 Web Share + 2:1 OG 링크 카드이고 카카오 SDK 는 쓰지 않는다.
+// 책갈피 건네기 (PLAN-HD-012 결정 4, SCR-PWA-024). Web Share + 2:1 OG 링크 카드가 기본이고, 카카오톡 피드 보내기는 kakao.ts(JS SDK)가 따로 맡는다.
 // 폴백 순서: 파일 공유 → 링크 공유 → 클립보드 → 직접 표시. 콜라주는 링크 없이 이미지 파일로만 건넨다.
 import { wordsHref } from "../library/api";
 import type { CardPublic } from "./api";

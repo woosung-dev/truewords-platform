@@ -103,7 +103,12 @@
   --book-ink: #f6ead3;
   --shelf-wall: #f1eadf;
   --shelf-wall-2: #e8dfd0;
+  --photo-shade-90: rgba(14, 10, 7, 0.9);
   --photo-shade-86: rgba(14, 10, 7, 0.86);
+  --photo-shade-66: rgba(14, 10, 7, 0.66);
+  --photo-shade-42: rgba(14, 10, 7, 0.42);
+  --photo-shade-12: rgba(14, 10, 7, 0.12);
+  --photo-shade-0: rgba(14, 10, 7, 0);
   --photo-shade-52: rgba(14, 10, 7, 0.52);
   --photo-shade-38: rgba(14, 10, 7, 0.38);
   --photo-shade-18: rgba(14, 10, 7, 0.18);

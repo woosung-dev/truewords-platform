@@ -35,6 +35,24 @@ function stubSdk() {
   return sdk;
 }
 
+/** 실제 카카오 SDK 모양: init() 을 부르기 전에는 Share 가 없고, init 뒤에야 생긴다 */
+function realShapedSdk() {
+  const sendDefault = vi.fn();
+  let isReady = false;
+  const sdk: {
+    init: (key: string) => void;
+    isInitialized: () => boolean;
+    Share?: { sendDefault: typeof sendDefault };
+  } = {
+    init: vi.fn(() => {
+      isReady = true;
+      sdk.Share = { sendDefault };
+    }),
+    isInitialized: () => isReady,
+  };
+  return { sdk, sendDefault };
+}
+
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
@@ -76,6 +94,42 @@ describe("카카오 피드 템플릿", () => {
       "https://hoondok.woosung.dev",
     );
     expect(template.buttons.map((button) => button.title)).toEqual(["훈독에서 매일 한 장 받기"]);
+  });
+});
+
+describe("실제 SDK 모양 (init 뒤에야 Share 가 생김)", () => {
+  const LOOK = { format: "feed", bg: "orchard", src: "book" } as const;
+
+  it("전역에 SDK 가 이미 있으면 init 후 Share 를 확인해 돌려주고 보내기가 동작한다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_KAKAO_JS_KEY", "testkey");
+    const { sdk, sendDefault } = realShapedSdk();
+    vi.stubGlobal("Kakao", sdk);
+    const { loadKakaoSdk, sendKakaoFeed } = await import("@/features/hoondok/cards/kakao");
+    const loaded = await loadKakaoSdk();
+    expect(loaded).not.toBeNull();
+    expect(sdk.init).toHaveBeenCalledWith("testkey");
+    expect(sendKakaoFeed(loaded as NonNullable<typeof loaded>, CARD, LOOK, "https://hoondok.woosung.dev")).toBe(true);
+    expect(sendDefault).toHaveBeenCalledTimes(1);
+  });
+
+  it("스크립트 onload 로 SDK 가 생기는 경로에서도 init 후 Share 를 확인해 돌려준다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_KAKAO_JS_KEY", "testkey");
+    const { sdk } = realShapedSdk();
+    const { loadKakaoSdk } = await import("@/features/hoondok/cards/kakao");
+    const pending = loadKakaoSdk();
+    const script = document.head.querySelector<HTMLScriptElement>("script[src*='kakao']");
+    expect(script).not.toBeNull();
+    vi.stubGlobal("Kakao", sdk);
+    fireEvent.load(script as HTMLScriptElement);
+    expect(await pending).not.toBeNull();
+    expect(sdk.init).toHaveBeenCalledWith("testkey");
+  });
+
+  it("init 뒤에도 Share.sendDefault 가 없으면 null 이다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_KAKAO_JS_KEY", "testkey");
+    vi.stubGlobal("Kakao", { init: vi.fn(), isInitialized: () => false });
+    const { loadKakaoSdk } = await import("@/features/hoondok/cards/kakao");
+    expect(await loadKakaoSdk()).toBeNull();
   });
 });
 

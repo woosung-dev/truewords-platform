@@ -319,45 +319,224 @@
   }
 
   /* ---------- 7. 받은 사람 화면 (025) ---------- */
-  /* 시안 N1: 사진 카드 아래로 종이 시트가 살짝 겹쳐 올라온다. 넓은 화면에서도 가운데 한 장(P-B) 폭을 지킨다 */
+  /* 시안 N1(모바일): 앱바·하단 탭 없이 화면 위쪽을 사진이 좌우 꽉 채우고, 종이 시트가 사진 아래로 살짝 겹쳐 올라온다.
+     사진 자리는 남는 높이를 모두 갖고(flex) 시트는 내용 높이라 작은 화면에서도 주 버튼이 첫 화면에 남는다.
+     긴 말씀은 글자 단계를 낮추고, 그래도 넘치면 사진 자리가 늘어난다(고정 높이 없음). */
   .rcv {
-    max-width: 420px;
-    margin-inline: auto;
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    background: var(--paper);
+  }
+  /* 앱 크롬: 앱바는 보조기기용 h1 만 남기고 시각적으로 접는다. 하단 탭은 모바일에서만 없앤다(PC 는 상단 헤더로 남긴다) */
+  .app__main:has(.rcv) .appbar {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  &:has(.rcv) .nav {
+    display: none;
+  }
+  .rcv__bg {
+    display: none;
+  }
+  .rcv__card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    background: var(--paper);
+  }
+  .rcv__photo {
+    position: relative;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 240px;
+    background: var(--espresso);
+    color: var(--surface);
+    isolation: isolate;
+  }
+  .rcv__img,
+  .rcv__shade {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .rcv__img {
+    z-index: -2;
+    object-fit: cover;
+    object-position: center 38%;
+  }
+  .rcv__shade {
+    z-index: -1;
+    background:
+      linear-gradient(180deg, var(--photo-shade-42) 0, var(--photo-shade-0) 104px),
+      linear-gradient(
+        0deg,
+        var(--photo-shade-90) 0%,
+        var(--photo-shade-66) 34%,
+        var(--photo-shade-12) 64%,
+        var(--photo-shade-0) 78%
+      );
+  }
+  .rcv__bar {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding: env(safe-area-inset-top) 12px 0 20px;
+  }
+  .rcv .rcv__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: inherit;
+    text-decoration: none;
+  }
+  .rcv__brand img {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
+  .rcv__word {
+    margin: 0;
+    padding: 0 28px 44px;
+  }
+  /* 글자 크기는 .rcv__q 에 두고 안쪽 p 는 물려받는다 */
+  .rcv__q {
+    margin: 0;
+    font-family: var(--font-word);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.62;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    text-shadow: 0 1px 14px var(--photo-shade-38);
+  }
+  .rcv__q p {
+    margin: 0;
+  }
+  .rcv__photo--m .rcv__q {
+    font-size: 24px;
+  }
+  .rcv__photo--s .rcv__q {
+    font-size: 21px;
+    line-height: 1.58;
+  }
+  .rcv__photo--xs .rcv__q {
+    font-size: 18.5px;
+    line-height: 1.55;
+  }
+  .rcv__src {
+    margin: 20px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--photo-line);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--photo-text-2);
+    text-wrap: balance;
   }
   .rcv__sheet {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-top: -12px;
-    padding: 24px 20px 22px;
-    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    margin-top: -20px;
+    padding: 26px 22px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
     background: var(--paper);
   }
   .rcv__t {
     margin: 0;
     font-size: var(--fs-xl);
     font-weight: 700;
+    letter-spacing: -0.01em;
   }
   .rcv__d {
-    margin: 0 0 10px;
+    margin: 6px 0 18px;
     font-size: var(--fs-md);
+    line-height: 1.55;
     color: var(--ink-2);
   }
+  .rcv .rcv__more {
+    min-height: 48px;
+    margin-bottom: 12px;
+    border-color: var(--line-2);
+    border-radius: 14px;
+    font-size: 16px;
+  }
+  .rcv .btn-primary {
+    min-height: 54px;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 700;
+  }
   .rcv__note {
-    margin: 2px 0 0;
-    font-size: var(--fs-sm);
+    margin: 12px 0 0;
+    font-size: 13.5px;
     color: var(--ink-2);
     text-align: center;
   }
-  /* PC 에서는 헤더(브랜드·탭)가 길잡이라 시안 P-B 처럼 앱바를 시각적으로만 접는다 (홈과 같은 방식, h1 은 보조기기용으로 남긴다) */
+  .rcv .rcv__beta {
+    padding-top: 8px;
+  }
+  /* PC 에서는 상단 헤더를 남긴다 */
   @media (min-width: 1024px) {
-    .app__main:has(.rcv) .appbar {
-      position: absolute;
-      width: 1px;
-      height: 1px;
+    &:has(.rcv) .nav {
+      display: flex;
+    }
+  }
+  /* 시안 P-B: 태블릿 폭부터는 사진을 화면 가득 늘이지 않고, 같은 바탕을 흐리게 깐 뒤 가운데에 모바일과 같은 한 장을 띄운다.
+     800px 높이 화면에서 한 장 전체가 보이도록 사진 자리 최소 높이를 화면 높이에 맞춰 줄인다 */
+  @media (min-width: 768px) {
+    .rcv {
+      flex: 1 0 auto;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 24px;
       overflow: hidden;
-      clip: rect(0 0 0 0);
+      background: var(--espresso);
+    }
+    .rcv__bg {
+      display: block;
+      position: absolute;
+      inset: -20px;
+      filter: blur(14px) saturate(0.9);
+      transform: scale(1.06);
+    }
+    .rcv__bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: color-mix(in srgb, var(--espresso) 38%, transparent);
+    }
+    .rcv__bg .rcv__img {
+      z-index: auto;
+    }
+    .rcv__card {
+      position: relative;
+      flex: none;
+      width: 390px;
+      overflow: hidden;
+      border-radius: 22px;
+      box-shadow: 0 20px 40px -14px var(--shade-55);
+    }
+    .rcv__photo {
+      flex: none;
+      min-height: clamp(300px, calc(100dvh - 470px), 480px);
+    }
+    .rcv__bar {
+      padding-top: 0;
+    }
+    .rcv__sheet {
+      padding-bottom: 16px;
     }
   }
 
