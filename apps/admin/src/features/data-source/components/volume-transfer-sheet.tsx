@@ -178,7 +178,7 @@ export default function VolumeTransferSheet({
         {/* 미분류 모드: 카테고리 선택 */}
         {!categoryKey && (
           <div className="px-6 pt-4 shrink-0">
-            <label className="text-sm font-medium text-muted-foreground mb-1.5 block">분류할 카테고리 선택</label>
+            <p className="text-sm font-medium text-muted-foreground mb-1.5 block">분류할 카테고리 선택</p>
             <NativeSelect
               aria-label="분류할 카테고리"
               value={selectedCategoryForUncategorized}

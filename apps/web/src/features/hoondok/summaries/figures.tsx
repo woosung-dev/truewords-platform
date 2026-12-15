@@ -33,6 +33,7 @@ export function SummaryFigures({ images, id }: { images: SummaryPublicImage[]; i
   return (
     <section className="sum-figures" aria-label="그림" id={id}>
       {ordered.length > 1 && (
+        // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
         <div className="sum-figure-toggle" role="group" aria-label="그림 고르기">
           {ordered.map((image) => (
             <button
@@ -58,6 +59,7 @@ export function SummaryFigures({ images, id }: { images: SummaryPublicImage[]; i
         </div>
         {current.caption && <figcaption>{current.caption}</figcaption>}
       </figure>
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: 네이티브 dialog 의 바깥(backdrop) 클릭 닫기이고, Esc 닫기는 브라우저가 처리한다 */}
       <dialog
         ref={dialogRef}
         className="sum-zoom"

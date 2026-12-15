@@ -140,7 +140,10 @@ export default function AuditLogsPage() {
                                 </div>
                               </dl>
                               {hasChanges ? (
+                                // biome-ignore lint/a11y/useSemanticElements: 공백을 지키는 pre 그대로 이름 붙은 스크롤 영역으로 쓴다
                                 <pre
+                                  role="region"
+                                  // biome-ignore lint/a11y/noNoninteractiveTabindex: 긴 변경 내용을 키보드로 스크롤하려면 포커스가 필요하다
                                   tabIndex={0}
                                   aria-label="전체 변경 내용"
                                   className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md border bg-card p-3 text-xs leading-relaxed focus-visible:outline-2 focus-visible:outline-ring"

@@ -31,6 +31,7 @@ function Fixture({ onChange = vi.fn(), disabled = false, many = false }) {
         </optgroup>
         {many &&
           Array.from({ length: 30 }, (_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 테스트용 고정 목록
             <option key={i} value={`n${i}`}>
               번호 {i}
             </option>

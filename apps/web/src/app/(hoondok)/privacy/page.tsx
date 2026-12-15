@@ -153,7 +153,12 @@ export default function HoondokPrivacyPage() {
           인터넷(HTTPS 암호화)으로 정보가 전송됩니다. 국외 이전을 원하지 않으면 제11조의 이메일로 계정 삭제를 요청하여
           전송을 멈출 수 있습니다.
         </p>
-        <div className="pv-table-wrap" role="region" aria-label="위탁 및 국외 이전 표" tabIndex={0}>
+        <section
+          className="pv-table-wrap"
+          aria-label="위탁 및 국외 이전 표"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: 넓은 표를 키보드로 가로 스크롤하려면 포커스가 필요하다
+          tabIndex={0}
+        >
           <table className="pv-table pv-table--wide">
             <thead>
               <tr>
@@ -176,7 +181,7 @@ export default function HoondokPrivacyPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       </Article>
 
       <Article id="rights">

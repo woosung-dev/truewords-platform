@@ -25,6 +25,7 @@ export function SourceLine({ reading }: { reading: TodayReading }) {
       {parts.length > 0 && (
         <div className="src src--clip">
           {parts.map((part, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 출처 조각을 정해진 순서로 그리는 읽기 전용 목록이라 순서가 바뀌지 않는다
             <span className="src__part" key={`${index}-${part}`}>
               <span className="src__dot" />
               {part}

@@ -184,6 +184,7 @@ export function MenuSearch() {
         <Search aria-hidden="true" className="size-5" />
       </button>
 
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: 검색 영역 밖으로 포커스가 나가면 닫는 blur 감지용 래퍼라 상호작용 요소가 아니다 */}
       <div
         ref={wrapRef}
         onBlur={(e) => {
@@ -234,6 +235,7 @@ export function MenuSearch() {
           )}
 
           {open && (
+            // biome-ignore lint/a11y/noStaticElementInteractions: 목록을 눌러도 입력창 포커스를 지키려고 mousedown 기본 동작만 막는 래퍼다
             <div
               // 목록을 눌러도 입력창 포커스를 잃지 않게 한다
               onMouseDown={(e) => e.preventDefault()}
@@ -249,6 +251,8 @@ export function MenuSearch() {
                   <p className="px-2.5 py-2 text-sm text-muted-foreground">‘{trimmed}’와 맞는 메뉴가 없습니다.</p>
                 )}
                 {showAllOption && (
+                  // biome-ignore lint/a11y/useKeyWithClickEvents: aria-activedescendant 콤보박스 옵션이라 키 입력은 입력창 onKeyDown 이 처리한다
+                  // biome-ignore lint/a11y/useFocusableInteractive: aria-activedescendant 방식이라 포커스는 입력창에 두고 옵션은 포커스를 받지 않는다
                   <div
                     id={optionId(0)}
                     role="option"
@@ -267,6 +271,7 @@ export function MenuSearch() {
                   </div>
                 )}
                 {sections.map((section) => (
+                  // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
                   <div key={section.title ?? "results"} role="group" aria-label={section.title}>
                     {section.title && (
                       <div className="px-2.5 pb-1 pt-2 text-xs font-medium text-muted-foreground">{section.title}</div>
@@ -277,6 +282,8 @@ export function MenuSearch() {
                       const starred = favorites.includes(item.href);
                       const Icon = item.icon;
                       return (
+                        // biome-ignore lint/a11y/useKeyWithClickEvents: aria-activedescendant 콤보박스 옵션이라 키 입력은 입력창 onKeyDown 이 처리한다
+                        // biome-ignore lint/a11y/useFocusableInteractive: aria-activedescendant 방식이라 포커스는 입력창에 두고 옵션은 포커스를 받지 않는다
                         <div
                           key={item.href}
                           id={optionId(i)}

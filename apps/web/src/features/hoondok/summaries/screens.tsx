@@ -211,6 +211,7 @@ export function SummaryDetailScreen({ id }: { id: string }) {
   );
   const wide = useWide();
   const hasPanel = wide && evidenceView.open !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 근거 패널이 열리고 닫힐 때(hasPanel) 스크롤 앵커를 보정하는 트리거
   useLayoutEffect(() => {
     const a = anchor.current;
     anchor.current = null;
@@ -307,6 +308,7 @@ export function SummaryDetailScreen({ id }: { id: string }) {
               </h3>
               <ol className="sum-points">
                 {item.key_points.map((point, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 내용이 겹칠 수 있어 index 를 쓴다
                   <li key={i}>
                     <span className="sum-points__no" aria-hidden="true">
                       {i + 1}
@@ -337,6 +339,7 @@ export function SummaryDetailScreen({ id }: { id: string }) {
                 {item.evidence.map((e, i) => {
                   const pi = previewable.findIndex((p) => p.index === i);
                   return (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: 근거 index 가 미리보기 상태와 짝을 이루는 읽기 전용 목록이라 순서가 바뀌지 않는다
                     <li key={i} className={pi >= 0 && pi === evidenceView.open ? "is-open" : undefined}>
                       <p>{e.claim}</p>
                       <Link
@@ -358,6 +361,7 @@ export function SummaryDetailScreen({ id }: { id: string }) {
               <h3 id="sum-questions-h">되새길 물음</h3>
               <ul>
                 {item.reflection_questions.map((q, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 내용이 겹칠 수 있어 index 를 쓴다
                   <li key={i}>{q}</li>
                 ))}
               </ul>

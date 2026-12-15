@@ -42,6 +42,7 @@ export function ThemeSheet({
   }
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: 네이티브 dialog 의 바깥(backdrop) 클릭 닫기이고, Esc 닫기는 브라우저가 처리한다
     <dialog className="sheet" ref={dialogRef} aria-labelledby={titleId} onClose={onClose} onClick={handleBackdrop}>
       <div className="sheet__panel jt-sheet">
         <div className="sheet__grip" aria-hidden="true" />

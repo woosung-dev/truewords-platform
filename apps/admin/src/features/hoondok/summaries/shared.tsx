@@ -39,6 +39,7 @@ export function message(error: unknown): string {
 }
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: 입력 컨트롤은 children 으로 받아 label 안에 감싼다(정적 분석 오탐)
     <label className="summary-field">
       <span>{label}</span>
       {children}

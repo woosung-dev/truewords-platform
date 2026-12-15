@@ -66,6 +66,7 @@ function MoodSheet({ onClose }: { onClose: () => void }) {
     >
       <div className="js-form">
         <div>
+          {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
           <div className="chips" role="group" aria-label="요즘 마음">
             {MOOD_OPTIONS.map((o) => {
               const isOn = moods.includes(o.id);
@@ -140,6 +141,7 @@ function ThemeGroup({
       <p className="jt-group__t" id={id}>
         {title}
       </p>
+      {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
       <div className="chips" role="group" aria-labelledby={id}>
         {options.map((o) => {
           const isOn = selected.includes(o.id);
@@ -463,6 +465,7 @@ function ReturnGate() {
       receivedOn: receivedOn?.map((item) => item.received_on) ?? [],
     });
     writeLastSeen(periodId, today);
+    // biome-ignore lint/nursery/useReactCompiler: localStorage 를 읽고 쓴 결과를 반영하는 외부 상태 동기화(decided 가드로 한 번만 돈다)
     setDecided(key);
     setIsOpen(offer);
   }, [periodId, startedOn, isListReady, receivedOn, today, decided]);

@@ -188,6 +188,7 @@ export function DraftFields(props: {
         />
         {form.discover_options.map((value, index) => (
           <TextField
+            // biome-ignore lint/suspicious/noArrayIndexKey: 고정 길이 칸이라 순서가 바뀌지 않는다
             key={`o${index}`}
             id={`f-option-${index}`}
             label={`보기 ${index + 1}`}
@@ -210,6 +211,7 @@ export function DraftFields(props: {
         />
         {form.apply_missions.map((value, index) => (
           <TextField
+            // biome-ignore lint/suspicious/noArrayIndexKey: 고정 길이 칸이라 순서가 바뀌지 않는다
             key={`m${index}`}
             id={`f-mission-${index}`}
             label={`실천 ${index + 1}`}

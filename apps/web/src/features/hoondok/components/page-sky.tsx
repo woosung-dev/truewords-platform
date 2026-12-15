@@ -30,7 +30,7 @@ export function PageSky({
   return (
     <div className={className ? `sky pagesky ${className}` : "sky pagesky"} data-sky={slot}>
       <SkyBackdrop>
-        <svg className="pagesky__horizon" viewBox="0 0 1280 60" preserveAspectRatio="none">
+        <svg aria-hidden="true" className="pagesky__horizon" viewBox="0 0 1280 60" preserveAspectRatio="none">
           <path className="sky__far" d="M0 30 C 200 6 420 12 640 28 S 1060 44 1280 16 L1280 60 L0 60Z" />
           <path className="sky__near" d="M0 44 C 260 24 520 30 760 44 S 1120 56 1280 38 L1280 60 L0 60Z" />
         </svg>

@@ -6,7 +6,9 @@ import { NotificationCenter } from "@/features/hoondok/notifications/components/
 
 export default function HoondokNotificationsPage() {
   return (
-    <Suspense fallback={<span className="skeleton ac-skel--hero" aria-busy="true" aria-label="불러오는 중" />}>
+    <Suspense
+      fallback={<span className="skeleton ac-skel--hero" role="status" aria-busy="true" aria-label="불러오는 중" />}
+    >
       <NotificationCenter />
     </Suspense>
   );

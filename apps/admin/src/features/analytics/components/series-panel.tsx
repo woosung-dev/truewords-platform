@@ -64,10 +64,10 @@ export function SeriesPanel({ name, categories }: { name: string; categories: Ca
         )}
       </div>
       {tableVisible ? (
-        <div
+        <section
           key="source"
-          role="region"
           aria-label={`${name} 원자료`}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: 넓은 표를 키보드로 가로·세로 스크롤하려면 포커스가 필요하다
           tabIndex={0}
           className="h-52 overflow-auto rounded-md border focus-visible:outline-2 focus-visible:outline-ring"
         >
@@ -100,7 +100,7 @@ export function SeriesPanel({ name, categories }: { name: string; categories: Ca
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
       ) : (
         <div
           key="chart"
