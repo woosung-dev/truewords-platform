@@ -1,0 +1,222 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { ApiError } from "@truewords/api-client-ts";
+import type { UserPrefs } from "@truewords/api-client-ts/types";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/features/hoondok/prefs/prefs-api", () => ({ prefsAPI: { get: vi.fn(), patch: vi.fn() } }));
+vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn() } }));
+vi.mock("@/features/hoondok/library/api", async (original) => ({
+  ...(await original<object>()),
+  libraryAPI: {
+    recentSearches: vi.fn(),
+    addRecentSearches: vi.fn(),
+    removeRecentSearch: vi.fn(),
+    clearRecentSearches: vi.fn(),
+  },
+}));
+
+import { readCardLook } from "@/features/hoondok/cards/storage";
+import { libraryAPI } from "@/features/hoondok/library/api";
+import { readLastColor, writeLastColor } from "@/features/hoondok/library/highlight-prefs";
+import {
+  appendRecentSearch,
+  readRecentSearches,
+  uploadDeviceRecentSearches,
+} from "@/features/hoondok/library/recent-searches";
+import { useRecentSearches } from "@/features/hoondok/library/use-recent-searches";
+import { readFavorites, toggleMenuFavorite } from "@/features/hoondok/menu/favorites";
+import {
+  clearPrefsCache,
+  flushPrefs,
+  PREFS_SEND_DELAY_MS,
+  readAccountPrefs,
+  sendPrefsOutbox,
+  setPrefsUser,
+} from "@/features/hoondok/prefs/account-prefs";
+import { prefsAPI } from "@/features/hoondok/prefs/prefs-api";
+import { identityAPI } from "@/features/identity/api";
+
+const CARD = "3f2b8c1e-6d4a-4b7e-9a1c-2e5f8d9b0a17";
+const LOOK = { format: "feed", bg: "lake", src: "book" } as const;
+const SERVER: UserPrefs = {
+  favorites: { menu: ["notes"], works: [] },
+  card_looks: {},
+  highlight_color: 3,
+  updated_at: "2026-12-15T00:00:00Z",
+} as UserPrefs;
+
+function storedKeys(store: Storage, prefix: string): string[] {
+  return Object.keys(store).filter((key) => key.startsWith(prefix));
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+  clearPrefsCache();
+  vi.mocked(prefsAPI.patch).mockResolvedValue(SERVER);
+  vi.mocked(prefsAPI.get).mockResolvedValue(SERVER);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("화면 설정 — 로그인 여부", () => {
+  it("비로그인이면 이 기기에 남고 계정으로 보내지 않는다", () => {
+    setPrefsUser(null);
+    toggleMenuFavorite("notes");
+    writeLastColor(2);
+    expect(readAccountPrefs()).toBeNull();
+    expect(JSON.parse(localStorage.getItem("hoondok:favorites") ?? "{}").menu).toEqual(["notes"]);
+    expect(localStorage.getItem("hoondok:hl-color")).toBe("2");
+    expect(prefsAPI.patch).not.toHaveBeenCalled();
+  });
+
+  it("로그인이면 화면에 바로 반영하고 잠시 뒤 계정으로 보낸다 — 기기 원본 키에는 쓰지 않는다", async () => {
+    vi.useFakeTimers();
+    setPrefsUser("u1");
+    toggleMenuFavorite("notes");
+    writeLastColor(2);
+    expect(readFavorites().menu).toEqual(["notes"]);
+    expect(readLastColor()).toBe(2);
+    expect(localStorage.getItem("hoondok:favorites")).toBeNull();
+    expect(localStorage.getItem("hoondok:hl-color")).toBeNull();
+    expect(prefsAPI.patch).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(PREFS_SEND_DELAY_MS + 10);
+    expect(prefsAPI.patch).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(prefsAPI.patch).mock.calls[0]?.[0]).toMatchObject({
+      source: "user",
+      favorites: { menu: ["notes"], works: [] },
+      highlight_color: 2,
+    });
+  });
+
+  it("보내기가 네트워크로 실패해도 값은 남고 다음에 다시 보낸다", async () => {
+    vi.useFakeTimers();
+    setPrefsUser("u1");
+    vi.mocked(prefsAPI.patch).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    writeLastColor(1);
+    await vi.advanceTimersByTimeAsync(PREFS_SEND_DELAY_MS + 10);
+    expect(prefsAPI.patch).toHaveBeenCalledTimes(1);
+    expect(readLastColor()).toBe(1);
+    await sendPrefsOutbox("u1");
+    expect(prefsAPI.patch).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(prefsAPI.patch).mock.calls[1]?.[0]).toMatchObject({ source: "user", highlight_color: 1 });
+  });
+
+  it("로그인 뒤 한 번 기기 값을 source=device 로 올리고 원본 키를 지운다", async () => {
+    localStorage.setItem("hoondok:favorites", JSON.stringify({ menu: ["ask"], works: [] }));
+    localStorage.setItem(`hoondok:card:look:${CARD}`, JSON.stringify(LOOK));
+    localStorage.setItem("hoondok:hl-color", "2");
+    vi.mocked(prefsAPI.patch).mockResolvedValueOnce({
+      ...SERVER,
+      favorites: { menu: ["notes", "ask"], works: [] },
+      card_looks: { [CARD]: LOOK },
+    });
+    setPrefsUser("u1");
+    await flushPrefs("u1");
+    expect(prefsAPI.patch).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(prefsAPI.patch).mock.calls[0]?.[0]).toEqual({
+      source: "device",
+      favorites: { menu: ["ask"], works: [] },
+      card_looks: { [CARD]: LOOK },
+      highlight_color: 2,
+    });
+    expect(localStorage.getItem("hoondok:favorites")).toBeNull();
+    expect(localStorage.getItem(`hoondok:card:look:${CARD}`)).toBeNull();
+    expect(localStorage.getItem("hoondok:hl-color")).toBeNull();
+    // 서버 값(GET)이 화면 값이 된다
+    expect(readFavorites().menu).toEqual(["notes"]);
+    expect(readLastColor()).toBe(3);
+    // 두 번째 진입에는 올릴 것이 없다
+    await flushPrefs("u1");
+    expect(prefsAPI.patch).toHaveBeenCalledTimes(1);
+  });
+
+  it("서버가 4xx 로 거절한 기기 값은 다시 올리지 않고 지운다", async () => {
+    localStorage.setItem("hoondok:hl-color", "2");
+    vi.mocked(prefsAPI.patch).mockRejectedValueOnce(new ApiError(422, { message: "invalid" }));
+    setPrefsUser("u1");
+    await flushPrefs("u1");
+    expect(localStorage.getItem("hoondok:hl-color")).toBeNull();
+  });
+
+  it("로그아웃하면 계정 설정 캐시를 지워 다음 사람에게 보이지 않는다", async () => {
+    vi.mocked(prefsAPI.get).mockResolvedValueOnce({ ...SERVER, card_looks: { [CARD]: LOOK } });
+    setPrefsUser("u1");
+    await flushPrefs("u1");
+    expect(readCardLook(CARD)).toEqual(LOOK);
+    clearPrefsCache();
+    expect(readAccountPrefs()).toBeNull();
+    expect(storedKeys(localStorage, "hoondok:prefs:")).toEqual([]);
+    expect(readCardLook(CARD)).toBeNull();
+    expect(readFavorites().menu).toEqual([]);
+  });
+});
+
+describe("최근 검색", () => {
+  it("비로그인은 이 탭(sessionStorage)에만 남는다", () => {
+    appendRecentSearch("참사랑");
+    appendRecentSearch("축복");
+    appendRecentSearch("참사랑");
+    expect(readRecentSearches()).toEqual(["참사랑", "축복"]);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("로그인 뒤 한 번 탭 임시본과 예전 기기 값을 계정으로 올리고 지운다", async () => {
+    appendRecentSearch("축복");
+    localStorage.setItem("hoondok:search:recent", JSON.stringify(["참사랑", "축복"]));
+    vi.mocked(libraryAPI.addRecentSearches).mockResolvedValue({ items: [] });
+    await expect(uploadDeviceRecentSearches()).resolves.toBe(true);
+    expect(libraryAPI.addRecentSearches).toHaveBeenCalledWith(["축복", "참사랑"]);
+    expect(localStorage.getItem("hoondok:search:recent")).toBeNull();
+    expect(readRecentSearches()).toEqual([]);
+    await expect(uploadDeviceRecentSearches()).resolves.toBe(false);
+    expect(libraryAPI.addRecentSearches).toHaveBeenCalledTimes(1);
+  });
+
+  it("올리기가 네트워크로 실패하면 남겨 두고 다음에 다시 올린다", async () => {
+    localStorage.setItem("hoondok:search:recent", JSON.stringify(["참사랑"]));
+    vi.mocked(libraryAPI.addRecentSearches).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await expect(uploadDeviceRecentSearches()).resolves.toBe(false);
+    expect(localStorage.getItem("hoondok:search:recent")).not.toBeNull();
+  });
+
+  it("로그인이면 계정 목록을 쓰고 하나 지우기·모두 지우기를 계정에 보낸다", async () => {
+    vi.mocked(identityAPI.me).mockResolvedValue({ user: { id: "u1", email: "a@b.c", display_name: "효진" } } as never);
+    vi.mocked(libraryAPI.recentSearches).mockResolvedValue({
+      items: [
+        { id: "r1", query: "참사랑", searched_at: "2026-12-15T00:00:00Z" },
+        { id: "r2", query: "축복", searched_at: "2026-12-14T00:00:00Z" },
+      ],
+    });
+    vi.mocked(libraryAPI.removeRecentSearch).mockResolvedValue(undefined as never);
+    vi.mocked(libraryAPI.clearRecentSearches).mockResolvedValue(undefined as never);
+    vi.mocked(libraryAPI.addRecentSearches).mockResolvedValue({
+      items: [{ id: "r3", query: "평화", searched_at: "2026-12-15T01:00:00Z" }],
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useRecentSearches(), { wrapper });
+    await waitFor(() => expect(result.current.items.map((item) => item.query)).toEqual(["참사랑", "축복"]));
+
+    act(() => result.current.remove({ id: "r1", query: "참사랑" }));
+    await waitFor(() => expect(result.current.items.map((item) => item.query)).toEqual(["축복"]));
+    await waitFor(() => expect(libraryAPI.removeRecentSearch).toHaveBeenCalledWith("r1"));
+
+    act(() => result.current.clear());
+    await waitFor(() => expect(result.current.items).toEqual([]));
+    await waitFor(() => expect(libraryAPI.clearRecentSearches).toHaveBeenCalledTimes(1));
+
+    act(() => result.current.remember("평화"));
+    await waitFor(() => expect(result.current.items.map((item) => item.query)).toEqual(["평화"]));
+    await waitFor(() => expect(libraryAPI.addRecentSearches).toHaveBeenCalledWith(["평화"]));
+    // 로그인 중에는 기기에 남기지 않는다
+    expect(sessionStorage.length).toBe(0);
+    expect(localStorage.getItem("hoondok:search:recent")).toBeNull();
+  });
+});

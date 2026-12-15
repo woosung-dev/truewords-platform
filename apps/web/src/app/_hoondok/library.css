@@ -378,6 +378,14 @@
     margin: 0;
     padding: 0;
   }
+  .recent li {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+  .recent li:last-child {
+    border-bottom: 0;
+  }
   .recent button {
     display: flex;
     align-items: center;
@@ -387,10 +395,12 @@
     font-size: var(--fs-lg);
     text-align: left;
     color: var(--ink);
-    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
   }
-  .recent li:last-child button {
-    border-bottom: 0;
+  .recent button.recent__del {
+    justify-content: center;
+    width: 48px;
+    flex: none;
   }
   .recent svg {
     color: var(--ink-3);

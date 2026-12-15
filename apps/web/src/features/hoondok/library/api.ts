@@ -9,6 +9,7 @@ import type {
   ReadRanges,
   ReadRangesInput,
   ReadRangesSaved,
+  RecentSearches,
   SectionsResponse,
   SeriesDetailResponse,
   WordSearchResponse,
@@ -49,6 +50,16 @@ export const libraryAPI = {
   /** API-HD-119 읽은 범위 더하기 — 서버 범위와 합친 값을 돌려준다. keepalive 는 페이지를 떠나는 순간 보내기용 */
   addReadRanges: (body: ReadRangesInput, keepalive = false) =>
     request<ReadRangesSaved>("/hoondok/me/read-ranges", { method: "POST", body: JSON.stringify(body), keepalive }),
+  /** API-HD-122 내 최근 검색(최근 것이 앞) */
+  recentSearches: () => request<RecentSearches>("/hoondok/me/recent-searches", { cache: "no-store" }),
+  /** API-HD-123 검색어 더하기 — 검색어는 주소가 아니라 본문으로 보낸다(접근 로그). 저장 뒤 목록을 돌려준다 */
+  addRecentSearches: (queries: string[]) =>
+    request<RecentSearches>("/hoondok/me/recent-searches", { method: "POST", body: JSON.stringify({ queries }) }),
+  /** API-HD-124 한 개 지우기(행 id). 없으면 404 */
+  removeRecentSearch: (id: string) =>
+    request<void>(`/hoondok/me/recent-searches/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  /** API-HD-125 모두 지우기 */
+  clearRecentSearches: () => request<void>("/hoondok/me/recent-searches", { method: "DELETE" }),
   saveReadingPosition: (volume: string, chunkIndex: number) =>
     request<ReadingPositionItem>(`/hoondok/me/reading-position/${encodeURIComponent(volume)}`, {
       method: "PUT",

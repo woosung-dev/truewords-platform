@@ -32,6 +32,7 @@ const SENSITIVE_KEYS = new Set([
   "display_name",
   "phone",
   "query",
+  "queries",
   "q",
   "password",
   "token",

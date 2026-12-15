@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { useRecentSearches } from "../use-recent-searches";
 import { SEARCH_LABEL, SEARCH_MAX_LENGTH, SEARCH_PLACEHOLDER, submitSearch, WordSearchBody } from "./word-search";
 
 /** /search 전체 화면. initialQuery(주소의 q)가 있으면 열자마자 그 말로 찾는다(최근 검색에는 넣지 않는다). */
@@ -11,10 +12,12 @@ export function SearchScreen({ initialQuery }: { initialQuery?: string }) {
   const [query, setQuery] = useState(initialQuery ?? "");
   const [submitted, setSubmitted] = useState<string | null>(initialQuery || null);
   const text = query.trim();
+  const recent = useRecentSearches();
 
   function runSearch(value: string) {
     const next = submitSearch(value);
     if (!next) return;
+    recent.remember(next);
     setQuery(next);
     setSubmitted(next);
   }
