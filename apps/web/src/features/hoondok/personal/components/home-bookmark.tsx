@@ -12,7 +12,7 @@ import { HomeBoardFallback, HomeBoardSkeleton, HomeBookmarkBoard } from "../../c
 import { FALLBACK_REASON, homeReason } from "../pick";
 import { START_PATH } from "../start";
 import { hasAnswers } from "../storage";
-import { usePersonalAnswers, usePersonalCard } from "../use-personal";
+import { pickedHomeCard, usePersonalAnswers, usePersonalCard } from "../use-personal";
 
 export const INTERESTS_PATH = "/garden/interests";
 
@@ -55,20 +55,17 @@ function PickedHomeCard({
   serverSlot: SkySlot;
 }) {
   const state = usePersonalCard();
-  if (state.status === "loading") return <HomeBoardSkeleton serverSlot={serverSlot} />;
+  const card = pickedHomeCard(state, todayCard);
+  if (card === undefined) return <HomeBoardSkeleton serverSlot={serverSlot} />;
+  if (!card) return <HomeBoardFallback serverSlot={serverSlot} />;
   // 목록을 못 받으면 오늘의 카드를 그대로 둔다
-  if (state.status === "error")
-    return todayCard ? (
-      <HomeBookmarkBoard key={todayCard.id} card={todayCard} dateLabel={dateLabel} serverSlot={serverSlot} />
-    ) : (
-      <HomeBoardFallback serverSlot={serverSlot} />
-    );
-  if (!state.card) return <HomeBoardFallback serverSlot={serverSlot} />;
+  if (state.status !== "ready")
+    return <HomeBookmarkBoard key={card.id} card={card} dateLabel={dateLabel} serverSlot={serverSlot} />;
   const text = state.isFallback ? FALLBACK_REASON : homeReason(state.pick);
   return (
     <HomeBookmarkBoard
-      key={state.card.id}
-      card={state.card}
+      key={card.id}
+      card={card}
       dateLabel={dateLabel}
       serverSlot={serverSlot}
       footer={<ReasonLine text={text} href={INTERESTS_PATH} action="바꾸기" actionLabel="관심사와 마음 바꾸기" />}

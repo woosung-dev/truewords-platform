@@ -1,13 +1,16 @@
 // SCR-PWA-025 받은 사람 화면 (PLAN-HD-012). 로그인 없이 열리는 공개 화면이고 열람 수는 세지 않는다.
-// 순서: 카드 → "원문에서 앞뒤 읽기"(주) → "훈독에서 매일 한 장 받기"(보조). 카톡 링크 카드는 아래 OG(2:1 이미지)로 그려진다.
+// 시안 N1: 사진 카드가 주인공이고 아래 시트에 머리말 → 설명 → ("원문에서 앞뒤 읽기") → 주 버튼 → 안내 순서다.
+// 주 버튼은 이 기기 홈의 오늘 카드와 같은지에 따라 바뀐다(ReceivePrimary). 카톡 링크 카드는 아래 OG(2:1 이미지)로 그려진다.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { loadCard } from "@/features/hoondok/cards/api";
-import { BookmarkCard } from "@/features/hoondok/cards/components/bookmark-card";
+import { PhotoCard } from "@/features/hoondok/cards/components/photo-card";
+import { ReceivePrimary } from "@/features/hoondok/cards/components/receive-primary";
+import { defaultBackground } from "@/features/hoondok/cards/look";
 import { cardImagePath, cardWordsHref } from "@/features/hoondok/cards/share";
-import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
+import { isHoondokCardsEnabled, isHoondokJeongseongThemeEnabled } from "@/features/hoondok/flag";
 import { WEB_ORIGIN } from "@/lib/origins";
 
 type Props = { params: Promise<{ id: string }> };
@@ -46,22 +49,18 @@ export default async function HoondokCardPage({ params }: Props) {
   if (!card) notFound();
   return (
     <section className="col rcv">
-      <BookmarkCard card={card} eyebrow="오늘의 책갈피" className="bm--full rcv__card" />
-      <div className="rcv__actions">
+      <PhotoCard card={card} bg={defaultBackground(card.id)} label="건네받은 말씀 카드" />
+      <div className="rcv__sheet">
+        <h2 className="rcv__t">건네받은 오늘의 한 장</h2>
+        <p className="rcv__d">훈독은 아침마다 말씀 한 장을 꺼내 읽는 곳이에요.</p>
         {card.can_read_full_text && (
-          <Link className="btn btn-primary" href={cardWordsHref(card)}>
+          <Link className="btn btn-line" href={cardWordsHref(card)}>
             원문에서 앞뒤 읽기
           </Link>
         )}
-        <Link className={card.can_read_full_text ? "btn btn-line" : "btn btn-primary"} href="/">
-          훈독에서 매일 한 장 받기
-        </Link>
+        <ReceivePrimary cardId={card.id} isThemeHome={isHoondokJeongseongThemeEnabled()} />
+        <p className="rcv__note">가입하지 않아도 볼 수 있어요</p>
       </div>
-      <p className="notice">
-        {card.can_read_full_text
-          ? "가입하지 않아도 이 책갈피와 원문은 볼 수 있어요"
-          : "가입하지 않아도 이 책갈피는 볼 수 있어요"}
-      </p>
       <p className="notice">독립 운영 베타</p>
     </section>
   );

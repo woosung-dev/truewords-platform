@@ -129,10 +129,12 @@ test("홈 오늘의 책갈피 꺼내기 → 받기 화면 → 건네기 시트 �
 test("받은 사람 화면은 로그인 없이 열리고 OG 는 2:1 이미지를 가리킨다", async ({ page, request }) => {
   const card = await todayCard(page);
   await page.goto(`/c/${card.id}`);
-  await expect(page.locator(".rcv .bm")).toContainText(card.text);
+  await expect(page.locator(".rcv .pc")).toContainText(card.text);
   const original = page.getByRole("link", { name: "원문에서 앞뒤 읽기" });
   await expect(original).toHaveAttribute("href", new RegExp(`chunk_id=.*&card=${card.id}`));
-  await expect(page.getByRole("link", { name: "훈독에서 매일 한 장 받기" })).toHaveAttribute("href", "/");
+  // 이 기기 홈의 오늘 카드와 같은 장이라 꺼내기 대신 훈독으로만 안내한다
+  await expect(page.getByRole("link", { name: "훈독 열어 보기" })).toHaveAttribute("href", "/");
+  await expect(page.getByText("가입하지 않아도 볼 수 있어요")).toBeVisible();
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
     "content",
     `오늘의 책갈피 · ${card.work_title}`,
@@ -155,6 +157,31 @@ test("받은 사람 화면은 로그인 없이 열리고 OG 는 2:1 이미지를
   await expect(page.locator(".verse--card .wd-card-ul")).toBeVisible();
   // 오늘 카드이므로 "다시 꺼내기" 가 보인다
   await expect(page.getByRole("button", { name: "책갈피 다시 꺼내기" })).toBeVisible();
+});
+
+test("오늘 카드가 아닌 장을 받으면 나도 꺼내기 → 홈에서 한 번 꺼내지고 pull 은 주소에서 지워진다", async ({ page }) => {
+  const today = await todayCard(page);
+  const list = await page.request.get("/api/backend/hoondok/cards");
+  expect(list.status()).toBe(200);
+  const other = ((await list.json()).items as TodayCard[]).find((item) => item.id !== today.id);
+  expect(other, "시드에 오늘 카드 말고 다른 active 카드가 있어야 한다").toBeTruthy();
+  if (!other) return;
+
+  await page.goto(`/c/${other.id}`);
+  await expect(page.locator(".rcv .pc")).toContainText(other.text);
+  const primary = page.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" });
+  await expect(primary).toHaveAttribute("href", "/?pull=1");
+  await primary.click();
+
+  const home = page.locator(".home-board");
+  await expect(home).toHaveAttribute("data-state", "open");
+  await expect(home).toContainText(today.text);
+  await expect(page).toHaveURL(/\/$/);
+
+  // 이미 꺼낸 뒤 다시 와도 아무 일도 하지 않고 pull 만 지운다
+  await page.goto("/?pull=1");
+  await expect(home).toHaveAttribute("data-state", "open");
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피에 소급되고, 건넴이 남는다", async ({ page, baseURL }) => {

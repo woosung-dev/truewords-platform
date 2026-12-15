@@ -140,173 +140,6 @@
     margin-top: 0.4em;
   }
 
-  /* ---------- 3. 책갈피 카드 (목업 A) ---------- */
-  .bm {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    background: var(--card-paper);
-    border-radius: var(--r);
-    overflow: hidden;
-    container-type: inline-size;
-    isolation: isolate;
-  }
-  .bm::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-      radial-gradient(120% 70% at 0% 0%, var(--paper-tint), transparent 60%),
-      radial-gradient(80% 60% at 100% 100%, var(--sheen-35), transparent 70%);
-  }
-  .bm--full {
-    min-height: 0;
-    width: 100%;
-    max-width: 420px;
-    margin: 0 auto;
-    aspect-ratio: auto;
-  }
-  /* 기본 카드 비율은 유지하고 글자 확대 시 본문 높이만큼 늘어난다. */
-  .bm--full .bm__in {
-    min-height: calc(100cqw * 540 / 358);
-  }
-  .bm__leaves {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 52cqw;
-    -webkit-mask-image: radial-gradient(130% 120% at 0 0, black 45%, transparent 78%);
-    mask-image: radial-gradient(130% 120% at 0 0, black 45%, transparent 78%);
-    pointer-events: none;
-  }
-  .bm__rib {
-    position: absolute;
-    right: 9cqw;
-    top: 0;
-    width: 11cqw;
-    height: 25cqw;
-    background: var(--accent);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-    box-shadow: inset -1cqw 0 0 var(--shade-7);
-  }
-  .bm__rib svg {
-    position: absolute;
-    left: 50%;
-    top: 10cqw;
-    width: 5.2cqw;
-    height: 5.2cqw;
-    margin-left: -2.6cqw;
-    color: var(--rib-heart);
-  }
-  .bm__in {
-    position: relative;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 9cqw 9cqw 0;
-  }
-  .bm__eyebrow {
-    margin: 0;
-    background: var(--card-paper);
-    padding: 2px 6px;
-    border-radius: var(--r-xs);
-    font-size: max(12px, 3.6cqw);
-    color: var(--ink-2);
-    letter-spacing: 0.02em;
-  }
-  .bm__rule {
-    width: 9cqw;
-    height: 1px;
-    background: var(--ink-3);
-    opacity: 0.6;
-    margin: 2.4cqw 0 0;
-  }
-  .bm__body {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    min-height: min-content;
-  }
-  .bm__mark {
-    font-size: max(26px, 8cqw);
-    line-height: 0.6;
-    height: 0.45em;
-    color: var(--accent);
-    align-self: flex-start;
-    margin-left: -1cqw;
-  }
-  .bm__q {
-    margin: 0;
-    text-wrap: balance;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    line-height: 1.65;
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-    color: var(--ink);
-    font-size: min(6.4cqw, 24px);
-  }
-  .bm__q--m {
-    font-size: min(5.8cqw, 22px);
-  }
-  .bm__q--s {
-    font-size: min(5.1cqw, 19px);
-  }
-  .bm__q--xs {
-    font-size: min(4.4cqw, 17px);
-  }
-  .bm__src {
-    margin: 3.2cqw 0 0;
-    font-size: max(13px, 3.6cqw);
-    color: var(--ink-2);
-  }
-  .bm__src::before {
-    content: "— ";
-  }
-  .bm__scene {
-    position: relative;
-    flex: none;
-    width: calc(100% + 18cqw);
-    height: 34cqw;
-    margin: 0 -9cqw;
-  }
-  .bm__twig {
-    position: absolute;
-    left: 3cqw;
-    bottom: 4cqw;
-    width: 26cqw;
-  }
-  .bm__table {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 7.6cqw;
-    background: linear-gradient(180deg, var(--table), var(--table-2));
-  }
-  .bm__cup {
-    position: absolute;
-    right: 4cqw;
-    bottom: 0;
-    width: 48cqw;
-    -webkit-mask-image: linear-gradient(90deg, transparent, black 18%, black 88%, transparent);
-    mask-image: linear-gradient(90deg, transparent, black 18%, black 88%, transparent);
-  }
-  .bm__veil {
-    position: absolute;
-    inset: 0;
-    background: var(--accent);
-    opacity: 0;
-    pointer-events: none;
-    z-index: 3;
-  }
-
   /* ---------- 4. 받기·읽기 (023) ---------- */
   .bmk-stage {
     position: relative;
@@ -486,12 +319,46 @@
   }
 
   /* ---------- 7. 받은 사람 화면 (025) ---------- */
-  .rcv__actions {
+  /* 시안 N1: 사진 카드 아래로 종이 시트가 살짝 겹쳐 올라온다. 넓은 화면에서도 가운데 한 장(P-B) 폭을 지킨다 */
+  .rcv {
+    max-width: 420px;
+    margin-inline: auto;
+  }
+  .rcv__sheet {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    max-width: 420px;
-    margin: 16px auto 0;
+    margin-top: -12px;
+    padding: 24px 20px 22px;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    background: var(--paper);
+  }
+  .rcv__t {
+    margin: 0;
+    font-size: var(--fs-xl);
+    font-weight: 700;
+  }
+  .rcv__d {
+    margin: 0 0 10px;
+    font-size: var(--fs-md);
+    color: var(--ink-2);
+  }
+  .rcv__note {
+    margin: 2px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+    text-align: center;
+  }
+  /* PC 에서는 헤더(브랜드·탭)가 길잡이라 시안 P-B 처럼 앱바를 시각적으로만 접는다 (홈과 같은 방식, h1 은 보조기기용으로 남긴다) */
+  @media (min-width: 1024px) {
+    .app__main:has(.rcv) .appbar {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
   }
 
   /* ---------- 8. 나의 책갈피 (026, 시안 p4 책장·부채꼴·갤러리) ---------- */
