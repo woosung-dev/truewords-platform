@@ -5,7 +5,7 @@
 import { SceneEnd } from "@/components/hoondok";
 import { loadToday } from "@/features/hoondok/api";
 import { loadTodayCard } from "@/features/hoondok/cards/api";
-import { HomeBoardFallback } from "@/features/hoondok/cards/components/home-board";
+import { HomeBoardFallback, HomePhotoPreload } from "@/features/hoondok/cards/components/home-board";
 import { cardDayLabel } from "@/features/hoondok/cards/format";
 import { HomeMissions } from "@/features/hoondok/components/home-missions";
 import { HomeGreeting, HomeWeek } from "@/features/hoondok/components/home-sky";
@@ -36,6 +36,7 @@ export default async function HoondokHomePage() {
   if (isCardsEnabled && isHoondokJeongseongThemeEnabled())
     return (
       <section className="home home--jt">
+        {card ? <HomePhotoPreload /> : null}
         <HomeGreeting serverSlot={skySlot}>
           <HomeWeek today={today} todayWeekday={weekday} />
           <ThemeMoodLine />
@@ -64,6 +65,8 @@ export default async function HoondokHomePage() {
 
   return (
     <section className="home">
+      {/* 책갈피 사진을 HTML 단계에서 먼저 받는다 — 카드가 없으면 판에 사진도 없다 */}
+      {card ? <HomePhotoPreload /> : null}
       <HomeGreeting serverSlot={skySlot}>
         <HomeWeek today={today} todayWeekday={weekday} />
       </HomeGreeting>

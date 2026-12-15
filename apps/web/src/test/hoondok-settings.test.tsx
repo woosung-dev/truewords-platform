@@ -135,7 +135,8 @@ describe("SCR-PWA-015 설치 안내 (상시 노출)", () => {
     render(wrap(<SettingsScreen />));
 
     expect(await screen.findByRole("heading", { name: INSTALL_CARD_TITLE })).toBeInTheDocument();
-    expect(screen.getByText(/브라우저 메뉴의 '홈 화면에 추가'/)).toBeInTheDocument();
+    // 테스트 환경 UA 는 데스크톱 Chromium 이라 데스크톱 설치 메뉴 안내가 나온다
+    expect(screen.getByText(/'페이지를 앱으로 설치'/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "나중에" })).toBeNull();
     expect(screen.queryByText("이미 홈 화면에서 열었어요")).toBeNull();
   });

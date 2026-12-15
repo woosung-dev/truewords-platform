@@ -230,7 +230,7 @@ export function StartFlow() {
       <div className="onb onb-welcome">
         <div className="onb__aside">
           <div className="onb-welcome__photo">
-            <img src={PHOTO} alt="" width={1440} height={960} />
+            <img src={PHOTO} alt="" width={1440} height={960} fetchPriority="high" />
           </div>
         </div>
         <div className="onb__main">
