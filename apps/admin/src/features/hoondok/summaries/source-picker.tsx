@@ -8,14 +8,8 @@ import { Dialog } from "@base-ui/react/dialog";
 import { DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { fetchAPI } from "@/lib/api";
-import type {
-  SourceBook,
-  SourceSnapshotInfo,
-  SourceBlock,
-  SourcePassages,
-  SourceRangeResult,
-} from "@truewords/api-client-ts/types";
+import { sourceAPI } from "./api";
+import type { SourceSnapshotInfo, SourceBlock, SourceRangeResult } from "@truewords/api-client-ts/types";
 
 // 책을 다시 불러온 뒤 늦게 끝난 이전 작업을 멈추는 신호. task 가 조용히 삼켜 오류로 보이지 않는다.
 class StaleLoad extends Error {}
@@ -59,7 +53,7 @@ export function SourcePicker({
   }
   const books = useQuery({
     queryKey: ["summary-source-books"],
-    queryFn: () => fetchAPI<SourceBook[]>("/admin/hoondok/source-books"),
+    queryFn: sourceAPI.books,
     enabled: open,
   });
   /** 작업 하나를 실행한다. reload 면 책을 새로 불러오는 작업이라 새 세대를 연다. */
@@ -78,15 +72,13 @@ export function SourcePicker({
     }
   }
   async function passages(info: SourceSnapshotInfo, seq: number, offset = 0, blockId?: string) {
-    const query = new URLSearchParams({ offset: String(offset), limit: "40" });
-    if (blockId) query.set("start_block_id", blockId);
-    const data = await fetchAPI<SourcePassages>(`/admin/hoondok/source-snapshots/${info.id}/passages?${query}`);
+    const data = await sourceAPI.passages(info.id, offset, blockId);
     ensureCurrent(seq);
     setBlocks((old) => (offset && !blockId ? [...old, ...data.blocks] : data.blocks));
     setNext(data.next_offset ?? null);
   }
   async function refreshRanges(contentRightId: string, seq: number) {
-    const list = await fetchAPI<SourceRangeResult[]>(`/admin/hoondok/source-ranges?content_right_id=${contentRightId}`);
+    const list = await sourceAPI.ranges(contentRightId);
     ensureCurrent(seq);
     setRanges(list);
   }
@@ -101,21 +93,27 @@ export function SourcePicker({
     setNext(null);
     // 이전 책의 구간을 남겨 두면, 불러오기가 실패했을 때 그 구간을 '사용'해 다른 책이 적용될 수 있다.
     setRanges([]);
-    const info = await fetchAPI<SourceSnapshotInfo>(`/admin/hoondok/source-books/${id}/snapshots`, { method: "POST" });
+    const info = await sourceAPI.snapshot(id);
     ensureCurrent(seq);
     setSnapshot(info);
-    await passages(info, seq);
-    await refreshRanges(id, seq);
+    // 구간 목록은 원문 첫 쪽을 기다릴 필요가 없어 먼저 요청만 보낸다.
+    // 반영 순서는 그대로 둔다: 구간 조회만 실패해도 원문 블록은 화면에 남아야 한다.
+    const rangeList = sourceAPI.ranges(id);
+    // 원문 조회가 먼저 실패하면 이 요청은 기다리지 않으므로, 처리되지 않은 거부로 남지 않게 한다.
+    rangeList.catch(() => {});
+    const data = await sourceAPI.passages(info.id);
+    ensureCurrent(seq);
+    setBlocks(data.blocks);
+    setNext(data.next_offset ?? null);
+    const list = await rangeList;
+    ensureCurrent(seq);
+    setRanges(list);
   }
   // 저장한 구간의 첫·끝 블록을 함께 조회한다.
   async function rangeEdges(snapshotId: string, range: SourceRangeResult) {
     const [first, last] = await Promise.all([
-      fetchAPI<SourcePassages>(
-        `/admin/hoondok/source-snapshots/${snapshotId}/passages?start_block_id=${range.start_block_id}&limit=1`,
-      ),
-      fetchAPI<SourcePassages>(
-        `/admin/hoondok/source-snapshots/${snapshotId}/passages?start_block_id=${range.end_block_id}&limit=1`,
-      ),
+      sourceAPI.block(snapshotId, range.start_block_id),
+      sourceAPI.block(snapshotId, range.end_block_id),
     ]);
     return { first, last };
   }
@@ -152,18 +150,15 @@ export function SourcePicker({
       (active.group_title ?? "") === group
     )
       return active;
-    const result = await fetchAPI<SourceRangeResult>(`/admin/hoondok/source-ranges${active ? `/${active.id}` : ""}`, {
-      method: active ? "PUT" : "POST",
-      body: JSON.stringify({
-        snapshot_id: snapshot.id,
-        start_block_id: start.id,
-        end_block_id: last.id,
-        start_offset: startOffset,
-        end_offset: endOffset,
-        title,
-        group_title: group,
-        ...(active ? { version: active.version } : {}),
-      }),
+    const result = await sourceAPI.saveRange(active?.id, {
+      snapshot_id: snapshot.id,
+      start_block_id: start.id,
+      end_block_id: last.id,
+      start_offset: startOffset,
+      end_offset: endOffset,
+      title,
+      group_title: group,
+      ...(active ? { version: active.version } : {}),
     });
     ensureCurrent(seq);
     setActive(result);
@@ -404,19 +399,13 @@ export function SourcePicker({
                     disabled={busy || !start}
                     onClick={() =>
                       void task(async (seq) => {
-                        const divided = await fetchAPI<SourceRangeResult[]>(
-                          `/admin/hoondok/source-ranges/${r.id}/split`,
-                          {
-                            method: "POST",
-                            body: JSON.stringify({
-                              version: r.version,
-                              after_block_id: start?.id,
-                              after_offset: start?.id === end?.id ? endOffset : null,
-                              first_title: `${r.title} 앞부분`,
-                              second_title: `${r.title} 뒷부분`,
-                            }),
-                          },
-                        );
+                        const divided = await sourceAPI.split(r.id, {
+                          version: r.version,
+                          after_block_id: start?.id,
+                          after_offset: start?.id === end?.id ? endOffset : null,
+                          first_title: `${r.title} 앞부분`,
+                          second_title: `${r.title} 뒷부분`,
+                        });
                         ensureCurrent(seq);
                         await refreshRanges(book, seq);
                         await restoreRange(divided[0], seq);
@@ -432,18 +421,12 @@ export function SourcePicker({
                     disabled={busy || !active || active.id === r.id}
                     onClick={() =>
                       void task(async (seq) => {
-                        const merged = await fetchAPI<SourceRangeResult>(
-                          `/admin/hoondok/source-ranges/${active?.id}/merge`,
-                          {
-                            method: "POST",
-                            body: JSON.stringify({
-                              version: active?.version,
-                              other_id: r.id,
-                              other_version: r.version,
-                              title: title || r.title,
-                            }),
-                          },
-                        );
+                        const merged = await sourceAPI.merge(active?.id, {
+                          version: active?.version,
+                          other_id: r.id,
+                          other_version: r.version,
+                          title: title || r.title,
+                        });
                         ensureCurrent(seq);
                         await refreshRanges(book, seq);
                         await restoreRange(merged, seq);

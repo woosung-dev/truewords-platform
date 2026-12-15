@@ -7,10 +7,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { loadErrorMessage } from "@/features/hoondok/api-errors";
-import { ApiError } from "@/lib/api";
 import { DraftFields, SourcePanel, TEXTAREA_CLASS } from "./ai-daily-fields";
-import { type AiDailyDraft, type AiDailyImportPreview, aiDailyAPI } from "./api";
+import { type AiDailyDraft, type AiDailyImportPreview, aiDailyAPI, serverErrorText } from "./api";
 
 // 값은 model 칸에 `external:<값>` 으로 남고 상세 화면에 "<값>로 만들어 가져옴"으로 보인다.
 const SOURCES = [
@@ -42,12 +40,6 @@ function blankField(form: AiDailyDraft): string | null {
   if (!Number.isInteger(form.key_paragraph) || form.key_paragraph < 1 || form.key_paragraph > 999)
     return "문장이 있는 말씀 번호를 1–999 정수로 적어 주세요";
   return null;
-}
-
-function errorText(err: unknown, fallback: string): string {
-  // 422 는 서버가 어느 필드가 틀렸는지 알려 준다
-  if (err instanceof ApiError && err.status !== 401 && err.status !== 403) return err.message;
-  return loadErrorMessage(err, fallback);
 }
 
 /**
@@ -181,7 +173,7 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
         )}
         {register.isError && (
           <p role="alert" className="text-sm text-destructive">
-            {errorText(register.error, "등록하지 못했어요. 입력 내용은 그대로 있어요")}
+            {serverErrorText(register.error, "등록하지 못했어요. 입력 내용은 그대로 있어요")}
           </p>
         )}
       </section>
@@ -218,7 +210,7 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
         {prompt.isPending && <p role="status">프롬프트를 만들고 있어요.</p>}
         {prompt.isError && (
           <p role="alert" className="text-sm text-destructive">
-            {errorText(prompt.error, "프롬프트를 만들지 못했어요")}
+            {serverErrorText(prompt.error, "프롬프트를 만들지 못했어요")}
           </p>
         )}
         {prompt.data && (
@@ -302,7 +294,7 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
       </Button>
       {check.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {errorText(check.error, "검사하지 못했어요. 잠시 뒤 다시 시도해 주세요")}
+          {serverErrorText(check.error, "검사하지 못했어요. 잠시 뒤 다시 시도해 주세요")}
         </p>
       )}
     </section>

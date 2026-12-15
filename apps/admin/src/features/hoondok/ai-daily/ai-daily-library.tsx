@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { loadErrorMessage } from "@/features/hoondok/api-errors";
-import { type AiDailyListItem, aiDailyAPI, statusBadge } from "./api";
+import { type AiDailyListItem, statusBadge } from "./api";
+import { listQuery, tocQuery } from "./queries";
 
 type Scheduled = "" | "yes" | "no";
 
@@ -24,12 +25,11 @@ export function AiDailyLibrary({ today }: { today: string }) {
   const [jang, setJang] = useState("");
   const [search, setSearch] = useState("");
   const list = useQuery({
-    queryKey: ["ai-daily", "list"],
-    queryFn: aiDailyAPI.list,
+    ...listQuery,
     // 생성 중인 행이 있으면 5초마다 상태를 다시 읽는다
     refetchInterval: (q) => (q.state.data?.some((row) => row.status === "generating") ? 5000 : false),
   });
-  const toc = useQuery({ queryKey: ["ai-daily", "toc"], queryFn: aiDailyAPI.toc, staleTime: Infinity });
+  const toc = useQuery(tocQuery);
   const bySlug = new Map((toc.data ?? []).map((row) => [row.slug, row]));
   const pyeons = new Map((toc.data ?? []).map((row) => [row.pyeon_no, row.pyeon_title]));
   const jangs = new Map(

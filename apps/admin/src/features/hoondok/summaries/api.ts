@@ -8,6 +8,10 @@ import type {
   SummaryExternalPrompt,
   SummaryExternalResult,
   SummaryExternalItem,
+  SourceBook,
+  SourceSnapshotInfo,
+  SourcePassages,
+  SourceRangeResult,
 } from "@truewords/api-client-ts/types";
 import { fetchAPI } from "@/lib/api";
 
@@ -59,4 +63,38 @@ export const summariesAPI = {
       body: form,
     });
   },
+};
+
+// 원문 구간 고르기(source-picker)가 쓰는 원문 책·스냅샷·구간 호출.
+const SOURCE = "/admin/hoondok";
+export const sourceAPI = {
+  books: () => fetchAPI<SourceBook[]>(`${SOURCE}/source-books`),
+  snapshot: (bookId: string) =>
+    fetchAPI<SourceSnapshotInfo>(`${SOURCE}/source-books/${bookId}/snapshots`, { method: "POST" }),
+  passages: (snapshotId: string, offset = 0, blockId?: string) => {
+    const query = new URLSearchParams({ offset: String(offset), limit: "40" });
+    if (blockId) query.set("start_block_id", blockId);
+    return fetchAPI<SourcePassages>(`${SOURCE}/source-snapshots/${snapshotId}/passages?${query}`);
+  },
+  // 블록 하나만 조회한다(저장한 구간의 첫·끝 블록 복원용).
+  block: (snapshotId: string, blockId: string) =>
+    fetchAPI<SourcePassages>(`${SOURCE}/source-snapshots/${snapshotId}/passages?start_block_id=${blockId}&limit=1`),
+  ranges: (contentRightId: string) =>
+    fetchAPI<SourceRangeResult[]>(`${SOURCE}/source-ranges?content_right_id=${contentRightId}`),
+  // id 가 있으면 수정(PUT), 없으면 새로 만든다(POST).
+  saveRange: (id: string | undefined, body: object) =>
+    fetchAPI<SourceRangeResult>(`${SOURCE}/source-ranges${id ? `/${id}` : ""}`, {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(body),
+    }),
+  split: (id: string, body: object) =>
+    fetchAPI<SourceRangeResult[]>(`${SOURCE}/source-ranges/${id}/split`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  merge: (id: string | undefined, body: object) =>
+    fetchAPI<SourceRangeResult>(`${SOURCE}/source-ranges/${id}/merge`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 };

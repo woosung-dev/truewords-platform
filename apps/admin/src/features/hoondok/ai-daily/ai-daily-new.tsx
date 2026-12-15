@@ -9,10 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { loadErrorMessage } from "@/features/hoondok/api-errors";
-import { ApiError } from "@/lib/api";
 import { AiDailyExternal } from "./ai-daily-external";
-import { type AiDailyTocItem, aiDailyAPI, isSubtitle } from "./api";
+import { type AiDailyTocItem, aiDailyAPI, isSubtitle, serverErrorText } from "./api";
 import { serverGenerationEnabled } from "./flags";
+import { tocQuery } from "./queries";
 
 const MAX_PARAGRAPHS = 10; // 서버 한도와 같다
 const DEFAULT_TO = 3;
@@ -23,15 +23,9 @@ function uniqueBy<T>(rows: AiDailyTocItem[], key: (row: AiDailyTocItem) => numbe
   return Array.from(seen);
 }
 
-function errorText(err: unknown, fallback: string): string {
-  // 서버 문구(원문 추출 실패·범위 오류)를 그대로 보여 준다
-  if (err instanceof ApiError && err.status !== 401 && err.status !== 403) return err.message;
-  return loadErrorMessage(err, fallback);
-}
-
 export function AiDailyNew() {
   const router = useRouter();
-  const toc = useQuery({ queryKey: ["ai-daily", "toc"], queryFn: aiDailyAPI.toc, staleTime: Infinity });
+  const toc = useQuery(tocQuery);
   const rows = toc.data ?? [];
   const [pyeon, setPyeon] = useState<number | null>(null);
   const [jang, setJang] = useState<number | null>(null);
@@ -195,7 +189,7 @@ export function AiDailyNew() {
       </section>
       {create.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {errorText(create.error, "만들기 요청에 실패했어요. 잠시 뒤 다시 시도해 주세요")}
+          {serverErrorText(create.error, "만들기 요청에 실패했어요. 잠시 뒤 다시 시도해 주세요")}
         </p>
       )}
       {ready && (
@@ -204,7 +198,7 @@ export function AiDailyNew() {
           {preview.isPending && <p role="status">원문을 찾고 있어요.</p>}
           {preview.isError && (
             <div role="alert" className="space-y-2 text-sm">
-              <p>{errorText(preview.error, "원문을 불러오지 못했어요")}</p>
+              <p>{serverErrorText(preview.error, "원문을 불러오지 못했어요")}</p>
               <Button variant="outline" size="sm" onClick={() => void preview.refetch()}>
                 원문 다시 불러오기
               </Button>
