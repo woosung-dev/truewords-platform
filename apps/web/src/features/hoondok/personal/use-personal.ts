@@ -1,6 +1,6 @@
 "use client";
 
-// 맞춤 첫 말씀 훅. 답·한 줄은 이 기기 저장소를 구독하고(storage.ts), 카드는 목록 전체(API-HD-054)를 받아 기기에서 고른다.
+// 맞춤 첫 말씀 훅. 답은 이 기기 저장소를 구독하고(storage.ts), 카드는 목록 전체(API-HD-054)를 받아 기기에서 고른다.
 import { useQuery } from "@tanstack/react-query";
 import type { CardPublic, TodayCardResponse } from "@truewords/api-client-ts/types";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
@@ -11,15 +11,11 @@ import { buildReason, FALLBACK_REASON, type PersonalPick, pickPersonalCard } fro
 import {
   ANSWERS_KEY,
   clearAnswers,
-  NOTE_KEY,
   type PersonalAnswers,
-  type PersonalNote,
   parseAnswers,
-  parseNote,
   readRaw,
   subscribePersonal,
   writeAnswers,
-  writeNote,
 } from "./storage";
 
 function useStoredRaw(key: string): string {
@@ -33,14 +29,6 @@ export function usePersonalAnswers() {
   const raw = useStoredRaw(ANSWERS_KEY);
   const answers = useMemo(() => parseAnswers(raw), [raw]);
   return { answers, save: writeAnswers, clear: clearAnswers };
-}
-
-/** 마음 한 장 한 줄(기기에만). */
-export function usePersonalNote() {
-  const raw = useStoredRaw(NOTE_KEY);
-  const note = useMemo(() => parseNote(raw), [raw]);
-  const save = useCallback((next: PersonalNote) => writeNote(next), []);
-  return { note, save };
 }
 
 /** active 카드 전부. 사용자별 값이 아니라 오래 둔다. */

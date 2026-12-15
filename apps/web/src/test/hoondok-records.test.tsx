@@ -21,6 +21,9 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
   libraryAPI: { highlights: vi.fn(), sections: vi.fn() },
 }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { complete: vi.fn(), summary: vi.fn() } }));
+vi.mock("@/features/hoondok/note/notes-api", () => ({
+  notesAPI: { list: vi.fn(), saveDaily: vi.fn(), addPray: vi.fn(), remove: vi.fn() },
+}));
 vi.mock("@/features/hoondok/history-api", () => ({ historyAPI: { month: vi.fn() } }));
 vi.mock("@/features/hoondok/jeongseong-api", () => ({
   jeongseongAPI: { current: vi.fn(), create: vi.fn(), abandon: vi.fn() },
@@ -31,8 +34,10 @@ import { historyAPI } from "@/features/hoondok/history-api";
 import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
 import { missionsAPI } from "@/features/hoondok/missions-api";
+import { notesAPI } from "@/features/hoondok/note/notes-api";
 import { readAllNotes, writeNote } from "@/features/hoondok/note/storage";
 import { DeviceRecordsScreen, notesAsText } from "@/features/hoondok/records/components/device-records";
+import { NotesRecordsScreen } from "@/features/hoondok/records/components/notes-screen";
 import { RecordsScreen } from "@/features/hoondok/records/components/records-screen";
 import {
   applyFilter,
@@ -158,6 +163,7 @@ describe("나의 기록 순수 함수", () => {
     for (const [path, title] of [
       ["/records", "나의 기록"],
       ["/records/device", "이 기기에만 있는 기록"],
+      ["/records/notes", "나의 한 줄"],
     ]) {
       const screen = screenFor(path);
       expect([screen.title, screen.backHref, screen.tabId]).toEqual([title, "/garden", "garden"]);
@@ -459,5 +465,40 @@ describe("이 기기에만 있는 기록", () => {
     await screen.findByRole("link", { name: "시작하기" });
     expect(screen.getByRole("link", { name: /오늘의 한 줄 1개/ })).toHaveAttribute("href", "/records/device");
     expect(libraryAPI.highlights).not.toHaveBeenCalled();
+  });
+});
+
+describe("나의 한 줄 (SCR-PWA-035)", () => {
+  function note(kind: "daily" | "pray", date: string, text: string) {
+    return { id: `${kind}-${date}`, kind, note_date: date, text, card_id: null, created_at: "", updated_at: "" };
+  }
+
+  it("계정의 두 한 줄을 날짜 최신순으로 보이고, 더 있으면 그 날짜 이전을 더 읽는다", async () => {
+    loggedIn();
+    vi.mocked(notesAPI.list).mockImplementation(async (kind, before) => {
+      if (kind === "pray") return { items: [note("pray", "2026-09-27", "먼저 듣기")], next_before: null };
+      return before
+        ? { items: [note("daily", "2026-09-20", "지난 한 줄")], next_before: null }
+        : { items: [note("daily", "2026-09-28", "새 한 줄")], next_before: "2026-09-28" };
+    });
+    render(wrap(<NotesRecordsScreen />));
+
+    expect(await screen.findByText("새 한 줄")).toBeInTheDocument();
+    expect(await screen.findByText("먼저 듣기")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
+    expect(await screen.findByText("지난 한 줄")).toBeInTheDocument();
+    expect(notesAPI.list).toHaveBeenCalledWith("daily", "2026-09-28");
+    const times = screen.getAllByRole("listitem").map((item) => item.querySelector("time")?.getAttribute("datetime"));
+    expect(times).toEqual(["2026-09-28", "2026-09-20", "2026-09-27"]);
+  });
+
+  it("비로그인은 시작하기로 보내고 서버 한 줄을 읽지 않는다", async () => {
+    loggedOut();
+    render(wrap(<NotesRecordsScreen />));
+    expect(await screen.findByRole("link", { name: "시작하기" })).toHaveAttribute(
+      "href",
+      expect.stringContaining(encodeURIComponent("/records/notes")),
+    );
+    expect(notesAPI.list).not.toHaveBeenCalled();
   });
 });

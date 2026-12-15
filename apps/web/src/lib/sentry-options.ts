@@ -21,6 +21,9 @@ const SENSITIVE_KEYS = new Set([
   // 정성 처음 정한 마음(맺기 한 줄은 위 note). 본인만 읽는 내용이다
   "resolution",
   "lines",
+  // 한 줄 outbox(note-sync)의 묶음 — 날짜별 오늘의 한 줄·마음 한 장 한 줄 글을 담는다
+  "daily",
+  "pray",
   "body",
   "text",
   "answer",

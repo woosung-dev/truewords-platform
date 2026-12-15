@@ -23,6 +23,8 @@ from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardAdminService, CardService
 from app.modules.hoondok.collections.collections_repository import CardCollectionRepository
 from app.modules.hoondok.collections.collections_service import CardCollectionService
+from app.modules.hoondok.notes.notes_repository import NoteRepository
+from app.modules.hoondok.notes.notes_service import NoteService
 from app.modules.hoondok.notices.notices_repository import NoticeRepository
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
@@ -295,3 +297,14 @@ async def get_meditation_record_repository(
     session: AsyncSession = Depends(get_async_session),
 ) -> MeditationRecordRepository:
     return MeditationRecordRepository(session)
+
+
+async def get_note_repository(session: AsyncSession = Depends(get_async_session)) -> NoteRepository:
+    return NoteRepository(session)
+
+
+async def get_note_service(
+    repo: NoteRepository = Depends(get_note_repository),
+    today_fn: Callable[[], date] = Depends(get_today_fn),
+) -> NoteService:
+    return NoteService(repo, today_fn)

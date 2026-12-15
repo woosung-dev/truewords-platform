@@ -80,3 +80,9 @@ export const collectionKey = (userId: string | null, collectionId: string) =>
 /** 훈독을 마치고 남긴 카드 목록 (API-HD-108). 남기기·빼기·건네기·모음 담기 뒤 접두로 다시 읽는다. */
 export const MEDITATION_CARDS_KEY = ["hoondok", "meditation-cards"] as const;
 export const meditationCardsKey = (userId: string | null) => [...MEDITATION_CARDS_KEY, userId] as const;
+
+/** 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113~117). 사용자별 값이라 ["hoondok", …] 아래에 두고, 올리기 뒤 접두로 다시 읽는다. */
+export const NOTES_KEY = ["hoondok", "notes"] as const;
+export const dailyNoteKey = (userId: string | null, date: string) => [...NOTES_KEY, "day", userId, date] as const;
+export const notesListKey = (userId: string | null, kind: "daily" | "pray") =>
+  [...NOTES_KEY, "list", userId, kind] as const;

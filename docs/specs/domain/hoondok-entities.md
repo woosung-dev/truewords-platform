@@ -303,3 +303,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-032 `card_collection_items` — 모음에 담은 책갈피·훈독 카드 (API-HD-102·105·106·111·112)
 
 `id` · `collection_id`(→ card_collections, ondelete CASCADE, index) · `user_id`(→ users, index) · `card_id`(nullable → word_cards, index) · `meditation_record_id`(nullable → hoondok_meditation_records, index, ondelete 없음) · `created_at`(담은 시각 — 최근 담은 것 먼저 정렬). CHECK `ck_card_collection_items_one_kind` — `card_id`·`meditation_record_id` 중 정확히 하나. `(collection_id, card_id)`·`(collection_id, meditation_record_id)` 유일. 카드 공개가 내려간 책갈피, 남기지 않았거나 원문 권리가 빠진 훈독 카드 항목은 응답에서 뺀다. 남기지 않기(API-HD-109)는 그 기록의 항목을 지운다. 탈퇴 시 모음 purger 가 네 단계 훈독 기록 purger 보다 먼저 돈다. 모음은 migration `zo5d6e7f8a9b`, `meditation_record_id`·CHECK 는 `zp6e7f8a9b0c`(둘 다 비어 있던 옛 행은 이때 지운다).
+
+## ENT-HD-033 `hoondok_notes` — 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113~117)
+
+`id`(pray 는 클라이언트가 정한 id) · `user_id`(→ users, index, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `kind`(`daily`·`pray`, CHECK) · `note_date`(서비스 하루, KST 05시 기준) · `card_id`(nullable, pray 에서 본 말씀 카드, FK 없음) · `text`(daily ≤200·pray ≤100) · `created_at` · `updated_at`. 부분 unique `(user_id, note_date) WHERE kind = 'daily'` — 오늘의 한 줄은 하루 한 건을 덮어쓰고 마음 한 장 한 줄은 쓸 때마다 쌓인다. 로그인 사용자의 두 한 줄 원본이며 본인에게만 돌려준다(관리자 API·로그·감사 기록 없음). additive-only migration `zq7f8a9b0c1d`(down `zp6e7f8a9b0c`).

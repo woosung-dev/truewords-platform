@@ -1,18 +1,22 @@
 "use client";
 
-// /pray — 마음 한 장 (기본값 9). ① 마음 고르기 ② 맞춘 말씀 ③ 한 줄 적기(기기에만) ④ 건네기.
-// 건네기는 기존 책갈피 공유 시트로 말씀 카드만 보낸다. 한 줄은 서버로 보내지 않는다.
+// /pray — 마음 한 장 (기본값 9). ① 마음 고르기 ② 맞춘 말씀 ③ 한 줄 적기 ④ 건네기.
+// 건네기는 기존 책갈피 공유 시트로 말씀 카드만 보낸다. 한 줄은 로그인하면 계정에 남기고(API-HD-115),
+// 비로그인은 이 탭에만 두었다가 로그인하면 계정으로 넘긴다(note/note-sync.ts).
 // 이 화면에서 고른 마음은 저장된 답(질문 흐름·관심사 바꾸기)을 바꾸지 않는다. 그 순간의 마음이라 카드 고르기에만 쓴다.
 import { Check, Info, Lock } from "lucide-react";
 import Link from "next/link";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useCurrentUser } from "@/features/identity/use-current-user";
 import type { CardPublic } from "../../cards/api";
 import { type ShareOutcome, ShareSheet } from "../../cards/components/share-sheet";
+import { addGuestPray, newNoteId, type SendResult, savePrayNote } from "../../note/note-sync";
+import { useNoteSync } from "../../note/use-notes";
 import { useKstDate } from "../../use-kst-date";
 import { MOOD_OPTIONS } from "../options";
 import { FALLBACK_REASON } from "../pick";
 import { NOTE_MAX_LENGTH } from "../storage";
-import { usePersonalCard, usePersonalNote } from "../use-personal";
+import { usePersonalCard } from "../use-personal";
 import { FirstWordBody, FirstWordReason } from "./first-word";
 
 type Step = "mood" | "card" | "note" | "share" | "done";
@@ -28,6 +32,14 @@ const SHARE_STATUS: Partial<Record<ShareOutcome, string>> = {
   clipboard: "말씀과 출처·링크를 복사했어요. 대화방에 붙여 넣어 주세요",
   copied: "말씀과 출처·링크를 글로 복사했어요",
   "copy-failed": "복사하지 못했어요. 시트에 보이는 링크를 직접 보내 주세요",
+};
+
+const NOTE_DONE: Record<SendResult | "guest" | "sending", string> = {
+  sending: "적은 한 줄을 계정에 보내고 있어요.",
+  saved: "적은 한 줄은 내 계정에 남았어요.",
+  retry: "적은 한 줄은 아직 보내지 못했어요. 연결되면 다시 보내요.",
+  failed: "적은 한 줄을 저장하지 못했어요.",
+  guest: "적은 한 줄은 이 탭에만 있어요. 로그인하면 계정에 남아요.",
 };
 
 function StepHead({
@@ -134,7 +146,11 @@ export function PrayScreen() {
   const [text, setText] = useState("");
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
-  const { save: saveNote } = usePersonalNote();
+  const { user } = useCurrentUser();
+  const userId = user?.id ?? null;
+  useNoteSync(userId);
+  // 한 줄을 보낸 결과. 마침 화면 문구에 쓴다(guest 는 이 탭에 둠)
+  const [noteResult, setNoteResult] = useState<SendResult | "guest" | "sending" | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const hasMoved = useRef(false);
 
@@ -153,7 +169,17 @@ export function PrayScreen() {
   }
 
   function saveAndGo(next: Step) {
-    saveNote({ date: today, cardId: card?.id ?? null, text });
+    const value = text.trim().slice(0, NOTE_MAX_LENGTH);
+    if (value) {
+      const draft = { id: newNoteId(), note_date: today, card_id: card?.id ?? null, text: value };
+      if (userId) {
+        setNoteResult("sending");
+        void savePrayNote(userId, draft).then(setNoteResult);
+      } else {
+        addGuestPray(draft);
+        setNoteResult("guest");
+      }
+    }
     go(next);
   }
 
@@ -209,7 +235,7 @@ export function PrayScreen() {
         <div className="ps-memo">
           <div className="ps-memo__h">
             <label htmlFor="ps-note">내 메모</label>
-            <span className="badge">이 기기에만 저장돼요</span>
+            <span className="badge">{userId ? "내 계정에 남아요" : "로그인하면 계정에 남아요"}</span>
           </div>
           <textarea
             id="ps-note"
@@ -226,7 +252,7 @@ export function PrayScreen() {
         </div>
         <p className="onb-why onb-why--store" id="ps-note-store">
           <Lock size={20} aria-hidden="true" />
-          <span>적은 한 줄은 이 기기에만 남아요</span>
+          <span>{userId ? "적은 한 줄은 내 계정에 남아요" : "적은 한 줄은 로그인하면 계정에 남아요"}</span>
         </p>
         <Bar>
           <button type="button" className="btn btn-ghost" onClick={() => go("share")}>
@@ -245,7 +271,7 @@ export function PrayScreen() {
         <StepHead
           step="share"
           title="이 말씀을 건넬까요?"
-          lede="말씀 카드만 건네요. 적은 한 줄은 이 기기에 남아요."
+          lede="말씀 카드만 건네요. 적은 한 줄은 함께 보내지 않아요."
           titleRef={titleRef}
         />
         <article className="card malssum onb-word" aria-label={`${card.source_label} 단락`}>
@@ -285,7 +311,7 @@ export function PrayScreen() {
         오늘 마음 한 장을 마쳤어요
       </h2>
       <p className="ps-head__lede">
-        {hasNote ? "적은 한 줄은 이 기기에만 남았어요." : "말씀은 원문에서 언제든 다시 읽을 수 있어요."}
+        {noteResult ? NOTE_DONE[noteResult] : "말씀은 원문에서 언제든 다시 읽을 수 있어요."}
       </p>
       <Link className="btn btn-primary" href="/">
         오늘 훈독으로

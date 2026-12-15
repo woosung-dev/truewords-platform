@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, ChevronRight, Footprints, Highlighter, Sprout } from "lucide-react";
+import { Bookmark, ChevronRight, Footprints, Highlighter, NotebookPen, Sprout } from "lucide-react";
 import Link from "next/link";
 // index.ts 의 export 정리는 W4 담당이라 경로를 직접 가리킨다 (PLAN-HD-002 §3.1).
 import { HoondokButton, MonthCalendar } from "@/components/hoondok";
@@ -107,6 +107,7 @@ function CollectionsSection() {
       desc: "네 단계로 걸은 날의 밑줄과 적은 글을 다시 읽어요",
     },
     { href: "/records", icon: Highlighter, title: "나의 기록", desc: "형광펜으로 그은 구절과 노트" },
+    { href: "/records/notes", icon: NotebookPen, title: "나의 한 줄", desc: "오늘의 한 줄과 마음 한 장에 적은 글" },
   ];
   return (
     <div className="sect">
