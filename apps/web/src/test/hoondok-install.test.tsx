@@ -19,17 +19,21 @@ vi.mock("@/features/hoondok/missions-api", () => ({
 
 import { ReadCompleteButton } from "@/features/hoondok/components/read-complete-button";
 import {
+  DESKTOP_CHROMIUM_INSTALL_STEPS,
   INSTALL_AFTER_READ_SUB,
   INSTALL_AFTER_READ_TITLE,
   INSTALL_CARD_TITLE,
+  INSTALL_DESKTOP_HOWTO_TITLE,
+  INSTALL_DESKTOP_WHY,
   INSTALL_HOWTO_LABEL,
   INSTALL_HOWTO_TITLE,
   INSTALL_PROMPT_LABEL,
   InstallCard,
   IOS_INSTALL_STEPS,
+  MAC_SAFARI_INSTALL_STEPS,
 } from "@/features/hoondok/install/components/install-card";
 import { HoondokInstallPromptListener } from "@/features/hoondok/install/components/install-prompt-listener";
-import { isIos, isStandalone } from "@/features/hoondok/install/platform";
+import { desktopInstallBrowser, isIos, isStandalone } from "@/features/hoondok/install/platform";
 import { consumeDeferredPrompt, getDeferredPrompt } from "@/features/hoondok/install/prompt-store";
 import {
   dismissInstallCard,
@@ -55,6 +59,14 @@ const DESKTOP_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36";
 const IPHONE_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+const MAC_SAFARI_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15";
+const MAC_CHROME_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
+const MAC_FIREFOX_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0";
+const EDGE_UA = `${DESKTOP_UA} Edg/128.0`;
+const ANDROID_UA =
+  "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Mobile Safari/537.36";
 const IPADOS_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
@@ -227,6 +239,16 @@ describe("install/platform + getInstallVariant", () => {
     }
   });
 
+  it("데스크톱 수동 설치 브라우저: Mac Safari·Chrome·Edge 만 단계가 있고 Firefox·모바일은 null", () => {
+    expect(desktopInstallBrowser(MAC_SAFARI_UA)).toBe("mac-safari");
+    expect(desktopInstallBrowser(MAC_CHROME_UA)).toBe("chromium");
+    expect(desktopInstallBrowser(DESKTOP_UA)).toBe("chromium");
+    expect(desktopInstallBrowser(EDGE_UA)).toBe("chromium");
+    expect(desktopInstallBrowser(MAC_FIREFOX_UA)).toBeNull();
+    expect(desktopInstallBrowser(ANDROID_UA)).toBeNull();
+    expect(desktopInstallBrowser(IPHONE_UA)).toBeNull();
+  });
+
   it("beforeinstallprompt 를 잡으면 prompt, 소비하면 manual 로 내려간다", () => {
     markInstallEligible();
     const restore = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
@@ -282,9 +304,9 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
       expect(slotTitle()).toBeNull();
       markInstallEligible();
       expect(await screen.findByText(INSTALL_CARD_TITLE)).toBeInTheDocument();
-      // 수동 설치는 그 자리에서 펼쳐 브라우저 메뉴 안내를 보인다
+      // 데스크톱 Chrome 수동 설치는 그 자리에서 펼쳐 Chrome 메뉴 안내를 보인다
       fireEvent.click(screen.getByRole("button", { name: INSTALL_HOWTO_LABEL }));
-      expect(screen.getByText(/브라우저 메뉴의 '홈 화면에 추가'/)).toBeInTheDocument();
+      expect(screen.getByText(DESKTOP_CHROMIUM_INSTALL_STEPS[1])).toBeInTheDocument();
     } finally {
       restore();
     }
@@ -351,6 +373,37 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
     }
   });
 
+  it.each([
+    ["Mac Safari", MAC_SAFARI_UA, MAC_SAFARI_INSTALL_STEPS],
+    ["데스크톱 Chrome", MAC_CHROME_UA, DESKTOP_CHROMIUM_INSTALL_STEPS],
+  ])("%s 수동 안내: 펼치면 데스크톱 제목·이유와 그 브라우저의 메뉴 단계", async (_name, userAgent, steps) => {
+    markInstallEligible();
+    const restore = stubNavigator({ userAgent, maxTouchPoints: 0 });
+    try {
+      renderSlot();
+      fireEvent.click(await screen.findByRole("button", { name: INSTALL_HOWTO_LABEL }));
+      expect(screen.getByText(INSTALL_DESKTOP_HOWTO_TITLE)).toBeInTheDocument();
+      expect(screen.getByText(INSTALL_DESKTOP_WHY)).toBeInTheDocument();
+      expect(screen.queryByText(INSTALL_HOWTO_TITLE)).toBeNull();
+      for (const step of steps) expect(screen.getByText(step)).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
+
+  it("Firefox 데스크톱은 단계 대신 일반 문장을 보인다", async () => {
+    markInstallEligible();
+    const restore = stubNavigator({ userAgent: MAC_FIREFOX_UA, maxTouchPoints: 0 });
+    try {
+      renderSlot();
+      fireEvent.click(await screen.findByRole("button", { name: INSTALL_HOWTO_LABEL }));
+      expect(screen.getByText(/브라우저 메뉴의 '홈 화면에 추가'/)).toBeInTheDocument();
+      expect(screen.queryByText(MAC_SAFARI_INSTALL_STEPS[1])).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
   it("나중에 → 첫 번째는 3일 숨김 후 사라지고, 기한이 지나면 다시 보인다", async () => {
     markInstallEligible();
     const restore = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
@@ -398,6 +451,16 @@ describe("InstallCard (설정 화면)", () => {
       restore();
     }
   });
+
+  it("Mac Safari 에서는 'Dock에 추가' 를 안내한다", async () => {
+    const restore = stubNavigator({ userAgent: MAC_SAFARI_UA, maxTouchPoints: 0 });
+    try {
+      render(<InstallCard />);
+      expect(await screen.findByText(/'Dock에 추가'/)).toBeInTheDocument();
+    } finally {
+      restore();
+    }
+  });
 });
 
 describe("완료 출처 (use-missions → 설치 자격)", () => {
@@ -439,7 +502,7 @@ describe("완료 출처 (use-missions → 설치 자격)", () => {
       const aside = screen.getByText(INSTALL_AFTER_READ_SUB).closest("aside");
       expect(aside).toHaveAttribute("data-enter", "delayed");
       fireEvent.click(screen.getByRole("button", { name: INSTALL_HOWTO_LABEL }));
-      expect(screen.getByText(INSTALL_HOWTO_TITLE).closest("aside")).toBe(aside);
+      expect(screen.getByText(INSTALL_DESKTOP_HOWTO_TITLE).closest("aside")).toBe(aside);
       expect(aside).toHaveAttribute("data-enter", "delayed");
       fireEvent.click(screen.getByRole("button", { name: "접기" }));
       expect(await screen.findByText(INSTALL_AFTER_READ_SUB)).toBeInTheDocument();

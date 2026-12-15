@@ -56,6 +56,19 @@ export function isAndroid(userAgent?: string): boolean {
 }
 
 /**
+ * 데스크톱에서 수동 설치 메뉴가 있는 브라우저. Mac Safari 는 파일(공유) → 'Dock에 추가',
+ * Chrome·Edge 는 주소창 설치 아이콘 또는 메뉴의 '앱으로 설치'다. Firefox 는 데스크톱 설치가 없어 null(일반 안내).
+ * iOS·안드로이드는 호출자가 먼저 거른다 — iPad 는 Macintosh UA 라 isIos 를 먼저 본다.
+ */
+export function desktopInstallBrowser(userAgent?: string): "mac-safari" | "chromium" | null {
+  const agent = userAgent ?? (typeof navigator === "undefined" ? "" : navigator.userAgent);
+  if (/Android|iPhone|iPad|iPod|Firefox\/|FxiOS/.test(agent)) return null;
+  if (/Edg\/|Chrome\//.test(agent)) return "chromium";
+  if (/Macintosh/.test(agent) && /Version\/[\d.]+.*Safari\//.test(agent)) return "mac-safari";
+  return null;
+}
+
+/**
  * 안드로이드 인앱(네이버·인스타그램 등)에서 같은 주소를 Chrome 으로 여는 intent URL.
  * 카카오톡처럼 외부 열기 스킴이 없는 웹뷰도 intent:// 는 대부분 시스템에 넘긴다. Chrome 이 없으면 browser_fallback_url 로 그대로 연다.
  */
