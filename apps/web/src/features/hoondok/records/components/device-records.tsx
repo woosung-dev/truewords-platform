@@ -120,7 +120,7 @@ export function DeviceRecordsScreen() {
         </div>
       )}
 
-      <p className="notice">이 화면의 기록은 서버로 보내지 않아요. 나만 봐요.</p>
+      <p className="notice">이 화면의 기록은 서버로 보내지 않아요.</p>
     </section>
   );
 }

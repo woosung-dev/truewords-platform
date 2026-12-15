@@ -191,7 +191,7 @@ export type BoardTheme = {
   title: string;
   badge: string;
   why: ReactNode;
-  /** 정성 한 줄(나만 봐요). 비면 그리지 않는다 */
+  /** 정성 한 줄. 비면 그리지 않는다 */
   vow?: ReactNode;
   /** jeong = 정성 중 책 표지 색 */
   tone?: "jeong";

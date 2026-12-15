@@ -193,12 +193,12 @@ test("각오를 적고 시작하면 홈 카드에 보이고, 마친 뒤에는 �
   await signUp(page, "각오");
   const VOW = "하루를 말씀으로 먼저 시작하기";
 
-  // ① 나의 각오(선택) — 50자 · 글자 수 · 나만 봐요
+  // ① 나의 각오(선택) — 50자 · 글자 수 · 내 계정에 남아요
   await page.goto("/?sheet=jeongseong");
   const dialog = page.getByRole("dialog");
   const vow = dialog.getByLabel(/나의 각오/);
   await expect(vow).toHaveAttribute("maxlength", "50");
-  await expect(dialog.getByText("나만 봐요", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("내 계정에 남아요", { exact: true })).toBeVisible();
   await expect(dialog.getByText("0/50")).toBeVisible();
   await vow.fill(VOW);
   await expect(dialog.getByText(`${VOW.length}/50`)).toBeVisible();
@@ -214,11 +214,11 @@ test("각오를 적고 시작하면 홈 카드에 보이고, 마친 뒤에는 �
   const period = await createdResponse.json();
   expect(period.resolution).toBe(VOW);
 
-  // ③ 홈 진행 카드에 각오가 "나만 봐요" 와 함께 보인다
+  // ③ 홈 진행 카드에 각오가 보인다
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   const homeCard = page.locator(".sect").filter({ has: page.getByRole("heading", { name: "정성 기간", exact: true }) });
   await expect(homeCard.getByText(VOW)).toBeVisible();
-  await expect(homeCard.getByText("나의 각오 · 나만 봐요")).toBeVisible();
+  await expect(homeCard.getByText("나의 각오", { exact: true })).toBeVisible();
 
   // ④ 기간이 끝난 상태 — 실제 종료는 DB 조작이 필요해 GET 응답만 API-HD-009 계약 모양으로 바꾼다
   //    (period null + last_ended {id, topic, resolution, duration_days, started_on, end_on})

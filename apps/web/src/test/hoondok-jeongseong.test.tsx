@@ -155,7 +155,7 @@ describe("정성 시트 (SCR-PWA-004)", () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it("나의 각오(선택)는 50자 · 글자 수 · '나만 봐요', 적으면 앞뒤 공백을 지워 보낸다", async () => {
+  it("나의 각오(선택)는 50자 · 글자 수 · '내 계정에 남아요', 적으면 앞뒤 공백을 지워 보낸다", async () => {
     loggedIn();
     on("POST", "/hoondok/me/jeongseong", () => json({ ...PERIOD, resolution: "날마다 감사" }, 201));
     sheetParam = "jeongseong";
@@ -166,7 +166,7 @@ describe("정성 시트 (SCR-PWA-004)", () => {
     expect(vow).toHaveAttribute("maxLength", "50");
     expect(vow).not.toBeRequired();
     expect(screen.getByText("(선택)")).toBeInTheDocument();
-    expect(screen.getByText("나만 봐요")).toBeInTheDocument();
+    expect(screen.getByText("내 계정에 남아요")).toBeInTheDocument();
     expect(screen.getByText("0/50")).toBeInTheDocument();
 
     fireEvent.change(vow, { target: { value: "  날마다 감사  " } });
@@ -297,13 +297,13 @@ describe("홈 정성 카드 (SCR-PWA-002)", () => {
     await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true));
   });
 
-  it("진행 중 카드에 나의 각오를 '나만 봐요' 표시와 함께 보여 준다", async () => {
+  it("진행 중 카드에 나의 각오를 보여 준다", async () => {
     loggedIn();
     on("GET", "/hoondok/me/jeongseong", () => json({ period: { ...PERIOD, resolution: "날마다 감사" } }));
     render(wrap(<JeongseongCard />));
 
     expect(await screen.findByText("날마다 감사")).toBeInTheDocument();
-    expect(screen.getByText("나의 각오 · 나만 봐요")).toBeInTheDocument();
+    expect(screen.getByText("나의 각오")).toBeInTheDocument();
     expect(screen.getByText("7일차")).toBeInTheDocument();
   });
 

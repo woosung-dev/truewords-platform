@@ -354,7 +354,7 @@ describe("/meditate 로그인", () => {
     render(wrap(<MeditateFlow serverSlot="day" />));
     fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
     fireEvent.click(screen.getByRole("button", { name: "다음 · 기도" }));
-    expect(screen.getByText("고른 답과 적은 글은 내 계정에만 남아요. 나만 볼 수 있어요.")).toBeInTheDocument();
+    expect(screen.getByText("고른 답과 적은 글은 내 계정에만 남아요.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "훈독 마치기" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { name: "네 단계 중 두 단계를 걸었어요" })).toBeInTheDocument();

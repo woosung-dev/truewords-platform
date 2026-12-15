@@ -204,7 +204,6 @@ export function GardenScreen({ month, today }: GardenScreenProps) {
           <div className="sect">
             <div className="sect__head">
               <h2 className="sect__title">말씀과 함께한 시간</h2>
-              <span className="sect__meta">나만 봄</span>
             </div>
             {/* 누적일과 달력을 한 카드에 둔다. 새 합계는 더하지 않는다 */}
             <div className="card gd-time">

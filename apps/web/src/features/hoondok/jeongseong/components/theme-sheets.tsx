@@ -274,8 +274,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
         />
         <div className="js-vow-foot">
           <span className="field__help js-vow-help" id={`${fieldId}-vow-help`}>
-            <Lock size={14} aria-hidden="true" />
-            나만 봐요
+            <Lock size={14} aria-hidden="true" />내 계정에 남아요
           </span>
           <span className="js-vow-count" id={`${fieldId}-vow-count`}>
             {vow.length}/{RESOLUTION_MAX_LENGTH}
