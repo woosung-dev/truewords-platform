@@ -441,6 +441,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-11 | API-HD-016 구간을 20청크 고정에서 목차 칸 경계 기준 3청크 이하(약 5분)로 바꿨다. 칸 첫·마지막 구간은 `view_start`·`view_end` 로 목차 제목 줄에 맞춘다. `at`(청크 번호 → 구간)·`section_part`·`section_parts`·`next_page_size` 추가(하위 호환). `page` 번호가 가리키는 곳은 바뀐다. 표시 텍스트는 구간 첫 청크도 앞 청크와의 겹침을 자른다. API-HD-053 형광펜은 같은 구간 대신 4청크 이하 길이만 검사한다 | 확정 |
 | 2026-12-11 | API-HD-016 `chunks[].hidden_starts` 추가(하위 호환) — 책 안 차례 쪽·찌꺼기·구분선 문단을 화면에서 감춘다. 장 제목 줄이 빠진 칸은 첫 "1절" 줄·차례 표지에서 시작한다 | 확정 |
 | 2026-12-12 | API-HD-029 `missions`(미션별 익명 완료자 수) 추가(하위 호환). 기존 `count` 는 그대로 `read` 기준 | 확정(사용자 요청) |
+| 2026-12-15 | API-HD-029 `any_count`·`any_is_shown`(STAR_KINDS 합집합 익명 수) 추가(하위 호환). `HOONDOK_TOGETHER_MIN_COUNT` 기본 10 → 3 | 확정(사용자 요청) |
 | 2026-12-12 | API-HD-083~086 훈독 배경음 신설(공통 목록·관리자 업로드). 네 단계 훈독 화면에 배경음 설정을 둔다(이전 "배경음은 두지 않는다"를 바꾼다) | 확정(사용자 요청) |
 | 2026-12-12 | API-HD-087~090 훈독 나눔 신설 — 네 단계 훈독을 마친 사용자가 고른 항목만 나누고, 같은 날 마친 로그인 사용자에게만 보인다(`DEC-PWA-031`) | 확정(사용자 요청) |
 | 2026-12-13 | API-HD-091·092 저작물 표지 그림 신설. 관리자가 시리즈마다 1장 올리고, `API-HD-014` `works[].cover_url`·`API-HD-028` `items[].cover_url` 을 추가했다(하위 호환). 없으면 `null` 이고 화면은 글자 표지를 그린다 | 확정(사용자 요청) |
@@ -691,11 +692,12 @@ body `{ book_series, status, scope_search, scope_full_text, scope_jeongseong, au
 { "date": "2026-09-23", "count": null, "is_shown": false, "threshold": 10 }
 ```
 
-- 완료자가 `threshold`(`HOONDOK_TOGETHER_MIN_COUNT`, 기본 10) 미만이면 `count=null`, `is_shown=false` — 숫자 자체를 내려보내지 않는다.
+- 완료자가 `threshold`(`HOONDOK_TOGETHER_MIN_COUNT`, 기본 3. 2026-12-15 오픈 초기 인원에 맞춰 10에서 낮춤 — 1·2명은 "나 혼자"가 드러나 숨긴다) 미만이면 `count=null`, `is_shown=false` — 숫자 자체를 내려보내지 않는다.
 - 집계는 `mission_logs` 의 `mission_date = 오늘(KST)` · `kind = read` 의 `COUNT(DISTINCT user_id)` 이고 `users.deleted_at` 이 있는 사용자는 뺀다. 인덱스 `ix_mission_logs_date_kind(mission_date, kind)`.
 - 원시 수를 프로세스 메모리에 `HOONDOK_TOGETHER_CACHE_SECONDS`(기본 60초) 동안 둔다. 워커별 캐시라 워커 사이 값이 잠시 다를 수 있고, 방금 완료한 사용자가 아직 빠진 값일 수 있다. 0 이면 매 요청 집계한다.
 - 이 숫자는 푸시 알림에 넣지 않는다.
 - `missions`(2026-12-12 추가, 하위 호환): 미션마다 같은 규칙(같은 threshold·탈퇴자 제외·같은 캐시)으로 센 수 — `[{ "kind": "meditate", "count": 4748, "is_shown": true }, …]`, 순서 `meditate`·`read`·`study`·`pray`. 홈 실천 카드의 "오늘 N명" 에 쓴다. 교회·모임 단위 수는 내지 않는다(`DEC-PWA-023` ⑧).
+- `any_count`·`any_is_shown`(2026-12-15 추가, 하위 호환): 별과 같은 `STAR_KINDS`(`read`·`study`·`meditate`) 중 하나라도 마친 **서로 다른** 사용자 수. 같은 threshold·탈퇴자 제외·같은 캐시이며 기준 미만이면 `any_count=null`. 홈 실천 카드 아래 "오늘 식구 N명이 말씀과 함께했어요" 한 줄에 쓴다. 기도(`pray`)는 세지 않는다.
 
 ---
 

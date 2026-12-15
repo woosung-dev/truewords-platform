@@ -1,5 +1,7 @@
 "use client";
 
+import { BookOpenTextIcon } from "@phosphor-icons/react/dist/ssr/BookOpenText";
+import { HandsPrayingIcon } from "@phosphor-icons/react/dist/ssr/HandsPraying";
 import { MissionCard } from "@/components/hoondok";
 import { isHoondokJeongseongThemeEnabled } from "@/features/hoondok/flag";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
@@ -8,29 +10,13 @@ import { MeditateHomeItem } from "@/features/hoondok/meditate/components/meditat
 import { useNoticeSignal } from "@/features/hoondok/notice/notice-store";
 import type { TodayResponse } from "@/features/hoondok/today";
 import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
+import { TogetherLine } from "@/features/hoondok/together/components/together-line";
 import { useMissionCompletion, useSummary } from "@/features/hoondok/use-missions";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 
-// 실천 카드의 그림 아이콘 — 펼친 책(말씀 읽기)과 촛불(기도하기). 색은 home.css 의 .a-* 가 준다
-const READ_ART = (
-  <svg viewBox="0 0 56 56" aria-hidden="true">
-    <path className="a-page" d="M8 17c7-3 14-3 20 1v26c-6-4-13-4-20-1Z" />
-    <path className="a-page" d="M48 17c-7-3-14-3-20 1v26c6-4 13-4 20-1Z" />
-    <path
-      className="a-line"
-      d="M12.5 23c4-1.4 8-1.4 11.5.4M12.5 28.5c4-1.4 8-1.4 11.5.4M12.5 34c4-1.4 8-1.4 11.5.4M32 23.4c3.5-1.8 7.5-1.8 11.5-.4M32 28.9c3.5-1.8 7.5-1.8 11.5-.4"
-    />
-    <path className="a-ribbon" d="M35 15h6v19l-3-2.6-3 2.6Z" />
-  </svg>
-);
-const PRAY_ART = (
-  <svg viewBox="0 0 56 56" aria-hidden="true">
-    <circle className="a-halo" cx="28" cy="19" r="13" />
-    <path className="a-flame" d="M28 9c4.5 5 6 8 6 11a6 6 0 0 1-12 0c0-3 1.5-6 6-11Z" />
-    <rect className="a-candle" x="22" y="27" width="12" height="19" rx="2" />
-    <path className="a-dish" d="M14 46h28a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3Z" />
-  </svg>
-);
+// 실천 카드 아이콘 — 네 단계 훈독(meditate-home-item)과 같은 Phosphor duotone 한 세트. 칸 색은 home.css 의 .mission__ic--glyph
+const READ_ICON = <BookOpenTextIcon size={30} weight="duotone" aria-hidden="true" />;
+const PRAY_ICON = <HandsPrayingIcon size={30} weight="duotone" aria-hidden="true" />;
 
 /** 오늘 편성이 정해지기 전 실천 카드 자리. 불러오는 중 카드 높이만 지킨다 */
 function MissionSlot() {
@@ -74,8 +60,8 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
       kind="기도하기 · 1분"
       title="오늘의 기도 제목"
       meta="가족 기도 제목은 다음 단계에서"
-      art={PRAY_ART}
-      artClassName="mission__ic--art mission__ic--pray"
+      art={PRAY_ICON}
+      artClassName="mission__ic--glyph"
       isDisabled
     />
   );
@@ -84,8 +70,8 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
       kind="말씀 읽기 · 이어 읽기"
       title={resume.status === "ready" ? resume.title : "말씀 서고"}
       meta={resume.status === "ready" ? resume.meta : "공개된 원문을 읽고 읽음으로 기록해요"}
-      art={READ_ART}
-      artClassName="mission__ic--art mission__ic--read"
+      art={READ_ICON}
+      artClassName="mission__ic--glyph"
       extra={<MissionPeople kind="study" />}
       href={resume.status === "ready" ? resume.href : "/library"}
       isPending={resume.status === "pending"}
@@ -120,6 +106,7 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
               </>
             )}
           </div>
+          {!isUndecided && <TogetherLine />}
         </div>
       </>
     );
@@ -150,6 +137,7 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
             </>
           )}
         </div>
+        {!isUndecided && <TogetherLine />}
       </div>
     </>
   );

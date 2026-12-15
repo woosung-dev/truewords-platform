@@ -12984,6 +12984,22 @@
       "TogetherTodayResponse": {
         "description": "API-HD-029 오늘(KST) 훈독하기를 마친 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.\n\n완료자가 threshold 미만이면 숫자 자체를 내려보내지 않는다(count=null, is_shown=false).",
         "properties": {
+          "any_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Any Count"
+          },
+          "any_is_shown": {
+            "default": false,
+            "title": "Any Is Shown",
+            "type": "boolean"
+          },
           "count": {
             "anyOf": [
               {

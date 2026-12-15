@@ -7717,6 +7717,14 @@ export type TogetherMissionCount = {
  */
 export type TogetherTodayResponse = {
     /**
+     * Any Count
+     */
+    any_count?: number | null;
+    /**
+     * Any Is Shown
+     */
+    any_is_shown?: boolean;
+    /**
      * Count
      */
     count: number | null;

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatKstDate } from "@/features/hoondok/today";
 import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
 import { TogetherDoneNotice } from "@/features/hoondok/together/components/together-card";
+import { TogetherLine } from "@/features/hoondok/together/components/together-line";
 
 // 함께 읽는 사람들 1단계 (PLAN-HD-009, API-HD-029). fetch 만 바꿔 끼워 실제 API 경로로 검증한다.
 const fetchMock = vi.fn<typeof fetch>();
@@ -100,5 +101,38 @@ describe("MissionPeople (홈 실천 카드 N명)", () => {
     render(wrap(<MissionPeople kind="meditate" />));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(screen.queryByTestId("mission-people-meditate")).toBeNull();
+  });
+});
+
+describe("TogetherLine (홈 실천 카드 아래 합친 한 줄)", () => {
+  const withAny = (any_count: number | null) => () =>
+    json({
+      date: TODAY,
+      count: null,
+      is_shown: false,
+      threshold: 3,
+      missions: [],
+      any_count,
+      any_is_shown: any_count !== null,
+    });
+
+  it("기준 이상이면 서버 합계를 그대로 쓴다 (+1 보정 없음)", async () => {
+    respond(withAny(1204));
+    render(wrap(<TogetherLine />));
+    expect(await screen.findByTestId("together-line")).toHaveTextContent("오늘 식구 1,204명이 말씀과 함께했어요");
+  });
+
+  it("기준 미만이면 아무것도 그리지 않는다", async () => {
+    respond(withAny(null));
+    render(wrap(<TogetherLine />));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.queryByTestId("together-line")).toBeNull();
+  });
+
+  it("예전 응답(any_count 없음)이면 아무것도 그리지 않는다", async () => {
+    respond(shown(1284));
+    render(wrap(<TogetherLine />));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.queryByTestId("together-line")).toBeNull();
   });
 });
