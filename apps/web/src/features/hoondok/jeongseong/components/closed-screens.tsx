@@ -89,7 +89,7 @@ export function ClosedListScreen() {
   else
     body = (
       <>
-        <p className="pt-lede">맺은 정성이 최근 순으로 남아요. 나만 볼 수 있어요.</p>
+        <p className="pt-lede">맺은 정성이 최근 순으로 남아요.</p>
         {groupClosingsByYear(list.data, today).map((group) => {
           const isOpen = group.isOpenByDefault !== toggled.has(group.year);
           const listId = `jt-year-${group.year}`;
@@ -216,7 +216,7 @@ export function ClosedDetailScreen({ periodId }: { periodId: string }) {
 
         {closing.note && (
           <DetailSection title="맺으며 남긴 한 줄">
-            <ThemeVow text={closing.note} caption="나만 봐요" />
+            <ThemeVow text={closing.note} caption="내가 쓴 한 줄" />
           </DetailSection>
         )}
 

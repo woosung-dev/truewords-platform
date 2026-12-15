@@ -36,7 +36,7 @@ test("모음 탭에 기본 모음이 있고, 새 모음을 만들어 이름을 �
   await page.goto("/bookmarks");
   await page.getByRole("tab", { name: "모음" }).click();
   await expect(page.getByRole("tab", { name: "모음" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("내가 지은 이름으로 모아요. 나만 볼 수 있어요.")).toBeVisible();
+  await expect(page.getByText("내가 지은 이름으로 모아요.")).toBeVisible();
   // 처음 상태: 기본 모음 하나 + 이름 예시
   const fallback = page.getByRole("link", { name: /다시 읽고 싶은 말씀/ });
   await expect(fallback).toBeVisible();
