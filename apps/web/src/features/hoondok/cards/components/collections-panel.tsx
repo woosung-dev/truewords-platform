@@ -59,7 +59,7 @@ export function CollectionsPanel({ userId }: { userId: string }) {
 
   return (
     <>
-      <p className="bks-lede">내가 지은 이름으로 모아요. 나만 볼 수 있어요.</p>
+      <p className="bks-lede">내가 지은 이름으로 모아요.</p>
       <ul className="bkc-list">
         {items.map((collection) => (
           <li key={collection.id}>

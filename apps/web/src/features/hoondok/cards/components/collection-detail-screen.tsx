@@ -116,7 +116,7 @@ function Detail({ collection }: { collection: CollectionDetail }) {
           <Ellipsis size={22} aria-hidden="true" />
         </button>
       </div>
-      <p className="bkc-detail__meta">{collection.card_count}장 · 나만 볼 수 있어요</p>
+      <p className="bkc-detail__meta">{collection.card_count}장</p>
       {entries.length === 0 ? (
         <div className="empty">
           <span className="empty__ic" aria-hidden="true">

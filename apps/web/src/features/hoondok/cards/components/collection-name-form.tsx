@@ -46,7 +46,7 @@ export function CollectionNameForm({
           onChange={(event) => setValue(event.target.value)}
         />
         <p className="field__help" id={helpId}>
-          {COLLECTION_NAME_MAX}자까지 · 나만 볼 수 있어요
+          {COLLECTION_NAME_MAX}자까지
         </p>
       </div>
       {error && (

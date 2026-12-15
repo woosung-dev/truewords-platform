@@ -48,7 +48,7 @@ test("일찍 맺은 정성이 계정에 남고, 정원·마친 정성 목록·�
 
   await page.goto("/jeongseong/close");
   await expect(page.getByRole("heading", { name: "여기서 정성을 맺어요" })).toBeVisible();
-  await expect(page.getByText("나만 봐요 · 내 계정에 남아요")).toBeVisible();
+  await expect(page.getByText("내 계정에 남아요", { exact: true })).toBeVisible();
   await page.getByLabel(/지금 마음 한 줄/).fill("조급하던 마음이 조금 풀렸어요");
 
   const saved = page.waitForRequest(
@@ -79,7 +79,7 @@ test("일찍 맺은 정성이 계정에 남고, 정원·마친 정성 목록·�
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 
   await page.goto("/garden/jeongseong");
-  await expect(page.getByText("맺은 정성이 최근 순으로 남아요. 나만 볼 수 있어요.")).toBeVisible();
+  await expect(page.getByText("맺은 정성이 최근 순으로 남아요.")).toBeVisible();
   const year = page.getByRole("button", { name: new RegExp(`${hoondokDayIso().slice(0, 4)}년`) });
   await expect(year).toHaveAttribute("aria-expanded", "true");
   await expect(year).toContainText("1개");

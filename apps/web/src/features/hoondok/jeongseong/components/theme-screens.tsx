@@ -413,8 +413,7 @@ export function JeongseongCloseScreen() {
         />
         <div className="js-vow-foot">
           <span className="field__help js-vow-help">
-            <Lock size={14} aria-hidden="true" />
-            나만 봐요 · 내 계정에 남아요
+            <Lock size={14} aria-hidden="true" />내 계정에 남아요
           </span>
           <span className="js-vow-count">
             {note.length}/{CLOSING_NOTE_MAX_LENGTH}

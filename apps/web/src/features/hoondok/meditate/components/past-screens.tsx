@@ -122,7 +122,7 @@ export function PastListScreen() {
 
   return (
     <section className="col pt-screen">
-      <p className="pt-lede">네 단계로 걸은 날이 날짜순으로 남아요. 나만 볼 수 있어요.</p>
+      <p className="pt-lede">네 단계로 걸은 날이 날짜순으로 남아요.</p>
       {groupByMonth(items).map((group) => (
         <div className="sect" key={group.key}>
           <div className="sect__head">
@@ -250,7 +250,7 @@ export function PastDayScreen({ date }: { date: string }) {
           </DaySection>
         )}
 
-        <p className="notice">고른 답과 적은 글은 내 계정에만 남아요. 나만 볼 수 있어요.</p>
+        <p className="notice">고른 답과 적은 글은 내 계정에만 남아요.</p>
         {reread && (
           <p className="gd-cta">
             <Link className="btn btn-line" href={reread}>
