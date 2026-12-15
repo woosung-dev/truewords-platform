@@ -311,3 +311,11 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-034 `hoondok_read_ranges` — 읽음 표시 (API-HD-118·119)
 
 `id` · `user_id`(→ users, index, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `volume`(≤512) · `ranges`(JSON `[[start, end], …]`, 합친 뒤 정렬·최대 400개) · `created_at` · `updated_at`. `(user_id, volume)` 유일(`uq_hoondok_read_ranges_user_volume`) — 권마다 한 행을 덮어쓴다. 사용자마다 `updated_at` 최근 40권만 남기고 나머지는 쓰기 때 지운다. 로그인 사용자의 목차 칸 읽음 표시 원본이며 본인에게만 돌려준다(관리자 API 없음). 이어 읽기 위치는 기존 `reading_positions`(API-HD-025)를 쓴다. additive-only migration `zr8a9b0c1d2e`(down `zq7f8a9b0c1d`).
+
+## ENT-HD-035 `hoondok_user_prefs` — 화면 설정 (API-HD-120·121)
+
+`user_id`(PK, → users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `prefs`(JSON `{ favorites: { menu, works }, card_looks: { 카드 id: { format, bg, src } }, highlight_color }`) · `created_at` · `updated_at`. 사용자당 한 행이다. 메뉴 즐겨찾기·사진 카드 모양(최근 200장)·형광펜 마지막 색만 담고 개인 글·검색어는 담지 않는다. 읽을 때 다시 검증해 모양이 틀린 칸은 버린다. 본인에게만 돌려준다(관리자 API·로그 없음). additive-only migration `zs9b0c1d2e3f`(down `zr8a9b0c1d2e`).
+
+## ENT-HD-036 `hoondok_recent_searches` — 최근 검색 (API-HD-122~125)
+
+`id` · `user_id`(→ users, index, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `query`(1~200, 앞뒤 공백 제거) · `searched_at`. `(user_id, query)` 유일(`uq_hoondok_recent_searches_user_query`) — 같은 말은 한 행의 시각만 바꾼다. 사용자마다 `searched_at` 최근 10개만 남기고 나머지는 쓰기 때 지운다. 화면의 "최근 검색" 에만 쓰고 통계·추천에 쓰지 않는다. 본인에게만 돌려준다(관리자 API·로그·오류 수집 없음). 설정 행(ENT-HD-035)과 나눈 이유: 한 개 지우기를 행 id 로 받아 검색어가 주소에 실리지 않게 하고, 중복을 unique 로 막는다. migration `zs9b0c1d2e3f`.
