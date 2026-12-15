@@ -52,7 +52,6 @@ from app.modules.hoondok.models import ContentRight
 from app.modules.hoondok.reading.display_text import to_display_text
 from app.modules.hoondok.summary_models import SummaryUnit
 from app.modules.qdrant.filters import build_filter, field_match, field_range
-from sqlmodel import select
 
 logger = logging.getLogger(__name__)
 
@@ -147,15 +146,7 @@ class SummaryExternalService:
 
     async def right_for(self, work: str) -> ContentRight:
         """경전 이름(work_title)으로 원문 권리를 찾는다. 허용·전문 공개가 아니면 만들지 않는다."""
-        rows = (
-            (
-                await self.repo.session.execute(
-                    select(ContentRight).where(ContentRight.work_title == WORKS[work]["title"])
-                )
-            )
-            .scalars()
-            .all()
-        )
+        rows = await self.repo.rights_for_work(WORKS[work]["title"])
         allowed = [r for r in rows if r.allows_full_text]
         if not allowed:
             raise InvalidError(f"{WORKS[work]['title']}: 원문 공개 권리(허용·전문)가 없어요")
