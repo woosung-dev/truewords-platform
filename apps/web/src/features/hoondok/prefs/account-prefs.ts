@@ -8,6 +8,7 @@
 import type { UserPrefs, UserPrefsPatch } from "@truewords/api-client-ts/types";
 import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage } from "@/lib/safe-storage";
+import { isUuid } from "@/lib/uuid";
 import { isRetryable } from "../api-errors";
 import { type CardLook, toLook } from "../cards/look";
 import type { HighlightColor } from "../library/highlight-range";
@@ -38,7 +39,6 @@ const MENU_MAX = 40;
 const WORKS_MAX = 60;
 const LOOKS_MAX = 200;
 const MENU_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type SendResult = "saved" | "retry" | "failed";
 
@@ -76,7 +76,7 @@ function toLooks(value: unknown): Looks {
   const looks: Record<string, CardLook> = {};
   for (const [cardId, raw] of Object.entries(value)) {
     const look = toLook(raw);
-    if (UUID.test(cardId) && look) looks[cardId] = look;
+    if (isUuid(cardId) && look) looks[cardId] = look;
   }
   return trimLooks(looks);
 }
@@ -248,7 +248,7 @@ export function updateAccountPrefs(change: {
   if (!user) return false;
   const wire: Wire = {};
   if (change.favorites) wire.favorites = forAccount(change.favorites);
-  if (change.cardLook && UUID.test(change.cardLook.cardId))
+  if (change.cardLook && isUuid(change.cardLook.cardId))
     wire.card_looks = { [change.cardLook.cardId]: change.cardLook.look };
   if (change.highlightColor !== undefined) wire.highlight_color = change.highlightColor;
   if (isEmpty(wire)) return true;
@@ -347,7 +347,7 @@ function readDevicePrefs(): { wire: Wire; keys: string[] } {
     try {
       const look = toLook(JSON.parse(readRaw(key) ?? "null"));
       const cardId = key.slice(CARD_LOOK_DEVICE_PREFIX.length);
-      if (look && UUID.test(cardId)) looks[cardId] = look;
+      if (look && isUuid(cardId)) looks[cardId] = look;
     } catch {
       // 깨진 값
     }

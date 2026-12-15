@@ -7,6 +7,7 @@
 // 모든 보내기는 한 줄로 세워(serial) 늦게 끝난 옛 글이 새 글을 덮지 않게 한다. 글 내용은 로그·오류 수집에 싣지 않는다.
 import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safe-storage";
+import { isUuid } from "@/lib/uuid";
 import { isRetryable } from "../api-errors";
 import { GUEST_PREFIX } from "../meditate/guest-draft";
 import { NOTE_KEY as LEGACY_PRAY_KEY, NOTE_MAX_LENGTH, parseNote } from "../personal/storage";
@@ -22,10 +23,9 @@ export type SendResult = "saved" | "retry" | "failed";
 const OUTBOX_PREFIX = "hoondok:outbox:notes:";
 const GUEST_DAILY_PREFIX = `${GUEST_PREFIX}note:`;
 const GUEST_PRAY_KEY = `${GUEST_PREFIX}pray`;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-const asUuid = (value: unknown): string | null => (typeof value === "string" && UUID.test(value) ? value : null);
+const asUuid = (value: unknown): string | null => (typeof value === "string" && isUuid(value) ? value : null);
 
 export function newNoteId(): string {
   return crypto.randomUUID();
