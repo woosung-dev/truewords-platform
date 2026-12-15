@@ -93,15 +93,76 @@ describe("Verses (끌어 긋기)", () => {
     const verse = container.querySelector('[data-v="0"]');
     if (!verse) throw new Error("no verse");
     selectIn(verse, 0, 4);
-    fireEvent.click(screen.getByRole("button", { name: "밑줄 긋기" }));
+    fireEvent.click(screen.getByRole("button", { name: "고른 글자에 밑줄" }));
     expect(screen.getByTestId("marks").textContent).toBe("0:0-4");
     const mark = screen.getByText("하나님은");
     expect(mark.tagName).toBe("MARK");
 
     fireEvent.click(mark);
-    expect(screen.queryByRole("button", { name: "밑줄 긋기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "고른 글자에 밑줄" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "밑줄 지우기" }));
     expect(screen.getByTestId("marks").textContent).toBe("");
     expect(screen.queryByRole("toolbar")).toBeNull();
+  });
+});
+
+// 밑줄 모드 — jsdom 은 글자 배치가 없어 좌표 → 글자 위치를 가짜로 꽂는다: x 10px 이 첫 절 글자 하나다
+function stubCaret(container: HTMLElement) {
+  const text = container.querySelector('[data-v="0"]')?.firstChild?.firstChild;
+  if (!text) throw new Error("no text");
+  const doc = document as unknown as { caretRangeFromPoint?: (x: number, y: number) => Range | null };
+  doc.caretRangeFromPoint = (x: number) => {
+    const range = document.createRange();
+    range.setStart(text, Math.min(Math.round(x / 10), text.textContent?.length ?? 0));
+    return range;
+  };
+  return () => {
+    delete doc.caretRangeFromPoint;
+  };
+}
+
+function drag(target: Element, fromX: number, toX: number) {
+  const base = { pointerId: 1, isPrimary: true, button: 0, pointerType: "touch", clientY: 5 };
+  fireEvent.pointerDown(target, { ...base, clientX: fromX });
+  fireEvent.pointerMove(target, { ...base, clientX: toX });
+  fireEvent.pointerUp(target, { ...base, clientX: toX });
+}
+
+describe("Verses (밑줄 모드)", () => {
+  it("밑줄 긋기를 켜면 기본 선택을 끄고, 그은 글자에 바로 밑줄을 긋는다", () => {
+    const { container } = render(<Harness />);
+    const root = container.querySelector(".md-verses");
+    if (!root) throw new Error("no root");
+    const restore = stubCaret(container);
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "밑줄 긋기" }));
+      expect(screen.getByRole("button", { name: "밑줄 긋기" })).toHaveAttribute("aria-pressed", "true");
+      expect(root).toHaveAttribute("data-pen");
+      expect(screen.getByRole("toolbar", { name: "밑줄 모드" })).toBeInTheDocument();
+
+      act(() => drag(root, 40, 0)); // 거꾸로 그어도 앞에서 뒤로 잡는다
+      expect(screen.getByTestId("marks").textContent).toBe("0:0-4");
+      expect(screen.queryByRole("button", { name: "고른 글자에 밑줄" })).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "마치기" }));
+      expect(root).not.toHaveAttribute("data-pen");
+      expect(screen.queryByRole("toolbar", { name: "밑줄 모드" })).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  it("조금만 움직이고 떼면 긋지 않는다(누르기)", () => {
+    const { container } = render(<Harness />);
+    const root = container.querySelector(".md-verses");
+    if (!root) throw new Error("no root");
+    const restore = stubCaret(container);
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "밑줄 긋기" }));
+      act(() => drag(root, 0, 3));
+      expect(screen.getByTestId("marks").textContent).toBe("");
+    } finally {
+      restore();
+    }
   });
 });

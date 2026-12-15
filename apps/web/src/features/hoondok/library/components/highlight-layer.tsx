@@ -4,6 +4,8 @@
 // 형광펜 도구(색 바꾸기·메모·복사·지우기)가 뜬다. 둘 다 본문 감싸개 안에 absolute 로 놓여 글과 함께 스크롤된다.
 // 도구로 초점을 옮기지 않는다(옮기면 선택이 풀린다). 기본 선택 메뉴(복사·찾기)는 막지 않는다 — 손가락 조작이면
 // 도구를 선택 아래에 두어 겹치지 않게 한다. 쓰기·시트·알림은 원문 뷰가 맡고 여기서는 무엇을 눌렀는지만 알린다.
+// "밑줄 긋기" 버튼으로 밑줄 모드를 켜면 기본 선택 없이 손가락으로 그어 고른다(use-pen-drag) — 휴대폰 Chrome 의
+// 선택 메뉴·Google 검색 시트가 뜨지 않는 길이다. 그은 범위는 같은 "고른 구절" 도구로 이어진다.
 import type { HighlightItem, WordChunk } from "@truewords/api-client-ts/types";
 import { Check, Copy, NotebookPen, Trash2 } from "lucide-react";
 import {
@@ -16,6 +18,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { PenBar, PenPreview, PenToggle } from "@/components/hoondok";
+import { scrollPage, usePenDrag } from "@/features/hoondok/pen/use-pen-drag";
 import {
   COLOR_NAME,
   HIGHLIGHT_COLORS,
@@ -29,6 +33,8 @@ import { type Anchor, anchorFrom, useTextSelection } from "../use-text-selection
 /** 앱바·하단 탭+리더 바가 가리는 높이. 도구가 이 안으로 들어가면 반대쪽으로 뒤집는다. */
 const TOP_SAFE = 72;
 const BOTTOM_SAFE = 148;
+/** 밑줄 모드 막대(.wd-pen-bar)까지 가리는 높이 */
+const PEN_BOTTOM_SAFE = 244;
 const EDGE = 8;
 const GAP = 8;
 /** 손가락 선택은 끝 손잡이가 글자 아래로 늘어진다 — 손잡이를 피해 조금 더 띄운다 */
@@ -43,11 +49,12 @@ export function placeFloating(
   base: { top: number; left: number },
   viewport: { width: number; height: number },
   gapBelow: number,
+  bottomSafe = BOTTOM_SAFE,
 ): Place {
   const above = anchor.first.top - GAP - size.height;
   const below = anchor.last.bottom + gapBelow;
   const fitsAbove = base.top + above >= TOP_SAFE;
-  const fitsBelow = base.top + below + size.height <= viewport.height - BOTTOM_SAFE;
+  const fitsBelow = base.top + below + size.height <= viewport.height - bottomSafe;
   const isBelow = anchor.isTouch ? fitsBelow || !fitsAbove : !fitsAbove && fitsBelow;
   const box = isBelow ? anchor.last : anchor.first;
   const center = (box.left + box.right) / 2;
@@ -76,6 +83,7 @@ function FloatingBar({
   anchor,
   wrapRef,
   gapBelow,
+  bottomSafe,
   onHold,
   children,
 }: {
@@ -83,6 +91,7 @@ function FloatingBar({
   anchor: Anchor;
   wrapRef: RefObject<HTMLElement | null>;
   gapBelow: number;
+  bottomSafe?: number;
   onHold: () => void;
   children: ReactNode;
 }) {
@@ -98,11 +107,12 @@ function FloatingBar({
       wrap.getBoundingClientRect(),
       { width: window.innerWidth, height: window.innerHeight },
       gapBelow,
+      bottomSafe,
     );
     bar.style.top = `${place.top}px`;
     bar.style.left = `${place.left}px`;
     bar.dataset.placement = place.placement;
-  }, [anchor, wrapRef, gapBelow]);
+  }, [anchor, wrapRef, gapBelow, bottomSafe]);
   return (
     <div
       className="hl-bar"
@@ -178,8 +188,11 @@ export function HighlightLayer({
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const articleRef = useRef<HTMLElement>(null);
-  const selection = useTextSelection({ rootRef: articleRef, wrapRef, chunks });
-  const { picked, release, dismiss, hold } = selection;
+  const [isPen, setIsPen] = useState(false);
+  const selection = useTextSelection({ rootRef: articleRef, wrapRef, chunks, isPaused: isPen });
+  const { picked, pick, release, dismiss, hold } = selection;
+  const { preview } = usePenDrag({ rootRef: articleRef, overlayRef: wrapRef, isOn: isPen, onCommit: pick });
+  const bottomSafe = isPen ? PEN_BOTTOM_SAFE : BOTTOM_SAFE;
   const [popover, setPopover] = useState<{ id: string; anchor: Anchor } | null>(null);
   // 새로 고른 구절이 있으면 형광펜 도구는 물러난다. 지워진 형광펜의 도구도 그리지 않는다.
   const current = popover && !picked ? items.find((item) => item.id === popover.id) : undefined;
@@ -231,11 +244,32 @@ export function HighlightLayer({
     <div className="wd-body" ref={wrapRef}>
       {/* 칠한 구절은 포인터 보조 경로다 — 키보드·스크린리더는 메모 표지 버튼, 노트 탭 목록, 단락 시트로 같은 일을 한다 */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: 위임 클릭 — 키보드 경로는 안쪽 버튼이 따로 있다 */}
-      <article aria-label="원문 본문" ref={articleRef} onClick={handleClick}>
+      <article aria-label="원문 본문" ref={articleRef} onClick={handleClick} data-pen={isPen ? "" : undefined}>
         {children}
       </article>
+      <PenPreview boxes={preview} />
+      {isPen ? (
+        <PenBar
+          className="wd-pen-bar"
+          hint="글자 위를 그어 구절을 골라요"
+          onScroll={(direction) => scrollPage(articleRef.current, direction)}
+          onDone={() => {
+            setIsPen(false);
+            dismiss();
+          }}
+        />
+      ) : (
+        <PenToggle className="wd-pen-toggle" isOn={false} onToggle={() => setIsPen(true)} />
+      )}
       {picked && (
-        <FloatingBar label="고른 구절" anchor={picked.anchor} wrapRef={wrapRef} gapBelow={TOUCH_GAP} onHold={hold}>
+        <FloatingBar
+          label="고른 구절"
+          anchor={picked.anchor}
+          wrapRef={wrapRef}
+          gapBelow={TOUCH_GAP}
+          bottomSafe={bottomSafe}
+          onHold={hold}
+        >
           {HIGHLIGHT_COLORS.map((color) => (
             <Swatch
               key={color}
@@ -266,7 +300,14 @@ export function HighlightLayer({
         </FloatingBar>
       )}
       {current && popover && (
-        <FloatingBar label="칠한 구절" anchor={popover.anchor} wrapRef={wrapRef} gapBelow={GAP} onHold={hold}>
+        <FloatingBar
+          label="칠한 구절"
+          anchor={popover.anchor}
+          wrapRef={wrapRef}
+          gapBelow={GAP}
+          bottomSafe={bottomSafe}
+          onHold={hold}
+        >
           {HIGHLIGHT_COLORS.map((color) => (
             <Swatch
               key={color}

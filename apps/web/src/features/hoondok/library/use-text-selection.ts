@@ -43,10 +43,13 @@ export function useTextSelection({
   rootRef,
   wrapRef,
   chunks,
+  isPaused = false,
 }: {
   rootRef: RefObject<HTMLElement | null>;
   wrapRef: RefObject<HTMLElement | null>;
   chunks: ChunkText[];
+  /** 밑줄 모드 — 기본 선택을 보지 않는다(고른 구절은 pick 으로만 들어온다) */
+  isPaused?: boolean;
 }) {
   const [picked, setPicked] = useState<PickedRange | null>(null);
   const chunksRef = useRef(chunks);
@@ -64,6 +67,7 @@ export function useTextSelection({
   }, []);
 
   useEffect(() => {
+    if (isPaused) return;
     let timer: number | undefined;
     const drop = () => {
       if (!isHolding.current) setPicked(null);
@@ -103,7 +107,21 @@ export function useTextSelection({
       document.removeEventListener("keyup", onRelease);
       document.removeEventListener("pointerdown", onPointerDown, true);
     };
-  }, [rootRef, wrapRef, isTouch]);
+  }, [rootRef, wrapRef, isTouch, isPaused]);
+
+  /** 밑줄 모드에서 그은 범위를 고른 구절로 쥔다. 원문 밖이거나 단락을 계산할 수 없으면 무시한다 */
+  const pick = useCallback(
+    (range: Range, touch: boolean) => {
+      const root = rootRef.current;
+      const wrap = wrapRef.current;
+      if (!root || !wrap) return;
+      if (!root.contains(range.startContainer) || !root.contains(range.endContainer)) return;
+      const offsets = rangeToOffsets(range, root, chunksRef.current);
+      if (!offsets) return;
+      setPicked({ range: offsets, anchor: anchorFrom(rectsOf(range), wrap.getBoundingClientRect(), touch) });
+    },
+    [rootRef, wrapRef],
+  );
 
   useEffect(() => () => window.clearTimeout(holdTimer.current), []);
 
@@ -124,5 +142,5 @@ export function useTextSelection({
 
   const dismiss = useCallback(() => setPicked(null), []);
 
-  return { picked, hold, release, dismiss, isTouch };
+  return { picked, pick, hold, release, dismiss, isTouch };
 }

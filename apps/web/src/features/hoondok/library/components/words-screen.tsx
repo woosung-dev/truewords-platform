@@ -777,7 +777,7 @@ export function WordsScreen({
               )}
               {isFirstHintShown && (
                 <p className="notice wd-hl-hint">
-                  글자를 길게 누르면 원하는 구절에 형광펜과 메모를 남길 수 있어요.
+                  ‘밑줄 긋기’를 켜고 글자 위를 그으면 원하는 구절에 형광펜과 메모를 남길 수 있어요.
                   <button
                     className="notice__action"
                     type="button"

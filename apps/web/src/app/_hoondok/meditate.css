@@ -644,6 +644,16 @@
     background: var(--ink);
     box-shadow: var(--shadow-2);
   }
+  /* 밑줄 모드 중에는 아래에 밑줄 모드 막대(.pen-bar)가 있다 — 지우기 막대는 그 위에 띄운다 */
+  .md-markbar--pen {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  /* "밑줄 긋기" 켜는 버튼 줄 — 말씀 위 오른쪽 */
+  .md-pen {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 10px;
+  }
   .md-markbar__btn {
     display: inline-flex;
     align-items: center;

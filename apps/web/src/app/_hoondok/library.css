@@ -1551,6 +1551,25 @@
     overflow-wrap: anywhere;
   }
 
+  /* 밑줄 모드 (components/hoondok/pen.tsx) — 켜는 버튼은 오른쪽 아래, 켜진 막대는 가운데. 폰은 하단 탭 + 하단 독 위,
+     ≥1024px 은 리더 바가 위로 가서 화면 아래에 둔다(알림 .rd-toast 와 같은 높이) */
+  .wd-pen-toggle {
+    position: fixed;
+    right: 16px;
+    bottom: calc(180px + env(safe-area-inset-bottom));
+    z-index: 16;
+    box-shadow: var(--shadow-2);
+  }
+  .wd-pen-bar {
+    bottom: calc(180px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 1024px) {
+    .wd-pen-toggle,
+    .wd-pen-bar {
+      bottom: calc(24px + env(safe-area-inset-bottom));
+    }
+  }
+
   /* 원문 뷰 알림 (§2.11 토스트) — 폰은 하단 탭 + 하단 독(112 + 56) 위, ≥1024px 은 리더 바가 위로 가서 화면 아래 */
   .rd-toast {
     position: fixed;

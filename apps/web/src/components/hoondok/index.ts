@@ -6,6 +6,7 @@ export { MalssumCard, SourceLine } from "./malssum-card";
 export { HoondokMascot, type MascotPose } from "./mascot";
 export { MissionCard } from "./mission-card";
 export { MonthCalendar, monthLabel } from "./month-calendar";
+export { PenBar, type PenBoxes, PenPreview, PenToggle } from "./pen";
 export { SceneEnd, SkyBackdrop, SkyCabin } from "./scenery";
 export { WeekConstellation } from "./week-constellation";
 export { WeekStrip } from "./week-strip";

@@ -1,15 +1,17 @@
 "use client";
 
-// 오늘 말씀 원문(새김 단계 카드 · 어느 단계에서나 여는 말씀 보기 시트). 원하는 만큼 글자를 끌어 고르면 아래에
-// "밑줄 긋기" 막대가 뜬다. 그은 밑줄을 누르면 "밑줄 지우기" 가 뜬다. 밑줄은 절 본문의 글자 범위다(marks.ts).
-// 고르기는 브라우저 기본 텍스트 선택을 쓴다 — 휴대폰은 길게 눌러 끌고, 컴퓨터는 마우스로 끈다.
+// 오늘 말씀 원문(새김 단계 카드 · 어느 단계에서나 여는 말씀 보기 시트). 밑줄은 절 본문의 글자 범위다(marks.ts).
+// 긋는 길은 둘이다. ① "밑줄 긋기" 버튼으로 밑줄 모드를 켜고 글자 위를 그으면 바로 밑줄이 생긴다(use-pen-drag) —
+// 휴대폰 Chrome 의 기본 선택 메뉴·Google 검색 시트가 뜨지 않는 길이다. ② 브라우저 기본 선택(길게 눌러 끌기·마우스)으로
+// 고르면 아래에 "고른 글자에 밑줄" 막대가 뜬다. 그은 밑줄을 누르면 "밑줄 지우기" 가 뜬다.
 import { BookOpenIcon } from "@phosphor-icons/react/dist/ssr/BookOpen";
 import { EraserIcon } from "@phosphor-icons/react/dist/ssr/Eraser";
 import { HighlighterIcon } from "@phosphor-icons/react/dist/ssr/Highlighter";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/ssr/PencilSimple";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { DialogSheet } from "@/components/hoondok";
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DialogSheet, PenBar, PenPreview, PenToggle } from "@/components/hoondok";
+import { scrollPage, usePenDrag } from "@/features/hoondok/pen/use-pen-drag";
 import type { AiDailyToday } from "../api";
 import { addMark, type MarkRange, overlapsMark, rangesByVerse, removeMark, segments, verseText } from "../marks";
 import { rangeLabel, type Verse } from "../text";
@@ -52,6 +54,20 @@ export function Verses({
   // 막대를 누르는 동안 선택이 풀려도(휴대폰) 막대가 사라지지 않게 한다
   const isPressingBar = useRef(false);
   const byVerse = useMemo(() => rangesByVerse(verses, marks), [verses, marks]);
+  const [isPen, setIsPen] = useState(false);
+  // 밑줄 모드에서 다 그으면 고르기 막대 없이 바로 긋는다
+  const commitPen = useCallback(
+    (range: Range) => {
+      const root = rootRef.current;
+      if (!root) return;
+      const parts = selectionParts(root, range);
+      if (parts.length === 0) return;
+      onChange(parts.reduce((acc, p) => addMark(verses, acc, p.verse, p.range), marks));
+      setTapped(null);
+    },
+    [marks, onChange, verses],
+  );
+  const { preview } = usePenDrag({ rootRef, overlayRef: rootRef, isOn: isPen, onCommit: commitPen });
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -95,72 +111,85 @@ export function Verses({
   }
 
   return (
-    <div className="md-verses" ref={rootRef}>
-      {verses.map((verse, vi) => {
-        const text = verseText(verse);
-        return (
-          <div key={verse.n ?? `i${vi}`} className="md-verse">
-            <span className="md-verse__n">{verse.n ?? ""}</span>
-            <div className="md-verse__s">
-              <p className="md-vtext" data-v={vi}>
-                {segments(text, byVerse.get(vi) ?? []).map((seg) =>
-                  seg.isMarked ? (
-                    // biome-ignore lint/a11y/useSemanticElements: button 으로 바꾸면 문장 줄바꿈·텍스트 선택이 깨진다
-                    <mark
-                      key={seg.start}
-                      className="md-mark"
-                      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: 문장 흐름 속 밑줄 글자를 눌러 고치는 자리라 mark 를 유지하고 버튼 역할만 준다
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`밑줄: ${seg.text}`}
-                      onClick={() => {
-                        if (document.getSelection()?.isCollapsed !== false)
-                          setTapped({ verse: vi, range: { start: seg.start, end: seg.start + seg.text.length } });
-                      }}
-                      onKeyDown={(e) =>
-                        onMarkKey(e, { verse: vi, range: { start: seg.start, end: seg.start + seg.text.length } })
-                      }
-                    >
-                      {seg.text}
-                    </mark>
-                  ) : (
-                    <span key={seg.start}>{seg.text}</span>
-                  ),
-                )}
-              </p>
-              {verse.cite && <span className="md-verse__cite">{verse.cite}</span>}
+    <>
+      <div className="md-pen">
+        <PenToggle isOn={isPen} onToggle={() => setIsPen((on) => !on)} />
+      </div>
+      <div className="md-verses" ref={rootRef} data-pen={isPen ? "" : undefined}>
+        <PenPreview boxes={preview} />
+        {verses.map((verse, vi) => {
+          const text = verseText(verse);
+          return (
+            <div key={verse.n ?? `i${vi}`} className="md-verse">
+              <span className="md-verse__n">{verse.n ?? ""}</span>
+              <div className="md-verse__s">
+                <p className="md-vtext" data-v={vi}>
+                  {segments(text, byVerse.get(vi) ?? []).map((seg) =>
+                    seg.isMarked ? (
+                      // biome-ignore lint/a11y/useSemanticElements: button 으로 바꾸면 문장 줄바꿈·텍스트 선택이 깨진다
+                      <mark
+                        key={seg.start}
+                        className="md-mark"
+                        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: 문장 흐름 속 밑줄 글자를 눌러 고치는 자리라 mark 를 유지하고 버튼 역할만 준다
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`밑줄: ${seg.text}`}
+                        onClick={() => {
+                          if (document.getSelection()?.isCollapsed !== false)
+                            setTapped({ verse: vi, range: { start: seg.start, end: seg.start + seg.text.length } });
+                        }}
+                        onKeyDown={(e) =>
+                          onMarkKey(e, { verse: vi, range: { start: seg.start, end: seg.start + seg.text.length } })
+                        }
+                      >
+                        {seg.text}
+                      </mark>
+                    ) : (
+                      <span key={seg.start}>{seg.text}</span>
+                    ),
+                  )}
+                </p>
+                {verse.cite && <span className="md-verse__cite">{verse.cite}</span>}
+              </div>
             </div>
+          );
+        })}
+        {targets.length > 0 && (
+          <div
+            className={isPen ? "md-markbar md-markbar--pen" : "md-markbar"}
+            role="toolbar"
+            aria-label="밑줄"
+            onPointerDown={() => {
+              isPressingBar.current = true;
+            }}
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            {selected.length > 0 && (
+              <button type="button" className="md-markbar__btn" onClick={add}>
+                <HighlighterIcon size={20} aria-hidden="true" />
+                고른 글자에 밑줄
+              </button>
+            )}
+            {canRemove && (
+              <button type="button" className="md-markbar__btn" onClick={remove}>
+                <EraserIcon size={20} aria-hidden="true" />
+                밑줄 지우기
+              </button>
+            )}
+            <button type="button" className="md-markbar__x" aria-label="닫기" onClick={() => finish(marks)}>
+              <XIcon size={18} aria-hidden="true" />
+            </button>
           </div>
-        );
-      })}
-      {targets.length > 0 && (
-        <div
-          className="md-markbar"
-          role="toolbar"
-          aria-label="밑줄"
-          onPointerDown={() => {
-            isPressingBar.current = true;
-          }}
-          onMouseDown={(e) => e.preventDefault()}
-        >
-          {selected.length > 0 && (
-            <button type="button" className="md-markbar__btn" onClick={add}>
-              <HighlighterIcon size={20} aria-hidden="true" />
-              밑줄 긋기
-            </button>
-          )}
-          {canRemove && (
-            <button type="button" className="md-markbar__btn" onClick={remove}>
-              <EraserIcon size={20} aria-hidden="true" />
-              밑줄 지우기
-            </button>
-          )}
-          <button type="button" className="md-markbar__x" aria-label="닫기" onClick={() => finish(marks)}>
-            <XIcon size={18} aria-hidden="true" />
-          </button>
-        </div>
+        )}
+      </div>
+      {isPen && (
+        <PenBar
+          hint="글자 위를 그으면 밑줄이 생겨요"
+          onScroll={(direction) => scrollPage(rootRef.current, direction)}
+          onDone={() => setIsPen(false)}
+        />
       )}
-    </div>
+    </>
   );
 }
 
@@ -202,7 +231,7 @@ export function MeditateWordSheet({
         </button>
         <p className="md-sheet__note">
           <PencilSimpleIcon size={20} aria-hidden="true" />
-          글자를 끌어 고르면 밑줄을 더 긋고, 밑줄을 누르면 지울 수 있어요.
+          “밑줄 긋기”를 켜고 글자 위를 그으면 밑줄을 더 긋고, 밑줄을 누르면 지울 수 있어요.
         </p>
         <Verses verses={verses} marks={marks} onChange={onChange} />
         <p className="md-sheet__src">{content.location_label}</p>

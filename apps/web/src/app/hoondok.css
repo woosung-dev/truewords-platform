@@ -1570,4 +1570,94 @@ html:has([data-app="hoondok"]) {
       min-width: 44px;
     }
   }
+
+  /* ---------- 밑줄 모드 (components/hoondok/pen.tsx) : 새김 · 말씀 보기 시트 · 말씀 읽기 ----------
+     켜진 동안 본문의 기본 선택·길게 누르기 메뉴·손가락 스크롤을 끈다. 휴대폰 Chrome 의 선택 메뉴와
+     Google "터치하여 검색" 시트가 뜨지 않게 하는 것이 목적이다. 스크롤은 막대의 위·아래 버튼이 맡는다. */
+  [data-pen] {
+    position: relative;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+    cursor: text;
+  }
+  .pen-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-full);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+  .pen-toggle[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .pen-bar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 41;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: min(calc(100% - 24px), 480px);
+    padding: 6px;
+    border-radius: var(--r-full);
+    background: var(--ink);
+    box-shadow: var(--shadow-2);
+    color: var(--surface);
+  }
+  .pen-bar__ic {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r-full);
+    color: var(--surface);
+  }
+  .pen-bar__hint {
+    flex: 1;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: var(--fs-sm);
+    line-height: 1.3;
+    text-align: center;
+  }
+  .pen-bar__done {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--r-full);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+  .pen-bar__ic:hover,
+  .pen-bar__done:hover {
+    opacity: 0.85;
+  }
+  .pen-preview {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .pen-preview__box {
+    position: absolute;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
 }

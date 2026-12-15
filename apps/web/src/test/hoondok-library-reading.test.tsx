@@ -632,6 +632,44 @@ async function selectText(paragraphText: string, from: number, to: number) {
 }
 
 describe("구절 형광펜", () => {
+  it("밑줄 긋기를 켜고 그으면 기본 선택 없이 같은 고른 구절 도구가 뜬다", async () => {
+    loggedIn();
+    setPrefsUser(USER.id);
+    await showWords();
+    await waitFor(() => expect(libraryAPI.highlights).toHaveBeenCalled());
+    const paragraph = await screen.findByText("첫째 단락의 본문", { selector: ".verse__para" });
+    const node = paragraph.firstChild as Text;
+    // jsdom 은 글자 배치가 없다 — x 10px 이 글자 하나인 것처럼 좌표 → 글자 위치를 꽂는다
+    const doc = document as unknown as { caretRangeFromPoint?: (x: number, y: number) => Range | null };
+    doc.caretRangeFromPoint = (x: number) => {
+      const range = document.createRange();
+      range.setStart(node, Math.round(x / 10));
+      return range;
+    };
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "밑줄 긋기" }));
+      const article = screen.getByRole("article", { name: "원문 본문" });
+      expect(article).toHaveAttribute("data-pen");
+      const base = { pointerId: 1, isPrimary: true, button: 0, pointerType: "touch", clientY: 5 };
+      fireEvent.pointerDown(paragraph, { ...base, clientX: 30 });
+      fireEvent.pointerMove(paragraph, { ...base, clientX: 60 });
+      fireEvent.pointerUp(paragraph, { ...base, clientX: 60 });
+      const toolbar = within(await screen.findByRole("toolbar", { name: "고른 구절" }));
+      // 손을 뗀 뒤의 기본 선택 감시(touchend)가 도구를 닫지 않는다
+      fireEvent.touchEnd(document);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      fireEvent.click(toolbar.getByRole("button", { name: "초록 형광펜" }));
+      await waitFor(() =>
+        expect(libraryAPI.createHighlight).toHaveBeenCalledWith(
+          expect.objectContaining({ start_offset: 3, end_offset: 6, quote: "단락의", color: 2 }),
+        ),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "마치기" }));
+      expect(article).not.toHaveAttribute("data-pen");
+    } finally {
+      delete doc.caretRangeFromPoint;
+    }
+  });
   it("글자를 고르고 색을 누르면 그 구절만 칠한다(청크 오프셋·인용)", async () => {
     loggedIn();
     setPrefsUser(USER.id);
@@ -820,14 +858,14 @@ describe("구절 형광펜", () => {
   });
   it("형광펜이 하나도 없으면 첫 사용 안내를 보이고, 닫으면 이 기기에서 다시 보이지 않는다", async () => {
     const view = await showWords();
-    const hint = await screen.findByText(/글자를 길게 누르면 원하는 구절에 형광펜과 메모를/);
+    const hint = await screen.findByText(/글자 위를 그으면 원하는 구절에 형광펜과 메모를/);
     fireEvent.click(within(hint).getByRole("button", { name: "알겠어요" }));
-    expect(screen.queryByText(/글자를 길게 누르면 원하는 구절에/)).toBeNull();
+    expect(screen.queryByText(/글자 위를 그으면 원하는 구절에/)).toBeNull();
     expect(localStorage.getItem("hoondok:hl-hint-dismissed")).toBe("1");
     view.unmount();
     await showWords();
     await screen.findByText("첫째 단락의 본문");
-    expect(screen.queryByText(/글자를 길게 누르면 원하는 구절에/)).toBeNull();
+    expect(screen.queryByText(/글자 위를 그으면 원하는 구절에/)).toBeNull();
   });
   it("읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 고르는 법을 알리고 노트는 노트 탭으로 간다", async () => {
     await showWords();
