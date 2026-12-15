@@ -20,8 +20,8 @@ import {
   sourceLabel,
   statusBadge,
 } from "./api";
-import { listQuery } from "./queries";
 import { serverGenerationEnabled } from "./flags";
+import { listQuery } from "./queries";
 
 export function AiDailyEditor({ id }: { id: string }) {
   const router = useRouter();

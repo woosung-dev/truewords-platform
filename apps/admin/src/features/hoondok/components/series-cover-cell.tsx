@@ -7,8 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { mutationErrorMessage } from "../api-errors";
-import { contentRightsSeriesKey } from "../rights-keys";
 import { rightsAPI } from "../rights-api";
+import { contentRightsSeriesKey } from "../rights-keys";
 import type { SeriesSummaryItem } from "../types";
 
 // 서버 검사(AI 훈독 그림·배경음 그림과 같다)와 맞춘다.

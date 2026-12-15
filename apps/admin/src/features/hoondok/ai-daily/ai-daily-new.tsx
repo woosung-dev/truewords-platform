@@ -11,8 +11,8 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { AiDailyExternal } from "./ai-daily-external";
 import { type AiDailyTocItem, aiDailyAPI, isSubtitle, serverErrorText } from "./api";
-import { tocQuery } from "./queries";
 import { serverGenerationEnabled } from "./flags";
+import { tocQuery } from "./queries";
 
 const MAX_PARAGRAPHS = 10; // 서버 한도와 같다
 const DEFAULT_TO = 3;

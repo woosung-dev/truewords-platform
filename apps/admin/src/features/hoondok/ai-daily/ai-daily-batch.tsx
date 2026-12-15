@@ -13,8 +13,8 @@ import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import { AiDailyBatchExternal } from "./ai-daily-batch-external";
 import { type AiDailyCreate, type AiDailyTocItem, aiDailyAPI, serverErrorText, statusBadge } from "./api";
-import { listQuery, tocQuery } from "./queries";
 import { serverGenerationEnabled } from "./flags";
+import { listQuery, tocQuery } from "./queries";
 
 const MAX_API = 7; // 서버 한도와 같다
 const MAX_EXTERNAL = 5;
