@@ -183,6 +183,17 @@ describe("홈·읽기 공통 오늘 말씀", () => {
     });
     expect(result.current).toBe("2026-09-22");
   });
+  it("구독자가 여럿이어도 날짜 타이머는 하나이고 마지막 구독자가 떠나면 정리한다", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-09-21T10:00:00Z"));
+    const first = renderHook(() => useKstDate());
+    const second = renderHook(() => useKstDate());
+    expect(vi.getTimerCount()).toBe(1);
+    first.unmount();
+    expect(vi.getTimerCount()).toBe(1);
+    second.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
   it("비로그인에는 개인화 API 를 요청하지 않는다", () => {
     const { wrapper } = setup(null);
     const { result } = renderHook(() => useEffectiveToday(PUBLIC), { wrapper });
