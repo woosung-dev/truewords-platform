@@ -320,6 +320,22 @@ _COUNTED_STAGES = (
 )
 
 
+def _stages(service) -> dict[str, type]:
+    return {name: type(value) for name, value in vars(service).items() if name.endswith("_stage")}
+
+
+def test_trace_builds_same_stages_as_chat_service() -> None:
+    """운영 ChatService 에 stage 를 넣거나 바꾸면 trace 도 같이 바꿔야 한다.
+
+    trace 는 저장·생성을 하지 않으므로 session·generation·persist 만 빠진다."""
+    from app.modules.chat.service import ChatService
+
+    production = _stages(ChatService(chat_repo=MagicMock(), chatbot_service=MagicMock()))
+    for name in ("session_stage", "generation_stage", "persist_stage"):
+        production.pop(name)
+    assert _stages(RagTraceService(chatbot_service=MagicMock())) == production
+
+
 def _count_stage_calls():
     """각 Stage.execute 를 원본 그대로 실행하면서 호출 수를 센다."""
     patches = [
