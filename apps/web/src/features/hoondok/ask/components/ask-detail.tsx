@@ -432,7 +432,7 @@ export function AskDetail({ id }: { id: string }) {
   }
 
   const returnTo = isSession ? `/ask/${id}` : "/ask?tab=mine";
-  const lastAnswered = [...turns].reverse().find((turn) => turn.status === "answered");
+  const lastAnswered = turns.findLast((turn) => turn.status === "answered");
   const followups = lastAnswered?.followups ?? [];
   const related = followups.length > 0 ? followups : FOLLOWUPS;
   const modeInfo = first.resolvedMode ? answerModeInfo(first.resolvedMode) : null;

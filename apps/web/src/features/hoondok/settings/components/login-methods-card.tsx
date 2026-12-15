@@ -119,6 +119,10 @@ export function LoginMethodsCard() {
           )}
           {!hasGoogle && askPassword && (
             <form className="form" onSubmit={handlePasswordSubmit} aria-label="구글 연결을 위한 비밀번호 확인">
+              {/* 비밀번호 관리자가 어느 계정의 비밀번호인지 알도록 숨은 아이디 칸을 둔다 */}
+              {user.email && (
+                <input type="email" name="username" autoComplete="username" value={user.email} readOnly hidden />
+              )}
               <label className="field">
                 <span className="field__label">비밀번호 확인</span>
                 <input
