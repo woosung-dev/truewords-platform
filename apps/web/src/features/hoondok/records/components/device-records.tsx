@@ -8,13 +8,10 @@
 import { ChevronRight, Copy, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
+import { useIsClient } from "@/lib/use-is-client";
 import { cardDayLabel, cardLongDate } from "../../cards/format";
 import { type DeviceNote, EMPTY_NOTES, readAllNotes, subscribeNote } from "../../note/storage";
 import { DEVICE_RECORDS_PATH } from "../records";
-
-function noopSubscribe(): () => void {
-  return () => {};
-}
 
 /** 한 줄(날짜 최신순). 서버 렌더와 hydration 첫 렌더는 빈 값이다. */
 function useDeviceRecords() {
@@ -51,11 +48,7 @@ export function DeviceRecordsEntry() {
 }
 
 export function DeviceRecordsScreen() {
-  const isClient = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
+  const isClient = useIsClient();
   const { notes } = useDeviceRecords();
   const [copyMessage, setCopyMessage] = useState("");
 

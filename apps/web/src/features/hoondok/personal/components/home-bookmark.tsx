@@ -5,8 +5,8 @@
 // 답은 브라우저 저장소(계정 캐시·기기 값)에서 읽어 서버·hydration 렌더에서는 어느 장인지 모른다. 그동안과 맞춘 장을 고르는 동안은 같은 높이의
 // 자리(스켈레톤)만 그린다 — 오늘의 카드를 먼저 보였다가 다른 장으로 바꾸면 뽑기처럼 보이기 때문이다.
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import type { SkySlot } from "@/features/hoondok/sky";
+import { useIsClient } from "@/lib/use-is-client";
 import type { CardPublic } from "../../cards/api";
 import { HomeBoardFallback, HomeBoardSkeleton, HomeBookmarkBoard } from "../../cards/components/home-board";
 import { FALLBACK_REASON, homeReason } from "../pick";
@@ -42,8 +42,6 @@ function ReasonLine({
     </>
   );
 }
-
-const noopSubscribe = () => () => {};
 
 function PickedHomeCard({
   todayCard,
@@ -82,11 +80,7 @@ export function PersonalBookmarkHome({
   dateLabel: string;
   serverSlot: SkySlot;
 }) {
-  const isClient = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
+  const isClient = useIsClient();
   const { answers } = usePersonalAnswers();
   if (!isClient) return <HomeBoardSkeleton serverSlot={serverSlot} />;
   if (hasAnswers(answers))
