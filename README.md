@@ -99,13 +99,13 @@ Actions 를 쓸 수 없을 때의 비상 경로는 배포 승인 후 `make deplo
 
 ## 5. 문서
 
-| 문서                                                                                  | 내용                                                                                                                           |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| [문서 색인](docs/README.md)                                                           | 요구사항·spec·ADR·운영 가이드                                                                                                  |
-| [모노레포 설계](docs/architecture/2026-09-05-pwa-flutter-monorepo.md)                 | 현재/추후 범위와 공유 경계                                                                                                     |
-| [사용자 웹 UI/UX](docs/specs/web/ui-ux.md), [관리자 UI/UX](docs/specs/admin/ui-ux.md) | 앱별 현재 구현·소유권. 신규 디자인 승인 문서가 아님                                                                            |
-| [전환·복구 runbook](docs/runbooks/monorepo-migration-and-rollback.md)                 | 볼륨·라우팅·쿠키·이미지 보존과 복구                                                                                            |
-| [Oracle 운영](infra/oracle-vm/README.md)                                              | VM·백업·예약 작업·독립 배포                                                                                                    |
-| [구조 다이어그램](docs/architecture/diagrams/README.md)                               | main `10799e53` 기준 9종 + 전체 ERD. 운영·BE·FE 구조, 데이터 모델·ERD, AI 질문 시퀀스, 적재 2종, CI·배포 워크플로              |
+| 문서                                                                                  | 내용                                                                                                              |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [문서 색인](docs/README.md)                                                           | 요구사항·spec·ADR·운영 가이드                                                                                     |
+| [모노레포 설계](docs/architecture/2026-09-05-pwa-flutter-monorepo.md)                 | 현재/추후 범위와 공유 경계                                                                                        |
+| [사용자 웹 UI/UX](docs/specs/web/ui-ux.md), [관리자 UI/UX](docs/specs/admin/ui-ux.md) | 앱별 현재 구현·소유권. 신규 디자인 승인 문서가 아님                                                               |
+| [전환·복구 runbook](docs/runbooks/monorepo-migration-and-rollback.md)                 | 볼륨·라우팅·쿠키·이미지 보존과 복구                                                                               |
+| [Oracle 운영](infra/oracle-vm/README.md)                                              | VM·백업·예약 작업·독립 배포                                                                                       |
+| [구조 다이어그램](docs/architecture/diagrams/README.md)                               | main `10799e53` 기준 9종 + 전체 ERD. 운영·BE·FE 구조, 데이터 모델·ERD, AI 질문 시퀀스, 적재 2종, CI·배포 워크플로 |
 
 main 직접 push 금지. 큰 작업은 통합 브랜치의 sub-task PR을 거쳐 사람이 최종 main PR을 검토한다. [브랜치 가이드](docs/runbooks/integration-branch-workflow.md), [에이전트 지침](AGENTS.md).
