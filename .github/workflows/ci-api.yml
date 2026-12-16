@@ -26,3 +26,39 @@ jobs:
           GEMINI_API_KEY: test-key-for-ci
           EMBED_BATCH_SLEEP: "0.001"
         run: uv run pytest -v
+
+  # 모델과 Alembic 마이그레이션이 어긋나면 막는다. 앱(init_db 의 create_all)이 한 번도
+  # 건드리지 않은 빈 DB 에서 마이그레이션만으로 만든 스키마를 모델과 비교해야 한다.
+  migrations:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: truewords
+          POSTGRES_PASSWORD: truewords
+          POSTGRES_DB: alembic_check
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U truewords -d alembic_check"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql+asyncpg://truewords:truewords@127.0.0.1:5432/alembic_check
+      GEMINI_API_KEY: test-key-for-ci
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.10.4"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: uv sync --frozen
+      - name: Migrations match models
+        run: uv run --frozen alembic upgrade head && uv run --frozen alembic check
