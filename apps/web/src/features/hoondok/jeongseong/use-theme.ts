@@ -2,12 +2,11 @@
 
 // 방향 C 훅. 정성 상태(서버 정성 + 계정에 맺은 기록)와, 정성 주제가 들어간 책갈피 한 장 고르기.
 import type { CardPublic } from "@truewords/api-client-ts/types";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { pickThemedCard, type ThemedPick, themedReason } from "../personal/pick";
-import { useCardList, usePersonalAnswers, useTodayCard } from "../personal/use-personal";
+import { useDailyCard, usePersonalAnswers } from "../personal/use-personal";
 import { useJeongseongCurrent } from "../use-jeongseong";
-import { useKstDate } from "../use-kst-date";
 import { type ThemeOption, themePickInput } from "./theme";
 import { type ThemeJeongseongState, themeJeongseongState } from "./theme-state";
 import { useJeongseongClosings } from "./use-closings";
@@ -46,24 +45,24 @@ export type ThemedCardState =
 /**
  * 나의 책갈피 한 장. 정성 주제(theme)가 있으면 그 주제로 먼저, 없거나 맞는 장이 없으면 요즘 마음·관심 주제로,
  * 그것도 없으면 그날 공통 카드 + FALLBACK_REASON. 고르기는 기기 안에서 한다(답은 로그인이면 계정에 저장).
+ * 같은 날에는 처음 고른 장을 그대로 둔다(useDailyCard). theme 이 undefined 면 정성을 아직 모르는 것이라 고정을 적지 않는다.
  */
-export function useThemedCard(theme: readonly ThemeOption[] | null): ThemedCardState {
-  const today = useKstDate();
+export function useThemedCard(theme: readonly ThemeOption[] | null | undefined): ThemedCardState {
   const { answers } = usePersonalAnswers();
-  const list = useCardList();
-  const pick = useMemo(() => {
-    if (!list.data) return null;
-    return pickThemedCard(list.data, { ...answers, theme: theme ? themePickInput(theme) : null }, today);
-  }, [list.data, answers, theme, today]);
-  const needsFallback = list.isSuccess && pick === null;
-  const todayCard = useTodayCard(needsFallback);
-
-  if (list.isError) return { status: "error" };
-  if (list.isPending) return { status: "loading" };
-  if (pick) return { status: "ready", card: pick.card, pick, reason: themedReason(pick) };
-  if (todayCard.isError) return { status: "error" };
-  if (todayCard.isPending) return { status: "loading" };
-  return { status: "ready", card: todayCard.data.card, pick: null, reason: themedReason(null) };
+  const choose = useCallback(
+    (cards: readonly CardPublic[], today: string) =>
+      pickThemedCard(cards, { ...answers, theme: theme ? themePickInput(theme) : null }, today),
+    [answers, theme],
+  );
+  const state = useDailyCard({
+    lockable: true,
+    settled: theme !== undefined,
+    choose,
+    reasonOf: themedReason,
+  });
+  if (state.status === "error") return { status: "error" };
+  if (state.status === "loading") return state;
+  return { status: "ready", card: state.card, pick: state.pick, reason: state.reason };
 }
 
 /**
@@ -72,9 +71,10 @@ export function useThemedCard(theme: readonly ThemeOption[] | null): ThemedCardS
  * 받은 화면(/c/)도 홈과 같은 장인지 볼 때 이 훅을 쓴다.
  */
 export function useThemeHomeCard(todayCard: CardPublic | null | undefined) {
-  const { state } = useThemeJeongseong();
+  const { state, isError } = useThemeJeongseong();
   const active = state?.kind === "active" && !state.isClosed ? state : null;
-  const picked = useThemedCard(active ? active.theme : null);
+  // 정성 조회 중(state null)이나 조회 실패면 undefined — 정성 주제를 모르는 채로 오늘 장을 고정하지 않게
+  const picked = useThemedCard(state === null || isError ? undefined : active ? active.theme : null);
   const card =
     state === null || picked.status === "loading" ? undefined : picked.status === "ready" ? picked.card : todayCard;
   return { card, active, picked };

@@ -61,7 +61,7 @@ function MoodSheet({ onClose }: { onClose: () => void }) {
   return (
     <ThemeSheet
       title="요즘 마음"
-      lede="두 개까지 골라요. 고른 마음에 맞춰 오늘 책갈피를 다시 꽂아 드려요."
+      lede="두 개까지 골라요. 고른 마음은 내일 책갈피부터 담아 드려요. 오늘 책갈피는 그대로예요."
       onClose={onClose}
     >
       <div className="js-form">
@@ -99,7 +99,7 @@ function MoodSheet({ onClose }: { onClose: () => void }) {
           </Link>
         </p>
         <div className="js-cta">
-          <HoondokButton onClick={handleSave}>이 마음으로 받기</HoondokButton>
+          <HoondokButton onClick={handleSave}>저장하기</HoondokButton>
           <HoondokButton variant="ghost" onClick={onClose}>
             닫기
           </HoondokButton>

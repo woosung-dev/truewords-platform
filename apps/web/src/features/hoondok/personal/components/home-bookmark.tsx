@@ -9,7 +9,6 @@ import type { SkySlot } from "@/features/hoondok/sky";
 import { useIsClient } from "@/lib/use-is-client";
 import type { CardPublic } from "../../cards/api";
 import { HomeBoardFallback, HomeBoardSkeleton, HomeBookmarkBoard } from "../../cards/components/home-board";
-import { FALLBACK_REASON, homeReason } from "../pick";
 import { START_PATH } from "../start";
 import { hasAnswers } from "../storage";
 import { pickedHomeCard, usePersonalAnswers, usePersonalCard } from "../use-personal";
@@ -59,7 +58,7 @@ function PickedHomeCard({
   // 목록을 못 받으면 오늘의 카드를 그대로 둔다
   if (state.status !== "ready")
     return <HomeBookmarkBoard key={card.id} card={card} dateLabel={dateLabel} serverSlot={serverSlot} />;
-  const text = state.isFallback ? FALLBACK_REASON : homeReason(state.pick);
+  const text = state.reason;
   return (
     <HomeBookmarkBoard
       key={card.id}
@@ -94,7 +93,7 @@ export function PersonalBookmarkHome({
       serverSlot={serverSlot}
       footer={
         <ReasonLine
-          text="관심 주제를 고르면 맞춘 장이 꽂혀요"
+          text="관심 주제를 고르면 내일 책갈피부터 맞춘 장이 꽂혀요"
           href={START_PATH}
           action="고르기"
           actionLabel="관심 주제 고르기"

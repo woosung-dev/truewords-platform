@@ -103,7 +103,7 @@ describe("홈 책갈피 까닭 한 줄", () => {
     wrap(<PersonalBookmarkHome todayCard={TODAY_CARD} dateLabel="10월 23일" serverSlot="day" />);
     expect(await screen.findByText("천성경 제1편에서 고른 한 장")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "오늘의 책갈피" })).toBeInTheDocument();
-    expect(screen.getByText("관심 주제를 고르면 맞춘 장이 꽂혀요")).toBeInTheDocument();
+    expect(screen.getByText("관심 주제를 고르면 내일 책갈피부터 맞춘 장이 꽂혀요")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "관심 주제 고르기" })).toHaveAttribute("href", "/start");
     expect(cards.list).not.toHaveBeenCalled();
   });
