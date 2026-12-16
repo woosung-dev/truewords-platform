@@ -957,7 +957,9 @@
     color: var(--ink);
     font-weight: 600;
   }
+  /* 보이는 글자·줄 높이는 그대로 두고 누르는 자리만 48×48 로 넓힌다(영상 규칙 5) */
   .nc-line__link {
+    position: relative;
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -968,6 +970,11 @@
     color: var(--ink);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+  .nc-line__link::after {
+    content: "";
+    position: absolute;
+    inset: -2px -8px;
   }
   .nc-line__link:focus-visible {
     outline: 2px solid var(--ink);

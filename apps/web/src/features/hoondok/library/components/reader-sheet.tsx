@@ -13,6 +13,7 @@ export function ReaderSheet({
   toast,
   initialFocus,
   actions,
+  closeVariant,
 }: {
   title: string;
   onClose: () => void;
@@ -22,15 +23,22 @@ export function ReaderSheet({
   initialFocus?: "close";
   /** 확인 시트의 주 행동. 주면 닫기(왼쪽, 짧게)와 한 줄에 놓는다(오른쪽, 길게). */
   actions?: ReactNode;
+  /** "text" 면 아래 닫기를 배경 없는 글자 버튼으로 그린다(주·보조 버튼이 많은 공유 시트). 기본은 회색 채움 */
+  closeVariant?: "text";
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
   const openerRef = useRef<Element | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 열릴 때 한 번만 연다. initialFocus 는 그 순간의 첫 포커스만 정한다
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) {
       openerRef.current = document.activeElement;
       openDialog(dialog);
+      // 첫 포커스는 제목(DialogSheet·정성 시트·전체 메뉴와 같은 방식). 정하지 않으면 브라우저가 스크롤 패널이나
+      // 첫 버튼을 골라 열자마자 포커스 링이 보인다. 닫기 버튼을 고른 확인 시트는 autoFocus 가 맡는다
+      if (initialFocus !== "close") titleRef.current?.focus({ preventScroll: true });
     }
     return () => {
       // DOM에서 모달이 제거되어 배경이 활성화된 다음 복원한다. StrictMode의 재설정은 건너뛴다.
@@ -54,7 +62,7 @@ export function ReaderSheet({
     <dialog className="sheet" ref={dialogRef} aria-labelledby={titleId} onClose={onClose} onClick={handleBackdrop}>
       <div className="sheet__panel">
         <div className="sheet__grip" aria-hidden="true" />
-        <h2 className="js-title" id={titleId}>
+        <h2 className="js-title" id={titleId} tabIndex={-1} ref={titleRef}>
           {title}
         </h2>
         {children}
@@ -68,7 +76,7 @@ export function ReaderSheet({
           </div>
         ) : (
           <button
-            className="btn btn-ghost rd-sheet__close"
+            className={closeVariant === "text" ? "btn btn-text rd-sheet__close" : "btn btn-ghost rd-sheet__close"}
             type="button"
             onClick={onClose}
             // biome-ignore lint/a11y/noAutofocus: 시트가 열릴 때 처음 포커스를 닫기 버튼에 두라는 initialFocus 요청일 때만 켠다

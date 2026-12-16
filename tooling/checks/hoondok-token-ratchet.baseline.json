@@ -1,0 +1,110 @@
+{
+  "apps/web/src/app/hoondok.css": {
+    "spacing": 73,
+    "radius": 1,
+    "fontSize": 0,
+    "tapHeight": 2
+  },
+  "apps/web/src/app/_hoondok/ask.css": {
+    "spacing": 109,
+    "radius": 1,
+    "fontSize": 0,
+    "tapHeight": 1
+  },
+  "apps/web/src/app/_hoondok/cards.css": {
+    "spacing": 122,
+    "radius": 29,
+    "fontSize": 26,
+    "tapHeight": 3
+  },
+  "apps/web/src/app/_hoondok/garden.css": {
+    "spacing": 41,
+    "radius": 2,
+    "fontSize": 0,
+    "tapHeight": 0
+  },
+  "apps/web/src/app/_hoondok/home.css": {
+    "spacing": 63,
+    "radius": 13,
+    "fontSize": 1,
+    "tapHeight": 0
+  },
+  "apps/web/src/app/_hoondok/jeongseong-theme.css": {
+    "spacing": 47,
+    "radius": 0,
+    "fontSize": 0,
+    "tapHeight": 4
+  },
+  "apps/web/src/app/_hoondok/library.css": {
+    "spacing": 154,
+    "radius": 4,
+    "fontSize": 0,
+    "tapHeight": 1
+  },
+  "apps/web/src/app/_hoondok/meditate.css": {
+    "spacing": 130,
+    "radius": 18,
+    "fontSize": 67,
+    "tapHeight": 1
+  },
+  "apps/web/src/app/_hoondok/menu.css": {
+    "spacing": 15,
+    "radius": 0,
+    "fontSize": 0,
+    "tapHeight": 1
+  },
+  "apps/web/src/app/_hoondok/note.css": {
+    "spacing": 5,
+    "radius": 0,
+    "fontSize": 0,
+    "tapHeight": 0
+  },
+  "apps/web/src/app/_hoondok/notices.css": {
+    "spacing": 8,
+    "radius": 1,
+    "fontSize": 1,
+    "tapHeight": 0
+  },
+  "apps/web/src/app/_hoondok/onboarding.css": {
+    "spacing": 47,
+    "radius": 3,
+    "fontSize": 0,
+    "tapHeight": 1
+  },
+  "apps/web/src/app/_hoondok/personal.css": {
+    "spacing": 20,
+    "radius": 0,
+    "fontSize": 0,
+    "tapHeight": 1
+  },
+  "apps/web/src/app/_hoondok/privacy.css": {
+    "spacing": 8,
+    "radius": 0,
+    "fontSize": 0,
+    "tapHeight": 0
+  },
+  "apps/web/src/app/_hoondok/settings.css": {
+    "spacing": 63,
+    "radius": 3,
+    "fontSize": 4,
+    "tapHeight": 2
+  },
+  "apps/web/src/app/_hoondok/sheet.css": {
+    "spacing": 27,
+    "radius": 0,
+    "fontSize": 0,
+    "tapHeight": 1
+  },
+  "apps/web/src/app/_hoondok/summaries.css": {
+    "spacing": 115,
+    "radius": 0,
+    "fontSize": 7,
+    "tapHeight": 0
+  },
+  "apps/web/src/app/_hoondok/together.css": {
+    "spacing": 2,
+    "radius": 0,
+    "fontSize": 0,
+    "tapHeight": 0
+  }
+}

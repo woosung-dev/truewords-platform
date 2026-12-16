@@ -24,6 +24,8 @@
     "docs:check": "node tooling/checks/docs-links.mjs",
     "boundaries:check": "node tooling/checks/boundaries.mjs",
     "hoondok:check": "node tooling/checks/hoondok-css.mjs",
+    "hoondok:ratchet": "node tooling/checks/hoondok-token-ratchet.mjs",
+    "hoondok:ratchet:update": "node tooling/checks/hoondok-token-ratchet.mjs --write",
     "tooling:test": "node --test tooling/checks/*.test.mjs"
   },
   "devDependencies": {

@@ -5,7 +5,7 @@
 // 갈래: 카카오톡(SDK 피드, 키가 있는 빌드에서만) · 다른 앱(Web Share, 파일 → 링크 → 클립보드 → 직접 표시) · 사진 저장 · 글로 복사.
 // 인사 한 줄은 없다(결정 1).
 // 고른 모양은 건넬 때 카드별로 남겨(로그인이면 계정, 아니면 이 기기) 내 카드 갤러리의 "그대로 다시 건네기" 가 같은 모양으로 연다.
-import { Copy, Download, FolderPlus, Loader2, Lock, MessageCircle } from "lucide-react";
+import { Copy, Download, FolderPlus, Loader2, Lock, MessageCircle, Share2 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet";
 import type { CardPublic } from "../api";
@@ -63,26 +63,53 @@ export function usePreparedImage(url: string, name: string): PreparedImage {
   };
 }
 
-/** 보내기 버튼. 이미지가 준비될 때까지 "사진 준비 중" 으로 막고, 실패하면 다시 받기를 보인다 */
+/**
+ * 보내기 버튼. 이미지가 준비될 때까지 "사진 준비 중" 으로 막고, 실패하면 다시 받기를 보인다.
+ * variant: cta = 짙은 알약(모은 말씀 시트) · primary = 주 버튼 56 · line = 보조 버튼 48(카카오가 주 버튼일 때)
+ */
 export function PreparedShareButton({
   prepared,
   onShare,
   label = "카카오톡·다른 앱으로 건네기",
+  variant = "cta",
 }: {
   prepared: PreparedImage;
   onShare: () => void;
   label?: string;
+  variant?: "cta" | "primary" | "line";
 }) {
+  const isLoading = prepared.status === "loading";
+  const error = prepared.status === "error" && (
+    <div className="pcs-prep-err" role="status">
+      <p>사진을 준비하지 못했어요</p>
+      <button className="btn btn-line btn--sm" type="button" onClick={prepared.retry}>
+        다시 준비하기
+      </button>
+    </div>
+  );
+  if (variant !== "cta")
+    return (
+      <>
+        {error}
+        <button
+          className={variant === "primary" ? "btn btn-primary btn--lg" : "btn btn-line"}
+          type="button"
+          disabled={prepared.status !== "ready"}
+          aria-busy={isLoading}
+          onClick={onShare}
+        >
+          {isLoading ? (
+            <Loader2 size={20} className="pc-cta__spin" aria-hidden="true" />
+          ) : (
+            <Share2 size={20} aria-hidden="true" />
+          )}
+          {isLoading ? "사진 준비 중" : label}
+        </button>
+      </>
+    );
   return (
     <>
-      {prepared.status === "error" && (
-        <div className="pcs-prep-err" role="status">
-          <p>사진을 준비하지 못했어요</p>
-          <button className="btn btn-line btn--sm" type="button" onClick={prepared.retry}>
-            다시 준비하기
-          </button>
-        </div>
-      )}
+      {error}
       <button
         className="pc-cta"
         type="button"
@@ -301,13 +328,13 @@ export function ShareSheet({
   }
 
   return (
-    <ReaderSheet title="사진 카드로 건네기" onClose={onClose} toast={toast}>
+    <ReaderSheet title="사진 카드로 보내기" onClose={onClose} toast={toast} closeVariant="text">
       <div className="pcs">
         <ImagePreview
           src={imageUrl}
           format={look.format}
           attempt={prepared.attempt}
-          alt={`건넬 사진 카드: ${card.text} (${look.src === "book" ? "책 이름" : card.source_label})`}
+          alt={`보낼 사진 카드: ${card.text} (${look.src === "book" ? "책 이름" : card.source_label})`}
         />
         <ChoiceGroup
           label="크기"
@@ -342,35 +369,53 @@ export function ShareSheet({
             <input readOnly value={fallbackLink} aria-label="책갈피 링크" onFocus={(event) => event.target.select()} />
           </div>
         )}
-        {/* 아래 고정 영역은 주 버튼 하나만 둔다. 보조 버튼까지 고정하면 작은 화면에서 선택지를 가린다 */}
-        {kakao && (
-          <button className="btn btn-line pcs-kakao" type="button" onClick={handleKakao}>
-            <MessageCircle size={20} aria-hidden="true" />
-            카카오톡으로 보내기
-          </button>
-        )}
-        <div className="bmk-row2 pcs-more">
-          <a className="btn btn-line" href={imageUrl} download={fileName} onClick={() => writeCardLook(card.id, look)}>
-            <Download size={20} aria-hidden="true" />
-            사진 저장
-          </a>
-          <button className="btn btn-line" type="button" onClick={() => void handleCopy()}>
-            <Copy size={20} aria-hidden="true" />
-            글로 복사
-          </button>
+        {/* 보조 행동 묶음(버튼 사이 8). 주 행동은 아래 고정 영역 하나다 — 카카오가 있으면 카카오, 없으면 OS 공유 */}
+        <div className="pcs-acts">
+          <div className="bmk-row2">
+            <a
+              className="btn btn-line"
+              href={imageUrl}
+              download={fileName}
+              onClick={() => writeCardLook(card.id, look)}
+            >
+              <Download size={20} aria-hidden="true" />
+              사진 저장
+            </a>
+            <button className="btn btn-line" type="button" onClick={() => void handleCopy()}>
+              <Copy size={20} aria-hidden="true" />
+              글로 복사
+            </button>
+          </div>
+          {kakao && (
+            <PreparedShareButton
+              prepared={prepared}
+              onShare={() => void handleShare()}
+              label="다른 앱으로 보내기"
+              variant="line"
+            />
+          )}
+          {onCollect && (
+            <button className="btn btn-line" type="button" onClick={onCollect}>
+              <FolderPlus size={20} aria-hidden="true" />
+              모음에 담기
+            </button>
+          )}
         </div>
-        {onCollect && (
-          <button className="btn btn-line pcs-collect" type="button" onClick={onCollect}>
-            <FolderPlus size={20} aria-hidden="true" />
-            모음에 담기
-          </button>
-        )}
+        {/* 아래 고정 영역은 주 버튼 하나만 둔다. 보조 버튼까지 고정하면 작은 화면에서 선택지를 가린다 */}
         <div className="pcs-dock">
-          <PreparedShareButton
-            prepared={prepared}
-            onShare={() => void handleShare()}
-            label={kakao ? "다른 앱으로 건네기" : undefined}
-          />
+          {kakao ? (
+            <button className="btn btn-primary btn--lg" type="button" onClick={handleKakao}>
+              <MessageCircle size={20} aria-hidden="true" />
+              카카오톡으로 보내기
+            </button>
+          ) : (
+            <PreparedShareButton
+              prepared={prepared}
+              onShare={() => void handleShare()}
+              label="카카오톡·다른 앱으로 보내기"
+              variant="primary"
+            />
+          )}
         </div>
       </div>
     </ReaderSheet>

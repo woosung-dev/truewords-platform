@@ -286,6 +286,15 @@
   /* 말씀 문장 전용 명조: 새김 원문 · 책갈피 카드 문장 · 네 단계 표지의 말씀 제목. 조작 글자·안내·AI 글은 고딕 그대로 */
   --font-word: "Noto Serif KR Hoondok", "Noto Serif KR", "Nanum Myeongjo", serif;
 
+  /* 간격 6단계 (영상 규칙 1·2: 묶음 안 8 · 묶음 사이 24, 카드 안쪽 16). 4 는 아이콘-글자 같은 부품 안쪽,
+     32·48 은 큰 구획만 쓴다. 새 간격은 이 값 안에서 고른다 — 남은 px 하드코딩은 래칫 검사(pnpm hoondok:ratchet)가 늘지 않게 막는다 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
   --gutter: 20px;
   /* 맞춤 첫 말씀 질문 흐름 (_hoondok/onboarding.css). 답 행은 16.5px 두 줄 + 패딩, 하단 막대는 개수 줄 + 50px 버튼 + 패딩 */
   --onb-row-min: 72px;
@@ -349,22 +358,39 @@
     z-index: 20;
     background: var(--paper);
   }
+  /* 높이가 낮은 화면(200% 확대 = 844→422px, 가로로 든 폰)에서는 앱바를 붙이지 않는다.
+     좁아서 아이콘이 두세 줄로 내려간 앱바가 붙어 있으면 본문 자리가 거의 남지 않는다 */
+  @media (max-height: 480px) {
+    .appbar {
+      position: relative;
+    }
+  }
   /* 하늘 머리가 없는 화면은 앱바도 화면 바탕과 같은 색이다 */
   .app__main:not(:has(.sky)) .appbar {
     background: var(--quiet);
   }
+  /* 폭이 모자라면(200% 확대 = 390→195px, 큰 글씨) 아이콘이 다음 줄로 내려가 오른쪽에 붙는다.
+     줄바꿈이 없으면 아이콘이 화면 밖으로 밀려 가로 스크롤이 생기고 제목이 폭 0 으로 사라진다 */
   .appbar__in {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
-    gap: 10px;
+    gap: 0 10px;
     min-height: 52px;
-    padding: 10px var(--gutter) 8px;
+    /* 아이콘 48 + 위 8 + 아래 6 = 62 — 아이콘이 44 이던 때(10 + 44 + 8)와 앱바 높이가 같다 */
+    padding: var(--space-2) var(--gutter) 6px;
+  }
+  /* 뒤로 버튼은 혼자 한 줄이 돼도 왼쪽에 남는다 */
+  .appbar__in > .icon-btn:first-child {
+    margin-right: auto;
   }
   .appbar__title {
     font-size: var(--fs-xl);
     margin: 0;
-    flex: 1;
-    min-width: 0;
+    flex: 1 1 0;
+    /* 제목이 0px 로 눌리지 않게 최소 다섯 글자 폭은 지킨다(모자라면 아이콘이 다음 줄로 간다) */
+    min-width: min(100%, 5em);
     font-weight: 600;
     letter-spacing: -0.01em;
     /* 오른쪽 아이콘이 4개(검색·관리·알림센터·메뉴)라 360px 에서 긴 제목은 한 줄 말줄임 */
@@ -372,7 +398,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* 오른쪽 아이콘끼리는 붙인다 — 누르는 자리는 44px 그대로, 보이는 간격만 줄여 제목 자리를 남긴다 */
+  /* 오른쪽 아이콘끼리는 붙인다 — 누르는 자리는 48px 그대로, 보이는 간격만 줄여 제목 자리를 남긴다 */
   .appbar__in > .icon-btn + .icon-btn {
     margin-left: -8px;
   }
@@ -391,12 +417,18 @@
     flex: none;
     position: relative;
   }
-  /* 작은 체크·토글의 보이는 크기는 유지하고 누르는 자리만 44px 로 넓힌다.
+  /* 앱바 아이콘은 누르는 자리 48×48(영상 규칙 5 · Material 48dp). 보이는 아이콘 크기는 그대로다 */
+  .appbar__in > .icon-btn {
+    width: 48px;
+    height: 48px;
+  }
+  /* 작은 체크·토글의 보이는 크기는 유지하고 누르는 자리만 48px 로 넓힌다.
      `.toggle` 은 ::after 가 손잡이라 ::before 를 쓴다 */
+  /* 의사요소는 테두리 안쪽(패딩 상자) 기준이다: 체크 30 - 테두리 2×2 = 26 → 26 + 11×2 = 48 */
   .check::after {
     content: "";
     position: absolute;
-    inset: -9px;
+    inset: -11px;
   }
   .icon-btn:active,
   .check:active {
@@ -904,6 +936,12 @@
     border: 1px solid var(--line);
     background: var(--surface);
   }
+  /* 글자 버튼(배경 없음): 시트의 닫기처럼 덜 중요한 행동. 누르는 자리는 48 */
+  .btn-text {
+    min-height: 48px;
+    background: none;
+    color: var(--ink-2);
+  }
   .btn[disabled] {
     background: var(--surface-2);
     color: var(--ink-3);
@@ -915,6 +953,11 @@
     font-size: var(--fs-sm);
     padding: 0 14px;
     width: auto;
+  }
+  /* 화면(시트)의 주 행동 하나에만 쓰는 큰 버튼 56 (영상 규칙 5: 주 56 · 그 외 48) */
+  .btn--lg {
+    min-height: 56px;
+    font-size: var(--fs-lg);
   }
   /* 저장 중 좌측 스피너 (DES §1.5 loading). 라벨은 그대로 두고 `.btn` 의 gap 8px 만큼만 민다.
      `flex: none` 이라 자리가 줄지 않는다 — 전폭 `.btn` 은 바깥 레이아웃이 그대로고 `.btn--sm`(width:auto) 만 늘어난다.
@@ -1195,11 +1238,12 @@
     left: 21px;
     border-color: transparent;
   }
-  /* 보이는 46×28 은 그대로, 누르는 자리만 62×44 로 넓힌다 (::after 는 손잡이라 ::before) */
+  /* 보이는 46×28 은 그대로, 누르는 자리만 66×48 로 넓힌다 (::after 는 손잡이라 ::before).
+     기준은 테두리 안쪽 43×25 라서 사방 11.5px 씩 넓힌다 */
   .toggle::before {
     content: "";
     position: absolute;
-    inset: -9.5px -9.5px;
+    inset: -11.5px;
   }
   /* 준비 중(켤 수 없는) 토글 — opacity 로 흐리지 않고(DES §1.5) 테두리를 점선으로, 손잡이를 바탕색으로 가라앉힌다.
      테두리 색(--ink-3)은 그대로라 윤곽 대비는 유지되고, "준비 중" 글자(`.st-row__soon`)가 이유를 말한다 */

@@ -142,7 +142,7 @@ describe("건네기 시트의 카카오 버튼", () => {
     render(wrap(<ShareSheet card={CARD} onClose={() => {}} onDone={() => {}} />));
     expect(screen.queryByRole("button", { name: "카카오톡으로 보내기" })).toBeNull();
     expect(document.head.querySelector("script[src*='kakao']")).toBeNull();
-    expect(screen.getByRole("button", { name: /사진 준비 중|카카오톡·다른 앱으로 건네기/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /사진 준비 중|카카오톡·다른 앱으로 보내기/ })).toBeInTheDocument();
   });
 
   it("SDK 를 못 불러오면 버튼을 숨긴 채 기존 공유만 남는다", async () => {
