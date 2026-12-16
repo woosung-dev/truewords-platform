@@ -16,14 +16,20 @@
 
 아티팩트는 소유자만 볼 수 있다. 기존 세 캔버스는 **참고용**이며, 결정과 다른 부분(연속일 숫자, 새싹 비유, 매일 책갈피 등)이 있다.
 
+**함께 읽을 문서:** [질의응답 기록](2026-12-16-hoondok-ux-decisions-dialogue.md) — 라운드별 질문·사용자 답 원문·설명 자료(비교표)·원본 네 세션 요약. 결정이 왜 그렇게 기울었는지는 그 문서에 있다.
+
 ### 새 세션에서 이어가기
+
+**다른 Claude 계정이면** teleport를 쓸 수 없고 위 세션·캔버스도 열리지 않는다. 그 PC의 GitHub 계정에 저장소 권한만 있으면 된다: `git fetch origin claude/stoic-thompson-sggpy4` → 체크아웃(또는 그 위에 새 브랜치) → 로컬 Claude Code에서 아래 첫 메시지(두 문서를 모두 읽게 한다)로 시작. 캔버스가 필요하면 원래 계정에서 claude.ai 공유 설정으로 공유한다(선택).
+
+**같은 계정이면:**
 
 1. 로컬 PC에서 저장소 루트로 이동해 작업 트리를 깨끗하게 한 뒤 `git fetch origin claude/stoic-thompson-sggpy4`.
 2. 대화까지 잇고 싶으면 `claude --teleport session_01R4HpzceYCiEnwXUaqoBqca` (같은 claude.ai 계정 로그인 필요. `--resume` 은 로컬 세션만 연다). 압축된 대화는 요약만 넘어오므로 **이 문서를 기준**으로 삼는다.
 3. 새 세션 첫 메시지 예시:
 
 ```text
-docs/research/2026-12-16-hoondok-ux-decisions.md 를 끝까지 읽고 시작해 줘.
+docs/research/2026-12-16-hoondok-ux-decisions.md 와 같은 폴더의 -dialogue.md 를 끝까지 읽고 시작해 줘.
 이 문서의 결정은 사용자와 확정한 것이니 다시 논의하지 말고, §9 진행 순서의 1단계(통합 시안 캔버스)부터 하자.
 실제 앱 리소스(하늘 일러스트, public/hoondok/mascot 부엉이, Pretendard·Noto Serif KR, 앱 CSS 값)로 §8의 15개 화면을 만들고,
 로컬 스택과 Playwright로 지금 화면을 먼저 캡처해 비교해 줘. 결정에 없는 선택이 필요하면 /grill-me 로 물어봐.
