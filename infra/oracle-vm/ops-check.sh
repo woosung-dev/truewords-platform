@@ -289,25 +289,32 @@ esac
 #
 # WARN 이다(FAIL 아님). 배포·백업이 깨진 것과 같은 급으로 다루면 빨간 판정이
 # 흔해져 진짜 FAIL 이 묻힌다. 종료 코드를 바꾸지 않고 눈에만 띄게 한다.
-# withdrawn 은 철회된 편성이라 재고로 세지 않는다.
+# 편성은 AI 훈독 편성표(hoondok_ai_daily_schedule)다 — 웹 /hoondok/ai-daily/today 와 발송기가
+# 같은 기준(편성됨 · 초안 있음 · 천성경 권리 허용·전문 공개)으로 본다. 옛 daily_readings(훈독하기)는
+# 2026-10-13 이후 비어 있어 매일 거짓 WARN 을 냈다(2026-12-16 수정). 권리가 빠지면 화면이 숨기므로 0으로 센다.
 HD_COUNTS=$(sudo docker compose --env-file .env exec -T postgres \
               psql -U "$U" -d "$D" -t -A -F'|' -c \
-              "with d as (select (now() at time zone 'Asia/Seoul')::date as today)
+              "with d as (select (now() at time zone 'Asia/Seoul')::date as today),
+                    r as (select exists(select 1 from content_rights where volume = '천성경.pdf'
+                                          and status = 'allowed' and scope_full_text) as ok),
+                    s as (select s.day from hoondok_ai_daily_schedule s
+                            join hoondok_ai_daily_contents c on c.id = s.content_id, r
+                           where c.draft is not null and r.ok)
                select
-                 (select count(*) from daily_readings, d where reading_date = d.today       and review_status <> 'withdrawn'),
-                 (select count(*) from daily_readings, d where reading_date = d.today + 1   and review_status <> 'withdrawn'),
-                 (select count(*) from daily_readings, d where reading_date >= d.today      and review_status <> 'withdrawn');" \
+                 (select count(*) from s, d where s.day = d.today),
+                 (select count(*) from s, d where s.day = d.today + 1),
+                 (select count(*) from s, d where s.day >= d.today);" \
               2>/dev/null | tr -d ' \r')
 if [ -z "$HD_COUNTS" ]; then
   # 테이블이 없으면(마이그레이션 이전 이미지) 판정할 것이 없다. 훈독을 안 쓰는
   # 구성에서 매일 WARN 을 띄우지 않도록 SKIP 으로 둔다.
-  record "hoondok-today" SKIP "daily_readings 를 읽지 못했다 — 마이그레이션 이전이거나 postgres 확인"
+  record "hoondok-today" SKIP "hoondok_ai_daily_schedule 를 읽지 못했다 — 마이그레이션 이전이거나 postgres 확인"
 else
   IFS='|' read -r HD_TODAY HD_TOMORROW HD_AHEAD <<< "$HD_COUNTS"
   if [ "${HD_TODAY:-0}" -eq 0 ] && [ "${HD_TOMORROW:-0}" -eq 0 ]; then
-    record "hoondok-today" WARN "오늘·내일 편성 없음 (앞으로 ${HD_AHEAD}일분) — admin 훈독 편성에서 입력"
+    record "hoondok-today" WARN "오늘·내일 편성 없음 (앞으로 ${HD_AHEAD}일분) — admin AI 훈독 편성표에서 입력"
   elif [ "${HD_TODAY:-0}" -eq 0 ]; then
-    record "hoondok-today" WARN "오늘 편성 없음 (내일은 있음 · 앞으로 ${HD_AHEAD}일분) — 홈이 '오늘 말씀 없음' 으로 뜬다"
+    record "hoondok-today" WARN "오늘 편성 없음 (내일은 있음 · 앞으로 ${HD_AHEAD}일분) — 오늘 훈독이 비고 알림도 나가지 않는다"
   elif [ "${HD_TOMORROW:-0}" -eq 0 ]; then
     record "hoondok-today" WARN "내일 편성 없음 (앞으로 ${HD_AHEAD}일분) — 오늘 안에 채우면 된다"
   else

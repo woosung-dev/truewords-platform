@@ -36,6 +36,14 @@ class AiDailyRepository:
         q = select(AiDailyContent).join(AiDailySchedule, col(AiDailySchedule.content_id) == AiDailyContent.id)
         return (await self.session.execute(q.where(AiDailySchedule.day == day))).scalar_one_or_none()
 
+    async def visible_on(self, day: date, volume: str) -> AiDailyContent | None:
+        """그날 사용자에게 보이는 편성 1건 — 편성됨 · 초안 있음 · 권리(허용·전문 공개). 웹 `GET /hoondok/ai-daily/today` 와 발송기가 함께 쓴다."""
+        row = await self.scheduled_on(day)
+        if row is None or not row.draft:
+            return None
+        right = await self.right_for(volume)
+        return row if right and right.allows_full_text else None
+
     async def schedule_between(self, start: date, end: date) -> list[tuple[AiDailySchedule, AiDailyContent]]:
         q = (
             select(AiDailySchedule, AiDailyContent)

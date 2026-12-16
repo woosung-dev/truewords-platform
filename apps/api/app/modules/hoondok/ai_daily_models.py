@@ -14,6 +14,10 @@ AI_DAILY_PLACEMENTS = ("s2", "s3")
 AI_DAILY_IMAGE_KINDS = ("scene", "concept")
 
 
+# AI 훈독이 쓰는 권(content_rights.volume). 발송기도 같은 권리로 판정하므로 무거운 서비스 모듈 대신 여기에 둔다.
+AI_DAILY_VOLUME = "천성경.pdf"
+
+
 class AiDailyContent(SQLModel, table=True):
     """생성 원문은 생성 당시 스냅숏(source_paragraphs)으로 고정한다. 언제 내보낼지는 편성표(AiDailySchedule)가 정한다."""
 
