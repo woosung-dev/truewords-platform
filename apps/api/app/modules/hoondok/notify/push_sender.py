@@ -2,7 +2,7 @@
 
 정책:
   - 대상: `read_enabled` · 발송 창(`read_time` ~ +2h) 안 · 오늘 아직 안 보냄 · 계정 살아 있음 · 오늘 `read` 미완료
-  - 오늘 공식 편성(`GET /hoondok/today` 가 available)이 없으면, 진행 중 정성 기간이 있고 정성 말씀을 뽑을
+  - 오늘 공식 편성(AI 훈독 편성표 — 웹 `GET /hoondok/ai-daily/today` 와 같은 판정)이 없으면, 진행 중 정성 기간이 있고 정성 말씀을 뽑을
     권리(allowed · scope_jeongseong)가 1건이라도 있는 사용자에게만 보낸다. 나머지는 생략한다
   - 정성 기간 알림은 따로 보내지 않는다 — 진행 중이면 훈독하기 알림 1건의 문구에 N일차를 합친다
   - 구독 단위 발송(한 사용자 기기 N대 → N건), 하루 1회(`last_sent_on`)
@@ -51,13 +51,13 @@ TRANSIENT_STATUSES = (401, 403, 429)
 DELIVER_TIMEOUT_SECONDS = 10  # pywebpush 기본은 timeout=None(무한 대기) — cron 이 매달리지 않게
 TTL_SECONDS = 7200  # 창을 지난 뒤 배달되는 것을 막는다(창 길이와 같다)
 URGENCY = "high"  # 정해진 시각 알림이라 안드로이드 Doze 지연 방지(RFC 8030 §5.3 Urgency 헤더)
-# 아침 알림은 오늘의 훈독하기(/read)로 연다 — 하루 알림은 훈독하기 1건뿐이다(DEC-PWA-024).
+# 알림은 오늘의 네 단계 훈독(/meditate)으로 연다 — 옛 훈독하기(/read)는 정리 대상이다(2026-12-14 결정).
 # [가정] 제목·본문 문구는 사용자 확인 전 기본값이다.
 BODY_TEXT = "잠깐 시간 내어 함께 읽어요"
 # 웹 화면 경로다(API 경로 아님). 웹 루트는 훈독이지만(DEC-PWA-026) 이관 기간에는 예전 주소를 보낸다 —
-# 아직 업데이트되지 않은 예전 SW 는 /hoondok 아래 주소만 받고, 루트 SW 는 이 주소를 열어 웹의 308 로 /read 에 닿는다.
-# [확인 필요] 예전 /hoondok 등록이 정리되면(legacy-push 이관) "/read" 로 바꾼다.
-TARGET_URL = "/hoondok/read"
+# 아직 업데이트되지 않은 예전 SW 는 /hoondok 아래 주소만 받고, 루트 SW 는 이 주소를 열어 웹의 308 로 /meditate 에 닿는다.
+# [확인 필요] 예전 /hoondok 등록이 정리되면(legacy-push 이관) "/meditate" 로 바꾼다.
+TARGET_URL = "/hoondok/meditate"
 TITLE_TEXT = "오늘 읽을 말씀이 있어요"  # 말씀 본문·책 이름·신앙 맥락을 넣지 않는다
 
 
@@ -369,18 +369,16 @@ async def run_push_sender(
             )
             return summary
 
-        # 함수 안 import — service 모듈이 검색·임베딩 스택(fastembed·genai)을 끌고 와 15분 cron 기동이 느려진다.
-        from app.modules.hoondok.practice.repository import DailyReadingRepository
-        from app.modules.hoondok.practice.service import HoondokService
+        # 함수 안 import — 리포지토리만 쓴다. 서비스 모듈은 생성 스택(genai)을 끌고 와 15분 cron 기동이 느려진다.
+        from app.modules.hoondok.ai_daily_models import AI_DAILY_VOLUME
+        from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository
 
-        # 공식 편성은 사용자와 무관하다 — 실행당 1번, `GET /hoondok/today` 와 같은 판정(없음·철회면 말씀 없음).
+        # 공식 편성은 사용자와 무관하다 — 실행당 1번, 웹 `GET /hoondok/ai-daily/today` 와 같은 판정
+        # (편성표 · 초안 · 권리). 옛 `daily_readings`(`GET /hoondok/today`)는 보지 않는다 — 2026-10-13 이후 비어 있다.
         # 판정이 실패해도 run 전체를 죽이지 않고 편성 없음으로 본다(정성 사용자는 계속 판정한다).
         # 후보 ORM 객체를 읽기 전에 해 둔다 — rollback 이 이미 읽은 객체를 만료시키지 않게.
         try:
-            today_reading = await HoondokService(
-                DailyReadingRepository(session), today_fn=lambda: today
-            ).get_today()
-            has_reading = today_reading.status == "available"
+            has_reading = await AiDailyRepository(session).visible_on(today, AI_DAILY_VOLUME) is not None
         except Exception:
             logger.exception("[reading] 오늘 편성 판정 실패 — 편성 없음으로 본다")
             await session.rollback()  # 실패한 문장이 트랜잭션을 망가뜨렸을 수 있다(Postgres)

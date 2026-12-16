@@ -21,7 +21,7 @@ from app.core.common.database import async_session_factory
 from app.core.common.gemini import generate_text
 from app.core.config import settings
 from app.core.errors import ConflictError, DomainError, InvalidError, NotFoundError
-from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailyImage, AiDailySchedule
+from app.modules.hoondok.ai_daily_models import AI_DAILY_VOLUME, AiDailyContent, AiDailyImage, AiDailySchedule
 from app.modules.hoondok.content_admin.ai_daily_image_prompt import (
     DEFAULT_PLACEMENT,
     draft_image_prompt,
@@ -60,7 +60,7 @@ from app.modules.hoondok.media import read_image
 
 logger = logging.getLogger(__name__)
 
-VOLUME = "천성경.pdf"
+VOLUME = AI_DAILY_VOLUME
 WORK = "cheonseong"
 # 한 번에 만드는 말씀 수 상한 [가정] — 하루 7분 훈독 분량
 MAX_PARAGRAPHS = 10
@@ -822,8 +822,8 @@ class AiDailyService:
     async def today(self) -> AiDailyToday | None:
         """오늘(KST) 편성된 1건. 없으면 None. 권리가 빠지면 편성은 두고 숨긴다."""
         today = today_kst()
-        row = await self.repo.scheduled_on(today)
-        if row is None or not row.draft or not await self.has_right():
+        row = await self.repo.visible_on(today, VOLUME)
+        if row is None:
             return None
         return AiDailyToday(
             id=row.id,

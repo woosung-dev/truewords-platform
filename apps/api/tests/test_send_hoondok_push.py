@@ -15,10 +15,11 @@ from pywebpush import WebPushException
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
-from sqlmodel import SQLModel, select
+from sqlmodel import SQLModel, col, select
 
 from app.core.common.clock import KST
 from app.core.config import settings
+from app.modules.hoondok.ai_daily_models import AI_DAILY_VOLUME, AiDailyContent, AiDailySchedule
 from app.modules.hoondok.notify import push_sender
 from app.modules.hoondok.models import (
     ContentRight,
@@ -72,7 +73,7 @@ def sent_calls(monkeypatch):
 
 @pytest.fixture
 async def factory():
-    """기본은 오늘(TODAY) 공식 편성이 있는 날이다 — 편성 없는 날은 `_set_reading(factory, None)`."""
+    """기본은 오늘(TODAY) AI 훈독 편성이 있는 날이다 — 편성 없는 날은 `_set_reading(factory, None)`."""
     engine = create_async_engine(
         "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
@@ -87,10 +88,12 @@ async def factory():
                 DailyReading.__table__,
                 JeongseongPeriod.__table__,
                 ContentRight.__table__,
+                AiDailyContent.__table__,  # pyright: ignore[reportAttributeAccessIssue]
+                AiDailySchedule.__table__,  # pyright: ignore[reportAttributeAccessIssue]
             ],
         )
     session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-    await _set_reading(session_factory, "reviewed")
+    await _set_reading(session_factory, "scheduled")
     try:
         yield session_factory
     finally:
@@ -143,11 +146,48 @@ async def _seed(
         return user.id
 
 
-async def _set_reading(factory, review_status: str | None) -> None:
-    """오늘 편성을 바꾼다. None 은 편성 없음, "withdrawn" 은 권리 철회(`/hoondok/today` 가 말씀을 내지 않는다)."""
+async def _set_reading(factory, state: str | None) -> None:
+    """오늘 AI 훈독 편성(웹 `GET /hoondok/ai-daily/today` 와 같은 판정)을 바꾼다.
+
+    "scheduled" = 편성됨 · 초안 있음 · 권리(허용·전문 공개) — 화면에 보인다.
+    None = 편성 없음. "withdrawn" = 편성은 있으나 권리가 전문 공개가 아니다(화면이 숨긴다).
+    "no-draft" = 편성은 있으나 초안이 비어 있다(화면이 숨긴다).
+    옛 `daily_readings` 는 건드리지 않는다 — 발송기가 보지 않아야 한다(`_set_legacy_reading`).
+    """
     async with factory() as session:
-        await session.execute(delete(DailyReading).where(DailyReading.reading_date == TODAY))
-        if review_status is not None:
+        await session.execute(delete(AiDailySchedule).where(col(AiDailySchedule.day) == TODAY))
+        await session.execute(delete(ContentRight).where(col(ContentRight.volume) == AI_DAILY_VOLUME))
+        if state is not None:
+            content = AiDailyContent(
+                volume=AI_DAILY_VOLUME,
+                toc_slug="1-1-1",
+                location_label="천성경 제1편 하나님 · 제1장 · 1절 · 말씀 1–3",
+                paragraph_from=1,
+                paragraph_to=3,
+                source_paragraphs=["원문"],
+                status="ready",
+                model="test",
+                draft=None if state == "no-draft" else {"headline": "오늘의 훈독"},
+            )
+            session.add(content)
+            await session.flush()
+            session.add(AiDailySchedule(day=TODAY, content_id=content.id))
+            session.add(
+                ContentRight(
+                    volume=AI_DAILY_VOLUME,
+                    work_title="천성경",
+                    status="withdrawn" if state == "withdrawn" else "allowed",
+                    scope_full_text=True,
+                )
+            )
+        await session.commit()
+
+
+async def _set_legacy_reading(factory, present: bool) -> None:
+    """옛 훈독하기 편성(`daily_readings`, 2026-10-13 이후 비어 있음). 발송 판정에 영향이 없어야 한다."""
+    async with factory() as session:
+        await session.execute(delete(DailyReading).where(col(DailyReading.reading_date) == TODAY))
+        if present:
             session.add(
                 DailyReading(
                     reading_date=TODAY,
@@ -156,7 +196,7 @@ async def _set_reading(factory, review_status: str | None) -> None:
                     speaker="화자",
                     work_title="저작물",
                     authority_grade="O1",
-                    review_status=review_status,
+                    review_status="reviewed",
                 )
             )
         await session.commit()
@@ -235,7 +275,7 @@ def test_build_payload_is_single_neutral_text():
     assert build_payload() == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/read",
+        "url": "/hoondok/meditate",
     }
 
 
@@ -244,7 +284,7 @@ def test_build_payload_jeongseong_adds_day_to_body_only():
     assert build_payload(JeongseongDay(day=5)) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "5일차 · 잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/read",
+        "url": "/hoondok/meditate",
     }
 
 
@@ -282,7 +322,7 @@ async def test_payload_and_webpush_arguments(factory, push_on, sent_calls):
     assert json.loads(call["data"]) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/read",
+        "url": "/hoondok/meditate",
     }
     assert call["vapid_private_key"] == "test-private"
     assert call["vapid_claims"] == {"sub": "mailto:admin@example.com"}
@@ -375,12 +415,12 @@ async def test_one_user_many_devices_gets_one_push_each(factory, push_on, sent_c
 # --- 편성·정성 기간 -----------------------------------------------------------
 
 
-@pytest.mark.parametrize("review_status", [None, "withdrawn"], ids=["no-reading", "rights-withdrawn"])
-async def test_no_official_reading_without_jeongseong_is_skipped(
-    factory, push_on, sent_calls, review_status
-):
-    """편성이 없거나 철회된 날 — 읽을 말씀이 없는데 "준비됐어요" 를 보내지 않는다."""
-    await _set_reading(factory, review_status)
+@pytest.mark.parametrize(
+    "state", [None, "withdrawn", "no-draft"], ids=["no-reading", "rights-withdrawn", "no-draft"]
+)
+async def test_no_official_reading_without_jeongseong_is_skipped(factory, push_on, sent_calls, state):
+    """편성이 없거나 화면이 숨기는 날(권리 철회·초안 없음) — 읽을 말씀이 없는데 "준비됐어요" 를 보내지 않는다."""
+    await _set_reading(factory, state)
     await _seed(factory)
 
     summary = await _run(factory, execute=True)
@@ -415,14 +455,13 @@ async def test_no_official_reading_with_jeongseong_in_progress_is_sent(factory, 
     assert json.loads(call["data"]) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "3일차 · 잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/read",
+        "url": "/hoondok/meditate",
     }
 
 
-@pytest.mark.parametrize("review_status", ["reviewed", "unverified"])
-async def test_official_reading_is_sent_as_before(factory, push_on, sent_calls, review_status):
-    """`/hoondok/today` 가 available 이면(검수 전 포함) 기존 문구 그대로 보낸다."""
-    await _set_reading(factory, review_status)
+async def test_official_reading_is_sent_as_before(factory, push_on, sent_calls):
+    """AI 훈독 편성이 화면에 보이는 날이면 기존 문구 그대로 보낸다."""
+    await _set_reading(factory, "scheduled")
     await _seed(factory)
 
     summary = await _run(factory, execute=True)
@@ -451,7 +490,7 @@ async def test_jeongseong_in_progress_merges_day_into_payload(
     assert json.loads(call["data"]) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": f"{day}일차 · 잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/read",
+        "url": "/hoondok/meditate",
     }
 
 
@@ -480,7 +519,7 @@ async def test_jeongseong_not_in_progress_is_ignored(
 
     assert (summary.sent, summary.skipped_no_reading) == (0, 1)
 
-    await _set_reading(factory, "reviewed")
+    await _set_reading(factory, "scheduled")
     summary = await _run(factory, execute=True)
 
     assert summary.sent == 1
@@ -488,7 +527,7 @@ async def test_jeongseong_not_in_progress_is_ignored(
     assert json.loads(call["data"]) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/read",
+        "url": "/hoondok/meditate",
     }
 
 
@@ -522,13 +561,13 @@ async def test_no_reading_and_no_jeongseong_source_is_skipped(factory, push_on, 
 
 
 async def test_reading_judgment_failure_does_not_abort_run(factory, push_on, sent_calls, monkeypatch):
-    """`/hoondok/today` 판정이 터져도 run 은 끝까지 간다 — 편성 없음으로 보고 정성 사용자만 보낸다."""
-    from app.modules.hoondok.practice.service import HoondokService
+    """편성 판정이 터져도 run 은 끝까지 간다 — 편성 없음으로 보고 정성 사용자만 보낸다."""
+    from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository
 
-    async def _boom(self):
+    async def _boom(self, day, volume):
         raise RuntimeError("편성 조회 실패")
 
-    monkeypatch.setattr(HoondokService, "get_today", _boom)
+    monkeypatch.setattr(AiDailyRepository, "visible_on", _boom)
     await _seed_right(factory)
     in_progress = await _seed(factory, email="a@example.com", endpoints=("https://push.example.com/a",))
     await _seed(factory, email="b@example.com", endpoints=("https://push.example.com/b",))
@@ -548,6 +587,44 @@ async def test_done_today_counts_as_done_even_without_reading(factory, push_on, 
     summary = await _run(factory, execute=True)
 
     assert (summary.skipped_done, summary.skipped_no_reading) == (1, 0)
+
+
+async def test_ai_daily_schedule_without_legacy_reading_is_sent(factory, push_on, sent_calls):
+    """2026-12-16 운영 회귀: 옛 `daily_readings` 는 비어 있고 AI 훈독 편성만 있는 날에도 보낸다.
+
+    전에는 발송기가 옛 표만 보고 "편성 없음" 으로 판단해 정성 기간이 없는 사용자를 모두 건너뛰었다.
+    """
+    await _set_legacy_reading(factory, False)
+    await _set_reading(factory, "scheduled")
+    await _seed(factory)
+
+    summary = await _run(factory, execute=True)
+
+    assert (summary.eligible, summary.sent, summary.skipped_no_reading) == (1, 1, 0)
+    (call,) = sent_calls
+    assert json.loads(call["data"])["url"] == "/hoondok/meditate"
+
+
+async def test_legacy_reading_alone_does_not_count_as_scheduled(factory, push_on, sent_calls):
+    """옛 훈독하기 편성만 있고 AI 훈독 편성이 없으면 화면에 보일 훈독이 없다 — 보내지 않는다."""
+    await _set_reading(factory, None)
+    await _set_legacy_reading(factory, True)
+    await _seed(factory)
+
+    summary = await _run(factory, execute=True)
+
+    assert (summary.eligible, summary.sent, summary.skipped_no_reading) == (0, 0, 1)
+    assert sent_calls == []
+
+
+async def test_meditate_done_today_is_not_notified(factory, push_on, sent_calls):
+    """네 단계 훈독을 마친 날(mission_logs.kind=meditate)은 다시 알리지 않는다."""
+    await _seed(factory, done_today=True, done_kind="meditate")
+
+    summary = await _run(factory, execute=True)
+
+    assert (summary.skipped_done, summary.sent) == (1, 0)
+    assert sent_calls == []
 
 
 # --- 실패 처리 ----------------------------------------------------------------
@@ -687,7 +764,7 @@ async def test_to_email_reflects_jeongseong_in_progress(factory, push_on, sent_c
     assert json.loads(call["data"]) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "7일차 · 잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/read",
+        "url": "/hoondok/meditate",
     }
 
 
