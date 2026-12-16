@@ -10,6 +10,7 @@ import { readDeviceOwner } from "@/features/identity/device-owner";
 import { localKeysWithPrefix, safeLocalStorage } from "@/lib/safe-storage";
 import { isRetryable } from "../api-errors";
 import { createSerial } from "../serial";
+import { ACCOUNT_DAILY_PICK_PREFIX } from "./daily-pick";
 import { type AccountAnswers, type PersonalAnswersPut, personalAPI } from "./personal-api";
 import {
   ANSWERS_KEY,
@@ -88,7 +89,17 @@ function currentUser(): string | null {
 export function setPersonalUser(userId: string | null): void {
   if (activeUser === userId) return;
   activeUser = userId;
+  loadedUser = null;
   notifyPersonal();
+}
+
+// 이번 세션에 서버 답을 받아 캐시에 둔 계정. 책갈피 하루 고정(daily-pick.ts)은 이 값이 지금 계정일 때만 적는다 —
+// 예전 캐시·빈 답으로 고른 장이 하루 내내 남지 않게.
+let loadedUser: string | null = null;
+
+/** 서버 답을 받아 둔 계정 id(useSyncExternalStore 스냅샷). 아직이면 null */
+export function readPersonalLoadedUser(): string | null {
+  return loadedUser;
 }
 
 /** 지금 화면에 보일 답의 원문(useSyncExternalStore 스냅샷 — 문자열이라 값 비교가 된다).
@@ -149,6 +160,7 @@ function applyServer(userId: string, server: string): void {
   if (currentUser() !== userId) return;
   const pending = readRaw(outboxKey(userId));
   setRaw(cacheKey(userId), pending === CLEAR_MARK ? serialize(EMPTY_ANSWERS) : pending || server);
+  loadedUser = userId;
   notifyPersonal();
 }
 
@@ -214,13 +226,18 @@ export function flushPersonal(userId: string): Promise<void> {
   }).catch(() => undefined);
 }
 
-/** 로그아웃·세션 만료: 계정 답 캐시와 못 보낸 outbox 를 지운다 */
+/** 로그아웃·세션 만료: 계정 답 캐시와 못 보낸 outbox, 계정 책갈피 하루 고정(까닭에 마음 이름이 있다)을 지운다 */
 export function clearPersonalCache(): void {
   activeUser = null;
+  loadedUser = null;
   if (timer) {
     clearTimeout(timer);
     timer = null;
   }
-  removeKeys([...localKeysWithPrefix(CACHE_PREFIX), ...localKeysWithPrefix(OUTBOX_PREFIX)]);
+  removeKeys([
+    ...localKeysWithPrefix(CACHE_PREFIX),
+    ...localKeysWithPrefix(OUTBOX_PREFIX),
+    ...localKeysWithPrefix(ACCOUNT_DAILY_PICK_PREFIX),
+  ]);
   notifyPersonal();
 }

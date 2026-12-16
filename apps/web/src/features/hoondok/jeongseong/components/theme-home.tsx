@@ -100,7 +100,7 @@ export function ThemeBookmarkHome({
   const reason =
     picked.status === "error"
       ? FALLBACK_REASON
-      : !active && !hasAnswers(answers) && !picked.pick
+      : !active && !hasAnswers(answers) && picked.reason === FALLBACK_REASON
         ? NO_ANSWER_REASON
         : picked.reason;
 
