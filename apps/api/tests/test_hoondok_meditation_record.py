@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow
 from app.main import app
 from app.modules.hoondok.ai_daily_models import AiDailySchedule
 from app.modules.hoondok.dependencies import get_mission_service
@@ -84,7 +85,7 @@ async def ctx():
     engine = create_async_engine(
         "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
-    tables = [User, UserIdentity, MissionLog, DailyReading, AiDailySchedule, MeditationRecordRow]
+    tables = [User, UserIdentity, MissionLog, DailyReading, AiDailySchedule, MeditationRecordRow, RuleCutoverRow]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
@@ -274,3 +275,26 @@ async def test_account_delete_purges_only_own_records(ctx: Ctx):
         me, purgers=[MeditationRecordRepository(ctx.session)]
     )
     assert [r.user_id for r in await ctx.rows()] == [other_id]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "prog",
+    [
+        pytest.param({**done(), "prayed": False}, id="no-prayer"),
+        pytest.param({**done(), "completed": [2, 3, 4], "skipped": [1]}, id="engrave-skipped"),
+        pytest.param({**done(), "completed": [2, 3, 4]}, id="engrave-not-completed"),
+    ],
+)
+async def test_finished_without_engrave_and_prayer_is_not_hoondok(ctx: Ctx, prog: dict):
+    """D4: 훈독 = 새김(1단계, 건너뛰지 않음) + 기도. 그 밖의 마침은 기록만 저장하고 별(meditate 마침 기록)은 켜지 않는다."""
+    me = await ctx.user()
+    body = ctx.put(me, prog).json()
+    assert body["completion_recorded"] is False
+    assert body["record"]["finished_at"] is not None  # 기록 자체는 마친 것으로 남는다
+    assert await ctx.logs(me.id) == []
+
+    # 같은 날 새김·기도를 채워 다시 마치면 그때 기록한다
+    again = ctx.put(me, done()).json()
+    assert again["completion_recorded"] is True
+    assert len(await ctx.logs(me.id)) == 1

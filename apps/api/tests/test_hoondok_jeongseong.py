@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import today_kst
 from app.main import app
 from app.modules.admin.auth import create_access_token
@@ -97,6 +98,7 @@ async def session():
                 JeongseongPeriod.__table__,
                 JeongseongReading.__table__,
                 ClientErrorEvent.__table__,
+                SQLModel.metadata.tables["hoondok_rule_cutovers"],
             ],
         )
     session = AsyncSession(engine, expire_on_commit=False)
@@ -403,6 +405,10 @@ class _Logs:
 
     async def list_dates(self, user_id, kind):
         return sorted(d for u, d, k in self.rows if u == user_id and k == kind)
+
+    async def list_star_dates(self, user_id):
+        # 전환일 행 없음 = 옛 기준(훈독하기·말씀 읽기·네 단계 훈독)
+        return sorted({d for u, d, k in self.rows if u == user_id and k in ("read", "study", "meditate")})
 
 
 class _Periods:

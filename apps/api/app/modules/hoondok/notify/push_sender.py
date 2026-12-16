@@ -1,7 +1,7 @@
 """훈독 Web Push 발송기 (PLAN-HD-006 §2 6~9). 스케줄러는 VM cron 이고 진입점은 scripts/send_hoondok_push.py 다.
 
 정책:
-  - 대상: `read_enabled` · 발송 창(`read_time` ~ +2h) 안 · 오늘 아직 안 보냄 · 계정 살아 있음 · 오늘 `read` 미완료
+  - 대상: `read_enabled` · 발송 창(`read_time` ~ +2h) 안 · 오늘 아직 안 보냄 · 계정 살아 있음 · 오늘 별이 켜지지 않음(practice.stars)
   - 오늘 공식 편성(AI 훈독 편성표 — 웹 `GET /hoondok/ai-daily/today` 와 같은 판정)이 없으면, 진행 중 정성 기간이 있고 정성 말씀을 뽑을
     권리(allowed · scope_jeongseong)가 1건이라도 있는 사용자에게만 보낸다. 나머지는 생략한다
   - 정성 기간 알림은 따로 보내지 않는다 — 진행 중이면 훈독하기 알림 1건의 문구에 N일차를 합친다
@@ -25,12 +25,11 @@ from datetime import date, datetime, time, timezone
 from pywebpush import WebPushException, webpush
 from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import col
 
 from app.core.common.clock import DAY_START_HOUR, KST, today_kst, utcnow
 from app.core.config import Settings, settings as default_settings
 from app.modules.hoondok.practice.jeongseong import period_end
-from app.modules.hoondok.practice.schemas import STAR_KINDS
+from app.modules.hoondok.practice.stars import star_condition
 from app.modules.hoondok.models import (
     ContentRight,
     JeongseongPeriod,
@@ -51,13 +50,12 @@ TRANSIENT_STATUSES = (401, 403, 429)
 DELIVER_TIMEOUT_SECONDS = 10  # pywebpush 기본은 timeout=None(무한 대기) — cron 이 매달리지 않게
 TTL_SECONDS = 7200  # 창을 지난 뒤 배달되는 것을 막는다(창 길이와 같다)
 URGENCY = "high"  # 정해진 시각 알림이라 안드로이드 Doze 지연 방지(RFC 8030 §5.3 Urgency 헤더)
-# 알림은 오늘의 네 단계 훈독(/meditate)으로 연다 — 옛 훈독하기(/read)는 정리 대상이다(2026-12-14 결정).
+# 알림은 홈(/)의 훈독 판으로 연다 — 판이 시작·이어 하기·기록 보기를 고른다(D3, 2026-12-17).
 # [가정] 제목·본문 문구는 사용자 확인 전 기본값이다.
 BODY_TEXT = "잠깐 시간 내어 함께 읽어요"
-# 웹 화면 경로다(API 경로 아님). 웹 루트는 훈독이지만(DEC-PWA-026) 이관 기간에는 예전 주소를 보낸다 —
-# 아직 업데이트되지 않은 예전 SW 는 /hoondok 아래 주소만 받고, 루트 SW 는 이 주소를 열어 웹의 308 로 /meditate 에 닿는다.
-# [확인 필요] 예전 /hoondok 등록이 정리되면(legacy-push 이관) "/meditate" 로 바꾼다.
-TARGET_URL = "/hoondok/meditate"
+# 웹 화면 경로다(API 경로 아님, 접두 없음). 루트 SW 는 그대로 열고, 은퇴한 /hoondok SW 는 "/" 를 그대로 열며,
+# 업데이트되지 않은 예전 SW 는 /hoondok 밖 주소를 자기 scope(/hoondok)로 바꿔 열어 웹의 308 로 "/" 에 닿는다.
+TARGET_URL = "/"
 TITLE_TEXT = "오늘 읽을 말씀이 있어요"  # 말씀 본문·책 이름·신앙 맥락을 넣지 않는다
 
 
@@ -194,8 +192,8 @@ class PushSenderRepository:
         result = await self.session.execute(
             select(MissionLog.user_id).where(
                 MissionLog.mission_date == today,
-                # 별과 같은 기준 — 훈독하기·말씀 읽기·네 단계 훈독 중 하나라도 마쳤으면 오늘은 다시 알리지 않는다
-                col(MissionLog.kind).in_(STAR_KINDS),
+                # 별과 같은 기준 — 오늘 별이 켜졌으면 다시 알리지 않는다
+                star_condition(),
                 MissionLog.user_id.in_(ids),
             )
         )

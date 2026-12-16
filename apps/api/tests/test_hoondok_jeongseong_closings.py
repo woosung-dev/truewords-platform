@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow
 from app.main import app
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardService
@@ -86,7 +87,7 @@ async def ctx():
     engine = create_async_engine(
         "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
-    tables = [User, UserIdentity, JeongseongPeriod, JeongseongReading, WordCard, CardReceipt, ContentRight, JeongseongClosing]
+    tables = [User, UserIdentity, JeongseongPeriod, JeongseongReading, WordCard, CardReceipt, ContentRight, JeongseongClosing, RuleCutoverRow]
     tables += [CardCollection, CardCollectionItem]  # 내 책갈피 목록(API-HD-051)이 담긴 모음도 읽는다
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
@@ -349,4 +350,4 @@ def test_alembic_has_single_head():
     root = Path(__file__).resolve().parents[1]
     config = Config(str(root / "alembic.ini"))
     config.set_main_option("script_location", str(root / "alembic"))
-    assert ScriptDirectory.from_config(config).get_heads() == ["zv2e3f4a5b6c"]
+    assert ScriptDirectory.from_config(config).get_heads() == ["zw3f4a5b6c7d"]

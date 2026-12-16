@@ -50,6 +50,7 @@ TABLE_NAMES = [
     "mission_logs",
     "jeongseong_periods",
     "hoondok_ask_usage",
+    "hoondok_rule_cutovers",
 ]
 
 

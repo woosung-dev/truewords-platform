@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow
 from app.core.common.clock import KST, today_kst, week_start
 from app.main import app
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
@@ -166,7 +167,7 @@ async def ctx():
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     tables = [
         User, WordCard, CardReceipt, ContentRight, MissionLog, AiDailySchedule, AiDailyContent, VolumeSection,
-        MeditationRecordRow, WeeklyBookmarkRow,
+        MeditationRecordRow, WeeklyBookmarkRow, RuleCutoverRow,
     ]  # fmt: skip
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
