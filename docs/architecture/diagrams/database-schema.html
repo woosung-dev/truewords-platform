@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="generator" content="archify 2.17.0-dev.1">
-  <title>TrueWords 데이터 모델 Diagram</title>
+  <title>TrueWords 데이터 모델 — 도메인 요약 Diagram</title>
   <script>
     // Resolve the theme before first paint so light-preference users don't
     // see a dark flash. The toolbar script below re-applies with UI state.
@@ -4955,12 +4955,12 @@
            data-preset-badge-blueprint="BLUEPRINT / REV 01"
            data-preset-badge-editorial="EDITORIAL / FIELD NOTE">
         <div class="pulse-dot"></div>
-        <h1>TrueWords 데이터 모델</h1>
+        <h1>TrueWords 데이터 모델 — 도메인 요약</h1>
       </div>
     </div>
 
-    <script id="archify-guided-views-data" type="application/json">[{"id":"chat-domain","label":"채팅 도메인","focus":["research_sessions","session_messages","search_events","answer_citations","answer_feedback","chat_message_reactions"],"note":"세션 1 : N 메시지 1 : N (검색 이벤트 · 인용 · 피드백 · 반응)."},{"id":"config-domain","label":"설정·계정","focus":["admin_users","admin_audit_logs","chatbot_configs","research_sessions"],"note":"봇 설정과 관리자 계정. 세션의 user_id 는 FK 제약 없는 논리 참조."},{"id":"vector-side","label":"Qdrant 연결","focus":["data_source_categories","ingestion_jobs","qd_main","qd_cache"],"note":"PostgreSQL 의 카테고리 key 와 적재 volume_key 가 Qdrant payload 와 값으로 이어진다."}]</script>
-    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"https://github.com/woosung-dev/truewords-platform","revision":"8980e0c143eefa3a21b30dbde1345285d43f62bb","shortRevision":"8980e0c"},"referenceCount":13,"nodes":{"admin_users":[{"path":"apps/api/app/modules/admin/models.py","line":17,"label":"AdminUser","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/admin/models.py#L17"}],"admin_audit_logs":[{"path":"apps/api/app/modules/admin/models.py","line":30,"label":"AdminAuditLog","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/admin/models.py#L30"}],"chatbot_configs":[{"path":"apps/api/app/modules/chatbot/models.py","line":15,"label":"ChatbotConfig","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/chatbot/models.py#L15"}],"research_sessions":[{"path":"apps/api/app/modules/chat/models.py","line":30,"label":"ResearchSession","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/chat/models.py#L30"}],"session_messages":[{"path":"apps/api/app/modules/chat/models.py","line":48,"label":"SessionMessage","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/chat/models.py#L48"}],"data_source_categories":[{"path":"apps/api/app/modules/datasource/models.py","line":14,"label":"DataSourceCategory","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/datasource/models.py#L14"}],"ingestion_jobs":[{"path":"apps/api/app/modules/pipeline/ingestion_models.py","line":19,"label":"IngestionJob","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/pipeline/ingestion_models.py#L19"}],"search_events":[{"path":"apps/api/app/modules/chat/models.py","line":71,"label":"SearchEvent","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/chat/models.py#L71"}],"answer_citations":[{"path":"apps/api/app/modules/chat/models.py","line":86,"label":"AnswerCitation","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/chat/models.py#L86"}],"answer_feedback":[{"path":"apps/api/app/modules/chat/models.py","line":103,"label":"AnswerFeedback","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/chat/models.py#L103"}],"chat_message_reactions":[{"path":"apps/api/app/modules/chat/models.py","line":146,"label":"MessageReaction","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/chat/models.py#L146"}],"qd_main":[{"path":"apps/api/app/modules/pipeline/chunk_payload.py","label":"payload","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/pipeline/chunk_payload.py"}],"qd_cache":[{"path":"apps/api/app/modules/cache/setup.py","line":60,"label":"collection","href":"https://github.com/woosung-dev/truewords-platform/blob/8980e0c143eefa3a21b30dbde1345285d43f62bb/apps/api/app/modules/cache/setup.py#L60"}]}}</script>
+    <script id="archify-guided-views-data" type="application/json">[{"id":"account-hub","label":"계정 허브","focus":["users","records","ask","admin_users"],"note":"FK 62개 중 29개가 users.id 를 가리킨다. 계정 삭제는 purger 목록이 이 테이블들을 지운다."},{"id":"hoondok","label":"훈독 콘텐츠·기록","focus":["records","word_cards","reading_paths","content_misc"],"note":"내 기록 22 테이블이 책갈피(word_cards)와 읽기 길(reading_paths)을 참조한다."},{"id":"chat-rag","label":"시연 챗·RAG","focus":["research_sessions","chatbot_configs","datasource","qdrant","ask"],"note":"AI 질문 스레드가 시연 챗 세션·메시지를 재사용하고, 카테고리 key 가 Qdrant payload 로 이어진다."}]</script>
+    <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"https://github.com/woosung-dev/truewords-platform","revision":"10799e5397b70ac992759198f1bcc20c75b6c0c1","shortRevision":"10799e5"},"referenceCount":17,"nodes":{"users":[{"path":"apps/api/app/modules/identity/models.py","line":15,"label":"User","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/identity/models.py#L15"},{"path":"apps/api/app/modules/identity/dependencies.py","line":100,"label":"purgers","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/identity/dependencies.py#L100"}],"admin_users":[{"path":"apps/api/app/modules/admin/models.py","line":20,"label":"AdminUser","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/admin/models.py#L20"}],"records":[{"path":"apps/api/app/modules/hoondok/models.py","line":258,"label":"reading_positions","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/hoondok/models.py#L258"},{"path":"apps/api/app/modules/hoondok/models.py","line":216,"label":"push_subscriptions","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/hoondok/models.py#L216"}],"public_q":[{"path":"apps/api/app/modules/hoondok/models.py","line":438,"label":"PublicQuestion","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/hoondok/models.py#L438"}],"ask":[{"path":"apps/api/app/modules/hoondok/models.py","line":527,"label":"AskThread","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/hoondok/models.py#L527"}],"word_cards":[{"path":"apps/api/app/modules/hoondok/models.py","line":350,"label":"WordCard","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/hoondok/models.py#L350"}],"reading_paths":[{"path":"apps/api/app/modules/hoondok/models.py","line":578,"label":"ReadingPath","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/hoondok/models.py#L578"}],"content_misc":[{"path":"apps/api/app/modules/hoondok/models.py","line":101,"label":"content_rights","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/hoondok/models.py#L101"},{"path":"apps/api/app/modules/hoondok/summary_models.py","line":14,"label":"ai_summary_units","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/hoondok/summary_models.py#L14"},{"path":"apps/api/app/modules/hoondok/ai_daily_models.py","line":20,"label":"ai_daily","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/hoondok/ai_daily_models.py#L20"}],"research_sessions":[{"path":"apps/api/app/modules/chat/models.py","line":30,"label":"ResearchSession","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/chat/models.py#L30"}],"chatbot_configs":[{"path":"apps/api/app/modules/chatbot/models.py","line":13,"label":"ChatbotConfig","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/chatbot/models.py#L13"}],"datasource":[{"path":"apps/api/app/modules/datasource/models.py","line":12,"label":"DataSourceCategory","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/datasource/models.py#L12"}],"qdrant":[{"path":"apps/api/app/core/config.py","line":18,"label":"collection_name","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/core/config.py#L18"},{"path":"apps/api/app/modules/cache/setup.py","line":60,"label":"cache dense 1536","href":"https://github.com/woosung-dev/truewords-platform/blob/10799e5397b70ac992759198f1bcc20c75b6c0c1/apps/api/app/modules/cache/setup.py#L60"}]}}</script>
     <script id="archify-i18n-data" type="application/json">{"locale":"en","messages":{"viewer.kind.frontend":"Frontend","viewer.kind.backend":"Backend","viewer.kind.database":"Database","viewer.kind.cloud":"Cloud","viewer.kind.security":"Security","viewer.kind.messagebus":"Message bus","viewer.kind.external":"External","viewer.kind.neutral":"Neutral","viewer.kind.node":"Node","viewer.kind.start":"Start","viewer.kind.active":"Active","viewer.kind.waiting":"Waiting","viewer.kind.decision":"Decision","viewer.kind.success":"Success","viewer.kind.failure":"Failure","viewer.toolbar.actions":"Diagram actions","viewer.theme.toggle.title":"Toggle theme (T)","viewer.theme.toggle":"Toggle color theme","viewer.theme.dark":"Dark","viewer.theme.light":"Light","viewer.preset.choose.title":"Choose visual style (S cycles)","viewer.preset.choose":"Choose visual style","viewer.preset.style":"Style","viewer.preset.menu":"Visual style","viewer.preset.identity":"Visual identity","viewer.preset.cycles":"S cycles","viewer.preset.classic":"Classic","viewer.preset.classic.short":"Classic","viewer.preset.classic.hint":"Stable technical default","viewer.preset.flow":"Signal Flow","viewer.preset.flow.short":"Flow","viewer.preset.flow.hint":"Motion-forward presentation","viewer.preset.blueprint":"Blueprint","viewer.preset.blueprint.hint":"Engineering review","viewer.preset.editorial":"Editorial","viewer.preset.editorial.hint":"Publication and launch notes","viewer.preset.badge.signalFlow":"SIGNAL FLOW","viewer.preset.badge.blueprint":"BLUEPRINT / REV 01","viewer.preset.badge.editorial":"EDITORIAL / FIELD NOTE","viewer.preset.badge.editorialPlate":"ARCHIFY / PLATE 04","viewer.preset.current":"Visual style: {style}. Choose visual style","viewer.motion.live":"Live","viewer.motion.still":"Still","viewer.motion.pause":"Pause motion","viewer.motion.resume":"Resume motion","viewer.motion.reduced":"Motion paused by reduced-motion preference","viewer.motion.hidden":"Motion paused while this page is hidden","viewer.motion.yielding":"Pause motion; currently yielding to {owner}","viewer.motion.yielding.title":"Live preview enabled · yielding to {owner}","viewer.owner.story":"the guided story","viewer.owner.chapter":"the active chapter","viewer.owner.chapterPreview":"the chapter delta preview","viewer.owner.handoff":"the chapter handoff","viewer.owner.route":"Route Probe","viewer.owner.lens":"Semantic Lens","viewer.owner.relationship":"Relationship Preview","viewer.owner.intent":"Intent Trace","viewer.owner.focus":"semantic focus","viewer.owner.legend":"legend preview","viewer.owner.reader":"reader interaction","viewer.present.enter":"Enter presentation stage","viewer.present.enter.title":"Presentation stage (F)","viewer.present.exit":"Exit presentation stage","viewer.present.exit.title":"Exit presentation stage (F or Escape)","viewer.present.present":"Present","viewer.present.exit.label":"Exit","viewer.export.button":"Export","viewer.export.button.title":"Export diagram (E)","viewer.export.diagram":"Export diagram","viewer.export.menu":"Export","viewer.export.subtitle":"Portable, clean outputs","viewer.export.share":"Share","viewer.export.shareCard":"Share Card","viewer.export.routeShareCard":"Route Share Card","viewer.export.reachShareCard":"Reach Share Card","viewer.export.copyShareCard":"Copy Share Card","viewer.export.copyDiagram":"Copy diagram","viewer.export.clipboardPng":"PNG to clipboard","viewer.export.raster":"Raster images","viewer.export.image":"Image","viewer.export.lossless":"Lossless image","viewer.export.compact":"Compact image","viewer.export.modern":"Modern image","viewer.export.vectorMotion":"Vector and motion","viewer.export.vectorMotion.heading":"Vector \u0026 motion","viewer.export.editable":"Editable vector","viewer.export.motion6s":"6s motion","viewer.export.unsupported":"Not supported by this browser","viewer.export.clipboardUnsupported":"Clipboard image write not supported by this browser","viewer.export.clipboardUnsupported.period":"Clipboard image write not supported by this browser.","viewer.export.clipboardUnsupported.short":"Clipboard image write not supported in this browser.","viewer.export.motionUnavailable":"Motion capture unavailable in this browser","viewer.export.webmUnavailable":"WebM unavailable in this browser","viewer.export.failed":"Export failed: {message}","viewer.export.unknownVariant":"Unknown Share Card variant: {variant}","viewer.export.routeRequired":"Trace a route before exporting a Route Share Card","viewer.export.reachRequired":"Trace authored reach before exporting a Reach Share Card","viewer.export.unknown":"unknown","viewer.export.routeFailed":"Route Share Card export failed: {message}","viewer.export.reachFailed":"Reach Share Card export failed: {message}","viewer.export.copyFailed":"Copy failed: {message}","viewer.export.copiedPng":"Copied PNG to clipboard","viewer.export.copiedShare":"Copied Share Card","viewer.export.downloadedShare":"Downloaded Share Card","viewer.export.downloadedRoute":"Downloaded Route Share Card","viewer.export.downloadedReach":"Downloaded Reach Share Card","viewer.export.downloadedWebm":"Downloaded WebM","viewer.export.recording":"Recording 6 seconds of motion…","viewer.export.card.routeSummary.one":"Route: {source} → {target} · {count} directed hop","viewer.export.card.routeSummary.other":"Route: {source} → {target} · {count} directed hops","viewer.export.card.reachSummary":"Authored {direction} from {origin} · {nodes} · {links} · max {hops}","viewer.export.card.node.one":"{count} node","viewer.export.card.node.other":"{count} nodes","viewer.export.card.link.one":"{count} link","viewer.export.card.link.other":"{count} links","viewer.export.card.hop.one":"{count} hop","viewer.export.card.hop.other":"{count} hops","viewer.export.card.routeBadge":"ARCHIFY · ROUTE · {hops}","viewer.export.card.reachBadge":"ARCHIFY · {direction} REACH","viewer.export.card.defaultBadge":"ARCHIFY · {preset} · {theme}","viewer.export.direction.upstream":"Upstream","viewer.export.direction.downstream":"Downstream","viewer.export.error.canvasUnavailable":"Canvas unavailable for {label}","viewer.export.error.contextUnavailable":"2D canvas context unavailable for {label}","viewer.export.error.toBlobUnavailable":"canvas.toBlob unavailable for {label}","viewer.export.error.toBlobNull":"canvas.toBlob returned no data for {label}","viewer.export.error.variantsCombined":"Share Card variants cannot be combined","viewer.export.error.viewerState":"Share Card export could not remove temporary viewer state","viewer.export.error.routeState":"Route Card export could not preserve the resolved route safely","viewer.export.error.reachState":"Reach Card export could not preserve authored reach safely","viewer.export.error.webmRequirements":"WebM motion export requires a trace animation and browser MediaRecorder support","viewer.export.error.mediaRecorder":"MediaRecorder failed","viewer.export.error.emptyWebm":"MediaRecorder produced an empty WebM","viewer.export.error.webmBackground":"SVG background could not be loaded for WebM export","viewer.guided.region":"Guided diagram views","viewer.guided.previous":"Previous guided view","viewer.guided.previous.title":"Previous guided view ([)","viewer.guided.next":"Next guided view","viewer.guided.next.title":"Next guided view (])","viewer.guided.views":"Guided views","viewer.guided.explore":"Explore this system","viewer.guided.intro":"Step through curated paths without changing the source diagram.","viewer.guided.trail":"Story trail","viewer.guided.beat":"Beat","viewer.guided.nextBeat":"Next","viewer.guided.play":"Play guided story","viewer.guided.play.title":"Play guided story (P)","viewer.guided.pause":"Pause guided story","viewer.guided.pause.title":"Pause guided story (P)","viewer.guided.replay":"Replay guided story","viewer.guided.replay.title":"Replay guided story (P)","viewer.guided.playStory":"Play story","viewer.guided.pauseStory":"Pause","viewer.guided.replayStory":"Replay story","viewer.guided.motionUnavailable":"Story playback unavailable while motion is Still","viewer.guided.enableMotion":"Switch motion to Live to play the guided story","viewer.guided.selectBeatLink":"Select a Story Beat to copy its exact link","viewer.guided.copyMoment":"Copy moment","viewer.guided.momentCopied":"Moment link copied","viewer.guided.momentCopyFailed":"Could not copy story moment link","viewer.guided.copied":"Copied","viewer.guided.copyFailed":"Copy failed","viewer.guided.showAll":"Show all","viewer.guided.showAll.aria":"Show entire diagram","viewer.guided.chapters":"Story chapters","viewer.guided.storyTrail":"Story trail for {label}: {count} beats","viewer.guided.chapter.open":"Open chapter {index} of {total}: {label}, {count} stops","viewer.guided.chapter.current":"Current chapter {index} of {total}: {label}, {count} stops","viewer.guided.chapter.selectedNodes":"{count} selected nodes","viewer.guided.chapter.stops":"{count} stops","viewer.guided.chapter.stop.one":"{count} stop","viewer.guided.chapter.stop.other":"{count} stops","viewer.guided.chapter.current.title":"{label} — current chapter, {count} stops","viewer.guided.chapter.delta.expanded":"{stay} stay, {enter} enter, {leave} leave","viewer.guided.chapter.delta.aria":"Open chapter {index} of {total}: {label}. Chapter focus delta: {delta}","viewer.guided.chapter.delta.title":"{label} — {delta} chapter focus","viewer.guided.handoff":"{from} → {to} · via {label}","viewer.guided.share.chapter":"Chapter {index} / {total}","viewer.guided.share.initial":"Chapter 01 / 01","viewer.guided.share.default":"Guided chapter","viewer.guided.state.ready":"Ready","viewer.guided.state.playing":"Playing","viewer.guided.state.settled":"Settled","viewer.guided.state.paused":"Paused","viewer.guided.state.pinned":"Pinned","viewer.guided.state.still":"Still","viewer.guided.share.step":"Step {index} / {total} · {label}","viewer.guided.share.staticMoment":"{step} · Static moment","viewer.guided.share.complete":"{count} steps complete · {note}","viewer.guided.share.settled":"Path settled for reading.","viewer.guided.share.staticPath":"{count} steps · Static path","viewer.guided.share.ready":"{count} steps · Ready","viewer.guided.share.aria":"{state} chapter {index} of {total}: {label}. {beat}. {route}","viewer.guided.beat.start":"Beat {index} / {total} · {label} · starting point","viewer.guided.beat.forward":"Beat {index} / {total} · {from} → {to}","viewer.guided.beat.reverse":"Beat {index} / {total} · {from} → {to} · reverse authored link","viewer.guided.beat.multiple":"Beat {index} / {total} · {from} ⇄ {to} · {count} authored links","viewer.guided.beat.group":"Beat {index} / {total} · {from} · {to} · grouped · no direct link","viewer.guided.beat.aria.prefix":"Story beat {index} of {total}: {label}. ","viewer.guided.beat.aria.start":"Starting point.","viewer.guided.beat.aria.forward":"From {from} through one authored forward relationship.","viewer.guided.beat.aria.reverse":"From {from}; the authored relationship points from {to} to {from}.","viewer.guided.beat.aria.multiple":"From {from} through {count} authored relationships; shown without arbitrary motion.","viewer.guided.beat.aria.group":"Grouped from {from} with no direct authored relationship.","viewer.guided.caption.start":"Starting point","viewer.guided.caption.grouped":"Grouped transition · no direct authored link","viewer.guided.caption.more":" +{count} more","viewer.guided.caption.reverse":"Reverse authored relationship","viewer.guided.caption.relationships":"{count} authored relationships","viewer.guided.caption.relationship":"Authored relationship","viewer.guided.caption.direction":"authored direction: {from} → {to}","viewer.guided.caption.starting":"Authored starting point","viewer.guided.beatLink":"Copy link to current story moment: Beat {index} of {total}: {label}","viewer.guided.noStory":"This diagram has no authored guided story.","viewer.guide.eyebrow":"Diagram guide","viewer.guide.close":"Close diagram guide","viewer.guide.inspecting":"Inspecting compiled semantics","viewer.guide.actions":"Diagram exploration actions","viewer.guide.find":"Find any node","viewer.guide.find.hint":"Search labels, responsibilities, kinds, and stable IDs.","viewer.guide.route":"Trace a route","viewer.guide.route.aria":"Trace a directed route","viewer.guide.route.hint":"Ask how two semantic nodes connect in authored direction.","viewer.guide.map":"See the whole system","viewer.guide.map.hint":"Open Semantic Radar with a live viewport and stable nodes.","viewer.guide.lens":"Compare semantic kinds","viewer.guide.lens.hint":"Count roles, reveal their traffic, and compare direct authored links.","viewer.guide.story":"Play the guided story","viewer.guide.story.hint":"Walk the authored chapters and real relationships.","viewer.guide.present":"Enter Presentation Stage","viewer.guide.present.hint":"Give the live diagram the viewport without changing export.","viewer.guide.shortcuts":"Additional keyboard shortcuts","viewer.guide.shortcut.export":"Export","viewer.guide.shortcut.theme":"Theme","viewer.guide.shortcut.style":"Style","viewer.guide.shortcut.reset":"Reset","viewer.guide.shortcut.zoomIn":"Zoom in","viewer.guide.shortcut.zoomOut":"Zoom out","viewer.guide.shortcut.close":"Close","viewer.guide.facts":"{nodes} · {relationships} · {views}","viewer.guide.fact.node.one":"{count} semantic node","viewer.guide.fact.node.other":"{count} semantic nodes","viewer.guide.fact.relationship.one":"{count} relationship","viewer.guide.fact.relationship.other":"{count} relationships","viewer.guide.fact.view.one":"{count} guided view","viewer.guide.fact.view.other":"{count} guided views","viewer.guide.story.available.one":"Walk {count} authored chapter and its real relationships.","viewer.guide.story.available.other":"Walk {count} authored chapters and their real relationships.","viewer.guide.story.unavailable":"No authored guided story in this diagram.","viewer.guide.open":"Open diagram guide","viewer.guide.noStory":"This diagram has no authored guided story.","viewer.finder.title":"Find a node","viewer.finder.close":"Close node finder","viewer.finder.placeholder":"Search labels or IDs","viewer.finder.search":"Search diagram nodes","viewer.finder.results":"Diagram nodes","viewer.finder.empty":"No matching nodes","viewer.finder.result.focus":"Focus {label}","viewer.finder.result.routeStart":"Choose {label} as route start","viewer.finder.result.routeTarget":"Choose {label} as route destination, {links}","viewer.finder.status.empty":"No matching nodes","viewer.finder.status.count.one":"{count} matching node","viewer.finder.status.count.other":"{count} matching nodes","viewer.finder.noun.nodes":"nodes","viewer.finder.link.one":"{count} link","viewer.finder.link.other":"{count} links","viewer.finder.result.focus.one":"Focus {label}, {count} related connection","viewer.finder.result.focus.other":"Focus {label}, {count} related connections","viewer.finder.status.filtered":"{visible} of {available} {noun}","viewer.finder.status.all":"{available} {noun}","viewer.passport.eyebrow":"Semantic passport","viewer.passport.metadata":"Node metadata","viewer.passport.evidence":"Verified source evidence","viewer.passport.verified":"Verified source","viewer.passport.reach":"Authored reach","viewer.passport.reach.trace":"Trace authored reachability","viewer.passport.upstream":"Upstream","viewer.passport.downstream":"Downstream","viewer.passport.upstream.trace":"Trace upstream authored reachability","viewer.passport.downstream.trace":"Trace downstream authored reachability","viewer.passport.close":"Close semantic passport","viewer.passport.copy":"Copy link","viewer.passport.copy.focus":"Copy link to focused node","viewer.passport.relations":"Relations","viewer.passport.relations.show":"Show connected relationships","viewer.passport.relations.hide":"Hide connected relationships","viewer.passport.relations.list":"Connected relationships","viewer.passport.copyRelation":"Copy relation","viewer.passport.copyNode":"Copy node","viewer.passport.copyPinned":"Copy link to pinned relationship","viewer.passport.copySource":"Copy link to source node","viewer.passport.copy.focused.success":"Focused node link copied","viewer.passport.copy.pinned.success":"Pinned relationship link copied","viewer.passport.copy.focused.failed":"Could not copy focused node link","viewer.passport.copy.pinned.failed":"Could not copy pinned relationship link","viewer.passport.relationship.none":"No connected relationships","viewer.passport.relationship.count.one":"{count} relation","viewer.passport.relationship.count.other":"{count} relations","viewer.passport.relationship.show.one":"Show {count} connected relationship","viewer.passport.relationship.show.other":"Show {count} connected relationships","viewer.passport.relationship.summary":"{out} outgoing · {in} incoming{loops}","viewer.passport.relationship.loops":" · {count} loop","viewer.passport.relationship.explorer":"Direct relationship explorer","viewer.passport.relationship.help":"Use arrow keys to explore relationships. Press Enter or Space to pin details; Escape clears.","viewer.passport.relationship.loopsBack":"loops back","viewer.passport.relationship.connectsTo":"connects to","viewer.passport.relationship.connectsFrom":"connects from","viewer.passport.relationship.pinned":"Pinned relationship · {from} → {to} · {label}","viewer.passport.relationship.inspect":"Inspect relationship {index} of {total}: {from} to {to}, {label}. Press Enter for details.","viewer.passport.relationship.group.out":"Outgoing","viewer.passport.relationship.group.in":"Incoming","viewer.passport.relationship.group.loop":"Self loops","viewer.passport.relationship.row":"{group}: {relationship}, {neighbor}","viewer.passport.relationship.direction.out":"OUT →","viewer.passport.relationship.direction.in":"← IN","viewer.passport.relationship.direction.loop":"LOOP","viewer.passport.sourceCount.one":"{count} verified source reference","viewer.passport.sourceCount.other":"{count} verified source references","viewer.passport.sourceMarker":"SRC","viewer.passport.beacon.one":"{count} verified source; focus this node to inspect","viewer.passport.beacon.other":"{count} verified sources; focus this node to inspect","viewer.passport.repository.open":"Open verified repository revision {revision}","viewer.passport.source.open":"Open verified source {path} at revision {revision}","viewer.passport.source.openLink":"Open ↗","viewer.passport.reach.upstream.one":"Trace {count} upstream authored node","viewer.passport.reach.upstream.other":"Trace {count} upstream authored nodes","viewer.passport.reach.downstream.one":"Trace {count} downstream authored node","viewer.passport.reach.downstream.other":"Trace {count} downstream authored nodes","viewer.passport.reach.noUpstream":"No upstream authored nodes","viewer.passport.reach.noDownstream":"No downstream authored nodes","viewer.passport.reach.status":"{direction} · {nodes} nodes · {links} links · max {hops} hops","viewer.route.eyebrow":"Route probe","viewer.route.start":"Choose a start node","viewer.route.start.find":"Find start","viewer.route.start.find.aria":"Find a route start","viewer.route.copy":"Copy link","viewer.route.copy.aria":"Copy link to traced route","viewer.route.clear":"Clear","viewer.route.clear.aria":"Clear route probe","viewer.route.traced":"Traced route","viewer.route.pickTwo":"Pick two semantic nodes on the diagram","viewer.route.pickOne":"Pick a semantic node on the diagram","viewer.route.controls":"Route journey controls","viewer.route.previous":"Previous route position","viewer.route.play":"Play route journey","viewer.route.pause":"Pause route journey","viewer.route.replay":"Replay route journey","viewer.route.next":"Next route position","viewer.route.journey":"Journey","viewer.route.pause.label":"Pause","viewer.route.replay.label":"Replay","viewer.route.overview":"Overview","viewer.route.overview.aria":"Show complete route overview","viewer.route.instructions":"Choose the source, then the destination. Direction matters.","viewer.route.destination":"Choose a destination from {label}","viewer.route.destination.find":"Find target","viewer.route.destination.find.aria":"Find a reachable route destination","viewer.route.differentDestination":"Choose a different destination","viewer.route.distinct":"A route needs two distinct semantic nodes.","viewer.route.unreachable":"No directed route to {label}","viewer.route.unreachable.detail":"{target} is not reachable from {source}. Pick a highlighted destination.","viewer.route.start.instructions":"Select the source. The next step will reveal only directed destinations.","viewer.route.copy.success":"Traced route link copied","viewer.route.copy.failed":"Could not copy traced route link","viewer.route.position":"Route position {index} of {total}: {label}","viewer.route.step":"Step {index} of {total} · {phase} · {label}","viewer.route.motionRequired":"Automatic journey requires Live motion","viewer.route.trigger.clear":"Clear traced route","viewer.route.overview.status":"{nodes} · {hops} · shortest authored route","viewer.route.overview.node.one":"{count} node","viewer.route.overview.node.other":"{count} nodes","viewer.route.overview.hop.one":"{count} directed hop","viewer.route.overview.hop.other":"{count} directed hops","viewer.route.phase.playing":"Playing","viewer.route.phase.complete":"Complete","viewer.route.phase.inspecting":"Inspecting","viewer.route.destination.count.one":"{count} directed destination available. Pick a highlighted node.","viewer.route.destination.count.other":"{count} directed destinations available. Pick a highlighted node.","viewer.route.noOutgoing":"No outgoing route starts here. Clear and choose another source.","viewer.route.result.title":"{source} to {target}","viewer.route.finder.source.title":"Choose route start","viewer.route.finder.source.placeholder":"Search route sources","viewer.route.finder.source.empty":"No matching route sources","viewer.route.finder.source.results":"Nodes that can start a route","viewer.route.finder.source.noun":"route sources","viewer.route.finder.source.badge":"start","viewer.route.finder.target.title":"Destination from {label}","viewer.route.finder.target.placeholder":"Search reachable destinations","viewer.route.finder.target.empty":"No matching reachable destinations","viewer.route.finder.target.results":"Reachable route destinations","viewer.route.finder.target.noun":"reachable destinations","viewer.route.hop.one":"{count} hop","viewer.route.hop.other":"{count} hops","viewer.lens.eyebrow":"Semantic lens","viewer.lens.title":"Compare system roles","viewer.lens.close":"Close semantic lens","viewer.lens.instruction":"Choose up to two semantic kinds. One reveals its real traffic; two compare only direct authored relationships.","viewer.lens.kinds":"Semantic kinds","viewer.lens.choose":"Choose a kind to inspect its nodes and touching relationships.","viewer.lens.copy":"Copy link to semantic lens","viewer.lens.clear":"Clear semantic lens","viewer.lens.open":"Open semantic lens","viewer.lens.openActive":"Open active semantic lens","viewer.lens.legend":"Semantic legend","viewer.lens.legend.inspect.one":"Inspect {label}, {count} node","viewer.lens.legend.inspect.other":"Inspect {label}, {count} nodes","viewer.lens.kind.count.one":"{label}, {count} node","viewer.lens.kind.count.other":"{label}, {count} nodes","viewer.lens.compare.one":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationship","viewer.lens.compare.other":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationships","viewer.lens.single":"{nodes} · {relationships} · connected peers remain visible","viewer.lens.node.one":"{count} {label} node","viewer.lens.node.other":"{count} {label} nodes","viewer.lens.relationship.one":"{count} touching relationship","viewer.lens.relationship.other":"{count} touching relationships","viewer.radar.title":"Semantic radar","viewer.radar.building":"Building overview","viewer.radar.openFull":"Open full semantic radar","viewer.radar.open":"Open radar","viewer.radar.close":"Close semantic radar","viewer.radar.surface":"Diagram overview. Click a node to focus it, or use arrow keys to pan.","viewer.radar.click":"Click node","viewer.radar.drag":"Drag to pan","viewer.radar.space":"Semantic radar needs more MAP space.","viewer.radar.nodes":"Semantic diagram radar nodes","viewer.radar.focus":"Focus {label} from Semantic Radar","viewer.radar.status":"{count} nodes · {viewport}","viewer.radar.fullMap":"{count} nodes · full map","viewer.radar.compacted":"Radar compacted to avoid covering the Semantic Passport or MAP controls.","viewer.radar.cancelWaiting":"Cancel semantic radar waiting for more MAP space","viewer.radar.needsSpace":"Semantic radar needs more visible MAP space","viewer.radar.viewport.full":"full map","viewer.radar.viewport.width":"{percent}% width","viewer.radar.viewport.scale":"{percent}% viewport","viewer.nav.controls":"Diagram view controls","viewer.nav.route":"Trace a directed route","viewer.nav.route.title":"Trace route (R)","viewer.nav.route.short":"PATH","viewer.nav.radar":"Open semantic radar","viewer.nav.radar.title":"Semantic radar (M)","viewer.nav.radar.short":"MAP","viewer.nav.lens":"Open semantic lens","viewer.nav.lens.title":"Semantic lens (L)","viewer.nav.lens.short":"LENS","viewer.nav.find":"Find a node","viewer.nav.find.title":"Find a node (/)","viewer.nav.guide":"Open diagram guide","viewer.nav.guide.title":"Diagram guide (?)","viewer.nav.zoomOut":"Zoom out","viewer.nav.zoomOut.title":"Zoom out (-)","viewer.nav.reset":"Reset diagram view","viewer.nav.reset.title":"Reset view (0)","viewer.nav.read":"READ","viewer.nav.zoomIn":"Zoom in","viewer.nav.zoomIn.title":"Zoom in (+)","viewer.nav.camera":"{hint}. Reset diagram view","viewer.nav.camera.title":"{semantic}{hint} · reset view (0)","viewer.nav.camera.semantic":"Semantic camera active · ","viewer.nav.level.map":"MAP","viewer.nav.level.read":"READ","viewer.nav.level.full":"FULL","viewer.nav.level.auto":"AUTO","viewer.nav.detail.map":"Zoom in to reveal relationship labels and node context","viewer.nav.detail.read":"Zoom in again to reveal tags and annotations","viewer.nav.detail.full":"Full diagram detail","viewer.intent.summary":"{label}. {out} outgoing, {in} incoming{loops}. {total} connections. Press Enter for details.","viewer.intent.loops":", {count} self loop","viewer.common.copied":"Copied","viewer.common.copyFailed":"Copy failed","viewer.common.copyLink":"Copy link","viewer.common.clear":"Clear","viewer.common.close":"Close"}}</script>
     <div class="guided-views no-print" id="guided-views" hidden aria-label="Guided diagram views">
       <button id="guided-view-prev" type="button" aria-label="Previous guided view" title="Previous guided view ([)">&#8592;</button>
@@ -5004,8 +5004,8 @@
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / PLATE 04">
-      <svg viewBox="0 0 1270 700" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="showcase">
-        <title id="archify-diagram-title">TrueWords 데이터 모델</title>
+      <svg viewBox="0 0 1300 680" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="showcase">
+        <title id="archify-diagram-title">TrueWords 데이터 모델 — 도메인 요약</title>
         <desc id="archify-diagram-description">An architecture diagram generated by Archify.</desc>
         <!-- Definitions -->
         <defs>
@@ -5030,251 +5030,256 @@
         <rect width="100%" height="100%" fill="url(#grid)" />
 
         <!-- Boundaries (behind everything) -->
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" x="20" y="66" width="760" height="568" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="0" data-composition-frame-label="계정 4" x="20" y="226" width="230" height="276" rx="12" class="c-region" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="Qdrant v1.12.4 · 2 컬렉션" x="1030" y="116" width="220" height="266" rx="12" class="c-region" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="1" data-composition-frame-label="훈독 내 기록 22" x="370" y="66" width="230" height="106" rx="12" class="c-region" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="2" data-composition-frame-label="훈독 AI 질문 10" x="370" y="276" width="230" height="206" rx="12" class="c-region" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="3" data-composition-frame-label="훈독 콘텐츠 18" x="720" y="26" width="230" height="306" rx="12" class="c-region" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="4" data-composition-frame-label="시연 챗·RAG·적재 10" x="370" y="516" width="900" height="106" rx="12" class="c-region" stroke-width="1"/>
+
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="region" data-composition-frame-id="5" data-composition-frame-label="Qdrant v1.12.4" x="1040" y="366" width="230" height="106" rx="12" class="c-region" stroke-width="1"/>
 
         <!-- Connection paths (before components for correct z-order) -->
-        <path data-edge-from="admin_audit_logs" data-edge-to="admin_users" data-edge-label="admin_user_id" data-edge-key="0" data-composition-points="125,250;125,152" d="M 125 250 L 125 152" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="research_sessions" data-edge-to="admin_users" data-edge-label="user_id (FK 제약 없음)" data-edge-key="1" data-composition-points="270,281;240,281;240,121;210,121" d="M 270 281 L 248 281 Q 240 281 240 273 L 240 129 Q 240 121 232 121 L 210 121" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
-        <path data-edge-from="research_sessions" data-edge-to="chatbot_configs" data-edge-label="chatbot_config_id" data-edge-key="2" data-composition-points="355,250;355,152" d="M 355 250 L 355 152" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="session_messages" data-edge-to="research_sessions" data-edge-label="session_id" data-edge-key="3" data-composition-points="355,440;355,312" d="M 355 440 L 355 312" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="search_events" data-edge-to="session_messages" data-edge-label="message_id" data-edge-key="4" data-composition-points="590,331;515,331;515,456;440,456" d="M 590 331 L 523 331 Q 515 331 515 339 L 515 448 Q 515 456 507 456 L 440 456" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="answer_citations" data-edge-to="session_messages" data-edge-label="message_id" data-edge-key="5" data-composition-points="590,415;515,415;515,466;440,466" d="M 590 415 L 523 415 Q 515 415 515 423 L 515 458 Q 515 466 507 466 L 440 466" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="answer_feedback" data-edge-to="session_messages" data-edge-label="message_id" data-edge-key="6" data-composition-points="590,499;515,499;515,476;440,476" d="M 590 499 L 523 499 Q 515 499 515 491 L 515 484 Q 515 476 507 476 L 440 476" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="chat_message_reactions" data-edge-to="session_messages" data-edge-label="message_id" data-edge-key="7" data-composition-points="590,583;515,583;515,486;440,486" d="M 590 583 L 523 583 Q 515 583 515 575 L 515 494 Q 515 486 507 486 L 440 486" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
-        <path data-edge-from="data_source_categories" data-edge-to="qd_main" data-edge-label="key → source" data-edge-key="8" data-composition-points="760,121;905,121;905,164;1050,164" d="M 760 121 L 897 121 Q 905 121 905 129 L 905 156 Q 905 164 913 164 L 1050 164" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
-        <path data-edge-from="ingestion_jobs" data-edge-to="qd_main" data-edge-label="volume_key → volume" data-edge-key="9" data-composition-points="760,221;905,221;905,178;1050,178" d="M 760 221 L 897 221 Q 905 221 905 213 L 905 186 Q 905 178 913 178 L 1050 178" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="records" data-edge-to="users" data-edge-label="user_id × 20" data-edge-key="0" data-composition-points="390,121;310,121;310,274;230,274" d="M 390 121 L 318 121 Q 310 121 310 129 L 310 266 Q 310 274 302 274 L 230 274" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+        <path data-edge-from="ask" data-edge-to="users" data-edge-label="user_id × 6" data-edge-key="1" data-composition-points="390,431;310,431;310,288;230,288" d="M 390 431 L 318 431 Q 310 431 310 423 L 310 296 Q 310 288 302 288 L 230 288" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="records" data-edge-to="word_cards" data-edge-label="card_id × 3" data-edge-key="2" data-composition-points="580,114;660,114;660,81;740,81" d="M 580 114 L 652 114 Q 660 114 660 106 L 660 89 Q 660 81 668 81 L 740 81" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="records" data-edge-to="reading_paths" data-edge-label="path_id" data-edge-key="3" data-composition-points="580,128;660,128;660,181;740,181" d="M 580 128 L 652 128 Q 660 128 660 136 L 660 173 Q 660 181 668 181 L 740 181" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="ask" data-edge-to="research_sessions" data-edge-label="session_id · message_id" data-edge-key="4" data-composition-points="485,462;485,540" d="M 485 462 L 485 540" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="research_sessions" data-edge-to="chatbot_configs" data-edge-label="chatbot_config_id" data-edge-key="5" data-composition-points="580,571;740,571" d="M 580 571 L 740 571" class="a-default" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+        <path data-edge-from="research_sessions" data-edge-to="admin_users" data-edge-label="user_id (FK 없음)" data-edge-key="6" data-composition-points="390,571;310,571;310,451;230,451" d="M 390 571 L 318 571 Q 310 571 310 563 L 310 459 Q 310 451 302 451 L 230 451" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+        <path data-edge-from="datasource" data-edge-to="qdrant" data-edge-label="key → payload source" data-edge-key="7" data-composition-points="1155,540;1155,452" d="M 1155 540 L 1155 452" class="a-dashed" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
 
         <!-- Components -->
-        <g id="node-admin_users" data-node-id="admin_users" data-node-label="admin_users" tabindex="0" role="button" aria-label="Focus admin_users, email · role · is_active, PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" aria-pressed="false" data-node-kind="database" data-node-sublabel="email · role · is_active" data-node-tag="admin" data-node-context="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <title>admin_users · email · role · is_active · PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3 · admin</title>
-          <rect x="40" y="90" width="170" height="62" rx="6" class="c-mask"/>
-          <rect x="40" y="90" width="170" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(46 96) scale(0.6875)">
-            <ellipse cx="8" cy="4" rx="5" ry="2"/>
-            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
-          </g>
-          <text data-node-label="" data-detail-anchor="" x="125" y="119" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">admin_users</text>
-        <text data-detail="context" x="125" y="135" class="t-muted" font-size="9" text-anchor="middle">email · role · is_active</text>
-        <text data-detail="fine" x="125" y="144" class="t-database" font-size="7" text-anchor="middle">admin</text>
-        </g>
-
-        <g id="node-admin_audit_logs" data-node-id="admin_audit_logs" data-node-label="admin_audit_logs" tabindex="0" role="button" aria-label="Focus admin_audit_logs, action · target · changes, PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" aria-pressed="false" data-node-kind="database" data-node-sublabel="action · target · changes" data-node-tag="admin" data-node-context="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <title>admin_audit_logs · action · target · changes · PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3 · admin</title>
-          <rect x="40" y="250" width="170" height="62" rx="6" class="c-mask"/>
-          <rect x="40" y="250" width="170" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+        <g id="node-users" data-node-id="users" data-node-label="users · user_identities" tabindex="0" role="button" aria-label="Focus users · user_identities, 훈독 계정 · FK 29개가 가리킴, 계정 4" aria-pressed="false" data-node-kind="database" data-node-sublabel="훈독 계정 · FK 29개가 가리킴" data-node-tag="account" data-node-context="계정 4">
+          <title>users · user_identities · 훈독 계정 · FK 29개가 가리킴 · 계정 4 · account</title>
+          <rect x="40" y="250" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="40" y="250" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(46 256) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="125" y="279" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">admin_audit_logs</text>
-        <text data-detail="context" x="125" y="295" class="t-muted" font-size="9" text-anchor="middle">action · target · changes</text>
-        <text data-detail="fine" x="125" y="304" class="t-database" font-size="7" text-anchor="middle">admin</text>
+          <text data-node-label="" data-detail-anchor="" x="135" y="279" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">users · user_identities</text>
+        <text data-detail="context" x="135" y="295" class="t-muted" font-size="9" text-anchor="middle">훈독 계정 · FK 29개가 가리킴</text>
+        <text data-detail="fine" x="135" y="304" class="t-database" font-size="7" text-anchor="middle">account</text>
         </g>
 
-        <g id="node-chatbot_configs" data-node-id="chatbot_configs" data-node-label="chatbot_configs" tabindex="0" role="button" aria-label="Focus chatbot_configs, chatbot_id · search_tiers, PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" aria-pressed="false" data-node-kind="database" data-node-sublabel="chatbot_id · search_tiers" data-node-tag="chatbot" data-node-context="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <title>chatbot_configs · chatbot_id · search_tiers · PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3 · chatbot</title>
-          <rect x="270" y="90" width="170" height="62" rx="6" class="c-mask"/>
-          <rect x="270" y="90" width="170" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(276 96) scale(0.6875)">
+        <g id="node-admin_users" data-node-id="admin_users" data-node-label="admin_users · audit" tabindex="0" role="button" aria-label="Focus admin_users · audit, 관리자 계정 · 감사 로그, 계정 4" aria-pressed="false" data-node-kind="database" data-node-sublabel="관리자 계정 · 감사 로그" data-node-tag="account" data-node-context="계정 4">
+          <title>admin_users · audit · 관리자 계정 · 감사 로그 · 계정 4 · account</title>
+          <rect x="40" y="420" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="40" y="420" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(46 426) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="355" y="119" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">chatbot_configs</text>
-        <text data-detail="context" x="355" y="135" class="t-muted" font-size="9" text-anchor="middle">chatbot_id · search_tiers</text>
-        <text data-detail="fine" x="355" y="144" class="t-database" font-size="7" text-anchor="middle">chatbot</text>
+          <text data-node-label="" data-detail-anchor="" x="135" y="449" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">admin_users · audit</text>
+        <text data-detail="context" x="135" y="465" class="t-muted" font-size="9" text-anchor="middle">관리자 계정 · 감사 로그</text>
+        <text data-detail="fine" x="135" y="474" class="t-database" font-size="7" text-anchor="middle">account</text>
         </g>
 
-        <g id="node-research_sessions" data-node-id="research_sessions" data-node-label="research_sessions" tabindex="0" role="button" aria-label="Focus research_sessions, user_id · chatbot_config_id, PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" aria-pressed="false" data-node-kind="database" data-node-sublabel="user_id · chatbot_config_id" data-node-tag="chat" data-node-context="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <title>research_sessions · user_id · chatbot_config_id · PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3 · chat</title>
-          <rect x="270" y="250" width="170" height="62" rx="6" class="c-mask"/>
-          <rect x="270" y="250" width="170" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(276 256) scale(0.6875)">
+        <g id="node-records" data-node-id="records" data-node-label="내 기록 22 테이블" tabindex="0" role="button" aria-label="Focus 내 기록 22 테이블, 위치 · 형광펜 · 노트 · 정성 · 푸시, 훈독 내 기록 22" aria-pressed="false" data-node-kind="database" data-node-sublabel="위치 · 형광펜 · 노트 · 정성 · 푸시" data-node-tag="records" data-node-context="훈독 내 기록 22">
+          <title>내 기록 22 테이블 · 위치 · 형광펜 · 노트 · 정성 · 푸시 · 훈독 내 기록 22 · records</title>
+          <rect x="390" y="90" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="390" y="90" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(396 96) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="355" y="279" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">research_sessions</text>
-        <text data-detail="context" x="355" y="295" class="t-muted" font-size="9" text-anchor="middle">user_id · chatbot_config_id</text>
-        <text data-detail="fine" x="355" y="304" class="t-database" font-size="7" text-anchor="middle">chat</text>
+          <text data-node-label="" data-detail-anchor="" x="485" y="119" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">내 기록 22 테이블</text>
+        <text data-detail="context" x="485" y="135" class="t-muted" font-size="8.9" text-anchor="middle">위치 · 형광펜 · 노트 · 정성 · 푸시</text>
+        <text data-detail="fine" x="485" y="144" class="t-database" font-size="7" text-anchor="middle">records</text>
         </g>
 
-        <g id="node-session_messages" data-node-id="session_messages" data-node-label="session_messages" tabindex="0" role="button" aria-label="Focus session_messages, role · content · answer_mode 2종, PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" aria-pressed="false" data-node-kind="database" data-node-sublabel="role · content · answer_mode 2종" data-node-tag="chat" data-node-context="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <title>session_messages · role · content · answer_mode 2종 · PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3 · chat</title>
-          <rect x="270" y="440" width="170" height="62" rx="6" class="c-mask"/>
-          <rect x="270" y="440" width="170" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(276 446) scale(0.6875)">
+        <g id="node-public_q" data-node-id="public_q" data-node-label="public_question_* 6" tabindex="0" role="button" aria-label="Focus public_question_* 6, 공개 질문 · 피드 · tts_usage, 훈독 AI 질문 10" aria-pressed="false" data-node-kind="database" data-node-sublabel="공개 질문 · 피드 · tts_usage" data-node-tag="ask" data-node-context="훈독 AI 질문 10">
+          <title>public_question_* 6 · 공개 질문 · 피드 · tts_usage · 훈독 AI 질문 10 · ask</title>
+          <rect x="390" y="300" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="390" y="300" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(396 306) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="355" y="469" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">session_messages</text>
-        <text data-detail="context" x="355" y="485" class="t-muted" font-size="8.4" text-anchor="middle">role · content · answer_mode 2종</text>
-        <text data-detail="fine" x="355" y="494" class="t-database" font-size="7" text-anchor="middle">chat</text>
+          <text data-node-label="" data-detail-anchor="" x="485" y="329" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">public_question_* 6</text>
+        <text data-detail="context" x="485" y="345" class="t-muted" font-size="9" text-anchor="middle">공개 질문 · 피드 · tts_usage</text>
+        <text data-detail="fine" x="485" y="354" class="t-database" font-size="7" text-anchor="middle">ask</text>
         </g>
 
-        <g id="node-data_source_categories" data-node-id="data_source_categories" data-node-label="data_source_categories" tabindex="0" role="button" aria-label="Focus data_source_categories, key (uq) · is_searchable, PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" aria-pressed="false" data-node-kind="database" data-node-sublabel="key (uq) · is_searchable" data-node-tag="datasource" data-node-context="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <title>data_source_categories · key (uq) · is_searchable · PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3 · datasource</title>
-          <rect x="590" y="90" width="170" height="62" rx="6" class="c-mask"/>
-          <rect x="590" y="90" width="170" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(596 96) scale(0.6875)">
+        <g id="node-ask" data-node-id="ask" data-node-label="hoondok_ask_* 3" tabindex="0" role="button" aria-label="Focus hoondok_ask_* 3, threads · turns · usage, 훈독 AI 질문 10" aria-pressed="false" data-node-kind="database" data-node-sublabel="threads · turns · usage" data-node-tag="ask" data-node-context="훈독 AI 질문 10">
+          <title>hoondok_ask_* 3 · threads · turns · usage · 훈독 AI 질문 10 · ask</title>
+          <rect x="390" y="400" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="390" y="400" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(396 406) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="675" y="119" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">data_source_categories</text>
-        <text data-detail="context" x="675" y="135" class="t-muted" font-size="9" text-anchor="middle">key (uq) · is_searchable</text>
-        <text data-detail="fine" x="675" y="144" class="t-database" font-size="7" text-anchor="middle">datasource</text>
+          <text data-node-label="" data-detail-anchor="" x="485" y="429" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">hoondok_ask_* 3</text>
+        <text data-detail="context" x="485" y="445" class="t-muted" font-size="9" text-anchor="middle">threads · turns · usage</text>
+        <text data-detail="fine" x="485" y="454" class="t-database" font-size="7" text-anchor="middle">ask</text>
         </g>
 
-        <g id="node-ingestion_jobs" data-node-id="ingestion_jobs" data-node-label="ingestion_jobs" tabindex="0" role="button" aria-label="Focus ingestion_jobs, volume_key · status · hash, PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" aria-pressed="false" data-node-kind="database" data-node-sublabel="volume_key · status · hash" data-node-tag="pipeline" data-node-context="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <title>ingestion_jobs · volume_key · status · hash · PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3 · pipeline</title>
-          <rect x="590" y="190" width="170" height="62" rx="6" class="c-mask"/>
-          <rect x="590" y="190" width="170" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(596 196) scale(0.6875)">
+        <g id="node-word_cards" data-node-id="word_cards" data-node-label="word_cards" tabindex="0" role="button" aria-label="Focus word_cards, 오늘의 책갈피 원본, 훈독 콘텐츠 18" aria-pressed="false" data-node-kind="database" data-node-sublabel="오늘의 책갈피 원본" data-node-tag="content" data-node-context="훈독 콘텐츠 18">
+          <title>word_cards · 오늘의 책갈피 원본 · 훈독 콘텐츠 18 · content</title>
+          <rect x="740" y="50" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="740" y="50" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(746 56) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="675" y="219" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">ingestion_jobs</text>
-        <text data-detail="context" x="675" y="235" class="t-muted" font-size="9" text-anchor="middle">volume_key · status · hash</text>
-        <text data-detail="fine" x="675" y="244" class="t-database" font-size="7" text-anchor="middle">pipeline</text>
+          <text data-node-label="" data-detail-anchor="" x="835" y="79" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">word_cards</text>
+        <text data-detail="context" x="835" y="95" class="t-muted" font-size="9" text-anchor="middle">오늘의 책갈피 원본</text>
+        <text data-detail="fine" x="835" y="104" class="t-database" font-size="7" text-anchor="middle">content</text>
         </g>
 
-        <g id="node-search_events" data-node-id="search_events" data-node-label="search_events" tabindex="0" role="button" aria-label="Focus search_events, rewritten_query · latency_ms, PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" aria-pressed="false" data-node-kind="database" data-node-sublabel="rewritten_query · latency_ms" data-node-tag="chat" data-node-context="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <title>search_events · rewritten_query · latency_ms · PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3 · chat</title>
-          <rect x="590" y="300" width="170" height="62" rx="6" class="c-mask"/>
-          <rect x="590" y="300" width="170" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(596 306) scale(0.6875)">
+        <g id="node-reading_paths" data-node-id="reading_paths" data-node-label="reading_paths · steps" tabindex="0" role="button" aria-label="Focus reading_paths · steps, 읽기 길 편성, 훈독 콘텐츠 18" aria-pressed="false" data-node-kind="database" data-node-sublabel="읽기 길 편성" data-node-tag="content" data-node-context="훈독 콘텐츠 18">
+          <title>reading_paths · steps · 읽기 길 편성 · 훈독 콘텐츠 18 · content</title>
+          <rect x="740" y="150" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="740" y="150" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(746 156) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="675" y="329" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">search_events</text>
-        <text data-detail="context" x="675" y="345" class="t-muted" font-size="9" text-anchor="middle">rewritten_query · latency_ms</text>
-        <text data-detail="fine" x="675" y="354" class="t-database" font-size="7" text-anchor="middle">chat</text>
+          <text data-node-label="" data-detail-anchor="" x="835" y="179" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">reading_paths · steps</text>
+        <text data-detail="context" x="835" y="195" class="t-muted" font-size="9" text-anchor="middle">읽기 길 편성</text>
+        <text data-detail="fine" x="835" y="204" class="t-database" font-size="7" text-anchor="middle">content</text>
         </g>
 
-        <g id="node-answer_citations" data-node-id="answer_citations" data-node-label="answer_citations" tabindex="0" role="button" aria-label="Focus answer_citations, source · volume · text_snippet, PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" aria-pressed="false" data-node-kind="database" data-node-sublabel="source · volume · text_snippet" data-node-tag="chat" data-node-context="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <title>answer_citations · source · volume · text_snippet · PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3 · chat</title>
-          <rect x="590" y="384" width="170" height="62" rx="6" class="c-mask"/>
-          <rect x="590" y="384" width="170" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(596 390) scale(0.6875)">
+        <g id="node-content_misc" data-node-id="content_misc" data-node-label="말씀 · 요약 · AI 훈독 15" tabindex="0" role="button" aria-label="Focus 말씀 · 요약 · AI 훈독 15, content_rights · ai_summary_*, 훈독 콘텐츠 18" aria-pressed="false" data-node-kind="database" data-node-sublabel="content_rights · ai_summary_*" data-node-tag="content" data-node-context="훈독 콘텐츠 18">
+          <title>말씀 · 요약 · AI 훈독 15 · content_rights · ai_summary_* · 훈독 콘텐츠 18 · content</title>
+          <rect x="740" y="250" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="740" y="250" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(746 256) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="675" y="413" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">answer_citations</text>
-        <text data-detail="context" x="675" y="429" class="t-muted" font-size="9" text-anchor="middle">source · volume · text_snippet</text>
-        <text data-detail="fine" x="675" y="438" class="t-database" font-size="7" text-anchor="middle">chat</text>
+          <text data-node-label="" data-detail-anchor="" x="835" y="279" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">말씀 · 요약 · AI 훈독 15</text>
+        <text data-detail="context" x="835" y="295" class="t-muted" font-size="9" text-anchor="middle">content_rights · ai_summary_*</text>
+        <text data-detail="fine" x="835" y="304" class="t-database" font-size="7" text-anchor="middle">content</text>
         </g>
 
-        <g id="node-answer_feedback" data-node-id="answer_feedback" data-node-label="answer_feedback" tabindex="0" role="button" aria-label="Focus answer_feedback, user_session_id · type, PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" aria-pressed="false" data-node-kind="database" data-node-sublabel="user_session_id · type" data-node-tag="chat" data-node-context="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <title>answer_feedback · user_session_id · type · PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3 · chat</title>
-          <rect x="590" y="468" width="170" height="62" rx="6" class="c-mask"/>
-          <rect x="590" y="468" width="170" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(596 474) scale(0.6875)">
+        <g id="node-research_sessions" data-node-id="research_sessions" data-node-label="research_sessions" tabindex="0" role="button" aria-label="Focus research_sessions, messages · 인용 · 피드백 · 반응, 시연 챗·RAG·적재 10" aria-pressed="false" data-node-kind="database" data-node-sublabel="messages · 인용 · 피드백 · 반응" data-node-tag="chat" data-node-context="시연 챗·RAG·적재 10">
+          <title>research_sessions · messages · 인용 · 피드백 · 반응 · 시연 챗·RAG·적재 10 · chat</title>
+          <rect x="390" y="540" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="390" y="540" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(396 546) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="675" y="497" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">answer_feedback</text>
-        <text data-detail="context" x="675" y="513" class="t-muted" font-size="9" text-anchor="middle">user_session_id · type</text>
-        <text data-detail="fine" x="675" y="522" class="t-database" font-size="7" text-anchor="middle">chat</text>
+          <text data-node-label="" data-detail-anchor="" x="485" y="569" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">research_sessions</text>
+        <text data-detail="context" x="485" y="585" class="t-muted" font-size="9" text-anchor="middle">messages · 인용 · 피드백 · 반응</text>
+        <text data-detail="fine" x="485" y="594" class="t-database" font-size="7" text-anchor="middle">chat</text>
         </g>
 
-        <g id="node-chat_message_reactions" data-node-id="chat_message_reactions" data-node-label="chat_message_reactions" tabindex="0" role="button" aria-label="Focus chat_message_reactions, user_session_id · kind, PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3" aria-pressed="false" data-node-kind="database" data-node-sublabel="user_session_id · kind" data-node-tag="chat" data-node-context="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <title>chat_message_reactions · user_session_id · kind · PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3 · chat</title>
-          <rect x="590" y="552" width="170" height="62" rx="6" class="c-mask"/>
-          <rect x="590" y="552" width="170" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(596 558) scale(0.6875)">
+        <g id="node-chatbot_configs" data-node-id="chatbot_configs" data-node-label="chatbot_configs" tabindex="0" role="button" aria-label="Focus chatbot_configs, 봇 설정 · answer_term_rules, 시연 챗·RAG·적재 10" aria-pressed="false" data-node-kind="database" data-node-sublabel="봇 설정 · answer_term_rules" data-node-tag="chat" data-node-context="시연 챗·RAG·적재 10">
+          <title>chatbot_configs · 봇 설정 · answer_term_rules · 시연 챗·RAG·적재 10 · chat</title>
+          <rect x="740" y="540" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="740" y="540" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(746 546) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="675" y="581" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">chat_message_reactions</text>
-        <text data-detail="context" x="675" y="597" class="t-muted" font-size="9" text-anchor="middle">user_session_id · kind</text>
-        <text data-detail="fine" x="675" y="606" class="t-database" font-size="7" text-anchor="middle">chat</text>
+          <text data-node-label="" data-detail-anchor="" x="835" y="569" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">chatbot_configs</text>
+        <text data-detail="context" x="835" y="585" class="t-muted" font-size="9" text-anchor="middle">봇 설정 · answer_term_rules</text>
+        <text data-detail="fine" x="835" y="594" class="t-database" font-size="7" text-anchor="middle">chat</text>
         </g>
 
-        <g id="node-qd_main" data-node-id="qd_main" data-node-label="malssum_poc_v5" tabindex="0" role="button" aria-label="Focus malssum_poc_v5, 417,579 pts · dense + sparse, Qdrant v1.12.4 · 2 컬렉션" aria-pressed="false" data-node-kind="database" data-node-sublabel="417,579 pts · dense + sparse" data-node-tag="Qdrant" data-node-context="Qdrant v1.12.4 · 2 컬렉션">
-          <title>malssum_poc_v5 · 417,579 pts · dense + sparse · Qdrant v1.12.4 · 2 컬렉션 · Qdrant</title>
-          <rect x="1050" y="140" width="180" height="62" rx="6" class="c-mask"/>
-          <rect x="1050" y="140" width="180" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1056 146) scale(0.6875)">
+        <g id="node-datasource" data-node-id="datasource" data-node-label="data_source_categories" tabindex="0" role="button" aria-label="Focus data_source_categories, + ingestion_jobs, 시연 챗·RAG·적재 10" aria-pressed="false" data-node-kind="database" data-node-sublabel="+ ingestion_jobs" data-node-tag="chat" data-node-context="시연 챗·RAG·적재 10">
+          <title>data_source_categories · + ingestion_jobs · 시연 챗·RAG·적재 10 · chat</title>
+          <rect x="1060" y="540" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="1060" y="540" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1066 546) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1140" y="169" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">malssum_poc_v5</text>
-        <text data-detail="context" x="1140" y="185" class="t-muted" font-size="9" text-anchor="middle">417,579 pts · dense + sparse</text>
-        <text data-detail="fine" x="1140" y="194" class="t-database" font-size="7" text-anchor="middle">Qdrant</text>
+          <text data-node-label="" data-detail-anchor="" x="1155" y="569" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">data_source_categories</text>
+        <text data-detail="context" x="1155" y="585" class="t-muted" font-size="9" text-anchor="middle">+ ingestion_jobs</text>
+        <text data-detail="fine" x="1155" y="594" class="t-database" font-size="7" text-anchor="middle">chat</text>
         </g>
 
-        <g id="node-qd_cache" data-node-id="qd_cache" data-node-label="semantic_cache" tabindex="0" role="button" aria-label="Focus semantic_cache, dense 1536 · TTL 7일, Qdrant v1.12.4 · 2 컬렉션" aria-pressed="false" data-node-kind="database" data-node-sublabel="dense 1536 · TTL 7일" data-node-tag="Qdrant" data-node-context="Qdrant v1.12.4 · 2 컬렉션">
-          <title>semantic_cache · dense 1536 · TTL 7일 · Qdrant v1.12.4 · 2 컬렉션 · Qdrant</title>
-          <rect x="1050" y="300" width="180" height="62" rx="6" class="c-mask"/>
-          <rect x="1050" y="300" width="180" height="62" rx="6" class="c-database" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1056 306) scale(0.6875)">
+        <g id="node-qdrant" data-node-id="qdrant" data-node-label="Qdrant 2 컬렉션" tabindex="0" role="button" aria-label="Focus Qdrant 2 컬렉션, malssum_poc_v5 · semantic_cache, Qdrant v1.12.4" aria-pressed="false" data-node-kind="database" data-node-sublabel="malssum_poc_v5 · semantic_cache" data-node-tag="Qdrant" data-node-context="Qdrant v1.12.4">
+          <title>Qdrant 2 컬렉션 · malssum_poc_v5 · semantic_cache · Qdrant v1.12.4 · Qdrant</title>
+          <rect x="1060" y="390" width="190" height="62" rx="6" class="c-mask"/>
+          <rect x="1060" y="390" width="190" height="62" rx="6" class="c-database" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1066 396) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="1140" y="329" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">semantic_cache</text>
-        <text data-detail="context" x="1140" y="345" class="t-muted" font-size="9" text-anchor="middle">dense 1536 · TTL 7일</text>
-        <text data-detail="fine" x="1140" y="354" class="t-database" font-size="7" text-anchor="middle">Qdrant</text>
+          <text data-node-label="" data-detail-anchor="" x="1155" y="419" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Qdrant 2 컬렉션</text>
+        <text data-detail="context" x="1155" y="435" class="t-muted" font-size="9" text-anchor="middle">malssum_poc_v5 · semantic_cache</text>
+        <text data-detail="fine" x="1155" y="444" class="t-database" font-size="7" text-anchor="middle">Qdrant</text>
         </g>
 
         <!-- Connection labels -->
-        <g data-detail="context" data-edge-from="admin_audit_logs" data-edge-to="admin_users" data-edge-label="admin_user_id" data-edge-key="0">
-          <rect x="88.8" y="230" width="72.4" height="14" rx="3" class="c-mask"/>
-          <text x="125" y="240" class="t-muted" font-size="8" text-anchor="middle">admin_user_id</text>
+        <g data-detail="context" data-edge-from="records" data-edge-to="users" data-edge-label="user_id × 20" data-edge-key="0">
+          <rect x="276.2" y="177.5" width="67.6" height="14" rx="3" class="c-mask"/>
+          <text x="310" y="187.5" class="t-backend" font-size="8" text-anchor="middle">user_id × 20</text>
         </g>
-        <g data-detail="context" data-edge-from="research_sessions" data-edge-to="admin_users" data-edge-label="user_id (FK 제약 없음)" data-edge-key="1">
-          <rect x="182.2" y="181" width="115.6" height="14" rx="3" class="c-mask"/>
-          <text x="240" y="191" class="t-messagebus" font-size="8" text-anchor="middle">user_id (FK 제약 없음)</text>
+        <g data-detail="context" data-edge-from="ask" data-edge-to="users" data-edge-label="user_id × 6" data-edge-key="1">
+          <rect x="278.6" y="339.5" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="310" y="349.5" class="t-muted" font-size="8" text-anchor="middle">user_id × 6</text>
         </g>
-        <g data-detail="context" data-edge-from="research_sessions" data-edge-to="chatbot_configs" data-edge-label="chatbot_config_id" data-edge-key="2">
-          <rect x="309.2" y="230" width="91.6" height="14" rx="3" class="c-mask"/>
-          <text x="355" y="240" class="t-muted" font-size="8" text-anchor="middle">chatbot_config_id</text>
+        <g data-detail="context" data-edge-from="records" data-edge-to="word_cards" data-edge-label="card_id × 3" data-edge-key="2">
+          <rect x="628.6" y="77.5" width="62.8" height="14" rx="3" class="c-mask"/>
+          <text x="660" y="87.5" class="t-muted" font-size="8" text-anchor="middle">card_id × 3</text>
         </g>
-        <g data-detail="context" data-edge-from="session_messages" data-edge-to="research_sessions" data-edge-label="session_id" data-edge-key="3">
-          <rect x="326" y="420" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="355" y="430" class="t-backend" font-size="8" text-anchor="middle">session_id</text>
+        <g data-detail="context" data-edge-from="records" data-edge-to="reading_paths" data-edge-label="path_id" data-edge-key="3">
+          <rect x="638.2" y="134.5" width="43.6" height="14" rx="3" class="c-mask"/>
+          <text x="660" y="144.5" class="t-muted" font-size="8" text-anchor="middle">path_id</text>
         </g>
-        <g data-detail="context" data-edge-from="search_events" data-edge-to="session_messages" data-edge-label="message_id" data-edge-key="4">
-          <rect x="523.5" y="311" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="552.5" y="321" class="t-muted" font-size="8" text-anchor="middle">message_id</text>
+        <g data-detail="context" data-edge-from="ask" data-edge-to="research_sessions" data-edge-label="session_id · message_id" data-edge-key="4">
+          <rect x="424.8" y="492" width="120.39999999999999" height="14" rx="3" class="c-mask"/>
+          <text x="485" y="502" class="t-muted" font-size="8" text-anchor="middle">session_id · message_id</text>
         </g>
-        <g data-detail="context" data-edge-from="answer_citations" data-edge-to="session_messages" data-edge-label="message_id" data-edge-key="5">
-          <rect x="523.5" y="395" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="552.5" y="405" class="t-muted" font-size="8" text-anchor="middle">message_id</text>
+        <g data-detail="context" data-edge-from="research_sessions" data-edge-to="chatbot_configs" data-edge-label="chatbot_config_id" data-edge-key="5">
+          <rect x="614.2" y="551" width="91.6" height="14" rx="3" class="c-mask"/>
+          <text x="660" y="561" class="t-muted" font-size="8" text-anchor="middle">chatbot_config_id</text>
         </g>
-        <g data-detail="context" data-edge-from="answer_feedback" data-edge-to="session_messages" data-edge-label="message_id" data-edge-key="6">
-          <rect x="523.5" y="479" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="552.5" y="489" class="t-muted" font-size="8" text-anchor="middle">message_id</text>
+        <g data-detail="context" data-edge-from="research_sessions" data-edge-to="admin_users" data-edge-label="user_id (FK 없음)" data-edge-key="6">
+          <rect x="264.2" y="491" width="91.6" height="14" rx="3" class="c-mask"/>
+          <text x="310" y="501" class="t-messagebus" font-size="8" text-anchor="middle">user_id (FK 없음)</text>
         </g>
-        <g data-detail="context" data-edge-from="chat_message_reactions" data-edge-to="session_messages" data-edge-label="message_id" data-edge-key="7">
-          <rect x="523.5" y="563" width="58" height="14" rx="3" class="c-mask"/>
-          <text x="552.5" y="573" class="t-muted" font-size="8" text-anchor="middle">message_id</text>
-        </g>
-        <g data-detail="context" data-edge-from="data_source_categories" data-edge-to="qd_main" data-edge-label="key → source" data-edge-key="8">
-          <rect x="798.7" y="101" width="67.6" height="14" rx="3" class="c-mask"/>
-          <text x="832.5" y="111" class="t-messagebus" font-size="8" text-anchor="middle">key → source</text>
-        </g>
-        <g data-detail="context" data-edge-from="ingestion_jobs" data-edge-to="qd_main" data-edge-label="volume_key → volume" data-edge-key="9">
-          <rect x="781.9" y="201" width="101.2" height="14" rx="3" class="c-mask"/>
-          <text x="832.5" y="211" class="t-messagebus" font-size="8" text-anchor="middle">volume_key → volume</text>
+        <g data-detail="context" data-edge-from="datasource" data-edge-to="qdrant" data-edge-label="key → payload source" data-edge-key="7">
+          <rect x="1102" y="520" width="106" height="14" rx="3" class="c-mask"/>
+          <text x="1155" y="530" class="t-messagebus" font-size="8" text-anchor="middle">key → payload source</text>
         </g>
 
         <!-- Boundary labels (foreground masks keep routes out of titles) -->
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3">
-          <rect data-graph-role="structural-frame-label-mask" x="24" y="70" width="296.2" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="28" y="83" class="t-cloud" font-size="9" font-weight="600">PostgreSQL 17 · 11 테이블 · Alembic head a1c9e7d0b2f3</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="0" data-composition-frame-kind="region" data-composition-frame-label="계정 4">
+          <rect data-graph-role="structural-frame-label-mask" x="24" y="230" width="42.4" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="28" y="243" class="t-cloud" font-size="9" font-weight="600">계정 4</text>
         </g>
 
-        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="region" data-composition-frame-label="Qdrant v1.12.4 · 2 컬렉션">
-          <rect data-graph-role="structural-frame-label-mask" x="1034" y="120" width="145" height="16" rx="3" class="c-mask"/>
-          <text data-boundary-label="" x="1038" y="133" class="t-cloud" font-size="9" font-weight="600">Qdrant v1.12.4 · 2 컬렉션</text>
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="1" data-composition-frame-kind="region" data-composition-frame-label="훈독 내 기록 22">
+          <rect data-graph-role="structural-frame-label-mask" x="374" y="70" width="91" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="378" y="83" class="t-cloud" font-size="9" font-weight="600">훈독 내 기록 22</text>
+        </g>
+
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="2" data-composition-frame-kind="region" data-composition-frame-label="훈독 AI 질문 10">
+          <rect data-graph-role="structural-frame-label-mask" x="374" y="280" width="91" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="378" y="293" class="t-cloud" font-size="9" font-weight="600">훈독 AI 질문 10</text>
+        </g>
+
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="3" data-composition-frame-kind="region" data-composition-frame-label="훈독 콘텐츠 18">
+          <rect data-graph-role="structural-frame-label-mask" x="724" y="30" width="85.6" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="728" y="43" class="t-cloud" font-size="9" font-weight="600">훈독 콘텐츠 18</text>
+        </g>
+
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="4" data-composition-frame-kind="region" data-composition-frame-label="시연 챗·RAG·적재 10">
+          <rect data-graph-role="structural-frame-label-mask" x="374" y="520" width="112.6" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="378" y="533" class="t-cloud" font-size="9" font-weight="600">시연 챗·RAG·적재 10</text>
+        </g>
+
+        <g data-graph-role="structural-frame-label" data-composition-frame-id="5" data-composition-frame-kind="region" data-composition-frame-label="Qdrant v1.12.4">
+          <rect data-graph-role="structural-frame-label-mask" x="1044" y="370" width="85.6" height="16" rx="3" class="c-mask"/>
+          <text data-boundary-label="" x="1048" y="383" class="t-cloud" font-size="9" font-weight="600">Qdrant v1.12.4</text>
         </g>
 
         <!-- Legend -->
         <g data-legend="" data-legend-bridge="">
-          <text x="40" y="664" class="t-primary" font-size="12" font-weight="650">Legend</text>
-          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="테이블 / 컬렉션" data-legend-x="40" data-legend-baseline="684" data-legend-width="118">
-            <rect x="40" y="675" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
-            <text x="62" y="684" class="t-muted" font-size="10" font-weight="500">테이블 / 컬렉션</text>
+          <text x="40" y="644" class="t-primary" font-size="12" font-weight="650">Legend</text>
+          <g data-legend-semantic-kind="database" data-legend-kind="database" data-legend-label="테이블 묶음 / 컬렉션" data-legend-x="40" data-legend-baseline="664" data-legend-width="143">
+            <rect x="40" y="655" width="16" height="10" rx="2.5" class="c-database" stroke-width="1"/>
+            <text x="62" y="664" class="t-muted" font-size="10" font-weight="500">테이블 묶음 / 컬렉션</text>
           </g>
         </g>
       </svg>
@@ -5465,37 +5470,37 @@
     <div class="cards">
       <div class="card">
         <div class="card-header">
-          <div class="card-dot cyan"></div>
-          <h3>채팅 도메인</h3>
-        </div>
-        <ul>
-          <li>&bull; research_sessions 1 : N session_messages — user_id 로 로그인 사용자에 귀속</li>
-          <li>&bull; assistant 메시지마다 search_events (검색 지표) · answer_citations (출처 3건)</li>
-          <li>&bull; 피드백 · 반응은 tw_anon_session 쿠키의 user_session_id 로 메시지당 1행 upsert</li>
-        </ul>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
           <div class="card-dot violet"></div>
-          <h3>설정 · 적재</h3>
+          <h3>PostgreSQL 17 — 64 테이블 · FK 62</h3>
         </div>
         <ul>
-          <li>&bull; chatbot_configs.search_tiers JSON 이 봇별 검색 티어 · rerank · multiturn 토글</li>
-          <li>&bull; data_source_categories.key 는 Qdrant payload source 와 1 : 1, 생성 후 불변</li>
-          <li>&bull; ingestion_jobs 는 적재 체크포인트 — content_hash 일치 시 임베딩 skip</li>
+          <li>&bull; Alembic 66 revision, head 하나(zt0c1d2e3f4a), 컨테이너 기동 시 upgrade head</li>
+          <li>&bull; FK 62개 중 29개가 users.id — 대부분 ondelete 없이 purger 가 지움</li>
+          <li>&bull; 전체 컬럼은 database-erd.html (export_erd.py 로 생성)</li>
         </ul>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div class="card-dot amber"></div>
-          <h3>두 저장소의 역할</h3>
+          <h3>점검에서 본 위험</h3>
         </div>
         <ul>
-          <li>&bull; PostgreSQL 은 운영 데이터 전용 — Alembic 24 revision, 기동 시 upgrade head</li>
-          <li>&bull; Qdrant 는 검색 전용 — payload index source · volume 으로 필터 · facet</li>
-          <li>&bull; semantic_cache 는 TTL · corpus_updated_at · embedding_model 로 무효화</li>
+          <li>&bull; alembic check 차이 5건 — 모델과 마이그레이션이 어긋나 있고 CI 가 잡지 않음</li>
+          <li>&bull; purger 대상 목록을 손으로 관리 — 새 사용자 테이블을 빠뜨려도 테스트가 모름</li>
+          <li>&bull; 인덱스 없는 FK 3개, 로그 테이블 보존 기간 없음</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-dot cyan"></div>
+          <h3>Qdrant 와의 연결</h3>
+        </div>
+        <ul>
+          <li>&bull; data_source_categories.key 와 ingestion_jobs.volume_key 가 payload 값으로 이어짐</li>
+          <li>&bull; semantic_cache 는 dense 1536 cosine, TTL · corpus_updated_at 로 무효화</li>
+          <li>&bull; FK 가 아니므로 정합성은 적재 코드가 지킨다</li>
         </ul>
       </div>
     </div>

@@ -7,7 +7,7 @@
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/woosung-dev/truewords-platform",
-      "revision": "8980e0c143eefa3a21b30dbde1345285d43f62bb"
+      "revision": "10799e5397b70ac992759198f1bcc20c75b6c0c1"
     },
     "viewBox": [
       1380,
@@ -24,7 +24,7 @@
           "web",
           "backend"
         ],
-        "note": "사용자는 truewords.<zone> 하나만 호출하고 web 앱의 Next rewrites 가 backend 로 프록시한다."
+        "note": "사용자는 hoondok.<zone> 하나만 호출하고 web 앱의 Next rewrites 가 backend 로 프록시한다."
       },
       {
         "id": "admin-path",
@@ -36,7 +36,7 @@
           "admin",
           "backend"
         ],
-        "note": "관리자는 별도 origin truewords-admin.<zone> 으로 admin 앱에 들어가고, 같은 backend 의 /admin/* 게이트를 거친다."
+        "note": "관리자는 별도 origin hoondok-admin.<zone> 으로 admin 앱에 들어가고, 같은 backend 의 /admin/* 게이트를 거친다."
       },
       {
         "id": "data-boundary",
@@ -45,21 +45,21 @@
           "backend",
           "postgres",
           "qdrant",
-          "gemini"
+          "gemini",
+          "ext"
         ],
-        "note": "운영 데이터는 PostgreSQL, 검색·캐시는 Qdrant, 생성·임베딩은 Gemini 한 곳."
+        "note": "운영 데이터는 PostgreSQL, 검색·캐시는 Qdrant, 생성·임베딩은 Gemini. 오류·푸시·로그인·낭독은 외부 서비스."
       },
       {
         "id": "operations",
         "label": "배포·운영",
         "focus": [
-          "mac",
+          "gha",
           "host",
           "objstore",
-          "gha",
-          "cf_edge"
+          "postgres"
         ],
-        "note": "배포는 Mac 에서 make 로 VM 호스트에 이미지를 밀어 넣고, 예약 작업은 VM cron 과 GitHub Actions 가 나눠 맡는다."
+        "note": "main CI 가 통과하면 GitHub Actions 가 GHCR 이미지를 만들고 승인 뒤 VM 에 배포한다. 예약 작업은 VM cron 이 맡는다."
       }
     ]
   },
@@ -68,10 +68,10 @@
       "id": "gha",
       "type": "external",
       "label": "GitHub Actions",
-      "sublabel": "CI · cache cleanup",
+      "sublabel": "CI · release · GHCR",
       "pos": [
-        235,
-        120
+        40,
+        560
       ],
       "size": [
         150,
@@ -79,21 +79,19 @@
       ],
       "sources": [
         {
-          "path": ".github/workflows/ci.yml",
-          "label": "CI"
+          "path": ".github/workflows/ci.yml"
         },
         {
-          "path": ".github/workflows/cache-cleanup.yml",
-          "label": "cache cleanup"
+          "path": ".github/workflows/release.yml"
         }
       ],
-      "tag": "워크플로 6개"
+      "tag": "워크플로 9개"
     },
     {
       "id": "browser",
       "type": "external",
       "label": "사용자 브라우저",
-      "sublabel": "truewords.<zone>",
+      "sublabel": "hoondok.<zone>",
       "pos": [
         40,
         300
@@ -107,7 +105,7 @@
       "id": "admin_browser",
       "type": "external",
       "label": "관리자 브라우저",
-      "sublabel": "truewords-admin.<zone>",
+      "sublabel": "hoondok-admin.<zone>",
       "pos": [
         40,
         420
@@ -130,7 +128,7 @@
         150,
         62
       ],
-      "tag": "구 app.<zone> 폐지"
+      "tag": "옛 truewords 호스트 삭제"
     },
     {
       "id": "cloudflared",
@@ -149,8 +147,7 @@
       "sources": [
         {
           "path": "infra/oracle-vm/docker-compose.yml",
-          "line": 130,
-          "label": "compose"
+          "line": 165
         }
       ]
     },
@@ -158,8 +155,8 @@
       "id": "web",
       "type": "frontend",
       "label": "web",
-      "sublabel": "Next.js 16 · :3000",
-      "tag": "채팅 · 기록 · 소개",
+      "sublabel": "Next.js 16 · 훈독 PWA",
+      "tag": "39화면",
       "pos": [
         655,
         300
@@ -171,12 +168,10 @@
       "sources": [
         {
           "path": "apps/web/next.config.ts",
-          "line": 27,
-          "label": "rewrites"
+          "line": 98
         },
         {
-          "path": "apps/web/Dockerfile",
-          "label": "Dockerfile"
+          "path": "apps/web/Dockerfile"
         }
       ]
     },
@@ -185,7 +180,7 @@
       "type": "frontend",
       "label": "admin",
       "sublabel": "Next.js 16 · :3000",
-      "tag": "대시보드 · 적재 · 분석",
+      "tag": "30화면 · AuthGuard",
       "pos": [
         655,
         440
@@ -197,12 +192,10 @@
       "sources": [
         {
           "path": "apps/admin/next.config.ts",
-          "line": 25,
-          "label": "rewrites"
+          "line": 39
         },
         {
-          "path": "apps/admin/Dockerfile",
-          "label": "Dockerfile"
+          "path": "apps/admin/Dockerfile"
         }
       ]
     },
@@ -211,7 +204,7 @@
       "type": "backend",
       "label": "backend",
       "sublabel": "FastAPI · :8080",
-      "tag": "RAG 파이프라인 · 라우터 9",
+      "tag": "모듈 12 · RAG · 훈독",
       "pos": [
         865,
         300
@@ -223,12 +216,10 @@
       "sources": [
         {
           "path": "apps/api/app/main.py",
-          "line": 111,
-          "label": "routers"
+          "line": 130
         },
         {
-          "path": "apps/api/app/modules/chat/service.py",
-          "label": "ChatService"
+          "path": "apps/api/app/modules/chat/service.py"
         }
       ]
     },
@@ -236,7 +227,7 @@
       "id": "qdrant",
       "type": "database",
       "label": "Qdrant v1.12.4",
-      "sublabel": "2 컬렉션 · 417,579 pts",
+      "sublabel": "말씀 컬렉션 · 시맨틱 캐시",
       "tag": ":6333",
       "pos": [
         1040,
@@ -257,7 +248,7 @@
       "id": "postgres",
       "type": "database",
       "label": "PostgreSQL 17",
-      "sublabel": "11 테이블 · Alembic",
+      "sublabel": "64 테이블 · Alembic 66",
       "tag": ":5432",
       "pos": [
         1040,
@@ -291,8 +282,7 @@
       "sources": [
         {
           "path": "apps/api/app/core/common/gemini.py",
-          "line": 23,
-          "label": "models"
+          "line": 26
         }
       ]
     },
@@ -300,7 +290,7 @@
       "id": "host",
       "type": "cloud",
       "label": "VM 호스트 (docker · cron)",
-      "sublabel": "compose 교체 · cron 4개",
+      "sublabel": "compose · cron 5개",
       "pos": [
         455,
         560
@@ -311,45 +301,15 @@
       ],
       "sources": [
         {
-          "path": "infra/oracle-vm/docker-compose.yml",
-          "label": "compose"
+          "path": "infra/oracle-vm/deploy.sh"
         },
         {
-          "path": "infra/oracle-vm/backup-db.sh",
-          "label": "backup"
+          "path": "infra/oracle-vm/backup-db.sh"
         },
         {
-          "path": "infra/oracle-vm/ops-check.sh",
-          "label": "ops-check"
+          "path": "infra/oracle-vm/ops-check.sh"
         }
       ]
-    },
-    {
-      "id": "mac",
-      "type": "external",
-      "label": "개발자 Mac (arm64)",
-      "sublabel": "make deploy-*",
-      "pos": [
-        40,
-        560
-      ],
-      "size": [
-        150,
-        62
-      ],
-      "sources": [
-        {
-          "path": "Makefile",
-          "line": 176,
-          "label": "deploy-backend"
-        },
-        {
-          "path": "Makefile",
-          "line": 220,
-          "label": "deploy-web"
-        }
-      ],
-      "tag": "web · admin · backend"
     },
     {
       "id": "objstore",
@@ -363,6 +323,28 @@
       "size": [
         125,
         62
+      ]
+    },
+    {
+      "id": "ext",
+      "type": "external",
+      "pos": [
+        865,
+        40
+      ],
+      "size": [
+        150,
+        62
+      ],
+      "label": "외부 서비스",
+      "sublabel": "Sentry · Web Push · Google",
+      "sources": [
+        {
+          "path": "apps/api/app/core/sentry.py"
+        },
+        {
+          "path": "infra/oracle-vm/send-hoondok-push.sh"
+        }
       ]
     }
   ],
@@ -386,20 +368,20 @@
     {
       "from": "browser",
       "to": "cf_edge",
-      "label": "HTTPS truewords.<zone>",
+      "label": "HTTPS hoondok.<zone>",
       "variant": "emphasis",
       "labelDy": -25
     },
     {
       "from": "admin_browser",
       "to": "cf_edge",
-      "label": "HTTPS truewords-admin.<zone>",
+      "label": "HTTPS hoondok-admin.<zone>",
       "variant": "emphasis"
     },
     {
       "from": "cf_edge",
       "to": "cloudflared",
-      "label": "터널 · truewords / admin / api / vdb",
+      "label": "터널 · hoondok / admin / api / vdb",
       "variant": "security",
       "labelDy": -25
     },
@@ -432,7 +414,8 @@
     {
       "from": "backend",
       "to": "qdrant",
-      "label": "raw httpx HTTP/1.1 · 하이브리드 검색"
+      "label": "raw httpx HTTP/1.1 · 하이브리드 검색",
+      "labelDx": 20
     },
     {
       "from": "backend",
@@ -446,15 +429,8 @@
     },
     {
       "from": "gha",
-      "to": "cf_edge",
-      "label": "vdb.<zone> 경유 semantic_cache TTL 정리",
-      "variant": "dashed",
-      "labelDy": 72
-    },
-    {
-      "from": "mac",
       "to": "host",
-      "label": "deploy-*: guard → rsync tgz → compose up",
+      "label": "GHCR 이미지 · 승인 뒤 SSH 배포",
       "variant": "dashed"
     },
     {
@@ -471,6 +447,11 @@
       "label": "oci os object put",
       "variant": "dashed",
       "labelDy": 24
+    },
+    {
+      "from": "backend",
+      "to": "ext",
+      "label": "오류 · 푸시 · OAuth · TTS"
     }
   ],
   "cards": [
@@ -478,7 +459,7 @@
       "dot": "cyan",
       "title": "요청 경로 — origin 2개",
       "items": [
-        "truewords.<zone> → web, truewords-admin.<zone> → admin. 구 app.<zone> 은 폐지(route·DNS 삭제)",
+        "hoondok.<zone> → web, hoondok-admin.<zone> → admin. 옛 truewords 호스트는 2026-12-13 route·DNS 삭제",
         "각 Next 앱의 rewrites 가 /api/backend/* 을 backend:8080 으로 프록시 (SSE 포함)",
         "VM inbound 는 TCP 22 만. 트래픽은 cloudflared outbound 터널로만 진입"
       ]
@@ -487,18 +468,18 @@
       "dot": "violet",
       "title": "데이터 경계",
       "items": [
-        "PostgreSQL 17: 세션 · 메시지 · 피드백 · 봇 설정 · 감사 11 테이블",
-        "Qdrant: malssum_poc_v5 417,579 청크 + semantic_cache (TTL 7일)",
-        "Gemini 가 유일한 외부 의존 — 생성 · 리랭크 · 의도 분류 · 임베딩"
+        "PostgreSQL 17: 계정 · 채팅 · 훈독 기록 · 적재 · 감사 등 64 테이블",
+        "Qdrant: 말씀 청크 컬렉션 + semantic_cache (GHA 가 vdb.<zone> 로 매일 만료 정리)",
+        "Gemini 가 답변의 유일한 LLM — 생성 · 리랭크 · 의도 분류 · 임베딩"
       ]
     },
     {
       "dot": "amber",
       "title": "배포 · 운영",
       "items": [
-        "레지스트리 없음 — deploy-guard(main 포함 · 클린 트리) 뒤 arm64 이미지를 tgz 로 rsync 전달, 프론트는 --no-deps",
-        "VM cron 4: 백업 6h → Object Storage · ops-check 7 불변식 → ntfy · 주간 추천 질문 · 이미지 GC",
-        "GitHub Actions: PR · main push CI (api · web · admin · contracts · e2e) · 매일 semantic_cache 만료 정리"
+        "main CI 성공 → release.yml 이 arm64 이미지 3개를 GHCR 에 빌드 → production 승인 → VM deploy, 마이그레이션은 별도 승인",
+        "VM cron 5: 백업 6h → Object Storage · ops-check · 주간 추천 질문 · 이미지 GC · 훈독 푸시 15분",
+        "Makefile deploy-* 는 비상 경로, rollback-last 로 직전 태그 복귀"
       ]
     }
   ]

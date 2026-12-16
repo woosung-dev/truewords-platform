@@ -1,0 +1,472 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "TrueWords 백엔드 구조 (apps/api)",
+    "output": "docs/architecture/diagrams/backend-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/woosung-dev/truewords-platform",
+      "revision": "10799e5397b70ac992759198f1bcc20c75b6c0c1"
+    },
+    "viewBox": [
+      1380,
+      760
+    ],
+    "views": [
+      {
+        "id": "request",
+        "label": "요청 조립",
+        "focus": [
+          "client",
+          "main",
+          "identity",
+          "hoondok",
+          "chat_rag",
+          "admin"
+        ],
+        "note": "main.py 가 미들웨어 2개와 라우터 41개(공개 24 · 관리자 17)를 붙인다. 관리자 라우터는 _ADMIN_GATE 로 한 번에 막는다."
+      },
+      {
+        "id": "rag",
+        "label": "RAG 경로",
+        "focus": [
+          "hoondok",
+          "chat_rag",
+          "qdrant",
+          "gemini"
+        ],
+        "note": "훈독 AI 질문도 ChatService 를 그대로 쓴다. 입력 검사 → 캐시 → 검색 → 리랭크 → 생성 → 출력 필터 순서는 한 곳에만 있다."
+      },
+      {
+        "id": "data",
+        "label": "데이터 · 외부",
+        "focus": [
+          "core",
+          "postgres",
+          "admin",
+          "qdrant",
+          "gemini",
+          "google",
+          "sentry"
+        ],
+        "note": "DB 엔진은 core/common/database.py 하나(풀 5 + 10). 적재는 같은 프로세스의 asyncio 큐가 맡는다."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "web · admin 프록시",
+      "sublabel": "/api/backend/* → :8080",
+      "pos": [
+        40,
+        380
+      ],
+      "size": [
+        160,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/web/next.config.ts",
+          "label": "web rewrites"
+        },
+        {
+          "path": "apps/admin/next.config.ts",
+          "label": "admin rewrites"
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "type": "backend",
+      "label": "app/main.py",
+      "sublabel": "RequestId · CORS",
+      "tag": "라우터 41 · uvicorn 1",
+      "pos": [
+        260,
+        380
+      ],
+      "size": [
+        160,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/app/main.py",
+          "line": 139,
+          "label": "middleware"
+        },
+        {
+          "path": "apps/api/app/main.py",
+          "line": 166,
+          "label": "routers"
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "type": "backend",
+      "label": "app/core",
+      "sublabel": "config · DB 엔진 · 예외",
+      "tag": "alembic_support",
+      "pos": [
+        260,
+        70
+      ],
+      "size": [
+        160,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/app/core/config.py",
+          "label": "Settings"
+        },
+        {
+          "path": "apps/api/app/core/common/database.py",
+          "line": 13,
+          "label": "pool"
+        },
+        {
+          "path": "apps/api/app/core/errors.py",
+          "label": "errors"
+        }
+      ]
+    },
+    {
+      "id": "sentry",
+      "type": "external",
+      "label": "Sentry",
+      "sublabel": "처리 안 된 예외만",
+      "pos": [
+        40,
+        70
+      ],
+      "size": [
+        150,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/app/core/sentry.py",
+          "label": "init"
+        }
+      ]
+    },
+    {
+      "id": "identity",
+      "type": "security",
+      "label": "identity",
+      "sublabel": "/hoondok/auth/* · 쿠키",
+      "tag": "Google OIDC",
+      "pos": [
+        520,
+        190
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/app/modules/identity/router.py",
+          "label": "router"
+        },
+        {
+          "path": "apps/api/app/modules/identity/oidc.py",
+          "label": "OIDC"
+        }
+      ]
+    },
+    {
+      "id": "hoondok",
+      "type": "backend",
+      "label": "hoondok",
+      "sublabel": "하위 모듈 17 · 읽기·기록",
+      "tag": "TTS · Web Push",
+      "pos": [
+        520,
+        320
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/app/modules/hoondok/ask/asks_service.py",
+          "label": "AI 질문"
+        },
+        {
+          "path": "apps/api/app/modules/hoondok/notify/push_sender.py",
+          "label": "push"
+        },
+        {
+          "path": "apps/api/app/modules/hoondok/reading/tts_google.py",
+          "label": "TTS"
+        }
+      ]
+    },
+    {
+      "id": "chat_rag",
+      "type": "backend",
+      "label": "chat · search · safety",
+      "sublabel": "/chat* · ChatService",
+      "tag": "pipeline stages",
+      "pos": [
+        520,
+        450
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/app/modules/chat/service.py",
+          "label": "ChatService"
+        },
+        {
+          "path": "apps/api/app/modules/search/hybrid.py",
+          "label": "hybrid"
+        },
+        {
+          "path": "apps/api/app/modules/safety/output_filter.py",
+          "label": "output filter"
+        }
+      ]
+    },
+    {
+      "id": "admin",
+      "type": "security",
+      "label": "admin · datasource",
+      "sublabel": "/admin/* · 적재 큐 100",
+      "tag": "_ADMIN_GATE",
+      "pos": [
+        520,
+        580
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/app/main.py",
+          "line": 192,
+          "label": "gate"
+        },
+        {
+          "path": "apps/api/app/modules/admin/ingest_worker.py",
+          "label": "worker"
+        }
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL 17",
+      "sublabel": "64 테이블 · Alembic 66",
+      "pos": [
+        1010,
+        70
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/alembic/env.py",
+          "label": "alembic"
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Google · Push 서비스",
+      "sublabel": "OIDC · TTS · VAPID",
+      "pos": [
+        1010,
+        255
+      ],
+      "size": [
+        170,
+        62
+      ]
+    },
+    {
+      "id": "qdrant",
+      "type": "database",
+      "label": "Qdrant v1.12.4",
+      "sublabel": "raw httpx · 캐시 포함",
+      "pos": [
+        1010,
+        450
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/app/modules/qdrant/raw_client.py",
+          "label": "raw client"
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "type": "external",
+      "label": "Gemini API",
+      "sublabel": "생성 · 리랭크 · 임베딩",
+      "pos": [
+        1010,
+        580
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/app/core/common/gemini.py",
+          "label": "models"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "backend 컨테이너 · FastAPI 프로세스 하나",
+      "wraps": [
+        "main",
+        "core",
+        "identity",
+        "hoondok",
+        "chat_rag",
+        "admin"
+      ],
+      "pad": 22
+    }
+  ],
+  "connections": [
+    {
+      "from": "client",
+      "to": "main",
+      "label": "쿠키 · SSE",
+      "variant": "emphasis"
+    },
+    {
+      "from": "main",
+      "to": "identity"
+    },
+    {
+      "from": "main",
+      "to": "hoondok"
+    },
+    {
+      "from": "main",
+      "to": "chat_rag"
+    },
+    {
+      "from": "main",
+      "to": "admin",
+      "label": "관리자 17",
+      "variant": "security"
+    },
+    {
+      "from": "main",
+      "to": "core",
+      "label": "lifespan · 설정",
+      "variant": "dashed"
+    },
+    {
+      "from": "core",
+      "to": "sentry",
+      "variant": "dashed"
+    },
+    {
+      "from": "core",
+      "to": "postgres",
+      "label": "asyncpg 풀 5+10 · 모든 Repository",
+      "variant": "emphasis"
+    },
+    {
+      "from": "identity",
+      "to": "google",
+      "label": "OIDC 코드 교환"
+    },
+    {
+      "from": "hoondok",
+      "to": "google",
+      "label": "낭독 · 푸시"
+    },
+    {
+      "from": "hoondok",
+      "to": "chat_rag",
+      "label": "AI 질문",
+      "labelDy": 24
+    },
+    {
+      "from": "chat_rag",
+      "to": "qdrant",
+      "label": "하이브리드 검색 · 캐시"
+    },
+    {
+      "from": "chat_rag",
+      "to": "gemini",
+      "label": "생성 · 리랭크"
+    },
+    {
+      "from": "admin",
+      "to": "gemini",
+      "label": "임베딩",
+      "labelDx": -50
+    },
+    {
+      "from": "admin",
+      "to": "qdrant",
+      "label": "upsert 50",
+      "via": [
+        [
+          605,
+          715
+        ],
+        [
+          1230,
+          715
+        ],
+        [
+          1230,
+          481
+        ]
+      ],
+      "toSide": "right",
+      "fromSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "층 규칙",
+      "items": [
+        "Router → Service → Repository. AsyncSession 은 Repository 에서만 쓴다",
+        "권한은 서버에서: 강제 205 · 선택 7 · 없음 31 (공개 의도 확인 필요)"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "출시 전 주의",
+      "items": [
+        "순환 import 3쌍: identity↔hoondok · chat↔admin · chat↔chatbot",
+        "rate limit 은 프로세스 메모리 20/60 — 워커를 늘리면 나뉜다"
+      ]
+    }
+  ]
+}

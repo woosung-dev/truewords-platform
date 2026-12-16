@@ -5059,8 +5059,8 @@
         <path data-edge-from="jobs" data-edge-to="semantic_cache" data-edge-label="max(completed_at)보다 이전이면 stale" data-edge-key="10" data-edge-id="invalidate" data-composition-points="1033,157;1060,157;1060,513;1033,513" d="M 1033 157 L 1060 157 L 1060 513 L 1033 513" class="a-dashed" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
 
         <!-- Nodes -->
-        <g id="node-admin_ui" data-node-id="admin_ui" data-node-label="관리자 UI (admin 앱)" tabindex="0" role="button" aria-label="Focus 관리자 UI (admin 앱), TXT · PDF · DOCX, 01 / 업로드" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="TXT · PDF · DOCX" data-node-tag="파일 ≤ 50MB" data-node-context="01 / 업로드">
-          <title>관리자 UI (admin 앱) · TXT · PDF · DOCX · 01 / 업로드 · 파일 ≤ 50MB</title>
+        <g id="node-admin_ui" data-node-id="admin_ui" data-node-label="관리자 UI (admin 앱)" tabindex="0" role="button" aria-label="Focus 관리자 UI (admin 앱), TXT · PDF · DOCX, 01 / 업로드" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="TXT · PDF · DOCX" data-node-tag="파일 ≤ 100MB" data-node-context="01 / 업로드">
+          <title>관리자 UI (admin 앱) · TXT · PDF · DOCX · 01 / 업로드 · 파일 ≤ 100MB</title>
           <rect x="32" y="128" width="136" height="58" rx="6" class="c-mask"/>
           <rect x="32" y="128" width="136" height="58" rx="6" class="c-frontend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(38 134) scale(0.6875)">
@@ -5071,7 +5071,7 @@
           </g>
           <text data-node-label="" data-detail-anchor="" x="100" y="149" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">관리자 UI (admin 앱)</text>
           <text data-detail="context" x="100" y="165" class="t-muted" font-size="7" text-anchor="middle">TXT · PDF · DOCX</text>
-        <text data-detail="fine" x="100" y="175" class="t-frontend" font-size="7" text-anchor="middle">파일 ≤ 50MB</text>
+        <text data-detail="fine" x="100" y="175" class="t-frontend" font-size="7" text-anchor="middle">파일 ≤ 100MB</text>
         </g>
 
         <g id="node-upload_api" data-node-id="upload_api" data-node-label="POST /upload" tabindex="0" role="button" aria-label="Focus POST /upload, 임시 파일 저장, 01 / 업로드" aria-pressed="false" data-node-kind="backend" data-node-sublabel="임시 파일 저장" data-node-tag="202 Accepted" data-node-context="01 / 업로드">
@@ -5447,7 +5447,7 @@
           <h3>비동기 실행 경계</h3>
         </div>
         <ul>
-          <li>&bull; API 50MB 제한 · 임시 파일과 정책 enqueue 뒤 202 즉시 반환</li>
+          <li>&bull; API 100MB 제한 · 임시 파일과 정책 enqueue 뒤 202 즉시 반환</li>
           <li>&bull; Queue(100) 단일 ingest-worker가 순차 처리하고 종료 뒤 임시 파일 삭제</li>
         </ul>
       </div>

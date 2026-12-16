@@ -1,0 +1,345 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "TrueWords 프론트엔드 구조 (apps/web · apps/admin)",
+    "output": "docs/architecture/diagrams/frontend-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/woosung-dev/truewords-platform",
+      "revision": "10799e5397b70ac992759198f1bcc20c75b6c0c1"
+    },
+    "viewBox": [
+      1380,
+      720
+    ],
+    "views": [
+      {
+        "id": "user",
+        "label": "사용자 웹",
+        "focus": [
+          "browser",
+          "push",
+          "cloudflare",
+          "web",
+          "sdk",
+          "search",
+          "proxy",
+          "backend"
+        ],
+        "note": "훈독 PWA 는 루트(/) 기준 39화면이다. 서비스 워커는 오프라인 페이지와 푸시 알림만 맡고, 기록은 계정(API)에 둔다."
+      },
+      {
+        "id": "admin",
+        "label": "관리자",
+        "focus": [
+          "cloudflare",
+          "admin",
+          "sdk",
+          "proxy",
+          "backend"
+        ],
+        "note": "AuthGuard 는 클라이언트에서 화면만 가린다. 실제 권한은 FastAPI 의 _ADMIN_GATE 가 막는다."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "브라우저 · 설치 PWA",
+      "sublabel": "sw.js · IndexedDB",
+      "pos": [
+        30,
+        320
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/web/public/sw.js",
+          "label": "service worker"
+        },
+        {
+          "path": "apps/web/src/lib/safe-storage.ts",
+          "label": "storage"
+        }
+      ]
+    },
+    {
+      "id": "push",
+      "type": "external",
+      "label": "Web Push 서비스",
+      "sublabel": "백엔드 VAPID 발송",
+      "pos": [
+        30,
+        560
+      ],
+      "size": [
+        170,
+        62
+      ]
+    },
+    {
+      "id": "cloudflare",
+      "type": "security",
+      "label": "Cloudflare Tunnel",
+      "sublabel": "호스트 2개 · HTTPS",
+      "pos": [
+        240,
+        320
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "infra/oracle-vm/docker-compose.yml",
+          "line": 165,
+          "label": "cloudflared"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "apps/web · 훈독",
+      "sublabel": "(hoondok) 39화면",
+      "tag": "Next.js 16",
+      "pos": [
+        460,
+        170
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/web/next.config.ts",
+          "label": "config"
+        },
+        {
+          "path": "apps/web/src/components/providers.tsx",
+          "label": "React Query"
+        },
+        {
+          "path": "apps/web/src/lib/sse.ts",
+          "label": "SSE"
+        }
+      ]
+    },
+    {
+      "id": "admin",
+      "type": "frontend",
+      "label": "apps/admin",
+      "sublabel": "(dashboard) 30화면",
+      "tag": "AuthGuard",
+      "pos": [
+        460,
+        470
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/admin/next.config.ts",
+          "label": "config"
+        },
+        {
+          "path": "apps/admin/src/components/providers.tsx",
+          "label": "React Query"
+        },
+        {
+          "path": "apps/admin/src/features/auth/components/auth-guard.tsx",
+          "label": "guard"
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "type": "frontend",
+      "label": "검색 route handler",
+      "sublabel": "쿠키 전달 안 함",
+      "pos": [
+        690,
+        60
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/web/src/app/api/backend/hoondok/search/route.ts",
+          "label": "route"
+        }
+      ]
+    },
+    {
+      "id": "sdk",
+      "type": "frontend",
+      "label": "api-client-ts",
+      "sublabel": "/api/backend · include",
+      "tag": "openapi 생성",
+      "pos": [
+        690,
+        320
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "packages/api-client-ts/src/index.ts",
+          "line": 77,
+          "label": "transport"
+        },
+        {
+          "path": "contracts/openapi.json",
+          "label": "contract"
+        }
+      ]
+    },
+    {
+      "id": "proxy",
+      "type": "backend",
+      "label": "Next rewrites",
+      "sublabel": "/api/backend/* → :8080",
+      "tag": "앱마다 따로",
+      "pos": [
+        920,
+        320
+      ],
+      "size": [
+        170,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/web/next.config.ts",
+          "line": 98,
+          "label": "web"
+        },
+        {
+          "path": "apps/admin/next.config.ts",
+          "line": 39,
+          "label": "admin"
+        }
+      ]
+    },
+    {
+      "id": "backend",
+      "type": "backend",
+      "label": "FastAPI",
+      "sublabel": "backend :8080",
+      "pos": [
+        1190,
+        320
+      ],
+      "size": [
+        160,
+        62
+      ],
+      "sources": [
+        {
+          "path": "apps/api/app/main.py",
+          "label": "app"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Next.js 컨테이너 2개 (web · admin)",
+      "wraps": [
+        "web",
+        "admin",
+        "search",
+        "sdk",
+        "proxy"
+      ],
+      "pad": 22
+    }
+  ],
+  "connections": [
+    {
+      "from": "browser",
+      "to": "cloudflare",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "from": "push",
+      "to": "browser",
+      "label": "알림",
+      "variant": "dashed"
+    },
+    {
+      "from": "cloudflare",
+      "to": "web"
+    },
+    {
+      "from": "cloudflare",
+      "to": "admin"
+    },
+    {
+      "from": "web",
+      "to": "sdk",
+      "label": "React Query"
+    },
+    {
+      "from": "admin",
+      "to": "sdk",
+      "label": "React Query"
+    },
+    {
+      "from": "web",
+      "to": "search",
+      "label": "검색어"
+    },
+    {
+      "from": "sdk",
+      "to": "proxy",
+      "label": "같은 origin",
+      "variant": "emphasis"
+    },
+    {
+      "from": "proxy",
+      "to": "backend",
+      "label": "쿠키 · SSE",
+      "variant": "emphasis"
+    },
+    {
+      "from": "search",
+      "to": "backend",
+      "label": "직접 fetch",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "경계 규칙",
+      "items": [
+        "앱 간 UI · CSS 공유 없음. 공유는 api-client-ts · typescript-config 뿐",
+        "권한 판단은 FastAPI. 화면 가드와 리다이렉트는 각 앱이 맡는다"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "출시 전 주의",
+      "items": [
+        "middleware · error.tsx · loading.tsx 없음. CSP 는 frame-ancestors 만",
+        "proxyClientMaxBodySize 200mb — 두 앱 모두 프록시 본문 상한이 크다"
+      ]
+    }
+  ]
+}
