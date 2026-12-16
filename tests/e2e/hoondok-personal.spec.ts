@@ -33,7 +33,7 @@ test("질문 없이 시작하면 홈 책갈피 아래 '고르기' 줄이 질문 
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   await expect(page.getByRole("heading", { level: 2, name: "오늘의 책갈피" })).toBeVisible();
   await expect(page.getByRole("link", { name: /나의 책갈피/ })).toHaveAttribute("href", "/bookmarks");
-  await expect(page.getByText("관심 주제를 고르면 맞춘 장이 꽂혀요")).toBeVisible();
+  await expect(page.getByText("관심 주제를 고르면 내일 책갈피부터 맞춘 장이 꽂혀요")).toBeVisible();
   const pick = page.getByRole("link", { name: "관심 주제 고르기" });
   await expect(pick).toHaveAttribute("href", "/start");
   expect((await pick.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -59,7 +59,7 @@ test("고르고 시작하면 홈 책갈피에 까닭 줄이 붙고, 바꾸기에
 
   // 홈: 맞춘 카드 + 고른 이름을 인용한 까닭 한 줄 + 바꾸기(44px)
   await expect(page.getByText(/고르셔서 꽂아 둔 장이에요/)).toBeVisible();
-  await expect(page.getByText("관심 주제를 고르면 맞춘 장이 꽂혀요")).toHaveCount(0);
+  await expect(page.getByText("관심 주제를 고르면 내일 책갈피부터 맞춘 장이 꽂혀요")).toHaveCount(0);
   const change = page.getByRole("link", { name: "관심사와 마음 바꾸기" });
   expect((await change.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   await noOverflow(page);
