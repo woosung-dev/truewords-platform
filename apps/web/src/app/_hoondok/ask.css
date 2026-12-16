@@ -215,6 +215,10 @@
     box-shadow: var(--shadow-2);
     transition: transform 0.12s ease;
   }
+  /* 하단 안내 자리(설치·알림 안내, 접힌 상태 높이 70~90px)가 떠 있으면 그 위로 비켜 앉는다 — 바가 버튼을 덮지 않게 */
+  &:has(.notice-slot) .ask-fab {
+    bottom: calc(76px + env(safe-area-inset-bottom) + 8px + 100px);
+  }
   .ask-fab:active {
     transform: scale(0.97);
   }
@@ -225,6 +229,9 @@
     .ask-fab {
       bottom: 28px;
       right: max(32px, calc((100% - 1120px) / 2));
+    }
+    &:has(.notice-slot) .ask-fab {
+      bottom: calc(24px + 100px);
     }
   }
 

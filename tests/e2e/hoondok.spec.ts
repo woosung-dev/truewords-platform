@@ -506,7 +506,7 @@ test("알림 제안: 가입 → 홈 카드 → 알림 받기 → POST /hoondok/m
   const missionsBefore = await missions.boundingBox();
   releaseConfig();
   await expect(card.getByText("매일 언제 훈독을 알려 드릴까요?")).toBeVisible();
-  await expect(card).toContainText("오늘 읽을 말씀이 있어요");
+  await expect(card).toContainText("브라우저 그대로 알림을 받을 수 있어요");
   // 안내는 탭 바 위 고정 자리에 뜬다 — 나타나도 미션 목록 위치가 그대로다 (밀면 오터치 → "나중에" 거절)
   const missionsAfter = await missions.boundingBox();
   expect(missionsAfter?.y).toBe(missionsBefore?.y);
