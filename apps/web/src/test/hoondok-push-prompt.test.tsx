@@ -33,11 +33,13 @@ import {
 import {
   INSTALL_CARD_TITLE,
   INSTALL_HOWTO_LABEL,
+  INSTALL_IOS_NOTICE_TITLE,
+  INSTALL_KEEP_PUSH_TITLE,
   IOS_INSTALL_STEPS,
 } from "@/features/hoondok/install/components/install-card";
 import { externalNavigation, inAppBrowser, kakaoOpenExternalUrl } from "@/features/hoondok/install/platform";
-import { markInstallEligible } from "@/features/hoondok/install/storage";
-import { HoondokNoticeSlot } from "@/features/hoondok/notice/components/notice-slot";
+import { HoondokNoticeSlot, LOGIN_PROMPT_TITLE } from "@/features/hoondok/notice/components/notice-slot";
+import { readLoginPromptDeclines } from "@/features/hoondok/notice/login-prompt-storage";
 import {
   collapseNotice,
   type NoticeSignal,
@@ -48,6 +50,7 @@ import { notificationsAPI } from "@/features/hoondok/notifications/api";
 import {
   PUSH_PROMPT_IOS_TITLE,
   PUSH_PROMPT_PICK_LABEL,
+  PUSH_PROMPT_SUB,
   PUSH_PROMPT_TITLE,
   PushPromptNotice,
 } from "@/features/hoondok/notifications/components/push-prompt-card";
@@ -288,10 +291,11 @@ describe("PushPromptCard — ready", () => {
     vi.setSystemTime(new Date("2026-09-28T22:40:00Z"));
     render(wrap(<PushPromptCard placement="home" />));
     expect(await screen.findByText(PUSH_PROMPT_TITLE)).toBeInTheDocument();
-    expect(screen.getByText("잠금 화면에는 '오늘 읽을 말씀이 있어요' 처럼 보여요")).toBeInTheDocument();
+    expect(screen.getByText(PUSH_PROMPT_SUB)).toBeInTheDocument();
     // 접힌 한 줄에는 시각 칸이 없다 — 같은 자리에서 펼쳐야 고른다
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     await openPicker();
+    expect(screen.getByText("잠금 화면에는 '오늘 읽을 말씀이 있어요' 처럼 보여요")).toBeInTheDocument();
     const group = screen.getByRole("group", { name: "알림 받을 시각" });
     expect(within(group).getAllByRole("radio")).toHaveLength(4);
     expect(within(group).getByRole("button", { name: /다른 시각\s*고르기/ })).toHaveAttribute(
@@ -530,7 +534,6 @@ describe("PushPromptCard — iOS 사파리 탭", () => {
   });
 
   it("하단 안내 자리: 설치 안내가 보이는 동안 알림 제안은 쉬고, 설치 안내를 숨기면 같은 자리에 온다", async () => {
-    markInstallEligible();
     const client = makeClient();
     render(
       wrap(
@@ -541,13 +544,14 @@ describe("PushPromptCard — iOS 사파리 탭", () => {
         client,
       ),
     );
-    expect(await screen.findByText(INSTALL_CARD_TITLE)).toBeInTheDocument();
+    expect(await screen.findByText(INSTALL_IOS_NOTICE_TITLE)).toBeInTheDocument();
     // 설치 안내가 자리를 차지하는 동안에는 알림 제안을 마운트하지 않는다 — 알림 조회도 없다
     expect(screen.queryByText(PUSH_PROMPT_IOS_TITLE)).toBeNull();
     expect(notificationsAPI.config).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "나중에" }));
+    fireEvent.click(screen.getByRole("button", { name: "3일 뒤에" }));
     expect(await screen.findByText(PUSH_PROMPT_IOS_TITLE)).toBeInTheDocument();
-    expect(screen.queryByText(INSTALL_CARD_TITLE)).toBeNull();
+    expect(screen.queryByText(INSTALL_IOS_NOTICE_TITLE)).toBeNull();
   });
 });
 
@@ -556,6 +560,65 @@ function HomeSignal() {
   useNoticeSignal({ placement: "home", isReadDone: false });
   return null;
 }
+
+describe("하단 안내 자리 — 데스크톱·Android 순서와 로그인 제안", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: false })),
+    );
+  });
+  function renderSlot() {
+    const client = makeClient();
+    render(
+      wrap(
+        <>
+          <HomeSignal />
+          <HoondokNoticeSlot />
+        </>,
+        client,
+      ),
+    );
+    return client;
+  }
+
+  it("알림 제안이 먼저 — 나중에를 누르면 같은 자리에 설치 안내가 온다", async () => {
+    renderSlot();
+    expect(await screen.findByText(PUSH_PROMPT_TITLE)).toBeInTheDocument();
+    expect(screen.queryByText(INSTALL_CARD_TITLE)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "나중에" }));
+    expect(await screen.findByText(INSTALL_CARD_TITLE)).toBeInTheDocument();
+    expect(screen.queryByText(PUSH_PROMPT_TITLE)).toBeNull();
+  });
+
+  it("알림을 이미 켠 계정에는 '알림이 끊기지 않게' 설치 안내", async () => {
+    serverPrefs = { ...serverPrefs, read_enabled: true, subscription_count: 1 };
+    renderSlot();
+    expect(await screen.findByText(INSTALL_KEEP_PUSH_TITLE)).toBeInTheDocument();
+    expect(screen.queryByText(PUSH_PROMPT_TITLE)).toBeNull();
+  });
+
+  it("홈 화면 앱 · 비로그인이면 로그인 제안 — 나중에는 기록하고 같은 날 다시 묻지 않는다", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true })),
+    );
+    vi.mocked(identityAPI.me).mockRejectedValue(new ApiError(401, { message: "로그인이 필요합니다" }));
+    renderSlot();
+    expect(await screen.findByText(LOGIN_PROMPT_TITLE)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "로그인" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "나중에" }));
+    expect(screen.queryByText(LOGIN_PROMPT_TITLE)).toBeNull();
+    expect(readLoginPromptDeclines()).toBe(1);
+  });
+
+  it("브라우저 탭 · 비로그인이면 로그인 제안 대신 설치 안내", async () => {
+    vi.mocked(identityAPI.me).mockRejectedValue(new ApiError(401, { message: "로그인이 필요합니다" }));
+    renderSlot();
+    expect(await screen.findByText(INSTALL_CARD_TITLE)).toBeInTheDocument();
+    expect(screen.queryByText(LOGIN_PROMPT_TITLE)).toBeNull();
+  });
+});
 
 describe("inAppBrowser — UA 표", () => {
   it.each<[string, string, "kakaotalk" | "other" | null]>([

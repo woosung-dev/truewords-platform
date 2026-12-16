@@ -6,7 +6,6 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useIdentityGate } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 import { CURRENT_USER_KEY, useCurrentUser } from "@/features/identity/use-current-user";
-import { markInstallEligible } from "./install/storage";
 import { type MissionKind, missionsAPI } from "./missions-api";
 import { clearPending, readPending, subscribePending, writePending } from "./pending";
 import { PROGRESS_KEYS, SUMMARY_KEY } from "./query-keys";
@@ -64,12 +63,11 @@ export function useCompleteMission(kind: MissionKind, scope = "", userId?: strin
         return "pending-local";
       }
     },
-    onSuccess: (result, source) => {
+    onSuccess: (result) => {
       if (userId && queryClient.getQueryData<HoondokUser | null>(CURRENT_USER_KEY)?.id !== userId) return;
       if (result === "recorded" || result === "already")
         for (const queryKey of PROGRESS_KEYS) void queryClient.invalidateQueries({ queryKey });
       if (result === "unauthorized") redirectToOnboarding();
-      if (result === "recorded" && source === "user") markInstallEligible();
     },
   });
 }

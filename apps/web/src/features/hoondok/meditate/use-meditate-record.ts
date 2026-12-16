@@ -12,7 +12,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { HoondokUser } from "@/features/identity/types";
 import { safeLocalStorage } from "@/lib/safe-storage";
 import { isRetryable } from "../api-errors";
-import { markInstallEligible } from "../install/storage";
 import { MEDITATE_PAST_KEY, meditateRecordKey, PROGRESS_KEYS } from "../query-keys";
 import { type MeditationRecord, type MeditationRecordSaved, type MyMeditationRecord, recordAPI } from "./api";
 import { clearGuestDraft } from "./guest-draft";
@@ -118,7 +117,6 @@ export function useMeditateRecord(contentId: string, user: HoondokUser | null) {
           // 서버가 원본이 됐으니 남은 탭 임시본은 다시 넘기지 않는다
           clearGuestDraft();
           applySaved(queryClient, userId, saved);
-          if (source === "user" && progress.finished && saved.completion_recorded) markInstallEligible();
           if (!isMounted.current) return;
           setHasSaved(true);
           if (!queued.current && !typed.current) setStatus("saved");
