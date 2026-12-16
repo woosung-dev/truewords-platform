@@ -1818,6 +1818,26 @@ export type ChatbotConfigUpdate = {
 };
 
 /**
+ * ChatbotPublicResponse
+ *
+ * 로그인 없이 부르는 GET /chatbots 응답. 프롬프트·검색 설정 등 운영 값은 넣지 않는다.
+ */
+export type ChatbotPublicResponse = {
+    /**
+     * Chatbot Id
+     */
+    chatbot_id: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Display Name
+     */
+    display_name: string;
+};
+
+/**
  * CitationItem
  */
 export type CitationItem = {
@@ -12206,7 +12226,7 @@ export type ListChatbotsChatbotsGetResponses = {
      *
      * Successful Response
      */
-    200: Array<ChatbotConfigResponse>;
+    200: Array<ChatbotPublicResponse>;
 };
 
 export type ListChatbotsChatbotsGetResponse = ListChatbotsChatbotsGetResponses[keyof ListChatbotsChatbotsGetResponses];

@@ -3106,6 +3106,30 @@
         "title": "ChatbotConfigUpdate",
         "type": "object"
       },
+      "ChatbotPublicResponse": {
+        "description": "로그인 없이 부르는 GET /chatbots 응답. 프롬프트·검색 설정 등 운영 값은 넣지 않는다.",
+        "properties": {
+          "chatbot_id": {
+            "title": "Chatbot Id",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chatbot_id",
+          "display_name",
+          "description"
+        ],
+        "title": "ChatbotPublicResponse",
+        "type": "object"
+      },
       "CitationItem": {
         "properties": {
           "chapter": {
@@ -20212,7 +20236,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ChatbotConfigResponse"
+                    "$ref": "#/components/schemas/ChatbotPublicResponse"
                   },
                   "title": "Response List Chatbots Chatbots Get",
                   "type": "array"

@@ -68,3 +68,12 @@ GET /hoondok/paths api path removed without deprecation
 POST /hoondok/me/path-runs api path removed without deprecation
 POST /hoondok/me/path-runs/current/finish api path removed without deprecation
 POST /hoondok/me/path-runs/current/steps/{day_index}/complete api path removed without deprecation
+# 2026-12-16 로그인 없이 부르는 /chatbots 가 시스템 프롬프트·검색 설정 등 운영 값을 내보내던 것을 막는다(chatbot_id·display_name·description 만). 저장소 안 호출처는 E2E 의 chatbot_id 뿐이고 관리자는 /admin/chatbot-configs 를 쓴다.
+GET /chatbots removed the required property `items/created_at` from the response with the `200` status
+GET /chatbots removed the required property `items/id` from the response with the `200` status
+GET /chatbots removed the required property `items/is_active` from the response with the `200` status
+GET /chatbots removed the required property `items/persona_name` from the response with the `200` status
+GET /chatbots removed the required property `items/search_tiers` from the response with the `200` status
+GET /chatbots removed the required property `items/streaming_enabled` from the response with the `200` status
+GET /chatbots removed the required property `items/system_prompt` from the response with the `200` status
+GET /chatbots removed the required property `items/updated_at` from the response with the `200` status
