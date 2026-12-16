@@ -16,7 +16,9 @@ node_modules/
 
 # ─── Claude / AI 도구 산출물 ────────────────────────
 .ai/
-.claude/
+.claude/*
+# 프로젝트 공용 스킬만 공유한다 (grilling 등)
+!.claude/skills/
 .agents/
 .gstack/
 .superpowers/
