@@ -28,6 +28,7 @@ from app.modules.hoondok.meditate_record_models import MeditationRecordRow
 from app.modules.hoondok.models import CardReceipt, ContentRight, MissionLog, VolumeSection, WordCard
 from app.modules.hoondok.practice.repository import MissionLogRepository
 from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
+from app.modules.hoondok.weekly.weekly_schemas import WeeklyBookmarkPick
 from app.modules.hoondok.weekly.weekly_service import WeeklyBookmarkService, auto_pinned
 from app.modules.hoondok.weekly_bookmark_models import WeeklyBookmarkRow
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository
@@ -239,6 +240,51 @@ async def test_put_inserts_once_and_records_receipt(ctx: Ctx):
     nxt = ctx.put(2, "general").json()
     assert nxt["this_week"]["card"]["id"] == str(uuid.UUID(int=2))
     assert nxt["last_week"]["card"]["id"] == str(uuid.UUID(int=1)) and nxt["last_week"]["pinned"] is False
+
+
+@pytest.mark.asyncio
+async def test_put_card_already_received_in_earlier_week(ctx: Ctx):
+    """예전에 받은 카드(card_receipts unique (사용자, 카드))를 이번 주 장으로 다시 넣어도 받은 기록은 한 줄이다."""
+    user = await ctx.login()
+    await ctx.add(CardReceipt(user_id=user.id, card_id=uuid.UUID(int=1), received_on=LAST))
+    await ctx.week(user, LAST, 1)
+    res = ctx.put(1)
+    assert res.status_code == 200, res.text
+    assert res.json()["this_week"]["card"]["id"] == str(uuid.UUID(int=1))
+    receipts = (await ctx.session.execute(select(CardReceipt).where(CardReceipt.user_id == user.id))).scalars().all()
+    assert [(r.card_id, r.received_on) for r in receipts] == [(uuid.UUID(int=1), LAST)]  # 처음 받은 날 그대로
+
+
+@pytest.mark.asyncio
+async def test_put_concurrent_insert_returns_existing_row(ctx: Ctx):
+    """조회와 저장 사이에 같은 사용자의 다른 요청이 먼저 넣었으면(unique 충돌) 그 행을 돌려주고 받은 기록은 늘리지 않는다."""
+    user = await ctx.login()
+    today_fn = lambda: ctx.today  # noqa: E731
+    missions = MissionLogRepository(ctx.session)
+    repo = WeeklyBookmarkRepository(ctx.session)
+    service = WeeklyBookmarkService(
+        repo,
+        CardService(CardRepository(ctx.session), today_fn),
+        MeditationRecordService(MeditationRecordRepository(ctx.session), missions, today_fn),
+        missions,
+        today_fn,
+    )
+    real_weeks, calls = repo.weeks, 0
+
+    async def weeks_then_race(user_id, starts):
+        nonlocal calls
+        calls += 1
+        if calls == 1:  # 첫 조회는 비어 있고, 그 직후 다른 요청이 넣는다
+            await ctx.week(user, THIS, 1)
+            return {}
+        return await real_weeks(user_id, starts)
+
+    repo.weeks = weeks_then_race  # pyright: ignore[reportAttributeAccessIssue]
+    body = await service.pick(user.id, WeeklyBookmarkPick(card_id=uuid.UUID(int=2), basis="general"))
+    assert body.this_week.card is not None and body.this_week.card.id == uuid.UUID(int=1)
+    rows = (await ctx.session.execute(select(WeeklyBookmarkRow))).scalars().all()
+    assert [(r.week_start, r.card_id) for r in rows] == [(THIS, uuid.UUID(int=1))]
+    assert (await ctx.session.execute(select(CardReceipt))).scalars().all() == []
 
 
 @pytest.mark.asyncio

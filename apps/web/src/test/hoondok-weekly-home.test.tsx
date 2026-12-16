@@ -158,7 +158,7 @@ describe("/bookmark 이번 주 엮인 줄", () => {
     );
   }
 
-  it("로그인: 날마다 엮인 줄을 날짜와 함께 두고 오늘 줄에는 '오늘'을 단다", async () => {
+  it("로그인: 날마다 엮인 줄을 최근 날부터 날짜와 함께 두고 오늘 줄에는 '오늘'을 단다", async () => {
     vi.setSystemTime(new Date("2026-12-17T03:00:00Z")); // KST 목 12:00
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     weekly.get.mockResolvedValue(
@@ -177,8 +177,8 @@ describe("/bookmark 이번 주 엮인 줄", () => {
     expect(await screen.findByRole("heading", { name: "이번 주 엮인 줄" })).toBeInTheDocument();
     const items = screen.getAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual([
-      "12월 15일 화요일어제 줄",
       "12월 17일 목요일 · 오늘위하여 사는 삶",
+      "12월 15일 화요일어제 줄",
     ]);
   });
 

@@ -1,7 +1,7 @@
 "use client";
 
 // /bookmark 아래 "이번 주 엮인 줄" (A.6·A.9). 로그인은 계정(134 this_week.lines), 비로그인은 오늘 훈독 임시본의 첫 밑줄 하나뿐이다.
-// 줄은 훈독을 마친 날마다 서버가 계산해 낸다(카드 문장, 없으면 첫 밑줄). 날짜순으로 둔다.
+// 줄은 훈독을 마친 날마다 서버가 계산해 낸다(카드 문장, 없으면 첫 밑줄). 서버는 날짜순으로 주고 이 화면은 최근 날(오늘)부터 둔다(시안 05).
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { weekStartOf } from "../../today";
 import { useKstDate } from "../../use-kst-date";
@@ -15,7 +15,7 @@ export function WeekWovenLines() {
   const server = useWeeklyBookmark(userId, today);
   const guestLine = useGuestTodayLine(!isLoading && !user);
   const week = server.data?.this_week.week_start === weekStartOf(today) ? server.data.this_week : undefined;
-  const lines = userId ? (week?.lines ?? []) : guestLine ? [{ open_date: today, text: guestLine }] : [];
+  const lines = userId ? [...(week?.lines ?? [])].reverse() : guestLine ? [{ open_date: today, text: guestLine }] : [];
   // 로그인 사용자의 계정 줄을 아직 모르면(조회 중·실패) 자리를 비워 둔다
   if (userId && !week) return null;
 
