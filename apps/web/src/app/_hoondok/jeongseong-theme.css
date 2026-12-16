@@ -21,6 +21,16 @@
     font-weight: 700;
     color: var(--on-sky);
   }
+  /* 마음 이름은 짧은 칩 — 두 개를 골라도 한 줄에 든다 */
+  .jt-mood__chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 0 10px;
+    border-radius: var(--r-full);
+    white-space: nowrap;
+    background: color-mix(in srgb, var(--surface) 22%, transparent);
+  }
   .jt-mood__btn {
     display: inline-flex;
     align-items: center;
@@ -48,6 +58,9 @@
     .jt-mood__btn {
       color: var(--ink);
     }
+    .jt-mood__chip {
+      background: var(--accent-soft);
+    }
     .jt-mood__btn:focus-visible {
       outline-color: var(--ink);
     }
@@ -55,6 +68,12 @@
   /* 아주 좁은 화면(360 등)에서는 한 줄에 들어가게 앞 낱말을 접는다 — 이름은 단추의 aria-label(요즘 마음 바꾸기)에 남는다 */
   @media (max-width: 379.98px) {
     .jt-mood:has(b) > span:first-child {
+      display: none;
+    }
+  }
+  /* 보통 폰(430 미만)에서 마음 칩이 둘이면 같은 이유로 앞 낱말을 접는다 — 칩 색과 "바꾸기"가 무엇인지 말해 준다 */
+  @media (max-width: 429.98px) {
+    .jt-mood:has(b + b) > span:first-child {
       display: none;
     }
   }

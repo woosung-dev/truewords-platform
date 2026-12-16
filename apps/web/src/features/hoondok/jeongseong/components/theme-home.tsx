@@ -17,7 +17,7 @@ import {
   HomeBoardSkeleton,
   HomeBookmarkBoard,
 } from "../../cards/components/home-board";
-import { moodLabel } from "../../personal/options";
+import { moodLabel, moodShortLabel } from "../../personal/options";
 import { FALLBACK_REASON } from "../../personal/pick";
 import { hasAnswers } from "../../personal/storage";
 import { usePersonalAnswers } from "../../personal/use-personal";
@@ -47,19 +47,27 @@ export function ThemeMoodLine() {
   const isClient = useIsClient();
   const { answers } = usePersonalAnswers();
   if (!isClient) return <p className="jt-mood" aria-hidden="true" />;
-  const names = answers.moods.map(moodLabel).filter((name): name is string => Boolean(name));
+  // 하늘 줄은 짧은 이름 칩으로 한 줄에 둔다(긴 문장 둘이면 알약이 세 줄로 부푼다). 화면 읽기는 원래 문장을 읽는다
+  const moods = answers.moods
+    .map((id) => ({ id, short: moodShortLabel(id), label: moodLabel(id) }))
+    .filter((mood): mood is { id: string; short: string; label: string } => Boolean(mood.short && mood.label));
   return (
     <p className="jt-mood">
       <span>요즘 마음</span>
       {/* 아직 고르지 않았으면 이름 자리 없이 "요즘 마음 고르기" 한 줄만 둔다 — 좁은 화면에서 두 줄로 넘어가지 않게 */}
-      {names.length > 0 && <b>{names.join(" · ")}</b>}
+      {moods.map((mood) => (
+        <b key={mood.id} className="jt-mood__chip">
+          <span aria-hidden="true">{mood.short}</span>
+          <span className="sr-only">{mood.label}</span>
+        </b>
+      ))}
       <Link
         className="jt-mood__btn"
         href={MOOD_SHEET_HREF}
         scroll={false}
-        aria-label={names.length > 0 ? "요즘 마음 바꾸기" : "요즘 마음 고르기"}
+        aria-label={moods.length > 0 ? "요즘 마음 바꾸기" : "요즘 마음 고르기"}
       >
-        {names.length > 0 ? "바꾸기" : "고르기"}
+        {moods.length > 0 ? "바꾸기" : "고르기"}
       </Link>
     </p>
   );

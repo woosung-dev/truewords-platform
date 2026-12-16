@@ -522,13 +522,22 @@
     line-height: 1.28;
     letter-spacing: -0.025em;
   }
+  /* 인사는 시간대마다 바뀌어 길이가 다르다 — 낱말 중간에서 끊지 않고 줄 길이를 고르게 해 끝 낱말 하나만 남지 않게 한다 */
   .sky__greet span {
     display: block;
+    word-break: keep-all;
+    text-wrap: balance;
   }
   .sky__hello {
     margin: 8px 0 0;
     font-size: var(--fs-xl);
     font-weight: 600;
+    word-break: keep-all;
+  }
+  /* 이름 인사와 오늘 한 줄은 각각 한 덩어리로 줄을 바꾼다 */
+  .sky__hello span {
+    display: inline-block;
+    text-wrap: balance;
   }
 
   /* ---------- 이번 주 별자리 ---------- */
