@@ -45,13 +45,14 @@ export function kakaoFeedTemplate(card: FeedCard, look: CardLook, origin: string
       imageHeight: FEED_IMAGE.height,
       link: { webUrl: cardUrl, mobileWebUrl: cardUrl },
     },
-    buttons: [
-      // 원문이 닫힌 책이면 받은 사람이 404 를 보게 되므로 원문 버튼을 뺀다
-      ...(card.can_read_full_text
-        ? [{ title: "원문에서 앞뒤 읽기", link: { webUrl: wordsUrl, mobileWebUrl: wordsUrl } }]
-        : []),
-      { title: "훈독에서 매일 한 장 받기", link: { webUrl: homeUrl, mobileWebUrl: homeUrl } },
-    ],
+    // 원문이 닫힌 책이면 받은 사람이 404 를 보게 되므로 원문 버튼을 뺀다.
+    // 버튼이 둘이면 카톡이 나란히 놓고 대여섯 자에서 자르므로 짧은 문구를 쓴다
+    buttons: card.can_read_full_text
+      ? [
+          { title: "원문 읽기", link: { webUrl: wordsUrl, mobileWebUrl: wordsUrl } },
+          { title: "한 장 받기", link: { webUrl: homeUrl, mobileWebUrl: homeUrl } },
+        ]
+      : [{ title: "훈독에서 매일 한 장 받기", link: { webUrl: homeUrl, mobileWebUrl: homeUrl } }],
   };
 }
 
