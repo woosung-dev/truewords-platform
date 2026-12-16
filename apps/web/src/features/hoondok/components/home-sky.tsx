@@ -8,9 +8,13 @@
 import Link from "next/link";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { type MascotPose, SkyBackdrop, SkyCabin, WeekConstellation } from "@/components/hoondok";
+import { helloLine, pickGreeting } from "@/features/hoondok/greeting";
+import { jeongseongDayProgress } from "@/features/hoondok/jeongseong/format";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
+import { usePersonalAnswers } from "@/features/hoondok/personal/use-personal";
 import { msUntilNextSlot, type SkySlot, skySlotAt } from "@/features/hoondok/sky";
 import { formatKstDate, type TodayResponse } from "@/features/hoondok/today";
+import { useJeongseong } from "@/features/hoondok/use-jeongseong";
 import { useKstDate } from "@/features/hoondok/use-kst-date";
 import { useSummary } from "@/features/hoondok/use-missions";
 import { onboardingHref } from "@/features/identity/gate";
@@ -60,6 +64,15 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
   const { user } = useCurrentUser();
   const date = useKstDate();
   const { label: dateLabel } = formatKstDate(new Date(`${date}T12:00:00+09:00`));
+  const { data: summary } = useSummary(Boolean(user));
+  const { data: period } = useJeongseong(Boolean(user));
+  const { answers } = usePersonalAnswers();
+  const [greetTop, greetBottom] = pickGreeting(slot, date);
+  const hello = helloLine({
+    isDone: summary?.week.some((day) => day.date === date && day.done) ?? false,
+    jeongseongDay: period ? (jeongseongDayProgress(period)?.day ?? null) : null,
+    readingLength: answers.readingLength,
+  });
   return (
     <div className="sky" data-sky={slot}>
       <SkyBackdrop>
@@ -73,11 +86,10 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
         <div className="sky__tx">
           <p className="sky__date">{dateLabel}</p>
           <p className="sky__greet">
-            <span>밤이 깊을수록</span> <span>새벽은 가까워요.</span>
+            <span>{greetTop}</span> <span>{greetBottom}</span>
           </p>
           <p className="sky__hello">
-            <span>{user ? `${user.display_name}님, 잘 오셨어요.` : "잘 오셨어요."}</span>{" "}
-            <span>오늘은 한 장이면 돼요.</span>
+            <span>{user ? `${user.display_name}님, 잘 오셨어요.` : "잘 오셨어요."}</span> <span>{hello}</span>
           </p>
         </div>
         {children}

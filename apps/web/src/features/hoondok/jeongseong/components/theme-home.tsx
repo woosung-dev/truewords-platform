@@ -1,7 +1,7 @@
 "use client";
 
 // 방향 C 홈 조각 (NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 세 낱말 구도: 훈독 = 모두 함께, 책갈피 = 나에게, 정성 = 기간.
-// - 하늘 안 "요즘 마음 · ○○ [바꾸기]" 한 줄 (ThemeMoodLine)
+// - 하늘 안 "요즘 마음 [바꾸기]" + 마음 칩 줄 (ThemeMoodLine)
 // - 지평선의 "나의 책갈피" 판 — 정성 중이면 "정성 · N일 중 M일째" 와 정성 주제 까닭·내가 쓴 한 줄 (ThemeBookmarkHome)
 // - 땅 아래 "마음을 정하고 N일 · 정성 [시작]" 또는 "정성 살펴보기" 한 줄 (ThemeJeongseongRow)
 // 진행은 글자로만 말한다. 연속일·남은 날·퍼센트·빠진 날은 쓰지 않는다.
@@ -17,7 +17,7 @@ import {
   HomeBoardSkeleton,
   HomeBookmarkBoard,
 } from "../../cards/components/home-board";
-import { moodLabel } from "../../personal/options";
+import { moodLabel, moodShortLabel } from "../../personal/options";
 import { FALLBACK_REASON } from "../../personal/pick";
 import { hasAnswers } from "../../personal/storage";
 import { usePersonalAnswers } from "../../personal/use-personal";
@@ -47,20 +47,32 @@ export function ThemeMoodLine() {
   const isClient = useIsClient();
   const { answers } = usePersonalAnswers();
   if (!isClient) return <p className="jt-mood" aria-hidden="true" />;
-  const names = answers.moods.map(moodLabel).filter((name): name is string => Boolean(name));
+  // 칩은 짧은 이름(긴 문장 둘이면 줄이 세 줄로 부푼다). 화면 읽기는 원래 문장을 읽는다
+  const moods = answers.moods
+    .map((id) => ({ id, short: moodShortLabel(id), label: moodLabel(id) }))
+    .filter((mood): mood is { id: string; short: string; label: string } => Boolean(mood.short && mood.label));
   return (
     <p className="jt-mood">
-      <span>요즘 마음</span>
-      {/* 아직 고르지 않았으면 이름 자리 없이 "요즘 마음 고르기" 한 줄만 둔다 — 좁은 화면에서 두 줄로 넘어가지 않게 */}
-      {names.length > 0 && <b>{names.join(" · ")}</b>}
+      <span className="jt-mood__label">요즘 마음</span>
       <Link
         className="jt-mood__btn"
         href={MOOD_SHEET_HREF}
         scroll={false}
-        aria-label={names.length > 0 ? "요즘 마음 바꾸기" : "요즘 마음 고르기"}
+        aria-label={moods.length > 0 ? "요즘 마음 바꾸기" : "요즘 마음 고르기"}
       >
-        {names.length > 0 ? "바꾸기" : "고르기"}
+        {moods.length > 0 ? "바꾸기" : "고르기"}
       </Link>
+      {/* 아직 고르지 않았으면 칩 줄 없이 "요즘 마음 · 고르기" 한 줄만 둔다 */}
+      {moods.length > 0 && (
+        <span className="jt-mood__chips">
+          {moods.map((mood) => (
+            <b key={mood.id} className="jt-mood__chip">
+              <span aria-hidden="true">{mood.short}</span>
+              <span className="sr-only">{mood.label}</span>
+            </b>
+          ))}
+        </span>
+      )}
     </p>
   );
 }
