@@ -163,6 +163,7 @@
 | 2026-12-12 | 공지 게시판 — `hoondok_notice_categories`(ENT-HD-023)·`hoondok_notices`(ENT-HD-024) 신설(alembic `zh8c9d0e1f2a`). 분류는 관리자가 만든다 | 확정 · API-HD-078~082 |
 | 2026-12-14 | 7일 정성 1a 테이블 `reading_paths`·`reading_path_steps`·`path_runs`·`path_step_completions`(alembic `e6f7a8b9c0d1`, ENT 번호 없음)은 기능 제거로 더 쓰지 않는다. 모델은 drop 마이그레이션까지만 남기고, 다음 배포에서 테이블을 drop 한다(컬럼·데이터 삭제 2단계 규칙) | 확정(소유자 결정) |
 | 2026-12-17 | 훈독 UX 결정(`DEC-PWA-032`~`041`) 반영. ENT-HD-038 공식 정성 신설(확정 · 미구현, 테이블·컬럼 이름 `[가정]`). 바뀔 기존 엔티티: ENT-HD-004 사람당 진행 중 1건 → 공식·개인 종류별 1건, 공식 정성 연결 컬럼, `duration_days` 7·21·40 + 직접 정하기 1~365일 `[가정]`. ENT-HD-020 `card_receipts` 하루 단위 → 주 단위(일요일 시작), 기존 기록 이관 `[확인 필요]`. ENT-HD-030 정성 맺기는 `SCR-PWA-031·032` 대체 예정과 함께 바뀐다 | 확정 · 미구현 |
+| 2026-12-17 | 이번 주 책갈피 — `hoondok_weekly_bookmarks`(ENT-HD-039) 신설(alembic `zv2e3f4a5b6c`). ENT-HD-020 은 주 단위로 바꾸지 않고 그대로 두며, 기존 받은 기록은 사용자·주별 첫 카드를 `legacy` 로 옮긴다(지난 주는 꽂힌 것으로) | 확정 · 구현(미머지) |
 
 ---
 
@@ -266,7 +267,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 ## ENT-HD-020 `card_receipts` — 나의 책갈피 (PLAN-HD-012)
 
-`id` · `user_id` FK · `card_id` FK · `received_on`(KST) · `shared_at`(nullable, 처음 건넨 시각). unique `(user_id, card_id)` · index `user_id`·`card_id`. 열람 수·받은 사람 정보는 저장하지 않는다. 계정 삭제 시 함께 지운다. 두 테이블 모두 additive-only migration `t5e6f7a8b9c0`(down `s4d5e6f7a8b9`). **2026-12-17 확정 · 미구현(`DEC-PWA-035`):** 책갈피를 주 1장(일요일 시작 주)으로 바꾸며 받은 기록도 주 단위가 된다 — unique·`received_on` 의 의미와 기존 하루 단위 기록 이관 방법 `[확인 필요]`. 엮인 줄(그날 새김에서 고른 줄)의 저장 위치는 정해지지 않았다.
+`id` · `user_id` FK · `card_id` FK · `received_on`(KST) · `shared_at`(nullable, 처음 건넨 시각). unique `(user_id, card_id)` · index `user_id`·`card_id`. 열람 수·받은 사람 정보는 저장하지 않는다. 계정 삭제 시 함께 지운다. 두 테이블 모두 additive-only migration `t5e6f7a8b9c0`(down `s4d5e6f7a8b9`). **2026-12-17 (`DEC-PWA-035`, 구현 · 미머지):** 이 표는 그대로 둔다(하루 단위 받은 기록, unique·`received_on` 의미 불변). 주 1장 고정은 ENT-HD-039 가 맡고, 이번 주 카드를 처음 넣을 때 이 표에도 받은 기록을 남긴다. 기존 기록은 마이그레이션 `zv2e3f4a5b6c` 가 사용자·주별 첫 카드를 ENT-HD-039 `legacy` 로 옮긴다. 엮인 줄은 저장하지 않는다(ENT-HD-029 에서 계산).
 
 ## ENT-HD-023 `hoondok_notice_categories` — 공지 분류 (API-HD-080)
 
@@ -329,3 +330,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-038 `official_jeongseongs` `[가정]` — 공식 정성 (API-HD-129~133) — 확정 · 미구현(계획)
 
 `DEC-PWA-038`(결정 기록 D19~D24). 테이블·컬럼 이름은 `[가정]`. `id` · `name`(1~40) · `intro`(1~80, 소개 한 줄) · `started_on`(KST) · `duration_days`(범위 `[확인 필요]`) · `notice_url`(nullable, 협회 공지 링크) · 등록·수정 관리자·시각. 상태(예정·진행·마침)는 저장하지 않고 날짜로 계산한다. 진행이 시작되면 `started_on`·`duration_days` 는 바꾸지 않는다(이름·소개만). 기간이 겹치는 행은 하나만 둔다(동시 진행 1개, 협회 정성은 보통 하나씩 `[가정]`). 참여는 ENT-HD-004 행의 공식 정성 연결로 남기고, 바깥에는 익명 숫자만 낸다(10명 미만은 숫자 없음, `DEC-PWA-040`). 교회·모임 단위 없음(`DEC-PWA-023` ⑧). 모임과 함께 지운 공식 정성 테이블을 되살리지 않는다.
+
+## ENT-HD-039 `hoondok_weekly_bookmarks` — 이번 주 책갈피 (API-HD-134~137)
+
+`DEC-PWA-035`. `id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `week_start`(그 주 일요일, KST 05시 서비스 하루) · `card_id`(→ word_cards) · `basis`(varchar + check: `jeongseong`·`woven`·`general`·`legacy`) · `pinned_at`(nullable, "정원에 꽂아 두기"를 처음 누른 시각) · `created_at`. unique `(user_id, week_start)`(`uq_hoondok_weekly_bookmarks_user_week`) — 사용자·주마다 1장이고 넣은 뒤 카드는 바꾸지 않는다. 고른 이유는 종류만 두고 관심 주제·요즘 마음 값은 저장하지 않는다. `pinned_at` 이 NULL 이어도 다음 주 월요일 05시부터는 꽂힌 것으로 본다(조회할 때 날짜로 계산, QB). 엮인 줄·별은 저장하지 않고 ENT-HD-029·미션 기록에서 계산한다. additive-only migration `zv2e3f4a5b6c`(down `zu1d2e3f4a5b`) — ENT-HD-020 기존 기록을 사용자·주별 첫 카드(같은 날 여러 장이면 id 가 작은 쪽)로 `legacy` 행에 옮기고, 이번 주보다 앞선 주는 `pinned_at` 을 그 주 다음 월요일 05시(KST)로 둔다.
