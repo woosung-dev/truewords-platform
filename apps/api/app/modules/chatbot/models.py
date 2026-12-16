@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 
 from sqlmodel import Field, SQLModel, Column
-from sqlalchemy import JSON
+from sqlalchemy import JSON, Text
 
 from app.core.common.clock import utcnow
 
@@ -16,7 +16,7 @@ class ChatbotConfig(SQLModel, table=True):
     chatbot_id: str = Field(unique=True, index=True)
     display_name: str
     description: str = ""
-    system_prompt: str = Field(default="")
+    system_prompt: str = Field(default="", sa_type=Text)
     persona_name: str = Field(default="")
     # JSONB: {"tiers": [...], "rerank_enabled": false, "dictionary_enabled": false, "multiturn_enabled": true}
     search_tiers: dict = Field(default_factory=dict, sa_column=Column(JSON))
@@ -26,7 +26,7 @@ class ChatbotConfig(SQLModel, table=True):
     streaming_enabled: bool = Field(default=True)
     # 입력 화면 추천 질문 칩 (봇별 동적). cron job 이 30 일 질문 로그 + RAG sample 로
     # 매일 03:30 KST 갱신. 비어있으면 chat 페이지가 FALLBACK_PROMPTS 4 개로 fallback.
-    suggested_questions: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    suggested_questions: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     suggested_at: datetime | None = None
     organization_id: uuid.UUID | None = None
     created_at: datetime = Field(default_factory=utcnow)

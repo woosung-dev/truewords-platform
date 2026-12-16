@@ -154,9 +154,12 @@ class MessageReaction(SQLModel, table=True):
     """
 
     __tablename__ = "chat_message_reactions"
+    __table_args__ = (
+        UniqueConstraint("message_id", "user_session_id", "kind", name="uq_message_reaction_user_kind"),
+    )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    message_id: uuid.UUID = Field(foreign_key="session_messages.id", index=True)
+    message_id: uuid.UUID = Field(foreign_key="session_messages.id", ondelete="CASCADE", index=True)
     # 비로그인 사용자도 토글 가능 — 클라이언트가 보내는 fingerprint/cookie 기반 id.
     user_session_id: str = Field(index=True, max_length=128)
     kind: MessageReactionKind
