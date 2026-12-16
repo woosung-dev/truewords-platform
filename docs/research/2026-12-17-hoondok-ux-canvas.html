@@ -709,9 +709,27 @@ img { display: block; }
 .s09-sw.is-on{box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);}
 .s09-cta{margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding: 7px 7px 7px 22px; border-radius: 999px; background: var(--espresso); color: var(--photo-paper); font-size: 16.5px; font-weight: 700;}
 .s09-cta i{display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--gold-2); color: var(--espresso);}
-.s09-prev__img{width: 196px; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-2); background: var(--photo-paper);}
-.s09-prev__img .s09-prev__card{width: 100%; border-radius: 0; box-shadow: none;}
-.s09-prev__greet{margin: 0; padding: 8px 12px 9px; text-align: center; font-family: var(--font-word); font-size: 12.5px; font-weight: 600; color: var(--espresso); word-break: keep-all;}
+.s09-prev{gap: 8px;}
+.s09-prev .s09-prev__card{width: 190px;}
+.s09-prev__bubble{position: relative; margin: 0; padding: 7px 14px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); font-size: var(--fs-sm); font-weight: 700; color: var(--ink); word-break: keep-all;}
+.s09-prev__bubble::after{content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg); background: var(--surface); box-shadow: inset -1px -1px 0 0 var(--line-2);}
+.s09-recv__note{position: relative; align-self: flex-start; margin: 16px var(--gutter) 0; padding: 8px 14px; border-radius: 12px; background: rgba(255,252,246,.92); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,.18);}
+.s09-recv__note span{margin-right: 6px; font-size: var(--fs-xs); font-weight: 700; color: var(--ink-3);}
+.s09 .cv-row{flex-direction:column;align-items:flex-start}
+.s09 .cv-notes{width:1240px}
+.s09-kt{background: #b2c7d9; color: #1d1c1b;}
+.s09-kt__bar{display: flex; align-items: center; gap: 10px; padding: 8px 16px 10px; font-weight: 700;}
+.s09-kt__day{align-self: center; margin: 8px 0 14px; padding: 3px 12px; border-radius: 999px; background: rgba(0,0,0,.12); font-size: 12px; color: #fff;}
+.s09-kt__msg{display: flex; gap: 8px; padding: 0 14px;}
+.s09-kt__av{flex: none; width: 38px; height: 38px; border-radius: 14px; background: #8fa7bd;}
+.s09-kt__who{margin: 0 0 4px; font-size: 12.5px; color: #3c4650;}
+.s09-kt__bub{width: 232px; overflow: hidden; border-radius: 4px 14px 14px 14px; background: #fff;}
+.s09-kt__card{width: 100%; border-radius: 0; box-shadow: none;}
+.s09-kt__txt{padding: 10px 12px 8px;}
+.s09-kt__t{margin: 0; font-size: 14px; font-weight: 700;}
+.s09-kt__d{margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; color: #5c6670;}
+.s09-kt__btns{display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 10px 10px;}
+.s09-kt__btns span{padding: 7px 0; border-radius: 4px; background: #f1f3f5; text-align: center; font-size: 12.5px;}
 .s09-opt--greet{align-items: flex-start;}
 .s09-opt--greet .s09-opt__k{padding-top: 7px;}
 .s09-chips{flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px;}
@@ -1627,7 +1645,7 @@ img { display: block; }
   <ol class="cv-notes"><li>지난주 카드는 작아지며 나의 정원 탭으로 들어간다. 탭에는 점·숫자를 달지 않고 토스트만 알린다 <span class="cv-d">D8</span></li><li>이번 주 책갈피는 한 주 동안 그대로다. 날짜 범위만 보이고 요일 칸은 없다 <span class="cv-d">D6</span> <span class="cv-d">D9</span></li><li>고른 이유 한 줄은 정성 주제를 먼저 따른다(1단계). 이 한 줄을 보이는 것 자체는 시안 제안 <span class="cv-d">D11</span></li><li>토스트는 하나, 1~2초 뒤 사라진다. 안내 문구는 따로 없다 <span class="cv-d">D18</span></li><li>꽂고 나면 홈은 평일과 같다. 판 · 이번 주 책갈피 한 줄 · 서고 이어 읽기(지금 카드 그대로) <span class="cv-d">D9</span></li><li class="cv-plain">엮은 줄의 결로 고르는 2단계는 <span class="cv-tbd">2단계 선정 [확인 필요] · 운영 후 결정(D11)</span></li></ol></div>
 </section>
 <section class="frame s09" id="s09">
-  <header class="cv-head"><h2><span class="cv-no">09</span> · 보내기 · 사진 카드와 받은 사람 · <span class="cv-dlist">D14 · D12 · D25</span></h2><p class="cv-change"><b>현재와 달라지는 점</b>지금은 "사진 카드로 건네기", "카카오톡·다른 앱으로 건네기", 받는 쪽 "건네받은 오늘의 한 장"으로 이름이 섞여 있다. 바뀐 화면은 구조를 그대로 두고 이름을 "보내기"로 맞추며, 지금은 없는 인사 한 줄(칩)을 더해 카드 이미지 아래에 새긴다.</p></header>
+  <header class="cv-head"><h2><span class="cv-no">09</span> · 보내기 · 사진 카드와 받은 사람 · <span class="cv-dlist">D14 · D12 · D25</span></h2><p class="cv-change"><b>현재와 달라지는 점</b>지금은 "사진 카드로 건네기", "카카오톡·다른 앱으로 건네기", 받는 쪽 "건네받은 오늘의 한 장"으로 이름이 섞여 있다. 바뀐 화면은 구조를 그대로 두고 이름을 "보내기"로 맞추며, 지금은 없는 인사 한 줄(칩)을 더한다. 카드 이미지는 지금처럼 깨끗하게 두고, 인사는 카톡 말풍선 제목과 받는 화면 쪽지로 전한다.</p></header>
   <div class="cv-row"><div class="cv-pair">
   <figure class="cv-phone-wrap"><figcaption class="cv-cap">① 보내는 사람 · 사진 카드 시트</figcaption><div class="phone s09-a slot-day" data-app="hoondok">
   <div class="cv-status"><b>7:40</b><span class="cv-status__ic"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.3C13.4 1.4 10.8.4 8 .4S2.6 1.4.6 3.4l1.2 1.3C3.4 3.1 5.6 2.2 8 2.2Zm0 3.6c1.4 0 2.7.5 3.7 1.4l1.2-1.3C11.6 4.7 9.9 4 8 4S4.4 4.7 3.1 5.9l1.2 1.3c1-.9 2.3-1.4 3.7-1.4Zm0 3.5c.5 0 1 .2 1.3.5L8 11.6 6.7 9.8c.3-.3.8-.5 1.3-.5Z"/></svg><span class="cv-batt"><i></i></span></span></div>
@@ -1638,7 +1656,7 @@ img { display: block; }
     <section class="s09-sheet">
       <span class="s09-grip"></span>
       <header class="s09-sheet__h"><h3>사진 카드로 보내기</h3><span class="icon-btn"><svg width="22" height="22" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></span></header>
-      <div class="s09-prev"><div class="s09-prev__img"><div class="pc pc--feed s09-prev__card"><img class="pc__img" src="../../apps/web/public/hoondok/cards/bg-orchard.jpg" alt=""><span class="pc__shade"></span><div class="pc__in"><svg class="pc__quote" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/></svg><blockquote class="pc__text">남을 위해 사는 삶이 하늘의 법도입니다.</blockquote><div class="pc__foot"><span class="pc__src">천성경 6편</span><span class="pc__mark"><svg class="" width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Z"/></svg>훈독</span></div></div></div><p class="s09-prev__greet">생각나서 보내요</p></div></div>
+      <div class="s09-prev"><p class="s09-prev__bubble">생각나서 보내요</p><div class="pc pc--feed s09-prev__card"><img class="pc__img" src="../../apps/web/public/hoondok/cards/bg-orchard.jpg" alt=""><span class="pc__shade"></span><div class="pc__in"><svg class="pc__quote" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/></svg><blockquote class="pc__text">남을 위해 사는 삶이 하늘의 법도입니다.</blockquote><div class="pc__foot"><span class="pc__src">천성경 6편</span><span class="pc__mark"><svg class="" width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Z"/></svg>훈독</span></div></div></div></div>
       <div class="s09-opt"><span class="s09-opt__k">크기</span><div class="s09-seg"><span class="is-on">4:5 카톡·피드</span><span class="">9:16 스토리</span></div></div>
       <div class="s09-opt"><span class="s09-opt__k">바탕</span><div class="s09-sws"><span class="s09-sw"><img src="../../apps/web/public/hoondok/cards/bg-field.jpg" alt=""></span><span class="s09-sw"><img src="../../apps/web/public/hoondok/cards/bg-sunlit.jpg" alt=""></span><span class="s09-sw"><img src="../../apps/web/public/hoondok/cards/bg-lake.jpg" alt=""></span><span class="s09-sw is-on"><img src="../../apps/web/public/hoondok/cards/bg-orchard.jpg" alt=""></span><span class="s09-sw" style="background:var(--book-2)"></span></div></div>
       <div class="s09-opt"><span class="s09-opt__k">출처</span><div class="s09-seg"><span class="is-on">자세히</span><span class="">책 이름만</span></div></div>
@@ -1646,13 +1664,14 @@ img { display: block; }
       <span class="s09-cta"><span>카카오톡·다른 앱으로 보내기</span><i><svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Z"/></svg></i></span>
     </section>
   </div>
-  <span class="cv-pin" style="right:8px;top:118px">1</span><span class="cv-pin" style="left:297px;top:250px">2</span><span class="cv-pin" style="left:8px;top:752px">3</span><span class="cv-pin" style="right:8px;top:672px">5</span><span class="cv-pin" style="left:297px;top:487px">6</span></div></figure>
+  <span class="cv-pin" style="right:8px;top:118px">1</span><span class="cv-pin" style="left:296px;top:300px">2</span><span class="cv-pin" style="left:8px;top:752px">3</span><span class="cv-pin" style="right:8px;top:672px">5</span><span class="cv-pin" style="left:258px;top:240px">6</span></div></figure>
   <figure class="cv-phone-wrap"><figcaption class="cv-cap">② 받은 사람 · 로그인 없이 열림</figcaption><div class="phone s09-b slot-day" data-app="hoondok">
   <div class="cv-status cv-status--sky"><b>8:05</b><span class="cv-status__ic"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.3C13.4 1.4 10.8.4 8 .4S2.6 1.4.6 3.4l1.2 1.3C3.4 3.1 5.6 2.2 8 2.2Zm0 3.6c1.4 0 2.7.5 3.7 1.4l1.2-1.3C11.6 4.7 9.9 4 8 4S4.4 4.7 3.1 5.9l1.2 1.3c1-.9 2.3-1.4 3.7-1.4Zm0 3.5c.5 0 1 .2 1.3.5L8 11.6 6.7 9.8c.3-.3.8-.5 1.3-.5Z"/></svg><span class="cv-batt"><i></i></span></span></div>
   <div class="phone__body s09-recv">
     <img class="s09-recv__bg" src="../../apps/web/public/hoondok/cards/bg-orchard.jpg" alt="">
     <span class="s09-recv__shade"></span>
     <header class="s09-recv__top"><img src="../../apps/web/public/hoondok/icons/logo-64.png" width="28" height="28" alt=""><span>훈독</span></header>
+    <p class="s09-recv__note"><span>보낸 분의 인사</span>생각나서 보내요</p>
     <figure class="s09-recv__q"><svg class="pc__quote" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/></svg><blockquote>남을 위해 사는 삶이 하늘의 법도입니다.</blockquote><figcaption>천성경 6편</figcaption></figure>
     <section class="s09-recv__sheet">
       <p class="s09-recv__k">누군가 보낸 말씀 한 장이에요</p>
@@ -1661,8 +1680,16 @@ img { display: block; }
       <p class="s09-recv__m">가입하지 않아도 볼 수 있어요 · 독립 운영 베타</p>
     </section>
   </div>
-  <span class="cv-pin" style="left:8px;top:640px">4</span></div></figure></div>
-  <ol class="cv-notes"><li>시트 제목 "사진 카드로 보내기". 크기·바탕·출처 고르는 구조는 지금 그대로 <span class="cv-d">D14</span></li><li>미리보기는 고른 바탕 그대로. 사진 바탕 4장과 책 색 하나 <span class="cv-d">D14</span></li><li>짙은 알약 버튼 "카카오톡·다른 앱으로 보내기" <span class="cv-d">D14</span></li><li>받는 쪽은 "누군가 보낸 말씀 한 장이에요". 가입 없이 열린다 <span class="cv-d">D14</span></li><li>인사 칩 한 줄: "없음" + 준비된 인사 셋. 직접 쓰는 칸은 없다. 이 책갈피 화면에서 열면 "없음"이 기본이고, 그림은 "생각나서 보내요"를 고른 모습 <span class="cv-d">D25</span></li><li>고른 인사는 카드 이미지 아래 종이 띠에 한 줄로 새겨진다. 미리보기 = 보내는 파일 = 사진 저장 <span class="cv-d">D25</span></li><li class="cv-plain">링크만 보낼 때·받은 사람 화면에도 인사를 보일지 <span class="cv-tbd">인사 표시 범위 미정(D25 [확인 필요])</span></li><li class="cv-plain">보내기를 권하는 때는 주일 아침과 정성을 마친 날 한 줄뿐(07 화면) <span class="cv-d">D12</span></li></ol></div>
+  <span class="cv-pin" style="left:8px;top:640px">4</span><span class="cv-pin" style="left:218px;top:110px">8</span></div></figure>
+  <figure class="cv-phone-wrap"><figcaption class="cv-cap">③ 카카오톡 대화방 · 받은 말풍선(시안 그림)</figcaption><div class="phone s09-c slot-day" data-app="hoondok"><span class="cv-pin" style="left:286px;top:432px">7</span>
+  <div class="cv-status"><b>8:04</b><span class="cv-status__ic"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.3C13.4 1.4 10.8.4 8 .4S2.6 1.4.6 3.4l1.2 1.3C3.4 3.1 5.6 2.2 8 2.2Zm0 3.6c1.4 0 2.7.5 3.7 1.4l1.2-1.3C11.6 4.7 9.9 4 8 4S4.4 4.7 3.1 5.9l1.2 1.3c1-.9 2.3-1.4 3.7-1.4Zm0 3.5c.5 0 1 .2 1.3.5L8 11.6 6.7 9.8c.3-.3.8-.5 1.3-.5Z"/></svg><span class="cv-batt"><i></i></span></span></div>
+  <div class="phone__body s09-kt">
+    <header class="s09-kt__bar"><svg width="22" height="22" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"/></svg><span>○○ 님</span></header>
+    <span class="s09-kt__day">12월 20일 일요일</span>
+    <div class="s09-kt__msg"><span class="s09-kt__av"></span><div><p class="s09-kt__who">○○ 님</p><div class="s09-kt__bub"><div class="pc pc--feed s09-kt__card"><img class="pc__img" src="../../apps/web/public/hoondok/cards/bg-orchard.jpg" alt=""><span class="pc__shade"></span><div class="pc__in"><svg class="pc__quote" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/></svg><blockquote class="pc__text">남을 위해 사는 삶이 하늘의 법도입니다.</blockquote><div class="pc__foot"><span class="pc__src">천성경 6편</span><span class="pc__mark"><svg class="" width="16" height="16" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Z"/></svg>훈독</span></div></div></div><div class="s09-kt__txt"><p class="s09-kt__t">생각나서 보내요</p><p class="s09-kt__d">남을 위해 사는 삶이 하늘의 법도입니다.</p></div><div class="s09-kt__btns"><span>원문 읽기</span><span>한 장 받기</span></div></div></div></div>
+  </div>
+  </div></figure></div>
+  <ol class="cv-notes"><li>시트 제목 "사진 카드로 보내기". 크기·바탕·출처 고르는 구조는 지금 그대로 <span class="cv-d">D14</span></li><li>미리보기는 고른 바탕 그대로. 사진 바탕 4장과 책 색 하나 <span class="cv-d">D14</span></li><li>짙은 알약 버튼 "카카오톡·다른 앱으로 보내기" <span class="cv-d">D14</span></li><li>받는 쪽은 "누군가 보낸 말씀 한 장이에요". 가입 없이 열린다 <span class="cv-d">D14</span></li><li>인사 칩 한 줄: "없음" + 준비된 인사 셋. 직접 쓰는 칸은 없다. 이 책갈피 화면에서 열면 "없음"이 기본이고, 그림은 "생각나서 보내요"를 고른 모습 <span class="cv-d">D25</span></li><li>미리보기는 깨끗한 카드 위에 말풍선 제목 모양으로 인사 한 줄. 카드 이미지·사진 저장에는 인사를 새기지 않는다 <span class="cv-d">D25</span></li><li>카톡 말풍선: 제목이 인사 문장, 설명은 말씀 두 줄, 사진은 깨끗한 카드 <span class="cv-d">D25</span></li><li>받는 화면(<code>/c/{id}?g=키</code>) 카드 위 쪽지 "보낸 분의 인사 · 생각나서 보내요". 링크 미리보기 제목도 인사 문장 <span class="cv-d">D25</span></li><li class="cv-plain">사진 파일로 보낼 때는 공유 직전에 인사를 클립보드에 복사하고 "인사를 복사해 두었어요 · 카톡에 붙여 넣어 보내세요"를 짧게 알린다 <span class="cv-d">D25</span> <span class="cv-tbd">iOS 공유 직전 복사 [가정]</span></li><li class="cv-plain">③은 카카오 피드 모양을 그린 시안 그림이다 <span class="cv-tbd">채팅 목록 노출 · 운영 카카오 키 [확인 필요]</span></li><li class="cv-plain">보내기를 권하는 때는 주일 아침과 정성을 마친 날 한 줄뿐(07 화면) <span class="cv-d">D12</span></li></ol></div>
 </section>
 <section class="frame s10" id="s10">
   <header class="cv-head"><h2><span class="cv-no">10</span> · 나의 정원 · 지난 주들 · <span class="cv-dlist">D8 · D2 · D7</span></h2><p class="cv-change"><b>현재와 달라지는 점</b>지금은 "누적 N일" 숫자와 월~일 빈 칸 달력이 맨 위에 있다. 바뀐 화면은 그 자리에 주일마다 꽂아 둔 지난 주들(책갈피·별자리·엮은 줄)이 쌓인다. 숫자와 빈 칸은 없다.</p></header>
