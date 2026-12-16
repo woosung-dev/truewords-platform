@@ -160,10 +160,12 @@ export function useWeeklyCard<P extends { card: CardPublic }>({
     known && shown !== null && lock?.cardId !== shown.id && (serverCard ? true : settled && isAnswerSettled);
   const writeCardId = canWrite ? (shown?.id ?? null) : null;
   const writeReason = canWrite && state.status === "ready" ? state.reason : null;
+  // 종류도 함께 적는다 — 주일에 꽂은 뒤 늦게 넣을 때는 고른 결과(pick)가 이미 없다
+  const writeBasis = state.status === "ready" && !serverCard ? basisOf(state.pick) : undefined;
   useEffect(() => {
     if (writeCardId === null || writeReason === null) return;
-    writeWeeklyPick({ weekStart, cardId: writeCardId, reason: writeReason }, userId);
-  }, [writeCardId, writeReason, weekStart, userId]);
+    writeWeeklyPick({ weekStart, cardId: writeCardId, reason: writeReason, basis: writeBasis }, userId);
+  }, [writeCardId, writeReason, writeBasis, weekStart, userId]);
 
   // 계정에 이번 주 행이 없으면 고른 장을 한 번 넣는다. 지난주가 안 꽂혔으면(주일 아침) 꽂은 뒤에 넣는다. 실패하면 다시 보내지 않는다
   const queryClient = useQueryClient();
@@ -172,7 +174,12 @@ export function useWeeklyCard<P extends { card: CardPublic }>({
     accountId && week && week.this_week.basis === null && !lastWeekOpen && settled && isAnswerSettled && shown
       ? shown.id
       : null;
-  const putBasis = putCardId && state.status === "ready" ? basisOf(state.pick) : null;
+  const putBasis =
+    putCardId && state.status === "ready"
+      ? state.pick
+        ? basisOf(state.pick)
+        : ((lock?.cardId === putCardId ? lock.basis : undefined) ?? basisOf(null))
+      : null;
   const attempted = useRef<string | null>(null);
   useEffect(() => {
     if (!accountId || putCardId === null || putBasis === null) return;

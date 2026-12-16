@@ -469,6 +469,20 @@ describe("h) 정성 빌드에서 홈과 /bookmark 는 같은 장", () => {
     expect(await screen.findByText(`받기 화면 ${THANK.id}`)).toBeInTheDocument();
   });
 
+  it("주일에 지난주를 꽂은 뒤 늦게 넣어도 고를 때의 종류(jeongseong)로 넣는다", async () => {
+    await loginWith([]);
+    const lastWeek = { card: COMFORT, basis: "general", pinned: false };
+    weekly.get.mockResolvedValue(weekResponse(EMPTY_WEEK, lastWeek));
+    const before = renderHook(() => useThemeHomeCard(TODAY), { wrapper: wrapper() });
+    await waitFor(() => expect(localStorage.getItem(`${PICK_KEY}:u1`)).toContain(THANK.id));
+    expect(weekly.put).not.toHaveBeenCalled();
+    before.unmount();
+    // 꽂은 뒤 다시 들어오면 기기 고정에서 읽은 장이라 고른 결과(pick)는 없다
+    weekly.get.mockResolvedValue(weekResponse(EMPTY_WEEK, { ...lastWeek, pinned: true }));
+    renderHook(() => useThemeHomeCard(TODAY), { wrapper: wrapper() });
+    await waitFor(() => expect(weekly.put).toHaveBeenCalledWith({ card_id: THANK.id, basis: "jeongseong" }));
+  });
+
   it("/bookmark 를 먼저 열어도(아침 알림) 홈과 같은 장이다", async () => {
     await loginWith(["tired"]);
     renderBookmark();
