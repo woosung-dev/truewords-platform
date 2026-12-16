@@ -135,6 +135,7 @@
 
 - **진행률은 저장하지 않는다.** `end_on = started_on + (duration_days - 1)`, `done_days`·`missed_days`·`remaining_days`·`percent`·`state(upcoming·active·completed)` 는 `mission_logs` 의 `read` 완료일에서 매번 계산한다(`hoondok/jeongseong.py`). `missed_days` 는 어제까지만 센다 — 오늘은 밀린 날이 아니다.
 - 상태 전이: `active → completed` 는 `end_on < today` 인 상태로 `GET/POST/DELETE /hoondok/me/jeongseong` 이 읽는 시점에 기록한다(배치 없음). `active → abandoned` 는 DELETE. 두 전이 모두 `ended_at`·`updated_at` 을 채운다. 되돌리기는 없다. 가장 최근에 끝난 행(`ended_at` 순)이 `completed` 면 `end_on` 뒤 7일 동안 GET `last_ended`(마무리 카드)로 읽히고, `abandoned` 면 아무것도 읽히지 않는다.
+- **2026-12-17 확정 · 미구현(`DEC-PWA-037`·`038`):** 공식 정성 1개 + 개인 정성 1개를 동시에 둔다 — 부분 unique 를 종류별(공식·개인)로 바꾸고 공식 정성 연결 컬럼(ENT-HD-038 FK, 이름 `[가정]`)을 더한다. 공식 정성 참여 행의 일차는 공식 시작일 기준이다. 기간은 7·21·40 + 직접 정하기(1~365일 `[가정]`). 진행 중 정성 주제는 책갈피 고르기에만 쓴다.
 - 부분 unique 는 SQLModel `__table_args__` 의 `Index(..., unique=True, postgresql_where=..., sqlite_where=...)` 로 선언해 aiosqlite 테스트에서도 같은 제약을 재현한다. 동시 생성 경쟁은 IntegrityError → 409.
 - 계정 삭제([API-HD-011](../api/hoondok-api.md))는 본인 행을 하드 삭제한다.
 
@@ -161,6 +162,7 @@
 | 2026-12-11 | ENT-HD-010 `level` 3 추가(절·소제목·Ⅰ.). 컬럼·제약 변경 없음(int + 앱 검증). 평화경 날짜 없는 말씀("14. 천국을 여는 문 참가정") 추출 | 확정 |
 | 2026-12-12 | 공지 게시판 — `hoondok_notice_categories`(ENT-HD-023)·`hoondok_notices`(ENT-HD-024) 신설(alembic `zh8c9d0e1f2a`). 분류는 관리자가 만든다 | 확정 · API-HD-078~082 |
 | 2026-12-14 | 7일 정성 1a 테이블 `reading_paths`·`reading_path_steps`·`path_runs`·`path_step_completions`(alembic `e6f7a8b9c0d1`, ENT 번호 없음)은 기능 제거로 더 쓰지 않는다. 모델은 drop 마이그레이션까지만 남기고, 다음 배포에서 테이블을 drop 한다(컬럼·데이터 삭제 2단계 규칙) | 확정(소유자 결정) |
+| 2026-12-17 | 훈독 UX 결정(`DEC-PWA-032`~`041`) 반영. ENT-HD-038 공식 정성 신설(확정 · 미구현, 테이블·컬럼 이름 `[가정]`). 바뀔 기존 엔티티: ENT-HD-004 사람당 진행 중 1건 → 공식·개인 종류별 1건, 공식 정성 연결 컬럼, `duration_days` 7·21·40 + 직접 정하기 1~365일 `[가정]`. ENT-HD-020 `card_receipts` 하루 단위 → 주 단위(일요일 시작), 기존 기록 이관 `[확인 필요]`. ENT-HD-030 정성 맺기는 `SCR-PWA-031·032` 대체 예정과 함께 바뀐다 | 확정 · 미구현 |
 
 ---
 
@@ -264,7 +266,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 ## ENT-HD-020 `card_receipts` — 나의 책갈피 (PLAN-HD-012)
 
-`id` · `user_id` FK · `card_id` FK · `received_on`(KST) · `shared_at`(nullable, 처음 건넨 시각). unique `(user_id, card_id)` · index `user_id`·`card_id`. 열람 수·받은 사람 정보는 저장하지 않는다. 계정 삭제 시 함께 지운다. 두 테이블 모두 additive-only migration `t5e6f7a8b9c0`(down `s4d5e6f7a8b9`).
+`id` · `user_id` FK · `card_id` FK · `received_on`(KST) · `shared_at`(nullable, 처음 건넨 시각). unique `(user_id, card_id)` · index `user_id`·`card_id`. 열람 수·받은 사람 정보는 저장하지 않는다. 계정 삭제 시 함께 지운다. 두 테이블 모두 additive-only migration `t5e6f7a8b9c0`(down `s4d5e6f7a8b9`). **2026-12-17 확정 · 미구현(`DEC-PWA-035`):** 책갈피를 주 1장(일요일 시작 주)으로 바꾸며 받은 기록도 주 단위가 된다 — unique·`received_on` 의 의미와 기존 하루 단위 기록 이관 방법 `[확인 필요]`. 엮인 줄(그날 새김에서 고른 줄)의 저장 위치는 정해지지 않았다.
 
 ## ENT-HD-023 `hoondok_notice_categories` — 공지 분류 (API-HD-080)
 
@@ -323,3 +325,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-037 `hoondok_user_personal` — 맞춤 첫 말씀 답 (API-HD-126~128)
 
 `user_id`(PK, → users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `interests`(JSON 관심 주제 id 목록) · `moods`(JSON 마음 id 목록, ≤2) · `reading_time`(문자열 + check: dawn|commute|noon|night|null) · `reading_length`(문자열 + check: short|long|null) · `created_at` · `updated_at`. 사용자당 한 행이고 답이 모두 비면 행을 지운다. 신앙·마음은 민감해 화면 설정(ENT-HD-035)과 다른 표에 둔다. 본인 화면의 맞춤에만 쓰고 통계·분석·관리자 API·로그·오류 수집에 싣지 않는다. 읽을 때 다시 검증해 목록 밖 값은 버린다. additive-only migration `zt0c1d2e3f4a`(down `zs9b0c1d2e3f`).
+
+## ENT-HD-038 `official_jeongseongs` `[가정]` — 공식 정성 (API-HD-129~133) — 확정 · 미구현(계획)
+
+`DEC-PWA-038`(결정 기록 D19~D24). 테이블·컬럼 이름은 `[가정]`. `id` · `name`(1~40) · `intro`(1~80, 소개 한 줄) · `started_on`(KST) · `duration_days`(범위 `[확인 필요]`) · `notice_url`(nullable, 협회 공지 링크) · 등록·수정 관리자·시각. 상태(예정·진행·마침)는 저장하지 않고 날짜로 계산한다. 진행이 시작되면 `started_on`·`duration_days` 는 바꾸지 않는다(이름·소개만). 기간이 겹치는 행은 하나만 둔다(동시 진행 1개, 협회 정성은 보통 하나씩 `[가정]`). 참여는 ENT-HD-004 행의 공식 정성 연결로 남기고, 바깥에는 익명 숫자만 낸다(10명 미만은 숫자 없음, `DEC-PWA-040`). 교회·모임 단위 없음(`DEC-PWA-023` ⑧). 모임과 함께 지운 공식 정성 테이블을 되살리지 않는다.

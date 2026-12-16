@@ -18,7 +18,7 @@
 
 | 경로 | 화면 | 상태 | 처리 |
 |---|---|---|---|
-| `/path`, `/path/read/[day]`, `/path/done` | 7일 정성(읽기 정성 1a) | `NEXT_PUBLIC_HOONDOK_PATHS=0` + API `HOONDOK_PATHS_ENABLED`. 웹 `features/hoondok/path/`(약 1,800줄), 홈 `PathHomeSlot`, API `practice/paths_router.py` | 동결. 정성 기간(`/jeongseong`, 방향 C) 운영 확인 뒤 삭제 PR `[확인 필요]` |
+| `/path`, `/path/read/[day]`, `/path/done` | 7일 정성(읽기 정성 1a) | `NEXT_PUBLIC_HOONDOK_PATHS=0` + API `HOONDOK_PATHS_ENABLED`. 웹 `features/hoondok/path/`(약 1,800줄), 홈 `PathHomeSlot`, API `practice/paths_router.py` | 동결. 정성 기간(`/jeongseong`, 방향 C) 운영 확인 뒤 삭제 PR `[확인 필요]` 2026-12-16 확정 · 미구현: 정성 모델은 "훈독을 감싸는 기간 약속" 하나로 정리하고 방향 C 플래그도 이 방향으로 정리한다(`DEC-PWA-037`) |
 | 홈 `?sheet=jeongseong` 의 예전 `JeongseongSheet` | 테마 이전 정성 시트 | JEONGSEONG_THEME 켬이면 `theme-sheets.tsx`가 대신 그린다 | 위 7일 정성과 같이 정리 |
 
 ## 3. 화면 없이 자리만 있는 항목 (지금 사용자에게 "준비 중"으로 보임)
@@ -35,13 +35,14 @@
 
 | 앱 | 경로 | 내용 | 상태 |
 |---|---|---|---|
-| 관리자 | `/hoondok/jeongseong` `[제안]` | 정성 기간 운영: 주제·시작일·기간 열기, 주제별 책갈피 카드 수 확인, 참여 수(순위·연속 기록 없음) | 다음 개발 1순위 후보 |
+| 관리자 | `/hoondok/jeongseong` `[제안]` | 정성 기간 운영: 주제·시작일·기간 열기, 주제별 책갈피 카드 수 확인, 참여 수(순위·연속 기록 없음) | 다음 개발 1순위 후보 · **2026-12-16 확정 · 미구현:** 공식 정성 관리(`DEC-PWA-038`, `SCR-PWA-037`, API-HD-129~131) — 이름(40)·소개(80)·시작일·기간·공지 링크, `admin` 이상 수정·`viewer` 보기, 참여는 익명 숫자만. 경로 이름은 아직 `[제안]` |
 | 관리자 | `/hoondok/push` `[제안]` | 훈독 알림 발송 기록·실패 확인(대시보드에 실패 수만 있음) | 후보 |
 | 관리자 | `/hoondok/members` `[제안]` | 앱 회원 조회·비밀번호 재설정(지금은 운영자 수동) | 후보 |
 | 사용자 웹 | `/notifications` 알림 탭 | 지난 알림 목록 | API 먼저 필요 |
 | 사용자 웹 | `/family` | 가족·친구 (`SCR-PWA-016`, 공개 범위 토글 2 + 고정 1) | 미정 `[확인 필요]` |
 | 사용자 웹 | `/groups/*` | 훈독 모임 재개 | 미정. 지금은 `/groups/*`→`/` 리다이렉트 |
 | 사용자 웹 | 가정예배·5분 설교 | PRD v2의 5탭 중 하나였으나 지금 탭은 4개 | `[확인 필요]` 계속 계획에 둘지 |
+| 사용자 웹 | `/read` → `/` 합침, `/start` 없앰 | 오늘의 훈독을 홈 네 단계 훈독 하나로 합치고 `/read` 는 홈으로 보낸다. 요즘 마음 묻기 `/start` 는 없애고 설정에만 둔다(`DEC-PWA-032`·`035`) | 확정 · 미구현 |
 
 ## 5. 옛 주소 (리다이렉트만 있음, 유지)
 
