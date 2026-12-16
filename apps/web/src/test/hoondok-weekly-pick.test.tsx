@@ -166,39 +166,37 @@ describe("a) 같은 주에 마음을 바꿔도 이번 주 책갈피는 그대로
     expect(result.current.status === "ready" && result.current.reason).toBe(reason);
   });
 
-  it("홈 판 — 마음을 바꿔도 같은 장과 같은 까닭 줄을 그린다", async () => {
+  it("홈 한 줄 — 마음을 바꿔도 이번 주 같은 장을 그린다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
     storeMoods(["tired"]);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <PersonalBookmarkHome todayCard={TODAY} dateLabel="12월 17일" serverSlot="day" />
+        <PersonalBookmarkHome todayCard={TODAY} serverSlot="day" />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText("천성경 제5편에서 고른 한 장")).toBeInTheDocument();
-    expect(screen.getByText("‘지쳤어요’")).toBeInTheDocument();
+    expect(await screen.findByText(COMFORT.text)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /이번 주 책갈피/ })).toHaveAttribute("href", "/bookmark");
     act(() => writeAnswers({ moods: ["thankful"] }));
-    expect(screen.getByText("천성경 제5편에서 고른 한 장")).toBeInTheDocument();
-    expect(screen.getByText("‘지쳤어요’")).toBeInTheDocument();
-    expect(screen.queryByText("‘감사해요’")).not.toBeInTheDocument();
+    expect(screen.getByText(COMFORT.text)).toBeInTheDocument();
+    expect(screen.queryByText(THANK.text)).not.toBeInTheDocument();
     vi.unstubAllEnvs();
   });
 });
 
 describe("a') 정성 홈", () => {
-  it("고정한 뒤 마음을 모두 풀어도 같은 장과 고른 당시의 까닭을 그린다", async () => {
+  it("고정한 뒤 마음을 모두 풀어도 같은 장을 그린다", async () => {
     storeMoods(["tired"]);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <ThemeBookmarkHome todayCard={TODAY} dateLabel="12월 17일" serverSlot="day" />
+        <ThemeBookmarkHome todayCard={TODAY} serverSlot="day" />
       </QueryClientProvider>,
     );
-    expect(await screen.findByText("천성경 제5편에서 고른 한 장")).toBeInTheDocument();
+    expect(await screen.findByText(COMFORT.text)).toBeInTheDocument();
     await waitFor(() => expect(localStorage.getItem(PICK_KEY)).toContain(COMFORT.id));
     act(() => writeAnswers({ moods: [] }));
-    expect(screen.getByText("천성경 제5편에서 고른 한 장")).toBeInTheDocument();
-    expect(screen.getAllByText("‘지쳤어요’").length).toBeGreaterThan(0);
+    expect(screen.getByText(COMFORT.text)).toBeInTheDocument();
     expect(screen.queryByText("요즘 마음을 고르면 내일 책갈피부터 그 마음에 맞춘 장이 꽂혀요")).not.toBeInTheDocument();
   });
 

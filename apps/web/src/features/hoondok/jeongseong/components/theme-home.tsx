@@ -2,7 +2,7 @@
 
 // 방향 C 홈 조각 (NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 세 낱말 구도: 훈독 = 모두 함께, 책갈피 = 나에게, 정성 = 기간.
 // - 하늘 안 "요즘 마음 [바꾸기]" + 마음 칩 줄 (ThemeMoodLine)
-// - 지평선의 "나의 책갈피" 판 — 정성 중이면 "정성 · N일 중 M일째" 와 정성 주제 까닭·내가 쓴 한 줄 (ThemeBookmarkHome)
+// - "이번 주 책갈피" 한 줄 — 정성 주제로 고른 장, 정성 마지막 날이면 아래에 맺기 줄 (ThemeBookmarkHome)
 // - 땅 아래 "마음을 정하고 N일 · 정성 [시작]" 또는 "정성 살펴보기" 한 줄 (ThemeJeongseongRow)
 // 진행은 글자로만 말한다. 연속일·남은 날·퍼센트·빠진 날은 쓰지 않는다.
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
@@ -11,36 +11,17 @@ import Link from "next/link";
 import type { SkySlot } from "@/features/hoondok/sky";
 import { useIsClient } from "@/lib/use-is-client";
 import type { CardPublic } from "../../cards/api";
-import {
-  type BoardTheme,
-  HomeBoardFallback,
-  HomeBoardSkeleton,
-  HomeBookmarkBoard,
-} from "../../cards/components/home-board";
+import { HomeBoardFallback } from "../../cards/components/home-board";
 import { moodLabel, moodShortLabel } from "../../personal/options";
-import { FALLBACK_REASON } from "../../personal/pick";
-import { hasAnswers } from "../../personal/storage";
 import { usePersonalAnswers } from "../../personal/use-personal";
-import { dayOfText, formatMonthDayWeekday, themeLabels } from "../theme-state";
+import { WeekLineSkeleton, WeeklyBookmarkHome } from "../../weekly/components/week-home";
+import { formatMonthDayWeekday, themeLabels } from "../theme-state";
 import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
-import { ThemeVow } from "./theme-parts";
 
 export const MOOD_SHEET_HREF = "/?sheet=mood";
 export const START_SHEET_HREF = "/?sheet=jeongseong";
 export const OVERVIEW_HREF = "/jeongseong";
 export const CLOSE_HREF = "/jeongseong/close";
-
-/** ‘이름’ 조각만 굵게. 문장 전체는 그대로 읽힌다 */
-function ReasonText({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(‘[^’]+’)/).map((part, index) =>
-        // biome-ignore lint/suspicious/noArrayIndexKey: 문장 조각은 순서가 곧 정체다
-        part.startsWith("‘") ? <b key={index}>{part}</b> : <span key={index}>{part}</span>,
-      )}
-    </>
-  );
-}
 
 /** 하늘 안 "요즘 마음" 한 줄. 마음은 로그인이면 계정, 아니면 이 기기에 있다 */
 export function ThemeMoodLine() {
@@ -77,43 +58,20 @@ export function ThemeMoodLine() {
   );
 }
 
-const BOARD_TITLE = "나의 책갈피";
-const NO_ANSWER_REASON = "요즘 마음을 고르면 내일 책갈피부터 그 마음에 맞춘 장이 꽂혀요";
-
-export function ThemeBookmarkHome({
-  todayCard,
-  dateLabel,
-  serverSlot,
-}: {
-  todayCard: CardPublic | null;
-  dateLabel: string;
-  serverSlot: SkySlot;
-}) {
+export function ThemeBookmarkHome({ todayCard, serverSlot }: { todayCard: CardPublic | null; serverSlot: SkySlot }) {
   const isClient = useIsClient();
   const { card, active, picked } = useThemeHomeCard(todayCard);
-  const { answers } = usePersonalAnswers();
 
-  if (!isClient || card === undefined || picked.status === "loading")
-    return <HomeBoardSkeleton serverSlot={serverSlot} title={BOARD_TITLE} />;
+  if (!isClient || card === undefined || picked.status === "loading") return <WeekLineSkeleton />;
   if (!card) return <HomeBoardFallback serverSlot={serverSlot} />;
 
-  const reason =
-    picked.status === "error"
-      ? FALLBACK_REASON
-      : !active && !hasAnswers(answers) && picked.reason === FALLBACK_REASON
-        ? NO_ANSWER_REASON
-        : picked.reason;
-
-  const theme: BoardTheme = active
-    ? {
-        title: `정성 · ${dayOfText(active.period.duration_days, active.day)}`,
-        badge: "나에게",
-        why: <ReasonText text={reason} />,
-        vow: active.period.resolution ? <ThemeVow text={active.period.resolution} /> : null,
-        tone: "jeong",
-        after: active.isLastDay ? (
+  return (
+    <WeeklyBookmarkHome
+      card={card}
+      after={
+        active?.isLastDay ? (
           <div className="jt-last">
-            <p className="jt-last__t">오늘은 정성을 맺는 날이에요. 한 장을 꺼낸 뒤 맺어도, 바로 맺어도 돼요.</p>
+            <p className="jt-last__t">오늘은 정성을 맺는 날이에요. 책갈피를 본 뒤 맺어도, 바로 맺어도 돼요.</p>
             <Link className="btn btn-line jt-last__go" href={CLOSE_HREF}>
               정성 맺기
               <span className="jt-last__nub" aria-hidden="true">
@@ -121,11 +79,10 @@ export function ThemeBookmarkHome({
               </span>
             </Link>
           </div>
-        ) : null,
+        ) : null
       }
-    : { title: BOARD_TITLE, badge: "나에게", why: <ReasonText text={reason} /> };
-
-  return <HomeBookmarkBoard key={card.id} card={card} dateLabel={dateLabel} serverSlot={serverSlot} theme={theme} />;
+    />
+  );
 }
 
 function RowLink({ href, title, sub }: { href: string; title: string; sub: string }) {

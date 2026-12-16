@@ -4,7 +4,7 @@ import type { CardPublic } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// 맞춤 말씀 앱 안 화면 — 홈 책갈피 까닭 줄 · 받기 화면 카드 · 관심사와 마음 바꾸기 · 마음 한 장.
+// 맞춤 말씀 앱 안 화면 — 홈 이번 주 책갈피 한 줄 · 받기 화면 카드 · 관심사와 마음 바꾸기 · 마음 한 장.
 const cards = vi.hoisted(() => ({ list: vi.fn(), today: vi.fn(), mine: vi.fn(), receive: vi.fn(), shared: vi.fn() }));
 vi.mock("@/features/hoondok/cards/api", () => ({ cardsAPI: cards }));
 // 홈 책갈피 판의 "나의 책갈피" 줄은 로그인 사용자에게만 장 수를 보인다 — 그 묶음에서만 로그인으로 바꾼다
@@ -16,6 +16,9 @@ vi.mock("@/features/identity/use-current-user", () => ({
 // 마음 한 장 한 줄은 로그인하면 계정에 보낸다 (API-HD-115)
 const notes = vi.hoisted(() => ({ addPray: vi.fn(), saveDaily: vi.fn(), list: vi.fn(), remove: vi.fn() }));
 vi.mock("@/features/hoondok/note/notes-api", () => ({ notesAPI: notes }));
+// 이번 주 책갈피 계정 원본(API-HD-134). 조회 실패면 기기에서 고른 장으로 이어 간다
+const weekly = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() }));
+vi.mock("@/features/hoondok/weekly/api", () => ({ weeklyAPI: weekly }));
 // 받기 화면은 모션·FLIP 을 쓰므로 어떤 카드로 열렸는지만 본다
 const bookmarkScreen = vi.hoisted(() => vi.fn());
 vi.mock("@/features/hoondok/cards/components/bookmark-screen", () => ({
@@ -46,6 +49,7 @@ const FAMILY_CARD: CardPublic = {
 const COMFORT_CARD: CardPublic = {
   ...FAMILY_CARD,
   id: "00000000-0000-4000-8000-0000000c0003",
+  text: "고난을 넘는 길에 하나님이 함께하십니다.",
   volume: "천성경 제5편",
   source_label: "천성경 제5편 2장 4",
   topic: "위로, 고난·인내",
@@ -53,6 +57,7 @@ const COMFORT_CARD: CardPublic = {
 const TODAY_CARD: CardPublic = {
   ...FAMILY_CARD,
   id: "today-card",
+  text: "사랑은 주고 잊어버리는 것입니다.",
   volume: "천성경 제1편",
   topic: "사랑",
   source_label: "천성경 제1편 3장 2",
@@ -75,6 +80,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
   cards.list.mockResolvedValue({ items: [FAMILY_CARD, COMFORT_CARD, TODAY_CARD] });
   cards.today.mockResolvedValue({ date: "2026-10-23", card: TODAY_CARD });
+  weekly.get.mockRejectedValue(new Error("offline"));
   window.scrollTo = vi.fn();
 });
 
@@ -84,7 +90,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("홈 책갈피 까닭 한 줄", () => {
+describe("홈 이번 주 책갈피 한 줄", () => {
   beforeEach(() => {
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     cards.mine.mockResolvedValue({ items: [], shelves: [] });
@@ -99,31 +105,25 @@ describe("홈 책갈피 까닭 한 줄", () => {
     for (const text of [homeReason(both), homeReason(mixed)]) expect(text).not.toMatch(/[—–!]/);
   });
 
-  it("답이 없으면 오늘의 카드 그대로에 '고르기' 줄이 질문 흐름으로 이어지고, 카드 목록을 받지 않는다", async () => {
-    wrap(<PersonalBookmarkHome todayCard={TODAY_CARD} dateLabel="10월 23일" serverSlot="day" />);
-    expect(await screen.findByText("천성경 제1편에서 고른 한 장")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "오늘의 책갈피" })).toBeInTheDocument();
-    expect(screen.getByText("관심 주제를 고르면 내일 책갈피부터 맞춘 장이 꽂혀요")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "관심 주제 고르기" })).toHaveAttribute("href", "/start");
-    expect(cards.list).not.toHaveBeenCalled();
+  it("답이 없으면 오늘의 카드가 이번 주 장으로 한 줄에 놓이고 /bookmark 에 이어진다", async () => {
+    wrap(<PersonalBookmarkHome todayCard={TODAY_CARD} serverSlot="day" />);
+    expect(await screen.findByText(TODAY_CARD.text)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /이번 주 책갈피/ })).toHaveAttribute("href", "/bookmark");
   });
 
-  it("답이 있으면 맞춘 카드로 바뀌고 까닭 줄과 '바꾸기'(관심사 화면)가 붙는다", async () => {
+  it("답이 있으면 맞춘 카드가 한 줄에 놓인다", async () => {
     storeAnswers({ interests: ["family"], moods: ["tired"] });
-    wrap(<PersonalBookmarkHome todayCard={TODAY_CARD} dateLabel="10월 23일" serverSlot="day" />);
+    wrap(<PersonalBookmarkHome todayCard={TODAY_CARD} serverSlot="day" />);
     // 관심 주제가 장을 고른다 — 마음만 겹친 위로 카드보다 주제가 겹친 가정 카드가 앞선다
-    expect(await screen.findByText("천성경 제3편에서 고른 한 장")).toBeInTheDocument();
-    expect(screen.getByText("‘가정과 부부’")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "관심사와 마음 바꾸기" })).toHaveAttribute("href", "/garden/interests");
+    expect(await screen.findByText(FAMILY_CARD.text)).toBeInTheDocument();
     // 선택값은 요청에 실리지 않는다(쿼리 없는 목록 하나)
     expect(cards.list).toHaveBeenCalledWith();
   });
 
-  it("겹치는 카드가 없으면 오늘의 카드와 준비 중 문장으로 돌아간다", async () => {
+  it("겹치는 카드가 없으면 오늘의 카드로 돌아간다", async () => {
     storeAnswers({ interests: ["principle"] });
-    wrap(<PersonalBookmarkHome todayCard={TODAY_CARD} dateLabel="10월 23일" serverSlot="day" />);
-    expect(await screen.findByText(FALLBACK_REASON)).toBeInTheDocument();
-    expect(await screen.findByText("천성경 제1편에서 고른 한 장")).toBeInTheDocument();
+    wrap(<PersonalBookmarkHome todayCard={TODAY_CARD} serverSlot="day" />);
+    expect(await screen.findByText(TODAY_CARD.text)).toBeInTheDocument();
   });
 });
 

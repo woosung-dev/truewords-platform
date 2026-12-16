@@ -19,6 +19,8 @@ export function useWeeklyBookmark(userId: string | null, today: string) {
     enabled: Boolean(userId),
     // 실패하면 기다리지 않고 기기 고정으로 이어 간다(useWeeklyCard)
     retry: false,
+    // 실패한 조회를 새 구독(홈 한 줄 등)이 붙을 때마다 다시 부르면 그동안 "불러오는 중"으로 돌아가 위아래가 번갈아 마운트된다
+    retryOnMount: false,
     staleTime: 60_000,
   });
 }

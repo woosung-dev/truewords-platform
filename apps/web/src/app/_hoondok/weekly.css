@@ -1,0 +1,230 @@
+/* 이번 주 책갈피 (DEC-PWA-035). 홈 한 줄(SCR-PWA-038)·주일 접기(SCR-PWA-039)·엮인 줄(/bookmark)·정원 지난 주들(SCR-PWA-042).
+   색은 토큰(var())만 쓴다. 홈 한 줄은 64px 입구라 사진·꺼내기 모션을 두지 않는다. */
+[data-app="hoondok"] {
+  /* ---------- 홈 한 줄 ---------- */
+  .wk-home {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .wk-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 8px 12px 8px 8px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .wk-line:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
+  .wk-line__ic {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--r-sm);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .wk-line__t {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+  .wk-line__k {
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .wk-line__k em {
+    font-style: normal;
+    font-weight: 700;
+    color: var(--accent-strong);
+  }
+  .wk-line__q {
+    overflow: hidden;
+    font-family: var(--font-word);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .wk-line__caret {
+    flex: none;
+    color: var(--ink-3);
+  }
+  .wk-line--wait {
+    background: var(--surface-2);
+  }
+
+  /* ---------- 주일 접기 ---------- */
+  .wk-fold {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px 12px;
+  }
+  .wk-fold__h {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wk-fold__k {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .wk-fold__d {
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .wk-fold__q {
+    margin: 0;
+    font-family: var(--font-word);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .wk-fold__s {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .wk-fold__err {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+  }
+  .wk-fold__keep {
+    align-self: stretch;
+    min-height: 48px;
+  }
+
+  /* ---------- 엮인 줄 목록 (접기 · 정원) ---------- */
+  .wk-fold__lines,
+  .wk-past__lines {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0 0 0 10px;
+    border-left: 2px solid var(--accent-soft);
+    list-style: none;
+  }
+  .wk-fold__lines li,
+  .wk-past__lines li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .wk-fold__lines span,
+  .wk-past__lines span {
+    flex: none;
+    font-size: var(--fs-2xs);
+    color: var(--ink-3);
+  }
+  .wk-fold__lines p,
+  .wk-past__lines p {
+    overflow: hidden;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-word);
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* ---------- /bookmark 이번 주 엮인 줄 ---------- */
+  .wk-woven {
+    margin-top: 22px;
+  }
+  .wk-woven__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wk-woven__list li {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent-soft);
+    border-radius: var(--r);
+    background: var(--surface);
+  }
+  .wk-woven__d {
+    font-size: var(--fs-2xs);
+    font-weight: 700;
+    color: var(--ink-3);
+  }
+  .wk-woven__q {
+    margin: 2px 0 0;
+    font-family: var(--font-word);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .wk-woven__empty {
+    margin: 8px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-3);
+  }
+
+  /* ---------- 정원 지난 주들 ---------- */
+  .wk-past {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wk-past__item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+  }
+  .wk-past__d {
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--ink-3);
+  }
+  .wk-past__q {
+    margin: 0;
+    font-family: var(--font-word);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .wk-past__s {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .wk-past__more {
+    align-self: center;
+    min-height: 44px;
+  }
+
+  /* 넓은 화면: 홈 책갈피 자리는 예전 판 자리(오른쪽 칸)다 */
+  @media (min-width: 1024px) {
+    .home__grid > .wk-home {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .home--jt .home__grid > .wk-home {
+      grid-row: 1 / span 2;
+    }
+  }
+}

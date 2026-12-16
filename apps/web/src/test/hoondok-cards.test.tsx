@@ -513,10 +513,11 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it("홈 오늘의 책갈피: 오늘 카드가 없으면 서고·검색으로 안내한다", async () => {
+  it("홈 이번 주 책갈피: 고를 장도 오늘 카드도 없으면 서고·검색으로 안내한다", async () => {
     const { PersonalBookmarkHome } = await import("@/features/hoondok/personal/components/home-bookmark");
-    render(wrap(<PersonalBookmarkHome todayCard={null} dateLabel="9월 28일 월요일" serverSlot="day" />));
-    expect(await screen.findByRole("heading", { name: "말씀 서고" })).toBeInTheDocument();
+    render(wrap(<PersonalBookmarkHome todayCard={null} serverSlot="day" />));
+    // 카드 목록은 한 번 다시 받아 본 뒤에 안내로 넘어간다(useCardList retry 1)
+    expect(await screen.findByRole("heading", { name: "말씀 서고" }, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "서고에서 고르기" })).toHaveAttribute("href", "/library");
     expect(screen.getByRole("link", { name: "말씀 검색" })).toHaveAttribute("href", "/search");
     expect(screen.queryByRole("button", { name: "오늘의 책갈피 꺼내기" })).toBeNull();

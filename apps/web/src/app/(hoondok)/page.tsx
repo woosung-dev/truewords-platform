@@ -1,12 +1,11 @@
 // SCR-PWA-002 오늘 훈독 (홈) "오늘의 하늘". 비로그인 읽기 + 로그인 시 완료·연속일(Phase 2).
-// 위는 KST 시간대 하늘(인사 · 이번 주 별자리), 지평선에 "오늘의 책갈피" 판(홈의 주인공), 아래 땅에 실천 · 정성 · 함께 읽기, 맨 끝에 눈 풍경.
-// 판은 오늘 꽂힌 책갈피를 그 자리에서 꺼내 원문으로 잇고, 맨 아래 줄이 "나의 책갈피" 책장 입구다. 카드가 없으면 서고·검색 안내다.
+// 위는 KST 시간대 하늘(인사 · 이번 주 별자리), "이번 주 책갈피" 한 줄(/bookmark 입구), 아래 땅에 실천 · 정성, 맨 끝에 눈 풍경.
+// 책갈피는 한 주(일요일 시작) 한 장이다. 주일에 지난주가 아직 안 꽂혔으면 한 줄 대신 "정원에 꽂아 두기" 접기 카드가 먼저다. 카드가 없으면 서고·검색 안내다.
 // 설치 권유·알림 제안은 layout 의 하단 안내 자리가 그린다 — 홈은 HomeMissions 가 신호만 보낸다.
 import { SceneEnd } from "@/components/hoondok";
 import { loadToday } from "@/features/hoondok/api";
 import { loadTodayCard } from "@/features/hoondok/cards/api";
-import { HomeBoardFallback, HomePhotoPreload } from "@/features/hoondok/cards/components/home-board";
-import { cardDayLabel } from "@/features/hoondok/cards/format";
+import { HomeBoardFallback } from "@/features/hoondok/cards/components/home-board";
 import { HomeMissions } from "@/features/hoondok/components/home-missions";
 import { HomeGreeting, HomeWeek } from "@/features/hoondok/components/home-sky";
 import { isHoondokCardsEnabled, isHoondokJeongseongThemeEnabled } from "@/features/hoondok/flag";
@@ -24,19 +23,18 @@ import { formatKstDate } from "@/features/hoondok/today";
 
 export default async function HoondokHomePage() {
   // 나의 책갈피(PLAN-HD-012)는 플래그 ON 일 때만 부른다. 풀이 비었거나 못 읽으면 오늘의 카드는 없다.
-  // 고른 답이 있으면 맞춘 카드로 바뀐다(PersonalBookmarkHome — 답은 브라우저 저장소에서 읽어 클라이언트가 고른다).
+  // 이번 주 장은 클라이언트가 고르고 계정에 고정한다(PersonalBookmarkHome — 답은 브라우저 저장소에서 읽는다). 오늘의 카드는 고를 장이 없을 때의 폴백이다.
   const isCardsEnabled = isHoondokCardsEnabled();
   const [today, card] = await Promise.all([loadToday(), isCardsEnabled ? loadTodayCard() : null]);
-  const { weekday, iso } = formatKstDate();
+  const { weekday } = formatKstDate();
   // 요청 시각(KST)의 하늘. 클라이언트는 hydration 뒤 기기 시각으로 다시 고른다(home-sky.tsx useSkySlot)
   const skySlot = skySlotAt();
 
-  // 방향 C(정성 = 책갈피의 기간). 책갈피 플래그와 함께 켜졌을 때만 — 요즘 마음 → 나의 책갈피 → 오늘의 훈독 → 정성 한 줄.
+  // 방향 C(정성 = 책갈피의 기간). 책갈피 플래그와 함께 켜졌을 때만 — 요즘 마음 → 이번 주 책갈피 → 오늘의 훈독 → 정성 한 줄.
   // 하늘 장면·별·부엉이는 그대로이고, 기도하기(준비 중)·예전 정성 기간 카드는 이 구도에 두지 않는다.
   if (isCardsEnabled && isHoondokJeongseongThemeEnabled())
     return (
       <section className="home home--jt">
-        {card ? <HomePhotoPreload /> : null}
         <HomeGreeting serverSlot={skySlot}>
           <HomeWeek today={today} todayWeekday={weekday} />
           <ThemeMoodLine />
@@ -45,7 +43,7 @@ export default async function HoondokHomePage() {
         <div className="land-wrap">
           <div className="home__wrap home__ground">
             <div className="home__grid">
-              <ThemeBookmarkHome todayCard={card} dateLabel={cardDayLabel(iso)} serverSlot={skySlot} />
+              <ThemeBookmarkHome todayCard={card} serverSlot={skySlot} />
               <div className="home__practice">
                 <HomeMissions today={today} />
               </div>
@@ -65,8 +63,6 @@ export default async function HoondokHomePage() {
 
   return (
     <section className="home">
-      {/* 책갈피 사진을 HTML 단계에서 먼저 받는다 — 카드가 없으면 판에 사진도 없다 */}
-      {card ? <HomePhotoPreload /> : null}
       <HomeGreeting serverSlot={skySlot}>
         <HomeWeek today={today} todayWeekday={weekday} />
       </HomeGreeting>
@@ -75,7 +71,7 @@ export default async function HoondokHomePage() {
         <div className="home__wrap home__ground">
           <div className="home__grid">
             {isCardsEnabled ? (
-              <PersonalBookmarkHome todayCard={card} dateLabel={cardDayLabel(iso)} serverSlot={skySlot} />
+              <PersonalBookmarkHome todayCard={card} serverSlot={skySlot} />
             ) : (
               <HomeBoardFallback serverSlot={skySlot} />
             )}

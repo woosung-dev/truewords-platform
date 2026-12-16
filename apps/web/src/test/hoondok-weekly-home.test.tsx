@@ -1,0 +1,148 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen } from "@testing-library/react";
+import type { CardPublic } from "@truewords/api-client-ts/types";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// 이번 주 책갈피 홈 한 줄 덧말 · 주일 아침 지난주 접기 카드 꽂기 (SCR-PWA-038·039, A.7·A.10)
+const session = vi.hoisted(() => ({ user: null as { id: string; email: string; display_name: string } | null }));
+vi.mock("@/features/identity/use-current-user", () => ({
+  CURRENT_USER_KEY: ["hoondok", "me"],
+  useCurrentUser: () => ({ user: session.user, isLoading: false, isError: false, refetch: vi.fn() }),
+}));
+const weekly = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() }));
+vi.mock("@/features/hoondok/weekly/api", () => ({ weeklyAPI: weekly }));
+vi.mock("@/features/hoondok/meditate/use-ai-daily", () => ({ useAiDailyToday: () => ({ data: undefined }) }));
+
+import type { WeeklyBookmarkResponse, WeeklyBookmarkWeek } from "@/features/hoondok/weekly/api";
+import { PINNED_TOAST, WeeklyBookmarkHome } from "@/features/hoondok/weekly/components/week-home";
+import { lineDateLabel, weekLineNote, weekRangeLabel } from "@/features/hoondok/weekly/format";
+
+const CARD: CardPublic = {
+  id: "c-week",
+  text: "사랑은 주고 잊어버리는 것입니다.",
+  volume: "천성경 제1편",
+  chunk_id: "chunk-1",
+  chunk_index: 1,
+  work_title: "천성경",
+  source_label: "천성경 제1편 1장 1",
+  topic: "사랑",
+  can_read_full_text: true,
+};
+const LAST_CARD: CardPublic = { ...CARD, id: "c-last", text: "참된 사랑은 위하여 사는 것입니다." };
+
+function week(start: string, patch: Partial<WeeklyBookmarkWeek> = {}): WeeklyBookmarkWeek {
+  return { week_start: start, card: CARD, basis: "general", pinned: false, lines: [], star_dates: [], ...patch };
+}
+
+function response(thisWeek: WeeklyBookmarkWeek, lastWeek: WeeklyBookmarkWeek, today: string): WeeklyBookmarkResponse {
+  return { today, this_week: thisWeek, last_week: lastWeek, last_week_topics: [], has_pinned_week: true };
+}
+
+function renderHome() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <WeeklyBookmarkHome card={CARD} />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+});
+
+afterEach(() => {
+  session.user = null;
+  vi.clearAllMocks();
+  vi.useRealTimers();
+});
+
+describe("표기", () => {
+  it("주 범위와 엮인 줄 날짜", () => {
+    expect(weekRangeLabel("2026-12-13")).toBe("12월 13일 – 19일");
+    expect(weekRangeLabel("2026-12-27")).toBe("12월 27일 – 1월 2일");
+    expect(lineDateLabel("2026-12-17")).toBe("12월 17일 목요일");
+  });
+
+  it("홈 덧말은 오늘 줄이 있을 때만, 토요일은 '다 엮였어요'", () => {
+    expect(weekLineNote(false, "2026-12-17")).toBeNull();
+    expect(weekLineNote(true, "2026-12-17")).toBe("· 오늘 줄이 엮였어요");
+    expect(weekLineNote(true, "2026-12-19")).toBe("· 다 엮였어요");
+    expect(weekLineNote(true, "2026-12-20")).toBe("· 오늘 줄이 엮였어요");
+  });
+});
+
+describe("홈 한 줄", () => {
+  it("오늘 줄이 엮였으면 덧말을 붙이고 /bookmark 로 잇는다", async () => {
+    vi.setSystemTime(new Date("2026-12-17T03:00:00Z")); // KST 목 12:00
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    weekly.get.mockResolvedValue(
+      response(
+        week("2026-12-13", { lines: [{ open_date: "2026-12-17", text: "위하여 사는 삶" }] }),
+        week("2026-12-06", { pinned: true }),
+        "2026-12-17",
+      ),
+    );
+    renderHome();
+    expect(await screen.findByText("· 오늘 줄이 엮였어요")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /이번 주 책갈피/ })).toHaveAttribute("href", "/bookmark");
+  });
+
+  it("오늘 줄이 없으면 덧말 없이 문장만 둔다", async () => {
+    vi.setSystemTime(new Date("2026-12-17T03:00:00Z"));
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    weekly.get.mockResolvedValue(
+      response(
+        week("2026-12-13", { lines: [{ open_date: "2026-12-15", text: "어제 줄" }] }),
+        week("2026-12-06", { pinned: true }),
+        "2026-12-17",
+      ),
+    );
+    renderHome();
+    expect(await screen.findByText(CARD.text)).toBeInTheDocument();
+    expect(screen.queryByText(/엮였어요/)).not.toBeInTheDocument();
+  });
+});
+
+describe("주일 아침 지난주 접기 카드", () => {
+  it("지난주가 안 꽂혔으면 접기 카드를 먼저 보이고, 꽂으면 토스트 뒤 새 책갈피 한 줄로 바뀐다", async () => {
+    vi.setSystemTime(new Date("2026-12-20T01:00:00Z")); // KST 주일 10:00
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    const before = response(
+      week("2026-12-20", { card: null, basis: null }),
+      week("2026-12-13", { card: LAST_CARD, lines: [{ open_date: "2026-12-17", text: "위하여 사는 삶" }] }),
+      "2026-12-20",
+    );
+    weekly.get.mockResolvedValue(before);
+    weekly.pin.mockResolvedValue({ ...before, last_week: { ...before.last_week, pinned: true } });
+    renderHome();
+    expect(await screen.findByRole("heading", { name: "지난주 책갈피" })).toBeInTheDocument();
+    expect(screen.getByText(LAST_CARD.text)).toBeInTheDocument();
+    expect(screen.getByText("12월 13일 – 19일")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "지난주 엮인 줄" })).toHaveTextContent("위하여 사는 삶");
+    fireEvent.click(screen.getByRole("button", { name: "정원에 꽂아 두기" }));
+    expect(await screen.findByText(PINNED_TOAST)).toBeInTheDocument();
+    expect(weekly.pin).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("heading", { name: "지난주 책갈피" })).not.toBeInTheDocument();
+    expect(screen.getByText(CARD.text)).toBeInTheDocument();
+  });
+
+  it("꽂기에 실패하면 다시 누르라고 알린다", async () => {
+    vi.setSystemTime(new Date("2026-12-20T01:00:00Z"));
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    weekly.get.mockResolvedValue(
+      response(week("2026-12-20", { card: null, basis: null }), week("2026-12-13", { card: LAST_CARD }), "2026-12-20"),
+    );
+    weekly.pin.mockRejectedValue(new Error("offline"));
+    renderHome();
+    fireEvent.click(await screen.findByRole("button", { name: "정원에 꽂아 두기" }));
+    expect(await screen.findByText("꽂아 두지 못했어요. 잠시 뒤 다시 눌러 주세요.")).toBeInTheDocument();
+  });
+
+  it("비로그인은 접기 카드 없이 한 줄이다", () => {
+    vi.setSystemTime(new Date("2026-12-20T01:00:00Z"));
+    renderHome();
+    expect(screen.getByText(CARD.text)).toBeInTheDocument();
+    expect(weekly.get).not.toHaveBeenCalled();
+  });
+});
