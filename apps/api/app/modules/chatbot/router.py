@@ -11,6 +11,7 @@ from app.modules.chatbot.schemas import (
     ChatbotConfigCreate,
     ChatbotConfigResponse,
     ChatbotConfigUpdate,
+    ChatbotPublicResponse,
     PaginatedResponse,
 )
 from app.modules.chatbot.service import ChatbotService
@@ -18,13 +19,13 @@ from app.modules.chatbot.service import ChatbotService
 router = APIRouter(tags=["chatbot"])
 
 
-@router.get("/chatbots", response_model=list[ChatbotConfigResponse])
+@router.get("/chatbots", response_model=list[ChatbotPublicResponse])
 async def list_chatbots(
     service: ChatbotService = Depends(get_chatbot_service),
-) -> list[ChatbotConfigResponse]:
+) -> list[ChatbotPublicResponse]:
     """활성화된 챗봇 목록 조회 (공개)."""
     configs = await service.list_active()
-    return [ChatbotConfigResponse.model_validate(c, from_attributes=True) for c in configs]
+    return [ChatbotPublicResponse.model_validate(c, from_attributes=True) for c in configs]
 
 
 # --- 관리자 전용 ---

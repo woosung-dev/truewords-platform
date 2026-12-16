@@ -62,6 +62,17 @@ class PaginatedResponse(BaseModel, Generic[T]):
     offset: int
 
 
+# --- 공개 챗봇 목록 ---
+
+
+class ChatbotPublicResponse(BaseModel):
+    """로그인 없이 부르는 GET /chatbots 응답. 프롬프트·검색 설정 등 운영 값은 넣지 않는다."""
+
+    chatbot_id: str
+    display_name: str
+    description: str
+
+
 # --- 챗봇 설정 CRUD 스키마 ---
 
 
