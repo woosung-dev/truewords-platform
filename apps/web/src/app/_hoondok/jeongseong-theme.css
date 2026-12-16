@@ -5,37 +5,29 @@
    요즘 마음 줄만 판 바로 위 하늘에 붙인다. 정성 화면은 앱 폭(720px) 한 기둥 그대로다. */
 
 [data-app="hoondok"] {
-  /* ---------- 하늘 안 "요즘 마음" 한 줄 ---------- */
+  /* ---------- 하늘 안 "요즘 마음" (이번 주 별자리 아래, 지평선 부엉이 왼쪽) ----------
+     윗줄 "요즘 마음 ··· 바꾸기", 아랫줄 마음 칩. 칩이 넘치면 아랫줄 안에서만 줄을 바꾸고 라벨은 숨기지 않는다. */
   .jt-mood {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0 8px;
-    min-height: 44px;
-    max-width: calc(100% - 96px);
+    gap: 2px 12px;
+    width: fit-content;
+    max-width: 100%;
     margin: 6px 0 0;
-    font-size: var(--fs-md);
     color: var(--on-sky-2);
   }
-  .jt-mood b {
-    font-weight: 700;
-    color: var(--on-sky);
-  }
-  /* 마음 이름은 짧은 칩 — 두 개를 골라도 한 줄에 든다 */
-  .jt-mood__chip {
-    display: inline-flex;
-    align-items: center;
-    min-height: 26px;
-    padding: 0 10px;
-    border-radius: var(--r-full);
+  .jt-mood__label {
+    font-size: var(--fs-sm);
     white-space: nowrap;
-    background: color-mix(in srgb, var(--surface) 22%, transparent);
   }
   .jt-mood__btn {
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: 32px;
+    font-size: var(--fs-sm);
     font-weight: 600;
+    white-space: nowrap;
     color: var(--on-sky);
     text-decoration: underline;
     text-underline-offset: 4px;
@@ -43,38 +35,38 @@
   .jt-mood__btn:focus-visible {
     outline-color: var(--on-sky);
   }
-  /* 좁은 화면: 이 줄이 하늘 아래쪽 산 능선 위에 놓여 글자가 그림에 묻힌다 — 옅은 바탕 알약을 깔아 어느 하늘 시간대에도 읽히게 한다 */
+  .jt-mood__chips {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  /* 마음 칩 = 용어 칩 규격(반지름 --r-xs, 600, 연한 강조 바탕 + 진한 강조 글자, 최소 높이 24px) */
+  .jt-mood__chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 2px 8px;
+    border-radius: var(--r-xs);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  /* 좁은 화면: 하늘 그림 위에서도 읽히게 옅은 바탕 카드를 깔고, 오른쪽 부엉이(지평선 판 모서리) 몫은 비운다 */
   @media (max-width: 1023.98px) {
     .jt-mood {
-      width: fit-content;
-      gap: 0 6px;
-      padding: 0 12px;
-      font-size: var(--fs-sm);
-      border-radius: var(--r-full);
+      max-width: calc(100% - 96px);
+      padding: 8px 14px 12px;
+      border-radius: var(--r-sm);
       background: color-mix(in srgb, var(--surface) 82%, transparent);
       color: var(--ink-2);
     }
-    .jt-mood b,
     .jt-mood__btn {
       color: var(--ink);
     }
-    .jt-mood__chip {
-      background: var(--accent-soft);
-    }
     .jt-mood__btn:focus-visible {
       outline-color: var(--ink);
-    }
-  }
-  /* 아주 좁은 화면(360 등)에서는 한 줄에 들어가게 앞 낱말을 접는다 — 이름은 단추의 aria-label(요즘 마음 바꾸기)에 남는다 */
-  @media (max-width: 379.98px) {
-    .jt-mood:has(b) > span:first-child {
-      display: none;
-    }
-  }
-  /* 보통 폰(430 미만)에서 마음 칩이 둘이면 같은 이유로 앞 낱말을 접는다 — 칩 색과 "바꾸기"가 무엇인지 말해 준다 */
-  @media (max-width: 429.98px) {
-    .jt-mood:has(b + b) > span:first-child {
-      display: none;
     }
   }
 
@@ -565,7 +557,10 @@
       bottom: 300px;
       max-width: 340px;
       margin: 0;
-      font-size: var(--fs-lg);
+    }
+    .home--jt .jt-mood__label,
+    .home--jt .jt-mood__btn {
+      font-size: var(--fs-md);
     }
     .home--jt .jt-head__why {
       font-size: var(--fs-md);
