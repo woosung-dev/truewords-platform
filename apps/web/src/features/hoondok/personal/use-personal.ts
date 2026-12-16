@@ -151,8 +151,8 @@ export function usePersonalCard(input?: Pick<PersonalAnswers, "interests" | "moo
   );
   return useDailyCard({
     lockable: !input,
-    // 정성 홈(방향 C)은 정성 주제로 고른 장을 같은 키에 적는다. 그 빌드에서 /bookmark 는 고정을 읽기만 해서
-    // 정성 주제 없이 고른 장이 하루 고정으로 먼저 적히지 않게 한다
+    // 정성 홈(방향 C)은 정성 주제로 고른 장을 같은 키에 적는다(/bookmark 도 그 빌드에선 useThemeHomeCard 를 쓴다).
+    // 그 빌드에서 이 훅은 고정을 읽기만 해서 정성 주제 없이 고른 장이 하루 고정으로 먼저 적히지 않게 한다
     settled: !isHoondokJeongseongThemeEnabled(),
     choose,
     reasonOf: input ? buildReason : homeReason,

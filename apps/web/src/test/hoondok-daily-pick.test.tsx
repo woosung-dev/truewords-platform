@@ -36,11 +36,16 @@ vi.mock("@/features/hoondok/jeongseong/use-closings", async (importOriginal) => 
 vi.mock("@/features/hoondok/personal/personal-api", () => ({
   personalAPI: { get: vi.fn(), put: vi.fn(), clear: vi.fn() },
 }));
+// 받기 화면(/bookmark)은 모션을 쓰므로 어떤 카드로 열렸는지만 본다
+vi.mock("@/features/hoondok/cards/components/bookmark-screen", () => ({
+  BookmarkScreen: (props: { card: CardPublic }) => <p>받기 화면 {props.card.id}</p>,
+}));
 
 import { ThemeBookmarkHome } from "@/features/hoondok/jeongseong/components/theme-home";
 import { useThemedCard, useThemeHomeCard } from "@/features/hoondok/jeongseong/use-theme";
 import { clearPersonalCache, flushPersonal, setPersonalUser } from "@/features/hoondok/personal/account-personal";
 import { PersonalBookmarkHome } from "@/features/hoondok/personal/components/home-bookmark";
+import { PersonalBookmarkScreen } from "@/features/hoondok/personal/components/personal-bookmark-screen";
 import { personalAPI } from "@/features/hoondok/personal/personal-api";
 import { ANSWERS_KEY, writeAnswers } from "@/features/hoondok/personal/storage";
 import { usePersonalCard } from "@/features/hoondok/personal/use-personal";
@@ -365,5 +370,62 @@ describe("g) 계정마다 따로", () => {
     localStorage.setItem(`${PICK_KEY}:uA`, JSON.stringify({ date: "2026-12-17", cardId: COMFORT.id, reason: "r" }));
     clearHoondokStorage();
     expect(Object.keys(localStorage).filter((k) => k.startsWith(PICK_KEY))).toEqual([]);
+  });
+});
+
+describe("h) 정성 빌드에서 홈과 /bookmark 는 같은 장", () => {
+  // 감사(정성 전용 주제) → THANK. 21일 중 7일째 진행 중
+  const PERIOD = {
+    id: "p1",
+    topic: "감사",
+    resolution: null,
+    duration_days: 21,
+    started_on: "2026-12-11",
+    reminder_time: "05:30:00",
+    status: "active",
+    progress: { end_on: "2026-12-31", done_days: 5, missed_days: 1, remaining_days: 14, percent: 24, state: "active" },
+  };
+
+  async function loginWith(moods: string[]) {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME", "1");
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    jeong.current = { data: { period: PERIOD, last_ended: null }, isError: false, isPending: false };
+    vi.mocked(personalAPI.get).mockResolvedValue({ ...EMPTY_ACCOUNT, moods } as AccountAnswers);
+    setPersonalUser("u1");
+    await act(async () => {
+      await flushPersonal("u1");
+    });
+  }
+
+  function renderBookmark() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={client}>
+        <PersonalBookmarkScreen todayCard={TODAY} today="2026-12-17" empty={<p>빈 상태</p>} />
+      </QueryClientProvider>,
+    );
+  }
+
+  afterEach(() => {
+    jeong.current = { data: undefined, isError: false, isPending: false };
+    vi.unstubAllEnvs();
+  });
+
+  it("답 없이 정성 주제만 있으면 /bookmark 도 홈처럼 주제로 고른 장을 받는다", async () => {
+    await loginWith([]);
+    const home = renderHook(() => useThemeHomeCard(TODAY), { wrapper: wrapper() });
+    await waitFor(() => expect(home.result.current.card?.id).toBe(THANK.id));
+    home.unmount();
+    renderBookmark();
+    expect(await screen.findByText(`받기 화면 ${THANK.id}`)).toBeInTheDocument();
+  });
+
+  it("/bookmark 를 먼저 열어도(아침 알림) 홈과 같은 장이다", async () => {
+    await loginWith(["tired"]);
+    renderBookmark();
+    expect(await screen.findByText(`받기 화면 ${THANK.id}`)).toBeInTheDocument();
+    const home = renderHook(() => useThemeHomeCard(TODAY), { wrapper: wrapper() });
+    await waitFor(() => expect(home.result.current.card?.id).toBe(THANK.id));
   });
 });
