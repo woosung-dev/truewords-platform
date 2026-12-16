@@ -117,32 +117,22 @@ test("정성 시트에서 21일 정성을 만들면 홈 카드가 1일차로 바
   expect(errors).toEqual([]);
 });
 
-test("정원 달력은 완료한 칸에만 원을 그리고, 정성 카드는 날짜 기준 · 시작 전은 막대 없이 보인다", async ({ page }) => {
+test("정원은 지난 주들과 정성 카드를 날짜 기준으로 보이고, 시작 전은 막대 없이 보인다", async ({ page }) => {
   const errors = await collectConsoleErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await signUp(page, "정원");
   const headers = { "X-Requested-With": "XMLHttpRequest" };
 
-  // 새 계정은 이번 달에 완료한 날이 없다 — 지난날·오늘 모두 날짜만 보인다
   const created = await page.request.post("/api/backend/hoondok/me/jeongseong", {
     headers,
     data: { topic: "감사", duration_days: 21, started_on: kstIso() },
   });
   expect(created.status()).toBe(201);
   await page.goto("/garden");
-  await expect(page.getByRole("heading", { name: "말씀과 함께한 시간" })).toBeVisible();
-
-  const todayCell = page.locator(".gd-cal__day[data-today]");
-  await expect(todayCell).toHaveAttribute("aria-label", `${monthDay(kstIso())} 오늘`);
-  await expect(page.locator(".gd-cal__day:not([data-done]) .gd-cal__dot")).toHaveCount(0);
-  await expect(page.locator('.gd-cal__day[aria-label*="아직"]')).toHaveCount(0);
-  // 완료하지 않은 지난날(어제)은 "9월 N일" 만 읽는다. 오늘이 1일이면 어제는 지난달이라 건너뛴다
-  if (Number(kstIso().slice(8, 10)) > 1) {
-    await expect(page.locator(`.gd-cal__day[aria-label="${monthDay(kstIso(-1))}"]`)).toHaveCount(1);
-  }
-  const legend = page.locator(".gd-cal__legend > span");
-  await expect(legend).toHaveCount(1);
-  await expect(legend).toHaveText("완료");
+  // 새 계정은 꽂힌 주가 없다 — 빈 안내 한 줄만 두고 누적일·빈 칸 달력은 그리지 않는다
+  await expect(page.getByRole("heading", { name: "지난 주들" })).toBeVisible();
+  await expect(page.getByText("한 주를 마치면 그 주의 책갈피와 엮인 줄이 여기에 꽂혀요.")).toBeVisible();
+  await expect(page.locator(".gd-cal__grid")).toHaveCount(0);
 
   // 정원 정성 카드 = 홈과 같은 날짜 기준 표시
   const gardenCard = page

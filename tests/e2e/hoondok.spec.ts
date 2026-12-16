@@ -71,7 +71,7 @@ test("비로그인 완료 → 온보딩 가입 → 당일 소급 → 홈 오늘 
   // 데스크톱 홈은 앱바 h1 을 sr-only 로 접으므로 존재만 확인하고, 보이는 제목은 섹션 h2 로 본다.
   await expect(page.getByRole("heading", { name: "오늘 훈독" })).toBeAttached();
   // 홈에는 오늘 편성 본문이 없다 — 정본이 today 에서 `.lede` 를 숨기고 PRD SCR-PWA-002 도 미션 3종만 둔다.
-  // 홈 맨 위 판은 오늘의 책갈피이고 오늘 말씀 전문은 /read 가 갖는다.
+  // 홈 맨 위 줄은 이번 주 책갈피이고 오늘 말씀 전문은 /read 가 갖는다.
   await expect(page.getByRole("heading", { name: "오늘의 실천" })).toBeVisible();
   await expect(page.locator(".scripture")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /로그인 후 기록돼요/ })).toBeVisible();

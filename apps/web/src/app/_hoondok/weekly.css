@@ -147,6 +147,12 @@
   .wk-woven {
     margin-top: 22px;
   }
+  .wk-woven__h {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--ink-2);
+  }
   .wk-woven__list {
     display: flex;
     flex-direction: column;
@@ -212,11 +218,6 @@
     font-size: var(--fs-xs);
     color: var(--ink-3);
   }
-  .wk-past__more {
-    align-self: center;
-    min-height: 44px;
-  }
-
   /* 넓은 화면: 홈 책갈피 자리는 예전 판 자리(오른쪽 칸)다 */
   @media (min-width: 1024px) {
     .home__grid > .wk-home {

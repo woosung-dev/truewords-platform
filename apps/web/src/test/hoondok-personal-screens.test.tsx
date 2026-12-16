@@ -135,9 +135,12 @@ describe("받기 화면은 홈과 같은 카드를 받는다", () => {
     expect(bookmarkScreen).not.toHaveBeenCalledWith(TODAY_CARD.id);
   });
 
-  it("답이 없고 오늘 카드도 없으면 빈 상태다", () => {
+  it("고를 카드도 오늘 카드도 없으면 빈 상태다", async () => {
+    cards.list.mockResolvedValue({ items: [] });
+    cards.today.mockResolvedValue({ date: "2026-10-23", card: null });
     wrap(<PersonalBookmarkScreen todayCard={null} today="2026-10-23" empty={<p>빈 상태</p>} />);
-    expect(screen.getByText("빈 상태")).toBeInTheDocument();
+    // 답이 없어도 이번 주 장을 고르느라 목록을 받은 뒤에 정한다
+    expect(await screen.findByText("빈 상태")).toBeInTheDocument();
   });
 });
 

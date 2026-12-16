@@ -463,7 +463,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     const { container } = render(wrap(<BookmarkScreen card={locked} today={TODAY} />));
     await waitFor(() => expect(container.querySelector(".bmk--read")).not.toBeNull());
     expect(screen.queryByRole("button", { name: /책에 다시 꽂기/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "건네기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "보내기" })).toBeInTheDocument();
   });
 
   it("홈 오늘의 책갈피(로그인): 받은 장수는 서버 값이고, 꺼내면 서버에 받은 기록을 남긴다", async () => {
@@ -933,7 +933,7 @@ describe("받은 사람 화면 (SCR-PWA-025)", () => {
     expect(screen.getByRole("link", { name: "훈독" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("heading", { name: "건네받은 오늘의 한 장" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "원문에서 앞뒤 읽기" })).toHaveAttribute("href", cardWordsHref(CARD));
-    expect(screen.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" })).toHaveAttribute("href", "/?pull=1");
+    expect(screen.getByRole("link", { name: "나도 이번 주 한 장 꺼내기" })).toHaveAttribute("href", "/bookmark");
     expect(screen.getByText("가입하지 않아도 볼 수 있어요")).toBeInTheDocument();
     expect(screen.queryByText("훈독에서 매일 한 장 받기")).toBeNull();
   });
@@ -943,8 +943,9 @@ describe("받은 사람 화면 (SCR-PWA-025)", () => {
     const { ReceivePrimary } = await import("@/features/hoondok/cards/components/receive-primary");
     render(wrap(<ReceivePrimary cardId={CARD.id} isThemeHome={false} />));
     // 판정 전에는 기본 버튼
-    expect(screen.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" })).toHaveAttribute("href", "/?pull=1");
-    expect(await screen.findByRole("link", { name: "훈독 열어 보기" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "나도 이번 주 한 장 꺼내기" })).toHaveAttribute("href", "/bookmark");
+    // 카드 목록 조회(retry 1)가 실패로 끝나야 오늘 카드로 판정한다 — 기본 1s 대기로는 짧다
+    expect(await screen.findByRole("link", { name: "훈독 열어 보기" }, { timeout: 4000 })).toHaveAttribute("href", "/");
   });
 
   it("오늘 카드를 못 받으면 기본 버튼 그대로", async () => {
@@ -952,7 +953,7 @@ describe("받은 사람 화면 (SCR-PWA-025)", () => {
     const { ReceivePrimary } = await import("@/features/hoondok/cards/components/receive-primary");
     render(wrap(<ReceivePrimary cardId={CARD.id} isThemeHome={false} />));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(screen.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" })).toHaveAttribute("href", "/?pull=1");
+    expect(screen.getByRole("link", { name: "나도 이번 주 한 장 꺼내기" })).toHaveAttribute("href", "/bookmark");
     expect(screen.queryByRole("link", { name: "훈독 열어 보기" })).toBeNull();
   });
 });
@@ -994,7 +995,7 @@ describe("플래그 · 화면 레지스트리", () => {
       backHref: "/garden",
     });
     expect(screenFor("/bookmark")).toMatchObject({
-      title: "오늘의 책갈피",
+      title: "이번 주 책갈피",
       tabId: "today",
       backHref: "/",
     });

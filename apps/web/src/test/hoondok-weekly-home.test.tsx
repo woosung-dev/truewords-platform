@@ -15,6 +15,7 @@ vi.mock("@/features/hoondok/meditate/use-ai-daily", () => ({ useAiDailyToday: ()
 
 import type { WeeklyBookmarkResponse, WeeklyBookmarkWeek } from "@/features/hoondok/weekly/api";
 import { PINNED_TOAST, WeeklyBookmarkHome } from "@/features/hoondok/weekly/components/week-home";
+import { WeekWovenLines } from "@/features/hoondok/weekly/components/week-woven";
 import { lineDateLabel, weekLineNote, weekRangeLabel } from "@/features/hoondok/weekly/format";
 
 const CARD: CardPublic = {
@@ -143,6 +144,57 @@ describe("주일 아침 지난주 접기 카드", () => {
     vi.setSystemTime(new Date("2026-12-20T01:00:00Z"));
     renderHome();
     expect(screen.getByText(CARD.text)).toBeInTheDocument();
+    expect(weekly.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("/bookmark 이번 주 엮인 줄", () => {
+  function renderWoven() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={client}>
+        <WeekWovenLines />
+      </QueryClientProvider>,
+    );
+  }
+
+  it("로그인: 날마다 엮인 줄을 날짜와 함께 두고 오늘 줄에는 '오늘'을 단다", async () => {
+    vi.setSystemTime(new Date("2026-12-17T03:00:00Z")); // KST 목 12:00
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    weekly.get.mockResolvedValue(
+      response(
+        week("2026-12-13", {
+          lines: [
+            { open_date: "2026-12-15", text: "어제 줄" },
+            { open_date: "2026-12-17", text: "위하여 사는 삶" },
+          ],
+        }),
+        week("2026-12-06", { pinned: true }),
+        "2026-12-17",
+      ),
+    );
+    renderWoven();
+    expect(await screen.findByRole("heading", { name: "이번 주 엮인 줄" })).toBeInTheDocument();
+    const items = screen.getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "12월 15일 화요일어제 줄",
+      "12월 17일 목요일 · 오늘위하여 사는 삶",
+    ]);
+  });
+
+  it("로그인했는데 계정 줄을 못 받으면 자리를 비워 둔다", async () => {
+    vi.setSystemTime(new Date("2026-12-17T03:00:00Z"));
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    weekly.get.mockRejectedValue(new Error("down"));
+    const { container } = renderWoven();
+    await vi.waitFor(() => expect(weekly.get).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("비로그인: 오늘 훈독을 마치지 않았으면 빈 안내만 두고 계정 API 를 부르지 않는다", () => {
+    vi.setSystemTime(new Date("2026-12-17T03:00:00Z"));
+    renderWoven();
+    expect(screen.getByText("훈독을 마친 날마다 그날 마음에 남은 한 줄이 여기에 엮여요.")).toBeInTheDocument();
     expect(weekly.get).not.toHaveBeenCalled();
   });
 });
