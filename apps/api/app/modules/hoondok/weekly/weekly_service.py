@@ -44,6 +44,15 @@ def auto_pinned(start: date, today: date) -> bool:
     return today >= start + timedelta(days=8)
 
 
+def pinned_on(row: WeeklyBookmarkRow | None, start: date, today: date) -> date | None:
+    """꽂힌 날 — 누른 시각의 서비스 하루, 누르지 않았으면 자동으로 꽂힌 다음 주 월요일."""
+    if row is None:
+        return None
+    if row.pinned_at is not None:
+        return today_kst(row.pinned_at)
+    return start + timedelta(days=8) if auto_pinned(start, today) else None
+
+
 class WeeklyBookmarkService:
     def __init__(
         self,
@@ -72,13 +81,19 @@ class WeeklyBookmarkService:
         for start in starts:
             row = rows.get(start)
             span = _days(start)
+            pinned_day = pinned_on(row, start, today)
             weeks.append(
                 WeeklyBookmarkWeek(
                     week_start=start,
                     card=cards.get(row.card_id) if row else None,
                     basis=row.basis if row else None,  # pyright: ignore[reportArgumentType]
-                    pinned=row is not None and (row.pinned_at is not None or auto_pinned(start, today)),
-                    lines=[WovenLine(open_date=day, text=lines[day]) for day in span if day in lines],
+                    pinned=pinned_day is not None,
+                    pinned_on=pinned_day,
+                    lines=[
+                        WovenLine(open_date=day, text=lines[day][0], work_title=lines[day][1])
+                        for day in span
+                        if day in lines
+                    ],
                     star_dates=[day for day in span if day in stars],
                 )
             )

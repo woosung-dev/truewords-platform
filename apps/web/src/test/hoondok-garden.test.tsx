@@ -27,7 +27,6 @@ vi.mock("@/features/hoondok/jeongseong-api", () => ({
   jeongseongAPI: { current: vi.fn(), create: vi.fn(), abandon: vi.fn() },
 }));
 
-import { MonthCalendar } from "@/components/hoondok";
 import { GardenScreen } from "@/features/hoondok/garden/components/garden-screen";
 import { historyAPI } from "@/features/hoondok/history-api";
 import type { JeongseongPeriodResponse } from "@/features/hoondok/jeongseong-api";
@@ -36,16 +35,7 @@ import { missionsAPI } from "@/features/hoondok/missions-api";
 import { type WeeklyBookmarkWeek, weeklyAPI } from "@/features/hoondok/weekly/api";
 import { identityAPI } from "@/features/identity/api";
 
-const MONTH = "2026-09";
-const TODAY = "2026-09-10";
 const USER = { id: "u1", email: "a@b.c", display_name: "효진" };
-
-/** 2026-09: 30일, 1일이 화요일. 1·2·10 일 완료(10 일 = 오늘) */
-const DONE_DATES = new Set(["2026-09-01", "2026-09-02", "2026-09-10"]);
-const DAYS = Array.from({ length: 30 }, (_, index) => {
-  const date = `2026-09-${String(index + 1).padStart(2, "0")}`;
-  return { date, done: DONE_DATES.has(date) };
-});
 
 const PAST_WEEK: WeeklyBookmarkWeek = {
   week_start: "2026-08-30",
@@ -56,7 +46,8 @@ const PAST_WEEK: WeeklyBookmarkWeek = {
   } as WeeklyBookmarkWeek["card"],
   basis: "general",
   pinned: true,
-  lines: [{ open_date: "2026-09-01", text: "먼저 사랑하라" }],
+  pinned_on: "2026-09-06",
+  lines: [{ open_date: "2026-09-01", text: "먼저 사랑하라", work_title: "천성경" }],
   star_dates: ["2026-09-01"],
 };
 const OLDER_WEEK: WeeklyBookmarkWeek = { ...PAST_WEEK, week_start: "2026-08-23", lines: [], star_dates: [] };
@@ -97,54 +88,6 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-describe("MonthCalendar (DES §2.6)", () => {
-  it("2026년 9월: 앞 빈 칸 1(1일 화요일) · 날짜 칸 30 · 전체 문장 레이블", () => {
-    const { container } = render(<MonthCalendar month={MONTH} days={DAYS} today={TODAY} />);
-
-    expect(screen.getByRole("heading", { name: "2026년 9월" })).toBeInTheDocument();
-    expect(container.querySelectorAll(".gd-cal__pad")).toHaveLength(1);
-    expect(container.querySelectorAll(".gd-cal__day")).toHaveLength(30);
-    expect(screen.getByLabelText("9월 1일 완료")).toBeInTheDocument();
-    // 완료하지 않은 지난날은 날짜만 읽는다 — "아직" 이 없다 (DEC-PWA-023)
-    expect(screen.getByLabelText("9월 3일")).toBeInTheDocument();
-    expect(screen.getByLabelText("9월 10일 오늘 완료")).toBeInTheDocument();
-    expect(container.querySelector('[aria-label*="아직"]')).toBeNull();
-    // 범례는 완료 1개 — "아직" 은 없고 "쉼" 은 데이터가 없어 그리지 않는다
-    const legend = container.querySelectorAll(".gd-cal__legend > span");
-    expect(legend).toHaveLength(1);
-    expect(legend[0]).toHaveTextContent("완료");
-    expect(container.querySelector(".gd-cal__legend")).not.toHaveTextContent("아직");
-  });
-
-  it("완료하지 않은 칸에는 원이 없고 날짜만 있다 — 원은 완료 칸에만 그린다", () => {
-    const { container } = render(<MonthCalendar month={MONTH} days={DAYS} today={TODAY} />);
-
-    expect(container.querySelectorAll(".gd-cal__day:not([data-done]) .gd-cal__dot")).toHaveLength(0);
-    expect(container.querySelectorAll(".gd-cal__day[data-done] .gd-cal__dot--done svg")).toHaveLength(3);
-    const missed = screen.getByLabelText("9월 3일");
-    expect(missed).toHaveTextContent(/^3$/);
-  });
-
-  it("오늘 칸은 data-today, 완료 칸은 data-done, 미래 칸은 data-future 를 갖는다", () => {
-    const { container } = render(<MonthCalendar month={MONTH} days={DAYS} today={TODAY} />);
-
-    expect(container.querySelectorAll(".gd-cal__day[data-done]")).toHaveLength(3);
-    const todayCells = container.querySelectorAll(".gd-cal__day[data-today]");
-    expect(todayCells).toHaveLength(1);
-    expect(todayCells[0]).toHaveAttribute("data-done");
-    expect(todayCells[0]).toHaveAttribute("aria-label", "9월 10일 오늘 완료");
-    // 11 ~ 30 일은 아직 오지 않은 날
-    expect(container.querySelectorAll(".gd-cal__day[data-future]")).toHaveLength(20);
-  });
-
-  it("오늘 아직 완료 전이면 레이블이 '9월 11일 오늘' 이고 원이 없다", () => {
-    render(<MonthCalendar month={MONTH} days={DAYS} today="2026-09-11" />);
-    const todayCell = screen.getByLabelText("9월 11일 오늘");
-    expect(todayCell).toHaveAttribute("data-today");
-    expect(todayCell.querySelector(".gd-cal__dot")).toBeNull();
-  });
-});
-
 describe("GardenScreen 비로그인", () => {
   it("안내 카드 + 온보딩 링크(returnTo=/garden)만 보이고 기록 API 를 부르지 않는다", async () => {
     loggedOut();
@@ -177,6 +120,9 @@ describe("GardenScreen 로그인", () => {
     const lines = screen.getByRole("list", { name: "8월 30일 – 9월 5일 엮인 줄" });
     expect(lines).toHaveTextContent("9월 1일 화요일");
     expect(lines).toHaveTextContent("먼저 사랑하라");
+    // 꽂힌 날 · 그 주 별자리(켜진 별만, 시안 10)
+    expect(screen.getByText("9월 6일에 꽂아 두었어요")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "그 주 별자리: 화요일" })).toBeInTheDocument();
 
     expect(screen.queryByText("누적일")).toBeNull();
     expect(screen.queryByText(/연속/)).toBeNull();

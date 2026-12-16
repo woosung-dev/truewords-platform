@@ -209,7 +209,7 @@ async def test_requires_login_and_csrf(ctx: Ctx):
 async def test_empty_weeks(ctx: Ctx):
     await ctx.login()
     body = ctx.get().json()
-    empty = {"card": None, "basis": None, "pinned": False, "lines": [], "star_dates": []}
+    empty = {"card": None, "basis": None, "pinned": False, "pinned_on": None, "lines": [], "star_dates": []}
     assert body == {
         "today": TODAY.isoformat(),
         "this_week": {"week_start": THIS.isoformat(), **empty},
@@ -325,7 +325,30 @@ async def test_last_week_auto_pins_on_monday(ctx: Ctx):
     ctx.today = THIS + timedelta(days=1)  # 월요일
     body = ctx.get().json()
     assert body["last_week"]["pinned"] is True and body["has_pinned_week"] is True
+    assert body["last_week"]["pinned_on"] == "2026-12-14"  # 꽂힌 날 = 다음 주 월요일
     assert (await ctx.session.execute(select(WeeklyBookmarkRow))).scalars().one().pinned_at is None  # 저장하지 않고 계산
+
+
+@pytest.mark.asyncio
+async def test_pinned_on_is_service_day_of_pin(ctx: Ctx):
+    user = await ctx.login()
+    await ctx.week(user, LAST, 1, pinned_at=kst(2026, 12, 14, 4, 30))  # 월 04:30 KST — 서비스 하루는 주일(12-13)
+    await ctx.week(user, THIS, 2)
+    body = ctx.get().json()
+    assert (body["last_week"]["pinned"], body["last_week"]["pinned_on"]) == (True, "2026-12-13")
+    assert (body["this_week"]["pinned"], body["this_week"]["pinned_on"]) == (False, None)
+    page = ctx.client.get(URL + "s").json()
+    assert [(i["week_start"], i["pinned_on"]) for i in page["items"]] == [("2026-12-06", "2026-12-13")]
+
+
+@pytest.mark.asyncio
+async def test_has_pinned_week_ignores_hidden_cards(ctx: Ctx):
+    """정원 "지난 주들"에 보이지 않는 주(지금 공개되지 않은 카드)는 꽂아 둔 주로 세지 않는다."""
+    user = await ctx.login()
+    await ctx.week(user, date(2026, 11, 15), 9)  # 내려간 카드
+    body = ctx.get().json()
+    assert body["has_pinned_week"] is False
+    assert ctx.client.get(URL + "s").json()["items"] == []
 
 
 @pytest.mark.asyncio
@@ -346,11 +369,13 @@ async def test_woven_lines_and_stars(ctx: Ctx):
     body = ctx.get().json()
     first_mark = marked_texts([PARAGRAPH], ["0:0-17"])[0]
     assert body["this_week"]["lines"] == [
-        {"open_date": "2026-12-13", "text": "주일에 남긴 문장"},
-        {"open_date": "2026-12-14", "text": first_mark},
+        {"open_date": "2026-12-13", "text": "주일에 남긴 문장", "work_title": "천성경"},
+        {"open_date": "2026-12-14", "text": first_mark, "work_title": "천성경"},
     ]
     assert body["this_week"]["star_dates"] == ["2026-12-15"]
-    assert body["last_week"]["lines"] == [{"open_date": "2026-12-12", "text": "토요일에 남긴 문장"}]
+    assert body["last_week"]["lines"] == [
+        {"open_date": "2026-12-12", "text": "토요일에 남긴 문장", "work_title": "천성경"}
+    ]
     assert body["last_week"]["star_dates"] == ["2026-12-12"]
 
 

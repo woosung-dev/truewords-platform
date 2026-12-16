@@ -8340,6 +8340,10 @@ export type WeeklyBookmarkWeek = {
      */
     pinned: boolean;
     /**
+     * Pinned On
+     */
+    pinned_on: string | null;
+    /**
      * Star Dates
      */
     star_dates: Array<string>;
@@ -8556,6 +8560,10 @@ export type WovenLine = {
      * Text
      */
     text: string;
+    /**
+     * Work Title
+     */
+    work_title: string;
 };
 
 /**

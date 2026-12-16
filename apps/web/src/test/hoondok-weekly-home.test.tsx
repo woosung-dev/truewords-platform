@@ -16,7 +16,7 @@ vi.mock("@/features/hoondok/meditate/use-ai-daily", () => ({ useAiDailyToday: ()
 import type { WeeklyBookmarkResponse, WeeklyBookmarkWeek } from "@/features/hoondok/weekly/api";
 import { PINNED_TOAST, WeeklyBookmarkHome } from "@/features/hoondok/weekly/components/week-home";
 import { WeekWovenLines } from "@/features/hoondok/weekly/components/week-woven";
-import { lineDateLabel, weekLineNote, weekRangeLabel } from "@/features/hoondok/weekly/format";
+import { lineDateLabel, pinnedLabel, weekLineNote, weekRangeLabel } from "@/features/hoondok/weekly/format";
 
 const CARD: CardPublic = {
   id: "c-week",
@@ -32,7 +32,16 @@ const CARD: CardPublic = {
 const LAST_CARD: CardPublic = { ...CARD, id: "c-last", text: "참된 사랑은 위하여 사는 것입니다." };
 
 function week(start: string, patch: Partial<WeeklyBookmarkWeek> = {}): WeeklyBookmarkWeek {
-  return { week_start: start, card: CARD, basis: "general", pinned: false, lines: [], star_dates: [], ...patch };
+  return {
+    week_start: start,
+    card: CARD,
+    basis: "general",
+    pinned: false,
+    pinned_on: null,
+    lines: [],
+    star_dates: [],
+    ...patch,
+  };
 }
 
 function response(thisWeek: WeeklyBookmarkWeek, lastWeek: WeeklyBookmarkWeek, today: string): WeeklyBookmarkResponse {
@@ -71,6 +80,15 @@ describe("표기", () => {
     expect(weekLineNote(true, "2026-12-19")).toBe("· 다 엮였어요");
     expect(weekLineNote(true, "2026-12-20")).toBe("· 오늘 줄이 엮였어요");
   });
+
+  it("정원 꽂힌 날: 오늘 · 지난 주일 · 그 밖은 날짜", () => {
+    expect(pinnedLabel(null, "2026-12-20")).toBeNull();
+    expect(pinnedLabel("2026-12-20", "2026-12-20")).toBe("오늘 꽂아 두었어요");
+    expect(pinnedLabel("2026-12-13", "2026-12-17")).toBe("지난 주일에 꽂아 두었어요");
+    expect(pinnedLabel("2026-12-13", "2026-12-20")).toBe("지난 주일에 꽂아 두었어요");
+    expect(pinnedLabel("2026-12-06", "2026-12-17")).toBe("12월 6일에 꽂아 두었어요");
+    expect(pinnedLabel("2026-12-14", "2026-12-17")).toBe("12월 14일에 꽂아 두었어요");
+  });
 });
 
 describe("홈 한 줄", () => {
@@ -79,7 +97,7 @@ describe("홈 한 줄", () => {
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     weekly.get.mockResolvedValue(
       response(
-        week("2026-12-13", { lines: [{ open_date: "2026-12-17", text: "위하여 사는 삶" }] }),
+        week("2026-12-13", { lines: [{ open_date: "2026-12-17", text: "위하여 사는 삶", work_title: "천성경" }] }),
         week("2026-12-06", { pinned: true }),
         "2026-12-17",
       ),
@@ -94,7 +112,7 @@ describe("홈 한 줄", () => {
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     weekly.get.mockResolvedValue(
       response(
-        week("2026-12-13", { lines: [{ open_date: "2026-12-15", text: "어제 줄" }] }),
+        week("2026-12-13", { lines: [{ open_date: "2026-12-15", text: "어제 줄", work_title: "천성경" }] }),
         week("2026-12-06", { pinned: true }),
         "2026-12-17",
       ),
@@ -111,7 +129,11 @@ describe("주일 아침 지난주 접기 카드", () => {
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     const before = response(
       week("2026-12-20", { card: null, basis: null }),
-      week("2026-12-13", { card: LAST_CARD, lines: [{ open_date: "2026-12-17", text: "위하여 사는 삶" }] }),
+      week("2026-12-13", {
+        card: LAST_CARD,
+        lines: [{ open_date: "2026-12-17", text: "위하여 사는 삶", work_title: "천성경" }],
+        star_dates: ["2026-12-15", "2026-12-17"],
+      }),
       "2026-12-20",
     );
     weekly.get.mockResolvedValue(before);
@@ -121,6 +143,9 @@ describe("주일 아침 지난주 접기 카드", () => {
     expect(screen.getByText(LAST_CARD.text)).toBeInTheDocument();
     expect(screen.getByText("12월 13일 – 19일")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "지난주 엮인 줄" })).toHaveTextContent("위하여 사는 삶");
+    // 시안 07: 켜진 별만 이은 지난주 별자리와 엮은 책갈피 안내
+    expect(screen.getByRole("img", { name: "지난주 별자리: 화·목요일" })).toBeInTheDocument();
+    expect(screen.getByText("한 주 동안 엮은 책갈피예요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "정원에 꽂아 두기" }));
     expect(await screen.findByText(PINNED_TOAST)).toBeInTheDocument();
     expect(weekly.pin).toHaveBeenCalledTimes(1);
@@ -165,8 +190,8 @@ describe("/bookmark 이번 주 엮인 줄", () => {
       response(
         week("2026-12-13", {
           lines: [
-            { open_date: "2026-12-15", text: "어제 줄" },
-            { open_date: "2026-12-17", text: "위하여 사는 삶" },
+            { open_date: "2026-12-15", text: "어제 줄", work_title: "천성경" },
+            { open_date: "2026-12-17", text: "위하여 사는 삶", work_title: "천성경" },
           ],
         }),
         week("2026-12-06", { pinned: true }),
@@ -177,8 +202,8 @@ describe("/bookmark 이번 주 엮인 줄", () => {
     expect(await screen.findByRole("heading", { name: "이번 주 엮인 줄" })).toBeInTheDocument();
     const items = screen.getAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual([
-      "12월 17일 목요일 · 오늘위하여 사는 삶",
-      "12월 15일 화요일어제 줄",
+      "12월 17일 목요일 · 오늘위하여 사는 삶천성경",
+      "12월 15일 화요일어제 줄천성경",
     ]);
   });
 

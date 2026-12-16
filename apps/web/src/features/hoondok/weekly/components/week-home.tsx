@@ -16,6 +16,7 @@ import { useKstDate } from "../../use-kst-date";
 import type { WeeklyBookmarkWeek } from "../api";
 import { lineDateLabel, weekLineNote, weekRangeLabel } from "../format";
 import { useGuestTodayLine, usePinLastWeek, useWeeklyBookmark } from "../use-weekly";
+import { WeekStars } from "./week-stars";
 
 export const WEEK_BOOKMARK_PATH = "/bookmark";
 export const PINNED_TOAST = "정원에 꽂아 두었어요";
@@ -74,15 +75,19 @@ function LastWeekFold({
           <p className="wk-fold__s">{week.card.source_label}</p>
         </>
       ) : null}
+      <WeekStars weekStart={week.week_start} starDates={week.star_dates} caption="지난주 별자리" />
       {week.lines.length > 0 ? (
-        <ul className="wk-fold__lines" aria-label="지난주 엮인 줄">
-          {week.lines.map((line) => (
-            <li key={line.open_date}>
-              <span>{lineDateLabel(line.open_date)}</span>
-              <p>{line.text}</p>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="wk-fold__t">한 주 동안 엮은 책갈피예요</p>
+          <ul className="wk-fold__lines" aria-label="지난주 엮인 줄">
+            {week.lines.map((line) => (
+              <li key={line.open_date}>
+                <span>{lineDateLabel(line.open_date)}</span>
+                <p>{line.text}</p>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
       <button type="button" className="btn btn-line wk-fold__keep" onClick={onPin} disabled={isPending}>
         정원에 꽂아 두기

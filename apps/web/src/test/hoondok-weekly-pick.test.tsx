@@ -110,7 +110,13 @@ const DAY2 = new Date("2026-12-19T20:00:00Z");
 
 type WeekPart = { card: CardPublic | null; basis: string | null; pinned: boolean };
 function weekResponse(thisWeek: WeekPart, lastWeek: WeekPart = { card: null, basis: null, pinned: false }) {
-  const part = (start: string, w: WeekPart) => ({ week_start: start, ...w, lines: [], star_dates: [] });
+  const part = (start: string, w: WeekPart) => ({
+    week_start: start,
+    ...w,
+    pinned_on: null,
+    lines: [],
+    star_dates: [],
+  });
   return {
     today: "2026-12-17",
     this_week: part(WEEK, thisWeek),

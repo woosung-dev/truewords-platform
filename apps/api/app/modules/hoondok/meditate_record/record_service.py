@@ -239,22 +239,23 @@ class MeditationRecordService:
 
     # --- 남긴 훈독 카드 (API-HD-107~111) ------------------------------------------
 
-    async def woven_lines(self, user_id: uuid.UUID, days: list[date]) -> dict[date, str]:
-        """이번 주 책갈피에 엮인 줄(API-HD-134·137) — 날마다 마친 기록 1건의 남긴 카드 문장, 없으면 첫 밑줄.
+    async def woven_lines(self, user_id: uuid.UUID, days: list[date]) -> dict[date, tuple[str, str]]:
+        """이번 주 책갈피에 엮인 줄(API-HD-134·137) — 날마다 마친 기록 1건의 (남긴 카드 문장, 없으면 첫 밑줄, 책 이름).
 
         원문 권리가 없거나 글이 없어진 날, 밑줄이 없는 날은 빠진다(그날은 별만 켜진다).
         """
         rows = _latest_per_day(await self.repo.finished_on(user_id, days)) if days else {}
-        contents = await self._readable({row.content_id for row in rows.values()})
-        lines: dict[date, str] = {}
+        contents = await self._readable_titled({row.content_id for row in rows.values()})
+        lines: dict[date, tuple[str, str]] = {}
         for day, row in rows.items():
-            content = contents.get(row.content_id)
-            if content is None:
+            readable = contents.get(row.content_id)
+            if readable is None:
                 continue
+            content, title = readable
             marked = marked_texts(content.source_paragraphs, MeditationProgress.model_validate(row.progress).marks)
             line = row.card_sentence or (marked[0] if marked else None)
             if line:
-                lines[day] = line
+                lines[day] = (line, title)
         return lines
 
     async def _readable_titled(self, ids: set[uuid.UUID]) -> dict[uuid.UUID, tuple[AiDailyContent, str]]:

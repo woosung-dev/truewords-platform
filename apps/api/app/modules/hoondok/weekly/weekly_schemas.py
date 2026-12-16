@@ -18,6 +18,7 @@ class WovenLine(BaseModel):
 
     open_date: date
     text: str
+    work_title: str  # 그 글의 책 이름(content_rights.work_title)
 
 
 class WeeklyBookmarkWeek(BaseModel):
@@ -27,6 +28,8 @@ class WeeklyBookmarkWeek(BaseModel):
     card: CardPublic | None
     basis: WeeklyBasis | None  # null = 아직 넣지 않음
     pinned: bool  # 꽂아 두기를 눌렀거나 다음 주 월요일 05시가 지났다
+    # 꽂힌 날(서비스 하루). 누른 날, 누르지 않았으면 다음 주 월요일. 꽂히지 않았으면 null
+    pinned_on: date | None
     lines: list[WovenLine]  # 날짜순
     star_dates: list[date]  # 별이 켜진 날(훈독을 마친 날), 날짜순
 

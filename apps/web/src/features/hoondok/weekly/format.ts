@@ -22,6 +22,18 @@ export function lineDateLabel(iso: string): string {
   return `${day.month}월 ${day.date}일 ${WEEKDAYS[day.weekday]}요일`;
 }
 
+/**
+ * 정원 지난 주 꽂힌 날 (시안 10). 오늘이면 "오늘", 바로 앞 주일이면 "지난 주일에", 그 밖에는 날짜로 쓴다.
+ * [가정] 시안에 없는 날(자동으로 꽂힌 월요일 등)은 "12월 14일에 꽂아 두었어요"로 둔다.
+ */
+export function pinnedLabel(pinnedOn: string | null, today: string): string | null {
+  if (!pinnedOn) return null;
+  if (pinnedOn === today) return "오늘 꽂아 두었어요";
+  const day = parts(pinnedOn);
+  if (day.weekday === 0 && pinnedOn < today && pinnedOn >= addDaysIso(today, -7)) return "지난 주일에 꽂아 두었어요";
+  return `${day.month}월 ${day.date}일에 꽂아 두었어요`;
+}
+
 /** 홈 한 줄 덧말. 오늘 줄이 엮였을 때만, 주의 마지막 날(토요일)은 "다 엮였어요". 몇 줄인지 세지 않는다(D2·D6) */
 export function weekLineNote(hasTodayLine: boolean, today: string): string | null {
   if (!hasTodayLine) return null;

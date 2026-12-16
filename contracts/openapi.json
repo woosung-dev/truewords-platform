@@ -13914,6 +13914,18 @@
             "title": "Pinned",
             "type": "boolean"
           },
+          "pinned_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned On"
+          },
           "star_dates": {
             "items": {
               "format": "date",
@@ -13933,6 +13945,7 @@
           "card",
           "basis",
           "pinned",
+          "pinned_on",
           "lines",
           "star_dates"
         ],
@@ -14260,11 +14273,16 @@
           "text": {
             "title": "Text",
             "type": "string"
+          },
+          "work_title": {
+            "title": "Work Title",
+            "type": "string"
           }
         },
         "required": [
           "open_date",
-          "text"
+          "text",
+          "work_title"
         ],
         "title": "WovenLine",
         "type": "object"

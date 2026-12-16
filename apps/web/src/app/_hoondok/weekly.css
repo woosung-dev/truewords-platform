@@ -106,6 +106,60 @@
     align-self: stretch;
     min-height: 48px;
   }
+  .wk-fold__t {
+    margin: 2px 0 0;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+
+  /* ---------- 한 주 별자리 타일 (접기 · 정원) — 밤하늘 바탕에 켜진 별만 ---------- */
+  .wk-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 84px;
+    padding: 8px 0 18px;
+    overflow: hidden;
+    border-radius: var(--r-sm);
+    background:
+      radial-gradient(circle at 12% 18%, var(--sky-ink-light-2) 0.8px, transparent 1.4px),
+      radial-gradient(circle at 70% 14%, var(--sky-ink-light-2) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 86% 78%, var(--sky-ink-light-2) 0.8px, transparent 1.4px),
+      radial-gradient(circle at 30% 72%, var(--sky-ink-light-2) 0.6px, transparent 1.2px),
+      linear-gradient(180deg, var(--sky-night-1), var(--sky-night-3));
+  }
+  .wk-tile__const {
+    display: block;
+    position: relative;
+    width: 82%;
+    max-width: 320px;
+    margin: 0 auto;
+    overflow: visible;
+  }
+  .wk-tile__ln line {
+    stroke: var(--sky-star-warm);
+    stroke-opacity: 0.55;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+  }
+  .wk-tile__star {
+    overflow: visible;
+    fill: var(--sky-star-warm);
+    filter: drop-shadow(0 0 4px var(--sky-star-glow));
+  }
+  .wk-tile__star--last {
+    filter: drop-shadow(0 0 9px var(--sky-star-glow));
+  }
+  .wk-tile__cap {
+    position: absolute;
+    left: 10px;
+    bottom: 6px;
+    font-size: var(--fs-2xs);
+    font-weight: 600;
+    color: var(--sky-ink-light-2);
+  }
 
   /* ---------- 엮인 줄 목록 (접기 · 정원) ---------- */
   .wk-fold__lines,
@@ -180,6 +234,11 @@
     font-weight: 600;
     line-height: 1.6;
   }
+  .wk-woven__s {
+    margin: 4px 0 0;
+    font-size: var(--fs-2xs);
+    color: var(--ink-3);
+  }
   .wk-woven__empty {
     margin: 8px 0 0;
     font-size: var(--fs-sm);
@@ -201,10 +260,25 @@
     gap: 6px;
     padding: 14px 16px;
   }
+  .wk-past__meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
   .wk-past__d {
     font-size: var(--fs-xs);
     font-weight: 700;
     color: var(--ink-3);
+  }
+  .wk-past__pin {
+    font-size: var(--fs-2xs);
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .wk-past__pin[data-today] {
+    font-weight: 700;
+    color: var(--ok-strong);
   }
   .wk-past__q {
     margin: 0;

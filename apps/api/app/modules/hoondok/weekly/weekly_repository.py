@@ -3,12 +3,21 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import delete, or_
+from sqlalchemy import ColumnElement, delete, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
 from app.modules.hoondok.models import WordCard
 from app.modules.hoondok.weekly_bookmark_models import WeeklyBookmarkRow
+
+
+def _pinned_where(user_id: uuid.UUID, auto_until: date) -> tuple[ColumnElement[bool], ...]:
+    """꽂아 둔 주(눌렀거나 week_start 가 auto_until 이하) 중 지금 공개된 카드. WordCard 조인이 필요하다."""
+    return (
+        col(WeeklyBookmarkRow.user_id) == user_id,
+        or_(col(WeeklyBookmarkRow.pinned_at).is_not(None), col(WeeklyBookmarkRow.week_start) <= auto_until),
+        col(WordCard.status) == "active",
+    )
 
 
 class WeeklyBookmarkRepository:
@@ -22,13 +31,11 @@ class WeeklyBookmarkRepository:
         return {row.week_start: row for row in (await self.session.execute(q)).scalars().all()}
 
     async def has_pinned(self, user_id: uuid.UUID, auto_until: date) -> bool:
-        """꽂기를 눌렀거나 week_start 가 auto_until 이하(다음 주 월요일이 지남)인 주가 있는가."""
+        """정원 "지난 주들"(pinned_page)에 보일 주가 하나라도 있는가 — 같은 조건, 지금 공개된 카드만."""
         q = (
             select(WeeklyBookmarkRow.id)
-            .where(
-                WeeklyBookmarkRow.user_id == user_id,
-                or_(col(WeeklyBookmarkRow.pinned_at).is_not(None), col(WeeklyBookmarkRow.week_start) <= auto_until),
-            )
+            .join(WordCard, col(WordCard.id) == col(WeeklyBookmarkRow.card_id))
+            .where(*_pinned_where(user_id, auto_until))
             .limit(1)
         )
         return (await self.session.execute(q)).first() is not None
@@ -40,12 +47,7 @@ class WeeklyBookmarkRepository:
         q = (
             select(WeeklyBookmarkRow)
             .join(WordCard, col(WordCard.id) == col(WeeklyBookmarkRow.card_id))
-            .where(
-                WeeklyBookmarkRow.user_id == user_id,
-                col(WeeklyBookmarkRow.week_start) < before,
-                or_(col(WeeklyBookmarkRow.pinned_at).is_not(None), col(WeeklyBookmarkRow.week_start) <= auto_until),
-                WordCard.status == "active",
-            )
+            .where(col(WeeklyBookmarkRow.week_start) < before, *_pinned_where(user_id, auto_until))
             .order_by(col(WeeklyBookmarkRow.week_start).desc())
             .limit(limit)
         )
