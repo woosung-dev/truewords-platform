@@ -34,7 +34,7 @@ const GROUP_DEFS: readonly { id: string; title: string; items: readonly MenuItem
     title: "오늘 훈독",
     items: [
       { id: "today", label: "오늘 훈독", href: "/", icon: SunHorizonIcon },
-      { id: "read", label: "훈독하기", href: "/read", icon: BookOpenTextIcon },
+      { id: "read", label: "훈독하기", href: "/meditate", icon: BookOpenTextIcon },
       {
         id: "bookmark",
         label: "오늘의 책갈피",

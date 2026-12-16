@@ -39,7 +39,7 @@ export function pushPromptVariant(input: PushPromptInput): PushPromptVariant {
   // 첫 기회: 홈 첫 방문(가입 직후), 또는 홈을 거치지 않고 오늘 읽은 뒤 훈독하기 완료 아래.
   const isFirstChance = input.declines === 0 && (input.placement === "home" || input.isReadDone);
   // 두 번째 기회: "오늘 읽은 뒤" — 훈독하기 화면에서 마쳤든 홈 미션 체크로 마쳤든 같다. 단 첫 "나중에" 가 오늘이면
-  // 열지 않는다 — /read 에서 "나중에" 를 누르고 홈으로 돌아오자마자 같은 질문을 다시 받지 않게.
+  // 열지 않는다 — 다른 화면에서 "나중에" 를 누르고 홈으로 돌아오자마자 같은 질문을 다시 받지 않게.
   const isSecondChance =
     input.declines > 0 && input.declines < PUSH_PROMPT_MAX_DECLINES && input.isReadDone && !input.isDeclinedToday;
   if (!isFirstChance && !isSecondChance) return "hidden";

@@ -1,8 +1,8 @@
 import type { BrowserContext, Page } from "@playwright/test";
-import { expect, setFakeGoogleIdentity, signInWithGoogle, signInWithPassword, test } from "./hoondok-test";
+import { expect, signInWithGoogle, signInWithPassword, test } from "./hoondok-test";
 
 // 훈독 Phase 1 스모크 (PLAN-HD-001 §4 sub-PR 1). 플래그 ON 은 playwright.config webServer env 가 준다.
-const PATHS = ["/", "/read", "/garden", "/settings"] as const;
+const PATHS = ["/", "/garden", "/settings"] as const;
 const VIEWPORTS = [
   { name: "phone", width: 390, height: 844 },
   { name: "desktop", width: 1280, height: 900 },
@@ -66,64 +66,30 @@ test("훈독 스코프 토큰은 루트 :root --accent 를 바꾸지 않는다",
   expect(root).not.toBe("#c24721");
 });
 
-test("비로그인 완료 → 온보딩 가입 → 당일 소급 → 홈 오늘 별", async ({ page }) => {
+test("홈: 오늘 편성 본문 없음 · 로그인 사용자 완료 → 홈 오늘 별", async ({ page }) => {
   await page.goto("/");
   // 데스크톱 홈은 앱바 h1 을 sr-only 로 접으므로 존재만 확인하고, 보이는 제목은 섹션 h2 로 본다.
   await expect(page.getByRole("heading", { name: "오늘 훈독" })).toBeAttached();
-  // 홈에는 오늘 편성 본문이 없다 — 정본이 today 에서 `.lede` 를 숨기고 PRD SCR-PWA-002 도 미션 3종만 둔다.
-  // 홈 맨 위 줄은 이번 주 책갈피이고 오늘 말씀 전문은 /read 가 갖는다.
+  // 홈에는 오늘 편성 본문이 없다. 말씀 읽기 화면(/read)은 없앴고 홈 주인공은 네 단계 훈독 판이다 —
+  // e2e 시드에는 오늘 AI 훈독 편성이 없어 그 판은 그리지 않는다.
   await expect(page.getByRole("heading", { name: "오늘의 실천" })).toBeVisible();
   await expect(page.locator(".scripture")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /로그인 후 기록돼요/ })).toBeVisible();
-  await page.goto("/read");
-  // 훈독하기: 출처 줄(화자·저작물) + 전문 + 완료 버튼 → 비로그인이라 로컬 완료 + 로그인 링크
-  await expect(page.locator(".src").first()).toContainText("참");
-  await expect(page.locator(".scripture")).toBeVisible();
-  // make e2e 시드(scripts/seed_daily_readings.py)가 오늘 날짜를 채운다. 시드 데이터는 권리 확인 중(R)·미검수다.
-  const card = page.getByRole("article").first();
-  await expect(card.getByText("권리 확인 중")).toBeVisible();
-  // 미검수(unverified) 상태는 배지로 그리지 않는다 — "확인되지 않음" 배지가 모순·경고로 읽혔다
-  await expect(card.getByText("확인되지 않음", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "훈독 완료" }).click();
-  // 비로그인은 기록 순간에 묻는다 — 로그인하고 기록은 이 기기에 남기고 돌아올 주소로 로그인한다
-  await expect(page.getByRole("dialog", { name: "오늘 기록을 남길까요?" })).toBeVisible();
-  await page.getByRole("button", { name: "로그인하고 기록" }).click();
-  await expect(page).toHaveURL(/\/onboarding\?returnTo=%2Fread$/);
 
-  // 온보딩 최소형: 베타 고지 · 교회 선택 없음 · 구글로 계속하기(가입은 구글로만)
-  await expect(page.getByText(/독립 운영 베타/).first()).toBeVisible();
-  await expect(page.getByRole("radiogroup")).toHaveCount(0);
-  await expect(page.getByRole("form", { name: "이메일 로그인" })).toHaveCount(0);
-  await setFakeGoogleIdentity(page, {
-    sub: `e2e-sub-${Date.now()}`,
-    email: `e2e-${Date.now()}@example.com`,
-    name: "이투이",
-  });
-  await page.getByRole("button", { name: "Google로 계속하기" }).click();
-
-  // 신규 가입은 이름 확인 화면을 거친다 — 구글 이름이 채워져 있고 그대로 시작한다
-  await expect(page).toHaveURL(/\/onboarding\/name\?returnTo=%2Fread$/);
-  await expect(page.getByLabel("이름", { exact: true })).toHaveValue("이투이");
-  await page.getByRole("button", { name: "이 이름으로 시작" }).click();
-
-  // returnTo 로 복귀 → 로컬 체크가 당일분으로 소급 기록되고 로그인 링크는 사라진다
-  await expect(page).toHaveURL(/\/read$/);
-  await expect(page.getByRole("status")).toContainText("오늘 훈독을 마쳤어요");
-  await expect(page.getByRole("link", { name: /로그인하면 오늘 기록이 남아요/ })).toHaveCount(0);
-  await page.getByRole("link", { name: "뒤로" }).click();
+  await signInWithGoogle(page, { name: "이투이" });
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+  const headers = { "X-Requested-With": "XMLHttpRequest" };
+  // 전환일(마이그레이션 적용일) 당일까지는 말씀 읽기 완료도 별로 센다
+  expect((await page.request.post("/api/backend/hoondok/missions/read/complete", { headers })).status()).toBe(201);
+  await page.reload();
   await expect(page.getByText("이투이님")).toBeVisible();
   await expect(page.locator(".week__day[data-today][data-done]")).toHaveCount(1);
 
-  // 같은 날 재요청은 409 — 화면은 완료 유지, 요약은 그대로 1회
-  const again = await page.request.post("/api/backend/hoondok/missions/read/complete", {
-    headers: { "X-Requested-With": "XMLHttpRequest" },
-  });
-  expect(again.status()).toBe(409);
+  // 같은 날 재요청은 409 — 요약은 그대로 1회
+  expect((await page.request.post("/api/backend/hoondok/missions/read/complete", { headers })).status()).toBe(409);
 });
 
 // 홈 "함께 읽는 사람들" 익명 카드는 뺐다 — 함께한 사람 수는 오늘의 실천 카드(MissionPeople)가 맡는다.
-// 숫자 API(/hoondok/today/together)는 실천 카드·훈독하기 완료 뒤 한 줄이 계속 쓴다.
+// 숫자 API(/hoondok/today/together)는 실천 카드 아래 한 줄이 계속 쓴다.
 test("홈: 함께 읽는 사람들 카드가 없고 숫자 API 는 그대로다", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "오늘의 실천" })).toBeVisible();
@@ -308,7 +274,7 @@ test("설치 메타가 붙고 self-host 폰트가 실제로 로드된다", async
 test("예전 /hoondok 주소는 같은 경로의 루트로 308, 자산은 그대로 200", async ({ page }) => {
   for (const [from, to] of [
     ["/hoondok", "/"],
-    ["/hoondok/read?x=1", "/read?x=1"],
+    ["/hoondok/read?x=1", "/?x=1"],
     ["/hoondok/c/abc", "/c/abc"],
   ] as const) {
     const response = await page.request.get(from, { maxRedirects: 0 });
@@ -349,7 +315,7 @@ test("SW: /sw.js 를 scope / 로 등록 · no-cache · 예전 /hoondok 등록은
     .toEqual(["/"]);
 });
 
-test("오프라인: /read 이동 시 /offline 로 폴백 렌더(hydration 오류 0) · API·온보딩 응답은 CacheStorage 에 없음", async ({
+test("오프라인: /garden 이동 시 /offline 로 폴백 렌더(hydration 오류 0) · API·온보딩 응답은 CacheStorage 에 없음", async ({
   page,
   context,
 }) => {
@@ -359,8 +325,8 @@ test("오프라인: /read 이동 시 /offline 로 폴백 렌더(hydration 오류
   await page.waitForFunction(async () => (await caches.match("/offline")) !== undefined);
 
   await context.setOffline(true);
-  await page.goto("/read");
-  // 안내 HTML 을 /read URL 에 그대로 내면 앱 셸(usePathname) 이 hydration 불일치를 내므로 SW 가 자기 URL 로 보낸다
+  await page.goto("/garden");
+  // 안내 HTML 을 /garden URL 에 그대로 내면 앱 셸(usePathname) 이 hydration 불일치를 내므로 SW 가 자기 URL 로 보낸다
   await expect(page).toHaveURL(/\/offline$/);
   await expect(page.getByRole("heading", { name: "지금은 오프라인이에요" })).toBeVisible();
   await expect(page.getByRole("link", { name: "다시 시도" })).toBeVisible();

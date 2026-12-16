@@ -54,13 +54,10 @@ export function msUntilNextSlot(now: Date = new Date()): number {
   return kstMidnight + 86_400_000 + boundariesFor(tomorrow.getUTCMonth())[0] * MINUTE_MS - kst.getTime();
 }
 
-/** 이번 주 별자리 선: 일요일부터 7칸 중 연속으로 이어진 두 날끼리만 잇는다. 빈 날을 건너 잇지 않는다 */
-export function constellationLinks(doneByDay: readonly boolean[]): [number, number][] {
-  const links: [number, number][] = [];
-  for (let index = 0; index < 6; index += 1) {
-    if (doneByDay[index] && doneByDay[index + 1]) links.push([index, index + 1]);
-  }
-  return links;
+/** 토요일 밤 별자리 선: 일요일부터 7칸 중 켠 별만 요일 순서대로 잇는다(빈 날은 별을 그리지 않으므로 건너 잇는다) */
+export function litChain(doneByDay: readonly boolean[]): [number, number][] {
+  const lit = doneByDay.slice(0, 7).flatMap((isDone, index) => (isDone ? [index] : []));
+  return lit.slice(1).map((to, index): [number, number] => [lit[index], to]);
 }
 
 /**

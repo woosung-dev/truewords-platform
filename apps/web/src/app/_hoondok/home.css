@@ -570,11 +570,6 @@
   .sky-week :focus-visible {
     outline-color: var(--on-sky);
   }
-  .sky-week__help {
-    margin: 2px 0 0;
-    font-size: var(--fs-md);
-    color: var(--on-sky-2);
-  }
 
   .sky .week {
     position: relative;
@@ -596,16 +591,6 @@
     vector-effect: non-scaling-stroke;
     opacity: 0.9;
     animation: hoondok-sky-fade 0.8s ease both;
-  }
-  /* 일곱 자리를 잇는 옅은 점선 안내선 */
-  .sky .week__lines .week__guide {
-    fill: none;
-    stroke: var(--on-sky);
-    stroke-opacity: 0.3;
-    stroke-width: 1.2px;
-    stroke-dasharray: 1 6;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
   }
   .sky .week__lines--wide {
     display: none;
@@ -669,35 +654,6 @@
   .sky .week__day[data-done] .week__ring {
     animation: none;
     opacity: 0.5;
-  }
-  .sky .week__label {
-    position: absolute;
-    top: 22px;
-    left: 0;
-    transform: translateX(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    font-size: var(--fs-md);
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--on-sky);
-    white-space: nowrap;
-  }
-  .sky .week__today {
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    line-height: 1;
-    padding: 4px 8px;
-    border-radius: var(--r-full);
-    background: var(--on-sky);
-    color: var(--chip-ink);
-  }
-  /* 토·일 자리는 판 위 부엉이와 가까워, "오늘" 알약을 별 고리 위로 올린다 */
-  .sky .week__day:nth-child(n + 6) .week__today {
-    position: absolute;
-    bottom: calc(100% + 50px);
   }
 
   /* ---------- 지평선에 걸친 "오늘의 책갈피" 판 = 홈의 주인공 ----------
@@ -1745,8 +1701,7 @@
     .sky-week {
       margin: 0;
     }
-    .sky-week .sect__head,
-    .sky-week__help {
+    .sky-week .sect__head {
       position: absolute;
       left: 32px;
       max-width: 360px;
@@ -1757,9 +1712,6 @@
     .sky-week .sect__title {
       font-size: var(--fs-2xl);
     }
-    .sky-week__help {
-      top: calc(77% + 44px);
-    }
     .sky .week {
       position: absolute;
       inset: 0 32px;
@@ -1769,9 +1721,6 @@
     }
     .sky .week__lines--narrow {
       display: none;
-    }
-    .sky .week__day:nth-child(n + 6) .week__today {
-      position: static;
     }
     .sky .week__lines--wide {
       display: block;
@@ -1791,10 +1740,6 @@
       top: -26px;
       width: 52px;
       height: 52px;
-    }
-    .sky .week__label {
-      top: 28px;
-      font-size: var(--fs-lg);
     }
 
     .home__grid {

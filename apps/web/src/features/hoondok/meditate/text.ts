@@ -17,7 +17,6 @@ export const STEP_DESC = [
   "기도문 읽고 마음 남기기",
 ] as const;
 export const STEP_MINUTES = ["", "2분", "2분", "2분", "1분"] as const;
-export const KNUM = ["", "한", "두", "세", "네"] as const;
 
 // 원문 단락 문자열을 화면용 절(번호 · 문장들 · 끝 출처)로 나눈다. 단락은 "1 본문 … (135-347, 85.12.16, p. 23)" 꼴이다.
 export type Verse = {

@@ -1,4 +1,4 @@
-// 편성 없는 날(C3 안 A): 오늘의 실천은 이어 읽기뿐이다(기도하기는 홈에 두지 않는다). 훈독하기(/read)는 이어 읽기 → 서고. 대체 말씀은 없다.
+// 편성 없는 날(C3 안 A): 오늘의 실천은 이어 읽기뿐이다(기도하기는 홈에 두지 않는다). 대체 말씀은 없다.
 // 홈 맨 위 판은 "오늘의 책갈피"라 오늘 상태와 무관하다(hoondok-cards 테스트).
 // 이어 읽기 카드 데이터는 A1(useResumeCard) 그대로라 서고 API 만 바꿔 끼운다.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -20,7 +20,6 @@ vi.mock("@/features/hoondok/together/api", () => ({ togetherAPI: { today: vi.fn(
 
 import { HomeMissions } from "@/features/hoondok/components/home-missions";
 import { HomeWeek } from "@/features/hoondok/components/home-sky";
-import { EffectiveReading } from "@/features/hoondok/jeongseong/components/effective-reading";
 import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
@@ -52,7 +51,6 @@ const SECTIONS: SectionItem[] = [
   },
 ];
 const EMPTY: TodayResponse = { date: DATE, status: "none", reading: null };
-const WITHDRAWN: TodayResponse = { date: DATE, status: "withdrawn", reading: null };
 const FAILED: TodayResponse = { ...EMPTY, error: "fetch failed" };
 const AVAILABLE = {
   date: DATE,
@@ -134,7 +132,7 @@ describe("홈 · 편성 없는 날", () => {
     expect(screen.queryByRole("link", { name: /^말씀 서고/ })).toBeNull();
   });
 
-  it("편성이 정해지기 전에는 카드 두 장 자리만 잡고, 정해지면 같은 두 장이 그 자리에 들어간다", async () => {
+  it("편성이 정해지기 전에는 카드 한 장 자리만 잡고, 정해지면 같은 카드가 그 자리에 들어간다", async () => {
     vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
     let resolveJeongseong: (value: JeongseongTodayResponse) => void = () => {};
     vi.mocked(jeongseongAPI.today).mockReturnValue(
@@ -146,7 +144,7 @@ describe("홈 · 편성 없는 날", () => {
     await waitFor(() => expect(jeongseongAPI.today).toHaveBeenCalled());
     const missions = view.container.querySelector(".missions");
     expect(missions).toHaveAttribute("aria-busy", "true");
-    expect(missionOrder(view.container)).toEqual(["", ""]);
+    expect(missionOrder(view.container)).toEqual([""]);
     expect(screen.queryByRole("link", { name: /훈독하기/ })).toBeNull();
     resolveJeongseong({ date: DATE, status: "none", reason: null, period_id: null, reading: null });
     await waitFor(() => expect(missionOrder(view.container)).toEqual(PRACTICE));
@@ -172,13 +170,13 @@ describe("홈 · 편성 없는 날", () => {
     show(
       <>
         <HomeMissions today={EMPTY} />
-        <HomeWeek today={EMPTY} todayWeekday={2} />
+        <HomeWeek today={EMPTY} todayWeekday={2} serverSlot="day" />
       </>,
     );
     expect(await screen.findByText("오늘 주제에 맞는 정성 말씀을 찾지 못했어요.")).toBeInTheDocument();
     expect(screen.queryByText(/일반 편성을 보여드려요/)).toBeNull();
-    // 이번 주 별자리는 그대로 보이고 날수는 적지 않는다
-    expect(await screen.findByText("이번 주")).toBeInTheDocument();
+    // 하늘의 별은 그대로 보이고 날수는 적지 않는다
+    expect(await screen.findByText("오늘의 별")).toBeInTheDocument();
     expect(screen.queryByText(/연속/)).toBeNull();
   });
 
@@ -203,64 +201,9 @@ describe("홈 · 편성 없는 날", () => {
     }
   });
 
-  it("방향 C 에서 정성 중이어도 훈독하기는 모두 같은 편성 말씀이다", async () => {
-    vi.stubEnv("NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME", "1");
-    try {
-      vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
-      show(<EffectiveReading today={AVAILABLE} />);
-      expect(await screen.findByText("일반 본문")).toBeInTheDocument();
-      expect(jeongseongAPI.today).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it("편성 있는 날도 실천은 같은 두 장이다", async () => {
+  it("편성 있는 날도 실천은 같은 카드다", async () => {
     const view = show(<HomeMissions today={AVAILABLE} />);
     await waitFor(() => expect(missionOrder(view.container)).toEqual(PRACTICE));
     expect(screen.queryByRole("link", { name: "서고에서 고르기" })).toBeNull();
-  });
-});
-
-describe("훈독하기(/read) · 편성 없는 날", () => {
-  it("이어 읽을 기록이 있으면 상태 카드 → 이어 읽기 → 서고 순서다", async () => {
-    writeLastReading({ volume: VOLUME, chunkIndex: 0 });
-    const view = show(<EffectiveReading today={EMPTY} />);
-    expect(await screen.findByText("천성경 · 참사랑의 근본")).toBeInTheDocument();
-    expect(screen.getByText("오늘은 정해진 말씀이 없어요")).toHaveClass("empty__title");
-    expect(screen.getByText("읽던 말씀을 이어 읽거나 서고에서 골라 읽어요.")).toHaveClass("empty__body");
-    const links = screen.getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      `${wordsHref(VOLUME)}?at=0&from=resume`,
-      "/library",
-    ]);
-    expect(screen.getByRole("link", { name: "말씀 서고로 가기" })).toHaveClass("btn-line");
-    expect(view.container.querySelector(".scripture")).toBeNull();
-    expect(screen.queryByRole("button", { name: "훈독 완료" })).toBeNull();
-  });
-
-  it("기록이 없으면 주 버튼이 '말씀 서고에서 고르기' 다", async () => {
-    show(<EffectiveReading today={EMPTY} />);
-    const primary = await screen.findByRole("link", { name: "말씀 서고에서 고르기" });
-    expect(primary).toHaveAttribute("href", "/library");
-    expect(primary).toHaveClass("btn-primary");
-    expect(screen.getAllByRole("link")).toHaveLength(1);
-    // 상태 카드 문구도 기록이 없다는 사실을 따른다
-    expect(screen.getByText("서고에서 한 권 골라 읽어요.")).toHaveClass("empty__body");
-    expect(screen.queryByText(/읽던 말씀/)).toBeNull();
-    expect(screen.queryByText(/아직 없어요/)).toBeNull();
-  });
-
-  it("철회된 날은 철회를 말하고 같은 다음 행동을 준다", async () => {
-    show(<EffectiveReading today={WITHDRAWN} />);
-    expect(await screen.findByText("오늘 말씀이 철회됐어요")).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "말씀 서고에서 고르기" })).toBeInTheDocument();
-  });
-
-  it("조회 실패면 빈 날이라고 말하지 않고 원인 안내와 서고 길만 둔다", async () => {
-    show(<EffectiveReading today={FAILED} />);
-    expect(await screen.findByText("오늘 편성을 불러오지 못했어요. 연결을 확인해 주세요.")).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "말씀 서고에서 고르기" })).toBeInTheDocument();
-    expect(screen.queryByText("오늘은 정해진 말씀이 없어요")).toBeNull();
   });
 });

@@ -104,12 +104,12 @@
 | `id` | uuid | PK | |
 | `user_id` | uuid | FK `users.id`, not null, index | |
 | `mission_date` | date | not null | 완료 판정일(KST) |
-| `kind` | varchar(16) | not null | `read`(훈독하기) · `pray`(기도하기) · `study`(말씀 읽기) |
+| `kind` | varchar(16) | not null | `read`(훈독하기) · `pray`(기도하기) · `study`(말씀 읽기) · `meditate`(네 단계 훈독, ENT-HD-029) |
 | `completed_at` | datetime | not null | 실제 완료 시각(UTC) |
 | — | — | unique(`user_id`, `mission_date`, `kind`) | 하루 1회 (AC-016-02) |
 | — | — | index(`mission_date`, `kind`) `ix_mission_logs_date_kind` | 하루 완료자 수 집계 (API-HD-029, PLAN-HD-009) |
 
-- 연속일·최대 연속일·누적일은 저장하지 않고 `mission_logs` 의 `read` 완료일에서 계산한다(API-HD-004, `hoondok/streak.py`). 계산 기준은 KST 05시(서비스 하루 시작), "쉬어가기" 면제는 비범위.
+- 연속일·최대 연속일·누적일은 저장하지 않고 `mission_logs` 의 별이 켜진 날에서 계산한다(API-HD-004, `hoondok/streak.py`). 별 조건은 `practice/stars.py` `star_condition()` 하나다 — `meditate` 는 언제나, `read`·`study` 는 `mission_date` 가 ENT-HD-040 `star_meditate_only` 전환일 이하일 때만(2026-12-17). 계산 기준은 KST 05시(서비스 하루 시작), "쉬어가기" 면제는 비범위.
 - 비로그인 상태의 체크는 클라이언트(localStorage, KST 날짜 키)에만 두고, 로그인 후 소급 기록한다(AC-016-02). API 가 날짜를 받지 않으므로 소급은 **당일만** 가능하다.
 - `user_id` 는 같은 Phase 에서 만든 `users.id` FK 다(기존 테이블과의 FK 금지 규칙과 충돌하지 않는다).
 - 계정 삭제([API-HD-011](../api/hoondok-api.md))는 본인 행을 하드 삭제한다.
@@ -164,6 +164,7 @@
 | 2026-12-14 | 7일 정성 1a 테이블 `reading_paths`·`reading_path_steps`·`path_runs`·`path_step_completions`(alembic `e6f7a8b9c0d1`, ENT 번호 없음)은 기능 제거로 더 쓰지 않는다. 모델은 drop 마이그레이션까지만 남기고, 다음 배포에서 테이블을 drop 한다(컬럼·데이터 삭제 2단계 규칙) | 확정(소유자 결정) |
 | 2026-12-17 | 훈독 UX 결정(`DEC-PWA-032`~`041`) 반영. ENT-HD-038 공식 정성 신설(확정 · 미구현, 테이블·컬럼 이름 `[가정]`). 바뀔 기존 엔티티: ENT-HD-004 사람당 진행 중 1건 → 공식·개인 종류별 1건, 공식 정성 연결 컬럼, `duration_days` 7·21·40 + 직접 정하기 1~365일 `[가정]`. ENT-HD-020 `card_receipts` 하루 단위 → 주 단위(일요일 시작), 기존 기록 이관 `[확인 필요]`. ENT-HD-030 정성 맺기는 `SCR-PWA-031·032` 대체 예정과 함께 바뀐다 | 확정 · 미구현 |
 | 2026-12-17 | 이번 주 책갈피 — `hoondok_weekly_bookmarks`(ENT-HD-039) 신설(alembic `zv2e3f4a5b6c`). ENT-HD-020 은 주 단위로 바꾸지 않고 그대로 두며, 기존 받은 기록은 사용자·주별 첫 카드를 `legacy` 로 옮긴다(지난 주는 꽂힌 것으로) | 확정 · 구현(미머지) |
+| 2026-12-17 | 규칙 전환일 — `hoondok_rule_cutovers`(ENT-HD-040) 신설(alembic `zw3f4a5b6c7d`). 별 기준을 새김+기도로 마친 네 단계 훈독(`meditate`)만으로 바꾸고, 마이그레이션 실행일까지의 `read`·`study` 기록은 계속 센다. `mission_logs` 는 바꾸지 않는다 | 확정 · 구현(미머지) |
 
 ---
 
@@ -291,7 +292,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 ## ENT-HD-029 `hoondok_meditation_records` — 네 단계 훈독 기록 (API-HD-094)
 
-`id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `content_id`(AI 훈독 글, FK 없음 — 나눔과 같다) · `open_date`(서버 훈독 날짜, KST 05시 기준) · `progress`(JSON, 웹 Progress v2 를 검증한 값) · `finished_at`(nullable, 처음 마친 시각 — 다시 하기로 `finished=false` 가 돼도 지우지 않는다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루·글마다 한 건을 덮어쓴다. 로그인 사용자의 네 단계 훈독 진행(단계·밑줄·고른 답·적은 글) 원본이며 본인에게만 돌려준다(관리자 API 없음). 마치면 같은 트랜잭션에서 `mission_logs`(ENT-HD-003) 에 오늘 `meditate` 를 남긴다. ENT-HD-028 은 닫힌 PR(#522)이 먼저 쓴 번호라 건너뛴다. additive-only migration `zm3b4c5d6e7f`(down `zk1f2a3b4c5d`).
+`id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `content_id`(AI 훈독 글, FK 없음 — 나눔과 같다) · `open_date`(서버 훈독 날짜, KST 05시 기준) · `progress`(JSON, 웹 Progress v2 를 검증한 값) · `finished_at`(nullable, 처음 마친 시각 — 다시 하기로 `finished=false` 가 돼도 지우지 않는다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루·글마다 한 건을 덮어쓴다. 로그인 사용자의 네 단계 훈독 진행(단계·밑줄·고른 답·적은 글) 원본이며 본인에게만 돌려준다(관리자 API 없음). 마치고 새김(1)을 건너뛰지 않고 마쳤으며 기도(`prayed`)도 했으면 같은 트랜잭션에서 `mission_logs`(ENT-HD-003) 에 오늘 `meditate` 를 남긴다(2026-12-17, 그 전에는 마침만). ENT-HD-028 은 닫힌 PR(#522)이 먼저 쓴 번호라 건너뛴다. additive-only migration `zm3b4c5d6e7f`(down `zk1f2a3b4c5d`).
 
 내 카드(API-HD-107~112) 칼럼: `card_sentence`(Text, nullable — NULL 이면 남기지 않음, 그날 말씀에 있는 문장만) · `card_include_vow`(기본 false — 다짐 문구는 저장하지 않고 `progress` 의 실천에서 읽는다) · `card_kept_at`(처음 남긴 시각) · `card_shared_at`(처음 건넨 시각, NULL 이면 아직). 기록 한 건에 카드 하나라 새 테이블을 두지 않는다. 남기지 않기는 네 칼럼을 비운다. additive-only migration `zp6e7f8a9b0c`(down `zo5d6e7f8a9b`).
 
@@ -334,3 +335,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-039 `hoondok_weekly_bookmarks` — 이번 주 책갈피 (API-HD-134~137)
 
 `DEC-PWA-035`. `id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `week_start`(그 주 일요일, KST 05시 서비스 하루) · `card_id`(→ word_cards) · `basis`(varchar + check: `jeongseong`·`woven`·`general`·`legacy`) · `pinned_at`(nullable, "정원에 꽂아 두기"를 처음 누른 시각) · `created_at`. unique `(user_id, week_start)`(`uq_hoondok_weekly_bookmarks_user_week`) — 사용자·주마다 1장이고 넣은 뒤 카드는 바꾸지 않는다. 고른 이유는 종류만 두고 관심 주제·요즘 마음 값은 저장하지 않는다. `pinned_at` 이 NULL 이어도 다음 주 월요일 05시부터는 꽂힌 것으로 본다(조회할 때 날짜로 계산, QB). 엮인 줄·별은 저장하지 않고 ENT-HD-029·미션 기록에서 계산한다. additive-only migration `zv2e3f4a5b6c`(down `zu1d2e3f4a5b`) — ENT-HD-020 기존 기록을 사용자·주별 첫 카드(같은 날 여러 장이면 id 가 작은 쪽)로 `legacy` 행에 옮기고, 이번 주보다 앞선 주는 `pinned_at` 을 그 주 다음 월요일 05시(KST)로 둔다.
+
+## ENT-HD-040 `hoondok_rule_cutovers` — 규칙 전환일
+
+`DEC-PWA-032` D4·`DEC-PWA-034`. `key`(varchar(64), PK) · `since_on`(date, not null — 서비스 하루, KST 05시 기준). 규칙이 바뀐 날을 키마다 한 행으로 두고, 그날까지는 옛 규칙도 함께 적용해 지난 기록이 줄지 않게 한다. 행은 마이그레이션이 넣고 앱은 읽기만 한다(관리자 API 없음). 지금 키는 `star_meditate_only` 하나 — 별(연속일·이번 주·정성 일차·함께 읽기·관리자 훈독 완료 수·아침 알림 대상)은 `meditate` 를 언제나, `read`·`study` 는 날짜가 `since_on` 이하일 때만 센다. 행이 없으면 세 종류 모두 센다(옛 기준). 사용자 데이터가 아니라 탈퇴 삭제 대상이 아니다. additive-only migration `zw3f4a5b6c7d`(down `zv2e3f4a5b6c`) — 실행한 날을 `since_on` 으로 넣고, downgrade 는 표만 지운다.

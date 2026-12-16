@@ -91,7 +91,7 @@ test("공개 API: 기본 거부 · 검색 전용 · 목차 칸 구간 · 출처 
   );
 });
 
-test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말씀 · /read 반영", async ({ page }) => {
+test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말씀", async ({ page }) => {
   const { status } = await signInWithGoogleApi(page, { email: `journey-${Date.now()}@example.com`, name: "여정" });
   expect(status).toBe("created");
   const create = await page.request.post("/api/backend/hoondok/me/jeongseong", {
@@ -102,8 +102,6 @@ test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말
   const first = await (await page.request.get("/api/backend/hoondok/me/jeongseong/today")).json();
   expect(first.status).toBe("available");
   expect(first.reading.body).toContain("합성 문장");
-  await page.goto("/read");
-  await expect(page.locator("main")).toContainText(first.reading.body);
   expect((await page.request.post("/api/backend/hoondok/missions/read/complete", { headers })).status()).toBe(201);
   const again = await (await page.request.get("/api/backend/hoondok/me/jeongseong/today")).json();
   expect(again.reading.id).toBe(first.reading.id);
@@ -112,11 +110,8 @@ test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말
   const next = await (await page.request.get("/api/backend/hoondok/me/jeongseong/today")).json();
   expect(next.status).toBe("available");
   expect(next.reading.body).not.toBe(first.reading.body);
-  // 홈에는 정성 말씀 제목을 싣는 판이 없다(DEC-PWA-030) — 바뀐 말씀은 /read 에서 본다
-  await page.goto("/read");
-  await expect(page.locator("main")).toContainText(next.reading.body);
-  await page.getByRole("button", { name: "훈독 완료", exact: true }).click();
-  await expect(page.getByText("연속 2일째 이어가고 있어요")).toBeVisible();
+  // 말씀 읽기 화면(/read)은 없앴다 — 둘째 날 완료도 API 로 남긴다
+  expect((await page.request.post("/api/backend/hoondok/missions/read/complete", { headers })).status()).toBe(201);
   await page.goto("/");
   // 홈 정성 카드는 날짜 기준 일차만 적는다(읽은 날 분수 없음, DEC-PWA-023). 읽은 날 수는 아래 API 로 본다
   await expect(page.getByText("2일차", { exact: true })).toBeVisible();

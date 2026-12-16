@@ -225,25 +225,3 @@ describe("note-sync — 로그인하면 계정으로 넘기기", () => {
     expect(first).toMatchObject({ note_date: DATE, card_id: null, text: "먼저 듣기" });
   });
 });
-
-describe("/read 조건부 렌더", () => {
-  it("편성이 없으면 한 줄 입력을 그리지 않는다", async () => {
-    vi.resetModules();
-    vi.doMock("@/features/hoondok/api", () => ({
-      loadToday: vi.fn(async () => ({ date: DATE, status: "none", reading: null })),
-    }));
-    vi.doMock("@/features/identity/use-current-user", () => ({
-      useCurrentUser: () => ({ user: null, isLoading: false, isError: false }),
-    }));
-    const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
-    const { default: HoondokReadPage } = await import("../app/(hoondok)/read/page");
-
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        {await HoondokReadPage()}
-      </QueryClientProvider>,
-    );
-    expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.queryByText("오늘의 한 줄")).toBeNull();
-  });
-});

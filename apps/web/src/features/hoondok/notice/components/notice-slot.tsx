@@ -66,12 +66,10 @@ export function HoondokNoticeSlot() {
 
   if (!isSlotScreen(pathname)) return null;
   const isAfterRead = signal?.placement === "after-read";
-  // 훈독하기에서는 읽는 동안 비워 둔다 — 다 읽었다는 신호가 오면 그때 권한다.
-  const isReading = screenFor(pathname).match === "/read" && !isAfterRead;
 
   const variant = install.variant;
   const installNotice =
-    variant !== "hidden" && !isReading
+    variant !== "hidden"
       ? (isReadEnabled: boolean) => (
           <InstallNotice
             variant={variant}

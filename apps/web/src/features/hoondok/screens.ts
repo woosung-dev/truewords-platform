@@ -31,7 +31,6 @@ export type HoondokScreen = {
 
 export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   { match: "/", exact: true, title: "오늘 훈독", tabId: "today", variant: "home" },
-  { match: "/read", title: "훈독하기", backHref: "/", tabId: "today", variant: "read" },
   {
     match: "/onboarding",
     title: "시작하기",

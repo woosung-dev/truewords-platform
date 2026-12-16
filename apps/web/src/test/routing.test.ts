@@ -37,7 +37,7 @@ describe("웹 루트 = 훈독 (DEC-PWA-026)", () => {
 
   it("예전 화면 주소(/hoondok·/hoondok/*)는 같은 경로의 루트로 308 한다", async () => {
     expect(await legacyRedirect("/hoondok")).toBe("/");
-    expect(await legacyRedirect("/hoondok/read")).toBe("/read");
+    expect(await legacyRedirect("/hoondok/read")).toBe("/");
     expect(await legacyRedirect("/hoondok/c/abc123")).toBe("/c/abc123");
     expect(await legacyRedirect("/hoondok/c/abc123/image")).toBe("/c/abc123/image");
     expect(await legacyRedirect("/hoondok/ask/p/pq1")).toBe("/ask/p/pq1");
@@ -60,7 +60,6 @@ describe("웹 루트 = 훈독 (DEC-PWA-026)", () => {
 
   it("훈독 화면(/settings 등)은 관리자 앱으로 보내지 않고, 예전 관리 URL 만 보낸다", async () => {
     expect(await legacyRedirect("/")).toBeNull();
-    expect(await legacyRedirect("/read")).toBeNull();
     expect(await legacyRedirect("/settings")).toBeNull();
     expect(await legacyRedirect("/dashboard")).toMatch(/^http:\/\/localhost:3001\/dashboard\//);
   });
@@ -69,6 +68,7 @@ describe("웹 루트 = 훈독 (DEC-PWA-026)", () => {
     expect(await legacyRedirect("/login")).toBe("/onboarding");
     expect(await legacyRedirect("/history")).toBe("/ask");
     expect(await legacyRedirect("/about")).toBe("/");
+    expect(await legacyRedirect("/read")).toBe("/");
   });
 
   it("삭제한 모임 주소(/groups·/groups/*)는 홈으로 임시 리다이렉트한다", async () => {

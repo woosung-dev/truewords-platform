@@ -1,6 +1,6 @@
 "use client";
 
-// 홈 "오늘의 하늘" (SCR-PWA-002). 위쪽이 KST 시간대(새벽·낮·저녁·밤)에 따라 바뀌는 하늘이고, 그 안에 인사와 이번 주 별자리가 있다.
+// 홈 "오늘의 하늘" (SCR-PWA-002). 위쪽이 KST 시간대(새벽·낮·저녁·밤)에 따라 바뀌는 하늘이고, 그 안에 인사와 오늘의 별(토요일 밤에는 이번 주 별자리)이 있다.
 // 지평선에 걸친 "오늘의 책갈피" 판은 cards/components/home-board.tsx 가 그린다(부엉이·시간대는 여기 SKY_OWL·useSkySlot).
 // 그림은 사진 대신 그라데이션 네 장(opacity 전환)과 잔별·해달(transform), 구름·눈·능선이다(components/hoondok/scenery.tsx).
 // 시간대: 서버가 요청 시각(KST)으로 고른 값을 serverSlot 으로 받아 hydration 은 그 값으로 하고, 직후 이 기기 시각으로 다시 본다
@@ -98,27 +98,42 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
   );
 }
 
-/** 하늘 안 "이번 주" 별자리 — summary(API-HD-004)의 week 그대로. 날수는 말하지 않는다 */
-export function HomeWeek({ today, todayWeekday }: { today: TodayResponse; todayWeekday: number }) {
+/** 토요일 밤에만 이번 주 별자리를 그린다. "토요일 밤" 은 하늘의 밤 시간대(skySlotAt night)다 */
+export const SATURDAY = 6;
+
+/**
+ * 하늘 안 별 — 평소에는 오늘의 별 하나, 토요일 밤에는 이번 주 켠 별만 이은 별자리. summary(API-HD-004)의 week 그대로이고 날수는 말하지 않는다.
+ */
+export function HomeWeek({
+  today,
+  todayWeekday,
+  serverSlot,
+}: {
+  today: TodayResponse;
+  todayWeekday: number;
+  serverSlot: SkySlot;
+}) {
   const effective = useEffectiveToday(today);
+  const slot = useSkySlot(serverSlot);
   const { user, isLoading } = useCurrentUser();
   const { data: summary } = useSummary(Boolean(user));
+  const weekday =
+    effective.date === today.date ? todayWeekday : new Date(`${effective.date}T12:00:00+09:00`).getUTCDay();
+  const isWeekShown = weekday === SATURDAY && slot === "night";
   return (
     <div className="sect sky-week">
       <div className="sect__head">
-        <h2 className="sect__title">이번 주</h2>
+        <h2 className="sect__title">{isWeekShown ? "이번 주 별자리" : "오늘의 별"}</h2>
         {!user && !isLoading && (
           <Link className="sect__meta" href={onboardingHref("/")}>
             로그인 후 기록돼요 →
           </Link>
         )}
       </div>
-      <p className="sky-week__help">훈독한 날은 금색 별이 돼요</p>
       <WeekConstellation
-        todayWeekday={
-          effective.date === today.date ? todayWeekday : new Date(`${effective.date}T12:00:00+09:00`).getUTCDay()
-        }
+        todayWeekday={weekday}
         doneByDay={summary?.week.map((day) => day.done) ?? []}
+        isWeekShown={isWeekShown}
       />
     </div>
   );

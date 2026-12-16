@@ -14,9 +14,15 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/features/hoondok/api-client", () => ({ hoondokRequest: vi.fn() }));
 
 import { hoondokRequest } from "@/features/hoondok/api-client";
+import { HomeHoondok } from "@/features/hoondok/meditate/components/home-hoondok";
 import { MeditateFlow } from "@/features/hoondok/meditate/components/meditate-flow";
-import { MeditateHomeItem } from "@/features/hoondok/meditate/components/meditate-home-item";
-import { freshProgress, type Progress, parseProgress } from "@/features/hoondok/meditate/progress";
+import {
+  finish,
+  freshProgress,
+  isHoondokDone,
+  type Progress,
+  parseProgress,
+} from "@/features/hoondok/meditate/progress";
 import { TYPING_DELAY_MS } from "@/features/hoondok/meditate/use-meditate-record";
 import { claimDeviceForUser } from "@/features/identity/device-owner";
 import { useLogout } from "@/features/identity/use-logout";
@@ -147,10 +153,11 @@ const draftProgress = () => {
   return raw ? parseProgress(JSON.stringify(JSON.parse(raw).progress)) : null;
 };
 
-/** 짧게 하기로 새김 → 기도 → 마치기까지 */
+/** 짧게 하기로 새김 → 기도(기도했어요) → 마치기까지 */
 async function finishShort() {
   fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
   fireEvent.click(screen.getByRole("button", { name: "다음 · 기도" }));
+  fireEvent.click(screen.getByRole("button", { name: "기도했어요" }));
   fireEvent.click(screen.getByRole("button", { name: "훈독 마치기" }));
 }
 
@@ -164,44 +171,79 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("홈 네 단계 훈독 항목", () => {
+describe("훈독 완료 조건 (새김 + 기도, 서버 record_service 와 같다)", () => {
+  const base = { ...freshProgress(), at: 4 as const };
+  it("새김을 했고(건너뜀 아님) 기도했으면 마친다", () => {
+    const done = finish({ ...base, completed: [1], skipped: [2, 3], prayed: true });
+    expect(done.finished).toBe(true);
+    expect(done.completed).toContain(4);
+    expect(isHoondokDone(done)).toBe(true);
+  });
+  it("기도하지 않았으면 마치지 않고 기도 단계에 머문다", () => {
+    const next = finish({ ...base, completed: [1, 2, 3], prayed: false });
+    expect(next).toMatchObject({ finished: false, at: 4 });
+    expect(next.completed).not.toContain(4);
+  });
+  it("새김을 건너뛰었으면 기도했어도 마치지 않고 새김으로 돌아간다", () => {
+    const next = finish({ ...base, completed: [2, 3], skipped: [1], prayed: true });
+    expect(next).toMatchObject({ finished: false, at: 1 });
+  });
+});
+
+describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
+  /** 판 안의 채운 버튼(btn-primary) 수 */
+  const filledButtons = (container: HTMLElement) => container.querySelectorAll(".hd-home .btn-primary").length;
+
   it("오늘 공개분이 없으면(null) 그리지 않는다", async () => {
     mockApi({ ...GUEST, "GET /hoondok/ai-daily/today": null });
-    const { container } = render(wrap(<MeditateHomeItem />));
+    const { container } = render(wrap(<HomeHoondok />));
     await waitFor(() => expect(hoondokRequest).toHaveBeenCalledWith("/hoondok/ai-daily/today", expect.anything()));
     expect(container).toBeEmptyDOMElement();
   });
 
   it("네트워크 오류여도 그리지 않는다", async () => {
     mockApi({ ...GUEST, "GET /hoondok/ai-daily/today": new TypeError("Failed to fetch") });
-    const { container } = render(wrap(<MeditateHomeItem />));
+    const { container } = render(wrap(<HomeHoondok />));
     await waitFor(() => expect(hoondokRequest).toHaveBeenCalledWith("/hoondok/ai-daily/today", expect.anything()));
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("비로그인: 탭 임시본의 진행을 문구로 보인다", async () => {
+  it("시작 전: 네 칸 막대와 채운 버튼 '훈독 시작하기' 하나", async () => {
+    mockApi(GUEST);
+    const { container } = render(wrap(<HomeHoondok />));
+    expect(await screen.findByRole("heading", { name: "사랑은 주는 것" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "훈독 시작하기" })).toHaveAttribute("href", "/meditate");
+    expect(container.querySelector(".hd-home")).toHaveAttribute("data-state", "start");
+    expect(container.querySelectorAll(".mission__dots > span")).toHaveLength(4);
+    expect(container.querySelector(".hd-home__chip")).toBeNull();
+    expect(filledButtons(container)).toBe(1);
+  });
+
+  it("비로그인 진행 중: 탭 임시본의 단계를 보이고 채운 버튼 '이어 하기' 하나", async () => {
     mockApi(GUEST);
     seedDraft({ at: 3, completed: [1, 2] });
-    render(wrap(<MeditateHomeItem />));
-    expect(await screen.findByText("사랑은 주는 것")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(document.querySelector(".mission__meta")?.textContent).toBe("2단계까지 했어요 · 적용부터 이어하기"),
+    const { container } = render(wrap(<HomeHoondok />));
+    expect(await screen.findByRole("link", { name: "이어 하기" })).toHaveAttribute("href", "/meditate");
+    expect(container.querySelector(".hd-home")).toHaveAttribute("data-state", "doing");
+    expect(container.querySelector(".hd-home__meta")?.textContent).toMatch(/^적용부터 이어 해요/);
+    expect(container.querySelectorAll(".mission__dots > span[data-s='done']")).toHaveLength(2);
+    expect(filledButtons(container)).toBe(1);
+  });
+
+  it("로그인해 마친 날: 막대 대신 ✓ 새김·기도 칩, 채운 버튼 없이 '오늘 기록 보기' 가 그날 기록으로 간다", async () => {
+    mockApi(
+      signedIn({
+        "GET /hoondok/me/meditate/record": recordOf({ at: 4, completed: [1, 2, 3, 4], prayed: true, finished: true }),
+      }),
     );
-    expect(screen.getByRole("link", { name: /네 단계 훈독/ })).toHaveAttribute("href", "/meditate");
-  });
-
-  it("로그인: 서버 기록의 진행을 보이고, 마친 날에는 색이 바뀐 기록 보기를 보인다", async () => {
-    mockApi(signedIn({ "GET /hoondok/me/meditate/record": recordOf({ completed: [1, 2, 3, 4], finished: true }) }));
     seedDraft({ at: 2, completed: [1] }); // 로그인 상태에서는 탭 임시본을 보지 않는다
-    render(wrap(<MeditateHomeItem />));
-    const cta = await screen.findByText("기록 보기");
-    expect(cta).toHaveAttribute("data-state", "done");
-  });
-
-  it("시작 전에는 시작하기를 보인다", async () => {
-    mockApi(GUEST);
-    render(wrap(<MeditateHomeItem />));
-    expect(await screen.findByText("시작하기")).not.toHaveAttribute("data-state");
+    const { container } = render(wrap(<HomeHoondok />));
+    const link = await screen.findByRole("link", { name: "오늘 기록 보기" });
+    expect(link).toHaveAttribute("href", `/garden/past/${CONTENT.open_date}`);
+    expect(container.querySelector(".hd-home")).toHaveAttribute("data-state", "done");
+    expect(container.querySelector(".hd-home__chip")).toHaveTextContent("새김·기도");
+    expect(container.querySelector(".mission__dots")).toBeNull();
+    expect(filledButtons(container)).toBe(0);
   });
 });
 
@@ -287,16 +329,29 @@ describe("/meditate 비로그인", () => {
     expect(
       screen.getByText("로그인하면 적은 글까지 계정에 남아요. 그냥 마치면 이 창을 닫을 때 사라져요."),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "기도했어요" }));
     fireEvent.click(screen.getByRole("button", { name: "훈독 마치기" }));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("오늘 훈독을 남길까요?");
     expect(screen.getByRole("button", { name: "로그인하고 남기기" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "이번엔 그냥 마칠게요" }));
-    expect(screen.getByRole("heading", { name: "네 단계 중 두 단계를 걸었어요" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
     expect(draftProgress()?.finished).toBe(false);
     expect(localStorage.getItem("hoondok:pending:meditate")).toBeNull();
     expect(push).not.toHaveBeenCalled();
     expect(missionCalls()).toHaveLength(0);
+  });
+
+  it("기도했어요를 누르기 전에는 마치기를 막고 이유를 알린다(완료 = 새김 + 기도)", async () => {
+    mockApi(GUEST);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "다음 · 기도" }));
+    const finish = screen.getByRole("button", { name: "훈독 마치기" });
+    expect(finish).toBeDisabled();
+    expect(finish).toHaveAccessibleDescription("‘기도했어요’를 누르면 훈독을 마칠 수 있어요.");
+    fireEvent.click(screen.getByRole("button", { name: "기도했어요" }));
+    expect(screen.getByRole("button", { name: "훈독 마치기" })).toBeEnabled();
   });
 
   it("예전 기기 진행(localStorage)은 탭 임시본으로 옮기고 지운다", async () => {
@@ -355,9 +410,10 @@ describe("/meditate 로그인", () => {
     fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
     fireEvent.click(screen.getByRole("button", { name: "다음 · 기도" }));
     expect(screen.getByText("고른 답과 적은 글은 내 계정에만 남아요.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "기도했어요" }));
     fireEvent.click(screen.getByRole("button", { name: "훈독 마치기" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("heading", { name: "네 단계 중 두 단계를 걸었어요" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
     await waitFor(() => expect(puts().some((body) => body.progress.finished)).toBe(true));
     expect(puts().filter((body) => body.progress.finished)).toHaveLength(1);
     expect(puts().every((body) => body.source === "user")).toBe(true);
@@ -431,7 +487,7 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     await finishAsGuestAndLogIn();
     mockApi(signedIn());
     render(wrap(<MeditateFlow serverSlot="day" />, true));
-    expect(await screen.findByRole("heading", { name: "네 단계 중 두 단계를 걸었어요" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
     expect(puts()).toHaveLength(1);
     expect(puts()[0]).toMatchObject({ content_id: CONTENT.id, source: "guest", progress: { finished: true } });
     expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
@@ -446,7 +502,7 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     expect(draftProgress()?.finished).toBe(true);
     mockApi(signedIn());
     render(wrap(<MeditateFlow serverSlot="day" />, true));
-    expect(await screen.findByRole("heading", { name: "네 단계 중 두 단계를 걸었어요" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
     expect(puts()).toEqual([
       expect.objectContaining({ source: "guest", progress: expect.objectContaining({ finished: true }) }),
     ]);
@@ -461,7 +517,7 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
       }),
     );
     render(wrap(<MeditateFlow serverSlot="day" />));
-    expect(await screen.findByRole("heading", { name: "네 단계를 모두 걸었어요" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
     expect(screen.getByText("오늘 이미 남긴 훈독이 있어 그 기록을 보여 드려요")).toBeInTheDocument();
     expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
   });
@@ -489,7 +545,7 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     expect(draftProgress()?.finished).toBe(true);
     isOnline = true;
     fireEvent.click(screen.getByRole("button", { name: "다시 저장" }));
-    expect(await screen.findByRole("heading", { name: "네 단계를 모두 걸었어요" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("아직 저장하지 못했어요")).toBeNull());
     expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(puts().filter((body) => body.source === "guest")).toHaveLength(2);

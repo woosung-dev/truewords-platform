@@ -14,6 +14,7 @@ import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
 import { HandsPrayingIcon } from "@phosphor-icons/react/dist/ssr/HandsPraying";
 import { HouseIcon } from "@phosphor-icons/react/dist/ssr/House";
 import { LockIcon } from "@phosphor-icons/react/dist/ssr/Lock";
+import { NotebookIcon } from "@phosphor-icons/react/dist/ssr/Notebook";
 import { ShareIcon } from "@phosphor-icons/react/dist/ssr/Share";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr/WarningCircle";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
@@ -30,6 +31,7 @@ import { HoondokMark } from "../../cards/components/photo-card";
 import { useSkySlot } from "../../components/home-sky";
 import { PageSky } from "../../components/page-sky";
 import { RecordLoginSheet } from "../../components/record-login-sheet";
+import { TodayNote } from "../../note/components/today-note";
 import type { AiDailyToday } from "../api";
 import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
@@ -37,11 +39,13 @@ import { meditationShareText, shareText } from "../card-keep";
 import { writeGuestDraft } from "../guest-draft";
 import { type HandoffNotice, useMeditateStart } from "../handoff";
 import { markedTexts } from "../marks";
+import { pastDayHref } from "../past";
 import {
   closeAt,
   completeStep,
   freshProgress,
   hasProgress,
+  isHoondokDone,
   jumpTo,
   nextFrom,
   OWN_CHOICE,
@@ -57,7 +61,6 @@ import {
 import { MeditateShare } from "../share/meditate-share";
 import {
   imagesFor,
-  KNUM,
   openDateLabel,
   parseVerses,
   rangeLabel,
@@ -289,6 +292,7 @@ function Flow({
   const bgm = useBgm();
   const bgmSheet = isBgmOpen && <BgmSheet bgm={bgm} onClose={() => setIsBgmOpen(false)} />;
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const finishHintId = useId();
   const hasMoved = useRef(false);
   const verses = useMemo(
     () => parseVerses(content.source_paragraphs, content.content.key_paragraph, content.content.key_sentence),
@@ -389,7 +393,6 @@ function Flow({
   }
 
   if (screen === "done") {
-    const count = progress.completed.length;
     return (
       <Frame
         hasEnd
@@ -397,8 +400,8 @@ function Flow({
           <SkyHead
             serverSlot={serverSlot}
             titleRef={titleRef}
-            title={count >= 4 ? "네 단계를 모두 걸었어요" : `네 단계 중 ${KNUM[count]} 단계를 걸었어요`}
-            sub="오늘 말씀을 마음에 담았어요. 부엉이도 함께 기뻐해요."
+            title="오늘 훈독을 마쳤어요"
+            sub="오늘 말씀을 마음에 담았어요."
             pose="heart"
             action={<BgmButton bgm={bgm} onOpen={() => setIsBgmOpen(true)} />}
           />
@@ -440,6 +443,13 @@ function Flow({
   const saveNote = (hasLine: boolean) => noteFor(user ? record.status : null, hasLine);
   const next = nextFrom(progress, step);
   const prev = prevFrom(progress, step);
+  // 훈독은 새김과 기도를 해야 마친다 — 기도 단계에서 빠진 것을 알리고 마치기를 막는다
+  const finishHint =
+    step === 4 && !isHoondokDone({ ...progress, completed: [...progress.completed, 4] })
+      ? progress.prayed
+        ? "새김을 하면 훈독을 마칠 수 있어요. 위에서 새김을 눌러 주세요."
+        : "‘기도했어요’를 누르면 훈독을 마칠 수 있어요."
+      : null;
 
   return (
     <Frame
@@ -507,14 +517,18 @@ function Flow({
           />
         )}
         {step === 3 && (
-          <StepChoose
-            kind="act"
-            content={content}
-            progress={progress}
-            saveNote={saveNote}
-            onChange={save}
-            onOpenWord={openSheet}
-          />
+          <>
+            <StepChoose
+              kind="act"
+              content={content}
+              progress={progress}
+              saveNote={saveNote}
+              onChange={save}
+              onOpenWord={openSheet}
+            />
+            {/* 오늘의 한 줄 — 예전 /read 화면의 메모를 저장소 그대로 적용 단계에 둔다 */}
+            <TodayNote readingDate={content.open_date} />
+          </>
         )}
         {step === 4 && (
           <StepPray
@@ -525,6 +539,11 @@ function Flow({
             onOpenWord={openSheet}
           />
         )}
+        {finishHint && (
+          <p className="md-finish-hint" id={finishHintId} role="status">
+            {finishHint}
+          </p>
+        )}
       </div>
       <div className="md-bar">
         <HoondokButton
@@ -534,6 +553,8 @@ function Flow({
           이전
         </HoondokButton>
         <HoondokButton
+          disabled={Boolean(finishHint)}
+          aria-describedby={finishHint ? finishHintId : undefined}
           onClick={() => {
             advance(completeStep(progress, step));
           }}
@@ -769,11 +790,11 @@ function StepWord({
         <p>
           {count > 0 ? (
             <>
-              밑줄 <b>{count}개</b>를 그었어요. 마지막에 이 글귀로 책갈피 카드를 만들어요.
+              밑줄 <b>{count}개</b>를 그었어요. 마지막에 이 글귀로 오늘의 카드를 만들어요.
             </>
           ) : (
             <>
-              마음에 닿는 글자를 <b>길게 눌러 끌면</b> 원하는 만큼 밑줄을 그을 수 있어요. 밑줄 글귀는 책갈피 카드가
+              마음에 닿는 글자를 <b>길게 눌러 끌면</b> 원하는 만큼 밑줄을 그을 수 있어요. 밑줄 글귀는 오늘의 카드가
               돼요.
             </>
           )}
@@ -1205,6 +1226,13 @@ function Done({
       />
 
       <nav className="md-links" aria-label="더 보기">
+        {userId && (
+          <Link href={pastDayHref(content.open_date)}>
+            <NotebookIcon size={24} aria-hidden="true" />
+            오늘 기록 보기
+            <CaretRightIcon size={20} aria-hidden="true" />
+          </Link>
+        )}
         <button type="button" onClick={onOpenWord}>
           <BookOpenIcon size={24} aria-hidden="true" />
           오늘 말씀 다시 보기
