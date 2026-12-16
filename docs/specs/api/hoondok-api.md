@@ -215,7 +215,7 @@ GET /hoondok/today
 - `today.*` 는 오늘(KST) 종류별 완료 여부. `streak_days`·`best_streak_days`·`total_days`·`week[].done` 은 **`read`(훈독하기)·`study`(말씀 읽음)·`meditate`(네 단계 마침) 중 하나라도 완료한 날 기준**(2026-12-03, 이전 `read` 만)이며 `mission_logs` 에서 매번 계산하고 저장하지 않는다(`hoondok/streak.py`).
 - `streak_days`: 오늘 완료면 오늘부터, 아니면 어제부터 거슬러 센다(오늘 아직 안 읽었다고 연속이 끊기지 않는다). 편성이 있는데 읽지 않은 날에서 끊긴다.
 - 편성 없는 날(`daily_readings` 행 없음·`withdrawn`)은 `streak_days`·`best_streak_days` 에서 건너뛴다 — 읽지 않았어도 끊지 않고 늘리지도 않는다. 읽은 날은 편성 여부와 상관없이 센다(정성 진행자는 빈 날에도 정성 말씀을 읽는다) `[가정]`.
-- `week`: 월요일 시작 7칸, 홈 요일 스트립과 같은 순서.
+- `week`: 일요일 시작 7칸(2026-12-17, 이전 월요일 시작 — `clock.week_start`), 홈 요일 스트립과 같은 순서.
 
 ## API-HD-005 `POST /hoondok/missions/{kind}/complete` (Phase 2)
 
