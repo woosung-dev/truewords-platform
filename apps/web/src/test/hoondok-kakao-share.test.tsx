@@ -84,7 +84,7 @@ describe("카카오 피드 템플릿", () => {
     expect(template.content.title).toBe("오늘의 책갈피 · 천성경");
     expect(Array.from(template.content.description)).toHaveLength(61); // 60자 + …
     expect(template.content.link.mobileWebUrl).toBe(`https://hoondok.woosung.dev/c/${CARD.id}`);
-    expect(template.buttons.map((button) => button.title)).toEqual(["원문에서 앞뒤 읽기", "훈독에서 매일 한 장 받기"]);
+    expect(template.buttons.map((button) => button.title)).toEqual(["원문 읽기", "한 장 받기"]);
     expect(template.buttons[0].link.webUrl).toMatch(/^https:\/\/hoondok\.woosung\.dev\/.+card=11111111/);
   });
 
