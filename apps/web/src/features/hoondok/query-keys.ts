@@ -88,6 +88,13 @@ export const collectionKey = (userId: string | null, collectionId: string) =>
 export const MEDITATION_CARDS_KEY = ["hoondok", "meditation-cards"] as const;
 export const meditationCardsKey = (userId: string | null) => [...MEDITATION_CARDS_KEY, userId] as const;
 
+/** 이번 주 책갈피·정원 지난 주들 (API-HD-134·137). 사용자별 값이라 ["hoondok", …] 아래에 두고, 훈독을 마치면 접두로 다시 읽는다(엮인 줄). */
+export const WEEKLY_BOOKMARK_KEY = ["hoondok", "weekly-bookmark"] as const;
+/** 엮인 줄이 날마다 늘어 서비스 날짜(today)도 키에 넣는다 — 05시를 넘기면 새로 읽는다 */
+export const weeklyBookmarkKey = (userId: string | null, today: string) =>
+  [...WEEKLY_BOOKMARK_KEY, "week", userId, today] as const;
+export const weeklyHistoryKey = (userId: string | null) => [...WEEKLY_BOOKMARK_KEY, "history", userId] as const;
+
 /** 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113~117). 사용자별 값이라 ["hoondok", …] 아래에 두고, 올리기 뒤 접두로 다시 읽는다. */
 export const NOTES_KEY = ["hoondok", "notes"] as const;
 export const dailyNoteKey = (userId: string | null, date: string) => [...NOTES_KEY, "day", userId, date] as const;

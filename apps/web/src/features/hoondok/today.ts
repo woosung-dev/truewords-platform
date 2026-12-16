@@ -43,6 +43,20 @@ export function formatKstCalendarDate(date: Date): { iso: string; label: string;
   return { iso, label, weekday };
 }
 
+/** 서비스 날짜(YYYY-MM-DD)가 속한 주의 일요일. 주는 일요일 05시에 시작한다(API `clock.week_start`, DEC-PWA-035). */
+export function weekStartOf(iso: string): string {
+  const day = new Date(`${iso}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - day.getUTCDay());
+  return day.toISOString().slice(0, 10);
+}
+
+/** 서비스 날짜에 일수를 더한 날짜(YYYY-MM-DD). */
+export function addDaysIso(iso: string, days: number): string {
+  const day = new Date(`${iso}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+
 /** KST "9월 28일". */
 export function formatKstMonthDay(date: Date): string {
   return KST_MONTH_DAY.format(date);
