@@ -92,7 +92,7 @@ class WeekDay(BaseModel):
 
 
 class SummaryResponse(BaseModel):
-    """API-HD-004. 연속일·최대·누적은 read 기준이며 저장하지 않는다. week 는 월요일 시작 7칸."""
+    """API-HD-004. 연속일·최대·누적은 read 기준이며 저장하지 않는다. week 는 일요일 시작 7칸(DEC-PWA-035)."""
 
     today: TodayFlags
     streak_days: int

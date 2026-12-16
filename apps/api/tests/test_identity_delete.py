@@ -37,6 +37,7 @@ from app.modules.hoondok.dependencies import (
     get_recent_search_repository,
     get_user_personal_repository,
     get_user_prefs_repository,
+    get_weekly_bookmark_repository,
 )
 from app.modules.hoondok.models import ClientErrorEvent, JeongseongPeriod, JeongseongReading, MissionLog
 from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
@@ -297,6 +298,8 @@ def client():
     app.dependency_overrides[get_recent_search_repository] = lambda: recent_searches
     user_personal = _FakeCards()  # 맞춤 첫 말씀 답 purger (API-HD-126). 실제 삭제는 test_hoondok_user_personal.py
     app.dependency_overrides[get_user_personal_repository] = lambda: user_personal
+    weekly_bookmarks = _FakeCards()  # 이번 주 책갈피 purger (ENT-HD-039). 실제 삭제는 test_hoondok_weekly_bookmark.py
+    app.dependency_overrides[get_weekly_bookmark_repository] = lambda: weekly_bookmarks
     try:
         c = TestClient(app)
         c.users, c.logs, c.periods = users, logs, periods  # type: ignore[attr-defined]
@@ -329,6 +332,7 @@ def client():
             get_user_prefs_repository,
             get_recent_search_repository,
             get_user_personal_repository,
+            get_weekly_bookmark_repository,
         ):
             app.dependency_overrides.pop(dep, None)
 

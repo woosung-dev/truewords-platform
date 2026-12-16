@@ -26,3 +26,8 @@ def today_kst(now: datetime | None = None) -> date:
     if current.tzinfo is None:
         current = current.replace(tzinfo=timezone.utc)
     return (current.astimezone(KST) - timedelta(hours=DAY_START_HOUR)).date()
+
+
+def week_start(day: date) -> date:
+    """서비스 하루 `day` 가 속한 주의 첫날(일요일). 한 주는 일요일에 시작한다(DEC-PWA-035, 웹 today.ts weekStartOf 와 같다)."""
+    return day - timedelta(days=(day.weekday() + 1) % 7)

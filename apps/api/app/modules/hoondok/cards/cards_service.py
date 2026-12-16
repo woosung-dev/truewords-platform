@@ -101,6 +101,12 @@ class CardService:
         card = await self._public_card(card_id)
         return _public(card, await self._readable(card))
 
+    async def visible(self, ids: set[uuid.UUID]) -> dict[uuid.UUID, CardPublic]:
+        """ids 중 지금 공개된(active) 카드. 내려간 카드는 404 없이 빠진다 — 이번 주 책갈피 읽기용."""
+        cards = await self.repo.list_active_in(ids)
+        readable = await self._readable(*cards)
+        return {card.id: _public(card, readable) for card in cards}
+
     # --- API-HD-049~051 나의 책갈피 ------------------------------------------
 
     async def _upsert_receipt(self, user_id: uuid.UUID, card: WordCard, shared: bool) -> CardReceiptItem:

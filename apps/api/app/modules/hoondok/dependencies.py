@@ -59,6 +59,8 @@ from app.modules.hoondok.practice.service import (
     MissionService,
 )
 from app.modules.hoondok.practice.together_service import TogetherService
+from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
+from app.modules.hoondok.weekly.weekly_service import WeeklyBookmarkService
 from app.modules.hoondok.stats.stats_repository import HoondokStatsRepository
 from app.modules.hoondok.stats.stats_service import HoondokStatsService
 from app.modules.hoondok.reading.tts_repository import TtsRepository
@@ -188,6 +190,24 @@ async def get_card_service(repo: CardRepository = Depends(get_card_repository)) 
 
 async def get_card_admin_service(repo: CardRepository = Depends(get_card_repository)) -> CardAdminService:
     return CardAdminService(repo)
+
+
+async def get_weekly_bookmark_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> WeeklyBookmarkRepository:
+    return WeeklyBookmarkRepository(session)
+
+
+async def get_weekly_bookmark_service(
+    repo: WeeklyBookmarkRepository = Depends(get_weekly_bookmark_repository),
+    cards: CardRepository = Depends(get_card_repository),
+    missions: MissionLogRepository = Depends(get_mission_repository),
+    session: AsyncSession = Depends(get_async_session),
+    today_fn: Callable[[], date] = Depends(get_today_fn),
+) -> WeeklyBookmarkService:
+    # 엮인 줄은 네 단계 훈독 서비스의 권리 판정을 그대로 쓴다. 리포들은 같은 요청 세션을 공유한다.
+    records = MeditationRecordService(MeditationRecordRepository(session), missions, today_fn)
+    return WeeklyBookmarkService(repo, CardService(cards, today_fn), records, missions, today_fn)
 
 
 async def get_card_collection_repository(

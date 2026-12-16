@@ -355,6 +355,7 @@ async def test_account_deletion_purges_notification_rows():
         get_recent_search_repository,
         get_user_prefs_repository,
         get_user_personal_repository,
+        get_weekly_bookmark_repository,
         get_card_repository,
         get_public_question_repository,
         get_jeongseong_closing_repository,
@@ -423,6 +424,7 @@ async def test_account_deletion_purges_notification_rows():
     app.dependency_overrides[get_user_prefs_repository] = lambda: _NoopPurger()  # 화면 설정 purger (API-HD-120)
     app.dependency_overrides[get_recent_search_repository] = lambda: _NoopPurger()  # 최근 검색 purger (API-HD-122)
     app.dependency_overrides[get_user_personal_repository] = lambda: _NoopPurger()  # 맞춤 첫 말씀 답 purger (API-HD-126)
+    app.dependency_overrides[get_weekly_bookmark_repository] = lambda: _NoopPurger()  # 이번 주 책갈피 purger (ENT-HD-039)
     try:
         client = TestClient(app)
         client.cookies.set(COOKIE_NAME, IdentityService.issue_token(me))
@@ -447,6 +449,7 @@ async def test_account_deletion_purges_notification_rows():
             get_user_prefs_repository,
             get_recent_search_repository,
             get_user_personal_repository,
+            get_weekly_bookmark_repository,
         ):
             app.dependency_overrides.pop(provider, None)
 

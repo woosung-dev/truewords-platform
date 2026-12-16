@@ -24,6 +24,15 @@ class CardRepository:
     async def get(self, card_id: uuid.UUID) -> WordCard | None:
         return await self.session.get(WordCard, card_id)
 
+    async def list_active_in(self, ids: set[uuid.UUID]) -> list[WordCard]:
+        """ids 중 active 카드만(이번 주 책갈피 API-HD-134·137 읽기용)."""
+        if not ids:
+            return []
+        result = await self.session.execute(
+            select(WordCard).where(WordCard.id.in_(ids), WordCard.status == "active")  # pyright: ignore[reportAttributeAccessIssue]
+        )
+        return list(result.scalars().all())
+
     async def get_pinned(self, day: date) -> WordCard | None:
         result = await self.session.execute(select(WordCard).where(WordCard.pinned_on == day))
         return result.scalar_one_or_none()
