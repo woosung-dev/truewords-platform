@@ -71,8 +71,12 @@ test("고르고 시작하면 홈 책갈피에 까닭 줄이 붙고, 바꾸기에
   await expect(page.getByRole("button", { name: "가정과 부부" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "지쳤어요" }).click();
   await expect(page.getByText("고른 답은 내 계정에 남아요")).toBeVisible();
+  // 질문 흐름에서 고른 답의 늦은 PUT(800ms 뒤 보내기·기기 답 올리기)이 먼저 올 수 있어 고친 답이 실린 요청만 기다린다
   const saved = page.waitForResponse(
-    (response) => isPersonalSave(response.url(), response.request().method()) && response.ok(),
+    (response) =>
+      isPersonalSave(response.url(), response.request().method()) &&
+      (response.request().postData() ?? "").includes('"tired"') &&
+      response.ok(),
   );
   await page.getByRole("button", { name: "저장" }).click();
   await expect(page.getByRole("status").filter({ hasText: "저장했어요" })).toBeVisible();
