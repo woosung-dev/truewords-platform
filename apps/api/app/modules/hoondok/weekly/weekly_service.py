@@ -132,12 +132,13 @@ class WeeklyBookmarkService:
         return await self.get(user_id)
 
     async def pin(self, user_id: uuid.UUID) -> WeeklyBookmarkResponse:
-        """API-HD-136 지난주를 정원에 꽂아 두기(멱등). 처음 누른 시각을 유지한다."""
-        last = week_start(self.today_fn()) - WEEK
+        """API-HD-136 지난주를 정원에 꽂아 두기(멱등). 처음 누른 시각을 유지하고, 이미 자동으로 꽂힌 주는 바꾸지 않는다."""
+        today = self.today_fn()
+        last = week_start(today) - WEEK
         row = (await self.repo.weeks(user_id, [last])).get(last)
         if row is None:
             raise NotFoundError(NO_LAST_WEEK)
-        if row.pinned_at is None:
+        if row.pinned_at is None and not auto_pinned(last, today):
             row.pinned_at = utcnow()
             await self.repo.save(row)
         return await self.get(user_id)

@@ -13,6 +13,7 @@ const weekly = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), pin: vi.fn(), lis
 vi.mock("@/features/hoondok/weekly/api", () => ({ weeklyAPI: weekly }));
 vi.mock("@/features/hoondok/meditate/use-ai-daily", () => ({ useAiDailyToday: () => ({ data: undefined }) }));
 
+import { formatKstDate, weekStartOf } from "@/features/hoondok/today";
 import type { WeeklyBookmarkResponse, WeeklyBookmarkWeek } from "@/features/hoondok/weekly/api";
 import { PINNED_TOAST, WeeklyBookmarkHome } from "@/features/hoondok/weekly/components/week-home";
 import { WeekWovenLines } from "@/features/hoondok/weekly/components/week-woven";
@@ -65,6 +66,18 @@ afterEach(() => {
   session.user = null;
   vi.clearAllMocks();
   vi.useRealTimers();
+});
+
+describe("주 경계(일요일 KST 05시)", () => {
+  it.each([
+    ["2026-12-18T19:59:00Z", "2026-12-13"], // 토 04:59 — 서비스 하루는 금
+    ["2026-12-19T19:59:00Z", "2026-12-13"], // 일 04:59 — 아직 토요일 밤
+    ["2026-12-19T20:00:00Z", "2026-12-20"], // 일 05:00 — 새 주
+    ["2026-12-20T19:59:00Z", "2026-12-20"], // 월 04:59
+    ["2026-12-20T20:00:00Z", "2026-12-20"], // 월 05:00
+  ])("%s 는 %s 에 시작한 주", (now, start) => {
+    expect(weekStartOf(formatKstDate(new Date(now)).iso)).toBe(start);
+  });
 });
 
 describe("표기", () => {

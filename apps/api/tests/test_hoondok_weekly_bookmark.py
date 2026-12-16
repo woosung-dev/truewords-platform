@@ -330,6 +330,18 @@ async def test_last_week_auto_pins_on_monday(ctx: Ctx):
 
 
 @pytest.mark.asyncio
+async def test_pin_after_auto_pin_keeps_monday(ctx: Ctx):
+    """월요일에 이미 자동으로 꽂힌 주를 뒤늦게 눌러도 꽂힌 날이 누른 날로 바뀌지 않는다."""
+    user = await ctx.login()
+    await ctx.week(user, LAST, 1)
+    ctx.today = THIS + timedelta(days=3)  # 수요일 — 지난주는 월요일(12-14)에 자동으로 꽂혔다
+    pinned = ctx.pin()
+    assert pinned.status_code == 200, pinned.text
+    assert (pinned.json()["last_week"]["pinned"], pinned.json()["last_week"]["pinned_on"]) == (True, "2026-12-14")
+    assert (await ctx.session.execute(select(WeeklyBookmarkRow))).scalars().one().pinned_at is None
+
+
+@pytest.mark.asyncio
 async def test_pinned_on_is_service_day_of_pin(ctx: Ctx):
     user = await ctx.login()
     await ctx.week(user, LAST, 1, pinned_at=kst(2026, 12, 14, 4, 30))  # 월 04:30 KST — 서비스 하루는 주일(12-13)
