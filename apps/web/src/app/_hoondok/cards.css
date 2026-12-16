@@ -1980,7 +1980,7 @@
   .pcs-pv {
     display: grid;
     place-items: center;
-    margin-top: 10px;
+    margin-top: var(--space-4);
     padding: 20px 0;
     border-radius: 24px;
     background: radial-gradient(80% 60% at 50% 40%, var(--surface), var(--surface-2));
@@ -2018,8 +2018,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 10px;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
     font-size: var(--fs-lg);
     color: var(--ink-2);
   }
@@ -2029,11 +2029,12 @@
   .pc-cta__spin {
     animation: hoondok-spin 1.2s linear infinite;
   }
+  /* 고르기 묶음 사이 24 · 묶음 안(라벨→고르기) 8 (영상 규칙 2) */
   .pcs-ctl {
-    margin-top: 18px;
+    margin-top: var(--space-6);
   }
   .pcs-ctl__lbl {
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-2);
     font-size: var(--fs-lg);
     font-weight: 700;
   }
@@ -2090,12 +2091,13 @@
       0 0 0 3px var(--paper),
       0 0 0 5px var(--ink);
   }
+  /* "출처 표시" 묶음의 설명이라 묶음 안 간격 8. 안쪽 여백은 상하좌우 같게(영상 규칙 4) */
   .pcs-lock {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: center;
-    margin: 16px 0 0;
-    padding: 10px 12px;
+    margin: var(--space-2) 0 0;
+    padding: var(--space-4);
     border-radius: var(--r-sm);
     background: var(--surface-2);
     color: var(--ink-2);
@@ -2108,20 +2110,31 @@
   .pcs-more {
     margin-top: 16px;
   }
-  .pcs-collect {
-    width: 100%;
-    margin-top: 10px;
+  /* 사진 카드 보내기 시트의 보조 행동 묶음: 안내와 묶음 사이 24, 버튼 사이 8 (영상 규칙 2·5) */
+  .pcs-acts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-6);
   }
+  /* 보조 버튼은 48 (주 버튼 56 과 구분, 영상 규칙 5) */
+  .pcs-acts .btn {
+    min-height: 48px;
+  }
+  /* 아래 고정 주 버튼. 바탕을 비우면(예전 그라데이션) 스크롤되는 고르기 칸이 버튼 뒤로 비쳐 겹쳐 보였다 —
+     불투명 바탕과 윗선으로 "고정된 바닥" 임을 드러낸다. 위아래 안쪽 8 = 버튼 사이 8 */
   .pcs-dock {
     position: sticky;
     bottom: -28px;
     z-index: 1;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin: 4px calc(-1 * var(--gutter)) 0;
-    padding: 12px var(--gutter) 12px;
-    background: linear-gradient(180deg, transparent, var(--paper) 18%);
+    gap: var(--space-2);
+    margin: 0 calc(-1 * var(--gutter));
+    padding: var(--space-2) var(--gutter);
+    background: var(--paper);
+    /* 윗선은 자리를 차지하지 않는 그림자로 그린다 — 끝까지 내렸을 때 위 버튼과 간격이 정확히 8 */
+    box-shadow: 0 -1px 0 var(--line);
   }
 
   @media (min-width: 1024px) {
