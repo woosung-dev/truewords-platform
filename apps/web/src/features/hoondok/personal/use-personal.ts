@@ -66,18 +66,16 @@ type DailyCardState<P> =
  * 나의 책갈피 하루 고정(D-Q15). 오늘(KST 05시 경계) 고정이 있고 그 장이 목록(또는 오늘 편성 카드)에 있으면 그 장과 저장된 까닭을,
  * 없으면 choose 로 고른다. 고른 결과는 답·목록·로그인 확인이 모두 끝난 뒤에만 적는다 — 로딩 중 폴백 장으로 하루가 굳지 않게.
  * lockable=false(질문 흐름 미리보기)면 고정을 읽지도 쓰지도 않는다. settled=false 면 읽기만 한다(호출자 쪽 입력 확인 중).
- * [가정] 고른 답이 하나도 없으면(hasInput=false) 적지 않는다 — 처음 고른 답은 그날 바로 장을 고르게.
+ * 답이 하나도 없어 오늘 편성 카드로 돌아간 장(0점 폴백)도 같은 날은 고정한다 — 처음 고른 답은 다음 날부터 담긴다.
  */
 export function useDailyCard<P extends { card: CardPublic }>({
   lockable,
   settled,
-  hasInput,
   choose,
   reasonOf,
 }: {
   lockable: boolean;
   settled: boolean;
-  hasInput: boolean;
   /** 렌더마다 새로 만들지 않게 호출자가 useCallback 으로 넘긴다 */
   choose: (cards: readonly CardPublic[], today: string) => P | null;
   reasonOf: (pick: P | null) => string;
@@ -126,7 +124,7 @@ export function useDailyCard<P extends { card: CardPublic }>({
   // 고정된 장을 보이는 중이 아니고, 답이 확정됐을 때만 적는다(로그인은 이번 세션에 계정 답을 받은 뒤)
   const isAnswerSettled = userId === null || loadedUser === userId;
   const toWrite =
-    known && settled && hasInput && isAnswerSettled && !(lock && lockedCard) && state.status === "ready" && state.card
+    known && settled && isAnswerSettled && !(lock && lockedCard) && state.status === "ready" && state.card
       ? { cardId: state.card.id, reason: state.reason }
       : null;
   const writeCardId = toWrite?.cardId ?? null;
@@ -156,7 +154,6 @@ export function usePersonalCard(input?: Pick<PersonalAnswers, "interests" | "moo
     // 정성 홈(방향 C)은 정성 주제로 고른 장을 같은 키에 적는다. 그 빌드에서 /bookmark 는 고정을 읽기만 해서
     // 정성 주제 없이 고른 장이 하루 고정으로 먼저 적히지 않게 한다
     settled: !isHoondokJeongseongThemeEnabled(),
-    hasInput: source.interests.length > 0 || source.moods.length > 0,
     choose,
     reasonOf: input ? buildReason : homeReason,
   });

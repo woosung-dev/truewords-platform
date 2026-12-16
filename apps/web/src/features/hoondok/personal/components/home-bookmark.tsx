@@ -93,7 +93,7 @@ export function PersonalBookmarkHome({
       serverSlot={serverSlot}
       footer={
         <ReasonLine
-          text="관심 주제를 고르면 맞춘 장이 꽂혀요"
+          text="관심 주제를 고르면 내일 책갈피부터 맞춘 장이 꽂혀요"
           href={START_PATH}
           action="고르기"
           actionLabel="관심 주제 고르기"

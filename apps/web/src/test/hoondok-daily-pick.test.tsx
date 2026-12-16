@@ -169,7 +169,7 @@ describe("a') 정성 홈", () => {
     act(() => writeAnswers({ moods: [] }));
     expect(screen.getByText("천성경 제5편에서 고른 한 장")).toBeInTheDocument();
     expect(screen.getAllByText("‘지쳤어요’").length).toBeGreaterThan(0);
-    expect(screen.queryByText("요즘 마음을 고르면 그 마음에 맞춘 장이 꽂혀요")).not.toBeInTheDocument();
+    expect(screen.queryByText("요즘 마음을 고르면 내일 책갈피부터 그 마음에 맞춘 장이 꽂혀요")).not.toBeInTheDocument();
   });
 
   it("정성 조회가 실패하면 고정을 쓰지 않는다", async () => {
@@ -187,6 +187,27 @@ describe("a') 정성 홈", () => {
     });
     expect(localStorage.getItem(`${PICK_KEY}:u1`)).toBeNull();
     jeong.current = { data: undefined, isError: false, isPending: false };
+  });
+});
+
+describe("a'') 답이 하나도 없던 날", () => {
+  it("오늘 편성 카드(0점 폴백)도 고정해, 처음 마음을 골라도 오늘 카드는 그대로다", async () => {
+    const { result, rerender } = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    await waitFor(() => expect(readyCard(result.current)).toBe(TODAY.id));
+    await waitFor(() => expect(localStorage.getItem(PICK_KEY)).toContain(TODAY.id));
+    act(() => writeAnswers({ moods: ["tired"] }));
+    expect(readyCard(result.current)).toBe(TODAY.id);
+    vi.setSystemTime(DAY2);
+    rerender();
+    await waitFor(() => expect(readyCard(result.current)).toBe(COMFORT.id));
+  });
+
+  it("useThemedCard — 정성 주제·답이 없던 날도 같다", async () => {
+    const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
+    await waitFor(() => expect(readyCard(result.current)).toBe(TODAY.id));
+    await waitFor(() => expect(localStorage.getItem(PICK_KEY)).toContain(TODAY.id));
+    act(() => writeAnswers({ moods: ["tired"] }));
+    expect(readyCard(result.current)).toBe(TODAY.id);
   });
 });
 

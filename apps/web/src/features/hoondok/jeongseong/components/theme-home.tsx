@@ -78,7 +78,7 @@ export function ThemeMoodLine() {
 }
 
 const BOARD_TITLE = "나의 책갈피";
-const NO_ANSWER_REASON = "요즘 마음을 고르면 그 마음에 맞춘 장이 꽂혀요";
+const NO_ANSWER_REASON = "요즘 마음을 고르면 내일 책갈피부터 그 마음에 맞춘 장이 꽂혀요";
 
 export function ThemeBookmarkHome({
   todayCard,

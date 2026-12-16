@@ -5,7 +5,6 @@ import type { CardPublic } from "@truewords/api-client-ts/types";
 import { useCallback, useMemo } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { pickThemedCard, type ThemedPick, themedReason } from "../personal/pick";
-import { hasAnswers } from "../personal/storage";
 import { useDailyCard, usePersonalAnswers } from "../personal/use-personal";
 import { useJeongseongCurrent } from "../use-jeongseong";
 import { type ThemeOption, themePickInput } from "./theme";
@@ -58,7 +57,6 @@ export function useThemedCard(theme: readonly ThemeOption[] | null | undefined):
   const state = useDailyCard({
     lockable: true,
     settled: theme !== undefined,
-    hasInput: hasAnswers(answers) || Boolean(theme?.length),
     choose,
     reasonOf: themedReason,
   });
