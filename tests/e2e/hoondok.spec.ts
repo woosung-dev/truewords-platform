@@ -78,14 +78,14 @@ test("홈: 오늘 편성 본문 없음 · 로그인 사용자 완료 → 홈 오
   await signInWithGoogle(page, { name: "이투이" });
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   const headers = { "X-Requested-With": "XMLHttpRequest" };
-  // 전환일(마이그레이션 적용일) 당일까지는 말씀 읽기 완료도 별로 센다
-  expect((await page.request.post("/api/backend/hoondok/missions/read/complete", { headers })).status()).toBe(201);
+  // 별은 네 단계 훈독(meditate) 기록으로 켠다 — 말씀 읽기(read) 완료는 전환일(ENT-HD-040) 뒤로 별을 켜지 않는다
+  expect((await page.request.post("/api/backend/hoondok/missions/meditate/complete", { headers })).status()).toBe(201);
   await page.reload();
   await expect(page.getByText("이투이님")).toBeVisible();
   await expect(page.locator(".week__day[data-today][data-done]")).toHaveCount(1);
 
   // 같은 날 재요청은 409 — 요약은 그대로 1회
-  expect((await page.request.post("/api/backend/hoondok/missions/read/complete", { headers })).status()).toBe(409);
+  expect((await page.request.post("/api/backend/hoondok/missions/meditate/complete", { headers })).status()).toBe(409);
 });
 
 // 홈 "함께 읽는 사람들" 익명 카드는 뺐다 — 함께한 사람 수는 오늘의 실천 카드(MissionPeople)가 맡는다.
@@ -200,13 +200,14 @@ test("시드 사용자 로그인 → 훈독 완료 → 로그아웃 → 완료 A
   await expect(page.getByText("시드식구님")).toBeVisible();
 
   const summaryBefore = await (await page.request.get("/api/backend/hoondok/me/summary")).json();
-  const done = await page.request.post("/api/backend/hoondok/missions/read/complete", {
+  // 연속일·누적일은 별 기준이라 네 단계 훈독(meditate) 기록으로 남긴다(read 는 전환일 뒤로 별을 켜지 않는다)
+  const done = await page.request.post("/api/backend/hoondok/missions/meditate/complete", {
     headers: { "X-Requested-With": "XMLHttpRequest" },
   });
   // 시드 사용자는 다른 테스트·재실행이 이미 완료했을 수 있다 — 201 또는 409 모두 "오늘 1회" 다
   expect([201, 409]).toContain(done.status());
   const summaryAfter = await (await page.request.get("/api/backend/hoondok/me/summary")).json();
-  expect(summaryAfter.today.read).toBe(true);
+  expect(summaryAfter.today.meditate).toBe(true);
   expect(summaryAfter.streak_days).toBeGreaterThanOrEqual(1);
   expect(summaryAfter.total_days).toBe(Math.max(summaryBefore.total_days, 1));
 

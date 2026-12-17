@@ -14,9 +14,9 @@
 -- 분모(공통): 가입 후 7일이 지난 살아 있는 계정. 가입 당일 사용자는 7일을 채울 수 없어 제외한다.
 
 \echo
-\echo '== 지표 1. 최근 7일 중 5일 이상 read 완료 비율 =========================='
+\echo '== 지표 1. 최근 7일 중 5일 이상 훈독(read·meditate) 완료 비율 ==========='
 \echo '   분모: 가입 KST 날짜 < 오늘-7 인 미삭제 계정'
-\echo '   분자: 그 중 어제까지 7일(오늘-7 ~ 오늘-1) 동안 read 완료일이 5일 이상'
+\echo '   분자: 그 중 어제까지 7일(오늘-7 ~ 오늘-1) 동안 훈독 완료일(read 또는 meditate)이 5일 이상'
 
 WITH d AS (
     SELECT (now() AT TIME ZONE 'Asia/Seoul')::date AS today
@@ -35,7 +35,8 @@ active AS (
     JOIN d ON true
     LEFT JOIN mission_logs m
            ON m.user_id = e.id
-          AND m.kind = 'read'
+          -- /read 화면을 홈 네 단계 훈독으로 합친 뒤(2026-12-17)로는 meditate 가 훈독 완료다. 옛 read 완료도 그대로 센다
+          AND m.kind IN ('read', 'meditate')
           AND m.mission_date BETWEEN d.today - 7 AND d.today - 1
     GROUP BY e.id
 )

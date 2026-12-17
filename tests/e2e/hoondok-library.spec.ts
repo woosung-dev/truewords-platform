@@ -102,7 +102,8 @@ test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말
   const first = await (await page.request.get("/api/backend/hoondok/me/jeongseong/today")).json();
   expect(first.status).toBe("available");
   expect(first.reading.body).toContain("합성 문장");
-  expect((await page.request.post("/api/backend/hoondok/missions/read/complete", { headers })).status()).toBe(201);
+  // 정성 일차는 별 기준이라 네 단계 훈독(meditate) 기록으로 남긴다(read 는 전환일 ENT-HD-040 뒤로 세지 않는다)
+  expect((await page.request.post("/api/backend/hoondok/missions/meditate/complete", { headers })).status()).toBe(201);
   const again = await (await page.request.get("/api/backend/hoondok/me/jeongseong/today")).json();
   expect(again.reading.id).toBe(first.reading.id);
   const previousDay = await page.request.post("/api/backend/__e2e/jeongseong/previous-day", { headers });
@@ -111,7 +112,7 @@ test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말
   expect(next.status).toBe("available");
   expect(next.reading.body).not.toBe(first.reading.body);
   // 말씀 읽기 화면(/read)은 없앴다 — 둘째 날 완료도 API 로 남긴다
-  expect((await page.request.post("/api/backend/hoondok/missions/read/complete", { headers })).status()).toBe(201);
+  expect((await page.request.post("/api/backend/hoondok/missions/meditate/complete", { headers })).status()).toBe(201);
   await page.goto("/");
   // 홈 정성 카드는 날짜 기준 일차만 적는다(읽은 날 분수 없음, DEC-PWA-023). 읽은 날 수는 아래 API 로 본다
   await expect(page.getByText("2일차", { exact: true })).toBeVisible();
@@ -121,7 +122,7 @@ test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말
   expect(current.period.progress.missed_days).toBe(0);
   const summary = await (await page.request.get("/api/backend/hoondok/me/summary")).json();
   expect(summary.streak_days).toBe(2);
-  expect(summary.today.read).toBe(true);
+  expect(summary.today.meditate).toBe(true);
 });
 
 test("AI 질문의 실제 응답 근거에서 인용한 원문 구간으로 이동한다", async ({ page }) => {

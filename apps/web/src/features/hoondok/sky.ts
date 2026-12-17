@@ -42,6 +42,15 @@ export function skySlotAt(now: Date = new Date()): SkySlot {
   return "night";
 }
 
+/**
+ * 한 주 별자리를 완성하는 "밤"인가. 밤 시간대 가운데 해가 진 뒤부터 하루 경계(05시) 전까지만이다 —
+ * 05시부터 새벽 전까지도 하늘은 밤이지만 그날 훈독을 하기 전이라 뺀다(토요일 새벽에 별자리가 먼저 완성되지 않게).
+ */
+export function isClosingNightAt(now: Date = new Date()): boolean {
+  const hour = new Date(now.getTime() + KST_OFFSET_MS).getUTCHours();
+  return skySlotAt(now) === "night" && (hour < 5 || hour >= 12);
+}
+
 /** 다음 시간대 경계(KST)까지 남은 밀리초. 열어 둔 화면이 경계에서 하늘을 바꿀 때 쓴다 */
 export function msUntilNextSlot(now: Date = new Date()): number {
   const kst = new Date(now.getTime() + KST_OFFSET_MS);

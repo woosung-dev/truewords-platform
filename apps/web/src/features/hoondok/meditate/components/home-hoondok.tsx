@@ -3,7 +3,7 @@
 // 홈의 주인공 "오늘의 훈독" 판 (SCR-PWA-043). 말씀은 AI 훈독 편성(GET /hoondok/ai-daily/today, use-ai-daily.ts 공유 캐시)에서 온다.
 // 오늘 공개분이 있을 때만 그린다 — 공개분 없음(쉬는 날)·네트워크 오류·불러오는 중에는 아무것도 없다.
 // 진행은 로그인이면 /meditate 와 같은 서버 기록 캐시에서, 비로그인이면 이 탭의 임시본(sessionStorage)에서 읽는다.
-// 진행 중에는 네 칸 막대를 두고, 마친 뒤(새김+기도, progress.isHoondokDone)에는 막대 대신 "✓ 새김·기도" 칩만 둔다.
+// 진행 중에는 네 칸 막대를 두고, 마친 뒤(progress.finished — /meditate 마침 화면과 같은 기준이고, 마치기는 새김+기도를 해야 된다)에는 막대 대신 "✓ 새김·기도" 칩만 둔다.
 // 버튼은 하나다: 시작·이어 하기는 채운 버튼, 마친 뒤 "오늘 기록 보기"는 테두리 버튼이라 마친 판에는 채운 버튼이 없다.
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
 import Link from "next/link";

@@ -127,6 +127,18 @@ describe("홈 공통 오늘 말씀", () => {
     const day = render(<HomeWeek today={PUBLIC} todayWeekday={6} serverSlot="day" />, { wrapper });
     expect(await screen.findByText("오늘의 별")).toBeInTheDocument();
     expect(day.container.querySelectorAll(".week__day")).toHaveLength(1);
+    day.unmount();
+    // 토요일 05시~새벽 전은 하늘은 밤이어도 그날 훈독 전이다 — 별자리를 먼저 완성하지 않는다
+    vi.setSystemTime(new Date("2026-12-18T20:30:00Z")); // 토요일 KST 05:30
+    const early = render(<HomeWeek today={PUBLIC} todayWeekday={6} serverSlot="night" />, { wrapper });
+    expect(await screen.findByText("오늘의 별")).toBeInTheDocument();
+    expect(early.container.querySelectorAll(".week__day")).toHaveLength(1);
+    early.unmount();
+    // 일요일 05시 전은 아직 서비스 하루가 토요일이다 — 별자리가 그대로 보인다
+    vi.setSystemTime(new Date("2026-12-19T17:00:00Z")); // 일요일 KST 02:00
+    const late = render(<HomeWeek today={PUBLIC} todayWeekday={6} serverSlot="night" />, { wrapper });
+    expect(await screen.findByText("이번 주 별자리")).toBeInTheDocument();
+    await waitFor(() => expect(late.container.querySelectorAll(".week__day[data-done]")).toHaveLength(3));
   });
   it.each(["no_candidates", "rights_withdrawn", "upcoming"] as const)(
     "%s 는 이유를 알리고 일반 편성으로 돌아간다",

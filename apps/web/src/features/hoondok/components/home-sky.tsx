@@ -12,7 +12,7 @@ import { helloLine, pickGreeting } from "@/features/hoondok/greeting";
 import { jeongseongDayProgress } from "@/features/hoondok/jeongseong/format";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
 import { usePersonalAnswers } from "@/features/hoondok/personal/use-personal";
-import { msUntilNextSlot, type SkySlot, skySlotAt } from "@/features/hoondok/sky";
+import { isClosingNightAt, msUntilNextSlot, type SkySlot, skySlotAt } from "@/features/hoondok/sky";
 import { formatKstDate, type TodayResponse } from "@/features/hoondok/today";
 import { useJeongseong } from "@/features/hoondok/use-jeongseong";
 import { useKstDate } from "@/features/hoondok/use-kst-date";
@@ -98,7 +98,7 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
   );
 }
 
-/** 토요일 밤에만 이번 주 별자리를 그린다. "토요일 밤" 은 하늘의 밤 시간대(skySlotAt night)다 */
+/** 토요일 밤에만 이번 주 별자리를 그린다. "토요일 밤" 은 서비스 하루가 토요일인 날의 해 진 뒤 밤 시간대다(sky.ts isClosingNightAt — 일요일 05시 전까지) */
 export const SATURDAY = 6;
 
 /**
@@ -114,12 +114,17 @@ export function HomeWeek({
   serverSlot: SkySlot;
 }) {
   const effective = useEffectiveToday(today);
-  const slot = useSkySlot(serverSlot);
+  // hydration 동안은 서버가 고른 시간대로 어림하고(토요일 05시~새벽은 직후 기기 시각으로 바로잡힌다), 그 뒤에는 기기 시각으로 본다
+  const isClosingNight = useSyncExternalStore(
+    subscribeSlot,
+    () => isClosingNightAt(),
+    () => serverSlot === "night",
+  );
   const { user, isLoading } = useCurrentUser();
   const { data: summary } = useSummary(Boolean(user));
   const weekday =
     effective.date === today.date ? todayWeekday : new Date(`${effective.date}T12:00:00+09:00`).getUTCDay();
-  const isWeekShown = weekday === SATURDAY && slot === "night";
+  const isWeekShown = weekday === SATURDAY && isClosingNight;
   return (
     <div className="sect sky-week">
       <div className="sect__head">
