@@ -29,7 +29,7 @@ import { HoondokPrefsSync } from "@/features/hoondok/prefs/prefs-sync";
 import { claimDeviceForUser } from "@/features/identity/device-owner";
 import { useLogout } from "@/features/identity/use-logout";
 
-// 네 단계 훈독 — 로그인하면 계정 기록(API-HD-094)이 원본, 비로그인 진행은 탭 임시본(sessionStorage)만, 로그인하면 넘긴다.
+// 네 단계 훈독 — 로그인하면 계정 기록(API-HD-094)이 원본, 비로그인 진행은 탭 임시본(sessionStorage)만, 간직하기 시트에서 로그인했을 때만 넘긴다.
 const CONTENT: AiDailyToday = {
   id: "c1",
   open_date: "2026-12-02",
@@ -75,6 +75,8 @@ const CONTENT: AiDailyToday = {
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const DRAFT_KEY = "hoondok:guest:meditate";
+// 간직하기 시트의 로그인 버튼이 남기는 표시 — 있을 때만 로그인 뒤 임시본을 계정으로 넘긴다
+const KEEP_KEY = "hoondok:guest:meditate-keep";
 const LEGACY_KEY = `hoondok:meditate:v2:${CONTENT.open_date}:${CONTENT.id}`;
 const OUTBOX_KEY = "hoondok:outbox:meditate";
 
@@ -340,8 +342,9 @@ describe("/meditate 비로그인", () => {
     expect(localStorage.getItem("hoondok:keep-ask-shown")).toBe("1");
     fireEvent.click(screen.getByRole("button", { name: "이번엔 그냥 마칠게요" }));
     expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
-    // 다시 묻지 않는 다음 마침과 같다 — 홈이 오늘 마친 것을 알고, 같은 날 로그인하면 마친 기록으로 넘어간다
+    // 다시 묻지 않는 다음 마침과 같다 — 홈이 오늘 마친 것을 안다. 간직 표시는 남기지 않는다(나중에 로그인해도 넘기지 않는다)
     expect(draftProgress()?.finished).toBe(true);
+    expect(sessionStorage.getItem(KEEP_KEY)).toBeNull();
     expect(localStorage.getItem("hoondok:pending:meditate")).toBeNull();
     expect(push).not.toHaveBeenCalled();
     expect(missionCalls()).toHaveLength(0);
@@ -354,8 +357,9 @@ describe("/meditate 비로그인", () => {
     await finishShort();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
-    // 같은 날 로그인하면 레이아웃이 이 임시본을 계정으로 넘긴다(prefs-sync)
+    // 간직하기 시트를 거치지 않았으니 간직 표시가 없다 — 로그인해도 계정으로 넘기지 않는다
     expect(draftProgress()?.finished).toBe(true);
+    expect(sessionStorage.getItem(KEEP_KEY)).toBeNull();
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -530,6 +534,7 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     fireEvent.click(screen.getByRole("button", { name: "로그인하고 남기기" }));
     expect(push).toHaveBeenCalledWith("/onboarding?returnTo=%2Fmeditate");
     expect(draftProgress()?.finished).toBe(true);
+    expect(sessionStorage.getItem(KEEP_KEY)).toBe("1");
     // 기기에 마침 표시(pending)를 쓰지 않는다
     expect(localStorage.getItem("hoondok:pending:meditate")).toBeNull();
     view.unmount();
@@ -543,6 +548,21 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     expect(puts()).toHaveLength(1);
     expect(puts()[0]).toMatchObject({ content_id: CONTENT.id, source: "guest", progress: { finished: true } });
     expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
+    expect(sessionStorage.getItem(KEEP_KEY)).toBeNull();
+  });
+
+  it("간직하기 시트를 거치지 않고 로그인하면 넘기지 않고 임시본도 그대로 둔다", async () => {
+    mockApi(GUEST);
+    const view = render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    fireEvent.click(screen.getByRole("button", { name: "이번엔 그냥 마칠게요" }));
+    view.unmount();
+    // 헤더·설정 등 다른 길로 로그인하고 /meditate 를 연다
+    mockApi(signedIn());
+    render(wrap(<MeditateFlow serverSlot="day" />, true));
+    expect(await screen.findByRole("button", { name: /네 단계로 시작/ })).toBeInTheDocument();
+    expect(puts()).toHaveLength(0);
+    expect(draftProgress()?.finished).toBe(true);
   });
 
   it("기존 회원이 주인 표시 없는 기기에서 로그인해도(기기 기록 정리) 임시본이 살아남아 저장된다", async () => {
@@ -552,6 +572,7 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     claimDeviceForUser(USER_ID, false);
     expect(localStorage.getItem("hoondok:read:last")).toBeNull();
     expect(draftProgress()?.finished).toBe(true);
+    expect(sessionStorage.getItem(KEEP_KEY)).toBe("1");
     mockApi(signedIn());
     render(wrap(<MeditateFlow serverSlot="day" />, true));
     expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
@@ -562,6 +583,7 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
 
   it("오늘 이미 마친 기록이 있으면(kept_existing) 그 기록을 보이며 한 줄 알린다", async () => {
     seedDraft({ at: 2, completed: [1] });
+    sessionStorage.setItem(KEEP_KEY, "1");
     mockApi(
       signedIn({
         "PUT /hoondok/me/meditate/record": (body: MeditationRecordInput) =>
@@ -576,15 +598,18 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
 
   it("날짜가 바뀌어 409 면 임시본을 지우고 한 줄 알린다", async () => {
     seedDraft({ at: 2, completed: [1] });
+    sessionStorage.setItem(KEEP_KEY, "1");
     mockApi(signedIn({ "PUT /hoondok/me/meditate/record": new ApiError(409, "오늘 훈독만 저장할 수 있어요") }));
     render(wrap(<MeditateFlow serverSlot="day" />));
     expect(await screen.findByText("날짜가 바뀌어 지난 훈독은 옮기지 못했어요")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /네 단계로 시작/ })).toBeInTheDocument();
     expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
+    expect(sessionStorage.getItem(KEEP_KEY)).toBeNull();
   });
 
   it("네트워크 실패면 임시본을 남기고 다시 저장을 둔다", async () => {
     seedDraft({ at: 4, completed: [1, 2, 3, 4], finished: true });
+    sessionStorage.setItem(KEEP_KEY, "1");
     let isOnline = false;
     mockApi(
       signedIn({
@@ -605,6 +630,7 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
 
   it("같은 훈독 날짜면 몇 시간이 지난 임시본도 넘긴다", async () => {
     seedDraft({ at: 2, completed: [1] }, { saved_at: Date.now() - 3 * 60 * 60 * 1000 });
+    sessionStorage.setItem(KEEP_KEY, "1");
     mockApi(signedIn());
     render(wrap(<MeditateFlow serverSlot="day" />));
     expect(await screen.findByRole("button", { name: "발견부터 이어하기" })).toBeInTheDocument();
@@ -614,6 +640,7 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
 
   it("다른 날 임시본은 넘기지 않고 지운다", async () => {
     seedDraft({ at: 2, completed: [1] }, { open_date: "2026-12-01" });
+    sessionStorage.setItem(KEEP_KEY, "1");
     mockApi(signedIn());
     render(wrap(<MeditateFlow serverSlot="day" />));
     expect(await screen.findByRole("button", { name: /네 단계로 시작/ })).toBeInTheDocument();
@@ -644,6 +671,7 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
 
     it("/meditate 에 들어가기 전에 넘기고, 뒤에 열면 새 표지가 아니라 마친 기록을 보인다", async () => {
       seedDraft({ at: 4, completed: [1, 2, 3, 4], prayed: true, finished: true });
+      sessionStorage.setItem(KEEP_KEY, "1");
       mockApi(serverWithRecord());
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       const view = render(
@@ -683,8 +711,56 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
       expect(canHandOffToday(blank, new Date("2026-12-02T03:00:00Z"))).toBe(false);
     });
 
+    /** flush 가 돌 때까지(맞춤 답 조회) 기다린다 — 임시본 넘기기는 그 앞에서 판단한다 */
+    async function waitFlush() {
+      await waitFor(() =>
+        expect(vi.mocked(hoondokRequest).mock.calls.some(([path]) => path === "/hoondok/me/personal")).toBe(true),
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+    }
+
+    it("간직하기 시트에서 로그인하면 레이아웃이 임시본을 넘기고 간직 표시를 지운다", async () => {
+      await finishAsGuestAndLogIn();
+      mockApi(serverWithRecord());
+      render(wrap(<HoondokPrefsSync />));
+      await waitFor(() => expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull());
+      expect(puts()).toEqual([
+        expect.objectContaining({ source: "guest", progress: expect.objectContaining({ finished: true }) }),
+      ]);
+      expect(sessionStorage.getItem(KEEP_KEY)).toBeNull();
+    });
+
+    it("간직 표시 없이 로그인하면 레이아웃이 넘기지 않고 임시본도 그대로 둔다", async () => {
+      seedDraft({ at: 4, completed: [1, 2, 3, 4], prayed: true, finished: true });
+      const before = sessionStorage.getItem(DRAFT_KEY);
+      mockApi(serverWithRecord());
+      render(wrap(<HoondokPrefsSync />));
+      await waitFlush();
+      expect(puts()).toHaveLength(0);
+      expect(sessionStorage.getItem(DRAFT_KEY)).toBe(before);
+    });
+
+    it("한 번 넘긴 뒤에는 간직 표시가 없어 다음 로그인에서 새 임시본을 다시 넘기지 않는다", async () => {
+      await finishAsGuestAndLogIn();
+      mockApi(serverWithRecord());
+      const first = render(wrap(<HoondokPrefsSync />));
+      await waitFor(() => expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull());
+      expect(puts()).toHaveLength(1);
+      first.unmount();
+      // 같은 탭에 다시 생긴 오늘 임시본 — 간직하기 시트를 거치지 않았다
+      seedDraft({ at: 2, completed: [1] }, { saved_at: Date.now() + 1 });
+      vi.mocked(hoondokRequest).mockClear();
+      render(wrap(<HoondokPrefsSync />));
+      await waitFlush();
+      expect(puts()).toHaveLength(0);
+      expect(draftProgress()?.completed).toEqual([1]);
+    });
+
     it("다른 날 임시본은 레이아웃이 넘기지 않는다", async () => {
       seedDraft({ at: 2, completed: [1] }, { open_date: "2026-12-01" });
+      sessionStorage.setItem(KEEP_KEY, "1");
       mockApi(serverWithRecord());
       render(wrap(<HoondokPrefsSync />));
       // flush 가 돌았다(맞춤 답 조회) — 임시본 넘기기는 그 앞에서 판단한다

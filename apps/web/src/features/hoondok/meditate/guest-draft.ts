@@ -1,8 +1,10 @@
 // 비로그인 네 단계 훈독의 탭 임시본. 진행의 원본은 화면 상태이고, 새로고침에 대비해 sessionStorage 에만 둔다
-// (탭을 닫으면 사라진다 — localStorage 에 두지 않는다). 로그인하면 레이아웃(prefs-sync.tsx)이 handoff.ts 로 이 임시본을 계정으로 한 번 넘기고 지운다.
+// (탭을 닫으면 사라진다 — localStorage 에 두지 않는다). 계정으로 넘기는 것은 간직하기 시트의 로그인 버튼을 눌러 로그인한 경우뿐이다 —
+// 그 버튼이 같은 탭 sessionStorage 에 간직 표시를 남기고(OAuth 로 다른 주소를 거쳐 돌아와도 남는다), 로그인하면 레이아웃(prefs-sync.tsx)·/meditate 가
+// 표시가 있을 때만 handoff.ts 로 한 번 넘기고 임시본과 표시를 함께 지운다. 다른 길로 로그인하면 넘기지 않고 임시본도 그대로 둔다.
 // 넘길 수 있는 기간은 같은 훈독 날짜(open_date, 05시 경계)뿐이다 — 날짜가 바뀐 임시본은 서버도 409 로 거절한다.
 // 키가 "hoondok:guest:" 로 시작해 로그아웃이 함께 지운다(clearGuestStorage). 기기 주인 정리(claimDeviceForUser)가 다른 탭 임시본을
-// 지울 때도 이 임시본은 남긴다 — 같은 날 이 탭에서 하던 훈독은 로그인한 계정으로 넘긴다(QE).
+// 지울 때도 이 임시본과 간직 표시는 남긴다 — 간직하기 시트에서 로그인했으면 같은 날 이 탭에서 하던 훈독을 로그인한 계정으로 넘긴다(QE).
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싸고, 실패해도 화면은 이어진다.
 
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safe-storage";
@@ -11,6 +13,7 @@ import { hasProgress, type Progress, parseProgress, readProgress } from "./progr
 
 export const GUEST_PREFIX = "hoondok:guest:";
 const DRAFT_KEY = `${GUEST_PREFIX}meditate`;
+const KEEP_KEY = `${GUEST_PREFIX}meditate-keep`;
 const CHANGE_EVENT = "hoondok:guest-meditate-change";
 
 export type GuestDraft = { content_id: string; open_date: string; progress: Progress; saved_at: number };
@@ -74,9 +77,29 @@ export function writeGuestDraft(content: ContentRef, progress: Progress): boolea
   return saved;
 }
 
+/** 간직하기 시트의 로그인 버튼 — 로그인하고 돌아오면 이 탭의 임시본을 계정으로 넘기라는 표시 */
+export function markKeepIntent(): void {
+  try {
+    safeSessionStorage()?.setItem(KEEP_KEY, "1");
+  } catch {
+    // 차단 — 로그인해도 넘기지 않는다(임시본은 이 탭에 남는다)
+  }
+}
+
+/** 간직하기 시트에서 로그인하러 갔는가. 읽기 실패는 false */
+export function hasKeepIntent(): boolean {
+  try {
+    return safeSessionStorage()?.getItem(KEEP_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** 임시본을 지운다. 간직 표시도 함께 지운다 — 넘기고 나면 다음 로그인에서는 다시 넘기지 않는다 */
 export function clearGuestDraft(): void {
   try {
     safeSessionStorage()?.removeItem(DRAFT_KEY);
+    safeSessionStorage()?.removeItem(KEEP_KEY);
   } catch {
     // 차단 — 탭을 닫으면 어차피 사라진다
   }
@@ -101,7 +124,7 @@ export function clearGuestStorage(options: { keepMeditateDraft?: boolean } = {})
     const names: string[] = [];
     for (let i = 0; i < store.length; i += 1) {
       const name = store.key(i);
-      if (options.keepMeditateDraft && name === DRAFT_KEY) continue;
+      if (options.keepMeditateDraft && (name === DRAFT_KEY || name === KEEP_KEY)) continue;
       if (name?.startsWith(GUEST_PREFIX)) names.push(name);
     }
     for (const name of names) store.removeItem(name);

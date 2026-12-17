@@ -30,7 +30,7 @@ function writeOwner(userId: string): void {
 /**
  * 로그인·가입 성공 직후 호출. 기기·탭에 남은 비로그인 값의 주인이 이 계정이 아니면 먼저 지운다.
  * 가입이면서 앞선 주인 표시가 없을 때만 남긴다 — 둘러보다 가입한 본인 값이다.
- * 네 단계 훈독 임시본은 남긴다 — 같은 날 이 탭에서 하던 훈독은 로그인한 계정으로 넘긴다(handoff.ts, QE).
+ * 네 단계 훈독 임시본과 간직 표시는 남긴다 — 간직하기 시트에서 로그인했으면 같은 날 이 탭에서 하던 훈독을 로그인한 계정으로 넘긴다(handoff.ts, QE).
  */
 export function claimDeviceForUser(userId: string, isNewAccount: boolean): void {
   const owner = readDeviceOwner();

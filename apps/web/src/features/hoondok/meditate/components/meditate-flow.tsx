@@ -2,7 +2,7 @@
 
 // /meditate — 네 단계 훈독. 표지(처음·이어하기) → 새김 → 발견 → 적용 → 기도 → 마침. 단계는 이 화면의 상태이고 주소에 싣지 않는다.
 // 로그인하면 진행·밑줄·고른 답·적은 글을 계정 기록에 저장한다(use-meditate-record.ts) — 서버가 원본이고 기기에는 남기지 않는다. 마친 진행을 저장하면 서버가 오늘 마침도 함께 남긴다.
-// 비로그인이면 화면 상태가 원본이고 탭 임시본(sessionStorage)에만 둔다(guest-draft.ts). 처음 마칠 때 한 번만 간직하기(로그인)를 묻고, 같은 날 로그인하면 그 진행을 계정으로 넘긴다(handoff.ts).
+// 비로그인이면 화면 상태가 원본이고 탭 임시본(sessionStorage)에만 둔다(guest-draft.ts). 처음 마칠 때 한 번만 간직하기(로그인)를 묻고, 그 시트에서 로그인하면 같은 날 그 진행을 계정으로 넘긴다(handoff.ts). 다른 길로 로그인하면 넘기지 않는다.
 // 저장이 막혀도 화면은 이어진다. 훈독 나눔은 마침 화면에서 본인이 고른 항목만 따로 보낸다.
 // 화면이 바뀌면 맨 위로 올리고 새 제목(h2)으로 포커스를 옮긴다. 앱 셸이 h1 을 그리므로 제목은 h2 다.
 // 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
@@ -36,7 +36,7 @@ import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
 import { meditationShareText, shareText } from "../card-keep";
 import { hasAskedKeep, markKeepAsked } from "../first-time";
-import { writeGuestDraft } from "../guest-draft";
+import { markKeepIntent, writeGuestDraft } from "../guest-draft";
 import { type HandoffNotice, useMeditateStart } from "../handoff";
 import { markedTexts } from "../marks";
 import { pastDayHref } from "../past";
@@ -563,11 +563,12 @@ function Flow({
           lede={GUEST_FINISH_TEXT}
           recordLabel="로그인하고 남기기"
           onRecord={() => {
-            // 로그인으로 떠나기 전에 마친 진행을 탭 임시본에 둔다 — 돌아오면 계정으로 넘기고 마침 화면에서 시작한다
+            // 로그인으로 떠나기 전에 마친 진행을 탭 임시본에 두고 간직 표시를 남긴다 — 돌아오면 계정으로 넘기고 마침 화면에서 시작한다
             go(askingFinish, "done");
+            markKeepIntent();
           }}
           onSkip={() => {
-            // 다시 묻지 않는 다음 마침과 같게 마친 진행을 탭 임시본에 둔다 — 홈이 오늘 마친 것을 알고, 같은 날 로그인하면 마친 기록으로 넘어간다
+            // 다시 묻지 않는 다음 마침과 같게 마친 진행을 탭 임시본에 둔다 — 홈이 오늘 마친 것을 안다. 간직 표시가 없어 나중에 로그인해도 계정으로 넘기지 않는다
             go(askingFinish, "done");
           }}
           onClose={() => setAskingFinish(null)}
