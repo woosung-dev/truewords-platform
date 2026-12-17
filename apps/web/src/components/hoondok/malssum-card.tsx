@@ -60,7 +60,7 @@ export function MalssumCard(props: MalssumCardProps) {
           {props.status === "withdrawn" ? <BookOpenText size={26} /> : <Calendar size={26} />}
         </span>
         <p className="empty__title">
-          {props.status === "withdrawn" ? "오늘 말씀이 철회됐어요" : "오늘은 정해진 말씀이 없어요"}
+          {props.status === "withdrawn" ? "이 말씀은 지금 볼 수 없어요" : "오늘은 정해진 말씀이 없어요"}
         </p>
         {props.hint && <p className="empty__body">{props.hint}</p>}
       </div>

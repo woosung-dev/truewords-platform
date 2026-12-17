@@ -106,7 +106,7 @@ test("홈 이번 주 책갈피 한 줄 → 받기 화면 → 보내기 시트 �
   // 책에 다시 꽂기 → 서고 원문: 인용 단락 안 문장 밑줄 + 여백 리본
   await reinsert.click();
   await expect(page).toHaveURL(new RegExp(`card=${card.id}`));
-  await expect(page.getByText("오늘의 책갈피가 꽂힌 자리예요.")).toBeVisible();
+  await expect(page.getByText("이번 주 책갈피가 꽂힌 자리예요.")).toBeVisible();
   await expect(page.locator(".verse--card .wd-card-ul")).toContainText(card.text.slice(0, 10));
   await expect(page.locator(".verse--card .wd-card-rib")).toBeVisible();
   expect(await overflow(page)).toBe(0);
@@ -192,13 +192,13 @@ test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피�
   await expect(page.locator(".bks-collage")).toContainText("이번 달 모은 말씀");
   expect(await overflow(page)).toBe(0);
 
-  // 책등 → 부채(1장이면 넘김 버튼·위치 알약 없이 카드 하나) → 이 말씀 건네기 → 사진 카드 시트
+  // 책등 → 부채(1장이면 넘김 버튼·위치 알약 없이 카드 하나) → 이 말씀 보내기 → 사진 카드 시트
   await page.getByRole("button", { name: `${card.work_title}, 책갈피 1장 펼치기` }).click();
   const fan = page.getByRole("dialog", { name: card.work_title });
   await expect(fan.getByRole("button", { name: card.text })).toHaveAttribute("aria-current", "true");
   await expect(fan.getByRole("button", { name: "다음 말씀" })).toHaveCount(0);
   await expect(fan.locator(".bks-fan__count")).toHaveCount(0);
-  await fan.getByRole("button", { name: "이 말씀 건네기" }).click();
+  await fan.getByRole("button", { name: "이 말씀 보내기" }).click();
   await expect(page.getByRole("dialog", { name: "사진 카드로 건네기" })).toBeVisible();
   await page.getByRole("dialog", { name: "사진 카드로 건네기" }).getByRole("button", { name: "닫기" }).click();
 
@@ -229,7 +229,7 @@ test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피�
     .toBe(1);
   await page.goto("/bookmarks?filter=shared");
   await expect(page.getByRole("tab", { name: /내 카드/ })).toHaveAttribute("aria-selected", "true");
-  const again = page.getByRole("button", { name: /그대로 다시 건네기: / });
+  const again = page.getByRole("button", { name: /그대로 다시 보내기: / });
   await expect(again).toHaveCount(1);
   expect(await overflow(page)).toBe(0);
   await again.click();
@@ -316,8 +316,8 @@ test("부채 돌리기: 버튼·방향키·카드 누르기·드래그로 한 �
     await page.mouse.up();
     await expect(count).toHaveText(`3 / ${n}`);
 
-    // 이 말씀 건네기 → 고른 카드로 사진 카드 시트
-    await fan.getByRole("button", { name: "이 말씀 건네기" }).click();
+    // 이 말씀 보내기 → 고른 카드로 사진 카드 시트
+    await fan.getByRole("button", { name: "이 말씀 보내기" }).click();
     const sheet = page.getByRole("dialog", { name: "사진 카드로 건네기" });
     await expect(sheet).toBeVisible();
     const image = sheet.getByRole("img", { name: /건넬 사진 카드/ });

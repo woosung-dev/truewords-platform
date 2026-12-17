@@ -1,9 +1,10 @@
 "use client";
 
 // 전체 메뉴 (앱바 햄버거). 밀리의 서재 "즐겨찾기" 패널을 참고했다 — 위 띠에 즐겨찾기 칩 두 묶음(메뉴·말씀)과 초기화,
-// 아래에 탭 두 개(메뉴·말씀)와 별 토글 목록. 배경막·포커스 가둠·Esc 는 <dialog>.showModal() 이 맡는다(정성 시트와 같다).
+// 아래에 탭 두 개(메뉴·말씀)와 핀 토글 목록(훈독 별과 겹치지 않게 핀, DEC-PWA-041). 배경막·포커스 가둠·Esc 는
+// <dialog>.showModal() 이 맡는다(정성 시트와 같다).
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
-import { StarIcon } from "@phosphor-icons/react/dist/ssr/Star";
+import { PushPinIcon } from "@phosphor-icons/react/dist/ssr/PushPin";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import { useQuery } from "@tanstack/react-query";
 import type { LibraryWork } from "@truewords/api-client-ts/types";
@@ -45,10 +46,10 @@ function volumeSummary(work: LibraryWork): string {
     : `${work.allowed_count}/${work.volume_count}권 공개`;
 }
 
-function StarToggle({ label, isOn, onToggle }: { label: string; isOn: boolean; onToggle: () => void }) {
+function PinToggle({ label, isOn, onToggle }: { label: string; isOn: boolean; onToggle: () => void }) {
   return (
     <button className="mn-star" type="button" aria-pressed={isOn} aria-label={`${label} 즐겨찾기`} onClick={onToggle}>
-      <StarIcon size={22} weight={isOn ? "fill" : "regular"} aria-hidden="true" />
+      <PushPinIcon size={22} weight={isOn ? "fill" : "regular"} aria-hidden="true" />
     </button>
   );
 }
@@ -88,7 +89,7 @@ function FavGroup({
         <ul className="mn-chips">{children}</ul>
       ) : (
         <p className="mn-empty">
-          <StarIcon size={14} aria-hidden="true" />
+          <PushPinIcon size={14} aria-hidden="true" />
           {empty}
         </p>
       )}
@@ -111,7 +112,7 @@ function MenuRow({
 }) {
   const Icon = item.icon;
   if (!item.isAvailable) {
-    // 꺼진 화면은 숨기지 않고 이유를 글자로 남긴다 — 링크·별이 없다
+    // 꺼진 화면은 숨기지 않고 이유를 글자로 남긴다 — 링크·핀이 없다
     return (
       <li className="mn-row">
         <span className="mn-row__go" aria-disabled="true">
@@ -132,7 +133,7 @@ function MenuRow({
         </span>
         <span className="mn-row__t">{item.label}</span>
       </Link>
-      <StarToggle label={item.label} isOn={isFavorite} onToggle={onToggle} />
+      <PinToggle label={item.label} isOn={isFavorite} onToggle={onToggle} />
     </li>
   );
 }
@@ -180,7 +181,7 @@ function WorksPanel({
                 <span className="mn-row__t">{work.title}</span>
                 <span className="mn-row__m">{volumeSummary(work)}</span>
               </Link>
-              <StarToggle
+              <PinToggle
                 label={work.title}
                 isOn={favorites.works.some((item) => item.series === work.series)}
                 onToggle={() => onToggle(work)}
@@ -266,7 +267,7 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
     });
   }
 
-  // 초기화 뒤 별을 다시 누르면 되돌리기는 거둔다 — 되돌리면 방금 누른 별이 사라지기 때문이다
+  // 초기화 뒤 핀을 다시 누르면 되돌리기는 거둔다 — 되돌리면 방금 누른 핀이 사라지기 때문이다
   function toggleMenu(id: string) {
     toggleMenuFavorite(id);
     setUndo(null);
@@ -306,7 +307,7 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
               title="즐겨찾는 메뉴"
               count={menuChips.length}
               onReset={() => resetGroup("menu", "즐겨찾는 메뉴를 비웠어요")}
-              empty="별을 누르면 자주 여는 메뉴가 여기에 모여요"
+              empty="핀을 누르면 자주 여는 메뉴가 여기에 모여요"
             >
               {menuChips.map((item) => (
                 <li key={item.id}>
@@ -321,7 +322,7 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
               title="즐겨찾는 말씀"
               count={workChips.length}
               onReset={() => resetGroup("works", "즐겨찾는 말씀을 비웠어요")}
-              empty="말씀 탭에서 별을 누르면 저작물이 여기에 모여요"
+              empty="말씀 탭에서 핀을 누르면 저작물이 여기에 모여요"
             >
               {workChips.map((work) => (
                 <li key={work.series}>

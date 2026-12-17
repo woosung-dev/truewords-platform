@@ -81,7 +81,7 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   },
   // 오늘의 책갈피 (PLAN-HD-012, SCR-PWA-023·025·026). 받은 사람 화면(/c/{id})은 밖에서 들어오므로 뒤로 링크가 없다.
   { match: "/bookmark", title: "이번 주 책갈피", backHref: "/", tabId: "today", variant: "app" },
-  { match: "/c/", title: "오늘의 책갈피", tabId: "today", variant: "app" },
+  { match: "/c/", title: "훈독", tabId: "today", variant: "app" },
   { match: "/bookmarks", title: "나의 책갈피", backHref: "/garden", tabId: "garden", variant: "app" },
   // 나만의 모음 하나 보기 — 모음 탭에서 들어온다
   {

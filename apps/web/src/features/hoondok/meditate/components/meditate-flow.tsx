@@ -790,12 +790,11 @@ function StepWord({
         <p>
           {count > 0 ? (
             <>
-              밑줄 <b>{count}개</b>를 그었어요. 마지막에 이 글귀로 오늘의 카드를 만들어요.
+              밑줄 <b>{count}개</b>를 그었어요.
             </>
           ) : (
             <>
-              마음에 닿는 글자를 <b>길게 눌러 끌면</b> 원하는 만큼 밑줄을 그을 수 있어요. 밑줄 글귀는 오늘의 카드가
-              돼요.
+              마음에 닿는 글자를 <b>길게 눌러 끌면</b> 원하는 만큼 밑줄을 그을 수 있어요.
             </>
           )}
         </p>
@@ -1096,7 +1095,7 @@ function Done({
       </ol>
       {skipped.length > 0 && <p className="md-skipnote">건너뛴 단계: {skipped.join(", ")}</p>}
 
-      <figure className="md-bm" aria-label="책갈피 카드 미리보기">
+      <figure className="md-bm" aria-label="훈독 카드 미리보기">
         <span className="md-bm__tassel" aria-hidden="true" />
         <div className="pc-frame">
           <div className="pc pc--feed pc--wide">
@@ -1122,7 +1121,7 @@ function Done({
       <div className="md-pick">
         <h3 className="md-pick__h">
           카드에 넣을 문장{" "}
-          <span>{marked.length > 0 ? "· 내가 그은 밑줄" : "· 밑줄이 없어 오늘의 책갈피 문장을 넣었어요"}</span>
+          <span>{marked.length > 0 ? "· 내가 그은 밑줄" : "· 밑줄이 없어 오늘 말씀의 핵심 문장을 넣었어요"}</span>
         </h3>
         <Options
           label="카드에 넣을 문장"

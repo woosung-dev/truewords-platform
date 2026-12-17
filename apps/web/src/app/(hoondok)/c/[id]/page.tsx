@@ -81,7 +81,7 @@ export default async function HoondokCardPage({ params }: Props) {
           </figure>
         </div>
         <div className="rcv__sheet">
-          <h2 className="rcv__t">건네받은 오늘의 한 장</h2>
+          <h2 className="rcv__t">누군가 보낸 말씀 한 장이에요</h2>
           <p className="rcv__d">훈독은 아침마다 말씀 한 장을 꺼내 읽는 곳이에요.</p>
           {card.can_read_full_text && (
             <Link className="btn btn-line rcv__more" href={cardWordsHref(card)}>

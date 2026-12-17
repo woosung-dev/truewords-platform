@@ -85,15 +85,15 @@ test("내 카드: 마치고 남긴 훈독 카드를 시트로 열어 모음에 �
   expect(kept.status()).toBe(200);
 
   await page.reload();
-  const card = page.getByRole("button", { name: /훈독 카드, 아직 건네지 않음/ });
+  const card = page.getByRole("button", { name: /훈독 카드, 아직 보내지 않음/ });
   await expect(card).toBeVisible();
-  await page.getByRole("button", { name: /건넨 카드\s*0/ }).click();
-  await expect(page.getByText("아직 건넨 카드가 없어요.")).toBeVisible();
-  await page.getByRole("button", { name: /아직 안 건넨 카드\s*1/ }).click();
+  await page.getByRole("button", { name: /보낸 카드\s*0/ }).click();
+  await expect(page.getByText("아직 보낸 카드가 없어요.")).toBeVisible();
+  await page.getByRole("button", { name: /아직 안 보낸 카드\s*1/ }).click();
 
   await card.click();
   const sheet = page.getByRole("dialog", { name: "훈독 카드" });
-  await expect(sheet.getByRole("button", { name: "건네기" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "보내기" })).toBeVisible();
   await sheet.getByRole("button", { name: "모음에 담기" }).click();
   const collect = page.getByRole("dialog", { name: "모음에 담기" });
   await expect(collect.getByRole("checkbox", { name: /다시 읽고 싶은 말씀/ })).toBeChecked();

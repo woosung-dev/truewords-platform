@@ -142,7 +142,7 @@ describe("홈 공통 오늘 말씀", () => {
     const { wrapper } = setup();
     // 서버가 다른 날짜를 넘겼으면 초기값 없이 다시 읽는다
     const { result } = renderHook(() => useEffectiveToday({ ...PUBLIC, date: "2000-01-01" }), { wrapper });
-    await waitFor(() => expect(result.current.reason).toBe("오늘 편성을 불러오지 못했어요. 연결을 확인해 주세요."));
+    await waitFor(() => expect(result.current.reason).toBe("오늘의 말씀을 불러오지 못했어요. 연결을 확인해 주세요."));
     expect(result.current.reading).toBeNull();
     expect(result.current.isEmptyDay).toBe(false);
   });

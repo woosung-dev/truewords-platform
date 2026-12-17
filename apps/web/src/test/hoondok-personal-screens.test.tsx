@@ -208,7 +208,7 @@ describe("관심사와 마음 바꾸기", () => {
 });
 
 describe("마음 한 장", () => {
-  it("마음 하나 → 맞춘 말씀 → 한 줄(비로그인은 탭에만) → 건네기 → 마침, 단계마다 새 제목으로 포커스", async () => {
+  it("마음 하나 → 맞춘 말씀 → 한 줄(비로그인은 탭에만) → 보내기 → 마침, 단계마다 새 제목으로 포커스", async () => {
     wrap(<PrayScreen />);
     expect(screen.getByRole("button", { name: "말씀 받기" })).toBeDisabled();
     fireEvent.click(screen.getByRole("radio", { name: "지쳤어요" }));
@@ -227,8 +227,8 @@ describe("마음 한 장", () => {
     expect(guest).toEqual([expect.objectContaining({ card_id: COMFORT_CARD.id, text: "먼저 고맙다고 말하기" })]);
     expect(localStorage.getItem(NOTE_KEY)).toBeNull();
 
-    expect(screen.getByRole("heading", { level: 2, name: "이 말씀을 건넬까요?" })).toHaveFocus();
-    fireEvent.click(screen.getByRole("button", { name: "건네지 않고 마치기" }));
+    expect(screen.getByRole("heading", { level: 2, name: "이 말씀을 보낼까요?" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "보내지 않고 마치기" }));
     expect(screen.getByRole("heading", { level: 2, name: "오늘 마음 한 장을 마쳤어요" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "오늘 훈독으로" })).toHaveAttribute("href", "/");
     // 마음 한 장의 마음은 저장된 답을 바꾸지 않는다
@@ -247,7 +247,7 @@ describe("마음 한 장", () => {
     fireEvent.change(await screen.findByLabelText("내 메모"), { target: { value: "먼저 듣기" } });
     expect(screen.getByText("적은 한 줄은 내 계정에 남아요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
-    fireEvent.click(screen.getByRole("button", { name: "건네지 않고 마치기" }));
+    fireEvent.click(screen.getByRole("button", { name: "보내지 않고 마치기" }));
     expect(await screen.findByText("적은 한 줄은 내 계정에 남았어요.")).toBeInTheDocument();
     expect(notes.addPray).toHaveBeenCalledWith(
       expect.objectContaining({ card_id: COMFORT_CARD.id, text: "먼저 듣기" }),

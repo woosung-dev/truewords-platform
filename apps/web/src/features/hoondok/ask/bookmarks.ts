@@ -1,7 +1,7 @@
 "use client";
 
-// 북마크 토글 — 추천 카드·북마크 탭·내 질문 상세·공개 상세가 함께 쓰는 훅 하나.
-// 두 종류를 한 이름("북마크")으로 보인다: 내 질문은 계정 기록의 saved(PATCH /hoondok/me/asks/{id}),
+// 저장 토글 — 추천 카드·저장 탭·내 질문 상세·공개 상세가 함께 쓰는 훅 하나.
+// 두 종류를 한 이름("저장")으로 보인다: 내 질문은 계정 기록의 saved(PATCH /hoondok/me/asks/{id}),
 // 추천 질문은 공개 질문 북마크(PUT·DELETE /hoondok/questions/{id}/bookmark).
 //
 // 낙관적으로 목록·상세 캐시를 함께 고치고(그 전에 진행 중인 요청은 취소한다), 실패하면 반대로 되돌린다.
@@ -34,15 +34,15 @@ export type BookmarkTarget =
 export type ShowToast = (message: string, action?: Toast["action"]) => void;
 
 export const BOOKMARK_TOAST = {
-  on: "북마크했어요",
-  off: "북마크를 해제했어요",
-  failed: "북마크하지 못했어요. 잠시 뒤 다시 해 주세요.",
-  offFailed: "북마크를 해제하지 못했어요",
-  login: "로그인하면 북마크할 수 있어요",
+  on: "저장했어요",
+  off: "저장을 해제했어요",
+  failed: "저장하지 못했어요. 잠시 뒤 다시 해 주세요.",
+  offFailed: "저장을 해제하지 못했어요",
+  login: "로그인하면 저장할 수 있어요",
 } as const;
 
 type ToggleOptions = {
-  /** 북마크 탭 — 해제하면 "되돌리기"를 5초 둔다. 되돌리면 onRestore 를 부른다(포커스를 돌려줄 자리). */
+  /** 저장 탭 — 해제하면 "되돌리기"를 5초 둔다. 되돌리면 onRestore 를 부른다(포커스를 돌려줄 자리). */
   undo?: { onRestore?: () => void; onRestoreFailed?: () => void };
   /** 되돌리기처럼 결과가 화면에 바로 보이는 경우 성공 알림을 띄우지 않는다. */
   isQuiet?: boolean;

@@ -755,7 +755,7 @@ export function WordsScreen({
                   ref={citedNoticeRef}
                 >
                   {wordsCard.card
-                    ? "오늘의 책갈피가 꽂힌 자리예요."
+                    ? "이번 주 책갈피가 꽂힌 자리예요."
                     : !searchMarksOn
                       ? "인용한 말씀이 포함된 원문 구간이에요."
                       : citedHasHit

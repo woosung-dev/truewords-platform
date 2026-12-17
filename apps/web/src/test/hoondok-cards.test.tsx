@@ -685,7 +685,7 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     expect(spineWidth(0, 0)).toBe(44);
   });
 
-  it("책등을 누르면 그 책의 카드가 부채꼴로 펼쳐지고, 이 말씀 건네기는 사진 카드 시트를 연다", async () => {
+  it("책등을 누르면 그 책의 카드가 부채꼴로 펼쳐지고, 이 말씀 보내기는 사진 카드 시트를 연다", async () => {
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="received" />));
     const spine = await screen.findByRole("button", { name: "천성경, 책갈피 4장 펼치기" });
@@ -708,7 +708,7 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     expect(within(fan).getByText("마지막 말씀이에요")).toBeInTheDocument();
     fireEvent.click(within(fan).getByRole("button", { name: "말씀 3번입니다" }));
     expect(within(fan).getByRole("button", { name: "말씀 3번입니다" })).toHaveAttribute("aria-current", "true");
-    fireEvent.click(within(fan).getByRole("button", { name: "이 말씀 건네기" }));
+    fireEvent.click(within(fan).getByRole("button", { name: "이 말씀 보내기" }));
     const sheet = await screen.findByRole("dialog", { name: "사진 카드로 건네기" });
     expect(within(sheet).getByRole("img", { name: /말씀 3번입니다/ })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "천성경" })).toBeNull();
@@ -717,7 +717,7 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
   it("이번 달 받은 카드로만 콜라주를 만들고, 기본 최근 4장 · 4장 넘게는 못 고른다", async () => {
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="received" />));
-    expect(await screen.findByText("4장을 한 장에 담아 건네요")).toBeInTheDocument();
+    expect(await screen.findByText("4장을 한 장에 담아 보내요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "한 장으로 만들기" }));
     const sheet = screen.getByRole("dialog", { name: "이번 달 모은 말씀" });
     const picks = within(sheet).getAllByRole("button", { pressed: true });
@@ -745,8 +745,8 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     fireEvent.click(screen.getByRole("button", { name: /모음에 담은 것\s*1/ }));
     expect(screen.getByText("말씀 1번입니다")).toBeInTheDocument();
     expect(screen.queryByText("말씀 3번입니다")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /건넨 것\s*0/ }));
-    expect(screen.getByText("아직 건넨 책갈피가 없어요.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /보낸 것\s*0/ }));
+    expect(screen.getByText("아직 보낸 책갈피가 없어요.")).toBeInTheDocument();
   });
 
   it("이번 달 받은 카드가 콜라주 상한보다 많으면 그 가운데 4장까지 고른다고 알린다", async () => {
@@ -768,12 +768,12 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     expect(await screen.findByText("이번 달 6장 가운데 4장까지 골라 한 장에 담아요")).toBeInTheDocument();
   });
 
-  it("내 카드 갤러리: 건넨 카드를 마지막 모양 그대로 다시 건네기 시트로 연다", async () => {
+  it("내 카드 갤러리: 보낸 카드를 마지막 모양 그대로 다시 보내기 시트로 연다", async () => {
     writeCardLook(sharedItem.card.id, { format: "story", bg: "lake", src: "book" });
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="shared" />));
     expect(await screen.findByRole("tab", { name: /내 카드\s*2/ })).toHaveAttribute("aria-selected", "true");
-    fireEvent.click(await screen.findByRole("button", { name: /3일에 건넨 카드, 그대로 다시 건네기/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /3일에 보낸 카드, 그대로 다시 보내기/ }));
     const sheet = screen.getByRole("dialog", { name: "사진 카드로 건네기" });
     expect(within(sheet).getByRole("img", { name: /건넬 사진 카드/ })).toHaveAttribute(
       "src",
@@ -781,23 +781,23 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     );
   });
 
-  it("내 카드: 훈독 카드와 건넨 책갈피를 최근 순으로 섞고, 훈독 카드는 다짐과 함께 시트로 연다", async () => {
+  it("내 카드: 훈독 카드와 보낸 책갈피를 최근 순으로 섞고, 훈독 카드는 다짐과 함께 시트로 연다", async () => {
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="shared" />));
-    const meditation = await screen.findByRole("button", { name: /훈독 카드, 아직 건네지 않음/ });
-    const bookmark = screen.getByRole("button", { name: /3일에 건넨 카드, 그대로 다시 건네기/ });
-    // 건넨 책갈피(3일)가 남긴 훈독 카드(2일)보다 앞에 온다
+    const meditation = await screen.findByRole("button", { name: /훈독 카드, 아직 보내지 않음/ });
+    const bookmark = screen.getByRole("button", { name: /3일에 보낸 카드, 그대로 다시 보내기/ });
+    // 보낸 책갈피(3일)가 남긴 훈독 카드(2일)보다 앞에 온다
     expect(bookmark.compareDocumentPosition(meditation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /아직 안 건넨 카드\s*1/ }));
-    expect(screen.queryByRole("button", { name: /그대로 다시 건네기/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /훈독 카드, 아직 건네지 않음/ }));
+    fireEvent.click(screen.getByRole("button", { name: /아직 안 보낸 카드\s*1/ }));
+    expect(screen.queryByRole("button", { name: /그대로 다시 보내기/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /훈독 카드, 아직 보내지 않음/ }));
     const sheet = screen.getByRole("dialog", { name: "훈독 카드" });
     expect(within(sheet).getByText(/먼저 웃어 주기/)).toBeInTheDocument();
-    expect(within(sheet).getByRole("button", { name: /건네기/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: /보내기/ })).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: /모음에 담기/ })).toBeInTheDocument();
   });
 
-  it("목록을 못 불러오면 다시 시도, 건넨 카드가 없으면 빈 갤러리 안내", async () => {
+  it("목록을 못 불러오면 다시 시도, 보낸 카드가 없으면 빈 갤러리 안내", async () => {
     fetchMock.mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/hoondok/auth/me")) return json({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
@@ -837,7 +837,7 @@ describe("받은 사람 화면 (SCR-PWA-025)", () => {
     expect(word).toHaveTextContent(CARD.text);
     expect(word).toHaveTextContent(CARD.source_label);
     expect(screen.getByRole("link", { name: "훈독" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("heading", { name: "건네받은 오늘의 한 장" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "누군가 보낸 말씀 한 장이에요" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "원문에서 앞뒤 읽기" })).toHaveAttribute("href", cardWordsHref(CARD));
     expect(screen.getByRole("link", { name: "나도 이번 주 한 장 꺼내기" })).toHaveAttribute("href", "/bookmark");
     expect(screen.getByText("가입하지 않아도 볼 수 있어요")).toBeInTheDocument();
@@ -906,7 +906,7 @@ describe("플래그 · 화면 레지스트리", () => {
       backHref: "/",
     });
     const recipient = screenFor(`/c/${CARD.id}`);
-    expect(recipient).toMatchObject({ title: "오늘의 책갈피", tabId: "today" });
+    expect(recipient).toMatchObject({ title: "훈독", tabId: "today" });
     expect(recipient.backHref).toBeUndefined();
   });
 });

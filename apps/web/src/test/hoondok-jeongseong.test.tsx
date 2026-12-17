@@ -351,7 +351,7 @@ describe("정성 마치기 (시안 13)", () => {
     const finish = await screen.findByRole("button", { name: "정성 마치기" });
     expect(container.textContent).not.toContain("받은 책갈피");
     expect(screen.queryByRole("radiogroup")).toBeNull();
-    expect(screen.queryByRole("button", { name: /건네기/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /보내기/ })).toBeNull();
 
     fireEvent.change(screen.getByLabelText(/지금 마음 한 줄/), { target: { value: "고마웠어요" } });
     fireEvent.click(finish);
