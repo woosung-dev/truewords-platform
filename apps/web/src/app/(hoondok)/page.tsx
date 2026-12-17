@@ -7,6 +7,7 @@ import { SceneEnd } from "@/components/hoondok";
 import { loadToday } from "@/features/hoondok/api";
 import { loadTodayCard } from "@/features/hoondok/cards/api";
 import { HomeBoardFallback } from "@/features/hoondok/cards/components/home-board";
+import { HomeDawnLine } from "@/features/hoondok/components/home-dawn-line";
 import { HomeMissions } from "@/features/hoondok/components/home-missions";
 import { HomeGreeting, HomeWeek } from "@/features/hoondok/components/home-sky";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
@@ -43,6 +44,8 @@ export default async function HoondokHomePage() {
 
       <div className="land-wrap">
         <div className="home__wrap home__ground">
+          {/* KST 0~5시에만 — 오늘 말씀이 아직 전날 몫이라는 안내 */}
+          <HomeDawnLine />
           <div className="home__grid">
             <HomeHoondok />
             {/* 공식 정성 한 줄 — 판 바로 아래. 함께하면 사라지고 하늘 칩이 공식 정성으로 바뀐다 */}

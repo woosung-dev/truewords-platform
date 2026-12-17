@@ -1,0 +1,19 @@
+/* 홈 새벽 한 줄 — KST 0~5시에만 보인다(HomeDawnLine) */
+[data-app="hoondok"] .home-dawn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+[data-app="hoondok"] .home-dawn svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-3);
+}

@@ -40,9 +40,9 @@ export function useThemeJeongseong(): {
   return { state: ready, isError: false, isLoggedIn: true, official: query.data?.official ?? null };
 }
 
-/** 개인 정성 주제로 고른 장만 jeongseong 이다(공식 정성은 고르기에 쓰지 않는다) */
+/** 개인 정성 주제로 고른 장만 jeongseong, 지난주 엮은 주제로 고른 장은 woven 이다(공식 정성은 고르기에 쓰지 않는다) */
 const themedBasis = (pick: ThemedPick | null): WeeklyBasis =>
-  pick?.source === "jeongseong" ? "jeongseong" : "general";
+  pick?.source === "jeongseong" ? "jeongseong" : pick?.source === "woven" ? "woven" : "general";
 
 export type ThemedCardState =
   | { status: "loading" }
@@ -50,15 +50,15 @@ export type ThemedCardState =
   | { status: "ready"; card: CardPublic | null; pick: ThemedPick | null; reason: string };
 
 /**
- * 나의 책갈피 한 장. 정성 주제(theme)가 있으면 그 주제로 먼저, 없거나 맞는 장이 없으면 요즘 마음·관심 주제로,
+ * 나의 책갈피 한 장. 정성 주제(theme)가 있으면 그 주제로 먼저, 없거나 맞는 장이 없으면 지난주 엮은 주제로, 그다음 요즘 마음·관심 주제로,
  * 그것도 없으면 그날 공통 카드 + FALLBACK_REASON. 고르기는 기기 안에서 한다(답은 로그인이면 계정에 저장).
  * 같은 주에는 처음 고른 장을 그대로 둔다(useWeeklyCard). theme 이 undefined 면 정성을 아직 모르는 것이라 고정을 적지 않는다.
  */
 export function useThemedCard(theme: readonly ThemeOption[] | null | undefined): ThemedCardState {
   const { answers } = usePersonalAnswers();
   const choose = useCallback(
-    (cards: readonly CardPublic[], seed: string) =>
-      pickThemedCard(cards, { ...answers, theme: theme ? themePickInput(theme) : null }, seed),
+    (cards: readonly CardPublic[], seed: string, woven: readonly string[]) =>
+      pickThemedCard(cards, { ...answers, theme: theme ? themePickInput(theme) : null, woven }, seed),
     [answers, theme],
   );
   const state = useWeeklyCard({

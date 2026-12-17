@@ -16,7 +16,7 @@ JEONGSEONG_MIN_DAYS = 1
 JEONGSEONG_MAX_DAYS = 365  # 직접 정하기 1~365일(DEC-PWA-037 D13-2 [가정]). 7·21·40 은 화면 프리셋일 뿐이다
 JeongseongStatus = Literal["active", "completed", "abandoned"]  # DB 저장 상태
 JeongseongState = Literal["upcoming", "active", "completed"]  # 오늘 기준 계산 상태(저장 안 함)
-ClosingWay = Literal["share", "keep"]  # 맺기에서 고른 길 — 건네기 · 간직하기
+ClosingWay = Literal["share", "keep"]  # 마치기에서 고른 길 — 보내기 · 간직하기
 CLOSING_NOTE_MAX = 40  # 웹 CLOSING_NOTE_MAX_LENGTH 와 같은 값
 
 

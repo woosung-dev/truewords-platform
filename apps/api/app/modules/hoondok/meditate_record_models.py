@@ -32,6 +32,6 @@ class MeditationRecordRow(SQLModel, table=True):
     card_sentence: str | None = Field(default=None, sa_column=Column(Text, nullable=True))  # NULL = 남기지 않음
     card_include_vow: bool = Field(default=False, sa_column_kwargs={"server_default": text("false")})
     card_kept_at: datetime | None = None  # 처음 남긴 시각. 고쳐도 그대로, 남기지 않기로 비운다
-    card_shared_at: datetime | None = None  # 처음 건넨 시각. NULL = 아직 건네지 않음
+    card_shared_at: datetime | None = None  # 처음 보낸 시각. NULL = 아직 보내지 않음
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)

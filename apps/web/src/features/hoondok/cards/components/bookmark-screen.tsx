@@ -4,7 +4,7 @@
 // 오늘 처음이면 책이 벌어지고 책갈피가 올라와 카드로 펼쳐진다(약 1.6초, 1회). 이미 받은 날은 모션 없이 바로 읽기.
 // 받기 기록: 비로그인은 이 기기(localStorage KST 날짜 키), 로그인은 receive(049) — use-cards.ts.
 // 버튼: 책에 다시 꽂기(주, 역방향 모션 뒤 서고 원문) · 나의 책갈피 · 보내기(사진 카드 시트) · 모음에 담기.
-// 펼친 말씀은 사진 카드(시안 p4)다. 바탕은 카드마다 정해진 사진이고 건네기에서 바꿀 수 있다.
+// 펼친 말씀은 사진 카드(시안 p4)다. 바탕은 카드마다 정해진 사진이고 보내기에서 바꿀 수 있다.
 import { BookOpen, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

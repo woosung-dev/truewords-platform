@@ -3,7 +3,7 @@
 // 로그인이면 키에 계정 id 를 붙여 계정끼리 섞이지 않게 한다(cards/storage.ts 받은 기록 키와 같은 방식).
 // 키가 `hoondok:` 접두라 로그아웃 "이 기기 기록 지우기"·기기 주인 변경(clearHoondokStorage)이 함께 지운다.
 // 계정 키는 까닭에 마음 이름이 들어 있어 지우기 설정과 상관없이 로그아웃·세션 만료(clearPersonalCache)가 지운다.
-// 받은 기록·건네받은 카드(mark_shared)는 고정 근거로 쓰지 않는다 — 이 기기에서 홈이 고른 결과만 적는다.
+// 받은 기록·보낸 표시(mark_shared)는 고정 근거로 쓰지 않는다 — 이 기기에서 홈이 고른 결과만 적는다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다.
 
 import { safeLocalStorage as storage } from "@/lib/safe-storage";
@@ -12,7 +12,12 @@ const PREFIX = "hoondok:card:weekly-pick";
 const CHANGE_EVENT = "hoondok:weekly-pick-change";
 
 /** basis = 고를 때의 종류(계정에 늦게 넣을 때 쓴다). 옛 값에는 없다 */
-export type WeeklyPick = { weekStart: string; cardId: string; reason: string; basis?: "jeongseong" | "general" };
+export type WeeklyPick = {
+  weekStart: string;
+  cardId: string;
+  reason: string;
+  basis?: "jeongseong" | "woven" | "general";
+};
 
 /** 계정 키 접두(로그아웃 때 지울 키) */
 export const ACCOUNT_WEEKLY_PICK_PREFIX = `${PREFIX}:`;
@@ -40,7 +45,8 @@ export function parseWeeklyPick(raw: string, weekStart: string): WeeklyPick | nu
     if (typeof data !== "object" || data === null) return null;
     const { weekStart: week, cardId, reason, basis } = data as Record<string, unknown>;
     if (week !== weekStart || typeof cardId !== "string" || !cardId || typeof reason !== "string") return null;
-    if (basis === "jeongseong" || basis === "general") return { weekStart: week, cardId, reason, basis };
+    if (basis === "jeongseong" || basis === "woven" || basis === "general")
+      return { weekStart: week, cardId, reason, basis };
     return { weekStart: week, cardId, reason };
   } catch {
     return null;

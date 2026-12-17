@@ -279,7 +279,7 @@ export function FanDialog({
             {title}
           </h2>
           <p className="bks-fan__hint" id={hintId}>
-            {hasNav ? "양옆 화살표나 옆 카드를 누르면 넘어가요" : "받은 말씀을 건네 보세요"}
+            {hasNav ? "양옆 화살표나 옆 카드를 누르면 넘어가요" : "받은 말씀을 보내 보세요"}
           </p>
         </header>
         <section
@@ -415,7 +415,7 @@ export function FanDialog({
               disabled={!selected}
               onClick={() => selected && onShare(selected.card)}
             >
-              이 말씀 건네기
+              이 말씀 보내기
               <span className="pc-cta__ic" aria-hidden="true">
                 <Share2 size={22} />
               </span>

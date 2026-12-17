@@ -1,4 +1,4 @@
-// 카카오톡으로 건네기 (DEC-PWA-024 2단계). 카카오 JavaScript SDK 의 피드 템플릿으로 4:5 사진 카드 + 버튼 두 개를 보낸다.
+// 카카오톡으로 보내기 (DEC-PWA-024 2단계). 카카오 JavaScript SDK 의 피드 템플릿으로 4:5 사진 카드 + 버튼 두 개를 보낸다.
 // 키(NEXT_PUBLIC_KAKAO_JS_KEY)가 없는 빌드·SDK 를 못 불러온 기기에서는 버튼을 숨기고 기존 Web Share 갈래만 남긴다.
 // 키는 공개 값이지만 카카오 앱의 "JavaScript SDK 도메인"·"웹 도메인"에 등록된 origin 에서만 동작한다(운영·localhost:3000).
 import type { CardPublic } from "./api";

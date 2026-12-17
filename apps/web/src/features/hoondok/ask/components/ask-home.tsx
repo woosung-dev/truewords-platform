@@ -1,10 +1,10 @@
 "use client";
 
-// AI 질문 홈 — 탭 추천(식구들이 공개를 허용한 답 중 관리자가 고른 Q&A) · 북마크 · 내 질문(내 계정) + 돋보기 검색 + "+ 질문하기".
+// AI 질문 홈 — 탭 추천(식구들이 공개를 허용한 답 중 관리자가 고른 Q&A) · 저장 · 내 질문(내 계정) + 돋보기 검색 + "+ 질문하기".
 // 큰 입력창을 두지 않는다: 질문 입력은 "+ 질문하기"나 말씀 단락처럼 행동이 있을 때만 연다(DEC-PWA-025).
 // 머리 하늘에 걸친 알약("말씀에 대해 물어보기")도 입력창이 아니라 새 질문 화면으로 가는 링크다.
-// 추천은 로그인 없이 열람하고, 북마크·내 질문은 훈독 로그인 뒤 계정 목록을 읽는다.
-// 검색은 추천 탭이면 서버(`GET /hoondok/questions?q=`), 북마크·내 질문 탭이면 받아 온 목록 안에서 거른다.
+// 추천은 로그인 없이 열람하고, 저장·내 질문은 훈독 로그인 뒤 계정 목록을 읽는다.
+// 검색은 추천 탭이면 서버(`GET /hoondok/questions?q=`), 저장·내 질문 탭이면 받아 온 목록 안에서 거른다.
 // 세 탭은 같은 카드(링크 + 형제 행동 버튼)를 쓴다. 조회수·나도 물어보기 수는 보이지 않는다 — 순위는 순서로만 드러난다.
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
@@ -32,10 +32,10 @@ import { BookmarkButton } from "./bookmark-button";
 
 export type AskHomeTab = "recommended" | "saved" | "mine";
 
-// id 는 예전 주소(`?tab=saved`)·링크와 맞추려고 saved 로 둔다. 화면 이름은 "북마크"다.
+// id 는 예전 주소(`?tab=saved`)·링크와 맞추려고 saved 로 둔다. 화면 이름은 "저장"이다.
 const TABS: readonly { id: AskHomeTab; label: string }[] = [
   { id: "recommended", label: "추천" },
-  { id: "saved", label: "북마크" },
+  { id: "saved", label: "저장" },
   { id: "mine", label: "내 질문" },
 ];
 
@@ -50,7 +50,7 @@ export const ASK_EXAMPLES = [
 const QUERY_MAX = 100;
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** `?tab=bookmarks` 도 북마크 탭으로 받는다(주소는 화면이 `?tab=saved` 로 정리한다). */
+/** `?tab=bookmarks` 도 저장 탭으로 받는다(주소는 화면이 `?tab=saved` 로 정리한다). */
 export function parseAskTab(raw: string | null): AskHomeTab {
   if (raw === "saved" || raw === "bookmarks") return "saved";
   return raw === "mine" ? "mine" : "recommended";
@@ -301,13 +301,13 @@ function EmptyState({ title, body }: { title: string; body: string }) {
   );
 }
 
-/** 북마크·내 질문 탭 — 비로그인이면 로그인 안내, 로그인이면 계정 목록. */
+/** 저장·내 질문 탭 — 비로그인이면 로그인 안내, 로그인이면 계정 목록. */
 function AccountPanel({ tab, term, showToast }: { tab: "saved" | "mine"; term: string; showToast: ShowToast }) {
   const { user, isLoading } = useCurrentUser();
   if (!user && !isLoading) {
     return (
       <AskLoginGate
-        title={tab === "saved" ? "로그인하면 북마크한 질문을 볼 수 있어요" : "로그인하면 내 질문을 볼 수 있어요"}
+        title={tab === "saved" ? "로그인하면 저장한 질문을 볼 수 있어요" : "로그인하면 내 질문을 볼 수 있어요"}
         body="질문과 답은 내 계정에만 보관돼요. 다른 사람은 볼 수 없어요."
         returnTo={`/ask?tab=${tab}`}
       />
@@ -328,8 +328,8 @@ function matches(question: string, needle: string): boolean {
 type BookmarkEntry = { kind: "ask"; item: MyAskSummary } | { kind: "pub"; item: PublicQuestionSummary };
 
 /**
- * 북마크한 내 질문(saved) + 북마크한 추천 질문을 한 목록으로. 두 목록에 같은 "북마크한 시각"이 없어
- * 서로 다른 시각을 섞어 가짜 시간순을 만들지 않는다 — 내 질문(최근 답 순) 뒤에 추천 질문(서버의 최근 북마크 순)을 잇는다.
+ * 저장한 내 질문(saved) + 저장한 추천 질문(bookmark)을 한 목록으로. 두 목록에 같은 "저장한 시각"이 없어
+ * 서로 다른 시각을 섞어 가짜 시간순을 만들지 않는다 — 내 질문(최근 답 순) 뒤에 추천 질문(서버의 최근 저장 순)을 잇는다.
  */
 export function mergeBookmarks(asks: readonly MyAskSummary[], pubs: readonly PublicQuestionSummary[]): BookmarkEntry[] {
   const mine = asks
@@ -355,11 +355,11 @@ function BookmarksPanel({ term, showToast }: { term: string; showToast: ShowToas
     "ask-tab-saved",
   );
 
-  if (asks.isPending || pubs.isPending) return <ListLoading label="북마크한 질문을 불러오고 있어요" />;
+  if (asks.isPending || pubs.isPending) return <ListLoading label="저장한 질문을 불러오고 있어요" />;
   if (asks.isError && pubs.isError) {
     return (
       <ListError
-        message="북마크한 질문을 불러오지 못했어요."
+        message="저장한 질문을 불러오지 못했어요."
         onRetry={() => {
           void asks.refetch();
           void pubs.refetch();
@@ -371,14 +371,14 @@ function BookmarksPanel({ term, showToast }: { term: string; showToast: ShowToas
   // 한쪽만 실패하면 받은 쪽은 보이고 실패한 쪽만 다시 받는다
   const partial = asks.isError ? (
     <div className="ask-partial" role="status">
-      <p className="ask-state__k">내 질문 북마크를 불러오지 못했어요</p>
+      <p className="ask-state__k">저장한 내 질문을 불러오지 못했어요</p>
       <button className="btn btn-line btn--sm" type="button" onClick={() => void asks.refetch()}>
         다시 시도
       </button>
     </div>
   ) : pubs.isError ? (
     <div className="ask-partial" role="status">
-      <p className="ask-state__k">추천 질문 북마크를 불러오지 못했어요</p>
+      <p className="ask-state__k">저장한 추천 질문을 불러오지 못했어요</p>
       <button className="btn btn-line btn--sm" type="button" onClick={() => void pubs.refetch()}>
         다시 시도
       </button>
@@ -410,7 +410,7 @@ function BookmarksPanel({ term, showToast }: { term: string; showToast: ShowToas
           <NoSearchResult term={term} />
         ) : (
           !partial && (
-            <EmptyState title="북마크한 질문이 없어요" body="추천 질문이나 내 답에서 북마크를 누르면 여기에 모여요." />
+            <EmptyState title="저장한 질문이 없어요" body="추천 질문이나 내 답에서 저장을 누르면 여기에 모여요." />
           )
         )}
       </>

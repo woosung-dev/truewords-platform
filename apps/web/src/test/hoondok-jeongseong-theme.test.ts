@@ -158,6 +158,43 @@ describe("정성 주제가 들어간 책갈피 고르기", () => {
     expect(themedReason(pick)).toBe("정성 ‘가족을 위해’ · ‘감사’에 맞춘 한 장");
   });
 
+  it("A.4 고르는 순서 — 개인 정성 주제 → 지난주 엮은 주제 → 요즘 마음·관심", () => {
+    const woven = ["평화"];
+    // 1) 정성 주제가 있으면 엮은 주제보다 먼저
+    const themed = pickThemedCard(cards, { ...answers, theme: { interests: ["family"], moods: [] }, woven }, DAY);
+    expect(themed?.source).toBe("jeongseong");
+    expect(themed?.card.id).toBe(cards[2].id);
+    // 2) 정성 주제에 맞는 장이 없으면 엮은 주제와 태그가 겹치는 장이 요즘 마음보다 먼저
+    const wovenPick = pickThemedCard(cards, { ...answers, theme: { interests: ["principle"], moods: [] }, woven }, DAY);
+    expect(wovenPick?.source).toBe("woven");
+    expect(wovenPick?.card.id).toBe(cards[3].id);
+    expect(themedReason(wovenPick)).toBe("지난주 엮은 ‘평화’에 맞춘 한 장");
+    // 3) 엮은 주제도 없으면 요즘 마음
+    const personal = pickThemedCard(cards, { ...answers, theme: null, woven: [] }, DAY);
+    expect(personal?.source).toBe("personal");
+    expect(personal?.card.id).toBe(cards[1].id);
+  });
+
+  it("엮은 주제 목록이 비었거나 맞는 장이 없으면 요즘 마음으로 넘어간다", () => {
+    expect(pickThemedCard(cards, { ...answers, woven: [] }, DAY)?.source).toBe("personal");
+    expect(pickThemedCard(cards, { ...answers, woven: ["  "] }, DAY)?.source).toBe("personal");
+    const none = pickThemedCard(cards, { ...answers, woven: ["없는 주제"] }, DAY);
+    expect(none?.source).toBe("personal");
+    expect(none?.card.id).toBe(cards[1].id);
+    // 아무 데도 맞지 않으면 null
+    expect(pickThemedCard(cards, { interests: [], moods: [], woven: ["없는 주제"] }, DAY)).toBeNull();
+  });
+
+  it("엮은 주제로 고를 때도 같은 주(씨앗)에는 같은 장이다 — 동점은 해시로 정한다", () => {
+    const tied = [card(11, "평화"), card(12, "평화, 감사"), card(13, "평화")];
+    const first = pickThemedCard(tied, { interests: [], moods: [], woven: ["평화"] }, DAY);
+    const again = pickThemedCard([...tied].reverse(), { interests: [], moods: [], woven: ["평화"] }, DAY);
+    expect(first?.source).toBe("woven");
+    expect(again?.card.id).toBe(first?.card.id);
+    // 두 주제와 겹치는 장이 한 주제만 겹치는 장보다 먼저
+    expect(pickThemedCard(tied, { interests: [], moods: [], woven: ["평화", "감사"] }, DAY)?.card.id).toBe(tied[1].id);
+  });
+
   it("정성이 없으면 평소 맞춤 고르기와 같다 — 관심 주제가 장을 고르고 까닭 줄도 주제 이름이 먼저다", () => {
     const pick = pickThemedCard(cards, { interests: ["family"], moods: ["thankful"] }, DAY);
     expect(pick?.source).toBe("personal");
@@ -258,5 +295,33 @@ describe("방향 C 정성 상태", () => {
       [],
     );
     expect(state.kind).toBe("upcoming");
+  });
+
+  it("공식 정성만 함께하는 중이면 정성 주제가 없다 — 책갈피는 엮은 주제·요즘 마음으로 고른다(공식 주제는 고르기에 넣지 않는다)", () => {
+    const official = {
+      id: "p-official",
+      official_id: "o1",
+      name: "협회 40일 특별정성",
+      intro: "감사와 평화를 위해",
+      notice_url: null,
+      started_on: "2026-12-06",
+      duration_days: 40,
+      joined_on: "2026-12-11",
+      status: "active" as const,
+      today_day: 8,
+      progress: {
+        end_on: "2027-01-14",
+        done_days: 1,
+        missed_days: 0,
+        remaining_days: 32,
+        percent: 3,
+        state: "active" as const,
+      },
+    };
+    const state = themeJeongseongState({ period: null, last_ended: null, official }, []);
+    expect(state).toEqual({ kind: "none", ended: null });
+    // 홈(useThemeHomeCard)은 kind 가 active 가 아니면 theme 을 null 로 넘긴다 → 2단계부터
+    const tied = [card(21, "감사"), card(22, "평화")];
+    expect(pickThemedCard(tied, { interests: [], moods: [], theme: null, woven: ["평화"] }, DAY)?.source).toBe("woven");
   });
 });

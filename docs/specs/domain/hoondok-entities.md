@@ -334,7 +334,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 ## ENT-HD-038 `official_jeongseongs` — 공식 정성 (API-HD-129~133·138) — 확정 · 구현(미머지)
 
-`DEC-PWA-038`(결정 기록 D19~D24), alembic `zx4a5b6c7d8e`. `id` · `name`(varchar 40, 1~40) · `intro`(varchar 80, 1~80, 소개 한 줄) · `started_on`(date, KST, index) · `duration_days`(1~365, 앱 검증) · `notice_url`(varchar 500, nullable, `https://` 협회 공지 링크) · `created_by`·`updated_by`(FK `admin_users.id`, nullable) · `created_at`·`updated_at`. 상태(예정·진행·마침)는 저장하지 않고 날짜로 계산한다. 진행이 시작되면 `started_on`·`duration_days`·`notice_url` 은 바꾸지 않는다(이름·소개만, 409). 기간이 겹치는 행은 하나만 둔다(동시 진행 1개, 서비스 검사 409). 참여는 ENT-HD-004 행의 공식 정성 연결로 남기고, 바깥에는 익명 숫자만 낸다(10명 미만은 숫자 없음, `DEC-PWA-040`). 교회·모임 단위 없음(`DEC-PWA-023` ⑧). 모임과 함께 지운 공식 정성 테이블을 되살리지 않는다.
+`DEC-PWA-038`(결정 기록 D19~D24), alembic `zx4a5b6c7d8e`. `id` · `name`(varchar 40, 1~40) · `intro`(varchar 80, 1~80, 소개 한 줄) · `started_on`(date, KST, index) · `duration_days`(1~365, 앱 검증) · `notice_url`(varchar 500, nullable, `https://` 협회 공지 링크) · `created_by`·`updated_by`(FK `admin_users.id`, nullable) · `created_at`·`updated_at`. 상태(예정·진행·마침)는 저장하지 않고 날짜로 계산한다. 진행이 시작되면 `started_on`·`duration_days`·`notice_url` 은 바꾸지 않는다(이름·소개만, 409). 기간이 겹치는 행은 하나만 둔다(동시 진행 1개, 서비스 검사 409). 참여는 ENT-HD-004 행의 공식 정성 연결로 남기고, 바깥에는 익명 숫자만 낸다(`HOONDOK_TOGETHER_MIN_COUNT`(기본 10) 미만은 숫자 없음, `DEC-PWA-040`). 교회·모임 단위 없음(`DEC-PWA-023` ⑧). 모임과 함께 지운 공식 정성 테이블을 되살리지 않는다.
 
 ## ENT-HD-039 `hoondok_weekly_bookmarks` — 이번 주 책갈피 (API-HD-134~137)
 

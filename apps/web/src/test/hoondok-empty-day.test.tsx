@@ -150,7 +150,7 @@ describe("홈 · 편성 없는 날", () => {
 
   it("편성 조회 실패는 빈 날이 아니다 — 원인 안내를 두고 빈 날 문구를 띄우지 않는다", async () => {
     show(<HomeMissions today={FAILED} />);
-    expect(await screen.findByText("오늘 편성을 불러오지 못했어요. 연결을 확인해 주세요.")).toBeInTheDocument();
+    expect(await screen.findByText("오늘의 말씀을 불러오지 못했어요. 연결을 확인해 주세요.")).toBeInTheDocument();
     expect(screen.queryByText("오늘은 정해진 말씀이 없어요")).toBeNull();
     expect(screen.queryByText(/기다리고|편성되면/)).toBeNull();
   });

@@ -538,7 +538,7 @@ class PublicQuestionSettings(SQLModel, table=True):
 
 
 class PublicQuestionBookmark(SQLModel, table=True):
-    """계정이 담아 둔 공개 질문(추천 질문 북마크). 인기도에는 반영하지 않는다."""
+    """계정이 담아 둔 공개 질문(추천 질문 저장). 인기도에는 반영하지 않는다."""
 
     __tablename__ = "hoondok_public_question_bookmarks"
 

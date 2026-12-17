@@ -369,7 +369,7 @@ class PublicQuestionRepository:
             await self.session.rollback()
             return False
 
-    # --- 북마크 -------------------------------------------------------------------
+    # --- 저장 ---------------------------------------------------------------------
 
     async def add_bookmark(self, question_id: str, user_id: uuid.UUID) -> None:
         """멱등 — 이미 있으면 그대로 둔다. 커밋한다."""

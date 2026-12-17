@@ -85,7 +85,7 @@ export function isReceivedToday({
   return Boolean(serverItems?.some((item) => item.card.id === cardId && item.received_on === today));
 }
 
-// ---------- 마지막에 고른 사진 카드 모양 (내 카드 갤러리 "그대로 다시 건네기") ----------
+// ---------- 마지막에 고른 사진 카드 모양 (내 카드 갤러리 "그대로 다시 보내기") ----------
 // 카드별로 둔다. 로그인하면 계정에(API-HD-120·121, prefs/account-prefs.ts), 비로그인이면 이 기기에. 값은 바탕·비율·출처 표시뿐이다.
 export function readCardLook(cardId: string): CardLook | null {
   const account = readAccountPrefs();
@@ -103,6 +103,6 @@ export function writeCardLook(cardId: string, look: CardLook): void {
   try {
     storage()?.setItem(`${LOOK_PREFIX}${cardId}`, JSON.stringify(look));
   } catch {
-    // 저장 실패해도 건네기는 그대로 된다 (다음에 기본 모양으로 열릴 뿐)
+    // 저장 실패해도 보내기는 그대로 된다 (다음에 기본 모양으로 열릴 뿐)
   }
 }

@@ -23,7 +23,7 @@ export function useEffectiveToday(initialToday: TodayResponse) {
   // 서버 렌더가 API 를 못 읽으면 status "none" + error 로 온다(loadToday) — 편성 없는 날이 아니라 조회 실패다
   const isRegularError = regular.isError || Boolean(regularToday?.error);
   const reading = regularToday?.status === "available" ? regularToday.reading : null;
-  const reason = isRegularError ? "오늘 편성을 불러오지 못했어요. 연결을 확인해 주세요." : null;
+  const reason = isRegularError ? "오늘의 말씀을 불러오지 못했어요. 연결을 확인해 주세요." : null;
   return {
     reading,
     status: reading

@@ -48,7 +48,7 @@ function CollectionsSection() {
             href: "/bookmarks",
             icon: Bookmark,
             title: "나의 책갈피",
-            desc: "받은 책갈피가 책별로 꽂혀 있어요 · 건넨 책갈피도 여기에",
+            desc: "받은 책갈피가 책별로 꽂혀 있어요 · 보낸 책갈피도 여기에",
           },
         ]
       : []),
