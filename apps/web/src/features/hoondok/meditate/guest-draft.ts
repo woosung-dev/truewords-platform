@@ -2,7 +2,7 @@
 // (탭을 닫으면 사라진다 — localStorage 에 두지 않는다). 로그인하면 레이아웃(prefs-sync.tsx)이 handoff.ts 로 이 임시본을 계정으로 한 번 넘기고 지운다.
 // 넘길 수 있는 기간은 같은 훈독 날짜(open_date, 05시 경계)뿐이다 — 날짜가 바뀐 임시본은 서버도 409 로 거절한다.
 // 키가 "hoondok:guest:" 로 시작해 로그아웃이 함께 지운다(clearGuestStorage). 기기 주인 정리(claimDeviceForUser)가 다른 탭 임시본을
-// 지울 때도 이 임시본은 남긴다 — 마친 뒤 '로그인하고 남기기'를 눌러 본인이 넘기기로 고른 값이다.
+// 지울 때도 이 임시본은 남긴다 — 같은 날 이 탭에서 하던 훈독은 로그인한 계정으로 넘긴다(QE).
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싸고, 실패해도 화면은 이어진다.
 
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safe-storage";
@@ -81,28 +81,6 @@ export function clearGuestDraft(): void {
     // 차단 — 탭을 닫으면 어차피 사라진다
   }
   notify();
-}
-
-// "이번엔 그냥 마칠게요" 로 마친 날(open_date). 임시본은 남기지 않은 채(마지막 단계 그대로) 두므로
-// 홈이 오늘 마친 것을 알아 설치·알림 안내 자리를 열 수 있게 이 탭에만 날짜 하나를 적는다(DEC-PWA-039 D17).
-const DONE_KEY = `${GUEST_PREFIX}done`;
-
-export function markGuestDone(openDate: string): void {
-  try {
-    safeSessionStorage()?.setItem(DONE_KEY, openDate);
-  } catch {
-    // 차단 — 이 탭에서는 안내가 열리지 않을 뿐이다
-  }
-  notify();
-}
-
-/** useSyncExternalStore 스냅샷용. 읽기 실패는 null */
-export function readGuestDoneDate(): string | null {
-  try {
-    return safeSessionStorage()?.getItem(DONE_KEY) ?? null;
-  } catch {
-    return null;
-  }
 }
 
 export function subscribeGuestDraft(onChange: () => void): () => void {

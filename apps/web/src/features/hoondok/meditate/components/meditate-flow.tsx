@@ -36,7 +36,7 @@ import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
 import { meditationShareText, shareText } from "../card-keep";
 import { hasAskedKeep, markKeepAsked } from "../first-time";
-import { markGuestDone, writeGuestDraft } from "../guest-draft";
+import { writeGuestDraft } from "../guest-draft";
 import { type HandoffNotice, useMeditateStart } from "../handoff";
 import { markedTexts } from "../marks";
 import { pastDayHref } from "../past";
@@ -316,11 +316,8 @@ function Flow({
     else writeGuestDraft(content, next);
   }
 
-  function go(next: Progress, target: Screen, isKept = true) {
-    if (next !== progress) {
-      if (isKept) save(next);
-      else setProgress(next);
-    }
+  function go(next: Progress, target: Screen) {
+    if (next !== progress) save(next);
     hasMoved.current = true;
     if (typeof screen === "number" && typeof target !== "number") bgm.end();
     if (typeof screen === "number" && target === "done") setHasJustFinished(true);
@@ -570,9 +567,8 @@ function Flow({
             go(askingFinish, "done");
           }}
           onSkip={() => {
-            // 아무것도 저장하지 않고 마침 화면으로(탭 임시본은 마지막 단계 그대로 남는다). 홈 안내가 열리도록 마친 날만 적는다
-            markGuestDone(content.open_date);
-            go(askingFinish, "done", false);
+            // 다시 묻지 않는 다음 마침과 같게 마친 진행을 탭 임시본에 둔다 — 홈이 오늘 마친 것을 알고, 같은 날 로그인하면 마친 기록으로 넘어간다
+            go(askingFinish, "done");
           }}
           onClose={() => setAskingFinish(null)}
         />

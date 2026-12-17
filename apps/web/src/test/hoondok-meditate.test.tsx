@@ -16,6 +16,7 @@ vi.mock("@/features/hoondok/api-client", () => ({ hoondokRequest: vi.fn() }));
 import { hoondokRequest } from "@/features/hoondok/api-client";
 import { HomeHoondok } from "@/features/hoondok/meditate/components/home-hoondok";
 import { MeditateFlow } from "@/features/hoondok/meditate/components/meditate-flow";
+import { canHandOffToday, parseGuestDraft } from "@/features/hoondok/meditate/guest-draft";
 import {
   finish,
   freshProgress,
@@ -321,7 +322,7 @@ describe("/meditate 비로그인", () => {
     expect(screen.queryByRole("img", { name: "발견 그림" })).not.toBeInTheDocument();
   });
 
-  it("처음 마치면 한 번만 간직하기 시트를 묻고, 그냥 마치면 아무것도 남기지 않고 마침 화면으로 간다(홈 안내용 마친 날만 탭에 적는다)", async () => {
+  it("처음 마치면 한 번만 간직하기 시트를 묻고, 그냥 마쳐도 마친 진행을 탭 임시본에 둔 채 마침 화면으로 간다", async () => {
     mockApi(GUEST);
     render(wrap(<MeditateFlow serverSlot="day" />));
     fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
@@ -339,9 +340,8 @@ describe("/meditate 비로그인", () => {
     expect(localStorage.getItem("hoondok:keep-ask-shown")).toBe("1");
     fireEvent.click(screen.getByRole("button", { name: "이번엔 그냥 마칠게요" }));
     expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
-    expect(draftProgress()?.finished).toBe(false);
-    // 홈이 오늘 마친 것을 알아 설치·알림 안내 자리를 열도록 이 탭에 날짜만 남긴다(DEC-PWA-039 D17)
-    expect(sessionStorage.getItem("hoondok:guest:done")).toBe(CONTENT.open_date);
+    // 다시 묻지 않는 다음 마침과 같다 — 홈이 오늘 마친 것을 알고, 같은 날 로그인하면 마친 기록으로 넘어간다
+    expect(draftProgress()?.finished).toBe(true);
     expect(localStorage.getItem("hoondok:pending:meditate")).toBeNull();
     expect(push).not.toHaveBeenCalled();
     expect(missionCalls()).toHaveLength(0);
@@ -663,6 +663,24 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
       );
       expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
       expect(puts()).toHaveLength(1);
+    });
+
+    it("임시본은 다음 날 새벽 5시(KST) 전까지만 넘길 수 있다", () => {
+      const draft = parseGuestDraft(
+        JSON.stringify({
+          content_id: CONTENT.id,
+          open_date: CONTENT.open_date,
+          progress: { ...freshProgress(), at: 2, completed: [1] },
+          saved_at: 0,
+        }),
+      );
+      expect(canHandOffToday(draft, new Date("2026-12-02T19:59:59Z"))).toBe(true);
+      expect(canHandOffToday(draft, new Date("2026-12-02T20:00:00Z"))).toBe(false);
+      // 전날 새벽(05시 전)은 아직 그 전날이다
+      expect(canHandOffToday(draft, new Date("2026-12-01T19:59:59Z"))).toBe(false);
+      // 시작하지 않은 진행은 넘기지 않는다
+      const blank = draft && { ...draft, progress: freshProgress() };
+      expect(canHandOffToday(blank, new Date("2026-12-02T03:00:00Z"))).toBe(false);
     });
 
     it("다른 날 임시본은 레이아웃이 넘기지 않는다", async () => {
