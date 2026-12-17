@@ -229,7 +229,9 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     mockApi({ ...GUEST, "GET /hoondok/ai-daily/today": new TypeError("Failed to fetch") });
     const { container } = render(wrap(<HomeHoondok />));
     await waitFor(() => expect(hoondokRequest).toHaveBeenCalledWith("/hoondok/ai-daily/today", expect.anything()));
-    expect(await screen.findByRole("alert")).toHaveTextContent("오늘의 말씀을 불러오지 못했어요. 연결을 확인해 주세요.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "오늘의 말씀을 불러오지 못했어요. 연결을 확인해 주세요.",
+    );
     expect(container.querySelector(".hd-home")).toHaveAttribute("role", "alert");
   });
 

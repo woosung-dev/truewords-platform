@@ -197,13 +197,13 @@ function closingTitle(target: ClosingSource): string {
  * 오늘 훈독을 마쳤는지(홈 훈독 카드와 같은 기준). 화면에서만 쓰는 문이라 모르면 막지 않는다 —
  * 오늘 편성이 없거나 오늘 편성·기록을 읽지 못하면 "open". 읽는 동안은 "loading".
  */
-function useTodayHoondok(user: HoondokUser | null): "done" | "todo" | "open" | "loading" {
+function useTodayHoondok(user: HoondokUser | null): "done" | "todo" | "open" | "error" | "loading" {
   const today = useAiDailyToday();
   const record = useMeditateRecordQuery(user);
-  if (today.isError) return "open";
+  if (today.isError) return "error";
   if (today.isPending) return "loading";
   if (!today.data) return "open";
-  if (record.isError) return "open";
+  if (record.isError) return "error";
   if (record.isPending) return "loading";
   return homeHoondokState(progressOf(record.data.record, today.data.id)) === "done" ? "done" : "todo";
 }
@@ -445,7 +445,11 @@ export function JeongseongCloseScreen({ official = false }: { official?: boolean
           {message}
         </p>
       )}
-      {gate === "todo" ? (
+      {gate === "error" ? (
+        <p className="hint hint--alert" role="alert">
+          오늘 훈독 상태를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.
+        </p>
+      ) : gate === "todo" ? (
         <div className="jt-close__cta">
           <p className="jt-close__sub">오늘 훈독을 마치면 정성을 마칠 수 있어요</p>
           <Link className="btn btn-primary jt-close__go" href={MEDITATE_HREF}>
