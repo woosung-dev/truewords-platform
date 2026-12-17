@@ -59,6 +59,13 @@
   .wk-line--wait {
     background: var(--surface-2);
   }
+  /* 사진 자리만큼 채워 불러온 줄과 높이를 같게 한다 — 넓은 화면에서 아래 오늘의 실천이 밀리지 않게 */
+  .wk-line--wait::before {
+    content: "";
+    flex: none;
+    width: 48px;
+    height: 48px;
+  }
 
   /* ---------- 주일 접기 ---------- */
   .wk-fold {
@@ -295,14 +302,38 @@
     font-size: var(--fs-xs);
     color: var(--ink-3);
   }
-  /* 넓은 화면: 홈 책갈피 자리는 예전 판 자리(오른쪽 칸)다 */
+  /* 넓은 화면 주일 접기(시안 s07pc): 머리줄 아래 왼쪽 300px 에 지난주 말씀·별자리, 오른쪽에 엮은 줄·꽂아 두기·보내기.
+     카드 안 요소가 날마다 있고 없어서(말씀·엮은 줄·첫 안내) 칸 줄을 맞물리지 않게 왼쪽을 띄워 쌓는다 */
   @media (min-width: 1024px) {
-    .home__grid > .wk-home {
-      grid-column: 2;
-      grid-row: 1;
+    .wk-fold {
+      display: flow-root;
+      padding: 18px 20px 16px;
     }
-    .home--jt .home__grid > .wk-home {
-      grid-row: 1 / span 2;
+    .wk-fold > * {
+      margin: 10px 0 0 322px;
+    }
+    .wk-fold > .wk-fold__h {
+      margin: 0;
+    }
+    .wk-fold > .wk-fold__q,
+    .wk-fold > .wk-fold__s,
+    .wk-fold > .wk-tile {
+      float: left;
+      clear: left;
+      width: 300px;
+      margin: 10px 0 0;
+    }
+    .wk-fold > .wk-fold__s {
+      margin-top: 4px;
+    }
+    /* greeting.css 의 margin: 0 보다 앞서게 자식 선택자로 쓴다 */
+    .wk-fold > .wk-fold__send {
+      margin: 10px 0 0 322px;
+    }
+    .wk-fold > .wk-fold__keep {
+      display: flex;
+      width: fit-content;
+      padding: 0 28px;
     }
   }
 }

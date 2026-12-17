@@ -45,19 +45,24 @@ export default async function HoondokHomePage() {
         <div className="home__wrap home__ground">
           {/* KST 0~5시에만 — 오늘 말씀이 아직 전날 몫이라는 안내 */}
           <HomeDawnLine />
+          {/* 두 칸 묶음은 넓은 화면에서만 칸이 된다(좁은 화면은 display: contents 로 한 줄 흐름 그대로) */}
           <div className="home__grid">
-            <HomeHoondok />
-            {/* 공식 정성 한 줄 — 판 바로 아래. 함께하면 사라지고 하늘 칩이 공식 정성으로 바뀐다 */}
-            <OfficialJeongseongLine />
-            {isCardsEnabled ? (
-              <ThemeBookmarkHome todayCard={card} serverSlot={skySlot} />
-            ) : (
-              <HomeBoardFallback serverSlot={skySlot} />
-            )}
-            <div className="home__practice">
-              <HomeMissions today={today} />
+            <div className="home__col home__col--main">
+              <HomeHoondok />
+              {/* 공식 정성 한 줄 — 판 바로 아래. 함께하면 사라지고 하늘 칩이 공식 정성으로 바뀐다 */}
+              <OfficialJeongseongLine />
             </div>
-            {/* 넓은 화면에서는 왼쪽 칸(오늘의 훈독 아래)에 이어 붙는다 — 오른쪽 판이 길어 생기는 빈칸을 메운다 */}
+            <div className="home__col home__col--side">
+              {isCardsEnabled ? (
+                <ThemeBookmarkHome todayCard={card} serverSlot={skySlot} />
+              ) : (
+                <HomeBoardFallback serverSlot={skySlot} />
+              )}
+              <div className="home__practice">
+                <HomeMissions today={today} />
+              </div>
+            </div>
+            {/* 넓은 화면에서는 왼쪽 칸(오늘의 훈독 아래)에 이어 붙는다 */}
             <div className="home__slices jt-side">
               <ThemeJeongseongRow />
             </div>

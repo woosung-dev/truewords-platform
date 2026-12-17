@@ -86,26 +86,4 @@
     gap: 8px;
     margin-top: 6px;
   }
-
-  /* 넓은 화면: 판(왼쪽 칸 1줄) 바로 아래 2줄에 둔다. 실천·정성 한 줄은 한 줄씩 내리고 오른쪽 책갈피 판은 네 줄을 차지한다 */
-  @media (min-width: 1024px) {
-    .home--jt .home__grid:has(> .oj-line) > .oj-line {
-      grid-column: 1;
-    }
-    .home--jt .home__grid:has(> .hd-home):has(> .oj-line) {
-      grid-template-rows: auto auto auto 1fr;
-    }
-    .home--jt .home__grid:has(> .hd-home):has(> .oj-line) > .oj-line {
-      grid-row: 2;
-    }
-    .home--jt .home__grid:has(> .hd-home):has(> .oj-line) > .home-board {
-      grid-row: 1 / span 4;
-    }
-    .home--jt .home__grid:has(> .hd-home):has(> .oj-line) > .home__practice {
-      grid-row: 3;
-    }
-    .home--jt .home__grid:has(> .hd-home):has(> .oj-line) > .jt-side {
-      grid-row: 4;
-    }
-  }
 }

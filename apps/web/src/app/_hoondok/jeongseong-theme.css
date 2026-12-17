@@ -372,19 +372,8 @@
     .home--jt .jt-row-sect {
       margin-top: 0;
     }
-    /* 두 칸: 오른쪽 판은 두 줄을 차지하고, 왼쪽은 오늘의 훈독(1줄) 아래에 정성 한 줄 · 함께 읽기(2줄)를 바로 잇는다 */
-    .home--jt .home__grid {
-      grid-template-rows: auto 1fr;
-    }
-    .home--jt .home__grid > .home-board {
-      grid-row: 1 / span 2;
-    }
-    .home--jt .home__grid > .home__practice {
-      grid-row: 1;
-    }
+    /* 정성 살펴보기 줄은 왼쪽 칸에 세로로 쌓는다(자리는 home.css 두 칸 규칙) */
     .home--jt .home__grid > .jt-side {
-      grid-column: 1;
-      grid-row: 2;
       flex-direction: column;
       align-items: stretch;
     }

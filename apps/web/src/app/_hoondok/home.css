@@ -588,7 +588,7 @@
   }
 
   /* 좁은 화면의 낮은 하늘: 해달은 아래쪽 가운데(시안 .hm-sky), 능선·지평선·구름도 160px 에 맞춰 줄인다.
-     넓은 화면(600px 하늘)은 PR 3 전까지 그대로 둔다 */
+     넓은 화면(240px 하늘)은 아래 넓은 화면 블록이 맡는다 */
   @media (max-width: 1023.98px) {
     .sky--home[data-sky] {
       --ox: 44%;
@@ -1636,6 +1636,10 @@
   .home__practice {
     margin-top: 12px;
   }
+  /* 넓은 화면의 두 칸 묶음 — 좁은 화면에서는 상자를 만들지 않아 배치가 그대로다 */
+  .home__col {
+    display: contents;
+  }
   .home__slices {
     margin-top: 12px;
   }
@@ -1679,14 +1683,19 @@
     }
   }
 
-  /* ---------- 넓은 화면: 하늘 전체에 별자리 대각선, 책갈피 판은 오른쪽 아래, 땅은 두 칸 ---------- */
+  /* ---------- 넓은 화면(시안 s01pc): 240px 하늘 한 덩어리, 아래는 두 칸(왼쪽 오늘의 훈독 · 오른쪽 책갈피·말씀 이어 읽기) ---------- */
   @media (min-width: 1024px) {
     .home__wrap {
       max-width: calc(1120px + 64px);
       padding-inline: 32px;
     }
     .sky {
-      height: 600px;
+      height: 240px;
+    }
+    /* 해달·구름·지평선은 좁은 화면과 같은 시안(.hm-sky) 값, 해달 자리와 능선만 넓은 하늘(.dk-sky) 값 */
+    .sky--home[data-sky] {
+      --wox: 62%;
+      --woy: calc(100% - 120px);
     }
     .sky__in {
       height: 100%;
@@ -1694,68 +1703,52 @@
       padding-bottom: 0;
     }
     .sky__tx {
-      padding-top: 56px;
+      padding-top: 44px;
     }
     .sky__orb-pos {
       transform: translate(var(--wox), var(--woy));
     }
     .sky__orb {
-      width: 92px;
-      height: 92px;
-    }
-    .sky[data-sky="night"] .sky__orb {
-      box-shadow: inset -23px 12px 0 0 var(--sky-moon);
-    }
-    .sky[data-sky="dawn"] .sky__orb {
-      box-shadow: 0 0 60px 22px var(--sky-sun-dawn-glow);
-    }
-    .sky[data-sky="dusk"] .sky__orb {
-      box-shadow: 0 0 70px 26px var(--sky-sun-dusk-glow);
+      width: 52px;
+      height: 52px;
     }
     .sky__halo {
-      top: -104px;
-      left: -104px;
-      width: 300px;
-      height: 300px;
+      top: -64px;
+      left: -64px;
+      width: 180px;
+      height: 180px;
     }
     .sky__ridge {
-      bottom: 64px;
-      height: 150px;
-    }
-    .cloud--1 {
-      width: 300px;
-      top: 12%;
-      left: 44%;
-    }
-    .cloud--2 {
-      width: 210px;
-      top: 3%;
-      left: 27%;
-    }
-    .cloud--3 {
-      width: 150px;
-      top: 8%;
-      left: 70%;
-    }
-    .sky__props {
-      display: block;
-      position: absolute;
-      left: 33%;
-      bottom: 38px;
-      width: 250px;
-      height: 100px;
-      overflow: visible;
-    }
-    .sky__horizon {
+      bottom: 16px;
       height: 120px;
     }
-    .sky__date {
-      font-size: var(--fs-lg);
+    .sky--home .sky__horizon {
+      height: 30px;
+    }
+    .sky--home .cloud--1 {
+      top: 18%;
+      left: 52%;
+      width: 104px;
+    }
+    .sky--home .cloud--2 {
+      top: 46%;
+      left: -8%;
+      width: 84px;
+    }
+    /* 시안 PC 하늘에는 구름이 둘뿐이다 */
+    .sky--home .cloud--3 {
+      display: none;
     }
     .sky__greet {
-      font-size: 2.5rem;
+      margin-top: 4px;
+      font-size: 40px;
+      line-height: 1.25;
     }
-    /* 별·부엉이는 글자 칸 밖 고정 자리 — 글자와 겹치지 않는다(별자리를 하늘 전체에 흩뿌리지 않는다) */
+    .sky__in > .jt-chip {
+      max-width: 100%;
+      margin-top: 14px;
+    }
+    /* 별·부엉이는 글자 칸 밖 고정 자리 — 글자와 겹치지 않는다 */
     .sky__tx,
     .sky__in:has(.sky-week[data-week]) .sky__tx {
       padding-right: 0;
@@ -1767,6 +1760,7 @@
       width: 52px;
       height: 52px;
     }
+    /* 토요일 밤 별자리도 같은 별 자리(오른쪽 끝을 맞춘다). 240px 하늘 안에 들어간다 */
     .sky-week[data-week] {
       top: 72px;
       right: 200px;
@@ -1774,10 +1768,10 @@
       height: 90px;
     }
     .sky .week__star {
-      left: -17px;
-      top: -17px;
-      width: 34px;
-      height: 34px;
+      left: -16px;
+      top: -16px;
+      width: 32px;
+      height: 32px;
     }
     .sky .week__ring {
       left: -26px;
@@ -1797,32 +1791,82 @@
       width: 26px;
       height: 26px;
     }
+    /* 시안의 오른쪽 96px 은 화면(1280) 기준 — 여기는 글자 칸 기준이라 48px 이 같은 자리다 */
     .sky__owl {
-      right: 96px;
+      right: 48px;
       bottom: 6px;
       width: 120px;
       height: 120px;
-    }
-    .sky__in > .jt-chip {
-      max-width: 100%;
     }
     .sky__in > .oj-pop {
       left: 32px;
       right: auto;
       width: 420px;
     }
+    /* 작은 창은 낮은 하늘 밖으로 내려오므로 하늘을 땅 위로 올린다 */
+    .sky--home:has(.oj-pop) {
+      z-index: 3;
+    }
 
+    /* 정성 기간 · 함께 읽기는 나란히. 하나만 있으면(빈 날·불러오는 중) 한 줄을 다 쓴다 */
+    .home__slices {
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+    }
+    .home__slices > * {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .home__slices > :first-child:not(:only-child) {
+      flex-grow: 1.6;
+    }
+
+    /* 두 칸(시안 .dk-main): 왼쪽 = 오늘의 훈독 → 공식 정성 한 줄, 오른쪽 = 이번 주 책갈피 → 말씀 이어 읽기.
+       정성 살펴보기 줄은 왼쪽 칸 아래에 잇는다(오른쪽 칸은 두 줄을 차지해 남는 높이를 1fr 줄이 받는다) */
     .home__grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 46%;
-      column-gap: 48px;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      grid-template-rows: auto 1fr;
+      column-gap: 24px;
       align-items: start;
+      padding-top: 24px;
     }
-    .home-board {
-      grid-column: 2;
+    .home__col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .home__grid .home__col > * {
+      margin-top: 0;
+    }
+    .home__col--main {
+      grid-column: 1;
       grid-row: 1;
-      margin-top: -290px;
     }
+    .home__col--side {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+    .home__grid > .jt-side {
+      grid-column: 1;
+      grid-row: 2;
+      margin-top: 12px;
+    }
+    /* 주일 접기(시안 s07pc): 지난주 접기 카드가 왼쪽 넓은 칸, 오늘의 훈독은 오른쪽 400px */
+    .home__grid:has(.wk-fold) {
+      grid-template-columns: minmax(0, 1fr) 400px;
+    }
+    .home__grid:has(.wk-fold) > .home__col--side {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .home__grid:has(.wk-fold) > .home__col--main {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+
     .home-board__core {
       padding: 26px 28px 24px;
     }
@@ -1856,29 +1900,6 @@
     .home-board__shelf {
       margin: 18px -28px -24px;
       padding-left: 28px;
-    }
-    .home__practice {
-      grid-column: 1;
-      grid-row: 1 / span 2;
-      margin-top: 16px;
-    }
-    /* 판·실천 밖의 자리는 판·실천 아래 한 줄을 다 쓴다 */
-    .home__grid > :not(.home-board, .home__practice) {
-      grid-column: 1 / -1;
-    }
-    /* 정성 기간 · 함께 읽기는 나란히. 하나만 있으면(빈 날·불러오는 중) 한 줄을 다 쓴다 */
-    .home__slices {
-      display: flex;
-      align-items: flex-start;
-      gap: 24px;
-      margin-top: 24px;
-    }
-    .home__slices > * {
-      flex: 1 1 0;
-      min-width: 0;
-    }
-    .home__slices > :first-child:not(:only-child) {
-      flex-grow: 1.6;
     }
     .home .notice {
       padding-top: 40px;

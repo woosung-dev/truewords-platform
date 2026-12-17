@@ -122,27 +122,30 @@
     margin-top: 16px;
   }
 
-  /* 넓은 화면: 판은 왼쪽 칸 맨 위, 실천은 그 아래로 한 줄 내린다(오른쪽 책갈피 판 자리는 그대로) */
+  /* 넓은 화면(시안 s01pc): 판은 왼쪽 넓은 칸 — 발췌 두 줄, 버튼은 280px 왼쪽 정렬.
+     주일 접기(s07pc)에는 오른쪽 400px 칸이라 발췌를 네 줄로 늘리고 버튼은 칸을 다 쓴다 */
   @media (min-width: 1024px) {
-    .home__grid > .hd-home {
-      grid-column: 1;
-      grid-row: 1;
-      margin-top: 16px;
+    .hd-home {
+      padding: 24px 28px;
     }
-    .home__grid:has(> .hd-home) > .home__practice {
-      grid-row: 2 / span 2;
+    .hd-home__q {
+      font-size: 19px;
+      -webkit-line-clamp: 2;
     }
-    .home--jt .home__grid:has(> .hd-home) {
-      grid-template-rows: auto auto 1fr;
+    .hd-home__go {
+      align-self: flex-start;
+      width: 280px;
     }
-    .home--jt .home__grid:has(> .hd-home) > .home-board {
-      grid-row: 1 / span 3;
+    .home__grid:has(.wk-fold) .hd-home {
+      padding: 22px;
     }
-    .home--jt .home__grid:has(> .hd-home) > .home__practice {
-      grid-row: 2;
+    .home__grid:has(.wk-fold) .hd-home__q {
+      font-size: 17px;
+      -webkit-line-clamp: 4;
     }
-    .home--jt .home__grid:has(> .hd-home) > .jt-side {
-      grid-row: 3;
+    .home__grid:has(.wk-fold) .hd-home__go {
+      align-self: stretch;
+      width: 100%;
     }
   }
 }
