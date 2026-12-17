@@ -50,10 +50,20 @@ vi.mock("@/features/identity/use-current-user", () => ({
 const weekly = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() }));
 vi.mock("@/features/hoondok/weekly/api", () => ({ weeklyAPI: weekly }));
 vi.mock("@/features/hoondok/meditate/use-ai-daily", () => ({ useAiDailyToday: () => ({ data: undefined }) }));
-const theme = vi.hoisted(() => ({ state: null as unknown, card: undefined as unknown }));
+const theme = vi.hoisted(() => ({
+  state: null as unknown,
+  card: undefined as unknown,
+  officialToClose: null as unknown,
+}));
 vi.mock("@/features/hoondok/jeongseong/use-theme", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/hoondok/jeongseong/use-theme")>()),
-  useThemeJeongseong: () => ({ state: theme.state, isError: false, isLoggedIn: true, official: null }),
+  useThemeJeongseong: () => ({
+    state: theme.state,
+    isError: false,
+    isLoggedIn: true,
+    official: theme.officialToClose,
+    officialToClose: theme.officialToClose,
+  }),
   useThemeHomeCard: () => ({ card: theme.card, active: null, picked: { status: "loading" } }),
 }));
 
@@ -111,6 +121,7 @@ afterEach(() => {
   session.user = null;
   theme.state = null;
   theme.card = undefined;
+  theme.officialToClose = null;
   vi.clearAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -291,5 +302,88 @@ describe("정성 마친 날 (시안 13 ②)", () => {
     await finish();
     expect(screen.queryByRole("button", { name: "감사 인사와 함께 보내기" })).toBeNull();
     expect(screen.getByRole("link", { name: "홈으로" })).toBeInTheDocument();
+  });
+});
+
+describe("공식 정성 마친 날 (시안 13 — 공식 정성도 같은 화면)", () => {
+  const OFFICIAL = {
+    id: "p-official",
+    official_id: "o1",
+    name: "협회 40일 특별정성",
+    intro: "",
+    notice_url: null,
+    started_on: "2026-11-08",
+    duration_days: 40,
+    joined_on: "2026-11-08",
+    status: "active",
+    today_day: 40,
+    progress: { end_on: "2026-12-17", done_days: 30, missed_days: 9, remaining_days: 0, percent: 75, state: "active" },
+  };
+
+  function stubSave() {
+    const fetchSpy = vi.fn(
+      async (..._args: unknown[]) =>
+        new Response(
+          JSON.stringify({ period_id: OFFICIAL.id, closed_on: "2026-12-17", card_id: null, note: "", way: "keep" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+    return fetchSpy;
+  }
+
+  it("한 줄 칸 없이 이름으로 보이고, 마치면 그 참여 행에 한 번만 저장(그만하기 없음) — 마친 뒤 감사 카드", async () => {
+    session.user = USER;
+    // 내 정성도 오늘 끝나는 날이어도 official 화면은 공식 정성만 다룬다
+    theme.state = { kind: "active", isClosed: false, isLastDay: false, day: 3, theme: [], period: { id: "p1" } };
+    theme.officialToClose = OFFICIAL;
+    theme.card = CARD;
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubClipboard(writeText);
+    const fetchSpy = stubSave();
+    render(wrap(<JeongseongCloseScreen official />));
+
+    expect(await screen.findByRole("heading", { name: "오늘이 마지막 날" })).toBeInTheDocument();
+    expect(screen.getByText(/^협회 40일 특별정성 · 40일 ·/)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByText("처음 정한 마음")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "정성 마치기" }));
+    await screen.findByRole("heading", { name: "40일 정성을 다 채웠어요" });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [input, init] = fetchSpy.mock.calls[0] as [RequestInfo | URL, RequestInit | undefined];
+    expect(String(input instanceof Request ? input.url : input)).toMatch(
+      /\/hoondok\/me\/jeongseong\/closings\/p-official$/,
+    );
+    expect(init?.method).toBe("PUT");
+    expect(JSON.parse(String(init?.body))).toEqual({ note: "", way: "keep" });
+
+    fireEvent.click(screen.getByRole("button", { name: "감사 인사와 함께 보내기" }));
+    expect(writeText).toHaveBeenCalledWith(THANKS_GREETING);
+    expect(screen.getByRole("dialog", { name: "보내기 시트" })).toHaveTextContent(`시트 카드: ${CARD.text}`);
+  });
+
+  it("마지막 날이 아니거나 이미 마쳤으면(officialToClose 없음) 마칠 정성이 없다 — 내 정성으로 돌아가지 않는다", async () => {
+    session.user = USER;
+    theme.state = {
+      kind: "active",
+      isClosed: false,
+      isLastDay: true,
+      day: 21,
+      theme: [],
+      period: {
+        id: "p1",
+        topic: "가족을 위해",
+        resolution: null,
+        duration_days: 21,
+        started_on: "2026-11-27",
+        progress: { end_on: "2026-12-17" },
+      },
+    };
+    const fetchSpy = stubSave();
+    render(wrap(<JeongseongCloseScreen official />));
+    expect(await screen.findByRole("heading", { name: "마칠 정성이 없어요" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "정성 마치기" })).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

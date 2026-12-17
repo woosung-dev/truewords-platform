@@ -301,6 +301,30 @@ async def test_ended_official_completes_and_stays_in_garden(ctx: Ctx):
     assert [closing.period_id for closing in closings] == [period.id]
 
 
+async def test_last_day_close_by_user_then_next_day_keeps_single_closing(ctx: Ctx):
+    """마지막 날 웹 마치기 화면이 참여 행으로 마친 기록(API-HD-097)을 남기고, 다음 날 저절로 마칠 때 겹치지 않는다."""
+    created = _create(ctx, duration_days=3)
+    joined = ctx.client.post("/hoondok/me/official-jeongseong", json={"official_id": created["id"]}, headers=XHR).json()
+
+    ctx.today = TODAY + timedelta(days=2)  # 마지막 날
+    current = ctx.client.get("/hoondok/me/jeongseong").json()["official"]
+    assert (current["today_day"], current["duration_days"]) == (3, 3)
+    res = ctx.client.put(
+        f"/hoondok/me/jeongseong/closings/{joined['id']}", json={"note": "", "way": "keep"}, headers=XHR
+    )
+    assert res.status_code == 200, res.text
+    items = ctx.client.get("/hoondok/me/jeongseong/closings").json()["items"]
+    assert [i["period_id"] for i in items] == [joined["id"]]
+
+    ctx.today = TODAY + timedelta(days=3)
+    assert ctx.client.get("/hoondok/me/jeongseong").json()["official"] is None
+    (period,) = await _periods(ctx)
+    assert period.status == "completed"
+    async with ctx.factory() as session:
+        closings = (await session.execute(select(JeongseongClosing))).scalars().all()
+    assert [(c.period_id, c.closed_on) for c in closings] == [(period.id, TODAY + timedelta(days=2))]
+
+
 async def test_ended_official_survives_concurrent_completion(ctx: Ctx, monkeypatch: pytest.MonkeyPatch):
     """끝난 공식 정성을 두 요청이 같이 읽어도(홈·정원 동시 조회) 500 없이 한 번만 마친 기록이 남는다."""
     created = _create(ctx, duration_days=3)
