@@ -15,9 +15,16 @@ vi.mock("@/features/hoondok/meditate/use-ai-daily", () => ({ useAiDailyToday: ()
 
 import { formatKstDate, weekStartOf } from "@/features/hoondok/today";
 import type { WeeklyBookmarkResponse, WeeklyBookmarkWeek } from "@/features/hoondok/weekly/api";
-import { PINNED_TOAST, WeeklyBookmarkHome } from "@/features/hoondok/weekly/components/week-home";
+import { SundayFold, WeeklyBookmarkHome } from "@/features/hoondok/weekly/components/week-home";
+import { PINNED_TOAST, WeekOpenProvider, weekOpenReason } from "@/features/hoondok/weekly/components/week-open";
 import { WeekWovenLines } from "@/features/hoondok/weekly/components/week-woven";
-import { lineDateLabel, pinnedLabel, weekLineNote, weekRangeLabel } from "@/features/hoondok/weekly/format";
+import {
+  lineDateLabel,
+  lineShortLabel,
+  pinnedLabel,
+  weekLineNote,
+  weekRangeLabel,
+} from "@/features/hoondok/weekly/format";
 
 const CARD: CardPublic = {
   id: "c-week",
@@ -58,7 +65,10 @@ function renderHome() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <WeeklyBookmarkHome card={CARD} />
+      <WeekOpenProvider>
+        <SundayFold sendCard={CARD} />
+        <WeeklyBookmarkHome card={CARD} />
+      </WeekOpenProvider>
     </QueryClientProvider>,
   );
 }
@@ -90,6 +100,18 @@ describe("표기", () => {
     expect(weekRangeLabel("2026-12-13")).toBe("12월 13일 – 19일");
     expect(weekRangeLabel("2026-12-27")).toBe("12월 27일 – 1월 2일");
     expect(lineDateLabel("2026-12-17")).toBe("12월 17일 목요일");
+    expect(lineShortLabel("2026-12-16")).toBe("12.16 수");
+  });
+
+  it("꽂은 직후 열린 책갈피 이유 줄 — 정성 주제 이름(칩 글자)을 넣고 '~위해'면 '드리는 정성'", () => {
+    expect(weekOpenReason("jeongseong", ["가족을 위해"])).toBe("가정을 위해 드리는 정성에 맞춰 골랐어요");
+    expect(weekOpenReason("jeongseong", ["건강", "가족을 위해"])).toBe(
+      "건강 · 가정을 위해 드리는 정성에 맞춰 골랐어요",
+    );
+    expect(weekOpenReason("jeongseong", ["감사"])).toBe("감사 정성에 맞춰 골랐어요");
+    expect(weekOpenReason("jeongseong", [])).toBe("정성 주제에 맞춰 이번 주에 꽂힌 한 장이에요.");
+    expect(weekOpenReason("woven", ["감사"])).toBe("지난주 엮은 주제에 맞춰 이번 주에 꽂힌 한 장이에요.");
+    expect(weekOpenReason("general", [])).toBe("이번 주에 꽂힌 한 장이에요.");
   });
 
   it("홈 덧말은 오늘 줄이 있을 때만, 토요일은 '다 엮였어요'", () => {
@@ -217,8 +239,9 @@ describe("주일 아침 지난주 접기 카드", () => {
     weekly.pin.mockResolvedValue({ ...before, last_week: { ...before.last_week, pinned: true } });
     renderHome();
     expect(await screen.findByRole("heading", { name: "지난주 책갈피" })).toBeInTheDocument();
-    expect(screen.getByText(LAST_CARD.text)).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "지난주 책갈피 카드" })).toHaveTextContent(LAST_CARD.text);
     expect(screen.getByText("12월 13일 – 19일")).toBeInTheDocument();
+    expect(screen.getByText("12.17 목")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "지난주 엮인 줄" })).toHaveTextContent("위하여 사는 삶");
     // 시안 07: 켜진 별만 이은 지난주 별자리와 엮은 책갈피 안내
     expect(screen.getByRole("img", { name: "지난주 별자리: 화·목요일" })).toBeInTheDocument();

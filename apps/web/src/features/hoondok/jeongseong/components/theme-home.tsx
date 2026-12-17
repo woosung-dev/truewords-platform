@@ -2,7 +2,8 @@
 
 // 홈의 정성 조각. 세 낱말 구도: 훈독 = 모두 함께, 책갈피 = 나에게, 정성 = 기간.
 // - 하늘 안 정성 칩 "정성 12일째 · 가정을 위해" (ThemeJeongseongChip). 공식 정성과 함께하면 칩은 공식 정성이 먼저다(official-home.tsx)
-// - "이번 주 책갈피" 한 줄 — 정성 주제로 고른 장, 정성 마지막 날이면 아래에 마치기 줄 (ThemeBookmarkHome)
+// - "이번 주 책갈피" 한 줄 — 정성 주제로 고른 장, 정성 마지막 날이면 아래에 마치기 줄 (ThemeBookmarkHome).
+//   주일에는 그 앞에 지난주 접기 카드, 꽂은 직후에는 한 줄 대신 열린 이번 주 책갈피
 // - 땅 아래 "마음을 정하고 N일 · 정성 [시작]" 또는 "정성 살펴보기" 한 줄 (ThemeJeongseongRow)
 // 진행은 글자로만 말한다. 연속일·남은 날·퍼센트·빠진 날은 쓰지 않는다.
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
@@ -12,7 +13,8 @@ import type { SkySlot } from "@/features/hoondok/sky";
 import { useIsClient } from "@/lib/use-is-client";
 import type { CardPublic } from "../../cards/api";
 import { HomeBoardFallback } from "../../cards/components/home-board";
-import { WeekLineSkeleton, WeeklyBookmarkHome } from "../../weekly/components/week-home";
+import { SundayFold, WeekLineSkeleton, WeeklyBookmarkHome } from "../../weekly/components/week-home";
+import { useWeekOpen, WeekOpen } from "../../weekly/components/week-open";
 import { formatMonthDay, formatMonthDayWeekday, themeChipLabel, themeLabels } from "../theme-state";
 import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
 import { OfficialJeongseongChip, officialChipText } from "./official-home";
@@ -63,14 +65,39 @@ export function ThemeJeongseongChip() {
 export function ThemeBookmarkHome({ todayCard, serverSlot }: { todayCard: CardPublic | null; serverSlot: SkySlot }) {
   const isClient = useIsClient();
   const { card, active, picked, officialToClose } = useThemeHomeCard(todayCard);
+  const { opened } = useWeekOpen();
+  const isPending = !isClient || card === undefined || picked.status === "loading";
 
-  if (!isClient || card === undefined || picked.status === "loading") return <WeekLineSkeleton />;
-  if (!card) return <HomeBoardFallback serverSlot={serverSlot} />;
+  // 주일에 지난주를 꽂은 직후: 하늘 아래에 이 장을 크게 연다(나머지 블록은 home.css 가 숨긴다). 장이 없으면 열 것이 없다
+  if (opened && card !== null) {
+    return <WeekOpen card={isPending ? undefined : card} labels={active ? themeLabels(active.period.topic) : []} />;
+  }
+  // 지난주 접기 카드는 이번 주 장과 상관없이 지난주(134)만 보고 앞에 둔다
+  const fold = <SundayFold sendCard={card ?? todayCard} />;
+  if (isPending)
+    return (
+      <>
+        {fold}
+        <WeekLineSkeleton />
+      </>
+    );
+  if (!card)
+    return (
+      <>
+        {fold}
+        <HomeBoardFallback serverSlot={serverSlot} />
+      </>
+    );
 
   // 내 정성도 오늘 끝나면 내 정성 줄이 먼저고, 그것을 마치면 공식 정성 줄이 뜬다(마친 날 감사 계기, DEC-PWA-042).
   // 공식 정성 판단은 위 훅 값을 그대로 쓴다 — 줄 안에서 정성 조회를 새로 붙이면 조회 실패 때 다시 읽기·스켈레톤이 되풀이된다
   const closeHref = active?.isLastDay ? CLOSE_HREF : officialToClose ? OFFICIAL_CLOSE_HREF : null;
-  return <WeeklyBookmarkHome card={card} after={closeHref ? <LastDayLine href={closeHref} /> : null} />;
+  return (
+    <>
+      {fold}
+      <WeeklyBookmarkHome card={card} after={closeHref ? <LastDayLine href={closeHref} /> : null} />
+    </>
+  );
 }
 
 /** 정성 마지막 날 마치기 줄. [가정] 공식 정성도 같은 문구다 — 이름은 마치기 화면에서 보인다 */

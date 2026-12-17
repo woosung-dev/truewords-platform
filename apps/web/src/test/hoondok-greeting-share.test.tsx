@@ -76,7 +76,7 @@ import {
 import { JeongseongCloseScreen } from "@/features/hoondok/jeongseong/components/theme-screens";
 import { formatKstDate, weekStartOf } from "@/features/hoondok/today";
 import type { WeeklyBookmarkWeek } from "@/features/hoondok/weekly/api";
-import { WeeklyBookmarkHome } from "@/features/hoondok/weekly/components/week-home";
+import { SundayFold } from "@/features/hoondok/weekly/components/week-home";
 
 const CARD: CardPublic = {
   id: "c-week",
@@ -238,11 +238,11 @@ describe("주일 접기 (SCR-PWA-039)", () => {
     sundayWith(LAST_CARD);
     const writeText = vi.fn().mockResolvedValue(undefined);
     stubClipboard(writeText);
-    render(wrap(<WeeklyBookmarkHome card={CARD} />));
+    render(wrap(<SundayFold sendCard={CARD} />));
     expect(
       await screen.findByText(`이 말씀이 필요한 사람이 떠오르나요? “${SUNDAY_GREETING}” 한 마디와 함께 보내 보세요.`),
     ).toBeInTheDocument();
-    expect(screen.getByText(LAST_CARD.text)).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "지난주 책갈피 카드" })).toHaveTextContent(LAST_CARD.text);
     fireEvent.click(screen.getByRole("button", { name: "보내기" }));
     expect(writeText).toHaveBeenCalledWith(SUNDAY_GREETING);
     const sheet = screen.getByRole("dialog", { name: "보내기 시트" });
@@ -256,7 +256,7 @@ describe("주일 접기 (SCR-PWA-039)", () => {
   it("지난주 책갈피가 없으면 이번 주 책갈피로 시트를 연다", async () => {
     sundayWith(null);
     stubClipboard(vi.fn().mockResolvedValue(undefined));
-    render(wrap(<WeeklyBookmarkHome card={CARD} />));
+    render(wrap(<SundayFold sendCard={CARD} />));
     fireEvent.click(await screen.findByRole("button", { name: "보내기" }));
     expect(screen.getByRole("dialog", { name: "보내기 시트" })).toHaveTextContent(`시트 카드: ${CARD.text}`);
   });

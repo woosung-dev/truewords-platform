@@ -1640,6 +1640,25 @@
   .home__col {
     display: contents;
   }
+  /* 주일 접기(시안 s07): 좁은 화면에서는 지난주 접기 카드를 하늘 바로 아래, 오늘의 훈독 판 위로 올린다.
+     넓은 화면의 칸 배치(아래 1024px 블록)는 건드리지 않게 좁은 화면에만 둔다 */
+  @media (max-width: 1023.98px) {
+    .home__grid:has(.wk-fold) {
+      display: flex;
+      flex-direction: column;
+    }
+    .home__grid:has(.wk-fold) .wk-fold {
+      order: -1;
+      margin-top: 10px;
+    }
+  }
+  /* 꽂은 직후(시안 s08): 하늘 아래에는 열린 이번 주 책갈피만 둔다. "오늘 훈독으로"를 누르면 .wk-open 이 빠지며 돌아온다 */
+  .home:has(.wk-open) .home__ground > :not(.home__grid),
+  .home:has(.wk-open) .home__grid > :not(.home__col--side),
+  .home:has(.wk-open) .home__col--side > :not(.wk-open),
+  .home:has(.wk-open) .scene--end {
+    display: none;
+  }
   .home__slices {
     margin-top: 12px;
   }
@@ -1865,6 +1884,9 @@
     .home__grid:has(.wk-fold) > .home__col--main {
       grid-column: 2;
       grid-row: 1 / span 2;
+    }
+    .home__grid:has(.wk-open) {
+      display: block;
     }
 
     .home-board__core {

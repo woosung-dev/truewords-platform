@@ -257,6 +257,31 @@
   .bmk-toast[data-on] {
     opacity: 1;
   }
+  /* 아이콘을 앞에 둔 굵은 알약(시안 s08 "정원에 꽂아 두었어요") — 금색 체크 */
+  .bmk-toast--icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    background: var(--espresso);
+    color: var(--photo-paper);
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: var(--shadow-2);
+  }
+  .bmk-toast--icon svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--gold-2);
+  }
+  /* PC 는 정원 링크가 위 머리줄에 있다 — 날아간 카드를 따라 위에 띄워 아래 '오늘 훈독으로' 버튼을 가리지 않는다 */
+  @media (min-width: 1024px) {
+    .bmk-toast.bmk-toast--icon {
+      top: 88px;
+      bottom: auto;
+    }
+  }
 
   /* ---------- 5. 건네기 시트 (024): 바로 보낼 수 없을 때 보이는 링크 ---------- */
   .bmk-share__link {

@@ -22,6 +22,12 @@ export function lineDateLabel(iso: string): string {
   return `${day.month}월 ${day.date}일 ${WEEKDAYS[day.weekday]}요일`;
 }
 
+/** 주일 접기 엮인 줄 날짜 "12.16 수" */
+export function lineShortLabel(iso: string): string {
+  const day = parts(iso);
+  return `${day.month}.${day.date} ${WEEKDAYS[day.weekday]}`;
+}
+
 /**
  * 정원 지난 주 꽂힌 날 (시안 10). 오늘이면 "오늘", 바로 앞 주일이면 "지난 주일에", 그 밖에는 날짜로 쓴다.
  * [가정] 시안에 없는 날(자동으로 꽂힌 월요일 등)은 "12월 14일에 꽂아 두었어요"로 둔다.

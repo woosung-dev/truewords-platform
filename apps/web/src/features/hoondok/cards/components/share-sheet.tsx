@@ -178,9 +178,16 @@ export function shareToastMessage(outcome: ShareOutcome, isRecorded: boolean): s
 }
 
 /** 토스트 한 줄. 시트(모달)가 열려 있으면 시트 안에 그려야 보인다 — ShareSheet 의 toast 로 넘긴다 */
-export function ShareToast({ message }: { message: string | null }) {
+/** icon 을 주면 앞에 아이콘을 둔 굵은 진한 알약이다(주일 꽂기). 없으면 기존 모양 그대로 */
+export function ShareToast({ message, icon }: { message: string | null; icon?: ReactNode }) {
   return (
-    <p className="bmk-toast" role="status" aria-live="polite" data-on={message ? "1" : undefined}>
+    <p
+      className={icon ? "bmk-toast bmk-toast--icon" : "bmk-toast"}
+      role="status"
+      aria-live="polite"
+      data-on={message ? "1" : undefined}
+    >
+      {icon && message ? icon : null}
       {message}
     </p>
   );
