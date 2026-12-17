@@ -47,7 +47,7 @@ export const aiSummaryKey = (id: string) => [...AI_SUMMARIES_KEY, id] as const;
 export const PUBLIC_QUESTIONS_KEY = ["hoondok", "public-questions"] as const;
 export const publicQuestionsKey = (query: string) => [...PUBLIC_QUESTIONS_KEY, query] as const;
 export const publicQuestionKey = (id: string) => ["hoondok", "public-question", id] as const;
-/** 내가 북마크한 공개 질문. 사용자별 값이라 로그아웃이 지우는 ["hoondok", …] 아래에 두고, 목록 접두와 겹치지 않게 이름을 따로 둔다. */
+/** 내가 저장한 공개 질문. 사용자별 값이라 로그아웃이 지우는 ["hoondok", …] 아래에 두고, 목록 접두와 겹치지 않게 이름을 따로 둔다. */
 export const PUBLIC_BOOKMARKS_KEY = ["hoondok", "public-question-bookmarks"] as const;
 
 // --- 네 단계 훈독(AI 훈독). 오늘 공개분, 없으면 null(404)
@@ -82,7 +82,7 @@ export const collectionsKey = (userId: string | null) => [...COLLECTIONS_KEY, "l
 export const collectionKey = (userId: string | null, collectionId: string) =>
   [...COLLECTIONS_KEY, "one", userId, collectionId] as const;
 
-/** 훈독을 마치고 남긴 카드 목록 (API-HD-108). 남기기·빼기·건네기·모음 담기 뒤 접두로 다시 읽는다. */
+/** 훈독을 마치고 남긴 카드 목록 (API-HD-108). 남기기·빼기·보내기·모음 담기 뒤 접두로 다시 읽는다. */
 export const MEDITATION_CARDS_KEY = ["hoondok", "meditation-cards"] as const;
 export const meditationCardsKey = (userId: string | null) => [...MEDITATION_CARDS_KEY, userId] as const;
 

@@ -329,7 +329,7 @@ type BookmarkEntry = { kind: "ask"; item: MyAskSummary } | { kind: "pub"; item: 
 
 /**
  * 저장한 내 질문(saved) + 저장한 추천 질문(bookmark)을 한 목록으로. 두 목록에 같은 "저장한 시각"이 없어
- * 서로 다른 시각을 섞어 가짜 시간순을 만들지 않는다 — 내 질문(최근 답 순) 뒤에 추천 질문(서버의 최근 북마크 순)을 잇는다.
+ * 서로 다른 시각을 섞어 가짜 시간순을 만들지 않는다 — 내 질문(최근 답 순) 뒤에 추천 질문(서버의 최근 저장 순)을 잇는다.
  */
 export function mergeBookmarks(asks: readonly MyAskSummary[], pubs: readonly PublicQuestionSummary[]): BookmarkEntry[] {
   const mine = asks

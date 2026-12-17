@@ -2392,7 +2392,7 @@ export const getPublicQuestionHoondokQuestionsQuestionIdGet = <ThrowOnError exte
 /**
  * Delete Public Question Bookmark
  *
- * 담기 해제(멱등). 공개가 내려갔거나 없는 질문이어도 204 — 남은 북마크를 지울 수 있다.
+ * 담기 해제(멱등). 공개가 내려갔거나 없는 질문이어도 204 — 남은 저장을 지울 수 있다.
  */
 export const deletePublicQuestionBookmarkHoondokQuestionsQuestionIdBookmarkDelete = <ThrowOnError extends boolean = false>(options: Options<DeletePublicQuestionBookmarkHoondokQuestionsQuestionIdBookmarkDeleteData, ThrowOnError>): RequestResult<DeletePublicQuestionBookmarkHoondokQuestionsQuestionIdBookmarkDeleteResponses, DeletePublicQuestionBookmarkHoondokQuestionsQuestionIdBookmarkDeleteErrors, ThrowOnError> => (options.client ?? client).delete<DeletePublicQuestionBookmarkHoondokQuestionsQuestionIdBookmarkDeleteResponses, DeletePublicQuestionBookmarkHoondokQuestionsQuestionIdBookmarkDeleteErrors, ThrowOnError>({ url: '/hoondok/questions/{question_id}/bookmark', ...options });
 

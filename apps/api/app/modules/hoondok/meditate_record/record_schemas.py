@@ -161,7 +161,7 @@ class MeditationCard(BaseModel):
     source_label: str  # 책 이름·위치(location_label)
     work_title: str  # 책 이름(표지 색)
     kept_at: datetime  # 처음 남긴 시각
-    shared_at: datetime | None  # 처음 건넨 시각. null = 아직 건네지 않음
+    shared_at: datetime | None  # 처음 보낸 시각. null = 아직 보내지 않음
     collection_ids: list[uuid.UUID]  # 담긴 나만의 모음(담은 순)
 
 

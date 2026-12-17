@@ -25344,7 +25344,7 @@
     },
     "/hoondok/questions/{question_id}/bookmark": {
       "delete": {
-        "description": "담기 해제(멱등). 공개가 내려갔거나 없는 질문이어도 204 — 남은 북마크를 지울 수 있다.",
+        "description": "담기 해제(멱등). 공개가 내려갔거나 없는 질문이어도 204 — 남은 저장을 지울 수 있다.",
         "operationId": "delete_public_question_bookmark_hoondok_questions__question_id__bookmark_delete",
         "parameters": [
           {

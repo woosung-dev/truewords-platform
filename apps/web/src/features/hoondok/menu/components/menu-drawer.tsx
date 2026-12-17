@@ -48,7 +48,7 @@ function volumeSummary(work: LibraryWork): string {
 
 function PinToggle({ label, isOn, onToggle }: { label: string; isOn: boolean; onToggle: () => void }) {
   return (
-    <button className="mn-star" type="button" aria-pressed={isOn} aria-label={`${label} 즐겨찾기`} onClick={onToggle}>
+    <button className="mn-pin" type="button" aria-pressed={isOn} aria-label={`${label} 즐겨찾기`} onClick={onToggle}>
       <PushPinIcon size={22} weight={isOn ? "fill" : "regular"} aria-hidden="true" />
     </button>
   );

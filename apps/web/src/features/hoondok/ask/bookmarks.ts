@@ -2,7 +2,7 @@
 
 // 저장 토글 — 추천 카드·저장 탭·내 질문 상세·공개 상세가 함께 쓰는 훅 하나.
 // 두 종류를 한 이름("저장")으로 보인다: 내 질문은 계정 기록의 saved(PATCH /hoondok/me/asks/{id}),
-// 추천 질문은 공개 질문 북마크(PUT·DELETE /hoondok/questions/{id}/bookmark).
+// 추천 질문은 공개 질문 저장(PUT·DELETE /hoondok/questions/{id}/bookmark).
 //
 // 낙관적으로 목록·상세 캐시를 함께 고치고(그 전에 진행 중인 요청은 취소한다), 실패하면 반대로 되돌린다.
 // 성공 뒤에는 관련 키를 stale 로만 표시한다(취소한 요청이 있었다면 바로 다시 받아 바로잡는다)
@@ -28,7 +28,7 @@ import { publicQuestionsAPI } from "./public-api";
 
 export type BookmarkTarget =
   | { kind: "ask"; id: string }
-  /** summary 가 있으면 북마크 목록 캐시에 바로 넣는다(index 자리, 없으면 맨 앞 = 서버의 최근 북마크 순). */
+  /** summary 가 있으면 저장 목록 캐시에 바로 넣는다(index 자리, 없으면 맨 앞 = 서버의 최근 저장 순). */
   | { kind: "pub"; id: string; summary?: PublicQuestionSummary; index?: number };
 
 export type ShowToast = (message: string, action?: Toast["action"]) => void;
@@ -81,7 +81,7 @@ function patchAsk(client: QueryClient, id: string, saved: boolean) {
   client.setQueryData<MyAskDetail>(askDetailKey(id), (data) => (data ? { ...data, saved } : data));
 }
 
-/** 북마크 목록 캐시에서 지우기 전 자리 — 실패·되돌리기 때 같은 자리에 돌려놓는다. */
+/** 저장 목록 캐시에서 지우기 전 자리 — 실패·되돌리기 때 같은 자리에 돌려놓는다. */
 function withPosition(client: QueryClient, target: BookmarkTarget): BookmarkTarget {
   if (target.kind !== "pub") return target;
   const items = client.getQueryData<PublicQuestionBookmarkListResponse>(PUBLIC_BOOKMARKS_KEY)?.items ?? [];

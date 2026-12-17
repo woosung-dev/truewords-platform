@@ -314,7 +314,7 @@ class PublicQuestionService:
         await self.repo.add_bookmark(question_id, user_id)
 
     async def delete_bookmark(self, user_id: uuid.UUID, question_id: str) -> None:
-        """멱등. 공개가 내려간 질문의 남은 북마크도 지울 수 있게 상태·존재를 확인하지 않는다."""
+        """멱등. 공개가 내려간 질문의 남은 저장도 지울 수 있게 상태·존재를 확인하지 않는다."""
         await self.repo.remove_bookmark(question_id, user_id)
 
     async def list_bookmarks(self, user_id: uuid.UUID, limit: int) -> PublicQuestionBookmarkListResponse:
