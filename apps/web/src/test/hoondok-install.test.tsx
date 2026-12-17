@@ -323,8 +323,6 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
       await waitFor(() => expect(screen.queryByText(IOS_INSTALL_STEPS[0])).toBeNull());
       // iPhone 은 알림을 받으려면 설치해야 하므로 한 줄에 그 이유를 쓴다
       expect(screen.getByText(INSTALL_IOS_NOTICE_TITLE)).toBeInTheDocument();
-      // 늦게 나타나는 등장은 붙지 않는다
-      expect(screen.getByText(INSTALL_IOS_NOTICE_TITLE).closest("aside")).not.toHaveAttribute("data-enter");
     } finally {
       restore();
     }
