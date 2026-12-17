@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from "@playwright/test";
-import { expect, signInWithGoogle, signInWithPassword, test } from "./hoondok-test";
+import { completeMeditateToday, expect, signInWithGoogle, signInWithPassword, test } from "./hoondok-test";
 
 // 훈독 Phase 1 스모크 (PLAN-HD-001 §4 sub-PR 1). 플래그 ON 은 playwright.config webServer env 가 준다.
 const PATHS = ["/", "/garden", "/settings"] as const;
@@ -103,9 +103,11 @@ test("홈: 함께 읽는 사람들 카드가 없고 숫자 API 는 그대로다"
   expect(typeof together.any_is_shown).toBe("boolean");
 });
 
-// 설치 안내 — 첫 방문부터 하단 안내 자리에 뜬다. 헤드리스 Chromium 은 beforeinstallprompt 를 발사하지 않으므로 일반 안내(manual)
-// 변형과 숨김 규칙만 본다. 데스크톱은 알림 제안이 먼저라, 알림 설정을 꺼 둔 서버로 응답해 설치 안내가 바로 자리를 받게 한다.
-test("설치 안내: 첫 방문부터 하단 노출 · 방법 보기 펼침 · reload 유지 · 나중에 시트 3일 숨김", async ({ page }) => {
+// 설치 안내 — 첫 방문에는 없고, 오늘 훈독을 마친 뒤 홈의 하단 안내 자리에 뜬다. 헤드리스 Chromium 은 beforeinstallprompt 를 발사하지
+// 않으므로 일반 안내(manual) 변형과 숨김 규칙만 본다. 데스크톱은 알림 제안이 먼저라, 알림 설정을 꺼 둔 서버로 응답해 설치 안내가 바로 자리를 받게 한다.
+test("설치 안내: 첫 방문엔 없음 · 오늘 마친 뒤 하단 노출 · 방법 보기 펼침 · reload 유지 · 나중에 시트 3일 숨김", async ({
+  page,
+}) => {
   const errors = await collectConsoleErrors(page);
   await page.route("**/api/backend/hoondok/push/config", (route) =>
     route.fulfill({ json: { enabled: false, public_key: null } }),
@@ -114,7 +116,12 @@ test("설치 안내: 첫 방문부터 하단 노출 · 방법 보기 펼침 · r
   // 가입 직후에는 바로 홈으로 간다
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   await expect(page.getByText("설치님")).toBeVisible();
-  // 설치 안내는 탭 바 위 하단 안내 자리(.notice-slot) 하나에만 뜬다 — 훈독 완료 전, 첫 방문부터
+  // 첫 방문(오늘 아직 안 마침)에는 하단 안내 자리가 비어 있다
+  await expect(page.getByRole("heading", { name: "오늘의 실천" })).toBeVisible();
+  await expect(page.locator(".notice-slot")).toHaveCount(0);
+  // 오늘 훈독을 마치면 홈의 하단 안내 자리(.notice-slot) 하나에 뜬다
+  await completeMeditateToday(page);
+  await page.reload();
   const title = page.locator(".notice-slot").getByText(/홈 화면에 추가하면/);
   await expect(title).toBeVisible();
   await expect(page.getByRole("button", { name: "설치", exact: true })).toHaveCount(0);
@@ -402,8 +409,8 @@ test("알림: 권한 허용 → 구독 저장 → 설정 PUT, reload 뒤에도 �
   await expect(page.getByRole("button", { name: "훈독하기 알림" })).toHaveAttribute("aria-pressed", "false");
 });
 
-// 알림 받기 제안 카드 — 가입 직후 홈 상단(기본 선택이 "알림 받기" 인 한 장). 새 계정이라 시드 사용자 설정을 건드리지 않는다.
-test("알림 제안: 가입 → 홈 카드 → 알림 받기 → POST /hoondok/me/push 201 → reload 뒤 설정에서 켜짐", async ({
+// 알림 받기 제안 카드 — 오늘 훈독을 마친 뒤 홈 하단(기본 선택이 "알림 받기" 인 한 장). 새 계정이라 시드 사용자 설정을 건드리지 않는다.
+test("알림 제안: 가입 → 오늘 마침 → 홈 카드 → 알림 받기 → POST /hoondok/me/push 201 → reload 뒤 설정에서 켜짐", async ({
   page,
   context,
 }) => {
@@ -426,6 +433,9 @@ test("알림 제안: 가입 → 홈 카드 → 알림 받기 → POST /hoondok/m
   await expect(page.getByText("알림님")).toBeVisible();
   // 헤드리스 Chromium UA 는 인앱 브라우저가 아니다 — 안내 배너가 뜨면 안 된다
   await expect(page.locator(".inapp")).toHaveCount(0);
+  // 첫 방문에는 묻지 않는다 — 오늘 훈독을 마친 뒤의 홈에서 묻는다
+  await completeMeditateToday(page);
+  await page.reload();
 
   const missions = page.locator(".missions");
   const card = page.locator(".notice-slot");
@@ -459,7 +469,8 @@ test("알림 제안: 가입 → 홈 카드 → 알림 받기 → POST /hoondok/m
   expect(subscribeBodies).toEqual([
     { endpoint: FAKE_ENDPOINT, keys: { p256dh: "fake-p256dh", auth: "fake-auth" }, user_agent: expect.any(String) },
   ]);
-  await expect(card).toContainText(`매일 ${checkedTime}에 알려 드릴게요`);
+  // 오늘은 이미 마쳤으니 "내일" 부터다
+  await expect(card).toContainText(`내일 ${checkedTime}에 알려 드릴게요`);
   expect(["05:30", "07:30", "12:30", "21:30"]).toContain(savedTime);
   await expect(card.getByRole("link", { name: "시각은 설정에서 바꿀 수 있어요" })).toHaveAttribute("href", "/settings");
 

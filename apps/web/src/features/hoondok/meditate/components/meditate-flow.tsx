@@ -2,7 +2,7 @@
 
 // /meditate — 네 단계 훈독. 표지(처음·이어하기) → 새김 → 발견 → 적용 → 기도 → 마침. 단계는 이 화면의 상태이고 주소에 싣지 않는다.
 // 로그인하면 진행·밑줄·고른 답·적은 글을 계정 기록에 저장한다(use-meditate-record.ts) — 서버가 원본이고 기기에는 남기지 않는다. 마친 진행을 저장하면 서버가 오늘 마침도 함께 남긴다.
-// 비로그인이면 화면 상태가 원본이고 탭 임시본(sessionStorage)에만 둔다(guest-draft.ts). 마칠 때 로그인을 묻고, 로그인하고 돌아오면 그 진행을 계정으로 넘긴다(handoff.ts).
+// 비로그인이면 화면 상태가 원본이고 탭 임시본(sessionStorage)에만 둔다(guest-draft.ts). 처음 마칠 때 한 번만 간직하기(로그인)를 묻고, 같은 날 로그인하면 그 진행을 계정으로 넘긴다(handoff.ts).
 // 저장이 막혀도 화면은 이어진다. 훈독 나눔은 마침 화면에서 본인이 고른 항목만 따로 보낸다.
 // 화면이 바뀌면 맨 위로 올리고 새 제목(h2)으로 포커스를 옮긴다. 앱 셸이 h1 을 그리므로 제목은 h2 다.
 // 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
@@ -23,7 +23,6 @@ import Link from "next/link";
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { HoondokButton, HoondokMascot, SceneEnd } from "@/components/hoondok";
 import type { SkySlot } from "@/features/hoondok/sky";
-import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { CollectionSheet } from "../../cards/components/collection-sheet";
@@ -36,6 +35,7 @@ import type { AiDailyToday } from "../api";
 import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
 import { meditationShareText, shareText } from "../card-keep";
+import { hasAskedKeep, markKeepAsked } from "../first-time";
 import { writeGuestDraft } from "../guest-draft";
 import { type HandoffNotice, useMeditateStart } from "../handoff";
 import { markedTexts } from "../marks";
@@ -325,9 +325,10 @@ function Flow({
 
   const toStep = (next: Progress): Screen => (next.finished ? "done" : next.at === 0 ? "cover" : next.at);
   // 다음 화면으로 — 로그인이면 마친 진행을 저장하면 서버가 오늘 마침도 남긴다.
-  // 비로그인은 이번 이동으로 네 단계를 마치면(마치기·마지막 건너뛰기) 먼저 로그인을 묻고, 시트에서 고른 뒤에 마침 화면으로 간다.
+  // 비로그인은 이번 이동으로 네 단계를 처음 마치면(마치기·마지막 건너뛰기) 한 번만 간직하기를 묻고, 시트에서 고른 뒤에 마침 화면으로 간다.
   function advance(next: Progress) {
-    if (next.finished && !progress.finished && !user) {
+    if (next.finished && !progress.finished && !user && !hasAskedKeep()) {
+      markKeepAsked();
       setAskingFinish(next);
       return;
     }
@@ -417,21 +418,10 @@ function Flow({
           onOpenWord={openSheet}
           onRestart={() => go(freshProgress(), "cover")}
         />
-        {user ? (
-          record.status === "failed" && (
-            <p className="md-unsynced" role="status">
-              {SAVE_FAILED}
-            </p>
-          )
-        ) : (
-          // 그냥 마쳤어도 마음이 바뀌면 여기서 로그인하고 남긴다 — 마친 진행을 탭 임시본에 두고 간다
-          <Link
-            className="md-unsynced"
-            href={onboardingHref("/meditate")}
-            onClick={() => writeGuestDraft(content, progress)}
-          >
-            로그인하면 적은 글까지 계정에 남아요 →
-          </Link>
+        {user && record.status === "failed" && (
+          <p className="md-unsynced" role="status">
+            {SAVE_FAILED}
+          </p>
         )}
         {sheet}
         {bgmSheet}
@@ -567,7 +557,7 @@ function Flow({
       {askingFinish && (
         <RecordLoginSheet
           returnTo="/meditate"
-          title="오늘 훈독을 남길까요?"
+          title="적은 글을 간직하려면"
           lede={GUEST_FINISH_TEXT}
           recordLabel="로그인하고 남기기"
           onRecord={() => {

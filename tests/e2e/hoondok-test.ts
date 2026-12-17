@@ -147,3 +147,14 @@ export async function selectTab(page: Page, name: string): Promise<void> {
     await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 1_000 });
   }).toPass();
 }
+
+/**
+ * 오늘 훈독을 마친 상태로 만든다(API-HD-005, 네 단계 훈독 완료). 하단 안내 자리(설치·알림 안내)는 오늘 마친 뒤의 홈에서만 뜬다.
+ * 이미 마쳤으면 409 라 둘 다 "오늘 1회" 다.
+ */
+export async function completeMeditateToday(page: Page): Promise<void> {
+  const done = await page.request.post("/api/backend/hoondok/missions/meditate/complete", {
+    headers: { "X-Requested-With": "XMLHttpRequest" },
+  });
+  expect([201, 409]).toContain(done.status());
+}

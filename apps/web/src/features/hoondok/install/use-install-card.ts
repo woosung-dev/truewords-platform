@@ -24,7 +24,7 @@ export function getInstallVariant(
   { isAlwaysVisible = false }: InstallVisibility = {},
 ): InstallVariant {
   const { isHidden, isInstalled } = readInstallState(now);
-  // 첫 방문부터 보인다 — 알림을 받으려면 설치가 먼저인 기기(iOS)가 있어 기다리지 않는다(2026-12-16 결정).
+  // 언제 보일지(오늘 훈독을 마친 뒤 홈)는 하단 안내 자리(HoondokNoticeSlot)가 정한다 — 여기서는 숨김·설치 기록만 본다.
   if (!isAlwaysVisible && (isHidden || isInstalled)) return "hidden";
   // 상시 노출이어도 이미 홈 화면 앱으로 열렸으면 안내할 것이 없다 — 호출자가 한 줄 안내로 바꾼다.
   if (isStandalone()) return "hidden";

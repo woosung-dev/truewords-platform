@@ -321,7 +321,7 @@ describe("/meditate 비로그인", () => {
     expect(screen.queryByRole("img", { name: "발견 그림" })).not.toBeInTheDocument();
   });
 
-  it("마치면 네 단계 문구의 시트를 묻고, 그냥 마치면 아무것도 남기지 않고 마침 화면으로 간다", async () => {
+  it("처음 마치면 한 번만 간직하기 시트를 묻고, 그냥 마치면 아무것도 남기지 않고 마침 화면으로 간다", async () => {
     mockApi(GUEST);
     render(wrap(<MeditateFlow serverSlot="day" />));
     fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
@@ -333,14 +333,28 @@ describe("/meditate 비로그인", () => {
     fireEvent.click(screen.getByRole("button", { name: "기도했어요" }));
     fireEvent.click(screen.getByRole("button", { name: "훈독 마치기" }));
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveTextContent("오늘 훈독을 남길까요?");
+    expect(dialog).toHaveTextContent("적은 글을 간직하려면");
     expect(screen.getByRole("button", { name: "로그인하고 남기기" })).toBeInTheDocument();
+    // 시트를 연 순간 이 기기에 "물었음"을 적는다 — 다음 마침부터는 묻지 않는다
+    expect(localStorage.getItem("hoondok:keep-ask-shown")).toBe("1");
     fireEvent.click(screen.getByRole("button", { name: "이번엔 그냥 마칠게요" }));
     expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
     expect(draftProgress()?.finished).toBe(false);
     expect(localStorage.getItem("hoondok:pending:meditate")).toBeNull();
     expect(push).not.toHaveBeenCalled();
     expect(missionCalls()).toHaveLength(0);
+  });
+
+  it("이미 한 번 물었으면 다시 묻지 않고, 마친 진행을 탭 임시본에 둔 채 마침 화면으로 간다", async () => {
+    localStorage.setItem("hoondok:keep-ask-shown", "1");
+    mockApi(GUEST);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
+    // 같은 날 로그인하면 레이아웃이 이 임시본을 계정으로 넘긴다(prefs-sync)
+    expect(draftProgress()?.finished).toBe(true);
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("기도했어요를 누르기 전에는 마치기를 막고 이유를 알린다(완료 = 새김 + 기도)", async () => {
