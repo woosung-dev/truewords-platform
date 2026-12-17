@@ -826,6 +826,7 @@ class AiDailyService:
         row = await self.repo.visible_on(today, VOLUME)
         if row is None:
             return None
+        right = await self.repo.right_for(VOLUME)
         return AiDailyToday(
             id=row.id,
             open_date=today,
@@ -836,6 +837,7 @@ class AiDailyService:
             content=AiDailyDraft.model_validate(row.draft),
             images=[to_image(image, False) for image in await self.repo.images(row.id)],
             topic=(await self.repo.schedule_topics([today])).get(today),
+            work_title=right.work_title if right else None,
         )
 
     # --- 편성표 ---

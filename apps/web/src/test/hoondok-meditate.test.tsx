@@ -24,8 +24,10 @@ import {
   type Progress,
   parseProgress,
 } from "@/features/hoondok/meditate/progress";
+import { excerptOf } from "@/features/hoondok/meditate/text";
 import { TYPING_DELAY_MS } from "@/features/hoondok/meditate/use-meditate-record";
 import { HoondokPrefsSync } from "@/features/hoondok/prefs/prefs-sync";
+import { formatKstDate, weekStartOf } from "@/features/hoondok/today";
 import { claimDeviceForUser } from "@/features/identity/device-owner";
 import { useLogout } from "@/features/identity/use-logout";
 
@@ -212,15 +214,35 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("시작 전: 네 칸 막대와 채운 버튼 '훈독 시작하기' 하나", async () => {
+  it("시작 전: 머리 줄·화자·첫 단락 발췌·단계 이름 막대와 채운 버튼 '훈독 시작하기' 하나", async () => {
     mockApi(GUEST);
     const { container } = render(wrap(<HomeHoondok />));
+    // work_title 이 없으면 글 제목으로 대신한다
     expect(await screen.findByRole("heading", { name: "사랑은 주는 것" })).toBeInTheDocument();
+    expect(container.querySelector(".hd-home__kind")).toHaveTextContent("오늘의 훈독 · 네 단계");
+    expect(container.querySelector(".hd-home__by")).toHaveTextContent("참부모님");
+    expect(container.querySelector(".hd-home__q")).toHaveTextContent(/^하나님은 사랑이시다\. 사랑은 주는 것이다\.$/);
+    expect(container.querySelector(".hd-home__meta")).toBeNull();
+    expect(screen.queryByText(/네 단계 약 7분/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "훈독 시작하기" })).toHaveAttribute("href", "/meditate");
     expect(container.querySelector(".hd-home")).toHaveAttribute("data-state", "start");
     expect(container.querySelectorAll(".mission__dots > span")).toHaveLength(4);
+    expect([...container.querySelectorAll(".hd-home__steps-l > span")].map((s) => s.textContent)).toEqual([
+      "새김",
+      "발견",
+      "적용",
+      "기도",
+    ]);
     expect(container.querySelector(".hd-home__chip")).toBeNull();
     expect(filledButtons(container)).toBe(1);
+  });
+
+  it("제목은 원문 책 이름(work_title)이고, 원문 단락이 없으면 발췌를 그리지 않는다", async () => {
+    mockApi({ ...GUEST, "GET /hoondok/ai-daily/today": { ...CONTENT, work_title: "천성경", source_paragraphs: [] } });
+    const { container } = render(wrap(<HomeHoondok />));
+    expect(await screen.findByRole("heading", { name: "천성경" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "사랑은 주는 것" })).not.toBeInTheDocument();
+    expect(container.querySelector(".hd-home__q")).toBeNull();
   });
 
   it("비로그인 진행 중: 탭 임시본의 단계를 보이고 채운 버튼 '이어 하기' 하나", async () => {
@@ -234,10 +256,30 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     expect(filledButtons(container)).toBe(1);
   });
 
-  it("로그인해 마친 날: 막대 대신 ✓ 새김·기도 칩, 채운 버튼 없이 '오늘 기록 보기' 가 그날 기록으로 간다", async () => {
+  it("로그인해 마친 날: 막대 대신 ✓ 새김·기도 칩과 오늘 새긴 줄, 채운 버튼 없이 '오늘 기록 보기' 가 그날 기록으로 간다", async () => {
+    const weekStart = weekStartOf(formatKstDate().iso);
+    const weekOf = (start: string, lines: { open_date: string; text: string; work_title: string }[] = []) => ({
+      week_start: start,
+      card: null,
+      basis: null,
+      pinned: true,
+      pinned_on: null,
+      lines,
+      star_dates: [],
+    });
     mockApi(
       signedIn({
         "GET /hoondok/me/meditate/record": recordOf({ at: 4, completed: [1, 2, 3, 4], prayed: true, finished: true }),
+        "GET /hoondok/me/weekly-bookmark": {
+          today: formatKstDate().iso,
+          this_week: weekOf(weekStart, [
+            { open_date: "2026-11-30", text: "다른 날 줄", work_title: "천성경" },
+            { open_date: CONTENT.open_date, text: "사랑은 주는 것이다.", work_title: "천성경" },
+          ]),
+          last_week: weekOf("2026-11-22"),
+          last_week_topics: [],
+          has_pinned_week: true,
+        },
       }),
     );
     seedDraft({ at: 2, completed: [1] }); // 로그인 상태에서는 탭 임시본을 보지 않는다
@@ -245,9 +287,50 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     const link = await screen.findByRole("link", { name: "오늘 기록 보기" });
     expect(link).toHaveAttribute("href", `/garden/past/${CONTENT.open_date}`);
     expect(container.querySelector(".hd-home")).toHaveAttribute("data-state", "done");
+    expect(container.querySelector(".hd-home__kind")).toHaveTextContent("오늘 훈독을 마쳤어요");
     expect(container.querySelector(".hd-home__chip")).toHaveTextContent("새김·기도");
+    expect(await screen.findByText("오늘 새긴 줄")).toBeInTheDocument();
+    expect(container.querySelector(".hd-home__picked .md-mark")).toHaveTextContent("사랑은 주는 것이다.");
     expect(container.querySelector(".mission__dots")).toBeNull();
+    expect(container.querySelector(".hd-home__q")).toBeNull();
     expect(filledButtons(container)).toBe(0);
+  });
+
+  it("로그인해 마친 날 엮인 줄을 못 받으면 '오늘 새긴 줄' 자리를 그리지 않는다", async () => {
+    mockApi(
+      signedIn({
+        "GET /hoondok/me/meditate/record": recordOf({ at: 4, completed: [1, 2, 3, 4], prayed: true, finished: true }),
+      }),
+    );
+    const { container } = render(wrap(<HomeHoondok />));
+    expect(await screen.findByRole("link", { name: "오늘 기록 보기" })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(vi.mocked(hoondokRequest).mock.calls.some(([path]) => path === "/hoondok/me/weekly-bookmark")).toBe(true),
+    );
+    expect(screen.queryByText("오늘 새긴 줄")).not.toBeInTheDocument();
+    expect(container.querySelector(".hd-home__picked")).toBeNull();
+  });
+
+  it("비로그인 마친 날: 이 탭 임시본의 첫 밑줄을 오늘 새긴 줄로 보인다", async () => {
+    mockApi(GUEST);
+    seedDraft({ at: 4, completed: [1, 2, 3, 4], prayed: true, finished: true, marks: ["0-1"] });
+    const { container } = render(wrap(<HomeHoondok />));
+    expect(await screen.findByText("오늘 새긴 줄")).toBeInTheDocument();
+    expect(container.querySelector(".hd-home__picked .md-mark")).toHaveTextContent("사랑은 주는 것이다.");
+    expect(screen.getByRole("link", { name: "오늘 기록 보기" })).toHaveAttribute("href", "/meditate");
+  });
+});
+
+describe("홈 판 발췌 excerptOf", () => {
+  it("번호 붙은 첫 단락에서 앞 번호와 끝 출처 괄호를 뗀다", () => {
+    expect(excerptOf(CONTENT.source_paragraphs)).toBe("하나님은 사랑이시다. 사랑은 주는 것이다.");
+  });
+  it("소제목 줄은 건너뛰고, 출처가 없으면 그대로 둔다", () => {
+    expect(excerptOf(["가운데 소제목", "2 참사랑은 위하여 사는 것이다."])).toBe("참사랑은 위하여 사는 것이다.");
+  });
+  it("번호 단락이 없거나 비면 null", () => {
+    expect(excerptOf([])).toBeNull();
+    expect(excerptOf(["소제목만"])).toBeNull();
   });
 });
 

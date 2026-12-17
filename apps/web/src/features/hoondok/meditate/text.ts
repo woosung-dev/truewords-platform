@@ -72,6 +72,15 @@ export function parseVerses(paragraphs: string[], keyParagraph: number, keySente
   return verses.map((verse) => ({ ...verse, keyIndex: target?.verse === verse ? target.index : -1 }));
 }
 
+/** 홈 판 발췌 — 번호가 붙은 첫 단락(소제목 줄은 건너뛴다)에서 앞 번호와 끝 출처 괄호를 뗀 본문. 없으면 null */
+export function excerptOf(paragraphs: string[]): string | null {
+  for (const raw of paragraphs) {
+    const verse = splitParagraph(raw);
+    if (verse.n !== null && verse.sentences.length > 0) return verse.sentences.join(" ");
+  }
+  return null;
+}
+
 /** "말씀 1–3" (한 단락이면 "말씀 1") */
 export function rangeLabel(content: Pick<AiDailyToday, "paragraph_from" | "paragraph_to">): string {
   const { paragraph_from: from, paragraph_to: to } = content;

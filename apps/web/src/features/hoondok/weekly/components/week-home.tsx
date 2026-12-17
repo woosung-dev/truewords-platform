@@ -1,11 +1,10 @@
 "use client";
 
 // SCR-PWA-038 홈 "이번 주 책갈피" 한 줄(64px)과 SCR-PWA-039 주일 접기 "정원에 꽂아 두기".
-// 한 줄은 /bookmark(이번 주 책갈피 상세)로 간다. 오늘 줄이 엮였으면 덧말 하나만 붙인다.
+// 한 줄은 /bookmark(이번 주 책갈피 상세)로 간다. 앞에는 /bookmark 와 같은 사진 썸네일을 둔다. 덧말은 하나만 붙인다.
 // 로그인 사용자의 지난주가 아직 정원에 안 꽂혔으면(주일 아침) 한 줄 대신 지난주 접기 카드를 먼저 보인다 — 꽂으면 새 책갈피 줄과 토스트.
 // 접지 않아도 월요일 05시에는 서버가 꽂힌 것으로 계산한다(QB).
 // 접기 카드 아래에는 보내기 인사(DEC-PWA-042) 한 줄 — 인사를 복사하고 화면에 보이는 지난주 책갈피(없을 때만 이번 주 책갈피)로 보내기 시트를 연다.
-import { BookmarkSimpleIcon } from "@phosphor-icons/react/dist/ssr/BookmarkSimple";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useState } from "react";
@@ -13,6 +12,7 @@ import { useCurrentUser } from "@/features/identity/use-current-user";
 import type { CardPublic } from "../../cards/api";
 import { ShareToast } from "../../cards/components/share-sheet";
 import { GreetingSendButton, SUNDAY_GREETING, useGreetingShare } from "../../cards/greeting-share";
+import { defaultBackground, photoSrc } from "../../cards/look";
 import { weekStartOf } from "../../today";
 import { useKstDate } from "../../use-kst-date";
 import type { WeeklyBookmarkWeek } from "../api";
@@ -23,13 +23,12 @@ import { WeekStars } from "./week-stars";
 export const WEEK_BOOKMARK_PATH = "/bookmark";
 export const PINNED_TOAST = "정원에 꽂아 두었어요";
 
-/** 홈 한 줄. 줄 전체가 /bookmark 링크다 */
+/** 홈 한 줄. 줄 전체가 /bookmark 링크다. 썸네일은 /bookmark 카드와 같은 기본 사진이다 */
 export function WeekBookmarkLine({ card, note }: { card: CardPublic; note: string | null }) {
   return (
     <Link className="card wk-line" href={WEEK_BOOKMARK_PATH}>
-      <span className="wk-line__ic" aria-hidden="true">
-        <BookmarkSimpleIcon size={22} weight="fill" />
-      </span>
+      {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
+      <img className="wk-line__img" src={photoSrc(defaultBackground(card.id))} alt="" />
       <span className="wk-line__t">
         <span className="wk-line__k">이번 주 책갈피{note ? <em> {note}</em> : null}</span>
         <span className="wk-line__q">{card.text}</span>
@@ -138,6 +137,8 @@ export function WeeklyBookmarkHome({ card, after }: { card: CardPublic; after?: 
   const hasTodayLine = userId
     ? Boolean(week?.this_week.lines.some((line) => line.open_date === today))
     : guestLine !== null;
+  // [가정] 새 책갈피가 오늘 열림 = 로그인 사용자의 지난주가 오늘 꽂혔다(직접 꽂기·월요일 자동). 첫 주(지난주 없음)·비로그인은 해당 없음
+  const openedToday = Boolean(last && last.basis !== null && last.pinned_on === today);
 
   return (
     <div className="wk-home">
@@ -152,7 +153,7 @@ export function WeeklyBookmarkHome({ card, after }: { card: CardPublic; after?: 
           onSend={() => greeting.send(last.card ?? card, SUNDAY_GREETING)}
         />
       ) : (
-        <WeekBookmarkLine card={card} note={weekLineNote(hasTodayLine, today)} />
+        <WeekBookmarkLine card={card} note={weekLineNote(hasTodayLine, today, openedToday)} />
       )}
       {after}
       {greeting.sheet}

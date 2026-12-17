@@ -272,3 +272,4 @@ class AiDailyToday(BaseModel):
     content: AiDailyDraft
     images: list[AiDailyImage] = Field(default_factory=list)
     topic: str | None = None  # 그날 편성 주제(책갈피 주제 태그 하나), 없으면 null
+    work_title: str | None = None  # 원문 책 이름(content_rights.work_title), 권리 행이 없으면 null

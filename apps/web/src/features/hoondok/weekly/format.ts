@@ -34,8 +34,11 @@ export function pinnedLabel(pinnedOn: string | null, today: string): string | nu
   return `${day.month}월 ${day.date}일에 꽂아 두었어요`;
 }
 
-/** 홈 한 줄 덧말. 오늘 줄이 엮였을 때만, 주의 마지막 날(토요일)은 "다 엮였어요". 몇 줄인지 세지 않는다(D2·D6) */
-export function weekLineNote(hasTodayLine: boolean, today: string): string | null {
-  if (!hasTodayLine) return null;
-  return parts(today).weekday === 6 ? "· 다 엮였어요" : "· 오늘 줄이 엮였어요";
+/**
+ * 홈 한 줄 덧말. 오늘 줄이 엮였으면 그것을, 주의 마지막 날(토요일)은 "다 엮였어요". 몇 줄인지 세지 않는다(D2·D6).
+ * 엮인 줄이 없고 오늘 새 책갈피가 열렸으면(openedToday) "새로 열렸어요" [가정].
+ */
+export function weekLineNote(hasTodayLine: boolean, today: string, openedToday = false): string | null {
+  if (hasTodayLine) return parts(today).weekday === 6 ? "· 다 엮였어요" : "· 오늘 줄이 엮였어요";
+  return openedToday ? "· 새로 열렸어요" : null;
 }

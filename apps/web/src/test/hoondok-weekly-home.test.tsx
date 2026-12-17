@@ -99,6 +99,13 @@ describe("표기", () => {
     expect(weekLineNote(true, "2026-12-20")).toBe("· 오늘 줄이 엮였어요");
   });
 
+  it("엮인 줄이 없고 오늘 새 책갈피가 열렸으면 '새로 열렸어요', 엮인 줄이 먼저다", () => {
+    expect(weekLineNote(false, "2026-12-20", true)).toBe("· 새로 열렸어요");
+    expect(weekLineNote(true, "2026-12-20", true)).toBe("· 오늘 줄이 엮였어요");
+    expect(weekLineNote(true, "2026-12-19", true)).toBe("· 다 엮였어요");
+    expect(weekLineNote(false, "2026-12-20", false)).toBeNull();
+  });
+
   it("정원 꽂힌 날: 오늘 · 지난 주일 · 그 밖은 날짜", () => {
     expect(pinnedLabel(null, "2026-12-20")).toBeNull();
     expect(pinnedLabel("2026-12-20", "2026-12-20")).toBe("오늘 꽂아 두었어요");
@@ -120,9 +127,61 @@ describe("홈 한 줄", () => {
         "2026-12-17",
       ),
     );
-    renderHome();
+    const { container } = renderHome();
     expect(await screen.findByText("· 오늘 줄이 엮였어요")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /이번 주 책갈피/ })).toHaveAttribute("href", "/bookmark");
+    // 아이콘 대신 /bookmark 카드와 같은 기본 사진 썸네일
+    expect(container.querySelector(".wk-line__img")?.getAttribute("src")).toMatch(/^\/hoondok\/photos\/.+\.webp$/);
+  });
+
+  it("로그인: 지난주가 오늘 꽂혀 새 책갈피가 열렸으면 '새로 열렸어요'", async () => {
+    vi.setSystemTime(new Date("2026-12-20T01:00:00Z")); // KST 주일 10:00
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    weekly.get.mockResolvedValue(
+      response(week("2026-12-20"), week("2026-12-13", { pinned: true, pinned_on: "2026-12-20" }), "2026-12-20"),
+    );
+    renderHome();
+    expect(await screen.findByText("· 새로 열렸어요")).toBeInTheDocument();
+  });
+
+  it("오늘 줄이 엮였으면 새로 열렸어도 '오늘 줄이 엮였어요' 하나만", async () => {
+    vi.setSystemTime(new Date("2026-12-20T03:00:00Z")); // KST 주일 12:00
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    weekly.get.mockResolvedValue(
+      response(
+        week("2026-12-20", { lines: [{ open_date: "2026-12-20", text: "위하여 사는 삶", work_title: "천성경" }] }),
+        week("2026-12-13", { pinned: true, pinned_on: "2026-12-20" }),
+        "2026-12-20",
+      ),
+    );
+    renderHome();
+    expect(await screen.findByText("· 오늘 줄이 엮였어요")).toBeInTheDocument();
+    expect(screen.queryByText("· 새로 열렸어요")).not.toBeInTheDocument();
+  });
+
+  it("지난주가 어제 꽂혔거나 첫 주(지난주 기준 없음)면 '새로 열렸어요' 를 붙이지 않는다", async () => {
+    vi.setSystemTime(new Date("2026-12-21T03:00:00Z")); // KST 월 12:00
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    weekly.get.mockResolvedValue(
+      response(week("2026-12-20"), week("2026-12-13", { pinned: true, pinned_on: "2026-12-20" }), "2026-12-21"),
+    );
+    const view = renderHome();
+    expect(await screen.findByText(CARD.text)).toBeInTheDocument();
+    await vi.waitFor(() => expect(weekly.get).toHaveBeenCalled());
+    expect(screen.queryByText(/새로 열렸어요/)).not.toBeInTheDocument();
+    view.unmount();
+
+    weekly.get.mockResolvedValue(
+      response(
+        week("2026-12-20"),
+        week("2026-12-13", { card: null, basis: null, pinned: true, pinned_on: "2026-12-21" }),
+        "2026-12-21",
+      ),
+    );
+    renderHome();
+    expect(await screen.findByText(CARD.text)).toBeInTheDocument();
+    await vi.waitFor(() => expect(weekly.get).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/새로 열렸어요/)).not.toBeInTheDocument();
   });
 
   it("오늘 줄이 없으면 덧말 없이 문장만 둔다", async () => {
@@ -209,6 +268,7 @@ describe("주일 아침 지난주 접기 카드", () => {
     renderHome();
     expect(screen.getByText(CARD.text)).toBeInTheDocument();
     expect(weekly.get).not.toHaveBeenCalled();
+    expect(screen.queryByText(/새로 열렸어요/)).toBeNull();
   });
 });
 
