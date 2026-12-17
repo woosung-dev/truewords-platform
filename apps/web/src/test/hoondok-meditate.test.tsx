@@ -24,7 +24,7 @@ import {
   type Progress,
   parseProgress,
 } from "@/features/hoondok/meditate/progress";
-import { excerptOf } from "@/features/hoondok/meditate/text";
+import { excerptOf, rangeLabel, wordHeadLabel, wordLocLabel } from "@/features/hoondok/meditate/text";
 import { TYPING_DELAY_MS } from "@/features/hoondok/meditate/use-meditate-record";
 import { HoondokPrefsSync } from "@/features/hoondok/prefs/prefs-sync";
 import { formatKstDate, weekStartOf } from "@/features/hoondok/today";
@@ -119,6 +119,24 @@ const signedIn = (extra: Routes = {}): Routes => ({
   "PUT /hoondok/me/meditate/record": (body: MeditationRecordInput) => savedFrom(body),
   ...extra,
 });
+
+const WEEK_CARD = {
+  id: "card-1",
+  text: "참사랑은 위하여 사는 것이다.",
+  volume: "1",
+  chunk_id: "ch-1",
+  chunk_index: 0,
+  work_title: "천성경",
+  source_label: "천성경 6편",
+  topic: null,
+  can_read_full_text: false,
+};
+/** 비로그인 이번 주 책갈피 — 카드 목록에서 고른다(홈과 같은 장) */
+const GUEST_WITH_CARD: Routes = {
+  ...GUEST,
+  "GET /hoondok/cards": { items: [WEEK_CARD] },
+  "GET /hoondok/cards/today": { card: WEEK_CARD },
+};
 
 const recordOf = (progress: Partial<Progress>) => ({
   record: {
@@ -576,13 +594,21 @@ describe("/meditate 로그인", () => {
 
 describe("마친 순간 고른 줄이 책갈피로 날아간다 (DEC-PWA-039 D18)", () => {
   const fly = () => document.querySelector(".md-fly");
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
 
   it("이 기기에서 처음 마치면 고른 줄이 천천히 날아가고, 기기에 본 것으로 적는다", async () => {
-    mockApi(signedIn());
+    localStorage.setItem("hoondok:keep-ask-shown", "1");
+    mockApi(GUEST_WITH_CARD);
     render(wrap(<MeditateFlow serverSlot="day" />));
     await finishShort();
     expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
     // 밑줄이 없으면 카드에 넣는 핵심 문장이 날아간다
+    await waitFor(() => expect(fly()).not.toBeNull());
     expect(fly()).toHaveTextContent(CONTENT.content.key_sentence);
     expect(fly()).toHaveAttribute("data-pace", "slow");
     expect(fly()).toHaveAttribute("aria-hidden", "true");
@@ -592,10 +618,10 @@ describe("마친 순간 고른 줄이 책갈피로 날아간다 (DEC-PWA-039 D18
   it("한 번 본 기기에서는 짧게 날아간다", async () => {
     localStorage.setItem("hoondok:pick-fly-seen", "1");
     localStorage.setItem("hoondok:keep-ask-shown", "1");
-    mockApi(GUEST);
+    mockApi(GUEST_WITH_CARD);
     render(wrap(<MeditateFlow serverSlot="day" />));
     await finishShort();
-    expect(fly()).toHaveAttribute("data-pace", "quick");
+    await waitFor(() => expect(fly()).toHaveAttribute("data-pace", "quick"));
   });
 
   it("이미 마친 기록을 다시 열면 날리지 않는다", async () => {
@@ -606,6 +632,100 @@ describe("마친 순간 고른 줄이 책갈피로 날아간다 (DEC-PWA-039 D18
     expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
     expect(fly()).toBeNull();
     expect(localStorage.getItem("hoondok:pick-fly-seen")).toBeNull();
+  });
+});
+
+describe("말씀 카드 머리·위치 줄과 마친 화면 (s02·s03)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+  const wordCard = () => screen.getByRole("article", { name: "오늘의 말씀 원문" });
+
+  it("말씀 카드 머리는 책 이름(work_title)이고, 바로 아래(구절 위)에 '참부모님 · 위치' 가 책 이름을 떼고 온다", async () => {
+    mockApi({ ...GUEST, "GET /hoondok/ai-daily/today": { ...CONTENT, work_title: "천성경" } });
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
+    const card = wordCard();
+    expect(card.querySelector(".md-word__src")).toHaveTextContent(/^천성경$/);
+    const loc = card.querySelector(".md-word__loc");
+    expect(loc).toHaveTextContent(/^참부모님 · 1권 1장 1절$/);
+    // 머리 바로 다음, 구절보다 앞
+    expect(loc?.previousElementSibling).toHaveClass("md-word__head");
+    expect(card.querySelectorAll(".md-word__loc")).toHaveLength(1);
+  });
+
+  it("책 이름이 없으면 머리는 단락 범위, 위치 줄은 위치를 그대로 쓴다", async () => {
+    mockApi(GUEST);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
+    expect(wordCard().querySelector(".md-word__src")).toHaveTextContent(rangeLabel(CONTENT));
+    expect(wordCard().querySelector(".md-word__loc")).toHaveTextContent(/^참부모님 · 천성경 1권 1장 1절$/);
+  });
+
+  it("위치가 없거나 책 이름만이면 '참부모님' 만 쓴다", () => {
+    expect(wordLocLabel({ work_title: "천성경", location_label: "천성경" })).toBe("참부모님");
+    expect(wordLocLabel({ work_title: null, location_label: "" })).toBe("참부모님");
+    expect(wordHeadLabel({ work_title: "  ", paragraph_from: 3, paragraph_to: 3 })).toBe("말씀 3");
+  });
+
+  it("마친 화면: 건너뛴 단계 상자 없이, 이번 주 책갈피 카드(홈과 같은 장) 안에 고른 줄이 엮여 있다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+    localStorage.setItem("hoondok:keep-ask-shown", "1");
+    mockApi(GUEST_WITH_CARD);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    const landing = (await screen.findByText("이번 주 책갈피", { selector: "figcaption" })).closest("figure");
+    if (!landing) throw new Error("이번 주 책갈피 figure 없음");
+    expect(landing).toHaveTextContent(WEEK_CARD.text);
+    expect(landing.querySelector(".md-wbm__woven")).toHaveTextContent(CONTENT.content.key_sentence);
+    expect(landing.querySelector(".md-wbm__cap")).toHaveTextContent("이번 주 책갈피");
+    // 날짜 도장·다짐 줄은 카드에 없다
+    expect(landing).not.toHaveTextContent("오늘 훈독");
+    expect(screen.queryByText(/건너뛴 단계/)).toBeNull();
+  });
+
+  it("이번 주 책갈피를 못 읽으면 카드 없이 마친 화면과 버튼은 그대로다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+    localStorage.setItem("hoondok:keep-ask-shown", "1");
+    mockApi(GUEST); // GET /hoondok/cards 404
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "간직하기" })).toBeInTheDocument();
+    await waitFor(() => expect(vi.mocked(hoondokRequest).mock.calls.some(([p]) => p === "/hoondok/cards")).toBe(true));
+    expect(screen.queryByText("이번 주 책갈피", { selector: "figcaption" })).toBeNull();
+    expect(document.querySelector(".md-fly")).toBeNull();
+  });
+
+  it.each([
+    ["2026-12-17T10:00:00+09:00", "welcome"],
+    ["2026-12-17T22:00:00+09:00", "rest"],
+  ])("마친 화면 부엉이는 시간대를 따른다(%s → %s), 하트 자세는 쓰지 않는다", async (iso, pose) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(iso));
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_MASCOT", "1");
+    localStorage.setItem("hoondok:keep-ask-shown", "1");
+    mockApi(GUEST);
+    const { container } = render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    const sky = screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" }).closest(".pagesky");
+    expect(sky?.querySelector("img[data-pose]")).toHaveAttribute("data-pose", pose);
+    expect(container.querySelector("img[data-pose='heart']")).toBeNull();
+  });
+
+  it("오늘의 금별은 로그인해서 마친 화면에만 켜지고 읽지 않는다", async () => {
+    mockApi(
+      signedIn({ "GET /hoondok/me/meditate/record": recordOf({ completed: [1, 4], prayed: true, finished: true }) }),
+    );
+    const { container, unmount } = render(wrap(<MeditateFlow serverSlot="day" />));
+    expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
+    expect(container.querySelector(".md-todaystar")).toHaveAttribute("aria-hidden", "true");
+    unmount();
+    localStorage.setItem("hoondok:keep-ask-shown", "1");
+    mockApi(GUEST);
+    const guest = render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    expect(guest.container.querySelector(".md-todaystar")).toBeNull();
   });
 });
 

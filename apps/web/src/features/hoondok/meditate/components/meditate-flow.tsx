@@ -17,23 +17,26 @@ import { HouseIcon } from "@phosphor-icons/react/dist/ssr/House";
 import { LockIcon } from "@phosphor-icons/react/dist/ssr/Lock";
 import { NotebookIcon } from "@phosphor-icons/react/dist/ssr/Notebook";
 import { ShareIcon } from "@phosphor-icons/react/dist/ssr/Share";
+import { StarIcon } from "@phosphor-icons/react/dist/ssr/Star";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr/WarningCircle";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
-import { Quote } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
-import { HoondokButton, HoondokMascot, SceneEnd } from "@/components/hoondok";
+import { HoondokButton, HoondokMascot, type MascotPose, SceneEnd, SkyStars } from "@/components/hoondok";
+import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import type { SkySlot } from "@/features/hoondok/sky";
 import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { CollectionSheet } from "../../cards/components/collection-sheet";
-import { HoondokMark } from "../../cards/components/photo-card";
-import { useSkySlot } from "../../components/home-sky";
+import { PhotoCard } from "../../cards/components/photo-card";
+import { SKY_OWL, useSkySlot } from "../../components/home-sky";
 import { PageSky } from "../../components/page-sky";
 import { RecordLoginSheet } from "../../components/record-login-sheet";
+import { useThemeHomeCard } from "../../jeongseong/use-theme";
 import { TodayNote } from "../../note/components/today-note";
+import { cardBackground } from "../../weekly/components/week-open";
 import type { AiDailyToday } from "../api";
 import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
@@ -71,8 +74,9 @@ import {
   STEP_MINUTES,
   STEP_NAMES,
   STEP_TITLES,
-  stampLabel,
   type Verse,
+  wordHeadLabel,
+  wordLocLabel,
 } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
 import { useCardKeep } from "../use-card-keep";
@@ -215,14 +219,17 @@ function SkyHead({
   sub,
   pose,
   action,
+  hasStar = false,
 }: {
   serverSlot: SkySlot;
   titleRef: RefObject<HTMLHeadingElement | null>;
   title: ReactNode;
   sub: ReactNode;
-  pose: "reading" | "heart";
+  pose: MascotPose;
   /** 오른쪽 위 버튼(배경음) */
   action?: ReactNode;
+  /** 오른쪽 위 하늘에 켜지는 오늘의 금별(로그인해서 마친 화면). 장식이라 읽지 않는다 */
+  hasStar?: boolean;
 }) {
   return (
     <PageSky
@@ -237,6 +244,11 @@ function SkyHead({
         <XIcon size={24} aria-hidden="true" />
       </Link>
       {action && <div className="md-skyact">{action}</div>}
+      {hasStar && (
+        <span className="md-todaystar" aria-hidden="true">
+          <StarIcon weight="fill" className="md-todaystar__ic" />
+        </span>
+      )}
     </PageSky>
   );
 }
@@ -410,8 +422,9 @@ function Flow({
             titleRef={titleRef}
             title="오늘 훈독을 마쳤어요"
             sub="오늘 말씀을 마음에 담았어요."
-            pose="heart"
+            pose={SKY_OWL[slot]}
             action={<BgmButton bgm={bgm} onOpen={() => setIsBgmOpen(true)} />}
+            hasStar={Boolean(user)}
           />
         }
       >
@@ -459,6 +472,7 @@ function Flow({
               <span className="sky__layer sky__layer--dawn" />
               <span className="sky__layer sky__layer--day" />
               <span className="sky__layer sky__layer--dusk" />
+              <SkyStars />
               <svg aria-hidden="true" className="md-topsky__hill" viewBox="0 0 1280 20" preserveAspectRatio="none">
                 <path className="sky__near" d="M0 14 C 260 2 520 6 760 13 S 1120 18 1280 8 L1280 20 L0 20Z" />
               </svg>
@@ -800,11 +814,11 @@ function StepWord({
       </div>
       <article className="md-word" aria-label="오늘의 말씀 원문">
         <div className="md-word__head">
-          <span className="md-word__src">{rangeLabel(content)}</span>
+          <span className="md-word__src">{wordHeadLabel(content)}</span>
           <span className="badge">원문</span>
         </div>
+        <p className="md-word__loc">{wordLocLabel(content)}</p>
         <Verses verses={verses} marks={marks} onChange={onChange} />
-        <p className="md-word__loc">{content.location_label}</p>
       </article>
     </>
   );
@@ -1036,6 +1050,27 @@ function StepPray({
 
 type ShareState = "idle" | "copied" | "failed";
 
+/**
+ * 마친 화면의 이번 주 책갈피 — 홈과 같은 장(useThemeHomeCard)과 같은 배경. 고른 줄은 카드 안 엮인 줄로 들어가고,
+ * 막 마쳤으면 그 줄이 카드로 날아가 꽂힌다(PickFly). 장을 고르는 중이거나 없거나 못 읽으면 그리지 않는다.
+ */
+function WeekLanding({ sentence, hasJustFinished }: { sentence: string; hasJustFinished: boolean }) {
+  const { card } = useThemeHomeCard(null);
+  if (!card) return null;
+  return (
+    <figure className="md-wbm">
+      <PhotoCard
+        card={card}
+        bg={cardBackground(card.id)}
+        label="이번 주 책갈피 카드"
+        extra={sentence ? <p className="md-wbm__woven">{sentence}</p> : null}
+      />
+      <figcaption className="md-wbm__cap">이번 주 책갈피</figcaption>
+      {hasJustFinished && sentence && <PickFly text={sentence} />}
+    </figure>
+  );
+}
+
 function Done({
   content,
   verses,
@@ -1063,7 +1098,6 @@ function Done({
   const [touchedPick, setPick] = useState<number | null>(null);
   const [touchedVow, setIsVowOn] = useState<boolean | null>(null);
   const vowId = useId();
-  const skipped = STEP_NUMBERS.filter((s) => !progress.completed.includes(s)).map((s) => STEP_NAMES[s]);
   const marked = markedTexts(verses, progress.marks);
   const sentences = marked.length > 0 ? marked : [content.content.key_sentence];
   const pick = touchedPick ?? (keep.card ? Math.max(0, sentences.indexOf(keep.card.sentence)) : 0);
@@ -1095,31 +1129,8 @@ function Done({
           );
         })}
       </ol>
-      {skipped.length > 0 && <p className="md-skipnote">건너뛴 단계: {skipped.join(", ")}</p>}
 
-      <figure className="md-bm" aria-label="훈독 카드 미리보기">
-        {hasJustFinished && <PickFly text={sentence} />}
-        <span className="md-bm__tassel" aria-hidden="true" />
-        <div className="pc-frame">
-          <div className="pc pc--feed pc--wide">
-            {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산(홈 사진 카드와 같은 사진) */}
-            <img className="pc__img" src="/hoondok/photos/home-morning-field.webp" alt="" />
-            <span className="pc__shade" aria-hidden="true" />
-            <div className="pc__in">
-              <Quote className="pc__quote" aria-hidden="true" fill="currentColor" strokeWidth={0} />
-              <div className="pc__body">
-                <span className="md-bm__date">{stampLabel(content.open_date)} · 오늘 훈독</span>
-                <blockquote className="pc__text">{sentence}</blockquote>
-                {vow && <p className="md-bm__vow">오늘의 다짐 · {vow}</p>}
-                <div className="pc__foot">
-                  <figcaption className="pc__src">{content.location_label}</figcaption>
-                  <HoondokMark />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </figure>
+      {isHoondokCardsEnabled() && <WeekLanding sentence={sentence} hasJustFinished={hasJustFinished} />}
 
       <div className="md-pick">
         <h3 className="md-pick__h">

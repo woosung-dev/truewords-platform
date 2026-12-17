@@ -5,6 +5,6 @@ export { DialogSheet } from "./dialog-sheet";
 export { MalssumCard, SourceLine } from "./malssum-card";
 export { HoondokMascot, type MascotPose } from "./mascot";
 export { MissionCard } from "./mission-card";
-export { SceneEnd, SkyBackdrop, SkyCabin } from "./scenery";
+export { SceneEnd, SkyBackdrop, SkyCabin, SkyStars } from "./scenery";
 export { WeekConstellation } from "./week-constellation";
 export { WeekStrip } from "./week-strip";

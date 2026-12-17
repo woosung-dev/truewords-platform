@@ -16,17 +16,10 @@ const FLAKES = [
   ["90%", "25s", "3px", "-9s"],
 ] as const;
 
-/**
- * 하늘 바탕: 시간대 그라데이션 네 장 · 은하수 띠 · 잔별 · 구름 · 해무리와 해달 · 눈 · 먼 능선.
- * `.sky[data-sky]` 안에 둔다. children 은 그 위에 얹는 지평선 그림이다.
- */
-export function SkyBackdrop({ children }: { children?: ReactNode }) {
+/** 은하수 띠와 잔별. 하늘 바탕과 네 단계 훈독 단계 머리의 낮은 하늘 띠(md-topsky)가 함께 쓴다 */
+export function SkyStars() {
   return (
-    <div className="sky__bg" aria-hidden="true">
-      <span className="sky__layer sky__layer--night" />
-      <span className="sky__layer sky__layer--dawn" />
-      <span className="sky__layer sky__layer--day" />
-      <span className="sky__layer sky__layer--dusk" />
+    <>
       <span className="sky__band">
         <span className="sky__band-half" />
         <span className="sky__band-half" />
@@ -40,6 +33,22 @@ export function SkyBackdrop({ children }: { children?: ReactNode }) {
           />
         ))}
       </span>
+    </>
+  );
+}
+
+/**
+ * 하늘 바탕: 시간대 그라데이션 네 장 · 은하수 띠 · 잔별 · 구름 · 해무리와 해달 · 눈 · 먼 능선.
+ * `.sky[data-sky]` 안에 둔다. children 은 그 위에 얹는 지평선 그림이다.
+ */
+export function SkyBackdrop({ children }: { children?: ReactNode }) {
+  return (
+    <div className="sky__bg" aria-hidden="true">
+      <span className="sky__layer sky__layer--night" />
+      <span className="sky__layer sky__layer--dawn" />
+      <span className="sky__layer sky__layer--day" />
+      <span className="sky__layer sky__layer--dusk" />
+      <SkyStars />
       <span className="sky__clouds">
         {[1, 2, 3].map((n) => (
           <svg aria-hidden="true" key={n} className={`cloud cloud--${n}`} viewBox="0 0 200 60">

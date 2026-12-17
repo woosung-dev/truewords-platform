@@ -1,5 +1,5 @@
 import { Bookmark, Quote } from "lucide-react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { CardPublic } from "../api";
 import { bookColorIndex, type CardBackground, type PhotoFormat, photoSrc, type SourceMode, sourceText } from "../look";
 import { quoteSize } from "./bookmark-card";
@@ -33,6 +33,7 @@ export function PhotoCard({
   isDecorative = false,
   refs,
   className,
+  extra,
 }: {
   card: Pick<CardPublic, "text" | "source_label" | "work_title" | "volume">;
   bg: CardBackground;
@@ -44,6 +45,8 @@ export function PhotoCard({
   isDecorative?: boolean;
   refs?: PhotoCardRefs;
   className?: string;
+  /** 피드 카드에서 말씀 아래·출처 위에 얹는 한 줄(마친 화면의 엮인 줄) */
+  extra?: ReactNode;
 }) {
   const isSolid = bg === "book";
   const classes = [
@@ -73,6 +76,7 @@ export function PhotoCard({
             <Quote className="pc__quote" aria-hidden="true" fill="currentColor" strokeWidth={0} />
             <div className="pc__body" ref={refs?.inner}>
               <p className="pc__text">{card.text}</p>
+              {extra}
               <div className="pc__foot">
                 <span className="pc__src">{source}</span>
                 <HoondokMark />

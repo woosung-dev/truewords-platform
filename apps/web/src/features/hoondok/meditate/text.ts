@@ -81,6 +81,19 @@ export function excerptOf(paragraphs: string[]): string | null {
   return null;
 }
 
+/** 말씀 카드 머리 — 원문 책 이름(work_title), 없으면 "말씀 1–3" */
+export function wordHeadLabel(content: Pick<AiDailyToday, "work_title" | "paragraph_from" | "paragraph_to">): string {
+  return content.work_title?.trim() || rangeLabel(content);
+}
+
+/** 말씀 카드 위치 줄 "참부모님 · 위치". 위치가 책 이름으로 시작하면 그 이름과 뒤 공백을 뗀다(머리에 이미 있다). 위치가 없으면 "참부모님" */
+export function wordLocLabel(content: Pick<AiDailyToday, "work_title" | "location_label">): string {
+  const title = content.work_title?.trim();
+  let loc = content.location_label?.trim() ?? "";
+  if (title && loc.startsWith(title)) loc = loc.slice(title.length).trimStart();
+  return loc ? `참부모님 · ${loc}` : "참부모님";
+}
+
 /** "말씀 1–3" (한 단락이면 "말씀 1") */
 export function rangeLabel(content: Pick<AiDailyToday, "paragraph_from" | "paragraph_to">): string {
   const { paragraph_from: from, paragraph_to: to } = content;
@@ -100,12 +113,6 @@ function parseIsoDate(iso: string): { y: number; m: number; d: number; weekday: 
 export function openDateLabel(iso: string): string {
   const date = parseIsoDate(iso);
   return date ? `${date.m}월 ${date.d}일(${WEEKDAYS[date.weekday]})` : iso;
-}
-
-/** 책갈피 카드 날짜 "2026. 12. 2" */
-export function stampLabel(iso: string): string {
-  const date = parseIsoDate(iso);
-  return date ? `${date.y}. ${date.m}. ${date.d}` : iso;
 }
 
 /** 해당 단계(s2 발견 · s3 적용)에 놓인 그림만, 관리자가 정한 순서대로 */
