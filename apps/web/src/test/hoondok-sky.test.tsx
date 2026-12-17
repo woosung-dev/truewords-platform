@@ -1,4 +1,4 @@
-// 홈 "오늘의 하늘": 시간대는 그 달 서울 일출·일몰(KST)로 고르고, 평소에는 오늘의 별 하나, 토요일 밤에는 이번 주 켠 별을 이은 별자리다.
+// 홈 "오늘의 하늘": 새벽은 05시에 시작하고 나머지 시간대는 그 달 서울 일출·일몰(KST)로 고르며, 평소에는 오늘의 별 하나, 토요일 밤에는 이번 주 켠 별을 이은 별자리다.
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { WeekConstellation } from "@/components/hoondok";
@@ -9,10 +9,10 @@ import { litChain, msUntilNextSlot, skySlotAt } from "@/features/hoondok/sky";
 const kst = (hhmm: string) => new Date(`2026-11-09T${hhmm}:00+09:00`);
 
 describe("skySlotAt (월별 서울 일출·일몰)", () => {
-  // 11월: 일출 07:10 · 일몰 17:25 → 새벽 06:10 · 낮 07:40 · 저녁 16:55 · 밤 18:25
+  // 11월: 일출 07:10 · 일몰 17:25 → 새벽 05:00(고정) · 낮 07:40 · 저녁 16:55 · 밤 18:25
   it.each([
-    ["06:09", "night"],
-    ["06:10", "dawn"],
+    ["04:59", "night"],
+    ["05:00", "dawn"],
     ["07:39", "dawn"],
     ["07:40", "day"],
     ["16:54", "day"],
@@ -37,16 +37,16 @@ describe("skySlotAt (월별 서울 일출·일몰)", () => {
   it("다음 경계까지 남은 시간을 KST 기준으로 센다(밤 → 다음날 새벽 포함)", () => {
     expect(msUntilNextSlot(kst("07:10"))).toBe(30 * 60_000);
     expect(msUntilNextSlot(kst("16:00"))).toBe(55 * 60_000);
-    expect(msUntilNextSlot(kst("22:00"))).toBe((8 * 60 + 10) * 60_000);
-    expect(msUntilNextSlot(kst("01:00"))).toBe((5 * 60 + 10) * 60_000);
+    expect(msUntilNextSlot(kst("22:00"))).toBe(7 * 60 * 60_000);
+    expect(msUntilNextSlot(kst("01:00"))).toBe(4 * 60 * 60_000);
   });
 
-  it("달이 바뀌는 밤에는 다음 달 새벽 시작까지 센다 — 11/30 22:00 → 12/1 06:35", () => {
-    expect(msUntilNextSlot(new Date("2026-11-30T22:00:00+09:00"))).toBe((8 * 60 + 35) * 60_000);
+  it("달이 바뀌는 밤에도 다음 날 05시 새벽까지 센다 — 11/30 22:00 → 12/1 05:00", () => {
+    expect(msUntilNextSlot(new Date("2026-11-30T22:00:00+09:00"))).toBe(7 * 60 * 60_000);
   });
 
   it("시간대별 부엉이는 시각으로만 정해진다", () => {
-    expect(SKY_OWL).toEqual({ dawn: "welcome", day: "cheer", dusk: "rest", night: "reading" });
+    expect(SKY_OWL).toEqual({ dawn: "welcome", day: "welcome", dusk: "rest", night: "rest" });
   });
 });
 

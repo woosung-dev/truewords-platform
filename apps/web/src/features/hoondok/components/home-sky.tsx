@@ -17,8 +17,8 @@ import { useSummary } from "@/features/hoondok/use-missions";
 import { lineDateLabel } from "@/features/hoondok/weekly/format";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 
-/** 시간대별 부엉이. 낮의 cheer 도 시각으로만 고른다 — 완료·연속일에 따라 바꾸지 않는다(보상 연출 금지 DEC-PWA-019) */
-export const SKY_OWL: Record<SkySlot, MascotPose> = { dawn: "welcome", day: "cheer", dusk: "rest", night: "reading" };
+/** 시간대별 부엉이. 시각으로만 고른다 — 완료·연속일에 따라 바꾸지 않는다(보상 연출 금지 DEC-PWA-019). cheer 는 쓰지 않고 밤은 잠든 rest(시안 s06) */
+export const SKY_OWL: Record<SkySlot, MascotPose> = { dawn: "welcome", day: "welcome", dusk: "rest", night: "rest" };
 
 function subscribeSlot(onChange: () => void) {
   let timer: ReturnType<typeof setTimeout>;
