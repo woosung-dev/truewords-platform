@@ -4,11 +4,15 @@
 // 진행은 "N일 중 M일째" 글자로만. 받은 책갈피 수의 합계·읽은 날 수·남은 날은 쓰지 않는다.
 // 정성은 책갈피를 모으는 기간이 아니다(D13) — 이 기간에 받은 책갈피 목록·고른 한 장을 그리지 않는다.
 // 마치며 적은 한 줄은 계정에 남는다(API-HD-097). 한 줄은 본인만 보고 로그·오류 수집에 싣지 않는다.
+// 마친 직후에는 감사 인사(DEC-PWA-042)와 함께 이번 주 책갈피를 보내는 카드를 둔다.
 import { AlertCircle, ChevronRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
+import { ShareToast } from "@/features/hoondok/cards/components/share-sheet";
+import { GreetingSendButton, THANKS_GREETING, useGreetingShare } from "@/features/hoondok/cards/greeting-share";
+import { defaultBackground, photoSrc } from "@/features/hoondok/cards/look";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useAbandonJeongseong } from "../../use-jeongseong";
@@ -17,8 +21,8 @@ import { CLOSINGS_PATH, closingDetailHref, gardenClosingView } from "../closed";
 import { CLOSING_NOTE_MAX_LENGTH, keepDeviceClosing } from "../closings";
 import { dayOfText, formatMonthDay, formatMonthDayWeekday, themeLabels } from "../theme-state";
 import { useJeongseongClosings, useSaveJeongseongClosing } from "../use-closings";
-import { useThemeJeongseong } from "../use-theme";
-import { CLOSE_HREF, OVERVIEW_HREF, START_SHEET_HREF } from "./theme-home";
+import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
+import { CLOSE_HREF, OFFICIAL_CLOSE_HREF, OVERVIEW_HREF, START_SHEET_HREF } from "./theme-home";
 import { ThemeLabels, ThemeVow } from "./theme-parts";
 
 function ScreenSkeleton() {
@@ -167,10 +171,15 @@ type ClosingSource = {
   endOn: string;
   /** 기간이 끝나기 전에 마친다(돌아온 날 "여기서 마치기") — 마치면서 서버 기간을 그만한다(DELETE) */
   isEarly: boolean;
+  /** 공식 정성 참여 행 — topic 은 공식 정성 이름, 처음 정한 마음·한 줄 칸이 없다(시안 13) */
+  isOfficial: boolean;
 };
 
 /** 마친 직후(시안 13 ②). 다 채웠으면 "N일 정성을 다 채웠어요", 일찍 마쳤으면 "정성을 여기서 마쳤어요" */
-function ClosedNow({ target, today }: { target: ClosingSource; today: string }) {
+function ClosedNow({ target, today, userId }: { target: ClosingSource; today: string; userId: string }) {
+  // 보낼 장은 홈·/bookmark 와 같은 이번 주 책갈피. 모르거나 없으면 감사 카드만 뺀다
+  const { card } = useThemeHomeCard(null);
+  const greeting = useGreetingShare(userId);
   return (
     <section className="col jt-screen">
       <div className="card jt-panel">
@@ -185,6 +194,30 @@ function ClosedNow({ target, today }: { target: ClosingSource; today: string }) 
           나의 정원 › 정성에 남겨 두었어요
         </Link>
       </div>
+      {card ? (
+        <article className="card jt-thanks">
+          <p className="jt-thanks__k">함께 기도해 준 분이 떠오르나요?</p>
+          <p className="jt-thanks__s">“{THANKS_GREETING}” 한 마디와 함께 보내 보세요.</p>
+          <div className="jt-thanks__row">
+            <i
+              className="jt-thanks__img"
+              aria-hidden="true"
+              style={{ backgroundImage: `url(${photoSrc(defaultBackground(card.id))})` }}
+            />
+            <span>
+              <small>이번 주 책갈피</small>
+              <b>{card.text}</b>
+            </span>
+          </div>
+          <GreetingSendButton
+            className="btn btn-line jt-thanks__send"
+            label="감사 인사와 함께 보내기"
+            onClick={() => greeting.send(card, THANKS_GREETING)}
+          />
+        </article>
+      ) : null}
+      {greeting.sheet}
+      <ShareToast message={greeting.toast} />
       <p className="gd-cta">
         <Link className="btn btn-line btn--sm" href="/">
           홈으로
@@ -194,11 +227,12 @@ function ClosedNow({ target, today }: { target: ClosingSource; today: string }) 
   );
 }
 
-export function JeongseongCloseScreen() {
+/** official 이면 마지막 날의 공식 정성만 마친다 — 내 정성으로 돌아가지 않고, 그만하기(DELETE)도 부르지 않는다 */
+export function JeongseongCloseScreen({ official = false }: { official?: boolean }) {
   const today = useKstDate();
   const noteId = useId();
   const { user, isLoading } = useCurrentUser();
-  const { state } = useThemeJeongseong();
+  const { state, officialToClose } = useThemeJeongseong();
   const abandon = useAbandonJeongseong();
   const save = useSaveJeongseongClosing();
   const [note, setNote] = useState("");
@@ -207,11 +241,23 @@ export function JeongseongCloseScreen() {
   const [source, setSource] = useState<ClosingSource | null>(null);
 
   if (isLoading) return <ScreenSkeleton />;
-  if (!user) return <LoginCard returnTo={CLOSE_HREF} />;
+  if (!user) return <LoginCard returnTo={official ? OFFICIAL_CLOSE_HREF : CLOSE_HREF} />;
 
   // 마친 뒤에는 서버 상태가 바뀌어도(그만하기) 이 화면은 마친 결과를 그대로 보인다
-  const live: ClosingSource | null =
-    state?.kind === "active" && !state.isClosed
+  const live: ClosingSource | null = official
+    ? officialToClose
+      ? {
+          id: officialToClose.id,
+          topic: officialToClose.name,
+          resolution: null,
+          durationDays: officialToClose.duration_days,
+          startedOn: officialToClose.started_on,
+          endOn: officialToClose.progress.end_on,
+          isEarly: false,
+          isOfficial: true,
+        }
+      : null
+    : state?.kind === "active" && !state.isClosed
       ? {
           id: state.period.id,
           topic: state.period.topic,
@@ -220,6 +266,7 @@ export function JeongseongCloseScreen() {
           startedOn: state.period.started_on,
           endOn: state.period.progress.end_on,
           isEarly: !state.isLastDay,
+          isOfficial: false,
         }
       : state?.kind === "none" && state.ended
         ? {
@@ -230,11 +277,12 @@ export function JeongseongCloseScreen() {
             startedOn: state.ended.started_on,
             endOn: state.ended.end_on,
             isEarly: false,
+            isOfficial: false,
           }
         : null;
   const target = source ?? live;
 
-  if (isDone && source) return <ClosedNow target={source} today={today} />;
+  if (isDone && source) return <ClosedNow target={source} today={today} userId={user.id} />;
   if (state === null) return <ScreenSkeleton />;
   if (!target)
     return (
@@ -293,40 +341,44 @@ export function JeongseongCloseScreen() {
     <section className="col jt-screen">
       <h2 className="jt-lede">{target.isEarly ? "여기서 정성을 마쳐요" : "오늘이 마지막 날"}</h2>
       <p className="jt-sub">
-        내 정성 · {target.durationDays}일 · {formatMonthDayWeekday(target.startedOn)} ~{" "}
-        {formatMonthDayWeekday(target.endOn)}
+        {target.isOfficial ? target.topic : "내 정성"} · {target.durationDays}일 ·{" "}
+        {formatMonthDayWeekday(target.startedOn)} ~ {formatMonthDayWeekday(target.endOn)}
       </p>
 
-      <div className="sect">
-        <div className="sect__head">
-          <h3 className="sect__title">처음 정한 마음</h3>
+      {!target.isOfficial && (
+        <div className="sect">
+          <div className="sect__head">
+            <h3 className="sect__title">처음 정한 마음</h3>
+          </div>
+          <ThemeLabels labels={themeLabels(target.topic)} />
+          {target.resolution && <ThemeVow text={target.resolution} />}
         </div>
-        <ThemeLabels labels={themeLabels(target.topic)} />
-        {target.resolution && <ThemeVow text={target.resolution} />}
-      </div>
+      )}
 
-      <div className="sect field js-field">
-        <label className="field__label" htmlFor={noteId}>
-          지금 마음 한 줄 <span className="js-optional">(선택)</span>
-        </label>
-        <textarea
-          id={noteId}
-          className="js-vow-input"
-          rows={2}
-          maxLength={CLOSING_NOTE_MAX_LENGTH}
-          placeholder="예: 조급하던 마음이 조금 풀렸어요"
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-        />
-        <div className="js-vow-foot">
-          <span className="field__help js-vow-help">
-            <Lock size={14} aria-hidden="true" />내 계정에 남아요
-          </span>
-          <span className="js-vow-count">
-            {note.length}/{CLOSING_NOTE_MAX_LENGTH}
-          </span>
+      {!target.isOfficial && (
+        <div className="sect field js-field">
+          <label className="field__label" htmlFor={noteId}>
+            지금 마음 한 줄 <span className="js-optional">(선택)</span>
+          </label>
+          <textarea
+            id={noteId}
+            className="js-vow-input"
+            rows={2}
+            maxLength={CLOSING_NOTE_MAX_LENGTH}
+            placeholder="예: 조급하던 마음이 조금 풀렸어요"
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+          <div className="js-vow-foot">
+            <span className="field__help js-vow-help">
+              <Lock size={14} aria-hidden="true" />내 계정에 남아요
+            </span>
+            <span className="js-vow-count">
+              {note.length}/{CLOSING_NOTE_MAX_LENGTH}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       {message && (
         <p className="hint hint--alert" role="alert">

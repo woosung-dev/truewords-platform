@@ -11,7 +11,13 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { OfficialJeongseongLine, officialChipText } from "@/features/hoondok/jeongseong/components/official-home";
-import { ThemeJeongseongChip } from "@/features/hoondok/jeongseong/components/theme-home";
+import {
+  CLOSE_HREF,
+  OFFICIAL_CLOSE_HREF,
+  ThemeBookmarkHome,
+  ThemeJeongseongChip,
+} from "@/features/hoondok/jeongseong/components/theme-home";
+import { useThemeJeongseong } from "@/features/hoondok/jeongseong/use-theme";
 import type {
   JeongseongOfficialPeriod,
   JeongseongPeriodResponse,
@@ -234,5 +240,105 @@ describe("공식 정성 하늘 칩 — 공식 정성이 먼저", () => {
       officialChipText({ ...JOINED, today_day: null, progress: { ...JOINED.progress, state: "completed" as const } }),
     ).toBeNull();
     expect(officialChipText(null)).toBeNull();
+  });
+});
+
+/** 홈 이번 주 책갈피 판(ThemeBookmarkHome)이 마지막 날 줄을 띄우는 값 — 공식 정성 마치기 화면 주소 또는 "none" */
+function OfficialToCloseProbe() {
+  const { state, officialToClose } = useThemeJeongseong();
+  if (state === null) return null;
+  return <p data-testid="to-close">{officialToClose ? OFFICIAL_CLOSE_HREF : "none"}</p>;
+}
+
+describe("공식 정성 마지막 날 홈 줄 (마친 날 감사 계기)", () => {
+  const LAST_DAY: JeongseongOfficialPeriod = {
+    ...JOINED,
+    today_day: 40,
+    progress: { ...JOINED.progress, remaining_days: 0 },
+  };
+
+  it("마지막 날이고 아직 마치지 않았으면 공식 정성 마치기 화면으로 간다", async () => {
+    loggedIn();
+    mine({ period: null, last_ended: null, official: LAST_DAY });
+    render(wrap(<OfficialToCloseProbe />));
+    expect(await screen.findByTestId("to-close")).toHaveTextContent("/jeongseong/close?official=1");
+  });
+
+  it("이미 마쳤으면(마친 목록에 참여 행) 줄이 없다 — 한 번만", async () => {
+    loggedIn();
+    mine({ period: null, last_ended: null, official: LAST_DAY });
+    on("GET", "/hoondok/me/jeongseong/closings", () =>
+      json({
+        items: [
+          {
+            period_id: LAST_DAY.id,
+            topic: LAST_DAY.name,
+            duration_days: 40,
+            started_on: LAST_DAY.started_on,
+            closed_on: LAST_DAY.progress.end_on,
+            note: "",
+          },
+        ],
+      }),
+    );
+    render(wrap(<OfficialToCloseProbe />));
+    expect(await screen.findByTestId("to-close")).toHaveTextContent("none");
+  });
+
+  it("마지막 날이 아니면 줄이 없다", async () => {
+    loggedIn();
+    mine({ period: null, last_ended: null, official: JOINED });
+    render(wrap(<OfficialToCloseProbe />));
+    expect(await screen.findByTestId("to-close")).toHaveTextContent("none");
+  });
+
+  // 홈 판을 실제로 그려 줄의 주소를 본다 — 카드 목록·주 책갈피 조회는 404 라 오늘의 카드 한 줄로 이어 간다
+  const HOME_CARD = {
+    id: "c-today",
+    text: "사랑은 주고 잊어버리는 것입니다.",
+    volume: "천성경 제1편",
+    chunk_id: "chunk-1",
+    chunk_index: 1,
+    work_title: "천성경",
+    source_label: "천성경 제1편 1장 1",
+    topic: "사랑",
+    can_read_full_text: true,
+  };
+  const PERSONAL_LAST_DAY: JeongseongPeriodResponse = {
+    ...PERSONAL,
+    progress: { ...PERSONAL.progress, remaining_days: 0 },
+  };
+  // 접두가 겹쳐 긴 경로(today)를 먼저 건다
+  function cards() {
+    on("GET", "/hoondok/cards/today", () => json({ card: HOME_CARD }));
+    on("GET", "/hoondok/cards", () => json({ items: [HOME_CARD] }));
+  }
+  async function closeLink() {
+    await screen.findByText(HOME_CARD.text);
+    return screen.queryByRole("link", { name: /정성 마치기/ });
+  }
+
+  it("홈 판: 공식 정성만 마지막 날이면 마치기 줄이 공식 정성 마치기 화면으로 간다", async () => {
+    loggedIn();
+    mine({ period: PERSONAL, last_ended: null, official: LAST_DAY });
+    cards();
+    render(wrap(<ThemeBookmarkHome todayCard={HOME_CARD} serverSlot="day" />));
+    expect(await closeLink()).toHaveAttribute("href", OFFICIAL_CLOSE_HREF);
+  });
+
+  it("홈 판: 내 정성도 오늘 끝나면 내 정성 마치기가 먼저다", async () => {
+    loggedIn();
+    mine({ period: PERSONAL_LAST_DAY, last_ended: null, official: LAST_DAY });
+    cards();
+    render(wrap(<ThemeBookmarkHome todayCard={HOME_CARD} serverSlot="day" />));
+    expect(await closeLink()).toHaveAttribute("href", CLOSE_HREF);
+  });
+
+  it("홈 판: 마지막 날이 아니면 마치기 줄이 없다", async () => {
+    loggedIn();
+    mine({ period: PERSONAL, last_ended: null, official: JOINED });
+    cards();
+    render(wrap(<ThemeBookmarkHome todayCard={HOME_CARD} serverSlot="day" />));
+    expect(await closeLink()).toBeNull();
   });
 });

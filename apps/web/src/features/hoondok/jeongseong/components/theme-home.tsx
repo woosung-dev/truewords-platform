@@ -20,6 +20,8 @@ import { OfficialJeongseongChip, officialChipText } from "./official-home";
 export const START_SHEET_HREF = "/?sheet=jeongseong";
 export const OVERVIEW_HREF = "/jeongseong";
 export const CLOSE_HREF = "/jeongseong/close";
+/** 공식 정성 마치기 — 같은 화면을 공식 정성 대상으로 연다(page 가 ?official=1 을 읽는다) */
+export const OFFICIAL_CLOSE_HREF = `${CLOSE_HREF}?official=1`;
 
 /**
  * 하늘 안 정성 칩. 진행 중이면 "정성 12일째 · 가정을 위해"(주제는 첫 마음 하나), 예정이면 시작일을 말한다.
@@ -59,28 +61,29 @@ export function ThemeJeongseongChip() {
 
 export function ThemeBookmarkHome({ todayCard, serverSlot }: { todayCard: CardPublic | null; serverSlot: SkySlot }) {
   const isClient = useIsClient();
-  const { card, active, picked } = useThemeHomeCard(todayCard);
+  const { card, active, picked, officialToClose } = useThemeHomeCard(todayCard);
 
   if (!isClient || card === undefined || picked.status === "loading") return <WeekLineSkeleton />;
   if (!card) return <HomeBoardFallback serverSlot={serverSlot} />;
 
+  // 내 정성도 오늘 끝나면 내 정성 줄이 먼저고, 그것을 마치면 공식 정성 줄이 뜬다(마친 날 감사 계기, DEC-PWA-042).
+  // 공식 정성 판단은 위 훅 값을 그대로 쓴다 — 줄 안에서 정성 조회를 새로 붙이면 조회 실패 때 다시 읽기·스켈레톤이 되풀이된다
+  const closeHref = active?.isLastDay ? CLOSE_HREF : officialToClose ? OFFICIAL_CLOSE_HREF : null;
+  return <WeeklyBookmarkHome card={card} after={closeHref ? <LastDayLine href={closeHref} /> : null} />;
+}
+
+/** 정성 마지막 날 마치기 줄. [가정] 공식 정성도 같은 문구다 — 이름은 마치기 화면에서 보인다 */
+function LastDayLine({ href }: { href: string }) {
   return (
-    <WeeklyBookmarkHome
-      card={card}
-      after={
-        active?.isLastDay ? (
-          <div className="jt-last">
-            <p className="jt-last__t">오늘은 정성을 마치는 날이에요. 책갈피를 본 뒤 마쳐도, 바로 마쳐도 돼요.</p>
-            <Link className="btn btn-line jt-last__go" href={CLOSE_HREF}>
-              정성 마치기
-              <span className="jt-last__nub" aria-hidden="true">
-                <ArrowRightIcon size={18} />
-              </span>
-            </Link>
-          </div>
-        ) : null
-      }
-    />
+    <div className="jt-last">
+      <p className="jt-last__t">오늘은 정성을 마치는 날이에요. 책갈피를 본 뒤 마쳐도, 바로 마쳐도 돼요.</p>
+      <Link className="btn btn-line jt-last__go" href={href}>
+        정성 마치기
+        <span className="jt-last__nub" aria-hidden="true">
+          <ArrowRightIcon size={18} />
+        </span>
+      </Link>
+    </div>
   );
 }
 
