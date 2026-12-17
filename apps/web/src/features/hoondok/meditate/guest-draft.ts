@@ -1,17 +1,17 @@
 // 비로그인 네 단계 훈독의 탭 임시본. 진행의 원본은 화면 상태이고, 새로고침에 대비해 sessionStorage 에만 둔다
-// (탭을 닫으면 사라진다 — localStorage 에 두지 않는다). 로그인하면 handoff.ts 가 이 임시본을 계정으로 한 번 넘기고 지운다.
+// (탭을 닫으면 사라진다 — localStorage 에 두지 않는다). 로그인하면 레이아웃(prefs-sync.tsx)이 handoff.ts 로 이 임시본을 계정으로 한 번 넘기고 지운다.
+// 넘길 수 있는 기간은 같은 훈독 날짜(open_date, 05시 경계)뿐이다 — 날짜가 바뀐 임시본은 서버도 409 로 거절한다.
 // 키가 "hoondok:guest:" 로 시작해 로그아웃이 함께 지운다(clearGuestStorage). 기기 주인 정리(claimDeviceForUser)가 다른 탭 임시본을
 // 지울 때도 이 임시본은 남긴다 — 마친 뒤 '로그인하고 남기기'를 눌러 본인이 넘기기로 고른 값이다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싸고, 실패해도 화면은 이어진다.
 
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safe-storage";
+import { formatKstDate } from "../today";
 import { hasProgress, type Progress, parseProgress, readProgress } from "./progress";
 
 export const GUEST_PREFIX = "hoondok:guest:";
 const DRAFT_KEY = `${GUEST_PREFIX}meditate`;
 const CHANGE_EVENT = "hoondok:guest-meditate-change";
-/** 로그인하러 갔다 돌아오기까지 넉넉히 잡은 시간. 이보다 오래된 임시본은 넘기지 않는다 */
-export const DRAFT_TTL_MS = 2 * 60 * 60 * 1000;
 
 export type GuestDraft = { content_id: string; open_date: string; progress: Progress; saved_at: number };
 type ContentRef = { id: string; open_date: string };
@@ -53,12 +53,13 @@ export const readGuestDraft = (): GuestDraft | null => parseGuestDraft(readGuest
 export const isDraftFor = (draft: GuestDraft | null, content: ContentRef): draft is GuestDraft =>
   draft !== null && draft.content_id === content.id && draft.open_date === content.open_date;
 
-/** 로그인 뒤 계정으로 넘길 만한지 — 같은 글·두 시간 안·시작한 진행 */
-export const canHandOff = (draft: GuestDraft | null, content: ContentRef, now = Date.now()): draft is GuestDraft =>
-  isDraftFor(draft, content) &&
-  now - draft.saved_at >= 0 &&
-  now - draft.saved_at < DRAFT_TTL_MS &&
-  hasProgress(draft.progress);
+/** 로그인 뒤 계정으로 넘길 만한지 — 오늘 글(같은 open_date)·시작한 진행 */
+export const canHandOff = (draft: GuestDraft | null, content: ContentRef): draft is GuestDraft =>
+  isDraftFor(draft, content) && hasProgress(draft.progress);
+
+/** 오늘 글을 받기 전(레이아웃)에 넘길 만한지 — 이 기기 시계의 훈독 날짜(05시 경계)와 같은 날·시작한 진행 */
+export const canHandOffToday = (draft: GuestDraft | null, now: Date = new Date()): draft is GuestDraft =>
+  draft !== null && draft.open_date === formatKstDate(now).iso && hasProgress(draft.progress);
 
 export function writeGuestDraft(content: ContentRef, progress: Progress): boolean {
   let saved = false;

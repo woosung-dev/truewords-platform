@@ -3,6 +3,8 @@
 // 비로그인 값 계정 맞추기. 훈독 레이아웃에 하나만 둔다 — 어느 화면으로 들어와도 로그인이 확인되면
 // 기기·탭 값(화면 설정·최근 검색·맞춤 답·한 줄·읽음 표시·이어 읽기)을 한 번 올리고, 남은 outbox 를 보내고, 서버 값을 읽는다.
 // 순서는 account-prefs.ts·account-personal.ts·note-sync.ts·read-sync.ts. 비로그인 값은 각 파일이 기기 주인일 때만 올린다.
+// 비로그인 네 단계 훈독 임시본(탭 sessionStorage)도 여기서 같은 날(05시 경계)이고 시작한 진행이면 handOffDraft 로 한 번 넘긴다 —
+// /meditate 로 돌아가지 않아도 홈 별·이번 주 기록이 바로 맞춰진다. 날짜가 다른 임시본은 두고(/meditate 가 지운다), 서버 409 가 마지막 막이다.
 // 로그인이 아님이 확인되면(세션 만료 포함) 계정 설정·맞춤 답 캐시를 지운다. /me 가 네트워크 오류면 아무것도 바꾸지 않는다.
 // 이 컴포넌트는 주인 표시가 없으면 /me 를 직접 묻지 않는다(다른 화면이 useCurrentUser 로 물으면 같은 캐시를 함께 본다).
 // 로그인하면 completeSignIn 이 같은 캐시에 사용자를 넣으므로 그때 맞춘다.
@@ -11,6 +13,8 @@ import { useEffect, useSyncExternalStore } from "react";
 import { readDeviceOwner } from "@/features/identity/device-owner";
 import { currentUserQueryOptions } from "@/features/identity/use-current-user";
 import { flushReading } from "../library/read-sync";
+import { canHandOffToday, readGuestDraft } from "../meditate/guest-draft";
+import { handOffDraft } from "../meditate/handoff";
 import { uploadDeviceRecentSearches } from "../library/recent-searches";
 import { flushNotes } from "../note/note-sync";
 import { clearPersonalCache, flushPersonal, sendPersonalOutbox, setPersonalUser } from "../personal/account-personal";
@@ -43,6 +47,8 @@ export function HoondokPrefsSync() {
     setPrefsUser(userId);
     setPersonalUser(userId);
     const flush = () => {
+      const draft = readGuestDraft();
+      if (canHandOffToday(draft)) void handOffDraft(client, userId, draft);
       void flushPrefs(userId);
       void flushPersonal(userId);
       void uploadDeviceRecentSearches(userId).then((moved) => {

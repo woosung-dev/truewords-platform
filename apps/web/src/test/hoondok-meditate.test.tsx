@@ -24,6 +24,7 @@ import {
   parseProgress,
 } from "@/features/hoondok/meditate/progress";
 import { TYPING_DELAY_MS } from "@/features/hoondok/meditate/use-meditate-record";
+import { HoondokPrefsSync } from "@/features/hoondok/prefs/prefs-sync";
 import { claimDeviceForUser } from "@/features/identity/device-owner";
 import { useLogout } from "@/features/identity/use-logout";
 
@@ -551,13 +552,82 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     expect(puts().filter((body) => body.source === "guest")).toHaveLength(2);
   });
 
-  it("두 시간이 지난 임시본은 넘기지 않고 지운다", async () => {
+  it("같은 훈독 날짜면 몇 시간이 지난 임시본도 넘긴다", async () => {
     seedDraft({ at: 2, completed: [1] }, { saved_at: Date.now() - 3 * 60 * 60 * 1000 });
+    mockApi(signedIn());
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    expect(await screen.findByRole("button", { name: "발견부터 이어하기" })).toBeInTheDocument();
+    expect(puts()).toEqual([expect.objectContaining({ source: "guest" })]);
+    expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it("다른 날 임시본은 넘기지 않고 지운다", async () => {
+    seedDraft({ at: 2, completed: [1] }, { open_date: "2026-12-01" });
     mockApi(signedIn());
     render(wrap(<MeditateFlow serverSlot="day" />));
     expect(await screen.findByRole("button", { name: /네 단계로 시작/ })).toBeInTheDocument();
     expect(puts()).toHaveLength(0);
     await waitFor(() => expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull());
+  });
+
+  describe("레이아웃(prefs-sync)이 로그인 직후 넘긴다", () => {
+    /** 서버처럼 PUT 한 기록을 GET 이 돌려준다 */
+    function serverWithRecord(): Routes {
+      let stored: ReturnType<typeof savedFrom>["record"] | null = null;
+      return signedIn({
+        "GET /hoondok/me/meditate/record": () => ({ record: stored }),
+        "PUT /hoondok/me/meditate/record": (body: MeditationRecordInput) => {
+          const saved = savedFrom(body);
+          stored = saved.record;
+          return saved;
+        },
+      });
+    }
+
+    beforeEach(() => {
+      // 훈독 날짜(05시 경계)를 CONTENT.open_date 로 맞춘다 — KST 12시
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-02T03:00:00Z"));
+      localStorage.setItem("hoondok:device-owner", USER_ID);
+    });
+
+    it("/meditate 에 들어가기 전에 넘기고, 뒤에 열면 새 표지가 아니라 마친 기록을 보인다", async () => {
+      seedDraft({ at: 4, completed: [1, 2, 3, 4], prayed: true, finished: true });
+      mockApi(serverWithRecord());
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const view = render(
+        <QueryClientProvider client={client}>
+          <HoondokPrefsSync />
+        </QueryClientProvider>,
+      );
+      await waitFor(() => expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull());
+      expect(puts()).toEqual([
+        expect.objectContaining({ source: "guest", progress: expect.objectContaining({ finished: true }) }),
+      ]);
+      view.rerender(
+        <QueryClientProvider client={client}>
+          <HoondokPrefsSync />
+          <MeditateFlow serverSlot="day" />
+        </QueryClientProvider>,
+      );
+      expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
+      expect(puts()).toHaveLength(1);
+    });
+
+    it("다른 날 임시본은 레이아웃이 넘기지 않는다", async () => {
+      seedDraft({ at: 2, completed: [1] }, { open_date: "2026-12-01" });
+      mockApi(serverWithRecord());
+      render(wrap(<HoondokPrefsSync />));
+      // flush 가 돌았다(맞춤 답 조회) — 임시본 넘기기는 그 앞에서 판단한다
+      await waitFor(() =>
+        expect(vi.mocked(hoondokRequest).mock.calls.some(([path]) => path === "/hoondok/me/personal")).toBe(true),
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(puts()).toHaveLength(0);
+      expect(sessionStorage.getItem(DRAFT_KEY)).not.toBeNull();
+    });
   });
 });
 

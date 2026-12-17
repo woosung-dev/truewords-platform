@@ -5,7 +5,7 @@
 //
 // 첫 진행을 정한다(useMeditateStart):
 // - 비로그인: 탭 임시본(같은 글·같은 날) → 예전 기기 진행(localStorage, 읽고 임시본으로 옮긴 뒤 지운다) → 새 진행.
-// - 로그인 + 넘길 임시본(같은 글·같은 날·두 시간 안): PUT source=guest 한 번. 성공·409 면 임시본을 지우고, 네트워크 실패면 남겨 두고 다시 저장을 둔다.
+// - 로그인 + 넘길 임시본(같은 글·같은 날): PUT source=guest 한 번. 보통은 레이아웃(prefs-sync.tsx)이 로그인 직후 먼저 넘기고, 이 화면은 같은 요청을 함께 쓰거나 남은 임시본을 넘긴다. 성공·409 면 임시본을 지우고, 네트워크 실패면 남겨 두고 다시 저장을 둔다.
 //   서버에 오늘 마친 기록이 있으면 서버가 덮어쓰지 않는다(kept_existing) — 그 기록을 보여 준다.
 // - 로그인 + 예전 기기 진행 + 서버 기록 없음: PUT source=guest 한 번. 끝나면 결과와 상관없이 예전 키를 모두 지운다(실패하면 보낼 대기열에 둔다).
 // - 그 밖: 보낼 대기열(같은 계정·같은 글)이 있으면 그 진행, 없으면 서버 기록.
@@ -62,7 +62,8 @@ function sendOnce(id: string, input: MeditationRecordInput, after: (result: Tran
   return job;
 }
 
-function handOffDraft(queryClient: QueryClient, userId: string, draft: GuestDraft): Promise<Transfer> {
+/** 비로그인 임시본을 계정으로 한 번 넘긴다. 레이아웃(로그인 직후)과 /meditate 가 같은 요청을 함께 쓴다 */
+export function handOffDraft(queryClient: QueryClient, userId: string, draft: GuestDraft): Promise<Transfer> {
   const input = { content_id: draft.content_id, progress: cleanProgress(draft.progress), source: "guest" as const };
   return sendOnce(`draft:${userId}:${draft.content_id}:${draft.saved_at}`, input, (result) => {
     if (result.kind === "saved") applySaved(queryClient, userId, result.saved);
