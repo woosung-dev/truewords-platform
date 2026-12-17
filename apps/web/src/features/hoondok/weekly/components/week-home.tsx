@@ -4,7 +4,7 @@
 // 한 줄은 /bookmark(이번 주 책갈피 상세)로 간다. 오늘 줄이 엮였으면 덧말 하나만 붙인다.
 // 로그인 사용자의 지난주가 아직 정원에 안 꽂혔으면(주일 아침) 한 줄 대신 지난주 접기 카드를 먼저 보인다 — 꽂으면 새 책갈피 줄과 토스트.
 // 접지 않아도 월요일 05시에는 서버가 꽂힌 것으로 계산한다(QB).
-// 접기 카드 아래에는 보내기 인사(DEC-PWA-042) 한 줄 — 인사를 복사하고 이번 주 책갈피로 보내기 시트를 연다.
+// 접기 카드 아래에는 보내기 인사(DEC-PWA-042) 한 줄 — 인사를 복사하고 화면에 보이는 지난주 책갈피(없을 때만 이번 주 책갈피)로 보내기 시트를 연다.
 import { BookmarkSimpleIcon } from "@phosphor-icons/react/dist/ssr/BookmarkSimple";
 import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
 import Link from "next/link";
@@ -148,8 +148,8 @@ export function WeeklyBookmarkHome({ card, after }: { card: CardPublic; after?: 
           isPending={pin.isPending}
           isError={pin.isError}
           onPin={() => pin.mutate(undefined, { onSuccess: () => setToast(PINNED_TOAST) })}
-          // [가정] 접기 카드는 지난주 장을 보이지만 보내는 장은 이번 주 책갈피(card)다(D25 "이번 주 책갈피")
-          onSend={() => greeting.send(card, SUNDAY_GREETING)}
+          // 보내는 장은 접기 카드에 보이는 지난주 책갈피다. 지난주 장이 없을 때만 이번 주 책갈피(card)를 보낸다
+          onSend={() => greeting.send(last.card ?? card, SUNDAY_GREETING)}
         />
       ) : (
         <WeekBookmarkLine card={card} note={weekLineNote(hasTodayLine, today)} />

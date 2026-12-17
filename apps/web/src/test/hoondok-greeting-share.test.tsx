@@ -4,7 +4,7 @@ import type { CardPublic } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// 보내기 인사(DEC-PWA-042, D25): 인사 복사 → 보내기 시트(이번 주 책갈피) → 보낸 뒤 인사 토스트.
+// 보내기 인사(DEC-PWA-042, D25): 인사 복사 → 보내기 시트(주일 접기는 지난주 책갈피, 정성 마친 날은 이번 주 책갈피) → 보낸 뒤 인사 토스트.
 // 시트 자체는 hoondok-cards·kakao-share 테스트가 맡는다. 여기서는 결과(onDone)를 바로 고를 수 있는 자리로 바꿔 끼운다.
 const marked = vi.hoisted(() => ({ mutate: vi.fn() }));
 vi.mock("@/features/hoondok/cards/use-cards", async (importOriginal) => ({
@@ -221,28 +221,44 @@ function week(start: string, patch: Partial<WeeklyBookmarkWeek> = {}): WeeklyBoo
 }
 
 describe("주일 접기 (SCR-PWA-039)", () => {
-  it("접기 카드 아래 인사 줄 — 보내기를 누르면 인사를 복사하고 이번 주 책갈피로 시트를 연다", async () => {
+  function sundayWith(lastCard: CardPublic | null) {
     vi.setSystemTime(new Date("2026-12-20T01:00:00Z")); // KST 일 10:00
     const today = formatKstDate().iso;
     session.user = USER;
     weekly.get.mockResolvedValue({
       today,
       this_week: week(weekStartOf(today)),
-      last_week: week("2026-12-13", { card: LAST_CARD }),
+      last_week: week("2026-12-13", { card: lastCard }),
       last_week_topics: [],
       has_pinned_week: true,
     });
+  }
+
+  it("접기 카드 아래 인사 줄 — 보내기를 누르면 인사를 복사하고 화면에 보이는 지난주 책갈피로 시트를 연다", async () => {
+    sundayWith(LAST_CARD);
     const writeText = vi.fn().mockResolvedValue(undefined);
     stubClipboard(writeText);
     render(wrap(<WeeklyBookmarkHome card={CARD} />));
     expect(
       await screen.findByText(`이 말씀이 필요한 사람이 떠오르나요? “${SUNDAY_GREETING}” 한 마디와 함께 보내 보세요.`),
     ).toBeInTheDocument();
+    expect(screen.getByText(LAST_CARD.text)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "보내기" }));
     expect(writeText).toHaveBeenCalledWith(SUNDAY_GREETING);
-    expect(screen.getByRole("dialog", { name: "보내기 시트" })).toHaveTextContent(`시트 카드: ${CARD.text}`);
+    const sheet = screen.getByRole("dialog", { name: "보내기 시트" });
+    expect(sheet).toHaveTextContent(`시트 카드: ${LAST_CARD.text}`);
+    expect(sheet).not.toHaveTextContent(CARD.text);
     fireEvent.click(screen.getByRole("button", { name: "결과 link" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(GREETING_TOAST));
+    expect(marked.mutate).toHaveBeenCalledWith(LAST_CARD.id);
+  });
+
+  it("지난주 책갈피가 없으면 이번 주 책갈피로 시트를 연다", async () => {
+    sundayWith(null);
+    stubClipboard(vi.fn().mockResolvedValue(undefined));
+    render(wrap(<WeeklyBookmarkHome card={CARD} />));
+    fireEvent.click(await screen.findByRole("button", { name: "보내기" }));
+    expect(screen.getByRole("dialog", { name: "보내기 시트" })).toHaveTextContent(`시트 카드: ${CARD.text}`);
   });
 });
 
