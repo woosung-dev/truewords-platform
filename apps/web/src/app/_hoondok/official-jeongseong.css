@@ -16,7 +16,9 @@
     cursor: pointer;
   }
 
+  /* 하늘 위에 뜨는 흰 카드 — 하늘 글자색(--on-sky)을 물려받지 않게 본문 색을 다시 정한다 */
   .oj-pop {
+    color: var(--ink);
     display: flex;
     flex-direction: column;
     gap: 6px;
