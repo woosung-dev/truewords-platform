@@ -10,6 +10,7 @@ import { HomeBoardFallback } from "@/features/hoondok/cards/components/home-boar
 import { HomeMissions } from "@/features/hoondok/components/home-missions";
 import { HomeGreeting, HomeWeek } from "@/features/hoondok/components/home-sky";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
+import { OfficialJeongseongLine } from "@/features/hoondok/jeongseong/components/official-home";
 import {
   ThemeBookmarkHome,
   ThemeJeongseongChip,
@@ -44,6 +45,8 @@ export default async function HoondokHomePage() {
         <div className="home__wrap home__ground">
           <div className="home__grid">
             <HomeHoondok />
+            {/* 공식 정성 한 줄 — 판 바로 아래. 함께하면 사라지고 하늘 칩이 공식 정성으로 바뀐다 */}
+            <OfficialJeongseongLine />
             {isCardsEnabled ? (
               <ThemeBookmarkHome todayCard={card} serverSlot={skySlot} />
             ) : (

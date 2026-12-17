@@ -63,8 +63,31 @@ class MissionLog(SQLModel, table=True):
     completed_at: datetime = Field(default_factory=utcnow)  # 실제 완료 시각(UTC)
 
 
+class OfficialJeongseong(SQLModel, table=True):
+    """ENT-HD-038 공식 정성 — 협회가 정한 기간(DEC-PWA-038).
+
+    상태(예정·진행·마침)는 저장하지 않고 날짜로 계산한다. 기간이 겹치는 행은 서비스가 막는다(동시 진행 1개).
+    참여는 jeongseong_periods.official_id 로 남기고, 바깥에는 익명 숫자만 낸다.
+    """
+
+    __tablename__ = "official_jeongseongs"  # pyright: ignore[reportAssignmentType]
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    name: str = Field(max_length=40)
+    intro: str = Field(max_length=80)
+    started_on: date = Field(index=True)  # KST
+    duration_days: int  # 1~365 (official_schemas)
+    notice_url: str | None = Field(default=None, max_length=500)  # https 만 (협회 공지 링크)
+    created_by: uuid.UUID | None = Field(default=None, foreign_key="admin_users.id")
+    updated_by: uuid.UUID | None = Field(default=None, foreign_key="admin_users.id")
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
 class JeongseongPeriod(SQLModel, table=True):
-    """정성 기간(7·21·40일). 사용자당 active 1건 — 부분 unique 인덱스(status='active')가 지킨다.
+    """정성 기간. 종류(개인·공식)마다 사용자당 active 1건 — 부분 unique 인덱스 두 개가 지킨다.
+
+    official_id 가 있으면 공식 정성 참여 행이다(시작일·기간은 공식 값을 복사, topic 은 참여할 때의 공식 이름).
 
     진행률(done·missed·percent)은 저장하지 않고 mission_logs 의 read 완료일에서 매번 계산한다(hoondok/jeongseong.py).
     reminder_time 은 사용 중단 — 알림 시각은 notification_preferences.read_time.
@@ -77,8 +100,15 @@ class JeongseongPeriod(SQLModel, table=True):
             "uq_jeongseong_periods_user_active",
             "user_id",
             unique=True,
-            postgresql_where=text("status = 'active'"),
-            sqlite_where=text("status = 'active'"),  # aiosqlite 테스트에서도 같은 제약을 재현한다
+            postgresql_where=text("status = 'active' AND official_id IS NULL"),
+            sqlite_where=text("status = 'active' AND official_id IS NULL"),  # aiosqlite 테스트에서도 같은 제약을 재현한다
+        ),
+        Index(
+            "uq_jeongseong_periods_user_official_active",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'active' AND official_id IS NOT NULL"),
+            sqlite_where=text("status = 'active' AND official_id IS NOT NULL"),
         ),
     )
 
@@ -91,6 +121,7 @@ class JeongseongPeriod(SQLModel, table=True):
     reminder_time: time | None = Field(default=None)
     status: str = Field(default="active", max_length=16, sa_column_kwargs={"server_default": "active"})
     ended_at: datetime | None = Field(default=None)  # completed·abandoned 로 바뀐 시각(UTC)
+    official_id: uuid.UUID | None = Field(default=None, foreign_key="official_jeongseongs.id", index=True)
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 

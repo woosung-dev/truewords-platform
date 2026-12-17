@@ -131,11 +131,13 @@
 | `ended_at` | datetime | null | `completed`·`abandoned` 로 바뀐 시각(UTC) |
 | `created_at` | datetime | not null | |
 | `updated_at` | datetime | not null | 상태 전이 때 갱신 |
-| — | — | **부분 unique** `uq_jeongseong_periods_user_active` on (`user_id`) `WHERE status = 'active'` | 사용자당 진행 중 1건. `completed`·`abandoned` 행은 여러 건 남는다 |
+| `official_id` | uuid | FK `official_jeongseongs.id`, null, index `ix_jeongseong_periods_official_id` | 공식 정성 참여 행(ENT-HD-038). null 이면 개인 정성 |
+| — | — | **부분 unique** `uq_jeongseong_periods_user_active` on (`user_id`) `WHERE status = 'active' AND official_id IS NULL` | 사용자당 진행 중 개인 정성 1건. `completed`·`abandoned` 행은 여러 건 남는다 |
+| — | — | **부분 unique** `uq_jeongseong_periods_user_official_active` on (`user_id`) `WHERE status = 'active' AND official_id IS NOT NULL` | 사용자당 진행 중 공식 정성 1건 |
 
 - **진행률은 저장하지 않는다.** `end_on = started_on + (duration_days - 1)`, `done_days`·`missed_days`·`remaining_days`·`percent`·`state(upcoming·active·completed)` 는 `mission_logs` 의 `read` 완료일에서 매번 계산한다(`hoondok/jeongseong.py`). `missed_days` 는 어제까지만 센다 — 오늘은 밀린 날이 아니다.
 - 상태 전이: `active → completed` 는 `end_on < today` 인 상태로 `GET/POST/DELETE /hoondok/me/jeongseong` 이 읽는 시점에 기록한다(배치 없음). `active → abandoned` 는 DELETE. 두 전이 모두 `ended_at`·`updated_at` 을 채운다. 되돌리기는 없다. 가장 최근에 끝난 행(`ended_at` 순)이 `completed` 면 `end_on` 뒤 7일 동안 GET `last_ended`(마무리 카드)로 읽히고, `abandoned` 면 아무것도 읽히지 않는다.
-- **2026-12-17 확정 · 미구현(`DEC-PWA-037`·`038`):** 공식 정성 1개 + 개인 정성 1개를 동시에 둔다 — 부분 unique 를 종류별(공식·개인)로 바꾸고 공식 정성 연결 컬럼(ENT-HD-038 FK, 이름 `[가정]`)을 더한다. 공식 정성 참여 행의 일차는 공식 시작일 기준이다. 기간은 7·21·40 + 직접 정하기(1~365일, 2026-12-17 구현(미머지)). 진행 중 정성 주제는 책갈피 고르기에만 쓴다.
+- **2026-12-17 확정 · 구현(미머지)(`DEC-PWA-037`·`038`):** 공식 정성 1개 + 개인 정성 1개를 동시에 둔다 — 부분 unique 를 종류별(공식·개인)로 나누고 `official_id` 를 더했다(alembic `zx4a5b6c7d8e`). 공식 참여 행은 `topic`·`started_on`·`duration_days` 를 공식 정성 값으로 복사하고(이름을 바꾸면 `topic` 도 맞춘다), 일차는 공식 시작일 기준이다. 참여일(`joined_on`)은 저장하지 않고 `max(started_on, created_at 의 KST 날짜)` 로 계산한다. 공식 끝날이 지나면 읽는 시점에 `completed` 로 바꾼다. API-HD-009 의 `period`·`last_ended` 와 DELETE 는 개인 행만 다룬다. 기간은 7·21·40 + 직접 정하기(1~365일, 2026-12-17 구현(미머지)). 진행 중 정성 주제는 책갈피 고르기에만 쓴다.
 - 부분 unique 는 SQLModel `__table_args__` 의 `Index(..., unique=True, postgresql_where=..., sqlite_where=...)` 로 선언해 aiosqlite 테스트에서도 같은 제약을 재현한다. 동시 생성 경쟁은 IntegrityError → 409.
 - 계정 삭제([API-HD-011](../api/hoondok-api.md))는 본인 행을 하드 삭제한다.
 
@@ -166,6 +168,7 @@
 | 2026-12-17 | 이번 주 책갈피 — `hoondok_weekly_bookmarks`(ENT-HD-039) 신설(alembic `zv2e3f4a5b6c`). ENT-HD-020 은 주 단위로 바꾸지 않고 그대로 두며, 기존 받은 기록은 사용자·주별 첫 카드를 `legacy` 로 옮긴다(지난 주는 꽂힌 것으로) | 확정 · 구현(미머지) |
 | 2026-12-17 | 규칙 전환일 — `hoondok_rule_cutovers`(ENT-HD-040) 신설(alembic `zw3f4a5b6c7d`). 별 기준을 새김+기도로 마친 네 단계 훈독(`meditate`)만으로 바꾸고, 마이그레이션 실행일까지의 `read`·`study` 기록은 계속 센다. `mission_logs` 는 바꾸지 않는다 | 확정 · 구현(미머지) |
 | 2026-12-17 | 정성 모델 정리(`DEC-PWA-037`). ENT-HD-004 `duration_days` 앱 검증을 `1`~`365` 로 넓힌다(DB 변경·마이그레이션 없음). ENT-HD-030 `card_id`·`way` 는 새 웹이 쓰지 않는다(`way` 는 늘 `keep`) — 컬럼·데이터는 남기고 다음 배포에서 정리 후보 | 확정 · 구현(미머지) |
+| 2026-12-17 | 공식 정성 — `official_jeongseongs`(ENT-HD-038) 신설, ENT-HD-004 `official_id` 추가와 부분 unique 를 개인·공식 둘로 나눔, `hoondok_ai_daily_schedule.topic`(varchar 20, null, 책갈피 주제 태그 하나 — QD) 추가(alembic `zx4a5b6c7d8e`, down `zw3f4a5b6c7d`). downgrade 는 진행 중 공식 참여 행을 `abandoned` 로 돌린 뒤 지운다 | 확정 · 구현(미머지) |
 
 ---
 
@@ -329,9 +332,9 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 `user_id`(PK, → users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `interests`(JSON 관심 주제 id 목록) · `moods`(JSON 마음 id 목록, ≤2) · `reading_time`(문자열 + check: dawn|commute|noon|night|null) · `reading_length`(문자열 + check: short|long|null) · `created_at` · `updated_at`. 사용자당 한 행이고 답이 모두 비면 행을 지운다. 신앙·마음은 민감해 화면 설정(ENT-HD-035)과 다른 표에 둔다. 본인 화면의 맞춤에만 쓰고 통계·분석·관리자 API·로그·오류 수집에 싣지 않는다. 읽을 때 다시 검증해 목록 밖 값은 버린다. additive-only migration `zt0c1d2e3f4a`(down `zs9b0c1d2e3f`).
 
-## ENT-HD-038 `official_jeongseongs` `[가정]` — 공식 정성 (API-HD-129~133) — 확정 · 미구현(계획)
+## ENT-HD-038 `official_jeongseongs` — 공식 정성 (API-HD-129~133·138) — 확정 · 구현(미머지)
 
-`DEC-PWA-038`(결정 기록 D19~D24). 테이블·컬럼 이름은 `[가정]`. `id` · `name`(1~40) · `intro`(1~80, 소개 한 줄) · `started_on`(KST) · `duration_days`(범위 `[확인 필요]`) · `notice_url`(nullable, 협회 공지 링크) · 등록·수정 관리자·시각. 상태(예정·진행·마침)는 저장하지 않고 날짜로 계산한다. 진행이 시작되면 `started_on`·`duration_days` 는 바꾸지 않는다(이름·소개만). 기간이 겹치는 행은 하나만 둔다(동시 진행 1개, 협회 정성은 보통 하나씩 `[가정]`). 참여는 ENT-HD-004 행의 공식 정성 연결로 남기고, 바깥에는 익명 숫자만 낸다(10명 미만은 숫자 없음, `DEC-PWA-040`). 교회·모임 단위 없음(`DEC-PWA-023` ⑧). 모임과 함께 지운 공식 정성 테이블을 되살리지 않는다.
+`DEC-PWA-038`(결정 기록 D19~D24), alembic `zx4a5b6c7d8e`. `id` · `name`(varchar 40, 1~40) · `intro`(varchar 80, 1~80, 소개 한 줄) · `started_on`(date, KST, index) · `duration_days`(1~365, 앱 검증) · `notice_url`(varchar 500, nullable, `https://` 협회 공지 링크) · `created_by`·`updated_by`(FK `admin_users.id`, nullable) · `created_at`·`updated_at`. 상태(예정·진행·마침)는 저장하지 않고 날짜로 계산한다. 진행이 시작되면 `started_on`·`duration_days`·`notice_url` 은 바꾸지 않는다(이름·소개만, 409). 기간이 겹치는 행은 하나만 둔다(동시 진행 1개, 서비스 검사 409). 참여는 ENT-HD-004 행의 공식 정성 연결로 남기고, 바깥에는 익명 숫자만 낸다(10명 미만은 숫자 없음, `DEC-PWA-040`). 교회·모임 단위 없음(`DEC-PWA-023` ⑧). 모임과 함께 지운 공식 정성 테이블을 되살리지 않는다.
 
 ## ENT-HD-039 `hoondok_weekly_bookmarks` — 이번 주 책갈피 (API-HD-134~137)
 

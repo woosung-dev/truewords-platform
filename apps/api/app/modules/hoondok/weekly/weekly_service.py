@@ -18,7 +18,10 @@ from app.core.common.clock import today_kst, utcnow, week_start
 from app.core.errors import NotFoundError
 from app.modules.hoondok.cards.cards_schemas import CardPublic
 from app.modules.hoondok.cards.cards_service import CardService
+from app.modules.hoondok.cards.topics import CARD_TOPIC_TAGS
 from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
+from app.modules.hoondok.models import JeongseongPeriod
+from app.modules.hoondok.practice.jeongseong import period_end
 from app.modules.hoondok.practice.repository import MissionLogRepository
 from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
 from app.modules.hoondok.weekly.weekly_schemas import (
@@ -41,6 +44,23 @@ def _days(start: date) -> list[date]:
 def auto_pinned(start: date, today: date) -> bool:
     """다음 주 월요일(서비스 하루, 05시 시작)부터는 누르지 않아도 꽂힌 것으로 본다(QB)."""
     return today >= start + timedelta(days=8)
+
+
+def topics_in_progress(periods: list[JeongseongPeriod], day: date) -> list[str]:
+    """그날 진행 중이던 정성 주제 중 책갈피 주제 태그만(QD 대신 쓰기).
+
+    개인 정성 topic 은 선택지 라벨을 " · " 로 이은 값이라 나눠 태그만 남긴다. 공식 정성 topic 은 공식 이름이라 보통 걸러진다.
+    그만둔·마친 기간은 끝난 날(ended_at 의 서비스 하루)까지만 진행 중으로 본다.
+    """
+    topics: list[str] = []
+    for period in periods:
+        last = period_end(period.started_on, period.duration_days)
+        if period.ended_at is not None:
+            last = min(last, today_kst(period.ended_at))
+        if not period.started_on <= day <= last:
+            continue
+        topics += [tag for tag in period.topic.split(" · ") if tag in CARD_TOPIC_TAGS]
+    return topics
 
 
 def pinned_on(row: WeeklyBookmarkRow | None, start: date, today: date) -> date | None:
@@ -109,9 +129,23 @@ class WeeklyBookmarkService:
             today=today,
             this_week=this_week,
             last_week=last_week,
-            last_week_topics=[],  # 편성 주제(QD)는 공식 정성 범위에서 채운다
+            last_week_topics=await self._woven_topics(user_id, [line.open_date for line in last_week.lines]),
             has_pinned_week=await self.repo.has_pinned(user_id, auto_until=today - timedelta(days=8)),
         )
+
+    async def _woven_topics(self, user_id: uuid.UUID, days: list[date]) -> list[str]:
+        """엮은 날들의 편성 주제(QD). 주제가 없는 날은 그날 진행 중이던 정성 주제로 대신한다. 날짜순, 중복 없이."""
+        if not days:
+            return []
+        scheduled = await self.repo.schedule_topics(days)
+        missing = [day for day in days if day not in scheduled]
+        periods = await self.repo.periods_started_by(user_id, max(missing)) if missing else []
+        topics: list[str] = []
+        for day in sorted(days):
+            for topic in [scheduled[day]] if day in scheduled else topics_in_progress(periods, day):
+                if topic not in topics:
+                    topics.append(topic)
+        return topics
 
     async def pick(self, user_id: uuid.UUID, data: WeeklyBookmarkPick) -> WeeklyBookmarkResponse:
         """API-HD-135 이번 주 카드 넣기 — 없을 때만 넣고, 있으면 그대로 둔다(멱등). 넣었으면 받은 기록도 남긴다."""

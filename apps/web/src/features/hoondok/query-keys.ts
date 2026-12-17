@@ -3,6 +3,8 @@
 export const SUMMARY_KEY = ["hoondok", "summary"] as const;
 export const JEONGSEONG_KEY = ["hoondok", "jeongseong"] as const;
 export const HISTORY_KEY = ["hoondok", "history"] as const;
+/** 지금 공식 정성 (API-HD-132). 사용자별 값이 아니다 — 함께하기·그만하기 뒤 다시 읽는다(참여 수). */
+export const OFFICIAL_JEONGSEONG_KEY = ["hoondok", "official-jeongseong"] as const;
 /** 함께 읽는 사람들 익명 숫자 (PLAN-HD-009). 사용자별 값이 아니며 훈독하기 완료 직후 다시 읽는다. */
 export const TOGETHER_KEY = ["hoondok", "together"] as const;
 

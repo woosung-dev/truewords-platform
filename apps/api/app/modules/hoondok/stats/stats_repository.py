@@ -103,11 +103,16 @@ class HoondokStatsRepository:
         )
 
     async def active_jeongseong_by_duration(self) -> dict[int, int]:
+        """진행 중 개인 정성만 — 공식 정성 참여는 공식 정성 목록(API-HD-129)이 센다."""
         q = (
             select(JeongseongPeriod.duration_days, func.count())
             .select_from(JeongseongPeriod)
             .join(User, col(User.id) == JeongseongPeriod.user_id)
-            .where(JeongseongPeriod.status == "active", col(User.deleted_at).is_(None))
+            .where(
+                JeongseongPeriod.status == "active",
+                col(JeongseongPeriod.official_id).is_(None),
+                col(User.deleted_at).is_(None),
+            )
             .group_by(col(JeongseongPeriod.duration_days))
         )
         return {int(d): int(n) for d, n in (await self.session.execute(q)).all()}

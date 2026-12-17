@@ -259,7 +259,7 @@ async def test_generate_edit_publish_lifecycle(api):
     assert scheduled.status_code == 200, scheduled.text
     assert scheduled.json() == [
         {"day": tomorrow, "content": {"id": content_id, "title": "빛이신 하늘", "location_label": item["location_label"],
-                                      "status": "ready", "quote_ok": True}}
+                                      "status": "ready", "quote_ok": True}, "topic": None}
     ]
     # 앞으로 편성된 글은 다시 만들기·지우기·원문과 다른 인용으로 고치기가 막힌다
     assert (await client.post(base + "/regenerate")).status_code == 409
@@ -488,6 +488,35 @@ async def test_schedule_past_today_multi_day_replace_and_clear(api):
     assert (await client.delete(SCHEDULE, params={"days": [day_after(0), day_after(2)]})).status_code == 204
     week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(6)})).json()
     assert [row["day"] for row in week] == [day_after(3)]
+
+
+async def test_schedule_topic_set_keep_and_clear(api):
+    """API-HD-139 편성된 날의 주제(책갈피 주제 23개 중 하나). 글을 바꿔 넣어도 주제는 그날에 남는다."""
+    client, svc, _, jobs, _ = api
+    first = await created(client, svc, jobs)
+    second = await created(client, svc, jobs)
+    topic_path = f"{SCHEDULE}/topic"
+    assert (await client.put(SCHEDULE, json={"days": [day_after(0), day_after(1)], "content_id": first})).status_code == 200
+
+    done = await client.put(topic_path, json={"days": [day_after(0), day_after(1)], "topic": "감사"})
+    assert done.status_code == 200, done.text
+    assert [(row["day"], row["topic"]) for row in done.json()] == [(day_after(0), "감사"), (day_after(1), "감사")]
+    assert (await client.get("/hoondok/ai-daily/today")).json()["topic"] == "감사"
+
+    replaced = await client.put(SCHEDULE, json={"days": [day_after(1)], "content_id": second})
+    assert replaced.json()[0]["topic"] == "감사"
+
+    assert (await client.put(topic_path, json={"days": [day_after(0)], "topic": None})).status_code == 200
+    week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(6)})).json()
+    assert [(row["day"], row["topic"]) for row in week] == [(day_after(0), None), (day_after(1), "감사")]
+    assert (await client.get("/hoondok/ai-daily/today")).json()["topic"] is None
+
+    assert (await client.put(topic_path, json={"days": [day_after(0)], "topic": "없는 주제"})).status_code == 422
+    assert (await client.put(topic_path, json={"days": [day_after(-1)], "topic": "감사"})).status_code == 409
+    # 편성 안 된 날이 섞이면 아무것도 바꾸지 않는다
+    assert (await client.put(topic_path, json={"days": [day_after(0), day_after(2)], "topic": "기쁨"})).status_code == 409
+    week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(0)})).json()
+    assert week[0]["topic"] is None
 
 
 async def test_list_aggregates_and_delete_keeps_only_past_days(api):

@@ -7,7 +7,8 @@ from sqlalchemy import ColumnElement, delete, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
-from app.modules.hoondok.models import WordCard
+from app.modules.hoondok.ai_daily_models import AiDailySchedule
+from app.modules.hoondok.models import JeongseongPeriod, WordCard
 from app.modules.hoondok.weekly_bookmark_models import WeeklyBookmarkRow
 
 
@@ -29,6 +30,20 @@ class WeeklyBookmarkRepository:
             WeeklyBookmarkRow.user_id == user_id, col(WeeklyBookmarkRow.week_start).in_(starts)
         )
         return {row.week_start: row for row in (await self.session.execute(q)).scalars().all()}
+
+    async def schedule_topics(self, days: list[date]) -> dict[date, str]:
+        """날짜별 편성 주제(QD) — 주제가 있는 날만."""
+        q = select(col(AiDailySchedule.day), col(AiDailySchedule.topic)).where(
+            col(AiDailySchedule.day).in_(days), col(AiDailySchedule.topic).is_not(None)
+        )
+        return {day: topic for day, topic in (await self.session.execute(q)).all() if topic}
+
+    async def periods_started_by(self, user_id: uuid.UUID, day: date) -> list[JeongseongPeriod]:
+        """day 까지 시작한 정성 기간 전부(상태 무관) — 그날 진행 중이었는지는 서비스가 날짜로 가린다."""
+        q = select(JeongseongPeriod).where(
+            JeongseongPeriod.user_id == user_id, col(JeongseongPeriod.started_on) <= day
+        )
+        return list((await self.session.execute(q)).scalars().all())
 
     async def has_pinned(self, user_id: uuid.UUID, auto_until: date) -> bool:
         """정원 "지난 주들"(pinned_page)에 보일 주가 하나라도 있는가 — 같은 조건, 지금 공개된 카드만."""

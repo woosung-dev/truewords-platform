@@ -26,7 +26,15 @@ from app.modules.hoondok.meditate_record.record_repository import MeditationReco
 from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
 from app.modules.hoondok.meditate_record.record_text import marked_texts
 from app.modules.hoondok.meditate_record_models import MeditationRecordRow
-from app.modules.hoondok.models import CardReceipt, ContentRight, MissionLog, VolumeSection, WordCard
+from app.modules.hoondok.models import (
+    CardReceipt,
+    ContentRight,
+    JeongseongPeriod,
+    MissionLog,
+    OfficialJeongseong,
+    VolumeSection,
+    WordCard,
+)
 from app.modules.hoondok.practice.repository import MissionLogRepository
 from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
 from app.modules.hoondok.weekly.weekly_schemas import WeeklyBookmarkPick
@@ -167,7 +175,7 @@ async def ctx():
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     tables = [
         User, WordCard, CardReceipt, ContentRight, MissionLog, AiDailySchedule, AiDailyContent, VolumeSection,
-        MeditationRecordRow, WeeklyBookmarkRow, RuleCutoverRow,
+        MeditationRecordRow, WeeklyBookmarkRow, RuleCutoverRow, OfficialJeongseong, JeongseongPeriod,
     ]  # fmt: skip
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
@@ -390,6 +398,31 @@ async def test_woven_lines_and_stars(ctx: Ctx):
         {"open_date": "2026-12-12", "text": "토요일에 남긴 문장", "work_title": "천성경"}
     ]
     assert body["last_week"]["star_dates"] == ["2026-12-12"]
+
+
+@pytest.mark.asyncio
+async def test_last_week_topics_prefer_schedule_then_jeongseong(ctx: Ctx):
+    """QD — 지난주 엮인 날의 편성 주제, 주제가 없는 날은 그날 진행 중이던 정성 주제(태그만). 날짜순·중복 없이."""
+    user = await ctx.login()
+    cid = await ctx.content()
+    await ctx.add(
+        AiDailySchedule(day=date(2026, 12, 8), content_id=cid, topic="기쁨"),
+        AiDailySchedule(day=date(2026, 12, 9), content_id=cid),  # 주제 없음 → 정성 주제
+        JeongseongPeriod(user_id=user.id, topic="감사 · 가정", duration_days=21, started_on=date(2026, 12, 7)),
+        JeongseongPeriod(  # 12-08 에 그만둠 → 12-09 에는 없다
+            user_id=user.id,
+            topic="희망",
+            duration_days=21,
+            started_on=date(2026, 12, 1),
+            status="abandoned",
+            ended_at=datetime(2026, 12, 8, 3, tzinfo=UTC),
+        ),
+    )
+    for day in (date(2026, 12, 8), date(2026, 12, 9), date(2026, 12, 10)):
+        await ctx.record(user, day, cid, sentence=f"{day} 문장")
+    await ctx.record(user, date(2026, 12, 14), cid, sentence="이번 주")  # 이번 주는 세지 않는다
+
+    assert ctx.get().json()["last_week_topics"] == ["기쁨", "감사", "가정"]
 
 
 @pytest.mark.asyncio

@@ -38,6 +38,8 @@ from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
 from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
 from app.modules.hoondok.notices.notices_service import NoticeAdminService, NoticeService
+from app.modules.hoondok.official.official_repository import OfficialJeongseongRepository
+from app.modules.hoondok.official.official_service import OfficialJeongseongService
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.reading.library_repository import LibraryRepository
@@ -122,6 +124,14 @@ async def get_jeongseong_service(
 ) -> JeongseongService:
     # get_async_session 은 요청당 캐시되므로 리포들은 같은 세션을 공유한다.
     return JeongseongService(repo, missions, today_fn=today_fn)
+
+
+async def get_official_jeongseong_service(
+    session: AsyncSession = Depends(get_async_session),
+    jeongseong: JeongseongService = Depends(get_jeongseong_service),
+    today_fn: Callable[[], date] = Depends(get_today_fn),
+) -> OfficialJeongseongService:
+    return OfficialJeongseongService(OfficialJeongseongRepository(session), jeongseong, today_fn=today_fn)
 
 
 async def get_journey_repository(session: AsyncSession = Depends(get_async_session)) -> JourneyRepository:

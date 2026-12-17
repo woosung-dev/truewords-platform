@@ -22,8 +22,19 @@ def period_end(started_on: date, duration_days: int) -> date:
     return started_on + timedelta(days=duration_days - 1)
 
 
-def compute_progress(started_on: date, duration_days: int, read_dates: set[date], today: date) -> JeongseongProgress:
+def official_day(started_on: date, duration_days: int, today: date) -> int | None:
+    """오늘 일차(1..duration_days). 시작 전·끝난 뒤면 None."""
+    if not started_on <= today <= period_end(started_on, duration_days):
+        return None
+    return (today - started_on).days + 1
+
+
+def compute_progress(
+    started_on: date, duration_days: int, read_dates: set[date], today: date, *, counted_from: date | None = None
+) -> JeongseongProgress:
+    """counted_from 은 공식 정성에 늦게 함께한 날 — 그 앞날은 한 날·밀린 날 어느 쪽에도 세지 않는다."""
     end_on = period_end(started_on, duration_days)
+    first = max(started_on, counted_from) if counted_from is not None else started_on
     state: JeongseongState
     if today < started_on:
         state = "upcoming"
@@ -33,8 +44,8 @@ def compute_progress(started_on: date, duration_days: int, read_dates: set[date]
         state = "active"
 
     # done 은 오늘까지, missed 는 어제까지 — 둘 다 end_on 을 넘지 않는다.
-    done_days = sum(1 for d in _date_range(started_on, min(today, end_on)) if d in read_dates)
-    missed_days = sum(1 for d in _date_range(started_on, min(today - timedelta(days=1), end_on)) if d not in read_dates)
+    done_days = sum(1 for d in _date_range(first, min(today, end_on)) if d in read_dates)
+    missed_days = sum(1 for d in _date_range(first, min(today - timedelta(days=1), end_on)) if d not in read_dates)
     remaining_days = max((end_on - today).days, 0)
     # 정수 반올림(half-up). 내장 round() 는 2.5 → 2 같은 은행가 반올림이라 40일 기간의 홀수 일차가 들쭉날쭉해진다.
     percent = (done_days * 200 + duration_days) // (2 * duration_days)

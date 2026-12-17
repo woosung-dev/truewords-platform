@@ -4,6 +4,7 @@
 import type { CardPublic } from "@truewords/api-client-ts/types";
 import { useCallback, useMemo } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import type { JeongseongOfficialPeriod } from "../jeongseong-api";
 import { pickThemedCard, type ThemedPick, themedReason } from "../personal/pick";
 import { usePersonalAnswers, useWeeklyCard, type WeeklyBasis } from "../personal/use-personal";
 import { useJeongseongCurrent } from "../use-jeongseong";
@@ -15,12 +16,13 @@ const NO_CLOSINGS: never[] = [];
 
 /**
  * 정성 상태. 계정·정성 조회가 끝나기 전에는 state 가 null 이다 — 시작 줄과 정성 줄이 번갈아 보이지 않게.
- * 비로그인은 정성이 없는 상태(none)다.
+ * 비로그인은 정성이 없는 상태(none)다. official = 함께하는 공식 정성(개인 정성과 따로 간다), 없거나 모르면 null.
  */
 export function useThemeJeongseong(): {
   state: ThemeJeongseongState | null;
   isError: boolean;
   isLoggedIn: boolean;
+  official: JeongseongOfficialPeriod | null;
 } {
   const { user, isLoading } = useCurrentUser();
   const query = useJeongseongCurrent(Boolean(user));
@@ -29,12 +31,13 @@ export function useThemeJeongseong(): {
   const closings = closingsQuery.data ?? NO_CLOSINGS;
   // 주제 배열이 렌더마다 새로 생기지 않게 — 책갈피 고르기(useThemedCard)가 이 값을 의존성으로 쓴다
   const ready = useMemo(() => themeJeongseongState(query.data, closings), [query.data, closings]);
-  if (isLoading) return { state: null, isError: false, isLoggedIn: false };
-  if (!user) return { state: { kind: "none", ended: null }, isError: false, isLoggedIn: false };
-  if (query.isError) return { state: { kind: "none", ended: null }, isError: true, isLoggedIn: true };
+  if (isLoading) return { state: null, isError: false, isLoggedIn: false, official: null };
+  if (!user) return { state: { kind: "none", ended: null }, isError: false, isLoggedIn: false, official: null };
+  if (query.isError) return { state: { kind: "none", ended: null }, isError: true, isLoggedIn: true, official: null };
   // 마친 목록이 오기 전에는 판단하지 않는다 — 마친 정성이 잠깐 "마치기 전"으로 보이지 않게
-  if (query.isPending || closingsQuery.isPending) return { state: null, isError: false, isLoggedIn: true };
-  return { state: ready, isError: false, isLoggedIn: true };
+  if (query.isPending || closingsQuery.isPending)
+    return { state: null, isError: false, isLoggedIn: true, official: null };
+  return { state: ready, isError: false, isLoggedIn: true, official: query.data?.official ?? null };
 }
 
 /** 개인 정성 주제로 고른 장만 jeongseong 이다(공식 정성은 고르기에 쓰지 않는다) */

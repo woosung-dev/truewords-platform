@@ -1142,6 +1142,17 @@
             "format": "date",
             "title": "Day",
             "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
           }
         },
         "required": [
@@ -1175,6 +1186,63 @@
           "content_id"
         ],
         "title": "AiDailyScheduleSet",
+        "type": "object"
+      },
+      "AiDailyScheduleTopicSet": {
+        "description": "편성된 날들의 주제를 한 번에 정한다(API-HD-139). null 이면 주제를 비운다.",
+        "properties": {
+          "days": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "maxItems": 31,
+            "minItems": 1,
+            "title": "Days",
+            "type": "array"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "enum": [
+                  "가정",
+                  "부부",
+                  "자녀·부모",
+                  "효정",
+                  "참부모님",
+                  "기도",
+                  "하나님(하늘부모님)",
+                  "청년",
+                  "위하는 삶",
+                  "양심",
+                  "사명",
+                  "영계·영원",
+                  "평화",
+                  "용서",
+                  "사랑",
+                  "고난·인내",
+                  "믿음",
+                  "자연·만물",
+                  "위로",
+                  "감사",
+                  "희망",
+                  "겸손",
+                  "기쁨"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          }
+        },
+        "required": [
+          "days",
+          "topic"
+        ],
+        "title": "AiDailyScheduleTopicSet",
         "type": "object"
       },
       "AiDailyTocItem": {
@@ -1267,6 +1335,17 @@
             },
             "title": "Source Paragraphs",
             "type": "array"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
           }
         },
         "required": [
@@ -5276,12 +5355,22 @@
         "type": "object"
       },
       "JeongseongCurrentResponse": {
-        "description": "GET. 진행 중인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.\n\nlast_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).",
+        "description": "GET. 진행 중인 개인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.\n\nlast_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 개인 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).\nofficial 은 함께하는 공식 정성(개인 기간과 따로 1건) — 없으면 null.",
         "properties": {
           "last_ended": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/JeongseongLastEnded"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "official": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JeongseongOfficialPeriod"
               },
               {
                 "type": "null"
@@ -5349,6 +5438,92 @@
           "end_on"
         ],
         "title": "JeongseongLastEnded",
+        "type": "object"
+      },
+      "JeongseongOfficialPeriod": {
+        "description": "함께하는 공식 정성(ENT-HD-038) 참여 — API-HD-133 응답·API-HD-009 GET 의 official.\n\n시작일·기간·일차는 공식 정성 기준이다. joined_on(함께한 날) 앞의 날은 진행률에 세지 않는다.",
+        "properties": {
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "joined_on": {
+            "format": "date",
+            "title": "Joined On",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "official_id": {
+            "format": "uuid",
+            "title": "Official Id",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/JeongseongProgress"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "completed",
+              "abandoned"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "today_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today Day"
+          }
+        },
+        "required": [
+          "id",
+          "official_id",
+          "name",
+          "intro",
+          "notice_url",
+          "duration_days",
+          "started_on",
+          "joined_on",
+          "status",
+          "today_day",
+          "progress"
+        ],
+        "title": "JeongseongOfficialPeriod",
         "type": "object"
       },
       "JeongseongPeriodResponse": {
@@ -7868,6 +8043,353 @@
           "authorization_url"
         ],
         "title": "OAuthStartResponse",
+        "type": "object"
+      },
+      "OfficialJeongseongAdminItem": {
+        "description": "API-HD-129~131 한 행. participants 는 함께한 사람 수(그만둔 사람 제외) — 관리자에게는 정확한 수를 보인다.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "end_on": {
+            "format": "date",
+            "title": "End On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "participants": {
+            "title": "Participants",
+            "type": "integer"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "upcoming",
+              "ongoing",
+              "ended"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "today_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today Day"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "intro",
+          "started_on",
+          "duration_days",
+          "end_on",
+          "notice_url",
+          "state",
+          "today_day",
+          "participants",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "OfficialJeongseongAdminItem",
+        "type": "object"
+      },
+      "OfficialJeongseongAdminListResponse": {
+        "description": "API-HD-129 전부, 시작일 최근 순.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OfficialJeongseongAdminItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "OfficialJeongseongAdminListResponse",
+        "type": "object"
+      },
+      "OfficialJeongseongCreate": {
+        "description": "API-HD-130 본문.",
+        "properties": {
+          "duration_days": {
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "intro": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Intro",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "intro",
+          "started_on",
+          "duration_days"
+        ],
+        "title": "OfficialJeongseongCreate",
+        "type": "object"
+      },
+      "OfficialJeongseongCurrentResponse": {
+        "description": "API-HD-132. 진행 중인 것, 없으면 가장 가까운 예정 1건. 둘 다 없으면 null.",
+        "properties": {
+          "official": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfficialJeongseongPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "OfficialJeongseongCurrentResponse",
+        "type": "object"
+      },
+      "OfficialJeongseongJoin": {
+        "description": "API-HD-133 본문.",
+        "properties": {
+          "official_id": {
+            "format": "uuid",
+            "title": "Official Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "official_id"
+        ],
+        "title": "OfficialJeongseongJoin",
+        "type": "object"
+      },
+      "OfficialJeongseongPublic": {
+        "description": "API-HD-132 지금 공식 정성. participants 는 익명 숫자이고 10명 미만이면 null(DEC-PWA-040).",
+        "properties": {
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "end_on": {
+            "format": "date",
+            "title": "End On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "participants": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participants"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "upcoming",
+              "ongoing"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "today_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today Day"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "intro",
+          "started_on",
+          "duration_days",
+          "end_on",
+          "notice_url",
+          "state",
+          "today_day",
+          "participants"
+        ],
+        "title": "OfficialJeongseongPublic",
+        "type": "object"
+      },
+      "OfficialJeongseongUpdate": {
+        "description": "API-HD-131 본문 — 보낸 필드만 바꾼다. 시작한 뒤에는 이름·소개만 바꿀 수 있다.",
+        "properties": {
+          "duration_days": {
+            "anyOf": [
+              {
+                "maximum": 365.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Days"
+          },
+          "intro": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intro"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          }
+        },
+        "title": "OfficialJeongseongUpdate",
         "type": "object"
       },
       "PaginatedResponse_ChatbotConfigResponse_": {
@@ -16695,6 +17217,52 @@
         ]
       }
     },
+    "/admin/hoondok/ai-daily/schedule/topic": {
+      "put": {
+        "description": "API-HD-139 편성된 날들의 주제(책갈피 주제 태그 하나)를 정하거나 비운다. 지난 날·편성 안 된 날은 409.",
+        "operationId": "admin_ai_daily_schedule_topic_admin_hoondok_ai_daily_schedule_topic_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyScheduleTopicSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyScheduleDay"
+                  },
+                  "title": "Response Admin Ai Daily Schedule Topic Admin Hoondok Ai Daily Schedule Topic Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Schedule Topic",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/ai-daily/toc": {
       "get": {
         "description": "천성경 편·장·절 목록과 절마다 말씀 수.",
@@ -19104,6 +19672,122 @@
           }
         },
         "summary": "Update Notice",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/official-jeongseongs": {
+      "get": {
+        "description": "API-HD-129 공식 정성 전부(시작일 최근 순)와 상태·오늘 일차·함께한 사람 수. 403 역할 없음.",
+        "operationId": "list_official_jeongseongs_admin_hoondok_official_jeongseongs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialJeongseongAdminListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Official Jeongseongs",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-130 등록 → 201. 409 기간 겹침, 422 검증(지난 시작일·기간 1~365·https 링크), 403 viewer.",
+        "operationId": "create_official_jeongseong_admin_hoondok_official_jeongseongs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfficialJeongseongCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialJeongseongAdminItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Official Jeongseong",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/official-jeongseongs/{official_id}": {
+      "patch": {
+        "description": "API-HD-131 수정(보낸 필드만). 시작한 뒤 시작일·기간·공지 링크를 바꾸면 409, 기간 겹침 409, 404 없음, 403 viewer.",
+        "operationId": "update_official_jeongseong_admin_hoondok_official_jeongseongs__official_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "official_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Official Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfficialJeongseongUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialJeongseongAdminItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Official Jeongseong",
         "tags": [
           "admin-hoondok"
         ]
@@ -23369,6 +24053,61 @@
         ]
       }
     },
+    "/hoondok/me/official-jeongseong": {
+      "delete": {
+        "description": "API-HD-138 공식 정성 그만하기(abandoned). 404 함께하지 않음, 403 CSRF, 401 미인증.",
+        "operationId": "leave_official_jeongseong_hoondok_me_official_jeongseong_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Leave Official Jeongseong",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-133 함께하기. 이미 함께하면 그 참여를 그대로. 404 없음, 409 지금 공식 정성이 아님, 403 CSRF, 401 미인증.",
+        "operationId": "join_official_jeongseong_hoondok_me_official_jeongseong_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfficialJeongseongJoin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JeongseongOfficialPeriod"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Join Official Jeongseong",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
     "/hoondok/me/personal": {
       "delete": {
         "description": "API-HD-128 내 답을 지운다. 없어도 204. 403 CSRF, 401 미인증.",
@@ -24427,6 +25166,28 @@
           }
         },
         "summary": "Get Notice",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/official-jeongseong": {
+      "get": {
+        "description": "API-HD-132 지금 공식 정성(진행 중, 없으면 가장 가까운 예정)과 익명 참여 수(10명 미만 null). 인증 없음, 항상 200.",
+        "operationId": "get_official_jeongseong_hoondok_official_jeongseong_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialJeongseongCurrentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Official Jeongseong",
         "tags": [
           "hoondok"
         ]

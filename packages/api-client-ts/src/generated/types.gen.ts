@@ -681,6 +681,10 @@ export type AiDailyScheduleDay = {
      * Day
      */
     day: string;
+    /**
+     * Topic
+     */
+    topic?: string | null;
 };
 
 /**
@@ -697,6 +701,22 @@ export type AiDailyScheduleSet = {
      * Days
      */
     days: Array<string>;
+};
+
+/**
+ * AiDailyScheduleTopicSet
+ *
+ * 편성된 날들의 주제를 한 번에 정한다(API-HD-139). null 이면 주제를 비운다.
+ */
+export type AiDailyScheduleTopicSet = {
+    /**
+     * Days
+     */
+    days: Array<string>;
+    /**
+     * Topic
+     */
+    topic: '가정' | '부부' | '자녀·부모' | '효정' | '참부모님' | '기도' | '하나님(하늘부모님)' | '청년' | '위하는 삶' | '양심' | '사명' | '영계·영원' | '평화' | '용서' | '사랑' | '고난·인내' | '믿음' | '자연·만물' | '위로' | '감사' | '희망' | '겸손' | '기쁨' | null;
 };
 
 /**
@@ -774,6 +794,10 @@ export type AiDailyToday = {
      * Source Paragraphs
      */
     source_paragraphs: Array<string>;
+    /**
+     * Topic
+     */
+    topic?: string | null;
 };
 
 /**
@@ -3221,12 +3245,14 @@ export type JeongseongCreate = {
 /**
  * JeongseongCurrentResponse
  *
- * GET. 진행 중인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.
+ * GET. 진행 중인 개인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.
  *
- * last_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).
+ * last_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 개인 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).
+ * official 은 함께하는 공식 정성(개인 기간과 따로 1건) — 없으면 null.
  */
 export type JeongseongCurrentResponse = {
     last_ended?: JeongseongLastEnded | null;
+    official?: JeongseongOfficialPeriod | null;
     period?: JeongseongPeriodResponse | null;
 };
 
@@ -3260,6 +3286,57 @@ export type JeongseongLastEnded = {
      * Topic
      */
     topic: string;
+};
+
+/**
+ * JeongseongOfficialPeriod
+ *
+ * 함께하는 공식 정성(ENT-HD-038) 참여 — API-HD-133 응답·API-HD-009 GET 의 official.
+ *
+ * 시작일·기간·일차는 공식 정성 기준이다. joined_on(함께한 날) 앞의 날은 진행률에 세지 않는다.
+ */
+export type JeongseongOfficialPeriod = {
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Intro
+     */
+    intro: string;
+    /**
+     * Joined On
+     */
+    joined_on: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Notice Url
+     */
+    notice_url: string | null;
+    /**
+     * Official Id
+     */
+    official_id: string;
+    progress: JeongseongProgress;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * Status
+     */
+    status: 'active' | 'completed' | 'abandoned';
+    /**
+     * Today Day
+     */
+    today_day: number | null;
 };
 
 /**
@@ -4704,6 +4781,199 @@ export type OAuthStartResponse = {
      * Authorization Url
      */
     authorization_url: string;
+};
+
+/**
+ * OfficialJeongseongAdminItem
+ *
+ * API-HD-129~131 한 행. participants 는 함께한 사람 수(그만둔 사람 제외) — 관리자에게는 정확한 수를 보인다.
+ */
+export type OfficialJeongseongAdminItem = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * End On
+     */
+    end_on: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Intro
+     */
+    intro: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Notice Url
+     */
+    notice_url: string | null;
+    /**
+     * Participants
+     */
+    participants: number;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * State
+     */
+    state: 'upcoming' | 'ongoing' | 'ended';
+    /**
+     * Today Day
+     */
+    today_day: number | null;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * OfficialJeongseongAdminListResponse
+ *
+ * API-HD-129 전부, 시작일 최근 순.
+ */
+export type OfficialJeongseongAdminListResponse = {
+    /**
+     * Items
+     */
+    items: Array<OfficialJeongseongAdminItem>;
+};
+
+/**
+ * OfficialJeongseongCreate
+ *
+ * API-HD-130 본문.
+ */
+export type OfficialJeongseongCreate = {
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * Intro
+     */
+    intro: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Notice Url
+     */
+    notice_url?: string | null;
+    /**
+     * Started On
+     */
+    started_on: string;
+};
+
+/**
+ * OfficialJeongseongCurrentResponse
+ *
+ * API-HD-132. 진행 중인 것, 없으면 가장 가까운 예정 1건. 둘 다 없으면 null.
+ */
+export type OfficialJeongseongCurrentResponse = {
+    official?: OfficialJeongseongPublic | null;
+};
+
+/**
+ * OfficialJeongseongJoin
+ *
+ * API-HD-133 본문.
+ */
+export type OfficialJeongseongJoin = {
+    /**
+     * Official Id
+     */
+    official_id: string;
+};
+
+/**
+ * OfficialJeongseongPublic
+ *
+ * API-HD-132 지금 공식 정성. participants 는 익명 숫자이고 10명 미만이면 null(DEC-PWA-040).
+ */
+export type OfficialJeongseongPublic = {
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * End On
+     */
+    end_on: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Intro
+     */
+    intro: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Notice Url
+     */
+    notice_url: string | null;
+    /**
+     * Participants
+     */
+    participants: number | null;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * State
+     */
+    state: 'upcoming' | 'ongoing';
+    /**
+     * Today Day
+     */
+    today_day: number | null;
+};
+
+/**
+ * OfficialJeongseongUpdate
+ *
+ * API-HD-131 본문 — 보낸 필드만 바꾼다. 시작한 뒤에는 이름·소개만 바꿀 수 있다.
+ */
+export type OfficialJeongseongUpdate = {
+    /**
+     * Duration Days
+     */
+    duration_days?: number | null;
+    /**
+     * Intro
+     */
+    intro?: string | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Notice Url
+     */
+    notice_url?: string | null;
+    /**
+     * Started On
+     */
+    started_on?: string | null;
 };
 
 /**
@@ -10089,6 +10359,33 @@ export type AdminAiDailyFillSuggestionsAdminHoondokAiDailyScheduleFillSuggestion
 
 export type AdminAiDailyFillSuggestionsAdminHoondokAiDailyScheduleFillSuggestionsGetResponse = AdminAiDailyFillSuggestionsAdminHoondokAiDailyScheduleFillSuggestionsGetResponses[keyof AdminAiDailyFillSuggestionsAdminHoondokAiDailyScheduleFillSuggestionsGetResponses];
 
+export type AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutData = {
+    body: AiDailyScheduleTopicSet;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/ai-daily/schedule/topic';
+};
+
+export type AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutError = AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutErrors[keyof AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutErrors];
+
+export type AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutResponses = {
+    /**
+     * Response Admin Ai Daily Schedule Topic Admin Hoondok Ai Daily Schedule Topic Put
+     *
+     * Successful Response
+     */
+    200: Array<AiDailyScheduleDay>;
+};
+
+export type AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutResponse = AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutResponses[keyof AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutResponses];
+
 export type AdminAiDailyTocAdminHoondokAiDailyTocGetData = {
     body?: never;
     path?: never;
@@ -11530,6 +11827,77 @@ export type UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponses = {
 };
 
 export type UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponse = UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponses[keyof UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponses];
+
+export type ListOfficialJeongseongsAdminHoondokOfficialJeongseongsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/official-jeongseongs';
+};
+
+export type ListOfficialJeongseongsAdminHoondokOfficialJeongseongsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: OfficialJeongseongAdminListResponse;
+};
+
+export type ListOfficialJeongseongsAdminHoondokOfficialJeongseongsGetResponse = ListOfficialJeongseongsAdminHoondokOfficialJeongseongsGetResponses[keyof ListOfficialJeongseongsAdminHoondokOfficialJeongseongsGetResponses];
+
+export type CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostData = {
+    body: OfficialJeongseongCreate;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/official-jeongseongs';
+};
+
+export type CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostError = CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostErrors[keyof CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostErrors];
+
+export type CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: OfficialJeongseongAdminItem;
+};
+
+export type CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostResponse = CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostResponses[keyof CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostResponses];
+
+export type UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchData = {
+    body: OfficialJeongseongUpdate;
+    path: {
+        /**
+         * Official Id
+         */
+        official_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/official-jeongseongs/{official_id}';
+};
+
+export type UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchError = UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchErrors[keyof UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchErrors];
+
+export type UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: OfficialJeongseongAdminItem;
+};
+
+export type UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchResponse = UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchResponses[keyof UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchResponses];
 
 export type ListPublicQuestionsAdminAdminHoondokQuestionsGetData = {
     body?: never;
@@ -14241,6 +14609,47 @@ export type PutNotificationsHoondokMeNotificationsPutResponses = {
 
 export type PutNotificationsHoondokMeNotificationsPutResponse = PutNotificationsHoondokMeNotificationsPutResponses[keyof PutNotificationsHoondokMeNotificationsPutResponses];
 
+export type LeaveOfficialJeongseongHoondokMeOfficialJeongseongDeleteData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/official-jeongseong';
+};
+
+export type LeaveOfficialJeongseongHoondokMeOfficialJeongseongDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type LeaveOfficialJeongseongHoondokMeOfficialJeongseongDeleteResponse = LeaveOfficialJeongseongHoondokMeOfficialJeongseongDeleteResponses[keyof LeaveOfficialJeongseongHoondokMeOfficialJeongseongDeleteResponses];
+
+export type JoinOfficialJeongseongHoondokMeOfficialJeongseongPostData = {
+    body: OfficialJeongseongJoin;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/official-jeongseong';
+};
+
+export type JoinOfficialJeongseongHoondokMeOfficialJeongseongPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type JoinOfficialJeongseongHoondokMeOfficialJeongseongPostError = JoinOfficialJeongseongHoondokMeOfficialJeongseongPostErrors[keyof JoinOfficialJeongseongHoondokMeOfficialJeongseongPostErrors];
+
+export type JoinOfficialJeongseongHoondokMeOfficialJeongseongPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: JeongseongOfficialPeriod;
+};
+
+export type JoinOfficialJeongseongHoondokMeOfficialJeongseongPostResponse = JoinOfficialJeongseongHoondokMeOfficialJeongseongPostResponses[keyof JoinOfficialJeongseongHoondokMeOfficialJeongseongPostResponses];
+
 export type DeleteMyPersonalHoondokMePersonalDeleteData = {
     body?: never;
     path?: never;
@@ -14939,6 +15348,22 @@ export type GetNoticeHoondokNoticesNoticeIdGetResponses = {
 };
 
 export type GetNoticeHoondokNoticesNoticeIdGetResponse = GetNoticeHoondokNoticesNoticeIdGetResponses[keyof GetNoticeHoondokNoticesNoticeIdGetResponses];
+
+export type GetOfficialJeongseongHoondokOfficialJeongseongGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/official-jeongseong';
+};
+
+export type GetOfficialJeongseongHoondokOfficialJeongseongGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: OfficialJeongseongCurrentResponse;
+};
+
+export type GetOfficialJeongseongHoondokOfficialJeongseongGetResponse = GetOfficialJeongseongHoondokOfficialJeongseongGetResponses[keyof GetOfficialJeongseongHoondokOfficialJeongseongGetResponses];
 
 export type GetPushConfigHoondokPushConfigGetData = {
     body?: never;

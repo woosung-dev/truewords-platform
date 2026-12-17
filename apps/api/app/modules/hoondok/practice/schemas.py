@@ -167,14 +167,35 @@ class JeongseongLastEnded(BaseModel):
     end_on: date
 
 
-class JeongseongCurrentResponse(BaseModel):
-    """GET. 진행 중인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.
+class JeongseongOfficialPeriod(BaseModel):
+    """함께하는 공식 정성(ENT-HD-038) 참여 — API-HD-133 응답·API-HD-009 GET 의 official.
 
-    last_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).
+    시작일·기간·일차는 공식 정성 기준이다. joined_on(함께한 날) 앞의 날은 진행률에 세지 않는다.
+    """
+
+    id: uuid.UUID  # 참여 행(jeongseong_periods) id — 맺기(API-HD-097~099)에 쓴다
+    official_id: uuid.UUID
+    name: str
+    intro: str
+    notice_url: str | None
+    duration_days: int
+    started_on: date
+    joined_on: date
+    status: JeongseongStatus
+    today_day: int | None  # 오늘 공식 일차. 시작 전이면 null
+    progress: JeongseongProgress
+
+
+class JeongseongCurrentResponse(BaseModel):
+    """GET. 진행 중인 개인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.
+
+    last_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 개인 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).
+    official 은 함께하는 공식 정성(개인 기간과 따로 1건) — 없으면 null.
     """
 
     period: JeongseongPeriodResponse | None = None
     last_ended: JeongseongLastEnded | None = None
+    official: JeongseongOfficialPeriod | None = None
 
 
 # --- 정성 맺기 (API-HD-097~099) ------------------------------------------------

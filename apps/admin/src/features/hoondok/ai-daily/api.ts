@@ -14,6 +14,7 @@ import type {
   AiDailyPromptBatch,
   AiDailyResponse,
   AiDailyScheduleDay,
+  AiDailyScheduleTopicSet,
   AiDailyTocItem,
 } from "@truewords/api-client-ts/types";
 import type { StatusTone } from "@/components/status-badge";
@@ -80,6 +81,9 @@ export const aiDailyAPI = {
     fetchAPI<AiDailyScheduleDay[]>(`${BASE}/schedule`, json("PUT", { days, content_id: contentId })),
   clearSchedule: (days: string[]) =>
     fetchAPI<void>(`${BASE}/schedule?${new URLSearchParams(days.map((day) => ["days", day]))}`, json("DELETE")),
+  /** 편성된 날들의 주제(API-HD-139). null 이면 비운다. 지난 날·빈 날이 섞이면 409. */
+  setScheduleTopic: (days: string[], topic: ScheduleTopic | null) =>
+    fetchAPI<AiDailyScheduleDay[]>(`${BASE}/schedule/topic`, json("PUT", { days, topic })),
   fillSuggestions: (days: number) => fetchAPI<AiDailyScheduleDay[]>(`${BASE}/schedule/fill-suggestions?days=${days}`),
   // 대량 생성
   createBatch: (items: AiDailyCreate[]) => fetchAPI<AiDailyResponse[]>(`${BASE}/batch`, json("POST", { items })),
@@ -90,6 +94,39 @@ export const aiDailyAPI = {
   importExternalBatch: (items: AiDailyImport[]) =>
     fetchAPI<AiDailyResponse[]>(`${BASE}/import/batch`, json("POST", { items })),
 };
+
+export type ScheduleTopic = NonNullable<AiDailyScheduleTopicSet["topic"]>;
+
+/** 편성 주제 — 서버 CARD_TOPIC_TAGS 23개와 같은 순서. 생성 타입과 어긋나면 타입 검사가 막는다. */
+export const SCHEDULE_TOPICS = [
+  "가정",
+  "부부",
+  "자녀·부모",
+  "효정",
+  "참부모님",
+  "기도",
+  "하나님(하늘부모님)",
+  "청년",
+  "위하는 삶",
+  "양심",
+  "사명",
+  "영계·영원",
+  "평화",
+  "용서",
+  "사랑",
+  "고난·인내",
+  "믿음",
+  "자연·만물",
+  "위로",
+  "감사",
+  "희망",
+  "겸손",
+  "기쁨",
+] as const satisfies readonly ScheduleTopic[];
+
+// 서버에 새 주제가 생기면 여기서 타입 오류가 난다
+const _allTopics: Exclude<ScheduleTopic, (typeof SCHEDULE_TOPICS)[number]> extends never ? true : never = true;
+void _allTopics;
 
 /** 서버 문구(범위 오류·편성 충돌 등)를 그대로 보여 준다. 401·403 만 공통 문구로 바꾼다. */
 export function serverErrorText(err: unknown, fallback: string): string {
