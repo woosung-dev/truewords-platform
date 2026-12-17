@@ -23,7 +23,13 @@ from app.main import app
 from app.modules.admin.auth import create_access_token
 from app.modules.hoondok.dependencies import get_jeongseong_repository, get_meditation_share_repository, get_mission_repository
 from app.modules.hoondok.practice.jeongseong import compute_progress
-from app.modules.hoondok.models import ClientErrorEvent, JeongseongPeriod, JeongseongReading, MissionLog
+from app.modules.hoondok.models import (
+    ClientErrorEvent,
+    JeongseongPeriod,
+    JeongseongReading,
+    MissionLog,
+    OfficialJeongseong,
+)
 from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
 from app.modules.hoondok.practice.schemas import JeongseongCreate
 from app.modules.hoondok.practice.service import JeongseongService
@@ -103,6 +109,7 @@ async def session():
                 User.__table__,
                 UserIdentity.__table__,
                 MissionLog.__table__,
+                OfficialJeongseong.__table__,  # pyright: ignore[reportAttributeAccessIssue]
                 JeongseongPeriod.__table__,
                 JeongseongReading.__table__,
                 ClientErrorEvent.__table__,
@@ -449,6 +456,9 @@ class _Periods:
         ended = [p for p in self.rows.values() if p.user_id == user_id and p.status != "active"]
         return max(ended, key=lambda p: p.ended_at, default=None)
 
+    async def get_active_official(self, user_id):
+        return None  # 이 파일은 개인 정성만 다룬다 — 공식 정성은 test_hoondok_official_jeongseong.py
+
     async def create(self, period: JeongseongPeriod) -> JeongseongPeriod:
         if await self.get_active(period.user_id) is not None:
             raise IntegrityError("dup", None, Exception("uq_jeongseong_periods_user_active"))
@@ -501,7 +511,7 @@ def test_router_401_403_422_201_409_and_get_null(client: TestClient):
 
     client.cookies.set(COOKIE_NAME, IdentityService.issue_token(client.hoondok_user))
     assert client.post(PATH, json=body).status_code == 403  # CSRF 헤더 없음
-    assert client.get(PATH).json() == {"period": None, "last_ended": None}
+    assert client.get(PATH).json() == {"period": None, "last_ended": None, "official": None}
 
     for bad in (
         {**body, "duration_days": 0},  # 1~365 밖
@@ -556,7 +566,7 @@ def test_router_delete_abandons_204_then_404(client: TestClient):
 
     row = client.periods.rows[uuid.UUID(created.json()["id"])]
     assert row.status == "abandoned" and row.ended_at is not None
-    assert client.get(PATH).json() == {"period": None, "last_ended": None}
+    assert client.get(PATH).json() == {"period": None, "last_ended": None, "official": None}
     assert client.delete(PATH, headers=XHR).status_code == 404
     # 그만둔 뒤 새 기간 시작 가능
     assert client.post(PATH, json={"topic": "다시", "duration_days": 7}, headers=XHR).status_code == 201

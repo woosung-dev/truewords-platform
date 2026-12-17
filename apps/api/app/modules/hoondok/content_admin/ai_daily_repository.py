@@ -57,6 +57,13 @@ class AiDailyRepository:
         q = select(AiDailySchedule).where(col(AiDailySchedule.day).in_(days)).with_for_update()
         return list((await self.session.execute(q)).scalars().all())
 
+    async def schedule_topics(self, days: list[date]) -> dict[date, str]:
+        """날짜별 편성 주제 — 주제가 있는 날만 담는다. 잠그지 않는다(읽기 전용)."""
+        q = select(col(AiDailySchedule.day), col(AiDailySchedule.topic)).where(
+            col(AiDailySchedule.day).in_(days), col(AiDailySchedule.topic).is_not(None)
+        )
+        return {day: topic for day, topic in (await self.session.execute(q)).all() if topic}
+
     async def schedule_of(self, content_id: uuid.UUID) -> list[AiDailySchedule]:
         q = select(AiDailySchedule).where(AiDailySchedule.content_id == content_id)
         return list((await self.session.execute(q.order_by(col(AiDailySchedule.day)))).scalars().all())

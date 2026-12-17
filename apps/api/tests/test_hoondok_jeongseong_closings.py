@@ -24,6 +24,7 @@ from app.modules.hoondok.models import (
     JeongseongClosing,
     JeongseongPeriod,
     JeongseongReading,
+    OfficialJeongseong,
     WordCard,
 )
 from app.modules.hoondok.practice.repository import JeongseongClosingRepository, JeongseongRepository
@@ -280,7 +281,7 @@ async def test_account_deletion_purges_closings_before_periods():
     def _fk_on(dbapi_conn, _record) -> None:  # pyright: ignore[reportUnusedFunction]
         dbapi_conn.execute("PRAGMA foreign_keys=ON")
 
-    tables = [User, JeongseongPeriod, JeongseongReading, ClientErrorEvent, WordCard, JeongseongClosing]
+    tables = [User, OfficialJeongseong, JeongseongPeriod, JeongseongReading, ClientErrorEvent, WordCard, JeongseongClosing]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
@@ -350,4 +351,4 @@ def test_alembic_has_single_head():
     root = Path(__file__).resolve().parents[1]
     config = Config(str(root / "alembic.ini"))
     config.set_main_option("script_location", str(root / "alembic"))
-    assert ScriptDirectory.from_config(config).get_heads() == ["zw3f4a5b6c7d"]
+    assert ScriptDirectory.from_config(config).get_heads() == ["zx4a5b6c7d8e"]

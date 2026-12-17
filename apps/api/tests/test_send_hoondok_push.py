@@ -28,6 +28,7 @@ from app.modules.hoondok.models import (
     JeongseongPeriod,
     MissionLog,
     NotificationPreference,
+    OfficialJeongseong,
     PushSubscription,
 )
 from app.modules.hoondok.notify.push_sender import JeongseongDay, build_payload, is_in_window, run_push_sender
@@ -87,6 +88,7 @@ async def factory():
                 PushSubscription.__table__,
                 MissionLog.__table__,
                 DailyReading.__table__,
+                OfficialJeongseong.__table__,  # pyright: ignore[reportAttributeAccessIssue]
                 JeongseongPeriod.__table__,
                 ContentRight.__table__,
                 AiDailyContent.__table__,  # pyright: ignore[reportAttributeAccessIssue]
@@ -212,6 +214,7 @@ async def _seed_jeongseong(
     duration_days: int = 21,
     status: str = "active",
     topic: str = "감사",
+    official_id: uuid.UUID | None = None,
 ) -> None:
     async with factory() as session:
         session.add(
@@ -221,9 +224,20 @@ async def _seed_jeongseong(
                 duration_days=duration_days,
                 started_on=started_on,
                 status=status,
+                official_id=official_id,
             )
         )
         await session.commit()
+
+
+async def _seed_official(factory, *, started_on: date = TODAY, duration_days: int = 40) -> uuid.UUID:
+    async with factory() as session:
+        official = OfficialJeongseong(
+            name="협회 40일 특별정성", intro="소개", started_on=started_on, duration_days=duration_days
+        )
+        session.add(official)
+        await session.commit()
+        return official.id
 
 
 async def _seed_right(
@@ -288,6 +302,13 @@ def test_build_payload_jeongseong_adds_day_to_body_only():
         "body": "5일차 · 잠깐 시간 내어 함께 읽어요",
         "url": "/",
     }
+
+
+def test_build_payload_appends_official_start_to_body():
+    """오늘 시작하는 공식 정성은 따로 알리지 않고 그날 알림 본문 끝에 붙인다."""
+    assert build_payload(JeongseongDay(day=3), "협회 40일 특별정성")["body"] == (
+        "3일차 · 잠깐 시간 내어 함께 읽어요 · 오늘부터 협회 40일 특별정성"
+    )
 
 
 # --- 대상 선정 ----------------------------------------------------------------
@@ -825,3 +846,43 @@ def test_is_in_window_stops_at_service_day_start():
     """04:00 설정은 05:00 까지만 본다 — 05시에 시작하는 새 하루에 한 번 더 보내지 않는다."""
     assert is_in_window(time(4, 0), time(4, 59)) is True
     assert is_in_window(time(4, 0), time(5, 0)) is False
+
+
+# --- 공식 정성 (DEC-PWA-038) ---------------------------------------------------
+
+
+async def test_official_day_comes_before_personal_day(factory, push_on, sent_calls):
+    """공식 정성과 개인 정성을 함께하면 일차 앞말은 공식 정성 것이다."""
+    user_id = await _seed(factory)
+    await _seed_jeongseong(factory, user_id, started_on=TODAY - timedelta(days=2))
+    official_id = await _seed_official(factory, started_on=TODAY - timedelta(days=9))
+    await _seed_jeongseong(factory, user_id, started_on=TODAY - timedelta(days=9), official_id=official_id)
+
+    await _run(factory, execute=True)
+
+    (call,) = sent_calls
+    assert json.loads(call["data"])["body"] == "10일차 · 잠깐 시간 내어 함께 읽어요"
+
+
+async def test_official_start_day_is_appended_for_everyone(factory, push_on, sent_calls):
+    """공식 정성 시작일에는 함께하지 않은 사람에게도 그날 알림 끝에 한 번 알린다."""
+    await _seed(factory)
+    await _seed_official(factory, started_on=TODAY)
+
+    await _run(factory, execute=True)
+
+    (call,) = sent_calls
+    assert json.loads(call["data"])["body"] == "잠깐 시간 내어 함께 읽어요 · 오늘부터 협회 40일 특별정성"
+
+
+async def test_official_only_participant_is_skipped_without_reading(factory, push_on, sent_calls):
+    """정성 말씀은 개인 정성에만 있다 — 편성 없는 날 공식 정성만 함께하는 사람은 보내지 않는다."""
+    await _set_reading(factory, None)
+    await _seed_right(factory)
+    user_id = await _seed(factory)
+    official_id = await _seed_official(factory, started_on=TODAY - timedelta(days=1))
+    await _seed_jeongseong(factory, user_id, started_on=TODAY - timedelta(days=1), official_id=official_id)
+
+    summary = await _run(factory, execute=True)
+
+    assert (summary.sent, summary.skipped_no_reading) == (0, 1)

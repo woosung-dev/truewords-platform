@@ -4,13 +4,14 @@ import calendar
 import uuid
 from collections.abc import Callable
 from datetime import date, timedelta
+from typing import cast
 
 from sqlalchemy.exc import IntegrityError
 
 
 from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.core.common.clock import today_kst, utcnow
-from app.modules.hoondok.practice.jeongseong import compute_progress, period_end
+from app.modules.hoondok.practice.jeongseong import compute_progress, official_day, period_end
 from app.modules.hoondok.cards.cards_schemas import CardReceiptItem
 from app.modules.hoondok.cards.cards_service import CardService
 from app.modules.hoondok.models import JeongseongClosing, JeongseongPeriod, MissionLog
@@ -30,7 +31,9 @@ from app.modules.hoondok.practice.schemas import (
     JeongseongCreate,
     JeongseongCurrentResponse,
     JeongseongLastEnded,
+    JeongseongOfficialPeriod,
     JeongseongPeriodResponse,
+    JeongseongStatus,
     MissionCompleteResponse,
     MissionKind,
     MonthHistoryResponse,
@@ -149,11 +152,60 @@ class JeongseongService:
 
     async def get_current(self, user_id: uuid.UUID) -> JeongseongCurrentResponse:
         today = self.today_fn()
+        official = await self.official_response(user_id, today)
         period = await self._resolve_active(user_id, today)
         if period is None:
-            return JeongseongCurrentResponse(period=None, last_ended=await self._last_ended(user_id, today))
+            return JeongseongCurrentResponse(
+                period=None, last_ended=await self._last_ended(user_id, today), official=official
+            )
         # 진행 중·예정 기간이 있으면 마무리 카드를 띄우지 않는다.
-        return JeongseongCurrentResponse(period=await self._to_response(period, today))
+        return JeongseongCurrentResponse(period=await self._to_response(period, today), official=official)
+
+    async def official_response(self, user_id: uuid.UUID, today: date) -> JeongseongOfficialPeriod | None:
+        """함께하는 공식 정성 참여(끝났으면 정리하고 None)."""
+        period = await self.resolve_official(user_id, today)
+        return None if period is None else await self.to_official_response(period, today)
+
+    async def resolve_official(self, user_id: uuid.UUID, today: date) -> JeongseongPeriod | None:
+        """active 공식 정성 참여. 끝날을 지났으면 completed 로 정리하고 정원의 마친 정성에 남긴 뒤 None."""
+        period = await self.repo.get_active_official(user_id)
+        if period is None:
+            return None
+        end_on = period_end(period.started_on, period.duration_days)
+        if today > end_on:
+            await self.repo.add_closing_if_missing(period, end_on)
+            await self._transition(period, "completed")
+            return None
+        return period
+
+    async def to_official_response(self, period: JeongseongPeriod, today: date) -> JeongseongOfficialPeriod:
+        official = await self.repo.get_official(period.official_id) if period.official_id else None
+        if official is None:  # FK 라 생기지 않는다 — 생기면 데이터 오류
+            raise NotFoundError(detail="공식 정성을 찾을 수 없어요")
+        joined_on = max(period.started_on, today_kst(period.created_at))
+        read_dates = set(await self.missions.list_star_dates(period.user_id))
+        return JeongseongOfficialPeriod(
+            id=period.id,
+            official_id=official.id,
+            name=official.name,
+            intro=official.intro,
+            notice_url=official.notice_url,
+            duration_days=period.duration_days,
+            started_on=period.started_on,
+            joined_on=joined_on,
+            status=cast(JeongseongStatus, period.status),
+            today_day=official_day(period.started_on, period.duration_days, today),
+            progress=compute_progress(
+                period.started_on, period.duration_days, read_dates, today, counted_from=joined_on
+            ),
+        )
+
+    async def leave_official(self, user_id: uuid.UUID) -> None:
+        """API-HD-138 공식 정성 그만하기(abandoned). 함께하지 않았거나 이미 끝났으면 404."""
+        period = await self.resolve_official(user_id, self.today_fn())
+        if period is None:
+            raise NotFoundError(detail="함께하는 공식 정성이 없어요")
+        await self._transition(period, "abandoned")
 
     async def _last_ended(self, user_id: uuid.UUID, today: date) -> JeongseongLastEnded | None:
         """최근 7일 안에 끝난 completed 기간. 가장 최근에 끝난 기간이 abandoned(그만두기)면 마무리 카드가 없다."""

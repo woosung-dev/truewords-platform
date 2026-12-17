@@ -75,6 +75,7 @@ MAX_IMAGES = 4
 IMAGE_NOT_FOUND = "그림을 찾을 수 없어요"
 ON_AIR = "오늘이나 앞으로 편성된 날이 있어요. 먼저 편성표에서 빼 주세요"
 NO_RIGHT = "이 책은 원문 공개 권리가 없어요"
+TOPIC_NEEDS_SCHEDULE = "편성된 날에만 주제를 정할 수 있어요"
 
 # 백그라운드 생성 작업의 강한 참조. 참조가 없으면 이벤트 루프가 끝나기 전 작업이 수거될 수 있다.
 _JOBS: set[asyncio.Task] = set()
@@ -834,6 +835,7 @@ class AiDailyService:
             source_paragraphs=row.source_paragraphs,
             content=AiDailyDraft.model_validate(row.draft),
             images=[to_image(image, False) for image in await self.repo.images(row.id)],
+            topic=(await self.repo.schedule_topics([today])).get(today),
         )
 
     # --- 편성표 ---
@@ -844,7 +846,7 @@ class AiDailyService:
         if (end - start).days + 1 > MAX_SCHEDULE_SPAN:
             raise InvalidError(f"한 번에 {MAX_SCHEDULE_SPAN}일까지 볼 수 있어요")
         return [
-            AiDailyScheduleDay(day=slot.day, content=to_schedule_content(row))
+            AiDailyScheduleDay(day=slot.day, content=to_schedule_content(row), topic=slot.topic)
             for slot, row in await self.repo.schedule_between(start, end)
         ]
 
@@ -879,7 +881,33 @@ class AiDailyService:
         await self.repo.save_schedule(changed)
         await self.audit(row, audit, actor, "schedule", days=[d.isoformat() for d in days], replaced=replaced)
         content = to_schedule_content(row)
-        return [AiDailyScheduleDay(day=day, content=content) for day in days]
+        # 글을 바꿔도 그날 주제는 그대로 둔다 — 주제는 날짜에 붙은 편성 값이다
+        topics = {d: slot.topic for d, slot in existing.items()}
+        return [AiDailyScheduleDay(day=day, content=content, topic=topics.get(day)) for day in days]
+
+    async def set_schedule_topic(
+        self, days: list[date], topic: str | None, audit, actor
+    ) -> list[AiDailyScheduleDay]:
+        """API-HD-139 편성된 날들의 주제를 정하거나 비운다. 지난 날은 409, 편성 안 된 날이 섞이면 409 로 아무것도 바꾸지 않는다."""
+        days = self.check_days(days)
+        slots = {slot.day: slot for slot in await self.repo.schedule_days(days)}
+        if len(slots) != len(days):
+            raise ConflictError(TOPIC_NEEDS_SCHEDULE)
+        now = utcnow()
+        changed = [slot for slot in slots.values() if slot.topic != topic]
+        for slot in changed:
+            slot.topic, slot.updated_at = topic, now
+        await self.repo.save_schedule(changed)
+        by_content: dict[uuid.UUID, list[str]] = {}
+        for slot in changed:
+            by_content.setdefault(slot.content_id, []).append(slot.day.isoformat())
+        contents = {cid: await self.get(cid) for cid in {slot.content_id for slot in slots.values()}}
+        for cid, changed_days in by_content.items():
+            await self.audit(contents[cid], audit, actor, "schedule_topic", days=sorted(changed_days), topic=topic)
+        return [
+            AiDailyScheduleDay(day=day, content=to_schedule_content(contents[slots[day].content_id]), topic=topic)
+            for day in days
+        ]
 
     async def clear_schedule(self, days: list[date], audit, actor) -> None:
         """편성을 뺀다. 감사 기록은 빠진 콘텐츠마다 남긴다."""
