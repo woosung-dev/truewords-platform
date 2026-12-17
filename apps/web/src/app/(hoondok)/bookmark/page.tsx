@@ -20,7 +20,9 @@ export default async function HoondokBookmarkPage({ searchParams }: { searchPara
             <BookOpenText size={26} />
           </span>
           <h2 className="empty__title">이번 주 꽂힌 책갈피가 없어요</h2>
-          <p className="empty__body">내일 아침 다시 찾아와 주세요. 말씀 서고에서 원문은 언제든 읽을 수 있어요.</p>
+          <p className="empty__body">
+            이번 주 책갈피가 준비되면 여기에서 받을 수 있어요. 말씀 서고에서 원문은 언제든 읽을 수 있어요.
+          </p>
           <p className="gd-cta">
             <Link className="btn btn-line btn--sm" href="/library">
               말씀 서고로

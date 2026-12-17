@@ -178,7 +178,7 @@ describe("인사 복사와 시트", () => {
     expect(screen.getByRole("dialog", { name: "보내기 시트" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "결과 link" }));
-    await waitFor(() => expect(screen.getByTestId("page-toast")).toHaveTextContent("책갈피를 건넸어요"));
+    await waitFor(() => expect(screen.getByTestId("page-toast")).toHaveTextContent("보냈어요"));
     expect(screen.getByTestId("page-toast")).not.toHaveTextContent(GREETING_TOAST);
   });
 
@@ -190,7 +190,7 @@ describe("인사 복사와 시트", () => {
     const sheet = screen.getByRole("dialog", { name: "보내기 시트" });
     await waitFor(() => expect(sheet).toHaveTextContent("말씀과 출처·링크를 글로 복사했어요"));
     fireEvent.click(screen.getByRole("button", { name: "결과 kakao" }));
-    await waitFor(() => expect(sheet).toHaveTextContent("책갈피를 건넸어요"));
+    await waitFor(() => expect(sheet).toHaveTextContent("보냈어요"));
     expect(sheet).not.toHaveTextContent(GREETING_TOAST);
   });
 

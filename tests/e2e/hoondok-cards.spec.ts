@@ -85,11 +85,11 @@ test("홈 이번 주 책갈피 한 줄 → 받기 화면 → 보내기 시트 �
   // 사진 카드 시트: 서버 이미지 미리보기 + 크기·바탕·출처 고르기가 저장 링크 주소에 그대로 실린다
   await grantClipboard(page.context(), baseURL ?? "");
   await page.getByRole("button", { name: "보내기" }).click();
-  const sheet = page.getByRole("dialog", { name: "사진 카드로 건네기" });
+  const sheet = page.getByRole("dialog", { name: "사진 카드로 보내기" });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("img", { name: /건넬 사진 카드/ })).toBeVisible();
+  await expect(sheet.getByRole("img", { name: /보낼 사진 카드/ })).toBeVisible();
   // 서버 이미지를 받아 둔 뒤에만 보내기 버튼이 열린다
-  await expect(sheet.getByRole("button", { name: /카카오톡·다른 앱으로 건네기/ })).toBeEnabled();
+  await expect(sheet.getByRole("button", { name: /카카오톡·다른 앱으로 보내기/ })).toBeEnabled();
   const save = sheet.getByRole("link", { name: "사진 저장" });
   await expect(save).toHaveAttribute("href", /f=feed&bg=\w+&src=full/);
   await sheet.getByRole("radio", { name: "9:16 스토리" }).click();
@@ -199,8 +199,8 @@ test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피�
   await expect(fan.getByRole("button", { name: "다음 말씀" })).toHaveCount(0);
   await expect(fan.locator(".bks-fan__count")).toHaveCount(0);
   await fan.getByRole("button", { name: "이 말씀 보내기" }).click();
-  await expect(page.getByRole("dialog", { name: "사진 카드로 건네기" })).toBeVisible();
-  await page.getByRole("dialog", { name: "사진 카드로 건네기" }).getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("dialog", { name: "사진 카드로 보내기" })).toBeVisible();
+  await page.getByRole("dialog", { name: "사진 카드로 보내기" }).getByRole("button", { name: "닫기" }).click();
 
   // 이번 달 콜라주 시트: 미리보기 주소는 /c/collage/image
   await page.getByRole("button", { name: /한 장으로 만들기/ }).click();
@@ -218,7 +218,7 @@ test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피�
   await grantClipboard(page.context(), baseURL ?? "");
   await page.goto("/bookmark");
   await page.getByRole("button", { name: "보내기" }).click();
-  const sheet = page.getByRole("dialog", { name: "사진 카드로 건네기" });
+  const sheet = page.getByRole("dialog", { name: "사진 카드로 보내기" });
   await sheet.getByRole("radio", { name: "호수" }).click();
   await sheet.getByRole("button", { name: "글로 복사" }).click();
   await expect(sheet.locator(".bmk-toast")).toContainText("복사했어요");
@@ -234,9 +234,9 @@ test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피�
   expect(await overflow(page)).toBe(0);
   await again.click();
   await expect(
-    page.getByRole("dialog", { name: "사진 카드로 건네기" }).getByRole("link", { name: "사진 저장" }),
+    page.getByRole("dialog", { name: "사진 카드로 보내기" }).getByRole("link", { name: "사진 저장" }),
   ).toHaveAttribute("href", /f=feed&bg=lake&src=full/);
-  await page.getByRole("dialog", { name: "사진 카드로 건네기" }).getByRole("button", { name: "닫기" }).click();
+  await page.getByRole("dialog", { name: "사진 카드로 보내기" }).getByRole("button", { name: "닫기" }).click();
 
   // 나의 정원 진입 링크
   await page.goto("/garden");
@@ -318,9 +318,9 @@ test("부채 돌리기: 버튼·방향키·카드 누르기·드래그로 한 �
 
     // 이 말씀 보내기 → 고른 카드로 사진 카드 시트
     await fan.getByRole("button", { name: "이 말씀 보내기" }).click();
-    const sheet = page.getByRole("dialog", { name: "사진 카드로 건네기" });
+    const sheet = page.getByRole("dialog", { name: "사진 카드로 보내기" });
     await expect(sheet).toBeVisible();
-    const image = sheet.getByRole("img", { name: /건넬 사진 카드/ });
+    const image = sheet.getByRole("img", { name: /보낼 사진 카드/ });
     await expect(image).toBeVisible();
     expect(await image.getAttribute("alt")).toContain(book[2].text);
     await sheet.getByRole("button", { name: "닫기" }).click();

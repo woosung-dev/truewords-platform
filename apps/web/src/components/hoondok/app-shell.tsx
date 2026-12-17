@@ -158,7 +158,7 @@ export function HoondokAppShell({ children }: { children: ReactNode }) {
           <div className="appbar__in">
             {screen.backHref && (
               <Link
-                className="icon-btn"
+                className="icon-btn icon-btn--back"
                 href={screen.backHref}
                 aria-label="뒤로"
                 onClick={(event) => {

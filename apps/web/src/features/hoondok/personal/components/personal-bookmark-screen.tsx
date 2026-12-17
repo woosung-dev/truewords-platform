@@ -1,6 +1,6 @@
 "use client";
 
-// /bookmark 이번 주 책갈피 (SCR-PWA-023). 홈 한 줄과 같은 장(한 주 고정, useWeeklyCard)으로 받기 화면을 열고 아래에 이번 주 엮인 줄을 둔다.
+// /bookmark 이번 주 책갈피 (SCR-PWA-023). 홈 한 줄과 같은 장(한 주 고정, useWeeklyCard)으로 받기 화면을 열고 보내기 줄 아래에 이번 주 엮인 줄을 둔다.
 // 받기 API(049)는 아무 active 카드나 받으므로 서버 변경이 없다. 고르기가 끝나기 전에는 받기 화면을 그리지 않는다 —
 // 오늘 편성 카드로 먼저 열리면 그 카드를 받은 것으로 기록하고 모션이 두 번 돈다.
 // 홈이 정성 주제로 고르므로 답이 없어도 홈과 같은 훅(useThemeHomeCard)으로 고른다.
@@ -26,10 +26,7 @@ function Screen({ card, today, from, empty }: Omit<Props, "todayCard"> & { card:
   if (!card) return <>{empty}</>;
   // 날짜나 카드가 바뀌면 화면 상태를 새로 시작한다
   return (
-    <>
-      <BookmarkScreen key={`${today}:${card.id}`} card={card} today={today} from={from} />
-      <WeekWovenLines />
-    </>
+    <BookmarkScreen key={`${today}:${card.id}`} card={card} today={today} from={from} below={<WeekWovenLines />} />
   );
 }
 

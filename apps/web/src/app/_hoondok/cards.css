@@ -144,12 +144,6 @@
   .bmk-stage {
     position: relative;
   }
-  .bmk-date {
-    margin: 0 auto 10px;
-    max-width: 380px;
-    font-size: var(--fs-md);
-    color: var(--ink-3);
-  }
   .bmk-card {
     max-width: 380px;
     margin: 0 auto;
@@ -182,11 +176,6 @@
   .bmk-moment[hidden] {
     display: none;
   }
-  .bmk-moment__date {
-    margin: 0 0 4px;
-    font-size: var(--fs-sm);
-    color: var(--ink-3);
-  }
   .bmk-moment__t {
     margin: 0;
     font-size: var(--fs-xl);
@@ -203,7 +192,6 @@
     opacity: 0;
   }
   /* 책에 다시 꽂기: 머리 글자는 보이지 않는다 */
-  .bmk--fold .bmk-moment__date,
   .bmk--fold .bmk-moment__t {
     opacity: 0;
   }
@@ -213,7 +201,24 @@
     gap: 10px;
     width: 100%;
     max-width: 380px;
-    margin: 20px auto 0;
+    margin: 14px auto 0;
+  }
+  /* 카드 아래 첫 줄: 보내기 · 모음에 담기(로그인). 버튼이 하나면 한 줄을 다 쓴다 */
+  .bmk-send {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 10px;
+  }
+  .bmk-send .btn {
+    padding: 0 12px;
+  }
+  .bmk-send .btn[aria-pressed="true"] {
+    color: var(--accent-strong);
+  }
+  /* 책에 다시 꽂기는 엮인 줄 아래에 둔다 */
+  .bmk-fold {
+    margin-top: 12px;
   }
   .bmk-row2 {
     display: grid;
@@ -222,13 +227,6 @@
   }
   .bmk-row2 .btn {
     padding: 0 12px;
-  }
-  /* 모음에 담기가 셋째 버튼이면 아래 한 줄을 다 쓴다(390 에서 세 칸은 글이 넘친다) */
-  .bmk-row2--3 .btn:nth-child(3) {
-    grid-column: 1 / -1;
-  }
-  .bmk-row2 .btn[aria-pressed="true"] {
-    color: var(--accent-strong);
   }
   .bmk-saved {
     margin: 8px 0 0;
@@ -2132,6 +2130,78 @@
   }
   .pcs-more {
     margin-top: 16px;
+  }
+  /* 보내기 시트(시안 s09): 미리보기는 틀 없이 카드 그림자만, 고르기는 작은 라벨과 같은 줄에 둔다(콜라주 시트는 그대로) */
+  .pcs--send .pcs-pv {
+    padding: 4px 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .pcs--send .pcs-pv img {
+    width: min(236px, 64%, 36dvh * 4 / 5);
+    border-radius: 12px;
+    box-shadow: var(--shadow-2);
+  }
+  .pcs--send .pcs-pv--story img {
+    width: min(176px, 48%, 36dvh * 9 / 16);
+  }
+  .pcs--send .pcs-ctl {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .pcs--send .pcs-ctl__lbl {
+    width: 36px;
+    flex: none;
+    margin: 0;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .pcs--send .pcs-seg {
+    flex: 1;
+    gap: 0;
+    padding: 3px;
+  }
+  .pcs--send .pcs-seg button {
+    min-height: 40px;
+    font-size: var(--fs-sm);
+  }
+  /* 바탕은 36px 동그라미만 보인다. 누르는 자리는 44px, 이름은 읽기 도구용으로만 남긴다 */
+  .pcs--send .pcs-swatch {
+    display: flex;
+    gap: 2px;
+  }
+  .pcs--send .pcs-swatch button {
+    position: relative;
+    justify-content: center;
+    width: 44px;
+    gap: 0;
+  }
+  .pcs--send .pcs-swatch button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .pcs--send .pcs-swatch button[role] .pcs-swatch__i {
+    width: 36px;
+    border-radius: 50%;
+  }
+  .pcs--send .pcs-swatch button[aria-checked="true"] .pcs-swatch__i {
+    box-shadow:
+      0 0 0 2px var(--paper),
+      0 0 0 4px var(--ink);
+  }
+  .pcs--send .pc-cta__ic {
+    width: 42px;
+    height: 42px;
+    background: var(--gold-2);
+    color: var(--espresso);
   }
   .pcs-collect {
     width: 100%;

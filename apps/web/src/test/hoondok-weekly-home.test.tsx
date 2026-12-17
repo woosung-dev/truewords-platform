@@ -11,7 +11,16 @@ vi.mock("@/features/identity/use-current-user", () => ({
 }));
 const weekly = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() }));
 vi.mock("@/features/hoondok/weekly/api", () => ({ weeklyAPI: weekly }));
-vi.mock("@/features/hoondok/meditate/use-ai-daily", () => ({ useAiDailyToday: () => ({ data: undefined }) }));
+// 비로그인 엮인 줄: 오늘 마친 줄(guest.line)과 오늘 AI 훈독의 책 이름(guest.aiDaily). 기본은 둘 다 없음
+const guest = vi.hoisted(() => ({
+  line: null as string | null,
+  aiDaily: undefined as { work_title: string | null } | undefined,
+}));
+vi.mock("@/features/hoondok/meditate/use-ai-daily", () => ({ useAiDailyToday: () => ({ data: guest.aiDaily }) }));
+vi.mock("@/features/hoondok/weekly/use-weekly", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/hoondok/weekly/use-weekly")>()),
+  useGuestTodayLine: (enabled: boolean) => (enabled ? guest.line : null),
+}));
 
 import { formatKstDate, weekStartOf } from "@/features/hoondok/today";
 import type { WeeklyBookmarkResponse, WeeklyBookmarkWeek } from "@/features/hoondok/weekly/api";
@@ -79,6 +88,8 @@ beforeEach(() => {
 
 afterEach(() => {
   session.user = null;
+  guest.line = null;
+  guest.aiDaily = undefined;
   vi.clearAllMocks();
   vi.useRealTimers();
 });
@@ -336,6 +347,23 @@ describe("/bookmark 이번 주 엮인 줄", () => {
     const { container } = renderWoven();
     await vi.waitFor(() => expect(weekly.get).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("비로그인: 오늘 마친 줄 아래에 오늘 AI 훈독의 책 이름(work_title)을 두고, 없으면 뺀다", () => {
+    vi.setSystemTime(new Date("2026-12-17T03:00:00Z"));
+    guest.line = "위하여 사는 삶";
+    guest.aiDaily = { work_title: "천성경" };
+    const first = renderWoven();
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "12월 17일 목요일 · 오늘위하여 사는 삶천성경",
+    ]);
+    first.unmount();
+    guest.aiDaily = { work_title: null };
+    renderWoven();
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "12월 17일 목요일 · 오늘위하여 사는 삶",
+    ]);
+    expect(weekly.get).not.toHaveBeenCalled();
   });
 
   it("비로그인: 오늘 훈독을 마치지 않았으면 빈 안내만 두고 계정 API 를 부르지 않는다", () => {

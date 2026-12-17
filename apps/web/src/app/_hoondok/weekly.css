@@ -235,13 +235,7 @@
 
   /* ---------- /bookmark 이번 주 엮인 줄 ---------- */
   .wk-woven {
-    margin-top: 22px;
-  }
-  .wk-woven__h {
-    margin: 0;
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    color: var(--ink-2);
+    margin-top: 12px;
   }
   .wk-woven__list {
     display: flex;
@@ -254,7 +248,7 @@
   .wk-woven__list li {
     padding: 12px 14px;
     border: 1px solid var(--line);
-    border-left: 3px solid var(--accent-soft);
+    border-left: 3px solid var(--gold-2);
     border-radius: var(--r);
     background: var(--surface);
   }
