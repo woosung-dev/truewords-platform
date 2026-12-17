@@ -40,7 +40,7 @@ import {
 } from "@/features/hoondok/install/storage";
 import { getInstallVariant } from "@/features/hoondok/install/use-install-card";
 import { HoondokNoticeSlot, INSTALL_LATER_TITLE } from "@/features/hoondok/notice/components/notice-slot";
-import { collapseNotice } from "@/features/hoondok/notice/notice-store";
+import { collapseNotice, useNoticeSignal } from "@/features/hoondok/notice/notice-store";
 
 const KEY_HIDDEN_UNTIL = "hoondok:install:hidden-until";
 const KEY_INSTALLED = "hoondok:install:installed";
@@ -232,13 +232,20 @@ describe("install/platform + getInstallVariant", () => {
   });
 });
 
-/** 하단 안내 자리 — 기본은 홈 밖 화면(말씀 서고)에서 그린다. 훈독하기는 다 읽은 신호가 있어야 그린다. */
-function renderSlot(path = "/library", extra: ReactNode = null) {
+/** 홈이 보내는 신호만 흉내낸다 (HomeMissions 의 useNoticeSignal). */
+function HomeSignal({ isReadDone }: { isReadDone: boolean }) {
+  useNoticeSignal({ placement: "home", isReadDone });
+  return null;
+}
+
+/** 하단 안내 자리 — 기본은 오늘 훈독을 마친 뒤의 홈에서 그린다(첫 방문에는 아무것도 띄우지 않는다). */
+function renderSlot(path = "/", extra: ReactNode = null, isReadDone = true) {
   mockPathname.mockReturnValue(path);
   return render(
     wrap(
       <>
         {extra}
+        <HomeSignal isReadDone={isReadDone} />
         <HoondokNoticeSlot />
       </>,
     ),
@@ -249,7 +256,20 @@ const slotTitle = () => screen.queryByText(INSTALL_CARD_TITLE);
 describe("HoondokNoticeSlot — 설치 안내", () => {
   afterEach(() => mockPathname.mockReturnValue("/read"));
 
-  it("첫 방문(빈 저장소)부터 홈 밖 화면에 뜬다", async () => {
+  it("첫 방문(오늘 아직 안 마침)에는 설치 안내를 띄우지 않는다", async () => {
+    for (const userAgent of [DESKTOP_UA, IPHONE_UA]) {
+      const restore = stubNavigator({ userAgent, maxTouchPoints: userAgent === IPHONE_UA ? 5 : 0 });
+      try {
+        const { container, unmount } = renderSlot("/", null, false);
+        await waitFor(() => expect(container).toBeEmptyDOMElement());
+        unmount();
+      } finally {
+        restore();
+      }
+    }
+  });
+
+  it("오늘 훈독을 마친 뒤 홈에 뜬다 (빈 저장소)", async () => {
     const restore = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
     try {
       renderSlot();
@@ -265,7 +285,7 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
   it("prompt 변형: 설치 → prompt() 호출, 수락하면 installed 키 + 안내 사라짐", async () => {
     const restore = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
     try {
-      renderSlot("/library", <HoondokInstallPromptListener />);
+      renderSlot("/", <HoondokInstallPromptListener />);
       const { prompt } = fireInstallPrompt("accepted");
       expect(await screen.findByText("버튼 한 번이면 설치돼요")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: INSTALL_PROMPT_LABEL }));
@@ -281,7 +301,7 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
   it("prompt 변형: 거절하면 installed 없이 방법 보기(수동 안내)로 내려간다", async () => {
     const restore = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
     try {
-      renderSlot("/library", <HoondokInstallPromptListener />);
+      renderSlot("/", <HoondokInstallPromptListener />);
       const { prompt } = fireInstallPrompt("dismissed");
       fireEvent.click(await screen.findByRole("button", { name: INSTALL_PROMPT_LABEL }));
       await waitFor(() => expect(prompt).toHaveBeenCalledOnce());
@@ -303,8 +323,6 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
       await waitFor(() => expect(screen.queryByText(IOS_INSTALL_STEPS[0])).toBeNull());
       // iPhone 은 알림을 받으려면 설치해야 하므로 한 줄에 그 이유를 쓴다
       expect(screen.getByText(INSTALL_IOS_NOTICE_TITLE)).toBeInTheDocument();
-      // 훈독 완료 순간이 아니면 늦게 나타나지 않는다
-      expect(screen.getByText(INSTALL_IOS_NOTICE_TITLE).closest("aside")).not.toHaveAttribute("data-enter");
     } finally {
       restore();
     }
@@ -387,10 +405,10 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
     }
   });
 
-  it("설정·질문 흐름·탭 바 없는 화면·받은 책갈피에는 싣지 않는다", () => {
+  it("설정·탭 바 없는 화면·받은 책갈피에는 싣지 않는다", () => {
     const restore = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
     try {
-      for (const path of ["/settings", "/onboarding", "/start", "/c/abc123"]) {
+      for (const path of ["/settings", "/onboarding", "/c/abc123"]) {
         const { unmount } = renderSlot(path);
         expect(slotTitle()).toBeNull();
         unmount();

@@ -51,11 +51,13 @@ export function WeekLineSkeleton() {
 
 function LastWeekFold({
   week,
+  isFirstPin,
   isPending,
   isError,
   onPin,
 }: {
   week: WeeklyBookmarkWeek;
+  isFirstPin: boolean;
   isPending: boolean;
   isError: boolean;
   onPin: () => void;
@@ -89,6 +91,8 @@ function LastWeekFold({
           </ul>
         </>
       ) : null}
+      {/* 꽂아 둔 주가 하나도 없는 사람에게만 버튼 위 한 줄(QC). 접기 카드는 주일에만 보이므로 주일에만 나온다 */}
+      {isFirstPin ? <p className="wk-fold__hint">꽂아 두면 이번 주 책갈피가 열려요</p> : null}
       <button type="button" className="btn btn-line wk-fold__keep" onClick={onPin} disabled={isPending}>
         정원에 꽂아 두기
       </button>
@@ -131,6 +135,7 @@ export function WeeklyBookmarkHome({ card, after }: { card: CardPublic; after?: 
       {last && last.basis !== null && !last.pinned ? (
         <LastWeekFold
           week={last}
+          isFirstPin={week?.has_pinned_week === false}
           isPending={pin.isPending}
           isError={pin.isError}
           onPin={() => pin.mutate(undefined, { onSuccess: () => setToast(PINNED_TOAST) })}

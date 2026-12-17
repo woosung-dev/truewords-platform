@@ -16,7 +16,6 @@ import {
   ThemeBookmarkHome,
   ThemeJeongseongChip,
   ThemeJeongseongRow,
-  ThemeMoodLine,
 } from "@/features/hoondok/jeongseong/components/theme-home";
 import { ThemeHomeSheets } from "@/features/hoondok/jeongseong/components/theme-sheets";
 import { HomeHoondok } from "@/features/hoondok/meditate/components/home-hoondok";
@@ -32,14 +31,13 @@ export default async function HoondokHomePage() {
   // 요청 시각(KST)의 하늘. 클라이언트는 hydration 뒤 기기 시각으로 다시 고른다(home-sky.tsx useSkySlot)
   const skySlot = skySlotAt();
 
-  // 요즘 마음 → 이번 주 책갈피 → 오늘의 훈독 → 정성 한 줄. 하늘에는 진행 중인 정성 칩("정성 12일째 · 가정을 위해")을 둔다.
-  // 정성 주제는 책갈피 고르기에만 쓰고 훈독(모두 같은 편성)은 바꾸지 않는다. 책갈피 플래그가 꺼지면 마음 줄·책갈피 줄 대신 서고 안내다.
+  // 이번 주 책갈피 → 오늘의 훈독 → 정성 한 줄. 하늘에는 진행 중인 정성 칩("정성 12일째 · 가정을 위해")을 둔다.
+  // 정성 주제는 책갈피 고르기에만 쓰고 훈독(모두 같은 편성)은 바꾸지 않는다. 요즘 마음은 홈에 두지 않고 설정에서만 고른다(DEC-PWA-035 D11). 책갈피 플래그가 꺼지면 책갈피 줄 대신 서고 안내다.
   return (
     <section className="home home--jt">
       <HomeGreeting serverSlot={skySlot}>
         <HomeWeek today={today} todayWeekday={weekday} serverSlot={skySlot} />
         <ThemeJeongseongChip />
-        {isCardsEnabled && <ThemeMoodLine />}
       </HomeGreeting>
 
       <div className="land-wrap">

@@ -23,9 +23,7 @@ async function collectConsoleErrors(page: Page) {
 /** 새 구글 계정으로 가입해 홈으로 돌아온다 (hoondok.spec.ts 의 가입 흐름). */
 async function signUp(page: Page, name: string) {
   await signInWithGoogle(page, { name, email: `e2e-jeongseong-${Date.now()}@example.com` });
-  // 가입 직후 기본 경로는 맞춤 첫 말씀 질문이다 — 질문 없이 홈으로 간다
-  await expect(page).toHaveURL(/\/start$/);
-  await page.getByRole("link", { name: "질문 없이 시작하기" }).click();
+  // 가입 직후에는 바로 홈으로 간다
   await expect(page).toHaveURL(HOME_URL);
 }
 

@@ -24,6 +24,7 @@ describe("훈독 화면 레지스트리", () => {
     expect(pick("/notifications")).toEqual(["알림센터", "/", "today", "app"]);
     expect(pick("/notices/abc")).toEqual(["공지", "/notifications?tab=notices", "today", "read"]);
     expect(pick("/privacy")).toEqual(["개인정보 처리방침", "/", "garden", "read"]);
+    expect(pick("/settings/guide")).toEqual(["훈독 사용법", "/settings", "garden", "read"]);
     expect(pick("/ask")).toEqual(["AI 질문", undefined, "ask", "read"]);
     expect(pick("/ask/new")).toEqual(["새 질문하기", undefined, "ask", "onb"]);
     expect(pick("/ask/q-123")).toEqual(["질문", "/ask", "ask", "read"]);

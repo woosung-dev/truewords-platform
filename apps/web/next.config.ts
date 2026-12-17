@@ -90,6 +90,8 @@ const nextConfig: NextConfig = {
       { source: "/about", destination: "/", permanent: false },
       // 삭제한 훈독하기(/read)도 홈으로 보낸다. 다른 삭제 화면과 같이 임시(307)다.
       { source: "/read", destination: "/", permanent: false },
+      // 없앤 맞춤 첫 말씀 질문 흐름(/start)도 홈으로 보낸다. 가입 직후 바로 가는 곳은 이제 홈이다.
+      { source: "/start", destination: "/", permanent: false },
       // 삭제한 훈독 모임 화면(DEC-PWA-027). 카톡으로 퍼진 참여 링크(/groups/join?code=…)·예전 /hoondok/groups/* 308 뒤 주소를 홈으로 보낸다.
       { source: "/groups/:path*", destination: "/", permanent: false },
       // 기존 사용자 origin에 남은 관리 URL을 독립 관리자 앱으로 연결한다. `settings` 는 훈독 관리 화면(/settings)이라 뺐다.

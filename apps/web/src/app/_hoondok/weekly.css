@@ -102,6 +102,11 @@
     font-size: var(--fs-xs);
     color: var(--ink-2);
   }
+  .wk-fold__hint {
+    margin: 4px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
   .wk-fold__keep {
     align-self: stretch;
     min-height: 48px;

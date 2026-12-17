@@ -77,8 +77,8 @@ const NAME_CONFIRM_PATH = "/onboarding/name";
 
 /**
  * 실제 화면의 `Google로 계속하기` 로 가입·로그인한다 — start → (가짜 제공자) → 콜백 → /onboarding/done → 최종 화면.
- * 신규 계정은 이름 확인 화면(/onboarding/name)을 거친다 — 이름을 그대로 두고 `이 이름으로 시작` 을 눌러 맞춤 첫 말씀 질문(/start)
- * 또는 returnTo 로 간다. 기존 계정이면 바로 returnTo(기본 홈)로 도착한다. 도착한 뒤 돌아온다.
+ * 신규 계정은 이름 확인 화면(/onboarding/name)을 거친다 — 이름을 그대로 두고 `이 이름으로 시작` 을 눌러
+ * returnTo(기본 홈)로 간다. 기존 계정이면 바로 returnTo(기본 홈)로 도착한다. 도착한 뒤 돌아온다.
  * stopAtNameConfirm 이면 신규 가입의 이름 확인 화면에서 멈춘다(호출자가 이름을 고치거나 시작을 누른다).
  */
 export async function signInWithGoogle(
@@ -146,4 +146,15 @@ export async function selectTab(page: Page, name: string): Promise<void> {
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 1_000 });
   }).toPass();
+}
+
+/**
+ * 오늘 훈독을 마친 상태로 만든다(API-HD-005, 네 단계 훈독 완료). 하단 안내 자리(설치·알림 안내)는 오늘 마친 뒤의 홈에서만 뜬다.
+ * 이미 마쳤으면 409 라 둘 다 "오늘 1회" 다.
+ */
+export async function completeMeditateToday(page: Page): Promise<void> {
+  const done = await page.request.post("/api/backend/hoondok/missions/meditate/complete", {
+    headers: { "X-Requested-With": "XMLHttpRequest" },
+  });
+  expect([201, 409]).toContain(done.status());
 }

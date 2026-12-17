@@ -2,7 +2,8 @@
 
 // /meditate — 네 단계 훈독. 표지(처음·이어하기) → 새김 → 발견 → 적용 → 기도 → 마침. 단계는 이 화면의 상태이고 주소에 싣지 않는다.
 // 로그인하면 진행·밑줄·고른 답·적은 글을 계정 기록에 저장한다(use-meditate-record.ts) — 서버가 원본이고 기기에는 남기지 않는다. 마친 진행을 저장하면 서버가 오늘 마침도 함께 남긴다.
-// 비로그인이면 화면 상태가 원본이고 탭 임시본(sessionStorage)에만 둔다(guest-draft.ts). 마칠 때 로그인을 묻고, 로그인하고 돌아오면 그 진행을 계정으로 넘긴다(handoff.ts).
+// 비로그인이면 화면 상태가 원본이고 탭 임시본(sessionStorage)에만 둔다(guest-draft.ts). 처음 마칠 때 한 번만 간직하기(로그인)를 묻고, 마침 화면에는 늘 간직하기 줄을 둔다.
+// 간직하기 버튼(마침 시트·마친 화면)으로 시작한 로그인이면 같은 날 그 진행을 계정으로 넘긴다(handoff.ts). 다른 길로 로그인하면 넘기지 않는다.
 // 저장이 막혀도 화면은 이어진다. 훈독 나눔은 마침 화면에서 본인이 고른 항목만 따로 보낸다.
 // 화면이 바뀌면 맨 위로 올리고 새 제목(h2)으로 포커스를 옮긴다. 앱 셸이 h1 을 그리므로 제목은 h2 다.
 // 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
@@ -20,6 +21,7 @@ import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr/WarningCircle"
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import { Quote } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { HoondokButton, HoondokMascot, SceneEnd } from "@/components/hoondok";
 import type { SkySlot } from "@/features/hoondok/sky";
@@ -36,7 +38,8 @@ import type { AiDailyToday } from "../api";
 import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
 import { meditationShareText, shareText } from "../card-keep";
-import { writeGuestDraft } from "../guest-draft";
+import { hasAskedKeep, markKeepAsked } from "../first-time";
+import { markKeepIntent, writeGuestDraft } from "../guest-draft";
 import { type HandoffNotice, useMeditateStart } from "../handoff";
 import { markedTexts } from "../marks";
 import { pastDayHref } from "../past";
@@ -75,16 +78,20 @@ import { useAiDailyToday } from "../use-ai-daily";
 import { useCardKeep } from "../use-card-keep";
 import { type SaveMode, type SaveStatus, useMeditateRecord } from "../use-meditate-record";
 import { MeditateWordSheet, ReWordButton, Verses } from "./meditate-word";
+import { PickFly } from "./pick-fly";
 
 type Screen = "cover" | Step | "done";
 const LINE_MAX = 500;
 const SAVE_FAILED = "저장하지 못했어요. 다시 연결되면 저장할게요";
 /** 비로그인 마침 시트·기도 단계의 안내. 시트와 같은 말을 쓴다 */
-const GUEST_FINISH_TEXT = "로그인하면 적은 글까지 계정에 남아요. 그냥 마치면 이 창을 닫을 때 사라져요.";
+const GUEST_FINISH_TEXT =
+  "‘간직하기’를 눌러 로그인하면 적은 글까지 계정에 남아요. 그냥 마치면 이 창을 닫을 때 사라져요.";
+/** 비로그인 마침 화면의 간직하기 줄 */
+const GUEST_KEEP_TEXT = "‘간직하기’를 눌러 로그인하면 오늘 훈독과 적은 글이 계정에 남아요.";
 
 /** 적은 글 아래 한 줄 — 로그인이면 저장 상태(status), 비로그인(null)이면 계정에 남기는 방법 */
 function noteFor(status: SaveStatus | null, hasLine: boolean): ReactNode {
-  if (status === null) return hasLine ? "로그인하면 적은 글이 계정에 남아요" : null;
+  if (status === null) return hasLine ? "마친 뒤 ‘간직하기’를 눌러 로그인하면 적은 글이 계정에 남아요" : null;
   if (status === "failed") return SAVE_FAILED;
   if (!hasLine || status !== "saved") return null;
   return (
@@ -283,6 +290,8 @@ function Flow({
   const [isBgmOpen, setIsBgmOpen] = useState(false);
   // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
   const [askingFinish, setAskingFinish] = useState<Progress | null>(null);
+  // 이번에 단계에서 마침 화면으로 넘어왔는가 — 이때만 고른 줄을 책갈피로 날린다(다시 연 마침 화면은 그대로)
+  const [hasJustFinished, setHasJustFinished] = useState(false);
   const record = useMeditateRecord(content.id, user);
   // 넘기기 실패 안내는 그 뒤 저장에 한 번 성공하면 거둔다(서버가 원본이 됐다)
   const notes = notice && !(notice === "failed" && record.hasSaved) && (
@@ -313,21 +322,20 @@ function Flow({
     else writeGuestDraft(content, next);
   }
 
-  function go(next: Progress, target: Screen, isKept = true) {
-    if (next !== progress) {
-      if (isKept) save(next);
-      else setProgress(next);
-    }
+  function go(next: Progress, target: Screen) {
+    if (next !== progress) save(next);
     hasMoved.current = true;
     if (typeof screen === "number" && typeof target !== "number") bgm.end();
+    if (typeof screen === "number" && target === "done") setHasJustFinished(true);
     setScreen(target);
   }
 
   const toStep = (next: Progress): Screen => (next.finished ? "done" : next.at === 0 ? "cover" : next.at);
   // 다음 화면으로 — 로그인이면 마친 진행을 저장하면 서버가 오늘 마침도 남긴다.
-  // 비로그인은 이번 이동으로 네 단계를 마치면(마치기·마지막 건너뛰기) 먼저 로그인을 묻고, 시트에서 고른 뒤에 마침 화면으로 간다.
+  // 비로그인은 이번 이동으로 네 단계를 처음 마치면(마치기·마지막 건너뛰기) 기기에서 한 번만 간직하기를 묻고, 시트에서 고른 뒤에 마침 화면으로 간다.
   function advance(next: Progress) {
-    if (next.finished && !progress.finished && !user) {
+    if (next.finished && !progress.finished && !user && !hasAskedKeep()) {
+      markKeepAsked();
       setAskingFinish(next);
       return;
     }
@@ -414,24 +422,14 @@ function Flow({
           progress={progress}
           isRecorded={Boolean(user) && progress.finished && record.status === "saved"}
           userId={user?.id ?? null}
+          hasJustFinished={hasJustFinished}
           onOpenWord={openSheet}
           onRestart={() => go(freshProgress(), "cover")}
         />
-        {user ? (
-          record.status === "failed" && (
-            <p className="md-unsynced" role="status">
-              {SAVE_FAILED}
-            </p>
-          )
-        ) : (
-          // 그냥 마쳤어도 마음이 바뀌면 여기서 로그인하고 남긴다 — 마친 진행을 탭 임시본에 두고 간다
-          <Link
-            className="md-unsynced"
-            href={onboardingHref("/meditate")}
-            onClick={() => writeGuestDraft(content, progress)}
-          >
-            로그인하면 적은 글까지 계정에 남아요 →
-          </Link>
+        {user && record.status === "failed" && (
+          <p className="md-unsynced" role="status">
+            {SAVE_FAILED}
+          </p>
         )}
         {sheet}
         {bgmSheet}
@@ -567,16 +565,17 @@ function Flow({
       {askingFinish && (
         <RecordLoginSheet
           returnTo="/meditate"
-          title="오늘 훈독을 남길까요?"
+          title="적은 글을 간직하려면"
           lede={GUEST_FINISH_TEXT}
-          recordLabel="로그인하고 남기기"
+          recordLabel="간직하기"
           onRecord={() => {
-            // 로그인으로 떠나기 전에 마친 진행을 탭 임시본에 둔다 — 돌아오면 계정으로 넘기고 마침 화면에서 시작한다
+            // 로그인으로 떠나기 전에 마친 진행을 탭 임시본에 두고 간직 표시를 남긴다 — 돌아오면 계정으로 넘기고 마침 화면에서 시작한다
             go(askingFinish, "done");
+            markKeepIntent();
           }}
           onSkip={() => {
-            // 아무것도 저장하지 않고 마침 화면으로(탭 임시본은 마지막 단계 그대로 남는다)
-            go(askingFinish, "done", false);
+            // 다시 묻지 않는 다음 마침과 같게 마친 진행을 탭 임시본에 둔다 — 홈이 오늘 마친 것을 안다. 마침 화면의 간직하기를 누르지 않으면 간직 표시가 없어 나중에 로그인해도 계정으로 넘기지 않는다
+            go(askingFinish, "done");
           }}
           onClose={() => setAskingFinish(null)}
         />
@@ -1043,6 +1042,7 @@ function Done({
   progress,
   isRecorded,
   userId,
+  hasJustFinished,
   onOpenWord,
   onRestart,
 }: {
@@ -1051,9 +1051,11 @@ function Done({
   progress: Progress;
   isRecorded: boolean;
   userId: string | null;
+  hasJustFinished: boolean;
   onOpenWord: () => void;
   onRestart: () => void;
 }) {
+  const router = useRouter();
   const [shareState, setShareState] = useState<ShareState>("idle");
   const [isCollectOpen, setIsCollectOpen] = useState(false);
   // 로그인해서 마치면 고른 문장·다짐을 내 카드에 남긴다(API-HD-107). 이미 남긴 카드가 있으면 그 값으로 시작한다
@@ -1096,6 +1098,7 @@ function Done({
       {skipped.length > 0 && <p className="md-skipnote">건너뛴 단계: {skipped.join(", ")}</p>}
 
       <figure className="md-bm" aria-label="훈독 카드 미리보기">
+        {hasJustFinished && <PickFly text={sentence} />}
         <span className="md-bm__tassel" aria-hidden="true" />
         <div className="pc-frame">
           <div className="pc pc--feed pc--wide">
@@ -1162,6 +1165,24 @@ function Done({
         </p>
       </div>
 
+      {!userId && (
+        <div className="md-keep">
+          <p className="md-keep__line">{GUEST_KEEP_TEXT}</p>
+          <div className="md-keep__acts">
+            <button
+              type="button"
+              className="md-keep__btn"
+              onClick={() => {
+                // 마친 진행은 이미 탭 임시본에 있다 — 간직 표시를 남기고 로그인하러 간다. 돌아오면 계정으로 넘긴다(handoff.ts)
+                markKeepIntent();
+                router.push(onboardingHref("/meditate"));
+              }}
+            >
+              간직하기
+            </button>
+          </div>
+        </div>
+      )}
       {userId && isRecorded && (keep.status === "kept" || keep.status === "off" || keep.status === "failed") && (
         <div className="md-keep">
           <p className="md-keep__line" role="status">

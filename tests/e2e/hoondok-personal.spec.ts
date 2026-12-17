@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, signInWithGoogle, test } from "./hoondok-test";
 
-// 맞춤 말씀 앱 안 화면: 가입 직후 질문 흐름 → 홈 이번 주 책갈피 한 줄 → (안 골랐으면 정원 맨 아래 안내) → 설정에서 관심사 바꾸기.
+// 맞춤 말씀 앱 안 화면: 가입 직후 홈 → 홈 이번 주 책갈피 한 줄 → (안 골랐으면 정원 맨 아래 안내) → 설정에서 관심사 바꾸기.
 // 로그인 상태라 답은 계정(API-HD-127 PUT)에 저장하고 카드는 기기에서 고른다(카드 목록은 시드 3장, topic "감사").
 // 선택값은 계정 저장 요청 본문에만 실리고 주소나 다른 요청에는 실리지 않는다.
 // 정적 경로(/family 등)와 겹치지 않게 쿼리·조각과 요청 본문만 본다
@@ -17,7 +17,8 @@ function carriesSelection(url: string, body: string | null, method: string): boo
 
 async function signUp(page: Page, name: string) {
   await signInWithGoogle(page, { name, email: `e2e-personal-${Date.now()}@example.com` });
-  await expect(page).toHaveURL(/\/start$/);
+  // 가입 직후에는 질문 없이 바로 홈으로 간다
+  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 }
 
 async function noOverflow(page: Page) {
@@ -26,11 +27,9 @@ async function noOverflow(page: Page) {
   );
 }
 
-test("질문 없이 시작하면 홈은 이번 주 책갈피 한 줄이고, 고르기 안내는 정원 맨 아래 한 줄이다", async ({ page }) => {
+test("가입 직후 홈은 이번 주 책갈피 한 줄이고, 고르기 안내는 정원 맨 아래 한 줄이다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signUp(page, "건너뛴식구");
-  await page.getByRole("link", { name: "질문 없이 시작하기" }).click();
-  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   const line = page.locator(".wk-line");
   await expect(line).toContainText("이번 주 책갈피");
   await expect(line).toHaveAttribute("href", "/bookmark");
@@ -43,24 +42,14 @@ test("질문 없이 시작하면 홈은 이번 주 책갈피 한 줄이고, 고�
   await noOverflow(page);
 });
 
-test("고르고 시작하면 홈에 이번 주 책갈피 한 줄이 놓이고, 설정에서 고친 답이 계정에 저장된다", async ({ page }) => {
+test("관심사와 마음을 고르면 계정에 저장되고, 홈에는 이번 주 책갈피 한 줄만 놓인다", async ({ page }) => {
   test.setTimeout(60_000);
   const leaks: string[] = [];
   page.on("request", (request) => {
     if (carriesSelection(request.url(), request.postData(), request.method())) leaks.push(request.url());
   });
   await signUp(page, "고른식구");
-  await page.getByRole("button", { name: "시작하기" }).click();
-  await page.getByRole("checkbox", { name: /가정과 부부/ }).click();
-  await page.getByRole("button", { name: "다음" }).click();
-  await page.getByRole("checkbox", { name: "감사해요" }).click();
-  await page.getByRole("button", { name: "다음" }).click();
-  await page.getByRole("button", { name: "첫 말씀 보기" }).click();
-  await expect(page.getByText("앱이 고른 원문 단락이에요. 공식 해설이나 지금 하신 말씀은 아니에요.")).toBeVisible();
-  await page.getByRole("link", { name: "오늘 훈독으로" }).click();
-  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-
-  // 홈: 고른 답으로 맞춘 이번 주 책갈피 한 줄. 까닭 줄·바꾸기는 홈에 두지 않는다(설정 "나에게 맞추기")
+  // 홈: 이번 주 책갈피 한 줄. 까닭 줄·바꾸기는 홈에 두지 않는다(설정 "나에게 맞추기")
   await expect(page.locator(".wk-line")).toContainText("이번 주 책갈피");
   await noOverflow(page);
 
@@ -69,10 +58,12 @@ test("고르고 시작하면 홈에 이번 주 책갈피 한 줄이 놓이고, �
   await page.getByRole("link", { name: /^관심사와 마음/ }).click();
   await expect(page).toHaveURL(/\/garden\/interests$/);
   await expect(page.getByRole("button", { name: /많이 힘들어요/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "가정과 부부" }).click();
   await expect(page.getByRole("button", { name: "가정과 부부" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "감사해요" }).click();
   await page.getByRole("button", { name: "지쳤어요" }).click();
   await expect(page.getByText("고른 답은 내 계정에 남아요")).toBeVisible();
-  // 질문 흐름에서 고른 답의 늦은 PUT(800ms 뒤 보내기·기기 답 올리기)이 먼저 올 수 있어 고친 답이 실린 요청만 기다린다
+  // 고친 답이 실린 요청만 기다린다
   const saved = page.waitForResponse(
     (response) =>
       isPersonalSave(response.url(), response.request().method()) &&

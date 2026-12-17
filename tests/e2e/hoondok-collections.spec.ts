@@ -19,8 +19,6 @@ async function collectConsoleErrors(page: Page) {
 
 async function signUp(page: Page, name: string) {
   await signInWithGoogle(page, { name, email: `e2e-collections-${Date.now()}@example.com` });
-  await expect(page).toHaveURL(/\/start$/);
-  await page.getByRole("link", { name: "질문 없이 시작하기" }).click();
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 }
 

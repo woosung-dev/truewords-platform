@@ -27,8 +27,8 @@ function seedPasswordUser(email: string, name: string) {
 
 test("구글로 가입한 뒤 다시 로그인하면 같은 계정이다", async ({ page }) => {
   const identity = await signInWithGoogle(page, { name: "재로그인" });
-  // 신규 가입은 맞춤 첫 말씀 질문으로 들어온다
-  await expect(page).toHaveURL(/\/start$/);
+  // 신규 가입도 바로 홈으로 들어온다
+  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   const first = await me(page);
   expect(first.display_name).toBe("재로그인");
   expect(first.login_methods?.map((method) => method.provider)).toEqual(["google"]);
