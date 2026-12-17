@@ -243,7 +243,8 @@ describe("마음 한 장", () => {
     fireEvent.click(screen.getByRole("button", { name: "말씀 받기" }));
     await screen.findByText(COMFORT_CARD.source_label);
     fireEvent.click(screen.getByRole("button", { name: "한 줄 적기" }));
-    fireEvent.change(screen.getByLabelText("내 메모"), { target: { value: "먼저 듣기" } });
+    // 부하가 걸리면 단계 전환이 한 박자 늦게 그려져 간헐 실패했다 — 메모 칸이 그려질 때까지 기다린다
+    fireEvent.change(await screen.findByLabelText("내 메모"), { target: { value: "먼저 듣기" } });
     expect(screen.getByText("적은 한 줄은 내 계정에 남아요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
     fireEvent.click(screen.getByRole("button", { name: "건네지 않고 마치기" }));

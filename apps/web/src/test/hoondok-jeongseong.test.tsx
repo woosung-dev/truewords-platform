@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: (key: string) => (key === "sheet" ? sheetParam : null) }),
 }));
 
+import { CLOSINGS_KEY, parseClosings } from "@/features/hoondok/jeongseong/closings";
 import { ThemeJeongseongChip, ThemeJeongseongRow } from "@/features/hoondok/jeongseong/components/theme-home";
 import {
   JeongseongCloseScreen,
@@ -382,5 +383,37 @@ describe("정성 마치기 (시안 13)", () => {
     const methods = fetchMock.mock.calls.map(([, init]) => init?.method).filter((m) => m === "DELETE" || m === "PUT");
     expect(methods).toEqual(["DELETE", "PUT"]);
     expect(lastPost("PUT").body).toEqual({ note: "", way: "keep" });
+  });
+
+  it("그만하기는 됐는데 저장만 실패하면 기기에 남기고, 다시 누르면(그만하기 404) 그대로 마친다", async () => {
+    localStorage.removeItem(CLOSINGS_KEY);
+    loggedIn();
+    jeongseong({ period: PERIOD, last_ended: null });
+    on(
+      "DELETE",
+      "/hoondok/me/jeongseong",
+      () => new Response(null, { status: 204 }),
+      () => json({ message: "진행 중인 정성이 없습니다" }, 404),
+    );
+    on(
+      "PUT",
+      "/hoondok/me/jeongseong/closings/p1",
+      () => json({ message: "잠시 뒤 다시" }, 503),
+      () => json({ period_id: "p1", closed_on: TODAY, card_id: null, note: "고마웠어요", way: "keep" }),
+    );
+    render(wrap(<JeongseongCloseScreen />));
+
+    const finish = await screen.findByRole("button", { name: "정성 마치기" });
+    fireEvent.change(screen.getByLabelText(/지금 마음 한 줄/), { target: { value: "고마웠어요" } });
+    fireEvent.click(finish);
+    expect(await screen.findByText("저장하지 못했어요. 잠시 뒤 다시 시도해 주세요")).toBeInTheDocument();
+    // 기기 기록은 책갈피 없이(cardId null) keep 으로 남고, 읽기 검증을 통과한다
+    expect(parseClosings(localStorage.getItem(CLOSINGS_KEY) ?? "")).toEqual([
+      expect.objectContaining({ periodId: "p1", cardId: null, note: "고마웠어요", way: "keep", closedOn: TODAY }),
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "정성 마치기" }));
+    expect(await screen.findByRole("heading", { name: "정성을 여기서 마쳤어요" })).toBeInTheDocument();
+    localStorage.removeItem(CLOSINGS_KEY);
   });
 });

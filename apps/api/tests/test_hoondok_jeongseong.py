@@ -265,6 +265,24 @@ async def test_last_ended_shows_completed_within_seven_days(session: AsyncSessio
 
 
 @pytest.mark.asyncio
+async def test_one_day_period_completes_next_day(session: AsyncSession):
+    """직접 정한 1일 정성 — 시작일이 마지막 날이고, 다음 날 읽으면 completed 로 정리돼 새 정성을 시작할 수 있다."""
+    clock = {"today": TODAY}
+    service = _service(session, today_fn=lambda: clock["today"])
+    user_id = uuid.uuid4()
+    created = await service.create(user_id, JeongseongCreate(topic="감사", duration_days=1))
+    assert created.progress.state == "active" and created.progress.end_on == TODAY
+    assert created.progress.remaining_days == 0
+
+    clock["today"] = TODAY + timedelta(days=1)
+    current = await service.get_current(user_id)
+    assert current.period is None
+    assert current.last_ended is not None and current.last_ended.id == created.id
+    again = await service.create(user_id, JeongseongCreate(topic="감사", duration_days=365))
+    assert again.progress.end_on == TODAY + timedelta(days=365)
+
+
+@pytest.mark.asyncio
 async def test_last_ended_ignores_abandoned(session: AsyncSession):
     repo = JeongseongRepository(session)
     service = _service(session)
