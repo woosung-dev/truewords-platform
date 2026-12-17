@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -178,6 +178,33 @@ describe("SCR-PWA-015 설치 안내 (상시 노출)", () => {
   });
 });
 
+describe("SCR-PWA-015 요즘 마음 (DEC-PWA-035 D11)", () => {
+  it("책갈피 빌드에서 요즘 마음 묶음을 두고, 고른 마음을 저장하면 줄에 보인다 — 비로그인은 이 기기에 둔다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+    try {
+      render(wrap(<SettingsScreen />));
+      const heading = await screen.findByRole("heading", { level: 2, name: "요즘 마음" });
+      const section = within(heading.closest("section") as HTMLElement);
+      expect(section.getByText("아직 고르지 않았어요")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "요즘 마음 고르기" }));
+      fireEvent.click(screen.getByRole("button", { name: "감사해요" }));
+      fireEvent.click(screen.getByRole("button", { name: "저장" }));
+      expect(await screen.findByText("요즘 마음을 저장했어요")).toBeInTheDocument();
+      expect(section.getByText("감사해요")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "요즘 마음 바꾸기" })).toBeInTheDocument();
+      expect(JSON.parse(localStorage.getItem("hoondok:personal:answers") ?? "{}").moods).toEqual(["thankful"]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("책갈피 플래그가 꺼지면 요즘 마음 묶음을 두지 않는다", async () => {
+    render(wrap(<SettingsScreen />));
+    expect(await screen.findByRole("link", { name: /개인정보 처리방침/ })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "요즘 마음" })).toBeNull();
+  });
+});
+
 describe("설정 화면 맨 위 카드·계정 로그아웃", () => {
   it("로그인하면 기록 요약 카드 없이 계정 → 알림 → 화면 → 안내 순서로 묶음을 둔다", async () => {
     loggedIn();
@@ -188,7 +215,7 @@ describe("설정 화면 맨 위 카드·계정 로그아웃", () => {
     expect(screen.queryByText(/연속/)).toBeNull();
     expect(missionsAPI.summary).not.toHaveBeenCalled();
     const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    const order = ["계정", "알림", "나에게 맞추기", "화면", "안내"].filter((t) => titles.includes(t));
+    const order = ["계정", "알림", "요즘 마음", "나에게 맞추기", "화면", "안내"].filter((t) => titles.includes(t));
     expect(order.slice(0, 2)).toEqual(["계정", "알림"]);
     expect(titles.filter((t) => order.includes(t ?? ""))).toEqual(order);
   });

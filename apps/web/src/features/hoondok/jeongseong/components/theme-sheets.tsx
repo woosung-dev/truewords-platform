@@ -1,11 +1,11 @@
 "use client";
 
-// 방향 C 홈 시트 셋. URL(`?sheet=mood` · `?sheet=jeongseong`)이 앞의 둘의 열림 상태라 뒤로가기로 닫히고 링크로 다시 열린다.
+// 방향 C 홈 시트 둘. URL(`?sheet=jeongseong`)이 정성 시작 시트의 열림 상태라 뒤로가기로 닫히고 링크로 다시 열린다.
 // 돌아온 날 시트는 URL 없이 홈이 한 번만 연다.
-// - 요즘 마음: personal 의 선택지·기기 저장(localStorage) 그대로.
 // - 정성 시작(시안 11): 2단계(주제 → 한 줄·언제부터·기간). 정성 전용 주제를 먼저 내고 관심 주제는 "더 보기"로 편다.
 //   주제는 선택지 라벨을 이어 기존 topic 칸에, 한 줄은 기존 각오 칸에 넣는다. 시작일은 오늘 ~ 30일, 기간은 7·21·40 또는 직접 1~365일.
 // - 돌아온 날: 이어 가기 / 오늘부터 다시 / 여기서 마치기 — 같은 크기 버튼, 쉰 날 수는 말하지 않는다.
+// 요즘 마음은 홈에서 고르지 않고 설정에만 둔다(DEC-PWA-035 D11).
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import { AlertCircle, Lock } from "lucide-react";
@@ -18,8 +18,6 @@ import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useMyCards } from "../../cards/use-cards";
 import { type JeongseongPeriodResponse, jeongseongAPI } from "../../jeongseong-api";
 import { MoreButton } from "../../personal/components/more-button";
-import { MAX_MOODS, MOOD_OPTIONS, toggleMood } from "../../personal/options";
-import { usePersonalAnswers } from "../../personal/use-personal";
 import { JEONGSEONG_KEY, SUMMARY_KEY } from "../../query-keys";
 import { createErrorMessage, UNAUTHORIZED, useCreateJeongseong } from "../../use-jeongseong";
 import { useKstDate } from "../../use-kst-date";
@@ -53,73 +51,6 @@ import { ThemeChip, ThemeLabels, ThemeSheet, ThemeVow } from "./theme-parts";
 
 const HOME = "/";
 const LIMIT_TEXT = "두 개까지 고를 수 있어요. 하나를 먼저 풀어 주세요.";
-
-// ---------- 요즘 마음 ----------
-
-function MoodSheet({ onClose }: { onClose: () => void }) {
-  const { user } = useCurrentUser();
-  const { answers, save } = usePersonalAnswers();
-  const [draft, setDraft] = useState<string[] | null>(null);
-  const [isLimitShown, setIsLimitShown] = useState(false);
-  const moods = draft ?? answers.moods;
-  const isFull = moods.length >= MAX_MOODS;
-
-  function handleSave() {
-    // 관심 주제·읽는 때는 그대로 두고 마음만 바꾼다
-    save({ ...answers, moods });
-    onClose();
-  }
-
-  return (
-    <ThemeSheet
-      title="요즘 마음"
-      lede="두 개까지 골라요. 고른 마음은 내일 책갈피부터 담아 드려요. 오늘 책갈피는 그대로예요."
-      onClose={onClose}
-    >
-      <div className="js-form">
-        <div>
-          {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
-          <div className="chips" role="group" aria-label="요즘 마음">
-            {MOOD_OPTIONS.map((o) => {
-              const isOn = moods.includes(o.id);
-              return (
-                <ThemeChip
-                  key={o.id}
-                  label={o.label}
-                  isOn={isOn}
-                  isBlocked={!isOn && isFull}
-                  onLimit={() => setIsLimitShown(true)}
-                  onToggle={() => {
-                    setDraft(toggleMood(moods, o.id));
-                    setIsLimitShown(false);
-                  }}
-                />
-              );
-            })}
-          </div>
-          {isLimitShown && (
-            <p className="hint hint--alert jt-limit" role="status">
-              {LIMIT_TEXT}
-            </p>
-          )}
-        </div>
-        <p className="field__help jt-lock">
-          <Lock size={14} aria-hidden="true" />
-          {user ? "고른 마음은 내 계정에 남아요." : "고른 마음은 로그인하면 계정에 남아요."}{" "}
-          <Link href="/garden/interests" onClick={onClose}>
-            관심 주제도 바꾸기
-          </Link>
-        </p>
-        <div className="js-cta">
-          <HoondokButton onClick={handleSave}>저장하기</HoondokButton>
-          <HoondokButton variant="ghost" onClick={onClose}>
-            닫기
-          </HoondokButton>
-        </div>
-      </div>
-    </ThemeSheet>
-  );
-}
 
 // ---------- 정성 시작 (2단계) ----------
 
@@ -477,7 +408,6 @@ function UrlSheets() {
   const router = useRouter();
   const sheet = useSearchParams().get("sheet");
   const close = useCallback(() => router.replace(HOME, { scroll: false }), [router]);
-  if (sheet === "mood") return <MoodSheet onClose={close} />;
   if (sheet === "jeongseong") return <StartSheet onClose={close} />;
   return null;
 }

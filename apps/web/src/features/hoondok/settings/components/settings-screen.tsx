@@ -10,6 +10,7 @@ import { useInstallCard } from "@/features/hoondok/install/use-install-card";
 import { ReadNotificationCard } from "@/features/hoondok/notifications/components/read-notification-card";
 import { usePushNotifications } from "@/features/hoondok/notifications/use-push-notifications";
 import { PersonalSettingsRow } from "@/features/hoondok/personal/components/garden-entry";
+import { MoodSettingsCard } from "@/features/hoondok/personal/components/mood-settings";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useLogout } from "@/features/identity/use-logout";
 import { GuestHero } from "./account-hero";
@@ -17,7 +18,7 @@ import { AccountSection } from "./account-section";
 import { DisplayNameCard } from "./display-name-card";
 import { LoginMethodsCard } from "./login-methods-card";
 
-// SCR-PWA-015 설정 — 헤더 사람 아이콘이 여는 계정·설정 화면. 위에서부터 계정 · 알림 · 나에게 맞추기 · 화면 · 안내.
+// SCR-PWA-015 설정 — 헤더 사람 아이콘이 여는 계정·설정 화면. 위에서부터 계정 · 알림 · 요즘 마음 · 나에게 맞추기 · 화면 · 안내.
 // 기록 숫자는 나의 정원에만 둔다 — 정원은 기록을 보는 곳, 설정은 계정·기기를 다루는 곳이다. 비로그인이면 맨 위에 로그인 카드를 둔다.
 // 알림은 실제로 켜고 끄는 "훈독하기" 한 종류만 둔다 — 아직 없는 알림·조용한 시간을 "준비 중" 줄로 미리 보이지 않는다.
 
@@ -93,6 +94,18 @@ export function SettingsScreen() {
             <ReadNotificationCard push={push} />
           </div>
         </section>
+
+        {/* 요즘 마음은 먼저 묻지 않고 여기서만 고른다(DEC-PWA-035 D11). 책갈피 플래그가 꺼지면 마음을 쓸 곳이 없어 두지 않는다 */}
+        {isHoondokCardsEnabled() && (
+          <section className="ra-grp" aria-labelledby="ra-grp-mood">
+            <h2 className="ra-grp__t" id="ra-grp-mood">
+              요즘 마음
+            </h2>
+            <div className="ra-list">
+              <MoodSettingsCard />
+            </div>
+          </section>
+        )}
 
         {/* 관심사와 마음은 비로그인이면 이 기기에 두므로 로그인과 상관없이 보인다. 맞춘 카드가 없으면(책갈피 플래그 꺼짐) 두지 않는다 */}
         {isHoondokCardsEnabled() && (

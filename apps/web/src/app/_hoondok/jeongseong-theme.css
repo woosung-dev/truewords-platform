@@ -1,74 +1,9 @@
 /* 방향 C — 정성 = 책갈피의 기간. 정성 화면·홈 정성 줄이 쓰는 .jt-* · .home--jt 만 둔다.
    토큰만 쓴다(hex·rgba 금지, pnpm hoondok:check). 새 색은 없다: 강조는 행동과 선택에만, 정성 중 책 표지는 --book-3.
-   넓은 화면(≥1024px)은 지금 홈의 두 칸(왼쪽 오늘의 훈독 / 오른쪽 하늘로 끌어올린 나의 책갈피 판)을 그대로 쓰고,
-   요즘 마음 줄만 판 바로 위 하늘에 붙인다. 정성 화면은 앱 폭(720px) 한 기둥 그대로다. */
+   넓은 화면(≥1024px)은 지금 홈의 두 칸(왼쪽 오늘의 훈독 / 오른쪽 하늘로 끌어올린 나의 책갈피 판)을 그대로 쓴다.
+   정성 화면은 앱 폭(720px) 한 기둥 그대로다. */
 
 [data-app="hoondok"] {
-  /* ---------- 하늘 안 "요즘 마음" (이번 주 별자리 아래, 지평선 부엉이 왼쪽) ----------
-     윗줄 "요즘 마음 ··· 바꾸기", 아랫줄 마음 칩. 칩이 넘치면 아랫줄 안에서만 줄을 바꾸고 라벨은 숨기지 않는다. */
-  .jt-mood {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 2px 12px;
-    width: fit-content;
-    max-width: 100%;
-    margin: 6px 0 0;
-    color: var(--on-sky-2);
-  }
-  .jt-mood__label {
-    font-size: var(--fs-sm);
-    white-space: nowrap;
-  }
-  .jt-mood__btn {
-    display: inline-flex;
-    align-items: center;
-    min-height: 32px;
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    white-space: nowrap;
-    color: var(--on-sky);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .jt-mood__btn:focus-visible {
-    outline-color: var(--on-sky);
-  }
-  .jt-mood__chips {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  /* 마음 칩 = 용어 칩 규격(반지름 --r-xs, 600, 연한 강조 바탕 + 진한 강조 글자, 최소 높이 24px) */
-  .jt-mood__chip {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    padding: 2px 8px;
-    border-radius: var(--r-xs);
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-  }
-  /* 좁은 화면: 하늘 그림 위에서도 읽히게 옅은 바탕 카드를 깔고, 오른쪽 부엉이(지평선 판 모서리) 몫은 비운다 */
-  @media (max-width: 1023.98px) {
-    .jt-mood {
-      max-width: calc(100% - 96px);
-      padding: 8px 14px 12px;
-      border-radius: var(--r-sm);
-      background: color-mix(in srgb, var(--surface) 82%, transparent);
-      color: var(--ink-2);
-    }
-    .jt-mood__btn {
-      color: var(--ink);
-    }
-    .jt-mood__btn:focus-visible {
-      outline-color: var(--ink);
-    }
-  }
-
   /* ---------- 나의 책갈피 판 머리: 제목 + 배지 + 까닭 한 줄 (+ 내가 쓴 한 줄) ---------- */
   .jt-head__row {
     display: flex;
@@ -427,19 +362,6 @@
 
   /* ---------- 넓은 화면 ---------- */
   @media (min-width: 1024px) {
-    /* 요즘 마음 줄은 오른쪽 칸(나의 책갈피 판) 바로 위 하늘에 둔다 — 마음이 책갈피를 고른다는 순서가 눈으로 이어지게.
-       칸 위치는 home.css 의 두 칸(1fr · 46%, 사이 48px)과 같은 셈이다 */
-    .home--jt .jt-mood {
-      position: absolute;
-      left: calc(32px + (100% - 64px) * 0.54);
-      bottom: 300px;
-      max-width: 340px;
-      margin: 0;
-    }
-    .home--jt .jt-mood__label,
-    .home--jt .jt-mood__btn {
-      font-size: var(--fs-md);
-    }
     .home--jt .jt-head__why {
       font-size: var(--fs-md);
     }
