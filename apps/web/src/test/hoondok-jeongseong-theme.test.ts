@@ -296,4 +296,32 @@ describe("방향 C 정성 상태", () => {
     );
     expect(state.kind).toBe("upcoming");
   });
+
+  it("공식 정성만 함께하는 중이면 정성 주제가 없다 — 책갈피는 엮은 주제·요즘 마음으로 고른다(공식 주제는 고르기에 넣지 않는다)", () => {
+    const official = {
+      id: "p-official",
+      official_id: "o1",
+      name: "협회 40일 특별정성",
+      intro: "감사와 평화를 위해",
+      notice_url: null,
+      started_on: "2026-12-06",
+      duration_days: 40,
+      joined_on: "2026-12-11",
+      status: "active" as const,
+      today_day: 8,
+      progress: {
+        end_on: "2027-01-14",
+        done_days: 1,
+        missed_days: 0,
+        remaining_days: 32,
+        percent: 3,
+        state: "active" as const,
+      },
+    };
+    const state = themeJeongseongState({ period: null, last_ended: null, official }, []);
+    expect(state).toEqual({ kind: "none", ended: null });
+    // 홈(useThemeHomeCard)은 kind 가 active 가 아니면 theme 을 null 로 넘긴다 → 2단계부터
+    const tied = [card(21, "감사"), card(22, "평화")];
+    expect(pickThemedCard(tied, { interests: [], moods: [], theme: null, woven: ["평화"] }, DAY)?.source).toBe("woven");
+  });
 });

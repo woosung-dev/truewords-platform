@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { CardPublic } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -218,6 +218,8 @@ describe("마음 한 장", () => {
     expect(await screen.findByText(COMFORT_CARD.source_label)).toBeInTheDocument();
     expect(screen.getByText("앱이 고른 원문 단락이에요. 공식 해설이나 지금 하신 말씀은 아니에요.")).toBeInTheDocument();
 
+    // 고른 장이 화면에 보인 뒤 부모로 올라오는 데(onCard) 한 박자가 더 걸린다 — 버튼이 켜질 때까지 기다린다
+    await waitFor(() => expect(screen.getByRole("button", { name: "한 줄 적기" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "한 줄 적기" }));
     fireEvent.change(screen.getByLabelText("내 메모"), { target: { value: "  먼저 고맙다고 말하기  " } });
     expect(screen.getByText("적은 한 줄은 로그인하면 계정에 남아요")).toBeInTheDocument();
