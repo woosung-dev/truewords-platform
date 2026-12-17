@@ -17,6 +17,7 @@ from app.modules.admin.dependencies import get_current_admin
 from app.modules.admin.models import AdminAuditLog, AdminUser
 from app.modules.hoondok.dependencies import get_today_fn
 from app.modules.hoondok.models import JeongseongClosing, JeongseongPeriod, MissionLog, OfficialJeongseong
+from app.modules.hoondok.practice.repository import JeongseongRepository
 from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.modules.identity.dependencies import get_current_user
 from app.modules.identity.models import User
@@ -289,6 +290,37 @@ async def test_ended_official_completes_and_stays_in_garden(ctx: Ctx):
     async with ctx.factory() as session:
         closings = (await session.execute(select(JeongseongClosing))).scalars().all()
     assert [closing.period_id for closing in closings] == [period.id]
+
+
+async def test_ended_official_survives_concurrent_completion(ctx: Ctx, monkeypatch: pytest.MonkeyPatch):
+    """끝난 공식 정성을 두 요청이 같이 읽어도(홈·정원 동시 조회) 500 없이 한 번만 마친 기록이 남는다."""
+    created = _create(ctx, duration_days=3)
+    ctx.client.post("/hoondok/me/official-jeongseong", json={"official_id": created["id"]}, headers=XHR)
+    ctx.today = TODAY + timedelta(days=3)
+    original = JeongseongRepository.add_closing_if_missing
+
+    async def racing(self: JeongseongRepository, period: JeongseongPeriod, closed_on: date) -> None:
+        await original(self, period, closed_on)
+        # 이 요청이 커밋하기 전에 다른 요청이 먼저 같은 기간을 마쳤다.
+        async with ctx.factory() as other:
+            other.add(
+                JeongseongClosing(period_id=period.id, user_id=period.user_id, note="", way="keep", closed_on=closed_on)
+            )
+            row = await other.get(JeongseongPeriod, period.id)
+            assert row is not None
+            row.status = "completed"
+            await other.commit()
+
+    monkeypatch.setattr(JeongseongRepository, "add_closing_if_missing", racing)
+    res = ctx.client.get("/hoondok/me/jeongseong")
+    assert res.status_code == 200, res.text
+    assert res.json()["official"] is None
+
+    (period,) = await _periods(ctx)
+    assert period.status == "completed"
+    async with ctx.factory() as session:
+        closings = (await session.execute(select(JeongseongClosing))).scalars().all()
+    assert len(closings) == 1
 
 
 async def test_late_joiner_counts_progress_from_join_day(ctx: Ctx):

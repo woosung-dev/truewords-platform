@@ -174,7 +174,12 @@ class JeongseongService:
         end_on = period_end(period.started_on, period.duration_days)
         if today > end_on:
             await self.repo.add_closing_if_missing(period, end_on)
-            await self._transition(period, "completed")
+            try:
+                await self._transition(period, "completed")
+            except IntegrityError:
+                # 같은 사람의 다른 요청이 먼저 마친 기록을 남겼다(홈·정원 동시 조회) — 그쪽이 정리했으니 그대로 둔다.
+                # 저장소가 롤백해 세션의 객체가 만료됐으므로 period 는 더 읽지 않는다.
+                pass
             return None
         return period
 

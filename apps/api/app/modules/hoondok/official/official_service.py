@@ -183,12 +183,13 @@ class OfficialJeongseongService:
     async def join(self, user_id: uuid.UUID, official_id: uuid.UUID) -> JeongseongOfficialPeriod:
         """지금 공식 정성(진행 중 또는 가장 가까운 예정)에만 함께한다. 이미 함께하고 있으면 그대로 돌려준다(멱등)."""
         today = self.today_fn()
+        # 끝난 참여 정리(커밋·롤백 가능)를 먼저 한다 — 뒤에 읽는 official 이 만료되지 않게.
+        existing = await self.jeongseong.resolve_official(user_id, today)
         official = await self._current(today)
         if official is None or official.id != official_id:
             if await self.repo.get(official_id) is None:
                 raise NotFoundError(detail=NOT_FOUND)
             raise ConflictError(detail="지금 함께할 수 있는 공식 정성이 아니에요")
-        existing = await self.jeongseong.resolve_official(user_id, today)
         if existing is not None:
             if existing.official_id == official.id:
                 return await self.jeongseong.to_official_response(existing, today)
