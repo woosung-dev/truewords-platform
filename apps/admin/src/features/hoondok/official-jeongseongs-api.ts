@@ -33,10 +33,19 @@ export const officialJeongseongsAPI = {
 export function officialStateBadge(item: Pick<OfficialJeongseongAdminItem, "state" | "today_day">): {
   label: string;
   tone: StatusTone;
+  className?: string;
 } {
   if (item.state === "ongoing") return { label: `진행 · ${item.today_day ?? 1}일째`, tone: "success" };
   if (item.state === "upcoming") return { label: "예정", tone: "info" };
-  return { label: "마침", tone: "neutral" };
+  // 마침은 지나간 일이라 채우지 않고 점선 테두리로만 보인다.
+  return { label: "마침", tone: "neutral", className: "border-dashed bg-transparent" };
+}
+
+const STATE_ORDER: Record<OfficialState, number> = { ongoing: 0, upcoming: 1, ended: 2 };
+
+/** 목록 순서: 진행 → 예정 → 마침. 같은 상태 안에서는 서버 순서(시작일 최근 순)를 그대로 둔다. */
+export function sortOfficials<T extends Pick<OfficialJeongseongAdminItem, "state">>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state]);
 }
 
 export const officialMonthDay = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일`;
