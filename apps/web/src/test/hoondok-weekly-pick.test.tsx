@@ -50,7 +50,7 @@ import { clearPersonalCache, flushPersonal, setPersonalUser } from "@/features/h
 import { PersonalBookmarkScreen } from "@/features/hoondok/personal/components/personal-bookmark-screen";
 import { personalAPI } from "@/features/hoondok/personal/personal-api";
 import { ANSWERS_KEY, writeAnswers } from "@/features/hoondok/personal/storage";
-import { usePersonalCard, WEEK_REASON_GENERAL } from "@/features/hoondok/personal/use-personal";
+import { usePersonalCard, WEEK_REASON_GENERAL, WEEK_REASON_WOVEN } from "@/features/hoondok/personal/use-personal";
 import { clearHoondokStorage } from "@/features/identity/clear-hoondok-storage";
 
 // 고정 키는 문자열로 적는다 — 모듈 이름에 기대지 않고 저장 모양을 그대로 본다
@@ -108,7 +108,11 @@ const SUN_0459 = new Date("2026-12-19T19:59:00Z");
 const DAY2 = new Date("2026-12-19T20:00:00Z");
 
 type WeekPart = { card: CardPublic | null; basis: string | null; pinned: boolean };
-function weekResponse(thisWeek: WeekPart, lastWeek: WeekPart = { card: null, basis: null, pinned: false }) {
+function weekResponse(
+  thisWeek: WeekPart,
+  lastWeek: WeekPart = { card: null, basis: null, pinned: false },
+  lastWeekTopics: string[] = [],
+) {
   const part = (start: string, w: WeekPart) => ({
     week_start: start,
     ...w,
@@ -120,7 +124,7 @@ function weekResponse(thisWeek: WeekPart, lastWeek: WeekPart = { card: null, bas
     today: "2026-12-17",
     this_week: part(WEEK, thisWeek),
     last_week: part("2026-12-06", lastWeek),
-    last_week_topics: [],
+    last_week_topics: lastWeekTopics,
     has_pinned_week: false,
   };
 }
@@ -515,6 +519,31 @@ describe("i) 로그인 계정의 이번 주 책갈피(API-HD-134·135)", () => {
       await Promise.resolve();
     });
     expect(weekly.put).not.toHaveBeenCalled();
+  });
+
+  it("A.4 2단계 — 정성 주제가 없으면 지난주 엮은 주제가 요즘 마음보다 먼저이고 woven 으로 넣는다", async () => {
+    await login(["tired"]);
+    weekly.get.mockResolvedValue(weekResponse(EMPTY_WEEK, EMPTY_WEEK, ["감사"]));
+    const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
+    await waitFor(() => expect(readyCard(result.current)).toBe(THANK.id));
+    expect(result.current.status === "ready" && result.current.reason).toBe("지난주 엮은 ‘감사’에 맞춘 한 장");
+    await waitFor(() => expect(weekly.put).toHaveBeenCalledWith({ card_id: THANK.id, basis: "woven" }));
+  });
+
+  it("A.4 2단계 — 엮은 주제와 맞는 장이 없으면 요즘 마음으로 고른다", async () => {
+    await login(["tired"]);
+    weekly.get.mockResolvedValue(weekResponse(EMPTY_WEEK, EMPTY_WEEK, ["없는 주제"]));
+    const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
+    await waitFor(() => expect(readyCard(result.current)).toBe(COMFORT.id));
+    await waitFor(() => expect(weekly.put).toHaveBeenCalledWith({ card_id: COMFORT.id, basis: "general" }));
+  });
+
+  it("다른 기기가 woven 으로 넣은 장은 엮은 주제 까닭 문장으로 보인다", async () => {
+    await login(["tired"]);
+    weekly.get.mockResolvedValue(weekResponse({ card: TODAY, basis: "woven", pinned: false }));
+    const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
+    await waitFor(() => expect(readyCard(result.current)).toBe(TODAY.id));
+    expect(result.current.status === "ready" && result.current.reason).toBe(WEEK_REASON_WOVEN);
   });
 
   it("비로그인은 계정을 부르지 않는다", async () => {

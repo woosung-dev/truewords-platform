@@ -65,10 +65,11 @@ export type WeeklyCardState<P> =
   | { status: "ready"; card: CardPublic | null; pick: P | null; reason: string; isFallback: boolean };
 
 /** 계정에 넣는 고른 까닭의 종류(API-HD-135). 마음·관심 값은 서버에 보내지 않는다 */
-export type WeeklyBasis = "jeongseong" | "general";
+export type WeeklyBasis = "jeongseong" | "woven" | "general";
 
 /** 다른 기기에서 고른 장이라 이 기기에 그때의 까닭 문장이 없을 때 */
 export const WEEK_REASON_JEONGSEONG = "정성 주제에 맞춰 이번 주에 꽂힌 한 장이에요.";
+export const WEEK_REASON_WOVEN = "지난주 엮은 주제에 맞춰 이번 주에 꽂힌 한 장이에요.";
 export const WEEK_REASON_GENERAL = "이번 주에 꽂힌 한 장이에요.";
 
 /**
@@ -90,8 +91,11 @@ export function useWeeklyCard<P extends { card: CardPublic }>({
 }: {
   lockable: boolean;
   settled: boolean;
-  /** 렌더마다 새로 만들지 않게 호출자가 useCallback 으로 넘긴다. seed 는 이번 주 일요일(동점 순서 씨앗) */
-  choose: (cards: readonly CardPublic[], seed: string) => P | null;
+  /**
+   * 렌더마다 새로 만들지 않게 호출자가 useCallback 으로 넘긴다. seed 는 이번 주 일요일(동점 순서 씨앗).
+   * woven 은 지난주 엮은 날들의 주제(API-HD-134 `last_week_topics`) — 비로그인·134 실패면 [] 다.
+   */
+  choose: (cards: readonly CardPublic[], seed: string, woven: readonly string[]) => P | null;
   reasonOf: (pick: P | null) => string;
   basisOf: (pick: P | null) => WeeklyBasis;
 }): WeeklyCardState<P> {
@@ -108,6 +112,7 @@ export function useWeeklyCard<P extends { card: CardPublic }>({
   // 탭을 연 채 주가 바뀌면 지난 응답은 쓰지 않는다
   const week = server.data && server.data.this_week.week_start === weekStart ? server.data : undefined;
   const serverCard = week?.this_week.card ?? null;
+  const wovenTopics = week?.last_week_topics ?? NO_TOPICS;
   const raw = useSyncExternalStore(
     subscribeWeeklyPick,
     () => (known ? readWeeklyPickRaw(userId) : ""),
@@ -116,8 +121,8 @@ export function useWeeklyCard<P extends { card: CardPublic }>({
   const lock = useMemo(() => parseWeeklyPick(raw, weekStart), [raw, weekStart]);
   const inList = lock && list.data ? (list.data.find((c) => c.id === lock.cardId) ?? null) : null;
   const pick = useMemo(
-    () => (list.data && !inList && !serverCard ? choose(list.data, weekStart) : null),
-    [list.data, inList, serverCard, choose, weekStart],
+    () => (list.data && !inList && !serverCard ? choose(list.data, weekStart, wovenTopics) : null),
+    [list.data, inList, serverCard, choose, weekStart, wovenTopics],
   );
   // 고정한 장이 목록에 없으면(폴백으로 고정한 그날 편성 카드 등) id 로 한 번 찾는다
   const lockedById = useCardById(!serverCard && list.isSuccess && lock && !inList ? lock.cardId : null);
@@ -133,7 +138,9 @@ export function useWeeklyCard<P extends { card: CardPublic }>({
         ? lock.reason
         : week?.this_week.basis === "jeongseong"
           ? WEEK_REASON_JEONGSEONG
-          : WEEK_REASON_GENERAL;
+          : week?.this_week.basis === "woven"
+            ? WEEK_REASON_WOVEN
+            : WEEK_REASON_GENERAL;
     state = { status: "ready", card: serverCard, pick: null, reason, isFallback: reason === FALLBACK_REASON };
   } else if (list.isError) state = { status: "error", retry: () => void list.refetch() };
   else if (list.isPending) state = { status: "loading" };
@@ -206,6 +213,8 @@ function useCardById(id: string | null) {
     staleTime: 10 * 60_000,
   });
 }
+
+const NO_TOPICS: readonly string[] = [];
 
 const generalBasis = (): WeeklyBasis => "general";
 

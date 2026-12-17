@@ -146,24 +146,38 @@ export function firstWordTitle(displayName: string | null | undefined): string {
 // --- 정성 주제가 들어간 고르기 (방향 C) -------------------------------
 
 export type ThemedPick = PersonalPick & {
-  /** jeongseong = 정성 주제로 고른 장, personal = 요즘 마음·관심 주제로 고른 장 */
-  source: "jeongseong" | "personal";
+  /** jeongseong = 정성 주제로 고른 장, woven = 지난주 엮은 날들의 주제로 고른 장, personal = 요즘 마음·관심 주제로 고른 장 */
+  source: "jeongseong" | "woven" | "personal";
 };
 
+/** 지난주 엮은 주제(API-HD-134 `last_week_topics`) → 카드 topic 태그와 그대로 맞춰 보는 주제 목록 */
+function wovenOptions(topics: readonly string[]): TagOption[] {
+  return topics
+    .map((topic) => topic.trim())
+    .filter(Boolean)
+    .map((topic) => ({ id: `woven:${topic}`, label: topic, tags: [topic] }));
+}
+
 /**
- * 정성 중 고르기. 정성 주제가 있으면 그 주제만으로 먼저 고른다 — 정성 주제가 요즘 마음·관심 주제보다 먼저다.
- * 주제에 맞는 카드가 없으면 지금과 같은 식(요즘 마음·관심 주제)으로 고르고, 그것도 0점이면 null 이다
- * (화면은 그날 공통 카드 + FALLBACK_REASON).
+ * 이번 주 책갈피 고르기 순서(DEC-PWA-035): 개인 정성 주제 → 지난주 엮은 주제 → 요즘 마음·관심 주제.
+ * 정성 주제가 있으면 그 주제만으로 먼저 고른다. 없거나 맞는 카드가 없으면 지난주 엮은 날들의 주제(woven)와 태그가 겹치는 장,
+ * 그것도 없으면 지금과 같은 식(요즘 마음·관심 주제)으로 고르고, 그것도 0점이면 null 이다
+ * (화면은 그날 공통 카드 + FALLBACK_REASON). 공식 정성 주제는 이 순서에 넣지 않는다.
  */
 export function pickThemedCard(
   cards: readonly CardPublic[],
-  input: PickInput & { theme?: PickInput | null },
+  input: PickInput & { theme?: PickInput | null; woven?: readonly string[] },
   today: string,
 ): ThemedPick | null {
-  const { theme, ...personal } = input;
+  const { theme, woven, ...personal } = input;
   if (theme) {
     const themed = pickPersonalCard(cards, theme, today);
     if (themed) return { ...themed, source: "jeongseong" };
+  }
+  const wovenTopics = wovenOptions(woven ?? []);
+  if (wovenTopics.length > 0) {
+    const wovenPick = pickPersonalCard(cards, { interests: [], moods: [], extra: wovenTopics }, today);
+    if (wovenPick) return { ...wovenPick, source: "woven" };
   }
   const picked = pickPersonalCard(cards, personal, today);
   return picked ? { ...picked, source: "personal" } : null;
@@ -175,11 +189,14 @@ function themedNames(pick: ThemedPick): string[] {
 }
 
 /**
- * 홈 "나의 책갈피" 판 제목 아래 까닭 한 줄. 예: `‘가정과 부부’ · ‘지쳤어요’에 맞춘 한 장`, 정성 중이면 `정성 ‘…’에 맞춘 한 장`.
+ * 홈 "나의 책갈피" 판 제목 아래 까닭 한 줄. 예: `‘가정과 부부’ · ‘지쳤어요’에 맞춘 한 장`, 정성 중이면 `정성 ‘…’에 맞춘 한 장`,
+ * 지난주 엮은 주제로 골랐으면 `지난주 엮은 ‘…’에 맞춘 한 장`.
  * 맞춘 장이 없으면 FALLBACK_REASON. 단락 내용을 풀어 쓰지 않는다(공식성).
  */
 export function themedReason(pick: ThemedPick | null): string {
   if (!pick) return FALLBACK_REASON;
   const quoted = themedNames(pick).map(quote).join(" · ");
-  return pick.source === "jeongseong" ? `정성 ${quoted}에 맞춘 한 장` : `${quoted}에 맞춘 한 장`;
+  if (pick.source === "jeongseong") return `정성 ${quoted}에 맞춘 한 장`;
+  if (pick.source === "woven") return `지난주 엮은 ${quoted}에 맞춘 한 장`;
+  return `${quoted}에 맞춘 한 장`;
 }

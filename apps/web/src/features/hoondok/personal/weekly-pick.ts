@@ -12,7 +12,12 @@ const PREFIX = "hoondok:card:weekly-pick";
 const CHANGE_EVENT = "hoondok:weekly-pick-change";
 
 /** basis = 고를 때의 종류(계정에 늦게 넣을 때 쓴다). 옛 값에는 없다 */
-export type WeeklyPick = { weekStart: string; cardId: string; reason: string; basis?: "jeongseong" | "general" };
+export type WeeklyPick = {
+  weekStart: string;
+  cardId: string;
+  reason: string;
+  basis?: "jeongseong" | "woven" | "general";
+};
 
 /** 계정 키 접두(로그아웃 때 지울 키) */
 export const ACCOUNT_WEEKLY_PICK_PREFIX = `${PREFIX}:`;
@@ -40,7 +45,8 @@ export function parseWeeklyPick(raw: string, weekStart: string): WeeklyPick | nu
     if (typeof data !== "object" || data === null) return null;
     const { weekStart: week, cardId, reason, basis } = data as Record<string, unknown>;
     if (week !== weekStart || typeof cardId !== "string" || !cardId || typeof reason !== "string") return null;
-    if (basis === "jeongseong" || basis === "general") return { weekStart: week, cardId, reason, basis };
+    if (basis === "jeongseong" || basis === "woven" || basis === "general")
+      return { weekStart: week, cardId, reason, basis };
     return { weekStart: week, cardId, reason };
   } catch {
     return null;
