@@ -1,8 +1,7 @@
-import type { CardPublic, CardReceiptItem, JeongseongPeriodResponse } from "@truewords/api-client-ts/types";
+import type { CardPublic, JeongseongPeriodResponse } from "@truewords/api-client-ts/types";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   CLOSINGS_KEY,
-  closingCandidates,
   type JeongseongClosingRecord,
   parseClosings,
   readClosingsRaw,
@@ -24,7 +23,7 @@ import {
 import { dayOfText, themeJeongseongState, themeLabels } from "@/features/hoondok/jeongseong/theme-state";
 import { FALLBACK_REASON, pickThemedCard, themedReason } from "@/features/hoondok/personal/pick";
 
-// 방향 C — 정성 = 책갈피의 기간. 정성 주제 저장·되읽기, 정성 주제가 먼저인 책갈피 고르기, 돌아온 날 판단, 맺기 후보.
+// 방향 C — 정성 = 책갈피의 기간. 정성 주제 저장·되읽기, 정성 주제가 먼저인 책갈피 고르기, 돌아온 날 판단, 마치기 기기 기록.
 const DAY = "2026-12-13";
 
 function card(n: number, topic: string | null): CardPublic {
@@ -39,10 +38,6 @@ function card(n: number, topic: string | null): CardPublic {
     topic,
     can_read_full_text: true,
   };
-}
-
-function receipt(n: number, receivedOn: string): CardReceiptItem {
-  return { card: card(n, null), received_on: receivedOn, shared_at: null };
 }
 
 function period(over: Partial<JeongseongPeriodResponse> = {}, remaining = 4): JeongseongPeriodResponse {
@@ -202,34 +197,8 @@ describe("돌아온 날 — 이틀 넘게 쉬고 처음 연 날 한 번", () => 
   });
 });
 
-describe("맺기 — 이 기간에 받은 책갈피 후보와 기기 기록", () => {
+describe("마치기 — 기기 기록", () => {
   afterEach(() => window.localStorage.clear());
-
-  it("기간 안(오늘까지)에 받은 장만 받은 날 순으로, 같은 장은 한 번", () => {
-    const items = [
-      receipt(3, "2026-12-13"),
-      receipt(1, "2026-12-10"),
-      receipt(9, "2026-12-09"), // 시작 전
-      receipt(2, "2026-12-12"),
-      receipt(1, "2026-12-12"), // 같은 장을 다시 받음
-      receipt(8, "2026-12-14"), // 오늘 뒤(기기 시계가 늦은 경우)
-    ];
-    const got = closingCandidates(items, { startedOn: "2026-12-10", endOn: "2026-12-16" }, DAY);
-    expect(got.map((i) => [i.card.id.slice(-1), i.received_on])).toEqual([
-      ["1", "2026-12-10"],
-      ["2", "2026-12-12"],
-      ["3", "2026-12-13"],
-    ]);
-  });
-
-  it("끝난 정성은 끝날 뒤에 받은 장을 넣지 않는다", () => {
-    const got = closingCandidates(
-      [receipt(1, "2026-12-05"), receipt(2, "2026-12-08")],
-      { startedOn: "2026-12-01", endOn: "2026-12-07" },
-      DAY,
-    );
-    expect(got).toHaveLength(1);
-  });
 
   it("예전 기기 기록을 읽을 때 지금 마음 한 줄은 40자로 자르고 잘못된 줄은 버리며, 다 올리면 키를 지운다", () => {
     const record: JeongseongClosingRecord = {
@@ -267,7 +236,7 @@ describe("방향 C 정성 상태", () => {
     expect(last.kind === "active" && last.isLastDay).toBe(true);
   });
 
-  it("계정에 맺은 정성은 닫힌 것으로 보고, 끝난 정성도 맺었으면 다시 맺자고 하지 않는다", () => {
+  it("계정에 마친 정성은 닫힌 것으로 보고, 끝난 정성도 마쳤으면 다시 마치자고 하지 않는다", () => {
     const closing = { period_id: "p-1" };
     const active = themeJeongseongState({ period: period({}, 0), last_ended: null }, [closing]);
     expect(active.kind === "active" && active.isClosed).toBe(true);

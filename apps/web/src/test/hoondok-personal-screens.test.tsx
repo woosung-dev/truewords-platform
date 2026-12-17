@@ -28,7 +28,7 @@ vi.mock("@/features/hoondok/cards/components/bookmark-screen", () => ({
   },
 }));
 
-import { PersonalBookmarkHome } from "@/features/hoondok/personal/components/home-bookmark";
+import { ThemeBookmarkHome } from "@/features/hoondok/jeongseong/components/theme-home";
 import { InterestsScreen } from "@/features/hoondok/personal/components/interests-screen";
 import { PersonalBookmarkScreen } from "@/features/hoondok/personal/components/personal-bookmark-screen";
 import { PrayScreen } from "@/features/hoondok/personal/components/pray-screen";
@@ -106,14 +106,14 @@ describe("홈 이번 주 책갈피 한 줄", () => {
   });
 
   it("답이 없으면 오늘의 카드가 이번 주 장으로 한 줄에 놓이고 /bookmark 에 이어진다", async () => {
-    wrap(<PersonalBookmarkHome todayCard={TODAY_CARD} serverSlot="day" />);
+    wrap(<ThemeBookmarkHome todayCard={TODAY_CARD} serverSlot="day" />);
     expect(await screen.findByText(TODAY_CARD.text)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /이번 주 책갈피/ })).toHaveAttribute("href", "/bookmark");
   });
 
   it("답이 있으면 맞춘 카드가 한 줄에 놓인다", async () => {
     storeAnswers({ interests: ["family"], moods: ["tired"] });
-    wrap(<PersonalBookmarkHome todayCard={TODAY_CARD} serverSlot="day" />);
+    wrap(<ThemeBookmarkHome todayCard={TODAY_CARD} serverSlot="day" />);
     // 관심 주제가 장을 고른다 — 마음만 겹친 위로 카드보다 주제가 겹친 가정 카드가 앞선다
     expect(await screen.findByText(FAMILY_CARD.text)).toBeInTheDocument();
     // 선택값은 요청에 실리지 않는다(쿼리 없는 목록 하나)
@@ -122,7 +122,7 @@ describe("홈 이번 주 책갈피 한 줄", () => {
 
   it("겹치는 카드가 없으면 오늘의 카드로 돌아간다", async () => {
     storeAnswers({ interests: ["principle"] });
-    wrap(<PersonalBookmarkHome todayCard={TODAY_CARD} serverSlot="day" />);
+    wrap(<ThemeBookmarkHome todayCard={TODAY_CARD} serverSlot="day" />);
     expect(await screen.findByText(TODAY_CARD.text)).toBeInTheDocument();
   });
 });

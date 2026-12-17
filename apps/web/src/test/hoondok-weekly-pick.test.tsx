@@ -47,7 +47,6 @@ vi.mock("@/features/hoondok/cards/components/bookmark-screen", () => ({
 import { ThemeBookmarkHome } from "@/features/hoondok/jeongseong/components/theme-home";
 import { useThemedCard, useThemeHomeCard } from "@/features/hoondok/jeongseong/use-theme";
 import { clearPersonalCache, flushPersonal, setPersonalUser } from "@/features/hoondok/personal/account-personal";
-import { PersonalBookmarkHome } from "@/features/hoondok/personal/components/home-bookmark";
 import { PersonalBookmarkScreen } from "@/features/hoondok/personal/components/personal-bookmark-screen";
 import { personalAPI } from "@/features/hoondok/personal/personal-api";
 import { ANSWERS_KEY, writeAnswers } from "@/features/hoondok/personal/storage";
@@ -152,16 +151,6 @@ afterEach(() => {
 });
 
 describe("a) 같은 주에 마음을 바꿔도 이번 주 책갈피는 그대로", () => {
-  it("usePersonalCard — 카드와 고른 당시의 까닭을 유지한다", async () => {
-    storeMoods(["tired"]);
-    const { result } = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
-    await waitFor(() => expect(readyCard(result.current)).toBe(COMFORT.id));
-    const reason = result.current.status === "ready" ? result.current.reason : "";
-    act(() => writeAnswers({ moods: ["thankful"] }));
-    expect(readyCard(result.current)).toBe(COMFORT.id);
-    expect(result.current.status === "ready" && result.current.reason).toBe(reason);
-  });
-
   it("useThemedCard — 카드와 고른 당시의 까닭을 유지한다", async () => {
     storeMoods(["tired"]);
     const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
@@ -178,7 +167,7 @@ describe("a) 같은 주에 마음을 바꿔도 이번 주 책갈피는 그대로
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <PersonalBookmarkHome todayCard={TODAY} serverSlot="day" />
+        <ThemeBookmarkHome todayCard={TODAY} serverSlot="day" />
       </QueryClientProvider>,
     );
     expect(await screen.findByText(COMFORT.text)).toBeInTheDocument();
@@ -226,7 +215,7 @@ describe("a') 정성 홈", () => {
 
 describe("a'') 답이 하나도 없던 주", () => {
   it("오늘 편성 카드(0점 폴백)도 고정해, 처음 마음을 골라도 오늘 카드는 그대로다", async () => {
-    const { result, rerender } = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const { result, rerender } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(readyCard(result.current)).toBe(TODAY.id));
     await waitFor(() => expect(localStorage.getItem(PICK_KEY)).toContain(TODAY.id));
     act(() => writeAnswers({ moods: ["tired"] }));
@@ -235,20 +224,12 @@ describe("a'') 답이 하나도 없던 주", () => {
     rerender();
     await waitFor(() => expect(readyCard(result.current)).toBe(COMFORT.id));
   });
-
-  it("useThemedCard — 정성 주제·답이 없던 날도 같다", async () => {
-    const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
-    await waitFor(() => expect(readyCard(result.current)).toBe(TODAY.id));
-    await waitFor(() => expect(localStorage.getItem(PICK_KEY)).toContain(TODAY.id));
-    act(() => writeAnswers({ moods: ["tired"] }));
-    expect(readyCard(result.current)).toBe(TODAY.id);
-  });
 });
 
 describe("b) 다음 주(일요일 KST 05시 경계)", () => {
   it("토요일 밤·일요일 04:59 까지는 같은 장, 일요일 05:00 부터 새 답으로 다시 고른다", async () => {
     storeMoods(["tired"]);
-    const { result, rerender } = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const { result, rerender } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(readyCard(result.current)).toBe(COMFORT.id));
     await waitFor(() => expect(JSON.parse(localStorage.getItem(PICK_KEY) ?? "{}").weekStart).toBe(WEEK));
     act(() => writeAnswers({ moods: ["thankful"] }));
@@ -277,7 +258,7 @@ describe("c) 로그인 계정 답이 늦게 올 때", () => {
     vi.mocked(personalAPI.get).mockReturnValue(new Promise((r) => (resolve = r)));
     setPersonalUser("u1");
     const flushing = flushPersonal("u1");
-    const { result } = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(readyCard(result.current)).toBe(THANK.id));
     expect(localStorage.getItem(`${PICK_KEY}:u1`)).toBeNull();
     await act(async () => {
@@ -291,7 +272,7 @@ describe("c) 로그인 계정 답이 늦게 올 때", () => {
   it("로그인 확인 중(/me 로딩)에는 고정을 쓰지 않는다", async () => {
     session.isLoading = true;
     storeMoods(["tired"]);
-    renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await act(async () => {
       await Promise.resolve();
     });
@@ -302,7 +283,7 @@ describe("c) 로그인 계정 답이 늦게 올 때", () => {
     session.isError = true;
     localStorage.setItem(PICK_KEY, JSON.stringify({ weekStart: WEEK, cardId: COMFORT.id, reason: "비로그인 까닭" }));
     storeMoods(["thankful"]);
-    const { result } = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(readyCard(result.current)).toBe(THANK.id));
     await act(async () => {
       await Promise.resolve();
@@ -348,7 +329,7 @@ describe("e) 고정된 카드가 목록에서 빠지면", () => {
   it("다시 고르고 새로 고정한다", async () => {
     localStorage.setItem(PICK_KEY, JSON.stringify({ weekStart: WEEK, cardId: "gone", reason: "빠진 장" }));
     storeMoods(["thankful"]);
-    const { result } = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(readyCard(result.current)).toBe(THANK.id));
     await waitFor(() => expect(localStorage.getItem(PICK_KEY)).toContain(THANK.id));
   });
@@ -359,7 +340,7 @@ describe("f) 저장소가 던져도", () => {
     vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
       throw new Error("SecurityError");
     });
-    const personal = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const personal = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     const themed = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(personal.result.current.status).toBe("ready"));
     await waitFor(() => expect(themed.result.current.status).toBe("ready"));
@@ -374,7 +355,7 @@ describe("g) 계정마다 따로", () => {
     );
     // 비로그인
     storeMoods(["thankful"]);
-    const guest = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const guest = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(readyCard(guest.result.current)).toBe(THANK.id));
     guest.unmount();
     // B 계정
@@ -384,7 +365,7 @@ describe("g) 계정마다 따로", () => {
     await act(async () => {
       await flushPersonal("uB");
     });
-    const b = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const b = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(readyCard(b.result.current)).toBe(THANK.id));
     await waitFor(() => expect(localStorage.getItem(`${PICK_KEY}:uB`)).toContain(THANK.id));
     expect(localStorage.getItem(`${PICK_KEY}:uA`)).toContain(COMFORT.id);
@@ -433,7 +414,6 @@ describe("h) 정성 빌드에서 홈과 /bookmark 는 같은 장", () => {
 
   async function loginWith(moods: string[]) {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
-    vi.stubEnv("NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME", "1");
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     jeong.current = { data: { period: PERIOD, last_ended: null }, isError: false, isPending: false };
     vi.mocked(personalAPI.get).mockResolvedValue({ ...EMPTY_ACCOUNT, moods } as AccountAnswers);
@@ -505,7 +485,7 @@ describe("i) 로그인 계정의 이번 주 책갈피(API-HD-134·135)", () => {
   it("계정에 이번 주 장이 있으면 기기 답과 상관없이 그 장을 쓰고 다시 넣지 않는다", async () => {
     await login(["tired"]);
     weekly.get.mockResolvedValue(weekResponse({ card: TODAY, basis: "general", pinned: false }));
-    const { result } = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(readyCard(result.current)).toBe(TODAY.id));
     expect(result.current.status === "ready" && result.current.reason).toBe(WEEK_REASON_GENERAL);
     await waitFor(() => expect(localStorage.getItem(`${PICK_KEY}:u1`)).toContain(TODAY.id));
@@ -515,7 +495,7 @@ describe("i) 로그인 계정의 이번 주 책갈피(API-HD-134·135)", () => {
   it("이번 주 행이 없으면 기기가 고른 장을 종류(basis)만 붙여 한 번 넣는다", async () => {
     await login(["tired"]);
     weekly.get.mockResolvedValue(weekResponse(EMPTY_WEEK));
-    const { result, rerender } = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const { result, rerender } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(readyCard(result.current)).toBe(COMFORT.id));
     await waitFor(() => expect(weekly.put).toHaveBeenCalledTimes(1));
     expect(weekly.put).toHaveBeenCalledWith({ card_id: COMFORT.id, basis: "general" });
@@ -529,7 +509,7 @@ describe("i) 로그인 계정의 이번 주 책갈피(API-HD-134·135)", () => {
   it("지난주가 아직 정원에 안 꽂혔으면(주일 아침) 이번 주 장을 넣지 않는다", async () => {
     await login(["tired"]);
     weekly.get.mockResolvedValue(weekResponse(EMPTY_WEEK, { card: THANK, basis: "general", pinned: false }));
-    const { result } = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(readyCard(result.current)).toBe(COMFORT.id));
     await act(async () => {
       await Promise.resolve();
@@ -539,7 +519,7 @@ describe("i) 로그인 계정의 이번 주 책갈피(API-HD-134·135)", () => {
 
   it("비로그인은 계정을 부르지 않는다", async () => {
     storeMoods(["tired"]);
-    const { result } = renderHook(() => usePersonalCard(), { wrapper: wrapper() });
+    const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
     await waitFor(() => expect(readyCard(result.current)).toBe(COMFORT.id));
     expect(weekly.get).not.toHaveBeenCalled();
     expect(weekly.put).not.toHaveBeenCalled();

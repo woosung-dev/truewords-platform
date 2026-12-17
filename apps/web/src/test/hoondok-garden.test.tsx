@@ -24,7 +24,12 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
   libraryAPI: { highlights: vi.fn().mockResolvedValue({ items: [] }) },
 }));
 vi.mock("@/features/hoondok/jeongseong-api", () => ({
-  jeongseongAPI: { current: vi.fn(), create: vi.fn(), abandon: vi.fn() },
+  jeongseongAPI: {
+    current: vi.fn(),
+    create: vi.fn(),
+    abandon: vi.fn(),
+    closings: { list: vi.fn(async () => ({ items: [] })), get: vi.fn(), save: vi.fn() },
+  },
 }));
 
 import { GardenScreen } from "@/features/hoondok/garden/components/garden-screen";
@@ -164,33 +169,27 @@ describe("GardenScreen 로그인", () => {
     expect(screen.queryByRole("status", { name: "기록을 불러오는 중" })).toBeNull();
   });
 
-  it("진행 중인 정성이 없으면 '새로 시작' 링크가 홈 시트로 간다", async () => {
+  it("진행 중인 정성이 없으면 '시작' 링크가 홈 시작 시트로 간다", async () => {
     loggedIn(null);
     renderGarden();
 
-    expect(await screen.findByRole("heading", { name: "진행 중인 정성이 없어요" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "새로 시작" })).toHaveAttribute("href", "/?sheet=jeongseong");
+    expect(await screen.findByText("지금 하는 정성이 없어요")).toBeInTheDocument();
+    expect(screen.getByText("정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "정성 시작하기" })).toHaveAttribute("href", "/?sheet=jeongseong");
   });
 
-  it("진행 중인 정성은 N일차 · 날짜 기준 막대 · 시작일 · 남은 날만 적는다 (읽은 날 수·퍼센트 없음)", async () => {
+  it("진행 중인 정성은 주제 · N일 중 M일째(날짜 기준) · 시작일을 적고 정성 살펴보기로 간다", async () => {
     loggedIn();
-    const { container } = renderGarden();
+    renderGarden();
 
-    expect(await screen.findByText("21일 정성 · 가정의 화목")).toBeInTheDocument();
-    expect(screen.getByText("7일차")).toBeInTheDocument();
-    expect(screen.getByText("9월 4일에 시작했어요")).toBeInTheDocument();
-    expect(screen.getByText("14일 남았어요")).toBeInTheDocument();
-    // 막대는 일차 / 기간(7/21 = 33%). 읽은 날 기준 percent(24)를 쓰지 않는다
-    const bar = screen.getByRole("progressbar", { name: "21일 정성 중 7일차" });
-    expect(bar).toHaveAttribute("aria-valuenow", "7");
-    expect(bar).toHaveAttribute("aria-valuemax", "21");
-    expect(bar.firstElementChild).toHaveStyle({ width: "33%" });
-    const card = container.querySelector(".gd-row")?.closest(".card")?.textContent ?? "";
-    for (const banned of ["진행한 날", "/ 21일", "/21일", "%", "D-", "새벽", "밀린 날"])
-      expect(card).not.toContain(banned);
+    const row = await screen.findByRole("link", { name: /지금 하는 정성/ });
+    expect(row).toHaveAttribute("href", "/jeongseong");
+    // 7일차(21 - 14) — 읽은 날(5)이 아니다
+    expect(row).toHaveTextContent("가정의 화목 · 21일 중 7일째 · 9월 4일(금)에 시작");
+    for (const banned of ["진행한 날", "%", "받은 책갈피"]) expect(row).not.toHaveTextContent(banned);
   });
 
-  it("시작 전 정성은 막대 없이 '시작 전 · M월 D일부터' 만 단다", async () => {
+  it("시작 전 정성은 '곧 시작할 정성 · M월 D일(요일)부터 시작해요' 만 단다", async () => {
     loggedIn({
       ...PERIOD,
       started_on: "2026-09-13",
@@ -198,10 +197,9 @@ describe("GardenScreen 로그인", () => {
     });
     renderGarden();
 
-    expect(await screen.findByText("시작 전 · 9월 13일부터")).toBeInTheDocument();
-    expect(screen.getByText("21일 정성 · 가정의 화목")).toBeInTheDocument();
-    expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(screen.queryByText(/남았어요/)).toBeNull();
+    const row = await screen.findByRole("link", { name: /곧 시작할 정성/ });
+    expect(row).toHaveTextContent("가정의 화목 · 9월 13일(일)부터 시작해요");
+    expect(screen.queryByText(/남았어요|일째/)).toBeNull();
   });
 
   it("5xx 면 '기록을 불러오지 못했어요' + 다시 시도로 두 질의를 다시 읽는다", async () => {

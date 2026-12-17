@@ -1,7 +1,7 @@
 "use client";
 
-// 맺은 정성 읽기·저장 (API-HD-097~099). 로그인한 사람만 부르고(키에 사용자 id), 한 건 보기의 404 는 "없는 정성(null)"이다.
-// 목록을 읽을 때 이 기기에만 남은 예전 맺기가 있으면 한 번 계정으로 올린다(closings.ts uploadDeviceClosings).
+// 마친 정성 읽기·저장 (API-HD-097~099). 로그인한 사람만 부르고(키에 사용자 id), 한 건 보기의 404 는 "없는 정성(null)"이다.
+// 목록을 읽을 때 이 기기에만 남은 예전 마치기가 있으면 한 번 계정으로 올린다(closings.ts uploadDeviceClosings).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { HoondokUser } from "@/features/identity/types";
@@ -39,7 +39,7 @@ async function fetchClosings(): Promise<JeongseongClosingItem[]> {
   return saved > 0 ? (await jeongseongAPI.closings.list()).items : items;
 }
 
-/** 맺은 정성 전부(최근 맺은 순). */
+/** 마친 정성 전부(최근 마친 순). */
 export function useJeongseongClosings(user: HoondokUser | null) {
   return useQuery({
     queryKey: jeongseongClosingsKey(user?.id ?? null),
@@ -68,7 +68,7 @@ export function useJeongseongClosing(user: HoondokUser | null, periodId: string,
   });
 }
 
-/** 맺기 저장(덮어쓰기). 성공하면 맺은 목록과 정성 상태를 다시 읽는다. */
+/** 마치기 저장(덮어쓰기). 성공하면 마친 목록과 정성 상태를 다시 읽는다. */
 export function useSaveJeongseongClosing() {
   const queryClient = useQueryClient();
   return useMutation({

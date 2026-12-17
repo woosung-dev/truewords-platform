@@ -4,7 +4,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
-import type { JeongseongTodayResponse, LibraryItem, SectionItem } from "@truewords/api-client-ts/types";
+import type { LibraryItem, SectionItem } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,12 +15,10 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
 }));
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn() } }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { summary: vi.fn(), complete: vi.fn() } }));
-vi.mock("@/features/hoondok/jeongseong-api", () => ({ jeongseongAPI: { today: vi.fn() } }));
 vi.mock("@/features/hoondok/together/api", () => ({ togetherAPI: { today: vi.fn() } }));
 
 import { HomeMissions } from "@/features/hoondok/components/home-missions";
 import { HomeWeek } from "@/features/hoondok/components/home-sky";
-import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import { missionsAPI } from "@/features/hoondok/missions-api";
@@ -87,13 +85,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   vi.mocked(identityAPI.me).mockRejectedValue(new ApiError(401, { message: "unauthorized" }));
-  vi.mocked(jeongseongAPI.today).mockResolvedValue({
-    date: DATE,
-    status: "none",
-    reason: null,
-    period_id: null,
-    reading: null,
-  } as JeongseongTodayResponse);
   vi.mocked(missionsAPI.summary).mockResolvedValue({
     today: { read: false, pray: false, study: false },
     week: [],
@@ -133,22 +124,28 @@ describe("홈 · 편성 없는 날", () => {
   });
 
   it("편성이 정해지기 전에는 카드 한 장 자리만 잡고, 정해지면 같은 카드가 그 자리에 들어간다", async () => {
-    vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
-    let resolveJeongseong: (value: JeongseongTodayResponse) => void = () => {};
-    vi.mocked(jeongseongAPI.today).mockReturnValue(
-      new Promise((resolve) => {
-        resolveJeongseong = resolve;
-      }),
+    let resolveToday: (value: Response) => void = () => {};
+    const fetchMock = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveToday = resolve;
+        }),
     );
-    const view = show(<HomeMissions today={EMPTY} />);
-    await waitFor(() => expect(jeongseongAPI.today).toHaveBeenCalled());
-    const missions = view.container.querySelector(".missions");
-    expect(missions).toHaveAttribute("aria-busy", "true");
-    expect(missionOrder(view.container)).toEqual([""]);
-    expect(screen.queryByRole("link", { name: /훈독하기/ })).toBeNull();
-    resolveJeongseong({ date: DATE, status: "none", reason: null, period_id: null, reading: null });
-    await waitFor(() => expect(missionOrder(view.container)).toEqual(PRACTICE));
-    expect(missions).not.toHaveAttribute("aria-busy");
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      // 서버가 넘긴 날짜가 오늘과 다르면 초기값 없이 오늘 편성을 다시 읽는다
+      const view = show(<HomeMissions today={{ ...EMPTY, date: "2000-01-01" }} />);
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      const missions = view.container.querySelector(".missions");
+      expect(missions).toHaveAttribute("aria-busy", "true");
+      expect(missionOrder(view.container)).toEqual([""]);
+      expect(screen.queryByRole("link", { name: /훈독하기/ })).toBeNull();
+      resolveToday(Response.json(EMPTY));
+      await waitFor(() => expect(missionOrder(view.container)).toEqual(PRACTICE));
+      expect(missions).not.toHaveAttribute("aria-busy");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("편성 조회 실패는 빈 날이 아니다 — 원인 안내를 두고 빈 날 문구를 띄우지 않는다", async () => {
@@ -158,46 +155,26 @@ describe("홈 · 편성 없는 날", () => {
     expect(screen.queryByText(/기다리고|편성되면/)).toBeNull();
   });
 
-  it("정성 진행자도 일반 편성이 없으면 '일반 편성을 보여드려요' 라고 하지 않는다", async () => {
+  it("정성 진행자도 옛 주제 검색 말씀을 부르지 않고 그 안내도 없다 — 정성 주제는 책갈피 고르기에만 쓴다", async () => {
     vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
-    vi.mocked(jeongseongAPI.today).mockResolvedValue({
-      date: DATE,
-      status: "none",
-      reason: "no_candidates",
-      period_id: "p",
-      reading: null,
-    } as JeongseongTodayResponse);
-    show(
-      <>
-        <HomeMissions today={EMPTY} />
-        <HomeWeek today={EMPTY} todayWeekday={2} serverSlot="day" />
-      </>,
-    );
-    expect(await screen.findByText("오늘 주제에 맞는 정성 말씀을 찾지 못했어요.")).toBeInTheDocument();
-    expect(screen.queryByText(/일반 편성을 보여드려요/)).toBeNull();
-    // 하늘의 별은 그대로 보이고 날수는 적지 않는다
-    expect(await screen.findByText("오늘의 별")).toBeInTheDocument();
-    expect(screen.queryByText(/연속/)).toBeNull();
-  });
-
-  it("정성 = 책갈피의 기간(방향 C)이면 옛 주제 검색 말씀을 부르지 않고 그 안내도 없다", async () => {
-    vi.stubEnv("NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME", "1");
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL) => Response.json(EMPTY));
+    vi.stubGlobal("fetch", fetchMock);
     try {
-      vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
-      vi.mocked(jeongseongAPI.today).mockResolvedValue({
-        date: DATE,
-        status: "none",
-        reason: "no_candidates",
-        period_id: "p",
-        reading: null,
-      } as JeongseongTodayResponse);
-      show(<HomeMissions today={EMPTY} />);
+      show(
+        <>
+          <HomeMissions today={EMPTY} />
+          <HomeWeek today={EMPTY} todayWeekday={2} serverSlot="day" />
+        </>,
+      );
       expect(await screen.findByText("말씀 서고")).toHaveClass("mission__title");
       await waitFor(() => expect(identityAPI.me).toHaveBeenCalled());
-      expect(screen.queryByText(/정성 말씀/)).toBeNull();
-      expect(jeongseongAPI.today).not.toHaveBeenCalled();
+      expect(screen.queryByText(/정성 말씀|일반 편성을 보여드려요/)).toBeNull();
+      expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/jeongseong"))).toBe(false);
+      // 하늘의 별은 그대로 보이고 날수는 적지 않는다
+      expect(await screen.findByText("오늘의 별")).toBeInTheDocument();
+      expect(screen.queryByText(/연속/)).toBeNull();
     } finally {
-      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
     }
   });
 

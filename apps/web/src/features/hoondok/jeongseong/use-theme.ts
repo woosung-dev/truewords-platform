@@ -1,6 +1,6 @@
 "use client";
 
-// 방향 C 훅. 정성 상태(서버 정성 + 계정에 맺은 기록)와, 정성 주제가 들어간 책갈피 한 장 고르기.
+// 방향 C 훅. 정성 상태(서버 정성 + 계정에 마친 기록)와, 정성 주제가 들어간 책갈피 한 장 고르기.
 import type { CardPublic } from "@truewords/api-client-ts/types";
 import { useCallback, useMemo } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
@@ -25,14 +25,14 @@ export function useThemeJeongseong(): {
   const { user, isLoading } = useCurrentUser();
   const query = useJeongseongCurrent(Boolean(user));
   const closingsQuery = useJeongseongClosings(user);
-  // [가정] 맺은 목록을 못 읽으면 맺은 것이 없다고 본다 — 정성 화면 전체를 오류로 막지 않는다
+  // [가정] 마친 목록을 못 읽으면 마친 것이 없다고 본다 — 정성 화면 전체를 오류로 막지 않는다
   const closings = closingsQuery.data ?? NO_CLOSINGS;
   // 주제 배열이 렌더마다 새로 생기지 않게 — 책갈피 고르기(useThemedCard)가 이 값을 의존성으로 쓴다
   const ready = useMemo(() => themeJeongseongState(query.data, closings), [query.data, closings]);
   if (isLoading) return { state: null, isError: false, isLoggedIn: false };
   if (!user) return { state: { kind: "none", ended: null }, isError: false, isLoggedIn: false };
   if (query.isError) return { state: { kind: "none", ended: null }, isError: true, isLoggedIn: true };
-  // 맺은 목록이 오기 전에는 판단하지 않는다 — 맺은 정성이 잠깐 "맺기 전"으로 보이지 않게
+  // 마친 목록이 오기 전에는 판단하지 않는다 — 마친 정성이 잠깐 "마치기 전"으로 보이지 않게
   if (query.isPending || closingsQuery.isPending) return { state: null, isError: false, isLoggedIn: true };
   return { state: ready, isError: false, isLoggedIn: true };
 }
@@ -71,7 +71,7 @@ export function useThemedCard(theme: readonly ThemeOption[] | null | undefined):
 }
 
 /**
- * 방향 C 홈 판의 고르기: 진행 중인 정성(맺지 않은 것)이 있으면 그 주제로 한 장을 고른다.
+ * 방향 C 홈 판의 고르기: 진행 중인 정성(마치지 않은 것)이 있으면 그 주제로 한 장을 고른다.
  * card — undefined = 아직 모름(스켈레톤), null = 카드 없음(서고 안내). 고른 장을 못 받으면 오늘의 카드를 둔다.
  * 받은 화면(/c/)도 홈과 같은 장인지 볼 때 이 훅을 쓴다.
  */

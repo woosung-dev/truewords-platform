@@ -4,13 +4,10 @@ import { Bookmark, ChevronRight, Footprints, Highlighter, NotebookPen, Sprout } 
 import Link from "next/link";
 // index.ts 의 export 정리는 W4 담당이라 경로를 직접 가리킨다 (PLAN-HD-002 §3.1).
 import { HoondokButton } from "@/components/hoondok";
-import { isHoondokCardsEnabled, isHoondokJeongseongThemeEnabled } from "@/features/hoondok/flag";
-import { JeongseongDayBadge, JeongseongProgress } from "@/features/hoondok/jeongseong/components/jeongseong-card";
+import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import { ThemeGardenSections } from "@/features/hoondok/jeongseong/components/theme-screens";
-import type { JeongseongPeriodResponse } from "@/features/hoondok/jeongseong-api";
 import { PersonalUnsetNote } from "@/features/hoondok/personal/components/garden-entry";
 import { DeviceRecordsEntry } from "@/features/hoondok/records/components/device-records";
-import { useJeongseong } from "@/features/hoondok/use-jeongseong";
 import { WeekPastSection } from "@/features/hoondok/weekly/components/week-past";
 import { useWeeklyHistory } from "@/features/hoondok/weekly/use-weekly";
 import { onboardingHref } from "@/features/identity/gate";
@@ -24,7 +21,6 @@ import { useCurrentUser } from "@/features/identity/use-current-user";
 // 모아 보기는 이동 행만 둔다(수를 세지 않는다) — 기록 요청이 실패해도 그대로 보인다.
 // 계정(이메일·로그아웃)은 매일 보는 기록과 떨어진 맨 아래에 둔다. 로그아웃하면 이 화면에 머물러 비로그인 카드가 곧 결과 안내가 된다.
 const BETA_NOTICE = "독립 운영 베타";
-const JEONGSEONG_HREF = "/?sheet=jeongseong";
 
 function GardenNotice() {
   return <p className="notice">{BETA_NOTICE}</p>;
@@ -39,43 +35,6 @@ function GardenSkeleton() {
     <div className="gd-loading" role="status" aria-busy="true" aria-label="기록을 불러오는 중">
       <span className="skeleton gd-skeleton--cal" />
       <span className="skeleton gd-skeleton--row" />
-    </div>
-  );
-}
-
-/** 진행 중인 정성 카드. 막대·배지·문구는 홈 카드와 같은 조각이다 — 날짜 기준 일차만 적고 읽은 날 수·퍼센트는 쓰지 않는다. */
-function JeongseongSection({ period }: { period: JeongseongPeriodResponse | null }) {
-  return (
-    <div className="sect">
-      <div className="sect__head">
-        <h2 className="sect__title">진행 중인 정성</h2>
-      </div>
-      <div className="card">
-        {period ? (
-          <>
-            <div className="gd-row">
-              <b className="gd-row__t">
-                {period.duration_days}일 정성 · {period.topic}
-              </b>
-              <JeongseongDayBadge period={period} />
-            </div>
-            <JeongseongProgress period={period} />
-          </>
-        ) : (
-          <div className="empty gd-empty">
-            <span className="empty__ic" aria-hidden="true">
-              <Sprout size={28} />
-            </span>
-            <h3 className="empty__title">진행 중인 정성이 없어요</h3>
-            <p className="empty__body">기간을 정해 두면 여기에서 진행을 볼 수 있어요.</p>
-            <p className="gd-cta">
-              <Link className="btn btn-line btn--sm" href={JEONGSEONG_HREF}>
-                새로 시작
-              </Link>
-            </p>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
@@ -125,9 +84,7 @@ function CollectionsSection() {
 
 export function GardenScreen() {
   const { user, isLoading: isUserLoading } = useCurrentUser();
-  const isLoggedIn = Boolean(user);
   const history = useWeeklyHistory(user?.id ?? null);
-  const jeongseong = useJeongseong(isLoggedIn);
   if (isUserLoading)
     return (
       <section className="col gd-screen">
@@ -160,11 +117,10 @@ export function GardenScreen() {
       </section>
     );
 
-  const hasFailed = history.isError || jeongseong.isError;
-  const isLoadingData = history.isPending || jeongseong.isPending;
+  const hasFailed = history.isError;
+  const isLoadingData = history.isPending;
   const retry = () => {
     void history.refetch();
-    void jeongseong.refetch();
   };
 
   return (
@@ -199,12 +155,8 @@ export function GardenScreen() {
             onMore={() => void history.fetchNextPage()}
           />
 
-          {/* 방향 C 에서는 막대·남은 날 대신 "N일 중 M일째" 한 줄과 마친 정성 줄을 둔다 */}
-          {isHoondokCardsEnabled() && isHoondokJeongseongThemeEnabled() ? (
-            <ThemeGardenSections />
-          ) : (
-            <JeongseongSection period={jeongseong.data ?? null} />
-          )}
+          {/* 정성은 막대·남은 날 대신 "N일 중 M일째" 한 줄과 마친 정성 줄을 둔다 */}
+          <ThemeGardenSections />
         </>
       )}
 

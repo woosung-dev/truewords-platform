@@ -420,8 +420,8 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
   });
 
   it("홈 이번 주 책갈피: 고를 장도 오늘 카드도 없으면 서고·검색으로 안내한다", async () => {
-    const { PersonalBookmarkHome } = await import("@/features/hoondok/personal/components/home-bookmark");
-    render(wrap(<PersonalBookmarkHome todayCard={null} serverSlot="day" />));
+    const { ThemeBookmarkHome } = await import("@/features/hoondok/jeongseong/components/theme-home");
+    render(wrap(<ThemeBookmarkHome todayCard={null} serverSlot="day" />));
     // 카드 목록은 한 번 다시 받아 본 뒤에 안내로 넘어간다(useCardList retry 1)
     expect(await screen.findByRole("heading", { name: "말씀 서고" }, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "서고에서 고르기" })).toHaveAttribute("href", "/library");
@@ -847,7 +847,7 @@ describe("받은 사람 화면 (SCR-PWA-025)", () => {
   it("받은 카드가 이 기기 홈의 오늘 카드와 같으면 주 버튼은 훈독 열어 보기(/)", async () => {
     serve(CARD);
     const { ReceivePrimary } = await import("@/features/hoondok/cards/components/receive-primary");
-    render(wrap(<ReceivePrimary cardId={CARD.id} isThemeHome={false} />));
+    render(wrap(<ReceivePrimary cardId={CARD.id} />));
     // 판정 전에는 기본 버튼
     expect(screen.getByRole("link", { name: "나도 이번 주 한 장 꺼내기" })).toHaveAttribute("href", "/bookmark");
     // 카드 목록 조회(retry 1)가 실패로 끝나야 오늘 카드로 판정한다 — 기본 1s 대기로는 짧다
@@ -857,7 +857,7 @@ describe("받은 사람 화면 (SCR-PWA-025)", () => {
   it("오늘 카드를 못 받으면 기본 버튼 그대로", async () => {
     fetchMock.mockImplementation(async () => json({ detail: "down" }, 500));
     const { ReceivePrimary } = await import("@/features/hoondok/cards/components/receive-primary");
-    render(wrap(<ReceivePrimary cardId={CARD.id} isThemeHome={false} />));
+    render(wrap(<ReceivePrimary cardId={CARD.id} />));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(screen.getByRole("link", { name: "나도 이번 주 한 장 꺼내기" })).toHaveAttribute("href", "/bookmark");
     expect(screen.queryByRole("link", { name: "훈독 열어 보기" })).toBeNull();

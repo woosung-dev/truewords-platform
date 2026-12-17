@@ -1,7 +1,6 @@
 // 훈독 진행 상태 React Query 키 (PLAN-HD-002 W0-W). 요약·정성·기록 화면이 각자 키를 만들지 않고 여기서 가져간다.
 // 미션 완료 한 번이 세 캐시를 함께 무효화해야 하므로 PROGRESS_KEYS 로 묶는다.
 export const SUMMARY_KEY = ["hoondok", "summary"] as const;
-export const JEONGSEONG_TODAY_KEY = ["hoondok", "jeongseong-today"] as const;
 export const JEONGSEONG_KEY = ["hoondok", "jeongseong"] as const;
 export const HISTORY_KEY = ["hoondok", "history"] as const;
 /** 함께 읽는 사람들 익명 숫자 (PLAN-HD-009). 사용자별 값이 아니며 훈독하기 완료 직후 다시 읽는다. */
@@ -68,7 +67,7 @@ export const meditatePastListKey = (userId: string | null) => [...MEDITATE_PAST_
 export const meditatePastDayKey = (userId: string | null, openDate: string) =>
   [...MEDITATE_PAST_KEY, "day", userId, openDate] as const;
 
-/** 맺은 정성 목록·한 건 (API-HD-098·099). 사용자별 값이라 ["hoondok", …] 아래에 두고, 맺으면 접두로 다시 읽는다.
+/** 마친 정성 목록·한 건 (API-HD-098·099). 사용자별 값이라 ["hoondok", …] 아래에 두고, 마치면 접두로 다시 읽는다.
  *  JEONGSEONG_KEY 와 첫 두 칸이 달라 정성 무효화에 섞이지 않는다. */
 export const JEONGSEONG_CLOSINGS_KEY = ["hoondok", "jeongseong-closings"] as const;
 export const jeongseongClosingsKey = (userId: string | null) => [...JEONGSEONG_CLOSINGS_KEY, "list", userId] as const;

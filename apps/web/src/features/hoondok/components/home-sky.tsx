@@ -9,7 +9,7 @@ import Link from "next/link";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { type MascotPose, SkyBackdrop, SkyCabin, WeekConstellation } from "@/components/hoondok";
 import { helloLine, pickGreeting } from "@/features/hoondok/greeting";
-import { jeongseongDayProgress } from "@/features/hoondok/jeongseong/format";
+import { jeongseongDayProgress } from "@/features/hoondok/jeongseong/theme-state";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
 import { usePersonalAnswers } from "@/features/hoondok/personal/use-personal";
 import { isClosingNightAt, msUntilNextSlot, type SkySlot, skySlotAt } from "@/features/hoondok/sky";

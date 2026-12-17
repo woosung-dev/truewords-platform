@@ -1,5 +1,4 @@
-/* 방향 C — 정성 = 책갈피의 기간 (NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 플래그가 켜졌을 때만 쓰는 .jt-* · .home--jt 만 둔다 —
-   꺼진 빌드의 화면에는 이 파일의 어떤 규칙도 걸리지 않는다.
+/* 방향 C — 정성 = 책갈피의 기간. 정성 화면·홈 정성 줄이 쓰는 .jt-* · .home--jt 만 둔다.
    토큰만 쓴다(hex·rgba 금지, pnpm hoondok:check). 새 색은 없다: 강조는 행동과 선택에만, 정성 중 책 표지는 --book-3.
    넓은 화면(≥1024px)은 지금 홈의 두 칸(왼쪽 오늘의 훈독 / 오른쪽 하늘로 끌어올린 나의 책갈피 판)을 그대로 쓰고,
    요즘 마음 줄만 판 바로 위 하늘에 붙인다. 정성 화면은 앱 폭(720px) 한 기둥 그대로다. */
@@ -109,7 +108,7 @@
       color-mix(in srgb, var(--book-3) 82%, var(--shade-100))
     );
   }
-  /* 마지막 날 맺기 줄 — 채운 주황은 꺼내기 하나라 맺기는 선 버튼이다 */
+  /* 마지막 날 마치기 줄 — 채운 주황은 꺼내기 하나라 마치기는 선 버튼이다 */
   .jt-last {
     margin-top: 12px;
   }
@@ -182,12 +181,6 @@
   .jt-list > .jt-row + .jt-row {
     border-top: 1px solid var(--line);
   }
-  .jt-list__empty {
-    margin: 0;
-    padding: 18px 16px;
-    font-size: var(--fs-sm);
-    color: var(--ink-2);
-  }
 
   /* ---------- 마친 정성 (정원 묶음 머리 링크 · 목록 · 상세) ---------- */
   .jt-head-link {
@@ -245,30 +238,6 @@
   }
   .jt-closed-head .jt-sub {
     margin-top: 4px;
-  }
-  .jt-pick {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .jt-pick__q {
-    margin: 0;
-    font-family: var(--font-word);
-    font-size: var(--fs-md);
-    line-height: 1.7;
-    color: var(--ink);
-  }
-  .jt-pick__s {
-    margin: 0;
-    font-size: var(--fs-sm);
-    color: var(--ink-2);
-  }
-  .jt-pick__go {
-    align-self: flex-start;
-    min-height: 44px;
-  }
-  .jt-ritem__badge {
-    margin-bottom: 4px;
   }
   @media (prefers-reduced-motion: reduce) {
     .jt-year__ic {
@@ -370,7 +339,7 @@
     box-shadow: 0 -1px 0 var(--line);
   }
 
-  /* ---------- 정성 살펴보기 · 맺기 ---------- */
+  /* ---------- 정성 살펴보기 · 마치기 ---------- */
   .jt-screen {
     padding-bottom: 28px;
   }
@@ -401,39 +370,6 @@
   .jt-panel__go {
     width: 100%;
     margin-top: 16px;
-  }
-  .jt-rlist {
-    margin: 0;
-    padding: 2px 16px;
-    list-style: none;
-  }
-  .jt-ritem {
-    display: flex;
-    gap: 12px;
-    padding: 14px 0;
-  }
-  .jt-ritem + .jt-ritem {
-    border-top: 1px solid var(--line);
-  }
-  .jt-ritem__mark {
-    flex: none;
-    width: 10px;
-    height: 22px;
-    margin-top: 4px;
-    background: var(--book-3);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
-  }
-  .jt-ritem__q {
-    margin: 0;
-    font-family: var(--font-word);
-    font-size: var(--fs-md);
-    line-height: 1.7;
-    color: var(--ink);
-  }
-  .jt-ritem__s {
-    margin: 4px 0 0;
-    font-size: var(--fs-xs);
-    color: var(--ink-3);
   }
   .jt-rest {
     padding: 16px;
@@ -468,9 +404,6 @@
   .jt-pair .btn {
     padding-inline: 10px;
   }
-  .jt-pair--finish {
-    margin-top: 24px;
-  }
   .jt-finish-hint {
     margin: 10px 0 0;
     font-size: var(--fs-xs);
@@ -490,61 +423,6 @@
     font-size: var(--fs-md);
     line-height: 1.55;
     color: var(--ink-2);
-  }
-  /* 맺기에서 고르는 책갈피 — 가로로 넘기는 종이 */
-  .jt-slips {
-    display: flex;
-    gap: 10px;
-    margin: 0 calc(-1 * var(--gutter));
-    padding: 4px var(--gutter) 12px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--gutter);
-    scrollbar-width: none;
-  }
-  .jt-slips::-webkit-scrollbar {
-    display: none;
-  }
-  .jt-slip {
-    position: relative;
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    width: 200px;
-    min-height: 176px;
-    padding: 16px;
-    border: 1.5px solid var(--pages-line);
-    border-radius: var(--r-sm);
-    background: var(--photo-paper);
-    text-align: left;
-    scroll-snap-align: start;
-    box-shadow: 0 8px 18px -14px var(--umber-28);
-    transition:
-      border-color 0.15s ease,
-      transform 0.15s ease;
-  }
-  .jt-slip:active {
-    transform: scale(0.985);
-  }
-  .jt-slip[aria-checked="true"] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-  .jt-slip__q {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-line-clamp: 4;
-    -webkit-box-orient: vertical;
-    font-family: var(--font-word);
-    font-size: var(--fs-sm);
-    line-height: 1.7;
-    color: var(--ink);
-  }
-  .jt-slip__d {
-    margin-top: auto;
-    padding-top: 10px;
-    font-size: var(--fs-2xs);
-    color: var(--ink-3);
   }
 
   /* ---------- 넓은 화면 ---------- */
@@ -590,12 +468,6 @@
     }
     .home--jt .jt-side > * {
       flex: none;
-    }
-    .jt-slips {
-      margin: 0;
-      padding-inline: 0;
-      flex-wrap: wrap;
-      overflow: visible;
     }
   }
 }

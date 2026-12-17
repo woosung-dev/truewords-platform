@@ -1,20 +1,17 @@
 "use client";
 
-// 마친 정성 (/garden/jeongseong · /garden/jeongseong/[periodId]). 맺은 정성을 본인만 다시 본다(API-HD-098·099).
+// 마친 정성 (/garden/jeongseong · /garden/jeongseong/[periodId]). 마친 정성을 본인만 다시 본다(API-HD-098·099).
 // 수는 해마다 "N개"만 쓴다 — 합계·연속·완료율은 만들지 않는다. 비로그인은 내쫓지 않고 로그인 안내만 보여준다.
-// 맺으며 남긴 한 줄·처음 정한 마음은 화면에만 그린다 — 로그·오류 수집에 싣지 않는다.
+// 마치며 남긴 한 줄·처음 정한 마음은 화면에만 그린다 — 로그·오류 수집에 싣지 않는다.
+// 정성은 책갈피를 모으는 기간이 아니라(D13) 예전에 고른 한 장·받은 책갈피(API card·received)는 그리지 않는다.
 import { ChevronDown, ChevronRight, Sprout } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import type { CardReceiptItem } from "../../cards/api";
-import { bookName } from "../../cards/components/book";
-import { cardWordsHref } from "../../cards/share";
 import { useKstDate } from "../../use-kst-date";
 import { CLOSINGS_PATH, closingDetailHref, closingRangeText, groupClosingsByYear, isPeriodId } from "../closed";
-import { formatMonthDay } from "../format";
 import { formatMonthDayWeekday, themeLabels } from "../theme-state";
 import { useJeongseongClosing, useJeongseongClosings } from "../use-closings";
 import { START_SHEET_HREF } from "./theme-home";
@@ -32,7 +29,7 @@ function GuestCard({ returnTo }: { returnTo: string }) {
           <Sprout size={28} />
         </span>
         <h2 className="empty__title">로그인하면 마친 정성을 볼 수 있어요</h2>
-        <p className="empty__body">맺은 정성과 남긴 한 줄은 내 계정에 남아요.</p>
+        <p className="empty__body">마친 정성과 남긴 한 줄은 내 계정에 남아요.</p>
         <p className="gd-cta">
           <Link className="btn btn-primary" href={onboardingHref(returnTo)}>
             시작하기
@@ -77,7 +74,7 @@ export function ClosedListScreen() {
     body = (
       <div className="card">
         <div className="empty gd-empty">
-          <p className="empty__body">정성을 맺으면 여기에 한 줄씩 남아요.</p>
+          <p className="empty__body">정성을 마치면 여기에 한 줄씩 남아요.</p>
           <p className="gd-cta">
             <Link className="btn btn-line btn--sm" href={START_SHEET_HREF}>
               정성 시작하기
@@ -89,7 +86,7 @@ export function ClosedListScreen() {
   else
     body = (
       <>
-        <p className="pt-lede">맺은 정성이 최근 순으로 남아요.</p>
+        <p className="pt-lede">마친 정성이 최근 순으로 남아요.</p>
         {groupClosingsByYear(list.data, today).map((group) => {
           const isOpen = group.isOpenByDefault !== toggled.has(group.year);
           const listId = `jt-year-${group.year}`;
@@ -142,12 +139,11 @@ export function ClosedListScreen() {
 
 // ---------- 상세 ----------
 
-function DetailSection({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) {
+function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="sect">
       <div className="sect__head">
         <h3 className="sect__title">{title}</h3>
-        {meta && <span className="sect__meta">{meta}</span>}
       </div>
       {children}
     </div>
@@ -158,8 +154,8 @@ function ClosedNotFound() {
   return (
     <div className="card">
       <div className="empty gd-empty">
-        <h2 className="empty__title">맺은 정성을 찾지 못했어요</h2>
-        <p className="empty__body">맺은 정성만 여기에 남아요.</p>
+        <h2 className="empty__title">마친 정성을 찾지 못했어요</h2>
+        <p className="empty__body">마친 정성만 여기에 남아요.</p>
         <p className="gd-cta">
           <Link className="btn btn-line btn--sm" href={CLOSINGS_PATH}>
             마친 정성 목록
@@ -167,21 +163,6 @@ function ClosedNotFound() {
         </p>
       </div>
     </div>
-  );
-}
-
-function ReceivedRow({ item, isPicked }: { item: CardReceiptItem; isPicked: boolean }) {
-  return (
-    <li className="jt-ritem">
-      <span className="jt-ritem__mark" aria-hidden="true" />
-      <div>
-        {isPicked && <span className="badge badge--accent jt-ritem__badge">고른 한 장</span>}
-        <p className="jt-ritem__q">{item.card.text}</p>
-        <p className="jt-ritem__s">
-          {bookName(item.card)} · {formatMonthDay(item.received_on)}에 받음
-        </p>
-      </div>
-    </li>
   );
 }
 
@@ -199,13 +180,12 @@ export function ClosedDetailScreen({ periodId }: { periodId: string }) {
   else if (!detail.data) body = <ClosedNotFound />;
   else {
     const closing = detail.data;
-    const picked = closing.card;
     body = (
       <>
         <header className="jt-closed-head">
           <h2 className="jt-lede">{closing.duration_days}일 정성</h2>
           <p className="jt-sub">
-            {formatMonthDayWeekday(closing.started_on)}에 시작 · {formatMonthDayWeekday(closing.closed_on)}에 맺었어요
+            {formatMonthDayWeekday(closing.started_on)}에 시작 · {formatMonthDayWeekday(closing.closed_on)}에 마쳤어요
           </p>
         </header>
 
@@ -215,41 +195,8 @@ export function ClosedDetailScreen({ periodId }: { periodId: string }) {
         </DetailSection>
 
         {closing.note && (
-          <DetailSection title="맺으며 남긴 한 줄">
+          <DetailSection title="마치며 남긴 한 줄">
             <ThemeVow text={closing.note} />
-          </DetailSection>
-        )}
-
-        {picked && (
-          <DetailSection title="고른 한 장">
-            <div className="card jt-pick">
-              <p className="jt-pick__q">{picked.card.text}</p>
-              <p className="jt-pick__s">
-                {bookName(picked.card)} · {formatMonthDay(picked.received_on)}에 받음 ·{" "}
-                {closing.way === "share" ? "한 사람에게 건넴" : "나에게 보관"}
-              </p>
-              {picked.card.can_read_full_text && (
-                <Link className="btn btn-line btn--sm jt-pick__go" href={cardWordsHref(picked.card)}>
-                  원문에서 읽기
-                </Link>
-              )}
-            </div>
-          </DetailSection>
-        )}
-
-        {closing.received.length > 0 && (
-          <DetailSection title="이 정성으로 받은 책갈피" meta="받은 날 순">
-            <div className="card jt-list">
-              <ul className="jt-rlist">
-                {closing.received.map((item) => (
-                  <ReceivedRow
-                    key={`${item.card.id}:${item.received_on}`}
-                    item={item}
-                    isPicked={item.card.id === picked?.card.id}
-                  />
-                ))}
-              </ul>
-            </div>
           </DetailSection>
         )}
       </>

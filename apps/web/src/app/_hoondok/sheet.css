@@ -1,4 +1,4 @@
-/* 정성 기간 시트(SCR-PWA-004) + 홈 정성 카드(SCR-PWA-002).
+/* 정성 기간 시트(SCR-PWA-004)와 시트·각오 블록 공용 규칙.
    값은 프로토타입 hoondok-ds/hoondok.css 의 `.sheet*`·`.chips`·`.field` 이며
    (`.progress`·`.badge`·`.hint` 본체와 `.chips`·`.chip-btn` 은 hoondok.css 공용, 여기엔 카드 여백만 둔다)
    토큰만 쓴다(hex 금지). 프로토타입이 비워 둔 `.js-*` 는 DES-PWA-003 §2.7·§2.11 규격으로 채웠다.
@@ -72,7 +72,7 @@ body:has([data-app="hoondok"] .sheet[open]) {
     letter-spacing: -0.02em;
     margin: 0;
   }
-  /* 시트를 열면 제목이 시작 포커스를 받는다(jeongseong-sheet.tsx). 누를 수 없는 제목이라 링을 그리지 않는다 */
+  /* 시트를 열면 제목이 시작 포커스를 받는다(theme-parts.tsx). 누를 수 없는 제목이라 링을 그리지 않는다 */
   .js-title:focus {
     outline: none;
   }
@@ -151,21 +151,6 @@ body:has([data-app="hoondok"] .sheet[open]) {
   .js-field input[type="date"] {
     min-height: 48px;
   }
-  /* 링크는 줄 높이를 그대로 두고 탭 대상만 44px 로 넓힌다(.read-ask-link 와 같은 음수 마진 패턴).
-     위로 12px 넘치는 탭 영역이 날짜 입력 아래 끝을 덮지 않게 이 줄만 6px 더 띄운다(.field gap 6 + 6 = 12). */
-  .js-notify-help {
-    margin-top: 6px;
-  }
-  .js-notify-help a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    margin: -12px 0;
-    color: var(--accent-strong);
-    font-weight: 600;
-    text-decoration: underline;
-  }
-
   /* 오류 안내 : 아이콘 + 글자. 색만으로 알리지 않는다 (§3.3).
      폼 안에서는 `.form`·`.js-form` 의 gap 이 이미 간격을 주므로 `.hint` 의 margin-top 을 되돌린다 —
      그대로 두면 오류 줄 위만 26~30px 로 벌어져 필드 묶음에서 떨어져 보인다. */
@@ -226,23 +211,12 @@ body:has([data-app="hoondok"] .sheet[open]) {
     font-variant-numeric: tabular-nums;
   }
 
-  /* ---------- 3. 홈 정성 카드 ---------- */
-  /* 진행 바 본체는 hoondok.css §7. 제목 줄(제목 + N일차 배지)과 카드 안 세로 간격만 여기서 준다 */
-  .js-card__top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .js-card__top .badge {
-    flex: none;
-    margin-top: 2px;
-  }
-  .js-card__top + .progress,
+  /* ---------- 3. 각오 블록 · 버튼 줄 ---------- */
+  /* 진행 바 본체는 hoondok.css §7. 각오 아래 간격만 여기서 준다 */
   .js-vow + .progress {
     margin-top: 16px;
   }
-  /* 각오 블록 : 내 메모 층(점선 테두리, DES-PWA-003 §2.11). 진행 카드·마무리 카드가 함께 쓴다 */
+  /* 각오 블록 : 내 메모 층(점선 테두리, DES-PWA-003 §2.11). 정성 화면들이 함께 쓴다 */
   .js-vow {
     margin: 14px 0 0;
     padding: 12px 14px;
@@ -265,47 +239,8 @@ body:has([data-app="hoondok"] .sheet[open]) {
     color: var(--ink);
     overflow-wrap: anywhere;
   }
-  .js-card__title {
-    font-size: var(--fs-lg);
-    font-weight: 600;
-    margin: 0;
-  }
-  .js-card__cta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-top: 14px;
-  }
-  .js-card__ask {
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
-    flex: 1 1 100%;
-  }
-  .js-invite__title {
-    font-size: var(--fs-lg);
-    font-weight: 600;
-    margin: 0;
-  }
-  .js-invite__body {
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
-    margin: 4px 0 14px;
-  }
 
-  /* 마무리 카드 : 제목 + 주제 + 각오. 날 수·날짜 범위는 두지 않는다 */
-  .js-close__title {
-    font-size: var(--fs-lg);
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    margin: 0;
-  }
-  .js-close__topic {
-    font-size: var(--fs-sm);
-    color: var(--ink-2);
-    margin: 4px 0 0;
-    overflow-wrap: anywhere;
-  }
+  /* 버튼 줄 — 여러 화면이 함께 쓴다 */
   .js-close__cta {
     display: flex;
     flex-direction: column;
