@@ -7,6 +7,12 @@
     flex-direction: column;
     gap: 12px;
   }
+  /* 좁은 화면은 칸 상자가 없어(display: contents) 판·공식 정성 줄 바로 아래에 붙는다 — 시안처럼 12px 띄운다 */
+  @media (max-width: 1023.98px) {
+    .home__ground .wk-home {
+      margin-top: 12px;
+    }
+  }
   .wk-line {
     display: flex;
     align-items: center;

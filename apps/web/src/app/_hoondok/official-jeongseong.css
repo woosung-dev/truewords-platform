@@ -1,10 +1,55 @@
-/* 공식 정성(시안 12) — 훈독 판 아래 한 줄과 하늘 칩 아래 작은 창. 줄 모양은 정성 한 줄(.jt-row)을 그대로 쓴다 */
+/* 공식 정성(시안 12) — 훈독 판 아래 한 줄과 하늘 칩 아래 작은 창. 줄 모양은 정성 한 줄(.jt-row)을 그대로 쓴다
+   작은 창은 화면 위에 뜨는 dialog — 자리(top·left·width)는 칩 위치로 정해 인라인으로 준다 */
 [data-app="hoondok"] {
   .oj-line {
-    margin-top: 16px;
+    margin-top: 12px;
   }
   .oj-line__err {
     color: var(--accent-strong);
+  }
+  /* 불꽃 동그라미 + 부드러운 알약 "함께하기" */
+  .oj-line .jt-row {
+    gap: 10px;
+    min-height: 56px;
+    padding: 12px 14px;
+  }
+  .oj-line .jt-row__t {
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .oj-line__ic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-full);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .oj-line__go {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: var(--r-full);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .oj-line__go:disabled {
+    opacity: 0.6;
+  }
+  .oj-line__go:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   /* 칩이 버튼일 때 — 링크 칩(.jt-chip)과 같은 모양 */
@@ -15,25 +60,45 @@
     font-weight: 700;
     cursor: pointer;
   }
+  .oj-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .oj-chip[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
 
-  /* 하늘 위에 뜨는 흰 카드 — 하늘 글자색(--on-sky)을 물려받지 않게 본문 색을 다시 정한다 */
+  /* 화면 위에 뜨는 흰 카드 — 하늘 글자색(--on-sky)을 물려받지 않게 본문 색을 다시 정한다. 브라우저 기본 여백·가운데 자리는 지운다 */
   .oj-pop {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r);
+    background: var(--paper);
     color: var(--ink);
+    box-shadow: var(--shadow-2);
+    overflow: auto;
+  }
+  .oj-pop::backdrop {
+    background: var(--scrim);
+  }
+  .oj-pop__in {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    max-width: 420px;
-    margin-top: 8px;
+    gap: 8px;
     padding: 14px 16px;
   }
-  .oj-pop__head {
+  .oj-pop__row {
     display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin: 0;
+    align-items: flex-start;
+    gap: 10px;
   }
   .oj-pop__tag {
     flex: none;
+    margin-top: 2px;
     padding: 1px 8px;
     border-radius: var(--r-full);
     background: var(--accent-soft);
@@ -45,9 +110,24 @@
     background: var(--surface-2);
     color: var(--ink-2);
   }
+  /* 두 줄 — 굵은 이름 / 작은 날짜 */
   .oj-pop__t {
-    font-size: var(--fs-sm);
-    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .oj-pop__t b {
+    font-size: var(--fs-md);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .oj-pop__t b:focus {
+    outline: none;
+  }
+  .oj-pop__t small {
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
   }
   .oj-pop__s {
     margin: 0;
@@ -60,12 +140,9 @@
     color: var(--accent-strong);
   }
   .oj-pop__mine {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding-top: 8px;
+    margin-top: 2px;
+    padding-top: 10px;
     border-top: 1px solid var(--line);
-    font-size: var(--fs-sm);
     color: inherit;
     text-decoration: none;
   }

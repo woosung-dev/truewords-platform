@@ -153,7 +153,7 @@ test("다음 주일부터 · 직접 정하기 100일로 시작하면 예정 정�
   await days.fill("366");
   await expect(dialog.getByRole("button", { name: startText })).toBeDisabled();
   await days.fill("100");
-  await expect(dialog.getByText(`일 동안 · ${monthDay(addDays(sunday, 99))}까지`)).toBeVisible();
+  await expect(dialog.getByText(`${monthDay(addDays(sunday, 99))}까지`)).toBeVisible();
 
   const created = page.waitForResponse(
     (response) => response.url().endsWith("/hoondok/me/jeongseong") && response.request().method() === "POST",
@@ -220,6 +220,30 @@ test("1일 정성은 시작한 날이 마지막 날 — 한 줄을 남기고 마
   expect(created.status()).toBe(201);
   const periodId = ((await created.json()) as { id: string }).id;
 
+  // 마지막 날 마치기는 오늘 훈독을 마친 뒤에 열린다 — 오늘 편성이 있으면 마친 기록을 먼저 남긴다
+  const todayContent = (await (await page.request.get("/api/backend/hoondok/ai-daily/today")).json()) as {
+    id: string;
+  } | null;
+  if (todayContent) {
+    const progress = {
+      v: 2,
+      at: 4,
+      short: false,
+      completed: [1, 2, 3, 4],
+      skipped: [],
+      choice: { find: null, act: null },
+      lines: { find: "", act: "" },
+      prayed: true,
+      finished: true,
+      marks: [],
+    };
+    const meditated = await page.request.put("/api/backend/hoondok/me/meditate/record", {
+      headers,
+      data: { content_id: todayContent.id, progress, source: "user" },
+    });
+    expect(meditated.ok()).toBe(true);
+  }
+
   await page.goto("/");
   await expect(page.getByRole("link", { name: "정성 1일째 · 가정을 위해" })).toBeVisible();
 
@@ -230,9 +254,9 @@ test("1일 정성은 시작한 날이 마지막 날 — 한 줄을 남기고 마
   await page.getByRole("link", { name: "오늘은 마치는 날이에요 · 정성 마치기" }).click();
   await expect(page).toHaveURL(/\/jeongseong\/close$/);
 
-  // 마치기: 한 줄(선택) + 정성 마치기 하나. 책갈피는 고르지 않는다
+  // 마치기: 사진 머리 카드(주제를 이은 제목·나의 한 줄) + 한 줄(선택) + 정성 마치기 하나. 책갈피는 고르지 않는다
   await expect(page.getByRole("heading", { name: "오늘이 마지막 날" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "처음 정한 마음" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "가족을 위해 · 감사" })).toBeVisible();
   await expect(page.getByText(VOW)).toBeVisible();
   await expect(page.getByRole("heading", { name: "고른 한 장" })).toHaveCount(0);
   await page.getByRole("textbox", { name: /지금 마음 한 줄/ }).fill(NOTE);

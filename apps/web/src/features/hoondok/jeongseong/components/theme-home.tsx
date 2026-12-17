@@ -34,15 +34,18 @@ export function ThemeJeongseongChip() {
   const { state, official } = useThemeJeongseong();
   if (!state) return null;
   let text: string | null = null;
-  let personal: string | null = null;
+  let personal: { title: string; sub: string } | null = null;
   if (state.kind === "active" && !state.isClosed) {
     const label = themeLabels(state.period.topic)[0];
     const first = label ? themeChipLabel(label) : label;
     text = first ? `정성 ${state.day}일째 · ${first}` : `정성 ${state.day}일째`;
-    personal = `${first ? `${first} ` : ""}${state.day}일째 · ${state.period.duration_days}일 정성`;
+    personal = { title: first || "정성", sub: `${state.day}일째 · ${state.period.duration_days}일 정성` };
   } else if (state.kind === "upcoming") {
     text = `정성 예정 · ${formatMonthDay(state.period.started_on)}부터`;
-    personal = `${formatMonthDay(state.period.started_on)}부터 · ${state.period.duration_days}일 정성`;
+    personal = {
+      title: themeChipLabel(themeLabels(state.period.topic)[0] ?? "") || "정성",
+      sub: `${formatMonthDay(state.period.started_on)}부터 · ${state.period.duration_days}일 정성`,
+    };
   }
   const officialText = officialChipText(official);
   if (official && officialText) {
@@ -50,7 +53,7 @@ export function ThemeJeongseongChip() {
       <OfficialJeongseongChip
         official={official}
         text={officialText}
-        personal={personal ? { text: personal, href: OVERVIEW_HREF } : null}
+        personal={personal ? { ...personal, href: OVERVIEW_HREF } : null}
       />
     );
   }
@@ -104,7 +107,7 @@ export function ThemeBookmarkHome({ todayCard, serverSlot }: { todayCard: CardPu
 function LastDayLine({ href }: { href: string }) {
   return (
     <div className="jt-last">
-      <p className="jt-last__t">오늘은 정성을 마치는 날이에요. 책갈피를 본 뒤 마쳐도, 바로 마쳐도 돼요.</p>
+      <p className="jt-last__t">오늘은 정성을 마치는 날이에요. 오늘 훈독을 마친 뒤 마칠 수 있어요.</p>
       <Link className="btn btn-line jt-last__go" href={href}>
         정성 마치기
         <span className="jt-last__nub" aria-hidden="true">

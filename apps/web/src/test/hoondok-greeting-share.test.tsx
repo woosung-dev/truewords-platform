@@ -344,7 +344,18 @@ describe("공식 정성 마친 날 (시안 13 — 공식 정성도 같은 화면
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     );
-    vi.stubGlobal("fetch", fetchSpy);
+    // 마치기 화면이 읽는 오늘 편성(없음)·훈독 기록은 저장과 따로 답한다 — 오늘 편성이 없으면 마치기를 막지 않는다
+    vi.stubGlobal("fetch", async (...args: unknown[]) => {
+      const [input] = args as [RequestInfo | URL];
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.endsWith("/hoondok/ai-daily/today")) return new Response("null", { status: 200 });
+      if (url.endsWith("/hoondok/me/meditate/record"))
+        return new Response(JSON.stringify({ record: null }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      return fetchSpy(...args);
+    });
     return fetchSpy;
   }
 
@@ -360,9 +371,12 @@ describe("공식 정성 마친 날 (시안 13 — 공식 정성도 같은 화면
     render(wrap(<JeongseongCloseScreen official />));
 
     expect(await screen.findByRole("heading", { name: "오늘이 마지막 날" })).toBeInTheDocument();
-    expect(screen.getByText(/^협회 40일 특별정성 · 40일 ·/)).toBeInTheDocument();
+    // 공식 정성은 이름이 제목, 라벨은 '협회 정성 · N일', 나의 한 줄 칸이 없다
+    expect(screen.getByRole("heading", { name: "협회 40일 특별정성" })).toBeInTheDocument();
+    expect(screen.getByText("협회 정성 · 40일")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.queryByText("처음 정한 마음")).toBeNull();
+    expect(screen.queryByText("나의 한 줄")).toBeNull();
+    await screen.findByRole("button", { name: "정성 마치기" });
 
     fireEvent.click(screen.getByRole("button", { name: "정성 마치기" }));
     await screen.findByRole("heading", { name: "40일 정성을 다 채웠어요" });

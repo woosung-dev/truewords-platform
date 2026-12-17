@@ -537,14 +537,6 @@
   .sky__in > .jt-chip {
     max-width: calc(100% - 100px);
   }
-  /* 하늘 칩 아래 작은 창(.oj-pop)은 하늘을 늘리지 않고 칩 아래 땅 위로 뜬다 */
-  .sky__in > .oj-pop {
-    position: absolute;
-    z-index: 3;
-    left: var(--gutter);
-    right: var(--gutter);
-    box-shadow: var(--shadow-2);
-  }
 
   /* 하늘 부엉이 — 시간대 자세만, 오른쪽 아래. 책갈피 폴백 판이 제 부엉이를 띄울 때는 하나만 보이게 숨긴다 [가정] */
   .sky__owl {
@@ -1816,11 +1808,6 @@
       bottom: 6px;
       width: 120px;
       height: 120px;
-    }
-    .sky__in > .oj-pop {
-      left: 32px;
-      right: auto;
-      width: 420px;
     }
     /* 작은 창은 낮은 하늘 밖으로 내려오므로 하늘을 땅 위로 올린다 */
     .sky--home:has(.oj-pop) {
