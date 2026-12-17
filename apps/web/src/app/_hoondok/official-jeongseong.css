@@ -1,0 +1,109 @@
+/* 공식 정성(시안 12) — 훈독 판 아래 한 줄과 하늘 칩 아래 작은 창. 줄 모양은 정성 한 줄(.jt-row)을 그대로 쓴다 */
+[data-app="hoondok"] {
+  .oj-line {
+    margin-top: 16px;
+  }
+  .oj-line__err {
+    color: var(--accent-strong);
+  }
+
+  /* 칩이 버튼일 때 — 링크 칩(.jt-chip)과 같은 모양 */
+  .oj-chip {
+    border: 0;
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .oj-pop {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 420px;
+    margin-top: 8px;
+    padding: 14px 16px;
+  }
+  .oj-pop__head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+  }
+  .oj-pop__tag {
+    flex: none;
+    padding: 1px 8px;
+    border-radius: var(--r-full);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+  }
+  .oj-pop__tag--mine {
+    background: var(--surface-2);
+    color: var(--ink-2);
+  }
+  .oj-pop__t {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .oj-pop__s {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .oj-pop__link {
+    width: fit-content;
+    font-size: var(--fs-sm);
+    color: var(--accent-strong);
+  }
+  .oj-pop__mine {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-sm);
+    color: inherit;
+    text-decoration: none;
+  }
+  .oj-pop__leave {
+    width: fit-content;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--fs-xs);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .oj-pop__actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  /* 넓은 화면: 판(왼쪽 칸 1줄) 바로 아래 2줄에 둔다. 실천·정성 한 줄은 한 줄씩 내리고 오른쪽 책갈피 판은 네 줄을 차지한다 */
+  @media (min-width: 1024px) {
+    .home--jt .home__grid:has(> .oj-line) > .oj-line {
+      grid-column: 1;
+    }
+    .home--jt .home__grid:has(> .hd-home):has(> .oj-line) {
+      grid-template-rows: auto auto auto 1fr;
+    }
+    .home--jt .home__grid:has(> .hd-home):has(> .oj-line) > .oj-line {
+      grid-row: 2;
+    }
+    .home--jt .home__grid:has(> .hd-home):has(> .oj-line) > .home-board {
+      grid-row: 1 / span 4;
+    }
+    .home--jt .home__grid:has(> .hd-home):has(> .oj-line) > .home__practice {
+      grid-row: 3;
+    }
+    .home--jt .home__grid:has(> .hd-home):has(> .oj-line) > .jt-side {
+      grid-row: 4;
+    }
+  }
+}

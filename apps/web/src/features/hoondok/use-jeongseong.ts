@@ -8,8 +8,9 @@ import {
   type JeongseongCurrentResponse,
   type JeongseongPeriodResponse,
   jeongseongAPI,
+  officialJeongseongAPI,
 } from "./jeongseong-api";
-import { JEONGSEONG_KEY, SUMMARY_KEY } from "./query-keys";
+import { JEONGSEONG_KEY, OFFICIAL_JEONGSEONG_KEY, SUMMARY_KEY } from "./query-keys";
 import { useKstDate } from "./use-kst-date";
 
 /** GET 응답 전체(진행 중 기간 + 마친 기간). 401 은 "미인증(null)" — 비로그인 홈에서 조용히 지나간다. 5xx·네트워크는 error 로 남긴다. */
@@ -44,10 +45,10 @@ export function useJeongseong(isEnabled: boolean) {
 }
 
 function selectCurrent(data: JeongseongCurrentResponse | null): JeongseongCurrentResponse {
-  return { period: data?.period ?? null, last_ended: data?.last_ended ?? null };
+  return { period: data?.period ?? null, last_ended: data?.last_ended ?? null, official: data?.official ?? null };
 }
 
-/** data = `{ period, last_ended }` — 홈 카드가 마무리 카드(last_ended)까지 고를 때 쓴다. 미인증은 둘 다 null. */
+/** data = `{ period, last_ended, official }` — 홈 카드가 마무리 카드(last_ended)·함께하는 공식 정성까지 고를 때 쓴다. 미인증은 모두 null. */
 export function useJeongseongCurrent(isEnabled: boolean) {
   return useJeongseongQuery(isEnabled, selectCurrent);
 }
@@ -77,6 +78,45 @@ export function useCreateJeongseong() {
   return useMutation({
     mutationFn: (body: JeongseongCreate) => jeongseongAPI.create(body),
     onSuccess: () => invalidateJeongseong(queryClient),
+  });
+}
+
+/** 지금 공식 정성 (API-HD-132). 비로그인도 읽는다. 날이 바뀌면(05시) 일차·상태가 달라져 날짜를 키에 넣는다. */
+export function useOfficialJeongseong() {
+  const date = useKstDate();
+  return useQuery({
+    queryKey: [...OFFICIAL_JEONGSEONG_KEY, date],
+    queryFn: async () => (await officialJeongseongAPI.current()).official ?? null,
+  });
+}
+
+/** 공식 정성 함께하기·그만하기 뒤에는 내 정성(칩)·요약·공개 참여 수를 함께 다시 읽는다. */
+function invalidateOfficial(queryClient: QueryClient): void {
+  invalidateJeongseong(queryClient);
+  void queryClient.invalidateQueries({ queryKey: OFFICIAL_JEONGSEONG_KEY });
+}
+
+/** 함께하기 (201, 멱등). 401 은 호출자가 로그인으로 보낸다. */
+export function useJoinOfficialJeongseong() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (officialId: string) => officialJeongseongAPI.join(officialId),
+    onSuccess: () => invalidateOfficial(queryClient),
+  });
+}
+
+/** 공식 정성 그만하기 (204). 404(이미 함께하지 않음)도 그만한 상태로 같게 본다. */
+export function useLeaveOfficialJeongseong() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      try {
+        await officialJeongseongAPI.leave();
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+    },
+    onSuccess: () => invalidateOfficial(queryClient),
   });
 }
 

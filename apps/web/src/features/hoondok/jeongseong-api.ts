@@ -6,7 +6,10 @@ import type {
   JeongseongClosingSaved,
   JeongseongCreate,
   JeongseongCurrentResponse,
+  JeongseongOfficialPeriod,
   JeongseongPeriodResponse,
+  OfficialJeongseongCurrentResponse,
+  OfficialJeongseongPublic,
 } from "@truewords/api-client-ts/types";
 import { hoondokRequest as request } from "./api-client";
 
@@ -18,7 +21,9 @@ export type {
   JeongseongClosingItem,
   JeongseongCreate,
   JeongseongCurrentResponse,
+  JeongseongOfficialPeriod,
   JeongseongPeriodResponse,
+  OfficialJeongseongPublic,
 };
 export type JeongseongProgress = JeongseongPeriodResponse["progress"];
 /** 막 마친 기간(마무리 카드용) — 완료한 날 수는 서버가 보내지 않는다. */
@@ -48,5 +53,21 @@ export const jeongseongAPI = {
         method: "PUT",
         body: JSON.stringify(body),
       }),
+  },
+};
+
+/** 공식 정성 (API-HD-132·133·138). 말씀은 그날의 공통 훈독 그대로라 이름·소개·기간만 오간다. */
+export const officialJeongseongAPI = {
+  /** 지금 공식 정성(진행 중, 없으면 가장 가까운 예정) — 인증 없이 읽는다. 없으면 official null. */
+  current: () => request<OfficialJeongseongCurrentResponse>("/hoondok/official-jeongseong"),
+  /** 함께하기 — 201, 이미 함께하면 그 참여 그대로. 404 없음 · 409 지금 공식 정성이 아님 · 401 미인증. */
+  join: (officialId: string) =>
+    request<JeongseongOfficialPeriod>("/hoondok/me/official-jeongseong", {
+      method: "POST",
+      body: JSON.stringify({ official_id: officialId }),
+    }),
+  /** 그만하기 — 204. 함께하지 않으면 404 ApiError. 내 정성은 그대로다. */
+  leave: async (): Promise<void> => {
+    await request<Record<string, never>>("/hoondok/me/official-jeongseong", { method: "DELETE" });
   },
 };

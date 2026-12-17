@@ -1,7 +1,7 @@
 "use client";
 
 // 홈의 정성 조각. 세 낱말 구도: 훈독 = 모두 함께, 책갈피 = 나에게, 정성 = 기간.
-// - 하늘 안 정성 칩 "정성 12일째 · 가정을 위해" (ThemeJeongseongChip)
+// - 하늘 안 정성 칩 "정성 12일째 · 가정을 위해" (ThemeJeongseongChip). 공식 정성과 함께하면 칩은 공식 정성이 먼저다(official-home.tsx)
 // - 하늘 안 "요즘 마음 [바꾸기]" + 마음 칩 줄 (ThemeMoodLine)
 // - "이번 주 책갈피" 한 줄 — 정성 주제로 고른 장, 정성 마지막 날이면 아래에 마치기 줄 (ThemeBookmarkHome)
 // - 땅 아래 "마음을 정하고 N일 · 정성 [시작]" 또는 "정성 살펴보기" 한 줄 (ThemeJeongseongRow)
@@ -18,6 +18,7 @@ import { usePersonalAnswers } from "../../personal/use-personal";
 import { WeekLineSkeleton, WeeklyBookmarkHome } from "../../weekly/components/week-home";
 import { formatMonthDay, formatMonthDayWeekday, themeLabels } from "../theme-state";
 import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
+import { OfficialJeongseongChip, officialChipText } from "./official-home";
 
 export const MOOD_SHEET_HREF = "/?sheet=mood";
 export const START_SHEET_HREF = "/?sheet=jeongseong";
@@ -27,16 +28,30 @@ export const CLOSE_HREF = "/jeongseong/close";
 /**
  * 하늘 안 정성 칩. 진행 중이면 "정성 12일째 · 가정을 위해"(주제는 첫 마음 하나), 예정이면 시작일을 말한다.
  * 정성이 없거나 오늘 마쳤으면 그리지 않는다 — 시작 입구는 땅 아래 정성 한 줄이 맡는다.
+ * 공식 정성과 함께하면 칩은 공식 정성 글자이고, 누르면 공식 정성과 내 정성이 함께 보인다.
  */
 export function ThemeJeongseongChip() {
-  const { state } = useThemeJeongseong();
+  const { state, official } = useThemeJeongseong();
   if (!state) return null;
   let text: string | null = null;
+  let personal: string | null = null;
   if (state.kind === "active" && !state.isClosed) {
     const first = themeLabels(state.period.topic)[0];
     text = first ? `정성 ${state.day}일째 · ${first}` : `정성 ${state.day}일째`;
+    personal = `${first ? `${first} ` : ""}${state.day}일째 · ${state.period.duration_days}일 정성`;
   } else if (state.kind === "upcoming") {
     text = `정성 예정 · ${formatMonthDay(state.period.started_on)}부터`;
+    personal = `${formatMonthDay(state.period.started_on)}부터 · ${state.period.duration_days}일 정성`;
+  }
+  const officialText = officialChipText(official);
+  if (official && officialText) {
+    return (
+      <OfficialJeongseongChip
+        official={official}
+        text={officialText}
+        personal={personal ? { text: personal, href: OVERVIEW_HREF } : null}
+      />
+    );
   }
   if (!text) return null;
   return (

@@ -144,7 +144,7 @@ describe("useJeongseong", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("useJeongseongCurrent 는 같은 요청 하나로 {period, last_ended} 를 준다 — 401 은 둘 다 null", async () => {
+  it("useJeongseongCurrent 는 같은 요청 하나로 {period, last_ended, official} 를 준다 — 401 은 모두 null", async () => {
     const ended = {
       id: "p0",
       topic: "감사",
@@ -159,7 +159,7 @@ describe("useJeongseong", () => {
       wrapper: createWrapper(client),
     });
     await waitFor(() => expect(result.current.current.isSuccess).toBe(true));
-    expect(result.current.current.data).toEqual({ period: null, last_ended: ended });
+    expect(result.current.current.data).toEqual({ period: null, last_ended: ended, official: null });
     expect(result.current.period.data).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
@@ -167,7 +167,7 @@ describe("useJeongseong", () => {
     fetchMock.mockResolvedValueOnce(json({ message: "로그인이 필요합니다" }, 401));
     const other = renderHook(() => useJeongseongCurrent(true), { wrapper: createWrapper(unauthorized) });
     await waitFor(() => expect(other.result.current.isSuccess).toBe(true));
-    expect(other.result.current.data).toEqual({ period: null, last_ended: null });
+    expect(other.result.current.data).toEqual({ period: null, last_ended: null, official: null });
   });
 });
 
