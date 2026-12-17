@@ -40,6 +40,23 @@ describe("홈 새벽 한 줄", () => {
     expect(screen.queryByText("새 말씀은 새벽 5시에 열려요")).not.toBeInTheDocument();
   });
 
+  it("23:59 에 열어 둔 화면이 00:00 에 보이고 05:00 에 다시 사라진다", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(new Date("2026-12-16T14:59:00Z"));
+    render(<HomeDawnLine />);
+    expect(screen.queryByText("새 말씀은 새벽 5시에 열려요")).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByText("새 말씀은 새벽 5시에 열려요")).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(5 * 3_600_000);
+    });
+    expect(screen.queryByText("새 말씀은 새벽 5시에 열려요")).not.toBeInTheDocument();
+  });
+
   it("05:00 이후에는 보이지 않는다", () => {
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     vi.setSystemTime(new Date("2026-12-16T20:00:00Z"));
