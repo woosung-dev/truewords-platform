@@ -504,10 +504,19 @@
     transition: fill 1.1s;
   }
 
+  /* 홈 하늘은 낮게(모바일 약 160px) — 왼쪽에 날짜·한 줄 인사·정성 칩, 오른쪽 위 고정 자리에 별, 오른쪽 아래에 부엉이 */
   .sky__in {
     position: relative;
+    min-height: 160px;
     padding-top: 14px;
-    padding-bottom: 64px;
+    padding-bottom: 12px;
+  }
+  /* 글자는 오른쪽 위 별 자리(44px + 여백)를 비켜 쓴다. 토요일 밤 별자리(150px)일 때는 더 비킨다 */
+  .sky__tx {
+    padding-right: 56px;
+  }
+  .sky__in:has(.sky-week[data-week]) .sky__tx {
+    padding-right: 154px;
   }
   .sky__date {
     margin: 0;
@@ -515,66 +524,97 @@
     font-weight: 500;
     color: var(--on-sky-2);
   }
+  /* 인사는 돌아가며 바뀌는 짧은 한 줄이다(결정 5) — 풀의 문장 길이로 한 줄을 지킨다 */
   .sky__greet {
-    margin: 6px 0 0;
-    font-size: clamp(1.75rem, 1.1rem + 2.6vw, 3.25rem);
+    margin: 2px 0 0;
+    font-size: var(--fs-2xl);
     font-weight: 700;
-    line-height: 1.28;
-    letter-spacing: -0.025em;
-  }
-  /* 인사는 시간대마다 바뀌어 길이가 다르다 — 낱말 중간에서 끊지 않고 줄 길이를 고르게 해 끝 낱말 하나만 남지 않게 한다 */
-  .sky__greet span {
-    display: block;
-    word-break: keep-all;
-    text-wrap: balance;
-  }
-  .sky__hello {
-    margin: 8px 0 0;
-    font-size: var(--fs-xl);
-    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
     word-break: keep-all;
   }
-  /* 이름 인사와 오늘 한 줄은 각각 한 덩어리로 줄을 바꾼다 */
-  .sky__hello span {
-    display: inline-block;
-    text-wrap: balance;
+  /* 정성 칩은 인사 바로 아래, 오른쪽 아래 부엉이 자리까지 가지 않게 */
+  .sky__in > .jt-chip {
+    max-width: calc(100% - 100px);
+  }
+  /* 하늘 칩 아래 작은 창(.oj-pop)은 하늘을 늘리지 않고 칩 아래 땅 위로 뜬다 */
+  .sky__in > .oj-pop {
+    position: absolute;
+    z-index: 3;
+    left: var(--gutter);
+    right: var(--gutter);
+    box-shadow: var(--shadow-2);
   }
 
-  /* ---------- 이번 주 별자리 ---------- */
+  /* 하늘 부엉이 — 시간대 자세만, 오른쪽 아래. 책갈피 폴백 판이 제 부엉이를 띄울 때는 하나만 보이게 숨긴다 [가정] */
+  .sky__owl {
+    position: absolute;
+    z-index: 2;
+    right: 14px;
+    bottom: 4px;
+    width: 84px;
+    height: 84px;
+    filter: drop-shadow(0 4px 4px var(--owl-shadow));
+    pointer-events: none;
+  }
+  .sky__owl .owl {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .home:has(.home-board[data-state="fallback"]) .sky__owl {
+    display: none;
+  }
+
+  /* ---------- 오른쪽 위 고정 자리의 별: 평소 오늘 별 하나(44px), 토요일 밤 이번 주 별자리(150×60) ---------- */
   .sky-week {
-    margin-top: 18px;
+    position: absolute;
+    z-index: 2;
+    top: 16px;
+    right: 22px;
+    width: 44px;
+    height: 44px;
   }
-  .sky-week .sect__head {
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    column-gap: 10px;
-    row-gap: 0;
-    margin-bottom: 0;
-  }
-  .sky-week .sect__title {
-    font-size: var(--fs-xl);
-    font-weight: 700;
-  }
-  .sky-week .sect__meta {
-    font-size: var(--fs-lg);
-    font-weight: 600;
-    color: var(--on-sky);
-  }
-  .sky-week a.sect__meta {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  .sky-week :focus-visible {
-    outline-color: var(--on-sky);
+  .sky-week[data-week] {
+    top: 12px;
+    right: 16px;
+    width: 150px;
+    height: 60px;
   }
 
   .sky .week {
-    position: relative;
-    margin-top: 4px;
-    aspect-ratio: 335 / 136;
+    position: absolute;
+    inset: 0;
+  }
+
+  /* 좁은 화면의 낮은 하늘: 해달은 아래쪽 가운데(시안 .hm-sky), 능선·지평선·구름도 160px 에 맞춰 줄인다.
+     넓은 화면(600px 하늘)은 PR 3 전까지 그대로 둔다 */
+  @media (max-width: 1023.98px) {
+    .sky--home[data-sky] {
+      --ox: 44%;
+      --oy: calc(100% - 70px);
+    }
+    .sky--home .sky__ridge {
+      bottom: 14px;
+      height: 56px;
+    }
+    .sky--home .sky__horizon {
+      height: 30px;
+    }
+    .sky--home .cloud--1 {
+      top: 18%;
+      left: 52%;
+      width: 104px;
+    }
+    .sky--home .cloud--2 {
+      top: 46%;
+      left: -8%;
+      width: 84px;
+    }
+    /* 작은 창이 열려 있을 때만 하늘을 땅 위로 올려 창이 아래 카드에 가려지지 않게 한다 */
+    .sky--home:has(.oj-pop) {
+      z-index: 3;
+    }
   }
   .sky .week__lines {
     position: absolute;
@@ -584,12 +624,13 @@
     overflow: visible;
     pointer-events: none;
   }
+  /* 시안 .wk-const__ln — 가는 선, 반투명 */
   .sky .week__lines line {
     stroke: var(--star-on);
-    stroke-width: 1.6;
+    stroke-width: 1.2;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
-    opacity: 0.9;
+    opacity: 0.55;
     animation: hoondok-sky-fade 0.8s ease both;
   }
   .sky .week__lines--wide {
@@ -614,6 +655,19 @@
     width: 28px;
     height: 28px;
     overflow: visible;
+  }
+  /* 토요일 밤 별자리: 작은 별을 잇고, 오늘 별은 조금 크게·고리 없이 */
+  .sky-week[data-week] .week__day .week__star {
+    left: -7px;
+    top: -7px;
+    width: 14px;
+    height: 14px;
+  }
+  .sky-week[data-week] [data-today] .week__star {
+    left: -10px;
+    top: -10px;
+    width: 20px;
+    height: 20px;
   }
   /* 빈 날은 점선 빈 별 — 채운 별 모양(Phosphor fill)의 테두리만 점선으로 긋는다. 단위는 아이콘 256 격자 */
   .sky .week__star path {
@@ -651,9 +705,16 @@
     display: block;
     animation: hoondok-sky-ring 3.6s ease-in-out infinite alternate;
   }
+  /* 켠 오늘 별은 고리 없이 금색 별만(시안 .cv-todaystar--on) */
   .sky .week__day[data-done] .week__ring {
-    animation: none;
-    opacity: 0.5;
+    display: none;
+  }
+  .sky-week:not([data-week]) .week__day {
+    left: 50%;
+    top: 50%;
+  }
+  .sky-week[data-week] .week__day .week__ring {
+    display: none;
   }
 
   /* ---------- 지평선에 걸친 "오늘의 책갈피" 판 = 홈의 주인공 ----------
@@ -1592,9 +1653,6 @@
   }
 
   @media (min-width: 768px) {
-    .sky .week {
-      aspect-ratio: 700 / 220;
-    }
     .sky__orb {
       width: 68px;
       height: 68px;
@@ -1694,40 +1752,26 @@
     .sky__date {
       font-size: var(--fs-lg);
     }
-    .sky__hello {
-      margin-top: 14px;
-      font-size: var(--fs-2xl);
+    .sky__greet {
+      font-size: 2.5rem;
+    }
+    /* 별·부엉이는 글자 칸 밖 고정 자리 — 글자와 겹치지 않는다(별자리를 하늘 전체에 흩뿌리지 않는다) */
+    .sky__tx,
+    .sky__in:has(.sky-week[data-week]) .sky__tx {
+      padding-right: 0;
+      max-width: 560px;
     }
     .sky-week {
-      margin: 0;
+      top: 92px;
+      right: 200px;
+      width: 52px;
+      height: 52px;
     }
-    .sky-week .sect__head {
-      position: absolute;
-      left: 32px;
-      max-width: 360px;
-    }
-    .sky-week .sect__head {
-      top: 77%;
-    }
-    .sky-week .sect__title {
-      font-size: var(--fs-2xl);
-    }
-    .sky .week {
-      position: absolute;
-      inset: 0 32px;
-      margin: 0;
-      aspect-ratio: auto;
-      pointer-events: none;
-    }
-    .sky .week__lines--narrow {
-      display: none;
-    }
-    .sky .week__lines--wide {
-      display: block;
-    }
-    .sky .week__day {
-      left: calc(var(--wx) * 1%);
-      top: calc(var(--wy) * 1%);
+    .sky-week[data-week] {
+      top: 72px;
+      right: 200px;
+      width: 225px;
+      height: 90px;
     }
     .sky .week__star {
       left: -17px;
@@ -1740,6 +1784,32 @@
       top: -26px;
       width: 52px;
       height: 52px;
+    }
+    .sky-week[data-week] .week__day .week__star {
+      left: -9px;
+      top: -9px;
+      width: 18px;
+      height: 18px;
+    }
+    .sky-week[data-week] [data-today] .week__star {
+      left: -13px;
+      top: -13px;
+      width: 26px;
+      height: 26px;
+    }
+    .sky__owl {
+      right: 96px;
+      bottom: 6px;
+      width: 120px;
+      height: 120px;
+    }
+    .sky__in > .jt-chip {
+      max-width: 100%;
+    }
+    .sky__in > .oj-pop {
+      left: 32px;
+      right: auto;
+      width: 420px;
     }
 
     .home__grid {

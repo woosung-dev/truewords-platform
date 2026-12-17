@@ -36,7 +36,8 @@ async function signUp(page: Page, email: string) {
   const identity = await signInWithGoogle(page, { name: "설정", email });
   // 가입 직후에는 바로 홈으로 간다
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-  await expect(page.getByText("설정님")).toBeVisible();
+  // 하늘의 이름 인사 줄은 없앴다(D13) — 로그인 확인은 세션으로 본다
+  expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(200);
   return identity;
 }
 

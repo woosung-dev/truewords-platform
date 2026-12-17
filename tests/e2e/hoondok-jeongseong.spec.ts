@@ -109,9 +109,9 @@ test("시작 시트(시안 11): 주제 → 한 줄·언제부터·기간, 오늘
   await dialog.getByRole("button", { name: "오늘부터 시작" }).click();
   expect((await created).postDataJSON()).toEqual({ topic: "가족을 위해", duration_days: 21, started_on: kstIso() });
 
-  // 시트가 닫히고 하늘 칩 "정성 1일째 · 가족을 위해" + 땅 아래 살펴보기 한 줄. 막대·남은 날은 없다
+  // 시트가 닫히고 하늘 칩 "정성 1일째 · 가정을 위해"(칩 글자만 바꾸고 저장값은 "가족을 위해") + 땅 아래 살펴보기 한 줄. 막대·남은 날은 없다
   await expect(page).toHaveURL(HOME_URL);
-  const chip = page.getByRole("link", { name: "정성 1일째 · 가족을 위해" });
+  const chip = page.getByRole("link", { name: "정성 1일째 · 가정을 위해" });
   await expect(chip).toBeVisible();
   await expect(chip).toHaveAttribute("href", "/jeongseong");
   const row = region.getByRole("link", { name: /정성 살펴보기/ });
@@ -221,7 +221,7 @@ test("1일 정성은 시작한 날이 마지막 날 — 한 줄을 남기고 마
   const periodId = ((await created.json()) as { id: string }).id;
 
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "정성 1일째 · 가족을 위해" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "정성 1일째 · 가정을 위해" })).toBeVisible();
 
   // 살펴보기: 처음 정한 마음과 한 줄, 마지막 날이라 마치기 입구가 있다
   await page.goto("/jeongseong");

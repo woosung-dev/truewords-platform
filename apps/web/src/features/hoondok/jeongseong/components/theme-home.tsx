@@ -13,7 +13,7 @@ import { useIsClient } from "@/lib/use-is-client";
 import type { CardPublic } from "../../cards/api";
 import { HomeBoardFallback } from "../../cards/components/home-board";
 import { WeekLineSkeleton, WeeklyBookmarkHome } from "../../weekly/components/week-home";
-import { formatMonthDay, formatMonthDayWeekday, themeLabels } from "../theme-state";
+import { formatMonthDay, formatMonthDayWeekday, themeChipLabel, themeLabels } from "../theme-state";
 import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
 import { OfficialJeongseongChip, officialChipText } from "./official-home";
 
@@ -34,7 +34,8 @@ export function ThemeJeongseongChip() {
   let text: string | null = null;
   let personal: string | null = null;
   if (state.kind === "active" && !state.isClosed) {
-    const first = themeLabels(state.period.topic)[0];
+    const label = themeLabels(state.period.topic)[0];
+    const first = label ? themeChipLabel(label) : label;
     text = first ? `정성 ${state.day}일째 · ${first}` : `정성 ${state.day}일째`;
     personal = `${first ? `${first} ` : ""}${state.day}일째 · ${state.period.duration_days}일 정성`;
   } else if (state.kind === "upcoming") {

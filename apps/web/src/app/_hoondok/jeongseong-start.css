@@ -36,7 +36,7 @@
     color: var(--ink-2);
   }
 
-  /* 하늘 안 정성 칩 "정성 12일째 · 가정을 위해" — 정성 살펴보기로 간다 */
+  /* 하늘 안 정성 칩 "정성 12일째 · 가정을 위해" — 정성 살펴보기로 간다. 하늘 글자색 바탕의 불투명 칩(시안 .sky__chip) */
   .jt-chip {
     display: inline-flex;
     align-items: center;
@@ -46,10 +46,10 @@
     margin: 8px 0 0;
     padding: 4px 12px;
     border-radius: var(--r-full);
-    background: color-mix(in srgb, var(--surface) 82%, transparent);
-    color: var(--ink);
+    background: var(--on-sky);
+    color: var(--chip-ink);
     font-size: var(--fs-sm);
-    font-weight: 600;
+    font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
     overflow: hidden;

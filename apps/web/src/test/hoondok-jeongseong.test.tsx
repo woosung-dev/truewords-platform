@@ -283,11 +283,11 @@ describe("정성 날짜 기준 진행 jeongseongDayProgress", () => {
 });
 
 describe("홈 정성 칩 · 정성 한 줄", () => {
-  it("진행 중이면 '정성 7일째 · 가족을 위해' — 첫 마음 하나만, 누르면 정성 살펴보기", async () => {
+  it("진행 중이면 '정성 7일째 · 가정을 위해' — 첫 마음 하나만(칩 글자만 '가정을 위해', 저장값은 '가족을 위해'), 누르면 정성 살펴보기", async () => {
     loggedIn();
     jeongseong({ period: PERIOD, last_ended: null });
     render(wrap(<ThemeJeongseongChip />));
-    const chip = await screen.findByRole("link", { name: "정성 7일째 · 가족을 위해" });
+    const chip = await screen.findByRole("link", { name: "정성 7일째 · 가정을 위해" });
     expect(chip).toHaveAttribute("href", "/jeongseong");
   });
 

@@ -81,7 +81,8 @@ test("홈: 오늘 편성 본문 없음 · 로그인 사용자 완료 → 홈 오
   // 별은 네 단계 훈독(meditate) 기록으로 켠다 — 말씀 읽기(read) 완료는 전환일(ENT-HD-040) 뒤로 별을 켜지 않는다
   expect((await page.request.post("/api/backend/hoondok/missions/meditate/complete", { headers })).status()).toBe(201);
   await page.reload();
-  await expect(page.getByText("이투이님")).toBeVisible();
+  // 하늘의 이름 인사 줄은 없앴다(D13) — 로그인 확인은 세션으로 본다
+  expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(200);
   await expect(page.locator(".week__day[data-today][data-done]")).toHaveCount(1);
 
   // 같은 날 재요청은 409 — 요약은 그대로 1회
@@ -115,7 +116,8 @@ test("설치 안내: 첫 방문엔 없음 · 오늘 마친 뒤 하단 노출 · 
   await signInWithGoogle(page, { name: "설치" });
   // 가입 직후에는 바로 홈으로 간다
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-  await expect(page.getByText("설치님")).toBeVisible();
+  // 하늘의 이름 인사 줄은 없앴다(D13) — 로그인 확인은 세션으로 본다
+  expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(200);
   // 첫 방문(오늘 아직 안 마침)에는 하단 안내 자리가 비어 있다
   await expect(page.getByRole("heading", { name: "오늘의 실천" })).toBeVisible();
   await expect(page.locator(".notice-slot")).toHaveCount(0);
@@ -165,7 +167,8 @@ test("가입 직후 홈으로 가고, 없앤 /start 주소는 홈으로 보낸�
 test("시드 사용자 로그인 → 훈독 완료 → 로그아웃 → 완료 API 401", async ({ page }) => {
   await signInWithPassword(page, { email: "hoondok@example.com", password: "test1234" });
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-  await expect(page.getByText("시드식구님")).toBeVisible();
+  // 하늘의 이름 인사 줄은 없앴다(D13) — 로그인 확인은 세션으로 본다
+  expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(200);
 
   const summaryBefore = await (await page.request.get("/api/backend/hoondok/me/summary")).json();
   // 연속일·누적일은 별 기준이라 네 단계 훈독(meditate) 기록으로 남긴다(read 는 전환일 뒤로 별을 켜지 않는다)
@@ -430,7 +433,8 @@ test("알림 제안: 가입 → 오늘 마침 → 홈 카드 → 알림 받기 �
   await signInWithGoogle(page, { name: "알림" });
   // 가입 직후에는 바로 홈으로 간다
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-  await expect(page.getByText("알림님")).toBeVisible();
+  // 하늘의 이름 인사 줄은 없앴다(D13) — 로그인 확인은 세션으로 본다
+  expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(200);
   // 헤드리스 Chromium UA 는 인앱 브라우저가 아니다 — 안내 배너가 뜨면 안 된다
   await expect(page.locator(".inapp")).toHaveCount(0);
   // 첫 방문에는 묻지 않는다 — 오늘 훈독을 마친 뒤의 홈에서 묻는다

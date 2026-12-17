@@ -205,7 +205,7 @@ describe("공식 정성 하늘 칩 — 공식 정성이 먼저", () => {
     expect(await screen.findByText("식구 1,284명이 함께해요")).toBeInTheDocument();
     const personal = screen.getByRole("link", { name: /내 정성/ });
     expect(personal).toHaveAttribute("href", "/jeongseong");
-    expect(personal).toHaveTextContent("가족을 위해 5일째 · 21일 정성");
+    expect(personal).toHaveTextContent("가정을 위해 5일째 · 21일 정성");
   });
 
   it("식구 수가 없으면(10명 미만) 숫자를 말하지 않고, 그만하기는 확인 뒤 DELETE 한다", async () => {

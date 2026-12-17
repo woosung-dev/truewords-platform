@@ -1,5 +1,5 @@
 // SCR-PWA-002 오늘 훈독 (홈) "오늘의 하늘". 비로그인 읽기 + 로그인 시 완료·연속일(Phase 2).
-// 위는 KST 시간대 하늘(인사 · 오늘의 별, 토요일 밤에는 이번 주 별자리), 주인공은 "오늘의 훈독" 판(SCR-PWA-043) 하나다.
+// 위는 KST 시간대 낮은 하늘(날짜 · 한 줄 인사 · 정성 칩, 오른쪽 위 오늘의 별 — 토요일 밤에는 이번 주 별자리 — 와 부엉이), 주인공은 "오늘의 훈독" 판(SCR-PWA-043) 하나다.
 // 그 아래 "이번 주 책갈피" 한 줄(/bookmark 입구), 땅에 실천 · 정성, 맨 끝에 눈 풍경.
 // 책갈피는 한 주(일요일 시작) 한 장이다. 주일에 지난주가 아직 안 꽂혔으면 한 줄 대신 "정원에 꽂아 두기" 접기 카드가 먼저다. 카드가 없으면 서고·검색 안내다.
 // 설치 권유·알림 제안은 layout 의 하단 안내 자리가 그린다 — 홈은 HomeMissions 가 신호만 보낸다.
@@ -36,8 +36,9 @@ export default async function HoondokHomePage() {
   return (
     <section className="home home--jt">
       <HomeGreeting serverSlot={skySlot}>
-        <HomeWeek today={today} todayWeekday={weekday} serverSlot={skySlot} />
+        {/* 칩은 인사 바로 아래 흐름에 두고, 별은 하늘 오른쪽 위 고정 자리에 띄운다 */}
         <ThemeJeongseongChip />
+        <HomeWeek today={today} todayWeekday={weekday} serverSlot={skySlot} />
       </HomeGreeting>
 
       <div className="land-wrap">
