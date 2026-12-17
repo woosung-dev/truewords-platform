@@ -187,7 +187,7 @@ function ShelfPanel({ userId }: { userId: string }) {
 
   function handleCollageDone(outcome: CollageOutcome) {
     if (outcome === "file") {
-      share.setToast("이번 달 모은 말씀을 건넸어요");
+      share.setToast("이번 달 모은 말씀을 보냈어요");
       setIsCollageOpen(false);
     }
   }
