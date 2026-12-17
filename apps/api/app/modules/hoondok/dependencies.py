@@ -131,7 +131,12 @@ async def get_official_jeongseong_service(
     jeongseong: JeongseongService = Depends(get_jeongseong_service),
     today_fn: Callable[[], date] = Depends(get_today_fn),
 ) -> OfficialJeongseongService:
-    return OfficialJeongseongService(OfficialJeongseongRepository(session), jeongseong, today_fn=today_fn)
+    return OfficialJeongseongService(
+        OfficialJeongseongRepository(session),
+        jeongseong,
+        min_count=settings.hoondok_together_min_count,
+        today_fn=today_fn,
+    )
 
 
 async def get_journey_repository(session: AsyncSession = Depends(get_async_session)) -> JourneyRepository:

@@ -1,7 +1,8 @@
 """공식 정성 (ENT-HD-038, DEC-PWA-038) — 관리자 등록·수정(API-HD-129~131), 공개 조회(API-HD-132), 함께하기(API-HD-133).
 
 상태(예정·진행·마침)는 저장하지 않고 날짜로 계산한다. 날짜가 겹치는 공식 정성은 하나만 둔다(동시 진행 1개).
-참여는 jeongseong_periods 행(official_id)으로 남기고, 바깥에는 익명 숫자만 낸다(10명 미만은 null, DEC-PWA-040).
+참여는 jeongseong_periods 행(official_id)으로 남기고, 바깥에는 익명 숫자만 낸다.
+기준 인원 미만은 null — 함께 읽기(API-HD-029)와 같은 HOONDOK_TOGETHER_MIN_COUNT(기본 10, DEC-PWA-040)를 쓴다.
 정성 말씀은 따로 편성하지 않는다 — 그날의 공통 훈독 그대로(D22).
 """
 
@@ -29,7 +30,6 @@ from app.modules.hoondok.practice.jeongseong import official_day, period_end
 from app.modules.hoondok.practice.schemas import JEONGSEONG_MAX_DAYS, JeongseongOfficialPeriod
 from app.modules.hoondok.practice.service import JeongseongService
 
-PARTICIPANTS_MIN_COUNT = 10  # 이보다 적으면 공개 응답에 숫자를 내지 않는다(DEC-PWA-040)
 NOT_FOUND = "공식 정성을 찾을 수 없어요"
 OVERLAP = "기간이 겹치는 공식 정성이 있어요"
 LOCKED = "시작한 공식 정성은 이름과 소개만 바꿀 수 있어요"
@@ -54,10 +54,13 @@ class OfficialJeongseongService:
         self,
         repo: OfficialJeongseongRepository,
         jeongseong: JeongseongService,
+        *,
+        min_count: int,
         today_fn: Callable[[], date] = today_kst,
     ) -> None:
         self.repo = repo
         self.jeongseong = jeongseong
+        self.min_count = min_count  # 이보다 적으면 공개 응답에 숫자를 내지 않는다
         self.today_fn = today_fn
 
     # --- 관리자 (API-HD-129~131) ------------------------------------------------
@@ -174,7 +177,7 @@ class OfficialJeongseongService:
                 notice_url=official.notice_url,
                 state="upcoming" if state == "upcoming" else "ongoing",
                 today_day=official_day(official.started_on, official.duration_days, today),
-                participants=count if count >= PARTICIPANTS_MIN_COUNT else None,
+                participants=count if count >= self.min_count else None,
             )
         )
 

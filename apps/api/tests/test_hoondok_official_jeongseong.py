@@ -231,6 +231,15 @@ async def test_public_participants_hidden_under_ten(ctx: Ctx):
     assert ctx.client.get("/hoondok/official-jeongseong").json()["official"]["participants"] == 10
 
 
+async def test_public_participants_follow_together_min_count(ctx: Ctx, monkeypatch: pytest.MonkeyPatch):
+    # 함께 읽기(API-HD-029)와 같은 기준 인원 설정을 쓴다(DEC-PWA-040)
+    assert settings.hoondok_together_min_count == 10
+    monkeypatch.setattr(settings, "hoondok_together_min_count", 1)
+    created = _create(ctx)
+    ctx.client.post("/hoondok/me/official-jeongseong", json={"official_id": created["id"]}, headers=XHR)
+    assert ctx.client.get("/hoondok/official-jeongseong").json()["official"]["participants"] == 1
+
+
 # --- 함께하기·그만하기 (API-HD-133·138) ------------------------------------------
 
 
