@@ -146,7 +146,7 @@ test("다음 주일부터 · 직접 정하기 100일로 시작하면 예정 정�
   await dialog.getByRole("button", { name: "감사" }).click();
   await dialog.getByRole("button", { name: "다음" }).click();
   // 시작일을 바꾸면 버튼 문구가 따라온다
-  await dialog.getByRole("radio", { name: /다음 주일부터/ }).check();
+  await dialog.locator(".js-opt").filter({ hasText: "다음 주일부터" }).click();
   await expect(dialog.getByRole("button", { name: startText })).toBeEnabled();
 
   // 직접 정하기는 접혀 있다가 펼친다 — 1~365일 밖이면 시작할 수 없다
