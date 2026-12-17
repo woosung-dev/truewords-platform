@@ -36,7 +36,7 @@ import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
 import { meditationShareText, shareText } from "../card-keep";
 import { hasAskedKeep, markKeepAsked } from "../first-time";
-import { writeGuestDraft } from "../guest-draft";
+import { markGuestDone, writeGuestDraft } from "../guest-draft";
 import { type HandoffNotice, useMeditateStart } from "../handoff";
 import { markedTexts } from "../marks";
 import { pastDayHref } from "../past";
@@ -570,7 +570,8 @@ function Flow({
             go(askingFinish, "done");
           }}
           onSkip={() => {
-            // 아무것도 저장하지 않고 마침 화면으로(탭 임시본은 마지막 단계 그대로 남는다)
+            // 아무것도 저장하지 않고 마침 화면으로(탭 임시본은 마지막 단계 그대로 남는다). 홈 안내가 열리도록 마친 날만 적는다
+            markGuestDone(content.open_date);
             go(askingFinish, "done", false);
           }}
           onClose={() => setAskingFinish(null)}

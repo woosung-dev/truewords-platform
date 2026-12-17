@@ -321,7 +321,7 @@ describe("/meditate 비로그인", () => {
     expect(screen.queryByRole("img", { name: "발견 그림" })).not.toBeInTheDocument();
   });
 
-  it("처음 마치면 한 번만 간직하기 시트를 묻고, 그냥 마치면 아무것도 남기지 않고 마침 화면으로 간다", async () => {
+  it("처음 마치면 한 번만 간직하기 시트를 묻고, 그냥 마치면 아무것도 남기지 않고 마침 화면으로 간다(홈 안내용 마친 날만 탭에 적는다)", async () => {
     mockApi(GUEST);
     render(wrap(<MeditateFlow serverSlot="day" />));
     fireEvent.click(await screen.findByRole("button", { name: /짧게 하기/ }));
@@ -340,6 +340,8 @@ describe("/meditate 비로그인", () => {
     fireEvent.click(screen.getByRole("button", { name: "이번엔 그냥 마칠게요" }));
     expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
     expect(draftProgress()?.finished).toBe(false);
+    // 홈이 오늘 마친 것을 알아 설치·알림 안내 자리를 열도록 이 탭에 날짜만 남긴다(DEC-PWA-039 D17)
+    expect(sessionStorage.getItem("hoondok:guest:done")).toBe(CONTENT.open_date);
     expect(localStorage.getItem("hoondok:pending:meditate")).toBeNull();
     expect(push).not.toHaveBeenCalled();
     expect(missionCalls()).toHaveLength(0);

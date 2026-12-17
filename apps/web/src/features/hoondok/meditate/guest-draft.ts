@@ -83,6 +83,28 @@ export function clearGuestDraft(): void {
   notify();
 }
 
+// "이번엔 그냥 마칠게요" 로 마친 날(open_date). 임시본은 남기지 않은 채(마지막 단계 그대로) 두므로
+// 홈이 오늘 마친 것을 알아 설치·알림 안내 자리를 열 수 있게 이 탭에만 날짜 하나를 적는다(DEC-PWA-039 D17).
+const DONE_KEY = `${GUEST_PREFIX}done`;
+
+export function markGuestDone(openDate: string): void {
+  try {
+    safeSessionStorage()?.setItem(DONE_KEY, openDate);
+  } catch {
+    // 차단 — 이 탭에서는 안내가 열리지 않을 뿐이다
+  }
+  notify();
+}
+
+/** useSyncExternalStore 스냅샷용. 읽기 실패는 null */
+export function readGuestDoneDate(): string | null {
+  try {
+    return safeSessionStorage()?.getItem(DONE_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function subscribeGuestDraft(onChange: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   window.addEventListener(CHANGE_EVENT, onChange);

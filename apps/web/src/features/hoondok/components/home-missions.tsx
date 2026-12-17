@@ -5,7 +5,12 @@ import { useSyncExternalStore } from "react";
 import { MissionCard } from "@/components/hoondok";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
 import { useResumeCard } from "@/features/hoondok/library/use-resume";
-import { parseGuestDraft, readGuestDraftRaw, subscribeGuestDraft } from "@/features/hoondok/meditate/guest-draft";
+import {
+  parseGuestDraft,
+  readGuestDoneDate,
+  readGuestDraftRaw,
+  subscribeGuestDraft,
+} from "@/features/hoondok/meditate/guest-draft";
 import { useNoticeSignal } from "@/features/hoondok/notice/notice-store";
 import type { TodayResponse } from "@/features/hoondok/today";
 import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
@@ -48,11 +53,13 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
   const study = useMissionCompletion("study", user, isLoading);
   // 마지막으로 읽던 원문 구간. 기록이 없거나 불러오지 못하면 지금까지와 같은 서고 안내 카드다
   const resume = useResumeCard();
-  // 비로그인 네 단계 훈독은 서버 기록이 없어 탭 임시본(마친 진행·오늘 날짜)으로 마침을 안다
+  // 비로그인 네 단계 훈독은 서버 기록이 없어 탭 임시본(마친 진행·오늘 날짜)이나 "그냥 마친" 날짜로 마침을 안다
   const draftRaw = useSyncExternalStore(subscribeGuestDraft, readGuestDraftRaw, () => null);
+  const guestDoneDate = useSyncExternalStore(subscribeGuestDraft, readGuestDoneDate, () => null);
   const kstDate = useKstDate();
   const guestDraft = user ? null : parseGuestDraft(draftRaw);
-  const isGuestDone = Boolean(guestDraft?.progress.finished && guestDraft.open_date === kstDate);
+  const isGuestDone =
+    !user && (Boolean(guestDraft?.progress.finished && guestDraft.open_date === kstDate) || guestDoneDate === kstDate);
   // 오늘 마친 신호 — 훈독(새김+기도) 마침이 기준이고, 예전 읽음 완료도 그대로 센다
   const isReadDone =
     completion.isDone || Boolean(summary?.today.read) || Boolean(summary?.today.meditate) || isGuestDone;
