@@ -45,8 +45,13 @@ function week(start: string, patch: Partial<WeeklyBookmarkWeek> = {}): WeeklyBoo
   };
 }
 
-function response(thisWeek: WeeklyBookmarkWeek, lastWeek: WeeklyBookmarkWeek, today: string): WeeklyBookmarkResponse {
-  return { today, this_week: thisWeek, last_week: lastWeek, last_week_topics: [], has_pinned_week: true };
+function response(
+  thisWeek: WeeklyBookmarkWeek,
+  lastWeek: WeeklyBookmarkWeek,
+  today: string,
+  hasPinnedWeek = true,
+): WeeklyBookmarkResponse {
+  return { today, this_week: thisWeek, last_week: lastWeek, last_week_topics: [], has_pinned_week: hasPinnedWeek };
 }
 
 function renderHome() {
@@ -164,6 +169,27 @@ describe("주일 아침 지난주 접기 카드", () => {
     expect(weekly.pin).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("heading", { name: "지난주 책갈피" })).not.toBeInTheDocument();
     expect(screen.getByText(CARD.text)).toBeInTheDocument();
+  });
+
+  it("꽂아 둔 주가 하나도 없으면 버튼 위에 한 줄을 보이고, 한 번이라도 꽂았으면 보이지 않는다(QC)", async () => {
+    vi.setSystemTime(new Date("2026-12-20T01:00:00Z")); // KST 주일 10:00
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    const first = response(
+      week("2026-12-20", { card: null, basis: null }),
+      week("2026-12-13", { card: LAST_CARD }),
+      "2026-12-20",
+      false,
+    );
+    weekly.get.mockResolvedValue(first);
+    const view = renderHome();
+    expect(await screen.findByRole("button", { name: "정원에 꽂아 두기" })).toBeInTheDocument();
+    expect(screen.getByText("꽂아 두면 이번 주 책갈피가 열려요")).toBeInTheDocument();
+    view.unmount();
+
+    weekly.get.mockResolvedValue({ ...first, has_pinned_week: true });
+    renderHome();
+    expect(await screen.findByRole("button", { name: "정원에 꽂아 두기" })).toBeInTheDocument();
+    expect(screen.queryByText("꽂아 두면 이번 주 책갈피가 열려요")).not.toBeInTheDocument();
   });
 
   it("꽂기에 실패하면 다시 누르라고 알린다", async () => {
