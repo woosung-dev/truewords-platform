@@ -82,7 +82,8 @@ test("시작 시트(시안 11): 주제 → 한 줄·언제부터·기간, 오늘
   expect(box?.width).toBeGreaterThan(500);
   expect(box?.width).toBeLessThan(540);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-  await dialog.getByRole("button", { name: "닫기" }).click();
+  // 머리의 X(aria-label "닫기")로 닫는다 — 아래 "닫기" 글자 버튼과 이름이 같다
+  await dialog.getByLabel("닫기").click();
   await expect(page).toHaveURL(HOME_URL);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
