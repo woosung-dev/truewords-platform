@@ -75,6 +75,7 @@ import { useAiDailyToday } from "../use-ai-daily";
 import { useCardKeep } from "../use-card-keep";
 import { type SaveMode, type SaveStatus, useMeditateRecord } from "../use-meditate-record";
 import { MeditateWordSheet, ReWordButton, Verses } from "./meditate-word";
+import { PickFly } from "./pick-fly";
 
 type Screen = "cover" | Step | "done";
 const LINE_MAX = 500;
@@ -283,6 +284,8 @@ function Flow({
   const [isBgmOpen, setIsBgmOpen] = useState(false);
   // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
   const [askingFinish, setAskingFinish] = useState<Progress | null>(null);
+  // 이번에 단계에서 마침 화면으로 넘어왔는가 — 이때만 고른 줄을 책갈피로 날린다(다시 연 마침 화면은 그대로)
+  const [hasJustFinished, setHasJustFinished] = useState(false);
   const record = useMeditateRecord(content.id, user);
   // 넘기기 실패 안내는 그 뒤 저장에 한 번 성공하면 거둔다(서버가 원본이 됐다)
   const notes = notice && !(notice === "failed" && record.hasSaved) && (
@@ -320,6 +323,7 @@ function Flow({
     }
     hasMoved.current = true;
     if (typeof screen === "number" && typeof target !== "number") bgm.end();
+    if (typeof screen === "number" && target === "done") setHasJustFinished(true);
     setScreen(target);
   }
 
@@ -415,6 +419,7 @@ function Flow({
           progress={progress}
           isRecorded={Boolean(user) && progress.finished && record.status === "saved"}
           userId={user?.id ?? null}
+          hasJustFinished={hasJustFinished}
           onOpenWord={openSheet}
           onRestart={() => go(freshProgress(), "cover")}
         />
@@ -1033,6 +1038,7 @@ function Done({
   progress,
   isRecorded,
   userId,
+  hasJustFinished,
   onOpenWord,
   onRestart,
 }: {
@@ -1041,6 +1047,7 @@ function Done({
   progress: Progress;
   isRecorded: boolean;
   userId: string | null;
+  hasJustFinished: boolean;
   onOpenWord: () => void;
   onRestart: () => void;
 }) {
@@ -1086,6 +1093,7 @@ function Done({
       {skipped.length > 0 && <p className="md-skipnote">건너뛴 단계: {skipped.join(", ")}</p>}
 
       <figure className="md-bm" aria-label="훈독 카드 미리보기">
+        {hasJustFinished && <PickFly text={sentence} />}
         <span className="md-bm__tassel" aria-hidden="true" />
         <div className="pc-frame">
           <div className="pc pc--feed pc--wide">

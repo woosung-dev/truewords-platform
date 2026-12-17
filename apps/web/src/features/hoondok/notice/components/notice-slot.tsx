@@ -44,7 +44,7 @@ import { NoticeFrame } from "./notice-frame";
 // - 안드로이드·PC: 브라우저 그대로 알림을 받을 수 있어 알림 제안이 먼저고(신호가 있는 화면), 켜거나 거절한 뒤에 설치를 권한다.
 // 관리(자기 설치 카드가 있음)·알림센터(자기 알림 켜기 버튼이 있음)·질문 흐름·로그인·오프라인·탭 바 없는 화면에는 싣지 않는다.
 // 받은 책갈피(/c/)는 처음 온 사람이 한 장과 "나도 한 장 꺼내기"만 보게 하는 화면이라 설치 권유를 얹지 않는다.
-const SKIP_MATCHES = new Set(["/settings", "/notifications", "/onboarding", "/offline", "/c/"]);
+const SKIP_MATCHES = new Set(["/settings", "/settings/guide", "/notifications", "/onboarding", "/offline", "/c/"]);
 
 export const INSTALL_NOTICE_SUB: Record<Exclude<InstallVariant, "hidden">, string> = {
   ios: "한 번만 해 두면 돼요",

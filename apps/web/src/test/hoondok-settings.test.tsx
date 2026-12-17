@@ -126,6 +126,11 @@ describe("SCR-PWA-015 안내", () => {
     render(wrap(<SettingsScreen />));
     expect(await screen.findByRole("link", { name: /개인정보 처리방침/ })).toHaveAttribute("href", "/privacy");
   });
+
+  it("훈독 사용법 한 장(SCR-PWA-040)으로 가는 행이 있다", async () => {
+    render(wrap(<SettingsScreen />));
+    expect(await screen.findByRole("link", { name: /훈독 사용법/ })).toHaveAttribute("href", "/settings/guide");
+  });
 });
 
 describe("SCR-PWA-015 설치 안내 (상시 노출)", () => {

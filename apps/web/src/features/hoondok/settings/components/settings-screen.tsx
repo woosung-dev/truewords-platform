@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, ShieldCheck, Smartphone } from "lucide-react";
+import { BookOpen, ChevronRight, ShieldCheck, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
@@ -118,6 +118,18 @@ export function SettingsScreen() {
             안내
           </h2>
           <div className="ra-list">
+            <Link className="ra-row" href="/settings/guide">
+              <span className="ra-chip" aria-hidden="true">
+                <BookOpen size={20} />
+              </span>
+              <span className="ra-row__bd">
+                <b className="ra-row__t">훈독 사용법</b>
+                <span className="ra-row__d">하루가 바뀌는 새벽 5시, 네 단계, 책갈피를 한 장에 모았어요</span>
+              </span>
+              <span className="ra-go" aria-hidden="true">
+                <ChevronRight size={20} />
+              </span>
+            </Link>
             <Link className="ra-row" href="/privacy">
               <span className="ra-chip" aria-hidden="true">
                 <ShieldCheck size={20} />

@@ -485,6 +485,41 @@ describe("/meditate 로그인", () => {
   });
 });
 
+describe("마친 순간 고른 줄이 책갈피로 날아간다 (DEC-PWA-039 D18)", () => {
+  const fly = () => document.querySelector(".md-fly");
+
+  it("이 기기에서 처음 마치면 고른 줄이 천천히 날아가고, 기기에 본 것으로 적는다", async () => {
+    mockApi(signedIn());
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
+    // 밑줄이 없으면 카드에 넣는 핵심 문장이 날아간다
+    expect(fly()).toHaveTextContent(CONTENT.content.key_sentence);
+    expect(fly()).toHaveAttribute("data-pace", "slow");
+    expect(fly()).toHaveAttribute("aria-hidden", "true");
+    expect(localStorage.getItem("hoondok:pick-fly-seen")).toBe("1");
+  });
+
+  it("한 번 본 기기에서는 짧게 날아간다", async () => {
+    localStorage.setItem("hoondok:pick-fly-seen", "1");
+    localStorage.setItem("hoondok:keep-ask-shown", "1");
+    mockApi(GUEST);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    expect(fly()).toHaveAttribute("data-pace", "quick");
+  });
+
+  it("이미 마친 기록을 다시 열면 날리지 않는다", async () => {
+    mockApi(
+      signedIn({ "GET /hoondok/me/meditate/record": recordOf({ completed: [1, 4], prayed: true, finished: true }) }),
+    );
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
+    expect(fly()).toBeNull();
+    expect(localStorage.getItem("hoondok:pick-fly-seen")).toBeNull();
+  });
+});
+
 describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
   async function finishAsGuestAndLogIn() {
     mockApi(GUEST);

@@ -136,6 +136,16 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   { match: "/records/notes", title: "나의 한 줄", backHref: "/garden", tabId: "garden", variant: "app" },
   // 사람 아이콘(설정)·종(알림센터)이 가리키는 화면. 아이콘은 남기고 현재 위치만 표시한다(앱 셸 aria-current)
   { match: "/settings", title: "설정", backHref: "/", backToHistory: true, tabId: "garden", variant: "app" },
+  // 훈독 사용법 한 장 (SCR-PWA-040). 설정 "안내"에서 들어온다
+  {
+    match: "/settings/guide",
+    title: "훈독 사용법",
+    backHref: "/settings",
+    backToHistory: true,
+    tabId: "garden",
+    variant: "read",
+    hideSearchLink: true,
+  },
   { match: "/notifications", title: "알림센터", backHref: "/", backToHistory: true, tabId: "today", variant: "app" },
   // 공지 상세 (API-HD-079). 목록(알림센터 공지 탭)에서 들어오면 그대로 돌아가고, 바로 연 주소면 공지 목록으로 간다
   {

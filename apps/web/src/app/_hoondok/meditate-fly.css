@@ -1,0 +1,48 @@
+/* 마친 순간 고른 줄이 책갈피 카드로 날아가 꽂히는 연출(PickFly) — 처음 한 번만 천천히 */
+[data-app="hoondok"] .md-fly {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  left: 14px;
+  z-index: 2;
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  animation: md-fly-in 0.9s ease-in-out both;
+}
+
+[data-app="hoondok"] .md-fly[data-pace="slow"] {
+  animation-duration: 2.4s;
+}
+
+[data-app="hoondok"] .md-fly .md-mark {
+  cursor: default;
+}
+
+@keyframes md-fly-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-72px) scale(1);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-64px) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(40px) scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(56px) scale(0.86);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-app="hoondok"] .md-fly {
+    display: none;
+  }
+}
