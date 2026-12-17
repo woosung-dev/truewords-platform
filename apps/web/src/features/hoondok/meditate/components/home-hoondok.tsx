@@ -101,6 +101,12 @@ export function HomeHoondok() {
     return isDraftFor(draft, data) ? draft.progress : freshProgress();
   }, [data, draftRaw, record.data, user]);
   const picked = usePickedLine(data?.open_date);
+  if (today.isError)
+    return (
+      <section className="card hd-home" role="alert">
+        오늘의 말씀을 불러오지 못했어요. 연결을 확인해 주세요.
+      </section>
+    );
   if (!data) return null;
   const state = homeHoondokState(progress);
   const doingMeta = doingMetaOf(progress, rangeLabel(data));

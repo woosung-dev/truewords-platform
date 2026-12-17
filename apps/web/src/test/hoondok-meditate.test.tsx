@@ -225,11 +225,12 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("네트워크 오류여도 그리지 않는다", async () => {
+  it("네트워크 오류면 오늘 말씀 오류 안내를 보여준다", async () => {
     mockApi({ ...GUEST, "GET /hoondok/ai-daily/today": new TypeError("Failed to fetch") });
     const { container } = render(wrap(<HomeHoondok />));
     await waitFor(() => expect(hoondokRequest).toHaveBeenCalledWith("/hoondok/ai-daily/today", expect.anything()));
-    expect(container).toBeEmptyDOMElement();
+    expect(await screen.findByRole("alert")).toHaveTextContent("오늘의 말씀을 불러오지 못했어요. 연결을 확인해 주세요.");
+    expect(container.querySelector(".hd-home")).toHaveAttribute("role", "alert");
   });
 
   it("시작 전: 머리 줄·화자·첫 단락 발췌·단계 이름 막대와 채운 버튼 '훈독 시작하기' 하나", async () => {
