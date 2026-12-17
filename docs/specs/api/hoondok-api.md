@@ -807,7 +807,7 @@ API-HD-045·072 규칙:
 
 ## API-HD-094 네 단계 훈독 기록 `/hoondok/me/meditate/record` (ENT-HD-029)
 
-로그인 사용자의 네 단계 훈독(`/meditate`) 진행 원본이다. 이전에는 웹 `localStorage` 에만 두고 마친 사실(`mission_logs`)만 보냈다. 웹은 로그인하면 이 기록만 원본으로 쓰고 진행을 기기에 남기지 않는다(저장 실패분만 보낼 대기열 `localStorage` `hoondok:outbox:meditate` 한 건에 두었다가 다시 보낸다). 비로그인 진행은 화면 상태와 탭 `sessionStorage`(`hoondok:guest:meditate`)에만 두었다가, 로그인 직후 같은 날·같은 글·두 시간 안이면 `source=guest` 로 한 번 올린다. 라우터는 `apps/api/app/modules/hoondok/meditate_record/record_router.py` 다.
+로그인 사용자의 네 단계 훈독(`/meditate`) 진행 원본이다. 이전에는 웹 `localStorage` 에만 두고 마친 사실(`mission_logs`)만 보냈다. 웹은 로그인하면 이 기록만 원본으로 쓰고 진행을 기기에 남기지 않는다(저장 실패분만 보낼 대기열 `localStorage` `hoondok:outbox:meditate` 한 건에 두었다가 다시 보낸다). 비로그인 진행은 화면 상태와 탭 `sessionStorage`(`hoondok:guest:meditate`)에만 두었다가, 로그인 직후 레이아웃(`prefs/prefs-sync.tsx`)에서 한 번, 임시본의 `open_date` 가 오늘 훈독 날짜(KST 05시 경계)와 같고 같은 글이면 `source=guest` 로 올린다(DEC-PWA-039 QE). 날짜가 다른 임시본은 올리지 않는다. 라우터는 `apps/api/app/modules/hoondok/meditate_record/record_router.py` 다.
 
 - 로그인 필수(없으면 401), 응답은 `Cache-Control: private, no-store`. 날짜는 서버 훈독 날짜(`today_kst`, KST 05시 기준)이고 클라이언트 날짜는 받지 않는다. 오늘 편성된 AI 훈독(`AiDailySchedule`) 하나에만 묶는다(훈독 나눔과 같은 판정).
 - `GET` → `{ record: MeditationRecord | null }`. 오늘 편성이 없거나 기록이 없으면 `null`.
