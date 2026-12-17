@@ -306,7 +306,7 @@ describe("c) 로그인 계정 답이 늦게 올 때", () => {
   });
 });
 
-describe("d) /start 미리보기(input)", () => {
+describe("d) 답 미리보기(input)", () => {
   it("고정을 읽지도 쓰지도 않고 답을 따라 바뀐다", async () => {
     localStorage.setItem(PICK_KEY, JSON.stringify({ weekStart: WEEK, cardId: COMFORT.id, reason: "예전 까닭" }));
     const { result, rerender } = renderHook(({ moods }) => usePersonalCard({ interests: [], moods }), {

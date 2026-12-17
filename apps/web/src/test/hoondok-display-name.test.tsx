@@ -10,10 +10,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/settings",
 }));
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn(), updateProfile: vi.fn() } }));
-// 카드 기능 플래그와 무관하게 가입 직후 이동 규칙만 본다
-vi.mock("@/features/hoondok/personal/start", () => ({
-  afterSignupHref: (next: string, hasAnswers = false) => (next === "/" && !hasAnswers ? "/start" : next),
-}));
 
 import OnboardingNamePage from "@/app/(hoondok)/onboarding/name/page";
 import { DisplayNameCard } from "@/features/hoondok/settings/components/display-name-card";
@@ -51,24 +47,15 @@ describe("가입 직후 이름 확인 (/onboarding/name)", () => {
     expect(await screen.findByLabelText("이름")).toHaveValue("Hyojin Kim");
   });
 
-  it("바꾼 이름을 앞뒤 공백 없이 저장하고 me 캐시를 갱신한 뒤 가입 직후 규칙으로 간다", async () => {
+  it("바꾼 이름을 앞뒤 공백 없이 저장하고 me 캐시를 갱신한 뒤 홈으로 간다", async () => {
     const updated = { ...USER, display_name: "효진" };
     vi.mocked(identityAPI.updateProfile).mockResolvedValueOnce({ user: updated });
     await renderNamePage({});
     fireEvent.change(await screen.findByLabelText("이름"), { target: { value: "  효진 " } });
     fireEvent.click(screen.getByRole("button", { name: "이 이름으로 시작" }));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/start"));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
     expect(identityAPI.updateProfile).toHaveBeenCalledWith("효진");
     expect(client.getQueryData(CURRENT_USER_KEY)).toEqual(updated);
-  });
-
-  it("둘러보며 맞춤 답을 이미 했으면 질문(/start)을 건너뛴다", async () => {
-    localStorage.setItem("hoondok:device-owner", USER.id);
-    localStorage.setItem("hoondok:personal:answers", JSON.stringify({ interests: ["family"], moods: [] }));
-    await renderNamePage({});
-    fireEvent.click(await screen.findByRole("button", { name: "이 이름으로 시작" }));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
-    localStorage.clear();
   });
 
   it("이름을 그대로 두면 API 없이 returnTo 로 간다(외부 주소는 홈 규칙)", async () => {
@@ -80,7 +67,7 @@ describe("가입 직후 이름 확인 (/onboarding/name)", () => {
     mockReplace.mockClear();
     await renderNamePage({ returnTo: "https://evil.example/x" });
     fireEvent.click(await screen.findByRole("button", { name: "이 이름으로 시작" }));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/start"));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
   });
 
   it("저장이 실패하면 입력을 남기고 오류를 보이며 이동하지 않는다", async () => {

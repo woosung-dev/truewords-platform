@@ -34,9 +34,7 @@ function collectConsoleErrors(page: Page) {
 
 async function signUp(page: Page, email: string) {
   const identity = await signInWithGoogle(page, { name: "설정", email });
-  // 가입 직후 기본 경로는 맞춤 첫 말씀 질문이다 — 질문 없이 홈으로 간다
-  await expect(page).toHaveURL(/\/start$/);
-  await page.getByRole("link", { name: "질문 없이 시작하기" }).click();
+  // 가입 직후에는 바로 홈으로 간다
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   await expect(page.getByText("설정님")).toBeVisible();
   return identity;
