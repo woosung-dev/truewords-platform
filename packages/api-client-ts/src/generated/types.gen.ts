@@ -3199,7 +3199,7 @@ export type JeongseongCreate = {
     /**
      * Duration Days
      */
-    duration_days: 7 | 21 | 40;
+    duration_days: number;
     /**
      * Reminder Time
      */

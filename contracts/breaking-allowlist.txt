@@ -77,3 +77,9 @@ GET /chatbots removed the required property `items/search_tiers` from the respon
 GET /chatbots removed the required property `items/streaming_enabled` from the response with the `200` status
 GET /chatbots removed the required property `items/system_prompt` from the response with the `200` status
 GET /chatbots removed the required property `items/updated_at` from the response with the `200` status
+# 2026-12-17 정성 기간을 7·21·40 고정값에서 직접 정하기 1~365일로 넓힌다(DEC-PWA-037 D13-2). 받던 7·21·40 은 모두 범위 안이라 기존 호출은 그대로 통한다. 호출처는 함께 배포되는 우리 웹뿐이다.
+POST /hoondok/me/jeongseong removed the enum value `7.00` of the request property `duration_days`
+POST /hoondok/me/jeongseong removed the enum value `21.00` of the request property `duration_days`
+POST /hoondok/me/jeongseong removed the enum value `40.00` of the request property `duration_days`
+POST /hoondok/me/jeongseong the `duration_days` request property's max was set to `365.00`
+POST /hoondok/me/jeongseong the `duration_days` request property's min was set to `1.00`

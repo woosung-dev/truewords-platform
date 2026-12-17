@@ -12,7 +12,8 @@ AuthorityGrade = Literal["O1", "O2", "O3", "O4", "O5", "R"]
 ReviewStatus = Literal["reviewed", "unverified", "withdrawn"]
 TodayStatus = Literal["available", "none", "withdrawn"]
 MissionKind = Literal["read", "pray", "study", "meditate"]  # 경로 파라미터 검증 → 알 수 없는 kind 는 422
-JeongseongDuration = Literal[7, 21, 40]
+JEONGSEONG_MIN_DAYS = 1
+JEONGSEONG_MAX_DAYS = 365  # 직접 정하기 1~365일(DEC-PWA-037 D13-2 [가정]). 7·21·40 은 화면 프리셋일 뿐이다
 JeongseongStatus = Literal["active", "completed", "abandoned"]  # DB 저장 상태
 JeongseongState = Literal["upcoming", "active", "completed"]  # 오늘 기준 계산 상태(저장 안 함)
 ClosingWay = Literal["share", "keep"]  # 맺기에서 고른 길 — 건네기 · 간직하기
@@ -113,7 +114,7 @@ class JeongseongCreate(BaseModel):
     """POST 본문. started_on 생략 시 오늘(KST), 허용 범위 오늘~오늘+30 은 service 가 422 로 검사한다."""
 
     topic: str = Field(min_length=1, max_length=40)
-    duration_days: JeongseongDuration
+    duration_days: int = Field(ge=JEONGSEONG_MIN_DAYS, le=JEONGSEONG_MAX_DAYS)
     started_on: date | None = None
     reminder_time: time | None = None  # 사용 중단 — 알림 시각은 notification_preferences.read_time
     resolution: str | None = Field(default=None, max_length=50)  # 나의 각오(선택). 수정 API 는 없다
