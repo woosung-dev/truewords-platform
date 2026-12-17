@@ -143,7 +143,7 @@ export function firstWordTitle(displayName: string | null | undefined): string {
   return name ? `${name}님을 위해 고른 첫 말씀` : "오늘의 첫 말씀";
 }
 
-// --- 정성 주제가 들어간 고르기 (방향 C, NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME) -------------------------------
+// --- 정성 주제가 들어간 고르기 (방향 C) -------------------------------
 
 export type ThemedPick = PersonalPick & {
   /** jeongseong = 정성 주제로 고른 장, personal = 요즘 마음·관심 주제로 고른 장 */

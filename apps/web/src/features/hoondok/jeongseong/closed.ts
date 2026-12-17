@@ -2,7 +2,7 @@
 // 합계·연속·완료율은 만들지 않는다.
 import { isUuid } from "@/lib/uuid";
 import type { JeongseongClosingItem } from "../jeongseong-api";
-import { formatMonthDay } from "./format";
+import { formatMonthDay } from "./theme-state";
 
 export const CLOSINGS_PATH = "/garden/jeongseong";
 
@@ -30,7 +30,7 @@ export type ClosingYearGroup = {
   isOpenByDefault: boolean;
 };
 
-/** 맺은 날의 해로 묶는다. 서버 순서(최근 맺은 순)를 그대로 둔다. today 는 훈독 날짜(useKstDate). */
+/** 마친 날의 해로 묶는다. 서버 순서(최근 마친 순)를 그대로 둔다. today 는 훈독 날짜(useKstDate). */
 export function groupClosingsByYear(items: readonly JeongseongClosingItem[], today: string): ClosingYearGroup[] {
   const thisYear = Number(today.slice(0, 4));
   const groups: ClosingYearGroup[] = [];
@@ -43,7 +43,7 @@ export function groupClosingsByYear(items: readonly JeongseongClosingItem[], tod
   return groups;
 }
 
-/** 정원 정성 카드: 가장 최근에 맺은 한 줄과, 두 개 이상일 때만 목록 입구에 붙는 수. */
+/** 정원 정성 카드: 가장 최근에 마친 한 줄과, 두 개 이상일 때만 목록 입구에 붙는 수. */
 export function gardenClosingView(items: readonly JeongseongClosingItem[]): {
   recent: JeongseongClosingItem | null;
   listCount: number | null;

@@ -102,7 +102,7 @@ function LastWeekFold({
 }
 
 /**
- * 홈 책갈피 자리. card 는 호출자가 고른 이번 주 장(useWeeklyCard)이다. after 는 한 줄 아래에 이어 붙는다(정성 마지막 날 맺기 등).
+ * 홈 책갈피 자리. card 는 호출자가 고른 이번 주 장(useWeeklyCard)이다. after 는 한 줄 아래에 이어 붙는다(정성 마지막 날 마치기 등).
  * 오늘 줄: 로그인은 계정 이번 주 엮인 줄(134)에 오늘 날짜가 있는지, 비로그인은 이 탭의 오늘 훈독 임시본을 마쳤는지로 본다.
  */
 export function WeeklyBookmarkHome({ card, after }: { card: CardPublic; after?: ReactNode }) {

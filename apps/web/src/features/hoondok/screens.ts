@@ -113,11 +113,11 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     tabId: "garden",
     variant: "app",
   },
-  // 정성 살펴보기·맺기 (방향 C, NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 홈 정성 한 줄에서 들어온다
+  // 정성 살펴보기·마치기 (방향 C). 홈 정성 칩·한 줄에서 들어온다
   { match: "/jeongseong", title: "정성 살펴보기", backHref: "/", backToHistory: true, tabId: "today", variant: "app" },
   {
     match: "/jeongseong/close",
-    title: "정성 · 맺기",
+    title: "정성 · 마치기",
     backHref: "/",
     backToHistory: true,
     tabId: "today",

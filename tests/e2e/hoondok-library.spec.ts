@@ -114,8 +114,8 @@ test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말
   // 말씀 읽기 화면(/read)은 없앴다 — 둘째 날 완료도 API 로 남긴다
   expect((await page.request.post("/api/backend/hoondok/missions/meditate/complete", { headers })).status()).toBe(201);
   await page.goto("/");
-  // 홈 정성 카드는 날짜 기준 일차만 적는다(읽은 날 분수 없음, DEC-PWA-023). 읽은 날 수는 아래 API 로 본다
-  await expect(page.getByText("2일차", { exact: true })).toBeVisible();
+  // 홈 정성 칩은 날짜 기준 일째만 적는다(읽은 날 분수 없음, DEC-PWA-023). 읽은 날 수는 아래 API 로 본다
+  await expect(page.getByRole("link", { name: "정성 2일째 · 감사" })).toBeVisible();
   const current = await (await page.request.get("/api/backend/hoondok/me/jeongseong")).json();
   expect(current.period.duration_days).toBe(7);
   expect(current.period.progress.done_days).toBe(2);

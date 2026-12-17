@@ -124,7 +124,7 @@
 | `user_id` | uuid | FK `users.id`, not null, index `ix_jeongseong_periods_user_id` | |
 | `topic` | varchar(40) | not null | 정성 주제. 앞뒤 공백 제거 후 1~40자 |
 | `resolution` | varchar(50) | null | 나의 각오(선택). 앞뒤 공백 제거, 빈 값은 NULL. 본인 응답에만 담는다 — 모임·가족·관리자 응답에 넣지 않는다. 처리방침 항목은 `DEC-PWA-001` 확정 때 함께 적는다 `[확인 필요]` |
-| `duration_days` | int | not null | `7` · `21` · `40`. 앱 검증(`Literal`)만, DB CHECK 없음 |
+| `duration_days` | int | not null | `1`~`365`(2026-12-17 전에는 `7`·`21`·`40`). 앱 검증(`Field(ge, le)`)만, DB CHECK 없음 |
 | `started_on` | date | not null | 시작일(KST). 생성 시 오늘 ~ 오늘+30 |
 | `reminder_time` | time | null | **사용 중단(2026-09-28)** — 웹은 더 보내지도 보여 주지도 않는다. 정성 기간 알림은 ENT-HD-008 `read_time` 의 훈독하기 알림에 통합됐다(PLAN-HD-006 §2-12). 컬럼 삭제는 별도 2단계 |
 | `status` | varchar(16) | not null, server_default `active` | `active` · `completed` · `abandoned`. PG ENUM 아님 |
@@ -135,7 +135,7 @@
 
 - **진행률은 저장하지 않는다.** `end_on = started_on + (duration_days - 1)`, `done_days`·`missed_days`·`remaining_days`·`percent`·`state(upcoming·active·completed)` 는 `mission_logs` 의 `read` 완료일에서 매번 계산한다(`hoondok/jeongseong.py`). `missed_days` 는 어제까지만 센다 — 오늘은 밀린 날이 아니다.
 - 상태 전이: `active → completed` 는 `end_on < today` 인 상태로 `GET/POST/DELETE /hoondok/me/jeongseong` 이 읽는 시점에 기록한다(배치 없음). `active → abandoned` 는 DELETE. 두 전이 모두 `ended_at`·`updated_at` 을 채운다. 되돌리기는 없다. 가장 최근에 끝난 행(`ended_at` 순)이 `completed` 면 `end_on` 뒤 7일 동안 GET `last_ended`(마무리 카드)로 읽히고, `abandoned` 면 아무것도 읽히지 않는다.
-- **2026-12-17 확정 · 미구현(`DEC-PWA-037`·`038`):** 공식 정성 1개 + 개인 정성 1개를 동시에 둔다 — 부분 unique 를 종류별(공식·개인)로 바꾸고 공식 정성 연결 컬럼(ENT-HD-038 FK, 이름 `[가정]`)을 더한다. 공식 정성 참여 행의 일차는 공식 시작일 기준이다. 기간은 7·21·40 + 직접 정하기(1~365일 `[가정]`). 진행 중 정성 주제는 책갈피 고르기에만 쓴다.
+- **2026-12-17 확정 · 미구현(`DEC-PWA-037`·`038`):** 공식 정성 1개 + 개인 정성 1개를 동시에 둔다 — 부분 unique 를 종류별(공식·개인)로 바꾸고 공식 정성 연결 컬럼(ENT-HD-038 FK, 이름 `[가정]`)을 더한다. 공식 정성 참여 행의 일차는 공식 시작일 기준이다. 기간은 7·21·40 + 직접 정하기(1~365일, 2026-12-17 구현(미머지)). 진행 중 정성 주제는 책갈피 고르기에만 쓴다.
 - 부분 unique 는 SQLModel `__table_args__` 의 `Index(..., unique=True, postgresql_where=..., sqlite_where=...)` 로 선언해 aiosqlite 테스트에서도 같은 제약을 재현한다. 동시 생성 경쟁은 IntegrityError → 409.
 - 계정 삭제([API-HD-011](../api/hoondok-api.md))는 본인 행을 하드 삭제한다.
 
@@ -165,6 +165,7 @@
 | 2026-12-17 | 훈독 UX 결정(`DEC-PWA-032`~`041`) 반영. ENT-HD-038 공식 정성 신설(확정 · 미구현, 테이블·컬럼 이름 `[가정]`). 바뀔 기존 엔티티: ENT-HD-004 사람당 진행 중 1건 → 공식·개인 종류별 1건, 공식 정성 연결 컬럼, `duration_days` 7·21·40 + 직접 정하기 1~365일 `[가정]`. ENT-HD-020 `card_receipts` 하루 단위 → 주 단위(일요일 시작), 기존 기록 이관 `[확인 필요]`. ENT-HD-030 정성 맺기는 `SCR-PWA-031·032` 대체 예정과 함께 바뀐다 | 확정 · 미구현 |
 | 2026-12-17 | 이번 주 책갈피 — `hoondok_weekly_bookmarks`(ENT-HD-039) 신설(alembic `zv2e3f4a5b6c`). ENT-HD-020 은 주 단위로 바꾸지 않고 그대로 두며, 기존 받은 기록은 사용자·주별 첫 카드를 `legacy` 로 옮긴다(지난 주는 꽂힌 것으로) | 확정 · 구현(미머지) |
 | 2026-12-17 | 규칙 전환일 — `hoondok_rule_cutovers`(ENT-HD-040) 신설(alembic `zw3f4a5b6c7d`). 별 기준을 새김+기도로 마친 네 단계 훈독(`meditate`)만으로 바꾸고, 마이그레이션 실행일까지의 `read`·`study` 기록은 계속 센다. `mission_logs` 는 바꾸지 않는다 | 확정 · 구현(미머지) |
+| 2026-12-17 | 정성 모델 정리(`DEC-PWA-037`). ENT-HD-004 `duration_days` 앱 검증을 `1`~`365` 로 넓힌다(DB 변경·마이그레이션 없음). ENT-HD-030 `card_id`·`way` 는 새 웹이 쓰지 않는다(`way` 는 늘 `keep`) — 컬럼·데이터는 남기고 다음 배포에서 정리 후보 | 확정 · 구현(미머지) |
 
 ---
 
@@ -298,7 +299,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 ## ENT-HD-030 `jeongseong_closings` — 정성 맺기 (API-HD-097~099)
 
-`id` · `period_id`(→ jeongseong_periods, unique — 기간마다 한 건을 덮어쓴다) · `user_id`(→ users, index) · `note`(≤40, 빈 값 허용) · `card_id`(nullable → word_cards, 고른 책갈피) · `way`(`share`·`keep`, varchar) · `closed_on`(KST 맺은 날) · `created_at` · `updated_at`. FK 에 ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 기간보다 먼저 하드 삭제한다. `note` 는 본인에게만 돌려준다(관리자 API 없음). additive-only migration `zn4c5d6e7f8a`(down `zm3b4c5d6e7f`).
+`id` · `period_id`(→ jeongseong_periods, unique — 기간마다 한 건을 덮어쓴다) · `user_id`(→ users, index) · `note`(≤40, 빈 값 허용) · `card_id`(nullable → word_cards, 고른 책갈피) · `way`(`share`·`keep`, varchar) · `closed_on`(KST 맺은 날) · `created_at` · `updated_at`. FK 에 ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 기간보다 먼저 하드 삭제한다. `note` 는 본인에게만 돌려준다(관리자 API 없음). additive-only migration `zn4c5d6e7f8a`(down `zm3b4c5d6e7f`). 2026-12-17(`DEC-PWA-037`)부터 웹은 `card_id` 를 보내지 않고 `way` 는 늘 `keep` 이다 — 컬럼은 남기며 새 화면은 쓰지 않음, 다음 배포에서 정리 후보.
 
 ## ENT-HD-031 `card_collections` — 나만의 모음 (API-HD-100~106)
 

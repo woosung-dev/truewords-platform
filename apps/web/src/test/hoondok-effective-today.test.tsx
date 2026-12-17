@@ -1,19 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
-import type { JeongseongTodayResponse } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeWeek } from "@/features/hoondok/components/home-sky";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
-import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { missionsAPI } from "@/features/hoondok/missions-api";
-import { JEONGSEONG_TODAY_KEY, PROGRESS_KEYS } from "@/features/hoondok/query-keys";
 import { formatKstDate, type TodayResponse } from "@/features/hoondok/today";
 import { useKstDate } from "@/features/hoondok/use-kst-date";
 import { CURRENT_USER_KEY } from "@/features/identity/use-current-user";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ push: vi.fn() }) }));
-vi.mock("@/features/hoondok/jeongseong-api", () => ({ jeongseongAPI: { today: vi.fn() } }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { summary: vi.fn(), complete: vi.fn() } }));
 // 홈 이어 읽기 카드(A1)는 기록이 없으면 서고 안내 그대로다 — 이 파일은 오늘 말씀만 본다
 vi.mock("@/features/hoondok/library/api", async (original) => ({
@@ -39,19 +35,6 @@ const PUBLIC: TodayResponse = {
     estimated_minutes: 3,
   },
 };
-const PERSONAL: JeongseongTodayResponse = {
-  date: DATE,
-  status: "available",
-  reason: null,
-  period_id: "period",
-  reading: {
-    ...PUBLIC.reading!,
-    id: "personal",
-    title: "오늘 정성 말씀",
-    body: "맞춤 원문",
-    review_status: "unverified",
-  },
-};
 const USER = { id: "one", display_name: "사용자", email: "one@example.com" };
 function setup(user: typeof USER | null = USER) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -64,7 +47,6 @@ function setup(user: typeof USER | null = USER) {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
-  vi.mocked(jeongseongAPI.today).mockResolvedValue(PERSONAL);
   vi.mocked(missionsAPI.summary).mockResolvedValue({
     today: { read: false, study: false, pray: false },
     week: [],
@@ -140,52 +122,29 @@ describe("홈 공통 오늘 말씀", () => {
     expect(await screen.findByText("이번 주 별자리")).toBeInTheDocument();
     await waitFor(() => expect(late.container.querySelectorAll(".week__day[data-done]")).toHaveLength(3));
   });
-  it.each(["no_candidates", "rights_withdrawn", "upcoming"] as const)(
-    "%s 는 이유를 알리고 일반 편성으로 돌아간다",
-    async (reason) => {
-      vi.mocked(jeongseongAPI.today).mockResolvedValue({
-        date: DATE,
-        status: "none",
-        reason,
-        period_id: "period",
-        reading: null,
-      });
-      const { wrapper } = setup();
-      const { result } = renderHook(() => useEffectiveToday(PUBLIC), { wrapper });
-      await waitFor(() => expect(result.current.isResolving).toBe(false));
-      expect(result.current.reading?.title).toBe("일반 편성");
-      expect(result.current.reason).toMatch(/일반 편성/);
-    },
-  );
-  it("조회 실패는 기존 편성 폴백의 이유를 알린다", async () => {
-    vi.mocked(jeongseongAPI.today).mockRejectedValue(new Error("offline"));
+  it("정성 중이어도 홈 말씀은 모두 같은 편성이다 — 정성 맞춤 말씀 API 를 부르지 않는다", async () => {
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL) => Response.json(PUBLIC));
+    vi.stubGlobal("fetch", fetchMock);
     const { wrapper } = setup();
     const { result } = renderHook(() => useEffectiveToday(PUBLIC), { wrapper });
-    await waitFor(() => expect(result.current.reason).toMatch(/확인하지 못해/));
     expect(result.current.reading?.id).toBe("regular");
+    expect(result.current.reason).toBeNull();
+    expect(result.current.isResolving).toBe(false);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/jeongseong"))).toBe(false);
   });
-  it("완료 무효화는 정성 진행률만 다시 읽고 당일 선택을 재생성하지 않는다", async () => {
-    const { client, wrapper } = setup();
-    const { result } = renderHook(() => useEffectiveToday(PUBLIC), { wrapper });
-    await waitFor(() => expect(result.current.reading?.id).toBe("personal"));
-    await act(async () => {
-      await Promise.all(PROGRESS_KEYS.map((queryKey) => client.invalidateQueries({ queryKey })));
-    });
-    expect(jeongseongAPI.today).toHaveBeenCalledTimes(1);
-    expect(client.getQueryData([...JEONGSEONG_TODAY_KEY, USER.id, DATE])).toEqual(PERSONAL);
-  });
-  it("로그아웃·계정 전환 때 이전 사용자의 말씀을 보이지 않는다", async () => {
-    const { client, wrapper } = setup();
-    const { result } = renderHook(() => useEffectiveToday(PUBLIC), { wrapper });
-    await waitFor(() => expect(result.current.reading?.id).toBe("personal"));
-    act(() => client.setQueryData(CURRENT_USER_KEY, null));
-    await waitFor(() => expect(result.current.reading?.id).toBe("regular"));
-    vi.mocked(jeongseongAPI.today).mockResolvedValue({
-      ...PERSONAL,
-      reading: { ...PERSONAL.reading!, id: "second", title: "두번째 사용자 말씀" },
-    });
-    act(() => client.setQueryData(CURRENT_USER_KEY, { ...USER, id: "two" }));
-    await waitFor(() => expect(result.current.reading?.id).toBe("second"));
+  it("편성 조회 실패는 빈 날이 아니라 원인을 알린다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("offline");
+      }),
+    );
+    const { wrapper } = setup();
+    // 서버가 다른 날짜를 넘겼으면 초기값 없이 다시 읽는다
+    const { result } = renderHook(() => useEffectiveToday({ ...PUBLIC, date: "2000-01-01" }), { wrapper });
+    await waitFor(() => expect(result.current.reason).toBe("오늘 편성을 불러오지 못했어요. 연결을 확인해 주세요."));
+    expect(result.current.reading).toBeNull();
+    expect(result.current.isEmptyDay).toBe(false);
   });
   it("열린 화면은 KST 05시에 날짜 키를 바꾼다", async () => {
     vi.useFakeTimers();
@@ -207,11 +166,5 @@ describe("홈 공통 오늘 말씀", () => {
     expect(vi.getTimerCount()).toBe(1);
     second.unmount();
     expect(vi.getTimerCount()).toBe(0);
-  });
-  it("비로그인에는 개인화 API 를 요청하지 않는다", () => {
-    const { wrapper } = setup(null);
-    const { result } = renderHook(() => useEffectiveToday(PUBLIC), { wrapper });
-    expect(result.current.reading?.id).toBe("regular");
-    expect(jeongseongAPI.today).not.toHaveBeenCalled();
   });
 });

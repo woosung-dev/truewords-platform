@@ -234,7 +234,7 @@ GET /hoondok/today
 
 ## API-HD-009 `GET · POST · DELETE /hoondok/me/jeongseong` (W0-B)
 
-정성 기간(7·21·40일) — 사용자당 진행 중(`active`) 1건. 진행률은 저장하지 않고 `mission_logs` 의 `read` 완료일에서 매번 계산한다(`hoondok/jeongseong.py`, [ENT-HD-004](../domain/hoondok-entities.md)). 인증 `hoondok_token`, POST·DELETE 는 `X-Requested-With: XMLHttpRequest` 없으면 403.
+정성 기간(1~365일, 웹 프리셋 7·21·40일) — 사용자당 진행 중(`active`) 1건. 진행률은 저장하지 않고 `mission_logs` 의 `read` 완료일에서 매번 계산한다(`hoondok/jeongseong.py`, [ENT-HD-004](../domain/hoondok-entities.md)). 인증 `hoondok_token`, POST·DELETE 는 `X-Requested-With: XMLHttpRequest` 없으면 403.
 
 ### GET — 진행 중인 기간 + 진행률
 
@@ -289,8 +289,8 @@ GET /hoondok/me/jeongseong
 | 필드 | 규칙 |
 |---|---|
 | `topic` | 1~40자, 앞뒤 공백 제거 후 검사 |
-| `duration_days` | `7` \| `21` \| `40` |
-| `started_on` | 선택. 생략 시 오늘(KST). **오늘 ~ 오늘+30** 밖이면 422 |
+| `duration_days` | `1`~`365` 정수(웹은 프리셋 7·21·40 + 접힌 "직접 정하기"). 범위 밖·소수는 422 |
+| `started_on` | 선택. 생략 시 오늘(KST). **오늘 ~ 오늘+30** 밖이면 422. 오늘보다 늦으면 `progress.state=upcoming` 이고 웹은 "예정"으로 보인다 |
 | `reminder_time` | 선택 `HH:MM[:SS]`. 표시용 — 푸시는 Phase 4 |
 | `resolution` | 선택. 앞뒤 공백 제거 후 0~50자, 비면 null 로 저장. 51자면 422. 수정 API 는 없다 |
 
@@ -468,6 +468,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-17 | 홈 훈독 판·`/read` 합침 구현(미머지, `DEC-PWA-032`·`034`). 별·연속일·이번 주·정성 일차(API-HD-004·API-HD-009 `done_days`·달력)·함께 읽기(API-HD-029 `count`=`any_count`)·관리자 훈독 완료 수·아침 알림 대상이 한 별 기준(`star_condition()`)을 쓴다 — `meditate` 는 언제나, `read`·`study` 는 전환일(ENT-HD-040) 이하만. 네 단계 훈독 기록(API-HD-094)은 새김(건너뜀 아님)+기도일 때만 `meditate` 미션을 남긴다. 아침 알림 링크 `/`. 응답 모양·엔드포인트는 그대로(`missions/read` 유지) | 확정 · 구현(미머지) |
 | 2026-12-17 | API-HD-134 경로 확정, API-HD-135~137 신설(ENT-HD-039). 이번 주 책갈피 넣기·꽂기·지난 주들. 받은 기록(ENT-HD-020)은 그대로 두고 주 고정은 새 표에, 엮인 줄은 계산. 주 경계를 일요일 시작으로(API-HD-004). 계약은 추가만 | 확정 · 구현(미머지) |
 | 2026-12-17 | 보내기 인사는 계기 순간의 한 문장(`DEC-PWA-042`). API 와 사진 카드 이미지 라우트, 받는 화면 `/c/{id}` 는 바뀌지 않는다 — 정성 마친 날·주일 접기 계기 버튼이 인사 문장을 클립보드에 복사하고 보내기 시트를 열 뿐이며 인사는 서버에 보내거나 저장하지 않는다 | 확정 · 미구현 |
+| 2026-12-17 | 정성 모델 정리(`DEC-PWA-037` D13·D13-1·D13-2). API-HD-009 `duration_days` 를 7·21·40 고정값에서 `1`~`365` 정수로 넓힌다(받던 값은 모두 범위 안, oasdiff allowlist 에 근거). 시작일 범위(오늘~+30)는 그대로이고 미래 시작은 `upcoming`(예정). 웹은 API-HD-017 을 부르지 않고, API-HD-097 에 `card_id` 없이 `way: "keep"` 만 보내며 099 의 `card`·`received` 를 그리지 않는다 — 서버·필드·컬럼은 남기고 다음 배포에서 정리 후보 | 확정 · 구현(미머지) |
 
 ---
 
@@ -524,7 +525,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | `API-HD-014` | GET `/hoondok/library` | 공개 | allowed AND (scope_search OR scope_full_text) 저작물 목록. 정성 전용은 제외, 빈 목록은 200 |
 | `API-HD-015` | GET `/hoondok/search?q=&limit=` | 공개 | 검색 허용 volume을 Qdrant dense/sparse 양쪽에 적용. 빈 허용 목록은 검색 없이 빈 결과 |
 | `API-HD-016` | GET `/hoondok/words/{volume}?page=&chunk_id=&section=&at=` | 공개 | full_text 허용 저작물의 한 구간(목차 칸 안 3청크 이하). chunk_id·at은 그 청크를 품는 구간으로 직접 이동 |
-| `API-HD-017` | GET `/hoondok/me/jeongseong/today` | hoondok_token | 오늘 정성 추출 말씀을 lazy 생성·저장·재사용 |
+| `API-HD-017` | GET `/hoondok/me/jeongseong/today` | hoondok_token | 오늘 정성 추출 말씀을 lazy 생성·저장·재사용. 2026-12-17(`DEC-PWA-037`)부터 웹은 부르지 않는다 — 서버는 남기고 다음 배포에서 정리 후보 |
 | `API-HD-018` | POST `/hoondok/client-errors` | 익명 허용 | 안전한 오류 종류·경로만 수집, IP당 20회/분 제한 |
 
 ### 응답과 접근 경계
@@ -533,7 +534,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 - 검색은 `{results}`이며 항목에 `chunk_id`, `chunk_index`, `text`, `volume`, `score`, `can_read_full_text`를 제공한다. 검색어 원문은 저장하지 않는다. 0건은 200, 검색 장애는 공통 `SEARCH_FAILED` **503**이다.
 - 원문은 `volume`, `work_title`, `page`, `page_size`(구간 최대 청크 수 5), `total_chunks`, `total_pages`, `chunks`, `body`, `section_part`, `section_parts`, `next_page_size`를 제공한다. `chunk_index` 범위로 조회 후 정렬한다. 구간 나누기는 아래 "구간 경계"를 따른다. 미허용·다른 volume의 chunk_id·삭제된 청크는 404이다. 실제 장·절 메타데이터를 만들지 않는다.
 - 정성은 `date`, `status`, `reason`, `period_id`, `reading`을 제공한다. `reason`은 `no_period`, `upcoming`, `no_candidates`, `rights_withdrawn` 또는 null이다. `reading`은 `DailyReadingPublic`과 같다. `scope_jeongseong`은 검색·원문 권한과 독립적이다. 저장 후에도 매 조회 현재 권리를 확인한다.
-- 정성 후보 없음·오류는 웹에서 이유와 함께 일반 편성을 사용한다. 7·21·40일 종료일과 기존 `read` 완료 진도는 유지한다. 완료 후 같은 날 조회해도 같은 말씀이다. 추출은 검수 완료가 아니며 생성 LLM을 사용하지 않는다.
+- 정성 후보 없음·오류는 웹에서 이유와 함께 일반 편성을 사용한다. 정성 기간 종료일과 기존 `read` 완료 진도는 유지한다. 완료 후 같은 날 조회해도 같은 말씀이다. 추출은 검수 완료가 아니며 생성 LLM을 사용하지 않는다.
 
 오류 수집 요청은 `{kind,path}`이며 성공은 204다. 익명도 CSRF 헤더가 필요하며 전용 IP당 20회/분 제한을 적용한다. 원본 예외 메시지·질문·검색어·토큰·URL 쿼리를 보내거나 저장하지 않는다. 종류에 대응하는 안전한 문구와 정규화된 경로만 저장하며 보고 실패는 재보고하지 않는다. 계정 삭제 시 정성 말씀과 사용자 연결 오류 기록도 삭제한다.
 
@@ -826,6 +827,7 @@ API-HD-045·072 규칙:
   - `closed_on` 을 빼면 서버 훈독 날짜(KST) 오늘이고, 이미 맺은 기간이면 처음 맺은 날을 그대로 둔다. 기간 시작일보다 이르거나 오늘보다 늦으면 422.
   - `card_id` 는 본인이 받은 책갈피(ENT-HD-020)여야 한다. 아니면 422. `note` 41자 이상·알 수 없는 `way` 도 422.
   - `ended_on` 은 기간 끝날과 `closed_on` 중 이른 날이다(이른 맺기면 맺은 날).
+  - 2026-12-17(`DEC-PWA-037` D13, 구현 · 미머지): 웹은 "맺기"를 "마치기"로 부르고 `card_id` 없이 `way: "keep"` 만 보낸다. 099 의 `card`·`received` 도 그리지 않는다. 필드와 `jeongseong_closings.card_id`·`way` 는 남긴다 — 새 화면은 쓰지 않음, 다음 배포에서 정리 후보.
 - `API-HD-098` `GET /hoondok/me/jeongseong/closings` → `{ items[{ period_id, topic, duration_days, started_on, ended_on, closed_on, note }] }`. 맺은 정성 전부를 `closed_on` 내림차순(같으면 나중에 저장한 것 먼저)으로 준다.
 - `API-HD-099` `GET /hoondok/me/jeongseong/closings/{period_id}` → 098 한 줄 + `{ resolution, way, card, received[] }`. 맺지 않은 기간도 404. `card` 는 고른 책갈피(`CardReceiptItem` — API-HD-051 한 줄과 같은 모양, 권리에 따른 `can_read_full_text` 포함)이고 고르지 않았거나 공개가 내려간 카드면 `null`. `received` 는 `started_on`~`ended_on` 에 받은 책갈피를 받은 날 오름차순으로 준다(같은 카드는 한 번, 공개 중인 카드만).
 

@@ -9,7 +9,7 @@ import {
   type JeongseongPeriodResponse,
   jeongseongAPI,
 } from "./jeongseong-api";
-import { JEONGSEONG_KEY, JEONGSEONG_TODAY_KEY, SUMMARY_KEY } from "./query-keys";
+import { JEONGSEONG_KEY, SUMMARY_KEY } from "./query-keys";
 import { useKstDate } from "./use-kst-date";
 
 /** GET 응답 전체(진행 중 기간 + 마친 기간). 401 은 "미인증(null)" — 비로그인 홈에서 조용히 지나간다. 5xx·네트워크는 error 로 남긴다. */
@@ -54,7 +54,6 @@ export function useJeongseongCurrent(isEnabled: boolean) {
 
 /** 정성이 바뀌면 홈 카드(정성)와 요약을 함께 다시 읽는다. */
 function invalidateJeongseong(queryClient: QueryClient): void {
-  void queryClient.resetQueries({ queryKey: JEONGSEONG_TODAY_KEY });
   void queryClient.invalidateQueries({ queryKey: JEONGSEONG_KEY });
   void queryClient.invalidateQueries({ queryKey: SUMMARY_KEY });
 }

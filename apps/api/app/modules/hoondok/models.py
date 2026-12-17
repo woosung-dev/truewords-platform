@@ -15,7 +15,7 @@ AUTHORITY_GRADES = ("O1", "O2", "O3", "O4", "O5", "R")
 REVIEW_STATUSES = ("reviewed", "unverified", "withdrawn")
 MISSION_KINDS = ("read", "pray", "study")  # 훈독하기 · 기도하기 · 말씀 읽기
 JEONGSEONG_STATUSES = ("active", "completed", "abandoned")
-JEONGSEONG_DURATIONS = (7, 21, 40)  # 앱 검증(Literal). DB CHECK 는 두지 않는다
+JEONGSEONG_DURATIONS = (7, 21, 40)  # 화면 프리셋(통계 기본 칸). 입력은 1~365일(schemas), DB CHECK 는 두지 않는다
 SECTION_LEVELS = (1, 2, 3)  # 1 = 편·장, 2 = 장·절·설교, 3 = 절·소제목·Ⅰ. (PLAN-HD-007)
 SECTION_ORIGINS = ("auto", "manual")  # 추출 스크립트 산출 / 운영자 수기
 MARK_KINDS = ("bookmark", "highlight")
@@ -86,7 +86,7 @@ class JeongseongPeriod(SQLModel, table=True):
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
     topic: str = Field(max_length=40)
     resolution: str | None = Field(default=None, max_length=50)  # 선택. 앞뒤 공백 제거, 빈 값은 NULL
-    duration_days: int  # JEONGSEONG_DURATIONS
+    duration_days: int  # 1~365 (schemas.JeongseongCreate)
     started_on: date  # KST
     reminder_time: time | None = Field(default=None)
     status: str = Field(default="active", max_length=16, sa_column_kwargs={"server_default": "active"})

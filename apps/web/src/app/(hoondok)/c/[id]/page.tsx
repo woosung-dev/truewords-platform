@@ -12,7 +12,7 @@ import { quoteSize } from "@/features/hoondok/cards/components/bookmark-card";
 import { ReceivePrimary } from "@/features/hoondok/cards/components/receive-primary";
 import { defaultBackground, photoSrc } from "@/features/hoondok/cards/look";
 import { cardImagePath, cardWordsHref } from "@/features/hoondok/cards/share";
-import { isHoondokCardsEnabled, isHoondokJeongseongThemeEnabled } from "@/features/hoondok/flag";
+import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import { WEB_ORIGIN } from "@/lib/origins";
 
 type Props = { params: Promise<{ id: string }> };
@@ -88,7 +88,7 @@ export default async function HoondokCardPage({ params }: Props) {
               원문에서 앞뒤 읽기
             </Link>
           )}
-          <ReceivePrimary cardId={card.id} isThemeHome={isHoondokJeongseongThemeEnabled()} />
+          <ReceivePrimary cardId={card.id} />
           <p className="rcv__note">가입하지 않아도 볼 수 있어요</p>
           <p className="notice rcv__beta">독립 운영 베타</p>
         </div>

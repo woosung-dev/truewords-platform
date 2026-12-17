@@ -7,7 +7,6 @@ import type { CardPublic, TodayCardResponse } from "@truewords/api-client-ts/typ
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { cardsAPI } from "../cards/api";
-import { isHoondokJeongseongThemeEnabled } from "../flag";
 import { CARDS_LIST_KEY, CARDS_TODAY_KEY, weeklyBookmarkKey } from "../query-keys";
 import { weekStartOf } from "../today";
 import { useKstDate } from "../use-kst-date";
@@ -224,24 +223,11 @@ export function usePersonalCard(input?: Pick<PersonalAnswers, "interests" | "moo
   );
   return useWeeklyCard({
     lockable: !input,
-    // 정성 홈(방향 C)은 정성 주제로 고른 장을 같은 키에 적는다(/bookmark 도 그 빌드에선 useThemeHomeCard 를 쓴다).
-    // 그 빌드에서 이 훅은 고정을 읽기만 해서 정성 주제 없이 고른 장이 주 고정으로 먼저 적히지 않게 한다
-    settled: !isHoondokJeongseongThemeEnabled(),
+    // 홈·/bookmark 는 정성 주제로 고른 장을 같은 키에 적는다(useThemeHomeCard).
+    // 이 훅은 고정을 읽기만 해서 정성 주제 없이 고른 장이 주 고정으로 먼저 적히지 않게 한다
+    settled: false,
     choose,
     reasonOf: input ? buildReason : homeReason,
     basisOf: generalBasis,
   });
-}
-
-/**
- * 답이 있을 때 홈 판이 그리는 카드. undefined = 아직 모름(스켈레톤), null = 카드 없음(서고 안내).
- * 목록을 못 받으면 오늘의 카드를 그대로 둔다. 받은 화면(/c/)도 홈과 같은 장인지 볼 때 이 판정을 쓴다.
- */
-export function pickedHomeCard(
-  state: PersonalCardState,
-  todayCard: CardPublic | null | undefined,
-): CardPublic | null | undefined {
-  if (state.status === "loading") return undefined;
-  if (state.status === "error") return todayCard;
-  return state.card;
 }

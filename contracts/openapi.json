@@ -5220,11 +5220,8 @@
         "description": "POST 본문. started_on 생략 시 오늘(KST), 허용 범위 오늘~오늘+30 은 service 가 422 로 검사한다.",
         "properties": {
           "duration_days": {
-            "enum": [
-              7,
-              21,
-              40
-            ],
+            "maximum": 365.0,
+            "minimum": 1.0,
             "title": "Duration Days",
             "type": "integer"
           },

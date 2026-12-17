@@ -1,7 +1,7 @@
 # 프론트엔드 경로 현황 — 운영 중 · 꺼짐 · 예정 · 옛 주소
 
 - 문서 ID: `ROUTE-STATUS-001`
-- 기준: origin/main `fb21ad88`(2026-12-13). 운영 플래그 `infra/oracle-vm/build-args.env` = ENABLED·CARDS·MASCOT·JEONGSEONG_THEME 켬, **PATHS 끔**.
+- 기준: origin/main `fb21ad88`(2026-12-13). 운영 플래그 `infra/oracle-vm/build-args.env` = ENABLED·CARDS·MASCOT 켬(정성 테마 플래그는 2026-12-17 `DEC-PWA-037` 로 지워 방향 C 하나만 남음), **PATHS 끔**.
 - 용도: 사용자에게 실제로 열리지 않는 경로와 앞으로 만들 경로를 한 곳에 표시한다. 운영 중인 화면 목록은 코드(`apps/web/src/app/(hoondok)`, `features/hoondok/screens.ts`, `apps/admin/src/components/nav/nav-items.ts`)가 정본이라 여기 옮기지 않는다.
 - 표기: `[제안]`은 아직 결정 안 된 경로 이름, `[확인 필요]`는 사용자 결정이 필요한 항목이다.
 
@@ -18,8 +18,7 @@
 
 | 경로 | 화면 | 상태 | 처리 |
 |---|---|---|---|
-| `/path`, `/path/read/[day]`, `/path/done` | 7일 정성(읽기 정성 1a) | `NEXT_PUBLIC_HOONDOK_PATHS=0` + API `HOONDOK_PATHS_ENABLED`. 웹 `features/hoondok/path/`(약 1,800줄), 홈 `PathHomeSlot`, API `practice/paths_router.py` | 동결. 정성 기간(`/jeongseong`, 방향 C) 운영 확인 뒤 삭제 PR `[확인 필요]` 2026-12-16 확정 · 미구현: 정성 모델은 "훈독을 감싸는 기간 약속" 하나로 정리하고 방향 C 플래그도 이 방향으로 정리한다(`DEC-PWA-037`) |
-| 홈 `?sheet=jeongseong` 의 예전 `JeongseongSheet` | 테마 이전 정성 시트 | JEONGSEONG_THEME 켬이면 `theme-sheets.tsx`가 대신 그린다 | 위 7일 정성과 같이 정리 |
+| `/path`, `/path/read/[day]`, `/path/done` | 7일 정성(읽기 정성 1a) | `NEXT_PUBLIC_HOONDOK_PATHS=0` + API `HOONDOK_PATHS_ENABLED`. 웹 `features/hoondok/path/`(약 1,800줄), 홈 `PathHomeSlot`, API `practice/paths_router.py` | 동결. 정성 기간(`/jeongseong`, 방향 C) 운영 확인 뒤 삭제 PR `[확인 필요]` 2026-12-17 구현(미머지): 정성 모델은 "훈독을 감싸는 기간 약속" 하나로 정리하고 방향 C 플래그를 지웠다(`DEC-PWA-037`) |
 
 ## 3. 화면 없이 자리만 있는 항목 (지금 사용자에게 "준비 중"으로 보임)
 

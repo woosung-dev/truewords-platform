@@ -79,6 +79,14 @@ def test_progress_missed_excludes_today_and_clamps_to_end():
     assert compute_progress(TODAY - timedelta(days=20), 21, _days(*range(-20, 1)), TODAY).percent == 100
 
 
+def test_progress_one_day_period():
+    # 1일 정성: 시작일이 곧 마지막 날
+    p = compute_progress(TODAY, 1, _days(0), TODAY)
+    assert p.state == "active" and p.end_on == TODAY and p.remaining_days == 0 and p.done_days == 1 and p.percent == 100
+    p = compute_progress(TODAY - timedelta(days=1), 1, set(), TODAY)
+    assert p.state == "completed" and p.missed_days == 1 and p.percent == 0
+
+
 # --- repository · service (aiosqlite) -------------------------------------------
 
 
@@ -254,6 +262,24 @@ async def test_last_ended_shows_completed_within_seven_days(session: AsyncSessio
     stale = await repo.create(_period(user_id, topic="지난", started_on=TODAY - timedelta(days=7)))
     current = await service.get_current(user_id)
     assert current.period is None and current.last_ended is not None and current.last_ended.id == stale.id
+
+
+@pytest.mark.asyncio
+async def test_one_day_period_completes_next_day(session: AsyncSession):
+    """직접 정한 1일 정성 — 시작일이 마지막 날이고, 다음 날 읽으면 completed 로 정리돼 새 정성을 시작할 수 있다."""
+    clock = {"today": TODAY}
+    service = _service(session, today_fn=lambda: clock["today"])
+    user_id = uuid.uuid4()
+    created = await service.create(user_id, JeongseongCreate(topic="감사", duration_days=1))
+    assert created.progress.state == "active" and created.progress.end_on == TODAY
+    assert created.progress.remaining_days == 0
+
+    clock["today"] = TODAY + timedelta(days=1)
+    current = await service.get_current(user_id)
+    assert current.period is None
+    assert current.last_ended is not None and current.last_ended.id == created.id
+    again = await service.create(user_id, JeongseongCreate(topic="감사", duration_days=365))
+    assert again.progress.end_on == TODAY + timedelta(days=365)
 
 
 @pytest.mark.asyncio
@@ -478,7 +504,9 @@ def test_router_401_403_422_201_409_and_get_null(client: TestClient):
     assert client.get(PATH).json() == {"period": None, "last_ended": None}
 
     for bad in (
-        {**body, "duration_days": 10},  # Literal 밖
+        {**body, "duration_days": 0},  # 1~365 밖
+        {**body, "duration_days": 366},
+        {**body, "duration_days": 21.5},
         {**body, "topic": "   "},  # strip 후 빈 주제
         {**body, "topic": "가" * 41},
         {**body, "started_on": "2020-01-01"},  # 오늘~+30 밖
@@ -532,6 +560,28 @@ def test_router_delete_abandons_204_then_404(client: TestClient):
     assert client.delete(PATH, headers=XHR).status_code == 404
     # 그만둔 뒤 새 기간 시작 가능
     assert client.post(PATH, json={"topic": "다시", "duration_days": 7}, headers=XHR).status_code == 201
+
+
+def test_router_duration_bounds_and_start_window(client: TestClient):
+    """기간은 1~365일, 시작일은 오늘~+30일. 미래 시작은 예정(upcoming)으로 보인다."""
+    client.cookies.set(COOKIE_NAME, IdentityService.issue_token(client.hoondok_user))
+    today = today_kst()
+    for days in (1, 365):
+        created = client.post(PATH, json={"topic": "감사", "duration_days": days}, headers=XHR)
+        assert created.status_code == 201, created.text
+        progress = created.json()["progress"]
+        assert progress["end_on"] == (today + timedelta(days=days - 1)).isoformat()
+        assert progress["state"] == "active"
+        assert client.delete(PATH, headers=XHR).status_code == 204
+
+    late = (today + timedelta(days=31)).isoformat()
+    assert client.post(PATH, json={"topic": "감사", "duration_days": 7, "started_on": late}, headers=XHR).status_code == 422
+
+    edge = (today + timedelta(days=30)).isoformat()
+    created = client.post(PATH, json={"topic": "감사", "duration_days": 7, "started_on": edge}, headers=XHR)
+    assert created.status_code == 201, created.text
+    assert created.json()["started_on"] == edge and created.json()["progress"]["state"] == "upcoming"
+    assert client.get(PATH).json()["period"]["progress"]["state"] == "upcoming"
 
 
 def test_router_resolution_and_last_ended_without_day_counts(client: TestClient):
