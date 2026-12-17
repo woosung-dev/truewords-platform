@@ -1,5 +1,6 @@
 "use client";
 
+import type { JeongseongClosingItem } from "@truewords/api-client-ts/types";
 // 마친 정성 (/garden/jeongseong · /garden/jeongseong/[periodId]). 마친 정성을 본인만 다시 본다(API-HD-098·099).
 // 수는 해마다 "N개"만 쓴다 — 합계·연속·완료율은 만들지 않는다. 비로그인은 내쫓지 않고 로그인 안내만 보여준다.
 // 마치며 남긴 한 줄·처음 정한 마음은 화면에만 그린다 — 로그·오류 수집에 싣지 않는다.
@@ -58,6 +59,24 @@ function ErrorCard({ onRetry }: { onRetry: () => void }) {
 
 // ---------- 목록 ----------
 
+/** 마친 정성 한 줄 — "N일 정성 · 시작일 ~ 마친 날", 마음, 남긴 한 줄. 목록 화면과 나의 정원이 같이 쓴다. */
+export function ClosingRow({ item }: { item: JeongseongClosingItem }) {
+  return (
+    <li>
+      <Link className="jt-row jt-row--link" href={closingDetailHref(item.period_id)}>
+        <span className="jt-row__bd">
+          <span className="jt-row__s">
+            {item.duration_days}일 정성 · {closingRangeText(item.started_on, item.ended_on)}
+          </span>
+          <span className="jt-row__t jt-row__topic">{themeLabels(item.topic).join(" · ")}</span>
+          {item.note && <span className="jt-row__s jt-row__note">“{item.note}”</span>}
+        </span>
+        <ChevronRight size={20} aria-hidden="true" />
+      </Link>
+    </li>
+  );
+}
+
 export function ClosedListScreen() {
   const today = useKstDate();
   const { user, isLoading: isUserLoading } = useCurrentUser();
@@ -113,18 +132,7 @@ export function ClosedListScreen() {
               {isOpen && (
                 <ul className="card jt-list jt-closed" id={listId}>
                   {group.items.map((item) => (
-                    <li key={item.period_id}>
-                      <Link className="jt-row jt-row--link" href={closingDetailHref(item.period_id)}>
-                        <span className="jt-row__bd">
-                          <span className="jt-row__s">
-                            {item.duration_days}일 정성 · {closingRangeText(item.started_on, item.ended_on)}
-                          </span>
-                          <span className="jt-row__t jt-row__topic">{themeLabels(item.topic).join(" · ")}</span>
-                          {item.note && <span className="jt-row__s jt-row__note">“{item.note}”</span>}
-                        </span>
-                        <ChevronRight size={20} aria-hidden="true" />
-                      </Link>
-                    </li>
+                    <ClosingRow key={item.period_id} item={item} />
                   ))}
                 </ul>
               )}

@@ -17,11 +17,12 @@ import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useAbandonJeongseong } from "../../use-jeongseong";
 import { useKstDate } from "../../use-kst-date";
-import { CLOSINGS_PATH, closingDetailHref, gardenClosingView } from "../closed";
+import { CLOSINGS_PATH, gardenClosingView } from "../closed";
 import { CLOSING_NOTE_MAX_LENGTH, keepDeviceClosing } from "../closings";
 import { dayOfText, formatMonthDay, formatMonthDayWeekday, themeLabels } from "../theme-state";
 import { useJeongseongClosings, useSaveJeongseongClosing } from "../use-closings";
 import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
+import { ClosingRow } from "./closed-screens";
 import { CLOSE_HREF, OFFICIAL_CLOSE_HREF, OVERVIEW_HREF, START_SHEET_HREF } from "./theme-home";
 import { ThemeLabels, ThemeVow } from "./theme-parts";
 
@@ -398,7 +399,8 @@ export function JeongseongCloseScreen({ official = false }: { official?: boolean
 
 /**
  * 나의 정원의 "정성" 묶음 (예전 정성 진행 카드 자리). 막대·남은 날·합계 없이 글자로만.
- * 지금 하는 정성 한 줄 + 끝났는데 아직 마치지 않은 정성 + 최근에 마친 정성 한 줄. 마친 것이 둘 이상이면 머리에 목록 링크.
+ * 지금 하는 정성 한 줄 + 끝났는데 아직 마치지 않은 정성. 그 아래 "마친 정성" 묶음에 마친 정성을 모두 한 줄씩(시안 s10).
+ * 마친 것이 둘 이상이면 "마친 정성" 머리에 해마다 묶은 목록 링크를 그대로 둔다.
  */
 export function ThemeGardenSections() {
   const { user } = useCurrentUser();
@@ -407,73 +409,76 @@ export function ThemeGardenSections() {
   if (!state) return null;
 
   const ended = state.kind === "none" ? state.ended : null;
-  const { recent, listCount } = gardenClosingView(closings.data ?? []);
+  const items = closings.data ?? [];
+  const { listCount } = gardenClosingView(items);
   return (
-    <div className="sect">
-      <div className="sect__head">
-        <h2 className="sect__title">정성</h2>
-        {listCount !== null && (
-          <Link className="sect__meta jt-head-link" href={CLOSINGS_PATH}>
-            마친 정성 {listCount}개
-          </Link>
-        )}
-      </div>
-      <div className="card jt-list">
-        {state.kind === "none" ? (
-          <div className="jt-row">
-            <div className="jt-row__bd">
-              <p className="jt-row__t">지금 하는 정성이 없어요</p>
-              <p className="jt-row__s">정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요</p>
+    <>
+      <div className="sect">
+        <div className="sect__head">
+          <h2 className="sect__title">정성</h2>
+        </div>
+        <div className="card jt-list">
+          {state.kind === "none" ? (
+            <div className="jt-row">
+              <div className="jt-row__bd">
+                <p className="jt-row__t">지금 하는 정성이 없어요</p>
+                <p className="jt-row__s">정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요</p>
+              </div>
+              <Link className="btn btn-line btn--sm" href={START_SHEET_HREF} aria-label="정성 시작하기">
+                시작
+              </Link>
             </div>
-            <Link className="btn btn-line btn--sm" href={START_SHEET_HREF} aria-label="정성 시작하기">
-              시작
+          ) : state.kind === "active" && state.isClosed ? (
+            <div className="jt-row">
+              <div className="jt-row__bd">
+                <p className="jt-row__t">오늘 정성을 마쳤어요</p>
+                <p className="jt-row__s">새 정성은 내일부터 시작할 수 있어요</p>
+              </div>
+            </div>
+          ) : (
+            <Link className="jt-row jt-row--link" href={OVERVIEW_HREF}>
+              <span className="jt-row__bd">
+                <span className="jt-row__t">{state.kind === "active" ? "지금 하는 정성" : "곧 시작할 정성"}</span>
+                <span className="jt-row__s">
+                  {themeLabels(state.period.topic).join(" · ")} ·{" "}
+                  {state.kind === "active"
+                    ? `${dayOfText(state.period.duration_days, state.day)} · ${formatMonthDayWeekday(state.period.started_on)}에 시작`
+                    : `${formatMonthDayWeekday(state.period.started_on)}부터 시작해요`}
+                </span>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
             </Link>
-          </div>
-        ) : state.kind === "active" && state.isClosed ? (
-          <div className="jt-row">
-            <div className="jt-row__bd">
-              <p className="jt-row__t">오늘 정성을 마쳤어요</p>
-              <p className="jt-row__s">새 정성은 내일부터 시작할 수 있어요</p>
-            </div>
-          </div>
-        ) : (
-          <Link className="jt-row jt-row--link" href={OVERVIEW_HREF}>
-            <span className="jt-row__bd">
-              <span className="jt-row__t">{state.kind === "active" ? "지금 하는 정성" : "곧 시작할 정성"}</span>
-              <span className="jt-row__s">
-                {themeLabels(state.period.topic).join(" · ")} ·{" "}
-                {state.kind === "active"
-                  ? `${dayOfText(state.period.duration_days, state.day)} · ${formatMonthDayWeekday(state.period.started_on)}에 시작`
-                  : `${formatMonthDayWeekday(state.period.started_on)}부터 시작해요`}
+          )}
+          {ended && (
+            <Link className="jt-row jt-row--link" href={CLOSE_HREF}>
+              <span className="jt-row__bd">
+                <span className="jt-row__t">{themeLabels(ended.topic).join(" · ")}</span>
+                <span className="jt-row__s">
+                  {ended.duration_days}일 정성 · {formatMonthDay(ended.end_on)}에 끝났어요 · 마치기
+                </span>
               </span>
-            </span>
-            <ChevronRight size={20} aria-hidden="true" />
-          </Link>
-        )}
-        {ended && (
-          <Link className="jt-row jt-row--link" href={CLOSE_HREF}>
-            <span className="jt-row__bd">
-              <span className="jt-row__t">{themeLabels(ended.topic).join(" · ")}</span>
-              <span className="jt-row__s">
-                {ended.duration_days}일 정성 · {formatMonthDay(ended.end_on)}에 끝났어요 · 마치기
-              </span>
-            </span>
-            <ChevronRight size={20} aria-hidden="true" />
-          </Link>
-        )}
-        {recent && (
-          <Link className="jt-row jt-row--link" href={closingDetailHref(recent.period_id)}>
-            <span className="jt-row__bd">
-              <span className="jt-row__t">최근에 마친 정성</span>
-              <span className="jt-row__s">
-                {recent.duration_days}일 정성 · {formatMonthDay(recent.closed_on)}에 마쳤어요
-              </span>
-              {recent.note && <span className="jt-row__s jt-row__note">“{recent.note}”</span>}
-            </span>
-            <ChevronRight size={20} aria-hidden="true" />
-          </Link>
-        )}
+              <ChevronRight size={20} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
       </div>
-    </div>
+      {items.length > 0 && (
+        <div className="sect">
+          <div className="sect__head">
+            <h2 className="sect__title">마친 정성</h2>
+            {listCount !== null && (
+              <Link className="sect__meta jt-head-link" href={CLOSINGS_PATH}>
+                해마다 보기
+              </Link>
+            )}
+          </div>
+          <ul className="card jt-list jt-closed">
+            {items.map((item) => (
+              <ClosingRow key={item.period_id} item={item} />
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
   );
 }
