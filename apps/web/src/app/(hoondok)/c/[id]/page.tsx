@@ -13,6 +13,7 @@ import { ReceivePrimary } from "@/features/hoondok/cards/components/receive-prim
 import { defaultBackground, photoSrc } from "@/features/hoondok/cards/look";
 import { cardImagePath, cardWordsHref } from "@/features/hoondok/cards/share";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
+import { HOONDOK_LOGO } from "@/features/hoondok/pwa";
 import { WEB_ORIGIN } from "@/lib/origins";
 
 type Props = { params: Promise<{ id: string }> };
@@ -68,8 +69,8 @@ export default async function HoondokCardPage({ params }: Props) {
           <span className="rcv__shade" aria-hidden="true" />
           <div className="rcv__bar">
             <Link className="rcv__brand" href="/">
-              {/* biome-ignore lint/performance/noImgElement: 흰 HD 모노그램 정적 SVG */}
-              <img src="/hoondok/icons/hoondok-badge.svg" alt="" width={22} height={22} />
+              {/* biome-ignore lint/performance/noImgElement: 헤더와 같은 부엉이 얼굴 표지(크림 바탕 둥근 네모라 어두운 사진 위에서도 보인다) */}
+              <img src={HOONDOK_LOGO} alt="" width={22} height={22} />
               훈독
             </Link>
           </div>

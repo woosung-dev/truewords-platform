@@ -51,14 +51,15 @@
   .bk.is-closed .bk__rib {
     transform: translateY(11em);
   }
-  .bk__rib-body {
+  /* 리본 한 줄(ribbon.tsx) — 책 속 리본과 정원으로 날아가는 카드가 같이 쓴다. 크기는 부모 font-size(em) */
+  .rib__body {
     position: absolute;
     inset: 0;
     background: var(--accent);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 94%, 0 100%);
     box-shadow: inset -0.4em 0 0 var(--shade-8);
   }
-  .bk__rib-heart {
+  .rib__heart {
     position: absolute;
     left: 50%;
     top: 1.2em;
@@ -67,7 +68,7 @@
     margin-left: -0.9em;
     color: var(--rib-heart);
   }
-  .bk__tas {
+  .rib__tas {
     position: absolute;
     left: 50%;
     bottom: 100%;
@@ -78,7 +79,7 @@
     transform-origin: 50% 100%;
     will-change: transform;
   }
-  .bk__tas::before {
+  .rib__tas::before {
     content: "";
     position: absolute;
     left: 50%;
@@ -89,7 +90,7 @@
     border-radius: 50%;
     background: var(--accent-strong);
   }
-  .bk__tas::after {
+  .rib__tas::after {
     content: "";
     position: absolute;
     left: 50%;

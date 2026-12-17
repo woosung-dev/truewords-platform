@@ -2,7 +2,8 @@
 
 // 주일에 지난주를 정원에 꽂은 직후(시안 s08-1): 하늘 아래에 새 이번 주 책갈피만 크게 연다.
 // 열림은 이 화면 메모리에만 있다 — 새로고침·다시 들어오면 평일 홈이다. 홈(page.tsx)이 Provider 로 감싸 형제 블록이 같은 값을 본다.
-// 꽂는 순간 지난주 사진 카드 사본이 줄어들며 "나의 정원" 탭으로 날아가 사라지고, 그동안 토스트를 함께 띄운다. 움직임 줄이기면 날지 않는다.
+// 꽂는 순간 리본 단 지난주 사진 카드 사본이 줄어들며 엷은 점선 궤적을 따라 "나의 정원" 탭으로 날아가 사라지고, 그동안 토스트를 함께 띄운다.
+// 움직임 줄이기면 날지 않고 궤적도 없다.
 import type { CardPublic } from "@truewords/api-client-ts/types";
 import { Check } from "lucide-react";
 import {
@@ -18,6 +19,7 @@ import {
 } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { PhotoCard } from "../../cards/components/photo-card";
+import { Ribbon } from "../../cards/components/ribbon";
 import { ShareToast } from "../../cards/components/share-sheet";
 import { type CardBackground, defaultBackground } from "../../cards/look";
 import { readCardLook } from "../../cards/storage";
@@ -38,6 +40,11 @@ const TOAST_MS = 2000;
 const FLY_MS = 700;
 /** 날아간 카드가 탭에 닿을 때의 너비(px) */
 const FLY_END_WIDTH = 58;
+/** 탭에 닿기까지(전체의 85%) — 남은 시간은 그 자리에서 사라진다 */
+const FLY_ARRIVE = 0.85;
+const FLY_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
+/** 곡선을 이만큼 나눠 카드 키프레임으로 쓴다(offset-path 없이 transform 만으로 곡선을 탄다) */
+const FLY_SAMPLES = 10;
 
 /** 날아갈 사본: 꽂기 직전 접기 카드 안 사진 카드의 자리 */
 export type PinFlyFrom = { card: CardPublic; bg: CardBackground; rect: DOMRect };
@@ -99,8 +106,26 @@ function gardenTabRect(): DOMRect | null {
   return null;
 }
 
+/**
+ * 날기 시작하는 자리. 꽂으면 접기 카드가 사라지고 그 자리에 이번 주 큰 카드가 열리므로
+ * 옛 작은 카드 자리 대신 큰 카드 자리에서 줄어들기 시작한다([가정] 시안 s08-1 에 첫 프레임이 없다). 없으면 옛 자리.
+ */
+function flyStartRect(fallback: DOMRect): DOMRect {
+  const rect = document.querySelector<HTMLElement>(".wk-open__card")?.getBoundingClientRect();
+  return rect && rect.width > 0 ? rect : fallback;
+}
+
+/** 시작 → 탭 2차 곡선의 조절점: 탭 쪽 옆으로 먼저 나간 뒤 휘어 내려(넓은 화면은 올라)간다 */
+function flyControl(sy: number, tx: number, ty: number) {
+  return { x: tx, y: sy + (ty - sy) * 0.2 };
+}
+
 function PinFly({ from, onDone }: { from: PinFlyFrom; onDone: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const trailRef = useRef<SVGSVGElement>(null);
+  const drawRef = useRef<SVGPathElement>(null);
+  const maskId = `wk-fly-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const [path, setPath] = useState<string | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     const to = gardenTabRect();
@@ -108,29 +133,77 @@ function PinFly({ from, onDone }: { from: PinFlyFrom; onDone: () => void }) {
       onDone();
       return;
     }
-    const dx = to.left + to.width / 2 - (from.rect.left + from.rect.width / 2);
-    const dy = to.top + to.height / 2 - (from.rect.top + from.rect.height / 2);
-    const end = `translate(${dx}px, ${dy}px) rotate(8deg) scale(${FLY_END_WIDTH / from.rect.width})`;
-    const animation = el.animate(
-      [
-        { transform: "none", opacity: 1 },
-        { transform: end, opacity: 0.92, offset: 0.85 },
-        { transform: end, opacity: 0 },
-      ],
-      { duration: FLY_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" },
-    );
+    // 큰 카드는 이 렌더와 같은 커밋에 생기므로 그린 뒤(여기)에 재서 첫 프레임 전에 자리를 옮긴다
+    const start = flyStartRect(from.rect);
+    el.style.left = `${start.left}px`;
+    el.style.top = `${start.top}px`;
+    el.style.width = `${start.width}px`;
+    const sx = start.left + start.width / 2;
+    // 사본은 지난주 글 길이만큼 높이가 다를 수 있어 너비를 맞춘 뒤 제 높이로 가운데를 잡는다
+    const sy = start.top + el.offsetHeight / 2;
+    const tx = to.left + to.width / 2;
+    const ty = to.top + to.height / 2;
+    const c = flyControl(sy, tx, ty);
+    const endScale = FLY_END_WIDTH / start.width;
+    // 2차 베지어 위 점들을 키프레임으로 — 카드 가운데가 궤적을 따라간다
+    const frames: Keyframe[] = [];
+    let last = "none";
+    for (let i = 0; i <= FLY_SAMPLES; i++) {
+      const t = i / FLY_SAMPLES;
+      const u = 1 - t;
+      const x = u * u * sx + 2 * u * t * c.x + t * t * tx - sx;
+      const y = u * u * sy + 2 * u * t * c.y + t * t * ty - sy;
+      last = `translate(${x}px, ${y}px) rotate(${8 * t}deg) scale(${1 + (endScale - 1) * t})`;
+      frames.push({ transform: last, opacity: 1 - 0.08 * t, offset: t * FLY_ARRIVE });
+    }
+    frames.push({ transform: last, opacity: 0 });
+    const animation = el.animate(frames, { duration: FLY_MS, easing: FLY_EASING, fill: "forwards" });
     animation.onfinish = onDone;
+    setPath(`M${sx} ${sy} Q${c.x} ${c.y} ${tx} ${ty}`);
     return () => animation.cancel();
   }, [from, onDone]);
+  // 궤적: 카드와 같은 시간·곡선으로 그려지고(가림 막의 stroke-dashoffset), 닿을 즈음 엷어지며 사라진다
+  useLayoutEffect(() => {
+    const trail = trailRef.current;
+    const draw = drawRef.current;
+    if (!path || !trail || !draw || typeof trail.animate !== "function") return;
+    const animations = [
+      draw.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0, offset: FLY_ARRIVE }, { strokeDashoffset: 0 }], {
+        duration: FLY_MS,
+        easing: FLY_EASING,
+        fill: "forwards",
+      }),
+      trail.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], {
+        duration: FLY_MS,
+        fill: "forwards",
+      }),
+    ];
+    return () => {
+      for (const animation of animations) animation.cancel();
+    };
+  }, [path]);
   return (
-    <div
-      ref={ref}
-      className="wk-fly"
-      style={{ left: from.rect.left, top: from.rect.top, width: from.rect.width }}
-      aria-hidden="true"
-    >
-      <PhotoCard card={from.card} bg={from.bg} isDecorative />
-    </div>
+    <>
+      {path ? (
+        <svg ref={trailRef} className="wk-fly-trail" aria-hidden="true">
+          <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+            <path ref={drawRef} d={path} className="wk-fly-trail__draw" pathLength={1} />
+          </mask>
+          <path d={path} className="wk-fly-trail__dots" mask={`url(#${maskId})`} />
+        </svg>
+      ) : null}
+      <div
+        ref={ref}
+        className="wk-fly"
+        style={{ left: from.rect.left, top: from.rect.top, width: from.rect.width }}
+        aria-hidden="true"
+      >
+        <div className="wk-fly__card">
+          <PhotoCard card={from.card} bg={from.bg} isDecorative />
+        </div>
+        <Ribbon className="wk-fly__rib" />
+      </div>
+    </>
   );
 }
 

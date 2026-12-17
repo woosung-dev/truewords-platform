@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 import type { CardPublic } from "../api";
+import { Ribbon } from "./ribbon";
 
 // 책 한 권 (시안 `.bk`). 받는 순간(lg) 무대에서 쓴다(em 단위).
 // 닫힘 = 책갈피가 책 속에 들어가 술·끝만 보인다. 열림 = 모션 시작 상태(리본 제자리). 움직임은 motion.ts 가 준다.
@@ -25,7 +26,6 @@ export type BookRefs = {
   cover?: Ref<HTMLDivElement>;
   glow?: Ref<HTMLDivElement>;
   rib?: Ref<HTMLDivElement>;
-  ribBody?: Ref<HTMLSpanElement>;
   tassel?: Ref<HTMLSpanElement>;
 };
 
@@ -46,11 +46,7 @@ export function Book({
     <div className={className} aria-hidden="true">
       <div className="bk__pages" />
       <div className="bk__glow" ref={refs?.glow} />
-      <div className="bk__rib" ref={refs?.rib}>
-        <span className="bk__tas" ref={refs?.tassel} />
-        <span className="bk__rib-body" ref={refs?.ribBody} />
-        <HeartIcon className="bk__rib-heart" />
-      </div>
+      <Ribbon className="bk__rib" ref={refs?.rib} tasselRef={refs?.tassel} />
       <div className="bk__cover" ref={refs?.cover}>
         <div className="bk__plate">
           <b>{title}</b>
@@ -58,14 +54,5 @@ export function Book({
         </div>
       </div>
     </div>
-  );
-}
-
-/** 리본 위 하트 (시안의 lucide heart 채움). 장식이라 읽지 않는다. */
-export function HeartIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
-    </svg>
   );
 }
