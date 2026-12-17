@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Set as AbstractSet
 from datetime import date, timedelta
 
+from app.core.common.clock import week_start
 from app.modules.hoondok.practice.schemas import SummaryResponse, TodayFlags, WeekDay
 
 
@@ -43,9 +44,9 @@ def _only_skipped_between(start: date, end: date, skip_dates: AbstractSet[date])
 
 
 def week_of(today: date, done_dates: set[date]) -> list[WeekDay]:
-    """월요일 시작 7칸(홈 요일 스트립과 같은 순서)."""
-    monday = today - timedelta(days=today.weekday())
-    return [WeekDay(date=monday + timedelta(days=i), done=(monday + timedelta(days=i)) in done_dates) for i in range(7)]
+    """일요일 시작 7칸(홈 하늘과 같은 순서, DEC-PWA-035)."""
+    first = week_start(today)
+    return [WeekDay(date=first + timedelta(days=i), done=(first + timedelta(days=i)) in done_dates) for i in range(7)]
 
 
 def compute_summary(

@@ -1,7 +1,7 @@
 import type { Icon } from "@phosphor-icons/react";
+import { ArchiveIcon } from "@phosphor-icons/react/dist/ssr/Archive";
 import { BooksIcon } from "@phosphor-icons/react/dist/ssr/Books";
 import { ChatCircleDotsIcon } from "@phosphor-icons/react/dist/ssr/ChatCircleDots";
-import { PlantIcon } from "@phosphor-icons/react/dist/ssr/Plant";
 import { SunHorizonIcon } from "@phosphor-icons/react/dist/ssr/SunHorizon";
 import { screenFor } from "./screens";
 
@@ -36,7 +36,7 @@ const TAB_DEFS: readonly Omit<HoondokTab, "isDisabled">[] = [
   { id: "today", label: "오늘 훈독", href: "/", icon: SunHorizonIcon },
   { id: "ask", label: "AI 질문", href: "/ask", icon: ChatCircleDotsIcon },
   { id: "library", label: "말씀", href: "/library", icon: BooksIcon },
-  { id: "garden", label: "나의 정원", href: "/garden", icon: PlantIcon },
+  { id: "garden", label: "나의 정원", href: "/garden", icon: ArchiveIcon },
 ];
 
 // 단계는 고정값이라 모듈 상수로 한 번만 산출한다.

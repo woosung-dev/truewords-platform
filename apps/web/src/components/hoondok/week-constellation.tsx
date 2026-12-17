@@ -2,15 +2,15 @@ import { StarIcon } from "@phosphor-icons/react/dist/ssr/Star";
 import type { CSSProperties } from "react";
 import { constellationLinks, STAR_POINTS } from "@/features/hoondok/sky";
 
-// 이번 주 요일 (홈 "오늘의 하늘" 별자리, SCR-PWA-002). 월요일 시작 7칸. 빈 날은 점선 빈 별, 훈독한 날은 금색 별,
+// 이번 주 요일 (홈 "오늘의 하늘" 별자리, SCR-PWA-002). 일요일 시작 7칸(DEC-PWA-035). 빈 날은 점선 빈 별, 훈독한 날은 금색 별,
 // 이어진 날끼리만 금색 선으로 잇는다. 일곱 자리는 옅은 점선 안내선이 늘 이어 보인다. 색은 하늘 시간대(.sky[data-sky])가 정한다.
 // 날수는 어디에도 쓰지 않는다 — 별이 말한다.
-const DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"] as const;
+const DAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
 export type WeekConstellationProps = {
   /** 0=일 … 6=토 */
   todayWeekday: number;
-  /** 월요일부터 7개 */
+  /** 일요일부터 7개 */
   doneByDay?: readonly boolean[];
 };
 
@@ -38,7 +38,7 @@ function Lines({ links, layout }: { links: [number, number][]; layout: "narrow" 
 }
 
 export function WeekConstellation({ todayWeekday, doneByDay = [] }: WeekConstellationProps) {
-  const todayIndex = (todayWeekday + 6) % 7; // 월=0
+  const todayIndex = todayWeekday; // 일=0
   const links = constellationLinks(doneByDay);
   return (
     <div className="week">

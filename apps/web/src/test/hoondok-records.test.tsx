@@ -25,15 +25,16 @@ vi.mock("@/features/hoondok/note/notes-api", () => ({
   notesAPI: { list: vi.fn(), saveDaily: vi.fn(), addPray: vi.fn(), remove: vi.fn() },
 }));
 vi.mock("@/features/hoondok/history-api", () => ({ historyAPI: { month: vi.fn() } }));
+vi.mock("@/features/hoondok/weekly/api", () => ({
+  weeklyAPI: { get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() },
+}));
 vi.mock("@/features/hoondok/jeongseong-api", () => ({
   jeongseongAPI: { current: vi.fn(), create: vi.fn(), abandon: vi.fn() },
 }));
 
 import { GardenScreen } from "@/features/hoondok/garden/components/garden-screen";
-import { historyAPI } from "@/features/hoondok/history-api";
 import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
-import { missionsAPI } from "@/features/hoondok/missions-api";
 import { notesAPI } from "@/features/hoondok/note/notes-api";
 import { readAllNotes, writeNote } from "@/features/hoondok/note/storage";
 import { DeviceRecordsScreen, notesAsText } from "@/features/hoondok/records/components/device-records";
@@ -51,6 +52,7 @@ import {
   volumeTitle,
 } from "@/features/hoondok/records/records";
 import { screenFor } from "@/features/hoondok/screens";
+import { weeklyAPI } from "@/features/hoondok/weekly/api";
 import { identityAPI } from "@/features/identity/api";
 
 const USER = { id: "u1", email: "a@b.c", display_name: "효진" };
@@ -251,16 +253,9 @@ describe("나의 기록 순수 함수", () => {
 
 describe("정원 '모아 보기' 묶음", () => {
   function renderGarden() {
-    vi.mocked(missionsAPI.summary).mockResolvedValue({
-      today: { read: false, pray: false, study: false },
-      streak_days: 0,
-      best_streak_days: 0,
-      total_days: 0,
-      week: [],
-    });
-    vi.mocked(historyAPI.month).mockResolvedValue({ month: "2026-09", days: [] });
+    vi.mocked(weeklyAPI.list).mockResolvedValue({ items: [], next_before: null });
     vi.mocked(jeongseongAPI.current).mockResolvedValue({ period: null });
-    return render(wrap(<GardenScreen month="2026-09" today="2026-09-29" />));
+    return render(wrap(<GardenScreen />));
   }
 
   it("나의 기록·지난 훈독은 수 없이 입구 줄만 두고, 형광펜 목록을 부르지 않는다", async () => {
@@ -455,13 +450,13 @@ describe("이 기기의 기록", () => {
 
   it("정원 입구는 기기 기록이 있을 때만 — 비로그인 정원에만 둔다", async () => {
     loggedOut();
-    const { unmount } = render(wrap(<GardenScreen month="2026-09" today="2026-09-29" />));
+    const { unmount } = render(wrap(<GardenScreen />));
     await screen.findByRole("link", { name: "시작하기" });
     expect(screen.queryByRole("link", { name: /오늘의 한 줄/ })).toBeNull();
     unmount();
 
     writeNote("2026-09-28", "먼저 인사하기");
-    render(wrap(<GardenScreen month="2026-09" today="2026-09-29" />));
+    render(wrap(<GardenScreen />));
     await screen.findByRole("link", { name: "시작하기" });
     expect(screen.getByRole("link", { name: /오늘의 한 줄 1개/ })).toHaveAttribute("href", "/records/device");
     expect(libraryAPI.highlights).not.toHaveBeenCalled();

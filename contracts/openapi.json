@@ -12437,7 +12437,7 @@
         "type": "object"
       },
       "SummaryResponse": {
-        "description": "API-HD-004. 연속일·최대·누적은 read 기준이며 저장하지 않는다. week 는 월요일 시작 7칸.",
+        "description": "API-HD-004. 연속일·최대·누적은 read 기준이며 저장하지 않는다. week 는 일요일 시작 7칸(DEC-PWA-035).",
         "properties": {
           "best_streak_days": {
             "title": "Best Streak Days",
@@ -13782,6 +13782,176 @@
         "title": "WeekDay",
         "type": "object"
       },
+      "WeeklyBookmarkHistory": {
+        "description": "API-HD-137 정원 \"지난 주들\" — 꽂아 둔 주, 최근 주부터. next_before 로 이어 읽는다.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyBookmarkWeek"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "items",
+          "next_before"
+        ],
+        "title": "WeeklyBookmarkHistory",
+        "type": "object"
+      },
+      "WeeklyBookmarkPick": {
+        "description": "API-HD-135 본문. 주는 서버가 오늘 날짜로 정한다.",
+        "properties": {
+          "basis": {
+            "enum": [
+              "jeongseong",
+              "woven",
+              "general"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_id",
+          "basis"
+        ],
+        "title": "WeeklyBookmarkPick",
+        "type": "object"
+      },
+      "WeeklyBookmarkResponse": {
+        "description": "API-HD-134·135·136 응답.",
+        "properties": {
+          "has_pinned_week": {
+            "title": "Has Pinned Week",
+            "type": "boolean"
+          },
+          "last_week": {
+            "$ref": "#/components/schemas/WeeklyBookmarkWeek"
+          },
+          "last_week_topics": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Last Week Topics",
+            "type": "array"
+          },
+          "this_week": {
+            "$ref": "#/components/schemas/WeeklyBookmarkWeek"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "this_week",
+          "last_week",
+          "last_week_topics",
+          "has_pinned_week"
+        ],
+        "title": "WeeklyBookmarkResponse",
+        "type": "object"
+      },
+      "WeeklyBookmarkWeek": {
+        "description": "한 주(일요일 시작) 책갈피. 넣은 카드가 없거나 지금 공개되지 않은 카드면 card=null 이다.",
+        "properties": {
+          "basis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "jeongseong",
+                  "woven",
+                  "general",
+                  "legacy"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/WovenLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "pinned": {
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "pinned_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned On"
+          },
+          "star_dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Star Dates",
+            "type": "array"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "card",
+          "basis",
+          "pinned",
+          "pinned_on",
+          "lines",
+          "star_dates"
+        ],
+        "title": "WeeklyBookmarkWeek",
+        "type": "object"
+      },
       "WeightedSourceSchema": {
         "description": "Weighted 검색 소스별 비중 설정.",
         "properties": {
@@ -14090,6 +14260,31 @@
           "body"
         ],
         "title": "WordsResponse",
+        "type": "object"
+      },
+      "WovenLine": {
+        "description": "그날 엮인 줄 — 남긴 카드 문장, 없으면 첫 밑줄. 원문 권리가 없는 날은 줄이 없다.",
+        "properties": {
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "work_title": {
+            "title": "Work Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "open_date",
+          "text",
+          "work_title"
+        ],
+        "title": "WovenLine",
         "type": "object"
       }
     }
@@ -23866,6 +24061,155 @@
           }
         },
         "summary": "Get Summary",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/weekly-bookmark": {
+      "get": {
+        "description": "API-HD-134 이번 주·지난주 책갈피(카드·이유 종류·엮인 줄·별 켠 날·꽂음 여부). 401 미인증.",
+        "operationId": "get_weekly_bookmark_hoondok_me_weekly_bookmark_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyBookmarkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Weekly Bookmark",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-135 이번 주 카드 넣기(없을 때만, 멱등). 404 비공개 카드, 422 이유 값, 403 CSRF, 401 미인증.",
+        "operationId": "put_weekly_bookmark_hoondok_me_weekly_bookmark_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyBookmarkPick"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyBookmarkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Weekly Bookmark",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/weekly-bookmark/pin": {
+      "post": {
+        "description": "API-HD-136 지난주 책갈피를 정원에 꽂아 두기(멱등). 404 지난주 책갈피 없음, 403 CSRF, 401 미인증.",
+        "operationId": "pin_weekly_bookmark_hoondok_me_weekly_bookmark_pin_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyBookmarkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pin Weekly Bookmark",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/weekly-bookmarks": {
+      "get": {
+        "description": "API-HD-137 꽂아 둔 지난 주들(정원), 최근 주부터. 401 미인증.",
+        "operationId": "list_weekly_bookmarks_hoondok_me_weekly_bookmarks_get",
+        "parameters": [
+          {
+            "description": "이 주(week_start) 미만부터",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "이 주(week_start) 미만부터",
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 30,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyBookmarkHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Weekly Bookmarks",
         "tags": [
           "hoondok"
         ]

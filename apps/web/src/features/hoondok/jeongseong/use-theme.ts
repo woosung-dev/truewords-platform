@@ -5,7 +5,7 @@ import type { CardPublic } from "@truewords/api-client-ts/types";
 import { useCallback, useMemo } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { pickThemedCard, type ThemedPick, themedReason } from "../personal/pick";
-import { useDailyCard, usePersonalAnswers } from "../personal/use-personal";
+import { usePersonalAnswers, useWeeklyCard, type WeeklyBasis } from "../personal/use-personal";
 import { useJeongseongCurrent } from "../use-jeongseong";
 import { type ThemeOption, themePickInput } from "./theme";
 import { type ThemeJeongseongState, themeJeongseongState } from "./theme-state";
@@ -37,6 +37,10 @@ export function useThemeJeongseong(): {
   return { state: ready, isError: false, isLoggedIn: true };
 }
 
+/** 개인 정성 주제로 고른 장만 jeongseong 이다(공식 정성은 고르기에 쓰지 않는다) */
+const themedBasis = (pick: ThemedPick | null): WeeklyBasis =>
+  pick?.source === "jeongseong" ? "jeongseong" : "general";
+
 export type ThemedCardState =
   | { status: "loading" }
   | { status: "error" }
@@ -45,20 +49,21 @@ export type ThemedCardState =
 /**
  * 나의 책갈피 한 장. 정성 주제(theme)가 있으면 그 주제로 먼저, 없거나 맞는 장이 없으면 요즘 마음·관심 주제로,
  * 그것도 없으면 그날 공통 카드 + FALLBACK_REASON. 고르기는 기기 안에서 한다(답은 로그인이면 계정에 저장).
- * 같은 날에는 처음 고른 장을 그대로 둔다(useDailyCard). theme 이 undefined 면 정성을 아직 모르는 것이라 고정을 적지 않는다.
+ * 같은 주에는 처음 고른 장을 그대로 둔다(useWeeklyCard). theme 이 undefined 면 정성을 아직 모르는 것이라 고정을 적지 않는다.
  */
 export function useThemedCard(theme: readonly ThemeOption[] | null | undefined): ThemedCardState {
   const { answers } = usePersonalAnswers();
   const choose = useCallback(
-    (cards: readonly CardPublic[], today: string) =>
-      pickThemedCard(cards, { ...answers, theme: theme ? themePickInput(theme) : null }, today),
+    (cards: readonly CardPublic[], seed: string) =>
+      pickThemedCard(cards, { ...answers, theme: theme ? themePickInput(theme) : null }, seed),
     [answers, theme],
   );
-  const state = useDailyCard({
+  const state = useWeeklyCard({
     lockable: true,
     settled: theme !== undefined,
     choose,
     reasonOf: themedReason,
+    basisOf: themedBasis,
   });
   if (state.status === "error") return { status: "error" };
   if (state.status === "loading") return state;

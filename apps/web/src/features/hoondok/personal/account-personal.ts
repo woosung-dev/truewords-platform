@@ -10,7 +10,6 @@ import { readDeviceOwner } from "@/features/identity/device-owner";
 import { localKeysWithPrefix, safeLocalStorage } from "@/lib/safe-storage";
 import { isRetryable } from "../api-errors";
 import { createSerial } from "../serial";
-import { ACCOUNT_DAILY_PICK_PREFIX } from "./daily-pick";
 import { type AccountAnswers, type PersonalAnswersPut, personalAPI } from "./personal-api";
 import {
   ANSWERS_KEY,
@@ -22,6 +21,7 @@ import {
   readRaw,
   writeAnswers,
 } from "./storage";
+import { ACCOUNT_WEEKLY_PICK_PREFIX, LEGACY_ACCOUNT_DAILY_PICK_PREFIX } from "./weekly-pick";
 
 const CACHE_PREFIX = "hoondok:personal:account:";
 const OUTBOX_PREFIX = "hoondok:outbox:personal:";
@@ -93,8 +93,8 @@ export function setPersonalUser(userId: string | null): void {
   notifyPersonal();
 }
 
-// 이번 세션에 서버 답을 받아 캐시에 둔 계정. 책갈피 하루 고정(daily-pick.ts)은 이 값이 지금 계정일 때만 적는다 —
-// 예전 캐시·빈 답으로 고른 장이 하루 내내 남지 않게.
+// 이번 세션에 서버 답을 받아 캐시에 둔 계정. 이번 주 책갈피 고정(weekly-pick.ts)은 이 값이 지금 계정일 때만 적는다 —
+// 예전 캐시·빈 답으로 고른 장이 한 주 내내 남지 않게.
 let loadedUser: string | null = null;
 
 /** 서버 답을 받아 둔 계정 id(useSyncExternalStore 스냅샷). 아직이면 null */
@@ -237,7 +237,8 @@ export function clearPersonalCache(): void {
   removeKeys([
     ...localKeysWithPrefix(CACHE_PREFIX),
     ...localKeysWithPrefix(OUTBOX_PREFIX),
-    ...localKeysWithPrefix(ACCOUNT_DAILY_PICK_PREFIX),
+    ...localKeysWithPrefix(ACCOUNT_WEEKLY_PICK_PREFIX),
+    ...localKeysWithPrefix(LEGACY_ACCOUNT_DAILY_PICK_PREFIX),
   ]);
   notifyPersonal();
 }

@@ -1,7 +1,7 @@
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { expect, signInWithGoogleApi, test } from "./hoondok-test";
 
-// 오늘의 책갈피 (PLAN-HD-012, SCR-PWA-022~026). 시드 seed_hoondok_journey.py 의 active 카드 3장 중 오늘 회전 카드를 쓴다.
+// 이번 주 책갈피 (PLAN-HD-012, SCR-PWA-022~026·038). 시드 seed_hoondok_journey.py 의 active 카드 3장 중 오늘 회전 카드를 쓴다.
 // 플래그 NEXT_PUBLIC_HOONDOK_CARDS=1 은 playwright.config webServer env 가 준다. 계정은 매번 새로 만든다(재실행 안전).
 const headers = { "X-Requested-With": "XMLHttpRequest" };
 
@@ -54,7 +54,7 @@ async function grantClipboard(context: BrowserContext, origin: string) {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
 }
 
-test("홈 오늘의 책갈피 꺼내기 → 받기 화면 → 건네기 시트 → 원문 밑줄 → 다시 꺼내기 (비로그인)", async ({
+test("홈 이번 주 책갈피 한 줄 → 받기 화면 → 보내기 시트 → 원문 밑줄 → 다시 꺼내기 (비로그인)", async ({
   page,
   baseURL,
 }) => {
@@ -62,27 +62,19 @@ test("홈 오늘의 책갈피 꺼내기 → 받기 화면 → 건네기 시트 �
   const card = await todayCard(page);
 
   await page.goto("/");
-  const home = page.locator(".home-board");
-  await expect(page.getByRole("heading", { name: "오늘의 책갈피" })).toBeVisible();
-  // 꺼내기 전에는 본문이 없고, 비로그인은 장수 대신 로그인 길을 본다
-  await expect(home).toHaveAttribute("data-state", "closed");
-  await expect(home).not.toContainText(card.text);
-  await expect(home.getByRole("link", { name: "로그인하고 책갈피 모아 두기" })).toBeVisible();
-  await home.getByRole("button", { name: "오늘의 책갈피 꺼내기" }).click();
-  // 같은 자리에서 카드가 열린다 — 본문·이어 읽기(원문 링크)·한 사람에게 보내기
-  await expect(home).toHaveAttribute("data-state", "open");
-  await expect(home).toContainText(card.text);
-  await expect(home.getByRole("button", { name: "한 사람에게 보내기" })).toBeVisible();
-  await expect(home.getByRole("link", { name: "이 문장에서 이어 읽기" })).toHaveAttribute(
-    "href",
-    new RegExp(`card=${card.id}`),
-  );
-  expect(await page.evaluate(() => window.localStorage.getItem("hoondok:card:received"))).toContain(card.id);
+  // 홈은 "이번 주 책갈피" 한 줄(64px)만 둔다 — 답이 없는 비로그인은 첫날 오늘 편성 카드로 한 주를 고정한다
+  const line = page.locator(".wk-line");
+  await expect(line).toContainText("이번 주 책갈피");
+  await expect(line).toContainText(card.text);
+  await expect(line).toHaveAttribute("href", "/bookmark");
+  expect((await line.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(64);
   expect(await overflow(page)).toBe(0);
 
-  // 받기 화면: 홈에서 이미 꺼냈으므로 모션 없이 읽기
-  await page.goto("/bookmark");
+  // 받기 화면: 처음 열면 한 번 꺼내는 모션 뒤 읽기
+  await line.click();
+  await expect(page).toHaveURL(/\/bookmark$/);
   await expect(page.locator(".bmk--read")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "이번 주 엮인 줄" })).toBeVisible();
   const reinsert = page.getByRole("button", { name: /책에 다시 꽂기/ });
   await expect(reinsert).toBeEnabled();
   await expect(page.locator(".bmk-card")).toContainText(card.text);
@@ -92,7 +84,7 @@ test("홈 오늘의 책갈피 꺼내기 → 받기 화면 → 건네기 시트 �
 
   // 사진 카드 시트: 서버 이미지 미리보기 + 크기·바탕·출처 고르기가 저장 링크 주소에 그대로 실린다
   await grantClipboard(page.context(), baseURL ?? "");
-  await page.getByRole("button", { name: "건네기" }).click();
+  await page.getByRole("button", { name: "보내기" }).click();
   const sheet = page.getByRole("dialog", { name: "사진 카드로 건네기" });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("img", { name: /건넬 사진 카드/ })).toBeVisible();
@@ -162,7 +154,7 @@ test("받은 사람 화면은 로그인 없이 열리고 OG 는 2:1 이미지를
   await expect(page.getByRole("button", { name: "책갈피 다시 꺼내기" })).toBeVisible();
 });
 
-test("오늘 카드가 아닌 장을 받으면 나도 꺼내기 → 홈에서 한 번 꺼내지고 pull 은 주소에서 지워진다", async ({ page }) => {
+test("이번 주 장이 아닌 카드를 받으면 나도 꺼내기 → /bookmark 에서 이번 주 장을 받는다", async ({ page }) => {
   const today = await todayCard(page);
   const list = await page.request.get("/api/backend/hoondok/cards");
   expect(list.status()).toBe(200);
@@ -172,19 +164,13 @@ test("오늘 카드가 아닌 장을 받으면 나도 꺼내기 → 홈에서 �
 
   await page.goto(`/c/${other.id}`);
   await expect(page.locator(".rcv__q")).toContainText(other.text);
-  const primary = page.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" });
-  await expect(primary).toHaveAttribute("href", "/?pull=1");
+  const primary = page.getByRole("link", { name: "나도 이번 주 한 장 꺼내기" });
+  await expect(primary).toHaveAttribute("href", "/bookmark");
   await primary.click();
 
-  const home = page.locator(".home-board");
-  await expect(home).toHaveAttribute("data-state", "open");
-  await expect(home).toContainText(today.text);
-  await expect(page).toHaveURL(/\/$/);
-
-  // 이미 꺼낸 뒤 다시 와도 아무 일도 하지 않고 pull 만 지운다
-  await page.goto("/?pull=1");
-  await expect(home).toHaveAttribute("data-state", "open");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/bookmark$/);
+  await expect(page.locator(".bmk--read")).toBeVisible();
+  await expect(page.locator(".bmk-card")).toContainText(today.text);
 });
 
 test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피에 소급되고, 건넴이 남는다", async ({ page, baseURL }) => {
@@ -231,7 +217,7 @@ test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피�
   // 건네기(클립보드 폴백) → 내 카드 갤러리 탭, 바탕을 바꿔 건넨 모양이 다시 건넬 때 그대로 열린다
   await grantClipboard(page.context(), baseURL ?? "");
   await page.goto("/bookmark");
-  await page.getByRole("button", { name: "건네기" }).click();
+  await page.getByRole("button", { name: "보내기" }).click();
   const sheet = page.getByRole("dialog", { name: "사진 카드로 건네기" });
   await sheet.getByRole("radio", { name: "호수" }).click();
   await sheet.getByRole("button", { name: "글로 복사" }).click();

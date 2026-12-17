@@ -62,18 +62,18 @@ describe("constellationLinks (연속일 선)", () => {
     expect(constellationLinks([false, false, true, false, false, false, false])).toEqual([]);
     expect(constellationLinks([])).toEqual([]);
   });
-  it("일주일을 다 읽으면 여섯 선이 월→일로 이어진다", () => {
+  it("일주일을 다 읽으면 여섯 선이 일→토로 이어진다", () => {
     expect(constellationLinks(Array(7).fill(true))).toHaveLength(6);
   });
 
   it("별자리는 연속 구간마다 선을 그리고 훈독한 날만 data-done 이다", () => {
     const { container } = render(
-      <WeekConstellation todayWeekday={4} doneByDay={[true, true, false, true, false, false, false]} />,
+      <WeekConstellation todayWeekday={3} doneByDay={[true, true, false, true, false, false, false]} />,
     );
-    // 좁은 화면·넓은 화면 두 벌 × 선 1개(월-화)
+    // 좁은 화면·넓은 화면 두 벌 × 선 1개(일-월)
     expect(container.querySelectorAll(".week__lines--narrow line")).toHaveLength(1);
     expect(container.querySelectorAll(".week__lines--wide line")).toHaveLength(1);
     expect(container.querySelectorAll(".week__day[data-done]")).toHaveLength(3);
-    expect(container.querySelector(".week__day[data-today]")).toHaveAttribute("aria-label", "목요일 · 훈독 완료");
+    expect(container.querySelector(".week__day[data-today]")).toHaveAttribute("aria-label", "수요일 · 훈독 완료");
   });
 });

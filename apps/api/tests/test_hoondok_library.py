@@ -914,6 +914,7 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
         get_recent_search_repository,
         get_user_personal_repository,
         get_user_prefs_repository,
+        get_weekly_bookmark_repository,
         get_card_repository,
         get_public_question_repository,
         get_jeongseong_closing_repository,
@@ -945,6 +946,7 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
     app.dependency_overrides[get_user_prefs_repository] = lambda: _Noop()  # 화면 설정 purger (API-HD-120)
     app.dependency_overrides[get_recent_search_repository] = lambda: _Noop()  # 최근 검색 purger (API-HD-122)
     app.dependency_overrides[get_user_personal_repository] = lambda: _Noop()  # 맞춤 첫 말씀 답 purger (API-HD-126)
+    app.dependency_overrides[get_weekly_bookmark_repository] = lambda: _Noop()  # 이번 주 책갈피 purger (ENT-HD-039)
     try:
         assert ctx.delete("/hoondok/auth/me", headers=XHR).status_code == 204
     finally:
@@ -966,6 +968,7 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
             get_user_prefs_repository,
             get_recent_search_repository,
             get_user_personal_repository,
+            get_weekly_bookmark_repository,
         ):
             app.dependency_overrides.pop(provider, None)
 

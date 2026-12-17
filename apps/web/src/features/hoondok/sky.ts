@@ -54,7 +54,7 @@ export function msUntilNextSlot(now: Date = new Date()): number {
   return kstMidnight + 86_400_000 + boundariesFor(tomorrow.getUTCMonth())[0] * MINUTE_MS - kst.getTime();
 }
 
-/** 이번 주 별자리 선: 월요일부터 7칸 중 연속으로 이어진 두 날끼리만 잇는다. 빈 날을 건너 잇지 않는다 */
+/** 이번 주 별자리 선: 일요일부터 7칸 중 연속으로 이어진 두 날끼리만 잇는다. 빈 날을 건너 잇지 않는다 */
 export function constellationLinks(doneByDay: readonly boolean[]): [number, number][] {
   const links: [number, number][] = [];
   for (let index = 0; index < 6; index += 1) {
@@ -64,8 +64,8 @@ export function constellationLinks(doneByDay: readonly boolean[]): [number, numb
 }
 
 /**
- * 별 7개 자리(월→일, %). narrow 는 하늘 안 별자리 상자 기준(좁은 화면),
- * wide 는 1024px 이상에서 하늘 전체 기준 — 왼쪽 아래(월)에서 오른쪽 위(일)로 대각선을 그린다.
+ * 별 7개 자리(일→토, %). narrow 는 하늘 안 별자리 상자 기준(좁은 화면),
+ * wide 는 1024px 이상에서 하늘 전체 기준 — 왼쪽 아래(일)에서 오른쪽 위(토)로 대각선을 그린다.
  */
 export const STAR_POINTS = [
   { narrow: [6, 46], wide: [4, 63] },

@@ -7430,7 +7430,7 @@ export type SummaryPublicSource = {
 /**
  * SummaryResponse
  *
- * API-HD-004. 연속일·최대·누적은 read 기준이며 저장하지 않는다. week 는 월요일 시작 7칸.
+ * API-HD-004. 연속일·최대·누적은 read 기준이며 저장하지 않는다. week 는 일요일 시작 7칸(DEC-PWA-035).
  */
 export type SummaryResponse = {
     /**
@@ -8267,6 +8267,93 @@ export type WeekDay = {
 };
 
 /**
+ * WeeklyBookmarkHistory
+ *
+ * API-HD-137 정원 "지난 주들" — 꽂아 둔 주, 최근 주부터. next_before 로 이어 읽는다.
+ */
+export type WeeklyBookmarkHistory = {
+    /**
+     * Items
+     */
+    items: Array<WeeklyBookmarkWeek>;
+    /**
+     * Next Before
+     */
+    next_before: string | null;
+};
+
+/**
+ * WeeklyBookmarkPick
+ *
+ * API-HD-135 본문. 주는 서버가 오늘 날짜로 정한다.
+ */
+export type WeeklyBookmarkPick = {
+    /**
+     * Basis
+     */
+    basis: 'jeongseong' | 'woven' | 'general';
+    /**
+     * Card Id
+     */
+    card_id: string;
+};
+
+/**
+ * WeeklyBookmarkResponse
+ *
+ * API-HD-134·135·136 응답.
+ */
+export type WeeklyBookmarkResponse = {
+    /**
+     * Has Pinned Week
+     */
+    has_pinned_week: boolean;
+    last_week: WeeklyBookmarkWeek;
+    /**
+     * Last Week Topics
+     */
+    last_week_topics: Array<string>;
+    this_week: WeeklyBookmarkWeek;
+    /**
+     * Today
+     */
+    today: string;
+};
+
+/**
+ * WeeklyBookmarkWeek
+ *
+ * 한 주(일요일 시작) 책갈피. 넣은 카드가 없거나 지금 공개되지 않은 카드면 card=null 이다.
+ */
+export type WeeklyBookmarkWeek = {
+    /**
+     * Basis
+     */
+    basis: 'jeongseong' | 'woven' | 'general' | 'legacy' | null;
+    card: CardPublic | null;
+    /**
+     * Lines
+     */
+    lines: Array<WovenLine>;
+    /**
+     * Pinned
+     */
+    pinned: boolean;
+    /**
+     * Pinned On
+     */
+    pinned_on: string | null;
+    /**
+     * Star Dates
+     */
+    star_dates: Array<string>;
+    /**
+     * Week Start
+     */
+    week_start: string;
+};
+
+/**
  * WeightedSourceSchema
  *
  * Weighted 검색 소스별 비중 설정.
@@ -8453,6 +8540,26 @@ export type WordsResponse = {
      * Volume
      */
     volume: string;
+    /**
+     * Work Title
+     */
+    work_title: string;
+};
+
+/**
+ * WovenLine
+ *
+ * 그날 엮인 줄 — 남긴 카드 문장, 없으면 첫 밑줄. 원문 권리가 없는 날은 줄이 없다.
+ */
+export type WovenLine = {
+    /**
+     * Open Date
+     */
+    open_date: string;
+    /**
+     * Text
+     */
+    text: string;
     /**
      * Work Title
      */
@@ -14609,6 +14716,99 @@ export type GetSummaryHoondokMeSummaryGetResponses = {
 };
 
 export type GetSummaryHoondokMeSummaryGetResponse = GetSummaryHoondokMeSummaryGetResponses[keyof GetSummaryHoondokMeSummaryGetResponses];
+
+export type GetWeeklyBookmarkHoondokMeWeeklyBookmarkGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/weekly-bookmark';
+};
+
+export type GetWeeklyBookmarkHoondokMeWeeklyBookmarkGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyBookmarkResponse;
+};
+
+export type GetWeeklyBookmarkHoondokMeWeeklyBookmarkGetResponse = GetWeeklyBookmarkHoondokMeWeeklyBookmarkGetResponses[keyof GetWeeklyBookmarkHoondokMeWeeklyBookmarkGetResponses];
+
+export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutData = {
+    body: WeeklyBookmarkPick;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/weekly-bookmark';
+};
+
+export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutError = PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutErrors[keyof PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutErrors];
+
+export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyBookmarkResponse;
+};
+
+export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponse = PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses[keyof PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses];
+
+export type PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/weekly-bookmark/pin';
+};
+
+export type PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyBookmarkResponse;
+};
+
+export type PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostResponse = PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostResponses[keyof PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostResponses];
+
+export type ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Before
+         *
+         * 이 주(week_start) 미만부터
+         */
+        before?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/hoondok/me/weekly-bookmarks';
+};
+
+export type ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetError = ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetErrors[keyof ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetErrors];
+
+export type ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyBookmarkHistory;
+};
+
+export type ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetResponse = ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetResponses[keyof ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetResponses];
 
 export type ListMeditationSharesHoondokMeditateSharesGetData = {
     body?: never;
