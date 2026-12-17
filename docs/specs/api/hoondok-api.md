@@ -472,6 +472,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-17 | 보내기 인사는 계기 순간의 한 문장(`DEC-PWA-042`). API 와 사진 카드 이미지 라우트, 받는 화면 `/c/{id}` 는 바뀌지 않는다 — 정성 마친 날·주일 접기 계기 버튼이 인사 문장을 클립보드에 복사하고 보내기 시트를 열 뿐이며 인사는 서버에 보내거나 저장하지 않는다 | 확정 · 미구현 |
 | 2026-12-17 | 정성 모델 정리(`DEC-PWA-037` D13·D13-1·D13-2). API-HD-009 `duration_days` 를 7·21·40 고정값에서 `1`~`365` 정수로 넓힌다(받던 값은 모두 범위 안, oasdiff allowlist 에 근거). 시작일 범위(오늘~+30)는 그대로이고 미래 시작은 `upcoming`(예정). 웹은 API-HD-017 을 부르지 않고, API-HD-097 에 `card_id` 없이 `way: "keep"` 만 보내며 099 의 `card`·`received` 를 그리지 않는다 — 서버·필드·컬럼은 남기고 다음 배포에서 정리 후보 | 확정 · 구현(미머지) |
 | 2026-12-17 | 공식 정성(`DEC-PWA-038`)·편성 주제(QD, `DEC-PWA-035`) 구현. API-HD-129~133 경로 확정(`[가정]` 해제), API-HD-138 공식 정성 그만하기·API-HD-139 편성 주제 신설. API-HD-009 GET 에 `official` 추가(하위 호환), API-HD-134 `last_week_topics` 를 편성 주제 → 그날 정성 주제로 채운다. 사용자 AI 훈독 오늘 응답에 `topic` 추가. 아침 알림 일차 접두는 공식 정성 먼저, 시작일 알림은 본문 끝 한 줄 | 확정 · 구현(미머지) |
+| 2026-12-17 | `HOONDOK_TOGETHER_MIN_COUNT` 기본 3 → 10(`DEC-PWA-040`). API-HD-029 `count`·`missions`·`any_count` 와 API-HD-132 공식 정성 참여 수가 같은 설정을 쓴다(공식 정성 쪽 따로 두던 10 상수 삭제). 응답 모양은 그대로 | 확정 · 구현(미머지) |
 
 ---
 
@@ -709,7 +710,7 @@ body `{ book_series, status, scope_search, scope_full_text, scope_jeongseong, au
 { "date": "2026-09-23", "count": null, "is_shown": false, "threshold": 10 }
 ```
 
-- 완료자가 `threshold`(`HOONDOK_TOGETHER_MIN_COUNT`, 기본 3. 2026-12-15 오픈 초기 인원에 맞춰 10에서 낮춤 — 1·2명은 "나 혼자"가 드러나 숨긴다) 미만이면 `count=null`, `is_shown=false` — 숫자 자체를 내려보내지 않는다.
+- 완료자가 `threshold`(`HOONDOK_TOGETHER_MIN_COUNT`, 기본 10. 2026-12-15 3으로 낮췄다가 2026-12-17 `DEC-PWA-040` 으로 10으로 되돌림 — 숫자가 작으면 "나 혼자"가 드러나 숨긴다. API-HD-132 공식 정성 참여 수도 같은 설정) 미만이면 `count=null`, `is_shown=false` — 숫자 자체를 내려보내지 않는다.
 - 집계는 `mission_logs` 의 `mission_date = 오늘(KST)` · `star_condition()` 의 `COUNT(DISTINCT user_id)` 이고 `users.deleted_at` 이 있는 사용자는 뺀다. 인덱스 `ix_mission_logs_date_kind(mission_date, kind)`.
 - 원시 수를 프로세스 메모리에 `HOONDOK_TOGETHER_CACHE_SECONDS`(기본 60초) 동안 둔다. 워커별 캐시라 워커 사이 값이 잠시 다를 수 있고, 방금 완료한 사용자가 아직 빠진 값일 수 있다. 0 이면 매 요청 집계한다.
 - 이 숫자는 푸시 알림에 넣지 않는다.
@@ -915,7 +916,7 @@ API-HD-045·072 규칙:
 
 - 관리자(API-HD-129~131): `viewer` 는 목록만, 등록·수정은 `admin` 이상(아니면 403). 쓰기는 `X-Requested-With`·감사 기록(`official_jeongseong.create`·`official_jeongseong.update`). 입력은 이름(1~40)·소개 한 줄(1~80)·시작일·기간(1~365일)·협회 공지 링크(선택, `https://`). 목록은 시작일 최근 순이고 상태·오늘 일차·끝날·정확한 참여 수(그만두지 않은 서로 다른 사용자, 삭제 사용자 제외)를 함께 준다. 단건 조회는 없다.
 - 상태는 저장하지 않고 날짜로 정한다: 시작 전 `upcoming` → 시작일~끝날 `ongoing` → 끝난 뒤 `completed`. 등록 시작일은 오늘 이후(지난 날 422). 진행이 시작되면 시작일·기간·공지 링크를 바꿀 수 없고(다른 값이면 409, 같은 값은 통과) 이름·소개만 고친다. 날짜가 겹치는 공식 정성은 409(동시 진행 1개). 이름을 바꾸면 참여 행의 정성 주제도 같은 이름으로 맞춘다.
-- 공개 조회(API-HD-132, 인증 없음·항상 200): `{official}` — 진행 중인 것, 없으면 가장 가까운 예정 하나, 없으면 null. 이름·소개·시작일·기간·끝날·공지 링크·상태·오늘 공식 일차(시작 전 null)·익명 참여 수(10명 미만 null, `DEC-PWA-040`). 이름 목록·개인별 진행은 어느 응답에도 없다(비감시 원칙).
+- 공개 조회(API-HD-132, 인증 없음·항상 200): `{official}` — 진행 중인 것, 없으면 가장 가까운 예정 하나, 없으면 null. 이름·소개·시작일·기간·끝날·공지 링크·상태·오늘 공식 일차(시작 전 null)·익명 참여 수(`HOONDOK_TOGETHER_MIN_COUNT`(기본 10) 미만 null, `DEC-PWA-040`). 이름 목록·개인별 진행은 어느 응답에도 없다(비감시 원칙).
 - 함께하기(API-HD-133, 201 `JeongseongOfficialPeriod`): 로그인 필수. 본문 `{official_id}`. 위 공개 조회가 돌려주는 공식 정성만 받는다(아니면 409, 없으면 404). 이미 함께하면 그 참여를 그대로 돌려준다. 공식 1개 + 개인 1개를 동시에 둔다(ENT-HD-004 부분 unique 종류별). 일차는 공식 시작일 기준이고 늦게 참여해도 놓친 앞날은 내지 않는다(`joined_on` 부터 센다).
 - 그만하기(API-HD-138, 204): 진행 중인 공식 참여를 `abandoned` 로 바꾼다. 개인 정성은 그대로. 함께하지 않으면 404. API-HD-009 DELETE 는 개인 정성만 다룬다.
 - API-HD-009 GET 에 `official`(진행 중인 공식 참여, 없으면 null)을 더했다. `period`·`last_ended` 는 개인 정성 그대로. 공식 기간이 끝나면 읽는 시점에 `completed` 로 바꾸고 마무리 카드 자리(정원)에 남긴다.
