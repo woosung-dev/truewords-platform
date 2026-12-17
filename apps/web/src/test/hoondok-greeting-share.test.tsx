@@ -135,12 +135,12 @@ describe("인사 복사와 시트", () => {
     await waitFor(() => expect(screen.getByTestId("page-toast")).toHaveTextContent(GREETING_TOAST));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(marked.mutate).toHaveBeenCalledWith(CARD.id);
-    // 2.4초 뒤 사라진다. 바쁜 CI 에서는 토스트 효과(타이머 등록)가 늦게 돌 수 있어 먼저 비우고 넘긴다
+    // 2.4초 뒤 사라진다. 토스트 효과(타이머 등록)가 늦게 돌 수 있어 밀린 일을 먼저 비운 뒤 시간을 넘긴다
     await act(async () => {
-      vi.advanceTimersByTime(0);
+      await vi.advanceTimersByTimeAsync(0);
     });
     await act(async () => {
-      vi.advanceTimersByTime(2500);
+      await vi.advanceTimersByTimeAsync(2500);
     });
     expect(screen.getByTestId("page-toast")).toBeEmptyDOMElement();
   });
