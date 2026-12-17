@@ -323,6 +323,32 @@ async def test_ended_official_survives_concurrent_completion(ctx: Ctx, monkeypat
     assert len(closings) == 1
 
 
+async def test_join_double_submit_returns_first_row(ctx: Ctx, monkeypatch: pytest.MonkeyPatch):
+    """함께하기를 동시에 두 번 눌러도 먼저 들어간 행을 201 로 돌려준다(부분 unique 위반 뒤 500 없음)."""
+    created = _create(ctx)
+    original = JeongseongRepository.create
+
+    async def racing(self: JeongseongRepository, period: JeongseongPeriod) -> JeongseongPeriod:
+        async with ctx.factory() as other:
+            other.add(
+                JeongseongPeriod(
+                    user_id=period.user_id,
+                    topic=period.topic,
+                    duration_days=period.duration_days,
+                    started_on=period.started_on,
+                    official_id=period.official_id,
+                )
+            )
+            await other.commit()
+        return await original(self, period)
+
+    monkeypatch.setattr(JeongseongRepository, "create", racing)
+    res = ctx.client.post("/hoondok/me/official-jeongseong", json={"official_id": created["id"]}, headers=XHR)
+    assert res.status_code == 201, res.text
+    assert res.json()["official_id"] == created["id"]
+    assert len(await _periods(ctx)) == 1
+
+
 async def test_late_joiner_counts_progress_from_join_day(ctx: Ctx):
     created = _create(ctx, duration_days=10)
     ctx.today = TODAY + timedelta(days=4)

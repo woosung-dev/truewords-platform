@@ -205,8 +205,9 @@ class OfficialJeongseongService:
             saved = await self.jeongseong.repo.create(period)
         except IntegrityError:
             # 같은 사람이 동시에 두 번 눌렀다 — 먼저 들어간 행을 돌려준다.
+            # 저장소가 롤백해 official 이 만료됐으므로 같은 값인 인자 official_id 와 견준다.
             existing = await self.jeongseong.repo.get_active_official(user_id)
-            if existing is None or existing.official_id != official.id:
+            if existing is None or existing.official_id != official_id:
                 raise ConflictError(detail="이미 함께하는 공식 정성이 있어요")
             saved = existing
         return await self.jeongseong.to_official_response(saved, today)
