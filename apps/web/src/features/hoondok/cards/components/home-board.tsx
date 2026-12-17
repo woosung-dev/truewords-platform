@@ -2,6 +2,7 @@
 
 // SCR-PWA-022 홈 책갈피 자리의 대체 판. 카드가 없는 날(기능 꺼짐·오늘 카드 없음) 서고·검색으로 안내한다.
 // 홈 책갈피는 이번 주 책갈피 한 줄(weekly/components/week-home)이 맡는다.
+// 홈의 채운 버튼은 오늘의 훈독 판(SCR-PWA-043) 하나라 이 판의 두 버튼은 모두 채우지 않는다.
 import { BooksIcon } from "@phosphor-icons/react/dist/ssr/Books";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
 import Link from "next/link";
@@ -33,7 +34,7 @@ export function HomeBoardFallback({ serverSlot }: { serverSlot: SkySlot }) {
         </h2>
         <p className="home-board__title">말씀 서고에서 골라 읽어요</p>
         <p className="home-board__lede">읽고 싶은 말씀을 직접 골라 읽을 수 있어요.</p>
-        <Link className="btn btn-primary home-board__go" href="/library">
+        <Link className="btn btn-ghost home-board__go home-board__go--2" href="/library">
           서고에서 고르기
           <span className="home-board__nub" aria-hidden="true">
             <BooksIcon size={20} />

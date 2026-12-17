@@ -85,7 +85,7 @@ function StudyCheck({ study }: { study: StudyState }) {
             <span className="wd-done__tx">
               {isFirst ? "오늘 말씀 읽었습니다" : "오늘 말씀 읽음으로 기록"}
               <small id={helpId}>
-                {isFirst ? "한 번 누르면 이번 주 별에 오늘이 채워져요" : "기록하면 이번 주 별에 오늘이 채워져요"}
+                {isFirst ? "한 번 누르면 오늘 읽은 날로 남아요" : "기록하면 오늘 읽은 날로 남아요"}
               </small>
             </span>
           </button>

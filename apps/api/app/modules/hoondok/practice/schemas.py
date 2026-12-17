@@ -12,8 +12,6 @@ AuthorityGrade = Literal["O1", "O2", "O3", "O4", "O5", "R"]
 ReviewStatus = Literal["reviewed", "unverified", "withdrawn"]
 TodayStatus = Literal["available", "none", "withdrawn"]
 MissionKind = Literal["read", "pray", "study", "meditate"]  # 경로 파라미터 검증 → 알 수 없는 kind 는 422
-# 별(연속일·이번 주·누적·월 기록)을 세는 완료 — 훈독하기·말씀 읽기·네 단계 훈독 중 하나. 기도는 세지 않는다.
-STAR_KINDS: tuple[MissionKind, ...] = ("read", "study", "meditate")
 JeongseongDuration = Literal[7, 21, 40]
 JeongseongStatus = Literal["active", "completed", "abandoned"]  # DB 저장 상태
 JeongseongState = Literal["upcoming", "active", "completed"]  # 오늘 기준 계산 상태(저장 안 함)
@@ -54,7 +52,7 @@ class TogetherMissionCount(BaseModel):
 
 
 class TogetherTodayResponse(BaseModel):
-    """API-HD-029 오늘(KST) 훈독하기를 마친 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.
+    """API-HD-029 오늘(KST) 훈독한(별이 켜진, practice.stars) 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.
 
     완료자가 threshold 미만이면 숫자 자체를 내려보내지 않는다(count=null, is_shown=false).
     """
@@ -65,7 +63,7 @@ class TogetherTodayResponse(BaseModel):
     threshold: int
     # 미션별 같은 규칙의 익명 수 — 홈 실천 카드의 "N명". 기존 소비자를 위해 기본값을 둔다.
     missions: list[TogetherMissionCount] = Field(default_factory=list)
-    # 별과 같은 STAR_KINDS(훈독하기·말씀 읽기·네 단계 훈독) 중 하나라도 마친 서로 다른 사용자 수 — 홈 "오늘 식구 N명" 한 줄.
+    # 별이 켜진 서로 다른 사용자 수(count 와 같은 값) — 홈 "오늘 식구 N명" 한 줄.
     # 같은 threshold 규칙으로 미만이면 null. 기존 소비자를 위해 기본값을 둔다.
     any_count: int | None = None
     any_is_shown: bool = False
@@ -92,7 +90,7 @@ class WeekDay(BaseModel):
 
 
 class SummaryResponse(BaseModel):
-    """API-HD-004. 연속일·최대·누적은 read 기준이며 저장하지 않는다. week 는 일요일 시작 7칸(DEC-PWA-035)."""
+    """API-HD-004. 연속일·최대·누적은 별(practice.stars) 기준이며 저장하지 않는다. week 는 일요일 시작 7칸(DEC-PWA-035)."""
 
     today: TodayFlags
     streak_days: int
@@ -102,7 +100,7 @@ class SummaryResponse(BaseModel):
 
 
 class MonthHistoryResponse(BaseModel):
-    """API-HD-010. 해당 월의 날 수만큼 WeekDay(read 완료 기준). 미래 날은 항상 false."""
+    """API-HD-010. 해당 월의 날 수만큼 WeekDay(별 기준). 미래 날은 항상 false."""
 
     month: str  # YYYY-MM
     days: list[WeekDay]

@@ -28,6 +28,7 @@ import "@/app/_hoondok/privacy.css";
 import "@/app/_hoondok/meditate.css";
 import "@/app/_hoondok/notices.css";
 import "@/app/_hoondok/weekly.css";
+import "@/app/_hoondok/home-meditate.css";
 import { HoondokAppShell } from "@/components/hoondok";
 import { isHoondokEnabled } from "@/features/hoondok/flag";
 import { HoondokInAppBrowserBanner } from "@/features/hoondok/install/components/in-app-browser-banner";

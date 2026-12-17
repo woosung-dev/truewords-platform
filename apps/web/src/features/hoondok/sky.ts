@@ -42,6 +42,15 @@ export function skySlotAt(now: Date = new Date()): SkySlot {
   return "night";
 }
 
+/**
+ * 한 주 별자리를 완성하는 "밤"인가. 밤 시간대 가운데 해가 진 뒤부터 하루 경계(05시) 전까지만이다 —
+ * 05시부터 새벽 전까지도 하늘은 밤이지만 그날 훈독을 하기 전이라 뺀다(토요일 새벽에 별자리가 먼저 완성되지 않게).
+ */
+export function isClosingNightAt(now: Date = new Date()): boolean {
+  const hour = new Date(now.getTime() + KST_OFFSET_MS).getUTCHours();
+  return skySlotAt(now) === "night" && (hour < 5 || hour >= 12);
+}
+
 /** 다음 시간대 경계(KST)까지 남은 밀리초. 열어 둔 화면이 경계에서 하늘을 바꿀 때 쓴다 */
 export function msUntilNextSlot(now: Date = new Date()): number {
   const kst = new Date(now.getTime() + KST_OFFSET_MS);
@@ -54,13 +63,10 @@ export function msUntilNextSlot(now: Date = new Date()): number {
   return kstMidnight + 86_400_000 + boundariesFor(tomorrow.getUTCMonth())[0] * MINUTE_MS - kst.getTime();
 }
 
-/** 이번 주 별자리 선: 일요일부터 7칸 중 연속으로 이어진 두 날끼리만 잇는다. 빈 날을 건너 잇지 않는다 */
-export function constellationLinks(doneByDay: readonly boolean[]): [number, number][] {
-  const links: [number, number][] = [];
-  for (let index = 0; index < 6; index += 1) {
-    if (doneByDay[index] && doneByDay[index + 1]) links.push([index, index + 1]);
-  }
-  return links;
+/** 토요일 밤 별자리 선: 일요일부터 7칸 중 켠 별만 요일 순서대로 잇는다(빈 날은 별을 그리지 않으므로 건너 잇는다) */
+export function litChain(doneByDay: readonly boolean[]): [number, number][] {
+  const lit = doneByDay.slice(0, 7).flatMap((isDone, index) => (isDone ? [index] : []));
+  return lit.slice(1).map((to, index): [number, number] => [lit[index], to]);
 }
 
 /**

@@ -4,7 +4,6 @@ import { BookOpenTextIcon } from "@phosphor-icons/react/dist/ssr/BookOpenText";
 import { MissionCard } from "@/components/hoondok";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
 import { useResumeCard } from "@/features/hoondok/library/use-resume";
-import { MeditateHomeItem } from "@/features/hoondok/meditate/components/meditate-home-item";
 import { useNoticeSignal } from "@/features/hoondok/notice/notice-store";
 import type { TodayResponse } from "@/features/hoondok/today";
 import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
@@ -12,7 +11,7 @@ import { TogetherLine } from "@/features/hoondok/together/components/together-li
 import { useMissionCompletion, useSummary } from "@/features/hoondok/use-missions";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 
-// 실천 카드 아이콘 — 네 단계 훈독(meditate-home-item)과 같은 Phosphor duotone 한 세트. 칸 색은 home.css 의 .mission__ic--glyph
+// 실천 카드 아이콘 — Phosphor duotone. 칸 색은 home.css 의 .mission__ic--glyph
 const READ_ICON = <BookOpenTextIcon size={30} weight="duotone" aria-hidden="true" />;
 
 /** 오늘 편성이 정해지기 전 실천 카드 자리. 불러오는 중 카드 높이만 지킨다 */
@@ -35,9 +34,9 @@ function MissionSlot() {
   );
 }
 
-// 홈 "오늘의 실천" — 네 단계 훈독 · 이어 읽기. 기도하기는 홈에 두지 않는다(제품 결정). 위 주인공 판은 "오늘의 책갈피"(cards/components/home-board.tsx)이고,
-// 오늘 읽을 말씀 전문은 훈독 탭(/read)이 갖는다. summary(API-HD-004)·완료(API-HD-005)는 완료 표시와 하단 안내 신호에만 쓴다.
-// "이번 주" 는 하늘 안 별자리(home-sky.tsx HomeWeek)가 같은 summary 로 그린다.
+// 홈 "오늘의 실천" — 이어 읽기. 기도하기는 홈에 두지 않는다(제품 결정). 네 단계 훈독은 위 주인공 판(meditate/components/home-hoondok.tsx)이 갖는다.
+// summary(API-HD-004)·완료(API-HD-005)는 완료 표시와 하단 안내 신호에만 쓴다.
+// 하늘의 별(home-sky.tsx HomeWeek)은 같은 summary 로 그린다.
 export function HomeMissions({ today }: { today: TodayResponse }) {
   const effective = useEffectiveToday(today);
   const { user, isLoading } = useCurrentUser();
@@ -46,7 +45,8 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
   const study = useMissionCompletion("study", user, isLoading);
   // 마지막으로 읽던 원문 구간. 기록이 없거나 불러오지 못하면 지금까지와 같은 서고 안내 카드다
   const resume = useResumeCard();
-  const isReadDone = completion.isDone || Boolean(summary?.today.read);
+  // 오늘 마친 신호 — 훈독(새김+기도) 마침이 기준이고, 예전 읽음 완료도 그대로 센다
+  const isReadDone = completion.isDone || Boolean(summary?.today.read) || Boolean(summary?.today.meditate);
   // 홈에 있다는 신호 — 하단 안내 자리가 설치 안내 또는 알림 제안(첫 방문·오늘 마친 뒤)을 띄운다.
   useNoticeSignal({ placement: "home", isReadDone });
   // 오늘 편성이 아직 정해지지 않았다 — 위에 정성·빈 날 안내가 붙기 전이라 카드 자리만 잡는다
@@ -79,17 +79,7 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
           {!isUndecided && <span className="sect__meta">내 속도로</span>}
         </div>
         <div className="missions" aria-busy={isUndecided || undefined}>
-          {isUndecided ? (
-            <>
-              <MissionSlot />
-              <MissionSlot />
-            </>
-          ) : (
-            <>
-              <MeditateHomeItem />
-              {studyCard}
-            </>
-          )}
+          {isUndecided ? <MissionSlot /> : studyCard}
         </div>
         {!isUndecided && <TogetherLine />}
       </div>

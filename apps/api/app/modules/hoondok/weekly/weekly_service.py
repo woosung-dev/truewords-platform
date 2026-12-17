@@ -5,7 +5,7 @@
   (card_receipts)도 함께 남긴다. 고른 이유는 종류만 저장한다.
 - 지난주 책갈피는 "정원에 꽂아 두기"(API-HD-136)를 누르거나 다음 주 월요일 05시가 지나면 꽂힌 것으로 본다(QB) — 조회할 때
   날짜로 계산하고 따로 도는 작업은 없다.
-- 엮인 줄은 저장하지 않고 그 주 네 단계 훈독 기록에서 계산한다. 별이 켜진 날은 연속일·하늘과 같은 기준(STAR_KINDS)이다.
+- 엮인 줄은 저장하지 않고 그 주 네 단계 훈독 기록에서 계산한다. 별이 켜진 날은 연속일·하늘과 같은 기준(practice.stars)이다.
 """
 
 import uuid
@@ -20,7 +20,6 @@ from app.modules.hoondok.cards.cards_schemas import CardPublic
 from app.modules.hoondok.cards.cards_service import CardService
 from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
 from app.modules.hoondok.practice.repository import MissionLogRepository
-from app.modules.hoondok.practice.schemas import STAR_KINDS
 from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
 from app.modules.hoondok.weekly.weekly_schemas import (
     WeeklyBookmarkHistory,
@@ -76,7 +75,7 @@ class WeeklyBookmarkService:
         cards: dict[uuid.UUID, CardPublic] = await self.cards.visible({row.card_id for row in rows.values()})
         days = [day for start in starts for day in _days(start)]
         lines = await self.records.woven_lines(user_id, days)
-        stars = set(await self.missions.list_dates_in(user_id, STAR_KINDS))
+        stars = set(await self.missions.list_star_dates(user_id))
         weeks = []
         for start in starts:
             row = rows.get(start)

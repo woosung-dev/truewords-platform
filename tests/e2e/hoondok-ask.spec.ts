@@ -197,17 +197,6 @@ test("근거가 0건이면 답을 보이지 않고 확인할 수 없음으로 �
   expect(errors).toEqual([]);
 });
 
-test("훈독하기에서 이 말씀에 질문하기로 들어오면 새 질문 화면에 문장이 채워져 있다", async ({ page }) => {
-  await signUp(page, "ask-read");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/read");
-  const link = page.getByRole("link", { name: "이 말씀에 질문하기" });
-  await expect(link).toBeVisible();
-  await link.click();
-  await expect(page).toHaveURL(/\/ask\/new\?q=/);
-  await expect(page.getByLabel("무엇이 궁금하세요?")).toHaveValue(/말씀은 어떤 뜻인가요\?$/);
-});
-
 test("원문 단락을 누르고 이 단락으로 질문하기로 새 질문을 연다", async ({ page }) => {
   await signUp(page, "ask-passage");
   await page.setViewportSize({ width: 390, height: 844 });

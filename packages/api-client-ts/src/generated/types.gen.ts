@@ -3994,7 +3994,7 @@ export type MissionCompleteResponse = {
 /**
  * MonthHistoryResponse
  *
- * API-HD-010. 해당 월의 날 수만큼 WeekDay(read 완료 기준). 미래 날은 항상 false.
+ * API-HD-010. 해당 월의 날 수만큼 WeekDay(별 기준). 미래 날은 항상 false.
  */
 export type MonthHistoryResponse = {
     /**
@@ -7430,7 +7430,7 @@ export type SummaryPublicSource = {
 /**
  * SummaryResponse
  *
- * API-HD-004. 연속일·최대·누적은 read 기준이며 저장하지 않는다. week 는 일요일 시작 7칸(DEC-PWA-035).
+ * API-HD-004. 연속일·최대·누적은 별(practice.stars) 기준이며 저장하지 않는다. week 는 일요일 시작 7칸(DEC-PWA-035).
  */
 export type SummaryResponse = {
     /**
@@ -7731,7 +7731,7 @@ export type TogetherMissionCount = {
 /**
  * TogetherTodayResponse
  *
- * API-HD-029 오늘(KST) 훈독하기를 마친 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.
+ * API-HD-029 오늘(KST) 훈독한(별이 켜진, practice.stars) 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.
  *
  * 완료자가 threshold 미만이면 숫자 자체를 내려보내지 않는다(count=null, is_shown=false).
  */

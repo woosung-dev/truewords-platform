@@ -53,7 +53,7 @@ type MalssumCardProps =
 export function MalssumCard(props: MalssumCardProps) {
   if (props.status !== "available") {
     // AC-016-04: 대체 콘텐츠를 만들지 않고 상태만 말한다. "곧 온다" 고 약속하지 않는다.
-    // 다음 행동(이어 읽기 → 서고)과 그 안내 문구는 부르는 화면이 정한다(C3, EmptyDayActions).
+    // 다음 행동(이어 읽기 → 서고)과 그 안내 문구는 부르는 화면이 정한다(C3).
     return (
       <div className="card empty" role="status">
         <span className="empty__ic">

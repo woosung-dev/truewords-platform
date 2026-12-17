@@ -15,7 +15,7 @@ describe("훈독 화면 레지스트리", () => {
       return [s.title, s.backHref, s.tabId, s.variant];
     };
     expect(pick("/")).toEqual(["오늘 훈독", undefined, "today", "home"]);
-    expect(pick("/read")).toEqual(["훈독하기", "/", "today", "read"]);
+    expect(pick("/meditate")).toEqual(["네 단계 훈독", undefined, "today", "onb"]);
     expect(pick("/onboarding")).toEqual(["시작하기", "/", "today", "app"]);
     expect(pick("/garden")).toEqual(["나의 정원", undefined, "garden", "app"]);
     expect(pick("/settings")).toEqual(["설정", "/", "garden", "app"]);
@@ -42,7 +42,7 @@ describe("훈독 화면 레지스트리", () => {
 
   it("activeTabId 는 하위 화면을 상위 탭에 귀속한다", async () => {
     const { activeTabId } = await import("../features/hoondok/tabs");
-    expect(activeTabId("/read")).toBe("today");
+    expect(activeTabId("/meditate")).toBe("today");
     expect(activeTabId("/settings")).toBe("garden");
     expect(activeTabId("/search")).toBe("library");
   });

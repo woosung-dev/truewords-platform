@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, col, select
 
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import KST
 from app.core.config import settings
 from app.modules.hoondok.ai_daily_models import AI_DAILY_VOLUME, AiDailyContent, AiDailySchedule
@@ -90,6 +91,7 @@ async def factory():
                 ContentRight.__table__,
                 AiDailyContent.__table__,  # pyright: ignore[reportAttributeAccessIssue]
                 AiDailySchedule.__table__,  # pyright: ignore[reportAttributeAccessIssue]
+                SQLModel.metadata.tables["hoondok_rule_cutovers"],
             ],
         )
     session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
@@ -275,7 +277,7 @@ def test_build_payload_is_single_neutral_text():
     assert build_payload() == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/meditate",
+        "url": "/",
     }
 
 
@@ -284,7 +286,7 @@ def test_build_payload_jeongseong_adds_day_to_body_only():
     assert build_payload(JeongseongDay(day=5)) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "5일차 · 잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/meditate",
+        "url": "/",
     }
 
 
@@ -322,7 +324,7 @@ async def test_payload_and_webpush_arguments(factory, push_on, sent_calls):
     assert json.loads(call["data"]) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/meditate",
+        "url": "/",
     }
     assert call["vapid_private_key"] == "test-private"
     assert call["vapid_claims"] == {"sub": "mailto:admin@example.com"}
@@ -455,7 +457,7 @@ async def test_no_official_reading_with_jeongseong_in_progress_is_sent(factory, 
     assert json.loads(call["data"]) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "3일차 · 잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/meditate",
+        "url": "/",
     }
 
 
@@ -490,7 +492,7 @@ async def test_jeongseong_in_progress_merges_day_into_payload(
     assert json.loads(call["data"]) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": f"{day}일차 · 잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/meditate",
+        "url": "/",
     }
 
 
@@ -527,7 +529,7 @@ async def test_jeongseong_not_in_progress_is_ignored(
     assert json.loads(call["data"]) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/meditate",
+        "url": "/",
     }
 
 
@@ -602,7 +604,7 @@ async def test_ai_daily_schedule_without_legacy_reading_is_sent(factory, push_on
 
     assert (summary.eligible, summary.sent, summary.skipped_no_reading) == (1, 1, 0)
     (call,) = sent_calls
-    assert json.loads(call["data"])["url"] == "/hoondok/meditate"
+    assert json.loads(call["data"])["url"] == "/"
 
 
 async def test_legacy_reading_alone_does_not_count_as_scheduled(factory, push_on, sent_calls):
@@ -764,7 +766,7 @@ async def test_to_email_reflects_jeongseong_in_progress(factory, push_on, sent_c
     assert json.loads(call["data"]) == {
         "title": "오늘 읽을 말씀이 있어요",
         "body": "7일차 · 잠깐 시간 내어 함께 읽어요",
-        "url": "/hoondok/meditate",
+        "url": "/",
     }
 
 

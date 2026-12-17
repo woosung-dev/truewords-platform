@@ -13,6 +13,7 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 from unittest.mock import MagicMock
 
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import today_kst
 from app.main import app
 from app.modules.admin.auth import create_access_token
@@ -122,7 +123,7 @@ async def repo():
     )
     async with engine.begin() as conn:
         await conn.run_sync(
-            SQLModel.metadata.create_all, tables=[User.__table__, MissionLog.__table__, DailyReading.__table__]
+            SQLModel.metadata.create_all, tables=[User.__table__, MissionLog.__table__, DailyReading.__table__, SQLModel.metadata.tables["hoondok_rule_cutovers"]]
         )
     session = AsyncSession(engine, expire_on_commit=False)
     try:
@@ -224,7 +225,7 @@ async def test_summary_reads_schedule_once_for_streak_span():
         async def kinds_on(self, user_id, mission_date):
             return set()
 
-        async def list_dates_in(self, user_id, kinds):
+        async def list_star_dates(self, user_id):
             return self.dates
 
     class _Readings:
@@ -303,8 +304,8 @@ class _Logs:
         self.rows.add(key)
         return log
 
-    async def list_dates_in(self, user_id, kinds):
-        return sorted({d for u, d, k in self.rows if u == user_id and k in kinds})
+    async def list_star_dates(self, user_id):
+        return sorted({d for u, d, k in self.rows if u == user_id and k in ("read", "study", "meditate")})  # 전환일 행 없음 = 옛 기준
 
     async def kinds_on(self, user_id, mission_date):
         return {k for u, d, k in self.rows if u == user_id and d == mission_date}

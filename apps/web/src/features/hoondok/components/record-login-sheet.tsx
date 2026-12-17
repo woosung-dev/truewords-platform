@@ -11,7 +11,7 @@ import { onboardingHref } from "@/features/identity/gate";
 export function RecordLoginSheet({
   returnTo,
   title = "오늘 기록을 남길까요?",
-  lede = "로그인하면 이번 주 별에 오늘이 채워져요.",
+  lede = "로그인하면 오늘 기록이 계정에 남아요.",
   recordLabel = "로그인하고 기록",
   onRecord,
   onSkip,

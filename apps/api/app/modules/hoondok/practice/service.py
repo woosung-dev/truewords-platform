@@ -34,7 +34,6 @@ from app.modules.hoondok.practice.schemas import (
     MissionCompleteResponse,
     MissionKind,
     MonthHistoryResponse,
-    STAR_KINDS,
     SummaryResponse,
     TodayFlags,
     TodayReadingResponse,
@@ -95,7 +94,7 @@ class MissionService:
     async def summary(self, user_id: uuid.UUID) -> SummaryResponse:
         today = self.today_fn()
         kinds_today = await self.repo.kinds_on(user_id, today)
-        done_dates = set(await self.repo.list_dates_in(user_id, STAR_KINDS))
+        done_dates = set(await self.repo.list_star_dates(user_id))
         flags = TodayFlags(
             read="read" in kinds_today,
             pray="pray" in kinds_today,
@@ -122,7 +121,7 @@ class MissionService:
             raise InvalidError(
                 detail=f"조회 연도는 {HISTORY_MIN_YEAR}~{today.year + 1} 사이여야 해요",
             )
-        done_dates = set(await self.repo.list_dates_in(user_id, STAR_KINDS))
+        done_dates = set(await self.repo.list_star_dates(user_id))
         _, days_in_month = calendar.monthrange(year, mon)
         days = [
             WeekDay(date=d, done=(d <= today and d in done_dates))  # 미래 날은 항상 false
@@ -222,7 +221,8 @@ class JeongseongService:
         await self.repo.save(period)
 
     async def _to_response(self, period: JeongseongPeriod, today: date) -> JeongseongPeriodResponse:
-        read_dates = set(await self.missions.list_dates(period.user_id, "read"))
+        # 정성 일차도 별과 같은 기준이다 — 전환일까지의 훈독하기 날도 계속 센다
+        read_dates = set(await self.missions.list_star_dates(period.user_id))
         return JeongseongPeriodResponse(
             id=period.id,
             topic=period.topic,

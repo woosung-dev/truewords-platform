@@ -2,7 +2,8 @@
 
 - 로그인 사용자의 진행 원본은 서버다. 날짜는 서버 훈독 날짜(`today_kst`, KST 05시 기준)이고 오늘 편성된 글에만 쓴다.
 - source=user 는 덮어쓴다. source=guest(로그인 직후 비로그인 진행 올리기)는 오늘 기록이 이미 마친 상태면 그대로 둔다.
-- 저장 결과가 마친 상태이고 오늘 meditate 마침 기록이 없으면 같은 트랜잭션에서 mission_logs 에 남긴다(이미 있으면 그대로).
+- 저장 결과가 훈독을 마친 상태(D4: 마침 + 새김을 건너뛰지 않고 마침 + 기도)이고 오늘 meditate 마침 기록이 없으면
+  같은 트랜잭션에서 mission_logs 에 남긴다(이미 있으면 그대로). 새김이나 기도 없이 마친 옛 클라이언트 저장은 기록만 하고 별은 켜지 않는다.
   다시 하기로 finished=false 가 돼도 마침 기록·finished_at 은 지우지 않는다.
 - 진행 본문(밑줄·고른 답·적은 글)은 로그·감사 기록에 남기지 않는다.
 - 지난 기록(API-HD-095·096)은 마친 기록(finished_at 있음)만 보인다. 같은 날 기록이 둘이면(편성이 바뀐 날) 마친 시각이 늦은 1건이다.
@@ -59,6 +60,14 @@ MISSION_KIND = "meditate"
 
 def _finished(row: MeditationRecordRow) -> bool:
     return row.progress.get("finished") is True
+
+
+def _hoondok_done(row: MeditationRecordRow) -> bool:
+    """훈독을 했다(D4) = 마침 + 새김(1단계)을 마치고 건너뛰지 않음 + 기도했어요. 웹 progress.isHoondokDone 과 같은 규칙."""
+    progress = row.progress
+    completed = progress.get("completed") or []
+    skipped = progress.get("skipped") or []
+    return _finished(row) and 1 in completed and 1 not in skipped and progress.get("prayed") is True
 
 
 def _record(row: MeditationRecordRow) -> MeditationRecord:
@@ -180,7 +189,7 @@ class MeditationRecordService:
             self.repo.add(row)
         assert row is not None
         recorded = MISSION_KIND in await self.missions.kinds_on(user_id, today)
-        if not recorded and _finished(row):
+        if not recorded and _hoondok_done(row):
             self.missions.stage(MissionLog(user_id=user_id, mission_date=today, kind=MISSION_KIND))
             recorded = True
         await self.repo.commit()

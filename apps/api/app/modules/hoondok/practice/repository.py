@@ -1,7 +1,6 @@
 """훈독 Repository — AsyncSession 은 여기만 보유한다."""
 
 import uuid
-from collections.abc import Iterable
 from datetime import date
 
 from sqlalchemy import delete, func
@@ -17,6 +16,7 @@ from app.modules.hoondok.models import (
     JeongseongReading,
     MissionLog,
 )
+from app.modules.hoondok.practice.stars import star_condition
 from app.modules.identity.models import User
 
 
@@ -92,11 +92,11 @@ class MissionLogRepository:
         )
         return list(result.scalars().all())
 
-    async def list_dates_in(self, user_id: uuid.UUID, kinds: Iterable[str]) -> list[date]:
-        """한 사용자가 주어진 종류 중 하나라도 마친 날(중복 없음, 오름차순)."""
+    async def list_star_dates(self, user_id: uuid.UUID) -> list[date]:
+        """한 사용자의 별이 켜진 날(중복 없음, 오름차순). 기준은 practice.stars.star_condition 하나다."""
         result = await self.session.execute(
             select(col(MissionLog.mission_date))
-            .where(MissionLog.user_id == user_id, col(MissionLog.kind).in_(list(kinds)))
+            .where(MissionLog.user_id == user_id, star_condition())
             .distinct()
             .order_by(col(MissionLog.mission_date))
         )
@@ -135,17 +135,17 @@ class MissionLogRepository:
         return {str(kind): int(n) for kind, n in result.all()}
 
 
-    async def count_users_any_on(self, mission_date: date, kinds: Iterable[str]) -> int:
-        """그날 kinds 중 하나라도 완료한 서로 다른 사용자 수. 소프트 삭제(deleted_at) 사용자는 뺀다.
+    async def count_star_users_on(self, mission_date: date) -> int:
+        """그날 별이 켜진 서로 다른 사용자 수. 소프트 삭제(deleted_at) 사용자는 뺀다.
 
-        한 사람이 여러 kind 를 마쳐도 1명이다(관리자 "훈독 완료" 지표 — 별과 같은 STAR_KINDS 기준).
+        한 사람이 여러 kind 를 마쳐도 1명이다(함께 읽기·관리자 "훈독 완료" — 별과 같은 star_condition 기준).
         """
         result = await self.session.execute(
             select(func.count(func.distinct(MissionLog.user_id)))
             .join(User, col(User.id) == col(MissionLog.user_id))
             .where(
                 MissionLog.mission_date == mission_date,
-                col(MissionLog.kind).in_(list(kinds)),
+                star_condition(),
                 col(User.deleted_at).is_(None),
             )
         )

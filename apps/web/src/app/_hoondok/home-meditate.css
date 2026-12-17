@@ -1,0 +1,87 @@
+/* 홈 훈독 판·오늘의 별 하나·토요일 밤 별자리, 그리고 훈독 마치기 안내(새김+기도).
+   색은 토큰(var())만 쓴다. */
+[data-app="hoondok"] {
+  /* ---------- 훈독 마치기 안내 (기도 단계) ---------- */
+  .md-finish-hint {
+    margin: 16px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  /* ---------- 홈 "오늘의 훈독" 판 (SCR-PWA-043) ---------- */
+  .hd-home {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 18px 18px 16px;
+  }
+  .hd-home__kind {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--accent-strong);
+  }
+  .hd-home__title {
+    margin: 0;
+    font-size: var(--fs-xl);
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .hd-home__meta {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .hd-home__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: fit-content;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--ok-soft);
+    color: var(--ok-strong);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .hd-home__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .hd-home__go {
+    margin-left: auto;
+  }
+
+  /* 넓은 화면: 판은 왼쪽 칸 맨 위, 실천은 그 아래로 한 줄 내린다(오른쪽 책갈피 판 자리는 그대로) */
+  @media (min-width: 1024px) {
+    .home__grid > .hd-home {
+      grid-column: 1;
+      grid-row: 1;
+      margin-top: 16px;
+    }
+    .home__grid:has(> .hd-home) > .home__practice {
+      grid-row: 2 / span 2;
+    }
+    .home--jt .home__grid:has(> .hd-home) {
+      grid-template-rows: auto auto 1fr;
+    }
+    .home--jt .home__grid:has(> .hd-home) > .home-board {
+      grid-row: 1 / span 3;
+    }
+    .home--jt .home__grid:has(> .hd-home) > .home__practice {
+      grid-row: 2;
+    }
+    .home--jt .home__grid:has(> .hd-home) > .jt-side {
+      grid-row: 3;
+    }
+  }
+}

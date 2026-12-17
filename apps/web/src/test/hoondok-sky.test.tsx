@@ -1,9 +1,9 @@
-// 홈 "오늘의 하늘": 시간대는 그 달 서울 일출·일몰(KST)로 고르고, 이번 주 별자리 선은 연속으로 이어진 날끼리만 잇는다.
+// 홈 "오늘의 하늘": 시간대는 그 달 서울 일출·일몰(KST)로 고르고, 평소에는 오늘의 별 하나, 토요일 밤에는 이번 주 켠 별을 이은 별자리다.
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { WeekConstellation } from "@/components/hoondok";
 import { SKY_OWL } from "@/features/hoondok/components/home-sky";
-import { constellationLinks, msUntilNextSlot, skySlotAt } from "@/features/hoondok/sky";
+import { litChain, msUntilNextSlot, skySlotAt } from "@/features/hoondok/sky";
 
 /** KST 시각 → Date */
 const kst = (hhmm: string) => new Date(`2026-11-09T${hhmm}:00+09:00`);
@@ -50,30 +50,62 @@ describe("skySlotAt (월별 서울 일출·일몰)", () => {
   });
 });
 
-describe("constellationLinks (연속일 선)", () => {
-  it("연속으로 이어진 두 날끼리만 잇고 빈 날을 건너뛰지 않는다", () => {
-    expect(constellationLinks([true, true, false, true, true, true, false])).toEqual([
+describe("litChain (토요일 밤 별자리 선)", () => {
+  it("켠 별만 요일 순서대로 잇고 빈 날은 건너 잇는다", () => {
+    expect(litChain([true, true, false, true, true, false, true])).toEqual([
       [0, 1],
+      [1, 3],
       [3, 4],
-      [4, 5],
+      [4, 6],
     ]);
   });
-  it("하루만 읽었거나 아무 날도 없으면 선이 없다", () => {
-    expect(constellationLinks([false, false, true, false, false, false, false])).toEqual([]);
-    expect(constellationLinks([])).toEqual([]);
+  it("하루만 켰거나 아무 날도 없으면 선이 없다", () => {
+    expect(litChain([false, false, true, false, false, false, false])).toEqual([]);
+    expect(litChain([])).toEqual([]);
   });
-  it("일주일을 다 읽으면 여섯 선이 일→토로 이어진다", () => {
-    expect(constellationLinks(Array(7).fill(true))).toHaveLength(6);
+  it("일주일을 다 켜면 여섯 선이 일→토로 이어진다", () => {
+    expect(litChain(Array(7).fill(true))).toHaveLength(6);
+  });
+});
+
+describe("WeekConstellation (하늘의 별)", () => {
+  const week = [true, true, false, true, false, false, false];
+
+  it("평소에는 오늘의 별 하나만 두고 선·요일 글자가 없다", () => {
+    const { container } = render(<WeekConstellation todayWeekday={3} doneByDay={week} />);
+    const days = container.querySelectorAll(".week__day");
+    expect(days).toHaveLength(1);
+    expect(days[0]).toHaveAttribute("aria-label", "오늘 · 훈독 완료");
+    expect(days[0]).toHaveAttribute("data-today");
+    expect(container.querySelectorAll(".week__lines")).toHaveLength(0);
+    expect(container.querySelector("ol")).toHaveAttribute("aria-label", "오늘의 별");
+    expect(container).not.toHaveTextContent(/[일월화수목금토]/);
   });
 
-  it("별자리는 연속 구간마다 선을 그리고 훈독한 날만 data-done 이다", () => {
+  it("훈독 전 오늘의 별은 빈 별이다", () => {
+    const { container } = render(<WeekConstellation todayWeekday={2} doneByDay={week} />);
+    const day = container.querySelector(".week__day");
+    expect(day).toHaveAttribute("aria-label", "오늘");
+    expect(day).not.toHaveAttribute("data-done");
+  });
+
+  it("토요일 밤에는 이번 주 켠 별을 이어 별자리를 그린다", () => {
     const { container } = render(
-      <WeekConstellation todayWeekday={3} doneByDay={[true, true, false, true, false, false, false]} />,
+      <WeekConstellation todayWeekday={6} doneByDay={[...week.slice(0, 6), true]} isWeekShown />,
     );
-    // 좁은 화면·넓은 화면 두 벌 × 선 1개(일-월)
-    expect(container.querySelectorAll(".week__lines--narrow line")).toHaveLength(1);
-    expect(container.querySelectorAll(".week__lines--wide line")).toHaveLength(1);
-    expect(container.querySelectorAll(".week__day[data-done]")).toHaveLength(3);
-    expect(container.querySelector(".week__day[data-today]")).toHaveAttribute("aria-label", "수요일 · 훈독 완료");
+    expect(container.querySelector("ol")).toHaveAttribute("aria-label", "이번 주 별자리");
+    // 켠 별 4개(일·월·수·토), 좁은 화면·넓은 화면 두 벌 × 선 3개
+    expect(container.querySelectorAll(".week__day[data-done]")).toHaveLength(4);
+    expect(container.querySelectorAll(".week__lines--narrow line")).toHaveLength(3);
+    expect(container.querySelectorAll(".week__lines--wide line")).toHaveLength(3);
+    expect(container.querySelector(".week__day[data-today]")).toHaveAttribute("aria-label", "오늘 · 훈독 완료");
+  });
+
+  it("토요일 밤이라도 켠 별이 하나면 선 없이 별만 둔다", () => {
+    const { container } = render(
+      <WeekConstellation todayWeekday={6} doneByDay={[false, false, true, false, false, false, false]} isWeekShown />,
+    );
+    expect(container.querySelectorAll(".week__day")).toHaveLength(2);
+    expect(container.querySelectorAll(".week__lines")).toHaveLength(0);
   });
 });

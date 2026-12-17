@@ -16,11 +16,8 @@ vi.mock("@/features/hoondok/missions-api", () => ({
   missionsAPI: { complete: vi.fn(), summary: vi.fn() },
 }));
 
-import { ReadCompleteButton } from "@/features/hoondok/components/read-complete-button";
 import {
   DESKTOP_CHROMIUM_INSTALL_STEPS,
-  INSTALL_AFTER_READ_SUB,
-  INSTALL_AFTER_READ_TITLE,
   INSTALL_CARD_TITLE,
   INSTALL_DESKTOP_HOWTO_TITLE,
   INSTALL_DESKTOP_WHY,
@@ -42,11 +39,8 @@ import {
   readInstallState,
 } from "@/features/hoondok/install/storage";
 import { getInstallVariant } from "@/features/hoondok/install/use-install-card";
-import { missionsAPI } from "@/features/hoondok/missions-api";
 import { HoondokNoticeSlot, INSTALL_LATER_TITLE } from "@/features/hoondok/notice/components/notice-slot";
 import { collapseNotice } from "@/features/hoondok/notice/notice-store";
-import { formatKstDate } from "@/features/hoondok/today";
-import { identityAPI } from "@/features/identity/api";
 
 const KEY_HIDDEN_UNTIL = "hoondok:install:hidden-until";
 const KEY_INSTALLED = "hoondok:install:installed";
@@ -65,16 +59,6 @@ const ANDROID_UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Mobile Safari/537.36";
 const IPADOS_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
-
-const USER = { id: "u1", email: "a@b.c", display_name: "효진" };
-const TODAY = formatKstDate().iso;
-const EMPTY_SUMMARY = {
-  today: { read: false, pray: false, study: false },
-  streak_days: 0,
-  best_streak_days: 0,
-  total_days: 0,
-  week: [],
-};
 
 function wrap(children: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -99,11 +83,6 @@ function fireInstallPrompt(outcome: "accepted" | "dismissed") {
   });
   window.dispatchEvent(event);
   return { event, prompt };
-}
-
-function loggedIn() {
-  vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
-  vi.mocked(missionsAPI.summary).mockResolvedValue(EMPTY_SUMMARY);
 }
 
 beforeEach(() => {
@@ -408,10 +387,10 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
     }
   });
 
-  it("설정·질문 흐름·탭 바 없는 화면·받은 책갈피에는 싣지 않고, 훈독하기는 읽는 동안 비워 둔다", () => {
+  it("설정·질문 흐름·탭 바 없는 화면·받은 책갈피에는 싣지 않는다", () => {
     const restore = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
     try {
-      for (const path of ["/read", "/settings", "/onboarding", "/start", "/c/abc123"]) {
+      for (const path of ["/settings", "/onboarding", "/start", "/c/abc123"]) {
         const { unmount } = renderSlot(path);
         expect(slotTitle()).toBeNull();
         unmount();
@@ -443,36 +422,6 @@ describe("InstallCard (설정 화면)", () => {
       expect(await screen.findByText(/'Dock에 추가'/)).toBeInTheDocument();
     } finally {
       restore();
-    }
-  });
-});
-
-describe("훈독 완료 직후 설치 안내", () => {
-  it("직접 완료 직후 하단 안내 자리가 완료 문구로 '내일' 설치를 권한다", async () => {
-    loggedIn();
-    vi.mocked(missionsAPI.complete).mockResolvedValueOnce({ mission_date: TODAY, kind: "read", completed_at: "x" });
-    const restore = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
-    try {
-      renderSlot("/read", <ReadCompleteButton askHref="/ask" />);
-      const button = await screen.findByRole("button", { name: /훈독 완료/ });
-      await waitFor(() => expect(button).toBeEnabled());
-      expect(screen.queryByText(INSTALL_AFTER_READ_SUB)).toBeNull();
-      fireEvent.click(button);
-      expect(await screen.findByText(INSTALL_AFTER_READ_SUB)).toBeInTheDocument();
-      expect(screen.getAllByText(INSTALL_AFTER_READ_TITLE).length).toBeGreaterThan(0);
-      // 완료 순간에만 늦게 나타나고, 펼쳤다 접어도 같은 카드·같은 값이라 다시 사라지지 않는다
-      const aside = screen.getByText(INSTALL_AFTER_READ_SUB).closest("aside");
-      expect(aside).toHaveAttribute("data-enter", "delayed");
-      fireEvent.click(screen.getByRole("button", { name: INSTALL_HOWTO_LABEL }));
-      expect(screen.getByText(INSTALL_DESKTOP_HOWTO_TITLE).closest("aside")).toBe(aside);
-      expect(aside).toHaveAttribute("data-enter", "delayed");
-      fireEvent.click(screen.getByRole("button", { name: "접기" }));
-      expect(await screen.findByText(INSTALL_AFTER_READ_SUB)).toBeInTheDocument();
-      expect(screen.getByText(INSTALL_AFTER_READ_SUB).closest("aside")).toBe(aside);
-      expect(aside).toHaveAttribute("data-enter", "delayed");
-    } finally {
-      restore();
-      mockPathname.mockReturnValue("/read");
     }
   });
 });

@@ -1,5 +1,6 @@
 // SCR-PWA-002 오늘 훈독 (홈) "오늘의 하늘". 비로그인 읽기 + 로그인 시 완료·연속일(Phase 2).
-// 위는 KST 시간대 하늘(인사 · 이번 주 별자리), "이번 주 책갈피" 한 줄(/bookmark 입구), 아래 땅에 실천 · 정성, 맨 끝에 눈 풍경.
+// 위는 KST 시간대 하늘(인사 · 오늘의 별, 토요일 밤에는 이번 주 별자리), 주인공은 "오늘의 훈독" 판(SCR-PWA-043) 하나다.
+// 그 아래 "이번 주 책갈피" 한 줄(/bookmark 입구), 땅에 실천 · 정성, 맨 끝에 눈 풍경.
 // 책갈피는 한 주(일요일 시작) 한 장이다. 주일에 지난주가 아직 안 꽂혔으면 한 줄 대신 "정원에 꽂아 두기" 접기 카드가 먼저다. 카드가 없으면 서고·검색 안내다.
 // 설치 권유·알림 제안은 layout 의 하단 안내 자리가 그린다 — 홈은 HomeMissions 가 신호만 보낸다.
 import { SceneEnd } from "@/components/hoondok";
@@ -17,6 +18,7 @@ import {
   ThemeMoodLine,
 } from "@/features/hoondok/jeongseong/components/theme-home";
 import { ThemeHomeSheets } from "@/features/hoondok/jeongseong/components/theme-sheets";
+import { HomeHoondok } from "@/features/hoondok/meditate/components/home-hoondok";
 import { PersonalBookmarkHome } from "@/features/hoondok/personal/components/home-bookmark";
 import { skySlotAt } from "@/features/hoondok/sky";
 import { formatKstDate } from "@/features/hoondok/today";
@@ -36,13 +38,14 @@ export default async function HoondokHomePage() {
     return (
       <section className="home home--jt">
         <HomeGreeting serverSlot={skySlot}>
-          <HomeWeek today={today} todayWeekday={weekday} />
+          <HomeWeek today={today} todayWeekday={weekday} serverSlot={skySlot} />
           <ThemeMoodLine />
         </HomeGreeting>
 
         <div className="land-wrap">
           <div className="home__wrap home__ground">
             <div className="home__grid">
+              <HomeHoondok />
               <ThemeBookmarkHome todayCard={card} serverSlot={skySlot} />
               <div className="home__practice">
                 <HomeMissions today={today} />
@@ -64,12 +67,13 @@ export default async function HoondokHomePage() {
   return (
     <section className="home">
       <HomeGreeting serverSlot={skySlot}>
-        <HomeWeek today={today} todayWeekday={weekday} />
+        <HomeWeek today={today} todayWeekday={weekday} serverSlot={skySlot} />
       </HomeGreeting>
 
       <div className="land-wrap">
         <div className="home__wrap home__ground">
           <div className="home__grid">
+            <HomeHoondok />
             {isCardsEnabled ? (
               <PersonalBookmarkHome todayCard={card} serverSlot={skySlot} />
             ) : (

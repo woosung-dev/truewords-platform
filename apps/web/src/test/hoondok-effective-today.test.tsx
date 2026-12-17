@@ -1,10 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { JeongseongTodayResponse } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeWeek } from "@/features/hoondok/components/home-sky";
-import { EffectiveReading } from "@/features/hoondok/jeongseong/components/effective-reading";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
 import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { missionsAPI } from "@/features/hoondok/missions-api";
@@ -79,29 +78,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("홈·읽기 공통 오늘 말씀", () => {
-  it("개인화가 확인되기 전 읽기 화면은 일반 편성을 먼저 보이지 않고, 확인 뒤 정성 말씀을 쓴다", async () => {
-    let resolve!: (value: JeongseongTodayResponse) => void;
-    vi.mocked(jeongseongAPI.today).mockReturnValue(
-      new Promise((done) => {
-        resolve = done;
-      }),
-    );
-    const { wrapper } = setup();
-    render(<EffectiveReading today={PUBLIC} />, { wrapper });
-    expect(screen.queryByText("일반 편성")).toBeNull();
-    expect(screen.queryByRole("button", { name: "훈독 완료" })).toBeNull();
-    await act(async () => resolve(PERSONAL));
-    expect(await screen.findByRole("heading", { name: "오늘 정성 말씀" })).toBeInTheDocument();
-    expect(screen.queryByText("일반 편성")).toBeNull();
-    expect(jeongseongAPI.today).toHaveBeenCalledTimes(1);
-    // 완료는 훈독하기 화면의 "훈독 완료" 한 곳에서 한다 — 홈에는 훈독 완료 체크가 없다
-    expect(screen.queryByRole("button", { name: /훈독하기.*완료/ })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "훈독 완료" }));
-    await waitFor(() => expect(missionsAPI.complete).toHaveBeenCalledWith("read"));
-    expect(jeongseongAPI.today).toHaveBeenCalledTimes(1);
-  });
-  it("이번 주 별자리는 요약이 도착해도 날수를 말하지 않는다", async () => {
+describe("홈 공통 오늘 말씀", () => {
+  it("하늘의 별은 요약이 도착해도 날수를 말하지 않는다", async () => {
     let resolve!: (value: Awaited<ReturnType<typeof missionsAPI.summary>>) => void;
     vi.mocked(missionsAPI.summary).mockReturnValue(
       new Promise((done) => {
@@ -109,8 +87,8 @@ describe("홈·읽기 공통 오늘 말씀", () => {
       }),
     );
     const { wrapper } = setup();
-    // "이번 주" 는 하늘 안 별자리(HomeWeek)다 — 이어 온 날수는 홈에 적지 않는다
-    const view = render(<HomeWeek today={PUBLIC} todayWeekday={1} />, { wrapper });
+    // 하늘 안 별(HomeWeek)이다 — 이어 온 날수는 홈에 적지 않는다
+    const view = render(<HomeWeek today={PUBLIC} todayWeekday={1} serverSlot="day" />, { wrapper });
     expect(view.container.querySelector(".week__streak")).toBeNull();
     await act(async () =>
       resolve({
@@ -121,10 +99,46 @@ describe("홈·읽기 공통 오늘 말씀", () => {
         total_days: 3,
       }),
     );
-    expect(await screen.findByText("이번 주")).toBeInTheDocument();
+    expect(await screen.findByText("오늘의 별")).toBeInTheDocument();
     expect(view.container.querySelector(".week__streak")).toBeNull();
     expect(view.container.querySelector(".sect__meta")).toBeNull();
     expect(screen.queryByText(/연속/)).toBeNull();
+  });
+  it("토요일 밤(하늘의 밤 시간대)에만 이번 주 별자리를 그린다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-19T13:30:00Z")); // 토요일 KST 22:30
+    vi.mocked(missionsAPI.summary).mockResolvedValue({
+      today: { read: false, study: false, pray: false },
+      week: [true, false, true, false, false, false, true].map((done, index) => ({
+        date: `2026-12-${13 + index}`,
+        done,
+      })),
+      streak_days: 0,
+      best_streak_days: 0,
+      total_days: 3,
+    });
+    const { wrapper } = setup();
+    const night = render(<HomeWeek today={PUBLIC} todayWeekday={6} serverSlot="night" />, { wrapper });
+    expect(await screen.findByText("이번 주 별자리")).toBeInTheDocument();
+    await waitFor(() => expect(night.container.querySelectorAll(".week__day[data-done]")).toHaveLength(3));
+    night.unmount();
+    // 같은 토요일 낮에는 오늘의 별 하나다
+    vi.setSystemTime(new Date("2026-12-19T03:00:00Z")); // KST 12:00
+    const day = render(<HomeWeek today={PUBLIC} todayWeekday={6} serverSlot="day" />, { wrapper });
+    expect(await screen.findByText("오늘의 별")).toBeInTheDocument();
+    expect(day.container.querySelectorAll(".week__day")).toHaveLength(1);
+    day.unmount();
+    // 토요일 05시~새벽 전은 하늘은 밤이어도 그날 훈독 전이다 — 별자리를 먼저 완성하지 않는다
+    vi.setSystemTime(new Date("2026-12-18T20:30:00Z")); // 토요일 KST 05:30
+    const early = render(<HomeWeek today={PUBLIC} todayWeekday={6} serverSlot="night" />, { wrapper });
+    expect(await screen.findByText("오늘의 별")).toBeInTheDocument();
+    expect(early.container.querySelectorAll(".week__day")).toHaveLength(1);
+    early.unmount();
+    // 일요일 05시 전은 아직 서비스 하루가 토요일이다 — 별자리가 그대로 보인다
+    vi.setSystemTime(new Date("2026-12-19T17:00:00Z")); // 일요일 KST 02:00
+    const late = render(<HomeWeek today={PUBLIC} todayWeekday={6} serverSlot="night" />, { wrapper });
+    expect(await screen.findByText("이번 주 별자리")).toBeInTheDocument();
+    await waitFor(() => expect(late.container.querySelectorAll(".week__day[data-done]")).toHaveLength(3));
   });
   it.each(["no_candidates", "rights_withdrawn", "upcoming"] as const)(
     "%s 는 이유를 알리고 일반 편성으로 돌아간다",

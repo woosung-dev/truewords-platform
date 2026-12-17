@@ -48,8 +48,8 @@ test("구글로 가입한 뒤 다시 로그인하면 같은 계정이다", async
 });
 
 test("가입 직후 이름 확인: 구글 이름을 고쳐 시작하면 계정에 저장되고 설정에서 다시 바꿀 수 있다", async ({ page }) => {
-  await signInWithGoogle(page, { name: "  Google Name  ", returnTo: "/read", stopAtNameConfirm: true });
-  await expect(page).toHaveURL(/\/onboarding\/name\?returnTo=%2Fread$/);
+  await signInWithGoogle(page, { name: "  Google Name  ", returnTo: "/garden", stopAtNameConfirm: true });
+  await expect(page).toHaveURL(/\/onboarding\/name\?returnTo=%2Fgarden$/);
   await expect(page.getByRole("heading", { name: "이렇게 불러 드릴까요?" })).toBeVisible();
   const input = page.getByLabel("이름", { exact: true });
   await expect(input).toHaveValue("Google Name");
@@ -64,7 +64,7 @@ test("가입 직후 이름 확인: 구글 이름을 고쳐 시작하면 계정�
   await input.fill("  새벽이  ");
   await page.getByRole("button", { name: "이 이름으로 시작" }).click();
   // returnTo 가 있으면 그쪽으로 간다
-  await page.waitForURL((url) => url.pathname === "/read");
+  await page.waitForURL((url) => url.pathname === "/garden");
   expect((await me(page)).display_name).toBe("새벽이");
 
   // 설정의 이름 항목에서 다시 바꾼다
