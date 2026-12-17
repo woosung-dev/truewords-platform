@@ -4,11 +4,15 @@
 // 진행은 "N일 중 M일째" 글자로만. 받은 책갈피 수의 합계·읽은 날 수·남은 날은 쓰지 않는다.
 // 정성은 책갈피를 모으는 기간이 아니다(D13) — 이 기간에 받은 책갈피 목록·고른 한 장을 그리지 않는다.
 // 마치며 적은 한 줄은 계정에 남는다(API-HD-097). 한 줄은 본인만 보고 로그·오류 수집에 싣지 않는다.
+// 마친 직후에는 감사 인사(DEC-PWA-042)와 함께 이번 주 책갈피를 보내는 카드를 둔다.
 import { AlertCircle, ChevronRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
+import { ShareToast } from "@/features/hoondok/cards/components/share-sheet";
+import { GreetingSendButton, THANKS_GREETING, useGreetingShare } from "@/features/hoondok/cards/greeting-share";
+import { defaultBackground, photoSrc } from "@/features/hoondok/cards/look";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useAbandonJeongseong } from "../../use-jeongseong";
@@ -17,7 +21,7 @@ import { CLOSINGS_PATH, closingDetailHref, gardenClosingView } from "../closed";
 import { CLOSING_NOTE_MAX_LENGTH, keepDeviceClosing } from "../closings";
 import { dayOfText, formatMonthDay, formatMonthDayWeekday, themeLabels } from "../theme-state";
 import { useJeongseongClosings, useSaveJeongseongClosing } from "../use-closings";
-import { useThemeJeongseong } from "../use-theme";
+import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
 import { CLOSE_HREF, OVERVIEW_HREF, START_SHEET_HREF } from "./theme-home";
 import { ThemeLabels, ThemeVow } from "./theme-parts";
 
@@ -170,7 +174,10 @@ type ClosingSource = {
 };
 
 /** 마친 직후(시안 13 ②). 다 채웠으면 "N일 정성을 다 채웠어요", 일찍 마쳤으면 "정성을 여기서 마쳤어요" */
-function ClosedNow({ target, today }: { target: ClosingSource; today: string }) {
+function ClosedNow({ target, today, userId }: { target: ClosingSource; today: string; userId: string }) {
+  // 보낼 장은 홈·/bookmark 와 같은 이번 주 책갈피. 모르거나 없으면 감사 카드만 뺀다
+  const { card } = useThemeHomeCard(null);
+  const greeting = useGreetingShare(userId);
   return (
     <section className="col jt-screen">
       <div className="card jt-panel">
@@ -185,6 +192,30 @@ function ClosedNow({ target, today }: { target: ClosingSource; today: string }) 
           나의 정원 › 정성에 남겨 두었어요
         </Link>
       </div>
+      {card ? (
+        <article className="card jt-thanks">
+          <p className="jt-thanks__k">함께 기도해 준 분이 떠오르나요?</p>
+          <p className="jt-thanks__s">“{THANKS_GREETING}” 한 마디와 함께 보내 보세요.</p>
+          <div className="jt-thanks__row">
+            <i
+              className="jt-thanks__img"
+              aria-hidden="true"
+              style={{ backgroundImage: `url(${photoSrc(defaultBackground(card.id))})` }}
+            />
+            <span>
+              <small>이번 주 책갈피</small>
+              <b>{card.text}</b>
+            </span>
+          </div>
+          <GreetingSendButton
+            className="btn btn-line jt-thanks__send"
+            label="감사 인사와 함께 보내기"
+            onClick={() => greeting.send(card, THANKS_GREETING)}
+          />
+        </article>
+      ) : null}
+      {greeting.sheet}
+      <ShareToast message={greeting.toast} />
       <p className="gd-cta">
         <Link className="btn btn-line btn--sm" href="/">
           홈으로
@@ -234,7 +265,7 @@ export function JeongseongCloseScreen() {
         : null;
   const target = source ?? live;
 
-  if (isDone && source) return <ClosedNow target={source} today={today} />;
+  if (isDone && source) return <ClosedNow target={source} today={today} userId={user.id} />;
   if (state === null) return <ScreenSkeleton />;
   if (!target)
     return (
