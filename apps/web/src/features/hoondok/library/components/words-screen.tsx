@@ -318,7 +318,7 @@ export function WordsScreen({
   isResume?: boolean;
   /** 검색 결과로 들어왔을 때의 검색어(URL q). 원문 API 로 보내지 않고 화면 표시에만 쓴다 */
   searchQuery?: string;
-  /** 오늘의 책갈피에서 "책에 다시 꽂기" 로 왔을 때의 카드 id (PLAN-HD-012). chunk_id 단락 안 문장에 밑줄을 긋는다 */
+  /** 오늘의 책갈피에서 "봉투에 다시 넣기" 로 왔을 때의 카드 id (PLAN-HD-012). chunk_id 단락 안 문장에 밑줄을 긋는다 */
   cardId?: string;
 }) {
   const [segment, setSegment] = useState<Segment>("text");

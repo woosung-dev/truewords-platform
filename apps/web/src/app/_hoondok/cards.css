@@ -11,47 +11,8 @@
 }
 
 [data-app="hoondok"] {
-  /* ---------- 1. 책 (받는 순간 무대, em 단위) ---------- */
-  .bk {
-    position: relative;
-    width: 17.6em;
-    height: 23.2em;
-    font-size: 10px;
-    perspective: 42em;
-  }
-  /* .bk 의 font-size(10px)는 글자 크기가 아니라 em 으로 그린 책 일러스트의 축척이다 — 타입 스케일 대상이 아니다 */
-  .bk__pages {
-    position: absolute;
-    left: 1.2em;
-    right: -0.5em;
-    top: 0.5em;
-    bottom: -0.3em;
-    background: repeating-linear-gradient(90deg, var(--pages) 0 0.3em, var(--pages-line) 0.3em 0.36em);
-    border-radius: 0.2em 0.6em 0.6em 0.2em;
-    box-shadow: 0 1em 2em var(--umber-14);
-  }
-  .bk__glow {
-    position: absolute;
-    left: 1.2em;
-    top: 0.5em;
-    width: 5em;
-    bottom: 0;
-    background: linear-gradient(90deg, var(--glow), var(--glow-0));
-    opacity: 0;
-    border-radius: 0.2em;
-  }
-  .bk__rib {
-    position: absolute;
-    left: 10.8em;
-    top: -13em;
-    width: 3.6em;
-    height: 16em;
-    will-change: transform;
-  }
-  .bk.is-closed .bk__rib {
-    transform: translateY(11em);
-  }
-  /* 리본 한 줄(ribbon.tsx) — 책 속 리본과 정원으로 날아가는 카드가 같이 쓴다. 크기는 부모 font-size(em) */
+  /* ---------- 1. 리본 (정원으로 날아가는 카드, em 단위) ---------- */
+  /* 리본 한 줄(ribbon.tsx) — 크기는 부모 font-size(em) */
   .rib__body {
     position: absolute;
     inset: 0;
@@ -101,54 +62,17 @@
     border-radius: 0.6em 0.6em 0.2em 0.2em;
     background: repeating-linear-gradient(90deg, var(--tassel) 0 0.2em, var(--accent-strong) 0.2em 0.38em);
   }
-  .bk__cover {
-    position: absolute;
-    inset: 0;
-    background: var(--cover);
-    border-radius: 0.3em 0.8em 0.8em 0.3em;
-    transform-origin: 0 50%;
-    will-change: transform;
-    box-shadow:
-      inset 1.6em 0 0 var(--cover-2),
-      inset 1.75em 0 0 var(--shade-6),
-      0 0.2em 0.6em var(--umber-18);
-    backface-visibility: hidden;
-  }
-  .bk__plate {
-    position: absolute;
-    left: 3.6em;
-    right: 1.8em;
-    top: 4.2em;
-    padding: 1.2em 0.8em;
-    background: var(--plate);
-    border: 0.1em solid var(--plate-line);
-    border-radius: 0.3em;
-    text-align: center;
-  }
-  .bk__plate b {
-    display: block;
-    font-size: 2.4em;
-    letter-spacing: 0.14em;
-    line-height: 1.2;
-    font-weight: 700;
-    color: var(--ink);
-    word-break: keep-all;
-  }
-  .bk__plate span {
-    display: block;
-    font-size: 1.25em;
-    color: var(--ink-2);
-    margin-top: 0.4em;
-  }
 
   /* ---------- 4. 받기·읽기 (023) ---------- */
+  /* 봉투 네 겹과 카드가 z-index 로 끼워 쌓이므로 무대 밖(머리줄·시트)과 섞이지 않게 가둔다 */
   .bmk-stage {
     position: relative;
+    isolation: isolate;
   }
   .bmk-card {
+    z-index: 10;
     max-width: 380px;
     margin: 0 auto;
-    transform-origin: 0 0;
     will-change: transform;
     box-shadow: 0 30px 50px -24px var(--umber-28);
   }
@@ -164,37 +88,104 @@
   .bmk--wait .bmk-actions {
     visibility: hidden;
   }
+  /* 받는 순간 봉투(시안 anim-2 ②). 카드 자리와 같은 상자이고, 봉투 크기·위치는 카드 폭·높이에 대한 비율이다.
+     쌓임 맥락을 만들지 않아야(z-index·transform·opacity 없음) 봉투 겹이 카드 앞뒤로 끼워진다 */
   .bmk-moment {
     position: absolute;
     inset: 0;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    max-width: 380px;
+    margin: 0 auto;
     pointer-events: none;
   }
   .bmk-moment[hidden] {
     display: none;
   }
-  .bmk-moment__t {
-    margin: 0;
-    font-size: var(--fs-xl);
-    font-weight: 700;
-  }
-  .bmk-moment__bk {
-    margin-top: 150px;
+  .bmk-env {
+    position: absolute;
+    left: 7.14%;
+    top: 41.1%;
+    width: 85.7%;
+    height: 57.1%;
     will-change: transform, opacity;
   }
-  .bmk-moment__cap {
-    margin: 34px 0 0;
-    font-size: var(--fs-md);
-    color: var(--ink-2);
-    opacity: 0;
+  .bmk-env--back {
+    z-index: 6;
   }
-  /* 책에 다시 꽂기: 머리 글자는 보이지 않는다 */
-  .bmk--fold .bmk-moment__t {
-    opacity: 0;
+  .bmk-env--flap-back {
+    z-index: 7;
+  }
+  .bmk-env--pocket {
+    z-index: 11;
+  }
+  .bmk-env--flap {
+    z-index: 12;
+  }
+  .bmk-env__back,
+  .bmk-env__pocket {
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+  }
+  .bmk-env__back {
+    background: linear-gradient(180deg, var(--env-back), var(--env-back-2));
+    box-shadow: 0 22px 40px -22px var(--umber-28);
+  }
+  /* 주머니: 위가 V 로 파여 카드가 그 사이로 빠져나온다 */
+  .bmk-env__pocket {
+    background: linear-gradient(180deg, var(--env-pocket), var(--card-paper));
+    clip-path: polygon(0 0, 50% 46%, 100% 0, 100% 100%, 0 100%);
+    box-shadow: inset 0 -1px 0 var(--plate-line);
+  }
+  .bmk-env__pocket::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, transparent 40%, var(--umber-7));
+  }
+  /* 덮개 앞(봉인 달린 면)은 윗변을 축으로 세워지며 사라지고, 안쪽 면은 아랫변(봉투 윗변)을 축으로 위로 펼쳐진다 */
+  .bmk-env__flap,
+  .bmk-env__flap-back {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 54%;
+    will-change: transform;
+  }
+  .bmk-env__flap {
+    top: 0;
+    transform-origin: 50% 0;
+  }
+  /* 세모는 가상 요소에 그린다 — 덮개에 clip-path 를 걸면 끝에 걸친 봉인까지 잘린다 */
+  .bmk-env__flap::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, var(--env-flap), var(--env-flap-2));
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .bmk-env__flap-back {
+    top: -54%;
+    transform-origin: 50% 100%;
+    background: linear-gradient(0deg, var(--env-flap-in), var(--env-flap-in-2));
+    clip-path: polygon(0 100%, 100% 100%, 50% 0);
+  }
+  .bmk-env__seal {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    display: grid;
+    place-items: center;
+    width: 11.3%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--rib-heart);
+    box-shadow: 0 2px 6px var(--umber-28);
+    transform: translate(-50%, -76%);
+  }
+  .bmk-env__seal svg {
+    width: 47%;
+    height: 47%;
   }
   .bmk-actions {
     display: flex;
@@ -217,7 +208,7 @@
   .bmk-send .btn[aria-pressed="true"] {
     color: var(--accent-strong);
   }
-  /* 책에 다시 꽂기는 엮인 줄 아래에 둔다 */
+  /* 봉투에 다시 넣기는 엮인 줄 아래에 둔다 */
   .bmk-fold {
     margin-top: 12px;
   }
@@ -1875,14 +1866,6 @@
     font-size: 4.6cqw;
     transform: translateX(-50%);
     text-shadow: 0 1px 8px var(--shade-30);
-  }
-  .pc__veil {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    background: var(--accent);
-    opacity: 0;
-    pointer-events: none;
   }
 
   /* 가로형(3:2) 사진 카드 = 홈 "오늘의 책갈피" 연 판. 긴 말씀이면 비율보다 길게 늘어난다(원문은 줄이지 않는다).
