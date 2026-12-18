@@ -14,7 +14,7 @@
 | `docker-compose.yml`       | web, admin, backend, qdrant, postgres, cloudflared 6컨테이너와 기존 공용 네트워크를 정의합니다. 운영 적용 전입니다.                                                                                                                                                                                              |
 | `.env.example`             | VM 통합 환경 변수 템플릿입니다. VM 의 `~/truewords/.env` 로 복사해 채웁니다.                                                                                                                                                                                                                                     |
 | `setup-vm.sh`              | Docker 설치, Qdrant 디렉토리, 4GB swap, 로그 로테이션, Compose 기동을 처리합니다.                                                                                                                                                                                                                                |
-| `backup-db.sh`             | Postgres 백업 (6시간마다 · pg_dump → 무결성 검증 → Object Storage 업로드 → 보관 기간 정리).                                                                                                                                                                                                                      |
+| `backup-db.sh`             | Postgres·summary-media 백업 (6시간마다 · pg_dump → 무결성 검증 → 미디어 tar → Object Storage 업로드 → 보관 기간 정리).                                                                                                                                                                                           |
 | `restore-drill.sh`         | 백업 복구 리허설. 운영 DB 는 읽기만 하고 임시 DB 로 복원해 대조합니다.                                                                                                                                                                                                                                           |
 | `refresh-questions.sh`     | 봇별 추천 질문 주간 갱신. backend 컨테이너 안에서 실행합니다.                                                                                                                                                                                                                                                    |
 | `send-hoondok-push.sh`     | 훈독 Web Push 발송(PLAN-HD-006). 15분마다 backend 컨테이너 안에서 돌며 발송 창(`read_time` ~ +2h)에 든 사용자에게 보냅니다. VAPID 3값이 `.env` 에 없으면 no-op(exit 0)이라 알림을 켜기 전에 등록해도 무해합니다.                                                                                                 |
@@ -571,11 +571,19 @@ ssh truewords-oracle 'BACKUP_MAX_AGE_H=0 bash ~/truewords/ops-check.sh'   # back
 | 방식         | `pg_dump -Fc` (커스텀 포맷, 자체 압축). 덤프 약 11MB / 1초                            |
 | 주기         | **6시간마다** (00/06/12/18 UTC). RPO 6h                                               |
 | 무결성 검증  | 덤프 직후 `pg_restore --list` 로 헤더 판독. 실패 시 스크립트 중단                     |
-| VM 로컬 보관 | `/opt/backups`, 14일 (`RETAIN_DAYS`)                                                  |
+| VM 로컬 보관 | `/opt/backups`, 14일 (`RETAIN_DAYS`). 미디어 tar 도 같다                              |
 | 원격 보관    | OCI Object Storage `truewords-backups`, 90일 lifecycle 자동 삭제                      |
 | 인증         | **Instance Principal** — VM 에 개인키를 두지 않는다 (dynamic group `truewords-vm-dg`) |
 
 업로드가 실패해도 로컬 백업은 남고 경고만 기록한다. 47MB DB 에 WAL 아카이빙은 과하고 복구 절차만 복잡해지므로 전체 덤프를 택했다.
+
+### summary-media — DB 와 같은 실행
+
+같은 `backup-db.sh` 실행이 덤프 뒤에 `/opt/truewords/summary-media`(AI 요약·훈독 그림·배경음·표지 원본, §AI 요약 이미지 저장·복구)를 `summary-media-<덤프와 같은 시각>.tar.gz` 로 묶는다. 위치·보관 기간·Object Storage 업로드는 덤프와 같고, 이름의 시각이 같은 덤프와 같은 복구 시점의 짝이다.
+
+- 폴더가 없거나 tar 가 실패하면 경고만 남기고 DB 백업은 성공으로 끝난다. `deploy.sh --migrate` 가 이 스크립트의 종료 코드로 migration 진행을 정하기 때문이다.
+- 이름을 `truewords-` 로 시작하지 않는다. `ops-check.sh` 의 원격 신선도 검사가 `truewords-` 접두사로 덤프만 보므로, 미디어 사본이 섞이면 덤프 업로드 실패가 가려진다.
+- 매 실행 전체를 묶는다. 폴더가 커지면 로컬 56벌(14일×4)·원격 360벌(90일×4)이 무료 버킷 20GB 를 넘을 수 있으니 `sudo du -sh /opt/truewords/summary-media` 로 크기를 보고 보관 정책을 다시 정한다.
 
 ### Qdrant — 수동 snapshot
 
@@ -649,6 +657,23 @@ Object Storage 사본을 쓸 때는 먼저 내려받는다.
   --bucket-name truewords-backups --name <파일명> --file /opt/backups/<파일명>
 ```
 
+### 미디어 복원
+
+DB 를 되돌릴 때는 같은 시각의 `summary-media-*.tar.gz` 도 함께 되돌린다. 자산 레코드와 파일이 어긋나면 공개본 이미지가 깨진다. 현재 폴더는 지우지 않고 옆으로 옮겨 둔다(되돌림 지점).
+
+```bash
+cd ~/truewords
+sudo docker compose --env-file .env stop backend
+
+# 기존 폴더를 옆으로 옮기고 같은 위치에 푼다. 파일 소유자가 컨테이너 appuser 의 UID 라 --numeric-owner 로 숫자 그대로 살린다.
+sudo mv /opt/truewords/summary-media /opt/truewords/summary-media.before-restore-$(date +%Y%m%d%H%M)
+sudo tar -xzpf /opt/backups/summary-media-<시각>.tar.gz --numeric-owner -C /opt/truewords
+
+sudo docker compose --env-file .env up -d --wait backend
+```
+
+기동 뒤 관리자에서 AI 요약·훈독 그림·배경음·표지가 열리는지 확인하고, 문제가 없으면 `summary-media.before-restore-*` 를 지운다.
+
 ---
 
 ## 트러블슈팅
@@ -697,6 +722,6 @@ Object Storage 사본을 쓸 때는 먼저 내려받는다.
 
 ### AI 요약 이미지 저장·복구
 
-AI 요약 이미지는 공개 정적 폴더가 아닌 backend의 `HOONDOK_SUMMARY_MEDIA_DIR=/data/summary-media`에 저장한다. Compose는 호스트 `/opt/truewords/summary-media`를 연결한다. 최초 적용 전 backend의 `appuser` UID/GID를 확인해 해당 디렉터리에 쓰기 권한을 부여한다. 이 디렉터리는 삭제 가능한 TTS 캐시와 달리 **콘텐츠 원본**이다. 현재 DB 자동 백업에 이 파일 디렉터리가 포함된다고 가정하지 않는다. 최초 공개 전 디렉터리의 별도 영속 백업을 구성하고, DB와 같은 복구 시점의 이미지 사본을 보관한다. 복구는 DB의 자산 레코드와 파일을 함께 복원한 뒤 이미지 조회를 확인한다. 이미지 파일이 없는 공개본은 관리자에서 철회하고 원본 파일을 복구한다. AI 훈독 그림도 같은 볼륨의 `ai-daily` 하위 폴더(`HOONDOK_AI_DAILY_MEDIA_DIR=/data/summary-media/ai-daily`)에 저장되므로 백업·복구 범위에 함께 든다. 훈독 배경음(그림·음원)도 같은 볼륨의 `bgm` 하위 폴더(`HOONDOK_BGM_MEDIA_DIR=/data/summary-media/bgm`)에 저장되어 같은 백업·복구 범위에 든다. 말씀 서고 저작물 표지 그림도 같은 볼륨의 `series-covers` 하위 폴더(`HOONDOK_SERIES_COVER_MEDIA_DIR=/data/summary-media/series-covers`)에 저장되어 같은 범위에 든다.
+AI 요약 이미지는 공개 정적 폴더가 아닌 backend의 `HOONDOK_SUMMARY_MEDIA_DIR=/data/summary-media`에 저장한다. Compose는 호스트 `/opt/truewords/summary-media`를 연결한다. 최초 적용 전 backend의 `appuser` UID/GID를 확인해 해당 디렉터리에 쓰기 권한을 부여한다. 이 디렉터리는 삭제 가능한 TTS 캐시와 달리 **콘텐츠 원본**이다. `backup-db.sh` 가 DB 덤프와 같은 실행에서 이 디렉터리를 `summary-media-<시각>.tar.gz` 로 묶어 같은 시각의 짝으로 보관·업로드한다(§백업·§미디어 복원). 미디어 묶음 실패는 백업 로그의 경고로만 남고 `ops-check` 항목은 없으니, `/opt/backups` 에 최근 `summary-media-*.tar.gz` 가 있는지 확인한다. 복구는 DB의 자산 레코드와 파일을 함께 복원한 뒤 이미지 조회를 확인한다. 이미지 파일이 없는 공개본은 관리자에서 철회하고 원본 파일을 복구한다. AI 훈독 그림도 같은 볼륨의 `ai-daily` 하위 폴더(`HOONDOK_AI_DAILY_MEDIA_DIR=/data/summary-media/ai-daily`)에 저장되므로 백업·복구 범위에 함께 든다. 훈독 배경음(그림·음원)도 같은 볼륨의 `bgm` 하위 폴더(`HOONDOK_BGM_MEDIA_DIR=/data/summary-media/bgm`)에 저장되어 같은 백업·복구 범위에 든다. 말씀 서고 저작물 표지 그림도 같은 볼륨의 `series-covers` 하위 폴더(`HOONDOK_SERIES_COVER_MEDIA_DIR=/data/summary-media/series-covers`)에 저장되어 같은 범위에 든다.
 
 초기 콘텐츠는 `apps/api/scripts/import_ai_summaries.py`로 비공개 초안만 등록한다. 기존 권리 UUID를 명시한 JSON 매핑과 `--dry-run`으로 연결을 확인한 후 실행한다. 기존 slug는 건너뛰며 권리 승인·공개본 변경은 하지 않는다. 원문 청크 연결과 판본 검수가 끝나기 전에는 공개할 수 없다. 코드·스키마 배포는 기존 `make deploy-*` 승인 절차를 따른다.
