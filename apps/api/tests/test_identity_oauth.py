@@ -1259,3 +1259,51 @@ def test_access_log_filter_is_installed_on_uvicorn_access_logger():
     from app.core.common.middleware import HoondokAccessLogFilter
 
     assert any(isinstance(f, HoondokAccessLogFilter) for f in logging.getLogger("uvicorn.access").filters)
+
+
+# =============================== 추가 웹 주소 ===============================
+
+EXTRA = "https://hoondok.example.org"
+EXTRA_CALLBACK_URI = f"{EXTRA}/api/backend/hoondok/auth/oauth/google/callback"
+
+
+def test_extra_web_origin_round_trip_stays_on_requesting_host(env: Env, monkeypatch):
+    """추가 주소에서 시작한 로그인은 콜백·결과 화면도 그 주소로 — 흐름 쿠키가 그 주소에만 있기 때문이다."""
+    monkeypatch.setattr(
+        settings, "web_frontend_extra_urls", f" {EXTRA}/ , https://beta.example.org"
+    )
+    fwd = {"X-Forwarded-Host": "hoondok.example.org"}
+    res = env.client.post(START, json={"intent": "login"}, headers={**XHR, **fwd})
+    assert res.status_code == 200, res.text
+    q = {
+        k: v[0]
+        for k, v in parse_qs(urlsplit(res.json()["authorization_url"]).query).items()
+    }
+    assert q["redirect_uri"] == EXTRA_CALLBACK_URI
+
+    env.google.id_token = sign_rs256(make_claims(q["nonce"]))
+    cb = env.client.get(
+        CALLBACK,
+        params={"code": env.last_code, "state": q["state"]},
+        headers=fwd,
+        follow_redirects=False,
+    )
+    assert cb.status_code == 302
+    assert cb.headers["location"].startswith(f"{EXTRA}/onboarding/done?status=created")
+    assert env.google.token_calls[0]["redirect_uri"] == [EXTRA_CALLBACK_URI]
+
+
+def test_unlisted_forwarded_host_falls_back_to_default_web_origin(
+    env: Env, monkeypatch
+):
+    monkeypatch.setattr(settings, "web_frontend_extra_urls", EXTRA)
+    res = env.client.post(
+        START,
+        json={"intent": "login"},
+        headers={**XHR, "X-Forwarded-Host": "evil.example.net"},
+    )
+    q = {
+        k: v[0]
+        for k, v in parse_qs(urlsplit(res.json()["authorization_url"]).query).items()
+    }
+    assert q["redirect_uri"] == CALLBACK_URI

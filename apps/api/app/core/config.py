@@ -101,6 +101,8 @@ class Settings(BaseSettings):
     # 독립 web/admin origin (CORS). 쿠키의 host 범위는 포트로 분리되지 않는다.
     admin_frontend_url: str = "http://localhost:3001"
     web_frontend_url: str = "http://localhost:3000"
+    # 같은 웹을 함께 여는 추가 origin(쉼표 구분, 예: 협회 도메인). 구글 로그인 콜백은 요청이 들어온 주소를 쓴다.
+    web_frontend_extra_urls: str = ""
 
     # Cookie 보안 (운영 환경에서 True)
     cookie_secure: bool = False
@@ -170,6 +172,11 @@ class Settings(BaseSettings):
             if self.is_hoondok_google_enabled() and not self.web_frontend_url.strip().lower().startswith("https://"):
                 raise ValueError("WEB_FRONTEND_URL must be https when Google login is enabled in production")
         return self
+
+    def web_frontend_origins(self) -> list[str]:
+        """기본 웹 origin 을 맨 앞에 두고 추가 origin 을 잇는다(끝 슬래시 제거, 중복 제거)."""
+        raw = [self.web_frontend_url, *self.web_frontend_extra_urls.split(",")]
+        return list(dict.fromkeys(o.strip().rstrip("/") for o in raw if o.strip()))
 
 
 settings = Settings()

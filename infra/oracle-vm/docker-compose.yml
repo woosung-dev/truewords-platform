@@ -108,7 +108,8 @@ services:
 
   # Next.js standalone 서버. 브라우저의 모든 API 호출은 상대 경로라 이 서버의
   # rewrites 가 backend 로 프록시한다. 브라우저가 api.<zone> 을 직접 부르지 않는다.
-  # 포트를 호스트로 publish 하지 않는다 — cloudflared 가 같은 네트워크에서 붙는다.
+  # cloudflared 는 같은 네트워크에서 붙는다. 협회 도메인(ffwpu.or.kr)은 호스트의 edge-caddy 가
+  # 루프백 포트로 붙는다(web 3400, admin 3401). 127.0.0.1 에만 열어 외부에서 직접 닿지 않는다.
   admin:
     image: ghcr.io/woosung-dev/truewords-admin:${ADMIN_TAG}
     container_name: admin
@@ -131,6 +132,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+    ports:
+      - "127.0.0.1:3401:3000"
     networks:
       - truewords_net
 
@@ -158,6 +161,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+    ports:
+      - "127.0.0.1:3400:3000"
     networks:
       - truewords_net
 
