@@ -19,15 +19,11 @@ def _validate_email(value: str) -> str:
 
 
 class SignupRequest(BaseModel):
-    """약관 문구 확정 전(DEC-PWA-001)이라 consent_version 을 받지 않는다.
-
-    invite_code 는 제한 베타 게이트(Phase 3 F) 용 선택 필드 — HOONDOK_INVITE_CODE 미설정이면 무시된다.
-    """
+    """약관 문구 확정 전(DEC-PWA-001)이라 consent_version 을 받지 않는다."""
 
     email: str = Field(max_length=255)
     password: str = Field(min_length=8, max_length=128)
     display_name: str = Field(min_length=1, max_length=64)
-    invite_code: str | None = Field(default=None, max_length=64)
 
     _email = field_validator("email")(_validate_email)
 
@@ -66,11 +62,10 @@ class UserEnvelope(BaseModel):
 
 
 class OAuthStartRequest(BaseModel):
-    """return_to 는 서버가 검증한다(통과 못 하면 "/"). invite_code 가 틀려도 막지 않는다(재로그인일 수 있다)."""
+    """return_to 는 서버가 검증한다(통과 못 하면 "/")."""
 
     intent: Literal["login", "link"]
     return_to: str | None = Field(default=None, max_length=2048)  # 서버 검증은 512 초과를 "/" 로 본다
-    invite_code: str | None = Field(default=None, max_length=64)
     # intent=link 이고 계정에 비밀번호가 있을 때만 쓴다(재확인). 소셜 전용 계정은 보내지 않는다.
     password: str | None = Field(default=None, max_length=128)
 

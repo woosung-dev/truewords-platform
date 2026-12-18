@@ -1498,8 +1498,7 @@ export const oauthCallbackHoondokAuthOauthProviderCallbackGet = <ThrowOnError ex
  * 제공자 로그인 시작 → 200 {authorization_url} + 흐름 쿠키(hoondok_oauth, 10분).
  *
  * 404 OAUTH_PROVIDER_UNAVAILABLE · 401(intent=link 인데 세션 없음) · 401 REAUTH_REQUIRED(비밀번호 계정의 link 에서
- * password 없음·불일치). invite_code 가 틀려도 막지 않는다 —
- * 초대 게이트는 새 계정을 만드는 콜백에서만 확인한다(재로그인 사용자일 수 있다).
+ * password 없음·불일치).
  */
 export const oauthStartHoondokAuthOauthProviderStartPost = <ThrowOnError extends boolean = false>(options: Options<OauthStartHoondokAuthOauthProviderStartPostData, ThrowOnError>): RequestResult<OauthStartHoondokAuthOauthProviderStartPostResponses, OauthStartHoondokAuthOauthProviderStartPostErrors, ThrowOnError> => (options.client ?? client).post<OauthStartHoondokAuthOauthProviderStartPostResponses, OauthStartHoondokAuthOauthProviderStartPostErrors, ThrowOnError>({
     url: '/hoondok/auth/oauth/{provider}/start',

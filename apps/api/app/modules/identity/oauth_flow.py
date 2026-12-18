@@ -76,7 +76,6 @@ class OAuthFlow:
     intent: str  # "login" | "link"
     return_to: str
     link_user_id: uuid.UUID | None
-    invite_ok: bool
 
 
 def encode_flow(flow: OAuthFlow) -> str:
@@ -88,7 +87,6 @@ def encode_flow(flow: OAuthFlow) -> str:
         "p": flow.provider,
         "i": flow.intent,
         "r": flow.return_to,
-        "inv": flow.invite_ok,
     }
     if flow.link_user_id is not None:
         payload["u"] = str(flow.link_user_id)
@@ -124,7 +122,6 @@ def decode_flow(token: str | None) -> OAuthFlow | None:
         intent=intent,
         return_to=safe_return_to(return_to),
         link_user_id=link_user_id,
-        invite_ok=payload.get("inv") is True,
     )
 
 

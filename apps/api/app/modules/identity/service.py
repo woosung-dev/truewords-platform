@@ -4,7 +4,6 @@
 """
 
 import asyncio
-import secrets
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -15,7 +14,7 @@ from fastapi import HTTPException, status
 from app.core.common.clock import utcnow
 from app.core.config import settings
 from app.modules.admin.auth import create_access_token, verify_login_password
-from app.modules.identity.exceptions import IdentityError, InviteRequiredError
+from app.modules.identity.exceptions import IdentityError
 from app.modules.identity.models import User
 from app.modules.identity.repository import UserIdentityRepository, UserRepository
 from app.modules.identity.schemas import LoginMethod, LoginRequest, UserPublic
@@ -23,27 +22,6 @@ from app.modules.identity.schemas import LoginMethod, LoginRequest, UserPublic
 AUDIENCE = "hoondok"
 # 이메일 존재 여부를 구분하지 않는다 (API-HD-003).
 _INVALID_CREDENTIALS = "이메일 또는 비밀번호가 올바르지 않습니다"
-
-
-def required_invite_code() -> str | None:
-    """HOONDOK_INVITE_CODE 가 설정돼 있으면 그 값, 미설정·빈 값이면 None(게이트 OFF).
-
-    `HOONDOK_INVITE_CODE=` 처럼 빈 env 는 None 이 아니라 SecretStr("") 로 들어오므로 값을 보고 판단한다.
-    """
-    code = settings.hoondok_invite_code
-    value = code.get_secret_value().strip() if code is not None else ""
-    return value or None
-
-
-async def check_invite_code(provided: str | None) -> None:
-    """게이트 ON 이면 누락·불일치를 InviteRequiredError(403) 로. 바이트 상수 시간 비교 — 한글 코드도 TypeError 없이."""
-    expected = required_invite_code()
-    if expected is None:
-        return
-    given = (provided or "").strip()
-    if given and secrets.compare_digest(given.encode("utf-8"), expected.encode("utf-8")):
-        return
-    raise InviteRequiredError()
 
 
 async def verify_reauth_password(user: User, password: str | None) -> None:

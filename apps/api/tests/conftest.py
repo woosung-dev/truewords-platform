@@ -39,16 +39,6 @@ def _demo_admin_gate(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _hoondok_invite_gate_off(monkeypatch):
-    """훈독 제한 베타 게이트(env HOONDOK_INVITE_CODE)를 테스트 기본 OFF 로 고정한다 — 개발자 로컬 apps/api/.env 의
-    값이 가입 테스트에 새지 않게(settings 는 env_file=.env 를 읽는다). 게이트 동작을 검증하는 테스트는
-    각자 monkeypatch 로 덮어쓴다(우선)."""
-    from app.core.config import settings
-
-    monkeypatch.setattr(settings, "hoondok_invite_code", None)
-
-
-@pytest.fixture(autouse=True)
 def _hoondok_push_off(monkeypatch):
     """훈독 Web Push VAPID 3값을 테스트 기본 미설정으로 고정한다 — 개발자 로컬 apps/api/.env 값이
     구독 테스트에 새지 않게(settings 는 env_file=.env 를 읽는다). 활성 동작을 검증하는 테스트는
