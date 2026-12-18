@@ -118,6 +118,9 @@ describe("홈 공통 오늘 말씀", () => {
     const night = render(<HomeWeek today={PUBLIC} todayWeekday={6} serverSlot="night" />, { wrapper });
     expect(await screen.findByText("이번 주 별자리")).toBeInTheDocument();
     await waitFor(() => expect(night.container.querySelectorAll(".week__day[data-done]")).toHaveLength(3));
+    // 별자리가 보이는 때는 설명 시트 제목도 이번 주 별자리다
+    fireEvent.click(screen.getByRole("button", { name: "이번 주 별자리 설명" }));
+    expect(screen.getByRole("dialog", { name: "이번 주 별자리", hidden: true })).toBeInTheDocument();
     night.unmount();
     // 같은 토요일 낮에는 오늘의 별 하나다
     vi.setSystemTime(new Date("2026-12-19T03:00:00Z")); // KST 12:00
@@ -141,7 +144,7 @@ describe("홈 공통 오늘 말씀", () => {
     const { wrapper } = setup();
     render(<HomeWeek today={PUBLIC} todayWeekday={1} serverSlot="day" />, { wrapper });
     fireEvent.click(await screen.findByRole("button", { name: "오늘의 별 설명" }));
-    const sheet = screen.getByRole("dialog", { hidden: true });
+    const sheet = screen.getByRole("dialog", { name: "오늘의 별", hidden: true });
     expect(sheet).toHaveTextContent("훈독(새김·기도)을 마친 날마다 별이 하나 켜져요.");
     expect(sheet).toHaveTextContent("토요일 밤에는 이번 주 켜진 별이 별자리로 이어져요.");
     // 날수·합계·연속은 말하지 않는다

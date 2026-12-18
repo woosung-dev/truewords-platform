@@ -121,10 +121,18 @@ function useStarLighting(isLit: boolean, date: string): boolean {
   return isLighting;
 }
 
-/** 별을 누르면 여는 작은 설명 시트. 숫자·합계·연속일·빈 칸은 말하지 않는다(DEC-PWA-034·019) */
-function StarSheet({ isSignedIn, onClose }: { isSignedIn: boolean; onClose: () => void }) {
+/** 별을 누르면 여는 작은 설명 시트. 숫자·합계·연속일·빈 칸은 말하지 않는다(DEC-PWA-034·019). 제목은 지금 보이는 별(토요일 밤엔 별자리)을 따른다 */
+function StarSheet({
+  isSignedIn,
+  isWeekShown,
+  onClose,
+}: {
+  isSignedIn: boolean;
+  isWeekShown: boolean;
+  onClose: () => void;
+}) {
   return (
-    <DialogSheet title="오늘의 별" onClose={onClose}>
+    <DialogSheet title={isWeekShown ? "이번 주 별자리" : "오늘의 별"} onClose={onClose}>
       <p className="star-sheet__p">
         훈독(새김·기도)을 마친 날마다 별이 하나 켜져요. 토요일 밤에는 이번 주 켜진 별이 별자리로 이어져요.
       </p>
@@ -180,7 +188,9 @@ export function HomeWeek({
         aria-haspopup="dialog"
         onClick={() => setIsExplaining(true)}
       />
-      {isExplaining ? <StarSheet isSignedIn={Boolean(user)} onClose={() => setIsExplaining(false)} /> : null}
+      {isExplaining ? (
+        <StarSheet isSignedIn={Boolean(user)} isWeekShown={isWeekShown} onClose={() => setIsExplaining(false)} />
+      ) : null}
     </div>
   );
 }
