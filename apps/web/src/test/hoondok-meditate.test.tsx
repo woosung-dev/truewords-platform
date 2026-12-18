@@ -317,6 +317,39 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     expect(filledButtons(container)).toBe(0);
   });
 
+  it("하늘의 오늘 별이 켜졌을 때만 칩 뒤에 별 문구를 잇는다", async () => {
+    const finished = recordOf({ at: 4, completed: [1, 2, 3, 4], prayed: true, finished: true });
+    const summaryOf = (done: boolean) => ({
+      today: { read: false, study: false, pray: true },
+      week: [{ date: formatKstDate().iso, done }],
+      streak_days: 0,
+      best_streak_days: 0,
+      total_days: 0,
+    });
+    mockApi(signedIn({ "GET /hoondok/me/meditate/record": finished, "GET /hoondok/me/summary": summaryOf(true) }));
+    const lit = render(wrap(<HomeHoondok />));
+    await waitFor(() =>
+      expect(lit.container.querySelector(".hd-home__chip")).toHaveTextContent("새김·기도 · 오늘의 별이 켜졌어요"),
+    );
+    lit.unmount();
+    // 요약이 아직 오늘을 켜지 않았으면 칩만 둔다
+    mockApi(signedIn({ "GET /hoondok/me/meditate/record": finished, "GET /hoondok/me/summary": summaryOf(false) }));
+    const unlit = render(wrap(<HomeHoondok />));
+    expect(await screen.findByRole("link", { name: "오늘 기록 보기" })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(vi.mocked(hoondokRequest).mock.calls.some(([path]) => path === "/hoondok/me/summary")).toBe(true),
+    );
+    await act(async () => {}); // 요약 응답이 화면에 반영될 틈을 준다
+    expect(unlit.container.querySelector(".hd-home__chip")).not.toHaveTextContent("오늘의 별");
+    unlit.unmount();
+    // 비로그인은 하늘 별이 켜지지 않으니 별 문구도 없다
+    mockApi(GUEST);
+    seedDraft({ at: 4, completed: [1, 2, 3, 4], prayed: true, finished: true });
+    const guest = render(wrap(<HomeHoondok />));
+    await waitFor(() => expect(guest.container.querySelector(".hd-home__chip")).toHaveTextContent("새김·기도"));
+    expect(guest.container.querySelector(".hd-home__chip")).not.toHaveTextContent("오늘의 별");
+  });
+
   it("로그인해 마친 날 엮인 줄을 못 받으면 '오늘 새긴 줄' 자리를 그리지 않는다", async () => {
     mockApi(
       signedIn({
