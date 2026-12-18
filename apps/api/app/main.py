@@ -141,7 +141,7 @@ app.add_middleware(RequestIdMiddleware)
 # CORS 미들웨어 (명시된 사용자 웹·관리자 origin만 허용)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=list(dict.fromkeys([settings.admin_frontend_url, settings.web_frontend_url])),
+    allow_origins=list(dict.fromkeys([settings.admin_frontend_url, *settings.web_frontend_origins()])),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*", "X-Requested-With"],
