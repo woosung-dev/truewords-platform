@@ -2,7 +2,7 @@
 
 // SCR-PWA-001 온보딩 — 로그인은 구글로 계속하기(가입·로그인 공통) 하나뿐이고, 카카오는 준비 중 비활성 버튼으로만 보인다.
 // 비밀번호 가입은 서버가 닫았고(410), 예전 이메일 계정은 리셋하기로 해 화면의 비밀번호 로그인도 없앴다.
-// 교회 선택·약관 동의 체크는 비범위(DEC-PWA-001 확정 전). 초대 코드 입력 칸은 두지 않는다(서버 HOONDOK_INVITE_CODE 게이트를 켜면 다시 필요하다).
+// 교회 선택·약관 동의 체크는 비범위(DEC-PWA-001 확정 전).
 import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";

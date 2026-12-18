@@ -8,7 +8,6 @@ from datetime import datetime, timezone
 
 import pytest
 from fastapi import HTTPException
-from pydantic import SecretStr
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -335,13 +334,9 @@ def test_mutations_require_xhr_header_and_validate_body(client: TestClient):
     assert bad_email.status_code == 422
 
 
-@pytest.mark.parametrize("gate", [None, SecretStr(" 새벽-2026 ")], ids=["gate-off", "gate-on"])
-def test_signup_is_closed_with_410(client: TestClient, monkeypatch, gate):
-    """이메일·비밀번호 가입은 닫혔다 — 초대 코드·CSRF 헤더·중복 여부와 무관하게 410 PASSWORD_SIGNUP_CLOSED. 계정을 만들지 않는다."""
-    from app.core.config import settings
-
-    monkeypatch.setattr(settings, "hoondok_invite_code", gate)
-    body = {"email": "Closed@Example.com", "password": "password1", "display_name": "닫힘", "invite_code": "새벽-2026"}
+def test_signup_is_closed_with_410(client: TestClient):
+    """이메일·비밀번호 가입은 닫혔다 — CSRF 헤더·중복 여부와 무관하게 410 PASSWORD_SIGNUP_CLOSED. 계정을 만들지 않는다."""
+    body = {"email": "Closed@Example.com", "password": "password1", "display_name": "닫힘"}
     for headers in (XHR, {}):
         res = client.post("/hoondok/auth/signup", json=body, headers=headers)
         assert res.status_code == 410, res.text

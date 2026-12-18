@@ -19,7 +19,6 @@
 | main 에 C~E·G 가 들어가 있다 | `git log --oneline origin/main \| head` | Phase 3 통합 PR 머지 완료 |
 | backend 가 최신이다 | `make deploy-backend` 선행 (A·F) | `/api/backend/hoondok/today` 200 |
 | 편성 재고 | admin 훈독 편성 | **7일분 이상** (`PLAN-HD-001` §6 완료 기준) |
-| 초대 코드 결정 | VM `.env` `HOONDOK_INVITE_CODE` | 켤 거면 **web 배포 전에** 넣고 backend 재시작 |
 | 현재 태그 기록 | `ssh truewords-oracle 'grep _TAG ~/truewords/.env'` | 롤백 대상이 될 값을 먼저 적어 둔다 |
 
 마지막 줄이 중요하다. `make deploy-*` 는 체크아웃된 HEAD 로 이미지를 만든다. 롤백할 때 되돌아갈 태그를 **배포 전에** 적어 두지 않으면, 사고 중에 그 값을 찾아야 한다.
@@ -29,7 +28,7 @@
 각 단계는 별도 승인이다. 순서를 바꾸지 않는다 — web 이 먼저 켜지면 아직 없는 API 를 부른다.
 
 ```bash
-# 1. backend (초대 코드 게이트 · 편성 API)
+# 1. backend (편성 API)
 make deploy-backend
 
 # 2. admin (편성 화면). 편성 화면이 이미 배포돼 있으면 생략한다.
@@ -249,7 +248,7 @@ Phase 3 완료 기준은 실기기 설치다. 헤드리스 E2E 는 `beforeinstal
 | 브라우저 | Safari 17.4 · Chrome 126 |
 | 설치 경로 | 설치 카드 변형(`ios`·`prompt`·`manual`) 과 실제로 설치됐는지 |
 | standalone 확인 | 홈 화면 아이콘에서 열었을 때 브라우저 주소창이 없는지 (scope 검증) |
-| 가입 | 초대 코드 입력 → 201, 틀린 코드 → 403 안내. **게이트 OFF 기간에는 코드 없이 201** 만 확인한다(아래 [§실행 기록](#실행-기록)의 2026-09-20 결정) |
+| 가입 | 초대 코드 없이 가입되는지 확인한다(초대 코드 게이트는 2026-12-18 제거) |
 | 훈독 | 홈 → 훈독하기 → 완료 → 연속일 1 |
 | 오프라인 | 기내 모드에서 앱 실행 → `/offline` 안내 |
 | 아이콘 | 홈 화면 아이콘이 감귤 배경 "훈" 으로 보이는지 |
@@ -483,7 +482,7 @@ WHERE u.deleted_at IS NULL
 
 ### 알아둘 동작
 
-- **초대 코드 게이트**(`HOONDOK_INVITE_CODE`)는 구글 신규 가입에도 적용된다. 켜져 있으면 코드 없이 시작한 구글 신규 가입은 `error=invite_required` 로 돌아간다. 기존 계정의 로그인·연결은 영향이 없다. 구글 로그인 도입 뒤에도 게이트는 OFF 로 유지한다(2026-11-14 결정). 가입이 비정상적으로 늘면 [§실행 기록](#실행-기록)의 절차로 켠다.
+- **초대 코드 게이트**(`HOONDOK_INVITE_CODE`)는 2026-12-18 코드에서 지웠다(운영에서는 꺼져 있었다). 문제 계정은 관리자에서 정지한다.
 - **인앱 브라우저**(카카오톡·네이버·인스타그램 등 웹뷰)에서는 구글이 OAuth 를 막는다(`disallowed_useragent`). 웹은 이를 감지해 외부 브라우저로 열도록 안내한다. 카카오톡 링크로 들어온 사용자는 기본 브라우저로 열어 달라고 안내한다.
 - 구글 동의 화면은 게시 상태가 "테스트"이면 등록된 테스트 사용자만 로그인한다. 운영 공개 전에 게시가 필요하며 선행 조건은 [TODO](../TODO.md)에 있다.
 
@@ -503,7 +502,7 @@ WHERE u.deleted_at IS NULL
 | `make ops-check` | 8건 OK · `hoondok-today` **WARN** (앞으로 0일분) |
 | `/api/backend/hoondok/today` | `{"date":"2026-09-20","status":"none","reading":null}` |
 | `x-robots-tag` (`/hoondok`) | `noindex, nofollow` |
-| `HOONDOK_INVITE_CODE` (VM `.env`) | 미설정 — 게이트 OFF |
+| `HOONDOK_INVITE_CODE` (VM `.env`) | 미설정 — 게이트 OFF (2026-12-18 게이트 코드 제거) |
 
 `sw-cache` WARN 은 §Cloudflare 캐시에 적힌 그 WARN 이다(엣지가 `max-age=14400` 으로 덮어씀, `updateViaCache: "none"` 이 막고 있어 무해). 서빙된 `SW_VERSION 2026-09-19.1` 은 레포 값과 일치한다.
 
@@ -512,6 +511,8 @@ WHERE u.deleted_at IS NULL
 **미확인으로 남은 것:** 플래그를 켠 날짜·주체, 실기기 설치 증거(§실기기 증거 양식), 플래그 ON 상태의 web 512m 메모리 재측정(§메모리 는 OFF 기준 값이다).
 
 ### 2026-09-20 — 초대 코드 게이트: OFF 유지 (결정)
+
+> 2026-12-18: 게이트 코드를 지웠다. 아래는 당시 기록이다.
 
 `PLAN-HD-001` §6 F 의 `[확인 필요]`("불필요하면 F 를 생략하고 noindex·비링크 상태로 연다")에 대해 **끄고 운영한다**고 결정했다. VM `.env` 는 건드리지 않았다.
 

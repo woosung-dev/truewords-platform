@@ -77,3 +77,6 @@ GET /chatbots removed the required property `items/search_tiers` from the respon
 GET /chatbots removed the required property `items/streaming_enabled` from the response with the `200` status
 GET /chatbots removed the required property `items/system_prompt` from the response with the `200` status
 GET /chatbots removed the required property `items/updated_at` from the response with the `200` status
+# 2026-12-18 초대 코드 가입 게이트 제거 — 선택 필드였고 운영에서 꺼져 있었다. 우리 웹은 이 필드를 보내지 않는다.
+POST /hoondok/auth/oauth/{provider}/start removed the request property `invite_code`
+POST /hoondok/auth/signup removed the request property `invite_code`
