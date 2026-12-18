@@ -544,6 +544,10 @@
     letter-spacing: -0.02em;
     word-break: keep-all;
   }
+  /* 마운트 뒤 돌아온 날·마친 뒤 문장으로 바뀔 때만 짧게 나타난다(첫 그림은 그대로) */
+  .sky__greet[data-swap] {
+    animation: hoondok-sky-fade 0.4s ease both;
+  }
   /* 정성 칩은 인사 바로 아래, 오른쪽 아래 부엉이 자리까지 가지 않게 */
   .sky__in > .jt-chip {
     max-width: calc(100% - 100px);
