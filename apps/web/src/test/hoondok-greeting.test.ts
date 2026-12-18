@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DONE_GREETINGS,
   NEW_MONTH_GREETING,
+  NEW_MONTH_NIGHT_GREETING,
   pickGreeting,
   RETURN_GREETINGS,
   SKY_GREETINGS,
@@ -39,6 +40,18 @@ describe("하늘 한 줄 인사", () => {
       expect(pickGreeting(slot, FIRST_DAY, ALL_MOMENTS)).toBe(NEW_MONTH_GREETING);
       expect(pickGreeting(slot, FIRST_SUNDAY)).toBe(NEW_MONTH_GREETING);
     }
+  });
+
+  it("1일이 토요일 밤(별자리가 보이는 때)이면 별자리 옆 한 줄에 맞춘 짧은 문장이다", () => {
+    // 2027-05-01 은 토요일
+    expect(pickGreeting("night", "2027-05-01", { isReturning: false, isDone: false, isClosingNight: true })).toBe(
+      NEW_MONTH_NIGHT_GREETING,
+    );
+    expect(NEW_MONTH_NIGHT_GREETING.length).toBeLessThan(NEW_MONTH_GREETING.length);
+    expect(pickGreeting("day", "2027-05-01")).toBe(NEW_MONTH_GREETING);
+    expect(pickGreeting("night", FIRST_DAY, { isReturning: false, isDone: false, isClosingNight: true })).toBe(
+      NEW_MONTH_GREETING,
+    );
   });
 
   it("일요일에는 시간대·돌아온 날·마친 뒤와 상관없이 주일 인사를 쓴다", () => {

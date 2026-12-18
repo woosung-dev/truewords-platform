@@ -107,7 +107,13 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
   // 신호는 마운트 뒤에야 걸리고 서버 스냅숏은 비어 있어 hydration 동안은 마치기 전 문장이다
   const { signal } = useNoticeState();
   const isDone = signal?.placement === "home" && signal.isReadDone;
-  const greeting = pickGreeting(slot, date, { isReturning, isDone });
+  // 1일이 토요일 밤이면 별자리 옆에 맞춘 짧은 문장 — HomeWeek 의 별자리 판정과 같은 스냅숏을 쓴다
+  const isClosingNight = useSyncExternalStore(
+    subscribeSlot,
+    () => isClosingNightAt(),
+    () => serverSlot === "night",
+  );
+  const greeting = pickGreeting(slot, date, { isReturning, isDone, isClosingNight });
   // 처음 그린 문장(서버 렌더와 같다)에서 바뀔 때만 짧게 나타난다 — 첫 그림은 움직이지 않는다(움직임 줄이기면 hoondok.css 가 끈다)
   const [firstGreeting] = useState(greeting);
   return (

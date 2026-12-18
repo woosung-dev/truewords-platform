@@ -78,6 +78,9 @@ export const DONE_GREETINGS: Record<SkySlot, readonly string[]> = {
 /** 매월 1일 인사. 1일이 주일이어도 이 문장이다 */
 export const NEW_MONTH_GREETING = "새 달을 말씀으로 열어요";
 
+/** 1일이 토요일 밤(이번 주 별자리가 보이는 때)이면 별자리 옆 좁은 칸에 한 줄로 들어가게 줄인 문장 */
+export const NEW_MONTH_NIGHT_GREETING = "새 달을 말씀으로";
+
 /** 주일 인사. 서비스 하루가 일요일이면 시간대와 상관없이 이 문장이다 — [가정] 시안은 주일 아침만 보여 준다 */
 export const SUNDAY_GREETING = "새 주를 말씀으로 열어요";
 
@@ -87,8 +90,11 @@ export const RETURN_GREETINGS: readonly string[] = ["다시 만나 반가워요"
 /** [가정] 이 기기에서 홈을 마지막으로 연 서비스 하루로부터 3일 이상 지난 첫 방문을 돌아온 날로 본다 */
 export const RETURN_GAP_DAYS = 3;
 
-/** 클라이언트에서만 아는 오늘의 순간. 서버 렌더·hydration 에서는 둘 다 false 다 */
-export type GreetingMoment = { isReturning: boolean; isDone: boolean };
+/**
+ * 오늘의 순간. isReturning·isDone 은 클라이언트에서만 알아 서버 렌더·hydration 에서는 false 다.
+ * isClosingNight 는 한 주 별자리를 완성하는 밤인지(sky.ts isClosingNightAt) — 홈 별자리와 같은 판정이다.
+ */
+export type GreetingMoment = { isReturning: boolean; isDone: boolean; isClosingNight?: boolean };
 
 const NO_MOMENT: GreetingMoment = { isReturning: false, isDone: false };
 
@@ -104,8 +110,12 @@ function pickBy(key: string, pool: readonly string[]): string {
  * [가정] 1일·주일은 05시 경계의 서비스 하루로 센다(기존 주일 인사와 같은 기준).
  */
 export function pickGreeting(slot: SkySlot, isoDate: string, moment: GreetingMoment = NO_MOMENT): string {
-  if (isoDate.endsWith("-01")) return NEW_MONTH_GREETING;
-  if (new Date(`${isoDate}T12:00:00+09:00`).getUTCDay() === 0) return SUNDAY_GREETING;
+  const weekday = new Date(`${isoDate}T12:00:00+09:00`).getUTCDay();
+  if (isoDate.endsWith("-01")) {
+    // 토요일 밤에는 오른쪽 위에 이번 주 별자리가 서서 글자 칸이 좁다
+    return weekday === 6 && moment.isClosingNight ? NEW_MONTH_NIGHT_GREETING : NEW_MONTH_GREETING;
+  }
+  if (weekday === 0) return SUNDAY_GREETING;
   // 돌아온 날은 시간대가 바뀌어도 하루 내내 같은 문장이다
   if (moment.isReturning) return pickBy(isoDate, RETURN_GREETINGS);
   return pickBy(`${isoDate}:${slot}`, moment.isDone ? DONE_GREETINGS[slot] : SKY_GREETINGS[slot]);
