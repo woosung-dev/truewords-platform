@@ -19,7 +19,7 @@ export const asksAPI = {
     request<MyAskListResponse>("/hoondok/me/asks?limit=100", { signal, cache: "no-store" }),
   detail: (id: string, signal?: AbortSignal) =>
     request<MyAskDetail>(`/hoondok/me/asks/${encodeURIComponent(id)}`, { signal, cache: "no-store" }),
-  /** 화면 이름은 "북마크"다(API 필드 이름만 saved). */
+  /** 화면 이름은 "저장"이다(API 필드 이름도 saved). */
   setSaved: (id: string, saved: boolean) =>
     request<MyAskDetail>(`/hoondok/me/asks/${encodeURIComponent(id)}`, {
       method: "PATCH",

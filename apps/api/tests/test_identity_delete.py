@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.main import app
 from app.modules.admin.auth import create_access_token, hash_password
 from app.modules.hoondok.dependencies import (
@@ -37,6 +38,7 @@ from app.modules.hoondok.dependencies import (
     get_recent_search_repository,
     get_user_personal_repository,
     get_user_prefs_repository,
+    get_weekly_bookmark_repository,
 )
 from app.modules.hoondok.models import ClientErrorEvent, JeongseongPeriod, JeongseongReading, MissionLog
 from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
@@ -66,7 +68,7 @@ async def session():
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
-            tables=[User.__table__, UserIdentity.__table__, MissionLog.__table__, JeongseongPeriod.__table__, JeongseongReading.__table__, ClientErrorEvent.__table__],
+            tables=[User.__table__, UserIdentity.__table__, MissionLog.__table__, JeongseongPeriod.__table__, JeongseongReading.__table__, ClientErrorEvent.__table__, SQLModel.metadata.tables["hoondok_rule_cutovers"]],
         )
     session = AsyncSession(engine, expire_on_commit=False)
     try:
@@ -208,6 +210,10 @@ class _FakeLogs:
     async def list_dates(self, user_id, kind):
         return sorted(d for u, d, k in self.rows if u == user_id and k == kind)
 
+    async def list_star_dates(self, user_id):
+        # 전환일 행 없음 = 옛 기준(훈독하기·말씀 읽기·네 단계 훈독)
+        return sorted({d for u, d, k in self.rows if u == user_id and k in ("read", "study", "meditate")})
+
     async def delete_for_user(self, user_id) -> None:
         self.rows = {r for r in self.rows if r[0] != user_id}
 
@@ -297,6 +303,8 @@ def client():
     app.dependency_overrides[get_recent_search_repository] = lambda: recent_searches
     user_personal = _FakeCards()  # 맞춤 첫 말씀 답 purger (API-HD-126). 실제 삭제는 test_hoondok_user_personal.py
     app.dependency_overrides[get_user_personal_repository] = lambda: user_personal
+    weekly_bookmarks = _FakeCards()  # 이번 주 책갈피 purger (ENT-HD-039). 실제 삭제는 test_hoondok_weekly_bookmark.py
+    app.dependency_overrides[get_weekly_bookmark_repository] = lambda: weekly_bookmarks
     try:
         c = TestClient(app)
         c.users, c.logs, c.periods = users, logs, periods  # type: ignore[attr-defined]
@@ -329,6 +337,7 @@ def client():
             get_user_prefs_repository,
             get_recent_search_repository,
             get_user_personal_repository,
+            get_weekly_bookmark_repository,
         ):
             app.dependency_overrides.pop(dep, None)
 

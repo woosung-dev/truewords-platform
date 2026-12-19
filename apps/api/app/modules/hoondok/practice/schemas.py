@@ -12,12 +12,11 @@ AuthorityGrade = Literal["O1", "O2", "O3", "O4", "O5", "R"]
 ReviewStatus = Literal["reviewed", "unverified", "withdrawn"]
 TodayStatus = Literal["available", "none", "withdrawn"]
 MissionKind = Literal["read", "pray", "study", "meditate"]  # 경로 파라미터 검증 → 알 수 없는 kind 는 422
-# 별(연속일·이번 주·누적·월 기록)을 세는 완료 — 훈독하기·말씀 읽기·네 단계 훈독 중 하나. 기도는 세지 않는다.
-STAR_KINDS: tuple[MissionKind, ...] = ("read", "study", "meditate")
-JeongseongDuration = Literal[7, 21, 40]
+JEONGSEONG_MIN_DAYS = 1
+JEONGSEONG_MAX_DAYS = 365  # 직접 정하기 1~365일(DEC-PWA-037 D13-2 [가정]). 7·21·40 은 화면 프리셋일 뿐이다
 JeongseongStatus = Literal["active", "completed", "abandoned"]  # DB 저장 상태
 JeongseongState = Literal["upcoming", "active", "completed"]  # 오늘 기준 계산 상태(저장 안 함)
-ClosingWay = Literal["share", "keep"]  # 맺기에서 고른 길 — 건네기 · 간직하기
+ClosingWay = Literal["share", "keep"]  # 마치기에서 고른 길 — 보내기 · 간직하기
 CLOSING_NOTE_MAX = 40  # 웹 CLOSING_NOTE_MAX_LENGTH 와 같은 값
 
 
@@ -54,7 +53,7 @@ class TogetherMissionCount(BaseModel):
 
 
 class TogetherTodayResponse(BaseModel):
-    """API-HD-029 오늘(KST) 훈독하기를 마친 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.
+    """API-HD-029 오늘(KST) 훈독한(별이 켜진, practice.stars) 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.
 
     완료자가 threshold 미만이면 숫자 자체를 내려보내지 않는다(count=null, is_shown=false).
     """
@@ -65,7 +64,7 @@ class TogetherTodayResponse(BaseModel):
     threshold: int
     # 미션별 같은 규칙의 익명 수 — 홈 실천 카드의 "N명". 기존 소비자를 위해 기본값을 둔다.
     missions: list[TogetherMissionCount] = Field(default_factory=list)
-    # 별과 같은 STAR_KINDS(훈독하기·말씀 읽기·네 단계 훈독) 중 하나라도 마친 서로 다른 사용자 수 — 홈 "오늘 식구 N명" 한 줄.
+    # 별이 켜진 서로 다른 사용자 수(count 와 같은 값) — 홈 "오늘 식구 N명" 한 줄.
     # 같은 threshold 규칙으로 미만이면 null. 기존 소비자를 위해 기본값을 둔다.
     any_count: int | None = None
     any_is_shown: bool = False
@@ -92,7 +91,7 @@ class WeekDay(BaseModel):
 
 
 class SummaryResponse(BaseModel):
-    """API-HD-004. 연속일·최대·누적은 read 기준이며 저장하지 않는다. week 는 월요일 시작 7칸."""
+    """API-HD-004. 연속일·최대·누적은 별(practice.stars) 기준이며 저장하지 않는다. week 는 일요일 시작 7칸(DEC-PWA-035)."""
 
     today: TodayFlags
     streak_days: int
@@ -102,7 +101,7 @@ class SummaryResponse(BaseModel):
 
 
 class MonthHistoryResponse(BaseModel):
-    """API-HD-010. 해당 월의 날 수만큼 WeekDay(read 완료 기준). 미래 날은 항상 false."""
+    """API-HD-010. 해당 월의 날 수만큼 WeekDay(별 기준). 미래 날은 항상 false."""
 
     month: str  # YYYY-MM
     days: list[WeekDay]
@@ -115,7 +114,7 @@ class JeongseongCreate(BaseModel):
     """POST 본문. started_on 생략 시 오늘(KST), 허용 범위 오늘~오늘+30 은 service 가 422 로 검사한다."""
 
     topic: str = Field(min_length=1, max_length=40)
-    duration_days: JeongseongDuration
+    duration_days: int = Field(ge=JEONGSEONG_MIN_DAYS, le=JEONGSEONG_MAX_DAYS)
     started_on: date | None = None
     reminder_time: time | None = None  # 사용 중단 — 알림 시각은 notification_preferences.read_time
     resolution: str | None = Field(default=None, max_length=50)  # 나의 각오(선택). 수정 API 는 없다
@@ -168,14 +167,35 @@ class JeongseongLastEnded(BaseModel):
     end_on: date
 
 
-class JeongseongCurrentResponse(BaseModel):
-    """GET. 진행 중인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.
+class JeongseongOfficialPeriod(BaseModel):
+    """함께하는 공식 정성(ENT-HD-038) 참여 — API-HD-133 응답·API-HD-009 GET 의 official.
 
-    last_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).
+    시작일·기간·일차는 공식 정성 기준이다. joined_on(함께한 날) 앞의 날은 진행률에 세지 않는다.
+    """
+
+    id: uuid.UUID  # 참여 행(jeongseong_periods) id — 맺기(API-HD-097~099)에 쓴다
+    official_id: uuid.UUID
+    name: str
+    intro: str
+    notice_url: str | None
+    duration_days: int
+    started_on: date
+    joined_on: date
+    status: JeongseongStatus
+    today_day: int | None  # 오늘 공식 일차. 시작 전이면 null
+    progress: JeongseongProgress
+
+
+class JeongseongCurrentResponse(BaseModel):
+    """GET. 진행 중인 개인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.
+
+    last_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 개인 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).
+    official 은 함께하는 공식 정성(개인 기간과 따로 1건) — 없으면 null.
     """
 
     period: JeongseongPeriodResponse | None = None
     last_ended: JeongseongLastEnded | None = None
+    official: JeongseongOfficialPeriod | None = None
 
 
 # --- 정성 맺기 (API-HD-097~099) ------------------------------------------------

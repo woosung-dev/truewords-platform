@@ -12,7 +12,8 @@ import { quoteSize } from "@/features/hoondok/cards/components/bookmark-card";
 import { ReceivePrimary } from "@/features/hoondok/cards/components/receive-primary";
 import { defaultBackground, photoSrc } from "@/features/hoondok/cards/look";
 import { cardImagePath, cardWordsHref } from "@/features/hoondok/cards/share";
-import { isHoondokCardsEnabled, isHoondokJeongseongThemeEnabled } from "@/features/hoondok/flag";
+import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
+import { HOONDOK_LOGO } from "@/features/hoondok/pwa";
 import { WEB_ORIGIN } from "@/lib/origins";
 
 type Props = { params: Promise<{ id: string }> };
@@ -68,8 +69,8 @@ export default async function HoondokCardPage({ params }: Props) {
           <span className="rcv__shade" aria-hidden="true" />
           <div className="rcv__bar">
             <Link className="rcv__brand" href="/">
-              {/* biome-ignore lint/performance/noImgElement: 흰 HD 모노그램 정적 SVG */}
-              <img src="/hoondok/icons/hoondok-badge.svg" alt="" width={22} height={22} />
+              {/* biome-ignore lint/performance/noImgElement: 헤더와 같은 부엉이 얼굴 표지(크림 바탕 둥근 네모라 어두운 사진 위에서도 보인다) */}
+              <img src={HOONDOK_LOGO} alt="" width={22} height={22} />
               훈독
             </Link>
           </div>
@@ -81,14 +82,14 @@ export default async function HoondokCardPage({ params }: Props) {
           </figure>
         </div>
         <div className="rcv__sheet">
-          <h2 className="rcv__t">건네받은 오늘의 한 장</h2>
+          <h2 className="rcv__t">누군가 보낸 말씀 한 장이에요</h2>
           <p className="rcv__d">훈독은 아침마다 말씀 한 장을 꺼내 읽는 곳이에요.</p>
           {card.can_read_full_text && (
             <Link className="btn btn-line rcv__more" href={cardWordsHref(card)}>
               원문에서 앞뒤 읽기
             </Link>
           )}
-          <ReceivePrimary cardId={card.id} isThemeHome={isHoondokJeongseongThemeEnabled()} />
+          <ReceivePrimary cardId={card.id} />
           <p className="rcv__note">가입하지 않아도 볼 수 있어요</p>
           <p className="notice rcv__beta">독립 운영 베타</p>
         </div>

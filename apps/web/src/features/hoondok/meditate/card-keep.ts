@@ -18,7 +18,7 @@ export function shouldAutoKeep(state: {
   );
 }
 
-/** 보내기·다시 건네기 글. 카드에 실린 말씀 문장·출처와, 켠 경우에만 오늘의 다짐을 싣는다(적은 글·고른 답은 싣지 않는다) */
+/** 보내기·다시 보내기 글. 카드에 실린 말씀 문장·출처와, 켠 경우에만 오늘의 다짐을 싣는다(적은 글·고른 답은 싣지 않는다) */
 export function meditationShareText(sentence: string, sourceLabel: string, vow: string | null): string {
   return [sentence, `— ${sourceLabel}`, vow ? `오늘의 다짐 · ${vow}` : null].filter(Boolean).join("\n");
 }

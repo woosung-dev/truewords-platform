@@ -29,6 +29,7 @@ from app.modules.admin.rag_trace_router import router as rag_trace_router
 from app.modules.admin.data_router import router as admin_data_router
 from app.modules.datasource.router import router as datasource_router
 from app.modules.datasource.chunks_router import chunks_router
+from app.modules.hoondok.hero.router import router as hero_router, admin_router as hero_admin_router
 from app.modules.hoondok.practice.router import router as hoondok_router
 from app.modules.hoondok.reading.journey_router import router as journey_router
 from app.modules.hoondok.reading.library_router import router as hoondok_library_router
@@ -53,7 +54,10 @@ from app.modules.hoondok.read_ranges.read_ranges_router import router as hoondok
 from app.modules.hoondok.recent_searches.recent_searches_router import router as hoondok_recent_searches_router
 from app.modules.hoondok.user_prefs.user_prefs_router import router as hoondok_user_prefs_router
 from app.modules.hoondok.personal.personal_router import router as hoondok_personal_router
+from app.modules.hoondok.weekly.weekly_router import router as hoondok_weekly_router
 from app.modules.hoondok.notices.notices_admin_router import notices_admin_router
+from app.modules.hoondok.official.official_admin_router import official_admin_router
+from app.modules.hoondok.official.official_router import official_router as hoondok_official_router
 from app.modules.hoondok.stats.stats_admin_router import stats_admin_router
 from app.modules.hoondok.ask.public_questions_router import router as hoondok_public_questions_router
 from app.modules.hoondok.ask.asks_router import router as hoondok_asks_router
@@ -165,6 +169,7 @@ app.include_router(chat_router)
 app.include_router(chatbot_router)
 app.include_router(journey_router)
 app.include_router(client_errors_router)
+app.include_router(hero_router)
 app.include_router(hoondok_router)  # 훈독 공개 읽기 — 비로그인 (PLAN-HD-001 Phase 1)
 app.include_router(hoondok_notifications_router)  # 훈독 알림 설정·푸시 구독 (PLAN-HD-006)
 app.include_router(hoondok_library_router)  # 훈독 서고 3계층·읽기 기록 (PLAN-HD-007)
@@ -182,6 +187,8 @@ app.include_router(hoondok_read_ranges_router)  # 읽음 표시 /hoondok/me/read
 app.include_router(hoondok_user_prefs_router)  # 화면 설정 /hoondok/me/prefs (API-HD-120·121)
 app.include_router(hoondok_recent_searches_router)  # 최근 검색 /hoondok/me/recent-searches (API-HD-122~125)
 app.include_router(hoondok_personal_router)  # 맞춤 첫 말씀 답 /hoondok/me/personal (API-HD-126~128)
+app.include_router(hoondok_weekly_router)  # 이번 주 책갈피 /hoondok/me/weekly-bookmark(s) (API-HD-134~137)
+app.include_router(hoondok_official_router)  # 공식 정성 /hoondok/official-jeongseong·me/official-jeongseong (API-HD-132·133·138)
 app.include_router(hoondok_public_questions_router)  # 공개 질문 /hoondok/questions·me/questions (DEC-PWA-025)
 app.include_router(hoondok_asks_router)  # 훈독 AI 질문 /hoondok/ask/stream·me/asks — 로그인·하루 횟수 (DEC-PWA-025 2차)
 app.include_router(identity_router)  # 훈독 계정 /hoondok/auth/* — 쿠키 hoondok_token (Phase 2)
@@ -205,6 +212,8 @@ app.include_router(cards_admin_router, dependencies=_ADMIN_GATE)  # 책갈피 �
 app.include_router(bgm_admin_router, dependencies=_ADMIN_GATE)  # 훈독 배경음 /admin/hoondok/bgm (API-HD-085·086)
 app.include_router(meditation_share_admin_router, dependencies=_ADMIN_GATE)  # 훈독 나눔 숨김 /admin/hoondok/meditate-shares (API-HD-089·090)
 app.include_router(notices_admin_router, dependencies=_ADMIN_GATE)  # 공지·분류 /admin/hoondok/notices·notice-categories (API-HD-080~082)
+app.include_router(hero_admin_router, dependencies=_ADMIN_GATE)
+app.include_router(official_admin_router, dependencies=_ADMIN_GATE)  # 공식 정성 /admin/hoondok/official-jeongseongs (API-HD-129~131)
 app.include_router(stats_admin_router, dependencies=_ADMIN_GATE)  # 오늘 운영 요약 /admin/hoondok/stats (API-HD-073)
 app.include_router(public_questions_admin_router, dependencies=_ADMIN_GATE)  # 공개 질문 검수 /admin/hoondok/questions (DEC-PWA-025)
 app.include_router(answer_terms_admin_router, dependencies=_ADMIN_GATE)  # 답변 용어 치환 /admin/answer-term-rules

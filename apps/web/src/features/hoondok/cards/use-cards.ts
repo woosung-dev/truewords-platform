@@ -103,7 +103,7 @@ export function useSyncAnonReceipt() {
   return { anonReceipt, mutateReceive };
 }
 
-/** 건넴 표시(050). 로그인 사용자만 부른다 — 비로그인 건네기는 기록 없이 된다. */
+/** 보낸 표시(050). 로그인 사용자만 부른다 — 비로그인 보내기는 기록 없이 된다. */
 export function useMarkShared() {
   const queryClient = useQueryClient();
   return useMutation({

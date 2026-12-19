@@ -1,0 +1,89 @@
+/* 보내기 인사(DEC-PWA-042) — 주일 접기 카드의 한 줄(SCR-PWA-039)과 정성 마친 날 감사 카드. 시안 07·13 ②.
+   색은 토큰(var())만 쓴다. */
+[data-app="hoondok"] {
+  /* ---------- 주일 접기 한 줄 ---------- */
+  .wk-fold__send {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+  }
+  .wk-fold__send-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    color: var(--accent-strong);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .wk-fold__send-btn:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
+
+  /* ---------- 정성 마친 날 감사 카드 ---------- */
+  .jt-thanks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .jt-thanks__k {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .jt-thanks__s {
+    margin: -6px 0 0;
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .jt-thanks__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .jt-thanks__img {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--r-sm);
+    background-position: center;
+    background-size: cover;
+  }
+  .jt-thanks__row span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .jt-thanks__row small {
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .jt-thanks__row b {
+    font-family: var(--font-word);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  .jt-thanks__send {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+}

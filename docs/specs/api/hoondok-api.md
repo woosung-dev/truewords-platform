@@ -116,12 +116,23 @@
 | `API-HD-126` | GET | `/hoondok/me/personal` | `hoondok_token` | 내 맞춤 첫 말씀 답 |
 | `API-HD-127` | PUT | `/hoondok/me/personal` | `hoondok_token` + `X-Requested-With` | 맞춤 첫 말씀 답 저장·기기 답 올리기 |
 | `API-HD-128` | DELETE | `/hoondok/me/personal` | `hoondok_token` + `X-Requested-With` | 맞춤 첫 말씀 답 지우기 |
-| `API-HD-129` | GET | `/admin/hoondok/official-jeongseongs` `[가정]` | `admin_token` + 게이트(`viewer` 이상) | 공식 정성 목록 — 확정 · 미구현(계획), `DEC-PWA-038` |
-| `API-HD-130` | POST | `/admin/hoondok/official-jeongseongs` `[가정]` | `admin_token` + 게이트(`admin` 이상) + `X-Requested-With` | 공식 정성 등록 — 확정 · 미구현(계획) |
-| `API-HD-131` | PATCH | `/admin/hoondok/official-jeongseongs/{id}` `[가정]` | `admin_token` + 게이트(`admin` 이상) + `X-Requested-With` | 공식 정성 수정 — 확정 · 미구현(계획) |
-| `API-HD-132` | GET | `/hoondok/official-jeongseong` `[가정]` | 없음(공개) `[가정]` | 지금 공식 정성·익명 참여 수 — 확정 · 미구현(계획) |
-| `API-HD-133` | POST | `/hoondok/me/official-jeongseong` `[가정]` | `hoondok_token` + `X-Requested-With` | 공식 정성 함께하기 — 확정 · 미구현(계획) |
-| `API-HD-134` | GET | `/hoondok/me/weekly-bookmark` `[가정]` | `hoondok_token` `[확인 필요]` 비로그인 | 이번 주 책갈피 — 확정 · 미구현(계획), `DEC-PWA-035` |
+| `API-HD-129` | GET | `/admin/hoondok/official-jeongseongs` | `admin_token` + 게이트(`viewer` 이상) | 공식 정성 목록 — 확정 · 구현(미머지), `DEC-PWA-038` |
+| `API-HD-130` | POST | `/admin/hoondok/official-jeongseongs` | `admin_token` + 게이트(`admin` 이상) + `X-Requested-With` | 공식 정성 등록 — 확정 · 구현(미머지) |
+| `API-HD-131` | PATCH | `/admin/hoondok/official-jeongseongs/{id}` | `admin_token` + 게이트(`admin` 이상) + `X-Requested-With` | 공식 정성 수정 — 확정 · 구현(미머지) |
+| `API-HD-132` | GET | `/hoondok/official-jeongseong` | 없음(공개) | 지금 공식 정성·익명 참여 수 — 확정 · 구현(미머지) |
+| `API-HD-133` | POST | `/hoondok/me/official-jeongseong` | `hoondok_token` + `X-Requested-With` | 공식 정성 함께하기 — 확정 · 구현(미머지) |
+| `API-HD-134` | GET | `/hoondok/me/weekly-bookmark` | `hoondok_token` | 이번 주·지난주 책갈피(카드·이유 종류·엮인 줄·별 켠 날·꽂음 여부), `DEC-PWA-035` |
+| `API-HD-135` | PUT | `/hoondok/me/weekly-bookmark` | `hoondok_token` + `X-Requested-With` | 이번 주 카드 넣기(없을 때만, 멱등) |
+| `API-HD-136` | POST | `/hoondok/me/weekly-bookmark/pin` | `hoondok_token` + `X-Requested-With` | 지난주 책갈피를 정원에 꽂아 두기(멱등) |
+| `API-HD-137` | GET | `/hoondok/me/weekly-bookmarks` | `hoondok_token` | 꽂아 둔 지난 주들(정원), 최근 주부터 |
+| `API-HD-138` | DELETE | `/hoondok/me/official-jeongseong` | `hoondok_token` + `X-Requested-With` | 공식 정성 그만하기 — 확정 · 구현(미머지) |
+| `API-HD-139` | PUT | `/admin/hoondok/ai-daily/schedule/topic` | `admin_token` + `X-Requested-With` | AI 훈독 편성 날들의 주제 정하기·비우기(QD) — 확정 · 구현(미머지), `DEC-PWA-035` |
+| `API-HD-140` | GET | `/hoondok/hero/today` | 공개 | KST 05시 기준 하루의 서울 일출·일몰과 새벽·낮·저녁·밤 편성 |
+| `API-HD-141` | GET | `/hoondok/hero/images/{key}` | 공개 | 기본 또는 편성에 등록된 그림 WebP. 미등록 업로드는 404 |
+| `API-HD-142` | GET | `/admin/hoondok/hero/calendar?year=&month=` | viewer 이상 | 한 달의 날짜별 시간대와 주차 기본 편성 |
+| `API-HD-143` | PUT | `/admin/hoondok/hero/calendar` | admin 이상 + `X-Requested-With` | `{day, scope, slot, image}` 한 칸 지정. null로 해제 |
+| `API-HD-144` | GET | `/admin/hoondok/hero/images` 및 `/images/{key}` | viewer 이상 | 보관함 목록과 개별 미리보기 |
+| `API-HD-145` | POST | `/admin/hoondok/hero/images` | admin 이상 + `X-Requested-With` | multipart `title, category, file` PNG·JPEG·WebP 10MB 이하. 저장 후 별도 편성 |
 
 공통 규칙:
 
@@ -209,10 +220,10 @@ GET /hoondok/today
 
 200 `{ today: { read, pray, study, meditate }, streak_days, best_streak_days, total_days, week: [{ date, done }] × 7 }`. 401 미인증.
 
-- `today.*` 는 오늘(KST) 종류별 완료 여부. `streak_days`·`best_streak_days`·`total_days`·`week[].done` 은 **`read`(훈독하기)·`study`(말씀 읽음)·`meditate`(네 단계 마침) 중 하나라도 완료한 날 기준**(2026-12-03, 이전 `read` 만)이며 `mission_logs` 에서 매번 계산하고 저장하지 않는다(`hoondok/streak.py`).
+- `today.*` 는 오늘(KST) 종류별 완료 여부. `streak_days`·`best_streak_days`·`total_days`·`week[].done` 은 **별이 켜진 날 기준**이다. 별 기준(`practice/stars.py` `star_condition()`): `meditate`(네 단계 훈독, 새김+기도를 마친 날만 기록)는 언제나, `read`(훈독하기)·`study`(말씀 읽음)는 날짜가 전환일(ENT-HD-040 `star_meditate_only`) 이하일 때만 센다. 전환일 행이 없으면 세 종류 모두 센다(2026-12-17, 이전 2026-12-03~ 세 종류 중 하나, 그 전 `read` 만). 값은 `mission_logs` 에서 매번 계산하고 저장하지 않는다(`hoondok/streak.py`).
 - `streak_days`: 오늘 완료면 오늘부터, 아니면 어제부터 거슬러 센다(오늘 아직 안 읽었다고 연속이 끊기지 않는다). 편성이 있는데 읽지 않은 날에서 끊긴다.
 - 편성 없는 날(`daily_readings` 행 없음·`withdrawn`)은 `streak_days`·`best_streak_days` 에서 건너뛴다 — 읽지 않았어도 끊지 않고 늘리지도 않는다. 읽은 날은 편성 여부와 상관없이 센다(정성 진행자는 빈 날에도 정성 말씀을 읽는다) `[가정]`.
-- `week`: 월요일 시작 7칸, 홈 요일 스트립과 같은 순서.
+- `week`: 일요일 시작 7칸(2026-12-17, 이전 월요일 시작 — `clock.week_start`), 홈 요일 스트립과 같은 순서.
 
 ## API-HD-005 `POST /hoondok/missions/{kind}/complete` (Phase 2)
 
@@ -225,13 +236,13 @@ GET /hoondok/today
 ## API-HD-006~008 · API-HD-012 편성 관리자 — 제거
 
 2026-12-02 관리자 훈독 편성 화면과 함께 제거했다. 홈 편성 보드는 `DEC-PWA-030`(2026-11-25)에서 이미 내렸다.
-`daily_readings` 테이블과 공개 `API-HD-001`은 남아 있다. `/read`·read 미션·연속일 skip·푸시 대상이 아직 이 테이블을 읽기 때문이다. 편성 행은 로컬·E2E 시드(`seed_daily_readings.py`)로만 만든다. 후보 추출 순수 로직(`content_admin/candidates.py`)은 정성 본문이 계속 쓴다.
+`daily_readings` 테이블과 공개 `API-HD-001`은 남아 있다. read 미션·연속일 skip 이 아직 이 테이블을 읽기 때문이다(`/read` 화면은 2026-12-17 홈으로 합쳤다). 편성 행은 로컬·E2E 시드(`seed_daily_readings.py`)로만 만든다. 후보 추출 순수 로직(`content_admin/candidates.py`)은 정성 본문이 계속 쓴다.
 
 ---
 
 ## API-HD-009 `GET · POST · DELETE /hoondok/me/jeongseong` (W0-B)
 
-정성 기간(7·21·40일) — 사용자당 진행 중(`active`) 1건. 진행률은 저장하지 않고 `mission_logs` 의 `read` 완료일에서 매번 계산한다(`hoondok/jeongseong.py`, [ENT-HD-004](../domain/hoondok-entities.md)). 인증 `hoondok_token`, POST·DELETE 는 `X-Requested-With: XMLHttpRequest` 없으면 403.
+정성 기간(1~365일, 웹 프리셋 7·21·40일) — 사용자당 진행 중(`active`) 1건. 진행률은 저장하지 않고 `mission_logs` 의 `read` 완료일에서 매번 계산한다(`hoondok/jeongseong.py`, [ENT-HD-004](../domain/hoondok-entities.md)). 인증 `hoondok_token`, POST·DELETE 는 `X-Requested-With: XMLHttpRequest` 없으면 403.
 
 ### GET — 진행 중인 기간 + 진행률
 
@@ -270,7 +281,7 @@ GET /hoondok/me/jeongseong
 | `status` | DB 저장 상태 `active` (응답에 나오는 기간은 항상 active) |
 | `progress.end_on` | `started_on + (duration_days - 1)`, 양끝 포함 |
 | `progress.state` | 오늘(KST) 기준 `upcoming`(시작 전) · `active` · `completed`(계산값, 저장 안 함) |
-| `progress.done_days` | `[started_on, min(today, end_on)]` 중 `read` 완료일 수 |
+| `progress.done_days` | `[started_on, min(today, end_on)]` 중 별이 켜진 날 수(API-HD-004 와 같은 별 기준, 2026-12-17 이전 `read` 완료일) |
 | `progress.missed_days` | `[started_on, min(today-1, end_on)]` 중 미완료일 수 — **오늘은 밀린 날이 아니다** |
 | `progress.remaining_days` | `max(end_on - today, 0)` |
 | `progress.percent` | `done_days / duration_days × 100` 정수 반올림(half-up) |
@@ -286,8 +297,8 @@ GET /hoondok/me/jeongseong
 | 필드 | 규칙 |
 |---|---|
 | `topic` | 1~40자, 앞뒤 공백 제거 후 검사 |
-| `duration_days` | `7` \| `21` \| `40` |
-| `started_on` | 선택. 생략 시 오늘(KST). **오늘 ~ 오늘+30** 밖이면 422 |
+| `duration_days` | `1`~`365` 정수(웹은 프리셋 7·21·40 + 접힌 "직접 정하기"). 범위 밖·소수는 422 |
+| `started_on` | 선택. 생략 시 오늘(KST). **오늘 ~ 오늘+30** 밖이면 422. 오늘보다 늦으면 `progress.state=upcoming` 이고 웹은 "예정"으로 보인다 |
 | `reminder_time` | 선택 `HH:MM[:SS]`. 표시용 — 푸시는 Phase 4 |
 | `resolution` | 선택. 앞뒤 공백 제거 후 0~50자, 비면 null 로 저장. 51자면 422. 수정 API 는 없다 |
 
@@ -309,7 +320,7 @@ GET /hoondok/me/history?month=2026-09
 |---|---|---|
 | `month` | 오늘(KST)의 월 | `^\d{4}-(0[1-9]\|1[0-2])$`. 형식 위반 422, 연도 `2020` ~ 올해+1 밖 422 |
 
-응답 200 `{ month: "2026-09", days: [{ date, done }] × 그 달의 일수 }`(`calendar.monthrange`, 윤년 반영). `done` 은 API-HD-004 와 같은 별 기준(`read`·`study`·`meditate`)이며 미래 날은 항상 `false`. `days[].date`·`done` 은 API-HD-004 `week[]` 와 같은 `WeekDay` 스키마다. 401 미인증.
+응답 200 `{ month: "2026-09", days: [{ date, done }] × 그 달의 일수 }`(`calendar.monthrange`, 윤년 반영). `done` 은 API-HD-004 와 같은 별 기준(`star_condition()`)이며 미래 날은 항상 `false`. `days[].date`·`done` 은 API-HD-004 `week[]` 와 같은 `WeekDay` 스키마다. 401 미인증.
 
 ## API-HD-011 `DELETE /hoondok/auth/me` (W0-B)
 
@@ -460,7 +471,12 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-15 | API-HD-120·121 화면 설정(ENT-HD-035)·API-HD-122~125 최근 검색(ENT-HD-036) 신설. 메뉴 즐겨찾기·사진 카드 모양·형광펜 마지막 색·최근 검색의 원본을 기기에서 계정으로 옮긴다 — 여러 기기에서 같게 보이고 여럿이 쓰는 기기에 남지 않게 한다. 설정은 사용자당 한 행(JSON), 최근 검색은 별도 표 — 한 개 지우기를 행 id 로 받아 검색어가 주소(접근 로그)에 실리지 않게 하고 중복을 unique 로 막는다. 최근 검색은 화면에만 쓰고 통계·추천에 쓰지 않으며 로그·오류 수집에 싣지 않는다. 비로그인 설정은 기기, 비로그인 최근 검색은 그 탭(sessionStorage)에만 두고 로그인 뒤 한 번 올려 지운다. 본인만 보고 관리자 API 없음 | 확정(사용자 요청) |
 | 2026-12-15 | API-HD-126~128 맞춤 첫 말씀 답 신설(ENT-HD-037). 관심 주제·요즘 마음·읽는 때·분량의 원본을 기기에서 계정으로 옮긴다(이전 "맞춤 첫 말씀 답은 서버로 보내지 않는다"를 바꾼다) — PC·모바일에서 같은 맞춤이 보이게 한다. 신앙·마음은 민감해 화면 설정(ENT-HD-035)과 다른 표에 두고, 본인 화면의 맞춤에만 쓰며 로그·오류 수집·분석·통계·관리자 화면에 싣지 않는다. 책갈피 고르기 계산은 기기에 둔다. 비로그인 답은 기기에 두고 로그인 뒤 `source=device` 로 한 번 올린다(계정에 답이 있으면 계정 값 우선) | 확정(사용자 요청) |
 | 2026-12-17 | 훈독 UX 결정(`DEC-PWA-032`~`041`) 반영. API-HD-129~133 공식 정성(ENT-HD-038)·API-HD-134 이번 주 책갈피 신설 — 확정 · 미구현(계획), 경로는 `[가정]`. 바뀔 기존 API: API-HD-009(사람당 진행 중 1건 → 종류별, 기간 7·21·40 + 직접 정하기 1~365일 `[가정]`, 공식 정성 연결), API-HD-029(`HOONDOK_TOGETHER_MIN_COUNT` 기본 3 → 10, `DEC-PWA-040`), API-HD-004 주 계산(월요일 → 일요일 시작), API-HD-047~051 하루 카드 → 주 1장(`card_receipts` 이관 `[확인 필요]`), API-HD-097~099 정성 맺기(`SCR-PWA-031·032` 대체 예정). 아침 알림 링크 `/read` → 홈 | 확정 · 미구현 |
-| 2026-12-17 | 보내기 인사는 계기 순간의 한 문장(`DEC-PWA-042`). API 와 사진 카드 이미지 라우트, 받는 화면 `/c/{id}` 는 바뀌지 않는다 — 정성 마친 날·주일 접기 계기 버튼이 인사 문장을 클립보드에 복사하고 보내기 시트를 열 뿐이며 인사는 서버에 보내거나 저장하지 않는다 | 확정 · 미구현 |
+| 2026-12-17 | 홈 훈독 판·`/read` 합침 구현(미머지, `DEC-PWA-032`·`034`). 별·연속일·이번 주·정성 일차(API-HD-004·API-HD-009 `done_days`·달력)·함께 읽기(API-HD-029 `count`=`any_count`)·관리자 훈독 완료 수·아침 알림 대상이 한 별 기준(`star_condition()`)을 쓴다 — `meditate` 는 언제나, `read`·`study` 는 전환일(ENT-HD-040) 이하만. 네 단계 훈독 기록(API-HD-094)은 새김(건너뜀 아님)+기도일 때만 `meditate` 미션을 남긴다. 아침 알림 링크 `/`. 응답 모양·엔드포인트는 그대로(`missions/read` 유지) | 확정 · 구현(미머지) |
+| 2026-12-17 | API-HD-134 경로 확정, API-HD-135~137 신설(ENT-HD-039). 이번 주 책갈피 넣기·꽂기·지난 주들. 받은 기록(ENT-HD-020)은 그대로 두고 주 고정은 새 표에, 엮인 줄은 계산. 주 경계를 일요일 시작으로(API-HD-004). 계약은 추가만 | 확정 · 구현(미머지) |
+| 2026-12-17 | 보내기 인사는 계기 순간의 한 문장(`DEC-PWA-042`). API 와 사진 카드 이미지 라우트, 받는 화면 `/c/{id}` 는 바뀌지 않는다 — 정성 마친 날·주일 접기 계기 버튼이 인사 문장을 클립보드에 복사하고 보내기 시트를 열 뿐이며 인사는 서버에 보내거나 저장하지 않는다 | 확정 · 구현(미머지) |
+| 2026-12-17 | 정성 모델 정리(`DEC-PWA-037` D13·D13-1·D13-2). API-HD-009 `duration_days` 를 7·21·40 고정값에서 `1`~`365` 정수로 넓힌다(받던 값은 모두 범위 안, oasdiff allowlist 에 근거). 시작일 범위(오늘~+30)는 그대로이고 미래 시작은 `upcoming`(예정). 웹은 API-HD-017 을 부르지 않고, API-HD-097 에 `card_id` 없이 `way: "keep"` 만 보내며 099 의 `card`·`received` 를 그리지 않는다 — 서버·필드·컬럼은 남기고 다음 배포에서 정리 후보 | 확정 · 구현(미머지) |
+| 2026-12-17 | 공식 정성(`DEC-PWA-038`)·편성 주제(QD, `DEC-PWA-035`) 구현. API-HD-129~133 경로 확정(`[가정]` 해제), API-HD-138 공식 정성 그만하기·API-HD-139 편성 주제 신설. API-HD-009 GET 에 `official` 추가(하위 호환), API-HD-134 `last_week_topics` 를 편성 주제 → 그날 정성 주제로 채운다. 사용자 AI 훈독 오늘 응답에 `topic` 추가. 아침 알림 일차 접두는 공식 정성 먼저, 시작일 알림은 본문 끝 한 줄 | 확정 · 구현(미머지) |
+| 2026-12-17 | `HOONDOK_TOGETHER_MIN_COUNT` 기본 3 → 10(`DEC-PWA-040`). API-HD-029 `count`·`missions`·`any_count` 와 API-HD-132 공식 정성 참여 수가 같은 설정을 쓴다(공식 정성 쪽 따로 두던 10 상수 삭제). 응답 모양은 그대로 | 확정 · 구현(미머지) |
 | 2026-12-18 | 초대 코드 가입 게이트 제거: API-HD-002·066 요청의 `invite_code`, 403 `INVITE_REQUIRED`, 콜백 `error=invite_required`, env `HOONDOK_INVITE_CODE` 삭제(운영에서 꺼져 있었음) | 확정(사용자 요청) |
 
 ---
@@ -518,7 +534,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | `API-HD-014` | GET `/hoondok/library` | 공개 | allowed AND (scope_search OR scope_full_text) 저작물 목록. 정성 전용은 제외, 빈 목록은 200 |
 | `API-HD-015` | GET `/hoondok/search?q=&limit=` | 공개 | 검색 허용 volume을 Qdrant dense/sparse 양쪽에 적용. 빈 허용 목록은 검색 없이 빈 결과 |
 | `API-HD-016` | GET `/hoondok/words/{volume}?page=&chunk_id=&section=&at=` | 공개 | full_text 허용 저작물의 한 구간(목차 칸 안 3청크 이하). chunk_id·at은 그 청크를 품는 구간으로 직접 이동 |
-| `API-HD-017` | GET `/hoondok/me/jeongseong/today` | hoondok_token | 오늘 정성 추출 말씀을 lazy 생성·저장·재사용 |
+| `API-HD-017` | GET `/hoondok/me/jeongseong/today` | hoondok_token | 오늘 정성 추출 말씀을 lazy 생성·저장·재사용. 2026-12-17(`DEC-PWA-037`)부터 웹은 부르지 않는다 — 서버는 남기고 다음 배포에서 정리 후보 |
 | `API-HD-018` | POST `/hoondok/client-errors` | 익명 허용 | 안전한 오류 종류·경로만 수집, IP당 20회/분 제한 |
 
 ### 응답과 접근 경계
@@ -527,7 +543,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 - 검색은 `{results}`이며 항목에 `chunk_id`, `chunk_index`, `text`, `volume`, `score`, `can_read_full_text`를 제공한다. 검색어 원문은 저장하지 않는다. 0건은 200, 검색 장애는 공통 `SEARCH_FAILED` **503**이다.
 - 원문은 `volume`, `work_title`, `page`, `page_size`(구간 최대 청크 수 5), `total_chunks`, `total_pages`, `chunks`, `body`, `section_part`, `section_parts`, `next_page_size`를 제공한다. `chunk_index` 범위로 조회 후 정렬한다. 구간 나누기는 아래 "구간 경계"를 따른다. 미허용·다른 volume의 chunk_id·삭제된 청크는 404이다. 실제 장·절 메타데이터를 만들지 않는다.
 - 정성은 `date`, `status`, `reason`, `period_id`, `reading`을 제공한다. `reason`은 `no_period`, `upcoming`, `no_candidates`, `rights_withdrawn` 또는 null이다. `reading`은 `DailyReadingPublic`과 같다. `scope_jeongseong`은 검색·원문 권한과 독립적이다. 저장 후에도 매 조회 현재 권리를 확인한다.
-- 정성 후보 없음·오류는 웹에서 이유와 함께 일반 편성을 사용한다. 7·21·40일 종료일과 기존 `read` 완료 진도는 유지한다. 완료 후 같은 날 조회해도 같은 말씀이다. 추출은 검수 완료가 아니며 생성 LLM을 사용하지 않는다.
+- 정성 후보 없음·오류는 웹에서 이유와 함께 일반 편성을 사용한다. 정성 기간 종료일과 기존 `read` 완료 진도는 유지한다. 완료 후 같은 날 조회해도 같은 말씀이다. 추출은 검수 완료가 아니며 생성 LLM을 사용하지 않는다.
 
 오류 수집 요청은 `{kind,path}`이며 성공은 204다. 익명도 CSRF 헤더가 필요하며 전용 IP당 20회/분 제한을 적용한다. 원본 예외 메시지·질문·검색어·토큰·URL 쿼리를 보내거나 저장하지 않는다. 종류에 대응하는 안전한 문구와 정규화된 경로만 저장하며 보고 실패는 재보고하지 않는다. 계정 삭제 시 정성 말씀과 사용자 연결 오류 기록도 삭제한다.
 
@@ -689,7 +705,7 @@ body `{ book_series, status, scope_search, scope_full_text, scope_jeongseong, au
 
 > 추가일: 2026-09-23 (`PLAN-HD-009` 함께 읽는 사람들 1단계)
 
-오늘(KST) 훈독하기(`kind="read"`, 연속일과 같은 kind)를 완료한 **서로 다른 사용자 수**. 익명 전체 집계만 내며
+오늘(KST) 별이 켜진(API-HD-004 와 같은 별 기준) **서로 다른 사용자 수**(2026-12-17, 이전 `kind="read"` 완료자). 익명 전체 집계만 내며
 사람 정보(이름·ID·모임)는 없다. 인증이 필요 없고 항상 200 이다. 라우터는 `app/modules/hoondok/practice/router.py`.
 
 응답 `TogetherTodayResponse`:
@@ -699,12 +715,12 @@ body `{ book_series, status, scope_search, scope_full_text, scope_jeongseong, au
 { "date": "2026-09-23", "count": null, "is_shown": false, "threshold": 10 }
 ```
 
-- 완료자가 `threshold`(`HOONDOK_TOGETHER_MIN_COUNT`, 기본 3. 2026-12-15 오픈 초기 인원에 맞춰 10에서 낮춤 — 1·2명은 "나 혼자"가 드러나 숨긴다) 미만이면 `count=null`, `is_shown=false` — 숫자 자체를 내려보내지 않는다.
-- 집계는 `mission_logs` 의 `mission_date = 오늘(KST)` · `kind = read` 의 `COUNT(DISTINCT user_id)` 이고 `users.deleted_at` 이 있는 사용자는 뺀다. 인덱스 `ix_mission_logs_date_kind(mission_date, kind)`.
+- 완료자가 `threshold`(`HOONDOK_TOGETHER_MIN_COUNT`, 기본 10. 2026-12-15 3으로 낮췄다가 2026-12-17 `DEC-PWA-040` 으로 10으로 되돌림 — 숫자가 작으면 "나 혼자"가 드러나 숨긴다. API-HD-132 공식 정성 참여 수도 같은 설정) 미만이면 `count=null`, `is_shown=false` — 숫자 자체를 내려보내지 않는다.
+- 집계는 `mission_logs` 의 `mission_date = 오늘(KST)` · `star_condition()` 의 `COUNT(DISTINCT user_id)` 이고 `users.deleted_at` 이 있는 사용자는 뺀다. 인덱스 `ix_mission_logs_date_kind(mission_date, kind)`.
 - 원시 수를 프로세스 메모리에 `HOONDOK_TOGETHER_CACHE_SECONDS`(기본 60초) 동안 둔다. 워커별 캐시라 워커 사이 값이 잠시 다를 수 있고, 방금 완료한 사용자가 아직 빠진 값일 수 있다. 0 이면 매 요청 집계한다.
 - 이 숫자는 푸시 알림에 넣지 않는다.
 - `missions`(2026-12-12 추가, 하위 호환): 미션마다 같은 규칙(같은 threshold·탈퇴자 제외·같은 캐시)으로 센 수 — `[{ "kind": "meditate", "count": 4748, "is_shown": true }, …]`, 순서 `meditate`·`read`·`study`·`pray`. 홈 실천 카드의 "오늘 N명" 에 쓴다. 교회·모임 단위 수는 내지 않는다(`DEC-PWA-023` ⑧).
-- `any_count`·`any_is_shown`(2026-12-15 추가, 하위 호환): 별과 같은 `STAR_KINDS`(`read`·`study`·`meditate`) 중 하나라도 마친 **서로 다른** 사용자 수. 같은 threshold·탈퇴자 제외·같은 캐시이며 기준 미만이면 `any_count=null`. 홈 실천 카드 아래 "오늘 식구 N명이 말씀과 함께했어요" 한 줄에 쓴다. 기도(`pray`)는 세지 않는다.
+- `any_count`·`any_is_shown`(2026-12-15 추가, 하위 호환): 별이 켜진 **서로 다른** 사용자 수 — 2026-12-17 부터 `count` 와 같은 값이다. 같은 threshold·탈퇴자 제외·같은 캐시이며 기준 미만이면 `any_count=null`. 홈 실천 카드 아래 "오늘 식구 N명이 말씀과 함께했어요" 한 줄에 쓴다. 기도(`pray`)는 세지 않는다.
 
 ---
 
@@ -756,7 +772,7 @@ API-HD-045·072 규칙:
 계획은 `PLAN-HD-012`. 공개 범위는 `status=active` 카드뿐이고 외부 공유 권리 게이트는 없다(`DEC-PWA-024`). 카드 응답에는 원문 연결용 `volume`·`chunk_id`·`chunk_index` 가 있다.
 
 - `API-HD-047` 항상 200 `{date, card}` — 그날 고정 카드, 없으면 active 풀 `(created_at, id)` 정렬 후 `date.toordinal() % n`, 풀이 비면 `card: null`. `API-HD-048` active 가 아니면 404.
-- 사진 카드 이미지는 API 가 아니라 웹 라우트 `/c/{id}/image?f=feed|story&bg=&src=` 가 그린다. `DEC-PWA-042`(확정 · 미구현)의 보내기 인사는 이 이미지·받는 화면 링크·API 어디에도 싣지 않는다(쿼리 추가 없음). 인사는 계기 화면에서 클립보드로만 복사되고, 건넴 표시(API-HD-050)에도 싣지 않는다.
+- 사진 카드 이미지는 API 가 아니라 웹 라우트 `/c/{id}/image?f=feed|story&bg=&src=` 가 그린다. `DEC-PWA-042`(확정 · 구현(미머지))의 보내기 인사는 이 이미지·받는 화면 링크·API 어디에도 싣지 않는다(쿼리 추가 없음). 인사는 계기 화면에서 클립보드로만 복사되고, 건넴 표시(API-HD-050)에도 싣지 않는다.
 - `API-HD-049·050` 멱등 upsert(`received_on` 은 처음 받은 KST 날짜, `shared_at` 은 처음 건넨 시각). 050 은 받지 않은 카드면 받기도 함께 기록한다. 비공개 카드 404.
 - `API-HD-051` `{shelves[{work_title, count}], items[{card, received_on, shared_at, collection_ids[]}]}` — 책장은 개수 내림차순, 목록은 받은 날 최신순, active 카드만. `collection_ids` 는 그 책갈피가 담긴 나만의 모음(API-HD-100~106) id 이고 없으면 빈 배열이다.
 - `API-HD-054` `{items[CardPublic]}` — active 카드 전부, `(created_at, id)` 순, 쿼리 파라미터 없음. 맞춤 첫 말씀은 웹이 기기 안에서 고른다 — 관심 주제·마음 선택값은 이 요청에 싣지 않는다(로그인 계정의 답 저장은 API-HD-127).
@@ -796,14 +812,14 @@ API-HD-045·072 규칙:
 
 ## API-HD-094 네 단계 훈독 기록 `/hoondok/me/meditate/record` (ENT-HD-029)
 
-로그인 사용자의 네 단계 훈독(`/meditate`) 진행 원본이다. 이전에는 웹 `localStorage` 에만 두고 마친 사실(`mission_logs`)만 보냈다. 웹은 로그인하면 이 기록만 원본으로 쓰고 진행을 기기에 남기지 않는다(저장 실패분만 보낼 대기열 `localStorage` `hoondok:outbox:meditate` 한 건에 두었다가 다시 보낸다). 비로그인 진행은 화면 상태와 탭 `sessionStorage`(`hoondok:guest:meditate`)에만 두었다가, 로그인 직후 같은 날·같은 글·두 시간 안이면 `source=guest` 로 한 번 올린다. 라우터는 `apps/api/app/modules/hoondok/meditate_record/record_router.py` 다.
+로그인 사용자의 네 단계 훈독(`/meditate`) 진행 원본이다. 이전에는 웹 `localStorage` 에만 두고 마친 사실(`mission_logs`)만 보냈다. 웹은 로그인하면 이 기록만 원본으로 쓰고 진행을 기기에 남기지 않는다(저장 실패분만 보낼 대기열 `localStorage` `hoondok:outbox:meditate` 한 건에 두었다가 다시 보낸다). 비로그인 진행은 화면 상태와 탭 `sessionStorage`(`hoondok:guest:meditate`)에만 두었다가, 간직하기 버튼(첫 마침 시트 "적은 글을 간직하려면"·마친 화면의 간직하기 줄)으로 시작한 로그인인 경우에만(탭 `sessionStorage` 간직 표시 `hoondok:guest:meditate-keep`) 로그인 직후 레이아웃(`prefs/prefs-sync.tsx`)에서 한 번, 임시본의 `open_date` 가 오늘 훈독 날짜(KST 05시 경계)와 같고 같은 글이면 `source=guest` 로 올린다(DEC-PWA-039 QE). 날짜가 다른 임시본은 올리지 않는다. 라우터는 `apps/api/app/modules/hoondok/meditate_record/record_router.py` 다.
 
 - 로그인 필수(없으면 401), 응답은 `Cache-Control: private, no-store`. 날짜는 서버 훈독 날짜(`today_kst`, KST 05시 기준)이고 클라이언트 날짜는 받지 않는다. 오늘 편성된 AI 훈독(`AiDailySchedule`) 하나에만 묶는다(훈독 나눔과 같은 판정).
 - `GET` → `{ record: MeditationRecord | null }`. 오늘 편성이 없거나 기록이 없으면 `null`.
 - `PUT` `{ content_id, progress, source: "user" | "guest" }` → `{ record, kept_existing, completion_recorded }`. 쓰기는 `X-Requested-With`(없으면 403).
   - `content_id` 가 오늘 편성 글이 아니면 409 `{"detail": "오늘 훈독만 저장할 수 있어요"}`.
   - `source=user` 는 덮어쓴다(같은 요청을 반복해도 결과가 같다). `source=guest` 는 오늘 기록이 이미 있고 `progress.finished=true` 면 덮어쓰지 않고 기존 기록을 돌려주며 `kept_existing=true`. 기록이 없거나 마치지 않았으면 손님 진행으로 저장한다.
-  - 저장된 기록이 `finished=true` 이고 오늘 `meditate` 완료가 없으면 같은 트랜잭션에서 `mission_logs` 에 남긴다. 이미 있으면 그대로 두고 409 를 내지 않는다. `completion_recorded` 는 이 요청 뒤 오늘 `meditate` 완료가 서버에 있으면 `true` 다(API-HD-004 `today.meditate` 와 같다).
+  - 저장된 기록이 `finished=true` 이고 새김(1)을 건너뛰지 않고 마쳤으며 `prayed=true` 이고(2026-12-17, 웹 `isHoondokDone` 과 같은 규칙 — 조건에 못 미치는 옛 클라이언트의 `finished=true` 는 저장하되 미션은 남기지 않는다) 오늘 `meditate` 완료가 없으면 같은 트랜잭션에서 `mission_logs` 에 남긴다. 이미 있으면 그대로 두고 409 를 내지 않는다. `completion_recorded` 는 이 요청 뒤 오늘 `meditate` 완료가 서버에 있으면 `true` 다(API-HD-004 `today.meditate` 와 같다).
   - 다시 하기로 `finished=false` 를 저장해도 된다. 이때 마침 기록과 `finished_at`(처음 마친 시각)은 지우지 않는다.
 - `MeditationRecord` = `{ content_id, open_date, progress, finished_at | null, updated_at }`.
 - `progress`(`MeditationProgress`)는 웹 `features/hoondok/meditate/progress.ts` 의 Progress v2 모양이다: `{ v: 2, at: 0~4, short, completed: Step[], skipped: Step[], choice: { find, act }, lines: { find, act }, prayed, finished, marks: string[] }`. `Step` 은 정수 1~4 이고 중복을 지워 정렬한다. `choice.*` 는 `null` 또는 정수 0~3(3 = 내 말로 적기). `lines.*` 는 500자 이하. `marks` 는 50개 이하이고 각 항목은 `"단락순번:시작-끝"`(예전 `"단락순번-문장순번"` 도 허용) 형식이며 중복을 지운다(순서 유지). 불리언은 JSON 불리언만 받는다. 범위·길이·형식을 벗어나면 422 다(웹 parseProgress 와 달리 잘라 저장하지 않는다). 알 수 없는 키는 버린다.
@@ -820,6 +836,7 @@ API-HD-045·072 규칙:
   - `closed_on` 을 빼면 서버 훈독 날짜(KST) 오늘이고, 이미 맺은 기간이면 처음 맺은 날을 그대로 둔다. 기간 시작일보다 이르거나 오늘보다 늦으면 422.
   - `card_id` 는 본인이 받은 책갈피(ENT-HD-020)여야 한다. 아니면 422. `note` 41자 이상·알 수 없는 `way` 도 422.
   - `ended_on` 은 기간 끝날과 `closed_on` 중 이른 날이다(이른 맺기면 맺은 날).
+  - 2026-12-17(`DEC-PWA-037` D13, 구현 · 미머지): 웹은 "맺기"를 "마치기"로 부르고 `card_id` 없이 `way: "keep"` 만 보낸다. 099 의 `card`·`received` 도 그리지 않는다. 필드와 `jeongseong_closings.card_id`·`way` 는 남긴다 — 새 화면은 쓰지 않음, 다음 배포에서 정리 후보.
 - `API-HD-098` `GET /hoondok/me/jeongseong/closings` → `{ items[{ period_id, topic, duration_days, started_on, ended_on, closed_on, note }] }`. 맺은 정성 전부를 `closed_on` 내림차순(같으면 나중에 저장한 것 먼저)으로 준다.
 - `API-HD-099` `GET /hoondok/me/jeongseong/closings/{period_id}` → 098 한 줄 + `{ resolution, way, card, received[] }`. 맺지 않은 기간도 404. `card` 는 고른 책갈피(`CardReceiptItem` — API-HD-051 한 줄과 같은 모양, 권리에 따른 `can_read_full_text` 포함)이고 고르지 않았거나 공개가 내려간 카드면 `null`. `received` 는 `started_on`~`ended_on` 에 받은 책갈피를 받은 날 오름차순으로 준다(같은 카드는 한 번, 공개 중인 카드만).
 
@@ -898,19 +915,29 @@ API-HD-045·072 규칙:
 - `API-HD-127` `PUT /hoondok/me/personal` `{ interests?, moods?, reading_time?, reading_length?, source: user|device = user }` → `PersonalAnswers`. 답 전체를 바꾼다. 모두 비우면 행을 지운다. `source=device`(로그인 전 기기 답 한 번 올리기): 계정에 답이 하나라도 있으면 바꾸지 않고 계정 값을 돌려준다.
 - `API-HD-128` `DELETE /hoondok/me/personal` → 204. 없어도 204.
 
-## API-HD-129~133 공식 정성 (ENT-HD-038) — 확정 · 미구현(계획)
+## API-HD-129~133·138 공식 정성 (ENT-HD-038) — 확정 · 구현(미머지)
 
-`DEC-PWA-038`(결정 기록 D19~D24). 경로·필드 이름·오류 코드는 결정에 없어 `[가정]` 이다. 모임과 함께 지운 API-HD-042 를 되살리지 않고 새 ID 를 쓴다. 교회·모임 단위는 두지 않는다.
+`DEC-PWA-038`(결정 기록 D19~D24). 모임과 함께 지운 API-HD-042 를 되살리지 않고 새 ID 를 쓴다. 교회·모임 단위는 두지 않는다.
 
-- 관리자(API-HD-129~131): `admin` 이상 등록·수정, `viewer` 는 목록만. 쓰기는 `X-Requested-With`·감사 기록(`log_audit`) — 기존 관리자 API 관례 `[가정]`. 입력은 이름(≤40)·소개 한 줄(≤80)·시작일·기간(일)·협회 공지 링크(선택). 기간 범위는 결정에 없다 `[확인 필요]`.
-- 상태는 저장하지 않고 날짜로 정한다: 시작 전 예정 → 시작일~끝날 진행 → 끝난 뒤 마침. 진행이 시작되면 시작일·기간은 바꿀 수 없고 이름·소개만 고친다(어기면 거절, 상태 코드 `[가정]`). 날짜가 겹치는 공식 정성은 하나만 둔다(동시 진행 1개, 협회 정성은 보통 하나씩 `[가정]`).
-- 공개 조회(API-HD-132, 공개 여부 `[가정]`): 예정·진행 중(돌려줄 범위 `[가정]`) 공식 정성의 이름·소개·시작일·기간·공지 링크·오늘 공식 일차. 참여자는 익명 숫자만이고 10명 미만이면 숫자를 내지 않는다(`DEC-PWA-040`). 이름 목록·개인별 진행은 어느 응답에도 없다(비감시 원칙).
-- 함께하기(API-HD-133): 로그인 필수. 공식 정성 1개 + 개인 정성 1개를 동시에 둘 수 있다 — 사람당 진행 중 1건 제약을 종류별로 바꾼다(ENT-HD-004). 늦게 참여해도 일차는 공식 시작일 기준이고 놓친 앞날은 내지 않는다. 그만하기는 기존 API-HD-009 DELETE 를 종류별로 쓸지 별도로 둘지 `[확인 필요]`.
-- 정성 말씀을 따로 편성하지 않는다 — 오늘의 공통 훈독 그대로(D22). 시작일 알림은 알림 켠 사람에게 한 번(D24, 발송 경로 `[가정]`).
+- 관리자(API-HD-129~131): `viewer` 는 목록만, 등록·수정은 `admin` 이상(아니면 403). 쓰기는 `X-Requested-With`·감사 기록(`official_jeongseong.create`·`official_jeongseong.update`). 입력은 이름(1~40)·소개 한 줄(1~80)·시작일·기간(1~365일)·협회 공지 링크(선택, `https://`). 목록은 시작일 최근 순이고 상태·오늘 일차·끝날·정확한 참여 수(그만두지 않은 서로 다른 사용자, 삭제 사용자 제외)를 함께 준다. 단건 조회는 없다.
+- 상태는 저장하지 않고 날짜로 정한다: 시작 전 `upcoming` → 시작일~끝날 `ongoing` → 끝난 뒤 `completed`. 등록 시작일은 오늘 이후(지난 날 422). 진행이 시작되면 시작일·기간·공지 링크를 바꿀 수 없고(다른 값이면 409, 같은 값은 통과) 이름·소개만 고친다. 날짜가 겹치는 공식 정성은 409(동시 진행 1개). 이름을 바꾸면 참여 행의 정성 주제도 같은 이름으로 맞춘다.
+- 공개 조회(API-HD-132, 인증 없음·항상 200): `{official}` — 진행 중인 것, 없으면 가장 가까운 예정 하나, 없으면 null. 이름·소개·시작일·기간·끝날·공지 링크·상태·오늘 공식 일차(시작 전 null)·익명 참여 수(`HOONDOK_TOGETHER_MIN_COUNT`(기본 10) 미만 null, `DEC-PWA-040`). 이름 목록·개인별 진행은 어느 응답에도 없다(비감시 원칙).
+- 함께하기(API-HD-133, 201 `JeongseongOfficialPeriod`): 로그인 필수. 본문 `{official_id}`. 위 공개 조회가 돌려주는 공식 정성만 받는다(아니면 409, 없으면 404). 이미 함께하면 그 참여를 그대로 돌려준다. 공식 1개 + 개인 1개를 동시에 둔다(ENT-HD-004 부분 unique 종류별). 일차는 공식 시작일 기준이고 늦게 참여해도 놓친 앞날은 내지 않는다(`joined_on` 부터 센다).
+- 그만하기(API-HD-138, 204): 진행 중인 공식 참여를 `abandoned` 로 바꾼다. 개인 정성은 그대로. 함께하지 않으면 404. API-HD-009 DELETE 는 개인 정성만 다룬다.
+- API-HD-009 GET 에 `official`(진행 중인 공식 참여, 없으면 null)을 더했다. `period`·`last_ended` 는 개인 정성 그대로. 공식 기간이 끝나면 읽는 시점에 `completed` 로 바꾸고 마무리 카드 자리(정원)에 남긴다.
+- 정성 말씀을 따로 편성하지 않는다 — 오늘의 공통 훈독 그대로(D22). 시작일 알림은 그날 아침 알림 본문 끝에 한 줄로 붙인다(알림 켠 사람에게 한 번, 그날 알림을 보낼 수 없으면 생략, D24). 알림 일차 접두는 공식 정성을 먼저 쓴다.
 
-## API-HD-134 이번 주 책갈피 — 확정 · 미구현(계획)
+## API-HD-134~137 이번 주 책갈피 `/hoondok/me/weekly-bookmark(s)` (ENT-HD-039)
 
-`DEC-PWA-035`(D6·D9~D12). 책갈피는 주 1장(일요일 시작 주), 조건 없이 받고 훈독한 날마다 그날 새김에서 고른 줄이 엮인다. 받은 기록 ENT-HD-020(`card_receipts`, 하루 단위·unique (사용자, 카드))을 주 단위로 바꾸고 기존 기록을 옮기는 방법은 `[확인 필요]`. 엮인 줄을 어디에 저장할지, 주일 "정원에 꽂아 두기"를 서버에 남길지, 저녁 자동 전환 시각(`[가정: 자동 전환 시각은 세부 설계]`)은 정해지지 않았다. 고르기 순서는 진행 중 정성 주제(공식 > 개인) → 지난주 엮은 줄의 결(2단계, 오늘의 훈독 주제 태그 `[확인 필요]`, 운영 후 진행) → 일반 추천. 주 경계 계산(API-HD-004 `practice/streak.py` 월요일 시작)도 일요일 시작으로 바뀐다.
+`DEC-PWA-035`(D6·D9~D12, QB). 책갈피는 주 1장이고 한 주는 일요일(KST 05시 서비스 하루)에 시작한다. 주는 언제나 서버 오늘로 정하고 클라이언트 날짜를 받지 않는다. 로그인 필수(없으면 401), 쓰기는 `X-Requested-With`(없으면 403). 비로그인은 서버를 부르지 않고 기기(localStorage)에 주 단위로 둔다.
+
+- 카드는 기기가 고른다(진행 중 정성 주제 → 지난주 엮은 날들의 편성 주제 → 관심·마음·일반). 서버는 그 주에 처음 넣은 카드만 지키고 고른 이유는 종류(`basis`: `jeongseong`·`woven`·`general`, 이관분은 `legacy`)만 저장한다. 관심 주제·요즘 마음 값은 저장하지 않는다.
+- 응답(API-HD-134~136 공통): `today` · `this_week` · `last_week` · `last_week_topics`(지난주 엮은 날마다 그날 AI 훈독 편성 주제(API-HD-139), 없으면 그날 진행 중이던 정성 주제가 책갈피 주제 태그일 때 그 값. 중복 없이 날짜순) · `has_pinned_week`(꽂아 둔 주가 하나라도 있음). 주는 `week_start` · `card`(넣지 않았거나 지금 공개되지 않은 카드면 null) · `basis`(null = 아직 넣지 않음) · `pinned` · `pinned_on`(꽂힌 서비스 하루 — 누른 날, 누르지 않았으면 다음 주 월요일, 꽂히지 않았으면 null) · `lines`(엮인 줄 `{open_date, text, work_title}`, 날짜순) · `star_dates`(별이 켜진 날). `has_pinned_week` 는 API-HD-137 목록과 같은 기준(지금 공개된 카드)으로 센다.
+- API-HD-135 `PUT` 본문 `{card_id, basis}`. 그 주에 이미 넣었으면 바꾸지 않고 그대로 돌려준다(동시 요청도 한 행). 처음 넣을 때 받은 기록(ENT-HD-020)도 남긴다. 공개 카드가 아니면 404, `basis` 가 목록 밖(`legacy` 포함)이면 422.
+- API-HD-136 `POST …/pin` 은 지난주 행의 `pinned_at` 을 처음 누른 시각으로 남긴다(다시 눌러도 유지, 이미 자동으로 꽂힌 주는 바꾸지 않는다). 지난주 책갈피가 없으면 404. 누르지 않아도 다음 주 월요일 05시부터는 꽂힌 것으로 본다 — 조회할 때 날짜로 계산하고 따로 도는 작업은 없다(QB).
+- 엮인 줄은 저장하지 않고 그 주 네 단계 훈독 기록(ENT-HD-029)에서 계산한다. 날마다 마친 기록 1건의 남긴 카드 문장, 없으면 첫 밑줄이다. 원문 권리가 없거나 밑줄이 없는 날은 줄이 없고 별만 켜진다. 별은 연속일·하늘과 같은 기준이다.
+- API-HD-137 `GET ?before=&limit=`(기본 10, 1~30): 꽂아 둔 주(누른 주 + 자동으로 꽂힌 주)만 최근 주부터. `before` 는 그 `week_start` 미만이고, 더 있으면 `next_before` 로 이어 읽는다.
+- 주 경계 계산(API-HD-004 `practice/streak.py`·`clock.week_start`)도 일요일 시작이다.
 
 ## API-HD-073 `GET /admin/hoondok/stats/today` — 관리자 오늘 운영
 
@@ -947,13 +974,14 @@ API-HD-045·072 규칙:
 
 콘텐츠는 날짜 없이 보관함에 쌓이고, 편성표(`hoondok_ai_daily_schedule`, 날짜 PK)가 KST 날짜마다 1건을 정한다. 같은 글을 여러 날에 다시 편성할 수 있다. 승인 단계는 없다. 쓰기마다 `log_audit`(`ai_daily.schedule`·`ai_daily.unschedule`).
 
-- 사용자 화면(`/hoondok/ai-daily/today`)은 오늘 편성된 글을 보여 준다. 그림은 그 글의 편성일 중 하루라도 오늘 이전·오늘이면 공개된다.
+- 사용자 화면(`/hoondok/ai-daily/today`)은 오늘 편성된 글을 보여 준다. 그림은 그 글의 편성일 중 하루라도 오늘 이전·오늘이면 공개된다. `work_title` 은 원문 책 이름(`content_rights.work_title`)이다.
 - 콘텐츠 목록·상세 응답의 편성 집계: `air_count`(오늘까지 나간 날 수), `last_aired`(오늘 포함 마지막 날), `next_aired`(내일부터 가장 가까운 날).
 - 오늘·앞으로 편성된 글은 다시 만들기·삭제가 409 다. 지난 편성만 있는 글을 지우면 그 편성 행도 함께 지운다 `[가정]`. 편성된 글을 원문과 다른 오늘의 문장으로 저장하면 400.
 - `API-HD-074`
   - `GET ?start=&end=` → `AiDailyScheduleDay[]`(`{day, content{id, title, location_label, …}}`, 편성된 날만). `end < start` 422, 62일 초과 422.
   - `PUT {days[1..31], content_id}` → 그 날짜들을 이 글로 바꾼 결과 `AiDailyScheduleDay[]`. 지난 날짜 409, 글이 없으면 404, 준비되지 않은 글 409, 권리 없음 403, 오늘의 문장 원문 불일치 400.
   - `DELETE ?days=`(1~31개) 204. 지난 날짜 409.
+- `API-HD-139` `PUT /schedule/topic {days[1..31], topic}` → `AiDailyScheduleDay[]`. 편성된 날들의 주제(책갈피 주제 태그 23개 중 하나, null 이면 비움)를 정한다. 지난 날짜·편성 안 된 날이 하나라도 있으면 409, 목록 밖 주제 422. 한 날에 주제 하나. 그날 글을 바꿔도 주제는 남는다. 감사 기록 `ai_daily.schedule_topic`. 사용자 화면 `AiDailyToday.topic` 으로 내려간다.
 - `API-HD-075` `days`(1~62, 기본 14)개 빈 날을 채울 후보 순서 — 한 번도 편성 안 된 글(만든 순) 먼저, 그다음 마지막 편성일이 오래된 순으로 돌아가며 고른다. 저장하지 않는다.
 - `API-HD-076` `{items[AiDailyCreate ≤7]}` 202 → `AiDailyResponse[]`(모두 `generating`). 범위 하나라도 틀리면 아무것도 만들지 않는다(422/400). 생성은 순서대로 하나씩 돈다.
 - `API-HD-077` 외부 AI 대량 가져오기(최대 5범위)
@@ -986,3 +1014,9 @@ API-HD-045·072 규칙:
 ## 7일 정성 1a — `/hoondok/paths` · `/hoondok/me/path-runs*` (API-HD-062~065) — 제거
 
 2026-12-14 쓰지 않는 기능이라 API-HD-062~065 와 `HOONDOK_PATHS_ENABLED` 플래그를 지웠다(운영에서는 꺼져 있었고 진행 기록은 0건). 정성 기간(API-HD-009) 시작의 409 `PATH_RUN_ACTIVE` 확인도 함께 없앴다. 테이블 `reading_paths`·`reading_path_steps`·`path_runs`·`path_step_completions` 는 다음 마이그레이션에서 drop 한다(ENT 명세에 올린 적 없음).
+
+## 홈 배경 편성
+
+`date`는 특정 서비스 날짜 한 번, `week`는 그 날짜의 분기와 월중 주차에 매년 반복한다. 배경용 주차는 매월 1~7일, 8~14일, 15~21일, 22~28일, 29일~말일이다. 주간 책갈피의 일요일 경계는 유지한다. 시간대별로 날짜 지정, 주차 지정, 내장 그림 순서로 선택한다.
+
+한국 시간 05시에 새벽이 시작되고 서울 기준 일출 30분 뒤 낮, 일몰 30분 전 저녁, 일몰 60분 뒤 밤이 된다. 서울의 일출·일몰은 API가 Astral로 계산해 분 단위로 내린다. 보관함 업로드는 DB에 WebP로 보관한다. 편성한 이미지는 공개되므로 사용 권리가 있는 그림만 등록한다.

@@ -681,6 +681,10 @@ export type AiDailyScheduleDay = {
      * Day
      */
     day: string;
+    /**
+     * Topic
+     */
+    topic?: string | null;
 };
 
 /**
@@ -697,6 +701,22 @@ export type AiDailyScheduleSet = {
      * Days
      */
     days: Array<string>;
+};
+
+/**
+ * AiDailyScheduleTopicSet
+ *
+ * 편성된 날들의 주제를 한 번에 정한다(API-HD-139). null 이면 주제를 비운다.
+ */
+export type AiDailyScheduleTopicSet = {
+    /**
+     * Days
+     */
+    days: Array<string>;
+    /**
+     * Topic
+     */
+    topic: '가정' | '부부' | '자녀·부모' | '효정' | '참부모님' | '기도' | '하나님(하늘부모님)' | '청년' | '위하는 삶' | '양심' | '사명' | '영계·영원' | '평화' | '용서' | '사랑' | '고난·인내' | '믿음' | '자연·만물' | '위로' | '감사' | '희망' | '겸손' | '기쁨' | null;
 };
 
 /**
@@ -774,6 +794,14 @@ export type AiDailyToday = {
      * Source Paragraphs
      */
     source_paragraphs: Array<string>;
+    /**
+     * Topic
+     */
+    topic?: string | null;
+    /**
+     * Work Title
+     */
+    work_title?: string | null;
 };
 
 /**
@@ -1147,6 +1175,24 @@ export type BodyUploadDocumentAdminDataSourcesUploadPost = {
      * 데이터 소스 카테고리 key (비워두면 미분류로 적재)
      */
     source?: string;
+};
+
+/**
+ * Body_upload_hero_image_admin_hoondok_hero_images_post
+ */
+export type BodyUploadHeroImageAdminHoondokHeroImagesPost = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Title
+     */
+    title: string;
 };
 
 /**
@@ -2765,6 +2811,310 @@ export type HttpValidationError = {
 };
 
 /**
+ * HeroAssignment
+ */
+export type HeroAssignment = {
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Image
+     */
+    image: string | null;
+    /**
+     * Scope
+     */
+    scope: 'date' | 'week';
+    /**
+     * Slot
+     */
+    slot: 'dawn' | 'day' | 'dusk' | 'night';
+};
+
+/**
+ * HeroBatch
+ */
+export type HeroBatch = {
+    /**
+     * Changes
+     */
+    changes: Array<HeroChange>;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Scope
+     */
+    scope: 'date' | 'week';
+};
+
+/**
+ * HeroChange
+ */
+export type HeroChange = {
+    /**
+     * Image
+     */
+    image: string | null;
+    /**
+     * Slot
+     */
+    slot: 'dawn' | 'day' | 'dusk' | 'night';
+};
+
+/**
+ * HeroDay
+ */
+export type HeroDay = {
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Periods
+     */
+    periods: Array<HeroPeriod>;
+    /**
+     * Quarter
+     */
+    quarter: number;
+    /**
+     * Sunrise At
+     */
+    sunrise_at: string;
+    /**
+     * Sunset At
+     */
+    sunset_at: string;
+    /**
+     * Week
+     */
+    week: number;
+};
+
+/**
+ * HeroImage
+ */
+export type HeroImage = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Scene
+     */
+    scene?: string | null;
+    /**
+     * Slot
+     */
+    slot?: 'dawn' | 'day' | 'dusk' | 'night' | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * HeroPeriod
+ */
+export type HeroPeriod = {
+    /**
+     * Default Image
+     */
+    default_image: string;
+    /**
+     * Image
+     */
+    image: string;
+    /**
+     * Slot
+     */
+    slot: 'dawn' | 'day' | 'dusk' | 'night';
+    /**
+     * Source
+     */
+    source: 'date' | 'week' | 'default';
+    /**
+     * Starts At
+     */
+    starts_at: string;
+    /**
+     * Weekly Image
+     */
+    weekly_image: string;
+    /**
+     * Weekly Override
+     */
+    weekly_override: boolean;
+};
+
+/**
+ * HeroPromptInput
+ */
+export type HeroPromptInput = {
+    /**
+     * Composition
+     */
+    composition: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Method
+     */
+    method?: 'guided' | 'free' | 'style';
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Scene
+     */
+    scene: string;
+    /**
+     * Style
+     */
+    style: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * HeroPromptView
+ */
+export type HeroPromptView = {
+    /**
+     * Composition
+     */
+    composition: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Method
+     */
+    method?: 'guided' | 'free' | 'style';
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Scene
+     */
+    scene: string;
+    /**
+     * Style
+     */
+    style: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * HeroSetInput
+ */
+export type HeroSetInput = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Prompt Id
+     */
+    prompt_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * HeroSetView
+ */
+export type HeroSetView = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Prompt Id
+     */
+    prompt_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
  * HighlightInput
  */
 export type HighlightInput = {
@@ -3199,7 +3549,7 @@ export type JeongseongCreate = {
     /**
      * Duration Days
      */
-    duration_days: 7 | 21 | 40;
+    duration_days: number;
     /**
      * Reminder Time
      */
@@ -3221,12 +3571,14 @@ export type JeongseongCreate = {
 /**
  * JeongseongCurrentResponse
  *
- * GET. 진행 중인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.
+ * GET. 진행 중인 개인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.
  *
- * last_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).
+ * last_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 개인 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).
+ * official 은 함께하는 공식 정성(개인 기간과 따로 1건) — 없으면 null.
  */
 export type JeongseongCurrentResponse = {
     last_ended?: JeongseongLastEnded | null;
+    official?: JeongseongOfficialPeriod | null;
     period?: JeongseongPeriodResponse | null;
 };
 
@@ -3260,6 +3612,57 @@ export type JeongseongLastEnded = {
      * Topic
      */
     topic: string;
+};
+
+/**
+ * JeongseongOfficialPeriod
+ *
+ * 함께하는 공식 정성(ENT-HD-038) 참여 — API-HD-133 응답·API-HD-009 GET 의 official.
+ *
+ * 시작일·기간·일차는 공식 정성 기준이다. joined_on(함께한 날) 앞의 날은 진행률에 세지 않는다.
+ */
+export type JeongseongOfficialPeriod = {
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Intro
+     */
+    intro: string;
+    /**
+     * Joined On
+     */
+    joined_on: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Notice Url
+     */
+    notice_url: string | null;
+    /**
+     * Official Id
+     */
+    official_id: string;
+    progress: JeongseongProgress;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * Status
+     */
+    status: 'active' | 'completed' | 'abandoned';
+    /**
+     * Today Day
+     */
+    today_day: number | null;
 };
 
 /**
@@ -3994,7 +4397,7 @@ export type MissionCompleteResponse = {
 /**
  * MonthHistoryResponse
  *
- * API-HD-010. 해당 월의 날 수만큼 WeekDay(read 완료 기준). 미래 날은 항상 false.
+ * API-HD-010. 해당 월의 날 수만큼 WeekDay(별 기준). 미래 날은 항상 false.
  */
 export type MonthHistoryResponse = {
     /**
@@ -4700,6 +5103,199 @@ export type OAuthStartResponse = {
      * Authorization Url
      */
     authorization_url: string;
+};
+
+/**
+ * OfficialJeongseongAdminItem
+ *
+ * API-HD-129~131 한 행. participants 는 함께한 사람 수(그만둔 사람 제외) — 관리자에게는 정확한 수를 보인다.
+ */
+export type OfficialJeongseongAdminItem = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * End On
+     */
+    end_on: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Intro
+     */
+    intro: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Notice Url
+     */
+    notice_url: string | null;
+    /**
+     * Participants
+     */
+    participants: number;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * State
+     */
+    state: 'upcoming' | 'ongoing' | 'ended';
+    /**
+     * Today Day
+     */
+    today_day: number | null;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * OfficialJeongseongAdminListResponse
+ *
+ * API-HD-129 전부, 시작일 최근 순.
+ */
+export type OfficialJeongseongAdminListResponse = {
+    /**
+     * Items
+     */
+    items: Array<OfficialJeongseongAdminItem>;
+};
+
+/**
+ * OfficialJeongseongCreate
+ *
+ * API-HD-130 본문.
+ */
+export type OfficialJeongseongCreate = {
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * Intro
+     */
+    intro: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Notice Url
+     */
+    notice_url?: string | null;
+    /**
+     * Started On
+     */
+    started_on: string;
+};
+
+/**
+ * OfficialJeongseongCurrentResponse
+ *
+ * API-HD-132. 진행 중인 것, 없으면 가장 가까운 예정 1건. 둘 다 없으면 null.
+ */
+export type OfficialJeongseongCurrentResponse = {
+    official?: OfficialJeongseongPublic | null;
+};
+
+/**
+ * OfficialJeongseongJoin
+ *
+ * API-HD-133 본문.
+ */
+export type OfficialJeongseongJoin = {
+    /**
+     * Official Id
+     */
+    official_id: string;
+};
+
+/**
+ * OfficialJeongseongPublic
+ *
+ * API-HD-132 지금 공식 정성. participants 는 익명 숫자이고 10명 미만이면 null(DEC-PWA-040).
+ */
+export type OfficialJeongseongPublic = {
+    /**
+     * Duration Days
+     */
+    duration_days: number;
+    /**
+     * End On
+     */
+    end_on: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Intro
+     */
+    intro: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Notice Url
+     */
+    notice_url: string | null;
+    /**
+     * Participants
+     */
+    participants: number | null;
+    /**
+     * Started On
+     */
+    started_on: string;
+    /**
+     * State
+     */
+    state: 'upcoming' | 'ongoing';
+    /**
+     * Today Day
+     */
+    today_day: number | null;
+};
+
+/**
+ * OfficialJeongseongUpdate
+ *
+ * API-HD-131 본문 — 보낸 필드만 바꾼다. 시작한 뒤에는 이름·소개만 바꿀 수 있다.
+ */
+export type OfficialJeongseongUpdate = {
+    /**
+     * Duration Days
+     */
+    duration_days?: number | null;
+    /**
+     * Intro
+     */
+    intro?: string | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Notice Url
+     */
+    notice_url?: string | null;
+    /**
+     * Started On
+     */
+    started_on?: string | null;
 };
 
 /**
@@ -7420,7 +8016,7 @@ export type SummaryPublicSource = {
 /**
  * SummaryResponse
  *
- * API-HD-004. 연속일·최대·누적은 read 기준이며 저장하지 않는다. week 는 월요일 시작 7칸.
+ * API-HD-004. 연속일·최대·누적은 별(practice.stars) 기준이며 저장하지 않는다. week 는 일요일 시작 7칸(DEC-PWA-035).
  */
 export type SummaryResponse = {
     /**
@@ -7721,7 +8317,7 @@ export type TogetherMissionCount = {
 /**
  * TogetherTodayResponse
  *
- * API-HD-029 오늘(KST) 훈독하기를 마친 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.
+ * API-HD-029 오늘(KST) 훈독한(별이 켜진, practice.stars) 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.
  *
  * 완료자가 threshold 미만이면 숫자 자체를 내려보내지 않는다(count=null, is_shown=false).
  */
@@ -8257,6 +8853,93 @@ export type WeekDay = {
 };
 
 /**
+ * WeeklyBookmarkHistory
+ *
+ * API-HD-137 정원 "지난 주들" — 꽂아 둔 주, 최근 주부터. next_before 로 이어 읽는다.
+ */
+export type WeeklyBookmarkHistory = {
+    /**
+     * Items
+     */
+    items: Array<WeeklyBookmarkWeek>;
+    /**
+     * Next Before
+     */
+    next_before: string | null;
+};
+
+/**
+ * WeeklyBookmarkPick
+ *
+ * API-HD-135 본문. 주는 서버가 오늘 날짜로 정한다.
+ */
+export type WeeklyBookmarkPick = {
+    /**
+     * Basis
+     */
+    basis: 'jeongseong' | 'woven' | 'general';
+    /**
+     * Card Id
+     */
+    card_id: string;
+};
+
+/**
+ * WeeklyBookmarkResponse
+ *
+ * API-HD-134·135·136 응답.
+ */
+export type WeeklyBookmarkResponse = {
+    /**
+     * Has Pinned Week
+     */
+    has_pinned_week: boolean;
+    last_week: WeeklyBookmarkWeek;
+    /**
+     * Last Week Topics
+     */
+    last_week_topics: Array<string>;
+    this_week: WeeklyBookmarkWeek;
+    /**
+     * Today
+     */
+    today: string;
+};
+
+/**
+ * WeeklyBookmarkWeek
+ *
+ * 한 주(일요일 시작) 책갈피. 넣은 카드가 없거나 지금 공개되지 않은 카드면 card=null 이다.
+ */
+export type WeeklyBookmarkWeek = {
+    /**
+     * Basis
+     */
+    basis: 'jeongseong' | 'woven' | 'general' | 'legacy' | null;
+    card: CardPublic | null;
+    /**
+     * Lines
+     */
+    lines: Array<WovenLine>;
+    /**
+     * Pinned
+     */
+    pinned: boolean;
+    /**
+     * Pinned On
+     */
+    pinned_on: string | null;
+    /**
+     * Star Dates
+     */
+    star_dates: Array<string>;
+    /**
+     * Week Start
+     */
+    week_start: string;
+};
+
+/**
  * WeightedSourceSchema
  *
  * Weighted 검색 소스별 비중 설정.
@@ -8443,6 +9126,26 @@ export type WordsResponse = {
      * Volume
      */
     volume: string;
+    /**
+     * Work Title
+     */
+    work_title: string;
+};
+
+/**
+ * WovenLine
+ *
+ * 그날 엮인 줄 — 남긴 카드 문장, 없으면 첫 밑줄. 원문 권리가 없는 날은 줄이 없다.
+ */
+export type WovenLine = {
+    /**
+     * Open Date
+     */
+    open_date: string;
+    /**
+     * Text
+     */
+    text: string;
     /**
      * Work Title
      */
@@ -9972,6 +10675,33 @@ export type AdminAiDailyFillSuggestionsAdminHoondokAiDailyScheduleFillSuggestion
 
 export type AdminAiDailyFillSuggestionsAdminHoondokAiDailyScheduleFillSuggestionsGetResponse = AdminAiDailyFillSuggestionsAdminHoondokAiDailyScheduleFillSuggestionsGetResponses[keyof AdminAiDailyFillSuggestionsAdminHoondokAiDailyScheduleFillSuggestionsGetResponses];
 
+export type AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutData = {
+    body: AiDailyScheduleTopicSet;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/ai-daily/schedule/topic';
+};
+
+export type AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutError = AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutErrors[keyof AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutErrors];
+
+export type AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutResponses = {
+    /**
+     * Response Admin Ai Daily Schedule Topic Admin Hoondok Ai Daily Schedule Topic Put
+     *
+     * Successful Response
+     */
+    200: Array<AiDailyScheduleDay>;
+};
+
+export type AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutResponse = AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutResponses[keyof AdminAiDailyScheduleTopicAdminHoondokAiDailyScheduleTopicPutResponses];
+
 export type AdminAiDailyTocAdminHoondokAiDailyTocGetData = {
     body?: never;
     path?: never;
@@ -11084,6 +11814,369 @@ export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponses = {
 
 export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponse = UpdateContentRightAdminHoondokContentRightsRightIdPutResponses[keyof UpdateContentRightAdminHoondokContentRightsRightIdPutResponses];
 
+export type HeroCalendarAdminHoondokHeroCalendarGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Year
+         */
+        year: number;
+        /**
+         * Month
+         */
+        month: number;
+    };
+    url: '/admin/hoondok/hero/calendar';
+};
+
+export type HeroCalendarAdminHoondokHeroCalendarGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type HeroCalendarAdminHoondokHeroCalendarGetError = HeroCalendarAdminHoondokHeroCalendarGetErrors[keyof HeroCalendarAdminHoondokHeroCalendarGetErrors];
+
+export type HeroCalendarAdminHoondokHeroCalendarGetResponses = {
+    /**
+     * Response Hero Calendar Admin Hoondok Hero Calendar Get
+     *
+     * Successful Response
+     */
+    200: Array<HeroDay>;
+};
+
+export type HeroCalendarAdminHoondokHeroCalendarGetResponse = HeroCalendarAdminHoondokHeroCalendarGetResponses[keyof HeroCalendarAdminHoondokHeroCalendarGetResponses];
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchData = {
+    body: HeroBatch;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/calendar';
+};
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchError = AssignHeroImagesAdminHoondokHeroCalendarPatchErrors[keyof AssignHeroImagesAdminHoondokHeroCalendarPatchErrors];
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchResponse = AssignHeroImagesAdminHoondokHeroCalendarPatchResponses[keyof AssignHeroImagesAdminHoondokHeroCalendarPatchResponses];
+
+export type AssignHeroImageAdminHoondokHeroCalendarPutData = {
+    body: HeroAssignment;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/calendar';
+};
+
+export type AssignHeroImageAdminHoondokHeroCalendarPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AssignHeroImageAdminHoondokHeroCalendarPutError = AssignHeroImageAdminHoondokHeroCalendarPutErrors[keyof AssignHeroImageAdminHoondokHeroCalendarPutErrors];
+
+export type AssignHeroImageAdminHoondokHeroCalendarPutResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type AssignHeroImageAdminHoondokHeroCalendarPutResponse = AssignHeroImageAdminHoondokHeroCalendarPutResponses[keyof AssignHeroImageAdminHoondokHeroCalendarPutResponses];
+
+export type ListHeroImagesAdminHoondokHeroImagesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/images';
+};
+
+export type ListHeroImagesAdminHoondokHeroImagesGetResponses = {
+    /**
+     * Response List Hero Images Admin Hoondok Hero Images Get
+     *
+     * Successful Response
+     */
+    200: Array<HeroImage>;
+};
+
+export type ListHeroImagesAdminHoondokHeroImagesGetResponse = ListHeroImagesAdminHoondokHeroImagesGetResponses[keyof ListHeroImagesAdminHoondokHeroImagesGetResponses];
+
+export type UploadHeroImageAdminHoondokHeroImagesPostData = {
+    body: BodyUploadHeroImageAdminHoondokHeroImagesPost;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/images';
+};
+
+export type UploadHeroImageAdminHoondokHeroImagesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UploadHeroImageAdminHoondokHeroImagesPostError = UploadHeroImageAdminHoondokHeroImagesPostErrors[keyof UploadHeroImageAdminHoondokHeroImagesPostErrors];
+
+export type UploadHeroImageAdminHoondokHeroImagesPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: HeroImage;
+};
+
+export type UploadHeroImageAdminHoondokHeroImagesPostResponse = UploadHeroImageAdminHoondokHeroImagesPostResponses[keyof UploadHeroImageAdminHoondokHeroImagesPostResponses];
+
+export type PreviewHeroImageAdminHoondokHeroImagesKeyGetData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/images/{key}';
+};
+
+export type PreviewHeroImageAdminHoondokHeroImagesKeyGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewHeroImageAdminHoondokHeroImagesKeyGetError = PreviewHeroImageAdminHoondokHeroImagesKeyGetErrors[keyof PreviewHeroImageAdminHoondokHeroImagesKeyGetErrors];
+
+export type PreviewHeroImageAdminHoondokHeroImagesKeyGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type ListHeroPromptsAdminHoondokHeroPromptsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/prompts';
+};
+
+export type ListHeroPromptsAdminHoondokHeroPromptsGetResponses = {
+    /**
+     * Response List Hero Prompts Admin Hoondok Hero Prompts Get
+     *
+     * Successful Response
+     */
+    200: Array<HeroPromptView>;
+};
+
+export type ListHeroPromptsAdminHoondokHeroPromptsGetResponse = ListHeroPromptsAdminHoondokHeroPromptsGetResponses[keyof ListHeroPromptsAdminHoondokHeroPromptsGetResponses];
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostData = {
+    body: HeroPromptInput;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/prompts';
+};
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostError = CreateHeroPromptAdminHoondokHeroPromptsPostErrors[keyof CreateHeroPromptAdminHoondokHeroPromptsPostErrors];
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: HeroPromptView;
+};
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostResponse = CreateHeroPromptAdminHoondokHeroPromptsPostResponses[keyof CreateHeroPromptAdminHoondokHeroPromptsPostResponses];
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/prompts/{key}';
+};
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteError = DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteErrors[keyof DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteErrors];
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponse = DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponses[keyof DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponses];
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutData = {
+    body: HeroPromptInput;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/prompts/{key}';
+};
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutError = UpdateHeroPromptAdminHoondokHeroPromptsKeyPutErrors[keyof UpdateHeroPromptAdminHoondokHeroPromptsKeyPutErrors];
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: HeroPromptView;
+};
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponse = UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponses[keyof UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponses];
+
+export type ListHeroSetsAdminHoondokHeroSetsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/sets';
+};
+
+export type ListHeroSetsAdminHoondokHeroSetsGetResponses = {
+    /**
+     * Response List Hero Sets Admin Hoondok Hero Sets Get
+     *
+     * Successful Response
+     */
+    200: Array<HeroSetView>;
+};
+
+export type ListHeroSetsAdminHoondokHeroSetsGetResponse = ListHeroSetsAdminHoondokHeroSetsGetResponses[keyof ListHeroSetsAdminHoondokHeroSetsGetResponses];
+
+export type CreateHeroSetAdminHoondokHeroSetsPostData = {
+    body: HeroSetInput;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/sets';
+};
+
+export type CreateHeroSetAdminHoondokHeroSetsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateHeroSetAdminHoondokHeroSetsPostError = CreateHeroSetAdminHoondokHeroSetsPostErrors[keyof CreateHeroSetAdminHoondokHeroSetsPostErrors];
+
+export type CreateHeroSetAdminHoondokHeroSetsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: HeroSetView;
+};
+
+export type CreateHeroSetAdminHoondokHeroSetsPostResponse = CreateHeroSetAdminHoondokHeroSetsPostResponses[keyof CreateHeroSetAdminHoondokHeroSetsPostResponses];
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/sets/{key}';
+};
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteError = DeleteHeroSetAdminHoondokHeroSetsKeyDeleteErrors[keyof DeleteHeroSetAdminHoondokHeroSetsKeyDeleteErrors];
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponse = DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponses[keyof DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponses];
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutData = {
+    body: HeroSetInput;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/sets/{key}';
+};
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutError = UpdateHeroSetAdminHoondokHeroSetsKeyPutErrors[keyof UpdateHeroSetAdminHoondokHeroSetsKeyPutErrors];
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: HeroSetView;
+};
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutResponse = UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses[keyof UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses];
+
 export type AdminListMeditationSharesAdminHoondokMeditateSharesGetData = {
     body?: never;
     path?: never;
@@ -11413,6 +12506,77 @@ export type UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponses = {
 };
 
 export type UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponse = UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponses[keyof UpdateNoticeAdminHoondokNoticesNoticeIdPatchResponses];
+
+export type ListOfficialJeongseongsAdminHoondokOfficialJeongseongsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/official-jeongseongs';
+};
+
+export type ListOfficialJeongseongsAdminHoondokOfficialJeongseongsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: OfficialJeongseongAdminListResponse;
+};
+
+export type ListOfficialJeongseongsAdminHoondokOfficialJeongseongsGetResponse = ListOfficialJeongseongsAdminHoondokOfficialJeongseongsGetResponses[keyof ListOfficialJeongseongsAdminHoondokOfficialJeongseongsGetResponses];
+
+export type CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostData = {
+    body: OfficialJeongseongCreate;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/official-jeongseongs';
+};
+
+export type CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostError = CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostErrors[keyof CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostErrors];
+
+export type CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: OfficialJeongseongAdminItem;
+};
+
+export type CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostResponse = CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostResponses[keyof CreateOfficialJeongseongAdminHoondokOfficialJeongseongsPostResponses];
+
+export type UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchData = {
+    body: OfficialJeongseongUpdate;
+    path: {
+        /**
+         * Official Id
+         */
+        official_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/official-jeongseongs/{official_id}';
+};
+
+export type UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchError = UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchErrors[keyof UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchErrors];
+
+export type UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: OfficialJeongseongAdminItem;
+};
+
+export type UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchResponse = UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchResponses[keyof UpdateOfficialJeongseongAdminHoondokOfficialJeongseongsOfficialIdPatchResponses];
 
 export type ListPublicQuestionsAdminAdminHoondokQuestionsGetData = {
     body?: never;
@@ -12806,6 +13970,50 @@ export type ReportClientErrorHoondokClientErrorsPostResponses = {
 
 export type ReportClientErrorHoondokClientErrorsPostResponse = ReportClientErrorHoondokClientErrorsPostResponses[keyof ReportClientErrorHoondokClientErrorsPostResponses];
 
+export type PublicHeroImageHoondokHeroImagesKeyGetData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/hoondok/hero/images/{key}';
+};
+
+export type PublicHeroImageHoondokHeroImagesKeyGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PublicHeroImageHoondokHeroImagesKeyGetError = PublicHeroImageHoondokHeroImagesKeyGetErrors[keyof PublicHeroImageHoondokHeroImagesKeyGetErrors];
+
+export type PublicHeroImageHoondokHeroImagesKeyGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type TodayHeroHoondokHeroTodayGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/hero/today';
+};
+
+export type TodayHeroHoondokHeroTodayGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: HeroDay;
+};
+
+export type TodayHeroHoondokHeroTodayGetResponse = TodayHeroHoondokHeroTodayGetResponses[keyof TodayHeroHoondokHeroTodayGetResponses];
+
 export type GetLibraryHoondokLibraryGetData = {
     body?: never;
     path?: never;
@@ -14124,6 +15332,47 @@ export type PutNotificationsHoondokMeNotificationsPutResponses = {
 
 export type PutNotificationsHoondokMeNotificationsPutResponse = PutNotificationsHoondokMeNotificationsPutResponses[keyof PutNotificationsHoondokMeNotificationsPutResponses];
 
+export type LeaveOfficialJeongseongHoondokMeOfficialJeongseongDeleteData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/official-jeongseong';
+};
+
+export type LeaveOfficialJeongseongHoondokMeOfficialJeongseongDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type LeaveOfficialJeongseongHoondokMeOfficialJeongseongDeleteResponse = LeaveOfficialJeongseongHoondokMeOfficialJeongseongDeleteResponses[keyof LeaveOfficialJeongseongHoondokMeOfficialJeongseongDeleteResponses];
+
+export type JoinOfficialJeongseongHoondokMeOfficialJeongseongPostData = {
+    body: OfficialJeongseongJoin;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/official-jeongseong';
+};
+
+export type JoinOfficialJeongseongHoondokMeOfficialJeongseongPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type JoinOfficialJeongseongHoondokMeOfficialJeongseongPostError = JoinOfficialJeongseongHoondokMeOfficialJeongseongPostErrors[keyof JoinOfficialJeongseongHoondokMeOfficialJeongseongPostErrors];
+
+export type JoinOfficialJeongseongHoondokMeOfficialJeongseongPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: JeongseongOfficialPeriod;
+};
+
+export type JoinOfficialJeongseongHoondokMeOfficialJeongseongPostResponse = JoinOfficialJeongseongHoondokMeOfficialJeongseongPostResponses[keyof JoinOfficialJeongseongHoondokMeOfficialJeongseongPostResponses];
+
 export type DeleteMyPersonalHoondokMePersonalDeleteData = {
     body?: never;
     path?: never;
@@ -14600,6 +15849,99 @@ export type GetSummaryHoondokMeSummaryGetResponses = {
 
 export type GetSummaryHoondokMeSummaryGetResponse = GetSummaryHoondokMeSummaryGetResponses[keyof GetSummaryHoondokMeSummaryGetResponses];
 
+export type GetWeeklyBookmarkHoondokMeWeeklyBookmarkGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/weekly-bookmark';
+};
+
+export type GetWeeklyBookmarkHoondokMeWeeklyBookmarkGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyBookmarkResponse;
+};
+
+export type GetWeeklyBookmarkHoondokMeWeeklyBookmarkGetResponse = GetWeeklyBookmarkHoondokMeWeeklyBookmarkGetResponses[keyof GetWeeklyBookmarkHoondokMeWeeklyBookmarkGetResponses];
+
+export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutData = {
+    body: WeeklyBookmarkPick;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/weekly-bookmark';
+};
+
+export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutError = PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutErrors[keyof PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutErrors];
+
+export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyBookmarkResponse;
+};
+
+export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponse = PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses[keyof PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses];
+
+export type PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/weekly-bookmark/pin';
+};
+
+export type PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyBookmarkResponse;
+};
+
+export type PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostResponse = PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostResponses[keyof PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostResponses];
+
+export type ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Before
+         *
+         * 이 주(week_start) 미만부터
+         */
+        before?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/hoondok/me/weekly-bookmarks';
+};
+
+export type ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetError = ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetErrors[keyof ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetErrors];
+
+export type ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyBookmarkHistory;
+};
+
+export type ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetResponse = ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetResponses[keyof ListWeeklyBookmarksHoondokMeWeeklyBookmarksGetResponses];
+
 export type ListMeditationSharesHoondokMeditateSharesGetData = {
     body?: never;
     path?: never;
@@ -14729,6 +16071,22 @@ export type GetNoticeHoondokNoticesNoticeIdGetResponses = {
 };
 
 export type GetNoticeHoondokNoticesNoticeIdGetResponse = GetNoticeHoondokNoticesNoticeIdGetResponses[keyof GetNoticeHoondokNoticesNoticeIdGetResponses];
+
+export type GetOfficialJeongseongHoondokOfficialJeongseongGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/official-jeongseong';
+};
+
+export type GetOfficialJeongseongHoondokOfficialJeongseongGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: OfficialJeongseongCurrentResponse;
+};
+
+export type GetOfficialJeongseongHoondokOfficialJeongseongGetResponse = GetOfficialJeongseongHoondokOfficialJeongseongGetResponses[keyof GetOfficialJeongseongHoondokOfficialJeongseongGetResponses];
 
 export type GetPushConfigHoondokPushConfigGetData = {
     body?: never;

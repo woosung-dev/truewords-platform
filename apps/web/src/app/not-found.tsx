@@ -29,9 +29,6 @@ export default function NotFound() {
               <Link className="btn btn-primary" href="/">
                 홈으로
               </Link>
-              <Link className="btn btn-line" href="/read">
-                오늘 훈독으로
-              </Link>
             </div>
           ) : null}
         </div>

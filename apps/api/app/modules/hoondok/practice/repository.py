@@ -1,7 +1,6 @@
 """훈독 Repository — AsyncSession 은 여기만 보유한다."""
 
 import uuid
-from collections.abc import Iterable
 from datetime import date
 
 from sqlalchemy import delete, func
@@ -16,7 +15,9 @@ from app.modules.hoondok.models import (
     JeongseongPeriod,
     JeongseongReading,
     MissionLog,
+    OfficialJeongseong,
 )
+from app.modules.hoondok.practice.stars import star_condition
 from app.modules.identity.models import User
 
 
@@ -92,11 +93,11 @@ class MissionLogRepository:
         )
         return list(result.scalars().all())
 
-    async def list_dates_in(self, user_id: uuid.UUID, kinds: Iterable[str]) -> list[date]:
-        """한 사용자가 주어진 종류 중 하나라도 마친 날(중복 없음, 오름차순)."""
+    async def list_star_dates(self, user_id: uuid.UUID) -> list[date]:
+        """한 사용자의 별이 켜진 날(중복 없음, 오름차순). 기준은 practice.stars.star_condition 하나다."""
         result = await self.session.execute(
             select(col(MissionLog.mission_date))
-            .where(MissionLog.user_id == user_id, col(MissionLog.kind).in_(list(kinds)))
+            .where(MissionLog.user_id == user_id, star_condition())
             .distinct()
             .order_by(col(MissionLog.mission_date))
         )
@@ -135,17 +136,17 @@ class MissionLogRepository:
         return {str(kind): int(n) for kind, n in result.all()}
 
 
-    async def count_users_any_on(self, mission_date: date, kinds: Iterable[str]) -> int:
-        """그날 kinds 중 하나라도 완료한 서로 다른 사용자 수. 소프트 삭제(deleted_at) 사용자는 뺀다.
+    async def count_star_users_on(self, mission_date: date) -> int:
+        """그날 별이 켜진 서로 다른 사용자 수. 소프트 삭제(deleted_at) 사용자는 뺀다.
 
-        한 사람이 여러 kind 를 마쳐도 1명이다(관리자 "훈독 완료" 지표 — 별과 같은 STAR_KINDS 기준).
+        한 사람이 여러 kind 를 마쳐도 1명이다(함께 읽기·관리자 "훈독 완료" — 별과 같은 star_condition 기준).
         """
         result = await self.session.execute(
             select(func.count(func.distinct(MissionLog.user_id)))
             .join(User, col(User.id) == col(MissionLog.user_id))
             .where(
                 MissionLog.mission_date == mission_date,
-                col(MissionLog.kind).in_(list(kinds)),
+                star_condition(),
                 col(User.deleted_at).is_(None),
             )
         )
@@ -157,11 +158,41 @@ class JeongseongRepository:
         self.session = session
 
     async def get_active(self, user_id: uuid.UUID) -> JeongseongPeriod | None:
-        """진행 중(active) 기간. 부분 unique 가 사용자당 1건을 보장한다."""
+        """진행 중(active) 개인 정성 기간. 부분 unique 가 사용자당 1건을 보장한다(공식 정성 참여는 따로)."""
         result = await self.session.execute(
-            select(JeongseongPeriod).where(JeongseongPeriod.user_id == user_id, JeongseongPeriod.status == "active").execution_options(populate_existing=True)
+            select(JeongseongPeriod)
+            .where(
+                JeongseongPeriod.user_id == user_id,
+                JeongseongPeriod.status == "active",
+                col(JeongseongPeriod.official_id).is_(None),
+            )
+            .execution_options(populate_existing=True)
         )
         return result.scalar_one_or_none()
+
+    async def get_active_official(self, user_id: uuid.UUID) -> JeongseongPeriod | None:
+        """진행 중(active) 공식 정성 참여. 부분 unique 가 사용자당 1건을 보장한다."""
+        result = await self.session.execute(
+            select(JeongseongPeriod)
+            .where(
+                JeongseongPeriod.user_id == user_id,
+                JeongseongPeriod.status == "active",
+                col(JeongseongPeriod.official_id).is_not(None),
+            )
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
+
+    async def get_official(self, official_id: uuid.UUID) -> OfficialJeongseong | None:
+        return await self.session.get(OfficialJeongseong, official_id)
+
+    async def add_closing_if_missing(self, period: JeongseongPeriod, closed_on: date) -> None:
+        """끝난 공식 정성 참여를 정원의 마친 정성에 남긴다(나만 간직, 한 줄 없음). 이미 맺었으면 그대로 둔다. 커밋은 save 가 한다."""
+        found = await self.session.execute(select(JeongseongClosing.id).where(JeongseongClosing.period_id == period.id))
+        if found.first() is None:
+            self.session.add(
+                JeongseongClosing(period_id=period.id, user_id=period.user_id, note="", way="keep", closed_on=closed_on)
+            )
 
     async def get_last_ended(self, user_id: uuid.UUID) -> JeongseongPeriod | None:
         """가장 최근에 끝난(completed·abandoned) 기간 1건.
@@ -172,7 +203,11 @@ class JeongseongRepository:
         """
         result = await self.session.execute(
             select(JeongseongPeriod)
-            .where(JeongseongPeriod.user_id == user_id, JeongseongPeriod.status.in_(("completed", "abandoned")))
+            .where(
+                JeongseongPeriod.user_id == user_id,
+                col(JeongseongPeriod.status).in_(("completed", "abandoned")),
+                col(JeongseongPeriod.official_id).is_(None),  # 마무리 카드는 개인 정성만
+            )
             .order_by(JeongseongPeriod.ended_at.desc().nulls_last(), JeongseongPeriod.created_at.desc())
             .limit(1)
         )

@@ -31,7 +31,9 @@ async function overflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
 
-test("로그인 → 오늘 완료 → 정원: 통계·달력 오늘 칸·정원 탭 활성 · 390/1280 넘침 0 · 콘솔 오류 0", async ({ page }) => {
+test("로그인 → 오늘 완료 → 정원: 지난 주들(누적일·달력 없음)·정원 탭 활성 · 390/1280 넘침 0 · 콘솔 오류 0", async ({
+  page,
+}) => {
   const errors = await collectConsoleErrors(page);
   await login(page);
 
@@ -43,25 +45,17 @@ test("로그인 → 오늘 완료 → 정원: 통계·달력 오늘 칸·정원 
 
   await page.goto("/garden");
   await expect(page.getByRole("heading", { name: "나의 정원", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "말씀과 함께한 시간" })).toBeVisible();
-
-  // 오늘 칸은 완료 + 오늘 두 표시를 함께 갖고, 완료는 체크 아이콘이 1차 신호다 (DES §3.3)
-  const todayCell = page.locator(".gd-cal__day[data-today][data-done]");
-  await expect(todayCell).toHaveCount(1);
-  await expect(todayCell.locator(".gd-cal__dot--done svg")).toHaveCount(1);
-  await expect(todayCell).toHaveAttribute("aria-label", /오늘 완료$/);
-
-  // 누적일 ≥ 1 (오늘 완료를 방금 기록했다). 연속일은 싣지 않는다(압박 금지)
-  // biome-ignore lint/performance/useDomNodeTextContent: Playwright Locator.innerText() 는 DOM 속성이 아니고, 화면에 보이는 숫자를 읽는 것이 의도다
-  const total = await page.locator(".stats__n").innerText();
-  expect(Number(total.replace(/\D/g, ""))).toBeGreaterThanOrEqual(1);
+  // 정원은 꽂힌 주를 "지난 주들"로 보인다. 누적일·빈 칸 달력·연속일은 두지 않는다(DEC-PWA-035)
+  await expect(page.getByRole("heading", { name: "지난 주들" })).toBeVisible();
+  await expect(page.locator(".gd-cal__grid")).toHaveCount(0);
+  await expect(page.locator(".stats__n")).toHaveCount(0);
   await expect(page.locator("main").getByText(/연속/)).toHaveCount(0);
 
   await expect(page.getByRole("link", { name: /나의 정원/ })).toHaveAttribute("aria-current", "page");
 
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(page.locator(".gd-cal__grid")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "지난 주들" })).toBeVisible();
     expect(await overflow(page), `${width}px 가로 넘침`).toBeLessThanOrEqual(0);
   }
 

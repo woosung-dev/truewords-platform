@@ -89,5 +89,6 @@ class AiDailySchedule(SQLModel, table=True):
     content_id: uuid.UUID = Field(
         sa_column=Column(Uuid, ForeignKey("hoondok_ai_daily_contents.id"), nullable=False, index=True)
     )
+    topic: str | None = Field(default=None, max_length=20)  # 편성 주제 — 책갈피 주제 태그 하나(cards/topics.py), QD
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)

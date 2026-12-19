@@ -1,7 +1,7 @@
 "use client";
 
-// /pray — 마음 한 장 (기본값 9). ① 마음 고르기 ② 맞춘 말씀 ③ 한 줄 적기 ④ 건네기.
-// 건네기는 기존 책갈피 공유 시트로 말씀 카드만 보낸다. 한 줄은 로그인하면 계정에 남기고(API-HD-115),
+// /pray — 마음 한 장 (기본값 9). ① 마음 고르기 ② 맞춘 말씀 ③ 한 줄 적기 ④ 보내기.
+// 보내기는 기존 책갈피 공유 시트로 말씀 카드만 보낸다. 한 줄은 로그인하면 계정에 남기고(API-HD-115),
 // 비로그인은 이 탭에만 두었다가 로그인하면 계정으로 넘긴다(note/note-sync.ts).
 // 이 화면에서 고른 마음은 저장된 답(질문 흐름·관심사 바꾸기)을 바꾸지 않는다. 그 순간의 마음이라 카드 고르기에만 쓴다.
 import { Check, Info, Lock } from "lucide-react";
@@ -25,7 +25,7 @@ const STEP_LABEL: Record<Exclude<Step, "done">, string> = {
   mood: "1 / 4 · 마음",
   card: "2 / 4 · 말씀",
   note: "3 / 4 · 한 줄",
-  share: "4 / 4 · 건네기",
+  share: "4 / 4 · 보내기",
 };
 
 const SHARE_STATUS: Partial<Record<ShareOutcome, string>> = {
@@ -271,8 +271,8 @@ export function PrayScreen() {
       <section className="col ps-form">
         <StepHead
           step="share"
-          title="이 말씀을 건넬까요?"
-          lede="말씀 카드만 건네요. 적은 한 줄은 함께 보내지 않아요."
+          title="이 말씀을 보낼까요?"
+          lede="말씀 카드만 보내요. 적은 한 줄은 함께 보내지 않아요."
           titleRef={titleRef}
         />
         <article className="card malssum onb-word" aria-label={`${card.source_label} 단락`}>
@@ -286,10 +286,10 @@ export function PrayScreen() {
         </p>
         <Bar>
           <button type="button" className="btn btn-ghost" onClick={() => go("done")}>
-            건네지 않고 마치기
+            보내지 않고 마치기
           </button>
           <button type="button" className="btn btn-primary" onClick={() => setIsSheetOpen(true)}>
-            건네기
+            보내기
           </button>
         </Bar>
         {isSheetOpen && <ShareSheet card={card} onClose={() => setIsSheetOpen(false)} onDone={handleShareDone} />}

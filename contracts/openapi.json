@@ -1142,6 +1142,17 @@
             "format": "date",
             "title": "Day",
             "type": "string"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
           }
         },
         "required": [
@@ -1175,6 +1186,63 @@
           "content_id"
         ],
         "title": "AiDailyScheduleSet",
+        "type": "object"
+      },
+      "AiDailyScheduleTopicSet": {
+        "description": "편성된 날들의 주제를 한 번에 정한다(API-HD-139). null 이면 주제를 비운다.",
+        "properties": {
+          "days": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "maxItems": 31,
+            "minItems": 1,
+            "title": "Days",
+            "type": "array"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "enum": [
+                  "가정",
+                  "부부",
+                  "자녀·부모",
+                  "효정",
+                  "참부모님",
+                  "기도",
+                  "하나님(하늘부모님)",
+                  "청년",
+                  "위하는 삶",
+                  "양심",
+                  "사명",
+                  "영계·영원",
+                  "평화",
+                  "용서",
+                  "사랑",
+                  "고난·인내",
+                  "믿음",
+                  "자연·만물",
+                  "위로",
+                  "감사",
+                  "희망",
+                  "겸손",
+                  "기쁨"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          }
+        },
+        "required": [
+          "days",
+          "topic"
+        ],
+        "title": "AiDailyScheduleTopicSet",
         "type": "object"
       },
       "AiDailyTocItem": {
@@ -1267,6 +1335,28 @@
             },
             "title": "Source Paragraphs",
             "type": "array"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "work_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Title"
           }
         },
         "required": [
@@ -1872,6 +1962,32 @@
           "file"
         ],
         "title": "Body_upload_document_admin_data_sources_upload_post",
+        "type": "object"
+      },
+      "Body_upload_hero_image_admin_hoondok_hero_images_post": {
+        "properties": {
+          "category": {
+            "maxLength": 32,
+            "title": "Category",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 80,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "file"
+        ],
+        "title": "Body_upload_hero_image_admin_hoondok_hero_images_post",
         "type": "object"
       },
       "Body_upload_summary_image_admin_hoondok_ai_summaries__unit_id__media_post": {
@@ -4561,6 +4677,544 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HeroAssignment": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "scope": {
+            "enum": [
+              "date",
+              "week"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "slot": {
+            "enum": [
+              "dawn",
+              "day",
+              "dusk",
+              "night"
+            ],
+            "title": "Slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot",
+          "image",
+          "day",
+          "scope"
+        ],
+        "title": "HeroAssignment",
+        "type": "object"
+      },
+      "HeroBatch": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/HeroChange"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Changes",
+            "type": "array"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "date",
+              "week"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "scope",
+          "changes"
+        ],
+        "title": "HeroBatch",
+        "type": "object"
+      },
+      "HeroChange": {
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "slot": {
+            "enum": [
+              "dawn",
+              "day",
+              "dusk",
+              "night"
+            ],
+            "title": "Slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot",
+          "image"
+        ],
+        "title": "HeroChange",
+        "type": "object"
+      },
+      "HeroDay": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/HeroPeriod"
+            },
+            "title": "Periods",
+            "type": "array"
+          },
+          "quarter": {
+            "title": "Quarter",
+            "type": "integer"
+          },
+          "sunrise_at": {
+            "format": "date-time",
+            "title": "Sunrise At",
+            "type": "string"
+          },
+          "sunset_at": {
+            "format": "date-time",
+            "title": "Sunset At",
+            "type": "string"
+          },
+          "week": {
+            "title": "Week",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "quarter",
+          "week",
+          "sunrise_at",
+          "sunset_at",
+          "periods"
+        ],
+        "title": "HeroDay",
+        "type": "object"
+      },
+      "HeroImage": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "scene": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dawn",
+                  "day",
+                  "dusk",
+                  "night"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "category",
+          "title"
+        ],
+        "title": "HeroImage",
+        "type": "object"
+      },
+      "HeroPeriod": {
+        "properties": {
+          "default_image": {
+            "title": "Default Image",
+            "type": "string"
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "slot": {
+            "enum": [
+              "dawn",
+              "day",
+              "dusk",
+              "night"
+            ],
+            "title": "Slot",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "date",
+              "week",
+              "default"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "weekly_image": {
+            "title": "Weekly Image",
+            "type": "string"
+          },
+          "weekly_override": {
+            "title": "Weekly Override",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slot",
+          "starts_at",
+          "image",
+          "source",
+          "default_image",
+          "weekly_image",
+          "weekly_override"
+        ],
+        "title": "HeroPeriod",
+        "type": "object"
+      },
+      "HeroPromptInput": {
+        "additionalProperties": false,
+        "properties": {
+          "composition": {
+            "maxLength": 2000,
+            "title": "Composition",
+            "type": "string"
+          },
+          "dawn": {
+            "maxLength": 1000,
+            "title": "Dawn",
+            "type": "string"
+          },
+          "day": {
+            "maxLength": 1000,
+            "title": "Day",
+            "type": "string"
+          },
+          "dusk": {
+            "maxLength": 1000,
+            "title": "Dusk",
+            "type": "string"
+          },
+          "method": {
+            "default": "guided",
+            "enum": [
+              "guided",
+              "free",
+              "style"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "night": {
+            "maxLength": 1000,
+            "title": "Night",
+            "type": "string"
+          },
+          "scene": {
+            "maxLength": 4000,
+            "title": "Scene",
+            "type": "string"
+          },
+          "style": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "style",
+          "scene",
+          "composition",
+          "dawn",
+          "day",
+          "dusk",
+          "night"
+        ],
+        "title": "HeroPromptInput",
+        "type": "object"
+      },
+      "HeroPromptView": {
+        "additionalProperties": false,
+        "properties": {
+          "composition": {
+            "maxLength": 2000,
+            "title": "Composition",
+            "type": "string"
+          },
+          "dawn": {
+            "maxLength": 1000,
+            "title": "Dawn",
+            "type": "string"
+          },
+          "day": {
+            "maxLength": 1000,
+            "title": "Day",
+            "type": "string"
+          },
+          "dusk": {
+            "maxLength": 1000,
+            "title": "Dusk",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "default": "guided",
+            "enum": [
+              "guided",
+              "free",
+              "style"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "night": {
+            "maxLength": 1000,
+            "title": "Night",
+            "type": "string"
+          },
+          "scene": {
+            "maxLength": 4000,
+            "title": "Scene",
+            "type": "string"
+          },
+          "style": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "style",
+          "scene",
+          "composition",
+          "dawn",
+          "day",
+          "dusk",
+          "night",
+          "id"
+        ],
+        "title": "HeroPromptView",
+        "type": "object"
+      },
+      "HeroSetInput": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Category",
+            "type": "string"
+          },
+          "dawn": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Dawn",
+            "type": "string"
+          },
+          "day": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Day",
+            "type": "string"
+          },
+          "dusk": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Dusk",
+            "type": "string"
+          },
+          "night": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Night",
+            "type": "string"
+          },
+          "prompt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Id"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "dawn",
+          "day",
+          "dusk",
+          "night"
+        ],
+        "title": "HeroSetInput",
+        "type": "object"
+      },
+      "HeroSetView": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Category",
+            "type": "string"
+          },
+          "dawn": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Dawn",
+            "type": "string"
+          },
+          "day": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Day",
+            "type": "string"
+          },
+          "dusk": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Dusk",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "night": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Night",
+            "type": "string"
+          },
+          "prompt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Id"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "dawn",
+          "day",
+          "dusk",
+          "night",
+          "id"
+        ],
+        "title": "HeroSetView",
+        "type": "object"
+      },
       "HighlightInput": {
         "properties": {
           "chunk_id": {
@@ -5220,11 +5874,8 @@
         "description": "POST 본문. started_on 생략 시 오늘(KST), 허용 범위 오늘~오늘+30 은 service 가 422 로 검사한다.",
         "properties": {
           "duration_days": {
-            "enum": [
-              7,
-              21,
-              40
-            ],
+            "maximum": 365.0,
+            "minimum": 1.0,
             "title": "Duration Days",
             "type": "integer"
           },
@@ -5279,12 +5930,22 @@
         "type": "object"
       },
       "JeongseongCurrentResponse": {
-        "description": "GET. 진행 중인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.\n\nlast_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).",
+        "description": "GET. 진행 중인 개인 기간이 없으면(또는 끝나서 completed 로 정리됐으면) period 는 null.\n\nlast_ended 는 period 가 null 일 때만 채운다 — 가장 최근에 끝난 개인 기간이 7일 안에 끝난 completed 일 때만(abandoned 면 null).\nofficial 은 함께하는 공식 정성(개인 기간과 따로 1건) — 없으면 null.",
         "properties": {
           "last_ended": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/JeongseongLastEnded"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "official": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JeongseongOfficialPeriod"
               },
               {
                 "type": "null"
@@ -5352,6 +6013,92 @@
           "end_on"
         ],
         "title": "JeongseongLastEnded",
+        "type": "object"
+      },
+      "JeongseongOfficialPeriod": {
+        "description": "함께하는 공식 정성(ENT-HD-038) 참여 — API-HD-133 응답·API-HD-009 GET 의 official.\n\n시작일·기간·일차는 공식 정성 기준이다. joined_on(함께한 날) 앞의 날은 진행률에 세지 않는다.",
+        "properties": {
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "joined_on": {
+            "format": "date",
+            "title": "Joined On",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "official_id": {
+            "format": "uuid",
+            "title": "Official Id",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/JeongseongProgress"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "completed",
+              "abandoned"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "today_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today Day"
+          }
+        },
+        "required": [
+          "id",
+          "official_id",
+          "name",
+          "intro",
+          "notice_url",
+          "duration_days",
+          "started_on",
+          "joined_on",
+          "status",
+          "today_day",
+          "progress"
+        ],
+        "title": "JeongseongOfficialPeriod",
         "type": "object"
       },
       "JeongseongPeriodResponse": {
@@ -6615,7 +7362,7 @@
         "type": "object"
       },
       "MonthHistoryResponse": {
-        "description": "API-HD-010. 해당 월의 날 수만큼 WeekDay(read 완료 기준). 미래 날은 항상 false.",
+        "description": "API-HD-010. 해당 월의 날 수만큼 WeekDay(별 기준). 미래 날은 항상 false.",
         "properties": {
           "days": {
             "items": {
@@ -7859,6 +8606,353 @@
           "authorization_url"
         ],
         "title": "OAuthStartResponse",
+        "type": "object"
+      },
+      "OfficialJeongseongAdminItem": {
+        "description": "API-HD-129~131 한 행. participants 는 함께한 사람 수(그만둔 사람 제외) — 관리자에게는 정확한 수를 보인다.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "end_on": {
+            "format": "date",
+            "title": "End On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "participants": {
+            "title": "Participants",
+            "type": "integer"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "upcoming",
+              "ongoing",
+              "ended"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "today_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today Day"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "intro",
+          "started_on",
+          "duration_days",
+          "end_on",
+          "notice_url",
+          "state",
+          "today_day",
+          "participants",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "OfficialJeongseongAdminItem",
+        "type": "object"
+      },
+      "OfficialJeongseongAdminListResponse": {
+        "description": "API-HD-129 전부, 시작일 최근 순.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OfficialJeongseongAdminItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "OfficialJeongseongAdminListResponse",
+        "type": "object"
+      },
+      "OfficialJeongseongCreate": {
+        "description": "API-HD-130 본문.",
+        "properties": {
+          "duration_days": {
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "intro": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Intro",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "intro",
+          "started_on",
+          "duration_days"
+        ],
+        "title": "OfficialJeongseongCreate",
+        "type": "object"
+      },
+      "OfficialJeongseongCurrentResponse": {
+        "description": "API-HD-132. 진행 중인 것, 없으면 가장 가까운 예정 1건. 둘 다 없으면 null.",
+        "properties": {
+          "official": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfficialJeongseongPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "OfficialJeongseongCurrentResponse",
+        "type": "object"
+      },
+      "OfficialJeongseongJoin": {
+        "description": "API-HD-133 본문.",
+        "properties": {
+          "official_id": {
+            "format": "uuid",
+            "title": "Official Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "official_id"
+        ],
+        "title": "OfficialJeongseongJoin",
+        "type": "object"
+      },
+      "OfficialJeongseongPublic": {
+        "description": "API-HD-132 지금 공식 정성. participants 는 익명 숫자이고 10명 미만이면 null(DEC-PWA-040).",
+        "properties": {
+          "duration_days": {
+            "title": "Duration Days",
+            "type": "integer"
+          },
+          "end_on": {
+            "format": "date",
+            "title": "End On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "participants": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participants"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "upcoming",
+              "ongoing"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "today_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today Day"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "intro",
+          "started_on",
+          "duration_days",
+          "end_on",
+          "notice_url",
+          "state",
+          "today_day",
+          "participants"
+        ],
+        "title": "OfficialJeongseongPublic",
+        "type": "object"
+      },
+      "OfficialJeongseongUpdate": {
+        "description": "API-HD-131 본문 — 보낸 필드만 바꾼다. 시작한 뒤에는 이름·소개만 바꿀 수 있다.",
+        "properties": {
+          "duration_days": {
+            "anyOf": [
+              {
+                "maximum": 365.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Days"
+          },
+          "intro": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intro"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          }
+        },
+        "title": "OfficialJeongseongUpdate",
         "type": "object"
       },
       "PaginatedResponse_ChatbotConfigResponse_": {
@@ -12413,7 +13507,7 @@
         "type": "object"
       },
       "SummaryResponse": {
-        "description": "API-HD-004. 연속일·최대·누적은 read 기준이며 저장하지 않는다. week 는 월요일 시작 7칸.",
+        "description": "API-HD-004. 연속일·최대·누적은 별(practice.stars) 기준이며 저장하지 않는다. week 는 일요일 시작 7칸(DEC-PWA-035).",
         "properties": {
           "best_streak_days": {
             "title": "Best Streak Days",
@@ -12982,7 +14076,7 @@
         "type": "object"
       },
       "TogetherTodayResponse": {
-        "description": "API-HD-029 오늘(KST) 훈독하기를 마친 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.\n\n완료자가 threshold 미만이면 숫자 자체를 내려보내지 않는다(count=null, is_shown=false).",
+        "description": "API-HD-029 오늘(KST) 훈독한(별이 켜진, practice.stars) 서로 다른 사용자 수. 익명 전체 집계만 — 사람 정보는 없다.\n\n완료자가 threshold 미만이면 숫자 자체를 내려보내지 않는다(count=null, is_shown=false).",
         "properties": {
           "any_count": {
             "anyOf": [
@@ -13758,6 +14852,176 @@
         "title": "WeekDay",
         "type": "object"
       },
+      "WeeklyBookmarkHistory": {
+        "description": "API-HD-137 정원 \"지난 주들\" — 꽂아 둔 주, 최근 주부터. next_before 로 이어 읽는다.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyBookmarkWeek"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "items",
+          "next_before"
+        ],
+        "title": "WeeklyBookmarkHistory",
+        "type": "object"
+      },
+      "WeeklyBookmarkPick": {
+        "description": "API-HD-135 본문. 주는 서버가 오늘 날짜로 정한다.",
+        "properties": {
+          "basis": {
+            "enum": [
+              "jeongseong",
+              "woven",
+              "general"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_id",
+          "basis"
+        ],
+        "title": "WeeklyBookmarkPick",
+        "type": "object"
+      },
+      "WeeklyBookmarkResponse": {
+        "description": "API-HD-134·135·136 응답.",
+        "properties": {
+          "has_pinned_week": {
+            "title": "Has Pinned Week",
+            "type": "boolean"
+          },
+          "last_week": {
+            "$ref": "#/components/schemas/WeeklyBookmarkWeek"
+          },
+          "last_week_topics": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Last Week Topics",
+            "type": "array"
+          },
+          "this_week": {
+            "$ref": "#/components/schemas/WeeklyBookmarkWeek"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "this_week",
+          "last_week",
+          "last_week_topics",
+          "has_pinned_week"
+        ],
+        "title": "WeeklyBookmarkResponse",
+        "type": "object"
+      },
+      "WeeklyBookmarkWeek": {
+        "description": "한 주(일요일 시작) 책갈피. 넣은 카드가 없거나 지금 공개되지 않은 카드면 card=null 이다.",
+        "properties": {
+          "basis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "jeongseong",
+                  "woven",
+                  "general",
+                  "legacy"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basis"
+          },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardPublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/WovenLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "pinned": {
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "pinned_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned On"
+          },
+          "star_dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Star Dates",
+            "type": "array"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "card",
+          "basis",
+          "pinned",
+          "pinned_on",
+          "lines",
+          "star_dates"
+        ],
+        "title": "WeeklyBookmarkWeek",
+        "type": "object"
+      },
       "WeightedSourceSchema": {
         "description": "Weighted 검색 소스별 비중 설정.",
         "properties": {
@@ -14066,6 +15330,31 @@
           "body"
         ],
         "title": "WordsResponse",
+        "type": "object"
+      },
+      "WovenLine": {
+        "description": "그날 엮인 줄 — 남긴 카드 문장, 없으면 첫 밑줄. 원문 권리가 없는 날은 줄이 없다.",
+        "properties": {
+          "open_date": {
+            "format": "date",
+            "title": "Open Date",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "work_title": {
+            "title": "Work Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "open_date",
+          "text",
+          "work_title"
+        ],
+        "title": "WovenLine",
         "type": "object"
       }
     }
@@ -16479,6 +17768,52 @@
         ]
       }
     },
+    "/admin/hoondok/ai-daily/schedule/topic": {
+      "put": {
+        "description": "API-HD-139 편성된 날들의 주제(책갈피 주제 태그 하나)를 정하거나 비운다. 지난 날·편성 안 된 날은 409.",
+        "operationId": "admin_ai_daily_schedule_topic_admin_hoondok_ai_daily_schedule_topic_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiDailyScheduleTopicSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AiDailyScheduleDay"
+                  },
+                  "title": "Response Admin Ai Daily Schedule Topic Admin Hoondok Ai Daily Schedule Topic Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Ai Daily Schedule Topic",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/ai-daily/toc": {
       "get": {
         "description": "천성경 편·장·절 목록과 절마다 말씀 수.",
@@ -18329,6 +19664,530 @@
         ]
       }
     },
+    "/admin/hoondok/hero/calendar": {
+      "get": {
+        "operationId": "hero_calendar_admin_hoondok_hero_calendar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "maximum": 2099,
+              "minimum": 2000,
+              "title": "Year",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Month",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HeroDay"
+                  },
+                  "title": "Response Hero Calendar Admin Hoondok Hero Calendar Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hero Calendar",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "patch": {
+        "operationId": "assign_hero_images_admin_hoondok_hero_calendar_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assign Hero Images",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "operationId": "assign_hero_image_admin_hoondok_hero_calendar_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroAssignment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assign Hero Image",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/images": {
+      "get": {
+        "operationId": "list_hero_images_admin_hoondok_hero_images_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HeroImage"
+                  },
+                  "title": "Response List Hero Images Admin Hoondok Hero Images Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Hero Images",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "operationId": "upload_hero_image_admin_hoondok_hero_images_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_hero_image_admin_hoondok_hero_images_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroImage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Hero Image",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/images/{key}": {
+      "get": {
+        "operationId": "preview_hero_image_admin_hoondok_hero_images__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Hero Image",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/prompts": {
+      "get": {
+        "operationId": "list_hero_prompts_admin_hoondok_hero_prompts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HeroPromptView"
+                  },
+                  "title": "Response List Hero Prompts Admin Hoondok Hero Prompts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Hero Prompts",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "operationId": "create_hero_prompt_admin_hoondok_hero_prompts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroPromptInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroPromptView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Hero Prompt",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/prompts/{key}": {
+      "delete": {
+        "operationId": "delete_hero_prompt_admin_hoondok_hero_prompts__key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Hero Prompt",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "operationId": "update_hero_prompt_admin_hoondok_hero_prompts__key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroPromptInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroPromptView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Hero Prompt",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/sets": {
+      "get": {
+        "operationId": "list_hero_sets_admin_hoondok_hero_sets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HeroSetView"
+                  },
+                  "title": "Response List Hero Sets Admin Hoondok Hero Sets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Hero Sets",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "operationId": "create_hero_set_admin_hoondok_hero_sets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroSetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroSetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Hero Set",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/sets/{key}": {
+      "delete": {
+        "operationId": "delete_hero_set_admin_hoondok_hero_sets__key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Hero Set",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "operationId": "update_hero_set_admin_hoondok_hero_sets__key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroSetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroSetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Hero Set",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/meditate-shares": {
       "get": {
         "description": "API-HD-089 나눔 목록(숨김 포함, 최신순). 익명으로 나눈 글도 표시 이름이 보인다.",
@@ -18888,6 +20747,122 @@
           }
         },
         "summary": "Update Notice",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/official-jeongseongs": {
+      "get": {
+        "description": "API-HD-129 공식 정성 전부(시작일 최근 순)와 상태·오늘 일차·함께한 사람 수. 403 역할 없음.",
+        "operationId": "list_official_jeongseongs_admin_hoondok_official_jeongseongs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialJeongseongAdminListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Official Jeongseongs",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-130 등록 → 201. 409 기간 겹침, 422 검증(지난 시작일·기간 1~365·https 링크), 403 viewer.",
+        "operationId": "create_official_jeongseong_admin_hoondok_official_jeongseongs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfficialJeongseongCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialJeongseongAdminItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Official Jeongseong",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/official-jeongseongs/{official_id}": {
+      "patch": {
+        "description": "API-HD-131 수정(보낸 필드만). 시작한 뒤 시작일·기간·공지 링크를 바꾸면 409, 기간 겹침 409, 404 없음, 403 viewer.",
+        "operationId": "update_official_jeongseong_admin_hoondok_official_jeongseongs__official_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "official_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Official Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfficialJeongseongUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialJeongseongAdminItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Official Jeongseong",
         "tags": [
           "admin-hoondok"
         ]
@@ -21151,6 +23126,62 @@
         ]
       }
     },
+    "/hoondok/hero/images/{key}": {
+      "get": {
+        "operationId": "public_hero_image_hoondok_hero_images__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Hero Image",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/hero/today": {
+      "get": {
+        "operationId": "today_hero_hoondok_hero_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroDay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Today Hero",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
     "/hoondok/library": {
       "get": {
         "operationId": "get_library_hoondok_library_get",
@@ -23153,6 +25184,61 @@
         ]
       }
     },
+    "/hoondok/me/official-jeongseong": {
+      "delete": {
+        "description": "API-HD-138 공식 정성 그만하기(abandoned). 404 함께하지 않음, 403 CSRF, 401 미인증.",
+        "operationId": "leave_official_jeongseong_hoondok_me_official_jeongseong_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Leave Official Jeongseong",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-133 함께하기. 이미 함께하면 그 참여를 그대로. 404 없음, 409 지금 공식 정성이 아님, 403 CSRF, 401 미인증.",
+        "operationId": "join_official_jeongseong_hoondok_me_official_jeongseong_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfficialJeongseongJoin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JeongseongOfficialPeriod"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Join Official Jeongseong",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
     "/hoondok/me/personal": {
       "delete": {
         "description": "API-HD-128 내 답을 지운다. 없어도 204. 403 CSRF, 401 미인증.",
@@ -23847,6 +25933,155 @@
         ]
       }
     },
+    "/hoondok/me/weekly-bookmark": {
+      "get": {
+        "description": "API-HD-134 이번 주·지난주 책갈피(카드·이유 종류·엮인 줄·별 켠 날·꽂음 여부). 401 미인증.",
+        "operationId": "get_weekly_bookmark_hoondok_me_weekly_bookmark_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyBookmarkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Weekly Bookmark",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-135 이번 주 카드 넣기(없을 때만, 멱등). 404 비공개 카드, 422 이유 값, 403 CSRF, 401 미인증.",
+        "operationId": "put_weekly_bookmark_hoondok_me_weekly_bookmark_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyBookmarkPick"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyBookmarkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Weekly Bookmark",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/weekly-bookmark/pin": {
+      "post": {
+        "description": "API-HD-136 지난주 책갈피를 정원에 꽂아 두기(멱등). 404 지난주 책갈피 없음, 403 CSRF, 401 미인증.",
+        "operationId": "pin_weekly_bookmark_hoondok_me_weekly_bookmark_pin_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyBookmarkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Pin Weekly Bookmark",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/weekly-bookmarks": {
+      "get": {
+        "description": "API-HD-137 꽂아 둔 지난 주들(정원), 최근 주부터. 401 미인증.",
+        "operationId": "list_weekly_bookmarks_hoondok_me_weekly_bookmarks_get",
+        "parameters": [
+          {
+            "description": "이 주(week_start) 미만부터",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "이 주(week_start) 미만부터",
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 30,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyBookmarkHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Weekly Bookmarks",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
     "/hoondok/meditate/shares": {
       "get": {
         "description": "API-HD-087 오늘 훈독 나눔(최신순 20개씩). 오늘 네 단계 훈독을 마친 로그인 사용자에게만 글이 열린다.",
@@ -24067,6 +26302,28 @@
         ]
       }
     },
+    "/hoondok/official-jeongseong": {
+      "get": {
+        "description": "API-HD-132 지금 공식 정성(진행 중, 없으면 가장 가까운 예정)과 익명 참여 수(10명 미만 null). 인증 없음, 항상 200.",
+        "operationId": "get_official_jeongseong_hoondok_official_jeongseong_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialJeongseongCurrentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Official Jeongseong",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
     "/hoondok/push/config": {
       "get": {
         "description": "API-HD-019 VAPID 공개 키. 미설정이면 enabled=false — 항상 200, 인증 불필요.",
@@ -24218,7 +26475,7 @@
     },
     "/hoondok/questions/{question_id}/bookmark": {
       "delete": {
-        "description": "담기 해제(멱등). 공개가 내려갔거나 없는 질문이어도 204 — 남은 북마크를 지울 수 있다.",
+        "description": "담기 해제(멱등). 공개가 내려갔거나 없는 질문이어도 204 — 남은 저장을 지울 수 있다.",
         "operationId": "delete_public_question_bookmark_hoondok_questions__question_id__bookmark_delete",
         "parameters": [
           {

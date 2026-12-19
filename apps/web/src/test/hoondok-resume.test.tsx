@@ -25,11 +25,9 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
 }));
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn() } }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { summary: vi.fn(), complete: vi.fn() } }));
-vi.mock("@/features/hoondok/jeongseong-api", () => ({ jeongseongAPI: { today: vi.fn() } }));
 
 import WordsPage from "@/app/(hoondok)/words/[id]/page";
 import { HomeMissions } from "@/features/hoondok/components/home-missions";
-import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import {
@@ -222,13 +220,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   vi.mocked(identityAPI.me).mockRejectedValue(new ApiError(401, { message: "unauthorized" }));
-  vi.mocked(jeongseongAPI.today).mockResolvedValue({
-    date: DATE,
-    status: "none",
-    reason: null,
-    period_id: null,
-    reading: null,
-  } as never);
   vi.mocked(missionsAPI.summary).mockResolvedValue({
     today: { read: false, pray: false, study: false },
     week: [],

@@ -1,7 +1,7 @@
 "use client";
 
 // 이번 달 모은 말씀 (SCR-PWA-026, 시안 p4 콜라주). 이번 달 받은 책갈피 중 4장까지 골라 한 장의 이미지로 건넨다.
-// 미리보기는 서버 이미지(/c/collage/image) 그대로다. 링크 대신 이미지 파일로만 건네고(공유 시트가 파일을 못 받으면 사진 저장 안내),
+// 미리보기는 서버 이미지(/c/collage/image) 그대로다. 링크 대신 이미지 파일로만 보내고(공유 시트가 파일을 못 받으면 사진 저장 안내),
 // 건넴 기록(050)은 남기지 않는다 — 내 카드 갤러리는 카드 한 장 단위다. 책 이름과 훈독 표시는 늘 인쇄한다.
 import { Check, Download, Lock } from "lucide-react";
 import { useId, useState } from "react";

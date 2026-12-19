@@ -38,6 +38,7 @@ from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyResponse,
     AiDailyScheduleDay,
     AiDailyScheduleSet,
+    AiDailyScheduleTopicSet,
     AiDailyTocItem,
     AiDailyToday,
     AiDailyUpdate,
@@ -200,6 +201,17 @@ async def admin_ai_daily_schedule_set(
 ):
     """같은 콘텐츠를 여러 날에 편성한다. 다른 글이 있던 날은 바꾼다. 지난 날은 409, 오늘은 된다."""
     return await svc.set_schedule(data.days, data.content_id, audit, admin["user_id"])
+
+
+@admin_router.put("/schedule/topic", response_model=list[AiDailyScheduleDay])
+async def admin_ai_daily_schedule_topic(
+    data: AiDailyScheduleTopicSet,
+    svc: AiDailyService = Depends(service),
+    audit: AdminService = Depends(get_admin_service),
+    admin: AdminPrincipal = Depends(get_current_admin),
+):
+    """API-HD-139 편성된 날들의 주제(책갈피 주제 태그 하나)를 정하거나 비운다. 지난 날·편성 안 된 날은 409."""
+    return await svc.set_schedule_topic(data.days, data.topic, audit, admin["user_id"])
 
 
 @admin_router.delete("/schedule", status_code=204)

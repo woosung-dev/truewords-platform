@@ -170,7 +170,7 @@ jobs:
           case "$SERVICE" in
             backend) keys="" ;;
             admin) keys="$common" ;;
-            web) keys="$common NEXT_PUBLIC_HOONDOK_ENABLED NEXT_PUBLIC_HOONDOK_CARDS NEXT_PUBLIC_HOONDOK_MASCOT NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME" ;;
+            web) keys="$common NEXT_PUBLIC_HOONDOK_ENABLED NEXT_PUBLIC_HOONDOK_CARDS NEXT_PUBLIC_HOONDOK_MASCOT" ;;
           esac
           # 비어 있어도 되는 키. 비우면 그 기능 없이 빌드된다(카카오 키 없음 = 카카오 버튼 숨김).
           optional=""

@@ -1,5 +1,5 @@
 import type { BrowserContext, Locator, Page } from "@playwright/test";
-import { expect, signInWithGoogle, test } from "./hoondok-test";
+import { completeMeditateToday, expect, signInWithGoogle, test } from "./hoondok-test";
 
 // SCR-PWA-015 설정(계정·알림·설치) (PLAN-HD-002 W1-S). 계정을 지우는 흐름이라 **매번 새 계정**을 만든다 —
 // 시드 사용자(hoondok@example.com)는 다른 spec 이 계속 쓰므로 절대 삭제하지 않는다.
@@ -34,11 +34,10 @@ function collectConsoleErrors(page: Page) {
 
 async function signUp(page: Page, email: string) {
   const identity = await signInWithGoogle(page, { name: "설정", email });
-  // 가입 직후 기본 경로는 맞춤 첫 말씀 질문이다 — 질문 없이 홈으로 간다
-  await expect(page).toHaveURL(/\/start$/);
-  await page.getByRole("link", { name: "질문 없이 시작하기" }).click();
+  // 가입 직후에는 바로 홈으로 간다
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-  await expect(page.getByText("설정님")).toBeVisible();
+  // 하늘의 이름 인사 줄은 없앴다(D13) — 로그인 확인은 세션으로 본다
+  expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(200);
   return identity;
 }
 
@@ -260,6 +259,9 @@ test("알림 제안 카드: 지금(KST)과 가까운 칸을 미리 고르고, �
   const todayKst = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
   await page.clock.setFixedTime(new Date(`${todayKst}T07:40:00+09:00`));
   await signUp(page, `e2e-prompt-time-${Date.now()}@example.com`);
+  // 알림 제안은 오늘 훈독을 마친 뒤의 홈에서만 묻는다
+  await completeMeditateToday(page);
+  await page.reload();
 
   const card = page.locator(".notice-slot");
   // 하단 안내 한 줄 → "시각 고르기" 로 펼쳐야 칸이 보인다
@@ -275,7 +277,7 @@ test("알림 제안 카드: 지금(KST)과 가까운 칸을 미리 고르고, �
   await button.click();
   expect((await saved).status()).toBe(200);
   expect(puts).toEqual([{ read_enabled: true, read_time: "07:30" }]);
-  await expect(card).toContainText("매일 오전 7:30에 알려 드릴게요");
+  await expect(card).toContainText("내일 오전 7:30에 알려 드릴게요");
 
   // 설정에서도 같은 칸이 골라져 있다
   await page.goto("/settings");

@@ -65,7 +65,8 @@ class HoondokStatsService:
             week.append(StatsWeekDay(date=day, ai_daily=ai, card=card_status(cards, day)))
 
         durations = await self.repo.active_jeongseong_by_duration()
-        by_duration = {str(d): durations.get(d, 0) for d in JEONGSEONG_DURATIONS}
+        # 프리셋 7·21·40 은 0 이어도 두고, 직접 정한 기간은 있는 것만 더한다 — total 이 칸의 합과 같다
+        by_duration = {str(d): durations.get(d, 0) for d in sorted({*JEONGSEONG_DURATIONS, *durations})}
 
         return HoondokTodayStats(
             date=today,

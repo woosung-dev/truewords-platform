@@ -18,7 +18,6 @@ from app.modules.hoondok.models import (
     WordCard,
 )
 from app.modules.hoondok.practice.repository import MissionLogRepository
-from app.modules.hoondok.practice.schemas import STAR_KINDS
 from app.modules.hoondok.summary_models import SummaryUnit
 from app.modules.identity.models import User
 from app.modules.pipeline.ingestion_models import IngestionJob, IngestionStatus
@@ -92,8 +91,8 @@ class HoondokStatsRepository:
     # --- 오늘 지표 --------------------------------------------------------------------
 
     async def read_users_on(self, day: date) -> int:
-        """그날 훈독을 마친 사람 수. 사용자 화면의 별·연속일과 같은 기준(STAR_KINDS — 훈독하기·말씀 읽기·네 단계 훈독)이다."""
-        return await self.missions.count_users_any_on(day, STAR_KINDS)
+        """그날 훈독을 마친 사람 수. 사용자 화면의 별·연속일과 같은 기준(practice.stars)이다."""
+        return await self.missions.count_star_users_on(day)
 
     async def ask_used_on(self, day: date) -> int:
         return await self._count(
@@ -104,11 +103,16 @@ class HoondokStatsRepository:
         )
 
     async def active_jeongseong_by_duration(self) -> dict[int, int]:
+        """진행 중 개인 정성만 — 공식 정성 참여는 공식 정성 목록(API-HD-129)이 센다."""
         q = (
             select(JeongseongPeriod.duration_days, func.count())
             .select_from(JeongseongPeriod)
             .join(User, col(User.id) == JeongseongPeriod.user_id)
-            .where(JeongseongPeriod.status == "active", col(User.deleted_at).is_(None))
+            .where(
+                JeongseongPeriod.status == "active",
+                col(JeongseongPeriod.official_id).is_(None),
+                col(User.deleted_at).is_(None),
+            )
             .group_by(col(JeongseongPeriod.duration_days))
         )
         return {int(d): int(n) for d, n in (await self.session.execute(q)).all()}

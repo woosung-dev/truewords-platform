@@ -45,7 +45,7 @@ test("비로그인으로 고른 관심사·최근 검색은 새로 가입하면 
   await guestSearch(page, "감사");
   expect(accountCalls).toEqual([]);
 
-  // 새 가입: 가입 전에 맞춤 질문에 답했으므로 /start 를 다시 묻지 않고 홈으로 간다
+  // 새 가입: 가입 직후 홈으로 간다
   await signInWithGoogle(page, { name: "옮김식구", email: `e2e-handoff-new-${Date.now()}@example.com` });
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 

@@ -1,0 +1,154 @@
+/* 홈 훈독 판·오늘의 별 하나·토요일 밤 별자리, 그리고 훈독 마치기 안내(새김+기도).
+   색은 토큰(var())만 쓴다. */
+[data-app="hoondok"] {
+  /* ---------- 훈독 마치기 안내 (기도 단계) ---------- */
+  .md-finish-hint {
+    margin: 16px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  /* ---------- 홈 "오늘의 훈독" 판 (SCR-PWA-043) ---------- */
+  .hd-home {
+    display: flex;
+    flex-direction: column;
+    margin-top: 12px;
+    padding: 18px;
+    box-shadow:
+      0 10px 22px -16px color-mix(in srgb, var(--book-2) 60%, transparent),
+      var(--shadow-hairline);
+  }
+  /* 마친 날 칩에 별 문구가 붙으면 좁은 화면에서 한 줄이 넘친다 — 칩은 통째로 다음 줄로 내려간다 */
+  .hd-home__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+  }
+  .hd-home__kind {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .hd-home__src {
+    margin-top: 6px;
+  }
+  .hd-home__title {
+    margin: 0;
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .hd-home__by {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .hd-home__meta {
+    margin: 6px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  /* 첫 단락 발췌 — 말씀 서체로 세 줄까지 */
+  .hd-home__q {
+    display: -webkit-box;
+    margin: 12px 0 0;
+    overflow: hidden;
+    font-family: var(--font-word);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.75;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+  .hd-home__steps {
+    margin-top: 14px;
+  }
+  .hd-home__steps .mission__dots {
+    margin: 0;
+  }
+  .hd-home__steps-l {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 6px;
+    font-size: var(--fs-2xs);
+    color: var(--ink-3);
+  }
+  .hd-home__chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: var(--r-full);
+    background: var(--ok-soft);
+    color: var(--ok-strong);
+    font-size: var(--fs-2xs);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  /* 마친 날 오늘 새긴 줄 — 형광 표시는 /meditate 의 .md-mark 를 그대로 쓴다 */
+  .hd-home__picked {
+    margin: 12px 0 0;
+    font-family: var(--font-word);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.75;
+    color: var(--ink);
+  }
+  .hd-home__picked-k {
+    display: block;
+    margin-bottom: 2px;
+    font-family: var(--sans);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    line-height: 1.75;
+    color: var(--ink-3);
+  }
+  .hd-home__picked .md-mark {
+    cursor: default;
+  }
+  .hd-home .mission__people {
+    margin-top: 12px;
+  }
+  .hd-home__go {
+    width: 100%;
+    margin-top: 16px;
+  }
+
+  /* 넓은 화면(시안 s01pc): 판은 왼쪽 넓은 칸 — 발췌 두 줄, 버튼은 280px 왼쪽 정렬.
+     주일 접기(s07pc)에는 오른쪽 400px 칸이라 발췌를 네 줄로 늘리고 버튼은 칸을 다 쓴다 */
+  @media (min-width: 1024px) {
+    .hd-home {
+      padding: 24px 28px;
+    }
+    .hd-home__q {
+      font-size: 19px;
+      -webkit-line-clamp: 2;
+    }
+    .hd-home__go {
+      align-self: flex-start;
+      width: 280px;
+    }
+    .home__grid:has(.wk-fold) .hd-home {
+      padding: 22px;
+    }
+    .home__grid:has(.wk-fold) .hd-home__q {
+      font-size: 17px;
+      -webkit-line-clamp: 4;
+    }
+    .home__grid:has(.wk-fold) .hd-home__go {
+      align-self: stretch;
+      width: 100%;
+    }
+  }
+}

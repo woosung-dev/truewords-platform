@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import today_kst
 from app.main import app
 from app.modules.hoondok.dependencies import get_together_service
@@ -30,7 +31,7 @@ async def repo():
         "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
     async with engine.begin() as conn:
-        await conn.run_sync(SQLModel.metadata.create_all, tables=[User.__table__, MissionLog.__table__])
+        await conn.run_sync(SQLModel.metadata.create_all, tables=[User.__table__, MissionLog.__table__, SQLModel.metadata.tables["hoondok_rule_cutovers"]])
     session = AsyncSession(engine, expire_on_commit=False)
     clear_together_cache()
     try:
@@ -150,7 +151,7 @@ async def test_missions_counted_per_kind_with_same_threshold(repo: MissionLogRep
         "study": (None, False),
         "pray": (None, False),
     }
-    assert (res.count, res.is_shown) == (None, False)  # 기존 count 는 그대로 read 기준
+    assert (res.count, res.is_shown) == (12, True)  # count 는 별이 켜진 사람 수(any_count 와 같다)
 
 
 @pytest.mark.asyncio

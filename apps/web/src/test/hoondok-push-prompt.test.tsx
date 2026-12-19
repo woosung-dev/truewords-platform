@@ -40,12 +40,7 @@ import {
 import { externalNavigation, inAppBrowser, kakaoOpenExternalUrl } from "@/features/hoondok/install/platform";
 import { HoondokNoticeSlot, LOGIN_PROMPT_TITLE } from "@/features/hoondok/notice/components/notice-slot";
 import { readLoginPromptDeclines } from "@/features/hoondok/notice/login-prompt-storage";
-import {
-  collapseNotice,
-  type NoticeSignal,
-  useNoticeSignal,
-  useNoticeState,
-} from "@/features/hoondok/notice/notice-store";
+import { collapseNotice, useNoticeSignal, useNoticeState } from "@/features/hoondok/notice/notice-store";
 import { notificationsAPI } from "@/features/hoondok/notifications/api";
 import {
   PUSH_PROMPT_IOS_TITLE,
@@ -168,7 +163,7 @@ afterEach(() => {
 });
 
 /** 하단 안내 자리에 놓인 알림 제안 — 펼침 상태는 안내 자리 저장소를 따른다. */
-function PushPromptCard(props: NoticeSignal | { placement: NoticeSignal["placement"]; isReadDone?: boolean }) {
+function PushPromptCard(props: { isReadDone?: boolean }) {
   const { expanded } = useNoticeState();
   return <PushPromptNotice {...props} isExpanded={expanded === "push"} />;
 }
@@ -182,17 +177,16 @@ const ENABLE_BUTTON = /에 알림 받기$/;
 
 describe("pushPromptVariant — 노출 정책", () => {
   const base: PushPromptInput = {
-    placement: "home",
     isSignedIn: true,
     isPrefsReady: true,
     isReadEnabled: false,
     support: "ready",
     declines: 0,
     isDeclinedToday: false,
-    isReadDone: false,
+    isReadDone: true,
   };
 
-  it("로그인 · 꺼짐 · ready 면 홈에서 보인다", () => {
+  it("로그인 · 꺼짐 · ready 이고 오늘 마쳤으면 보인다", () => {
     expect(pushPromptVariant(base)).toBe("ready");
   });
 
@@ -206,36 +200,21 @@ describe("pushPromptVariant — 노출 정책", () => {
     ["권한 차단", { support: "denied" }],
     // 인앱 브라우저는 detectPushSupport 가 unsupported 로 돌려준다 — 위 "미지원" 행이 그 경우다
     ["저장소를 아직 못 읽음(SSR)", { declines: null }],
-    ["홈은 오늘 안 읽었으면 나중에 1번에 멈춘다", { declines: 1, isReadDone: false }],
-    [
-      "같은 날 나중에 뒤에는 오늘 읽었어도 다시 묻지 않는다(홈)",
-      { declines: 1, isReadDone: true, isDeclinedToday: true },
-    ],
-    [
-      "같은 날 나중에 뒤에는 오늘 읽었어도 다시 묻지 않는다(훈독 완료 뒤)",
-      { placement: "after-read", declines: 1, isReadDone: true, isDeclinedToday: true },
-    ],
+    ["첫 방문(오늘 아직 안 마침)에는 묻지 않는다", { declines: 0, isReadDone: false }],
+    ["오늘 안 마쳤으면 나중에 1번에 멈춘다", { declines: 1, isReadDone: false }],
+    ["같은 날 나중에 뒤에는 오늘 마쳤어도 다시 묻지 않는다", { declines: 1, isReadDone: true, isDeclinedToday: true }],
   ])("숨김: %s", (_, patch) => {
     expect(pushPromptVariant({ ...base, ...patch })).toBe("hidden");
   });
 
-  it("홈: 첫 방문(나중에 0)이거나, 나중에 1번이 오늘이 아니고 오늘 마쳤으면(미션 체크 즉시 완료 포함) 두 번째 기회", () => {
-    expect(pushPromptVariant({ ...base, declines: 0, isReadDone: false })).toBe("ready");
+  it("오늘 마친 뒤에만 — 나중에 0번이면 첫 기회, 1번이 오늘이 아니면(미션 체크 즉시 완료 포함) 두 번째 기회", () => {
+    expect(pushPromptVariant({ ...base, declines: 0, isReadDone: false })).toBe("hidden");
     expect(pushPromptVariant({ ...base, declines: 0, isReadDone: true })).toBe("ready");
     expect(pushPromptVariant({ ...base, declines: 1, isReadDone: false })).toBe("hidden");
     expect(pushPromptVariant({ ...base, declines: 1, isReadDone: true })).toBe("ready");
     expect(pushPromptVariant({ ...base, declines: 1, isReadDone: true, isDeclinedToday: true })).toBe("hidden");
     expect(pushPromptVariant({ ...base, declines: 2, isReadDone: true })).toBe("hidden");
-  });
-
-  it("훈독 완료 뒤 자리는 오늘 마쳤고, 나중에 0번이거나 1번이 오늘이 아닐 때만", () => {
-    const afterRead = { ...base, placement: "after-read" as const };
-    expect(pushPromptVariant({ ...afterRead, isReadDone: false })).toBe("hidden");
-    expect(pushPromptVariant({ ...afterRead, isReadDone: true, declines: 0 })).toBe("ready");
-    expect(pushPromptVariant({ ...afterRead, isReadDone: true, declines: 1 })).toBe("ready");
-    expect(pushPromptVariant({ ...afterRead, isReadDone: true, declines: 1, isDeclinedToday: true })).toBe("hidden");
-    expect(pushPromptVariant({ ...afterRead, isReadDone: true, declines: 2 })).toBe("hidden");
-    expect(pushPromptVariant({ ...afterRead, isReadDone: true, declines: 5 })).toBe("hidden");
+    expect(pushPromptVariant({ ...base, declines: 5, isReadDone: true })).toBe("hidden");
   });
 
   it("iOS 미설치는 설치 안내 변형이다 (설치 안내와의 순서는 하단 안내 자리가 정한다)", () => {
@@ -289,7 +268,7 @@ describe("PushPromptCard — ready", () => {
     // KST 9/29 07:40 — 가장 가까운 칸은 아침 7:30 이다 (Date 만 멈추고 타이머는 그대로 둔다)
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-09-28T22:40:00Z"));
-    render(wrap(<PushPromptCard placement="home" />));
+    render(wrap(<PushPromptCard isReadDone />));
     expect(await screen.findByText(PUSH_PROMPT_TITLE)).toBeInTheDocument();
     expect(screen.getByText(PUSH_PROMPT_SUB)).toBeInTheDocument();
     // 접힌 한 줄에는 시각 칸이 없다 — 같은 자리에서 펼쳐야 고른다
@@ -308,11 +287,10 @@ describe("PushPromptCard — ready", () => {
     // await 없이 바로 — mutationFn 안(비동기)이 아니라 클릭 핸들러 안에서 불렸다는 뜻이다 (iOS 제스처 규칙)
     expect(Notification.requestPermission).toHaveBeenCalledOnce();
 
-    expect(await screen.findByText("매일 오전 7:30에 알려 드릴게요")).toBeInTheDocument();
-    // 방금 누른 카드가 완료 색으로만 바뀐다 — 늦게 나타나는 등장(1.2초 숨김)은 붙지 않는다
-    const confirmation = screen.getByText("매일 오전 7:30에 알려 드릴게요").closest("aside");
+    expect(await screen.findByText("내일 오전 7:30에 알려 드릴게요")).toBeInTheDocument();
+    // 방금 누른 카드가 완료 색으로 바뀐다
+    const confirmation = screen.getByText("내일 오전 7:30에 알려 드릴게요").closest("aside");
     expect(confirmation).toHaveAttribute("data-tone", "done");
-    expect(confirmation).not.toHaveAttribute("data-enter");
     expect(notificationsAPI.subscribe).toHaveBeenCalledWith({
       endpoint: ENDPOINT,
       keys: { p256dh: "p256", auth: "auth" },
@@ -328,8 +306,8 @@ describe("PushPromptCard — ready", () => {
     expect(screen.queryByRole("button", { name: ENABLE_BUTTON })).toBeNull();
   });
 
-  it("다른 칸을 고르면 버튼 문구와 저장 시각이 함께 바뀌고, 훈독 완료 뒤 자리에서는 '내일' 로 안내한다", async () => {
-    render(wrap(<PushPromptCard placement="after-read" isReadDone />));
+  it("다른 칸을 고르면 버튼 문구와 저장 시각이 함께 바뀌고, 오늘 마친 뒤라 '내일' 로 안내한다", async () => {
+    render(wrap(<PushPromptCard isReadDone />));
     await openPicker();
     fireEvent.click(await screen.findByRole("radio", { name: /새벽\s*오전 5:30/ }));
     // 칸을 고르는 것만으로는 권한도 저장도 없다
@@ -342,7 +320,7 @@ describe("PushPromptCard — ready", () => {
   });
 
   it("다른 시각: 시트에서 정한 시각이 버튼 문구가 되고 그 시각으로 켠다 — 시트에서는 권한도 저장도 없다", async () => {
-    render(wrap(<PushPromptCard placement="home" />));
+    render(wrap(<PushPromptCard isReadDone />));
     await openPicker();
     fireEvent.click(await screen.findByRole("button", { name: /다른 시각/ }));
     const sheet = screen.getByRole("dialog", { name: READ_TIME_SHEET_TITLE });
@@ -364,7 +342,7 @@ describe("PushPromptCard — ready", () => {
   });
 
   it("다른 시각 시트를 취소하면 미리 고른 칸이 그대로다", async () => {
-    render(wrap(<PushPromptCard placement="after-read" isReadDone />));
+    render(wrap(<PushPromptCard isReadDone />));
     await openPicker();
     const before = screen.getByRole("button", { name: /에 알림 받기$/ }).textContent;
     fireEvent.click(await screen.findByRole("button", { name: /다른 시각/ }));
@@ -380,7 +358,7 @@ describe("PushPromptCard — ready", () => {
   it("권한을 거절하면 기존 안내 문구가 이 자리에 남고, 다시 물을 수 없으니 알림 받기 버튼은 사라진다", async () => {
     restoreNavigator();
     restoreNavigator = stubReadyBrowser("denied");
-    render(wrap(<PushPromptCard placement="home" />));
+    render(wrap(<PushPromptCard isReadDone />));
     await openPicker();
     fireEvent.click(await screen.findByRole("button", { name: ENABLE_BUTTON }));
 
@@ -393,18 +371,14 @@ describe("PushPromptCard — ready", () => {
   });
 
   it("나중에: 같은 날에는 어느 자리에서도 다시 묻지 않고, 다음 날 오늘 마친 뒤에 한 번 더 묻는다", async () => {
-    const home = render(wrap(<PushPromptCard placement="home" />));
+    const home = render(wrap(<PushPromptCard isReadDone />));
     fireEvent.click(await screen.findByRole("button", { name: "나중에" }));
     expect(screen.queryByText(PUSH_PROMPT_TITLE)).toBeNull();
     expect(JSON.parse(localStorage.getItem(PROMPT_KEY) ?? "null")).toEqual({ declines: 1, lastDeclinedOn: kstToday() });
     home.unmount();
 
     // 같은 날 홈을 다시 열어도, 오늘 훈독을 마쳐도 보이지 않는다
-    for (const element of [
-      <PushPromptCard key="home" placement="home" />,
-      <PushPromptCard key="home-done" placement="home" isReadDone />,
-      <PushPromptCard key="after-read" placement="after-read" isReadDone />,
-    ]) {
+    for (const element of [<PushPromptCard key="not-done" />, <PushPromptCard key="done" isReadDone />]) {
       const sameDayClient = makeClient();
       const sameDay = render(wrap(element, sameDayClient));
       await settle(sameDayClient, { expectPrefs: true });
@@ -414,7 +388,7 @@ describe("PushPromptCard — ready", () => {
 
     // 다음 날(첫 나중에가 어제) 훈독을 마친 뒤에는 한 번 더 — 여기서도 나중에면 2번째라 이후 설정에서만
     localStorage.setItem(PROMPT_KEY, JSON.stringify({ declines: 1, lastDeclinedOn: kstYesterday() }));
-    const afterRead = render(wrap(<PushPromptCard placement="after-read" isReadDone />));
+    const afterRead = render(wrap(<PushPromptCard isReadDone />));
     fireEvent.click(await screen.findByRole("button", { name: "나중에" }));
     expect(screen.queryByText(PUSH_PROMPT_TITLE)).toBeNull();
     expect(JSON.parse(localStorage.getItem(PROMPT_KEY) ?? "null")).toEqual({ declines: 2, lastDeclinedOn: kstToday() });
@@ -424,14 +398,14 @@ describe("PushPromptCard — ready", () => {
     localStorage.setItem(PROMPT_KEY, JSON.stringify({ declines: 2, lastDeclinedOn: kstYesterday() }));
 
     const lastClient = makeClient();
-    const last = render(wrap(<PushPromptCard placement="after-read" isReadDone />, lastClient));
+    const last = render(wrap(<PushPromptCard isReadDone />, lastClient));
     await settle(lastClient, { expectPrefs: true });
     expect(last.container).toBeEmptyDOMElement();
     last.unmount();
 
     // 상한(2번)에 닿았으면 홈에서 오늘 마쳤어도 더 묻지 않는다
     const homeDoneClient = makeClient();
-    const homeDone = render(wrap(<PushPromptCard placement="home" isReadDone />, homeDoneClient));
+    const homeDone = render(wrap(<PushPromptCard isReadDone />, homeDoneClient));
     await settle(homeDoneClient, { expectPrefs: true });
     expect(homeDone.container).toBeEmptyDOMElement();
   });
@@ -439,17 +413,17 @@ describe("PushPromptCard — ready", () => {
   it("다음 날 홈 미션 체크로 오늘 마치면 홈 자리에서 두 번째 기회가 온다", async () => {
     localStorage.setItem(PROMPT_KEY, JSON.stringify({ declines: 1, lastDeclinedOn: kstYesterday() }));
     const client = makeClient();
-    const view = render(wrap(<PushPromptCard placement="home" />, client));
+    const view = render(wrap(<PushPromptCard />, client));
     await settle(client, { expectPrefs: true });
     expect(view.container).toBeEmptyDOMElement();
     // 같은 자리에서 오늘 완료가 되면(미션 카드 즉시 완료) 그대로 나타난다
-    view.rerender(wrap(<PushPromptCard placement="home" isReadDone />, client));
+    view.rerender(wrap(<PushPromptCard isReadDone />, client));
     expect(await screen.findByText(PUSH_PROMPT_TITLE)).toBeInTheDocument();
   });
 
   it('옛 저장값 {"declines":1}(날짜 없음)은 같은 날로 보지 않아 두 번째 기회를 막지 않는다', async () => {
     localStorage.setItem(PROMPT_KEY, '{"declines":1}');
-    render(wrap(<PushPromptCard placement="after-read" isReadDone />));
+    render(wrap(<PushPromptCard isReadDone />));
     expect(await screen.findByText(PUSH_PROMPT_TITLE)).toBeInTheDocument();
   });
 
@@ -460,7 +434,7 @@ describe("PushPromptCard — ready", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    render(wrap(<PushPromptCard placement="home" />));
+    render(wrap(<PushPromptCard isReadDone />));
     fireEvent.click(await screen.findByRole("button", { name: "나중에" }));
     expect(screen.queryByText(PUSH_PROMPT_TITLE)).toBeNull();
   });
@@ -476,32 +450,32 @@ describe("PushPromptCard — 그리지 않는 경우", () => {
     view.unmount();
   }
 
-  it("이미 켠 계정 · 서버 준비 중 · 비로그인 · 오늘 아직 안 읽음(훈독 완료 뒤 자리)", async () => {
+  it("이미 켠 계정 · 서버 준비 중 · 비로그인 · 오늘 아직 안 마침", async () => {
     serverPrefs = { ...serverPrefs, read_enabled: true, subscription_count: 1 };
-    await expectNothing(<PushPromptCard placement="home" />, { expectPrefs: true });
+    await expectNothing(<PushPromptCard isReadDone />, { expectPrefs: true });
 
     serverPrefs = { ...serverPrefs, read_enabled: false };
     vi.mocked(notificationsAPI.config).mockResolvedValue({ enabled: false, public_key: null });
-    await expectNothing(<PushPromptCard placement="home" />, { expectPrefs: false });
+    await expectNothing(<PushPromptCard isReadDone />, { expectPrefs: false });
 
     vi.mocked(notificationsAPI.config).mockResolvedValue({ enabled: true, public_key: VAPID_KEY });
     vi.mocked(identityAPI.me).mockRejectedValue(new ApiError(401, { message: "로그인이 필요합니다" }));
-    await expectNothing(<PushPromptCard placement="home" />, { expectPrefs: false, expectConfig: false });
+    await expectNothing(<PushPromptCard isReadDone />, { expectPrefs: false, expectConfig: false });
     // 비로그인 홈 방문은 알림 조회를 하나도 만들지 않는다 (겉 컴포넌트가 속을 마운트하지 않는다)
     expect(notificationsAPI.config).not.toHaveBeenCalled();
     expect(notificationsAPI.prefs).not.toHaveBeenCalled();
 
     vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
-    await expectNothing(<PushPromptCard placement="after-read" />, { expectPrefs: true });
+    await expectNothing(<PushPromptCard />, { expectPrefs: true });
 
-    // 대조군 — 같은 준비에서 홈 자리는 실제로 보인다(위 숨김이 "불러오는 중" 이 아니었다는 확인)
-    render(wrap(<PushPromptCard placement="home" />));
+    // 대조군 — 같은 준비에서 오늘 마친 뒤에는 실제로 보인다(위 숨김이 "불러오는 중" 이 아니었다는 확인)
+    render(wrap(<PushPromptCard isReadDone />));
     expect(await screen.findByText(PUSH_PROMPT_TITLE)).toBeInTheDocument();
   });
 
   it("카카오톡 인앱 브라우저에서는 알림 제안도, 알림 조회도 하지 않는다 (배너가 바깥 브라우저로 보낸다)", async () => {
     const restoreUa = stubNavigator({ userAgent: KAKAO_ANDROID_UA });
-    await expectNothing(<PushPromptCard placement="home" />, { expectPrefs: false, expectConfig: false });
+    await expectNothing(<PushPromptCard isReadDone />, { expectPrefs: false, expectConfig: false });
     expect(notificationsAPI.config).not.toHaveBeenCalled();
     expect(notificationsAPI.prefs).not.toHaveBeenCalled();
     restoreUa();
@@ -521,7 +495,7 @@ describe("PushPromptCard — iOS 사파리 탭", () => {
   });
 
   it("알림 대신 홈 화면에 추가하라는 안내 — 방법 보기로 설치 3단계를 같은 자리에 펼친다", async () => {
-    render(wrap(<PushPromptCard placement="home" />));
+    render(wrap(<PushPromptCard isReadDone />));
     expect(await screen.findByText(PUSH_PROMPT_IOS_TITLE)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: PUSH_PROMPT_PICK_LABEL })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: INSTALL_HOWTO_LABEL }));
@@ -555,9 +529,9 @@ describe("PushPromptCard — iOS 사파리 탭", () => {
   });
 });
 
-/** 홈 화면이 보내는 신호만 흉내낸다 (HomeMissions 의 useNoticeSignal). */
-function HomeSignal() {
-  useNoticeSignal({ placement: "home", isReadDone: false });
+/** 홈 화면이 보내는 신호만 흉내낸다 (HomeMissions 의 useNoticeSignal). 기본은 오늘 훈독을 마친 뒤다. */
+function HomeSignal({ isReadDone = true }: { isReadDone?: boolean }) {
+  useNoticeSignal({ placement: "home", isReadDone });
   return null;
 }
 
@@ -581,6 +555,22 @@ describe("하단 안내 자리 — 데스크톱·Android 순서와 로그인 제
     );
     return client;
   }
+
+  it("첫 방문(오늘 아직 안 마침)에는 설치 안내도 알림 제안도 띄우지 않는다", async () => {
+    const client = makeClient();
+    const view = render(
+      wrap(
+        <>
+          <HomeSignal isReadDone={false} />
+          <HoondokNoticeSlot />
+        </>,
+        client,
+      ),
+    );
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(view.container).toBeEmptyDOMElement();
+    expect(notificationsAPI.config).not.toHaveBeenCalled();
+  });
 
   it("알림 제안이 먼저 — 나중에를 누르면 같은 자리에 설치 안내가 온다", async () => {
     renderSlot();

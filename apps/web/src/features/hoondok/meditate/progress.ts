@@ -140,13 +140,17 @@ export function skipStep(progress: Progress, step: Step): Progress {
   return next ? { ...base, at: next } : finish(base);
 }
 
+/** 훈독을 마친 것으로 보는 조건: 새김을 하고(건너뛰지 않고) 기도했다. 서버 record_service 도 같은 조건으로 오늘 마침을 남긴다 */
+export function isHoondokDone(progress: Progress): boolean {
+  return progress.completed.includes(1) && !progress.skipped.includes(1) && progress.prayed;
+}
+
+/** 마치기. 새김·기도가 빠졌으면 마치지 않고 빠진 자리(새김 → 기도 순)에 멈춘다 */
 export function finish(progress: Progress): Progress {
-  return {
-    ...progress,
-    completed: withStep(progress.completed, 4),
-    skipped: without(progress.skipped, 4),
-    finished: true,
-  };
+  const base = { ...progress, completed: withStep(progress.completed, 4), skipped: without(progress.skipped, 4) };
+  if (isHoondokDone(base)) return { ...base, finished: true };
+  const isWordDone = progress.completed.includes(1) && !progress.skipped.includes(1);
+  return { ...progress, completed: without(progress.completed, 4), at: isWordDone ? 4 : 1, finished: false };
 }
 
 /** 표지에서 시작. 짧게 하기는 발견·적용을 건너뛴다(이미 마친 단계는 그대로). */

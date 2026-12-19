@@ -1,9 +1,9 @@
 "use client";
 
-// SCR-PWA-026 나의 책갈피 (PLAN-HD-012, 시안 p4 책장·갤러리). 탭은 책장(받은) / 모음(?filter=collections) / 내 카드(건넨, ?filter=shared).
+// SCR-PWA-026 나의 책갈피 (PLAN-HD-012, 시안 p4 책장·갤러리). 탭은 책장(받은) / 모음(?filter=collections) / 내 카드(보낸, ?filter=shared).
 // 책장: 책등 두께가 장수에 비례하고, 책등을 누르면 그 책의 카드가 부채꼴로 펼쳐진다(FanDialog). 책장 → 받은 책갈피 → "이번 달 모은 말씀" 순서(D-7).
-// 갤러리(내 카드): 건넨 책갈피와 훈독을 마치고 남긴 카드를 날짜 최근 순으로 합쳐 사진 카드 썸네일로 보인다. 책갈피를 누르면 이 기기에 남은
-// 마지막 모양 그대로 건네기 시트(+ 모음에 담기)가, 훈독 카드를 누르면 다시 건네기·모음에 담기 시트가 열린다.
+// 갤러리(내 카드): 보낸 책갈피와 훈독을 마치고 남긴 카드를 날짜 최근 순으로 합쳐 사진 카드 썸네일로 보인다. 책갈피를 누르면 이 기기에 남은
+// 마지막 모양 그대로 보내기 시트(+ 모음에 담기)가, 훈독 카드를 누르면 다시 보내기·모음에 담기 시트가 열린다.
 // 날짜 빈칸·연속일·열람 수는 없다(비처벌 원칙). 숫자는 서버 값만 쓴다.
 import { Bookmark, LayoutGrid, RotateCcw } from "lucide-react";
 import Link from "next/link";
@@ -38,7 +38,7 @@ const TABS: { id: BookmarksTab; label: string }[] = [
 ];
 const PICKS: { id: ReceivedPick; label: string; empty: string }[] = [
   { id: "all", label: "전체", empty: "" },
-  { id: "shared", label: "건넨 것", empty: "아직 건넨 책갈피가 없어요." },
+  { id: "shared", label: "보낸 것", empty: "아직 보낸 책갈피가 없어요." },
   { id: "collected", label: "모음에 담은 것", empty: "아직 모음에 담은 책갈피가 없어요." },
 ];
 // 책등 높이는 책마다 조금씩 다르게 돌려 쓴다(시안 p4)
@@ -54,7 +54,7 @@ export function spineWidth(count: number, most: number): number {
   return 44 + Math.round((40 * count) / Math.max(1, most));
 }
 
-/** 건넨 시각(UTC) → KST "11월 3일" */
+/** 보낸 시각(UTC) → KST "11월 3일" */
 function sharedLabel(sharedAt: string | null): string | null {
   if (!sharedAt) return null;
   const date = new Date(sharedAt);
@@ -101,7 +101,7 @@ function CardItem({ item }: { item: MyCardItem }) {
           <span className="bks-item__m">
             <span>{item.card.source_label}</span>
             <span>{receivedLabel(item.received_on)}</span>
-            {item.shared_at && <span className="badge badge--accent">건넴</span>}
+            {item.shared_at && <span className="badge badge--accent">보냄</span>}
             {item.collection_ids.length > 0 && <span className="badge">모음에 담음</span>}
           </span>
         </span>
@@ -120,7 +120,7 @@ function CollageEntry({ month, count, onOpen }: { month: number; count: number; 
           <p>
             {count > COLLAGE_MAX
               ? `이번 달 ${count}장 가운데 ${COLLAGE_MAX}장까지 골라 한 장에 담아요`
-              : `${count}장을 한 장에 담아 건네요`}
+              : `${count}장을 한 장에 담아 보내요`}
           </p>
         </div>
         <span className="bks-collage__mosaic" aria-hidden="true">
@@ -175,7 +175,7 @@ function ShelfPanel({ userId }: { userId: string }) {
         <p className="empty__body">오늘 훈독 화면에서 책갈피를 꺼내 보세요.</p>
         <p className="gd-cta">
           <Link className="btn btn-line btn--sm" href="/bookmark">
-            오늘의 책갈피
+            이번 주 책갈피
           </Link>
         </p>
       </div>
@@ -187,7 +187,7 @@ function ShelfPanel({ userId }: { userId: string }) {
 
   function handleCollageDone(outcome: CollageOutcome) {
     if (outcome === "file") {
-      share.setToast("이번 달 모은 말씀을 건넸어요");
+      share.setToast("이번 달 모은 말씀을 보냈어요");
       setIsCollageOpen(false);
     }
   }
@@ -258,8 +258,8 @@ function ShelfPanel({ userId }: { userId: string }) {
 /** 갤러리 고르기 — 받은 책갈피 고르기(bks-picks)와 같은 모양 */
 const GALLERY_PICKS: { id: GalleryPick; label: string; empty: string }[] = [
   { id: "all", label: "전체", empty: "" },
-  { id: "shared", label: "건넨 카드", empty: "아직 건넨 카드가 없어요." },
-  { id: "unshared", label: "아직 안 건넨 카드", empty: "모두 건넨 카드예요." },
+  { id: "shared", label: "보낸 카드", empty: "아직 보낸 카드가 없어요." },
+  { id: "unshared", label: "아직 안 보낸 카드", empty: "모두 보낸 카드예요." },
 ];
 
 type CollectTarget = CollectionTarget & { currentIds: string[] };
@@ -277,7 +277,7 @@ function GalleryPanel({ userId }: { userId: string }) {
 
   if (!query.data) return <PanelStatus query={query} />;
   if (meditations.isPending) return <PanelStatus query={meditations} />;
-  // 훈독 카드를 못 읽으면 건넨 책갈피만 보이고 다시 시도 줄을 둔다(빈 갤러리로 속이지 않는다)
+  // 훈독 카드를 못 읽으면 보낸 책갈피만 보이고 다시 시도 줄을 둔다(빈 갤러리로 속이지 않는다)
   const entries = mergeGallery(query.data.items, meditations.data?.items ?? []);
   const meditationError = meditations.isError ? (
     <div className="bks-gal__err" role="status">
@@ -295,10 +295,10 @@ function GalleryPanel({ userId }: { userId: string }) {
           <Bookmark size={26} />
         </span>
         <p className="empty__title">아직 남은 카드가 없어요</p>
-        <p className="empty__body">훈독을 마치거나 책갈피를 사진 카드로 건네면 여기에 남아요.</p>
+        <p className="empty__body">훈독을 마치거나 책갈피를 사진 카드로 보내면 여기에 남아요.</p>
         <p className="gd-cta">
           <Link className="btn btn-line btn--sm" href="/bookmark">
-            오늘의 책갈피
+            이번 주 책갈피
           </Link>
         </p>
       </div>
@@ -309,7 +309,7 @@ function GalleryPanel({ userId }: { userId: string }) {
 
   return (
     <>
-      <p className="bks-gal__intro">사진 카드로 만든 말씀이 남아요. 건넨 카드는 언제든 다시 건넬 수 있어요.</p>
+      <p className="bks-gal__intro">사진 카드로 만든 말씀이 남아요. 보낸 카드는 언제든 다시 보낼 수 있어요.</p>
       {meditationError}
       <fieldset className="bks-picks" aria-label="내 카드 고르기">
         {GALLERY_PICKS.map((one) => (
@@ -328,7 +328,7 @@ function GalleryPanel({ userId }: { userId: string }) {
         <ul className="bks-gal">
           {picked.map((entry) => {
             const when = sharedLabel(entry.sharedAt);
-            const status = when ? `${when}에 건넴` : "아직 건네지 않음";
+            const status = when ? `${when}에 보냄` : "아직 보내지 않음";
             if (entry.kind === "meditation") {
               const { card } = entry;
               return (
@@ -366,7 +366,7 @@ function GalleryPanel({ userId }: { userId: string }) {
                 <button
                   type="button"
                   className="bks-gal__item"
-                  aria-label={`${when ? `${when}에 건넨 카드` : "건넨 카드"}, 그대로 다시 건네기: ${item.card.text}`}
+                  aria-label={`${when ? `${when}에 보낸 카드` : "보낸 카드"}, 그대로 다시 보내기: ${item.card.text}`}
                   onClick={() => share.open(item.card)}
                 >
                   <PhotoCard card={item.card} bg={look.bg} format={look.format} src={look.src} isDecorative />
@@ -377,7 +377,7 @@ function GalleryPanel({ userId }: { userId: string }) {
                     {status}
                     <span className="bks-gal__again">
                       <RotateCcw size={16} />
-                      다시 건네기
+                      다시 보내기
                     </span>
                   </span>
                 </button>
@@ -436,7 +436,7 @@ export function BookmarksScreen({ initialFilter }: { initialFilter: BookmarksTab
               <Bookmark size={28} />
             </span>
             <h2 className="empty__title">로그인하면 받은 책갈피가 모여요</h2>
-            <p className="empty__body">책별로 꽂힌 책장과 나만의 모음, 건넨 카드를 여기에서 볼 수 있어요.</p>
+            <p className="empty__body">책별로 꽂힌 책장과 나만의 모음, 보낸 카드를 여기에서 볼 수 있어요.</p>
             <p className="gd-cta">
               <Link className="btn btn-primary" href={onboardingHref("/bookmarks")}>
                 시작하기
@@ -447,7 +447,7 @@ export function BookmarksScreen({ initialFilter }: { initialFilter: BookmarksTab
       </section>
     );
 
-  // 내 카드 숫자는 건넨 책갈피와 훈독 카드를 합친 수다 [가정]
+  // 내 카드 숫자는 보낸 책갈피와 훈독 카드를 합친 수다 [가정]
   const sharedCount = shared.data ? shared.data.items.length + (meditations.data?.items.length ?? 0) : undefined;
   return (
     <section className="col bks">

@@ -26,6 +26,7 @@ import {
   setPersonalUser,
 } from "@/features/hoondok/personal/account-personal";
 import { InterestsScreen } from "@/features/hoondok/personal/components/interests-screen";
+import { MoodSettingsCard } from "@/features/hoondok/personal/components/mood-settings";
 import { personalAPI } from "@/features/hoondok/personal/personal-api";
 import { ANSWERS_KEY } from "@/features/hoondok/personal/storage";
 import { usePersonalAnswers } from "@/features/hoondok/personal/use-personal";
@@ -210,5 +211,34 @@ describe("맞춤 첫 말씀 답 — 저장 위치 문구", () => {
   it("비로그인이면 '로그인하면 계정에 남아요'", () => {
     wrap(<InterestsScreen />);
     expect(screen.getByText("고른 답은 로그인하면 계정에 남아요")).toBeInTheDocument();
+  });
+});
+
+describe("설정 요즘 마음 — 계정 답을 받기 전", () => {
+  it("로그인했는데 계정 답을 아직 못 받았으면 고르기를 막는다 — 빈 답 위에 마음만 저장해 관심 주제가 지워지지 않게", async () => {
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    vi.mocked(personalAPI.get).mockResolvedValue(ACCOUNT);
+    setPersonalUser("u1");
+    render(<MoodSettingsCard />);
+    expect(screen.getByRole("button", { name: "요즘 마음 고르기" })).toBeDisabled();
+    expect(personalAPI.put).not.toHaveBeenCalled();
+
+    // 계정 답을 받으면 열리고, 마음만 바꿔도 관심 주제는 그대로 보낸다
+    await act(() => flushPersonal("u1"));
+    fireEvent.click(screen.getByRole("button", { name: "요즘 마음 바꾸기" }));
+    fireEvent.click(screen.getByRole("button", { name: "지쳤어요" }));
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await act(() => sendPersonalOutbox("u1"));
+    expect(personalAPI.put).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(personalAPI.put).mock.calls[0][0]).toMatchObject({
+      interests: ["prayer"],
+      moods: ["thankful", "tired"],
+      source: "user",
+    });
+  });
+
+  it("비로그인은 기다리지 않고 바로 고른다", () => {
+    render(<MoodSettingsCard />);
+    expect(screen.getByRole("button", { name: "요즘 마음 고르기" })).toBeEnabled();
   });
 });

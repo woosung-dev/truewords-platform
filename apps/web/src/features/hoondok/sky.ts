@@ -1,5 +1,5 @@
-// 홈 "오늘의 하늘" (SCR-PWA-002) 순수 함수. 시간대는 그 달 서울 일출·일몰로 고른다(실제 KST 시각 —
-// 하루 경계 05시와 무관하게 빛은 실제 시각을 따른다).
+// 홈 "오늘의 하늘" (SCR-PWA-002) 순수 함수. 새벽은 하루 경계 05시(새 말씀이 열리는 시각)에 시작하고,
+// 낮·저녁·밤 경계는 그 달 서울 일출·일몰로 고른다(실제 KST 시각).
 // KST 는 서머타임이 없는 UTC+9 고정이라 시각 계산에 Intl 없이 9시간을 더한다.
 
 export type SkySlot = "dawn" | "day" | "dusk" | "night";
@@ -26,10 +26,10 @@ const SEOUL_SUN_TIMES: readonly (readonly [sunrise: number, sunset: number])[] =
   [7 * 60 + 35, 17 * 60 + 15],
 ];
 
-/** 그 달 시간대 경계(KST 분): 새벽 시작 = 일출 −60, 낮 시작 = 일출 +30, 저녁 시작 = 일몰 −30, 밤 시작 = 일몰 +60 */
+/** 그 달 시간대 경계(KST 분): 새벽 시작 = 05시(시안 s14 — 새 하루가 열리면 새벽), 낮 시작 = 일출 +30, 저녁 시작 = 일몰 −30, 밤 시작 = 일몰 +60 */
 function boundariesFor(monthIndex: number): readonly [number, number, number, number] {
   const [sunrise, sunset] = SEOUL_SUN_TIMES[monthIndex] ?? [6 * 60, 18 * 60];
-  return [sunrise - 60, sunrise + 30, sunset - 30, sunset + 60];
+  return [5 * 60, sunrise + 30, sunset - 30, sunset + 60];
 }
 
 export function skySlotAt(now: Date = new Date()): SkySlot {
@@ -40,6 +40,14 @@ export function skySlotAt(now: Date = new Date()): SkySlot {
   if (minute >= day && minute < dusk) return "day";
   if (minute >= dusk && minute < night) return "dusk";
   return "night";
+}
+
+/**
+ * 한 주 별자리를 완성하는 "밤"인가. 밤 시간대 가운데 해가 진 뒤부터 하루 경계(05시) 전까지다.
+ */
+export function isClosingNightAt(now: Date = new Date()): boolean {
+  const hour = new Date(now.getTime() + KST_OFFSET_MS).getUTCHours();
+  return skySlotAt(now) === "night" && (hour < 5 || hour >= 12);
 }
 
 /** 다음 시간대 경계(KST)까지 남은 밀리초. 열어 둔 화면이 경계에서 하늘을 바꿀 때 쓴다 */
@@ -54,18 +62,15 @@ export function msUntilNextSlot(now: Date = new Date()): number {
   return kstMidnight + 86_400_000 + boundariesFor(tomorrow.getUTCMonth())[0] * MINUTE_MS - kst.getTime();
 }
 
-/** 이번 주 별자리 선: 월요일부터 7칸 중 연속으로 이어진 두 날끼리만 잇는다. 빈 날을 건너 잇지 않는다 */
-export function constellationLinks(doneByDay: readonly boolean[]): [number, number][] {
-  const links: [number, number][] = [];
-  for (let index = 0; index < 6; index += 1) {
-    if (doneByDay[index] && doneByDay[index + 1]) links.push([index, index + 1]);
-  }
-  return links;
+/** 토요일 밤 별자리 선: 일요일부터 7칸 중 켠 별만 요일 순서대로 잇는다(빈 날은 별을 그리지 않으므로 건너 잇는다) */
+export function litChain(doneByDay: readonly boolean[]): [number, number][] {
+  const lit = doneByDay.slice(0, 7).flatMap((isDone, index) => (isDone ? [index] : []));
+  return lit.slice(1).map((to, index): [number, number] => [lit[index], to]);
 }
 
 /**
- * 별 7개 자리(월→일, %). narrow 는 하늘 안 별자리 상자 기준(좁은 화면),
- * wide 는 1024px 이상에서 하늘 전체 기준 — 왼쪽 아래(월)에서 오른쪽 위(일)로 대각선을 그린다.
+ * 별 7개 자리(일→토, %). narrow 는 하늘 안 별자리 상자 기준(좁은 화면),
+ * wide 는 1024px 이상에서 하늘 전체 기준 — 왼쪽 아래(일)에서 오른쪽 위(토)로 대각선을 그린다.
  */
 export const STAR_POINTS = [
   { narrow: [6, 46], wide: [4, 63] },

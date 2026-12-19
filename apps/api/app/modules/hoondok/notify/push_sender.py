@@ -1,7 +1,7 @@
 """훈독 Web Push 발송기 (PLAN-HD-006 §2 6~9). 스케줄러는 VM cron 이고 진입점은 scripts/send_hoondok_push.py 다.
 
 정책:
-  - 대상: `read_enabled` · 발송 창(`read_time` ~ +2h) 안 · 오늘 아직 안 보냄 · 계정 살아 있음 · 오늘 `read` 미완료
+  - 대상: `read_enabled` · 발송 창(`read_time` ~ +2h) 안 · 오늘 아직 안 보냄 · 계정 살아 있음 · 오늘 별이 켜지지 않음(practice.stars)
   - 오늘 공식 편성(AI 훈독 편성표 — 웹 `GET /hoondok/ai-daily/today` 와 같은 판정)이 없으면, 진행 중 정성 기간이 있고 정성 말씀을 뽑을
     권리(allowed · scope_jeongseong)가 1건이라도 있는 사용자에게만 보낸다. 나머지는 생략한다
   - 정성 기간 알림은 따로 보내지 않는다 — 진행 중이면 훈독하기 알림 1건의 문구에 N일차를 합친다
@@ -30,12 +30,13 @@ from sqlmodel import col
 from app.core.common.clock import DAY_START_HOUR, KST, today_kst, utcnow
 from app.core.config import Settings, settings as default_settings
 from app.modules.hoondok.practice.jeongseong import period_end
-from app.modules.hoondok.practice.schemas import STAR_KINDS
+from app.modules.hoondok.practice.stars import star_condition
 from app.modules.hoondok.models import (
     ContentRight,
     JeongseongPeriod,
     MissionLog,
     NotificationPreference,
+    OfficialJeongseong,
     PushSubscription,
 )
 from app.modules.identity.models import User
@@ -51,13 +52,12 @@ TRANSIENT_STATUSES = (401, 403, 429)
 DELIVER_TIMEOUT_SECONDS = 10  # pywebpush 기본은 timeout=None(무한 대기) — cron 이 매달리지 않게
 TTL_SECONDS = 7200  # 창을 지난 뒤 배달되는 것을 막는다(창 길이와 같다)
 URGENCY = "high"  # 정해진 시각 알림이라 안드로이드 Doze 지연 방지(RFC 8030 §5.3 Urgency 헤더)
-# 알림은 오늘의 네 단계 훈독(/meditate)으로 연다 — 옛 훈독하기(/read)는 정리 대상이다(2026-12-14 결정).
+# 알림은 홈(/)의 훈독 판으로 연다 — 판이 시작·이어 하기·기록 보기를 고른다(D3, 2026-12-17).
 # [가정] 제목·본문 문구는 사용자 확인 전 기본값이다.
 BODY_TEXT = "잠깐 시간 내어 함께 읽어요"
-# 웹 화면 경로다(API 경로 아님). 웹 루트는 훈독이지만(DEC-PWA-026) 이관 기간에는 예전 주소를 보낸다 —
-# 아직 업데이트되지 않은 예전 SW 는 /hoondok 아래 주소만 받고, 루트 SW 는 이 주소를 열어 웹의 308 로 /meditate 에 닿는다.
-# [확인 필요] 예전 /hoondok 등록이 정리되면(legacy-push 이관) "/meditate" 로 바꾼다.
-TARGET_URL = "/hoondok/meditate"
+# 웹 화면 경로다(API 경로 아님, 접두 없음). 루트 SW 는 그대로 열고, 은퇴한 /hoondok SW 는 "/" 를 그대로 열며,
+# 업데이트되지 않은 예전 SW 는 /hoondok 밖 주소를 자기 scope(/hoondok)로 바꿔 열어 웹의 308 로 "/" 에 닿는다.
+TARGET_URL = "/"
 TITLE_TEXT = "오늘 읽을 말씀이 있어요"  # 말씀 본문·책 이름·신앙 맥락을 넣지 않는다
 
 
@@ -91,20 +91,31 @@ class JeongseongDay:
     day: int  # 1..duration_days
 
 
-def build_payload(jeongseong: JeongseongDay | None = None) -> dict[str, str]:
+def build_payload(jeongseong: JeongseongDay | None = None, official_start: str | None = None) -> dict[str, str]:
     """알림 페이로드(§2-9). 문구는 하나다.
 
-    정성 기간이 진행 중이면 같은 알림 1건에 N일차를 합친다. 제목은 그대로 두고 본문에만
-    일차를 붙인다 — 정성 주제(신앙 맥락)를 잠금 화면에 드러내지 않는다.
+    정성 기간이 진행 중이면 같은 알림 1건에 N일차를 합친다(공식 정성 참여가 먼저). 제목은 그대로 두고 본문에만
+    일차를 붙인다 — 개인 정성 주제(신앙 맥락)를 잠금 화면에 드러내지 않는다.
+    official_start 는 오늘 시작하는 공식 정성 이름 — 협회가 공개한 이름이라 그날 알림 본문 끝에 한 번 붙인다.
     """
     body = BODY_TEXT if jeongseong is None else f"{jeongseong.day}일차 · {BODY_TEXT}"
+    if official_start:
+        body = f"{body} · 오늘부터 {official_start}"
     return {"title": TITLE_TEXT, "body": body, "url": TARGET_URL}
 
 
-def _jeongseong_day(period: JeongseongPeriod | None, today: date) -> JeongseongDay | None:
-    if period is None:
+def _jeongseong_day(progress: JeongseongInProgress | None, today: date) -> JeongseongDay | None:
+    if progress is None:
         return None
-    return JeongseongDay(day=(today - period.started_on).days + 1)
+    return JeongseongDay(day=(today - progress.day_period.started_on).days + 1)
+
+
+@dataclass(frozen=True)
+class JeongseongInProgress:
+    """사용자 한 명의 오늘 진행 중 정성. 일차 앞말은 공식 정성 참여를 먼저 쓴다."""
+
+    day_period: JeongseongPeriod
+    personal: bool  # 개인 정성이 진행 중 — 편성 없는 날의 정성 말씀은 개인 정성에만 있다(공식은 공통 훈독을 읽는다)
 
 
 @dataclass(frozen=True)
@@ -113,6 +124,7 @@ class PushTarget:
 
     subscription: PushSubscription
     jeongseong: JeongseongDay | None = None
+    official_start: str | None = None
 
 
 @dataclass
@@ -194,8 +206,8 @@ class PushSenderRepository:
         result = await self.session.execute(
             select(MissionLog.user_id).where(
                 MissionLog.mission_date == today,
-                # 별과 같은 기준 — 훈독하기·말씀 읽기·네 단계 훈독 중 하나라도 마쳤으면 오늘은 다시 알리지 않는다
-                col(MissionLog.kind).in_(STAR_KINDS),
+                # 별과 같은 기준 — 오늘 별이 켜졌으면 다시 알리지 않는다
+                star_condition(),
                 MissionLog.user_id.in_(ids),
             )
         )
@@ -203,8 +215,8 @@ class PushSenderRepository:
 
     async def jeongseong_in_progress(
         self, today: date, user_ids: Iterable[uuid.UUID]
-    ) -> dict[uuid.UUID, JeongseongPeriod]:
-        """오늘 진행 중인 정성 기간(사용자당 최대 1건 — 부분 unique). 후보 전체를 한 번의 쿼리로 가져온다.
+    ) -> dict[uuid.UUID, JeongseongInProgress]:
+        """오늘 진행 중인 정성 기간(종류마다 사용자당 최대 1건 — 부분 unique). 후보 전체를 한 번의 쿼리로 가져온다.
 
         종료일은 파이썬에서 `period_end` 로 거른다(DB 별 날짜 산술을 피한다). active 인데 종료일이 지난
         기간은 읽는 시점에 completed 로 정리되지만(JeongseongService) 발송기는 쓰지 않고 건너뛰기만 한다.
@@ -219,11 +231,24 @@ class PushSenderRepository:
                 JeongseongPeriod.started_on <= today,
             )
         )
+        personal: dict[uuid.UUID, JeongseongPeriod] = {}
+        official: dict[uuid.UUID, JeongseongPeriod] = {}
+        for period in result.scalars().all():
+            if today <= period_end(period.started_on, period.duration_days):
+                (personal if period.official_id is None else official)[period.user_id] = period
         return {
-            period.user_id: period
-            for period in result.scalars().all()
-            if today <= period_end(period.started_on, period.duration_days)
+            user_id: JeongseongInProgress(
+                day_period=official.get(user_id) or personal[user_id], personal=user_id in personal
+            )
+            for user_id in personal.keys() | official.keys()
         }
+
+    async def official_starting(self, today: date) -> str | None:
+        """오늘 시작하는 공식 정성 이름(겹치지 않아 많아야 1건)."""
+        result = await self.session.execute(
+            select(col(OfficialJeongseong.name)).where(col(OfficialJeongseong.started_on) == today).limit(1)
+        )
+        return result.scalar_one_or_none()
 
     async def has_jeongseong_source(self) -> bool:
         """정성 말씀을 뽑을 권리(allowed · scope_jeongseong)가 1건이라도 있는가 — 없으면 정성 말씀이 만들어질 수 없다.
@@ -289,7 +314,7 @@ async def _send_targets(
     """구독 하나의 실패가 나머지를 막지 않는다 — 예외는 여기서 전부 흡수한다."""
     for target in targets:
         subscription = target.subscription
-        payload = build_payload(target.jeongseong)
+        payload = build_payload(target.jeongseong, target.official_start)
         try:
             await asyncio.to_thread(_deliver, subscription, payload, config)
         except WebPushException as exc:
@@ -353,10 +378,12 @@ async def run_push_sender(
             subs = await repo.list_for_email(to_email)
             # 창·완료·편성은 무시하지만 진행 중 정성은 문구에 반영한다 — 실기기에서 N일차 문구를 확인하는 용도.
             in_progress = await repo.jeongseong_in_progress(today, [s.user_id for s in subs])
+            official_start = await repo.official_starting(today)
             targets = [
                 PushTarget(
                     subscription=s,
                     jeongseong=_jeongseong_day(in_progress.get(s.user_id), today),
+                    official_start=official_start,
                 )
                 for s in subs
             ]
@@ -394,19 +421,23 @@ async def run_push_sender(
         in_progress = await repo.jeongseong_in_progress(today, user_ids)
         # 편성 없는 날에만 본다 — 정성 말씀을 뽑을 권리가 0건이면 정성 사용자에게도 "준비됐어요" 가 거짓이다.
         has_jeongseong_source = False if has_reading else await repo.has_jeongseong_source()
+        # 공식 정성 시작 안내는 그날 하루 1회 알림에 덧붙인다 — 알림이 못 나가는 사람에게는 따로 보내지 않는다.
+        official_start = await repo.official_starting(today)
         targets: list[PushTarget] = []
         for sub, pref in candidates:
             if sub.user_id in done:
                 summary.skipped_done += 1
                 continue
-            period = in_progress.get(sub.user_id)
-            if not has_reading and (period is None or not has_jeongseong_source):
+            progress = in_progress.get(sub.user_id)
+            # 편성 없는 날 읽을거리는 개인 정성 말씀뿐이다 — 공식 정성 참여만으로는 보낼 말씀이 없다.
+            if not has_reading and (progress is None or not progress.personal or not has_jeongseong_source):
                 summary.skipped_no_reading += 1
                 continue
             targets.append(
                 PushTarget(
                     subscription=sub,
-                    jeongseong=_jeongseong_day(period, today),
+                    jeongseong=_jeongseong_day(progress, today),
+                    official_start=official_start,
                 )
             )
         summary.eligible = len(targets)

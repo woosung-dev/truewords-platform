@@ -5,8 +5,8 @@ import { useEffect, useSyncExternalStore } from "react";
 // 하단 안내 자리 상태. 화면은 안내를 그리지 않고 "지금 어떤 순간인지" 신호만 보낸다 — 무엇을 보일지는 layout 의
 // HoondokNoticeSlot 한 곳이 정한다. 화면을 옮겨도(iPhone 은 Safari 메뉴를 오가도) 펼침이 남아야 해서 모듈 상태로 둔다.
 
-/** home = 홈 화면에 있음, after-read = 훈독하기에서 방금 마침. isReadDone 은 홈 미션 체크의 즉시 완료도 포함한다. */
-export type NoticeSignal = { placement: "home" | "after-read"; isReadDone: boolean };
+/** home = 홈 화면에 있음. isReadDone 은 홈 미션 체크의 즉시 완료와 비로그인 네 단계 훈독 마침도 포함한다. */
+export type NoticeSignal = { placement: "home"; isReadDone: boolean };
 export type NoticeKind = "install" | "push";
 export type NoticeState = { signal: NoticeSignal | null; expanded: NoticeKind | null };
 

@@ -1,8 +1,9 @@
 "use client";
 
-// 방향 C 홈 조각 (NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 세 낱말 구도: 훈독 = 모두 함께, 책갈피 = 나에게, 정성 = 기간.
-// - 하늘 안 "요즘 마음 [바꾸기]" + 마음 칩 줄 (ThemeMoodLine)
-// - 지평선의 "나의 책갈피" 판 — 정성 중이면 "정성 · N일 중 M일째" 와 정성 주제 까닭·내가 쓴 한 줄 (ThemeBookmarkHome)
+// 홈의 정성 조각. 세 낱말 구도: 훈독 = 모두 함께, 책갈피 = 나에게, 정성 = 기간.
+// - 하늘 안 정성 칩 "정성 12일째 · 가정을 위해" (ThemeJeongseongChip). 공식 정성과 함께하면 칩은 공식 정성이 먼저다(official-home.tsx)
+// - "이번 주 책갈피" 한 줄 — 정성 주제로 고른 장, 정성 마지막 날이면 아래에 마치기 줄 (ThemeBookmarkHome).
+//   주일에는 그 앞에 지난주 접기 카드, 꽂은 직후에는 한 줄 대신 열린 이번 주 책갈피
 // - 땅 아래 "마음을 정하고 N일 · 정성 [시작]" 또는 "정성 살펴보기" 한 줄 (ThemeJeongseongRow)
 // 진행은 글자로만 말한다. 연속일·남은 날·퍼센트·빠진 날은 쓰지 않는다.
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
@@ -11,121 +12,110 @@ import Link from "next/link";
 import type { SkySlot } from "@/features/hoondok/sky";
 import { useIsClient } from "@/lib/use-is-client";
 import type { CardPublic } from "../../cards/api";
-import {
-  type BoardTheme,
-  HomeBoardFallback,
-  HomeBoardSkeleton,
-  HomeBookmarkBoard,
-} from "../../cards/components/home-board";
-import { moodLabel, moodShortLabel } from "../../personal/options";
-import { FALLBACK_REASON } from "../../personal/pick";
-import { hasAnswers } from "../../personal/storage";
-import { usePersonalAnswers } from "../../personal/use-personal";
-import { dayOfText, formatMonthDayWeekday, themeLabels } from "../theme-state";
+import { HomeBoardFallback } from "../../cards/components/home-board";
+import { SundayFold, WeekLineSkeleton, WeeklyBookmarkHome } from "../../weekly/components/week-home";
+import { useWeekOpen, WeekOpen } from "../../weekly/components/week-open";
+import { formatMonthDay, formatMonthDayWeekday, themeChipLabel, themeLabels } from "../theme-state";
 import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
-import { ThemeVow } from "./theme-parts";
+import { OfficialJeongseongChip, officialChipText } from "./official-home";
 
-export const MOOD_SHEET_HREF = "/?sheet=mood";
 export const START_SHEET_HREF = "/?sheet=jeongseong";
 export const OVERVIEW_HREF = "/jeongseong";
 export const CLOSE_HREF = "/jeongseong/close";
+/** 공식 정성 마치기 — 같은 화면을 공식 정성 대상으로 연다(page 가 ?official=1 을 읽는다) */
+export const OFFICIAL_CLOSE_HREF = `${CLOSE_HREF}?official=1`;
 
-/** ‘이름’ 조각만 굵게. 문장 전체는 그대로 읽힌다 */
-function ReasonText({ text }: { text: string }) {
+/**
+ * 하늘 안 정성 칩. 진행 중이면 "정성 12일째 · 가정을 위해"(주제는 첫 마음 하나), 예정이면 시작일을 말한다.
+ * 정성이 없거나 오늘 마쳤으면 그리지 않는다 — 시작 입구는 땅 아래 정성 한 줄이 맡는다.
+ * 공식 정성과 함께하면 칩은 공식 정성 글자이고, 누르면 공식 정성과 내 정성이 함께 보인다.
+ */
+export function ThemeJeongseongChip() {
+  const { state, official } = useThemeJeongseong();
+  if (!state) return null;
+  let text: string | null = null;
+  let personal: { title: string; sub: string } | null = null;
+  if (state.kind === "active" && !state.isClosed) {
+    const label = themeLabels(state.period.topic)[0];
+    const first = label ? themeChipLabel(label) : label;
+    text = first ? `정성 ${state.day}일째 · ${first}` : `정성 ${state.day}일째`;
+    personal = { title: first || "정성", sub: `${state.day}일째 · ${state.period.duration_days}일 정성` };
+  } else if (state.kind === "upcoming") {
+    text = `정성 예정 · ${formatMonthDay(state.period.started_on)}부터`;
+    personal = {
+      title: themeChipLabel(themeLabels(state.period.topic)[0] ?? "") || "정성",
+      sub: `${formatMonthDay(state.period.started_on)}부터 · ${state.period.duration_days}일 정성`,
+    };
+  }
+  const officialText = officialChipText(official);
+  if (official && officialText) {
+    return (
+      <OfficialJeongseongChip
+        official={official}
+        text={officialText}
+        personal={personal ? { ...personal, href: OVERVIEW_HREF } : null}
+      />
+    );
+  }
+  if (!text) return null;
+  return (
+    <Link className="jt-chip" href={OVERVIEW_HREF}>
+      {text}
+    </Link>
+  );
+}
+
+export function ThemeBookmarkHome({ todayCard, serverSlot }: { todayCard: CardPublic | null; serverSlot: SkySlot }) {
+  const isClient = useIsClient();
+  const { card, active, picked, officialToClose } = useThemeHomeCard(todayCard);
+  const { opened } = useWeekOpen();
+  const isPending = !isClient || card === undefined || picked.status === "loading";
+
+  // 주일에 지난주를 꽂은 직후: 하늘 아래에 이 장을 크게 연다(나머지 블록은 home.css 가 숨긴다). 장이 없으면 열 것이 없다
+  if (opened && card !== null) {
+    return <WeekOpen card={isPending ? undefined : card} labels={active ? themeLabels(active.period.topic) : []} />;
+  }
+  // 지난주 접기 카드는 이번 주 장과 상관없이 지난주(134)만 보고 앞에 둔다
+  const fold = <SundayFold sendCard={card ?? todayCard} />;
+  if (isPending)
+    return (
+      <>
+        {fold}
+        <WeekLineSkeleton />
+      </>
+    );
+  if (!card)
+    return (
+      <>
+        {fold}
+        <HomeBoardFallback serverSlot={serverSlot} />
+      </>
+    );
+
+  // 내 정성도 오늘 끝나면 내 정성 줄이 먼저고, 그것을 마치면 공식 정성 줄이 뜬다(마친 날 감사 계기, DEC-PWA-042).
+  // 공식 정성 판단은 위 훅 값을 그대로 쓴다 — 줄 안에서 정성 조회를 새로 붙이면 조회 실패 때 다시 읽기·스켈레톤이 되풀이된다
+  const closeHref = active?.isLastDay ? CLOSE_HREF : officialToClose ? OFFICIAL_CLOSE_HREF : null;
   return (
     <>
-      {text.split(/(‘[^’]+’)/).map((part, index) =>
-        // biome-ignore lint/suspicious/noArrayIndexKey: 문장 조각은 순서가 곧 정체다
-        part.startsWith("‘") ? <b key={index}>{part}</b> : <span key={index}>{part}</span>,
-      )}
+      {fold}
+      <WeeklyBookmarkHome card={card} after={closeHref ? <LastDayLine href={closeHref} /> : null} />
     </>
   );
 }
 
-/** 하늘 안 "요즘 마음" 한 줄. 마음은 로그인이면 계정, 아니면 이 기기에 있다 */
-export function ThemeMoodLine() {
-  const isClient = useIsClient();
-  const { answers } = usePersonalAnswers();
-  if (!isClient) return <p className="jt-mood" aria-hidden="true" />;
-  // 칩은 짧은 이름(긴 문장 둘이면 줄이 세 줄로 부푼다). 화면 읽기는 원래 문장을 읽는다
-  const moods = answers.moods
-    .map((id) => ({ id, short: moodShortLabel(id), label: moodLabel(id) }))
-    .filter((mood): mood is { id: string; short: string; label: string } => Boolean(mood.short && mood.label));
+/** 정성 마지막 날 마치기 줄. [가정] 공식 정성도 같은 문구다 — 이름은 마치기 화면에서 보인다 */
+function LastDayLine({ href }: { href: string }) {
   return (
-    <p className="jt-mood">
-      <span className="jt-mood__label">요즘 마음</span>
-      <Link
-        className="jt-mood__btn"
-        href={MOOD_SHEET_HREF}
-        scroll={false}
-        aria-label={moods.length > 0 ? "요즘 마음 바꾸기" : "요즘 마음 고르기"}
-      >
-        {moods.length > 0 ? "바꾸기" : "고르기"}
-      </Link>
-      {/* 아직 고르지 않았으면 칩 줄 없이 "요즘 마음 · 고르기" 한 줄만 둔다 */}
-      {moods.length > 0 && (
-        <span className="jt-mood__chips">
-          {moods.map((mood) => (
-            <b key={mood.id} className="jt-mood__chip">
-              <span aria-hidden="true">{mood.short}</span>
-              <span className="sr-only">{mood.label}</span>
-            </b>
-          ))}
+    <div className="jt-last">
+      <p className="jt-last__t">오늘은 정성을 마치는 날이에요. 오늘 훈독을 마친 뒤 마칠 수 있어요.</p>
+      <Link className="btn btn-line jt-last__go" href={href}>
+        정성 마치기
+        <span className="jt-last__nub" aria-hidden="true">
+          <ArrowRightIcon size={18} />
         </span>
-      )}
-    </p>
+      </Link>
+    </div>
   );
-}
-
-const BOARD_TITLE = "나의 책갈피";
-const NO_ANSWER_REASON = "요즘 마음을 고르면 내일 책갈피부터 그 마음에 맞춘 장이 꽂혀요";
-
-export function ThemeBookmarkHome({
-  todayCard,
-  dateLabel,
-  serverSlot,
-}: {
-  todayCard: CardPublic | null;
-  dateLabel: string;
-  serverSlot: SkySlot;
-}) {
-  const isClient = useIsClient();
-  const { card, active, picked } = useThemeHomeCard(todayCard);
-  const { answers } = usePersonalAnswers();
-
-  if (!isClient || card === undefined || picked.status === "loading")
-    return <HomeBoardSkeleton serverSlot={serverSlot} title={BOARD_TITLE} />;
-  if (!card) return <HomeBoardFallback serverSlot={serverSlot} />;
-
-  const reason =
-    picked.status === "error"
-      ? FALLBACK_REASON
-      : !active && !hasAnswers(answers) && picked.reason === FALLBACK_REASON
-        ? NO_ANSWER_REASON
-        : picked.reason;
-
-  const theme: BoardTheme = active
-    ? {
-        title: `정성 · ${dayOfText(active.period.duration_days, active.day)}`,
-        badge: "나에게",
-        why: <ReasonText text={reason} />,
-        vow: active.period.resolution ? <ThemeVow text={active.period.resolution} /> : null,
-        tone: "jeong",
-        after: active.isLastDay ? (
-          <div className="jt-last">
-            <p className="jt-last__t">오늘은 정성을 맺는 날이에요. 한 장을 꺼낸 뒤 맺어도, 바로 맺어도 돼요.</p>
-            <Link className="btn btn-line jt-last__go" href={CLOSE_HREF}>
-              정성 맺기
-              <span className="jt-last__nub" aria-hidden="true">
-                <ArrowRightIcon size={18} />
-              </span>
-            </Link>
-          </div>
-        ) : null,
-      }
-    : { title: BOARD_TITLE, badge: "나에게", why: <ReasonText text={reason} /> };
-
-  return <HomeBookmarkBoard key={card.id} card={card} dateLabel={dateLabel} serverSlot={serverSlot} theme={theme} />;
 }
 
 function RowLink({ href, title, sub }: { href: string; title: string; sub: string }) {
@@ -150,13 +140,13 @@ export function ThemeJeongseongRow() {
     row = (
       <div className="card jt-row">
         <div className="jt-row__bd">
-          <p className="jt-row__t">지난 정성을 맺어요</p>
+          <p className="jt-row__t">지난 정성을 마쳐요</p>
           <p className="jt-row__s">
             {themeLabels(state.ended.topic).join(" · ")} · {state.ended.duration_days}일 정성
           </p>
         </div>
         <Link className="btn btn-line btn--sm" href={CLOSE_HREF}>
-          맺기
+          마치기
         </Link>
       </div>
     );
@@ -165,7 +155,7 @@ export function ThemeJeongseongRow() {
       <div className="card jt-row">
         <div className="jt-row__bd">
           <p className="jt-row__t">마음을 정하고 7·21·40일 · 정성</p>
-          <p className="jt-row__s">그동안 책갈피가 정한 마음에 맞춰 와요</p>
+          <p className="jt-row__s">정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요</p>
         </div>
         <Link className="btn btn-line btn--sm" href={START_SHEET_HREF} scroll={false} aria-label="정성 시작하기">
           시작
@@ -181,13 +171,13 @@ export function ThemeJeongseongRow() {
       />
     );
   } else if (state.isClosed) {
-    row = <RowLink href="/garden" title="오늘 정성을 맺었어요" sub="나의 정원에 한 줄로 남았어요" />;
+    row = <RowLink href="/garden" title="오늘 정성을 마쳤어요" sub="나의 정원에 한 줄로 남았어요" />;
   } else {
     row = (
       <RowLink
         href={OVERVIEW_HREF}
         title="정성 살펴보기"
-        sub={`${formatMonthDayWeekday(state.period.started_on)}에 시작 · 받은 책갈피 · 쉬기`}
+        sub={`${formatMonthDayWeekday(state.period.started_on)}에 시작 · 그만하기`}
       />
     );
   }

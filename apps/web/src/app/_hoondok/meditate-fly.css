@@ -1,0 +1,76 @@
+/*
+ * 마친 순간 고른 줄이 이번 주 책갈피 카드의 엮인 줄 자리로 날아가 꽂히는 연출(PickFly) — 처음 한 번만 천천히.
+ * 단계 막대 아래 왼쪽 거터에서 한 줄로 출발해 카드 안 엮인 줄(.md-wbm__woven) 자리에서 사라지고, 엮인 줄은 그대로 남는다.
+ * 칩은 카드 틀(1.8deg 기울임) 안에 놓이므로, 출발 가로 위치는 칼럼 폭에서 카드 자리를 빼서 거터에 맞추고
+ * 출발 기울임은 틀 기울임을 더해 화면에서 -3deg 로 보이게 한다.
+ */
+[data-app="hoondok"] .md-fly {
+  position: absolute;
+  left: 18px;
+  bottom: 96px;
+  z-index: 3;
+  /* 모바일: 카드가 오른쪽에 붙어 있다(틀 236 + 오른쪽 4 + 칩 left 18) */
+  --fly-col: min(100vw, var(--measure-read));
+  --fly-x: calc(2 * var(--gutter) + 222px - var(--fly-col));
+  width: max-content;
+  max-width: calc(var(--fly-col) - 2 * var(--gutter) - 40px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  font-family: var(--font-word);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--ink);
+  pointer-events: none;
+  transform-origin: left bottom;
+  opacity: 0;
+  animation: md-fly-in 0.9s ease-in-out both;
+}
+
+/* PC: 카드가 칼럼 가운데에 있다 */
+@media (min-width: 1024px) {
+  [data-app="hoondok"] .md-fly {
+    --fly-x: calc(var(--gutter) + 100px - var(--fly-col) / 2);
+    /* 넓은 칼럼에서 긴 줄이 기울면 오른쪽 끝이 막대 글자에 닿으므로 폭을 줄인다 */
+    max-width: 360px;
+  }
+}
+
+[data-app="hoondok"] .md-fly[data-pace="slow"] {
+  animation-duration: 2.4s;
+}
+
+[data-app="hoondok"] .md-fly .md-mark {
+  cursor: default;
+}
+
+@keyframes md-fly-in {
+  0% {
+    opacity: 0;
+    transform: translate(var(--fly-x), -224px) rotate(-4.8deg);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(var(--fly-x), -224px) rotate(-4.8deg);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(0.62);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg) scale(0.62);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-app="hoondok"] .md-fly {
+    display: none;
+  }
+}

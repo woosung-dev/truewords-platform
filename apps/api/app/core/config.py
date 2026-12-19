@@ -43,7 +43,8 @@ class Settings(BaseSettings):
 
     # 훈독 "함께 읽는 사람들" 1단계 익명 숫자 (PLAN-HD-009, API-HD-029).
     # 오늘 훈독하기 완료자가 이 수 미만이면 숫자를 내려보내지 않는다(count=null). 캐시 0 = 매 요청 집계(테스트용).
-    hoondok_together_min_count: int = 3
+    # 공식 정성 참여 식구 수(API-HD-132)도 같은 값을 쓴다(DEC-PWA-040).
+    hoondok_together_min_count: int = 10
     hoondok_together_cache_seconds: float = 60.0
 
     # 훈독 AI 질문 하루 횟수 (DEC-PWA-025 2차). 계정별 KST 날짜 단위, 답 요청 1회 = 1회(이어 묻기 포함).

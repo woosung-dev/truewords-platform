@@ -1,5 +1,5 @@
 import { Bookmark, Quote } from "lucide-react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { CardPublic } from "../api";
 import { bookColorIndex, type CardBackground, type PhotoFormat, photoSrc, type SourceMode, sourceText } from "../look";
 import { quoteSize } from "./bookmark-card";
@@ -10,8 +10,6 @@ import { quoteSize } from "./bookmark-card";
 
 export type PhotoCardRefs = {
   card?: Ref<HTMLElement>;
-  inner?: Ref<HTMLDivElement>;
-  veil?: Ref<HTMLSpanElement>;
 };
 
 /** 훈독 표시 (금색 책갈피 + 훈독). 출처와 함께 늘 보인다 */
@@ -33,6 +31,7 @@ export function PhotoCard({
   isDecorative = false,
   refs,
   className,
+  extra,
 }: {
   card: Pick<CardPublic, "text" | "source_label" | "work_title" | "volume">;
   bg: CardBackground;
@@ -44,6 +43,8 @@ export function PhotoCard({
   isDecorative?: boolean;
   refs?: PhotoCardRefs;
   className?: string;
+  /** 피드 카드에서 말씀 아래·출처 위에 얹는 한 줄(마친 화면의 엮인 줄) */
+  extra?: ReactNode;
 }) {
   const isSolid = bg === "book";
   const classes = [
@@ -71,8 +72,9 @@ export function PhotoCard({
         {format === "feed" ? (
           <>
             <Quote className="pc__quote" aria-hidden="true" fill="currentColor" strokeWidth={0} />
-            <div className="pc__body" ref={refs?.inner}>
+            <div className="pc__body">
               <p className="pc__text">{card.text}</p>
+              {extra}
               <div className="pc__foot">
                 <span className="pc__src">{source}</span>
                 <HoondokMark />
@@ -81,7 +83,7 @@ export function PhotoCard({
           </>
         ) : (
           <>
-            <div className="pc__panel" ref={refs?.inner}>
+            <div className="pc__panel">
               <Quote className="pc__quote" aria-hidden="true" fill="currentColor" strokeWidth={0} />
               <p className="pc__text">{card.text}</p>
               <span className="pc__src">{source}</span>
@@ -90,7 +92,6 @@ export function PhotoCard({
           </>
         )}
       </div>
-      <span className="pc__veil" aria-hidden="true" ref={refs?.veil} />
     </article>
   );
 }

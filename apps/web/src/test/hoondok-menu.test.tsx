@@ -127,7 +127,7 @@ describe("전체 메뉴 드로어", () => {
     ).toEqual(["질문하기"]);
   });
 
-  it("별을 누르면 위 띠에 칩이 생기고 기기에 남는다. 초기화 뒤 되돌리기로 복구된다", () => {
+  it("핀을 누르면 위 띠에 칩이 생기고 기기에 남는다. 초기화 뒤 되돌리기로 복구된다", () => {
     const dialog = openMenu();
     const band = favBand(dialog, "즐겨찾는 메뉴");
     expect(within(band).getByRole("button", { name: "즐겨찾는 메뉴 초기화" })).toBeDisabled();
@@ -178,6 +178,6 @@ describe("전체 메뉴 드로어", () => {
       throw new Error("SecurityError");
     });
     const dialog = openMenu();
-    expect(within(dialog).getByText("별을 누르면 자주 여는 메뉴가 여기에 모여요")).toBeInTheDocument();
+    expect(within(dialog).getByText("핀을 누르면 자주 여는 메뉴가 여기에 모여요")).toBeInTheDocument();
   });
 });

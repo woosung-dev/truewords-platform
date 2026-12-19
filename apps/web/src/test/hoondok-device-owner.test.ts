@@ -83,7 +83,7 @@ describe("기기 기록 소유자", () => {
     expect(sessionStorage.getItem("hoondok:guest:pray")).not.toBeNull();
   });
 
-  it("마치고 '로그인하고 남기기'를 누른 네 단계 훈독 임시본은 남긴다", () => {
+  it("마치고 '간직하기'를 누른 네 단계 훈독 임시본은 남긴다", () => {
     sessionStorage.setItem("hoondok:guest:meditate", "{}");
 
     claimDeviceForUser(USER_A, false);

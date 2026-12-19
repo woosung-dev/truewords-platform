@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.admin.analytics_repository import AnalyticsRepository
 from app.modules.admin.analytics_service import AnalyticsService
 from app.modules.admin.auth import decode_access_token
+from app.modules.admin.models import AdminRole
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
 from app.core.common.csrf import verify_csrf  # noqa: F401 — 기존 import 경로 유지
@@ -69,6 +70,22 @@ async def get_current_admin(request: Request) -> AdminPrincipal:
         "role": payload.get("role", "admin"),
         "email": payload.get("email"),  # 구 토큰엔 없음 → None (재로그인 유도)
     }
+
+
+# 역할 순서 — 뒤로 갈수록 권한이 넓다(AdminRole). 목록에 없는 역할은 아무 권한도 없다.
+_ROLE_RANK = {AdminRole.VIEWER.value: 0, AdminRole.ADMIN.value: 1, AdminRole.SUPER_ADMIN.value: 2}
+
+
+def require_admin_role(minimum: AdminRole):
+    """`minimum` 이상 역할만 통과시키는 의존성을 만든다. 모자라면 403."""
+
+    async def check(current_admin: AdminPrincipal = Depends(get_current_admin)) -> AdminPrincipal:
+        rank = _ROLE_RANK.get(current_admin.get("role") or "")
+        if rank is None or rank < _ROLE_RANK[minimum.value]:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="이 작업을 할 권한이 없어요")
+        return current_admin
+
+    return check
 
 
 # ponytail: 레드팀 시연 한시 게이트 — 시연 종료 후 AdminRole 기반 권한으로 교체/삭제.

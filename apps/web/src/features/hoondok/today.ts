@@ -26,6 +26,7 @@ const KST_MONTH_DAY = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul",
 
 /** 서비스 하루가 시작하는 KST 시각. 새벽 0~5시 읽기·질문은 전날 몫이다 (API `clock.DAY_START_HOUR` 와 같은 값). */
 export const DAY_START_HOUR = 5;
+const KST_OFFSET_MS = 9 * 3_600_000;
 
 /** 서비스 하루 기준 오늘(KST 05시에 넘어감)을 `YYYY-MM-DD` 와 "2026. 9. 17. 수" 표기로. 서버·클라이언트 모두 같은 값을 낸다. */
 export function formatKstDate(now: Date = new Date()): { iso: string; label: string; weekday: number } {
@@ -41,6 +42,33 @@ export function formatKstCalendarDate(date: Date): { iso: string; label: string;
   // 0=일 … 6=토 (KST 기준). KST 정오 = 같은 날짜 03:00Z 라 UTC 요일이 KST 요일과 같다.
   const weekday = new Date(`${iso}T12:00:00+09:00`).getUTCDay();
   return { iso, label, weekday };
+}
+
+/** KST 0~5시(달력은 넘어갔지만 서비스 하루는 아직 전날인 새벽)인지. 홈의 "새 말씀은 새벽 5시에 열려요" 줄이 쓴다. */
+export function isBeforeDayStart(now: Date = new Date()): boolean {
+  return new Date(now.getTime() + KST_OFFSET_MS).getUTCHours() < DAY_START_HOUR;
+}
+
+/** 다음 KST 0시 또는 05시(새벽 여부가 바뀌는 시각)까지 남은 ms. */
+export function msUntilDawnChange(now: Date = new Date()): number {
+  const kst = now.getTime() + KST_OFFSET_MS;
+  const midnight = Math.floor(kst / 86_400_000) * 86_400_000;
+  const next = isBeforeDayStart(now) ? midnight + DAY_START_HOUR * 3_600_000 : midnight + 86_400_000;
+  return next - kst;
+}
+
+/** 서비스 날짜(YYYY-MM-DD)가 속한 주의 일요일. 주는 일요일 05시에 시작한다(API `clock.week_start`, DEC-PWA-035). */
+export function weekStartOf(iso: string): string {
+  const day = new Date(`${iso}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - day.getUTCDay());
+  return day.toISOString().slice(0, 10);
+}
+
+/** 서비스 날짜에 일수를 더한 날짜(YYYY-MM-DD). */
+export function addDaysIso(iso: string, days: number): string {
+  const day = new Date(`${iso}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
 }
 
 /** KST "9월 28일". */

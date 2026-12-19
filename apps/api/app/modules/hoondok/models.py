@@ -15,7 +15,7 @@ AUTHORITY_GRADES = ("O1", "O2", "O3", "O4", "O5", "R")
 REVIEW_STATUSES = ("reviewed", "unverified", "withdrawn")
 MISSION_KINDS = ("read", "pray", "study")  # 훈독하기 · 기도하기 · 말씀 읽기
 JEONGSEONG_STATUSES = ("active", "completed", "abandoned")
-JEONGSEONG_DURATIONS = (7, 21, 40)  # 앱 검증(Literal). DB CHECK 는 두지 않는다
+JEONGSEONG_DURATIONS = (7, 21, 40)  # 화면 프리셋(통계 기본 칸). 입력은 1~365일(schemas), DB CHECK 는 두지 않는다
 SECTION_LEVELS = (1, 2, 3)  # 1 = 편·장, 2 = 장·절·설교, 3 = 절·소제목·Ⅰ. (PLAN-HD-007)
 SECTION_ORIGINS = ("auto", "manual")  # 추출 스크립트 산출 / 운영자 수기
 MARK_KINDS = ("bookmark", "highlight")
@@ -63,8 +63,31 @@ class MissionLog(SQLModel, table=True):
     completed_at: datetime = Field(default_factory=utcnow)  # 실제 완료 시각(UTC)
 
 
+class OfficialJeongseong(SQLModel, table=True):
+    """ENT-HD-038 공식 정성 — 협회가 정한 기간(DEC-PWA-038).
+
+    상태(예정·진행·마침)는 저장하지 않고 날짜로 계산한다. 기간이 겹치는 행은 서비스가 막는다(동시 진행 1개).
+    참여는 jeongseong_periods.official_id 로 남기고, 바깥에는 익명 숫자만 낸다.
+    """
+
+    __tablename__ = "official_jeongseongs"  # pyright: ignore[reportAssignmentType]
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    name: str = Field(max_length=40)
+    intro: str = Field(max_length=80)
+    started_on: date = Field(index=True)  # KST
+    duration_days: int  # 1~365 (official_schemas)
+    notice_url: str | None = Field(default=None, max_length=500)  # https 만 (협회 공지 링크)
+    created_by: uuid.UUID | None = Field(default=None, foreign_key="admin_users.id")
+    updated_by: uuid.UUID | None = Field(default=None, foreign_key="admin_users.id")
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
 class JeongseongPeriod(SQLModel, table=True):
-    """정성 기간(7·21·40일). 사용자당 active 1건 — 부분 unique 인덱스(status='active')가 지킨다.
+    """정성 기간. 종류(개인·공식)마다 사용자당 active 1건 — 부분 unique 인덱스 두 개가 지킨다.
+
+    official_id 가 있으면 공식 정성 참여 행이다(시작일·기간은 공식 값을 복사, topic 은 참여할 때의 공식 이름).
 
     진행률(done·missed·percent)은 저장하지 않고 mission_logs 의 read 완료일에서 매번 계산한다(hoondok/jeongseong.py).
     reminder_time 은 사용 중단 — 알림 시각은 notification_preferences.read_time.
@@ -77,8 +100,15 @@ class JeongseongPeriod(SQLModel, table=True):
             "uq_jeongseong_periods_user_active",
             "user_id",
             unique=True,
-            postgresql_where=text("status = 'active'"),
-            sqlite_where=text("status = 'active'"),  # aiosqlite 테스트에서도 같은 제약을 재현한다
+            postgresql_where=text("status = 'active' AND official_id IS NULL"),
+            sqlite_where=text("status = 'active' AND official_id IS NULL"),  # aiosqlite 테스트에서도 같은 제약을 재현한다
+        ),
+        Index(
+            "uq_jeongseong_periods_user_official_active",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'active' AND official_id IS NOT NULL"),
+            sqlite_where=text("status = 'active' AND official_id IS NOT NULL"),
         ),
     )
 
@@ -86,11 +116,12 @@ class JeongseongPeriod(SQLModel, table=True):
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
     topic: str = Field(max_length=40)
     resolution: str | None = Field(default=None, max_length=50)  # 선택. 앞뒤 공백 제거, 빈 값은 NULL
-    duration_days: int  # JEONGSEONG_DURATIONS
+    duration_days: int  # 1~365 (schemas.JeongseongCreate)
     started_on: date  # KST
     reminder_time: time | None = Field(default=None)
     status: str = Field(default="active", max_length=16, sa_column_kwargs={"server_default": "active"})
     ended_at: datetime | None = Field(default=None)  # completed·abandoned 로 바뀐 시각(UTC)
+    official_id: uuid.UUID | None = Field(default=None, foreign_key="official_jeongseongs.id", index=True)
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 
@@ -507,7 +538,7 @@ class PublicQuestionSettings(SQLModel, table=True):
 
 
 class PublicQuestionBookmark(SQLModel, table=True):
-    """계정이 담아 둔 공개 질문(추천 질문 북마크). 인기도에는 반영하지 않는다."""
+    """계정이 담아 둔 공개 질문(추천 질문 저장). 인기도에는 반영하지 않는다."""
 
     __tablename__ = "hoondok_public_question_bookmarks"
 

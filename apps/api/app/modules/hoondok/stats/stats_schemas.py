@@ -57,7 +57,7 @@ class StatsDayPair(BaseModel):
 
 class StatsJeongseong(BaseModel):
     total: int
-    by_duration: dict[str, int]  # "7"·"21"·"40" → 진행 중 수
+    by_duration: dict[str, int]  # "7"·"21"·"40"(늘 있음) + 직접 정한 기간(있을 때만) → 진행 중 수, 기간 오름차순
 
 
 class StatsMetrics(BaseModel):

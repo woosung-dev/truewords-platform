@@ -6,9 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { historyAPI, type MonthHistoryResponse } from "@/features/hoondok/history-api";
 import { type JeongseongPeriodResponse, jeongseongAPI } from "@/features/hoondok/jeongseong-api";
-import { kstMonthKey, monthGrid } from "@/features/hoondok/kst";
-import { HISTORY_KEY, historyKey, JEONGSEONG_KEY, SUMMARY_KEY } from "@/features/hoondok/query-keys";
-import { useMonthHistory } from "@/features/hoondok/use-history";
+import { JEONGSEONG_KEY, SUMMARY_KEY } from "@/features/hoondok/query-keys";
 import {
   createErrorMessage,
   UNAUTHORIZED,
@@ -146,7 +144,7 @@ describe("useJeongseong", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("useJeongseongCurrent 는 같은 요청 하나로 {period, last_ended} 를 준다 — 401 은 둘 다 null", async () => {
+  it("useJeongseongCurrent 는 같은 요청 하나로 {period, last_ended, official} 를 준다 — 401 은 모두 null", async () => {
     const ended = {
       id: "p0",
       topic: "감사",
@@ -161,7 +159,7 @@ describe("useJeongseong", () => {
       wrapper: createWrapper(client),
     });
     await waitFor(() => expect(result.current.current.isSuccess).toBe(true));
-    expect(result.current.current.data).toEqual({ period: null, last_ended: ended });
+    expect(result.current.current.data).toEqual({ period: null, last_ended: ended, official: null });
     expect(result.current.period.data).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
@@ -169,7 +167,7 @@ describe("useJeongseong", () => {
     fetchMock.mockResolvedValueOnce(json({ message: "로그인이 필요합니다" }, 401));
     const other = renderHook(() => useJeongseongCurrent(true), { wrapper: createWrapper(unauthorized) });
     await waitFor(() => expect(other.result.current.isSuccess).toBe(true));
-    expect(other.result.current.data).toEqual({ period: null, last_ended: null });
+    expect(other.result.current.data).toEqual({ period: null, last_ended: null, official: null });
   });
 });
 
@@ -250,44 +248,5 @@ describe("historyAPI (API-HD-010)", () => {
     fetchMock.mockResolvedValueOnce(json(HISTORY));
     await historyAPI.month();
     expect(lastCall().url).toBe("/api/backend/hoondok/me/history");
-  });
-});
-
-describe("useMonthHistory", () => {
-  async function renderHistory(response: Response) {
-    const client = createClient();
-    fetchMock.mockResolvedValueOnce(response);
-    const { result } = renderHook(() => useMonthHistory("2026-09", true), { wrapper: createWrapper(client) });
-    await waitFor(() => expect(result.current.isPending).toBe(false));
-    return { result: result.current, client };
-  }
-
-  it("historyKey(month) 로 캐시하고 401 → null, 5xx → error", async () => {
-    const ok = await renderHistory(json(HISTORY));
-    expect(ok.result.data).toEqual(HISTORY);
-    expect(ok.client.getQueriesData({ queryKey: historyKey("2026-09") })[0]?.[1]).toEqual(HISTORY);
-    // 접두 키 자체에는 데이터가 없다 — 접두 무효화(PROGRESS_KEYS)만 잡히면 된다
-    expect(ok.client.getQueryData(HISTORY_KEY)).toBeUndefined();
-
-    const unauthorized = await renderHistory(json({ message: "x" }, 401));
-    expect(unauthorized.result.isSuccess).toBe(true);
-    expect(unauthorized.result.data).toBeNull();
-
-    const down = await renderHistory(json({ message: "x" }, 500));
-    expect(down.result.isError).toBe(true);
-  });
-});
-
-describe("kst", () => {
-  it("kstMonthKey: UTC 20:00(KST 05시)에 다음 날 — 월·연 경계도 서비스 하루로 넘어간다", () => {
-    expect(kstMonthKey(new Date("2026-08-31T20:00:00Z"))).toBe("2026-09");
-    expect(kstMonthKey(new Date("2026-08-31T19:59:59Z"))).toBe("2026-08");
-    expect(kstMonthKey(new Date("2026-12-31T20:00:00Z"))).toBe("2027-01");
-  });
-
-  it("monthGrid: 월요일 시작 — 9/1 화요일은 빈 칸 1, 6/1 월요일 0, 11/1 일요일 6", () => {
-    expect(monthGrid("2026-09", HISTORY.days)).toEqual({ leadingBlanks: 1, cells: HISTORY.days });
-    expect(monthGrid("2026-06", []).leadingBlanks).toBe(0);
-    expect(monthGrid("2026-11", []).leadingBlanks).toBe(6);
   });
 });

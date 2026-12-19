@@ -620,6 +620,18 @@
     font-size: var(--fs-xs);
     color: var(--ink-2);
   }
+  /* 모아 보기 줄의 아이콘 — 둥근 회색 네모 칸(시안 s10) */
+  .gd-list-ic {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+  }
   /* 모아 보기 묶음 바로 아래에 오는 안내 한 줄 — 카드끼리 붙지 않게 띄운다 */
   .fm-entry--note {
     margin-top: 12px;
