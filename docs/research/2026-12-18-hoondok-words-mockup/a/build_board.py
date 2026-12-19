@@ -26,5 +26,26 @@ for p in re.split(r'<h2 class="group-title">', s)[1:]:
     if frames: secs.append(dict(title=title, note=note, frames=frames))
 b = open('board.html', encoding='utf-8').read()
 b = re.sub(r'const SECS=.*?;\nconst KEY', lambda _: 'const SECS=' + json.dumps(secs, ensure_ascii=False) + ';\nconst KEY', b, count=1, flags=re.S)
+b = b.replace('<h1>훈독 말씀 · A안<span>보드</span></h1>', '<h1>훈독 말씀 · A안<span>보드 · <a href="final.html" style="color:inherit">구현할 화면만</a></span></h1>')
 open('board.html', 'w', encoding='utf-8').write(b)
 print(sum(len(x['frames']) for x in secs), 'frames in', len(secs), 'sections')
+
+# ---- 구현할 화면만 모은 보드(final.html) ----
+FINAL = [
+ ('1 서고', '오늘 훈독 카드 안 "이 대목 요약", 아래 줄은 AI 요약 모아보기 하나', ['02','01','01-b','01-c','02-b-1','02-b-2','02-b-3','02-b-4']),
+ ('2 말씀 검색', '', ['S1','S2']),
+ ('3 읽기 · 모바일', '구절 메뉴: 색·노트·복사·보내기(·삭제)', ['03','04','04-b-1','04-b-2','04-b-3','04-b-4','07']),
+ ('4 읽기 · PC', '', ['09']),
+ ('5 읽기 설정', '페이지 넘김(검토 필요)은 뺌', ['06','06-b','06-c','06-d','06-f']),
+ ('6 장 끝 묵상 카드', '읽기 끝 "오늘 말씀 읽었습니다" 뒤', ['08','08-b','08-c','08-d']),
+ ('7 AI 요약 (묵상 카드 방식)', '맛보기 시트 → "요약 전체 보기" → 카드. 모아보기 목록은 실서버 그대로라 이 보드에서 뺌', ['Y1','Y2','Z1','Z2','Z3','Z4','Z5','Z6','Z7','Z8']),
+ ('8 보내기', '구절 메뉴 "보내기"로만 열림', ['10']),
+]
+allf = {f['id']: f for x in secs for f in x['frames']}
+fsecs = [dict(title=t, note=n, frames=[dict(allf[i], st='') for i in ids]) for t, n, ids in FINAL]
+fb = re.sub(r'const SECS=.*?;\nconst KEY', lambda _: 'const SECS=' + json.dumps(fsecs, ensure_ascii=False) + ';\nconst KEY', b, count=1, flags=re.S)
+fb = fb.replace("const KEY='hoondokBoardA.comments.v1'", "const KEY='hoondokBoardA.final.v1'")
+fb = fb.replace('<title>훈독 말씀 A안 · 보드</title>', '<title>훈독 말씀 A안 · 구현할 화면</title>')
+fb = fb.replace('<h1>훈독 말씀 · A안<span>보드 · <a href="final.html" style="color:inherit">구현할 화면만</a></span></h1>', '<h1>훈독 말씀 · A안<span>구현할 화면만 · <a href="board.html" style="color:inherit">전체 보드</a></span></h1>')
+open('final.html', 'w', encoding='utf-8').write(fb)
+print('final:', sum(len(x['frames']) for x in fsecs), 'frames in', len(fsecs), 'sections')

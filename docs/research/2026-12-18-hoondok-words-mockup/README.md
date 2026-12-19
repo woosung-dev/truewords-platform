@@ -3,6 +3,7 @@
 > 상태: **시안 파일만**. `apps/web`·`apps/api` 코드는 바꾸지 않았다. 구현 전 UX 합의용 자료이며, 다른 세션이 이어서 작업할 수 있게 결정·구조·남은 일을 정리했다.
 
 ## 여는 법
+- **구현할 화면만(먼저 볼 것)**: `a/final.html` — 확정된 화면 38장만 흐름 순서(서고 → 검색 → 읽기 → 설정 → 묵상 카드 → AI 요약 → 보내기)로. 실서버 참고 화면·비교안(P1/P2)·검토 필요(페이지 넘김)는 뺌. 피드백은 전체 보드와 따로 저장.
 - **보드(추천)**: `a/board.html` — 피그마처럼 전체 화면을 펼쳐 보고, 위 막대에서 전체 · 섹션별 · 한 장씩 / ◀ 이전 · 다음 ▶ / 모바일·PC 필터 / 확대. 오른쪽 칸에 화면별 피드백을 쓰고 "피드백 내보내기"로 Markdown 복사. 캔버스를 고친 뒤 `python3 a/build_board.py`(a/ 폴더에서)로 보드 데이터를 다시 만든다.
 - 캔버스: `a/index.html` (맨 위 **다음 세션용 정리** 보드 → 서고 → 검색 → 요약 → 읽기 설정 → 읽기(모바일/PC) → 읽기 중 AI 요약·묵상 → 보내기)
 - 눌러 보는 프로토: `a/app.html` (JS 한 파일, 더미 데이터, localStorage). Chrome에서 직접 열거나 이 폴더에서 `python3 -m http.server` 후 열기. Aside 미리보기 등 JS를 막는 뷰어에서는 동작하지 않는다.
@@ -65,7 +66,8 @@ prd-followup-draft.md     PR #579 머지 후 PRD 반영 초안
 admin-category-spec.md    관리자 말씀 카테고리 관리 메모(다른 세션 개발용)
 slot-today-notes.md       서고 "오늘 훈독 말씀" 칸 설계 메모
 a/board.html              피그마식 리뷰 보드(보기 막대·화면별 피드백·내보내기)
-a/build_board.py          index.html → board.html 데이터 다시 만들기
+a/final.html              구현할 화면만 모은 보드
+a/build_board.py          index.html → board.html·final.html 데이터 다시 만들기(final 목록은 스크립트 안 FINAL)
 a/index.html              세로 캔버스(맨 위 다음 세션용 정리)
 a/app.html                눌러 보는 프로토타입
 a/CHANGES.md              차수별 변경 기록
