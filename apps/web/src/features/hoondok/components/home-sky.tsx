@@ -3,31 +3,54 @@
 // 홈 "오늘의 하늘" (SCR-PWA-002). 위쪽이 KST 시간대(새벽·낮·저녁·밤)에 따라 바뀌는 낮은 하늘이고, 왼쪽에 날짜·한 줄 인사·정성 칩,
 // 오른쪽 위 고정 자리에 오늘의 별(토요일 밤에는 이번 주 별자리), 오른쪽 아래에 시간대 부엉이(SKY_OWL)가 있다.
 // 책갈피가 없는 날의 대체 판(cards/components/home-board.tsx)도 같은 SKY_OWL·useSkySlot 으로 부엉이를 그린다.
-// 그림은 사진 대신 그라데이션 네 장(opacity 전환)과 잔별·해달(transform), 구름·눈·능선이다(components/hoondok/scenery.tsx).
+// 편성이 없거나 그림을 못 읽으면 그라데이션 네 장(opacity 전환)과 잔별·해달(transform), 구름·눈·능선이다(components/hoondok/scenery.tsx).
 // 시간대: 서버가 요청 시각(KST)으로 고른 값을 serverSlot 으로 받아 hydration 은 그 값으로 하고, 직후 이 기기 시각으로 다시 본다
 // (useSyncExternalStore 의 서버 스냅숏). 경계 시각에 서버·기기가 달라도 불일치 경고 없이 하늘만 한 번 바뀐다.
-import { type ReactNode, useSyncExternalStore } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { createContext, type ReactNode, useCallback, useContext, useState, useSyncExternalStore } from "react";
 import { HoondokMascot, type MascotPose, SkyBackdrop, SkyCabin, WeekConstellation } from "@/components/hoondok";
 import { pickGreeting } from "@/features/hoondok/greeting";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
-import { isClosingNightAt, msUntilNextSlot, type SkySlot, skySlotAt } from "@/features/hoondok/sky";
+import type { SkySlot } from "@/features/hoondok/sky";
 import type { TodayResponse } from "@/features/hoondok/today";
 import { useKstDate } from "@/features/hoondok/use-kst-date";
 import { useSummary } from "@/features/hoondok/use-missions";
 import { lineDateLabel } from "@/features/hoondok/weekly/format";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { HOONDOK_API_BASE, hoondokRequest } from "../api-client";
+import { type HeroSchedule, heroClock, validHero } from "../hero";
 
 /** 시간대별 부엉이. 시각으로만 고른다 — 완료·연속일에 따라 바꾸지 않는다(보상 연출 금지 DEC-PWA-019). cheer 는 쓰지 않고 밤은 잠든 rest(시안 s06) */
 export const SKY_OWL: Record<SkySlot, MascotPose> = { dawn: "welcome", day: "welcome", dusk: "rest", night: "rest" };
 
-function subscribeSlot(onChange: () => void) {
+const HeroContext = createContext<HeroSchedule | null>(null);
+
+export function HeroProvider({ initial, children }: { initial: HeroSchedule | null; children: ReactNode }) {
+  const day = useKstDate();
+  const { data } = useQuery({
+    queryKey: ["hoondok", "hero", day],
+    queryFn: async () => {
+      const result = await hoondokRequest<unknown>("/hoondok/hero/today");
+      if (!validHero(result) || result.day !== day) throw new Error("홈 배경 편성을 확인할 수 없습니다");
+      return result;
+    },
+    initialData: initial?.day === day ? initial : undefined,
+    staleTime: 60_000,
+    refetchInterval: 300_000,
+    refetchOnWindowFocus: "always",
+    retry: 1,
+  });
+  return <HeroContext.Provider value={data?.day === day ? data : null}>{children}</HeroContext.Provider>;
+}
+
+function subscribeSlot(onChange: () => void, hero: HeroSchedule | null) {
   let timer: ReturnType<typeof setTimeout>;
   const schedule = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       onChange();
       schedule();
-    }, msUntilNextSlot() + 1_000);
+    }, heroClock(hero).delay + 50);
   };
   const refresh = () => {
     onChange();
@@ -45,9 +68,11 @@ function subscribeSlot(onChange: () => void) {
 
 /** 지금 KST 시간대. hydration 동안은 서버가 고른 값이고, 열어 둔 화면은 경계 시각·복귀 때 다시 고른다 */
 export function useSkySlot(serverSlot: SkySlot): SkySlot {
+  const hero = useContext(HeroContext);
+  const subscribe = useCallback((notify: () => void) => subscribeSlot(notify, hero), [hero]);
   return useSyncExternalStore(
-    subscribeSlot,
-    () => skySlotAt(),
+    subscribe,
+    () => heroClock(hero).slot,
     () => serverSlot,
   );
 }
@@ -59,15 +84,36 @@ export function useSkySlot(serverSlot: SkySlot): SkySlot {
 export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; children?: ReactNode }) {
   const slot = useSkySlot(serverSlot);
   const date = useKstDate();
+  const hero = useContext(HeroContext);
+  const image = hero?.periods.find((p) => p.slot === slot)?.image;
+  const [failed, setFailed] = useState<string>();
+  const painted = image && failed !== image;
   return (
-    <div className="sky sky--home" data-sky={slot}>
-      <SkyBackdrop>
-        <svg aria-hidden="true" className="sky__horizon" viewBox="0 0 1280 132" preserveAspectRatio="none">
-          <path className="sky__far" d="M0 64 C 180 26 400 30 620 60 S 1040 92 1280 46 L 1280 132 L 0 132 Z" />
-          <path className="sky__near" d="M0 104 C 260 80 520 84 760 104 S 1120 122 1280 98 L 1280 132 L 0 132 Z" />
-        </svg>
-        <SkyCabin />
-      </SkyBackdrop>
+    <div className="sky sky--home" data-sky={slot} data-painted={painted ? "" : undefined}>
+      {painted ? (
+        <div className="sky__bg sky__painting" aria-hidden="true">
+          {/* biome-ignore lint/performance/noImgElement: 이미 WebP로 제공되는 동일 출처 프록시 그림 */}
+          <img
+            key={image}
+            ref={(node) => {
+              // 서버 HTML의 이미지 요청이 hydration 전에 이미 실패하면 onError가 오지 않는다.
+              if (node?.complete && !node.naturalWidth) setFailed(image);
+            }}
+            src={`${HOONDOK_API_BASE}/hoondok/hero/images/${image}`}
+            alt=""
+            fetchPriority="high"
+            onError={() => setFailed(image)}
+          />
+        </div>
+      ) : (
+        <SkyBackdrop>
+          <svg aria-hidden="true" className="sky__horizon" viewBox="0 0 1280 132" preserveAspectRatio="none">
+            <path className="sky__far" d="M0 64 C 180 26 400 30 620 60 S 1040 92 1280 46 L 1280 132 L 0 132 Z" />
+            <path className="sky__near" d="M0 104 C 260 80 520 84 760 104 S 1120 122 1280 98 L 1280 132 L 0 132 Z" />
+          </svg>
+          <SkyCabin />
+        </SkyBackdrop>
+      )}
       <div className="home__wrap sky__in">
         <div className="sky__tx">
           <p className="sky__date">{lineDateLabel(date)}</p>
@@ -100,11 +146,7 @@ export function HomeWeek({
 }) {
   const effective = useEffectiveToday(today);
   // hydration 동안은 서버가 고른 시간대로 어림하고(토요일 05시~새벽은 직후 기기 시각으로 바로잡힌다), 그 뒤에는 기기 시각으로 본다
-  const isClosingNight = useSyncExternalStore(
-    subscribeSlot,
-    () => isClosingNightAt(),
-    () => serverSlot === "night",
-  );
+  const isClosingNight = useSkySlot(serverSlot) === "night";
   const { user } = useCurrentUser();
   const { data: summary } = useSummary(Boolean(user));
   const weekday =

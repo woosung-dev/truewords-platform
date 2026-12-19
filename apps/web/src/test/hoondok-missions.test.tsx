@@ -16,7 +16,7 @@ vi.mock("@/features/hoondok/missions-api", () => ({
   missionsAPI: { complete: vi.fn(), summary: vi.fn() },
 }));
 
-import { HomeGreeting } from "@/features/hoondok/components/home-sky";
+import { HeroProvider, HomeGreeting } from "@/features/hoondok/components/home-sky";
 import { pickGreeting } from "@/features/hoondok/greeting";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { clearPending, readPending, writePending } from "@/features/hoondok/pending";
@@ -113,6 +113,29 @@ describe("완료 상태의 계정·날짜 경계", () => {
 // 2026-11-09 홈 "오늘의 하늘" — 히어로가 사진 대신 KST 시간대 하늘이다. 하늘 글자는 날짜와 한 줄 인사뿐이다(이름 인사 줄 없음, D13).
 describe("HomeGreeting 오늘의 하늘", () => {
   afterEach(() => vi.useRealTimers());
+
+  it("이벤트 연결 전에 배경 로드가 실패해도 기본 하늘이 보인다", () => {
+    const loaded = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+    try {
+      const periods = (["dawn", "day", "dusk", "night"] as const).map((slot, i) => ({
+        slot,
+        image: `1A-${slot}`,
+        starts_at: `${TODAY}T${["05", "08", "17", "19"][i]}:00:00+09:00`,
+      }));
+      const { container } = render(
+        wrap(
+          <HeroProvider initial={{ day: TODAY, periods }}>
+            <HomeGreeting serverSlot="day" />
+          </HeroProvider>,
+        ),
+      );
+      expect(loaded).toHaveBeenCalled();
+      expect(container.querySelector(".sky__layer--day")).not.toBeNull();
+      expect(container.querySelector(".sky__painting")).toBeNull();
+    } finally {
+      loaded.mockRestore();
+    }
+  });
 
   it("사진 없이 지금 KST 시간대 하늘에 '11월 9일 월요일'과 그 시간대 한 줄 인사를 그린다", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
