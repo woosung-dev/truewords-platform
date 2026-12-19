@@ -1,5 +1,6 @@
 from datetime import date
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, Query, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +23,13 @@ from app.modules.hoondok.hero.service import (
     HeroImage,
     HeroService,
 )
+from app.modules.hoondok.hero.studio import (
+    HeroPromptInput,
+    HeroPromptView,
+    HeroSetInput,
+    HeroSetView,
+    HeroStudio,
+)
 from app.modules.hoondok.media import MAX_IMAGE_BYTES
 
 router = APIRouter(prefix="/hoondok/hero", tags=["hoondok"])
@@ -38,6 +46,13 @@ def get_hero_service(session: AsyncSession = Depends(get_async_session)) -> Hero
 
 Service = Annotated[HeroService, Depends(get_hero_service)]
 Writer = Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))]
+
+
+def get_studio(session: AsyncSession = Depends(get_async_session)) -> HeroStudio:
+    return HeroStudio(HeroRepository(session))
+
+
+Studio = Annotated[HeroStudio, Depends(get_studio)]
 Audit = Annotated[AdminService, Depends(get_admin_service)]
 
 
@@ -105,3 +120,55 @@ async def assign_hero_images(
     data: HeroBatch, service: Service, admin: Writer, audit: Audit
 ) -> None:
     await service.assign(data, audit, admin["user_id"])
+
+
+@admin_router.get("/sets")
+async def list_hero_sets(studio: Studio) -> list[HeroSetView]:
+    return await studio.sets()
+
+
+@admin_router.post("/sets", status_code=201)
+async def create_hero_set(
+    data: HeroSetInput, studio: Studio, admin: Writer, audit: Audit
+) -> HeroSetView:
+    return await studio.save_set(data, audit, admin["user_id"])
+
+
+@admin_router.put("/sets/{key}")
+async def update_hero_set(
+    key: UUID, data: HeroSetInput, studio: Studio, admin: Writer, audit: Audit
+) -> HeroSetView:
+    return await studio.save_set(data, audit, admin["user_id"], key)
+
+
+@admin_router.delete("/sets/{key}", status_code=204)
+async def delete_hero_set(
+    key: UUID, studio: Studio, admin: Writer, audit: Audit
+) -> None:
+    await studio.delete_set(key, audit, admin["user_id"])
+
+
+@admin_router.get("/prompts")
+async def list_hero_prompts(studio: Studio) -> list[HeroPromptView]:
+    return await studio.prompts()
+
+
+@admin_router.post("/prompts", status_code=201)
+async def create_hero_prompt(
+    data: HeroPromptInput, studio: Studio, admin: Writer, audit: Audit
+) -> HeroPromptView:
+    return await studio.save_prompt(data, audit, admin["user_id"])
+
+
+@admin_router.put("/prompts/{key}")
+async def update_hero_prompt(
+    key: UUID, data: HeroPromptInput, studio: Studio, admin: Writer, audit: Audit
+) -> HeroPromptView:
+    return await studio.save_prompt(data, audit, admin["user_id"], key)
+
+
+@admin_router.delete("/prompts/{key}", status_code=204)
+async def delete_hero_prompt(
+    key: UUID, studio: Studio, admin: Writer, audit: Audit
+) -> None:
+    await studio.delete_prompt(key, audit, admin["user_id"])

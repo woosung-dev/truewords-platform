@@ -194,6 +194,10 @@ class HeroService:
         )
         return item
 
+    async def validate_image(self, image: str) -> None:
+        if image not in BUNDLED and not await self.repo.exists(upload_id(image)):
+            raise NotFoundError("이미지를 찾을 수 없습니다")
+
     async def assign(
         self, data: HeroAssignment | HeroBatch, audit: AdminService, actor: UUID
     ) -> None:
@@ -202,9 +206,8 @@ class HeroService:
             raise InvalidError("같은 시간대를 두 번 지정할 수 없습니다")
         for change in changes:
             image = change.image
-            if image is not None and image not in BUNDLED:
-                if not await self.repo.exists(upload_id(image)):
-                    raise NotFoundError("이미지를 찾을 수 없습니다")
+            if image is not None:
+                await self.validate_image(image)
 
         key = data.day.isoformat() if data.scope == "date" else scope_key(data.day)
         # 편성과 감사 로그는 같은 세션에서 마지막 시간대까지 성공해야 함께 확정한다.

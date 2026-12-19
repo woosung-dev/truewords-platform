@@ -19,3 +19,30 @@ class HeroOverride(SQLModel, table=True):
     scope: str = Field(max_length=10, primary_key=True)
     slot: str = Field(max_length=5, primary_key=True)
     image: str = Field(max_length=36)
+
+
+class HeroPrompt(SQLModel, table=True):
+    __tablename__ = "hoondok_hero_prompts"  # pyright: ignore[reportAssignmentType]
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    title: str = Field(max_length=80)
+    style: str
+    scene: str
+    composition: str
+    dawn: str
+    day: str
+    dusk: str
+    night: str
+
+
+class HeroSet(SQLModel, table=True):
+    __tablename__ = "hoondok_hero_sets"  # pyright: ignore[reportAssignmentType]
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    title: str = Field(max_length=80)
+    category: str = Field(max_length=32)
+    prompt_id: UUID | None = Field(
+        default=None, foreign_key="hoondok_hero_prompts.id", ondelete="SET NULL"
+    )
+    dawn: str = Field(max_length=36)
+    day: str = Field(max_length=36)
+    dusk: str = Field(max_length=36)
+    night: str = Field(max_length=36)

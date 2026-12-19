@@ -2955,6 +2955,158 @@ export type HeroPeriod = {
 };
 
 /**
+ * HeroPromptInput
+ */
+export type HeroPromptInput = {
+    /**
+     * Composition
+     */
+    composition: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Scene
+     */
+    scene: string;
+    /**
+     * Style
+     */
+    style: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * HeroPromptView
+ */
+export type HeroPromptView = {
+    /**
+     * Composition
+     */
+    composition: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Scene
+     */
+    scene: string;
+    /**
+     * Style
+     */
+    style: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * HeroSetInput
+ */
+export type HeroSetInput = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Prompt Id
+     */
+    prompt_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * HeroSetView
+ */
+export type HeroSetView = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Prompt Id
+     */
+    prompt_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
  * HighlightInput
  */
 export type HighlightInput = {
@@ -11820,6 +11972,212 @@ export type PreviewHeroImageAdminHoondokHeroImagesKeyGetResponses = {
      */
     200: unknown;
 };
+
+export type ListHeroPromptsAdminHoondokHeroPromptsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/prompts';
+};
+
+export type ListHeroPromptsAdminHoondokHeroPromptsGetResponses = {
+    /**
+     * Response List Hero Prompts Admin Hoondok Hero Prompts Get
+     *
+     * Successful Response
+     */
+    200: Array<HeroPromptView>;
+};
+
+export type ListHeroPromptsAdminHoondokHeroPromptsGetResponse = ListHeroPromptsAdminHoondokHeroPromptsGetResponses[keyof ListHeroPromptsAdminHoondokHeroPromptsGetResponses];
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostData = {
+    body: HeroPromptInput;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/prompts';
+};
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostError = CreateHeroPromptAdminHoondokHeroPromptsPostErrors[keyof CreateHeroPromptAdminHoondokHeroPromptsPostErrors];
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: HeroPromptView;
+};
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostResponse = CreateHeroPromptAdminHoondokHeroPromptsPostResponses[keyof CreateHeroPromptAdminHoondokHeroPromptsPostResponses];
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/prompts/{key}';
+};
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteError = DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteErrors[keyof DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteErrors];
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponse = DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponses[keyof DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponses];
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutData = {
+    body: HeroPromptInput;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/prompts/{key}';
+};
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutError = UpdateHeroPromptAdminHoondokHeroPromptsKeyPutErrors[keyof UpdateHeroPromptAdminHoondokHeroPromptsKeyPutErrors];
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: HeroPromptView;
+};
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponse = UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponses[keyof UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponses];
+
+export type ListHeroSetsAdminHoondokHeroSetsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/sets';
+};
+
+export type ListHeroSetsAdminHoondokHeroSetsGetResponses = {
+    /**
+     * Response List Hero Sets Admin Hoondok Hero Sets Get
+     *
+     * Successful Response
+     */
+    200: Array<HeroSetView>;
+};
+
+export type ListHeroSetsAdminHoondokHeroSetsGetResponse = ListHeroSetsAdminHoondokHeroSetsGetResponses[keyof ListHeroSetsAdminHoondokHeroSetsGetResponses];
+
+export type CreateHeroSetAdminHoondokHeroSetsPostData = {
+    body: HeroSetInput;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/sets';
+};
+
+export type CreateHeroSetAdminHoondokHeroSetsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateHeroSetAdminHoondokHeroSetsPostError = CreateHeroSetAdminHoondokHeroSetsPostErrors[keyof CreateHeroSetAdminHoondokHeroSetsPostErrors];
+
+export type CreateHeroSetAdminHoondokHeroSetsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: HeroSetView;
+};
+
+export type CreateHeroSetAdminHoondokHeroSetsPostResponse = CreateHeroSetAdminHoondokHeroSetsPostResponses[keyof CreateHeroSetAdminHoondokHeroSetsPostResponses];
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/sets/{key}';
+};
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteError = DeleteHeroSetAdminHoondokHeroSetsKeyDeleteErrors[keyof DeleteHeroSetAdminHoondokHeroSetsKeyDeleteErrors];
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponse = DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponses[keyof DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponses];
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutData = {
+    body: HeroSetInput;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/sets/{key}';
+};
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutError = UpdateHeroSetAdminHoondokHeroSetsKeyPutErrors[keyof UpdateHeroSetAdminHoondokHeroSetsKeyPutErrors];
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: HeroSetView;
+};
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutResponse = UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses[keyof UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses];
 
 export type AdminListMeditationSharesAdminHoondokMeditateSharesGetData = {
     body?: never;

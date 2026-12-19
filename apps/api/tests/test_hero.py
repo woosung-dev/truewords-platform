@@ -10,6 +10,7 @@ from app.core.common.database import get_async_session
 from app.core.config import settings
 from app.main import app
 from app.modules.admin.dependencies import get_current_admin
+from app.modules.admin.models import AdminUser
 from app.modules.hoondok.hero.catalog import ART, BUNDLED
 from app.modules.hoondok.hero.service import resolve
 
@@ -21,13 +22,17 @@ XHR = {"X-Requested-With": "XMLHttpRequest"}
 async def client():
     engine = create_async_engine("sqlite+aiosqlite://")
     async with engine.begin() as conn:
+        await conn.exec_driver_sql("PRAGMA foreign_keys=ON")
         await conn.run_sync(
             SQLModel.metadata.create_all,
             tables=[
                 SQLModel.metadata.tables[t]
                 for t in (
+                    "admin_users",
                     "admin_audit_logs",
                     "hoondok_hero_uploads",
+                    "hoondok_hero_prompts",
+                    "hoondok_hero_sets",
                     "hoondok_hero_overrides",
                 )
             ],
@@ -38,7 +43,10 @@ async def client():
         async with session() as s:
             yield s
 
-    admin = {"user_id": uuid4(), "email": settings.demo_admin_email, "role": "admin"}
+    user = AdminUser(email=settings.demo_admin_email, hashed_password="unused")
+    async with session.begin() as s:
+        s.add(user)
+    admin = {"user_id": user.id, "email": user.email, "role": "admin"}
     app.dependency_overrides[get_async_session] = db
     app.dependency_overrides[get_current_admin] = lambda: admin
     try:
@@ -169,3 +177,105 @@ async def test_batch_calendar_is_atomic_and_preserves_other_scopes(client, monke
     )
     admin["role"] = "viewer"
     assert patch(changes).status_code == 403
+
+
+async def test_hero_studio_lifecycle_keeps_schedule_private_until_assignment(client):
+    http, admin = client
+    prompt = dict(
+        title="호숫가",
+        style="색연필",
+        scene="물가의 나무",
+        composition="3:2 가로",
+        dawn="안개",
+        day="햇살",
+        dusk="노을",
+        night="달빛",
+    )
+    prompts, sets = f"{BASE}/prompts", f"{BASE}/sets"
+    assert http.post(prompts, json=prompt).status_code == 403
+    assert (
+        http.post(prompts, headers=XHR, json={**prompt, "style": " "}).status_code
+        == 422
+    )
+    saved = http.post(prompts, headers=XHR, json=prompt)
+    assert saved.status_code == 201
+    key = saved.json()["id"]
+    assert http.get(prompts).json() == [{**prompt, "id": key}]
+    prompt["style"] = "담채화"
+    assert (
+        http.put(f"{prompts}/{key}", headers=XHR, json=prompt).json()["style"]
+        == "담채화"
+    )
+    pic = http.post(
+        f"{BASE}/images",
+        headers=XHR,
+        data={"title": "달빛", "category": "여름"},
+        files={"file": ("night.webp", (ART / "C1-night.webp").read_bytes())},
+    ).json()["key"]
+    body = dict(
+        title="여름 호수",
+        category="계절",
+        prompt_id=key,
+        dawn="C1-dawn",
+        day="C1-day",
+        dusk="C1-dusk",
+        night=pic,
+    )
+    assert (
+        http.post(sets, headers=XHR, json={**body, "night": "missing"}).status_code
+        == 404
+    )
+    assert (
+        http.post(
+            sets, headers=XHR, json={**body, "prompt_id": str(uuid4())}
+        ).status_code
+        == 404
+    )
+    assert http.post(sets, headers=XHR, json={**body, "dawn": ""}).status_code == 422
+    created = http.post(sets, headers=XHR, json=body)
+    assert created.status_code == 201
+    set_key = created.json()["id"]
+    assert http.get(sets).json() == [{**body, "id": set_key}]
+    url = f"/hoondok/hero/images/{pic}"
+    assert http.get(url).status_code == 404
+    assert (
+        http.patch(
+            f"{BASE}/calendar",
+            headers=XHR,
+            json={
+                "day": "2028-01-01",
+                "scope": "date",
+                "changes": [
+                    {"slot": s, "image": body[s]}
+                    for s in ("dawn", "day", "dusk", "night")
+                ],
+            },
+        ).status_code
+        == 204
+    )
+    assert http.get(url).status_code == 200
+    assert (
+        http.put(
+            f"{sets}/{set_key}", headers=XHR, json={**body, "night": "1A-night"}
+        ).json()["night"]
+        == "1A-night"
+    )
+    admin["role"] = "viewer"
+    for path, payload, row_id in [(prompts, prompt, key), (sets, body, set_key)]:
+        assert http.get(path).status_code == 200
+        assert http.post(path, headers=XHR, json=payload).status_code == 403
+        assert (
+            http.put(f"{path}/{row_id}", headers=XHR, json=payload).status_code == 403
+        )
+        assert http.delete(f"{path}/{row_id}", headers=XHR).status_code == 403
+    admin["role"] = "admin"
+    assert http.delete(f"{prompts}/{key}", headers=XHR).status_code == 204
+    assert http.get(sets).json()[0]["prompt_id"] is None
+    assert http.delete(f"{sets}/{set_key}", headers=XHR).status_code == 204
+    assert http.delete(f"{sets}/{set_key}", headers=XHR).status_code == 404
+    assert http.get(sets).json() == http.get(prompts).json() == []
+    assert http.get(url).status_code == 200
+    assert (
+        http.get(f"{BASE}/calendar?year=2028&month=1").json()[0]["periods"][3]["image"]
+        == pic
+    )

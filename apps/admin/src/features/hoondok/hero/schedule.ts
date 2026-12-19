@@ -1,4 +1,4 @@
-import type { HeroBatch, HeroChange, HeroImage, HeroPeriod } from "@truewords/api-client-ts/types";
+import type { HeroBatch, HeroChange, HeroImage, HeroPeriod, HeroSetView } from "@truewords/api-client-ts/types";
 
 export type Slot = HeroPeriod["slot"];
 export type Draft = Partial<Record<Slot, string | null>>;
@@ -26,7 +26,7 @@ export function previewImage(period: HeroPeriod, scope: HeroBatch["scope"], draf
 }
 
 // 업로드한 파일의 이름이 같더라도 서버가 묶은 장면에만 자동 편성을 제공한다.
-export function sceneSets(images: HeroImage[]) {
+export function sceneSets(images: HeroImage[], saved: HeroSetView[] = []) {
   const groups = new Map<string, { title: string; category: string; images: Draft }>();
   for (const { scene, slot, category, key } of images) {
     if (!scene || !slot) continue;
@@ -34,5 +34,14 @@ export function sceneSets(images: HeroImage[]) {
     group.images[slot] = key;
     groups.set(scene, group);
   }
-  return [...groups.values()].filter((group) => slots.every((slot) => group.images[slot]));
+  const builtIn = [...groups.values()].filter((group) => slots.every((slot) => group.images[slot]));
+  return [
+    ...saved.map(({ id, title, category, dawn, day, dusk, night }) => ({
+      id,
+      title,
+      category,
+      images: { dawn, day, dusk, night },
+    })),
+    ...builtIn.map((group) => ({ ...group, id: `default-${group.title}` })),
+  ];
 }
