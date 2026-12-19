@@ -114,6 +114,7 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
 .td .picw figcaption{font-size:11px;line-height:1.2;color:var(--ink-3);white-space:nowrap}
 .td .bot{margin-top:14px;display:flex;gap:8px}
 .td .bot .btn{flex:1}
+.td .bot .btn.sumpart{flex:none;padding:0 16px}
 .steps4{display:grid;grid-template-columns:repeat(4,34px);column-gap:4px;row-gap:5px;flex:none}
 .steps4 i{height:5px;border-radius:3px;background:var(--line)}
 .steps4 i.d{background:var(--accent)}
@@ -965,13 +966,14 @@ const STEPS4 = ['새김','발견','적용','기도'];
 function todayHTML(){
   const T=TODAY, s=TODAY_STATE;
   const ts = SUMS.find(x=>x.title===T.chapter);
-  const sumrow = `<div class="sumrow"><button class="li" data-act="sumlist"><span class="ico">${ic('i-layers')}</span><span class="t"><b>AI 요약 모아보기</b><span class="num">${SUM_WORKS.length}권 · 요약 ${SUMS.length}개</span></span></button>${ts?`<button class="all" data-act="sumgo" data-slug="${ts.slug}" aria-label="오늘 대목 요약: ${esc(ts.title)}">오늘 대목 요약</button>`:''}</div>`;
+  const sumrow = `<div class="sumrow"><button class="li" data-act="sumlist"><span class="ico">${ic('i-layers')}</span><span class="t"><b>AI 요약 모아보기</b><span class="num">${SUM_WORKS.length}권 · 요약 ${SUMS.length}개</span></span></button></div>`;
   if(s==='dawn') return `<div class="dawn"><span class="ico">${ic('i-moon')}</span><span class="t"><b>새 말씀은 새벽 5시에 열려요</b><span>어제 말씀 · 천성경 말씀 ${T.from}–${T.to}</span></span><button class="sumbtn" data-act="goto" data-book="${T.book}" data-no="${T.no}">책에서 읽기${ic('i-right','s')}</button></div>${sumrow}`;
   const nd = s==='doing'?2:0;
   const mark = s==='done' ? `<span class="donechip">${ic('i-check')}새김·기도</span>`
     : `<div class="steps4" role="img" aria-label="네 단계 중 ${s==='doing'?'새김·발견 마침':'시작 전'}">${STEPS4.map((_,i)=>`<i class="${i<nd?'d':''}"></i>`).join('')}${STEPS4.map((n,i)=>`<span class="${i<nd?'d':(s==='doing'&&i===nd)?'c':''}">${n}</span>`).join('')}</div>`;
   const ticks = Array.from({length:T.total},(_,i)=>{const n=i+1; return `<i class="${n>=T.from&&n<=T.to?'t':((n>=T.prev[0]&&n<=T.prev[1])||(n>=T.next[0]&&n<=T.next[1]))?'r':''}"></i>`;}).join('');
-  const act = s==='done' ? `<button class="btn sec" data-act="goto" data-book="${T.book}" data-no="${T.no}">책에서 앞뒤로 읽기${ic('i-right','s')}</button>`
+  /* 8차: 요약 칸은 대목이 정해진(마친) 상태에서만 "책에서 앞뒤로 읽기" 옆 보조 버튼으로 */
+  const act = s==='done' ? `<button class="btn sec" data-act="goto" data-book="${T.book}" data-no="${T.no}">책에서 앞뒤로 읽기${ic('i-right','s')}</button>${ts?`<button class="btn sec sumpart" data-act="sumgo" data-slug="${ts.slug}" aria-label="이 대목 요약: ${esc(ts.title)}">이 대목 요약</button>`:''}`
     : `<button class="btn sec" data-act="today">${s==='doing'?'적용부터 이어 하기':'훈독 시작하기'}${ic('i-right','s')}</button>`;
   return `<article class="td" aria-label="오늘 훈독 말씀">
     <div class="hd"><div class="where"><b>오늘 훈독</b> · ${T.date}<span class="dow"> ${T.dow}</span></div>${mark}</div>
@@ -983,6 +985,8 @@ function todayHTML(){
     <div class="bot">${act}</div>
   </article>${sumrow}`;
 }
+/* 8차: 이어 읽기 "요약" = 그 장의 요약 카드. 12개 데이터에 없으면 숨기고 주 버튼이 폭을 채움 */
+function contSum(bid,title){ const x=SUMS.find(y=>y.title===title&&y.work===book(bid).name); return x?`<button class="btn sec" data-act="sumgo" data-slug="${x.slug}" aria-label="요약: ${esc(title)}">요약</button>`:''; }
 function bookCard(b){
   const fav = st.fav.includes(b.id); const sm = SUMMARIES[b.id];
   return `<article class="bk" data-act="openbook" data-book="${b.id}" tabindex="0" aria-label="${esc(b.name)} 읽기">
@@ -1015,14 +1019,14 @@ function renderLibrary(){
           <div class="cover c1"><span>천성경</span></div></div>
         <div class="prog">${segBar(1,9)}<span class="num">1/9 구간 · 약 3분</span></div>
         <div class="bot"><button class="btn pri" data-act="goto" data-book="cs" data-no="11">첫 구간 읽기${ic('i-right','s')}</button>
-          <button class="btn sec" data-act="summary" data-book="cs">요약</button></div>
+          ${contSum('cs','하나님의 실존')}</div>
       </article>` : `<article class="cont">
         <div class="top"><div class="txt"><div class="where">이어 읽기 · ${book(cont.book).name} · ${cont.part}</div><h3>${cont.title}</h3>
           <p class="first">${esc(cont.paras[1].t[0])}</p><span class="pno num">${cont.paras[1].no}단락 · ${esc(cont.paras[1].src)}</span></div>
           <div class="cover c2"><span>평화경</span></div></div>
         <div class="prog">${segBar(cont.pos,cont.total)}<span class="num">${cont.pos}/${cont.total} 구간 · 약 ${cont.mins}분</span></div>
         <div class="bot"><button class="btn pri" data-act="goto" data-book="pg" data-no="304">304단락부터 이어 읽기${ic('i-right','s')}</button>
-          <button class="btn sec" data-act="summary" data-book="pg">요약</button></div>
+          ${contSum(cont.book,cont.title)}</div>
       </article>`}
       <div class="side">${todayHTML()}</div>
     </div>
