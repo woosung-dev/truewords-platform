@@ -255,8 +255,11 @@ test("알림 제안 카드: 지금(KST)과 가까운 칸을 미리 고르고, �
 }) => {
   const errors = collectConsoleErrors(page);
   await stubPushBrowser(page, context);
-  // 오늘(KST) 07:40 으로 브라우저 시계를 고정한다 — 가장 가까운 칸은 아침 7:30. 날짜는 오늘 그대로 둔다.
-  const todayKst = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+  // 서비스 하루(KST 05시 시작) 07:40 으로 브라우저 시계를 고정한다 — 가장 가까운 칸은 아침 7:30.
+  // 날짜는 서버와 같은 서비스 하루로 둔다. 새벽 0~5시에 달력 날짜를 쓰면 서버·브라우저 하루가 달라 홈이 hydration 에서 어긋난다.
+  const todayKst = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(
+    new Date(Date.now() - 5 * 3_600_000),
+  );
   await page.clock.setFixedTime(new Date(`${todayKst}T07:40:00+09:00`));
   await signUp(page, `e2e-prompt-time-${Date.now()}@example.com`);
   // 알림 제안은 오늘 훈독을 마친 뒤의 홈에서만 묻는다
