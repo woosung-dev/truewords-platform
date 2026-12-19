@@ -90,6 +90,30 @@
   .pagesky--md .pagesky__s span {
     white-space: nowrap;
   }
+  /* 훈독 화면(표지·마침 머리, 단계 띠)만 시간대 그림(public/hoondok/photos/sky-*)을 쓴다. 홈·말씀·AI 질문 하늘은 그대로다.
+     켜진 시간대 층에만 걸어 한 장만 받는다. 그림이 오기 전에는 층의 그라데이션이 바탕이다 */
+  :is(.pagesky--md, .md-topsky) .sky__layer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: center 62% / cover no-repeat;
+  }
+  :is(.pagesky--md, .md-topsky)[data-sky="night"] .sky__layer--night::after {
+    background-image: url("/hoondok/photos/sky-night.webp");
+  }
+  :is(.pagesky--md, .md-topsky)[data-sky="dawn"] .sky__layer--dawn::after {
+    background-image: url("/hoondok/photos/sky-dawn.webp");
+  }
+  :is(.pagesky--md, .md-topsky)[data-sky="day"] .sky__layer--day::after {
+    background-image: url("/hoondok/photos/sky-day.webp");
+  }
+  :is(.pagesky--md, .md-topsky)[data-sky="dusk"] .sky__layer--dusk::after {
+    background-image: url("/hoondok/photos/sky-dusk.webp");
+  }
+  /* 그림에 산·해달·구름·별이 들어 있어 코드로 그린 것은 숨긴다. 아래 지평선 곡선은 남긴다 */
+  :is(.pagesky--md, .md-topsky) .sky__bg :is(.sky__band, .sky__stars, .sky__clouds, .sky__orb-pos, .sky__ridge) {
+    display: none;
+  }
   .md-skyx {
     position: absolute;
     top: 8px;
