@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 
-from sqlalchemy import Index
+from sqlalchemy import Index, Text
 from sqlmodel import Field, SQLModel
 
 
@@ -26,13 +26,13 @@ class HeroPrompt(SQLModel, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     title: str = Field(max_length=80)
     method: str = Field(default="guided", max_length=12)
-    style: str
-    scene: str
-    composition: str
-    dawn: str
-    day: str
-    dusk: str
-    night: str
+    style: str = Field(sa_type=Text)
+    scene: str = Field(sa_type=Text)
+    composition: str = Field(sa_type=Text)
+    dawn: str = Field(sa_type=Text)
+    day: str = Field(sa_type=Text)
+    dusk: str = Field(sa_type=Text)
+    night: str = Field(sa_type=Text)
 
 
 class HeroSet(SQLModel, table=True):
