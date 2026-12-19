@@ -68,7 +68,7 @@ kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:4px;p
 .tryb a{border:1px solid var(--line);color:inherit;background:#fff}
 #play{position:fixed;inset:0;z-index:50;background:rgba(30,26,22,.72);display:flex;flex-direction:column}
 #play.off{display:none}
-.pl-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);font-size:13px}
+.pl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:#fff;border-bottom:1px solid var(--line);font-size:13px}
 .pl-bar b{font-size:14px;white-space:nowrap}
 .pl-bar .h{color:var(--ink-3,#6b655e);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .pl-bar .sp{flex:1}
@@ -250,7 +250,7 @@ const _sel=select;select=function(id){_sel(id);if(id){const i=SECS.findIndex(s=>
 const pl=document.createElement('div');pl.id='play';pl.className='off';
 pl.innerHTML=`<div class="pl-bar"><b id="pl-t"></b><span class="h" id="pl-h"></span><span class="sp"></span>
 <button id="pl-m">모바일 390</button><button id="pl-p">PC 1280</button><button id="pl-r" title="처음 상태로 다시 열기">처음 상태로</button>
-<button id="pl-prev" title="이전 화면">◀</button><button id="pl-next" title="다음 화면">▶</button><a id="pl-tab" target="_blank">새 탭</a><button id="pl-x">닫기</button></div>
+<button id="pl-prev" title="이전 화면">◀</button><button id="pl-next" title="다음 화면">▶</button><a id="pl-tab" target="_blank">새 탭</a><button id="pl-x" style="background:#23211f;color:#fff;border-color:transparent;font-weight:700">✕ 닫기</button></div>
 <div class="pl-st"><div class="pl-dev" id="pl-d"><iframe id="pl-f" title="시안 직접 써 보기"></iframe></div></div>`;
 document.body.appendChild(pl);
 let plF=null, plPC=false;
@@ -263,7 +263,9 @@ function play(id){const F=frames.find(x=>x.id===id);if(!F||!F.try)return;plF=F;p
   pl.classList.remove('off');plFit();plLoad()}
 function plStep(d){const V=vis().filter(f=>f.try);let i=V.findIndex(f=>f.id===plF.id);i=(i+d+V.length)%V.length;play(V[i].id);if(mode!=='all')fitFrame(V[i])}
 const plClose=()=>{pl.classList.add('off');$('#pl-f').src='about:blank'};
-$('#pl-x').onclick=plClose;$('#pl-r').onclick=plLoad;$('#pl-prev').onclick=()=>plStep(-1);$('#pl-next').onclick=()=>plStep(1);
+$('#pl-x').onclick=plClose;
+pl.querySelector('.pl-st').addEventListener('click',e=>{if(e.target===e.currentTarget)plClose()});
+$('#pl-f').addEventListener('load',()=>{try{const w=$('#pl-f').contentWindow;w.addEventListener('keydown',e=>{if(e.key==='Escape'&&!w.document.querySelector('.sheet.on,.p3,.dlg.on,[role=dialog]'))plClose()})}catch(_){}});$('#pl-r').onclick=plLoad;$('#pl-prev').onclick=()=>plStep(-1);$('#pl-next').onclick=()=>plStep(1);
 $('#pl-m').onclick=()=>{plPC=false;plFit()};$('#pl-p').onclick=()=>{plPC=true;plFit()};
 addEventListener('resize',()=>{if(!pl.classList.contains('off'))plFit()});
 world.addEventListener('pointerdown',e=>{if(e.target.closest('.fr-try'))e.stopPropagation()},true);
