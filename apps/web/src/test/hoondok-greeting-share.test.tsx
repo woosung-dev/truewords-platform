@@ -76,7 +76,7 @@ import {
 import { JeongseongCloseScreen } from "@/features/hoondok/jeongseong/components/theme-screens";
 import { formatKstDate, weekStartOf } from "@/features/hoondok/today";
 import type { WeeklyBookmarkWeek } from "@/features/hoondok/weekly/api";
-import { WeeklyBookmarkHome } from "@/features/hoondok/weekly/components/week-home";
+import { SundayFold } from "@/features/hoondok/weekly/components/week-home";
 
 const CARD: CardPublic = {
   id: "c-week",
@@ -178,7 +178,7 @@ describe("인사 복사와 시트", () => {
     expect(screen.getByRole("dialog", { name: "보내기 시트" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "결과 link" }));
-    await waitFor(() => expect(screen.getByTestId("page-toast")).toHaveTextContent("책갈피를 건넸어요"));
+    await waitFor(() => expect(screen.getByTestId("page-toast")).toHaveTextContent("보냈어요"));
     expect(screen.getByTestId("page-toast")).not.toHaveTextContent(GREETING_TOAST);
   });
 
@@ -190,7 +190,7 @@ describe("인사 복사와 시트", () => {
     const sheet = screen.getByRole("dialog", { name: "보내기 시트" });
     await waitFor(() => expect(sheet).toHaveTextContent("말씀과 출처·링크를 글로 복사했어요"));
     fireEvent.click(screen.getByRole("button", { name: "결과 kakao" }));
-    await waitFor(() => expect(sheet).toHaveTextContent("책갈피를 건넸어요"));
+    await waitFor(() => expect(sheet).toHaveTextContent("보냈어요"));
     expect(sheet).not.toHaveTextContent(GREETING_TOAST);
   });
 
@@ -238,11 +238,11 @@ describe("주일 접기 (SCR-PWA-039)", () => {
     sundayWith(LAST_CARD);
     const writeText = vi.fn().mockResolvedValue(undefined);
     stubClipboard(writeText);
-    render(wrap(<WeeklyBookmarkHome card={CARD} />));
+    render(wrap(<SundayFold sendCard={CARD} />));
     expect(
       await screen.findByText(`이 말씀이 필요한 사람이 떠오르나요? “${SUNDAY_GREETING}” 한 마디와 함께 보내 보세요.`),
     ).toBeInTheDocument();
-    expect(screen.getByText(LAST_CARD.text)).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "지난주 책갈피 카드" })).toHaveTextContent(LAST_CARD.text);
     fireEvent.click(screen.getByRole("button", { name: "보내기" }));
     expect(writeText).toHaveBeenCalledWith(SUNDAY_GREETING);
     const sheet = screen.getByRole("dialog", { name: "보내기 시트" });
@@ -256,7 +256,7 @@ describe("주일 접기 (SCR-PWA-039)", () => {
   it("지난주 책갈피가 없으면 이번 주 책갈피로 시트를 연다", async () => {
     sundayWith(null);
     stubClipboard(vi.fn().mockResolvedValue(undefined));
-    render(wrap(<WeeklyBookmarkHome card={CARD} />));
+    render(wrap(<SundayFold sendCard={CARD} />));
     fireEvent.click(await screen.findByRole("button", { name: "보내기" }));
     expect(screen.getByRole("dialog", { name: "보내기 시트" })).toHaveTextContent(`시트 카드: ${CARD.text}`);
   });
@@ -344,7 +344,18 @@ describe("공식 정성 마친 날 (시안 13 — 공식 정성도 같은 화면
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     );
-    vi.stubGlobal("fetch", fetchSpy);
+    // 마치기 화면이 읽는 오늘 편성(없음)·훈독 기록은 저장과 따로 답한다 — 오늘 편성이 없으면 마치기를 막지 않는다
+    vi.stubGlobal("fetch", async (...args: unknown[]) => {
+      const [input] = args as [RequestInfo | URL];
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.endsWith("/hoondok/ai-daily/today")) return new Response("null", { status: 200 });
+      if (url.endsWith("/hoondok/me/meditate/record"))
+        return new Response(JSON.stringify({ record: null }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      return fetchSpy(...args);
+    });
     return fetchSpy;
   }
 
@@ -360,9 +371,12 @@ describe("공식 정성 마친 날 (시안 13 — 공식 정성도 같은 화면
     render(wrap(<JeongseongCloseScreen official />));
 
     expect(await screen.findByRole("heading", { name: "오늘이 마지막 날" })).toBeInTheDocument();
-    expect(screen.getByText(/^협회 40일 특별정성 · 40일 ·/)).toBeInTheDocument();
+    // 공식 정성은 이름이 제목, 라벨은 '협회 정성 · N일', 나의 한 줄 칸이 없다
+    expect(screen.getByRole("heading", { name: "협회 40일 특별정성" })).toBeInTheDocument();
+    expect(screen.getByText("협회 정성 · 40일")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.queryByText("처음 정한 마음")).toBeNull();
+    expect(screen.queryByText("나의 한 줄")).toBeNull();
+    await screen.findByRole("button", { name: "정성 마치기" });
 
     fireEvent.click(screen.getByRole("button", { name: "정성 마치기" }));
     await screen.findByRole("heading", { name: "40일 정성을 다 채웠어요" });

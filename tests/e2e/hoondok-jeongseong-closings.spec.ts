@@ -61,12 +61,12 @@ test("일찍 마친 정성이 계정에 남고, 정원·마친 정성 목록·�
   // 새 마치기는 기기에 쓰지 않는다
   expect(await page.evaluate(() => window.localStorage.getItem("hoondok:jeongseong:closings"))).toBeNull();
 
-  // 정원: 마친 것이 하나면 최근 줄만 있고 목록 입구("마친 정성 N개")는 없다
+  // 정원: 마친 정성 묶음에 모두 보이고, 하나면 목록 입구("해마다 보기")는 없다
   await page.goto("/garden");
-  const recent = page.getByRole("link", { name: /최근에 마친 정성/ });
+  const recent = page.getByRole("link", { name: /7일 정성 ·/ });
   await expect(recent).toBeVisible();
   await expect(recent).toContainText("조급하던 마음이 조금 풀렸어요");
-  await expect(page.getByRole("link", { name: /마친 정성 \d+개/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "해마다 보기" })).toHaveCount(0);
 
   await recent.click();
   await expect(page).toHaveURL(new RegExp(`/garden/jeongseong/${periodId}$`));

@@ -966,55 +966,57 @@
     background: repeating-linear-gradient(90deg, var(--ink-3) 0 4px, transparent 4px 8px);
     opacity: 0.55;
   }
-  .md-skipnote {
-    margin: 12px 0 0;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--surface-2);
-    font-size: 15px;
-    line-height: 1.5;
-    color: var(--ink-2);
-  }
-  .md-bm {
+  /* 이번 주 책갈피(홈과 같은 장) — 베이지 틀에 담아 오른쪽에 살짝 기울여 둔다 */
+  .md-wbm {
     position: relative;
-    margin: 24px 8px 0;
-    padding: 14px;
-    border-radius: 18px;
+    width: 236px;
+    margin: 20px 4px 0 auto;
+    padding: 10px;
+    border-radius: 16px;
     background-color: var(--card-paper);
     background-image: var(--grain);
     box-shadow: var(--shadow-card);
-    transform: rotate(-1.2deg);
+    transform: rotate(1.8deg);
   }
-  /* 책갈피 카드는 홈의 사진 카드와 같은 말씨(.pc) — 날짜·다짐만 이 화면 것이다 */
-  .md-bm .pc-frame {
-    border-radius: 12px;
+  .md-wbm .pc {
+    border-radius: 10px;
   }
-  .md-bm .pc__src {
-    overflow: visible;
-    white-space: normal;
-    text-wrap: balance;
+  .md-wbm .pc__text {
+    font-size: 6.4cqw;
   }
-  .md-bm__date {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--photo-text-2);
+  /* 착지 카드에서만 출처 줄을 한 줄로 줄인다 */
+  .md-wbm .pc__src {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
-  .md-bm__vow {
-    margin: 10px 0 0;
-    padding-top: 12px;
-    border-top: 1px dashed var(--plate-line);
-    font-size: 15px;
+  /* 줄이 날아오는 동안만 위 여백을 벌려 출발 자리를 만들고, 내려앉으면 다시 좁힌다(움직임 줄이기·다시 연 화면은 벌리지 않는다) */
+  @media (prefers-reduced-motion: no-preference) {
+    .md-wbm {
+      transition: margin-top 0.35s ease;
+    }
+    .md-wbm:has(.md-fly) {
+      margin-top: 80px;
+    }
+  }
+  /* 오늘 고른 줄 — 카드 안 말씀 아래에 엮인 한 줄 */
+  .md-wbm__woven {
+    margin: 3cqw 0 0;
+    padding: 1.5cqw 3cqw;
+    border-left: 2px solid var(--gold-2);
+    font-family: var(--font-word);
+    font-size: 5.2cqw;
     line-height: 1.5;
-    color: var(--photo-text-2);
+    color: var(--surface);
+    background: var(--sheen-10);
   }
-  .md-bm__tassel {
-    position: absolute;
-    top: -10px;
-    right: 44px;
-    width: 22px;
-    height: 84px;
-    background: var(--tassel);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+  .md-wbm__cap {
+    margin-top: 8px;
+    text-align: center;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--ink-2);
   }
   .md-pick {
     margin-top: 28px;
@@ -1391,6 +1393,24 @@
     right: 8px;
     z-index: 3;
   }
+  /* 로그인해서 마친 날 하늘 오른쪽 위에 켜지는 오늘의 금별(장식) */
+  .md-todaystar {
+    position: absolute;
+    top: 58px;
+    right: 34px;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    color: var(--star-on);
+    pointer-events: none;
+  }
+  .md-todaystar__ic {
+    width: 28px;
+    height: 28px;
+    filter: drop-shadow(0 0 8px var(--star-glow));
+  }
   .md-bgm {
     padding-bottom: 8px;
   }
@@ -1513,9 +1533,16 @@
     .pagesky--md .pagesky__owl {
       right: var(--gutter);
     }
-    .md-bm {
-      max-width: 460px;
-      margin-inline: auto;
+    .md-todaystar {
+      top: 68px;
+      right: max(34px, calc(50% - var(--measure-read) / 2 + 32px));
+    }
+  }
+  /* PC 에서는 착지 카드를 칼럼 가운데에 둔다(기울임은 그대로) */
+  @media (min-width: 1024px) {
+    .md-wbm {
+      margin-right: auto;
+      margin-left: auto;
     }
   }
 

@@ -200,12 +200,37 @@ describe("공식 정성 하늘 칩 — 공식 정성이 먼저", () => {
     fireEvent.click(chip);
 
     expect(chip).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("협회 40일 특별정성 12일째 · 12월 6일 ~ 1월 14일")).toBeInTheDocument();
+    const pop = screen.getByRole("dialog", { name: "협회 40일 특별정성" });
+    expect(pop).toHaveTextContent("12일째 · 12월 6일 ~ 1월 14일");
+    expect(screen.getByText("협회 40일 특별정성")).toHaveFocus();
     expect(screen.getByText(PUBLIC.intro)).toBeInTheDocument();
     expect(await screen.findByText("식구 1,284명이 함께해요")).toBeInTheDocument();
     const personal = screen.getByRole("link", { name: /내 정성/ });
     expect(personal).toHaveAttribute("href", "/jeongseong");
-    expect(personal).toHaveTextContent("가족을 위해 5일째 · 21일 정성");
+    expect(personal).toHaveTextContent("가정을 위해5일째 · 21일 정성");
+  });
+
+  it("작은 창은 Esc 나 바깥(배경)을 누르면 닫히고, 초점은 칩으로 돌아간다", async () => {
+    loggedIn();
+    mine({ period: PERSONAL, last_ended: null, official: JOINED });
+    publicOfficial(PUBLIC);
+    render(wrap(<ThemeJeongseongChip />));
+
+    const chip = await screen.findByRole("button", { name: "협회 40일 특별정성 12일째" });
+    fireEvent.click(chip);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(chip).toHaveAttribute("aria-expanded", "false");
+    expect(chip).toHaveFocus();
+
+    fireEvent.click(chip);
+    // 창 안을 누르면 그대로, 배경(dialog 자신)을 누르면 닫힌다
+    fireEvent.click(screen.getByText(PUBLIC.intro));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("dialog"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(chip).toHaveFocus();
   });
 
   it("식구 수가 없으면(10명 미만) 숫자를 말하지 않고, 그만하기는 확인 뒤 DELETE 한다", async () => {

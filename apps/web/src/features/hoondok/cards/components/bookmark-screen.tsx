@@ -3,14 +3,13 @@
 // SCR-PWA-023 /bookmark — 받는 순간 → 읽기 (PLAN-HD-012).
 // 오늘 처음이면 책이 벌어지고 책갈피가 올라와 카드로 펼쳐진다(약 1.6초, 1회). 이미 받은 날은 모션 없이 바로 읽기.
 // 받기 기록: 비로그인은 이 기기(localStorage KST 날짜 키), 로그인은 receive(049) — use-cards.ts.
-// 버튼: 책에 다시 꽂기(주, 역방향 모션 뒤 서고 원문) · 나의 책갈피 · 보내기(사진 카드 시트) · 모음에 담기.
+// 버튼: 보내기(사진 카드 시트) · 모음에 담기(로그인) 한 줄, 그 아래 엮인 줄(below), 맨 아래 책에 다시 꽂기(역방향 모션 뒤 서고 원문).
 // 펼친 말씀은 사진 카드(시안 p4)다. 바탕은 카드마다 정해진 사진이고 보내기에서 바꿀 수 있다.
-import { BookOpen, Share2 } from "lucide-react";
-import Link from "next/link";
+import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";
+import { BookOpen } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardPublic } from "../api";
-import { cardDayLabel, cardLongDate } from "../format";
 import { defaultBackground } from "../look";
 import {
   clearAnimations,
@@ -31,7 +30,18 @@ import { useShareFlow } from "./share-sheet";
 
 type Phase = "wait" | "moment" | "read" | "fold";
 
-export function BookmarkScreen({ card, today, from }: { card: CardPublic; today: string; from?: string }) {
+export function BookmarkScreen({
+  card,
+  today,
+  from,
+  below,
+}: {
+  card: CardPublic;
+  today: string;
+  from?: string;
+  /** 보내기 줄 아래에 둘 내용(이번 주 엮인 줄). 같은 칼럼·버튼 묶음 안에 둬서 폭과 나타나는 모션을 맞춘다 */
+  below?: ReactNode;
+}) {
   const router = useRouter();
   const { isReceived, isResolved, markReceived, userId } = useCardReceipt(card.id);
   const share = useShareFlow(userId);
@@ -138,7 +148,6 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
   const className = ["bmk", `bmk--${phase}`].join(" ");
   return (
     <section className={`col ${className}`}>
-      <p className="bmk-date">{cardDayLabel(today)}</p>
       <div className="bmk-stage" ref={stageRef}>
         <PhotoCard
           card={card}
@@ -148,7 +157,6 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
           refs={{ card: bind("card"), inner: bind("inner"), veil: bind("veil") }}
         />
         <div className="bmk-moment" ref={bind("moment")} aria-hidden="true" hidden={!isMomentShown}>
-          <p className="bmk-moment__date">{cardLongDate(today)}</p>
           <p className="bmk-moment__t">이번 주 책갈피</p>
           <div className="bmk-moment__bk" ref={bind("book")}>
             <Book
@@ -164,24 +172,10 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
         </div>
       </div>
       <div className="bmk-actions" ref={bind("ui")}>
-        {/* 원문이 닫힌 책이면 원문 화면이 404 라 버튼을 두지 않는다 */}
-        {card.can_read_full_text && (
-          <button className="pc-cta" type="button" disabled={phase !== "read"} onClick={() => setPhase("fold")}>
-            <span>
-              책에 다시 꽂기
-              <small>앞뒤 문맥을 원문에서 읽어요</small>
-            </span>
-            <span className="pc-cta__ic" aria-hidden="true">
-              <BookOpen size={22} />
-            </span>
-          </button>
-        )}
-        <div className={`bmk-row2${collect.isShown ? " bmk-row2--3" : ""}`}>
-          <Link className="btn btn-line" href="/bookmarks">
-            나의 책갈피
-          </Link>
+        {/* 모음에 담기는 로그인에서만 보인다. 없으면 보내기가 한 줄을 다 쓴다 */}
+        <div className="bmk-send">
           <button className="btn btn-line" type="button" onClick={() => share.open(card)}>
-            <Share2 size={20} aria-hidden="true" />
+            <PaperPlaneTiltIcon size={20} aria-hidden="true" />
             보내기
           </button>
           {collect.isShown && (
@@ -197,6 +191,24 @@ export function BookmarkScreen({ card, today, from }: { card: CardPublic; today:
           )}
         </div>
         {collect.isSaved && collect.label && <p className="bmk-saved">{collect.label}</p>}
+        {below}
+        {/* 원문이 닫힌 책이면 원문 화면이 404 라 버튼을 두지 않는다. 엮인 줄이 첫 화면에 보이도록 맨 아래에 둔다 */}
+        {card.can_read_full_text && (
+          <button
+            className="pc-cta bmk-fold"
+            type="button"
+            disabled={phase !== "read"}
+            onClick={() => setPhase("fold")}
+          >
+            <span>
+              책에 다시 꽂기
+              <small>앞뒤 문맥을 원문에서 읽어요</small>
+            </span>
+            <span className="pc-cta__ic" aria-hidden="true">
+              <BookOpen size={22} />
+            </span>
+          </button>
+        )}
       </div>
       {share.view}
       {collect.view}

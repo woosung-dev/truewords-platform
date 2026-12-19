@@ -3,7 +3,7 @@
 // 방향 C 화면 조각 — 시트 껍데기, 내가 쓴 한 줄, 주제 칩.
 // 시트는 정성 기간 시트·공용 시트(DialogSheet)와 같은 <dialog> 패턴이다 — 배경막·Esc·포커스 가둠은 dialog 가 맡고,
 // 열리면 제목으로 포커스를 옮기며 닫히면 연 곳으로 돌려준다. 넓은 화면(≥1024px)에서는 sheet.css 가 가운데 창으로 바꾼다.
-import { Check, Lock } from "lucide-react";
+import { Check, Lock, X } from "lucide-react";
 import { type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
 import { openDialog } from "@/components/hoondok/dialog-sheet";
 
@@ -11,11 +11,14 @@ export function ThemeSheet({
   title,
   lede,
   onClose,
+  hasCloseButton = false,
   children,
 }: {
   title: ReactNode;
   lede?: ReactNode;
   onClose: () => void;
+  /** 제목 오른쪽 닫기 X(시작 시트만 켠다 — 돌아온 날 시트는 그대로) */
+  hasCloseButton?: boolean;
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -41,9 +44,16 @@ export function ThemeSheet({
     <dialog className="sheet" ref={dialogRef} aria-labelledby={titleId} onClose={onClose} onClick={handleBackdrop}>
       <div className="sheet__panel jt-sheet">
         <div className="sheet__grip" aria-hidden="true" />
-        <h2 className="js-title" id={titleId} tabIndex={-1} ref={titleRef}>
-          {title}
-        </h2>
+        <div className={hasCloseButton ? "jt-sheet__head" : undefined}>
+          <h2 className="js-title" id={titleId} tabIndex={-1} ref={titleRef}>
+            {title}
+          </h2>
+          {hasCloseButton && (
+            <button type="button" className="icon-btn jt-sheet__x" aria-label="닫기" onClick={onClose}>
+              <X size={22} aria-hidden="true" />
+            </button>
+          )}
+        </div>
         {lede && <p className="js-lede jt-sheet__lede">{lede}</p>}
         {children}
       </div>

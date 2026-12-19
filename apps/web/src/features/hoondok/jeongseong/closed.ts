@@ -43,10 +43,9 @@ export function groupClosingsByYear(items: readonly JeongseongClosingItem[], tod
   return groups;
 }
 
-/** 정원 정성 카드: 가장 최근에 마친 한 줄과, 두 개 이상일 때만 목록 입구에 붙는 수. */
+/** 정원 "마친 정성" 묶음 머리의 목록 입구 수 — 두 개 이상일 때만 붙인다. 마친 정성 줄은 묶음에 모두 그린다. */
 export function gardenClosingView(items: readonly JeongseongClosingItem[]): {
-  recent: JeongseongClosingItem | null;
   listCount: number | null;
 } {
-  return { recent: items[0] ?? null, listCount: items.length >= 2 ? items.length : null };
+  return { listCount: items.length >= 2 ? items.length : null };
 }

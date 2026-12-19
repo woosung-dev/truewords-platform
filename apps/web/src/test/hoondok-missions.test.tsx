@@ -17,6 +17,7 @@ vi.mock("@/features/hoondok/missions-api", () => ({
 }));
 
 import { HomeGreeting } from "@/features/hoondok/components/home-sky";
+import { pickGreeting } from "@/features/hoondok/greeting";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { clearPending, readPending, writePending } from "@/features/hoondok/pending";
 import { formatKstDate } from "@/features/hoondok/today";
@@ -109,24 +110,26 @@ describe("완료 상태의 계정·날짜 경계", () => {
   });
 });
 
-// 2026-11-09 홈 "오늘의 하늘" — 히어로가 사진 대신 KST 시간대 하늘이다. 로그인 전 인사에 없는 이름이 들어가면 안 된다.
+// 2026-11-09 홈 "오늘의 하늘" — 히어로가 사진 대신 KST 시간대 하늘이다. 하늘 글자는 날짜와 한 줄 인사뿐이다(이름 인사 줄 없음, D13).
 describe("HomeGreeting 오늘의 하늘", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("사진 없이 지금 KST 시간대 하늘을 그리고 로그인 전에는 이름 없이 인사한다", async () => {
+  it("사진 없이 지금 KST 시간대 하늘에 '11월 9일 월요일'과 그 시간대 한 줄 인사를 그린다", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-09T12:00:00Z")); // KST 21:00
     loggedOut();
     const { container } = render(wrap(<HomeGreeting serverSlot="day" />));
-    expect(await screen.findByText("잘 오셨어요.")).toBeInTheDocument();
+    expect(await screen.findByText("11월 9일 월요일")).toBeInTheDocument();
+    expect(screen.getByText(pickGreeting("night", "2026-11-09"))).toBeInTheDocument();
     expect(container.querySelector(".sky")).toHaveAttribute("data-sky", "night");
     expect(container.querySelector("img")).toBeNull();
-    expect(screen.queryByText(/효진님/)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
-  it("로그인하면 같은 문장 안에 이름이 들어간다", async () => {
+  it("로그인해도 하늘에 이름 인사 줄을 두지 않는다", async () => {
     loggedIn();
     render(wrap(<HomeGreeting serverSlot="day" />));
-    expect(await screen.findByText("효진님, 잘 오셨어요.")).toBeInTheDocument();
+    expect(await screen.findByText(/^\d+월 \d+일 .요일$/)).toBeInTheDocument();
+    expect(screen.queryByText(/효진님/)).toBeNull();
   });
 });

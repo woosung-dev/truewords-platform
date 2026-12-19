@@ -339,11 +339,142 @@
   .jt-pair .btn {
     padding-inline: 10px;
   }
-  .jt-finish-hint {
-    margin: 10px 0 0;
+  /* 정성 마치기 ① — 사진 머리를 단 카드 한 장(시안 13). 사진은 책갈피 사진 배경을 다시 쓴다 */
+  .jt-close {
+    padding: 0;
+    overflow: hidden;
+  }
+  .jt-shot {
+    position: relative;
+    height: 132px;
+    background: var(--surface-2) center / cover no-repeat;
+  }
+  .jt-shot__k {
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    margin: 0;
+    padding: 4px 10px;
+    border-radius: var(--r-full);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+  }
+  .jt-close__in {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px 16px;
+  }
+  .jt-kind {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--accent-strong);
+  }
+  .jt-kind svg {
+    width: 14px;
+    height: 14px;
+  }
+  .jt-close__t {
+    margin: 0;
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .jt-close__meta {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  /* 시작할 때 쓴 한 줄 — 이 화면만 회색 점선 상자(공용 ThemeVow 는 그대로) */
+  .jt-mine {
+    margin: 6px 0 0;
+    padding: 12px 14px;
+    border: 1.5px dashed var(--line-2);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+  }
+  .jt-mine figcaption {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .jt-mine__q {
+    margin: 4px 0 0;
+    font-family: var(--font-word);
+    font-size: var(--fs-lg);
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .jt-today {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ok-strong);
+  }
+  .jt-close__cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .jt-close__sub {
+    margin: 0;
     font-size: var(--fs-xs);
     text-align: center;
     color: var(--ink-2);
+  }
+  /* 정성 마치기 ② — 카드 없이 가운데 정렬 */
+  .jt-done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0 10px;
+    text-align: center;
+  }
+  .jt-done__t {
+    margin: 0;
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .jt-done__s {
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .jt-kept {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    margin-top: 6px;
+    padding: 0 14px;
+    border-radius: var(--r-full);
+    background: var(--ok-soft);
+    color: var(--ok-strong);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .jt-kept:focus-visible {
+    outline: 2px solid var(--ok-strong);
+    outline-offset: 2px;
+  }
+  .jt-done ~ .jt-close__go {
+    margin-top: 16px;
   }
   .jt-lede {
     margin: 8px 0 0;
@@ -372,24 +503,24 @@
     .home--jt .jt-row-sect {
       margin-top: 0;
     }
-    /* 두 칸: 오른쪽 판은 두 줄을 차지하고, 왼쪽은 오늘의 훈독(1줄) 아래에 정성 한 줄 · 함께 읽기(2줄)를 바로 잇는다 */
-    .home--jt .home__grid {
-      grid-template-rows: auto 1fr;
-    }
-    .home--jt .home__grid > .home-board {
-      grid-row: 1 / span 2;
-    }
-    .home--jt .home__grid > .home__practice {
-      grid-row: 1;
-    }
+    /* 정성 살펴보기 줄은 왼쪽 칸에 세로로 쌓는다(자리는 home.css 두 칸 규칙) */
     .home--jt .home__grid > .jt-side {
-      grid-column: 1;
-      grid-row: 2;
       flex-direction: column;
       align-items: stretch;
     }
     .home--jt .jt-side > * {
       flex: none;
+    }
+    /* 정성 마치기 — 넓은 화면에서도 가운데 칸, 버튼은 왼쪽 280px(홈 훈독 버튼과 같은 규칙) */
+    .jt-close__cta {
+      align-items: flex-start;
+    }
+    .jt-close__sub {
+      text-align: left;
+    }
+    .jt-close__go {
+      align-self: flex-start;
+      width: 280px;
     }
   }
 }

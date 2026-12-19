@@ -8,10 +8,10 @@
 // 요즘 마음은 홈에서 고르지 않고 설정에만 둔다(DEC-PWA-035 D11).
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
-import { AlertCircle, Lock } from "lucide-react";
+import { AlertCircle, CalendarDays, ChevronDown, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
@@ -51,6 +51,10 @@ import { ThemeChip, ThemeLabels, ThemeSheet, ThemeVow } from "./theme-parts";
 
 const HOME = "/";
 const LIMIT_TEXT = "두 개까지 고를 수 있어요. 하나를 먼저 풀어 주세요.";
+
+// 바뀌지 않는 브라우저 기능 — 구독할 변화가 없다
+const subscribeNever = () => () => {};
+const hasShowPicker = () => "showPicker" in HTMLInputElement.prototype;
 
 // ---------- 정성 시작 (2단계) ----------
 
@@ -118,12 +122,11 @@ function ThemeGroup({
   );
 }
 
-function StartForm({ onClose }: { onClose: () => void }) {
+function StartForm({ onClose, step, onStep }: { onClose: () => void; step: 1 | 2; onStep: (step: 1 | 2) => void }) {
   const router = useRouter();
   const create = useCreateJeongseong();
   const today = useKstDate();
   const fieldId = useId();
-  const [step, setStep] = useState<1 | 2>(1);
   const [themes, setThemes] = useState<string[]>([]);
   const [isLimitShown, setIsLimitShown] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -131,6 +134,12 @@ function StartForm({ onClose }: { onClose: () => void }) {
   const [vow, setVow] = useState("");
   const [when, setWhen] = useState<StartWhen>("today");
   const [pickedDate, setPickedDate] = useState("");
+  const dateRef = useRef<HTMLInputElement>(null);
+  // 달력을 바로 여는 showPicker 가 있으면 날짜 칸을 숨겨 두고 "날짜 고르기"를 누를 때 연다. 없으면 예전처럼 날짜 칸을 보인다
+  // 서버·첫 렌더는 false — 브라우저에서 달력 열기(showPicker)를 지원할 때만 날짜 칸을 숨기고 버튼으로 연다
+  const hasPicker = useSyncExternalStore(subscribeNever, hasShowPicker, () => false);
+  const [isPickBlocked, setIsPickBlocked] = useState(false);
+  const canPick = hasPicker && !isPickBlocked;
   const [duration, setDuration] = useState(DEFAULT_DURATION);
   const [isCustom, setIsCustom] = useState(false);
   const [customText, setCustomText] = useState("");
@@ -148,10 +157,20 @@ function StartForm({ onClose }: { onClose: () => void }) {
     if (isMoreOpen) moreRef.current?.querySelector("button")?.focus();
   }, [isMoreOpen]);
 
-  // 직접 정하기를 펴면 숫자 칸으로 초점을 옮긴다(버튼이 사라져 초점이 시트 밖으로 빠지지 않게)
+  // 직접 정하기를 펴면 숫자 칸으로 초점을 옮긴다
   useEffect(() => {
     if (isCustom) customRef.current?.focus();
   }, [isCustom]);
+
+  // "날짜 고르기"를 누르면(이미 골라져 있어도) 달력을 바로 연다. 브라우저가 막으면 날짜 칸을 보여 준다
+  function openPicker() {
+    if (!canPick) return;
+    try {
+      dateRef.current?.showPicker();
+    } catch {
+      setIsPickBlocked(true);
+    }
+  }
 
   function handleThemes(next: string[]) {
     setThemes(next);
@@ -217,7 +236,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
           </p>
         )}
         <div className="js-cta jt-sticky">
-          <HoondokButton disabled={themes.length === 0} onClick={() => setStep(2)}>
+          <HoondokButton disabled={themes.length === 0} onClick={() => onStep(2)}>
             {themes.length === 0 ? "주제를 골라 주세요" : "다음"}
           </HoondokButton>
           <HoondokButton variant="ghost" onClick={onClose}>
@@ -229,20 +248,18 @@ function StartForm({ onClose }: { onClose: () => void }) {
 
   const picked = themes.map(themeOption).filter((o): o is ThemeOption => Boolean(o));
   return (
-    <div className="js-form">
+    <div className="js-form jt-start2">
       <StepMark step={2} />
-      <div>
-        <p className="jt-group__t">무엇을 위한 정성</p>
+      <div className="jt-picked">
         <ThemeLabels labels={picked.map((o) => o.label)} />
       </div>
       <div className="field js-field">
         <label className="field__label" htmlFor={`${fieldId}-vow`}>
           한 줄 <span className="js-optional">(선택)</span>
         </label>
-        <textarea
+        <input
           id={`${fieldId}-vow`}
-          className="js-vow-input"
-          rows={2}
+          type="text"
           maxLength={RESOLUTION_MAX_LENGTH}
           placeholder="예: 어머니의 건강을 위해"
           aria-describedby={`${fieldId}-vow-help ${fieldId}-vow-count`}
@@ -251,7 +268,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
         />
         <div className="js-vow-foot">
           <span className="field__help js-vow-help" id={`${fieldId}-vow-help`}>
-            <Lock size={14} aria-hidden="true" />내 계정에 남아요
+            <Pencil size={14} aria-hidden="true" />내 계정에 남아요
           </span>
           <span className="js-vow-count" id={`${fieldId}-vow-count`}>
             {vow.length}/{RESOLUTION_MAX_LENGTH}
@@ -267,39 +284,44 @@ function StartForm({ onClose }: { onClose: () => void }) {
             [
               { id: "today", title: "오늘부터", note: formatMonthDayWeekday(today) },
               { id: "sunday", title: "다음 주일부터", note: formatMonthDay(sunday) },
-              { id: "pick", title: "날짜 고르기", note: pickedDate ? formatMonthDay(pickedDate) : "30일 안" },
+              { id: "pick", title: "날짜 고르기", note: pickedDate ? formatMonthDay(pickedDate) : "" },
             ] as const
           ).map((option) => (
-            <label className="js-opt" key={option.id} data-on={option.id === when ? "" : undefined}>
+            <label
+              className={option.id === "pick" ? "js-opt jt-pick" : "js-opt"}
+              key={option.id}
+              data-on={option.id === when ? "" : undefined}
+            >
               <input
                 type="radio"
                 name={`${fieldId}-when`}
                 value={option.id}
                 checked={option.id === when}
                 onChange={() => setWhen(option.id)}
+                onClick={option.id === "pick" ? openPicker : undefined}
               />
+              {option.id === "pick" && !option.note && <CalendarDays size={18} aria-hidden="true" />}
               <b>{option.title}</b>
-              <span>{option.note}</span>
+              {option.note && <span>{option.note}</span>}
             </label>
           ))}
         </div>
-        {when === "pick" && (
+        {(canPick || when === "pick") && (
           <>
             <label className="sr-only" htmlFor={`${fieldId}-date`}>
               시작일
             </label>
             <input
+              ref={dateRef}
               id={`${fieldId}-date`}
+              className={canPick ? "jt-date--hidden" : undefined}
+              tabIndex={canPick ? -1 : undefined}
               type="date"
               min={range.min}
               max={range.max}
               value={pickedDate}
-              aria-describedby={`${fieldId}-date-help`}
               onChange={(event) => setPickedDate(event.target.value)}
             />
-            <span className="field__help" id={`${fieldId}-date-help`}>
-              오늘부터 30일 안에서 고를 수 있어요
-            </span>
           </>
         )}
       </div>
@@ -307,7 +329,7 @@ function StartForm({ onClose }: { onClose: () => void }) {
         <span className="field__label" id={`${fieldId}-term`}>
           기간
         </span>
-        <div className="js-opts" role="radiogroup" aria-labelledby={`${fieldId}-term`}>
+        <div className="js-opts jt-term" role="radiogroup" aria-labelledby={`${fieldId}-term`}>
           {DURATION_OPTIONS.map((option) => {
             const isOn = !isCustom && option.days === duration;
             return (
@@ -328,8 +350,19 @@ function StartForm({ onClose }: { onClose: () => void }) {
             );
           })}
         </div>
-        {isCustom ? (
-          <div className="jt-custom">
+        {/* 다시 누르면 접히고 고른 기간(프리셋)으로 돌아간다. 공용 MoreButton 은 접지 않으므로 이 시트 전용 토글을 쓴다 */}
+        <button
+          type="button"
+          className="jt-custom-toggle"
+          aria-expanded={isCustom}
+          aria-controls={`${fieldId}-custom`}
+          onClick={() => setIsCustom((open) => !open)}
+        >
+          직접 정하기
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+        {isCustom && (
+          <div className="jt-custom" id={`${fieldId}-custom`}>
             <label className="sr-only" htmlFor={`${fieldId}-days`}>
               직접 정하기 ({JEONGSEONG_MIN_DAYS}~{JEONGSEONG_MAX_DAYS}일)
             </label>
@@ -345,21 +378,16 @@ function StartForm({ onClose }: { onClose: () => void }) {
               aria-describedby={`${fieldId}-days-help`}
               onChange={(event) => setCustomText(event.target.value)}
             />
-            <span className="jt-custom__t" id={`${fieldId}-days-help`}>
+            <span className="jt-custom__u">일 동안</span>
+            <span className="jt-custom__end" id={`${fieldId}-days-help`}>
               {days === null
-                ? `일 동안 · ${JEONGSEONG_MIN_DAYS}~${JEONGSEONG_MAX_DAYS}일`
+                ? `${JEONGSEONG_MIN_DAYS}~${JEONGSEONG_MAX_DAYS}일`
                 : isStartValid
-                  ? `일 동안 · ${formatMonthDay(addDaysIso(startedOn, days - 1))}까지`
-                  : "일 동안"}
+                  ? `${formatMonthDay(addDaysIso(startedOn, days - 1))}까지`
+                  : ""}
             </span>
           </div>
-        ) : (
-          <MoreButton label="직접 정하기" className="jt-more" onClick={() => setIsCustom(true)} />
         )}
-        <span className="field__help">
-          하루를 쉬어도 정성은 끊기지 않아요. 진행은 ‘{dayOfText(days ?? DEFAULT_DURATION, 1)}’처럼 글로만 보여요.
-          오늘의 실천은 그대로예요.
-        </span>
       </div>
       {message && (
         <p className="hint hint--alert" role="alert">
@@ -367,11 +395,11 @@ function StartForm({ onClose }: { onClose: () => void }) {
           {message}
         </p>
       )}
-      <div className="js-cta">
+      <div className="js-cta jt-sticky">
         <HoondokButton isLoading={create.isPending} disabled={!isStartValid || days === null} onClick={handleStart}>
           {isStartValid ? startButtonText(when, startedOn) : "시작일을 골라 주세요"}
         </HoondokButton>
-        <HoondokButton variant="ghost" onClick={() => setStep(1)}>
+        <HoondokButton variant="ghost" isSmall className="jt-back" onClick={() => onStep(1)}>
           뒤로
         </HoondokButton>
       </div>
@@ -381,14 +409,17 @@ function StartForm({ onClose }: { onClose: () => void }) {
 
 function StartSheet({ onClose }: { onClose: () => void }) {
   const { user, isLoading } = useCurrentUser();
+  // 단계는 시트가 가진다 — 설명(lede)은 1단계에만 둔다(2단계는 한 화면에 들어가게)
+  const [step, setStep] = useState<1 | 2>(1);
   return (
     <ThemeSheet
       title="무엇을 위한 정성인가요?"
-      lede="두 개까지 골라요. 정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요."
+      lede={step === 1 ? "두 개까지 골라요. 정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요." : undefined}
       onClose={onClose}
+      hasCloseButton
     >
       {isLoading || user ? (
-        <StartForm onClose={onClose} />
+        <StartForm onClose={onClose} step={step} onStep={setStep} />
       ) : (
         <div className="js-cta jt-gate">
           <p className="js-gate">정성은 기간을 기억해야 해서 로그인이 필요해요.</p>

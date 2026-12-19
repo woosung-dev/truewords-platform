@@ -519,6 +519,20 @@ async def test_schedule_topic_set_keep_and_clear(api):
     assert week[0]["topic"] is None
 
 
+async def test_today_carries_work_title_and_hides_without_right(api):
+    """오늘 훈독 판 제목은 권리 행의 책 이름. 권리 행이 빠지면 응답 자체가 null 이라 책 이름만 null 인 경우는 없다."""
+    client, svc, _, jobs, session = api
+    content_id = await created(client, svc, jobs)
+    assert (await client.put(SCHEDULE, json={"days": [day_after(0)], "content_id": content_id})).status_code == 200
+    assert (await client.get("/hoondok/ai-daily/today")).json()["work_title"] == "천성경"
+
+    right = await svc.repo.right_for("천성경.pdf")
+    assert right is not None
+    await session.delete(right)
+    await session.flush()
+    assert (await client.get("/hoondok/ai-daily/today")).json() is None
+
+
 async def test_list_aggregates_and_delete_keeps_only_past_days(api):
     client, svc, _, jobs, session = api
     content_id = await created(client, svc, jobs)

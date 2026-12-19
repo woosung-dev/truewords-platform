@@ -1,5 +1,5 @@
-// 홈 "오늘의 하늘" (SCR-PWA-002) 순수 함수. 시간대는 그 달 서울 일출·일몰로 고른다(실제 KST 시각 —
-// 하루 경계 05시와 무관하게 빛은 실제 시각을 따른다).
+// 홈 "오늘의 하늘" (SCR-PWA-002) 순수 함수. 새벽은 하루 경계 05시(새 말씀이 열리는 시각)에 시작하고,
+// 낮·저녁·밤 경계는 그 달 서울 일출·일몰로 고른다(실제 KST 시각).
 // KST 는 서머타임이 없는 UTC+9 고정이라 시각 계산에 Intl 없이 9시간을 더한다.
 
 export type SkySlot = "dawn" | "day" | "dusk" | "night";
@@ -26,10 +26,10 @@ const SEOUL_SUN_TIMES: readonly (readonly [sunrise: number, sunset: number])[] =
   [7 * 60 + 35, 17 * 60 + 15],
 ];
 
-/** 그 달 시간대 경계(KST 분): 새벽 시작 = 일출 −60, 낮 시작 = 일출 +30, 저녁 시작 = 일몰 −30, 밤 시작 = 일몰 +60 */
+/** 그 달 시간대 경계(KST 분): 새벽 시작 = 05시(시안 s14 — 새 하루가 열리면 새벽), 낮 시작 = 일출 +30, 저녁 시작 = 일몰 −30, 밤 시작 = 일몰 +60 */
 function boundariesFor(monthIndex: number): readonly [number, number, number, number] {
   const [sunrise, sunset] = SEOUL_SUN_TIMES[monthIndex] ?? [6 * 60, 18 * 60];
-  return [sunrise - 60, sunrise + 30, sunset - 30, sunset + 60];
+  return [5 * 60, sunrise + 30, sunset - 30, sunset + 60];
 }
 
 export function skySlotAt(now: Date = new Date()): SkySlot {
@@ -43,8 +43,7 @@ export function skySlotAt(now: Date = new Date()): SkySlot {
 }
 
 /**
- * 한 주 별자리를 완성하는 "밤"인가. 밤 시간대 가운데 해가 진 뒤부터 하루 경계(05시) 전까지만이다 —
- * 05시부터 새벽 전까지도 하늘은 밤이지만 그날 훈독을 하기 전이라 뺀다(토요일 새벽에 별자리가 먼저 완성되지 않게).
+ * 한 주 별자리를 완성하는 "밤"인가. 밤 시간대 가운데 해가 진 뒤부터 하루 경계(05시) 전까지다.
  */
 export function isClosingNightAt(now: Date = new Date()): boolean {
   const hour = new Date(now.getTime() + KST_OFFSET_MS).getUTCHours();

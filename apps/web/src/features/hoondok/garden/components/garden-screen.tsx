@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, ChevronRight, Footprints, Highlighter, NotebookPen, Sprout } from "lucide-react";
+import { Bookmark, ChevronRight, Footprints, Highlighter, NotebookPen } from "lucide-react";
 import Link from "next/link";
 // index.ts 의 export 정리는 W4 담당이라 경로를 직접 가리킨다 (PLAN-HD-002 §3.1).
 import { HoondokButton } from "@/components/hoondok";
@@ -69,7 +69,9 @@ function CollectionsSection() {
       <div className="card ps-list">
         {rows.map(({ href, icon: Icon, title, desc }) => (
           <Link key={href} className="ps-list__row" href={href}>
-            <Icon size={22} aria-hidden="true" />
+            <span className="gd-list-ic" aria-hidden="true">
+              <Icon size={20} />
+            </span>
             <span className="fm-entry__bd">
               <b>{title}</b>
               <span>{desc}</span>
@@ -98,8 +100,9 @@ export function GardenScreen() {
       <section className="col gd-screen">
         <div className="card">
           <div className="empty">
+            {/* 자라남 비유(새싹)는 쓰지 않는다(D8) */}
             <span className="empty__ic" aria-hidden="true">
-              <Sprout size={28} />
+              <Bookmark size={28} />
             </span>
             <h2 className="empty__title">로그인하면 훈독 기록과 정성을 볼 수 있어요</h2>
             <p className="empty__body">지난 주들의 책갈피 · 진행 중인 정성 · 형광펜과 노트가 여기에 모여요.</p>

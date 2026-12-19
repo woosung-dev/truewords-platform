@@ -1346,6 +1346,17 @@
               }
             ],
             "title": "Topic"
+          },
+          "work_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Title"
           }
         },
         "required": [

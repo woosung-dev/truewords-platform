@@ -798,6 +798,10 @@ export type AiDailyToday = {
      * Topic
      */
     topic?: string | null;
+    /**
+     * Work Title
+     */
+    work_title?: string | null;
 };
 
 /**

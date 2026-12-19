@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CalendarDays, Lock, UsersRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,6 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIsViewer } from "@/features/auth/hooks";
 import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import {
@@ -64,13 +65,36 @@ export function OfficialEditPage({ id }: { id: string }) {
       </div>
     );
   }
-  return <OfficialForm key={item.updated_at} item={item} />;
+  return <OfficialForm key={`${item.id}:${item.updated_at}`} item={item} />;
 }
 
-/** 공식 정성 등록·고치기 (API-HD-130·131). 시작한 뒤에는 이름·소개만 바꿀 수 있다. */
-export function OfficialForm({ item }: { item?: OfficialJeongseongAdminItem }) {
+/** 글자 수는 입력칸 아래 오른쪽에 둔다. */
+function CharCount({ value, max }: { value: string; max: number }) {
+  return (
+    <p className="text-right text-xs text-muted-foreground tabular-nums">
+      {value.length}/{max}
+    </p>
+  );
+}
+
+function LockedLabel({ htmlFor, locked, children }: { htmlFor: string; locked: boolean; children: string }) {
+  return (
+    <Label htmlFor={htmlFor} className={locked ? "gap-1 text-muted-foreground" : undefined}>
+      {children}
+      {locked && <Lock className="size-3.5" aria-hidden />}
+    </Label>
+  );
+}
+
+/**
+ * 공식 정성 등록·고치기 (API-HD-130·131). 시작한 뒤에는 이름·소개만 바꿀 수 있다.
+ * onClose 가 있으면 목록 옆 편집 패널로, 없으면 /new·/[id] 한 페이지로 그린다.
+ * viewer 는 같은 폼을 읽기 전용으로 보고 저장·취소 버튼이 없다(쓰기 권한은 서버가 최종 검사).
+ */
+export function OfficialForm({ item, onClose }: { item?: OfficialJeongseongAdminItem; onClose?: () => void }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const viewer = useIsViewer();
   const [values, setValues] = useState<Values>(item ? valuesOf(item) : EMPTY);
   const locked = item !== undefined && item.state !== "upcoming";
   const set = (key: keyof Values) => (e: { target: { value: string } }) =>
@@ -105,6 +129,170 @@ export function OfficialForm({ item }: { item?: OfficialJeongseongAdminItem }) {
         duration >= 1 &&
         duration <= OFFICIAL_DURATION_MAX));
   const badge = item && officialStateBadge(item);
+  const panel = onClose !== undefined;
+
+  const fields = (
+    <form
+      className={panel ? "space-y-4" : "max-w-2xl space-y-4 rounded-lg border bg-card p-4"}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (canSave && !viewer) save.mutate();
+      }}
+    >
+      <div className="space-y-1.5">
+        <Label htmlFor="official-name">이름</Label>
+        <Input
+          id="official-name"
+          value={values.name}
+          maxLength={OFFICIAL_NAME_MAX}
+          readOnly={viewer}
+          onChange={set("name")}
+          placeholder="예: 협회 40일 특별정성"
+        />
+        <CharCount value={values.name} max={OFFICIAL_NAME_MAX} />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="official-intro">소개 한 줄</Label>
+        <Input
+          id="official-intro"
+          value={values.intro}
+          maxLength={OFFICIAL_INTRO_MAX}
+          readOnly={viewer}
+          onChange={set("intro")}
+        />
+        <CharCount value={values.intro} max={OFFICIAL_INTRO_MAX} />
+      </div>
+      <div className={panel ? "grid grid-cols-2 gap-3" : "grid gap-4 sm:grid-cols-2"}>
+        <div className="space-y-1.5">
+          <LockedLabel htmlFor="official-start" locked={locked}>
+            시작일
+          </LockedLabel>
+          <div className="relative">
+            {locked && (
+              <CalendarDays
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+            )}
+            <Input
+              id="official-start"
+              type="date"
+              value={values.started_on}
+              min={item ? undefined : kstTodayIso()}
+              disabled={locked}
+              readOnly={viewer}
+              onChange={set("started_on")}
+              className={locked ? "pl-9 [&::-webkit-calendar-picker-indicator]:hidden" : undefined}
+            />
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <LockedLabel htmlFor="official-duration" locked={locked}>
+            기간(일)
+          </LockedLabel>
+          <Input
+            id="official-duration"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={OFFICIAL_DURATION_MAX}
+            value={values.duration_days}
+            disabled={locked}
+            readOnly={viewer}
+            onChange={set("duration_days")}
+          />
+        </div>
+      </div>
+      {locked && item && (
+        <p className="flex items-start gap-2 rounded-md border border-warning-border bg-warning-soft px-3 py-2.5 text-sm text-warning">
+          <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          {item.state === "ongoing"
+            ? `진행이 시작돼 시작일·기간은 바꿀 수 없어요. ${officialMonthDay(item.end_on)}에 자동으로 마침이 돼요.`
+            : "마친 정성이라 시작일·기간은 바꿀 수 없어요."}
+        </p>
+      )}
+      <div className="space-y-1.5">
+        <Label htmlFor="official-notice">협회 공지 링크 (선택)</Label>
+        <Input
+          id="official-notice"
+          type="url"
+          value={values.notice_url}
+          disabled={locked}
+          readOnly={viewer}
+          onChange={set("notice_url")}
+          placeholder="https://"
+        />
+      </div>
+      {item?.state === "ongoing" && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <UsersRound className="size-4 shrink-0" aria-hidden />
+          <span>
+            <b className="font-semibold text-foreground">{item.participants.toLocaleString("ko-KR")}명</b> 함께하는 중
+          </span>
+        </p>
+      )}
+      {save.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {officialMutationErrorMessage(save.error, "저장에 실패했습니다")}
+        </p>
+      )}
+      {!viewer && (
+        <div className="flex justify-end gap-2 border-t pt-4">
+          {panel ? (
+            // 패널에서 취소는 고친 내용을 되돌린다. 패널 닫기는 머리의 X 가 맡는다.
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setValues(item ? valuesOf(item) : EMPTY);
+                save.reset();
+              }}
+            >
+              취소
+            </Button>
+          ) : (
+            <Link href="/hoondok/official-jeongseongs" className={buttonVariants({ variant: "outline" })}>
+              취소
+            </Link>
+          )}
+          <Button type="submit" disabled={!canSave || save.isPending}>
+            {item ? "저장" : "등록"}
+          </Button>
+        </div>
+      )}
+    </form>
+  );
+
+  if (panel) {
+    return (
+      <section aria-labelledby="official-edit-heading" className="space-y-4 rounded-lg border bg-card p-4">
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h2 id="official-edit-heading" className="text-base font-semibold">
+              {item ? item.name : "새 공식 정성"}
+            </h2>
+            {/* 패널 머리는 상태 낱말만 보인다(N일째는 목록 배지에 있다) */}
+            {badge && (
+              <StatusBadge tone={badge.tone} className={badge.className}>
+                {badge.label.split(" · ")[0]}
+              </StatusBadge>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="ml-auto shrink-0 text-muted-foreground"
+            aria-label="선택 닫기"
+            onClick={onClose}
+          >
+            <X aria-hidden />
+          </Button>
+        </div>
+        {fields}
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-5 page-wide">
@@ -119,105 +307,15 @@ export function OfficialForm({ item }: { item?: OfficialJeongseongAdminItem }) {
         title={item ? item.name : "새 공식 정성"}
         description={
           badge ? (
-            <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+            <StatusBadge tone={badge.tone} className={badge.className}>
+              {badge.label}
+            </StatusBadge>
           ) : (
             "이름·소개·시작일·기간·공지 링크만 받아요. 상태는 날짜로 저절로 바뀌어요."
           )
         }
       />
-
-      <form
-        className="max-w-2xl space-y-4 rounded-lg border bg-card p-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (canSave) save.mutate();
-        }}
-      >
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="official-name">이름</Label>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {values.name.length}/{OFFICIAL_NAME_MAX}
-            </span>
-          </div>
-          <Input
-            id="official-name"
-            value={values.name}
-            maxLength={OFFICIAL_NAME_MAX}
-            onChange={set("name")}
-            placeholder="예: 협회 40일 특별정성"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="official-intro">소개 한 줄</Label>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {values.intro.length}/{OFFICIAL_INTRO_MAX}
-            </span>
-          </div>
-          <Input id="official-intro" value={values.intro} maxLength={OFFICIAL_INTRO_MAX} onChange={set("intro")} />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="official-start">시작일</Label>
-            <Input
-              id="official-start"
-              type="date"
-              value={values.started_on}
-              min={item ? undefined : kstTodayIso()}
-              disabled={locked}
-              onChange={set("started_on")}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="official-duration">기간(일)</Label>
-            <Input
-              id="official-duration"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={OFFICIAL_DURATION_MAX}
-              value={values.duration_days}
-              disabled={locked}
-              onChange={set("duration_days")}
-            />
-          </div>
-        </div>
-        {locked && item && (
-          <p className="text-sm text-muted-foreground">
-            {item.state === "ongoing"
-              ? `진행이 시작돼 시작일·기간은 바꿀 수 없어요. ${officialMonthDay(item.end_on)}에 자동으로 마침이 돼요.`
-              : "마친 정성이라 시작일·기간은 바꿀 수 없어요."}
-          </p>
-        )}
-        <div className="space-y-1.5">
-          <Label htmlFor="official-notice">협회 공지 링크 (선택)</Label>
-          <Input
-            id="official-notice"
-            type="url"
-            value={values.notice_url}
-            disabled={locked}
-            onChange={set("notice_url")}
-            placeholder="https://"
-          />
-        </div>
-        {item?.state === "ongoing" && (
-          <p className="text-sm">{item.participants.toLocaleString("ko-KR")}명 함께하는 중</p>
-        )}
-        {save.isError && (
-          <p role="alert" className="text-sm text-destructive">
-            {officialMutationErrorMessage(save.error, "저장에 실패했습니다")}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <Link href="/hoondok/official-jeongseongs" className={buttonVariants({ variant: "outline" })}>
-            취소
-          </Link>
-          <Button type="submit" disabled={!canSave || save.isPending}>
-            {item ? "저장" : "등록"}
-          </Button>
-        </div>
-      </form>
+      {fields}
     </div>
   );
 }

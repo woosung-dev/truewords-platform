@@ -8,35 +8,131 @@
     margin-top: 8px;
   }
 
-  /* 직접 정하기 — 숫자 칸 + "일 동안 · M월 D일까지" */
+  /* 시작 시트 머리 — 제목 오른쪽 닫기 X */
+  .jt-sheet__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .jt-sheet__x {
+    flex: none;
+    margin: -8px -10px 0 0;
+  }
+
+  /* 2단계 — 390×844 한 화면에 시작 버튼까지 들어오게 묶음 간격 10px, 칸 높이 언제부터 52px·기간 56px(시안 11) */
+  .js-form.jt-start2 {
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .jt-start2 .field__label {
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .jt-start2 .jt-when .js-opt {
+    min-height: 52px;
+    padding: 6px;
+  }
+  .jt-start2 .jt-term .js-opt {
+    min-height: 56px;
+    padding: 6px;
+  }
+  .jt-start2 .jt-back {
+    align-self: center;
+  }
+  /* 고른 주제 — 이 시트에서만 강조색 칩 */
+  .jt-picked .jt-label {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-weight: 700;
+  }
+  /* 날짜 고르기 — 점선 칸. 누르면 달력이 바로 열린다(날짜 칸은 숨겨 둔다) */
+  .jt-pick:not([data-on]) {
+    border-style: dashed;
+  }
+  .jt-pick svg {
+    color: var(--ink-2);
+  }
+  .js-field input[type="date"].jt-date--hidden {
+    position: absolute;
+    width: 1px;
+    min-height: 0;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 직접 정하기 — 왼쪽 작은 토글. 펴면 강조색과 위 화살표, 다시 누르면 접힌다 */
+  .jt-custom-toggle {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .jt-custom-toggle[aria-expanded="true"] {
+    color: var(--accent-strong);
+  }
+  .jt-custom-toggle svg {
+    transition: transform 0.15s ease;
+  }
+  .jt-custom-toggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .jt-custom-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* 펼친 칸 — 연한 강조 상자 한 줄: 숫자 칸 · "일 동안" · 오른쪽 끝 "M월 D일까지" */
   .jt-custom {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-top: 8px;
-  }
-  .jt-custom__input {
-    width: 96px;
-    min-height: 48px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
+    padding: 10px 12px;
+    border: 1.5px solid var(--accent);
     border-radius: var(--r-sm);
-    background: var(--surface);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--fs-lg); /* iOS 확대 방지 */
-    font-variant-numeric: tabular-nums;
+    background: var(--accent-soft);
   }
-  .jt-custom__input:focus-visible {
+  /* 공용 .field input 보다 앞서게 상자 클래스를 함께 쓴다 */
+  .jt-custom .jt-custom__input {
+    width: 72px;
+    padding: 6px 10px;
+    border: 1.5px solid var(--accent);
+    border-radius: var(--r-xs);
+    background: var(--surface);
+    color: var(--accent-strong);
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .jt-custom .jt-custom__input:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
-  .jt-custom__t {
+  .jt-custom__u {
     font-size: var(--fs-sm);
+    color: var(--ink);
+  }
+  .jt-custom__end {
+    margin-left: auto;
+    font-size: var(--fs-xs);
     color: var(--ink-2);
   }
 
-  /* 하늘 안 정성 칩 "정성 12일째 · 가정을 위해" — 정성 살펴보기로 간다 */
+  /* 하늘 안 정성 칩 "정성 12일째 · 가정을 위해" — 정성 살펴보기로 간다. 하늘 글자색 바탕의 불투명 칩(시안 .sky__chip) */
   .jt-chip {
     display: inline-flex;
     align-items: center;
@@ -46,10 +142,10 @@
     margin: 8px 0 0;
     padding: 4px 12px;
     border-radius: var(--r-full);
-    background: color-mix(in srgb, var(--surface) 82%, transparent);
-    color: var(--ink);
+    background: var(--on-sky);
+    color: var(--chip-ink);
     font-size: var(--fs-sm);
-    font-weight: 600;
+    font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
     overflow: hidden;

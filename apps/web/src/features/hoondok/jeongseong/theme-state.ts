@@ -130,3 +130,10 @@ export function themeLabels(topic: string): string[] {
   const theme = themeFromTopic(topic);
   return theme.length > 0 ? theme.map((o) => o.label) : [topic];
 }
+
+/** 하늘 칩에 보이는 주제 이름. 저장값(topic 의 선택지 라벨 "가족을 위해")은 그대로 두고 칩 글자만 "가정을 위해"로 쓴다(결정 5) */
+const CHIP_LABELS: Readonly<Record<string, string>> = { "가족을 위해": "가정을 위해" };
+
+export function themeChipLabel(label: string): string {
+  return CHIP_LABELS[label] ?? label;
+}

@@ -140,16 +140,9 @@ describe("마친 정성 목록", () => {
 });
 
 describe("나의 정원 정성 묶음", () => {
-  it("맺은 것이 없으면 최근 줄도 목록 입구도 없다", () => {
-    expect(gardenClosingView([])).toEqual({ recent: null, listCount: null });
-  });
-
-  it("하나면 최근 줄만, 둘 이상이면 머리에 '마친 정성 N개' 입구를 붙인다", () => {
-    const one = gardenClosingView([item("a", "2026-11-30")]);
-    expect(one.recent?.period_id).toBe("a");
-    expect(one.listCount).toBeNull();
-    const two = gardenClosingView([item("a", "2026-11-30"), item("b", "2026-10-01")]);
-    expect(two.recent?.period_id).toBe("a");
-    expect(two.listCount).toBe(2);
+  it("맺은 것이 하나 이하면 목록 입구가 없고, 둘 이상이면 머리에 '마친 정성 N개' 입구를 붙인다", () => {
+    expect(gardenClosingView([])).toEqual({ listCount: null });
+    expect(gardenClosingView([item("a", "2026-11-30")])).toEqual({ listCount: null });
+    expect(gardenClosingView([item("a", "2026-11-30"), item("b", "2026-10-01")])).toEqual({ listCount: 2 });
   });
 });

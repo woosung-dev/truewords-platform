@@ -93,7 +93,7 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     tabId: "garden",
     variant: "app",
   },
-  // 마친 정성 (방향 C) — 정원 정성 묶음의 "마친 정성 N개"·"최근에 마친 정성"에서 들어온다. 하루 보기처럼 들어온 곳으로 돌아간다
+  // 마친 정성 (방향 C) — 정원 "마친 정성" 묶음의 머리 링크·각 줄에서 들어온다. 하루 보기처럼 들어온 곳으로 돌아간다
   { match: "/garden/jeongseong", title: "마친 정성", backHref: "/garden", tabId: "garden", variant: "app" },
   {
     match: "/garden/jeongseong/",
