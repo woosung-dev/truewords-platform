@@ -120,9 +120,9 @@ describe("표기", () => {
       "건강 · 가정을 위해 드리는 정성에 맞춰 골랐어요",
     );
     expect(weekOpenReason("jeongseong", ["감사"])).toBe("감사 정성에 맞춰 골랐어요");
-    expect(weekOpenReason("jeongseong", [])).toBe("정성 주제에 맞춰 이번 주에 꽂힌 한 장이에요.");
-    expect(weekOpenReason("woven", ["감사"])).toBe("지난주 엮은 주제에 맞춰 이번 주에 꽂힌 한 장이에요.");
-    expect(weekOpenReason("general", [])).toBe("이번 주에 꽂힌 한 장이에요.");
+    expect(weekOpenReason("jeongseong", [])).toBe("정성 주제에 맞춰 골랐어요.");
+    expect(weekOpenReason("woven", ["감사"])).toBe("지난주 엮은 주제에 맞춰 골랐어요.");
+    expect(weekOpenReason("general", [])).toBe("이번 주에 고른 한 장이에요.");
   });
 
   it("홈 덧말은 오늘 줄이 있을 때만, 토요일은 '다 엮였어요'", () => {

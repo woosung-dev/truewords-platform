@@ -10,8 +10,6 @@ import { quoteSize } from "./bookmark-card";
 
 export type PhotoCardRefs = {
   card?: Ref<HTMLElement>;
-  inner?: Ref<HTMLDivElement>;
-  veil?: Ref<HTMLSpanElement>;
 };
 
 /** 훈독 표시 (금색 책갈피 + 훈독). 출처와 함께 늘 보인다 */
@@ -74,7 +72,7 @@ export function PhotoCard({
         {format === "feed" ? (
           <>
             <Quote className="pc__quote" aria-hidden="true" fill="currentColor" strokeWidth={0} />
-            <div className="pc__body" ref={refs?.inner}>
+            <div className="pc__body">
               <p className="pc__text">{card.text}</p>
               {extra}
               <div className="pc__foot">
@@ -85,7 +83,7 @@ export function PhotoCard({
           </>
         ) : (
           <>
-            <div className="pc__panel" ref={refs?.inner}>
+            <div className="pc__panel">
               <Quote className="pc__quote" aria-hidden="true" fill="currentColor" strokeWidth={0} />
               <p className="pc__text">{card.text}</p>
               <span className="pc__src">{source}</span>
@@ -94,7 +92,6 @@ export function PhotoCard({
           </>
         )}
       </div>
-      <span className="pc__veil" aria-hidden="true" ref={refs?.veil} />
     </article>
   );
 }

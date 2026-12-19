@@ -22,11 +22,13 @@
       0 10px 22px -16px color-mix(in srgb, var(--book-2) 60%, transparent),
       var(--shadow-hairline);
   }
+  /* 마친 날 칩에 별 문구가 붙으면 좁은 화면에서 한 줄이 넘친다 — 칩은 통째로 다음 줄로 내려간다 */
   .hd-home__top {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px 8px;
   }
   .hd-home__kind {
     margin: 0;
@@ -92,6 +94,7 @@
     color: var(--ok-strong);
     font-size: var(--fs-2xs);
     font-weight: 700;
+    white-space: nowrap;
   }
   /* 마친 날 오늘 새긴 줄 — 형광 표시는 /meditate 의 .md-mark 를 그대로 쓴다 */
   .hd-home__picked {
