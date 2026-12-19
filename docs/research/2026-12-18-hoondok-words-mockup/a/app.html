@@ -138,10 +138,14 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
 .dawn .t{flex:1;min-width:0}
 .dawn .t b{display:block;font-size:15px;font-weight:700}
 .dawn .t span{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
-.sumrow{display:flex;align-items:stretch;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.sumrow .li{flex:1;min-width:0;width:auto}
-.sumrow .all{flex:none;display:flex;align-items:center;padding:0 16px;font-size:14px;font-weight:600;color:var(--ink-2);border-left:1px solid var(--line);white-space:nowrap;transition:background .15s}
-.sumrow .all:hover{background:#faf8f4}
+.sumrow{display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 12px 12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;width:100%;text-align:left;transition:border-color .15s}
+.sumrow:hover{border-color:#cfc8bd}
+.sumrow .stack{display:flex;flex:none;padding-left:14px}
+.sumrow .stack img{width:44px;height:44px;border-radius:10px;object-fit:cover;margin-left:-14px;box-shadow:0 0 0 2px var(--surface)}
+.sumrow .t{flex:1;min-width:0}
+.sumrow b{display:block;font-size:16px;font-weight:700}
+.sumrow .t span{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
+.sumrow .chev{color:var(--ink-3)}
 .list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .li{width:100%;display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 8px 12px 16px;text-align:left;transition:background .15s}
 .li:hover{background:#faf8f4}
@@ -165,23 +169,24 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
 .segctl button{min-width:88px;height:40px;border-radius:9px;font-size:14.5px;font-weight:600;color:var(--ink-2);padding:0 14px;transition:background .15s,color .15s}
 .segctl button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(36,28,22,.08),0 2px 8px -4px rgba(36,28,22,.2)}
 .books{display:grid;gap:12px}
-.bk{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 0;cursor:pointer;transition:border-color .15s,box-shadow .2s;position:relative}
-.bk:hover{border-color:#d3ccc1;box-shadow:0 8px 20px -14px rgba(36,28,22,.35)}
-.bk .hd{display:flex;align-items:center;justify-content:space-between;margin:-6px -8px 4px 0}
-.bk .kind{font-size:13px;color:var(--ink-3)}
+.bk{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.bk .hd{display:flex;align-items:center;gap:14px;padding:16px 8px 16px 16px}
+.bk .nm{flex:1;min-width:0}
+.bk .nm b{display:block;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.bk .nm span{display:block;font-size:13px;color:var(--ink-3);margin-top:2px}
 .star{color:var(--ink-3)}
 .star[aria-pressed=true]{color:var(--gold)}
 .star[aria-pressed=true] svg{fill:var(--gold)}
 .star.pop svg{animation:pop .32s var(--ease)}
 @keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
-.bk .mid{display:flex;gap:14px;align-items:center}
-.bk .cover{width:52px;height:72px;font-size:12px}
-.bk .mid .t{flex:1;min-width:0}
-.bk .mid b{display:block;font-size:17px;font-weight:800;letter-spacing:-.01em}
-.bk .mid .rep{display:block;font-size:13.5px;color:var(--ink-2);margin-top:2px}
-.bk .tease{margin-top:12px;font-family:var(--serif);font-size:14.5px;line-height:1.7;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.bk .ft{margin-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;min-height:52px}
-.bk .ft .meta{font-size:13px}
+.bk .cover{width:48px;height:66px;font-size:12px}
+.bk .ft{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.bk .ft > *{min-height:52px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:15px;font-weight:600}
+.bk .ft > button{transition:background .15s}
+.bk .ft > button:hover{background:#faf8f4}
+.bk .ft .read{color:var(--ink);border-right:1px solid var(--line)}
+.bk .ft .sum{color:var(--accent-strong);font-weight:700}
+.bk .ft .none{color:var(--ink-3);font-weight:500;font-size:14px}
 .sumbtn{height:44px;display:inline-flex;align-items:center;gap:2px;font-size:14.5px;font-weight:700;color:var(--accent-strong);padding:0 6px 0 12px;margin-right:-8px;border-radius:10px}
 .sumbtn:hover{background:var(--accent-soft)}
 .empty{font-size:14px;color:var(--ink-3);padding:22px 18px;background:var(--surface);border:1px dashed #cfc8bd;border-radius:14px;line-height:1.6}
@@ -972,7 +977,8 @@ const TODAY = {date:'12월 18일', dow:'금요일', title:'사랑할 대상이 �
 const STEPS4 = ['새김','발견','적용','기도'];
 function todayHTML(){
   const T=TODAY, s=TODAY_STATE;
-  const sumrow = `<div class="sumrow"><button class="li" data-act="sumlist"><span class="ico">${ic('i-layers')}</span><span class="t"><b>AI 요약 모아보기</b><span class="num">${SUM_WORKS.length}권 · 요약 ${SUMS.length}개</span></span></button></div>`;
+  const stack = ['cheon-01-01-01','peace-01-01','chambumo-01-01-01'].map(g=>{const x=SUMS.find(y=>y.slug===g); return `<img src="${sumImg(x,x.img.scene?'scene':'concept')}" alt="">`;}).join('');
+  const sumrow = `<button class="sumrow" data-act="sumlist"><span class="stack">${stack}</span><span class="t"><b>AI 요약</b><span class="num">${SUM_WORKS.length}권 · ${SUMS.length}개 · 그림과 핵심 한 줄로 먼저 봐요</span></span><span class="chev">${ic('i-right')}</span></button>`;
   if(s==='dawn') return `<div class="dawn"><span class="ico">${ic('i-moon')}</span><span class="t"><b>새 말씀은 새벽 5시에 열려요</b><span>어제 말씀 · 천성경 말씀 ${T.from}–${T.to}</span></span><button class="sumbtn" data-act="goto" data-book="${T.book}" data-no="${T.no}">책에서 읽기${ic('i-right','s')}</button></div>${sumrow}`;
   const nd = s==='doing'?2:0;
   const mark = s==='done' ? `<span class="donechip">${ic('i-check')}새김·기도</span>`
@@ -994,15 +1000,14 @@ function todayHTML(){
 /* 8차: 이어 읽기 "요약" = 그 장의 요약 카드. 12개 데이터에 없으면 숨기고 주 버튼이 폭을 채움 */
 function contSum(bid,title){ const x=SUMS.find(y=>y.title===title&&y.work===book(bid).name); return x?`<button class="btn sec" data-act="sumgo" data-slug="${x.slug}" aria-label="요약: ${esc(title)}">요약</button>`:''; }
 function bookCard(b){
-  const fav = st.fav.includes(b.id); const sm = SUMMARIES[b.id];
-  return `<article class="bk" data-act="openbook" data-book="${b.id}" tabindex="0" aria-label="${esc(b.name)} 읽기">
-    <div class="hd"><span class="kind">${b.kind}</span>
+  const fav = st.fav.includes(b.id); const n = SUMS.filter(x=>x.work===b.name).length;
+  return `<article class="bk" aria-label="${esc(b.name)}">
+    <div class="hd"><div class="cover ${b.spine}"><span>${esc(b.short||b.name)}</span></div>
+      <div class="nm"><b>${esc(b.name)}</b><span>${b.kind}</span></div>
       <button class="ib star" data-act="fav" data-book="${b.id}" aria-pressed="${fav}" aria-label="${esc(b.name)} 즐겨찾기${fav?' 해제':''}">${ic('i-star')}</button></div>
-    <div class="mid"><div class="cover ${b.spine}"><span>${esc(b.short||b.name)}</span></div>
-      <div class="t"><b>${esc(b.name)}</b><span class="rep">${esc(b.rep)}</span></div></div>
-    <p class="tease">${esc(sm[0].body)}</p>
-    <div class="ft"><span class="meta num">${b.paraCount}개 단락 발췌 · 요약 ${sm.length}개</span>
-      <button class="sumbtn" data-act="summary" data-book="${b.id}">요약 보기${ic('i-right','s')}</button></div>
+    <div class="ft"><button class="read" data-act="openbook" data-book="${b.id}">원문 읽기</button>
+      ${n? `<button class="sum" data-act="sumlist" data-work="${esc(b.name)}" aria-label="${esc(b.name)} AI 요약 ${n}개 목록"><span>AI 요약 <span class="num">${n}</span>개</span>${ic('i-right','s')}</button>`
+        : `<span class="none">AI 요약은 아직 없어요</span>`}</div>
   </article>`;
 }
 function renderLibrary(){
@@ -1895,7 +1900,7 @@ document.addEventListener('keydown', e=>{
   if(e.key==='Escape'){ if($('#help-layer')) $('#help-layer').remove(); else if($('#p3')) closeP3(); else if($('#sc')) scClose(); else if($('#layer')) closeLayer(); else if(st.voiceOpen){st.voiceOpen=false;renderReader();} }
   if(e.target.id==='sinput'){ setTimeout(()=>{const c=$('.clr'); if(c) c.hidden=!$('#sinput').value;},0); }
   if(st.view==='reader' && st.set.flip==='page' && !$('#layer') && !/INPUT|TEXTAREA/.test(e.target.tagName)){ if(e.key==='ArrowRight') goPage(1); if(e.key==='ArrowLeft') goPage(-1); }
-  if((e.key==='Enter'||e.key===' ') && e.target.matches('.bk,.toggle')){ e.preventDefault(); e.target.click(); }
+  if((e.key==='Enter'||e.key===' ') && e.target.matches('.toggle')){ e.preventDefault(); e.target.click(); }
 });
 let wasPC = isPC();
 window.addEventListener('resize', ()=>{ closeMenu(); const now=isPC(); if(now!==wasPC){ wasPC=now; closeLayer(); st.view==='reader'?renderReader():st.view==='summaries'?renderSummaries():st.view==='summary'?renderSummary(st.sumSlug,true):renderLibrary(); if(/^#sumcard=/.test(location.hash)) routeSum(); } else if(st.view==='reader') layoutPages(); });
