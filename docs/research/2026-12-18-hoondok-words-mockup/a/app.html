@@ -649,6 +649,49 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
   .p3.sc .p3-foot .two{flex-basis:auto;display:flex}
   .p3.sc .qb .q{font-size:22px}
 }
+/* ===== 모바일: 묵상 카드·AI 요약 카드는 전체 화면 페이지 (PC는 가운데 창 그대로) =====
+   시트에서는 '원문 보기'가 원문으로 바로 넘어가 흐름이 끊겨서, 모바일은 페이지 + 근거 원문 시트로 간다 */
+.p3 .pgbar{display:none}
+@media (max-width:899px){
+  .layer:has(> :is(#p3,#sc)) > .scrim{background:var(--paper);animation:none}
+  :is(#p3,#sc){top:0;border-radius:0;box-shadow:none;animation:pgin .26s var(--ease)}
+  :is(#p3,#sc) .grip,:is(#p3,#sc) .p3-top .ib{display:none}
+  :is(#p3,#sc) .pgbar{display:flex;align-items:center;gap:8px;height:52px;padding:0 16px 0 4px;border-bottom:1px solid var(--line);flex:none;background:var(--paper)}
+  :is(#p3,#sc) .p3-top{padding-top:14px}
+}
+.p3 .pgbar .back{display:inline-flex;align-items:center;gap:2px;height:44px;padding:0 12px 0 6px;border-radius:12px;font-size:15px;font-weight:600;color:var(--ink);flex:none;transition:background .15s}
+.p3 .pgbar .back:hover{background:var(--surface-2)}
+.p3 .pgbar .where{min-width:0;margin-left:auto;font-size:13px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes pgin{from{transform:translateX(32px);opacity:0}to{transform:none;opacity:1}}
+/* 근거 원문: 모바일은 카드 위 바텀시트, PC는 왼쪽 칸이 바뀜. 원문으로 가는 건 [원문 읽기]뿐 */
+.evlayer{position:absolute;inset:0;z-index:2}
+.evlayer .panel{max-height:84vh;background:var(--paper);outline:0}
+.evp{display:flex;flex-direction:column;min-height:0;flex:1}
+.evp .ph{gap:2px;min-height:52px;padding:4px 8px 4px 20px}
+.evp .ph h2{font-size:17px;font-weight:700}
+.evp .ph .pg{font-size:13.5px;color:var(--ink-3);font-weight:600;min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
+.evp .ib:disabled{opacity:.35;cursor:default}
+.evp .pb{flex:1;min-height:0;padding:4px 20px 16px}
+.evp .claim{font-family:var(--serif);font-size:16px;line-height:1.75;color:var(--ink-2);padding:12px 14px;border-radius:12px;background:var(--surface-2);word-break:keep-all}
+.evp .claim small{display:block;font:600 12.5px var(--sans);color:var(--ink-3);margin-bottom:4px}
+.evp .src{margin-top:16px}
+.evp .src h3{font-size:15px;font-weight:700;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;font-variant-numeric:tabular-nums}
+.evp .src h3 span{font-size:13px;font-weight:500;color:var(--ink-3)}
+.evp .evsrc p{margin-top:10px;font-family:var(--serif);font-size:16.5px;line-height:1.85;color:var(--ink);word-break:keep-all;text-wrap:pretty}
+.evp .evsrc .pn{margin-right:6px;font:600 12.5px var(--sans);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.evp .ph-text{margin-top:10px;padding:16px;border:1px dashed #d3ccc1;border-radius:14px;background:var(--surface)}
+.evp .ph-text .ln{height:11px;border-radius:6px;background:#ece7df;margin-top:12px}
+.evp .ph-text .ln:first-child{margin-top:0}
+.evp .ph-text .ln.s{width:62%}
+.evp .ph-text p{margin-top:14px;font-size:13px;color:var(--ink-3);line-height:1.5;word-break:keep-all}
+.evp .pf{background:transparent}
+.evp .pf .btn{width:100%}
+.p3.sc ol.sev li.on .evbtn{background:var(--accent-soft)}
+@media (min-width:900px){
+  .p3 .pcl .evp .ph{padding:0 0 8px;min-height:44px}
+  .p3 .pcl .evp .pb{padding:4px 0 16px;overflow:visible}
+  .p3 .pcl .evp .pf{padding:14px 0 0;margin-top:auto}
+}
 /* ===== AI 요약 모아보기 · 요약 상세 (6차, 실서버 /summaries 정보 순서) ===== */
 .appbar.sum-bar{border-bottom:1px solid transparent}
 .sums{padding:0 20px 112px;max-width:1120px;margin:0 auto}
@@ -1392,7 +1435,7 @@ function p3Inner(){
   const acts=(p3s.step>0?`<button class="prev" data-act="p3nav" data-d="-1" aria-label="이전">${ic('i-left','s')}</button>`:'')+
     (!last? `<button class="btn pri" data-act="p3nav" data-d="1">${cur==='intro'?'묵상 질문':'다음 질문'}${ic('i-right','s')}</button>`
       : `<button class="ghost" data-act="p3close">닫기</button>`+(P.next? `<button class="btn pri" data-act="p3next">다음 절${ic('i-right','s')}</button>` : ''));
-  return `<div class="grip"></div>
+  return `<div class="grip"></div><div class="pgbar"><button class="back" data-act="p3close">${ic('i-left','s')}원문으로</button><span class="where">${esc(P.group)}</span></div>
     <div class="pcl">${pic}<p class="lead">${esc(P.lead)}</p><h3>핵심 다시 보기</h3>${kp}<button class="sumlink" data-act="sumgo" data-slug="${P.slug}">요약 전체 보기${ic('i-right','s')}</button></div>
     <div class="pcr"><div class="p3-top"><div class="w"><h2 id="p3-h">${esc(P.title)}</h2><p class="k">${esc(p3Short(P))}을 마치며 · ${cur==='intro'?'그림 한 장':'묵상 질문 '+(cur+1)}</p></div><button class="ib" data-act="p3close" aria-label="닫기">${ic('i-close')}</button></div>
       <p class="ainote">AI가 만든 이해 도움 자료예요. 공식 해설이 아니에요.</p>
@@ -1405,13 +1448,21 @@ function openP3(step){
   openLayer(`<div class="p3" role="dialog" aria-modal="true" aria-labelledby="p3-h" aria-describedby="p3-d" tabindex="-1" id="p3">${p3Inner()}</div>`);
   $('#p3').insertAdjacentHTML('afterbegin','<p class="sr" id="p3-d">'+esc(p3Short(P))+' 묵상. 그림과 묵상 질문을 한 장씩 넘겨요.</p>');
   lastFocus = $('.medit-entry'); $('#p3').focus({preventScroll:true});
+  if(!p3Pushed){ history.pushState({p3:1},''); p3Pushed=true; }
 }
 function p3Nav(d){
   const P=P3[p3s.sec], n=p3Steps(P).length; p3s.step=Math.max(0,Math.min(n-1,p3s.step+d));
   const desc=$('#p3-d'); $('#p3').innerHTML=p3Inner(); if(desc) $('#p3').prepend(desc);
   const f=$('#p3 [data-act=p3nav][data-d="'+d+'"]')||$('#p3 .p3-foot .btn.pri')||$('#p3 .p3-foot button'); if(f) f.focus({preventScroll:true});
 }
-function closeP3(){ closeLayer(); const e=$('.medit-entry'); if(e) e.focus({preventScroll:true}); }
+/* 뒤로 가기(기기·브라우저)로 닫히게 한 칸 기록한다. '원문으로'·X 로 닫으면 그 칸을 되돌린다 */
+let p3Pushed=false, p3Swallow=false;
+function closeP3(fromPop){ closeLayer(); const e=$('.medit-entry'); if(e) e.focus({preventScroll:true});
+  if(fromPop!==true && p3Pushed){ p3Swallow=true; history.back(); } p3Pushed=false; }
+window.addEventListener('popstate', e=>{
+  if(p3Swallow){ p3Swallow=false; e.stopImmediatePropagation(); return; }
+  if($('#p3')){ e.stopImmediatePropagation(); closeP3(true); }
+});
 document.addEventListener('input', e=>{ if(e.target.id!=='p3-t') return; const P=P3[p3s.sec], q=+e.target.dataset.q; MED.set(P,q,e.target.value); $('#p3-s').innerHTML=p3Saved(e.target.value); refreshNotes(); });
 document.addEventListener('keydown', e=>{
   const d=$('#p3'); if(!d) return;
@@ -1449,7 +1500,8 @@ const sumBar = back=>`<header class="appbar back sum-bar"><button class="ib" dat
 
 function navSum(h, work){
   closeLayer(); closeMenu();
-  if(location.hash!==h) history.pushState({s:1},'',location.pathname+location.search+h);
+  if(p3Pushed){ p3Pushed=false; history.replaceState({s:1},'',location.pathname+location.search+h); }
+  else if(location.hash!==h) history.pushState({s:1},'',location.pathname+location.search+h);
   routeSum(work);
 }
 function routeSum(work){
@@ -1545,7 +1597,7 @@ function startSpy(){
 const SUMUI_PAGE = QS.get('sumui')==='page';
 const sumHash = slug=>(SUMUI_PAGE? '#summary=' : '#sumcard=')+slug;
 const SC_NAMES = {intro:'그림과 핵심', keys:'요점', body:'차근히 이해하기', ev:'근거 확인하기', qs:'되새길 물음'};
-let sc = {slug:null, step:0, img:'concept'};
+let sc = {slug:null, step:0, img:'concept', ev:null};
 const scSteps = ()=>isPC()? ['keys','body','ev','qs'] : ['intro','keys','body','ev','qs'];
 const scMed = x=>({id:'sum:'+x.slug, title:x.title, qs:x.qs});
 const scLoc = x=>[x.work, ...x.group.split(' · ').map(p=>p.split(' ')[0])].join(' › ');
@@ -1562,7 +1614,7 @@ function scInner(){
   if(cur==='intro') body = `${scPic(x)}<p class="lead">${esc(x.lead)}</p>`;
   else if(cur==='keys') body = `<h3 class="sch" id="sc-c">요점</h3><ol class="skeys">${x.keys.map(k=>`<li><span>${esc(k)}</span></li>`).join('')}</ol>${keep}`;
   else if(cur==='body') body = `<h3 class="sch" id="sc-c">차근히 이해하기</h3><div class="sbody2">${sumBodyHTML(x)}</div>${keep}`;
-  else if(cur==='ev') body = `<h3 class="sch" id="sc-c">근거 확인하기</h3><ol class="sev">${x.ev.map(([c,f,t])=>`<li><span class="evn">${x.label} ${rangeTxt(f,t)}</span><p>${esc(c)}</p><button class="evbtn" data-act="scsrc" data-from="${f}" data-to="${t}" aria-label="${x.label} ${rangeTxt(f,t)} 원문 보기">원문 보기${ic('i-right','s')}</button></li>`).join('')}</ol>${keep}`;
+  else if(cur==='ev') body = `<h3 class="sch" id="sc-c">근거 확인하기</h3><ol class="sev">${x.ev.map(([c,f,t],j)=>`<li${sc.ev===j&&isPC()?' class="on"':''}><span class="evn">${x.label} ${rangeTxt(f,t)}</span><p>${esc(c)}</p><button class="evbtn" data-act="scev" data-i="${j}" aria-label="${x.label} ${rangeTxt(f,t)} 원문 보기"${sc.ev===j?' aria-current="true"':''}>원문 보기${ic('i-right','s')}</button></li>`).join('')}</ol>${keep}`;
   else { const P=scMed(x);
     body = `<h3 class="sch" id="sc-c">되새길 물음</h3><p class="qhint">천천히 떠올려 보세요. 적지 않고 넘어가도 괜찮아요.</p>
       ${x.qs.map((q,i)=>{ const t=MED.get(P.id,i); return `<div class="qb"><p class="q" id="sc-q${i}">${esc(q)}</p><div class="write"><label class="sr" for="sc-t${i}">물음 ${i+1}에 짧게 적기 (선택)</label><textarea id="sc-t${i}" class="sc-t" data-q="${i}" rows="3" placeholder="짧게 적으면 노트에 저장돼요" aria-describedby="sc-s${i}">${esc(t)}</textarea><div class="wmeta" id="sc-s${i}" aria-live="polite">${p3Saved(t)}</div></div></div>`; }).join('')}
@@ -1571,8 +1623,9 @@ function scInner(){
   const prev = sc.step>0? `<button class="prev" data-act="scnav" data-d="-1" aria-label="이전 · ${SC_NAMES[steps[sc.step-1]]}">${ic('i-left','s')}</button>` : '';
   const acts = !last? `<div class="acts">${prev}<button class="btn pri" data-act="scnav" data-d="1" aria-label="다음 · ${SC_NAMES[steps[sc.step+1]]}">다음${ic('i-right','s')}</button></div>`
     : `<div class="acts">${prev}</div><div class="two"><button class="btn sec" data-act="scread">원문 읽기</button>${nx? `<button class="btn pri" data-act="scnext">다음 요약${ic('i-right','s')}</button>` : `<button class="btn pri" data-act="sumlist" data-work="${esc(x.work)}">${ic('i-list','s')}전체 요약</button>`}</div>`;
-  return `<div class="grip"></div>
-    <div class="pcl">${scPic(x)}<p class="lead">${esc(x.lead)}</p></div>
+  const pcl = cur==='ev' && sc.ev!=null && isPC()? scEvHTML(x, sc.ev) : `${scPic(x)}<p class="lead">${esc(x.lead)}</p>`;
+  return `<div class="grip"></div><div class="pgbar"><button class="back" data-act="scclose">${ic('i-left','s')}${st.view==='reader'?'원문으로':'요약 목록'}</button><span class="where">${esc(x.work+' · '+x.group)}</span></div>
+    <div class="pcl">${pcl}</div>
     <div class="pcr"><div class="p3-top"><div class="w"><h2 id="sc-h">${esc(x.title)}</h2><p class="k loc" title="${esc(x.work+' · '+x.group)}">${esc(scLoc(x))}</p><p class="k">AI 요약 · 약 ${x.min}분 · ${SC_NAMES[cur]}</p></div><button class="ib" data-act="scclose" aria-label="닫기">${ic('i-close')}</button></div>
       <p class="ainote">AI가 만든 이해 도움 자료예요. 공식 해설이 아니에요.</p>
       <div class="p3-body" id="sc-b">${body}</div>
@@ -1581,7 +1634,7 @@ function scInner(){
 function openSumCard(slug, step){
   const x=SUM_BY[slug]; if(!x) return;
   if(sc.slug!==slug) sc.img='concept';
-  sc.slug=slug; sc.step=Math.max(0,Math.min(+step||0, scSteps().length-1));
+  sc.slug=slug; sc.ev=null; sc.step=Math.max(0,Math.min(+step||0, scSteps().length-1));
   const back = $('#sc')? null : document.activeElement;
   openLayer(`<div class="p3 sc" role="dialog" aria-modal="true" aria-labelledby="sc-h" aria-describedby="sc-d" tabindex="-1" id="sc">${scInner()}</div>`);
   $('#sc').insertAdjacentHTML('afterbegin','<p class="sr" id="sc-d">AI 요약을 한 장에 한 가지씩 넘겨 봐요. 좌우로 밀거나 화살표 키로 넘길 수 있어요.</p>');
@@ -1594,14 +1647,44 @@ function scRender(dir, focusSel){
   const f = (focusSel && d.querySelector(focusSel)) || d.querySelector('[data-act=scnav][data-d="'+(dir||1)+'"]') || d.querySelector('.p3-foot .btn.pri') || d.querySelector('.p3-foot button');
   if(f) f.focus({preventScroll:true});
 }
-function scNav(dd){ const n=scSteps().length, to=Math.max(0,Math.min(n-1,sc.step+dd)); if(to===sc.step) return; sc.step=to; scRender(dd); }
-function scGo(i){ const to=+i; if(to===sc.step) return; const dd=to>sc.step?1:-1; sc.step=to; scRender(dd, '[data-act=scgo][data-i="'+to+'"]'); }
+function scNav(dd){ const n=scSteps().length, to=Math.max(0,Math.min(n-1,sc.step+dd)); if(to===sc.step) return; scEvDrop(); sc.step=to; scRender(dd); }
+function scGo(i){ const to=+i; if(to===sc.step) return; const dd=to>sc.step?1:-1; scEvDrop(); sc.step=to; scRender(dd, '[data-act=scgo][data-i="'+to+'"]'); }
+/* ---------- 근거 원문 (imp-1 방식) : '원문 보기'는 원문으로 바로 가지 않고 근거를 먼저 보여 준다 ----------
+   모바일 = 요약 카드 위 바텀시트, PC = 왼쪽 칸(그림 자리)이 근거 원문으로 바뀜. 원문으로 가는 건 [원문 읽기]뿐 */
+function scEvHTML(x, n){
+  const [c,f,t]=x.ev[n], N=x.ev.length, S=secOfSum(x), ps=S? S.paras.filter(p=>p.no>=f && p.no<=t) : [], r=`${x.label} ${rangeTxt(f,t)}`;
+  const src = ps.length? `<div class="evsrc">${ps.map(p=>`<p><span class="pn">${p.no}</span>${esc(p.t.join(' '))}</p>`).join('')}</div>`
+    : `<div class="ph-text" role="img" aria-label="원문 자리"><div class="ln"></div><div class="ln"></div><div class="ln"></div><div class="ln s"></div><p>시안 자리예요. 실제 앱은 여기에 ${esc(r)} 원문을 그대로 보여 줘요.</p></div>`;
+  return `<div class="evp" role="region" aria-labelledby="evh">
+    <div class="ph"><h2 id="evh">근거 원문</h2>
+      <button class="ib" data-act="scevn" data-d="-1" aria-label="이전 근거"${n<=0?' disabled':''}>${ic('i-left','s')}</button><span class="pg">${n+1}/${N}</span>
+      <button class="ib" data-act="scevn" data-d="1" aria-label="다음 근거"${n>=N-1?' disabled':''}>${ic('i-right','s')}</button>
+      <button class="ib" data-act="scevclose" aria-label="${isPC()?'근거 닫고 그림 보기':'닫기'}">${ic('i-close')}</button></div>
+    <div class="pb"><p class="claim"><small>요약의 이 문장</small>${esc(c)}</p>
+      <div class="src"><h3>${esc(x.work+' · '+r)}<span>${esc(x.title)}</span></h3>${src}</div></div>
+    <div class="pf"><button class="btn pri" data-act="scsrc" data-from="${f}" data-to="${t}">원문 읽기${ic('i-right','s')}</button></div></div>`;
+}
+function scEvOpen(n){
+  const x=SUM_BY[sc.slug]; n=Math.max(0,Math.min(x.ev.length-1,+n)); sc.ev=n;
+  if(isPC()){ scRender(0, '.pcl [data-act=scevclose]'); const li=$('#sc ol.sev li.on'); if(li) li.scrollIntoView({block:'nearest'}); return; }
+  const l=$('#evl');
+  if(l){ l.querySelector('.evp').outerHTML=scEvHTML(x,n); }
+  else $('#layer').insertAdjacentHTML('beforeend', `<div class="evlayer" id="evl"><div class="scrim" data-act="scevclose"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="evh" tabindex="-1"><div class="grip" aria-hidden="true"></div>${scEvHTML(x,n)}</div></div>`);
+  const b=$('#evl [data-act=scevclose]'); if(b) b.focus({preventScroll:true});
+  document.querySelectorAll('#sc [data-act=scev]').forEach(e=>+e.dataset.i===n? e.setAttribute('aria-current','true') : e.removeAttribute('aria-current'));
+}
+function scEvGo(dd){ if(sc.ev==null) return; const x=SUM_BY[sc.slug], to=sc.ev+dd; if(to<0||to>=x.ev.length) return; scEvOpen(to);
+  const f=(isPC()?$('#sc .pcl'):$('#evl'))?.querySelector('[data-act=scevn][data-d="'+dd+'"]:not(:disabled)'); if(f) f.focus({preventScroll:true}); }
+function scEvDrop(){ sc.ev=null; const l=$('#evl'); if(l) l.remove(); }
+function scEvClose(){ const i=sc.ev; scEvDrop(); const sel='[data-act=scev][data-i="'+i+'"]';
+  if(isPC()) scRender(0, sel); else { document.querySelectorAll('#sc [data-act=scev]').forEach(e=>e.removeAttribute('aria-current')); const b=$('#sc '+sel); if(b) b.focus({preventScroll:true}); } }
 function scClose(){ if(history.state&&history.state.s&&/^#sumcard=/.test(location.hash)) history.back(); else { closeLayer(); history.replaceState(null,'',location.pathname+location.search+(st.view==='summaries'?'#summaries':'')); } }
 function scLeave(fn){ /* 카드 닫고 다른 화면으로: 주소에서 #sumcard 를 걷어 낸 뒤 이동 */
   closeLayer(); if(/^#sumcard=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+(st.view==='summaries'?'#summaries':st.view==='summary'?'#summary='+st.sumSlug:'')); fn(); }
 document.addEventListener('input', e=>{ if(!e.target.classList || !e.target.classList.contains('sc-t')) return; const x=SUM_BY[sc.slug], q=+e.target.dataset.q; MED.set(scMed(x),q,e.target.value); $('#sc-s'+q).innerHTML=p3Saved(e.target.value); refreshNotes(); });
 document.addEventListener('keydown', e=>{
-  const d=$('#sc'); if(!d) return;
+  if(!$('#sc')) return; const ev=$('#evl .panel'), d=ev||$('#sc');
+  if(ev && !/TEXTAREA/.test(e.target.tagName) && (e.key==='ArrowRight'||e.key==='ArrowLeft')){ e.preventDefault(); scEvGo(e.key==='ArrowRight'?1:-1); return; }
   if(e.key==='Tab'){ const f=[...d.querySelectorAll('button,textarea,summary')].filter(x=>x.offsetParent!==null); if(!f.length) return;
     const a=f[0], z=f[f.length-1]; if(e.shiftKey && (document.activeElement===a||document.activeElement===d)){ e.preventDefault(); z.focus(); } else if(!e.shiftKey && document.activeElement===z){ e.preventDefault(); a.focus(); } }
   if(!/TEXTAREA|SUMMARY/.test(e.target.tagName)){ if(e.key==='ArrowRight'){ e.preventDefault(); scNav(1); } if(e.key==='ArrowLeft'){ e.preventDefault(); scNav(-1); } }
@@ -1808,10 +1891,13 @@ document.addEventListener('click', e=>{
     case 'scnav': scNav(+d.d); break;
     case 'scgo': scGo(d.i); break;
     case 'scclose': scClose(); break;
+    case 'scev': scEvOpen(d.i); break;
+    case 'scevn': scEvGo(+d.d); break;
+    case 'scevclose': scEvClose(); break;
     case 'scimg': sc.img=d.k; scRender(0, '[data-act=scimg][data-k="'+d.k+'"]'); break;
     case 'scsrc': { const sl=sc.slug, f=+d.from, t=+d.to; if(!secOfSum(SUM_BY[sl])){ sumOpenSrc(sl,f,t); break; } scLeave(()=>sumOpenSrc(sl,f,t)); break; }
     case 'scread': { const sl=sc.slug; if(!secOfSum(SUM_BY[sl])){ sumOpenSrc(sl); break; } scLeave(()=>sumOpenSrc(sl)); break; }
-    case 'scnext': { const nx=SUM_BY[sc.slug].next; history.replaceState(history.state,'',location.pathname+location.search+'#sumcard='+nx); sc.img='concept'; sc.slug=nx; sc.step=0; scRender(1); $('#sc').focus({preventScroll:true}); break; }
+    case 'scnext': { const nx=SUM_BY[sc.slug].next; history.replaceState(history.state,'',location.pathname+location.search+'#sumcard='+nx); sc.img='concept'; scEvDrop(); sc.slug=nx; sc.step=0; scRender(1); $('#sc').focus({preventScroll:true}); break; }
     case 'sumback': if(history.state&&history.state.s) history.back(); else navSum('#summaries'); break;
     case 'sumimg': st.sumImg=d.k; refreshSumPic(); break;
     case 'sumzoom': openZoom(); break;
@@ -1897,7 +1983,7 @@ document.addEventListener('keydown', e=>{
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); openSearch(); return; }
   if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('.rtext .hm')){ e.preventDefault(); openMenu({mode:'mark', mid:e.target.dataset.mid}); const b=$('#selmenu button'); if(b) b.focus(); return; }
   if(e.key==='Escape' && menu){ const mid=menu.mid; closeMenu(); const a=mid&&document.querySelector('.rtext .hm[data-mid="'+mid+'"]'); if(a) a.focus(); return; }
-  if(e.key==='Escape'){ if($('#help-layer')) $('#help-layer').remove(); else if($('#p3')) closeP3(); else if($('#sc')) scClose(); else if($('#layer')) closeLayer(); else if(st.voiceOpen){st.voiceOpen=false;renderReader();} }
+  if(e.key==='Escape'){ if($('#help-layer')) $('#help-layer').remove(); else if($('#evl') || ($('#sc') && sc.ev!=null)) scEvClose(); else if($('#p3')) closeP3(); else if($('#sc')) scClose(); else if($('#layer')) closeLayer(); else if(st.voiceOpen){st.voiceOpen=false;renderReader();} }
   if(e.target.id==='sinput'){ setTimeout(()=>{const c=$('.clr'); if(c) c.hidden=!$('#sinput').value;},0); }
   if(st.view==='reader' && st.set.flip==='page' && !$('#layer') && !/INPUT|TEXTAREA/.test(e.target.tagName)){ if(e.key==='ArrowRight') goPage(1); if(e.key==='ArrowLeft') goPage(-1); }
   if((e.key==='Enter'||e.key===' ') && e.target.matches('.toggle')){ e.preventDefault(); e.target.click(); }
