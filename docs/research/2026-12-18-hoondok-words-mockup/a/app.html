@@ -152,6 +152,11 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
 .li .chev{color:var(--ink-3);width:28px;display:grid;place-items:center}
 .li .ico{width:40px;height:40px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;color:var(--ink-2);flex:none}
 .li .when{font-size:12px;color:var(--ink-3);white-space:nowrap;padding-right:8px}
+.li.rc{padding-right:12px}
+.li.rc .t span{white-space:normal;word-break:keep-all}
+.li.rc .go{display:inline-flex;align-items:center;gap:2px;flex:none;min-height:36px;padding:0 6px 0 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent-strong);font-size:13px;font-weight:700;white-space:nowrap;transition:background .15s}
+.li.rc .go .ic,.li.rc .go svg{width:16px;height:16px}
+.li.rc:hover .go{background:#f7dccf}
 .sec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px}
 .sec-h h3{font-size:17px;font-weight:700;letter-spacing:-.01em}
 .sec-h h3 .cnt{color:var(--ink-3);font-weight:600;margin-left:4px}
@@ -884,10 +889,12 @@ const TOC = {
   cw:{done:0,total:8,groups:[{name:'창조원리', items:[{t:'하나님의 이성성상과 피조세계',m:24,s:'half',ai:1,sec:'cw1'},{t:'만유원력과 수수작용',m:26,s:'empty'}]}]},
   gm:{done:0,total:10,groups:[{name:'제3권', items:[{t:'신앙생활을 하는 자녀',m:15,s:'half',ai:1,sec:'gm1'},{t:'정성의 길',m:21,s:'empty'}]}]}
 };
+/* 최근 읽은 말씀: 저장값은 "읽은 곳"이 아니라 마지막으로 연 구간의 첫 단락이다(실서버 resume.ts 와 같은 규칙).
+   그래서 단락 번호는 그 구간 첫 단락에서 가져오고 "N단락부터"로 말한다. 상태는 목차와 같다(셋 다 읽는 중) */
 const RECENT = [
-  {sec:'pg5', no:304, s:'half', when:'오늘'},
-  {sec:'cs1', no:11, s:'done', when:'어제'},
-  {sec:'gm1', no:646, s:'done', when:'12월 14일'}
+  {sec:'pg5', when:'오늘'},
+  {sec:'cs1', when:'어제'},
+  {sec:'gm1', when:'12월 14일'}
 ];
 const SEARCH_CHIPS = ['평화','참사랑','정성','얼굴','"최고의 작품"'];
 const VOICES = ['차분한 여성','따뜻한 남성','또렷한 여성'];
@@ -1001,7 +1008,7 @@ function bookCard(b){
 function renderLibrary(){
   const list = st.filter==='fav' ? BOOKS.filter(b=>st.fav.includes(b.id)) : BOOKS;
   const cont = SECTIONS.pg5;
-  const recents = FIRST ? '' : RECENT.map(r=>{const s=SECTIONS[r.sec];return `<button class="li" data-act="goto" data-book="${s.book}" data-no="${r.no}">${stateIc(r.s)}<span class="t"><b>${esc(s.title)}</b><span>${esc(book(s.book).name)} · ${r.no}단락</span></span><span class="when">${r.when}</span></button>`;}).join('');
+  const recents = FIRST ? '' : RECENT.map(r=>{const s=SECTIONS[r.sec], no=s.paras[0].no, bn=book(s.book).name;return `<button class="li rc" data-act="goto" data-book="${s.book}" data-no="${no}" aria-label="${esc(s.title)}, ${esc(bn)} ${no}단락부터 이어 읽기 (${r.when} 읽음)"><span class="t"><b>${esc(s.title)}</b><span class="num">${esc(bn)} · ${no}단락부터 · ${r.when.replace(/ /g,"\u00a0")}</span></span><span class="go" aria-hidden="true">이어 읽기${ic('i-right','s')}</span></button>`;}).join('');
   $('#app').innerHTML = `${topnav()}
   <header class="appbar lib-bar"><h1>말씀</h1>
     <button class="ib" data-act="search" aria-label="말씀 검색">${ic('i-search')}</button>
@@ -1021,10 +1028,10 @@ function renderLibrary(){
           ${contSum('cs','하나님의 실존')}</div>
       </article>` : `<article class="cont">
         <div class="top"><div class="txt"><div class="where">이어 읽기 · ${book(cont.book).name} · ${cont.part}</div><h3>${cont.title}</h3>
-          <p class="first">${esc(cont.paras[1].t[0])}</p><span class="pno num">${cont.paras[1].no}단락 · ${esc(cont.paras[1].src)}</span></div>
+          <p class="first">${esc(cont.paras[0].t[0])}</p><span class="pno num">${cont.paras[0].no}단락 · ${esc(cont.paras[0].src)}</span></div>
           <div class="cover c2"><span>평화경</span></div></div>
         <div class="prog">${segBar(cont.pos,cont.total)}<span class="num">${cont.pos}/${cont.total} 구간 · 약 ${cont.mins}분</span></div>
-        <div class="bot"><button class="btn pri" data-act="goto" data-book="pg" data-no="304">304단락부터 이어 읽기${ic('i-right','s')}</button>
+        <div class="bot"><button class="btn pri" data-act="goto" data-book="pg" data-no="${cont.paras[0].no}">${cont.paras[0].no}단락부터 이어 읽기${ic('i-right','s')}</button>
           ${contSum(cont.book,cont.title)}</div>
       </article>`}
       <div class="side">${todayHTML()}</div>
