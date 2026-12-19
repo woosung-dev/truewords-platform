@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, col, select
 
+from app.core.common.clock import today_kst
 from app.core.common.database import get_async_session
 from app.core.config import settings
 from app.main import app
@@ -244,7 +245,9 @@ async def test_public_participants_follow_together_min_count(ctx: Ctx, monkeypat
 
 
 async def test_join_is_idempotent_and_coexists_with_personal(ctx: Ctx):
-    created = _create(ctx)
+    # 참여일은 저장 시각에서 계산하므로 이 사례의 시작일과 서비스 날짜도 같은 날로 맞춘다.
+    ctx.today = today_kst()
+    created = _create(ctx, started_on=ctx.today.isoformat())
     personal = ctx.client.post("/hoondok/me/jeongseong", json={"topic": "감사", "duration_days": 21}, headers=XHR)
     assert personal.status_code == 201, personal.text
 
@@ -256,7 +259,7 @@ async def test_join_is_idempotent_and_coexists_with_personal(ctx: Ctx):
     assert (first.json()["name"], first.json()["today_day"], first.json()["joined_on"]) == (
         "협회 40일 특별정성",
         1,
-        TODAY.isoformat(),
+        ctx.today.isoformat(),
     )
     current = ctx.client.get("/hoondok/me/jeongseong").json()
     assert current["period"]["topic"] == "감사"  # 개인 정성은 그대로
