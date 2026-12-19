@@ -965,16 +965,15 @@ const TODAY = {date:'12월 18일', dow:'금요일', title:'사랑할 대상이 �
 const STEPS4 = ['새김','발견','적용','기도'];
 function todayHTML(){
   const T=TODAY, s=TODAY_STATE;
-  const ts = SUMS.find(x=>x.title===T.chapter);
   const sumrow = `<div class="sumrow"><button class="li" data-act="sumlist"><span class="ico">${ic('i-layers')}</span><span class="t"><b>AI 요약 모아보기</b><span class="num">${SUM_WORKS.length}권 · 요약 ${SUMS.length}개</span></span></button></div>`;
   if(s==='dawn') return `<div class="dawn"><span class="ico">${ic('i-moon')}</span><span class="t"><b>새 말씀은 새벽 5시에 열려요</b><span>어제 말씀 · 천성경 말씀 ${T.from}–${T.to}</span></span><button class="sumbtn" data-act="goto" data-book="${T.book}" data-no="${T.no}">책에서 읽기${ic('i-right','s')}</button></div>${sumrow}`;
   const nd = s==='doing'?2:0;
   const mark = s==='done' ? `<span class="donechip">${ic('i-check')}새김·기도</span>`
     : `<div class="steps4" role="img" aria-label="네 단계 중 ${s==='doing'?'새김·발견 마침':'시작 전'}">${STEPS4.map((_,i)=>`<i class="${i<nd?'d':''}"></i>`).join('')}${STEPS4.map((n,i)=>`<span class="${i<nd?'d':(s==='doing'&&i===nd)?'c':''}">${n}</span>`).join('')}</div>`;
   const ticks = Array.from({length:T.total},(_,i)=>{const n=i+1; return `<i class="${n>=T.from&&n<=T.to?'t':((n>=T.prev[0]&&n<=T.prev[1])||(n>=T.next[0]&&n<=T.next[1]))?'r':''}"></i>`;}).join('');
-  /* 8차: 요약 칸은 대목이 정해진(마친) 상태에서만 "책에서 앞뒤로 읽기" 옆 보조 버튼으로 */
-  const act = s==='done' ? `<button class="btn sec" data-act="goto" data-book="${T.book}" data-no="${T.no}">책에서 앞뒤로 읽기${ic('i-right','s')}</button>${ts?`<button class="btn sec sumpart" data-act="sumgo" data-slug="${ts.slug}" aria-label="이 대목 요약: ${esc(ts.title)}">이 대목 요약</button>`:''}`
-    : `<button class="btn sec" data-act="today">${s==='doing'?'적용부터 이어 하기':'훈독 시작하기'}${ic('i-right','s')}</button>`;
+  /* 9차: 실서버 홈 오늘 훈독과 같은 이름 — 시작하기 → 이어하기 → 기록 보기. 마친 뒤엔 서고 전용 "책에서 앞뒤로 읽기"(넓게) + "기록 보기"(좁게). 말씀 AI 요약 입구는 카드에서 뺌(읽기 화면 "AI 요약"·AI 요약 모아보기로) */
+  const act = s==='done' ? `<button class="btn sec" data-act="goto" data-book="${T.book}" data-no="${T.no}">책에서 앞뒤로 읽기${ic('i-right','s')}</button><button class="btn sec sumpart" data-act="record" aria-label="오늘 훈독 기록 보기">기록 보기</button>`
+    : `<button class="btn sec" data-act="today">${s==='doing'?'이어하기':'시작하기'}${ic('i-right','s')}</button>`;
   return `<article class="td" aria-label="오늘 훈독 말씀">
     <div class="hd"><div class="where"><b>오늘 훈독</b> · ${T.date}<span class="dow"> ${T.dow}</span></div>${mark}</div>
     <div class="top"><div class="txt"><h3>${esc(T.title)}</h3><p class="ks" title="${esc(T.ks)}">${esc(T.ks)}</p></div>
@@ -1791,6 +1790,7 @@ document.addEventListener('click', e=>{
     case 'summary': e.stopPropagation(); openSummary(d.book,false); break;
     case 'summary-all': navSum('#summaries'); break;
     case 'sumlist': navSum('#summaries', d.work); break;
+    case 'record': toast('훈독 마침 화면(내 기록 · 훈독 나눔)이 열려요 · 실서버 /meditate'); break;
     case 'sumgo': e.stopPropagation(); navSum(sumHash(d.slug)); break;
     case 'sumpage': navSum('#summary='+d.slug); break;
     case 'scnav': scNav(+d.d); break;

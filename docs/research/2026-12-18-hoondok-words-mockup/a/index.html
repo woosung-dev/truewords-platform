@@ -496,7 +496,7 @@ mark.g{background:var(--hl-2)} mark.r{background:var(--hl-3)}
         <tr><td>읽기 중 AI 요약·묵상</td><td><span class="st ok">확정</span>P3 장 끝 묵상 카드 채택(app.html·프레임 08 반영). P2 문단 근거 팝오버는 오픈 후 반응 보고(PRD 후속). P1 참고.</td></tr>
         <tr><td>단락 AI 설명</td><td><span class="st ok">확정</span>계획 없음. 구절 메뉴에서 "AI 설명" 뺌. 도구 막대는 "AI 요약"(장 요약, 요약 없는 장은 숨김).</td></tr>
         <tr><td>공유</td><td><span class="st ok">확정</span>읽기 머리줄 보내기 아이콘 뺌. 구절 메뉴 "보내기" = 기존 말씀 카드 공유로만.</td></tr>
-        <tr><td>AI 요약 화면</td><td><span class="st ok">확정</span>7차(12/20 "추천대로"): 묵상 카드 방식(#sumcard=) 한 장씩 넘기기. 모바일 5장, PC는 왼쪽 그림·핵심 고정 + 4장, 물음 2개는 한 장에. 8차: 서고 아래 줄은 "AI 요약 모아보기"만, "이 대목 요약"은 오늘 훈독 카드 안, 이어 읽기 "요약"은 요약 없는 장이면 숨김. — ① 그림·핵심 ② 요점 ③ 차근히 ④ 근거 ⑤ 물음·쓰기. 실서버 구조 그대로 옮긴 모아보기·상세는 "실제 화면"으로 표시해 참고용(?sumui=page).</td></tr>
+        <tr><td>AI 요약 화면</td><td><span class="st ok">확정</span>7차(12/20 "추천대로"): 묵상 카드 방식(#sumcard=) 한 장씩 넘기기. 모바일 5장, PC는 왼쪽 그림·핵심 고정 + 4장, 물음 2개는 한 장에. 8차: 서고 아래 줄은 "AI 요약 모아보기"만, 이어 읽기 "요약"은 요약 없는 장이면 숨김. 9차: 오늘 훈독 카드는 시작하기 → 이어하기 → 기록 보기(마친 뒤 "책에서 앞뒤로 읽기" 옆), 카드 안 AI 요약 입구는 뺌. — ① 그림·핵심 ② 요점 ③ 차근히 ④ 근거 ⑤ 물음·쓰기. 실서버 구조 그대로 옮긴 모아보기·상세는 "실제 화면"으로 표시해 참고용(?sumui=page).</td></tr>
         <tr><td>말씀 카테고리</td><td><span class="st">미정</span>관리자에서 서고 카테고리 관리(admin-category-spec.md). 후속 질문하기 가중 응답의 기준.</td></tr>
         <tr><td>칠한 구절</td><td><span class="st ok">확정</span>누르면 색 바꾸기·노트 보기·복사·보내기·삭제, 지운 뒤 되돌리기.</td></tr>
         <tr><td>"책갈피" 이름</td><td><span class="st">미정</span>PR #579는 "책갈피". 사용자는 "말씀 카드"도 괜찮다고 봄("카드에 줄이 엮인다" 표현 OK). 서고·읽기 화면에선 "책갈피"를 읽던 자리 뜻으로 쓰지 않음.</td></tr>
@@ -530,8 +530,8 @@ mark.g{background:var(--hl-2)} mark.r{background:var(--hl-3)}
 <section class="row">
   <figure class="board">
     <figcaption class="label"><span class="n">01</span> 서고 · 모바일 (스크롤 전체, 실제 캡처)</figcaption>
-    <div class="frame m shot tallshot"><img src="shots/v8_m_01_서고_전체.jpg" alt="서고 · 모바일 (스크롤 전체, 실제 캡처) 화면 캡처" loading="lazy"></div>
-    <p class="memo"><b>바꾼 점</b> <b>8차</b> 오늘 훈독 아래 줄은 "AI 요약 모아보기 · 4권 · 요약 12개" 하나만 남김(누르면 모아보기 목록). "오늘 대목 요약"은 오늘 훈독 카드 안으로 옮겨 "책에서 앞뒤로 읽기"(넓게) 옆 "이 대목 요약"(좁게) 보조 버튼이 됨. 누르면 천성경 2절 근원이요 본체이신 하나님 요약 카드. 이어 읽기 "평화의 근원은 하나님"은 요약 12개에 없어 "요약" 버튼을 숨기고 주 버튼이 폭을 채움. 순서는 이어 읽기 → 오늘 훈독 카드 → AI 요약 모아보기 → 책(전체/즐겨찾기) → 최근 읽은 말씀. 책 카드 "요약 보기"는 맛보기 시트(Y1)로 그대로 둠.</p>
+    <div class="frame m shot tallshot"><img src="shots/v9_m_01_서고_전체.jpg" alt="서고 · 모바일 (스크롤 전체, 실제 캡처) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> <b>9차</b> 오늘 훈독 버튼을 실서버 홈과 같은 이름으로: 훈독 전 "시작하기" · 진행 중 "이어하기" · 마친 뒤 "책에서 앞뒤로 읽기"(넓게) + "기록 보기"(좁게, 실서버 /meditate 마침 화면 = 내 기록·훈독 나눔) · 새벽은 안내 + "책에서 읽기". "이 대목 요약"은 뺌(말씀 AI 요약은 읽기 화면 "AI 요약"과 AI 요약 모아보기로). <b>8차</b> 오늘 훈독 아래 줄은 "AI 요약 모아보기 · 4권 · 요약 12개" 하나만 남김(누르면 모아보기 목록). 이어 읽기 "평화의 근원은 하나님"은 요약 12개에 없어 "요약" 버튼을 숨기고 주 버튼이 폭을 채움. 순서는 이어 읽기 → 오늘 훈독 카드 → AI 요약 모아보기 → 책(전체/즐겨찾기) → 최근 읽은 말씀. 책 카드 "요약 보기"는 맛보기 시트(Y1)로 그대로 둠.</p>
   </figure>
   <figure class="board">
     <figcaption class="label"><span class="n">01-c</span> 서고 · 즐겨찾기 필터</figcaption>
@@ -542,20 +542,20 @@ mark.g{background:var(--hl-2)} mark.r{background:var(--hl-3)}
   <!-- 12. 서고 빈 상태 -->
   <figure class="board">
     <figcaption class="label"><span class="n">01-b</span> 서고 · 처음 방문 (읽은 기록 없음, 실제 캡처)</figcaption>
-    <div class="frame m shot tallshot"><img src="shots/v8_m_01b_서고_처음방문.jpg" alt="서고 · 처음 방문 (실제 캡처) 화면 캡처" loading="lazy"></div>
-    <p class="memo"><b>바꾼 점</b> 이어 읽기 자리는 "처음이라면 여기서 시작해요" + "첫 구간 읽기"로 채움. 오늘 훈독 칸은 훈독 전 상태(빈 4칸 + 훈독 시작하기). 이어 읽기 "요약"은 하나님의 실존 요약 카드로 감(8차, 요약이 있어 보임). 훈독 전이라 "이 대목 요약"은 없음. 아래 줄은 "AI 요약 모아보기" 하나(8차). 최근 읽은 말씀은 다음에 무엇이 생기는지 한 줄. app.html?first=1</p>
+    <div class="frame m shot tallshot"><img src="shots/v9_m_01b_서고_처음방문.jpg" alt="서고 · 처음 방문 (실제 캡처) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> <b>9차</b> 오늘 훈독 버튼을 실서버 홈과 같은 이름으로: 훈독 전 "시작하기" · 진행 중 "이어하기" · 마친 뒤 "책에서 앞뒤로 읽기"(넓게) + "기록 보기"(좁게, 실서버 /meditate 마침 화면 = 내 기록·훈독 나눔) · 새벽은 안내 + "책에서 읽기". "이 대목 요약"은 뺌(말씀 AI 요약은 읽기 화면 "AI 요약"과 AI 요약 모아보기로). 이어 읽기 자리는 "처음이라면 여기서 시작해요" + "첫 구간 읽기"로 채움. 오늘 훈독 칸은 훈독 전 상태(빈 4칸 + 훈독 시작하기). 이어 읽기 "요약"은 하나님의 실존 요약 카드로 감(8차, 요약이 있어 보임). 아래 줄은 "AI 요약 모아보기" 하나(8차). 최근 읽은 말씀은 다음에 무엇이 생기는지 한 줄. app.html?first=1</p>
   </figure>
   <figure class="board pcboard">
     <figcaption class="label"><span class="n">02</span> 서고 · PC 1280 (실제 캡처, 60% 크기)</figcaption>
-    <div class="frame pcshot"><img src="shots/v8_pc_02_서고.jpg" alt="서고 · PC 1280 (실제 캡처, 60% 크기) 화면 캡처" loading="lazy"></div>
-    <p class="memo"><b>바꾼 점</b> 오른쪽 칸 = 오늘 훈독 카드(마친 뒤, "책에서 앞뒤로 읽기" + "이 대목 요약") + "AI 요약 모아보기" 한 줄(8차). 왼쪽 이어 읽기는 요약이 없는 장이라 "요약" 없이 주 버튼만. PC에서는 핵심 문장을 1줄 말줄임으로 줄이고, 왼쪽 이어 읽기 카드는 본문 한 단락 전체와 단락·쪽 표시를 보여 줘서 두 칸 높이를 맞춤.</p>
+    <div class="frame pcshot"><img src="shots/v9_pc_02_서고.jpg" alt="서고 · PC 1280 (실제 캡처, 60% 크기) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> <b>9차</b> 오늘 훈독 버튼을 실서버 홈과 같은 이름으로: 훈독 전 "시작하기" · 진행 중 "이어하기" · 마친 뒤 "책에서 앞뒤로 읽기"(넓게) + "기록 보기"(좁게, 실서버 /meditate 마침 화면 = 내 기록·훈독 나눔) · 새벽은 안내 + "책에서 읽기". "이 대목 요약"은 뺌(말씀 AI 요약은 읽기 화면 "AI 요약"과 AI 요약 모아보기로). 오른쪽 칸 = 오늘 훈독 카드(마친 뒤, "책에서 앞뒤로 읽기" + "기록 보기") + "AI 요약 모아보기" 한 줄(8차). 왼쪽 이어 읽기는 요약이 없는 장이라 "요약" 없이 주 버튼만. PC에서는 핵심 문장을 1줄 말줄임으로 줄이고, 왼쪽 이어 읽기 카드는 본문 한 단락 전체와 단락·쪽 표시를 보여 줘서 두 칸 높이를 맞춤.</p>
   </figure>
   <figure class="board pcboard">
     <figcaption class="label"><span class="n">02-b</span> 서고 · 오늘 훈독 칸 상태 4가지 (PC, 실제 캡처)</figcaption>
     <div class="frame pcshot" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;background:#f4f2ee">
-      <img src="shots/v8_pc_02b_오늘훈독_before.jpg" alt="훈독 전" style="width:100%" loading="lazy"><img src="shots/v8_pc_02b_오늘훈독_doing.jpg" alt="진행 중" style="width:100%" loading="lazy">
-      <img src="shots/v8_pc_02b_오늘훈독_done.jpg" alt="마친 뒤" style="width:100%" loading="lazy"><img src="shots/v8_pc_02b_오늘훈독_dawn.jpg" alt="새벽 0~5시" style="width:100%;align-self:start" loading="lazy"></div>
-    <p class="memo"><b>바꾼 점</b> 왼쪽 위부터 훈독 전 / 진행 중 / 마친 뒤(기본) / 새벽. 네 상태 모두 아래 줄은 "AI 요약 모아보기" 하나(8차). "이 대목 요약"은 마친 뒤에만 "책에서 앞뒤로 읽기" 옆에 보이고, 훈독 전·진행 중·새벽에는 숨김. app.html?today=before|doing|done|dawn 로 확인.</p>
+      <img src="shots/v9_pc_02b_오늘훈독_before.jpg" alt="훈독 전" style="width:100%" loading="lazy"><img src="shots/v9_pc_02b_오늘훈독_doing.jpg" alt="진행 중" style="width:100%" loading="lazy">
+      <img src="shots/v9_pc_02b_오늘훈독_done.jpg" alt="마친 뒤" style="width:100%" loading="lazy"><img src="shots/v9_pc_02b_오늘훈독_dawn.jpg" alt="새벽 0~5시" style="width:100%;align-self:start" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> <b>9차</b> 오늘 훈독 버튼을 실서버 홈과 같은 이름으로: 훈독 전 "시작하기" · 진행 중 "이어하기" · 마친 뒤 "책에서 앞뒤로 읽기"(넓게) + "기록 보기"(좁게, 실서버 /meditate 마침 화면 = 내 기록·훈독 나눔) · 새벽은 안내 + "책에서 읽기". "이 대목 요약"은 뺌(말씀 AI 요약은 읽기 화면 "AI 요약"과 AI 요약 모아보기로). 왼쪽 위부터 훈독 전 / 진행 중 / 마친 뒤(기본) / 새벽. 네 상태 모두 아래 줄은 "AI 요약 모아보기" 하나(8차). app.html?today=before|doing|done|dawn 로 확인.</p>
   </figure>
 </section>
 
@@ -674,7 +674,7 @@ mark.g{background:var(--hl-2)} mark.r{background:var(--hl-3)}
     <p class="memo"><b>바꾼 점</b> 물음 2개와 쓰기 칸, 아래 한 줄에 점 · "<" · "원문 읽기" · "다음 요약". 모바일에서 적은 글이 같은 저장소라 그대로 보임.</p>
   </figure>
 </section>
-<section class="row"><div class="board pcboard"><p class="memo" style="max-width:900px"><b>들어가는 길 (제안 시안 기준)</b> 책 카드 "요약 보기" 맛보기 시트(Y1·Y2)와 읽기 도구 "AI 요약" 시트의 "요약 전체 보기", 모아보기 목록 항목, 서고 오늘 훈독 카드 "이 대목 요약", 묵상 카드 "요약 전체 보기"가 모두 이 카드로 열림. 닫기·Esc·브라우저 뒤로 가기는 보던 화면으로 돌아감. 주소에 <code>?sumui=page</code>를 붙이면 같은 버튼이 예전 한 페이지 상세(#summary=, 실제 화면)로 가서 두 방식을 비교할 수 있음.</p></div></section>
+<section class="row"><div class="board pcboard"><p class="memo" style="max-width:900px"><b>들어가는 길 (제안 시안 기준)</b> 책 카드 "요약 보기" 맛보기 시트(Y1·Y2)와 읽기 도구 "AI 요약" 시트의 "요약 전체 보기", 모아보기 목록 항목, 서고 "AI 요약 모아보기", 묵상 카드 "요약 전체 보기"가 모두 이 카드로 열림. 닫기·Esc·브라우저 뒤로 가기는 보던 화면으로 돌아감. 주소에 <code>?sumui=page</code>를 붙이면 같은 버튼이 예전 한 페이지 상세(#summary=, 실제 화면)로 가서 두 방식을 비교할 수 있음.</p></div></section>
 <section class="row">
   <figure class="board">
     <figcaption class="label"><span class="n">Y1</span> 요약 맛보기 · 모바일 시트 (책 카드 "요약 보기", 읽기 도구 "AI 요약")</figcaption>
