@@ -671,6 +671,7 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
 .evp .ph h2{font-size:17px;font-weight:700}
 .evp .ph .pg{font-size:13.5px;color:var(--ink-3);font-weight:600;min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
 .evp .ib:disabled{opacity:.35;cursor:default}
+.evp .ph [data-act=scevclose]{margin-left:8px}
 .evp .pb{flex:1;min-height:0;padding:4px 20px 16px}
 .evp .claim{font-family:var(--serif);font-size:16px;line-height:1.75;color:var(--ink-2);padding:12px 14px;border-radius:12px;background:var(--surface-2);word-break:keep-all}
 .evp .claim small{display:block;font:600 12.5px var(--sans);color:var(--ink-3);margin-bottom:4px}
@@ -689,8 +690,9 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
 .p3.sc ol.sev li.on .evbtn{background:var(--accent-soft)}
 @media (min-width:900px){
   .p3 .pcl .evp .ph{padding:0 0 8px;min-height:44px}
-  .p3 .pcl .evp .pb{padding:4px 0 16px;overflow:visible}
-  .p3 .pcl .evp .pf{padding:14px 0 0;margin-top:auto}
+  .p3 .pcl:has(.evp){overflow:hidden}
+  .p3 .pcl .evp .pb{padding:4px 0 16px;overflow:auto;overscroll-behavior:contain}
+  .p3 .pcl .evp .pf{padding:14px 0 0;margin-top:auto;border-top:1px solid var(--line);background:var(--surface)}
 }
 /* ===== AI 요약 모아보기 · 요약 상세 (6차, 실서버 /summaries 정보 순서) ===== */
 .appbar.sum-bar{border-bottom:1px solid transparent}
@@ -1508,7 +1510,11 @@ function routeSum(work){
   const h=location.hash; let m;
   if(h==='#summaries'){ renderSummaries(work); return true; }
   if((m=h.match(/^#summary=([\w-]+)/)) && SUM_BY[m[1]]){ renderSummary(m[1]); return true; }
-  if((m=h.match(/^#sumcard=([\w-]+)/)) && SUM_BY[m[1]]){ if(!$("#app").children.length) renderSummaries(); openSumCard(m[1], 0); return true; }
+  if((m=h.match(/^#sumcard=([\w-]+)/)) && SUM_BY[m[1]]){ const hs=history.state||{};
+    if(!$("#app").children.length || !/^summar/.test(st.view)){ stopSpy(); if(hs.under && SUM_BY[hs.under]) renderSummary(hs.under); else renderSummaries(); }
+    openSumCard(m[1], hs.step||0);
+    if(hs.ev!=null){ evPushed=!!hs.evs; scEvOpen(hs.ev); }
+    return true; }
   return false;
 }
 
@@ -1669,22 +1675,35 @@ function scEvOpen(n){
   if(isPC()){ scRender(0, '.pcl [data-act=scevclose]'); const li=$('#sc ol.sev li.on'); if(li) li.scrollIntoView({block:'nearest'}); return; }
   const l=$('#evl');
   if(l){ l.querySelector('.evp').outerHTML=scEvHTML(x,n); }
-  else $('#layer').insertAdjacentHTML('beforeend', `<div class="evlayer" id="evl"><div class="scrim" data-act="scevclose"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="evh" tabindex="-1"><div class="grip" aria-hidden="true"></div>${scEvHTML(x,n)}</div></div>`);
-  const b=$('#evl [data-act=scevclose]'); if(b) b.focus({preventScroll:true});
+  else { $('#layer').insertAdjacentHTML('beforeend', `<div class="evlayer" id="evl"><div class="scrim" data-act="scevclose"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="evh" tabindex="-1"><div class="grip" aria-hidden="true"></div>${scEvHTML(x,n)}</div></div>`);
+    $('#sc').inert=true;
+    /* 기기 뒤로 가기로 시트만 닫히게 한 칸 쌓는다 */
+    if(!evPushed){ history.pushState({s:1, step:sc.step, ev:n, evs:1},'',location.href); evPushed=true; } }
+  if(evPushed) history.replaceState(Object.assign({}, history.state, {ev:n}),'',location.href);
+  const b=$('#evl .ib[data-act=scevclose]'); if(b) b.focus({preventScroll:true});
   document.querySelectorAll('#sc [data-act=scev]').forEach(e=>+e.dataset.i===n? e.setAttribute('aria-current','true') : e.removeAttribute('aria-current'));
 }
 function scEvGo(dd){ if(sc.ev==null) return; const x=SUM_BY[sc.slug], to=sc.ev+dd; if(to<0||to>=x.ev.length) return; scEvOpen(to);
-  const f=(isPC()?$('#sc .pcl'):$('#evl'))?.querySelector('[data-act=scevn][data-d="'+dd+'"]:not(:disabled)'); if(f) f.focus({preventScroll:true}); }
-function scEvDrop(){ sc.ev=null; const l=$('#evl'); if(l) l.remove(); }
-function scEvClose(){ const i=sc.ev; scEvDrop(); const sel='[data-act=scev][data-i="'+i+'"]';
-  if(isPC()) scRender(0, sel); else { document.querySelectorAll('#sc [data-act=scev]').forEach(e=>e.removeAttribute('aria-current')); const b=$('#sc '+sel); if(b) b.focus({preventScroll:true}); } }
+  const box=isPC()?$('#sc .pcl'):$('#evl'); if(!box) return;
+  const f=box.querySelector('[data-act=scevn][data-d="'+dd+'"]:not(:disabled)')||box.querySelector('[data-act=scevn]:not(:disabled)')||box.querySelector('.ib[data-act=scevclose]'); if(f) f.focus({preventScroll:true}); }
+let evPushed=false, evSwallow=false;
+function scEvDrop(){ sc.ev=null; const l=$('#evl'); if(l) l.remove(); const s=$('#sc'); if(s) s.inert=false; }
+function scEvClose(fromPop){ const i=sc.ev; scEvDrop(); const sel='[data-act=scev][data-i="'+i+'"]';
+  if(isPC()) scRender(0, sel); else { document.querySelectorAll('#sc [data-act=scev]').forEach(e=>e.removeAttribute('aria-current')); const b=$('#sc '+sel); if(b){ b.focus({preventScroll:true}); b.scrollIntoView({block:'nearest'}); } }
+  if(fromPop!==true && evPushed){ evSwallow=true; history.back(); } evPushed=false; }
+window.addEventListener('popstate', e=>{
+  if(evSwallow){ evSwallow=false; e.stopImmediatePropagation(); return; }
+  if($('#evl')){ e.stopImmediatePropagation(); evPushed=false; scEvClose(true); }
+});
 function scClose(){ if(history.state&&history.state.s&&/^#sumcard=/.test(location.hash)) history.back(); else { closeLayer(); history.replaceState(null,'',location.pathname+location.search+(st.view==='summaries'?'#summaries':'')); } }
-function scLeave(fn){ /* 카드 닫고 다른 화면으로: 주소에서 #sumcard 를 걷어 낸 뒤 이동 */
-  closeLayer(); if(/^#sumcard=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+(st.view==='summaries'?'#summaries':st.view==='summary'?'#summary='+st.sumSlug:'')); fn(); }
+function scLeave(fn){ /* 카드 닫고 다른 화면으로: 요약 화면 위 카드면 그 칸에 단계·근거를 적어 두어 뒤로 가기로 같은 자리에 돌아온다 */
+  const keep={s:1, step:sc.step, ev:sc.ev, evs:evPushed?1:0, under:st.view==='summary'?st.sumSlug:null}, inSum=/^summar/.test(st.view);
+  closeLayer(); evPushed=false;
+  if(/^#sumcard=/.test(location.hash)){ if(inSum) history.replaceState(keep,'',location.href); else history.replaceState(null,'',location.pathname+location.search); } fn(); }
 document.addEventListener('input', e=>{ if(!e.target.classList || !e.target.classList.contains('sc-t')) return; const x=SUM_BY[sc.slug], q=+e.target.dataset.q; MED.set(scMed(x),q,e.target.value); $('#sc-s'+q).innerHTML=p3Saved(e.target.value); refreshNotes(); });
 document.addEventListener('keydown', e=>{
   if(!$('#sc')) return; const ev=$('#evl .panel'), d=ev||$('#sc');
-  if(ev && !/TEXTAREA/.test(e.target.tagName) && (e.key==='ArrowRight'||e.key==='ArrowLeft')){ e.preventDefault(); scEvGo(e.key==='ArrowRight'?1:-1); return; }
+  if(sc.ev!=null && !/TEXTAREA/.test(e.target.tagName) && (e.key==='ArrowRight'||e.key==='ArrowLeft')){ e.preventDefault(); scEvGo(e.key==='ArrowRight'?1:-1); return; }
   if(e.key==='Tab'){ const f=[...d.querySelectorAll('button,textarea,summary')].filter(x=>x.offsetParent!==null); if(!f.length) return;
     const a=f[0], z=f[f.length-1]; if(e.shiftKey && (document.activeElement===a||document.activeElement===d)){ e.preventDefault(); z.focus(); } else if(!e.shiftKey && document.activeElement===z){ e.preventDefault(); a.focus(); } }
   if(!/TEXTAREA|SUMMARY/.test(e.target.tagName)){ if(e.key==='ArrowRight'){ e.preventDefault(); scNav(1); } if(e.key==='ArrowLeft'){ e.preventDefault(); scNav(-1); } }
