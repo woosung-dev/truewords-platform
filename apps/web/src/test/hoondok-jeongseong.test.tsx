@@ -458,4 +458,17 @@ describe("정성 마치기 (시안 13)", () => {
     expect(screen.queryByRole("button", { name: "정성 마치기" })).toBeNull();
     expect(screen.queryByText("오늘 훈독까지 함께했어요")).toBeNull();
   });
+
+  it("마지막 날 오늘 훈독 조회가 실패하면 마치기를 열지 않는다", async () => {
+    loggedIn();
+    jeongseong({ period: LAST_DAY, last_ended: null });
+    on("GET", "/hoondok/ai-daily/today", () => json({ message: "잠시 뒤 다시" }, 503));
+    render(wrap(<JeongseongCloseScreen />));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "오늘 훈독 상태를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    );
+    expect(screen.queryByRole("button", { name: "정성 마치기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "오늘 훈독 하기" })).toBeNull();
+  });
 });

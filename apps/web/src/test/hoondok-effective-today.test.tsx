@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeWeek } from "@/features/hoondok/components/home-sky";
@@ -43,6 +43,21 @@ function setup(user: typeof USER | null = USER) {
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   return { client, wrapper };
+}
+/** 오늘 칸만 켜진 이번 주 요약을 돌려주게 하고, 오늘의 요일(일요일=0)을 돌려준다 */
+function summaryWithTodayDone(): number {
+  const weekday = new Date(`${DATE}T12:00:00+09:00`).getUTCDay();
+  vi.mocked(missionsAPI.summary).mockResolvedValue({
+    today: { read: true, study: false, pray: true },
+    week: Array.from({ length: 7 }, (_, index) => ({
+      date: index === weekday ? DATE : `day-${index}`,
+      done: index === weekday,
+    })),
+    streak_days: 0,
+    best_streak_days: 0,
+    total_days: 0,
+  });
+  return weekday;
 }
 beforeEach(() => {
   vi.clearAllMocks();
@@ -103,6 +118,9 @@ describe("홈 공통 오늘 말씀", () => {
     const night = render(<HomeWeek today={PUBLIC} todayWeekday={6} serverSlot="night" />, { wrapper });
     expect(await screen.findByText("이번 주 별자리")).toBeInTheDocument();
     await waitFor(() => expect(night.container.querySelectorAll(".week__day[data-done]")).toHaveLength(3));
+    // 별자리가 보이는 때는 설명 시트 제목도 이번 주 별자리다
+    fireEvent.click(screen.getByRole("button", { name: "이번 주 별자리 설명" }));
+    expect(screen.getByRole("dialog", { name: "이번 주 별자리", hidden: true })).toBeInTheDocument();
     night.unmount();
     // 같은 토요일 낮에는 오늘의 별 하나다
     vi.setSystemTime(new Date("2026-12-19T03:00:00Z")); // KST 12:00
@@ -121,6 +139,42 @@ describe("홈 공통 오늘 말씀", () => {
     const late = render(<HomeWeek today={PUBLIC} todayWeekday={6} serverSlot="night" />, { wrapper });
     expect(await screen.findByText("이번 주 별자리")).toBeInTheDocument();
     await waitFor(() => expect(late.container.querySelectorAll(".week__day[data-done]")).toHaveLength(3));
+  });
+  it("오늘의 별을 누르면 숫자 없이 별의 뜻을 알려 주고 닫기·Esc 로 닫는다", async () => {
+    const { wrapper } = setup();
+    render(<HomeWeek today={PUBLIC} todayWeekday={1} serverSlot="day" />, { wrapper });
+    fireEvent.click(await screen.findByRole("button", { name: "오늘의 별 설명" }));
+    const sheet = screen.getByRole("dialog", { name: "오늘의 별", hidden: true });
+    expect(sheet).toHaveTextContent("훈독(새김·기도)을 마친 날마다 별이 하나 켜져요.");
+    expect(sheet).toHaveTextContent("토요일 밤에는 이번 주 켜진 별이 별자리로 이어져요.");
+    // 날수·합계·연속은 말하지 않는다
+    expect(sheet.textContent).not.toMatch(/\d/);
+    fireEvent.click(screen.getByRole("button", { name: "닫기", hidden: true }));
+    expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
+    // Esc 는 dialog 의 close 이벤트로 닫힌다
+    fireEvent.click(screen.getByRole("button", { name: "오늘의 별 설명" }));
+    fireEvent(screen.getByRole("dialog", { hidden: true }), new Event("close"));
+    expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
+  });
+  it("오늘 별이 처음 켜진 홈에서만 켜지는 연출을 한 번 한다", async () => {
+    const weekday = summaryWithTodayDone();
+    const { wrapper } = setup();
+    const first = render(<HomeWeek today={PUBLIC} todayWeekday={weekday} serverSlot="day" />, { wrapper });
+    await waitFor(() => expect(first.container.querySelector(".sky-week[data-lighting]")).not.toBeNull());
+    expect(localStorage.getItem("hoondok:star-lit")).toBe(DATE);
+    first.unmount();
+    // 같은 서비스 하루에 다시 오면 켜진 별만 보인다
+    const again = render(<HomeWeek today={PUBLIC} todayWeekday={weekday} serverSlot="day" />, { wrapper });
+    await waitFor(() => expect(again.container.querySelector(".week__day[data-done]")).not.toBeNull());
+    expect(again.container.querySelector(".sky-week[data-lighting]")).toBeNull();
+  });
+  it("움직임 줄이기 설정이면 연출 없이 켜진 별만 보인다", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce") }));
+    const weekday = summaryWithTodayDone();
+    const { wrapper } = setup();
+    const view = render(<HomeWeek today={PUBLIC} todayWeekday={weekday} serverSlot="day" />, { wrapper });
+    await waitFor(() => expect(view.container.querySelector(".week__day[data-done]")).not.toBeNull());
+    expect(view.container.querySelector(".sky-week[data-lighting]")).toBeNull();
   });
   it("정성 중이어도 홈 말씀은 모두 같은 편성이다 — 정성 맞춤 말씀 API 를 부르지 않는다", async () => {
     const fetchMock = vi.fn(async (_url: RequestInfo | URL) => Response.json(PUBLIC));

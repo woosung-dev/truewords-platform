@@ -5,6 +5,7 @@
 // 진행은 로그인이면 /meditate 와 같은 서버 기록 캐시에서, 비로그인이면 이 탭의 임시본(sessionStorage)에서 읽는다.
 // 제목은 원문 책 이름(work_title, 없으면 글 제목), 그 아래 화자 한 줄. 시작 전·진행 중에는 첫 단락 발췌와 네 칸 막대(단계 이름)를 둔다.
 // 마친 뒤(progress.finished — /meditate 마침 화면과 같은 기준이고, 마치기는 새김+기도를 해야 된다)에는 막대 대신 머리 줄의 "✓ 새김·기도" 칩과
+// (하늘의 오늘 별이 실제로 켜졌을 때만 — 같은 요약(summary) 캐시를 본다 — 칩 뒤에 "· 오늘의 별이 켜졌어요" 를 이어 별의 뜻을 알린다)
 // 오늘 새긴 줄(로그인: 이번 주 엮인 줄 중 오늘 것, 비로그인: 이 탭 임시본의 첫 밑줄 [가정])을 둔다. 값이 없으면 그 자리를 그리지 않는다.
 // 버튼은 하나이고 판 너비를 채운다: 시작·이어 하기는 채운 버튼, 마친 뒤 "오늘 기록 보기"는 테두리 버튼이라 마친 판에는 채운 버튼이 없다.
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
@@ -14,6 +15,7 @@ import { MissionPeople } from "@/features/hoondok/together/components/mission-pe
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { weekStartOf } from "../../today";
 import { useKstDate } from "../../use-kst-date";
+import { useSummary } from "../../use-missions";
 import { useGuestTodayLine, useWeeklyBookmark } from "../../weekly/use-weekly";
 import { isDraftFor, parseGuestDraft, readGuestDraftRaw, subscribeGuestDraft } from "../guest-draft";
 import { pastDayHref } from "../past";
@@ -101,6 +103,16 @@ export function HomeHoondok() {
     return isDraftFor(draft, data) ? draft.progress : freshProgress();
   }, [data, draftRaw, record.data, user]);
   const picked = usePickedLine(data?.open_date);
+  // 하늘의 오늘 별(home-sky.tsx HomeWeek)과 같은 요약이다. 비로그인은 별이 켜지지 않으니 별 문구도 없다
+  const kstDate = useKstDate();
+  const { data: summary } = useSummary(Boolean(user));
+  const isStarLit = Boolean(summary?.week.find((day) => day.date === kstDate)?.done);
+  if (today.isError)
+    return (
+      <section className="card hd-home" role="alert">
+        오늘의 말씀을 불러오지 못했어요. 연결을 확인해 주세요.
+      </section>
+    );
   if (!data) return null;
   const state = homeHoondokState(progress);
   const doingMeta = doingMetaOf(progress, rangeLabel(data));
@@ -113,6 +125,7 @@ export function HomeHoondok() {
           <span className="hd-home__chip">
             <CheckIcon size={14} weight="bold" aria-hidden="true" />
             새김·기도
+            {isStarLit ? <span> · 오늘의 별이 켜졌어요</span> : null}
           </span>
         ) : null}
       </div>

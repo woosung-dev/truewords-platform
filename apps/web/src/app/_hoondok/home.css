@@ -73,6 +73,17 @@
     filter: drop-shadow(0 0 14px var(--star-glow)) drop-shadow(0 0 3px var(--star-on));
   }
 }
+/* 오늘 별이 처음 켜질 때 1회 — 별 뒤로 빛이 번졌다 사라진다(끝나면 보이지 않는다) */
+@keyframes hoondok-star-bloom {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
 /* 오늘 자리 고리 */
 @keyframes hoondok-sky-ring {
   from {
@@ -533,6 +544,10 @@
     letter-spacing: -0.02em;
     word-break: keep-all;
   }
+  /* 마운트 뒤 돌아온 날·마친 뒤 문장으로 바뀔 때만 짧게 나타난다(첫 그림은 그대로) */
+  .sky__greet[data-swap] {
+    animation: hoondok-sky-fade 0.4s ease both;
+  }
   /* 정성 칩은 인사 바로 아래, 오른쪽 아래 부엉이 자리까지 가지 않게 */
   .sky__in > .jt-chip {
     max-width: calc(100% - 100px);
@@ -707,6 +722,46 @@
   }
   .sky-week[data-week] .week__day .week__ring {
     display: none;
+  }
+  /* 별 자리 전체를 덮는 투명 버튼 — 누르면 별의 뜻을 알려 주는 시트(home-sky.tsx StarSheet). 별 상자가 곧 터치 영역(44px 이상)이다 */
+  .sky-week__tap {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* 오늘 별이 처음 켜질 때 한 번 빛이 번진다. 기본은 보이지 않아 동작 줄이기(애니메이션 끔)면 그냥 켜진 별이다 */
+  .sky-week[data-lighting] .week__day[data-today][data-done]::before {
+    content: "";
+    position: absolute;
+    left: -22px;
+    top: -22px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--star-glow) 0%, transparent 70%);
+    opacity: 0;
+    pointer-events: none;
+    animation: hoondok-star-bloom 1.1s ease-out both;
+  }
+  /* 설명 시트는 하늘 안에 있어 하늘 글자색을 물려받는다 — 시트 본문색으로 되돌린다 */
+  .sky-week .sheet__panel {
+    color: var(--ink);
+  }
+  .star-sheet__p {
+    margin: 10px 0 0;
+    font-size: var(--fs-md);
+    line-height: 1.6;
+    color: var(--ink-2);
+    word-break: keep-all;
   }
 
   /* ---------- 지평선에 걸친 "오늘의 책갈피" 판 = 홈의 주인공 ----------

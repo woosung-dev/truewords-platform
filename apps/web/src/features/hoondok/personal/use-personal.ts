@@ -68,9 +68,10 @@ export type WeeklyCardState<P> =
 export type WeeklyBasis = "jeongseong" | "woven" | "general";
 
 /** 다른 기기에서 고른 장이라 이 기기에 그때의 까닭 문장이 없을 때 */
-export const WEEK_REASON_JEONGSEONG = "정성 주제에 맞춰 이번 주에 꽂힌 한 장이에요.";
-export const WEEK_REASON_WOVEN = "지난주 엮은 주제에 맞춰 이번 주에 꽂힌 한 장이에요.";
-export const WEEK_REASON_GENERAL = "이번 주에 꽂힌 한 장이에요.";
+export const WEEK_REASON_JEONGSEONG = "정성 주제에 맞춰 골랐어요.";
+export const WEEK_REASON_WOVEN = "지난주 엮은 주제에 맞춰 골랐어요.";
+// [가정] 정성·엮은 주제가 없는 주는 "고른" 주체를 밝히지 않고 이번 주의 한 장이라고만 말한다
+export const WEEK_REASON_GENERAL = "이번 주에 고른 한 장이에요.";
 
 /**
  * 이번 주 책갈피 한 장(DEC-PWA-035·036). 주는 일요일 05시(KST)에 시작한다.

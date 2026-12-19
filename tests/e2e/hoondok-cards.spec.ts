@@ -70,12 +70,12 @@ test("홈 이번 주 책갈피 한 줄 → 받기 화면 → 보내기 시트 �
   expect((await line.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(64);
   expect(await overflow(page)).toBe(0);
 
-  // 받기 화면: 처음 열면 한 번 꺼내는 모션 뒤 읽기
+  // 받기 화면: 처음 열면 한 번 봉투가 열리는 모션 뒤 읽기
   await line.click();
   await expect(page).toHaveURL(/\/bookmark$/);
   await expect(page.locator(".bmk--read")).toBeVisible();
   await expect(page.getByRole("heading", { name: "이번 주 엮인 줄" })).toBeVisible();
-  const reinsert = page.getByRole("button", { name: /책에 다시 꽂기/ });
+  const reinsert = page.getByRole("button", { name: /봉투에 다시 넣기/ });
   await expect(reinsert).toBeEnabled();
   await expect(page.locator(".bmk-card")).toContainText(card.text);
   await expect(page.locator(".bmk-card")).toContainText(card.source_label);
@@ -103,7 +103,7 @@ test("홈 이번 주 책갈피 한 줄 → 받기 화면 → 보내기 시트 �
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`/c/${card.id}`);
   await sheet.getByRole("button", { name: "닫기" }).click();
 
-  // 책에 다시 꽂기 → 서고 원문: 인용 단락 안 문장 밑줄 + 여백 리본
+  // 봉투에 다시 넣기 → 서고 원문: 인용 단락 안 문장 밑줄 + 여백 리본
   await reinsert.click();
   await expect(page).toHaveURL(new RegExp(`card=${card.id}`));
   await expect(page.getByText("이번 주 책갈피가 꽂힌 자리예요.")).toBeVisible();
@@ -179,7 +179,7 @@ test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피�
   await expect(page.getByRole("heading", { name: "로그인하면 받은 책갈피가 모여요" })).toBeVisible();
 
   await page.goto("/bookmark");
-  await expect(page.getByRole("button", { name: /책에 다시 꽂기/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /봉투에 다시 넣기/ })).toBeEnabled();
   await signUp(page);
 
   // 가입 뒤 어느 책갈피 화면이든 열면 익명 기록을 receive 로 소급한다

@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockPush = vi.fn();
@@ -17,8 +19,9 @@ vi.mock("@/features/hoondok/missions-api", () => ({
 }));
 
 import { HomeGreeting } from "@/features/hoondok/components/home-sky";
-import { pickGreeting } from "@/features/hoondok/greeting";
+import { DONE_GREETINGS, pickGreeting, RETURN_GREETINGS } from "@/features/hoondok/greeting";
 import { missionsAPI } from "@/features/hoondok/missions-api";
+import { useNoticeSignal } from "@/features/hoondok/notice/notice-store";
 import { clearPending, readPending, writePending } from "@/features/hoondok/pending";
 import { formatKstDate } from "@/features/hoondok/today";
 import { useMissionCompletion } from "@/features/hoondok/use-missions";
@@ -131,5 +134,49 @@ describe("HomeGreeting 오늘의 하늘", () => {
     render(wrap(<HomeGreeting serverSlot="day" />));
     expect(await screen.findByText(/^\d+월 \d+일 .요일$/)).toBeInTheDocument();
     expect(screen.queryByText(/효진님/)).toBeNull();
+  });
+
+  it("3일 만에 연 홈은 hydration 동안 서버와 같은 문장이고 마운트 뒤 돌아온 날 인사로 바뀌며 오늘 방문을 남긴다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-12T03:00:00Z")); // KST 목 12:00 (낮)
+    localStorage.setItem("hoondok:home-visit", "2026-11-09");
+    loggedOut();
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(wrap(<HomeGreeting serverSlot="day" />));
+    document.body.appendChild(container);
+    expect(container.querySelector(".sky__greet")).toHaveTextContent(pickGreeting("day", "2026-11-12"));
+    const onRecoverableError = vi.fn();
+    const root = await act(async () =>
+      hydrateRoot(container, wrap(<HomeGreeting serverSlot="day" />), { onRecoverableError }),
+    );
+    const back = pickGreeting("day", "2026-11-12", { isReturning: true, isDone: false });
+    expect(RETURN_GREETINGS).toContain(back);
+    await waitFor(() => expect(container.querySelector(".sky__greet")).toHaveTextContent(back));
+    expect(container.querySelector(".sky__greet")).toHaveAttribute("data-swap");
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(localStorage.getItem("hoondok:home-visit")).toBe("2026-11-12:back");
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it("홈 실천이 오늘 훈독 마침 신호를 보내면 마친 뒤 인사로 바꾼다", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-12T03:00:00Z")); // KST 목 12:00
+    loggedOut();
+    function DoneSignal() {
+      useNoticeSignal({ placement: "home", isReadDone: true });
+      return null;
+    }
+    render(
+      wrap(
+        <>
+          <HomeGreeting serverSlot="day" />
+          <DoneSignal />
+        </>,
+      ),
+    );
+    const done = pickGreeting("day", "2026-11-12", { isReturning: false, isDone: true });
+    expect(DONE_GREETINGS.day).toContain(done);
+    expect(await screen.findByText(done)).toBeInTheDocument();
   });
 });
