@@ -83,3 +83,6 @@ POST /hoondok/me/jeongseong removed the enum value `21.00` of the request proper
 POST /hoondok/me/jeongseong removed the enum value `40.00` of the request property `duration_days`
 POST /hoondok/me/jeongseong the `duration_days` request property's max was set to `365.00`
 POST /hoondok/me/jeongseong the `duration_days` request property's min was set to `1.00`
+# 2026-12-18 초대 코드 가입 게이트 제거 — 선택 필드였고 운영에서 꺼져 있었다. 우리 웹은 이 필드를 보내지 않는다.
+POST /hoondok/auth/oauth/{provider}/start removed the request property `invite_code`
+POST /hoondok/auth/signup removed the request property `invite_code`

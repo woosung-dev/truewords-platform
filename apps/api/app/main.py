@@ -69,7 +69,6 @@ from app.core.common.exception_handlers import (
     embedding_failed_handler,
     identity_error_handler,
     input_blocked_handler,
-    invite_required_handler,
     push_disabled_handler,
     tts_error_handler,
     rate_limit_handler,
@@ -80,7 +79,7 @@ from app.core.common.exception_handlers import (
 from app.core.common.middleware import HoondokAccessLogFilter, RequestIdMiddleware
 from app.modules.chat.exceptions import SessionOwnershipError
 from app.modules.hoondok.exceptions import AskDailyLimitError, PushDisabledError, TtsError
-from app.modules.identity.exceptions import IdentityError, InviteRequiredError
+from app.modules.identity.exceptions import IdentityError
 from app.modules.safety.exceptions import InputBlockedError, RateLimitExceededError
 from app.modules.search.exceptions import EmbeddingFailedError, SearchFailedError
 
@@ -145,7 +144,7 @@ app.add_middleware(RequestIdMiddleware)
 # CORS 미들웨어 (명시된 사용자 웹·관리자 origin만 허용)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=list(dict.fromkeys([settings.admin_frontend_url, settings.web_frontend_url])),
+    allow_origins=list(dict.fromkeys([settings.admin_frontend_url, *settings.web_frontend_origins()])),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*", "X-Requested-With"],
@@ -157,7 +156,6 @@ app.add_exception_handler(RateLimitExceededError, rate_limit_handler)  # type: i
 app.add_exception_handler(SearchFailedError, search_failed_handler)  # type: ignore[arg-type]
 app.add_exception_handler(EmbeddingFailedError, embedding_failed_handler)  # type: ignore[arg-type]
 app.add_exception_handler(SessionOwnershipError, session_ownership_handler)  # type: ignore[arg-type]
-app.add_exception_handler(InviteRequiredError, invite_required_handler)  # type: ignore[arg-type]
 app.add_exception_handler(PushDisabledError, push_disabled_handler)  # type: ignore[arg-type]
 app.add_exception_handler(TtsError, tts_error_handler)  # type: ignore[arg-type]
 app.add_exception_handler(AskDailyLimitError, ask_daily_limit_handler)  # type: ignore[arg-type]

@@ -18,7 +18,7 @@ from app.modules.identity.models import User, UserIdentity
 from app.modules.identity.oauth_flow import OAuthFlow
 from app.modules.identity.oidc import ExternalIdentity
 from app.modules.identity.repository import UserIdentityRepository, UserRepository
-from app.modules.identity.service import AuthSession, required_invite_code
+from app.modules.identity.service import AuthSession
 
 logger = logging.getLogger(__name__)
 
@@ -143,9 +143,6 @@ class OAuthService:
 
     async def _create(self, ext: ExternalIdentity, flow: OAuthFlow) -> OAuthOutcome:
         assert ext.email is not None  # email_verified 이면 이메일이 있다
-        # 초대 게이트가 먼저다 — 초대받지 않은 요청에 이메일 존재 여부(email_exists)를 알리지 않는다.
-        if required_invite_code() is not None and not flow.invite_ok:
-            return _fail("invite_required")
         if await self.users.get_by_email(ext.email) is not None:
             return _fail("email_exists")
         user = User(email=ext.email, password_hash=None, display_name=_display_name(ext))

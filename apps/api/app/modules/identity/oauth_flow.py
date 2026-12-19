@@ -12,7 +12,9 @@ import re
 import secrets
 import uuid
 from dataclasses import dataclass
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
+
+from starlette.requests import Request
 
 from app.core.config import settings
 from app.modules.admin.auth import create_access_token, decode_access_token
@@ -53,14 +55,32 @@ def pkce_challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
-def redirect_uri(provider: str) -> str:
-    base = settings.web_frontend_url.strip().rstrip("/")
+def web_base(request: Request | None = None) -> str:
+    """요청이 들어온 웹 origin. 허용 목록(WEB_FRONTEND_URL + WEB_FRONTEND_EXTRA_URLS)에 있을 때만 쓰고, 아니면 기본 주소.
+
+    흐름 쿠키는 로그인을 시작한 주소에만 실리므로 콜백·결과 화면도 같은 주소여야 한다.
+    웹 프록시(Next rewrite)는 원래 Host 를 X-Forwarded-Host 로 넘긴다.
+    """
+    origins = settings.web_frontend_origins()
+    if request is not None:
+        raw = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+        host = raw.split(",")[0].strip().lower()
+        for origin in origins:
+            if host and urlsplit(origin).netloc.lower() == host:
+                return origin
+    return origins[0]
+
+
+def redirect_uri(provider: str, base: str | None = None) -> str:
+    base = (base or settings.web_frontend_url).strip().rstrip("/")
     return f"{base}/api/backend/hoondok/auth/oauth/{provider}/callback"
 
 
-def result_url(*, status: str | None = None, error: str | None = None, return_to: str | None = None) -> str:
+def result_url(
+    *, status: str | None = None, error: str | None = None, return_to: str | None = None, base: str | None = None
+) -> str:
     """콜백이 보내는 웹 주소. 성공이면 status(+returnTo), 실패면 error."""
-    base = settings.web_frontend_url.strip().rstrip("/")
+    base = (base or settings.web_frontend_url).strip().rstrip("/")
     params: dict[str, str] = {"status": status} if status else {"error": error or "failed"}
     if status and return_to:
         params["returnTo"] = return_to
@@ -76,7 +96,6 @@ class OAuthFlow:
     intent: str  # "login" | "link"
     return_to: str
     link_user_id: uuid.UUID | None
-    invite_ok: bool
 
 
 def encode_flow(flow: OAuthFlow) -> str:
@@ -88,7 +107,6 @@ def encode_flow(flow: OAuthFlow) -> str:
         "p": flow.provider,
         "i": flow.intent,
         "r": flow.return_to,
-        "inv": flow.invite_ok,
     }
     if flow.link_user_id is not None:
         payload["u"] = str(flow.link_user_id)
@@ -124,7 +142,6 @@ def decode_flow(token: str | None) -> OAuthFlow | None:
         intent=intent,
         return_to=safe_return_to(return_to),
         link_user_id=link_user_id,
-        invite_ok=payload.get("inv") is True,
     )
 
 

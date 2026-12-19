@@ -29,9 +29,6 @@ class Settings(BaseSettings):
 
     # 훈독 일반 사용자 JWT (쿠키 hoondok_token, aud="hoondok"). 서명 키는 admin 과 공유하고 aud 로 분리한다.
     hoondok_jwt_expire_minutes: int = 60 * 24 * 7  # 7일 (PLAN-HD-001 §10, 2026-09-16)
-    # 훈독 제한 베타 게이트 (PLAN-HD-001 Phase 3 F). 설정되면 POST /hoondok/auth/signup 이 같은 invite_code 를 요구한다.
-    # 미설정·빈 값 = 게이트 OFF(로컬·E2E 기존 동작). 운영 값은 VM .env 에만 둔다. 로그인·기존 계정은 무관.
-    hoondok_invite_code: SecretStr | None = None
 
     # 훈독 구글 로그인(OIDC). 두 값이 모두 있어야 켜진다 — 하나라도 비면 /oauth/google/* 는 404 OAUTH_PROVIDER_UNAVAILABLE.
     # redirect URI 는 `{WEB_FRONTEND_URL}/api/backend/hoondok/auth/oauth/google/callback` 로 고정이라 콘솔에 같은 값을 등록한다.
@@ -102,6 +99,8 @@ class Settings(BaseSettings):
     # 독립 web/admin origin (CORS). 쿠키의 host 범위는 포트로 분리되지 않는다.
     admin_frontend_url: str = "http://localhost:3001"
     web_frontend_url: str = "http://localhost:3000"
+    # 같은 웹을 함께 여는 추가 origin(쉼표 구분, 예: 협회 도메인). 구글 로그인 콜백은 요청이 들어온 주소를 쓴다.
+    web_frontend_extra_urls: str = ""
 
     # Cookie 보안 (운영 환경에서 True)
     cookie_secure: bool = False
@@ -171,6 +170,11 @@ class Settings(BaseSettings):
             if self.is_hoondok_google_enabled() and not self.web_frontend_url.strip().lower().startswith("https://"):
                 raise ValueError("WEB_FRONTEND_URL must be https when Google login is enabled in production")
         return self
+
+    def web_frontend_origins(self) -> list[str]:
+        """기본 웹 origin 을 맨 앞에 두고 추가 origin 을 잇는다(끝 슬래시 제거, 중복 제거)."""
+        raw = [self.web_frontend_url, *self.web_frontend_extra_urls.split(",")]
+        return list(dict.fromkeys(o.strip().rstrip("/") for o in raw if o.strip()))
 
 
 settings = Settings()

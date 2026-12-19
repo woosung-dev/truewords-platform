@@ -21,7 +21,7 @@ from app.modules.identity.dependencies import (
     get_user_data_purgers,
     verify_csrf,
 )
-from app.modules.identity.exceptions import IdentityError, InviteRequiredError
+from app.modules.identity.exceptions import IdentityError
 from app.modules.identity.models import User
 from app.modules.identity.oauth_service import OAuthService
 from app.modules.identity.oidc import LoginProvider
@@ -33,7 +33,7 @@ from app.modules.identity.schemas import (
     SignupRequest,
     UserEnvelope,
 )
-from app.modules.identity.service import AuthSession, IdentityService, UserDataPurger, check_invite_code, verify_reauth_password
+from app.modules.identity.service import AuthSession, IdentityService, UserDataPurger, verify_reauth_password
 from app.modules.safety.exceptions import RateLimitExceededError
 from app.modules.safety.middleware import check_login_rate_limit
 
@@ -149,6 +149,7 @@ def _unavailable() -> IdentityError:
 async def oauth_start(
     provider: str,
     data: OAuthStartRequest,
+    request: Request,
     response: Response,
     user: User | None = Depends(get_optional_user),
     providers: dict[str, LoginProvider] = Depends(get_login_providers),
@@ -156,8 +157,7 @@ async def oauth_start(
     """제공자 로그인 시작 → 200 {authorization_url} + 흐름 쿠키(hoondok_oauth, 10분).
 
     404 OAUTH_PROVIDER_UNAVAILABLE · 401(intent=link 인데 세션 없음) · 401 REAUTH_REQUIRED(비밀번호 계정의 link 에서
-    password 없음·불일치). invite_code 가 틀려도 막지 않는다 —
-    초대 게이트는 새 계정을 만드는 콜백에서만 확인한다(재로그인 사용자일 수 있다).
+    password 없음·불일치).
     """
     login_provider = providers.get(provider)
     if login_provider is None:
@@ -168,11 +168,6 @@ async def oauth_start(
         # 비밀번호 계정은 로그인 수단을 바꾸기 전에 비밀번호를 다시 확인한다(탈취된 세션으로 구글을 붙여 계정을 가로채는 것을 막는다).
         # 실패도 이 엔드포인트의 check_login_rate_limit 에 이미 센다.
         await verify_reauth_password(user, data.password)
-    try:
-        await check_invite_code(data.invite_code)
-        invite_ok = True
-    except InviteRequiredError:
-        invite_ok = False
     flow = oauth_flow.OAuthFlow(
         state=oauth_flow.new_token(),
         nonce=oauth_flow.new_token(),
@@ -181,10 +176,9 @@ async def oauth_start(
         intent=data.intent,
         return_to=oauth_flow.safe_return_to(data.return_to),
         link_user_id=user.id if (data.intent == "link" and user is not None) else None,
-        invite_ok=invite_ok,
     )
     url = login_provider.authorization_url(
-        redirect_uri=oauth_flow.redirect_uri(provider),
+        redirect_uri=oauth_flow.redirect_uri(provider, oauth_flow.web_base(request)),
         state=flow.state,
         nonce=flow.nonce,
         code_challenge=oauth_flow.pkce_challenge(flow.code_verifier),
@@ -196,10 +190,12 @@ async def oauth_start(
     return OAuthStartResponse(authorization_url=url)
 
 
-def _redirect(*, status_: str | None = None, error: str | None = None, return_to: str | None = None) -> RedirectResponse:
+def _redirect(
+    base: str, *, status_: str | None = None, error: str | None = None, return_to: str | None = None
+) -> RedirectResponse:
     """콜백은 항상 302 — 성공·실패 모두 흐름 쿠키를 지우고 캐시·Referer 로 코드가 새지 않게 한다."""
     response = RedirectResponse(
-        oauth_flow.result_url(status=status_, error=error, return_to=return_to), status_code=status.HTTP_302_FOUND
+        oauth_flow.result_url(status=status_, error=error, return_to=return_to, base=base), status_code=status.HTTP_302_FOUND
     )
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -220,10 +216,11 @@ async def oauth_callback(
     oauth: OAuthService = Depends(get_oauth_service),
 ) -> RedirectResponse:
     """제공자가 돌려보내는 곳. 항상 302 `{WEB}/onboarding/done?status=…|error=…` — 응답 본문·JSON 오류를 내지 않는다."""
+    base = oauth_flow.web_base(request)
     try:
         await check_login_rate_limit(request)
     except RateLimitExceededError:
-        return _redirect(error="failed")
+        return _redirect(base, error="failed")
     flow = oauth_flow.decode_flow(request.cookies.get(oauth_flow.FLOW_COOKIE_NAME))
     login_provider = providers.get(provider)
     if (
@@ -233,26 +230,26 @@ async def oauth_callback(
         or not state
         or not hmac.compare_digest(state.encode("utf-8"), flow.state.encode("utf-8"))
     ):
-        return _redirect(error="failed")  # 토큰 엔드포인트는 호출하지 않는다
+        return _redirect(base, error="failed")  # 토큰 엔드포인트는 호출하지 않는다
     if error:
-        return _redirect(error="cancelled")
+        return _redirect(base, error="cancelled")
     if not code:
-        return _redirect(error="failed")
+        return _redirect(base, error="failed")
     try:
         external = await login_provider.complete(
             code=code,
-            redirect_uri=oauth_flow.redirect_uri(provider),
+            redirect_uri=oauth_flow.redirect_uri(provider, base),
             code_verifier=flow.code_verifier,
             nonce=flow.nonce,
         )
         outcome = await oauth.resolve(external, flow, session)
     except Exception as exc:  # noqa: BLE001 — 콜백은 항상 302 로 끝낸다. 로그에는 예외 타입만 남긴다
         logger.warning("OAuthCallbackFailed", extra={"error_type": type(exc).__name__})
-        return _redirect(error="failed")
+        return _redirect(base, error="failed")
     if outcome.error is not None:
         logger.info("OAuthCallbackRejected", extra={"error_code": outcome.error})
-        return _redirect(error=outcome.error)
-    redirect = _redirect(status_=outcome.status, return_to=flow.return_to)
+        return _redirect(base, error=outcome.error)
+    redirect = _redirect(base, status_=outcome.status, return_to=flow.return_to)
     if outcome.session_user is not None:
         if outcome.session_version is not None:
             # 이번 요청이 기록한 버전으로 발급한다 — 커밋 뒤 다시 읽은 값이 아니다.

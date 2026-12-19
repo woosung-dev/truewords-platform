@@ -5078,17 +5078,13 @@ export type NotificationPreferenceResponse = {
 /**
  * OAuthStartRequest
  *
- * return_to 는 서버가 검증한다(통과 못 하면 "/"). invite_code 가 틀려도 막지 않는다(재로그인일 수 있다).
+ * return_to 는 서버가 검증한다(통과 못 하면 "/").
  */
 export type OAuthStartRequest = {
     /**
      * Intent
      */
     intent: 'login' | 'link';
-    /**
-     * Invite Code
-     */
-    invite_code?: string | null;
     /**
      * Password
      */
@@ -6663,8 +6659,6 @@ export type SettingsConfigResponse = {
  * SignupRequest
  *
  * 약관 문구 확정 전(DEC-PWA-001)이라 consent_version 을 받지 않는다.
- *
- * invite_code 는 제한 베타 게이트(Phase 3 F) 용 선택 필드 — HOONDOK_INVITE_CODE 미설정이면 무시된다.
  */
 export type SignupRequest = {
     /**
@@ -6675,10 +6669,6 @@ export type SignupRequest = {
      * Email
      */
     email: string;
-    /**
-     * Invite Code
-     */
-    invite_code?: string | null;
     /**
      * Password
      */

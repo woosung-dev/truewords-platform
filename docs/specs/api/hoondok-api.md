@@ -139,7 +139,7 @@
 - 라우터 prefix `/hoondok`, tag `hoondok`. `apps/api/app/main.py` 의 **공개 라우터 블록**에 등록한다(`require_admin_gate` 미적용).
 - 인증 쿠키는 `hoondok_token`(HttpOnly, `COOKIE_SECURE` 준수). `admin_token` 은 어떤 훈독 엔드포인트에서도 읽지 않는다.
 - 날짜(`date`)는 `YYYY-MM-DD`, 서버가 KST 로 계산한다. 하루는 KST 05:00 에 넘어간다(00:00~04:59 는 전날, `clock.today_kst`). 클라이언트가 날짜를 보내는 파라미터는 없다.
-- 오류 본문은 기존 FastAPI 규약(`{"detail": ...}`)을 따른다. 예외: API-HD-002 의 403 `INVITE_REQUIRED` 는 중앙 핸들러의 `ErrorResponse{ error_code, message, request_id }` 형식이다(SEC-MONO-001 의 `SESSION_FORBIDDEN` 과 같다) — 웹이 CSRF 403 과 `error_code` 로 구분한다. 로그인 수단 오류(API-HD-002 의 410 `PASSWORD_SIGNUP_CLOSED`, API-HD-066·067 의 `OAUTH_PROVIDER_UNAVAILABLE`·`REAUTH_REQUIRED`·`IDENTITY_NOT_FOUND`·`LAST_LOGIN_METHOD`)도 같은 `ErrorResponse` 형식이다.
+- 오류 본문은 기존 FastAPI 규약(`{"detail": ...}`)을 따른다. 예외: 로그인 수단 오류(API-HD-002 의 410 `PASSWORD_SIGNUP_CLOSED`, API-HD-066·067 의 `OAUTH_PROVIDER_UNAVAILABLE`·`REAUTH_REQUIRED`·`IDENTITY_NOT_FOUND`·`LAST_LOGIN_METHOD`)는 중앙 핸들러의 `ErrorResponse{ error_code, message, request_id }` 형식이다.
 - Phase 2 항목은 2026-09-16 sub-PR A(002·003)·B(004·005)에서 확정했다.
 - `/admin/hoondok/*`(예: `API-HD-013`)는 예외로 **관리자 블록**이다: `main.py` 에 `_ADMIN_GATE` 로 등록, 상태 변경은 `verify_csrf`. 훈독 사용자 쿠키(`hoondok_token`)로는 호출할 수 없다. 편성 관리자 API(`API-HD-006~008`·`012`)는 2026-12-02 제거했다.
 - `API-HD-019~022` 는 PLAN-HD-006(Web Push)이며 라우터는 `apps/api/app/modules/hoondok/notify/notifications_router.py` 다. `API-HD-021` 의 409 `PUSH_DISABLED` 도 `ErrorResponse` 형식이다.
@@ -202,9 +202,9 @@ GET /hoondok/today
 
 ## API-HD-002 `POST /hoondok/auth/signup` (Phase 2) — 종료
 
-**2026-11-13 이메일·비밀번호 가입을 닫았다.** 요청 본문과 무관하게 항상 **410** `{ error_code: "PASSWORD_SIGNUP_CLOSED", message, request_id }`(`ErrorResponse`)이며 계정·쿠키를 만들지 않는다. 계약 호환을 위해 기존 요청 스키마(`{ email, password, display_name, invite_code? }`)와 201 응답 선언은 OpenAPI 에 `deprecated` 로 남는다. 새 계정은 구글 로그인(API-HD-066)으로만 만든다.
+**2026-11-13 이메일·비밀번호 가입을 닫았다.** 요청 본문과 무관하게 항상 **410** `{ error_code: "PASSWORD_SIGNUP_CLOSED", message, request_id }`(`ErrorResponse`)이며 계정·쿠키를 만들지 않는다. 계약 호환을 위해 기존 요청 스키마(`{ email, password, display_name }`)와 201 응답 선언은 OpenAPI 에 `deprecated` 로 남는다. 새 계정은 구글 로그인(API-HD-066)으로만 만든다.
 
-**제한 베타 게이트 (Phase 3 F, 2026-09-19):** 서버 env `HOONDOK_INVITE_CODE`(SecretStr) 의 판정은 그대로이며 이제 구글 신규 가입에 적용된다. 게이트가 켜져 있으면 start 요청의 `invite_code`(1~64자, 앞뒤 공백 무시)가 그 값과 일치해야 새 계정이 만들어진다. 불일치는 start 가 막지 않고(재로그인 사용자일 수 있다) 새 계정을 만드는 콜백이 `error=invite_required` 로 돌려보낸다. 이메일 중복(`email_exists`)보다 먼저 판정해 초대받지 않은 요청에 이메일 존재 여부를 알리지 않는다. 비교는 바이트 상수 시간(`secrets.compare_digest`). 미설정·빈 값이면 무시된다(로컬·E2E·pytest 는 OFF 고정). 기존 계정의 로그인·연결은 무관하다. 운영 값은 VM `.env` 에만 두고 `deploy-backend` 전에 넣는다.
+**제한 베타 게이트 — 제거(2026-12-18):** 초대 코드 게이트(`HOONDOK_INVITE_CODE`, `invite_code` 필드, 403 `INVITE_REQUIRED`, 콜백 `error=invite_required`)를 지웠다. 운영에서는 꺼져 있었다. 구글 신규 가입은 초대 코드 없이 된다.
 
 상태 변경 요청(login·logout·start·수단 해제)은 `X-Requested-With: XMLHttpRequest` 헤더가 없으면 403(CSRF). 생성 SDK 가 POST·DELETE 에 자동 부착한다. 예외로 GET 콜백은 이 헤더를 요구하지 않고 `state` 로 CSRF 를 막는다(API-HD-066).
 
@@ -346,11 +346,10 @@ DELETE /hoondok/auth/me
 
 ### `POST /hoondok/auth/oauth/{provider}/start`
 
-요청 `{ intent: "login" | "link", return_to?, invite_code?, password? }` + `X-Requested-With`. 응답 200 `{ authorization_url }` + `Set-Cookie: hoondok_oauth`(아래) + `Cache-Control: no-store`. 브라우저는 `authorization_url` 로 이동한다.
+요청 `{ intent: "login" | "link", return_to?, password? }` + `X-Requested-With`. 응답 200 `{ authorization_url }` + `Set-Cookie: hoondok_oauth`(아래) + `Cache-Control: no-store`. 브라우저는 `authorization_url` 로 이동한다.
 
 - `intent=login`: 세션이 없어도 된다. `intent=link`: 로그인 세션이 필요하며 흐름이 그 사용자에 묶인다.
 - `return_to`: 서버가 검증한다. 같은 origin 의 절대 경로만 허용하고(512자 초과·제어 문자·`//`·`\` 시작·`/onboarding*` 는 `/`), 옛 `/hoondok` 접두는 뗀다.
-- `invite_code`: 틀려도 start 는 막지 않고 흐름에 결과만 기록한다. 새 계정을 만드는 콜백만 확인한다([API-HD-002](#api-hd-002-post-hoondokauthsignup-phase-2--종료)).
 - `password`: `intent=link` 이고 계정에 비밀번호가 있을 때만 쓴다(재확인). 구글 전용 계정은 보내지 않는다.
 - 오류: 404 `OAUTH_PROVIDER_UNAVAILABLE` · 401 `{ detail }`(`intent=link` 인데 세션 없음) · 401 `REAUTH_REQUIRED`(비밀번호 계정의 link 에서 `password` 없음·불일치) · 403 CSRF · 429(로그인과 같은 요율 제한, 재확인 실패도 센다). `OAUTH_PROVIDER_UNAVAILABLE`·`REAUTH_REQUIRED` 는 `ErrorResponse{ error_code, message, request_id }` 이고 세션 없는 401 은 기존 `{ detail }` 이다.
 
@@ -366,7 +365,6 @@ DELETE /hoondok/auth/me
 | `error` | `failed` | 흐름 쿠키 없음·위조·만료, 제공자 불일치, `state` 불일치, `code` 없음, 코드 교환·ID token 검증 실패, 요율 제한 등 그 밖의 모든 실패. 흐름 검증에서 걸러지면 제공자를 호출하지 않는다 |
 | `error` | `cancelled` | 제공자가 `error` 를 돌려줌(사용자가 동의 화면에서 취소) |
 | `error` | `email_unverified` | 구글이 이메일을 인증됨으로 보증하지 않음 |
-| `error` | `invite_required` | 초대 코드 게이트가 켜져 있고 start 때 올바른 `invite_code` 가 없었음(새 계정을 만들 때만) |
 | `error` | `email_exists` | 같은 이메일의 기존 계정이 있어 새 계정을 만들지 않음. 이메일로 병합하지 않는다 |
 | `error` | `already_linked` | 그 구글 계정이 다른 훈독 계정에 연결돼 있음. 수단을 옮기지 않는다 |
 | `error` | `provider_linked` | 이 계정에 이미 다른 구글 계정이 연결돼 있음 |
@@ -479,6 +477,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-17 | 정성 모델 정리(`DEC-PWA-037` D13·D13-1·D13-2). API-HD-009 `duration_days` 를 7·21·40 고정값에서 `1`~`365` 정수로 넓힌다(받던 값은 모두 범위 안, oasdiff allowlist 에 근거). 시작일 범위(오늘~+30)는 그대로이고 미래 시작은 `upcoming`(예정). 웹은 API-HD-017 을 부르지 않고, API-HD-097 에 `card_id` 없이 `way: "keep"` 만 보내며 099 의 `card`·`received` 를 그리지 않는다 — 서버·필드·컬럼은 남기고 다음 배포에서 정리 후보 | 확정 · 구현(미머지) |
 | 2026-12-17 | 공식 정성(`DEC-PWA-038`)·편성 주제(QD, `DEC-PWA-035`) 구현. API-HD-129~133 경로 확정(`[가정]` 해제), API-HD-138 공식 정성 그만하기·API-HD-139 편성 주제 신설. API-HD-009 GET 에 `official` 추가(하위 호환), API-HD-134 `last_week_topics` 를 편성 주제 → 그날 정성 주제로 채운다. 사용자 AI 훈독 오늘 응답에 `topic` 추가. 아침 알림 일차 접두는 공식 정성 먼저, 시작일 알림은 본문 끝 한 줄 | 확정 · 구현(미머지) |
 | 2026-12-17 | `HOONDOK_TOGETHER_MIN_COUNT` 기본 3 → 10(`DEC-PWA-040`). API-HD-029 `count`·`missions`·`any_count` 와 API-HD-132 공식 정성 참여 수가 같은 설정을 쓴다(공식 정성 쪽 따로 두던 10 상수 삭제). 응답 모양은 그대로 | 확정 · 구현(미머지) |
+| 2026-12-18 | 초대 코드 가입 게이트 제거: API-HD-002·066 요청의 `invite_code`, 403 `INVITE_REQUIRED`, 콜백 `error=invite_required`, env `HOONDOK_INVITE_CODE` 삭제(운영에서 꺼져 있었음) | 확정(사용자 요청) |
 
 ---
 
@@ -727,7 +726,7 @@ body `{ book_series, status, scope_search, scope_full_text, scope_jeongseong, au
 
 ## PLAN-HD-010 — 함께 읽는 모임 (API-HD-030~043) — 제거
 
-2026-11-04 `DEC-PWA-027` 로 모임 기능 전체(API-HD-030~043, 모임 상세에만 보이던 공식 정성 API-HD-042 포함)를 지웠다. 테이블 `reading_groups`·`group_members`·`shared_jeongseongs`·`group_shares`·`share_reactions` 는 alembic `zb2c3d4e5f6a` 가 drop 한다. 가입(API-HD-002)의 모임 코드 대체 통과(D4)도 함께 없앴다 — 초대 코드는 전역 `HOONDOK_INVITE_CODE` 만 본다. 익명 숫자 API-HD-029 는 그대로다. 옛 명세는 git 이력에 있다.
+2026-11-04 `DEC-PWA-027` 로 모임 기능 전체(API-HD-030~043, 모임 상세에만 보이던 공식 정성 API-HD-042 포함)를 지웠다. 테이블 `reading_groups`·`group_members`·`shared_jeongseongs`·`group_shares`·`share_reactions` 는 alembic `zb2c3d4e5f6a` 가 drop 한다. 가입(API-HD-002)의 모임 코드 대체 통과(D4)도 함께 없앴다 (전역 초대 코드 게이트도 2026-12-18 제거). 익명 숫자 API-HD-029 는 그대로다. 옛 명세는 git 이력에 있다.
 
 ## PLAN-HD-011 — AI 낭독 목소리 (API-HD-044·045)
 

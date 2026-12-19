@@ -319,19 +319,6 @@ def test_start_return_to_is_sanitized(env: Env, raw, expected):
     assert jwt.get_unverified_claims(env.client.cookies.get(FLOW))["r"] == expected
 
 
-def test_start_invite_flag_in_flow_cookie(env: Env, monkeypatch):
-    def invite_ok(code):
-        res = env.start("login", invite_code=code)
-        assert res.status_code == 200  # 틀린 코드도 막지 않는다
-        return jwt.get_unverified_claims(env.client.cookies.get(FLOW))["inv"]
-
-    assert invite_ok(None) is True  # 게이트 OFF
-    monkeypatch.setattr(settings, "hoondok_invite_code", SecretStr("새벽-2026"))
-    assert invite_ok(None) is False
-    assert invite_ok("wrong") is False
-    assert invite_ok(" 새벽-2026 ") is True
-
-
 # =============================== callback: 흐름 쿠키·state ===============================
 
 
@@ -550,14 +537,6 @@ def test_existing_identity_login_signs_in_same_user_without_new_rows(env: Env):
     assert env.identities()[0].email == "changed@gmail.com" and env.identities()[0].last_login_at is not None
 
 
-def test_existing_identity_login_ignores_invite_gate(env: Env, monkeypatch):
-    user = env.add_user("someone@example.com", password=None)
-    env.add_identity(user)
-    monkeypatch.setattr(settings, "hoondok_invite_code", SecretStr("새벽-2026"))
-    res = env.run(start_body={"invite_code": "틀림"})
-    assert outcome(res) == "signed_in" and session_cookie_issued(res)
-
-
 def test_login_with_same_email_as_existing_account_is_email_exists_even_if_case_differs(env: Env):
     existing = env.add_user("Person@Gmail.com", password="password1")  # 저장 시 소문자
     res = env.run(claims={"email": "PERSON@gmail.COM"})
@@ -604,25 +583,6 @@ def test_new_user_display_name_fallback_and_truncation(env: Env):
     assert names["a1@gmail.com"] == "식구" and names["a2@gmail.com"] == "가" * 64
 
 
-def test_login_with_invite_gate_requires_valid_code_given_at_start(env: Env, monkeypatch):
-    monkeypatch.setattr(settings, "hoondok_invite_code", SecretStr("새벽-2026"))
-    res = env.run(claims={"sub": "s1", "email": "a1@gmail.com"})
-    assert outcome(res) == "error=invite_required" and not session_cookie_issued(res)
-    res = env.run(claims={"sub": "s1", "email": "a1@gmail.com"}, start_body={"invite_code": "틀림"})
-    assert outcome(res) == "error=invite_required"
-    assert env.counts() == (0, 0)
-    res = env.run(claims={"sub": "s1", "email": "a1@gmail.com"}, start_body={"invite_code": "새벽-2026"})
-    assert outcome(res) == "created" and env.counts() == (1, 1)
-
-
-def test_invite_flag_cannot_be_forged_through_callback_query(env: Env, monkeypatch):
-    """invite_ok 는 흐름 쿠키에만 있다 — 콜백 쿼리로 우회할 수 없다."""
-    monkeypatch.setattr(settings, "hoondok_invite_code", SecretStr("새벽-2026"))
-    q = env.start_ok()
-    res = env.callback(q, invite_code="새벽-2026", inv="true")
-    assert outcome(res) == "error=invite_required"
-
-
 def test_identity_pointing_to_deleted_user_is_removed_and_signup_proceeds(env: Env):
     old = env.add_user("x@example.com", password=None, deleted_at=datetime.now(UTC))
     env.add_identity(old, "google-sub-1")
@@ -651,14 +611,6 @@ def test_link_attaches_google_clears_password_and_blocks_password_login(env: Env
     login = env.client.post("/hoondok/auth/login", json={"email": "a@example.com", "password": "password1"}, headers=XHR)
     assert login.status_code == 401  # 500 이 아니다
     assert env.counts() == (1, 1)
-
-
-def test_link_is_not_blocked_by_invite_gate(env: Env, monkeypatch):
-    """초대 게이트는 새 계정 생성만 막는다 — 기존 계정에 구글을 붙이는 일은 코드 없이도 된다."""
-    monkeypatch.setattr(settings, "hoondok_invite_code", SecretStr("새벽-2026"))
-    user = env.add_user("a@example.com")
-    env.login_as(user)
-    assert outcome(env.run("link")) == "linked"
 
 
 def test_link_to_other_users_google_is_already_linked_and_moves_nothing(env: Env):
@@ -964,7 +916,7 @@ def test_reauth_failures_count_toward_login_rate_limit(env: Env):
 
 @pytest.mark.parametrize(
     "field, value",
-    [("return_to", "/" + "a" * 2048), ("invite_code", "x" * 65), ("password", "x" * 129)],
+    [("return_to", "/" + "a" * 2048), ("password", "x" * 129)],
 )
 def test_start_rejects_oversized_fields(env: Env, field, value):
     env.login_as(env.add_user("a@example.com", password="password1"))
@@ -974,7 +926,7 @@ def test_start_rejects_oversized_fields(env: Env, field, value):
 
 def test_start_accepts_fields_at_their_limits(env: Env):
     env.login_as(env.add_user("a@example.com", password="password1"))
-    body = {"return_to": "/" + "a" * 2047, "invite_code": "x" * 64, "password": "password1"}
+    body = {"return_to": "/" + "a" * 2047, "password": "password1"}
     assert env.start("link", **body).status_code == 200  # 512 초과 return_to 는 서버가 "/" 로 바꾼다
     assert oauth_flow.safe_return_to(body["return_to"]) == "/"
     # 128자 비밀번호(bcrypt 72바이트 초과)도 500 이 아니라 불일치로 처리한다
@@ -982,17 +934,7 @@ def test_start_accepts_fields_at_their_limits(env: Env):
     assert res.status_code == 401 and res.json()["error_code"] == "REAUTH_REQUIRED"
 
 
-# =============================== 초대 게이트 순서 · 연결 경쟁 결과 ===============================
-
-
-def test_invite_gate_is_checked_before_email_exists(env: Env, monkeypatch):
-    """초대받지 않은 요청에는 이메일이 이미 있는지(email_exists)를 알리지 않는다."""
-    monkeypatch.setattr(settings, "hoondok_invite_code", SecretStr("새벽-2026"))
-    env.add_user("person@gmail.com", password="password1")
-    res = env.run(claims={"sub": "s-new"})
-    assert outcome(res) == "error=invite_required" and not session_cookie_issued(res)
-    res = env.run(claims={"sub": "s-new"}, start_body={"invite_code": "새벽-2026"})
-    assert outcome(res) == "error=email_exists"  # 초대 코드가 맞으면 그제야 중복을 알린다
+# =============================== 연결 경쟁 결과 ===============================
 
 
 def _blind_first_lookup(monkeypatch, *, email_lookup: bool = False) -> None:
@@ -1259,3 +1201,51 @@ def test_access_log_filter_is_installed_on_uvicorn_access_logger():
     from app.core.common.middleware import HoondokAccessLogFilter
 
     assert any(isinstance(f, HoondokAccessLogFilter) for f in logging.getLogger("uvicorn.access").filters)
+
+
+# =============================== 추가 웹 주소 ===============================
+
+EXTRA = "https://hoondok.example.org"
+EXTRA_CALLBACK_URI = f"{EXTRA}/api/backend/hoondok/auth/oauth/google/callback"
+
+
+def test_extra_web_origin_round_trip_stays_on_requesting_host(env: Env, monkeypatch):
+    """추가 주소에서 시작한 로그인은 콜백·결과 화면도 그 주소로 — 흐름 쿠키가 그 주소에만 있기 때문이다."""
+    monkeypatch.setattr(
+        settings, "web_frontend_extra_urls", f" {EXTRA}/ , https://beta.example.org"
+    )
+    fwd = {"X-Forwarded-Host": "hoondok.example.org"}
+    res = env.client.post(START, json={"intent": "login"}, headers={**XHR, **fwd})
+    assert res.status_code == 200, res.text
+    q = {
+        k: v[0]
+        for k, v in parse_qs(urlsplit(res.json()["authorization_url"]).query).items()
+    }
+    assert q["redirect_uri"] == EXTRA_CALLBACK_URI
+
+    env.google.id_token = sign_rs256(make_claims(q["nonce"]))
+    cb = env.client.get(
+        CALLBACK,
+        params={"code": env.last_code, "state": q["state"]},
+        headers=fwd,
+        follow_redirects=False,
+    )
+    assert cb.status_code == 302
+    assert cb.headers["location"].startswith(f"{EXTRA}/onboarding/done?status=created")
+    assert env.google.token_calls[0]["redirect_uri"] == [EXTRA_CALLBACK_URI]
+
+
+def test_unlisted_forwarded_host_falls_back_to_default_web_origin(
+    env: Env, monkeypatch
+):
+    monkeypatch.setattr(settings, "web_frontend_extra_urls", EXTRA)
+    res = env.client.post(
+        START,
+        json={"intent": "login"},
+        headers={**XHR, "X-Forwarded-Host": "evil.example.net"},
+    )
+    q = {
+        k: v[0]
+        for k, v in parse_qs(urlsplit(res.json()["authorization_url"]).query).items()
+    }
+    assert q["redirect_uri"] == CALLBACK_URI
