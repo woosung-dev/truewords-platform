@@ -4,7 +4,7 @@ import re, json
 from PIL import Image
 s = open('index.html', encoding='utf-8').read()
 txt = lambda h: re.sub(r'\s+', ' ', re.sub('<[^>]+>', ' ', h)).strip()
-NAMES = [('말씀 서고','서고'),('말씀 검색','검색'),('AI 요약','AI 요약'),('요약 보기','AI 요약'),('읽기 설정','읽기 설정'),
+NAMES = [('말씀 서고','서고'),('말씀 검색','검색'),('AI 요약 · 실제','AI 요약 · 실제 화면'),('AI 요약 · 제안','AI 요약 · 제안 시안'),('AI 요약','AI 요약'),('요약 보기','AI 요약'),('읽기 설정','읽기 설정'),
          ('말씀 읽기 · 모바일','읽기 · 모바일'),('말씀 읽기 · PC','읽기 · PC'),('읽기 중 AI','읽기 중 AI 요약·묵상 (3안 비교)'),('보내기','보내기')]
 secs = []
 for p in re.split(r'<h2 class="group-title">', s)[1:]:
@@ -20,7 +20,7 @@ for p in re.split(r'<h2 class="group-title">', s)[1:]:
         for i, im in enumerate(imgs):
             w, h = Image.open(im).size; pc = w > 1000
             dw = 1280 if pc else 390
-            st = '채택' if n.startswith('P3') else '오픈 후 검토' if n.startswith('P2') else '참고' if n.startswith('P1') else ('검토 필요' if '검토 필요' in t else '')
+            st = '실제 화면' if ('실제 화면' in t or title.endswith('실제 화면')) else '채택' if n.startswith('P3') else '오픈 후 검토' if n.startswith('P2') else '참고' if n.startswith('P1') else ('검토 필요' if '검토 필요' in t else '')
             frames.append(dict(id=f'{n}-{i+1}' if len(imgs) > 1 else n, n=f'{n}-{i+1}' if len(imgs) > 1 else n, t=t, memo=memo, src=im,
                                w=dw, h=round(h*dw/w), pc=pc, st=st, row=(n[:2] if n.startswith('P') else '')))
     if frames: secs.append(dict(title=title, note=note, frames=frames))

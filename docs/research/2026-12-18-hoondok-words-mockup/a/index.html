@@ -66,6 +66,10 @@ svg.i.xs{width:16px;height:16px}
 .frame.shot img{width:390px;display:block}
 .frame.pcshot{width:768px;border-radius:12px}
 .frame.pcshot img{width:768px;display:block}
+.real{display:inline-flex;align-items:center;height:20px;padding:0 6px;border:1px solid #bcb6ad;border-radius:4px;font-size:11.5px;font-weight:600;color:var(--ink-2);background:transparent;white-space:nowrap;align-self:center}
+.strip{display:grid;grid-template-columns:repeat(5,190px);gap:8px;padding:8px;background:#f4f2ee;border-radius:12px;border:1px solid #d4cfc7}
+.strip img{width:190px;display:block;border-radius:4px}
+.stack img{width:390px;display:block}
 a.try{color:var(--accent-strong);font-weight:700;text-underline-offset:3px}
 .canvas-head a{color:var(--accent-strong)}
 /* ---------- 앱 공통 ---------- */
@@ -492,7 +496,7 @@ mark.g{background:var(--hl-2)} mark.r{background:var(--hl-3)}
         <tr><td>읽기 중 AI 요약·묵상</td><td><span class="st ok">확정</span>P3 장 끝 묵상 카드 채택(app.html·프레임 08 반영). P2 문단 근거 팝오버는 오픈 후 반응 보고(PRD 후속). P1 참고.</td></tr>
         <tr><td>단락 AI 설명</td><td><span class="st ok">확정</span>계획 없음. 구절 메뉴에서 "AI 설명" 뺌. 도구 막대는 "AI 요약"(장 요약, 요약 없는 장은 숨김).</td></tr>
         <tr><td>공유</td><td><span class="st ok">확정</span>읽기 머리줄 보내기 아이콘 뺌. 구절 메뉴 "보내기" = 기존 말씀 카드 공유로만.</td></tr>
-        <tr><td>AI 요약 화면</td><td><span class="st ok">확정</span>실서버처럼 모아보기(책별) → 상세(핵심·요점·그림·차근히·근거·물음·원문). 맛보기 시트는 "요약 전체 보기"로 연결. 서고 줄은 "AI 요약 모아보기" 주 + "오늘 대목 요약".</td></tr>
+        <tr><td>AI 요약 화면</td><td><span class="st">제안</span>7차: 묵상 카드 방식(#sumcard=) 한 장씩 넘기기 — ① 그림·핵심 ② 요점 ③ 차근히 ④ 근거 ⑤ 물음·쓰기. 실서버 구조 그대로 옮긴 모아보기·상세는 "실제 화면"으로 표시해 참고용(?sumui=page).</td></tr>
         <tr><td>말씀 카테고리</td><td><span class="st">미정</span>관리자에서 서고 카테고리 관리(admin-category-spec.md). 후속 질문하기 가중 응답의 기준.</td></tr>
         <tr><td>칠한 구절</td><td><span class="st ok">확정</span>누르면 색 바꾸기·노트 보기·복사·보내기·삭제, 지운 뒤 되돌리기.</td></tr>
         <tr><td>"책갈피" 이름</td><td><span class="st">미정</span>PR #579는 "책갈피". 사용자는 "말씀 카드"도 괜찮다고 봄("카드에 줄이 엮인다" 표현 OK). 서고·읽기 화면에선 "책갈피"를 읽던 자리 뜻으로 쓰지 않음.</td></tr>
@@ -569,46 +573,118 @@ mark.g{background:var(--hl-2)} mark.r{background:var(--hl-3)}
     <p class="memo"><b>바꾼 점</b> 화면 가운데 대화상자. 처음엔 최근 검색·추천 칩·검색 범위 한 줄, 아래 "AI 질문에서 물어보기 →". 큰 검색창·머리줄 아이콘·Ctrl K 모두 이 창을 엶.</p>
   </figure>
 </section>
-<h2 class="group-title">AI 요약 (모아보기 · 상세 · 맛보기) <span style="font-weight:500;color:var(--ink-3);font-size:14px">(6차 · 실서버 /summaries 정보 순서 · app.html 실제 캡처 · <a class="try" href="app.html#summaries">app.html#summaries</a>, <a class="try" href="app.html#summary=cheon-01-01-01">#summary=cheon-01-01-01</a>)</span></h2>
+<h2 class="group-title">AI 요약 · 실제 화면 <span style="font-weight:500;color:var(--ink-3);font-size:14px">(실서버 구조 그대로 옮김, 참고용 · R은 실서버 캡처, Y3~Y7은 6차에 app.html로 옮긴 화면 · <a class="try" href="app.html#summaries">app.html#summaries</a>, <a class="try" href="app.html?sumui=page#summaries">?sumui=page</a>로 예전 상세 비교 · 제안 시안은 아래 'AI 요약 · 제안 시안')</span></h2>
+<section class="row">
+  <figure class="board">
+    <figcaption class="label"><span class="real">실제 화면</span><span class="n">R1</span> 실서버 캡처 · AI 요약 모아보기 (모바일, 위·아래 둘로 나눔)</figcaption>
+    <div class="frame m shot stack"><img src="shots/v7_live_R1_모아보기_1.jpg" alt="실서버 AI 요약 모아보기 위쪽 캡처" loading="lazy"><img src="shots/v7_live_R1_모아보기_2.jpg" alt="실서버 AI 요약 모아보기 아래쪽 캡처" loading="lazy"></div>
+    <p class="memo"><b>실제 화면 · 실서버 캡처</b> 12/19 실서버 /summaries 를 찍은 그대로. 손대지 않음.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="real">실제 화면</span><span class="n">R2</span> 실서버 캡처 · 요약 상세 위 (모바일)</figcaption>
+    <div class="frame m shot"><img src="shots/v7_live_R2_요약상세_1.jpg" alt="실서버 요약 상세 위쪽 캡처" loading="lazy"></div>
+    <p class="memo"><b>실제 화면 · 실서버 캡처</b> 12/18 운영 요약 상세 첫 화면.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="real">실제 화면</span><span class="n">R3</span> 실서버 캡처 · 요약 상세 이어서 (모바일)</figcaption>
+    <div class="frame m shot"><img src="shots/v7_live_R3_요약상세_2.jpg" alt="실서버 요약 상세 이어지는 부분 캡처" loading="lazy"></div>
+    <p class="memo"><b>실제 화면 · 실서버 캡처</b> 12/18 운영 요약 상세 둘째 화면.</p>
+  </figure>
+</section>
+<section class="row">
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="real">실제 화면</span><span class="n">R4</span> 실서버 캡처 · 요약 상세 전체 스크롤 (모바일, 다섯 토막을 옆으로 이어 붙임)</figcaption>
+    <div class="strip"><img src="shots/v7_live_R4_요약상세_전체_1.jpg" alt="실서버 요약 상세 전체 1/5 토막" loading="lazy"><img src="shots/v7_live_R4_요약상세_전체_2.jpg" alt="실서버 요약 상세 전체 2/5 토막" loading="lazy"><img src="shots/v7_live_R4_요약상세_전체_3.jpg" alt="실서버 요약 상세 전체 3/5 토막" loading="lazy"><img src="shots/v7_live_R4_요약상세_전체_4.jpg" alt="실서버 요약 상세 전체 4/5 토막" loading="lazy"><img src="shots/v7_live_R4_요약상세_전체_5.jpg" alt="실서버 요약 상세 전체 5/5 토막" loading="lazy"></div>
+    <p class="memo" style="max-width:990px"><b>실제 화면 · 실서버 캡처</b> 12/19 실서버 /summaries/{id} 한 페이지를 위에서 아래까지. 왼쪽부터 순서대로 읽으면 됨. 한 페이지에 핵심 한 줄 → 요점 → 그림 → 차근히 이해하기 → 근거 → 물음 → 원문이 길게 이어짐.</p>
+  </figure>
+</section>
+<section class="row">
+  <figure class="board">
+    <figcaption class="label"><span class="real">실제 화면</span><span class="n">Y3</span> AI 요약 모아보기 · 모바일 (스크롤 전체)</figcaption>
+    <div class="frame m shot"><img src="shots/v6_m_Y3_AI요약_모아보기.jpg" alt="AI 요약 모아보기 · 모바일 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>실서버 /summaries 구조를 시안으로 옮긴 참고 화면. 제안 시안은 아래 'AI 요약 · 제안 시안'.</b><br><b>바꾼 점</b> 실서버 /summaries 순서 그대로: 머리 "AI 요약" → "핵심 한 줄과 그림으로 먼저 보고, 원문으로 이어 읽어요." → AI 표기 → 책별 묶음(참부모경·창조원리·천성경·평화경 각 3개). 항목은 장 라벨 · 제목 · 리드 2줄(명조) · 약 N분, 왼쪽에 작은 장면 그림. 2020 기념문집은 요약이 없어 목록에 없고 맨 아래 한 줄 안내. 진입: 서고 "AI 요약 모아보기", 상세의 "전체 요약", 주소 #summaries.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="real">실제 화면</span><span class="n">Y4</span> 요약 상세 · 위쪽 (모바일)</figcaption>
+    <div class="frame m shot"><img src="shots/v6_m_Y4_요약상세_위.jpg" alt="요약 상세 위쪽 · 모바일 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>실서버 /summaries 구조를 시안으로 옮긴 참고 화면. 제안 시안은 아래 'AI 요약 · 제안 시안'.</b><br><b>바꾼 점</b> 위치 경로(말씀 › 천성경 › 제1편 › 제1장 › 1절, 말씀·책은 누를 수 있음) → 제목 → "AI 요약 · 약 7분" → AI 표기 → 핵심 한 줄(명조 크게) → 요점(번호 원은 색 없이 선만) → 그림(개념/장면 고르기, 크게 보기, 캡션 "AI가 만든 설명용 이미지") → 차근히 이해하기(소제목별 단락, "말씀 11–12" 근거 번호는 작은 회색 글자). 모두 summaries_full.json 실제 값.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="real">실제 화면</span><span class="n">Y5</span> 요약 상세 · 아래쪽 (근거 · 물음 · 원문, 모바일)</figcaption>
+    <div class="frame m shot"><img src="shots/v6_m_Y5_요약상세_아래.jpg" alt="요약 상세 아래쪽 · 모바일 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>실서버 /summaries 구조를 시안으로 옮긴 참고 화면. 제안 시안은 아래 'AI 요약 · 제안 시안'.</b><br><b>바꾼 점</b> 근거 확인하기(근거 문장 + "말씀 2–4 원문 보기") → 되새길 물음 → 원문과 함께 읽기(책 표지·위치 + "원문 읽기") → "다음 요약 · 제목" 한 줄과 "전체 요약" / "다음 요약 읽기". "원문 보기"는 시안에 본문이 있는 절(천성경 1절·참부모경 1절·창조원리 1절)이면 읽기 화면 그 단락으로 가고, 없으면 "시안에는 이 절 본문이 없어요" 안내. 책의 마지막 요약이면 "○○의 마지막 요약이에요" + "전체 요약"만.</p>
+  </figure>
+</section>
+<section class="row">
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="real">실제 화면</span><span class="n">Y6</span> AI 요약 모아보기 · PC 1280 (스크롤 전체, 60% 크기)</figcaption>
+    <div class="frame pcshot"><img src="shots/v6_pc_Y6_AI요약_모아보기.jpg" alt="AI 요약 모아보기 · PC 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>실서버 /summaries 구조를 시안으로 옮긴 참고 화면. 제안 시안은 아래 'AI 요약 · 제안 시안'.</b><br><b>바꾼 점</b> 순서는 모바일과 같음. PC는 책 묶음마다 3칸(그림 16:9 · 장 라벨 · 제목 · 리드 2줄 · 약 N분), 묶음 사이는 가는 선. AI 표기는 머리 오른쪽.</p>
+  </figure>
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="real">실제 화면</span><span class="n">Y7</span> 요약 상세 · PC 1280 (가운데 읽기 폭 + 오른쪽 차례)</figcaption>
+    <div class="frame pcshot" style="display:grid;gap:10px;padding:10px;background:#f4f2ee"><img src="shots/v6_pc_Y7_요약상세.jpg" alt="요약 상세 PC 첫 화면" style="width:100%" loading="lazy"><img src="shots/v6_pc_Y7b_요약상세_그림.jpg" alt="요약 상세 PC 차례에서 그림을 누른 뒤" style="width:100%" loading="lazy"></div>
+    <p class="memo"><b>실서버 /summaries 구조를 시안으로 옮긴 참고 화면. 제안 시안은 아래 'AI 요약 · 제안 시안'.</b><br><b>바꾼 점</b> 본문은 가운데 680px 폭, 오른쪽에 작은 차례(요점·그림·차근히 이해하기·근거 확인하기·되새길 물음·원문과 함께 읽기)가 따라 내려오고 지금 보는 칸이 굵게 표시됨. 아래 그림은 차례 "그림"을 누른 뒤. 차례 아래 "원문 읽기". 주소 #summary=&lt;slug&gt;로 바로 열림, 브라우저 뒤로 가기로 목록·상세·읽기 사이를 오감.</p>
+  </figure>
+</section>
+<h2 class="group-title">AI 요약 · 제안 시안 (묵상 카드 방식) <span style="font-weight:500;color:var(--ink-3);font-size:14px">(7차 · 장 끝 묵상 카드(08~08-d)와 같은 시트·대화상자로 요약을 한 장씩 · app.html 실제 캡처 · <a class="try" href="app.html#sumcard=cheon-01-01-01">app.html#sumcard=cheon-01-01-01</a>)</span></h2>
+<section class="row">
+  <figure class="board">
+    <figcaption class="label"><span class="n">Z1</span> 카드 ① 그림 + 핵심 한 줄 (모바일 시트)</figcaption>
+    <div class="frame m shot"><img src="shots/v7_m_Z1_카드1_그림핵심.jpg" alt="요약 카드 첫 장 · 그림과 핵심 한 줄" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 긴 한 페이지(Y4·Y5) 대신 묵상 카드(08-b)와 같은 아래에서 올라오는 시트. 위에 제목 · 위치(천성경 › 제1편 › 제1장 › 1절) · "AI 요약 · 약 7분 · 지금 카드 이름" · AI 표기 한 줄. 첫 장은 개념/장면 그림 고르기 + 핵심 한 줄(명조 크게)만. 아래 점 5개(눌러서 이동), 오른쪽 "다음 >". 좌우로 밀거나 ←/→ 키로도 넘김.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">Z2</span> 카드 ② 요점</figcaption>
+    <div class="frame m shot"><img src="shots/v7_m_Z2_카드2_요점.jpg" alt="요약 카드 둘째 장 · 요점 번호 목록" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 한 장에 요점만(번호 원은 색 없이 선). 왼쪽 아래 "<" 이전 생김. 맨 아래 "핵심 다시 보기"를 펼치면 핵심 한 줄이 다시 보임(08-b와 같은 접힘).</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">Z3</span> 카드 ③ 차근히 이해하기</figcaption>
+    <div class="frame m shot"><img src="shots/v7_m_Z3_카드3_차근히.jpg" alt="요약 카드 셋째 장 · 차근히 이해하기" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 소제목별 단락. 길어서 카드 안에서만 스크롤되고 위 제목·아래 버튼은 그대로 있음. 근거 번호("말씀 1")는 작은 회색 글자.</p>
+  </figure>
+</section>
+<section class="row">
+  <figure class="board">
+    <figcaption class="label"><span class="n">Z4</span> 카드 ④ 근거 확인하기</figcaption>
+    <div class="frame m shot"><img src="shots/v7_m_Z4_카드4_근거.jpg" alt="요약 카드 넷째 장 · 근거 확인하기" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 말씀 번호(회색) + 짧은 근거 문장 + "원문 보기". 시안에 본문이 있는 절(천성경·참부모경·창조원리 1절)은 카드를 닫고 그 단락으로 가고, 없으면 카드는 그대로 두고 안내만 띄움.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">Z5</span> 카드 ⑤ 되새길 물음 + 쓰기</figcaption>
+    <div class="frame m shot"><img src="shots/v7_m_Z5_카드5_물음.jpg" alt="요약 카드 다섯째 장 · 되새길 물음과 쓰기 칸" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 묵상 질문(08-c)과 같은 큰 명조 물음 + 쓰기 칸, 물음 2개를 한 장에. 마지막 장이라 아래 줄이 둘로 나뉘어 "원문 읽기"(보조) / "다음 요약"(주). 책의 마지막 요약이면 "전체 요약". 다음 요약 제목은 카드 끝 한 줄로 미리 보임.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">Z6</span> 카드 ⑤ 적은 뒤 (저장 상태)</figcaption>
+    <div class="frame m shot"><img src="shots/v7_m_Z6_카드5_쓴뒤저장.jpg" alt="되새길 물음에 적은 뒤 노트에 저장했어요 표시" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 적는 즉시 이 기기에 저장되고 "노트에 저장했어요 · 나만 보기"로 바뀜(08-c와 같은 동작). 다시 열면 적은 글이 그대로 있고, 읽기 화면 노트에도 모임.</p>
+  </figure>
+</section>
+<section class="row">
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">Z7</span> PC 1280 · 가운데 대화상자 첫 장 (왼쪽 그림·핵심, 오른쪽 요점)</figcaption>
+    <div class="frame pcshot"><img src="shots/v7_pc_Z7_대화상자_첫장.jpg" alt="PC 요약 카드 대화상자 · 요점" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 08-d와 같은 2단 대화상자. 왼쪽에 개념/장면 그림과 핵심 한 줄을 늘 두고, 오른쪽에서 요점 → 차근히 이해하기 → 근거 확인하기 → 되새길 물음 4장을 넘김(그림 카드는 왼쪽에 있어 PC에선 뺌). 뒤에는 보던 화면(여기선 모아보기)이 그대로 있음.</p>
+  </figure>
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">Z8</span> PC 1280 · 마지막 장 되새길 물음</figcaption>
+    <div class="frame pcshot"><img src="shots/v7_pc_Z8_대화상자_물음.jpg" alt="PC 요약 카드 대화상자 · 되새길 물음" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 물음 2개와 쓰기 칸, 아래 한 줄에 점 · "<" · "원문 읽기" · "다음 요약". 모바일에서 적은 글이 같은 저장소라 그대로 보임.</p>
+  </figure>
+</section>
+<section class="row"><div class="board pcboard"><p class="memo" style="max-width:900px"><b>들어가는 길 (제안 시안 기준)</b> 책 카드 "요약 보기" 맛보기 시트(Y1·Y2)와 읽기 도구 "AI 요약" 시트의 "요약 전체 보기", 모아보기 목록 항목, 서고 "오늘 대목 요약", 묵상 카드 "요약 전체 보기"가 모두 이 카드로 열림. 닫기·Esc·브라우저 뒤로 가기는 보던 화면으로 돌아감. 주소에 <code>?sumui=page</code>를 붙이면 같은 버튼이 예전 한 페이지 상세(#summary=, 실제 화면)로 가서 두 방식을 비교할 수 있음.</p></div></section>
 <section class="row">
   <figure class="board">
     <figcaption class="label"><span class="n">Y1</span> 요약 맛보기 · 모바일 시트 (책 카드 "요약 보기", 읽기 도구 "AI 요약")</figcaption>
     <div class="frame m shot"><img src="shots/v6_m_Y1_요약맛보기.jpg" alt="요약 보기 · 모바일 시트 화면 캡처" loading="lazy"></div>
-    <p class="memo"><b>바꾼 점</b> 시트는 맛보기로 남김(표지·책·장 제목, 큰 요약, AI 표기, 근거 말씀). 6차: 맨 아래 주 버튼을 "요약 전체 보기"로 바꿔 요약 상세(Y4)로 이어지게 함, 보조는 "원문 읽기". "다른 요약 보기"는 위 1/3 넘김과 겹쳐서 뺌. 읽기 도구 막대 "AI 요약"도 이 시트를 열고 같은 버튼으로 상세에 감. 상세가 없는 맛보기 항목은 주 버튼이 "AI 요약 모아보기"(그 책 묶음으로).</p>
+    <p class="memo"><b>바꾼 점</b> <b>7차</b> "요약 전체 보기"는 이제 아래 묵상 카드 방식 요약(Z1~)으로 열림(?sumui=page면 예전 상세). 시트는 맛보기로 남김(표지·책·장 제목, 큰 요약, AI 표기, 근거 말씀). 6차: 맨 아래 주 버튼을 "요약 전체 보기"로 바꿔 요약 상세로 이어지게 함, 보조는 "원문 읽기". "다른 요약 보기"는 위 1/3 넘김과 겹쳐서 뺌. 읽기 도구 막대 "AI 요약"도 이 시트를 열고 같은 버튼으로 상세에 감. 상세가 없는 맛보기 항목은 주 버튼이 "AI 요약 모아보기"(그 책 묶음으로).</p>
   </figure>
   <figure class="board pcboard">
     <figcaption class="label"><span class="n">Y2</span> 요약 맛보기 · PC 대화상자</figcaption>
     <div class="frame pcshot"><img src="shots/v6_pc_Y2_요약맛보기.jpg" alt="요약 보기 · PC 대화상자 화면 캡처" loading="lazy"></div>
     <p class="memo"><b>바꾼 점</b> PC도 같은 대화상자, 아래 "원문 읽기"(보조) / "요약 전체 보기"(주). 읽기 PC 오른쪽 칸 AI 요약 탭의 "요약 크게 보기"도 "요약 전체 보기"로 바꿔 상세로 연결.</p>
-  </figure>
-</section>
-<section class="row">
-  <figure class="board">
-    <figcaption class="label"><span class="n">Y3</span> AI 요약 모아보기 · 모바일 (스크롤 전체)</figcaption>
-    <div class="frame m shot"><img src="shots/v6_m_Y3_AI요약_모아보기.jpg" alt="AI 요약 모아보기 · 모바일 화면 캡처" loading="lazy"></div>
-    <p class="memo"><b>바꾼 점</b> 실서버 /summaries 순서 그대로: 머리 "AI 요약" → "핵심 한 줄과 그림으로 먼저 보고, 원문으로 이어 읽어요." → AI 표기 → 책별 묶음(참부모경·창조원리·천성경·평화경 각 3개). 항목은 장 라벨 · 제목 · 리드 2줄(명조) · 약 N분, 왼쪽에 작은 장면 그림. 2020 기념문집은 요약이 없어 목록에 없고 맨 아래 한 줄 안내. 진입: 서고 "AI 요약 모아보기", 상세의 "전체 요약", 주소 #summaries.</p>
-  </figure>
-  <figure class="board">
-    <figcaption class="label"><span class="n">Y4</span> 요약 상세 · 위쪽 (모바일)</figcaption>
-    <div class="frame m shot"><img src="shots/v6_m_Y4_요약상세_위.jpg" alt="요약 상세 위쪽 · 모바일 화면 캡처" loading="lazy"></div>
-    <p class="memo"><b>바꾼 점</b> 위치 경로(말씀 › 천성경 › 제1편 › 제1장 › 1절, 말씀·책은 누를 수 있음) → 제목 → "AI 요약 · 약 7분" → AI 표기 → 핵심 한 줄(명조 크게) → 요점(번호 원은 색 없이 선만) → 그림(개념/장면 고르기, 크게 보기, 캡션 "AI가 만든 설명용 이미지") → 차근히 이해하기(소제목별 단락, "말씀 11–12" 근거 번호는 작은 회색 글자). 모두 summaries_full.json 실제 값.</p>
-  </figure>
-  <figure class="board">
-    <figcaption class="label"><span class="n">Y5</span> 요약 상세 · 아래쪽 (근거 · 물음 · 원문, 모바일)</figcaption>
-    <div class="frame m shot"><img src="shots/v6_m_Y5_요약상세_아래.jpg" alt="요약 상세 아래쪽 · 모바일 화면 캡처" loading="lazy"></div>
-    <p class="memo"><b>바꾼 점</b> 근거 확인하기(근거 문장 + "말씀 2–4 원문 보기") → 되새길 물음 → 원문과 함께 읽기(책 표지·위치 + "원문 읽기") → "다음 요약 · 제목" 한 줄과 "전체 요약" / "다음 요약 읽기". "원문 보기"는 시안에 본문이 있는 절(천성경 1절·참부모경 1절·창조원리 1절)이면 읽기 화면 그 단락으로 가고, 없으면 "시안에는 이 절 본문이 없어요" 안내. 책의 마지막 요약이면 "○○의 마지막 요약이에요" + "전체 요약"만.</p>
-  </figure>
-</section>
-<section class="row">
-  <figure class="board pcboard">
-    <figcaption class="label"><span class="n">Y6</span> AI 요약 모아보기 · PC 1280 (스크롤 전체, 60% 크기)</figcaption>
-    <div class="frame pcshot"><img src="shots/v6_pc_Y6_AI요약_모아보기.jpg" alt="AI 요약 모아보기 · PC 화면 캡처" loading="lazy"></div>
-    <p class="memo"><b>바꾼 점</b> 순서는 모바일과 같음. PC는 책 묶음마다 3칸(그림 16:9 · 장 라벨 · 제목 · 리드 2줄 · 약 N분), 묶음 사이는 가는 선. AI 표기는 머리 오른쪽.</p>
-  </figure>
-  <figure class="board pcboard">
-    <figcaption class="label"><span class="n">Y7</span> 요약 상세 · PC 1280 (가운데 읽기 폭 + 오른쪽 차례)</figcaption>
-    <div class="frame pcshot" style="display:grid;gap:10px;padding:10px;background:#f4f2ee"><img src="shots/v6_pc_Y7_요약상세.jpg" alt="요약 상세 PC 첫 화면" style="width:100%" loading="lazy"><img src="shots/v6_pc_Y7b_요약상세_그림.jpg" alt="요약 상세 PC 차례에서 그림을 누른 뒤" style="width:100%" loading="lazy"></div>
-    <p class="memo"><b>바꾼 점</b> 본문은 가운데 680px 폭, 오른쪽에 작은 차례(요점·그림·차근히 이해하기·근거 확인하기·되새길 물음·원문과 함께 읽기)가 따라 내려오고 지금 보는 칸이 굵게 표시됨. 아래 그림은 차례 "그림"을 누른 뒤. 차례 아래 "원문 읽기". 주소 #summary=&lt;slug&gt;로 바로 열림, 브라우저 뒤로 가기로 목록·상세·읽기 사이를 오감.</p>
   </figure>
 </section>
 <h2 class="group-title">읽기 설정 (수치로 조절, 실제 동작 · 배경·화면 밝기 뺌 · 5차 다시 찍음: 머리줄 보내기 없음, 도구 "AI 요약")</h2>

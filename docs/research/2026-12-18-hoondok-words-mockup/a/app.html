@@ -595,6 +595,49 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
   .p3-foot{padding:14px 24px 18px 32px}
   .p3-foot .seg{width:72px}
 }
+/* ===== 7차 · AI 요약 묵상 카드 방식 (#sumcard=, P3 시트·대화상자 그대로) ===== */
+.p3.sc .p3-top .k+.k{margin-top:0}
+.p3.sc .loc{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p3.sc .sc-seg{flex:none;margin-bottom:12px;align-self:flex-start}
+.p3.sc .sc-seg button{height:44px}
+.p3.sc .pic img{height:auto;aspect-ratio:16/9;animation:fade .25s var(--ease)}
+.p3.sc .sch{font-size:19px;font-weight:800;letter-spacing:-.02em;margin-bottom:14px}
+.p3.sc ol.skeys li{font-size:16.5px;line-height:1.8}
+.p3.sc .sbody2 h3{margin-top:26px;font-size:16px}
+.p3.sc .sbody2 h3:first-child{margin-top:0}
+.p3.sc .sbody2 p{font-size:16.5px;line-height:1.85}
+.p3.sc ol.sev li{padding:14px 0 6px}
+.p3.sc ol.sev li:first-child{padding-top:0}
+.p3.sc .evn{display:block;margin-bottom:4px;font-size:13px;font-weight:600;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.p3.sc ol.sev p{font-size:16px;line-height:1.8}
+.p3.sc .qhint{margin-top:0}
+.p3.sc .qb{margin-top:26px}
+.p3.sc .qb .q{margin-top:0;font-size:20px}
+.p3.sc .qb .write{margin-top:14px}
+.p3.sc .qb textarea{min-height:76px}
+.p3.sc .nx{margin-top:24px;font-size:13.5px;color:var(--ink-3);word-break:keep-all}
+.p3.sc .nx b{color:var(--ink-2);font-weight:600}
+.p3.sc .mkeys .klead{padding:0 0 12px;font-family:var(--serif);font-size:15px;line-height:1.75;color:var(--ink-2);word-break:keep-all}
+.p3.sc .dots{display:flex;flex:none}
+.p3.sc .dots button{width:30px;height:44px;display:grid;place-items:center;border-radius:8px}
+.p3.sc .dots button i{display:block;width:20px;height:4px;border-radius:2px;background:var(--line);transition:background .15s}
+.p3.sc .dots button.d i{background:var(--seg-done)}
+.p3.sc .dots button[aria-current=step] i{background:var(--accent)}
+.p3.sc .dots button:hover i{background:#d2ccc3}
+.p3.sc .dots button[aria-current=step]:hover i{background:var(--accent)}
+.p3.sc .p3-foot.end{flex-wrap:wrap;row-gap:8px}
+.p3.sc .p3-foot .two{flex-basis:100%;display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
+.p3.sc .p3-body.slide{animation:scin .22s var(--ease)}
+@keyframes scin{from{opacity:.35;transform:translateX(var(--sx,12px))}}
+@media (prefers-reduced-motion:reduce){.p3.sc .p3-body.slide,.p3.sc .pic img{animation:none}}
+@media (min-width:900px){
+  .p3.sc .pcl .sc-seg{margin-bottom:12px}
+  .p3.sc .pcl .pic img{aspect-ratio:16/9}
+  .p3.sc .pcl .lead{font-size:17px;line-height:1.75}
+  .p3.sc .p3-foot.end{flex-wrap:nowrap}
+  .p3.sc .p3-foot .two{flex-basis:auto;display:flex}
+  .p3.sc .qb .q{font-size:22px}
+}
 /* ===== AI 요약 모아보기 · 요약 상세 (6차, 실서버 /summaries 정보 순서) ===== */
 .appbar.sum-bar{border-bottom:1px solid transparent}
 .sums{padding:0 20px 112px;max-width:1120px;margin:0 auto}
@@ -1398,6 +1441,7 @@ function routeSum(work){
   const h=location.hash; let m;
   if(h==='#summaries'){ renderSummaries(work); return true; }
   if((m=h.match(/^#summary=([\w-]+)/)) && SUM_BY[m[1]]){ renderSummary(m[1]); return true; }
+  if((m=h.match(/^#sumcard=([\w-]+)/)) && SUM_BY[m[1]]){ if(!$("#app").children.length) renderSummaries(); openSumCard(m[1], 0); return true; }
   return false;
 }
 
@@ -1462,7 +1506,7 @@ function renderSummary(slug, keepScroll){
         <button class="btn pri block" data-act="sumread" data-slug="${x.slug}">원문 읽기${ic('i-right','s')}</button></div></section>
     </article>
     <nav class="sumend" aria-label="요약 넘기기">${nx?`<p class="nx">다음 요약 · <b>${esc(nx.title)}</b></p>`:`<p class="nx">${esc(x.work)}의 마지막 요약이에요</p>`}
-      <div class="two${nx?'':' one'}"><button class="btn sec" data-act="sumlist">${ic('i-list','s')}전체 요약</button>${nx?`<button class="btn pri" data-act="sumgo" data-slug="${nx.slug}">다음 요약 읽기${ic('i-right','s')}</button>`:''}</div></nav>
+      <div class="two${nx?'':' one'}"><button class="btn sec" data-act="sumlist">${ic('i-list','s')}전체 요약</button>${nx?`<button class="btn pri" data-act="sumpage" data-slug="${nx.slug}">다음 요약 읽기${ic('i-right','s')}</button>`:''}</div></nav>
   </main>
   <aside class="stoc" aria-label="이 요약 차례"><p class="h">이 요약에서</p><ol>${SUM_TOC.map(([id,n])=>`<li><button data-act="sumtoc" data-to="${id}">${n}</button></li>`).join('')}</ol>
     <button class="btn sec sm block" data-act="sumread" data-slug="${x.slug}">원문 읽기</button></aside>
@@ -1480,6 +1524,78 @@ function startSpy(){
   spyObs = new IntersectionObserver(es=>{ const v=es.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0]; if(v) mark(v.target.id); }, {rootMargin:'-96px 0px -60% 0px'});
   SUM_TOC.forEach(([id])=>{ const el=document.getElementById(id); if(el) spyObs.observe(el); });
 }
+/* ---------- 7차 · 요약 묵상 카드 방식 (#sumcard=<slug>) : P3 시트/대화상자 구조 재사용 ----------
+   모바일 ① 그림+핵심 → ② 요점 → ③ 차근히 이해하기 → ④ 근거 확인하기 → ⑤ 되새길 물음+쓰기
+   PC는 P3처럼 왼쪽에 그림·핵심 한 줄을 늘 두고, 오른쪽에서 ②~⑤를 넘김. ?sumui=page 면 예전 상세(#summary=)로 */
+const SUMUI_PAGE = QS.get('sumui')==='page';
+const sumHash = slug=>(SUMUI_PAGE? '#summary=' : '#sumcard=')+slug;
+const SC_NAMES = {intro:'그림과 핵심', keys:'요점', body:'차근히 이해하기', ev:'근거 확인하기', qs:'되새길 물음'};
+let sc = {slug:null, step:0, img:'concept'};
+const scSteps = ()=>isPC()? ['keys','body','ev','qs'] : ['intro','keys','body','ev','qs'];
+const scMed = x=>({id:'sum:'+x.slug, title:x.title, qs:x.qs});
+const scLoc = x=>[x.work, ...x.group.split(' · ').map(p=>p.split(' ')[0])].join(' › ');
+const scCap = c=>c.replace(/\s*·\s*AI가 만든 설명용 이미지$/,'')+' · AI가 만든 그림';
+function scPic(x){
+  const k = x.img[sc.img]? sc.img : 'concept', im = x.img[k];
+  return `<div class="segctl sc-seg" role="group" aria-label="그림 고르기">${['concept','scene'].filter(t=>x.img[t]).map(t=>`<button data-act="scimg" data-k="${t}" aria-pressed="${t===k}">${t==='concept'?'개념 그림':'장면 그림'}</button>`).join('')}</div>
+    <div class="pic"><img src="${sumImg(x,k)}" alt="${esc(im.alt)}" width="1600" height="900"></div><p class="cap">${esc(scCap(im.cap))}</p>`;
+}
+function scInner(){
+  const x=SUM_BY[sc.slug], steps=scSteps(), cur=steps[sc.step], last=sc.step===steps.length-1, nx=x.next&&SUM_BY[x.next];
+  const keep = `<div class="mkeys"><details><summary>핵심 다시 보기${ic('i-down','s')}</summary><p class="klead">${esc(x.lead)}</p></details></div>`;
+  let body;
+  if(cur==='intro') body = `${scPic(x)}<p class="lead">${esc(x.lead)}</p>`;
+  else if(cur==='keys') body = `<h3 class="sch" id="sc-c">요점</h3><ol class="skeys">${x.keys.map(k=>`<li><span>${esc(k)}</span></li>`).join('')}</ol>${keep}`;
+  else if(cur==='body') body = `<h3 class="sch" id="sc-c">차근히 이해하기</h3><div class="sbody2">${sumBodyHTML(x)}</div>${keep}`;
+  else if(cur==='ev') body = `<h3 class="sch" id="sc-c">근거 확인하기</h3><ol class="sev">${x.ev.map(([c,f,t])=>`<li><span class="evn">${x.label} ${rangeTxt(f,t)}</span><p>${esc(c)}</p><button class="evbtn" data-act="scsrc" data-from="${f}" data-to="${t}" aria-label="${x.label} ${rangeTxt(f,t)} 원문 보기">원문 보기${ic('i-right','s')}</button></li>`).join('')}</ol>${keep}`;
+  else { const P=scMed(x);
+    body = `<h3 class="sch" id="sc-c">되새길 물음</h3><p class="qhint">천천히 떠올려 보세요. 적지 않고 넘어가도 괜찮아요.</p>
+      ${x.qs.map((q,i)=>{ const t=MED.get(P.id,i); return `<div class="qb"><p class="q" id="sc-q${i}">${esc(q)}</p><div class="write"><label class="sr" for="sc-t${i}">물음 ${i+1}에 짧게 적기 (선택)</label><textarea id="sc-t${i}" class="sc-t" data-q="${i}" rows="3" placeholder="짧게 적으면 노트에 저장돼요" aria-describedby="sc-s${i}">${esc(t)}</textarea><div class="wmeta" id="sc-s${i}" aria-live="polite">${p3Saved(t)}</div></div></div>`; }).join('')}
+      <p class="nx">${nx? `다음 요약 · <b>${esc(nx.title)}</b>` : `${esc(x.work)}의 마지막 요약이에요`}</p>${keep}`; }
+  const dots = `<div class="dots" role="group" aria-label="카드 ${steps.length}장">${steps.map((s,i)=>`<button data-act="scgo" data-i="${i}" class="${i<sc.step?'d':''}"${i===sc.step?' aria-current="step"':''} aria-label="${i+1}번 카드 · ${SC_NAMES[s]}"><i></i></button>`).join('')}</div>`;
+  const prev = sc.step>0? `<button class="prev" data-act="scnav" data-d="-1" aria-label="이전 · ${SC_NAMES[steps[sc.step-1]]}">${ic('i-left','s')}</button>` : '';
+  const acts = !last? `<div class="acts">${prev}<button class="btn pri" data-act="scnav" data-d="1" aria-label="다음 · ${SC_NAMES[steps[sc.step+1]]}">다음${ic('i-right','s')}</button></div>`
+    : `<div class="acts">${prev}</div><div class="two"><button class="btn sec" data-act="scread">원문 읽기</button>${nx? `<button class="btn pri" data-act="scnext">다음 요약${ic('i-right','s')}</button>` : `<button class="btn pri" data-act="sumlist" data-work="${esc(x.work)}">${ic('i-list','s')}전체 요약</button>`}</div>`;
+  return `<div class="grip"></div>
+    <div class="pcl">${scPic(x)}<p class="lead">${esc(x.lead)}</p></div>
+    <div class="pcr"><div class="p3-top"><div class="w"><h2 id="sc-h">${esc(x.title)}</h2><p class="k loc" title="${esc(x.work+' · '+x.group)}">${esc(scLoc(x))}</p><p class="k">AI 요약 · 약 ${x.min}분 · ${SC_NAMES[cur]}</p></div><button class="ib" data-act="scclose" aria-label="닫기">${ic('i-close')}</button></div>
+      <p class="ainote">AI가 만든 이해 도움 자료예요. 공식 해설이 아니에요.</p>
+      <div class="p3-body" id="sc-b">${body}</div>
+      <div class="p3-foot${last?' end':''}">${dots}${acts}</div></div>`;
+}
+function openSumCard(slug, step){
+  const x=SUM_BY[slug]; if(!x) return;
+  if(sc.slug!==slug) sc.img='concept';
+  sc.slug=slug; sc.step=Math.max(0,Math.min(+step||0, scSteps().length-1));
+  const back = $('#sc')? null : document.activeElement;
+  openLayer(`<div class="p3 sc" role="dialog" aria-modal="true" aria-labelledby="sc-h" aria-describedby="sc-d" tabindex="-1" id="sc">${scInner()}</div>`);
+  $('#sc').insertAdjacentHTML('afterbegin','<p class="sr" id="sc-d">AI 요약을 한 장에 한 가지씩 넘겨 봐요. 좌우로 밀거나 화살표 키로 넘길 수 있어요.</p>');
+  if(back) lastFocus=back; $('#sc').focus({preventScroll:true});
+}
+function scRender(dir, focusSel){
+  const d=$('#sc'); if(!d) return; const desc=$('#sc-d');
+  d.innerHTML=scInner(); if(desc) d.prepend(desc);
+  const b=$('#sc-b'); if(dir){ b.style.setProperty('--sx', (dir>0?14:-14)+'px'); b.classList.add('slide'); }
+  const f = (focusSel && d.querySelector(focusSel)) || d.querySelector('[data-act=scnav][data-d="'+(dir||1)+'"]') || d.querySelector('.p3-foot .btn.pri') || d.querySelector('.p3-foot button');
+  if(f) f.focus({preventScroll:true});
+}
+function scNav(dd){ const n=scSteps().length, to=Math.max(0,Math.min(n-1,sc.step+dd)); if(to===sc.step) return; sc.step=to; scRender(dd); }
+function scGo(i){ const to=+i; if(to===sc.step) return; const dd=to>sc.step?1:-1; sc.step=to; scRender(dd, '[data-act=scgo][data-i="'+to+'"]'); }
+function scClose(){ if(history.state&&history.state.s&&/^#sumcard=/.test(location.hash)) history.back(); else { closeLayer(); history.replaceState(null,'',location.pathname+location.search+(st.view==='summaries'?'#summaries':'')); } }
+function scLeave(fn){ /* 카드 닫고 다른 화면으로: 주소에서 #sumcard 를 걷어 낸 뒤 이동 */
+  closeLayer(); if(/^#sumcard=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+(st.view==='summaries'?'#summaries':st.view==='summary'?'#summary='+st.sumSlug:'')); fn(); }
+document.addEventListener('input', e=>{ if(!e.target.classList || !e.target.classList.contains('sc-t')) return; const x=SUM_BY[sc.slug], q=+e.target.dataset.q; MED.set(scMed(x),q,e.target.value); $('#sc-s'+q).innerHTML=p3Saved(e.target.value); refreshNotes(); });
+document.addEventListener('keydown', e=>{
+  const d=$('#sc'); if(!d) return;
+  if(e.key==='Tab'){ const f=[...d.querySelectorAll('button,textarea,summary')].filter(x=>x.offsetParent!==null); if(!f.length) return;
+    const a=f[0], z=f[f.length-1]; if(e.shiftKey && (document.activeElement===a||document.activeElement===d)){ e.preventDefault(); z.focus(); } else if(!e.shiftKey && document.activeElement===z){ e.preventDefault(); a.focus(); } }
+  if(!/TEXTAREA|SUMMARY/.test(e.target.tagName)){ if(e.key==='ArrowRight'){ e.preventDefault(); scNav(1); } if(e.key==='ArrowLeft'){ e.preventDefault(); scNav(-1); } }
+});
+let scTouch=null;
+document.addEventListener('touchstart', e=>{ const b=e.target.closest && e.target.closest('#sc .p3-body'); scTouch = (b && !/TEXTAREA/.test(e.target.tagName))? {x:e.touches[0].clientX, y:e.touches[0].clientY} : null; }, {passive:true});
+document.addEventListener('touchend', e=>{ if(!scTouch) return; const t=e.changedTouches[0], dx=t.clientX-scTouch.x, dy=t.clientY-scTouch.y; scTouch=null;
+  if(Math.abs(dx)>56 && Math.abs(dx)>Math.abs(dy)*1.6) scNav(dx<0?1:-1); }, {passive:true});
+
 /* 근거 · 원문 읽기 → 시안 읽기 화면 (본문 있는 절만) */
 function sumOpenSrc(slug, from, to){
   const x=SUM_BY[slug], S=secOfSum(x), r=from? ` ${x.label} ${rangeTxt(from,to)}`:'';
@@ -1671,7 +1787,15 @@ document.addEventListener('click', e=>{
     case 'summary': e.stopPropagation(); openSummary(d.book,false); break;
     case 'summary-all': navSum('#summaries'); break;
     case 'sumlist': navSum('#summaries', d.work); break;
-    case 'sumgo': e.stopPropagation(); navSum('#summary='+d.slug); break;
+    case 'sumgo': e.stopPropagation(); navSum(sumHash(d.slug)); break;
+    case 'sumpage': navSum('#summary='+d.slug); break;
+    case 'scnav': scNav(+d.d); break;
+    case 'scgo': scGo(d.i); break;
+    case 'scclose': scClose(); break;
+    case 'scimg': sc.img=d.k; scRender(0, '[data-act=scimg][data-k="'+d.k+'"]'); break;
+    case 'scsrc': { const sl=sc.slug, f=+d.from, t=+d.to; if(!secOfSum(SUM_BY[sl])){ sumOpenSrc(sl,f,t); break; } scLeave(()=>sumOpenSrc(sl,f,t)); break; }
+    case 'scread': { const sl=sc.slug; if(!secOfSum(SUM_BY[sl])){ sumOpenSrc(sl); break; } scLeave(()=>sumOpenSrc(sl)); break; }
+    case 'scnext': { const nx=SUM_BY[sc.slug].next; history.replaceState(history.state,'',location.pathname+location.search+'#sumcard='+nx); sc.img='concept'; sc.slug=nx; sc.step=0; scRender(1); $('#sc').focus({preventScroll:true}); break; }
     case 'sumback': if(history.state&&history.state.s) history.back(); else navSum('#summaries'); break;
     case 'sumimg': st.sumImg=d.k; refreshSumPic(); break;
     case 'sumzoom': openZoom(); break;
@@ -1757,13 +1881,13 @@ document.addEventListener('keydown', e=>{
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); openSearch(); return; }
   if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('.rtext .hm')){ e.preventDefault(); openMenu({mode:'mark', mid:e.target.dataset.mid}); const b=$('#selmenu button'); if(b) b.focus(); return; }
   if(e.key==='Escape' && menu){ const mid=menu.mid; closeMenu(); const a=mid&&document.querySelector('.rtext .hm[data-mid="'+mid+'"]'); if(a) a.focus(); return; }
-  if(e.key==='Escape'){ if($('#help-layer')) $('#help-layer').remove(); else if($('#p3')) closeP3(); else if($('#layer')) closeLayer(); else if(st.voiceOpen){st.voiceOpen=false;renderReader();} }
+  if(e.key==='Escape'){ if($('#help-layer')) $('#help-layer').remove(); else if($('#p3')) closeP3(); else if($('#sc')) scClose(); else if($('#layer')) closeLayer(); else if(st.voiceOpen){st.voiceOpen=false;renderReader();} }
   if(e.target.id==='sinput'){ setTimeout(()=>{const c=$('.clr'); if(c) c.hidden=!$('#sinput').value;},0); }
   if(st.view==='reader' && st.set.flip==='page' && !$('#layer') && !/INPUT|TEXTAREA/.test(e.target.tagName)){ if(e.key==='ArrowRight') goPage(1); if(e.key==='ArrowLeft') goPage(-1); }
   if((e.key==='Enter'||e.key===' ') && e.target.matches('.bk,.toggle')){ e.preventDefault(); e.target.click(); }
 });
 let wasPC = isPC();
-window.addEventListener('resize', ()=>{ closeMenu(); const now=isPC(); if(now!==wasPC){ wasPC=now; closeLayer(); st.view==='reader'?renderReader():st.view==='summaries'?renderSummaries():st.view==='summary'?renderSummary(st.sumSlug,true):renderLibrary(); } else if(st.view==='reader') layoutPages(); });
+window.addEventListener('resize', ()=>{ closeMenu(); const now=isPC(); if(now!==wasPC){ wasPC=now; closeLayer(); st.view==='reader'?renderReader():st.view==='summaries'?renderSummaries():st.view==='summary'?renderSummary(st.sumSlug,true):renderLibrary(); if(/^#sumcard=/.test(location.hash)) routeSum(); } else if(st.view==='reader') layoutPages(); });
 
 /* 시작: #read=pg5 같은 주소로 바로 읽기 화면 */
 const hm = location.hash.match(/^#read=(\w+)/);
@@ -1776,8 +1900,12 @@ if(QS.get('p3')==='1'){
     if(QS.get('open')==='1'){ if(QS.get('done')!=='0') st.readDone[st.sec]=true; if(QS.get('done')!=='0'){ renderReader(); const c=$('#center'); if(isPC()&&c) c.scrollTop=c.scrollHeight; else { const e2=$('.endblock'); if(e2) e2.scrollIntoView({block:'end'}); } } openP3(QS.get('step')); }
   }));
 } else if(routeSum()){ /* #summaries · #summary=<slug> */ } else if(hm && SECTIONS[hm[1]]){ st.sec=hm[1]; st.view='reader'; renderReader(); } else renderLibrary();
-window.addEventListener('popstate', ()=>{ closeLayer(); closeMenu(); if(routeSum()) return; const h2=location.hash.match(/^#read=(\w+)/); if(h2&&SECTIONS[h2[1]]){ stopSpy(); st.sec=h2[1]; st.view='reader'; renderReader(); return; } if(st.view!=='library'){ stopSpy(); st.view='library'; renderLibrary(); window.scrollTo(0,0); } });
-window.__hundok = {st, navSum, renderSummaries, renderSummary, SUMS, openMenu, closeMenu, openShare, openNoteView, get MARKS(){return MARKS;}, openP3, p3Nav, P3, goto, openSearch, openSummary, openSettings, runSearch, home, applySettings, renderReader};
+window.addEventListener('popstate', ()=>{ const wasSc=!!$('#sc'); closeLayer(); closeMenu();
+  if(/^#sumcard=/.test(location.hash)){ routeSum(); return; }
+  if(wasSc && !/^#summar/.test(location.hash)) return;
+  if(wasSc && location.hash==='#summaries' && st.view==='summaries') return;
+  if(routeSum()) return; const h2=location.hash.match(/^#read=(\w+)/); if(h2&&SECTIONS[h2[1]]){ stopSpy(); st.sec=h2[1]; st.view='reader'; renderReader(); return; } if(st.view!=='library'){ stopSpy(); st.view='library'; renderLibrary(); window.scrollTo(0,0); } });
+window.__hundok = {sc, openSumCard, scNav, st, navSum, renderSummaries, renderSummary, SUMS, openMenu, closeMenu, openShare, openNoteView, get MARKS(){return MARKS;}, openP3, p3Nav, P3, goto, openSearch, openSummary, openSettings, runSearch, home, applySettings, renderReader};
 })();
 </script>
 </body>

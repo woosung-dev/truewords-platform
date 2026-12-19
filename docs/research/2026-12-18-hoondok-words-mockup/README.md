@@ -11,7 +11,8 @@
   - `?p3=1` 장 마지막 구간(묵상 카드 진입), `&open=1&step=1` 카드 열린 채로
   - `?resetmarks=1` 형광펜·노트 처음 상태, `?nosum=1` 요약 없는 장 흉내
   - `#read=pg5` 읽기 화면 바로
-  - `#summaries` AI 요약 모아보기, `#summary=cheon-01-01-01` 요약 상세
+  - `#sumcard=cheon-01-01-01` **AI 요약 제안 시안(묵상 카드 방식, 7차)**
+  - `#summaries` AI 요약 모아보기, `?sumui=page#summary=cheon-01-01-01` 실서버 구조 그대로 옮긴 상세(실제 화면 참고)
 
 ## 배경
 - 프로토타입(`hoondok-prototype.html` 3안)과 라이브(hoondok.woosung.dev 말씀 서고·읽기)를 비교해 실제 서비스에 가져갈 UX를 고르는 작업.
