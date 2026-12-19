@@ -2,17 +2,18 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { HeroAssignment, HeroPeriod } from "@truewords/api-client-ts/types";
-import { ChevronLeft, ChevronRight, Sunrise, Sunset } from "lucide-react";
+import { ChevronLeft, ChevronRight, Images, Moon, Sun, Sunrise, Sunset } from "lucide-react";
 import { useState } from "react";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
 import { useIsViewer } from "@/features/auth/hooks";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import { calendarKey, heroAPI, libraryKey, previewUrl, slotNames, timeLabel } from "@/features/hoondok/hero/api";
 import { HeroPicker } from "@/features/hoondok/hero/picker";
+import { type Slot, slots } from "@/features/hoondok/hero/schedule";
 import { cn } from "@/lib/utils";
 
+const icons = { dawn: Sunrise, day: Sun, dusk: Sunset, night: Moon };
 const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
 
 export default function HeroCalendar() {
@@ -21,8 +22,8 @@ export default function HeroCalendar() {
   const [today] = useState(() => kstTodayIso(new Date(Date.now() - 5 * 3600000)));
   const [date, setDate] = useState(today);
   const [scope, setScope] = useState<HeroAssignment["scope"]>("week");
-  const [preview, setPreview] = useState("day");
-  const [editing, edit] = useState<HeroPeriod>();
+  const [preview, setPreview] = useState<Slot>("day");
+  const [editing, edit] = useState<HeroPeriod["slot"] | "set">();
   const [message, notify] = useState("");
   const year = Number(date.slice(0, 4));
   const month = Number(date.slice(5, 7));
@@ -31,6 +32,7 @@ export default function HeroCalendar() {
   const names = new Map(library.data?.map((item) => [item.key, item.title]));
   const days = calendar.data ?? [];
   const current = days.find((d) => d.day === date);
+  const selected = current?.periods.find((period) => period.slot === preview);
   function select(day: string) {
     setDate(day);
     notify("");
@@ -43,7 +45,7 @@ export default function HeroCalendar() {
     <div className="page-wide space-y-5">
       <AdminPageHeader
         title="홈 배경"
-        description="훈독 홈에 보이는 그림을 편성합니다. 서울의 일출과 일몰에 맞춰 하루 네 번 바뀝니다."
+        description="서울의 일출·일몰에 맞춰 하루 네 번 바뀝니다."
         actions={
           <Button variant="outline" onClick={() => select(today)}>
             오늘
@@ -51,7 +53,7 @@ export default function HeroCalendar() {
         }
       />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(380px,40%)]">
-        <section aria-label="월별 편성" className="min-w-0 space-y-4 rounded-xl border bg-card p-3 sm:p-5">
+        <section aria-label="월별 편성" className="min-w-0 space-y-3 rounded-xl border bg-card p-2 sm:space-y-4 sm:p-5">
           <div className="flex items-center justify-between">
             <Button
               variant="outline"
@@ -87,7 +89,7 @@ export default function HeroCalendar() {
               </Button>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-sm">
+          <div className="grid grid-cols-7 text-center text-sm sm:gap-1">
             {weekdays.map((w) => (
               <span className="pb-1 text-muted-foreground" key={w}>
                 {w}
@@ -106,22 +108,26 @@ export default function HeroCalendar() {
                   onClick={() => select(d.day)}
                   style={i === 0 ? { gridColumnStart: new Date(d.day).getUTCDay() + 1 } : undefined}
                   className={cn(
-                    "flex min-h-12 flex-col gap-1 rounded-lg border border-transparent p-0.5 hover:bg-muted sm:p-1.5",
-                    date === d.day && "border-primary bg-primary/10",
+                    "flex min-h-11 min-w-0 flex-col justify-center gap-1 rounded-lg border border-transparent hover:bg-muted sm:p-1.5",
+                    date === d.day && "border-primary bg-primary/10 max-sm:bg-primary max-sm:text-primary-foreground",
                   )}
                 >
                   <span
                     className={cn(
                       "flex w-full items-center justify-center gap-1 tabular-nums",
-                      today === d.day && "font-bold text-primary underline underline-offset-2",
+                      today === d.day && "font-bold underline underline-offset-2",
                     )}
                   >
                     {i + 1}
-                    {special && <span className="size-1.5 rounded-full bg-primary" />}
+                    {special && <span className="size-1.5 rounded-full bg-current" />}
                   </span>
                   {light && (
                     // biome-ignore lint/performance/noImgElement: 관리자 프록시를 통한 달력 미리보기
-                    <img className="aspect-[1.6] w-full rounded object-cover" alt="" src={previewUrl(light.image)} />
+                    <img
+                      className="hidden aspect-[1.6] w-full rounded object-cover sm:block"
+                      alt=""
+                      src={previewUrl(light.image)}
+                    />
                   )}
                 </button>
               );
@@ -136,23 +142,45 @@ export default function HeroCalendar() {
               </Button>
             </p>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <NativeSelect
-              aria-label="달력 미리보기 시간대"
-              value={preview}
-              onChange={(event) => setPreview(event.target.value)}
-            >
-              {Object.entries(slotNames).map(([slot, name]) => (
-                <option value={slot} key={slot}>
-                  {name} 미리보기
-                </option>
-              ))}
-            </NativeSelect>
+          <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
+            <span>달력 미리보기</span>
             <span className="flex items-center gap-1">
               <span className="size-1.5 rounded-full bg-primary" />
               날짜별 지정
             </span>
           </div>
+          <fieldset aria-label="달력 미리보기 시간대" className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1">
+            {slots.map((slot) => {
+              const Icon = icons[slot];
+              return (
+                <Button
+                  key={slot}
+                  variant={preview === slot ? "outline" : "ghost"}
+                  className="px-1"
+                  aria-pressed={preview === slot}
+                  aria-label={`${slotNames[slot]} 미리보기`}
+                  onClick={() => setPreview(slot)}
+                >
+                  <Icon aria-hidden />
+                  {slotNames[slot]}
+                </Button>
+              );
+            })}
+          </fieldset>
+          {selected && (
+            <figure className="overflow-hidden rounded-lg sm:hidden">
+              {/* biome-ignore lint/performance/noImgElement: 선택한 날짜의 관리자 전용 미리보기 */}
+              <img alt="" src={previewUrl(selected.image)} className="aspect-[2.1] w-full object-cover" />
+              <figcaption className="flex items-center gap-2 pt-2 text-sm" aria-live="polite">
+                <strong className="shrink-0">
+                  {month}월 {Number(date.slice(8))}일
+                </strong>
+                <span className="truncate text-muted-foreground">
+                  {names.get(selected.image) ?? slotNames[preview]}
+                </span>
+              </figcaption>
+            </figure>
+          )}
         </section>
         {current && (
           <section aria-label="시간대별 배경" className="min-w-0 space-y-4 rounded-xl border bg-card p-4 sm:p-5">
@@ -196,6 +224,20 @@ export default function HeroCalendar() {
                 날짜별 지정 보기
               </Button>
             )}
+            {!viewer && (
+              <Button
+                className="w-full"
+                size="lg"
+                disabled={!library.data}
+                onClick={() => {
+                  edit("set");
+                  notify("");
+                }}
+              >
+                <Images />
+                하루 네 장 함께 편성
+              </Button>
+            )}
             <div className="grid grid-cols-2 gap-3">
               {current.periods.map((p, i) => {
                 const key = scope === "week" ? p.weekly_image : p.image;
@@ -208,7 +250,7 @@ export default function HeroCalendar() {
                     type="button"
                     disabled={viewer || !library.data}
                     onClick={() => {
-                      edit(p);
+                      edit(p.slot);
                       notify("");
                     }}
                     className="min-w-0 overflow-hidden rounded-lg border text-left enabled:hover:border-primary enabled:hover:shadow-sm"
@@ -230,7 +272,7 @@ export default function HeroCalendar() {
               })}
             </div>
             <p className="text-sm text-muted-foreground">
-              {viewer ? "조회 전용 계정입니다." : "그림을 누르면 보관함에서 선택하거나 새로 올릴 수 있습니다."}
+              {viewer ? "조회 전용 계정입니다." : "한 장만 바꾸려면 해당 시간대의 그림을 누르세요."}
             </p>
             {library.isError && (
               <p role="alert">
@@ -246,15 +288,16 @@ export default function HeroCalendar() {
           </section>
         )}
       </div>
-      {editing && library.data && (
+      {editing && current && library.data && !viewer && (
         <HeroPicker
           day={date}
           label={label}
-          period={editing}
+          periods={current.periods}
+          initial={editing}
           scope={scope}
           images={library.data}
           onClose={(saved) => {
-            if (saved) notify(`${label} ${slotNames[editing.slot]} 편성을 저장했습니다.`);
+            if (saved) notify(`${label} ${saved}개 시간대의 편성을 저장했습니다.`);
             edit(undefined);
           }}
         />

@@ -2833,6 +2833,38 @@ export type HeroAssignment = {
 };
 
 /**
+ * HeroBatch
+ */
+export type HeroBatch = {
+    /**
+     * Changes
+     */
+    changes: Array<HeroChange>;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Scope
+     */
+    scope: 'date' | 'week';
+};
+
+/**
+ * HeroChange
+ */
+export type HeroChange = {
+    /**
+     * Image
+     */
+    image: string | null;
+    /**
+     * Slot
+     */
+    slot: 'dawn' | 'day' | 'dusk' | 'night';
+};
+
+/**
  * HeroDay
  */
 export type HeroDay = {
@@ -2875,6 +2907,14 @@ export type HeroImage = {
      */
     key: string;
     /**
+     * Scene
+     */
+    scene?: string | null;
+    /**
+     * Slot
+     */
+    slot?: 'dawn' | 'day' | 'dusk' | 'night' | null;
+    /**
      * Title
      */
     title: string;
@@ -2884,6 +2924,10 @@ export type HeroImage = {
  * HeroPeriod
  */
 export type HeroPeriod = {
+    /**
+     * Default Image
+     */
+    default_image: string;
     /**
      * Image
      */
@@ -11655,6 +11699,31 @@ export type HeroCalendarAdminHoondokHeroCalendarGetResponses = {
 };
 
 export type HeroCalendarAdminHoondokHeroCalendarGetResponse = HeroCalendarAdminHoondokHeroCalendarGetResponses[keyof HeroCalendarAdminHoondokHeroCalendarGetResponses];
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchData = {
+    body: HeroBatch;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/calendar';
+};
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchError = AssignHeroImagesAdminHoondokHeroCalendarPatchErrors[keyof AssignHeroImagesAdminHoondokHeroCalendarPatchErrors];
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchResponse = AssignHeroImagesAdminHoondokHeroCalendarPatchResponses[keyof AssignHeroImagesAdminHoondokHeroCalendarPatchResponses];
 
 export type AssignHeroImageAdminHoondokHeroCalendarPutData = {
     body: HeroAssignment;

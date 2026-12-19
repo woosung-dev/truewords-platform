@@ -112,3 +112,60 @@ async def test_upload_calendar_and_publication(client):
     admin["role"] = "viewer"
     assert post(blob).status_code == 403
     assert put("date", None).status_code == 403
+
+
+async def test_batch_calendar_is_atomic_and_preserves_other_scopes(client, monkeypatch):
+    from app.core.errors import InvalidError
+    from app.modules.hoondok.hero.repository import HeroRepository
+
+    http, admin = client
+    target = {"scope": "week", "day": "2028-02-29"}
+    images = http.get(f"{BASE}/images").json()
+    group = [i for i in images if i["scene"] == "작은 선착장"]
+    assert {i["slot"] for i in group} == {"dawn", "day", "dusk", "night"}
+    changes = [{"slot": i["slot"], "image": i["key"]} for i in group]
+
+    def patch(items, scope="week"):
+        return http.patch(
+            f"{BASE}/calendar",
+            headers=XHR,
+            json={**target, "scope": scope, "changes": items},
+        )
+
+    def periods(month=2):
+        return http.get(f"{BASE}/calendar?year=2028&month={month}").json()[-1][
+            "periods"
+        ]
+
+    original = periods()
+    assert patch([]).status_code == 422
+    assert patch(changes[:1] * 2).status_code == 422
+    assert patch([changes[0], {"slot": "night", "image": "unknown"}]).status_code == 404
+    assert periods() == original
+    assign = HeroRepository.assign
+
+    async def fail_second(self, scope, slot, image):
+        if slot == "day":
+            raise InvalidError("두 번째 시간대 저장 실패")
+        await assign(self, scope, slot, image)
+
+    with monkeypatch.context() as m:
+        m.setattr(HeroRepository, "assign", fail_second)
+        assert patch(changes).status_code == 422
+    assert periods() == original
+
+    assert patch([{"slot": "night", "image": "1A-night"}], "date").status_code == 204
+    assert patch(changes).status_code == 204
+    assert [p["image"] for p in periods(3)] == [c["image"] for c in changes]
+    assert periods()[-1]["image"] == "1A-night"
+    assert patch([{"slot": "night", "image": None}], "date").status_code == 204
+    assert periods()[-1]["image"] == "C1-night"
+    assert patch([{"slot": "night", "image": None}]).status_code == 204
+    assert periods()[-1]["image"] == original[-1]["default_image"]
+    assert periods()[0]["image"] == "C1-dawn"
+    assert (
+        http.patch(f"{BASE}/calendar", json={**target, "changes": changes}).status_code
+        == 403
+    )
+    admin["role"] = "viewer"
+    assert patch(changes).status_code == 403

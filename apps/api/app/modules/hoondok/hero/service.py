@@ -25,6 +25,8 @@ class HeroImage(BaseModel):
     key: str
     category: str
     title: str
+    scene: str | None = None
+    slot: Slot | None = None
 
 
 class HeroPeriod(BaseModel):
@@ -32,6 +34,7 @@ class HeroPeriod(BaseModel):
     starts_at: datetime
     image: str
     source: Literal["date", "week", "default"]
+    default_image: str
     weekly_image: str
     weekly_override: bool
 
@@ -45,11 +48,22 @@ class HeroDay(BaseModel):
     periods: list[HeroPeriod]
 
 
-class HeroAssignment(BaseModel):
+class HeroTarget(BaseModel):
     day: date = Field(ge=date(2000, 1, 1), le=date(2099, 12, 31))
     scope: Literal["date", "week"]
+
+
+class HeroChange(BaseModel):
     slot: Slot
     image: str | None = Field(max_length=36)
+
+
+class HeroAssignment(HeroTarget, HeroChange):
+    pass
+
+
+class HeroBatch(HeroTarget):
+    changes: list[HeroChange] = Field(min_length=1, max_length=4)
 
 
 def week_key(day: date) -> tuple[int, int]:
@@ -83,6 +97,7 @@ def resolve(day: date, overrides: dict[tuple[str, str], str]) -> HeroDay:
                 starts_at=start,
                 image=daily or fallback,
                 source="date" if daily else "week" if weekly else "default",
+                default_image=f"{scene}-{slot}",
                 weekly_image=fallback,
                 weekly_override=bool(weekly),
             )
@@ -145,8 +160,10 @@ class HeroService:
                 key=k,
                 category=name,
                 title=label,
+                scene=scene,
+                slot=slot,
             )
-            for k, (name, label) in BUNDLED.items()
+            for k, (name, label, scene, slot) in BUNDLED.items()
         ]
 
     async def content(self, key: str, *, public: bool) -> bytes:
@@ -178,20 +195,28 @@ class HeroService:
         return item
 
     async def assign(
-        self, data: HeroAssignment, audit: AdminService, actor: UUID
+        self, data: HeroAssignment | HeroBatch, audit: AdminService, actor: UUID
     ) -> None:
-        if (
-            data.image is not None
-            and data.image not in BUNDLED
-            and not await self.repo.exists(upload_id(data.image))
-        ):
-            raise NotFoundError("이미지를 찾을 수 없습니다")
+        changes = data.changes if isinstance(data, HeroBatch) else [data]
+        if len({change.slot for change in changes}) != len(changes):
+            raise InvalidError("같은 시간대를 두 번 지정할 수 없습니다")
+        for change in changes:
+            image = change.image
+            if image is not None and image not in BUNDLED:
+                if not await self.repo.exists(upload_id(image)):
+                    raise NotFoundError("이미지를 찾을 수 없습니다")
+
         key = data.day.isoformat() if data.scope == "date" else scope_key(data.day)
-        await self.repo.assign(key, data.slot, data.image)
-        await audit.log_audit(
-            actor,
-            "hero.assign",
-            "hoondok_hero_overrides",
-            uuid5(NAMESPACE_URL, f"hoondok/hero/{key}/{data.slot}"),
-            data.model_dump(mode="json"),
-        )
+        # 편성과 감사 로그는 같은 세션에서 마지막 시간대까지 성공해야 함께 확정한다.
+        for index, change in enumerate(changes):
+            await self.repo.assign(key, change.slot, change.image)
+            await audit.log_audit(
+                actor,
+                "hero.assign",
+                "hoondok_hero_overrides",
+                uuid5(NAMESPACE_URL, f"hoondok/hero/{key}/{change.slot}"),
+                HeroAssignment(
+                    day=data.day, scope=data.scope, slot=change.slot, image=change.image
+                ).model_dump(mode="json"),
+                commit=index == len(changes) - 1,
+            )

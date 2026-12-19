@@ -4716,12 +4716,77 @@
           }
         },
         "required": [
+          "slot",
+          "image",
+          "day",
+          "scope"
+        ],
+        "title": "HeroAssignment",
+        "type": "object"
+      },
+      "HeroBatch": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/HeroChange"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Changes",
+            "type": "array"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "date",
+              "week"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
           "day",
           "scope",
+          "changes"
+        ],
+        "title": "HeroBatch",
+        "type": "object"
+      },
+      "HeroChange": {
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "slot": {
+            "enum": [
+              "dawn",
+              "day",
+              "dusk",
+              "night"
+            ],
+            "title": "Slot",
+            "type": "string"
+          }
+        },
+        "required": [
           "slot",
           "image"
         ],
-        "title": "HeroAssignment",
+        "title": "HeroChange",
         "type": "object"
       },
       "HeroDay": {
@@ -4778,6 +4843,34 @@
             "title": "Key",
             "type": "string"
           },
+          "scene": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dawn",
+                  "day",
+                  "dusk",
+                  "night"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -4793,6 +4886,10 @@
       },
       "HeroPeriod": {
         "properties": {
+          "default_image": {
+            "title": "Default Image",
+            "type": "string"
+          },
           "image": {
             "title": "Image",
             "type": "string"
@@ -4835,6 +4932,7 @@
           "starts_at",
           "image",
           "source",
+          "default_image",
           "weekly_image",
           "weekly_override"
         ],
@@ -19368,6 +19466,38 @@
           }
         },
         "summary": "Hero Calendar",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "patch": {
+        "operationId": "assign_hero_images_admin_hoondok_hero_calendar_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assign Hero Images",
         "tags": [
           "admin-hoondok"
         ]

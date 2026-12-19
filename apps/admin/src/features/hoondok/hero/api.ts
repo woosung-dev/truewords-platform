@@ -1,4 +1,4 @@
-import type { HeroAssignment, HeroDay, HeroImage } from "@truewords/api-client-ts/types";
+import type { HeroBatch, HeroDay, HeroImage } from "@truewords/api-client-ts/types";
 import { fetchAPI } from "@/lib/api";
 
 const base = "/admin/hoondok/hero";
@@ -17,5 +17,5 @@ export const heroAPI = {
   calendar: (year: number, month: number) => fetchAPI<HeroDay[]>(`${base}/calendar?year=${year}&month=${month}`),
   library: () => fetchAPI<HeroImage[]>(`${base}/images`),
   upload: (body: FormData) => fetchAPI<HeroImage>(`${base}/images`, { method: "POST", body }),
-  assign: (data: HeroAssignment) => fetchAPI<void>(`${base}/calendar`, { method: "PUT", body: JSON.stringify(data) }),
+  assign: (data: HeroBatch) => fetchAPI<void>(`${base}/calendar`, { method: "PATCH", body: JSON.stringify(data) }),
 };

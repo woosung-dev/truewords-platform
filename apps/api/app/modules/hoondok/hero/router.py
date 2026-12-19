@@ -17,6 +17,7 @@ from app.modules.admin.service import AdminService
 from app.modules.hoondok.hero.repository import HeroRepository
 from app.modules.hoondok.hero.service import (
     HeroAssignment,
+    HeroBatch,
     HeroDay,
     HeroImage,
     HeroService,
@@ -95,5 +96,12 @@ async def upload_hero_image(
 @admin_router.put("/calendar", status_code=204)
 async def assign_hero_image(
     data: HeroAssignment, service: Service, admin: Writer, audit: Audit
+) -> None:
+    await service.assign(data, audit, admin["user_id"])
+
+
+@admin_router.patch("/calendar", status_code=204)
+async def assign_hero_images(
+    data: HeroBatch, service: Service, admin: Writer, audit: Audit
 ) -> None:
     await service.assign(data, audit, admin["user_id"])

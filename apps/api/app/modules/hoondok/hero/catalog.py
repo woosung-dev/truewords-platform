@@ -36,8 +36,8 @@ SCENES = (
         ("4A", "우리 집 창가"),
     ),
 )
-BUNDLED = {
-    f"{code}-{slot}": (f"{week}주", f"{title} · {label}")
+BUNDLED: dict[str, tuple[str, str, str, Slot]] = {
+    f"{code}-{slot}": (f"{week}주", f"{title} · {label}", title, slot)
     for scenes in SCENES
     for week, (code, title) in enumerate(scenes, 1)
     for slot, label in zip(SLOTS, ("새벽", "낮", "저녁", "밤"), strict=True)
