@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>훈독 말씀 A안 · 보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+:root{--ui:#ffffff;--ui-2:#f5f4f1;--line:#e3e0da;--ink:#23211f;--ink-2:#5a5652;--ink-3:#8a847d;--accent:#c24721;--accent-soft:#fbe9e1;--canvas:#e8e6e1;--sel:#c24721}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;color:var(--ink);font-size:13px}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{position:fixed;inset:0 0 auto 0;height:52px;overflow-x:auto;background:var(--ui);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 12px;z-index:20}
+.top h1{font-size:14px;margin:0 12px 0 4px;font-weight:700;white-space:nowrap}.top h1 span{color:var(--ink-3);font-weight:500;margin-left:6px}
+.tb{height:32px;min-width:32px;padding:0 10px;border:1px solid transparent;background:none;border-radius:8px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tb:hover{background:var(--ui-2)}.tb.on{background:var(--ink);color:#fff}.tb.line{border-color:var(--line)}
+.sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px;background:var(--ui-2)}
+.sg{height:30px;padding:0 12px;border:0;border-radius:7px;background:none;font-weight:600;color:var(--ink-2)}.sg.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.dd{height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;background:#fff;max-width:200px}.dd.zsel{width:96px}
+.stepper{display:inline-flex;align-items:center;gap:6px}.pos{min-width:64px;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.tb.dark{background:var(--ink);color:#fff}.tb.dark:hover{background:#000}
+.guide{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:25;background:var(--ink);color:#f3f1ed;padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.6;max-width:760px;display:flex;gap:12px;align-items:center}
+.guide b{color:#fff}.guide button{flex:none;height:30px;padding:0 12px;border-radius:7px;border:0;background:#fff;color:var(--ink);font-weight:600}.guide.off{display:none}
+.fr.dim{opacity:.15;pointer-events:none}
+.fb textarea{width:100%;height:96px;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;resize:vertical}
+.fb .r{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.fb .r button{height:34px;padding:0 14px;border-radius:8px;border:0;background:var(--ink);color:#fff;font-weight:600}
+.fb .r span{color:var(--ink-3);font-size:12px}
+.nav2{display:flex;gap:8px;margin-top:10px}.nav2 button{flex:1;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:600}.zoom{min-width:56px;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.left{position:fixed;top:52px;bottom:0;left:0;width:248px;background:var(--ui);border-right:1px solid var(--line);overflow:auto;z-index:15;padding:10px 0 40px}
+.left h2{font-size:11px;font-weight:700;color:var(--ink-3);margin:12px 16px 6px;letter-spacing:.02em}
+.ls{padding:6px 16px;font-weight:700;display:flex;justify-content:space-between;cursor:pointer}.ls:hover{background:var(--ui-2)}.ls em{font-style:normal;font-weight:500;color:var(--ink-3)}
+.lf{padding:5px 16px 5px 28px;display:flex;gap:8px;cursor:pointer;color:var(--ink-2);align-items:baseline}.lf:hover{background:var(--ui-2)}.lf.sel{background:var(--accent-soft);color:var(--ink)}
+.lf b{font-variant-numeric:tabular-nums;min-width:44px;white-space:nowrap;color:var(--ink)}.lf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf i{font-style:normal;margin-left:auto;font-size:11px;color:var(--accent);font-weight:700}
+.right{position:fixed;top:52px;bottom:0;right:0;width:300px;background:var(--ui);border-left:1px solid var(--line);overflow:auto;z-index:15;padding:16px}
+.right h3{font-size:16px;margin:2px 0 4px;line-height:1.35}.right .k{font-size:11px;font-weight:700;color:var(--ink-3);margin:18px 0 6px}
+.right p{margin:0;line-height:1.65;color:var(--ink-2)}.right .empty{color:var(--ink-3);line-height:1.6}
+.tag{display:inline-block;font-size:11px;font-weight:700;border:1px solid #cfc9c0;border-radius:5px;padding:1px 6px;color:var(--ink-2)}.tag.ok{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cmt{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;line-height:1.55}.cmt .h{display:flex;justify-content:space-between;color:var(--ink-3);font-size:11px;margin-bottom:4px}
+.cmt .h button{border:0;background:none;color:var(--ink-3);padding:0}.cmt .h button:hover{color:var(--accent)}
+.stage{position:fixed;top:52px;left:248px;right:300px;bottom:0;background:var(--canvas);overflow:hidden;cursor:default;background-image:radial-gradient(#d3d0ca 1px,transparent 1px);background-size:24px 24px}
+.stage.pan{cursor:grab}.stage.panning{cursor:grabbing}.stage.cmode{cursor:crosshair}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
+.sec{position:absolute;background:rgba(255,255,255,.55);border:1px solid #d6d2cb;border-radius:14px}
+.sec-t{position:absolute;left:0;top:-46px;font-size:26px;font-weight:800;white-space:nowrap;letter-spacing:-.01em}
+.sec-t small{font-size:15px;font-weight:500;color:var(--ink-3);margin-left:10px}
+.row-t{position:absolute;font-size:20px;font-weight:700;white-space:nowrap}
+.row-t .tag{font-size:13px;margin-left:8px;vertical-align:3px}
+.fr{position:absolute}.fr-n{position:absolute;left:0;top:-26px;font-size:14px;color:var(--ink-2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.fr-n b{color:var(--ink);margin-right:6px}
+.fr img{display:block;width:100%;height:100%;background:#fff;border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.08);user-select:none;-webkit-user-drag:none}
+.fr.sel img{box-shadow:0 0 0 3px var(--sel)}.fr:hover img{box-shadow:0 0 0 2px #9a948c}.fr.sel:hover img{box-shadow:0 0 0 3px var(--sel)}
+.note{position:absolute;background:#fffdf6;border:1px solid #e4dcc8;border-radius:12px;padding:28px 32px;font-size:16px;line-height:1.7;color:var(--ink-2)}
+.note h4{margin:0 0 10px;font-size:22px;color:var(--ink)}.note b{color:var(--ink)}.note ul{margin:0 0 16px;padding-left:20px}
+.pin{position:absolute;width:30px;height:30px;margin:-30px 0 0 0;border-radius:15px 15px 15px 2px;background:var(--accent);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25);transform-origin:0 100%}
+.pin.sel{background:var(--ink)}
+.ed{position:fixed;z-index:30;width:280px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px}
+.ed textarea{width:100%;height:84px;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;resize:vertical}
+.ed .r{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}.ed .r button{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff}.ed .r .p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
+.help{color:var(--ink-3);font-size:12px;line-height:1.7;margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
+kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--ui-2)}
+</style></head><body>
+<div class="top">
+  <h1>훈독 말씀 · A안<span>보드</span></h1>
+  <div class="seg" role="radiogroup" aria-label="보기 방식">
+    <button class="sg" data-mode="all" title="모든 화면을 한눈에">전체</button>
+    <button class="sg" data-mode="sec" title="섹션 하나씩 크게">섹션별</button>
+    <button class="sg" data-mode="one" title="화면 한 장씩 크게 (피드백 쓰기 좋음)">한 장씩</button>
+  </div>
+  <select id="sel-sec" class="dd" aria-label="섹션으로 이동"></select>
+  <div class="stepper"><button class="tb line" id="b-prev" title="이전 (←)">◀ 이전</button><span id="pos" class="pos"></span><button class="tb line" id="b-next" title="다음 (→)">다음 ▶</button></div>
+  <select id="sel-dev" class="dd" aria-label="기기 필터"><option value="all">모바일 + PC</option><option value="m">모바일만</option><option value="pc">PC만</option></select>
+  <span class="sep"></span>
+  <button class="tb" id="b-out" title="축소">−</button>
+  <select id="sel-zoom" class="dd zsel" aria-label="확대"><option value="">100%</option><option value="fit">화면에 맞춤</option><option value="0.25">25%</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option></select>
+  <button class="tb" id="b-in" title="확대">+</button>
+  <span class="sp"></span>
+  <button class="tb" id="b-cmt" title="화면 위 원하는 곳에 핀으로 남기기 (C)">핀 꽂기</button>
+  <span id="ccount" style="color:var(--ink-3);white-space:nowrap"></span>
+  <button class="tb dark" id="b-exp" title="남긴 피드백을 Markdown으로 복사·저장">피드백 내보내기</button>
+  <button class="tb" id="b-help" title="사용법">?</button>
+</div>
+<div class="guide" id="guide"><span><b>보는 법</b> · 위에서 <b>전체 · 섹션별 · 한 장씩</b>을 고르고 <b>◀ 이전 / 다음 ▶</b>(키보드 ← →)으로 넘겨 보세요. 오른쪽 칸에 바로 피드백을 쓰면 저장돼요. 마우스로 끌면 이동, 휠은 위아래 이동, Ctrl/⌘+휠은 확대.</span> <button id="g-x">알겠어요</button></div>
+<nav class="left" id="left"></nav>
+<div class="stage pan" id="stage"><div class="world" id="world"></div></div>
+<aside class="right" id="right"></aside>
+<div class="toast" id="toast"></div>
+<script>
+const SECS=[{"title": "서고", "note": "", "frames": [{"id": "01", "n": "01", "t": "서고 · 모바일 (스크롤 전체, 실제 캡처)", "memo": "6차 오늘 훈독 카드 아래 줄을 실서버 방식에 맞춰 \"AI 요약 모아보기 · 4권 · 요약 12개\"(누르면 모아보기 목록)가 주가 되게 바꾸고, 오른쪽에 작게 \"오늘 대목 요약\"(오늘 훈독이 속한 천성경 2절 근원이요 본체이신 하나님 상세로). 순서는 이어 읽기 → 오늘 훈독 카드 → AI 요약 모아보기 | 오늘 대목 요약 → 책(전체/즐겨찾기) → 최근 읽은 말씀. 책 카드 \"요약 보기\"는 맛보기 시트(Y1)로 그대로 둠.", "src": "shots/v6_m_01_서고_전체.jpg", "w": 390, "h": 2705, "pc": false, "st": "", "row": ""}, {"id": "01-c", "n": "01-c", "t": "서고 · 즐겨찾기 필터", "memo": "오늘 훈독 칸 바로 아래 \"AI 요약 모아보기 | 오늘 대목 요약\" 줄(6차), 그 아래 책. 필터는 전체 / 즐겨찾기 두 개만. 즐겨찾기를 고르면 \"책 2\"처럼 개수가 바뀌고, 0개면 빈 상태 한 줄이 나옴.", "src": "shots/v6_m_01c_즐겨찾기필터.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "01-b", "n": "01-b", "t": "서고 · 처음 방문 (읽은 기록 없음, 실제 캡처)", "memo": "이어 읽기 자리는 \"처음이라면 여기서 시작해요\" + \"첫 구간 읽기\"로 채움. 오늘 훈독 칸은 훈독 전 상태(빈 4칸 + 훈독 시작하기). 처음 방문에도 아래 줄은 같은 \"AI 요약 모아보기 | 오늘 대목 요약\"(6차). 최근 읽은 말씀은 다음에 무엇이 생기는지 한 줄. app.html?first=1", "src": "shots/v6_m_01b_서고_처음방문.jpg", "w": 390, "h": 2585, "pc": false, "st": "", "row": ""}, {"id": "02", "n": "02", "t": "서고 · PC 1280 (실제 캡처, 60% 크기)", "memo": "오른쪽 칸 = 오늘 훈독 카드(마친 뒤) + \"AI 요약 모아보기 | 오늘 대목 요약\"(6차, 예전 \"이 장 요약 보기 | 모아보기\"를 바꿈). PC에서는 핵심 문장을 1줄 말줄임으로 줄이고, 왼쪽 이어 읽기 카드는 본문 한 단락 전체와 단락·쪽 표시를 보여 줘서 두 칸 높이를 맞춤.", "src": "shots/v6_pc_02_서고.jpg", "w": 1280, "h": 1566, "pc": true, "st": "", "row": ""}, {"id": "02-b-1", "n": "02-b-1", "t": "서고 · 오늘 훈독 칸 상태 4가지 (PC, 실제 캡처)", "memo": "왼쪽 위부터 훈독 전 / 진행 중 / 마친 뒤(기본) / 새벽. 네 상태 모두 아래 줄이 \"AI 요약 모아보기 | 오늘 대목 요약\"(6차). app.html?today=before|doing|done|dawn 로 확인.", "src": "shots/v6_pc_02b_오늘훈독_before.jpg", "w": 390, "h": 348, "pc": false, "st": "", "row": ""}, {"id": "02-b-2", "n": "02-b-2", "t": "서고 · 오늘 훈독 칸 상태 4가지 (PC, 실제 캡처)", "memo": "왼쪽 위부터 훈독 전 / 진행 중 / 마친 뒤(기본) / 새벽. 네 상태 모두 아래 줄이 \"AI 요약 모아보기 | 오늘 대목 요약\"(6차). app.html?today=before|doing|done|dawn 로 확인.", "src": "shots/v6_pc_02b_오늘훈독_doing.jpg", "w": 390, "h": 348, "pc": false, "st": "", "row": ""}, {"id": "02-b-3", "n": "02-b-3", "t": "서고 · 오늘 훈독 칸 상태 4가지 (PC, 실제 캡처)", "memo": "왼쪽 위부터 훈독 전 / 진행 중 / 마친 뒤(기본) / 새벽. 네 상태 모두 아래 줄이 \"AI 요약 모아보기 | 오늘 대목 요약\"(6차). app.html?today=before|doing|done|dawn 로 확인.", "src": "shots/v6_pc_02b_오늘훈독_done.jpg", "w": 390, "h": 348, "pc": false, "st": "", "row": ""}, {"id": "02-b-4", "n": "02-b-4", "t": "서고 · 오늘 훈독 칸 상태 4가지 (PC, 실제 캡처)", "memo": "왼쪽 위부터 훈독 전 / 진행 중 / 마친 뒤(기본) / 새벽. 네 상태 모두 아래 줄이 \"AI 요약 모아보기 | 오늘 대목 요약\"(6차). app.html?today=before|doing|done|dawn 로 확인.", "src": "shots/v6_pc_02b_오늘훈독_dawn.jpg", "w": 390, "h": 320, "pc": false, "st": "", "row": ""}]}, {"title": "검색", "note": "", "frames": [{"id": "S1", "n": "S1", "t": "말씀 검색 · 모바일 시트 (결과)", "memo": "아래에서 올라오는 시트. 입력창 안 지우기 x, 찾기 버튼, 결과마다 \"책 · 단락 · 장 제목\"과 앞뒤 문맥, 검색어 형광 표시. 누르면 그 단락으로 이동.", "src": "shots/v2_m_3_검색결과.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "S2", "n": "S2", "t": "말씀 검색 · PC 대화상자 (결과)", "memo": "화면 가운데 대화상자. 처음엔 최근 검색·추천 칩·검색 범위 한 줄, 아래 \"AI 질문에서 물어보기 →\". 큰 검색창·머리줄 아이콘·Ctrl K 모두 이 창을 엶.", "src": "shots/v2_pc_2_검색결과.jpg", "w": 1280, "h": 800, "pc": true, "st": "", "row": ""}]}, {"title": "AI 요약", "note": "6차 · 실서버 /summaries 정보 순서 · app.html 실제 캡처 · app.html#summaries , #summary=cheon-01-01-01 ", "frames": [{"id": "Y1", "n": "Y1", "t": "요약 맛보기 · 모바일 시트 (책 카드 \"요약 보기\", 읽기 도구 \"AI 요약\")", "memo": "시트는 맛보기로 남김(표지·책·장 제목, 큰 요약, AI 표기, 근거 말씀). 6차: 맨 아래 주 버튼을 \"요약 전체 보기\"로 바꿔 요약 상세(Y4)로 이어지게 함, 보조는 \"원문 읽기\". \"다른 요약 보기\"는 위 1/3 넘김과 겹쳐서 뺌. 읽기 도구 막대 \"AI 요약\"도 이 시트를 열고 같은 버튼으로 상세에 감. 상세가 없는 맛보기 항목은 주 버튼이 \"AI 요약 모아보기\"(그 책 묶음으로).", "src": "shots/v6_m_Y1_요약맛보기.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "Y2", "n": "Y2", "t": "요약 맛보기 · PC 대화상자", "memo": "PC도 같은 대화상자, 아래 \"원문 읽기\"(보조) / \"요약 전체 보기\"(주). 읽기 PC 오른쪽 칸 AI 요약 탭의 \"요약 크게 보기\"도 \"요약 전체 보기\"로 바꿔 상세로 연결.", "src": "shots/v6_pc_Y2_요약맛보기.jpg", "w": 1280, "h": 800, "pc": true, "st": "", "row": ""}, {"id": "Y3", "n": "Y3", "t": "AI 요약 모아보기 · 모바일 (스크롤 전체)", "memo": "실서버 /summaries 순서 그대로: 머리 \"AI 요약\" → \"핵심 한 줄과 그림으로 먼저 보고, 원문으로 이어 읽어요.\" → AI 표기 → 책별 묶음(참부모경·창조원리·천성경·평화경 각 3개). 항목은 장 라벨 · 제목 · 리드 2줄(명조) · 약 N분, 왼쪽에 작은 장면 그림. 2020 기념문집은 요약이 없어 목록에 없고 맨 아래 한 줄 안내. 진입: 서고 \"AI 요약 모아보기\", 상세의 \"전체 요약\", 주소 #summaries.", "src": "shots/v6_m_Y3_AI요약_모아보기.jpg", "w": 390, "h": 2506, "pc": false, "st": "", "row": ""}, {"id": "Y4", "n": "Y4", "t": "요약 상세 · 위쪽 (모바일)", "memo": "위치 경로(말씀 › 천성경 › 제1편 › 제1장 › 1절, 말씀·책은 누를 수 있음) → 제목 → \"AI 요약 · 약 7분\" → AI 표기 → 핵심 한 줄(명조 크게) → 요점(번호 원은 색 없이 선만) → 그림(개념/장면 고르기, 크게 보기, 캡션 \"AI가 만든 설명용 이미지\") → 차근히 이해하기(소제목별 단락, \"말씀 11–12\" 근거 번호는 작은 회색 글자). 모두 summaries_full.json 실제 값.", "src": "shots/v6_m_Y4_요약상세_위.jpg", "w": 390, "h": 1959, "pc": false, "st": "", "row": ""}, {"id": "Y5", "n": "Y5", "t": "요약 상세 · 아래쪽 (근거 · 물음 · 원문, 모바일)", "memo": "근거 확인하기(근거 문장 + \"말씀 2–4 원문 보기\") → 되새길 물음 → 원문과 함께 읽기(책 표지·위치 + \"원문 읽기\") → \"다음 요약 · 제목\" 한 줄과 \"전체 요약\" / \"다음 요약 읽기\". \"원문 보기\"는 시안에 본문이 있는 절(천성경 1절·참부모경 1절·창조원리 1절)이면 읽기 화면 그 단락으로 가고, 없으면 \"시안에는 이 절 본문이 없어요\" 안내. 책의 마지막 요약이면 \"○○의 마지막 요약이에요\" + \"전체 요약\"만.", "src": "shots/v6_m_Y5_요약상세_아래.jpg", "w": 390, "h": 1981, "pc": false, "st": "", "row": ""}, {"id": "Y6", "n": "Y6", "t": "AI 요약 모아보기 · PC 1280 (스크롤 전체, 60% 크기)", "memo": "순서는 모바일과 같음. PC는 책 묶음마다 3칸(그림 16:9 · 장 라벨 · 제목 · 리드 2줄 · 약 N분), 묶음 사이는 가는 선. AI 표기는 머리 오른쪽.", "src": "shots/v6_pc_Y6_AI요약_모아보기.jpg", "w": 1280, "h": 2085, "pc": true, "st": "", "row": ""}, {"id": "Y7-1", "n": "Y7-1", "t": "요약 상세 · PC 1280 (가운데 읽기 폭 + 오른쪽 차례)", "memo": "본문은 가운데 680px 폭, 오른쪽에 작은 차례(요점·그림·차근히 이해하기·근거 확인하기·되새길 물음·원문과 함께 읽기)가 따라 내려오고 지금 보는 칸이 굵게 표시됨. 아래 그림은 차례 \"그림\"을 누른 뒤. 차례 아래 \"원문 읽기\". 주소 #summary=&lt;slug&gt;로 바로 열림, 브라우저 뒤로 가기로 목록·상세·읽기 사이를 오감.", "src": "shots/v6_pc_Y7_요약상세.jpg", "w": 1280, "h": 800, "pc": true, "st": "", "row": ""}, {"id": "Y7-2", "n": "Y7-2", "t": "요약 상세 · PC 1280 (가운데 읽기 폭 + 오른쪽 차례)", "memo": "본문은 가운데 680px 폭, 오른쪽에 작은 차례(요점·그림·차근히 이해하기·근거 확인하기·되새길 물음·원문과 함께 읽기)가 따라 내려오고 지금 보는 칸이 굵게 표시됨. 아래 그림은 차례 \"그림\"을 누른 뒤. 차례 아래 \"원문 읽기\". 주소 #summary=&lt;slug&gt;로 바로 열림, 브라우저 뒤로 가기로 목록·상세·읽기 사이를 오감.", "src": "shots/v6_pc_Y7b_요약상세_그림.jpg", "w": 1280, "h": 800, "pc": true, "st": "", "row": ""}]}, {"title": "읽기 설정", "note": "", "frames": [{"id": "06", "n": "06", "t": "읽기 설정 · 기본 (모바일 시트)", "memo": "배경 테마와 화면 밝기를 뺌(웹앱에서 구현·시스템 부담). 남은 것은 글꼴, 정렬 3종, 수치 막대 5개(글자 크기·줄 간격·문단 간격·상하·좌우 여백), 버튼으로 조절, 넘김 방식. 시트가 화면의 60%만 덮어 뒤 본문이 바로 바뀌는 게 보임.", "src": "shots/v5_m_06_읽기설정.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "06-b", "n": "06-b", "t": "읽기 설정 · 버튼으로 조절", "memo": "\"버튼으로 조절하기\"를 켜면 막대가 −/+ 버튼으로 바뀜. 끝값에 닿으면 그쪽 버튼이 흐려짐. 야간 배경은 뺐음.", "src": "shots/v5_m_06b_버튼조절.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "06-c", "n": "06-c", "t": "읽기 설정 · 글꼴 목록", "memo": "글꼴 줄을 누르면 목록이 펼쳐짐: 명조(기본)·고딕·나눔명조·고운바탕·함렛. 각 줄이 자기 글꼴로 보임.", "src": "shots/v5_m_06c_글꼴목록.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "06-d", "n": "06-d", "t": "읽기 설정 · 보기 설정 안내", "memo": "(?)를 누르면 짧은 안내: \"이 설정은 모든 책에 함께 적용돼요.\"", "src": "shots/v5_m_06d_보기설정안내.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "06-e", "n": "06-e", "t": "읽기 · 페이지 넘김 (검토 필요)", "memo": "넘김 방식을 페이지로 바꾸면 좌우로 한 쪽씩(1/3). 구간 단위 스크롤 구조와 맞는지는 검토 필요라 설정에 작은 표시.", "src": "shots/v5_m_06e_페이지넘김.jpg", "w": 390, "h": 844, "pc": false, "st": "검토 필요", "row": ""}, {"id": "06-f", "n": "06-f", "t": "읽기 설정 · PC 오른쪽 패널", "memo": "PC는 Aa를 누르면 오른쪽 칸이 \"읽기 설정\" 탭으로 바뀜. 본문을 가리지 않아서 바꾸는 즉시 확인. 하단 초기화 / 설정 저장(새로고침해도 유지).", "src": "shots/v5_pc_06f_읽기설정.jpg", "w": 1280, "h": 800, "pc": true, "st": "", "row": ""}, {"id": "06-g", "n": "06-g", "t": "읽기 설정 · PC 버튼 + 양쪽 맞춤 + 페이지 넘김", "memo": "−/+ 버튼, 양쪽 맞춤, 페이지 넘김을 함께 켠 상태(배경은 기본 종이색 하나).", "src": "shots/v5_pc_06g_버튼_양쪽_페이지.jpg", "w": 1280, "h": 800, "pc": true, "st": "", "row": ""}]}, {"title": "읽기 · 모바일", "note": "5차 · 모두 app.html 실제 캡처 · 머리줄 보내기 아이콘 뺌 · 05 AI 설명 시트는 계획 없음으로 뺌, 후속 '질문하기'는 PRD에만", "frames": [{"id": "03", "n": "03", "t": "읽기 · 기본", "memo": "머리줄 오른쪽은 검색·Aa·책갈피만(보내기 아이콘 뺌, 보내기는 구절 메뉴에서만). 하단 도구 막대의 \"AI 설명\"은 \"AI 요약\"으로 바꾸고 지금 장의 AI 요약 시트를 엶. 요약 없는 장이면 이 버튼은 숨기고 3칸(app.html?nosum=1). 칠한 구절은 형광, 노트가 붙은 구절 끝엔 작은 노트 표시.", "src": "shots/v5_m_03_읽기기본.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "04", "n": "04", "t": "읽기 · 구절 선택", "memo": "구절을 고르면 바로 아래(공간이 없으면 위)에 어두운 메뉴 하나. 위 줄 형광펜 색 3개(누르면 바로 칠함), 아래 줄 노트·복사·보내기 3개. \"AI 설명\"은 뺌. 칠한 구절·노트는 브라우저에 저장돼 새로고침해도 남음.", "src": "shots/v5_m_04_구절선택.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "04-b-1", "n": "04-b-1", "t": "읽기 · 칠한 구절 누름 → 고치기·삭제 (메뉴 / 노트 확인 / 되돌리기 / 노트 보기)", "memo": "라이브처럼 칠한 구절을 누르면 같은 어두운 메뉴. 위 줄에 \"지금 색 노랑\"과 색 3개(누르면 색만 바뀜), 아래 줄 노트 보기(노트 없으면 \"노트\")·복사·보내기·삭제. 노트가 붙어 있으면 \"노트도 함께 지울까요?\" 한 번 묻고, 지운 뒤 \"형광펜을 지웠어요 · 되돌리기\"(5초). 문단 끝 노트 표시를 누르면 노트 내용과 노트 삭제 / 고치기.", "src": "shots/v5_m_04b_1_칠한구절메뉴.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "04-b-2", "n": "04-b-2", "t": "읽기 · 칠한 구절 누름 → 고치기·삭제 (메뉴 / 노트 확인 / 되돌리기 / 노트 보기)", "memo": "라이브처럼 칠한 구절을 누르면 같은 어두운 메뉴. 위 줄에 \"지금 색 노랑\"과 색 3개(누르면 색만 바뀜), 아래 줄 노트 보기(노트 없으면 \"노트\")·복사·보내기·삭제. 노트가 붙어 있으면 \"노트도 함께 지울까요?\" 한 번 묻고, 지운 뒤 \"형광펜을 지웠어요 · 되돌리기\"(5초). 문단 끝 노트 표시를 누르면 노트 내용과 노트 삭제 / 고치기.", "src": "shots/v5_m_04b_2_노트확인.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "04-b-3", "n": "04-b-3", "t": "읽기 · 칠한 구절 누름 → 고치기·삭제 (메뉴 / 노트 확인 / 되돌리기 / 노트 보기)", "memo": "라이브처럼 칠한 구절을 누르면 같은 어두운 메뉴. 위 줄에 \"지금 색 노랑\"과 색 3개(누르면 색만 바뀜), 아래 줄 노트 보기(노트 없으면 \"노트\")·복사·보내기·삭제. 노트가 붙어 있으면 \"노트도 함께 지울까요?\" 한 번 묻고, 지운 뒤 \"형광펜을 지웠어요 · 되돌리기\"(5초). 문단 끝 노트 표시를 누르면 노트 내용과 노트 삭제 / 고치기.", "src": "shots/v5_m_04b_3_지움토스트.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "04-b-4", "n": "04-b-4", "t": "읽기 · 칠한 구절 누름 → 고치기·삭제 (메뉴 / 노트 확인 / 되돌리기 / 노트 보기)", "memo": "라이브처럼 칠한 구절을 누르면 같은 어두운 메뉴. 위 줄에 \"지금 색 노랑\"과 색 3개(누르면 색만 바뀜), 아래 줄 노트 보기(노트 없으면 \"노트\")·복사·보내기·삭제. 노트가 붙어 있으면 \"노트도 함께 지울까요?\" 한 번 묻고, 지운 뒤 \"형광펜을 지웠어요 · 되돌리기\"(5초). 문단 끝 노트 표시를 누르면 노트 내용과 노트 삭제 / 고치기.", "src": "shots/v5_m_04c_노트보기.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "07", "n": "07", "t": "읽기 · 목차 시트", "memo": "운영의 읽음 원(빈/반/완료)과 예상 시간 유지. 지금 장 아래에 12개 구간 번호를 펼쳐 구간으로 바로 이동. \"AI 요약\"은 색 없이 테두리 글자로만.", "src": "shots/v5_m_07_목차.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "08", "n": "08", "t": "읽기 · 장 마지막 구간 끝", "memo": "요약이 있는 장의 마지막 구간에서만 끝 블록에 \"잠깐 머물러 볼까요 · 그림 한 장 · 묵상 질문 2개\" 줄이 붙음. \"오늘 말씀 읽었습니다\"를 누르면 묵상 카드가 열리고, 카드의 \"핵심 다시 보기\" 아래 \"요약 전체 보기\"로 요약 상세에 이어짐(6차). 6차: 끝 블록 맨 아래 \"이 구간에 질문하기\" 줄을 뺌(단락 질문하기는 후속, PRD에만).", "src": "shots/v6_m_08_구간끝_P3진입.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "08-b", "n": "08-b", "t": "묵상 카드 · 그림과 리드 (모바일)", "memo": "실제 요약(천성경 1절 하나님의 실존)의 장면 그림 1장, 캡션 \"AI가 만든 그림\", 리드를 본문과 같은 명조로. 핵심은 아래 \"핵심 다시 보기\"에 접어 둠. 모든 장에 \"AI가 만든 이해 도움 자료예요. 공식 해설이 아니에요.\"", "src": "shots/v5_m_08b_묵상카드_그림리드.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "08-c", "n": "08-c", "t": "묵상 질문 · 짧게 적기 (모바일)", "memo": "질문은 한 장에 하나, 이전·다음으로 넘김. 적기는 선택이고 적는 대로 \"노트에 저장했어요 · 나만 보기\"(시안은 브라우저 저장으로 흉내, 노트 탭에 보임). 적힌 글은 캡처용 예시 입력. 마지막 장에 \"닫기\"와 \"다음 절\".", "src": "shots/v5_m_08c_묵상질문_적기.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}, {"id": "08-d", "n": "08-d", "t": "묵상 카드 · PC 가운데 대화상자", "memo": "왼쪽에 그림·리드·핵심을 펼친 채 고정하고 오른쪽에서 질문만 넘겨요. Esc로 닫기, 방향키로 넘기기, 포커스는 대화상자 안에서만 돌고 닫으면 \"잠깐 머물러 볼까요\" 줄로 돌아감.", "src": "shots/v5_pc_08d_묵상_대화상자.jpg", "w": 1280, "h": 800, "pc": true, "st": "", "row": ""}]}, {"title": "읽기 · PC", "note": "5차 · app.html 실제 캡처", "frames": [{"id": "09", "n": "09", "t": "읽기 · PC 3단 (목차 | 본문 | AI 요약·노트·읽기 설정)", "memo": "오른쪽 칸 첫 탭을 단락 \"AI 설명\"에서 지금 장의 \"AI 요약\"(라이브 AI 설명 탭과 같은 장 요약)으로 바꿈: 요약 제목·본문·근거 말씀·\"요약 크게 보기\". 요약 없는 장이면 탭이 빠지고 노트 탭이 열림. 노트 탭엔 칠한 구절의 노트가 모이고 누르면 그 단락으로. 머리줄 보내기 아이콘 뺌. 칠한 구절 메뉴는 본문 칸 안에서만 뜸.", "src": "shots/v5_pc_09_읽기3단.jpg", "w": 1280, "h": 800, "pc": true, "st": "", "row": ""}]}, {"title": "읽기 중 AI 요약·묵상 (3안 비교)", "note": "3차 · 팝업 3안 비교, 실제 요약 데이터", "frames": [{"id": "P1-a", "n": "P1-a", "t": "구간 끝 · 한 줄 넛지 (모바일)", "memo": "구간 끝에 닿으면 탭바 위로 \"문단 13–17, AI 요약에 있어요 · 보기\" 한 줄. 닫으면 그 구간에선 다시 안 뜸.", "src": "ai_popup/P1_구간끝/shots/01_모바일_구간끝_넛지.jpg", "w": 390, "h": 844, "pc": false, "st": "참고", "row": "P1"}, {"id": "P1-b", "n": "P1-b", "t": "작은 시트 열림 (모바일)", "memo": "방금 읽은 문단에 세로 줄로 짝 표시 → 근거 문장, 핵심 1줄, \"잠깐 생각해 보기\" 질문 1개. \"요약 전체 보기\" / \"다음 구간\".", "src": "ai_popup/P1_구간끝/shots/02_모바일_시트_열림.jpg", "w": 390, "h": 844, "pc": false, "st": "참고", "row": "P1"}, {"id": "P1-c", "n": "P1-c", "t": "요약 없는 장 (모바일)", "memo": "요약이 없으면 \"이 구간을 다 읽었어요 · 다음 구간\"만.", "src": "ai_popup/P1_구간끝/shots/04_모바일_요약없는장.jpg", "w": 390, "h": 844, "pc": false, "st": "참고", "row": "P1"}, {"id": "P1-d", "n": "P1-d", "t": "PC · 본문 칸 아래 카드", "memo": "가운데 본문 칸 아래에만 카드. 질문은 카드 오른쪽. \"요약 전체 보기\"는 오른쪽 AI 설명 칸을 엶.", "src": "ai_popup/P1_구간끝/shots/03_PC_카드_열림.jpg", "w": 1280, "h": 800, "pc": true, "st": "참고", "row": "P1"}, {"id": "P2-a", "n": "P2-a", "t": "근거 있는 문단 표시 (모바일)", "memo": "요약 근거가 있는 문단 번호 옆에만 금색 고리와 범위 선. 본문 위 안내 한 줄.", "src": "ai_popup/P2_문단근거/shots/01_mobile_entry.jpg", "w": 390, "h": 844, "pc": false, "st": "오픈 후 검토", "row": "P2"}, {"id": "P2-b", "n": "P2-b", "t": "근거 시트 (모바일)", "memo": "요약 문장 → 이 장 핵심 1줄 → 묵상 질문 1개 → \"노트에 짧게 적기\". \"다음 설명 · 문단 23~27\" / \"장 요약 전체 보기\".", "src": "ai_popup/P2_문단근거/shots/02_mobile_sheet.jpg", "w": 390, "h": 844, "pc": false, "st": "오픈 후 검토", "row": "P2"}, {"id": "P2-c", "n": "P2-c", "t": "PC · 문단 옆 팝오버", "memo": "고리 바로 아래 팝오버, 오른쪽 AI 설명 칸엔 장 리드. 목차엔 배지 대신 \"AI 설명 있음\" 글자.", "src": "ai_popup/P2_문단근거/shots/03_pc_popover.jpg", "w": 1280, "h": 800, "pc": true, "st": "오픈 후 검토", "row": "P2"}, {"id": "P3-a", "n": "P3-a", "t": "장 마지막 구간 끝 (모바일)", "memo": "\"오늘 말씀 읽었습니다\"를 누르면 열림. 닫은 뒤엔 끝 블록의 \"잠깐 머물러 볼까요\" 줄로 다시 열기.", "src": "ai_popup/P3_장끝묵상/shots/01_m_진입직전.jpg", "w": 390, "h": 844, "pc": false, "st": "채택", "row": "P3"}, {"id": "P3-b", "n": "P3-b", "t": "첫 장 · 그림과 리드 (모바일)", "memo": "그림 한 장 + 캡션, 리드는 명조. \"핵심 다시 보기\"는 접어 둠.", "src": "ai_popup/P3_장끝묵상/shots/02_m_그림리드.jpg", "w": 390, "h": 844, "pc": false, "st": "채택", "row": "P3"}, {"id": "P3-c", "n": "P3-c", "t": "마지막 장 · 묵상 질문 (모바일)", "memo": "큰 묵상 질문, 선택으로 짧게 적기(나만 보기, 노트에 저장). \"닫기\" / \"다음 절\".", "src": "ai_popup/P3_장끝묵상/shots/03_m_묵상질문.jpg", "w": 390, "h": 844, "pc": false, "st": "채택", "row": "P3"}, {"id": "P3-d", "n": "P3-d", "t": "PC · 가운데 대화상자", "memo": "왼쪽은 그림·리드·핵심 4개 고정, 오른쪽에서 질문을 이전/다음으로 넘김.", "src": "ai_popup/P3_장끝묵상/shots/04_pc_대화상자.jpg", "w": 1280, "h": 800, "pc": true, "st": "채택", "row": "P3"}]}, {"title": "보내기", "note": "5차 · app.html 실제 캡처", "frames": [{"id": "10", "n": "10", "t": "보내기 (말씀 카드) 시트", "memo": "보낼 카드가 맨 위에 그대로 보임. 고를 것은 바탕색 3개와 링크 포함 여부뿐. 출처(책·단락)는 카드에 자동으로 박힘. 구절 선택 메뉴(또는 칠한 구절 메뉴)의 \"보내기\"로만 열림, 머리줄 보내기 아이콘은 없음. 링크 복사는 실제로 복사, 카카오톡·이미지 저장은 시안에서 준비 중.", "src": "shots/v5_m_10_보내기.jpg", "w": 390, "h": 844, "pc": false, "st": "", "row": ""}]}];
+const KEY='hoondokBoardA.comments.v1';
+const $=s=>document.querySelector(s), world=$('#world'), stage=$('#stage');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let view={x:40,y:80,k:.25}, sel=null, cmode=false, comments=JSON.parse(localStorage.getItem(KEY)||'[]'), selC=null;
+const frames=[]; const GAP=72, PAD=64, TITLE=70, SGAP=200;
+// ----- layout -----
+let y=0; const secBoxes=[];
+const note=document.createElement('div'); note.className='note';
+note.innerHTML=`<h4>이 보드 보는 법 · 정한 것</h4>
+<ul><li>끌어서 이동, <b>Ctrl/⌘ + 휠</b> 또는 핀치로 확대. 프레임을 누르면 오른쪽에 설명, 두 번 누르면 그 화면으로.</li>
+<li><b>코멘트 남기기</b>로 화면 위에 피드백을 꽂고 <b>피드백 내보내기</b>로 복사해 전달.</li></ul>
+<ul><li><b>서고</b> 이어 읽기 → 오늘 훈독 말씀 + 이 장 요약 줄 → 책(전체/즐겨찾기) → 최근 읽은 말씀</li>
+<li><b>읽기 설정</b> 배경·화면 밝기 뺌</li>
+<li><b>읽기 중 AI</b> 장 끝 묵상 카드(P3) 채택 · 문단 근거(P2)는 오픈 후 · 단락 AI 설명 없음</li>
+<li><b>공유</b> 머리줄 아이콘 뺌, 구절 메뉴 "보내기"(말씀 카드)로만 · 칠한 구절 누르면 삭제</li>
+<li><b>미정</b> 주 1장 카드 이름(책갈피/말씀 카드), 하단 탭 숨기기·배너 축소·정렬·페이지 넘김</li></ul>
+<div style="color:var(--ink-3);font-size:14px">본문은 더미, 그림·리드·묵상 질문은 실제 AI 요약 값. 자세한 내용 README.md</div>`;
+note.style.cssText+='left:0;top:0;width:760px';world.appendChild(note);
+y=0; let x0=880;
+SECS.forEach((s,si)=>{
+  const rows={}; s.frames.forEach(f=>{(rows[f.row]=rows[f.row]||[]).push(f)});
+  const keys=Object.keys(rows); let cy=y+PAD, maxW=0;
+  const el=document.createElement('div'); el.className='sec'; world.appendChild(el);
+  keys.forEach(k=>{
+    if(k){const rt=document.createElement('div');rt.className='row-t';const st=rows[k][0].st;
+      const nm={P1:'P1 · 구간 끝 이어보기',P2:'P2 · 문단 근거 팝오버',P3:'P3 · 장 끝 묵상 카드'}[k]||k;
+      rt.innerHTML=esc(nm)+(st?` <span class="tag${st==='채택'?' ok':''}">${esc(st)}</span>`:'');rt.style.left=(x0+PAD)+'px';rt.style.top=cy+'px';world.appendChild(rt);cy+=56}
+    let cx=x0+PAD, rh=0; cy+=30;
+    rows[k].forEach(f=>{
+      const d=document.createElement('div');d.className='fr';d.dataset.id=f.id;
+      d.style.cssText=`left:${cx}px;top:${cy}px;width:${f.w}px;height:${f.h}px`;
+      d.innerHTML=`<div class="fr-n"><b>${esc(f.n)}</b>${esc(f.t)}</div><img src="${esc(f.src)}" alt="${esc(f.n+' '+f.t)}" draggable="false">`;
+      world.appendChild(d); f.el=d; f.x=cx; f.y=cy; f.sec=s.title; frames.push(f);
+      cx+=f.w+GAP; rh=Math.max(rh,f.h);
+    });
+    maxW=Math.max(maxW,cx-GAP-x0+PAD); cy+=rh+70;
+  });
+  const h=cy-y-70+PAD;
+  el.style.cssText=`left:${x0}px;top:${y}px;width:${maxW}px;height:${h}px`;
+  el.innerHTML=`<div class="sec-t">${esc(s.title)}${s.note?`<small>${esc(s.note.length>90?s.note.slice(0,90)+'…':s.note)}</small>`:''}</div>`;
+  secBoxes.push({s,x:x0,y,w:maxW,h}); s.box=secBoxes[secBoxes.length-1];
+  y+=h+SGAP;
+});
+const WORLD={w:Math.max(...secBoxes.map(b=>b.x+b.w)),h:y};
+// ----- view -----
+const apply=()=>{world.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.k})`;const z=$('#sel-zoom');z.options[0].textContent=Math.round(view.k*100)+'%';z.selectedIndex=0;
+  document.querySelectorAll('.pin').forEach(p=>p.style.transform=`scale(${1/view.k})`)};
+const zoomAt=(k,cx,cy)=>{k=Math.min(4,Math.max(.03,k));view.x=cx-(cx-view.x)*k/view.k;view.y=cy-(cy-view.y)*k/view.k;view.k=k;apply()};
+const fitBox=(b,pad=60)=>{const r=stage.getBoundingClientRect();const k=Math.min((r.width-pad*2)/b.w,(r.height-pad*2)/b.h,2);view.k=k;view.x=(r.width-b.w*k)/2-b.x*k;view.y=(r.height-b.h*k)/2-b.y*k;apply()};
+const fitAll=()=>fitBox({x:0,y:-60,w:WORLD.w,h:WORLD.h});
+stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();
+  if(e.ctrlKey||e.metaKey) zoomAt(view.k*Math.exp(-e.deltaY*0.01),e.clientX-r.left,e.clientY-r.top);
+  else{view.x-=e.deltaX;view.y-=e.deltaY;apply()}},{passive:false});
+let drag=null;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('.pin'))return;
+  if(cmode&&e.button===0){openEditor(e);return}
+  drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false};stage.setPointerCapture(e.pointerId);stage.classList.add('panning')});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;view.x=drag.vx+dx;view.y=drag.vy+dy;apply()});
+stage.addEventListener('pointerup',e=>{stage.classList.remove('panning');if(drag&&!drag.moved){const f=e.target.closest('.fr');select(f?f.dataset.id:null)}drag=null});
+stage.addEventListener('dblclick',e=>{const f=e.target.closest('.fr');if(f){const F=frames.find(x=>x.id===f.dataset.id);fitBox({x:F.x,y:F.y-30,w:F.w,h:Math.min(F.h,1400)+30},40)}});
+
+$('#b-in').onclick=()=>{const r=stage.getBoundingClientRect();zoomAt(view.k*1.25,r.width/2,r.height/2)};
+$('#b-out').onclick=()=>{const r=stage.getBoundingClientRect();zoomAt(view.k/1.25,r.width/2,r.height/2)};
+$('#b-cmt').onclick=()=>setC(!cmode);
+function setC(v){cmode=v;$('#b-cmt').classList.toggle('on',v);stage.classList.toggle('cmode',v);stage.classList.toggle('pan',!v);toast(v?'화면 위를 눌러 코멘트를 남기세요 · Esc로 끝':'')}
+// ----- left list -----
+function renderLeft(){const L=$('#left');let h='<h2>섹션 · 프레임 ('+frames.length+')</h2>';
+  SECS.forEach((s,i)=>{h+=`<div class="ls" data-s="${i}">${esc(s.title)}<em>${s.frames.length}</em></div>`;
+    s.frames.forEach(f=>{const c=comments.filter(x=>x.fid===f.id).length;h+=`<div class="lf${sel===f.id?' sel':''}" data-f="${esc(f.id)}"><b>${esc(f.n)}</b><span>${esc(f.t)}</span>${c?`<i>${c}</i>`:''}</div>`})});
+  L.innerHTML=h;
+  L.querySelectorAll('.ls').forEach(n=>n.onclick=()=>{secIdx=+n.dataset.s;mode='sec';fitSec(secIdx);updPos()});
+  L.querySelectorAll('.lf').forEach(n=>n.onclick=()=>{const F=frames.find(x=>x.id===n.dataset.f);mode='one';select(F.id);fitFrame(F);updPos()});}
+// ----- right panel -----
+function renderRight(){const R=$('#right');const F=frames.find(x=>x.id===sel);
+  const all=comments.length;$('#ccount').textContent=all?`코멘트 ${all}개`:'';
+  if(!F){R.innerHTML=`<div class="k" style="margin-top:0">선택 없음</div><p class="empty">화면(프레임)을 누르거나 위에서 <b>한 장씩</b>을 고르면, 그 화면 설명과 <b>피드백 쓰는 칸</b>이 여기 나와요.</p><div class="nav2"><button data-step="1">첫 화면부터 한 장씩 보기 ▶</button></div>
+   <div class="k">전체 피드백 (${all})</div>${all?comments.map(cHtml).join(''):'<p class="empty">아직 없어요. 화면을 고르면 오른쪽에 피드백 칸이 나와요.</p>'}${helpHtml()}`;}
+  else{const cs=comments.filter(c=>c.fid===F.id);
+   R.innerHTML=`<div class="k" style="margin-top:0">${esc(F.sec)}</div><h3>${esc(F.n)} · ${esc(F.t)}</h3>${F.st?`<span class="tag${F.st==='채택'?' ok':''}">${esc(F.st)}</span>`:''}
+   <div class="k">바꾼 점 · 설명</div><p>${esc(F.memo||'—')}</p>
+   <div class="k">크기</div><p>${F.pc?'PC 1280':'모바일 390'} · <a href="${esc(F.src)}" target="_blank" style="color:var(--accent)">원본 그림 열기</a></p>
+   <div class="k">이 화면 피드백 쓰기</div><div class="fb"><textarea id="fb-t" placeholder="이 화면에 대한 의견을 적어 주세요 (⌘/Ctrl+Enter 저장)"></textarea><div class="r"><span>${cs.length?'저장된 피드백 '+cs.length+'개':'아직 없음'}</span><button id="fb-s">저장</button></div></div><div class="nav2"><button data-step="-1">◀ 이전 화면</button><button data-step="1">다음 화면 ▶</button></div><div class="k">이 화면 피드백 (${cs.length})</div>${cs.length?cs.map(cHtml).join(''):'<p class="empty">없음</p>'}${helpHtml()}`;}
+  const fs=R.querySelector('#fb-s');if(fs){const ta=R.querySelector('#fb-t');const add=()=>{const t=ta.value.trim();if(!t)return;const no=(comments.reduce((m,c)=>Math.max(m,c.no),0))+1;const k=comments.filter(c=>c.fid===F.id).length;comments.push({id:'c'+Date.now(),no,x:F.x+F.w-10-k*36,y:F.y+30,fid:F.id,text:t,at:new Date().toISOString()});save();toast('피드백을 저장했어요');};fs.onclick=add;ta.addEventListener('keydown',k=>{if(k.key==='Enter'&&(k.metaKey||k.ctrlKey))add()});}
+  R.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{if(mode==='all')setMode('one');step(+b.dataset.step)});
+  R.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{comments=comments.filter(c=>c.id!==b.dataset.del);save();});
+  R.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const c=comments.find(x=>x.id===b.dataset.go);const r=stage.getBoundingClientRect();view.x=r.width/2-c.x*view.k;view.y=r.height/2-c.y*view.k;apply()});}
+const fname=id=>{const F=frames.find(x=>x.id===id);return F?`${F.n} ${F.t}`:'보드 빈 곳'};
+const cHtml=c=>`<div class="cmt"><div class="h"><span>#${c.no} · ${esc(fname(c.fid))}</span><span><button data-go="${c.id}">이동</button> · <button data-del="${c.id}">삭제</button></span></div>${esc(c.text).replace(/\n/g,'<br>')}</div>`;
+const helpHtml=()=>`<div class="help"><kbd>←</kbd><kbd>→</kbd> 이전/다음 · <kbd>1</kbd> 전체 <kbd>2</kbd> 섹션별 <kbd>3</kbd> 한 장씩 · <kbd>드래그</kbd> 이동 · <kbd>⌘/Ctrl+휠</kbd> 확대 · <kbd>C</kbd> 핀 꽂기 · <kbd>Esc</kbd> 취소<br>피드백은 이 브라우저에만 저장돼요. 다 쓴 뒤 위 "피드백 내보내기"를 눌러 복사해 채팅에 붙여 주세요.</div>`;
+var select=function(id){sel=id;document.querySelectorAll('.fr').forEach(n=>n.classList.toggle('sel',n.dataset.id===id));renderLeft();renderRight()};
+// ----- comments -----
+function save(){localStorage.setItem(KEY,JSON.stringify(comments));drawPins();renderLeft();renderRight()}
+function drawPins(){document.querySelectorAll('.pin').forEach(p=>p.remove());comments.forEach(c=>{const p=document.createElement('div');p.className='pin'+(selC===c.id?' sel':'');p.textContent=c.no;p.style.left=c.x+'px';p.style.top=c.y+'px';p.title=c.text;
+  p.onclick=e=>{e.stopPropagation();selC=c.id;if(c.fid)select(c.fid);else{sel=null;renderRight()}drawPins()};world.appendChild(p)});apply()}
+function openEditor(e){const r=stage.getBoundingClientRect();const wx=(e.clientX-r.left-view.x)/view.k, wy=(e.clientY-r.top-view.y)/view.k;
+  const hit=frames.find(f=>wx>=f.x&&wx<=f.x+f.w&&wy>=f.y&&wy<=f.y+f.h);
+  closeEd();const ed=document.createElement('div');ed.className='ed';ed.style.left=Math.min(e.clientX,innerWidth-300)+'px';ed.style.top=Math.min(e.clientY,innerHeight-170)+'px';
+  ed.innerHTML=`<div style="font-size:12px;color:var(--ink-3);margin-bottom:6px">${esc(hit?hit.n+' '+hit.t:'보드 빈 곳')}</div><textarea placeholder="피드백을 적어 주세요"></textarea><div class="r"><button data-x>취소</button><button class="p" data-ok>남기기</button></div>`;
+  document.body.appendChild(ed);const ta=ed.querySelector('textarea');ta.focus();
+  const ok=()=>{const t=ta.value.trim();if(t){const no=(comments.reduce((m,c)=>Math.max(m,c.no),0))+1;comments.push({id:'c'+Date.now(),no,x:Math.round(wx),y:Math.round(wy),fid:hit?hit.id:null,text:t,at:new Date().toISOString()});save();if(hit)select(hit.id)}closeEd()};
+  ed.querySelector('[data-ok]').onclick=ok;ed.querySelector('[data-x]').onclick=closeEd;
+  ta.addEventListener('keydown',k=>{if(k.key==='Enter'&&(k.metaKey||k.ctrlKey))ok();if(k.key==='Escape')closeEd()});}
+function closeEd(){document.querySelectorAll('.ed').forEach(n=>n.remove())}
+$('#b-exp').onclick=async()=>{if(!comments.length){toast('남긴 코멘트가 없어요');return}
+  let md=`# 훈독 말씀 A안 보드 피드백 (${new Date().toLocaleString('ko-KR')})\n\n`;
+  const order=[...frames.map(f=>f.id),null];
+  order.forEach(id=>{const cs=comments.filter(c=>c.fid===id).sort((a,b)=>a.no-b.no);if(!cs.length)return;md+=`## ${fname(id)}\n`;cs.forEach(c=>md+=`- #${c.no} ${c.text.replace(/\n/g,' ')}\n`);md+='\n'});
+  try{await navigator.clipboard.writeText(md);toast('피드백을 복사했어요 · 파일로도 저장해요')}catch(_){toast('파일로 저장해요')}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));a.download='훈독_A안_보드_피드백.md';a.click();};
+let tt;function toast(t){const n=$('#toast');if(!t){n.classList.remove('on');return}n.textContent=t;n.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>n.classList.remove('on'),2600)}
+addEventListener('keydown',e=>{if(e.target.closest('textarea,input'))return;
+  if(e.key==='Escape'){closeEd();if(cmode)setC(false);else select(null)}
+  if(e.key==='c'||e.key==='C'&&!e.shiftKey)setC(!cmode);
+  if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}if(e.key==='1')setMode('all');if(e.key==='2')setMode('sec');if(e.key==='3')setMode('one');
+  if(e.key==='+'||e.key==='=')$('#b-in').click();if(e.key==='-')$('#b-out').click();});
+addEventListener('resize',()=>apply());
+
+let mode='all', secIdx=0, dev='all';
+const vis=()=>frames.filter(f=>dev==='all'||(dev==='pc')===f.pc);
+const fitFrame=F=>fitBox({x:F.x,y:F.y-34,w:F.w,h:Math.min(F.h,F.pc?F.h:1000)+34},36);
+const fitSec=i=>{const b=SECS[i].box;fitBox({x:b.x,y:b.y-60,w:b.w,h:b.h+60},40)};
+function updPos(){const V=vis();if(mode==='one'){const i=V.findIndex(f=>f.id===sel);$('#pos').textContent=(i<0?'–':(i+1))+' / '+V.length}else if(mode==='sec'){$('#pos').textContent=(secIdx+1)+' / '+SECS.length}else $('#pos').textContent='전체';
+  $('#sel-sec').value=String(mode==='one'&&sel?SECS.findIndex(s=>s.frames.some(f=>f.id===sel)):secIdx);
+  document.querySelectorAll('.sg').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode))}
+function setMode(m){mode=m;if(m==='all'){fitAll()}else if(m==='sec'){fitSec(secIdx)}else{const V=vis();let F=V.find(f=>f.id===sel)||V.find(f=>f.sec===SECS[secIdx].title)||V[0];select(F.id);fitFrame(F)}updPos()}
+function step(d){const V=vis();if(mode==='sec'){secIdx=(secIdx+d+SECS.length)%SECS.length;fitSec(secIdx)}else{if(mode==='all')mode='one';let i=V.findIndex(f=>f.id===sel);i=i<0?(d>0?0:V.length-1):(i+d+V.length)%V.length;select(V[i].id);fitFrame(V[i]);secIdx=SECS.findIndex(s=>s.title===V[i].sec)}updPos()}
+document.querySelectorAll('.sg').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$('#b-prev').onclick=()=>step(-1);$('#b-next').onclick=()=>step(1);
+const ss=$('#sel-sec');ss.innerHTML=SECS.map((s,i)=>`<option value="${i}">${esc(s.title)} (${s.frames.length})</option>`).join('');
+ss.onchange=()=>{secIdx=+ss.value;if(mode==='one'){const F=vis().find(f=>f.sec===SECS[secIdx].title);if(F){select(F.id);fitFrame(F)}}else{mode='sec';fitSec(secIdx)}updPos()};
+$('#sel-dev').onchange=e=>{dev=e.target.value;frames.forEach(f=>f.el.classList.toggle('dim',!(dev==='all'||(dev==='pc')===f.pc)));if(mode==='one'&&!vis().some(f=>f.id===sel))step(1);updPos()};
+$('#sel-zoom').onchange=e=>{const v=e.target.value;const r=stage.getBoundingClientRect();if(v==='fit'){mode==='one'&&sel?fitFrame(frames.find(f=>f.id===sel)):mode==='sec'?fitSec(secIdx):fitAll()}else if(v)zoomAt(+v,r.width/2,r.height/2)};
+$('#b-help').onclick=()=>$('#guide').classList.remove('off');
+$('#g-x').onclick=()=>{$('#guide').classList.add('off');localStorage.setItem('hoondokBoardA.guide','1')};
+if(localStorage.getItem('hoondokBoardA.guide'))$('#guide').classList.add('off');
+const _sel=select;select=function(id){_sel(id);if(id){const i=SECS.findIndex(s=>s.frames.some(f=>f.id===id));if(i>=0)secIdx=i}updPos()};
+renderLeft();renderRight();drawPins();setMode('all');
+</script></body></html>
