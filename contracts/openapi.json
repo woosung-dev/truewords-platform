@@ -1964,6 +1964,32 @@
         "title": "Body_upload_document_admin_data_sources_upload_post",
         "type": "object"
       },
+      "Body_upload_hero_image_admin_hoondok_hero_images_post": {
+        "properties": {
+          "category": {
+            "maxLength": 32,
+            "title": "Category",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 80,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "file"
+        ],
+        "title": "Body_upload_hero_image_admin_hoondok_hero_images_post",
+        "type": "object"
+      },
       "Body_upload_summary_image_admin_hoondok_ai_summaries__unit_id__media_post": {
         "properties": {
           "file": {
@@ -4649,6 +4675,544 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HeroAssignment": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "scope": {
+            "enum": [
+              "date",
+              "week"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "slot": {
+            "enum": [
+              "dawn",
+              "day",
+              "dusk",
+              "night"
+            ],
+            "title": "Slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot",
+          "image",
+          "day",
+          "scope"
+        ],
+        "title": "HeroAssignment",
+        "type": "object"
+      },
+      "HeroBatch": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/HeroChange"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Changes",
+            "type": "array"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "date",
+              "week"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "scope",
+          "changes"
+        ],
+        "title": "HeroBatch",
+        "type": "object"
+      },
+      "HeroChange": {
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "slot": {
+            "enum": [
+              "dawn",
+              "day",
+              "dusk",
+              "night"
+            ],
+            "title": "Slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slot",
+          "image"
+        ],
+        "title": "HeroChange",
+        "type": "object"
+      },
+      "HeroDay": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/HeroPeriod"
+            },
+            "title": "Periods",
+            "type": "array"
+          },
+          "quarter": {
+            "title": "Quarter",
+            "type": "integer"
+          },
+          "sunrise_at": {
+            "format": "date-time",
+            "title": "Sunrise At",
+            "type": "string"
+          },
+          "sunset_at": {
+            "format": "date-time",
+            "title": "Sunset At",
+            "type": "string"
+          },
+          "week": {
+            "title": "Week",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "quarter",
+          "week",
+          "sunrise_at",
+          "sunset_at",
+          "periods"
+        ],
+        "title": "HeroDay",
+        "type": "object"
+      },
+      "HeroImage": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "scene": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dawn",
+                  "day",
+                  "dusk",
+                  "night"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "category",
+          "title"
+        ],
+        "title": "HeroImage",
+        "type": "object"
+      },
+      "HeroPeriod": {
+        "properties": {
+          "default_image": {
+            "title": "Default Image",
+            "type": "string"
+          },
+          "image": {
+            "title": "Image",
+            "type": "string"
+          },
+          "slot": {
+            "enum": [
+              "dawn",
+              "day",
+              "dusk",
+              "night"
+            ],
+            "title": "Slot",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "date",
+              "week",
+              "default"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "weekly_image": {
+            "title": "Weekly Image",
+            "type": "string"
+          },
+          "weekly_override": {
+            "title": "Weekly Override",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slot",
+          "starts_at",
+          "image",
+          "source",
+          "default_image",
+          "weekly_image",
+          "weekly_override"
+        ],
+        "title": "HeroPeriod",
+        "type": "object"
+      },
+      "HeroPromptInput": {
+        "additionalProperties": false,
+        "properties": {
+          "composition": {
+            "maxLength": 2000,
+            "title": "Composition",
+            "type": "string"
+          },
+          "dawn": {
+            "maxLength": 1000,
+            "title": "Dawn",
+            "type": "string"
+          },
+          "day": {
+            "maxLength": 1000,
+            "title": "Day",
+            "type": "string"
+          },
+          "dusk": {
+            "maxLength": 1000,
+            "title": "Dusk",
+            "type": "string"
+          },
+          "method": {
+            "default": "guided",
+            "enum": [
+              "guided",
+              "free",
+              "style"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "night": {
+            "maxLength": 1000,
+            "title": "Night",
+            "type": "string"
+          },
+          "scene": {
+            "maxLength": 4000,
+            "title": "Scene",
+            "type": "string"
+          },
+          "style": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "style",
+          "scene",
+          "composition",
+          "dawn",
+          "day",
+          "dusk",
+          "night"
+        ],
+        "title": "HeroPromptInput",
+        "type": "object"
+      },
+      "HeroPromptView": {
+        "additionalProperties": false,
+        "properties": {
+          "composition": {
+            "maxLength": 2000,
+            "title": "Composition",
+            "type": "string"
+          },
+          "dawn": {
+            "maxLength": 1000,
+            "title": "Dawn",
+            "type": "string"
+          },
+          "day": {
+            "maxLength": 1000,
+            "title": "Day",
+            "type": "string"
+          },
+          "dusk": {
+            "maxLength": 1000,
+            "title": "Dusk",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "default": "guided",
+            "enum": [
+              "guided",
+              "free",
+              "style"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "night": {
+            "maxLength": 1000,
+            "title": "Night",
+            "type": "string"
+          },
+          "scene": {
+            "maxLength": 4000,
+            "title": "Scene",
+            "type": "string"
+          },
+          "style": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Style",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "style",
+          "scene",
+          "composition",
+          "dawn",
+          "day",
+          "dusk",
+          "night",
+          "id"
+        ],
+        "title": "HeroPromptView",
+        "type": "object"
+      },
+      "HeroSetInput": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Category",
+            "type": "string"
+          },
+          "dawn": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Dawn",
+            "type": "string"
+          },
+          "day": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Day",
+            "type": "string"
+          },
+          "dusk": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Dusk",
+            "type": "string"
+          },
+          "night": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Night",
+            "type": "string"
+          },
+          "prompt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Id"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "dawn",
+          "day",
+          "dusk",
+          "night"
+        ],
+        "title": "HeroSetInput",
+        "type": "object"
+      },
+      "HeroSetView": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Category",
+            "type": "string"
+          },
+          "dawn": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Dawn",
+            "type": "string"
+          },
+          "day": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Day",
+            "type": "string"
+          },
+          "dusk": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Dusk",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "night": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Night",
+            "type": "string"
+          },
+          "prompt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Id"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "dawn",
+          "day",
+          "dusk",
+          "night",
+          "id"
+        ],
+        "title": "HeroSetView",
         "type": "object"
       },
       "HighlightInput": {
@@ -19124,6 +19688,530 @@
         ]
       }
     },
+    "/admin/hoondok/hero/calendar": {
+      "get": {
+        "operationId": "hero_calendar_admin_hoondok_hero_calendar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "maximum": 2099,
+              "minimum": 2000,
+              "title": "Year",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Month",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HeroDay"
+                  },
+                  "title": "Response Hero Calendar Admin Hoondok Hero Calendar Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hero Calendar",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "patch": {
+        "operationId": "assign_hero_images_admin_hoondok_hero_calendar_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assign Hero Images",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "operationId": "assign_hero_image_admin_hoondok_hero_calendar_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroAssignment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assign Hero Image",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/images": {
+      "get": {
+        "operationId": "list_hero_images_admin_hoondok_hero_images_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HeroImage"
+                  },
+                  "title": "Response List Hero Images Admin Hoondok Hero Images Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Hero Images",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "operationId": "upload_hero_image_admin_hoondok_hero_images_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_hero_image_admin_hoondok_hero_images_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroImage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Hero Image",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/images/{key}": {
+      "get": {
+        "operationId": "preview_hero_image_admin_hoondok_hero_images__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Hero Image",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/prompts": {
+      "get": {
+        "operationId": "list_hero_prompts_admin_hoondok_hero_prompts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HeroPromptView"
+                  },
+                  "title": "Response List Hero Prompts Admin Hoondok Hero Prompts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Hero Prompts",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "operationId": "create_hero_prompt_admin_hoondok_hero_prompts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroPromptInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroPromptView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Hero Prompt",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/prompts/{key}": {
+      "delete": {
+        "operationId": "delete_hero_prompt_admin_hoondok_hero_prompts__key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Hero Prompt",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "operationId": "update_hero_prompt_admin_hoondok_hero_prompts__key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroPromptInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroPromptView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Hero Prompt",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/sets": {
+      "get": {
+        "operationId": "list_hero_sets_admin_hoondok_hero_sets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HeroSetView"
+                  },
+                  "title": "Response List Hero Sets Admin Hoondok Hero Sets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Hero Sets",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "post": {
+        "operationId": "create_hero_set_admin_hoondok_hero_sets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroSetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroSetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Hero Set",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/sets/{key}": {
+      "delete": {
+        "operationId": "delete_hero_set_admin_hoondok_hero_sets__key__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Hero Set",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "operationId": "update_hero_set_admin_hoondok_hero_sets__key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroSetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroSetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Hero Set",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/hoondok/meditate-shares": {
       "get": {
         "description": "API-HD-089 나눔 목록(숨김 포함, 최신순). 익명으로 나눈 글도 표시 이름이 보인다.",
@@ -22057,6 +23145,62 @@
           }
         },
         "summary": "Report Client Error",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/hero/images/{key}": {
+      "get": {
+        "operationId": "public_hero_image_hoondok_hero_images__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Hero Image",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/hero/today": {
+      "get": {
+        "operationId": "today_hero_hoondok_hero_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeroDay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Today Hero",
         "tags": [
           "hoondok"
         ]

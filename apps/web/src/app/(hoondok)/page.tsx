@@ -5,13 +5,14 @@
 // 꽂은 직후에는 하늘 아래에 새 이번 주 책갈피만 연다(WeekOpenProvider — 이 화면 메모리에만 있다). 카드가 없으면 서고·검색 안내다.
 // 설치 권유·알림 제안은 layout 의 하단 안내 자리가 그린다 — 홈은 HomeMissions 가 신호만 보낸다.
 import { SceneEnd } from "@/components/hoondok";
-import { loadToday } from "@/features/hoondok/api";
+import { loadHero, loadToday } from "@/features/hoondok/api";
 import { loadTodayCard } from "@/features/hoondok/cards/api";
 import { HomeBoardFallback } from "@/features/hoondok/cards/components/home-board";
 import { HomeDawnLine } from "@/features/hoondok/components/home-dawn-line";
 import { HomeMissions } from "@/features/hoondok/components/home-missions";
-import { HomeGreeting, HomeWeek } from "@/features/hoondok/components/home-sky";
+import { HeroProvider, HomeGreeting, HomeWeek } from "@/features/hoondok/components/home-sky";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
+import { heroClock } from "@/features/hoondok/hero";
 import { OfficialJeongseongLine } from "@/features/hoondok/jeongseong/components/official-home";
 import {
   ThemeBookmarkHome,
@@ -20,7 +21,6 @@ import {
 } from "@/features/hoondok/jeongseong/components/theme-home";
 import { ThemeHomeSheets } from "@/features/hoondok/jeongseong/components/theme-sheets";
 import { HomeHoondok } from "@/features/hoondok/meditate/components/home-hoondok";
-import { skySlotAt } from "@/features/hoondok/sky";
 import { formatKstDate } from "@/features/hoondok/today";
 import { WeekOpenProvider } from "@/features/hoondok/weekly/components/week-open";
 
@@ -28,55 +28,57 @@ export default async function HoondokHomePage() {
   // 나의 책갈피(PLAN-HD-012)는 플래그 ON 일 때만 부른다. 풀이 비었거나 못 읽으면 오늘의 카드는 없다.
   // 이번 주 장은 클라이언트가 정성 주제·답으로 고르고 계정에 고정한다(ThemeBookmarkHome). 오늘의 카드는 고를 장이 없을 때의 폴백이다.
   const isCardsEnabled = isHoondokCardsEnabled();
-  const [today, card] = await Promise.all([loadToday(), isCardsEnabled ? loadTodayCard() : null]);
+  const [today, hero, card] = await Promise.all([loadToday(), loadHero(), isCardsEnabled ? loadTodayCard() : null]);
   const { weekday } = formatKstDate();
   // 요청 시각(KST)의 하늘. 클라이언트는 hydration 뒤 기기 시각으로 다시 고른다(home-sky.tsx useSkySlot)
-  const skySlot = skySlotAt();
+  const skySlot = heroClock(hero).slot;
 
   // 이번 주 책갈피 → 오늘의 훈독 → 정성 한 줄. 하늘에는 진행 중인 정성 칩("정성 12일째 · 가정을 위해")을 둔다.
   // 정성 주제는 책갈피 고르기에만 쓰고 훈독(모두 같은 편성)은 바꾸지 않는다. 요즘 마음은 홈에 두지 않고 설정에서만 고른다(DEC-PWA-035 D11). 책갈피 플래그가 꺼지면 책갈피 줄 대신 서고 안내다.
   return (
     <section className="home home--jt">
-      <WeekOpenProvider>
-        <HomeGreeting serverSlot={skySlot}>
-          {/* 칩은 인사 바로 아래 흐름에 두고, 별은 하늘 오른쪽 위 고정 자리에 띄운다 */}
-          <ThemeJeongseongChip />
-          <HomeWeek today={today} todayWeekday={weekday} serverSlot={skySlot} />
-        </HomeGreeting>
+      <HeroProvider initial={hero}>
+        <WeekOpenProvider>
+          <HomeGreeting serverSlot={skySlot}>
+            {/* 칩은 인사 바로 아래 흐름에 두고, 별은 하늘 오른쪽 위 고정 자리에 띄운다 */}
+            <ThemeJeongseongChip />
+            <HomeWeek today={today} todayWeekday={weekday} serverSlot={skySlot} />
+          </HomeGreeting>
 
-        <div className="land-wrap">
-          <div className="home__wrap home__ground">
-            {/* KST 0~5시에만 — 오늘 말씀이 아직 전날 몫이라는 안내 */}
-            <HomeDawnLine />
-            {/* 두 칸 묶음은 넓은 화면에서만 칸이 된다(좁은 화면은 display: contents 로 한 줄 흐름 그대로) */}
-            <div className="home__grid">
-              <div className="home__col home__col--main">
-                <HomeHoondok />
-                {/* 공식 정성 한 줄 — 판 바로 아래. 함께하면 사라지고 하늘 칩이 공식 정성으로 바뀐다 */}
-                <OfficialJeongseongLine />
-              </div>
-              <div className="home__col home__col--side">
-                {isCardsEnabled ? (
-                  <ThemeBookmarkHome todayCard={card} serverSlot={skySlot} />
-                ) : (
-                  <HomeBoardFallback serverSlot={skySlot} />
-                )}
-                <div className="home__practice">
-                  <HomeMissions today={today} />
+          <div className="land-wrap">
+            <div className="home__wrap home__ground">
+              {/* KST 0~5시에만 — 오늘 말씀이 아직 전날 몫이라는 안내 */}
+              <HomeDawnLine />
+              {/* 두 칸 묶음은 넓은 화면에서만 칸이 된다(좁은 화면은 display: contents 로 한 줄 흐름 그대로) */}
+              <div className="home__grid">
+                <div className="home__col home__col--main">
+                  <HomeHoondok />
+                  {/* 공식 정성 한 줄 — 판 바로 아래. 함께하면 사라지고 하늘 칩이 공식 정성으로 바뀐다 */}
+                  <OfficialJeongseongLine />
+                </div>
+                <div className="home__col home__col--side">
+                  {isCardsEnabled ? (
+                    <ThemeBookmarkHome todayCard={card} serverSlot={skySlot} />
+                  ) : (
+                    <HomeBoardFallback serverSlot={skySlot} />
+                  )}
+                  <div className="home__practice">
+                    <HomeMissions today={today} />
+                  </div>
+                </div>
+                {/* 넓은 화면에서는 왼쪽 칸(오늘의 훈독 아래)에 이어 붙는다 */}
+                <div className="home__slices jt-side">
+                  <ThemeJeongseongRow />
                 </div>
               </div>
-              {/* 넓은 화면에서는 왼쪽 칸(오늘의 훈독 아래)에 이어 붙는다 */}
-              <div className="home__slices jt-side">
-                <ThemeJeongseongRow />
-              </div>
-            </div>
 
-            <p className="notice">독립 운영 베타</p>
+              <p className="notice">독립 운영 베타</p>
+            </div>
+            <SceneEnd />
           </div>
-          <SceneEnd />
-        </div>
-        <ThemeHomeSheets />
-      </WeekOpenProvider>
+          <ThemeHomeSheets />
+        </WeekOpenProvider>
+      </HeroProvider>
     </section>
   );
 }

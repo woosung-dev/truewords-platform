@@ -1178,6 +1178,24 @@ export type BodyUploadDocumentAdminDataSourcesUploadPost = {
 };
 
 /**
+ * Body_upload_hero_image_admin_hoondok_hero_images_post
+ */
+export type BodyUploadHeroImageAdminHoondokHeroImagesPost = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
  * Body_upload_summary_image_admin_hoondok_ai_summaries__unit_id__media_post
  */
 export type BodyUploadSummaryImageAdminHoondokAiSummariesUnitIdMediaPost = {
@@ -2790,6 +2808,310 @@ export type HttpValidationError = {
      * Detail
      */
     detail?: Array<ValidationError>;
+};
+
+/**
+ * HeroAssignment
+ */
+export type HeroAssignment = {
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Image
+     */
+    image: string | null;
+    /**
+     * Scope
+     */
+    scope: 'date' | 'week';
+    /**
+     * Slot
+     */
+    slot: 'dawn' | 'day' | 'dusk' | 'night';
+};
+
+/**
+ * HeroBatch
+ */
+export type HeroBatch = {
+    /**
+     * Changes
+     */
+    changes: Array<HeroChange>;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Scope
+     */
+    scope: 'date' | 'week';
+};
+
+/**
+ * HeroChange
+ */
+export type HeroChange = {
+    /**
+     * Image
+     */
+    image: string | null;
+    /**
+     * Slot
+     */
+    slot: 'dawn' | 'day' | 'dusk' | 'night';
+};
+
+/**
+ * HeroDay
+ */
+export type HeroDay = {
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Periods
+     */
+    periods: Array<HeroPeriod>;
+    /**
+     * Quarter
+     */
+    quarter: number;
+    /**
+     * Sunrise At
+     */
+    sunrise_at: string;
+    /**
+     * Sunset At
+     */
+    sunset_at: string;
+    /**
+     * Week
+     */
+    week: number;
+};
+
+/**
+ * HeroImage
+ */
+export type HeroImage = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Scene
+     */
+    scene?: string | null;
+    /**
+     * Slot
+     */
+    slot?: 'dawn' | 'day' | 'dusk' | 'night' | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * HeroPeriod
+ */
+export type HeroPeriod = {
+    /**
+     * Default Image
+     */
+    default_image: string;
+    /**
+     * Image
+     */
+    image: string;
+    /**
+     * Slot
+     */
+    slot: 'dawn' | 'day' | 'dusk' | 'night';
+    /**
+     * Source
+     */
+    source: 'date' | 'week' | 'default';
+    /**
+     * Starts At
+     */
+    starts_at: string;
+    /**
+     * Weekly Image
+     */
+    weekly_image: string;
+    /**
+     * Weekly Override
+     */
+    weekly_override: boolean;
+};
+
+/**
+ * HeroPromptInput
+ */
+export type HeroPromptInput = {
+    /**
+     * Composition
+     */
+    composition: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Method
+     */
+    method?: 'guided' | 'free' | 'style';
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Scene
+     */
+    scene: string;
+    /**
+     * Style
+     */
+    style: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * HeroPromptView
+ */
+export type HeroPromptView = {
+    /**
+     * Composition
+     */
+    composition: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Method
+     */
+    method?: 'guided' | 'free' | 'style';
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Scene
+     */
+    scene: string;
+    /**
+     * Style
+     */
+    style: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * HeroSetInput
+ */
+export type HeroSetInput = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Prompt Id
+     */
+    prompt_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * HeroSetView
+ */
+export type HeroSetView = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Dawn
+     */
+    dawn: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Dusk
+     */
+    dusk: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Night
+     */
+    night: string;
+    /**
+     * Prompt Id
+     */
+    prompt_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
 };
 
 /**
@@ -11502,6 +11824,369 @@ export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponses = {
 
 export type UpdateContentRightAdminHoondokContentRightsRightIdPutResponse = UpdateContentRightAdminHoondokContentRightsRightIdPutResponses[keyof UpdateContentRightAdminHoondokContentRightsRightIdPutResponses];
 
+export type HeroCalendarAdminHoondokHeroCalendarGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Year
+         */
+        year: number;
+        /**
+         * Month
+         */
+        month: number;
+    };
+    url: '/admin/hoondok/hero/calendar';
+};
+
+export type HeroCalendarAdminHoondokHeroCalendarGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type HeroCalendarAdminHoondokHeroCalendarGetError = HeroCalendarAdminHoondokHeroCalendarGetErrors[keyof HeroCalendarAdminHoondokHeroCalendarGetErrors];
+
+export type HeroCalendarAdminHoondokHeroCalendarGetResponses = {
+    /**
+     * Response Hero Calendar Admin Hoondok Hero Calendar Get
+     *
+     * Successful Response
+     */
+    200: Array<HeroDay>;
+};
+
+export type HeroCalendarAdminHoondokHeroCalendarGetResponse = HeroCalendarAdminHoondokHeroCalendarGetResponses[keyof HeroCalendarAdminHoondokHeroCalendarGetResponses];
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchData = {
+    body: HeroBatch;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/calendar';
+};
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchError = AssignHeroImagesAdminHoondokHeroCalendarPatchErrors[keyof AssignHeroImagesAdminHoondokHeroCalendarPatchErrors];
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type AssignHeroImagesAdminHoondokHeroCalendarPatchResponse = AssignHeroImagesAdminHoondokHeroCalendarPatchResponses[keyof AssignHeroImagesAdminHoondokHeroCalendarPatchResponses];
+
+export type AssignHeroImageAdminHoondokHeroCalendarPutData = {
+    body: HeroAssignment;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/calendar';
+};
+
+export type AssignHeroImageAdminHoondokHeroCalendarPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AssignHeroImageAdminHoondokHeroCalendarPutError = AssignHeroImageAdminHoondokHeroCalendarPutErrors[keyof AssignHeroImageAdminHoondokHeroCalendarPutErrors];
+
+export type AssignHeroImageAdminHoondokHeroCalendarPutResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type AssignHeroImageAdminHoondokHeroCalendarPutResponse = AssignHeroImageAdminHoondokHeroCalendarPutResponses[keyof AssignHeroImageAdminHoondokHeroCalendarPutResponses];
+
+export type ListHeroImagesAdminHoondokHeroImagesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/images';
+};
+
+export type ListHeroImagesAdminHoondokHeroImagesGetResponses = {
+    /**
+     * Response List Hero Images Admin Hoondok Hero Images Get
+     *
+     * Successful Response
+     */
+    200: Array<HeroImage>;
+};
+
+export type ListHeroImagesAdminHoondokHeroImagesGetResponse = ListHeroImagesAdminHoondokHeroImagesGetResponses[keyof ListHeroImagesAdminHoondokHeroImagesGetResponses];
+
+export type UploadHeroImageAdminHoondokHeroImagesPostData = {
+    body: BodyUploadHeroImageAdminHoondokHeroImagesPost;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/images';
+};
+
+export type UploadHeroImageAdminHoondokHeroImagesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UploadHeroImageAdminHoondokHeroImagesPostError = UploadHeroImageAdminHoondokHeroImagesPostErrors[keyof UploadHeroImageAdminHoondokHeroImagesPostErrors];
+
+export type UploadHeroImageAdminHoondokHeroImagesPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: HeroImage;
+};
+
+export type UploadHeroImageAdminHoondokHeroImagesPostResponse = UploadHeroImageAdminHoondokHeroImagesPostResponses[keyof UploadHeroImageAdminHoondokHeroImagesPostResponses];
+
+export type PreviewHeroImageAdminHoondokHeroImagesKeyGetData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/images/{key}';
+};
+
+export type PreviewHeroImageAdminHoondokHeroImagesKeyGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewHeroImageAdminHoondokHeroImagesKeyGetError = PreviewHeroImageAdminHoondokHeroImagesKeyGetErrors[keyof PreviewHeroImageAdminHoondokHeroImagesKeyGetErrors];
+
+export type PreviewHeroImageAdminHoondokHeroImagesKeyGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type ListHeroPromptsAdminHoondokHeroPromptsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/prompts';
+};
+
+export type ListHeroPromptsAdminHoondokHeroPromptsGetResponses = {
+    /**
+     * Response List Hero Prompts Admin Hoondok Hero Prompts Get
+     *
+     * Successful Response
+     */
+    200: Array<HeroPromptView>;
+};
+
+export type ListHeroPromptsAdminHoondokHeroPromptsGetResponse = ListHeroPromptsAdminHoondokHeroPromptsGetResponses[keyof ListHeroPromptsAdminHoondokHeroPromptsGetResponses];
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostData = {
+    body: HeroPromptInput;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/prompts';
+};
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostError = CreateHeroPromptAdminHoondokHeroPromptsPostErrors[keyof CreateHeroPromptAdminHoondokHeroPromptsPostErrors];
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: HeroPromptView;
+};
+
+export type CreateHeroPromptAdminHoondokHeroPromptsPostResponse = CreateHeroPromptAdminHoondokHeroPromptsPostResponses[keyof CreateHeroPromptAdminHoondokHeroPromptsPostResponses];
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/prompts/{key}';
+};
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteError = DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteErrors[keyof DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteErrors];
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponse = DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponses[keyof DeleteHeroPromptAdminHoondokHeroPromptsKeyDeleteResponses];
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutData = {
+    body: HeroPromptInput;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/prompts/{key}';
+};
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutError = UpdateHeroPromptAdminHoondokHeroPromptsKeyPutErrors[keyof UpdateHeroPromptAdminHoondokHeroPromptsKeyPutErrors];
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: HeroPromptView;
+};
+
+export type UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponse = UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponses[keyof UpdateHeroPromptAdminHoondokHeroPromptsKeyPutResponses];
+
+export type ListHeroSetsAdminHoondokHeroSetsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/sets';
+};
+
+export type ListHeroSetsAdminHoondokHeroSetsGetResponses = {
+    /**
+     * Response List Hero Sets Admin Hoondok Hero Sets Get
+     *
+     * Successful Response
+     */
+    200: Array<HeroSetView>;
+};
+
+export type ListHeroSetsAdminHoondokHeroSetsGetResponse = ListHeroSetsAdminHoondokHeroSetsGetResponses[keyof ListHeroSetsAdminHoondokHeroSetsGetResponses];
+
+export type CreateHeroSetAdminHoondokHeroSetsPostData = {
+    body: HeroSetInput;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/sets';
+};
+
+export type CreateHeroSetAdminHoondokHeroSetsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateHeroSetAdminHoondokHeroSetsPostError = CreateHeroSetAdminHoondokHeroSetsPostErrors[keyof CreateHeroSetAdminHoondokHeroSetsPostErrors];
+
+export type CreateHeroSetAdminHoondokHeroSetsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: HeroSetView;
+};
+
+export type CreateHeroSetAdminHoondokHeroSetsPostResponse = CreateHeroSetAdminHoondokHeroSetsPostResponses[keyof CreateHeroSetAdminHoondokHeroSetsPostResponses];
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/sets/{key}';
+};
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteError = DeleteHeroSetAdminHoondokHeroSetsKeyDeleteErrors[keyof DeleteHeroSetAdminHoondokHeroSetsKeyDeleteErrors];
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponse = DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponses[keyof DeleteHeroSetAdminHoondokHeroSetsKeyDeleteResponses];
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutData = {
+    body: HeroSetInput;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/hero/sets/{key}';
+};
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutError = UpdateHeroSetAdminHoondokHeroSetsKeyPutErrors[keyof UpdateHeroSetAdminHoondokHeroSetsKeyPutErrors];
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: HeroSetView;
+};
+
+export type UpdateHeroSetAdminHoondokHeroSetsKeyPutResponse = UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses[keyof UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses];
+
 export type AdminListMeditationSharesAdminHoondokMeditateSharesGetData = {
     body?: never;
     path?: never;
@@ -13294,6 +13979,50 @@ export type ReportClientErrorHoondokClientErrorsPostResponses = {
 };
 
 export type ReportClientErrorHoondokClientErrorsPostResponse = ReportClientErrorHoondokClientErrorsPostResponses[keyof ReportClientErrorHoondokClientErrorsPostResponses];
+
+export type PublicHeroImageHoondokHeroImagesKeyGetData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/hoondok/hero/images/{key}';
+};
+
+export type PublicHeroImageHoondokHeroImagesKeyGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PublicHeroImageHoondokHeroImagesKeyGetError = PublicHeroImageHoondokHeroImagesKeyGetErrors[keyof PublicHeroImageHoondokHeroImagesKeyGetErrors];
+
+export type PublicHeroImageHoondokHeroImagesKeyGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type TodayHeroHoondokHeroTodayGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/hero/today';
+};
+
+export type TodayHeroHoondokHeroTodayGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: HeroDay;
+};
+
+export type TodayHeroHoondokHeroTodayGetResponse = TodayHeroHoondokHeroTodayGetResponses[keyof TodayHeroHoondokHeroTodayGetResponses];
 
 export type GetLibraryHoondokLibraryGetData = {
     body?: never;

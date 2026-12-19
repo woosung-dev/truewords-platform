@@ -92,7 +92,7 @@ export const RETURN_GAP_DAYS = 3;
 
 /**
  * 오늘의 순간. isReturning·isDone 은 클라이언트에서만 알아 서버 렌더·hydration 에서는 false 다.
- * isClosingNight 는 한 주 별자리를 완성하는 밤인지(sky.ts isClosingNightAt) — 홈 별자리와 같은 판정이다.
+ * isClosingNight 는 한 주 별자리를 완성하는 밤인지 — 홈 별자리(home-sky.tsx HomeWeek)와 같은 판정이다.
  */
 export type GreetingMoment = { isReturning: boolean; isDone: boolean; isClosingNight?: boolean };
 

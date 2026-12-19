@@ -29,6 +29,7 @@ from app.modules.admin.rag_trace_router import router as rag_trace_router
 from app.modules.admin.data_router import router as admin_data_router
 from app.modules.datasource.router import router as datasource_router
 from app.modules.datasource.chunks_router import chunks_router
+from app.modules.hoondok.hero.router import router as hero_router, admin_router as hero_admin_router
 from app.modules.hoondok.practice.router import router as hoondok_router
 from app.modules.hoondok.reading.journey_router import router as journey_router
 from app.modules.hoondok.reading.library_router import router as hoondok_library_router
@@ -170,6 +171,7 @@ app.include_router(chat_router)
 app.include_router(chatbot_router)
 app.include_router(journey_router)
 app.include_router(client_errors_router)
+app.include_router(hero_router)
 app.include_router(hoondok_router)  # 훈독 공개 읽기 — 비로그인 (PLAN-HD-001 Phase 1)
 app.include_router(hoondok_notifications_router)  # 훈독 알림 설정·푸시 구독 (PLAN-HD-006)
 app.include_router(hoondok_library_router)  # 훈독 서고 3계층·읽기 기록 (PLAN-HD-007)
@@ -212,6 +214,7 @@ app.include_router(cards_admin_router, dependencies=_ADMIN_GATE)  # 책갈피 �
 app.include_router(bgm_admin_router, dependencies=_ADMIN_GATE)  # 훈독 배경음 /admin/hoondok/bgm (API-HD-085·086)
 app.include_router(meditation_share_admin_router, dependencies=_ADMIN_GATE)  # 훈독 나눔 숨김 /admin/hoondok/meditate-shares (API-HD-089·090)
 app.include_router(notices_admin_router, dependencies=_ADMIN_GATE)  # 공지·분류 /admin/hoondok/notices·notice-categories (API-HD-080~082)
+app.include_router(hero_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(official_admin_router, dependencies=_ADMIN_GATE)  # 공식 정성 /admin/hoondok/official-jeongseongs (API-HD-129~131)
 app.include_router(stats_admin_router, dependencies=_ADMIN_GATE)  # 오늘 운영 요약 /admin/hoondok/stats (API-HD-073)
 app.include_router(public_questions_admin_router, dependencies=_ADMIN_GATE)  # 공개 질문 검수 /admin/hoondok/questions (DEC-PWA-025)
