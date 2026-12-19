@@ -4944,37 +4944,41 @@
         "properties": {
           "composition": {
             "maxLength": 2000,
-            "minLength": 1,
             "title": "Composition",
             "type": "string"
           },
           "dawn": {
             "maxLength": 1000,
-            "minLength": 1,
             "title": "Dawn",
             "type": "string"
           },
           "day": {
             "maxLength": 1000,
-            "minLength": 1,
             "title": "Day",
             "type": "string"
           },
           "dusk": {
             "maxLength": 1000,
-            "minLength": 1,
             "title": "Dusk",
+            "type": "string"
+          },
+          "method": {
+            "default": "guided",
+            "enum": [
+              "guided",
+              "free",
+              "style"
+            ],
+            "title": "Method",
             "type": "string"
           },
           "night": {
             "maxLength": 1000,
-            "minLength": 1,
             "title": "Night",
             "type": "string"
           },
           "scene": {
             "maxLength": 4000,
-            "minLength": 1,
             "title": "Scene",
             "type": "string"
           },
@@ -5009,25 +5013,21 @@
         "properties": {
           "composition": {
             "maxLength": 2000,
-            "minLength": 1,
             "title": "Composition",
             "type": "string"
           },
           "dawn": {
             "maxLength": 1000,
-            "minLength": 1,
             "title": "Dawn",
             "type": "string"
           },
           "day": {
             "maxLength": 1000,
-            "minLength": 1,
             "title": "Day",
             "type": "string"
           },
           "dusk": {
             "maxLength": 1000,
-            "minLength": 1,
             "title": "Dusk",
             "type": "string"
           },
@@ -5036,15 +5036,23 @@
             "title": "Id",
             "type": "string"
           },
+          "method": {
+            "default": "guided",
+            "enum": [
+              "guided",
+              "free",
+              "style"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
           "night": {
             "maxLength": 1000,
-            "minLength": 1,
             "title": "Night",
             "type": "string"
           },
           "scene": {
             "maxLength": 4000,
-            "minLength": 1,
             "title": "Scene",
             "type": "string"
           },

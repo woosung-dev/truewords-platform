@@ -25,6 +25,7 @@ class HeroPrompt(SQLModel, table=True):
     __tablename__ = "hoondok_hero_prompts"  # pyright: ignore[reportAssignmentType]
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     title: str = Field(max_length=80)
+    method: str = Field(default="guided", max_length=12)
     style: str
     scene: str
     composition: str

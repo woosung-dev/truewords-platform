@@ -2975,6 +2975,10 @@ export type HeroPromptInput = {
      */
     dusk: string;
     /**
+     * Method
+     */
+    method?: 'guided' | 'free' | 'style';
+    /**
      * Night
      */
     night: string;
@@ -3016,6 +3020,10 @@ export type HeroPromptView = {
      * Id
      */
     id: string;
+    /**
+     * Method
+     */
+    method?: 'guided' | 'free' | 'style';
     /**
      * Night
      */

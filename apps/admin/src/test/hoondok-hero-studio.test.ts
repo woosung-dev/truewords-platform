@@ -23,6 +23,14 @@ describe("배경 제작", () => {
   it("화풍만 복사하면 기존 장면과 시간대가 포함되지 않는다", () => {
     expect(buildPrompt(data, "style")).toBe(data.style);
   });
+  it("자유 작성은 구도 고정이나 출력 수를 덧붙이지 않는다", () => {
+    const free = { ...data, method: "free" as const, scene: "다른 장소 네 곳을 그려 주세요." };
+    expect(buildPrompt(free, "all")).toBe([data.style, free.scene].join("\n\n"));
+    expect(buildPrompt(free, "style")).toBe(data.style);
+  });
+  it("화풍 전용 문서는 기본 복사에도 화풍만 담는다", () => {
+    expect(buildPrompt({ ...data, method: "style", scene: "" }, "all")).toBe(data.style);
+  });
   it("한 장을 다시 만들 때 다른 시간대 설명을 섞지 않는다", () => {
     const text = buildPrompt(data, "dusk");
     expect(text).toContain(data.dusk);

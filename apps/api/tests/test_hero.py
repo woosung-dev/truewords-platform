@@ -200,7 +200,7 @@ async def test_hero_studio_lifecycle_keeps_schedule_private_until_assignment(cli
     saved = http.post(prompts, headers=XHR, json=prompt)
     assert saved.status_code == 201
     key = saved.json()["id"]
-    assert http.get(prompts).json() == [{**prompt, "id": key}]
+    assert http.get(prompts).json() == [{**prompt, "id": key, "method": "guided"}]
     prompt["style"] = "담채화"
     assert (
         http.put(f"{prompts}/{key}", headers=XHR, json=prompt).json()["style"]
@@ -279,3 +279,32 @@ async def test_hero_studio_lifecycle_keeps_schedule_private_until_assignment(cli
         http.get(f"{BASE}/calendar?year=2028&month=1").json()[0]["periods"][3]["image"]
         == pic
     )
+
+
+async def test_prompt_methods_keep_independent_instructions(client):
+    http, _ = client
+    url = f"{BASE}/prompts"
+    data = dict(
+        title="화풍 조건",
+        style="과슈",
+        scene="",
+        composition="",
+        dawn="",
+        day="",
+        dusk="",
+        night="",
+    )
+
+    def post(**updates):
+        return http.post(url, headers=XHR, json={**data, **updates})
+
+    assert post().status_code == 422
+    assert post(method="style", scene="잘못된 장면").status_code == 422
+    assert post(method="free", scene=" ").status_code == 422
+    assert post(method="free", scene="네 장", night="밤").status_code == 422
+    assert post(method="style").status_code == 201
+    assert post(method="free", scene="한 장만 그려 주세요").status_code == 201
+    assert {p["method"]: p["scene"] for p in http.get(url).json()} == {
+        "style": "",
+        "free": "한 장만 그려 주세요",
+    }

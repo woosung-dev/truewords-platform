@@ -2,6 +2,12 @@ import type { HeroPromptInput } from "@truewords/api-client-ts/types";
 import { slotNames } from "./api";
 import { type Slot, slots } from "./schedule";
 
+export const promptMethods = {
+  guided: "시간대별 작성",
+  free: "자유 작성",
+  style: "화풍 전용",
+} as const;
+
 export const styles = {
   수채화:
     "종이의 흰빛이 살짝 비치는 투명한 수채화. 먼 풍경은 옅은 색으로 겹쳐 칠하고, 가까운 사물에는 가는 붓의 결을 남겨 주세요.",
@@ -22,7 +28,8 @@ export const blankPrompt: HeroPromptInput = {
 };
 
 export function buildPrompt(data: HeroPromptInput, mode: Slot | "all" | "style") {
-  if (mode === "style") return data.style.trim();
+  if (mode === "style" || data.method === "style") return data.style.trim();
+  if (data.method === "free") return [data.style.trim(), data.scene.trim()].join("\n\n");
   const all = mode === "all";
   return [
     all

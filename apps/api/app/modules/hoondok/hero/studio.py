@@ -1,9 +1,9 @@
 """관리자용 제작 자료. 편성에는 선택 당시의 이미지 키만 복사한다."""
 
-from typing import Annotated
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
 from app.core.errors import NotFoundError
 from app.modules.admin.service import AdminService
@@ -12,7 +12,7 @@ from app.modules.hoondok.hero.models import HeroPrompt, HeroSet
 from app.modules.hoondok.hero.service import HeroService
 
 ImageKey = Annotated[str, StringConstraints(min_length=1, max_length=36)]
-Direction = Annotated[str, StringConstraints(min_length=1, max_length=1000)]
+Direction = Annotated[str, StringConstraints(max_length=1000)]
 
 
 class StudioInput(BaseModel):
@@ -23,13 +23,26 @@ class StudioInput(BaseModel):
 
 
 class HeroPromptInput(StudioInput):
+    method: Literal["guided", "free", "style"] = "guided"
     style: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
-    scene: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
-    composition: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+    scene: Annotated[str, StringConstraints(max_length=4000)]
+    composition: Annotated[str, StringConstraints(max_length=2000)]
     dawn: Direction
     day: Direction
     dusk: Direction
     night: Direction
+
+    @model_validator(mode="after")
+    def check_method(self) -> Self:
+        directions = (self.composition, self.dawn, self.day, self.dusk, self.night)
+        if self.method == "guided":
+            if not self.scene or not all(directions):
+                raise ValueError("장면, 구도와 네 시간대를 입력해 주세요")
+        elif any(directions) or bool(self.scene) != (self.method == "free"):
+            raise ValueError(
+                "자유 작성에는 요청문을, 화풍 전용에는 화풍만 입력해 주세요"
+            )
+        return self
 
 
 class HeroPromptView(HeroPromptInput):
