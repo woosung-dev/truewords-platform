@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A안 · 정돈형 2차 — 훈독 말씀 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfaf8; --surface:#fff; --surface-2:#f1efea; --ink:#23211f; --ink-2:#5a5652; --ink-3:#6f6a65; --line:#e5e1da;
+  --accent:#c24721; --accent-soft:#fbe9e1; --accent-strong:#a03a1a; --ok:#2f7a4f; --ok-soft:#e4f1e8;
+  --hl-1:#fff0c9; --hl-2:#dcefe3; --hl-3:#ffe0d6;
+  --cover:#d8c2a4; --pages:#f7f2e8; --espresso:#241c16; --gold:#c29a5b;
+  --book-1:#2f4a3a; --book-2:#2b3a55; --book-3:#7a3a22; --book-4:#5a4632; --book-5:#4a3a5a;
+  --seg-done:#e2ad99;
+  --sans:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;
+  --serif:"Noto Serif KR","Nanum Myeongjo",serif;
+  --r-s:10px; --r-m:14px; --r-l:20px;
+  --shadow-card:0 1px 2px rgba(36,28,22,.06);
+  --shadow-pop:0 10px 30px -8px rgba(36,28,22,.35),0 2px 6px rgba(36,28,22,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);color:var(--ink);background:#e6e3de;font-size:15px;line-height:1.5;
+  font-feature-settings:"tnum" 0;-webkit-font-smoothing:antialiased;padding:56px 56px 120px}
+::selection{background:var(--hl-3);color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+svg.i.s{width:18px;height:18px}
+svg.i.xs{width:16px;height:16px}
+
+/* ---------- 캔버스 ---------- */
+.canvas-head{max-width:1180px;margin-bottom:56px;display:grid;grid-template-columns:1fr 420px;gap:48px;align-items:end}
+.canvas-head h1{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.canvas-head .by{margin-top:10px;font-size:15px;color:var(--ink-2)}
+.canvas-head .by b{color:var(--ink);font-weight:700}
+.canvas-head .one{margin-top:14px;font-size:18px;line-height:1.6;max-width:36em;color:var(--ink);text-wrap:pretty}
+.decide{background:var(--surface);border:1px solid #d8d3cb;border-radius:var(--r-m);padding:18px 20px}
+.decide h2{font-size:14px;font-weight:700;margin-bottom:10px}
+.decide ol{padding-left:18px;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.decide li+li{margin-top:6px}
+.decide li b{color:var(--ink);font-weight:600}
+.group-title{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:0 0 22px;padding-top:8px;border-top:1px solid #cfcac2;padding-top:20px}
+.row{display:flex;flex-wrap:wrap;gap:56px 44px;align-items:flex-start;margin-bottom:88px}
+.board{flex:none}
+.board .label{font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:10px;display:flex;gap:8px;align-items:baseline}
+.board .label .n{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:800}
+.board .memo{margin-top:12px;font-size:13px;line-height:1.6;color:var(--ink-2);max-width:390px;text-wrap:pretty}
+.board .memo b{color:var(--ink);font-weight:600}
+.pcboard .memo{max-width:768px}
+
+.frame{position:relative;overflow:hidden;background:var(--paper);border:1px solid #d4cfc7;
+  box-shadow:0 18px 40px -22px rgba(36,28,22,.35)}
+.m{width:390px;height:844px;border-radius:30px}
+.m.tall{height:auto;min-height:844px}
+.pcwrap{zoom:.6}
+.pc{width:1280px;height:820px;border-radius:14px}
+
+.frame.shot{height:auto;width:auto}
+.frame.shot img{width:390px;display:block}
+.frame.pcshot{width:768px;border-radius:12px}
+.frame.pcshot img{width:768px;display:block}
+a.try{color:var(--accent-strong);font-weight:700;text-underline-offset:3px}
+.canvas-head a{color:var(--accent-strong)}
+/* ---------- 앱 공통 ---------- */
+.appbar{height:56px;display:flex;align-items:center;padding:0 8px 0 20px;gap:4px;background:var(--paper)}
+.appbar.b{border-bottom:1px solid var(--line)}
+.appbar h2{font-size:19px;font-weight:700;letter-spacing:-.01em;flex:1}
+.appbar.withback{padding-left:4px}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink);flex:none}
+.ib.on{color:var(--accent)}
+.ib.on svg{fill:var(--accent);stroke:var(--accent)}
+.aa{font-family:var(--sans);font-weight:600;font-size:17px;letter-spacing:-.02em}
+.aa small{font-size:13px}
+
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:78px;background:var(--surface);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px 20px}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--ink-3);text-decoration:none;font-weight:500}
+.tabbar a.on{color:var(--accent-strong);font-weight:700}
+.tabbar a.on svg{stroke-width:2.1}
+
+.btn{height:48px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:16px;padding:0 18px;white-space:nowrap}
+.btn.pri{background:var(--accent);color:#fff}
+.btn.sec{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost{color:var(--ink)}
+.btn.block{width:100%}
+.btn.sm{height:44px;font-size:15px;font-weight:600}
+.btn.done{background:var(--ok-soft);color:var(--ok)}
+
+.seg{display:flex;gap:4px}
+.seg i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.seg i.d{background:var(--seg-done)}
+.seg i.c{background:var(--accent)}
+
+.chips{display:flex;gap:8px;overflow:hidden}
+.chip{height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--ink-2);white-space:nowrap;position:relative}
+.chip::after{content:"";position:absolute;inset:-2px 0}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+
+.meta{font-size:13px;color:var(--ink-3)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.sec-h h3{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.sec-h a{font-size:13px;color:var(--ink-3);text-decoration:none;padding:12px 0 12px 12px;margin:-12px 0}
+
+/* 표지 */
+.cover{position:relative;flex:none;background:var(--pages);border-radius:3px 6px 6px 3px;box-shadow:inset 0 0 0 1px rgba(36,28,22,.08),0 2px 6px -2px rgba(36,28,22,.25);overflow:hidden;
+  display:grid;place-items:center;font-family:var(--serif);font-weight:600;color:var(--ink);text-align:center;line-height:1.25}
+.cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:var(--spine,var(--book-1))}
+.cover::after{content:"";position:absolute;inset:6px 6px 6px 13px;border:1px solid rgba(194,154,91,.55);border-radius:2px}
+.cover span{position:relative;z-index:1;margin-left:7px;writing-mode:vertical-rl;letter-spacing:.12em;white-space:nowrap}
+.c1{--spine:var(--book-1)} .c2{--spine:var(--book-2)} .c3{--spine:var(--book-3)} .c4{--spine:var(--book-4)} .c5{--spine:var(--book-5)}
+
+/* ---------- 서고 ---------- */
+.lib{padding:0 20px 110px}
+.greet{display:flex;align-items:center;justify-content:space-between;padding:6px 0 14px}
+.greet p{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.35}
+.greet img{width:62px;height:62px;margin:-6px -4px -6px 0}
+.search{height:52px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--ink-3);font-size:15px;box-shadow:var(--shadow-card)}
+.search svg{color:var(--ink-2)}
+
+.cont{margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:20px;box-shadow:var(--shadow-card)}
+.cont .top{display:flex;gap:16px}
+.cont .txt{flex:1;min-width:0}
+.cont .where{font-size:13px;color:var(--ink-3);font-weight:500}
+.cont h4{margin-top:6px;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+.cont .first{margin-top:10px;font-family:var(--serif);font-size:15px;line-height:1.75;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cont .cover{width:64px;height:88px;font-size:14px}
+.cont .prog{margin:16px 0 14px;display:flex;align-items:center;gap:12px}
+.cont .prog .seg{flex:1}
+.cont .prog span{font-size:13px;color:var(--ink-2);font-weight:600;white-space:nowrap}
+
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden}
+.li{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 8px 12px 16px;text-decoration:none;color:inherit}
+.li+.li{border-top:1px solid var(--line)}
+.li .t{flex:1;min-width:0}
+.li .t b{display:block;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.li .t span{display:block;font-size:13px;color:var(--ink-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .chev{color:var(--ink-3);width:28px;display:grid;place-items:center}
+.li .ico{width:40px;height:40px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;color:var(--ink-2);flex:none}
+.li .ico img{width:40px;height:40px}
+.blk{margin-top:28px}
+
+.state{width:22px;height:22px;flex:none}
+.recent .li{min-height:60px}
+.recent .when{font-size:12px;color:var(--ink-3);white-space:nowrap;padding-right:8px}
+
+.books .book{display:flex;gap:14px;padding:16px 4px 16px 16px;align-items:flex-start}
+.books .book+.book{border-top:1px solid var(--line)}
+.books .cover{width:52px;height:72px;font-size:12px}
+.books .info{flex:1;min-width:0}
+.books .info b{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.books .info .k{font-size:13px;color:var(--ink-3);margin-left:6px}
+.books .info p{font-size:13px;color:var(--ink-2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.books .info .acts{margin-top:6px;display:flex;gap:4px;margin-left:-10px}
+.tl{height:36px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--accent-strong);display:inline-flex;align-items:center;gap:4px;position:relative}
+.tl::after{content:"";position:absolute;inset:-4px 0}
+.tl.n{color:var(--ink-2)}
+.star{color:var(--ink-3)}
+.star.on{color:var(--gold)}
+.star.on svg{fill:var(--gold);stroke:var(--gold)}
+
+/* 빈 상태 */
+.start{margin-top:20px;border:1px dashed #cfc8bd;border-radius:var(--r-l);padding:20px;background:var(--surface)}
+.start .h{display:flex;gap:14px;align-items:center}
+.start img{width:64px;height:64px;flex:none}
+.start h4{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.start p{font-size:14px;color:var(--ink-2);margin-top:4px;line-height:1.55}
+.start .pick{margin-top:16px;display:flex;gap:12px;align-items:center;padding:12px;background:var(--paper);border-radius:12px;}
+.start .pick .cover{width:46px;height:60px;font-size:10px}
+.start .pick b{font-size:15px}
+.start .pick span{display:block;font-size:13px;color:var(--ink-3)}
+.empty-line{font-size:14px;color:var(--ink-3);padding:18px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);line-height:1.55}
+
+/* ---------- 읽기 ---------- */
+.rd-head{padding:8px 20px 0}
+.rd-head .part{font-size:13px;color:var(--ink-3);font-weight:500}
+.rd-head .ttl{display:flex;align-items:baseline;gap:8px;margin-top:4px;flex-wrap:wrap}
+.rd-head h3{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.rd-head .pos{font-size:13px;color:var(--ink-2);font-weight:600}
+.rd-head .seg{margin-top:12px}
+.rd-head .src{margin-top:8px;font-size:12px;color:var(--ink-3)}
+
+.listen{margin:14px 20px 0;height:56px;border-radius:14px;background:var(--espresso);color:var(--pages);display:flex;align-items:center;gap:10px;padding:0 6px 0 6px}
+.listen .play{width:44px;height:44px;border-radius:50%;background:var(--pages);color:var(--espresso);display:grid;place-items:center;flex:none}
+.listen .play svg{width:18px;height:18px;margin-left:2px}
+.listen .lt{flex:1;min-width:0}
+.listen .lt b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.listen .bar{height:3px;border-radius:2px;background:rgba(247,242,232,.2);margin-top:7px;position:relative}
+.listen .bar i{position:absolute;left:0;top:0;bottom:0;width:22%;background:var(--gold);border-radius:2px}
+.listen .voice{height:44px;display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:0 10px;border-radius:10px;white-space:nowrap}
+
+.hint{margin:14px 20px 0;display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink-2);background:var(--surface-2);border-radius:10px;padding:4px 4px 4px 12px}
+.hint span{flex:1;line-height:1.45}
+.hint button{height:36px;padding:0 10px;font-size:13px;font-weight:700;color:var(--accent-strong)}
+
+.text{padding:18px 20px 120px 0;font-family:var(--serif);font-size:17px;line-height:1.86;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.p{display:grid;grid-template-columns:52px 1fr;margin-bottom:16px}
+.p .no{font-family:var(--sans);font-size:12px;color:var(--ink-3);text-align:right;padding:5px 12px 0 0;font-variant-numeric:tabular-nums}
+.p .no.cur{color:var(--accent-strong);font-weight:700}
+.p .src{font-family:var(--sans);font-size:12px;color:var(--ink-3);white-space:nowrap}
+mark{background:var(--hl-1);color:inherit;padding:2px 0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+mark.g{background:var(--hl-2)} mark.r{background:var(--hl-3)}
+.sel{background:rgba(194,71,33,.16);box-shadow:0 0 0 0 transparent;position:relative}
+.handle{display:inline-block;width:2px;height:1.3em;background:var(--accent);vertical-align:-.25em;position:relative}
+.handle::before{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--accent);left:-4px}
+.handle.a::before{top:-9px} .handle.b::before{bottom:-9px}
+.notemark{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--surface-2);color:var(--ink-2);vertical-align:-3px;margin-left:4px}
+.notemark svg{width:14px;height:14px}
+
+.tools{position:absolute;left:0;right:0;bottom:0;height:80px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:4px 6px 22px}
+.tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--ink-2);border-radius:12px}
+.tools button.on{color:var(--accent-strong);background:var(--accent-soft)}
+
+/* 선택 메뉴 */
+.selmenu{position:absolute;left:16px;right:16px;background:var(--espresso);color:var(--pages);border-radius:14px;box-shadow:var(--shadow-pop);padding:6px;z-index:5}
+.selmenu .r1{display:flex;align-items:center;gap:2px;padding:2px 4px 8px;border-bottom:1px solid rgba(247,242,232,.14)}
+.selmenu .r1 .lab{font-size:12px;color:rgba(247,242,232,.75);margin-right:auto;padding-left:6px}
+.dot{width:44px;height:44px;display:grid;place-items:center;border-radius:10px}
+.dot i{width:24px;height:24px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.dot.on i{box-shadow:0 0 0 2px var(--espresso),0 0 0 4px var(--pages)}
+.selmenu .r2{display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px}
+.selmenu .r2 button{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;border-radius:10px;color:var(--pages)}
+.selmenu.below::after{bottom:auto;top:-6px}
+.selmenu::after{content:"";position:absolute;left:var(--ax,60%);bottom:-6px;width:12px;height:12px;background:var(--espresso);transform:rotate(45deg);border-radius:2px}
+
+/* 시트 */
+.scrim{position:absolute;inset:0;background:rgba(36,28,22,.42);z-index:6}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:22px 22px 0 0;z-index:7;padding:0 20px 28px;box-shadow:0 -8px 30px -10px rgba(36,28,22,.3)}
+.sheet .grip{width:40px;height:4px;border-radius:2px;background:#d6d1c9;margin:10px auto 6px}
+.sheet .sh{display:flex;align-items:center;gap:8px;min-height:52px}
+.sheet .sh h4{font-size:18px;font-weight:800;letter-spacing:-.02em;flex:1}
+.sheet .sh .ib{margin-right:-10px}
+.sheet .note{font-size:12px;color:var(--ink-3);font-weight:500}
+.sheet .not-official{font-size:12px;font-weight:600;color:var(--ink-2);background:var(--surface-2);border-radius:6px;padding:3px 8px;white-space:nowrap}
+
+.quote{font-family:var(--serif);font-size:15px;line-height:1.75;color:var(--ink-2);padding:12px 14px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.quote .w{font-family:var(--sans);font-size:12px;color:var(--ink-3);display:block;margin-bottom:4px;font-weight:600}
+.ai-body{margin-top:16px;font-size:15.5px;line-height:1.75;color:var(--ink)}
+.ai-body p+p{margin-top:10px}
+.ai-body h5{font-size:15px;font-weight:700;margin-bottom:6px}
+.refs{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--ink-3)}
+.refs a{height:32px;display:inline-flex;align-items:center;padding:0 10px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-variant-numeric:tabular-nums}
+.sheet .acts{margin-top:18px;display:flex;gap:8px}
+.sheet .acts .btn{flex:1}
+
+.set{padding:14px 0;border-top:1px solid var(--line)}
+.set:first-of-type{border-top:0}
+.set .k{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between}
+.set .k span{font-weight:500;color:var(--ink-3);font-size:13px}
+.opt{display:flex;background:var(--surface-2);border-radius:12px;padding:4px;gap:4px}
+.opt label{flex:1;height:44px;display:grid;place-items:center;border-radius:9px;font-size:15px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+#z-1:checked~.set label[for=z-1],#z-2:checked~.set label[for=z-2],#z-3:checked~.set label[for=z-3],#z-4:checked~.set label[for=z-4],#z-5:checked~.set label[for=z-5],
+#f-serif:checked~.set label[for=f-serif],#f-sans:checked~.set label[for=f-sans],#l-1:checked~.set label[for=l-1],#l-2:checked~.set label[for=l-2],#l-3:checked~.set label[for=l-3],
+.opt input:checked+label{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(36,28,22,.08),0 2px 8px -4px rgba(36,28,22,.2)}
+.opt input:focus-visible+label{outline:2px solid var(--accent);outline-offset:1px}
+.sizes label{font-family:var(--serif)}
+.preview{margin-top:4px;padding:14px 16px;border-radius:12px;background:var(--paper);border:1px solid var(--line);font-family:var(--serif);font-size:17px;line-height:1.86;color:var(--ink);transition:font-size .2s cubic-bezier(.2,.8,.2,1),line-height .2s}
+#f-sans:checked~.preview{font-family:var(--sans)}
+#z-1:checked~.preview{font-size:15px} #z-2:checked~.preview{font-size:16px} #z-4:checked~.preview{font-size:19px} #z-5:checked~.preview{font-size:21px}
+#l-1:checked~.preview{line-height:1.6} #l-3:checked~.preview{line-height:2.1}
+.aa-form>input{position:absolute;opacity:0;pointer-events:none}
+
+/* 목차 */
+.toc .summary{display:flex;gap:10px;align-items:center;padding:4px 0 12px;font-size:13px;color:var(--ink-2)}
+.toc .summary .seg{flex:1}
+.toc .grp{font-size:12px;font-weight:700;color:var(--ink-3);padding:14px 0 6px}
+.toc .row-t{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 10px;margin:0 -10px;border-radius:12px}
+.toc .row-t .nm{flex:1;font-size:15px;line-height:1.4}
+.toc .row-t .ai{font-size:11px;font-weight:600;color:var(--ink-3);border:1px solid var(--line);border-radius:5px;padding:1px 5px;margin-left:6px;white-space:nowrap;vertical-align:1px}
+.toc .row-t .min{font-size:13px;color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.toc .row-t.cur{background:var(--accent-soft)}
+.toc .row-t.cur .nm{font-weight:700;color:var(--accent-strong)}
+.toc .row-t.cur .min{color:var(--accent-strong)}
+.toc .sub{margin:2px 0 6px 34px;display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.toc .sub a{height:36px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--ink-2);text-decoration:none;font-variant-numeric:tabular-nums;background:var(--surface)}
+.toc .sub a.d{background:var(--surface-2);color:var(--ink-3);border-color:transparent}
+.toc .sub a.c{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* 구간 끝 */
+.endblock{margin:6px 20px 0;padding:22px 20px 20px;border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line)}
+.endblock .h{display:flex;gap:12px;align-items:center}
+.endblock img{width:56px;height:56px;flex:none}
+.endblock h4{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.endblock .h p{font-size:13px;color:var(--ink-3);margin-top:2px}
+.endblock .seg{margin:16px 0 18px}
+.endblock .two{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:8px}
+.endblock .two .btn{font-size:15px;padding:0 10px}
+.endblock .ask{margin-top:6px;width:100%;height:44px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.streak{margin-top:12px;font-size:13px;color:var(--ink-2);text-align:center}
+.streak b{color:var(--ink)}
+
+/* 보내기 */
+.share-card{margin:4px 0 0;border-radius:16px;padding:26px 24px 20px;background:var(--pages);border:1px solid #e7dfcf;position:relative}
+.share-card q{display:block;font-family:var(--serif);font-size:18px;line-height:1.8;color:var(--espresso);font-weight:500;quotes:none;word-break:keep-all;text-wrap:pretty}
+.share-card .from{margin-top:16px;padding-top:12px;border-top:1px solid rgba(194,154,91,.45);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#6b5a48}
+.share-card .from b{font-weight:700;color:var(--espresso)}
+.share-card .brand{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--espresso)}
+.share-card .brand img{width:22px;height:22px}
+.share-card.dark{background:var(--espresso);border-color:var(--espresso)}
+.swatches{display:flex;gap:10px;margin-top:14px;align-items:center}
+.swatches .lab{font-size:13px;color:var(--ink-2);font-weight:600;margin-right:auto}
+.sw{width:44px;height:44px;border-radius:12px;display:grid;place-items:center}
+.sw i{width:30px;height:30px;border-radius:8px;display:block;box-shadow:inset 0 0 0 1px rgba(36,28,22,.12)}
+.sw.on i{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.dest{margin-top:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.dest button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink-2);padding:6px 0}
+.dest .c{width:52px;height:52px;border-radius:16px;background:var(--surface-2);display:grid;place-items:center;color:var(--ink)}
+.toggle-row{margin-top:14px;display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px;color:var(--ink-2)}
+.switch{width:44px;height:26px;border-radius:13px;background:var(--ink);position:relative}
+.switch::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;right:3px}
+
+.foot{position:absolute;left:0;right:0;bottom:0;padding:12px 20px 30px;background:var(--paper);border-top:1px solid var(--line)}
+.foot .meta{text-align:center;margin-top:8px}
+
+.gift{padding:6px 20px 0}
+.gift .for{font-size:14px;color:var(--ink-2);font-weight:600;text-align:center}
+.gift h3{text-align:center;font-size:21px;font-weight:800;letter-spacing:-.02em;margin-top:4px}
+.gift .card{margin-top:20px;background:var(--pages);border:1px solid #e7dfcf;border-radius:18px;padding:30px 24px 22px;position:relative}
+.gift .card q{display:block;font-family:var(--serif);font-size:20px;line-height:1.85;color:var(--espresso);font-weight:500;quotes:none;word-break:keep-all;text-wrap:pretty}
+.gift .card .src{margin-top:18px;padding-top:12px;border-top:1px solid rgba(194,154,91,.45);font-size:13px;color:#6b5a48;line-height:1.5}
+.gift .card .src b{color:var(--espresso);font-weight:700}
+.gift .why{margin-top:14px;font-size:14px;line-height:1.7;color:var(--ink-2);padding:0 4px}
+.gift .why .not-official{font-size:11.5px;font-weight:600;color:var(--ink-2);background:var(--surface-2);border-radius:6px;padding:2px 7px;margin-right:6px}
+.gift .row3{margin-top:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gift .row3 .btn{font-size:14px;padding:0;height:48px;flex-direction:column;gap:2px}
+.gift .row3 .btn span{font-size:12.5px;font-weight:600}
+.gift .row3 .btn{height:64px}
+
+/* ---------- PC ---------- */
+.topnav{height:64px;border-bottom:1px solid var(--line);background:var(--surface);display:flex;align-items:center;padding:0 40px;gap:28px}
+.logo{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.logo img{width:34px;height:34px}
+.topnav nav{display:flex;gap:4px}
+.topnav nav a{height:40px;padding:0 14px;display:grid;place-items:center;border-radius:10px;font-size:15px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.topnav nav a.on{background:var(--surface-2);color:var(--ink);font-weight:700}
+.topnav .sp{flex:1}
+.topnav .gs{width:300px;height:40px;border-radius:10px;background:var(--surface-2);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--ink-3);font-size:14px}
+
+.pclib{max-width:1120px;margin:0 auto;padding:36px 0 40px}
+.pclib .hd{display:flex;align-items:center;gap:28px}
+.pclib .hd h2{font-size:28px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.pclib .hd .search{flex:1;height:56px;font-size:16px}
+.pclib .hd img{width:72px;height:72px;margin:-12px 0}
+.pclib .g{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;margin-top:28px;align-items:start}
+.pclib .cont{margin-top:0;padding:28px}
+.pclib .cont h4{font-size:26px}
+.pclib .cont .first{font-size:16px}
+.pclib .cont .cover{width:92px;height:128px;font-size:17px}
+.pclib .cont .bot{display:flex;gap:10px}
+.pclib .cont .bot .btn.pri{flex:1}
+.pclib .side{display:flex;flex-direction:column;gap:20px}
+.shelf{margin-top:36px}
+.shelf .hrow{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.shelf .hrow h3{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.shelf .hrow .cnt{color:var(--ink-3);font-weight:600;font-size:15px;margin-left:-10px}
+.shelf .hrow .chips{margin-left:auto}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:20px}
+.bk{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden}
+.bk .pic{background:var(--surface-2);height:150px;display:grid;place-items:center;position:relative}
+.bk .pic .cover{width:92px;height:126px;font-size:15px}
+.bk .pic .star{position:absolute;right:4px;top:4px}
+.bk .bi{padding:14px 14px 10px}
+.bk .bi b{font-size:16px;font-weight:700}
+.bk .bi .k{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+.bk .bi p{font-size:13px;color:var(--ink-2);margin-top:8px;line-height:1.45;height:38px;overflow:hidden}
+.bk .bi .acts{display:flex;margin:6px -10px 0}
+
+.pcread{display:grid;grid-template-columns:272px 1fr 340px;height:756px}
+.pcread .l{border-right:1px solid var(--line);overflow:hidden;padding:20px 20px 0;background:var(--paper)}
+.pcread .l .back{display:flex;align-items:center;gap:6px;height:40px;font-size:14px;color:var(--ink-2);font-weight:500}
+.pcread .l h4{font-size:20px;font-weight:800;margin:10px 0 2px}
+.pcread .l .toc .row-t{min-height:44px;padding:4px 8px;margin:0 -8px}
+.pcread .l .toc .row-t .nm{font-size:14px}
+.pcread .c{overflow:hidden;position:relative;background:var(--paper)}
+.pcread .c .cbar{height:60px;display:flex;align-items:center;padding:0 24px 0 48px;border-bottom:1px solid var(--line);gap:4px}
+.pcread .c .cbar h3{flex:1;font-size:18px;font-weight:800}
+.pcread .c .inner{max-width:680px;margin:0 auto;padding:24px 24px 0}
+.pcread .c .rd-head{padding:0}
+.pcread .c .listen{margin:16px 0 0}
+.pcread .c .text{padding:16px 0 0 0;font-size:18px}
+.pcread .c .p{grid-template-columns:56px 1fr}
+.pcread .c .ptools{position:absolute;left:0;right:0;bottom:0;height:60px;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;gap:8px;align-items:center}
+.pcread .c .ptools button{height:44px;padding:0 14px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink-2);border-radius:10px}
+.pcread .c .ptools .done{margin-left:20px;background:var(--accent);color:#fff;padding:0 18px}
+.pcread .r{border-left:1px solid var(--line);background:var(--surface);padding:20px 24px;overflow:hidden}
+.ptab{display:flex;background:var(--surface-2);border-radius:12px;padding:4px}
+.ptab a{flex:1;height:40px;display:grid;place-items:center;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink-2);text-decoration:none}
+.ptab a.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(36,28,22,.08)}
+.pcread .r .ctx{margin-top:20px;display:flex;justify-content:space-between;align-items:center}
+.pcread .r .ctx b{font-size:13px;color:var(--ink-2)}
+.pcread .r h5{font-size:17px;font-weight:800;margin-top:8px;letter-spacing:-.01em}
+.pcread .r .ai-body{font-size:15px}
+.pcread .r .mynote{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.pcread .r .mynote .k{font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:8px}
+.pcread .r .mynote .n{font-size:14px;line-height:1.6;padding:12px;border-radius:10px;background:var(--hl-1)}
+.pcread .r .mynote .n span{display:block;font-size:12px;color:var(--ink-3);margin-top:6px}
+</style>
+</head>
+<body>
+
+<!-- 아이콘 (한 굵기 1.75, 직접 그린 SVG) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5a6.5 6.5 0 0 1 11 0"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.5L7 20z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></symbol>
+    <symbol id="i-hl" viewBox="0 0 24 24"><path d="m14.5 4.5 5 5-8 8h-5v-5z"/><path d="M4 21h9"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M14.5 4v4.5H19M9 13h6M9 16.5h4"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.8 2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 5.5h15v10h-9l-4.5 3.5v-3.5H4.5z"/><path d="M9 10.5h6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="i-down2" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4h-4"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M12 4.5c-4.7 0-8.5 3-8.5 6.7 0 2.4 1.6 4.5 4 5.7l-.8 3.1 3.6-2.3c.6.1 1.1.1 1.7.1 4.7 0 8.5-3 8.5-6.6S16.7 4.5 12 4.5z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5c2.8-.8 5.5-.6 8 1v13c-2.5-1.6-5.2-1.8-8-1z"/><path d="M20 5.5c-2.8-.8-5.5-.6-8 1v13c2.5-1.6 5.2-1.8 8-1z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 12.5h8M8 16h5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M3 18.5h18M7 18.5a5 5 0 0 1 10 0"/><path d="M12 6.5v2M5.8 9.8l1.4 1.4M18.2 9.8l-1.4 1.4M2.8 14.5h2M19.2 14.5h2"/></symbol>
+    <symbol id="i-ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.6"/></symbol>
+    <symbol id="i-books" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="4.5" height="15" rx="1"/><rect x="9.5" y="4.5" width="4.5" height="15" rx="1"/><path d="m15.6 6 3.7-1 3 13.8-3.7 1z"/></symbol>
+    <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 20.5v-8"/><path d="M12 12.5C12 8.5 9.2 6 4.5 6c0 4 2.8 6.5 7.5 6.5z"/><path d="M12 14.5c0-3.5 2.6-6 7.5-6 0 3.5-2.6 6-7.5 6z"/></symbol>
+    <symbol id="s-empty" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.5" fill="none" stroke="#bdb6ad" stroke-width="1.5"/></symbol>
+    <symbol id="s-half" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.5" fill="none" stroke="#a03a1a" stroke-width="1.5"/><path d="M11 2.5a8.5 8.5 0 0 1 0 17z" fill="#a03a1a"/></symbol>
+    <symbol id="s-done" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.25" fill="#2f7a4f"/><path d="m7 11.3 2.7 2.7 5.3-5.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="canvas-head">
+  <div>
+    <h1>A안 · 정돈형 <span style="font-weight:600;color:var(--ink-3);font-size:24px">2차</span></h1>
+    <p class="by">사용한 스킬 <b>impeccable</b> (운영 디자인 시스템 유지 + craft floor 점검)</p>
+    <p class="by" style="margin-top:6px"><a class="try" href="app.html">직접 눌러보기: app.html</a> · 세션 정리는 맨 위 "다음 세션용 정리"와 <a href="../README.md">README.md</a></p>
+    <p class="one">운영의 크림 종이, 테라코타, 명조 본문은 그대로 두고 정보 순서, 누르는 크기(44px 이상), 글자 대비, 빈 화면을 다듬었습니다. 2차에서는 마음 한 장을 빼고, 프로토 형태의 검색, 수치형 읽기 설정, 즐겨찾기, 앞단 요약 보기를 넣었습니다. 3차에서는 서고 오른쪽 칸을 "오늘 훈독 말씀"으로 바꾸고 읽기 설정의 배경·화면 밝기를 뺐습니다. 아래 "2차" 프레임은 app.html을 실제로 눌러 찍은 화면입니다.</p>
+  </div>
+  <aside class="decide">
+    <h2>정해 주셔야 할 것 4가지</h2>
+    <ol>
+      <li><b>읽는 동안 하단 탭 숨기기</b> → 추천: 숨기고 도구 막대만 보이기 (뒤로가기로 서고 복귀)</li>
+      <li><b>서고 밤하늘 배너</b> → 추천: 인사 한 줄 + 작은 부엉이로 줄이고 이어 읽기를 맨 위로</li>
+      <li><b>읽기 정렬 기본값</b> → 추천: 왼쪽 맞춤 (양쪽 맞춤은 좁은 화면에서 낱말 사이가 벌어져서 고를 때만 글자 단위 줄바꿈)</li>
+      <li><b>페이지 넘김 제공 여부</b> → 추천: 이번엔 스크롤만, 페이지 넘김은 구간 구조와 맞춰 본 뒤</li>
+    </ol>
+  </aside>
+</header>
+
+<!-- ================= 다음 세션용 정리 (2026-12-18) ================= -->
+<style>
+.ho{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:32px 36px;margin:0 0 72px;max-width:1500px}
+.ho h2{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}.ho .ho-sub{color:var(--ink-3);font-size:14px;margin:0 0 26px}
+.ho-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:28px 40px}
+.ho h3{font-size:15px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.ho table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.55}
+.ho td{padding:7px 8px 7px 0;vertical-align:top;border-bottom:1px solid #efece6}
+.ho td:first-child{width:34%;color:var(--ink-2);font-weight:600}
+.ho ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;color:var(--ink-2)}.ho li b{color:var(--ink)}
+.st{display:inline-block;font-size:11.5px;font-weight:700;border:1px solid #cfc9c0;border-radius:5px;padding:0 6px;margin-right:6px;color:var(--ink-2)}
+.st.ok{background:var(--ink);color:#fff;border-color:var(--ink)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin:4px 0 10px}.flow span{border:1px solid var(--line);border-radius:8px;padding:4px 9px;background:var(--paper)}.flow i{font-style:normal;color:var(--ink-3)}
+</style>
+<section class="ho" id="handover">
+  <h2>다음 세션용 정리</h2>
+  <p class="ho-sub">2026-12-18 세션에서 정한 것 · 화면 구조 · 데이터 연결 · 남은 일. 시안은 정적 HTML이며 앱 코드(apps/web)와 무관함. 자세한 내용은 같은 폴더의 README.md.</p>
+  <div class="ho-grid">
+    <div>
+      <h3>정한 것</h3>
+      <table>
+        <tr><td>진행 범위</td><td><span class="st ok">확정</span>A안(impeccable)만 갱신. B·C안은 마지막에 합침.</td></tr>
+        <tr><td>마음 한 장</td><td><span class="st ok">확정</span>이번 출시에서 뺌.</td></tr>
+        <tr><td>서고 순서</td><td><span class="st ok">확정</span>이어 읽기 → 오늘 훈독 말씀 + "이 장 요약 보기" 줄 → 책(전체/즐겨찾기) → 최근 읽은 말씀.</td></tr>
+        <tr><td>서고 PC 오른쪽 칸</td><td><span class="st ok">확정</span>"오늘 훈독 말씀" 카드(훈독 전/진행 중/마친 뒤 "✓ 새김·기도"/새벽 0~5시). 버튼은 테두리(보조), 핵심 문장 1줄, 그림에 "AI가 만든 그림". 2위였던 "이번 주 말씀 카드"는 미채택.</td></tr>
+        <tr><td>읽기 설정</td><td><span class="st ok">확정</span>배경·화면 밝기 뺌(웹앱 부담). 글꼴 5·정렬·크기·줄/문단 간격·여백·±버튼·초기화 유지. 페이지 넘김은 검토 필요(스크롤 우선).</td></tr>
+        <tr><td>읽기 중 AI 요약·묵상</td><td><span class="st ok">확정</span>P3 장 끝 묵상 카드 채택(app.html·프레임 08 반영). P2 문단 근거 팝오버는 오픈 후 반응 보고(PRD 후속). P1 참고.</td></tr>
+        <tr><td>단락 AI 설명</td><td><span class="st ok">확정</span>계획 없음. 구절 메뉴에서 "AI 설명" 뺌. 도구 막대는 "AI 요약"(장 요약, 요약 없는 장은 숨김).</td></tr>
+        <tr><td>공유</td><td><span class="st ok">확정</span>읽기 머리줄 보내기 아이콘 뺌. 구절 메뉴 "보내기" = 기존 말씀 카드 공유로만.</td></tr>
+        <tr><td>칠한 구절</td><td><span class="st ok">확정</span>누르면 색 바꾸기·노트 보기·복사·보내기·삭제, 지운 뒤 되돌리기.</td></tr>
+        <tr><td>"책갈피" 이름</td><td><span class="st">미정</span>PR #579는 "책갈피". 사용자는 "말씀 카드"도 괜찮다고 봄("카드에 줄이 엮인다" 표현 OK). 서고·읽기 화면에선 "책갈피"를 읽던 자리 뜻으로 쓰지 않음.</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>화면 흐름</h3>
+      <div class="flow"><span>서고</span><i>→</i><span>이어 읽기 / 오늘 훈독 말씀 / 책</span><i>→</i><span>읽기(구간 약 3분)</span><i>→</i><span>장 마지막 구간 끝</span><i>→</i><span>묵상 카드(그림·리드 → 질문·적기)</span></div>
+      <div class="flow"><span>구절 선택</span><i>→</i><span>형광펜 3색 · 노트 · 복사 · 보내기</span><i>·</i><span>칠한 구절 누름 → + 삭제</span></div>
+      <h3 style="margin-top:22px">데이터 연결 (계약 기준, 실호출 미검증)</h3>
+      <ul>
+        <li><b>오늘 훈독 카드</b>: GET /hoondok/ai-daily/today → content.title·key_sentence, location_label, paragraph_from/to, images. 새로 필요: 절 전체 단락 수, 서고에서 읽을 훈독 단계 진행값.</li>
+        <li><b>묵상 카드·AI 요약</b>: AI 요약(장 단위, 책당 3개, 2020 기념문집 0개) → lead, key_points, reflection_questions, images, next_id. 새로 필요: 구간→요약 연결(마지막 구간 판별), 묵상 메모 저장 자리, 자동으로 여는 규칙.</li>
+        <li><b>미확인</b>: 본문 단락 번호(책 전체)와 요약 근거 번호(장 안)의 맞춤 규칙.</li>
+        <li><b>없음/미확인 API</b>: 책 즐겨찾기, 책별 요약 묶음, 읽는 시간, 공유 이미지 카드 재사용 범위.</li>
+      </ul>
+      <h3 style="margin-top:22px">남은 일</h3>
+      <ul>
+        <li><b>PR #579 머지 후</b> PRD 문서 PR: DEC-PWA-043(묵상 카드), AC-003-후속(문단 근거), 단락 "질문하기"(구절이 속한 책 카테고리 비중을 높여 답함, 예 1:1:1:1:6 · 기록 위치·추천 질문 노출·하루 5회 한도 관계 미정). 초안: prd-followup-draft.md</li>
+        <li><b>캔버스 위 결정 4가지</b>(읽는 동안 하단 탭 숨기기, 밤하늘 배너 축소, 정렬 기본 왼쪽, 페이지 넘김 보류): 추천안 있음, 사용자 확정 전.</li>
+        <li><b>A·B·C 합치기</b>, 이후 apps/web 구현과 백엔드 범위 논의.</li>
+        <li><b>알려진 한계</b>: 휴대폰 기본 선택 메뉴와 겹칠 수 있음(실기기 미확인), 두 문단에 걸친 선택은 첫 문단까지만, 모바일 처음 방문 줄바꿈.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================= 서고 ================= -->
+<h2 class="group-title">말씀 서고</h2>
+<section class="row">
+  <figure class="board">
+    <figcaption class="label"><span class="n">01</span> 서고 · 모바일 (스크롤 전체, 실제 캡처)</figcaption>
+    <div class="frame m shot tallshot"><img src="shots/v2_m_0_서고_전체.jpg" alt="서고 · 모바일 (스크롤 전체, 실제 캡처) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 첫 줄 오른쪽 칸을 확정안 "오늘 훈독 말씀"으로 바꿈. 순서는 이어 읽기 → 오늘 훈독 카드 → 이 장 요약 보기 | 모아보기 → 책(전체/즐겨찾기) → 최근 읽은 말씀. 오늘 훈독 버튼은 테두리 버튼이라 주황 버튼은 "이어 읽기" 하나뿐. 그림 아래 "AI가 만든 그림".</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">01-c</span> 서고 · 즐겨찾기 필터</figcaption>
+    <div class="frame m shot"><img src="shots/v2_m_2_즐겨찾기필터.jpg" alt="서고 · 즐겨찾기 필터 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 오늘 훈독 칸 바로 아래 "이 장 요약 보기 | 모아보기" 줄, 그 아래 책. 필터는 전체 / 즐겨찾기 두 개만. 즐겨찾기를 고르면 "책 2"처럼 개수가 바뀌고, 0개면 빈 상태 한 줄이 나옴.</p>
+  </figure>
+
+  <!-- 12. 서고 빈 상태 -->
+  <figure class="board">
+    <figcaption class="label"><span class="n">01-b</span> 서고 · 처음 방문 (읽은 기록 없음, 실제 캡처)</figcaption>
+    <div class="frame m shot tallshot"><img src="shots/v2_m_1b_서고_처음방문.jpg" alt="서고 · 처음 방문 (실제 캡처) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 이어 읽기 자리는 "처음이라면 여기서 시작해요" + "첫 구간 읽기"로 채움. 오늘 훈독 칸은 훈독 전 상태(빈 4칸 + 훈독 시작하기). 최근 읽은 말씀은 "없음" 대신 다음에 무엇이 생기는지 한 줄. app.html?first=1</p>
+  </figure>
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">02</span> 서고 · PC 1280 (실제 캡처, 60% 크기)</figcaption>
+    <div class="frame pcshot"><img src="shots/v2_pc_1_서고.jpg" alt="서고 · PC 1280 (실제 캡처, 60% 크기) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 오른쪽 칸 = 오늘 훈독 카드(마친 뒤) + "이 장 요약 보기 | 모아보기". PC에서는 핵심 문장을 1줄 말줄임으로 줄이고, 왼쪽 이어 읽기 카드는 본문 한 단락 전체와 단락·쪽 표시를 보여 줘서 두 칸 높이가 맞고 가운데가 비지 않음. 주 행동(주황)은 "이어 읽기" 하나.</p>
+  </figure>
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">02-b</span> 서고 · 오늘 훈독 칸 상태 4가지 (PC, 실제 캡처)</figcaption>
+    <div class="frame pcshot" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;background:#f4f2ee">
+      <img src="shots/v3_pc_오늘훈독_before.jpg" alt="훈독 전" style="width:100%" loading="lazy"><img src="shots/v3_pc_오늘훈독_doing.jpg" alt="진행 중" style="width:100%" loading="lazy">
+      <img src="shots/v3_pc_오늘훈독_done.jpg" alt="마친 뒤" style="width:100%" loading="lazy"><img src="shots/v3_pc_오늘훈독_dawn.jpg" alt="새벽 0~5시" style="width:100%;align-self:start" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 왼쪽 위부터 훈독 전(빈 4칸 · 훈독 시작하기) / 진행 중(새김·발견 채움 · 적용부터 이어 하기) / 마친 뒤(새김·기도 칩 · 책에서 앞뒤로 읽기, 기본) / 새벽(한 줄). app.html?today=before|doing|done|dawn 로 바꿔 볼 수 있음.</p>
+  </figure>
+</section>
+
+<!-- ================= 2차: 검색 · 요약 · 읽기 설정 ================= -->
+<h2 class="group-title">말씀 검색 (2차 · 프로토 형태)</h2>
+<section class="row">
+  <figure class="board">
+    <figcaption class="label"><span class="n">S1</span> 말씀 검색 · 모바일 시트 (결과)</figcaption>
+    <div class="frame m shot"><img src="shots/v2_m_3_검색결과.jpg" alt="말씀 검색 · 모바일 시트 (결과) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 아래에서 올라오는 시트. 입력창 안 지우기 x, 찾기 버튼, 결과마다 "책 · 단락 · 장 제목"과 앞뒤 문맥, 검색어 형광 표시. 누르면 그 단락으로 이동.</p>
+  </figure>
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">S2</span> 말씀 검색 · PC 대화상자 (결과)</figcaption>
+    <div class="frame pcshot"><img src="shots/v2_pc_2_검색결과.jpg" alt="말씀 검색 · PC 대화상자 (결과) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 화면 가운데 대화상자. 처음엔 최근 검색·추천 칩·검색 범위 한 줄, 아래 "AI 질문에서 물어보기 →". 큰 검색창·머리줄 아이콘·Ctrl K 모두 이 창을 엶.</p>
+  </figure>
+</section>
+<h2 class="group-title">요약 보기 (2차 · 책 카드 앞단에서 바로)</h2>
+<section class="row">
+  <figure class="board">
+    <figcaption class="label"><span class="n">Y1</span> 요약 보기 · 모바일 시트</figcaption>
+    <div class="frame m shot"><img src="shots/v2_m_6_요약보기.jpg" alt="요약 보기 · 모바일 시트 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 표지·책·장 제목, 명조로 큰 요약, "AI가 만든 이해 도움 자료예요. 공식 해설이 아니에요.", 근거 말씀 번호 목록. 요약이 여러 개면 위에 1/3 넘김.</p>
+  </figure>
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">Y2</span> 요약 보기 · PC 대화상자</figcaption>
+    <div class="frame pcshot"><img src="shots/v2_pc_3_요약보기.jpg" alt="요약 보기 · PC 대화상자 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 하단 "원문 읽기"(주) / "다른 요약 보기"(보조). 근거 말씀을 누르면 그 단락으로 가서 잠깐 표시됨.</p>
+  </figure>
+</section>
+<h2 class="group-title">읽기 설정 (수치로 조절, 실제 동작 · 배경·화면 밝기 뺌 · 5차 다시 찍음: 머리줄 보내기 없음, 도구 "AI 요약")</h2>
+<section class="row">
+  <figure class="board">
+    <figcaption class="label"><span class="n">06</span> 읽기 설정 · 기본 (모바일 시트)</figcaption>
+    <div class="frame m shot"><img src="shots/v5_m_06_읽기설정.jpg" alt="읽기 설정 · 기본 (모바일 시트) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 배경 테마와 화면 밝기를 뺌(웹앱에서 구현·시스템 부담). 남은 것은 글꼴, 정렬 3종, 수치 막대 5개(글자 크기·줄 간격·문단 간격·상하·좌우 여백), 버튼으로 조절, 넘김 방식. 시트가 화면의 60%만 덮어 뒤 본문이 바로 바뀌는 게 보임.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">06-b</span> 읽기 설정 · 버튼으로 조절</figcaption>
+    <div class="frame m shot"><img src="shots/v5_m_06b_버튼조절.jpg" alt="읽기 설정 · 버튼으로 조절 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> "버튼으로 조절하기"를 켜면 막대가 −/+ 버튼으로 바뀜. 끝값에 닿으면 그쪽 버튼이 흐려짐. 야간 배경은 뺐음.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">06-c</span> 읽기 설정 · 글꼴 목록</figcaption>
+    <div class="frame m shot"><img src="shots/v5_m_06c_글꼴목록.jpg" alt="읽기 설정 · 글꼴 목록 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 글꼴 줄을 누르면 목록이 펼쳐짐: 명조(기본)·고딕·나눔명조·고운바탕·함렛. 각 줄이 자기 글꼴로 보임.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">06-d</span> 읽기 설정 · 보기 설정 안내</figcaption>
+    <div class="frame m shot"><img src="shots/v5_m_06d_보기설정안내.jpg" alt="읽기 설정 · 보기 설정 안내 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> (?)를 누르면 짧은 안내: "이 설정은 모든 책에 함께 적용돼요."</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">06-e</span> 읽기 · 페이지 넘김 (검토 필요)</figcaption>
+    <div class="frame m shot"><img src="shots/v5_m_06e_페이지넘김.jpg" alt="읽기 · 페이지 넘김 (검토 필요) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 넘김 방식을 페이지로 바꾸면 좌우로 한 쪽씩(1/3). 구간 단위 스크롤 구조와 맞는지는 검토 필요라 설정에 작은 표시.</p>
+  </figure>
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">06-f</span> 읽기 설정 · PC 오른쪽 패널</figcaption>
+    <div class="frame pcshot"><img src="shots/v5_pc_06f_읽기설정.jpg" alt="읽기 설정 · PC 오른쪽 패널 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> PC는 Aa를 누르면 오른쪽 칸이 "읽기 설정" 탭으로 바뀜. 본문을 가리지 않아서 바꾸는 즉시 확인. 하단 초기화 / 설정 저장(새로고침해도 유지).</p>
+  </figure>
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">06-g</span> 읽기 설정 · PC 버튼 + 양쪽 맞춤 + 페이지 넘김</figcaption>
+    <div class="frame pcshot"><img src="shots/v5_pc_06g_버튼_양쪽_페이지.jpg" alt="읽기 설정 · PC 버튼 + 양쪽 맞춤 + 페이지 넘김 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> −/+ 버튼, 양쪽 맞춤, 페이지 넘김을 함께 켠 상태(배경은 기본 종이색 하나).</p>
+  </figure>
+</section>
+
+<!-- ================= 읽기 모바일 ================= -->
+<h2 class="group-title">말씀 읽기 · 모바일 <span style="font-weight:500;color:var(--ink-3);font-size:14px">(5차 · 모두 app.html 실제 캡처 · 머리줄 보내기 아이콘 뺌 · 05 AI 설명 시트는 계획 없음으로 뺌, 후속 '질문하기'는 PRD에만)</span></h2>
+<section class="row">
+
+  <!-- 3. 읽기 기본 -->
+  <figure class="board">
+    <figcaption class="label"><span class="n">03</span> 읽기 · 기본</figcaption>
+    <div class="frame m shot"><img src="shots/v5_m_03_읽기기본.jpg" alt="읽기 기본 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 머리줄 오른쪽은 검색·Aa·책갈피만(보내기 아이콘 뺌, 보내기는 구절 메뉴에서만). 하단 도구 막대의 "AI 설명"은 "AI 요약"으로 바꾸고 지금 장의 AI 요약 시트를 엶. 요약 없는 장이면 이 버튼은 숨기고 3칸(app.html?nosum=1). 칠한 구절은 형광, 노트가 붙은 구절 끝엔 작은 노트 표시.</p>
+  </figure>
+
+  <!-- 4. 구절 선택 -->
+  <figure class="board">
+    <figcaption class="label"><span class="n">04</span> 읽기 · 구절 선택</figcaption>
+    <div class="frame m shot"><img src="shots/v5_m_04_구절선택.jpg" alt="구절 선택 메뉴 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 구절을 고르면 바로 아래(공간이 없으면 위)에 어두운 메뉴 하나. 위 줄 형광펜 색 3개(누르면 바로 칠함), 아래 줄 노트·복사·보내기 3개. "AI 설명"은 뺌. 칠한 구절·노트는 브라우저에 저장돼 새로고침해도 남음.</p>
+  </figure>
+
+  <!-- 4-b. 칠한 구절 누름 → 삭제 -->
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">04-b</span> 읽기 · 칠한 구절 누름 → 고치기·삭제 (메뉴 / 노트 확인 / 되돌리기 / 노트 보기)</figcaption>
+    <div class="frame pcshot" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:10px;background:#f4f2ee">
+      <img src="shots/v5_m_04b_1_칠한구절메뉴.jpg" alt="칠한 구절 메뉴" style="width:100%" loading="lazy"><img src="shots/v5_m_04b_2_노트확인.jpg" alt="노트도 지울지 확인" style="width:100%" loading="lazy">
+      <img src="shots/v5_m_04b_3_지움토스트.jpg" alt="지운 뒤 되돌리기 토스트" style="width:100%" loading="lazy"><img src="shots/v5_m_04c_노트보기.jpg" alt="노트 표시를 눌러 노트 보기" style="width:100%" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 라이브처럼 칠한 구절을 누르면 같은 어두운 메뉴. 위 줄에 "지금 색 노랑"과 색 3개(누르면 색만 바뀜), 아래 줄 노트 보기(노트 없으면 "노트")·복사·보내기·삭제. 노트가 붙어 있으면 "노트도 함께 지울까요?" 한 번 묻고, 지운 뒤 "형광펜을 지웠어요 · 되돌리기"(5초). 문단 끝 노트 표시를 누르면 노트 내용과 노트 삭제 / 고치기.</p>
+  </figure>
+
+  <!-- 7. 목차 -->
+  <figure class="board">
+    <figcaption class="label"><span class="n">07</span> 읽기 · 목차 시트</figcaption>
+    <div class="frame m">
+      <div class="scrim" style="background:rgba(36,28,22,.3)"></div>
+      <div class="sheet toc" style="top:56px;padding-bottom:0">
+        <div class="grip"></div>
+        <div class="sh"><h4>평화경 목차</h4><button class="ib" aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></button></div>
+        <div class="summary"><span class="num">17개 장 중 3장 읽음</span><div class="seg"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="grp">참평화의 근본원리</div>
+        <div class="row-t"><svg class="state"><use href="#s-done"/></svg><span class="nm">하나님과 인간을 위한 이상세계<span class="ai">AI 요약</span></span><span class="min">약 39분</span></div>
+        <div class="row-t"><svg class="state"><use href="#s-done"/></svg><span class="nm">인간에 대한 하나님의 소망<span class="ai">AI 요약</span></span><span class="min">약 59분</span></div>
+        <div class="row-t"><svg class="state"><use href="#s-done"/></svg><span class="nm">위하여 사는 세계<span class="ai">AI 요약</span></span><span class="min">약 48분</span></div>
+        <div class="row-t"><svg class="state"><use href="#s-empty"/></svg><span class="nm">인류의 새로운 장래</span><span class="min">약 44분</span></div>
+        <div class="row-t"><svg class="state"><use href="#s-empty"/></svg><span class="nm">위하여 사는 생애</span><span class="min">약 28분</span></div>
+        <div class="row-t cur"><svg class="state"><use href="#s-half"/></svg><span class="nm">평화의 근원은 하나님</span><span class="min">남은 약 27분</span></div>
+        <div class="sub"><a class="d">1</a><a class="d">2</a><a class="d">3</a><a class="d">4</a><a class="c">5</a><a>6</a><a>7</a><a>8</a><a>9</a><a>10</a><a>11</a><a>12</a></div>
+        <div class="row-t"><svg class="state"><use href="#s-empty"/></svg><span class="nm">하나님의 조국과 하나의 세계</span><span class="min">약 32분</span></div>
+        <div class="row-t"><svg class="state"><use href="#s-empty"/></svg><span class="nm">하나님과 평화통일세계</span><span class="min">약 30분</span></div>
+        <div class="grp">하나님의 조국과 평화왕국</div>
+        <div class="row-t"><svg class="state"><use href="#s-empty"/></svg><span class="nm">통일교회 창립 의의와 배경</span><span class="min">약 33분</span></div>
+      </div>
+    </div>
+    <p class="memo"><b>바꾼 점</b> 운영의 읽음 원(빈/반/완료)과 예상 시간 유지. 지금 장 아래에 12개 구간 번호를 펼쳐 구간으로 바로 이동. "AI 요약"은 색 없이 테두리 글자로만.</p>
+  </figure>
+
+  <!-- 8. 구간 끝 + P3 장 끝 묵상 카드 (app.html 실제 캡처) -->
+  <figure class="board">
+    <figcaption class="label"><span class="n">08</span> 읽기 · 장 마지막 구간 끝</figcaption>
+    <div class="frame m shot"><img src="shots/v5_m_08_구간끝_P3진입.jpg" alt="장 마지막 구간 끝 · 묵상 진입 줄 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 요약이 있는 장의 마지막 구간에서만 끝 블록에 "잠깐 머물러 볼까요 · 그림 한 장 · 묵상 질문 2개" 줄이 붙음. "오늘 말씀 읽었습니다"를 누르면 묵상 카드가 바로 열리고, 닫은 뒤엔 이 줄로 다시 열어요. 요약 없는 장(2020 기념문집 등)은 줄도 카드도 없음. 연속일 문구는 뺐어요. 5차: 머리줄 보내기 아이콘·"AI 설명" 도구를 뺀 화면으로 다시 찍음(도구는 "AI 요약").</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">08-b</span> 묵상 카드 · 그림과 리드 (모바일)</figcaption>
+    <div class="frame m shot"><img src="shots/v5_m_08b_묵상카드_그림리드.jpg" alt="묵상 카드 첫 장 · 그림과 리드 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 실제 요약(천성경 1절 하나님의 실존)의 장면 그림 1장, 캡션 "AI가 만든 그림", 리드를 본문과 같은 명조로. 핵심은 아래 "핵심 다시 보기"에 접어 둠. 모든 장에 "AI가 만든 이해 도움 자료예요. 공식 해설이 아니에요."</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">08-c</span> 묵상 질문 · 짧게 적기 (모바일)</figcaption>
+    <div class="frame m shot"><img src="shots/v5_m_08c_묵상질문_적기.jpg" alt="묵상 질문 한 장과 적기 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 질문은 한 장에 하나, 이전·다음으로 넘김. 적기는 선택이고 적는 대로 "노트에 저장했어요 · 나만 보기"(시안은 브라우저 저장으로 흉내, 노트 탭에 보임). 적힌 글은 캡처용 예시 입력. 마지막 장에 "닫기"와 "다음 절".</p>
+  </figure>
+</section>
+
+<section class="row">
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">08-d</span> 묵상 카드 · PC 가운데 대화상자</figcaption>
+    <div class="frame pcshot"><img src="shots/v5_pc_08d_묵상_대화상자.jpg" alt="묵상 카드 PC 대화상자 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 왼쪽에 그림·리드·핵심을 펼친 채 고정하고 오른쪽에서 질문만 넘겨요. Esc로 닫기, 방향키로 넘기기, 포커스는 대화상자 안에서만 돌고 닫으면 "잠깐 머물러 볼까요" 줄로 돌아감.</p>
+  </figure>
+</section>
+
+<!-- ================= 읽기 PC ================= -->
+<h2 class="group-title">말씀 읽기 · PC <span style="font-weight:500;color:var(--ink-3);font-size:14px">(5차 · app.html 실제 캡처)</span></h2>
+<section class="row">
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">09</span> 읽기 · PC 3단 (목차 | 본문 | AI 요약·노트·읽기 설정)</figcaption>
+    <div class="frame pcshot"><img src="shots/v5_pc_09_읽기3단.jpg" alt="읽기 PC 3단, 칠한 구절 메뉴 열림 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 오른쪽 칸 첫 탭을 단락 "AI 설명"에서 지금 장의 "AI 요약"(라이브 AI 설명 탭과 같은 장 요약)으로 바꿈: 요약 제목·본문·근거 말씀·"요약 크게 보기". 요약 없는 장이면 탭이 빠지고 노트 탭이 열림. 노트 탭엔 칠한 구절의 노트가 모이고 누르면 그 단락으로. 머리줄 보내기 아이콘 뺌. 칠한 구절 메뉴는 본문 칸 안에서만 뜸.</p>
+  </figure>
+</section>
+
+<!-- ================= 보내기 ================= -->
+<!-- ================= 읽기 중 AI 요약·묵상 (3안) ================= -->
+<style>.ap-sub{font-size:18px;font-weight:700;margin:8px 0 18px}.ap-sub span{font-size:13px;font-weight:500;color:var(--ink-3);margin-left:8px}.ap-tag{font-style:normal;font-size:12px;font-weight:600;color:var(--ink-2);border:1px solid #d4cfc7;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px}.ap-tag.on{color:#fff;background:var(--ink);border-color:var(--ink)}.ap-intro{max-width:900px;font-size:14px;line-height:1.7;color:var(--ink-2);margin:-8px 0 32px}</style>
+<h2 class="group-title">읽기 중 AI 요약 · 묵상 질문 <span style="font-weight:500;color:var(--ink-3);font-size:14px">(3차 · 팝업 3안 비교, 실제 요약 데이터)</span></h2>
+<p class="ap-intro">말씀을 읽다가 지금 읽은 장·절의 AI 요약으로 자연스럽게 이어 주고, 묵상 질문으로 생각할 거리를 주는 세 방향. 요약 문장·문단 근거·질문은 모두 실제 요약(천성경 · 하나님의 실존) 값이며, AI 표기("AI가 만든 이해 도움 자료예요. 공식 해설이 아니에요.")를 모든 팝업에 둠. 요약이 없는 장(2020 기념문집 등)은 표시를 띄우지 않음.</p>
+<h3 class="ap-sub">P1 · 구간 끝 이어보기 <em class="ap-tag">참고</em> <span>다 읽은 순간 가볍게 한 번 · 흐름을 덜 끊음</span></h3>
+<section class="row">
+  <figure class="board">
+    <figcaption class="label"><span class="n">P1-a</span> 구간 끝 · 한 줄 넛지 (모바일)</figcaption>
+    <div class="frame m shot"><img src="ai_popup/P1_구간끝/shots/01_모바일_구간끝_넛지.jpg" alt="구간 끝 · 한 줄 넛지 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 구간 끝에 닿으면 탭바 위로 "문단 13–17, AI 요약에 있어요 · 보기" 한 줄. 닫으면 그 구간에선 다시 안 뜸.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">P1-b</span> 작은 시트 열림 (모바일)</figcaption>
+    <div class="frame m shot"><img src="ai_popup/P1_구간끝/shots/02_모바일_시트_열림.jpg" alt="작은 시트 열림 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 방금 읽은 문단에 세로 줄로 짝 표시 → 근거 문장, 핵심 1줄, "잠깐 생각해 보기" 질문 1개. "요약 전체 보기" / "다음 구간".</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">P1-c</span> 요약 없는 장 (모바일)</figcaption>
+    <div class="frame m shot"><img src="ai_popup/P1_구간끝/shots/04_모바일_요약없는장.jpg" alt="요약 없는 장 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 요약이 없으면 "이 구간을 다 읽었어요 · 다음 구간"만.</p>
+  </figure>
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">P1-d</span> PC · 본문 칸 아래 카드</figcaption>
+    <div class="frame pcshot"><img src="ai_popup/P1_구간끝/shots/03_PC_카드_열림.jpg" alt="PC · 본문 칸 아래 카드 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 가운데 본문 칸 아래에만 카드. 질문은 카드 오른쪽. "요약 전체 보기"는 오른쪽 AI 설명 칸을 엶.</p>
+  </figure>
+</section>
+<h3 class="ap-sub">P2 · 문단 옆 근거 표시 → 팝오버 <em class="ap-tag">오픈 후 검토 (PRD 후속)</em> <span>읽는 도중 바로 이해 돕기 · 요약 근거와 본문을 가장 촘촘히 이음</span></h3>
+<section class="row">
+  <figure class="board">
+    <figcaption class="label"><span class="n">P2-a</span> 근거 있는 문단 표시 (모바일)</figcaption>
+    <div class="frame m shot"><img src="ai_popup/P2_문단근거/shots/01_mobile_entry.jpg" alt="근거 있는 문단 표시 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 요약 근거가 있는 문단 번호 옆에만 금색 고리와 범위 선. 본문 위 안내 한 줄.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">P2-b</span> 근거 시트 (모바일)</figcaption>
+    <div class="frame m shot"><img src="ai_popup/P2_문단근거/shots/02_mobile_sheet.jpg" alt="근거 시트 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 요약 문장 → 이 장 핵심 1줄 → 묵상 질문 1개 → "노트에 짧게 적기". "다음 설명 · 문단 23~27" / "장 요약 전체 보기".</p>
+  </figure>
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">P2-c</span> PC · 문단 옆 팝오버</figcaption>
+    <div class="frame pcshot"><img src="ai_popup/P2_문단근거/shots/03_pc_popover.jpg" alt="PC · 문단 옆 팝오버 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 고리 바로 아래 팝오버, 오른쪽 AI 설명 칸엔 장 리드. 목차엔 배지 대신 "AI 설명 있음" 글자.</p>
+  </figure>
+</section>
+<h3 class="ap-sub">P3 · 장 끝 묵상 카드 <em class="ap-tag on">채택</em> <span>장을 마친 뒤 머무르기 · 묵상·여운 중심</span></h3>
+<section class="row">
+  <figure class="board">
+    <figcaption class="label"><span class="n">P3-a</span> 장 마지막 구간 끝 (모바일)</figcaption>
+    <div class="frame m shot"><img src="ai_popup/P3_장끝묵상/shots/01_m_진입직전.jpg" alt="장 마지막 구간 끝 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> "오늘 말씀 읽었습니다"를 누르면 열림. 닫은 뒤엔 끝 블록의 "잠깐 머물러 볼까요" 줄로 다시 열기.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">P3-b</span> 첫 장 · 그림과 리드 (모바일)</figcaption>
+    <div class="frame m shot"><img src="ai_popup/P3_장끝묵상/shots/02_m_그림리드.jpg" alt="첫 장 · 그림과 리드 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 그림 한 장 + 캡션, 리드는 명조. "핵심 다시 보기"는 접어 둠.</p>
+  </figure>
+  <figure class="board">
+    <figcaption class="label"><span class="n">P3-c</span> 마지막 장 · 묵상 질문 (모바일)</figcaption>
+    <div class="frame m shot"><img src="ai_popup/P3_장끝묵상/shots/03_m_묵상질문.jpg" alt="마지막 장 · 묵상 질문 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 큰 묵상 질문, 선택으로 짧게 적기(나만 보기, 노트에 저장). "닫기" / "다음 절".</p>
+  </figure>
+  <figure class="board pcboard">
+    <figcaption class="label"><span class="n">P3-d</span> PC · 가운데 대화상자</figcaption>
+    <div class="frame pcshot"><img src="ai_popup/P3_장끝묵상/shots/04_pc_대화상자.jpg" alt="PC · 가운데 대화상자 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 왼쪽은 그림·리드·핵심 4개 고정, 오른쪽에서 질문을 이전/다음으로 넘김.</p>
+  </figure>
+</section>
+<section class="row"><div class="board pcboard"><p class="memo" style="max-width:900px"><b>결정 (12/18)</b> P3 채택. P2는 문단 번호 맞춤·근거 연결 등 구조가 복잡해 오픈 후 반응을 보고 추가(PRD 후속 항목으로만 기록). P1은 참고로 둠.<br><b>비교</b> P1 가볍게 한 번(넛지) · P2 읽는 도중 촘촘히(근거) · P3 마친 뒤 깊게(묵상). 셋은 겹치지 않아 P2 + P3처럼 함께 쓸 수도 있음. <b>공통으로 새로 필요한 것</b> 구간별 문단 범위, 근거↔핵심·질문 연결, 묵상 메모 저장 자리. <b>미확인</b> 본문 문단 번호(책 전체 번호)와 요약 근거 번호(장 안 번호)를 맞추는 규칙. <b>반영</b> app.html·프레임 08에 반영.</p></div></section>
+<h2 class="group-title">보내기 <span style="font-weight:500;color:var(--ink-3);font-size:14px">(5차 · app.html 실제 캡처)</span></h2>
+<section class="row">
+
+  <!-- 10. 보내기 -->
+  <figure class="board">
+    <figcaption class="label"><span class="n">10</span> 보내기 (말씀 카드) 시트</figcaption>
+    <div class="frame m shot"><img src="shots/v5_m_10_보내기.jpg" alt="보내기 시트 (모바일) 화면 캡처" loading="lazy"></div>
+    <p class="memo"><b>바꾼 점</b> 보낼 카드가 맨 위에 그대로 보임. 고를 것은 바탕색 3개와 링크 포함 여부뿐. 출처(책·단락)는 카드에 자동으로 박힘. 구절 선택 메뉴(또는 칠한 구절 메뉴)의 "보내기"로만 열림, 머리줄 보내기 아이콘은 없음. 링크 복사는 실제로 복사, 카카오톡·이미지 저장은 시안에서 준비 중.</p>
+  </figure>
+</section>
+
+</body>
+</html>
