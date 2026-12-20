@@ -64,7 +64,7 @@ export function MemoSheet({
 
   if (!isEditing)
     return (
-      <ReaderSheet title="노트" onClose={onClose} toast={toast}>
+      <ReaderSheet title="노트" onClose={onClose} toast={toast} initialFocus="close">
         {figure}
         <p className="rd-memo__note">{initialNote}</p>
         <p className="rd-memo__foot">{SAVED_WHERE}</p>
