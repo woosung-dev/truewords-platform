@@ -1,5 +1,5 @@
 // 원문 구절 사진(SCR-PWA-009 보내기 → /words-image). 주소에는 글이 없고 라우트가 원문 API(API-HD-016)에서 다시 잘라 그린다.
-// 권리(허용 밖 권 = 원문 API 404)와 구간 검증을 본다. 그림(ImageResponse)은 말씀 카드와 같은 틀이라 여기서 그리지 않는다.
+// 권리(허용 밖 권 = 원문 API 404)와 구간 검증을 본다. 성공은 상태·헤더만 보고 그림(Satori)은 그리지 않는다.
 import type { HighlightItem, WordsResponse } from "@truewords/api-client-ts/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { itemRange } from "@/features/hoondok/library/highlight-range";
@@ -123,6 +123,15 @@ describe("/words-image 라우트", () => {
     const headers = new Headers(init.headers);
     expect(headers.get("cf-connecting-ip")).toBe("1.2.3.4");
     expect(headers.get("cookie")).toBeNull();
+  });
+
+  it("허용된 권의 맞는 구간은 200 PNG 이고, 캐시는 브라우저에만 짧게 둔다", async () => {
+    stubApi(200);
+    const response = await get();
+    // 본문은 그릴 때 흘려보내는 스트림이라 상태·헤더만 본다(jsdom 에서 Satori 를 돌리지 않는다)
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(response.headers.get("cache-control")).toBe("private, max-age=300");
   });
 
   it("구간이 본문과 맞지 않으면 400, 사진 상한을 넘으면 422 — 원문 요청 제한은 429, 그 밖의 실패는 502", async () => {
