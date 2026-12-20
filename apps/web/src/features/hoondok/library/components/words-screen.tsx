@@ -453,6 +453,17 @@ export function WordsScreen({
     if (top >= 0 && bottom <= window.innerHeight) return;
     label.scrollIntoView?.({ block: "start" });
   }, [resumeIndex, isResumeLabeled]);
+  // 이어 읽기가 아닌 ?at= (오늘 훈독 "책에서 읽기"·목차 단락 묶음)도 그 단락이 구간 중간이고 화면 밖이면 한 번 내린다.
+  // 도착 라벨·강조는 이어 읽기에만 둔다. [가정] 시안의 도착 깜박임은 두지 않는다.
+  const atIndex = !isResume && isAtBody && at !== firstChunkIndex ? (at ?? null) : null;
+  useEffect(() => {
+    if (atIndex === null) return;
+    const verse = document.getElementById(`verse-${atIndex}`);
+    if (!verse) return;
+    const { top, bottom } = verse.getBoundingClientRect();
+    if (top >= 0 && bottom <= window.innerHeight) return;
+    verse.scrollIntoView?.({ block: "start" });
+  }, [atIndex]);
   useEffect(() => {
     if (scrollTarget === null || lastPage === null) return;
     const target = document.getElementById(marksAtStart ? "wd-sum-marks" : `verse-${scrollTarget}`);

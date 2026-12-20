@@ -380,6 +380,20 @@ describe("원문 이어 읽기 도착", () => {
     expect(scroll).not.toHaveBeenCalled();
     rect.mockRestore();
   });
+  it("이어 읽기가 아닌 at 으로 들어와도 그 단락이 화면 밖이면 그 단락으로 내린다 — 라벨·강조는 없다", async () => {
+    const scroll = vi.mocked(Element.prototype.scrollIntoView);
+    scroll.mockClear();
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ top: 2000, bottom: 2040 } as DOMRect);
+    await showWords({ at: "21" });
+    await screen.findByText("스물두째 단락");
+    await waitFor(() => expect(scroll.mock.contexts).toContain(document.getElementById("verse-21")));
+    expect(scroll.mock.contexts).not.toContain(document.getElementById("verse-20"));
+    expect(screen.queryByText("여기서부터 이어 읽어요")).toBeNull();
+    expect(document.querySelector(".verse--arrive")).toBeNull();
+    rect.mockRestore();
+  });
   it("다른 경로로 들어오면 라벨도 강조도 없다", async () => {
     await showWords({ page: "2" });
     await screen.findByText("스물한째 단락");
