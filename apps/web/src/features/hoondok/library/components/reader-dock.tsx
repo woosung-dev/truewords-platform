@@ -1,8 +1,8 @@
 "use client";
 
-// 원문 뷰 하단 독 (폰·태블릿). 형광펜·노트·(AI 요약)·목차 도구가 가운데 떠 있는 캡슐에 모이고,
-// 듣는 중이면 오른쪽에 미니 플레이어가 붙는다. 스크롤로 크롬이 접히면(use-reading-chrome) 도구는 접히고
-// 미니 플레이어만 "단락 k / n" 알약으로 남는다 — 위 듣기 바가 앱바 뒤로 숨어도 재생을 멈출 수 있게.
+// 원문 뷰 하단 도구 막대 (폰·태블릿, 시안 v5_m_03). 형광펜·노트·(AI 요약)·목차가 화면 폭 막대에 같은 너비로 놓이고,
+// 듣는 중이면 오른쪽에 미니 플레이어가 붙는다. 스크롤로 크롬이 접히면(use-reading-chrome) 막대는 아래로 숨지만
+// 듣는 중에는 남아 미니 플레이어가 "단락 k / n" 을 보인다 — 위 듣기 바가 앱바 뒤로 숨어도 재생을 멈출 수 있게.
 // ≥1024px 에서는 숨고 본문 위 가로 툴바(ReaderBar)가 대신한다.
 import { Pause, Play } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -54,7 +54,7 @@ export function ReaderDock({
   const isListening = reader.isSupported && (reader.status === "playing" || reader.status === "paused");
   return (
     <div className="wd-dock" data-listening={isListening || undefined}>
-      {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 독 배치가 바뀐다 */}
+      {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 막대 배치가 바뀐다 */}
       <div className="wd-dock__tools" role="group" aria-label="읽기 도구">
         {readerTools(hasSummary).map(({ action, label, Icon }) => (
           <button key={action} type="button" onClick={() => onAction(action)}>
