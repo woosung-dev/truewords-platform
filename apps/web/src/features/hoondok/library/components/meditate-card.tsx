@@ -18,6 +18,7 @@ import { MEDITATE_MAX, useMeditateNotes } from "../../note/use-meditate-notes";
 import { aiSummaryKey } from "../../query-keys";
 import { AI_NOTICE } from "../../summaries/ai-notice";
 import { summariesAPI } from "../../summaries/api";
+import { stashMeditateDrafts } from "../meditate-drafts";
 
 /** 서버가 받는 묵상 질문은 5개까지다(API-HD-146 question_index 0..4) */
 const MAX_QUESTIONS = 5;
@@ -360,6 +361,8 @@ export function MeditateWrite({
           maxLength={MEDITATE_MAX}
           placeholder="떠오른 생각을 적어 보세요"
           rows={3}
+          // 저장하는 동안에는 잠근다 — 저장이 끝나면 적는 중인 글을 비우므로 그사이 적은 글이 사라진다
+          readOnly={save.isPending}
           onChange={(event) => change(event.target.value)}
         />
         <div className="wd-med__wmeta">
@@ -396,7 +399,8 @@ export function MeditateWrite({
           lede="로그인하면 적은 묵상이 내 계정에 저장돼요."
           recordLabel="로그인하고 저장하기"
           skipLabel="다음에 할게요"
-          onRecord={() => {}}
+          // 로그인하러 떠나며 적던 글을 이 탭에 맡긴다 — 돌아온 화면이 되읽는다(저장은 다시 눌러야 한다)
+          onRecord={() => stashMeditateDrafts(drafts)}
           onSkip={() => {}}
           onClose={() => setReturnTo(null)}
         />

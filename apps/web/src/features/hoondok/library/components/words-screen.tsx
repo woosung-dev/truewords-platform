@@ -60,6 +60,7 @@ import {
   wholeChunkRange,
 } from "../highlight-range";
 import { writeLastReading } from "../last-reading";
+import { useMeditateDrafts } from "../meditate-drafts";
 import { cutPhrase, PHRASE_MAX } from "../phrase-image";
 import { ancestorsOf, chapterProgress } from "../read-ranges";
 import { readerStyle } from "../reader-prefs";
@@ -359,8 +360,8 @@ export function WordsScreen({
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   // 읽기 끝 묵상 카드가 열려 있는가(지역 상태 — 누를 때만 연다)
   const [isMeditateOpen, setIsMeditateOpen] = useState(false);
-  // 묵상 답 중 아직 저장하지 않은 글 — 카드를 닫았다 열어도 남는다(요약·질문 번호마다)
-  const [meditateDrafts, setMeditateDrafts] = useState<Record<string, string>>({});
+  // 묵상 답 중 아직 저장하지 않은 글 — 카드를 닫았다 열어도, 로그인하고 돌아와도 남는다(요약·질문 번호마다)
+  const meditateDrafts = useMeditateDrafts();
   const [memoTarget, setMemoTarget] = useState<MemoTarget | null>(null);
   /** 노트가 있는 형광펜을 지우기 전 확인 — 지우는 순간의 값을 들고 있어 되돌리기가 그대로 되살린다 */
   const [eraseItem, setEraseItem] = useState<HighlightItem | null>(null);
@@ -1060,15 +1061,8 @@ export function WordsScreen({
           volume={volume}
           sectionPosition={sectionSummaries[0]?.section_position ?? currentSection?.position ?? null}
           scope={sectionMarks.scope}
-          drafts={meditateDrafts}
-          onDraft={(key, text) =>
-            setMeditateDrafts((prev) => {
-              const next = { ...prev };
-              if (text === null) delete next[key];
-              else next[key] = text;
-              return next;
-            })
-          }
+          drafts={meditateDrafts.drafts}
+          onDraft={meditateDrafts.onDraft}
           onClose={() => setIsMeditateOpen(false)}
           onOpenSummary={() => {
             setIsMeditateOpen(false);

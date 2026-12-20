@@ -9,6 +9,7 @@ import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { wordsHref, wordsSectionHref } from "../library/api";
 import { MeditateWrite, meditateQuestions } from "../library/components/meditate-card";
 import { libraryQueryOptions } from "../library/library-query";
+import { useMeditateDrafts } from "../library/meditate-drafts";
 import { aiSummaryKey, aiSummaryListKey } from "../query-keys";
 import { AI_NOTICE } from "./ai-notice";
 import { summariesAPI } from "./api";
@@ -189,8 +190,8 @@ export function SummaryDetailScreen({ id }: { id: string }) {
   const evidenceView = useEvidenceParam(previewable.length);
   const wide = useWide();
   const [picked, setPicked] = useState<CardId | null>(null);
-  // 적는 중인 묵상 답 — 카드를 넘겨도 남는다
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // 적는 중인 묵상 답 — 카드를 넘겨도, 로그인하고 돌아와도 남는다
+  const { drafts, onDraft } = useMeditateDrafts();
   const cardRef = useRef<HTMLElement>(null);
   const moved = useRef(false);
   // 카드를 넘기면 새 카드 머리로 초점·화면을 옮긴다(처음 그릴 때는 그대로)
@@ -242,13 +243,6 @@ export function SummaryDetailScreen({ id }: { id: string }) {
     event.preventDefault();
     evidenceView.show(index);
   };
-  const onDraft = (key: string, text: string | null) =>
-    setDrafts((prev) => {
-      const next = { ...prev };
-      if (text === null) delete next[key];
-      else next[key] = text;
-      return next;
-    });
   const viewer =
     evidenceView.open === null ? null : (
       <EvidenceViewer

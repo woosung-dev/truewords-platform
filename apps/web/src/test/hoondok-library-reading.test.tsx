@@ -1,7 +1,7 @@
 // PLAN-HD-007 말씀 서고 3계층·읽기 기록. 기존 hoondok-library.test.tsx 가 검증한 평면 목록·검색은 그대로 두고
 // 여기서는 저작물 → 권 → 장, 단락 표시, AI 요약 전체 화면, 이어 읽기 병합과 구절 형광펜·메모(API-HD-053)를 본다.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { HighlightInput, HighlightItem } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
@@ -57,6 +57,7 @@ import WordsPage from "@/app/(hoondok)/words/[id]/page";
 import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/api";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import { resumeHref } from "@/features/hoondok/library/resume";
+import { clearGuestStorage } from "@/features/hoondok/meditate/guest-draft";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { notesAPI } from "@/features/hoondok/note/notes-api";
 import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoondok/prefs/account-prefs";
@@ -1340,6 +1341,28 @@ describe("AI 요약 전체 화면", () => {
       expect(notesAPI.saveMeditate).not.toHaveBeenCalled();
       expect(notesAPI.listMeditate).not.toHaveBeenCalled();
       expect(box).toHaveValue("엄마 말");
+    });
+
+    it("비로그인이 '로그인하고 저장하기'로 떠났다 돌아오면 적던 글이 남아 있고, 저절로 저장하지 않는다", async () => {
+      sessionStorage.clear();
+      onTestFinished(() => sessionStorage.clear());
+      let card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
+      fireEvent.click(card.getByRole("button", { name: "로그인하고 저장하기" }));
+      const sheet = within(await screen.findByRole("dialog", { name: "묵상을 저장할까요?" }));
+      fireEvent.click(sheet.getByRole("button", { name: "로그인하고 저장하기" }));
+      expect(push).toHaveBeenCalled();
+
+      // 로그인 화면에 다녀온다 — 다른 계정의 기기 정리(claimDeviceForUser)도 맡긴 글은 남긴다
+      cleanup();
+      clearGuestStorage({ keepMeditateDraft: true });
+      loggedIn();
+      card = await openQuestion();
+      expect(card.getByRole("textbox", { name: QUESTION })).toHaveValue("엄마 말");
+      expect(card.getByRole("button", { name: "저장" })).toBeEnabled();
+      expect(notesAPI.saveMeditate).not.toHaveBeenCalled();
+      // 한 번 되읽으면 지운다 — 새로고침이 저장한 글을 덮지 않는다
+      expect(sessionStorage.length).toBe(0);
     });
 
     it("500자에서 자르고, 저장 버튼을 눌러야 보내며, 닫았다 열어도 저장한 답이 보인다", async () => {

@@ -14,6 +14,8 @@ import { hasProgress, type Progress, parseProgress, readProgress } from "./progr
 export const GUEST_PREFIX = "hoondok:guest:";
 const DRAFT_KEY = `${GUEST_PREFIX}meditate`;
 const KEEP_KEY = `${GUEST_PREFIX}meditate-keep`;
+/** 묵상 답(요약 물음) 중 로그인하러 떠나며 맡긴 글 — library/meditate-drafts.ts 가 쓰고 읽는다 */
+export const ANSWER_DRAFTS_KEY = `${GUEST_PREFIX}meditate-answers`;
 const CHANGE_EVENT = "hoondok:guest-meditate-change";
 
 export type GuestDraft = { content_id: string; open_date: string; progress: Progress; saved_at: number };
@@ -124,7 +126,8 @@ export function clearGuestStorage(options: { keepMeditateDraft?: boolean } = {})
     const names: string[] = [];
     for (let i = 0; i < store.length; i += 1) {
       const name = store.key(i);
-      if (options.keepMeditateDraft && (name === DRAFT_KEY || name === KEEP_KEY)) continue;
+      if (options.keepMeditateDraft && (name === DRAFT_KEY || name === KEEP_KEY || name === ANSWER_DRAFTS_KEY))
+        continue;
       if (name?.startsWith(GUEST_PREFIX)) names.push(name);
     }
     for (const name of names) store.removeItem(name);
