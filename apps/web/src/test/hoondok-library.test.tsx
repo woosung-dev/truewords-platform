@@ -27,6 +27,11 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
 }));
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn() } }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { summary: vi.fn(), complete: vi.fn() } }));
+// 서고 오늘 훈독 칸은 따로(hoondok-library-today.test.tsx) 본다 — 여기서는 오늘 공개분이 없는 날로 둔다
+vi.mock("@/features/hoondok/meditate/api", async (original) => ({
+  ...(await original<object>()),
+  meditateAPI: { today: vi.fn(async () => null) },
+}));
 vi.mock("@/features/hoondok/summaries/api", () => ({
   summariesAPI: { list: vi.fn(async () => []), detail: vi.fn(), evidence: vi.fn() },
 }));

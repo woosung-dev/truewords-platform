@@ -21,6 +21,7 @@ import { libraryQueryOptions } from "../library-query";
 import { pickResume, type ResumeReading, resumeDayLabel, resumeHref, sectionAt } from "../resume";
 import { useReadingSync } from "../use-read-sync";
 import { useLastReading, useReadingPositions } from "../use-reading";
+import { LibraryToday } from "./library-today";
 
 function GradeBadge({ grade }: { grade: LibraryItem["authority_grade"] }) {
   // 공식성을 모르는(R) 권은 "확인되지 않음" 배지를 그리지 않는다 — 아는 등급만 보인다
@@ -301,20 +302,32 @@ export function LibraryScreen() {
         ) : (
           firstItem && <FirstVisitCard item={firstItem} cover={coverOf(firstItem.volume)} />
         )}
-        <Link className="card sum-entry" href="/summaries">
-          <svg className="sumx-art" viewBox="0 0 72 64" aria-hidden="true">
-            <rect className="s-card s-card--b" x="20" y="6" width="44" height="50" rx="6" transform="rotate(7 42 31)" />
-            <rect className="s-card" x="8" y="8" width="44" height="50" rx="6" />
-            <path className="s-sky" d="M12 12h36a2 2 0 0 1 2 2v20H10V14a2 2 0 0 1 2-2Z" />
-            <circle className="s-sun" cx="38" cy="22" r="5" />
-            <path className="s-hill" d="M10 34c8-9 14-9 20-3s12 4 20-3v6H10Z" />
-            <path className="s-ln" d="M15 42h30M15 48h20" />
-          </svg>
-          <span className="resume__bd">
-            <b>AI 요약으로 살펴보기</b>
-            <span className="resume__meta">원문을 이미지와 해설로 한 구간씩 읽어요</span>
-          </span>
-        </Link>
+        {/* 오른쪽 칸(PC)·이어 읽기 아래(모바일): 오늘 훈독 칸과 AI 요약 입구 */}
+        <div className="lib-side">
+          <LibraryToday readable={readable} />
+          <Link className="card sum-entry" href="/summaries">
+            <svg className="sumx-art" viewBox="0 0 72 64" aria-hidden="true">
+              <rect
+                className="s-card s-card--b"
+                x="20"
+                y="6"
+                width="44"
+                height="50"
+                rx="6"
+                transform="rotate(7 42 31)"
+              />
+              <rect className="s-card" x="8" y="8" width="44" height="50" rx="6" />
+              <path className="s-sky" d="M12 12h36a2 2 0 0 1 2 2v20H10V14a2 2 0 0 1 2-2Z" />
+              <circle className="s-sun" cx="38" cy="22" r="5" />
+              <path className="s-hill" d="M10 34c8-9 14-9 20-3s12 4 20-3v6H10Z" />
+              <path className="s-ln" d="M15 42h30M15 48h20" />
+            </svg>
+            <span className="resume__bd">
+              <b>AI 요약으로 살펴보기</b>
+              <span className="resume__meta">원문을 이미지와 해설로 한 구간씩 읽어요</span>
+            </span>
+          </Link>
+        </div>
       </div>
       <section className="sect" aria-labelledby="lib-books-h">
         <div className="sect__head lib-books-head">

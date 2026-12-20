@@ -10,19 +10,17 @@
 // 버튼은 하나이고 판 너비를 채운다: 시작·이어 하기는 채운 버튼, 마친 뒤 "오늘 기록 보기"는 테두리 버튼이라 마친 판에는 채운 버튼이 없다.
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
 import Link from "next/link";
-import { useMemo, useSyncExternalStore } from "react";
 import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { weekStartOf } from "../../today";
 import { useKstDate } from "../../use-kst-date";
 import { useSummary } from "../../use-missions";
 import { useGuestTodayLine, useWeeklyBookmark } from "../../weekly/use-weekly";
-import { isDraftFor, parseGuestDraft, readGuestDraftRaw, subscribeGuestDraft } from "../guest-draft";
 import { pastDayHref } from "../past";
-import { freshProgress, type Progress, STEP_NUMBERS } from "../progress";
+import { type Progress, STEP_NUMBERS } from "../progress";
 import { excerptOf, rangeLabel, STEP_NAMES } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
-import { progressOf, useMeditateRecordQuery } from "../use-meditate-record";
+import { useTodayProgress } from "../use-today-progress";
 
 const MEDITATE_HREF = "/meditate";
 // 화자는 데이터가 없어 고정한다(DB·API 필드를 두지 않는다)
@@ -93,15 +91,7 @@ export function HomeHoondok() {
   const today = useAiDailyToday();
   const data = today.data;
   const { user } = useCurrentUser();
-  const record = useMeditateRecordQuery(user);
-  // 서버 스냅샷은 null 이라 서버 렌더와 첫 렌더가 같다
-  const draftRaw = useSyncExternalStore(subscribeGuestDraft, readGuestDraftRaw, () => null);
-  const progress = useMemo(() => {
-    if (!data) return freshProgress();
-    if (user) return progressOf(record.data?.record, data.id);
-    const draft = parseGuestDraft(draftRaw);
-    return isDraftFor(draft, data) ? draft.progress : freshProgress();
-  }, [data, draftRaw, record.data, user]);
+  const progress = useTodayProgress(data);
   const picked = usePickedLine(data?.open_date);
   // 하늘의 오늘 별(home-sky.tsx HomeWeek)과 같은 요약이다. 비로그인은 별이 켜지지 않으니 별 문구도 없다
   const kstDate = useKstDate();

@@ -372,6 +372,296 @@
     stroke-width: 2.4;
     stroke-linecap: round;
   }
+  /* 오늘 훈독 칸(LibraryToday) — 이어 읽기 옆(PC)·아래(모바일). 위치 띠는 그 절 전체를 눈금으로 깔고 오늘·앞뒤 구간만 돋운다 */
+  .lib-side {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+  .lib-td {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--surface);
+  }
+  .lib-td__hd {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 34px;
+  }
+  .lib-td__where {
+    padding-top: 2px;
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .lib-td__where b {
+    color: var(--ink-2);
+    font-weight: 700;
+  }
+  .lib-td__dow {
+    display: none;
+  }
+  .lib-td__steps {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(4, 34px);
+    column-gap: 4px;
+    row-gap: 5px;
+  }
+  .lib-td__steps i {
+    height: 5px;
+    border-radius: 3px;
+    background: var(--line);
+  }
+  .lib-td__steps i[data-done] {
+    background: var(--accent);
+  }
+  .lib-td__steps span {
+    font-size: var(--fs-2xs);
+    line-height: 1;
+    font-weight: 500;
+    text-align: center;
+    color: var(--ink-3);
+  }
+  .lib-td__steps span[data-s="done"] {
+    color: var(--ink-2);
+  }
+  .lib-td__steps span[data-s="now"] {
+    color: var(--accent-strong);
+    font-weight: 700;
+  }
+  .lib-td__done {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 11px 0 8px;
+    border-radius: var(--r-full);
+    background: var(--ok-soft);
+    color: var(--ok-strong);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .lib-td__top {
+    display: flex;
+    gap: 16px;
+    margin-top: 6px;
+  }
+  .lib-td__txt {
+    flex: 1;
+    min-width: 0;
+  }
+  .lib-td__t {
+    font-size: var(--fs-xl);
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    word-break: keep-all;
+  }
+  .lib-td__ks {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin-top: 8px;
+    font-family: var(--font-word);
+    font-size: var(--fs-md);
+    line-height: 1.75;
+    color: var(--ink-2);
+    word-break: keep-all;
+  }
+  .lib-td__pic {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .lib-td__pic img {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--r-sm);
+    object-fit: cover;
+    object-position: 64% 58%;
+    background: var(--surface-2);
+  }
+  .lib-td__pic figcaption {
+    font-size: var(--fs-2xs);
+    line-height: 1.2;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .lib-td__loc {
+    margin-top: 14px;
+  }
+  .lib-td__cap {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .lib-td__cap b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+  .lib-td__rng {
+    flex: none;
+    color: var(--accent-strong);
+    font-weight: 700;
+  }
+  .lib-td__ticks {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 20px;
+    margin-top: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  .lib-td__ticks[data-dense] {
+    gap: 0;
+  }
+  .lib-td__ticks i {
+    flex: 1;
+    min-width: 0;
+    height: 7px;
+    border-radius: 1px 1px 0 0;
+    background: var(--line-2);
+  }
+  .lib-td__ticks i[data-k="near"] {
+    height: 12px;
+    background: color-mix(in srgb, var(--line-3) 40%, var(--line-2));
+  }
+  .lib-td__ticks i[data-k="today"] {
+    height: 20px;
+    background: var(--accent);
+  }
+  .lib-td__lab {
+    position: relative;
+    height: 18px;
+    margin-top: 5px;
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  /* 끝에 붙은 구간이면 글자가 칸 밖으로 나가지 않게 안쪽으로 당긴다 */
+  .lib-td__lab span {
+    position: absolute;
+    top: 0;
+    white-space: nowrap;
+  }
+  .lib-td__lab span[data-side="prev"] {
+    right: min(var(--at), calc(100% - 6.5em));
+    margin-right: 6px;
+  }
+  .lib-td__lab span[data-side="next"] {
+    left: min(var(--at), calc(100% - 6.5em));
+    margin-left: 6px;
+  }
+  .lib-td__bot {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .lib-td__bot .btn {
+    flex: 1;
+    min-height: 48px;
+    gap: 2px;
+  }
+  .lib-td__bot .lib-td__rec:not([data-solo]) {
+    flex: none;
+    width: auto;
+    padding: 0 16px;
+  }
+  .lib-td__bot svg {
+    color: var(--ink-3);
+  }
+  .lib-dawn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--surface);
+  }
+  .lib-dawn__ic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    color: var(--ink-2);
+  }
+  .lib-dawn__t {
+    flex: 1;
+    min-width: 0;
+  }
+  .lib-dawn__t b {
+    display: block;
+    font-size: var(--fs-md);
+    font-weight: 700;
+  }
+  .lib-dawn__t span {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .lib-dawn__go {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 44px;
+    margin-right: -8px;
+    padding: 0 6px 0 12px;
+    border-radius: var(--r-xs);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--accent-strong);
+  }
+  @media (hover: hover) {
+    .lib-dawn__go:hover {
+      background: var(--accent-soft);
+    }
+  }
+  @media (min-width: 1024px) {
+    .lib-td {
+      padding: 22px 24px;
+    }
+    .lib-td__dow {
+      display: inline;
+    }
+    .lib-td__t {
+      font-size: var(--fs-2xl);
+    }
+    .lib-td__ks {
+      -webkit-line-clamp: 1;
+    }
+    .lib-td__pic img {
+      width: 80px;
+      height: 80px;
+    }
+    .lib-td__steps {
+      grid-template-columns: repeat(4, 40px);
+    }
+  }
   /* 책 선반(결정 15·16) — 머리 줄은 제목·수 + 전체/즐겨찾기 필터, 카드는 표지·이름·핀 + 원문 읽기/AI 요약 두 칸 */
   .lib-books-head {
     flex-wrap: wrap;

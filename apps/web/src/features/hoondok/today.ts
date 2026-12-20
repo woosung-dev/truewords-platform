@@ -49,6 +49,12 @@ export function isBeforeDayStart(now: Date = new Date()): boolean {
   return new Date(now.getTime() + KST_OFFSET_MS).getUTCHours() < DAY_START_HOUR;
 }
 
+/** 서고 오늘 훈독 칸의 새벽 판정. 기기 시계가 KST 0~5시이고, 받은 편성 날짜(open_date)가 그 시각의 서비스 하루(전날)와 같을 때만 참이다.
+ *  기기 시계가 서버와 어긋나 날짜가 다르면 새벽으로 보지 않는다. */
+export function isDawnFor(openDate: string, now: Date = new Date()): boolean {
+  return isBeforeDayStart(now) && openDate === formatKstDate(now).iso;
+}
+
 /** 다음 KST 0시 또는 05시(새벽 여부가 바뀌는 시각)까지 남은 ms. */
 export function msUntilDawnChange(now: Date = new Date()): number {
   const kst = now.getTime() + KST_OFFSET_MS;
