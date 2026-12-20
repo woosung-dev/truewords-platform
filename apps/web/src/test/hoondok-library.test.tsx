@@ -109,16 +109,19 @@ describe("말씀 서고", () => {
   it("기기의 마지막 원문 구간은 현재 원문 권리가 허용된 경우에만 이어 읽기에 보인다", async () => {
     writeLastReading({ volume: WORK.volume, chunkIndex: 20 });
     const view = show(LibraryPage());
-    expect(await screen.findByRole("heading", { name: "이어 읽기" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /말씀 1권.*21단락부터 이어 읽어요/ })).toHaveAttribute(
+    // 비로그인은 이어 읽기 한 건만 보이고 최근 읽은 목록은 그리지 않는다(결정 17)
+    expect(await screen.findByRole("link", { name: /21단락부터 이어 읽기/ })).toHaveAttribute(
       "href",
-      `${wordsHref(WORK.volume)}?at=20`,
+      `${wordsHref(WORK.volume)}?at=20&from=resume`,
     );
+    expect(screen.getAllByRole("link", { name: /이어 읽기/ })).toHaveLength(1);
+    expect(screen.queryByRole("heading", { name: "최근 읽은 말씀" })).toBeNull();
+    expect(screen.queryByText("처음이라면 여기서 시작해요")).toBeNull();
     view.unmount();
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [{ ...WORK, scope_full_text: false }] });
     show(LibraryPage());
     await screen.findByText("검색 인용만 허용 · 원문 공개 확인 중");
-    expect(screen.queryByRole("heading", { name: "이어 읽기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /이어 읽기/ })).toBeNull();
   });
   it("없는 기록이나 깨진 기록은 이어 읽기와 가짜 제목을 만들지 않는다", async () => {
     for (const raw of [
@@ -129,8 +132,10 @@ describe("말씀 서고", () => {
     ])
       expect(parseLastReading(raw)).toBeNull();
     show(LibraryPage());
-    await screen.findByRole("link", { name: /말씀 1권/ });
-    expect(screen.queryByRole("heading", { name: "이어 읽기" })).toBeNull();
+    // 기록이 없으면 처음 방문 카드로 첫 공개 권의 첫 구간을 연다
+    expect(await screen.findByText("처음이라면 여기서 시작해요")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /첫 구간 읽기/ })).toHaveAttribute("href", wordsHref(WORK.volume));
+    expect(screen.queryByRole("link", { name: /이어 읽기/ })).toBeNull();
   });
   it("권리가 비어 있으면 오늘 훈독으로 돌아갈 수 있다", async () => {
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [] });
@@ -141,8 +146,10 @@ describe("말씀 서고", () => {
   it("volume 이 저작물 제목과 같으면 같은 글자를 두 줄 쓰지 않는다", async () => {
     const same = { ...WORK, volume: "말씀선집 001권", work_title: "말씀선집 001권" };
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [same] });
-    show(LibraryPage());
-    expect(await screen.findAllByText("말씀선집 001권")).toHaveLength(1);
+    const { container } = show(LibraryPage());
+    await screen.findByRole("link", { name: /말씀선집 001권/ });
+    const shelf = container.querySelector<HTMLElement>(".shelf") as HTMLElement;
+    expect(within(shelf).getAllByText("말씀선집 001권")).toHaveLength(1);
   });
   it("표지 그림이 있는 저작물만 그림을 보이고, 그림을 못 불러오면 글자 표지로 돌아간다", async () => {
     const work = (series: string, title: string, cover_url: string | null) => ({
@@ -166,16 +173,16 @@ describe("말씀 서고", () => {
       ],
     });
     const { container } = show(LibraryPage());
-    const img = await screen.findByRole("img", { name: "천성경" });
+    await screen.findAllByRole("img", { name: "천성경" });
+    // 선반만 본다 — 위쪽 이어 읽기·처음 방문 카드도 같은 표지를 쓴다
+    const shelf = container.querySelector<HTMLElement>(".shelf") as HTMLElement;
+    const img = within(shelf).getByRole("img", { name: "천성경" });
     expect(img).toHaveAttribute("src", "/api/backend/hoondok/library/cheonseong_gyeong/cover?v=a");
-    expect(container.querySelectorAll(".cover__img")).toHaveLength(1);
-    expect(container.querySelector(".cover__t")?.textContent).toBe("원리강론");
+    expect(shelf.querySelectorAll(".cover__img")).toHaveLength(1);
+    expect(shelf.querySelector(".cover__t")?.textContent).toBe("원리강론");
     fireEvent.error(img);
-    expect(screen.queryByRole("img", { name: "천성경" })).toBeNull();
-    expect(Array.from(container.querySelectorAll(".cover__t")).map((el) => el.textContent)).toEqual([
-      "천성경",
-      "원리강론",
-    ]);
+    expect(within(shelf).queryByRole("img", { name: "천성경" })).toBeNull();
+    expect(Array.from(shelf.querySelectorAll(".cover__t")).map((el) => el.textContent)).toEqual(["천성경", "원리강론"]);
   });
   it("오류는 0건으로 가장하지 않고 재시도한다", async () => {
     vi.mocked(libraryAPI.list).mockRejectedValueOnce(new Error("down"));

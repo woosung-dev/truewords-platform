@@ -1567,7 +1567,7 @@ describe("이어 읽기", () => {
       items: [
         {
           volume: VOLUME,
-          chunk_index: 42,
+          chunk_index: 12,
           updated_at: "2026-09-23T00:00:00Z",
           work_title: "말씀선집 001권",
           series: SERIES,
@@ -1576,12 +1576,20 @@ describe("이어 읽기", () => {
       ],
     });
     show(LibraryPage());
-    expect(await screen.findByRole("heading", { name: "이어 읽기" })).toBeInTheDocument();
+    // 카드 제목은 그 단락이 든 장 제목이다(시안)
+    expect(await screen.findByRole("heading", { name: "1장 이웃을 듣는 마음" })).toBeInTheDocument();
     // 저장값은 마지막으로 연 구간의 첫 단락이다 — 홈 카드와 같은 "N단락부터" 문구
-    expect(screen.getByRole("link", { name: /001권 · 43단락부터 이어 읽어요/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "13단락부터 이어 읽기" })).toHaveAttribute(
       "href",
-      `${wordsHref(VOLUME)}?at=42`,
+      `${wordsHref(VOLUME)}?at=12&from=resume`,
     );
+    // 로그인은 최근 읽은 말씀 목록도 보인다(결정 17)
+    const recent = within(await screen.findByRole("region", { name: "최근 읽은 말씀" }));
+    expect(recent.getByRole("link", { name: /001권 13단락부터 이어 읽기/ })).toHaveAttribute(
+      "href",
+      `${wordsHref(VOLUME)}?at=12&from=resume`,
+    );
+    expect(screen.queryByText("처음이라면 여기서 시작해요")).toBeNull();
     expect(screen.queryByText(/까지 읽었어요/)).toBeNull();
     expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
   });
@@ -1606,7 +1614,7 @@ describe("이어 읽기", () => {
     show(LibraryPage());
     await screen.findByRole("link", { name: /문선명선생 말씀선집/ });
     await waitFor(() => expect(libraryAPI.readingPositions).toHaveBeenCalled());
-    expect(screen.queryByRole("heading", { name: "이어 읽기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /단락부터 이어 읽기/ })).toBeNull();
   });
   it("서버가 비어 있고 기기에만 기록이 있으면 한 번 올린다", async () => {
     loggedIn();

@@ -183,9 +183,8 @@ test("장 목차로 이동하고 기기 이어 읽기로 마지막 구간에 복
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")))
     .toMatchObject({ volume, chunk_index: 20 });
   await page.goto("/library");
-  await expect(page.getByRole("heading", { name: "이어 읽기", exact: true })).toBeVisible();
-  await page.locator("a.resume").click();
-  await expect(page).toHaveURL(/\?at=20$/);
+  await page.getByRole("link", { name: "21단락부터 이어 읽기" }).click();
+  await expect(page).toHaveURL(/\?at=20&from=resume$/);
   await expect(page.getByRole("article", { name: "원문 본문" })).toContainText("21번째 합성 문장");
 });
 
@@ -210,7 +209,11 @@ test("단락 형광펜은 새로고침 뒤에도 남고 이어 읽기는 서고�
   await page.goto("/library");
   await expect(page.getByRole("heading", { name: "북마크", exact: true })).toHaveCount(0);
   // 이어 읽기는 서버 값으로 바뀐다 — 원문을 연 페이지의 첫 단락이 기준이다(홈 카드와 같은 문구)
-  await expect(page.getByText("355권 · 1단락부터 이어 읽어요")).toBeVisible();
+  await expect(page.getByRole("link", { name: "1단락부터 이어 읽기", exact: true })).toBeVisible();
+  // 로그인 계정은 최근 읽은 말씀 목록에도 같은 자리가 모인다(결정 17)
+  await expect(
+    page.getByRole("region", { name: "최근 읽은 말씀" }).getByRole("link", { name: /355권 1단락부터 이어 읽기/ }),
+  ).toBeVisible();
 });
 
 // 형광펜 단위는 사용자가 고른 구절이다. 헤드리스에서 길게 누르기·끌기를 흉내 내지 않고 Range 로 선택을 만든다.
