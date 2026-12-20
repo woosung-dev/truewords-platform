@@ -90,6 +90,9 @@ export function OfficialJeongseongLine() {
         </span>
         <div className="jt-row__bd">
           <p className="jt-row__t">{text}</p>
+          {official.participants != null && (
+            <p className="jt-row__s">식구 {official.participants.toLocaleString("ko-KR")}명이 함께해요</p>
+          )}
           {message && (
             <p className="jt-row__s oj-line__err" role="alert">
               {message}

@@ -1,17 +1,9 @@
 "use client";
 
-// 홈의 주인공 "오늘의 훈독" 판 (SCR-PWA-043). 말씀은 AI 훈독 편성(GET /hoondok/ai-daily/today, use-ai-daily.ts 공유 캐시)에서 온다.
-// 오늘 공개분이 있을 때만 그린다 — 공개분 없음(쉬는 날)·네트워크 오류·불러오는 중에는 아무것도 없다.
-// 진행은 로그인이면 /meditate 와 같은 서버 기록 캐시에서, 비로그인이면 이 탭의 임시본(sessionStorage)에서 읽는다.
-// 제목은 원문 책 이름(work_title, 없으면 글 제목), 그 아래 화자 한 줄. 시작 전·진행 중에는 첫 단락 발췌와 네 칸 막대(단계 이름)를 둔다.
-// 마친 뒤(progress.finished — /meditate 마침 화면과 같은 기준이고, 마치기는 새김+기도를 해야 된다)에는 막대 대신 머리 줄의 "✓ 새김·기도" 칩과
-// (하늘의 오늘 별이 실제로 켜졌을 때만 — 같은 요약(summary) 캐시를 본다 — 칩 뒤에 "· 오늘의 별이 켜졌어요" 를 이어 별의 뜻을 알린다)
-// 오늘 새긴 줄(로그인: 이번 주 엮인 줄 중 오늘 것, 비로그인: 이 탭 임시본의 첫 밑줄 [가정])을 둔다. 값이 없으면 그 자리를 그리지 않는다.
-// 넓은 화면(≥1024, 시안 C1b sheet)의 시작 전·진행 중 판은 눈썹 "오늘의 훈독" · 글 제목 · "책 이름 · 말씀 구간 · 네 단계 약 7분" · 여는 말로 보이고,
-// 시작 전에만 버튼 옆에 "짧게 하기 · 약 3분"을 둔다. 이 줄들은 좁은 화면에서 숨는다(home-meditate.css).
-// 버튼은 하나이고 판 너비를 채운다: 시작·이어 하기는 채운 버튼, 마친 뒤 "오늘 기록 보기"는 테두리 버튼이라 마친 판에는 채운 버튼이 없다.
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
+import { ArrowRight, BookOpen } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { weekStartOf } from "../../today";
@@ -20,12 +12,12 @@ import { useSummary } from "../../use-missions";
 import { useGuestTodayLine, useWeeklyBookmark } from "../../weekly/use-weekly";
 import { pastDayHref } from "../past";
 import { type Progress, STEP_NUMBERS } from "../progress";
-import { excerptOf, rangeLabel, STEP_NAMES } from "../text";
+import { excerptOf, imagesFor, rangeLabel, STEP_NAMES } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
 import { useTodayProgress } from "../use-today-progress";
 
 const MEDITATE_HREF = "/meditate";
-// 넓은 화면 판의 "짧게 하기 · 약 3분" — 새김·기도만 하는 짧은 흐름(?short=1)으로 바로 들어간다
+// "짧게 하기 · 약 3분" — 새김·기도만 하는 짧은 흐름(?short=1)으로 바로 들어간다
 const MEDITATE_SHORT_HREF = "/meditate?short=1";
 // 화자는 데이터가 없어 고정한다(DB·API 필드를 두지 않는다)
 const SPEAKER = "참부모님";
@@ -92,6 +84,7 @@ function usePickedLine(openDate: string | undefined): string | null {
 }
 
 export function HomeHoondok() {
+  const [shortDate, setShortDate] = useState<string | null>(null);
   const today = useAiDailyToday();
   const data = today.data;
   const { user } = useCurrentUser();
@@ -110,60 +103,74 @@ export function HomeHoondok() {
   if (!data) return null;
   const state = homeHoondokState(progress);
   const doingMeta = doingMetaOf(progress, rangeLabel(data));
-  const excerpt = excerptOf(data.source_paragraphs);
+  // 이미 시작했다면 저장된 진행을 따른다.
+  const short = state === "start" ? shortDate === data.open_date : progress.short;
+  const scene =
+    state === "done"
+      ? [...imagesFor(data.images, "s2"), ...imagesFor(data.images, "s3")].find(
+          (image) => image.kind === "scene" && image.url.trim(),
+        )
+      : undefined;
+  const opening = data.content.opening || excerptOf(data.source_paragraphs);
   return (
     <section className="card hd-home" data-state={state} aria-labelledby="hd-home-title">
       <div className="hd-home__top">
-        <p className="hd-home__kind">{state === "done" ? "오늘 훈독을 마쳤어요" : "오늘의 훈독 · 네 단계"}</p>
-        {state === "done" ? (
+        <p className="hd-home__kind">{state === "done" ? "오늘 훈독을 마쳤어요" : "오늘의 훈독"}</p>
+        {state === "start" && (
+          <fieldset aria-label="훈독 시간" className="hd-home__choice">
+            <button type="button" aria-pressed={!short} onClick={() => setShortDate(null)}>
+              7분 훈독
+            </button>
+            <button type="button" aria-pressed={short} onClick={() => setShortDate(data.open_date)}>
+              3분 훈독
+            </button>
+          </fieldset>
+        )}
+        {state === "done" && (
           <span className="hd-home__chip">
             <CheckIcon size={14} weight="bold" aria-hidden="true" />
             새김·기도
             {isStarLit ? <span> · 오늘의 별이 켜졌어요</span> : null}
           </span>
-        ) : null}
+        )}
       </div>
-      {state === "done" ? null : (
-        <div className="hd-home__sheet">
-          <p className="hd-home__eyebrow">오늘의 훈독</p>
-          {/* 책 이름이 없으면 h2 가 이미 글 제목이라 화면 읽기 프로그램에는 한 번만 읽힌다 */}
-          <p className="hd-home__topic" aria-hidden={data.work_title ? undefined : true}>
-            {data.content.title}
-          </p>
-          <p className="hd-home__line">
-            {data.work_title ? (
-              <>
-                <span>{data.work_title}</span>
-                <span aria-hidden="true">·</span>
-              </>
-            ) : null}
-            <span className="hd-home__range">{rangeLabel(data)}</span>
-            <span aria-hidden="true">·</span>
-            <span>네 단계 약 7분</span>
-          </p>
-          {data.content.opening ? <p className="hd-home__open">{data.content.opening}</p> : null}
-        </div>
-      )}
-      <div className="hd-home__src">
-        <h2 className="hd-home__title" id="hd-home-title">
-          {data.work_title ?? data.content.title}
+      <div className="hd-home__sheet">
+        {scene && (
+          // biome-ignore lint/performance/noImgElement: 훈독 본문과 같은 공개 그림 경로를 사용한다.
+          <img
+            key={scene.url}
+            className="hd-home__scene"
+            src={scene.url}
+            alt={scene.caption ?? ""}
+            onError={(event) => {
+              event.currentTarget.hidden = true;
+            }}
+          />
+        )}
+        <h2 id="hd-home-title" className="hd-home__topic">
+          {data.content.title}
         </h2>
-        <p className="hd-home__by">{SPEAKER}</p>
+        <p className="hd-home__line">
+          <BookOpen size={17} aria-hidden="true" />
+          {data.work_title && <span>{data.work_title} · </span>}
+          <span>{rangeLabel(data)}</span>
+          <span aria-live="polite">· {state === "done" ? SPEAKER : short ? "두 단계 약 3분" : "네 단계 약 7분"}</span>
+        </p>
+        {state !== "done" && opening && <p className="hd-home__open">{opening}</p>}
+        {state === "done" ? (
+          picked ? (
+            <p className="hd-home__picked">
+              <span className="hd-home__picked-k">오늘 새긴 줄</span>
+              <span className="md-mark">{picked}</span>
+            </p>
+          ) : null
+        ) : (
+          <>
+            {doingMeta ? <p className="hd-home__meta">{doingMeta}</p> : null}
+            {state === "doing" && <Steps progress={progress} />}
+          </>
+        )}
       </div>
-      {state === "done" ? (
-        picked ? (
-          <p className="hd-home__picked">
-            <span className="hd-home__picked-k">오늘 새긴 줄</span>
-            <span className="md-mark">{picked}</span>
-          </p>
-        ) : null
-      ) : (
-        <>
-          {doingMeta ? <p className="hd-home__meta">{doingMeta}</p> : null}
-          {excerpt ? <p className="hd-home__q">{excerpt}</p> : null}
-          <Steps progress={progress} />
-        </>
-      )}
       <MissionPeople kind="meditate" />
       <div className="hd-home__foot">
         {state === "done" ? (
@@ -172,15 +179,17 @@ export function HomeHoondok() {
             오늘 기록 보기
           </Link>
         ) : (
-          <Link className="btn btn-primary hd-home__go" href={MEDITATE_HREF}>
-            {state === "doing" ? "이어 하기" : "훈독 시작하기"}
+          <Link
+            className="btn btn-primary hd-home__go"
+            href={state === "start" && short ? MEDITATE_SHORT_HREF : MEDITATE_HREF}
+          >
+            {state === "doing" ? "이어 하기" : short ? "짧게 시작하기" : "훈독 시작하기"}{" "}
+            <ArrowRight size={18} aria-hidden="true" />
           </Link>
         )}
-        {state === "start" ? (
-          <Link className="hd-home__alt" href={MEDITATE_SHORT_HREF}>
-            <b>짧게 하기</b> · 약 3분
-          </Link>
-        ) : null}
+        {state === "start" && (
+          <span className="hd-home__hint">{short ? "새김 · 기도" : "새김 · 발견 · 적용 · 기도"}</span>
+        )}
       </div>
     </section>
   );

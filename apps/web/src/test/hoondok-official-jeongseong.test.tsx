@@ -132,6 +132,7 @@ describe("공식 정성 홈 한 줄 (시안 12)", () => {
     render(wrap(<OfficialJeongseongLine />));
 
     expect(await screen.findByText("협회 40일 특별정성이 진행 중이에요")).toBeInTheDocument();
+    expect(screen.getByText("식구 1,284명이 함께해요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "함께하기" }));
 
     await waitFor(() => expect(calls("POST", "/hoondok/me/official-jeongseong")).toHaveLength(1));
@@ -139,6 +140,14 @@ describe("공식 정성 홈 한 줄 (시안 12)", () => {
     expect(JSON.parse(String(init?.body))).toEqual({ official_id: "o1" });
     expect(new Headers(init?.headers).get("X-Requested-With")).toBe("XMLHttpRequest");
     await waitFor(() => expect(screen.queryByText("협회 40일 특별정성이 진행 중이에요")).toBeNull());
+  });
+
+  it("참여 인원이 비공개이면 초대만 보이고 인원은 생략한다", async () => {
+    loggedOut();
+    publicOfficial({ ...PUBLIC, participants: null });
+    render(wrap(<OfficialJeongseongLine />));
+    expect(await screen.findByRole("link", { name: "함께하기" })).toBeInTheDocument();
+    expect(screen.queryByText(/명이 함께해요/)).toBeNull();
   });
 
   it("이미 함께하면 줄을 그리지 않는다", async () => {
@@ -335,11 +344,12 @@ describe("공식 정성 마지막 날 홈 줄 (마친 날 감사 계기)", () =>
   };
   // 접두가 겹쳐 긴 경로(today)를 먼저 건다
   function cards() {
+    on("GET", "/hoondok/me/cards", () => json({ items: [] }));
     on("GET", "/hoondok/cards/today", () => json({ card: HOME_CARD }));
     on("GET", "/hoondok/cards", () => json({ items: [HOME_CARD] }));
   }
   async function closeLink() {
-    await screen.findByText(HOME_CARD.text);
+    await screen.findByRole("link", { name: /이번 주 말씀 카드/ });
     return screen.queryByRole("link", { name: /정성 마치기/ });
   }
 

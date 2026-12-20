@@ -236,40 +236,28 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     expect(container.querySelector(".hd-home")).toHaveAttribute("role", "alert");
   });
 
-  it("시작 전: 머리 줄·화자·첫 단락 발췌·단계 이름 막대와 채운 버튼 '훈독 시작하기' 하나", async () => {
+  it("시작 전에는 시간만 전환하고 선택한 과정으로 시작한다", async () => {
     mockApi(GUEST);
     const { container } = render(wrap(<HomeHoondok />));
-    // work_title 이 없으면 글 제목으로 대신한다
     expect(await screen.findByRole("heading", { name: "사랑은 주는 것" })).toBeInTheDocument();
-    expect(container.querySelector(".hd-home__kind")).toHaveTextContent("오늘의 훈독 · 네 단계");
-    expect(container.querySelector(".hd-home__by")).toHaveTextContent("참부모님");
-    expect(container.querySelector(".hd-home__q")).toHaveTextContent(/^하나님은 사랑이시다\. 사랑은 주는 것이다\.$/);
-    expect(container.querySelector(".hd-home__meta")).toBeNull();
-    // 넓은 화면 판(시안 C1b): 눈썹 · 글 제목 · 구간 줄 · 여는 말 · "짧게 하기"(시작 전에만). 좁은 화면에서는 CSS 로 숨는다
-    expect(container.querySelector(".hd-home__eyebrow")).toHaveTextContent("오늘의 훈독");
-    expect(container.querySelector(".hd-home__topic")).toHaveTextContent("사랑은 주는 것");
-    expect(container.querySelector(".hd-home__line")).toHaveTextContent("말씀 1–2·네 단계 약 7분");
     expect(container.querySelector(".hd-home__open")).toHaveTextContent("오늘은 주는 사랑을 생각해요.");
-    expect(screen.getByRole("link", { name: "짧게 하기 · 약 3분" })).toHaveAttribute("href", "/meditate?short=1");
+    expect(container.querySelector(".hd-home__line")).toHaveTextContent("네 단계 약 7분");
     expect(screen.getByRole("link", { name: "훈독 시작하기" })).toHaveAttribute("href", "/meditate");
-    expect(container.querySelector(".hd-home")).toHaveAttribute("data-state", "start");
-    expect(container.querySelectorAll(".mission__dots > span")).toHaveLength(4);
-    expect([...container.querySelectorAll(".hd-home__steps-l > span")].map((s) => s.textContent)).toEqual([
-      "새김",
-      "발견",
-      "적용",
-      "기도",
-    ]);
-    expect(container.querySelector(".hd-home__chip")).toBeNull();
+    const short = screen.getByRole("button", { name: "3분 훈독" });
+    fireEvent.click(short);
+    expect(short).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector(".hd-home__line")).toHaveTextContent("두 단계 약 3분");
+    expect(screen.getByRole("link", { name: "짧게 시작하기" })).toHaveAttribute("href", "/meditate?short=1");
+    expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "7분 훈독" }));
+    expect(screen.getByRole("link", { name: "훈독 시작하기" })).toHaveAttribute("href", "/meditate");
     expect(filledButtons(container)).toBe(1);
   });
-
-  it("제목은 원문 책 이름(work_title)이고, 원문 단락이 없으면 발췌를 그리지 않는다", async () => {
+  it("본문 제목을 먼저 읽고 책 이름은 구간과 함께 표시한다", async () => {
     mockApi({ ...GUEST, "GET /hoondok/ai-daily/today": { ...CONTENT, work_title: "천성경", source_paragraphs: [] } });
     const { container } = render(wrap(<HomeHoondok />));
-    expect(await screen.findByRole("heading", { name: "천성경" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "사랑은 주는 것" })).not.toBeInTheDocument();
-    expect(container.querySelector(".hd-home__q")).toBeNull();
+    expect(await screen.findByRole("heading", { name: "사랑은 주는 것" })).toBeInTheDocument();
+    expect(container.querySelector(".hd-home__line")).toHaveTextContent("천성경");
   });
 
   it("비로그인 진행 중: 탭 임시본의 단계를 보이고 채운 버튼 '이어 하기' 하나", async () => {
@@ -282,7 +270,7 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     expect(container.querySelectorAll(".mission__dots > span[data-s='done']")).toHaveLength(2);
     expect(filledButtons(container)).toBe(1);
     // 짧게 하기는 시작 전에만 고른다 — 이미 시작한 흐름을 덮지 않는다
-    expect(screen.queryByRole("link", { name: /짧게 하기/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /3분 훈독/ })).not.toBeInTheDocument();
   });
 
   it("로그인해 마친 날: 막대 대신 ✓ 새김·기도 칩과 오늘 새긴 줄, 채운 버튼 없이 '오늘 기록 보기' 가 그날 기록으로 간다", async () => {
@@ -317,6 +305,10 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     expect(link).toHaveAttribute("href", `/garden/past/${CONTENT.open_date}`);
     expect(container.querySelector(".hd-home")).toHaveAttribute("data-state", "done");
     expect(container.querySelector(".hd-home__kind")).toHaveTextContent("오늘 훈독을 마쳤어요");
+    const scene = screen.getByRole("img", { name: "발견 그림" });
+    expect(scene).toHaveAttribute("src", "/api/backend/img/2");
+    fireEvent.error(scene);
+    expect(scene).not.toBeVisible();
     expect(container.querySelector(".hd-home__chip")).toHaveTextContent("새김·기도");
     expect(await screen.findByText("오늘 새긴 줄")).toBeInTheDocument();
     expect(container.querySelector(".hd-home__picked .md-mark")).toHaveTextContent("사랑은 주는 것이다.");

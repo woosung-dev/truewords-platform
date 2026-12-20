@@ -7,7 +7,7 @@
 // - 땅 아래 "마음을 정하고 N일 · 정성 [시작]" 또는 "정성 살펴보기" 한 줄 (ThemeJeongseongRow)
 // 진행은 글자로만 말한다. 연속일·남은 날·퍼센트·빠진 날은 쓰지 않는다.
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Heart } from "lucide-react";
 import Link from "next/link";
 import type { SkySlot } from "@/features/hoondok/sky";
 import { onboardingHref } from "@/features/identity/gate";
@@ -16,7 +16,7 @@ import type { CardPublic } from "../../cards/api";
 import { HomeBoardFallback } from "../../cards/components/home-board";
 import { SundayFold, WeekLineSkeleton, WeeklyBookmarkHome } from "../../weekly/components/week-home";
 import { useWeekOpen, WeekOpen } from "../../weekly/components/week-open";
-import { formatMonthDay, formatMonthDayWeekday, themeChipLabel, themeLabels } from "../theme-state";
+import { dayOfText, formatMonthDay, formatMonthDayWeekday, themeChipLabel, themeLabels } from "../theme-state";
 import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
 import { OfficialJeongseongChip, officialChipText } from "./official-home";
 
@@ -121,84 +121,65 @@ function LastDayLine({ href }: { href: string }) {
 
 function RowLink({ href, title, sub }: { href: string; title: string; sub: string }) {
   return (
-    <Link className="card jt-row jt-row--link" href={href}>
+    <Link className="jt-row jt-row--link" href={href} scroll={href === START_SHEET_HREF ? false : undefined}>
+      <span className="jt-row__heart">
+        <Heart size={21} aria-hidden="true" />
+      </span>
       <span className="jt-row__bd">
         <span className="jt-row__t">{title}</span>
         <span className="jt-row__s">{sub}</span>
       </span>
-      <ChevronRight size={20} aria-hidden="true" />
+      <ChevronRight size={17} aria-hidden="true" />
     </Link>
   );
 }
 
-/** 땅 아래 정성 한 줄. 상태를 모르는 동안은 그리지 않는다(시작 줄과 정성 줄이 번갈아 보이지 않게) */
 export function ThemeJeongseongRow() {
-  const { state, isLoggedIn } = useThemeJeongseong();
+  const { state, isLoggedIn, isError } = useThemeJeongseong();
   if (!state) return null;
-
   let row: React.ReactNode;
-  if (state.kind === "none" && state.ended) {
-    row = (
-      <div className="card jt-row">
-        <div className="jt-row__bd">
-          <p className="jt-row__t">지난 정성을 마쳐요</p>
-          <p className="jt-row__s">
-            {themeLabels(state.ended.topic).join(" · ")} · {state.ended.duration_days}일 정성
-          </p>
-        </div>
-        <Link className="btn btn-line btn--sm" href={CLOSE_HREF}>
-          마치기
-        </Link>
-      </div>
-    );
-  } else if (state.kind === "none") {
-    row = (
-      <div className="card jt-row">
-        <div className="jt-row__bd">
-          <p className="jt-row__t">마음을 정하고 7·21·40일 · 정성</p>
-          <p className="jt-row__s">정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요</p>
-        </div>
-        <Link className="btn btn-line btn--sm" href={START_SHEET_HREF} scroll={false} aria-label="정성 시작하기">
-          시작
-        </Link>
-      </div>
-    );
-  } else if (state.kind === "upcoming") {
+  let status = "";
+  if (!isLoggedIn) {
     row = (
       <RowLink
-        href={OVERVIEW_HREF}
-        title="정성 살펴보기"
-        sub={`${formatMonthDayWeekday(state.period.started_on)}부터 시작해요`}
+        href={onboardingHref(START_SHEET_HREF)}
+        title="로그인하고 정성 시작하기"
+        sub="기간과 마음을 정해 정성을 드려요"
       />
     );
-  } else if (state.isClosed) {
-    row = <RowLink href="/garden" title="오늘 정성을 마쳤어요" sub="나의 정원에 한 줄로 남았어요" />;
+  } else if (isError) {
+    row = <RowLink href={OVERVIEW_HREF} title="내 정성을 불러오지 못했어요" sub="정성 화면에서 다시 확인하기" />;
+  } else if (state.kind === "none") {
+    row = state.ended ? (
+      <RowLink
+        href={CLOSE_HREF}
+        title="지난 정성을 마쳐요"
+        sub={`${themeLabels(state.ended.topic).join(" · ")} · ${state.ended.duration_days}일 정성`}
+      />
+    ) : (
+      <RowLink href={START_SHEET_HREF} title="정성 시작하기" sub="7일 · 21일 · 40일 또는 직접 정하기" />
+    );
+  } else if (state.kind === "active" && state.isClosed) {
+    row = <RowLink href="/garden" title="오늘 정성을 마쳤어요" sub="나의 정원에서 돌아보기" />;
   } else {
+    const { period } = state;
+    status = state.kind === "upcoming" ? "시작 예정" : dayOfText(period.duration_days, state.day);
     row = (
       <RowLink
         href={OVERVIEW_HREF}
-        title="정성 살펴보기"
-        sub={`${formatMonthDayWeekday(state.period.started_on)}에 시작 · 그만하기`}
+        title={themeLabels(period.topic).join(" · ") || "정성 살펴보기"}
+        sub={
+          state.kind === "upcoming"
+            ? `${formatMonthDayWeekday(period.started_on)}부터 ${period.duration_days}일간`
+            : `${formatMonthDay(period.started_on)} 시작 · ${formatMonthDay(period.progress.end_on)}까지`
+        }
       />
     );
   }
-  // 넓은 화면 홈 "오늘 이어서" 판에서는 줄 위에 "내 정성"을 붙이고, 비로그인이면 시작 줄 대신 로그인 안내를 보인다(home.css C1b 판).
-  // 좁은 화면은 지금 그대로 시작 줄이다
   return (
-    <section className="sect jt-row-sect" aria-label="정성" data-guest={isLoggedIn ? undefined : ""}>
-      <p className="jt-row-sect__k">내 정성</p>
+    <section className="sect jt-row-sect" aria-label="정성">
+      <h2 className="jt-row-sect__k">내 정성{status && <span>{status}</span>}</h2>
       {row}
-      {!isLoggedIn && (
-        <div className="card jt-row jt-row--login">
-          <div className="jt-row__bd">
-            <p className="jt-row__t">로그인하면 내 정성을 시작할 수 있어요</p>
-            <p className="jt-row__s">마음을 정하고 7·21·40일, 이번 주 말씀 카드가 그 마음에 맞춰 와요</p>
-          </div>
-          <Link className="btn btn-line btn--sm" href={onboardingHref("/")}>
-            로그인하기
-          </Link>
-        </div>
-      )}
     </section>
   );
 }

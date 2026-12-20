@@ -1,12 +1,12 @@
 "use client";
 
 // SCR-PWA-038 홈 "이번 주 말씀 카드" 한 줄(64px)과 SCR-PWA-039 주일 접기 "정원에 꽂아 두기".
-// 한 줄은 /bookmark(이번 주 말씀 카드 상세)로 간다. 앞에는 /bookmark 와 같은 사진 썸네일을 둔다. 덧말은 하나만 붙인다.
+// 한 줄은 /bookmark(이번 주 말씀 카드 상세)로 간다. 받기 전엔 봉투를, 받은 뒤에는 /bookmark 와 같은 사진을 둔다. 덧말은 하나만 붙인다.
 // 로그인 사용자의 지난주가 아직 정원에 안 꽂혔으면(주일 아침) 한 줄 대신 지난주 접기 카드(SundayFold)가 하늘 바로 아래에 온다 —
 // 이번 주 장이 있든 없든 접기는 지난주(134 last_week)만 보고 그린다. 꽂으면 하늘 아래에 새 이번 주 말씀 카드가 열린다(week-open.tsx).
 // 접지 않아도 월요일 05시에는 서버가 꽂힌 것으로 계산한다(QB).
 // 접기 카드 아래에는 보내기 인사(DEC-PWA-042) 한 줄 — 인사를 복사하고 화면에 보이는 지난주 책갈피(없을 때만 이번 주 말씀 카드)로 보내기 시트를 연다.
-import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import Link from "next/link";
 import { type ReactNode, useId, useRef } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
@@ -15,6 +15,7 @@ import { PhotoCard } from "../../cards/components/photo-card";
 import { ShareToast } from "../../cards/components/share-sheet";
 import { GreetingSendButton, SUNDAY_GREETING, useGreetingShare } from "../../cards/greeting-share";
 import { type CardBackground, defaultBackground, photoSrc } from "../../cards/look";
+import { useCardReceipt } from "../../cards/use-cards";
 import { weekStartOf } from "../../today";
 import { useKstDate } from "../../use-kst-date";
 import type { WeeklyBookmarkWeek } from "../api";
@@ -25,22 +26,32 @@ import { WeekStars } from "./week-stars";
 
 export const WEEK_BOOKMARK_PATH = "/bookmark";
 
-/** 홈 한 줄. 줄 전체가 /bookmark 링크다. 썸네일은 /bookmark 카드와 같은 기본 사진이다 */
+/** 홈 한 줄. 줄 전체가 /bookmark 링크다. 오늘 받았는지는 상세와 같은 기준으로 판정한다 */
 export function WeekBookmarkLine({ card, note }: { card: CardPublic; note: string | null }) {
+  const { isResolved, isReceived } = useCardReceipt(card.id);
+  if (!isResolved) return <WeekLineSkeleton />;
   return (
     <Link className="card wk-line" href={WEEK_BOOKMARK_PATH}>
-      {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
-      <img className="wk-line__img" src={photoSrc(defaultBackground(card.id))} alt="" />
-      <span className="wk-line__t">
-        <span className="wk-line__k">이번 주 말씀 카드{note ? <em> {note}</em> : null}</span>
-        <span className="wk-line__q">{card.text}</span>
-        {/* 넓은 화면(시안 C1b mark)에서만 보이는 출처·열기 줄. 좁은 화면 한 줄에서는 숨는다(weekly.css) */}
-        {card.source_label ? <span className="wk-line__src">{card.source_label}</span> : null}
-        <span className="wk-line__more" aria-hidden="true">
-          열기 →
+      {isReceived ? (
+        // biome-ignore lint/performance/noImgElement: 상세와 같은 오프라인 사진을 쓴다.
+        <img className="wk-line__img" src={photoSrc(defaultBackground(card.id))} alt="" />
+      ) : (
+        <span className="wk-line__img wk-line__mail" aria-hidden="true">
+          <span />
         </span>
+      )}
+      <span className="wk-line__t">
+        <span className="wk-line__k">
+          <ArrowRightIcon className="wk-line__caret" size={18} aria-hidden="true" />
+          이번 주 말씀 카드{note ? <em> {note}</em> : null}
+        </span>
+        <span className="wk-line__q">{isReceived ? card.text : "새 말씀이 도착했어요"}</span>
+        {!isReceived ? (
+          <span className="wk-line__src">봉투 열기</span>
+        ) : card.source_label ? (
+          <span className="wk-line__src">{card.source_label}</span>
+        ) : null}
       </span>
-      <CaretRightIcon className="wk-line__caret" size={18} aria-hidden="true" />
     </Link>
   );
 }

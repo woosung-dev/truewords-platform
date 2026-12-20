@@ -79,7 +79,7 @@ function missionOrder(container: HTMLElement) {
     (node) => node.querySelector(".mission__kind")?.textContent ?? "",
   );
 }
-const PRACTICE = ["말씀 읽기 · 이어 읽기"];
+const PRACTICE = ["말씀 읽기"];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -103,7 +103,7 @@ describe("홈 · 편성 없는 날", () => {
     const view = show(<HomeMissions today={EMPTY} />);
     await waitFor(() => expect(missionOrder(view.container)).toEqual(PRACTICE));
     expect(await screen.findByText("말씀 서고")).toHaveClass("mission__title");
-    expect(screen.getByText("내 속도로")).toHaveClass("sect__meta");
+    expect(screen.queryByText("말씀 이어 읽기")).toBeNull();
     expect(screen.queryByText("오늘은 정해진 말씀이 없어요")).toBeNull();
     expect(screen.queryByText(/기도하기/)).toBeNull();
     expect(screen.getAllByRole("link").filter((link) => link.getAttribute("href") === "/library")).toHaveLength(1);
@@ -115,11 +115,10 @@ describe("홈 · 편성 없는 날", () => {
     writeLastReading({ volume: VOLUME, chunkIndex: 0 });
     const view = show(<HomeMissions today={EMPTY} />);
     expect(await screen.findByText("천성경 · 참사랑의 근본")).toBeInTheDocument();
-    expect(missionOrder(view.container)).toEqual(PRACTICE);
+    expect(missionOrder(view.container)).toEqual(["말씀 이어 읽기"]);
     const card = view.container.querySelector(".missions > .mission .mission__link");
     expect(card).toHaveAttribute("href", `${wordsHref(VOLUME)}?at=0&from=resume`);
-    // 체크는 A1 과 같이 비활성 — 빈 날에 훈독하기 완료 동선을 새로 만들지 않는다
-    expect(screen.getByRole("button", { name: "말씀 읽기 · 이어 읽기 완료" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /읽기 완료/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /^말씀 서고/ })).toBeNull();
   });
 

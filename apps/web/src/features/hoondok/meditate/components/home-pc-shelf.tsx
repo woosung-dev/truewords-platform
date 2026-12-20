@@ -1,17 +1,15 @@
 "use client";
 
-// 넓은 화면(≥1024) 홈 C1b "말씀 서고" 판 — 책 표지 3권과 서고 전체 보기.
-// 좁은 화면은 그리지 않고 서고 목록도 부르지 않는다(모바일 홈의 요청을 늘리지 않는다).
 // [확인 필요] 3권 기준(3차 b): 최근 읽은 책 → 핀(즐겨찾기) → 서고 목록 앞 순서, 같은 책은 한 번만. 비로그인은 목록 앞 3권.
 import { useQuery } from "@tanstack/react-query";
 import type { LibraryItem, LibraryWork, ReadingPositionItem } from "@truewords/api-client-ts/types";
+import { BookOpen, Leaf, Sunrise } from "lucide-react";
 import Link from "next/link";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { seriesHref } from "../../library/api";
 import { libraryQueryOptions } from "../../library/library-query";
 import { useReadingPositions } from "../../library/use-reading";
 import { useFavorites } from "../../menu/favorites";
-import { useWide } from "../../summaries/evidence-viewer";
 
 export type ShelfBook = { series: string; title: string; isReading: boolean };
 
@@ -58,13 +56,11 @@ export function pickShelfBooks({
 }
 
 export function HomePcShelf() {
-  const isWide = useWide();
   const { user, isLoading } = useCurrentUser();
   const isLoggedIn = Boolean(user);
-  const positions = useReadingPositions(isWide && isLoggedIn);
+  const positions = useReadingPositions(isLoggedIn);
   const favorites = useFavorites();
-  const library = useQuery({ ...libraryQueryOptions, enabled: isWide, retry: false, staleTime: 0 });
-  if (!isWide) return null;
+  const library = useQuery({ ...libraryQueryOptions, retry: false, staleTime: 0 });
 
   const isReady = !isLoading && !positions.isPending && library.isSuccess;
   const books = isReady
@@ -77,6 +73,7 @@ export function HomePcShelf() {
       })
     : [];
 
+  const covers = new Map(library.data?.works?.map((work) => [work.series, work.cover_url]));
   return (
     <section className="home-shelf" aria-labelledby="home-shelf-title">
       <div className="home-shelf__head">
@@ -97,14 +94,32 @@ export function HomePcShelf() {
       ) : (
         books.length > 0 && (
           <ul className="home-shelf__books">
-            {books.map((book) => (
-              <li key={book.series} className="home-shelf__book">
-                <Link className="home-shelf__cover" href={seriesHref(book.series)}>
-                  {book.isReading && <span className="home-shelf__now">읽는 중</span>}
-                  <span className="home-shelf__t">{book.title}</span>
-                </Link>
-              </li>
-            ))}
+            {books.map((book, index) => {
+              const cover = covers.get(book.series);
+              const Icon = [Leaf, Sunrise, BookOpen][index] ?? BookOpen;
+              return (
+                <li key={book.series} className="home-shelf__book">
+                  <Link className="home-shelf__cover" href={seriesHref(book.series)}>
+                    {book.isReading && <span className="home-shelf__now">읽는 중</span>}
+                    {cover && (
+                      // biome-ignore lint/performance/noImgElement: 말씀 서고와 같은 표지 경로를 쓴다.
+                      <img
+                        key={cover}
+                        className="home-shelf__image"
+                        src={cover}
+                        alt=""
+                        loading="lazy"
+                        onError={(event) => {
+                          event.currentTarget.hidden = true;
+                        }}
+                      />
+                    )}
+                    <Icon size={23} aria-hidden="true" />
+                    <span className="home-shelf__t">{book.title}</span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )
       )}

@@ -15,7 +15,9 @@
   }
   .oj-line .jt-row__t {
     font-size: var(--fs-sm);
-    font-weight: 400;
+    font-weight: 650;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
     line-height: 1.4;
   }
   .oj-line__ic {
@@ -32,7 +34,7 @@
     flex: none;
     display: inline-flex;
     align-items: center;
-    min-height: 36px;
+    min-height: 44px;
     padding: 6px 12px;
     border: 0;
     border-radius: var(--r-full);

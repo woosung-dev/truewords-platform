@@ -308,39 +308,41 @@ describe("말씀 검색", () => {
     );
     expect(libraryAPI.search).toHaveBeenCalledWith("참사랑", expect.any(AbortSignal));
   });
-  it("검색어가 나온 말씀과 뜻이 가까운 말씀을 나눠 각 묶음 안은 서버 순서대로 보인다", async () => {
+  it("전체는 서버 순서와 태그를 유지하고 필터로 전환하면 해당 결과만 태그 없이 표시한다", async () => {
     const near = { ...RESULT, chunk_id: "near-1", display_text: "하나님의 사랑을 닮는 삶" };
     const hit2 = { ...RESULT, chunk_id: "hit-2", display_text: "참사랑의 길" };
     vi.mocked(libraryAPI.search).mockResolvedValue({ results: [near, RESULT, hit2] });
     show(await SearchPage({ searchParams: Promise.resolve({}) }));
     search("참사랑");
-    const words = await screen.findByRole("region", { name: "검색어가 나온 말씀" });
-    const meaning = screen.getByRole("region", { name: "뜻이 가까운 말씀" });
-    expect(within(words).getByRole("heading", { level: 3, name: "검색어가 나온 말씀" })).toBeInTheDocument();
-    expect(within(words).getByText("2건")).toBeInTheDocument();
-    expect(
-      within(words)
-        .getAllByRole("link")
-        .map((link) => link.textContent),
-    ).toEqual([expect.stringContaining("참사랑 말씀"), expect.stringContaining("참사랑의 길")]);
-    expect(within(meaning).getByText("1건")).toBeInTheDocument();
-    expect(within(meaning).getByText(/검색어가 그대로 나오지는 않지만/)).toBeInTheDocument();
-    expect(within(meaning).getByRole("link", { name: /하나님의 사랑을 닮는 삶/ })).toBeInTheDocument();
-    expect(meaning.querySelector("mark")).toBeNull();
-    // 위 = 단어 일치, 아래 = 뜻
-    expect(words.compareDocumentPosition(meaning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const region = await screen.findByRole("region", { name: "검색 결과" });
+    const view = within(region);
+    const all = view.getByRole("button", { name: "전체 3" });
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    expect(view.getAllByRole("link").map((a) => a.textContent)).toEqual([
+      expect.stringContaining("의미"),
+      expect.stringContaining("참사랑 말씀"),
+      expect.stringContaining("참사랑의 길"),
+    ]);
+    expect(view.getAllByText("키워드")).toHaveLength(2);
+    fireEvent.click(view.getByRole("button", { name: "의미 1" }));
+    expect(view.getByRole("link")).toHaveTextContent(near.display_text);
+    expect(view.queryByText("의미")).toBeNull();
+    expect(region.querySelector("mark")).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "키워드 2" }));
+    expect(view.getAllByRole("link")).toHaveLength(2);
+    expect(view.queryByText("키워드")).toBeNull();
+    fireEvent.click(all);
+    expect(view.getAllByRole("link")).toHaveLength(3);
+    expect(libraryAPI.search).toHaveBeenCalledTimes(1);
   });
-  it("한쪽 묶음이 0건이면 그 제목을 보이지 않는다", async () => {
+  it("결과가 없는 필터는 비활성화하고 새 검색은 전체로 돌아간다", async () => {
     show(await SearchPage({ searchParams: Promise.resolve({}) }));
     search("참사랑");
-    expect(await screen.findByRole("region", { name: "검색어가 나온 말씀" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "뜻이 가까운 말씀" })).toBeNull();
-  });
-  it("검색어가 하나도 나오지 않으면 뜻이 가까운 묶음만 보인다", async () => {
-    show(await SearchPage({ searchParams: Promise.resolve({}) }));
+    expect(await screen.findByRole("button", { name: "의미 0" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "키워드 1" }));
     search("축복");
-    expect(await screen.findByRole("region", { name: "뜻이 가까운 말씀" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "검색어가 나온 말씀" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "키워드 0" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "전체 1" })).toHaveAttribute("aria-pressed", "true");
   });
   it("검색만 허용된 결과는 원문 링크를 만들지 않는다", async () => {
     vi.mocked(libraryAPI.search).mockResolvedValue({ results: [{ ...RESULT, can_read_full_text: false }] });

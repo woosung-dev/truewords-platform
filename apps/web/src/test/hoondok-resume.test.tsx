@@ -232,7 +232,7 @@ function show(children: ReactNode) {
   return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
 }
 function resumeMission() {
-  return screen.getAllByRole("link").find((link) => link.textContent?.includes("말씀 읽기 · 이어 읽기"));
+  return screen.getAllByRole("link").find((link) => link.textContent?.match(/말씀 (이어 )?읽기/));
 }
 
 beforeEach(() => {
@@ -274,7 +274,7 @@ describe("홈 이어 읽기 카드", () => {
   it("기록이 없으면 서고 안내 그대로이고 서고 목록도 부르지 않는다", async () => {
     show(<HomeMissions today={PUBLIC} />);
     expect(await screen.findByText("말씀 서고")).toBeInTheDocument();
-    expect(screen.getByText("공개된 원문을 읽고 읽음으로 기록해요")).toBeInTheDocument();
+    expect(screen.queryByText("말씀 이어 읽기")).toBeNull();
     expect(resumeMission()).toHaveAttribute("href", "/library");
     expect(libraryAPI.list).not.toHaveBeenCalled();
   });
@@ -299,11 +299,9 @@ describe("홈 이어 읽기 카드", () => {
     const view = show(<HomeMissions today={PUBLIC} />);
     await waitFor(() => expect(libraryAPI.list).toHaveBeenCalled());
     expect(screen.queryByText("말씀 서고")).toBeNull();
-    const card = resumeMission();
-    expect(card).toHaveAttribute("aria-busy", "true");
-    expect(within(view.container).getAllByText("", { selector: ".mission__skel" })).toHaveLength(2);
-    // 제목 두 줄 높이를 잡는 표시 — 긴 제목이 와도 카드가 커지지 않는다
-    expect(card?.closest(".mission")).toHaveAttribute("data-pending", "");
+    expect(view.container.querySelector(".missions")).toHaveAttribute("aria-busy", "true");
+    expect(view.container.querySelector(".mission__link")).toBeNull();
+    expect(within(view.container).getAllByText("", { selector: ".mission__skel" })).toHaveLength(3);
   });
 });
 

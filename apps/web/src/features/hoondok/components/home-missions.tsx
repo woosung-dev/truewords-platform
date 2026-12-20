@@ -1,21 +1,21 @@
 "use client";
 
 import { BookOpenTextIcon } from "@phosphor-icons/react/dist/ssr/BookOpenText";
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { MissionCard } from "@/components/hoondok";
 import { useEffectiveToday } from "@/features/hoondok/jeongseong/use-effective-today";
 import { useResumeCard } from "@/features/hoondok/library/use-resume";
 import { parseGuestDraft, readGuestDraftRaw, subscribeGuestDraft } from "@/features/hoondok/meditate/guest-draft";
 import { useNoticeSignal } from "@/features/hoondok/notice/notice-store";
 import type { TodayResponse } from "@/features/hoondok/today";
 import { MissionPeople } from "@/features/hoondok/together/components/mission-people";
-import { TogetherLine } from "@/features/hoondok/together/components/together-line";
 import { useKstDate } from "@/features/hoondok/use-kst-date";
 import { useMissionCompletion, useSummary } from "@/features/hoondok/use-missions";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 
 // 실천 카드 아이콘 — Phosphor duotone. 칸 색은 home.css 의 .mission__ic--glyph
-const READ_ICON = <BookOpenTextIcon size={30} weight="duotone" aria-hidden="true" />;
+const READ_ICON = <BookOpenTextIcon size={23} weight="duotone" aria-hidden="true" />;
 
 /** 오늘 편성이 정해지기 전 실천 카드 자리. 불러오는 중 카드 높이만 지킨다 */
 function MissionSlot() {
@@ -61,25 +61,25 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
   // 오늘 편성이 아직 정해지지 않았다 — 위에 정성·빈 날 안내가 붙기 전이라 카드 자리만 잡는다
   const isUndecided = effective.status !== "available" && effective.isResolving;
 
-  const studyCard = (
-    <MissionCard
-      kind="말씀 읽기 · 이어 읽기"
-      title={resume.status === "ready" ? resume.title : "말씀 서고"}
-      meta={resume.status === "ready" ? resume.meta : "공개된 원문을 읽고 읽음으로 기록해요"}
-      art={READ_ICON}
-      artClassName="mission__ic--glyph"
-      extra={
-        <>
-          {/* 넓은 화면 "오늘 이어서" 줄에서만 제목·메타 대신 보인다(home.css C1b 판) */}
-          {resume.status === "ready" && <span className="mission__line">{resume.line}</span>}
-          <MissionPeople kind="study" />
-        </>
-      }
-      href={resume.status === "ready" ? resume.href : "/library"}
-      isPending={resume.status === "pending"}
-      isDone={study.isDone || Boolean(summary?.today.study)}
-    />
-  );
+  const isStudyDone = study.isDone || Boolean(summary?.today.study);
+  const studyCard =
+    resume.status === "pending" ? (
+      <MissionSlot />
+    ) : (
+      <div className="mission">
+        <Link className="mission__link" href={resume.status === "ready" ? resume.href : "/library"}>
+          <span className="mission__ic">{READ_ICON}</span>
+          <span className="mission__bd">
+            <span className="mission__kind">{resume.status === "ready" ? "말씀 이어 읽기" : "말씀 읽기"}</span>
+            <span className="mission__title">{resume.status === "ready" ? resume.title : "말씀 서고"}</span>
+            {resume.status === "ready" && <span className="mission__meta">{resume.meta}</span>}
+            <MissionPeople kind="study" />
+          </span>
+          {isStudyDone && <span className="home__read">오늘 읽음</span>}
+          <ChevronRight size={17} aria-hidden="true" />
+        </Link>
+      </div>
+    );
 
   return (
     <>
@@ -91,12 +91,10 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
       <div className="sect">
         <div className="sect__head">
           <h2 className="sect__title">오늘의 실천</h2>
-          {!isUndecided && <span className="sect__meta">내 속도로</span>}
         </div>
-        <div className="missions" aria-busy={isUndecided || undefined}>
+        <div className="missions" aria-busy={isUndecided || resume.status === "pending" || undefined}>
           {isUndecided ? <MissionSlot /> : studyCard}
         </div>
-        {!isUndecided && <TogetherLine />}
       </div>
     </>
   );

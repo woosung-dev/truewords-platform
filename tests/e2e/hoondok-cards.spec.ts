@@ -65,7 +65,8 @@ test("홈 이번 주 말씀 카드 한 줄 → 받기 화면 → 보내기 시�
   // 홈은 "이번 주 말씀 카드" 한 줄(64px)만 둔다 — 답이 없는 비로그인은 첫날 오늘 편성 카드로 한 주를 고정한다
   const line = page.locator(".wk-line");
   await expect(line).toContainText("이번 주 말씀 카드");
-  await expect(line).toContainText(card.text);
+  await expect(line).toContainText("봉투 열기");
+  await expect(line).not.toContainText(card.text);
   await expect(line).toHaveAttribute("href", "/bookmark");
   expect((await line.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(64);
   expect(await overflow(page)).toBe(0);

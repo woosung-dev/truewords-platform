@@ -6,6 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // 맞춤 말씀 앱 안 화면 — 홈 이번 주 말씀 카드 한 줄 · 받기 화면 카드 · 관심사와 마음 바꾸기 · 마음 한 장.
 const cards = vi.hoisted(() => ({ list: vi.fn(), today: vi.fn(), mine: vi.fn(), receive: vi.fn(), shared: vi.fn() }));
+// 수령한 상태에서 선택한 카드의 문구를 검증한다.
+vi.mock("@/features/hoondok/cards/use-cards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/hoondok/cards/use-cards")>()),
+  useCardReceipt: () => ({ isResolved: true, isReceived: true }),
+}));
 vi.mock("@/features/hoondok/cards/api", () => ({ cardsAPI: cards }));
 // 홈 책갈피 판의 "나의 책갈피" 줄은 로그인 사용자에게만 장 수를 보인다 — 그 묶음에서만 로그인으로 바꾼다
 const session = vi.hoisted(() => ({ user: null as { id: string; email: string; display_name: string } | null }));

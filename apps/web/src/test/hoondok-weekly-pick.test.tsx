@@ -6,6 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // DEC-PWA-035·036 — 나의 책갈피는 한 주(일요일 KST 05시 경계) 한 장으로 고정한다. 같은 주에 요즘 마음·관심을 바꿔도 카드와 까닭은 그대로다.
 const cards = vi.hoisted(() => ({ list: vi.fn(), today: vi.fn(), mine: vi.fn(), receive: vi.fn(), shared: vi.fn() }));
+// 수령한 상태에서 선택한 카드의 문구를 검증한다.
+vi.mock("@/features/hoondok/cards/use-cards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/hoondok/cards/use-cards")>()),
+  useCardReceipt: () => ({ isResolved: true, isReceived: true }),
+}));
 vi.mock("@/features/hoondok/cards/api", () => ({ cardsAPI: cards }));
 const session = vi.hoisted(() => ({
   user: null as { id: string; email: string; display_name: string } | null,

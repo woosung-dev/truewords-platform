@@ -80,7 +80,7 @@ test("기록 없음: 홈 실천은 이어 읽기 하나, 함께 읽기 숫자 �
   // 홈 맨 위 줄은 이번 주 말씀 카드라 편성 유무와 무관하다
   await expect(page.locator(".wk-line")).toBeVisible();
   await expect(page.getByText("오늘은 정해진 말씀이 없어요")).toHaveCount(0);
-  await expect.poll(() => missionOrder(page)).toEqual(["말씀 읽기 · 이어 읽기"]);
+  await expect.poll(() => missionOrder(page)).toEqual(["말씀 읽기"]);
   // 기도하기는 홈 실천에 두지 않는다
   await expect(page.locator(".missions").getByText("기도하기")).toHaveCount(0);
   await expect(page.locator('.missions a[href="/library"]')).toHaveCount(1);

@@ -9,6 +9,11 @@ vi.mock("@/features/identity/use-current-user", () => ({
   CURRENT_USER_KEY: ["hoondok", "me"],
   useCurrentUser: () => ({ user: session.user, isLoading: false, isError: false, refetch: vi.fn() }),
 }));
+const receipt = vi.hoisted(() => ({ isResolved: true, isReceived: true }));
+vi.mock("@/features/hoondok/cards/use-cards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/hoondok/cards/use-cards")>()),
+  useCardReceipt: () => receipt,
+}));
 const weekly = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() }));
 vi.mock("@/features/hoondok/weekly/api", () => ({ weeklyAPI: weekly }));
 // 비로그인 엮인 줄: 오늘 마친 줄(guest.line)과 오늘 AI 훈독의 책 이름(guest.aiDaily). 기본은 둘 다 없음
@@ -83,6 +88,7 @@ function renderHome() {
 }
 
 beforeEach(() => {
+  receipt.isReceived = true;
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
@@ -150,6 +156,23 @@ describe("표기", () => {
 });
 
 describe("홈 한 줄", () => {
+  it("미수령 카드의 내용은 숨기고 봉투로 상세에 진입한다", async () => {
+    vi.setSystemTime(new Date("2026-12-17T03:00:00Z")); // KST 목 12:00
+    session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+    weekly.get.mockResolvedValue(
+      response(
+        week("2026-12-13", { lines: [{ open_date: "2026-12-17", text: "위하여 사는 삶", work_title: "천성경" }] }),
+        week("2026-12-06", { pinned: true }),
+        "2026-12-17",
+      ),
+    );
+    receipt.isReceived = false;
+    renderHome();
+    expect(await screen.findByText("봉투 열기")).toBeInTheDocument();
+    expect(screen.queryByText(CARD.text)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /봉투 열기/ })).toHaveAttribute("href", "/bookmark");
+  });
+
   it("오늘 줄이 엮였으면 덧말을 붙이고 /bookmark 로 잇는다", async () => {
     vi.setSystemTime(new Date("2026-12-17T03:00:00Z")); // KST 목 12:00
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };

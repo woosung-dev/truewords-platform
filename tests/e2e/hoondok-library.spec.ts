@@ -66,7 +66,12 @@ test("요약이 있는 장: 오늘 말씀 읽었습니다 → 홈 말씀 읽기 
   await page.getByRole("button", { name: "오늘 말씀 읽었습니다", exact: true }).click();
   await page.getByRole("button", { name: "이번엔 그냥 마칠게요" }).click();
   await page.goto("/");
-  await expect(page.locator(".mission").filter({ hasText: "말씀 읽기" })).toHaveAttribute("data-done", "");
+  await expect(
+    page
+      .locator(".mission")
+      .filter({ hasText: /말씀 (이어 )?읽기/ })
+      .getByText("오늘 읽음"),
+  ).toBeVisible();
 });
 
 test("공개 API: 기본 거부 · 검색 전용 · 목차 칸 구간 · 출처 직접 이동", async ({ request }) => {
