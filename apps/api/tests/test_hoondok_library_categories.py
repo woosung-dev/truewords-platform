@@ -1,0 +1,374 @@
+"""서고 분류 (ENT-HD-041·042, API-HD-148~151) — 관리자 쓰기 권한·CSRF·검증·감사, API-HD-014 의 분류 표시."""
+
+import importlib.util
+import uuid
+from pathlib import Path
+
+import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, inspect
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import StaticPool
+from sqlmodel import SQLModel, col, select
+
+from app.core.config import settings
+from app.main import app
+from app.modules.admin.dependencies import get_admin_service, get_current_admin
+from app.modules.admin.models import AdminAuditLog
+from app.modules.admin.repository import AdminRepository
+from app.modules.admin.service import AdminService
+from app.modules.hoondok.dependencies import (
+    get_journey_service,
+    get_library_category_admin_service,
+)
+from app.modules.hoondok.library_categories.library_categories_repository import (
+    LibraryCategoryRepository,
+)
+from app.modules.hoondok.library_categories.library_categories_service import (
+    LibraryCategoryAdminService,
+)
+from app.modules.hoondok.library_category_models import (
+    LibraryCategory,
+    LibraryCategorySeries,
+)
+from app.modules.hoondok.models import ContentRight, SeriesCover
+from app.modules.hoondok.practice.repository import JeongseongRepository
+from app.modules.hoondok.reading.journey_repository import JourneyRepository
+from app.modules.hoondok.reading.journey_service import JourneyService
+from app.modules.hoondok.reading.library_repository import LibraryRepository
+
+XHR = {"X-Requested-With": "XMLHttpRequest"}
+PATH = "/admin/hoondok/library-categories"
+
+
+class Ctx:
+    client: TestClient
+    session: AsyncSession
+    role: str
+
+
+@pytest.fixture
+async def ctx():
+    engine = create_async_engine(
+        "sqlite+aiosqlite://",
+        poolclass=StaticPool,
+        connect_args={"check_same_thread": False},
+    )
+    async with engine.begin() as conn:
+        await conn.run_sync(
+            SQLModel.metadata.create_all,
+            tables=[
+                ContentRight.__table__,  # pyright: ignore[reportAttributeAccessIssue]
+                SeriesCover.__table__,  # pyright: ignore[reportAttributeAccessIssue]
+                AdminAuditLog.__table__,  # pyright: ignore[reportAttributeAccessIssue]
+                LibraryCategory.__table__,  # pyright: ignore[reportAttributeAccessIssue]
+                LibraryCategorySeries.__table__,  # pyright: ignore[reportAttributeAccessIssue]
+            ],
+        )
+    c = Ctx()
+    c.session = AsyncSession(engine, expire_on_commit=False)
+    c.role = "admin"
+    categories = LibraryCategoryRepository(c.session)
+    journey = JourneyService(
+        JourneyRepository(c.session),
+        None,  # pyright: ignore[reportArgumentType] — 서고 목록은 Qdrant 를 쓰지 않는다
+        JeongseongRepository(c.session),
+        library=LibraryRepository(c.session),
+        categories=categories,
+    )
+    app.dependency_overrides[get_journey_service] = lambda: journey
+    app.dependency_overrides[get_library_category_admin_service] = lambda: (
+        LibraryCategoryAdminService(categories)
+    )
+    app.dependency_overrides[get_admin_service] = lambda: AdminService(
+        AdminRepository(c.session)
+    )
+    app.dependency_overrides[get_current_admin] = lambda: {
+        "user_id": uuid.uuid4(),
+        "email": settings.demo_admin_email,
+        "role": c.role,
+    }
+    c.client = TestClient(app)
+    try:
+        yield c
+    finally:
+        for provider in (
+            get_journey_service,
+            get_library_category_admin_service,
+            get_admin_service,
+            get_current_admin,
+        ):
+            app.dependency_overrides.pop(provider, None)
+        await c.session.close()
+        await engine.dispose()
+
+
+async def _add_right(c: Ctx, volume: str, series: str) -> None:
+    c.session.add(
+        ContentRight(
+            volume=volume,
+            work_title=volume,
+            status="allowed",
+            scope_search=True,
+            book_series=series,
+        )
+    )
+    await c.session.commit()
+
+
+def _create(c: Ctx, **body) -> dict:
+    res = c.client.post(PATH, json=body, headers=XHR)
+    assert res.status_code == 201, res.text
+    return res.json()
+
+
+async def _audit_actions(c: Ctx) -> list[str]:
+    result = await c.session.execute(
+        select(AdminAuditLog.action).order_by(col(AdminAuditLog.created_at))
+    )
+    return list(result.scalars().all())
+
+
+# --- 관리자 (API-HD-148~151) ----------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_create_list_and_series_options(ctx: Ctx):
+    first = _create(ctx, name="말씀선집", series_keys=["father_anthology"])
+    second = _create(
+        ctx, name=" 경전 ", series_keys=["pyeonghwa_gyeong", "cheonseong_gyeong"]
+    )
+    assert (
+        first["sort_order"] == 0 and second["sort_order"] == 1
+    )  # 맨 뒤 순서로 들어간다
+    assert second["name"] == "경전" and second["is_visible"] is True
+    assert second["series_keys"] == [
+        "pyeonghwa_gyeong",
+        "cheonseong_gyeong",
+    ]  # 보낸 순서가 분류 안 순서
+
+    ctx.role = "viewer"  # 읽기는 viewer 도 된다
+    body = ctx.client.get(PATH).json()
+    assert [i["name"] for i in body["items"]] == ["말씀선집", "경전"]
+    options = {o["series_key"]: o["title"] for o in body["series_options"]}
+    assert options["cheonseong_gyeong"] == "천성경" and "father_anthology" in options
+    assert await _audit_actions(ctx) == [
+        "library_category.create",
+        "library_category.create",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_viewer_cannot_write(ctx: Ctx):
+    created = _create(ctx, name="경전")
+    ctx.role = "viewer"
+    assert (
+        ctx.client.post(PATH, json={"name": "새 분류"}, headers=XHR).status_code == 403
+    )
+    assert (
+        ctx.client.patch(
+            f"{PATH}/{created['id']}", json={"name": "바꿈"}, headers=XHR
+        ).status_code
+        == 403
+    )
+    assert ctx.client.delete(f"{PATH}/{created['id']}", headers=XHR).status_code == 403
+    assert await _audit_actions(ctx) == ["library_category.create"]
+
+
+@pytest.mark.asyncio
+async def test_write_without_csrf_header_is_403(ctx: Ctx):
+    assert ctx.client.post(PATH, json={"name": "경전"}).status_code == 403
+    created = _create(ctx, name="경전")
+    assert (
+        ctx.client.patch(f"{PATH}/{created['id']}", json={"name": "바꿈"}).status_code
+        == 403
+    )
+    assert ctx.client.delete(f"{PATH}/{created['id']}").status_code == 403
+    assert ctx.client.get(PATH).json()["items"][0]["name"] == "경전"
+
+
+@pytest.mark.asyncio
+async def test_unknown_or_duplicate_series_is_422(ctx: Ctx):
+    assert (
+        ctx.client.post(
+            PATH, json={"name": "경전", "series_keys": ["no_such_series"]}, headers=XHR
+        ).status_code
+        == 422
+    )
+    dup = {"name": "경전", "series_keys": ["cheonseong_gyeong", "cheonseong_gyeong"]}
+    assert ctx.client.post(PATH, json=dup, headers=XHR).status_code == 422
+    created = _create(ctx, name="경전")
+    res = ctx.client.patch(
+        f"{PATH}/{created['id']}", json={"series_keys": ["no_such_series"]}, headers=XHR
+    )
+    assert res.status_code == 422
+    # 필수 값을 null 로 비우거나 모르는 필드를 보내도 422
+    assert (
+        ctx.client.patch(
+            f"{PATH}/{created['id']}", json={"name": None}, headers=XHR
+        ).status_code
+        == 422
+    )
+    assert (
+        ctx.client.patch(
+            f"{PATH}/{created['id']}", json={"data_source_key": "x"}, headers=XHR
+        ).status_code
+        == 422
+    )
+    assert ctx.client.get(PATH).json()["items"][0]["series_keys"] == []
+
+
+@pytest.mark.asyncio
+async def test_duplicate_name_is_409_and_missing_is_404(ctx: Ctx):
+    _create(ctx, name="경전")
+    assert ctx.client.post(PATH, json={"name": "경전"}, headers=XHR).status_code == 409
+    other = _create(ctx, name="자서전")
+    assert (
+        ctx.client.patch(
+            f"{PATH}/{other['id']}", json={"name": "경전"}, headers=XHR
+        ).status_code
+        == 409
+    )
+    missing = uuid.uuid4()
+    assert (
+        ctx.client.patch(
+            f"{PATH}/{missing}", json={"name": "x"}, headers=XHR
+        ).status_code
+        == 404
+    )
+    assert ctx.client.delete(f"{PATH}/{missing}", headers=XHR).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_assigning_series_moves_it_from_other_category(ctx: Ctx):
+    scripture = _create(
+        ctx, name="경전", series_keys=["cheonseong_gyeong", "pyeonghwa_gyeong"]
+    )
+    other = _create(ctx, name="참부모님", series_keys=["chambumo_gyeong"])
+    res = ctx.client.patch(
+        f"{PATH}/{other['id']}",
+        json={"series_keys": ["cheonseong_gyeong", "chambumo_gyeong"]},
+        headers=XHR,
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["series_keys"] == ["cheonseong_gyeong", "chambumo_gyeong"]
+    items = {i["id"]: i for i in ctx.client.get(PATH).json()["items"]}
+    assert items[scripture["id"]]["series_keys"] == [
+        "pyeonghwa_gyeong"
+    ]  # 시리즈는 분류 하나에만
+
+    # 같은 분류 안에서 순서만 뒤집어도 그대로 저장된다
+    res = ctx.client.patch(
+        f"{PATH}/{other['id']}",
+        json={"series_keys": ["chambumo_gyeong", "cheonseong_gyeong"]},
+        headers=XHR,
+    )
+    assert res.status_code == 200, res.text
+    items = {i["id"]: i for i in ctx.client.get(PATH).json()["items"]}
+    assert items[other["id"]]["series_keys"] == ["chambumo_gyeong", "cheonseong_gyeong"]
+
+
+@pytest.mark.asyncio
+async def test_sort_order_patch_reorders_list(ctx: Ctx):
+    first = _create(ctx, name="가")
+    _create(ctx, name="나")
+    res = ctx.client.patch(f"{PATH}/{first['id']}", json={"sort_order": 5}, headers=XHR)
+    assert res.status_code == 200 and res.json()["sort_order"] == 5
+    assert [i["name"] for i in ctx.client.get(PATH).json()["items"]] == ["나", "가"]
+    assert (
+        ctx.client.patch(
+            f"{PATH}/{first['id']}", json={"sort_order": -1}, headers=XHR
+        ).status_code
+        == 422
+    )
+    assert (await _audit_actions(ctx))[-1] == "library_category.update"
+
+
+@pytest.mark.asyncio
+async def test_delete_returns_series_to_unassigned(ctx: Ctx):
+    await _add_right(ctx, "천성경.docx", "cheonseong_gyeong")
+    created = _create(ctx, name="경전", series_keys=["cheonseong_gyeong"])
+    assert ctx.client.delete(f"{PATH}/{created['id']}", headers=XHR).status_code == 204
+    assert ctx.client.delete(f"{PATH}/{created['id']}", headers=XHR).status_code == 404
+    rows = (await ctx.session.execute(select(LibraryCategorySeries))).scalars().all()
+    assert rows == []
+    body = ctx.client.get("/hoondok/library").json()
+    assert body["categories"] == [] and body["works"][0]["category"] is None
+    # 지운 뒤 같은 시리즈를 다른 분류에 다시 넣을 수 있다
+    _create(ctx, name="새 경전", series_keys=["cheonseong_gyeong"])
+    assert (await _audit_actions(ctx))[-2:] == [
+        "library_category.delete",
+        "library_category.create",
+    ]
+
+
+# --- 사용자 서고 (API-HD-014 확장) ------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_library_without_categories_has_empty_list(ctx: Ctx):
+    await _add_right(ctx, "천성경.docx", "cheonseong_gyeong")
+    body = ctx.client.get("/hoondok/library").json()
+    assert body["categories"] == []
+    assert body["works"][0]["category"] is None
+
+
+@pytest.mark.asyncio
+async def test_library_category_matches_assignment_and_hides_hidden(ctx: Ctx):
+    await _add_right(ctx, "천성경.docx", "cheonseong_gyeong")
+    await _add_right(ctx, "평화경.docx", "pyeonghwa_gyeong")
+    await _add_right(ctx, "원리강론.docx", "wonri_gangron")
+    await _add_right(ctx, "말씀선집 001권.pdf", "father_anthology")
+    scripture = _create(
+        ctx, name="경전", series_keys=["pyeonghwa_gyeong", "cheonseong_gyeong"]
+    )
+    hidden = _create(ctx, name="숨김", series_keys=["wonri_gangron"], is_visible=False)
+    anthology = _create(ctx, name="말씀선집", series_keys=["father_anthology"])
+    ctx.client.patch(f"{PATH}/{anthology['id']}", json={"sort_order": 0}, headers=XHR)
+    ctx.client.patch(f"{PATH}/{scripture['id']}", json={"sort_order": 1}, headers=XHR)
+
+    body = ctx.client.get("/hoondok/library").json()
+    assert body["categories"] == [
+        {"id": anthology["id"], "name": "말씀선집", "series": ["father_anthology"]},
+        {
+            "id": scripture["id"],
+            "name": "경전",
+            "series": ["pyeonghwa_gyeong", "cheonseong_gyeong"],
+        },
+    ]
+    works = {w["series"]: w["category"] for w in body["works"]}
+    assert works["cheonseong_gyeong"] == {"id": scripture["id"], "name": "경전"}
+    assert works["father_anthology"] == {"id": anthology["id"], "name": "말씀선집"}
+    assert works["wonri_gangron"] is None  # 숨긴 분류의 시리즈는 분류 없음("기타")
+
+    ctx.client.patch(f"{PATH}/{hidden['id']}", json={"is_visible": True}, headers=XHR)
+    works = {
+        w["series"]: w["category"]
+        for w in ctx.client.get("/hoondok/library").json()["works"]
+    }
+    assert works["wonri_gangron"] == {"id": hidden["id"], "name": "숨김"}
+
+
+# --- 마이그레이션 24bbf2a954e9 ------------------------------------------------------
+
+
+def test_migration_upgrade_and_downgrade_on_sqlite():
+    path = (
+        Path(__file__).parents[1]
+        / "alembic/versions/24bbf2a954e9_add_hoondok_library_categories.py"
+    )
+    spec = importlib.util.spec_from_file_location("migration_24bbf2a954e9", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    names = {"hoondok_library_categories", "hoondok_library_category_series"}
+    with (
+        create_engine("sqlite://").begin() as conn,
+        Operations.context(MigrationContext.configure(conn)),
+    ):
+        module.upgrade()
+        assert names <= set(inspect(conn).get_table_names())
+        module.downgrade()
+        assert not names & set(inspect(conn).get_table_names())

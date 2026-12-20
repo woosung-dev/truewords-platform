@@ -26,6 +26,8 @@ from app.modules.hoondok.collections.collections_service import CardCollectionSe
 from app.modules.hoondok.notes.notes_repository import NoteRepository
 from app.modules.hoondok.notes.notes_service import NoteService
 from app.modules.hoondok.notices.notices_repository import NoticeRepository
+from app.modules.hoondok.library_categories.library_categories_repository import LibraryCategoryRepository
+from app.modules.hoondok.library_categories.library_categories_service import LibraryCategoryAdminService
 from app.modules.hoondok.read_ranges.read_ranges_repository import ReadRangeRepository
 from app.modules.hoondok.read_ranges.read_ranges_service import ReadRangeService
 from app.modules.hoondok.recent_searches.recent_searches_repository import RecentSearchRepository
@@ -155,13 +157,27 @@ async def get_library_service(
     return LibraryService(repo, get_raw_client())
 
 
+async def get_library_category_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> LibraryCategoryRepository:
+    return LibraryCategoryRepository(session)
+
+
+async def get_library_category_admin_service(
+    repo: LibraryCategoryRepository = Depends(get_library_category_repository),
+) -> LibraryCategoryAdminService:
+    return LibraryCategoryAdminService(repo)
+
+
 async def get_journey_service(
     repo: JourneyRepository = Depends(get_journey_repository),
     periods: JeongseongRepository = Depends(get_jeongseong_repository),
     library: LibraryRepository = Depends(get_library_repository),
+    categories: LibraryCategoryRepository = Depends(get_library_category_repository),
 ) -> JourneyService:
     # 장 목차(ENT-HD-010)는 서고 리포가 읽는다 — API-HD-016 의 section 동봉에 필요하다.
-    return JourneyService(repo, get_raw_client(), periods, library=library)
+    # 서고 분류(ENT-HD-041·042)는 API-HD-014 의 categories·works[].category 에 쓴다.
+    return JourneyService(repo, get_raw_client(), periods, library=library, categories=categories)
 
 
 async def get_tts_repository(session: AsyncSession = Depends(get_async_session)) -> TtsRepository:

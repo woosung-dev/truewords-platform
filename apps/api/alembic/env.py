@@ -25,6 +25,7 @@ from app.modules.hoondok.models import ContentRight, ClientErrorEvent, SeriesCov
 from app.modules.hoondok.summary_models import SummaryUnit, SummaryRevision, SummaryAsset  # noqa: F401
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule  # noqa: F401
 from app.modules.hoondok.notice_models import Notice, NoticeCategory  # noqa: F401
+from app.modules.hoondok.library_category_models import LibraryCategory, LibraryCategorySeries  # noqa: F401
 from app.modules.hoondok.bgm_models import BgmTrack  # noqa: F401
 from app.modules.hoondok.share_models import MeditationShare  # noqa: F401
 from app.modules.hoondok.meditate_record_models import MeditationRecordRow  # noqa: F401

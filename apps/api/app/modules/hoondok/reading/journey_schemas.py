@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.modules.hoondok.reading.library_schemas import LibraryWork, WordSection
+from app.modules.hoondok.reading.library_schemas import LibraryCategoryPublic, LibraryWork, WordSection
 from app.modules.hoondok.practice.schemas import AuthorityGrade, DailyReadingPublic, TodayStatus
 
 
@@ -60,6 +60,8 @@ class LibraryResponse(BaseModel):
     items: list[LibraryItem]
     # API-HD-014 확장 — 저작물(시리즈) 집계. 기존 소비자를 위해 기본값을 둔다.
     works: list[LibraryWork] = Field(default_factory=list)
+    # 보이는 서고 분류(순서 → 이름순). 분류가 없으면 빈 목록 — 화면은 분류 줄을 숨긴다.
+    categories: list[LibraryCategoryPublic] = Field(default_factory=list)
 
 
 class WordChunk(BaseModel):

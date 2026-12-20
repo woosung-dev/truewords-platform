@@ -135,6 +135,10 @@
 | `API-HD-145` | POST | `/admin/hoondok/hero/images` | admin 이상 + `X-Requested-With` | multipart `title, category, file` PNG·JPEG·WebP 10MB 이하. 저장 후 별도 편성 |
 | `API-HD-146` | PUT | `/hoondok/me/notes/meditate` | `hoondok_token` + `X-Requested-With` | AI 요약 묵상 질문의 답 저장·지우기 |
 | `API-HD-147` | GET | `/hoondok/me/notes/meditate?volume=&summary_id=` | `hoondok_token` | 내 묵상 답 목록 |
+| `API-HD-148` | GET | `/admin/hoondok/library-categories` | `admin_token` + 게이트(`viewer` 이상) | 서고 분류 목록(숨김 포함)과 넣을 수 있는 시리즈 |
+| `API-HD-149` | POST | `/admin/hoondok/library-categories` | `admin_token` + 게이트(`admin` 이상) + `X-Requested-With` | 서고 분류 만들기 |
+| `API-HD-150` | PATCH | `/admin/hoondok/library-categories/{id}` | `admin_token` + 게이트(`admin` 이상) + `X-Requested-With` | 서고 분류 이름·보이기·순서·시리즈 바꾸기 |
+| `API-HD-151` | DELETE | `/admin/hoondok/library-categories/{id}` | `admin_token` + 게이트(`admin` 이상) + `X-Requested-With` | 서고 분류 지우기(시리즈는 분류 없음으로) |
 
 공통 규칙:
 
@@ -481,6 +485,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-17 | `HOONDOK_TOGETHER_MIN_COUNT` 기본 3 → 10(`DEC-PWA-040`). API-HD-029 `count`·`missions`·`any_count` 와 API-HD-132 공식 정성 참여 수가 같은 설정을 쓴다(공식 정성 쪽 따로 두던 10 상수 삭제). 응답 모양은 그대로 | 확정 · 구현(미머지) |
 | 2026-12-18 | 초대 코드 가입 게이트 제거: API-HD-002·066 요청의 `invite_code`, 403 `INVITE_REQUIRED`, 콜백 `error=invite_required`, env `HOONDOK_INVITE_CODE` 삭제(운영에서 꺼져 있었음) | 확정(사용자 요청) |
 | 2026-12-20 | API-HD-146·147 묵상 답 신설(ENT-HD-033 `kind = 'meditate'`). AI 요약 묵상 질문에 적은 답을 계정에 둔다 — (요약, 질문 번호)마다 한 건을 덮어쓰고 빈 글이면 지운다 `[가정]`. 날짜는 서버가 정한다(마지막으로 저장한 서비스 하루). 질문·권·장 위치는 클라이언트가 보낸 화면 값을 스냅숏으로 둔다. 삭제는 API-HD-117. daily·pray 응답(`Note`)은 바뀌지 않는다(계약은 추가만). 본인만 보고 관리자 API 없음 | 확정 · 구현(미머지) |
+| 2026-12-20 | 서고 분류 API-HD-148~151 신설(ENT-HD-041·042). API-HD-014 응답에 `categories[]`(보이는 분류만)와 `works[].category` 추가(기본값이 있어 하위 호환). 분류는 비어서 시작한다(시드 없음) | 확정 · 구현(미머지) |
 
 ---
 
@@ -574,6 +579,9 @@ Next catch-all rewrite의 실패 로그에 검색어가 포함된 upstream URL�
 `authority_grade` 는 허용 권의 최빈 등급이고 동률이면 가장 보수적인 `R` 이다. `scope_*` 는 허용 권의 OR 다.
 `book_series` 가 비어 있는 행은 저작물로 묶을 수 없어 `works` 에서 빠진다(`items` 에는 남는다). 정렬은 제목순.
 `cover_url` 은 관리자가 올린 표지 그림 주소(`API-HD-091`)이고 없으면 `null` 이다 — 화면은 글자 표지를 그리고, 그림을 불러오지 못해도 글자 표지로 돌아간다.
+`categories[]` 는 보이는(`is_visible`) 서고 분류(ENT-HD-041)만 순서 → 이름순으로 담고, 항목은 `{ id, name, series[] }`(분류 안 순서대로 넣어 둔 시리즈 키)다.
+`works[].category` 는 그 시리즈가 든 보이는 분류 `{ id, name }` 이고, 넣지 않았거나 숨긴 분류에 있으면 `null` 이다 — 화면은 "기타"로 묶는다 `[가정]`.
+분류가 하나도 없으면 `categories` 는 빈 목록이고 화면은 분류 줄을 숨긴다.
 
 ### API-HD-023 `GET /hoondok/library/{series}` (공개)
 
@@ -780,6 +788,16 @@ API-HD-045·072 규칙:
 - `API-HD-051` `{shelves[{work_title, count}], items[{card, received_on, shared_at, collection_ids[]}]}` — 책장은 개수 내림차순, 목록은 받은 날 최신순, active 카드만. `collection_ids` 는 그 책갈피가 담긴 나만의 모음(API-HD-100~106) id 이고 없으면 빈 배열이다.
 - `API-HD-054` `{items[CardPublic]}` — active 카드 전부, `(created_at, id)` 순, 쿼리 파라미터 없음. 맞춤 첫 말씀은 웹이 기기 안에서 고른다 — 관심 주제·마음 선택값은 이 요청에 싣지 않는다(로그인 계정의 답 저장은 API-HD-127).
 - `API-HD-052` 목록(`status`·`page`·`page_size`)·등록(기본 draft)·PATCH(`status`·`pinned_on` 만, 그 밖의 필드는 422 — 본문 불변). 같은 날짜 고정은 409. 변경마다 `log_audit`.
+
+## 서고 분류 (API-HD-148~151)
+
+말씀 서고의 저작물(시리즈)을 관리자가 만든 분류로 묶는다. 시리즈 키·제목·분류 밖 순서는 코드 상수(`BOOK_SERIES_TITLES`)이고, 관리자는 분류 이름·보이기·분류 순서·분류 안 시리즈와 그 순서만 정한다. 시리즈는 분류 하나에만 든다.
+
+- `API-HD-148` `GET /admin/hoondok/library-categories` → `{items[{id, name, sort_order, is_visible, series_keys[], created_at, updated_at}], series_options[{series_key, title}]}`. 숨긴 분류 포함, 순서 → 이름순. `series_options` 는 넣을 수 있는 시리즈 전부다.
+- `API-HD-149` `POST {name≤20, is_visible=true, series_keys=[]}` → 201, 맨 뒤 순서. `series_keys` 의 순서가 분류 안 순서다. 다른 분류에 있던 시리즈는 이 분류로 옮긴다 `[가정]`.
+- `API-HD-150` `PATCH /{id}` `{name?, is_visible?, sort_order?(0~10000), series_keys?}` — 보낸 필드만, `series_keys` 는 통째로 바꾼다. 필수 값을 `null` 로 보내거나 모르는 필드를 보내면 422.
+- `API-HD-151` `DELETE /{id}` → 204. 넣어 둔 시리즈는 분류 없음("기타")으로 돌아간다.
+- 같은 이름 409, 없는 분류 404, 코드에 없는 시리즈 키·같은 키 두 번은 422. 목록은 `viewer` 이상, 쓰기는 `admin` 이상(403)과 CSRF. 변경마다 `log_audit`(`library_category.create`·`update`·`delete`).
 
 ## 공지 게시판 (API-HD-078~082)
 

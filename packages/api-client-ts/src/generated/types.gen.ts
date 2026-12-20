@@ -3782,6 +3782,136 @@ export type JeongseongTodayResponse = {
 };
 
 /**
+ * LibraryCategoryAdminItem
+ */
+export type LibraryCategoryAdminItem = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Visible
+     */
+    is_visible: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Series Keys
+     */
+    series_keys: Array<string>;
+    /**
+     * Sort Order
+     */
+    sort_order: number;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * LibraryCategoryAdminListResponse
+ *
+ * API-HD-148. `series_options` 는 넣을 수 있는 시리즈 전부(어느 분류에 있든).
+ */
+export type LibraryCategoryAdminListResponse = {
+    /**
+     * Items
+     */
+    items: Array<LibraryCategoryAdminItem>;
+    /**
+     * Series Options
+     */
+    series_options: Array<LibrarySeriesOption>;
+};
+
+/**
+ * LibraryCategoryCreate
+ *
+ * API-HD-149. `series_keys` 의 순서가 분류 안 순서다. 다른 분류에 있던 시리즈는 이 분류로 옮긴다.
+ */
+export type LibraryCategoryCreate = {
+    /**
+     * Is Visible
+     */
+    is_visible?: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Series Keys
+     */
+    series_keys?: Array<string>;
+};
+
+/**
+ * LibraryCategoryPublic
+ *
+ * 사용자에게 보이는 서고 분류. `series` 는 분류 안 순서대로 넣어 둔 시리즈 키다.
+ */
+export type LibraryCategoryPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Series
+     */
+    series: Array<string>;
+};
+
+/**
+ * LibraryCategoryRef
+ *
+ * 저작물이 속한 서고 분류(ENT-HD-041). 숨긴 분류는 여기 오지 않는다.
+ */
+export type LibraryCategoryRef = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * LibraryCategoryUpdate
+ *
+ * API-HD-150. 보낸 필드만 바꾼다. `series_keys` 를 보내면 그 목록으로 통째로 바꾼다.
+ */
+export type LibraryCategoryUpdate = {
+    /**
+     * Is Visible
+     */
+    is_visible?: boolean | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Series Keys
+     */
+    series_keys?: Array<string> | null;
+    /**
+     * Sort Order
+     */
+    sort_order?: number | null;
+};
+
+/**
  * LibraryItem
  */
 export type LibraryItem = {
@@ -3820,6 +3950,10 @@ export type LibraryItem = {
  */
 export type LibraryResponse = {
     /**
+     * Categories
+     */
+    categories?: Array<LibraryCategoryPublic>;
+    /**
      * Items
      */
     items: Array<LibraryItem>;
@@ -3827,6 +3961,22 @@ export type LibraryResponse = {
      * Works
      */
     works?: Array<LibraryWork>;
+};
+
+/**
+ * LibrarySeriesOption
+ *
+ * 분류에 넣을 수 있는 시리즈(코드 상수). 관리자 화면의 책 고르기 목록이다.
+ */
+export type LibrarySeriesOption = {
+    /**
+     * Series Key
+     */
+    series_key: string;
+    /**
+     * Title
+     */
+    title: string;
 };
 
 /**
@@ -3843,6 +3993,7 @@ export type LibraryWork = {
      * Authority Grade
      */
     authority_grade: 'O1' | 'O2' | 'O3' | 'O4' | 'O5' | 'R';
+    category?: LibraryCategoryRef | null;
     /**
      * Cover Url
      */
@@ -12313,6 +12464,107 @@ export type UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses = {
 };
 
 export type UpdateHeroSetAdminHoondokHeroSetsKeyPutResponse = UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses[keyof UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses];
+
+export type ListLibraryCategoriesAdminHoondokLibraryCategoriesGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/library-categories';
+};
+
+export type ListLibraryCategoriesAdminHoondokLibraryCategoriesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: LibraryCategoryAdminListResponse;
+};
+
+export type ListLibraryCategoriesAdminHoondokLibraryCategoriesGetResponse = ListLibraryCategoriesAdminHoondokLibraryCategoriesGetResponses[keyof ListLibraryCategoriesAdminHoondokLibraryCategoriesGetResponses];
+
+export type CreateLibraryCategoryAdminHoondokLibraryCategoriesPostData = {
+    body: LibraryCategoryCreate;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/library-categories';
+};
+
+export type CreateLibraryCategoryAdminHoondokLibraryCategoriesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateLibraryCategoryAdminHoondokLibraryCategoriesPostError = CreateLibraryCategoryAdminHoondokLibraryCategoriesPostErrors[keyof CreateLibraryCategoryAdminHoondokLibraryCategoriesPostErrors];
+
+export type CreateLibraryCategoryAdminHoondokLibraryCategoriesPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: LibraryCategoryAdminItem;
+};
+
+export type CreateLibraryCategoryAdminHoondokLibraryCategoriesPostResponse = CreateLibraryCategoryAdminHoondokLibraryCategoriesPostResponses[keyof CreateLibraryCategoryAdminHoondokLibraryCategoriesPostResponses];
+
+export type DeleteLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/library-categories/{category_id}';
+};
+
+export type DeleteLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdDeleteError = DeleteLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdDeleteErrors[keyof DeleteLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdDeleteErrors];
+
+export type DeleteLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdDeleteResponse = DeleteLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdDeleteResponses[keyof DeleteLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdDeleteResponses];
+
+export type UpdateLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdPatchData = {
+    body: LibraryCategoryUpdate;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/library-categories/{category_id}';
+};
+
+export type UpdateLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdPatchError = UpdateLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdPatchErrors[keyof UpdateLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdPatchErrors];
+
+export type UpdateLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: LibraryCategoryAdminItem;
+};
+
+export type UpdateLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdPatchResponse = UpdateLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdPatchResponses[keyof UpdateLibraryCategoryAdminHoondokLibraryCategoriesCategoryIdPatchResponses];
 
 export type AdminListMeditationSharesAdminHoondokMeditateSharesGetData = {
     body?: never;

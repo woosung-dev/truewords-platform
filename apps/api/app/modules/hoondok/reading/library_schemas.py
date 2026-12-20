@@ -1,5 +1,6 @@
 """말씀 서고 3계층·읽기 기록 계약 (API-HD-023~028). 상태값은 DB ENUM 없이 Literal 로 검증한다."""
 
+import uuid
 from datetime import datetime
 from typing import Literal
 
@@ -14,6 +15,21 @@ RightStatus = Literal["pending", "allowed", "withdrawn"]
 # --- API-HD-014 확장: 저작물 집계 ------------------------------------------
 
 
+class LibraryCategoryRef(BaseModel):
+    """저작물이 속한 서고 분류(ENT-HD-041). 숨긴 분류는 여기 오지 않는다."""
+
+    id: uuid.UUID
+    name: str
+
+
+class LibraryCategoryPublic(BaseModel):
+    """사용자에게 보이는 서고 분류. `series` 는 분류 안 순서대로 넣어 둔 시리즈 키다."""
+
+    id: uuid.UUID
+    name: str
+    series: list[str]
+
+
 class LibraryWork(BaseModel):
     """`book_series` 로 묶은 저작물 1건. 허용 권이 1건 이상인 시리즈만 목록에 오른다."""
 
@@ -26,6 +42,8 @@ class LibraryWork(BaseModel):
     scope_full_text: bool
     # 관리자가 올린 표지 그림 주소(API-HD-091). 없으면 null — 화면은 글자 표지를 그린다.
     cover_url: str | None = None
+    # 보이는 서고 분류(API-HD-148~151). 넣지 않았거나 숨긴 분류면 null — 화면은 "기타"로 묶는다.
+    category: LibraryCategoryRef | None = None
 
 
 # --- API-HD-023 시리즈 상세 -------------------------------------------------

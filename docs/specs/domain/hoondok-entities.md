@@ -170,6 +170,7 @@
 | 2026-12-17 | 정성 모델 정리(`DEC-PWA-037`). ENT-HD-004 `duration_days` 앱 검증을 `1`~`365` 로 넓힌다(DB 변경·마이그레이션 없음). ENT-HD-030 `card_id`·`way` 는 새 웹이 쓰지 않는다(`way` 는 늘 `keep`) — 컬럼·데이터는 남기고 다음 배포에서 정리 후보 | 확정 · 구현(미머지) |
 | 2026-12-17 | 공식 정성 — `official_jeongseongs`(ENT-HD-038) 신설, ENT-HD-004 `official_id` 추가와 부분 unique 를 개인·공식 둘로 나눔, `hoondok_ai_daily_schedule.topic`(varchar 20, null, 책갈피 주제 태그 하나 — QD) 추가(alembic `zx4a5b6c7d8e`, down `zw3f4a5b6c7d`). downgrade 는 진행 중 공식 참여 행을 `abandoned` 로 돌린 뒤 지운다 | 확정 · 구현(미머지) |
 | 2026-12-20 | ENT-HD-033 `hoondok_notes` 에 `kind = 'meditate'`(AI 요약 묵상 질문의 답)와 nullable `summary_id`·`question_index`·`question`·`volume`·`section_position`, 부분 unique `(user_id, summary_id, question_index) WHERE kind = 'meditate'` 추가(alembic `a8eea67ed7d3`, down `94e1c87d53b2`). downgrade 는 meditate 행을 지운다 | 확정 · 구현(미머지) |
+| 2026-12-20 | 서고 분류 — `hoondok_library_categories`(ENT-HD-041)·`hoondok_library_category_series`(ENT-HD-042) 신설(alembic `24bbf2a954e9`). 분류는 관리자가 만들고 처음에는 비어 있다(시드 없음) | 확정 · 구현(미머지) · API-HD-148~151 |
 
 ---
 
@@ -346,3 +347,11 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 ## ENT-HD-040 `hoondok_rule_cutovers` — 규칙 전환일
 
 `DEC-PWA-032` D4·`DEC-PWA-034`. `key`(varchar(64), PK) · `since_on`(date, not null — 서비스 하루, KST 05시 기준). 규칙이 바뀐 날을 키마다 한 행으로 두고, 그날까지는 옛 규칙도 함께 적용해 지난 기록이 줄지 않게 한다. 행은 마이그레이션이 넣고 앱은 읽기만 한다(관리자 API 없음). 지금 키는 `star_meditate_only` 하나 — 별(연속일·이번 주·정성 일차·함께 읽기·관리자 훈독 완료 수·아침 알림 대상)은 `meditate` 를 언제나, `read`·`study` 는 날짜가 `since_on` 이하일 때만 센다. 행이 없으면 세 종류 모두 센다(옛 기준). 사용자 데이터가 아니라 탈퇴 삭제 대상이 아니다. additive-only migration `zw3f4a5b6c7d`(down `zv2e3f4a5b6c`) — 실행한 날을 `since_on` 으로 넣고, downgrade 는 표만 지운다.
+
+## ENT-HD-041 `hoondok_library_categories` — 서고 분류
+
+API-HD-148~151. `id`(uuid, PK) · `name`(varchar(20), unique) · `sort_order`(int, 작은 값이 앞, 같으면 이름순) · `is_visible`(bool, 기본 true) · `created_at` · `updated_at`. 관리자가 만들고 처음에는 비어 있다(시드 없음). 숨긴 분류는 사용자 서고(API-HD-014)에 나오지 않고, 그 시리즈는 분류 없음("기타")으로 보인다 `[가정]`. 사용자 데이터가 아니라 탈퇴 삭제 대상이 아니다.
+
+## ENT-HD-042 `hoondok_library_category_series` — 분류에 넣은 시리즈
+
+API-HD-148~151. `series_key`(varchar(200), PK — `content_rights.book_series` 키, 코드 상수 `BOOK_SERIES_TITLES` 에 있는 값만 받는다) · `category_id`(uuid, FK → ENT-HD-041, `ON DELETE CASCADE`, index) · `sort_order`(int, 분류 안 순서). PK 라서 시리즈는 분류 하나에만 든다. 분류를 지우면 행도 지워져 시리즈는 분류 없음으로 돌아간다. 두 테이블 모두 additive-only 마이그레이션 `24bbf2a954e9`.

@@ -57,6 +57,7 @@ from app.modules.hoondok.personal.personal_router import router as hoondok_perso
 from app.modules.hoondok.weekly.weekly_router import router as hoondok_weekly_router
 from app.modules.hoondok.notices.notices_admin_router import notices_admin_router
 from app.modules.hoondok.official.official_admin_router import official_admin_router
+from app.modules.hoondok.library_categories.library_categories_admin_router import library_categories_admin_router
 from app.modules.hoondok.official.official_router import official_router as hoondok_official_router
 from app.modules.hoondok.stats.stats_admin_router import stats_admin_router
 from app.modules.hoondok.ask.public_questions_router import router as hoondok_public_questions_router
@@ -214,6 +215,7 @@ app.include_router(meditation_share_admin_router, dependencies=_ADMIN_GATE)  # �
 app.include_router(notices_admin_router, dependencies=_ADMIN_GATE)  # 공지·분류 /admin/hoondok/notices·notice-categories (API-HD-080~082)
 app.include_router(hero_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(official_admin_router, dependencies=_ADMIN_GATE)  # 공식 정성 /admin/hoondok/official-jeongseongs (API-HD-129~131)
+app.include_router(library_categories_admin_router, dependencies=_ADMIN_GATE)  # 서고 분류 /admin/hoondok/library-categories (API-HD-148~151)
 app.include_router(stats_admin_router, dependencies=_ADMIN_GATE)  # 오늘 운영 요약 /admin/hoondok/stats (API-HD-073)
 app.include_router(public_questions_admin_router, dependencies=_ADMIN_GATE)  # 공개 질문 검수 /admin/hoondok/questions (DEC-PWA-025)
 app.include_router(answer_terms_admin_router, dependencies=_ADMIN_GATE)  # 답변 용어 치환 /admin/answer-term-rules
