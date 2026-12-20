@@ -11,9 +11,13 @@ import {
   subscribeAccountPrefs,
   toFavorites,
   updateAccountPrefs,
+  WORKS_MAX,
 } from "../prefs/account-prefs";
 
 export { EMPTY_FAVORITES, type Favorites, type FavoriteWork };
+
+/** 즐겨찾기 저작물 상한 — 계정 저장 상한과 같다. 넘는 핀은 보내기 전에 잘려 말없이 사라지므로 켜기 전에 막는다 */
+export const FAVORITE_WORKS_MAX = WORKS_MAX;
 
 const CHANGE_EVENT = "hoondok:favorites-change";
 
@@ -72,13 +76,16 @@ export function toggleMenuFavorite(id: string): void {
   writeFavorites({ ...current, menu });
 }
 
-export function toggleWorkFavorite(work: FavoriteWork): void {
+/** 켜거나 끈다. 상한에 닿았으면 켜지 않고 false 를 돌려준다 — 끄기는 언제나 된다 */
+export function toggleWorkFavorite(work: FavoriteWork): boolean {
   const current = readFavorites();
   const isSaved = current.works.some((item) => item.series === work.series);
+  if (!isSaved && current.works.length >= FAVORITE_WORKS_MAX) return false;
   const works = isSaved
     ? current.works.filter((item) => item.series !== work.series)
     : [...current.works, { series: work.series, title: work.title }];
   writeFavorites({ ...current, works });
+  return true;
 }
 
 /** 같은 탭의 쓰기·계정 설정 바뀜과 다른 탭의 storage 이벤트를 함께 듣는다 */

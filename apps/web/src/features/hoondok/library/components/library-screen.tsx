@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AuthorityBadge, HoondokMascot } from "@/components/hoondok";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { toggleWorkFavorite, useFavorites } from "../../menu/favorites";
+import { FAVORITE_WORKS_MAX, toggleWorkFavorite, useFavorites } from "../../menu/favorites";
 import { aiSummaryListKey, sectionsKey } from "../../query-keys";
 import { summariesAPI } from "../../summaries/api";
 import { useKstDate } from "../../use-kst-date";
@@ -22,6 +22,7 @@ import { pickResume, type ResumeReading, resumeDayLabel, resumeHref, sectionAt }
 import { useReadingSync } from "../use-read-sync";
 import { useLastReading, useReadingPositions } from "../use-reading";
 import { LibraryToday } from "./library-today";
+import { ReaderToast, useReaderToast } from "./reader-toast";
 
 function GradeBadge({ grade }: { grade: LibraryItem["authority_grade"] }) {
   // 공식성을 모르는(R) 권은 "확인되지 않음" 배지를 그리지 않는다 — 아는 등급만 보인다
@@ -206,11 +207,13 @@ function BookCard({
   volumes,
   summaryCount,
   isPinned,
+  onPinFull,
 }: {
   work: LibraryWork;
   volumes: readonly LibraryItem[];
   summaryCount: number | null;
   isPinned: boolean;
+  onPinFull: () => void;
 }) {
   const only = volumes.length === 1 && volumes[0].scope_full_text ? volumes[0] : null;
   // [가정] 요약 목록은 권(volume)으로만 거를 수 있다 — 한 권짜리 책만 그 권으로 거르고, 나머지는 전체 요약 목록으로 간다
@@ -229,7 +232,9 @@ function BookCard({
           type="button"
           aria-pressed={isPinned}
           aria-label={`${work.title} 즐겨찾기`}
-          onClick={() => toggleWorkFavorite({ series: work.series, title: work.title })}
+          onClick={() => {
+            if (!toggleWorkFavorite({ series: work.series, title: work.title })) onPinFull();
+          }}
         >
           <PushPinIcon size={22} weight={isPinned ? "fill" : "regular"} aria-hidden="true" />
         </button>
@@ -273,6 +278,9 @@ export function LibraryScreen() {
   const favorites = useFavorites();
   // "all"·"fav" 또는 분류 칩 key("c:{id}"·"etc"). 한 번에 하나만 고른다
   const [filter, setFilter] = useState("all");
+  const toast = useReaderToast();
+  // [가정] 상한 안내 문구
+  const showPinFull = () => toast.show(`즐겨찾기는 ${FAVORITE_WORKS_MAX}권까지 둘 수 있어요`);
 
   // 로그인 뒤 비로그인 기기 기록(읽음 표시·이어 읽기)을 계정으로 한 번 올린다. 반대 방향 복사는 하지 않는다.
   useReadingSync(user?.id ?? null);
@@ -407,6 +415,7 @@ export function LibraryScreen() {
                   volumes={items.filter((item) => item.book_series === work.series)}
                   summaryCount={summaryCountOf(work.series)}
                   isPinned={isPinned(work.series)}
+                  onPinFull={showPinFull}
                 />
               ))}
             </div>
@@ -449,6 +458,7 @@ export function LibraryScreen() {
       <p className="notice">
         검색과 원문 공개 권한은 각각 확인합니다. 판본·화자·공식성이 확인되지 않은 값은 지어내지 않습니다.
       </p>
+      {toast.toast && <ReaderToast toast={toast.toast} onDismiss={toast.dismiss} />}
     </section>
   );
 }

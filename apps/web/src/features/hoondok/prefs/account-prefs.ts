@@ -37,7 +37,7 @@ export const PREFS_SEND_DELAY_MS = 800;
 
 // 서버 상한 (user_prefs_schemas.py) — 넘거나 모양이 틀린 기기 값은 보내기 전에 버려 422 로 전부 잃지 않게 한다
 const MENU_MAX = 40;
-const WORKS_MAX = 60;
+export const WORKS_MAX = 60;
 const LOOKS_MAX = 200;
 const MENU_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 

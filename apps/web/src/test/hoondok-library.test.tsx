@@ -189,6 +189,42 @@ describe("말씀 서고", () => {
     expect(within(shelf).queryByRole("img", { name: "천성경" })).toBeNull();
     expect(Array.from(shelf.querySelectorAll(".cover__t")).map((el) => el.textContent)).toEqual(["천성경", "원리강론"]);
   });
+  it("즐겨찾기가 60권이면 61번째 핀은 켜지 않고 안내하며, 끄기는 그대로 된다", async () => {
+    const work = (series: string, title: string) => ({
+      series,
+      title,
+      volume_count: 1,
+      allowed_count: 1,
+      authority_grade: "R" as const,
+      scope_search: true,
+      scope_full_text: true,
+      cover_url: null,
+    });
+    const saved = Array.from({ length: 60 }, (_, i) => ({ series: `s${i}`, title: `책 ${i}` }));
+    localStorage.setItem("hoondok:favorites", JSON.stringify({ menu: [], works: saved }));
+    vi.mocked(libraryAPI.list).mockResolvedValue({
+      items: [
+        { ...WORK, volume: "책 0 1", book_series: "s0" },
+        { ...WORK, volume: "새 책 1", book_series: "new" },
+      ],
+      works: [work("s0", "책 0"), work("new", "새 책")],
+    });
+    show(LibraryPage());
+    const stored = () => JSON.parse(localStorage.getItem("hoondok:favorites") ?? "{}").works as { series: string }[];
+
+    const newPin = await screen.findByRole("button", { name: "새 책 즐겨찾기" });
+    fireEvent.click(newPin);
+    expect(newPin).toHaveAttribute("aria-pressed", "false");
+    expect(stored()).toHaveLength(60);
+    expect(stored().some((item) => item.series === "new")).toBe(false);
+    expect(screen.getByRole("status")).toHaveTextContent("즐겨찾기는 60권까지 둘 수 있어요");
+
+    const savedPin = screen.getByRole("button", { name: "책 0 즐겨찾기" });
+    expect(savedPin).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(savedPin);
+    expect(savedPin).toHaveAttribute("aria-pressed", "false");
+    expect(stored()).toHaveLength(59);
+  });
   it("오류는 0건으로 가장하지 않고 재시도한다", async () => {
     vi.mocked(libraryAPI.list).mockRejectedValueOnce(new Error("down"));
     show(LibraryPage());
