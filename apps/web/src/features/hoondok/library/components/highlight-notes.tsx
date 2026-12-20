@@ -1,13 +1,15 @@
 "use client";
 
-// 원문 뷰 "노트" 탭 — 이 권의 형광펜·노트를 본문 순서로 모은다 (API-HD-053).
+// 원문 뷰 "노트" 탭 — 지금 장의 묵상 답(API-HD-147)을 맨 위에 두고, 그 아래 이 권의 형광펜·노트를 본문 순서로 모은다 (API-HD-053).
 // 색만으로 구분하지 않는다(DES-PWA-003 §3.3): 색 칩 옆에 색 이름과 단락 번호를 함께 적는다.
 import type { HighlightItem } from "@truewords/api-client-ts/types";
 import { NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { onboardingHref } from "@/features/identity/gate";
+import { cardDayLabel } from "../../cards/format";
 import { verseNumber, wordsHref } from "../api";
+import type { ChapterMeditateNote } from "../chapter-notes";
 import { COLOR_NAME, inReadingOrder, toHighlightColor } from "../highlight-range";
 
 export function HighlightNotes({
@@ -16,9 +18,14 @@ export function HighlightNotes({
   isLoggedIn,
   returnTo,
   onOpen,
+  meditate = [],
+  scope = "장",
 }: {
   volume: string;
   items: HighlightItem[];
+  /** 이 장 요약에 남긴 묵상 답 — 맨 위에 고정한다 */
+  meditate?: readonly ChapterMeditateNote[];
+  scope?: "장" | "절";
   isLoggedIn: boolean;
   returnTo: string;
   /** 항목을 누르면 본문 탭으로 돌아가 그 단락을 연다 */
@@ -41,7 +48,7 @@ export function HighlightNotes({
       </div>
     );
   }
-  if (ordered.length === 0) {
+  if (ordered.length === 0 && meditate.length === 0) {
     return (
       <div className="empty">
         <span className="empty__ic">
@@ -54,6 +61,33 @@ export function HighlightNotes({
       </div>
     );
   }
+  return (
+    <>
+      {meditate.length > 0 && (
+        <section className="rd-med" aria-labelledby="rd-med-title">
+          <h3 className="sect__title rd-notes__title" id="rd-med-title">
+            이 {scope}의 묵상 <span className="rd-notes__count">{meditate.length}개</span>
+          </h3>
+          <ul className="rd-notes rd-notes--med">
+            {meditate.map(({ note, summaryTitle }) => (
+              <li key={note.id}>
+                <p className="rd-notes__q">{note.question}</p>
+                <p className="rd-notes__ans">{note.text}</p>
+                <span className="rd-notes__n">
+                  {cardDayLabel(note.note_date)}
+                  {summaryTitle ? ` · ${summaryTitle} 묵상` : " · 묵상"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {ordered.length > 0 && <HighlightList volume={volume} ordered={ordered} onOpen={onOpen} />}
+    </>
+  );
+}
+
+function HighlightList({ volume, ordered, onOpen }: { volume: string; ordered: HighlightItem[]; onOpen: () => void }) {
   return (
     <section aria-labelledby="rd-notes-title">
       <h3 className="sect__title rd-notes__title" id="rd-notes-title">

@@ -37,9 +37,11 @@ import { sectionsKey, wordsKey } from "@/features/hoondok/query-keys";
 import { useHoondokScreenTitle } from "@/features/hoondok/screen-title";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { useVolumeMeditateNotes } from "../../note/use-meditate-notes";
 import { SummaryMarks, usePublishedSummaries } from "../../summaries/marks";
 import { summariesAt, summaryPositionSet } from "../../summaries/section-link";
 import { libraryAPI, verseNumber, type WordsQuery, wordsHref, wordsPageHref } from "../api";
+import { chapterMeditateNotes } from "../chapter-notes";
 import { readHintDismissed, readLastColor, writeHintDismissed, writeLastColor } from "../highlight-prefs";
 import {
   anchorHighlights,
@@ -401,6 +403,8 @@ export function WordsScreen({
   useHoondokScreenTitle(query.isSuccess ? query.data.work_title : null);
 
   const highlights = useHighlights(volume, isLoggedIn);
+  // 노트 탭 맨 위의 묵상 답 — 권으로 받고 지금 장의 요약으로 거른다
+  const volumeMeditate = useVolumeMeditateNotes(userId, volume);
   const toast = useReaderToast();
   const showToast = toast.show;
   const highlightWriter = useHighlightWriter(volume, () => showToast(SAVE_FAILED));
@@ -565,6 +569,7 @@ export function WordsScreen({
   const isSectionEnd = currentSection !== null && (doc.section_part ?? 1) === (doc.section_parts ?? 1);
   const meditateSummaryId = hasSummary && isSectionEnd ? (sectionSummaries[0]?.id ?? null) : null;
   if (isMeditateOpen && !meditateSummaryId) setIsMeditateOpen(false);
+  const chapterMeditate = chapterMeditateNotes(volumeMeditate.data ?? [], sectionSummaries);
   const openSummary = () => {
     setHint(null);
     setIsSummaryOpen(true);
@@ -990,6 +995,8 @@ export function WordsScreen({
               isLoggedIn={isLoggedIn}
               returnTo={currentPath}
               onOpen={() => setSegment("text")}
+              meditate={chapterMeditate}
+              scope={sectionMarks.scope}
             />
           )}
         </div>
@@ -1021,6 +1028,8 @@ export function WordsScreen({
                 isLoggedIn={isLoggedIn}
                 returnTo={currentPath}
                 onOpen={() => {}}
+                meditate={chapterMeditate}
+                scope={sectionMarks.scope}
               />
             ) : (
               <>

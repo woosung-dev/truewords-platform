@@ -101,3 +101,8 @@ export const notesListKey = (userId: string | null, kind: "daily" | "pray") =>
 /** 묵상 카드 답(API-HD-147) — 요약 하나의 질문별 답 */
 export const meditateNotesKey = (userId: string | null, summaryId: string) =>
   [...NOTES_KEY, "meditate", userId, summaryId] as const;
+/** 묵상 답 묶음 목록(API-HD-147) — 권 하나(읽기 노트 탭)·전체(나의 한 줄). 답을 저장하면 이 접두로 다시 읽는다 */
+export const meditateListsKey = (userId: string | null) => [...NOTES_KEY, "meditate-lists", userId] as const;
+export const meditateVolumeKey = (userId: string | null, volume: string) =>
+  [...meditateListsKey(userId), "volume", volume] as const;
+export const meditateAllKey = (userId: string | null) => [...meditateListsKey(userId), "all"] as const;

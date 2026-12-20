@@ -42,6 +42,15 @@ export const notesAPI = {
   /** 한 요약의 묵상 답(API-HD-147). 질문은 5개까지라 기본 쪽(30일) 하나로 다 온다 */
   listMeditate: (summaryId: string) =>
     request<MeditateNoteList>(`${PATH}/meditate?summary_id=${encodeURIComponent(summaryId)}`, { cache: "no-store" }),
+  /** 묵상 답 묶음(API-HD-147). 날짜 내림차순, before 는 그 날짜 미만, limit 은 날짜 수(≤60). volume 을 주면 그 권만 */
+  listMeditatePage: ({ volume, before, limit }: { volume?: string; before?: string | null; limit?: number } = {}) => {
+    const query = new URLSearchParams();
+    if (volume) query.set("volume", volume);
+    if (before) query.set("before", before);
+    if (limit) query.set("limit", String(limit));
+    const qs = query.toString();
+    return request<MeditateNoteList>(`${PATH}/meditate${qs ? `?${qs}` : ""}`, { cache: "no-store" });
+  },
   /** 한 건 지우기 — 204. 남의 것·없는 것은 404 */
   remove: async (id: string): Promise<void> => {
     await request<Record<string, never>>(`${PATH}/${encodeURIComponent(id)}`, { method: "DELETE" });

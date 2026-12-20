@@ -1636,6 +1636,34 @@
     line-clamp: 3;
     overflow: hidden;
   }
+  /* 노트 탭 맨 위 묵상 답 — 책 종이 바탕으로 형광펜 노트와 나눈다. 질문(작게) · 답(본문 글꼴) · 날짜와 요약 제목 */
+  .rd-med {
+    margin-bottom: 20px;
+  }
+  .rd-notes--med li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: var(--r);
+    background: var(--pages);
+    border: 1px solid var(--pages-line);
+  }
+  .rd-notes__q {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .rd-notes__ans {
+    margin: 0;
+    font-family: var(--font-scripture);
+    font-size: var(--fs-md);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
   .rd-notes__memo {
     margin-top: 4px;
     padding: 8px 12px;
