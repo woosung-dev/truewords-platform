@@ -109,8 +109,10 @@
     width: 62px;
     height: 62px;
   }
+  /* 문서 순서는 인사 → 검색창 → 부엉이(PC 한 줄 순서)라, 좁은 폭에서는 검색창을 둘째 줄에 못박아 부엉이가 인사 옆에 오게 한다 */
   .lib-search {
     grid-column: 1 / -1;
+    grid-row: 2;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -304,6 +306,7 @@
     }
     .lib-search {
       grid-column: auto;
+      grid-row: auto;
       min-height: 56px;
       margin-top: 0;
       font-size: var(--fs-lg);
