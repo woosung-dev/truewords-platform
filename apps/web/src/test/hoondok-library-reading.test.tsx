@@ -355,6 +355,9 @@ describe("서고 분류 칩", () => {
   it("서고를 불러오는 중이거나 실패하면 분류 칩을 그리지 않는다", async () => {
     vi.mocked(libraryAPI.list).mockRejectedValue(new ApiError(500, { message: "x" }));
     show(LibraryPage());
+    // 불러오는 중
+    expect(screen.getByText("서고를 불러오고 있어요")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
     expect(await screen.findByText("서고를 불러오지 못했어요")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
   });
