@@ -16,6 +16,7 @@
     "lint": "biome ci .",
     "format": "biome check --linter-enabled=false --write .",
     "format:check": "biome check --linter-enabled=false .",
+    "fix": "biome lint --write . && uv run --directory apps/api --frozen ruff check --fix . && pnpm format",
     "test:e2e": "pnpm --filter @truewords/e2e test",
     "contracts:export": "pnpm --filter @truewords/api contracts:export",
     "contracts:generate": "pnpm contracts:export && pnpm sdk:generate",
@@ -24,7 +25,9 @@
     "docs:check": "node tooling/checks/docs-links.mjs",
     "boundaries:check": "node tooling/checks/boundaries.mjs",
     "hoondok:check": "node tooling/checks/hoondok-css.mjs",
-    "tooling:test": "node --test tooling/checks/*.test.mjs"
+    "suppressions:check": "node tooling/checks/no-new-suppressions.mjs",
+    "tooling:test": "node --test tooling/checks/*.test.mjs",
+    "verify": "pnpm lint && pnpm suppressions:check && pnpm boundaries:check && pnpm hoondok:check && pnpm docs:check && pnpm tooling:test && pnpm typecheck && pnpm --filter @truewords/api lint && pnpm --filter @truewords/api typecheck && pnpm test && pnpm --filter @truewords/api test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

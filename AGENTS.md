@@ -9,8 +9,8 @@
 
 ## 웹 앱 공통 (`apps/web`·`apps/admin`)
 
-- 각 앱의 UI·테마·표시 유틸은 그 앱의 `src/components/ui`·`src/app/globals.css`·`src/lib/utils.ts`가 소유한다. `@/components/ui/*`·`@/lib/utils`를 쓰고 다른 앱의 UI·CSS를 import하지 않는다.
-- 생성 DTO/SDK는 `@truewords/api-client-ts`, 공통 TypeScript 설정은 `@truewords/typescript-config`를 쓴다. 린트·포맷은 루트 `biome.json` 하나가 맡는다. 공유 패키지는 앱을 import하지 않는다.
+- 각 앱의 UI·테마·표시 유틸은 그 앱의 `src/components/ui`·`src/app/globals.css`·`src/lib/utils.ts`가 소유한다. 앱·패키지 간 import 경계는 `pnpm boundaries:check`가 검사한다.
+- 생성 DTO/SDK는 `@truewords/api-client-ts`, 공통 TypeScript 설정은 `@truewords/typescript-config`를 쓴다.
 - API는 같은 origin의 `/api/backend` 프록시·쿠키 경로로 호출한다. 앱 간 이동은 `NEXT_PUBLIC_WEB_URL`·`NEXT_PUBLIC_ADMIN_URL`을 쓰고, 계정 쿠키가 다른 hostname과 공유된다고 가정하거나 복사하지 않는다.
 - 인증 실패 후 이동은 각 앱이 소유한다. 공통 SDK가 브라우저 위치를 바꾸지 않는다.
 - TypeScript strict를 유지하고 불명확한 API 값은 `unknown`으로 검증한다. 동적 `params`/`searchParams`는 Promise로 다룬다.
@@ -40,6 +40,7 @@
 
 ## 검증 경로
 
-- 루트 의존성: `pnpm install --frozen-lockfile`. 앱별 검증은 각 앱의 `AGENTS.md`를 따른다.
-- 저장소 검증: `make ci`, `node tooling/checks/docs-links.mjs`. E2E가 필요한 변경은 `make e2e`를 추가한다.
+- 루트 의존성: `pnpm install --frozen-lockfile`.
+- 작업을 끝내기 전 루트에서 `pnpm verify`(Biome·tsc·Ruff·basedpyright·저장소 검사·단위 테스트)를 통과시킨다. 자동 수정은 `pnpm fix`(lint 수정 뒤 format). 빌드·계약·Docker 검사는 `make ci`, E2E가 필요한 변경은 `make e2e`.
+- `biome-ignore`·`# noqa`·`# type: ignore`·`# pyright: ignore`·`@ts-ignore`는 사용자 승인 없이 새로 넣지 않고 코드를 고친다(`pnpm verify`가 main 대비 새 억제 주석을 막는다).
 - 로컬 환경과 운영 절차: `docs/runbooks/environment-setup.md`, `infra/oracle-vm/README.md`.
