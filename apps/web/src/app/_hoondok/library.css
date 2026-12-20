@@ -1117,7 +1117,7 @@
   }
 
   /* ---------- 009 원문 뷰 : 단락 · 형광펜 예시 · 리더 바 · 목차 레일 ---------- */
-  /* 폰·태블릿은 화면 아래에 붙은 도구 막대(.wd-dock, 높이 64)가 본문을 가리지 않게 막대 높이 + 16 만큼 띄운다.
+  /* 폰·태블릿은 화면 아래에 붙은 도구 막대(.wd-dock, 높이 폰 약 65 · 태블릿 약 69)가 본문을 가리지 않게 그보다 조금 더(80) 띄운다.
      ≥1024px 은 아래 리더 바 규칙이 이 값을 되돌린다 */
   .words {
     padding-bottom: 80px;
@@ -2389,7 +2389,7 @@
   }
 }
 
-/* ---------- 원문 뷰 읽기 크롬 · 하단 독 · 구간 끝 ----------
+/* ---------- 원문 뷰 읽기 크롬 · 하단 도구 막대 · 구간 끝 ----------
    폰·태블릿: 세그먼트+듣기 바(.wd-chrome)는 앱바 아래에 붙고, 내리면 앱바 뒤로 접혔다가 올리면 돌아온다.
    하단 도구 막대(.wd-dock)는 같은 신호로 화면 아래(태블릿은 하단 탭 뒤)로 가라앉는다. 듣는 중이면 접히지 않고 미니 플레이어를 함께 둔다.
    상태는 section.words 의 data-chrome · data-stuck (use-reading-chrome) 이다. 접힐 때 180~220ms ease-in,
@@ -2449,12 +2449,12 @@
       transform 0.22s cubic-bezier(0.4, 0, 1, 1),
       opacity 0.16s ease-in;
   }
+  /* 칸은 버튼 44px(+여백 4) 아래로 줄지 않는다 — 듣는 중 미니 플레이어 글자가 펴져도 좁은 폰에서 줄어드는 쪽은 미니 글자다 */
   .wd-dock__tools {
     flex: 1;
-    min-width: 0;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(48px, 1fr);
   }
   .wd-dock__tools button {
     display: flex;
@@ -2485,6 +2485,7 @@
   .wd-mini {
     display: flex;
     align-items: center;
+    min-width: 0;
     min-height: 44px;
     padding: 0 4px;
     border-radius: var(--r-full);
@@ -2516,6 +2517,7 @@
     overflow: hidden;
     opacity: 0;
     white-space: nowrap;
+    text-overflow: ellipsis;
     font-size: var(--fs-sm);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
