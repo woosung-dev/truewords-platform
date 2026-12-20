@@ -447,7 +447,7 @@ export function WordsScreen({
 
   if (query.isPending)
     return (
-      <section className="col col--read">
+      <section className="col col--read" data-reader="">
         <div className="wd-loading" role="status" aria-busy="true">
           {/* 문구는 스크린리더용, 화면에는 머리글·단락 자리만 보인다(PLAN-HD-008 트랙 C) */}
           <span className="wd-sr">원문을 불러오고 있어요</span>
@@ -462,7 +462,7 @@ export function WordsScreen({
   if (query.isError || !doc) {
     const isMissing = query.error instanceof ApiError && query.error.status === 404;
     return (
-      <section className="col col--read">
+      <section className="col col--read" data-reader="">
         <div className="empty" role="status">
           <span className="empty__ic">
             <BookOpenText size={26} />
@@ -673,7 +673,7 @@ export function WordsScreen({
   const toastNode = toast.toast && <ReaderToast toast={toast.toast} onDismiss={toast.dismiss} />;
 
   return (
-    <section className="col col--read words" ref={rootRef}>
+    <section className="col col--read words" data-reader="" ref={rootRef}>
       <aside className="toc" aria-label={tocLabel(tocSections)}>
         <WordsToc
           volume={volume}

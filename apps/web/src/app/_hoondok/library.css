@@ -473,6 +473,17 @@
   .words {
     padding-bottom: 0;
   }
+  /* 폰(<768px)은 원문 뷰가 하단 탭 자리를 읽기에 쓴다(결정 10 A안). tabs.ts·app-shell 은 그대로 두고 CSS 로만 숨긴다.
+     data-reader 는 불러오는 중·오류 화면에도 붙어 있어 탭이 나타났다 사라지지 않는다. 태블릿(768~1023px)은 탭을 둔다.
+     탭이 없으니 끝까지 내렸을 때 독이 홈 인디케이터에 닿지 않게 안전 영역만큼 띄운다 */
+  @media (max-width: 767.98px) {
+    &:has([data-reader]) .nav {
+      display: none;
+    }
+    .words {
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+  }
   .words__main {
     min-width: 0;
   }
@@ -1538,7 +1549,8 @@
     overflow-wrap: anywhere;
   }
 
-  /* 원문 뷰 알림 (§2.11 토스트) — 폰은 하단 탭 + 하단 독(112 + 56) 위, ≥1024px 은 리더 바가 위로 가서 화면 아래 */
+  /* 원문 뷰 알림 (§2.11 토스트) — 태블릿은 하단 탭 + 하단 독(112 + 56) 위, 폰은 탭이 없어 독(16 + 60) 위,
+     ≥1024px 은 리더 바가 위로 가서 화면 아래 */
   .rd-toast {
     position: fixed;
     left: 50%;
@@ -1576,6 +1588,11 @@
     outline: 2px solid var(--surface);
     outline-offset: -2px;
   }
+  @media (max-width: 767.98px) {
+    .rd-toast {
+      bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+  }
   @media (min-width: 1024px) {
     .rd-toast {
       bottom: 32px;
@@ -1599,7 +1616,7 @@
 
 /* ---------- 원문 뷰 읽기 크롬 · 하단 독 · 구간 끝 ----------
    폰·태블릿: 세그먼트+듣기 바(.wd-chrome)는 앱바 아래에 붙고, 내리면 앱바 뒤로 접혔다가 올리면 돌아온다.
-   하단 독(.wd-dock)은 같은 신호로 하단 탭 뒤로 가라앉고, 듣는 중이면 미니 플레이어 알약으로 접힌다.
+   하단 독(.wd-dock)은 같은 신호로 화면 아래(태블릿은 하단 탭 뒤)로 가라앉고, 듣는 중이면 미니 플레이어 알약으로 접힌다.
    상태는 section.words 의 data-chrome · data-stuck (use-reading-chrome) 이다. 접힐 때 180~220ms ease-in,
    나타날 때 260ms ease-out · 독은 스프링 440ms. 동작 줄이기에서는 hoondok.css 포괄 규칙이 모션을 끈다.
    ≥1024px 은 가로 툴바(.reader--top)를 쓰고 이 규칙들을 되돌린다. */
@@ -1626,7 +1643,8 @@
       box-shadow 0.12s ease;
   }
 
-  /* 하단 독 : 가운데 떠 있는 캡슐. 하단 탭 76 + 가운데 말씀 버튼 돌출 24 + 12 위에 뜬다 */
+  /* 하단 독 : 가운데 떠 있는 캡슐. 태블릿은 하단 탭 76 + 가운데 말씀 버튼 돌출 24 + 12 위에 뜨고,
+     폰은 탭을 숨기므로(위 .words 규칙) 안전 영역 + 16 위에 뜬다 */
   .wd-dock {
     position: sticky;
     bottom: calc(112px + env(safe-area-inset-bottom));
@@ -1646,6 +1664,11 @@
     transition:
       transform 0.44s cubic-bezier(0.34, 1.36, 0.64, 1),
       opacity 0.2s ease-out;
+  }
+  @media (max-width: 767.98px) {
+    .wd-dock {
+      bottom: calc(16px + env(safe-area-inset-bottom));
+    }
   }
   .words[data-chrome="hidden"] .wd-dock:not([data-listening]) {
     transform: translateY(calc(100% + 120px));
