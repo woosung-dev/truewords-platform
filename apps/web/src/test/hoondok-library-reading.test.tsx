@@ -62,7 +62,7 @@ import { clearGuestStorage } from "@/features/hoondok/meditate/guest-draft";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { notesAPI } from "@/features/hoondok/note/notes-api";
 import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoondok/prefs/account-prefs";
-import { aiSummaryListKey } from "@/features/hoondok/query-keys";
+import { aiSummaryListKey, LIBRARY_KEY } from "@/features/hoondok/query-keys";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { identityAPI } from "@/features/identity/api";
 import { onboardingHref } from "@/features/identity/gate";
@@ -358,6 +358,18 @@ describe("서고 분류 칩", () => {
     // 불러오는 중
     expect(screen.getByText("서고를 불러오고 있어요")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
+    expect(await screen.findByText("서고를 불러오지 못했어요")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
+  });
+
+  it("불러온 서고가 있는 채 다시 읽기가 실패해도 오류 안내 위에 분류 칩을 남기지 않는다", async () => {
+    vi.mocked(libraryAPI.list).mockResolvedValueOnce({ items: [ITEM], works: WORKS, categories: CATEGORIES });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}>{LibraryPage()}</QueryClientProvider>);
+    await screen.findByRole("group", { name: "책 필터" });
+    // React Query 는 다시 읽기가 실패해도 옛 data 를 남긴 채 오류 상태가 된다
+    vi.mocked(libraryAPI.list).mockRejectedValue(new ApiError(500, { message: "x" }));
+    await act(() => client.refetchQueries({ queryKey: LIBRARY_KEY }));
     expect(await screen.findByText("서고를 불러오지 못했어요")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
   });
