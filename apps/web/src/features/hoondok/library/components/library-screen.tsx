@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AuthorityBadge, HoondokMascot } from "@/components/hoondok";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { FavoriteLoginSheet } from "../../menu/components/favorite-login-sheet";
 import { FAVORITE_WORKS_MAX, shelfSeriesOf, toggleWorkFavorite, useFavorites } from "../../menu/favorites";
 import { aiSummaryListKey, sectionsKey } from "../../query-keys";
 import { summariesAPI } from "../../summaries/api";
@@ -291,11 +292,18 @@ export function LibraryScreen() {
   const favorites = useFavorites();
   // "all"·"fav" 또는 분류 칩 key("c:{id}"·"etc"). 한 번에 하나만 고른다
   const [filter, setFilter] = useState("all");
+  // 책 핀은 로그인해야 켠다 — 비로그인이 누르면 로그인 시트를 연다
+  const [isAskingLogin, setAskingLogin] = useState(false);
   const toast = useReaderToast();
   // [가정] 상한 안내 문구
   const showPinFull = () => toast.show(`즐겨찾기는 ${FAVORITE_WORKS_MAX}권까지 둘 수 있어요`);
   // 상한은 지금 서고에 있는 책만 센다 — 서고 목록을 받은 뒤에만 서고에서 빠진 옛 핀을 정리한다(전체 메뉴 서랍과 같은 규칙)
   const togglePin = (work: LibraryWork) => {
+    if (!isLoggedIn) {
+      // 로그인 확인 중에는 아무것도 하지 않는다 — 로그인한 사람에게 시트가 잘못 뜨지 않게
+      if (!isUserLoading) setAskingLogin(true);
+      return;
+    }
     const shelf = shelfSeriesOf(query.isSuccess, query.data?.works);
     if (!toggleWorkFavorite({ series: work.series, title: work.title }, shelf)) showPinFull();
   };
@@ -319,7 +327,8 @@ export function LibraryScreen() {
   const recent = positions.items.filter((item) => readable(item.volume));
   const summaryCountOf = (series: string) =>
     summaries.isSuccess ? summaries.data.filter((item) => item.book_series === series).length : null;
-  const isPinned = (series: string) => favorites.works.some((saved) => saved.series === series);
+  // 비로그인 기기에 남은 옛 핀은 보이지 않는다(로그인하면 계정으로 올라간다)
+  const isPinned = (series: string) => isLoggedIn && favorites.works.some((saved) => saved.series === series);
   // 즐겨찾기 수는 지금 서고에 있는 책만 센다 — 공개가 닫힌 저작물의 옛 핀은 세지 않는다
   const pinned = works.filter((work) => isPinned(work.series));
   // 관리자 서고 분류 칩. 분류가 0개면(빈 상태로 시작) 전체·즐겨찾기까지 칩 줄째 숨긴다.
@@ -328,7 +337,7 @@ export function LibraryScreen() {
   const showFilter = query.isSuccess && works.length > 0 && categories.length > 0;
   const category = categories.find((item) => item.key === filter) ?? null;
   // 칩 줄이 숨거나 고른 분류가 새로 불러온 목록에서 사라지면 전체로 돌아간다
-  const active = showFilter && (filter === "fav" || category) ? filter : "all";
+  const active = showFilter && ((filter === "fav" && isLoggedIn) || category) ? filter : "all";
   const books = active === "fav" ? pinned : (category?.works ?? works);
 
   return (
@@ -381,9 +390,11 @@ export function LibraryScreen() {
               <button type="button" aria-pressed={active === "all"} onClick={() => setFilter("all")}>
                 전체
               </button>
-              <button type="button" aria-pressed={active === "fav"} onClick={() => setFilter("fav")}>
-                즐겨찾기 <span className="num">{pinned.length}</span>
-              </button>
+              {isLoggedIn && (
+                <button type="button" aria-pressed={active === "fav"} onClick={() => setFilter("fav")}>
+                  즐겨찾기 <span className="num">{pinned.length}</span>
+                </button>
+              )}
               {categories.map((item) => (
                 <button
                   key={item.key}
@@ -478,6 +489,7 @@ export function LibraryScreen() {
         검색과 원문 공개 권한은 각각 확인합니다. 판본·화자·공식성이 확인되지 않은 값은 지어내지 않습니다.
       </p>
       {toast.toast && <ReaderToast toast={toast.toast} onDismiss={toast.dismiss} />}
+      {isAskingLogin && <FavoriteLoginSheet returnTo="/library" onClose={() => setAskingLogin(false)} />}
     </section>
   );
 }

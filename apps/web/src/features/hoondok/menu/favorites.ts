@@ -1,4 +1,5 @@
 // 전체 메뉴의 즐겨찾기. 로그인하면 계정에 둔다(API-HD-120·121, prefs/account-prefs.ts). 비로그인일 때만 이 기기의 localStorage 한 키에 둔다.
+// 책(works) 핀은 로그인해야 켠다 — 서고·전체 메뉴 화면이 비로그인 핀을 막고 옛 기기 핀은 감춘다. 기기 값은 로그인 뒤 계정으로 올라간다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다. 순서는 추가한 순서다.
 import { useSyncExternalStore } from "react";
 import { safeLocalStorage as storage } from "@/lib/safe-storage";

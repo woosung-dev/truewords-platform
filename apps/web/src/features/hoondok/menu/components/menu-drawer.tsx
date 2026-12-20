@@ -15,6 +15,7 @@ import { openDialog } from "@/components/hoondok/dialog-sheet";
 import { seriesHref } from "@/features/hoondok/library/api";
 import { ReaderToast, useReaderToast } from "@/features/hoondok/library/components/reader-toast";
 import { libraryQueryOptions } from "@/features/hoondok/library/library-query";
+import { useCurrentUser } from "@/features/identity/use-current-user";
 import {
   FAVORITE_WORKS_MAX,
   type Favorites,
@@ -26,6 +27,7 @@ import {
   writeFavorites,
 } from "../favorites";
 import { availableMenuItem, MENU_GROUPS, type MenuItem } from "../items";
+import { FavoriteLoginSheet } from "./favorite-login-sheet";
 
 type TabId = "menu" | "works";
 const TABS: readonly { id: TabId; label: string }[] = [
@@ -216,7 +218,12 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ menu: null, works: null });
   const pathname = usePathname();
-  const favorites = useFavorites();
+  const stored = useFavorites();
+  const { user, isLoading: isUserLoading } = useCurrentUser();
+  const isLoggedIn = Boolean(user);
+  // 책 핀은 로그인해야 켠다 — 비로그인 기기에 남은 옛 책 핀은 보이지 않는다(로그인하면 계정으로 올라간다). 메뉴 핀은 그대로다
+  const favorites = isLoggedIn ? stored : { ...stored, works: [] };
+  const [isAskingLogin, setAskingLogin] = useState(false);
   const [tab, setTab] = useState<TabId>("menu");
   const worksQuery = useWorksQuery(tab === "works" || favorites.works.length > 0);
   const [undo, setUndo] = useState<Undo | null>(null);
@@ -278,6 +285,11 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
     setUndo(null);
   }
   function toggleWork(work: LibraryWork) {
+    if (!isLoggedIn) {
+      // 로그인 확인 중에는 아무것도 하지 않는다 — 로그인한 사람에게 시트가 잘못 뜨지 않게
+      if (!isUserLoading) setAskingLogin(true);
+      return;
+    }
     // 상한은 지금 서고에 있는 책만 센다 — 서고 목록을 받은 뒤에만 서고에서 빠진 옛 핀을 정리한다(서고 화면과 같은 규칙)
     const shelf = shelfSeriesOf(worksQuery.isSuccess, worksQuery.data?.works);
     if (!toggleWorkFavorite({ series: work.series, title: work.title }, shelf)) {
@@ -412,6 +424,8 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
         </div>
         {toast.toast && <ReaderToast toast={toast.toast} onDismiss={toast.dismiss} />}
       </div>
+      {/* 서랍 dialog 위에 모달로 겹쳐 열린다 — 닫으면 서랍으로 돌아온다 */}
+      {isAskingLogin && <FavoriteLoginSheet returnTo={pathname} onClose={() => setAskingLogin(false)} />}
     </dialog>
   );
 }

@@ -268,6 +268,7 @@ describe("서고 저작물 계층", () => {
   });
   // 결정 16 — 핀은 전체 메뉴와 같은 즐겨찾기 저작물이고, 누르면 즐겨찾기 필터에 바로 모인다
   it("책 핀을 누르면 즐겨찾기 필터에 그 책이 모인다", async () => {
+    loggedIn();
     // 칩 줄은 분류가 1개 이상일 때만 보인다(결정 10차)
     vi.mocked(libraryAPI.list).mockResolvedValue({
       items: [ITEM, OTHER],
@@ -289,6 +290,27 @@ describe("서고 저작물 계층", () => {
     fireEvent.click(screen.getByRole("button", { name: /^즐겨찾기\s*1$/ }));
     expect(screen.getByRole("article", { name: "문선명선생 말씀선집" })).toBeInTheDocument();
     expect(screen.queryByText("아직 즐겨찾기한 책이 없어요.")).not.toBeInTheDocument();
+  });
+  // 결정 11차 — 책 핀은 로그인해야 켠다. 비로그인은 로그인 시트만 띄우고, 즐겨찾기 칩도 숨긴다
+  it("비로그인은 책 핀을 누르면 로그인 시트가 뜨고 저장하지 않으며, 즐겨찾기 칩이 없다", async () => {
+    localStorage.setItem("hoondok:favorites", JSON.stringify({ menu: [], works: [{ series: SERIES, title: "옛" }] }));
+    vi.mocked(libraryAPI.list).mockResolvedValue({
+      items: [ITEM, OTHER],
+      works: [WORK],
+      categories: [{ id: "k1", name: "선집", series: [SERIES] }],
+    });
+    show(LibraryPage());
+    await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    expect(screen.queryByRole("button", { name: /^즐겨찾기\s*\d+$/ })).not.toBeInTheDocument();
+    const pin = screen.getByRole("button", { name: "문선명선생 말씀선집 즐겨찾기" });
+    // 기기에 남은 옛 핀은 비로그인에게 켜진 것으로 보이지 않는다
+    expect(pin).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(pin);
+    expect(await screen.findByRole("dialog", { name: "즐겨찾기에 담을까요?" })).toBeInTheDocument();
+    expect(pin).toHaveAttribute("aria-pressed", "false");
+    expect(JSON.parse(localStorage.getItem("hoondok:favorites") ?? "{}").works).toEqual([
+      { series: SERIES, title: "옛" },
+    ]);
   });
   it("저작물로 묶이지 않은 원장은 지금까지처럼 권 목록을 보인다", async () => {
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [{ ...ITEM, book_series: null }], works: [] });
@@ -339,6 +361,7 @@ describe("서고 분류 칩", () => {
   });
 
   it("분류 칩을 누르면 그 분류의 책만 분류 순서대로 보이고, 기타에는 미지정 책이 모인다", async () => {
+    loggedIn();
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [ITEM], works: WORKS, categories: CATEGORIES });
     show(LibraryPage());
     await screen.findByRole("article", { name: "평화경" });

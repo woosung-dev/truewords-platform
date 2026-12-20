@@ -228,6 +228,7 @@ describe("말씀 서고", () => {
     expect(Array.from(shelf.querySelectorAll(".cover__t")).map((el) => el.textContent)).toEqual(["천성경", "원리강론"]);
   });
   it("서고에 있는 책으로 즐겨찾기가 60권이면 61번째 핀은 켜지 않고 안내하며, 끄기는 그대로 된다", async () => {
+    vi.mocked(identityAPI.me).mockResolvedValue({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
     const work = (series: string, title: string) => ({
       series,
       title,
@@ -264,6 +265,7 @@ describe("말씀 서고", () => {
     expect(stored()).toHaveLength(59);
   });
   it("서고에서 빠진 옛 핀은 세지 않고, 새 핀을 켤 때 함께 정리한다", async () => {
+    vi.mocked(identityAPI.me).mockResolvedValue({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
     const saved = Array.from({ length: 60 }, (_, i) => ({ series: `old${i}`, title: `옛 책 ${i}` }));
     localStorage.setItem("hoondok:favorites", JSON.stringify({ menu: [], works: saved }));
     vi.mocked(libraryAPI.list).mockResolvedValue({

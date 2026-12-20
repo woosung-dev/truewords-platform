@@ -4,10 +4,16 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // 앱바 햄버거 → 전체 메뉴 드로어 + 즐겨찾기 (밀리의 서재 즐겨찾기 패널 벤치마크, 2026-09-29).
-// 즐겨찾기는 이 기기 localStorage 에만 둔다 — 서버 요청 없이 동작해야 하고, 저장소가 깨져도 메뉴는 열린다.
+// 메뉴 즐겨찾기는 이 기기 localStorage 에만 둔다 — 서버 요청 없이 동작해야 하고, 저장소가 깨져도 메뉴는 열린다.
+// 말씀(책) 핀은 로그인해야 켠다(결정 11차) — 기본은 로그인 상태로 두고, 비로그인은 따로 확인한다.
 
 let pathname = "/garden";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push: vi.fn() }) }));
+let me: { user: { id: string; email: string; display_name: string } | null; isLoading: boolean } = {
+  user: { id: "u1", email: "a@b.c", display_name: "효진" },
+  isLoading: false,
+};
+vi.mock("@/features/identity/use-current-user", () => ({ useCurrentUser: () => me }));
 vi.mock("@/features/hoondok/library/api", async (original) => ({
   ...(await original<object>()),
   libraryAPI: { list: vi.fn() },
@@ -56,6 +62,7 @@ function favBand(dialog: HTMLElement, title: string) {
 
 beforeEach(() => {
   pathname = "/garden";
+  me = { user: { id: "u1", email: "a@b.c", display_name: "효진" }, isLoading: false };
   window.localStorage.clear();
   vi.mocked(libraryAPI.list).mockReset();
 });
@@ -226,6 +233,21 @@ describe("전체 메뉴 드로어", () => {
     fireEvent.click(pin);
     expect(pin).toHaveAttribute("aria-pressed", "true");
     expect(JSON.parse(window.localStorage.getItem(KEY) ?? "{}").works).toEqual([{ series: "천성경", title: "천성경" }]);
+  });
+
+  it("비로그인은 말씀 핀을 누르면 로그인 시트가 뜨고 저장하지 않으며, 기기에 남은 옛 책 핀도 보이지 않는다", async () => {
+    me = { user: null, isLoading: false };
+    window.localStorage.setItem(KEY, JSON.stringify({ menu: [], works: [{ series: "옛책", title: "옛 책" }] }));
+    vi.mocked(libraryAPI.list).mockResolvedValue({ items: [], works: [WORK] });
+    const dialog = openMenu();
+    expect(within(favBand(dialog, "즐겨찾는 말씀")).queryByRole("link", { name: "옛 책" })).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("tab", { name: "말씀" }));
+    const pin = await within(dialog).findByRole("button", { name: "천성경 즐겨찾기" });
+    fireEvent.click(pin);
+    expect(await screen.findByRole("dialog", { name: "즐겨찾기에 담을까요?" })).toBeInTheDocument();
+    expect(pin).toHaveAttribute("aria-pressed", "false");
+    expect(JSON.parse(window.localStorage.getItem(KEY) ?? "{}").works).toEqual([{ series: "옛책", title: "옛 책" }]);
   });
 
   it("서고 목록을 받지 못하면 이유와 다시 시도를 보인다", async () => {
