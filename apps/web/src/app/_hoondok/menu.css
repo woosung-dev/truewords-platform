@@ -50,6 +50,7 @@ body:has([data-app="hoondok"] .mn[open]) {
     background: var(--scrim);
   }
   .mn__panel {
+    position: relative;
     width: 100%;
     max-width: 420px;
     height: 100%;
@@ -86,6 +87,11 @@ body:has([data-app="hoondok"] .mn[open]) {
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  /* 서랍 안 토스트(즐겨찾기 상한)는 화면 가운데가 아니라 패널 아래 가운데에 띄운다 — PC 에서 배경막 위로 떨어지지 않게 */
+  .mn .rd-toast {
+    position: absolute;
+    bottom: calc(24px + env(safe-area-inset-bottom));
   }
 
   /* ---------- 3. 즐겨찾기 띠 ---------- */

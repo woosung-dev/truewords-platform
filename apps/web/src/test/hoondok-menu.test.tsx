@@ -176,8 +176,10 @@ describe("전체 메뉴 드로어", () => {
     fireEvent.click(pin);
     expect(pin).toHaveAttribute("aria-pressed", "false");
     expect(JSON.parse(window.localStorage.getItem(KEY) ?? "{}").works).toHaveLength(60);
-    expect(within(dialog).getByRole("status")).toHaveTextContent("즐겨찾기는 60권까지 둘 수 있어요");
-    expect(within(dialog).queryByRole("button", { name: "되돌리기" })).toBeNull();
+    // 핀은 스크롤한 목록에서 누르므로 위 띠 알림 줄이 아니라 서랍 안 토스트로 알린다
+    expect(within(dialog).getByText("즐겨찾기는 60권까지 둘 수 있어요").closest("[role=status]")).toHaveClass(
+      "rd-toast",
+    );
   });
 
   it("서고 목록을 받지 못하면 이유와 다시 시도를 보인다", async () => {

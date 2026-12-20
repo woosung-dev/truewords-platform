@@ -13,6 +13,7 @@ import { usePathname } from "next/navigation";
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { openDialog } from "@/components/hoondok/dialog-sheet";
 import { seriesHref } from "@/features/hoondok/library/api";
+import { ReaderToast, useReaderToast } from "@/features/hoondok/library/components/reader-toast";
 import { libraryQueryOptions } from "@/features/hoondok/library/library-query";
 import {
   FAVORITE_WORKS_MAX,
@@ -208,8 +209,7 @@ function useWorksQuery(isNeeded: boolean) {
   });
 }
 
-// 알림 한 줄. restore 가 있으면 되돌리기 버튼을 함께 보인다(초기화), 없으면 안내만 한다(즐겨찾기 상한)
-type Undo = { message: string; restore?: () => void };
+type Undo = { message: string; restore: () => void };
 
 export function MenuDrawer({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -219,6 +219,8 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<TabId>("menu");
   const worksQuery = useWorksQuery(tab === "works" || favorites.works.length > 0);
   const [undo, setUndo] = useState<Undo | null>(null);
+  // 즐겨찾기 상한 안내는 위 띠 알림 줄이 아니라 패널 아래 토스트로 띄운다 — 핀은 스크롤한 목록에서 누르므로 위 띠가 안 보인다
+  const toast = useReaderToast();
   // 초기화·되돌리기는 누른 버튼을 없애거나 막는다 — 다음 렌더 뒤 포커스를 옮길 자리(선택자)를 적어 둔다
   const pendingFocus = useRef<string | null>(null);
 
@@ -275,8 +277,11 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
     setUndo(null);
   }
   function toggleWork(work: LibraryWork) {
-    const isToggled = toggleWorkFavorite({ series: work.series, title: work.title });
-    setUndo(isToggled ? null : { message: `즐겨찾기는 ${FAVORITE_WORKS_MAX}권까지 둘 수 있어요` });
+    if (!toggleWorkFavorite({ series: work.series, title: work.title })) {
+      toast.show(`즐겨찾기는 ${FAVORITE_WORKS_MAX}권까지 둘 수 있어요`);
+      return;
+    }
+    setUndo(null);
   }
 
   const menuChips = favorites.menu.map(availableMenuItem).filter((item): item is MenuItem => item !== undefined);
@@ -339,18 +344,16 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
               {undo && (
                 <>
                   <span id="mn-undo-msg">{undo.message}</span>
-                  {undo.restore && (
-                    <button
-                      type="button"
-                      aria-describedby="mn-undo-msg"
-                      onClick={() => {
-                        undo.restore?.();
-                        setUndo(null);
-                      }}
-                    >
-                      되돌리기
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    aria-describedby="mn-undo-msg"
+                    onClick={() => {
+                      undo.restore();
+                      setUndo(null);
+                    }}
+                  >
+                    되돌리기
+                  </button>
                 </>
               )}
             </div>
@@ -404,6 +407,7 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
             )}
           </div>
         </div>
+        {toast.toast && <ReaderToast toast={toast.toast} onDismiss={toast.dismiss} />}
       </div>
     </dialog>
   );
