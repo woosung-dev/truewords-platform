@@ -1,4 +1,4 @@
-"""별 기준(practice.stars) — 전환일까지는 옛 기준(read·study)도 세고, 그 뒤에는 네 단계 훈독(meditate)만 센다.
+"""별 기준(practice.stars) — 훈독과 말씀 읽기는 각각 인정하고 옛 read 기록은 전환일까지 센다.
 
 별·이번 주·정성 일차·함께 읽기·관리자 오늘 지표·알림 대상이 모두 같은 조건을 쓴다(ENT-HD-040 hoondok_rule_cutovers).
 """
@@ -82,13 +82,14 @@ async def test_star_dates_follow_cutover(session: AsyncSession):
     for day, kind in [
         (BEFORE, "read"),  # 전환 전날 read — 센다
         (CUT, "study"),  # 전환 당일 study — 센다
-        (AFTER, "read"),  # 다음 날 read 만 — 세지 않는다
+        (AFTER, "read"),
         (AFTER, "study"),
+        (AFTER + timedelta(days=1), "study"),
         (AFTER + timedelta(days=1), "meditate"),  # meditate 는 언제나 센다
         (AFTER + timedelta(days=2), "pray"),  # 기도만으로는 별이 아니다
     ]:
         await _log(session, me, day, kind)
-    assert await MissionLogRepository(session).list_star_dates(me) == [BEFORE, CUT, AFTER + timedelta(days=1)]
+    assert await MissionLogRepository(session).list_star_dates(me) == [BEFORE, CUT, AFTER, AFTER + timedelta(days=1)]
 
 
 @pytest.mark.asyncio
@@ -125,12 +126,13 @@ async def test_cutover_never_reduces_past_stars_or_jeongseong_days(session: Asyn
     assert after_dates == before_dates and len(after_dates) == 5
     assert after_days.progress.done_days == before_days.progress.done_days == 5
 
-    # 전환 다음 날은 네 단계 훈독만 일차를 올린다
+    # 말씀 읽기와 훈독은 같은 날에 한 번만 센다
     nxt = JeongseongService(JeongseongRepository(session), repo, today_fn=lambda: AFTER + timedelta(days=1))
     await _log(session, me, AFTER, "read")
     period_now = (await nxt.get_current(me)).period
     assert period_now is not None and period_now.progress.done_days == 5
-    await _log(session, me, AFTER + timedelta(days=1), "meditate")
+    await _log(session, me, AFTER, "study")
+    await _log(session, me, AFTER, "meditate")
     period_now = (await nxt.get_current(me)).period
     assert period_now is not None and period_now.progress.done_days == 6
 
@@ -141,18 +143,18 @@ async def test_cutover_never_reduces_past_stars_or_jeongseong_days(session: Asyn
 @pytest.mark.asyncio
 async def test_counts_and_push_targets_use_same_rule(session: AsyncSession):
     await _cutover(session)
-    read_only, meditated, both, gone = (
+    read_only, studied, both, gone = (
         await _user(session),
         await _user(session),
         await _user(session),
         await _user(session, deleted=True),
     )
     await _log(session, read_only, AFTER, "read")
-    await _log(session, meditated, AFTER, "meditate")
-    await _log(session, both, AFTER, "read")
+    await _log(session, studied, AFTER, "study")
+    await _log(session, both, AFTER, "study")
     await _log(session, both, AFTER, "meditate")
     await _log(session, gone, AFTER, "meditate")
-    for uid in (read_only, meditated, both):
+    for uid in (read_only, studied, both):
         await _log(session, uid, CUT, "read")  # 전환일 read 는 셋 다 센다
 
     repo = MissionLogRepository(session)
@@ -160,8 +162,8 @@ async def test_counts_and_push_targets_use_same_rule(session: AsyncSession):
     assert await repo.count_star_users_on(CUT) == 3
     assert await HoondokStatsRepository(session).read_users_on(AFTER) == 2
 
-    done = await PushSenderRepository(session).users_done_today(AFTER, [read_only, meditated, both])
-    assert done == {meditated, both}  # read 만 한 사람에게는 다음 날 알림이 간다
+    done = await PushSenderRepository(session).users_done_today(AFTER, [read_only, studied, both])
+    assert done == {studied, both}  # read 만 한 사람에게는 다음 날 알림이 간다
 
 
 # --- 마이그레이션 ---------------------------------------------------------------------

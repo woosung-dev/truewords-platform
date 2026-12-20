@@ -145,7 +145,7 @@ describe("홈 공통 오늘 말씀", () => {
     render(<HomeWeek today={PUBLIC} todayWeekday={1} serverSlot="day" />, { wrapper });
     fireEvent.click(await screen.findByRole("button", { name: "오늘의 별 설명" }));
     const sheet = screen.getByRole("dialog", { name: "오늘의 별", hidden: true });
-    expect(sheet).toHaveTextContent("훈독(새김·기도)을 마친 날마다 별이 하나 켜져요.");
+    expect(sheet).toHaveTextContent("오늘 훈독이나 말씀 읽기를 마치면 하루에 별 하나가 켜져요.");
     expect(sheet).toHaveTextContent("토요일 밤에는 이번 주 켜진 별이 별자리로 이어져요.");
     // 날수·합계·연속은 말하지 않는다
     expect(sheet.textContent).not.toMatch(/\d/);

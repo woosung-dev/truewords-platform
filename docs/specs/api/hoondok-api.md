@@ -226,7 +226,7 @@ GET /hoondok/today
 
 200 `{ today: { read, pray, study, meditate }, streak_days, best_streak_days, total_days, week: [{ date, done }] × 7 }`. 401 미인증.
 
-- `today.*` 는 오늘(KST) 종류별 완료 여부. `streak_days`·`best_streak_days`·`total_days`·`week[].done` 은 **별이 켜진 날 기준**이다. 별 기준(`practice/stars.py` `star_condition()`): `meditate`(네 단계 훈독, 새김+기도를 마친 날만 기록)는 언제나, `read`(훈독하기)·`study`(말씀 읽음)는 날짜가 전환일(ENT-HD-040 `star_meditate_only`) 이하일 때만 센다. 전환일 행이 없으면 세 종류 모두 센다(2026-12-17, 이전 2026-12-03~ 세 종류 중 하나, 그 전 `read` 만). 값은 `mission_logs` 에서 매번 계산하고 저장하지 않는다(`hoondok/streak.py`).
+- `today.*` 는 오늘(KST) 종류별 완료 여부. `streak_days`·`best_streak_days`·`total_days`·`week[].done` 은 **별이 켜진 날 기준**이다. 별 기준(`practice/stars.py` `star_condition()`): `meditate`(네 단계 훈독, 새김+기도를 마친 날만 기록)와 `study`(말씀 읽음)는 같은 날 한 번만 세고, `read`(훈독하기)는 날짜가 전환일(ENT-HD-040 `star_meditate_only`) 이하일 때만 센다. 전환일 행이 없으면 세 종류 모두 센다(2026-12-17, 이전 2026-12-03~ 세 종류 중 하나, 그 전 `read` 만). 값은 `mission_logs` 에서 매번 계산하고 저장하지 않는다(`hoondok/streak.py`).
 - `streak_days`: 오늘 완료면 오늘부터, 아니면 어제부터 거슬러 센다(오늘 아직 안 읽었다고 연속이 끊기지 않는다). 편성이 있는데 읽지 않은 날에서 끊긴다.
 - 편성 없는 날(`daily_readings` 행 없음·`withdrawn`)은 `streak_days`·`best_streak_days` 에서 건너뛴다 — 읽지 않았어도 끊지 않고 늘리지도 않는다. 읽은 날은 편성 여부와 상관없이 센다(정성 진행자는 빈 날에도 정성 말씀을 읽는다) `[가정]`.
 - `week`: 일요일 시작 7칸(2026-12-17, 이전 월요일 시작 — `clock.week_start`), 홈 요일 스트립과 같은 순서.

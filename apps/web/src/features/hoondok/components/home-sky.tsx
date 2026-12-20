@@ -235,10 +235,10 @@ function StarSheet({
   return (
     <DialogSheet title={isWeekShown ? "이번 주 별자리" : "오늘의 별"} onClose={onClose}>
       <p className="star-sheet__p">
-        훈독(새김·기도)을 마친 날마다 별이 하나 켜져요. 토요일 밤에는 이번 주 켜진 별이 별자리로 이어져요.
+        오늘 훈독이나 말씀 읽기를 마치면 하루에 별 하나가 켜져요. 토요일 밤에는 이번 주 켜진 별이 별자리로 이어져요.
       </p>
       {/* 별은 계정 기록(summary)으로만 켜진다 — 비로그인에게 켜지지 않는 이유를 한 줄 덧붙인다 [가정] */}
-      {isSignedIn ? null : <p className="star-sheet__p">로그인하고 훈독을 마치면 별이 켜져요.</p>}
+      {isSignedIn ? null : <p className="star-sheet__p">별은 로그인한 계정에 기록돼요.</p>}
       <div className="js-close__cta">
         <HoondokButton variant="line" onClick={onClose}>
           닫기

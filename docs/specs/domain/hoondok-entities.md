@@ -109,7 +109,7 @@
 | — | — | unique(`user_id`, `mission_date`, `kind`) | 하루 1회 (AC-016-02) |
 | — | — | index(`mission_date`, `kind`) `ix_mission_logs_date_kind` | 하루 완료자 수 집계 (API-HD-029, PLAN-HD-009) |
 
-- 연속일·최대 연속일·누적일은 저장하지 않고 `mission_logs` 의 별이 켜진 날에서 계산한다(API-HD-004, `hoondok/streak.py`). 별 조건은 `practice/stars.py` `star_condition()` 하나다 — `meditate` 는 언제나, `read`·`study` 는 `mission_date` 가 ENT-HD-040 `star_meditate_only` 전환일 이하일 때만(2026-12-17). 계산 기준은 KST 05시(서비스 하루 시작), "쉬어가기" 면제는 비범위.
+- 연속일·최대 연속일·누적일은 저장하지 않고 `mission_logs` 의 별이 켜진 날에서 계산한다(API-HD-004, `hoondok/streak.py`). 별 조건은 `practice/stars.py` `star_condition()` 하나다 — `meditate`·`study` 는 언제나, `read` 는 `mission_date` 가 ENT-HD-040 `star_meditate_only` 전환일 이하일 때만(2026-12-17). 계산 기준은 KST 05시(서비스 하루 시작), "쉬어가기" 면제는 비범위.
 - 비로그인 상태의 체크는 클라이언트(localStorage, KST 날짜 키)에만 두고, 로그인 후 소급 기록한다(AC-016-02). API 가 날짜를 받지 않으므로 소급은 **당일만** 가능하다.
 - `user_id` 는 같은 Phase 에서 만든 `users.id` FK 다(기존 테이블과의 FK 금지 규칙과 충돌하지 않는다).
 - 계정 삭제([API-HD-011](../api/hoondok-api.md))는 본인 행을 하드 삭제한다.
@@ -346,7 +346,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 ## ENT-HD-040 `hoondok_rule_cutovers` — 규칙 전환일
 
-`DEC-PWA-032` D4·`DEC-PWA-034`. `key`(varchar(64), PK) · `since_on`(date, not null — 서비스 하루, KST 05시 기준). 규칙이 바뀐 날을 키마다 한 행으로 두고, 그날까지는 옛 규칙도 함께 적용해 지난 기록이 줄지 않게 한다. 행은 마이그레이션이 넣고 앱은 읽기만 한다(관리자 API 없음). 지금 키는 `star_meditate_only` 하나 — 별(연속일·이번 주·정성 일차·함께 읽기·관리자 훈독 완료 수·아침 알림 대상)은 `meditate` 를 언제나, `read`·`study` 는 날짜가 `since_on` 이하일 때만 센다. 행이 없으면 세 종류 모두 센다(옛 기준). 사용자 데이터가 아니라 탈퇴 삭제 대상이 아니다. additive-only migration `zw3f4a5b6c7d`(down `zv2e3f4a5b6c`) — 실행한 날을 `since_on` 으로 넣고, downgrade 는 표만 지운다.
+`DEC-PWA-032` D4·`DEC-PWA-034`. `key`(varchar(64), PK) · `since_on`(date, not null — 서비스 하루, KST 05시 기준). 규칙이 바뀐 날을 키마다 한 행으로 두고, 그날까지는 옛 규칙도 함께 적용해 지난 기록이 줄지 않게 한다. 행은 마이그레이션이 넣고 앱은 읽기만 한다(관리자 API 없음). 지금 키는 `star_meditate_only` 하나 — 별(연속일·이번 주·정성 일차·함께 읽기·관리자 훈독 완료 수·아침 알림 대상)은 `meditate`·`study` 를 하루 한 번 세며, `read` 는 날짜가 `since_on` 이하일 때만 센다. 행이 없으면 세 종류 모두 센다(옛 기준). 사용자 데이터가 아니라 탈퇴 삭제 대상이 아니다. additive-only migration `zw3f4a5b6c7d`(down `zv2e3f4a5b6c`) — 실행한 날을 `since_on` 으로 넣고, downgrade 는 표만 지운다.
 
 ## ENT-HD-041 `hoondok_library_categories` — 서고 분류
 
