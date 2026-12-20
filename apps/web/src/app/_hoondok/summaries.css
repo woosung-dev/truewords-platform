@@ -1108,9 +1108,11 @@
   font-size: var(--fs-sm);
   font-weight: 700;
 }
+/* 앱 기본 초기화가 목록 번호를 지우므로 되살린다 — 묵상 카드 '핵심 다시 보기'의 1·2·3 과 같은 내용을 같게 보인다 */
 [data-app="hoondok"] .sum-art__box ol {
   margin: 0;
   padding-left: 20px;
+  list-style: decimal;
 }
 [data-app="hoondok"] .sum-art__box li {
   margin-bottom: 12px;
