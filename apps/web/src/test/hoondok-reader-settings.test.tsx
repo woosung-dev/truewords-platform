@@ -41,6 +41,10 @@ describe("toReaderPrefs", () => {
     });
   });
 
+  it("정렬 기본값은 왼쪽이다(결정 12)", () => {
+    expect(toReaderPrefs(null).align).toBe("left");
+  });
+
   it("JSON 이 깨진 저장 값은 기본값으로 읽는다", () => {
     window.localStorage.setItem(READER_PREFS_KEY, "{not json");
     expect(readReaderPrefs()).toEqual(DEFAULT_READER_PREFS);

@@ -39,6 +39,36 @@ for (const width of [375, 768, 1280]) {
   });
 }
 
+test("요약이 있는 장: 오늘 말씀 읽었습니다 → 홈 말씀 읽기 완료", async ({ page }) => {
+  // 시드 요약(천성경 E2E)은 본문 청크가 없어 원문을 읽을 수 없다 — 목록 응답만 이 권 1장(position 2)의 공개 요약 1건으로 바꾼다.
+  // 읽음 기록과 홈 미션은 실제 경로 그대로다.
+  await page.route(/\/api\/backend\/hoondok\/ai-summaries\?volume=/, (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "00000000-0000-5000-8000-000000000355",
+          slug: "e2e-355-ch1",
+          content_right_id: "00000000-0000-5000-8000-000000000356",
+          work_title: workTitle,
+          group_title: "제1편 감사의 길 · 1장 이웃을 듣는 마음",
+          title: "이웃을 듣는 마음",
+          lead: "E2E 합성 요약",
+          position: 1,
+          section_position: 2,
+          book_series: "father_anthology",
+        },
+      ],
+    }),
+  );
+  await page.goto(wordsPath);
+  await expect(page.locator("main")).toContainText("1번째 합성 문장");
+  // 그날 첫 기록 전에는 "오늘 말씀 읽었습니다" 한 번 누르기가 다음 구간보다 먼저다
+  await page.getByRole("button", { name: "오늘 말씀 읽었습니다", exact: true }).click();
+  await page.getByRole("button", { name: "이번엔 그냥 마칠게요" }).click();
+  await page.goto("/");
+  await expect(page.locator(".mission").filter({ hasText: "말씀 읽기" })).toHaveAttribute("data-done", "");
+});
+
 test("공개 API: 기본 거부 · 검색 전용 · 목차 칸 구간 · 출처 직접 이동", async ({ request }) => {
   const library = await request.get("/api/backend/hoondok/library");
   expect(library.status()).toBe(200);
