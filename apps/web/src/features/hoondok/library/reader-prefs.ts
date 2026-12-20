@@ -21,8 +21,9 @@ export const READER_RANGES: Record<ReaderStep, { min: number; max: number }> = {
   pg: { min: -3, max: 3 },
 };
 
-// [미정] 기본 글꼴(시안은 명조, 지금 본문은 고딕)은 아직 정하지 않았다 — 정할 때까지 지금 본문 글꼴(고딕)을 그대로 둔다
-export const DEFAULT_READER_PREFS: ReaderPrefs = { font: "sans", align: "left", size: 0, lh: 0, pg: 0 };
+// 기본은 시안대로 명조 18px(2026-12-20 결정, 크기 1 단계 = 16.5 + 1.5). 이미 저장한 사람은 저장 값을 그대로 쓴다.
+// 서버 렌더·hydration 도 이 값이라(use-reader-settings) 저장 값이 없는 첫 화면이 깜빡이지 않는다.
+export const DEFAULT_READER_PREFS: ReaderPrefs = { font: "serif", align: "left", size: 1, lh: 0, pg: 0 };
 
 function isStep(value: unknown, step: ReaderStep): value is number {
   const { min, max } = READER_RANGES[step];

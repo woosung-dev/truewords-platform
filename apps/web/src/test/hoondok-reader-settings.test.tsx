@@ -45,6 +45,13 @@ describe("toReaderPrefs", () => {
     expect(toReaderPrefs(null).align).toBe("left");
   });
 
+  it("기본은 명조 18px 이고, 예전 기본(고딕·0 단계)으로 저장한 값은 그대로 읽는다", () => {
+    expect(DEFAULT_READER_PREFS).toMatchObject({ font: "serif", size: 1 });
+    const saved = { font: "sans", align: "left", size: 0, lh: 0, pg: 0 };
+    window.localStorage.setItem(READER_PREFS_KEY, JSON.stringify(saved));
+    expect(readReaderPrefs()).toEqual(saved);
+  });
+
   it("JSON 이 깨진 저장 값은 기본값으로 읽는다", () => {
     window.localStorage.setItem(READER_PREFS_KEY, "{not json");
     expect(readReaderPrefs()).toEqual(DEFAULT_READER_PREFS);
@@ -52,9 +59,9 @@ describe("toReaderPrefs", () => {
 });
 
 describe("readerStyle", () => {
-  it("0 단계는 지금 본문 모양(16.5px · 1.75 · 단락 그대로)이다", () => {
+  it("기본값은 글자 18px · 줄 간격 1.75 · 단락 그대로다", () => {
     expect(readerStyle(DEFAULT_READER_PREFS)).toEqual({
-      "--rd-size": "1.03125rem",
+      "--rd-size": "1.125rem",
       "--rd-lh": "1.75",
       "--rd-pg": "0px",
     });
@@ -88,9 +95,9 @@ describe("읽기 설정 패널", () => {
     expect(screen.queryByText("저장 안 됨")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /글꼴/ }));
-    fireEvent.click(screen.getByRole("radio", { name: /명조/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /고딕/ }));
     fireEvent.change(screen.getByRole("slider", { name: "글자 크기" }), { target: { value: "2" } });
-    expect(root.dataset.font).toBe("serif");
+    expect(root.dataset.font).toBe("sans");
     expect(root.dataset.size).toBe("2");
     expect(screen.getByText("저장 안 됨")).toBeTruthy();
     expect(window.localStorage.getItem(READER_PREFS_KEY)).toBeNull();
@@ -98,7 +105,7 @@ describe("읽기 설정 패널", () => {
     fireEvent.click(screen.getByRole("button", { name: "설정 저장" }));
     expect(screen.queryByText("저장 안 됨")).toBeNull();
     expect(JSON.parse(window.localStorage.getItem(READER_PREFS_KEY) ?? "null")).toMatchObject({
-      font: "serif",
+      font: "sans",
       size: 2,
     });
     expect(onToast).toHaveBeenCalledWith("이 기기에 저장했어요. 모든 책에 함께 적용돼요");
@@ -111,7 +118,7 @@ describe("읽기 설정 패널", () => {
     expect(root.dataset.size).toBe("4");
 
     fireEvent.click(screen.getByRole("button", { name: /초기화/ }));
-    expect(root.dataset.size).toBe("0");
+    expect(root.dataset.size).toBe("1");
     expect(screen.getByText("저장 안 됨")).toBeTruthy();
     expect(JSON.parse(window.localStorage.getItem(READER_PREFS_KEY) ?? "null")).toMatchObject({ size: 4 });
   });
