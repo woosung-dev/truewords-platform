@@ -2026,21 +2026,21 @@
         color: var(--ink-3);
       }
 
-      /* 오늘 이어서 — 실천 한 줄 · 내 정성 한 줄. 카드 상자는 걷어 내고 줄 사이 선만 남긴다 */
+      /* 오늘 이어서 — 실천 한 줄 · 내 정성 한 줄. 카드 상자는 걷어 내고 줄 사이 선만 남긴다.
+         두 줄은 시안처럼 같은 높이로 나누되 내용은 위에 붙인다 — 내 정성 줄·실천 줄이 늦게 그려져도
+         오늘의 실천 목록이 움직이지 않게(가운데 정렬이면 높이가 바뀔 때마다 목록이 밀린다).
+         내 정성 줄은 상태를 읽는 동안 비어 있어도 자리를 지킨다 */
       & .home__today > .home__practice,
       & .home__today > .home__slices {
-        flex: 1 1 auto;
+        flex: 1 1 0;
         display: flex;
         flex-direction: column;
-        justify-content: center;
+        justify-content: flex-start;
         align-items: stretch;
         gap: 0;
         margin: 0;
         padding: 16px 0;
         border-top: 1px solid var(--line);
-      }
-      & .home__today > .home__slices:empty {
-        display: none;
       }
       & .home__practice .notice {
         margin: 0 0 8px;
