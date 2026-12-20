@@ -513,7 +513,12 @@ class AiDailyService:
         try:
             # [가정] 장 구간 첫 청크(lo)는 원문에 있다 — read_chunks 는 시작 번호를 돌려주지 않아 lo 를 기준으로 센다
             texts = await asyncio.wait_for(self.chunks(lo, span[1] + TAIL_CHUNKS - 1), START_CHUNK_TIMEOUT)
-        except (TimeoutError, DomainError):
+        except TimeoutError:
+            # 원문 저장소 오류는 read_chunks 가 남기지만 시간 초과는 조용하다 — 글마다 다시 묻기 간격에 한 번만 남는다
+            logger.warning("ai_daily start chunk lookup timed out (content=%s, %.1fs)", row.id, START_CHUNK_TIMEOUT)
+            _START_RETRY_AT[key] = monotonic() + START_CHUNK_RETRY_AFTER
+            return None
+        except DomainError:
             _START_RETRY_AT[key] = monotonic() + START_CHUNK_RETRY_AFTER
             return None
         found = start_chunk(texts, entry["jeol_no"], entry["jeol_title"], first)
