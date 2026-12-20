@@ -389,11 +389,10 @@ function Flow({
             titleRef={titleRef}
             title={content.content.title}
             sub={
+              // 항목마다 한 덩이로 묶고 가운뎃점은 뒤 항목 앞에 붙인다 — 줄이 꺾여도 점이 줄 끝에 매달리지 않는다
               <>
-                <span>
-                  {openDateLabel(content.open_date)} · {rangeLabel(content)} ·
-                </span>{" "}
-                <span>{progress.short ? "짧게 약 3분" : "네 단계 약 7분"}</span>
+                <span>{openDateLabel(content.open_date)}</span> <span>· {rangeLabel(content)}</span>{" "}
+                <span>· {progress.short ? "짧게 약 3분" : "네 단계 약 7분"}</span>
               </>
             }
             pose="reading"
