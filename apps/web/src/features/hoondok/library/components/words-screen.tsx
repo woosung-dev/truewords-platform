@@ -23,6 +23,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { AuthorityBadge } from "@/components/hoondok";
 import {
@@ -59,6 +60,7 @@ import {
 import { writeLastReading } from "../last-reading";
 import { cutPhrase, PHRASE_MAX } from "../phrase-image";
 import { ancestorsOf, chapterProgress } from "../read-ranges";
+import { readerStyle } from "../reader-prefs";
 import { charsMinutes, chunksMinutes } from "../reading-time";
 import { sectionAt } from "../resume";
 import { hasSearchHit, markSearchTerms } from "../search-highlight";
@@ -66,6 +68,7 @@ import { TtsBar } from "../tts/tts-bar";
 import { useReadAloud } from "../tts/use-read-aloud";
 import { type AiVoiceId, chunkSentenceAudioUrl } from "../tts/voice-api";
 import { useReadingSync, useReadRanges } from "../use-read-sync";
+import { useReaderSettings } from "../use-reader-settings";
 import { isPendingHighlight, useHighlights, useHighlightWriter, useSavedReadingPosition } from "../use-reading";
 import { useReadingChrome } from "../use-reading-chrome";
 import { type HighlightActions, HighlightLayer } from "./highlight-layer";
@@ -74,6 +77,8 @@ import { HighlightGateSheet, MemoSheet } from "./memo-sheet";
 import { PassageSheet } from "./passage-sheet";
 import { PhraseShareSheet } from "./phrase-share-sheet";
 import { ReaderDock } from "./reader-dock";
+import { ReaderSettingsActions, ReaderSettingsBody, ReaderUnsavedMark } from "./reader-settings-panel";
+import { ReaderSettingsSheet } from "./reader-settings-sheet";
 import { ReaderSheet } from "./reader-sheet";
 import { ReaderToast, useReaderToast } from "./reader-toast";
 import { type ReaderAction, readerTools } from "./reader-tools";
@@ -88,7 +93,30 @@ const SEGMENTS = [
 ] as const;
 type Segment = (typeof SEGMENTS)[number]["id"];
 
-type Sheet = "passage" | "toc" | "memo" | "gate" | "erase" | "share";
+type Sheet = "passage" | "toc" | "memo" | "gate" | "erase" | "share" | "settings";
+
+// PC(결정 18): 목차가 보이는 2-pane 폭(1224px, library.css)부터 목차 · 본문 · 오른쪽 칸(노트 | 읽기 설정) 세 칸이다.
+// 가운데 본문/노트 전환은 오른쪽 칸 탭으로 옮긴다. 그보다 좁으면 가운데 전환 + 읽기 설정 시트.
+const SIDE_TABS = [
+  { id: "note", label: "노트" },
+  { id: "settings", label: "읽기 설정" },
+] as const;
+type SideTab = (typeof SIDE_TABS)[number]["id"];
+const WIDE_READER = "(min-width: 1224px)";
+function subscribeWideReader(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const media = window.matchMedia(WIDE_READER);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+/** 오른쪽 칸을 두는 넓은 화면인가. 서버·matchMedia 없는 환경(jsdom)은 좁은 화면으로 본다 */
+function useWideReader(): boolean {
+  return useSyncExternalStore(
+    subscribeWideReader,
+    () => typeof window.matchMedia === "function" && window.matchMedia(WIDE_READER).matches,
+    () => false,
+  );
+}
 /** 노트 시트 대상 — 새로 고른 구절(저장할 때 이 색으로 칠한다) 또는 이미 칠한 형광펜 */
 type MemoTarget = { range: TextRange; color: HighlightColor } | { id: string };
 
@@ -335,6 +363,10 @@ export function WordsScreen({
   // 첫 사용 안내를 닫았는가(이 기기). 원문은 브라우저에서만 불러오므로 서버 렌더에는 이 안내가 없다.
   const [isHintDismissed, setIsHintDismissed] = useState(readHintDismissed);
   const [showSearchMarks, setShowSearchMarks] = useState(true);
+  // 읽기 설정(글꼴·정렬·크기·간격). 본문 칸의 CSS 변수로만 걸려 단락 DOM·형광펜 기준(글자 위치)은 그대로다
+  const readerSettings = useReaderSettings();
+  const isWide = useWideReader();
+  const [sideTab, setSideTab] = useState<SideTab>("note");
   const citedNoticeRef = useRef<HTMLParagraphElement>(null);
   const rootRef = useRef<HTMLElement>(null);
   const chromeAnchorRef = useRef<HTMLDivElement>(null);
@@ -584,6 +616,15 @@ export function WordsScreen({
     setEraseItem(null);
     setShareRange(null);
   }
+  // Aa: 넓은 화면은 오른쪽 칸의 '읽기 설정' 탭으로 옮기고 그 탭에 초점을 둔다. 좁은 화면은 시트를 연다
+  function openSettings() {
+    if (!isWide) {
+      setSheet("settings");
+      return;
+    }
+    setSideTab("settings");
+    requestAnimationFrame(() => document.getElementById("wd-side-settings")?.focus());
+  }
   function handleReaderAction(action: ReaderAction) {
     if (action === "toc") {
       setSheet("toc");
@@ -599,6 +640,12 @@ export function WordsScreen({
       return;
     }
     setHint(null);
+    // 넓은 화면은 노트가 오른쪽 칸에 있다 — 가운데는 본문 그대로 두고 그 탭을 연다
+    if (isWide) {
+      setSideTab("note");
+      requestAnimationFrame(() => document.getElementById("wd-side-note")?.focus());
+      return;
+    }
     setSegment("note");
   }
 
@@ -719,9 +766,19 @@ export function WordsScreen({
   };
   // 모달 시트가 열려 있으면 바깥 알림은 누를 수 없다 — 열린 시트 안에 그린다
   const toastNode = toast.toast && <ReaderToast toast={toast.toast} onDismiss={toast.dismiss} />;
+  // 넓은 화면은 노트가 오른쪽 칸에 있어 가운데는 늘 본문이다
+  const shownSegment: Segment = isWide ? "text" : segment;
 
   return (
-    <section className="col col--read words" data-reader="" ref={rootRef}>
+    <section
+      className="col col--read words"
+      data-reader=""
+      data-rd-font={readerSettings.prefs.font}
+      data-rd-align={readerSettings.prefs.align}
+      data-wide={isWide || undefined}
+      style={readerStyle(readerSettings.prefs)}
+      ref={rootRef}
+    >
       {/* 구간이 바뀌면 눌림 표시를 처음으로 돌린다 */}
       <ResumeMarkButton
         key={`${volume}:${doc.page}`}
@@ -729,6 +786,7 @@ export function WordsScreen({
         isLoggedIn={isUserLoading ? null : isLoggedIn}
         pickIndex={() => visibleChunkIndex(rootRef.current ?? document, firstIndex)}
         onToast={showToast}
+        onOpenSettings={openSettings}
       />
       <aside className="toc" aria-label={tocLabel(tocSections)}>
         <WordsToc
@@ -775,23 +833,25 @@ export function WordsScreen({
         <ReaderBar hasSummary={hasSummary} onAction={handleReaderAction} />
         <div ref={chromeAnchorRef} />
         <div className="wd-chrome" ref={chromeRef}>
-          <div className="pill-seg" role="tablist" onKeyDown={handleSegmentKeyDown} aria-label="원문 보기">
-            {SEGMENTS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                id={`wd-seg-${item.id}`}
-                aria-selected={segment === item.id}
-                tabIndex={segment === item.id ? 0 : -1}
-                aria-controls="wd-seg-panel"
-                className={segment === item.id ? "is-on" : ""}
-                onClick={() => setSegment(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+          {!isWide && (
+            <div className="pill-seg" role="tablist" onKeyDown={handleSegmentKeyDown} aria-label="원문 보기">
+              {SEGMENTS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  id={`wd-seg-${item.id}`}
+                  aria-selected={segment === item.id}
+                  tabIndex={segment === item.id ? 0 : -1}
+                  aria-controls="wd-seg-panel"
+                  className={segment === item.id ? "is-on" : ""}
+                  onClick={() => setSegment(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
           <TtsBar
             reader={reader}
             title={
@@ -809,8 +869,13 @@ export function WordsScreen({
             </p>
           )}
         </div>
-        <div id="wd-seg-panel" className="wd-panel" role="tabpanel" aria-labelledby={`wd-seg-${segment}`}>
-          {segment === "text" && (
+        <div
+          id="wd-seg-panel"
+          className="wd-panel"
+          // 넓은 PC 는 가운데 전환 탭이 없어 그냥 본문 칸이다
+          {...(isWide ? {} : { role: "tabpanel", "aria-labelledby": `wd-seg-${segment}` })}
+        >
+          {shownSegment === "text" && (
             <>
               {tocSections.length === 0 && (
                 <p className="notice">
@@ -906,7 +971,7 @@ export function WordsScreen({
               />
             </>
           )}
-          {segment === "note" && (
+          {shownSegment === "note" && (
             <HighlightNotes
               volume={volume}
               items={highlights.items}
@@ -917,6 +982,46 @@ export function WordsScreen({
           )}
         </div>
       </div>
+      {isWide && (
+        <aside className="wd-side" aria-label="노트와 읽기 설정">
+          <div className="pill-seg" role="tablist" onKeyDown={handleSegmentKeyDown} aria-label="오른쪽 칸">
+            {SIDE_TABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                id={`wd-side-${item.id}`}
+                aria-selected={sideTab === item.id}
+                tabIndex={sideTab === item.id ? 0 : -1}
+                aria-controls="wd-side-panel"
+                className={sideTab === item.id ? "is-on" : ""}
+                onClick={() => setSideTab(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div id="wd-side-panel" className="wd-side__panel" role="tabpanel" aria-labelledby={`wd-side-${sideTab}`}>
+            {sideTab === "note" ? (
+              <HighlightNotes
+                volume={volume}
+                items={highlights.items}
+                isLoggedIn={isLoggedIn}
+                returnTo={currentPath}
+                onOpen={() => {}}
+              />
+            ) : (
+              <>
+                <ReaderSettingsBody settings={readerSettings} />
+                <div className="wd-side__foot">
+                  <ReaderUnsavedMark settings={readerSettings} />
+                  <ReaderSettingsActions settings={readerSettings} onToast={showToast} />
+                </div>
+              </>
+            )}
+          </div>
+        </aside>
+      )}
       <ReaderDock reader={reader} total={bodyChunks.length} hasSummary={hasSummary} onAction={handleReaderAction} />
       {isSummaryOpen && hasSummary && (
         <SummaryScreen
@@ -1018,6 +1123,9 @@ export function WordsScreen({
         />
       )}
       {sheet === "gate" && <HighlightGateSheet returnTo={currentPath} toast={toastNode} onClose={closeSheet} />}
+      {sheet === "settings" && (
+        <ReaderSettingsSheet settings={readerSettings} onToast={showToast} toast={toastNode} onClose={closeSheet} />
+      )}
     </section>
   );
 }

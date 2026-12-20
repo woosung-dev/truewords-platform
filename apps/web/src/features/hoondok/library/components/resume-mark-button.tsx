@@ -39,13 +39,12 @@ function findAppbarSlot(): Element | null {
   return document.querySelector(".appbar__in");
 }
 
-export function ReaderHeaderActions({ children }: { children: ReactNode }) {
+export function ReaderHeaderActions({ children, onOpenSettings }: { children: ReactNode; onOpenSettings: () => void }) {
   const slot = useAppbarSlot();
   if (!slot) return null;
   return createPortal(
     <>
-      {/* [미정] 읽기 설정 시트는 다음 단계에서 붙는다 — 자리만 먼저 둔다 */}
-      <button type="button" className="icon-btn icon-btn--aa" aria-label="읽기 설정" disabled>
+      <button type="button" className="icon-btn icon-btn--aa" aria-label="읽기 설정" onClick={onOpenSettings}>
         <span aria-hidden="true">
           A<small>a</small>
         </span>
@@ -61,6 +60,7 @@ export function ResumeMarkButton({
   isLoggedIn,
   pickIndex,
   onToast,
+  onOpenSettings,
 }: {
   volume: string;
   /** 로그인 여부. 아직 모르면 null 이고 그동안 버튼을 누를 수 없다 */
@@ -68,6 +68,8 @@ export function ResumeMarkButton({
   /** 누른 순간 화면에서 읽고 있는 단락(chunk_index) */
   pickIndex: () => number;
   onToast: (message: string) => void;
+  /** Aa — 좁은 화면은 읽기 설정 시트, 넓은 화면은 오른쪽 칸 '읽기 설정' 탭 */
+  onOpenSettings: () => void;
 }) {
   const client = useQueryClient();
   const [markedIndex, setMarkedIndex] = useState<number | null>(null);
@@ -94,7 +96,7 @@ export function ResumeMarkButton({
 
   return (
     <>
-      <ReaderHeaderActions>
+      <ReaderHeaderActions onOpenSettings={onOpenSettings}>
         <button
           type="button"
           className="icon-btn icon-btn--mark"

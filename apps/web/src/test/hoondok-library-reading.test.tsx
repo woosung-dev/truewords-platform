@@ -1005,6 +1005,45 @@ describe("노트 탭", () => {
   });
 });
 
+describe("넓은 PC 오른쪽 칸", () => {
+  /** 1224px 이상 화면 + 앱 셸 앱바 줄(Aa 가 포털로 붙는 곳) */
+  function wideScreen() {
+    const appbar = document.createElement("header");
+    appbar.className = "appbar";
+    appbar.innerHTML = '<div class="appbar__in"></div>';
+    document.body.append(appbar);
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: (query: string) => ({
+        matches: query === "(min-width: 1224px)",
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+    });
+    onTestFinished(() => {
+      appbar.remove();
+      Reflect.deleteProperty(window, "matchMedia");
+    });
+  }
+  it("가운데 본문/노트 전환 대신 오른쪽 칸 탭을 두고, Aa 와 노트 도구는 그 칸의 탭을 연다", async () => {
+    wideScreen();
+    await showWords();
+    const side = await screen.findByRole("tablist", { name: "오른쪽 칸" });
+    expect(screen.queryByRole("tablist", { name: "원문 보기" })).toBeNull();
+    expect(within(side).getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "읽기 설정" }));
+    expect(within(side).getByRole("tab", { name: "읽기 설정" })).toHaveAttribute("aria-selected", "true");
+    // 시트는 열리지 않는다 — 설정 화면은 오른쪽 칸 하나뿐이다
+    expect(screen.getAllByRole("radiogroup", { name: "정렬" })).toHaveLength(1);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "노트" })[0]);
+    expect(within(side).getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
+    expect(document.getElementById("wd-seg-panel")?.querySelector(".verse")).not.toBeNull();
+  });
+});
+
 describe("AI 요약 전체 화면", () => {
   const LIST_ITEM = {
     id: "s1",

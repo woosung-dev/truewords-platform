@@ -503,13 +503,11 @@
   .icon-btn--mark[aria-pressed="true"] {
     color: var(--accent-strong);
   }
-  .icon-btn--aa:disabled,
   .icon-btn--mark:disabled {
     opacity: 0.4;
     cursor: default;
   }
   /* 꺼진 버튼은 PC hover 바탕을 띄우지 않는다 */
-  .icon-btn--aa:disabled:hover,
   .icon-btn--mark:disabled:hover {
     background: none;
   }
@@ -519,15 +517,33 @@
   .wd-panel {
     margin-top: 20px;
   }
+  /* 읽기 설정(reader-prefs.ts): 글꼴은 data-rd-font, 크기·줄 간격·문단 간격은 뿌리의 --rd-* 변수. 값이 없으면 지금 모양이다 */
+  .words {
+    --rd-font: var(--font-scripture);
+  }
+  .words[data-rd-font="serif"] {
+    --rd-font: var(--font-word);
+  }
+  .words[data-rd-font="sans"] {
+    --rd-font: var(--sans);
+  }
   .verse {
     display: flex;
     gap: 11px;
-    margin: 0 0 16px;
+    margin: 0 0 calc(16px + var(--rd-pg, 0px));
     /* 목차·검색 점프가 sticky 앱바(약 60px) 아래에 멈추도록 — lg 에서는 상단 헤더 72 + 앱바를 더한다 */
     scroll-margin-top: 76px;
-    font-family: var(--font-scripture);
-    font-size: var(--fs-lg);
-    line-height: 1.75;
+    font-family: var(--rd-font, var(--font-scripture));
+    font-size: var(--rd-size, var(--fs-lg));
+    line-height: var(--rd-lh, 1.75);
+  }
+  /* 양쪽 맞춤은 어절 단위 줄바꿈(keep-all)이면 글자 사이가 크게 벌어진다 — 글자 단위로 끊는다 */
+  .words[data-rd-align="justify"] .verse__tx {
+    text-align: justify;
+    word-break: normal;
+  }
+  .words[data-rd-align="center"] .verse__tx {
+    text-align: center;
   }
   .verse__n {
     color: var(--ink-3);
@@ -1065,7 +1081,7 @@
     display: block;
   }
   .verse__para + .verse__para {
-    margin-top: 0.7em;
+    margin-top: max(0px, calc(0.7em + var(--rd-pg, 0px)));
   }
   /* 지금 소리 내어 읽는 단락 — 선택(.verse--on, 강조색 선)과 구분되게 은은한 바탕 + 회색 선 */
   .verse--speaking .verse__tx {
@@ -2258,6 +2274,353 @@ body:has([data-app="hoondok"] .hs--mobile) {
       width: 100%;
       max-width: var(--measure-app);
       margin: 0 auto;
+    }
+  }
+}
+
+/* ---------- 읽기 설정 (시안 06·06-b·06-c) : 좁은 화면은 시트, 1400px 이상은 오른쪽 칸 '읽기 설정' 탭 ---------- */
+[data-app="hoondok"] {
+  .rd-ff--serif {
+    font-family: var(--font-word);
+  }
+  .rd-ff--sans {
+    font-family: var(--sans);
+  }
+  .rd-set__lede {
+    margin: 6px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .rd-set__sec {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .rd-set__sec:last-child {
+    border-bottom: 0;
+    padding-bottom: 4px;
+  }
+  .rd-set__row {
+    display: flex;
+    gap: 8px;
+  }
+  .rd-set__font {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 0 12px 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .rd-set__glyph {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+  .rd-set__fontnm {
+    flex: 1;
+    text-align: left;
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+  .rd-set__font svg {
+    color: var(--ink-3);
+    transition: transform 0.2s ease;
+  }
+  .rd-set__font[aria-expanded="true"] svg {
+    transform: rotate(90deg);
+  }
+  .rd-set__aligns {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+  }
+  .rd-set__aligns button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r-xs);
+    color: var(--ink-2);
+  }
+  .rd-set__aligns button[aria-checked="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .rd-set__fonts {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .rd-set__fonts button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 14px;
+    border-radius: var(--r-sm);
+    text-align: left;
+    color: var(--ink);
+  }
+  .rd-set__fonts button[aria-checked="true"] {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+  .rd-set__pv {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: var(--fs-md);
+  }
+  .rd-set__pv small {
+    font-family: var(--sans);
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+  }
+  .rd-set__ck {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    flex: none;
+  }
+  .rd-set__steps {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .rd-set__bar,
+  .rd-set__stp {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .rd-set__bar {
+    padding: 0 14px;
+    overflow: hidden;
+  }
+  .rd-set__stp {
+    padding: 4px 4px 4px 14px;
+  }
+  .rd-set__fill {
+    position: absolute;
+    inset: 0;
+    background: var(--accent-soft);
+    pointer-events: none;
+    transform-origin: left center;
+    transition: transform 0.15s ease-out;
+  }
+  .rd-set__bar > :not(input) {
+    position: relative;
+  }
+  .rd-set__lb {
+    flex: 1;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .rd-set__v {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .rd-set__bar .rd-set__v small {
+    margin-right: 8px;
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+  /* 막대 전체를 덮는 보이지 않는 range — 누르기·끌기·키보드 ←→ 를 브라우저가 맡는다 */
+  .rd-set__bar input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .rd-set__bar:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .rd-set__stp button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .rd-set__stp button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .rd-set__stp .rd-set__v {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 48px;
+    line-height: 1.2;
+  }
+  .rd-set__stp .rd-set__v small {
+    font-size: var(--fs-2xs);
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+  .rd-set__switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    text-align: left;
+  }
+  .rd-set__swtx {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: var(--fs-sm);
+  }
+  .rd-set__swtx span {
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+  }
+  .rd-set__sw {
+    position: relative;
+    width: 48px;
+    height: 28px;
+    flex: none;
+    border-radius: var(--r-full);
+    background: var(--ink-3);
+    transition: background 0.2s ease;
+  }
+  .rd-set__sw::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--surface);
+    transition: transform 0.2s var(--walk);
+  }
+  .rd-set__switch[aria-checked="true"] .rd-set__sw {
+    background: var(--accent);
+  }
+  .rd-set__switch[aria-checked="true"] .rd-set__sw::after {
+    transform: translateX(20px);
+  }
+  /* 비어 있어도 줄을 차지해 저장 전후로 버튼이 뛰지 않는다 */
+  .rd-set__unsaved {
+    display: block;
+    min-height: 1.5em;
+    margin-top: 8px;
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+    text-align: right;
+  }
+
+  /* 모바일 시트: 배경막을 걷고 높이를 줄여 고르는 동안 위쪽 본문이 보인다 */
+  .sheet:has(.rd-set)::backdrop {
+    background: transparent;
+  }
+  .sheet__panel:has(.rd-set) {
+    box-shadow: var(--shadow-2);
+  }
+  .sheet__panel:has(.rd-set) .rd-sheet__acts {
+    margin-top: 4px;
+  }
+  .sheet__panel:has(.rd-set) .rd-sheet__acts > .btn {
+    padding: 0 12px;
+  }
+  @media (max-width: 1023.98px) {
+    .sheet__panel:has(.rd-set) {
+      max-height: 62dvh;
+    }
+    /* 좁은 버튼 셋(닫기·초기화·저장)이 한 줄에 들어가게 초기화 아이콘은 뺀다 */
+    .sheet__panel:has(.rd-set) .rd-sheet__acts svg {
+      display: none;
+    }
+  }
+
+  /* PC 2-pane 이상: 목차 280 · 본문 · 오른쪽 칸 320 (결정 18, 시안 06-c 처럼 가운데가 줄어든다).
+     본문은 1224px 에서 약 500px, 넓어지면 640 까지. 오른쪽 칸은 목차처럼 앱바 아래에 붙는다 */
+  @media (min-width: 1224px) {
+    .words[data-wide] {
+      grid-template-columns: 280px minmax(0, var(--measure-read)) 320px;
+      max-width: calc(280px + 320px + 64px + var(--measure-read));
+    }
+    .app__main--read:has(.words[data-wide]) .appbar__in {
+      max-width: calc(280px + 320px + 64px + var(--measure-read));
+    }
+    .wd-side {
+      position: sticky;
+      top: 132px;
+      align-self: start;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 148px);
+      overflow: auto;
+      padding: 16px 20px 0;
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      background: var(--surface);
+    }
+    .wd-side .pill-seg {
+      margin-top: 0;
+    }
+    .wd-side__panel {
+      flex: 1;
+      padding-top: 8px;
+    }
+    .wd-side__panel .rd-notes {
+      margin-top: 8px;
+    }
+    .wd-side__foot {
+      position: sticky;
+      bottom: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 -20px;
+      padding: 4px 20px 20px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .wd-side__foot .rd-set__unsaved {
+      flex-basis: 100%;
+      margin-top: 4px;
+    }
+    .wd-side__foot .btn {
+      flex: 1 1 0;
+      min-height: 44px;
+      padding: 0 12px;
+    }
+    .wd-side__foot .btn:last-child {
+      flex-grow: 2;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rd-set__font svg,
+    .rd-set__fill,
+    .rd-set__sw,
+    .rd-set__sw::after {
+      transition: none;
     }
   }
 }
