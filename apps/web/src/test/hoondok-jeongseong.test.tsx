@@ -354,7 +354,7 @@ describe("홈 정성 칩 · 정성 한 줄", () => {
 });
 
 describe("정성 살펴보기 · 그만하기", () => {
-  it("받은 책갈피 목록 없이, 그만하기는 확인을 거쳐 DELETE 후 홈으로 간다", async () => {
+  it("기간별 말씀을 보여 주고, 그만하기는 확인을 거쳐 DELETE 후 홈으로 간다", async () => {
     loggedIn();
     jeongseong({ period: PERIOD, last_ended: null });
     on("DELETE", "/hoondok/me/jeongseong", () => new Response(null, { status: 204 }));
@@ -364,7 +364,8 @@ describe("정성 살펴보기 · 그만하기", () => {
     expect(container.textContent).not.toContain("받은 책갈피");
     expect(container.textContent).not.toMatch(/쉬기|쉬어|맺/);
 
-    expect(screen.getByRole("heading", { name: "21일 중 7일째" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "무엇을 위한 정성" })).toBeInTheDocument();
+    expect(screen.getByText("정성 동안 모은 말씀")).toBeInTheDocument();
     expect(screen.queryByText(/그만하면 책갈피/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "정성 그만하기" }));
     fireEvent.click(screen.getByRole("button", { name: "그대로 두기" }));

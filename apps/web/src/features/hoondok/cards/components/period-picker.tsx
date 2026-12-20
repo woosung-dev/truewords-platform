@@ -25,7 +25,7 @@ export function PeriodPicker({ period, userId, send }: Props) {
   const [notice, setNotice] = useState("");
   const copied = useRef(Promise.resolve(false));
   const week = "week" in period;
-  const source = useChoices(period, userId, open);
+  const source = usePeriodChoices(period, userId, open);
   const greeting = week ? SUNDAY_GREETING : THANKS_GREETING;
   function choose(card: PickCard) {
     setOpen(false);
@@ -91,7 +91,7 @@ async function periodWeeks(start: string, end: string) {
   return weeks;
 }
 
-function useChoices(period: Period, userId: string, open: boolean) {
+export function usePeriodChoices(period: Period, userId: string, open: boolean) {
   const weekly = "week" in period;
   const receipts = useMyCards("received", weekly || !open ? null : userId);
   const kept = useMeditationCards(open ? userId : null);
@@ -121,7 +121,7 @@ function Selection({
   source,
   choose,
   close,
-}: { period: Period; source: ReturnType<typeof useChoices> } & Actions) {
+}: { period: Period; source: ReturnType<typeof usePeriodChoices> } & Actions) {
   const isWeek = "week" in period;
   const { cards, pending, error, retry } = source;
   const [filter, setFilter] = useState<"all" | "week" | "line">("all");

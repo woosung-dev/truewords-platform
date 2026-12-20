@@ -2,12 +2,12 @@
 
 // 정성 화면 — 정성 살펴보기(/jeongseong) · 정성 마치기(/jeongseong/close) · 나의 정원의 정성 묶음.
 // 진행은 "N일 중 M일째" 글자로만. 받은 책갈피 수의 합계·읽은 날 수·남은 날은 쓰지 않는다.
-// 정성은 책갈피를 모으는 기간이 아니다(D13) — 이 기간에 받은 책갈피 목록·고른 한 장을 그리지 않는다.
+// 기간에 모은 말씀은 마치기의 선택기와 같은 기준으로 보여 준다.
 // 마치며 적은 한 줄은 계정에 남는다(API-HD-097). 한 줄은 본인만 보고 로그·오류 수집에 싣지 않는다.
 // 마친 직후에는 감사 인사(DEC-PWA-042)와 함께 이번 주 말씀 카드를 보내는 카드를 둔다.
 // 마지막 날 마치기는 오늘 훈독을 마친 뒤에만 연다 — 화면에서만 막는 규칙이고 API 는 막지 않는다(시안 13).
 import { FlameIcon } from "@phosphor-icons/react/dist/ssr/Flame";
-import { AlertCircle, Check, ChevronRight, Lock, Pencil } from "lucide-react";
+import { AlertCircle, Bookmark, Check, ChevronRight, Lock, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -21,7 +21,7 @@ import { progressOf, useMeditateRecordQuery } from "@/features/hoondok/meditate/
 import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { PeriodPicker } from "../../cards/components/period-picker";
+import { PeriodPicker, usePeriodChoices } from "../../cards/components/period-picker";
 import { useAbandonJeongseong } from "../../use-jeongseong";
 import { useKstDate } from "../../use-kst-date";
 import { CLOSINGS_PATH, gardenClosingView } from "../closed";
@@ -60,6 +60,60 @@ function LoginCard({ returnTo }: { returnTo: string }) {
 }
 
 // ---------- 정성 살펴보기 ----------
+
+function PeriodWords({ start, end, userId }: { start: string; end: string; userId: string }) {
+  const today = useKstDate();
+  const [expanded, setExpanded] = useState(false);
+  const source = usePeriodChoices({ start, end: today && today < end ? today : end }, userId, true);
+  const cards = expanded ? source.cards : source.cards.slice(0, 2);
+  return (
+    <section className="sect">
+      <div className="jt-panel__head">
+        <h2 className="jt-panel__t">정성 동안 모은 말씀</h2>
+        <span className="jt-words-meta">최근 순</span>
+      </div>
+      <div className="card jt-words">
+        {source.error ? (
+          <p role="status">
+            말씀을 불러오지 못했어요.{" "}
+            <button type="button" className="btn btn-line btn--sm" onClick={source.retry}>
+              다시 시도
+            </button>
+          </p>
+        ) : source.pending ? (
+          <p role="status">말씀을 불러오고 있어요.</p>
+        ) : cards.length === 0 ? (
+          <p>주간 말씀과 훈독에서 새긴 한 줄이 여기에 모여요.</p>
+        ) : (
+          <>
+            {cards.map((card) => (
+              <article key={card.id}>
+                <Bookmark size={16} fill="currentColor" aria-hidden="true" />
+                <div>
+                  {card.text}
+                  <div className="jt-words-meta">
+                    {formatMonthDay(card.date)} · {card.kind === "week" ? "주간 말씀" : "훈독에서 새긴 줄"} ·{" "}
+                    {card.source_label || card.work_title}
+                  </div>
+                </div>
+              </article>
+            ))}
+            {source.cards.length > 2 && (
+              <button
+                className="btn btn-ghost"
+                type="button"
+                aria-expanded={expanded}
+                onClick={() => setExpanded(!expanded)}
+              >
+                {expanded ? "접기" : "말씀 더 보기"}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export function JeongseongOverviewScreen() {
   const router = useRouter();
@@ -107,10 +161,14 @@ export function JeongseongOverviewScreen() {
   return (
     <section className="col jt-screen">
       <div className="card jt-panel">
-        <p className="jt-period__label">내 정성</p>
-        <h2 className="jt-period__day">{isActive ? dayOfText(period.duration_days, state.day) : "시작 전"}</h2>
+        <div className="jt-panel__head">
+          <h2 className="jt-panel__t">무엇을 위한 정성</h2>
+          <span className="badge badge--accent">
+            {isActive ? dayOfText(period.duration_days, state.day) : "시작 전"}
+          </span>
+        </div>
         <ThemeLabels labels={themeLabels(period.topic)} />
-        {period.resolution && <ThemeVow text={period.resolution} />}
+        {period.resolution && <ThemeVow text={period.resolution} overview />}
         <p className="jt-panel__meta">
           {formatMonthDayWeekday(period.started_on)}
           {isActive ? "에 시작했어요" : "부터 시작해요"} · {period.duration_days}일 정성
@@ -123,6 +181,9 @@ export function JeongseongOverviewScreen() {
         )}
       </div>
 
+      {isActive && (
+        <PeriodWords key={period.id} start={period.started_on} end={period.progress.end_on} userId={user.id} />
+      )}
       {!isClosed && (
         <div className="jt-rest">
           {isConfirming ? (

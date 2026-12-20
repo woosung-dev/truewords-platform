@@ -61,13 +61,13 @@ export function ThemeSheet({
   );
 }
 
-/** 내가 쓴 한 줄 — 점선 상자. 본인 화면에만 그린다. */
-export function ThemeVow({ text }: { text: string }) {
+/** 내가 쓴 한 줄 — 본인 화면에만 그린다. */
+export function ThemeVow({ text, overview }: { text: string; overview?: boolean }) {
   return (
-    <figure className="js-vow jt-vow">
+    <figure className="js-vow jt-vow" data-overview={overview}>
       <figcaption>
         <Lock size={14} aria-hidden="true" />
-        내가 쓴 한 줄
+        내가 쓴 한 줄{overview && <span>나만 보기</span>}
       </figcaption>
       <blockquote>{text}</blockquote>
     </figure>
