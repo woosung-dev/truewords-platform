@@ -262,32 +262,38 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
 .pf .btn{flex:1}
 .mini .two-btn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 .mini .two-btn .btn{margin-top:0}
-/* 보내기 시트 */
-.share-card{border-radius:16px;padding:26px 24px 20px;background:var(--pages);border:1px solid #e7dfcf;transition:background .2s}
-.share-card q{display:block;font-family:var(--serif);font-size:18px;line-height:1.8;color:var(--espresso);font-weight:500;quotes:none;word-break:keep-all;text-wrap:pretty}
-.share-card .from{margin-top:16px;padding-top:12px;border-top:1px solid rgba(194,154,91,.45);display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#6b5a48}
-.share-card .from b{font-weight:700;color:var(--espresso)}
-.share-card .brand{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--espresso)}
-.share-card .brand img{width:22px;height:22px}
-.share-card.white{background:#fff;border-color:var(--line)}
-.share-card.dark{background:var(--espresso);border-color:var(--espresso)}
-.share-card.dark q,.share-card.dark .from b,.share-card.dark .brand{color:var(--pages)}
-.share-card.dark .from{color:#d9ccb8}
-.swatches{display:flex;gap:6px;margin-top:14px;align-items:center}
-.swatches .lab{font-size:13px;color:var(--ink-2);font-weight:600;margin-right:auto}
-.sw{width:44px;height:44px;border-radius:12px;display:grid;place-items:center}
-.sw i{width:30px;height:30px;border-radius:8px;display:block;box-shadow:inset 0 0 0 1px rgba(36,28,22,.14)}
-.sw[aria-checked=true] i{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
-.toggle-row{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:14px;color:var(--ink-2)}
-.switch{width:48px;height:44px;flex:none;position:relative}
-.switch::before{content:"";position:absolute;left:2px;right:2px;top:9px;height:26px;border-radius:13px;background:var(--line);transition:background .2s}
-.switch::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:12px;left:5px;transition:left .2s var(--ease);box-shadow:0 1px 2px rgba(36,28,22,.2)}
-.switch[aria-checked=true]::before{background:var(--ink)}
-.switch[aria-checked=true]::after{left:23px}
-.dest{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.dest button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink-2);padding:6px 0;border-radius:12px}
-.dest .c{width:52px;height:52px;border-radius:16px;background:var(--surface-2);display:grid;place-items:center;color:var(--ink)}
-.dest button:hover .c{background:var(--line)}
+/* 사진 카드로 보내기 시트 — 기존 앱 ShareSheet(SCR-PWA-024)와 같은 구성 */
+.pcs-pv{display:grid;place-items:center;padding:4px 0 2px}
+.sc{position:relative;width:min(236px,64%);aspect-ratio:4/5;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:18px 16px 14px;background:center/cover no-repeat var(--spine);color:#fff;box-shadow:0 12px 28px -10px rgba(36,28,22,.45),0 2px 6px rgba(36,28,22,.12);transition:aspect-ratio .2s var(--ease)}
+.pcs-pv--story .sc{width:min(176px,48%);aspect-ratio:9/16}
+.sc q{display:block;quotes:none;font-family:var(--serif);font-size:13.5px;line-height:1.7;font-weight:600;word-break:keep-all;text-wrap:pretty;text-shadow:0 1px 6px rgba(0,0,0,.35);display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.pcs-pv--story .sc q{-webkit-line-clamp:11}
+.sc-f{margin-top:12px;padding-top:9px;border-top:1px solid rgba(255,255,255,.45);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10.5px;font-weight:600;opacity:.95}
+.sc-b{display:flex;align-items:center;gap:4px;font-weight:800;flex:none}
+.sc-b img{width:16px;height:16px}
+.pcs-ctl{display:flex;align-items:center;gap:12px;margin-top:14px}
+.pcs-ctl__lbl{width:36px;flex:none;font-size:13px;font-weight:700;color:var(--ink-2)}
+.pcs-seg{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:999px;background:var(--surface-2)}
+.pcs-seg button{min-height:44px;padding:0 8px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink-2);transition:background .15s,color .15s}
+.pcs-seg button[aria-checked=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(36,28,22,.14)}
+.pcs-swatch{display:flex;gap:2px}
+.pcs-swatch button{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.pcs-swatch button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pcs-swatch__i{display:block;width:36px;height:36px;border-radius:50%;background:center/cover no-repeat var(--spine,var(--surface-2));box-shadow:inset 0 0 0 1px rgba(36,28,22,.12)}
+.pcs-swatch button[aria-checked=true] .pcs-swatch__i{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.pcs-lock{display:flex;gap:8px;align-items:center;margin-top:16px;padding:10px 12px;border-radius:10px;background:var(--surface-2);color:var(--ink-2);font-size:13.5px}
+.pcs-lock .i{flex:none;color:var(--gold)}
+.pcs-kakao{width:100%;margin-top:16px}
+.pcs-more{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.pf.pcs-dock{border-top:0;background:linear-gradient(180deg,rgba(255,255,255,0),var(--surface) 22%)}
+.pc-cta{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;padding:7px 7px 7px 22px;border-radius:999px;background:var(--espresso);color:var(--pages);font-size:17px;font-weight:700;text-align:left;transition:transform .2s var(--ease)}
+.pc-cta:active{transform:scale(.98)}
+.pc-cta__ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#e2c48f;color:var(--espresso)}
+.pc-cta__ic svg{fill:currentColor}
+/* 로그인 묻기 시트(#477 모양): 모바일 바텀시트 · PC 가운데 창 */
+.lgs .pb p{font-size:15px;line-height:1.65;color:var(--ink-2)}
+.lgs .lgs-cta{display:grid;gap:8px;margin-top:20px}
+.lgs .lgs-cta .btn{width:100%}
 /* 노트 칸 · AI 요약 칸 */
 .note-card.mk{display:block;width:100%;text-align:left;margin-bottom:10px;background:var(--pages);border:1px solid #ebe3d3}
 .note-card.mk:hover{border-color:#d8cbb3}
@@ -497,9 +503,10 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
   .rd-wrap{padding-bottom:24px;flex:1}
   .rd-center .flow{max-width:calc(760px - var(--rph) * 2 + 40px);margin:0 auto;width:100%}
   .rd-center .flow.paged{max-width:none}
-  .tools{position:sticky;bottom:0;height:60px;padding:0;display:flex;justify-content:center;gap:6px;align-items:center;grid-template-columns:none}
-  .tools button{flex-direction:row;height:44px;padding:0 14px;font-size:14px;gap:6px;margin:0}
-  .tools .readdone{margin-left:16px;background:var(--accent);color:#fff;padding:0 18px}
+  /* 도구줄: flex 안에서 줄어들지 않게 고정하고 위아래·양옆 여백을 둔다 */
+  .tools{position:sticky;bottom:0;flex:none;height:auto;padding:12px 16px 14px;display:flex;justify-content:center;gap:6px;align-items:center;grid-template-columns:none}
+  .tools button{flex-direction:row;flex:none;white-space:nowrap;height:44px;padding:0 12px;font-size:14px;gap:6px;margin:0}
+  .tools .readdone{margin-left:8px;background:var(--accent);color:#fff;padding:0 20px;border-radius:12px}
   .tools .readdone[aria-pressed=true]{background:var(--ok-soft);color:var(--ok)}
   .pager{position:absolute;bottom:72px}
   .back2{display:flex;align-items:center;gap:6px;height:40px;font-size:14px;color:var(--ink-2);font-weight:500;padding-right:8px}
@@ -515,8 +522,29 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
   .panel.dlg .pb{padding:0 26px 24px}
   .panel.dlg .pf{padding:14px 26px 18px}
   #share-panel,#note-panel{width:480px}
+  #share-panel{max-height:94vh}
+  #share-panel .sc{width:clamp(120px,calc((94vh - 540px)*.8),min(236px,50%))}
+  #share-panel .pcs-pv--story .sc{width:clamp(96px,calc((94vh - 540px)*.5625),min(176px,48%))}
+  #share-panel .pcs-ctl{margin-top:8px}
+  .panel.dlg.lgs{width:400px}
   #toast{bottom:32px}
 }
+@media (min-width:900px) and (max-width:1279px){
+  /* 좁은 PC: 가운데 칸이 좁아 도구줄의 읽음 버튼은 숨기고 본문 끝 카드의 같은 버튼만 둔다 */
+  .tools{gap:4px;padding-inline:12px}
+  .tools .readdone{display:none}
+}
+@media (min-width:900px) and (max-width:1099px){ .tools button{padding:0 8px} }
+@media (min-width:900px) and (max-width:999px){ .tools button{width:44px;padding:0;justify-content:center} .tools .tl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} }
+/* 사진 카드 미리보기는 화면 높이에 맞춰 줄여, 보내기 버튼 3개가 아래 버튼 줄에 가리지 않게 한다 */
+@media (max-width:899px){
+  #share-panel .sc{width:clamp(120px,calc((88vh - 548px)*.8),min(236px,64%))}
+  #share-panel .pcs-pv--story .sc{width:clamp(96px,calc((88vh - 548px)*.5625),min(176px,48%))}
+}
+/* 아주 낮은 화면은 줄여도 다 안 들어가므로 창 전체를 스크롤하고 아래 버튼 줄도 내용 뒤에 둔다 */
+@media (max-height:700px){ #share-panel{overflow:auto} #share-panel .pb{overflow:visible;flex:none} #share-panel .pcs-ctl{margin-top:8px} }
+/* 넓은 PC: 도구줄에 같은 주황 버튼이 있어 본문 끝 카드의 읽음 버튼은 보조 모양으로 둔다 */
+@media (min-width:1280px){ .endblock .btn.pri[data-act=readdone]{background:var(--surface);color:var(--ink);border:1px solid var(--line)} }
 /* 목차 */
 .toc .summary{display:flex;gap:10px;align-items:center;padding:4px 0 12px;font-size:13px;color:var(--ink-2)}
 .toc .summary .seg{flex:1}
@@ -569,7 +597,10 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
 .p3 .write:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .p3 textarea{display:block;width:100%;min-height:92px;border:0;outline:0;resize:vertical;background:transparent;font-family:var(--serif);font-size:16px;line-height:1.75;color:var(--ink);caret-color:var(--accent)}
 .p3 textarea::placeholder{color:var(--ink-3)}
-.p3 .wmeta{display:flex;justify-content:flex-end;align-items:center;min-height:22px;font-size:12.5px;color:var(--ink-3)}
+.p3 .wmeta{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:40px;margin-top:4px;font-size:12.5px;color:var(--ink-3)}
+.p3 .wmeta .where{flex:1;min-width:0}
+.p3 .wmeta .msave{height:44px;padding:0 16px;font-size:14px;border-radius:10px;flex:none;background:var(--accent-soft);color:var(--accent-strong)}
+.p3 .wmeta .msave:disabled{background:var(--surface-2);color:var(--ink-3);cursor:default}
 .p3 .wmeta .ok{display:inline-flex;align-items:center;gap:4px;color:var(--ink-2);font-weight:600}
 .p3 .mkeys{margin-top:auto;padding-top:16px}
 .p3 .mkeys details{border-top:1px solid var(--line)}
@@ -666,6 +697,7 @@ svg.i.s{width:18px;height:18px} svg.i.xs{width:16px;height:16px}
 /* 근거 원문: 모바일은 카드 위 바텀시트, PC는 왼쪽 칸이 바뀜. 원문으로 가는 건 [원문 읽기]뿐 */
 .evlayer{position:absolute;inset:0;z-index:2}
 .evlayer .panel{max-height:84vh;background:var(--paper);outline:0}
+[role=dialog][tabindex="-1"]:focus{outline:0}
 .evp{display:flex;flex-direction:column;min-height:0;flex:1}
 .evp .ph{gap:2px;min-height:52px;padding:4px 8px 4px 20px}
 .evp .ph h2{font-size:17px;font-weight:700}
@@ -830,6 +862,7 @@ ol.sqs li:first-child{border-top:0;padding-top:0}
     <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.8 2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 5.5h15v10h-9l-4.5 3.5v-3.5H4.5z"/><path d="M9 10.5h6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
     <symbol id="i-down2" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
@@ -966,7 +999,7 @@ const DEFAULT_SET = {font:'noto', align:'left', size:0, lh:0, pg:0, mv:0, mh:0, 
 const st = {
   view:'library', filter:'all', fav:LS.get('fav',['cs','pg']), recentQ:LS.get('recentQ',['참사랑']),
   sec:'pg5', bookmarks:LS.get('bm',[]), readDone:{}, hlMode:false,
-  playing:false, prog:22, voice:0, voiceOpen:false, panel:'ai', fontOpen:false,
+  playing:false, prog:22, voice:0, voiceOpen:false, panel:'note', fontOpen:false,
   set:Object.assign({},DEFAULT_SET,SAVED_SET), saved:JSON.stringify(Object.assign({},DEFAULT_SET,SAVED_SET)),
   page:0, pages:1
 };
@@ -1013,6 +1046,9 @@ function topnav(){
 /* 오른쪽 칸 "오늘 훈독 말씀" (확정안 ②). 확인용 주소: ?today=before|doing|done|dawn (기본 done), ?first=1 처음 방문 */
 const QS = new URLSearchParams(location.search);
 const FIRST = QS.get('first')==='1';
+// 시안용 로그인 상태: ?login=0 비로그인, ?login=1 로그인. 시트에서 로그인하면 이 기기에 남는다
+const AUTH = { on(){ return LS.get('login', true); }, set(v){ LS.set('login', !!v); } };
+if(QS.has('login')) AUTH.set(QS.get('login')!=='0');
 const TODAY_STATE = ['before','doing','done','dawn'].includes(QS.get('today')) ? QS.get('today') : (FIRST?'before':'done');
 const TODAY = {date:'12월 18일', dow:'금요일', title:'사랑할 대상이 필요하셨던 하나님',
   ks:'사랑은 혼자서는 이룰 수 없기에, 하나님께 꼭 필요했던 것은 사랑할 대상이었습니다.',
@@ -1126,17 +1162,11 @@ function tocHTML(bid, compact){
 }
 /* 이 장 AI 요약 (라이브 AI 설명 탭과 같은 장 요약). 요약 없는 장이면 null */
 function chSum(s){ if(NOSUM) return null; const i=SUMMARIES[s.book].findIndex(x=>x.title===s.title); return i<0? null : {book:s.book, idx:i}; }
-function sumInline(c){
-  const x=SUMMARIES[c.book][c.idx];
-  return `<div class="sumh"><h3>${esc(x.title)}</h3><span class="tagline">공식 해설 아님</span></div>
-  <p class="sbody">${esc(x.body)}</p><p class="snote">AI가 만든 이해 도움 자료예요. 공식 해설이 아니에요.</p>
-  <h4 class="refh">근거 말씀</h4>${refsHTML(c.book,x.refs)}
-  ${(f=>f?`<button class="btn pri block sm" data-act="sumgo" data-slug="${f.slug}" style="margin-top:16px">요약 전체 보기${ic('i-right','s')}</button>`:`<button class="btn sec block sm" data-act="chsum" style="margin-top:16px">요약 크게 보기</button>`)(fullOf(c.book,x.title))}`;
-}
-function markNotesHTML(){ return MARKS.filter(m=>m.note).map(m=>{ const {s,p}=paraOf(m.key); return `<button class="note-card mk" data-act="notego" data-mid="${m.id}"><q><mark class="hm c${m.c}">${esc(markText(m))}</mark></q>${esc(m.note)}<span class="num">${esc(m.at)} · ${esc(book(s.book).name)} ${p.no}단락 · 나만 보기</span></button>`; }).join(''); }
+function markNotesHTML(){ return MARKS.filter(m=>m.note).map(m=>{ const {s,p}=paraOf(m.key); return `<button class="note-card mk" data-act="notego" data-mid="${m.id}"><q><mark class="hm c${m.c}">${esc(markText(m))}</mark></q>${esc(m.note)}<span class="num">${esc(m.at)} · ${esc(book(s.book).name)} ${p.no}단락 · 내 기록</span></button>`; }).join(''); }
 function notesPanelHTML(){ return (markNotesHTML()+notesHTML()) || '<p class="empty-n">칠한 구절을 누르고 "노트"를 고르면 여기에 모여요.</p>'; }
-function rightHTML(pnl){ if(pnl==='set') return settingsHTML(true); if(pnl==='note') return notesPanelHTML(); return sumInline(chSum(SECTIONS[st.sec])); }
-const curPanel = ()=> (st.panel==='ai' && !chSum(SECTIONS[st.sec]))? 'note' : st.panel;
+/* PC 오른쪽 칸은 노트·읽기 설정 두 탭만. AI 요약은 도구줄 버튼 → 전체 화면 요약(모바일과 같은 흐름) */
+function rightHTML(pnl){ return pnl==='set'? settingsHTML(true) : notesPanelHTML(); }
+const curPanel = ()=> st.panel==='set'? 'set' : 'note';
 function renderReader(){
   closeMenu();
   const s = SECTIONS[st.sec]; const cs = chSum(s); const pnl = curPanel(); const pos = secPos(s); const P = p3For(s); const b = book(s.book); const bm = st.bookmarks.includes(s.id); const done = !!st.readDone[s.id];
@@ -1153,16 +1183,16 @@ function renderReader(){
     <div class="rtext${st.hlMode?' hlmode':''}">${s.paras.map((p,i)=>paraHTML(s,p,i)).join('')}</div>
     <section class="endblock"><div class="h"><img src="../assets/owl-reading-512.webp" alt=""><div><h3>${P?esc(p3Short(P))+'을 끝까지 읽었어요':'이 구간을 끝까지 읽었어요'}</h3><p class="num">${esc(s.title)} · ${pos}/${s.total} 구간${pos===s.total?' · 마지막 구간':''}</p></div></div>
       ${segBar(pos,s.total)}
-      <button class="btn ${done?'done':'pri'} block" data-act="readdone" aria-pressed="${done}">${ic('i-check','s')}${done?'오늘 읽음 완료':'오늘 말씀 읽었습니다'}</button>
+      ${cs?`<button class="btn ${done?'done':'pri'} block" data-act="readdone" aria-pressed="${done}">${ic('i-check','s')}${done?'오늘 읽음 완료':'오늘 말씀 읽었습니다'}</button>`:''}
       ${P?`<button class="medit-entry" data-act="p3open" aria-haspopup="dialog"><img src="${P.img}" alt=""><span class="t"><b>잠깐 머물러 볼까요</b><span>그림 한 장 · 묵상 질문 ${P.qs.length}개</span></span><span class="go">묵상${ic('i-right','s')}</span></button>`:''}
       <div class="two"><button class="btn sec" data-act="soonsec">${ic('i-left','s')}이전 구간</button><button class="btn sec" data-act="soonsec">${pos<s.total?`다음 구간 ${pos+1}/${s.total}`:'다음 절'}${ic('i-right','s')}</button></div></section>
   </div>`;
   const tools = `<nav class="tools" aria-label="읽기 도구" style="grid-template-columns:repeat(${cs?4:3},1fr)">
-    <button data-act="hlmode" aria-pressed="${st.hlMode}">${ic('i-hl')}형광펜</button>
-    <button data-act="note">${ic('i-note')}노트</button>
-    ${cs?`<button data-act="ai">${ic('i-bulb')}AI 요약</button>`:''}
-    <button data-act="toc">${ic('i-list')}목차</button>
-    ${isPC()?`<button class="readdone" data-act="readdone" aria-pressed="${done}">${ic('i-check','s')}${done?'오늘 읽음 완료':'오늘 말씀 읽었습니다'}</button>`:''}</nav>`;
+    <button data-act="hlmode" aria-pressed="${st.hlMode}">${ic('i-hl')}<span class="tl">형광펜</span></button>
+    <button data-act="note">${ic('i-note')}<span class="tl">노트</span></button>
+    ${cs?`<button data-act="ai">${ic('i-bulb')}<span class="tl">AI 요약</span></button>`:''}
+    <button data-act="toc">${ic('i-list')}<span class="tl">목차</span></button>
+    ${isPC()&&cs?`<button class="readdone" data-act="readdone" aria-pressed="${done}">${ic('i-check','s')}${done?'오늘 읽음 완료':'오늘 말씀 읽었습니다'}</button>`:''}</nav>`;
   $('#app').innerHTML = `${topnav()}
   <div id="reader">
     <header class="appbar back b"><button class="ib" data-act="home" aria-label="서고로">${ic('i-back')}</button><h1>${esc(b.name)}</h1>${headTools}</header>
@@ -1175,7 +1205,7 @@ function renderReader(){
         <div class="pager" id="pager" hidden><button class="ib" data-act="pprev" aria-label="이전 쪽">${ic('i-left','s')}</button><span class="num" id="pnum">1 / 1</span><button class="ib" data-act="pnext" aria-label="다음 쪽">${ic('i-right','s')}</button></div>
       </main>
       <aside class="rd-right" id="rpanel">
-        <div class="ptab" role="tablist">${cs?`<button role="tab" data-act="panel" data-p="ai" aria-selected="${pnl==='ai'}">AI 요약</button>`:''}<button role="tab" data-act="panel" data-p="note" aria-selected="${pnl==='note'}">노트</button><button role="tab" data-act="panel" data-p="set" aria-selected="${pnl==='set'}">읽기 설정</button></div>
+        <div class="ptab" role="tablist"><button role="tab" data-act="panel" data-p="note" aria-selected="${pnl==='note'}">노트</button><button role="tab" data-act="panel" data-p="set" aria-selected="${pnl==='set'}">읽기 설정</button></div>
         <div id="rbody">${rightHTML(pnl)}</div>
       </aside>
     </div>
@@ -1420,10 +1450,41 @@ const MED = {
     if(text.trim()) a=[{sum:P.id,q,title:P.title,question:P.qs[q],text,at:(d.getMonth()+1)+'월 '+d.getDate()+'일'},...a];
     LS.set('medit',a); }
 };
-function notesHTML(){ return MED.all().map(n=>`<div class="note-card med"><b>${esc(n.question)}</b><p>${esc(n.text)}</p><span>${esc(n.at)} · ${esc(n.title)} 묵상 · 나만 보기</span></div>`).join(''); }
+function notesHTML(){ return MED.all().map(n=>`<div class="note-card med"><b>${esc(n.question)}</b><p>${esc(n.text)}</p><span>${esc(n.at)} · ${esc(n.title)} 묵상 · 내 기록</span></div>`).join(''); }
 let p3s = {sec:null, step:0};
 const p3Steps = P=>isPC()? P.qs.map((_,i)=>i) : ['intro',...P.qs.map((_,i)=>i)];
-const p3Saved = t=>t.trim()? `<span class="ok">${ic('i-check','xs')}노트에 저장했어요 · 나만 보기</span>` : '나만 보기';
+// 묵상 쓰기 칸: 적은 글은 '저장'을 눌러야 내 기록(계정)에 남는다. 비로그인이면 '로그인하고 저장하기' → 로그인 시트
+const MDRAFT = {};   // 저장 전 임시본(탭 안에서만). 시트를 닫았다 다시 열어도 적던 글이 남는다
+function medMeta(id, cur, saved){
+  const dirty = cur.trim()!==saved.trim();
+  if(!dirty && saved.trim()) return `<span class="where"><span class="ok">${ic('i-check','xs')}내 기록에 저장했어요</span></span>`;
+  const where = AUTH.on()? '저장하면 내 기록에 남아요' : '로그인하면 내 기록에 남아요';
+  return `<span class="where">${where}</span><button class="btn pri msave" data-act="msave" data-for="${id}" ${dirty?'':'disabled'}>${AUTH.on()?'저장':'로그인하고 저장하기'}</button>`;
+}
+function medBox(id, ctx, q, saved, label){
+  const cur = MDRAFT[ctx+':'+q] ?? saved;
+  return `<div class="write"><label class="sr" for="${id}">${label}</label><textarea id="${id}" class="med-t" data-ctx="${ctx}" data-q="${q}" data-saved="${esc(saved)}" rows="3" placeholder="떠오르는 생각을 짧게 적어 보세요" aria-describedby="${id}-s">${esc(cur)}</textarea><div class="wmeta" id="${id}-s" aria-live="polite">${medMeta(id,cur,saved)}</div></div>`;
+}
+const medRefresh = ta=>{ const m=$('#'+ta.id+'-s'); if(m) m.innerHTML=medMeta(ta.id, ta.value, ta.dataset.saved); };
+function medSave(ta){
+  const P = ta.dataset.ctx==='p3'? P3[p3s.sec] : scMed(SUM_BY[sc.slug]); const q=+ta.dataset.q;
+  MED.set(P,q,ta.value); ta.dataset.saved=ta.value; delete MDRAFT[ta.dataset.ctx+':'+q]; medRefresh(ta); refreshNotes();
+  return ta.value.trim()? '묵상을 내 기록에 저장했어요' : '적은 묵상을 지웠어요';
+}
+function loginAsk({title, lede, label, then}){
+  const host=document.createElement('div'); host.className='layer'; host.id='help-layer'; host.style.zIndex=70;
+  host.innerHTML=`<div class="scrim" data-act="helpclose"></div><div class="panel dlg lgs" role="dialog" aria-modal="true" aria-labelledby="lg-h" aria-describedby="lg-d" tabindex="-1"><div class="grip"></div><div class="ph"><h2 id="lg-h">${title}</h2><button class="ib" data-act="helpclose" aria-label="닫기">${ic('i-close')}</button></div><div class="pb" style="padding-bottom:calc(20px + env(safe-area-inset-bottom))"><p id="lg-d">${lede}</p><div class="lgs-cta"><button class="btn pri" data-act="lgok">${label}</button><button class="btn sec" data-act="helpclose">다음에 할게요</button></div></div></div>`;
+  document.body.appendChild(host); loginThen=then; loginFrom=document.activeElement; host.querySelector('[data-act=lgok]').focus();
+}
+let loginThen=null, loginFrom=null;
+function loginBack(){ const f=loginFrom; loginFrom=null; const g=(f && f.isConnected) ? f : $('#p3 .med-t, #note-panel textarea'); if(g) g.focus(); }
+document.addEventListener('keydown', e=>{
+  const d=$('#help-layer .lgs'); if(!d || e.key!=='Tab') return;
+  const f=[...d.querySelectorAll('button')].filter(x=>x.offsetParent!==null); if(!f.length) return;
+  const a=f[0], z=f[f.length-1];
+  if(e.shiftKey && (document.activeElement===a||document.activeElement===d)){ e.preventDefault(); z.focus(); }
+  else if(!e.shiftKey && (document.activeElement===z||!d.contains(document.activeElement))){ e.preventDefault(); a.focus(); }
+});
 function p3Inner(){
   const P=P3[p3s.sec], steps=p3Steps(P), cur=steps[p3s.step], last=p3s.step===steps.length-1;
   const kp=`<ol class="kp">${P.keys.map(k=>`<li>${esc(k)}</li>`).join('')}</ol>`;
@@ -1432,7 +1493,7 @@ function p3Inner(){
   if(cur==='intro') body=`${pic}<p class="lead">${esc(P.lead)}</p>`;
   else { const t=MED.get(P.id,cur);
     body=`<p class="q" id="p3-q">${esc(P.qs[cur])}</p><p class="qhint">천천히 떠올려 보세요. 적지 않고 넘어가도 괜찮아요.</p>
-      <div class="write"><label class="sr" for="p3-t">짧게 적기 (선택)</label><textarea id="p3-t" data-q="${cur}" rows="3" placeholder="짧게 적으면 노트에 저장돼요" aria-describedby="p3-s">${esc(t)}</textarea><div class="wmeta" id="p3-s" aria-live="polite">${p3Saved(t)}</div></div>`; }
+      ${medBox('p3-t','p3',cur,t,'짧게 적기 (선택)')}`; }
   const seg='<div class="seg" role="img" aria-label="'+steps.length+'장 중 '+(p3s.step+1)+'째 장">'+steps.map((_,i)=>`<i class="${i<p3s.step?'d':i===p3s.step?'c':''}"></i>`).join('')+'</div>';
   const acts=(p3s.step>0?`<button class="prev" data-act="p3nav" data-d="-1" aria-label="이전">${ic('i-left','s')}</button>`:'')+
     (!last? `<button class="btn pri" data-act="p3nav" data-d="1">${cur==='intro'?'묵상 질문':'다음 질문'}${ic('i-right','s')}</button>`
@@ -1465,7 +1526,7 @@ window.addEventListener('popstate', e=>{
   if(p3Swallow){ p3Swallow=false; e.stopImmediatePropagation(); return; }
   if($('#p3')){ e.stopImmediatePropagation(); closeP3(true); }
 });
-document.addEventListener('input', e=>{ if(e.target.id!=='p3-t') return; const P=P3[p3s.sec], q=+e.target.dataset.q; MED.set(P,q,e.target.value); $('#p3-s').innerHTML=p3Saved(e.target.value); refreshNotes(); });
+document.addEventListener('input', e=>{ const ta=e.target; if(!ta.classList || !ta.classList.contains('med-t')) return; MDRAFT[ta.dataset.ctx+':'+ta.dataset.q]=ta.value; medRefresh(ta); });
 document.addEventListener('keydown', e=>{
   const d=$('#p3'); if(!d) return;
   if(e.key==='Tab'){ const f=[...d.querySelectorAll('button,textarea,summary')].filter(x=>x.offsetParent!==null); if(!f.length) return;
@@ -1475,7 +1536,7 @@ document.addEventListener('keydown', e=>{
 
 /* 읽기 설정 열기 */
 function openSettings(){
-  if(isPC()){ st.panel = st.panel==='set' ? 'ai' : 'set'; renderReader(); return; }
+  if(isPC()){ st.panel = st.panel==='set' ? 'note' : 'set'; renderReader(); return; }
   openLayer(`<div class="panel" role="dialog" aria-modal="false" aria-labelledby="set-h" tabindex="-1" id="set-sheet" style="max-height:60vh">${settingsSheetInner()}</div>`,{clear:true});
 }
 function openSheet(title, body){
@@ -1623,7 +1684,7 @@ function scInner(){
   else if(cur==='ev') body = `<h3 class="sch" id="sc-c">근거 확인하기</h3><ol class="sev">${x.ev.map(([c,f,t],j)=>`<li${sc.ev===j&&isPC()?' class="on"':''}><span class="evn">${x.label} ${rangeTxt(f,t)}</span><p>${esc(c)}</p><button class="evbtn" data-act="scev" data-i="${j}" aria-label="${x.label} ${rangeTxt(f,t)} 원문 보기"${sc.ev===j?' aria-current="true"':''}>원문 보기${ic('i-right','s')}</button></li>`).join('')}</ol>${keep}`;
   else { const P=scMed(x);
     body = `<h3 class="sch" id="sc-c">되새길 물음</h3><p class="qhint">천천히 떠올려 보세요. 적지 않고 넘어가도 괜찮아요.</p>
-      ${x.qs.map((q,i)=>{ const t=MED.get(P.id,i); return `<div class="qb"><p class="q" id="sc-q${i}">${esc(q)}</p><div class="write"><label class="sr" for="sc-t${i}">물음 ${i+1}에 짧게 적기 (선택)</label><textarea id="sc-t${i}" class="sc-t" data-q="${i}" rows="3" placeholder="짧게 적으면 노트에 저장돼요" aria-describedby="sc-s${i}">${esc(t)}</textarea><div class="wmeta" id="sc-s${i}" aria-live="polite">${p3Saved(t)}</div></div></div>`; }).join('')}
+      ${x.qs.map((q,i)=>{ const t=MED.get(P.id,i); return `<div class="qb"><p class="q" id="sc-q${i}">${esc(q)}</p>${medBox('sc-t'+i,'sc',i,t,`물음 ${i+1}에 짧게 적기 (선택)`)}</div>`; }).join('')}
       <p class="nx">${nx? `다음 요약 · <b>${esc(nx.title)}</b>` : `${esc(x.work)}의 마지막 요약이에요`}</p>${keep}`; }
   const dots = `<div class="dots" role="group" aria-label="카드 ${steps.length}장">${steps.map((s,i)=>`<button data-act="scgo" data-i="${i}" class="${i<sc.step?'d':''}"${i===sc.step?' aria-current="step"':''} aria-label="${i+1}번 카드 · ${SC_NAMES[s]}"><i></i></button>`).join('')}</div>`;
   const prev = sc.step>0? `<button class="prev" data-act="scnav" data-d="-1" aria-label="이전 · ${SC_NAMES[steps[sc.step-1]]}">${ic('i-left','s')}</button>` : '';
@@ -1700,7 +1761,6 @@ function scLeave(fn){ /* 카드 닫고 다른 화면으로: 요약 화면 위 �
   const keep={s:1, step:sc.step, ev:sc.ev, evs:evPushed?1:0, under:st.view==='summary'?st.sumSlug:null}, inSum=/^summar/.test(st.view);
   closeLayer(); evPushed=false;
   if(/^#sumcard=/.test(location.hash)){ if(inSum) history.replaceState(keep,'',location.href); else history.replaceState(null,'',location.pathname+location.search); } fn(); }
-document.addEventListener('input', e=>{ if(!e.target.classList || !e.target.classList.contains('sc-t')) return; const x=SUM_BY[sc.slug], q=+e.target.dataset.q; MED.set(scMed(x),q,e.target.value); $('#sc-s'+q).innerHTML=p3Saved(e.target.value); refreshNotes(); });
 document.addEventListener('keydown', e=>{
   if(!$('#sc')) return; const ev=$('#evl .panel'), d=ev||$('#sc');
   if(sc.ev!=null && !/TEXTAREA/.test(e.target.tagName) && (e.key==='ArrowRight'||e.key==='ArrowLeft')){ e.preventDefault(); scEvGo(e.key==='ArrowRight'?1:-1); return; }
@@ -1823,28 +1883,39 @@ function noteSheet(title, body, foot){
 const quoteOf = (key,text)=>`<div class="quote"><span class="w num">${esc(srcLine(key))}</span>${esc(text)}</div>`;
 function openNoteView(mid){
   closeMenu(); const m=markById(mid); if(!m) return;
-  noteSheet('노트', quoteOf(m.key, markText(m))+`<p class="ntext">${esc(m.note)}</p><p class="nmeta num">${esc(m.at)} · 나만 보기</p>`,
+  noteSheet('노트', quoteOf(m.key, markText(m))+`<p class="ntext">${esc(m.note)}</p><p class="nmeta num">${esc(m.at)} · 내 기록에 저장됨</p>`,
     `<button class="btn sec" data-act="ndel" data-mid="${mid}">${ic('i-trash','s')}노트 삭제</button><button class="btn pri" data-act="nedit" data-mid="${mid}" autofocus>${ic('i-edit','s')}고치기</button>`);
 }
 let noteTarget = null;
 function openNoteEdit(t){
   closeMenu(); noteTarget=t; const m=t.mid? markById(t.mid) : null; const key=m? m.key : t.sel.key; const text=m? markText(m) : t.sel.text;
-  noteSheet(m&&m.note? '노트 고치기' : '노트 남기기', quoteOf(key,text)+`<div class="nedit"><label class="sr" for="n-t">노트</label><textarea id="n-t" rows="4" placeholder="이 구절에 남길 생각을 적어 보세요" autofocus>${esc(m? m.note : '')}</textarea><p class="nmeta">나만 보기</p></div>`,
-    `<button class="btn sec" data-act="close">취소</button><button class="btn pri" data-act="nsave">저장</button>`);
+  noteSheet(m&&m.note? '노트 고치기' : '노트 남기기', quoteOf(key,text)+`<div class="nedit"><label class="sr" for="n-t">노트</label><textarea id="n-t" rows="4" placeholder="이 구절에 남길 생각을 적어 보세요" autofocus>${esc(m? m.note : '')}</textarea><p class="nmeta">${AUTH.on()?'내 기록에 저장돼요':'로그인하면 내 기록에 남아요'}</p></div>`,
+    `<button class="btn sec" data-act="close">취소</button><button class="btn pri" data-act="nsave">${AUTH.on()?'저장':'로그인하고 저장'}</button>`);
   const ta=$('#n-t'); if(ta) ta.setSelectionRange(ta.value.length, ta.value.length);
 }
 /* 보내기 시트 (말씀 카드) */
-let shareSt = {text:'', key:'', bg:'paper', link:true};
+let shareSt = {text:'', key:'', fmt:'feed', bg:'field', src:'full'};
+// 바탕 5종: 사진 4장 + 책 색(기존 앱 look.ts 와 같은 이름)
+const SH_BG = [['field','들판','home-morning-field'],['sunlit','햇살','onboarding-sunlit-field'],['lake','호수','challenge-lake-dawn'],['orchard','과수원','sermon-orchard-dusk'],['book','책 색','']];
+const shPhoto = k=>{ const f=(SH_BG.find(x=>x[0]===k)||[])[2]; return f? `url(../assets/photos/${f}.webp)` : ''; };
+function shCtl(lbl, kind, act, cur, opts){
+  return `<div class="pcs-ctl"><p class="pcs-ctl__lbl" id="shl-${act}">${lbl}</p><div class="pcs-${kind}" role="radiogroup" aria-labelledby="shl-${act}">${opts.map(([v,n,vis])=>`<button role="radio" aria-checked="${cur===v}" data-act="${act}" data-v="${v}">${vis||''}<span>${n}</span></button>`).join('')}</div></div>`;
+}
 function shareInner(){
-  const {s,p}=paraOf(shareSt.key);
-  return `<div class="share-card ${shareSt.bg}"><q>${esc(shareSt.text)}</q><div class="from"><span><b>${esc(book(s.book).name)}</b> · <span class="num">${p.no}단락</span></span><span class="brand"><img src="../assets/owl-welcome-512.webp" alt="">훈독</span></div></div>
-  <div class="swatches" role="radiogroup" aria-label="카드 바탕"><span class="lab">카드 바탕</span>${[['paper','종이','var(--pages)'],['white','흰색','#fff'],['dark','짙은 갈색','var(--espresso)']].map(([k,n,c])=>`<button class="sw" role="radio" aria-checked="${shareSt.bg===k}" data-act="sbg" data-v="${k}" aria-label="${n}"><i style="background:${c}"></i></button>`).join('')}</div>
-  <div class="toggle-row"><span id="lk">읽던 자리로 바로 열리는 링크 함께 보내기</span><button class="switch" role="switch" aria-checked="${shareSt.link}" aria-labelledby="lk" data-act="slink"></button></div>
-  <div class="dest"><button data-act="sdest" data-d="kakao"><span class="c">${ic('i-msg')}</span>카카오톡</button><button data-act="sdest" data-d="link"><span class="c">${ic('i-link')}</span>링크 복사</button><button data-act="sdest" data-d="img"><span class="c">${ic('i-down2')}</span>이미지 저장</button><button data-act="sdest" data-d="more"><span class="c">${ic('i-more')}</span>더 보기</button></div>`;
+  const {s,p}=paraOf(shareSt.key); const b=book(s.book);
+  const srcLine = shareSt.src==='full'? `${b.name} · ${p.no}단락` : b.name;
+  const ph = shPhoto(shareSt.bg);
+  return `<div class="pcs-pv ${shareSt.fmt==='story'?'pcs-pv--story':''}"><div class="sc ${b.spine}" role="img" aria-label="보낼 사진 카드 미리보기: ${esc(shareSt.text)} (${esc(srcLine)})" style="${ph?`background-image:linear-gradient(180deg,rgba(20,14,10,.12) 30%,rgba(20,14,10,.66)),${ph}`:''}"><q>${esc(shareSt.text)}</q><div class="sc-f"><span>${esc(srcLine)}</span><span class="sc-b"><img src="../assets/owl-welcome-512.webp" alt="">훈독</span></div></div></div>
+  ${shCtl('크기','seg','sfmt',shareSt.fmt,[['feed','4:5 카톡·피드'],['story','9:16 스토리']])}
+  ${shCtl('바탕','swatch','sbg',shareSt.bg,SH_BG.map(([k,n,f])=>[k,n,`<i class="pcs-swatch__i ${k==='book'?b.spine:''}" style="${f?`background-image:url(../assets/photos/${f}.webp)`:''}" aria-hidden="true"></i>`]))}
+  ${shCtl('출처','seg','ssrc',shareSt.src,[['full','자세히'],['name','책 이름만']])}
+  <p class="pcs-lock">${ic('i-lock','s')}출처와 훈독 표시는 카드에 늘 함께 가요</p>
+  <button class="btn sec pcs-kakao" data-act="sdest" data-d="kakao">${ic('i-msg','s')}카카오톡으로 보내기</button>
+  <div class="pcs-more"><button class="btn sec" data-act="sdest" data-d="img">${ic('i-down2','s')}사진 저장</button><button class="btn sec" data-act="sdest" data-d="copy">${ic('i-copy','s')}글로 복사</button></div>`;
 }
 function openShare(text, key){
-  closeMenu(); shareSt={text, key, bg:'paper', link:true};
-  openLayer(`<div class="panel dlg" role="dialog" aria-modal="true" aria-labelledby="sh-h" tabindex="-1" id="share-panel"><div class="grip"></div><div class="ph"><h2 id="sh-h">말씀 보내기</h2><button class="ib" data-act="close" aria-label="닫기">${ic('i-close')}</button></div><div class="pb" id="share-body" style="padding-bottom:calc(20px + env(safe-area-inset-bottom))">${shareInner()}</div></div>`);
+  closeMenu(); shareSt={text, key, fmt:'feed', bg:'field', src:'full'};
+  openLayer(`<div class="panel dlg" role="dialog" aria-modal="true" aria-labelledby="sh-h" tabindex="-1" id="share-panel"><div class="grip"></div><div class="ph"><h2 id="sh-h">사진 카드로 보내기</h2><button class="ib" data-act="close" aria-label="닫기">${ic('i-close')}</button></div><div class="pb" id="share-body">${shareInner()}</div><div class="pf pcs-dock"><button class="pc-cta" data-act="sdest" data-d="os">다른 앱으로 보내기<span class="pc-cta__ic" aria-hidden="true">${ic('i-msg')}</span></button></div></div>`);
 }
 const reShare = ()=>{ const b=$('#share-body'); if(b) b.innerHTML=shareInner(); };
 let selT;
@@ -1944,16 +2015,19 @@ document.addEventListener('click', e=>{
     case 'mdelok': { const h=$('#help-layer'); if(h) h.remove(); deleteMark(d.mid); break; }
     case 'noteview': e.stopPropagation(); closeMenu(); openNoteView(d.mid); break;
     case 'nedit': openNoteEdit({mid:d.mid}); break;
-    case 'nsave': { const v=$('#n-t').value.trim(), t=noteTarget; let key;
-      if(t.mid){ const m=markById(t.mid); const had=!!m.note; m.note=v; if(v) m.at=todayStr(); saveMarks(); key=m.key; closeLayer(); rerenderPara(key); refreshNotes(); toast(v? '노트를 저장했어요 · 나만 보기' : (had?'노트를 비웠어요':'적은 내용이 없어요')); }
-      else { if(!v){ closeLayer(); toast('적은 내용이 없어 저장하지 않았어요'); break; } const s=t.sel; addMark(s.key,s.pi,s.s,s.e,lastColor,v); closeLayer(); rerenderPara(s.key); refreshNotes(); toast('노트를 저장했어요 · 나만 보기'); }
+    case 'nsave': { if(!AUTH.on()){ loginAsk({title:'노트를 저장할까요?', lede:'로그인하면 적은 노트가 내 기록에 남아요.', label:'로그인하고 저장', then:()=>$('#note-panel [data-act=nsave]').click()}); break; }
+      const v=$('#n-t').value.trim(), t=noteTarget; let key;
+      if(t.mid){ const m=markById(t.mid); const had=!!m.note; m.note=v; if(v) m.at=todayStr(); saveMarks(); key=m.key; closeLayer(); rerenderPara(key); refreshNotes(); toast(v? '노트를 내 기록에 저장했어요' : (had?'노트를 비웠어요':'적은 내용이 없어요')); }
+      else { if(!v){ closeLayer(); toast('적은 내용이 없어 저장하지 않았어요'); break; } const s=t.sel; addMark(s.key,s.pi,s.s,s.e,lastColor,v); closeLayer(); rerenderPara(s.key); refreshNotes(); toast('노트를 내 기록에 저장했어요'); }
       break; }
     case 'ndel': { const m=markById(d.mid); const old=m.note; m.note=''; saveMarks(); closeLayer(); rerenderPara(m.key); refreshNotes();
       toastAct('노트를 지웠어요', '되돌리기', ()=>{ m.note=old; saveMarks(); rerenderPara(m.key); refreshNotes(); toast('되돌렸어요'); }); break; }
     case 'notego': { const m=markById(d.mid); if(m){ const {s,p}=paraOf(m.key); goto(s.book, p.no); } break; }
-    case 'sbg': shareSt.bg=d.v; reShare(); $('#share-body [data-act=sbg][data-v='+d.v+']').focus(); break;
-    case 'slink': shareSt.link=!shareSt.link; reShare(); $('#share-body .switch').focus(); break;
-    case 'sdest': if(d.d==='link'){ const sid=shareSt.key.split(':')[0]; copyText(location.href.split(/[?#]/)[0]+'#read='+sid); toast('링크를 복사했어요'); } else toast((d.d==='kakao'?'카카오톡 보내기':d.d==='img'?'이미지 저장':'더 보기')+' · '+SOON); break;
+    case 'sbg': case 'sfmt': case 'ssrc': { const k={sbg:'bg',sfmt:'fmt',ssrc:'src'}[a]; shareSt[k]=d.v; reShare(); $(`#share-body [data-act=${a}][data-v=${d.v}]`).focus(); break; }
+    case 'sdest': { const {s:sec,p}=paraOf(shareSt.key); const src=shareSt.src==='full'? `${book(sec.book).name} · ${p.no}단락` : book(sec.book).name;
+      if(d.d==='copy'){ copyText(`${shareSt.text}\n— ${src}\n${location.href.split(/[?#]/)[0]}#read=${shareSt.key.split(':')[0]}`); toast('말씀과 출처·링크를 글로 복사했어요'); }
+      else if(d.d==='img') toast('사진을 저장했어요');
+      else { closeLayer(); toast('보냈어요'); } break; }
     case 'chsum': { const c=chSum(SECTIONS[st.sec]); if(c) openSummary(c.book,false,c.idx); break; }
     case 'play': st.playing=!st.playing; clearInterval(playT);
       if(st.playing) playT=setInterval(()=>{st.prog=Math.min(100,st.prog+1); const p=$('#lprog'); if(p) p.style.width=st.prog+'%'; if(st.prog>=100){st.playing=false;clearInterval(playT);}},500);
@@ -1962,7 +2036,7 @@ document.addEventListener('click', e=>{
     case 'setvoice': st.voice=+d.i; st.voiceOpen=false; renderReader(); toast('목소리: '+VOICES[st.voice]); break;
     case 'hlmode': st.hlMode=!st.hlMode; renderReader(); break;
     case 'note': if(isPC()){st.panel='note';renderReader();} else if(markNotesHTML()||notesHTML()) openSheet('노트', notesPanelHTML()); else toast('칠한 구절을 누르고 "노트"를 고르면 남길 수 있어요'); break;
-    case 'ai': { const c=chSum(SECTIONS[st.sec]); if(!c) break; if(isPC()){st.panel='ai';renderReader();} else openSummary(c.book,false,c.idx); break; }
+    case 'ai': { const c=chSum(SECTIONS[st.sec]); if(!c) break; openSummary(c.book,false,c.idx); break; }
     case 'toc': if(isPC()) toast('목차는 왼쪽에 있어요'); else openSheet(esc(book(SECTIONS[st.sec].book).name)+' 목차', tocHTML(SECTIONS[st.sec].book,false)); break;
     case 'tocgo': if(d.sec){ closeLayer(); goto(SECTIONS[d.sec].book, SECTIONS[d.sec].paras[0].no); } else toast('시안에는 이 장 본문이 없어요'); break;
     case 'panel': st.panel=d.p; renderReader(); break;
@@ -1982,12 +2056,16 @@ document.addEventListener('click', e=>{
     case 'step': { const R=RANGES[d.k]; st.set[d.k]=Math.max(R.min,Math.min(R.max,st.set[d.k]+(+d.d))); applySettings(); refreshSettingsUI(); break; }
     case 'flip': st.set.flip=d.v; st.page=0; applySettings(); refreshSettingsUI(); break;
     case 'reset': st.set=Object.assign({},DEFAULT_SET,{buttons:st.set.buttons}); applySettings(); refreshSettingsUI(); toast('기본값으로 되돌렸어요 (저장하면 유지돼요)'); break;
-    case 'save': LS.set('viewer',st.set); st.saved=JSON.stringify(st.set); refreshSettingsUI(); toast('설정을 저장했어요. 모든 책에 함께 적용돼요'); break;
+    case 'save': LS.set('viewer',st.set); st.saved=JSON.stringify(st.set); refreshSettingsUI(); toast('이 기기에 저장했어요. 모든 책에 함께 적용돼요'); break;
     case 'help': {
       const host = document.createElement('div'); host.className='layer'; host.id='help-layer'; host.style.zIndex=70;
-      host.innerHTML=`<div class="scrim" data-act="helpclose"></div><div class="mini" role="alertdialog" aria-labelledby="hh"><h3 id="hh">보기 설정 안내</h3><p>이 설정은 모든 책에 함께 적용돼요.<br>글자 크기를 바꿔도 형광펜과 노트 위치는 그대로예요.</p><button class="btn pri block sm" data-act="helpclose" autofocus>확인</button></div>`;
+      host.innerHTML=`<div class="scrim" data-act="helpclose"></div><div class="mini" role="alertdialog" aria-labelledby="hh"><h3 id="hh">보기 설정 안내</h3><p>이 설정은 모든 책에 함께 적용되고, 이 기기에 저장돼요. 로그인하지 않아도 돼요.<br>글자 크기를 바꿔도 형광펜과 노트 위치는 그대로예요.</p><button class="btn pri block sm" data-act="helpclose" autofocus>확인</button></div>`;
       document.body.appendChild(host); host.querySelector('button.btn').focus(); break; }
-    case 'helpclose': { const h=$('#help-layer'); if(h) h.remove(); break; }
+    case 'msave': { const ta=$('#'+d.for); if(!ta) break;
+      if(AUTH.on()){ toast(medSave(ta)); break; }
+      loginAsk({title:'묵상을 저장할까요?', lede:'로그인하면 적은 묵상이 내 기록에 남아요.', label:'로그인하고 저장', then:()=>toast(medSave(ta))}); break; }
+    case 'lgok': { const h=$('#help-layer'); if(h) h.remove(); AUTH.set(true); document.querySelectorAll('.med-t').forEach(medRefresh); loginBack(); const f=loginThen; loginThen=null; if(f) f(); else toast('로그인했어요'); break; }
+    case 'helpclose': { const h=$('#help-layer'); const lg=h&&h.querySelector('.lgs'); if(h) h.remove(); if(lg) loginBack(); break; }
   }
 });
 document.addEventListener('input', e=>{
@@ -2002,7 +2080,7 @@ document.addEventListener('keydown', e=>{
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); openSearch(); return; }
   if((e.key==='Enter'||e.key===' ') && e.target.matches && e.target.matches('.rtext .hm')){ e.preventDefault(); openMenu({mode:'mark', mid:e.target.dataset.mid}); const b=$('#selmenu button'); if(b) b.focus(); return; }
   if(e.key==='Escape' && menu){ const mid=menu.mid; closeMenu(); const a=mid&&document.querySelector('.rtext .hm[data-mid="'+mid+'"]'); if(a) a.focus(); return; }
-  if(e.key==='Escape'){ if($('#help-layer')) $('#help-layer').remove(); else if($('#evl') || ($('#sc') && sc.ev!=null)) scEvClose(); else if($('#p3')) closeP3(); else if($('#sc')) scClose(); else if($('#layer')) closeLayer(); else if(st.voiceOpen){st.voiceOpen=false;renderReader();} }
+  if(e.key==='Escape'){ if($('#help-layer')){ const lg=$('#help-layer .lgs'); $('#help-layer').remove(); if(lg) loginBack(); } else if($('#evl') || ($('#sc') && sc.ev!=null)) scEvClose(); else if($('#p3')) closeP3(); else if($('#sc')) scClose(); else if($('#layer')) closeLayer(); else if(st.voiceOpen){st.voiceOpen=false;renderReader();} }
   if(e.target.id==='sinput'){ setTimeout(()=>{const c=$('.clr'); if(c) c.hidden=!$('#sinput').value;},0); }
   if(st.view==='reader' && st.set.flip==='page' && !$('#layer') && !/INPUT|TEXTAREA/.test(e.target.tagName)){ if(e.key==='ArrowRight') goPage(1); if(e.key==='ArrowLeft') goPage(-1); }
   if((e.key==='Enter'||e.key===' ') && e.target.matches('.toggle')){ e.preventDefault(); e.target.click(); }
