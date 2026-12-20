@@ -877,6 +877,21 @@
       height: 112px;
     }
   }
+  /* PC(시안 a/app.html): 서고 첫 화면을 홈과 같은 1120px 로 넓히고 책 선반을 3열로 둔다.
+     폭과 열 수는 함께 바뀌어야 한다 — 720px 폭에서 3열이면 책 이름·요약 칸이 꺾인다 */
+  @media (min-width: 1024px) {
+    .col.lib {
+      max-width: calc(1120px + 2 * var(--gutter));
+    }
+    /* 앱바 폭 = 그 화면의 콘텐츠 폭 (§4.2) */
+    .app__main:has(.col.lib) .appbar__in {
+      max-width: calc(1120px + 2 * var(--gutter));
+    }
+    .lib-books {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+  }
   a.shelf__item:active {
     background: var(--surface-2);
   }
