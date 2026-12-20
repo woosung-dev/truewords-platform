@@ -169,6 +169,7 @@
 | 2026-12-17 | 규칙 전환일 — `hoondok_rule_cutovers`(ENT-HD-040) 신설(alembic `zw3f4a5b6c7d`). 별 기준을 새김+기도로 마친 네 단계 훈독(`meditate`)만으로 바꾸고, 마이그레이션 실행일까지의 `read`·`study` 기록은 계속 센다. `mission_logs` 는 바꾸지 않는다 | 확정 · 구현(미머지) |
 | 2026-12-17 | 정성 모델 정리(`DEC-PWA-037`). ENT-HD-004 `duration_days` 앱 검증을 `1`~`365` 로 넓힌다(DB 변경·마이그레이션 없음). ENT-HD-030 `card_id`·`way` 는 새 웹이 쓰지 않는다(`way` 는 늘 `keep`) — 컬럼·데이터는 남기고 다음 배포에서 정리 후보 | 확정 · 구현(미머지) |
 | 2026-12-17 | 공식 정성 — `official_jeongseongs`(ENT-HD-038) 신설, ENT-HD-004 `official_id` 추가와 부분 unique 를 개인·공식 둘로 나눔, `hoondok_ai_daily_schedule.topic`(varchar 20, null, 책갈피 주제 태그 하나 — QD) 추가(alembic `zx4a5b6c7d8e`, down `zw3f4a5b6c7d`). downgrade 는 진행 중 공식 참여 행을 `abandoned` 로 돌린 뒤 지운다 | 확정 · 구현(미머지) |
+| 2026-12-20 | ENT-HD-033 `hoondok_notes` 에 `kind = 'meditate'`(AI 요약 묵상 질문의 답)와 nullable `summary_id`·`question_index`·`question`·`volume`·`section_position`, 부분 unique `(user_id, summary_id, question_index) WHERE kind = 'meditate'` 추가(alembic `a8eea67ed7d3`, down `94e1c87d53b2`). downgrade 는 meditate 행을 지운다 | 확정 · 구현(미머지) |
 
 ---
 
@@ -312,9 +313,11 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 `id` · `collection_id`(→ card_collections, ondelete CASCADE, index) · `user_id`(→ users, index) · `card_id`(nullable → word_cards, index) · `meditation_record_id`(nullable → hoondok_meditation_records, index, ondelete 없음) · `created_at`(담은 시각 — 최근 담은 것 먼저 정렬). CHECK `ck_card_collection_items_one_kind` — `card_id`·`meditation_record_id` 중 정확히 하나. `(collection_id, card_id)`·`(collection_id, meditation_record_id)` 유일. 카드 공개가 내려간 책갈피, 남기지 않았거나 원문 권리가 빠진 훈독 카드 항목은 응답에서 뺀다. 남기지 않기(API-HD-109)는 그 기록의 항목을 지운다. 탈퇴 시 모음 purger 가 네 단계 훈독 기록 purger 보다 먼저 돈다. 모음은 migration `zo5d6e7f8a9b`, `meditation_record_id`·CHECK 는 `zp6e7f8a9b0c`(둘 다 비어 있던 옛 행은 이때 지운다).
 
-## ENT-HD-033 `hoondok_notes` — 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113~117)
+## ENT-HD-033 `hoondok_notes` — 오늘의 한 줄·마음 한 장 한 줄·묵상 답 (API-HD-113~117·146·147)
 
 `id`(pray 는 클라이언트가 정한 id) · `user_id`(→ users, index, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `kind`(`daily`·`pray`, CHECK) · `note_date`(서비스 하루, KST 05시 기준) · `card_id`(nullable, pray 에서 본 말씀 카드, FK 없음) · `text`(daily ≤200·pray ≤100) · `created_at` · `updated_at`. 부분 unique `(user_id, note_date) WHERE kind = 'daily'` — 오늘의 한 줄은 하루 한 건을 덮어쓰고 마음 한 장 한 줄은 쓸 때마다 쌓인다. 로그인 사용자의 두 한 줄 원본이며 본인에게만 돌려준다(관리자 API·로그·감사 기록 없음). additive-only migration `zq7f8a9b0c1d`(down `zp6e7f8a9b0c`).
+
+2026-12-20 `kind` 에 `meditate`(AI 요약 묵상 질문의 답)를 더하고 nullable 칼럼 `summary_id`(AI 요약 단위 id, FK 없음) · `question_index`(묵상 질문 번호 0~4) · `question`(text, 질문 문장 스냅숏) · `volume`(≤512, 요약이 붙은 권) · `section_position`(int, 목차 장 위치)을 둔다 — meditate 만 채운다. 부분 unique `(user_id, summary_id, question_index) WHERE kind = 'meditate'` — 질문마다 한 건을 덮어쓰고 `note_date` 는 마지막으로 저장한 서비스 하루다. 질문·권·장 위치는 저장 시점 값이라 요약이 내려가거나 다시 발행돼도 답이 남는다. `text` 는 meditate ≤500. migration `a8eea67ed7d3`(down `94e1c87d53b2`) — CHECK `ck_hoondok_notes_kind` 를 바꿔 만들고, downgrade 는 meditate 행을 먼저 지운다(롤백하면 묵상 답이 사라진다).
 
 ## ENT-HD-034 `hoondok_read_ranges` — 읽음 표시 (API-HD-118·119)
 

@@ -133,6 +133,8 @@
 | `API-HD-143` | PUT | `/admin/hoondok/hero/calendar` | admin 이상 + `X-Requested-With` | `{day, scope, slot, image}` 한 칸 지정. null로 해제 |
 | `API-HD-144` | GET | `/admin/hoondok/hero/images` 및 `/images/{key}` | viewer 이상 | 보관함 목록과 개별 미리보기 |
 | `API-HD-145` | POST | `/admin/hoondok/hero/images` | admin 이상 + `X-Requested-With` | multipart `title, category, file` PNG·JPEG·WebP 10MB 이하. 저장 후 별도 편성 |
+| `API-HD-146` | PUT | `/hoondok/me/notes/meditate` | `hoondok_token` + `X-Requested-With` | AI 요약 묵상 질문의 답 저장·지우기 |
+| `API-HD-147` | GET | `/hoondok/me/notes/meditate?volume=&summary_id=` | `hoondok_token` | 내 묵상 답 목록 |
 
 공통 규칙:
 
@@ -478,6 +480,7 @@ AI 질문 화면과 원문 뷰 "AI 설명"은 로그인 필수다. 답은 훈독
 | 2026-12-17 | 공식 정성(`DEC-PWA-038`)·편성 주제(QD, `DEC-PWA-035`) 구현. API-HD-129~133 경로 확정(`[가정]` 해제), API-HD-138 공식 정성 그만하기·API-HD-139 편성 주제 신설. API-HD-009 GET 에 `official` 추가(하위 호환), API-HD-134 `last_week_topics` 를 편성 주제 → 그날 정성 주제로 채운다. 사용자 AI 훈독 오늘 응답에 `topic` 추가. 아침 알림 일차 접두는 공식 정성 먼저, 시작일 알림은 본문 끝 한 줄 | 확정 · 구현(미머지) |
 | 2026-12-17 | `HOONDOK_TOGETHER_MIN_COUNT` 기본 3 → 10(`DEC-PWA-040`). API-HD-029 `count`·`missions`·`any_count` 와 API-HD-132 공식 정성 참여 수가 같은 설정을 쓴다(공식 정성 쪽 따로 두던 10 상수 삭제). 응답 모양은 그대로 | 확정 · 구현(미머지) |
 | 2026-12-18 | 초대 코드 가입 게이트 제거: API-HD-002·066 요청의 `invite_code`, 403 `INVITE_REQUIRED`, 콜백 `error=invite_required`, env `HOONDOK_INVITE_CODE` 삭제(운영에서 꺼져 있었음) | 확정(사용자 요청) |
+| 2026-12-20 | API-HD-146·147 묵상 답 신설(ENT-HD-033 `kind = 'meditate'`). AI 요약 묵상 질문에 적은 답을 계정에 둔다 — (요약, 질문 번호)마다 한 건을 덮어쓰고 빈 글이면 지운다 `[가정]`. 날짜는 서버가 정한다(마지막으로 저장한 서비스 하루). 질문·권·장 위치는 클라이언트가 보낸 화면 값을 스냅숏으로 둔다. 삭제는 API-HD-117. daily·pray 응답(`Note`)은 바뀌지 않는다(계약은 추가만). 본인만 보고 관리자 API 없음 | 확정 · 구현(미머지) |
 
 ---
 
@@ -870,7 +873,7 @@ API-HD-045·072 규칙:
 - `API-HD-111` `PUT /hoondok/me/meditate/record/cards/{record_id}/collections` `{ collection_ids[] }` → `{ record_id, collection_ids[] }`. API-HD-105 와 같은 규칙(멱등, 빠진 모음에서 뺀다, 중복 id 는 한 번, 기본 모음이 없으면 만든다). 108 에 보이는 내 카드가 아니면 422, 남의·없는 모음이 하나라도 있으면 404(422 를 먼저 본다).
 - `API-HD-112` `DELETE /hoondok/me/collections/{collection_id}/meditation-items/{record_id}` → 204. 담겨 있지 않아도 204, 남의·없는 모음은 404. 카드는 남는다.
 
-## API-HD-113~117 한 줄 기록 `/hoondok/me/notes` (ENT-HD-033)
+## API-HD-113~117·146·147 한 줄 기록·묵상 답 `/hoondok/me/notes` (ENT-HD-033)
 
 로그인 필수(401), 쓰기는 `X-Requested-With`(403). 응답은 모두 `Cache-Control: private, no-store`. 본문은 본인에게만 돌려주고 로그·관리자 API 에 싣지 않는다. 날짜(`note_date`)는 서비스 하루(KST 05시 기준)이고 서비스 오늘보다 뒤이거나 2025-01-01 보다 앞이면 422.
 
@@ -879,6 +882,9 @@ API-HD-045·072 규칙:
 - `API-HD-115` `POST /hoondok/me/notes/pray` `{ id, note_date, card_id?, text 1~100 }` → 201 `Note`. 쓸 때마다 한 건. `id` 는 클라이언트가 정하고 같은 id 로 다시 보내면 있는 한 줄을 돌려준다(재전송이 한 건). 남이 쓴 id 는 409.
 - `API-HD-116` `GET /hoondok/me/notes/pray?before=&limit=` → API-HD-114 와 같은 모양. 같은 날은 최근에 쓴 순이고 한 날짜의 한 줄은 쪽을 나누지 않는다.
 - `API-HD-117` `DELETE /hoondok/me/notes/{note_id}` → 204. 남의·없는 한 줄은 404.
+- `API-HD-146` `PUT /hoondok/me/notes/meditate` `{ summary_id, question_index 0~4, question 1~200, volume 1~512, section_position?(≥0), text ≤500 }` → `{ note: MeditateNote | null }`. `(summary_id, question_index)` 마다 한 건을 덮어쓴다(멱등). 앞뒤 공백을 지운 글이 비면 지우고 `note: null` `[가정]`. `note_date` 는 서버가 정한 저장한 날(서비스 하루)이고 고칠 때마다 그날로 바뀐다. `question`·`volume`·`section_position` 은 보낸 값으로 덮어쓴다(요약을 다시 읽지 않는다). 날짜 422 는 없다.
+- `API-HD-147` `GET /hoondok/me/notes/meditate?volume=&summary_id=&before=&limit=30(≤60)` → `{ items[MeditateNote], next_before }`. API-HD-114 와 같은 쪽 나누기(날짜 내림차순, 같은 날은 최근 순, `limit` 은 날짜 수). `volume`·`summary_id` 를 주면 그 권·요약의 답만 준다. daily·pray 목록에는 섞이지 않는다.
+- `MeditateNote` = `{ id, note_date, summary_id, question_index, question, volume, section_position | null, text, created_at, updated_at }`. 지우기는 API-HD-117(`id`).
 
 ## API-HD-118~119 읽음 표시 `/hoondok/me/read-ranges` (ENT-HD-034)
 

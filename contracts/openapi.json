@@ -6530,6 +6530,180 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MeditateNote": {
+        "description": "AI 요약 묵상 질문의 답 한 건. question·volume·section_position 은 저장할 때의 값이라 요약이 바뀌어도 남는다.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note_date": {
+            "format": "date",
+            "title": "Note Date",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "question_index": {
+            "title": "Question Index",
+            "type": "integer"
+          },
+          "section_position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Position"
+          },
+          "summary_id": {
+            "format": "uuid",
+            "title": "Summary Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "note_date",
+          "summary_id",
+          "question_index",
+          "question",
+          "volume",
+          "section_position",
+          "text",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "MeditateNote",
+        "type": "object"
+      },
+      "MeditateNoteInput": {
+        "description": "API-HD-146 본문. (summary_id, question_index) 마다 한 건을 덮어쓴다. 앞뒤 공백을 지운 글이 비면 그 답을 지운다.",
+        "properties": {
+          "question": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "question_index": {
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Question Index",
+            "type": "integer"
+          },
+          "section_position": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Position"
+          },
+          "summary_id": {
+            "format": "uuid",
+            "title": "Summary Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 500,
+            "title": "Text",
+            "type": "string"
+          },
+          "volume": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary_id",
+          "question_index",
+          "question",
+          "volume",
+          "text"
+        ],
+        "title": "MeditateNoteInput",
+        "type": "object"
+      },
+      "MeditateNoteList": {
+        "description": "API-HD-147 NoteList 와 같은 쪽 나누기 — note_date 내림차순, limit 은 날짜 수.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MeditateNote"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "items",
+          "next_before"
+        ],
+        "title": "MeditateNoteList",
+        "type": "object"
+      },
+      "MeditateNoteSaved": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeditateNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "MeditateNoteSaved",
+        "type": "object"
+      },
       "MeditationCard": {
         "description": "남긴 훈독 카드 한 장. 본인만 본다. 개수·합계는 주지 않는다.",
         "properties": {
@@ -24977,6 +25151,144 @@
           }
         },
         "summary": "Put My Daily Note",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/notes/meditate": {
+      "get": {
+        "description": "API-HD-147 내 묵상 답 — 날짜 내림차순(같은 날은 최근 순). volume·summary_id 로 좁힌다. limit 은 날짜 수. 401 미인증.",
+        "operationId": "list_my_meditate_notes_hoondok_me_notes_meditate_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "volume",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Volume"
+            }
+          },
+          {
+            "in": "query",
+            "name": "summary_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Summary Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 60,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditateNoteList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List My Meditate Notes",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-146 AI 요약 묵상 질문의 답 저장 — (summary_id, question_index) 마다 한 건을 덮어쓴다(멱등). 빈 글이면 지운다.\n날짜는 서버가 정한다(저장한 서비스 하루). 422 글 500자 초과·질문 번호 범위 밖, 403 CSRF, 401 미인증.",
+        "operationId": "put_my_meditate_note_hoondok_me_notes_meditate_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeditateNoteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeditateNoteSaved"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put My Meditate Note",
         "tags": [
           "hoondok"
         ]

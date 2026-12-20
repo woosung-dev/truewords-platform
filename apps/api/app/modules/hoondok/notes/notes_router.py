@@ -1,4 +1,4 @@
-"""한 줄 기록 라우터 — /hoondok/me/notes (API-HD-113~117). 로그인 필수, 쓰기는 CSRF 헤더가 필요하다.
+"""한 줄 기록 라우터 — /hoondok/me/notes (API-HD-113~117·146·147). 로그인 필수, 쓰기는 CSRF 헤더가 필요하다.
 
 관리자 API 는 없다. 한 줄 본문은 본인에게만 돌려준다.
 """
@@ -15,6 +15,9 @@ from app.modules.hoondok.notes.notes_schemas import (
     LIST_LIMIT_MAX,
     DailyNoteInput,
     DailyNoteSaved,
+    MeditateNoteInput,
+    MeditateNoteList,
+    MeditateNoteSaved,
     Note,
     NoteList,
     PrayNoteInput,
@@ -86,6 +89,34 @@ async def list_my_pray_notes(
     """API-HD-116 내 마음 한 장 한 줄 — 날짜 내림차순(같은 날은 최근 순). limit 은 날짜 수. 401 미인증."""
     _no_store(response)
     return await service.list(user.id, "pray", before, limit)
+
+
+@router.put("/me/notes/meditate", response_model=MeditateNoteSaved, dependencies=[Depends(verify_csrf)])
+async def put_my_meditate_note(
+    data: MeditateNoteInput,
+    response: Response,
+    user: User = Depends(get_current_user),
+    service: NoteService = Depends(get_note_service),
+) -> MeditateNoteSaved:
+    """API-HD-146 AI 요약 묵상 질문의 답 저장 — (summary_id, question_index) 마다 한 건을 덮어쓴다(멱등). 빈 글이면 지운다.
+    날짜는 서버가 정한다(저장한 서비스 하루). 422 글 500자 초과·질문 번호 범위 밖, 403 CSRF, 401 미인증."""
+    _no_store(response)
+    return await service.save_meditate(user.id, data)
+
+
+@router.get("/me/notes/meditate", response_model=MeditateNoteList)
+async def list_my_meditate_notes(
+    response: Response,
+    volume: str | None = Query(default=None, min_length=1, max_length=512),
+    summary_id: uuid.UUID | None = Query(default=None),
+    before: date | None = Query(default=None),
+    limit: int = Query(default=LIST_LIMIT, ge=1, le=LIST_LIMIT_MAX),
+    user: User = Depends(get_current_user),
+    service: NoteService = Depends(get_note_service),
+) -> MeditateNoteList:
+    """API-HD-147 내 묵상 답 — 날짜 내림차순(같은 날은 최근 순). volume·summary_id 로 좁힌다. limit 은 날짜 수. 401 미인증."""
+    _no_store(response)
+    return await service.list_meditate(user.id, volume, summary_id, before, limit)
 
 
 @router.delete("/me/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)])

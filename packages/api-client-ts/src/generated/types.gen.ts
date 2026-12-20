@@ -3900,6 +3900,109 @@ export type LoginRequest = {
 };
 
 /**
+ * MeditateNote
+ *
+ * AI 요약 묵상 질문의 답 한 건. question·volume·section_position 은 저장할 때의 값이라 요약이 바뀌어도 남는다.
+ */
+export type MeditateNote = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Note Date
+     */
+    note_date: string;
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Question Index
+     */
+    question_index: number;
+    /**
+     * Section Position
+     */
+    section_position: number | null;
+    /**
+     * Summary Id
+     */
+    summary_id: string;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * MeditateNoteInput
+ *
+ * API-HD-146 본문. (summary_id, question_index) 마다 한 건을 덮어쓴다. 앞뒤 공백을 지운 글이 비면 그 답을 지운다.
+ */
+export type MeditateNoteInput = {
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Question Index
+     */
+    question_index: number;
+    /**
+     * Section Position
+     */
+    section_position?: number | null;
+    /**
+     * Summary Id
+     */
+    summary_id: string;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * MeditateNoteList
+ *
+ * API-HD-147 NoteList 와 같은 쪽 나누기 — note_date 내림차순, limit 은 날짜 수.
+ */
+export type MeditateNoteList = {
+    /**
+     * Items
+     */
+    items: Array<MeditateNote>;
+    /**
+     * Next Before
+     */
+    next_before: string | null;
+};
+
+/**
+ * MeditateNoteSaved
+ */
+export type MeditateNoteSaved = {
+    note: MeditateNote | null;
+};
+
+/**
  * MeditationCard
  *
  * 남긴 훈독 카드 한 장. 본인만 본다. 개수·합계는 주지 않는다.
@@ -15201,6 +15304,73 @@ export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponses = {
 };
 
 export type PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponse = PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponses[keyof PutMyDailyNoteHoondokMeNotesDailyNoteDatePutResponses];
+
+export type ListMyMeditateNotesHoondokMeNotesMeditateGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Volume
+         */
+        volume?: string | null;
+        /**
+         * Summary Id
+         */
+        summary_id?: string | null;
+        /**
+         * Before
+         */
+        before?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/hoondok/me/notes/meditate';
+};
+
+export type ListMyMeditateNotesHoondokMeNotesMeditateGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListMyMeditateNotesHoondokMeNotesMeditateGetError = ListMyMeditateNotesHoondokMeNotesMeditateGetErrors[keyof ListMyMeditateNotesHoondokMeNotesMeditateGetErrors];
+
+export type ListMyMeditateNotesHoondokMeNotesMeditateGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditateNoteList;
+};
+
+export type ListMyMeditateNotesHoondokMeNotesMeditateGetResponse = ListMyMeditateNotesHoondokMeNotesMeditateGetResponses[keyof ListMyMeditateNotesHoondokMeNotesMeditateGetResponses];
+
+export type PutMyMeditateNoteHoondokMeNotesMeditatePutData = {
+    body: MeditateNoteInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/notes/meditate';
+};
+
+export type PutMyMeditateNoteHoondokMeNotesMeditatePutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutMyMeditateNoteHoondokMeNotesMeditatePutError = PutMyMeditateNoteHoondokMeNotesMeditatePutErrors[keyof PutMyMeditateNoteHoondokMeNotesMeditatePutErrors];
+
+export type PutMyMeditateNoteHoondokMeNotesMeditatePutResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeditateNoteSaved;
+};
+
+export type PutMyMeditateNoteHoondokMeNotesMeditatePutResponse = PutMyMeditateNoteHoondokMeNotesMeditatePutResponses[keyof PutMyMeditateNoteHoondokMeNotesMeditatePutResponses];
 
 export type ListMyPrayNotesHoondokMeNotesPrayGetData = {
     body?: never;
