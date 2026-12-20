@@ -48,6 +48,7 @@ import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/ap
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoondok/prefs/account-prefs";
+import { aiSummaryListKey } from "@/features/hoondok/query-keys";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { identityAPI } from "@/features/identity/api";
 
@@ -969,6 +970,8 @@ describe("AI 요약 전체 화면", () => {
     Element.prototype.scrollIntoView = scrollIntoView;
     try {
       await showWords();
+      // 노트 탭을 보다가 요약을 열어도 원문 보기는 본문 탭의 그 단락으로 돌아온다
+      fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
       const layer = within(await openSummaryScreen());
       fireEvent.click(await layer.findByRole("button", { name: "말씀 5–7 근거 원문 보기" }));
       const sheet = await screen.findByRole("dialog", { name: "말씀 5–7" });
@@ -1054,6 +1057,30 @@ describe("AI 요약 전체 화면", () => {
     await act(async () => {});
     expectNoSummaryEntry();
     expect(summariesAPI.detail).not.toHaveBeenCalled();
+  });
+  it("요약 화면을 연 채 요약이 사라지면 닫히고, 요약이 돌아와도 저절로 열리지 않는다", async () => {
+    vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
+    vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        {
+          await WordsPage({
+            params: Promise.resolve({ id: encodeURIComponent(VOLUME) }),
+            searchParams: Promise.resolve({}),
+          })
+        }
+      </QueryClientProvider>,
+    );
+    await openSummaryScreen();
+    // 이 칸의 요약이 목록에서 빠진다(다른 칸 요약만 남음)
+    act(() => client.setQueryData(aiSummaryListKey(VOLUME), [{ ...LIST_ITEM, section_position: 9 }]));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull());
+    expectNoSummaryEntry();
+    // 요약이 돌아와도 도구만 다시 보이고 화면은 닫힌 채다
+    act(() => client.setQueryData(aiSummaryListKey(VOLUME), [LIST_ITEM]));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "AI 요약" })).toHaveLength(2));
+    expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
   });
   it("요약을 불러오는 중이거나 실패해도 둘 다 숨긴다", async () => {
     vi.mocked(summariesAPI.list).mockReturnValue(new Promise(() => {}));

@@ -506,6 +506,9 @@ export function WordsScreen({
   // 요약이 있다고 확인된 칸만 "AI 요약" 도구와 "오늘 말씀 읽었습니다"를 보인다. 불러오는 중·실패도 숨긴다 —
   // 버튼이 나타났다 사라지며 자리가 흔들리지 않게 한다. 요약이 사라지면(다른 칸으로 이동) 열린 요약 화면도 닫힌다.
   const hasSummary = summaries.isSuccess && sectionSummaries.length > 0;
+  // 닫힌 채로 남겨야 요약이 다시 생겨도(요약 있는 칸으로 돌아옴) 저절로 열리지 않는다.
+  // 위에 이른 return 이 있어 effect 대신 렌더 중에 고친다(React 가 바로 다시 그린다).
+  if (isSummaryOpen && !hasSummary) setIsSummaryOpen(false);
   const openSummary = () => {
     setHint(null);
     setIsSummaryOpen(true);
