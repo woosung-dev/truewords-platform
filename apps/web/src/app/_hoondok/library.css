@@ -2168,19 +2168,21 @@
     }
   }
 
-  /* 메모 시트 — 고른 구절(형광펜 색 왼쪽 띠, 6줄까지) + 내 메모(점선 = 내 메모, §3.3 권위 층 컨테이너) */
+  /* 메모 시트 — 고른 구절(1px 선 상자, 6줄까지. 형광펜 색은 아래 줄 앞 작은 점과 색 이름으로 알린다)
+     + 내 메모(점선 = 내 메모, §3.3 권위 층 컨테이너) */
   .rd-memo__quote {
+    --memo-hl: var(--hl-1);
     margin: 10px 0 0;
-    padding: 10px 12px 10px 14px;
-    border-left: 6px solid var(--hl-1);
-    border-radius: 0 var(--r-sm) var(--r-sm) 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
     background: var(--surface);
   }
   .rd-memo__quote--2 {
-    border-left-color: var(--hl-2);
+    --memo-hl: var(--hl-2);
   }
   .rd-memo__quote--3 {
-    border-left-color: var(--hl-3);
+    --memo-hl: var(--hl-3);
   }
   .rd-memo__quote blockquote {
     margin: 0;
@@ -2195,9 +2197,22 @@
     overflow: hidden;
   }
   .rd-memo__quote figcaption {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     margin-top: 6px;
     font-size: var(--fs-xs);
     color: var(--ink-2);
+  }
+  /* 형광펜 색이 옅어 흰 바탕에서도 보이게 테두리를 두른다 */
+  .rd-memo__quote figcaption::before {
+    content: "";
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    background: var(--memo-hl);
   }
   .rd-memo__field {
     display: flex;
