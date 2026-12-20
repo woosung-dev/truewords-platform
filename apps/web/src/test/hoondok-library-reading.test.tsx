@@ -520,8 +520,8 @@ describe("원문 목차·단락", () => {
     await waitFor(() => expect(view.container.querySelector("mark.hl-2")).toHaveTextContent(/^단락의$/));
     expect(view.container.querySelectorAll("mark")).toHaveLength(1);
     expect(view.container.querySelector("#verse-0 .verse__para")).toHaveTextContent("첫째 단락의 본문");
-    // 메모가 있는 형광펜 끝에 메모 표지 — 글자가 아니라 선택에서 빠진다
-    expect(screen.getByRole("button", { name: "메모 보기" })).toHaveAttribute("data-hl-ui");
+    // 노트가 있는 형광펜 끝에 노트 표지 — 글자가 아니라 선택에서 빠진다
+    expect(screen.getByRole("button", { name: "노트 보기" })).toHaveAttribute("data-hl-ui");
     expect(libraryAPI.highlights).toHaveBeenCalledWith({ volume: VOLUME });
   });
 });
@@ -667,25 +667,41 @@ describe("구절 형광펜", () => {
     expect(await screen.findByText(/기록을 저장하지 못했어요/)).toBeInTheDocument();
     expect(view.container.querySelector("mark.hl")).toBeNull();
   });
-  it("칠한 구절을 누르면 형광펜 도구가 뜨고, 지우기는 되돌리기 알림을 보인다(메모까지 되살린다)", async () => {
+  it("칠한 구절 메뉴는 지금 색을 보이고, 노트가 있으면 함께 지울지 묻고 되돌리기는 노트까지 되살린다", async () => {
     loggedIn();
     serverHighlights = [highlight({ note: "기억할 문장" })];
     const view = await showWords();
     await waitFor(() => expect(view.container.querySelector("mark.hl-2")).not.toBeNull());
     fireEvent.click(view.container.querySelector("mark.hl-2") as HTMLElement);
     const popover = within(await screen.findByRole("toolbar", { name: "칠한 구절" }));
+    expect(popover.getByText("초록")).toBeInTheDocument();
     expect(popover.getByRole("button", { name: "초록 형광펜" })).toHaveAttribute("aria-pressed", "true");
-    // 지금 색을 다시 눌러도 지우지 않는다(예전 P0: 같은 색 재탭이 메모까지 조용히 지웠다)
+    expect(popover.getByRole("button", { name: "노트 보기·고치기" })).toBeInTheDocument();
+    // 보내기(구절 사진)는 아직 잇지 않아 칸이 없다
+    expect(popover.queryByRole("button", { name: "보내기" })).toBeNull();
+    // 지금 색을 다시 눌러도 지우지 않는다(예전 P0: 같은 색 재탭이 노트까지 조용히 지웠다)
     fireEvent.click(popover.getByRole("button", { name: "초록 형광펜" }));
+    expect(libraryAPI.deleteHighlight).not.toHaveBeenCalled();
+
+    // 노트가 있으면 먼저 묻는다 — 취소하면 아무것도 지우지 않는다
+    fireEvent.click(view.container.querySelector("mark.hl-2") as HTMLElement);
+    fireEvent.click(
+      within(await screen.findByRole("toolbar", { name: "칠한 구절" })).getByRole("button", { name: "삭제" }),
+    );
+    let confirm = within(await screen.findByRole("dialog", { name: "노트도 함께 지울까요?" }));
+    fireEvent.click(confirm.getByRole("button", { name: "취소" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(libraryAPI.deleteHighlight).not.toHaveBeenCalled();
 
     fireEvent.click(view.container.querySelector("mark.hl-2") as HTMLElement);
     fireEvent.click(
-      within(await screen.findByRole("toolbar", { name: "칠한 구절" })).getByRole("button", { name: "지우기" }),
+      within(await screen.findByRole("toolbar", { name: "칠한 구절" })).getByRole("button", { name: "삭제" }),
     );
+    confirm = within(await screen.findByRole("dialog", { name: "노트도 함께 지울까요?" }));
+    fireEvent.click(confirm.getByRole("button", { name: "함께 지우기" }));
     await waitFor(() => expect(libraryAPI.deleteHighlight).toHaveBeenCalledWith("h1"));
     await waitFor(() => expect(view.container.querySelector("mark.hl")).toBeNull());
-    expect(await screen.findByText("형광펜을 지웠어요")).toBeInTheDocument();
+    expect(await screen.findByText("형광펜과 노트를 지웠어요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
     await waitFor(() =>
       expect(libraryAPI.createHighlight).toHaveBeenCalledWith({
@@ -702,6 +718,46 @@ describe("구절 형광펜", () => {
     );
     await waitFor(() => expect(view.container.querySelector("mark.hl-2")).toHaveTextContent("단락의"));
   });
+  /** 칠한 구절 메뉴에서 삭제를 누른다(노트가 없어 묻지 않는다). 누르는 순간부터 가짜 시계로 잰다. */
+  async function eraseWithFakeClock() {
+    loggedIn();
+    serverHighlights = [highlight()];
+    const view = await showWords();
+    await waitFor(() => expect(view.container.querySelector("mark.hl-2")).not.toBeNull());
+    fireEvent.click(view.container.querySelector("mark.hl-2") as HTMLElement);
+    const erase = within(await screen.findByRole("toolbar", { name: "칠한 구절" })).getByRole("button", {
+      name: "삭제",
+    });
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    fireEvent.click(erase);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("형광펜을 지웠어요")).toBeInTheDocument();
+    return view;
+  }
+  it("지운 뒤 5초 안에 되돌리면 형광펜이 돌아온다", async () => {
+    const view = await eraseWithFakeClock();
+    act(() => vi.advanceTimersByTime(4900));
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    vi.useRealTimers();
+    await waitFor(() =>
+      expect(libraryAPI.createHighlight).toHaveBeenCalledWith(expect.objectContaining({ quote: "단락의", color: 2 })),
+    );
+    await waitFor(() => expect(view.container.querySelector("mark.hl-2")).toHaveTextContent("단락의"));
+  });
+  it("지우고 5초가 지나면 되돌리기가 사라진다", async () => {
+    await eraseWithFakeClock();
+    act(() => vi.advanceTimersByTime(4999));
+    expect(screen.getByRole("button", { name: "되돌리기" })).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByRole("button", { name: "되돌리기" })).toBeNull();
+    expect(screen.queryByText("형광펜을 지웠어요")).toBeNull();
+    vi.useRealTimers();
+    await waitFor(() => expect(libraryAPI.deleteHighlight).toHaveBeenCalledWith("h1"));
+    expect(libraryAPI.createHighlight).not.toHaveBeenCalled();
+  });
   it("형광펜 도구에서 다른 색을 고르면 색만 바꾼다", async () => {
     loggedIn();
     serverHighlights = [highlight()];
@@ -714,18 +770,19 @@ describe("구절 형광펜", () => {
     await waitFor(() => expect(libraryAPI.updateHighlight).toHaveBeenCalledWith("h1", { color: 1 }));
     await waitFor(() => expect(view.container.querySelector("mark.hl-1")).toHaveTextContent("단락의"));
   });
-  it("새 구절에 메모를 남기면 저장을 누를 때 형광펜과 함께 만든다", async () => {
+  it("새 구절에 노트를 남기면 저장을 누를 때 형광펜과 함께 만든다", async () => {
     loggedIn();
     await showWords();
     await waitFor(() => expect(libraryAPI.highlights).toHaveBeenCalled());
     const toolbar = await selectText("둘째 단락의 본문", 0, 2);
-    fireEvent.click(toolbar.getByRole("button", { name: "메모" }));
-    const sheet = within(await screen.findByRole("dialog", { name: "메모" }));
+    fireEvent.click(toolbar.getByRole("button", { name: "노트" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "노트 남기기" }));
     expect(sheet.getByText("둘째")).toBeInTheDocument();
-    // 아무것도 적지 않으면 저장하지 않는다 — 메모를 열었다고 형광펜이 생기지 않는다
+    expect(sheet.getByText("내 계정에 저장돼요")).toBeInTheDocument();
+    // 아무것도 적지 않으면 저장하지 않는다 — 노트를 열었다고 형광펜이 생기지 않는다
     expect(sheet.getByRole("button", { name: "저장" })).toBeDisabled();
     expect(libraryAPI.createHighlight).not.toHaveBeenCalled();
-    fireEvent.change(sheet.getByLabelText("메모"), { target: { value: " 오늘 붙들 말씀 " } });
+    fireEvent.change(sheet.getByLabelText("노트"), { target: { value: " 오늘 붙들 말씀 " } });
     fireEvent.click(sheet.getByRole("button", { name: "저장" }));
     await waitFor(() =>
       expect(libraryAPI.createHighlight).toHaveBeenCalledWith({
@@ -741,43 +798,70 @@ describe("구절 형광펜", () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(await screen.findByText("메모를 저장했어요")).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "메모 보기" })).toBeInTheDocument();
+    expect(await screen.findByText("노트를 내 계정에 저장했어요")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "노트 보기" })).toBeInTheDocument();
   });
-  it("메모 표지를 누르면 메모를 고치고, 비워서 저장하면 메모만 지운다", async () => {
+  it("노트 표지를 누르면 노트를 먼저 보이고, 고치기로 고치며 비워서 저장하면 노트만 지운다", async () => {
     loggedIn();
     serverHighlights = [highlight({ note: "기억할 문장" })];
     const view = await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "메모 보기" }));
-    let sheet = within(await screen.findByRole("dialog", { name: "메모" }));
-    expect(sheet.getByLabelText("메모")).toHaveValue("기억할 문장");
-    fireEvent.change(sheet.getByLabelText("메모"), { target: { value: "고친 생각" } });
+    fireEvent.click(await screen.findByRole("button", { name: "노트 보기" }));
+    const reading = within(await screen.findByRole("dialog", { name: "노트" }));
+    expect(reading.getByText("기억할 문장")).toBeInTheDocument();
+    expect(reading.getByText("내 계정에 저장돼요")).toBeInTheDocument();
+    fireEvent.click(reading.getByRole("button", { name: "고치기" }));
+    let sheet = within(await screen.findByRole("dialog", { name: "노트 고치기" }));
+    expect(sheet.getByLabelText("노트")).toHaveValue("기억할 문장");
+    fireEvent.change(sheet.getByLabelText("노트"), { target: { value: "고친 생각" } });
     fireEvent.click(sheet.getByRole("button", { name: "저장" }));
     await waitFor(() => expect(libraryAPI.updateHighlight).toHaveBeenCalledWith("h1", { note: "고친 생각" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    fireEvent.click(await screen.findByRole("button", { name: "메모 보기" }));
-    sheet = within(await screen.findByRole("dialog", { name: "메모" }));
-    expect(sheet.getByLabelText("메모")).toHaveValue("고친 생각");
-    fireEvent.change(sheet.getByLabelText("메모"), { target: { value: "  " } });
-    expect(sheet.getByText("비워서 저장하면 메모만 지워지고 형광펜은 남아요.")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "노트 보기" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "노트" })).getByRole("button", { name: "고치기" }),
+    );
+    sheet = within(await screen.findByRole("dialog", { name: "노트 고치기" }));
+    expect(sheet.getByLabelText("노트")).toHaveValue("고친 생각");
+    fireEvent.change(sheet.getByLabelText("노트"), { target: { value: "  " } });
+    expect(sheet.getByText("비워서 저장하면 노트만 지워지고 형광펜은 남아요.")).toBeInTheDocument();
     fireEvent.click(sheet.getByRole("button", { name: "저장" }));
     await waitFor(() => expect(libraryAPI.updateHighlight).toHaveBeenLastCalledWith("h1", { note: null }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "메모 보기" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "노트 보기" })).toBeNull());
     expect(view.container.querySelector("mark.hl-2")).toHaveTextContent("단락의");
     expect(libraryAPI.deleteHighlight).not.toHaveBeenCalled();
   });
-  it("메모 저장이 실패하면 시트를 닫지 않고 적은 글을 지킨다", async () => {
+  it("노트 읽기에서 노트 삭제는 형광펜을 남기고, 되돌리면 같은 노트를 다시 붙인다", async () => {
+    loggedIn();
+    serverHighlights = [highlight({ note: "기억할 문장" })];
+    const view = await showWords();
+    fireEvent.click(await screen.findByRole("button", { name: "노트 보기" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "노트" })).getByRole("button", { name: "노트 삭제" }),
+    );
+    await waitFor(() => expect(libraryAPI.updateHighlight).toHaveBeenCalledWith("h1", { note: null }));
+    expect(await screen.findByText("노트를 지웠어요")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "노트 보기" })).toBeNull());
+    expect(view.container.querySelector("mark.hl-2")).toHaveTextContent("단락의");
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    await waitFor(() => expect(libraryAPI.updateHighlight).toHaveBeenLastCalledWith("h1", { note: "기억할 문장" }));
+    expect(await screen.findByRole("button", { name: "노트 보기" })).toBeInTheDocument();
+    expect(libraryAPI.deleteHighlight).not.toHaveBeenCalled();
+  });
+  it("노트 저장이 실패하면 시트를 닫지 않고 적은 글을 지킨다", async () => {
     loggedIn();
     serverHighlights = [highlight({ note: "기억할 문장" })];
     vi.mocked(libraryAPI.updateHighlight).mockRejectedValue(new ApiError(500, { message: "down" }));
     await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "메모 보기" }));
-    const sheet = within(await screen.findByRole("dialog", { name: "메모" }));
-    fireEvent.change(sheet.getByLabelText("메모"), { target: { value: "지켜야 할 글" } });
+    fireEvent.click(await screen.findByRole("button", { name: "노트 보기" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "노트" })).getByRole("button", { name: "고치기" }),
+    );
+    const sheet = within(await screen.findByRole("dialog", { name: "노트 고치기" }));
+    fireEvent.change(sheet.getByLabelText("노트"), { target: { value: "지켜야 할 글" } });
     fireEvent.click(sheet.getByRole("button", { name: "저장" }));
     expect(await sheet.findByText(/기록을 저장하지 못했어요/)).toBeInTheDocument();
-    expect(sheet.getByLabelText("메모")).toHaveValue("지켜야 할 글");
+    expect(sheet.getByLabelText("노트")).toHaveValue("지켜야 할 글");
     expect(sheet.getByRole("button", { name: "저장" })).toBeEnabled();
   });
   it("비로그인은 색·메모를 누르면 로그인 안내를 보고 아무것도 보내지 않는다", async () => {

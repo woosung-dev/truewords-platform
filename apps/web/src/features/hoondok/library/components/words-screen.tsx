@@ -85,8 +85,8 @@ const SEGMENTS = [
 ] as const;
 type Segment = (typeof SEGMENTS)[number]["id"];
 
-type Sheet = "passage" | "toc" | "memo" | "gate";
-/** 메모 시트 대상 — 새로 고른 구절(저장할 때 이 색으로 칠한다) 또는 이미 칠한 형광펜 */
+type Sheet = "passage" | "toc" | "memo" | "gate" | "erase";
+/** 노트 시트 대상 — 새로 고른 구절(저장할 때 이 색으로 칠한다) 또는 이미 칠한 형광펜 */
 type MemoTarget = { range: TextRange; color: HighlightColor } | { id: string };
 
 const HIGHLIGHT_HINT = "칠할 구절을 길게 눌러 고르세요. PC에서는 끌어서 고를 수 있어요.";
@@ -278,7 +278,7 @@ const Verse = memo(function Verse({
                     className="hl-memo"
                     data-hl-ui=""
                     data-hl-memo={id}
-                    aria-label="메모 보기"
+                    aria-label="노트 보기"
                   >
                     <NotebookPen size={14} aria-hidden="true" />
                   </button>
@@ -323,6 +323,8 @@ export function WordsScreen({
   // 전체 화면 AI 요약이 열려 있는가(지역 상태 — 원문 주소는 그대로다)
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [memoTarget, setMemoTarget] = useState<MemoTarget | null>(null);
+  /** 노트가 있는 형광펜을 지우기 전 확인 — 지우는 순간의 값을 들고 있어 되돌리기가 그대로 되살린다 */
+  const [eraseItem, setEraseItem] = useState<HighlightItem | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   // 첫 사용 안내를 닫았는가(이 기기). 원문은 브라우저에서만 불러오므로 서버 렌더에는 이 안내가 없다.
   const [isHintDismissed, setIsHintDismissed] = useState(readHintDismissed);
@@ -573,6 +575,7 @@ export function WordsScreen({
   function closeSheet() {
     setSheet(null);
     setMemoTarget(null);
+    setEraseItem(null);
   }
   function handleReaderAction(action: ReaderAction) {
     if (action === "toc") {
@@ -592,10 +595,10 @@ export function WordsScreen({
     setSegment("note");
   }
 
-  /** 지우고 5초 동안 되돌릴 수 있다 — 되돌리기는 메모까지 같은 값으로 다시 만든다. */
+  /** 지우고 5초 동안 되돌릴 수 있다 — 되돌리기는 노트까지 같은 값으로 다시 만든다. */
   function eraseHighlight(item: HighlightItem) {
     highlightWriter.remove.mutate(item.id);
-    showToast("형광펜을 지웠어요", {
+    showToast(item.note ? "형광펜과 노트를 지웠어요" : "형광펜을 지웠어요", {
       label: "되돌리기",
       run: () => highlightWriter.create.mutate(inputFromItem(item)),
     });
@@ -641,8 +644,18 @@ export function WordsScreen({
       return false;
     }
     closeSheet();
-    showToast(note ? "메모를 저장했어요" : "메모를 지웠어요");
+    showToast(note ? "노트를 내 계정에 저장했어요" : "노트를 지웠어요");
     return true;
+  }
+  /** 노트 읽기 화면의 노트 삭제 — 형광펜은 남기고, 5초 안에 되돌리면 같은 노트를 다시 붙인다. */
+  function deleteNote(item: HighlightItem) {
+    const note = item.note;
+    highlightWriter.update.mutate({ id: item.id, patch: { note: null } });
+    closeSheet();
+    showToast("노트를 지웠어요", {
+      label: "되돌리기",
+      run: () => highlightWriter.update.mutate({ id: item.id, patch: { note } }),
+    });
   }
   const highlightActions: HighlightActions = {
     onCreate: (range, color) => {
@@ -674,7 +687,14 @@ export function WordsScreen({
       writeLastColor(color);
       highlightWriter.update.mutate({ id: item.id, patch: { color } });
     },
-    onErase: eraseHighlight,
+    onErase: (item) => {
+      if (!item.note) {
+        eraseHighlight(item);
+        return;
+      }
+      setEraseItem(item);
+      setSheet("erase");
+    },
   };
   // 모달 시트가 열려 있으면 바깥 알림은 누를 수 없다 — 열린 시트 안에 그린다
   const toastNode = toast.toast && <ReaderToast toast={toast.toast} onDismiss={toast.dismiss} />;
@@ -934,8 +954,32 @@ export function WordsScreen({
           isNew={"range" in memoTarget}
           toast={toastNode}
           onSave={saveMemo}
+          onDelete={() => memoItem && deleteNote(memoItem)}
           onClose={closeSheet}
         />
+      )}
+      {sheet === "erase" && eraseItem && (
+        <ReaderSheet
+          title="노트도 함께 지울까요?"
+          onClose={closeSheet}
+          toast={toastNode}
+          initialFocus="close"
+          closeLabel="취소"
+          actions={
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={() => {
+                eraseHighlight(eraseItem);
+                closeSheet();
+              }}
+            >
+              함께 지우기
+            </button>
+          }
+        >
+          <p className="js-lede">이 구절에 적은 노트가 있어요. 형광펜을 지우면 노트도 함께 지워져요.</p>
+        </ReaderSheet>
       )}
       {sheet === "gate" && <HighlightGateSheet returnTo={currentPath} toast={toastNode} onClose={closeSheet} />}
     </section>

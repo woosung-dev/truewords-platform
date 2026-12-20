@@ -13,6 +13,7 @@ export function ReaderSheet({
   toast,
   initialFocus,
   actions,
+  closeLabel = "닫기",
 }: {
   title: string;
   onClose: () => void;
@@ -22,6 +23,8 @@ export function ReaderSheet({
   initialFocus?: "close";
   /** 확인 시트의 주 행동. 주면 닫기(왼쪽, 짧게)와 한 줄에 놓는다(오른쪽, 길게). */
   actions?: ReactNode;
+  /** 닫기 버튼 글자 — 확인 시트에서는 "취소" */
+  closeLabel?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -62,7 +65,7 @@ export function ReaderSheet({
           <div className="rd-sheet__acts">
             {/* biome-ignore lint/a11y/noAutofocus: 시트가 열릴 때 처음 포커스를 닫기 버튼에 두라는 initialFocus 요청일 때만 켠다 */}
             <button className="btn btn-ghost" type="button" onClick={onClose} autoFocus={initialFocus === "close"}>
-              닫기
+              {closeLabel}
             </button>
             {actions}
           </div>
@@ -74,7 +77,7 @@ export function ReaderSheet({
             // biome-ignore lint/a11y/noAutofocus: 시트가 열릴 때 처음 포커스를 닫기 버튼에 두라는 initialFocus 요청일 때만 켠다
             autoFocus={initialFocus === "close"}
           >
-            닫기
+            {closeLabel}
           </button>
         )}
       </div>

@@ -1,7 +1,8 @@
 "use client";
 
-// 구절 메모 시트 (API-HD-053). 메모는 형광펜에 붙는다 — 새 구절이면 저장할 때 형광펜을 함께 만들고,
-// 이미 칠한 구절이면 메모만 고친다(비워서 저장하면 메모만 지워지고 형광펜은 남는다).
+// 구절 노트 시트 (API-HD-053). 노트는 형광펜에 붙고 형광펜과 함께 로그인 계정에 저장된다 —
+// 새 구절이면 저장할 때 형광펜을 함께 만들고, 이미 칠한 구절이면 노트만 고친다(비워서 저장하면 노트만 지워지고 형광펜은 남는다).
+// 노트가 있는 구절은 먼저 읽기 화면(노트 삭제·고치기)으로 열고, 고치기를 눌러야 입력 칸이 뜬다.
 // 저장이 끝날 때까지 시트를 닫지 않는다 — 실패해도 적은 글이 남아 있어야 한다(DES-PWA-003 §1.5 error).
 import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
@@ -12,6 +13,8 @@ import { ReaderSheet } from "./reader-sheet";
 
 /** 이 글자 수부터 남은 양을 보인다 */
 const COUNT_FROM = MAX_NOTE - 200;
+/** 형광펜·노트가 남는 곳 (API-HD-053 — 로그인 계정) */
+const SAVED_WHERE = "내 계정에 저장돼요";
 
 export function MemoSheet({
   quote,
@@ -21,19 +24,23 @@ export function MemoSheet({
   isNew,
   toast,
   onSave,
+  onDelete,
   onClose,
 }: {
   quote: string;
   color: HighlightColor;
   chunkIndex: number;
   initialNote: string;
-  /** 아직 칠하지 않은 구절 — 빈 메모로는 저장하지 않는다 */
+  /** 아직 칠하지 않은 구절 — 빈 노트로는 저장하지 않는다 */
   isNew: boolean;
   toast?: ReactNode;
   /** 저장 성공이면 true. 원문 뷰가 성공하면 시트를 닫는다. */
   onSave: (note: string) => Promise<boolean>;
+  /** 읽기 화면의 노트 삭제 — 형광펜은 남기고 노트만 지운다 */
+  onDelete: () => void;
   onClose: () => void;
 }) {
+  const [isEditing, setIsEditing] = useState(initialNote === "");
   const [note, setNote] = useState(initialNote);
   const [isSaving, setIsSaving] = useState(false);
   const fieldId = useId();
@@ -46,33 +53,54 @@ export function MemoSheet({
     if (!isSaved) setIsSaving(false);
   }
 
+  const figure = (
+    <figure className={`rd-memo__quote rd-memo__quote--${color}`}>
+      <blockquote>{quote}</blockquote>
+      <figcaption>
+        {COLOR_NAME[color]} 형광펜 · 단락 {verseNumber(chunkIndex)}
+      </figcaption>
+    </figure>
+  );
+
+  if (!isEditing)
+    return (
+      <ReaderSheet title="노트" onClose={onClose} toast={toast}>
+        {figure}
+        <p className="rd-memo__note">{initialNote}</p>
+        <p className="rd-memo__foot">{SAVED_WHERE}</p>
+        <div className="rd-sheet__acts">
+          <button className="btn btn-line" type="button" onClick={onDelete}>
+            노트 삭제
+          </button>
+          <button className="btn btn-primary" type="button" onClick={() => setIsEditing(true)}>
+            고치기
+          </button>
+        </div>
+      </ReaderSheet>
+    );
+
   return (
-    <ReaderSheet title="메모" onClose={onClose} toast={toast}>
-      <figure className={`rd-memo__quote rd-memo__quote--${color}`}>
-        <blockquote>{quote}</blockquote>
-        <figcaption>
-          {COLOR_NAME[color]} 형광펜 · 단락 {verseNumber(chunkIndex)}
-        </figcaption>
-      </figure>
+    <ReaderSheet title={initialNote ? "노트 고치기" : "노트 남기기"} onClose={onClose} toast={toast}>
+      {figure}
       <label className="rd-memo__field" htmlFor={fieldId}>
-        <span className="rd-sheet__lab">메모</span>
+        <span className="rd-sheet__lab">노트</span>
         <textarea
           id={fieldId}
           value={note}
           maxLength={MAX_NOTE}
           onChange={(event) => setNote(event.target.value)}
-          placeholder="이 구절을 읽으며 든 생각을 적어 보세요"
+          placeholder="이 구절에 남길 생각을 적어 보세요"
         />
       </label>
       <p className="rd-memo__foot">
-        <span>계정에 저장돼요</span>
+        <span>{SAVED_WHERE}</span>
         {note.length >= COUNT_FROM && (
           <span className="rd-memo__count">
             {note.length.toLocaleString("ko-KR")} / {MAX_NOTE.toLocaleString("ko-KR")}
           </span>
         )}
       </p>
-      {isClearing && <p className="notice">비워서 저장하면 메모만 지워지고 형광펜은 남아요.</p>}
+      {isClearing && <p className="notice">비워서 저장하면 노트만 지워지고 형광펜은 남아요.</p>}
       <button
         className="btn btn-primary rd-memo__save"
         type="button"

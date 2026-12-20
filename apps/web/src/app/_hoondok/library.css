@@ -1375,24 +1375,41 @@
     padding-top: 12px;
   }
 
-  /* 고른 구절 도구 · 형광펜 도구. 자리를 잡기 전에는 보이지 않는다(highlight-layer.tsx 가 data-placement 를 단다) */
+  /* 구절 메뉴(고른 구절 · 칠한 구절) — 윗줄 형광펜 색, 아랫줄 노트·복사·보내기·삭제.
+     자리를 잡기 전에는 보이지 않는다(phrase-menu.tsx 가 data-placement 와 꼬리 자리 --ax 를 단다) */
   .hl-bar {
     position: absolute;
     top: 0;
     left: 0;
     z-index: 30;
-    display: flex;
-    align-items: center;
-    padding: 4px;
+    width: min(360px, calc(100vw - 24px));
+    padding: 6px;
     border-radius: var(--r);
     background: var(--ink);
     color: var(--surface);
     box-shadow: var(--shadow-2);
     visibility: hidden;
-    animation: hl-bar-in 0.12s ease-out;
+    animation: hl-bar-in 0.16s ease-out;
   }
   .hl-bar[data-placement] {
     visibility: visible;
+  }
+  /* 꼬리 — 구절 가운데를 가리킨다 */
+  .hl-bar::after {
+    content: "";
+    position: absolute;
+    left: var(--ax, 50%);
+    bottom: -6px;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    border-radius: 2px;
+    background: var(--ink);
+    transform: rotate(45deg);
+  }
+  .hl-bar[data-placement="below"]::after {
+    top: -6px;
+    bottom: auto;
   }
   .hl-bar button {
     border-radius: var(--r-sm);
@@ -1404,17 +1421,34 @@
     outline: 2px solid var(--surface);
     outline-offset: -2px;
   }
+  .hl-bar__r1 {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 4px 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--surface) 14%, transparent);
+  }
+  .hl-bar__lab {
+    margin-right: auto;
+    padding-left: 6px;
+    font-size: var(--fs-xs);
+    color: color-mix(in srgb, var(--surface) 78%, transparent);
+  }
+  .hl-bar__lab b {
+    font-weight: 700;
+    color: var(--surface);
+  }
   .hl-bar__sw {
     display: grid;
     place-items: center;
     width: 44px;
-    min-height: 48px;
+    height: 44px;
   }
   .hl-bar__dot {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     border-radius: var(--r-full);
     color: var(--ink);
   }
@@ -1433,11 +1467,11 @@
       0 0 0 2px var(--ink),
       0 0 0 4px var(--surface);
   }
-  .hl-bar__div {
-    align-self: stretch;
-    width: 1px;
-    margin: 8px 4px;
-    background: color-mix(in srgb, var(--surface) 25%, transparent);
+  .hl-bar__r2 {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    padding-top: 6px;
   }
   .hl-bar__act {
     display: flex;
@@ -1445,16 +1479,24 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    min-width: 52px;
-    min-height: 48px;
+    min-height: 52px;
     padding: 0 6px;
     font-size: var(--fs-xs);
     font-weight: 600;
     white-space: nowrap;
   }
+  /* 삭제 — 어두운 바탕 위에서 읽히는 옅은 주홍(대비 4.5:1 이상) */
+  .hl-bar__act--del {
+    color: color-mix(in srgb, var(--accent) 35%, var(--surface));
+  }
   @media (hover: hover) {
     .hl-bar button:hover {
-      background: color-mix(in srgb, var(--surface) 12%, transparent);
+      background: color-mix(in srgb, var(--surface) 8%, transparent);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hl-bar {
+      animation: none;
     }
   }
 
@@ -1524,6 +1566,18 @@
   }
   .rd-memo__save {
     margin-top: 16px;
+  }
+  /* 노트 읽기 — 내 글이라 입력 칸과 같은 점선 안에 둔다 */
+  .rd-memo__note {
+    margin: 18px 0 0;
+    padding: 12px 14px;
+    border: 1.5px dashed var(--ink-3);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    font-size: var(--fs-md);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   /* 노트 탭 — 색 칩 + 색 이름 · 단락, 인용 3줄, 내 메모(점선) */
