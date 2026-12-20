@@ -555,6 +555,16 @@ describe("/meditate?short=1 짧게 하기로 바로 시작", () => {
     expect(draftProgress()?.short).toBe(false);
   });
 
+  it("로그인해 서버에 진행 중인 기록이 있으면 짧게 하기로 덮지 않고 이어하기를 보인다", async () => {
+    mockApi(signedIn({ "GET /hoondok/me/meditate/record": recordOf({ at: 2, completed: [1] }) }));
+    await renderPage({ short: "1" });
+    fireEvent.click(await screen.findByRole("button", { name: "발견부터 이어하기" }));
+    expect(screen.getByRole("heading", { name: "하늘부모님의 뜻을 찾아요" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "다음 · 기도" })).toBeNull();
+    // 들어오거나 이어하기만 해서는 서버 기록을 바꾸지 않는다
+    expect(puts()).toHaveLength(0);
+  });
+
   it("마친 기록이 있으면 새로 시작하지 않고 마친 화면을 보인다", async () => {
     mockApi(GUEST);
     seedDraft({ at: 4, completed: [1, 4], prayed: true, finished: true });
