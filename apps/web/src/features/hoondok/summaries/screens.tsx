@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, BookOpenText, ChevronRight, Info, Sparkles } fro
 import Link from "next/link";
 import { type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { wordsHref, wordsSectionHref } from "../library/api";
+import { libraryQueryOptions } from "../library/library-query";
 import { aiSummaryKey, aiSummaryListKey } from "../query-keys";
 import { summariesAPI } from "./api";
 import { EvidenceViewer, previewableEvidence, rangeLabel, useEvidenceParam, useWide } from "./evidence-viewer";
@@ -83,12 +84,20 @@ export function SummaryListScreen({ volume }: { volume?: string }) {
     retry: false,
     staleTime: 0,
   });
+  // 책 이름은 서고 저작물 제목을 쓴다. 서고를 못 불러와도 목록은 그대로 보이고 이름만 첫 권 제목으로 남는다
+  const library = useQuery({ ...libraryQueryOptions, retry: false });
+  const workTitles = new Map((library.data?.works ?? []).map((work) => [work.series, work.title]));
   const items = query.data ?? [];
-  const groups = new Map<string, typeof items>();
+  // 같은 책(book_series)의 여러 권(work_title)은 한 묶음이다. 책 키가 없는 요약만 권 제목으로 묶는다
+  const groups = new Map<string, { title: string; summaries: typeof items }>();
   for (const item of items) {
-    const group = groups.get(item.work_title) ?? [];
-    group.push(item);
-    groups.set(item.work_title, group);
+    const key = item.book_series ?? `work:${item.work_title}`;
+    const group = groups.get(key) ?? {
+      title: (item.book_series && workTitles.get(item.book_series)) || item.work_title,
+      summaries: [],
+    };
+    group.summaries.push(item);
+    groups.set(key, group);
   }
   return (
     <section className="sum-page sum-index">
@@ -104,15 +113,24 @@ export function SummaryListScreen({ volume }: { volume?: string }) {
         <Status pending={query.isPending} retry={() => void query.refetch()} />
       ) : items.length === 0 ? (
         <div className="empty">
-          <p className="empty__title">첫 요약을 준비하고 있어요</p>
-          <p className="empty__body">검수를 마친 요약부터 차례로 공개해요.</p>
+          {volume ? (
+            <>
+              <p className="empty__title">AI 요약은 아직 없어요</p>
+              <p className="empty__body">서고에서 원문으로 읽을 수 있어요.</p>
+            </>
+          ) : (
+            <>
+              <p className="empty__title">첫 요약을 준비하고 있어요</p>
+              <p className="empty__body">검수를 마친 요약부터 차례로 공개해요.</p>
+            </>
+          )}
           <Link className="btn btn-line" href={volume ? wordsHref(volume) : "/library"}>
             원문 읽기
           </Link>
         </div>
       ) : (
-        Array.from(groups, ([title, summaries], index) => (
-          <section className="sum-book" key={title} aria-labelledby={`sum-book-${index}`}>
+        Array.from(groups, ([key, { title, summaries }], index) => (
+          <section className="sum-book" key={key} aria-labelledby={`sum-book-${index}`}>
             <h3 id={`sum-book-${index}`}>
               {title}
               <span>{summaries.length}개</span>

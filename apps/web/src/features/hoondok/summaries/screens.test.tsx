@@ -8,6 +8,12 @@ import { SummaryMarks } from "./marks";
 import { AI_NOTICE, readingMinutes, SummaryDetailScreen, SummaryListScreen } from "./screens";
 
 vi.mock("./api", () => ({ summariesAPI: { list: vi.fn(), detail: vi.fn(), evidence: vi.fn() } }));
+vi.mock("../library/library-query", () => ({
+  libraryQueryOptions: {
+    queryKey: ["hoondok", "library"],
+    queryFn: async () => ({ items: [], works: [{ series: "malssum-seonjip", title: "문선명선생말씀선집" }] }),
+  },
+}));
 
 function wrap(node: ReactNode) {
   return render(
@@ -69,6 +75,29 @@ it("공개 요약을 링크로 보여주고 AI 안내를 붙인다", async () =>
   wrap(<SummaryListScreen />);
   expect(await screen.findByRole("link", { name: /하나님의 실존/ })).toHaveAttribute("href", "/summaries/one");
   expect(screen.getByText(AI_NOTICE)).toBeInTheDocument();
+});
+
+it("같은 시리즈의 다른 work_title 이 한 묶음으로 모인다", async () => {
+  const base = { content_right_id: "r", group_title: "제1편 · 1절", position: 1, lead: "핵심" };
+  vi.mocked(summariesAPI.list).mockResolvedValue([
+    { ...base, id: "a", slug: "a", title: "첫 요약", work_title: "말씀선집 001권", book_series: "malssum-seonjip" },
+    { ...base, id: "b", slug: "b", title: "둘째 요약", work_title: "말씀선집 002권", book_series: "malssum-seonjip" },
+    { ...base, id: "c", slug: "c", title: "셋째 요약", work_title: "평화경", book_series: null },
+  ]);
+  wrap(<SummaryListScreen />);
+  const book = await screen.findByRole("region", { name: /문선명선생말씀선집/ });
+  expect(within(book).getAllByRole("link")).toHaveLength(2);
+  expect(within(book).getByText("2개")).toBeInTheDocument();
+  // 책 키가 없는 요약은 권 제목으로 따로 묶인다
+  const other = screen.getByRole("region", { name: /평화경/ });
+  expect(within(other).getByRole("link", { name: /셋째 요약/ })).toBeInTheDocument();
+});
+
+it("권을 골랐는데 요약이 없으면 아직 없다고 알리고 원문으로 보낸다", async () => {
+  vi.mocked(summariesAPI.list).mockResolvedValue([]);
+  wrap(<SummaryListScreen volume="평화경.pdf" />);
+  expect(await screen.findByText("AI 요약은 아직 없어요")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "원문 읽기" })).toHaveAttribute("href", expect.stringContaining("/words/"));
 });
 
 it("상세는 계약의 블록 순서대로 그리고 근거는 원문 뷰 장 위치로 연결한다", async () => {
