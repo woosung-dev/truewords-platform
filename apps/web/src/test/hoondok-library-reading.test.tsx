@@ -268,6 +268,12 @@ describe("서고 저작물 계층", () => {
   });
   // 결정 16 — 핀은 전체 메뉴와 같은 즐겨찾기 저작물이고, 누르면 즐겨찾기 필터에 바로 모인다
   it("책 핀을 누르면 즐겨찾기 필터에 그 책이 모인다", async () => {
+    // 칩 줄은 분류가 1개 이상일 때만 보인다(결정 10차)
+    vi.mocked(libraryAPI.list).mockResolvedValue({
+      items: [ITEM, OTHER],
+      works: [WORK],
+      categories: [{ id: "k1", name: "선집", series: [SERIES] }],
+    });
     show(LibraryPage());
     await screen.findByRole("article", { name: "문선명선생 말씀선집" });
     fireEvent.click(screen.getByRole("button", { name: /^즐겨찾기\s*0$/ }));
@@ -324,11 +330,12 @@ describe("서고 분류 칩", () => {
     expect(shelfCategories(WORKS, [{ id: "k3", name: "빈 분류", series: ["gone"] }])).toEqual([]);
   });
 
-  it("분류가 0개면 전체·즐겨찾기만 보인다", async () => {
+  it("분류가 0개면 전체·즐겨찾기까지 칩 줄째 숨긴다", async () => {
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [ITEM], works: WORKS, categories: [] });
     show(LibraryPage());
     await screen.findByRole("article", { name: "평화경" });
-    expect(chipNames()).toEqual(["전체", "즐겨찾기 0"]);
+    expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
+    expect(shelfTitles()).toEqual(["문선명선생 말씀선집", "참부모경", "천성경", "평화경"]);
   });
 
   it("분류 칩을 누르면 그 분류의 책만 분류 순서대로 보이고, 기타에는 미지정 책이 모인다", async () => {
