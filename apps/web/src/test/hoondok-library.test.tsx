@@ -165,6 +165,8 @@ describe("말씀 서고", () => {
     });
     show(LibraryPage());
     expect(await screen.findByRole("heading", { name: "1장 듣는 마음" })).toBeInTheDocument();
+    // 제목이 구간 제목이면 책 이름은 아래 줄 글자로 남는다 — 글자 표지는 보조 기술에 숨겨져 있다
+    expect(screen.getByText(`${WORK.work_title} · 첫 구간부터 차례로 읽어요`)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /첫 구간 읽기/ })).toHaveAttribute(
       "href",
       wordsSectionHref(WORK.volume, 2),
