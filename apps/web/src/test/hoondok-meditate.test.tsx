@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/features/hoondok/api-client", () => ({ hoondokRequest: vi.fn() }));
 
+import HoondokMeditatePage from "@/app/(hoondok)/meditate/page";
 import { hoondokRequest } from "@/features/hoondok/api-client";
 import { HomeHoondok } from "@/features/hoondok/meditate/components/home-hoondok";
 import { MeditateFlow } from "@/features/hoondok/meditate/components/meditate-flow";
@@ -520,6 +521,46 @@ describe("/meditate 비로그인", () => {
     expect(await screen.findByRole("button", { name: "발견부터 이어하기" })).toBeInTheDocument();
     await waitFor(() => expect(draftProgress()?.at).toBe(2));
     expect(Object.keys(localStorage).filter((key) => key.startsWith("hoondok:meditate:"))).toEqual([]);
+  });
+});
+
+describe("/meditate?short=1 짧게 하기로 바로 시작", () => {
+  const renderPage = async (query: Record<string, unknown>) =>
+    render(wrap(await HoondokMeditatePage({ searchParams: Promise.resolve(query) })));
+
+  it('short 가 정확히 "1" 이면 표지 없이 짧게 하기 새김에서 시작한다(다음은 발견이 아니라 기도)', async () => {
+    mockApi(GUEST);
+    await renderPage({ short: "1" });
+    expect(await screen.findByRole("button", { name: "다음 · 기도" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /네 단계로 시작/ })).toBeNull();
+    // 들어오기만 해서는 저장하지 않는다
+    expect(draftProgress()).toBeNull();
+  });
+
+  it.each([{}, { short: "0" }, { short: "true" }, { short: ["1"] }])(
+    "그 밖의 값(%j)은 무시하고 표지에서 보통 흐름이다",
+    async (query) => {
+      mockApi(GUEST);
+      await renderPage(query);
+      expect(await screen.findByRole("button", { name: /네 단계로 시작/ })).toBeInTheDocument();
+    },
+  );
+
+  it("진행 중인 기록이 있으면 덮지 않고 이어하기를 보인다", async () => {
+    mockApi(GUEST);
+    seedDraft({ at: 2, completed: [1] });
+    await renderPage({ short: "1" });
+    fireEvent.click(await screen.findByRole("button", { name: "발견부터 이어하기" }));
+    expect(screen.getByRole("heading", { name: "하늘부모님의 뜻을 찾아요" })).toBeInTheDocument();
+    expect(draftProgress()?.short).toBe(false);
+  });
+
+  it("마친 기록이 있으면 새로 시작하지 않고 마친 화면을 보인다", async () => {
+    mockApi(GUEST);
+    seedDraft({ at: 4, completed: [1, 4], prayed: true, finished: true });
+    await renderPage({ short: "1" });
+    expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
+    expect(draftProgress()?.finished).toBe(true);
   });
 });
 

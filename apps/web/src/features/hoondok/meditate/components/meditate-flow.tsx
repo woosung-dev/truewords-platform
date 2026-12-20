@@ -135,7 +135,8 @@ function LoadError({ text, onRetry }: { text: string; onRetry: () => void }) {
   );
 }
 
-export function MeditateFlow({ serverSlot }: { serverSlot: SkySlot }) {
+/** isShort: 주소의 ?short=1 — 아직 시작하지 않은 날에만 짧게 하기로 바로 들어간다 */
+export function MeditateFlow({ serverSlot, isShort = false }: { serverSlot: SkySlot; isShort?: boolean }) {
   const today = useAiDailyToday();
   if (today.isPending) return <Loading />;
   // 서버 null 만 쉬는 날이다. 네트워크·서버 오류는 다시 시도를 둔다([가정])
@@ -155,11 +156,18 @@ export function MeditateFlow({ serverSlot }: { serverSlot: SkySlot }) {
       </Frame>
     );
   }
-  return <Start key={`${today.data.open_date}:${today.data.id}`} content={today.data} serverSlot={serverSlot} />;
+  return (
+    <Start
+      key={`${today.data.open_date}:${today.data.id}`}
+      content={today.data}
+      serverSlot={serverSlot}
+      isShort={isShort}
+    />
+  );
 }
 
 /** 첫 진행을 정한다 — 로그인이면 서버 기록(또는 넘긴 임시본), 비로그인이면 탭 임시본. 정하는 동안은 불러오는 중으로 그린다 */
-function Start({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkySlot }) {
+function Start({ content, serverSlot, isShort }: { content: AiDailyToday; serverSlot: SkySlot; isShort: boolean }) {
   const { user, isLoading } = useCurrentUser();
   const start = useMeditateStart(content, user, isLoading);
   if (start.kind === "loading") return <Loading />;
@@ -171,6 +179,7 @@ function Start({ content, serverSlot }: { content: AiDailyToday; serverSlot: Sky
       serverSlot={serverSlot}
       user={user}
       initial={start.progress}
+      isShort={isShort}
       notice={start.notice}
       onRetryHandoff={start.retry}
     />
@@ -285,6 +294,7 @@ function Flow({
   serverSlot,
   user,
   initial,
+  isShort,
   notice,
   onRetryHandoff,
 }: {
@@ -292,12 +302,16 @@ function Flow({
   serverSlot: SkySlot;
   user: HoondokUser | null;
   initial: Progress;
+  isShort: boolean;
   notice: HandoffNotice;
   onRetryHandoff?: () => void;
 }) {
   const slot = useSkySlot(serverSlot);
-  const [progress, setProgress] = useState<Progress>(initial);
-  const [screen, setScreen] = useState<Screen>(() => (initial.finished ? "done" : "cover"));
+  // ?short=1 은 아직 아무것도 하지 않은 날에만 짧게 하기 새김으로 바로 연다. 진행 중이거나 마친 기록은 덮지 않는다.
+  // 들어오기만 해서는 저장하지 않는다 — 첫 동작(밑줄·다음)에서 짧게 하기 진행이 저장된다.
+  const isShortEntry = isShort && !hasProgress(initial);
+  const [progress, setProgress] = useState<Progress>(() => (isShortEntry ? start(initial, true) : initial));
+  const [screen, setScreen] = useState<Screen>(() => (initial.finished ? "done" : isShortEntry ? 1 : "cover"));
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isBgmOpen, setIsBgmOpen] = useState(false);
   // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
