@@ -40,7 +40,7 @@ import LibraryPage from "@/app/(hoondok)/library/page";
 import SearchPage from "@/app/(hoondok)/search/page";
 import WordsPage from "@/app/(hoondok)/words/[id]/page";
 import { HoondokAppShell } from "@/components/hoondok";
-import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
+import { libraryAPI, wordsHref, wordsSectionHref } from "@/features/hoondok/library/api";
 import { parseLastReading, writeLastReading } from "@/features/hoondok/library/last-reading";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
@@ -121,7 +121,7 @@ describe("말씀 서고", () => {
     );
     expect(screen.getAllByRole("link", { name: /이어 읽기/ })).toHaveLength(1);
     expect(screen.queryByRole("heading", { name: "최근 읽은 말씀" })).toBeNull();
-    expect(screen.queryByText("처음이라면 여기서 시작해요")).toBeNull();
+    expect(screen.queryByText(/처음이라면 여기서 시작해요/)).toBeNull();
     view.unmount();
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [{ ...WORK, scope_full_text: false }] });
     show(LibraryPage());
@@ -137,10 +137,46 @@ describe("말씀 서고", () => {
     ])
       expect(parseLastReading(raw)).toBeNull();
     show(LibraryPage());
-    // 기록이 없으면 처음 방문 카드로 첫 공개 권의 첫 구간을 연다
-    expect(await screen.findByText("처음이라면 여기서 시작해요")).toBeInTheDocument();
+    // 기록이 없으면 처음 방문 카드로 첫 공개 권을 연다 — 목차가 없으면 책 이름과 권 첫머리로 둔다
+    expect(await screen.findByText("처음이라면 여기서 시작해요 · 하루 한 구간씩")).toBeInTheDocument();
+    expect(screen.queryByText(/약 3분/)).toBeNull();
+    expect(screen.getByRole("heading", { name: WORK.work_title })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /첫 구간 읽기/ })).toHaveAttribute("href", wordsHref(WORK.volume));
     expect(screen.queryByRole("link", { name: /이어 읽기/ })).toBeNull();
+  });
+  it("처음 방문 카드는 목차의 첫 잎 구간 제목을 보이고 그 구간을 연다", async () => {
+    const section = (position: number, level: number, title: string, start: number, end: number) => ({
+      position,
+      level,
+      title,
+      start_chunk_index: start,
+      end_chunk_index: end,
+      spoken_on: null,
+      place: null,
+    });
+    // 편(1)은 장(2)을 품으므로 잎이 아니다 — 첫 잎인 장 제목과 그 구간이 카드에 온다
+    vi.mocked(libraryAPI.sections).mockResolvedValue({
+      volume: WORK.volume,
+      sections: [
+        section(1, 1, "제1편 참사랑", 0, 40),
+        section(2, 2, "1장 듣는 마음", 0, 20),
+        section(3, 2, "2장", 21, 40),
+      ],
+    });
+    show(LibraryPage());
+    expect(await screen.findByRole("heading", { name: "1장 듣는 마음" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /첫 구간 읽기/ })).toHaveAttribute(
+      "href",
+      wordsSectionHref(WORK.volume, 2),
+    );
+  });
+  it("처음 방문 카드는 목차를 못 불러오면 책 이름과 권 첫머리로 둔다", async () => {
+    vi.mocked(libraryAPI.sections).mockRejectedValue(new ApiError(503, { message: "unavailable" }));
+    show(LibraryPage());
+    expect(await screen.findByText("처음이라면 여기서 시작해요 · 하루 한 구간씩")).toBeInTheDocument();
+    await waitFor(() => expect(libraryAPI.sections).toHaveBeenCalled());
+    expect(screen.getByRole("heading", { name: WORK.work_title })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /첫 구간 읽기/ })).toHaveAttribute("href", wordsHref(WORK.volume));
   });
   it("권리가 비어 있으면 오늘 훈독으로 돌아갈 수 있다", async () => {
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [] });

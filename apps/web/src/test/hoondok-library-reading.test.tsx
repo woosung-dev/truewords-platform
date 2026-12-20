@@ -1721,7 +1721,7 @@ describe("이어 읽기", () => {
       "href",
       `${wordsHref(VOLUME)}?at=12&from=resume`,
     );
-    expect(screen.queryByText("처음이라면 여기서 시작해요")).toBeNull();
+    expect(screen.queryByText(/처음이라면 여기서 시작해요/)).toBeNull();
     expect(screen.queryByText(/까지 읽었어요/)).toBeNull();
     expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
   });

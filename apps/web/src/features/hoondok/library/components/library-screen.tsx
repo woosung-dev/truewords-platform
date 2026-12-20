@@ -16,8 +16,9 @@ import { FAVORITE_WORKS_MAX, toggleWorkFavorite, useFavorites } from "../../menu
 import { aiSummaryListKey, sectionsKey } from "../../query-keys";
 import { summariesAPI } from "../../summaries/api";
 import { useKstDate } from "../../use-kst-date";
-import { libraryAPI, seriesHref, verseNumber, wordsHref } from "../api";
+import { libraryAPI, seriesHref, verseNumber, wordsHref, wordsSectionHref } from "../api";
 import { libraryQueryOptions, shelfCategories } from "../library-query";
+import { isLeafSection } from "../read-ranges";
 import { pickResume, type ResumeReading, resumeDayLabel, resumeHref, sectionAt } from "../resume";
 import { useReadingSync } from "../use-read-sync";
 import { useLastReading, useReadingPositions } from "../use-reading";
@@ -128,24 +129,36 @@ function ResumeCard({ resume, cover }: { resume: ResumeReading; cover: LibraryWo
 
 /**
  * 처음 방문(이어 읽기 기록이 하나도 없음) 카드. 서버 순서의 첫 공개 권을 첫 구간으로 연다.
- * [가정] 시안(첫 구간 제목 + "하루 한 구간, 약 3분")과 달리 책 이름과 "첫 구간부터 차례로 읽어요"를 둔다 —
- * 첫 책이 [미정]이라 시안의 구간 제목을 고정할 수 없고, "하루 한 구간·약 3분"은 제품이 계산하지 않는 읽기 속도 약속이다.
+ * 8차 결정: 제목은 시안대로 그 권의 첫 구간(목차의 첫 잎 구간) 제목, 윗줄은 "하루 한 구간씩"까지만 둔다.
+ * "약 3분"은 제품이 계산하지 않는 읽기 속도 약속이라 뺀다. 목차를 불러오는 중·실패·목차 없음이면 책 이름과 권 첫머리로 둔다.
+ * [가정] 아래 줄 "첫 구간부터 차례로 읽어요"는 그대로 두고, 책 이름은 표지가 보인다.
  */
 function FirstVisitCard({ item, cover }: { item: LibraryItem; cover: LibraryWork | null }) {
+  const sections = useQuery({
+    queryKey: sectionsKey(item.volume),
+    queryFn: ({ signal }) => libraryAPI.sections(item.volume, signal),
+    retry: false,
+    staleTime: 0,
+  });
+  const all = sections.data?.sections ?? [];
+  const first = all.find((section) => isLeafSection(all, section)) ?? null;
   return (
     <article className="lib-cont" aria-labelledby="lib-cont-t">
       <div className="lib-cont__top">
         <div className="lib-cont__txt">
-          <p className="lib-cont__where">처음이라면 여기서 시작해요</p>
+          <p className="lib-cont__where">처음이라면 여기서 시작해요 · 하루 한 구간씩</p>
           <h3 id="lib-cont-t" className="lib-cont__t">
-            {item.work_title}
+            {first?.title ?? item.work_title}
           </h3>
           <p className="lib-cont__meta">첫 구간부터 차례로 읽어요</p>
         </div>
         {cover && <WorkCover title={cover.title} coverUrl={cover.cover_url} />}
       </div>
       <div className="lib-cont__bot">
-        <Link className="btn btn-primary lib-cont__go" href={wordsHref(item.volume)}>
+        <Link
+          className="btn btn-primary lib-cont__go"
+          href={first ? wordsSectionHref(item.volume, first.position) : wordsHref(item.volume)}
+        >
           첫 구간 읽기
           <ChevronRight size={18} aria-hidden="true" />
         </Link>
