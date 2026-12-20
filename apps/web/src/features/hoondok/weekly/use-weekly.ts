@@ -1,6 +1,6 @@
 "use client";
 
-// 이번 주 책갈피 조회·꽂기·지난 주들 (API-HD-134·136·137)과 오늘 엮인 줄.
+// 이번 주 말씀 카드 조회·꽂기·지난 주들 (API-HD-134·136·137)과 오늘 엮인 줄.
 // 카드를 고르는 일은 기기가 하고(personal/use-personal.ts useWeeklyCard) 서버는 넣고 꽂기만 한다.
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useSyncExternalStore } from "react";
@@ -11,7 +11,7 @@ import { useAiDailyToday } from "../meditate/use-ai-daily";
 import { weeklyBookmarkKey, weeklyHistoryKey } from "../query-keys";
 import { type WeeklyBookmarkResponse, weeklyAPI } from "./api";
 
-/** 이번 주 책갈피(134). 로그인한 사용자만 부른다(userId 가 null 이면 꺼 둔다) */
+/** 이번 주 말씀 카드(134). 로그인한 사용자만 부른다(userId 가 null 이면 꺼 둔다) */
 export function useWeeklyBookmark(userId: string | null, today: string) {
   return useQuery({
     queryKey: weeklyBookmarkKey(userId, today),

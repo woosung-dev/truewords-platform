@@ -990,7 +990,7 @@
     background: repeating-linear-gradient(90deg, var(--ink-3) 0 4px, transparent 4px 8px);
     opacity: 0.55;
   }
-  /* 이번 주 책갈피(홈과 같은 장) — 베이지 틀에 담아 오른쪽에 살짝 기울여 둔다 */
+  /* 이번 주 말씀 카드(홈과 같은 장) — 베이지 틀에 담아 오른쪽에 살짝 기울여 둔다 */
   .md-wbm {
     position: relative;
     width: 236px;

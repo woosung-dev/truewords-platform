@@ -1065,7 +1065,7 @@ function StepPray({
 type ShareState = "idle" | "copied" | "failed";
 
 /**
- * 마친 화면의 이번 주 책갈피 — 홈과 같은 장(useThemeHomeCard)과 같은 배경. 고른 줄은 카드 안 엮인 줄로 들어가고,
+ * 마친 화면의 이번 주 말씀 카드 — 홈과 같은 장(useThemeHomeCard)과 같은 배경. 고른 줄은 카드 안 엮인 줄로 들어가고,
  * 막 마쳤으면 그 줄이 카드로 날아가 꽂힌다(PickFly). 장을 고르는 중이거나 없거나 못 읽으면 그리지 않는다.
  */
 function WeekLanding({ sentence, hasJustFinished }: { sentence: string; hasJustFinished: boolean }) {
@@ -1076,10 +1076,10 @@ function WeekLanding({ sentence, hasJustFinished }: { sentence: string; hasJustF
       <PhotoCard
         card={card}
         bg={cardBackground(card.id)}
-        label="이번 주 책갈피 카드"
+        label="이번 주 말씀 카드"
         extra={sentence ? <p className="md-wbm__woven">{sentence}</p> : null}
       />
-      <figcaption className="md-wbm__cap">이번 주 책갈피</figcaption>
+      <figcaption className="md-wbm__cap">이번 주 말씀 카드</figcaption>
       {hasJustFinished && sentence && <PickFly text={sentence} />}
     </figure>
   );

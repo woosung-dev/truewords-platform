@@ -93,7 +93,7 @@ export function setPersonalUser(userId: string | null): void {
   notifyPersonal();
 }
 
-// 이번 세션에 서버 답을 받아 캐시에 둔 계정. 이번 주 책갈피 고정(weekly-pick.ts)은 이 값이 지금 계정일 때만 적는다 —
+// 이번 세션에 서버 답을 받아 캐시에 둔 계정. 이번 주 말씀 카드 고정(weekly-pick.ts)은 이 값이 지금 계정일 때만 적는다 —
 // 예전 캐시·빈 답으로 고른 장이 한 주 내내 남지 않게.
 let loadedUser: string | null = null;
 

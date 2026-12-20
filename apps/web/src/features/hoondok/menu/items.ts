@@ -37,7 +37,7 @@ const GROUP_DEFS: readonly { id: string; title: string; items: readonly MenuItem
       { id: "read", label: "훈독하기", href: "/meditate", icon: BookOpenTextIcon },
       {
         id: "bookmark",
-        label: "이번 주 책갈피",
+        label: "이번 주 말씀 카드",
         href: "/bookmark",
         icon: BookmarkSimpleIcon,
         isAvailable: isHoondokCardsEnabled,

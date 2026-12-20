@@ -175,7 +175,7 @@ function ShelfPanel({ userId }: { userId: string }) {
         <p className="empty__body">오늘 훈독 화면에서 책갈피를 꺼내 보세요.</p>
         <p className="gd-cta">
           <Link className="btn btn-line btn--sm" href="/bookmark">
-            이번 주 책갈피
+            이번 주 말씀 카드
           </Link>
         </p>
       </div>
@@ -298,7 +298,7 @@ function GalleryPanel({ userId }: { userId: string }) {
         <p className="empty__body">훈독을 마치거나 책갈피를 사진 카드로 보내면 여기에 남아요.</p>
         <p className="gd-cta">
           <Link className="btn btn-line btn--sm" href="/bookmark">
-            이번 주 책갈피
+            이번 주 말씀 카드
           </Link>
         </p>
       </div>

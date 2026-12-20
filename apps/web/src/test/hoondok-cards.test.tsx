@@ -459,7 +459,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     expect(screen.getByRole("button", { name: "보내기" })).toBeInTheDocument();
   });
 
-  it("홈 이번 주 책갈피: 고를 장도 오늘 카드도 없으면 서고·검색으로 안내한다", async () => {
+  it("홈 이번 주 말씀 카드: 고를 장도 오늘 카드도 없으면 서고·검색으로 안내한다", async () => {
     const { ThemeBookmarkHome } = await import("@/features/hoondok/jeongseong/components/theme-home");
     render(wrap(<ThemeBookmarkHome todayCard={null} serverSlot="day" />));
     // 카드 목록은 한 번 다시 받아 본 뒤에 안내로 넘어간다(useCardList retry 1)
@@ -941,7 +941,7 @@ describe("플래그 · 화면 레지스트리", () => {
       backHref: "/garden",
     });
     expect(screenFor("/bookmark")).toMatchObject({
-      title: "이번 주 책갈피",
+      title: "이번 주 말씀 카드",
       tabId: "today",
       backHref: "/",
     });

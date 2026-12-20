@@ -123,7 +123,7 @@ describe("정성 시작 시트 (시안 11)", () => {
   it("주제를 골라야 다음으로 가고, 2단계 기본은 오늘부터 · 21일 · '오늘부터 시작'이다", async () => {
     render(wrap(<ThemeHomeSheets />));
     expect(await screen.findByRole("heading", { name: "무엇을 위한 정성인가요?" })).toBeInTheDocument();
-    expect(screen.getByText(/정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요/)).toBeInTheDocument();
+    expect(screen.getByText(/정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "주제를 골라 주세요" })).toBeDisabled();
 
     await toStep2();

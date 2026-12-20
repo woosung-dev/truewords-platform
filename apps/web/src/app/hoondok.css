@@ -378,7 +378,7 @@
   .appbar__in > .icon-btn + .icon-btn {
     margin-left: -8px;
   }
-  /* 뒤로 화살표는 왼쪽 여백 쪽으로 붙이고 제목과의 간격을 줄인다 — 390px 에서 "이번 주 책갈피" 가 말줄임 없이 들어간다 */
+  /* 뒤로 화살표는 왼쪽 여백 쪽으로 붙이고 제목과의 간격을 줄인다 — 390px 에서 "이번 주 말씀 카드" 가 말줄임 없이 들어간다 */
   .appbar__in > .icon-btn--back {
     margin-left: -10px;
     margin-right: -4px;

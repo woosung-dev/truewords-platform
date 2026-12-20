@@ -414,7 +414,7 @@ function StartSheet({ onClose }: { onClose: () => void }) {
   return (
     <ThemeSheet
       title="무엇을 위한 정성인가요?"
-      lede={step === 1 ? "두 개까지 골라요. 정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요." : undefined}
+      lede={step === 1 ? "두 개까지 골라요. 정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요." : undefined}
       onClose={onClose}
       hasCloseButton
     >

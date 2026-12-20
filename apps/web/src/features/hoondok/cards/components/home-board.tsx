@@ -1,7 +1,7 @@
 "use client";
 
 // SCR-PWA-022 홈 책갈피 자리의 대체 판. 카드가 없는 날(기능 꺼짐·오늘 카드 없음) 서고·검색으로 안내한다.
-// 홈 책갈피는 이번 주 책갈피 한 줄(weekly/components/week-home)이 맡는다.
+// 홈 책갈피는 이번 주 말씀 카드 한 줄(weekly/components/week-home)이 맡는다.
 // 홈의 채운 버튼은 오늘의 훈독 판(SCR-PWA-043) 하나라 이 판의 두 버튼은 모두 채우지 않는다.
 import { BooksIcon } from "@phosphor-icons/react/dist/ssr/Books";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";

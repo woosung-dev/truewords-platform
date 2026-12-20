@@ -1,4 +1,4 @@
-/* 이번 주 책갈피 (DEC-PWA-035). 홈 한 줄(SCR-PWA-038)·주일 접기(SCR-PWA-039)·엮인 줄(/bookmark)·정원 지난 주들(SCR-PWA-042).
+/* 이번 주 말씀 카드 (DEC-PWA-035). 홈 한 줄(SCR-PWA-038)·주일 접기(SCR-PWA-039)·엮인 줄(/bookmark)·정원 지난 주들(SCR-PWA-042).
    색은 토큰(var())만 쓴다. 홈 한 줄은 64px 입구라 작은 사진 썸네일만 두고 꺼내기 모션은 두지 않는다. */
 [data-app="hoondok"] {
   /* ---------- 홈 한 줄 ---------- */
@@ -62,6 +62,11 @@
     flex: none;
     color: var(--ink-3);
   }
+  /* 출처·열기는 넓은 화면 C1b 판(카드 모양)에서만 보인다 */
+  .wk-line__src,
+  .wk-line__more {
+    display: none;
+  }
   .wk-line--wait {
     background: var(--surface-2);
   }
@@ -71,6 +76,80 @@
     flex: none;
     width: 48px;
     height: 48px;
+  }
+
+  /* 넓은 화면 C1b 판(시안 .mark): 한 줄 대신 사진이 위, 문장·출처·열기가 아래인 카드. 오늘의 훈독 판과 높이를 맞추고 남는 높이는 사진이 받는다.
+     오른쪽 위에 금빛 리본(책갈피 끈)을 단다 */
+  @media (min-width: 1024px) {
+    .home__grid:not(:has(.wk-fold, .wk-open)) .wk-line {
+      position: relative;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      min-height: 320px;
+      padding: 0;
+      border: 0;
+      box-shadow: var(--shadow-card);
+    }
+    .home__grid:not(:has(.wk-fold, .wk-open)) .wk-line:not(.wk-line--wait) {
+      background: var(--photo-paper);
+      &::after {
+        content: "";
+        position: absolute;
+        top: -8px;
+        right: 34px;
+        width: 22px;
+        height: 78px;
+        background: var(--gold-2);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+      }
+      & .wk-line__img {
+        flex: 1 1 0;
+        width: 100%;
+        height: auto;
+        min-height: 120px;
+        border-radius: var(--r) var(--r) 0 0;
+      }
+      & .wk-line__t {
+        flex: none;
+        padding: 24px;
+      }
+      & .wk-line__k {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      & .wk-line__q {
+        display: -webkit-box;
+        margin-top: 10px;
+        font-size: 20px;
+        line-height: 1.6;
+        white-space: normal;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+      }
+      & .wk-line__src {
+        display: block;
+        margin-top: 10px;
+        font-size: 14px;
+        color: var(--ink-2);
+      }
+      & .wk-line__more {
+        display: block;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+        font-weight: 600;
+        text-align: right;
+        color: var(--ink-2);
+      }
+      & .wk-line__caret {
+        display: none;
+      }
+    }
+    .home__grid:not(:has(.wk-fold, .wk-open)) .wk-line--wait::before {
+      content: none;
+    }
   }
 
   /* ---------- 주일 접기 ---------- */
@@ -428,7 +507,7 @@
     }
   }
 
-  /* ---------- 꽂은 직후 열린 이번 주 책갈피 (시안 s08) — 하늘 아래에 이 블록만 ---------- */
+  /* ---------- 꽂은 직후 열린 이번 주 말씀 카드 (시안 s08) — 하늘 아래에 이 블록만 ---------- */
   .wk-open {
     display: flex;
     flex-direction: column;

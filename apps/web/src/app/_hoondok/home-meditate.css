@@ -124,6 +124,14 @@
     width: 100%;
     margin-top: 16px;
   }
+  /* 넓은 화면 C1b 판에서만 보이는 주제 제목·여는 말·짧게 하기. 좁은 화면은 버튼 묶음이 없는 것처럼 흐른다 */
+  .hd-home__sheet,
+  .hd-home__alt {
+    display: none;
+  }
+  .hd-home__foot {
+    display: contents;
+  }
 
   /* 넓은 화면(시안 s01pc): 판은 왼쪽 넓은 칸 — 발췌 두 줄, 버튼은 280px 왼쪽 정렬.
      주일 접기(s07pc)에는 오른쪽 400px 칸이라 발췌를 네 줄로 늘리고 버튼은 칸을 다 쓴다 */
@@ -149,6 +157,118 @@
     .home__grid:has(.wk-fold) .hd-home__go {
       align-self: stretch;
       width: 100%;
+    }
+  }
+
+  /* 넓은 화면 C1b 판(시안 .sheet): 시작 전·하는 중에는 주제 제목 · 책·범위·시간 · 여는 말 · 버튼(+짧게 하기).
+     책 이름·말씀하신 분 머리글(h2)은 화면 읽기용으로만 남기고, 첫 단락 발췌 대신 여는 말을 보인다. 마친 날은 위 모양 그대로다 */
+  @media (min-width: 1024px) {
+    .home__grid:not(:has(.wk-fold, .wk-open)) .hd-home {
+      box-shadow: var(--shadow-card);
+    }
+    .home__grid:not(:has(.wk-fold, .wk-open)) .hd-home:not([data-state="done"]) {
+      padding: 40px;
+      & .hd-home__top,
+      & .hd-home__q {
+        display: none;
+      }
+      &[data-state="start"] .hd-home__steps {
+        display: none;
+      }
+      & .hd-home__src {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      & .hd-home__sheet {
+        display: block;
+      }
+      & .hd-home__meta {
+        margin-top: 16px;
+      }
+      & .hd-home__foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 20px;
+        margin-top: auto;
+        padding-top: 28px;
+      }
+      & .hd-home__go {
+        width: auto;
+        min-width: 200px;
+        margin-top: 0;
+      }
+      & .hd-home__alt {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 4px;
+        border-radius: var(--r-xs);
+        font-size: 15px;
+        color: var(--ink-2);
+        text-decoration: none;
+      }
+      & .hd-home__alt b {
+        margin-right: 4px;
+        font-weight: 650;
+        color: var(--ink);
+        text-decoration: underline;
+        text-decoration-color: var(--line-2);
+        text-underline-offset: 5px;
+      }
+      & .hd-home__alt:hover b {
+        text-decoration-color: var(--ink);
+      }
+      & .hd-home__alt:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+    }
+    .hd-home__eyebrow {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      color: var(--ink-3);
+    }
+    .hd-home__topic {
+      margin: 20px 0 0;
+      font-family: var(--font-word);
+      font-size: clamp(28px, 2.4vw, 34px);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+    .hd-home__line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 10px 0 0;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+    .hd-home__line > [aria-hidden] {
+      color: var(--line-3);
+    }
+    .hd-home__range {
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .hd-home__open {
+      max-width: 30em;
+      margin: 20px 0 0;
+      font-size: 16.5px;
+      line-height: 1.75;
+      color: var(--ink-2);
+      text-wrap: balance;
     }
   }
 }

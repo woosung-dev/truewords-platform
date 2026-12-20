@@ -4,7 +4,7 @@ import type { CardPublic } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// 보내기 인사(DEC-PWA-042, D25): 인사 복사 → 보내기 시트(주일 접기는 지난주 책갈피, 정성 마친 날은 이번 주 책갈피) → 보낸 뒤 인사 토스트.
+// 보내기 인사(DEC-PWA-042, D25): 인사 복사 → 보내기 시트(주일 접기는 지난주 책갈피, 정성 마친 날은 이번 주 말씀 카드) → 보낸 뒤 인사 토스트.
 // 시트 자체는 hoondok-cards·kakao-share 테스트가 맡는다. 여기서는 결과(onDone)를 바로 고를 수 있는 자리로 바꿔 끼운다.
 const marked = vi.hoisted(() => ({ mutate: vi.fn() }));
 vi.mock("@/features/hoondok/cards/use-cards", async (importOriginal) => ({
@@ -253,7 +253,7 @@ describe("주일 접기 (SCR-PWA-039)", () => {
     expect(marked.mutate).toHaveBeenCalledWith(LAST_CARD.id);
   });
 
-  it("지난주 책갈피가 없으면 이번 주 책갈피로 시트를 연다", async () => {
+  it("지난주 책갈피가 없으면 이번 주 말씀 카드로 시트를 연다", async () => {
     sundayWith(null);
     stubClipboard(vi.fn().mockResolvedValue(undefined));
     render(wrap(<SundayFold sendCard={CARD} />));
@@ -300,20 +300,20 @@ describe("정성 마친 날 (시안 13 ②)", () => {
     await screen.findByRole("heading", { name: "21일 정성을 다 채웠어요" });
   }
 
-  it("마친 뒤 감사 카드 — 이번 주 책갈피를 보이고, 누르면 감사 인사를 복사하고 그 장으로 시트를 연다", async () => {
+  it("마친 뒤 감사 카드 — 이번 주 말씀 카드를 보이고, 누르면 감사 인사를 복사하고 그 장으로 시트를 연다", async () => {
     theme.card = CARD;
     const writeText = vi.fn().mockResolvedValue(undefined);
     stubClipboard(writeText);
     await finish();
     expect(screen.getByText("함께 기도해 준 분이 떠오르나요?")).toBeInTheDocument();
     expect(screen.getByText(`“${THANKS_GREETING}” 한 마디와 함께 보내 보세요.`)).toBeInTheDocument();
-    expect(screen.getByText("이번 주 책갈피")).toBeInTheDocument();
+    expect(screen.getByText("이번 주 말씀 카드")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "감사 인사와 함께 보내기" }));
     expect(writeText).toHaveBeenCalledWith(THANKS_GREETING);
     expect(screen.getByRole("dialog", { name: "보내기 시트" })).toHaveTextContent(`시트 카드: ${CARD.text}`);
   });
 
-  it("이번 주 책갈피를 모르면 감사 카드만 뺀다", async () => {
+  it("이번 주 말씀 카드를 모르면 감사 카드만 뺀다", async () => {
     theme.card = null;
     await finish();
     expect(screen.queryByRole("button", { name: "감사 인사와 함께 보내기" })).toBeNull();

@@ -1,8 +1,8 @@
 // SCR-PWA-002 오늘 훈독 (홈) "오늘의 하늘". 비로그인 읽기 + 로그인 시 완료·연속일(Phase 2).
 // 위는 KST 시간대 낮은 하늘(날짜 · 한 줄 인사 · 정성 칩, 오른쪽 위 오늘의 별 — 토요일 밤에는 이번 주 별자리 — 와 부엉이), 주인공은 "오늘의 훈독" 판(SCR-PWA-043) 하나다.
-// 그 아래 "이번 주 책갈피" 한 줄(/bookmark 입구), 땅에 실천 · 정성, 맨 끝에 눈 풍경.
+// 그 아래 "이번 주 말씀 카드" 한 줄(/bookmark 입구), 땅에 실천 · 정성, 맨 끝에 눈 풍경.
 // 책갈피는 한 주(일요일 시작) 한 장이다. 주일에 지난주가 아직 안 꽂혔으면 한 줄 대신 "정원에 꽂아 두기" 접기 카드가 하늘 바로 아래에 온다.
-// 꽂은 직후에는 하늘 아래에 새 이번 주 책갈피만 연다(WeekOpenProvider — 이 화면 메모리에만 있다). 카드가 없으면 서고·검색 안내다.
+// 꽂은 직후에는 하늘 아래에 새 이번 주 말씀 카드만 연다(WeekOpenProvider — 이 화면 메모리에만 있다). 카드가 없으면 서고·검색 안내다.
 // 설치 권유·알림 제안은 layout 의 하단 안내 자리가 그린다 — 홈은 HomeMissions 가 신호만 보낸다.
 import { SceneEnd } from "@/components/hoondok";
 import { loadHero, loadToday } from "@/features/hoondok/api";
@@ -33,7 +33,7 @@ export default async function HoondokHomePage() {
   // 요청 시각(KST)의 하늘. 클라이언트는 hydration 뒤 기기 시각으로 다시 고른다(home-sky.tsx useSkySlot)
   const skySlot = heroClock(hero).slot;
 
-  // 이번 주 책갈피 → 오늘의 훈독 → 정성 한 줄. 하늘에는 진행 중인 정성 칩("정성 12일째 · 가정을 위해")을 둔다.
+  // 이번 주 말씀 카드 → 오늘의 훈독 → 정성 한 줄. 하늘에는 진행 중인 정성 칩("정성 12일째 · 가정을 위해")을 둔다.
   // 정성 주제는 책갈피 고르기에만 쓰고 훈독(모두 같은 편성)은 바꾸지 않는다. 요즘 마음은 홈에 두지 않고 설정에서만 고른다(DEC-PWA-035 D11). 책갈피 플래그가 꺼지면 책갈피 줄 대신 서고 안내다.
   return (
     <section className="home home--jt">

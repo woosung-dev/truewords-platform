@@ -2,7 +2,7 @@
 
 // 보내기 인사(DEC-PWA-042, D25). 보내기 계기 두 곳(주일 접기 SCR-PWA-039 · 정성 마친 날)에서 인사 한 문장을 제안한다.
 // 버튼을 누르면 그 문장을 클립보드에 복사하고 보내기 시트(SCR-PWA-024)를 계기 화면이 넘긴 책갈피로 연다
-// (주일 접기는 보이는 지난주 책갈피, 정성 마친 날은 이번 주 책갈피). 시트·카드 이미지·카카오 피드는 그대로다.
+// (주일 접기는 보이는 지난주 책갈피, 정성 마친 날은 이번 주 말씀 카드). 시트·카드 이미지·카카오 피드는 그대로다.
 // 복사가 막혀도 문구가 화면에 있으니 오류를 띄우지 않는다. 인사는 저장하지 않는다.
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";
 import { useEffect, useRef, useState } from "react";

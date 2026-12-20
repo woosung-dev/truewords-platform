@@ -2,7 +2,7 @@
 
 // 설정 "요즘 마음" 한 줄 (DEC-PWA-035 D11). 요즘 마음은 먼저 묻지 않고 여기서만 고른다.
 // 고른 답은 로그인이면 계정(API-HD-126~128), 아니면 이 기기에 둔다 — 관심 주제·읽는 때는 그대로 두고 마음만 바꾼다.
-// 이번 주 책갈피는 한 주 동안 그대로이고, 마음은 다음 책갈피를 고를 때 정성 주제·지난주 엮은 줄 다음으로 쓰인다.
+// 이번 주 말씀 카드는 한 주 동안 그대로이고, 마음은 다음 책갈피를 고를 때 정성 주제·지난주 엮은 줄 다음으로 쓰인다.
 import { Check, Heart } from "lucide-react";
 import { useId, useState, useSyncExternalStore } from "react";
 import { HoondokButton } from "@/components/hoondok";

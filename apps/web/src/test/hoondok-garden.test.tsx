@@ -211,7 +211,7 @@ describe("GardenScreen 로그인", () => {
     renderGarden();
 
     expect(await screen.findByText("지금 하는 정성이 없어요")).toBeInTheDocument();
-    expect(screen.getByText("정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요")).toBeInTheDocument();
+    expect(screen.getByText("정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "정성 시작하기" })).toHaveAttribute("href", "/?sheet=jeongseong");
   });
 

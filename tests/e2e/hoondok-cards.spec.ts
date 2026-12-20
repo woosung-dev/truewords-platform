@@ -1,7 +1,7 @@
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { expect, signInWithGoogleApi, test } from "./hoondok-test";
 
-// 이번 주 책갈피 (PLAN-HD-012, SCR-PWA-022~026·038). 시드 seed_hoondok_journey.py 의 active 카드 3장 중 오늘 회전 카드를 쓴다.
+// 이번 주 말씀 카드 (PLAN-HD-012, SCR-PWA-022~026·038). 시드 seed_hoondok_journey.py 의 active 카드 3장 중 오늘 회전 카드를 쓴다.
 // 플래그 NEXT_PUBLIC_HOONDOK_CARDS=1 은 playwright.config webServer env 가 준다. 계정은 매번 새로 만든다(재실행 안전).
 const headers = { "X-Requested-With": "XMLHttpRequest" };
 
@@ -54,7 +54,7 @@ async function grantClipboard(context: BrowserContext, origin: string) {
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
 }
 
-test("홈 이번 주 책갈피 한 줄 → 받기 화면 → 보내기 시트 → 원문 밑줄 → 다시 꺼내기 (비로그인)", async ({
+test("홈 이번 주 말씀 카드 한 줄 → 받기 화면 → 보내기 시트 → 원문 밑줄 → 다시 꺼내기 (비로그인)", async ({
   page,
   baseURL,
 }) => {
@@ -62,9 +62,9 @@ test("홈 이번 주 책갈피 한 줄 → 받기 화면 → 보내기 시트 �
   const card = await todayCard(page);
 
   await page.goto("/");
-  // 홈은 "이번 주 책갈피" 한 줄(64px)만 둔다 — 답이 없는 비로그인은 첫날 오늘 편성 카드로 한 주를 고정한다
+  // 홈은 "이번 주 말씀 카드" 한 줄(64px)만 둔다 — 답이 없는 비로그인은 첫날 오늘 편성 카드로 한 주를 고정한다
   const line = page.locator(".wk-line");
-  await expect(line).toContainText("이번 주 책갈피");
+  await expect(line).toContainText("이번 주 말씀 카드");
   await expect(line).toContainText(card.text);
   await expect(line).toHaveAttribute("href", "/bookmark");
   expect((await line.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(64);
@@ -106,7 +106,7 @@ test("홈 이번 주 책갈피 한 줄 → 받기 화면 → 보내기 시트 �
   // 봉투에 다시 넣기 → 서고 원문: 인용 단락 안 문장 밑줄 + 여백 리본
   await reinsert.click();
   await expect(page).toHaveURL(new RegExp(`card=${card.id}`));
-  await expect(page.getByText("이번 주 책갈피가 꽂힌 자리예요.")).toBeVisible();
+  await expect(page.getByText("이번 주 말씀 카드가 꽂힌 자리예요.")).toBeVisible();
   await expect(page.locator(".verse--card .wd-card-ul")).toContainText(card.text.slice(0, 10));
   await expect(page.locator(".verse--card .wd-card-rib")).toBeVisible();
   expect(await overflow(page)).toBe(0);

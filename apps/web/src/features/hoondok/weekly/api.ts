@@ -7,7 +7,7 @@ import type {
 } from "@truewords/api-client-ts/types";
 import { hoondokRequest } from "../api-client";
 
-// 이번 주 책갈피 (API-HD-134~137). 화면 모델은 생성 SDK 타입 그대로다. 본인만 보는 값이라 로그인한 화면에서만 부른다.
+// 이번 주 말씀 카드 (API-HD-134~137). 화면 모델은 생성 SDK 타입 그대로다. 본인만 보는 값이라 로그인한 화면에서만 부른다.
 export type { WeeklyBookmarkHistory, WeeklyBookmarkPick, WeeklyBookmarkResponse, WeeklyBookmarkWeek, WovenLine };
 
 const PATH = "/hoondok/me/weekly-bookmark";

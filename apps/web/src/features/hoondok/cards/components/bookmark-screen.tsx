@@ -130,7 +130,7 @@ export function BookmarkScreen({
         <PhotoCard
           card={card}
           bg={defaultBackground(card.id)}
-          label="이번 주 책갈피 카드"
+          label="이번 주 말씀 카드"
           className="bmk-card"
           refs={{ card: bind("card") }}
         />

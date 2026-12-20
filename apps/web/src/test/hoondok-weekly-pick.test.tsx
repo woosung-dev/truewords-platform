@@ -33,7 +33,7 @@ vi.mock("@/features/hoondok/jeongseong/use-closings", async (importOriginal) => 
   ...(await importOriginal<object>()),
   useJeongseongClosings: () => ({ data: [], isPending: false }),
 }));
-// 이번 주 책갈피 계정 원본(API-HD-134·135). 기본은 조회 실패 — 기기 고정으로 이어 가는 경우
+// 이번 주 말씀 카드 계정 원본(API-HD-134·135). 기본은 조회 실패 — 기기 고정으로 이어 가는 경우
 const weekly = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() }));
 vi.mock("@/features/hoondok/weekly/api", () => ({ weeklyAPI: weekly }));
 vi.mock("@/features/hoondok/personal/personal-api", () => ({
@@ -154,7 +154,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("a) 같은 주에 마음을 바꿔도 이번 주 책갈피는 그대로", () => {
+describe("a) 같은 주에 마음을 바꿔도 이번 주 말씀 카드는 그대로", () => {
   it("useThemedCard — 카드와 고른 당시의 까닭을 유지한다", async () => {
     storeMoods(["tired"]);
     const { result } = renderHook(() => useThemedCard(null), { wrapper: wrapper() });
@@ -175,7 +175,7 @@ describe("a) 같은 주에 마음을 바꿔도 이번 주 책갈피는 그대로
       </QueryClientProvider>,
     );
     expect(await screen.findByText(COMFORT.text)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /이번 주 책갈피/ })).toHaveAttribute("href", "/bookmark");
+    expect(screen.getByRole("link", { name: /이번 주 말씀 카드/ })).toHaveAttribute("href", "/bookmark");
     act(() => writeAnswers({ moods: ["thankful"] }));
     expect(screen.getByText(COMFORT.text)).toBeInTheDocument();
     expect(screen.queryByText(THANK.text)).not.toBeInTheDocument();
@@ -476,7 +476,7 @@ describe("h) 정성 빌드에서 홈과 /bookmark 는 같은 장", () => {
   });
 });
 
-describe("i) 로그인 계정의 이번 주 책갈피(API-HD-134·135)", () => {
+describe("i) 로그인 계정의 이번 주 말씀 카드(API-HD-134·135)", () => {
   async function login(moods: string[]) {
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     vi.mocked(personalAPI.get).mockResolvedValue({ ...EMPTY_ACCOUNT, moods } as AccountAnswers);

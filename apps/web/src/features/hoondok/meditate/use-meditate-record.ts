@@ -86,7 +86,7 @@ export function applySaved(queryClient: QueryClient, userId: string, saved: Medi
     for (const queryKey of PROGRESS_KEYS) void queryClient.invalidateQueries({ queryKey });
     // 마친 날은 지난 훈독에 새로 남는다
     void queryClient.invalidateQueries({ queryKey: MEDITATE_PAST_KEY });
-    // 마친 날의 줄이 이번 주 책갈피에 엮인다
+    // 마친 날의 줄이 이번 주 말씀 카드에 엮인다
     void queryClient.invalidateQueries({ queryKey: WEEKLY_BOOKMARK_KEY });
   }
 }

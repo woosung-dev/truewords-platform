@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { CardPublic } from "@truewords/api-client-ts/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// 이번 주 책갈피 홈 한 줄 덧말 · 주일 아침 지난주 접기 카드 꽂기 (SCR-PWA-038·039, A.7·A.10)
+// 이번 주 말씀 카드 홈 한 줄 덧말 · 주일 아침 지난주 접기 카드 꽂기 (SCR-PWA-038·039, A.7·A.10)
 const session = vi.hoisted(() => ({ user: null as { id: string; email: string; display_name: string } | null }));
 vi.mock("@/features/identity/use-current-user", () => ({
   CURRENT_USER_KEY: ["hoondok", "me"],
@@ -162,7 +162,7 @@ describe("홈 한 줄", () => {
     );
     const { container } = renderHome();
     expect(await screen.findByText("· 오늘 줄이 엮였어요")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /이번 주 책갈피/ })).toHaveAttribute("href", "/bookmark");
+    expect(screen.getByRole("link", { name: /이번 주 말씀 카드/ })).toHaveAttribute("href", "/bookmark");
     // 아이콘 대신 /bookmark 카드와 같은 기본 사진 썸네일
     expect(container.querySelector(".wk-line__img")?.getAttribute("src")).toMatch(/^\/hoondok\/photos\/.+\.webp$/);
   });
@@ -276,13 +276,13 @@ describe("주일 아침 지난주 접기 카드", () => {
     weekly.get.mockResolvedValue(first);
     const view = renderHome();
     expect(await screen.findByRole("button", { name: "정원에 꽂아 두기" })).toBeInTheDocument();
-    expect(screen.getByText("꽂아 두면 이번 주 책갈피가 열려요")).toBeInTheDocument();
+    expect(screen.getByText("꽂아 두면 이번 주 말씀 카드가 열려요")).toBeInTheDocument();
     view.unmount();
 
     weekly.get.mockResolvedValue({ ...first, has_pinned_week: true });
     renderHome();
     expect(await screen.findByRole("button", { name: "정원에 꽂아 두기" })).toBeInTheDocument();
-    expect(screen.queryByText("꽂아 두면 이번 주 책갈피가 열려요")).not.toBeInTheDocument();
+    expect(screen.queryByText("꽂아 두면 이번 주 말씀 카드가 열려요")).not.toBeInTheDocument();
   });
 
   it("꽂기에 실패하면 다시 누르라고 알린다", async () => {

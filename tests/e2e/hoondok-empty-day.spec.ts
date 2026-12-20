@@ -77,7 +77,7 @@ test.afterAll(() => {
 
 test("기록 없음: 홈 실천은 이어 읽기 하나, 함께 읽기 숫자 없음", async ({ page }) => {
   await page.goto("/");
-  // 홈 맨 위 줄은 이번 주 책갈피라 편성 유무와 무관하다
+  // 홈 맨 위 줄은 이번 주 말씀 카드라 편성 유무와 무관하다
   await expect(page.locator(".wk-line")).toBeVisible();
   await expect(page.getByText("오늘은 정해진 말씀이 없어요")).toHaveCount(0);
   await expect.poll(() => missionOrder(page)).toEqual(["말씀 읽기 · 이어 읽기"]);

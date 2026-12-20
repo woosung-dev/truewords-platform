@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, signInWithGoogle, test } from "./hoondok-test";
 
-// 맞춤 말씀 앱 안 화면: 가입 직후 홈 → 홈 이번 주 책갈피 한 줄 → (안 골랐으면 정원 맨 아래 안내) → 설정에서 관심사 바꾸기.
+// 맞춤 말씀 앱 안 화면: 가입 직후 홈 → 홈 이번 주 말씀 카드 한 줄 → (안 골랐으면 정원 맨 아래 안내) → 설정에서 관심사 바꾸기.
 // 로그인 상태라 답은 계정(API-HD-127 PUT)에 저장하고 카드는 기기에서 고른다(카드 목록은 시드 3장, topic "감사").
 // 선택값은 계정 저장 요청 본문에만 실리고 주소나 다른 요청에는 실리지 않는다.
 // 정적 경로(/family 등)와 겹치지 않게 쿼리·조각과 요청 본문만 본다
@@ -27,11 +27,11 @@ async function noOverflow(page: Page) {
   );
 }
 
-test("가입 직후 홈은 이번 주 책갈피 한 줄이고, 고르기 안내는 정원 맨 아래 한 줄이다", async ({ page }) => {
+test("가입 직후 홈은 이번 주 말씀 카드 한 줄이고, 고르기 안내는 정원 맨 아래 한 줄이다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signUp(page, "건너뛴식구");
   const line = page.locator(".wk-line");
-  await expect(line).toContainText("이번 주 책갈피");
+  await expect(line).toContainText("이번 주 말씀 카드");
   await expect(line).toHaveAttribute("href", "/bookmark");
   await noOverflow(page);
   await page.goto("/garden");
@@ -42,15 +42,15 @@ test("가입 직후 홈은 이번 주 책갈피 한 줄이고, 고르기 안내�
   await noOverflow(page);
 });
 
-test("관심사와 마음을 고르면 계정에 저장되고, 홈에는 이번 주 책갈피 한 줄만 놓인다", async ({ page }) => {
+test("관심사와 마음을 고르면 계정에 저장되고, 홈에는 이번 주 말씀 카드 한 줄만 놓인다", async ({ page }) => {
   test.setTimeout(60_000);
   const leaks: string[] = [];
   page.on("request", (request) => {
     if (carriesSelection(request.url(), request.postData(), request.method())) leaks.push(request.url());
   });
   await signUp(page, "고른식구");
-  // 홈: 이번 주 책갈피 한 줄. 까닭 줄·바꾸기는 홈에 두지 않는다(설정 "나에게 맞추기")
-  await expect(page.locator(".wk-line")).toContainText("이번 주 책갈피");
+  // 홈: 이번 주 말씀 카드 한 줄. 까닭 줄·바꾸기는 홈에 두지 않는다(설정 "나에게 맞추기")
+  await expect(page.locator(".wk-line")).toContainText("이번 주 말씀 카드");
   await noOverflow(page);
 
   // 관심사와 마음: 위기 선택지 없음 · 저장은 계정에

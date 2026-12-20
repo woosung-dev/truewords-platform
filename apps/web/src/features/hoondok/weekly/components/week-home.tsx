@@ -1,11 +1,11 @@
 "use client";
 
-// SCR-PWA-038 홈 "이번 주 책갈피" 한 줄(64px)과 SCR-PWA-039 주일 접기 "정원에 꽂아 두기".
-// 한 줄은 /bookmark(이번 주 책갈피 상세)로 간다. 앞에는 /bookmark 와 같은 사진 썸네일을 둔다. 덧말은 하나만 붙인다.
+// SCR-PWA-038 홈 "이번 주 말씀 카드" 한 줄(64px)과 SCR-PWA-039 주일 접기 "정원에 꽂아 두기".
+// 한 줄은 /bookmark(이번 주 말씀 카드 상세)로 간다. 앞에는 /bookmark 와 같은 사진 썸네일을 둔다. 덧말은 하나만 붙인다.
 // 로그인 사용자의 지난주가 아직 정원에 안 꽂혔으면(주일 아침) 한 줄 대신 지난주 접기 카드(SundayFold)가 하늘 바로 아래에 온다 —
-// 이번 주 장이 있든 없든 접기는 지난주(134 last_week)만 보고 그린다. 꽂으면 하늘 아래에 새 이번 주 책갈피가 열린다(week-open.tsx).
+// 이번 주 장이 있든 없든 접기는 지난주(134 last_week)만 보고 그린다. 꽂으면 하늘 아래에 새 이번 주 말씀 카드가 열린다(week-open.tsx).
 // 접지 않아도 월요일 05시에는 서버가 꽂힌 것으로 계산한다(QB).
-// 접기 카드 아래에는 보내기 인사(DEC-PWA-042) 한 줄 — 인사를 복사하고 화면에 보이는 지난주 책갈피(없을 때만 이번 주 책갈피)로 보내기 시트를 연다.
+// 접기 카드 아래에는 보내기 인사(DEC-PWA-042) 한 줄 — 인사를 복사하고 화면에 보이는 지난주 책갈피(없을 때만 이번 주 말씀 카드)로 보내기 시트를 연다.
 import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
 import Link from "next/link";
 import { type ReactNode, useId, useRef } from "react";
@@ -32,8 +32,13 @@ export function WeekBookmarkLine({ card, note }: { card: CardPublic; note: strin
       {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
       <img className="wk-line__img" src={photoSrc(defaultBackground(card.id))} alt="" />
       <span className="wk-line__t">
-        <span className="wk-line__k">이번 주 책갈피{note ? <em> {note}</em> : null}</span>
+        <span className="wk-line__k">이번 주 말씀 카드{note ? <em> {note}</em> : null}</span>
         <span className="wk-line__q">{card.text}</span>
+        {/* 넓은 화면(시안 C1b mark)에서만 보이는 출처·열기 줄. 좁은 화면 한 줄에서는 숨는다(weekly.css) */}
+        {card.source_label ? <span className="wk-line__src">{card.source_label}</span> : null}
+        <span className="wk-line__more" aria-hidden="true">
+          열기 →
+        </span>
       </span>
       <CaretRightIcon className="wk-line__caret" size={18} aria-hidden="true" />
     </Link>
@@ -47,7 +52,7 @@ export function WeekLineSkeleton() {
       className="card wk-line wk-line--wait"
       role="status"
       aria-busy="true"
-      aria-label="이번 주 책갈피를 불러오는 중"
+      aria-label="이번 주 말씀 카드를 불러오는 중"
     />
   );
 }
@@ -107,7 +112,7 @@ function LastWeekFold({
         </>
       ) : null}
       {/* 꽂아 둔 주가 하나도 없는 사람에게만 버튼 위 한 줄(QC). 접기 카드는 주일에만 보이므로 주일에만 나온다 */}
-      {isFirstPin ? <p className="wk-fold__hint">꽂아 두면 이번 주 책갈피가 열려요</p> : null}
+      {isFirstPin ? <p className="wk-fold__hint">꽂아 두면 이번 주 말씀 카드가 열려요</p> : null}
       <button type="button" className="btn btn-line wk-fold__keep" onClick={onPin} disabled={isPending}>
         정원에 꽂아 두기
       </button>
@@ -135,7 +140,7 @@ function useOpenLastWeek(userId: string | null, today: string) {
 }
 
 /**
- * 주일 접기 카드. 지난주가 안 꽂혔을 때만 그린다. sendCard 는 지난주 장이 없을 때 보낼 이번 주 책갈피(모르면 null).
+ * 주일 접기 카드. 지난주가 안 꽂혔을 때만 그린다. sendCard 는 지난주 장이 없을 때 보낼 이번 주 말씀 카드(모르면 null).
  * 꽂으면 사진 카드 자리를 넘겨 정원 탭으로 날리고 하늘 아래 열림으로 바꾼다(WeekOpenProvider).
  */
 export function SundayFold({ sendCard }: { sendCard: CardPublic | null }) {
@@ -158,7 +163,7 @@ export function SundayFold({ sendCard }: { sendCard: CardPublic | null }) {
       () => {},
     );
   };
-  // 보내는 장은 접기 카드에 보이는 지난주 책갈피다. 지난주 장이 없을 때만 이번 주 책갈피를 보낸다
+  // 보내는 장은 접기 카드에 보이는 지난주 책갈피다. 지난주 장이 없을 때만 이번 주 말씀 카드를 보낸다
   const sendTarget = last?.card ?? sendCard;
 
   return (

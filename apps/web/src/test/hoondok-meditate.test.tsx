@@ -132,7 +132,7 @@ const WEEK_CARD = {
   topic: null,
   can_read_full_text: false,
 };
-/** 비로그인 이번 주 책갈피 — 카드 목록에서 고른다(홈과 같은 장) */
+/** 비로그인 이번 주 말씀 카드 — 카드 목록에서 고른다(홈과 같은 장) */
 const GUEST_WITH_CARD: Routes = {
   ...GUEST,
   "GET /hoondok/cards": { items: [WEEK_CARD] },
@@ -245,7 +245,12 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     expect(container.querySelector(".hd-home__by")).toHaveTextContent("참부모님");
     expect(container.querySelector(".hd-home__q")).toHaveTextContent(/^하나님은 사랑이시다\. 사랑은 주는 것이다\.$/);
     expect(container.querySelector(".hd-home__meta")).toBeNull();
-    expect(screen.queryByText(/네 단계 약 7분/)).not.toBeInTheDocument();
+    // 넓은 화면 판(시안 C1b): 눈썹 · 글 제목 · 구간 줄 · 여는 말 · "짧게 하기"(시작 전에만). 좁은 화면에서는 CSS 로 숨는다
+    expect(container.querySelector(".hd-home__eyebrow")).toHaveTextContent("오늘의 훈독");
+    expect(container.querySelector(".hd-home__topic")).toHaveTextContent("사랑은 주는 것");
+    expect(container.querySelector(".hd-home__line")).toHaveTextContent("말씀 1–2·네 단계 약 7분");
+    expect(container.querySelector(".hd-home__open")).toHaveTextContent("오늘은 주는 사랑을 생각해요.");
+    expect(screen.getByRole("link", { name: "짧게 하기 · 약 3분" })).toHaveAttribute("href", "/meditate?short=1");
     expect(screen.getByRole("link", { name: "훈독 시작하기" })).toHaveAttribute("href", "/meditate");
     expect(container.querySelector(".hd-home")).toHaveAttribute("data-state", "start");
     expect(container.querySelectorAll(".mission__dots > span")).toHaveLength(4);
@@ -276,6 +281,8 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     expect(container.querySelector(".hd-home__meta")?.textContent).toMatch(/^적용부터 이어 해요/);
     expect(container.querySelectorAll(".mission__dots > span[data-s='done']")).toHaveLength(2);
     expect(filledButtons(container)).toBe(1);
+    // 짧게 하기는 시작 전에만 고른다 — 이미 시작한 흐름을 덮지 않는다
+    expect(screen.queryByRole("link", { name: /짧게 하기/ })).not.toBeInTheDocument();
   });
 
   it("로그인해 마친 날: 막대 대신 ✓ 새김·기도 칩과 오늘 새긴 줄, 채운 버튼 없이 '오늘 기록 보기' 가 그날 기록으로 간다", async () => {
@@ -755,23 +762,23 @@ describe("말씀 카드 머리·위치 줄과 마친 화면 (s02·s03)", () => {
     expect(wordHeadLabel({ work_title: "  ", paragraph_from: 3, paragraph_to: 3 })).toBe("말씀 3");
   });
 
-  it("마친 화면: 건너뛴 단계 상자 없이, 이번 주 책갈피 카드(홈과 같은 장) 안에 고른 줄이 엮여 있다", async () => {
+  it("마친 화면: 건너뛴 단계 상자 없이, 이번 주 말씀 카드(홈과 같은 장) 안에 고른 줄이 엮여 있다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
     localStorage.setItem("hoondok:keep-ask-shown", "1");
     mockApi(GUEST_WITH_CARD);
     render(wrap(<MeditateFlow serverSlot="day" />));
     await finishShort();
-    const landing = (await screen.findByText("이번 주 책갈피", { selector: "figcaption" })).closest("figure");
-    if (!landing) throw new Error("이번 주 책갈피 figure 없음");
+    const landing = (await screen.findByText("이번 주 말씀 카드", { selector: "figcaption" })).closest("figure");
+    if (!landing) throw new Error("이번 주 말씀 카드 figure 없음");
     expect(landing).toHaveTextContent(WEEK_CARD.text);
     expect(landing.querySelector(".md-wbm__woven")).toHaveTextContent(CONTENT.content.key_sentence);
-    expect(landing.querySelector(".md-wbm__cap")).toHaveTextContent("이번 주 책갈피");
+    expect(landing.querySelector(".md-wbm__cap")).toHaveTextContent("이번 주 말씀 카드");
     // 날짜 도장·다짐 줄은 카드에 없다
     expect(landing).not.toHaveTextContent("오늘 훈독");
     expect(screen.queryByText(/건너뛴 단계/)).toBeNull();
   });
 
-  it("이번 주 책갈피를 못 읽으면 카드 없이 마친 화면과 버튼은 그대로다", async () => {
+  it("이번 주 말씀 카드를 못 읽으면 카드 없이 마친 화면과 버튼은 그대로다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
     localStorage.setItem("hoondok:keep-ask-shown", "1");
     mockApi(GUEST); // GET /hoondok/cards 404
@@ -780,7 +787,7 @@ describe("말씀 카드 머리·위치 줄과 마친 화면 (s02·s03)", () => {
     expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "간직하기" })).toBeInTheDocument();
     await waitFor(() => expect(vi.mocked(hoondokRequest).mock.calls.some(([p]) => p === "/hoondok/cards")).toBe(true));
-    expect(screen.queryByText("이번 주 책갈피", { selector: "figcaption" })).toBeNull();
+    expect(screen.queryByText("이번 주 말씀 카드", { selector: "figcaption" })).toBeNull();
     expect(document.querySelector(".md-fly")).toBeNull();
   });
 

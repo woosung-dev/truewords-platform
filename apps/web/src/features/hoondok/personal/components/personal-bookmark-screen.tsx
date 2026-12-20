@@ -1,6 +1,6 @@
 "use client";
 
-// /bookmark 이번 주 책갈피 (SCR-PWA-023). 홈 한 줄과 같은 장(한 주 고정, useWeeklyCard)으로 받기 화면을 열고 보내기 줄 아래에 이번 주 엮인 줄을 둔다.
+// /bookmark 이번 주 말씀 카드 (SCR-PWA-023). 홈 한 줄과 같은 장(한 주 고정, useWeeklyCard)으로 받기 화면을 열고 보내기 줄 아래에 이번 주 엮인 줄을 둔다.
 // 받기 API(049)는 아무 active 카드나 받으므로 서버 변경이 없다. 고르기가 끝나기 전에는 받기 화면을 그리지 않는다 —
 // 오늘 편성 카드로 먼저 열리면 그 카드를 받은 것으로 기록하고 모션이 두 번 돈다.
 // 홈이 정성 주제로 고르므로 답이 없어도 홈과 같은 훅(useThemeHomeCard)으로 고른다.
@@ -16,7 +16,7 @@ type Props = { todayCard: CardPublic | null; today: string; from?: string; empty
 /** 어느 장인지 정하기 전의 자리. 사진 카드(4:5)와 같은 비율의 정적 회색 자리만 둔다 */
 function Waiting() {
   return (
-    <section className="col" role="status" aria-busy="true" aria-label="이번 주 책갈피를 불러오는 중">
+    <section className="col" role="status" aria-busy="true" aria-label="이번 주 말씀 카드를 불러오는 중">
       <span className="skeleton bmk-skel" />
     </section>
   );

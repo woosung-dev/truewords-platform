@@ -4,7 +4,7 @@
 // 진행은 "N일 중 M일째" 글자로만. 받은 책갈피 수의 합계·읽은 날 수·남은 날은 쓰지 않는다.
 // 정성은 책갈피를 모으는 기간이 아니다(D13) — 이 기간에 받은 책갈피 목록·고른 한 장을 그리지 않는다.
 // 마치며 적은 한 줄은 계정에 남는다(API-HD-097). 한 줄은 본인만 보고 로그·오류 수집에 싣지 않는다.
-// 마친 직후에는 감사 인사(DEC-PWA-042)와 함께 이번 주 책갈피를 보내는 카드를 둔다.
+// 마친 직후에는 감사 인사(DEC-PWA-042)와 함께 이번 주 말씀 카드를 보내는 카드를 둔다.
 // 마지막 날 마치기는 오늘 훈독을 마친 뒤에만 연다 — 화면에서만 막는 규칙이고 API 는 막지 않는다(시안 13).
 import { FlameIcon } from "@phosphor-icons/react/dist/ssr/Flame";
 import { AlertCircle, Check, ChevronRight, Lock, Pencil } from "lucide-react";
@@ -81,7 +81,7 @@ export function JeongseongOverviewScreen() {
             <p className="empty__body">
               {isError
                 ? "잠시 뒤 다시 시도해 주세요."
-                : "마음을 정하고 기간을 고르면 정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요."}
+                : "마음을 정하고 기간을 고르면 정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요."}
             </p>
             {!isError && (
               <p className="gd-cta">
@@ -210,7 +210,7 @@ function useTodayHoondok(user: HoondokUser | null): "done" | "todo" | "open" | "
 
 /** 마친 직후(시안 13 ②). 다 채웠으면 "N일 정성을 다 채웠어요", 일찍 마쳤으면 "정성을 여기서 마쳤어요" */
 function ClosedNow({ target, today, userId }: { target: ClosingSource; today: string; userId: string }) {
-  // 보낼 장은 홈·/bookmark 와 같은 이번 주 책갈피. 모르거나 없으면 감사 카드만 뺀다
+  // 보낼 장은 홈·/bookmark 와 같은 이번 주 말씀 카드. 모르거나 없으면 감사 카드만 뺀다
   const { card } = useThemeHomeCard(null);
   const greeting = useGreetingShare(userId);
   // 부엉이는 홈 하늘과 같은 시간대 그림이다. 마친 것을 축하하는 연출은 하지 않는다(DEC-PWA-019)
@@ -243,7 +243,7 @@ function ClosedNow({ target, today, userId }: { target: ClosingSource; today: st
               style={{ backgroundImage: `url(${photoSrc(defaultBackground(card.id))})` }}
             />
             <span>
-              <small>이번 주 책갈피</small>
+              <small>이번 주 말씀 카드</small>
               <b>{card.text}</b>
             </span>
           </div>
@@ -495,7 +495,7 @@ export function ThemeGardenSections() {
             <div className="jt-row">
               <div className="jt-row__bd">
                 <p className="jt-row__t">지금 하는 정성이 없어요</p>
-                <p className="jt-row__s">정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요</p>
+                <p className="jt-row__s">정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요</p>
               </div>
               <Link className="btn btn-line btn--sm" href={START_SHEET_HREF} aria-label="정성 시작하기">
                 시작

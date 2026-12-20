@@ -1,6 +1,6 @@
 import { addDaysIso } from "../today";
 
-// 이번 주 책갈피 표기. 날짜는 KST 하루(05시 경계) ISO 문자열이고, 주는 일요일에 시작한다(DEC-PWA-035).
+// 이번 주 말씀 카드 표기. 날짜는 KST 하루(05시 경계) ISO 문자열이고, 주는 일요일에 시작한다(DEC-PWA-035).
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
 function parts(iso: string) {

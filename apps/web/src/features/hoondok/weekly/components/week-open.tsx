@@ -1,6 +1,6 @@
 "use client";
 
-// 주일에 지난주를 정원에 꽂은 직후(시안 s08-1): 하늘 아래에 새 이번 주 책갈피만 크게 연다.
+// 주일에 지난주를 정원에 꽂은 직후(시안 s08-1): 하늘 아래에 새 이번 주 말씀 카드만 크게 연다.
 // 열림은 이 화면 메모리에만 있다 — 새로고침·다시 들어오면 평일 홈이다. 홈(page.tsx)이 Provider 로 감싸 형제 블록이 같은 값을 본다.
 // 꽂는 순간 리본 단 지난주 사진 카드 사본이 줄어들며 엷은 점선 궤적을 따라 "나의 정원" 탭으로 날아가 사라지고, 그동안 토스트를 함께 띄운다.
 // 움직임 줄이기면 날지 않고 궤적도 없다.
@@ -237,10 +237,10 @@ export function WeekOpen({ card, labels }: { card: CardPublic | undefined; label
   return (
     <section className="wk-open" aria-labelledby={titleId}>
       <h2 className="wk-open__k" id={titleId}>
-        이번 주 책갈피 <span>{weekRangeLabel(weekStart)}</span>
+        이번 주 말씀 카드 <span>{weekRangeLabel(weekStart)}</span>
       </h2>
       {card ? (
-        <PhotoCard card={card} bg={cardBackground(card.id)} label="이번 주 책갈피 카드" className="wk-open__card" />
+        <PhotoCard card={card} bg={cardBackground(card.id)} label="이번 주 말씀 카드" className="wk-open__card" />
       ) : (
         <div className="wk-open__card wk-open__card--wait" aria-busy="true" />
       )}

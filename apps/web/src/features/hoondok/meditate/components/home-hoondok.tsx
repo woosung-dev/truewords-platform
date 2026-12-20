@@ -7,6 +7,8 @@
 // 마친 뒤(progress.finished — /meditate 마침 화면과 같은 기준이고, 마치기는 새김+기도를 해야 된다)에는 막대 대신 머리 줄의 "✓ 새김·기도" 칩과
 // (하늘의 오늘 별이 실제로 켜졌을 때만 — 같은 요약(summary) 캐시를 본다 — 칩 뒤에 "· 오늘의 별이 켜졌어요" 를 이어 별의 뜻을 알린다)
 // 오늘 새긴 줄(로그인: 이번 주 엮인 줄 중 오늘 것, 비로그인: 이 탭 임시본의 첫 밑줄 [가정])을 둔다. 값이 없으면 그 자리를 그리지 않는다.
+// 넓은 화면(≥1024, 시안 C1b sheet)의 시작 전·진행 중 판은 눈썹 "오늘의 훈독" · 글 제목 · "책 이름 · 말씀 구간 · 네 단계 약 7분" · 여는 말로 보이고,
+// 시작 전에만 버튼 옆에 "짧게 하기 · 약 3분"을 둔다. 이 줄들은 좁은 화면에서 숨는다(home-meditate.css).
 // 버튼은 하나이고 판 너비를 채운다: 시작·이어 하기는 채운 버튼, 마친 뒤 "오늘 기록 보기"는 테두리 버튼이라 마친 판에는 채운 버튼이 없다.
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
 import Link from "next/link";
@@ -23,6 +25,8 @@ import { useAiDailyToday } from "../use-ai-daily";
 import { useTodayProgress } from "../use-today-progress";
 
 const MEDITATE_HREF = "/meditate";
+// 넓은 화면 판의 "짧게 하기 · 약 3분" — 새김·기도만 하는 짧은 흐름(?short=1)으로 바로 들어간다
+const MEDITATE_SHORT_HREF = "/meditate?short=1";
 // 화자는 데이터가 없어 고정한다(DB·API 필드를 두지 않는다)
 const SPEAKER = "참부모님";
 
@@ -119,6 +123,27 @@ export function HomeHoondok() {
           </span>
         ) : null}
       </div>
+      {state === "done" ? null : (
+        <div className="hd-home__sheet">
+          <p className="hd-home__eyebrow">오늘의 훈독</p>
+          {/* 책 이름이 없으면 h2 가 이미 글 제목이라 화면 읽기 프로그램에는 한 번만 읽힌다 */}
+          <p className="hd-home__topic" aria-hidden={data.work_title ? undefined : true}>
+            {data.content.title}
+          </p>
+          <p className="hd-home__line">
+            {data.work_title ? (
+              <>
+                <span>{data.work_title}</span>
+                <span aria-hidden="true">·</span>
+              </>
+            ) : null}
+            <span className="hd-home__range">{rangeLabel(data)}</span>
+            <span aria-hidden="true">·</span>
+            <span>네 단계 약 7분</span>
+          </p>
+          {data.content.opening ? <p className="hd-home__open">{data.content.opening}</p> : null}
+        </div>
+      )}
       <div className="hd-home__src">
         <h2 className="hd-home__title" id="hd-home-title">
           {data.work_title ?? data.content.title}
@@ -140,16 +165,23 @@ export function HomeHoondok() {
         </>
       )}
       <MissionPeople kind="meditate" />
-      {state === "done" ? (
-        // 로그인이면 오늘 기록(지난 훈독 하루 보기), 비로그인이면 이 탭의 마침 화면
-        <Link className="btn btn-line hd-home__go" href={user ? pastDayHref(data.open_date) : MEDITATE_HREF}>
-          오늘 기록 보기
-        </Link>
-      ) : (
-        <Link className="btn btn-primary hd-home__go" href={MEDITATE_HREF}>
-          {state === "doing" ? "이어 하기" : "훈독 시작하기"}
-        </Link>
-      )}
+      <div className="hd-home__foot">
+        {state === "done" ? (
+          // 로그인이면 오늘 기록(지난 훈독 하루 보기), 비로그인이면 이 탭의 마침 화면
+          <Link className="btn btn-line hd-home__go" href={user ? pastDayHref(data.open_date) : MEDITATE_HREF}>
+            오늘 기록 보기
+          </Link>
+        ) : (
+          <Link className="btn btn-primary hd-home__go" href={MEDITATE_HREF}>
+            {state === "doing" ? "이어 하기" : "훈독 시작하기"}
+          </Link>
+        )}
+        {state === "start" ? (
+          <Link className="hd-home__alt" href={MEDITATE_SHORT_HREF}>
+            <b>짧게 하기</b> · 약 3분
+          </Link>
+        ) : null}
+      </div>
     </section>
   );
 }

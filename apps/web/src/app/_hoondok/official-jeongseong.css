@@ -52,6 +52,43 @@
     outline-offset: 2px;
   }
 
+  /* 넓은 화면 C1b 판(시안 .notice): 판 전체 폭의 따뜻한 안내 띠 — 금빛 점 · 굵은 한 줄 · 테두리 버튼 */
+  @media (min-width: 1024px) {
+    .home__grid:not(:has(.wk-fold, .wk-open)) .oj-line .jt-row {
+      gap: 16px;
+      padding: 16px 16px 16px 39px;
+      border-color: color-mix(in srgb, var(--gold-2) 60%, var(--surface));
+      background: color-mix(in srgb, var(--hl-1) 50%, var(--surface));
+      box-shadow: none;
+      & .oj-line__ic {
+        width: 8px;
+        height: 8px;
+        background: var(--gold-2);
+      }
+      & .oj-line__ic > svg {
+        display: none;
+      }
+      & .jt-row__t {
+        font-size: 16px;
+        font-weight: 650;
+        color: var(--ink);
+      }
+      & .oj-line__go {
+        min-height: 44px;
+        padding: 0 18px;
+        border: 1px solid var(--line-2);
+        border-radius: var(--r);
+        background: transparent;
+        color: var(--ink);
+        font-size: 14.5px;
+        font-weight: 650;
+      }
+      & .oj-line__go:hover {
+        background: var(--surface);
+      }
+    }
+  }
+
   /* 칩이 버튼일 때 — 링크 칩(.jt-chip)과 같은 모양 */
   .oj-chip {
     border: 0;

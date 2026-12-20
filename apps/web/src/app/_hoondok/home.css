@@ -1677,7 +1677,7 @@
       margin-top: 10px;
     }
   }
-  /* 꽂은 직후(시안 s08): 하늘 아래에는 열린 이번 주 책갈피만 둔다. "오늘 훈독으로"를 누르면 .wk-open 이 빠지며 돌아온다 */
+  /* 꽂은 직후(시안 s08): 하늘 아래에는 열린 이번 주 말씀 카드만 둔다. "오늘 훈독으로"를 누르면 .wk-open 이 빠지며 돌아온다 */
   .home:has(.wk-open) .home__ground > :not(.home__grid),
   .home:has(.wk-open) .home__grid > :not(.home__col--side),
   .home:has(.wk-open) .home__col--side > :not(.wk-open),
@@ -1858,7 +1858,7 @@
       flex-grow: 1.6;
     }
 
-    /* 두 칸(시안 .dk-main): 왼쪽 = 오늘의 훈독 → 공식 정성 한 줄, 오른쪽 = 이번 주 책갈피 → 말씀 이어 읽기.
+    /* 두 칸(시안 .dk-main): 왼쪽 = 오늘의 훈독 → 공식 정성 한 줄, 오른쪽 = 이번 주 말씀 카드 → 말씀 이어 읽기.
        정성 살펴보기 줄은 왼쪽 칸 아래에 잇는다(오른쪽 칸은 두 줄을 차지해 남는 높이를 1fr 줄이 받는다) */
     .home__grid {
       display: grid;
@@ -1942,6 +1942,57 @@
     }
     .home .notice {
       padding-top: 40px;
+    }
+  }
+
+  /* ---------- 넓은 화면 C1b 판: 12칸 — 위 줄 오늘의 훈독(7)·이번 주 말씀 카드(5), 공식 정성 띠(12), 아래 오늘 이어서(7)·말씀 서고(5).
+     주일 접기·새 장 열기 동안은 위 두 칸 규칙 그대로다. 판은 하늘 아래쪽(능선)에 걸쳐 올라오고 부엉이는 판 위에 앉는다.
+     새벽 안내·서고 안내판(자기 부엉이가 있다)이 있는 날은 올리지 않는다 ---------- */
+  @media (min-width: 1024px) {
+    .home {
+      --home-rise: 0px;
+    }
+    .home:not(:has(.wk-fold, .wk-open, .home-dawn, .home-board)) {
+      --home-rise: 56px;
+      & .home__grid {
+        margin-top: calc(-1 * var(--home-rise));
+        padding-top: 0;
+      }
+    }
+    .sky--home {
+      height: calc(240px + var(--home-rise));
+    }
+    .sky__owl {
+      bottom: max(6px, calc(var(--home-rise) - 4px));
+    }
+    .home__grid:not(:has(.wk-fold, .wk-open)) {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-rows: none;
+      gap: 32px;
+      align-items: stretch;
+      & > .home__col {
+        display: contents;
+      }
+      & .hd-home {
+        grid-column: 1 / span 7;
+        grid-row: 1;
+      }
+      & > .home__col--side > :not(.home__practice, .home__today) {
+        grid-column: 8 / span 5;
+        grid-row: 1;
+      }
+      & .oj-line {
+        grid-column: 1 / -1;
+      }
+      & .home__practice,
+      & > .jt-side {
+        grid-column: 1 / span 7;
+        grid-row: auto;
+        margin-top: 0;
+      }
+      & .wk-home > .wk-line {
+        flex: 1 1 auto;
+      }
     }
   }
 }

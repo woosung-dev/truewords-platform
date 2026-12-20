@@ -4,7 +4,7 @@ import type { CardPublic } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// 맞춤 말씀 앱 안 화면 — 홈 이번 주 책갈피 한 줄 · 받기 화면 카드 · 관심사와 마음 바꾸기 · 마음 한 장.
+// 맞춤 말씀 앱 안 화면 — 홈 이번 주 말씀 카드 한 줄 · 받기 화면 카드 · 관심사와 마음 바꾸기 · 마음 한 장.
 const cards = vi.hoisted(() => ({ list: vi.fn(), today: vi.fn(), mine: vi.fn(), receive: vi.fn(), shared: vi.fn() }));
 vi.mock("@/features/hoondok/cards/api", () => ({ cardsAPI: cards }));
 // 홈 책갈피 판의 "나의 책갈피" 줄은 로그인 사용자에게만 장 수를 보인다 — 그 묶음에서만 로그인으로 바꾼다
@@ -16,7 +16,7 @@ vi.mock("@/features/identity/use-current-user", () => ({
 // 마음 한 장 한 줄은 로그인하면 계정에 보낸다 (API-HD-115)
 const notes = vi.hoisted(() => ({ addPray: vi.fn(), saveDaily: vi.fn(), list: vi.fn(), remove: vi.fn() }));
 vi.mock("@/features/hoondok/note/notes-api", () => ({ notesAPI: notes }));
-// 이번 주 책갈피 계정 원본(API-HD-134). 조회 실패면 기기에서 고른 장으로 이어 간다
+// 이번 주 말씀 카드 계정 원본(API-HD-134). 조회 실패면 기기에서 고른 장으로 이어 간다
 const weekly = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() }));
 vi.mock("@/features/hoondok/weekly/api", () => ({ weeklyAPI: weekly }));
 // 받기 화면은 모션·FLIP 을 쓰므로 어떤 카드로 열렸는지만 본다
@@ -90,7 +90,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("홈 이번 주 책갈피 한 줄", () => {
+describe("홈 이번 주 말씀 카드 한 줄", () => {
   beforeEach(() => {
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     cards.mine.mockResolvedValue({ items: [], shelves: [] });
@@ -108,7 +108,7 @@ describe("홈 이번 주 책갈피 한 줄", () => {
   it("답이 없으면 오늘의 카드가 이번 주 장으로 한 줄에 놓이고 /bookmark 에 이어진다", async () => {
     wrap(<ThemeBookmarkHome todayCard={TODAY_CARD} serverSlot="day" />);
     expect(await screen.findByText(TODAY_CARD.text)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /이번 주 책갈피/ })).toHaveAttribute("href", "/bookmark");
+    expect(screen.getByRole("link", { name: /이번 주 말씀 카드/ })).toHaveAttribute("href", "/bookmark");
   });
 
   it("답이 있으면 맞춘 카드가 한 줄에 놓인다", async () => {

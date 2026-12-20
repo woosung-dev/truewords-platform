@@ -2,8 +2,8 @@
 
 // 홈의 정성 조각. 세 낱말 구도: 훈독 = 모두 함께, 책갈피 = 나에게, 정성 = 기간.
 // - 하늘 안 정성 칩 "정성 12일째 · 가정을 위해" (ThemeJeongseongChip). 공식 정성과 함께하면 칩은 공식 정성이 먼저다(official-home.tsx)
-// - "이번 주 책갈피" 한 줄 — 정성 주제로 고른 장, 정성 마지막 날이면 아래에 마치기 줄 (ThemeBookmarkHome).
-//   주일에는 그 앞에 지난주 접기 카드, 꽂은 직후에는 한 줄 대신 열린 이번 주 책갈피
+// - "이번 주 말씀 카드" 한 줄 — 정성 주제로 고른 장, 정성 마지막 날이면 아래에 마치기 줄 (ThemeBookmarkHome).
+//   주일에는 그 앞에 지난주 접기 카드, 꽂은 직후에는 한 줄 대신 열린 이번 주 말씀 카드
 // - 땅 아래 "마음을 정하고 N일 · 정성 [시작]" 또는 "정성 살펴보기" 한 줄 (ThemeJeongseongRow)
 // 진행은 글자로만 말한다. 연속일·남은 날·퍼센트·빠진 날은 쓰지 않는다.
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
@@ -155,7 +155,7 @@ export function ThemeJeongseongRow() {
       <div className="card jt-row">
         <div className="jt-row__bd">
           <p className="jt-row__t">마음을 정하고 7·21·40일 · 정성</p>
-          <p className="jt-row__s">정성 동안 이번 주 책갈피가 이 마음에 맞춰 와요</p>
+          <p className="jt-row__s">정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요</p>
         </div>
         <Link className="btn btn-line btn--sm" href={START_SHEET_HREF} scroll={false} aria-label="정성 시작하기">
           시작

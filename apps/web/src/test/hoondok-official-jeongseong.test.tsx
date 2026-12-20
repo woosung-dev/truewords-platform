@@ -268,7 +268,7 @@ describe("공식 정성 하늘 칩 — 공식 정성이 먼저", () => {
   });
 });
 
-/** 홈 이번 주 책갈피 판(ThemeBookmarkHome)이 마지막 날 줄을 띄우는 값 — 공식 정성 마치기 화면 주소 또는 "none" */
+/** 홈 이번 주 말씀 카드 판(ThemeBookmarkHome)이 마지막 날 줄을 띄우는 값 — 공식 정성 마치기 화면 주소 또는 "none" */
 function OfficialToCloseProbe() {
   const { state, officialToClose } = useThemeJeongseong();
   if (state === null) return null;
