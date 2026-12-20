@@ -1,6 +1,6 @@
 // SCR-PWA-002 오늘 훈독 (홈) "오늘의 하늘". 비로그인 읽기 + 로그인 시 완료·연속일(Phase 2).
 // 위는 KST 시간대 낮은 하늘(날짜 · 한 줄 인사 · 정성 칩, 오른쪽 위 오늘의 별 — 토요일 밤에는 이번 주 별자리 — 와 부엉이), 주인공은 "오늘의 훈독" 판(SCR-PWA-043) 하나다.
-// 그 아래 "이번 주 말씀 카드" 한 줄(/bookmark 입구), 땅에 실천 · 정성, 맨 끝에 눈 풍경.
+// 그 아래 "이번 주 말씀 카드" 한 줄(/bookmark 입구), 땅에 실천 · 정성, 맨 끝에 눈 풍경. 넓은 화면은 실천 · 정성을 "오늘 이어서" 판으로 묶고 옆에 말씀 서고 표지 3권을 둔다.
 // 책갈피는 한 주(일요일 시작) 한 장이다. 주일에 지난주가 아직 안 꽂혔으면 한 줄 대신 "정원에 꽂아 두기" 접기 카드가 하늘 바로 아래에 온다.
 // 꽂은 직후에는 하늘 아래에 새 이번 주 말씀 카드만 연다(WeekOpenProvider — 이 화면 메모리에만 있다). 카드가 없으면 서고·검색 안내다.
 // 설치 권유·알림 제안은 layout 의 하단 안내 자리가 그린다 — 홈은 HomeMissions 가 신호만 보낸다.
@@ -21,6 +21,7 @@ import {
 } from "@/features/hoondok/jeongseong/components/theme-home";
 import { ThemeHomeSheets } from "@/features/hoondok/jeongseong/components/theme-sheets";
 import { HomeHoondok } from "@/features/hoondok/meditate/components/home-hoondok";
+import { HomePcShelf } from "@/features/hoondok/meditate/components/home-pc-shelf";
 import { formatKstDate } from "@/features/hoondok/today";
 import { WeekOpenProvider } from "@/features/hoondok/weekly/components/week-open";
 
@@ -62,14 +63,21 @@ export default async function HoondokHomePage() {
                   ) : (
                     <HomeBoardFallback serverSlot={skySlot} />
                   )}
-                  <div className="home__practice">
-                    <HomeMissions today={today} />
-                  </div>
+                  {/* 넓은 화면 C1b 판에서만 "오늘 이어서" 판(오늘의 실천 · 내 정성)이 된다. 좁은 화면은 상자 없이 지금 흐름 그대로다 */}
+                  <section className="home__today" aria-labelledby="home-today-title">
+                    <h2 className="home__today-title" id="home-today-title">
+                      오늘 이어서
+                    </h2>
+                    <div className="home__practice">
+                      <HomeMissions today={today} />
+                    </div>
+                    <div className="home__slices jt-side">
+                      <ThemeJeongseongRow />
+                    </div>
+                  </section>
                 </div>
-                {/* 넓은 화면에서는 왼쪽 칸(오늘의 훈독 아래)에 이어 붙는다 */}
-                <div className="home__slices jt-side">
-                  <ThemeJeongseongRow />
-                </div>
+                {/* 넓은 화면에서만 — 말씀 서고 표지 3권 */}
+                <HomePcShelf />
               </div>
 
               <p className="notice">독립 운영 베타</p>

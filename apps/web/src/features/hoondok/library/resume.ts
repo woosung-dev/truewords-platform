@@ -98,12 +98,13 @@ export function resumeHref(resume: Pick<ResumeReading, "volume" | "chunkIndex">)
 /**
  * 홈 미션 카드 문구. 제목 = 저작물 + 장, 장이 없으면 저작물 + 권 라벨.
  * 장이 없는 권도 단락 번호로 자리를 알리고 장·절로 꾸미지 않는다.
+ * line 은 넓은 화면 홈 "오늘 이어서" 한 줄이다 — "천성경, 지난번 읽던 곳부터 · 3장 참사랑"(장이 없으면 권 이름까지만).
  */
 export function resumeCard(
   resume: ResumeReading,
   sections: readonly SectionItem[],
   today: string,
-): { title: string; meta: string; href: string } {
+): { title: string; meta: string; line: string; href: string } {
   const section = sectionAt(sections, resume.chunkIndex);
   const volumeName =
     resume.label && resume.label !== resume.workTitle ? `${resume.workTitle} ${resume.label}` : resume.workTitle;
@@ -115,5 +116,7 @@ export function resumeCard(
   ]
     .filter(Boolean)
     .join(" · ");
-  return { title, meta, href: resumeHref(resume) };
+  const from = `${section ? resume.workTitle : volumeName}, 지난번 읽던 곳부터`;
+  const line = section ? `${from} · ${section.title}` : from;
+  return { title, meta, line, href: resumeHref(resume) };
 }

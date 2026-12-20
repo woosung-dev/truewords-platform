@@ -28,6 +28,7 @@ import {
 } from "@/features/hoondok/jeongseong/theme-state";
 import type { JeongseongPeriodResponse } from "@/features/hoondok/jeongseong-api";
 import { formatKstDate } from "@/features/hoondok/today";
+import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 
 // API 모듈을 mock 하지 않고 fetch 만 바꿔 끼운다 — 헤더·상태 코드 변환까지 실제 경로로 검증한다.
@@ -333,6 +334,27 @@ describe("홈 정성 칩 · 정성 한 줄", () => {
     render(wrap(<ThemeJeongseongRow />));
     expect(await screen.findByText(/에 시작 · 그만하기$/)).toBeInTheDocument();
     expect(screen.queryByText(/받은 책갈피/)).toBeNull();
+  });
+
+  // 넓은 화면 "오늘 이어서" 판은 비로그인이면 시작 줄 대신 이 로그인 줄을 보인다(어느 쪽을 보일지는 home.css 가 고른다)
+  it("비로그인이면 '내 정성' 자리에 로그인 줄 — 로그인 뒤 홈으로 돌아온다", async () => {
+    loggedOut();
+    const { container } = render(wrap(<ThemeJeongseongRow />));
+    const login = await screen.findByRole("link", { name: "로그인하기" });
+    expect(login).toHaveAttribute("href", onboardingHref("/"));
+    expect(screen.getByText("내 정성")).toBeInTheDocument();
+    expect(container.querySelector(".jt-row-sect")).toHaveAttribute("data-guest");
+    // 좁은 화면이 쓰는 시작 줄은 그대로 남는다
+    expect(screen.getByRole("link", { name: "정성 시작하기" })).toBeInTheDocument();
+  });
+
+  it("로그인했고 정성이 없으면 로그인 줄 없이 시작 줄만", async () => {
+    loggedIn();
+    jeongseong({ period: null, last_ended: null });
+    const { container } = render(wrap(<ThemeJeongseongRow />));
+    expect(await screen.findByRole("link", { name: "정성 시작하기" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "로그인하기" })).toBeNull();
+    expect(container.querySelector(".jt-row-sect")).not.toHaveAttribute("data-guest");
   });
 });
 

@@ -68,7 +68,13 @@ export function HomeMissions({ today }: { today: TodayResponse }) {
       meta={resume.status === "ready" ? resume.meta : "공개된 원문을 읽고 읽음으로 기록해요"}
       art={READ_ICON}
       artClassName="mission__ic--glyph"
-      extra={<MissionPeople kind="study" />}
+      extra={
+        <>
+          {/* 넓은 화면 "오늘 이어서" 줄에서만 제목·메타 대신 보인다(home.css C1b 판) */}
+          {resume.status === "ready" && <span className="mission__line">{resume.line}</span>}
+          <MissionPeople kind="study" />
+        </>
+      }
       href={resume.status === "ready" ? resume.href : "/library"}
       isPending={resume.status === "pending"}
       isDone={study.isDone || Boolean(summary?.today.study)}

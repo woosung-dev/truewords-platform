@@ -503,8 +503,8 @@
     .home--jt .jt-row-sect {
       margin-top: 0;
     }
-    /* 정성 살펴보기 줄은 왼쪽 칸에 세로로 쌓는다(자리는 home.css 두 칸 규칙) */
-    .home--jt .home__grid > .jt-side {
+    /* 정성 줄은 세로로 쌓는다(자리는 home.css 칸 규칙) */
+    .home--jt .jt-side {
       flex-direction: column;
       align-items: stretch;
     }

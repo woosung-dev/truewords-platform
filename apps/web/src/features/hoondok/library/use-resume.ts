@@ -15,7 +15,7 @@ import { useLastReading, useReadingPositions } from "./use-reading";
 export type ResumeCardState =
   | { status: "pending" }
   | { status: "none" }
-  | { status: "ready"; title: string; meta: string; href: string };
+  | { status: "ready"; title: string; meta: string; line: string; href: string };
 
 const PENDING: ResumeCardState = { status: "pending" };
 const NONE: ResumeCardState = { status: "none" };

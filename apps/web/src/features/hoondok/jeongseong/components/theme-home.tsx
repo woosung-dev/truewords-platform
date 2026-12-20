@@ -10,6 +10,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { SkySlot } from "@/features/hoondok/sky";
+import { onboardingHref } from "@/features/identity/gate";
 import { useIsClient } from "@/lib/use-is-client";
 import type { CardPublic } from "../../cards/api";
 import { HomeBoardFallback } from "../../cards/components/home-board";
@@ -132,7 +133,7 @@ function RowLink({ href, title, sub }: { href: string; title: string; sub: strin
 
 /** 땅 아래 정성 한 줄. 상태를 모르는 동안은 그리지 않는다(시작 줄과 정성 줄이 번갈아 보이지 않게) */
 export function ThemeJeongseongRow() {
-  const { state } = useThemeJeongseong();
+  const { state, isLoggedIn } = useThemeJeongseong();
   if (!state) return null;
 
   let row: React.ReactNode;
@@ -181,9 +182,23 @@ export function ThemeJeongseongRow() {
       />
     );
   }
+  // 넓은 화면 홈 "오늘 이어서" 판에서는 줄 위에 "내 정성"을 붙이고, 비로그인이면 시작 줄 대신 로그인 안내를 보인다(home.css C1b 판).
+  // 좁은 화면은 지금 그대로 시작 줄이다
   return (
-    <section className="sect jt-row-sect" aria-label="정성">
+    <section className="sect jt-row-sect" aria-label="정성" data-guest={isLoggedIn ? undefined : ""}>
+      <p className="jt-row-sect__k">내 정성</p>
       {row}
+      {!isLoggedIn && (
+        <div className="card jt-row jt-row--login">
+          <div className="jt-row__bd">
+            <p className="jt-row__t">로그인하면 내 정성을 시작할 수 있어요</p>
+            <p className="jt-row__s">마음을 정하고 7·21·40일, 이번 주 말씀 카드가 그 마음에 맞춰 와요</p>
+          </div>
+          <Link className="btn btn-line btn--sm" href={onboardingHref("/")}>
+            로그인하기
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

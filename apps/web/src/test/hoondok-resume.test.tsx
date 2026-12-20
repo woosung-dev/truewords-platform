@@ -153,6 +153,7 @@ describe("이어 읽기 문구", () => {
     expect(resumeCard(ACCOUNT, SECTIONS, TODAY)).toEqual({
       title: "천성경 · 참사랑은 직단거리를 갑니다",
       meta: "21단락부터 이어 읽어요",
+      line: "천성경, 지난번 읽던 곳부터 · 참사랑은 직단거리를 갑니다",
       href: `${wordsHref(VOLUME)}?at=20&from=resume`,
     });
   });
@@ -162,6 +163,8 @@ describe("이어 읽기 문구", () => {
       title: "문선명선생 말씀선집 200권",
       // 구간 경계는 서버가 정하므로 구간 번호를 지어내지 않는다
       meta: "41단락부터 이어 읽어요",
+      // 장이 없으면 쪽·장을 지어내지 않고 권 이름까지만 적는다
+      line: "문선명선생 말씀선집 200권, 지난번 읽던 곳부터",
     });
     // 라벨이 저작물 이름과 같으면 두 번 쓰지 않는다
     expect(resumeCard(ACCOUNT, [], TODAY).title).toBe("천성경");
