@@ -15,7 +15,7 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
 
 import { HoondokAppShell } from "@/components/hoondok";
 import { libraryAPI } from "@/features/hoondok/library/api";
-import { parseFavorites } from "@/features/hoondok/menu/favorites";
+import { parseFavorites, readFavorites, toggleWorkFavorite } from "@/features/hoondok/menu/favorites";
 
 const KEY = "hoondok:favorites";
 const WORK = {
@@ -75,6 +75,36 @@ describe("즐겨찾기 저장값", () => {
         }),
       ),
     ).toEqual({ menu: ["ask", "garden"], works: [{ series: "천성경", title: "천성경" }] });
+  });
+});
+
+describe("즐겨찾기 저작물 상한(60권)", () => {
+  const pins = (prefix: string, count: number) =>
+    Array.from({ length: count }, (_, i) => ({ series: `${prefix}${i}`, title: `책 ${i}` }));
+  const save = (works: { series: string; title: string }[]) =>
+    window.localStorage.setItem(KEY, JSON.stringify({ menu: [], works }));
+  const NEW = { series: "new", title: "새 책" };
+
+  it("서고에서 빠진 옛 핀은 세지 않고, 새 핀을 켤 때 함께 정리한다", () => {
+    save([...pins("old", 59), { series: "s0", title: "책 0" }]);
+    expect(toggleWorkFavorite(NEW, new Set(["s0", "new"]))).toBe(true);
+    expect(readFavorites().works).toEqual([{ series: "s0", title: "책 0" }, NEW]);
+  });
+
+  it("서고에 있는 책만으로 60권이면 켜지 않고 저장값도 그대로다", () => {
+    const saved = pins("s", 60);
+    save(saved);
+    expect(toggleWorkFavorite(NEW, new Set([...saved.map((work) => work.series), "new"]))).toBe(false);
+    expect(readFavorites().works).toEqual(saved);
+  });
+
+  it("서고 목록이 없으면(받기 전·실패) 정리하지 않고 저장된 핀을 모두 센다", () => {
+    save(pins("old", 60));
+    expect(toggleWorkFavorite(NEW)).toBe(false);
+    expect(readFavorites().works).toHaveLength(60);
+    save(pins("old", 59));
+    expect(toggleWorkFavorite(NEW)).toBe(true);
+    expect(readFavorites().works).toEqual([...pins("old", 59), NEW]);
   });
 });
 
@@ -165,10 +195,13 @@ describe("전체 메뉴 드로어", () => {
     );
   });
 
-  it("즐겨찾는 말씀이 60권이면 말씀 탭의 새 핀은 켜지 않고 안내한다", async () => {
+  it("서고에 있는 즐겨찾는 말씀이 60권이면 말씀 탭의 새 핀은 켜지 않고 안내한다", async () => {
     const saved = Array.from({ length: 60 }, (_, i) => ({ series: `s${i}`, title: `책 ${i}` }));
     window.localStorage.setItem(KEY, JSON.stringify({ menu: [], works: saved }));
-    vi.mocked(libraryAPI.list).mockResolvedValue({ items: [], works: [WORK] });
+    vi.mocked(libraryAPI.list).mockResolvedValue({
+      items: [],
+      works: [...saved.map((work) => ({ ...WORK, ...work })), WORK],
+    });
     const dialog = openMenu();
     fireEvent.click(within(dialog).getByRole("tab", { name: "말씀" }));
 
@@ -180,6 +213,19 @@ describe("전체 메뉴 드로어", () => {
     expect(within(dialog).getByText("즐겨찾기는 60권까지 둘 수 있어요").closest("[role=status]")).toHaveClass(
       "rd-toast",
     );
+  });
+
+  it("서고에서 빠진 옛 핀이 60권이어도 말씀 탭의 새 핀은 켜지고 옛 핀은 정리된다", async () => {
+    const saved = Array.from({ length: 60 }, (_, i) => ({ series: `old${i}`, title: `옛 책 ${i}` }));
+    window.localStorage.setItem(KEY, JSON.stringify({ menu: [], works: saved }));
+    vi.mocked(libraryAPI.list).mockResolvedValue({ items: [], works: [WORK] });
+    const dialog = openMenu();
+    fireEvent.click(within(dialog).getByRole("tab", { name: "말씀" }));
+
+    const pin = await within(dialog).findByRole("button", { name: "천성경 즐겨찾기" });
+    fireEvent.click(pin);
+    expect(pin).toHaveAttribute("aria-pressed", "true");
+    expect(JSON.parse(window.localStorage.getItem(KEY) ?? "{}").works).toEqual([{ series: "천성경", title: "천성경" }]);
   });
 
   it("서고 목록을 받지 못하면 이유와 다시 시도를 보인다", async () => {

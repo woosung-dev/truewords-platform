@@ -227,7 +227,7 @@ describe("말씀 서고", () => {
     expect(within(shelf).queryByRole("img", { name: "천성경" })).toBeNull();
     expect(Array.from(shelf.querySelectorAll(".cover__t")).map((el) => el.textContent)).toEqual(["천성경", "원리강론"]);
   });
-  it("즐겨찾기가 60권이면 61번째 핀은 켜지 않고 안내하며, 끄기는 그대로 된다", async () => {
+  it("서고에 있는 책으로 즐겨찾기가 60권이면 61번째 핀은 켜지 않고 안내하며, 끄기는 그대로 된다", async () => {
     const work = (series: string, title: string) => ({
       series,
       title,
@@ -245,7 +245,7 @@ describe("말씀 서고", () => {
         { ...WORK, volume: "책 0 1", book_series: "s0" },
         { ...WORK, volume: "새 책 1", book_series: "new" },
       ],
-      works: [work("s0", "책 0"), work("new", "새 책")],
+      works: [...saved.map((item) => work(item.series, item.title)), work("new", "새 책")],
     });
     show(LibraryPage());
     const stored = () => JSON.parse(localStorage.getItem("hoondok:favorites") ?? "{}").works as { series: string }[];
@@ -262,6 +262,32 @@ describe("말씀 서고", () => {
     fireEvent.click(savedPin);
     expect(savedPin).toHaveAttribute("aria-pressed", "false");
     expect(stored()).toHaveLength(59);
+  });
+  it("서고에서 빠진 옛 핀은 세지 않고, 새 핀을 켤 때 함께 정리한다", async () => {
+    const saved = Array.from({ length: 60 }, (_, i) => ({ series: `old${i}`, title: `옛 책 ${i}` }));
+    localStorage.setItem("hoondok:favorites", JSON.stringify({ menu: [], works: saved }));
+    vi.mocked(libraryAPI.list).mockResolvedValue({
+      items: [{ ...WORK, volume: "새 책 1", book_series: "new" }],
+      works: [
+        {
+          series: "new",
+          title: "새 책",
+          volume_count: 1,
+          allowed_count: 1,
+          authority_grade: "R" as const,
+          scope_search: true,
+          scope_full_text: true,
+          cover_url: null,
+        },
+      ],
+    });
+    show(LibraryPage());
+    const pin = await screen.findByRole("button", { name: "새 책 즐겨찾기" });
+    fireEvent.click(pin);
+    expect(pin).toHaveAttribute("aria-pressed", "true");
+    expect(JSON.parse(localStorage.getItem("hoondok:favorites") ?? "{}").works).toEqual([
+      { series: "new", title: "새 책" },
+    ]);
   });
   it("오류는 0건으로 가장하지 않고 재시도한다", async () => {
     vi.mocked(libraryAPI.list).mockRejectedValueOnce(new Error("down"));

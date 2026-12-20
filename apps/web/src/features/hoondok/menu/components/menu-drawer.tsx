@@ -19,6 +19,7 @@ import {
   FAVORITE_WORKS_MAX,
   type Favorites,
   readFavorites,
+  shelfSeriesOf,
   toggleMenuFavorite,
   toggleWorkFavorite,
   useFavorites,
@@ -277,7 +278,9 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
     setUndo(null);
   }
   function toggleWork(work: LibraryWork) {
-    if (!toggleWorkFavorite({ series: work.series, title: work.title })) {
+    // 상한은 지금 서고에 있는 책만 센다 — 서고 목록을 받은 뒤에만 서고에서 빠진 옛 핀을 정리한다(서고 화면과 같은 규칙)
+    const shelf = shelfSeriesOf(worksQuery.isSuccess, worksQuery.data?.works);
+    if (!toggleWorkFavorite({ series: work.series, title: work.title }, shelf)) {
       toast.show(`즐겨찾기는 ${FAVORITE_WORKS_MAX}권까지 둘 수 있어요`);
       return;
     }

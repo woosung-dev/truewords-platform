@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { AuthorityBadge, HoondokMascot } from "@/components/hoondok";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { FAVORITE_WORKS_MAX, toggleWorkFavorite, useFavorites } from "../../menu/favorites";
+import { FAVORITE_WORKS_MAX, shelfSeriesOf, toggleWorkFavorite, useFavorites } from "../../menu/favorites";
 import { aiSummaryListKey, sectionsKey } from "../../query-keys";
 import { summariesAPI } from "../../summaries/api";
 import { useKstDate } from "../../use-kst-date";
@@ -222,13 +222,13 @@ function BookCard({
   volumes,
   summaryCount,
   isPinned,
-  onPinFull,
+  onTogglePin,
 }: {
   work: LibraryWork;
   volumes: readonly LibraryItem[];
   summaryCount: number | null;
   isPinned: boolean;
-  onPinFull: () => void;
+  onTogglePin: () => void;
 }) {
   const only = volumes.length === 1 && volumes[0].scope_full_text ? volumes[0] : null;
   // [가정] 요약 목록은 권(volume)으로만 거를 수 있다 — 한 권짜리 책만 그 권으로 거르고, 나머지는 전체 요약 목록으로 간다
@@ -247,9 +247,7 @@ function BookCard({
           type="button"
           aria-pressed={isPinned}
           aria-label={`${work.title} 즐겨찾기`}
-          onClick={() => {
-            if (!toggleWorkFavorite({ series: work.series, title: work.title })) onPinFull();
-          }}
+          onClick={onTogglePin}
         >
           <PushPinIcon size={22} weight={isPinned ? "fill" : "regular"} aria-hidden="true" />
         </button>
@@ -296,6 +294,11 @@ export function LibraryScreen() {
   const toast = useReaderToast();
   // [가정] 상한 안내 문구
   const showPinFull = () => toast.show(`즐겨찾기는 ${FAVORITE_WORKS_MAX}권까지 둘 수 있어요`);
+  // 상한은 지금 서고에 있는 책만 센다 — 서고 목록을 받은 뒤에만 서고에서 빠진 옛 핀을 정리한다(전체 메뉴 서랍과 같은 규칙)
+  const togglePin = (work: LibraryWork) => {
+    const shelf = shelfSeriesOf(query.isSuccess, query.data?.works);
+    if (!toggleWorkFavorite({ series: work.series, title: work.title }, shelf)) showPinFull();
+  };
 
   // 로그인 뒤 비로그인 기기 기록(읽음 표시·이어 읽기)을 계정으로 한 번 올린다. 반대 방향 복사는 하지 않는다.
   useReadingSync(user?.id ?? null);
@@ -430,7 +433,7 @@ export function LibraryScreen() {
                   volumes={items.filter((item) => item.book_series === work.series)}
                   summaryCount={summaryCountOf(work.series)}
                   isPinned={isPinned(work.series)}
-                  onPinFull={showPinFull}
+                  onTogglePin={() => togglePin(work)}
                 />
               ))}
             </div>
