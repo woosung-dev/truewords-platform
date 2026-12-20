@@ -364,6 +364,11 @@ describe("정성 살펴보기 · 그만하기", () => {
     expect(container.textContent).not.toContain("받은 책갈피");
     expect(container.textContent).not.toMatch(/쉬기|쉬어|맺/);
 
+    expect(screen.getByRole("heading", { name: "21일 중 7일째" })).toBeInTheDocument();
+    expect(screen.queryByText(/그만하면 책갈피/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "정성 그만하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "그대로 두기" }));
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "정성 그만하기" }));
     expect(screen.getByText("이 정성을 여기서 그만할까요?")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "그만하기" }));

@@ -107,12 +107,8 @@ export function JeongseongOverviewScreen() {
   return (
     <section className="col jt-screen">
       <div className="card jt-panel">
-        <div className="jt-panel__head">
-          <h2 className="jt-panel__t">무엇을 위한 정성</h2>
-          <span className="badge badge--accent">
-            {isActive ? dayOfText(period.duration_days, state.day) : "시작 전"}
-          </span>
-        </div>
+        <p className="jt-period__label">내 정성</p>
+        <h2 className="jt-period__day">{isActive ? dayOfText(period.duration_days, state.day) : "시작 전"}</h2>
         <ThemeLabels labels={themeLabels(period.topic)} />
         {period.resolution && <ThemeVow text={period.resolution} />}
         <p className="jt-panel__meta">
@@ -128,40 +124,44 @@ export function JeongseongOverviewScreen() {
       </div>
 
       {!isClosed && (
-        <div className="sect">
-          <div className="card jt-rest">
-            <p className="jt-rest__t">정성 그만하기</p>
-            <p className="jt-rest__s">그만하면 책갈피는 다시 요즘 마음에 맞춰 와요.</p>
-            {isConfirming ? (
-              <>
-                <p className="jt-rest__ask" role="status">
-                  이 정성을 여기서 그만할까요?
+        <div className="jt-rest">
+          {isConfirming ? (
+            <div className="card jt-rest__confirm">
+              <p className="jt-rest__ask" role="status">
+                이 정성을 여기서 그만할까요?
+              </p>
+              <p className="jt-rest__s">그만하면 책갈피는 다시 요즘 마음에 맞춰 와요.</p>
+              <div className="jt-pair">
+                <HoondokButton
+                  variant="line"
+                  isLoading={abandon.isPending}
+                  onClick={() => abandon.mutate(undefined, { onSuccess: () => router.push("/") })}
+                >
+                  그만하기
+                </HoondokButton>
+                <HoondokButton variant="line" disabled={abandon.isPending} onClick={() => setIsConfirming(false)}>
+                  그대로 두기
+                </HoondokButton>
+              </div>
+              {abandon.isError && (
+                <p className="hint hint--alert" role="alert">
+                  <AlertCircle size={14} aria-hidden="true" />
+                  저장하지 못했어요. 잠시 뒤 다시 시도해 주세요
                 </p>
-                <div className="jt-pair">
-                  <HoondokButton
-                    variant="line"
-                    isLoading={abandon.isPending}
-                    onClick={() => abandon.mutate(undefined, { onSuccess: () => router.push("/") })}
-                  >
-                    그만하기
-                  </HoondokButton>
-                  <HoondokButton variant="line" onClick={() => setIsConfirming(false)}>
-                    그대로 두기
-                  </HoondokButton>
-                </div>
-                {abandon.isError && (
-                  <p className="hint hint--alert" role="alert">
-                    <AlertCircle size={14} aria-hidden="true" />
-                    저장하지 못했어요. 잠시 뒤 다시 시도해 주세요
-                  </p>
-                )}
-              </>
-            ) : (
-              <HoondokButton variant="ghost" className="jt-rest__btn" onClick={() => setIsConfirming(true)}>
-                정성 그만하기
-              </HoondokButton>
-            )}
-          </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="jt-rest__btn"
+              onClick={() => {
+                abandon.reset();
+                setIsConfirming(true);
+              }}
+            >
+              정성 그만하기
+            </button>
+          )}
         </div>
       )}
     </section>

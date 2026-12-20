@@ -306,13 +306,25 @@
     width: 100%;
     margin-top: 16px;
   }
-  .jt-rest {
-    padding: 16px;
-  }
-  .jt-rest__t {
+  .jt-period__label {
     margin: 0;
-    font-size: var(--fs-md);
+    font-size: var(--fs-sm);
     font-weight: 600;
+    color: var(--ink-2);
+  }
+  .jt-period__day {
+    margin: 4px 0 16px;
+    font-size: 24px;
+    line-height: 1.35;
+    font-weight: 700;
+  }
+  .jt-rest {
+    margin-top: 12px;
+    text-align: center;
+  }
+  .jt-rest__confirm {
+    padding: 18px;
+    text-align: left;
   }
   .jt-rest__s {
     margin: 4px 0 0;
@@ -321,13 +333,24 @@
     color: var(--ink-2);
   }
   .jt-rest__ask {
-    margin: 12px 0 0;
+    margin: 0;
     font-size: var(--fs-sm);
     font-weight: 600;
     color: var(--accent-strong);
   }
   .jt-rest__btn {
-    margin-top: 12px;
+    min-height: 44px;
+    padding: 8px 12px;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    background: transparent;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .jt-rest__btn:hover {
+    color: var(--ink);
   }
   /* 두 갈래 — 같은 크기 */
   .jt-pair {
