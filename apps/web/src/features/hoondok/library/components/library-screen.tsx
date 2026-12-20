@@ -356,6 +356,7 @@ export function LibraryScreen() {
                 <button
                   key={item.key}
                   type="button"
+                  data-cat=""
                   aria-pressed={active === item.key}
                   onClick={() => setFilter(item.key)}
                 >

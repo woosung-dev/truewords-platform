@@ -387,6 +387,8 @@
   }
   .lib-td__hd {
     display: flex;
+    /* 좁은 칸(PC 오른쪽 칸)에서는 날짜를 한 줄로 두고 네 단계 표시를 다음 줄로 내린다 */
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
@@ -394,6 +396,7 @@
   }
   .lib-td__where {
     padding-top: 2px;
+    white-space: nowrap;
     font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--ink-3);
@@ -693,6 +696,10 @@
     transition:
       background 0.15s ease,
       color 0.15s ease;
+  }
+  /* 분류 칩은 글자 길이만큼만 차지해 한 줄에 더 많이 들어가게 한다 */
+  .lib-seg button[data-cat] {
+    min-width: 0;
   }
   .lib-seg button[aria-pressed="true"] {
     background: var(--surface);
