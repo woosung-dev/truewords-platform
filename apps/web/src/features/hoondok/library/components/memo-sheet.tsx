@@ -114,7 +114,7 @@ export function MemoSheet({
   );
 }
 
-/** 비로그인에게 형광펜·메모를 누르면 보이는 안내 (단락 시트의 로그인 안내와 같은 문구). */
+/** 비로그인에게 형광펜·노트를 누르면 보이는 안내 (단락 시트의 로그인 안내와 같은 문구). */
 export function HighlightGateSheet({
   returnTo,
   toast,
@@ -125,8 +125,8 @@ export function HighlightGateSheet({
   onClose: () => void;
 }) {
   return (
-    <ReaderSheet title="형광펜·메모" onClose={onClose} toast={toast}>
-      <p className="js-lede">형광펜·메모는 계정에 남는 기록이에요. 복사는 로그인 없이 할 수 있어요.</p>
+    <ReaderSheet title="형광펜·노트" onClose={onClose} toast={toast}>
+      <p className="js-lede">형광펜·노트는 계정에 남는 기록이에요. 복사는 로그인 없이 할 수 있어요.</p>
       <p className="rd-sheet__gate">로그인하면 기록이 남아요</p>
       <Link className="btn btn-primary" href={onboardingHref(returnTo)}>
         로그인하고 표시하기

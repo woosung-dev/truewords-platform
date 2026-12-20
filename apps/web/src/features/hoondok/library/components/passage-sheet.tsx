@@ -66,7 +66,7 @@ export function PassageSheet({
   if (!isLoggedIn) {
     return (
       <ReaderSheet title={title} onClose={onClose} toast={toast}>
-        <p className="js-lede">형광펜·메모는 계정에 남는 기록이에요.</p>
+        <p className="js-lede">형광펜·노트는 계정에 남는 기록이에요.</p>
         {listenButton}
         {askLink}
         <p className="rd-sheet__gate">로그인하면 기록이 남아요</p>

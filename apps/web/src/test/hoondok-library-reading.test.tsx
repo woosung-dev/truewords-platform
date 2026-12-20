@@ -868,7 +868,7 @@ describe("구절 형광펜", () => {
     await showWords();
     const toolbar = await selectText("첫째 단락의 본문", 0, 2);
     fireEvent.click(toolbar.getByRole("button", { name: "노랑 형광펜" }));
-    const gate = within(await screen.findByRole("dialog", { name: "형광펜·메모" }));
+    const gate = within(await screen.findByRole("dialog", { name: "형광펜·노트" }));
     expect(gate.getByText("로그인하면 기록이 남아요")).toBeInTheDocument();
     expect(gate.getByRole("link", { name: "로그인하고 표시하기" }).getAttribute("href")).toContain("/onboarding");
     expect(libraryAPI.createHighlight).not.toHaveBeenCalled();
@@ -931,7 +931,7 @@ describe("구절 형광펜", () => {
   });
   it("형광펜이 하나도 없으면 첫 사용 안내를 보이고, 닫으면 이 기기에서 다시 보이지 않는다", async () => {
     const view = await showWords();
-    const hint = await screen.findByText(/글자를 길게 누르면 원하는 구절에 형광펜과 메모를/);
+    const hint = await screen.findByText(/글자를 길게 누르면 원하는 구절에 형광펜과 노트를/);
     fireEvent.click(within(hint).getByRole("button", { name: "알겠어요" }));
     expect(screen.queryByText(/글자를 길게 누르면 원하는 구절에/)).toBeNull();
     expect(localStorage.getItem("hoondok:hl-hint-dismissed")).toBe("1");
@@ -994,7 +994,7 @@ describe("노트 탭", () => {
     loggedIn();
     await showWords();
     fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
-    expect(await screen.findByText("이 권에 남긴 형광펜·메모가 아직 없어요")).toBeInTheDocument();
+    expect(await screen.findByText("이 권에 남긴 형광펜·노트가 아직 없어요")).toBeInTheDocument();
     expect(screen.getByText(/본문 글자를 길게 누르면/)).toBeInTheDocument();
   });
   it("비로그인은 로그인 안내를 보인다", async () => {
