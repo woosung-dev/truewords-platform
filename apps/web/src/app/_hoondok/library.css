@@ -713,7 +713,10 @@
     display: grid;
     gap: 12px;
   }
+  /* 한 줄의 카드 높이는 격자가 맞춘다. 제목 줄 수가 달라도 아래 버튼 줄이 같은 높이에 오게 세로로 쌓고 버튼 줄을 바닥에 붙인다 */
   .bk {
+    display: flex;
+    flex-direction: column;
     border: 1px solid var(--line);
     border-radius: var(--r);
     background: var(--surface);
@@ -784,6 +787,7 @@
   .bk__ft {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    margin-top: auto;
     border-top: 1px solid var(--line);
   }
   .bk__ft > * {
