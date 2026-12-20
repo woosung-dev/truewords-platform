@@ -62,6 +62,7 @@ describe("훈독 나눔", () => {
       "href",
       "/onboarding?returnTo=%2Fmeditate",
     );
+    expect(screen.queryByRole("button", { name: "내 나눔" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
@@ -77,6 +78,7 @@ describe("훈독 나눔", () => {
       },
     });
     render(wrap(<MeditateShare contentId="c1" source={SOURCE} isRecorded />));
+    fireEvent.click(await screen.findByRole("button", { name: "내 나눔" }));
     fireEvent.click(await screen.findByRole("button", { name: "내 나눔 작성하기" }));
     const submit = await screen.findByRole("button", { name: "나누기" });
     for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked();
@@ -116,9 +118,13 @@ describe("훈독 나눔", () => {
     const list = await screen.findByRole("list", { name: "식구들의 나눔" });
     expect(list).toHaveTextContent("익명의 식구");
     expect(list).toHaveTextContent("참사랑은 위하여 사는 것이다.");
-    // 내 나눔은 위 "내 나눔" 칸에만 있고 목록에 다시 나오지 않는다
-    expect(list).not.toHaveTextContent("내 실천");
-    expect(screen.getByText(/이름과 함께 나눴어요/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "전체", pressed: true })).toBeInTheDocument();
+    expect(list).toHaveTextContent("내 실천");
+    expect(screen.getAllByText("효진 · 나")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "나눔 내리기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "내 나눔" }));
+    expect(screen.queryByRole("list", { name: "식구들의 나눔" })).toBeNull();
+    expect(await screen.findByText(/이름과 함께 나눴어요/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "나눔 내리기" }));
     await waitFor(() => expect(calls("DELETE")).toHaveLength(1));
@@ -132,6 +138,7 @@ describe("훈독 나눔", () => {
       "GET /hoondok/meditate/shares": { date: "2026-12-12", content_id: "c1", is_unlocked: true, count: 0, items: [] },
     });
     render(wrap(<MeditateShare contentId="c1" source={{ marked: [], find: null, act: null }} isRecorded />));
+    fireEvent.click(await screen.findByRole("button", { name: "내 나눔" }));
     expect(await screen.findByText(/나눌 밑줄·발견·실천이 없어요/)).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).toBeNull();
   });

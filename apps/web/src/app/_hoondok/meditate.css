@@ -1215,6 +1215,31 @@
     font-size: 18px;
     font-weight: 700;
   }
+  .md-nanum__views {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .md-nanum__views button {
+    min-height: 48px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    font: inherit;
+  }
+  .md-nanum__views button[aria-pressed="true"] {
+    color: var(--accent);
+    font-weight: 700;
+    border-color: currentColor;
+  }
+  .md-nanum__who time {
+    flex: none;
+    font-weight: 400;
+    color: var(--ink-2);
+  }
   .md-nanum__note {
     margin: 0 0 12px;
     font-size: 15px;
@@ -1328,6 +1353,10 @@
     border-color: var(--ok);
   }
   .md-nanum__who {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    overflow-wrap: anywhere;
     margin: 0 0 8px;
     font-size: 14px;
     font-weight: 700;

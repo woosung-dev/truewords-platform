@@ -175,14 +175,25 @@ export function MeditateShare({
 }) {
   const { user, isLoading } = useCurrentUser();
   const headId = useId();
+  const [mineOnly, setMineOnly] = useState(false);
+  const canManage = !!user && isRecorded && !isLoading;
+  const showMine = canManage && mineOnly;
   return (
     <section className="md-nanum" aria-labelledby={headId}>
       <h3 id={headId} className="md-nanum__h">
         훈독 나눔
       </h3>
-      {isLoading || busy ? null : user ? (
-        <MyShare contentId={contentId} source={source} userId={user.id} />
-      ) : (
+      {canManage && (
+        <div className="md-nanum__views" role="group" aria-label="훈독 나눔 보기">
+          <button type="button" aria-pressed={!showMine} onClick={() => setMineOnly(false)}>
+            전체
+          </button>
+          <button type="button" aria-pressed={showMine} onClick={() => setMineOnly(true)}>
+            내 나눔
+          </button>
+        </div>
+      )}
+      {!isLoading && !user && (
         <p className="md-nanum__note">
           <Link href={onboardingHref("/meditate")} onClick={markKeepIntent}>
             로그인하고 오늘 훈독 간직하기
@@ -191,7 +202,15 @@ export function MeditateShare({
           밑줄과 적은 글은 내 계정에 저장돼요. 직접 골라 나누기 전까지는 나만 볼 수 있어요.
         </p>
       )}
-      <Feed userId={user?.id ?? null} isRecorded={isRecorded} />
+      {showMine && user ? (
+        busy ? (
+          <p role="status">내 나눔을 저장하고 있어요.</p>
+        ) : (
+          <MyShare key={user.id} contentId={contentId} source={source} userId={user.id} />
+        )
+      ) : (
+        <Feed userId={user?.id ?? null} isRecorded={isRecorded} />
+      )}
     </section>
   );
 }
@@ -228,7 +247,16 @@ function MyShare({ contentId, source, userId }: { contentId: string; source: Sha
     onError: () => setError("내리지 못했어요. 잠시 뒤 다시 눌러 주세요"),
   });
 
-  if (mine.isPending) return null;
+  if (mine.isPending) return <p role="status">내 나눔을 불러오고 있어요.</p>;
+  if (mine.isError)
+    return (
+      <p className="md-nanum__note">
+        내 나눔을 불러오지 못했어요.{" "}
+        <button type="button" className="md-nanum__retry" onClick={() => void mine.refetch()}>
+          다시 불러오기
+        </button>
+      </p>
+    );
   const current = mine.data?.share ?? null;
   if (current && !isEditing) {
     return (
@@ -256,9 +284,12 @@ function MyShare({ contentId, source, userId }: { contentId: string; source: Sha
   }
   if (!current && !isEditing && (source.marked.length || source.find || source.act))
     return (
-      <HoondokButton variant="line" onClick={() => setIsEditing(true)}>
-        내 나눔 작성하기
-      </HoondokButton>
+      <>
+        <p className="md-nanum__note">오늘 나눈 글이 없어요.</p>
+        <HoondokButton variant="line" onClick={() => setIsEditing(true)}>
+          내 나눔 작성하기
+        </HoondokButton>
+      </>
     );
   return (
     <Composer
@@ -389,7 +420,7 @@ function Feed({ userId, isRecorded }: { userId: string | null; isRecorded: boole
     getNextPageParam: (last) => last.next_before ?? undefined,
     retry: false,
   });
-  if (feed.isPending) return null;
+  if (feed.isPending) return <p role="status">나눔을 불러오고 있어요.</p>;
   if (feed.isError) {
     return (
       <p className="md-nanum__note">
@@ -414,11 +445,9 @@ function Feed({ userId, isRecorded }: { userId: string | null; isRecorded: boole
       </div>
     );
   }
-  // 내 나눔은 위 "내 나눔" 칸에 이미 있으니 목록에서는 뺀다
-  const items = feed.data.pages.flatMap((page) => page.items).filter((item) => !item.is_mine);
-  if (items.length === 0) {
-    return <p className="md-nanum__note">아직 다른 식구의 나눔이 없어요. 첫 나눔을 남겨 보세요.</p>;
-  }
+  // 공개 목록의 순서를 유지한다. 내 글도 공개된 경우에만 이 목록에 포함된다.
+  const items = feed.data.pages.flatMap((page) => page.items);
+  if (!items.length) return <p className="md-nanum__note">아직 오늘 나눈 글이 없어요.</p>;
   return (
     <>
       <ul className="md-nanum__list" aria-label="식구들의 나눔">
@@ -437,10 +466,21 @@ function Feed({ userId, isRecorded }: { userId: string | null; isRecorded: boole
   );
 }
 
+function sharedAt(created: string) {
+  const time = Date.parse(created);
+  if (!Number.isFinite(time)) return null;
+  const minutes = Math.floor((Date.now() - time) / 60000);
+  if (minutes >= 0 && minutes < 60) return minutes === 0 ? "방금 전" : `${minutes}분 전`;
+  return new Date(time).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit" });
+}
+
 function ShareCard({ item }: { item: MeditationShareItem }) {
   return (
     <article className="md-nanum__card" data-mine={item.is_mine ? "" : undefined}>
-      <p className="md-nanum__who">{item.is_mine ? `${item.author} · 나` : item.author}</p>
+      <p className="md-nanum__who">
+        {item.is_mine ? `${item.author} · 나` : item.author}
+        <time dateTime={item.created_at}>{sharedAt(item.created_at)}</time>
+      </p>
       {item.marked.map((text) => (
         <blockquote key={text} className="md-nanum__mark">
           {text}
