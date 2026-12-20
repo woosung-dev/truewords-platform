@@ -1,14 +1,18 @@
 """서고 분류 (ENT-HD-041·042, API-HD-148~151) — 관리자 쓰기 권한·CSRF·검증·감사, API-HD-014 의 분류 표시."""
 
 import importlib.util
+import os
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, event, insert, inspect
+from sqlalchemy import text as sql
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, col, select
@@ -242,6 +246,37 @@ async def test_duplicate_name_is_409_and_missing_is_404(ctx: Ctx):
 
 
 @pytest.mark.asyncio
+async def test_save_race_names_only_name_conflict_as_duplicate(ctx: Ctx, monkeypatch):
+    """미리 보기(_check_name)를 지난 동시 저장 — 이름 unique 위반만 이름 중복 문구, 그 밖의 충돌은 다시 시도."""
+    _create(ctx, name="경전")
+
+    async def skip_check(self, name, own_id) -> None:
+        return None
+
+    monkeypatch.setattr(LibraryCategoryAdminService, "_check_name", skip_check)
+    res = ctx.client.post(PATH, json={"name": "경전"}, headers=XHR)
+    assert (
+        res.status_code == 409 and res.json()["detail"] == "같은 이름의 분류가 있어요"
+    )
+
+    async def series_race(self, category, series_keys=None) -> None:
+        # 다른 관리자가 같은 시리즈를 먼저 다른 분류에 넣었다(PostgreSQL series_key PK 위반 메시지)
+        raise IntegrityError(
+            "INSERT",
+            {},
+            Exception(
+                'duplicate key value violates unique constraint "hoondok_library_category_series_pkey"'
+            ),
+        )
+
+    monkeypatch.setattr(LibraryCategoryRepository, "save", series_race)
+    body = {"name": "새 분류", "series_keys": ["cheonseong_gyeong"]}
+    res = ctx.client.post(PATH, json=body, headers=XHR)
+    assert res.status_code == 409
+    assert res.json()["detail"] == "다른 변경과 겹쳤어요. 다시 시도해 주세요"
+
+
+@pytest.mark.asyncio
 async def test_assigning_series_moves_it_from_other_category(ctx: Ctx):
     scripture = _create(
         ctx, name="경전", series_keys=["cheonseong_gyeong", "pyeonghwa_gyeong"]
@@ -354,7 +389,10 @@ async def test_library_category_matches_assignment_and_hides_hidden(ctx: Ctx):
 # --- 마이그레이션 24bbf2a954e9 ------------------------------------------------------
 
 
-def test_migration_upgrade_and_downgrade_on_sqlite():
+MIGRATION_TABLES = {"hoondok_library_categories", "hoondok_library_category_series"}
+
+
+def _migration():
     path = (
         Path(__file__).parents[1]
         / "alembic/versions/24bbf2a954e9_add_hoondok_library_categories.py"
@@ -363,12 +401,90 @@ def test_migration_upgrade_and_downgrade_on_sqlite():
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    names = {"hoondok_library_categories", "hoondok_library_category_series"}
-    with (
-        create_engine("sqlite://").begin() as conn,
-        Operations.context(MigrationContext.configure(conn)),
-    ):
+    return module
+
+
+def _insert_category(conn, name: str) -> uuid.UUID:
+    category_id = uuid.uuid4()
+    now = datetime(2026, 12, 20, tzinfo=UTC)
+    table = LibraryCategory.__table__  # pyright: ignore[reportAttributeAccessIssue]
+    conn.execute(
+        insert(table).values(
+            id=category_id, name=name, sort_order=0, created_at=now, updated_at=now
+        )
+    )
+    return category_id
+
+
+def _insert_series(conn, key: str, category_id: uuid.UUID) -> None:
+    table = LibraryCategorySeries.__table__  # pyright: ignore[reportAttributeAccessIssue]
+    conn.execute(
+        insert(table).values(series_key=key, category_id=category_id, sort_order=0)
+    )
+
+
+def _up_down_up(conn) -> None:
+    """이름 unique·series_key PK·FK ON DELETE CASCADE 가 DB 에서 실제로 걸리는지 본다."""
+    module = _migration()
+    with Operations.context(MigrationContext.configure(conn)):
         module.upgrade()
-        assert names <= set(inspect(conn).get_table_names())
+        assert MIGRATION_TABLES <= set(inspect(conn).get_table_names())
+        scripture = _insert_category(conn, "경전")
+        other = _insert_category(conn, "자서전")
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            _insert_category(conn, "경전")  # 같은 이름은 한 분류
+        _insert_series(conn, "cheonseong_gyeong", scripture)
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            _insert_series(conn, "cheonseong_gyeong", other)  # 시리즈는 분류 하나에만
+        conn.execute(
+            sql("DELETE FROM hoondok_library_categories WHERE name = :name"),
+            {"name": "경전"},
+        )
+        left = conn.execute(
+            sql("SELECT count(*) FROM hoondok_library_category_series")
+        ).scalar_one()
+        assert left == 0  # 분류를 지우면 배정도 지워진다
+
         module.downgrade()
-        assert not names & set(inspect(conn).get_table_names())
+        assert not MIGRATION_TABLES & set(inspect(conn).get_table_names())
+        module.upgrade()
+        assert MIGRATION_TABLES <= set(inspect(conn).get_table_names())
+
+
+def test_migration_constraints_and_up_down_up_on_sqlite():
+    engine = create_engine("sqlite://")
+
+    @event.listens_for(engine, "connect")
+    def _foreign_keys_on(dbapi_connection, _record) -> None:
+        dbapi_connection.execute(
+            "PRAGMA foreign_keys=ON"
+        )  # SQLite 는 FK 를 기본으로 끈다
+
+    with engine.begin() as conn:
+        _up_down_up(conn)
+    engine.dispose()
+
+
+CATEGORIES_PG_URL = os.environ.get("LIBRARY_CATEGORIES_MIGRATION_TEST_DATABASE_URL")
+
+
+@pytest.mark.skipif(not CATEGORIES_PG_URL, reason="격리 PostgreSQL 명시 URL 필요")
+@pytest.mark.asyncio
+async def test_migration_constraints_and_up_down_up_on_postgres():
+    """격리 PG 의 임시 스키마에서 업·다운·업을 돌린다(끝나면 스키마째 지운다)."""
+    assert CATEGORIES_PG_URL and CATEGORIES_PG_URL.startswith("postgresql+asyncpg://")
+    engine = create_async_engine(CATEGORIES_PG_URL)
+    schema = f"library_categories_{uuid.uuid4().hex[:12]}"
+
+    def run(connection) -> None:
+        connection.execute(sql(f"SET search_path TO {schema}"))
+        _up_down_up(connection)
+
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(sql(f"CREATE SCHEMA {schema}"))
+            await conn.run_sync(run)
+    finally:
+        async with engine.begin() as conn:
+            await conn.execute(sql(f"DROP SCHEMA IF EXISTS {schema} CASCADE"))
+        await engine.dispose()

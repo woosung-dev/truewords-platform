@@ -797,7 +797,7 @@ API-HD-045·072 규칙:
 - `API-HD-149` `POST {name≤20, is_visible=true, series_keys=[]}` → 201, 맨 뒤 순서. `series_keys` 의 순서가 분류 안 순서다. 다른 분류에 있던 시리즈는 이 분류로 옮긴다 `[가정]`.
 - `API-HD-150` `PATCH /{id}` `{name?, is_visible?, sort_order?(0~10000), series_keys?}` — 보낸 필드만, `series_keys` 는 통째로 바꾼다. 필수 값을 `null` 로 보내거나 모르는 필드를 보내면 422.
 - `API-HD-151` `DELETE /{id}` → 204. 넣어 둔 시리즈는 분류 없음("기타")으로 돌아간다.
-- 같은 이름 409, 없는 분류 404, 코드에 없는 시리즈 키·같은 키 두 번은 422. 목록은 `viewer` 이상, 쓰기는 `admin` 이상(403)과 CSRF. 변경마다 `log_audit`(`library_category.create`·`update`·`delete`).
+- 같은 이름 409, 동시 편집으로 같은 시리즈가 두 분류에 겹치면 409(다시 시도), 없는 분류 404, 코드에 없는 시리즈 키·같은 키 두 번은 422. 목록은 `viewer` 이상, 쓰기는 `admin` 이상(403)과 CSRF. 변경마다 `log_audit`(`library_category.create`·`update`·`delete`).
 
 ## 공지 게시판 (API-HD-078~082)
 

@@ -20,6 +20,7 @@ from app.main import app
 from app.modules.hoondok.dependencies import get_note_service
 from app.modules.hoondok.note_models import HoondokNote
 from app.modules.hoondok.notes.notes_repository import NoteRepository
+from app.modules.hoondok.notes.notes_schemas import MeditateNoteInput
 from app.modules.hoondok.notes.notes_service import NoteService
 from app.modules.identity.dependencies import get_optional_user
 from app.modules.identity.models import User, UserIdentity
@@ -315,6 +316,52 @@ async def test_meditate_filters_by_volume_and_summary_and_stays_out_of_other_lis
     assert ctx.delete(me, mine).status_code == 204
     assert len(ctx.get(me, "/meditate").json()["items"]) == 2
     assert [n["text"] for n in ctx.get(other, "/meditate").json()["items"]] == ["남의 묵상"]
+
+
+@pytest.mark.asyncio
+async def test_meditate_concurrent_first_answer_ends_as_one(ctx: Ctx, monkeypatch):
+    """같은 질문의 첫 답을 다른 요청이 먼저 넣어 부분 unique 에 걸리면, 다시 읽어 그 한 건을 덮어쓴다."""
+    user_id = (await ctx.user()).id  # rollback 이 객체를 만료시키므로 id 를 먼저 꺼낸다
+    summary = uuid.uuid4()
+    repo = NoteRepository(ctx.session)
+    real_commit = repo.commit
+    calls = 0
+
+    async def racing_commit() -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            await repo.rollback()
+            ctx.session.add(
+                HoondokNote(
+                    user_id=user_id, kind="meditate", note_date=TODAY, summary_id=summary, question_index=0, text="먼저 온 답"
+                )
+            )
+            await real_commit()
+            raise IntegrityError("INSERT", {}, Exception("unique"))
+        await real_commit()
+
+    monkeypatch.setattr(repo, "commit", racing_commit)
+    data = MeditateNoteInput(summary_id=summary, question_index=0, question="질문 0", volume="천성경", text="내 답")
+    saved = await NoteService(repo, lambda: TODAY).save_meditate(user_id, data)
+
+    rows = (await ctx.session.execute(select(HoondokNote).where(col(HoondokNote.kind) == "meditate"))).scalars().all()
+    assert len(rows) == 1 and rows[0].text == "내 답"
+    assert saved.note is not None and saved.note.id == rows[0].id
+
+
+@pytest.mark.asyncio
+async def test_meditate_list_pages_by_date(ctx: Ctx):
+    me = await ctx.user()
+    for day in (11, 12, 13):
+        ctx.today = date(2026, 12, day)
+        ctx.meditate(me, uuid.uuid4(), 0, f"답 {day}")
+    first = ctx.get(me, "/meditate?limit=1").json()
+    assert [n["text"] for n in first["items"]] == ["답 13"] and first["next_before"] == "2026-12-13"
+    second = ctx.get(me, "/meditate?limit=1&before=2026-12-13").json()
+    assert [n["text"] for n in second["items"]] == ["답 12"] and second["next_before"] == "2026-12-12"
+    last = ctx.get(me, "/meditate?limit=1&before=2026-12-12").json()
+    assert [n["text"] for n in last["items"]] == ["답 11"] and last["next_before"] is None
 
 
 # --- 마이그레이션 a8eea67ed7d3 ---------------------------------------------------------

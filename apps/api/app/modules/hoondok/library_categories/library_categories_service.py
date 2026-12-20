@@ -26,6 +26,7 @@ from app.modules.hoondok.reading.library_series import BOOK_SERIES_TITLES
 
 NOT_FOUND = "분류를 찾을 수 없어요"
 DUPLICATE = "같은 이름의 분류가 있어요"
+SAVE_RACE = "다른 변경과 겹쳤어요. 다시 시도해 주세요"
 TARGET_TABLE = "hoondok_library_categories"
 
 
@@ -36,6 +37,15 @@ def _check_series(keys: list[str]) -> None:
         raise InvalidError(f"알 수 없는 시리즈예요: {', '.join(unknown)}")
     if len(set(keys)) != len(keys):
         raise InvalidError("같은 시리즈를 두 번 넣을 수 없어요")
+
+
+def _is_name_conflict(error: IntegrityError) -> bool:
+    """이름 unique 위반인지. PostgreSQL 은 제약 이름, SQLite 는 "표.칼럼" 을 메시지에 싣는다."""
+    message = str(error.orig)
+    return (
+        "uq_hoondok_library_categories_name" in message
+        or "hoondok_library_categories.name" in message
+    )
 
 
 class LibraryCategoryAdminService:
@@ -79,8 +89,11 @@ class LibraryCategoryAdminService:
     async def _save(self, cat: LibraryCategory, series_keys: list[str] | None) -> None:
         try:
             await self.repo.save(cat, series_keys)
-        except IntegrityError:
-            raise ConflictError(DUPLICATE) from None  # 동시에 같은 이름을 만들었다
+        except IntegrityError as error:
+            # 동시에 같은 이름을 만들었거나, 같은 시리즈를 서로 다른 분류에 넣었다(series_key PK)
+            raise ConflictError(
+                DUPLICATE if _is_name_conflict(error) else SAVE_RACE
+            ) from None
 
     async def create(
         self, data: LibraryCategoryCreate, audit: AdminService, actor_id: uuid.UUID
