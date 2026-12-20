@@ -817,6 +817,10 @@ export type AiDailyToday = {
      */
     source_paragraphs: Array<string>;
     /**
+     * Start Chunk Index
+     */
+    start_chunk_index?: number | null;
+    /**
      * Topic
      */
     topic?: string | null;

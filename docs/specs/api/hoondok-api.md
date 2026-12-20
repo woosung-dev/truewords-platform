@@ -998,7 +998,7 @@ API-HD-045·072 규칙:
 
 콘텐츠는 날짜 없이 보관함에 쌓이고, 편성표(`hoondok_ai_daily_schedule`, 날짜 PK)가 KST 날짜마다 1건을 정한다. 같은 글을 여러 날에 다시 편성할 수 있다. 승인 단계는 없다. 쓰기마다 `log_audit`(`ai_daily.schedule`·`ai_daily.unschedule`).
 
-- 사용자 화면(`/hoondok/ai-daily/today`)은 오늘 편성된 글을 보여 준다. 그림은 그 글의 편성일 중 하루라도 오늘 이전·오늘이면 공개된다. `work_title` 은 원문 책 이름(`content_rights.work_title`)이다. `paragraph_count` 는 그 절(`toc_slug`)의 전체 말씀 수(목차 값), `volume` 은 원문 권(`content_rights.volume`)이다. `prev_range`·`next_range`(`{paragraph_from, paragraph_to}` | null)는 같은 절의 준비된(`ready`) 글 가운데 오늘 구간과 겹치지 않고 바로 앞·뒤에 있는 구간 번호다 — 편성 여부와 무관하고(아직 편성 전인 구간도 번호만 나간다) 글은 싣지 않는다. 앞은 끝 번호가 가장 늦은 것, 뒤는 시작 번호가 가장 이른 것이며 같으면 짧은 쪽이다 `[가정]`. 오늘은 서비스 하루(KST 05:00 시작)라 00:00~04:59 에는 전날 편성이 나간다.
+- 사용자 화면(`/hoondok/ai-daily/today`)은 오늘 편성된 글을 보여 준다. 그림은 그 글의 편성일 중 하루라도 오늘 이전·오늘이면 공개된다. `work_title` 은 원문 책 이름(`content_rights.work_title`)이다. `paragraph_count` 는 그 절(`toc_slug`)의 전체 말씀 수(목차 값), `volume` 은 원문 권(`content_rights.volume`)이다. `prev_range`·`next_range`(`{paragraph_from, paragraph_to}` | null)는 같은 절의 준비된(`ready`) 글 가운데 오늘 구간과 겹치지 않고 바로 앞·뒤에 있는 구간 번호다 — 편성 여부와 무관하고(아직 편성 전인 구간도 번호만 나간다) 글은 싣지 않는다. 앞은 끝 번호가 가장 늦은 것, 뒤는 시작 번호가 가장 이른 것이며 같으면 짧은 쪽이다 `[가정]`. `start_chunk_index`(int | null)는 오늘 구간 첫 말씀이 들어 있는 원문 청크 번호로, 원문(Qdrant)에서 절 제목 뒤 첫 말씀을 찾아 만든다(새 DB 칼럼 없음) — 웹의 "책에서 읽기"가 이 값이 있으면 그 구간(`/words/{volume}?at=`)으로, 없으면(원문 저장소 오류·못 찾음) 권 처음으로 간다. 오늘은 서비스 하루(KST 05:00 시작)라 00:00~04:59 에는 전날 편성이 나간다.
 - 콘텐츠 목록·상세 응답의 편성 집계: `air_count`(오늘까지 나간 날 수), `last_aired`(오늘 포함 마지막 날), `next_aired`(내일부터 가장 가까운 날).
 - 오늘·앞으로 편성된 글은 다시 만들기·삭제가 409 다. 지난 편성만 있는 글을 지우면 그 편성 행도 함께 지운다 `[가정]`. 편성된 글을 원문과 다른 오늘의 문장으로 저장하면 400.
 - `API-HD-074`

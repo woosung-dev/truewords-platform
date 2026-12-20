@@ -54,12 +54,17 @@ from app.modules.hoondok.content_admin.ai_daily_text import (
     extract_jeol,
     numbered,
     quote_matches,
+    start_chunk,
 )
 from app.modules.hoondok.content_admin.source_chunks import TAIL_CHUNKS, read_chunks
 from app.modules.hoondok.content_admin.summary_service import work_toc
 from app.modules.hoondok.media import read_image
 
 logger = logging.getLogger(__name__)
+
+# 글(행)별로 찾은 오늘 구간 시작 청크 번호. 홈이 매번 오늘 글을 부르므로 원문을 한 번만 읽는다.
+# 찾은 값만 담는다(원문 저장소 일시 오류는 다음 요청에서 다시 찾는다). 원문을 다시 넣으면 재시작으로 비워진다 [가정]
+_START_CHUNKS: dict[tuple[uuid.UUID, str, int], int] = {}
 
 VOLUME = AI_DAILY_VOLUME
 WORK = "cheonseong"
@@ -482,6 +487,28 @@ class AiDailyService:
             raise InvalidError(EXTRACT_FAILED)
         return entry, paragraphs
 
+    async def start_chunk_index(self, row: AiDailyContent) -> int | None:
+        """오늘 구간 첫 말씀이 든 원문 청크 번호. 원문을 못 읽거나 못 찾으면 None — 오늘 응답은 이것 때문에 실패하지 않는다."""
+        key = (row.id, row.toc_slug, row.paragraph_from)
+        if key in _START_CHUNKS:
+            return _START_CHUNKS[key]
+        first = next(iter(numbered(row.source_paragraphs)), None)
+        try:
+            entry = self.entry(row.toc_slug)
+            span = chapter_range(await self.repo.sections(VOLUME), entry)
+            if first is None or span is None:
+                return None
+            lo = max(span[0] - 1, 0)
+            # [가정] 장 구간 첫 청크(lo)는 원문에 있다 — read_chunks 는 시작 번호를 돌려주지 않아 lo 를 기준으로 센다
+            texts = await self.chunks(lo, span[1] + TAIL_CHUNKS - 1)
+        except DomainError:
+            return None
+        found = start_chunk(texts, entry["jeol_no"], entry["jeol_title"], first)
+        if found is None:
+            return None
+        _START_CHUNKS[key] = lo + found
+        return lo + found
+
     def toc_items(self) -> list[AiDailyTocItem]:
         return [AiDailyTocItem.model_validate(row) for row in toc()]
 
@@ -859,6 +886,7 @@ class AiDailyService:
             images=[to_image(image, False) for image in await self.repo.images(row.id)],
             topic=(await self.repo.schedule_topics([today])).get(today),
             work_title=right.work_title if right else None,
+            start_chunk_index=await self.start_chunk_index(row),
         )
 
     # --- 편성표 ---

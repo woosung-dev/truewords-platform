@@ -1379,6 +1379,17 @@
             "title": "Source Paragraphs",
             "type": "array"
           },
+          "start_chunk_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Chunk Index"
+          },
           "topic": {
             "anyOf": [
               {

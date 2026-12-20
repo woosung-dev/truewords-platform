@@ -285,3 +285,5 @@ class AiDailyToday(BaseModel):
     images: list[AiDailyImage] = Field(default_factory=list)
     topic: str | None = None  # 그날 편성 주제(책갈피 주제 태그 하나), 없으면 null
     work_title: str | None = None  # 원문 책 이름(content_rights.work_title), 권리 행이 없으면 null
+    # 오늘 구간 첫 말씀이 들어 있는 원문 청크 번호(chunk_index) — "책에서 읽기"가 그 구간으로 바로 간다. 못 찾으면 null
+    start_chunk_index: int | None = None

@@ -35,6 +35,7 @@ from app.modules.hoondok.content_admin.ai_daily_text import (
     extract_jeol,
     heading_pattern,
     quote_matches,
+    start_chunk,
 )
 from app.modules.hoondok.content_admin.evidence_text import evidence_paragraphs, join_chunks
 from app.modules.hoondok.models import ContentRight, VolumeSection
@@ -570,6 +571,49 @@ async def test_today_carries_paragraph_count_volume_and_neighbor_ranges(api):
     assert today["id"] == str(later.id)
     assert today["prev_range"] == {"paragraph_from": 5, "paragraph_to": 9}
     assert today["next_range"] is None
+
+
+def test_start_chunk_looks_only_after_jeol_heading():
+    """말씀 번호가 절마다 1부터라 앞 절의 말씀은 잡지 않는다. 절 제목이 없으면 찾지 않는다."""
+    chunks = [CHUNK_A, CHUNK_B]
+    assert start_chunk(chunks, 3, "말씀이신 하나님", P1) == 0
+    assert start_chunk(chunks, 3, "말씀이신 하나님", P3) == 1
+    assert (
+        start_chunk(chunks, 3, "말씀이신 하나님", "1 앞 절 말씀입니다. (9-9, 1959.9.9)")
+        is None
+    )
+    assert start_chunk([CHUNK_B], 3, "말씀이신 하나님", P1) is None
+
+
+async def test_today_carries_start_chunk_index_or_null(api):
+    """책에서 읽기가 갈 원문 위치 = 오늘 구간 첫 말씀이 든 청크. 못 찾거나 원문 저장소가 없으면 null 이고 응답은 그대로 나간다."""
+    client, svc, _, jobs, session = api
+    # 말씀 1–3: 말씀 1 은 절 제목과 같은 첫 청크
+    content_id = await created(client, svc, jobs)
+    days = {"days": [day_after(0)], "content_id": content_id}
+    assert (await client.put(SCHEDULE, json=days)).status_code == 200
+    today = (await client.get("/hoondok/ai-daily/today")).json()
+    assert today["start_chunk_index"] == 0
+
+    third, missing, offline = stored(3, 3), stored(4, 4), stored(1, 1)
+    third.source_paragraphs = [P3]
+    missing.source_paragraphs = ["4 원문에 없는 말씀입니다. (0-0, 1900.1.1)"]
+    session.add_all([third, missing, offline])
+    await session.flush()
+    [slot] = await svc.repo.schedule_days([today_kst()])
+
+    async def today_for(row: AiDailyContent):
+        slot.content_id = row.id
+        await session.flush()
+        response = await client.get("/hoondok/ai-daily/today")
+        assert response.status_code == 200
+        assert response.json()["id"] == str(row.id)
+        return response.json()["start_chunk_index"]
+
+    assert await today_for(third) == 1
+    assert await today_for(missing) is None
+    svc.source_client = None
+    assert await today_for(offline) is None
 
 
 async def test_today_switches_at_kst_five_am(api, monkeypatch):
