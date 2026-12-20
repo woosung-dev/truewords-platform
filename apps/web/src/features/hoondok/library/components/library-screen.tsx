@@ -125,7 +125,11 @@ function ResumeCard({ resume, cover }: { resume: ResumeReading; cover: LibraryWo
   );
 }
 
-/** 처음 방문(이어 읽기 기록이 하나도 없음) 카드. 서버 순서의 첫 공개 권을 첫 구간으로 연다. */
+/**
+ * 처음 방문(이어 읽기 기록이 하나도 없음) 카드. 서버 순서의 첫 공개 권을 첫 구간으로 연다.
+ * [가정] 시안(첫 구간 제목 + "하루 한 구간, 약 3분")과 달리 책 이름과 "첫 구간부터 차례로 읽어요"를 둔다 —
+ * 첫 책이 [미정]이라 시안의 구간 제목을 고정할 수 없고, "하루 한 구간·약 3분"은 제품이 계산하지 않는 읽기 속도 약속이다.
+ */
 function FirstVisitCard({ item, cover }: { item: LibraryItem; cover: LibraryWork | null }) {
   return (
     <article className="lib-cont" aria-labelledby="lib-cont-t">
