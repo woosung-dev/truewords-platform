@@ -46,11 +46,13 @@ import LibraryPage from "@/app/(hoondok)/library/page";
 import WordsPage from "@/app/(hoondok)/words/[id]/page";
 import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/api";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
+import { resumeHref } from "@/features/hoondok/library/resume";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoondok/prefs/account-prefs";
 import { aiSummaryListKey } from "@/features/hoondok/query-keys";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { identityAPI } from "@/features/identity/api";
+import { onboardingHref } from "@/features/identity/gate";
 
 const USER = { id: "u1", email: "a@b.c", display_name: "효진" };
 const VOLUME = "말씀선집   001권.pdf";
@@ -1341,6 +1343,19 @@ describe("이어 읽기", () => {
     expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
     expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toMatchObject({ chunk_index: 1 });
     expect(mark).toHaveAttribute("aria-pressed", "true");
+  });
+  it("비로그인이 로그인하고 남기기를 고르면 이 기기에 남기고 그 단락으로 돌아올 주소로 로그인하러 간다", async () => {
+    scrolledPastFirst();
+    await showWords();
+    await screen.findByText("첫째 단락의 본문");
+    const mark = await screen.findByRole("button", { name: "읽던 자리" });
+    await waitFor(() => expect(mark).toBeEnabled());
+    fireEvent.click(mark);
+    const sheet = within(await screen.findByRole("dialog", { name: "읽던 자리를 남길까요?" }));
+    fireEvent.click(sheet.getByRole("button", { name: "로그인하고 남기기" }));
+    expect(push).toHaveBeenCalledWith(onboardingHref(resumeHref({ volume: VOLUME, chunkIndex: 1 })));
+    expect(resumeHref({ volume: VOLUME, chunkIndex: 1 })).toContain("at=1");
+    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toMatchObject({ chunk_index: 1 });
   });
   it("페이지 중간에 남긴 읽던 자리로 이어 읽으면 그 단락에 도착하고 첫 단락으로 덮지 않는다", async () => {
     loggedIn();

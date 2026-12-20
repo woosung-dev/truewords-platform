@@ -508,6 +508,11 @@
     opacity: 0.4;
     cursor: default;
   }
+  /* 꺼진 버튼은 PC hover 바탕을 띄우지 않는다 */
+  .icon-btn--aa:disabled:hover,
+  .icon-btn--mark:disabled:hover {
+    background: none;
+  }
   .words__main {
     min-width: 0;
   }

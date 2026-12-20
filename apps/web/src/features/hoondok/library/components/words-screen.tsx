@@ -683,7 +683,7 @@ export function WordsScreen({
     <section className="col col--read words" data-reader="" ref={rootRef}>
       {/* 구간이 바뀌면 눌림 표시를 처음으로 돌린다 */}
       <ResumeMarkButton
-        key={doc.page}
+        key={`${volume}:${doc.page}`}
         volume={volume}
         isLoggedIn={isUserLoading ? null : isLoggedIn}
         pickIndex={() => visibleChunkIndex(rootRef.current ?? document, firstIndex)}
