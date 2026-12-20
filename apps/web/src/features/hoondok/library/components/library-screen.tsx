@@ -19,7 +19,7 @@ import { useKstDate } from "../../use-kst-date";
 import { libraryAPI, seriesHref, verseNumber, wordsHref, wordsSectionHref } from "../api";
 import { libraryQueryOptions, shelfCategories } from "../library-query";
 import { isLeafSection } from "../read-ranges";
-import { pickResume, type ResumeReading, resumeDayLabel, resumeHref, sectionAt } from "../resume";
+import { pickResume, type ResumeReading, recentDayLabel, resumeDayLabel, resumeHref, sectionAt } from "../resume";
 import { useReadingSync } from "../use-read-sync";
 import { useLastReading, useReadingPositions } from "../use-reading";
 import { LibraryToday } from "./library-today";
@@ -183,7 +183,7 @@ function RecentReadings({ positions }: { positions: readonly ReadingPositionItem
         <ul className="lib-recent__list">
           {positions.map((item) => {
             const name = volumeName(item.work_title, item.label);
-            const when = resumeDayLabel(item.updated_at, today);
+            const when = recentDayLabel(item.updated_at, today);
             return (
               <li key={item.volume}>
                 <Link

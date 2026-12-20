@@ -1,6 +1,7 @@
 import type { LibraryItem, ReadingPositionItem, SectionItem } from "@truewords/api-client-ts/types";
+import { serverDate } from "@/lib/server-date";
 import { kstDayOf } from "../kst";
-import { formatKstDate } from "../today";
+import { formatKstDate, formatKstMonthDay } from "../today";
 import { verseNumber, wordsAtHref } from "./api";
 import type { LastReading } from "./last-reading";
 
@@ -81,19 +82,26 @@ export function sectionAt(sections: readonly SectionItem[], chunkIndex: number):
   return found;
 }
 
-/**
- * 마지막 기록의 KST 날짜 — 오늘·어제는 그 말로, 그보다 오래되면 "12월 14일"처럼 날짜만 쓴다.
- * 비처벌: "N일째 안 읽음"·"N일 전"처럼 지난 기간을 세어 말하지 않는다(8차 결정).
- * [가정] 해가 바뀐 기록도 연도 없이 "M월 D일"로 쓴다.
- */
-export function resumeDayLabel(updatedAt: string | null, today: string): string | null {
+/** 마지막 기록이 KST 오늘·어제(서비스 하루, 05시 경계)일 때만 붙인다. 그보다 오래된 기록은 경과를 드러내지 않는다(비처벌). */
+export function resumeDayLabel(updatedAt: string | null, today: string): "오늘" | "어제" | null {
   const day = updatedAt ? kstDayOf(updatedAt) : null;
   if (day === null) return null;
   if (day === today) return "오늘";
   const yesterday = formatKstDate(new Date(new Date(`${today}T12:00:00+09:00`).getTime() - 86_400_000)).iso;
-  if (day === yesterday) return "어제";
-  const [, month, date] = day.split("-");
-  return `${Number(month)}월 ${Number(date)}일`;
+  return day === yesterday ? "어제" : null;
+}
+
+/**
+ * 서고 "최근 읽은 말씀" 줄의 때 표시(8차 결정). 오늘·어제는 resumeDayLabel 과 같고, 그보다 오래되면
+ * 그 기록의 KST 달력 날짜("12월 14일")만 쓴다 — 기록 시각을 보여 주는 것이라 05시 하루 경계를 적용하지 않는다.
+ * 비처벌: "N일째 안 읽음"·"N일 전"처럼 지난 기간을 세어 말하지 않는다. 이어 읽기 카드는 날짜를 붙이지 않는다(시안).
+ * [가정] 해가 바뀐 기록도 연도 없이 "M월 D일"로 쓴다.
+ */
+export function recentDayLabel(updatedAt: string | null, today: string): string | null {
+  const near = resumeDayLabel(updatedAt, today);
+  if (near !== null || updatedAt === null) return near;
+  const date = serverDate(updatedAt);
+  return Number.isNaN(date.getTime()) ? null : formatKstMonthDay(date);
 }
 
 /** 이어 읽기 도착 링크. `from` 은 원문 화면의 도착 표시용이고 API 로 보내지 않는다. */

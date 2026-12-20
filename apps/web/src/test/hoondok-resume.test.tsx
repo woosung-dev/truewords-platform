@@ -33,6 +33,7 @@ import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import {
   pickResume,
   type ResumeReading,
+  recentDayLabel,
   resumeCard,
   resumeDayLabel,
   sectionAt,
@@ -173,25 +174,34 @@ describe("이어 읽기 문구", () => {
     const device: ResumeReading = { ...ACCOUNT, source: "device", label: null };
     expect(resumeCard(device, SECTIONS, TODAY).meta).toBe("21단락부터 이어 읽어요 · 이 기기에서 읽던 곳");
   });
-  it("KST 오늘·어제는 그 말로, 더 오래된 기록은 날짜만 쓰고 지난 기간은 세지 않는다", () => {
+  it("이어 읽기 카드는 KST 오늘·어제만 붙이고 그보다 오래된 기록은 경과를 드러내지 않는다", () => {
     // 서버 시각은 naive UTC — 20:00Z 가 KST 05시(서비스 하루 시작)다
     expect(resumeDayLabel("2026-09-28T20:00:00", TODAY)).toBe("오늘");
     expect(resumeDayLabel("2026-09-29T19:59:59.999", TODAY)).toBe("오늘");
     expect(resumeDayLabel("2026-09-28T19:59:59", TODAY)).toBe("어제");
     expect(resumeDayLabel("2026-09-27T20:00:00Z", TODAY)).toBe("어제");
-    // 그저께부터는 KST 날짜 "M월 D일" — 0을 붙이지 않고, 해가 바뀐 기록도 연도 없이 쓴다
-    expect(resumeDayLabel("2026-09-27T19:59:59Z", TODAY)).toBe("9월 27일");
+    expect(resumeDayLabel("2026-09-27T19:59:59Z", TODAY)).toBeNull();
     expect(resumeDayLabel("2026-09-28T23:30:00+09:00", TODAY)).toBe("어제");
-    expect(resumeDayLabel("2026-09-05T01:00:00", TODAY)).toBe("9월 5일");
-    expect(resumeDayLabel("2025-12-14T01:00:00", TODAY)).toBe("12월 14일");
     expect(resumeDayLabel(null, TODAY)).toBeNull();
     expect(resumeDayLabel("시각 아님", TODAY)).toBeNull();
     expect(resumeCard({ ...ACCOUNT, updatedAt: "2026-09-28T14:00:00" }, SECTIONS, TODAY).meta).toBe(
       "21단락부터 이어 읽어요 · 어제",
     );
     expect(resumeCard({ ...ACCOUNT, updatedAt: "2026-09-14T01:00:00" }, SECTIONS, TODAY).meta).toBe(
-      "21단락부터 이어 읽어요 · 9월 14일",
+      "21단락부터 이어 읽어요",
     );
+  });
+  it("최근 읽은 말씀 줄은 오늘·어제 밖이면 KST 달력 날짜만 쓰고 지난 기간은 세지 않는다", () => {
+    expect(recentDayLabel("2026-09-28T20:00:00", TODAY)).toBe("오늘");
+    expect(recentDayLabel("2026-09-27T20:00:00Z", TODAY)).toBe("어제");
+    // 날짜 글자는 05시 경계가 아니라 KST 달력 날짜 — UTC 15시에 넘어간다
+    expect(recentDayLabel("2026-09-05T14:59:59", TODAY)).toBe("9월 5일");
+    expect(recentDayLabel("2026-09-05T15:00:00", TODAY)).toBe("9월 6일");
+    expect(recentDayLabel("2026-09-05T16:00:00", TODAY)).toBe("9월 6일");
+    expect(recentDayLabel("2026-09-27T19:59:59Z", TODAY)).toBe("9월 28일");
+    expect(recentDayLabel("2025-12-14T01:00:00", TODAY)).toBe("12월 14일");
+    expect(recentDayLabel(null, TODAY)).toBeNull();
+    expect(recentDayLabel("시각 아님", TODAY)).toBeNull();
   });
 });
 
