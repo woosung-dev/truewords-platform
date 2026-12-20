@@ -17,7 +17,7 @@ import { imagesFor, rangeLabel, STEP_NAMES } from "../../meditate/text";
 import { useAiDailyToday } from "../../meditate/use-ai-daily";
 import { useTodayProgress } from "../../meditate/use-today-progress";
 import { useIsDawn } from "../../use-dawn";
-import { wordsHref } from "../api";
+import { wordsAtHref, wordsHref } from "../api";
 
 const MEDITATE_HREF = "/meditate";
 // 눈금이 이보다 많으면 틈을 없애 띠로 보인다(좁은 화면에서 눈금이 사라지지 않게)
@@ -119,8 +119,13 @@ export function LibraryToday({ readable }: { readable: (volume: string) => boole
   const isDawn = useIsDawn(data?.open_date ?? "");
   if (today.isError || !data) return null;
   const state = libraryTodayState(progress, isDawn);
-  // [미정] 오늘 응답에 절 위치가 없어 "책에서 읽기"는 그 권의 처음을 연다
-  const bookHref = readable(data.volume) ? wordsHref(data.volume) : null;
+  // "책에서 읽기"는 오늘 구간 첫 말씀이 든 원문 구간으로 바로 간다. 서버가 위치를 못 찾으면(null) 그 권의 처음을 연다
+  const start = data.start_chunk_index;
+  const bookHref = !readable(data.volume)
+    ? null
+    : start == null
+      ? wordsHref(data.volume)
+      : wordsAtHref(data.volume, start);
 
   if (state === "dawn") {
     return (

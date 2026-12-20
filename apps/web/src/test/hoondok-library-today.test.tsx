@@ -10,7 +10,7 @@ vi.mock("@/features/hoondok/meditate/api", async (original) => ({
   meditateAPI: { today: vi.fn() },
 }));
 
-import { wordsHref } from "@/features/hoondok/library/api";
+import { wordsAtHref, wordsHref } from "@/features/hoondok/library/api";
 import { LibraryToday, libraryTodayState } from "@/features/hoondok/library/components/library-today";
 import { type AiDailyToday, meditateAPI } from "@/features/hoondok/meditate/api";
 import { freshProgress, type Progress } from "@/features/hoondok/meditate/progress";
@@ -138,6 +138,16 @@ describe("서고 오늘 훈독 칸", () => {
     // 비로그인은 이 탭의 마침 화면으로
     expect(screen.getByRole("link", { name: "오늘 훈독 기록 보기" })).toHaveAttribute("href", "/meditate");
     expect(screen.queryByRole("link", { name: /시작하기|이어 하기/ })).not.toBeInTheDocument();
+  });
+
+  it("오늘 구간 위치가 오면 책에서 읽기가 그 구간으로 바로 간다(없으면 위 테스트처럼 권 처음)", async () => {
+    vi.mocked(meditateAPI.today).mockResolvedValue({ ...CONTENT, start_chunk_index: 42 });
+    seedDraft({ at: 4, completed: [1, 2, 3, 4], finished: true });
+    show();
+    expect(await screen.findByRole("link", { name: /책에서 앞뒤로 읽기/ })).toHaveAttribute(
+      "href",
+      wordsAtHref(CONTENT.volume, 42),
+    );
   });
 
   it("원문 읽기가 허용되지 않은 권이면 책으로 가는 버튼을 두지 않는다", async () => {
