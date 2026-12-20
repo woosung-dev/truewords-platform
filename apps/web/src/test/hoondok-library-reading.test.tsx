@@ -1143,8 +1143,8 @@ describe("노트 탭", () => {
 });
 
 describe("넓은 PC 오른쪽 칸", () => {
-  /** 1224px 이상 화면 + 앱 셸 앱바 줄(Aa 가 포털로 붙는 곳) */
-  function wideScreen() {
+  /** 넓은 화면(기본 1400px 이상) + 앱 셸 앱바 줄(Aa 가 포털로 붙는 곳) */
+  function wideScreen(width = 1440) {
     const appbar = document.createElement("header");
     appbar.className = "appbar";
     appbar.innerHTML = '<div class="appbar__in"></div>';
@@ -1152,7 +1152,7 @@ describe("넓은 PC 오른쪽 칸", () => {
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
       value: (query: string) => ({
-        matches: query === "(min-width: 1224px)",
+        matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Number.POSITIVE_INFINITY) <= width,
         media: query,
         addEventListener: () => {},
         removeEventListener: () => {},
@@ -1178,6 +1178,13 @@ describe("넓은 PC 오른쪽 칸", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "노트" })[0]);
     expect(within(side).getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
     expect(document.getElementById("wd-seg-panel")?.querySelector(".verse")).not.toBeNull();
+  });
+
+  it("1224~1399px 은 목차 | 본문 두 칸이라 오른쪽 칸 없이 가운데 전환을 쓴다(2026-12-20 7차)", async () => {
+    wideScreen(1300);
+    await showWords();
+    expect(await screen.findByRole("tablist", { name: "원문 보기" })).toBeInTheDocument();
+    expect(screen.queryByRole("tablist", { name: "오른쪽 칸" })).toBeNull();
   });
 });
 

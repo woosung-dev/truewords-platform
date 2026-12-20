@@ -2937,7 +2937,7 @@ body:has([data-app="hoondok"] .hs--mobile) {
   }
 }
 
-/* ---------- 읽기 설정 (시안 06·06-b·06-c) : 좁은 화면은 시트, 1224px 이상은 오른쪽 칸 '읽기 설정' 탭 ---------- */
+/* ---------- 읽기 설정 (시안 06·06-b·06-c) : 1400px 미만은 시트, 1400px 이상은 오른쪽 칸 '읽기 설정' 탭 ---------- */
 [data-app="hoondok"] {
   .rd-ff--serif {
     font-family: var(--font-word);
@@ -3216,9 +3216,10 @@ body:has([data-app="hoondok"] .hs--mobile) {
     }
   }
 
-  /* PC 2-pane 이상: 목차 280 · 본문 · 오른쪽 칸 320 (결정 18, 시안 06-c 처럼 가운데가 줄어든다).
-     본문은 1224px 에서 약 500px, 넓어지면 640 까지. 오른쪽 칸은 목차처럼 앱바 아래에 붙는다 */
-  @media (min-width: 1224px) {
+  /* PC 3칸: 목차 280 · 본문 · 오른쪽 칸 320 (결정 18, 시안 06-c). 1400px 부터다(2026-12-20 7차) — 그보다 좁으면
+     목차 | 본문 두 칸이고 노트·읽기 설정은 도구줄 버튼으로 연다. data-wide 는 words-screen.tsx 의 같은 min-width 가 단다.
+     본문은 1400px 에서 640 그대로. 오른쪽 칸은 목차처럼 앱바 아래에 붙는다 */
+  @media (min-width: 1400px) {
     .words[data-wide] {
       grid-template-columns: 280px minmax(0, var(--measure-read)) 320px;
       max-width: calc(280px + 320px + 64px + var(--measure-read));

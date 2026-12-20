@@ -99,14 +99,14 @@ type Segment = (typeof SEGMENTS)[number]["id"];
 
 type Sheet = "passage" | "toc" | "memo" | "gate" | "erase" | "share" | "settings";
 
-// PC(결정 18): 목차가 보이는 2-pane 폭(1224px, library.css)부터 목차 · 본문 · 오른쪽 칸(노트 | 읽기 설정) 세 칸이다.
-// 가운데 본문/노트 전환은 오른쪽 칸 탭으로 옮긴다. 그보다 좁으면 가운데 전환 + 읽기 설정 시트.
+// PC(결정 18, 2026-12-20 7차): 1400px 부터 목차 · 본문 · 오른쪽 칸(노트 | 읽기 설정) 세 칸이다(library.css 와 같은 값).
+// 가운데 본문/노트 전환은 오른쪽 칸 탭으로 옮긴다. 그보다 좁으면(1224~1399 는 목차 | 본문 두 칸) 가운데 전환 + 읽기 설정 시트.
 const SIDE_TABS = [
   { id: "note", label: "노트" },
   { id: "settings", label: "읽기 설정" },
 ] as const;
 type SideTab = (typeof SIDE_TABS)[number]["id"];
-const WIDE_READER = "(min-width: 1224px)";
+const WIDE_READER = "(min-width: 1400px)";
 function subscribeWideReader(onChange: () => void) {
   if (typeof window.matchMedia !== "function") return () => {};
   const media = window.matchMedia(WIDE_READER);
