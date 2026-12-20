@@ -833,7 +833,9 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* 제목 뒤에 붙는 배지라 'AI / 요약' 으로 갈라지지 않게 통째로 다음 줄로 넘긴다 */
 [data-app="hoondok"] .toc__ai {
+  white-space: nowrap;
   margin-left: 6px;
   font-size: var(--fs-2xs);
   color: var(--accent-strong);
