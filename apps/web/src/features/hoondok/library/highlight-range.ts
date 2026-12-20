@@ -209,6 +209,43 @@ export function anchorHighlights(items: HighlightItem[], chunks: ChunkText[]): M
   return result;
 }
 
+/**
+ * 칠한 형광펜을 지금 본문의 구간으로 되돌린다(구절 보내기). 그리는 규칙(anchorHighlights)과 같게 한 청크 안
+ * 형광펜은 `quote` 를 다시 찾아 붙이고, 여러 청크에 걸친 형광펜은 모든 청크가 이 페이지에 있을 때만 각 길이로 자른다.
+ * 찾지 못하면 null.
+ */
+export function itemRange(item: HighlightItem, chunks: ChunkText[]): TextRange | null {
+  const byIndex = new Map(chunks.map((chunk) => [chunk.chunk_index, chunk]));
+  const first = byIndex.get(item.start_chunk_index);
+  const last = byIndex.get(item.end_chunk_index);
+  if (!first || !last) return null;
+  let start = item.start_offset;
+  let end = item.end_offset;
+  if (item.start_chunk_index === item.end_chunk_index) {
+    const text = first.display_text;
+    if (text.slice(start, end) !== item.quote) {
+      const found = item.quote ? text.indexOf(item.quote) : -1;
+      if (found < 0) return null;
+      start = found;
+      end = found + item.quote.length;
+    }
+  } else {
+    for (let index = item.start_chunk_index + 1; index < item.end_chunk_index; index += 1) {
+      if (!byIndex.has(index)) return null;
+    }
+    start = Math.min(start, first.display_text.length);
+    end = Math.min(end, last.display_text.length);
+  }
+  return {
+    chunkId: first.chunk_id,
+    startChunkIndex: item.start_chunk_index,
+    startOffset: start,
+    endChunkIndex: item.end_chunk_index,
+    endOffset: end,
+    quote: item.quote,
+  };
+}
+
 /** 조각 배열(검색어·카드 밑줄 도우미가 만든 것)을 구간으로 바꾼다. `start` 는 첫 조각의 display_text 위치다. */
 export function partsToRanges<T extends { text: string }>(
   start: number,

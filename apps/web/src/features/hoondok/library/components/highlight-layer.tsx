@@ -5,7 +5,7 @@
 // 막지 않는다 — 손가락 조작이면 메뉴를 선택 아래에 두어 겹치지 않게 한다. 쓰기·시트·알림은 원문 뷰가 맡는다.
 import type { HighlightItem, WordChunk } from "@truewords/api-client-ts/types";
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { type HighlightColor, type TextRange, toHighlightColor } from "../highlight-range";
+import { type HighlightColor, itemRange, type TextRange, toHighlightColor } from "../highlight-range";
 import { isPendingHighlight } from "../use-reading";
 import { type Anchor, anchorFrom, useTextSelection } from "../use-text-selection";
 import { PhraseMenu } from "./phrase-menu";
@@ -20,8 +20,8 @@ export type HighlightActions = {
   /** 노트 시트 — 새 구절이면 range, 이미 칠한 구절이면 형광펜 id */
   onOpenMemo: (target: { range: TextRange } | { id: string }) => void;
   onCopy: (quote: string, chunkIndex: number) => void;
-  /** 구절 사진 보내기(다음 단계에서 잇는다). 주지 않으면 메뉴에 보내기 칸이 없다. */
-  onShare?: (quote: string, chunkIndex: number) => void;
+  /** 구절 사진 보내기(SCR-PWA-024 모양 시트). 주지 않으면 메뉴에 보내기 칸이 없다. */
+  onShare?: (range: TextRange) => void;
   onRecolor: (item: HighlightItem, color: HighlightColor) => void;
   onErase: (item: HighlightItem) => void;
 };
@@ -48,6 +48,8 @@ export function HighlightLayer({
   // 새로 고른 구절이 있으면 칠한 구절 메뉴는 물러난다. 지워진 형광펜의 메뉴도 그리지 않는다.
   const current = popover && !picked ? items.find((item) => item.id === popover.id) : undefined;
   const isOpen = Boolean(picked || current);
+  // 칠한 구절은 지금 본문에서 구간을 다시 찾는다. 못 찾으면(표시 텍스트가 바뀜) 보내기 칸을 두지 않는다.
+  const currentRange = current ? itemRange(current, chunks) : null;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -120,7 +122,7 @@ export function HighlightLayer({
           onShare={
             share &&
             (() => {
-              share(picked.range.quote, picked.range.startChunkIndex);
+              share(picked.range);
               release();
             })
           }
@@ -148,11 +150,12 @@ export function HighlightLayer({
             closePopover();
           }}
           onShare={
-            share &&
-            (() => {
-              share(current.quote, current.start_chunk_index);
-              closePopover();
-            })
+            share && currentRange
+              ? () => {
+                  share(currentRange);
+                  closePopover();
+                }
+              : undefined
           }
           onErase={() => {
             actions.onErase(current);

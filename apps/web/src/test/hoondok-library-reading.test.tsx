@@ -890,6 +890,35 @@ describe("구절 형광펜", () => {
       Reflect.deleteProperty(navigator, "clipboard");
     }
   });
+  it("보내기는 로그인 없이 사진 카드로 보내기 시트를 열고, 미리보기는 글 없이 위치만 실은 원문 구절 이미지다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+    // jsdom 의 File 은 undici Response 의 Blob 을 못 받아 jsdom Blob 을 주는 응답으로 흉내 낸다
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () => ({ ok: true, status: 200, blob: async () => new Blob(["png"], { type: "image/png" }) }) as Response,
+      ),
+    );
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+    await showWords();
+    const toolbar = await selectText("첫째 단락의 본문", 3, 9);
+    fireEvent.click(toolbar.getByRole("button", { name: "보내기" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "사진 카드로 보내기" }));
+    const preview = sheet.getByRole("img", { name: /보낼 사진 카드: 단락의 본문/ });
+    const src = new URL(preview.getAttribute("src") ?? "", "http://x");
+    expect(src.pathname).toBe("/words-image");
+    expect(Object.fromEntries(src.searchParams)).toMatchObject({ v: VOLUME, p: "1", s: "0:3", e: "0:9", f: "feed" });
+    expect(sheet.getByRole("link", { name: "사진 저장" })).toHaveAttribute("download", "말씀-구절.png");
+    expect(await sheet.findByRole("button", { name: /카카오톡·다른 앱으로 보내기/ })).toBeEnabled();
+  });
+  it("카드 공유가 꺼진 빌드에서는 구절 메뉴에 보내기가 없다", async () => {
+    await showWords();
+    const toolbar = await selectText("첫째 단락의 본문", 3, 9);
+    expect(toolbar.queryByRole("button", { name: "보내기" })).toBeNull();
+  });
   it("Esc 로 고른 구절 도구를 닫는다", async () => {
     await showWords();
     await selectText("첫째 단락의 본문", 0, 2);

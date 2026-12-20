@@ -343,7 +343,7 @@ function Mark({ size, color }: { size: number; color: string }) {
   );
 }
 
-function FeedImage({ card, look, assets }: { card: CardPublic; look: PhotoLook; assets: ImageAssets }) {
+function FeedImage({ card, look, assets }: { card: PhotoText; look: PhotoLook; assets: ImageAssets }) {
   const { width, height } = IMAGE_SIZE.feed;
   const isSolid = look.bg === "book";
   return (
@@ -405,7 +405,7 @@ function FeedImage({ card, look, assets }: { card: CardPublic; look: PhotoLook; 
   );
 }
 
-function StoryImage({ card, look, assets }: { card: CardPublic; look: PhotoLook; assets: ImageAssets }) {
+function StoryImage({ card, look, assets }: { card: PhotoText; look: PhotoLook; assets: ImageAssets }) {
   const { width, height } = IMAGE_SIZE.story;
   const isSolid = look.bg === "book";
   return (
@@ -477,6 +477,21 @@ function StoryImage({ card, look, assets }: { card: CardPublic; look: PhotoLook;
 }
 
 type PhotoLook = { bg: CardBackground; src: SourceMode };
+/** 사진 카드가 쓰는 값만 — 말씀 카드와 원문 구절(SCR-PWA-009 보내기)이 같은 틀을 쓴다. */
+export type PhotoText = Pick<CardPublic, "text" | "source_label" | "work_title" | "volume">;
+
+/** 사진 카드 한 장(feed·story). 원문 구절 보내기가 말씀 카드와 같은 그림 틀을 쓰려고 연다. */
+export function photoImageElement(
+  card: PhotoText,
+  look: PhotoLook & { format: PhotoFormat },
+  assets: ImageAssets,
+): ReactElement {
+  return look.format === "feed" ? (
+    <FeedImage card={card} look={look} assets={assets} />
+  ) : (
+    <StoryImage card={card} look={look} assets={assets} />
+  );
+}
 
 export function cardImageElement(card: CardPublic, query: ImageQuery, assets: ImageAssets): ReactElement {
   switch (query.format) {

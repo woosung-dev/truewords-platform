@@ -31,6 +31,7 @@ import {
   useMarkedParagraphs,
   useWordsCard,
 } from "@/features/hoondok/cards/components/words-card";
+import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import { sectionsKey, wordsKey } from "@/features/hoondok/query-keys";
 import { useHoondokScreenTitle } from "@/features/hoondok/screen-title";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
@@ -56,6 +57,7 @@ import {
   wholeChunkRange,
 } from "../highlight-range";
 import { writeLastReading } from "../last-reading";
+import { cutPhrase, PHRASE_MAX } from "../phrase-image";
 import { ancestorsOf, chapterProgress } from "../read-ranges";
 import { charsMinutes, chunksMinutes } from "../reading-time";
 import { sectionAt } from "../resume";
@@ -70,6 +72,7 @@ import { type HighlightActions, HighlightLayer } from "./highlight-layer";
 import { HighlightNotes } from "./highlight-notes";
 import { HighlightGateSheet, MemoSheet } from "./memo-sheet";
 import { PassageSheet } from "./passage-sheet";
+import { PhraseShareSheet } from "./phrase-share-sheet";
 import { ReaderDock } from "./reader-dock";
 import { ReaderSheet } from "./reader-sheet";
 import { ReaderToast, useReaderToast } from "./reader-toast";
@@ -85,13 +88,14 @@ const SEGMENTS = [
 ] as const;
 type Segment = (typeof SEGMENTS)[number]["id"];
 
-type Sheet = "passage" | "toc" | "memo" | "gate" | "erase";
+type Sheet = "passage" | "toc" | "memo" | "gate" | "erase" | "share";
 /** 노트 시트 대상 — 새로 고른 구절(저장할 때 이 색으로 칠한다) 또는 이미 칠한 형광펜 */
 type MemoTarget = { range: TextRange; color: HighlightColor } | { id: string };
 
 const HIGHLIGHT_HINT = "칠할 구절을 길게 눌러 고르세요. PC에서는 끌어서 고를 수 있어요.";
 const SAVE_FAILED = "기록을 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.";
 const TOO_LONG = "한 번에 4,000자까지 칠할 수 있어요. 조금 줄여서 골라 주세요.";
+const PHRASE_TOO_LONG = `사진에는 ${PHRASE_MAX}자까지 담을 수 있어요. 조금 줄여서 골라 주세요.`;
 const NO_DECORATIONS: Decoration[] = [];
 
 /** ≥1024px 본문 위 가로 툴바. 폰·태블릿은 하단 독(ReaderDock)이 같은 도구를 보인다. */
@@ -325,6 +329,8 @@ export function WordsScreen({
   const [memoTarget, setMemoTarget] = useState<MemoTarget | null>(null);
   /** 노트가 있는 형광펜을 지우기 전 확인 — 지우는 순간의 값을 들고 있어 되돌리기가 그대로 되살린다 */
   const [eraseItem, setEraseItem] = useState<HighlightItem | null>(null);
+  /** 사진으로 보낼 구절(SCR-PWA-024 모양 시트) */
+  const [shareRange, setShareRange] = useState<TextRange | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   // 첫 사용 안내를 닫았는가(이 기기). 원문은 브라우저에서만 불러오므로 서버 렌더에는 이 안내가 없다.
   const [isHintDismissed, setIsHintDismissed] = useState(readHintDismissed);
@@ -576,6 +582,7 @@ export function WordsScreen({
     setSheet(null);
     setMemoTarget(null);
     setEraseItem(null);
+    setShareRange(null);
   }
   function handleReaderAction(action: ReaderAction) {
     if (action === "toc") {
@@ -683,6 +690,20 @@ export function WordsScreen({
       setSheet("memo");
     },
     onCopy: (quote, chunkIndex) => void copyQuote(quote, chunkIndex),
+    // 구절 사진은 외부 공유라 말씀 카드와 같은 카드 플래그를 따른다 — 꺼져 있으면 메뉴에 보내기 칸이 없다
+    onShare: isHoondokCardsEnabled()
+      ? (range) => {
+          const cut = cutPhrase(doc.chunks, range);
+          if (!cut.ok) {
+            showToast(
+              cut.reason === "too-long" ? PHRASE_TOO_LONG : "이 구절은 사진으로 만들 수 없어요. 다시 골라 주세요.",
+            );
+            return;
+          }
+          setShareRange(range);
+          setSheet("share");
+        }
+      : undefined,
     onRecolor: (item, color) => {
       writeLastColor(color);
       highlightWriter.update.mutate({ id: item.id, patch: { color } });
@@ -980,6 +1001,21 @@ export function WordsScreen({
         >
           <p className="js-lede">이 구절에 적은 노트가 있어요. 형광펜을 지우면 노트도 함께 지워져요.</p>
         </ReaderSheet>
+      )}
+      {sheet === "share" && shareRange && (
+        <PhraseShareSheet
+          volume={volume}
+          page={doc.page}
+          workTitle={doc.work_title}
+          range={shareRange}
+          toast={toastNode}
+          onCopy={() => void copyQuote(shareRange.quote, shareRange.startChunkIndex)}
+          onShared={() => {
+            closeSheet();
+            showToast("보냈어요");
+          }}
+          onClose={closeSheet}
+        />
       )}
       {sheet === "gate" && <HighlightGateSheet returnTo={currentPath} toast={toastNode} onClose={closeSheet} />}
     </section>
