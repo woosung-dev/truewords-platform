@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { HighlightItem, MeditateNote } from "@truewords/api-client-ts/types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { chapterMeditateNotes } from "@/features/hoondok/library/chapter-notes";
 import { HighlightNotes } from "@/features/hoondok/library/components/highlight-notes";
 
@@ -99,5 +99,36 @@ describe("읽기 노트 탭 묵상 답", () => {
     );
     expect(screen.getByRole("heading", { name: "이 절의 묵상 1개" })).toBeInTheDocument();
     expect(screen.queryByText("이 권에 남긴 형광펜·노트가 아직 없어요")).toBeNull();
+  });
+
+  it("묵상을 불러오지 못하면 빈 안내 대신 실패와 다시 시도를 보이고, 형광펜은 그대로 보인다", () => {
+    const retry = vi.fn();
+    const view = render(
+      <HighlightNotes
+        volume={VOLUME}
+        items={[]}
+        onRetryMeditate={retry}
+        isLoggedIn
+        returnTo="/words"
+        onOpen={() => {}}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("묵상을 불러오지 못했어요.");
+    expect(screen.queryByText("이 권에 남긴 형광펜·노트가 아직 없어요")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+
+    view.rerender(
+      <HighlightNotes
+        volume={VOLUME}
+        items={[highlight("early", 2)]}
+        onRetryMeditate={retry}
+        isLoggedIn
+        returnTo="/words"
+        onOpen={() => {}}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("묵상을 불러오지 못했어요.");
+    expect(screen.getByRole("heading", { name: "형광펜·노트 1개" })).toBeInTheDocument();
   });
 });

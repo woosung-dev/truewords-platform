@@ -571,6 +571,9 @@ export function WordsScreen({
   const meditateSummaryId = hasSummary && isSectionEnd ? (sectionSummaries[0]?.id ?? null) : null;
   if (isMeditateOpen && !meditateSummaryId) setIsMeditateOpen(false);
   const chapterMeditate = chapterMeditateNotes(volumeMeditate.data ?? [], sectionSummaries);
+  // 이 장에 요약이 있을 때만 묵상을 못 불러온 것이 노트 탭에 의미가 있다(요약이 없으면 묵상도 없다)
+  const retryMeditate =
+    volumeMeditate.isError && sectionSummaries.length > 0 ? () => void volumeMeditate.refetch() : undefined;
   const openSummary = () => {
     setHint(null);
     setIsSummaryOpen(true);
@@ -997,6 +1000,7 @@ export function WordsScreen({
               returnTo={currentPath}
               onOpen={() => setSegment("text")}
               meditate={chapterMeditate}
+              onRetryMeditate={retryMeditate}
               scope={sectionMarks.scope}
             />
           )}
@@ -1030,6 +1034,7 @@ export function WordsScreen({
                 returnTo={currentPath}
                 onOpen={() => {}}
                 meditate={chapterMeditate}
+                onRetryMeditate={retryMeditate}
                 scope={sectionMarks.scope}
               />
             ) : (

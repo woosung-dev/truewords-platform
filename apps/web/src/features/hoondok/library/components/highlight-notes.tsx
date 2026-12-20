@@ -6,6 +6,7 @@ import type { HighlightItem } from "@truewords/api-client-ts/types";
 import { NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
+import { HoondokButton } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { cardDayLabel } from "../../cards/format";
 import { verseNumber, wordsHref } from "../api";
@@ -19,12 +20,15 @@ export function HighlightNotes({
   returnTo,
   onOpen,
   meditate = [],
+  onRetryMeditate,
   scope = "장",
 }: {
   volume: string;
   items: HighlightItem[];
   /** 이 장 요약에 남긴 묵상 답 — 맨 위에 고정한다 */
   meditate?: readonly ChapterMeditateNote[];
+  /** 묵상 답을 불러오지 못했을 때만 준다 — 빈 상태 대신 실패와 다시 시도를 보인다 */
+  onRetryMeditate?: () => void;
   scope?: "장" | "절";
   isLoggedIn: boolean;
   returnTo: string;
@@ -48,7 +52,7 @@ export function HighlightNotes({
       </div>
     );
   }
-  if (ordered.length === 0 && meditate.length === 0) {
+  if (ordered.length === 0 && meditate.length === 0 && !onRetryMeditate) {
     return (
       <div className="empty">
         <span className="empty__ic">
@@ -63,24 +67,33 @@ export function HighlightNotes({
   }
   return (
     <>
-      {meditate.length > 0 && (
-        <section className="rd-med" aria-labelledby="rd-med-title">
-          <h3 className="sect__title rd-notes__title" id="rd-med-title">
-            이 {scope}의 묵상 <span className="rd-notes__count">{meditate.length}개</span>
-          </h3>
-          <ul className="rd-notes rd-notes--med">
-            {meditate.map(({ note, summaryTitle }) => (
-              <li key={note.id}>
-                <p className="rd-notes__q">{note.question}</p>
-                <p className="rd-notes__ans">{note.text}</p>
-                <span className="rd-notes__n">
-                  {cardDayLabel(note.note_date)}
-                  {summaryTitle ? ` · ${summaryTitle} 묵상` : " · 묵상"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {onRetryMeditate ? (
+        <p className="hint rd-med" role="status">
+          <span>묵상을 불러오지 못했어요.</span>
+          <HoondokButton variant="line" isSmall onClick={onRetryMeditate}>
+            다시 시도
+          </HoondokButton>
+        </p>
+      ) : (
+        meditate.length > 0 && (
+          <section className="rd-med" aria-labelledby="rd-med-title">
+            <h3 className="sect__title rd-notes__title" id="rd-med-title">
+              이 {scope}의 묵상 <span className="rd-notes__count">{meditate.length}개</span>
+            </h3>
+            <ul className="rd-notes rd-notes--med">
+              {meditate.map(({ note, summaryTitle }) => (
+                <li key={note.id}>
+                  <p className="rd-notes__q">{note.question}</p>
+                  <p className="rd-notes__ans">{note.text}</p>
+                  <span className="rd-notes__n">
+                    {cardDayLabel(note.note_date)}
+                    {summaryTitle ? ` · ${summaryTitle} 묵상` : " · 묵상"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
       )}
       {ordered.length > 0 && <HighlightList volume={volume} ordered={ordered} onOpen={onOpen} />}
     </>
