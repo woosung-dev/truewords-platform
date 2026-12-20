@@ -56,6 +56,7 @@ import LibraryPage from "@/app/(hoondok)/library/page";
 import WordsPage from "@/app/(hoondok)/words/[id]/page";
 import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/api";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
+import { shelfCategories } from "@/features/hoondok/library/library-query";
 import { resumeHref } from "@/features/hoondok/library/resume";
 import { clearGuestStorage } from "@/features/hoondok/meditate/guest-draft";
 import { missionsAPI } from "@/features/hoondok/missions-api";
@@ -287,6 +288,75 @@ describe("서고 저작물 계층", () => {
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [{ ...ITEM, book_series: null }], works: [] });
     show(LibraryPage());
     expect(await screen.findByRole("link", { name: /말씀선집 001권/ })).toHaveAttribute("href", wordsHref(VOLUME));
+  });
+});
+
+// 관리자 서고 분류 — 공개 분류만 서버 순서대로 칩이 되고, 어느 분류에도 없는 책은 맨 끝 "기타"로 묶인다
+describe("서고 분류 칩", () => {
+  const shelfWork = (series: string, title: string) => ({ ...WORK, series, title });
+  const WORKS = [WORK, shelfWork("a", "참부모경"), shelfWork("b", "천성경"), shelfWork("c", "평화경")];
+  const CATEGORIES = [
+    { id: "k2", name: "경전", series: ["b", "a"] },
+    { id: "k1", name: "선집", series: [SERIES] },
+    { id: "k3", name: "빈 분류", series: ["gone"] },
+  ];
+  const shelfTitles = () =>
+    within(document.querySelector(".lib-books") as HTMLElement)
+      .getAllByRole("article")
+      .map((card) => card.getAttribute("aria-label"));
+  const chipNames = () =>
+    within(screen.getByRole("group", { name: "책 필터" }))
+      .getAllByRole("button")
+      .map((chip) => chip.textContent?.replace(/\s+/g, " ").trim());
+
+  it("분류 순서·분류 안 순서를 따르고, 책이 없는 분류는 빼며, 미지정은 기타로 맨 끝에 둔다", () => {
+    const groups = shelfCategories(WORKS, CATEGORIES);
+    expect(groups.map((group) => group.name)).toEqual(["경전", "선집", "기타"]);
+    expect(groups[0].works.map((work) => work.title)).toEqual(["천성경", "참부모경"]);
+    expect(groups[2]).toMatchObject({ key: "etc", works: [{ title: "평화경" }] });
+    // 모든 책이 분류에 들면 기타를 만들지 않는다
+    expect(shelfCategories(WORKS.slice(0, 3), CATEGORIES).map((group) => group.name)).toEqual(["경전", "선집"]);
+  });
+
+  it("분류가 없거나 책이 든 분류가 없으면 칩을 만들지 않는다", () => {
+    expect(shelfCategories(WORKS, undefined)).toEqual([]);
+    expect(shelfCategories(WORKS, [])).toEqual([]);
+    expect(shelfCategories(WORKS, [{ id: "k3", name: "빈 분류", series: ["gone"] }])).toEqual([]);
+  });
+
+  it("분류가 0개면 전체·즐겨찾기만 보인다", async () => {
+    vi.mocked(libraryAPI.list).mockResolvedValue({ items: [ITEM], works: WORKS, categories: [] });
+    show(LibraryPage());
+    await screen.findByRole("article", { name: "평화경" });
+    expect(chipNames()).toEqual(["전체", "즐겨찾기 0"]);
+  });
+
+  it("분류 칩을 누르면 그 분류의 책만 분류 순서대로 보이고, 기타에는 미지정 책이 모인다", async () => {
+    vi.mocked(libraryAPI.list).mockResolvedValue({ items: [ITEM], works: WORKS, categories: CATEGORIES });
+    show(LibraryPage());
+    await screen.findByRole("article", { name: "평화경" });
+    expect(chipNames()).toEqual(["전체", "즐겨찾기 0", "경전", "선집", "기타"]);
+    expect(shelfTitles()).toEqual(["문선명선생 말씀선집", "참부모경", "천성경", "평화경"]);
+
+    const chip = screen.getByRole("button", { name: "경전" });
+    fireEvent.click(chip);
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "false");
+    expect(shelfTitles()).toEqual(["천성경", "참부모경"]);
+    expect(screen.getByRole("heading", { name: /책\s*2/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "기타" }));
+    expect(shelfTitles()).toEqual(["평화경"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    expect(shelfTitles()).toHaveLength(4);
+  });
+
+  it("서고를 불러오는 중이거나 실패하면 분류 칩을 그리지 않는다", async () => {
+    vi.mocked(libraryAPI.list).mockRejectedValue(new ApiError(500, { message: "x" }));
+    show(LibraryPage());
+    expect(await screen.findByText("서고를 불러오지 못했어요")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
   });
 });
 

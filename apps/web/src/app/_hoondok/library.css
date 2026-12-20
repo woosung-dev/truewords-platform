@@ -674,6 +674,9 @@
   }
   .lib-seg {
     display: inline-flex;
+    /* 서고 분류 칩이 더해지면 좁은 화면에서 다음 줄로 넘긴다(가로 스크롤을 만들지 않는다) */
+    flex-wrap: wrap;
+    max-width: 100%;
     gap: 4px;
     padding: 4px;
     border-radius: var(--r-sm);

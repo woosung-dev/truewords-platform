@@ -17,7 +17,7 @@ import { aiSummaryListKey, sectionsKey } from "../../query-keys";
 import { summariesAPI } from "../../summaries/api";
 import { useKstDate } from "../../use-kst-date";
 import { libraryAPI, seriesHref, verseNumber, wordsHref } from "../api";
-import { libraryQueryOptions } from "../library-query";
+import { libraryQueryOptions, shelfCategories } from "../library-query";
 import { pickResume, type ResumeReading, resumeDayLabel, resumeHref, sectionAt } from "../resume";
 import { useReadingSync } from "../use-read-sync";
 import { useLastReading, useReadingPositions } from "../use-reading";
@@ -267,7 +267,8 @@ export function LibraryScreen() {
     staleTime: 0,
   });
   const favorites = useFavorites();
-  const [filter, setFilter] = useState<"all" | "fav">("all");
+  // "all"·"fav" 또는 분류 칩 key("c:{id}"·"etc"). 한 번에 하나만 고른다
+  const [filter, setFilter] = useState("all");
 
   // 로그인 뒤 비로그인 기기 기록(읽음 표시·이어 읽기)을 계정으로 한 번 올린다. 반대 방향 복사는 하지 않는다.
   useReadingSync(user?.id ?? null);
@@ -291,7 +292,12 @@ export function LibraryScreen() {
   const isPinned = (series: string) => favorites.works.some((saved) => saved.series === series);
   // 즐겨찾기 수는 지금 서고에 있는 책만 센다 — 공개가 닫힌 저작물의 옛 핀은 세지 않는다
   const pinned = works.filter((work) => isPinned(work.series));
-  const books = filter === "fav" ? pinned : works;
+  // 관리자 서고 분류 칩. 분류가 없거나(빈 상태로 시작) 서고를 불러오는 중·오류면 칩을 그리지 않는다
+  const categories = shelfCategories(works, query.data?.categories);
+  const category = categories.find((item) => item.key === filter) ?? null;
+  // 고른 분류가 새로 불러온 목록에서 사라지면 전체로 돌아간다
+  const active = filter === "fav" || category ? filter : "all";
+  const books = active === "fav" ? pinned : (category?.works ?? works);
 
   return (
     <section className="col lib">
@@ -340,12 +346,22 @@ export function LibraryScreen() {
           {works.length > 0 && (
             // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
             <div className="lib-seg" role="group" aria-label="책 필터">
-              <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
+              <button type="button" aria-pressed={active === "all"} onClick={() => setFilter("all")}>
                 전체
               </button>
-              <button type="button" aria-pressed={filter === "fav"} onClick={() => setFilter("fav")}>
+              <button type="button" aria-pressed={active === "fav"} onClick={() => setFilter("fav")}>
                 즐겨찾기 <span className="num">{pinned.length}</span>
               </button>
+              {categories.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed={active === item.key}
+                  onClick={() => setFilter(item.key)}
+                >
+                  {item.name}
+                </button>
+              ))}
             </div>
           )}
         </div>
