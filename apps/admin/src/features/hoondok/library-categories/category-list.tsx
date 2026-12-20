@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,11 @@ export function CategoryList() {
   const viewer = useIsViewer();
   // "new" = 새 분류 폼, 분류 id = 그 행을 고치는 중
   const [editing, setEditing] = useState<string | null>(null);
+  // 폼을 닫은 뒤 포커스를 돌려줄 곳: "new" = '새 분류' 버튼, 분류 id = 그 행의 '고치기', "heading" = 목록 제목
+  const pendingFocus = useRef<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const newButton = useRef<HTMLButtonElement>(null);
+  const editButtons = useRef(new Map<string, HTMLButtonElement>());
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: LIBRARY_CATEGORIES_KEY,
     queryFn: () => libraryCategoriesAPI.list(),
@@ -48,12 +53,31 @@ export function CategoryList() {
     onSuccess: () => {
       toast.success("분류를 지웠습니다");
       refresh();
+      // 지운 행의 버튼이 사라지므로 목록 제목으로 포커스를 옮긴다
+      heading.current?.focus();
     },
     onError: (err: Error) => {
       toast.error(libraryCategoryErrorMessage(err, "분류를 지우지 못했습니다"));
-      if (isNotFound(err)) refresh();
+      if (isNotFound(err)) {
+        refresh();
+        heading.current?.focus();
+      }
     },
   });
+
+  /** 폼을 닫고, 다시 그려진 뒤 연 버튼으로 포커스를 돌린다. 분류가 이미 지워졌으면 목록 제목으로. */
+  function closeForm(gone?: boolean) {
+    pendingFocus.current = gone ? "heading" : editing;
+    setEditing(null);
+  }
+
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (!target || editing !== null) return;
+    pendingFocus.current = null;
+    const el = target === "new" ? newButton.current : editButtons.current.get(target);
+    (el ?? heading.current)?.focus();
+  }, [editing]);
 
   const items = data?.items ?? [];
   const options = data?.series_options ?? [];
@@ -79,14 +103,14 @@ export function CategoryList() {
   return (
     <section aria-labelledby="library-category-heading" className="min-w-0 rounded-lg border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-        <h2 id="library-category-heading" className="text-base font-semibold">
+        <h2 ref={heading} tabIndex={-1} id="library-category-heading" className="text-base font-semibold outline-none">
           분류 목록{" "}
           {data && !isError && (
             <span className="ml-1.5 text-sm font-normal text-muted-foreground">{items.length}개</span>
           )}
         </h2>
         {!viewer && data && editing !== "new" && (
-          <Button size="sm" onClick={() => setEditing("new")}>
+          <Button ref={newButton} size="sm" onClick={() => setEditing("new")}>
             <Plus aria-hidden />새 분류
           </Button>
         )}
@@ -94,7 +118,7 @@ export function CategoryList() {
 
       {editing === "new" && data && (
         <div className="border-b bg-admin-muted/30 px-4 py-4">
-          <CategoryForm options={options} ownerOf={ownersExcept(null)} onDone={() => setEditing(null)} />
+          <CategoryForm options={options} ownerOf={ownersExcept(null)} onDone={closeForm} />
         </div>
       )}
 
@@ -121,12 +145,7 @@ export function CategoryList() {
           {items.map((cat, index) =>
             editing === cat.id ? (
               <li key={cat.id} data-id={cat.id} className="bg-admin-muted/30 px-4 py-4">
-                <CategoryForm
-                  item={cat}
-                  options={options}
-                  ownerOf={ownersExcept(cat.id)}
-                  onDone={() => setEditing(null)}
-                />
+                <CategoryForm item={cat} options={options} ownerOf={ownersExcept(cat.id)} onDone={closeForm} />
               </li>
             ) : (
               <li key={cat.id} data-id={cat.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
@@ -163,7 +182,16 @@ export function CategoryList() {
                     >
                       <ArrowDown aria-hidden />
                     </Button>
-                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => setEditing(cat.id)}>
+                    <Button
+                      ref={(el) => {
+                        if (el) editButtons.current.set(cat.id, el);
+                        else editButtons.current.delete(cat.id);
+                      }}
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => setEditing(cat.id)}
+                    >
                       고치기
                     </Button>
                     <Button
@@ -183,8 +211,7 @@ export function CategoryList() {
         </ul>
       )}
       <p className="border-t px-4 py-3 text-xs text-muted-foreground">
-        사용자 서고에는 '전체' 다음에 보이는 분류가 이 순서로 나와요. 어느 분류에도 넣지 않았거나 숨긴 분류에 든 책은
-        '기타'로 묶여요.
+        사용자 서고에는 보이는 분류가 이 순서로 나와요. 어느 분류에도 넣지 않았거나 숨긴 분류에 든 책은 '기타'로 묶여요.
       </p>
     </section>
   );

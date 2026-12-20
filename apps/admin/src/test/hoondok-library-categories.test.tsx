@@ -135,6 +135,58 @@ describe("서고 분류 만들기·고치기", () => {
     await waitFor(() => expect(libraryCategoriesAPI.update).toHaveBeenCalledWith("b", { series_keys: ["cheonseong"] }));
     expect(toastSuccess).toHaveBeenCalledWith("분류를 저장했습니다");
   });
+
+  it("저장 중 이름 칸에서 Enter 를 두 번 눌러도 한 번만 보낸다", async () => {
+    let resolve: (value: LibraryCategoryAdminItem) => void = () => {};
+    vi.mocked(libraryCategoriesAPI.create).mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "새 분류" }));
+    const form = screen.getByRole("form", { name: "새 분류 만들기" });
+    const input = within(form).getByLabelText("이름");
+    fireEvent.change(input, { target: { value: "자료" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(input).toHaveAttribute("readonly"));
+    fireEvent.submit(form);
+
+    resolve(category({ id: "d", name: "자료" }));
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("분류를 만들었습니다"));
+    expect(libraryCategoriesAPI.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("고치던 분류가 이미 지워졌으면(404) 토스트로 알리고 폼을 닫은 뒤 목록 제목으로 포커스를 옮긴다", async () => {
+    vi.mocked(libraryCategoriesAPI.update).mockRejectedValue(new ApiError(404, { message: "없음" }));
+    renderPage();
+    const row = (await screen.findByText("말씀선집")).closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "고치기" }));
+    const form = screen.getByRole("form", { name: "말씀선집 분류 바꾸기" });
+    fireEvent.change(within(form).getByLabelText("이름"), { target: { value: "선집" } });
+    fireEvent.click(within(form).getByRole("button", { name: "저장" }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("이미 삭제된 항목이에요. 목록을 새로 고쳤어요"));
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /분류 목록/ })).toHaveFocus();
+  });
+
+  it("폼을 열면 이름 칸에, 닫으면 연 버튼으로 포커스가 간다", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "새 분류" }));
+    let form = screen.getByRole("form", { name: "새 분류 만들기" });
+    expect(within(form).getByLabelText("이름")).toHaveFocus();
+    fireEvent.click(within(form).getByRole("button", { name: "취소" }));
+    expect(screen.getByRole("button", { name: "새 분류" })).toHaveFocus();
+
+    const row = screen.getByText("자서전").closest("li") as HTMLElement;
+    fireEvent.click(within(row).getByRole("button", { name: "고치기" }));
+    form = screen.getByRole("form", { name: "자서전 분류 바꾸기" });
+    expect(within(form).getByLabelText("이름")).toHaveFocus();
+    fireEvent.click(within(form).getByRole("button", { name: "취소" }));
+    const rowAgain = screen.getByText("자서전").closest("li") as HTMLElement;
+    expect(within(rowAgain).getByRole("button", { name: "고치기" })).toHaveFocus();
+  });
 });
 
 it("viewer 는 목록만 보고 쓰기 버튼을 보지 못한다", async () => {

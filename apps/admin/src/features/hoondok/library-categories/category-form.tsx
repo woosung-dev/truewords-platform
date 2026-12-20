@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,7 +27,8 @@ type CategoryFormProps = {
   options: LibrarySeriesOption[];
   /** 시리즈 키 → 그 시리즈가 지금 들어 있는 다른 분류 이름. */
   ownerOf: Map<string, string>;
-  onDone: () => void;
+  /** 폼을 닫는다. `gone` = 고치던 분류가 이미 지워져 목록에서 사라진다. */
+  onDone: (gone?: boolean) => void;
 };
 
 /** 분류 만들기·바꾸기 (API-HD-149·150). 이름·보이기·넣을 책을 한 번에 저장한다. */
@@ -37,6 +38,12 @@ export function CategoryForm({ item, options, ownerOf, onDone }: CategoryFormPro
   const [name, setName] = useState(item?.name ?? "");
   const [visible, setVisible] = useState(item?.is_visible ?? true);
   const [seriesKeys, setSeriesKeys] = useState<string[]>(item?.series_keys ?? []);
+  const nameInput = useRef<HTMLInputElement>(null);
+
+  // 폼이 열리면 이름 입력으로 포커스를 옮긴다(여는 버튼은 폼이 열리며 사라진다)
+  useEffect(() => {
+    nameInput.current?.focus();
+  }, []);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: LIBRARY_CATEGORIES_KEY });
 
@@ -60,14 +67,24 @@ export function CategoryForm({ item, options, ownerOf, onDone }: CategoryFormPro
       onDone();
     },
     onError: (err: Error) => {
-      // 동시 편집(409)·이미 지워짐(404)이면 목록을 새로 받아 최신 상태를 보인다. 입력 내용은 남겨 둔다.
-      if (isConflict(err) || isNotFound(err)) refresh();
+      // 이미 지워짐(404)이면 행과 함께 폼이 사라지므로 폼 밖(토스트)에서 알리고 닫는다
+      if (isNotFound(err)) {
+        toast.error(libraryCategoryErrorMessage(err, "저장하지 못했습니다"));
+        refresh();
+        onDone(true);
+        return;
+      }
+      // 이름 중복·동시 편집(409)이면 목록을 새로 받아 최신 상태를 보인다. 입력 내용은 남겨 두고 이름 칸으로 돌아간다.
+      if (isConflict(err)) refresh();
+      nameInput.current?.focus();
     },
   });
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (name.trim()) save.mutate();
+    // 저장 중 Enter 를 한 번 더 눌러도 요청을 다시 보내지 않는다
+    if (save.isPending || !name.trim()) return;
+    save.mutate();
   }
 
   const nameId = `${formId}-name`;
@@ -79,9 +96,12 @@ export function CategoryForm({ item, options, ownerOf, onDone }: CategoryFormPro
         <div className="space-y-1.5">
           <Label htmlFor={nameId}>이름</Label>
           <Input
+            ref={nameInput}
             id={nameId}
             value={name}
             required
+            // disabled 면 Enter 로 제출한 순간 포커스가 빠진다. 저장 중에는 읽기 전용으로만 둔다.
+            readOnly={save.isPending}
             maxLength={LIBRARY_CATEGORY_NAME_MAX}
             placeholder="예: 경전, 말씀선집"
             onChange={(e) => setName(e.target.value)}
@@ -146,7 +166,7 @@ export function CategoryForm({ item, options, ownerOf, onDone }: CategoryFormPro
       )}
 
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onDone()}>
           취소
         </Button>
         <Button type="submit" size="sm" disabled={save.isPending || !name.trim()}>
