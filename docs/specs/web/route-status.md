@@ -76,4 +76,4 @@
 | 공개 `/chatbots` 목록, 공개 원문 청크 `/chunks/{id}`(채팅 원문보기 모달용) | `chatbot/router.py`, `datasource/chunks_router.py` | 지울 후보. 사용자 웹은 `/hoondok/*`만 부름 | 계약·클라이언트 재생성 |
 | 시연용 `raw_rag_only` 챗봇 설정 | 운영 DB | 비활성 또는 삭제(`docs/TODO.md`) | - |
 
-**지우면 안 되는 것:** AI 질문·AI 설명(`/hoondok/ask/stream`)은 내부에서 `ChatService`와 챗봇 설정 `all`(`HOONDOK_ASK_CHATBOT_ID`)을 쓴다. 그래서 `chat/service.py`, 챗봇 설정, 답변 용어 규칙, 데이터 소스, 검색 기록·피드백 저장은 훈독 기능의 엔진이다. 관리자 "챗봇·답변 용어·데이터 소스·검색 분석·피드백" 화면도 이 엔진을 관리하므로 남기고, 이름만 훈독 기준으로 바꾸는 것을 검토한다. `apps/web/src/lib/chat-stream.ts`·`sse.ts`도 AI 질문 스트림 해석에 쓰인다.
+**지우면 안 되는 것:** AI 질문(`/hoondok/ask/stream`)은 내부에서 `ChatService`와 챗봇 설정 `all`(`HOONDOK_ASK_CHATBOT_ID`)을 쓴다. 그래서 `chat/service.py`, 챗봇 설정, 답변 용어 규칙, 데이터 소스, 검색 기록·피드백 저장은 훈독 기능의 엔진이다. 관리자 "챗봇·답변 용어·데이터 소스·검색 분석·피드백" 화면도 이 엔진을 관리하므로 남기고, 이름만 훈독 기준으로 바꾸는 것을 검토한다. `apps/web/src/lib/chat-stream.ts`·`sse.ts`도 AI 질문 스트림 해석에 쓰인다.

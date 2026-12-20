@@ -27,6 +27,9 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
 }));
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn() } }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { summary: vi.fn(), complete: vi.fn() } }));
+vi.mock("@/features/hoondok/summaries/api", () => ({
+  summariesAPI: { list: vi.fn(async () => []), detail: vi.fn(), evidence: vi.fn() },
+}));
 
 import LibraryPage from "@/app/(hoondok)/library/page";
 import SearchPage from "@/app/(hoondok)/search/page";
@@ -35,6 +38,7 @@ import { HoondokAppShell } from "@/components/hoondok";
 import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
 import { parseLastReading, writeLastReading } from "@/features/hoondok/library/last-reading";
 import { missionsAPI } from "@/features/hoondok/missions-api";
+import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { identityAPI } from "@/features/identity/api";
 
 function show(children: ReactNode) {
@@ -315,6 +319,26 @@ describe("원문 읽기", () => {
     );
   }
   it("원문 구간·앞뒤 구간을 보이고 결측 문구는 숨기며 열기만으로 완료하지 않는다", async () => {
+    // "오늘 말씀 읽었습니다"는 공개 AI 요약이 있는 장에서만 보인다 — 이 구간을 요약이 있는 장 안에 둔다
+    const chapter = { position: 1, level: 2, title: "1장 듣는 마음" };
+    vi.mocked(libraryAPI.words).mockResolvedValue({ ...WORDS, section: chapter });
+    vi.mocked(libraryAPI.sections).mockResolvedValue({
+      volume: WORK.volume,
+      sections: [{ ...chapter, start_chunk_index: 0, end_chunk_index: 40, spoken_on: null, place: null }],
+    });
+    vi.mocked(summariesAPI.list).mockResolvedValue([
+      {
+        id: "s1",
+        content_right_id: "book",
+        work_title: WORK.work_title,
+        slug: "s1",
+        group_title: "1장",
+        position: 1,
+        title: "듣는 마음",
+        lead: "핵심",
+        section_position: 1,
+      },
+    ] as never);
     await showWords();
     expect(await screen.findByText("둘째 구간의 본문")).toBeInTheDocument();
     expect(libraryAPI.words).toHaveBeenCalledWith(

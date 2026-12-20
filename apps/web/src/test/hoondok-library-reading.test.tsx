@@ -1,5 +1,5 @@
 // PLAN-HD-007 말씀 서고 3계층·읽기 기록. 기존 hoondok-library.test.tsx 가 검증한 평면 목록·검색은 그대로 두고
-// 여기서는 저작물 → 권 → 장, 단락 표시, AI 설명, 이어 읽기 병합과 구절 형광펜·메모(API-HD-053)를 본다.
+// 여기서는 저작물 → 권 → 장, 단락 표시, AI 요약 전체 화면, 이어 읽기 병합과 구절 형광펜·메모(API-HD-053)를 본다.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
@@ -8,12 +8,13 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let pathname = "/library";
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
   usePathname: () => pathname,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn() }),
 }));
 vi.mock("@/features/hoondok/library/api", async (original) => ({
   ...(await original<object>()),
@@ -39,17 +40,11 @@ vi.mock("@/features/hoondok/summaries/api", () => ({
   summariesAPI: { list: vi.fn(async () => []), detail: vi.fn(), evidence: vi.fn() },
 }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { summary: vi.fn(), complete: vi.fn() } }));
-vi.mock("@/features/hoondok/ask/ask-stream", async (original) => ({
-  ...(await original<object>()),
-  requestHoondokAsk: vi.fn(),
-}));
 
 import SeriesPage from "@/app/(hoondok)/library/[series]/page";
 import LibraryPage from "@/app/(hoondok)/library/page";
 import WordsPage from "@/app/(hoondok)/words/[id]/page";
-import { requestHoondokAsk } from "@/features/hoondok/ask/ask-stream";
 import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/api";
-import { EXPLAIN_PREFIX } from "@/features/hoondok/library/components/ai-explain";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoondok/prefs/account-prefs";
@@ -829,7 +824,7 @@ describe("구절 형광펜", () => {
     await screen.findByText("첫째 단락의 본문");
     expect(screen.queryByText(/글자를 길게 누르면 원하는 구절에/)).toBeNull();
   });
-  it("읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 고르는 법을 알리고 노트는 노트 탭으로 간다", async () => {
+  it("요약이 없는 장의 읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 고르는 법을 알리고 노트는 노트 탭으로 간다", async () => {
     await showWords();
     await screen.findByText("첫째 단락의 본문");
     // 폰·태블릿 하단 독과 ≥1024px 가로 툴바가 같은 도구를 보인다. 북마크는 단락 시트에서만 한다
@@ -894,66 +889,7 @@ describe("노트 탭", () => {
   });
 });
 
-describe("AI 설명 탭", () => {
-  it("고른 단락만 고정 질문으로 한 번 요청한다", async () => {
-    vi.mocked(requestHoondokAsk).mockResolvedValue({
-      answer: "쉬운 설명",
-      sources: [{ text: "근거" }] as never,
-      disclaimer: "",
-      sessionId: "s1",
-      messageId: "m1",
-      resolvedMode: "standard",
-      followups: [],
-    });
-    await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "단락 2 표시하기" }));
-    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
-    fireEvent.click(screen.getByRole("tab", { name: "AI 설명" }));
-    fireEvent.click(await screen.findByRole("button", { name: "이 단락 설명 요청" }));
-    await waitFor(() => expect(screen.getByText("쉬운 설명")).toBeInTheDocument());
-    expect(requestHoondokAsk).toHaveBeenCalledTimes(1);
-    expect(requestHoondokAsk).toHaveBeenCalledWith(`${EXPLAIN_PREFIX}둘째 단락의 본문`);
-  });
-  it("답의 마크다운 기호를 드러내지 않고 소제목·강조로 그린다", async () => {
-    vi.mocked(requestHoondokAsk).mockResolvedValue({
-      answer: "### 한 줄 요약\n변치 않는 **뼈사랑**입니다.",
-      sources: [{ text: "근거" }] as never,
-      disclaimer: "",
-      sessionId: "s1",
-      messageId: "m1",
-      resolvedMode: "standard",
-      followups: [],
-    });
-    await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "단락 2 표시하기" }));
-    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
-    fireEvent.click(screen.getByRole("tab", { name: "AI 설명" }));
-    fireEvent.click(await screen.findByRole("button", { name: "이 단락 설명 요청" }));
-    expect(await screen.findByText("한 줄 요약", { selector: ".ai-note__head" })).toBeInTheDocument();
-    expect(screen.getByText("뼈사랑").tagName).toBe("STRONG");
-    expect(screen.queryByText(/###|\*\*/)).toBeNull();
-  });
-  it("근거가 0건이면 답을 보이지 않는다", async () => {
-    vi.mocked(requestHoondokAsk).mockResolvedValue({
-      answer: "보이면 안 되는 답",
-      sources: [],
-      disclaimer: "",
-      sessionId: "s1",
-      messageId: "m1",
-      resolvedMode: "standard",
-      followups: [],
-    });
-    await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "단락 1 표시하기" }));
-    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
-    fireEvent.click(screen.getByRole("tab", { name: "AI 설명" }));
-    fireEvent.click(await screen.findByRole("button", { name: "이 단락 설명 요청" }));
-    await waitFor(() => expect(screen.getByText(/근거 말씀을 찾지 못했어요/)).toBeInTheDocument());
-    expect(screen.queryByText("보이면 안 되는 답")).toBeNull();
-  });
-});
-
-describe("AI 설명 탭 — 이 장의 공개 요약", () => {
+describe("AI 요약 전체 화면", () => {
   const LIST_ITEM = {
     id: "s1",
     content_right_id: "book",
@@ -982,47 +918,93 @@ describe("AI 설명 탭 — 이 장의 공개 요약", () => {
     assets: [],
     next_id: null,
   };
-  it("요약을 글로 보이고, 근거 번호를 누르면 원문 시트가 열린다", async () => {
+  /** 하단 독·가로 툴바 중 첫 줄(둘은 같은 도구를 보인다)에서 "AI 요약"을 누른다 */
+  async function openSummaryScreen() {
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "AI 요약" })).toHaveLength(2));
+    fireEvent.click(screen.getAllByRole("button", { name: "AI 요약" })[0]);
+    return screen.findByRole("dialog", { name: "AI 요약" });
+  }
+  function expectNoSummaryEntry() {
+    for (const bar of screen.getAllByLabelText("읽기 도구"))
+      expect(
+        within(bar)
+          .getAllByRole("button")
+          .map((button) => button.textContent),
+      ).toEqual(["형광펜", "노트", "목차"]);
+    expect(screen.queryByRole("button", { name: /오늘 말씀 읽/ })).toBeNull();
+  }
+
+  it("요약이 있는 장은 읽기 도구에 AI 요약을 끼우고, 원문 탭은 본문·노트 둘이다", async () => {
+    vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
+    await showWords();
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "AI 요약" })).toHaveLength(2));
+    for (const bar of screen.getAllByLabelText("읽기 도구"))
+      expect(
+        within(bar)
+          .getAllByRole("button")
+          .map((button) => button.textContent),
+      ).toEqual(["형광펜", "노트", "AI 요약", "목차"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["본문", "노트"]);
+    expect(screen.getByRole("button", { name: "오늘 말씀 읽었습니다" })).toBeInTheDocument();
+  });
+  it("AI 요약을 누르면 원문 위에 전체 화면으로 요약 글을 보이고, 뒤로 가면 원문 그대로다", async () => {
+    vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
+    vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
+    await showWords();
+    const layer = within(await openSummaryScreen());
+    expect(await layer.findByRole("heading", { name: "이웃을 듣는 마음", level: 2 })).toBeInTheDocument();
+    expect(layer.getByText("듣는 마음이 이웃을 살린다는 이야기예요.")).toBeInTheDocument();
+    expect(layer.getByRole("img", { name: "듣는 마음 도해" })).toBeInTheDocument();
+    // 원문은 밑에 그대로 남아 있다(닫으면 읽던 자리)
+    expect(screen.getByText("첫째 단락의 본문")).toBeInTheDocument();
+    fireEvent.click(layer.getByRole("button", { name: "원문으로 돌아가기" }));
+    expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true");
+  });
+  it("근거 원문 시트에서 원문 보기를 누르면 요약을 닫고 그 단락으로 내려 준다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
     vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
     vi.mocked(summariesAPI.evidence).mockResolvedValue({ exact: true, paragraphs: ["근거 원문 단락"] });
-    await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "AI 설명" }));
-    expect(await screen.findByRole("heading", { name: "이웃을 듣는 마음", level: 2 })).toBeInTheDocument();
-    expect(screen.getByText("듣는 마음이 이웃을 살린다는 이야기예요.")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "듣는 마음 도해" })).toBeInTheDocument();
-    // 단락 질문은 한 줄 안내로 남는다
-    expect(screen.getByText("본문에서 단락 번호를 누르면 그 단락만 따로 설명해요.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "전체 화면으로 보기" })).toHaveAttribute("href", "/summaries/s1");
-    fireEvent.click(screen.getByRole("button", { name: "말씀 5–7 근거 원문 보기" }));
-    const sheet = await screen.findByRole("dialog", { name: "말씀 5–7" });
-    expect(await within(sheet).findByText("근거 원문 단락")).toBeInTheDocument();
-    expect(summariesAPI.evidence).toHaveBeenCalledWith("s1", 0, expect.anything());
-    // 원문 뷰 안에서는 페이지를 옮기지 않고 본문 탭으로 돌아간다
-    fireEvent.click(within(sheet).getByRole("button", { name: /원문에서 앞뒤 읽기/ }));
-    await waitFor(() => expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true"));
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      await showWords();
+      const layer = within(await openSummaryScreen());
+      fireEvent.click(await layer.findByRole("button", { name: "말씀 5–7 근거 원문 보기" }));
+      const sheet = await screen.findByRole("dialog", { name: "말씀 5–7" });
+      expect(await within(sheet).findByText("근거 원문 단락")).toBeInTheDocument();
+      expect(summariesAPI.evidence).toHaveBeenCalledWith("s1", 0, expect.anything());
+      scrollIntoView.mockClear();
+      fireEvent.click(within(sheet).getByRole("button", { name: /원문에서 앞뒤 읽기/ }));
+      // 같은 구간의 단락이면 페이지를 옮기지 않는다 — 요약 화면이 닫히고 본문 탭의 그 단락이 화면 가운데로 온다
+      await waitFor(() => expect(scrollIntoView.mock.contexts).toContain(document.getElementById("verse-1")));
+      const call = scrollIntoView.mock.contexts.indexOf(document.getElementById("verse-1"));
+      expect(scrollIntoView.mock.calls[call][0]).toMatchObject({ block: "center" });
+      expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "말씀 5–7" })).toBeNull();
+      expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true");
+      expect(push).not.toHaveBeenCalled();
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
   });
-  it("AI 설명 탭에서는 원문 듣기 바를 숨기고, 본문 탭으로 돌아오면 다시 보인다", async () => {
-    await showWords();
-    const ttsNote = "이 브라우저는 소리 내어 읽기를 지원하지 않아요.";
-    expect(await screen.findByText(ttsNote)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "AI 설명" }));
-    await waitFor(() => expect(screen.queryByText(ttsNote)).toBeNull());
-    fireEvent.click(screen.getByRole("tab", { name: "본문" }));
-    expect(await screen.findByText(ttsNote)).toBeInTheDocument();
-  });
-  it("요약이 있어도 단락을 고르면 단락 설명을 보이고, 요약으로 돌아갈 수 있다", async () => {
+  it("다른 구간의 근거 단락이면 그 단락이 있는 원문 구간으로 간다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
-    vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
+    vi.mocked(summariesAPI.detail).mockResolvedValue({
+      ...DETAIL,
+      evidence: [{ claim: "듣는 마음이 먼저다", from: 5, to: 7, chunk_id: "c9", chunk_index: 9 }],
+    } as never);
+    vi.mocked(summariesAPI.evidence).mockResolvedValue({ exact: true, paragraphs: ["근거 원문 단락"] });
     await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "단락 2 표시하기" }));
-    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
-    fireEvent.click(screen.getByRole("tab", { name: "AI 설명" }));
-    expect(await screen.findByRole("button", { name: "이 단락 설명 요청" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "AI 요약으로 돌아가기" }));
-    expect(await screen.findByRole("heading", { name: "이웃을 듣는 마음", level: 2 })).toBeInTheDocument();
+    const layer = within(await openSummaryScreen());
+    fireEvent.click(await layer.findByRole("button", { name: "말씀 5–7 근거 원문 보기" }));
+    const sheet = await screen.findByRole("dialog", { name: "말씀 5–7" });
+    await within(sheet).findByText("근거 원문 단락");
+    fireEvent.click(within(sheet).getByRole("button", { name: /원문에서 앞뒤 읽기/ }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(wordsHref(VOLUME, "c9")));
+    expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
   });
-  it("절 화면은 같은 제목의 절 요약을 본문 표지와 AI 설명 탭에 보인다", async () => {
+  it("절 화면은 같은 제목의 절 요약을 본문 표지에 보이고, 표지를 누르면 전체 화면 요약이 열린다", async () => {
     const jeol = {
       position: 3,
       level: 3,
@@ -1043,32 +1025,57 @@ describe("AI 설명 탭 — 이 장의 공개 요약", () => {
     const mark = await screen.findByRole("navigation", { name: "이 절의 AI 요약" });
     expect(within(mark).queryByText("다른 절")).toBeNull();
     fireEvent.click(within(mark).getByRole("button", { name: /듣는 마음/ }));
-    expect(screen.getByRole("tab", { name: "AI 설명" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByRole("heading", { name: "듣는 마음", level: 2 })).toBeInTheDocument();
-    expect(screen.getByText(/이 절의 AI 요약 · 약/)).toBeInTheDocument();
+    const layer = within(await screen.findByRole("dialog", { name: "AI 요약" }));
+    expect(await layer.findByRole("heading", { name: "듣는 마음", level: 2 })).toBeInTheDocument();
+    expect(layer.getByText(/이 절의 AI 요약 · 약/)).toBeInTheDocument();
     expect(summariesAPI.detail).toHaveBeenCalledWith("s1", expect.anything());
   });
-  it("장 화면은 요약이 여럿이면 목록을 먼저 보이고 누르면 탭 안에서 연다", async () => {
+  it("장 화면은 요약이 여럿이면 목록을 먼저 보이고 누르면 같은 화면 안에서 연다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([
       LIST_ITEM,
       { ...LIST_ITEM, id: "s2", title: "둘째 요약", lead: "둘째 핵심" },
     ]);
     vi.mocked(summariesAPI.detail).mockResolvedValue({ ...DETAIL, id: "s2", title: "둘째 요약" } as never);
     await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "AI 설명" }));
-    const list = await screen.findByRole("navigation", { name: "이 장의 AI 요약 2개" });
+    const layer = within(await openSummaryScreen());
+    const list = await layer.findByRole("navigation", { name: "이 장의 AI 요약 2개" });
     expect(within(list).getByText("둘째 핵심")).toBeInTheDocument();
     fireEvent.click(within(list).getByRole("button", { name: /둘째 요약/ }));
-    expect(await screen.findByRole("heading", { name: "둘째 요약", level: 2 })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "요약 목록" }));
-    expect(await screen.findByRole("navigation", { name: "이 장의 AI 요약 2개" })).toBeInTheDocument();
+    expect(await layer.findByRole("heading", { name: "둘째 요약", level: 2 })).toBeInTheDocument();
+    fireEvent.click(layer.getByRole("button", { name: "요약 목록" }));
+    expect(await layer.findByRole("navigation", { name: "이 장의 AI 요약 2개" })).toBeInTheDocument();
   });
-  it("다른 장의 요약만 있으면 단락 질문만 보인다", async () => {
+  it("요약이 없는 장은 AI 요약 도구와 오늘 말씀 읽었습니다를 숨긴다", async () => {
+    // 다른 장의 요약만 있다
     vi.mocked(summariesAPI.list).mockResolvedValue([{ ...LIST_ITEM, section_position: 9 }]);
     await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "AI 설명" }));
-    expect(await screen.findByText(/단락 번호를 눌러 단락을 하나 골라 주세요/)).toBeInTheDocument();
+    await screen.findByText("첫째 단락의 본문");
+    await waitFor(() => expect(summariesAPI.list).toHaveBeenCalled());
+    await act(async () => {});
+    expectNoSummaryEntry();
     expect(summariesAPI.detail).not.toHaveBeenCalled();
+  });
+  it("요약을 불러오는 중이거나 실패해도 둘 다 숨긴다", async () => {
+    vi.mocked(summariesAPI.list).mockReturnValue(new Promise(() => {}));
+    const loading = await showWords();
+    await screen.findByText("첫째 단락의 본문");
+    expectNoSummaryEntry();
+    loading.unmount();
+
+    vi.mocked(summariesAPI.list).mockRejectedValue(new ApiError(500, { message: "down" }));
+    await showWords();
+    await screen.findByText("첫째 단락의 본문");
+    await waitFor(() => expect(summariesAPI.list).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expectNoSummaryEntry();
+  });
+  it("구간 끝에는 '이 말씀에 질문하기'가 없고, 단락 시트에는 '이 단락으로 질문하기'가 남는다", async () => {
+    vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
+    await showWords();
+    await screen.findByRole("button", { name: "오늘 말씀 읽었습니다" });
+    expect(screen.queryByRole("link", { name: /이 말씀에 질문하기/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "단락 2 표시하기" }));
+    expect(await screen.findByRole("link", { name: /이 단락으로 질문하기/ })).toBeInTheDocument();
   });
 });
 

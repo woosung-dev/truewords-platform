@@ -827,7 +827,7 @@
   flex: 1;
   min-width: 0;
 }
-/* 절 표지·AI 설명 탭 목록은 버튼이다 — 링크 줄과 같은 모양으로 맞춘다 */
+/* 절 표지·AI 요약 화면 목록은 버튼이다 — 링크 줄과 같은 모양으로 맞춘다 */
 [data-app="hoondok"] button.sum-mark {
   width: 100%;
   padding: 8px 0;
@@ -843,21 +843,6 @@
   color: var(--ink-3);
   font-size: var(--fs-sm);
   line-height: 1.5;
-}
-[data-app="hoondok"] .ai-seg__top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-[data-app="hoondok"] .ai-seg__top a {
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-}
-[data-app="hoondok"] .ai-seg__hint {
-  margin-top: 28px;
 }
 [data-app="hoondok"] .sum-mark > svg {
   color: var(--ink-3);
@@ -942,13 +927,66 @@
   font-weight: 650;
 }
 
-/* ---------- 원문 뷰 AI 설명 : 공개 요약을 한 편의 글로 (summary-article.tsx) ----------
+/* ---------- 원문 뷰 AI 요약 전체 화면 (summary-screen.tsx) ----------
+   원문 위를 화면 전체로 덮는 <dialog>. 폰·PC 같은 모양이고, 글 폭은 아래 .sum-art 와 같은 640px 이다.
+   위 줄(뒤로·제목)은 스크롤해도 붙어 있다. 원문은 밑에 남아 있으니 닫으면 읽던 자리 그대로다. */
+[data-app="hoondok"] .sum-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: none;
+}
+[data-app="hoondok"] .sum-screen[open] {
+  display: block;
+  animation: hoondok-sheet-up 0.22s ease-out;
+}
+[data-app="hoondok"] .sum-screen::backdrop {
+  background: var(--paper);
+}
+[data-app="hoondok"] .sum-screen__bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: calc(6px + env(safe-area-inset-top)) max(var(--gutter), calc((100% - 640px) / 2)) 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+[data-app="hoondok"] .sum-screen__bar > .icon-btn--back {
+  margin-left: -10px;
+  color: var(--ink);
+}
+[data-app="hoondok"] .sum-screen__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+[data-app="hoondok"] .sum-screen__body {
+  max-width: calc(640px + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 16px var(--gutter) calc(48px + env(safe-area-inset-bottom));
+}
+[data-app="hoondok"] .sum-screen__list {
+  margin-bottom: 12px;
+}
+
+/* ---------- AI 요약 글 : 공개 요약을 한 편의 글로 (summary-article.tsx) ----------
    읽기 폭 640px · 본문 17px/1.9 · 문단 1.25em. 그림은 글 흐름 안, 설명 글 없이 alt 만.
    문단 끝 근거 번호는 누르는 칩(.sum-fn) — 누르면 근거 원문 시트가 올라온다. */
-[data-app="hoondok"] .ai-seg {
-  max-width: 640px;
-  margin: 0 auto;
-}
 [data-app="hoondok"] .sum-art {
   max-width: 640px;
   margin: 0 auto;
@@ -1218,4 +1256,12 @@
   [data-app="hoondok"] .sum-art__pick button {
     transition: none;
   }
+  [data-app="hoondok"] .sum-screen[open] {
+    animation: none;
+  }
+}
+
+/* AI 요약 화면이 열린 동안 뒤 원문은 스크롤하지 않는다 — 읽던 자리를 그대로 지킨다 */
+body:has([data-app="hoondok"] .sum-screen[open]) {
+  overflow: hidden;
 }

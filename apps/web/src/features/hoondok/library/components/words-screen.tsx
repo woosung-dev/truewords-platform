@@ -1,7 +1,7 @@
 "use client";
 
-// SCR-PWA-009 원문 뷰. PLAN-HD-007 로 장 목차(API-HD-024)·이어 읽기(API-HD-025)·
-// AI 설명(§2-7)이 붙었다. 단락 단위는 Qdrant 청크다(§2-12).
+// SCR-PWA-009 원문 뷰. PLAN-HD-007 로 장 목차(API-HD-024)·이어 읽기(API-HD-025)가 붙었다. 단락 단위는 Qdrant 청크다(§2-12).
+// 공개 AI 요약이 있는 칸은 읽기 도구 "AI 요약"이 전체 화면 요약(SummaryScreen)을 연다 — 요약이 없는 칸은 도구가 없다.
 // PLAN-HD-008 로 표시 텍스트(display_text)·브라우저 음성 듣기(../tts)가 더해졌다.
 // PLAN-HD-011 로 듣기는 AI 목소리(단락 mp3)가 기본이고 브라우저 음성은 대체 경로다.
 // API-HD-053 로 형광펜·메모는 사용자가 고른 구절 단위다. 본문을 눌러 단락 시트를 여는 경로는 없앴다 — 글자 선택과
@@ -11,7 +11,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { HighlightItem, WordChunk } from "@truewords/api-client-ts/types";
 import { ArrowDown, BookOpenText, NotebookPen } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -36,6 +35,8 @@ import { sectionsKey, wordsKey } from "@/features/hoondok/query-keys";
 import { useHoondokScreenTitle } from "@/features/hoondok/screen-title";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { SummaryMarks, usePublishedSummaries } from "../../summaries/marks";
+import { summariesAt, summaryPositionSet } from "../../summaries/section-link";
 import { libraryAPI, verseNumber, type WordsQuery, wordsHref, wordsPageHref } from "../api";
 import { readHintDismissed, readLastColor, writeHintDismissed, writeLastColor } from "../highlight-prefs";
 import {
@@ -65,14 +66,6 @@ import { type AiVoiceId, chunkSentenceAudioUrl } from "../tts/voice-api";
 import { useReadingSync, useReadRanges } from "../use-read-sync";
 import { isPendingHighlight, useHighlights, useHighlightWriter, useSavedReadingPosition } from "../use-reading";
 import { useReadingChrome } from "../use-reading-chrome";
-
-const AiExplain = dynamic(() => import("./ai-explain").then((module) => module.AiExplain), {
-  loading: () => <p role="status">설명 화면을 불러오고 있어요</p>,
-});
-
-import { SummaryMarks, usePublishedSummaries } from "../../summaries/marks";
-import { summariesAt, summaryPositionSet } from "../../summaries/section-link";
-import { AiSegment } from "./ai-segment";
 import { type HighlightActions, HighlightLayer } from "./highlight-layer";
 import { HighlightNotes } from "./highlight-notes";
 import { HighlightGateSheet, MemoSheet } from "./memo-sheet";
@@ -80,13 +73,13 @@ import { PassageSheet } from "./passage-sheet";
 import { ReaderDock } from "./reader-dock";
 import { ReaderSheet } from "./reader-sheet";
 import { ReaderToast, useReaderToast } from "./reader-toast";
-import { READER_TOOLS, type ReaderAction } from "./reader-tools";
+import { type ReaderAction, readerTools } from "./reader-tools";
 import { ReadingEnd, type ReadingEndPlace } from "./reading-end";
+import { SummaryScreen } from "./summary-screen";
 import { tocLabel, WordsToc } from "./words-toc";
 
 const SEGMENTS = [
   { id: "text", label: "본문" },
-  { id: "ai", label: "AI 설명" },
   { id: "note", label: "노트" },
 ] as const;
 type Segment = (typeof SEGMENTS)[number]["id"];
@@ -101,11 +94,11 @@ const TOO_LONG = "한 번에 4,000자까지 칠할 수 있어요. 조금 줄여�
 const NO_DECORATIONS: Decoration[] = [];
 
 /** ≥1024px 본문 위 가로 툴바. 폰·태블릿은 하단 독(ReaderDock)이 같은 도구를 보인다. */
-function ReaderBar({ onAction }: { onAction: (action: ReaderAction) => void }) {
+function ReaderBar({ hasSummary, onAction }: { hasSummary: boolean; onAction: (action: ReaderAction) => void }) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 툴바 배치가 바뀐다
     <div className="reader reader--top" role="group" aria-label="읽기 도구">
-      {READER_TOOLS.map(({ action, label, Icon }) => (
+      {readerTools(hasSummary).map(({ action, label, Icon }) => (
         <button
           key={action}
           type="button"
@@ -165,7 +158,7 @@ function isHeadingParagraph(text: string) {
 }
 
 /** 단락 하나. 형광펜은 고른 구절만 감싼다(API-HD-053) — 구간 계산은 ../highlight-range 가 맡는다.
- *  표시는 서버가 정리한 display_text(문단 "\n\n")이고, AI 설명·인용은 원본 text 를 쓴다.
+ *  표시는 서버가 정리한 display_text(문단 "\n\n")이고, 인용은 원본 text 를 쓴다.
  *  문단 span 의 글자는 display_text 조각 그대로여야 한다 — 선택 → 오프셋 계산이 data-start 와 글자 수로 위치를 잡는다.
  *  낭독·선택 상태가 바뀔 때 장 전체를 다시 그리지 않게 memo 로 감싼다 — prop 은 모두 값이거나 고정된 참조다. */
 const Verse = memo(function Verse({
@@ -326,6 +319,8 @@ export function WordsScreen({
   const cardRibbonRef = useRef<HTMLSpanElement>(null);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  // 전체 화면 AI 요약이 열려 있는가(지역 상태 — 원문 주소는 그대로다)
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [memoTarget, setMemoTarget] = useState<MemoTarget | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   // 첫 사용 안내를 닫았는가(이 기기). 원문은 브라우저에서만 불러오므로 서버 렌더에는 이 안내가 없다.
@@ -505,13 +500,30 @@ export function WordsScreen({
         .join(" › ")
     : "";
   const selectedChunk = doc.chunks.find((chunk) => chunk.chunk_id === selectedChunkId) ?? null;
-  // 지금 칸의 공개 요약 — 머리 표지와 같은 기준. 장은 그 아래 절 요약까지, 절은 그 절 요약만. AI 설명 탭이 글로 보인다.
+  // 지금 칸의 공개 요약 — 머리 표지와 같은 기준. 장은 그 아래 절 요약까지, 절은 그 절 요약만. 전체 화면 요약이 글로 보인다.
   const sectionMarks = summariesAt(summaries.data ?? [], tocSections, currentSection?.position);
   const sectionSummaries = sectionMarks.items;
-  // 절 표지를 누르면 AI 설명 탭에서 그 절 요약을 연다(고른 단락은 풀어 요약이 바로 보이게)
-  const openSummaryTab = () => {
-    setSelectedChunkId(null);
-    setSegment("ai");
+  // 요약이 있다고 확인된 칸만 "AI 요약" 도구와 "오늘 말씀 읽었습니다"를 보인다. 불러오는 중·실패도 숨긴다 —
+  // 버튼이 나타났다 사라지며 자리가 흔들리지 않게 한다. 요약이 사라지면(다른 칸으로 이동) 열린 요약 화면도 닫힌다.
+  const hasSummary = summaries.isSuccess && sectionSummaries.length > 0;
+  const openSummary = () => {
+    setHint(null);
+    setIsSummaryOpen(true);
+  };
+  /** 요약의 근거 단락을 원문에서 읽는다. 지금 구간에 있으면 요약을 닫고 본문 탭의 그 단락으로, 아니면 그 단락이 있는 구간으로 간다. */
+  const openSource = (evidence: { chunk_index: number; chunk_id: string }) => {
+    setIsSummaryOpen(false);
+    if (!doc.chunks.some((chunk) => chunk.chunk_index === evidence.chunk_index)) {
+      router.push(wordsHref(volume, evidence.chunk_id));
+      return;
+    }
+    setSegment("text");
+    // 요약 화면이 빠지고 본문 탭이 그려진 다음 프레임에 내린다. jsdom 에는 scrollIntoView 가 없다.
+    requestAnimationFrame(() =>
+      document
+        .getElementById(`verse-${evidence.chunk_index}`)
+        ?.scrollIntoView?.({ block: "center", behavior: "smooth" }),
+    );
   };
   const currentPath = `${wordsHref(volume)}?page=${doc.page}`;
   const workTitle = doc.work_title;
@@ -560,6 +572,10 @@ export function WordsScreen({
     if (action === "highlight") {
       setSegment("text");
       setHint(HIGHLIGHT_HINT);
+      return;
+    }
+    if (action === "summary") {
+      openSummary();
       return;
     }
     setHint(null);
@@ -669,7 +685,7 @@ export function WordsScreen({
       </aside>
       <div className="words__main">
         {/* 저작물 제목은 앱바 h1 이 이미 보여준다(screens.ts titleSource: "work") */}
-        {!marksAtStart && <SummaryMarks items={sectionSummaries} scope={sectionMarks.scope} onOpen={openSummaryTab} />}
+        {!marksAtStart && <SummaryMarks items={sectionSummaries} scope={sectionMarks.scope} onOpen={openSummary} />}
         <div className="masthead">
           {parentPath && <span className="masthead__up">{parentPath}</span>}
           {currentSection && <span className="masthead__nm">{currentSection.title}</span>}
@@ -697,7 +713,7 @@ export function WordsScreen({
           {doc.authority_grade !== "R" && <AuthorityBadge grade={doc.authority_grade} />}
         </div>
         <div className="lede-rule" />
-        <ReaderBar onAction={handleReaderAction} />
+        <ReaderBar hasSummary={hasSummary} onAction={handleReaderAction} />
         <div ref={chromeAnchorRef} />
         <div className="wd-chrome" ref={chromeRef}>
           <div className="pill-seg" role="tablist" onKeyDown={handleSegmentKeyDown} aria-label="원문 보기">
@@ -717,20 +733,16 @@ export function WordsScreen({
               </button>
             ))}
           </div>
-          {/* AI 설명 탭은 원문 단락을 읽는 듣기 바와 상관없는 글이라 바를 숨긴다. 듣기 상태는 이 화면이 쥐고 있어
-              재생 중이면 소리는 이어지고 하단 독의 미니 플레이어로 멈출 수 있다 */}
-          {segment !== "ai" && (
-            <TtsBar
-              reader={reader}
-              title={
-                place.section
-                  ? `듣기 · ${place.section}${place.parts > 1 ? ` ${place.part}/${place.parts}` : ""}`
-                  : `듣기 · ${doc.page}구간`
-              }
-              total={bodyChunks.length}
-              nextHref={doc.page < doc.total_pages ? wordsPageHref(volume, doc.page + 1) : null}
-            />
-          )}
+          <TtsBar
+            reader={reader}
+            title={
+              place.section
+                ? `듣기 · ${place.section}${place.parts > 1 ? ` ${place.part}/${place.parts}` : ""}`
+                : `듣기 · ${doc.page}구간`
+            }
+            total={bodyChunks.length}
+            nextHref={doc.page < doc.total_pages ? wordsPageHref(volume, doc.page + 1) : null}
+          />
           {/* 도구를 누른 순간에는 크롬이 보이는 상태다 — 안내를 크롬 안에 두어야 스크롤 위치와 무관하게 보인다 */}
           {hint && (
             <p className="notice" role="status">
@@ -805,7 +817,7 @@ export function WordsScreen({
                     <Fragment key={chunk.chunk_id}>
                       {marksAtStart && chunk.chunk_index === tocStart && (
                         <div id="wd-sum-marks">
-                          <SummaryMarks items={chapterSummaries} scope={chapterMarks.scope} onOpen={openSummaryTab} />
+                          <SummaryMarks items={chapterSummaries} scope={chapterMarks.scope} onOpen={openSummary} />
                         </div>
                       )}
                       <Verse
@@ -826,30 +838,14 @@ export function WordsScreen({
                   );
                 })}
               </HighlightLayer>
-              <ReadingEnd volume={volume} workTitle={workTitle} place={place} userId={userId} />
+              <ReadingEnd
+                volume={volume}
+                workTitle={workTitle}
+                place={place}
+                userId={userId}
+                canRecordStudy={hasSummary}
+              />
             </>
-          )}
-          {segment === "ai" && (
-            <AiSegment
-              key={currentSection?.position ?? doc.page}
-              summaries={sectionSummaries}
-              scope={sectionMarks.scope}
-              explain={<AiExplain chunk={selectedChunk} />}
-              hasSelection={selectedChunk !== null}
-              onClearSelection={() => setSelectedChunkId(null)}
-              onBackToText={() => setSegment("text")}
-              onOpenSource={(evidence) => {
-                // 근거 단락이 지금 구간에 있으면 본문 탭에서 그 단락으로, 아니면 그 단락이 있는 구간으로 간다
-                if (doc.chunks.some((chunk) => chunk.chunk_index === evidence.chunk_index)) {
-                  setSegment("text");
-                  requestAnimationFrame(() =>
-                    document
-                      .getElementById(`verse-${evidence.chunk_index}`)
-                      ?.scrollIntoView?.({ block: "center", behavior: "smooth" }),
-                  );
-                } else router.push(wordsHref(volume, evidence.chunk_id));
-              }}
-            />
           )}
           {segment === "note" && (
             <HighlightNotes
@@ -862,7 +858,16 @@ export function WordsScreen({
           )}
         </div>
       </div>
-      <ReaderDock reader={reader} total={bodyChunks.length} onAction={handleReaderAction} />
+      <ReaderDock reader={reader} total={bodyChunks.length} hasSummary={hasSummary} onAction={handleReaderAction} />
+      {isSummaryOpen && hasSummary && (
+        <SummaryScreen
+          key={currentSection?.position ?? doc.page}
+          summaries={sectionSummaries}
+          scope={sectionMarks.scope}
+          onClose={() => setIsSummaryOpen(false)}
+          onOpenSource={openSource}
+        />
+      )}
       {sheet === null && toastNode}
       {sheet === "toc" && (
         <ReaderSheet title={tocLabel(tocSections)} onClose={closeSheet} toast={toastNode}>

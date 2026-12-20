@@ -1,8 +1,9 @@
 "use client";
 
-// 원문 뷰 "AI 설명" 탭의 공개 AI 요약 — 한 편의 글로 읽는다(블로그형).
+// 원문 뷰 전체 화면 "AI 요약"(library/components/summary-screen)의 공개 AI 요약 — 한 편의 글로 읽는다(블로그형).
 // 그림은 따로 떼지 않고 글 흐름 안에 둔다. 문단 끝 근거 번호를 누르면 원문 뷰를 떠나지 않고
 // 근거 원문 미리보기 시트가 올라온다(EvidenceViewer). 열림 상태는 지역 상태라 원문 뷰 주소를 바꾸지 않는다.
+// "원문 이어 읽기"·근거의 "원문에서 앞뒤 읽기"는 요약 화면을 닫고 원문으로 돌아간다(onBackToText·onOpenSource).
 import { useQuery } from "@tanstack/react-query";
 import type { SummaryDetail, SummaryPublicImage } from "@truewords/api-client-ts/types";
 import { ArrowRight, BookOpenText, Info, Sparkles } from "lucide-react";
@@ -51,7 +52,7 @@ function Article({
   const scene = item.images.find((image) => image.kind === "scene");
   const onCite = (from: number) => {
     const index = findEvidence(previewable, from);
-    // 단락이 연결되지 않은 근거는 미리볼 원문이 없다 — 본문 탭으로 돌아가 읽게 한다
+    // 단락이 연결되지 않은 근거는 미리볼 원문이 없다 — 원문으로 돌아가 읽게 한다
     if (index >= 0) setOpen(index);
     else onBackToText();
   };

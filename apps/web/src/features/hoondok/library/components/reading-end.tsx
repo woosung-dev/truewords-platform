@@ -3,7 +3,8 @@
 // 원문 구간 끝. 구간은 목차 칸 안에서 5단락 이하라 몇 분이면 여기 닿는다.
 // 그날 첫 기록 전에는 "오늘 말씀 읽었습니다" 한 번 누르기가 맨 위다(직접 누르는 다짐을 남긴다 — 자동 기록은 하지 않는다).
 // 기록한 뒤에는 다음 구간(채움)이 주 동선이고 읽음 줄은 그 아래 "마쳤어요" 가 된다.
-// 이전 구간·질문은 글자 링크다. 오늘 훈독으로 가는 링크는 읽음을 남긴 뒤에만 보인다.
+// "오늘 말씀 읽었습니다"는 공개 AI 요약이 있는 칸에서만 보인다(요약이 없는 칸은 원문만 읽는 자리로 둔다).
+// 이전 구간은 글자 링크다. 오늘 훈독으로 가는 링크는 읽음을 남긴 뒤에만 보인다.
 import { ArrowRight, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -136,12 +137,15 @@ export function ReadingEnd({
   workTitle,
   place,
   userId,
+  canRecordStudy,
 }: {
   volume: string;
   workTitle: string;
   place: ReadingEndPlace;
   /** 로그인 사용자 — 있으면 계정에, 없으면 이 기기에 남긴다 */
   userId: string | null;
+  /** "오늘 말씀 읽었습니다"를 보이는가 — 공개 AI 요약이 있다고 확인된 칸만 */
+  canRecordStudy: boolean;
 }) {
   const study = useStudyCheck();
   const ref = useRef<HTMLElement>(null);
@@ -187,7 +191,9 @@ export function ReadingEnd({
       </h2>
       <p className="wd-end__s">{endSubtitle(workTitle, place)}</p>
       {/* 그날 첫 기록 전에는 기록 칸이 먼저, 기록한 뒤에는 다음 구간이 먼저다 */}
-      {study.isFirst ? (
+      {!canRecordStudy ? (
+        nextCard
+      ) : study.isFirst ? (
         <>
           <StudyCheck study={study} />
           {nextCard}
@@ -198,20 +204,14 @@ export function ReadingEnd({
           <StudyCheck study={study} />
         </>
       )}
-      <div className="wd-end__links">
-        {page > 1 ? (
+      {page > 1 && (
+        <div className="wd-end__links">
           <Link href={wordsPageHref(volume, page - 1)}>
             <ChevronLeft size={16} aria-hidden="true" />
             이전 구간
           </Link>
-        ) : (
-          <span />
-        )}
-        <Link href={`/ask/new?q=${encodeURIComponent(`${workTitle} 말씀은 어떤 뜻인가요?`)}`}>
-          이 말씀에 질문하기
-          <ChevronRight size={16} aria-hidden="true" />
-        </Link>
-      </div>
+        </div>
+      )}
     </section>
   );
 }

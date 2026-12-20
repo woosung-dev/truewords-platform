@@ -7,7 +7,7 @@ import { aiSummaryListKey } from "../query-keys";
 import { summariesAPI } from "./api";
 
 /** 원문 뷰 머리 표지 — 지금 칸에 공개된 요약이 있으면 보인다.
- *  장은 요약 상세 링크 목록, 절은 한 줄 카드로 누르면 AI 설명 탭에서 그 요약을 연다(onOpen). */
+ *  장은 요약 상세 링크 목록, 절은 한 줄 카드로 누르면 전체 화면 AI 요약에서 그 요약을 연다(onOpen). */
 export function SummaryMarks({
   items,
   scope = "장",
@@ -28,7 +28,7 @@ export function SummaryMarks({
           {items.map((item) => (
             <li key={item.id}>
               <button className="sum-mark" type="button" onClick={onOpen}>
-                <span className="sum-sr">AI 설명 탭에서 요약 보기 </span>
+                <span className="sum-sr">AI 요약 보기 </span>
                 <span className="sum-mark__t">{item.title}</span>
                 <ChevronRight size={16} aria-hidden="true" />
               </button>

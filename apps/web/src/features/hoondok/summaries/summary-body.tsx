@@ -166,7 +166,7 @@ export function SummaryBody({
 }: {
   body: unknown;
   assets?: SummaryMediaResponse[];
-  /** 주면 근거 표기를 누를 수 있는 칩으로 그린다(원문 뷰 AI 설명). 없으면 낮춘 글자로 둔다(상세 화면). */
+  /** 주면 근거 표기를 누를 수 있는 칩으로 그린다(원문 뷰 AI 요약 화면). 없으면 낮춘 글자로 둔다(상세 화면). */
   onCite?: CiteHandler;
 }) {
   if (!documentNode(body) || body.type !== "doc")

@@ -4,7 +4,7 @@
    `svg{width/height}` 로 옮겼다.
 
    빌려 쓰는 공용 클래스는 PLAN-HD-002 W3 CSS 정리 뒤 모두 hoondok.css 에 있다 — .col · .card · .sect · .src ·
-   .lede · .lede-rule · .badge · .empty · .notice · .btn · .field__label 과 .pill-seg (원문/AI 설명/노트 세그먼트) ·
+   .lede · .lede-rule · .badge · .empty · .notice · .btn · .field__label 과 .pill-seg (원문/노트 세그먼트) ·
    .ai-note (AI 설명 패널) · .chips (칩 줄. 이 파일과 sheet.css 가 같은 내용으로 두 번 정의하고 있었다).
    이 파일이 새로 정의하는 것은 .term (프로토타입 §5 용어 칩) 하나뿐이고 이 화면군만 쓴다. */
 [data-app="hoondok"] {
@@ -19,7 +19,6 @@
     background: var(--accent-soft);
     color: var(--accent-strong);
     font-size: var(--fs-xs);
-    font-weight: 600;
   }
   .term:active {
     transform: scale(0.96);
@@ -508,7 +507,7 @@
     background: var(--hl-3);
   }
 
-  /* 리더 바 : ≥1024px 본문 상단 가로 툴바 (§4.3). 폰·태블릿은 하단 독(.wd-dock)이 같은 도구 3개(형광펜·노트·목차)를 보인다 */
+  /* 리더 바 : ≥1024px 본문 상단 가로 툴바 (§4.3). 폰·태블릿은 하단 독(.wd-dock)이 같은 도구(형광펜·노트·AI 요약·목차, AI 요약은 요약이 있는 장만)를 보인다 */
   .reader {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -897,17 +896,6 @@
     flex: 2 1 0;
   }
 
-  /* AI 설명 탭에서 고른 단락 인용 */
-  .rd-ai__quote {
-    display: flex;
-    gap: 10px;
-    font-family: var(--font-scripture);
-    font-size: var(--fs-md);
-    line-height: 1.7;
-    color: var(--ink-2);
-    margin: 10px 0 14px;
-  }
-
   /* 노트 탭 목록 */
   .rd-notes {
     list-style: none;
@@ -1046,8 +1034,7 @@
     border-radius: var(--r-xs);
     padding-left: 10px;
   }
-  .rd-sheet__quote,
-  .rd-ai__quote {
+  .rd-sheet__quote {
     white-space: pre-line;
   }
 
@@ -1669,22 +1656,37 @@
   }
   .wd-dock__tools {
     display: flex;
-    max-width: 22rem;
+    max-width: 26rem;
     overflow: hidden;
     transition:
       max-width 0.36s cubic-bezier(0.2, 0.8, 0.2, 1),
       opacity 0.2s ease;
   }
+  /* 폰은 도구 4개(AI 요약 포함)와 미니 플레이어가 한 줄에 들어가게 아이콘 위 글자로 세운다 */
   .wd-dock__tools button {
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 14px;
+    justify-content: center;
+    gap: 2px;
+    min-width: 56px;
+    min-height: 48px;
+    padding: 0 10px;
     border-radius: var(--r-full);
-    font-size: var(--fs-sm);
+    font-size: var(--fs-xs);
+    font-weight: 600;
     color: var(--ink-2);
     white-space: nowrap;
+  }
+  @media (min-width: 768px) {
+    .wd-dock__tools button {
+      flex-direction: row;
+      gap: 6px;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: var(--fs-sm);
+    }
   }
   .wd-dock__tools button:active {
     background: var(--surface-2);

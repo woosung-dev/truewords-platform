@@ -13,7 +13,7 @@ async function signUp(page: import("@playwright/test").Page, prefix: string) {
 }
 
 for (const width of [375, 768, 1280]) {
-  test(`말씀 실데이터 ${width}px: 서고 · 검색 · 원문 · 읽음`, async ({ page }) => {
+  test(`말씀 실데이터 ${width}px: 서고 · 검색 · 원문`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const response = await page.goto("/library");
     expect(response?.status()).toBe(200);
@@ -33,11 +33,9 @@ for (const width of [375, 768, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(
       0,
     );
-    // 그날 첫 기록 전에는 "오늘 말씀 읽었습니다" 한 번 누르기가 다음 구간보다 먼저다
-    await page.getByRole("button", { name: "오늘 말씀 읽었습니다", exact: true }).click();
-    await page.getByRole("button", { name: "이번엔 그냥 마칠게요" }).click();
-    await page.goto("/");
-    await expect(page.locator(".mission").filter({ hasText: "말씀 읽기" })).toHaveAttribute("data-done", "");
+    // 공개 AI 요약이 없는 장은 "AI 요약" 도구와 "오늘 말씀 읽었습니다"를 보이지 않는다(시드 요약은 천성경에만 있다)
+    await expect(page.getByRole("button", { name: "AI 요약" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /오늘 말씀 읽/ })).toHaveCount(0);
   });
 }
 
