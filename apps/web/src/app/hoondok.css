@@ -1092,7 +1092,8 @@
       .nav__item:hover {
         background: var(--surface-2);
       }
-      .btn-primary:hover {
+      /* 비활성 버튼은 회색 글자라 진한 주황 바탕에 올리면 읽히지 않는다 */
+      .btn-primary:not([disabled]):hover {
         background: var(--accent-strong);
       }
       .btn-ghost:hover,
