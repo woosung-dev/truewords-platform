@@ -75,39 +75,27 @@ test.afterAll(() => {
   if (moved) moveReading(moved.to, moved.from);
 });
 
-test("기록 없음: 홈 실천은 이어 읽기 하나, 함께 읽기 숫자 없음 · 훈독하기는 서고가 주 버튼", async ({ page }) => {
+test("기록 없음: 홈 실천은 이어 읽기 하나, 함께 읽기 숫자 없음", async ({ page }) => {
   await page.goto("/");
-  // 홈 맨 위 판은 오늘의 책갈피라 편성 유무와 무관하다 — 빈 날 안내는 /read 가 갖는다
-  await expect(page.locator(".home-board")).toBeVisible();
+  // 홈 맨 위 줄은 이번 주 말씀 카드라 편성 유무와 무관하다
+  await expect(page.locator(".wk-line")).toBeVisible();
   await expect(page.getByText("오늘은 정해진 말씀이 없어요")).toHaveCount(0);
-  await expect.poll(() => missionOrder(page)).toEqual(["말씀 읽기 · 이어 읽기"]);
+  await expect.poll(() => missionOrder(page)).toEqual(["말씀 읽기"]);
   // 기도하기는 홈 실천에 두지 않는다
   await expect(page.locator(".missions").getByText("기도하기")).toHaveCount(0);
   await expect(page.locator('.missions a[href="/library"]')).toHaveCount(1);
   await expect(page.getByText(/기다리고 있어요|편성되면|오늘 말씀 대신/)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "함께 읽는 사람들" })).toHaveCount(0);
-
-  await page.goto("/read");
-  await expect(page.locator(".empty__title")).toHaveText("오늘은 정해진 말씀이 없어요");
-  const primary = page.getByRole("link", { name: "말씀 서고에서 고르기" });
-  await expect(primary).toHaveAttribute("href", "/library");
-  await expect(page.locator(".scripture")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "훈독 완료" })).toHaveCount(0);
 });
 
-test("이 기기에서 읽던 곳이 있으면 홈 실천 첫 카드와 훈독하기 첫 행동이 이어 읽기다", async ({ page }) => {
+test("이 기기에서 읽던 곳이 있으면 홈 실천 첫 카드가 이어 읽기다", async ({ page }) => {
   await page.goto(wordsPath);
   await expect(page.getByRole("article", { name: "원문 본문" })).toContainText("1번째 합성 문장");
 
   await page.goto("/");
   const first = page.locator(".missions > .mission").first();
   await expect(first.locator(".mission__meta")).toHaveText("1단락부터 이어 읽어요 · 이 기기에서 읽던 곳");
-
-  await page.goto("/read");
-  const resume = page.locator(".day-go .card.resume");
-  await expect(resume).toContainText("1단락부터 이어 읽어요");
-  await expect(page.getByRole("link", { name: "말씀 서고로 가기" })).toBeVisible();
-  await resume.click();
+  await page.locator('.missions a[href*="from=resume"]').first().click();
   await expect(page).toHaveURL(/\/words\/.+\?at=0&from=resume$/);
   await expect(page.getByRole("status").filter({ hasText: "여기서부터 이어 읽어요" })).toBeVisible();
 });

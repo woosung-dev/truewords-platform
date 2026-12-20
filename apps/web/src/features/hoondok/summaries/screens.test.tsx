@@ -3,11 +3,26 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import type { SummaryDetail } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { notesAPI } from "../note/notes-api";
 import { summariesAPI } from "./api";
 import { SummaryMarks } from "./marks";
 import { AI_NOTICE, readingMinutes, SummaryDetailScreen, SummaryListScreen } from "./screens";
 
 vi.mock("./api", () => ({ summariesAPI: { list: vi.fn(), detail: vi.fn(), evidence: vi.fn() } }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+const session = vi.hoisted(() => ({ user: null as { id: string } | null }));
+vi.mock("@/features/identity/use-current-user", () => ({
+  useCurrentUser: () => ({ user: session.user, isLoading: false, isError: false, refetch: vi.fn() }),
+}));
+vi.mock("../note/notes-api", () => ({
+  notesAPI: { listMeditate: vi.fn(async () => ({ items: [], next_before: null })), saveMeditate: vi.fn() },
+}));
+vi.mock("../library/library-query", () => ({
+  libraryQueryOptions: {
+    queryKey: ["hoondok", "library"],
+    queryFn: async () => ({ items: [], works: [{ series: "malssum-seonjip", title: "문선명선생말씀선집" }] }),
+  },
+}));
 
 function wrap(node: ReactNode) {
   return render(
@@ -71,7 +86,30 @@ it("공개 요약을 링크로 보여주고 AI 안내를 붙인다", async () =>
   expect(screen.getByText(AI_NOTICE)).toBeInTheDocument();
 });
 
-it("상세는 계약의 블록 순서대로 그리고 근거는 원문 뷰 장 위치로 연결한다", async () => {
+it("같은 시리즈의 다른 work_title 이 한 묶음으로 모인다", async () => {
+  const base = { content_right_id: "r", group_title: "제1편 · 1절", position: 1, lead: "핵심" };
+  vi.mocked(summariesAPI.list).mockResolvedValue([
+    { ...base, id: "a", slug: "a", title: "첫 요약", work_title: "말씀선집 001권", book_series: "malssum-seonjip" },
+    { ...base, id: "b", slug: "b", title: "둘째 요약", work_title: "말씀선집 002권", book_series: "malssum-seonjip" },
+    { ...base, id: "c", slug: "c", title: "셋째 요약", work_title: "평화경", book_series: null },
+  ]);
+  wrap(<SummaryListScreen />);
+  const book = await screen.findByRole("region", { name: /문선명선생말씀선집/ });
+  expect(within(book).getAllByRole("link")).toHaveLength(2);
+  expect(within(book).getByText("2개")).toBeInTheDocument();
+  // 책 키가 없는 요약은 권 제목으로 따로 묶인다
+  const other = screen.getByRole("region", { name: /평화경/ });
+  expect(within(other).getByRole("link", { name: /셋째 요약/ })).toBeInTheDocument();
+});
+
+it("권을 골랐는데 요약이 없으면 아직 없다고 알리고 원문으로 보낸다", async () => {
+  vi.mocked(summariesAPI.list).mockResolvedValue([]);
+  wrap(<SummaryListScreen volume="평화경.pdf" />);
+  expect(await screen.findByText("AI 요약은 아직 없어요")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "원문 읽기" })).toHaveAttribute("href", expect.stringContaining("/words/"));
+});
+
+it("상세는 카드 5장(그림·핵심 → 요점 → 차근히 → 근거 → 물음)을 한 장씩 넘기고 카드마다 AI 안내를 단다", async () => {
   vi.mocked(summariesAPI.detail).mockResolvedValue(detail);
   wrap(<SummaryDetailScreen id="one" />);
   const title = await screen.findByRole("heading", { level: 2, name: "하나님의 실존" });
@@ -82,26 +120,129 @@ it("상세는 계약의 블록 순서대로 그리고 근거는 원문 뷰 장 �
     "/words/%EC%B2%9C%EC%84%B1%EA%B2%BD.pdf",
   );
   expect(crumb).toHaveTextContent("1절 하나님의 실존");
-  expect(screen.getByText("AI 요약 · 약 1분")).toBeInTheDocument();
-  expect(screen.getByRole("note")).toHaveTextContent(AI_NOTICE);
-  const order = [
-    "핵심 한 줄",
-    "요점",
-    "그림",
-    "차근히 이해하기",
-    "근거 확인하기",
-    "되새길 물음",
-    "원문과 함께 읽기",
-  ].map((name) => screen.getByRole(name === "핵심 한 줄" || name === "그림" ? "region" : "heading", { name }));
-  for (let i = 1; i < order.length; i += 1) {
-    expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByText("AI 요약 · 약 1분 · 그림·핵심")).toBeInTheDocument();
+  const steps = [
+    ["그림·핵심", "핵심 한 줄"],
+    ["요점", "요점"],
+    ["차근히 이해하기", "차근히 이해하기"],
+    ["근거 확인하기", "근거 확인하기"],
+    ["되새길 물음", "되새길 물음"],
+  ];
+  for (const [index, [card, heading]] of steps.entries()) {
+    const region = screen.getByRole("region", { name: card });
+    expect(within(region).getByRole("heading", { name: heading })).toBeInTheDocument();
+    expect(within(region).getByRole("note")).toHaveTextContent(AI_NOTICE);
+    // 한 번에 한 장만 보인다
+    expect(screen.getAllByRole("note")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: card })).toHaveAttribute("aria-current", "step");
+    if (index < steps.length - 1) fireEvent.click(screen.getByRole("button", { name: "다음" }));
   }
-  const evidence = screen.getByRole("link", { name: "말씀 5–7 원문에서 확인하기" });
-  expect(evidence).toHaveAttribute("href", "/words/%EC%B2%9C%EC%84%B1%EA%B2%BD.pdf?section=2");
+  // 마지막 카드에만 원문 읽기·다음 요약 자리가 있다
+  expect(screen.queryByRole("button", { name: "다음" })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "원문 읽기" })).toHaveAttribute(
     "href",
     "/words/%EC%B2%9C%EC%84%B1%EA%B2%BD.pdf?section=2",
   );
+  expect(screen.getByText("천성경 증보판 · 제1편 1장 1절 말씀 1–43")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "이전 카드" }));
+  const evidence = screen.getByRole("link", { name: "말씀 5–7 원문에서 확인하기" });
+  expect(evidence).toHaveAttribute("href", "/words/%EC%B2%9C%EC%84%B1%EA%B2%BD.pdf?section=2");
+});
+
+it("마지막 요약이면 '…의 마지막 요약이에요'와 권 전체 요약 링크를 보인다", async () => {
+  vi.mocked(summariesAPI.detail).mockResolvedValue(detail);
+  wrap(<SummaryDetailScreen id="one" />);
+  fireEvent.click(await screen.findByRole("button", { name: "되새길 물음" }));
+  expect(screen.getByText("천성경의 마지막 요약이에요")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "전체 요약" })).toHaveAttribute(
+    "href",
+    "/summaries?volume=%EC%B2%9C%EC%84%B1%EA%B2%BD.pdf",
+  );
+});
+
+it("다음 요약이 있으면 마지막 카드에 '다음 요약 · 제목' 줄을 보인다", async () => {
+  vi.mocked(summariesAPI.detail).mockImplementation(async (id: string) =>
+    id === "one" ? { ...detail, next_id: "two" } : { ...detail, id: "two", title: "하나님의 속성", next_id: null },
+  );
+  wrap(<SummaryDetailScreen id="one" />);
+  fireEvent.click(await screen.findByRole("button", { name: "되새길 물음" }));
+  const line = await screen.findByText("하나님의 속성");
+  expect(line.closest("p")).toHaveTextContent("다음 요약 · 하나님의 속성");
+  expect(screen.queryByText("천성경의 마지막 요약이에요")).not.toBeInTheDocument();
+});
+
+it("화살표 키로 카드를 넘기고, 답 칸 안에서는 넘기지 않는다", async () => {
+  vi.mocked(summariesAPI.detail).mockResolvedValue(detail);
+  wrap(<SummaryDetailScreen id="one" />);
+  await screen.findByRole("heading", { level: 2, name: "하나님의 실존" });
+  fireEvent.keyDown(document, { key: "ArrowRight" });
+  expect(screen.getByRole("button", { name: "요점" })).toHaveAttribute("aria-current", "step");
+  fireEvent.keyDown(document, { key: "ArrowLeft" });
+  expect(screen.getByRole("button", { name: "그림·핵심" })).toHaveAttribute("aria-current", "step");
+  fireEvent.click(screen.getByRole("button", { name: "되새길 물음" }));
+  const box = screen.getByRole("textbox", { name: "오늘 무엇에서 원인을 느꼈나요?" });
+  fireEvent.keyDown(box, { key: "ArrowLeft" });
+  expect(screen.getByRole("button", { name: "되새길 물음" })).toHaveAttribute("aria-current", "step");
+});
+
+it("좁은 화면에서는 첫 카드 뒤 카드마다 '핵심 다시 보기'로 핵심 한 줄을 다시 펼친다", async () => {
+  vi.mocked(summariesAPI.detail).mockResolvedValue(detail);
+  wrap(<SummaryDetailScreen id="one" />);
+  await screen.findByRole("heading", { level: 2, name: "하나님의 실존" });
+  expect(screen.queryByText("핵심 다시 보기")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  const region = screen.getByRole("region", { name: "요점" });
+  expect(within(region).getByText("핵심 다시 보기")).toBeInTheDocument();
+  expect(within(region).getByText(detail.lead)).toBeInTheDocument();
+});
+
+it("⑤에서 저장하면 묵상 노트가 된다", async () => {
+  session.user = { id: "u1" };
+  vi.mocked(notesAPI.saveMeditate).mockImplementation(async (body) => ({
+    note: {
+      id: "n1",
+      summary_id: body.summary_id,
+      question_index: body.question_index,
+      question: body.question,
+      text: body.text ?? "",
+      volume: body.volume,
+      section_position: body.section_position ?? null,
+      summary_title: "하나님의 실존",
+      created_at: "2026-12-20T00:00:00Z",
+      updated_at: "2026-12-20T00:00:00Z",
+    } as never,
+  }));
+  vi.mocked(summariesAPI.detail).mockResolvedValue(detail);
+  wrap(<SummaryDetailScreen id="one" />);
+  fireEvent.click(await screen.findByRole("button", { name: "되새길 물음" }));
+  const card = within(screen.getByRole("region", { name: "되새길 물음" }));
+  fireEvent.change(card.getByRole("textbox", { name: "오늘 무엇에서 원인을 느꼈나요?" }), {
+    target: { value: "아침 햇살" },
+  });
+  fireEvent.click(card.getByRole("button", { name: "저장" }));
+  expect(await card.findByText("내 계정에 저장했어요")).toBeInTheDocument();
+  expect(notesAPI.saveMeditate).toHaveBeenCalledWith({
+    summary_id: "one",
+    question_index: 0,
+    question: "오늘 무엇에서 원인을 느꼈나요?",
+    volume: "천성경.pdf",
+    section_position: 2,
+    text: "아침 햇살",
+  });
+  session.user = null;
+});
+
+it("근거 주소(?ev=)로 들어오면 근거 카드에서 시작한다", async () => {
+  window.history.replaceState(null, "", "/summaries/one?ev=1");
+  vi.mocked(summariesAPI.detail).mockResolvedValue({
+    ...detail,
+    evidence: [{ claim: "첫 근거", from: 5, to: 7, chunk_index: 13, chunk_id: "c-13" }],
+  });
+  vi.mocked(summariesAPI.evidence).mockResolvedValue({ exact: true, paragraphs: ["5 첫 말씀"] });
+  wrap(<SummaryDetailScreen id="one" />);
+  expect(await screen.findByRole("dialog", { name: "말씀 5–7" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "근거 확인하기" })).toHaveAttribute("aria-current", "step");
+  window.history.replaceState(null, "", "/summaries/one");
 });
 
 it("그림은 개념/장면 토글로 바꾸고 대체 텍스트를 지킨다", async () => {
@@ -123,7 +264,8 @@ it("근거에 단락이 연결돼 있으면 그 단락으로, 없으면 장 첫�
     ],
   });
   wrap(<SummaryDetailScreen id="one" />);
-  expect(await screen.findByRole("link", { name: "말씀 5–7 원문에서 확인하기" })).toHaveAttribute(
+  fireEvent.click(await screen.findByRole("button", { name: "근거 확인하기" }));
+  expect(screen.getByRole("link", { name: "말씀 5–7 원문에서 확인하기" })).toHaveAttribute(
     "href",
     "/words/%EC%B2%9C%EC%84%B1%EA%B2%BD.pdf?chunk_id=c-13",
   );
@@ -149,7 +291,8 @@ it("근거를 누르면 요약을 떠나지 않고 서버가 자른 원문을 �
       : { exact: false, paragraphs: ["근처 단락"] },
   );
   wrap(<SummaryDetailScreen id="one" />);
-  const link = await screen.findByRole("link", { name: "말씀 5–7 원문에서 확인하기" });
+  fireEvent.click(await screen.findByRole("button", { name: "근거 확인하기" }));
+  const link = screen.getByRole("link", { name: "말씀 5–7 원문에서 확인하기" });
   // 보조키 클릭은 가로채지 않는다(새 탭 열기)
   fireEvent.click(link, { metaKey: true });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -185,14 +328,17 @@ it("평화경은 위치를 편 › 연설문(날짜)로 보이고 근거를 문�
   wrap(<SummaryDetailScreen id="one" />);
   const crumb = await screen.findByRole("navigation", { name: "위치" });
   expect(crumb).toHaveTextContent("평화경제1편 참평화의 근본원리1. 하나님과 인간을 위한 이상세계 (1972.2.4)");
-  expect(screen.getByRole("link", { name: "문단 5–7 원문에서 확인하기" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "차근히 이해하기" }));
   expect(screen.getByText("(문단 5–7)")).toHaveClass("sum-cite");
+  fireEvent.click(screen.getByRole("button", { name: "근거 확인하기" }));
+  expect(screen.getByRole("link", { name: "문단 5–7 원문에서 확인하기" })).toBeInTheDocument();
 });
 
 it("장 위치가 없으면 원문 첫 화면으로 폴백한다", async () => {
   vi.mocked(summariesAPI.detail).mockResolvedValue({ ...detail, section_position: null });
   wrap(<SummaryDetailScreen id="one" />);
-  expect(await screen.findByRole("link", { name: "원문 읽기" })).toHaveAttribute(
+  fireEvent.click(await screen.findByRole("button", { name: "되새길 물음" }));
+  expect(screen.getByRole("link", { name: "원문 읽기" })).toHaveAttribute(
     "href",
     "/words/%EC%B2%9C%EC%84%B1%EA%B2%BD.pdf",
   );

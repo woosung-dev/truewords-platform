@@ -1,19 +1,20 @@
 // PLAN-HD-007 말씀 서고 3계층·읽기 기록. 기존 hoondok-library.test.tsx 가 검증한 평면 목록·검색은 그대로 두고
-// 여기서는 저작물 → 권 → 장, 단락 표시, AI 설명, 이어 읽기 병합과 구절 형광펜·메모(API-HD-053)를 본다.
+// 여기서는 저작물 → 권 → 장, 단락 표시, AI 요약 전체 화면, 이어 읽기 병합과 구절 형광펜·메모(API-HD-053)를 본다.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { HighlightInput, HighlightItem } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 let pathname = "/library";
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
   usePathname: () => pathname,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn() }),
 }));
 vi.mock("@/features/hoondok/library/api", async (original) => ({
   ...(await original<object>()),
@@ -39,22 +40,32 @@ vi.mock("@/features/hoondok/summaries/api", () => ({
   summariesAPI: { list: vi.fn(async () => []), detail: vi.fn(), evidence: vi.fn() },
 }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { summary: vi.fn(), complete: vi.fn() } }));
-vi.mock("@/features/hoondok/ask/ask-stream", async (original) => ({
-  ...(await original<object>()),
-  requestHoondokAsk: vi.fn(),
-}));
+vi.mock("@/features/hoondok/note/notes-api", async (original) => {
+  const actual = await original<typeof import("@/features/hoondok/note/notes-api")>();
+  return {
+    notesAPI: {
+      ...actual.notesAPI,
+      listMeditate: vi.fn(async () => ({ items: [], next_before: null })),
+      saveMeditate: vi.fn(),
+    },
+  };
+});
 
 import SeriesPage from "@/app/(hoondok)/library/[series]/page";
 import LibraryPage from "@/app/(hoondok)/library/page";
 import WordsPage from "@/app/(hoondok)/words/[id]/page";
-import { requestHoondokAsk } from "@/features/hoondok/ask/ask-stream";
 import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/api";
-import { EXPLAIN_PREFIX } from "@/features/hoondok/library/components/ai-explain";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
+import { shelfCategories } from "@/features/hoondok/library/library-query";
+import { resumeHref } from "@/features/hoondok/library/resume";
+import { clearGuestStorage } from "@/features/hoondok/meditate/guest-draft";
 import { missionsAPI } from "@/features/hoondok/missions-api";
+import { notesAPI } from "@/features/hoondok/note/notes-api";
 import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoondok/prefs/account-prefs";
+import { aiSummaryListKey, LIBRARY_KEY } from "@/features/hoondok/query-keys";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { identityAPI } from "@/features/identity/api";
+import { onboardingHref } from "@/features/identity/gate";
 
 const USER = { id: "u1", email: "a@b.c", display_name: "효진" };
 const VOLUME = "말씀선집   001권.pdf";
@@ -219,8 +230,11 @@ beforeEach(() => {
 describe("서고 저작물 계층", () => {
   it("저작물 카드는 권 수·등급과 함께 권 목록으로 간다", async () => {
     show(LibraryPage());
-    const card = await screen.findByRole("link", { name: /문선명선생 말씀선집/ });
-    expect(card).toHaveAttribute("href", seriesHref(SERIES));
+    const card = await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    expect(within(card).getByRole("link", { name: "문선명선생 말씀선집 원문 읽기" })).toHaveAttribute(
+      "href",
+      seriesHref(SERIES),
+    );
     expect(within(card).getByText("2/615권 공개")).toBeInTheDocument();
   });
   it("허용된 권이 하나뿐이면 권 목록을 건너뛰고 원문으로 간다", async () => {
@@ -229,14 +243,165 @@ describe("서고 저작물 계층", () => {
       works: [{ ...WORK, volume_count: 1, allowed_count: 1 }],
     });
     show(LibraryPage());
-    const card = await screen.findByRole("link", { name: /문선명선생 말씀선집/ });
-    expect(card).toHaveAttribute("href", wordsHref(VOLUME));
+    const card = await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    expect(within(card).getByRole("link", { name: "문선명선생 말씀선집 원문 읽기" })).toHaveAttribute(
+      "href",
+      wordsHref(VOLUME),
+    );
     expect(within(card).getByText("1권")).toBeInTheDocument();
+  });
+  // 결정 15 — 요약 수는 요약 목록을 책(book_series)으로 세고, 0개면 없다고 말한다
+  it("AI 요약이 없는 책은 '아직 없어요'를, 있는 책은 요약 수를 보인다", async () => {
+    show(LibraryPage());
+    const card = await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    expect(await within(card).findByText("AI 요약은 아직 없어요")).toBeInTheDocument();
+    cleanup();
+
+    vi.mocked(summariesAPI.list).mockResolvedValueOnce([
+      { id: "s1", title: "감사의 길", book_series: SERIES },
+      { id: "s2", title: "다른 책", book_series: "other" },
+    ] as never);
+    show(LibraryPage());
+    const next = await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    expect(await within(next).findByRole("link", { name: "문선명선생 말씀선집 AI 요약 1개" })).toBeInTheDocument();
+    expect(within(next).queryByText("AI 요약은 아직 없어요")).not.toBeInTheDocument();
+  });
+  // 결정 16 — 핀은 전체 메뉴와 같은 즐겨찾기 저작물이고, 누르면 즐겨찾기 필터에 바로 모인다
+  it("책 핀을 누르면 즐겨찾기 필터에 그 책이 모인다", async () => {
+    loggedIn();
+    // 칩 줄은 분류가 1개 이상일 때만 보인다(결정 10차)
+    vi.mocked(libraryAPI.list).mockResolvedValue({
+      items: [ITEM, OTHER],
+      works: [WORK],
+      categories: [{ id: "k1", name: "선집", series: [SERIES] }],
+    });
+    show(LibraryPage());
+    await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    fireEvent.click(screen.getByRole("button", { name: /^즐겨찾기\s*0$/ }));
+    expect(screen.getByText("아직 즐겨찾기한 책이 없어요.")).toBeInTheDocument();
+    expect(screen.queryByRole("article", { name: "문선명선생 말씀선집" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    const pin = screen.getByRole("button", { name: "문선명선생 말씀선집 즐겨찾기" });
+    expect(pin).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(pin);
+    expect(pin).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: /^즐겨찾기\s*1$/ }));
+    expect(screen.getByRole("article", { name: "문선명선생 말씀선집" })).toBeInTheDocument();
+    expect(screen.queryByText("아직 즐겨찾기한 책이 없어요.")).not.toBeInTheDocument();
+  });
+  // 결정 11차 — 책 핀은 로그인해야 켠다. 비로그인은 로그인 시트만 띄우고, 즐겨찾기 칩도 숨긴다
+  it("비로그인은 책 핀을 누르면 로그인 시트가 뜨고 저장하지 않으며, 즐겨찾기 칩이 없다", async () => {
+    localStorage.setItem("hoondok:favorites", JSON.stringify({ menu: [], works: [{ series: SERIES, title: "옛" }] }));
+    vi.mocked(libraryAPI.list).mockResolvedValue({
+      items: [ITEM, OTHER],
+      works: [WORK],
+      categories: [{ id: "k1", name: "선집", series: [SERIES] }],
+    });
+    show(LibraryPage());
+    await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    expect(screen.queryByRole("button", { name: /^즐겨찾기\s*\d+$/ })).not.toBeInTheDocument();
+    const pin = screen.getByRole("button", { name: "문선명선생 말씀선집 즐겨찾기" });
+    // 기기에 남은 옛 핀은 비로그인에게 켜진 것으로 보이지 않는다
+    expect(pin).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(pin);
+    expect(await screen.findByRole("dialog", { name: "즐겨찾기에 담을까요?" })).toBeInTheDocument();
+    expect(pin).toHaveAttribute("aria-pressed", "false");
+    expect(JSON.parse(localStorage.getItem("hoondok:favorites") ?? "{}").works).toEqual([
+      { series: SERIES, title: "옛" },
+    ]);
   });
   it("저작물로 묶이지 않은 원장은 지금까지처럼 권 목록을 보인다", async () => {
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [{ ...ITEM, book_series: null }], works: [] });
     show(LibraryPage());
     expect(await screen.findByRole("link", { name: /말씀선집 001권/ })).toHaveAttribute("href", wordsHref(VOLUME));
+  });
+});
+
+// 관리자 서고 분류 — 공개 분류만 서버 순서대로 칩이 되고, 어느 분류에도 없는 책은 맨 끝 "기타"로 묶인다
+describe("서고 분류 칩", () => {
+  const shelfWork = (series: string, title: string) => ({ ...WORK, series, title });
+  const WORKS = [WORK, shelfWork("a", "참부모경"), shelfWork("b", "천성경"), shelfWork("c", "평화경")];
+  const CATEGORIES = [
+    { id: "k2", name: "경전", series: ["b", "a"] },
+    { id: "k1", name: "선집", series: [SERIES] },
+    { id: "k3", name: "빈 분류", series: ["gone"] },
+  ];
+  const shelfTitles = () =>
+    within(document.querySelector(".lib-books") as HTMLElement)
+      .getAllByRole("article")
+      .map((card) => card.getAttribute("aria-label"));
+  const chipNames = () =>
+    within(screen.getByRole("group", { name: "책 필터" }))
+      .getAllByRole("button")
+      .map((chip) => chip.textContent?.replace(/\s+/g, " ").trim());
+
+  it("분류 순서·분류 안 순서를 따르고, 책이 없는 분류는 빼며, 미지정은 기타로 맨 끝에 둔다", () => {
+    const groups = shelfCategories(WORKS, CATEGORIES);
+    expect(groups.map((group) => group.name)).toEqual(["경전", "선집", "기타"]);
+    expect(groups[0].works.map((work) => work.title)).toEqual(["천성경", "참부모경"]);
+    expect(groups[2]).toMatchObject({ key: "etc", works: [{ title: "평화경" }] });
+    // 모든 책이 분류에 들면 기타를 만들지 않는다
+    expect(shelfCategories(WORKS.slice(0, 3), CATEGORIES).map((group) => group.name)).toEqual(["경전", "선집"]);
+  });
+
+  it("분류가 없거나 책이 든 분류가 없으면 칩을 만들지 않는다", () => {
+    expect(shelfCategories(WORKS, undefined)).toEqual([]);
+    expect(shelfCategories(WORKS, [])).toEqual([]);
+    expect(shelfCategories(WORKS, [{ id: "k3", name: "빈 분류", series: ["gone"] }])).toEqual([]);
+  });
+
+  it("분류가 0개면 전체·즐겨찾기까지 칩 줄째 숨긴다", async () => {
+    vi.mocked(libraryAPI.list).mockResolvedValue({ items: [ITEM], works: WORKS, categories: [] });
+    show(LibraryPage());
+    await screen.findByRole("article", { name: "평화경" });
+    expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
+    expect(shelfTitles()).toEqual(["문선명선생 말씀선집", "참부모경", "천성경", "평화경"]);
+  });
+
+  it("분류 칩을 누르면 그 분류의 책만 분류 순서대로 보이고, 기타에는 미지정 책이 모인다", async () => {
+    loggedIn();
+    vi.mocked(libraryAPI.list).mockResolvedValue({ items: [ITEM], works: WORKS, categories: CATEGORIES });
+    show(LibraryPage());
+    await screen.findByRole("article", { name: "평화경" });
+    expect(chipNames()).toEqual(["전체", "즐겨찾기 0", "경전", "선집", "기타"]);
+    expect(shelfTitles()).toEqual(["문선명선생 말씀선집", "참부모경", "천성경", "평화경"]);
+
+    const chip = screen.getByRole("button", { name: "경전" });
+    fireEvent.click(chip);
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "false");
+    expect(shelfTitles()).toEqual(["천성경", "참부모경"]);
+    expect(screen.getByRole("heading", { name: /책\s*2/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "기타" }));
+    expect(shelfTitles()).toEqual(["평화경"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    expect(shelfTitles()).toHaveLength(4);
+  });
+
+  it("서고를 불러오는 중이거나 실패하면 분류 칩을 그리지 않는다", async () => {
+    vi.mocked(libraryAPI.list).mockRejectedValue(new ApiError(500, { message: "x" }));
+    show(LibraryPage());
+    // 불러오는 중
+    expect(screen.getByText("서고를 불러오고 있어요")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
+    expect(await screen.findByText("서고를 불러오지 못했어요")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
+  });
+
+  it("불러온 서고가 있는 채 다시 읽기가 실패해도 오류 안내 위에 분류 칩을 남기지 않는다", async () => {
+    vi.mocked(libraryAPI.list).mockResolvedValueOnce({ items: [ITEM], works: WORKS, categories: CATEGORIES });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}>{LibraryPage()}</QueryClientProvider>);
+    await screen.findByRole("group", { name: "책 필터" });
+    // React Query 는 다시 읽기가 실패해도 옛 data 를 남긴 채 오류 상태가 된다
+    vi.mocked(libraryAPI.list).mockRejectedValue(new ApiError(500, { message: "x" }));
+    await act(() => client.refetchQueries({ queryKey: LIBRARY_KEY }));
+    expect(await screen.findByText("서고를 불러오지 못했어요")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
   });
 });
 
@@ -522,8 +687,8 @@ describe("원문 목차·단락", () => {
     await waitFor(() => expect(view.container.querySelector("mark.hl-2")).toHaveTextContent(/^단락의$/));
     expect(view.container.querySelectorAll("mark")).toHaveLength(1);
     expect(view.container.querySelector("#verse-0 .verse__para")).toHaveTextContent("첫째 단락의 본문");
-    // 메모가 있는 형광펜 끝에 메모 표지 — 글자가 아니라 선택에서 빠진다
-    expect(screen.getByRole("button", { name: "메모 보기" })).toHaveAttribute("data-hl-ui");
+    // 노트가 있는 형광펜 끝에 노트 표지 — 글자가 아니라 선택에서 빠진다
+    expect(screen.getByRole("button", { name: "노트 보기" })).toHaveAttribute("data-hl-ui");
     expect(libraryAPI.highlights).toHaveBeenCalledWith({ volume: VOLUME });
   });
 });
@@ -669,25 +834,41 @@ describe("구절 형광펜", () => {
     expect(await screen.findByText(/기록을 저장하지 못했어요/)).toBeInTheDocument();
     expect(view.container.querySelector("mark.hl")).toBeNull();
   });
-  it("칠한 구절을 누르면 형광펜 도구가 뜨고, 지우기는 되돌리기 알림을 보인다(메모까지 되살린다)", async () => {
+  it("칠한 구절 메뉴는 지금 색을 보이고, 노트가 있으면 함께 지울지 묻고 되돌리기는 노트까지 되살린다", async () => {
     loggedIn();
     serverHighlights = [highlight({ note: "기억할 문장" })];
     const view = await showWords();
     await waitFor(() => expect(view.container.querySelector("mark.hl-2")).not.toBeNull());
     fireEvent.click(view.container.querySelector("mark.hl-2") as HTMLElement);
     const popover = within(await screen.findByRole("toolbar", { name: "칠한 구절" }));
+    expect(popover.getByText("초록")).toBeInTheDocument();
     expect(popover.getByRole("button", { name: "초록 형광펜" })).toHaveAttribute("aria-pressed", "true");
-    // 지금 색을 다시 눌러도 지우지 않는다(예전 P0: 같은 색 재탭이 메모까지 조용히 지웠다)
+    expect(popover.getByRole("button", { name: "노트 보기·고치기" })).toBeInTheDocument();
+    // 보내기(구절 사진)는 아직 잇지 않아 칸이 없다
+    expect(popover.queryByRole("button", { name: "보내기" })).toBeNull();
+    // 지금 색을 다시 눌러도 지우지 않는다(예전 P0: 같은 색 재탭이 노트까지 조용히 지웠다)
     fireEvent.click(popover.getByRole("button", { name: "초록 형광펜" }));
+    expect(libraryAPI.deleteHighlight).not.toHaveBeenCalled();
+
+    // 노트가 있으면 먼저 묻는다 — 취소하면 아무것도 지우지 않는다
+    fireEvent.click(view.container.querySelector("mark.hl-2") as HTMLElement);
+    fireEvent.click(
+      within(await screen.findByRole("toolbar", { name: "칠한 구절" })).getByRole("button", { name: "삭제" }),
+    );
+    let confirm = within(await screen.findByRole("dialog", { name: "노트도 함께 지울까요?" }));
+    fireEvent.click(confirm.getByRole("button", { name: "취소" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(libraryAPI.deleteHighlight).not.toHaveBeenCalled();
 
     fireEvent.click(view.container.querySelector("mark.hl-2") as HTMLElement);
     fireEvent.click(
-      within(await screen.findByRole("toolbar", { name: "칠한 구절" })).getByRole("button", { name: "지우기" }),
+      within(await screen.findByRole("toolbar", { name: "칠한 구절" })).getByRole("button", { name: "삭제" }),
     );
+    confirm = within(await screen.findByRole("dialog", { name: "노트도 함께 지울까요?" }));
+    fireEvent.click(confirm.getByRole("button", { name: "함께 지우기" }));
     await waitFor(() => expect(libraryAPI.deleteHighlight).toHaveBeenCalledWith("h1"));
     await waitFor(() => expect(view.container.querySelector("mark.hl")).toBeNull());
-    expect(await screen.findByText("형광펜을 지웠어요")).toBeInTheDocument();
+    expect(await screen.findByText("형광펜과 노트를 지웠어요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
     await waitFor(() =>
       expect(libraryAPI.createHighlight).toHaveBeenCalledWith({
@@ -704,6 +885,46 @@ describe("구절 형광펜", () => {
     );
     await waitFor(() => expect(view.container.querySelector("mark.hl-2")).toHaveTextContent("단락의"));
   });
+  /** 칠한 구절 메뉴에서 삭제를 누른다(노트가 없어 묻지 않는다). 누르는 순간부터 가짜 시계로 잰다. */
+  async function eraseWithFakeClock() {
+    loggedIn();
+    serverHighlights = [highlight()];
+    const view = await showWords();
+    await waitFor(() => expect(view.container.querySelector("mark.hl-2")).not.toBeNull());
+    fireEvent.click(view.container.querySelector("mark.hl-2") as HTMLElement);
+    const erase = within(await screen.findByRole("toolbar", { name: "칠한 구절" })).getByRole("button", {
+      name: "삭제",
+    });
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    fireEvent.click(erase);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("형광펜을 지웠어요")).toBeInTheDocument();
+    return view;
+  }
+  it("지운 뒤 5초 안에 되돌리면 형광펜이 돌아온다", async () => {
+    const view = await eraseWithFakeClock();
+    act(() => vi.advanceTimersByTime(4900));
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    vi.useRealTimers();
+    await waitFor(() =>
+      expect(libraryAPI.createHighlight).toHaveBeenCalledWith(expect.objectContaining({ quote: "단락의", color: 2 })),
+    );
+    await waitFor(() => expect(view.container.querySelector("mark.hl-2")).toHaveTextContent("단락의"));
+  });
+  it("지우고 5초가 지나면 되돌리기가 사라진다", async () => {
+    await eraseWithFakeClock();
+    act(() => vi.advanceTimersByTime(4999));
+    expect(screen.getByRole("button", { name: "되돌리기" })).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByRole("button", { name: "되돌리기" })).toBeNull();
+    expect(screen.queryByText("형광펜을 지웠어요")).toBeNull();
+    vi.useRealTimers();
+    await waitFor(() => expect(libraryAPI.deleteHighlight).toHaveBeenCalledWith("h1"));
+    expect(libraryAPI.createHighlight).not.toHaveBeenCalled();
+  });
   it("형광펜 도구에서 다른 색을 고르면 색만 바꾼다", async () => {
     loggedIn();
     serverHighlights = [highlight()];
@@ -716,18 +937,19 @@ describe("구절 형광펜", () => {
     await waitFor(() => expect(libraryAPI.updateHighlight).toHaveBeenCalledWith("h1", { color: 1 }));
     await waitFor(() => expect(view.container.querySelector("mark.hl-1")).toHaveTextContent("단락의"));
   });
-  it("새 구절에 메모를 남기면 저장을 누를 때 형광펜과 함께 만든다", async () => {
+  it("새 구절에 노트를 남기면 저장을 누를 때 형광펜과 함께 만든다", async () => {
     loggedIn();
     await showWords();
     await waitFor(() => expect(libraryAPI.highlights).toHaveBeenCalled());
     const toolbar = await selectText("둘째 단락의 본문", 0, 2);
-    fireEvent.click(toolbar.getByRole("button", { name: "메모" }));
-    const sheet = within(await screen.findByRole("dialog", { name: "메모" }));
+    fireEvent.click(toolbar.getByRole("button", { name: "노트" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "노트 남기기" }));
     expect(sheet.getByText("둘째")).toBeInTheDocument();
-    // 아무것도 적지 않으면 저장하지 않는다 — 메모를 열었다고 형광펜이 생기지 않는다
+    expect(sheet.getByText("내 계정에 저장돼요")).toBeInTheDocument();
+    // 아무것도 적지 않으면 저장하지 않는다 — 노트를 열었다고 형광펜이 생기지 않는다
     expect(sheet.getByRole("button", { name: "저장" })).toBeDisabled();
     expect(libraryAPI.createHighlight).not.toHaveBeenCalled();
-    fireEvent.change(sheet.getByLabelText("메모"), { target: { value: " 오늘 붙들 말씀 " } });
+    fireEvent.change(sheet.getByLabelText("노트"), { target: { value: " 오늘 붙들 말씀 " } });
     fireEvent.click(sheet.getByRole("button", { name: "저장" }));
     await waitFor(() =>
       expect(libraryAPI.createHighlight).toHaveBeenCalledWith({
@@ -743,50 +965,77 @@ describe("구절 형광펜", () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(await screen.findByText("메모를 저장했어요")).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "메모 보기" })).toBeInTheDocument();
+    expect(await screen.findByText("노트를 내 계정에 저장했어요")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "노트 보기" })).toBeInTheDocument();
   });
-  it("메모 표지를 누르면 메모를 고치고, 비워서 저장하면 메모만 지운다", async () => {
+  it("노트 표지를 누르면 노트를 먼저 보이고, 고치기로 고치며 비워서 저장하면 노트만 지운다", async () => {
     loggedIn();
     serverHighlights = [highlight({ note: "기억할 문장" })];
     const view = await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "메모 보기" }));
-    let sheet = within(await screen.findByRole("dialog", { name: "메모" }));
-    expect(sheet.getByLabelText("메모")).toHaveValue("기억할 문장");
-    fireEvent.change(sheet.getByLabelText("메모"), { target: { value: "고친 생각" } });
+    fireEvent.click(await screen.findByRole("button", { name: "노트 보기" }));
+    const reading = within(await screen.findByRole("dialog", { name: "노트" }));
+    expect(reading.getByText("기억할 문장")).toBeInTheDocument();
+    expect(reading.getByText("내 계정에 저장돼요")).toBeInTheDocument();
+    fireEvent.click(reading.getByRole("button", { name: "고치기" }));
+    let sheet = within(await screen.findByRole("dialog", { name: "노트 고치기" }));
+    expect(sheet.getByLabelText("노트")).toHaveValue("기억할 문장");
+    fireEvent.change(sheet.getByLabelText("노트"), { target: { value: "고친 생각" } });
     fireEvent.click(sheet.getByRole("button", { name: "저장" }));
     await waitFor(() => expect(libraryAPI.updateHighlight).toHaveBeenCalledWith("h1", { note: "고친 생각" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    fireEvent.click(await screen.findByRole("button", { name: "메모 보기" }));
-    sheet = within(await screen.findByRole("dialog", { name: "메모" }));
-    expect(sheet.getByLabelText("메모")).toHaveValue("고친 생각");
-    fireEvent.change(sheet.getByLabelText("메모"), { target: { value: "  " } });
-    expect(sheet.getByText("비워서 저장하면 메모만 지워지고 형광펜은 남아요.")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "노트 보기" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "노트" })).getByRole("button", { name: "고치기" }),
+    );
+    sheet = within(await screen.findByRole("dialog", { name: "노트 고치기" }));
+    expect(sheet.getByLabelText("노트")).toHaveValue("고친 생각");
+    fireEvent.change(sheet.getByLabelText("노트"), { target: { value: "  " } });
+    expect(sheet.getByText("비워서 저장하면 노트만 지워지고 형광펜은 남아요.")).toBeInTheDocument();
     fireEvent.click(sheet.getByRole("button", { name: "저장" }));
     await waitFor(() => expect(libraryAPI.updateHighlight).toHaveBeenLastCalledWith("h1", { note: null }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "메모 보기" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "노트 보기" })).toBeNull());
     expect(view.container.querySelector("mark.hl-2")).toHaveTextContent("단락의");
     expect(libraryAPI.deleteHighlight).not.toHaveBeenCalled();
   });
-  it("메모 저장이 실패하면 시트를 닫지 않고 적은 글을 지킨다", async () => {
+  it("노트 읽기에서 노트 삭제는 형광펜을 남기고, 되돌리면 같은 노트를 다시 붙인다", async () => {
+    loggedIn();
+    serverHighlights = [highlight({ note: "기억할 문장" })];
+    const view = await showWords();
+    fireEvent.click(await screen.findByRole("button", { name: "노트 보기" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "노트" })).getByRole("button", { name: "노트 삭제" }),
+    );
+    await waitFor(() => expect(libraryAPI.updateHighlight).toHaveBeenCalledWith("h1", { note: null }));
+    expect(await screen.findByText("노트를 지웠어요")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "노트 보기" })).toBeNull());
+    expect(view.container.querySelector("mark.hl-2")).toHaveTextContent("단락의");
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    await waitFor(() => expect(libraryAPI.updateHighlight).toHaveBeenLastCalledWith("h1", { note: "기억할 문장" }));
+    expect(await screen.findByRole("button", { name: "노트 보기" })).toBeInTheDocument();
+    expect(libraryAPI.deleteHighlight).not.toHaveBeenCalled();
+  });
+  it("노트 저장이 실패하면 시트를 닫지 않고 적은 글을 지킨다", async () => {
     loggedIn();
     serverHighlights = [highlight({ note: "기억할 문장" })];
     vi.mocked(libraryAPI.updateHighlight).mockRejectedValue(new ApiError(500, { message: "down" }));
     await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "메모 보기" }));
-    const sheet = within(await screen.findByRole("dialog", { name: "메모" }));
-    fireEvent.change(sheet.getByLabelText("메모"), { target: { value: "지켜야 할 글" } });
+    fireEvent.click(await screen.findByRole("button", { name: "노트 보기" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "노트" })).getByRole("button", { name: "고치기" }),
+    );
+    const sheet = within(await screen.findByRole("dialog", { name: "노트 고치기" }));
+    fireEvent.change(sheet.getByLabelText("노트"), { target: { value: "지켜야 할 글" } });
     fireEvent.click(sheet.getByRole("button", { name: "저장" }));
     expect(await sheet.findByText(/기록을 저장하지 못했어요/)).toBeInTheDocument();
-    expect(sheet.getByLabelText("메모")).toHaveValue("지켜야 할 글");
+    expect(sheet.getByLabelText("노트")).toHaveValue("지켜야 할 글");
     expect(sheet.getByRole("button", { name: "저장" })).toBeEnabled();
   });
   it("비로그인은 색·메모를 누르면 로그인 안내를 보고 아무것도 보내지 않는다", async () => {
     await showWords();
     const toolbar = await selectText("첫째 단락의 본문", 0, 2);
     fireEvent.click(toolbar.getByRole("button", { name: "노랑 형광펜" }));
-    const gate = within(await screen.findByRole("dialog", { name: "형광펜·메모" }));
+    const gate = within(await screen.findByRole("dialog", { name: "형광펜·노트" }));
     expect(gate.getByText("로그인하면 기록이 남아요")).toBeInTheDocument();
     expect(gate.getByRole("link", { name: "로그인하고 표시하기" }).getAttribute("href")).toContain("/onboarding");
     expect(libraryAPI.createHighlight).not.toHaveBeenCalled();
@@ -808,6 +1057,35 @@ describe("구절 형광펜", () => {
       Reflect.deleteProperty(navigator, "clipboard");
     }
   });
+  it("보내기는 로그인 없이 사진 카드로 보내기 시트를 열고, 미리보기는 글 없이 위치만 실은 원문 구절 이미지다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+    // jsdom 의 File 은 undici Response 의 Blob 을 못 받아 jsdom Blob 을 주는 응답으로 흉내 낸다
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () => ({ ok: true, status: 200, blob: async () => new Blob(["png"], { type: "image/png" }) }) as Response,
+      ),
+    );
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+    await showWords();
+    const toolbar = await selectText("첫째 단락의 본문", 3, 9);
+    fireEvent.click(toolbar.getByRole("button", { name: "보내기" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "사진 카드로 보내기" }));
+    const preview = sheet.getByRole("img", { name: /보낼 사진 카드: 단락의 본문/ });
+    const src = new URL(preview.getAttribute("src") ?? "", "http://x");
+    expect(src.pathname).toBe("/words-image");
+    expect(Object.fromEntries(src.searchParams)).toMatchObject({ v: VOLUME, p: "1", s: "0:3", e: "0:9", f: "feed" });
+    expect(sheet.getByRole("link", { name: "사진 저장" })).toHaveAttribute("download", "말씀-구절.png");
+    expect(await sheet.findByRole("button", { name: /카카오톡·다른 앱으로 보내기/ })).toBeEnabled();
+  });
+  it("카드 공유가 꺼진 빌드에서는 구절 메뉴에 보내기가 없다", async () => {
+    await showWords();
+    const toolbar = await selectText("첫째 단락의 본문", 3, 9);
+    expect(toolbar.queryByRole("button", { name: "보내기" })).toBeNull();
+  });
   it("Esc 로 고른 구절 도구를 닫는다", async () => {
     await showWords();
     await selectText("첫째 단락의 본문", 0, 2);
@@ -820,7 +1098,7 @@ describe("구절 형광펜", () => {
   });
   it("형광펜이 하나도 없으면 첫 사용 안내를 보이고, 닫으면 이 기기에서 다시 보이지 않는다", async () => {
     const view = await showWords();
-    const hint = await screen.findByText(/글자를 길게 누르면 원하는 구절에 형광펜과 메모를/);
+    const hint = await screen.findByText(/글자를 길게 누르면 원하는 구절에 형광펜과 노트를/);
     fireEvent.click(within(hint).getByRole("button", { name: "알겠어요" }));
     expect(screen.queryByText(/글자를 길게 누르면 원하는 구절에/)).toBeNull();
     expect(localStorage.getItem("hoondok:hl-hint-dismissed")).toBe("1");
@@ -829,10 +1107,10 @@ describe("구절 형광펜", () => {
     await screen.findByText("첫째 단락의 본문");
     expect(screen.queryByText(/글자를 길게 누르면 원하는 구절에/)).toBeNull();
   });
-  it("읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 고르는 법을 알리고 노트는 노트 탭으로 간다", async () => {
+  it("요약이 없는 장의 읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 고르는 법을 알리고 노트는 노트 탭으로 간다", async () => {
     await showWords();
     await screen.findByText("첫째 단락의 본문");
-    // 폰·태블릿 하단 독과 ≥1024px 가로 툴바가 같은 도구를 보인다. 북마크는 단락 시트에서만 한다
+    // 폰·태블릿 하단 독과 ≥1024px 본문 아래 도구줄이 같은 도구를 보인다. 북마크는 단락 시트에서만 한다
     const bars = screen.getAllByLabelText("읽기 도구");
     expect(bars).toHaveLength(2);
     for (const bar of bars)
@@ -883,7 +1161,7 @@ describe("노트 탭", () => {
     loggedIn();
     await showWords();
     fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
-    expect(await screen.findByText("이 권에 남긴 형광펜·메모가 아직 없어요")).toBeInTheDocument();
+    expect(await screen.findByText("이 권에 남긴 형광펜·노트가 아직 없어요")).toBeInTheDocument();
     expect(screen.getByText(/본문 글자를 길게 누르면/)).toBeInTheDocument();
   });
   it("비로그인은 로그인 안내를 보인다", async () => {
@@ -894,66 +1172,53 @@ describe("노트 탭", () => {
   });
 });
 
-describe("AI 설명 탭", () => {
-  it("고른 단락만 고정 질문으로 한 번 요청한다", async () => {
-    vi.mocked(requestHoondokAsk).mockResolvedValue({
-      answer: "쉬운 설명",
-      sources: [{ text: "근거" }] as never,
-      disclaimer: "",
-      sessionId: "s1",
-      messageId: "m1",
-      resolvedMode: "standard",
-      followups: [],
+describe("넓은 PC 오른쪽 칸", () => {
+  /** 넓은 화면(기본 1400px 이상) + 앱 셸 앱바 줄(Aa 가 포털로 붙는 곳) */
+  function wideScreen(width = 1440) {
+    const appbar = document.createElement("header");
+    appbar.className = "appbar";
+    appbar.innerHTML = '<div class="appbar__in"></div>';
+    document.body.append(appbar);
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: (query: string) => ({
+        matches: Number(/min-width: (\d+)px/.exec(query)?.[1] ?? Number.POSITIVE_INFINITY) <= width,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
     });
+    onTestFinished(() => {
+      appbar.remove();
+      Reflect.deleteProperty(window, "matchMedia");
+    });
+  }
+  it("가운데 본문/노트 전환 대신 오른쪽 칸 탭을 두고, Aa 와 노트 도구는 그 칸의 탭을 연다", async () => {
+    wideScreen();
     await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "단락 2 표시하기" }));
-    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
-    fireEvent.click(screen.getByRole("tab", { name: "AI 설명" }));
-    fireEvent.click(await screen.findByRole("button", { name: "이 단락 설명 요청" }));
-    await waitFor(() => expect(screen.getByText("쉬운 설명")).toBeInTheDocument());
-    expect(requestHoondokAsk).toHaveBeenCalledTimes(1);
-    expect(requestHoondokAsk).toHaveBeenCalledWith(`${EXPLAIN_PREFIX}둘째 단락의 본문`);
+    const side = await screen.findByRole("tablist", { name: "오른쪽 칸" });
+    expect(screen.queryByRole("tablist", { name: "원문 보기" })).toBeNull();
+    expect(within(side).getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "읽기 설정" }));
+    expect(within(side).getByRole("tab", { name: "읽기 설정" })).toHaveAttribute("aria-selected", "true");
+    // 시트는 열리지 않는다 — 설정 화면은 오른쪽 칸 하나뿐이다
+    expect(screen.getAllByRole("radiogroup", { name: "정렬" })).toHaveLength(1);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "노트" })[0]);
+    expect(within(side).getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
+    expect(document.getElementById("wd-seg-panel")?.querySelector(".verse")).not.toBeNull();
   });
-  it("답의 마크다운 기호를 드러내지 않고 소제목·강조로 그린다", async () => {
-    vi.mocked(requestHoondokAsk).mockResolvedValue({
-      answer: "### 한 줄 요약\n변치 않는 **뼈사랑**입니다.",
-      sources: [{ text: "근거" }] as never,
-      disclaimer: "",
-      sessionId: "s1",
-      messageId: "m1",
-      resolvedMode: "standard",
-      followups: [],
-    });
+
+  it("1224~1399px 은 목차 | 본문 두 칸이라 오른쪽 칸 없이 가운데 전환을 쓴다(2026-12-20 7차)", async () => {
+    wideScreen(1300);
     await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "단락 2 표시하기" }));
-    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
-    fireEvent.click(screen.getByRole("tab", { name: "AI 설명" }));
-    fireEvent.click(await screen.findByRole("button", { name: "이 단락 설명 요청" }));
-    expect(await screen.findByText("한 줄 요약", { selector: ".ai-note__head" })).toBeInTheDocument();
-    expect(screen.getByText("뼈사랑").tagName).toBe("STRONG");
-    expect(screen.queryByText(/###|\*\*/)).toBeNull();
-  });
-  it("근거가 0건이면 답을 보이지 않는다", async () => {
-    vi.mocked(requestHoondokAsk).mockResolvedValue({
-      answer: "보이면 안 되는 답",
-      sources: [],
-      disclaimer: "",
-      sessionId: "s1",
-      messageId: "m1",
-      resolvedMode: "standard",
-      followups: [],
-    });
-    await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "단락 1 표시하기" }));
-    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
-    fireEvent.click(screen.getByRole("tab", { name: "AI 설명" }));
-    fireEvent.click(await screen.findByRole("button", { name: "이 단락 설명 요청" }));
-    await waitFor(() => expect(screen.getByText(/근거 말씀을 찾지 못했어요/)).toBeInTheDocument());
-    expect(screen.queryByText("보이면 안 되는 답")).toBeNull();
+    expect(await screen.findByRole("tablist", { name: "원문 보기" })).toBeInTheDocument();
+    expect(screen.queryByRole("tablist", { name: "오른쪽 칸" })).toBeNull();
   });
 });
 
-describe("AI 설명 탭 — 이 장의 공개 요약", () => {
+describe("AI 요약 전체 화면", () => {
   const LIST_ITEM = {
     id: "s1",
     content_right_id: "book",
@@ -982,47 +1247,95 @@ describe("AI 설명 탭 — 이 장의 공개 요약", () => {
     assets: [],
     next_id: null,
   };
-  it("요약을 글로 보이고, 근거 번호를 누르면 원문 시트가 열린다", async () => {
+  /** 하단 독·본문 아래 도구줄 중 첫 줄(둘은 같은 도구를 보인다)에서 "AI 요약"을 누른다 */
+  async function openSummaryScreen() {
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "AI 요약" })).toHaveLength(2));
+    fireEvent.click(screen.getAllByRole("button", { name: "AI 요약" })[0]);
+    return screen.findByRole("dialog", { name: "AI 요약" });
+  }
+  function expectNoSummaryEntry() {
+    for (const bar of screen.getAllByLabelText("읽기 도구"))
+      expect(
+        within(bar)
+          .getAllByRole("button")
+          .map((button) => button.textContent),
+      ).toEqual(["형광펜", "노트", "목차"]);
+    expect(screen.queryByRole("button", { name: /오늘 말씀 읽/ })).toBeNull();
+  }
+
+  it("요약이 있는 장은 읽기 도구에 AI 요약을 끼우고, 원문 탭은 본문·노트 둘이다", async () => {
+    vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
+    await showWords();
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "AI 요약" })).toHaveLength(2));
+    for (const bar of screen.getAllByLabelText("읽기 도구"))
+      expect(
+        within(bar)
+          .getAllByRole("button")
+          .map((button) => button.textContent),
+      ).toEqual(["형광펜", "노트", "AI 요약", "목차"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["본문", "노트"]);
+    expect(screen.getByRole("button", { name: "오늘 말씀 읽었습니다" })).toBeInTheDocument();
+  });
+  it("AI 요약을 누르면 원문 위에 전체 화면으로 요약 글을 보이고, 뒤로 가면 원문 그대로다", async () => {
+    vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
+    vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
+    await showWords();
+    const layer = within(await openSummaryScreen());
+    expect(await layer.findByRole("heading", { name: "이웃을 듣는 마음", level: 2 })).toBeInTheDocument();
+    expect(layer.getByText("듣는 마음이 이웃을 살린다는 이야기예요.")).toBeInTheDocument();
+    expect(layer.getByRole("img", { name: "듣는 마음 도해" })).toBeInTheDocument();
+    // 원문은 밑에 그대로 남아 있다(닫으면 읽던 자리)
+    expect(screen.getByText("첫째 단락의 본문")).toBeInTheDocument();
+    fireEvent.click(layer.getByRole("button", { name: "원문으로 돌아가기" }));
+    expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true");
+  });
+  it("근거 원문 시트에서 원문 보기를 누르면 요약을 닫고 그 단락으로 내려 준다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
     vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
     vi.mocked(summariesAPI.evidence).mockResolvedValue({ exact: true, paragraphs: ["근거 원문 단락"] });
-    await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "AI 설명" }));
-    expect(await screen.findByRole("heading", { name: "이웃을 듣는 마음", level: 2 })).toBeInTheDocument();
-    expect(screen.getByText("듣는 마음이 이웃을 살린다는 이야기예요.")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "듣는 마음 도해" })).toBeInTheDocument();
-    // 단락 질문은 한 줄 안내로 남는다
-    expect(screen.getByText("본문에서 단락 번호를 누르면 그 단락만 따로 설명해요.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "전체 화면으로 보기" })).toHaveAttribute("href", "/summaries/s1");
-    fireEvent.click(screen.getByRole("button", { name: "말씀 5–7 근거 원문 보기" }));
-    const sheet = await screen.findByRole("dialog", { name: "말씀 5–7" });
-    expect(await within(sheet).findByText("근거 원문 단락")).toBeInTheDocument();
-    expect(summariesAPI.evidence).toHaveBeenCalledWith("s1", 0, expect.anything());
-    // 원문 뷰 안에서는 페이지를 옮기지 않고 본문 탭으로 돌아간다
-    fireEvent.click(within(sheet).getByRole("button", { name: /원문에서 앞뒤 읽기/ }));
-    await waitFor(() => expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true"));
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      await showWords();
+      // 노트 탭을 보다가 요약을 열어도 원문 보기는 본문 탭의 그 단락으로 돌아온다
+      fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
+      const layer = within(await openSummaryScreen());
+      fireEvent.click(await layer.findByRole("button", { name: "말씀 5–7 근거 원문 보기" }));
+      const sheet = await screen.findByRole("dialog", { name: "말씀 5–7" });
+      expect(await within(sheet).findByText("근거 원문 단락")).toBeInTheDocument();
+      expect(summariesAPI.evidence).toHaveBeenCalledWith("s1", 0, expect.anything());
+      scrollIntoView.mockClear();
+      fireEvent.click(within(sheet).getByRole("button", { name: /원문에서 앞뒤 읽기/ }));
+      // 같은 구간의 단락이면 페이지를 옮기지 않는다 — 요약 화면이 닫히고 본문 탭의 그 단락이 화면 가운데로 온다
+      await waitFor(() => expect(scrollIntoView.mock.contexts).toContain(document.getElementById("verse-1")));
+      const call = scrollIntoView.mock.contexts.indexOf(document.getElementById("verse-1"));
+      expect(scrollIntoView.mock.calls[call][0]).toMatchObject({ block: "center" });
+      expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "말씀 5–7" })).toBeNull();
+      expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true");
+      expect(push).not.toHaveBeenCalled();
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
   });
-  it("AI 설명 탭에서는 원문 듣기 바를 숨기고, 본문 탭으로 돌아오면 다시 보인다", async () => {
-    await showWords();
-    const ttsNote = "이 브라우저는 소리 내어 읽기를 지원하지 않아요.";
-    expect(await screen.findByText(ttsNote)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "AI 설명" }));
-    await waitFor(() => expect(screen.queryByText(ttsNote)).toBeNull());
-    fireEvent.click(screen.getByRole("tab", { name: "본문" }));
-    expect(await screen.findByText(ttsNote)).toBeInTheDocument();
-  });
-  it("요약이 있어도 단락을 고르면 단락 설명을 보이고, 요약으로 돌아갈 수 있다", async () => {
+  it("다른 구간의 근거 단락이면 그 단락이 있는 원문 구간으로 간다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
-    vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
+    vi.mocked(summariesAPI.detail).mockResolvedValue({
+      ...DETAIL,
+      evidence: [{ claim: "듣는 마음이 먼저다", from: 5, to: 7, chunk_id: "c9", chunk_index: 9 }],
+    } as never);
+    vi.mocked(summariesAPI.evidence).mockResolvedValue({ exact: true, paragraphs: ["근거 원문 단락"] });
     await showWords();
-    fireEvent.click(await screen.findByRole("button", { name: "단락 2 표시하기" }));
-    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
-    fireEvent.click(screen.getByRole("tab", { name: "AI 설명" }));
-    expect(await screen.findByRole("button", { name: "이 단락 설명 요청" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "AI 요약으로 돌아가기" }));
-    expect(await screen.findByRole("heading", { name: "이웃을 듣는 마음", level: 2 })).toBeInTheDocument();
+    const layer = within(await openSummaryScreen());
+    fireEvent.click(await layer.findByRole("button", { name: "말씀 5–7 근거 원문 보기" }));
+    const sheet = await screen.findByRole("dialog", { name: "말씀 5–7" });
+    await within(sheet).findByText("근거 원문 단락");
+    fireEvent.click(within(sheet).getByRole("button", { name: /원문에서 앞뒤 읽기/ }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(wordsHref(VOLUME, "c9")));
+    expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
   });
-  it("절 화면은 같은 제목의 절 요약을 본문 표지와 AI 설명 탭에 보인다", async () => {
+  it("절 화면은 같은 제목의 절 요약을 본문 표지에 보이고, 표지를 누르면 전체 화면 요약이 열린다", async () => {
     const jeol = {
       position: 3,
       level: 3,
@@ -1043,32 +1356,260 @@ describe("AI 설명 탭 — 이 장의 공개 요약", () => {
     const mark = await screen.findByRole("navigation", { name: "이 절의 AI 요약" });
     expect(within(mark).queryByText("다른 절")).toBeNull();
     fireEvent.click(within(mark).getByRole("button", { name: /듣는 마음/ }));
-    expect(screen.getByRole("tab", { name: "AI 설명" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByRole("heading", { name: "듣는 마음", level: 2 })).toBeInTheDocument();
-    expect(screen.getByText(/이 절의 AI 요약 · 약/)).toBeInTheDocument();
+    const layer = within(await screen.findByRole("dialog", { name: "AI 요약" }));
+    expect(await layer.findByRole("heading", { name: "듣는 마음", level: 2 })).toBeInTheDocument();
+    expect(layer.getByText(/이 절의 AI 요약 · 약/)).toBeInTheDocument();
     expect(summariesAPI.detail).toHaveBeenCalledWith("s1", expect.anything());
   });
-  it("장 화면은 요약이 여럿이면 목록을 먼저 보이고 누르면 탭 안에서 연다", async () => {
+  it("장 화면은 요약이 여럿이면 목록을 먼저 보이고 누르면 같은 화면 안에서 연다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([
       LIST_ITEM,
       { ...LIST_ITEM, id: "s2", title: "둘째 요약", lead: "둘째 핵심" },
     ]);
     vi.mocked(summariesAPI.detail).mockResolvedValue({ ...DETAIL, id: "s2", title: "둘째 요약" } as never);
     await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "AI 설명" }));
-    const list = await screen.findByRole("navigation", { name: "이 장의 AI 요약 2개" });
+    const layer = within(await openSummaryScreen());
+    const list = await layer.findByRole("navigation", { name: "이 장의 AI 요약 2개" });
     expect(within(list).getByText("둘째 핵심")).toBeInTheDocument();
     fireEvent.click(within(list).getByRole("button", { name: /둘째 요약/ }));
-    expect(await screen.findByRole("heading", { name: "둘째 요약", level: 2 })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "요약 목록" }));
-    expect(await screen.findByRole("navigation", { name: "이 장의 AI 요약 2개" })).toBeInTheDocument();
+    expect(await layer.findByRole("heading", { name: "둘째 요약", level: 2 })).toBeInTheDocument();
+    fireEvent.click(layer.getByRole("button", { name: "요약 목록" }));
+    expect(await layer.findByRole("navigation", { name: "이 장의 AI 요약 2개" })).toBeInTheDocument();
   });
-  it("다른 장의 요약만 있으면 단락 질문만 보인다", async () => {
+  it("요약이 없는 장은 AI 요약 도구와 오늘 말씀 읽었습니다를 숨긴다", async () => {
+    // 다른 장의 요약만 있다
     vi.mocked(summariesAPI.list).mockResolvedValue([{ ...LIST_ITEM, section_position: 9 }]);
     await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "AI 설명" }));
-    expect(await screen.findByText(/단락 번호를 눌러 단락을 하나 골라 주세요/)).toBeInTheDocument();
+    await screen.findByText("첫째 단락의 본문");
+    await waitFor(() => expect(summariesAPI.list).toHaveBeenCalled());
+    await act(async () => {});
+    expectNoSummaryEntry();
     expect(summariesAPI.detail).not.toHaveBeenCalled();
+  });
+  it("요약 화면을 연 채 요약이 사라지면 닫히고, 요약이 돌아와도 저절로 열리지 않는다", async () => {
+    vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
+    vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        {
+          await WordsPage({
+            params: Promise.resolve({ id: encodeURIComponent(VOLUME) }),
+            searchParams: Promise.resolve({}),
+          })
+        }
+      </QueryClientProvider>,
+    );
+    await openSummaryScreen();
+    // 이 칸의 요약이 목록에서 빠진다(다른 칸 요약만 남음)
+    act(() => client.setQueryData(aiSummaryListKey(VOLUME), [{ ...LIST_ITEM, section_position: 9 }]));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull());
+    expectNoSummaryEntry();
+    // 요약이 돌아와도 도구만 다시 보이고 화면은 닫힌 채다
+    act(() => client.setQueryData(aiSummaryListKey(VOLUME), [LIST_ITEM]));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "AI 요약" })).toHaveLength(2));
+    expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
+  });
+  it("요약을 불러오는 중이거나 실패해도 둘 다 숨긴다", async () => {
+    vi.mocked(summariesAPI.list).mockReturnValue(new Promise(() => {}));
+    const loading = await showWords();
+    await screen.findByText("첫째 단락의 본문");
+    expectNoSummaryEntry();
+    loading.unmount();
+
+    vi.mocked(summariesAPI.list).mockRejectedValue(new ApiError(500, { message: "down" }));
+    await showWords();
+    await screen.findByText("첫째 단락의 본문");
+    await waitFor(() => expect(summariesAPI.list).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expectNoSummaryEntry();
+  });
+  describe("묵상 카드(결정 8 — 누를 때만 연다)", () => {
+    beforeEach(() => {
+      // 칸의 마지막 구간 — 묵상 입구가 놓이는 자리
+      vi.mocked(libraryAPI.words).mockResolvedValue({ ...WORDS, section_part: 2, section_parts: 2 });
+      vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
+      vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
+      vi.mocked(notesAPI.listMeditate).mockResolvedValue({ items: [], next_before: null });
+    });
+    it("읽기 끝에 입구만 보이고 저절로 열지 않으며, 누르면 그림·질문 카드가 열린다", async () => {
+      loggedIn();
+      vi.mocked(missionsAPI.summary).mockResolvedValue({
+        streak_days: 1,
+        today: { read: false, pray: false, study: true },
+      } as never);
+      await showWords();
+      const entry = await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      expect(entry).toHaveTextContent("그림 한 장 · 묵상 질문 1개");
+      expect(screen.queryByRole("dialog", { name: DETAIL.title })).toBeNull();
+
+      fireEvent.click(entry);
+      const card = within(await screen.findByRole("dialog", { name: DETAIL.title }));
+      expect(card.getAllByRole("img", { name: "듣는 마음 도해" }).length).toBeGreaterThan(0);
+      fireEvent.click(card.getByRole("button", { name: /묵상 질문/ }));
+      expect(card.getByText("오늘 누구의 말을 끝까지 들었나요?")).toBeInTheDocument();
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      expect(screen.queryByRole("dialog", { name: DETAIL.title })).toBeNull();
+    });
+    it("그림이 없는 요약은 첫 장 없이 질문부터 열고 한 줄을 질문 위에 둔다", async () => {
+      vi.mocked(summariesAPI.detail).mockResolvedValue({ ...DETAIL, images: [] } as never);
+      await showWords();
+      const entry = await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      expect(entry).toHaveTextContent("묵상 질문 1개");
+      expect(entry).not.toHaveTextContent("그림 한 장");
+      fireEvent.click(entry);
+      const card = within(await screen.findByRole("dialog", { name: DETAIL.title }));
+      expect(card.getByText("오늘 누구의 말을 끝까지 들었나요?")).toBeInTheDocument();
+      expect(card.getByText(/묵상 질문 1$/)).toBeInTheDocument();
+      expect(card.queryByText(/그림 한 장/)).toBeNull();
+      expect(card.getAllByText(DETAIL.lead).length).toBeGreaterThan(0);
+    });
+    it("칸 마지막 구간이 아니면 입구가 없다", async () => {
+      vi.mocked(libraryAPI.words).mockResolvedValue(WORDS);
+      await showWords();
+      await screen.findByRole("button", { name: "오늘 말씀 읽었습니다" });
+      await waitFor(() => expect(summariesAPI.list).toHaveBeenCalled());
+      expect(screen.queryByRole("button", { name: /잠깐 머물러 볼까요/ })).toBeNull();
+      expect(summariesAPI.detail).not.toHaveBeenCalled();
+    });
+    it("로그인 사용자가 오늘 말씀 읽었습니다를 누르면 기록하고 묵상 카드를 연다", async () => {
+      loggedIn();
+      vi.mocked(missionsAPI.complete).mockResolvedValue({} as never);
+      await showWords();
+      await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      fireEvent.click(await screen.findByRole("button", { name: "오늘 말씀 읽었습니다" }));
+      expect(await screen.findByRole("dialog", { name: DETAIL.title })).toBeInTheDocument();
+      await waitFor(() => expect(missionsAPI.complete).toHaveBeenCalledWith("study"));
+    });
+
+    const QUESTION = "오늘 누구의 말을 끝까지 들었나요?";
+    /** 입구를 눌러 카드를 열고 첫 질문 장으로 간다 */
+    async function openQuestion() {
+      await showWords();
+      fireEvent.click(await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ }));
+      const card = within(await screen.findByRole("dialog", { name: DETAIL.title }));
+      fireEvent.click(card.getByRole("button", { name: /묵상 질문/ }));
+      return card;
+    }
+    function savedNote(text: string) {
+      return {
+        id: "n1",
+        summary_id: "s1",
+        question_index: 0,
+        question: QUESTION,
+        volume: VOLUME,
+        section_position: 2,
+        text,
+        note_date: "2026-12-20",
+        created_at: "2026-12-20T00:00:00Z",
+        updated_at: "2026-12-20T00:00:00Z",
+      };
+    }
+
+    it("비로그인은 적을 수 있지만 '로그인하고 저장하기'가 로그인 확인 시트만 열고 보내지 않는다", async () => {
+      const card = await openQuestion();
+      const box = card.getByRole("textbox", { name: QUESTION });
+      fireEvent.change(box, { target: { value: "엄마 말" } });
+      expect(card.getByText("로그인하면 내 계정에 저장돼요")).toBeInTheDocument();
+      fireEvent.click(card.getByRole("button", { name: "로그인하고 저장하기" }));
+      expect(await screen.findByRole("dialog", { name: "묵상을 저장할까요?" })).toBeInTheDocument();
+      expect(notesAPI.saveMeditate).not.toHaveBeenCalled();
+      expect(notesAPI.listMeditate).not.toHaveBeenCalled();
+      expect(box).toHaveValue("엄마 말");
+    });
+
+    it("비로그인이 '로그인하고 저장하기'로 떠났다 돌아오면 적던 글이 남아 있고, 저절로 저장하지 않는다", async () => {
+      sessionStorage.clear();
+      onTestFinished(() => sessionStorage.clear());
+      let card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
+      fireEvent.click(card.getByRole("button", { name: "로그인하고 저장하기" }));
+      const sheet = within(await screen.findByRole("dialog", { name: "묵상을 저장할까요?" }));
+      fireEvent.click(sheet.getByRole("button", { name: "로그인하고 저장하기" }));
+      expect(push).toHaveBeenCalled();
+
+      // 로그인 화면에 다녀온다 — 다른 계정의 기기 정리(claimDeviceForUser)도 맡긴 글은 남긴다
+      cleanup();
+      clearGuestStorage({ keepMeditateDraft: true });
+      loggedIn();
+      card = await openQuestion();
+      expect(card.getByRole("textbox", { name: QUESTION })).toHaveValue("엄마 말");
+      expect(card.getByRole("button", { name: "저장" })).toBeEnabled();
+      expect(notesAPI.saveMeditate).not.toHaveBeenCalled();
+      // 한 번 되읽으면 지운다 — 새로고침이 저장한 글을 덮지 않는다
+      expect(sessionStorage.length).toBe(0);
+    });
+
+    it("500자에서 자르고, 저장 버튼을 눌러야 보내며, 닫았다 열어도 저장한 답이 보인다", async () => {
+      loggedIn();
+      vi.mocked(notesAPI.saveMeditate).mockImplementation(async (body) => ({ note: savedNote(body.text ?? "") }));
+      let card = await openQuestion();
+      const save = card.getByRole("button", { name: "저장" });
+      expect(save).toBeDisabled();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "가".repeat(600) } });
+      expect(card.getByRole("textbox", { name: QUESTION })).toHaveValue("가".repeat(500));
+      expect(card.getByText("500/500")).toBeInTheDocument();
+      expect(notesAPI.saveMeditate).not.toHaveBeenCalled();
+
+      fireEvent.click(save);
+      expect(await card.findByText("내 계정에 저장했어요")).toBeInTheDocument();
+      expect(notesAPI.saveMeditate).toHaveBeenCalledWith({
+        summary_id: "s1",
+        question_index: 0,
+        question: QUESTION,
+        volume: VOLUME,
+        section_position: 2,
+        text: "가".repeat(500),
+      });
+
+      // 같은 화면에서 입구를 다시 눌러 연다 — 저장한 답이 남아 있다
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      fireEvent.click(screen.getByRole("button", { name: /잠깐 머물러 볼까요/ }));
+      card = within(await screen.findByRole("dialog", { name: DETAIL.title }));
+      fireEvent.click(card.getByRole("button", { name: /묵상 질문/ }));
+      expect(card.getByRole("textbox", { name: QUESTION })).toHaveValue("가".repeat(500));
+      expect(card.getByRole("button", { name: "저장" })).toBeDisabled();
+    });
+
+    it("저장에 실패하면 적은 글을 그대로 두고, 로그인이 끝났으면 로그인 확인 시트를 연다", async () => {
+      loggedIn();
+      vi.mocked(notesAPI.saveMeditate).mockRejectedValueOnce(new ApiError(500, { message: "boom" }));
+      const card = await openQuestion();
+      const box = card.getByRole("textbox", { name: QUESTION });
+      fireEvent.change(box, { target: { value: "동생 말" } });
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      expect(await card.findByRole("alert")).toHaveTextContent("적은 글은 그대로 있어요");
+      expect(box).toHaveValue("동생 말");
+
+      vi.mocked(notesAPI.saveMeditate).mockRejectedValueOnce(new ApiError(401, { message: "unauthorized" }));
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      expect(await screen.findByRole("dialog", { name: "묵상을 저장할까요?" })).toBeInTheDocument();
+      expect(card.getByRole("alert")).toHaveTextContent("다시 로그인하면 저장할 수 있어요");
+      expect(box).toHaveValue("동생 말");
+    });
+
+    it("저장한 답을 비우고 저장하면 빈 글을 보내 지운다", async () => {
+      loggedIn();
+      vi.mocked(notesAPI.listMeditate).mockResolvedValue({ items: [savedNote("있던 답")], next_before: null });
+      vi.mocked(notesAPI.saveMeditate).mockResolvedValue({ note: null });
+      const card = await openQuestion();
+      const box = card.getByRole("textbox", { name: QUESTION });
+      await waitFor(() => expect(box).toHaveValue("있던 답"));
+      fireEvent.change(box, { target: { value: "" } });
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      expect(await card.findByText("내 계정에서 지웠어요")).toBeInTheDocument();
+      expect(notesAPI.saveMeditate).toHaveBeenCalledWith(expect.objectContaining({ question_index: 0, text: "" }));
+      expect(box).toHaveValue("");
+    });
+  });
+  it("구간 끝과 단락 시트 모두 질문 링크를 노출하지 않는다", async () => {
+    vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
+    await showWords();
+    await screen.findByRole("button", { name: "오늘 말씀 읽었습니다" });
+    expect(screen.queryByRole("link", { name: /이 말씀에 질문하기/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "단락 2 표시하기" }));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).queryByRole("link", { name: /질문하기/ })).toBeNull();
   });
 });
 
@@ -1202,7 +1743,7 @@ describe("이어 읽기", () => {
       items: [
         {
           volume: VOLUME,
-          chunk_index: 42,
+          chunk_index: 12,
           updated_at: "2026-09-23T00:00:00Z",
           work_title: "말씀선집 001권",
           series: SERIES,
@@ -1211,12 +1752,23 @@ describe("이어 읽기", () => {
       ],
     });
     show(LibraryPage());
-    expect(await screen.findByRole("heading", { name: "이어 읽기" })).toBeInTheDocument();
+    // 카드 제목은 그 단락이 든 장 제목이다(시안)
+    expect(await screen.findByRole("heading", { name: "1장 이웃을 듣는 마음" })).toBeInTheDocument();
     // 저장값은 마지막으로 연 구간의 첫 단락이다 — 홈 카드와 같은 "N단락부터" 문구
-    expect(screen.getByRole("link", { name: /001권 · 43단락부터 이어 읽어요/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "13단락부터 이어 읽기" })).toHaveAttribute(
       "href",
-      `${wordsHref(VOLUME)}?at=42`,
+      `${wordsHref(VOLUME)}?at=12&from=resume`,
     );
+    // 로그인은 최근 읽은 말씀 목록도 보인다(결정 17)
+    const recent = within(await screen.findByRole("region", { name: "최근 읽은 말씀" }));
+    expect(recent.getByRole("link", { name: /001권 13단락부터 이어 읽기/ })).toHaveAttribute(
+      "href",
+      `${wordsHref(VOLUME)}?at=12&from=resume`,
+    );
+    // 오늘·어제 밖의 기록은 날짜만 보이고 지난 기간은 세지 않는다(8차 결정)
+    expect(recent.getByText("13단락부터 · 9월 23일")).toBeInTheDocument();
+    expect(screen.queryByText(/일째|일 전/)).toBeNull();
+    expect(screen.queryByText(/처음이라면 여기서 시작해요/)).toBeNull();
     expect(screen.queryByText(/까지 읽었어요/)).toBeNull();
     expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
   });
@@ -1241,7 +1793,7 @@ describe("이어 읽기", () => {
     show(LibraryPage());
     await screen.findByRole("link", { name: /문선명선생 말씀선집/ });
     await waitFor(() => expect(libraryAPI.readingPositions).toHaveBeenCalled());
-    expect(screen.queryByRole("heading", { name: "이어 읽기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /단락부터 이어 읽기/ })).toBeNull();
   });
   it("서버가 비어 있고 기기에만 기록이 있으면 한 번 올린다", async () => {
     loggedIn();
@@ -1259,5 +1811,76 @@ describe("이어 읽기", () => {
     await waitFor(() => expect(libraryAPI.readRanges).toHaveBeenCalledWith(VOLUME));
     expect(localStorage.getItem("hoondok:read:last")).toBeNull();
     expect(localStorage.getItem("hoondok:read:ranges")).toBeNull();
+  });
+
+  /** 앱 셸의 앱바 줄을 흉내 내고, 첫 단락은 앱바 뒤로 지나간 것처럼 둔다 — 지금 읽는 단락은 둘째(chunk 1)다 */
+  function scrolledPastFirst() {
+    const appbar = document.createElement("header");
+    appbar.className = "appbar";
+    appbar.innerHTML = '<div class="appbar__in"></div>';
+    document.body.append(appbar);
+    const rect = (bottom: number) => ({ top: bottom - 40, bottom }) as DOMRect;
+    const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      // 앱바·세그먼트 바는 위쪽 56px 까지 덮는다
+      if (!this.classList.contains("verse")) return rect(56);
+      return rect(this.id === "verse-0" ? 40 : 400);
+    });
+    onTestFinished(() => {
+      spy.mockRestore();
+      appbar.remove();
+    });
+  }
+  it("머리줄 읽던 자리를 누르면 지금 읽는 단락을 계정에 남기고 눌린 상태가 된다", async () => {
+    loggedIn();
+    scrolledPastFirst();
+    await showWords();
+    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 0));
+    const mark = await screen.findByRole("button", { name: "읽던 자리" });
+    expect(screen.getByRole("button", { name: "읽기 설정" })).toBeInTheDocument();
+    await waitFor(() => expect(mark).toBeEnabled());
+    expect(mark).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(mark);
+    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenLastCalledWith(VOLUME, 1));
+    await waitFor(() => expect(mark).toHaveAttribute("aria-pressed", "true"));
+    expect(await screen.findByText("읽던 자리를 남겼어요")).toBeInTheDocument();
+  });
+  it("비로그인이 읽던 자리를 누르면 로그인 시트를 띄우고, 이 기기에만 남길 수 있다", async () => {
+    scrolledPastFirst();
+    await showWords();
+    await screen.findByText("첫째 단락의 본문");
+    const mark = await screen.findByRole("button", { name: "읽던 자리" });
+    await waitFor(() => expect(mark).toBeEnabled());
+    fireEvent.click(mark);
+    const sheet = within(await screen.findByRole("dialog", { name: "읽던 자리를 남길까요?" }));
+    expect(sheet.getByRole("button", { name: "로그인하고 남기기" })).toBeInTheDocument();
+    fireEvent.click(sheet.getByRole("button", { name: "이 기기에만 남기기" }));
+    expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toMatchObject({ chunk_index: 1 });
+    expect(mark).toHaveAttribute("aria-pressed", "true");
+  });
+  it("비로그인이 로그인하고 남기기를 고르면 이 기기에 남기고 그 단락으로 돌아올 주소로 로그인하러 간다", async () => {
+    scrolledPastFirst();
+    await showWords();
+    await screen.findByText("첫째 단락의 본문");
+    const mark = await screen.findByRole("button", { name: "읽던 자리" });
+    await waitFor(() => expect(mark).toBeEnabled());
+    fireEvent.click(mark);
+    const sheet = within(await screen.findByRole("dialog", { name: "읽던 자리를 남길까요?" }));
+    fireEvent.click(sheet.getByRole("button", { name: "로그인하고 남기기" }));
+    expect(push).toHaveBeenCalledWith(onboardingHref(resumeHref({ volume: VOLUME, chunkIndex: 1 })));
+    expect(resumeHref({ volume: VOLUME, chunkIndex: 1 })).toContain("at=1");
+    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toMatchObject({ chunk_index: 1 });
+  });
+  it("페이지 중간에 남긴 읽던 자리로 이어 읽으면 그 단락에 도착하고 첫 단락으로 덮지 않는다", async () => {
+    loggedIn();
+    const { container } = await showWords({ at: "1", from: "resume" });
+    await screen.findByText("둘째 단락의 본문");
+    expect(container.querySelector("#verse-1")).toHaveClass("verse--arrive");
+    expect(container.querySelector("#verse-0")).not.toHaveClass("verse--arrive");
+    expect(container.querySelector("#wd-resume")).toBeNull();
+    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 1));
+    expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalledWith(VOLUME, 0);
   });
 });

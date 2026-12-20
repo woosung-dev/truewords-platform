@@ -104,12 +104,12 @@
 | `id` | uuid | PK | |
 | `user_id` | uuid | FK `users.id`, not null, index | |
 | `mission_date` | date | not null | 완료 판정일(KST) |
-| `kind` | varchar(16) | not null | `read`(훈독하기) · `pray`(기도하기) · `study`(말씀 읽기) |
+| `kind` | varchar(16) | not null | `read`(훈독하기) · `pray`(기도하기) · `study`(말씀 읽기) · `meditate`(네 단계 훈독, ENT-HD-029) |
 | `completed_at` | datetime | not null | 실제 완료 시각(UTC) |
 | — | — | unique(`user_id`, `mission_date`, `kind`) | 하루 1회 (AC-016-02) |
 | — | — | index(`mission_date`, `kind`) `ix_mission_logs_date_kind` | 하루 완료자 수 집계 (API-HD-029, PLAN-HD-009) |
 
-- 연속일·최대 연속일·누적일은 저장하지 않고 `mission_logs` 의 `read` 완료일에서 계산한다(API-HD-004, `hoondok/streak.py`). 계산 기준은 KST 05시(서비스 하루 시작), "쉬어가기" 면제는 비범위.
+- 연속일·최대 연속일·누적일은 저장하지 않고 `mission_logs` 의 별이 켜진 날에서 계산한다(API-HD-004, `hoondok/streak.py`). 별 조건은 `practice/stars.py` `star_condition()` 하나다 — `meditate`·`study` 는 언제나, `read` 는 `mission_date` 가 ENT-HD-040 `star_meditate_only` 전환일 이하일 때만(2026-12-17). 계산 기준은 KST 05시(서비스 하루 시작), "쉬어가기" 면제는 비범위.
 - 비로그인 상태의 체크는 클라이언트(localStorage, KST 날짜 키)에만 두고, 로그인 후 소급 기록한다(AC-016-02). API 가 날짜를 받지 않으므로 소급은 **당일만** 가능하다.
 - `user_id` 는 같은 Phase 에서 만든 `users.id` FK 다(기존 테이블과의 FK 금지 규칙과 충돌하지 않는다).
 - 계정 삭제([API-HD-011](../api/hoondok-api.md))는 본인 행을 하드 삭제한다.
@@ -124,18 +124,20 @@
 | `user_id` | uuid | FK `users.id`, not null, index `ix_jeongseong_periods_user_id` | |
 | `topic` | varchar(40) | not null | 정성 주제. 앞뒤 공백 제거 후 1~40자 |
 | `resolution` | varchar(50) | null | 나의 각오(선택). 앞뒤 공백 제거, 빈 값은 NULL. 본인 응답에만 담는다 — 모임·가족·관리자 응답에 넣지 않는다. 처리방침 항목은 `DEC-PWA-001` 확정 때 함께 적는다 `[확인 필요]` |
-| `duration_days` | int | not null | `7` · `21` · `40`. 앱 검증(`Literal`)만, DB CHECK 없음 |
+| `duration_days` | int | not null | `1`~`365`(2026-12-17 전에는 `7`·`21`·`40`). 앱 검증(`Field(ge, le)`)만, DB CHECK 없음 |
 | `started_on` | date | not null | 시작일(KST). 생성 시 오늘 ~ 오늘+30 |
 | `reminder_time` | time | null | **사용 중단(2026-09-28)** — 웹은 더 보내지도 보여 주지도 않는다. 정성 기간 알림은 ENT-HD-008 `read_time` 의 훈독하기 알림에 통합됐다(PLAN-HD-006 §2-12). 컬럼 삭제는 별도 2단계 |
 | `status` | varchar(16) | not null, server_default `active` | `active` · `completed` · `abandoned`. PG ENUM 아님 |
 | `ended_at` | datetime | null | `completed`·`abandoned` 로 바뀐 시각(UTC) |
 | `created_at` | datetime | not null | |
 | `updated_at` | datetime | not null | 상태 전이 때 갱신 |
-| — | — | **부분 unique** `uq_jeongseong_periods_user_active` on (`user_id`) `WHERE status = 'active'` | 사용자당 진행 중 1건. `completed`·`abandoned` 행은 여러 건 남는다 |
+| `official_id` | uuid | FK `official_jeongseongs.id`, null, index `ix_jeongseong_periods_official_id` | 공식 정성 참여 행(ENT-HD-038). null 이면 개인 정성 |
+| — | — | **부분 unique** `uq_jeongseong_periods_user_active` on (`user_id`) `WHERE status = 'active' AND official_id IS NULL` | 사용자당 진행 중 개인 정성 1건. `completed`·`abandoned` 행은 여러 건 남는다 |
+| — | — | **부분 unique** `uq_jeongseong_periods_user_official_active` on (`user_id`) `WHERE status = 'active' AND official_id IS NOT NULL` | 사용자당 진행 중 공식 정성 1건 |
 
 - **진행률은 저장하지 않는다.** `end_on = started_on + (duration_days - 1)`, `done_days`·`missed_days`·`remaining_days`·`percent`·`state(upcoming·active·completed)` 는 `mission_logs` 의 `read` 완료일에서 매번 계산한다(`hoondok/jeongseong.py`). `missed_days` 는 어제까지만 센다 — 오늘은 밀린 날이 아니다.
 - 상태 전이: `active → completed` 는 `end_on < today` 인 상태로 `GET/POST/DELETE /hoondok/me/jeongseong` 이 읽는 시점에 기록한다(배치 없음). `active → abandoned` 는 DELETE. 두 전이 모두 `ended_at`·`updated_at` 을 채운다. 되돌리기는 없다. 가장 최근에 끝난 행(`ended_at` 순)이 `completed` 면 `end_on` 뒤 7일 동안 GET `last_ended`(마무리 카드)로 읽히고, `abandoned` 면 아무것도 읽히지 않는다.
-- **2026-12-17 확정 · 미구현(`DEC-PWA-037`·`038`):** 공식 정성 1개 + 개인 정성 1개를 동시에 둔다 — 부분 unique 를 종류별(공식·개인)로 바꾸고 공식 정성 연결 컬럼(ENT-HD-038 FK, 이름 `[가정]`)을 더한다. 공식 정성 참여 행의 일차는 공식 시작일 기준이다. 기간은 7·21·40 + 직접 정하기(1~365일 `[가정]`). 진행 중 정성 주제는 책갈피 고르기에만 쓴다.
+- **2026-12-17 확정 · 구현(미머지)(`DEC-PWA-037`·`038`):** 공식 정성 1개 + 개인 정성 1개를 동시에 둔다 — 부분 unique 를 종류별(공식·개인)로 나누고 `official_id` 를 더했다(alembic `zx4a5b6c7d8e`). 공식 참여 행은 `topic`·`started_on`·`duration_days` 를 공식 정성 값으로 복사하고(이름을 바꾸면 `topic` 도 맞춘다), 일차는 공식 시작일 기준이다. 참여일(`joined_on`)은 저장하지 않고 `max(started_on, created_at 의 KST 날짜)` 로 계산한다. 공식 끝날이 지나면 읽는 시점에 `completed` 로 바꾼다. API-HD-009 의 `period`·`last_ended` 와 DELETE 는 개인 행만 다룬다. 기간은 7·21·40 + 직접 정하기(1~365일, 2026-12-17 구현(미머지)). 진행 중 정성 주제는 책갈피 고르기에만 쓴다.
 - 부분 unique 는 SQLModel `__table_args__` 의 `Index(..., unique=True, postgresql_where=..., sqlite_where=...)` 로 선언해 aiosqlite 테스트에서도 같은 제약을 재현한다. 동시 생성 경쟁은 IntegrityError → 409.
 - 계정 삭제([API-HD-011](../api/hoondok-api.md))는 본인 행을 하드 삭제한다.
 
@@ -163,6 +165,12 @@
 | 2026-12-12 | 공지 게시판 — `hoondok_notice_categories`(ENT-HD-023)·`hoondok_notices`(ENT-HD-024) 신설(alembic `zh8c9d0e1f2a`). 분류는 관리자가 만든다 | 확정 · API-HD-078~082 |
 | 2026-12-14 | 7일 정성 1a 테이블 `reading_paths`·`reading_path_steps`·`path_runs`·`path_step_completions`(alembic `e6f7a8b9c0d1`, ENT 번호 없음)은 기능 제거로 더 쓰지 않는다. 모델은 drop 마이그레이션까지만 남기고, 다음 배포에서 테이블을 drop 한다(컬럼·데이터 삭제 2단계 규칙) | 확정(소유자 결정) |
 | 2026-12-17 | 훈독 UX 결정(`DEC-PWA-032`~`041`) 반영. ENT-HD-038 공식 정성 신설(확정 · 미구현, 테이블·컬럼 이름 `[가정]`). 바뀔 기존 엔티티: ENT-HD-004 사람당 진행 중 1건 → 공식·개인 종류별 1건, 공식 정성 연결 컬럼, `duration_days` 7·21·40 + 직접 정하기 1~365일 `[가정]`. ENT-HD-020 `card_receipts` 하루 단위 → 주 단위(일요일 시작), 기존 기록 이관 `[확인 필요]`. ENT-HD-030 정성 맺기는 `SCR-PWA-031·032` 대체 예정과 함께 바뀐다 | 확정 · 미구현 |
+| 2026-12-17 | 이번 주 책갈피 — `hoondok_weekly_bookmarks`(ENT-HD-039) 신설(alembic `zv2e3f4a5b6c`). ENT-HD-020 은 주 단위로 바꾸지 않고 그대로 두며, 기존 받은 기록은 사용자·주별 첫 카드를 `legacy` 로 옮긴다(지난 주는 꽂힌 것으로) | 확정 · 구현(미머지) |
+| 2026-12-17 | 규칙 전환일 — `hoondok_rule_cutovers`(ENT-HD-040) 신설(alembic `zw3f4a5b6c7d`). 별 기준을 새김+기도로 마친 네 단계 훈독(`meditate`)만으로 바꾸고, 마이그레이션 실행일까지의 `read`·`study` 기록은 계속 센다. `mission_logs` 는 바꾸지 않는다 | 확정 · 구현(미머지) |
+| 2026-12-17 | 정성 모델 정리(`DEC-PWA-037`). ENT-HD-004 `duration_days` 앱 검증을 `1`~`365` 로 넓힌다(DB 변경·마이그레이션 없음). ENT-HD-030 `card_id`·`way` 는 새 웹이 쓰지 않는다(`way` 는 늘 `keep`) — 컬럼·데이터는 남기고 다음 배포에서 정리 후보 | 확정 · 구현(미머지) |
+| 2026-12-17 | 공식 정성 — `official_jeongseongs`(ENT-HD-038) 신설, ENT-HD-004 `official_id` 추가와 부분 unique 를 개인·공식 둘로 나눔, `hoondok_ai_daily_schedule.topic`(varchar 20, null, 책갈피 주제 태그 하나 — QD) 추가(alembic `zx4a5b6c7d8e`, down `zw3f4a5b6c7d`). downgrade 는 진행 중 공식 참여 행을 `abandoned` 로 돌린 뒤 지운다 | 확정 · 구현(미머지) |
+| 2026-12-20 | ENT-HD-033 `hoondok_notes` 에 `kind = 'meditate'`(AI 요약 묵상 질문의 답)와 nullable `summary_id`·`question_index`·`question`·`volume`·`section_position`, 부분 unique `(user_id, summary_id, question_index) WHERE kind = 'meditate'` 추가(alembic `a8eea67ed7d3`, down `94e1c87d53b2`). downgrade 는 meditate 행을 지운다 | 확정 · 구현(미머지) |
+| 2026-12-20 | 서고 분류 — `hoondok_library_categories`(ENT-HD-041)·`hoondok_library_category_series`(ENT-HD-042) 신설(alembic `24bbf2a954e9`). 분류는 관리자가 만들고 처음에는 비어 있다(시드 없음) | 확정 · 구현(미머지) · API-HD-148~151 |
 
 ---
 
@@ -266,7 +274,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 ## ENT-HD-020 `card_receipts` — 나의 책갈피 (PLAN-HD-012)
 
-`id` · `user_id` FK · `card_id` FK · `received_on`(KST) · `shared_at`(nullable, 처음 건넨 시각). unique `(user_id, card_id)` · index `user_id`·`card_id`. 열람 수·받은 사람 정보는 저장하지 않는다. 계정 삭제 시 함께 지운다. 두 테이블 모두 additive-only migration `t5e6f7a8b9c0`(down `s4d5e6f7a8b9`). **2026-12-17 확정 · 미구현(`DEC-PWA-035`):** 책갈피를 주 1장(일요일 시작 주)으로 바꾸며 받은 기록도 주 단위가 된다 — unique·`received_on` 의 의미와 기존 하루 단위 기록 이관 방법 `[확인 필요]`. 엮인 줄(그날 새김에서 고른 줄)의 저장 위치는 정해지지 않았다.
+`id` · `user_id` FK · `card_id` FK · `received_on`(KST) · `shared_at`(nullable, 처음 건넨 시각). unique `(user_id, card_id)` · index `user_id`·`card_id`. 열람 수·받은 사람 정보는 저장하지 않는다. 계정 삭제 시 함께 지운다. 두 테이블 모두 additive-only migration `t5e6f7a8b9c0`(down `s4d5e6f7a8b9`). **2026-12-17 (`DEC-PWA-035`, 구현 · 미머지):** 이 표는 그대로 둔다(하루 단위 받은 기록, unique·`received_on` 의미 불변). 주 1장 고정은 ENT-HD-039 가 맡고, 이번 주 카드를 처음 넣을 때 이 표에도 받은 기록을 남긴다. 기존 기록은 마이그레이션 `zv2e3f4a5b6c` 가 사용자·주별 첫 카드를 ENT-HD-039 `legacy` 로 옮긴다. 엮인 줄은 저장하지 않는다(ENT-HD-029 에서 계산).
 
 ## ENT-HD-023 `hoondok_notice_categories` — 공지 분류 (API-HD-080)
 
@@ -290,13 +298,13 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 ## ENT-HD-029 `hoondok_meditation_records` — 네 단계 훈독 기록 (API-HD-094)
 
-`id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `content_id`(AI 훈독 글, FK 없음 — 나눔과 같다) · `open_date`(서버 훈독 날짜, KST 05시 기준) · `progress`(JSON, 웹 Progress v2 를 검증한 값) · `finished_at`(nullable, 처음 마친 시각 — 다시 하기로 `finished=false` 가 돼도 지우지 않는다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루·글마다 한 건을 덮어쓴다. 로그인 사용자의 네 단계 훈독 진행(단계·밑줄·고른 답·적은 글) 원본이며 본인에게만 돌려준다(관리자 API 없음). 마치면 같은 트랜잭션에서 `mission_logs`(ENT-HD-003) 에 오늘 `meditate` 를 남긴다. ENT-HD-028 은 닫힌 PR(#522)이 먼저 쓴 번호라 건너뛴다. additive-only migration `zm3b4c5d6e7f`(down `zk1f2a3b4c5d`).
+`id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `content_id`(AI 훈독 글, FK 없음 — 나눔과 같다) · `open_date`(서버 훈독 날짜, KST 05시 기준) · `progress`(JSON, 웹 Progress v2 를 검증한 값) · `finished_at`(nullable, 처음 마친 시각 — 다시 하기로 `finished=false` 가 돼도 지우지 않는다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루·글마다 한 건을 덮어쓴다. 로그인 사용자의 네 단계 훈독 진행(단계·밑줄·고른 답·적은 글) 원본이며 본인에게만 돌려준다(관리자 API 없음). 마치고 새김(1)을 건너뛰지 않고 마쳤으며 기도(`prayed`)도 했으면 같은 트랜잭션에서 `mission_logs`(ENT-HD-003) 에 오늘 `meditate` 를 남긴다(2026-12-17, 그 전에는 마침만). ENT-HD-028 은 닫힌 PR(#522)이 먼저 쓴 번호라 건너뛴다. additive-only migration `zm3b4c5d6e7f`(down `zk1f2a3b4c5d`).
 
 내 카드(API-HD-107~112) 칼럼: `card_sentence`(Text, nullable — NULL 이면 남기지 않음, 그날 말씀에 있는 문장만) · `card_include_vow`(기본 false — 다짐 문구는 저장하지 않고 `progress` 의 실천에서 읽는다) · `card_kept_at`(처음 남긴 시각) · `card_shared_at`(처음 건넨 시각, NULL 이면 아직). 기록 한 건에 카드 하나라 새 테이블을 두지 않는다. 남기지 않기는 네 칼럼을 비운다. additive-only migration `zp6e7f8a9b0c`(down `zo5d6e7f8a9b`).
 
 ## ENT-HD-030 `jeongseong_closings` — 정성 맺기 (API-HD-097~099)
 
-`id` · `period_id`(→ jeongseong_periods, unique — 기간마다 한 건을 덮어쓴다) · `user_id`(→ users, index) · `note`(≤40, 빈 값 허용) · `card_id`(nullable → word_cards, 고른 책갈피) · `way`(`share`·`keep`, varchar) · `closed_on`(KST 맺은 날) · `created_at` · `updated_at`. FK 에 ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 기간보다 먼저 하드 삭제한다. `note` 는 본인에게만 돌려준다(관리자 API 없음). additive-only migration `zn4c5d6e7f8a`(down `zm3b4c5d6e7f`).
+`id` · `period_id`(→ jeongseong_periods, unique — 기간마다 한 건을 덮어쓴다) · `user_id`(→ users, index) · `note`(≤40, 빈 값 허용) · `card_id`(nullable → word_cards, 고른 책갈피) · `way`(`share`·`keep`, varchar) · `closed_on`(KST 맺은 날) · `created_at` · `updated_at`. FK 에 ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 기간보다 먼저 하드 삭제한다. `note` 는 본인에게만 돌려준다(관리자 API 없음). additive-only migration `zn4c5d6e7f8a`(down `zm3b4c5d6e7f`). 2026-12-17(`DEC-PWA-037`)부터 웹은 `card_id` 를 보내지 않고 `way` 는 늘 `keep` 이다 — 컬럼은 남기며 새 화면은 쓰지 않음, 다음 배포에서 정리 후보.
 
 ## ENT-HD-031 `card_collections` — 나만의 모음 (API-HD-100~106)
 
@@ -306,9 +314,11 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 `id` · `collection_id`(→ card_collections, ondelete CASCADE, index) · `user_id`(→ users, index) · `card_id`(nullable → word_cards, index) · `meditation_record_id`(nullable → hoondok_meditation_records, index, ondelete 없음) · `created_at`(담은 시각 — 최근 담은 것 먼저 정렬). CHECK `ck_card_collection_items_one_kind` — `card_id`·`meditation_record_id` 중 정확히 하나. `(collection_id, card_id)`·`(collection_id, meditation_record_id)` 유일. 카드 공개가 내려간 책갈피, 남기지 않았거나 원문 권리가 빠진 훈독 카드 항목은 응답에서 뺀다. 남기지 않기(API-HD-109)는 그 기록의 항목을 지운다. 탈퇴 시 모음 purger 가 네 단계 훈독 기록 purger 보다 먼저 돈다. 모음은 migration `zo5d6e7f8a9b`, `meditation_record_id`·CHECK 는 `zp6e7f8a9b0c`(둘 다 비어 있던 옛 행은 이때 지운다).
 
-## ENT-HD-033 `hoondok_notes` — 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113~117)
+## ENT-HD-033 `hoondok_notes` — 오늘의 한 줄·마음 한 장 한 줄·묵상 답 (API-HD-113~117·146·147)
 
 `id`(pray 는 클라이언트가 정한 id) · `user_id`(→ users, index, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `kind`(`daily`·`pray`, CHECK) · `note_date`(서비스 하루, KST 05시 기준) · `card_id`(nullable, pray 에서 본 말씀 카드, FK 없음) · `text`(daily ≤200·pray ≤100) · `created_at` · `updated_at`. 부분 unique `(user_id, note_date) WHERE kind = 'daily'` — 오늘의 한 줄은 하루 한 건을 덮어쓰고 마음 한 장 한 줄은 쓸 때마다 쌓인다. 로그인 사용자의 두 한 줄 원본이며 본인에게만 돌려준다(관리자 API·로그·감사 기록 없음). additive-only migration `zq7f8a9b0c1d`(down `zp6e7f8a9b0c`).
+
+2026-12-20 `kind` 에 `meditate`(AI 요약 묵상 질문의 답)를 더하고 nullable 칼럼 `summary_id`(AI 요약 단위 id, FK 없음) · `question_index`(묵상 질문 번호 0~4) · `question`(text, 질문 문장 스냅숏) · `volume`(≤512, 요약이 붙은 권) · `section_position`(int, 목차 장 위치)을 둔다 — meditate 만 채운다. 부분 unique `(user_id, summary_id, question_index) WHERE kind = 'meditate'` — 질문마다 한 건을 덮어쓰고 `note_date` 는 마지막으로 저장한 서비스 하루다. 질문·권·장 위치는 저장 시점 값이라 요약이 내려가거나 다시 발행돼도 답이 남는다. `text` 는 meditate ≤500. migration `a8eea67ed7d3`(down `94e1c87d53b2`) — CHECK `ck_hoondok_notes_kind` 를 바꿔 만들고, downgrade 는 meditate 행을 먼저 지운다(롤백하면 묵상 답이 사라진다).
 
 ## ENT-HD-034 `hoondok_read_ranges` — 읽음 표시 (API-HD-118·119)
 
@@ -326,6 +336,22 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 `user_id`(PK, → users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `interests`(JSON 관심 주제 id 목록) · `moods`(JSON 마음 id 목록, ≤2) · `reading_time`(문자열 + check: dawn|commute|noon|night|null) · `reading_length`(문자열 + check: short|long|null) · `created_at` · `updated_at`. 사용자당 한 행이고 답이 모두 비면 행을 지운다. 신앙·마음은 민감해 화면 설정(ENT-HD-035)과 다른 표에 둔다. 본인 화면의 맞춤에만 쓰고 통계·분석·관리자 API·로그·오류 수집에 싣지 않는다. 읽을 때 다시 검증해 목록 밖 값은 버린다. additive-only migration `zt0c1d2e3f4a`(down `zs9b0c1d2e3f`).
 
-## ENT-HD-038 `official_jeongseongs` `[가정]` — 공식 정성 (API-HD-129~133) — 확정 · 미구현(계획)
+## ENT-HD-038 `official_jeongseongs` — 공식 정성 (API-HD-129~133·138) — 확정 · 구현(미머지)
 
-`DEC-PWA-038`(결정 기록 D19~D24). 테이블·컬럼 이름은 `[가정]`. `id` · `name`(1~40) · `intro`(1~80, 소개 한 줄) · `started_on`(KST) · `duration_days`(범위 `[확인 필요]`) · `notice_url`(nullable, 협회 공지 링크) · 등록·수정 관리자·시각. 상태(예정·진행·마침)는 저장하지 않고 날짜로 계산한다. 진행이 시작되면 `started_on`·`duration_days` 는 바꾸지 않는다(이름·소개만). 기간이 겹치는 행은 하나만 둔다(동시 진행 1개, 협회 정성은 보통 하나씩 `[가정]`). 참여는 ENT-HD-004 행의 공식 정성 연결로 남기고, 바깥에는 익명 숫자만 낸다(10명 미만은 숫자 없음, `DEC-PWA-040`). 교회·모임 단위 없음(`DEC-PWA-023` ⑧). 모임과 함께 지운 공식 정성 테이블을 되살리지 않는다.
+`DEC-PWA-038`(결정 기록 D19~D24), alembic `zx4a5b6c7d8e`. `id` · `name`(varchar 40, 1~40) · `intro`(varchar 80, 1~80, 소개 한 줄) · `started_on`(date, KST, index) · `duration_days`(1~365, 앱 검증) · `notice_url`(varchar 500, nullable, `https://` 협회 공지 링크) · `created_by`·`updated_by`(FK `admin_users.id`, nullable) · `created_at`·`updated_at`. 상태(예정·진행·마침)는 저장하지 않고 날짜로 계산한다. 진행이 시작되면 `started_on`·`duration_days`·`notice_url` 은 바꾸지 않는다(이름·소개만, 409). 기간이 겹치는 행은 하나만 둔다(동시 진행 1개, 서비스 검사 409). 참여는 ENT-HD-004 행의 공식 정성 연결로 남기고, 바깥에는 익명 숫자만 낸다(`HOONDOK_TOGETHER_MIN_COUNT`(기본 10) 미만은 숫자 없음, `DEC-PWA-040`). 교회·모임 단위 없음(`DEC-PWA-023` ⑧). 모임과 함께 지운 공식 정성 테이블을 되살리지 않는다.
+
+## ENT-HD-039 `hoondok_weekly_bookmarks` — 이번 주 책갈피 (API-HD-134~137)
+
+`DEC-PWA-035`. `id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `week_start`(그 주 일요일, KST 05시 서비스 하루) · `card_id`(→ word_cards) · `basis`(varchar + check: `jeongseong`·`woven`·`general`·`legacy`) · `pinned_at`(nullable, "정원에 꽂아 두기"를 처음 누른 시각) · `created_at`. unique `(user_id, week_start)`(`uq_hoondok_weekly_bookmarks_user_week`) — 사용자·주마다 1장이고 넣은 뒤 카드는 바꾸지 않는다. 고른 이유는 종류만 두고 관심 주제·요즘 마음 값은 저장하지 않는다. `pinned_at` 이 NULL 이어도 다음 주 월요일 05시부터는 꽂힌 것으로 본다(조회할 때 날짜로 계산, QB). 엮인 줄·별은 저장하지 않고 ENT-HD-029·미션 기록에서 계산한다. additive-only migration `zv2e3f4a5b6c`(down `zu1d2e3f4a5b`) — ENT-HD-020 기존 기록을 사용자·주별 첫 카드(같은 날 여러 장이면 id 가 작은 쪽)로 `legacy` 행에 옮기고, 이번 주보다 앞선 주는 `pinned_at` 을 그 주 다음 월요일 05시(KST)로 둔다.
+
+## ENT-HD-040 `hoondok_rule_cutovers` — 규칙 전환일
+
+`DEC-PWA-032` D4·`DEC-PWA-034`. `key`(varchar(64), PK) · `since_on`(date, not null — 서비스 하루, KST 05시 기준). 규칙이 바뀐 날을 키마다 한 행으로 두고, 그날까지는 옛 규칙도 함께 적용해 지난 기록이 줄지 않게 한다. 행은 마이그레이션이 넣고 앱은 읽기만 한다(관리자 API 없음). 지금 키는 `star_meditate_only` 하나 — 별(연속일·이번 주·정성 일차·함께 읽기·관리자 훈독 완료 수·아침 알림 대상)은 `meditate`·`study` 를 하루 한 번 세며, `read` 는 날짜가 `since_on` 이하일 때만 센다. 행이 없으면 세 종류 모두 센다(옛 기준). 사용자 데이터가 아니라 탈퇴 삭제 대상이 아니다. additive-only migration `zw3f4a5b6c7d`(down `zv2e3f4a5b6c`) — 실행한 날을 `since_on` 으로 넣고, downgrade 는 표만 지운다.
+
+## ENT-HD-041 `hoondok_library_categories` — 서고 분류
+
+API-HD-148~151. `id`(uuid, PK) · `name`(varchar(20), unique) · `sort_order`(int, 작은 값이 앞, 같으면 이름순) · `is_visible`(bool, 기본 true) · `created_at` · `updated_at`. 관리자가 만들고 처음에는 비어 있다(시드 없음). 숨긴 분류는 사용자 서고(API-HD-014)에 나오지 않고, 그 시리즈는 분류 없음("기타")으로 보인다 `[가정]`. 사용자 데이터가 아니라 탈퇴 삭제 대상이 아니다.
+
+## ENT-HD-042 `hoondok_library_category_series` — 분류에 넣은 시리즈
+
+API-HD-148~151. `series_key`(varchar(200), PK — `content_rights.book_series` 키, 코드 상수 `BOOK_SERIES_TITLES` 에 있는 값만 받는다) · `category_id`(uuid, FK → ENT-HD-041, `ON DELETE CASCADE`, index) · `sort_order`(int, 분류 안 순서). PK 라서 시리즈는 분류 하나에만 든다. 분류를 지우면 행도 지워져 시리즈는 분류 없음으로 돌아간다. 두 테이블 모두 additive-only 마이그레이션 `24bbf2a954e9`.

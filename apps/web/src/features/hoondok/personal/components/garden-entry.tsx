@@ -9,7 +9,8 @@ import { useIsClient } from "@/lib/use-is-client";
 import { isHoondokCardsEnabled } from "../../flag";
 import { interestLabel, moodLabel } from "../options";
 import { usePersonalAnswers } from "../use-personal";
-import { INTERESTS_PATH } from "./home-bookmark";
+
+export const INTERESTS_PATH = "/garden/interests";
 
 /** "가정과 부부 외 1개" — 고른 이름 첫 개와 나머지 개수. */
 function answersSummary(names: string[]): string {

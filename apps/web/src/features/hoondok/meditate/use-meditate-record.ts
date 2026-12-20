@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { HoondokUser } from "@/features/identity/types";
 import { safeLocalStorage } from "@/lib/safe-storage";
 import { isRetryable } from "../api-errors";
-import { MEDITATE_PAST_KEY, meditateRecordKey, PROGRESS_KEYS } from "../query-keys";
+import { MEDITATE_PAST_KEY, meditateRecordKey, PROGRESS_KEYS, WEEKLY_BOOKMARK_KEY } from "../query-keys";
 import { type MeditationRecord, type MeditationRecordSaved, type MyMeditationRecord, recordAPI } from "./api";
 import { clearGuestDraft } from "./guest-draft";
 import { cleanProgress, freshProgress, type Progress, readProgress } from "./progress";
@@ -86,6 +86,8 @@ export function applySaved(queryClient: QueryClient, userId: string, saved: Medi
     for (const queryKey of PROGRESS_KEYS) void queryClient.invalidateQueries({ queryKey });
     // 마친 날은 지난 훈독에 새로 남는다
     void queryClient.invalidateQueries({ queryKey: MEDITATE_PAST_KEY });
+    // 마친 날의 줄이 이번 주 말씀 카드에 엮인다
+    void queryClient.invalidateQueries({ queryKey: WEEKLY_BOOKMARK_KEY });
   }
 }
 

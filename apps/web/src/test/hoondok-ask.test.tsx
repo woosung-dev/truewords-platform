@@ -60,7 +60,6 @@ import { AskPublic } from "@/features/hoondok/ask/components/ask-public";
 import { clearLiveAsks, readLiveAsks } from "@/features/hoondok/ask/live";
 import { answeredByLabel } from "@/features/hoondok/ask/modes";
 import { publicQuestionsAPI } from "@/features/hoondok/ask/public-api";
-import { passageAskHref } from "@/features/hoondok/library/components/passage-sheet";
 import { PUBLIC_BOOKMARKS_KEY } from "@/features/hoondok/query-keys";
 
 function render(children: ReactNode) {
@@ -311,11 +310,11 @@ describe("AI 질문 홈", () => {
     expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
   });
 
-  it("비로그인이면 북마크·내 질문 탭은 로그인 안내만 보이고 계정 목록을 묻지 않는다", () => {
+  it("비로그인이면 저장·내 질문 탭은 로그인 안내만 보이고 계정 목록을 묻지 않는다", () => {
     queryParams = { tab: "saved" };
     render(<AskHome />);
-    expect(screen.getByRole("tab", { name: "북마크" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("로그인하면 북마크한 질문을 볼 수 있어요")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "저장" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("로그인하면 저장한 질문을 볼 수 있어요")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "로그인하기" })).toHaveAttribute(
       "href",
       `/onboarding?returnTo=${encodeURIComponent("/ask?tab=saved")}`,
@@ -324,7 +323,7 @@ describe("AI 질문 홈", () => {
     expect(publicQuestionsAPI.bookmarks).not.toHaveBeenCalled();
   });
 
-  it("로그인하면 계정 목록을 읽고, 다시 물은 질문은 답한 모델 이름으로 구분한다. 북마크 탭은 북마크한 것만", async () => {
+  it("로그인하면 계정 목록을 읽고, 다시 물은 질문은 답한 모델 이름으로 구분한다. 저장 탭은 저장한 것만", async () => {
     currentUser = { id: "u1" };
     queryParams = { tab: "mine" };
     vi.mocked(asksAPI.list).mockResolvedValue({
@@ -345,7 +344,7 @@ describe("AI 질문 홈", () => {
     expect(links[1]).toHaveAttribute("href", "/ask/a2");
     expect(screen.queryByText("저장됨")).toBeNull();
 
-    fireEvent.click(screen.getByRole("tab", { name: "북마크" }));
+    fireEvent.click(screen.getByRole("tab", { name: "저장" }));
     await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1));
   });
 
@@ -357,7 +356,7 @@ describe("AI 질문 홈", () => {
     view.rerender(<AskHome />);
     expect(screen.getByRole("tab", { name: "내 질문" })).toHaveAttribute("aria-selected", "true");
 
-    fireEvent.click(screen.getByRole("tab", { name: "북마크" }));
+    fireEvent.click(screen.getByRole("tab", { name: "저장" }));
     expect(mockReplace).toHaveBeenCalledWith("/ask?tab=saved", { scroll: false });
   });
 
@@ -396,12 +395,17 @@ describe("AI 질문 홈", () => {
     await waitFor(() =>
       expect(publicQuestionsAPI.list).toHaveBeenCalledWith({ q: "사랑", cursor: null }, expect.anything()),
     );
-    expect(await screen.findByText("'사랑' 검색 결과 0개")).toBeInTheDocument();
+    expect(await screen.findByText(/일치하는 공개 질문이 없어요/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: ASK_EXAMPLES[0] })).toHaveAttribute(
+      "href",
+      `/ask/new?q=${encodeURIComponent(ASK_EXAMPLES[0])}`,
+    );
+    expect(screen.queryByRole("link", { name: ASK_EXAMPLES[1] })).toBeNull();
   });
 });
 
-describe("AI 질문 홈 — 카드·북마크·삭제", () => {
-  it("추천 카드는 링크 밖 형제 북마크 버튼(질문 설명 연결)을 두고, 고정 질문은 글자 배지로 보인다", async () => {
+describe("AI 질문 홈 — 카드·저장·삭제", () => {
+  it("추천 카드는 링크 밖 형제 저장 버튼(질문 설명 연결)을 두고, 고정 질문은 글자 배지로 보인다", async () => {
     vi.mocked(publicQuestionsAPI.list).mockResolvedValue({
       items: [pub("p1", { pinned: true }), pub("p2", { bookmarked: true })],
       next_cursor: null,
@@ -410,7 +414,7 @@ describe("AI 질문 홈 — 카드·북마크·삭제", () => {
     const pinned = await screen.findByRole("link", { name: /추천 p1/ });
     expect(pinned).toHaveTextContent("고정");
     expect(screen.getByRole("link", { name: /추천 p2/ })).not.toHaveTextContent("고정");
-    const toggles = screen.getAllByRole("button", { name: "북마크" });
+    const toggles = screen.getAllByRole("button", { name: "저장" });
     expect(toggles).toHaveLength(2);
     expect(toggles[0]).toHaveAttribute("aria-pressed", "false");
     expect(toggles[1]).toHaveAttribute("aria-pressed", "true");
@@ -432,11 +436,11 @@ describe("AI 질문 홈 — 카드·북마크·삭제", () => {
     expect(publicQuestionsAPI.list).toHaveBeenLastCalledWith({ q: undefined, cursor: "2" }, expect.anything());
   });
 
-  it("추천 카드 북마크는 바로 켜지고 서버에 남긴다. 실패하면 되돌리고 알린다", async () => {
+  it("추천 카드 저장은 바로 켜지고 서버에 남긴다. 실패하면 되돌리고 알린다", async () => {
     currentUser = { id: "u1" };
     vi.mocked(publicQuestionsAPI.list).mockResolvedValue({ items: [pub("p1")], next_cursor: null });
     render(<AskHome />);
-    const toggle = await screen.findByRole("button", { name: "북마크" });
+    const toggle = await screen.findByRole("button", { name: "저장" });
     fireEvent.click(toggle);
     // 낙관적 — 서버 응답을 기다리지 않는다(요청이 끝나지 않아도 바뀐다)
     let finish: () => void = () => {};
@@ -445,12 +449,12 @@ describe("AI 질문 홈 — 카드·북마크·삭제", () => {
     );
     await waitFor(() => expect(toggle).toHaveAttribute("aria-pressed", "true"));
     expect(publicQuestionsAPI.bookmark).toHaveBeenCalledWith("p1");
-    expect(await screen.findByText("북마크했어요")).toBeInTheDocument();
+    expect(await screen.findByText("저장했어요")).toBeInTheDocument();
 
     fireEvent.click(toggle);
     await waitFor(() => expect(toggle).toHaveAttribute("aria-pressed", "false"));
     await act(async () => finish());
-    expect(await screen.findByText("북마크하지 못했어요. 잠시 뒤 다시 해 주세요.")).toBeInTheDocument();
+    expect(await screen.findByText("저장하지 못했어요. 잠시 뒤 다시 해 주세요.")).toBeInTheDocument();
     expect(toggle).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -460,7 +464,7 @@ describe("AI 질문 홈 — 카드·북마크·삭제", () => {
     let finish: () => void = () => {};
     vi.mocked(publicQuestionsAPI.bookmark).mockReturnValue(new Promise((resolve) => (finish = () => resolve({}))));
     render(<AskHome />);
-    const toggle = await screen.findByRole("button", { name: "북마크" });
+    const toggle = await screen.findByRole("button", { name: "저장" });
     fireEvent.click(toggle);
     fireEvent.click(toggle);
     await waitFor(() => expect(publicQuestionsAPI.bookmark).toHaveBeenCalledTimes(1));
@@ -468,24 +472,24 @@ describe("AI 질문 홈 — 카드·북마크·삭제", () => {
     await act(async () => finish());
   });
 
-  it("비로그인이 추천 카드 북마크를 누르면 요청 없이 로그인 행동을 알린다(돌아올 곳 /ask)", async () => {
+  it("비로그인이 추천 카드 저장을 누르면 요청 없이 로그인 행동을 알린다(돌아올 곳 /ask)", async () => {
     vi.mocked(publicQuestionsAPI.list).mockResolvedValue({ items: [pub("p1")], next_cursor: null });
     render(<AskHome />);
-    fireEvent.click(await screen.findByRole("button", { name: "북마크" }));
-    expect(screen.getByRole("status")).toHaveTextContent("로그인하면 북마크할 수 있어요");
+    fireEvent.click(await screen.findByRole("button", { name: "저장" }));
+    expect(screen.getByRole("status")).toHaveTextContent("로그인하면 저장할 수 있어요");
     fireEvent.click(screen.getByRole("button", { name: "로그인" }));
     expect(mockPush).toHaveBeenCalledWith(`/onboarding?returnTo=${encodeURIComponent("/ask")}`);
     expect(publicQuestionsAPI.bookmark).not.toHaveBeenCalled();
   });
 
-  it("?tab=bookmarks 도 북마크 탭을 열고 주소를 ?tab=saved 로 맞춘다", () => {
+  it("?tab=bookmarks 도 저장 탭을 열고 주소를 ?tab=saved 로 맞춘다", () => {
     queryParams = { tab: "bookmarks" };
     render(<AskHome />);
-    expect(screen.getByRole("tab", { name: "북마크" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "저장" })).toHaveAttribute("aria-selected", "true");
     expect(mockReplace).toHaveBeenCalledWith("/ask?tab=saved", { scroll: false });
   });
 
-  it("북마크 탭은 내 질문(최근 답 순) 뒤에 추천 질문(서버 순서)을 한 목록으로 잇고 종류를 글자로 구분한다", async () => {
+  it("저장 탭은 내 질문(최근 답 순) 뒤에 추천 질문(서버 순서)을 한 목록으로 잇고 종류를 글자로 구분한다", async () => {
     currentUser = { id: "u1" };
     queryParams = { tab: "saved" };
     vi.mocked(asksAPI.list).mockResolvedValue({
@@ -504,7 +508,7 @@ describe("AI 질문 홈 — 카드·북마크·삭제", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/ask/a3", "/ask/a1", "/ask/p/p2", "/ask/p/p1"]);
     expect(links[0]).toHaveTextContent("내 질문");
     expect(links[2]).toHaveTextContent("추천 질문");
-    for (const toggle of screen.getAllByRole("button", { name: "북마크" }))
+    for (const toggle of screen.getAllByRole("button", { name: "저장" }))
       expect(toggle).toHaveAttribute("aria-pressed", "true");
 
     // 돋보기 검색은 합친 목록 안에서 거른다
@@ -513,7 +517,7 @@ describe("AI 질문 홈 — 카드·북마크·삭제", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
 
-  it("북마크 탭에서 해제하면 카드를 바로 빼고 다음 카드로 포커스를 옮기며, 되돌리면 같은 자리로 돌아온다", async () => {
+  it("저장 탭에서 해제하면 카드를 바로 빼고 다음 카드로 포커스를 옮기며, 되돌리면 같은 자리로 돌아온다", async () => {
     currentUser = { id: "u1" };
     queryParams = { tab: "saved" };
     vi.mocked(asksAPI.list).mockResolvedValue({ items: [] });
@@ -523,7 +527,7 @@ describe("AI 질문 홈 — 카드·북마크·삭제", () => {
     render(<AskHome />);
     await screen.findByRole("link", { name: /추천 p2/ });
     const card = screen.getByRole("link", { name: /추천 p2/ }).closest("li") as HTMLElement;
-    fireEvent.click(within(card).getByRole("button", { name: "북마크" }));
+    fireEvent.click(within(card).getByRole("button", { name: "저장" }));
 
     await waitFor(() => expect(screen.queryByRole("link", { name: /추천 p2/ })).toBeNull());
     expect(screen.getByRole("link", { name: /추천 p3/ })).toHaveFocus();
@@ -539,7 +543,7 @@ describe("AI 질문 홈 — 카드·북마크·삭제", () => {
     expect(screen.getByRole("link", { name: /추천 p2/ })).toHaveFocus();
   });
 
-  it("해제 전에 받기 시작한 목록 응답이 늦게 와도 북마크를 되살리지 않는다", async () => {
+  it("해제 전에 받기 시작한 목록 응답이 늦게 와도 저장을 되살리지 않는다", async () => {
     currentUser = { id: "u1" };
     queryParams = { tab: "saved" };
     vi.mocked(asksAPI.list).mockResolvedValue({ items: [] });
@@ -554,7 +558,7 @@ describe("AI 질문 홈 — 카드·북마크·삭제", () => {
     void client.refetchQueries({ queryKey: PUBLIC_BOOKMARKS_KEY });
     // 해제가 서버에 반영된 뒤의 값 — 취소로 바로잡는 다시 받기는 이것을 받는다
     vi.mocked(publicQuestionsAPI.bookmarks).mockResolvedValue({ items: [pub("p2", { bookmarked: true })] });
-    fireEvent.click(within(card).getByRole("button", { name: "북마크" }));
+    fireEvent.click(within(card).getByRole("button", { name: "저장" }));
     await waitFor(() => expect(screen.queryByRole("link", { name: /추천 p1/ })).toBeNull());
     // 오래된 응답은 취소되어 낙관적 값을 덮지 못한다
     await act(async () => resolveStale({ items: [pub("p1", { bookmarked: true }), pub("p2", { bookmarked: true })] }));
@@ -562,37 +566,37 @@ describe("AI 질문 홈 — 카드·북마크·삭제", () => {
     expect(publicQuestionsAPI.unbookmark).toHaveBeenCalledWith("p1");
   });
 
-  it("북마크 탭에서 해제가 실패하면 카드를 제자리에 돌려놓고 알린다", async () => {
+  it("저장 탭에서 해제가 실패하면 카드를 제자리에 돌려놓고 알린다", async () => {
     currentUser = { id: "u1" };
     queryParams = { tab: "saved" };
     vi.mocked(asksAPI.list).mockResolvedValue({ items: [summary("a1", { saved: true })] });
     vi.mocked(asksAPI.setSaved).mockRejectedValue(new ApiError(500, "down"));
     render(<AskHome />);
-    fireEvent.click(await screen.findByRole("button", { name: "북마크" }));
-    expect(await screen.findByText("북마크를 해제하지 못했어요")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "저장" }));
+    expect(await screen.findByText("저장을 해제하지 못했어요")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /질문 a1/ })).toBeInTheDocument();
     expect(asksAPI.setSaved).toHaveBeenCalledWith("a1", false);
   });
 
-  it("추천 질문 북마크만 못 불러오면 내 질문 북마크는 보이고 다시 시도를 둔다. 비면 안내한다", async () => {
+  it("추천 질문 저장만 못 불러오면 내 질문 저장은 보이고 다시 시도를 둔다. 비면 안내한다", async () => {
     currentUser = { id: "u1" };
     queryParams = { tab: "saved" };
     vi.mocked(asksAPI.list).mockResolvedValue({ items: [summary("a1", { saved: true })] });
     vi.mocked(publicQuestionsAPI.bookmarks).mockRejectedValueOnce(new ApiError(500, "down"));
     render(<AskHome />);
-    expect(await screen.findByText("추천 질문 북마크를 불러오지 못했어요")).toBeInTheDocument();
+    expect(await screen.findByText("저장한 추천 질문을 불러오지 못했어요")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /질문 a1/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
-    await waitFor(() => expect(screen.queryByText("추천 질문 북마크를 불러오지 못했어요")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("저장한 추천 질문을 불러오지 못했어요")).toBeNull());
   });
 
-  it("북마크한 질문이 없으면 어디서 북마크하는지 알린다", async () => {
+  it("저장한 질문이 없으면 어디서 저장하는지 알린다", async () => {
     currentUser = { id: "u1" };
     queryParams = { tab: "saved" };
     vi.mocked(asksAPI.list).mockResolvedValue({ items: [summary("a1")] });
     render(<AskHome />);
-    expect(await screen.findByText("북마크한 질문이 없어요")).toBeInTheDocument();
-    expect(screen.getByText("추천 질문이나 내 답에서 북마크를 누르면 여기에 모여요.")).toBeInTheDocument();
+    expect(await screen.findByText("저장한 질문이 없어요")).toBeInTheDocument();
+    expect(screen.getByText("추천 질문이나 내 답에서 저장을 누르면 여기에 모여요.")).toBeInTheDocument();
   });
 
   it("내 질문은 휴지통 → 확인 시트로 지우고, 공개된 사본 안내를 함께 보인다", async () => {
@@ -868,32 +872,33 @@ describe("질문·답변 상세", () => {
     expect(requestBodies()[0]).toEqual({ query: "정성을 드린다는 게 뭔가요?", answer_mode: "beginner" });
   });
 
-  it("북마크는 메타 줄 오른쪽 아이콘이고 계정 기록(saved)에 남긴다. 저장 버튼·배지는 없다", async () => {
+  it("저장은 메타 줄 오른쪽 아이콘이고 계정 기록(saved)에 남긴다. 따로 된 저장 버튼·배지는 없다", async () => {
     currentUser = { id: "u1" };
     vi.mocked(asksAPI.detail).mockResolvedValue(detail());
     vi.mocked(asksAPI.setSaved).mockResolvedValue(detail(undefined, { saved: true }));
     render(<AskDetail id={SID} />);
-    const toggle = await screen.findByRole("button", { name: "북마크" });
+    const toggle = await screen.findByRole("button", { name: "저장" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
-    expect(screen.queryByRole("button", { name: /저장/ })).toBeNull();
+    // 저장은 메타 줄 아이콘 하나다 — 따로 된 저장 버튼은 없다
+    expect(screen.getAllByRole("button", { name: /저장/ })).toEqual([toggle]);
     expect(screen.getByRole("button", { name: "공유" })).toBeInTheDocument();
     fireEvent.click(toggle);
     // 낙관적 — 응답 전에 바로 바뀐다
     await waitFor(() => expect(toggle).toHaveAttribute("aria-pressed", "true"));
     expect(asksAPI.setSaved).toHaveBeenCalledWith(SID, true);
-    expect(await screen.findByText("북마크했어요")).toBeInTheDocument();
+    expect(await screen.findByText("저장했어요")).toBeInTheDocument();
     expect(screen.queryByText("저장됨")).toBeNull();
   });
 
-  it("북마크가 실패하면 되돌리고 이유를 알린다", async () => {
+  it("저장이 실패하면 되돌리고 이유를 알린다", async () => {
     currentUser = { id: "u1" };
     vi.mocked(asksAPI.detail).mockResolvedValue(detail(undefined, { saved: true }));
     vi.mocked(asksAPI.setSaved).mockRejectedValue(new ApiError(500, "down"));
     render(<AskDetail id={SID} />);
-    const toggle = await screen.findByRole("button", { name: "북마크" });
+    const toggle = await screen.findByRole("button", { name: "저장" });
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(toggle);
-    expect(await screen.findByText("북마크하지 못했어요. 잠시 뒤 다시 해 주세요.")).toBeInTheDocument();
+    expect(await screen.findByText("저장하지 못했어요. 잠시 뒤 다시 해 주세요.")).toBeInTheDocument();
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(asksAPI.setSaved).toHaveBeenCalledWith(SID, false);
   });
@@ -1155,23 +1160,23 @@ describe("공개 질문 열람", () => {
     expect(screen.getByText("참사랑은 받기 전에 먼저 주는 사랑입니다.")).toBeInTheDocument();
   });
 
-  it("로그인하면 북마크를 바로 켜고 서버에 남긴다", async () => {
+  it("로그인하면 저장을 바로 켜고 서버에 남긴다", async () => {
     currentUser = { id: "u1" };
     vi.mocked(publicQuestionsAPI.detail).mockResolvedValue(publicDetail());
     render(<AskPublic id="pq1" />);
-    const toggle = await screen.findByRole("button", { name: "북마크" });
+    const toggle = await screen.findByRole("button", { name: "저장" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(toggle);
     await waitFor(() => expect(toggle).toHaveAttribute("aria-pressed", "true"));
     expect(publicQuestionsAPI.bookmark).toHaveBeenCalledWith("pq1");
-    expect(await screen.findByText("북마크했어요")).toBeInTheDocument();
+    expect(await screen.findByText("저장했어요")).toBeInTheDocument();
   });
 
-  it("비로그인이 북마크를 누르면 화면을 떠나지 않고 로그인 행동을 알린다", async () => {
+  it("비로그인이 저장을 누르면 화면을 떠나지 않고 로그인 행동을 알린다", async () => {
     vi.mocked(publicQuestionsAPI.detail).mockResolvedValue(publicDetail());
     render(<AskPublic id="pq1" />);
-    fireEvent.click(await screen.findByRole("button", { name: "북마크" }));
-    expect(screen.getByText("로그인하면 북마크할 수 있어요")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "저장" }));
+    expect(screen.getByText("로그인하면 저장할 수 있어요")).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "로그인" }));
     expect(mockPush).toHaveBeenCalledWith(`/onboarding?returnTo=${encodeURIComponent("/ask/p/pq1")}`);
@@ -1183,18 +1188,5 @@ describe("공개 질문 열람", () => {
     render(<AskPublic id="gone" />);
     expect(await screen.findByText("공개된 질문을 찾을 수 없어요")).toBeInTheDocument();
     expect(publicQuestionsAPI.recordView).not.toHaveBeenCalled();
-  });
-});
-
-describe("말씀 단락에서 질문하기", () => {
-  it("단락 인용을 채운 새 질문 화면 주소를 만들고, 긴 단락은 앞부분만 담는다", () => {
-    const href = passageAskHref("가정은 사랑을 배우는 첫 학교입니다.");
-    expect(href.startsWith("/ask/new?q=")).toBe(true);
-    expect(decodeURIComponent(href.split("q=")[1])).toBe(
-      '"가정은 사랑을 배우는 첫 학교입니다."\n\n이 단락은 어떤 뜻인가요?',
-    );
-    const long = decodeURIComponent(passageAskHref("가".repeat(500)).split("q=")[1]);
-    expect(long).toContain("…");
-    expect(long.length).toBeLessThan(260);
   });
 });

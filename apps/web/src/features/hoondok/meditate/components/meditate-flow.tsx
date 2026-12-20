@@ -2,7 +2,8 @@
 
 // /meditate — 네 단계 훈독. 표지(처음·이어하기) → 새김 → 발견 → 적용 → 기도 → 마침. 단계는 이 화면의 상태이고 주소에 싣지 않는다.
 // 로그인하면 진행·밑줄·고른 답·적은 글을 계정 기록에 저장한다(use-meditate-record.ts) — 서버가 원본이고 기기에는 남기지 않는다. 마친 진행을 저장하면 서버가 오늘 마침도 함께 남긴다.
-// 비로그인이면 화면 상태가 원본이고 탭 임시본(sessionStorage)에만 둔다(guest-draft.ts). 마칠 때 로그인을 묻고, 로그인하고 돌아오면 그 진행을 계정으로 넘긴다(handoff.ts).
+// 비로그인이면 화면 상태가 원본이고 탭 임시본(sessionStorage)에만 둔다(guest-draft.ts). 처음 마칠 때 한 번만 간직하기(로그인)를 묻고, 마침 화면에는 늘 간직하기 줄을 둔다.
+// 간직하기 버튼(마침 시트·마친 화면)으로 시작한 로그인이면 같은 날 그 진행을 계정으로 넘긴다(handoff.ts). 다른 길로 로그인하면 넘기지 않는다.
 // 저장이 막혀도 화면은 이어진다. 훈독 나눔은 마침 화면에서 본인이 고른 항목만 따로 보낸다.
 // 화면이 바뀌면 맨 위로 올리고 새 제목(h2)으로 포커스를 옮긴다. 앱 셸이 h1 을 그리므로 제목은 h2 다.
 // 모양은 확정 시안(네 단계 훈독 최종안)을 따른다. 훈독 노트·이미지 저장·소리 내어 듣기는 이 화면에 두지 않는다.
@@ -14,34 +15,47 @@ import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
 import { HandsPrayingIcon } from "@phosphor-icons/react/dist/ssr/HandsPraying";
 import { HouseIcon } from "@phosphor-icons/react/dist/ssr/House";
 import { LockIcon } from "@phosphor-icons/react/dist/ssr/Lock";
+import { NotebookIcon } from "@phosphor-icons/react/dist/ssr/Notebook";
 import { ShareIcon } from "@phosphor-icons/react/dist/ssr/Share";
+import { StarIcon } from "@phosphor-icons/react/dist/ssr/Star";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr/WarningCircle";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
-import { Quote } from "lucide-react";
+import { ChevronRight, Quote } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
-import { HoondokButton, HoondokMascot, SceneEnd } from "@/components/hoondok";
+import { HoondokButton, HoondokMascot, type MascotPose, SceneEnd, SkyStars } from "@/components/hoondok";
+import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import type { SkySlot } from "@/features/hoondok/sky";
 import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { CollectionSheet } from "../../cards/components/collection-sheet";
+import { LineShare } from "../../cards/components/line-share";
 import { HoondokMark } from "../../cards/components/photo-card";
-import { useSkySlot } from "../../components/home-sky";
+import { defaultBackground, photoSrc } from "../../cards/look";
+import type { PickCard } from "../../cards/picker";
+import { SKY_OWL, useSkySlot } from "../../components/home-sky";
 import { PageSky } from "../../components/page-sky";
 import { RecordLoginSheet } from "../../components/record-login-sheet";
+import { TodayNote } from "../../note/components/today-note";
+import { useKstDate } from "../../use-kst-date";
+import { useWeeklyBookmark } from "../../weekly/use-weekly";
 import type { AiDailyToday } from "../api";
 import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
-import { meditationShareText, shareText } from "../card-keep";
-import { writeGuestDraft } from "../guest-draft";
+import { meditationShareText } from "../card-keep";
+import { hasAskedKeep, markKeepAsked } from "../first-time";
+import { markKeepIntent, writeGuestDraft } from "../guest-draft";
 import { type HandoffNotice, useMeditateStart } from "../handoff";
 import { markedTexts } from "../marks";
+import { pastDayHref } from "../past";
 import {
   closeAt,
   completeStep,
   freshProgress,
   hasProgress,
+  isHoondokDone,
   jumpTo,
   nextFrom,
   OWN_CHOICE,
@@ -54,10 +68,9 @@ import {
   skipStep,
   start,
 } from "../progress";
-import { MeditateShare } from "../share/meditate-share";
+import { MeditateShare, usePrayerShare } from "../share/meditate-share";
 import {
   imagesFor,
-  KNUM,
   openDateLabel,
   parseVerses,
   rangeLabel,
@@ -67,6 +80,8 @@ import {
   STEP_TITLES,
   stampLabel,
   type Verse,
+  wordHeadLabel,
+  wordLocLabel,
 } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
 import { useCardKeep } from "../use-card-keep";
@@ -77,11 +92,14 @@ type Screen = "cover" | Step | "done";
 const LINE_MAX = 500;
 const SAVE_FAILED = "저장하지 못했어요. 다시 연결되면 저장할게요";
 /** 비로그인 마침 시트·기도 단계의 안내. 시트와 같은 말을 쓴다 */
-const GUEST_FINISH_TEXT = "로그인하면 적은 글까지 계정에 남아요. 그냥 마치면 이 창을 닫을 때 사라져요.";
+const GUEST_FINISH_TEXT =
+  "‘간직하기’를 눌러 로그인하면 적은 글까지 계정에 남아요. 그냥 마치면 이 창을 닫을 때 사라져요.";
+/** 비로그인 마침 화면의 간직하기 줄 */
+const GUEST_KEEP_TEXT = "‘간직하기’를 눌러 로그인하면 오늘 훈독과 적은 글이 계정에 남아요.";
 
 /** 적은 글 아래 한 줄 — 로그인이면 저장 상태(status), 비로그인(null)이면 계정에 남기는 방법 */
 function noteFor(status: SaveStatus | null, hasLine: boolean): ReactNode {
-  if (status === null) return hasLine ? "로그인하면 적은 글이 계정에 남아요" : null;
+  if (status === null) return hasLine ? "마친 뒤 ‘간직하기’를 눌러 로그인하면 적은 글이 계정에 남아요" : null;
   if (status === "failed") return SAVE_FAILED;
   if (!hasLine || status !== "saved") return null;
   return (
@@ -121,7 +139,8 @@ function LoadError({ text, onRetry }: { text: string; onRetry: () => void }) {
   );
 }
 
-export function MeditateFlow({ serverSlot }: { serverSlot: SkySlot }) {
+/** isShort: 주소의 ?short=1 — 아직 시작하지 않은 날에만 짧게 하기로 바로 들어간다 */
+export function MeditateFlow({ serverSlot, isShort = false }: { serverSlot: SkySlot; isShort?: boolean }) {
   const today = useAiDailyToday();
   if (today.isPending) return <Loading />;
   // 서버 null 만 쉬는 날이다. 네트워크·서버 오류는 다시 시도를 둔다([가정])
@@ -141,11 +160,18 @@ export function MeditateFlow({ serverSlot }: { serverSlot: SkySlot }) {
       </Frame>
     );
   }
-  return <Start key={`${today.data.open_date}:${today.data.id}`} content={today.data} serverSlot={serverSlot} />;
+  return (
+    <Start
+      key={`${today.data.open_date}:${today.data.id}`}
+      content={today.data}
+      serverSlot={serverSlot}
+      isShort={isShort}
+    />
+  );
 }
 
 /** 첫 진행을 정한다 — 로그인이면 서버 기록(또는 넘긴 임시본), 비로그인이면 탭 임시본. 정하는 동안은 불러오는 중으로 그린다 */
-function Start({ content, serverSlot }: { content: AiDailyToday; serverSlot: SkySlot }) {
+function Start({ content, serverSlot, isShort }: { content: AiDailyToday; serverSlot: SkySlot; isShort: boolean }) {
   const { user, isLoading } = useCurrentUser();
   const start = useMeditateStart(content, user, isLoading);
   if (start.kind === "loading") return <Loading />;
@@ -157,8 +183,10 @@ function Start({ content, serverSlot }: { content: AiDailyToday; serverSlot: Sky
       serverSlot={serverSlot}
       user={user}
       initial={start.progress}
+      isShort={isShort}
       notice={start.notice}
       onRetryHandoff={start.retry}
+      onRecover={start.recover}
     />
   );
 }
@@ -205,14 +233,17 @@ function SkyHead({
   sub,
   pose,
   action,
+  hasStar = false,
 }: {
   serverSlot: SkySlot;
   titleRef: RefObject<HTMLHeadingElement | null>;
   title: ReactNode;
   sub: ReactNode;
-  pose: "reading" | "heart";
+  pose: MascotPose;
   /** 오른쪽 위 버튼(배경음) */
   action?: ReactNode;
+  /** 오른쪽 위 하늘에 켜지는 오늘의 금별(로그인해서 마친 화면). 장식이라 읽지 않는다 */
+  hasStar?: boolean;
 }) {
   return (
     <PageSky
@@ -227,6 +258,11 @@ function SkyHead({
         <XIcon size={24} aria-hidden="true" />
       </Link>
       {action && <div className="md-skyact">{action}</div>}
+      {hasStar && (
+        <span className="md-todaystar" aria-hidden="true">
+          <StarIcon weight="fill" className="md-todaystar__ic" />
+        </span>
+      )}
     </PageSky>
   );
 }
@@ -263,19 +299,26 @@ function Flow({
   serverSlot,
   user,
   initial,
+  isShort,
   notice,
   onRetryHandoff,
+  onRecover,
 }: {
   content: AiDailyToday;
   serverSlot: SkySlot;
   user: HoondokUser | null;
   initial: Progress;
+  isShort: boolean;
   notice: HandoffNotice;
   onRetryHandoff?: () => void;
+  onRecover?: () => void;
 }) {
   const slot = useSkySlot(serverSlot);
-  const [progress, setProgress] = useState<Progress>(initial);
-  const [screen, setScreen] = useState<Screen>(() => (initial.finished ? "done" : "cover"));
+  // ?short=1 은 아직 아무것도 하지 않은 날에만 짧게 하기 새김으로 바로 연다. 진행 중이거나 마친 기록은 덮지 않는다.
+  // 들어오기만 해서는 저장하지 않는다 — 첫 동작(밑줄·다음)에서 짧게 하기 진행이 저장된다.
+  const isShortEntry = isShort && !onRecover && !hasProgress(initial);
+  const [progress, setProgress] = useState<Progress>(() => (isShortEntry ? start(initial, true) : initial));
+  const [screen, setScreen] = useState<Screen>(() => (initial.finished ? "done" : isShortEntry ? 1 : "cover"));
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isBgmOpen, setIsBgmOpen] = useState(false);
   // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
@@ -289,12 +332,25 @@ function Flow({
   const bgm = useBgm();
   const bgmSheet = isBgmOpen && <BgmSheet bgm={bgm} onClose={() => setIsBgmOpen(false)} />;
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const finishHintId = useId();
   const hasMoved = useRef(false);
   const verses = useMemo(
     () => parseVerses(content.source_paragraphs, content.content.key_paragraph, content.content.key_sentence),
     [content],
   );
 
+  const prayerShare = usePrayerShare(
+    user?.id ?? null,
+    content.id,
+    {
+      marked: markedTexts(verses, progress.marks),
+      find: progress.completed.includes(2) ? choiceText(progress, content, "find") : null,
+      act: progress.completed.includes(3) ? choiceText(progress, content, "act") : null,
+    },
+    screen === 4,
+    screen === "done" && progress.finished && record.status === "saved",
+    record.status === "failed",
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: screen 이 바뀔 때 맨 위로 스크롤하고 제목에 포커스를 옮기는 트리거
   useEffect(() => {
     if (!hasMoved.current) return;
@@ -309,11 +365,8 @@ function Flow({
     else writeGuestDraft(content, next);
   }
 
-  function go(next: Progress, target: Screen, isKept = true) {
-    if (next !== progress) {
-      if (isKept) save(next);
-      else setProgress(next);
-    }
+  function go(next: Progress, target: Screen) {
+    if (next !== progress) save(next);
     hasMoved.current = true;
     if (typeof screen === "number" && typeof target !== "number") bgm.end();
     setScreen(target);
@@ -321,9 +374,10 @@ function Flow({
 
   const toStep = (next: Progress): Screen => (next.finished ? "done" : next.at === 0 ? "cover" : next.at);
   // 다음 화면으로 — 로그인이면 마친 진행을 저장하면 서버가 오늘 마침도 남긴다.
-  // 비로그인은 이번 이동으로 네 단계를 마치면(마치기·마지막 건너뛰기) 먼저 로그인을 묻고, 시트에서 고른 뒤에 마침 화면으로 간다.
+  // 비로그인은 이번 이동으로 네 단계를 처음 마치면(마치기·마지막 건너뛰기) 기기에서 한 번만 간직하기를 묻고, 시트에서 고른 뒤에 마침 화면으로 간다.
   function advance(next: Progress) {
-    if (next.finished && !progress.finished && !user) {
+    if (next.finished && !progress.finished && !user && !hasAskedKeep()) {
+      markKeepAsked();
       setAskingFinish(next);
       return;
     }
@@ -351,11 +405,10 @@ function Flow({
             titleRef={titleRef}
             title={content.content.title}
             sub={
+              // 항목마다 한 덩이로 묶고 가운뎃점은 뒤 항목 앞에 붙인다 — 줄이 꺾여도 점이 줄 끝에 매달리지 않는다
               <>
-                <span>
-                  {openDateLabel(content.open_date)} · {rangeLabel(content)} ·
-                </span>{" "}
-                <span>{progress.short ? "짧게 약 3분" : "네 단계 약 7분"}</span>
+                <span>{openDateLabel(content.open_date)}</span> <span>· {rangeLabel(content)}</span>{" "}
+                <span>· {progress.short ? "짧게 약 3분" : "네 단계 약 7분"}</span>
               </>
             }
             pose="reading"
@@ -364,6 +417,18 @@ function Flow({
         }
       >
         {notes}
+        {onRecover && !hasProgress(progress) && (
+          <div className="md-keep">
+            <p className="md-keep__line">
+              이 탭에서 로그인 전에 마친 훈독이 있어요. 내 기록이라면 계정에 저장하고 나눔을 열 수 있어요.
+            </p>
+            <div className="md-keep__acts">
+              <button type="button" className="md-keep__btn" onClick={onRecover}>
+                마친 훈독 간직하기
+              </button>
+            </div>
+          </div>
+        )}
         <Cover
           content={content}
           verses={verses}
@@ -380,7 +445,10 @@ function Flow({
             bgm.kick();
             go(prayOnly(progress), 4);
           }}
-          onRestart={() => go(freshProgress(), "cover")}
+          onRestart={() => {
+            prayerShare.reset();
+            go(freshProgress(), "cover");
+          }}
           bgmRow={<BgmRow bgm={bgm} onOpen={() => setIsBgmOpen(true)} />}
         />
         {bgmSheet}
@@ -389,7 +457,6 @@ function Flow({
   }
 
   if (screen === "done") {
-    const count = progress.completed.length;
     return (
       <Frame
         hasEnd
@@ -397,38 +464,37 @@ function Flow({
           <SkyHead
             serverSlot={serverSlot}
             titleRef={titleRef}
-            title={count >= 4 ? "네 단계를 모두 걸었어요" : `네 단계 중 ${KNUM[count]} 단계를 걸었어요`}
-            sub="오늘 말씀을 마음에 담았어요. 부엉이도 함께 기뻐해요."
-            pose="heart"
+            title="오늘 훈독을 마쳤어요"
+            sub="오늘 말씀을 마음에 담았어요."
+            pose={SKY_OWL[slot]}
             action={<BgmButton bgm={bgm} onOpen={() => setIsBgmOpen(true)} />}
+            hasStar={Boolean(user)}
           />
         }
       >
         {notes}
+        {prayerShare.notice && (
+          <p className="md-private" role="status">
+            {prayerShare.notice}
+          </p>
+        )}
         <Done
+          shareBusy={prayerShare.busy}
           content={content}
           verses={verses}
           progress={progress}
           isRecorded={Boolean(user) && progress.finished && record.status === "saved"}
           userId={user?.id ?? null}
           onOpenWord={openSheet}
-          onRestart={() => go(freshProgress(), "cover")}
+          onRestart={() => {
+            prayerShare.reset();
+            go(freshProgress(), "cover");
+          }}
         />
-        {user ? (
-          record.status === "failed" && (
-            <p className="md-unsynced" role="status">
-              {SAVE_FAILED}
-            </p>
-          )
-        ) : (
-          // 그냥 마쳤어도 마음이 바뀌면 여기서 로그인하고 남긴다 — 마친 진행을 탭 임시본에 두고 간다
-          <Link
-            className="md-unsynced"
-            href={onboardingHref("/meditate")}
-            onClick={() => writeGuestDraft(content, progress)}
-          >
-            로그인하면 적은 글까지 계정에 남아요 →
-          </Link>
+        {user && record.status === "failed" && (
+          <p className="md-unsynced" role="status">
+            {SAVE_FAILED}
+          </p>
         )}
         {sheet}
         {bgmSheet}
@@ -440,6 +506,15 @@ function Flow({
   const saveNote = (hasLine: boolean) => noteFor(user ? record.status : null, hasLine);
   const next = nextFrom(progress, step);
   const prev = prevFrom(progress, step);
+  // 훈독은 새김과 기도를 해야 마친다 — 기도 단계에서 빠진 것을 알리고 마치기를 막는다
+  const finishHint =
+    step === 4 && !isHoondokDone({ ...progress, completed: [...progress.completed, 4] })
+      ? progress.prayed
+        ? "새김을 하면 훈독을 마칠 수 있어요. 위에서 새김을 눌러 주세요."
+        : "‘기도했어요’를 누르면 훈독을 마칠 수 있어요."
+      : prayerShare.invalid
+        ? "나눌 내용을 고르거나 나눔 선택을 해제해 주세요."
+        : null;
 
   return (
     <Frame
@@ -451,6 +526,7 @@ function Flow({
               <span className="sky__layer sky__layer--dawn" />
               <span className="sky__layer sky__layer--day" />
               <span className="sky__layer sky__layer--dusk" />
+              <SkyStars />
               <svg aria-hidden="true" className="md-topsky__hill" viewBox="0 0 1280 20" preserveAspectRatio="none">
                 <path className="sky__near" d="M0 14 C 260 2 520 6 760 13 S 1120 18 1280 8 L1280 20 L0 20Z" />
               </svg>
@@ -507,14 +583,18 @@ function Flow({
           />
         )}
         {step === 3 && (
-          <StepChoose
-            kind="act"
-            content={content}
-            progress={progress}
-            saveNote={saveNote}
-            onChange={save}
-            onOpenWord={openSheet}
-          />
+          <>
+            <StepChoose
+              kind="act"
+              content={content}
+              progress={progress}
+              saveNote={saveNote}
+              onChange={save}
+              onOpenWord={openSheet}
+            />
+            {/* 오늘의 한 줄 — 예전 /read 화면의 메모를 저장소 그대로 적용 단계에 둔다 */}
+            <TodayNote readingDate={content.open_date} />
+          </>
         )}
         {step === 4 && (
           <StepPray
@@ -525,6 +605,12 @@ function Flow({
             onOpenWord={openSheet}
           />
         )}
+        {prayerShare.panel}
+        {finishHint && (
+          <p className="md-finish-hint" id={finishHintId} role="status">
+            {finishHint}
+          </p>
+        )}
       </div>
       <div className="md-bar">
         <HoondokButton
@@ -534,11 +620,14 @@ function Flow({
           이전
         </HoondokButton>
         <HoondokButton
+          disabled={Boolean(finishHint)}
+          aria-describedby={finishHint ? finishHintId : undefined}
           onClick={() => {
+            if (step === 4) prayerShare.finish();
             advance(completeStep(progress, step));
           }}
         >
-          {next && step < 4 ? `다음 · ${STEP_NAMES[next]}` : "훈독 마치기"}
+          {next && step < 4 ? `다음 · ${STEP_NAMES[next]}` : prayerShare.enabled ? "훈독 마치고 나누기" : "훈독 마치기"}
         </HoondokButton>
       </div>
       {sheet}
@@ -546,16 +635,17 @@ function Flow({
       {askingFinish && (
         <RecordLoginSheet
           returnTo="/meditate"
-          title="오늘 훈독을 남길까요?"
+          title="적은 글을 간직하려면"
           lede={GUEST_FINISH_TEXT}
-          recordLabel="로그인하고 남기기"
+          recordLabel="간직하기"
           onRecord={() => {
-            // 로그인으로 떠나기 전에 마친 진행을 탭 임시본에 둔다 — 돌아오면 계정으로 넘기고 마침 화면에서 시작한다
+            // 로그인으로 떠나기 전에 마친 진행을 탭 임시본에 두고 간직 표시를 남긴다 — 돌아오면 계정으로 넘기고 마침 화면에서 시작한다
             go(askingFinish, "done");
+            markKeepIntent();
           }}
           onSkip={() => {
-            // 아무것도 저장하지 않고 마침 화면으로(탭 임시본은 마지막 단계 그대로 남는다)
-            go(askingFinish, "done", false);
+            // 다시 묻지 않는 다음 마침과 같게 마친 진행을 탭 임시본에 둔다 — 홈이 오늘 마친 것을 안다. 마침 화면의 간직하기를 누르지 않으면 간직 표시가 없어 나중에 로그인해도 계정으로 넘기지 않는다
+            go(askingFinish, "done");
           }}
           onClose={() => setAskingFinish(null)}
         />
@@ -769,23 +859,22 @@ function StepWord({
         <p>
           {count > 0 ? (
             <>
-              밑줄 <b>{count}개</b>를 그었어요. 마지막에 이 글귀로 책갈피 카드를 만들어요.
+              밑줄 <b>{count}개</b>를 그었어요.
             </>
           ) : (
             <>
-              마음에 닿는 글자를 <b>길게 눌러 끌면</b> 원하는 만큼 밑줄을 그을 수 있어요. 밑줄 글귀는 책갈피 카드가
-              돼요.
+              마음에 닿는 글자를 <b>길게 눌러 끌면</b> 원하는 만큼 밑줄을 그을 수 있어요.
             </>
           )}
         </p>
       </div>
       <article className="md-word" aria-label="오늘의 말씀 원문">
         <div className="md-word__head">
-          <span className="md-word__src">{rangeLabel(content)}</span>
+          <span className="md-word__src">{wordHeadLabel(content)}</span>
           <span className="badge">원문</span>
         </div>
+        <p className="md-word__loc">{wordLocLabel(content)}</p>
         <Verses verses={verses} marks={marks} onChange={onChange} />
-        <p className="md-word__loc">{content.location_label}</p>
       </article>
     </>
   );
@@ -1009,15 +1098,43 @@ function StepPray({
       </button>
       <p className="md-private">
         <LockIcon size={20} aria-hidden="true" />
-        {isSignedIn ? "고른 답과 적은 글은 내 계정에만 남아요." : GUEST_FINISH_TEXT}
+        {isSignedIn ? "고른 답과 적은 글은 내 계정에 저장돼요." : GUEST_FINISH_TEXT}
       </p>
     </>
   );
 }
 
-type ShareState = "idle" | "copied" | "failed";
+function WeekLink({ userId, sentence, openDate }: { userId: string; sentence: string; openDate: string }) {
+  const today = useKstDate();
+  const { data, isFetching, isError } = useWeeklyBookmark(userId, today);
+  const week = data?.this_week;
+  const line = week?.lines.find((entry) => entry.open_date === openDate);
+  if (today !== openDate) return null;
+  const confirmed = !isFetching && !isError && line?.text === sentence;
+  return (
+    <Link href="/bookmark?from=meditate" className="md-week">
+      <span
+        className="md-week__cover"
+        aria-hidden="true"
+        style={week?.card ? { backgroundImage: `url(${photoSrc(defaultBackground(week.card.id))})` } : undefined}
+      />
+      <span>
+        이번 주 말씀 카드 보기
+        <small>
+          {confirmed
+            ? week?.lines.length === 1
+              ? "이번 주 첫 한 줄을 담았어요"
+              : "오늘 고른 한 줄도 함께 모였어요"
+            : "이번 주에 모은 문장을 확인해 보세요"}
+        </small>
+      </span>
+      <ChevronRight size={20} aria-hidden="true" />
+    </Link>
+  );
+}
 
 function Done({
+  shareBusy,
   content,
   verses,
   progress,
@@ -1029,19 +1146,29 @@ function Done({
   content: AiDailyToday;
   verses: Verse[];
   progress: Progress;
+  shareBusy: boolean;
   isRecorded: boolean;
   userId: string | null;
   onOpenWord: () => void;
   onRestart: () => void;
 }) {
-  const [shareState, setShareState] = useState<ShareState>("idle");
+  const router = useRouter();
+  const [photo, setPhoto] = useState<Extract<PickCard, { kind: "line" }> | null>(null);
   const [isCollectOpen, setIsCollectOpen] = useState(false);
   // 로그인해서 마치면 고른 문장·다짐을 내 카드에 남긴다(API-HD-107). 이미 남긴 카드가 있으면 그 값으로 시작한다
   const keep = useCardKeep({ userId, contentId: content.id, openDate: content.open_date, isSaved: isRecorded });
   const [touchedPick, setPick] = useState<number | null>(null);
   const [touchedVow, setIsVowOn] = useState<boolean | null>(null);
   const vowId = useId();
-  const skipped = STEP_NUMBERS.filter((s) => !progress.completed.includes(s)).map((s) => STEP_NAMES[s]);
+  const pickHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (window.location.hash !== "#pick-sentence") return;
+    const frame = requestAnimationFrame(() => {
+      pickHeading.current?.focus({ preventScroll: true });
+      pickHeading.current?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const marked = markedTexts(verses, progress.marks);
   const sentences = marked.length > 0 ? marked : [content.content.key_sentence];
   const pick = touchedPick ?? (keep.card ? Math.max(0, sentences.indexOf(keep.card.sentence)) : 0);
@@ -1055,10 +1182,16 @@ function Done({
     keep.sync(sentence, Boolean(vow));
   });
 
-  async function share() {
-    const result = await shareText(meditationShareText(sentence, content.location_label, vow));
-    if (result === "copied" || result === "failed") setShareState(result);
-    if (result === "shared" || result === "copied") keep.markShared();
+  function openPhoto() {
+    setPhoto({
+      kind: "line",
+      id: `line-${content.open_date}`,
+      date: content.open_date,
+      text: vow ? `${sentence}\n\n오늘의 다짐 · ${vow}` : sentence,
+      work_title: content.work_title?.trim() || content.location_label,
+      source_label: content.location_label,
+      volume: "",
+    });
   }
 
   return (
@@ -1073,7 +1206,6 @@ function Done({
           );
         })}
       </ol>
-      {skipped.length > 0 && <p className="md-skipnote">건너뛴 단계: {skipped.join(", ")}</p>}
 
       <figure className="md-bm" aria-label="책갈피 카드 미리보기">
         <span className="md-bm__tassel" aria-hidden="true" />
@@ -1098,10 +1230,13 @@ function Done({
         </div>
       </figure>
 
+      {isHoondokCardsEnabled() && userId && isRecorded && keep.status === "kept" && (
+        <WeekLink userId={userId} sentence={sentence} openDate={content.open_date} />
+      )}
       <div className="md-pick">
-        <h3 className="md-pick__h">
+        <h3 id="pick-sentence" ref={pickHeading} tabIndex={-1} className="md-pick__h">
           카드에 넣을 문장{" "}
-          <span>{marked.length > 0 ? "· 내가 그은 밑줄" : "· 밑줄이 없어 오늘의 책갈피 문장을 넣었어요"}</span>
+          <span>{marked.length > 0 ? "· 내가 그은 밑줄" : "· 밑줄이 없어 오늘 말씀의 핵심 문장을 넣었어요"}</span>
         </h3>
         <Options
           label="카드에 넣을 문장"
@@ -1129,19 +1264,42 @@ function Done({
       </div>
 
       <div className="md-share">
-        <HoondokButton variant="primary" onClick={share}>
+        <HoondokButton variant="primary" onClick={openPhoto}>
           <ShareIcon size={24} aria-hidden="true" />
           보내기
         </HoondokButton>
-        <p className="md-saved" role="status">
-          {shareState === "copied"
-            ? "문장을 복사했어요"
-            : shareState === "failed"
-              ? "복사하지 못했어요. 문장을 길게 눌러 복사해 주세요"
-              : ""}
-        </p>
+        {photo && (
+          <LineShare
+            card={photo}
+            copyText={meditationShareText(sentence, content.location_label, vow)}
+            onCopied={keep.markShared}
+            onClose={() => setPhoto(null)}
+            onShared={() => {
+              keep.markShared();
+              setPhoto(null);
+            }}
+          />
+        )}
       </div>
 
+      {!userId && (
+        <div className="md-keep">
+          <p className="md-keep__line">{GUEST_KEEP_TEXT}</p>
+          <div className="md-keep__acts">
+            <button
+              type="button"
+              className="md-keep__btn"
+              onClick={() => {
+                // 마친 진행은 이미 탭 임시본에 있다 — 간직 표시를 남기고 로그인하러 간다. 돌아오면 계정으로 넘긴다(handoff.ts)
+                markKeepIntent();
+                router.push(onboardingHref("/meditate"));
+              }}
+            >
+              간직하기
+            </button>
+          </div>
+        </div>
+      )}
       {userId && isRecorded && (keep.status === "kept" || keep.status === "off" || keep.status === "failed") && (
         <div className="md-keep">
           <p className="md-keep__line" role="status">
@@ -1149,14 +1307,14 @@ function Done({
             {keep.status === "kept"
               ? "내 카드에 남겼어요"
               : keep.status === "off"
-                ? "내 카드에 남기지 않았어요"
+                ? "내 카드에서 뺐어요. 밑줄과 훈독 기록은 남아요."
                 : "카드를 남기지 못했어요. 다시 눌러 주세요"}
           </p>
           <div className="md-keep__acts">
             {keep.status === "kept" ? (
               <>
                 <button type="button" className="md-keep__btn" disabled={keep.isBusy} onClick={keep.remove}>
-                  남기지 않기
+                  내 카드에서 빼기
                 </button>
                 <button
                   type="button"
@@ -1195,6 +1353,7 @@ function Done({
       )}
 
       <MeditateShare
+        busy={shareBusy}
         contentId={content.id}
         source={{
           marked,
@@ -1205,6 +1364,13 @@ function Done({
       />
 
       <nav className="md-links" aria-label="더 보기">
+        {userId && (
+          <Link href={pastDayHref(content.open_date)}>
+            <NotebookIcon size={24} aria-hidden="true" />
+            오늘 기록 보기
+            <CaretRightIcon size={20} aria-hidden="true" />
+          </Link>
+        )}
         <button type="button" onClick={onOpenWord}>
           <BookOpenIcon size={24} aria-hidden="true" />
           오늘 말씀 다시 보기

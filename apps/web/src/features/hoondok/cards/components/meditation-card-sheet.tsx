@@ -1,7 +1,7 @@
 "use client";
 
-// 내 카드의 훈독 카드 한 장 (D-8). 다시 건네기는 마침 화면 "보내기"와 같은 글(문장·출처·켠 다짐)을 기기 공유 창이나 복사로 보낸다.
-// 건넨 뒤에는 건넴을 적는다(API-HD-110, 처음 건넨 시각은 서버가 유지). 모음에 담기는 같은 담기 시트를 쓴다.
+// 내 카드의 훈독 카드 한 장 (D-8). 다시 보내기는 마침 화면 "보내기"와 같은 글(문장·출처·켠 다짐)을 기기 공유 창이나 복사로 보낸다.
+// 보낸 뒤에는 보냄을 적는다(API-HD-110, 처음 보낸 시각은 서버가 유지). 모음에 담기는 같은 담기 시트를 쓴다.
 import { FolderPlus, Share2, X } from "lucide-react";
 import { DialogSheet, HoondokButton } from "@/components/hoondok";
 import { meditationShareText, shareText } from "../../meditate/card-keep";
@@ -45,7 +45,7 @@ export function MeditationCardSheet({
       <div className="mcs-acts">
         <HoondokButton variant="primary" onClick={() => void handleShare()}>
           <Share2 size={20} aria-hidden="true" />
-          {card.shared_at ? "다시 건네기" : "건네기"}
+          {card.shared_at ? "다시 보내기" : "보내기"}
         </HoondokButton>
         <HoondokButton variant="line" onClick={onCollect}>
           <FolderPlus size={20} aria-hidden="true" />

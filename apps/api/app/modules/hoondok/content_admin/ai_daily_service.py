@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from datetime import date, timedelta
 from pathlib import Path
-from time import perf_counter
+from time import monotonic, perf_counter
 
 from pydantic import ValidationError
 
@@ -41,6 +41,7 @@ from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyImport,
     AiDailyPrompt,
     AiDailyPromptBatch,
+    AiDailyRange,
     AiDailyResponse,
     AiDailyScheduleContent,
     AiDailyScheduleDay,
@@ -53,12 +54,22 @@ from app.modules.hoondok.content_admin.ai_daily_text import (
     extract_jeol,
     numbered,
     quote_matches,
+    start_chunk,
 )
 from app.modules.hoondok.content_admin.source_chunks import TAIL_CHUNKS, read_chunks
 from app.modules.hoondok.content_admin.summary_service import work_toc
 from app.modules.hoondok.media import read_image
 
 logger = logging.getLogger(__name__)
+
+# 글(행)별 오늘 구간 시작 청크 번호. 홈·묵상·서고가 매번 오늘 글을 부르므로 원문은 글마다 한 번만 읽는다.
+# 원문을 읽고도 못 찾은 결과(None)도 담는다 — 매 요청마다 장 전체를 다시 읽지 않게. 원문을 다시 넣으면 재시작으로 비워진다 [가정]
+_START_CHUNKS: dict[tuple[uuid.UUID, str, int], int | None] = {}
+# 원문 저장소가 느리거나 실패한 글은 이 시각(monotonic)까지 다시 묻지 않고 None 을 준다 — 장애 동안 요청마다 기다리지 않게
+_START_RETRY_AT: dict[tuple[uuid.UUID, str, int], float] = {}
+# 오늘 응답이 원문 위치를 기다리는 최대 시간(초)과 실패 뒤 다시 묻기까지의 간격(초) [가정]
+START_CHUNK_TIMEOUT = 1.5
+START_CHUNK_RETRY_AFTER = 60.0
 
 VOLUME = AI_DAILY_VOLUME
 WORK = "cheonseong"
@@ -75,6 +86,7 @@ MAX_IMAGES = 4
 IMAGE_NOT_FOUND = "그림을 찾을 수 없어요"
 ON_AIR = "오늘이나 앞으로 편성된 날이 있어요. 먼저 편성표에서 빼 주세요"
 NO_RIGHT = "이 책은 원문 공개 권리가 없어요"
+TOPIC_NEEDS_SCHEDULE = "편성된 날에만 주제를 정할 수 있어요"
 
 # 백그라운드 생성 작업의 강한 참조. 참조가 없으면 이벤트 루프가 끝나기 전 작업이 수거될 수 있다.
 _JOBS: set[asyncio.Task] = set()
@@ -112,6 +124,19 @@ GenerateFn = Callable[..., Awaitable[str]]
 
 def toc() -> tuple[dict, ...]:
     return work_toc(WORK)
+
+
+def neighbor_ranges(
+    ranges: list[tuple[int, int]], start: int, end: int
+) -> tuple[AiDailyRange | None, AiDailyRange | None]:
+    """[start, end] 바로 앞·뒤 구간. 겹치는 구간(같은 범위를 다시 만든 글 포함)은 세지 않는다.
+    앞은 끝이 가장 늦은 것, 뒤는 시작이 가장 이른 것이고 그것도 같으면 짧은 쪽이다."""
+    prev = max((r for r in ranges if r[1] < start), key=lambda r: (r[1], r[0]), default=None)
+    nxt = min((r for r in ranges if r[0] > end), key=lambda r: (r[0], r[1]), default=None)
+    return (
+        AiDailyRange(paragraph_from=prev[0], paragraph_to=prev[1]) if prev else None,
+        AiDailyRange(paragraph_from=nxt[0], paragraph_to=nxt[1]) if nxt else None,
+    )
 
 
 def location_label(entry: dict, start: int, end: int) -> str:
@@ -466,6 +491,39 @@ class AiDailyService:
         if paragraphs is None:
             raise InvalidError(EXTRACT_FAILED)
         return entry, paragraphs
+
+    async def start_chunk_index(self, row: AiDailyContent) -> int | None:
+        """오늘 구간 첫 말씀이 든 원문 청크 번호. 원문을 못 읽거나 못 찾으면 None — 오늘 응답은 이것 때문에 실패하지 않는다.
+
+        원문 저장소는 START_CHUNK_TIMEOUT 초까지만 기다린다. 시간 초과·저장소 오류·원문이 비거나 끊긴 경우는 일시 상태로 보고
+        캐시하지 않되 START_CHUNK_RETRY_AFTER 초 동안은 다시 묻지 않는다. 원문을 읽고도 못 찾은 결과는 None 으로 캐시한다."""
+        key = (row.id, row.toc_slug, row.paragraph_from)
+        if key in _START_CHUNKS:
+            return _START_CHUNKS[key]
+        if monotonic() < _START_RETRY_AT.get(key, 0.0):
+            return None
+        first = next(iter(numbered(row.source_paragraphs)), None)
+        entry = next((item for item in toc() if item["slug"] == row.toc_slug), None)
+        # DB 조회는 시간 제한 밖에서 한다 — 진행 중인 DB 호출을 취소하면 요청 세션이 망가질 수 있다
+        span = chapter_range(await self.repo.sections(VOLUME), entry) if entry else None
+        if first is None or entry is None or span is None:
+            _START_CHUNKS[key] = None
+            return None
+        lo = max(span[0] - 1, 0)
+        try:
+            # [가정] 장 구간 첫 청크(lo)는 원문에 있다 — read_chunks 는 시작 번호를 돌려주지 않아 lo 를 기준으로 센다
+            texts = await asyncio.wait_for(self.chunks(lo, span[1] + TAIL_CHUNKS - 1), START_CHUNK_TIMEOUT)
+        except TimeoutError:
+            # 원문 저장소 오류는 read_chunks 가 남기지만 시간 초과는 조용하다 — 글마다 다시 묻기 간격에 한 번만 남는다
+            logger.warning("ai_daily start chunk lookup timed out (content=%s, %.1fs)", row.id, START_CHUNK_TIMEOUT)
+            _START_RETRY_AT[key] = monotonic() + START_CHUNK_RETRY_AFTER
+            return None
+        except DomainError:
+            _START_RETRY_AT[key] = monotonic() + START_CHUNK_RETRY_AFTER
+            return None
+        found = start_chunk(texts, entry["jeol_no"], entry["jeol_title"], first)
+        _START_CHUNKS[key] = None if found is None else lo + found
+        return _START_CHUNKS[key]
 
     def toc_items(self) -> list[AiDailyTocItem]:
         return [AiDailyTocItem.model_validate(row) for row in toc()]
@@ -825,15 +883,26 @@ class AiDailyService:
         row = await self.repo.visible_on(today, VOLUME)
         if row is None:
             return None
+        right = await self.repo.right_for(VOLUME)
+        prev_range, next_range = neighbor_ranges(
+            await self.repo.ready_ranges(row.volume, row.toc_slug), row.paragraph_from, row.paragraph_to
+        )
         return AiDailyToday(
             id=row.id,
             open_date=today,
             location_label=row.location_label,
             paragraph_from=row.paragraph_from,
             paragraph_to=row.paragraph_to,
+            paragraph_count=self.entry(row.toc_slug)["paragraph_count"],
+            volume=row.volume,
+            prev_range=prev_range,
+            next_range=next_range,
             source_paragraphs=row.source_paragraphs,
             content=AiDailyDraft.model_validate(row.draft),
             images=[to_image(image, False) for image in await self.repo.images(row.id)],
+            topic=(await self.repo.schedule_topics([today])).get(today),
+            work_title=right.work_title if right else None,
+            start_chunk_index=await self.start_chunk_index(row),
         )
 
     # --- 편성표 ---
@@ -844,7 +913,7 @@ class AiDailyService:
         if (end - start).days + 1 > MAX_SCHEDULE_SPAN:
             raise InvalidError(f"한 번에 {MAX_SCHEDULE_SPAN}일까지 볼 수 있어요")
         return [
-            AiDailyScheduleDay(day=slot.day, content=to_schedule_content(row))
+            AiDailyScheduleDay(day=slot.day, content=to_schedule_content(row), topic=slot.topic)
             for slot, row in await self.repo.schedule_between(start, end)
         ]
 
@@ -879,7 +948,33 @@ class AiDailyService:
         await self.repo.save_schedule(changed)
         await self.audit(row, audit, actor, "schedule", days=[d.isoformat() for d in days], replaced=replaced)
         content = to_schedule_content(row)
-        return [AiDailyScheduleDay(day=day, content=content) for day in days]
+        # 글을 바꿔도 그날 주제는 그대로 둔다 — 주제는 날짜에 붙은 편성 값이다
+        topics = {d: slot.topic for d, slot in existing.items()}
+        return [AiDailyScheduleDay(day=day, content=content, topic=topics.get(day)) for day in days]
+
+    async def set_schedule_topic(
+        self, days: list[date], topic: str | None, audit, actor
+    ) -> list[AiDailyScheduleDay]:
+        """API-HD-139 편성된 날들의 주제를 정하거나 비운다. 지난 날은 409, 편성 안 된 날이 섞이면 409 로 아무것도 바꾸지 않는다."""
+        days = self.check_days(days)
+        slots = {slot.day: slot for slot in await self.repo.schedule_days(days)}
+        if len(slots) != len(days):
+            raise ConflictError(TOPIC_NEEDS_SCHEDULE)
+        now = utcnow()
+        changed = [slot for slot in slots.values() if slot.topic != topic]
+        for slot in changed:
+            slot.topic, slot.updated_at = topic, now
+        await self.repo.save_schedule(changed)
+        by_content: dict[uuid.UUID, list[str]] = {}
+        for slot in changed:
+            by_content.setdefault(slot.content_id, []).append(slot.day.isoformat())
+        contents = {cid: await self.get(cid) for cid in {slot.content_id for slot in slots.values()}}
+        for cid, changed_days in by_content.items():
+            await self.audit(contents[cid], audit, actor, "schedule_topic", days=sorted(changed_days), topic=topic)
+        return [
+            AiDailyScheduleDay(day=day, content=to_schedule_content(contents[slots[day].content_id]), topic=topic)
+            for day in days
+        ]
 
     async def clear_schedule(self, days: list[date], audit, actor) -> None:
         """편성을 뺀다. 감사 기록은 빠진 콘텐츠마다 남긴다."""

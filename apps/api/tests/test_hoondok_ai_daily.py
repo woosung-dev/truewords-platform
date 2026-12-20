@@ -3,21 +3,23 @@
 원문은 합성 문장이다(실제 경전 본문을 저장소에 두지 않는다). 절 제목만 공개 목차(cheonseong-toc.json)를 따른다.
 """
 
+import asyncio
 import json
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import httpx
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel
 
-from app.core.common.clock import today_kst
+from app.core.common.clock import KST, today_kst
 from app.main import app
 from app.modules.admin.dependencies import get_admin_service, get_current_admin, require_admin_gate
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
+from app.modules.hoondok.content_admin import ai_daily_service
 from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository
 from app.modules.hoondok.content_admin.ai_daily_router import service
 from app.modules.hoondok.content_admin.ai_daily_service import (
@@ -34,6 +36,7 @@ from app.modules.hoondok.content_admin.ai_daily_text import (
     extract_jeol,
     heading_pattern,
     quote_matches,
+    start_chunk,
 )
 from app.modules.hoondok.content_admin.evidence_text import evidence_paragraphs, join_chunks
 from app.modules.hoondok.models import ContentRight, VolumeSection
@@ -259,7 +262,7 @@ async def test_generate_edit_publish_lifecycle(api):
     assert scheduled.status_code == 200, scheduled.text
     assert scheduled.json() == [
         {"day": tomorrow, "content": {"id": content_id, "title": "빛이신 하늘", "location_label": item["location_label"],
-                                      "status": "ready", "quote_ok": True}}
+                                      "status": "ready", "quote_ok": True}, "topic": None}
     ]
     # 앞으로 편성된 글은 다시 만들기·지우기·원문과 다른 인용으로 고치기가 막힌다
     assert (await client.post(base + "/regenerate")).status_code == 409
@@ -488,6 +491,194 @@ async def test_schedule_past_today_multi_day_replace_and_clear(api):
     assert (await client.delete(SCHEDULE, params={"days": [day_after(0), day_after(2)]})).status_code == 204
     week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(6)})).json()
     assert [row["day"] for row in week] == [day_after(3)]
+
+
+async def test_schedule_topic_set_keep_and_clear(api):
+    """API-HD-139 편성된 날의 주제(책갈피 주제 23개 중 하나). 글을 바꿔 넣어도 주제는 그날에 남는다."""
+    client, svc, _, jobs, _ = api
+    first = await created(client, svc, jobs)
+    second = await created(client, svc, jobs)
+    topic_path = f"{SCHEDULE}/topic"
+    assert (await client.put(SCHEDULE, json={"days": [day_after(0), day_after(1)], "content_id": first})).status_code == 200
+
+    done = await client.put(topic_path, json={"days": [day_after(0), day_after(1)], "topic": "감사"})
+    assert done.status_code == 200, done.text
+    assert [(row["day"], row["topic"]) for row in done.json()] == [(day_after(0), "감사"), (day_after(1), "감사")]
+    assert (await client.get("/hoondok/ai-daily/today")).json()["topic"] == "감사"
+
+    replaced = await client.put(SCHEDULE, json={"days": [day_after(1)], "content_id": second})
+    assert replaced.json()[0]["topic"] == "감사"
+
+    assert (await client.put(topic_path, json={"days": [day_after(0)], "topic": None})).status_code == 200
+    week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(6)})).json()
+    assert [(row["day"], row["topic"]) for row in week] == [(day_after(0), None), (day_after(1), "감사")]
+    assert (await client.get("/hoondok/ai-daily/today")).json()["topic"] is None
+
+    assert (await client.put(topic_path, json={"days": [day_after(0)], "topic": "없는 주제"})).status_code == 422
+    assert (await client.put(topic_path, json={"days": [day_after(-1)], "topic": "감사"})).status_code == 409
+    # 편성 안 된 날이 섞이면 아무것도 바꾸지 않는다
+    assert (await client.put(topic_path, json={"days": [day_after(0), day_after(2)], "topic": "기쁨"})).status_code == 409
+    week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(0)})).json()
+    assert week[0]["topic"] is None
+
+
+async def test_today_carries_work_title_and_hides_without_right(api):
+    """오늘 훈독 판 제목은 권리 행의 책 이름. 권리 행이 빠지면 응답 자체가 null 이라 책 이름만 null 인 경우는 없다."""
+    client, svc, _, jobs, session = api
+    content_id = await created(client, svc, jobs)
+    assert (await client.put(SCHEDULE, json={"days": [day_after(0)], "content_id": content_id})).status_code == 200
+    assert (await client.get("/hoondok/ai-daily/today")).json()["work_title"] == "천성경"
+
+    right = await svc.repo.right_for("천성경.pdf")
+    assert right is not None
+    await session.delete(right)
+    await session.flush()
+    assert (await client.get("/hoondok/ai-daily/today")).json() is None
+
+
+def stored(start: int, end: int, slug: str = SLUG, status: str = "ready") -> AiDailyContent:
+    """관리자 생성 흐름을 거치지 않고 보관함에 넣는 글(편성 판정에 필요한 초안 포함)."""
+    return AiDailyContent(
+        volume="천성경.pdf", toc_slug=slug, location_label=f"말씀 {start}–{end}", paragraph_from=start,
+        paragraph_to=end, source_paragraphs=[P1], status=status, model="test", draft=draft(), quote_ok=True,
+    )
+
+
+async def test_today_carries_paragraph_count_volume_and_neighbor_ranges(api):
+    """앞뒤 대목 = 같은 절에서 겹치지 않는 준비된 글 중 바로 앞·뒤 구간(편성 여부 무관, 번호만)."""
+    client, svc, _, jobs, session = api
+    content_id = await created(client, svc, jobs)  # 말씀 1–3, 절의 첫 구간
+    await created(client, svc, jobs)  # 같은 범위를 다시 만든 글은 이웃이 아니다
+    later = stored(15, 17)
+    session.add_all([
+        stored(4, 6), stored(5, 9), later,
+        stored(4, 4, status="failed"),  # 준비되지 않은 글은 세지 않는다
+        stored(4, 5, slug="cheon-01-01-04"),  # 다른 절은 세지 않는다
+    ])
+    await session.flush()
+    assert (await client.put(SCHEDULE, json={"days": [day_after(0)], "content_id": content_id})).status_code == 200
+
+    today = (await client.get("/hoondok/ai-daily/today")).json()
+    assert today["paragraph_count"] == 17  # 목차의 절 말씀 수
+    assert today["volume"] == "천성경.pdf"
+    assert today["prev_range"] is None
+    assert today["next_range"] == {"paragraph_from": 4, "paragraph_to": 6}
+
+    # 절의 마지막 구간: 뒤는 없고, 앞은 끝이 가장 늦은 구간
+    [slot] = await svc.repo.schedule_days([today_kst()])
+    slot.content_id = later.id
+    await session.flush()
+    today = (await client.get("/hoondok/ai-daily/today")).json()
+    assert today["id"] == str(later.id)
+    assert today["prev_range"] == {"paragraph_from": 5, "paragraph_to": 9}
+    assert today["next_range"] is None
+
+
+def test_start_chunk_looks_only_after_jeol_heading():
+    """말씀 번호가 절마다 1부터라 앞 절의 말씀은 잡지 않는다. 절 제목이 없으면 찾지 않는다."""
+    chunks = [CHUNK_A, CHUNK_B]
+    assert start_chunk(chunks, 3, "말씀이신 하나님", P1) == 0
+    assert start_chunk(chunks, 3, "말씀이신 하나님", P3) == 1
+    assert (
+        start_chunk(chunks, 3, "말씀이신 하나님", "1 앞 절 말씀입니다. (9-9, 1959.9.9)")
+        is None
+    )
+    assert start_chunk([CHUNK_B], 3, "말씀이신 하나님", P1) is None
+
+
+async def test_today_carries_start_chunk_index_or_null(api):
+    """책에서 읽기가 갈 원문 위치 = 오늘 구간 첫 말씀이 든 청크. 못 찾거나 원문 저장소가 없으면 null 이고 응답은 그대로 나간다."""
+    client, svc, _, jobs, session = api
+    # 말씀 1–3: 말씀 1 은 절 제목과 같은 첫 청크
+    content_id = await created(client, svc, jobs)
+    days = {"days": [day_after(0)], "content_id": content_id}
+    assert (await client.put(SCHEDULE, json=days)).status_code == 200
+    today = (await client.get("/hoondok/ai-daily/today")).json()
+    assert today["start_chunk_index"] == 0
+
+    third, missing, offline = stored(3, 3), stored(4, 4), stored(1, 1)
+    third.source_paragraphs = [P3]
+    missing.source_paragraphs = ["4 원문에 없는 말씀입니다. (0-0, 1900.1.1)"]
+    session.add_all([third, missing, offline])
+    await session.flush()
+    [slot] = await svc.repo.schedule_days([today_kst()])
+
+    async def today_for(row: AiDailyContent):
+        slot.content_id = row.id
+        await session.flush()
+        response = await client.get("/hoondok/ai-daily/today")
+        assert response.status_code == 200
+        assert response.json()["id"] == str(row.id)
+        return response.json()["start_chunk_index"]
+
+    assert await today_for(third) == 1
+    assert await today_for(missing) is None
+    svc.source_client = None
+    assert await today_for(offline) is None
+
+
+class CountingSource(FakeSource):
+    """scroll 횟수를 세고, hang 이면 응답하지 않는 원문 저장소."""
+
+    def __init__(self, chunks):
+        super().__init__(chunks)
+        self.calls = 0
+        self.hang = False
+
+    async def scroll(self, collection_name, **kwargs):
+        self.calls += 1
+        if self.hang:
+            await asyncio.sleep(60)
+        return await super().scroll(collection_name, **kwargs)
+
+
+async def test_start_chunk_index_waits_briefly_and_remembers_not_found(api, monkeypatch):
+    """오늘 응답은 원문 저장소를 짧게만 기다린다. 못 찾은 글은 원문을 다시 읽지 않고, 일시 실패는 잠시 뒤 다시 찾는다."""
+    _, svc, _, _, _ = api
+    source = CountingSource([CHUNK_A, CHUNK_B])
+    svc.source_client = source
+    monkeypatch.setattr(ai_daily_service, "START_CHUNK_TIMEOUT", 0.05)
+
+    missing = stored(4, 4)
+    missing.source_paragraphs = ["4 원문에 없는 말씀입니다. (0-0, 1900.1.1)"]
+    assert await svc.start_chunk_index(missing) is None
+    assert await svc.start_chunk_index(missing) is None
+    assert source.calls == 1
+
+    slow = stored(3, 3)
+    slow.source_paragraphs = [P3]
+    source.hang = True
+    assert await svc.start_chunk_index(slow) is None
+    # 장애 동안은 다시 묻지 않는다
+    assert await svc.start_chunk_index(slow) is None
+    assert source.calls == 2
+    # 다시 물을 시각이 지나면 찾는다
+    source.hang = False
+    ai_daily_service._START_RETRY_AT.pop((slow.id, slow.toc_slug, slow.paragraph_from))
+    assert await svc.start_chunk_index(slow) == 1
+
+
+async def test_today_switches_at_kst_five_am(api, monkeypatch):
+    """새벽 0~5시는 전날 편성을 그대로 준다 — 서비스 하루는 KST 05:00 에 넘어간다."""
+    client, _, _, _, session = api
+    night, morning = stored(1, 3), stored(4, 6)
+    session.add_all([night, morning])
+    session.add_all([
+        AiDailySchedule(day=date(2030, 1, 1), content_id=night.id),
+        AiDailySchedule(day=date(2030, 1, 2), content_id=morning.id),
+    ])
+    await session.flush()
+
+    def at(hour: int, minute: int):
+        moment = datetime(2030, 1, 2, hour, minute, tzinfo=KST)
+        monkeypatch.setattr(ai_daily_service, "today_kst", lambda: today_kst(moment))
+
+    at(4, 59)
+    before = (await client.get("/hoondok/ai-daily/today")).json()
+    assert (before["open_date"], before["id"]) == ("2030-01-01", str(night.id))
+    at(5, 0)
+    after = (await client.get("/hoondok/ai-daily/today")).json()
+    assert (after["open_date"], after["id"]) == ("2030-01-02", str(morning.id))
 
 
 async def test_list_aggregates_and_delete_keeps_only_past_days(api):

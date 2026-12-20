@@ -101,19 +101,18 @@ export function interestOption(id: string): InterestOption | null {
   return INTEREST_OPTIONS.find((o) => o.id === id) ?? null;
 }
 
-/** short = 홈 하늘 칩처럼 좁은 자리에 쓰는 짧은 이름. 고르는 화면은 label 문장을 그대로 쓴다 */
-export type MoodOption = { id: string; label: string; short: string; tags: readonly string[] };
+export type MoodOption = { id: string; label: string; tags: readonly string[] };
 
 /** 질문 2 요즘 마음. 두 개까지 고른다. */
 export const MOOD_OPTIONS: readonly MoodOption[] = [
-  { id: "tired", label: "지쳤어요", short: "지침", tags: ["위로", "고난·인내"] },
-  { id: "thankful", label: "감사해요", short: "감사", tags: ["감사"] },
-  { id: "worry", label: "고민이 있어요", short: "고민", tags: ["믿음", "기도"] },
-  { id: "lonely", label: "외로워요", short: "외로움", tags: ["위로", "하나님(하늘부모님)"] },
-  { id: "seeking", label: "길을 찾고 있어요", short: "길 찾기", tags: ["사명", "희망"] },
-  { id: "relation", label: "관계가 어려워요", short: "관계", tags: ["용서", "겸손"] },
-  { id: "restart", label: "다시 시작하고 싶어요", short: "다시 시작", tags: ["희망", "용서"] },
-  { id: "joy", label: "기쁜 일이 있어요", short: "기쁨", tags: ["기쁨", "감사"] },
+  { id: "tired", label: "지쳤어요", tags: ["위로", "고난·인내"] },
+  { id: "thankful", label: "감사해요", tags: ["감사"] },
+  { id: "worry", label: "고민이 있어요", tags: ["믿음", "기도"] },
+  { id: "lonely", label: "외로워요", tags: ["위로", "하나님(하늘부모님)"] },
+  { id: "seeking", label: "길을 찾고 있어요", tags: ["사명", "희망"] },
+  { id: "relation", label: "관계가 어려워요", tags: ["용서", "겸손"] },
+  { id: "restart", label: "다시 시작하고 싶어요", tags: ["희망", "용서"] },
+  { id: "joy", label: "기쁜 일이 있어요", tags: ["기쁨", "감사"] },
 ];
 
 export const MAX_MOODS = 2;
@@ -158,8 +157,4 @@ export function interestLabel(id: string): string | null {
 
 export function moodLabel(id: string): string | null {
   return MOOD_OPTIONS.find((o) => o.id === id)?.label ?? null;
-}
-
-export function moodShortLabel(id: string): string | null {
-  return MOOD_OPTIONS.find((o) => o.id === id)?.short ?? null;
 }

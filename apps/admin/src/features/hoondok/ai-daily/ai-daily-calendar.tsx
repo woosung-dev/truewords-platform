@@ -30,6 +30,8 @@ function shiftMonth(month: string, delta: number): string {
 }
 
 const toMap = (rows: AiDailyScheduleDay[] | undefined) => new Map((rows ?? []).map((row) => [row.day, row.content]));
+const topicMap = (rows: AiDailyScheduleDay[] | undefined) =>
+  new Map((rows ?? []).map((row) => [row.day, row.topic ?? null]));
 
 /** 같은 글끼리 날짜를 묶는다 — 글마다 PUT 한 번. */
 export function groupByContent(rows: AiDailyScheduleDay[]): [string, string[]][] {
@@ -59,6 +61,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
   });
   // 오늘 확인 대화상자는 다른 달을 보고 있어도 오늘 칸을 알아야 한다
   const scheduled = new Map([...toMap(weekQuery.data), ...toMap(monthQuery.data)]);
+  const topics = new Map([...topicMap(weekQuery.data), ...topicMap(monthQuery.data)]);
   const weekSchedule = toMap(weekQuery.data);
   const emptyDates = weekQuery.isSuccess
     ? Array.from({ length: 7 }, (_, index) => addDays(today, index)).filter((day) => !weekSchedule.has(day))
@@ -269,6 +272,7 @@ export function AiDailyCalendar({ today, initialDate }: { today: string; initial
               days={selected}
               multi={multi}
               scheduled={scheduled}
+              topics={topics}
             />
           ) : (
             <p role="status" className="text-sm text-muted-foreground">

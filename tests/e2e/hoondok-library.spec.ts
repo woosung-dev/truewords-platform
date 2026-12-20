@@ -13,12 +13,12 @@ async function signUp(page: import("@playwright/test").Page, prefix: string) {
 }
 
 for (const width of [375, 768, 1280]) {
-  test(`말씀 실데이터 ${width}px: 서고 · 검색 · 원문 · 읽음`, async ({ page }) => {
+  test(`말씀 실데이터 ${width}px: 서고 · 검색 · 원문`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const response = await page.goto("/library");
     expect(response?.status()).toBe(200);
     // 저작물 → 권 → 원문 3계층 (PLAN-HD-007)
-    await page.getByRole("link", { name: new RegExp(workTitle) }).click();
+    await page.getByRole("link", { name: `${workTitle} 원문 읽기`, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${seriesPath}$`));
     await expect(page.getByRole("link", { name: /^1권/ })).toBeVisible();
     await page.getByRole("link", { name: /355권/ }).click();
@@ -33,13 +33,46 @@ for (const width of [375, 768, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(
       0,
     );
-    // 그날 첫 기록 전에는 "오늘 말씀 읽었습니다" 한 번 누르기가 다음 구간보다 먼저다
-    await page.getByRole("button", { name: "오늘 말씀 읽었습니다", exact: true }).click();
-    await page.getByRole("button", { name: "이번엔 그냥 마칠게요" }).click();
-    await page.goto("/");
-    await expect(page.locator(".mission").filter({ hasText: "말씀 읽기" })).toHaveAttribute("data-done", "");
+    // 공개 AI 요약이 없는 장은 "AI 요약" 도구와 "오늘 말씀 읽었습니다"를 보이지 않는다(시드 요약은 천성경에만 있다)
+    await expect(page.getByRole("button", { name: "AI 요약" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /오늘 말씀 읽/ })).toHaveCount(0);
   });
 }
+
+test("요약이 있는 장: 오늘 말씀 읽었습니다 → 홈 말씀 읽기 완료", async ({ page }) => {
+  // 시드 요약(천성경 E2E)은 본문 청크가 없어 원문을 읽을 수 없다 — 목록 응답만 이 권 1장(position 2)의 공개 요약 1건으로 바꾼다.
+  // 읽음 기록과 홈 미션은 실제 경로 그대로다.
+  await page.route(/\/api\/backend\/hoondok\/ai-summaries\?volume=/, (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "00000000-0000-5000-8000-000000000355",
+          slug: "e2e-355-ch1",
+          content_right_id: "00000000-0000-5000-8000-000000000356",
+          work_title: workTitle,
+          group_title: "제1편 감사의 길 · 1장 이웃을 듣는 마음",
+          title: "이웃을 듣는 마음",
+          lead: "E2E 합성 요약",
+          position: 1,
+          section_position: 2,
+          book_series: "father_anthology",
+        },
+      ],
+    }),
+  );
+  await page.goto(wordsPath);
+  await expect(page.locator("main")).toContainText("1번째 합성 문장");
+  // 그날 첫 기록 전에는 "오늘 말씀 읽었습니다" 한 번 누르기가 다음 구간보다 먼저다
+  await page.getByRole("button", { name: "오늘 말씀 읽었습니다", exact: true }).click();
+  await page.getByRole("button", { name: "이번엔 그냥 마칠게요" }).click();
+  await page.goto("/");
+  await expect(
+    page
+      .locator(".mission")
+      .filter({ hasText: /말씀 (이어 )?읽기/ })
+      .getByText("오늘 읽음"),
+  ).toBeVisible();
+});
 
 test("공개 API: 기본 거부 · 검색 전용 · 목차 칸 구간 · 출처 직접 이동", async ({ request }) => {
   const library = await request.get("/api/backend/hoondok/library");
@@ -91,7 +124,7 @@ test("공개 API: 기본 거부 · 검색 전용 · 목차 칸 구간 · 출처 
   );
 });
 
-test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말씀 · /read 반영", async ({ page }) => {
+test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말씀", async ({ page }) => {
   const { status } = await signInWithGoogleApi(page, { email: `journey-${Date.now()}@example.com`, name: "여정" });
   expect(status).toBe("created");
   const create = await page.request.post("/api/backend/hoondok/me/jeongseong", {
@@ -102,9 +135,8 @@ test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말
   const first = await (await page.request.get("/api/backend/hoondok/me/jeongseong/today")).json();
   expect(first.status).toBe("available");
   expect(first.reading.body).toContain("합성 문장");
-  await page.goto("/read");
-  await expect(page.locator("main")).toContainText(first.reading.body);
-  expect((await page.request.post("/api/backend/hoondok/missions/read/complete", { headers })).status()).toBe(201);
+  // 정성 일차는 별 기준이라 네 단계 훈독(meditate) 기록으로 남긴다(read 는 전환일 ENT-HD-040 뒤로 세지 않는다)
+  expect((await page.request.post("/api/backend/hoondok/missions/meditate/complete", { headers })).status()).toBe(201);
   const again = await (await page.request.get("/api/backend/hoondok/me/jeongseong/today")).json();
   expect(again.reading.id).toBe(first.reading.id);
   const previousDay = await page.request.post("/api/backend/__e2e/jeongseong/previous-day", { headers });
@@ -112,21 +144,18 @@ test("정성: 같은 날 유지 · 실제 완료 · 전날 이력 뒤 다른 말
   const next = await (await page.request.get("/api/backend/hoondok/me/jeongseong/today")).json();
   expect(next.status).toBe("available");
   expect(next.reading.body).not.toBe(first.reading.body);
-  // 홈에는 정성 말씀 제목을 싣는 판이 없다(DEC-PWA-030) — 바뀐 말씀은 /read 에서 본다
-  await page.goto("/read");
-  await expect(page.locator("main")).toContainText(next.reading.body);
-  await page.getByRole("button", { name: "훈독 완료", exact: true }).click();
-  await expect(page.getByText("연속 2일째 이어가고 있어요")).toBeVisible();
+  // 말씀 읽기 화면(/read)은 없앴다 — 둘째 날 완료도 API 로 남긴다
+  expect((await page.request.post("/api/backend/hoondok/missions/meditate/complete", { headers })).status()).toBe(201);
   await page.goto("/");
-  // 홈 정성 카드는 날짜 기준 일차만 적는다(읽은 날 분수 없음, DEC-PWA-023). 읽은 날 수는 아래 API 로 본다
-  await expect(page.getByText("2일차", { exact: true })).toBeVisible();
+  // 홈 정성 칩은 날짜 기준 일째만 적는다(읽은 날 분수 없음, DEC-PWA-023). 읽은 날 수는 아래 API 로 본다
+  await expect(page.getByRole("link", { name: "정성 2일째 · 감사" })).toBeVisible();
   const current = await (await page.request.get("/api/backend/hoondok/me/jeongseong")).json();
   expect(current.period.duration_days).toBe(7);
   expect(current.period.progress.done_days).toBe(2);
   expect(current.period.progress.missed_days).toBe(0);
   const summary = await (await page.request.get("/api/backend/hoondok/me/summary")).json();
   expect(summary.streak_days).toBe(2);
-  expect(summary.today.read).toBe(true);
+  expect(summary.today.meditate).toBe(true);
 });
 
 test("AI 질문의 실제 응답 근거에서 인용한 원문 구간으로 이동한다", async ({ page }) => {
@@ -159,9 +188,8 @@ test("장 목차로 이동하고 기기 이어 읽기로 마지막 구간에 복
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")))
     .toMatchObject({ volume, chunk_index: 20 });
   await page.goto("/library");
-  await expect(page.getByRole("heading", { name: "이어 읽기", exact: true })).toBeVisible();
-  await page.locator("a.resume").click();
-  await expect(page).toHaveURL(/\?at=20$/);
+  await page.getByRole("link", { name: "21단락부터 이어 읽기" }).click();
+  await expect(page).toHaveURL(/\?at=20&from=resume$/);
   await expect(page.getByRole("article", { name: "원문 본문" })).toContainText("21번째 합성 문장");
 });
 
@@ -186,7 +214,11 @@ test("단락 형광펜은 새로고침 뒤에도 남고 이어 읽기는 서고�
   await page.goto("/library");
   await expect(page.getByRole("heading", { name: "북마크", exact: true })).toHaveCount(0);
   // 이어 읽기는 서버 값으로 바뀐다 — 원문을 연 페이지의 첫 단락이 기준이다(홈 카드와 같은 문구)
-  await expect(page.getByText("355권 · 1단락부터 이어 읽어요")).toBeVisible();
+  await expect(page.getByRole("link", { name: "1단락부터 이어 읽기", exact: true })).toBeVisible();
+  // 로그인 계정은 최근 읽은 말씀 목록에도 같은 자리가 모인다(결정 17)
+  await expect(
+    page.getByRole("region", { name: "최근 읽은 말씀" }).getByRole("link", { name: /355권 1단락부터 이어 읽기/ }),
+  ).toBeVisible();
 });
 
 // 형광펜 단위는 사용자가 고른 구절이다. 헤드리스에서 길게 누르기·끌기를 흉내 내지 않고 Range 로 선택을 만든다.

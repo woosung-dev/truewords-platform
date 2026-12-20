@@ -17,12 +17,19 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import today_kst
 from app.main import app
 from app.modules.admin.auth import create_access_token
 from app.modules.hoondok.dependencies import get_jeongseong_repository, get_meditation_share_repository, get_mission_repository
 from app.modules.hoondok.practice.jeongseong import compute_progress
-from app.modules.hoondok.models import ClientErrorEvent, JeongseongPeriod, JeongseongReading, MissionLog
+from app.modules.hoondok.models import (
+    ClientErrorEvent,
+    JeongseongPeriod,
+    JeongseongReading,
+    MissionLog,
+    OfficialJeongseong,
+)
 from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
 from app.modules.hoondok.practice.schemas import JeongseongCreate
 from app.modules.hoondok.practice.service import JeongseongService
@@ -78,6 +85,14 @@ def test_progress_missed_excludes_today_and_clamps_to_end():
     assert compute_progress(TODAY - timedelta(days=20), 21, _days(*range(-20, 1)), TODAY).percent == 100
 
 
+def test_progress_one_day_period():
+    # 1일 정성: 시작일이 곧 마지막 날
+    p = compute_progress(TODAY, 1, _days(0), TODAY)
+    assert p.state == "active" and p.end_on == TODAY and p.remaining_days == 0 and p.done_days == 1 and p.percent == 100
+    p = compute_progress(TODAY - timedelta(days=1), 1, set(), TODAY)
+    assert p.state == "completed" and p.missed_days == 1 and p.percent == 0
+
+
 # --- repository · service (aiosqlite) -------------------------------------------
 
 
@@ -94,9 +109,11 @@ async def session():
                 User.__table__,
                 UserIdentity.__table__,
                 MissionLog.__table__,
+                OfficialJeongseong.__table__,  # pyright: ignore[reportAttributeAccessIssue]
                 JeongseongPeriod.__table__,
                 JeongseongReading.__table__,
                 ClientErrorEvent.__table__,
+                SQLModel.metadata.tables["hoondok_rule_cutovers"],
             ],
         )
     session = AsyncSession(engine, expire_on_commit=False)
@@ -255,6 +272,24 @@ async def test_last_ended_shows_completed_within_seven_days(session: AsyncSessio
 
 
 @pytest.mark.asyncio
+async def test_one_day_period_completes_next_day(session: AsyncSession):
+    """직접 정한 1일 정성 — 시작일이 마지막 날이고, 다음 날 읽으면 completed 로 정리돼 새 정성을 시작할 수 있다."""
+    clock = {"today": TODAY}
+    service = _service(session, today_fn=lambda: clock["today"])
+    user_id = uuid.uuid4()
+    created = await service.create(user_id, JeongseongCreate(topic="감사", duration_days=1))
+    assert created.progress.state == "active" and created.progress.end_on == TODAY
+    assert created.progress.remaining_days == 0
+
+    clock["today"] = TODAY + timedelta(days=1)
+    current = await service.get_current(user_id)
+    assert current.period is None
+    assert current.last_ended is not None and current.last_ended.id == created.id
+    again = await service.create(user_id, JeongseongCreate(topic="감사", duration_days=365))
+    assert again.progress.end_on == TODAY + timedelta(days=365)
+
+
+@pytest.mark.asyncio
 async def test_last_ended_ignores_abandoned(session: AsyncSession):
     repo = JeongseongRepository(session)
     service = _service(session)
@@ -404,6 +439,10 @@ class _Logs:
     async def list_dates(self, user_id, kind):
         return sorted(d for u, d, k in self.rows if u == user_id and k == kind)
 
+    async def list_star_dates(self, user_id):
+        # 전환일 행 없음 = 옛 기준(훈독하기·말씀 읽기·네 단계 훈독)
+        return sorted({d for u, d, k in self.rows if u == user_id and k in ("read", "study", "meditate")})
+
 
 class _Periods:
     def __init__(self) -> None:
@@ -416,6 +455,9 @@ class _Periods:
     async def get_last_ended(self, user_id):
         ended = [p for p in self.rows.values() if p.user_id == user_id and p.status != "active"]
         return max(ended, key=lambda p: p.ended_at, default=None)
+
+    async def get_active_official(self, user_id):
+        return None  # 이 파일은 개인 정성만 다룬다 — 공식 정성은 test_hoondok_official_jeongseong.py
 
     async def create(self, period: JeongseongPeriod) -> JeongseongPeriod:
         if await self.get_active(period.user_id) is not None:
@@ -469,10 +511,12 @@ def test_router_401_403_422_201_409_and_get_null(client: TestClient):
 
     client.cookies.set(COOKIE_NAME, IdentityService.issue_token(client.hoondok_user))
     assert client.post(PATH, json=body).status_code == 403  # CSRF 헤더 없음
-    assert client.get(PATH).json() == {"period": None, "last_ended": None}
+    assert client.get(PATH).json() == {"period": None, "last_ended": None, "official": None}
 
     for bad in (
-        {**body, "duration_days": 10},  # Literal 밖
+        {**body, "duration_days": 0},  # 1~365 밖
+        {**body, "duration_days": 366},
+        {**body, "duration_days": 21.5},
         {**body, "topic": "   "},  # strip 후 빈 주제
         {**body, "topic": "가" * 41},
         {**body, "started_on": "2020-01-01"},  # 오늘~+30 밖
@@ -522,10 +566,32 @@ def test_router_delete_abandons_204_then_404(client: TestClient):
 
     row = client.periods.rows[uuid.UUID(created.json()["id"])]
     assert row.status == "abandoned" and row.ended_at is not None
-    assert client.get(PATH).json() == {"period": None, "last_ended": None}
+    assert client.get(PATH).json() == {"period": None, "last_ended": None, "official": None}
     assert client.delete(PATH, headers=XHR).status_code == 404
     # 그만둔 뒤 새 기간 시작 가능
     assert client.post(PATH, json={"topic": "다시", "duration_days": 7}, headers=XHR).status_code == 201
+
+
+def test_router_duration_bounds_and_start_window(client: TestClient):
+    """기간은 1~365일, 시작일은 오늘~+30일. 미래 시작은 예정(upcoming)으로 보인다."""
+    client.cookies.set(COOKIE_NAME, IdentityService.issue_token(client.hoondok_user))
+    today = today_kst()
+    for days in (1, 365):
+        created = client.post(PATH, json={"topic": "감사", "duration_days": days}, headers=XHR)
+        assert created.status_code == 201, created.text
+        progress = created.json()["progress"]
+        assert progress["end_on"] == (today + timedelta(days=days - 1)).isoformat()
+        assert progress["state"] == "active"
+        assert client.delete(PATH, headers=XHR).status_code == 204
+
+    late = (today + timedelta(days=31)).isoformat()
+    assert client.post(PATH, json={"topic": "감사", "duration_days": 7, "started_on": late}, headers=XHR).status_code == 422
+
+    edge = (today + timedelta(days=30)).isoformat()
+    created = client.post(PATH, json={"topic": "감사", "duration_days": 7, "started_on": edge}, headers=XHR)
+    assert created.status_code == 201, created.text
+    assert created.json()["started_on"] == edge and created.json()["progress"]["state"] == "upcoming"
+    assert client.get(PATH).json()["period"]["progress"]["state"] == "upcoming"
 
 
 def test_router_resolution_and_last_ended_without_day_counts(client: TestClient):

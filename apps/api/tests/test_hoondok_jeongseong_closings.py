@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow
 from app.main import app
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardService
@@ -23,6 +24,7 @@ from app.modules.hoondok.models import (
     JeongseongClosing,
     JeongseongPeriod,
     JeongseongReading,
+    OfficialJeongseong,
     WordCard,
 )
 from app.modules.hoondok.practice.repository import JeongseongClosingRepository, JeongseongRepository
@@ -86,7 +88,7 @@ async def ctx():
     engine = create_async_engine(
         "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
-    tables = [User, UserIdentity, JeongseongPeriod, JeongseongReading, WordCard, CardReceipt, ContentRight, JeongseongClosing]
+    tables = [User, UserIdentity, JeongseongPeriod, JeongseongReading, WordCard, CardReceipt, ContentRight, JeongseongClosing, RuleCutoverRow]
     tables += [CardCollection, CardCollectionItem]  # 내 책갈피 목록(API-HD-051)이 담긴 모음도 읽는다
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
@@ -279,7 +281,7 @@ async def test_account_deletion_purges_closings_before_periods():
     def _fk_on(dbapi_conn, _record) -> None:  # pyright: ignore[reportUnusedFunction]
         dbapi_conn.execute("PRAGMA foreign_keys=ON")
 
-    tables = [User, JeongseongPeriod, JeongseongReading, ClientErrorEvent, WordCard, JeongseongClosing]
+    tables = [User, OfficialJeongseong, JeongseongPeriod, JeongseongReading, ClientErrorEvent, WordCard, JeongseongClosing]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
@@ -319,6 +321,7 @@ async def test_account_deletion_purges_closings_before_periods():
         user_prefs=noop,  # pyright: ignore[reportArgumentType]
         recent_searches=noop,  # pyright: ignore[reportArgumentType]
         user_personal=noop,  # pyright: ignore[reportArgumentType]
+        weekly_bookmarks=noop,  # pyright: ignore[reportArgumentType]
     )
     assert purgers.index(closings) < purgers.index(periods)
     for purger in purgers:
@@ -348,4 +351,4 @@ def test_alembic_has_single_head():
     root = Path(__file__).resolve().parents[1]
     config = Config(str(root / "alembic.ini"))
     config.set_main_option("script_location", str(root / "alembic"))
-    assert ScriptDirectory.from_config(config).get_heads() == ["zu1d2e3f4a5b"]
+    assert ScriptDirectory.from_config(config).get_heads() == ["24bbf2a954e9"]

@@ -11,54 +11,16 @@
 }
 
 [data-app="hoondok"] {
-  /* ---------- 1. 책 (받는 순간 무대, em 단위) ---------- */
-  .bk {
-    position: relative;
-    width: 17.6em;
-    height: 23.2em;
-    font-size: 10px;
-    perspective: 42em;
-  }
-  /* .bk 의 font-size(10px)는 글자 크기가 아니라 em 으로 그린 책 일러스트의 축척이다 — 타입 스케일 대상이 아니다 */
-  .bk__pages {
-    position: absolute;
-    left: 1.2em;
-    right: -0.5em;
-    top: 0.5em;
-    bottom: -0.3em;
-    background: repeating-linear-gradient(90deg, var(--pages) 0 0.3em, var(--pages-line) 0.3em 0.36em);
-    border-radius: 0.2em 0.6em 0.6em 0.2em;
-    box-shadow: 0 1em 2em var(--umber-14);
-  }
-  .bk__glow {
-    position: absolute;
-    left: 1.2em;
-    top: 0.5em;
-    width: 5em;
-    bottom: 0;
-    background: linear-gradient(90deg, var(--glow), var(--glow-0));
-    opacity: 0;
-    border-radius: 0.2em;
-  }
-  .bk__rib {
-    position: absolute;
-    left: 10.8em;
-    top: -13em;
-    width: 3.6em;
-    height: 16em;
-    will-change: transform;
-  }
-  .bk.is-closed .bk__rib {
-    transform: translateY(11em);
-  }
-  .bk__rib-body {
+  /* ---------- 1. 리본 (정원으로 날아가는 카드, em 단위) ---------- */
+  /* 리본 한 줄(ribbon.tsx) — 크기는 부모 font-size(em) */
+  .rib__body {
     position: absolute;
     inset: 0;
     background: var(--accent);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 94%, 0 100%);
     box-shadow: inset -0.4em 0 0 var(--shade-8);
   }
-  .bk__rib-heart {
+  .rib__heart {
     position: absolute;
     left: 50%;
     top: 1.2em;
@@ -67,7 +29,7 @@
     margin-left: -0.9em;
     color: var(--rib-heart);
   }
-  .bk__tas {
+  .rib__tas {
     position: absolute;
     left: 50%;
     bottom: 100%;
@@ -78,7 +40,7 @@
     transform-origin: 50% 100%;
     will-change: transform;
   }
-  .bk__tas::before {
+  .rib__tas::before {
     content: "";
     position: absolute;
     left: 50%;
@@ -89,7 +51,7 @@
     border-radius: 50%;
     background: var(--accent-strong);
   }
-  .bk__tas::after {
+  .rib__tas::after {
     content: "";
     position: absolute;
     left: 50%;
@@ -100,60 +62,17 @@
     border-radius: 0.6em 0.6em 0.2em 0.2em;
     background: repeating-linear-gradient(90deg, var(--tassel) 0 0.2em, var(--accent-strong) 0.2em 0.38em);
   }
-  .bk__cover {
-    position: absolute;
-    inset: 0;
-    background: var(--cover);
-    border-radius: 0.3em 0.8em 0.8em 0.3em;
-    transform-origin: 0 50%;
-    will-change: transform;
-    box-shadow:
-      inset 1.6em 0 0 var(--cover-2),
-      inset 1.75em 0 0 var(--shade-6),
-      0 0.2em 0.6em var(--umber-18);
-    backface-visibility: hidden;
-  }
-  .bk__plate {
-    position: absolute;
-    left: 3.6em;
-    right: 1.8em;
-    top: 4.2em;
-    padding: 1.2em 0.8em;
-    background: var(--plate);
-    border: 0.1em solid var(--plate-line);
-    border-radius: 0.3em;
-    text-align: center;
-  }
-  .bk__plate b {
-    display: block;
-    font-size: 2.4em;
-    letter-spacing: 0.14em;
-    line-height: 1.2;
-    font-weight: 700;
-    color: var(--ink);
-    word-break: keep-all;
-  }
-  .bk__plate span {
-    display: block;
-    font-size: 1.25em;
-    color: var(--ink-2);
-    margin-top: 0.4em;
-  }
 
   /* ---------- 4. 받기·읽기 (023) ---------- */
+  /* 봉투 네 겹과 카드가 z-index 로 끼워 쌓이므로 무대 밖(머리줄·시트)과 섞이지 않게 가둔다 */
   .bmk-stage {
     position: relative;
-  }
-  .bmk-date {
-    margin: 0 auto 10px;
-    max-width: 380px;
-    font-size: var(--fs-md);
-    color: var(--ink-3);
+    isolation: isolate;
   }
   .bmk-card {
+    z-index: 10;
     max-width: 380px;
     margin: 0 auto;
-    transform-origin: 0 0;
     will-change: transform;
     box-shadow: 0 30px 50px -24px var(--umber-28);
   }
@@ -169,43 +88,104 @@
   .bmk--wait .bmk-actions {
     visibility: hidden;
   }
+  /* 받는 순간 봉투(시안 anim-2 ②). 카드 자리와 같은 상자이고, 봉투 크기·위치는 카드 폭·높이에 대한 비율이다.
+     쌓임 맥락을 만들지 않아야(z-index·transform·opacity 없음) 봉투 겹이 카드 앞뒤로 끼워진다 */
   .bmk-moment {
     position: absolute;
     inset: 0;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    max-width: 380px;
+    margin: 0 auto;
     pointer-events: none;
   }
   .bmk-moment[hidden] {
     display: none;
   }
-  .bmk-moment__date {
-    margin: 0 0 4px;
-    font-size: var(--fs-sm);
-    color: var(--ink-3);
-  }
-  .bmk-moment__t {
-    margin: 0;
-    font-size: var(--fs-xl);
-    font-weight: 700;
-  }
-  .bmk-moment__bk {
-    margin-top: 150px;
+  .bmk-env {
+    position: absolute;
+    left: 7.14%;
+    top: 41.1%;
+    width: 85.7%;
+    height: 57.1%;
     will-change: transform, opacity;
   }
-  .bmk-moment__cap {
-    margin: 34px 0 0;
-    font-size: var(--fs-md);
-    color: var(--ink-2);
-    opacity: 0;
+  .bmk-env--back {
+    z-index: 6;
   }
-  /* 책에 다시 꽂기: 머리 글자는 보이지 않는다 */
-  .bmk--fold .bmk-moment__date,
-  .bmk--fold .bmk-moment__t {
-    opacity: 0;
+  .bmk-env--flap-back {
+    z-index: 7;
+  }
+  .bmk-env--pocket {
+    z-index: 11;
+  }
+  .bmk-env--flap {
+    z-index: 12;
+  }
+  .bmk-env__back,
+  .bmk-env__pocket {
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+  }
+  .bmk-env__back {
+    background: linear-gradient(180deg, var(--env-back), var(--env-back-2));
+    box-shadow: 0 22px 40px -22px var(--umber-28);
+  }
+  /* 주머니: 위가 V 로 파여 카드가 그 사이로 빠져나온다 */
+  .bmk-env__pocket {
+    background: linear-gradient(180deg, var(--env-pocket), var(--card-paper));
+    clip-path: polygon(0 0, 50% 46%, 100% 0, 100% 100%, 0 100%);
+    box-shadow: inset 0 -1px 0 var(--plate-line);
+  }
+  .bmk-env__pocket::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(160deg, transparent 40%, var(--umber-7));
+  }
+  /* 덮개 앞(봉인 달린 면)은 윗변을 축으로 세워지며 사라지고, 안쪽 면은 아랫변(봉투 윗변)을 축으로 위로 펼쳐진다 */
+  .bmk-env__flap,
+  .bmk-env__flap-back {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 54%;
+    will-change: transform;
+  }
+  .bmk-env__flap {
+    top: 0;
+    transform-origin: 50% 0;
+  }
+  /* 세모는 가상 요소에 그린다 — 덮개에 clip-path 를 걸면 끝에 걸친 봉인까지 잘린다 */
+  .bmk-env__flap::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, var(--env-flap), var(--env-flap-2));
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .bmk-env__flap-back {
+    top: -54%;
+    transform-origin: 50% 100%;
+    background: linear-gradient(0deg, var(--env-flap-in), var(--env-flap-in-2));
+    clip-path: polygon(0 100%, 100% 100%, 50% 0);
+  }
+  .bmk-env__seal {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    display: grid;
+    place-items: center;
+    width: 11.3%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--rib-heart);
+    box-shadow: 0 2px 6px var(--umber-28);
+    transform: translate(-50%, -76%);
+  }
+  .bmk-env__seal svg {
+    width: 47%;
+    height: 47%;
   }
   .bmk-actions {
     display: flex;
@@ -213,7 +193,24 @@
     gap: 10px;
     width: 100%;
     max-width: 380px;
-    margin: 20px auto 0;
+    margin: 14px auto 0;
+  }
+  /* 카드 아래 첫 줄: 보내기 · 모음에 담기(로그인). 버튼이 하나면 한 줄을 다 쓴다 */
+  .bmk-send {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 10px;
+  }
+  .bmk-send .btn {
+    padding: 0 12px;
+  }
+  .bmk-send .btn[aria-pressed="true"] {
+    color: var(--accent-strong);
+  }
+  /* 봉투에 다시 넣기는 엮인 줄 아래에 둔다 */
+  .bmk-fold {
+    margin-top: 12px;
   }
   .bmk-row2 {
     display: grid;
@@ -222,13 +219,6 @@
   }
   .bmk-row2 .btn {
     padding: 0 12px;
-  }
-  /* 모음에 담기가 셋째 버튼이면 아래 한 줄을 다 쓴다(390 에서 세 칸은 글이 넘친다) */
-  .bmk-row2--3 .btn:nth-child(3) {
-    grid-column: 1 / -1;
-  }
-  .bmk-row2 .btn[aria-pressed="true"] {
-    color: var(--accent-strong);
   }
   .bmk-saved {
     margin: 8px 0 0;
@@ -256,6 +246,31 @@
   }
   .bmk-toast[data-on] {
     opacity: 1;
+  }
+  /* 아이콘을 앞에 둔 굵은 알약(시안 s08 "정원에 꽂아 두었어요") — 금색 체크 */
+  .bmk-toast--icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    background: var(--espresso);
+    color: var(--photo-paper);
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: var(--shadow-2);
+  }
+  .bmk-toast--icon svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--gold-2);
+  }
+  /* PC 는 정원 링크가 위 머리줄에 있다 — 날아간 카드를 따라 위에 띄워 아래 '오늘 훈독으로' 버튼을 가리지 않는다 */
+  @media (min-width: 1024px) {
+    .bmk-toast.bmk-toast--icon {
+      top: 88px;
+      bottom: auto;
+    }
   }
 
   /* ---------- 5. 건네기 시트 (024): 바로 보낼 수 없을 때 보이는 링크 ---------- */
@@ -1852,14 +1867,6 @@
     transform: translateX(-50%);
     text-shadow: 0 1px 8px var(--shade-30);
   }
-  .pc__veil {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    background: var(--accent);
-    opacity: 0;
-    pointer-events: none;
-  }
 
   /* 가로형(3:2) 사진 카드 = 홈 "오늘의 책갈피" 연 판. 긴 말씀이면 비율보다 길게 늘어난다(원문은 줄이지 않는다).
      글자 크기 클래스(.pc--q-*)·.pc--feed 보다 뒤에 둬서 같은 특이도에서 이긴다 */
@@ -2107,6 +2114,78 @@
   }
   .pcs-more {
     margin-top: 16px;
+  }
+  /* 보내기 시트(시안 s09): 미리보기는 틀 없이 카드 그림자만, 고르기는 작은 라벨과 같은 줄에 둔다(콜라주 시트는 그대로) */
+  .pcs--send .pcs-pv {
+    padding: 4px 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .pcs--send .pcs-pv img {
+    width: min(236px, 64%, 36dvh * 4 / 5);
+    border-radius: 12px;
+    box-shadow: var(--shadow-2);
+  }
+  .pcs--send .pcs-pv--story img {
+    width: min(176px, 48%, 36dvh * 9 / 16);
+  }
+  .pcs--send .pcs-ctl {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .pcs--send .pcs-ctl__lbl {
+    width: 36px;
+    flex: none;
+    margin: 0;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .pcs--send .pcs-seg {
+    flex: 1;
+    gap: 0;
+    padding: 3px;
+  }
+  .pcs--send .pcs-seg button {
+    min-height: 40px;
+    font-size: var(--fs-sm);
+  }
+  /* 바탕은 36px 동그라미만 보인다. 누르는 자리는 44px, 이름은 읽기 도구용으로만 남긴다 */
+  .pcs--send .pcs-swatch {
+    display: flex;
+    gap: 2px;
+  }
+  .pcs--send .pcs-swatch button {
+    position: relative;
+    justify-content: center;
+    width: 44px;
+    gap: 0;
+  }
+  .pcs--send .pcs-swatch button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .pcs--send .pcs-swatch button[role] .pcs-swatch__i {
+    width: 36px;
+    border-radius: 50%;
+  }
+  .pcs--send .pcs-swatch button[aria-checked="true"] .pcs-swatch__i {
+    box-shadow:
+      0 0 0 2px var(--paper),
+      0 0 0 4px var(--ink);
+  }
+  .pcs--send .pc-cta__ic {
+    width: 42px;
+    height: 42px;
+    background: var(--gold-2);
+    color: var(--espresso);
   }
   .pcs-collect {
     width: 100%;

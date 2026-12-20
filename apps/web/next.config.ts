@@ -80,11 +80,18 @@ const nextConfig: NextConfig = {
       // 예전 훈독 주소(설치된 앱의 start_url·보낸 알림·카톡으로 퍼진 /hoondok/c/{id})를 같은 경로의 루트로 보낸다.
       // 308 은 영구이고 메서드를 유지한다. 쿼리는 Next 가 그대로 붙인다. 자산 경로는 LEGACY_HOONDOK_PAGE 가 건너뛴다.
       { source: "/hoondok", destination: "/", permanent: true },
+      // 삭제한 훈독하기 화면(/read). 훈독은 홈 판 → /meditate 로 한다. 알림·즐겨찾기에 남은 주소를 홈으로 보낸다.
+      // 예전 /hoondok/read 는 아래 일반 규칙보다 먼저 맞춰 한 번에 홈으로 보낸다.
+      { source: "/hoondok/read", destination: "/", permanent: true },
       { source: LEGACY_HOONDOK_PAGE, destination: "/:path", permanent: true },
       // 삭제한 시연 챗 화면 주소(북마크·공유 링크·홈 화면 바로가기)를 가까운 훈독 화면으로 보낸다. 시연 데이터와 이어지지 않으므로 임시(307)다.
       { source: "/login", destination: "/onboarding", permanent: false },
       { source: "/history", destination: "/ask", permanent: false },
       { source: "/about", destination: "/", permanent: false },
+      // 삭제한 훈독하기(/read)도 홈으로 보낸다. 다른 삭제 화면과 같이 임시(307)다.
+      { source: "/read", destination: "/", permanent: false },
+      // 없앤 맞춤 첫 말씀 질문 흐름(/start)도 홈으로 보낸다. 가입 직후 바로 가는 곳은 이제 홈이다.
+      { source: "/start", destination: "/", permanent: false },
       // 삭제한 훈독 모임 화면(DEC-PWA-027). 카톡으로 퍼진 참여 링크(/groups/join?code=…)·예전 /hoondok/groups/* 308 뒤 주소를 홈으로 보낸다.
       { source: "/groups/:path*", destination: "/", permanent: false },
       // 기존 사용자 origin에 남은 관리 URL을 독립 관리자 앱으로 연결한다. `settings` 는 훈독 관리 화면(/settings)이라 뺐다.

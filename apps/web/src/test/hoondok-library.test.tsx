@@ -27,14 +27,23 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
 }));
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn() } }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { summary: vi.fn(), complete: vi.fn() } }));
+// 서고 오늘 훈독 칸은 따로(hoondok-library-today.test.tsx) 본다 — 여기서는 오늘 공개분이 없는 날로 둔다
+vi.mock("@/features/hoondok/meditate/api", async (original) => ({
+  ...(await original<object>()),
+  meditateAPI: { today: vi.fn(async () => null) },
+}));
+vi.mock("@/features/hoondok/summaries/api", () => ({
+  summariesAPI: { list: vi.fn(async () => []), detail: vi.fn(), evidence: vi.fn() },
+}));
 
 import LibraryPage from "@/app/(hoondok)/library/page";
 import SearchPage from "@/app/(hoondok)/search/page";
 import WordsPage from "@/app/(hoondok)/words/[id]/page";
 import { HoondokAppShell } from "@/components/hoondok";
-import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
+import { libraryAPI, wordsHref, wordsSectionHref } from "@/features/hoondok/library/api";
 import { parseLastReading, writeLastReading } from "@/features/hoondok/library/last-reading";
 import { missionsAPI } from "@/features/hoondok/missions-api";
+import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { identityAPI } from "@/features/identity/api";
 
 function show(children: ReactNode) {
@@ -105,16 +114,19 @@ describe("말씀 서고", () => {
   it("기기의 마지막 원문 구간은 현재 원문 권리가 허용된 경우에만 이어 읽기에 보인다", async () => {
     writeLastReading({ volume: WORK.volume, chunkIndex: 20 });
     const view = show(LibraryPage());
-    expect(await screen.findByRole("heading", { name: "이어 읽기" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /말씀 1권.*21단락부터 이어 읽어요/ })).toHaveAttribute(
+    // 비로그인은 이어 읽기 한 건만 보이고 최근 읽은 목록은 그리지 않는다(결정 17)
+    expect(await screen.findByRole("link", { name: /21단락부터 이어 읽기/ })).toHaveAttribute(
       "href",
-      `${wordsHref(WORK.volume)}?at=20`,
+      `${wordsHref(WORK.volume)}?at=20&from=resume`,
     );
+    expect(screen.getAllByRole("link", { name: /이어 읽기/ })).toHaveLength(1);
+    expect(screen.queryByRole("heading", { name: "최근 읽은 말씀" })).toBeNull();
+    expect(screen.queryByText(/처음이라면 여기서 시작해요/)).toBeNull();
     view.unmount();
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [{ ...WORK, scope_full_text: false }] });
     show(LibraryPage());
     await screen.findByText("검색 인용만 허용 · 원문 공개 확인 중");
-    expect(screen.queryByRole("heading", { name: "이어 읽기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /이어 읽기/ })).toBeNull();
   });
   it("없는 기록이나 깨진 기록은 이어 읽기와 가짜 제목을 만들지 않는다", async () => {
     for (const raw of [
@@ -125,8 +137,48 @@ describe("말씀 서고", () => {
     ])
       expect(parseLastReading(raw)).toBeNull();
     show(LibraryPage());
-    await screen.findByRole("link", { name: /말씀 1권/ });
-    expect(screen.queryByRole("heading", { name: "이어 읽기" })).toBeNull();
+    // 기록이 없으면 처음 방문 카드로 첫 공개 권을 연다 — 목차가 없으면 책 이름과 권 첫머리로 둔다
+    expect(await screen.findByText("처음이라면 여기서 시작해요 · 하루 한 구간씩")).toBeInTheDocument();
+    expect(screen.queryByText(/약 3분/)).toBeNull();
+    expect(screen.getByRole("heading", { name: WORK.work_title })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /첫 구간 읽기/ })).toHaveAttribute("href", wordsHref(WORK.volume));
+    expect(screen.queryByRole("link", { name: /이어 읽기/ })).toBeNull();
+  });
+  it("처음 방문 카드는 목차의 첫 잎 구간 제목을 보이고 그 구간을 연다", async () => {
+    const section = (position: number, level: number, title: string, start: number, end: number) => ({
+      position,
+      level,
+      title,
+      start_chunk_index: start,
+      end_chunk_index: end,
+      spoken_on: null,
+      place: null,
+    });
+    // 편(1)은 장(2)을 품으므로 잎이 아니다 — 첫 잎인 장 제목과 그 구간이 카드에 온다
+    vi.mocked(libraryAPI.sections).mockResolvedValue({
+      volume: WORK.volume,
+      sections: [
+        section(1, 1, "제1편 참사랑", 0, 40),
+        section(2, 2, "1장 듣는 마음", 0, 20),
+        section(3, 2, "2장", 21, 40),
+      ],
+    });
+    show(LibraryPage());
+    expect(await screen.findByRole("heading", { name: "1장 듣는 마음" })).toBeInTheDocument();
+    // 제목이 구간 제목이면 책 이름은 아래 줄 글자로 남는다 — 글자 표지는 보조 기술에 숨겨져 있다
+    expect(screen.getByText(`${WORK.work_title} · 첫 구간부터 차례로 읽어요`)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /첫 구간 읽기/ })).toHaveAttribute(
+      "href",
+      wordsSectionHref(WORK.volume, 2),
+    );
+  });
+  it("처음 방문 카드는 목차를 못 불러오면 책 이름과 권 첫머리로 둔다", async () => {
+    vi.mocked(libraryAPI.sections).mockRejectedValue(new ApiError(503, { message: "unavailable" }));
+    show(LibraryPage());
+    expect(await screen.findByText("처음이라면 여기서 시작해요 · 하루 한 구간씩")).toBeInTheDocument();
+    await waitFor(() => expect(libraryAPI.sections).toHaveBeenCalled());
+    expect(screen.getByRole("heading", { name: WORK.work_title })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /첫 구간 읽기/ })).toHaveAttribute("href", wordsHref(WORK.volume));
   });
   it("권리가 비어 있으면 오늘 훈독으로 돌아갈 수 있다", async () => {
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [] });
@@ -137,8 +189,10 @@ describe("말씀 서고", () => {
   it("volume 이 저작물 제목과 같으면 같은 글자를 두 줄 쓰지 않는다", async () => {
     const same = { ...WORK, volume: "말씀선집 001권", work_title: "말씀선집 001권" };
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [same] });
-    show(LibraryPage());
-    expect(await screen.findAllByText("말씀선집 001권")).toHaveLength(1);
+    const { container } = show(LibraryPage());
+    await screen.findByRole("link", { name: /말씀선집 001권/ });
+    const shelf = container.querySelector<HTMLElement>(".shelf") as HTMLElement;
+    expect(within(shelf).getAllByText("말씀선집 001권")).toHaveLength(1);
   });
   it("표지 그림이 있는 저작물만 그림을 보이고, 그림을 못 불러오면 글자 표지로 돌아간다", async () => {
     const work = (series: string, title: string, cover_url: string | null) => ({
@@ -162,15 +216,79 @@ describe("말씀 서고", () => {
       ],
     });
     const { container } = show(LibraryPage());
-    const img = await screen.findByRole("img", { name: "천성경" });
+    await screen.findAllByRole("img", { name: "천성경" });
+    // 책 선반만 본다 — 위쪽 이어 읽기·처음 방문 카드도 같은 표지를 쓴다
+    const shelf = container.querySelector<HTMLElement>(".lib-books") as HTMLElement;
+    const img = within(shelf).getByRole("img", { name: "천성경" });
     expect(img).toHaveAttribute("src", "/api/backend/hoondok/library/cheonseong_gyeong/cover?v=a");
-    expect(container.querySelectorAll(".cover__img")).toHaveLength(1);
-    expect(container.querySelector(".cover__t")?.textContent).toBe("원리강론");
+    expect(shelf.querySelectorAll(".cover__img")).toHaveLength(1);
+    expect(shelf.querySelector(".cover__t")?.textContent).toBe("원리강론");
     fireEvent.error(img);
-    expect(screen.queryByRole("img", { name: "천성경" })).toBeNull();
-    expect(Array.from(container.querySelectorAll(".cover__t")).map((el) => el.textContent)).toEqual([
-      "천성경",
-      "원리강론",
+    expect(within(shelf).queryByRole("img", { name: "천성경" })).toBeNull();
+    expect(Array.from(shelf.querySelectorAll(".cover__t")).map((el) => el.textContent)).toEqual(["천성경", "원리강론"]);
+  });
+  it("서고에 있는 책으로 즐겨찾기가 60권이면 61번째 핀은 켜지 않고 안내하며, 끄기는 그대로 된다", async () => {
+    vi.mocked(identityAPI.me).mockResolvedValue({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
+    const work = (series: string, title: string) => ({
+      series,
+      title,
+      volume_count: 1,
+      allowed_count: 1,
+      authority_grade: "R" as const,
+      scope_search: true,
+      scope_full_text: true,
+      cover_url: null,
+    });
+    const saved = Array.from({ length: 60 }, (_, i) => ({ series: `s${i}`, title: `책 ${i}` }));
+    localStorage.setItem("hoondok:favorites", JSON.stringify({ menu: [], works: saved }));
+    vi.mocked(libraryAPI.list).mockResolvedValue({
+      items: [
+        { ...WORK, volume: "책 0 1", book_series: "s0" },
+        { ...WORK, volume: "새 책 1", book_series: "new" },
+      ],
+      works: [...saved.map((item) => work(item.series, item.title)), work("new", "새 책")],
+    });
+    show(LibraryPage());
+    const stored = () => JSON.parse(localStorage.getItem("hoondok:favorites") ?? "{}").works as { series: string }[];
+
+    const newPin = await screen.findByRole("button", { name: "새 책 즐겨찾기" });
+    fireEvent.click(newPin);
+    expect(newPin).toHaveAttribute("aria-pressed", "false");
+    expect(stored()).toHaveLength(60);
+    expect(stored().some((item) => item.series === "new")).toBe(false);
+    expect(screen.getByRole("status")).toHaveTextContent("즐겨찾기는 60권까지 둘 수 있어요");
+
+    const savedPin = screen.getByRole("button", { name: "책 0 즐겨찾기" });
+    expect(savedPin).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(savedPin);
+    expect(savedPin).toHaveAttribute("aria-pressed", "false");
+    expect(stored()).toHaveLength(59);
+  });
+  it("서고에서 빠진 옛 핀은 세지 않고, 새 핀을 켤 때 함께 정리한다", async () => {
+    vi.mocked(identityAPI.me).mockResolvedValue({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
+    const saved = Array.from({ length: 60 }, (_, i) => ({ series: `old${i}`, title: `옛 책 ${i}` }));
+    localStorage.setItem("hoondok:favorites", JSON.stringify({ menu: [], works: saved }));
+    vi.mocked(libraryAPI.list).mockResolvedValue({
+      items: [{ ...WORK, volume: "새 책 1", book_series: "new" }],
+      works: [
+        {
+          series: "new",
+          title: "새 책",
+          volume_count: 1,
+          allowed_count: 1,
+          authority_grade: "R" as const,
+          scope_search: true,
+          scope_full_text: true,
+          cover_url: null,
+        },
+      ],
+    });
+    show(LibraryPage());
+    const pin = await screen.findByRole("button", { name: "새 책 즐겨찾기" });
+    fireEvent.click(pin);
+    expect(pin).toHaveAttribute("aria-pressed", "true");
+    expect(JSON.parse(localStorage.getItem("hoondok:favorites") ?? "{}").works).toEqual([
+      { series: "new", title: "새 책" },
     ]);
   });
   it("오류는 0건으로 가장하지 않고 재시도한다", async () => {
@@ -190,39 +308,41 @@ describe("말씀 검색", () => {
     );
     expect(libraryAPI.search).toHaveBeenCalledWith("참사랑", expect.any(AbortSignal));
   });
-  it("검색어가 나온 말씀과 뜻이 가까운 말씀을 나눠 각 묶음 안은 서버 순서대로 보인다", async () => {
+  it("전체는 서버 순서와 태그를 유지하고 필터로 전환하면 해당 결과만 태그 없이 표시한다", async () => {
     const near = { ...RESULT, chunk_id: "near-1", display_text: "하나님의 사랑을 닮는 삶" };
     const hit2 = { ...RESULT, chunk_id: "hit-2", display_text: "참사랑의 길" };
     vi.mocked(libraryAPI.search).mockResolvedValue({ results: [near, RESULT, hit2] });
     show(await SearchPage({ searchParams: Promise.resolve({}) }));
     search("참사랑");
-    const words = await screen.findByRole("region", { name: "검색어가 나온 말씀" });
-    const meaning = screen.getByRole("region", { name: "뜻이 가까운 말씀" });
-    expect(within(words).getByRole("heading", { level: 3, name: "검색어가 나온 말씀" })).toBeInTheDocument();
-    expect(within(words).getByText("2건")).toBeInTheDocument();
-    expect(
-      within(words)
-        .getAllByRole("link")
-        .map((link) => link.textContent),
-    ).toEqual([expect.stringContaining("참사랑 말씀"), expect.stringContaining("참사랑의 길")]);
-    expect(within(meaning).getByText("1건")).toBeInTheDocument();
-    expect(within(meaning).getByText(/검색어가 그대로 나오지는 않지만/)).toBeInTheDocument();
-    expect(within(meaning).getByRole("link", { name: /하나님의 사랑을 닮는 삶/ })).toBeInTheDocument();
-    expect(meaning.querySelector("mark")).toBeNull();
-    // 위 = 단어 일치, 아래 = 뜻
-    expect(words.compareDocumentPosition(meaning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const region = await screen.findByRole("region", { name: "검색 결과" });
+    const view = within(region);
+    const all = view.getByRole("button", { name: "전체 3" });
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    expect(view.getAllByRole("link").map((a) => a.textContent)).toEqual([
+      expect.stringContaining("의미"),
+      expect.stringContaining("참사랑 말씀"),
+      expect.stringContaining("참사랑의 길"),
+    ]);
+    expect(view.getAllByText("키워드")).toHaveLength(2);
+    fireEvent.click(view.getByRole("button", { name: "의미 1" }));
+    expect(view.getByRole("link")).toHaveTextContent(near.display_text);
+    expect(view.queryByText("의미")).toBeNull();
+    expect(region.querySelector("mark")).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "키워드 2" }));
+    expect(view.getAllByRole("link")).toHaveLength(2);
+    expect(view.queryByText("키워드")).toBeNull();
+    fireEvent.click(all);
+    expect(view.getAllByRole("link")).toHaveLength(3);
+    expect(libraryAPI.search).toHaveBeenCalledTimes(1);
   });
-  it("한쪽 묶음이 0건이면 그 제목을 보이지 않는다", async () => {
+  it("결과가 없는 필터는 비활성화하고 새 검색은 전체로 돌아간다", async () => {
     show(await SearchPage({ searchParams: Promise.resolve({}) }));
     search("참사랑");
-    expect(await screen.findByRole("region", { name: "검색어가 나온 말씀" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "뜻이 가까운 말씀" })).toBeNull();
-  });
-  it("검색어가 하나도 나오지 않으면 뜻이 가까운 묶음만 보인다", async () => {
-    show(await SearchPage({ searchParams: Promise.resolve({}) }));
+    expect(await screen.findByRole("button", { name: "의미 0" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "키워드 1" }));
     search("축복");
-    expect(await screen.findByRole("region", { name: "뜻이 가까운 말씀" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "검색어가 나온 말씀" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "키워드 0" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "전체 1" })).toHaveAttribute("aria-pressed", "true");
   });
   it("검색만 허용된 결과는 원문 링크를 만들지 않는다", async () => {
     vi.mocked(libraryAPI.search).mockResolvedValue({ results: [{ ...RESULT, can_read_full_text: false }] });
@@ -315,6 +435,26 @@ describe("원문 읽기", () => {
     );
   }
   it("원문 구간·앞뒤 구간을 보이고 결측 문구는 숨기며 열기만으로 완료하지 않는다", async () => {
+    // "오늘 말씀 읽었습니다"는 공개 AI 요약이 있는 장에서만 보인다 — 이 구간을 요약이 있는 장 안에 둔다
+    const chapter = { position: 1, level: 2, title: "1장 듣는 마음" };
+    vi.mocked(libraryAPI.words).mockResolvedValue({ ...WORDS, section: chapter });
+    vi.mocked(libraryAPI.sections).mockResolvedValue({
+      volume: WORK.volume,
+      sections: [{ ...chapter, start_chunk_index: 0, end_chunk_index: 40, spoken_on: null, place: null }],
+    });
+    vi.mocked(summariesAPI.list).mockResolvedValue([
+      {
+        id: "s1",
+        content_right_id: "book",
+        work_title: WORK.work_title,
+        slug: "s1",
+        group_title: "1장",
+        position: 1,
+        title: "듣는 마음",
+        lead: "핵심",
+        section_position: 1,
+      },
+    ] as never);
     await showWords();
     expect(await screen.findByText("둘째 구간의 본문")).toBeInTheDocument();
     expect(libraryAPI.words).toHaveBeenCalledWith(

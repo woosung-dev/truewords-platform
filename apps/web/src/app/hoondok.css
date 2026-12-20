@@ -65,12 +65,17 @@
   --hl-3: #ffe0d6;
   /* 오늘의 책갈피 (PLAN-HD-012) — 종이 카드·책·책장. 값은 승인 시안 bookmark-final(목업 A) 그대로 */
   --card-paper: #efe9e0;
-  --cover: #d8c2a4;
-  --cover-2: #c6a984;
   --pages: #f7f2e8;
   --pages-line: #ece5d6;
-  --plate: #f7f0e3;
   --plate-line: #b99c77;
+  /* 받는 순간 봉투(/bookmark) — 뒤판·주머니·덮개 앞·덮개 안쪽의 위→아래 그라데이션. 값은 시안 anim-2(봉투 ②) 그대로 */
+  --env-back: #ddd0bd;
+  --env-back-2: #e8decf;
+  --env-pocket: #f3eee6;
+  --env-flap: #e9e0d2;
+  --env-flap-2: #e2d6c4;
+  --env-flap-in: #d6c8b2;
+  --env-flap-in-2: #cdbda5;
   /* 네 단계 훈독(/meditate) — 확정 시안 hoondok-meditation-final 값 그대로 */
   --line-2: #d6d0c6;
   --line-3: #8f877d;
@@ -146,14 +151,11 @@
   --veil-92: rgba(35, 33, 31, 0.92);
   /* 책·책갈피 일러스트(PLAN-HD-012)의 음영·광택. 값은 승인 시안 그대로 */
   --shade-5: rgba(0, 0, 0, 0.05);
-  --shade-6: rgba(0, 0, 0, 0.06);
   --shade-7: rgba(0, 0, 0, 0.07);
   --shade-8: rgba(0, 0, 0, 0.08);
   --umber-14: rgba(87, 62, 40, 0.14);
-  --umber-18: rgba(87, 62, 40, 0.18);
+  --umber-7: rgba(87, 62, 40, 0.07);
   --paper-tint: rgba(120, 105, 85, 0.1);
-  --glow: rgba(255, 243, 210, 0.95);
-  --glow-0: rgba(255, 236, 190, 0);
   --sheen-35: rgba(255, 255, 255, 0.35);
   --sheen-70: rgba(255, 255, 255, 0.7);
   /* 홈 "오늘의 하늘" (SCR-PWA-002). 시간대 네 장의 그라데이션·해달·언덕은 그림 색(§1.1 일러스트 예외)이고,
@@ -375,6 +377,12 @@
   /* 오른쪽 아이콘끼리는 붙인다 — 누르는 자리는 44px 그대로, 보이는 간격만 줄여 제목 자리를 남긴다 */
   .appbar__in > .icon-btn + .icon-btn {
     margin-left: -8px;
+  }
+  /* 뒤로 화살표는 왼쪽 여백 쪽으로 붙이고 제목과의 간격을 줄인다 — 390px 에서 "이번 주 말씀 카드" 가 말줄임 없이 들어간다 */
+  .appbar__in > .icon-btn--back {
+    margin-left: -10px;
+    margin-right: -4px;
+    color: var(--ink);
   }
   /* 지금 보고 있는 화면(관리·알림센터)의 아이콘 */
   .icon-btn[aria-current] {
@@ -1084,7 +1092,8 @@
       .nav__item:hover {
         background: var(--surface-2);
       }
-      .btn-primary:hover {
+      /* 비활성 버튼은 회색 글자라 진한 주황 바탕에 올리면 읽히지 않는다 */
+      .btn-primary:not([disabled]):hover {
         background: var(--accent-strong);
       }
       .btn-ghost:hover,

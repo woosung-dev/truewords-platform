@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.modules.hoondok.cards.topics import CardTopicTag
+
 # 길이 상한은 모델 지시(18~180자)보다 넉넉히 둔다. 관리자가 고쳐 쓸 여지를 막지 않으려는 안전 상한이다.
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
@@ -228,6 +230,14 @@ class AiDailyScheduleContent(BaseModel):
 class AiDailyScheduleDay(BaseModel):
     day: date
     content: AiDailyScheduleContent
+    topic: str | None = None  # 편성 주제 — 책갈피 주제 태그 하나(API-HD-139), 비어 있을 수 있다
+
+
+class AiDailyScheduleTopicSet(BaseModel):
+    """편성된 날들의 주제를 한 번에 정한다(API-HD-139). null 이면 주제를 비운다."""
+
+    days: list[date] = Field(min_length=1, max_length=MAX_SCHEDULE_DAYS)
+    topic: CardTopicTag | None
 
 
 class AiDailyPromptBatch(BaseModel):
@@ -250,6 +260,13 @@ class AiDailyBatchCheck(BaseModel):
     items: list[AiDailyBatchCheckItem]
 
 
+class AiDailyRange(BaseModel):
+    """같은 절 안 다른 AI 훈독 글의 말씀 번호 구간. 글은 싣지 않는다."""
+
+    paragraph_from: int
+    paragraph_to: int
+
+
 class AiDailyToday(BaseModel):
     """공개 응답 — 생성 모델·오류·작성자 같은 관리 정보는 내보내지 않는다."""
 
@@ -258,6 +275,15 @@ class AiDailyToday(BaseModel):
     location_label: str
     paragraph_from: int
     paragraph_to: int
+    paragraph_count: int  # 그 절(toc_slug)의 전체 말씀 수
+    volume: str  # 원문 권(content_rights.volume) — 책에서 앞뒤로 읽기·권리 판정에 쓴다
+    # 같은 절에서 이 구간 바로 앞·뒤에 있는 준비된 글의 구간(번호만, 아직 편성 전이어도). 없으면 null
+    prev_range: AiDailyRange | None = None
+    next_range: AiDailyRange | None = None
     source_paragraphs: list[str]
     content: AiDailyDraft
     images: list[AiDailyImage] = Field(default_factory=list)
+    topic: str | None = None  # 그날 편성 주제(책갈피 주제 태그 하나), 없으면 null
+    work_title: str | None = None  # 원문 책 이름(content_rights.work_title), 권리 행이 없으면 null
+    # 오늘 구간 첫 말씀이 들어 있는 원문 청크 번호(chunk_index) — "책에서 읽기"가 그 구간으로 바로 간다. 못 찾으면 null
+    start_chunk_index: int | None = None

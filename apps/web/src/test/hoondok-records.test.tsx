@@ -22,18 +22,26 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
 }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { complete: vi.fn(), summary: vi.fn() } }));
 vi.mock("@/features/hoondok/note/notes-api", () => ({
-  notesAPI: { list: vi.fn(), saveDaily: vi.fn(), addPray: vi.fn(), remove: vi.fn() },
+  notesAPI: {
+    list: vi.fn(),
+    saveDaily: vi.fn(),
+    addPray: vi.fn(),
+    remove: vi.fn(),
+    listMeditatePage: vi.fn(async () => ({ items: [], next_before: null })),
+  },
 }));
+vi.mock("@/features/hoondok/summaries/api", () => ({ summariesAPI: { list: vi.fn(async () => []) } }));
 vi.mock("@/features/hoondok/history-api", () => ({ historyAPI: { month: vi.fn() } }));
+vi.mock("@/features/hoondok/weekly/api", () => ({
+  weeklyAPI: { get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() },
+}));
 vi.mock("@/features/hoondok/jeongseong-api", () => ({
   jeongseongAPI: { current: vi.fn(), create: vi.fn(), abandon: vi.fn() },
 }));
 
 import { GardenScreen } from "@/features/hoondok/garden/components/garden-screen";
-import { historyAPI } from "@/features/hoondok/history-api";
 import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
-import { missionsAPI } from "@/features/hoondok/missions-api";
 import { notesAPI } from "@/features/hoondok/note/notes-api";
 import { readAllNotes, writeNote } from "@/features/hoondok/note/storage";
 import { DeviceRecordsScreen, notesAsText } from "@/features/hoondok/records/components/device-records";
@@ -51,6 +59,8 @@ import {
   volumeTitle,
 } from "@/features/hoondok/records/records";
 import { screenFor } from "@/features/hoondok/screens";
+import { summariesAPI } from "@/features/hoondok/summaries/api";
+import { weeklyAPI } from "@/features/hoondok/weekly/api";
 import { identityAPI } from "@/features/identity/api";
 
 const USER = { id: "u1", email: "a@b.c", display_name: "효진" };
@@ -251,16 +261,9 @@ describe("나의 기록 순수 함수", () => {
 
 describe("정원 '모아 보기' 묶음", () => {
   function renderGarden() {
-    vi.mocked(missionsAPI.summary).mockResolvedValue({
-      today: { read: false, pray: false, study: false },
-      streak_days: 0,
-      best_streak_days: 0,
-      total_days: 0,
-      week: [],
-    });
-    vi.mocked(historyAPI.month).mockResolvedValue({ month: "2026-09", days: [] });
+    vi.mocked(weeklyAPI.list).mockResolvedValue({ items: [], next_before: null });
     vi.mocked(jeongseongAPI.current).mockResolvedValue({ period: null });
-    return render(wrap(<GardenScreen month="2026-09" today="2026-09-29" />));
+    return render(wrap(<GardenScreen />));
   }
 
   it("나의 기록·지난 훈독은 수 없이 입구 줄만 두고, 형광펜 목록을 부르지 않는다", async () => {
@@ -455,13 +458,13 @@ describe("이 기기의 기록", () => {
 
   it("정원 입구는 기기 기록이 있을 때만 — 비로그인 정원에만 둔다", async () => {
     loggedOut();
-    const { unmount } = render(wrap(<GardenScreen month="2026-09" today="2026-09-29" />));
+    const { unmount } = render(wrap(<GardenScreen />));
     await screen.findByRole("link", { name: "시작하기" });
     expect(screen.queryByRole("link", { name: /오늘의 한 줄/ })).toBeNull();
     unmount();
 
     writeNote("2026-09-28", "먼저 인사하기");
-    render(wrap(<GardenScreen month="2026-09" today="2026-09-29" />));
+    render(wrap(<GardenScreen />));
     await screen.findByRole("link", { name: "시작하기" });
     expect(screen.getByRole("link", { name: /오늘의 한 줄 1개/ })).toHaveAttribute("href", "/records/device");
     expect(libraryAPI.highlights).not.toHaveBeenCalled();
@@ -532,6 +535,49 @@ describe("나의 한 줄 (SCR-PWA-035)", () => {
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "지우기" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("지우지 못했어요");
     expect(screen.getByText("먼저 듣기")).toBeInTheDocument();
+  });
+
+  it("AI 요약 묵상 답은 질문·답·요약 제목과 함께 묵상 칸에 모인다", async () => {
+    loggedIn();
+    vi.mocked(notesAPI.list).mockResolvedValue({ items: [], next_before: null });
+    vi.mocked(notesAPI.listMeditatePage).mockResolvedValue({
+      items: [
+        {
+          id: "m1",
+          summary_id: "s1",
+          question_index: 0,
+          question: "오늘 누구에게 먼저 다가갈까요?",
+          text: "어머니께 전화 드리기",
+          note_date: "2026-09-28",
+          volume: VOLUME,
+          section_position: 2,
+          created_at: "",
+          updated_at: "",
+        },
+      ],
+      next_before: null,
+    });
+    vi.mocked(summariesAPI.list).mockResolvedValue([
+      {
+        id: "s1",
+        title: "참사랑의 근본",
+        content_right_id: "r",
+        group_title: "",
+        lead: "",
+        position: 1,
+        slug: "s1",
+        work_title: "천성경",
+      },
+    ]);
+    render(wrap(<NotesRecordsScreen />));
+
+    const section = (await screen.findByRole("heading", { name: "AI 요약 묵상" })).closest(".sect");
+    expect(section).not.toBeNull();
+    const scoped = within(section as HTMLElement);
+    expect(await scoped.findByText("어머니께 전화 드리기")).toBeInTheDocument();
+    expect(scoped.getByText("오늘 누구에게 먼저 다가갈까요?")).toBeInTheDocument();
+    expect(await scoped.findByText(/참사랑의 근본 묵상/)).toBeInTheDocument();
+    expect(notesAPI.listMeditatePage).toHaveBeenCalledWith({ before: null });
   });
 
   it("비로그인은 시작하기로 보내고 서버 한 줄을 읽지 않는다", async () => {

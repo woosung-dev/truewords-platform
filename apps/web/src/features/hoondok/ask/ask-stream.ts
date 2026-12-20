@@ -4,7 +4,7 @@ import { hoondokFetch } from "../observability/report";
 //
 //  - AI 질문 화면은 `POST /api/backend/hoondok/ask/stream`(훈독 로그인 필수·하루 횟수 차감·계정에 보관, DEC-PWA-025 2차)을 쓴다.
 //    봇은 서버가 정하므로 chatbot_id 를 보내지 않는다.
-//  - 원문 뷰 "AI 설명"(library/ai-explain)도 같은 경로를 쓴다. `/chat/stream` 은 관리자 게이트 전용이라 웹에서 부르지 않는다.
+//  - `/chat/stream` 은 관리자 게이트 전용이라 웹에서 부르지 않는다.
 //
 // 훈독만의 규칙 둘:
 //  1) 이어 묻기 — 새 질문은 `session_id` 없이 새 대화를 열고, 상세 화면의 "이어서 질문하기"만 sources 이벤트로 받은
@@ -146,7 +146,7 @@ async function streamAsk(path: string, payload: Record<string, unknown>, options
   }
 }
 
-/** AI 질문 화면·원문 AI 설명용 — `/hoondok/ask/stream`(훈독 로그인 필수, 하루 횟수 1회 차감, 답은 내 계정에 보관). */
+/** AI 질문 화면용 — `/hoondok/ask/stream`(훈독 로그인 필수, 하루 횟수 1회 차감, 답은 내 계정에 보관). */
 export function requestHoondokAsk(question: string, options: AskOptions = {}): Promise<AskResult> {
   return streamAsk("/api/backend/hoondok/ask/stream", { query: question }, options);
 }

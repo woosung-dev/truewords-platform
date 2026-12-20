@@ -26,6 +26,8 @@ from app.modules.hoondok.collections.collections_service import CardCollectionSe
 from app.modules.hoondok.notes.notes_repository import NoteRepository
 from app.modules.hoondok.notes.notes_service import NoteService
 from app.modules.hoondok.notices.notices_repository import NoticeRepository
+from app.modules.hoondok.library_categories.library_categories_repository import LibraryCategoryRepository
+from app.modules.hoondok.library_categories.library_categories_service import LibraryCategoryAdminService
 from app.modules.hoondok.read_ranges.read_ranges_repository import ReadRangeRepository
 from app.modules.hoondok.read_ranges.read_ranges_service import ReadRangeService
 from app.modules.hoondok.recent_searches.recent_searches_repository import RecentSearchRepository
@@ -38,6 +40,8 @@ from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
 from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
 from app.modules.hoondok.notices.notices_service import NoticeAdminService, NoticeService
+from app.modules.hoondok.official.official_repository import OfficialJeongseongRepository
+from app.modules.hoondok.official.official_service import OfficialJeongseongService
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.reading.library_repository import LibraryRepository
@@ -59,6 +63,8 @@ from app.modules.hoondok.practice.service import (
     MissionService,
 )
 from app.modules.hoondok.practice.together_service import TogetherService
+from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
+from app.modules.hoondok.weekly.weekly_service import WeeklyBookmarkService
 from app.modules.hoondok.stats.stats_repository import HoondokStatsRepository
 from app.modules.hoondok.stats.stats_service import HoondokStatsService
 from app.modules.hoondok.reading.tts_repository import TtsRepository
@@ -122,6 +128,19 @@ async def get_jeongseong_service(
     return JeongseongService(repo, missions, today_fn=today_fn)
 
 
+async def get_official_jeongseong_service(
+    session: AsyncSession = Depends(get_async_session),
+    jeongseong: JeongseongService = Depends(get_jeongseong_service),
+    today_fn: Callable[[], date] = Depends(get_today_fn),
+) -> OfficialJeongseongService:
+    return OfficialJeongseongService(
+        OfficialJeongseongRepository(session),
+        jeongseong,
+        min_count=settings.hoondok_together_min_count,
+        today_fn=today_fn,
+    )
+
+
 async def get_journey_repository(session: AsyncSession = Depends(get_async_session)) -> JourneyRepository:
     return JourneyRepository(session)
 
@@ -138,13 +157,27 @@ async def get_library_service(
     return LibraryService(repo, get_raw_client())
 
 
+async def get_library_category_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> LibraryCategoryRepository:
+    return LibraryCategoryRepository(session)
+
+
+async def get_library_category_admin_service(
+    repo: LibraryCategoryRepository = Depends(get_library_category_repository),
+) -> LibraryCategoryAdminService:
+    return LibraryCategoryAdminService(repo)
+
+
 async def get_journey_service(
     repo: JourneyRepository = Depends(get_journey_repository),
     periods: JeongseongRepository = Depends(get_jeongseong_repository),
     library: LibraryRepository = Depends(get_library_repository),
+    categories: LibraryCategoryRepository = Depends(get_library_category_repository),
 ) -> JourneyService:
     # 장 목차(ENT-HD-010)는 서고 리포가 읽는다 — API-HD-016 의 section 동봉에 필요하다.
-    return JourneyService(repo, get_raw_client(), periods, library=library)
+    # 서고 분류(ENT-HD-041·042)는 API-HD-014 의 categories·works[].category 에 쓴다.
+    return JourneyService(repo, get_raw_client(), periods, library=library, categories=categories)
 
 
 async def get_tts_repository(session: AsyncSession = Depends(get_async_session)) -> TtsRepository:
@@ -188,6 +221,24 @@ async def get_card_service(repo: CardRepository = Depends(get_card_repository)) 
 
 async def get_card_admin_service(repo: CardRepository = Depends(get_card_repository)) -> CardAdminService:
     return CardAdminService(repo)
+
+
+async def get_weekly_bookmark_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> WeeklyBookmarkRepository:
+    return WeeklyBookmarkRepository(session)
+
+
+async def get_weekly_bookmark_service(
+    repo: WeeklyBookmarkRepository = Depends(get_weekly_bookmark_repository),
+    cards: CardRepository = Depends(get_card_repository),
+    missions: MissionLogRepository = Depends(get_mission_repository),
+    session: AsyncSession = Depends(get_async_session),
+    today_fn: Callable[[], date] = Depends(get_today_fn),
+) -> WeeklyBookmarkService:
+    # 엮인 줄은 네 단계 훈독 서비스의 권리 판정을 그대로 쓴다. 리포들은 같은 요청 세션을 공유한다.
+    records = MeditationRecordService(MeditationRecordRepository(session), missions, today_fn)
+    return WeeklyBookmarkService(repo, CardService(cards, today_fn), records, missions, today_fn)
 
 
 async def get_card_collection_repository(

@@ -1,8 +1,8 @@
 import type { BrowserContext, Page } from "@playwright/test";
-import { expect, setFakeGoogleIdentity, signInWithGoogle, signInWithPassword, test } from "./hoondok-test";
+import { completeMeditateToday, expect, signInWithGoogle, signInWithPassword, test } from "./hoondok-test";
 
 // 훈독 Phase 1 스모크 (PLAN-HD-001 §4 sub-PR 1). 플래그 ON 은 playwright.config webServer env 가 준다.
-const PATHS = ["/", "/read", "/garden", "/settings"] as const;
+const PATHS = ["/", "/garden", "/settings"] as const;
 const VIEWPORTS = [
   { name: "phone", width: 390, height: 844 },
   { name: "desktop", width: 1280, height: 900 },
@@ -66,64 +66,31 @@ test("훈독 스코프 토큰은 루트 :root --accent 를 바꾸지 않는다",
   expect(root).not.toBe("#c24721");
 });
 
-test("비로그인 완료 → 온보딩 가입 → 당일 소급 → 홈 오늘 별", async ({ page }) => {
+test("홈: 오늘 편성 본문 없음 · 로그인 사용자 완료 → 홈 오늘 별", async ({ page }) => {
   await page.goto("/");
   // 데스크톱 홈은 앱바 h1 을 sr-only 로 접으므로 존재만 확인하고, 보이는 제목은 섹션 h2 로 본다.
   await expect(page.getByRole("heading", { name: "오늘 훈독" })).toBeAttached();
-  // 홈에는 오늘 편성 본문이 없다 — 정본이 today 에서 `.lede` 를 숨기고 PRD SCR-PWA-002 도 미션 3종만 둔다.
-  // 홈 맨 위 판은 오늘의 책갈피이고 오늘 말씀 전문은 /read 가 갖는다.
+  // 홈에는 오늘 편성 본문이 없다. 말씀 읽기 화면(/read)은 없앴고 홈 주인공은 네 단계 훈독 판이다 —
+  // e2e 시드에는 오늘 AI 훈독 편성이 없어 그 판은 그리지 않는다.
   await expect(page.getByRole("heading", { name: "오늘의 실천" })).toBeVisible();
   await expect(page.locator(".scripture")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /로그인 후 기록돼요/ })).toBeVisible();
-  await page.goto("/read");
-  // 훈독하기: 출처 줄(화자·저작물) + 전문 + 완료 버튼 → 비로그인이라 로컬 완료 + 로그인 링크
-  await expect(page.locator(".src").first()).toContainText("참");
-  await expect(page.locator(".scripture")).toBeVisible();
-  // make e2e 시드(scripts/seed_daily_readings.py)가 오늘 날짜를 채운다. 시드 데이터는 권리 확인 중(R)·미검수다.
-  const card = page.getByRole("article").first();
-  await expect(card.getByText("권리 확인 중")).toBeVisible();
-  // 미검수(unverified) 상태는 배지로 그리지 않는다 — "확인되지 않음" 배지가 모순·경고로 읽혔다
-  await expect(card.getByText("확인되지 않음", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "훈독 완료" }).click();
-  // 비로그인은 기록 순간에 묻는다 — 로그인하고 기록은 이 기기에 남기고 돌아올 주소로 로그인한다
-  await expect(page.getByRole("dialog", { name: "오늘 기록을 남길까요?" })).toBeVisible();
-  await page.getByRole("button", { name: "로그인하고 기록" }).click();
-  await expect(page).toHaveURL(/\/onboarding\?returnTo=%2Fread$/);
 
-  // 온보딩 최소형: 베타 고지 · 교회 선택 없음 · 구글로 계속하기(가입은 구글로만)
-  await expect(page.getByText(/독립 운영 베타/).first()).toBeVisible();
-  await expect(page.getByRole("radiogroup")).toHaveCount(0);
-  await expect(page.getByRole("form", { name: "이메일 로그인" })).toHaveCount(0);
-  await setFakeGoogleIdentity(page, {
-    sub: `e2e-sub-${Date.now()}`,
-    email: `e2e-${Date.now()}@example.com`,
-    name: "이투이",
-  });
-  await page.getByRole("button", { name: "Google로 계속하기" }).click();
-
-  // 신규 가입은 이름 확인 화면을 거친다 — 구글 이름이 채워져 있고 그대로 시작한다
-  await expect(page).toHaveURL(/\/onboarding\/name\?returnTo=%2Fread$/);
-  await expect(page.getByLabel("이름", { exact: true })).toHaveValue("이투이");
-  await page.getByRole("button", { name: "이 이름으로 시작" }).click();
-
-  // returnTo 로 복귀 → 로컬 체크가 당일분으로 소급 기록되고 로그인 링크는 사라진다
-  await expect(page).toHaveURL(/\/read$/);
-  await expect(page.getByRole("status")).toContainText("오늘 훈독을 마쳤어요");
-  await expect(page.getByRole("link", { name: /로그인하면 오늘 기록이 남아요/ })).toHaveCount(0);
-  await page.getByRole("link", { name: "뒤로" }).click();
+  await signInWithGoogle(page, { name: "이투이" });
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-  await expect(page.getByText("이투이님")).toBeVisible();
+  const headers = { "X-Requested-With": "XMLHttpRequest" };
+  // 별은 네 단계 훈독(meditate) 기록으로 켠다 — 말씀 읽기(read) 완료는 전환일(ENT-HD-040) 뒤로 별을 켜지 않는다
+  expect((await page.request.post("/api/backend/hoondok/missions/meditate/complete", { headers })).status()).toBe(201);
+  await page.reload();
+  // 하늘의 이름 인사 줄은 없앴다(D13) — 로그인 확인은 세션으로 본다
+  expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(200);
   await expect(page.locator(".week__day[data-today][data-done]")).toHaveCount(1);
 
-  // 같은 날 재요청은 409 — 화면은 완료 유지, 요약은 그대로 1회
-  const again = await page.request.post("/api/backend/hoondok/missions/read/complete", {
-    headers: { "X-Requested-With": "XMLHttpRequest" },
-  });
-  expect(again.status()).toBe(409);
+  // 같은 날 재요청은 409 — 요약은 그대로 1회
+  expect((await page.request.post("/api/backend/hoondok/missions/meditate/complete", { headers })).status()).toBe(409);
 });
 
 // 홈 "함께 읽는 사람들" 익명 카드는 뺐다 — 함께한 사람 수는 오늘의 실천 카드(MissionPeople)가 맡는다.
-// 숫자 API(/hoondok/today/together)는 실천 카드·훈독하기 완료 뒤 한 줄이 계속 쓴다.
+// 숫자 API(/hoondok/today/together)는 실천 카드 아래 한 줄이 계속 쓴다.
 test("홈: 함께 읽는 사람들 카드가 없고 숫자 API 는 그대로다", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "오늘의 실천" })).toBeVisible();
@@ -131,26 +98,32 @@ test("홈: 함께 읽는 사람들 카드가 없고 숫자 API 는 그대로다"
   await expect(page.locator(".card.together")).toHaveCount(0);
 
   const together = await (await page.request.get("/api/backend/hoondok/today/together")).json();
-  expect(together.threshold).toBe(3);
+  expect(together.threshold).toBe(10);
   // 읽기·공부·묵상 중 하나라도 한 사람 수 — 기준 미만이면 null 이고 is_shown 이 false 다
   expect(together).toHaveProperty("any_count");
   expect(typeof together.any_is_shown).toBe("boolean");
 });
 
-// 설치 안내 — 첫 방문부터 하단 안내 자리에 뜬다. 헤드리스 Chromium 은 beforeinstallprompt 를 발사하지 않으므로 일반 안내(manual)
-// 변형과 숨김 규칙만 본다. 데스크톱은 알림 제안이 먼저라, 알림 설정을 꺼 둔 서버로 응답해 설치 안내가 바로 자리를 받게 한다.
-test("설치 안내: 첫 방문부터 하단 노출 · 방법 보기 펼침 · reload 유지 · 나중에 시트 3일 숨김", async ({ page }) => {
+// 설치 안내 — 첫 방문에는 없고, 오늘 훈독을 마친 뒤 홈의 하단 안내 자리에 뜬다. 헤드리스 Chromium 은 beforeinstallprompt 를 발사하지
+// 않으므로 일반 안내(manual) 변형과 숨김 규칙만 본다. 데스크톱은 알림 제안이 먼저라, 알림 설정을 꺼 둔 서버로 응답해 설치 안내가 바로 자리를 받게 한다.
+test("설치 안내: 첫 방문엔 없음 · 오늘 마친 뒤 하단 노출 · 방법 보기 펼침 · reload 유지 · 나중에 시트 3일 숨김", async ({
+  page,
+}) => {
   const errors = await collectConsoleErrors(page);
   await page.route("**/api/backend/hoondok/push/config", (route) =>
     route.fulfill({ json: { enabled: false, public_key: null } }),
   );
   await signInWithGoogle(page, { name: "설치" });
-  // 가입 직후 기본 경로는 맞춤 첫 말씀 질문이다 — 질문 없이 홈으로 간다
-  await expect(page).toHaveURL(/\/start$/);
-  await page.getByRole("link", { name: "질문 없이 시작하기" }).click();
+  // 가입 직후에는 바로 홈으로 간다
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-  await expect(page.getByText("설치님")).toBeVisible();
-  // 설치 안내는 탭 바 위 하단 안내 자리(.notice-slot) 하나에만 뜬다 — 훈독 완료 전, 첫 방문부터
+  // 하늘의 이름 인사 줄은 없앴다(D13) — 로그인 확인은 세션으로 본다
+  expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(200);
+  // 첫 방문(오늘 아직 안 마침)에는 하단 안내 자리가 비어 있다
+  await expect(page.getByRole("heading", { name: "오늘의 실천" })).toBeVisible();
+  await expect(page.locator(".notice-slot")).toHaveCount(0);
+  // 오늘 훈독을 마치면 홈의 하단 안내 자리(.notice-slot) 하나에 뜬다
+  await completeMeditateToday(page);
+  await page.reload();
   const title = page.locator(".notice-slot").getByText(/홈 화면에 추가하면/);
   await expect(title).toBeVisible();
   await expect(page.getByRole("button", { name: "설치", exact: true })).toHaveCount(0);
@@ -183,64 +156,29 @@ test("설치 안내: 첫 방문부터 하단 노출 · 방법 보기 펼침 · r
   expect(errors.filter((message) => !/status of 401/.test(message))).toEqual([]);
 });
 
-// 맞춤 첫 말씀 질문 흐름 — 가입 직후에만 들어온다. 답은 계정에 저장하고 카드는 기기에서 고른다(시드 카드와 겹치지 않아 오늘 편성 카드로 폴백).
-test("가입 → 질문 1~3 → 첫 말씀: 계정에 저장 · 더 보기 · 오늘 훈독으로", async ({ page }) => {
-  const errors = await collectConsoleErrors(page);
-  const requests: string[] = [];
-  page.on("request", (request) => requests.push(request.url()));
+// 맞춤 첫 말씀 질문 흐름(/start)은 없앴다 — 가입 직후에도 홈으로 가고, 예전 주소는 홈으로 보낸다.
+test("가입 직후 홈으로 가고, 없앤 /start 주소는 홈으로 보낸다", async ({ page }) => {
   await signInWithGoogle(page, { name: "첫말씀" });
-  await expect(page).toHaveURL(/\/start$/);
-  // 탭바가 없는 온보딩 프레임이다
-  await expect(page.getByRole("navigation", { name: "주 메뉴" })).toHaveCount(0);
-
-  await page.getByRole("button", { name: "시작하기" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "어떤 말씀을 자주 펼치고 싶으세요?" })).toBeFocused();
-  await page.getByRole("checkbox", { name: /가정과 부부/ }).click();
-  // 묶음마다 3개 먼저 — "더 보기"를 눌러야 나머지가 보인다
-  await expect(page.getByRole("checkbox", { name: /청년의 길/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "가정과 관계 더 보기" }).click();
-  await expect(page.getByRole("checkbox", { name: /청년의 길/ })).toBeVisible();
-  await page.getByRole("button", { name: "다음" }).click();
-  await expect(page.getByRole("checkbox", { name: "많이 힘들어요" })).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "지쳤어요" }).click();
-  await page.getByRole("button", { name: "다음" }).click();
-  const saved = page.waitForResponse(
-    (response) =>
-      response.request().method() === "PUT" &&
-      new URL(response.url()).pathname.endsWith("/hoondok/me/personal") &&
-      response.ok(),
-  );
-  await page.getByRole("button", { name: "첫 말씀 보기" }).click();
-
-  await expect(page.getByRole("heading", { level: 2, name: "첫말씀님을 위해 고른 첫 말씀" })).toBeVisible();
-  await expect(page.getByText("앱이 고른 원문 단락이에요. 공식 해설이나 지금 하신 말씀은 아니에요.")).toBeVisible();
-  const stored = await (await saved).json();
-  expect(stored.interests).toEqual(["family"]);
-  expect(stored.moods).toEqual(["tired"]);
-  // 선택값을 주소와 계정 저장 밖의 요청에 싣지 않는다
-  expect(requests.filter((url) => /family|tired|interests|moods/.test(url))).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(
-    0,
-  );
-
-  await page.getByRole("link", { name: "오늘 훈독으로" }).click();
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-  expect(errors.filter((message) => !/status of 401/.test(message))).toEqual([]);
+  await page.goto("/start");
+  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 });
 
 test("시드 사용자 로그인 → 훈독 완료 → 로그아웃 → 완료 API 401", async ({ page }) => {
   await signInWithPassword(page, { email: "hoondok@example.com", password: "test1234" });
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-  await expect(page.getByText("시드식구님")).toBeVisible();
+  // 하늘의 이름 인사 줄은 없앴다(D13) — 로그인 확인은 세션으로 본다
+  expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(200);
 
   const summaryBefore = await (await page.request.get("/api/backend/hoondok/me/summary")).json();
-  const done = await page.request.post("/api/backend/hoondok/missions/read/complete", {
+  // 연속일·누적일은 별 기준이라 네 단계 훈독(meditate) 기록으로 남긴다(read 는 전환일 뒤로 별을 켜지 않는다)
+  const done = await page.request.post("/api/backend/hoondok/missions/meditate/complete", {
     headers: { "X-Requested-With": "XMLHttpRequest" },
   });
   // 시드 사용자는 다른 테스트·재실행이 이미 완료했을 수 있다 — 201 또는 409 모두 "오늘 1회" 다
   expect([201, 409]).toContain(done.status());
   const summaryAfter = await (await page.request.get("/api/backend/hoondok/me/summary")).json();
-  expect(summaryAfter.today.read).toBe(true);
+  expect(summaryAfter.today.meditate).toBe(true);
   expect(summaryAfter.streak_days).toBeGreaterThanOrEqual(1);
   expect(summaryAfter.total_days).toBe(Math.max(summaryBefore.total_days, 1));
 
@@ -308,7 +246,7 @@ test("설치 메타가 붙고 self-host 폰트가 실제로 로드된다", async
 test("예전 /hoondok 주소는 같은 경로의 루트로 308, 자산은 그대로 200", async ({ page }) => {
   for (const [from, to] of [
     ["/hoondok", "/"],
-    ["/hoondok/read?x=1", "/read?x=1"],
+    ["/hoondok/read?x=1", "/?x=1"],
     ["/hoondok/c/abc", "/c/abc"],
   ] as const) {
     const response = await page.request.get(from, { maxRedirects: 0 });
@@ -349,7 +287,7 @@ test("SW: /sw.js 를 scope / 로 등록 · no-cache · 예전 /hoondok 등록은
     .toEqual(["/"]);
 });
 
-test("오프라인: /read 이동 시 /offline 로 폴백 렌더(hydration 오류 0) · API·온보딩 응답은 CacheStorage 에 없음", async ({
+test("오프라인: /garden 이동 시 /offline 로 폴백 렌더(hydration 오류 0) · API·온보딩 응답은 CacheStorage 에 없음", async ({
   page,
   context,
 }) => {
@@ -359,8 +297,8 @@ test("오프라인: /read 이동 시 /offline 로 폴백 렌더(hydration 오류
   await page.waitForFunction(async () => (await caches.match("/offline")) !== undefined);
 
   await context.setOffline(true);
-  await page.goto("/read");
-  // 안내 HTML 을 /read URL 에 그대로 내면 앱 셸(usePathname) 이 hydration 불일치를 내므로 SW 가 자기 URL 로 보낸다
+  await page.goto("/garden");
+  // 안내 HTML 을 /garden URL 에 그대로 내면 앱 셸(usePathname) 이 hydration 불일치를 내므로 SW 가 자기 URL 로 보낸다
   await expect(page).toHaveURL(/\/offline$/);
   await expect(page.getByRole("heading", { name: "지금은 오프라인이에요" })).toBeVisible();
   await expect(page.getByRole("link", { name: "다시 시도" })).toBeVisible();
@@ -474,8 +412,8 @@ test("알림: 권한 허용 → 구독 저장 → 설정 PUT, reload 뒤에도 �
   await expect(page.getByRole("button", { name: "훈독하기 알림" })).toHaveAttribute("aria-pressed", "false");
 });
 
-// 알림 받기 제안 카드 — 가입 직후 홈 상단(기본 선택이 "알림 받기" 인 한 장). 새 계정이라 시드 사용자 설정을 건드리지 않는다.
-test("알림 제안: 가입 → 홈 카드 → 알림 받기 → POST /hoondok/me/push 201 → reload 뒤 설정에서 켜짐", async ({
+// 알림 받기 제안 카드 — 오늘 훈독을 마친 뒤 홈 하단(기본 선택이 "알림 받기" 인 한 장). 새 계정이라 시드 사용자 설정을 건드리지 않는다.
+test("알림 제안: 가입 → 오늘 마침 → 홈 카드 → 알림 받기 → POST /hoondok/me/push 201 → reload 뒤 설정에서 켜짐", async ({
   page,
   context,
 }) => {
@@ -493,13 +431,15 @@ test("알림 제안: 가입 → 홈 카드 → 알림 받기 → POST /hoondok/m
   });
 
   await signInWithGoogle(page, { name: "알림" });
-  // 가입 직후 기본 경로는 맞춤 첫 말씀 질문이다 — 질문 없이 홈으로 간다
-  await expect(page).toHaveURL(/\/start$/);
-  await page.getByRole("link", { name: "질문 없이 시작하기" }).click();
+  // 가입 직후에는 바로 홈으로 간다
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-  await expect(page.getByText("알림님")).toBeVisible();
+  // 하늘의 이름 인사 줄은 없앴다(D13) — 로그인 확인은 세션으로 본다
+  expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(200);
   // 헤드리스 Chromium UA 는 인앱 브라우저가 아니다 — 안내 배너가 뜨면 안 된다
   await expect(page.locator(".inapp")).toHaveCount(0);
+  // 첫 방문에는 묻지 않는다 — 오늘 훈독을 마친 뒤의 홈에서 묻는다
+  await completeMeditateToday(page);
+  await page.reload();
 
   const missions = page.locator(".missions");
   const card = page.locator(".notice-slot");
@@ -533,7 +473,8 @@ test("알림 제안: 가입 → 홈 카드 → 알림 받기 → POST /hoondok/m
   expect(subscribeBodies).toEqual([
     { endpoint: FAKE_ENDPOINT, keys: { p256dh: "fake-p256dh", auth: "fake-auth" }, user_agent: expect.any(String) },
   ]);
-  await expect(card).toContainText(`매일 ${checkedTime}에 알려 드릴게요`);
+  // 오늘은 이미 마쳤으니 "내일" 부터다
+  await expect(card).toContainText(`내일 ${checkedTime}에 알려 드릴게요`);
   expect(["05:30", "07:30", "12:30", "21:30"]).toContain(savedTime);
   await expect(card.getByRole("link", { name: "시각은 설정에서 바꿀 수 있어요" })).toHaveAttribute("href", "/settings");
 

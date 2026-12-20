@@ -1,6 +1,6 @@
 """연속일 계산 — 순수 함수. 저장하지 않고 mission_logs 의 날짜 집합에서 매번 계산한다 (API-HD-004).
 
-기준(2026-12-03): 연속일·이번 주 done 은 훈독하기·말씀 읽기·네 단계 훈독(STAR_KINDS) 중 하나라도 마친 날. KST 05시 하루 경계는
+기준: 연속일·이번 주 done 은 별이 켜진 날(practice.stars — 전환일 뒤에는 네 단계 훈독 또는 말씀 읽기). KST 05시 하루 경계는
 호출자가 today_kst() 로 넘긴 `today` 에 이미 반영돼 있다. "쉬어가기" 면제는 비범위.
 
 편성 없는 날(C3 S1, 2026-09-29): `skip_dates` 에 든 날은 읽지 않았어도 연속을 끊지 않고 늘리지도 않는다.
@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Set as AbstractSet
 from datetime import date, timedelta
 
+from app.core.common.clock import week_start
 from app.modules.hoondok.practice.schemas import SummaryResponse, TodayFlags, WeekDay
 
 
@@ -43,9 +44,9 @@ def _only_skipped_between(start: date, end: date, skip_dates: AbstractSet[date])
 
 
 def week_of(today: date, done_dates: set[date]) -> list[WeekDay]:
-    """월요일 시작 7칸(홈 요일 스트립과 같은 순서)."""
-    monday = today - timedelta(days=today.weekday())
-    return [WeekDay(date=monday + timedelta(days=i), done=(monday + timedelta(days=i)) in done_dates) for i in range(7)]
+    """일요일 시작 7칸(홈 하늘과 같은 순서, DEC-PWA-035)."""
+    first = week_start(today)
+    return [WeekDay(date=first + timedelta(days=i), done=(first + timedelta(days=i)) in done_dates) for i in range(7)]
 
 
 def compute_summary(

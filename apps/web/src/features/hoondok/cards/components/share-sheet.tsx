@@ -1,10 +1,11 @@
 "use client";
 
-// SCR-PWA-024 사진 카드로 건네기 (시안 p4 스튜디오). 미리보기는 서버가 그린 이미지 그대로다(보내는 것 = 보이는 것).
+// SCR-PWA-024 사진 카드로 보내기 (시안 p4 스튜디오 · s09). 미리보기는 서버가 그린 이미지 그대로다(보내는 것 = 보이는 것).
 // 고르기: 크기(4:5 카톡·피드 / 9:16 스토리) · 바탕(사진 4장 + 책 색) · 출처 표시(자세히 / 책 이름만). 출처와 훈독 표시는 늘 인쇄한다.
 // 갈래: 카카오톡(SDK 피드, 키가 있는 빌드에서만) · 다른 앱(Web Share, 파일 → 링크 → 클립보드 → 직접 표시) · 사진 저장 · 글로 복사.
 // 인사 한 줄은 없다(결정 1).
 // 고른 모양은 건넬 때 카드별로 남겨(로그인이면 계정, 아니면 이 기기) 내 카드 갤러리의 "그대로 다시 건네기" 가 같은 모양으로 연다.
+import { ChatCircleIcon } from "@phosphor-icons/react/dist/ssr/ChatCircle";
 import { Copy, Download, FolderPlus, Loader2, Lock, MessageCircle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet";
@@ -68,10 +69,13 @@ export function PreparedShareButton({
   prepared,
   onShare,
   label = "카카오톡·다른 앱으로 건네기",
+  icon = <MessageCircle size={22} />,
 }: {
   prepared: PreparedImage;
   onShare: () => void;
   label?: string;
+  /** 준비가 끝났을 때 오른쪽 원 안 아이콘 */
+  icon?: ReactNode;
 }) {
   return (
     <>
@@ -92,7 +96,7 @@ export function PreparedShareButton({
       >
         {prepared.status === "loading" ? "사진 준비 중" : label}
         <span className="pc-cta__ic" aria-hidden="true">
-          {prepared.status === "loading" ? <Loader2 size={22} className="pc-cta__spin" /> : <MessageCircle size={22} />}
+          {prepared.status === "loading" ? <Loader2 size={22} className="pc-cta__spin" /> : icon}
         </span>
       </button>
     </>
@@ -154,9 +158,9 @@ export function ImagePreview({
 export type ShareOutcome = CardShareResult | "kakao" | "copied" | "copy-failed";
 
 const TOAST: Partial<Record<ShareOutcome, string>> = {
-  file: "책갈피를 건넸어요",
-  link: "책갈피를 건넸어요",
-  kakao: "책갈피를 건넸어요",
+  file: "보냈어요",
+  link: "보냈어요",
+  kakao: "보냈어요",
   clipboard: "말씀과 출처·링크를 복사했어요. 대화방에 붙여 넣어 주세요",
   copied: "말씀과 출처·링크를 글로 복사했어요",
 };
@@ -178,9 +182,16 @@ export function shareToastMessage(outcome: ShareOutcome, isRecorded: boolean): s
 }
 
 /** 토스트 한 줄. 시트(모달)가 열려 있으면 시트 안에 그려야 보인다 — ShareSheet 의 toast 로 넘긴다 */
-export function ShareToast({ message }: { message: string | null }) {
+/** icon 을 주면 앞에 아이콘을 둔 굵은 진한 알약이다(주일 꽂기). 없으면 기존 모양 그대로 */
+export function ShareToast({ message, icon }: { message: string | null; icon?: ReactNode }) {
   return (
-    <p className="bmk-toast" role="status" aria-live="polite" data-on={message ? "1" : undefined}>
+    <p
+      className={icon ? "bmk-toast bmk-toast--icon" : "bmk-toast"}
+      role="status"
+      aria-live="polite"
+      data-on={message ? "1" : undefined}
+    >
+      {icon && message ? icon : null}
       {message}
     </p>
   );
@@ -301,41 +312,15 @@ export function ShareSheet({
   }
 
   return (
-    <ReaderSheet title="사진 카드로 건네기" onClose={onClose} toast={toast}>
-      <div className="pcs">
+    <ReaderSheet title="사진 카드로 보내기" onClose={onClose} toast={toast}>
+      <div className="pcs pcs--send">
         <ImagePreview
           src={imageUrl}
           format={look.format}
           attempt={prepared.attempt}
-          alt={`건넬 사진 카드: ${card.text} (${look.src === "book" ? "책 이름" : card.source_label})`}
+          alt={`보낼 사진 카드: ${card.text} (${look.src === "book" ? "책 이름" : card.source_label})`}
         />
-        <ChoiceGroup
-          label="크기"
-          value={look.format}
-          options={FORMAT_OPTIONS}
-          onChange={(format) => change({ format })}
-        />
-        <ChoiceGroup
-          label="바탕"
-          variant="swatch"
-          value={look.bg}
-          onChange={(bg) => change({ bg })}
-          options={CARD_BACKGROUNDS.map((bg) => ({
-            value: bg,
-            label: BACKGROUND_LABEL[bg],
-            visual:
-              bg === "book" ? (
-                <i className={`pcs-swatch__i pc--book-${book}`} aria-hidden="true" />
-              ) : (
-                <i className="pcs-swatch__i" aria-hidden="true" style={{ backgroundImage: `url(${photoSrc(bg)})` }} />
-              ),
-          }))}
-        />
-        <ChoiceGroup label="출처 표시" value={look.src} options={SOURCE_OPTIONS} onChange={(src) => change({ src })} />
-        <p className="pcs-lock">
-          <Lock size={18} aria-hidden="true" />
-          출처와 훈독 표시는 카드에 늘 함께 가요
-        </p>
+        <PhotoOptions look={look} change={change} book={book} />
         {fallbackLink && (
           <div className="bmk-share__link" role="status">
             <p>이 브라우저에서는 바로 보낼 수 없어요. 아래 주소를 길게 눌러 복사해 주세요.</p>
@@ -369,10 +354,54 @@ export function ShareSheet({
           <PreparedShareButton
             prepared={prepared}
             onShare={() => void handleShare()}
-            label={kakao ? "다른 앱으로 건네기" : undefined}
+            label={kakao ? "다른 앱으로 보내기" : "카카오톡·다른 앱으로 보내기"}
+            icon={<ChatCircleIcon size={22} weight="fill" />}
           />
         </div>
       </div>
     </ReaderSheet>
+  );
+}
+
+export function PhotoOptions({
+  look,
+  change,
+  book,
+}: {
+  look: CardLook;
+  change: (next: Partial<CardLook>) => void;
+  book: number;
+}) {
+  return (
+    <>
+      {" "}
+      <ChoiceGroup
+        label="크기"
+        value={look.format}
+        options={FORMAT_OPTIONS}
+        onChange={(format) => change({ format })}
+      />
+      <ChoiceGroup
+        label="바탕"
+        variant="swatch"
+        value={look.bg}
+        onChange={(bg) => change({ bg })}
+        options={CARD_BACKGROUNDS.map((bg) => ({
+          value: bg,
+          label: BACKGROUND_LABEL[bg],
+          visual:
+            bg === "book" ? (
+              <i className={`pcs-swatch__i pc--book-${book}`} aria-hidden="true" />
+            ) : (
+              <i className="pcs-swatch__i" aria-hidden="true" style={{ backgroundImage: `url(${photoSrc(bg)})` }} />
+            ),
+        }))}
+      />
+      <ChoiceGroup label="출처" value={look.src} options={SOURCE_OPTIONS} onChange={(src) => change({ src })} />
+      <p className="pcs-lock">
+        <Lock size={18} aria-hidden="true" />
+        출처와 훈독 표시는 카드에 늘 함께 가요
+      </p>
+    </>
   );
 }

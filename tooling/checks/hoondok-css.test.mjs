@@ -33,6 +33,7 @@ test("토큰 블록 밖 rgba·hsl 색 함수를 거부하고 토큰 블록 안�
 });
 test("허용 밖 브레이크포인트와 폐기값을 거부한다", () => {
   assert.ok(checkSource(ok.replace("768px", "1440px")).some((f) => f.includes("1440px")));
+  assert.deepEqual(checkSource(ok.replace("768px", "1400px")), []);
   assert.ok(checkSource(ok.replace("#c24721", "#d4562e")).some((f) => f.includes("#d4562e")));
 });
 test("@media 안의 허용 밖 브레이크포인트는 여전히 거부한다", () => {

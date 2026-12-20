@@ -1,10 +1,10 @@
 "use client";
 
-// AI 질문 홈 — 탭 추천(식구들이 공개를 허용한 답 중 관리자가 고른 Q&A) · 북마크 · 내 질문(내 계정) + 돋보기 검색 + "+ 질문하기".
+// AI 질문 홈 — 탭 추천(식구들이 공개를 허용한 답 중 관리자가 고른 Q&A) · 저장 · 내 질문(내 계정) + 돋보기 검색 + "+ 질문하기".
 // 큰 입력창을 두지 않는다: 질문 입력은 "+ 질문하기"나 말씀 단락처럼 행동이 있을 때만 연다(DEC-PWA-025).
 // 머리 하늘에 걸친 알약("말씀에 대해 물어보기")도 입력창이 아니라 새 질문 화면으로 가는 링크다.
-// 추천은 로그인 없이 열람하고, 북마크·내 질문은 훈독 로그인 뒤 계정 목록을 읽는다.
-// 검색은 추천 탭이면 서버(`GET /hoondok/questions?q=`), 북마크·내 질문 탭이면 받아 온 목록 안에서 거른다.
+// 추천은 로그인 없이 열람하고, 저장·내 질문은 훈독 로그인 뒤 계정 목록을 읽는다.
+// 검색은 추천 탭이면 서버(`GET /hoondok/questions?q=`), 저장·내 질문 탭이면 받아 온 목록 안에서 거른다.
 // 세 탭은 같은 카드(링크 + 형제 행동 버튼)를 쓴다. 조회수·나도 물어보기 수는 보이지 않는다 — 순위는 순서로만 드러난다.
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
@@ -32,10 +32,10 @@ import { BookmarkButton } from "./bookmark-button";
 
 export type AskHomeTab = "recommended" | "saved" | "mine";
 
-// id 는 예전 주소(`?tab=saved`)·링크와 맞추려고 saved 로 둔다. 화면 이름은 "북마크"다.
+// id 는 예전 주소(`?tab=saved`)·링크와 맞추려고 saved 로 둔다. 화면 이름은 "저장"이다.
 const TABS: readonly { id: AskHomeTab; label: string }[] = [
   { id: "recommended", label: "추천" },
-  { id: "saved", label: "북마크" },
+  { id: "saved", label: "저장" },
   { id: "mine", label: "내 질문" },
 ];
 
@@ -50,7 +50,7 @@ export const ASK_EXAMPLES = [
 const QUERY_MAX = 100;
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** `?tab=bookmarks` 도 북마크 탭으로 받는다(주소는 화면이 `?tab=saved` 로 정리한다). */
+/** `?tab=bookmarks` 도 저장 탭으로 받는다(주소는 화면이 `?tab=saved` 로 정리한다). */
 export function parseAskTab(raw: string | null): AskHomeTab {
   if (raw === "saved" || raw === "bookmarks") return "saved";
   return raw === "mine" ? "mine" : "recommended";
@@ -198,15 +198,21 @@ function RecommendedPanel({ query, term, showToast }: { query: string; term: str
 
   if (list.isPending) return <ListLoading label="추천 질문을 불러오고 있어요" />;
   if (list.isError) return <ListError message="추천 질문을 불러오지 못했어요." onRetry={() => void list.refetch()} />;
-  if (items.length === 0 && !query) {
+  const examples = ASK_EXAMPLES.filter((example) => example.includes(query));
+  if (items.length === 0 && examples.length > 0) {
     return (
       <div className="ask-examples">
-        <p className="ask-examples__k">아직 공개된 질문이 없어요. 이렇게 물어볼 수 있어요</p>
-        {ASK_EXAMPLES.map((example) => (
+        <p className="ask-examples__k">
+          {query
+            ? "일치하는 공개 질문이 없어요. 아래 예시로 새 질문을 시작해 보세요."
+            : "아직 공개된 질문이 없어요. 이렇게 물어볼 수 있어요"}
+        </p>
+        {examples.map((example) => (
           <Link key={example} className="chip-btn qs-starter" href={newQuestionHref(example)}>
             {example}
           </Link>
         ))}
+        {query && <NewFromSearch term={term} />}
       </div>
     );
   }
@@ -301,13 +307,13 @@ function EmptyState({ title, body }: { title: string; body: string }) {
   );
 }
 
-/** 북마크·내 질문 탭 — 비로그인이면 로그인 안내, 로그인이면 계정 목록. */
+/** 저장·내 질문 탭 — 비로그인이면 로그인 안내, 로그인이면 계정 목록. */
 function AccountPanel({ tab, term, showToast }: { tab: "saved" | "mine"; term: string; showToast: ShowToast }) {
   const { user, isLoading } = useCurrentUser();
   if (!user && !isLoading) {
     return (
       <AskLoginGate
-        title={tab === "saved" ? "로그인하면 북마크한 질문을 볼 수 있어요" : "로그인하면 내 질문을 볼 수 있어요"}
+        title={tab === "saved" ? "로그인하면 저장한 질문을 볼 수 있어요" : "로그인하면 내 질문을 볼 수 있어요"}
         body="질문과 답은 내 계정에만 보관돼요. 다른 사람은 볼 수 없어요."
         returnTo={`/ask?tab=${tab}`}
       />
@@ -328,8 +334,8 @@ function matches(question: string, needle: string): boolean {
 type BookmarkEntry = { kind: "ask"; item: MyAskSummary } | { kind: "pub"; item: PublicQuestionSummary };
 
 /**
- * 북마크한 내 질문(saved) + 북마크한 추천 질문을 한 목록으로. 두 목록에 같은 "북마크한 시각"이 없어
- * 서로 다른 시각을 섞어 가짜 시간순을 만들지 않는다 — 내 질문(최근 답 순) 뒤에 추천 질문(서버의 최근 북마크 순)을 잇는다.
+ * 저장한 내 질문(saved) + 저장한 추천 질문(bookmark)을 한 목록으로. 두 목록에 같은 "저장한 시각"이 없어
+ * 서로 다른 시각을 섞어 가짜 시간순을 만들지 않는다 — 내 질문(최근 답 순) 뒤에 추천 질문(서버의 최근 저장 순)을 잇는다.
  */
 export function mergeBookmarks(asks: readonly MyAskSummary[], pubs: readonly PublicQuestionSummary[]): BookmarkEntry[] {
   const mine = asks
@@ -355,11 +361,11 @@ function BookmarksPanel({ term, showToast }: { term: string; showToast: ShowToas
     "ask-tab-saved",
   );
 
-  if (asks.isPending || pubs.isPending) return <ListLoading label="북마크한 질문을 불러오고 있어요" />;
+  if (asks.isPending || pubs.isPending) return <ListLoading label="저장한 질문을 불러오고 있어요" />;
   if (asks.isError && pubs.isError) {
     return (
       <ListError
-        message="북마크한 질문을 불러오지 못했어요."
+        message="저장한 질문을 불러오지 못했어요."
         onRetry={() => {
           void asks.refetch();
           void pubs.refetch();
@@ -371,14 +377,14 @@ function BookmarksPanel({ term, showToast }: { term: string; showToast: ShowToas
   // 한쪽만 실패하면 받은 쪽은 보이고 실패한 쪽만 다시 받는다
   const partial = asks.isError ? (
     <div className="ask-partial" role="status">
-      <p className="ask-state__k">내 질문 북마크를 불러오지 못했어요</p>
+      <p className="ask-state__k">저장한 내 질문을 불러오지 못했어요</p>
       <button className="btn btn-line btn--sm" type="button" onClick={() => void asks.refetch()}>
         다시 시도
       </button>
     </div>
   ) : pubs.isError ? (
     <div className="ask-partial" role="status">
-      <p className="ask-state__k">추천 질문 북마크를 불러오지 못했어요</p>
+      <p className="ask-state__k">저장한 추천 질문을 불러오지 못했어요</p>
       <button className="btn btn-line btn--sm" type="button" onClick={() => void pubs.refetch()}>
         다시 시도
       </button>
@@ -410,7 +416,7 @@ function BookmarksPanel({ term, showToast }: { term: string; showToast: ShowToas
           <NoSearchResult term={term} />
         ) : (
           !partial && (
-            <EmptyState title="북마크한 질문이 없어요" body="추천 질문이나 내 답에서 북마크를 누르면 여기에 모여요." />
+            <EmptyState title="저장한 질문이 없어요" body="추천 질문이나 내 답에서 저장을 누르면 여기에 모여요." />
           )
         )}
       </>
@@ -603,19 +609,13 @@ function AskHomeView({ initialTab }: { initialTab: AskHomeTab }) {
     return () => window.clearTimeout(timer);
   }, [term]);
 
-  // 닫은 뒤 포커스가 body 로 떨어지지 않게 돋보기로 돌려준다 — 돋보기는 닫힌 뒤에야 다시 그려지므로 ref 콜백에서 잡는다
-  const shouldRefocusRef = useRef(false);
-  function focusSearchButton(node: HTMLButtonElement | null) {
-    if (!node || !shouldRefocusRef.current) return;
-    shouldRefocusRef.current = false;
-    node.focus();
-  }
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
 
   function closeSearch() {
     setIsSearching(false);
     setTerm("");
     setQuery("");
-    shouldRefocusRef.current = true;
+    searchButtonRef.current?.focus();
   }
 
   return (
@@ -626,30 +626,6 @@ function AskHomeView({ initialTab }: { initialTab: AskHomeTab }) {
           <ArrowRight size={20} />
         </span>
       </Link>
-
-      {isSearching && (
-        <div className="ask-search">
-          <Search size={20} aria-hidden="true" />
-          <input
-            className="ask-search__in"
-            type="search"
-            enterKeyHint="search"
-            aria-label="질문 검색어"
-            placeholder="질문을 찾아보세요"
-            maxLength={QUERY_MAX}
-            // biome-ignore lint/a11y/noAutofocus: 돋보기를 누른 직후의 입력창이라 바로 적을 수 있어야 한다
-            autoFocus
-            value={term}
-            onChange={(event) => setTerm(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") closeSearch();
-            }}
-          />
-          <button className="icon-btn" type="button" aria-label="검색 닫기" onClick={closeSearch}>
-            <X size={20} aria-hidden="true" />
-          </button>
-        </div>
-      )}
 
       <div className="ask-home__head">
         <div className="pill-seg ask-home__tabs" role="tablist" aria-label="질문 보기" onKeyDown={handleSegmentKeyDown}>
@@ -669,18 +645,37 @@ function AskHomeView({ initialTab }: { initialTab: AskHomeTab }) {
             </button>
           ))}
         </div>
-        {!isSearching && (
-          <button
-            ref={focusSearchButton}
-            className="icon-btn ask-home__search"
-            type="button"
-            aria-label="질문 검색"
-            onClick={() => setIsSearching(true)}
-          >
-            <Search size={22} aria-hidden="true" />
-          </button>
-        )}
+        <button
+          ref={searchButtonRef}
+          className="icon-btn ask-home__search"
+          type="button"
+          aria-label={isSearching ? "검색 닫기" : "질문 검색"}
+          aria-expanded={isSearching}
+          onClick={() => (isSearching ? closeSearch() : setIsSearching(true))}
+        >
+          {isSearching ? <X size={20} aria-hidden="true" /> : <Search size={20} aria-hidden="true" />}
+        </button>
       </div>
+      {isSearching && (
+        <div className="ask-search">
+          <Search size={20} aria-hidden="true" />
+          <input
+            className="ask-search__in"
+            type="search"
+            enterKeyHint="search"
+            aria-label="질문 검색어"
+            placeholder={TABS.find((entry) => entry.id === tab)?.label + "에서 질문 찾기"}
+            maxLength={QUERY_MAX}
+            // biome-ignore lint/a11y/noAutofocus: 돋보기를 누른 직후의 입력창이라 바로 적을 수 있어야 한다
+            autoFocus
+            value={term}
+            onChange={(event) => setTerm(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") closeSearch();
+            }}
+          />
+        </div>
+      )}
 
       <div id="ask-tab-panel" className="ask-home__panel" role="tabpanel" aria-labelledby={`ask-tab-${tab}`}>
         {tab === "recommended" ? (

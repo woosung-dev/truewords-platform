@@ -1,7 +1,7 @@
 "use client";
 
-// SCR-PWA-009 원문 뷰. PLAN-HD-007 로 장 목차(API-HD-024)·이어 읽기(API-HD-025)·
-// AI 설명(§2-7)이 붙었다. 단락 단위는 Qdrant 청크다(§2-12).
+// SCR-PWA-009 원문 뷰. PLAN-HD-007 로 장 목차(API-HD-024)·이어 읽기(API-HD-025)가 붙었다. 단락 단위는 Qdrant 청크다(§2-12).
+// 공개 AI 요약이 있는 칸은 읽기 도구 "AI 요약"이 전체 화면 요약(SummaryScreen)을 연다 — 요약이 없는 칸은 도구가 없다.
 // PLAN-HD-008 로 표시 텍스트(display_text)·브라우저 음성 듣기(../tts)가 더해졌다.
 // PLAN-HD-011 로 듣기는 AI 목소리(단락 mp3)가 기본이고 브라우저 음성은 대체 경로다.
 // API-HD-053 로 형광펜·메모는 사용자가 고른 구절 단위다. 본문을 눌러 단락 시트를 여는 경로는 없앴다 — 글자 선택과
@@ -11,7 +11,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { HighlightItem, WordChunk } from "@truewords/api-client-ts/types";
 import { ArrowDown, BookOpenText, NotebookPen } from "lucide-react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -24,6 +23,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { AuthorityBadge } from "@/components/hoondok";
 import {
@@ -32,11 +32,16 @@ import {
   useMarkedParagraphs,
   useWordsCard,
 } from "@/features/hoondok/cards/components/words-card";
+import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import { sectionsKey, wordsKey } from "@/features/hoondok/query-keys";
 import { useHoondokScreenTitle } from "@/features/hoondok/screen-title";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { useVolumeMeditateNotes } from "../../note/use-meditate-notes";
+import { SummaryMarks, usePublishedSummaries } from "../../summaries/marks";
+import { summariesAt, summaryPositionSet } from "../../summaries/section-link";
 import { libraryAPI, verseNumber, type WordsQuery, wordsHref, wordsPageHref } from "../api";
+import { chapterMeditateNotes } from "../chapter-notes";
 import { readHintDismissed, readLastColor, writeHintDismissed, writeLastColor } from "../highlight-prefs";
 import {
   anchorHighlights,
@@ -55,7 +60,10 @@ import {
   wholeChunkRange,
 } from "../highlight-range";
 import { writeLastReading } from "../last-reading";
+import { useMeditateDrafts } from "../meditate-drafts";
+import { cutPhrase, PHRASE_MAX } from "../phrase-image";
 import { ancestorsOf, chapterProgress } from "../read-ranges";
+import { readerStyle } from "../reader-prefs";
 import { charsMinutes, chunksMinutes } from "../reading-time";
 import { sectionAt } from "../resume";
 import { hasSearchHit, markSearchTerms } from "../search-highlight";
@@ -63,49 +71,85 @@ import { TtsBar } from "../tts/tts-bar";
 import { useReadAloud } from "../tts/use-read-aloud";
 import { type AiVoiceId, chunkSentenceAudioUrl } from "../tts/voice-api";
 import { useReadingSync, useReadRanges } from "../use-read-sync";
+import { useReaderSettings } from "../use-reader-settings";
 import { isPendingHighlight, useHighlights, useHighlightWriter, useSavedReadingPosition } from "../use-reading";
 import { useReadingChrome } from "../use-reading-chrome";
-
-const AiExplain = dynamic(() => import("./ai-explain").then((module) => module.AiExplain), {
-  loading: () => <p role="status">설명 화면을 불러오고 있어요</p>,
-});
-
-import { SummaryMarks, usePublishedSummaries } from "../../summaries/marks";
-import { summariesAt, summaryPositionSet } from "../../summaries/section-link";
-import { AiSegment } from "./ai-segment";
 import { type HighlightActions, HighlightLayer } from "./highlight-layer";
 import { HighlightNotes } from "./highlight-notes";
+import { MeditateCard } from "./meditate-card";
 import { HighlightGateSheet, MemoSheet } from "./memo-sheet";
 import { PassageSheet } from "./passage-sheet";
+import { PhraseShareSheet } from "./phrase-share-sheet";
 import { ReaderDock } from "./reader-dock";
+import { ReaderSettingsActions, ReaderSettingsBody, ReaderUnsavedMark } from "./reader-settings-panel";
+import { ReaderSettingsSheet } from "./reader-settings-sheet";
 import { ReaderSheet } from "./reader-sheet";
 import { ReaderToast, useReaderToast } from "./reader-toast";
-import { READER_TOOLS, type ReaderAction } from "./reader-tools";
+import { type ReaderAction, readerTools } from "./reader-tools";
 import { ReadingEnd, type ReadingEndPlace } from "./reading-end";
+import { ResumeMarkButton, visibleChunkIndex } from "./resume-mark-button";
+import { SummaryScreen } from "./summary-screen";
 import { tocLabel, WordsToc } from "./words-toc";
 
 const SEGMENTS = [
   { id: "text", label: "본문" },
-  { id: "ai", label: "AI 설명" },
   { id: "note", label: "노트" },
 ] as const;
 type Segment = (typeof SEGMENTS)[number]["id"];
 
-type Sheet = "passage" | "toc" | "memo" | "gate";
-/** 메모 시트 대상 — 새로 고른 구절(저장할 때 이 색으로 칠한다) 또는 이미 칠한 형광펜 */
+type Sheet = "passage" | "toc" | "memo" | "gate" | "erase" | "share" | "settings";
+
+// PC(결정 18, 2026-12-20 7차): 1400px 부터 목차 · 본문 · 오른쪽 칸(노트 | 읽기 설정) 세 칸이다(library.css 와 같은 값).
+// 가운데 본문/노트 전환은 오른쪽 칸 탭으로 옮긴다. 그보다 좁으면(1224~1399 는 목차 | 본문 두 칸) 가운데 전환 + 읽기 설정 시트.
+const SIDE_TABS = [
+  { id: "note", label: "노트" },
+  { id: "settings", label: "읽기 설정" },
+] as const;
+type SideTab = (typeof SIDE_TABS)[number]["id"];
+const WIDE_READER = "(min-width: 1400px)";
+// PC(≥1024)는 하단 독 대신 본문 칸 아래 도구줄을 쓴다(library.css 와 같은 값)
+const PC_READER = "(min-width: 1024px)";
+function subscribeMedia(query: string) {
+  return (onChange: () => void) => {
+    if (typeof window.matchMedia !== "function") return () => {};
+    const media = window.matchMedia(query);
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  };
+}
+const subscribeWideReader = subscribeMedia(WIDE_READER);
+const subscribePcReader = subscribeMedia(PC_READER);
+/** 미디어 쿼리가 맞는가. 서버·matchMedia 없는 환경(jsdom)은 좁은 화면으로 본다 */
+function useMedia(query: string, subscribe: (onChange: () => void) => () => void): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,
+    () => false,
+  );
+}
+/** 오른쪽 칸을 두는 넓은 화면인가 */
+function useWideReader(): boolean {
+  return useMedia(WIDE_READER, subscribeWideReader);
+}
+/** 본문 칸 아래 도구줄을 쓰는 PC 화면인가 */
+function usePcReader(): boolean {
+  return useMedia(PC_READER, subscribePcReader);
+}
+/** 노트 시트 대상 — 새로 고른 구절(저장할 때 이 색으로 칠한다) 또는 이미 칠한 형광펜 */
 type MemoTarget = { range: TextRange; color: HighlightColor } | { id: string };
 
 const HIGHLIGHT_HINT = "칠할 구절을 길게 눌러 고르세요. PC에서는 끌어서 고를 수 있어요.";
 const SAVE_FAILED = "기록을 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.";
 const TOO_LONG = "한 번에 4,000자까지 칠할 수 있어요. 조금 줄여서 골라 주세요.";
+const PHRASE_TOO_LONG = `사진에는 ${PHRASE_MAX}자까지 담을 수 있어요. 조금 줄여서 골라 주세요.`;
 const NO_DECORATIONS: Decoration[] = [];
 
-/** ≥1024px 본문 위 가로 툴바. 폰·태블릿은 하단 독(ReaderDock)이 같은 도구를 보인다. */
-function ReaderBar({ onAction }: { onAction: (action: ReaderAction) => void }) {
+/** ≥1024px 본문 칸 아래에 붙는 도구줄(결정 59·64). 폰·태블릿은 하단 독(ReaderDock)이 같은 도구를 보인다. */
+function ReaderBar({ hasSummary, onAction }: { hasSummary: boolean; onAction: (action: ReaderAction) => void }) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 툴바 배치가 바뀐다
     <div className="reader reader--top" role="group" aria-label="읽기 도구">
-      {READER_TOOLS.map(({ action, label, Icon }) => (
+      {readerTools(hasSummary).map(({ action, label, Icon }) => (
         <button
           key={action}
           type="button"
@@ -165,7 +209,7 @@ function isHeadingParagraph(text: string) {
 }
 
 /** 단락 하나. 형광펜은 고른 구절만 감싼다(API-HD-053) — 구간 계산은 ../highlight-range 가 맡는다.
- *  표시는 서버가 정리한 display_text(문단 "\n\n")이고, AI 설명·인용은 원본 text 를 쓴다.
+ *  표시는 서버가 정리한 display_text(문단 "\n\n")이고, 인용은 원본 text 를 쓴다.
  *  문단 span 의 글자는 display_text 조각 그대로여야 한다 — 선택 → 오프셋 계산이 data-start 와 글자 수로 위치를 잡는다.
  *  낭독·선택 상태가 바뀔 때 장 전체를 다시 그리지 않게 memo 로 감싼다 — prop 은 모두 값이거나 고정된 참조다. */
 const Verse = memo(function Verse({
@@ -284,7 +328,7 @@ const Verse = memo(function Verse({
                     className="hl-memo"
                     data-hl-ui=""
                     data-hl-memo={id}
-                    aria-label="메모 보기"
+                    aria-label="노트 보기"
                   >
                     <NotebookPen size={14} aria-hidden="true" />
                   </button>
@@ -318,7 +362,7 @@ export function WordsScreen({
   isResume?: boolean;
   /** 검색 결과로 들어왔을 때의 검색어(URL q). 원문 API 로 보내지 않고 화면 표시에만 쓴다 */
   searchQuery?: string;
-  /** 오늘의 책갈피에서 "책에 다시 꽂기" 로 왔을 때의 카드 id (PLAN-HD-012). chunk_id 단락 안 문장에 밑줄을 긋는다 */
+  /** 오늘의 책갈피에서 "봉투에 다시 넣기" 로 왔을 때의 카드 id (PLAN-HD-012). chunk_id 단락 안 문장에 밑줄을 긋는다 */
   cardId?: string;
 }) {
   const [segment, setSegment] = useState<Segment>("text");
@@ -326,11 +370,26 @@ export function WordsScreen({
   const cardRibbonRef = useRef<HTMLSpanElement>(null);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  // 전체 화면 AI 요약이 열려 있는가(지역 상태 — 원문 주소는 그대로다)
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  // 읽기 끝 묵상 카드가 열려 있는가(지역 상태 — 누를 때만 연다)
+  const [isMeditateOpen, setIsMeditateOpen] = useState(false);
+  // 묵상 답 중 아직 저장하지 않은 글 — 카드를 닫았다 열어도, 로그인하고 돌아와도 남는다(요약·질문 번호마다)
+  const meditateDrafts = useMeditateDrafts();
   const [memoTarget, setMemoTarget] = useState<MemoTarget | null>(null);
+  /** 노트가 있는 형광펜을 지우기 전 확인 — 지우는 순간의 값을 들고 있어 되돌리기가 그대로 되살린다 */
+  const [eraseItem, setEraseItem] = useState<HighlightItem | null>(null);
+  /** 사진으로 보낼 구절(SCR-PWA-024 모양 시트) */
+  const [shareRange, setShareRange] = useState<TextRange | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   // 첫 사용 안내를 닫았는가(이 기기). 원문은 브라우저에서만 불러오므로 서버 렌더에는 이 안내가 없다.
   const [isHintDismissed, setIsHintDismissed] = useState(readHintDismissed);
   const [showSearchMarks, setShowSearchMarks] = useState(true);
+  // 읽기 설정(글꼴·정렬·크기·간격). 본문 칸의 CSS 변수로만 걸려 단락 DOM·형광펜 기준(글자 위치)은 그대로다
+  const readerSettings = useReaderSettings();
+  const isWide = useWideReader();
+  const isPc = usePcReader();
+  const [sideTab, setSideTab] = useState<SideTab>("note");
   const citedNoticeRef = useRef<HTMLParagraphElement>(null);
   const rootRef = useRef<HTMLElement>(null);
   const chromeAnchorRef = useRef<HTMLDivElement>(null);
@@ -360,23 +419,31 @@ export function WordsScreen({
   useHoondokScreenTitle(query.isSuccess ? query.data.work_title : null);
 
   const highlights = useHighlights(volume, isLoggedIn);
+  // 노트 탭 맨 위의 묵상 답 — 권으로 받고 지금 장의 요약으로 거른다
+  const volumeMeditate = useVolumeMeditateNotes(userId, volume);
   const toast = useReaderToast();
   const showToast = toast.show;
   const highlightWriter = useHighlightWriter(volume, () => showToast(SAVE_FAILED));
   const doc = query.isSuccess ? query.data : null;
   useReadingChrome(rootRef, chromeAnchorRef, chromeRef, doc !== null);
   const firstChunkIndex = doc?.chunks[0]?.chunk_index ?? null;
+  // 이어 읽기 도착 단락. 머리줄 "읽던 자리"로 페이지 중간 단락을 남길 수 있어, 저장값(at)이 이 페이지 본문 단락이면
+  // 그 단락이고 아니면 구간 첫 단락이다.
+  const isAtBody = at !== undefined && Boolean(doc?.chunks.some((c) => c.chunk_index === at && c.view_end == null));
+  const resumeIndex = isResume && firstChunkIndex !== null ? (isAtBody ? (at ?? null) : firstChunkIndex) : null;
   // 이어 읽기: 로그인은 계정(API-HD-025)에만, 비로그인은 이 기기에만 남긴다. 페이지를 열 때 한 번이라 스크롤마다 보내지 않는다.
   // 같은 값 반복 PUT 은 훅이 막는다. 비로그인 기기 값과 읽음 표시는 로그인 뒤 계정으로 한 번 올린다(useReadingSync).
-  useSavedReadingPosition(isLoggedIn, volume, firstChunkIndex);
+  // 이어 읽기로 들어오면 도착 단락을 다시 남긴다 — 구간 첫 단락으로 덮으면 남겨 둔 읽던 자리가 사라진다.
+  const openedIndex = resumeIndex ?? firstChunkIndex;
+  useSavedReadingPosition(isLoggedIn, volume, openedIndex);
   useReadingSync(userId);
   const isGuest = !isUserLoading && !user;
   const lastVolume = doc?.volume ?? null;
   const lastPage = doc?.page ?? null;
   useEffect(() => {
-    if (isGuest && lastVolume && firstChunkIndex !== null)
-      writeLastReading({ volume: lastVolume, chunkIndex: firstChunkIndex });
-  }, [isGuest, lastVolume, firstChunkIndex]);
+    if (isGuest && lastVolume && openedIndex !== null)
+      writeLastReading({ volume: lastVolume, chunkIndex: openedIndex });
+  }, [isGuest, lastVolume, openedIndex]);
   const readRanges = useReadRanges(volume, userId);
 
   // 목차·검색 결과·나의 기록으로 들어오면 목표 단락이 페이지 중간일 수 있다 — 그 단락까지 한 번 내려 준다.
@@ -390,17 +457,28 @@ export function WordsScreen({
   const chapterSummaries = chapterMarks.items;
   const marksAtStart =
     tocStart !== null && chapterSummaries.length > 0 && Boolean(doc?.chunks.some((c) => c.chunk_index === tocStart));
-  // 이어 읽기는 구간 첫 단락이 도착 단락이다(저장값이 그 단락). 라벨이 화면 밖일 때만 라벨 자리로 내린다 —
+  // 이어 읽기 도착이 구간 첫 단락이면 그 위 라벨, 페이지 중간 단락이면 그 단락이 도착 자리다. 화면 밖일 때만 내린다 —
   // 이미 보이는데 내리면 위의 장 머리글이 앱바 뒤로 가려진다.
-  const resumeIndex = isResume ? firstChunkIndex : null;
+  const isResumeLabeled = resumeIndex !== null && resumeIndex === firstChunkIndex;
   useEffect(() => {
     if (resumeIndex === null) return;
-    const label = document.getElementById("wd-resume");
+    const label = document.getElementById(isResumeLabeled ? "wd-resume" : `verse-${resumeIndex}`);
     if (!label) return;
     const { top, bottom } = label.getBoundingClientRect();
     if (top >= 0 && bottom <= window.innerHeight) return;
     label.scrollIntoView?.({ block: "start" });
-  }, [resumeIndex]);
+  }, [resumeIndex, isResumeLabeled]);
+  // 이어 읽기가 아닌 ?at= (오늘 훈독 "책에서 읽기"·목차 단락 묶음)도 그 단락이 구간 중간이고 화면 밖이면 한 번 내린다.
+  // 도착 라벨·강조는 이어 읽기에만 둔다. [가정] 시안의 도착 깜박임은 두지 않는다.
+  const atIndex = !isResume && isAtBody && at !== firstChunkIndex ? (at ?? null) : null;
+  useEffect(() => {
+    if (atIndex === null) return;
+    const verse = document.getElementById(`verse-${atIndex}`);
+    if (!verse) return;
+    const { top, bottom } = verse.getBoundingClientRect();
+    if (top >= 0 && bottom <= window.innerHeight) return;
+    verse.scrollIntoView?.({ block: "start" });
+  }, [atIndex]);
   useEffect(() => {
     if (scrollTarget === null || lastPage === null) return;
     const target = document.getElementById(marksAtStart ? "wd-sum-marks" : `verse-${scrollTarget}`);
@@ -452,7 +530,7 @@ export function WordsScreen({
 
   if (query.isPending)
     return (
-      <section className="col col--read">
+      <section className="col col--read" data-reader="">
         <div className="wd-loading" role="status" aria-busy="true">
           {/* 문구는 스크린리더용, 화면에는 머리글·단락 자리만 보인다(PLAN-HD-008 트랙 C) */}
           <span className="wd-sr">원문을 불러오고 있어요</span>
@@ -467,7 +545,7 @@ export function WordsScreen({
   if (query.isError || !doc) {
     const isMissing = query.error instanceof ApiError && query.error.status === 404;
     return (
-      <section className="col col--read">
+      <section className="col col--read" data-reader="">
         <div className="empty" role="status">
           <span className="empty__ic">
             <BookOpenText size={26} />
@@ -505,13 +583,41 @@ export function WordsScreen({
         .join(" › ")
     : "";
   const selectedChunk = doc.chunks.find((chunk) => chunk.chunk_id === selectedChunkId) ?? null;
-  // 지금 칸의 공개 요약 — 머리 표지와 같은 기준. 장은 그 아래 절 요약까지, 절은 그 절 요약만. AI 설명 탭이 글로 보인다.
+  // 지금 칸의 공개 요약 — 머리 표지와 같은 기준. 장은 그 아래 절 요약까지, 절은 그 절 요약만. 전체 화면 요약이 글로 보인다.
   const sectionMarks = summariesAt(summaries.data ?? [], tocSections, currentSection?.position);
   const sectionSummaries = sectionMarks.items;
-  // 절 표지를 누르면 AI 설명 탭에서 그 절 요약을 연다(고른 단락은 풀어 요약이 바로 보이게)
-  const openSummaryTab = () => {
-    setSelectedChunkId(null);
-    setSegment("ai");
+  // 요약이 있다고 확인된 칸만 "AI 요약" 도구와 "오늘 말씀 읽었습니다"를 보인다. 불러오는 중·실패도 숨긴다 —
+  // 버튼이 나타났다 사라지며 자리가 흔들리지 않게 한다. 요약이 사라지면(다른 칸으로 이동) 열린 요약 화면도 닫힌다.
+  const hasSummary = summaries.isSuccess && sectionSummaries.length > 0;
+  // 닫힌 채로 남겨야 요약이 다시 생겨도(요약 있는 칸으로 돌아옴) 저절로 열리지 않는다.
+  // 위에 이른 return 이 있어 effect 대신 렌더 중에 고친다(React 가 바로 다시 그린다).
+  if (isSummaryOpen && !hasSummary) setIsSummaryOpen(false);
+  // 묵상 카드는 요약 있는 칸의 마지막 구간에서만 — 그 칸의 첫 공개 요약 질문을 쓴다 [가정]
+  const isSectionEnd = currentSection !== null && (doc.section_part ?? 1) === (doc.section_parts ?? 1);
+  const meditateSummaryId = hasSummary && isSectionEnd ? (sectionSummaries[0]?.id ?? null) : null;
+  if (isMeditateOpen && !meditateSummaryId) setIsMeditateOpen(false);
+  const chapterMeditate = chapterMeditateNotes(volumeMeditate.data ?? [], sectionSummaries);
+  // 이 장에 요약이 있을 때만 묵상을 못 불러온 것이 노트 탭에 의미가 있다(요약이 없으면 묵상도 없다)
+  const retryMeditate =
+    volumeMeditate.isError && sectionSummaries.length > 0 ? () => void volumeMeditate.refetch() : undefined;
+  const openSummary = () => {
+    setHint(null);
+    setIsSummaryOpen(true);
+  };
+  /** 요약의 근거 단락을 원문에서 읽는다. 지금 구간에 있으면 요약을 닫고 본문 탭의 그 단락으로, 아니면 그 단락이 있는 구간으로 간다. */
+  const openSource = (evidence: { chunk_index: number; chunk_id: string }) => {
+    setIsSummaryOpen(false);
+    if (!doc.chunks.some((chunk) => chunk.chunk_index === evidence.chunk_index)) {
+      router.push(wordsHref(volume, evidence.chunk_id));
+      return;
+    }
+    setSegment("text");
+    // 요약 화면이 빠지고 본문 탭이 그려진 다음 프레임에 내린다. jsdom 에는 scrollIntoView 가 없다.
+    requestAnimationFrame(() =>
+      document
+        .getElementById(`verse-${evidence.chunk_index}`)
+        ?.scrollIntoView?.({ block: "center", behavior: "smooth" }),
+    );
   };
   const currentPath = `${wordsHref(volume)}?page=${doc.page}`;
   const workTitle = doc.work_title;
@@ -551,6 +657,17 @@ export function WordsScreen({
   function closeSheet() {
     setSheet(null);
     setMemoTarget(null);
+    setEraseItem(null);
+    setShareRange(null);
+  }
+  // Aa: 넓은 화면은 오른쪽 칸의 '읽기 설정' 탭으로 옮기고 그 탭에 초점을 둔다. 좁은 화면은 시트를 연다
+  function openSettings() {
+    if (!isWide) {
+      setSheet("settings");
+      return;
+    }
+    setSideTab("settings");
+    requestAnimationFrame(() => document.getElementById("wd-side-settings")?.focus());
   }
   function handleReaderAction(action: ReaderAction) {
     if (action === "toc") {
@@ -562,14 +679,24 @@ export function WordsScreen({
       setHint(HIGHLIGHT_HINT);
       return;
     }
+    if (action === "summary") {
+      openSummary();
+      return;
+    }
     setHint(null);
+    // 넓은 화면은 노트가 오른쪽 칸에 있다 — 가운데는 본문 그대로 두고 그 탭을 연다
+    if (isWide) {
+      setSideTab("note");
+      requestAnimationFrame(() => document.getElementById("wd-side-note")?.focus());
+      return;
+    }
     setSegment("note");
   }
 
-  /** 지우고 5초 동안 되돌릴 수 있다 — 되돌리기는 메모까지 같은 값으로 다시 만든다. */
+  /** 지우고 5초 동안 되돌릴 수 있다 — 되돌리기는 노트까지 같은 값으로 다시 만든다. */
   function eraseHighlight(item: HighlightItem) {
     highlightWriter.remove.mutate(item.id);
-    showToast("형광펜을 지웠어요", {
+    showToast(item.note ? "형광펜과 노트를 지웠어요" : "형광펜을 지웠어요", {
       label: "되돌리기",
       run: () => highlightWriter.create.mutate(inputFromItem(item)),
     });
@@ -615,8 +742,18 @@ export function WordsScreen({
       return false;
     }
     closeSheet();
-    showToast(note ? "메모를 저장했어요" : "메모를 지웠어요");
+    showToast(note ? "노트를 내 계정에 저장했어요" : "노트를 지웠어요");
     return true;
+  }
+  /** 노트 읽기 화면의 노트 삭제 — 형광펜은 남기고, 5초 안에 되돌리면 같은 노트를 다시 붙인다. */
+  function deleteNote(item: HighlightItem) {
+    const note = item.note;
+    highlightWriter.update.mutate({ id: item.id, patch: { note: null } });
+    closeSheet();
+    showToast("노트를 지웠어요", {
+      label: "되돌리기",
+      run: () => highlightWriter.update.mutate({ id: item.id, patch: { note } }),
+    });
   }
   const highlightActions: HighlightActions = {
     onCreate: (range, color) => {
@@ -644,17 +781,57 @@ export function WordsScreen({
       setSheet("memo");
     },
     onCopy: (quote, chunkIndex) => void copyQuote(quote, chunkIndex),
+    // 구절 사진은 외부 공유라 말씀 카드와 같은 카드 플래그를 따른다 — 꺼져 있으면 메뉴에 보내기 칸이 없다
+    onShare: isHoondokCardsEnabled()
+      ? (range) => {
+          const cut = cutPhrase(doc.chunks, range);
+          if (!cut.ok) {
+            showToast(
+              cut.reason === "too-long" ? PHRASE_TOO_LONG : "이 구절은 사진으로 만들 수 없어요. 다시 골라 주세요.",
+            );
+            return;
+          }
+          setShareRange(range);
+          setSheet("share");
+        }
+      : undefined,
     onRecolor: (item, color) => {
       writeLastColor(color);
       highlightWriter.update.mutate({ id: item.id, patch: { color } });
     },
-    onErase: eraseHighlight,
+    onErase: (item) => {
+      if (!item.note) {
+        eraseHighlight(item);
+        return;
+      }
+      setEraseItem(item);
+      setSheet("erase");
+    },
   };
   // 모달 시트가 열려 있으면 바깥 알림은 누를 수 없다 — 열린 시트 안에 그린다
   const toastNode = toast.toast && <ReaderToast toast={toast.toast} onDismiss={toast.dismiss} />;
+  // 넓은 화면은 노트가 오른쪽 칸에 있어 가운데는 늘 본문이다
+  const shownSegment: Segment = isWide ? "text" : segment;
 
   return (
-    <section className="col col--read words" ref={rootRef}>
+    <section
+      className="col col--read words"
+      data-reader=""
+      data-rd-font={readerSettings.prefs.font}
+      data-rd-align={readerSettings.prefs.align}
+      data-wide={isWide || undefined}
+      style={readerStyle(readerSettings.prefs)}
+      ref={rootRef}
+    >
+      {/* 구간이 바뀌면 눌림 표시를 처음으로 돌린다 */}
+      <ResumeMarkButton
+        key={`${volume}:${doc.page}`}
+        volume={volume}
+        isLoggedIn={isUserLoading ? null : isLoggedIn}
+        pickIndex={() => visibleChunkIndex(rootRef.current ?? document, firstIndex)}
+        onToast={showToast}
+        onOpenSettings={openSettings}
+      />
       <aside className="toc" aria-label={tocLabel(tocSections)}>
         <WordsToc
           volume={volume}
@@ -669,7 +846,7 @@ export function WordsScreen({
       </aside>
       <div className="words__main">
         {/* 저작물 제목은 앱바 h1 이 이미 보여준다(screens.ts titleSource: "work") */}
-        {!marksAtStart && <SummaryMarks items={sectionSummaries} scope={sectionMarks.scope} onOpen={openSummaryTab} />}
+        {!marksAtStart && <SummaryMarks items={sectionSummaries} scope={sectionMarks.scope} onOpen={openSummary} />}
         <div className="masthead">
           {parentPath && <span className="masthead__up">{parentPath}</span>}
           {currentSection && <span className="masthead__nm">{currentSection.title}</span>}
@@ -697,49 +874,52 @@ export function WordsScreen({
           {doc.authority_grade !== "R" && <AuthorityBadge grade={doc.authority_grade} />}
         </div>
         <div className="lede-rule" />
-        <ReaderBar onAction={handleReaderAction} />
         <div ref={chromeAnchorRef} />
         <div className="wd-chrome" ref={chromeRef}>
-          <div className="pill-seg" role="tablist" onKeyDown={handleSegmentKeyDown} aria-label="원문 보기">
-            {SEGMENTS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                id={`wd-seg-${item.id}`}
-                aria-selected={segment === item.id}
-                tabIndex={segment === item.id ? 0 : -1}
-                aria-controls="wd-seg-panel"
-                className={segment === item.id ? "is-on" : ""}
-                onClick={() => setSegment(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          {/* AI 설명 탭은 원문 단락을 읽는 듣기 바와 상관없는 글이라 바를 숨긴다. 듣기 상태는 이 화면이 쥐고 있어
-              재생 중이면 소리는 이어지고 하단 독의 미니 플레이어로 멈출 수 있다 */}
-          {segment !== "ai" && (
-            <TtsBar
-              reader={reader}
-              title={
-                place.section
-                  ? `듣기 · ${place.section}${place.parts > 1 ? ` ${place.part}/${place.parts}` : ""}`
-                  : `듣기 · ${doc.page}구간`
-              }
-              total={bodyChunks.length}
-              nextHref={doc.page < doc.total_pages ? wordsPageHref(volume, doc.page + 1) : null}
-            />
+          {!isWide && (
+            <div className="pill-seg" role="tablist" onKeyDown={handleSegmentKeyDown} aria-label="원문 보기">
+              {SEGMENTS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  id={`wd-seg-${item.id}`}
+                  aria-selected={segment === item.id}
+                  tabIndex={segment === item.id ? 0 : -1}
+                  aria-controls="wd-seg-panel"
+                  className={segment === item.id ? "is-on" : ""}
+                  onClick={() => setSegment(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
           )}
-          {/* 도구를 누른 순간에는 크롬이 보이는 상태다 — 안내를 크롬 안에 두어야 스크롤 위치와 무관하게 보인다 */}
-          {hint && (
+          <TtsBar
+            reader={reader}
+            title={
+              place.section
+                ? `듣기 · ${place.section}${place.parts > 1 ? ` ${place.part}/${place.parts}` : ""}`
+                : `듣기 · ${doc.page}구간`
+            }
+            total={bodyChunks.length}
+            nextHref={doc.page < doc.total_pages ? wordsPageHref(volume, doc.page + 1) : null}
+          />
+          {/* 도구를 누른 순간에는 크롬이 보이는 상태다 — 안내를 크롬 안에 두어야 스크롤 위치와 무관하게 보인다.
+              PC 는 도구줄이 본문 아래에 붙어 있어 안내도 도구줄 위에 둔다 */}
+          {hint && !isPc && (
             <p className="notice" role="status">
               {hint}
             </p>
           )}
         </div>
-        <div id="wd-seg-panel" className="wd-panel" role="tabpanel" aria-labelledby={`wd-seg-${segment}`}>
-          {segment === "text" && (
+        <div
+          id="wd-seg-panel"
+          className="wd-panel"
+          // 넓은 PC 는 가운데 전환 탭이 없어 그냥 본문 칸이다
+          {...(isWide ? {} : { role: "tabpanel", "aria-labelledby": `wd-seg-${segment}` })}
+        >
+          {shownSegment === "text" && (
             <>
               {tocSections.length === 0 && (
                 <p className="notice">
@@ -755,7 +935,7 @@ export function WordsScreen({
                   ref={citedNoticeRef}
                 >
                   {wordsCard.card
-                    ? "오늘의 책갈피가 꽂힌 자리예요."
+                    ? "이번 주 말씀 카드가 꽂힌 자리예요."
                     : !searchMarksOn
                       ? "인용한 말씀이 포함된 원문 구간이에요."
                       : citedHasHit
@@ -777,7 +957,7 @@ export function WordsScreen({
               )}
               {isFirstHintShown && (
                 <p className="notice wd-hl-hint">
-                  글자를 길게 누르면 원하는 구절에 형광펜과 메모를 남길 수 있어요.
+                  글자를 길게 누르면 원하는 구절에 형광펜과 노트를 남길 수 있어요.
                   <button
                     className="notice__action"
                     type="button"
@@ -790,7 +970,7 @@ export function WordsScreen({
                   </button>
                 </p>
               )}
-              {resumeIndex !== null && (
+              {isResumeLabeled && (
                 <p className="wd-resume" id="wd-resume" role="status">
                   <span className="wd-resume__lab">
                     <ArrowDown size={15} aria-hidden="true" />
@@ -805,7 +985,7 @@ export function WordsScreen({
                     <Fragment key={chunk.chunk_id}>
                       {marksAtStart && chunk.chunk_index === tocStart && (
                         <div id="wd-sum-marks">
-                          <SummaryMarks items={chapterSummaries} scope={chapterMarks.scope} onOpen={openSummaryTab} />
+                          <SummaryMarks items={chapterSummaries} scope={chapterMarks.scope} onOpen={openSummary} />
                         </div>
                       )}
                       <Verse
@@ -826,43 +1006,109 @@ export function WordsScreen({
                   );
                 })}
               </HighlightLayer>
-              <ReadingEnd volume={volume} workTitle={workTitle} place={place} userId={userId} />
+              <ReadingEnd
+                volume={volume}
+                workTitle={workTitle}
+                place={place}
+                userId={userId}
+                canRecordStudy={hasSummary}
+                meditate={
+                  meditateSummaryId ? { summaryId: meditateSummaryId, onOpen: () => setIsMeditateOpen(true) } : null
+                }
+              />
             </>
           )}
-          {segment === "ai" && (
-            <AiSegment
-              key={currentSection?.position ?? doc.page}
-              summaries={sectionSummaries}
-              scope={sectionMarks.scope}
-              explain={<AiExplain chunk={selectedChunk} />}
-              hasSelection={selectedChunk !== null}
-              onClearSelection={() => setSelectedChunkId(null)}
-              onBackToText={() => setSegment("text")}
-              onOpenSource={(evidence) => {
-                // 근거 단락이 지금 구간에 있으면 본문 탭에서 그 단락으로, 아니면 그 단락이 있는 구간으로 간다
-                if (doc.chunks.some((chunk) => chunk.chunk_index === evidence.chunk_index)) {
-                  setSegment("text");
-                  requestAnimationFrame(() =>
-                    document
-                      .getElementById(`verse-${evidence.chunk_index}`)
-                      ?.scrollIntoView?.({ block: "center", behavior: "smooth" }),
-                  );
-                } else router.push(wordsHref(volume, evidence.chunk_id));
-              }}
-            />
-          )}
-          {segment === "note" && (
+          {shownSegment === "note" && (
             <HighlightNotes
               volume={volume}
               items={highlights.items}
               isLoggedIn={isLoggedIn}
               returnTo={currentPath}
               onOpen={() => setSegment("text")}
+              meditate={chapterMeditate}
+              onRetryMeditate={retryMeditate}
+              scope={sectionMarks.scope}
             />
           )}
         </div>
+        <div className="reader-foot">
+          {hint && isPc && (
+            <p className="notice" role="status">
+              {hint}
+            </p>
+          )}
+          <ReaderBar hasSummary={hasSummary} onAction={handleReaderAction} />
+        </div>
       </div>
-      <ReaderDock reader={reader} total={bodyChunks.length} onAction={handleReaderAction} />
+      {isWide && (
+        <aside className="wd-side" aria-label="노트와 읽기 설정">
+          <div className="pill-seg" role="tablist" onKeyDown={handleSegmentKeyDown} aria-label="오른쪽 칸">
+            {SIDE_TABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                id={`wd-side-${item.id}`}
+                aria-selected={sideTab === item.id}
+                tabIndex={sideTab === item.id ? 0 : -1}
+                aria-controls="wd-side-panel"
+                className={sideTab === item.id ? "is-on" : ""}
+                onClick={() => setSideTab(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div id="wd-side-panel" className="wd-side__panel" role="tabpanel" aria-labelledby={`wd-side-${sideTab}`}>
+            {sideTab === "note" ? (
+              <HighlightNotes
+                volume={volume}
+                items={highlights.items}
+                isLoggedIn={isLoggedIn}
+                returnTo={currentPath}
+                onOpen={() => {}}
+                meditate={chapterMeditate}
+                onRetryMeditate={retryMeditate}
+                scope={sectionMarks.scope}
+              />
+            ) : (
+              <>
+                <ReaderSettingsBody settings={readerSettings} />
+                <div className="wd-side__foot">
+                  <ReaderUnsavedMark settings={readerSettings} />
+                  <ReaderSettingsActions settings={readerSettings} onToast={showToast} />
+                </div>
+              </>
+            )}
+          </div>
+        </aside>
+      )}
+      <ReaderDock reader={reader} total={bodyChunks.length} hasSummary={hasSummary} onAction={handleReaderAction} />
+      {isSummaryOpen && hasSummary && (
+        <SummaryScreen
+          key={currentSection?.position ?? doc.page}
+          summaries={sectionSummaries}
+          scope={sectionMarks.scope}
+          onClose={() => setIsSummaryOpen(false)}
+          onOpenSource={openSource}
+        />
+      )}
+      {isMeditateOpen && meditateSummaryId && (
+        <MeditateCard
+          key={meditateSummaryId}
+          summaryId={meditateSummaryId}
+          volume={volume}
+          sectionPosition={sectionSummaries[0]?.section_position ?? currentSection?.position ?? null}
+          scope={sectionMarks.scope}
+          drafts={meditateDrafts.drafts}
+          onDraft={meditateDrafts.onDraft}
+          onClose={() => setIsMeditateOpen(false)}
+          onOpenSummary={() => {
+            setIsMeditateOpen(false);
+            openSummary();
+          }}
+        />
+      )}
       {sheet === null && toastNode}
       {sheet === "toc" && (
         <ReaderSheet title={tocLabel(tocSections)} onClose={closeSheet} toast={toastNode}>
@@ -911,10 +1157,52 @@ export function WordsScreen({
           isNew={"range" in memoTarget}
           toast={toastNode}
           onSave={saveMemo}
+          onDelete={() => memoItem && deleteNote(memoItem)}
+          onClose={closeSheet}
+        />
+      )}
+      {sheet === "erase" && eraseItem && (
+        <ReaderSheet
+          title="노트도 함께 지울까요?"
+          onClose={closeSheet}
+          toast={toastNode}
+          initialFocus="close"
+          closeLabel="취소"
+          actions={
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={() => {
+                eraseHighlight(eraseItem);
+                closeSheet();
+              }}
+            >
+              함께 지우기
+            </button>
+          }
+        >
+          <p className="js-lede">이 구절에 적은 노트가 있어요. 형광펜을 지우면 노트도 함께 지워져요.</p>
+        </ReaderSheet>
+      )}
+      {sheet === "share" && shareRange && (
+        <PhraseShareSheet
+          volume={volume}
+          page={doc.page}
+          workTitle={doc.work_title}
+          range={shareRange}
+          toast={toastNode}
+          onCopy={() => void copyQuote(shareRange.quote, shareRange.startChunkIndex)}
+          onShared={() => {
+            closeSheet();
+            showToast("보냈어요");
+          }}
           onClose={closeSheet}
         />
       )}
       {sheet === "gate" && <HighlightGateSheet returnTo={currentPath} toast={toastNode} onClose={closeSheet} />}
+      {sheet === "settings" && (
+        <ReaderSettingsSheet settings={readerSettings} onToast={showToast} toast={toastNode} onClose={closeSheet} />
+      )}
     </section>
   );
 }

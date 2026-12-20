@@ -25,16 +25,15 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
 }));
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn() } }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { summary: vi.fn(), complete: vi.fn() } }));
-vi.mock("@/features/hoondok/jeongseong-api", () => ({ jeongseongAPI: { today: vi.fn() } }));
 
 import WordsPage from "@/app/(hoondok)/words/[id]/page";
 import { HomeMissions } from "@/features/hoondok/components/home-missions";
-import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { libraryAPI, wordsHref } from "@/features/hoondok/library/api";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import {
   pickResume,
   type ResumeReading,
+  recentDayLabel,
   resumeCard,
   resumeDayLabel,
   sectionAt,
@@ -155,6 +154,7 @@ describe("이어 읽기 문구", () => {
     expect(resumeCard(ACCOUNT, SECTIONS, TODAY)).toEqual({
       title: "천성경 · 참사랑은 직단거리를 갑니다",
       meta: "21단락부터 이어 읽어요",
+      line: "천성경, 지난번 읽던 곳부터 · 참사랑은 직단거리를 갑니다",
       href: `${wordsHref(VOLUME)}?at=20&from=resume`,
     });
   });
@@ -164,6 +164,8 @@ describe("이어 읽기 문구", () => {
       title: "문선명선생 말씀선집 200권",
       // 구간 경계는 서버가 정하므로 구간 번호를 지어내지 않는다
       meta: "41단락부터 이어 읽어요",
+      // 장이 없으면 쪽·장을 지어내지 않고 권 이름까지만 적는다
+      line: "문선명선생 말씀선집 200권, 지난번 읽던 곳부터",
     });
     // 라벨이 저작물 이름과 같으면 두 번 쓰지 않는다
     expect(resumeCard(ACCOUNT, [], TODAY).title).toBe("천성경");
@@ -172,7 +174,7 @@ describe("이어 읽기 문구", () => {
     const device: ResumeReading = { ...ACCOUNT, source: "device", label: null };
     expect(resumeCard(device, SECTIONS, TODAY).meta).toBe("21단락부터 이어 읽어요 · 이 기기에서 읽던 곳");
   });
-  it("KST 오늘·어제만 붙이고 그보다 오래된 기록은 경과를 드러내지 않는다", () => {
+  it("이어 읽기 카드는 KST 오늘·어제만 붙이고 그보다 오래된 기록은 경과를 드러내지 않는다", () => {
     // 서버 시각은 naive UTC — 20:00Z 가 KST 05시(서비스 하루 시작)다
     expect(resumeDayLabel("2026-09-28T20:00:00", TODAY)).toBe("오늘");
     expect(resumeDayLabel("2026-09-29T19:59:59.999", TODAY)).toBe("오늘");
@@ -185,6 +187,21 @@ describe("이어 읽기 문구", () => {
     expect(resumeCard({ ...ACCOUNT, updatedAt: "2026-09-28T14:00:00" }, SECTIONS, TODAY).meta).toBe(
       "21단락부터 이어 읽어요 · 어제",
     );
+    expect(resumeCard({ ...ACCOUNT, updatedAt: "2026-09-14T01:00:00" }, SECTIONS, TODAY).meta).toBe(
+      "21단락부터 이어 읽어요",
+    );
+  });
+  it("최근 읽은 말씀 줄은 오늘·어제 밖이면 KST 달력 날짜만 쓰고 지난 기간은 세지 않는다", () => {
+    expect(recentDayLabel("2026-09-28T20:00:00", TODAY)).toBe("오늘");
+    expect(recentDayLabel("2026-09-27T20:00:00Z", TODAY)).toBe("어제");
+    // 날짜 글자는 05시 경계가 아니라 KST 달력 날짜 — UTC 15시에 넘어간다
+    expect(recentDayLabel("2026-09-05T14:59:59", TODAY)).toBe("9월 5일");
+    expect(recentDayLabel("2026-09-05T15:00:00", TODAY)).toBe("9월 6일");
+    expect(recentDayLabel("2026-09-05T16:00:00", TODAY)).toBe("9월 6일");
+    expect(recentDayLabel("2026-09-27T19:59:59Z", TODAY)).toBe("9월 28일");
+    expect(recentDayLabel("2025-12-14T01:00:00", TODAY)).toBe("12월 14일");
+    expect(recentDayLabel(null, TODAY)).toBeNull();
+    expect(recentDayLabel("시각 아님", TODAY)).toBeNull();
   });
 });
 
@@ -215,20 +232,13 @@ function show(children: ReactNode) {
   return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
 }
 function resumeMission() {
-  return screen.getAllByRole("link").find((link) => link.textContent?.includes("말씀 읽기 · 이어 읽기"));
+  return screen.getAllByRole("link").find((link) => link.textContent?.match(/말씀 (이어 )?읽기/));
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   vi.mocked(identityAPI.me).mockRejectedValue(new ApiError(401, { message: "unauthorized" }));
-  vi.mocked(jeongseongAPI.today).mockResolvedValue({
-    date: DATE,
-    status: "none",
-    reason: null,
-    period_id: null,
-    reading: null,
-  } as never);
   vi.mocked(missionsAPI.summary).mockResolvedValue({
     today: { read: false, pray: false, study: false },
     week: [],
@@ -264,7 +274,7 @@ describe("홈 이어 읽기 카드", () => {
   it("기록이 없으면 서고 안내 그대로이고 서고 목록도 부르지 않는다", async () => {
     show(<HomeMissions today={PUBLIC} />);
     expect(await screen.findByText("말씀 서고")).toBeInTheDocument();
-    expect(screen.getByText("공개된 원문을 읽고 읽음으로 기록해요")).toBeInTheDocument();
+    expect(screen.queryByText("말씀 이어 읽기")).toBeNull();
     expect(resumeMission()).toHaveAttribute("href", "/library");
     expect(libraryAPI.list).not.toHaveBeenCalled();
   });
@@ -289,11 +299,9 @@ describe("홈 이어 읽기 카드", () => {
     const view = show(<HomeMissions today={PUBLIC} />);
     await waitFor(() => expect(libraryAPI.list).toHaveBeenCalled());
     expect(screen.queryByText("말씀 서고")).toBeNull();
-    const card = resumeMission();
-    expect(card).toHaveAttribute("aria-busy", "true");
-    expect(within(view.container).getAllByText("", { selector: ".mission__skel" })).toHaveLength(2);
-    // 제목 두 줄 높이를 잡는 표시 — 긴 제목이 와도 카드가 커지지 않는다
-    expect(card?.closest(".mission")).toHaveAttribute("data-pending", "");
+    expect(view.container.querySelector(".missions")).toHaveAttribute("aria-busy", "true");
+    expect(view.container.querySelector(".mission__link")).toBeNull();
+    expect(within(view.container).getAllByText("", { selector: ".mission__skel" })).toHaveLength(3);
   });
 });
 
@@ -368,6 +376,20 @@ describe("원문 이어 읽기 도착", () => {
     await screen.findByText("여기서부터 이어 읽어요");
     expect(document.querySelector(".verse--arrive")).not.toBeNull();
     expect(scroll).not.toHaveBeenCalled();
+    rect.mockRestore();
+  });
+  it("이어 읽기가 아닌 at 으로 들어와도 그 단락이 화면 밖이면 그 단락으로 내린다 — 라벨·강조는 없다", async () => {
+    const scroll = vi.mocked(Element.prototype.scrollIntoView);
+    scroll.mockClear();
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ top: 2000, bottom: 2040 } as DOMRect);
+    await showWords({ at: "21" });
+    await screen.findByText("스물두째 단락");
+    await waitFor(() => expect(scroll.mock.contexts).toContain(document.getElementById("verse-21")));
+    expect(scroll.mock.contexts).not.toContain(document.getElementById("verse-20"));
+    expect(screen.queryByText("여기서부터 이어 읽어요")).toBeNull();
+    expect(document.querySelector(".verse--arrive")).toBeNull();
     rect.mockRestore();
   });
   it("다른 경로로 들어오면 라벨도 강조도 없다", async () => {

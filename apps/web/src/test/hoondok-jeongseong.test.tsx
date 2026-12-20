@@ -12,11 +12,23 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: (key: string) => (key === "sheet" ? sheetParam : null) }),
 }));
 
-import { JeongseongCard } from "@/features/hoondok/jeongseong/components/jeongseong-card";
-import { JeongseongSheet } from "@/features/hoondok/jeongseong/components/jeongseong-sheet";
-import { jeongseongDayProgress } from "@/features/hoondok/jeongseong/format";
+import { CLOSINGS_KEY, parseClosings } from "@/features/hoondok/jeongseong/closings";
+import { ThemeJeongseongChip, ThemeJeongseongRow } from "@/features/hoondok/jeongseong/components/theme-home";
+import {
+  JeongseongCloseScreen,
+  JeongseongOverviewScreen,
+} from "@/features/hoondok/jeongseong/components/theme-screens";
+import { ThemeHomeSheets } from "@/features/hoondok/jeongseong/components/theme-sheets";
+import {
+  addDaysIso,
+  formatMonthDay,
+  jeongseongDayProgress,
+  nextSundayIso,
+  startRange,
+} from "@/features/hoondok/jeongseong/theme-state";
 import type { JeongseongPeriodResponse } from "@/features/hoondok/jeongseong-api";
 import { formatKstDate } from "@/features/hoondok/today";
+import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 
 // API 모듈을 mock 하지 않고 fetch 만 바꿔 끼운다 — 헤더·상태 코드 변환까지 실제 경로로 검증한다.
@@ -35,7 +47,7 @@ const USER: HoondokUser = { id: "u1", email: "a@b.c", display_name: "효진" };
 const TODAY = formatKstDate().iso;
 const PERIOD: JeongseongPeriodResponse = {
   id: "p1",
-  topic: "감사",
+  topic: "가족을 위해 · 감사",
   resolution: null,
   duration_days: 21,
   started_on: "2026-09-19",
@@ -55,12 +67,17 @@ function wrap(children: ReactNode) {
 function loggedIn() {
   on("GET", "/hoondok/auth/me", () => json({ user: USER }));
 }
+/** 정성 상태 — 마친 목록(closings)은 접두가 같아 먼저 등록한다 */
+function jeongseong(current: unknown, closings: unknown[] = []) {
+  on("GET", "/hoondok/me/jeongseong/closings", () => json({ items: closings }));
+  on("GET", "/hoondok/me/jeongseong", () => json(current));
+}
 function loggedOut() {
   on("GET", "/hoondok/auth/me", () => json({ message: "로그인이 필요합니다" }, 401));
 }
-/** 마지막 POST 요청의 본문·헤더 */
-function lastPost() {
-  const call = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST").at(-1);
+/** 마지막 POST(또는 method) 요청의 본문·헤더 */
+function lastPost(method = "POST") {
+  const call = fetchMock.mock.calls.filter(([, init]) => init?.method === method).at(-1);
   const [input, init] = call ?? [];
   return {
     url: String(input instanceof Request ? input.url : input),
@@ -90,149 +107,168 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("정성 시트 (SCR-PWA-004)", () => {
-  it("?sheet 가 없으면 시트를 마운트하지 않는다", async () => {
-    loggedIn();
-    render(wrap(<JeongseongSheet />));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(document.querySelector("dialog")).toBeNull();
-  });
+/** 1단계에서 주제를 고르고 2단계로 넘어간다 */
+async function toStep2() {
+  fireEvent.click(await screen.findByRole("button", { name: "가족을 위해" }));
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  await screen.findByRole("radiogroup", { name: "언제부터" });
+}
 
-  it("?sheet=jeongseong 이면 제목·기간 라디오와 함께 열린다", async () => {
-    loggedIn();
+describe("정성 시작 시트 (시안 11)", () => {
+  beforeEach(() => {
     sheetParam = "jeongseong";
-    render(wrap(<JeongseongSheet />));
-
-    const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveAttribute("open");
-    expect(screen.getByRole("heading", { name: "정성 기간 만들기" })).toBeInTheDocument();
-    for (const days of ["7", "21", "40"]) {
-      expect(screen.getByRole("radio", { name: new RegExp(`^${days}일`) })).toBeInTheDocument();
-    }
-    // 기본 21일 · 시작일 오늘(KST). 가족 챌린지 토글은 W3 범위라 없다
-    expect(screen.getByRole("radio", { name: /^21일/ })).toBeChecked();
-    expect(screen.getByLabelText("시작일")).toHaveValue(TODAY);
-    expect(screen.queryByText(/가족 챌린지/)).toBeNull();
-    // 정성 알림은 훈독하기 알림에 합쳤다 — 시각 입력 대신 설정으로 가는 링크만 있다
-    expect(document.querySelector('input[type="time"]')).toBeNull();
-    expect(screen.queryByLabelText(/알림 시각/)).toBeNull();
-    expect(screen.getByRole("link", { name: "설정 › 훈독하기" })).toHaveAttribute("href", "/settings");
-    expect(screen.getByText(/에서 켜고 시각을 정해요/)).toBeInTheDocument();
+    loggedIn();
+    jeongseong({ period: null, last_ended: null });
   });
 
-  it("21일 · 주제 '감사' 제출 → POST 본문과 CSRF 헤더, 성공하면 홈으로 닫는다", async () => {
-    loggedIn();
+  it("주제를 골라야 다음으로 가고, 2단계 기본은 오늘부터 · 21일 · '오늘부터 시작'이다", async () => {
+    render(wrap(<ThemeHomeSheets />));
+    expect(await screen.findByRole("heading", { name: "무엇을 위한 정성인가요?" })).toBeInTheDocument();
+    expect(screen.getByText(/정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "주제를 골라 주세요" })).toBeDisabled();
+
+    await toStep2();
+    expect(screen.getByRole("radio", { name: /^오늘부터/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /^21/ })).toBeChecked();
+    for (const days of ["7", "40"])
+      expect(screen.getByRole("radio", { name: new RegExp(`^${days}`) })).not.toBeChecked();
+    // 한 줄은 50자까지(선택)
+    const vow = screen.getByLabelText(/한 줄/);
+    expect(vow).toHaveAttribute("maxLength", "50");
+    expect(vow).not.toBeRequired();
+    expect(screen.getByRole("button", { name: "오늘부터 시작" })).toBeEnabled();
+  });
+
+  it("오늘부터 21일 · 한 줄 → POST 본문(앞뒤 공백 지움)과 CSRF 헤더, 성공하면 홈으로 닫는다", async () => {
     on("POST", "/hoondok/me/jeongseong", () => json(PERIOD, 201));
-    sheetParam = "jeongseong";
-    render(wrap(<JeongseongSheet />));
-
-    fireEvent.click(await screen.findByRole("button", { name: "감사" }));
-    fireEvent.submit(screen.getByRole("form", { name: "정성 기간 만들기" }));
+    render(wrap(<ThemeHomeSheets />));
+    await toStep2();
+    fireEvent.change(screen.getByLabelText(/한 줄/), { target: { value: "  어머니의 건강을 위해  " } });
+    fireEvent.click(screen.getByRole("button", { name: "오늘부터 시작" }));
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/", { scroll: false }));
     const post = lastPost();
     expect(post.url).toBe("/api/backend/hoondok/me/jeongseong");
-    // reminder_time 은 보내지 않는다 (알림 시각은 설정 › 훈독하기 한 곳)
     expect(post.body).toEqual({
-      topic: "감사",
+      topic: "가족을 위해",
       duration_days: 21,
       started_on: TODAY,
+      resolution: "어머니의 건강을 위해",
     });
-    expect(post.body).not.toHaveProperty("reminder_time");
     expect(post.headers.get("X-Requested-With")).toBe("XMLHttpRequest");
   });
 
-  it("409 는 '이미 진행 중인 정성' 안내로 남고 시트는 닫지 않는다", async () => {
-    loggedIn();
-    on("POST", "/hoondok/me/jeongseong", () => json({ message: "이미 진행 중인 정성 기간이 있어요" }, 409));
-    sheetParam = "jeongseong";
-    render(wrap(<JeongseongSheet />));
+  it("다음 주일부터 — 버튼 문구와 started_on 이 다음 주일을 따른다", async () => {
+    on("POST", "/hoondok/me/jeongseong", () => json(PERIOD, 201));
+    render(wrap(<ThemeHomeSheets />));
+    await toStep2();
+    const sunday = nextSundayIso(TODAY);
+    fireEvent.click(screen.getByRole("radio", { name: /^다음 주일부터/ }));
+    fireEvent.click(screen.getByRole("button", { name: `${formatMonthDay(sunday)} 주일부터 시작` }));
 
-    fireEvent.click(await screen.findByRole("button", { name: "감사" }));
-    fireEvent.submit(screen.getByRole("form", { name: "정성 기간 만들기" }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+    expect(lastPost().body).toMatchObject({ started_on: sunday, duration_days: 21 });
+  });
+
+  it("날짜 고르기 — 오늘 ~ 30일 안만 시작할 수 있다", async () => {
+    on("POST", "/hoondok/me/jeongseong", () => json(PERIOD, 201));
+    render(wrap(<ThemeHomeSheets />));
+    await toStep2();
+    fireEvent.click(screen.getByRole("radio", { name: /^날짜 고르기/ }));
+    expect(screen.getByRole("button", { name: "시작일을 골라 주세요" })).toBeDisabled();
+
+    const date = screen.getByLabelText("시작일");
+    expect(date).toHaveAttribute("min", TODAY);
+    expect(date).toHaveAttribute("max", addDaysIso(TODAY, 30));
+    fireEvent.change(date, { target: { value: addDaysIso(TODAY, 31) } });
+    expect(screen.getByRole("button", { name: "시작일을 골라 주세요" })).toBeDisabled();
+
+    const last = addDaysIso(TODAY, 30);
+    fireEvent.change(date, { target: { value: last } });
+    fireEvent.click(screen.getByRole("button", { name: `${formatMonthDay(last)}부터 시작` }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+    expect(lastPost().body).toMatchObject({ started_on: last });
+  });
+
+  it("직접 정하기 — 1~365일만 받고, 끝날을 글로 알려 준다", async () => {
+    on("POST", "/hoondok/me/jeongseong", () => json(PERIOD, 201));
+    render(wrap(<ThemeHomeSheets />));
+    await toStep2();
+    fireEvent.click(screen.getByRole("button", { name: "직접 정하기" }));
+    const input = screen.getByLabelText(/직접 정하기/);
+    expect(input).toHaveFocus();
+    // 직접 정하면 고정 기간 라디오는 모두 풀린다
+    expect(screen.getByRole("radio", { name: /^21/ })).not.toBeChecked();
+
+    for (const bad of ["", "0", "366", "1.5"]) {
+      fireEvent.change(input, { target: { value: bad } });
+      expect(screen.getByRole("button", { name: "오늘부터 시작" })).toBeDisabled();
+    }
+    fireEvent.change(input, { target: { value: "100" } });
+    expect(screen.getByText(`${formatMonthDay(addDaysIso(TODAY, 99))}까지`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "오늘부터 시작" }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+    expect(lastPost().body).toMatchObject({ duration_days: 100, started_on: TODAY });
+  });
+
+  it("직접 정하기를 다시 누르면 접히고, 고르던 기간(21일)으로 돌아가 시작한다", async () => {
+    on("POST", "/hoondok/me/jeongseong", () => json(PERIOD, 201));
+    render(wrap(<ThemeHomeSheets />));
+    await toStep2();
+    const toggle = screen.getByRole("button", { name: "직접 정하기" });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.change(screen.getByLabelText(/직접 정하기/, { selector: "input" }), { target: { value: "100" } });
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    expect(screen.getByRole("radio", { name: /^21/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "오늘부터 시작" }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+    expect(lastPost().body).toMatchObject({ duration_days: 21 });
+  });
+
+  it("409 는 '이미 진행 중인 정성' 안내로 남고 시트는 닫지 않는다", async () => {
+    on("POST", "/hoondok/me/jeongseong", () => json({ message: "이미 진행 중인 정성 기간이 있어요" }, 409));
+    render(wrap(<ThemeHomeSheets />));
+    await toStep2();
+    fireEvent.click(screen.getByRole("button", { name: "오늘부터 시작" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("이미 진행 중인 정성이 있어요");
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it("나의 각오(선택)는 50자 · 글자 수 · '내 계정에 남아요', 적으면 앞뒤 공백을 지워 보낸다", async () => {
-    loggedIn();
-    on("POST", "/hoondok/me/jeongseong", () => json({ ...PERIOD, resolution: "날마다 감사" }, 201));
-    sheetParam = "jeongseong";
-    render(wrap(<JeongseongSheet />));
-
-    const vow = await screen.findByLabelText(/나의 각오/);
-    expect(vow.tagName).toBe("TEXTAREA");
-    expect(vow).toHaveAttribute("maxLength", "50");
-    expect(vow).not.toBeRequired();
-    expect(screen.getByText("(선택)")).toBeInTheDocument();
-    expect(screen.getByText("내 계정에 남아요")).toBeInTheDocument();
-    expect(screen.getByText("0/50")).toBeInTheDocument();
-
-    fireEvent.change(vow, { target: { value: "  날마다 감사  " } });
-    expect(screen.getByText("10/50")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "감사" }));
-    fireEvent.submit(screen.getByRole("form", { name: "정성 기간 만들기" }));
-
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/", { scroll: false }));
-    expect(lastPost().body).toEqual({ topic: "감사", duration_days: 21, started_on: TODAY, resolution: "날마다 감사" });
-  });
-
-  it("각오를 공백만 적으면 보내지 않고 그대로 시작한다", async () => {
-    loggedIn();
-    on("POST", "/hoondok/me/jeongseong", () => json(PERIOD, 201));
-    sheetParam = "jeongseong";
-    render(wrap(<JeongseongSheet />));
-
-    fireEvent.change(await screen.findByLabelText(/나의 각오/), { target: { value: "   " } });
-    fireEvent.click(screen.getByRole("button", { name: "감사" }));
-    fireEvent.submit(screen.getByRole("form", { name: "정성 기간 만들기" }));
-
-    await waitFor(() => expect(mockReplace).toHaveBeenCalled());
-    expect(lastPost().body).not.toHaveProperty("resolution");
-  });
-
   it("401 은 안내 대신 온보딩으로 보낸다 (returnTo 가 시트를 다시 연다)", async () => {
-    loggedIn();
     on("POST", "/hoondok/me/jeongseong", () => json({ message: "로그인이 필요합니다" }, 401));
-    sheetParam = "jeongseong";
-    render(wrap(<JeongseongSheet />));
-
-    fireEvent.click(await screen.findByRole("button", { name: "감사" }));
-    fireEvent.submit(screen.getByRole("form", { name: "정성 기간 만들기" }));
+    render(wrap(<ThemeHomeSheets />));
+    await toStep2();
+    fireEvent.click(screen.getByRole("button", { name: "오늘부터 시작" }));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding?returnTo=%2F%3Fsheet%3Djeongseong"));
-    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("비로그인이 시트를 열면 폼 대신 로그인 안내를 보여준다", async () => {
+    routes.clear();
     loggedOut();
-    sheetParam = "jeongseong";
-    render(wrap(<JeongseongSheet />));
-
+    render(wrap(<ThemeHomeSheets />));
     expect(await screen.findByRole("link", { name: "로그인하고 시작하기" })).toHaveAttribute(
       "href",
       "/onboarding?returnTo=%2F%3Fsheet%3Djeongseong",
     );
-    expect(screen.queryByRole("form", { name: "정성 기간 만들기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "가족을 위해" })).toBeNull();
+  });
+});
+
+describe("시작일 범위 · 다음 주일 (theme-state)", () => {
+  it("시작일은 오늘 ~ 30일", () => {
+    expect(startRange("2026-12-17")).toEqual({ min: "2026-12-17", max: "2027-01-16" });
   });
 
-  it("Esc(close 이벤트)와 배경막 클릭은 URL 의 sheet 를 지운다", async () => {
-    loggedIn();
-    sheetParam = "jeongseong";
-    render(wrap(<JeongseongSheet />));
-    const dialog = await screen.findByRole("dialog");
-
-    // Esc 는 <dialog>.showModal() 이 close 이벤트로 알려 준다 — 화면은 URL 만 바꾼다
-    fireEvent(dialog, new Event("close"));
-    expect(mockReplace).toHaveBeenCalledWith("/", { scroll: false });
-
-    // 배경막(패널 밖) 클릭도 dialog 가 받는다. 패널 안 클릭은 닫지 않는다.
-    mockReplace.mockClear();
-    fireEvent.click(screen.getByRole("heading", { name: "정성 기간 만들기" }));
-    expect(mockReplace).not.toHaveBeenCalled();
-    fireEvent.click(dialog);
-    expect(mockReplace).toHaveBeenCalledWith("/", { scroll: false });
+  it("다음 주일 — 일요일이면 그다음 주일이다", () => {
+    expect(nextSundayIso("2026-12-17")).toBe("2026-12-20"); // 목
+    expect(nextSundayIso("2026-12-19")).toBe("2026-12-20"); // 토
+    expect(nextSundayIso("2026-12-20")).toBe("2026-12-27"); // 일
   });
 });
 
@@ -246,218 +282,216 @@ describe("정성 날짜 기준 진행 jeongseongDayProgress", () => {
     progress: { ...PERIOD.progress, remaining_days, state },
   });
 
-  it("일차 = 기간 − 남은 날, 막대 = 일차 / 기간 (읽은 날 수와 무관)", () => {
-    // 시작한 날: 1일차 · 20일 남음 · 5%
+  it("일차 = 기간 − 남은 날 (읽은 날 수와 무관)", () => {
     expect(jeongseongDayProgress(period(20))).toEqual({ day: 1, remainingDays: 20, percent: 5 });
-    // 시작 −7일: 8일차 · 13일 남음 · 38%
     expect(jeongseongDayProgress(period(13))).toEqual({ day: 8, remainingDays: 13, percent: 38 });
-    // done_days·percent 를 바꿔도 결과가 같다
     expect(
       jeongseongDayProgress({ duration_days: 21, progress: { ...PERIOD.progress, done_days: 0, percent: 0 } }),
     ).toEqual({ day: 7, remainingDays: 14, percent: 33 });
   });
 
-  it("마지막 날은 기간일차 · 남은 날 0 · 100%, 끝난 뒤에도 마지막 날에 멈춘다", () => {
+  it("마지막 날은 기간일차, 끝난 뒤에도 마지막 날에 멈추고, 1일 정성도 1일째다", () => {
     expect(jeongseongDayProgress(period(0))).toEqual({ day: 21, remainingDays: 0, percent: 100 });
     expect(jeongseongDayProgress(period(0, "completed", 7))).toEqual({ day: 7, remainingDays: 0, percent: 100 });
+    expect(jeongseongDayProgress(period(0, "active", 1))).toEqual({ day: 1, remainingDays: 0, percent: 100 });
   });
 
-  it("40일 기간의 반올림은 half-up 이다 (1일차 3%, 3일차 8%)", () => {
-    expect(jeongseongDayProgress(period(39, "active", 40))?.percent).toBe(3);
-    expect(jeongseongDayProgress(period(37, "active", 40))?.percent).toBe(8);
-  });
-
-  it("시작 전이면 null — 막대를 그리지 않는다", () => {
+  it("시작 전이면 null", () => {
     expect(jeongseongDayProgress(period(30, "upcoming"))).toBeNull();
   });
 });
 
-describe("홈 정성 카드 (SCR-PWA-002)", () => {
-  it("진행 중이면 N일차만 보여주고(막대·남은 날 없음) 그만하기는 확인을 거친다", async () => {
+describe("홈 정성 칩 · 정성 한 줄", () => {
+  it("진행 중이면 '정성 7일째 · 가정을 위해' — 첫 마음 하나만(칩 글자만 '가정을 위해', 저장값은 '가족을 위해'), 누르면 정성 살펴보기", async () => {
     loggedIn();
-    on("GET", "/hoondok/me/jeongseong", () => json({ period: PERIOD }));
-    on("DELETE", "/hoondok/me/jeongseong", () => new Response(null, { status: 204 }));
-    const { container } = render(wrap(<JeongseongCard />));
-
-    expect(await screen.findByText("21일 정성 · 감사")).toBeInTheDocument();
-    expect(screen.getByText("7일차")).toBeInTheDocument();
-    // 홈 카드는 막대와 남은 날을 두지 않는다 — 날수로 재촉하지 않는다
-    expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(screen.queryByText(/남았어요/)).toBeNull();
-    // 예전 기간에 저장된 reminder_time 이 있어도 카드는 시각을 쓰지 않는다 — 알림은 훈독하기 시각 하나다
-    expect(screen.queryByText(/매일 오전/)).toBeNull();
-    // 빠진 날을 셀 수 있는 표시는 없다 — 읽은 날 수·분수·퍼센트·D-day·"새벽" (DEC-PWA-023)
-    const text = container.textContent ?? "";
-    for (const banned of ["진행한 날", "/ 21일", "/21일", "%", "D-", "새벽", "밀린 날"])
-      expect(text).not.toContain(banned);
-
-    fireEvent.click(screen.getByRole("button", { name: "그만하기" }));
-    expect(screen.getByText("이 정성을 그만할까요?")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "네, 그만할래요" }));
-    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true));
+    jeongseong({ period: PERIOD, last_ended: null });
+    render(wrap(<ThemeJeongseongChip />));
+    const chip = await screen.findByRole("link", { name: "정성 7일째 · 가정을 위해" });
+    expect(chip).toHaveAttribute("href", "/jeongseong");
   });
 
-  it("진행 중 카드에 나의 각오를 보여 준다", async () => {
+  it("예정이면 시작일을 말한다", async () => {
     loggedIn();
-    on("GET", "/hoondok/me/jeongseong", () => json({ period: { ...PERIOD, resolution: "날마다 감사" } }));
-    render(wrap(<JeongseongCard />));
-
-    expect(await screen.findByText("날마다 감사")).toBeInTheDocument();
-    expect(screen.getByText("나의 각오")).toBeInTheDocument();
-    expect(screen.getByText("7일차")).toBeInTheDocument();
+    jeongseong({
+      period: { ...PERIOD, started_on: "2026-10-01", progress: { ...PERIOD.progress, state: "upcoming" } },
+      last_ended: null,
+    });
+    render(wrap(<ThemeJeongseongChip />));
+    expect(await screen.findByRole("link", { name: "정성 예정 · 10월 1일부터" })).toBeInTheDocument();
   });
 
-  it("각오가 없으면 각오 상자를 그리지 않는다", async () => {
+  it("정성이 없거나 비로그인이면 칩을 그리지 않는다", async () => {
     loggedIn();
-    on("GET", "/hoondok/me/jeongseong", () => json({ period: PERIOD, last_ended: null }));
-    render(wrap(<JeongseongCard />));
-
-    expect(await screen.findByText("7일차")).toBeInTheDocument();
-    expect(screen.queryByText(/나의 각오/)).toBeNull();
+    jeongseong({ period: null, last_ended: null });
+    const { container } = render(wrap(<ThemeJeongseongChip />));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(container.querySelector(".jt-chip")).toBeNull();
   });
 
-  it("진행 중인 정성이 없으면 시트로 보내는 CTA 만 둔다", async () => {
+  it("진행 중에는 날짜 기준 일차와 기간을 표시한다", async () => {
     loggedIn();
-    on("GET", "/hoondok/me/jeongseong", () => json({ period: null }));
-    render(wrap(<JeongseongCard />));
-
-    expect(await screen.findByRole("link", { name: "정성 시작하기" })).toHaveAttribute("href", "/?sheet=jeongseong");
-    expect(screen.queryByRole("progressbar")).toBeNull();
+    jeongseong({ period: PERIOD, last_ended: null });
+    render(wrap(<ThemeJeongseongRow />));
+    expect(await screen.findByText("21일 중 7일째")).toBeInTheDocument();
+    expect(screen.getByText("9월 19일 시작 · 10월 9일까지")).toBeInTheDocument();
+    expect(screen.queryByText(/받은 책갈피/)).toBeNull();
   });
 
-  it("시작 전(upcoming)이면 막대 없이 시작일 배지만 단다", async () => {
-    loggedIn();
-    const upcoming: JeongseongPeriodResponse = {
-      ...PERIOD,
-      started_on: "2026-10-01",
-      reminder_time: null,
-      progress: { ...PERIOD.progress, state: "upcoming", done_days: 0, percent: 0, remaining_days: 29 },
-    };
-    on("GET", "/hoondok/me/jeongseong", () => json({ period: upcoming }));
-    render(wrap(<JeongseongCard />));
-
-    expect(await screen.findByText("시작 전 · 10월 1일부터")).toBeInTheDocument();
-    expect(screen.getByText("21일 정성 · 감사")).toBeInTheDocument();
-    expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(screen.queryByText(/일차$/)).toBeNull();
-    expect(screen.queryByText(/남았어요/)).toBeNull();
-    expect(screen.queryByText(/매일 오전/)).toBeNull();
-  });
-
-  it("마지막 날도 N일차만 적는다 — '0일 남았어요' 가 아니다", async () => {
-    loggedIn();
-    on("GET", "/hoondok/me/jeongseong", () =>
-      json({ period: { ...PERIOD, progress: { ...PERIOD.progress, remaining_days: 0 } } }),
-    );
-    render(wrap(<JeongseongCard />));
-
-    expect(await screen.findByText("21일차")).toBeInTheDocument();
-    expect(screen.queryByText(/남았어요/)).toBeNull();
-    expect(screen.queryByRole("progressbar")).toBeNull();
-  });
-
-  it("비로그인 홈에서도 섹션과 시작 CTA 는 그리되 조회는 하지 않는다", async () => {
+  it("비로그인은 로그인 뒤 정성 시작 화면으로 돌아온다", async () => {
     loggedOut();
-    render(wrap(<JeongseongCard />));
-    // 값을 지어내지 않는다 — 진행 수치 없이 시작 CTA 만 두고 로그인 요구는 시트가 맡는다
-    expect(await screen.findByRole("link", { name: "정성 시작하기" })).toHaveAttribute("href", "/?sheet=jeongseong");
-    expect(screen.getByText("정성 기간")).toBeInTheDocument();
-    expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/hoondok/me/jeongseong"))).toBe(false);
+    render(wrap(<ThemeJeongseongRow />));
+    const login = await screen.findByRole("link", { name: /로그인하고 정성 시작하기/ });
+    expect(login).toHaveAttribute("href", onboardingHref("/?sheet=jeongseong"));
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+  it("로그인했고 정성이 없으면 시작 줄만 보인다", async () => {
+    loggedIn();
+    jeongseong({ period: null, last_ended: null });
+    render(wrap(<ThemeJeongseongRow />));
+    expect(await screen.findByRole("link", { name: /^정성 시작하기/ })).toHaveAttribute("href", "/?sheet=jeongseong");
+    expect(screen.queryByText(/로그인/)).toBeNull();
   });
 });
 
-describe("정성 마무리 카드 (API-HD-009 last_ended)", () => {
-  const ENDED = {
-    id: "p0",
-    topic: "가정의 화목",
-    resolution: "매일 새벽 말씀 앞에 앉기",
-    duration_days: 21,
-    started_on: "2026-09-08",
-    end_on: "2026-09-28",
-  };
-  const CLOSED_KEY = "hoondok:jeongseong-closed:p0";
-
-  beforeEach(() => {
-    localStorage.clear();
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("기간이 없고 last_ended 가 있으면 '정성 기간을 마쳤어요' + 주제 + 각오만 보인다 — 숫자·날짜 범위 없음", async () => {
+describe("정성 살펴보기 · 그만하기", () => {
+  it("기간별 말씀을 보여 주고, 그만하기는 확인을 거쳐 DELETE 후 홈으로 간다", async () => {
     loggedIn();
-    on("GET", "/hoondok/me/jeongseong", () => json({ period: null, last_ended: ENDED }));
-    const { container } = render(wrap(<JeongseongCard />));
+    jeongseong({ period: PERIOD, last_ended: null });
+    on("DELETE", "/hoondok/me/jeongseong", () => new Response(null, { status: 204 }));
+    const { container } = render(wrap(<JeongseongOverviewScreen />));
 
-    const card = await screen.findByRole("article", { name: "정성 기간을 마쳤어요" });
-    expect(card).toHaveTextContent("가정의 화목");
-    expect(card).toHaveTextContent("매일 새벽 말씀 앞에 앉기");
-    expect(screen.getByRole("link", { name: "새 정성 시작하기" })).toHaveAttribute("href", "/?sheet=jeongseong");
-    expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
-    // 함께한 날 수·기간 일수·날짜 범위 — 어느 숫자도 없다(빼기로 빠진 날이 드러나지 않게)
-    expect(container.textContent).not.toMatch(/\d/);
-    expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(screen.queryByRole("link", { name: "정성 시작하기" })).toBeNull();
+    expect(await screen.findByText("21일 중 7일째")).toBeInTheDocument();
+    expect(container.textContent).not.toContain("받은 책갈피");
+    expect(container.textContent).not.toMatch(/쉬기|쉬어|맺/);
+
+    expect(screen.getByRole("heading", { name: "무엇을 위한 정성" })).toBeInTheDocument();
+    expect(screen.getByText("정성 동안 모은 말씀")).toBeInTheDocument();
+    expect(screen.queryByText(/그만하면 책갈피/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "정성 그만하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "그대로 두기" }));
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "정성 그만하기" }));
+    expect(screen.getByText("이 정성을 여기서 그만할까요?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "그만하기" }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/"));
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true);
+  });
+});
+
+describe("정성 마치기 (시안 13)", () => {
+  const LAST_DAY = { ...PERIOD, progress: { ...PERIOD.progress, remaining_days: 0 } };
+  /** 오늘 편성 글과 내 기록 — isDone 이면 네 단계를 마친 기록 */
+  function todayHoondok(isDone: boolean) {
+    on("GET", "/hoondok/ai-daily/today", () => json({ id: "c1", open_date: TODAY }));
+    on("GET", "/hoondok/me/meditate/record", () =>
+      json({ record: isDone ? { content_id: "c1", progress: { v: 2, at: 3, finished: true } } : null }),
+    );
+  }
+
+  it("한 줄(선택)과 '정성 마치기'만 — card_id 없이 keep 으로 저장하고 '21일 정성을 다 채웠어요'로 이어 간다", async () => {
+    loggedIn();
+    jeongseong({ period: LAST_DAY, last_ended: null });
+    todayHoondok(true);
+    on("PUT", "/hoondok/me/jeongseong/closings/p1", () =>
+      json({ period_id: "p1", closed_on: TODAY, card_id: null, note: "고마웠어요", way: "keep" }),
+    );
+    const { container } = render(wrap(<JeongseongCloseScreen />));
+
+    const finish = await screen.findByRole("button", { name: "정성 마치기" });
+    // 사진 머리 카드 한 장 — 주제를 이은 제목, 오늘 훈독을 마쳤다는 줄
+    expect(screen.getByRole("heading", { name: "오늘이 마지막 날" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "가족을 위해 · 감사" })).toBeInTheDocument();
+    expect(screen.getByText("오늘 훈독까지 함께했어요")).toBeInTheDocument();
+    expect(container.textContent).not.toContain("받은 책갈피");
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByRole("button", { name: /보내기/ })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText(/지금 마음 한 줄/), { target: { value: "고마웠어요" } });
+    fireEvent.click(finish);
+
+    expect(await screen.findByRole("heading", { name: "21일 정성을 다 채웠어요" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "나의 정원 › 정성에 남겨 두었어요" })).toHaveAttribute(
+      "href",
+      "/garden/jeongseong",
+    );
+    expect(screen.getByRole("link", { name: "홈으로" })).toHaveAttribute("href", "/");
+    const put = lastPost("PUT");
+    expect(put.url).toBe("/api/backend/hoondok/me/jeongseong/closings/p1");
+    expect(put.body).toEqual({ note: "고마웠어요", way: "keep" });
+    // 끝까지 채운 날은 기간을 그만두지 않는다
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
   });
 
-  it("각오 없이 마친 기간도 같은 카드다 — 각오 상자만 없다", async () => {
+  it("마지막 날 전이면 먼저 그만한(DELETE) 뒤 저장하고 '정성을 여기서 마쳤어요'", async () => {
     loggedIn();
-    on("GET", "/hoondok/me/jeongseong", () => json({ period: null, last_ended: { ...ENDED, resolution: null } }));
-    render(wrap(<JeongseongCard />));
+    jeongseong({ period: PERIOD, last_ended: null });
+    on("DELETE", "/hoondok/me/jeongseong", () => new Response(null, { status: 204 }));
+    on("PUT", "/hoondok/me/jeongseong/closings/p1", () =>
+      json({ period_id: "p1", closed_on: TODAY, card_id: null, note: "", way: "keep" }),
+    );
+    render(wrap(<JeongseongCloseScreen />));
 
-    expect(await screen.findByRole("article", { name: "정성 기간을 마쳤어요" })).toHaveTextContent("가정의 화목");
-    expect(screen.queryByText(/나의 각오/)).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "정성 마치기" }));
+    expect(await screen.findByRole("heading", { name: "정성을 여기서 마쳤어요" })).toBeInTheDocument();
+    const methods = fetchMock.mock.calls.map(([, init]) => init?.method).filter((m) => m === "DELETE" || m === "PUT");
+    expect(methods).toEqual(["DELETE", "PUT"]);
+    expect(lastPost("PUT").body).toEqual({ note: "", way: "keep" });
   });
 
-  it("닫으면 기간 id 로 저장하고 시작 CTA 로 바뀐다 — 다시 그려도 닫힌 채다", async () => {
+  it("그만하기는 됐는데 저장만 실패하면 기기에 남기고, 다시 누르면(그만하기 404) 그대로 마친다", async () => {
+    localStorage.removeItem(CLOSINGS_KEY);
     loggedIn();
-    on("GET", "/hoondok/me/jeongseong", () => json({ period: null, last_ended: ENDED }));
-    const first = render(wrap(<JeongseongCard />));
+    jeongseong({ period: PERIOD, last_ended: null });
+    on(
+      "DELETE",
+      "/hoondok/me/jeongseong",
+      () => new Response(null, { status: 204 }),
+      () => json({ message: "진행 중인 정성이 없습니다" }, 404),
+    );
+    on(
+      "PUT",
+      "/hoondok/me/jeongseong/closings/p1",
+      () => json({ message: "잠시 뒤 다시" }, 503),
+      () => json({ period_id: "p1", closed_on: TODAY, card_id: null, note: "고마웠어요", way: "keep" }),
+    );
+    render(wrap(<JeongseongCloseScreen />));
 
-    fireEvent.click(await screen.findByRole("button", { name: "닫기" }));
-    // 카드가 사라져도 키보드 포커스가 body 로 떨어지지 않고 시작 CTA 로 옮겨 간다
-    expect(await screen.findByRole("link", { name: "정성 시작하기" })).toHaveFocus();
-    expect(screen.queryByRole("article")).toBeNull();
-    expect(localStorage.getItem(CLOSED_KEY)).toBe("1");
+    const finish = await screen.findByRole("button", { name: "정성 마치기" });
+    fireEvent.change(screen.getByLabelText(/지금 마음 한 줄/), { target: { value: "고마웠어요" } });
+    fireEvent.click(finish);
+    expect(await screen.findByText("저장하지 못했어요. 잠시 뒤 다시 시도해 주세요")).toBeInTheDocument();
+    // 기기 기록은 책갈피 없이(cardId null) keep 으로 남고, 읽기 검증을 통과한다
+    expect(parseClosings(localStorage.getItem(CLOSINGS_KEY) ?? "")).toEqual([
+      expect.objectContaining({ periodId: "p1", cardId: null, note: "고마웠어요", way: "keep", closedOn: TODAY }),
+    ]);
 
-    // 새로고침 = 새 캐시로 다시 그리기
-    first.unmount();
-    render(wrap(<JeongseongCard />));
-    expect(await screen.findByRole("link", { name: "정성 시작하기" })).toBeInTheDocument();
-    expect(screen.queryByRole("article")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "정성 마치기" }));
+    expect(await screen.findByRole("heading", { name: "정성을 여기서 마쳤어요" })).toBeInTheDocument();
+    localStorage.removeItem(CLOSINGS_KEY);
   });
 
-  it("다른 기간을 닫은 기록은 이 기간의 마무리 카드를 가리지 않는다", async () => {
-    localStorage.setItem("hoondok:jeongseong-closed:other", "1");
+  it("마지막 날 오늘 훈독 전이면 '정성 마치기' 대신 안내와 '오늘 훈독 하기'만 보인다", async () => {
     loggedIn();
-    on("GET", "/hoondok/me/jeongseong", () => json({ period: null, last_ended: ENDED }));
-    render(wrap(<JeongseongCard />));
+    jeongseong({ period: LAST_DAY, last_ended: null });
+    todayHoondok(false);
+    render(wrap(<JeongseongCloseScreen />));
 
-    expect(await screen.findByRole("article", { name: "정성 기간을 마쳤어요" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "오늘 훈독 하기" })).toHaveAttribute("href", "/meditate");
+    expect(screen.getByText("오늘 훈독을 마치면 정성을 마칠 수 있어요")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "정성 마치기" })).toBeNull();
+    expect(screen.queryByText("오늘 훈독까지 함께했어요")).toBeNull();
   });
 
-  it("저장소가 막혀도(읽기·쓰기 예외) 카드는 보이고 닫기는 이번 화면에서 동작한다", async () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
+  it("마지막 날 오늘 훈독 조회가 실패하면 마치기를 열지 않는다", async () => {
     loggedIn();
-    on("GET", "/hoondok/me/jeongseong", () => json({ period: null, last_ended: ENDED }));
-    render(wrap(<JeongseongCard />));
+    jeongseong({ period: LAST_DAY, last_ended: null });
+    on("GET", "/hoondok/ai-daily/today", () => json({ message: "잠시 뒤 다시" }, 503));
+    render(wrap(<JeongseongCloseScreen />));
 
-    fireEvent.click(await screen.findByRole("button", { name: "닫기" }));
-    expect(await screen.findByRole("link", { name: "정성 시작하기" })).toBeInTheDocument();
-  });
-
-  it("진행 중인 기간이 있으면 last_ended 가 와도 진행 카드를 보인다", async () => {
-    loggedIn();
-    on("GET", "/hoondok/me/jeongseong", () => json({ period: PERIOD, last_ended: ENDED }));
-    render(wrap(<JeongseongCard />));
-
-    expect(await screen.findByText("21일 정성 · 감사")).toBeInTheDocument();
-    expect(screen.queryByRole("article")).toBeNull();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "오늘 훈독 상태를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    );
+    expect(screen.queryByRole("button", { name: "정성 마치기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "오늘 훈독 하기" })).toBeNull();
   });
 });

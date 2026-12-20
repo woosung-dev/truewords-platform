@@ -10,7 +10,14 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { todayStatsKey } from "@/features/hoondok/stats-api";
-import { type AiDailyScheduleDay, aiDailyAPI, schedulable, serverErrorText } from "./api";
+import {
+  type AiDailyScheduleDay,
+  aiDailyAPI,
+  SCHEDULE_TOPICS,
+  type ScheduleTopic,
+  schedulable,
+  serverErrorText,
+} from "./api";
 import { listQuery } from "./queries";
 
 type Action = { kind: "set"; days: string[]; contentId: string } | { kind: "clear"; days: string[] };
@@ -23,12 +30,15 @@ export function AiDailySchedulePanel({
   days,
   multi,
   scheduled,
+  topics,
 }: {
   today: string;
   /** 고른 날(KST). 여러 날 모드가 아니면 하나다. */
   days: string[];
   multi: boolean;
   scheduled: Map<string, AiDailyScheduleDay["content"]>;
+  /** 날짜별 편성 주제. 없으면 null. */
+  topics: Map<string, string | null>;
 }) {
   const queryClient = useQueryClient();
   const [picking, setPicking] = useState(false);
@@ -152,9 +162,49 @@ export function AiDailySchedulePanel({
       ) : (
         <Picker disabled={run.isPending} onPick={(id) => request({ kind: "set", days: [day], contentId: id })} />
       )}
+      {content && <TopicChips day={day} current={topics.get(day) ?? null} readOnly={day < today} />}
       {error}
       {confirm}
     </div>
+  );
+}
+
+/** 그날의 주제 한 개(API-HD-139). 지난 주 돌아보기의 "이번 주 주제"가 이 값을 먼저 쓴다. */
+function TopicChips({ day, current, readOnly }: { day: string; current: string | null; readOnly: boolean }) {
+  const queryClient = useQueryClient();
+  const run = useMutation({
+    mutationFn: (topic: ScheduleTopic | null) => aiDailyAPI.setScheduleTopic([day], topic),
+    onSuccess: () => {
+      toast.success("주제를 정했어요");
+      void queryClient.invalidateQueries({ queryKey: ["ai-daily", "schedule"] });
+    },
+  });
+  if (readOnly) return current ? <p className="text-sm text-muted-foreground">주제 · {current}</p> : null;
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-semibold">주제</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {SCHEDULE_TOPICS.map((topic) => (
+          <Button
+            key={topic}
+            type="button"
+            size="sm"
+            variant={current === topic ? "secondary" : "outline"}
+            aria-pressed={current === topic}
+            disabled={run.isPending}
+            onClick={() => run.mutate(current === topic ? null : topic)}
+          >
+            {topic}
+          </Button>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">고른 주제를 다시 누르면 비워요.</p>
+      {run.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {serverErrorText(run.error, "주제를 정하지 못했어요")}
+        </p>
+      )}
+    </fieldset>
   );
 }
 

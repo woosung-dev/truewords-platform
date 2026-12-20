@@ -1,0 +1,21 @@
+/* 훈독 사용법 (/settings/guide). 안내문 한 장이라 장식 없이 굵기·간격으로만 나눈다. 색은 토큰(var())만 쓴다. */
+[data-app="hoondok"] .gd {
+  padding-bottom: 24px;
+  line-height: 1.65;
+}
+
+[data-app="hoondok"] .gd-sect {
+  padding: 20px 0 4px;
+}
+
+[data-app="hoondok"] .gd-sect__t {
+  margin: 0 0 8px;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+[data-app="hoondok"] .gd-sect p {
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+}

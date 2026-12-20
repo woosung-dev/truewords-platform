@@ -1,11 +1,13 @@
 import type { LibraryItem, ReadingPositionItem, SectionItem } from "@truewords/api-client-ts/types";
+import { serverDate } from "@/lib/server-date";
 import { kstDayOf } from "../kst";
-import { formatKstDate } from "../today";
+import { formatKstDate, formatKstMonthDay } from "../today";
 import { verseNumber, wordsAtHref } from "./api";
 import type { LastReading } from "./last-reading";
 
 // 이어 읽기 한 건을 고르고 문구로 바꾸는 순수 함수. 홈 미션 카드와 서고 "이어 읽기" 가 같은 규칙을 쓴다.
-// 저장값은 "읽은 곳" 이 아니라 마지막으로 연 원문 구간의 첫 단락이다 — 그래서 "N단락부터" 로 말한다.
+// 저장값은 "읽은 곳" 이 아니라 마지막으로 연 원문 구간의 첫 단락이거나 원문 머리줄 "읽던 자리"로 남긴 단락이다
+// — 그래서 "N단락부터" 로 말한다.
 
 export type ResumeReading = {
   /** account = API-HD-025 계정 기록(로그인), device = 이 기기의 `hoondok:read:last`(비로그인) */
@@ -80,7 +82,7 @@ export function sectionAt(sections: readonly SectionItem[], chunkIndex: number):
   return found;
 }
 
-/** 마지막 기록이 KST 오늘·어제일 때만 붙인다. 그보다 오래된 기록은 경과를 드러내지 않는다(비처벌). */
+/** 마지막 기록이 KST 오늘·어제(서비스 하루, 05시 경계)일 때만 붙인다. 그보다 오래된 기록은 경과를 드러내지 않는다(비처벌). */
 export function resumeDayLabel(updatedAt: string | null, today: string): "오늘" | "어제" | null {
   const day = updatedAt ? kstDayOf(updatedAt) : null;
   if (day === null) return null;
@@ -89,20 +91,34 @@ export function resumeDayLabel(updatedAt: string | null, today: string): "오늘
   return day === yesterday ? "어제" : null;
 }
 
+/**
+ * 서고 "최근 읽은 말씀" 줄의 때 표시(8차 결정). 오늘·어제는 resumeDayLabel 과 같고, 그보다 오래되면
+ * 그 기록의 KST 달력 날짜("12월 14일")만 쓴다 — 기록 시각을 보여 주는 것이라 05시 하루 경계를 적용하지 않는다.
+ * 비처벌: "N일째 안 읽음"·"N일 전"처럼 지난 기간을 세어 말하지 않는다. 이어 읽기 카드는 날짜를 붙이지 않는다(시안).
+ * [가정] 해가 바뀐 기록도 연도 없이 "M월 D일"로 쓴다.
+ */
+export function recentDayLabel(updatedAt: string | null, today: string): string | null {
+  const near = resumeDayLabel(updatedAt, today);
+  if (near !== null || updatedAt === null) return near;
+  const date = serverDate(updatedAt);
+  return Number.isNaN(date.getTime()) ? null : formatKstMonthDay(date);
+}
+
 /** 이어 읽기 도착 링크. `from` 은 원문 화면의 도착 표시용이고 API 로 보내지 않는다. */
-export function resumeHref(resume: ResumeReading): string {
+export function resumeHref(resume: Pick<ResumeReading, "volume" | "chunkIndex">): string {
   return `${wordsAtHref(resume.volume, resume.chunkIndex)}&from=resume`;
 }
 
 /**
  * 홈 미션 카드 문구. 제목 = 저작물 + 장, 장이 없으면 저작물 + 권 라벨.
  * 장이 없는 권도 단락 번호로 자리를 알리고 장·절로 꾸미지 않는다.
+ * line 은 넓은 화면 홈 "오늘 이어서" 한 줄이다 — "천성경, 지난번 읽던 곳부터 · 3장 참사랑"(장이 없으면 권 이름까지만).
  */
 export function resumeCard(
   resume: ResumeReading,
   sections: readonly SectionItem[],
   today: string,
-): { title: string; meta: string; href: string } {
+): { title: string; meta: string; line: string; href: string } {
   const section = sectionAt(sections, resume.chunkIndex);
   const volumeName =
     resume.label && resume.label !== resume.workTitle ? `${resume.workTitle} ${resume.label}` : resume.workTitle;
@@ -114,5 +130,7 @@ export function resumeCard(
   ]
     .filter(Boolean)
     .join(" · ");
-  return { title, meta, href: resumeHref(resume) };
+  const from = `${section ? resume.workTitle : volumeName}, 지난번 읽던 곳부터`;
+  const line = section ? `${from} · ${section.title}` : from;
+  return { title, meta, line, href: resumeHref(resume) };
 }

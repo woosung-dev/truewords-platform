@@ -44,6 +44,15 @@ class AiDailyRepository:
         right = await self.right_for(volume)
         return row if right and right.allows_full_text else None
 
+    async def ready_ranges(self, volume: str, toc_slug: str) -> list[tuple[int, int]]:
+        """같은 절의 준비된 글 구간(시작·끝 말씀 번호). 편성 여부는 보지 않는다."""
+        q = sa_select(col(AiDailyContent.paragraph_from), col(AiDailyContent.paragraph_to)).where(
+            col(AiDailyContent.volume) == volume,
+            col(AiDailyContent.toc_slug) == toc_slug,
+            col(AiDailyContent.status) == "ready",
+        )
+        return [(start, end) for start, end in (await self.session.execute(q)).all()]
+
     async def schedule_between(self, start: date, end: date) -> list[tuple[AiDailySchedule, AiDailyContent]]:
         q = (
             select(AiDailySchedule, AiDailyContent)
@@ -56,6 +65,13 @@ class AiDailyRepository:
     async def schedule_days(self, days: list[date]) -> list[AiDailySchedule]:
         q = select(AiDailySchedule).where(col(AiDailySchedule.day).in_(days)).with_for_update()
         return list((await self.session.execute(q)).scalars().all())
+
+    async def schedule_topics(self, days: list[date]) -> dict[date, str]:
+        """날짜별 편성 주제 — 주제가 있는 날만 담는다. 잠그지 않는다(읽기 전용)."""
+        q = select(col(AiDailySchedule.day), col(AiDailySchedule.topic)).where(
+            col(AiDailySchedule.day).in_(days), col(AiDailySchedule.topic).is_not(None)
+        )
+        return {day: topic for day, topic in (await self.session.execute(q)).all() if topic}
 
     async def schedule_of(self, content_id: uuid.UUID) -> list[AiDailySchedule]:
         q = select(AiDailySchedule).where(AiDailySchedule.content_id == content_id)

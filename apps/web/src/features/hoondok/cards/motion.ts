@@ -1,18 +1,16 @@
-// 책갈피 모션 (PLAN-HD-012, 승인 시안 bookmark-final 의 "모션 타이밍" 표를 그대로 옮김).
-// 원칙: transform·opacity 만 움직인다. 동작 줄이기 설정이면 모든 전환을 opacity 페이드 하나로 바꾼다.
+// 책갈피 모션 (PLAN-HD-012). 받기·넣기는 봉투 시안 anim-2(②, 2026-12-18), 원문 펼침·다시 꺼내기는 승인 시안 bookmark-final 의 "모션 타이밍" 표.
+// 원칙: transform·opacity 만 움직인다. 동작 줄이기 설정이면 받기·넣기는 연출 없이 끝 화면, 나머지는 opacity 페이드 하나로 바꾼다.
 // 단계는 데이터(Step[])로 만들고 컴포넌트가 ref 로 요소를 골라 Web Animations API 로 재생한다 — 분기를 테스트할 수 있게.
 
 export type MotionTarget =
-  | "moment" // 받는 순간 무대(날짜·제목·책·캡션)
-  | "book" // 무대 속 책 묶음
-  | "cover"
-  | "glow"
-  | "rib" // 책 속 리본(술 포함)
-  | "tassel"
-  | "caption"
+  | "envBack" // 봉투 뒤판(받는 순간 무대의 봉투 네 겹은 카드와 앞뒤로 끼워 쌓는다)
+  | "envFlapBack" // 덮개 안쪽 면 칸
+  | "envPocket" // 앞 주머니
+  | "envFlapFront" // 덮개 앞면 칸(하트 봉인)
+  | "flapBack" // 덮개 안쪽 면 — 위로 펼쳐진다
+  | "flapFront" // 덮개 앞면 — 세워지며 사라진다
   | "card" // 읽기 카드
-  | "veil" // 카드 위 감귤 막
-  | "inner" // 카드 속 글자
+  | "photo" // 카드 속 사진
   | "ui" // 카드 아래 버튼 묶음
   | "page" // 원문 단락
   | "ribbon" // 원문 왼쪽 리본 끈
@@ -48,135 +46,129 @@ export function totalDuration(steps: readonly Step[]): number {
   return steps.reduce((max, step) => Math.max(max, (step.options.delay ?? 0) + step.options.duration), 0);
 }
 
+/** 봉투 네 겹 — 들어올 때·떨어질 때 함께 움직인다 */
+const ENVELOPE: readonly MotionTarget[] = ["envBack", "envFlapBack", "envPocket", "envFlapFront"];
+
+/** 카드 자세: 원근 + 세로 이동(px) + 크기 + 앞뒤로 눕힘. 가운데 기준으로 돈다 */
+const pose = (y: number, scale: number, tilt: number) =>
+  `perspective(900px) translateY(${y}px) scale(${scale}) rotateX(${tilt}deg)`;
+
 /**
- * ② 받는 순간 (약 1.56초). flipStart 는 리본 자리 → 카드 자리 FLIP 시작 transform 이다.
- * 책 벌어짐(0–320) → 책갈피 상승(240–760) → 술 흔들림(700–1180) → 카드로 펼침(1000–1480) → 글자 등장(1280–1560).
+ * ② 받는 순간 — 봉투가 열리고 카드가 앞으로 (약 1.6초, 시안 anim-2 시간표).
+ * 봉투 등장(0–340) → 덮개 앞면 세움(200–420)·안쪽 면 펼침(420–660) → 카드가 빠져나와 뒤로 살짝 눕고 앞으로(560–1400)
+ * → 봉투는 아래로 떨어지며 사라짐(700–1160) → 버튼(1200–1600).
+ * 시안의 px(카드 높이 437.5 기준 88·-64)는 카드 높이 비율로 바꿔 화면 폭이 달라도 같은 모양이 되게 한다.
  */
-export function receiveSteps({ reduced, flipStart }: { reduced: boolean; flipStart: string }): Step[] {
-  if (reduced)
-    return [
-      fade("moment", 1, 0, 200),
-      fade("card", 0, 1, 200, 200),
-      fade("inner", 0, 1, 200, 200),
-      fade("ui", 0, 1, 200, 200),
-    ];
+export function receiveSteps({ cardHeight }: { cardHeight: number }): Step[] {
+  const inside = pose(cardHeight * 0.2, 0.56, 0);
+  const lifted = pose(cardHeight * -0.146, 0.72, 10);
   return [
+    ...ENVELOPE.map(
+      (target): Step => ({
+        target,
+        keyframes: [
+          { opacity: 0, transform: "translateY(11%) scale(0.96)" },
+          { opacity: 1, transform: "none" },
+        ],
+        options: { duration: 340, easing: E_OUT },
+      }),
+    ),
     {
-      target: "book",
+      target: "flapFront",
       keyframes: [
-        { transform: "translateY(0)", opacity: 1 },
-        { transform: "translateY(-4px)", opacity: 1, offset: 0.15 },
-        { transform: "translateY(-4px)", opacity: 1, offset: 0.77 },
-        { transform: "translateY(30px)", opacity: 0 },
+        { transform: "perspective(700px) rotateX(0deg)" },
+        { transform: "perspective(700px) rotateX(-90deg)" },
       ],
-      options: { duration: 1300, easing: "linear" },
+      options: { duration: 220, delay: 200, easing: "cubic-bezier(.5,0,.9,.5)" },
     },
     {
-      target: "cover",
-      keyframes: [{ transform: "rotateY(0)" }, { transform: "rotateY(-26deg)" }],
-      options: { duration: 320, easing: E_OUT },
-    },
-    fade("glow", 0, 1, 240, 80),
-    {
-      target: "rib",
-      keyframes: [{ transform: "translateY(11em)" }, { transform: "translateY(0)" }],
-      options: { duration: 520, delay: 240, easing: E_POP },
-    },
-    {
-      target: "tassel",
+      target: "flapBack",
       keyframes: [
-        { transform: "rotate(0)" },
-        { transform: "rotate(14deg)", offset: 0.22 },
-        { transform: "rotate(-9deg)", offset: 0.48 },
-        { transform: "rotate(5deg)", offset: 0.7 },
-        { transform: "rotate(-2deg)", offset: 0.86 },
-        { transform: "rotate(0)" },
+        { transform: "perspective(700px) rotateX(-90deg)" },
+        { transform: "perspective(700px) rotateX(0deg)" },
       ],
-      options: { duration: 480, delay: 700, easing: "ease-in-out" },
+      options: { duration: 240, delay: 420, easing: "cubic-bezier(.1,.5,.3,1)" },
     },
+    // 카드는 300ms 에 봉투 속(주머니 뒤)에서 보이기 시작한다
+    { target: "card", keyframes: [{ opacity: 0 }, { opacity: 1 }], options: { duration: 1, delay: 300 } },
     {
-      target: "caption",
-      keyframes: [
-        { opacity: 0 },
-        { opacity: 0, offset: 0.517 },
-        { opacity: 1, offset: 0.717 },
-        { opacity: 1, offset: 0.833 },
-        { opacity: 0 },
-      ],
-      options: { duration: 1200, easing: "linear" },
-    },
-    {
-      // 1000ms 에 리본과 같은 자리·색으로 카드를 바꿔 끼우고 480ms 동안 카드 크기로 펼친다
       target: "card",
       keyframes: [
-        { opacity: 0, transform: flipStart },
-        { opacity: 0, transform: flipStart, offset: 0.675 },
-        { opacity: 1, transform: flipStart, offset: 0.676, easing: "cubic-bezier(.3,.7,.1,1)" },
+        { transform: inside, easing: "cubic-bezier(.33,0,.2,1)" },
+        { transform: lifted, offset: 0.45, easing: "cubic-bezier(.3,0,.15,1)" },
+        { transform: pose(0, 1, 0) },
+      ],
+      options: { duration: 840, delay: 560 },
+    },
+    {
+      target: "photo",
+      keyframes: [{ transform: "scale(1.1)" }, { transform: "scale(1)" }],
+      options: { duration: 1000, delay: 560, easing: E_OUT },
+    },
+    // 같은 겹에 두 번째 애니메이션이라 앞 구간을 덮지 않게 뒤로만 채운다
+    ...ENVELOPE.map(
+      (target): Step => ({
+        target,
+        keyframes: [
+          { opacity: 1, transform: "none" },
+          { opacity: 0, transform: "translateY(88%)" },
+        ],
+        options: { duration: 460, delay: 700, easing: "cubic-bezier(.45,0,.8,.4)", fill: "forwards" },
+      }),
+    ),
+    {
+      target: "ui",
+      keyframes: [
+        { opacity: 0, transform: "translateY(10px)" },
         { opacity: 1, transform: "none" },
       ],
-      options: { duration: 1480, easing: "linear" },
+      options: { duration: 400, delay: 1200, easing: E_OUT },
     },
-    {
-      target: "veil",
-      keyframes: [{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }],
-      options: { duration: 400, delay: 1000, easing: "linear" },
-    },
-    {
-      target: "rib",
-      keyframes: [{ opacity: 1 }, { opacity: 0 }],
-      options: { duration: 60, delay: 1000, easing: "linear" },
-    },
-    fade("moment", 1, 0, 200, 1300),
-    fade("inner", 0, 1, 280, 1280),
-    fade("ui", 0, 1, 280, 1280),
   ];
 }
 
 /**
- * 역방향: 책에 다시 꽂기 (약 0.9초). flipEnd 는 카드 자리 → 리본 자리 transform 이다.
- * 글자 사라짐(0–140) → 감귤 막(100–400) → 카드가 리본 크기로 접힘(120–500) → 책 등장(180–440)
- * → 리본이 책 속으로(500–800) → 표지 닫힘(620–900).
+ * 역방향: 봉투에 다시 넣기 (약 1.1초, [가정] 시안에 없는 연출이라 받는 순간을 거꾸로 짧게 돌린다).
+ * 버튼 사라짐(0–140) → 봉투가 아래에서 올라옴(80–440) → 카드가 뒤로 눕고 봉투 속으로(140–780)
+ * → 덮개 안쪽 면 접힘(680–900) → 앞면 닫힘(900–1120).
  */
-export function foldSteps({ reduced, flipEnd }: { reduced: boolean; flipEnd: string }): Step[] {
-  if (reduced) return [fade("card", 1, 0, 200), fade("ui", 1, 0, 200)];
+export function foldSteps({ cardHeight }: { cardHeight: number }): Step[] {
   return [
     fade("ui", 1, 0, 140),
-    fade("inner", 1, 0, 140),
-    {
-      target: "veil",
-      keyframes: [{ opacity: 0 }, { opacity: 1 }],
-      options: { duration: 300, delay: 100, easing: "ease-in" },
-    },
+    ...ENVELOPE.map(
+      (target): Step => ({
+        target,
+        keyframes: [
+          { opacity: 0, transform: "translateY(88%)" },
+          { opacity: 1, transform: "none" },
+        ],
+        options: { duration: 360, delay: 80, easing: E_OUT },
+      }),
+    ),
     {
       target: "card",
-      keyframes: [{ transform: "none" }, { transform: flipEnd }],
-      options: { duration: 380, delay: 120, easing: "cubic-bezier(.5,0,.2,1)" },
-    },
-    fade("moment", 0, 1, 260, 180),
-    {
-      target: "book",
-      keyframes: [{ transform: "translateY(20px)" }, { transform: "translateY(0)" }],
-      options: { duration: 260, delay: 180, easing: E_OUT },
-    },
-    {
-      target: "cover",
       keyframes: [
-        { transform: "rotateY(-26deg)" },
-        { transform: "rotateY(-26deg)", offset: 0.69, easing: E_IN },
-        { transform: "rotateY(0)" },
+        { transform: pose(0, 1, 0), easing: "cubic-bezier(.5,0,.85,.7)" },
+        { transform: pose(cardHeight * -0.146, 0.72, 10), offset: 0.55, easing: "cubic-bezier(.3,0,.2,1)" },
+        { transform: pose(cardHeight * 0.2, 0.56, 0) },
       ],
-      options: { duration: 900, easing: "linear" },
-    },
-    // 500ms: 같은 자리·같은 색이라 카드 → 책 리본으로 바꿔 끼운다. 리본은 표지 뒤로 내려간다
-    {
-      target: "card",
-      keyframes: [{ opacity: 1 }, { opacity: 0 }],
-      options: { duration: 1, delay: 500, easing: "linear" },
+      options: { duration: 640, delay: 140 },
     },
     {
-      target: "rib",
-      keyframes: [{ transform: "translateY(0)" }, { transform: "translateY(11.8em)" }],
-      options: { duration: 300, delay: 500, easing: E_IN },
+      target: "flapBack",
+      keyframes: [
+        { transform: "perspective(700px) rotateX(0deg)" },
+        { transform: "perspective(700px) rotateX(-90deg)" },
+      ],
+      options: { duration: 220, delay: 680, easing: E_IN },
+    },
+    {
+      target: "flapFront",
+      keyframes: [
+        { transform: "perspective(700px) rotateX(-90deg)" },
+        { transform: "perspective(700px) rotateX(0deg)" },
+      ],
+      options: { duration: 220, delay: 900, easing: E_OUT },
     },
   ];
 }
@@ -252,18 +244,4 @@ export async function playSteps(
 export function clearAnimations(root: Element | null | undefined): void {
   if (!root || typeof root.getAnimations !== "function") return;
   for (const animation of root.getAnimations({ subtree: true })) animation.cancel();
-}
-
-/** FLIP: to 요소 기준으로 from 사각형에서 시작하는 transform (transform-origin 0 0 전제). */
-export function flipTransform(
-  from: DOMRectReadOnly | { x: number; y: number; width: number; height: number },
-  to: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  },
-): string {
-  if (!to.width || !to.height) return "none";
-  return `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width}, ${from.height / to.height})`;
 }

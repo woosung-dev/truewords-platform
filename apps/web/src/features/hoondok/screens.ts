@@ -31,23 +31,12 @@ export type HoondokScreen = {
 
 export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   { match: "/", exact: true, title: "오늘 훈독", tabId: "today", variant: "home" },
-  { match: "/read", title: "훈독하기", backHref: "/", tabId: "today", variant: "read" },
   {
     match: "/onboarding",
     title: "시작하기",
     backHref: "/",
     tabId: "today",
     variant: "app",
-    hideSettingsLink: true,
-    hideSearchLink: true,
-    hideNav: true,
-  },
-  // 맞춤 첫 말씀 질문 흐름 (환영 → 질문 1~3 → 첫 말씀). 탭바·헤더 없이 화면이 단계 머리를 그리므로 앱바 아이콘·뒤로 링크를 두지 않는다
-  {
-    match: "/start",
-    title: "첫 말씀 고르기",
-    tabId: "today",
-    variant: "onb",
     hideSettingsLink: true,
     hideSearchLink: true,
     hideNav: true,
@@ -81,8 +70,8 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     hideSettingsLink: true,
   },
   // 오늘의 책갈피 (PLAN-HD-012, SCR-PWA-023·025·026). 받은 사람 화면(/c/{id})은 밖에서 들어오므로 뒤로 링크가 없다.
-  { match: "/bookmark", title: "오늘의 책갈피", backHref: "/", tabId: "today", variant: "app" },
-  { match: "/c/", title: "오늘의 책갈피", tabId: "today", variant: "app" },
+  { match: "/bookmark", title: "이번 주 말씀 카드", backHref: "/", tabId: "today", variant: "app" },
+  { match: "/c/", title: "훈독", tabId: "today", variant: "app" },
   { match: "/bookmarks", title: "나의 책갈피", backHref: "/garden", tabId: "garden", variant: "app" },
   // 나만의 모음 하나 보기 — 모음 탭에서 들어온다
   {
@@ -104,7 +93,7 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     tabId: "garden",
     variant: "app",
   },
-  // 마친 정성 (방향 C) — 정원 정성 묶음의 "마친 정성 N개"·"최근에 마친 정성"에서 들어온다. 하루 보기처럼 들어온 곳으로 돌아간다
+  // 마친 정성 (방향 C) — 정원 "마친 정성" 묶음의 머리 링크·각 줄에서 들어온다. 하루 보기처럼 들어온 곳으로 돌아간다
   { match: "/garden/jeongseong", title: "마친 정성", backHref: "/garden", tabId: "garden", variant: "app" },
   {
     match: "/garden/jeongseong/",
@@ -114,11 +103,11 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     tabId: "garden",
     variant: "app",
   },
-  // 정성 살펴보기·맺기 (방향 C, NEXT_PUBLIC_HOONDOK_JEONGSEONG_THEME). 홈 정성 한 줄에서 들어온다
+  // 정성 살펴보기·마치기 (방향 C). 홈 정성 칩·한 줄에서 들어온다
   { match: "/jeongseong", title: "정성 살펴보기", backHref: "/", backToHistory: true, tabId: "today", variant: "app" },
   {
     match: "/jeongseong/close",
-    title: "정성 · 맺기",
+    title: "정성 · 마치기",
     backHref: "/",
     backToHistory: true,
     tabId: "today",
@@ -147,6 +136,16 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   { match: "/records/notes", title: "나의 한 줄", backHref: "/garden", tabId: "garden", variant: "app" },
   // 사람 아이콘(설정)·종(알림센터)이 가리키는 화면. 아이콘은 남기고 현재 위치만 표시한다(앱 셸 aria-current)
   { match: "/settings", title: "설정", backHref: "/", backToHistory: true, tabId: "garden", variant: "app" },
+  // 훈독 사용법 한 장 (SCR-PWA-040). 설정 "안내"에서 들어온다
+  {
+    match: "/settings/guide",
+    title: "훈독 사용법",
+    backHref: "/settings",
+    backToHistory: true,
+    tabId: "garden",
+    variant: "read",
+    hideSearchLink: true,
+  },
   { match: "/notifications", title: "알림센터", backHref: "/", backToHistory: true, tabId: "today", variant: "app" },
   // 공지 상세 (API-HD-079). 목록(알림센터 공지 탭)에서 들어오면 그대로 돌아가고, 바로 연 주소면 공지 목록으로 간다
   {

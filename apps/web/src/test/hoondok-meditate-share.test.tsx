@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/features/hoondok/api-client", () => ({ hoondokRequest: vi.fn() }));
 
 import { hoondokRequest } from "@/features/hoondok/api-client";
-import { MeditateShare } from "@/features/hoondok/meditate/share/meditate-share";
+import { MeditateShare, usePrayerShare } from "@/features/hoondok/meditate/share/meditate-share";
 
 const USER = { user: { id: "u1", email: "a@b.c", display_name: "효진" } };
 const SOURCE = { marked: ["사랑은 주는 것이다."], find: "주는 사랑", act: "전화하기" };
@@ -58,7 +58,11 @@ describe("훈독 나눔", () => {
     });
     render(wrap(<MeditateShare contentId="c1" source={SOURCE} isRecorded={false} />));
     expect(await screen.findByText(/오늘 3명이 나눴어요/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/onboarding?returnTo=%2Fmeditate");
+    expect(screen.getByRole("link", { name: "로그인하고 오늘 훈독 간직하기" })).toHaveAttribute(
+      "href",
+      "/onboarding?returnTo=%2Fmeditate",
+    );
+    expect(screen.queryByRole("button", { name: "내 나눔" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
@@ -74,6 +78,8 @@ describe("훈독 나눔", () => {
       },
     });
     render(wrap(<MeditateShare contentId="c1" source={SOURCE} isRecorded />));
+    fireEvent.click(await screen.findByRole("button", { name: "내 나눔" }));
+    fireEvent.click(await screen.findByRole("button", { name: "내 나눔 작성하기" }));
     const submit = await screen.findByRole("button", { name: "나누기" });
     for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked();
     expect(submit).toBeDisabled();
@@ -112,13 +118,17 @@ describe("훈독 나눔", () => {
     const list = await screen.findByRole("list", { name: "식구들의 나눔" });
     expect(list).toHaveTextContent("익명의 식구");
     expect(list).toHaveTextContent("참사랑은 위하여 사는 것이다.");
-    // 내 나눔은 위 "내 나눔" 칸에만 있고 목록에 다시 나오지 않는다
-    expect(list).not.toHaveTextContent("내 실천");
-    expect(screen.getByText(/이름과 함께 나눴어요/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "전체", pressed: true })).toBeInTheDocument();
+    expect(list).toHaveTextContent("내 실천");
+    expect(screen.getAllByText("효진 · 나")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "나눔 내리기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "내 나눔" }));
+    expect(screen.queryByRole("list", { name: "식구들의 나눔" })).toBeNull();
+    expect(await screen.findByText(/이름과 함께 나눴어요/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "나눔 내리기" }));
     await waitFor(() => expect(calls("DELETE")).toHaveLength(1));
-    expect(await screen.findByRole("button", { name: "나누기" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "내 나눔 작성하기" })).toBeInTheDocument();
   });
 
   it("나눌 것이 없으면 고르는 칸 없이 안내만 둔다", async () => {
@@ -128,7 +138,76 @@ describe("훈독 나눔", () => {
       "GET /hoondok/meditate/shares": { date: "2026-12-12", content_id: "c1", is_unlocked: true, count: 0, items: [] },
     });
     render(wrap(<MeditateShare contentId="c1" source={{ marked: [], find: null, act: null }} isRecorded />));
+    fireEvent.click(await screen.findByRole("button", { name: "내 나눔" }));
     expect(await screen.findByText(/나눌 밑줄·발견·실천이 없어요/)).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+});
+
+function PrayerTest() {
+  const [stage, setStage] = useState("prayer");
+  const share = usePrayerShare("u1", "c1", SOURCE, stage === "prayer", stage === "saved", stage === "failed");
+  return (
+    <>
+      {share.panel}
+      <button
+        disabled={share.invalid}
+        onClick={() => {
+          share.finish();
+          setStage("waiting");
+        }}
+      >
+        마침
+      </button>
+      <button onClick={() => setStage("saved")}>저장 성공</button>
+      <button onClick={() => setStage("failed")}>저장 실패</button>
+      {share.notice}
+    </>
+  );
+}
+describe("기도할 때 나눔 선택", () => {
+  beforeEach(() =>
+    route({
+      "GET /hoondok/me/meditate/share": { share: null, show_name: false, is_hidden: false },
+      "PUT /hoondok/me/meditate/share": { share: ITEM, show_name: false, is_hidden: false },
+    }),
+  );
+  it.each(["저장 성공", "저장 실패"])("%s 후 동의한 내용만 한 번 나눈다", async (outcome) => {
+    render(wrap(<PrayerTest />));
+    const toggle = await screen.findByRole("checkbox", { name: /식구들과/ });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    const finish = screen.getByText("마침");
+    expect(finish).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /발견/ }));
+    expect(screen.getByRole("checkbox", { name: /이름 함께/ })).not.toBeChecked();
+    fireEvent.click(finish);
+    expect(calls("PUT")).toHaveLength(0);
+    fireEvent.click(screen.getByText(outcome));
+    if (outcome === "저장 실패") {
+      await screen.findByText(/저장되지 않아/);
+      fireEvent.click(screen.getByText("저장 성공"));
+      expect(calls("PUT")).toHaveLength(0);
+    } else {
+      await waitFor(() => expect(calls("PUT")).toHaveLength(1));
+      expect(JSON.parse(String(calls("PUT")[0][1]?.body))).toEqual({
+        content_id: "c1",
+        marked: [],
+        find_text: SOURCE.find,
+        act_text: "",
+        show_name: false,
+      });
+    }
+  });
+  it("선택을 해제하면 이름과 내용 모두 폐기한다", async () => {
+    render(wrap(<PrayerTest />));
+    const toggle = await screen.findByRole("checkbox", { name: /식구들과/ });
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("checkbox", { name: /실천/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /이름 함께/ }));
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByText("마침"));
+    fireEvent.click(screen.getByText("저장 성공"));
+    expect(calls("PUT")).toHaveLength(0);
   });
 });

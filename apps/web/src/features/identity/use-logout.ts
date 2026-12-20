@@ -34,7 +34,7 @@ async function unsubscribeThisDevice(): Promise<void> {
  * 훈독 로그아웃. 계정에 저장된 기록은 그대로 두고 이 기기와 계정의 연결만 끊는다. 성공 시:
  * 1. 알림 구독 해지
  * 2. me 캐시를 null 로 세우고 나머지 ["hoondok"] 캐시 제거 — 화면이 재요청 없이 "비로그인" 을 본다
- * 3. clearDevice 면 localStorage 의 hoondok:* 도 제거(기기 주인 표시 포함). 남겨 두면 다른 계정이 로그인할 때
+ * 3. clearDevice 면 localStorage 의 hoondok:* 도 제거(기기 주인 표시 포함, 읽기 설정은 남김). 남겨 두면 다른 계정이 로그인할 때
  *    claimDeviceForUser 가 지운다.
  * 로그아웃 요청이 실패하면 아무것도 건드리지 않는다.
  */

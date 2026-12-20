@@ -1,5 +1,5 @@
 /* 전체 메뉴 드로어(앱바 햄버거) + 즐겨찾기. 밀리의 서재 "즐겨찾기" 패널 구성을 따른다 —
-   회색 머리·즐겨찾기 띠(--surface-2) 아래에 흰 목록(--surface)과 밑줄 탭 두 개, 오른쪽 별 토글.
+   회색 머리·즐겨찾기 띠(--surface-2) 아래에 흰 목록(--surface)과 밑줄 탭 두 개, 오른쪽 핀 토글.
    오른쪽에서 들어오는 패널이고 폰에서는 화면 폭을 다 쓴다. 토큰만 쓴다(hex 금지). */
 
 /* 패널 등장 220ms — transform·opacity 만. @keyframes 는 중첩할 수 없어 파일 최상위에 둔다. */
@@ -50,6 +50,7 @@ body:has([data-app="hoondok"] .mn[open]) {
     background: var(--scrim);
   }
   .mn__panel {
+    position: relative;
     width: 100%;
     max-width: 420px;
     height: 100%;
@@ -86,6 +87,11 @@ body:has([data-app="hoondok"] .mn[open]) {
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  /* 서랍 안 토스트(즐겨찾기 상한)는 화면 가운데가 아니라 패널 아래 가운데에 띄운다 — PC 에서 배경막 위로 떨어지지 않게 */
+  .mn .rd-toast {
+    position: absolute;
+    bottom: calc(24px + env(safe-area-inset-bottom));
   }
 
   /* ---------- 3. 즐겨찾기 띠 ---------- */
@@ -298,7 +304,7 @@ body:has([data-app="hoondok"] .mn[open]) {
     color: var(--ink-3);
     text-align: right;
   }
-  .mn-star {
+  .mn-pin {
     flex: none;
     width: 44px;
     height: 44px;
@@ -310,11 +316,11 @@ body:has([data-app="hoondok"] .mn[open]) {
       color 0.15s ease,
       transform 0.12s ease;
   }
-  /* 켜짐은 색만이 아니라 채운 별 모양으로도 보인다 */
-  .mn-star[aria-pressed="true"] {
+  /* 켜짐은 색만이 아니라 채운 핀 모양으로도 보인다 */
+  .mn-pin[aria-pressed="true"] {
     color: var(--accent);
   }
-  .mn-star:active {
+  .mn-pin:active {
     transform: scale(0.9);
   }
   .mn-more {
@@ -370,7 +376,7 @@ body:has([data-app="hoondok"] .mn[open]) {
     }
     @media (hover: hover) {
       .nav__menu:hover,
-      .mn-star:hover {
+      .mn-pin:hover {
         background: var(--surface-2);
       }
       .nav__menu:hover {

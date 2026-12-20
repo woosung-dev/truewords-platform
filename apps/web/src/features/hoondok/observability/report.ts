@@ -14,7 +14,6 @@ export function safeHoondokPath(pathname: string): string {
   if (/^\/c\/[^/]+\/?$/.test(path)) return "/c/:id";
   const allowed = [
     "/",
-    "/read",
     "/library",
     "/search",
     "/ask",

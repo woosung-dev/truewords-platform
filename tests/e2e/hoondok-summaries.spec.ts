@@ -18,14 +18,12 @@ test("공개된 AI 요약 상세: 핵심 한 줄 · 요점 · 그림 토글 · �
   await page.goto(`/summaries/${summaryId(PUBLISHED.slug)}`);
   await expect(page.getByRole("heading", { name: PUBLISHED.title, level: 2, exact: true })).toBeVisible();
   await expect(
-    page.getByRole("note").filter({ hasText: "AI가 만든 이해 도움 자료예요. 공식 해설이 아니에요." }),
+    page.getByRole("note").filter({ hasText: "AI가 만든 이해 도움 자료예요. 공식 해설이 아니에요." }).first(),
   ).toBeVisible();
 
+  // 그림·핵심은 모바일에선 첫 카드, PC 에선 왼쪽 단에 늘 보인다
   await expect(page.getByRole("heading", { name: "핵심 한 줄" })).toBeVisible();
   await expect(page.locator(".sum-lead")).toContainText("나는 스스로 생겨나지 않았다");
-  await expect(page.getByRole("heading", { name: "요점", exact: true })).toBeVisible();
-  await expect(page.locator(".sum-points li")).toHaveCount(3);
-
   // 그림 토글: 개념 → 장면
   const toggle = page.getByRole("group", { name: "그림 고르기" });
   const concept = toggle.getByRole("button", { name: "개념 그림" });
@@ -39,7 +37,13 @@ test("공개된 AI 요약 상세: 핵심 한 줄 · 요점 · 그림 토글 · �
   await expect(figure).not.toHaveAttribute("src", conceptSrc ?? "");
   await expect.poll(() => figure.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
 
+  const steps = page.getByRole("navigation", { name: "요약 카드" });
+  await steps.getByRole("button", { name: "요점", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "요점", exact: true })).toBeVisible();
+  await expect(page.locator(".sum-points li")).toHaveCount(3);
+
   // 근거마다 원문 링크가 있다
+  await steps.getByRole("button", { name: "근거 확인하기" }).click();
   const links = page.locator(".sum-evidence a");
   expect(await links.count()).toBeGreaterThan(0);
   await expect(links.first()).toHaveAttribute("href", /^\/words\/.+chunk_id=/);

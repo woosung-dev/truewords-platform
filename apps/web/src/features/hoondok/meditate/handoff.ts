@@ -5,8 +5,9 @@
 //
 // 첫 진행을 정한다(useMeditateStart):
 // - 비로그인: 탭 임시본(같은 글·같은 날) → 예전 기기 진행(localStorage, 읽고 임시본으로 옮긴 뒤 지운다) → 새 진행.
-// - 로그인 + 넘길 임시본(같은 글·같은 날·두 시간 안): PUT source=guest 한 번. 성공·409 면 임시본을 지우고, 네트워크 실패면 남겨 두고 다시 저장을 둔다.
+// - 로그인 + 간직 표시(간직하기 버튼으로 시작한 로그인) + 넘길 임시본(같은 글·같은 날): PUT source=guest 한 번. 보통은 레이아웃(prefs-sync.tsx)이 로그인 직후 먼저 넘기고, 이 화면은 같은 요청을 함께 쓰거나 남은 임시본을 넘긴다. 성공·409 면 임시본을 지우고, 네트워크 실패면 남겨 두고 다시 저장을 둔다.
 //   서버에 오늘 마친 기록이 있으면 서버가 덮어쓰지 않는다(kept_existing) — 그 기록을 보여 준다.
+//   간직 표시 없이(다른 길로) 로그인했으면 넘기지 않고 임시본도 그대로 둔다. 넘길 수 없는 임시본(다른 날·다른 글·시작 전)만 지운다.
 // - 로그인 + 예전 기기 진행 + 서버 기록 없음: PUT source=guest 한 번. 끝나면 결과와 상관없이 예전 키를 모두 지운다(실패하면 보낼 대기열에 둔다).
 // - 그 밖: 보낼 대기열(같은 계정·같은 글)이 있으면 그 진행, 없으면 서버 기록.
 // 같은 임시본은 한 번만 보낸다 — StrictMode 의 이중 effect·다시 그리기에도 보내는 중인 약속을 함께 쓴다.
@@ -21,6 +22,7 @@ import {
   clearGuestDraft,
   clearLegacyProgress,
   type GuestDraft,
+  hasKeepIntent,
   isDraftFor,
   readGuestDraft,
   readLegacyProgress,
@@ -35,7 +37,7 @@ export type HandoffNotice = "kept" | "stale" | "failed" | null;
 export type MeditateStart =
   | { kind: "loading" }
   | { kind: "error"; retry: () => void }
-  | { kind: "ready"; key: string; progress: Progress; notice: HandoffNotice; retry?: () => void };
+  | { kind: "ready"; key: string; progress: Progress; notice: HandoffNotice; retry?: () => void; recover?: () => void };
 
 type Transfer = { kind: "saved"; saved: MeditationRecordSaved } | { kind: "stale" } | { kind: "failed" };
 type TransferState = { kind: "idle" } | { kind: "running" } | Transfer;
@@ -62,11 +64,12 @@ function sendOnce(id: string, input: MeditationRecordInput, after: (result: Tran
   return job;
 }
 
-function handOffDraft(queryClient: QueryClient, userId: string, draft: GuestDraft): Promise<Transfer> {
+/** 비로그인 임시본을 계정으로 한 번 넘긴다. 레이아웃(로그인 직후)과 /meditate 가 같은 요청을 함께 쓴다 */
+export function handOffDraft(queryClient: QueryClient, userId: string, draft: GuestDraft): Promise<Transfer> {
   const input = { content_id: draft.content_id, progress: cleanProgress(draft.progress), source: "guest" as const };
   return sendOnce(`draft:${userId}:${draft.content_id}:${draft.saved_at}`, input, (result) => {
     if (result.kind === "saved") applySaved(queryClient, userId, result.saved);
-    // 네트워크 실패면 임시본을 남겨 다시 저장할 수 있게 한다
+    // 네트워크 실패면 임시본(과 간직 표시)을 남겨 다시 저장할 수 있게 한다
     if (result.kind !== "failed") clearGuestDraft();
   });
 }
@@ -95,6 +98,7 @@ export function useMeditateStart(
   const record = useMeditateRecordQuery(user);
   // 이 화면이 처음 그려질 때 한 번 읽는다(오늘 글을 받은 뒤 브라우저에서만 그려진다)
   const [draft] = useState(readGuestDraft);
+  const [isKeeping, setIsKeeping] = useState(hasKeepIntent);
   const [legacy] = useState(() => readLegacyProgress(content));
   const [outbox] = useState(readOutbox);
   const [transfer, setTransfer] = useState<TransferState>({ kind: "idle" });
@@ -110,7 +114,7 @@ export function useMeditateStart(
   }, []);
 
   const hasServerRecord = record.data ? record.data.record !== null : null;
-  const shouldHandOff = userId !== null && canHandOff(draft, content);
+  const shouldHandOff = userId !== null && isKeeping && canHandOff(draft, content);
   const shouldMigrate = userId !== null && !shouldHandOff && legacy !== null && hasServerRecord === false;
 
   // 처음 보낼 때는 idle 이 곧 불러오는 중이다(effect 안에서 상태를 바꾸지 않는다). 다시 저장은 running 으로 표시한다
@@ -141,8 +145,8 @@ export function useMeditateStart(
       hasStarted.current = true;
       return;
     }
-    // 넘기지 않을 임시본(오래됐거나 다른 글·시작 전)은 지운다
-    if (draft) clearGuestDraft();
+    // 넘길 수 없는 임시본(오래됐거나 다른 글·시작 전)은 지운다. 간직 표시 없이 로그인한 오늘 임시본은 그대로 둔다
+    if (draft && !canHandOff(draft, content)) clearGuestDraft();
     if (shouldMigrate && legacy) {
       if (!hasStarted.current)
         void migrateLegacy(queryClient, userId, content.id, legacy).then((result) => {
@@ -192,8 +196,18 @@ export function useMeditateStart(
   if (outbox && outbox.user_id === userId && outbox.content_id === content.id) {
     return { kind: "ready", key: "outbox", progress: outbox.progress, notice };
   }
-  if (record.data)
-    return { kind: "ready", key: "record", progress: progressOf(record.data.record, content.id), notice };
+  if (record.data) {
+    // 일반 로그인으로 돌아왔을 때도 빈 계정에 한해 본인이 직접 오늘 임시본을 간직할 수 있다.
+    const canRecover =
+      transfer.kind === "idle" && !record.data.record && canHandOff(draft, content) && draft.progress.finished;
+    return {
+      kind: "ready",
+      key: "record",
+      progress: progressOf(record.data.record, content.id),
+      notice,
+      recover: canRecover ? () => setIsKeeping(true) : undefined,
+    };
+  }
   if (record.isError) return { kind: "error", retry: () => void record.refetch() };
   return { kind: "loading" };
 }

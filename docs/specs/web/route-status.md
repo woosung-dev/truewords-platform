@@ -1,7 +1,7 @@
 # 프론트엔드 경로 현황 — 운영 중 · 꺼짐 · 예정 · 옛 주소
 
 - 문서 ID: `ROUTE-STATUS-001`
-- 기준: origin/main `fb21ad88`(2026-12-13). 운영 플래그 `infra/oracle-vm/build-args.env` = ENABLED·CARDS·MASCOT·JEONGSEONG_THEME 켬, **PATHS 끔**.
+- 기준: origin/main `fb21ad88`(2026-12-13). 운영 플래그 `infra/oracle-vm/build-args.env` = ENABLED·CARDS·MASCOT 켬(정성 테마 플래그는 2026-12-17 `DEC-PWA-037` 로 지워 방향 C 하나만 남음), **PATHS 끔**.
 - 용도: 사용자에게 실제로 열리지 않는 경로와 앞으로 만들 경로를 한 곳에 표시한다. 운영 중인 화면 목록은 코드(`apps/web/src/app/(hoondok)`, `features/hoondok/screens.ts`, `apps/admin/src/components/nav/nav-items.ts`)가 정본이라 여기 옮기지 않는다.
 - 표기: `[제안]`은 아직 결정 안 된 경로 이름, `[확인 필요]`는 사용자 결정이 필요한 항목이다.
 
@@ -18,8 +18,7 @@
 
 | 경로 | 화면 | 상태 | 처리 |
 |---|---|---|---|
-| `/path`, `/path/read/[day]`, `/path/done` | 7일 정성(읽기 정성 1a) | `NEXT_PUBLIC_HOONDOK_PATHS=0` + API `HOONDOK_PATHS_ENABLED`. 웹 `features/hoondok/path/`(약 1,800줄), 홈 `PathHomeSlot`, API `practice/paths_router.py` | 동결. 정성 기간(`/jeongseong`, 방향 C) 운영 확인 뒤 삭제 PR `[확인 필요]` 2026-12-16 확정 · 미구현: 정성 모델은 "훈독을 감싸는 기간 약속" 하나로 정리하고 방향 C 플래그도 이 방향으로 정리한다(`DEC-PWA-037`) |
-| 홈 `?sheet=jeongseong` 의 예전 `JeongseongSheet` | 테마 이전 정성 시트 | JEONGSEONG_THEME 켬이면 `theme-sheets.tsx`가 대신 그린다 | 위 7일 정성과 같이 정리 |
+| `/path`, `/path/read/[day]`, `/path/done` | 7일 정성(읽기 정성 1a) | `NEXT_PUBLIC_HOONDOK_PATHS=0` + API `HOONDOK_PATHS_ENABLED`. 웹 `features/hoondok/path/`(약 1,800줄), 홈 `PathHomeSlot`, API `practice/paths_router.py` | 동결. 정성 기간(`/jeongseong`, 방향 C) 운영 확인 뒤 삭제 PR `[확인 필요]` 2026-12-17 구현(미머지): 정성 모델은 "훈독을 감싸는 기간 약속" 하나로 정리하고 방향 C 플래그를 지웠다(`DEC-PWA-037`) |
 
 ## 3. 화면 없이 자리만 있는 항목 (지금 사용자에게 "준비 중"으로 보임)
 
@@ -35,14 +34,14 @@
 
 | 앱 | 경로 | 내용 | 상태 |
 |---|---|---|---|
-| 관리자 | `/hoondok/jeongseong` `[제안]` | 정성 기간 운영: 주제·시작일·기간 열기, 주제별 책갈피 카드 수 확인, 참여 수(순위·연속 기록 없음) | 다음 개발 1순위 후보 · **2026-12-16 확정 · 미구현:** 공식 정성 관리(`DEC-PWA-038`, `SCR-PWA-037`, API-HD-129~131) — 이름(40)·소개(80)·시작일·기간·공지 링크, `admin` 이상 수정·`viewer` 보기, 참여는 익명 숫자만. 경로 이름은 아직 `[제안]` |
+| 관리자 | `/hoondok/official-jeongseongs` (`/new`·`/{id}`) | 공식 정성 관리(`DEC-PWA-038`, `SCR-PWA-037`, API-HD-129~131) — 이름(40)·소개(80)·시작일·기간(1~365일)·공지 링크, 상태·오늘 일차·참여 수(순위·연속 기록 없음) | **2026-12-17 확정 · 구현(미머지)** — `admin` 이상 등록·수정, `viewer` 는 보기(쓰기는 서버 403). 옛 제안 경로 `/hoondok/jeongseong` 는 쓰지 않는다 |
 | 관리자 | `/hoondok/push` `[제안]` | 훈독 알림 발송 기록·실패 확인(대시보드에 실패 수만 있음) | 후보 |
 | 관리자 | `/hoondok/members` `[제안]` | 앱 회원 조회·비밀번호 재설정(지금은 운영자 수동) | 후보 |
 | 사용자 웹 | `/notifications` 알림 탭 | 지난 알림 목록 | API 먼저 필요 |
 | 사용자 웹 | `/family` | 가족·친구 (`SCR-PWA-016`, 공개 범위 토글 2 + 고정 1) | 미정 `[확인 필요]` |
 | 사용자 웹 | `/groups/*` | 훈독 모임 재개 | 미정. 지금은 `/groups/*`→`/` 리다이렉트 |
 | 사용자 웹 | 가정예배·5분 설교 | PRD v2의 5탭 중 하나였으나 지금 탭은 4개 | `[확인 필요]` 계속 계획에 둘지 |
-| 사용자 웹 | `/read` → `/` 합침, `/start` 없앰 | 오늘의 훈독을 홈 네 단계 훈독 하나로 합치고 `/read` 는 홈으로 보낸다. 요즘 마음 묻기 `/start` 는 없애고 설정에만 둔다(`DEC-PWA-032`·`035`) | 확정 · 미구현 |
+| 사용자 웹 | `/read` → `/` 합침, `/start` 없앰 | 오늘의 훈독을 홈 네 단계 훈독 하나로 합치고 `/read` 는 홈으로 보낸다. 요즘 마음 묻기 `/start` 는 없애고 설정에만 둔다(`DEC-PWA-032`·`035`) | `/read` → `/` 확정 · 구현(미머지, 2026-12-17 — `/read` 307·`/hoondok/read` 308). `/start` 없앰도 확정 · 구현(미머지, 2026-12-17 — `/start` 307 → `/`, 요즘 마음은 설정 "요즘 마음" 묶음) |
 
 ## 5. 옛 주소 (리다이렉트만 있음, 유지)
 
@@ -77,4 +76,4 @@
 | 공개 `/chatbots` 목록, 공개 원문 청크 `/chunks/{id}`(채팅 원문보기 모달용) | `chatbot/router.py`, `datasource/chunks_router.py` | 지울 후보. 사용자 웹은 `/hoondok/*`만 부름 | 계약·클라이언트 재생성 |
 | 시연용 `raw_rag_only` 챗봇 설정 | 운영 DB | 비활성 또는 삭제(`docs/TODO.md`) | - |
 
-**지우면 안 되는 것:** AI 질문·AI 설명(`/hoondok/ask/stream`)은 내부에서 `ChatService`와 챗봇 설정 `all`(`HOONDOK_ASK_CHATBOT_ID`)을 쓴다. 그래서 `chat/service.py`, 챗봇 설정, 답변 용어 규칙, 데이터 소스, 검색 기록·피드백 저장은 훈독 기능의 엔진이다. 관리자 "챗봇·답변 용어·데이터 소스·검색 분석·피드백" 화면도 이 엔진을 관리하므로 남기고, 이름만 훈독 기준으로 바꾸는 것을 검토한다. `apps/web/src/lib/chat-stream.ts`·`sse.ts`도 AI 질문 스트림 해석에 쓰인다.
+**지우면 안 되는 것:** AI 질문(`/hoondok/ask/stream`)은 내부에서 `ChatService`와 챗봇 설정 `all`(`HOONDOK_ASK_CHATBOT_ID`)을 쓴다. 그래서 `chat/service.py`, 챗봇 설정, 답변 용어 규칙, 데이터 소스, 검색 기록·피드백 저장은 훈독 기능의 엔진이다. 관리자 "챗봇·답변 용어·데이터 소스·검색 분석·피드백" 화면도 이 엔진을 관리하므로 남기고, 이름만 훈독 기준으로 바꾸는 것을 검토한다. `apps/web/src/lib/chat-stream.ts`·`sse.ts`도 AI 질문 스트림 해석에 쓰인다.

@@ -1,0 +1,869 @@
+/* 이번 주 말씀 카드 (DEC-PWA-035). 홈 한 줄(SCR-PWA-038)·주일 접기(SCR-PWA-039)·엮인 줄(/bookmark)·정원 지난 주들(SCR-PWA-042).
+   색은 토큰(var())만 쓴다. 홈에서는 좁은 화면의 사진을 왼쪽에, 넓은 화면의 사진을 위에 둔다. */
+[data-app="hoondok"] {
+  @media (max-width: 1023.98px) {
+    .home__ground .wk-home .wk-line:not(.wk-line--wait) {
+      background: var(--paper);
+      border: 0;
+      box-shadow: none;
+      position: relative;
+      padding: 0 14px 0 0;
+      &:not(:has(.wk-line__mail))::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 14px;
+        width: 15px;
+        height: 33px;
+        background: var(--gold-2);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+      }
+      overflow: hidden;
+      gap: 14px;
+    }
+    .home__ground .wk-home .wk-line__img {
+      width: 28%;
+      height: auto;
+      min-height: 114px;
+      contain: size;
+      align-self: stretch;
+      border-radius: 0;
+    }
+    .home__ground .wk-home .wk-line__t {
+      padding: 14px 0;
+    }
+    .home__ground .wk-home .wk-line__q {
+      margin-top: 7px;
+      white-space: normal;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
+  }
+
+  .wk-home {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  /* 좁은 화면은 칸 상자가 없어(display: contents) 판·공식 정성 줄 바로 아래에 붙는다 — 시안처럼 12px 띄운다 */
+  @media (max-width: 1023.98px) {
+    .home__ground .wk-home {
+      margin-top: 12px;
+    }
+  }
+  .wk-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 8px 12px 8px 8px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .wk-line:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
+  .wk-line__img {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    object-fit: cover;
+  }
+  .wk-line__mail {
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--env-back) 58%, var(--card-paper));
+  }
+  .wk-line__mail > span {
+    width: min(80%, 170px);
+    aspect-ratio: 1.65;
+    position: relative;
+    border-radius: 4px;
+    background: linear-gradient(155deg, var(--env-pocket), var(--card-paper));
+    box-shadow: var(--shadow-2);
+  }
+  .wk-line__mail > span::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--env-flap), var(--env-flap-2));
+    clip-path: polygon(0 0, 100% 0, 50% 63%);
+  }
+  .wk-line__mail > span::after {
+    content: "";
+    position: absolute;
+    width: 16%;
+    aspect-ratio: 1;
+    left: 42%;
+    top: 42%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, var(--accent), var(--accent-strong));
+    box-shadow:
+      inset 0 0 0 2px var(--accent),
+      var(--shadow-1);
+  }
+  .wk-line__t {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+  .wk-line__k {
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .wk-line__k em {
+    font-style: normal;
+    font-weight: 700;
+    color: var(--accent-strong);
+  }
+  .wk-line__q {
+    overflow: hidden;
+    font-family: var(--font-word);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .wk-line__caret {
+    float: right;
+    margin-left: 6px;
+    color: var(--ink-2);
+  }
+  .wk-line__src {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  .wk-line--wait {
+    background: var(--surface-2);
+  }
+  /* 사진 자리만큼 채워 불러온 줄과 높이를 같게 한다 — 넓은 화면에서 아래 오늘의 실천이 밀리지 않게 */
+  .wk-line--wait::before {
+    content: "";
+    flex: none;
+    width: 48px;
+    height: 48px;
+  }
+
+  /* 넓은 화면 C1b 판(시안 .mark): 한 줄 대신 사진이 위, 문장·출처가 아래인 카드. 오늘의 훈독 판과 높이를 맞추고 남는 높이는 사진이 받는다.
+     오른쪽 위에 금빛 리본(책갈피 끈)을 단다 */
+  @media (min-width: 1024px) {
+    .home__grid:not(:has(.wk-fold, .wk-open)) .wk-line {
+      position: relative;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      min-height: 280px;
+      padding: 0;
+      border: 0;
+      box-shadow: var(--shadow-card);
+    }
+    .home__grid:not(:has(.wk-fold, .wk-open)) .wk-line:not(.wk-line--wait) {
+      background: var(--photo-paper);
+      &:not(:has(.wk-line__mail))::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 34px;
+        width: 22px;
+        height: 56px;
+        background: var(--gold-2);
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+      }
+      & .wk-line__img {
+        flex: 1 1 0;
+        width: 100%;
+        height: auto;
+        min-height: 120px;
+        border-radius: var(--r) var(--r) 0 0;
+      }
+      & .wk-line__t {
+        flex: none;
+        padding: 24px;
+      }
+      & .wk-line__k {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      & .wk-line__q {
+        display: -webkit-box;
+        margin-top: 10px;
+        font-size: 20px;
+        line-height: 1.6;
+        white-space: normal;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+      }
+      & .wk-line__src {
+        display: block;
+        margin-top: 10px;
+        font-size: 14px;
+        color: var(--ink-2);
+      }
+    }
+    .home__grid:not(:has(.wk-fold, .wk-open)) .wk-line--wait::before {
+      content: none;
+    }
+  }
+
+  /* ---------- 주일 접기 ---------- */
+  .wk-fold {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px 12px;
+    background: var(--card-paper);
+  }
+  /* 지난주 사진 카드(세로 썸네일 108px, 출처 줄 없음) 오른쪽에 지난주 별자리 — 별자리는 카드 높이만큼 선다 */
+  .wk-fold__row {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 8px;
+  }
+  /* 정원 지난 주들 사진 카드(.wk-past__card)도 같은 글자 비율을 쓴다 */
+  .wk-fold__card .pc__text,
+  .wk-past__card .pc__text {
+    font-size: 8.4cqw;
+  }
+  /* 긴 말씀은 cards.css 의 단계 비율(7 : 6.3 : 5.6 : 4.9)을 그대로 키워 카드가 늘어나지 않게 한다 */
+  .wk-fold__card.pc--q-m .pc__text,
+  .wk-past__card.pc--q-m .pc__text {
+    font-size: 7.56cqw;
+  }
+  .wk-fold__card.pc--q-s .pc__text,
+  .wk-past__card.pc--q-s .pc__text {
+    font-size: 6.72cqw;
+  }
+  .wk-fold__card.pc--q-xs .pc__text,
+  .wk-past__card.pc--q-xs .pc__text {
+    font-size: 5.88cqw;
+  }
+  .wk-fold__card .pc__foot,
+  .wk-past__card .pc__foot {
+    display: none;
+  }
+  .wk-fold__h {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wk-fold__k {
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .wk-fold__d {
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .wk-fold__q {
+    margin: 0;
+    font-family: var(--font-word);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .wk-fold__s {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .wk-fold__err {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+  }
+  .wk-fold__hint {
+    margin: 4px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .wk-fold__keep {
+    align-self: stretch;
+    min-height: 48px;
+  }
+  .wk-fold__t {
+    margin: 2px 0 0;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+
+  /* ---------- 한 주 별자리 타일 (접기 · 정원) — 밤하늘 바탕에 켜진 별만 ---------- */
+  .wk-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 84px;
+    padding: 8px 0 18px;
+    overflow: hidden;
+    border-radius: var(--r-sm);
+    background:
+      radial-gradient(circle at 12% 18%, var(--sky-ink-light-2) 0.8px, transparent 1.4px),
+      radial-gradient(circle at 70% 14%, var(--sky-ink-light-2) 0.7px, transparent 1.3px),
+      radial-gradient(circle at 86% 78%, var(--sky-ink-light-2) 0.8px, transparent 1.4px),
+      radial-gradient(circle at 30% 72%, var(--sky-ink-light-2) 0.6px, transparent 1.2px),
+      linear-gradient(180deg, var(--sky-night-1), var(--sky-night-3));
+  }
+  .wk-tile__const {
+    display: block;
+    position: relative;
+    width: 82%;
+    max-width: 320px;
+    margin: 0 auto;
+    overflow: visible;
+  }
+  .wk-tile__ln line {
+    stroke: var(--sky-star-warm);
+    stroke-opacity: 0.55;
+    stroke-width: 1.2;
+    stroke-linecap: round;
+  }
+  .wk-tile__star {
+    overflow: visible;
+    fill: var(--sky-star-warm);
+    filter: drop-shadow(0 0 4px var(--sky-star-glow));
+  }
+  .wk-tile__star--last {
+    filter: drop-shadow(0 0 9px var(--sky-star-glow));
+  }
+  .wk-tile__cap {
+    position: absolute;
+    left: 10px;
+    bottom: 6px;
+    font-size: var(--fs-2xs);
+    font-weight: 600;
+    color: var(--sky-ink-light-2);
+  }
+
+  /* ---------- 엮인 줄 목록 (접기 · 정원) ---------- */
+  .wk-fold__lines {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0 0 0 10px;
+    border-left: 2px solid var(--accent-soft);
+    list-style: none;
+  }
+  /* 정원 엮인 줄은 왼쪽 선 없이 짧은 날짜 + 한 줄 문장(시안 s10) */
+  .wk-past__lines {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wk-fold__lines li,
+  .wk-past__lines li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .wk-fold__lines span,
+  .wk-past__lines span {
+    flex: none;
+    font-size: var(--fs-2xs);
+    color: var(--ink-3);
+  }
+  .wk-fold__lines span,
+  .wk-past__lines span {
+    font-variant-numeric: tabular-nums;
+  }
+  .wk-fold__lines p,
+  .wk-past__lines p {
+    overflow: hidden;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-word);
+    font-size: var(--fs-sm);
+    line-height: 1.45;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* ---------- /bookmark 이번 주 엮인 줄 ---------- */
+  .wk-woven {
+    margin-top: 12px;
+  }
+  .wk-woven .sect__title {
+    font-size: 22px;
+  }
+  .wk-woven__intro {
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+    margin: 4px 0 16px;
+  }
+  .wk-woven__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wk-woven__list li {
+    position: relative;
+    padding: 18px 14px 18px 23px;
+    border-left: 2px solid var(--line);
+  }
+  .wk-woven__list li::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 25px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--plate-line);
+  }
+  .wk-woven__list li.wk-woven__today {
+    background: color-mix(in srgb, var(--accent-soft) 65%, var(--surface));
+    border-left-color: var(--accent);
+    border-radius: 0 12px 12px 0;
+  }
+  .wk-woven__list li.wk-woven__today::before {
+    background: var(--accent);
+  }
+  .wk-woven__today .wk-woven__d {
+    color: var(--accent-strong);
+  }
+  .wk-woven__d {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .wk-woven__q {
+    margin: 5px 0;
+    font-family: var(--font-word);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.68;
+  }
+  .wk-woven__s {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .wk-woven__edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--accent-strong);
+    font-weight: 700;
+  }
+  .wk-woven__edit:hover {
+    text-decoration: underline;
+  }
+  .wk-woven__empty {
+    margin: 8px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-3);
+  }
+
+  /* ---------- 정원 지난 주들 ---------- */
+  .wk-past {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wk-past__item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+  }
+  /* 시안 s10: 왼쪽 그 주 책갈피 사진 카드, 오른쪽 그 주 별자리(카드 높이만큼 선다). 맨 위(가장 최근) 주만 112px, 그 전 주는 84px */
+  .wk-past__row {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .wk-past__item--top .wk-past__row {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+  /* 카드가 없는 주는 별자리만 폭 전체로 */
+  .wk-past__row.wk-past__row--stars {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 카드도 켜진 별도 없는 주는 빈 줄을 두지 않는다 */
+  .wk-past__row:empty {
+    display: none;
+  }
+  .wk-past__card {
+    border-radius: 10px;
+  }
+  /* 정원에서는 별자리 이름표를 보이지 않는다(읽기용 이름은 aria-label 에 남는다) */
+  .wk-past .wk-tile {
+    padding: 8px 0;
+  }
+  .wk-past .wk-tile__cap {
+    display: none;
+  }
+  .wk-past__info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .wk-past__meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wk-past__d {
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .wk-past__pin {
+    font-size: var(--fs-2xs);
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .wk-past__pin[data-today] {
+    font-weight: 700;
+    color: var(--ok-strong);
+  }
+  .wk-past__s {
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  /* 넓은 화면(시안 s10pc): 주마다 책갈피 | 별자리 | 주 범위·엮인 줄 가로 3칸, 모든 주가 같은 크기 */
+  @media (min-width: 1024px) {
+    .wk-past__item {
+      display: grid;
+      grid-template-columns: 132px 180px minmax(0, 1fr);
+      column-gap: 18px;
+      padding: 14px;
+    }
+    .wk-past__row,
+    .wk-past__item--top .wk-past__row {
+      display: contents;
+    }
+    .wk-past__card {
+      grid-column: 1;
+    }
+    .wk-past .wk-tile {
+      grid-column: 2;
+    }
+    .wk-past__row--stars .wk-tile {
+      grid-column: 1 / 3;
+    }
+    .wk-past__info {
+      grid-column: 3;
+    }
+    .wk-past__lines {
+      gap: 6px;
+    }
+  }
+  /* 넓은 화면 주일 접기(시안 s07pc): 머리줄 아래 왼쪽 300px 에 지난주 사진 카드·별자리, 오른쪽에 엮은 줄·꽂아 두기·보내기.
+     카드 안 요소가 날마다 있고 없어서(말씀·엮은 줄·첫 안내) 칸 줄을 맞물리지 않게 왼쪽을 띄워 쌓는다 */
+  @media (min-width: 1024px) {
+    .wk-fold {
+      display: flow-root;
+      padding: 18px 20px 16px;
+    }
+    .wk-fold > * {
+      margin: 10px 0 0 322px;
+    }
+    .wk-fold > .wk-fold__h {
+      margin: 0;
+    }
+    .wk-fold > .wk-fold__row {
+      float: left;
+      clear: left;
+      width: 300px;
+      grid-template-columns: 140px minmax(0, 1fr);
+      margin: 10px 0 0;
+    }
+    /* greeting.css 의 margin: 0 보다 앞서게 자식 선택자로 쓴다 */
+    .wk-fold > .wk-fold__send {
+      margin: 10px 0 0 322px;
+    }
+    .wk-fold > .wk-fold__keep {
+      display: flex;
+      width: fit-content;
+      padding: 0 28px;
+    }
+  }
+
+  /* ---------- 꽂은 직후 열린 이번 주 말씀 카드 (시안 s08) — 하늘 아래에 이 블록만 ---------- */
+  .wk-open {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding-top: 16px;
+  }
+  .wk-open__k {
+    display: flex;
+    align-self: stretch;
+    justify-content: space-between;
+    margin: 0;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .wk-open__k span {
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--ink-3);
+  }
+  .wk-open__card {
+    width: 236px;
+    border-radius: var(--r);
+    box-shadow: var(--shadow-2);
+  }
+  .wk-open__card--wait {
+    aspect-ratio: 4 / 5;
+    background: var(--card-paper);
+  }
+  .wk-open__why {
+    margin: 2px 0 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+    text-align: center;
+  }
+  .wk-open__go {
+    margin-top: 8px;
+    padding: 0 28px;
+  }
+  /* 넓은 화면 시안은 없다 — 모바일과 같은 한 줄을 가운데 좁은 폭으로 둔다 */
+  @media (min-width: 1024px) {
+    .wk-open {
+      max-width: 420px;
+      margin: 0 auto;
+    }
+  }
+
+  /* 정원 탭으로 날아가는 지난주 카드 사본 (움직임은 week-open.tsx 의 Web Animations).
+     바깥은 움직임만, 안쪽 카드가 모서리를 자른다 — 리본 술이 카드 위로 나와야 해서 바깥은 자르지 않는다 */
+  .wk-fly {
+    position: fixed;
+    z-index: 80;
+    margin: 0;
+    pointer-events: none;
+  }
+  .wk-fly__card {
+    overflow: hidden;
+    border-radius: var(--r);
+    /* 시안처럼 작은 카드에 흰 테두리 */
+    box-shadow:
+      0 0 0 2px var(--surface),
+      var(--shadow-2);
+  }
+  /* 책 속과 같은 리본(ribbon.tsx)을 작게 — 카드 위 끝에 걸고 술은 카드 밖으로 나온다. font-size 는 리본 축척이다 */
+  .wk-fly__rib {
+    position: absolute;
+    top: -2px;
+    right: 14%;
+    width: 3.6em;
+    height: 9em;
+    font-size: 6px;
+  }
+  /* 시작 → 정원 탭 엷은 점선 궤적. 화면 전체를 덮는 좌표판이고 누르기는 통과한다 */
+  .wk-fly-trail {
+    position: fixed;
+    inset: 0;
+    z-index: 79;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .wk-fly-trail__dots {
+    fill: none;
+    stroke: var(--ink-3);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 0.5 7;
+    opacity: 0.55;
+  }
+  /* 가림 막: 흰 실선이 그려진 만큼만 점선이 보인다(pathLength 1 기준). 마스크는 밝기로 읽어 색 토큰이 아니라 white 고정 */
+  .wk-fly-trail__draw {
+    fill: none;
+    stroke: white;
+    stroke-width: 8;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .wk-fly .pc__foot,
+  .wk-fly .pc__quote {
+    display: none;
+  }
+}
+
+[data-app="hoondok"] {
+  @media (min-width: 1024px) {
+    .col.bmk {
+      max-width: 940px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 44px;
+      align-items: start;
+    }
+    .bmk .bmk-actions {
+      max-width: none;
+      width: 100%;
+      margin-top: 0;
+    }
+  }
+
+  .wk-invite {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-align: left;
+    color: var(--ink);
+    background: var(--surface);
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+  }
+  .wk-invite .wk-tile,
+  .wk-review > header {
+    background: var(--sky-night-1) url(/hoondok/photos/sky-night.webp) center 60% / cover;
+  }
+  .wk-invite .wk-tile {
+    height: 132px;
+    border-radius: 0;
+  }
+  .wk-invite .wk-tile__cap,
+  .wk-review .wk-tile__cap {
+    display: none;
+  }
+  .wk-invite__body {
+    display: grid;
+    gap: 6px;
+    padding: 18px 20px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .wk-invite__body strong {
+    font-size: 21px;
+    color: var(--ink);
+  }
+  .wk-invite__body b {
+    color: var(--accent);
+    margin-top: 8px;
+  }
+  .wk-invite:hover b {
+    text-decoration: underline;
+  }
+  .wk-review {
+    margin: 0;
+    border: 0;
+    padding: 0;
+    max-width: none;
+    max-height: none;
+    width: 100%;
+    height: 100dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .wk-review > header {
+    padding: 28px 16px 50px;
+    color: var(--photo-paper);
+    text-align: center;
+    font-size: 14px;
+  }
+  .wk-review > header {
+    background-image: linear-gradient(var(--photo-shade-66), transparent), url(/hoondok/photos/sky-night.webp);
+  }
+  .wk-review > header h2 {
+    font-size: 25px;
+    margin: 0 0 5px;
+  }
+  .wk-review > header > button {
+    position: absolute;
+    right: 14px;
+    top: 14px;
+    background: var(--photo-shade-66);
+    color: inherit;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    font-size: 26px;
+  }
+  .wk-review > header .wk-tile {
+    height: 100px;
+    background: none;
+  }
+  .wk-review__in {
+    position: relative;
+    display: grid;
+    gap: 22px;
+    width: min(100%, 480px);
+    margin: -38px auto 0;
+    padding: 0 20px 48px;
+  }
+  .wk-review__photo {
+    max-width: 300px;
+    margin: auto;
+  }
+  .wk-review__send {
+    background: var(--card-paper);
+    padding: 18px;
+    margin-top: 16px;
+    border-radius: 14px;
+    text-align: center;
+  }
+  .wk-review__send .pick-more {
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    margin-top: 14px;
+  }
+  .wk-review .wk-fold__lines {
+    border: none;
+    padding: 0;
+  }
+  .wk-review .wk-fold__lines li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .wk-review .wk-fold__lines p {
+    white-space: normal;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+  .wk-review .wk-fold__keep {
+    width: 100%;
+    margin-top: 16px;
+  }
+  .wk-review .wk-fold__t {
+    font-size: 19px;
+    font-weight: 700;
+    margin: 0 0 12px;
+  }
+  @media (min-width: 768px) {
+    .wk-review__in {
+      width: min(100%, 940px);
+      grid-template-columns: 2fr 3fr;
+      gap: 40px;
+    }
+    .wk-review__in > div + div {
+      padding-top: 64px;
+    }
+  }
+}

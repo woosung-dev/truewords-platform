@@ -250,7 +250,7 @@ export function PastDayScreen({ date }: { date: string }) {
           </DaySection>
         )}
 
-        <p className="notice">고른 답과 적은 글은 내 계정에만 남아요.</p>
+        <p className="notice">고른 답과 적은 글은 내 계정에 저장돼요.</p>
         {reread && (
           <p className="gd-cta">
             <Link className="btn btn-line" href={reread}>

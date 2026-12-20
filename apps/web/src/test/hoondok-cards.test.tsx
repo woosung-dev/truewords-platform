@@ -13,6 +13,7 @@ import {
   releaseIndex,
   stepIndex,
 } from "@/features/hoondok/cards/fan-geometry";
+import { cardDayLabel } from "@/features/hoondok/cards/format";
 import {
   bookColorIndex,
   defaultBackground,
@@ -296,26 +297,23 @@ describe("동작 줄이기 분기 (transform·opacity 만, 줄이면 페이드�
       ),
     );
 
-  it("받는 순간: 기본은 약 1.56초 · 줄이면 400ms 페이드", () => {
-    const full = receiveSteps({ reduced: false, flipStart: "translate(1px, 2px) scale(0.1, 0.2)" });
-    expect(onlyTransformOpacity(full)).toBe(true);
-    expect(totalDuration(full)).toBe(1560);
-    const reduced = receiveSteps({ reduced: true, flipStart: "none" });
-    expect(onlyOpacity(reduced)).toBe(true);
-    expect(totalDuration(reduced)).toBeLessThanOrEqual(400);
+  it("받는 순간(봉투 ②): 2초 안(1.6초)에 끝나고 transform·opacity 만 쓴다", () => {
+    const steps = receiveSteps({ cardHeight: 500 });
+    expect(onlyTransformOpacity(steps)).toBe(true);
+    expect(totalDuration(steps)).toBe(1600);
   });
 
-  it("책에 다시 꽂기·원문 펼침·다시 꺼내기도 같은 규칙", () => {
-    expect(totalDuration(foldSteps({ reduced: false, flipEnd: "none" }))).toBe(900);
+  it("봉투에 다시 넣기·원문 펼침·다시 꺼내기도 같은 규칙", () => {
+    expect(totalDuration(foldSteps({ cardHeight: 500 }))).toBe(1120);
     expect(totalDuration(pageSteps(false))).toBe(900);
     for (const steps of [
-      foldSteps({ reduced: false, flipEnd: "none" }),
+      foldSteps({ cardHeight: 500 }),
       pageSteps(false),
       pulloutExitSteps(false),
       pulloutEnterSteps(false),
     ])
       expect(onlyTransformOpacity(steps)).toBe(true);
-    for (const steps of [foldSteps({ reduced: true, flipEnd: "none" }), pageSteps(true), pulloutEnterSteps(true)]) {
+    for (const steps of [pageSteps(true), pulloutEnterSteps(true)]) {
       expect(onlyOpacity(steps)).toBe(true);
       expect(totalDuration(steps)).toBeLessThanOrEqual(400);
     }
@@ -390,16 +388,58 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     vi.stubGlobal("fetch", fetchMock);
   });
 
-  it("오늘 처음이면 받은 기록을 남기고 읽기로 넘어간다 → 책에 다시 꽂기는 원문(밑줄)으로", async () => {
+  it("오늘 처음이면 받은 기록을 남기고 읽기로 넘어간다 → 봉투에 다시 넣기는 원문(밑줄)으로", async () => {
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
-    render(wrap(<BookmarkScreen card={CARD} today={TODAY} />));
-    const reinsert = await screen.findByRole("button", { name: /책에 다시 꽂기/ });
+    const { container } = render(wrap(<BookmarkScreen card={CARD} today={TODAY} />));
+    const reinsert = await screen.findByRole("button", { name: /봉투에 다시 넣기/ });
     await waitFor(() => expect(reinsert).toBeEnabled());
     expect(readLocalReceipt(TODAY)).toEqual({ date: TODAY, cardId: CARD.id });
     expect(screen.getByText(CARD.text)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "나의 책갈피" })).toHaveAttribute("href", "/bookmarks");
+    // 카드 위 날짜 줄·"나의 책갈피" 버튼은 없다. 비로그인은 보내기 하나가 한 줄을 다 쓴다(모음에 담기는 로그인 기능)
+    expect(container.querySelector(".bmk-date")).toBeNull();
+    expect(screen.queryByText(cardDayLabel(TODAY))).toBeNull();
+    expect(screen.queryByRole("link", { name: "나의 책갈피" })).toBeNull();
+    expect(within(container.querySelector(".bmk-send") as HTMLElement).getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "모음에 담기" })).toBeNull();
+    // 받는 순간 머리에는 날짜를 쓰지 않는다(한 주가 무슨 요일에 시작하는지 드러내지 않음, D6)
+    expect(container.querySelector(".bmk-moment__date")).toBeNull();
     fireEvent.click(reinsert);
     await waitFor(() => expect(push).toHaveBeenCalledWith(cardWordsHref(CARD)));
+  });
+
+  it("로그인: 카드 아래 첫 줄은 보내기 · 모음에 담기 두 칸이고, 엮인 줄(below)은 그 아래 · 봉투에 다시 넣기 위에 둔다", async () => {
+    fetchMock.mockImplementation(async (input) => {
+      if (String(input).includes("/hoondok/auth/me"))
+        return json({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
+      return json({ detail: "not found" }, 404);
+    });
+    const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
+    const { container } = render(wrap(<BookmarkScreen card={CARD} today={TODAY} below={<p>엮인 줄 자리</p>} />));
+    await screen.findByRole("button", { name: "모음에 담기" });
+    const row = container.querySelector(".bmk-send") as HTMLElement;
+    expect(
+      within(row)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["보내기", "모음에 담기"]);
+    const woven = screen.getByText("엮인 줄 자리");
+    const reinsert = screen.getByRole("button", { name: /봉투에 다시 넣기/ });
+    expect(row.compareDocumentPosition(woven) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(woven.compareDocumentPosition(reinsert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("동작 줄이기면 오늘 처음이어도 봉투 연출 없이 바로 읽기(끝 화면)로 간다", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduce"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
+    const { container } = render(wrap(<BookmarkScreen card={CARD} today={TODAY} />));
+    await waitFor(() => expect(container.querySelector(".bmk--read")).not.toBeNull());
+    expect(container.querySelector(".bmk-moment")).toHaveAttribute("hidden");
+    expect(readLocalReceipt(TODAY)).toEqual({ date: TODAY, cardId: CARD.id });
   });
 
   it("오늘 이미 받았으면 받는 순간 무대를 그리지 않는다", async () => {
@@ -410,120 +450,27 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     expect(container.querySelector(".bmk-moment")).toHaveAttribute("hidden");
   });
 
-  it("홈 오늘의 책갈피(비로그인): 닫힌 판엔 본문이 없고, 꺼내면 같은 자리에서 카드·이어 읽기·한 사람에게 보내기가 열린다", async () => {
-    const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
-    const { container } = render(wrap(<HomeBookmarkBoard card={CARD} dateLabel="9월 28일 월요일" serverSlot="day" />));
-    const pull = await screen.findByRole("button", { name: "오늘의 책갈피 꺼내기" });
-    expect(screen.getByRole("heading", { name: "오늘의 책갈피" })).toBeInTheDocument();
-    expect(screen.getByText("천성경 제1편에서 고른 한 장")).toBeInTheDocument();
-    // 꺼내기 전에는 본문·출처를 DOM 에 넣지 않는다
-    expect(container).not.toHaveTextContent(CARD.text);
-    expect(container).not.toHaveTextContent(CARD.source_label);
-    // 비로그인에게는 장수 대신 로그인 안내 줄
-    expect(screen.getByRole("link", { name: "로그인하고 책갈피 모아 두기" })).toHaveAttribute(
-      "href",
-      "/onboarding?returnTo=%2F",
-    );
-    fireEvent.click(pull);
-    expect(readLocalReceipt(TODAY)).toEqual({ date: TODAY, cardId: CARD.id });
-    expect(await screen.findByRole("link", { name: "이 문장에서 이어 읽기" })).toHaveAttribute(
-      "href",
-      cardWordsHref(CARD),
-    );
-    expect(container.querySelector(".home-board")).toHaveAttribute("data-state", "open");
-    expect(screen.getByText(CARD.text)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "한 사람에게 보내기" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "오늘의 책갈피 꺼내기" })).toBeNull();
-    expect(cardWordsHref(CARD)).toContain("card=");
-  });
-
-  it("홈 오늘의 책갈피: 오늘 이미 꺼냈으면 처음부터 연 판이다", async () => {
-    writeLocalReceipt({ date: TODAY, cardId: CARD.id });
-    const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
-    render(wrap(<HomeBookmarkBoard card={CARD} dateLabel="9월 28일 월요일" serverSlot="day" />));
-    expect(await screen.findByRole("link", { name: "이 문장에서 이어 읽기" })).toHaveAttribute(
-      "href",
-      cardWordsHref(CARD),
-    );
-    expect(screen.queryByRole("button", { name: "오늘의 책갈피 꺼내기" })).toBeNull();
-  });
-
-  it("홈 오늘의 책갈피: 원문이 닫힌 책이면 이어 읽기를 두지 않는다", async () => {
-    const locked = { ...CARD, can_read_full_text: false };
-    writeLocalReceipt({ date: TODAY, cardId: locked.id });
-    const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
-    render(wrap(<HomeBookmarkBoard card={locked} dateLabel="9월 28일 월요일" serverSlot="day" />));
-    expect(await screen.findByText(locked.text)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "이 문장에서 이어 읽기" })).toBeNull();
-  });
-
-  it("책갈피 화면: 원문이 닫힌 책이면 책에 다시 꽂기 버튼이 없다", async () => {
+  it("책갈피 화면: 원문이 닫힌 책이면 봉투에 다시 넣기 버튼이 없다", async () => {
     const locked = { ...CARD, can_read_full_text: false };
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
     const { container } = render(wrap(<BookmarkScreen card={locked} today={TODAY} />));
     await waitFor(() => expect(container.querySelector(".bmk--read")).not.toBeNull());
-    expect(screen.queryByRole("button", { name: /책에 다시 꽂기/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "건네기" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /봉투에 다시 넣기/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "보내기" })).toBeInTheDocument();
   });
 
-  it("홈 오늘의 책갈피(로그인): 받은 장수는 서버 값이고, 꺼내면 서버에 받은 기록을 남긴다", async () => {
-    const item = { card: CARD, received_on: "2026-01-02", shared_at: null, collection_ids: [] };
-    fetchMock.mockImplementation(async (input, init) => {
-      const url = String(input);
-      if (url.includes("/hoondok/auth/me")) return json({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
-      if (url.includes("/receive") && init?.method === "POST") return json(item);
-      if (url.includes("/hoondok/me/cards"))
-        return json({ items: [item, item, item], shelves: [{ work_title: "천성경", count: 3 }] });
-      return json({ detail: "not found" }, 404);
-    });
-    const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
-    render(wrap(<HomeBookmarkBoard card={CARD} dateLabel="9월 28일 월요일" serverSlot="day" />));
-    expect(await screen.findByRole("link", { name: /나의 책갈피\s*3\s*장/ })).toHaveAttribute("href", "/bookmarks");
-    expect(screen.queryByRole("link", { name: /로그인하면/ })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "오늘의 책갈피 꺼내기" }));
-    await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some(([input, init]) => String(input).includes("/receive") && init?.method === "POST"),
-      ).toBe(true),
-    );
-    expect(await screen.findByRole("link", { name: "이 문장에서 이어 읽기" })).toBeInTheDocument();
-  });
-
-  it("홈 ?pull=1: 아직 안 꺼냈으면 판으로 스크롤해 한 번 꺼내고, 주소에서 pull 만 지운다", async () => {
-    searchParams = new URLSearchParams("pull=1&from=c");
-    const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView);
-    scrollIntoView.mockClear();
-    const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
-    render(wrap(<HomeBookmarkBoard card={CARD} dateLabel="9월 28일 월요일" serverSlot="day" />));
-    expect(await screen.findByRole("link", { name: "이 문장에서 이어 읽기" })).toBeInTheDocument();
-    expect(readLocalReceipt(TODAY)).toEqual({ date: TODAY, cardId: CARD.id });
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(replace).toHaveBeenCalledTimes(1);
-    expect(replace).toHaveBeenCalledWith("/bookmark?from=c", { scroll: false });
-  });
-
-  it("홈 ?pull=1: 이미 꺼냈으면 스크롤도 꺼내기도 하지 않고 pull 만 지운다", async () => {
-    writeLocalReceipt({ date: TODAY, cardId: CARD.id });
-    searchParams = new URLSearchParams("pull=1");
-    const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView);
-    scrollIntoView.mockClear();
-    const { HomeBookmarkBoard } = await import("@/features/hoondok/cards/components/home-board");
-    render(wrap(<HomeBookmarkBoard card={CARD} dateLabel="9월 28일 월요일" serverSlot="day" />));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/bookmark", { scroll: false }));
-    expect(scrollIntoView).not.toHaveBeenCalled();
-  });
-
-  it("홈 오늘의 책갈피: 오늘 카드가 없으면 서고·검색으로 안내한다", async () => {
-    const { PersonalBookmarkHome } = await import("@/features/hoondok/personal/components/home-bookmark");
-    render(wrap(<PersonalBookmarkHome todayCard={null} dateLabel="9월 28일 월요일" serverSlot="day" />));
-    expect(await screen.findByRole("heading", { name: "말씀 서고" })).toBeInTheDocument();
+  it("홈 이번 주 말씀 카드: 고를 장도 오늘 카드도 없으면 서고·검색으로 안내한다", async () => {
+    const { ThemeBookmarkHome } = await import("@/features/hoondok/jeongseong/components/theme-home");
+    render(wrap(<ThemeBookmarkHome todayCard={null} serverSlot="day" />));
+    // 카드 목록은 한 번 다시 받아 본 뒤에 안내로 넘어간다(useCardList retry 1)
+    expect(await screen.findByRole("heading", { name: "말씀 서고" }, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "서고에서 고르기" })).toHaveAttribute("href", "/library");
     expect(screen.getByRole("link", { name: "말씀 검색" })).toHaveAttribute("href", "/search");
     expect(screen.queryByRole("button", { name: "오늘의 책갈피 꺼내기" })).toBeNull();
   });
 });
 
-describe("사진 카드로 건네기 시트 (SCR-PWA-024)", () => {
+describe("사진 카드로 보내기 시트 (SCR-PWA-024)", () => {
   beforeEach(() => {
     fetchMock.mockImplementation(async () => json({ detail: "unauthorized" }, 401));
     vi.stubGlobal("fetch", fetchMock);
@@ -533,13 +480,13 @@ describe("사진 카드로 건네기 시트 (SCR-PWA-024)", () => {
     const { ShareSheet } = await import("@/features/hoondok/cards/components/share-sheet");
     const onDone = vi.fn();
     render(wrap(<ShareSheet card={CARD} onClose={() => {}} onDone={onDone} />));
-    const preview = screen.getByRole("img", { name: /건넬 사진 카드/ });
+    const preview = screen.getByRole("img", { name: /보낼 사진 카드/ });
     expect(preview.getAttribute("src")).toMatch(/f=feed&bg=\w+&src=full$/);
     fireEvent.click(screen.getByRole("radio", { name: "9:16 스토리" }));
     fireEvent.click(screen.getByRole("radio", { name: "책 색" }));
     fireEvent.click(screen.getByRole("radio", { name: "책 이름만" }));
     const url = `/c/${CARD.id}/image?f=story&bg=book&src=book`;
-    expect(screen.getByRole("img", { name: /건넬 사진 카드/ })).toHaveAttribute("src", url);
+    expect(screen.getByRole("img", { name: /보낼 사진 카드/ })).toHaveAttribute("src", url);
     expect(screen.getByRole("link", { name: "사진 저장" })).toHaveAttribute("href", url);
     expect(screen.getByRole("radio", { name: "책 색" })).toHaveAttribute("aria-checked", "true");
     // 빼기는 없다
@@ -560,7 +507,7 @@ describe("사진 카드로 건네기 시트 (SCR-PWA-024)", () => {
     unmount();
     writeCardLook(CARD.id, { format: "story", bg: "orchard", src: "book" });
     render(wrap(<ShareSheet card={CARD} onClose={() => {}} onDone={onDone} />));
-    expect(screen.getByRole("img", { name: /건넬 사진 카드/ })).toHaveAttribute(
+    expect(screen.getByRole("img", { name: /보낼 사진 카드/ })).toHaveAttribute(
       "src",
       `/c/${CARD.id}/image?f=story&bg=orchard&src=book`,
     );
@@ -569,10 +516,10 @@ describe("사진 카드로 건네기 시트 (SCR-PWA-024)", () => {
   it("미리보기를 못 불러오면 다시 시도를 보인다", async () => {
     const { ShareSheet } = await import("@/features/hoondok/cards/components/share-sheet");
     render(wrap(<ShareSheet card={CARD} onClose={() => {}} onDone={() => {}} />));
-    fireEvent.error(screen.getByRole("img", { name: /건넬 사진 카드/ }));
+    fireEvent.error(screen.getByRole("img", { name: /보낼 사진 카드/ }));
     expect(await screen.findByText("미리보기를 불러오지 못했어요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
-    expect(screen.getByRole("img", { name: /건넬 사진 카드/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /보낼 사진 카드/ })).toBeInTheDocument();
   });
 });
 
@@ -606,7 +553,7 @@ describe("사진 준비 전에는 건네지 않는다 (SCR-PWA-024·026)", () =>
     fireEvent.click(button);
     expect(share).not.toHaveBeenCalled();
     release(pngResponse());
-    const ready = await screen.findByRole("button", { name: /카카오톡·다른 앱으로 건네기/ });
+    const ready = await screen.findByRole("button", { name: /카카오톡·다른 앱으로 보내기/ });
     expect(ready).toBeEnabled();
     fireEvent.click(ready);
     await waitFor(() => expect(onDone).toHaveBeenCalledWith("file"));
@@ -626,9 +573,9 @@ describe("사진 준비 전에는 건네지 않는다 (SCR-PWA-024·026)", () =>
     const { ShareSheet } = await import("@/features/hoondok/cards/components/share-sheet");
     render(wrap(<ShareSheet card={CARD} onClose={() => {}} onDone={() => {}} />));
     expect(await screen.findByText("사진을 준비하지 못했어요")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /카카오톡·다른 앱으로 건네기/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /카카오톡·다른 앱으로 보내기/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "다시 준비하기" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /카카오톡·다른 앱으로 건네기/ })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /카카오톡·다른 앱으로 보내기/ })).toBeEnabled());
     expect(screen.queryByText("사진을 준비하지 못했어요")).toBeNull();
   });
 });
@@ -778,7 +725,7 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     expect(spineWidth(0, 0)).toBe(44);
   });
 
-  it("책등을 누르면 그 책의 카드가 부채꼴로 펼쳐지고, 이 말씀 건네기는 사진 카드 시트를 연다", async () => {
+  it("책등을 누르면 그 책의 카드가 부채꼴로 펼쳐지고, 이 말씀 보내기는 사진 카드 시트를 연다", async () => {
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="received" />));
     const spine = await screen.findByRole("button", { name: "천성경, 책갈피 4장 펼치기" });
@@ -801,8 +748,8 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     expect(within(fan).getByText("마지막 말씀이에요")).toBeInTheDocument();
     fireEvent.click(within(fan).getByRole("button", { name: "말씀 3번입니다" }));
     expect(within(fan).getByRole("button", { name: "말씀 3번입니다" })).toHaveAttribute("aria-current", "true");
-    fireEvent.click(within(fan).getByRole("button", { name: "이 말씀 건네기" }));
-    const sheet = await screen.findByRole("dialog", { name: "사진 카드로 건네기" });
+    fireEvent.click(within(fan).getByRole("button", { name: "이 말씀 보내기" }));
+    const sheet = await screen.findByRole("dialog", { name: "사진 카드로 보내기" });
     expect(within(sheet).getByRole("img", { name: /말씀 3번입니다/ })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "천성경" })).toBeNull();
   });
@@ -810,7 +757,7 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
   it("이번 달 받은 카드로만 콜라주를 만들고, 기본 최근 4장 · 4장 넘게는 못 고른다", async () => {
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="received" />));
-    expect(await screen.findByText("4장을 한 장에 담아 건네요")).toBeInTheDocument();
+    expect(await screen.findByText("4장을 한 장에 담아 보내요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "한 장으로 만들기" }));
     const sheet = screen.getByRole("dialog", { name: "이번 달 모은 말씀" });
     const picks = within(sheet).getAllByRole("button", { pressed: true });
@@ -838,8 +785,8 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     fireEvent.click(screen.getByRole("button", { name: /모음에 담은 것\s*1/ }));
     expect(screen.getByText("말씀 1번입니다")).toBeInTheDocument();
     expect(screen.queryByText("말씀 3번입니다")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /건넨 것\s*0/ }));
-    expect(screen.getByText("아직 건넨 책갈피가 없어요.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /보낸 것\s*0/ }));
+    expect(screen.getByText("아직 보낸 책갈피가 없어요.")).toBeInTheDocument();
   });
 
   it("이번 달 받은 카드가 콜라주 상한보다 많으면 그 가운데 4장까지 고른다고 알린다", async () => {
@@ -861,36 +808,36 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     expect(await screen.findByText("이번 달 6장 가운데 4장까지 골라 한 장에 담아요")).toBeInTheDocument();
   });
 
-  it("내 카드 갤러리: 건넨 카드를 마지막 모양 그대로 다시 건네기 시트로 연다", async () => {
+  it("내 카드 갤러리: 보낸 카드를 마지막 모양 그대로 다시 보내기 시트로 연다", async () => {
     writeCardLook(sharedItem.card.id, { format: "story", bg: "lake", src: "book" });
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="shared" />));
     expect(await screen.findByRole("tab", { name: /내 카드\s*2/ })).toHaveAttribute("aria-selected", "true");
-    fireEvent.click(await screen.findByRole("button", { name: /3일에 건넨 카드, 그대로 다시 건네기/ }));
-    const sheet = screen.getByRole("dialog", { name: "사진 카드로 건네기" });
-    expect(within(sheet).getByRole("img", { name: /건넬 사진 카드/ })).toHaveAttribute(
+    fireEvent.click(await screen.findByRole("button", { name: /3일에 보낸 카드, 그대로 다시 보내기/ }));
+    const sheet = screen.getByRole("dialog", { name: "사진 카드로 보내기" });
+    expect(within(sheet).getByRole("img", { name: /보낼 사진 카드/ })).toHaveAttribute(
       "src",
       `/c/${sharedItem.card.id}/image?f=story&bg=lake&src=book`,
     );
   });
 
-  it("내 카드: 훈독 카드와 건넨 책갈피를 최근 순으로 섞고, 훈독 카드는 다짐과 함께 시트로 연다", async () => {
+  it("내 카드: 훈독 카드와 보낸 책갈피를 최근 순으로 섞고, 훈독 카드는 다짐과 함께 시트로 연다", async () => {
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="shared" />));
-    const meditation = await screen.findByRole("button", { name: /훈독 카드, 아직 건네지 않음/ });
-    const bookmark = screen.getByRole("button", { name: /3일에 건넨 카드, 그대로 다시 건네기/ });
-    // 건넨 책갈피(3일)가 남긴 훈독 카드(2일)보다 앞에 온다
+    const meditation = await screen.findByRole("button", { name: /훈독 카드, 아직 보내지 않음/ });
+    const bookmark = screen.getByRole("button", { name: /3일에 보낸 카드, 그대로 다시 보내기/ });
+    // 보낸 책갈피(3일)가 남긴 훈독 카드(2일)보다 앞에 온다
     expect(bookmark.compareDocumentPosition(meditation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /아직 안 건넨 카드\s*1/ }));
-    expect(screen.queryByRole("button", { name: /그대로 다시 건네기/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /훈독 카드, 아직 건네지 않음/ }));
+    fireEvent.click(screen.getByRole("button", { name: /아직 안 보낸 카드\s*1/ }));
+    expect(screen.queryByRole("button", { name: /그대로 다시 보내기/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /훈독 카드, 아직 보내지 않음/ }));
     const sheet = screen.getByRole("dialog", { name: "훈독 카드" });
     expect(within(sheet).getByText(/먼저 웃어 주기/)).toBeInTheDocument();
-    expect(within(sheet).getByRole("button", { name: /건네기/ })).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: /보내기/ })).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: /모음에 담기/ })).toBeInTheDocument();
   });
 
-  it("목록을 못 불러오면 다시 시도, 건넨 카드가 없으면 빈 갤러리 안내", async () => {
+  it("목록을 못 불러오면 다시 시도, 보낸 카드가 없으면 빈 갤러리 안내", async () => {
     fetchMock.mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/hoondok/auth/me")) return json({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
@@ -930,9 +877,9 @@ describe("받은 사람 화면 (SCR-PWA-025)", () => {
     expect(word).toHaveTextContent(CARD.text);
     expect(word).toHaveTextContent(CARD.source_label);
     expect(screen.getByRole("link", { name: "훈독" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("heading", { name: "건네받은 오늘의 한 장" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "누군가 보낸 말씀 한 장이에요" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "원문에서 앞뒤 읽기" })).toHaveAttribute("href", cardWordsHref(CARD));
-    expect(screen.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" })).toHaveAttribute("href", "/?pull=1");
+    expect(screen.getByRole("link", { name: "나도 이번 주 한 장 꺼내기" })).toHaveAttribute("href", "/bookmark");
     expect(screen.getByText("가입하지 않아도 볼 수 있어요")).toBeInTheDocument();
     expect(screen.queryByText("훈독에서 매일 한 장 받기")).toBeNull();
   });
@@ -940,18 +887,19 @@ describe("받은 사람 화면 (SCR-PWA-025)", () => {
   it("받은 카드가 이 기기 홈의 오늘 카드와 같으면 주 버튼은 훈독 열어 보기(/)", async () => {
     serve(CARD);
     const { ReceivePrimary } = await import("@/features/hoondok/cards/components/receive-primary");
-    render(wrap(<ReceivePrimary cardId={CARD.id} isThemeHome={false} />));
+    render(wrap(<ReceivePrimary cardId={CARD.id} />));
     // 판정 전에는 기본 버튼
-    expect(screen.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" })).toHaveAttribute("href", "/?pull=1");
-    expect(await screen.findByRole("link", { name: "훈독 열어 보기" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "나도 이번 주 한 장 꺼내기" })).toHaveAttribute("href", "/bookmark");
+    // 카드 목록 조회(retry 1)가 실패로 끝나야 오늘 카드로 판정한다 — 기본 1s 대기로는 짧다
+    expect(await screen.findByRole("link", { name: "훈독 열어 보기" }, { timeout: 4000 })).toHaveAttribute("href", "/");
   });
 
   it("오늘 카드를 못 받으면 기본 버튼 그대로", async () => {
     fetchMock.mockImplementation(async () => json({ detail: "down" }, 500));
     const { ReceivePrimary } = await import("@/features/hoondok/cards/components/receive-primary");
-    render(wrap(<ReceivePrimary cardId={CARD.id} isThemeHome={false} />));
+    render(wrap(<ReceivePrimary cardId={CARD.id} />));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(screen.getByRole("link", { name: "나도 오늘의 한 장 꺼내기" })).toHaveAttribute("href", "/?pull=1");
+    expect(screen.getByRole("link", { name: "나도 이번 주 한 장 꺼내기" })).toHaveAttribute("href", "/bookmark");
     expect(screen.queryByRole("link", { name: "훈독 열어 보기" })).toBeNull();
   });
 });
@@ -993,12 +941,12 @@ describe("플래그 · 화면 레지스트리", () => {
       backHref: "/garden",
     });
     expect(screenFor("/bookmark")).toMatchObject({
-      title: "오늘의 책갈피",
+      title: "이번 주 말씀 카드",
       tabId: "today",
       backHref: "/",
     });
     const recipient = screenFor(`/c/${CARD.id}`);
-    expect(recipient).toMatchObject({ title: "오늘의 책갈피", tabId: "today" });
+    expect(recipient).toMatchObject({ title: "훈독", tabId: "today" });
     expect(recipient.backHref).toBeUndefined();
   });
 });

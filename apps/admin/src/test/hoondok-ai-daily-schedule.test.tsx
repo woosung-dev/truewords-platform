@@ -29,6 +29,7 @@ vi.mock("@/features/hoondok/ai-daily/api", async (importOriginal) => {
       schedule: vi.fn(),
       setSchedule: vi.fn(),
       clearSchedule: vi.fn(),
+      setScheduleTopic: vi.fn(),
       fillSuggestions: vi.fn(),
       promptBatch: vi.fn(),
       checkExternalBatch: vi.fn(),
@@ -198,6 +199,29 @@ describe("편성 달력", () => {
     await waitFor(() => expect(aiDailyAPI.setSchedule).toHaveBeenCalledTimes(2));
     expect(aiDailyAPI.setSchedule).toHaveBeenCalledWith(["2026-12-10", "2026-12-12"], "a");
     expect(aiDailyAPI.setSchedule).toHaveBeenCalledWith(["2026-12-11"], "b");
+  });
+
+  it("편성된 날에 주제 칩을 눌러 정하고, 같은 칩을 다시 누르면 비운다", async () => {
+    mockSchedule([{ ...day("2026-12-10", "a", "내일 글"), topic: "감사" }]);
+    vi.mocked(aiDailyAPI.setScheduleTopic).mockResolvedValue([]);
+    renderWith(<AiDailyCalendar today={TODAY} />);
+    fireEvent.click(await screen.findByRole("button", { name: "12월 10일 내일 글" }));
+    const chips = screen.getByRole("group", { name: "주제" });
+    expect(within(chips).getByRole("button", { name: "감사" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(chips).getByRole("button", { name: "기쁨" }));
+    await waitFor(() => expect(aiDailyAPI.setScheduleTopic).toHaveBeenCalledWith(["2026-12-10"], "기쁨"));
+    fireEvent.click(within(chips).getByRole("button", { name: "감사" }));
+    await waitFor(() => expect(aiDailyAPI.setScheduleTopic).toHaveBeenLastCalledWith(["2026-12-10"], null));
+  });
+
+  it("빈 날에는 주제 칩이 없고, 지난 날은 주제를 글로만 보인다", async () => {
+    mockSchedule([{ ...day("2026-12-01", "p", "지난 글"), topic: "평화" }]);
+    renderWith(<AiDailyCalendar today={TODAY} />);
+    fireEvent.click(await screen.findByRole("button", { name: "12월 1일 지난 글" }));
+    expect(screen.getByText("주제 · 평화")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "주제" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "12월 10일 빈 날" }));
+    expect(screen.queryByRole("group", { name: "주제" })).not.toBeInTheDocument();
   });
 });
 

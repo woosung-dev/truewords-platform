@@ -1,5 +1,6 @@
 import { createApiClient } from "@truewords/api-client-ts";
 import { API_ORIGIN } from "@/lib/origins";
+import { validHero } from "./hero";
 import { formatKstDate, type TodayResponse } from "./today";
 
 // 오늘 말씀 조회 (API-HD-001 `GET /hoondok/today`). 서버 컴포넌트에서 호출하므로 브라우저 프록시
@@ -18,5 +19,18 @@ export async function loadToday(fetchImpl: typeof globalThis.fetch = globalThis.
       reading: null,
       error: error instanceof Error ? error.message : "unknown",
     };
+  }
+}
+
+export async function loadHero() {
+  const { request } = createApiClient({ baseUrl: API_ORIGIN });
+  try {
+    const value = await request<unknown>("/hoondok/hero/today", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2000),
+    });
+    return validHero(value) ? value : null;
+  } catch {
+    return null;
   }
 }

@@ -12,7 +12,7 @@ import { useKstDate } from "@/features/hoondok/use-kst-date";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { formatKoreanTime } from "../format";
 import { kstMinutesNow, nearestPreset } from "../presets";
-import { type PushPromptPlacement, pushPromptVariant } from "../push-prompt-policy";
+import { pushPromptVariant } from "../push-prompt-policy";
 import {
   readPushPromptDeclines,
   readPushPromptLastDeclinedOn,
@@ -46,7 +46,6 @@ const initialReadTime = () => nearestPreset(kstMinutesNow()).time;
 /** 알림 제안을 하지 않을 때 같은 자리에 그릴 안내. isReadEnabled = 이 계정이 이미 알림을 켰다 */
 export type PushPromptFallback = (state: { isReadEnabled: boolean }) => ReactNode;
 type PushPromptProps = {
-  placement: PushPromptPlacement;
   isReadDone?: boolean;
   isExpanded?: boolean;
   fallback?: PushPromptFallback;
@@ -65,7 +64,7 @@ export function PushPromptNotice(props: PushPromptProps) {
   return <PushPromptBody {...props} />;
 }
 
-function PushPromptBody({ placement, isReadDone = false, isExpanded = false, fallback }: PushPromptProps) {
+function PushPromptBody({ isReadDone = false, isExpanded = false, fallback }: PushPromptProps) {
   const push = usePushNotifications();
   // 서버·hydration 첫 렌더는 null(숨김) — 클라이언트가 저장소를 읽은 뒤에 그린다.
   const declines = useSyncExternalStore(subscribePushPrompt, readPushPromptDeclines, () => null);
@@ -75,7 +74,6 @@ function PushPromptBody({ placement, isReadDone = false, isExpanded = false, fal
   const [readTime, setReadTime] = useState(initialReadTime);
 
   const variant = pushPromptVariant({
-    placement,
     isSignedIn: push.isSignedIn,
     isPrefsReady: push.isPrefsReady,
     isReadEnabled: push.prefs.read_enabled,

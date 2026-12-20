@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type ReactNode,
   useEffect,
   useId,
   useLayoutEffect,
@@ -17,7 +18,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CardPublic, CardReceiptItem } from "../api";
+import type { CardPublic } from "../api";
 import { dragPosition, dragUnit, type FanGeometry, fanPose, fitFan, releaseIndex, stepIndex } from "../fan-geometry";
 import { defaultBackground, sourceText } from "../look";
 import { prefersReducedMotion } from "../motion";
@@ -71,16 +72,25 @@ function measure(stage: HTMLElement, count: number): Layout {
   return { g, pivotX, pivotY, boxBottom, prev, next, glow: { x: rect.left + pivotX, y: rect.top + midY } };
 }
 
-export function FanDialog({
+type FanCard = Pick<CardPublic, "id" | "text" | "source_label" | "volume" | "work_title">;
+export function FanDialog<T extends FanCard>({
   title,
+  controls,
+  view,
+  shareLabel,
+  description,
   items,
   onShare,
   onClose,
 }: {
   title: string;
   /** 그 책에서 받은 책갈피(최신순) */
-  items: CardReceiptItem[];
-  onShare: (card: CardPublic) => void;
+  items: { card: T }[];
+  controls?: ReactNode;
+  view?: ReactNode;
+  shareLabel?: string;
+  description?: (card: T) => string;
+  onShare: (card: T) => void;
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -89,7 +99,7 @@ export function FanDialog({
   const titleId = useId();
   const hintId = useId();
   const deckId = useId();
-  const shown = useMemo(() => items.slice(0, FAN_MAX), [items]);
+  const shown = useMemo(() => (controls ? items : items.slice(0, FAN_MAX)), [items, controls]);
   const count = shown.length;
   const [current, setCurrent] = useState(0);
   /** 지금 가운데 있는 자리. 드래그 중에는 소수 */
@@ -192,7 +202,7 @@ export function FanDialog({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
-    if (count < 2) return;
+    if (count < 2 || (event.target instanceof Element && event.target.closest(".bks-fan__head"))) return;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
       step(event.key === "ArrowLeft" ? -1 : 1);
@@ -274,13 +284,17 @@ export function FanDialog({
     >
       <div className="bks-fan__in">
         <header className="bks-fan__head">
-          <p className="bks-fan__eye">{items.length}장 모았어요</p>
-          <h2 className="bks-fan__title" id={titleId}>
-            {title}
-          </h2>
+          {!controls && <p className="bks-fan__eye">{items.length}장 모았어요</p>}
+          <div className={view ? "pick-heading" : undefined}>
+            <h2 className="bks-fan__title" id={titleId}>
+              {title}
+            </h2>
+            {view}
+          </div>
           <p className="bks-fan__hint" id={hintId}>
-            {hasNav ? "양옆 화살표나 옆 카드를 누르면 넘어가요" : "받은 말씀을 건네 보세요"}
+            {hasNav ? "양옆 화살표나 옆 카드를 누르면 넘어가요" : "받은 말씀을 보내 보세요"}
           </p>
+          {controls}
         </header>
         <section
           className="bks-fan__stage"
@@ -299,6 +313,7 @@ export function FanDialog({
             style={layout ? { transformOrigin: `${layout.pivotX}px ${layout.pivotY}px` } : undefined}
           >
             {shown.map((item, index) => {
+              if (Math.abs(index - pos) > 3.5) return null;
               const offset = index - pos;
               const pose = g ? fanPose(offset, g) : null;
               const distance = Math.abs(index - current);
@@ -401,7 +416,7 @@ export function FanDialog({
                 aria-hidden={index !== current}
               >
                 <p className="bks-fan__q">{item.card.text}</p>
-                <p className="bks-fan__src">{sourceText(item.card, "full")}</p>
+                <p className="bks-fan__src">{description?.(item.card) ?? sourceText(item.card, "full")}</p>
               </div>
             ))}
           </div>
@@ -415,7 +430,7 @@ export function FanDialog({
               disabled={!selected}
               onClick={() => selected && onShare(selected.card)}
             >
-              이 말씀 건네기
+              {shareLabel ?? "이 말씀 보내기"}
               <span className="pc-cta__ic" aria-hidden="true">
                 <Share2 size={22} />
               </span>

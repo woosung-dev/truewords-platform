@@ -1,9 +1,10 @@
 "use client";
 
 // 전체 메뉴 (앱바 햄버거). 밀리의 서재 "즐겨찾기" 패널을 참고했다 — 위 띠에 즐겨찾기 칩 두 묶음(메뉴·말씀)과 초기화,
-// 아래에 탭 두 개(메뉴·말씀)와 별 토글 목록. 배경막·포커스 가둠·Esc 는 <dialog>.showModal() 이 맡는다(정성 시트와 같다).
+// 아래에 탭 두 개(메뉴·말씀)와 핀 토글 목록(훈독 별과 겹치지 않게 핀, DEC-PWA-041). 배경막·포커스 가둠·Esc 는
+// <dialog>.showModal() 이 맡는다(정성 시트와 같다).
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
-import { StarIcon } from "@phosphor-icons/react/dist/ssr/Star";
+import { PushPinIcon } from "@phosphor-icons/react/dist/ssr/PushPin";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import { useQuery } from "@tanstack/react-query";
 import type { LibraryWork } from "@truewords/api-client-ts/types";
@@ -12,16 +13,21 @@ import { usePathname } from "next/navigation";
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { openDialog } from "@/components/hoondok/dialog-sheet";
 import { seriesHref } from "@/features/hoondok/library/api";
+import { ReaderToast, useReaderToast } from "@/features/hoondok/library/components/reader-toast";
 import { libraryQueryOptions } from "@/features/hoondok/library/library-query";
+import { useCurrentUser } from "@/features/identity/use-current-user";
 import {
+  FAVORITE_WORKS_MAX,
   type Favorites,
   readFavorites,
+  shelfSeriesOf,
   toggleMenuFavorite,
   toggleWorkFavorite,
   useFavorites,
   writeFavorites,
 } from "../favorites";
 import { availableMenuItem, MENU_GROUPS, type MenuItem } from "../items";
+import { FavoriteLoginSheet } from "./favorite-login-sheet";
 
 type TabId = "menu" | "works";
 const TABS: readonly { id: TabId; label: string }[] = [
@@ -45,10 +51,10 @@ function volumeSummary(work: LibraryWork): string {
     : `${work.allowed_count}/${work.volume_count}권 공개`;
 }
 
-function StarToggle({ label, isOn, onToggle }: { label: string; isOn: boolean; onToggle: () => void }) {
+function PinToggle({ label, isOn, onToggle }: { label: string; isOn: boolean; onToggle: () => void }) {
   return (
-    <button className="mn-star" type="button" aria-pressed={isOn} aria-label={`${label} 즐겨찾기`} onClick={onToggle}>
-      <StarIcon size={22} weight={isOn ? "fill" : "regular"} aria-hidden="true" />
+    <button className="mn-pin" type="button" aria-pressed={isOn} aria-label={`${label} 즐겨찾기`} onClick={onToggle}>
+      <PushPinIcon size={22} weight={isOn ? "fill" : "regular"} aria-hidden="true" />
     </button>
   );
 }
@@ -88,7 +94,7 @@ function FavGroup({
         <ul className="mn-chips">{children}</ul>
       ) : (
         <p className="mn-empty">
-          <StarIcon size={14} aria-hidden="true" />
+          <PushPinIcon size={14} aria-hidden="true" />
           {empty}
         </p>
       )}
@@ -111,7 +117,7 @@ function MenuRow({
 }) {
   const Icon = item.icon;
   if (!item.isAvailable) {
-    // 꺼진 화면은 숨기지 않고 이유를 글자로 남긴다 — 링크·별이 없다
+    // 꺼진 화면은 숨기지 않고 이유를 글자로 남긴다 — 링크·핀이 없다
     return (
       <li className="mn-row">
         <span className="mn-row__go" aria-disabled="true">
@@ -132,7 +138,7 @@ function MenuRow({
         </span>
         <span className="mn-row__t">{item.label}</span>
       </Link>
-      <StarToggle label={item.label} isOn={isFavorite} onToggle={onToggle} />
+      <PinToggle label={item.label} isOn={isFavorite} onToggle={onToggle} />
     </li>
   );
 }
@@ -180,7 +186,7 @@ function WorksPanel({
                 <span className="mn-row__t">{work.title}</span>
                 <span className="mn-row__m">{volumeSummary(work)}</span>
               </Link>
-              <StarToggle
+              <PinToggle
                 label={work.title}
                 isOn={favorites.works.some((item) => item.series === work.series)}
                 onToggle={() => onToggle(work)}
@@ -212,10 +218,17 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ menu: null, works: null });
   const pathname = usePathname();
-  const favorites = useFavorites();
+  const stored = useFavorites();
+  const { user, isLoading: isUserLoading } = useCurrentUser();
+  const isLoggedIn = Boolean(user);
+  // 책 핀은 로그인해야 켠다 — 비로그인 기기에 남은 옛 책 핀은 보이지 않는다(로그인하면 계정으로 올라간다). 메뉴 핀은 그대로다
+  const favorites = isLoggedIn ? stored : { ...stored, works: [] };
+  const [isAskingLogin, setAskingLogin] = useState(false);
   const [tab, setTab] = useState<TabId>("menu");
   const worksQuery = useWorksQuery(tab === "works" || favorites.works.length > 0);
   const [undo, setUndo] = useState<Undo | null>(null);
+  // 즐겨찾기 상한 안내는 위 띠 알림 줄이 아니라 패널 아래 토스트로 띄운다 — 핀은 스크롤한 목록에서 누르므로 위 띠가 안 보인다
+  const toast = useReaderToast();
   // 초기화·되돌리기는 누른 버튼을 없애거나 막는다 — 다음 렌더 뒤 포커스를 옮길 자리(선택자)를 적어 둔다
   const pendingFocus = useRef<string | null>(null);
 
@@ -266,13 +279,23 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
     });
   }
 
-  // 초기화 뒤 별을 다시 누르면 되돌리기는 거둔다 — 되돌리면 방금 누른 별이 사라지기 때문이다
+  // 초기화 뒤 핀을 다시 누르면 되돌리기는 거둔다 — 되돌리면 방금 누른 핀이 사라지기 때문이다
   function toggleMenu(id: string) {
     toggleMenuFavorite(id);
     setUndo(null);
   }
   function toggleWork(work: LibraryWork) {
-    toggleWorkFavorite({ series: work.series, title: work.title });
+    if (!isLoggedIn) {
+      // 로그인 확인 중에는 아무것도 하지 않는다 — 로그인한 사람에게 시트가 잘못 뜨지 않게
+      if (!isUserLoading) setAskingLogin(true);
+      return;
+    }
+    // 상한은 지금 서고에 있는 책만 센다 — 서고 목록을 받은 뒤에만 서고에서 빠진 옛 핀을 정리한다(서고 화면과 같은 규칙)
+    const shelf = shelfSeriesOf(worksQuery.isSuccess, worksQuery.data?.works);
+    if (!toggleWorkFavorite({ series: work.series, title: work.title }, shelf)) {
+      toast.show(`즐겨찾기는 ${FAVORITE_WORKS_MAX}권까지 둘 수 있어요`);
+      return;
+    }
     setUndo(null);
   }
 
@@ -306,7 +329,7 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
               title="즐겨찾는 메뉴"
               count={menuChips.length}
               onReset={() => resetGroup("menu", "즐겨찾는 메뉴를 비웠어요")}
-              empty="별을 누르면 자주 여는 메뉴가 여기에 모여요"
+              empty="핀을 누르면 자주 여는 메뉴가 여기에 모여요"
             >
               {menuChips.map((item) => (
                 <li key={item.id}>
@@ -321,7 +344,7 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
               title="즐겨찾는 말씀"
               count={workChips.length}
               onReset={() => resetGroup("works", "즐겨찾는 말씀을 비웠어요")}
-              empty="말씀 탭에서 별을 누르면 저작물이 여기에 모여요"
+              empty="말씀 탭에서 핀을 누르면 저작물이 여기에 모여요"
             >
               {workChips.map((work) => (
                 <li key={work.series}>
@@ -399,7 +422,10 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
             )}
           </div>
         </div>
+        {toast.toast && <ReaderToast toast={toast.toast} onDismiss={toast.dismiss} />}
       </div>
+      {/* 서랍 dialog 위에 모달로 겹쳐 열린다 — 닫으면 서랍으로 돌아온다 */}
+      {isAskingLogin && <FavoriteLoginSheet returnTo={pathname} onClose={() => setAskingLogin(false)} />}
     </dialog>
   );
 }

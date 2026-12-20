@@ -50,6 +50,7 @@ TABLE_NAMES = [
     "mission_logs",
     "jeongseong_periods",
     "hoondok_ask_usage",
+    "hoondok_rule_cutovers",
 ]
 
 
@@ -223,7 +224,7 @@ async def test_queue_counts(ctx):
 
 
 async def test_today_metrics_exclude_deleted_users(ctx):
-    await add(ctx, user(1), user(2), user(3, deleted=True))
+    await add(ctx, user(1), user(2), user(3, deleted=True), user(4))
     await add(
         ctx,
         MissionLog(user_id=uuid.UUID(int=1), mission_date=TODAY, kind="read"),
@@ -238,6 +239,7 @@ async def test_today_metrics_exclude_deleted_users(ctx):
         JeongseongPeriod(user_id=uuid.UUID(int=1), topic="t", duration_days=21, started_on=TODAY),
         JeongseongPeriod(user_id=uuid.UUID(int=2), topic="t", duration_days=7, started_on=TODAY, status="completed"),
         JeongseongPeriod(user_id=uuid.UUID(int=3), topic="t", duration_days=40, started_on=TODAY),
+        JeongseongPeriod(user_id=uuid.UUID(int=4), topic="t", duration_days=100, started_on=TODAY),  # 직접 정한 기간
         NotificationPreference(user_id=uuid.UUID(int=1), read_enabled=True),
         NotificationPreference(user_id=uuid.UUID(int=2), read_enabled=False),
         NotificationPreference(user_id=uuid.UUID(int=3), read_enabled=True),
@@ -248,7 +250,7 @@ async def test_today_metrics_exclude_deleted_users(ctx):
     assert body["today"] == {
         "read_users": {"today": 2, "yesterday": 1},
         "ai_questions": {"today": 5, "yesterday": 4},
-        "jeongseong": {"total": 1, "by_duration": {"7": 0, "21": 1, "40": 0}},
+        "jeongseong": {"total": 2, "by_duration": {"7": 0, "21": 1, "40": 0, "100": 1}},
     }
     assert body["checks"]["push"] == {"sent_today": 1, "failing": 1, "enabled_users": 1}
     # 응답에는 개수만 — 사용자 식별자가 새지 않는다

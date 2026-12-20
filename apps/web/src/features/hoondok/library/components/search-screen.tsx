@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useRecentSearches } from "../use-recent-searches";
 import { SEARCH_LABEL, SEARCH_MAX_LENGTH, SEARCH_PLACEHOLDER, submitSearch, WordSearchBody } from "./word-search";
@@ -28,7 +28,7 @@ export function SearchScreen({ initialQuery }: { initialQuery?: string }) {
   }
 
   return (
-    <section className="col">
+    <section className="col sf-page">
       {/* biome-ignore lint/a11y/useSemanticElements: <search> 요소는 iOS Safari 17 미만에서 지원되지 않아 form 에 search 역할을 준다 */}
       <form
         className="sf-form"
@@ -55,7 +55,21 @@ export function SearchScreen({ initialQuery }: { initialQuery?: string }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <button className="btn btn-line sf-submit" type="submit" disabled={!text}>
+          {query && (
+            <button
+              type="button"
+              className="hs__clear"
+              aria-label="검색어 지우기"
+              onClick={() => {
+                setQuery("");
+                setSubmitted(null);
+                inputRef.current?.focus();
+              }}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          )}
+          <button className="btn btn-primary sf-submit" type="submit" disabled={!text}>
             찾기
           </button>
         </div>

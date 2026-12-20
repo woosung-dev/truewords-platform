@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from datetime import timezone
 from functools import lru_cache
 from pathlib import Path
 from app.core.config import settings
@@ -212,6 +213,7 @@ class SummaryService:
                     id=unit.id,
                     content_right_id=unit.content_right_id,
                     work_title=right.work_title,
+                    published_at=revision.created_at.replace(tzinfo=timezone.utc),
                     slug=unit.slug,
                     group_title=payload["group_title"],
                     position=payload["position"],
@@ -221,6 +223,7 @@ class SummaryService:
                         right.volume, unit.slug, sections
                     ),
                     cover_url=self.cover_url(unit.id, payload),
+                    book_series=right.book_series or None,
                 )
             )
         return sorted(result, key=lambda x: (x.work_title, x.position))
@@ -265,6 +268,7 @@ class SummaryService:
             source=payload["source"],
             section_position=await self.section_for(right.volume, unit.slug),
             cover_url=self.cover_url(unit.id, payload),
+            book_series=right.book_series or None,
             images=[
                 dict(**i, url=self.media_url(unit.id, i["asset_id"]))
                 for i in payload.get("images", [])

@@ -72,13 +72,13 @@ describe("훈독 탭 정의", () => {
 });
 
 describe("404 화면", () => {
-  it("한국어 안내와 홈·오늘 훈독 링크를 훈독 스코프 안에 그린다", async () => {
+  it("한국어 안내와 홈 링크를 훈독 스코프 안에 그린다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_ENABLED", "1");
     const { default: NotFound } = await import("../app/not-found");
     const { container } = render(<NotFound />);
     expect(screen.getByRole("heading", { name: "찾는 화면이 없어요" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "홈으로" })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "오늘 훈독으로" })).toHaveAttribute("href", "/read");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getByText("독립 운영 베타")).toBeInTheDocument();
     expect(container.querySelector('[data-app="hoondok"]')).not.toBeNull();
     expect(container).not.toHaveTextContent("could not be found");

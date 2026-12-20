@@ -44,7 +44,7 @@ describe("훈독 비시각 조작", () => {
   });
   it("주간 완료를 요일과 함께 접근성 이름으로 알린다", () => {
     render(<WeekStrip todayWeekday={2} doneByDay={[true, false]} />);
-    expect(screen.getByLabelText("월요일 · 훈독 완료")).toHaveAttribute("data-done");
+    expect(screen.getByLabelText("일요일 · 훈독 완료")).toHaveAttribute("data-done");
     expect(screen.getByLabelText("화요일")).toHaveAttribute("aria-current", "date");
   });
 });

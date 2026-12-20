@@ -13,6 +13,7 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 from unittest.mock import MagicMock
 
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import today_kst
 from app.main import app
 from app.modules.admin.auth import create_access_token
@@ -97,12 +98,13 @@ def test_streak_read_on_unscheduled_day_still_counts():
     assert best_streak(_days(0, -1), _days(0, -1)) == 2
 
 
-def test_week_starts_monday_and_marks_done():
+def test_week_starts_sunday_and_marks_done():
     week = week_of(TODAY, _days(0, -3))
-    assert [d.date for d in week][0] == date(2026, 9, 14) and week[0].date.weekday() == 0
-    assert [d.done for d in week] == [True, False, False, True, False, False, False]
-    # 일요일이면 그 주 월요일부터
-    assert week_of(date(2026, 9, 20), set())[0].date == date(2026, 9, 14)
+    assert [d.date for d in week][0] == date(2026, 9, 13) and week[0].date.weekday() == 6
+    assert [d.done for d in week] == [False, True, False, False, True, False, False]
+    # 일요일이면 그날부터 새 주(DEC-PWA-035), 토요일은 그 주 마지막 칸
+    assert week_of(date(2026, 9, 20), set())[0].date == date(2026, 9, 20)
+    assert week_of(date(2026, 9, 19), set())[-1].date == date(2026, 9, 19)
 
 
 def test_compute_summary_shape():
@@ -121,7 +123,7 @@ async def repo():
     )
     async with engine.begin() as conn:
         await conn.run_sync(
-            SQLModel.metadata.create_all, tables=[User.__table__, MissionLog.__table__, DailyReading.__table__]
+            SQLModel.metadata.create_all, tables=[User.__table__, MissionLog.__table__, DailyReading.__table__, SQLModel.metadata.tables["hoondok_rule_cutovers"]]
         )
     session = AsyncSession(engine, expire_on_commit=False)
     try:
@@ -156,7 +158,7 @@ async def test_service_complete_then_409_and_summary_streak_1(repo: MissionLogRe
     assert exc.value.status_code == 409
     summary = await service.summary(user_id)
     assert summary.streak_days == 1 and summary.total_days == 1 and summary.today.read is True
-    assert summary.week[TODAY.weekday()].done is True
+    assert summary.week[(TODAY.weekday() + 1) % 7].done is True  # 일요일 시작
 
 
 # --- summary 가 편성 행에서 빈 날을 가른다 (sqlite) --------------------------------
@@ -223,7 +225,7 @@ async def test_summary_reads_schedule_once_for_streak_span():
         async def kinds_on(self, user_id, mission_date):
             return set()
 
-        async def list_dates_in(self, user_id, kinds):
+        async def list_star_dates(self, user_id):
             return self.dates
 
     class _Readings:
@@ -257,7 +259,7 @@ async def test_summary_star_counts_read_study_meditate_once_per_day(repo: Missio
     summary = await service.summary(user_id)
     assert (summary.streak_days, summary.best_streak_days, summary.total_days) == (4, 4, 4)
     assert summary.today.meditate is True and summary.today.study is True
-    assert [d.done for d in summary.week] == [True, True, True, True, False, False, False]  # 월~일, 오늘=목
+    assert [d.done for d in summary.week] == [False, True, True, True, True, False, False]  # 일~토, 오늘=목
 
     history = await service.history(user_id, f"{TODAY:%Y-%m}")
     assert {d.date for d in history.days if d.done} == _days(-3, -2, -1, 0)
@@ -302,8 +304,8 @@ class _Logs:
         self.rows.add(key)
         return log
 
-    async def list_dates_in(self, user_id, kinds):
-        return sorted({d for u, d, k in self.rows if u == user_id and k in kinds})
+    async def list_star_dates(self, user_id):
+        return sorted({d for u, d, k in self.rows if u == user_id and k in ("read", "study", "meditate")})  # 전환일 행 없음 = 옛 기준
 
     async def kinds_on(self, user_id, mission_date):
         return {k for u, d, k in self.rows if u == user_id and d == mission_date}

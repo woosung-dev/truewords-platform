@@ -92,7 +92,7 @@ test("지난 훈독: 오늘 네 단계를 마치면 목록에 그날이 나오�
   await expect(page.getByRole("heading", { name: "기도", level: 3 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "오늘 해 볼 작은 실천" })).toBeVisible();
   await expect(page.getByText(ACT_LINE)).toBeVisible();
-  await expect(page.getByText("고른 답과 적은 글은 내 계정에만 남아요.", { exact: true })).toBeVisible();
+  await expect(page.getByText("고른 답과 적은 글은 내 계정에 저장돼요.", { exact: true })).toBeVisible();
 
   // 뒤로 가면 목록으로 돌아온다
   await page.goBack();

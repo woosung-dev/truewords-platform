@@ -1,7 +1,7 @@
 """공개 질문 API (DEC-PWA-025).
 
 `/hoondok/questions*` 목록·상세는 공개(published 만, 인증 없음 — 로그인했으면 bookmarked 를 채운다), 조회 기록은 익명도 가능하다.
-`/hoondok/me/questions*`·북마크는 `hoondok_token` 이며 쓰기는 CSRF 헤더를 요구한다.
+`/hoondok/me/questions*`·저장은 `hoondok_token` 이며 쓰기는 CSRF 헤더를 요구한다.
 응답에 작성자 정보(user_id·이메일·이름)를 넣지 않는다.
 """
 
@@ -94,7 +94,7 @@ async def delete_public_question_bookmark(
     user: User = Depends(get_current_user),
     service: PublicQuestionService = Depends(get_public_question_service),
 ) -> Response:
-    """담기 해제(멱등). 공개가 내려갔거나 없는 질문이어도 204 — 남은 북마크를 지울 수 있다."""
+    """담기 해제(멱등). 공개가 내려갔거나 없는 질문이어도 204 — 남은 저장을 지울 수 있다."""
     await service.delete_bookmark(user.id, question_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

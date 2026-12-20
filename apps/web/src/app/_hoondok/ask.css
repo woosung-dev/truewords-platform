@@ -10,7 +10,7 @@
    `.badge--line`·`.pill-seg`·`.ai-note` 는 hoondok.css 공용 블록에 있다. 이 파일에는 AI 질문 전용 규칙만 둔다. */
 /* `@keyframes hoondok-spin` 은 버튼 스피너(.btn__spinner)도 함께 쓰게 돼 hoondok.css 로 옮겼다. 여기서는 참조만 한다. */
 [data-app="hoondok"] {
-  /* ---------- AI 질문 홈 : 탭(추천·북마크·내 질문) + 돋보기 + "+ 질문하기" ---------- */
+  /* ---------- AI 질문 홈 : 탭(추천·저장·내 질문) + 돋보기 + "+ 질문하기" ---------- */
   /* 떠 있는 "+ 질문하기" 가 마지막 행을 가리지 않게 본문 끝을 비운다 */
   .ask-home {
     padding-bottom: 28px;
@@ -110,21 +110,30 @@
   .ask-home__panel {
     margin-top: 8px;
   }
-  /* 돋보기를 누르면 그 자리에 열리는 질문 검색창. 입력 경계선은 비텍스트 대비 3:1 (--ink-3) */
+  .ask-home__search {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-full);
+  }
+  .ask-home__search[aria-expanded="true"] {
+    color: var(--accent-strong);
+    background: var(--accent-soft);
+  }
   .ask-search {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 8px;
-    padding-left: 14px;
-    border: 1.5px solid var(--ink-3);
+    gap: 10px;
+    margin: 12px 0;
+    padding: 0 14px;
+    border: 1px solid var(--ink-3);
     border-radius: var(--r-sm);
     background: var(--surface);
     color: var(--ink-3);
   }
   .ask-search:focus-within {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    color: var(--accent-strong);
   }
   .ask-search__in {
     flex: 1;
@@ -136,10 +145,6 @@
     font: inherit;
     font-size: var(--fs-lg); /* iOS 자동 확대 방지 */
     outline: none;
-  }
-  /* 브라우저 기본 지우기(✕)를 숨긴다 — 옆의 "검색 닫기" 와 ✕ 가 둘로 보였다 */
-  .ask-search__in::-webkit-search-cancel-button {
-    appearance: none;
   }
   .ask-state {
     margin: 0;
@@ -443,7 +448,7 @@
   }
 
   /* ---------- 질문 목록 카드 (홈 세 탭 공용) ----------
-     카드 = li. 링크는 ::after 로 카드 전체를 덮고 행동 버튼(북마크·휴지통)만 그 위로 올린다 — 링크 안에 버튼을 넣지 않는다.
+     카드 = li. 링크는 ::after 로 카드 전체를 덮고 행동 버튼(저장·휴지통)만 그 위로 올린다 — 링크 안에 버튼을 넣지 않는다.
      hover 는 그림자만(이동·확대 없음, DES §4.5). 순위가 의미인 목록이라 모든 폭에서 1열이다. */
   .ql-list {
     display: flex;
@@ -571,7 +576,7 @@
   .ql-skel__bar--36 {
     width: 36%;
   }
-  /* 북마크 탭에서 한쪽 목록만 못 불러왔을 때 — 목록 위 한 줄 안내 + 다시 시도 */
+  /* 저장 탭에서 한쪽 목록만 못 불러왔을 때 — 목록 위 한 줄 안내 + 다시 시도 */
   .ask-partial {
     display: flex;
     flex-wrap: wrap;
@@ -624,7 +629,7 @@
     gap: 8px;
     margin-top: 10px;
   }
-  /* 상세 머리 행동 — 앱바에 행동 자리가 없어 메타 줄 오른쪽에 북마크·공유 아이콘(.icon-btn 44px)을 둔다 */
+  /* 상세 머리 행동 — 앱바에 행동 자리가 없어 메타 줄 오른쪽에 저장·공유 아이콘(.icon-btn 44px)을 둔다 */
   .ask-head {
     display: flex;
     align-items: center;

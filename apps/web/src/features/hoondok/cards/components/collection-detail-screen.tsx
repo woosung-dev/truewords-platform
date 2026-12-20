@@ -126,7 +126,7 @@ function Detail({ collection }: { collection: CollectionDetail }) {
           <p className="empty__body">책갈피에서 ‘모음에 담기’를 누르면 여기에 모여요.</p>
           <p className="gd-cta">
             <Link className="btn btn-line btn--sm" href="/bookmark">
-              오늘의 책갈피
+              이번 주 말씀 카드
             </Link>
           </p>
         </div>

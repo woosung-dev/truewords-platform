@@ -12,6 +12,8 @@ export type MissionKind = TogetherMissionCount["kind"];
 export function useMissionPeople(kind: MissionKind): number | null {
   const { data } = useTogether();
   const row = data?.missions?.find((m) => m.kind === kind);
+  // 별 인원이 훈독 완료 인원과 같으면 홈의 함께한 식구 안내 한 곳에서만 전한다.
+  if (kind === "meditate" && data?.any_is_shown && data.any_count === row?.count) return null;
   return row?.is_shown && typeof row.count === "number" ? row.count : null;
 }
 
@@ -21,7 +23,9 @@ export function MissionPeople({ kind }: { kind: MissionKind }) {
   return (
     <span className="mission__people" data-testid={`mission-people-${kind}`}>
       <UserIcon size={16} aria-hidden="true" />
-      <span>오늘 {formatCount(count)}명</span>
+      <span>
+        오늘 {formatCount(count)}명{kind === "study" ? "이 읽었어요" : kind === "meditate" ? "이 훈독을 마쳤어요" : ""}
+      </span>
     </span>
   );
 }

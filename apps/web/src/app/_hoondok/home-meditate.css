@@ -1,0 +1,212 @@
+/* 홈 훈독 판·오늘의 별 하나·토요일 밤 별자리, 그리고 훈독 마치기 안내(새김+기도).
+   색은 토큰(var())만 쓴다. */
+[data-app="hoondok"] {
+  /* ---------- 훈독 마치기 안내 (기도 단계) ---------- */
+  .md-finish-hint {
+    margin: 16px 0 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  /* ---------- 홈 "오늘의 훈독" 판 (SCR-PWA-043) ---------- */
+  .hd-home {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    justify-content: center;
+    margin: 0;
+    padding: 24px 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .hd-home__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+  }
+  .hd-home__kind {
+    margin: 0;
+    color: var(--accent-strong);
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .hd-home__choice {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    display: flex;
+    gap: 7px;
+  }
+  .hd-home__choice button {
+    min-height: 44px;
+    padding: 0 13px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-full);
+    font-size: 14px;
+    color: var(--ink-2);
+    background: var(--surface);
+  }
+  .hd-home__choice [aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--surface);
+    border-color: var(--ink);
+    font-weight: 650;
+  }
+  .hd-home__sheet {
+    margin-top: 14px;
+    overflow-wrap: anywhere;
+  }
+  .hd-home__topic {
+    margin: 0;
+    font-size: clamp(23px, 6.35vw, 30px);
+    line-height: 1.35;
+    font-weight: 730;
+    letter-spacing: -0.032em;
+    text-wrap: balance;
+  }
+  .hd-home__line {
+    margin: 10px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  .hd-home__open {
+    margin: 14px 0 0;
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 1.65;
+    text-wrap: balance;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .hd-home__sheet {
+    position: relative;
+    padding-right: 23%;
+    min-height: 86px;
+    background: url("/hoondok/cards/twig.webp") no-repeat right center / min(19%, 72px) auto;
+  }
+  .hd-home__sheet:has(.hd-home__scene:not([hidden])) {
+    background: none;
+  }
+  .hd-home__scene {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20%;
+    max-width: 134px;
+    max-height: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--r);
+  }
+  .hd-home__meta {
+    margin: 6px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .hd-home__steps {
+    margin-top: 14px;
+  }
+  .hd-home__steps .mission__dots {
+    margin: 0;
+  }
+  .hd-home__steps-l {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-top: 6px;
+    font-size: var(--fs-2xs);
+    color: var(--ink-3);
+  }
+  .hd-home__chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: var(--r-full);
+    background: var(--ok-soft);
+    color: var(--ok-strong);
+    font-size: var(--fs-2xs);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  /* 마친 날 오늘 새긴 줄 — 형광 표시는 /meditate 의 .md-mark 를 그대로 쓴다 */
+  .hd-home__picked {
+    margin: 12px 0 0;
+    font-family: var(--font-word);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.75;
+    color: var(--ink);
+  }
+  .hd-home__picked-k {
+    display: block;
+    margin-bottom: 2px;
+    font-family: var(--sans);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    line-height: 1.75;
+    color: var(--ink-3);
+  }
+  .hd-home__picked .md-mark {
+    cursor: default;
+  }
+  .hd-home .mission__people {
+    margin-top: 12px;
+  }
+  .hd-home__foot {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+  }
+  .hd-home__go {
+    width: 100%;
+    min-height: 52px;
+    gap: 8px;
+    border-radius: 13px;
+  }
+  .hd-home__hint {
+    display: none;
+    color: var(--ink-2);
+    font-size: 14px;
+  }
+  @media (min-width: 1024px) {
+    .hd-home {
+      padding: 14px 0;
+    }
+    .hd-home__topic {
+      font-size: clamp(28px, 2.65vw, 39px);
+    }
+    .hd-home__open {
+      font-size: 17px;
+      text-wrap: pretty;
+    }
+    .hd-home__go {
+      width: 204px;
+    }
+    .hd-home__hint {
+      display: block;
+    }
+    .hd-home__sheet {
+      min-height: 136px;
+      background-size: min(19%, 112px) auto;
+    }
+  }
+}

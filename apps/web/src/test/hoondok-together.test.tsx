@@ -91,9 +91,33 @@ describe("MissionPeople (홈 실천 카드 N명)", () => {
         </>,
       ),
     );
-    expect(await screen.findByText("오늘 4,748명")).toBeInTheDocument();
+    expect(await screen.findByText("오늘 4,748명이 훈독을 마쳤어요")).toBeInTheDocument();
     expect(screen.queryByTestId("mission-people-study")).toBeNull();
     expect(screen.queryByTestId("mission-people-pray")).toBeNull();
+  });
+
+  it("훈독과 별이 같은 수면 함께한 식구 문장만 남긴다", async () => {
+    respond(() =>
+      json({
+        date: TODAY,
+        count: 14,
+        is_shown: true,
+        threshold: 10,
+        any_is_shown: true,
+        any_count: 14,
+        missions: [{ kind: "meditate", count: 14, is_shown: true }],
+      }),
+    );
+    render(
+      wrap(
+        <>
+          <MissionPeople kind="meditate" />
+          <TogetherLine />
+        </>,
+      ),
+    );
+    expect(await screen.findByTestId("together-line")).toHaveTextContent("14명");
+    expect(screen.queryByTestId("mission-people-meditate")).toBeNull();
   });
 
   it("예전 응답(missions 없음)이면 아무것도 그리지 않는다", async () => {

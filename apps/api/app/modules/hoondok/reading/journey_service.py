@@ -14,7 +14,8 @@ from app.modules.hoondok.content_admin.candidates import filter_results
 from app.modules.hoondok.reading.display_text import to_display_text
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.library_repository import LibraryRepository
-from app.modules.hoondok.reading.library_schemas import LibraryWork
+from app.modules.hoondok.library_categories.library_categories_repository import LibraryCategoryRepository
+from app.modules.hoondok.reading.library_schemas import LibraryCategoryPublic, LibraryCategoryRef, LibraryWork
 from app.modules.hoondok.reading.library_series import series_title
 from app.modules.hoondok.reading.library_service import cover_url, majority_grade
 from app.modules.hoondok.reading.journey_schemas import (
@@ -49,11 +50,14 @@ class JourneyService:
         today_fn: Callable[[], date] = today_kst,
         search_fn: Callable[..., Awaitable[list[SearchResult]]] = hybrid_search,
         library: LibraryRepository | None = None,
+        categories: LibraryCategoryRepository | None = None,
     ) -> None:
         self.repo, self.client, self.periods = repo, client, periods
         self.today_fn, self.search_fn = today_fn, search_fn
         # 장 목차는 서고 리포가 갖는다. 없으면 API-HD-016 의 section 은 항상 None 이다.
         self.sections = library
+        # 서고 분류(ENT-HD-041·042). 없으면 분류 없이 내려 화면은 분류 줄을 숨긴다.
+        self.categories = categories
 
     async def allowed(
         self, scope: Literal["scope_search", "scope_full_text", "scope_jeongseong"]
@@ -90,8 +94,16 @@ class JourneyService:
         }
         # 표지 그림(ENT-HD-027)은 서고 리포가 읽는다. 없으면 모든 저작물이 글자 표지다.
         covers = await self.sections.series_covers() if self.sections else {}
+        works = _works(all_rights, rights, covers)
+        categories = await self._visible_categories()
+        # 숨긴 분류의 시리즈는 보이는 분류 목록에 없으니 category=null("기타")이 된다.
+        by_series = {key: c for c in categories for key in c.series}
+        for work in works:
+            cat = by_series.get(work.series)
+            work.category = LibraryCategoryRef(id=cat.id, name=cat.name) if cat else None
         return LibraryResponse(
-            works=_works(all_rights, rights, covers),
+            works=works,
+            categories=categories,
             items=[
                 LibraryItem(
                     volume=r.volume,
@@ -105,6 +117,18 @@ class JourneyService:
                 for r in rights.values()
             ]
         )
+
+    async def _visible_categories(self) -> list[LibraryCategoryPublic]:
+        """보이는 서고 분류(순서 → 이름순)와 분류 안 순서대로의 시리즈 키."""
+        if self.categories is None:
+            return []
+        visible = await self.categories.list_categories(visible_only=True)
+        if not visible:
+            return []
+        series: dict[uuid.UUID, list[str]] = {}
+        for row in await self.categories.list_series():
+            series.setdefault(row.category_id, []).append(row.series_key)
+        return [LibraryCategoryPublic(id=c.id, name=c.name, series=series.get(c.id, [])) for c in visible]
 
     async def _search(
         self, query: str, volumes: list[str], limit: int

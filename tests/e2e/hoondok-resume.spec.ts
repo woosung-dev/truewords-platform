@@ -7,7 +7,7 @@ const volume = "말씀선집 355권";
 const wordsPath = `/words/${encodeURIComponent(volume)}`;
 
 function resumeCard(page: Page) {
-  return page.locator(".mission").filter({ hasText: "말씀 읽기 · 이어 읽기" });
+  return page.locator(".missions .mission").filter({ hasText: /말씀 (이어 )?읽기/ });
 }
 
 test("로그인: 21단락 구간을 열면 홈 카드가 그 자리를 보이고 누르면 21단락 앞에 도착한다", async ({ page }) => {

@@ -73,7 +73,7 @@ function DoneRunner({ searchParams }: { searchParams: Promise<SearchParams> }) {
         }
         // 기기에 남은 앞 사람의 기록 정리까지 비밀번호 로그인과 같은 함수가 맡는다
         completeSignIn(queryClient, user, status === "created");
-        // 새 계정은 구글 이름을 그대로 쓰므로 먼저 이름 확인 화면을 거친다. 가입 직후 이동 규칙(afterSignupHref)은 그 화면이 맡는다
+        // 새 계정은 구글 이름을 그대로 쓰므로 먼저 이름 확인 화면을 거친다. 그 화면이 끝나면 returnTo 로 보낸다
         router.replace(status === "created" ? nameConfirmHref(returnTo) : returnTo);
       } catch {
         router.replace(onboardingErrorHref("failed", returnTo));

@@ -107,7 +107,9 @@ async def test_edit_keeps_published_snapshot_and_resets_approval():
     await svc.update(unit.id, update, AsyncMock(), uuid.uuid4())
     assert unit.review_status == "draft"
     assert unit.version == 2
-    assert (await svc.list_public())[0].title == "공개 제목"
+    listed = (await svc.list_public())[0]
+    assert listed.title == "공개 제목"
+    assert listed.published_at is not None
     right.status = "withdrawn"
     assert await svc.list_public() == []
     with pytest.raises(HTTPException):
@@ -429,6 +431,22 @@ async def test_public_detail_hides_uncertainty_generation_and_review_note():
     assert admin.uncertainty == data.uncertainty
     assert admin.generation.text_model == "secret-model"
     assert admin.model_dump(mode="json")["review_status"] == "published"
+
+
+@pytest.mark.asyncio
+async def test_public_list_and_detail_carry_book_series_from_rights_ledger():
+    """요약 목록·상세의 책 묶음은 서고와 같은 원장 키(content_rights.book_series)다. 비어 있으면 null."""
+    svc, repo, unit, data, right = published_setup()
+    await svc.action(
+        unit.id,
+        SummaryActionInput(action="publish", version=unit.version),
+        AsyncMock(),
+        uuid.uuid4(),
+    )
+    for stored, expected in [(None, None), ("", None), ("천성경", "천성경")]:
+        right.book_series = stored
+        assert (await svc.list_public())[0].book_series == expected
+        assert (await svc.detail(unit.id)).book_series == expected
 
 
 @pytest.mark.asyncio
