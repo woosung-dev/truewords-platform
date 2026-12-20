@@ -1220,7 +1220,7 @@
     background: var(--hl-3);
   }
 
-  /* 리더 바 : ≥1024px 본문 상단 가로 툴바 (§4.3). 폰·태블릿은 하단 도구 막대(.wd-dock)가 같은 도구(형광펜·노트·AI 요약·목차, AI 요약은 요약이 있는 장만)를 보인다 */
+  /* 리더 바 : ≥1024px 본문 칸 아래에 붙는 도구줄(결정 59·64, §4.3). 폰·태블릿은 하단 도구 막대(.wd-dock)가 같은 도구(형광펜·노트·AI 요약·목차, AI 요약은 요약이 있는 장만)를 보인다 */
   .reader {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1312,21 +1312,30 @@
     color: var(--surface);
   }
 
-  /* ---------- lg: 1024px 이상 — 리더 바가 본문 상단 툴바로 올라온다 ---------- */
+  /* ---------- lg: 1024px 이상 — 리더 바가 본문 칸 아래 도구줄이 된다 ---------- */
   @media (min-width: 1024px) {
+    /* 본문 칸 아래에 붙어 스크롤해도 손 닿는 자리에 남는다. 형광펜 메뉴(30)·토스트(70)보다 아래 층 */
+    .reader-foot {
+      position: sticky;
+      bottom: 0;
+      z-index: 14;
+      margin-top: 24px;
+      padding: 12px 0 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+    }
+    .reader-foot .notice {
+      margin: 0 0 10px;
+    }
     .reader--top {
       display: flex;
-      gap: 4px;
-      margin-top: 14px;
-      padding: 4px;
-      border-radius: var(--r-sm);
-      background: var(--surface);
-      border: 1px solid var(--line);
+      justify-content: center;
+      gap: 6px;
     }
     .reader--top > button {
       flex-direction: row;
       gap: 6px;
-      min-height: 40px;
+      min-height: 44px;
       padding: 0 12px;
       border-radius: var(--r-xs);
       font-size: var(--fs-sm);
@@ -2412,7 +2421,7 @@
    하단 도구 막대(.wd-dock)는 같은 신호로 화면 아래로 가라앉는다. 듣는 중이면 접히지 않고 미니 플레이어를 함께 둔다.
    상태는 section.words 의 data-chrome · data-stuck (use-reading-chrome) 이다. 접힐 때 180~220ms ease-in,
    나타날 때 260ms ease-out. 동작 줄이기에서는 hoondok.css 포괄 규칙이 모션을 끈다.
-   ≥1024px 은 가로 툴바(.reader--top)를 쓰고 이 규칙들을 되돌린다. */
+   ≥1024px 은 본문 칸 아래 도구줄(.reader--top)을 쓰고 이 규칙들을 되돌린다. */
 [data-app="hoondok"] {
   .wd-chrome {
     position: sticky;
@@ -2729,7 +2738,7 @@
     }
   }
 
-  /* ≥1024px : 크롬은 흐름 안에 두고(앱바 아래로 붙지 않음) 독 대신 본문 위 가로 툴바를 쓴다 */
+  /* ≥1024px : 크롬은 흐름 안에 두고(앱바 아래로 붙지 않음) 독 대신 본문 칸 아래 도구줄을 쓴다 */
   @media (min-width: 1024px) {
     .wd-chrome,
     .words[data-stuck] .wd-chrome,

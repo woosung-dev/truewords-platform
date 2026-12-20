@@ -107,19 +107,33 @@ const SIDE_TABS = [
 ] as const;
 type SideTab = (typeof SIDE_TABS)[number]["id"];
 const WIDE_READER = "(min-width: 1400px)";
-function subscribeWideReader(onChange: () => void) {
-  if (typeof window.matchMedia !== "function") return () => {};
-  const media = window.matchMedia(WIDE_READER);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
+// PC(≥1024)는 하단 독 대신 본문 칸 아래 도구줄을 쓴다(library.css 와 같은 값)
+const PC_READER = "(min-width: 1024px)";
+function subscribeMedia(query: string) {
+  return (onChange: () => void) => {
+    if (typeof window.matchMedia !== "function") return () => {};
+    const media = window.matchMedia(query);
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  };
 }
-/** 오른쪽 칸을 두는 넓은 화면인가. 서버·matchMedia 없는 환경(jsdom)은 좁은 화면으로 본다 */
-function useWideReader(): boolean {
+const subscribeWideReader = subscribeMedia(WIDE_READER);
+const subscribePcReader = subscribeMedia(PC_READER);
+/** 미디어 쿼리가 맞는가. 서버·matchMedia 없는 환경(jsdom)은 좁은 화면으로 본다 */
+function useMedia(query: string, subscribe: (onChange: () => void) => () => void): boolean {
   return useSyncExternalStore(
-    subscribeWideReader,
-    () => typeof window.matchMedia === "function" && window.matchMedia(WIDE_READER).matches,
+    subscribe,
+    () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,
     () => false,
   );
+}
+/** 오른쪽 칸을 두는 넓은 화면인가 */
+function useWideReader(): boolean {
+  return useMedia(WIDE_READER, subscribeWideReader);
+}
+/** 본문 칸 아래 도구줄을 쓰는 PC 화면인가 */
+function usePcReader(): boolean {
+  return useMedia(PC_READER, subscribePcReader);
 }
 /** 노트 시트 대상 — 새로 고른 구절(저장할 때 이 색으로 칠한다) 또는 이미 칠한 형광펜 */
 type MemoTarget = { range: TextRange; color: HighlightColor } | { id: string };
@@ -130,7 +144,7 @@ const TOO_LONG = "한 번에 4,000자까지 칠할 수 있어요. 조금 줄여�
 const PHRASE_TOO_LONG = `사진에는 ${PHRASE_MAX}자까지 담을 수 있어요. 조금 줄여서 골라 주세요.`;
 const NO_DECORATIONS: Decoration[] = [];
 
-/** ≥1024px 본문 위 가로 툴바. 폰·태블릿은 하단 독(ReaderDock)이 같은 도구를 보인다. */
+/** ≥1024px 본문 칸 아래에 붙는 도구줄(결정 59·64). 폰·태블릿은 하단 독(ReaderDock)이 같은 도구를 보인다. */
 function ReaderBar({ hasSummary, onAction }: { hasSummary: boolean; onAction: (action: ReaderAction) => void }) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 툴바 배치가 바뀐다
@@ -374,6 +388,7 @@ export function WordsScreen({
   // 읽기 설정(글꼴·정렬·크기·간격). 본문 칸의 CSS 변수로만 걸려 단락 DOM·형광펜 기준(글자 위치)은 그대로다
   const readerSettings = useReaderSettings();
   const isWide = useWideReader();
+  const isPc = usePcReader();
   const [sideTab, setSideTab] = useState<SideTab>("note");
   const citedNoticeRef = useRef<HTMLParagraphElement>(null);
   const rootRef = useRef<HTMLElement>(null);
@@ -859,7 +874,6 @@ export function WordsScreen({
           {doc.authority_grade !== "R" && <AuthorityBadge grade={doc.authority_grade} />}
         </div>
         <div className="lede-rule" />
-        <ReaderBar hasSummary={hasSummary} onAction={handleReaderAction} />
         <div ref={chromeAnchorRef} />
         <div className="wd-chrome" ref={chromeRef}>
           {!isWide && (
@@ -891,8 +905,9 @@ export function WordsScreen({
             total={bodyChunks.length}
             nextHref={doc.page < doc.total_pages ? wordsPageHref(volume, doc.page + 1) : null}
           />
-          {/* 도구를 누른 순간에는 크롬이 보이는 상태다 — 안내를 크롬 안에 두어야 스크롤 위치와 무관하게 보인다 */}
-          {hint && (
+          {/* 도구를 누른 순간에는 크롬이 보이는 상태다 — 안내를 크롬 안에 두어야 스크롤 위치와 무관하게 보인다.
+              PC 는 도구줄이 본문 아래에 붙어 있어 안내도 도구줄 위에 둔다 */}
+          {hint && !isPc && (
             <p className="notice" role="status">
               {hint}
             </p>
@@ -1015,6 +1030,14 @@ export function WordsScreen({
               scope={sectionMarks.scope}
             />
           )}
+        </div>
+        <div className="reader-foot">
+          {hint && isPc && (
+            <p className="notice" role="status">
+              {hint}
+            </p>
+          )}
+          <ReaderBar hasSummary={hasSummary} onAction={handleReaderAction} />
         </div>
       </div>
       {isWide && (

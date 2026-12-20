@@ -1080,7 +1080,7 @@ describe("구절 형광펜", () => {
   it("요약이 없는 장의 읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 고르는 법을 알리고 노트는 노트 탭으로 간다", async () => {
     await showWords();
     await screen.findByText("첫째 단락의 본문");
-    // 폰·태블릿 하단 독과 ≥1024px 가로 툴바가 같은 도구를 보인다. 북마크는 단락 시트에서만 한다
+    // 폰·태블릿 하단 독과 ≥1024px 본문 아래 도구줄이 같은 도구를 보인다. 북마크는 단락 시트에서만 한다
     const bars = screen.getAllByLabelText("읽기 도구");
     expect(bars).toHaveLength(2);
     for (const bar of bars)
@@ -1217,7 +1217,7 @@ describe("AI 요약 전체 화면", () => {
     assets: [],
     next_id: null,
   };
-  /** 하단 독·가로 툴바 중 첫 줄(둘은 같은 도구를 보인다)에서 "AI 요약"을 누른다 */
+  /** 하단 독·본문 아래 도구줄 중 첫 줄(둘은 같은 도구를 보인다)에서 "AI 요약"을 누른다 */
   async function openSummaryScreen() {
     await waitFor(() => expect(screen.getAllByRole("button", { name: "AI 요약" })).toHaveLength(2));
     fireEvent.click(screen.getAllByRole("button", { name: "AI 요약" })[0]);
