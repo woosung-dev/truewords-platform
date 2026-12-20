@@ -1055,7 +1055,7 @@ function StepPray({
       </button>
       <p className="md-private">
         <LockIcon size={20} aria-hidden="true" />
-        {isSignedIn ? "고른 답과 적은 글은 내 계정에만 남아요." : GUEST_FINISH_TEXT}
+        {isSignedIn ? "고른 답과 적은 글은 내 계정에 저장돼요." : GUEST_FINISH_TEXT}
       </p>
     </>
   );
