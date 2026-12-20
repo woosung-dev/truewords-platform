@@ -2566,6 +2566,8 @@
     justify-content: space-between;
     gap: 12px;
     min-height: 76px;
+    /* 읽음 칸·묵상 입구 다음에 올 때도 같은 10px 간격. 맨 위일 때는 부제 아래 여백(14px)과 겹쳐 그대로다 */
+    margin-top: 10px;
     padding: 14px 14px 14px 20px;
     border-radius: var(--r);
     background: var(--accent);
