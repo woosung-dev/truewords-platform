@@ -372,34 +372,154 @@
     stroke-width: 2.4;
     stroke-linecap: round;
   }
-  .lib .shelf--works {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    overflow: visible;
+  /* 책 선반(결정 15·16) — 머리 줄은 제목·수 + 전체/즐겨찾기 필터, 카드는 표지·이름·핀 + 원문 읽기/AI 요약 두 칸 */
+  .lib-books-head {
+    flex-wrap: wrap;
+    gap: 12px;
   }
-  .lib .shelf--works .shelf__item {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+  .lib-books-head__n {
+    margin-left: 6px;
+    color: var(--ink-3);
+    font-weight: 600;
+  }
+  .lib-seg {
+    display: inline-flex;
     gap: 4px;
-    min-height: 0;
-    padding: 0 0 12px;
+    padding: 4px;
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+  }
+  .lib-seg button {
+    min-width: 88px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--r-xs);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--ink-2);
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
+  }
+  .lib-seg button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-1);
+  }
+  .lib-books {
+    display: grid;
+    gap: 12px;
+  }
+  .bk {
     border: 1px solid var(--line);
     border-radius: var(--r);
     background: var(--surface);
     overflow: hidden;
-    box-shadow: 0 12px 24px -18px color-mix(in srgb, var(--book-2) 70%, transparent);
   }
-  .lib .shelf--works .shelf__item > b,
-  .lib .shelf--works .shelf__item > span:not(.cover) {
-    margin-inline: 12px;
+  .bk__hd {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 8px 16px 16px;
   }
-  .lib .shelf--works .shelf__item > b {
-    margin-top: 8px;
+  .bk .cover {
+    flex: none;
+    align-self: center;
+    width: 52px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+  }
+  .bk .cover__t {
+    min-height: 66px;
+    padding: 3px 2px;
+    font-size: var(--fs-2xs);
+  }
+  .bk .cover__img {
+    height: 66px;
+  }
+  .bk__nm {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .bk__nm b {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    word-break: keep-all;
+  }
+  .bk__nm span {
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+  }
+  .bk__nm .badge {
+    margin-top: 4px;
+  }
+  /* 전체 메뉴 핀(.mn-pin)과 같은 모양 — 켜짐은 색만이 아니라 채운 핀으로도 보인다 */
+  .bk__pin {
+    flex: none;
+    align-self: flex-start;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--ink-3);
+    transition:
+      color 0.15s ease,
+      transform 0.12s ease;
+  }
+  .bk__pin[aria-pressed="true"] {
+    color: var(--accent);
+  }
+  .bk__pin:active {
+    transform: scale(0.9);
+  }
+  .bk__ft {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--line);
+  }
+  .bk__ft > * {
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 8px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-align: center;
+  }
+  .bk__read {
+    color: var(--ink);
+  }
+  .bk__ft > * + * {
+    border-left: 1px solid var(--line);
+  }
+  .bk__read:only-child {
+    grid-column: 1 / -1;
+  }
+  .bk__sum {
+    color: var(--accent-strong);
+    font-weight: 700;
+  }
+  .bk__none {
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+  a.bk__read:active,
+  a.bk__sum:active {
+    background: var(--surface-2);
+  }
+  @media (hover: hover) {
+    a.bk__read:hover,
+    a.bk__sum:hover {
+      background: var(--surface-2);
+    }
   }
   /* 저작물 표지(A안) — 책 그림·문양 없이 종이색 바탕 + 가는 테두리 + 제목 글자만. 강조는 굵기와 배치로 한다 */
   .cover {
@@ -439,14 +559,10 @@
     object-fit: cover;
     background: var(--surface-2);
   }
-  @media (hover: hover) {
-    .lib .shelf__item:hover .cover__t {
-      border-color: var(--line-3);
-    }
-  }
   @media (min-width: 768px) {
-    .lib .shelf--works {
-      grid-template-columns: repeat(3, minmax(0, 220px));
+    /* 서고 본문 폭(약 680px)에서는 3열이면 책 이름이 세 줄로 꺾이므로 2열로 둔다 */
+    .lib-books {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
     }
     .cover {

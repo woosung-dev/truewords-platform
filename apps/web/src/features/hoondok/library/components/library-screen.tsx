@@ -3,6 +3,8 @@
 // SCR-PWA-007 말씀 서고. PLAN-HD-007 로 저작물(works) → 권 → 장 3계층의 첫 칸이 됐다.
 // 머리는 인사 + 큰 검색창 + 작은 부엉이(결정 11), 그 아래 이어 읽기(기록이 없으면 처음 방문) 카드다.
 // 이어 읽기는 로그인 시 서버 값 우선, 없으면 기기 값 1회 업로드(§2-13). 최근 읽은 목록은 로그인만 보인다(결정 17).
+// 책 카드는 AI 요약 수를 보이고, 핀(전체 메뉴와 같은 즐겨찾기 저작물)으로 즐겨찾기 필터에 모은다(결정 15·16).
+import { PushPinIcon } from "@phosphor-icons/react/dist/ssr/PushPin";
 import { useQuery } from "@tanstack/react-query";
 import type { LibraryItem, LibraryWork, ReadingPositionItem } from "@truewords/api-client-ts/types";
 import { BookOpenText, ChevronRight, Search } from "lucide-react";
@@ -10,7 +12,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { AuthorityBadge, HoondokMascot } from "@/components/hoondok";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { sectionsKey } from "../../query-keys";
+import { toggleWorkFavorite, useFavorites } from "../../menu/favorites";
+import { aiSummaryListKey, sectionsKey } from "../../query-keys";
+import { summariesAPI } from "../../summaries/api";
 import { useKstDate } from "../../use-kst-date";
 import { libraryAPI, seriesHref, verseNumber, wordsHref } from "../api";
 import { libraryQueryOptions } from "../library-query";
@@ -188,6 +192,64 @@ function RecentReadings({ positions }: { positions: readonly ReadingPositionItem
   );
 }
 
+/**
+ * 책 카드(결정 15·16). 원문 읽기는 허용 권이 하나뿐이면 바로 원문, 아니면 권 목록으로 간다.
+ * AI 요약 수는 요약 목록을 book_series 로 센 값이고, 목록을 받아 0건임을 알 때만 "아직 없어요"를 쓴다.
+ */
+function BookCard({
+  work,
+  volumes,
+  summaryCount,
+  isPinned,
+}: {
+  work: LibraryWork;
+  volumes: readonly LibraryItem[];
+  summaryCount: number | null;
+  isPinned: boolean;
+}) {
+  const only = volumes.length === 1 && volumes[0].scope_full_text ? volumes[0] : null;
+  // [가정] 요약 목록은 권(volume)으로만 거를 수 있다 — 한 권짜리 책만 그 권으로 거르고, 나머지는 전체 요약 목록으로 간다
+  const summaryHref = only ? `/summaries?volume=${encodeURIComponent(only.volume)}` : "/summaries";
+  return (
+    <article className="bk" aria-label={work.title}>
+      <div className="bk__hd">
+        <WorkCover title={work.title} coverUrl={work.cover_url} />
+        <div className="bk__nm">
+          <b>{work.title}</b>
+          <span>{volumeSummary(work)}</span>
+          <GradeBadge grade={work.authority_grade} />
+        </div>
+        <button
+          className="bk__pin"
+          type="button"
+          aria-pressed={isPinned}
+          aria-label={`${work.title} 즐겨찾기`}
+          onClick={() => toggleWorkFavorite({ series: work.series, title: work.title })}
+        >
+          <PushPinIcon size={22} weight={isPinned ? "fill" : "regular"} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="bk__ft">
+        <Link
+          className="bk__read"
+          href={only ? wordsHref(only.volume) : seriesHref(work.series)}
+          aria-label={`${work.title} 원문 읽기`}
+        >
+          원문 읽기
+        </Link>
+        {summaryCount === null ? null : summaryCount > 0 ? (
+          <Link className="bk__sum" href={summaryHref} aria-label={`${work.title} AI 요약 ${summaryCount}개`}>
+            AI 요약 {summaryCount}개
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+        ) : (
+          <span className="bk__none">AI 요약은 아직 없어요</span>
+        )}
+      </div>
+    </article>
+  );
+}
+
 export function LibraryScreen() {
   const query = useQuery({ ...libraryQueryOptions, retry: false, staleTime: 0 });
   const { user, isLoading: isUserLoading } = useCurrentUser();
@@ -196,6 +258,15 @@ export function LibraryScreen() {
   const positions = useReadingPositions(isLoggedIn);
   const items = query.data?.items ?? [];
   const works = query.data?.works ?? [];
+  // 책 카드의 AI 요약 수. 요약 목록 화면(/summaries)과 같은 쿼리라 캐시를 함께 쓴다
+  const summaries = useQuery({
+    queryKey: aiSummaryListKey(),
+    queryFn: ({ signal }) => summariesAPI.list(signal),
+    retry: false,
+    staleTime: 0,
+  });
+  const favorites = useFavorites();
+  const [filter, setFilter] = useState<"all" | "fav">("all");
 
   // 로그인 뒤 비로그인 기기 기록(읽음 표시·이어 읽기)을 계정으로 한 번 올린다. 반대 방향 복사는 하지 않는다.
   useReadingSync(user?.id ?? null);
@@ -214,6 +285,12 @@ export function LibraryScreen() {
   // [미정] 처음 방문의 첫 책 — 지금은 서버 순서의 첫 공개 권이다
   const firstItem = isRecordKnown && !hasRecord ? (items.find((item) => item.scope_full_text) ?? null) : null;
   const recent = positions.items.filter((item) => readable(item.volume));
+  const summaryCountOf = (series: string) =>
+    summaries.isSuccess ? summaries.data.filter((item) => item.book_series === series).length : null;
+  const isPinned = (series: string) => favorites.works.some((saved) => saved.series === series);
+  // 즐겨찾기 수는 지금 서고에 있는 책만 센다 — 공개가 닫힌 저작물의 옛 핀은 세지 않는다
+  const pinned = works.filter((work) => isPinned(work.series));
+  const books = filter === "fav" ? pinned : works;
 
   return (
     <section className="col lib">
@@ -239,10 +316,25 @@ export function LibraryScreen() {
           </span>
         </Link>
       </div>
-      <div className="sect">
-        <div className="sect__head lb-works-head">
-          <h2 className="sect__title">저작물</h2>
-          <span className="sect__meta">검색·원문 공개 권리를 확인한 저작물</span>
+      <section className="sect" aria-labelledby="lib-books-h">
+        <div className="sect__head lib-books-head">
+          <h2 id="lib-books-h" className="sect__title">
+            책
+            {query.isSuccess && (
+              <span className="lib-books-head__n">{works.length > 0 ? books.length : items.length}</span>
+            )}
+          </h2>
+          {works.length > 0 && (
+            // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
+            <div className="lib-seg" role="group" aria-label="책 필터">
+              <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
+                전체
+              </button>
+              <button type="button" aria-pressed={filter === "fav"} onClick={() => setFilter("fav")}>
+                즐겨찾기 <span className="num">{pinned.length}</span>
+              </button>
+            </div>
+          )}
         </div>
         {query.isPending ? (
           <p className="sf-status" role="status" aria-busy="true">
@@ -271,25 +363,24 @@ export function LibraryScreen() {
             </Link>
           </div>
         ) : works.length > 0 ? (
-          <div className="shelf shelf--works">
-            {works.map((work) => {
-              const volumes = items.filter((item) => item.book_series === work.series);
-              // 허용 권이 하나뿐이면 권 목록 한 칸을 건너뛰고 바로 원문으로 간다
-              const only = volumes.length === 1 && volumes[0].scope_full_text ? volumes[0] : null;
-              return (
-                <Link
+          books.length > 0 ? (
+            <div className="lib-books">
+              {books.map((work) => (
+                <BookCard
                   key={work.series}
-                  className="shelf__item"
-                  href={only ? wordsHref(only.volume) : seriesHref(work.series)}
-                >
-                  <WorkCover title={work.title} coverUrl={work.cover_url} />
-                  <b>{work.title}</b>
-                  <span>{volumeSummary(work)}</span>
-                  <GradeBadge grade={work.authority_grade} />
-                </Link>
-              );
-            })}
-          </div>
+                  work={work}
+                  volumes={items.filter((item) => item.book_series === work.series)}
+                  summaryCount={summaryCountOf(work.series)}
+                  isPinned={isPinned(work.series)}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="lib-empty">
+              <b>아직 즐겨찾기한 책이 없어요.</b>
+              <br />책 카드 오른쪽 위 핀을 누르면 여기에 모여요.
+            </p>
+          )
         ) : (
           // 원장에 book_series 가 없는 행만 있는 경우. 저작물로 묶지 못하므로 권 목록 그대로 보인다
           <div className="shelf">
@@ -318,7 +409,7 @@ export function LibraryScreen() {
             })}
           </div>
         )}
-      </div>
+      </section>
       {isLoggedIn && positions.isSuccess && query.isSuccess && <RecentReadings positions={recent} />}
       <p className="notice">
         검색과 원문 공개 권한은 각각 확인합니다. 판본·화자·공식성이 확인되지 않은 값은 지어내지 않습니다.

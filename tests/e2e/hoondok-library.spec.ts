@@ -18,7 +18,7 @@ for (const width of [375, 768, 1280]) {
     const response = await page.goto("/library");
     expect(response?.status()).toBe(200);
     // 저작물 → 권 → 원문 3계층 (PLAN-HD-007)
-    await page.getByRole("link", { name: new RegExp(workTitle) }).click();
+    await page.getByRole("link", { name: `${workTitle} 원문 읽기`, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${seriesPath}$`));
     await expect(page.getByRole("link", { name: /^1권/ })).toBeVisible();
     await page.getByRole("link", { name: /355권/ }).click();

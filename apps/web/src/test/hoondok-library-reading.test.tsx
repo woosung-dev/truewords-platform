@@ -229,8 +229,11 @@ beforeEach(() => {
 describe("서고 저작물 계층", () => {
   it("저작물 카드는 권 수·등급과 함께 권 목록으로 간다", async () => {
     show(LibraryPage());
-    const card = await screen.findByRole("link", { name: /문선명선생 말씀선집/ });
-    expect(card).toHaveAttribute("href", seriesHref(SERIES));
+    const card = await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    expect(within(card).getByRole("link", { name: "문선명선생 말씀선집 원문 읽기" })).toHaveAttribute(
+      "href",
+      seriesHref(SERIES),
+    );
     expect(within(card).getByText("2/615권 공개")).toBeInTheDocument();
   });
   it("허용된 권이 하나뿐이면 권 목록을 건너뛰고 원문으로 간다", async () => {
@@ -239,9 +242,46 @@ describe("서고 저작물 계층", () => {
       works: [{ ...WORK, volume_count: 1, allowed_count: 1 }],
     });
     show(LibraryPage());
-    const card = await screen.findByRole("link", { name: /문선명선생 말씀선집/ });
-    expect(card).toHaveAttribute("href", wordsHref(VOLUME));
+    const card = await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    expect(within(card).getByRole("link", { name: "문선명선생 말씀선집 원문 읽기" })).toHaveAttribute(
+      "href",
+      wordsHref(VOLUME),
+    );
     expect(within(card).getByText("1권")).toBeInTheDocument();
+  });
+  // 결정 15 — 요약 수는 요약 목록을 책(book_series)으로 세고, 0개면 없다고 말한다
+  it("AI 요약이 없는 책은 '아직 없어요'를, 있는 책은 요약 수를 보인다", async () => {
+    show(LibraryPage());
+    const card = await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    expect(await within(card).findByText("AI 요약은 아직 없어요")).toBeInTheDocument();
+    cleanup();
+
+    vi.mocked(summariesAPI.list).mockResolvedValueOnce([
+      { id: "s1", title: "감사의 길", book_series: SERIES },
+      { id: "s2", title: "다른 책", book_series: "other" },
+    ] as never);
+    show(LibraryPage());
+    const next = await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    expect(await within(next).findByRole("link", { name: "문선명선생 말씀선집 AI 요약 1개" })).toBeInTheDocument();
+    expect(within(next).queryByText("AI 요약은 아직 없어요")).not.toBeInTheDocument();
+  });
+  // 결정 16 — 핀은 전체 메뉴와 같은 즐겨찾기 저작물이고, 누르면 즐겨찾기 필터에 바로 모인다
+  it("책 핀을 누르면 즐겨찾기 필터에 그 책이 모인다", async () => {
+    show(LibraryPage());
+    await screen.findByRole("article", { name: "문선명선생 말씀선집" });
+    fireEvent.click(screen.getByRole("button", { name: /^즐겨찾기\s*0$/ }));
+    expect(screen.getByText("아직 즐겨찾기한 책이 없어요.")).toBeInTheDocument();
+    expect(screen.queryByRole("article", { name: "문선명선생 말씀선집" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    const pin = screen.getByRole("button", { name: "문선명선생 말씀선집 즐겨찾기" });
+    expect(pin).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(pin);
+    expect(pin).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: /^즐겨찾기\s*1$/ }));
+    expect(screen.getByRole("article", { name: "문선명선생 말씀선집" })).toBeInTheDocument();
+    expect(screen.queryByText("아직 즐겨찾기한 책이 없어요.")).not.toBeInTheDocument();
   });
   it("저작물로 묶이지 않은 원장은 지금까지처럼 권 목록을 보인다", async () => {
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [{ ...ITEM, book_series: null }], works: [] });

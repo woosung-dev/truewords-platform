@@ -174,8 +174,8 @@ describe("말씀 서고", () => {
     });
     const { container } = show(LibraryPage());
     await screen.findAllByRole("img", { name: "천성경" });
-    // 선반만 본다 — 위쪽 이어 읽기·처음 방문 카드도 같은 표지를 쓴다
-    const shelf = container.querySelector<HTMLElement>(".shelf") as HTMLElement;
+    // 책 선반만 본다 — 위쪽 이어 읽기·처음 방문 카드도 같은 표지를 쓴다
+    const shelf = container.querySelector<HTMLElement>(".lib-books") as HTMLElement;
     const img = within(shelf).getByRole("img", { name: "천성경" });
     expect(img).toHaveAttribute("src", "/api/backend/hoondok/library/cheonseong_gyeong/cover?v=a");
     expect(shelf.querySelectorAll(".cover__img")).toHaveLength(1);
