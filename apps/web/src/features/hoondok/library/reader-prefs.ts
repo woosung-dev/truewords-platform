@@ -21,7 +21,7 @@ export const READER_RANGES: Record<ReaderStep, { min: number; max: number }> = {
   pg: { min: -3, max: 3 },
 };
 
-// [가정] 기본 글꼴은 지금 본문 글꼴(고딕)을 그대로 둔다 — 시안의 기본 명조로 바꿀지는 확인 필요
+// [미정] 기본 글꼴(시안은 명조, 지금 본문은 고딕)은 아직 정하지 않았다 — 정할 때까지 지금 본문 글꼴(고딕)을 그대로 둔다
 export const DEFAULT_READER_PREFS: ReaderPrefs = { font: "sans", align: "left", size: 0, lh: 0, pg: 0 };
 
 function isStep(value: unknown, step: ReaderStep): value is number {
