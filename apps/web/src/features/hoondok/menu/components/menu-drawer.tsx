@@ -15,6 +15,7 @@ import { openDialog } from "@/components/hoondok/dialog-sheet";
 import { seriesHref } from "@/features/hoondok/library/api";
 import { libraryQueryOptions } from "@/features/hoondok/library/library-query";
 import {
+  FAVORITE_WORKS_MAX,
   type Favorites,
   readFavorites,
   toggleMenuFavorite,
@@ -207,7 +208,8 @@ function useWorksQuery(isNeeded: boolean) {
   });
 }
 
-type Undo = { message: string; restore: () => void };
+// 알림 한 줄. restore 가 있으면 되돌리기 버튼을 함께 보인다(초기화), 없으면 안내만 한다(즐겨찾기 상한)
+type Undo = { message: string; restore?: () => void };
 
 export function MenuDrawer({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -273,8 +275,8 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
     setUndo(null);
   }
   function toggleWork(work: LibraryWork) {
-    toggleWorkFavorite({ series: work.series, title: work.title });
-    setUndo(null);
+    const isToggled = toggleWorkFavorite({ series: work.series, title: work.title });
+    setUndo(isToggled ? null : { message: `즐겨찾기는 ${FAVORITE_WORKS_MAX}권까지 둘 수 있어요` });
   }
 
   const menuChips = favorites.menu.map(availableMenuItem).filter((item): item is MenuItem => item !== undefined);
@@ -337,16 +339,18 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
               {undo && (
                 <>
                   <span id="mn-undo-msg">{undo.message}</span>
-                  <button
-                    type="button"
-                    aria-describedby="mn-undo-msg"
-                    onClick={() => {
-                      undo.restore();
-                      setUndo(null);
-                    }}
-                  >
-                    되돌리기
-                  </button>
+                  {undo.restore && (
+                    <button
+                      type="button"
+                      aria-describedby="mn-undo-msg"
+                      onClick={() => {
+                        undo.restore?.();
+                        setUndo(null);
+                      }}
+                    >
+                      되돌리기
+                    </button>
+                  )}
                 </>
               )}
             </div>

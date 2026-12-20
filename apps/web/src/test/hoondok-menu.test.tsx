@@ -165,6 +165,21 @@ describe("전체 메뉴 드로어", () => {
     );
   });
 
+  it("즐겨찾는 말씀이 60권이면 말씀 탭의 새 핀은 켜지 않고 안내한다", async () => {
+    const saved = Array.from({ length: 60 }, (_, i) => ({ series: `s${i}`, title: `책 ${i}` }));
+    window.localStorage.setItem(KEY, JSON.stringify({ menu: [], works: saved }));
+    vi.mocked(libraryAPI.list).mockResolvedValue({ items: [], works: [WORK] });
+    const dialog = openMenu();
+    fireEvent.click(within(dialog).getByRole("tab", { name: "말씀" }));
+
+    const pin = await within(dialog).findByRole("button", { name: "천성경 즐겨찾기" });
+    fireEvent.click(pin);
+    expect(pin).toHaveAttribute("aria-pressed", "false");
+    expect(JSON.parse(window.localStorage.getItem(KEY) ?? "{}").works).toHaveLength(60);
+    expect(within(dialog).getByRole("status")).toHaveTextContent("즐겨찾기는 60권까지 둘 수 있어요");
+    expect(within(dialog).queryByRole("button", { name: "되돌리기" })).toBeNull();
+  });
+
   it("서고 목록을 받지 못하면 이유와 다시 시도를 보인다", async () => {
     vi.mocked(libraryAPI.list).mockRejectedValue(new Error("offline"));
     const dialog = openMenu();
