@@ -620,6 +620,49 @@
 [data-app="hoondok"] .sum-questions .wd-med__write {
   margin-top: 12px;
 }
+/* 마지막 카드 끝 — 다음 요약 제목 또는 마지막 요약 안내 */
+[data-app="hoondok"] .sum-next {
+  margin: 8px 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--ink-3);
+  word-break: keep-all;
+}
+[data-app="hoondok"] .sum-next b {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+/* 폰 ②~⑤ 끝 "핵심 다시 보기" — 넘겨 버린 ①의 핵심 한 줄을 접어 둔다 */
+[data-app="hoondok"] .sum-keep {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+[data-app="hoondok"] .sum-keep summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+  list-style: none;
+  cursor: pointer;
+}
+[data-app="hoondok"] .sum-keep summary::-webkit-details-marker {
+  display: none;
+}
+[data-app="hoondok"] .sum-keep[open] summary svg {
+  transform: rotate(180deg);
+}
+[data-app="hoondok"] .sum-keep__lead {
+  margin: 0;
+  padding: 0 0 12px;
+  font-family: var(--font-scripture);
+  font-size: var(--fs-md);
+  line-height: 1.75;
+  color: var(--ink-2);
+  word-break: keep-all;
+}
 [data-app="hoondok"] .sum-steps {
   display: grid;
   gap: 12px;

@@ -149,6 +149,53 @@ it("상세는 카드 5장(그림·핵심 → 요점 → 차근히 → 근거 →
   expect(evidence).toHaveAttribute("href", "/words/%EC%B2%9C%EC%84%B1%EA%B2%BD.pdf?section=2");
 });
 
+it("마지막 요약이면 '…의 마지막 요약이에요'와 권 전체 요약 링크를 보인다", async () => {
+  vi.mocked(summariesAPI.detail).mockResolvedValue(detail);
+  wrap(<SummaryDetailScreen id="one" />);
+  fireEvent.click(await screen.findByRole("button", { name: "되새길 물음" }));
+  expect(screen.getByText("천성경의 마지막 요약이에요")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "전체 요약" })).toHaveAttribute(
+    "href",
+    "/summaries?volume=%EC%B2%9C%EC%84%B1%EA%B2%BD.pdf",
+  );
+});
+
+it("다음 요약이 있으면 마지막 카드에 '다음 요약 · 제목' 줄을 보인다", async () => {
+  vi.mocked(summariesAPI.detail).mockImplementation(async (id: string) =>
+    id === "one" ? { ...detail, next_id: "two" } : { ...detail, id: "two", title: "하나님의 속성", next_id: null },
+  );
+  wrap(<SummaryDetailScreen id="one" />);
+  fireEvent.click(await screen.findByRole("button", { name: "되새길 물음" }));
+  const line = await screen.findByText("하나님의 속성");
+  expect(line.closest("p")).toHaveTextContent("다음 요약 · 하나님의 속성");
+  expect(screen.queryByText("천성경의 마지막 요약이에요")).not.toBeInTheDocument();
+});
+
+it("화살표 키로 카드를 넘기고, 답 칸 안에서는 넘기지 않는다", async () => {
+  vi.mocked(summariesAPI.detail).mockResolvedValue(detail);
+  wrap(<SummaryDetailScreen id="one" />);
+  await screen.findByRole("heading", { level: 2, name: "하나님의 실존" });
+  fireEvent.keyDown(document, { key: "ArrowRight" });
+  expect(screen.getByRole("button", { name: "요점" })).toHaveAttribute("aria-current", "step");
+  fireEvent.keyDown(document, { key: "ArrowLeft" });
+  expect(screen.getByRole("button", { name: "그림·핵심" })).toHaveAttribute("aria-current", "step");
+  fireEvent.click(screen.getByRole("button", { name: "되새길 물음" }));
+  const box = screen.getByRole("textbox", { name: "오늘 무엇에서 원인을 느꼈나요?" });
+  fireEvent.keyDown(box, { key: "ArrowLeft" });
+  expect(screen.getByRole("button", { name: "되새길 물음" })).toHaveAttribute("aria-current", "step");
+});
+
+it("좁은 화면에서는 첫 카드 뒤 카드마다 '핵심 다시 보기'로 핵심 한 줄을 다시 펼친다", async () => {
+  vi.mocked(summariesAPI.detail).mockResolvedValue(detail);
+  wrap(<SummaryDetailScreen id="one" />);
+  await screen.findByRole("heading", { level: 2, name: "하나님의 실존" });
+  expect(screen.queryByText("핵심 다시 보기")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  const region = screen.getByRole("region", { name: "요점" });
+  expect(within(region).getByText("핵심 다시 보기")).toBeInTheDocument();
+  expect(within(region).getByText(detail.lead)).toBeInTheDocument();
+});
+
 it("⑤에서 저장하면 묵상 노트가 된다", async () => {
   session.user = { id: "u1" };
   vi.mocked(notesAPI.saveMeditate).mockImplementation(async (body) => ({

@@ -3,9 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { SummaryDetail } from "@truewords/api-client-ts/types";
-import { ArrowRight, BookOpenText, ChevronLeft, ChevronRight, Info, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Info, List, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, type TouchEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 import { wordsHref, wordsSectionHref } from "../library/api";
 import { MeditateWrite, meditateQuestions } from "../library/components/meditate-card";
 import { libraryQueryOptions } from "../library/library-query";
@@ -177,6 +177,24 @@ const CARD_NAMES: Record<CardId, string> = {
   questions: "되새길 물음",
 };
 
+/** 마지막 카드 끝 — 다음 요약 제목, 없으면 이 저작물의 마지막 요약임을 알린다.
+ *  상세 응답에는 다음 요약 id 만 있어 제목은 그 요약을 받아 온다(같은 키라 "다음 요약"을 누르면 바로 보인다). 못 받으면 줄을 뺀다 */
+function NextSummaryLine({ nextId, work }: { nextId: string | null; work: string }) {
+  const next = useQuery({
+    queryKey: aiSummaryKey(nextId ?? ""),
+    queryFn: ({ signal }) => summariesAPI.detail(nextId ?? "", signal),
+    enabled: nextId !== null,
+    retry: false,
+  });
+  if (nextId === null) return <p className="sum-next">{work}의 마지막 요약이에요</p>;
+  if (!next.data) return null;
+  return (
+    <p className="sum-next">
+      다음 요약 · <b>{next.data.title}</b>
+    </p>
+  );
+}
+
 export function SummaryDetailScreen({ id }: { id: string }) {
   const query = useQuery({
     queryKey: aiSummaryKey(id),
@@ -194,6 +212,68 @@ export function SummaryDetailScreen({ id }: { id: string }) {
   const { drafts, onDraft } = useMeditateDrafts();
   const cardRef = useRef<HTMLElement>(null);
   const moved = useRef(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const questions = item ? meditateQuestions(item) : [];
+  const cards: CardId[] = item
+    ? [
+        "lead",
+        ...(item.key_points.length ? (["points"] as const) : []),
+        "body",
+        ...(item.evidence.length ? (["evidence"] as const) : []),
+        ...(questions.length ? (["questions"] as const) : []),
+      ]
+    : [];
+  // 넓은 화면은 ①을 왼쪽에 늘 두고 오른쪽에서 ②~⑤를 넘긴다
+  const steps = wide ? cards.filter((card) => card !== "lead") : cards;
+  // 근거 주소(?ev=)로 들어오면 근거 카드에서 시작한다
+  const current: CardId =
+    picked && steps.includes(picked)
+      ? picked
+      : evidenceView.open !== null && steps.includes("evidence")
+        ? "evidence"
+        : steps[0];
+  const at = steps.indexOf(current);
+  const go = (card: CardId) => {
+    moved.current = true;
+    setPicked(card);
+  };
+  /** 앞뒤 카드로 넘긴다 — 끝에서는 멈춘다 */
+  const step = (delta: 1 | -1) => {
+    const card = steps[at + delta];
+    if (card) go(card);
+  };
+  // 좌우 화살표 키로 넘긴다. 글을 적는 칸·접는 줄·대화상자 안·근거 미리보기가 열린 동안(근거끼리 넘긴다)은 그대로 둔다
+  const onArrowKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (evidenceView.open !== null) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest("textarea, input, select, summary, dialog, [contenteditable]"))
+      return;
+    event.preventDefault();
+    step(event.key === "ArrowRight" ? 1 : -1);
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => onArrowKey(event);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  // 카드를 좌우로 밀어 넘긴다 — 세로 스크롤과 헷갈리지 않게 가로로 충분히 민 것만 센다. 답 칸·가로로 넘기는 표·그림 고르기는 뺀다
+  const onTouchStart = (event: TouchEvent<HTMLElement>) => {
+    const target = event.target;
+    const skip = target instanceof Element && target.closest("textarea, .sum-table, .sum-art__pick");
+    const point = event.touches[0];
+    touch.current = skip || !point ? null : { x: point.clientX, y: point.clientY };
+  };
+  const onTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    const start = touch.current;
+    const point = event.changedTouches[0];
+    touch.current = null;
+    if (!start || !point) return;
+    const dx = point.clientX - start.x;
+    const dy = point.clientY - start.y;
+    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) step(dx < 0 ? 1 : -1);
+  };
   // 카드를 넘기면 새 카드 머리로 초점·화면을 옮긴다(처음 그릴 때는 그대로)
   // biome-ignore lint/correctness/useExhaustiveDependencies: 고른 카드가 바뀔 때만 옮긴다
   useEffect(() => {
@@ -215,28 +295,6 @@ export function SummaryDetailScreen({ id }: { id: string }) {
   const crumbs = item.group_title.split(" · ").filter(Boolean);
   // 근거 번호 이름 — 천성경 "말씀", 평화경 "문단"(연설문 안 순번)
   const unit = item.paragraph_label ?? "말씀";
-  const questions = meditateQuestions(item);
-  const cards: CardId[] = [
-    "lead",
-    ...(item.key_points.length ? (["points"] as const) : []),
-    "body",
-    ...(item.evidence.length ? (["evidence"] as const) : []),
-    ...(questions.length ? (["questions"] as const) : []),
-  ];
-  // 넓은 화면은 ①을 왼쪽에 늘 두고 오른쪽에서 ②~⑤를 넘긴다
-  const steps = wide ? cards.filter((card) => card !== "lead") : cards;
-  // 근거 주소(?ev=)로 들어오면 근거 카드에서 시작한다
-  const current: CardId =
-    picked && steps.includes(picked)
-      ? picked
-      : evidenceView.open !== null && steps.includes("evidence")
-        ? "evidence"
-        : steps[0];
-  const at = steps.indexOf(current);
-  const go = (card: CardId) => {
-    moved.current = true;
-    setPicked(card);
-  };
   const openEvidence = (event: MouseEvent<HTMLAnchorElement>, index: number) => {
     // 새 탭·새 창(보조키·가운데 버튼)은 지금처럼 원문 뷰로 간다
     if (index < 0 || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -257,8 +315,17 @@ export function SummaryDetailScreen({ id }: { id: string }) {
       />
     );
 
+  // 넘기는 카드(ref 가 있는 쪽)만 밀어 넘기기를 받고 넘기는 법을 읽어 준다. 왼쪽에 늘 두는 ①은 넘기지 않는다
   const renderCard = (card: CardId, ref?: typeof cardRef) => (
-    <section className="sum-card" aria-label={CARD_NAMES[card]} ref={ref} tabIndex={ref ? -1 : undefined}>
+    <section
+      className="sum-card"
+      aria-label={CARD_NAMES[card]}
+      aria-describedby={ref ? "sum-swipe-hint" : undefined}
+      ref={ref}
+      tabIndex={ref ? -1 : undefined}
+      onTouchStart={ref ? onTouchStart : undefined}
+      onTouchEnd={ref ? onTouchEnd : undefined}
+    >
       <p className="sum-notice" role="note">
         <Info size={15} aria-hidden="true" />
         {AI_NOTICE}
@@ -346,6 +413,19 @@ export function SummaryDetailScreen({ id }: { id: string }) {
           </ol>
         </>
       )}
+      {ref && card === steps[steps.length - 1] && (
+        <NextSummaryLine nextId={item.next_id ?? null} work={item.work_title} />
+      )}
+      {/* 폰에서는 ①이 넘겨져 안 보이므로 ②~⑤ 끝에 핵심 한 줄을 접어 둔다(넓은 화면은 왼쪽에 늘 있다) */}
+      {!wide && card !== "lead" && (
+        <details className="sum-keep">
+          <summary>
+            핵심 다시 보기
+            <ChevronDown size={18} aria-hidden="true" />
+          </summary>
+          <p className="sum-keep__lead">{item.lead}</p>
+        </details>
+      )}
     </section>
   );
 
@@ -376,6 +456,9 @@ export function SummaryDetailScreen({ id }: { id: string }) {
               AI 요약 · 약 {readingMinutes(item)}분 · {CARD_NAMES[current]}
             </p>
           </header>
+          <p className="sr-only" id="sum-swipe-hint">
+            AI 요약을 한 장에 한 가지씩 넘겨 봐요. 좌우로 밀거나 화살표 키로 넘길 수 있어요.
+          </p>
           {renderCard(current, cardRef)}
           <nav className="sum-steps" aria-label="요약 카드">
             {steps.length > 1 && (
@@ -417,7 +500,11 @@ export function SummaryDetailScreen({ id }: { id: string }) {
                       <ChevronRight size={16} aria-hidden="true" />
                     </Link>
                   ) : (
-                    <Link className="btn btn-ghost btn--sm" href="/summaries">
+                    <Link
+                      className="btn btn-primary btn--sm"
+                      href={`/summaries?volume=${encodeURIComponent(item.volume)}`}
+                    >
+                      <List size={16} aria-hidden="true" />
                       전체 요약
                     </Link>
                   )}
