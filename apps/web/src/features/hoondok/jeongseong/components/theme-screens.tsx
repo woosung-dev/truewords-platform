@@ -11,18 +11,17 @@ import { AlertCircle, Check, ChevronRight, Lock, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { HoondokButton, HoondokMascot } from "@/components/hoondok";
+import { HoondokButton } from "@/components/hoondok";
 import { ShareToast } from "@/features/hoondok/cards/components/share-sheet";
 import { GreetingSendButton, THANKS_GREETING, useGreetingShare } from "@/features/hoondok/cards/greeting-share";
 import { defaultBackground, photoSrc } from "@/features/hoondok/cards/look";
-import { SKY_OWL, useSkySlot } from "@/features/hoondok/components/home-sky";
 import { homeHoondokState } from "@/features/hoondok/meditate/components/home-hoondok";
 import { useAiDailyToday } from "@/features/hoondok/meditate/use-ai-daily";
 import { progressOf, useMeditateRecordQuery } from "@/features/hoondok/meditate/use-meditate-record";
-import { skySlotAt } from "@/features/hoondok/sky";
 import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { PeriodPicker } from "../../cards/components/period-picker";
 import { useAbandonJeongseong } from "../../use-jeongseong";
 import { useKstDate } from "../../use-kst-date";
 import { CLOSINGS_PATH, gardenClosingView } from "../closed";
@@ -177,6 +176,7 @@ type ClosingSource = {
   resolution: string | null;
   durationDays: number;
   startedOn: string;
+  joinedOn?: string;
   endOn: string;
   /** 기간이 끝나기 전에 마친다(돌아온 날 "여기서 마치기") — 마치면서 서버 기간을 그만한다(DELETE) */
   isEarly: boolean;
@@ -213,12 +213,9 @@ function ClosedNow({ target, today, userId }: { target: ClosingSource; today: st
   // 보낼 장은 홈·/bookmark 와 같은 이번 주 말씀 카드. 모르거나 없으면 감사 카드만 뺀다
   const { card } = useThemeHomeCard(null);
   const greeting = useGreetingShare(userId);
-  // 부엉이는 홈 하늘과 같은 시간대 그림이다. 마친 것을 축하하는 연출은 하지 않는다(DEC-PWA-019)
-  const slot = useSkySlot(skySlotAt());
   return (
-    <section className="col jt-screen">
+    <section className="col jt-screen jt-finished">
       <div className="jt-done">
-        <HoondokMascot pose={SKY_OWL[slot]} size={112} motion="none" isLarge />
         <h2 className="jt-done__t">
           {target.isEarly ? "정성을 여기서 마쳤어요" : `${target.durationDays}일 정성을 다 채웠어요`}
         </h2>
@@ -254,6 +251,11 @@ function ClosedNow({ target, today, userId }: { target: ClosingSource; today: st
           />
         </article>
       ) : null}
+      <PeriodPicker
+        period={{ start: target.joinedOn ?? target.startedOn, end: target.isEarly ? today : target.endOn }}
+        userId={userId}
+        send={greeting.send}
+      />
       {greeting.sheet}
       <ShareToast message={greeting.toast} />
       <Link className="btn btn-ghost jt-close__go" href="/">
@@ -289,6 +291,7 @@ export function JeongseongCloseScreen({ official = false }: { official?: boolean
           resolution: null,
           durationDays: officialToClose.duration_days,
           startedOn: officialToClose.started_on,
+          joinedOn: officialToClose.joined_on,
           endOn: officialToClose.progress.end_on,
           isEarly: false,
           isLastDay: true,

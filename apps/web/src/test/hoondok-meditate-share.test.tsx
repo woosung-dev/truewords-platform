@@ -58,7 +58,10 @@ describe("훈독 나눔", () => {
     });
     render(wrap(<MeditateShare contentId="c1" source={SOURCE} isRecorded={false} />));
     expect(await screen.findByText(/오늘 3명이 나눴어요/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/onboarding?returnTo=%2Fmeditate");
+    expect(screen.getByRole("link", { name: "로그인하고 오늘 훈독 간직하기" })).toHaveAttribute(
+      "href",
+      "/onboarding?returnTo=%2Fmeditate",
+    );
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 

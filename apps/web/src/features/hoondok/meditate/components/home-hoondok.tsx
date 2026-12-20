@@ -10,11 +10,10 @@ import { weekStartOf } from "../../today";
 import { useKstDate } from "../../use-kst-date";
 import { useSummary } from "../../use-missions";
 import { useGuestTodayLine, useWeeklyBookmark } from "../../weekly/use-weekly";
-import { pastDayHref } from "../past";
 import { type Progress, STEP_NUMBERS } from "../progress";
 import { excerptOf, imagesFor, rangeLabel, STEP_NAMES } from "../text";
 import { useAiDailyToday } from "../use-ai-daily";
-import { useTodayProgress } from "../use-today-progress";
+import { useTodaySession } from "../use-today-progress";
 
 const MEDITATE_HREF = "/meditate";
 // "짧게 하기 · 약 3분" — 새김·기도만 하는 짧은 흐름(?short=1)으로 바로 들어간다
@@ -88,7 +87,7 @@ export function HomeHoondok() {
   const today = useAiDailyToday();
   const data = today.data;
   const { user } = useCurrentUser();
-  const progress = useTodayProgress(data);
+  const { progress, canRecover } = useTodaySession(data);
   const picked = usePickedLine(data?.open_date);
   // 하늘의 오늘 별(home-sky.tsx HomeWeek)과 같은 요약이다. 비로그인은 별이 켜지지 않으니 별 문구도 없다
   const kstDate = useKstDate();
@@ -172,10 +171,18 @@ export function HomeHoondok() {
         )}
       </div>
       <MissionPeople kind="meditate" />
+      {canRecover && (
+        <aside className="hd-recover">
+          <strong>로그인 전에 이 탭에서 마친 훈독이 있어요.</strong>
+          <span>내 기록이라면 계정에 간직할 수 있어요.</span>
+          <Link href={MEDITATE_HREF}>
+            간직 여부 확인하기 <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </aside>
+      )}
       <div className="hd-home__foot">
         {state === "done" ? (
-          // 로그인이면 오늘 기록(지난 훈독 하루 보기), 비로그인이면 이 탭의 마침 화면
-          <Link className="btn btn-line hd-home__go" href={user ? pastDayHref(data.open_date) : MEDITATE_HREF}>
+          <Link className="btn btn-line hd-home__go" href={MEDITATE_HREF}>
             오늘 기록 보기
           </Link>
         ) : (

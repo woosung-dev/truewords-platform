@@ -13082,6 +13082,18 @@
             "title": "Position",
             "type": "integer"
           },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
           "reflection_questions": {
             "items": {
               "type": "string"
@@ -13841,6 +13853,18 @@
           "position": {
             "title": "Position",
             "type": "integer"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
           },
           "section_position": {
             "anyOf": [

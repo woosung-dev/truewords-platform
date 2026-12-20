@@ -91,6 +91,11 @@ test("로그인 → 질문 → 답 → 이어서 질문 → 저장 → 다시 �
   await page.goto("/ask");
   await page.getByRole("link", { name: "질문하기" }).click();
   await expect(page).toHaveURL(/\/ask\/new$/);
+  // 새 질문 화면은 탭 없이 전체 화면이고, 보내기 전에는 아무것도 묻지 않는다
+  await expect(page.getByRole("navigation", { name: "주 메뉴" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /답변 모델: 자동/ })).toBeVisible();
+  // 보내기 버튼이 본문 열 밖으로 튀어나오지 않는다
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   await expect(page.getByText("오늘 남은 질문 5회")).toBeVisible();
   await expect(page.getByRole("button", { name: "보내기" })).toBeDisabled();
   await page.getByLabel("무엇이 궁금하세요?").fill(QUESTION);
@@ -197,20 +202,14 @@ test("근거가 0건이면 답을 보이지 않고 확인할 수 없음으로 �
   expect(errors).toEqual([]);
 });
 
-test("원문 단락을 누르고 이 단락으로 질문하기로 새 질문을 연다", async ({ page }) => {
+test("원문 단락에는 표시 기능을 유지하고 질문 링크는 노출하지 않는다", async ({ page }) => {
   await signUp(page, "ask-passage");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/words/${encodeURIComponent("말씀선집 355권")}`);
   await page.getByRole("button", { name: "단락 1 표시하기" }).click();
-  await page.getByRole("dialog").getByRole("link", { name: "이 단락으로 질문하기" }).click();
-  await expect(page).toHaveURL(/\/ask\/new\?q=/);
-  const input = page.getByLabel("무엇이 궁금하세요?");
-  await expect(input).toHaveValue(/1번째 합성 문장/);
-  await expect(input).toHaveValue(/이 단락은 어떤 뜻인가요\?$/);
-  // 새 질문 화면은 탭 없이 전체 화면이고, 보내기 전에는 아무것도 묻지 않는다
-  await expect(page.getByRole("navigation", { name: "주 메뉴" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /답변 모델: 자동/ })).toBeVisible();
-  // 보내기 버튼이 본문 열 밖으로 튀어나오지 않는다
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("단락 전체 칠하기")).toBeVisible();
+  await expect(sheet.getByRole("link", { name: /질문하기/ })).toHaveCount(0);
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 });
 

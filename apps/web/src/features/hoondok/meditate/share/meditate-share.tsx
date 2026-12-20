@@ -12,6 +12,7 @@ import { HoondokButton } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { MEDITATE_SHARE_MINE_KEY, MEDITATE_SHARES_KEY } from "../../query-keys";
+import { markKeepIntent } from "../guest-draft";
 import { type MeditationShareItem, type MyMeditationShare, shareAPI } from "./api";
 
 // 서버 한도(API-HD-088)에 맞춘다 — 밑줄은 5개·200자까지
@@ -43,7 +44,11 @@ export function MeditateShare({
         <MyShare contentId={contentId} source={source} userId={user.id} />
       ) : (
         <p className="md-nanum__note">
-          <Link href={onboardingHref("/meditate")}>로그인</Link>하면 오늘 훈독을 나누고 다른 식구의 나눔을 볼 수 있어요.
+          <Link href={onboardingHref("/meditate")} onClick={markKeepIntent}>
+            로그인하고 오늘 훈독 간직하기
+          </Link>
+          <br />
+          밑줄과 적은 글은 내 계정에 저장돼요. 직접 골라 나누기 전까지는 나만 볼 수 있어요.
         </p>
       )}
       <Feed userId={user?.id ?? null} isRecorded={isRecorded} />
@@ -258,7 +263,7 @@ function Feed({ userId, isRecorded }: { userId: string | null; isRecorded: boole
           {first.count > 0 ? `오늘 ${first.count}명이 나눴어요. ` : ""}
           {userId
             ? "오늘 네 단계 훈독을 마치면 나눔을 볼 수 있어요"
-            : "로그인하고 오늘 훈독을 마치면 나눔을 볼 수 있어요"}
+            : "오늘 훈독을 계정에 간직하면 다른 식구의 나눔도 볼 수 있어요"}
         </p>
       </div>
     );

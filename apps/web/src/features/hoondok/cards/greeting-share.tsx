@@ -20,7 +20,7 @@ export const GREETING_TOAST = "인사를 복사해 두었어요 · 대화방에 
  * 인사를 클립보드에 넣는다. 누른 동작 안에서 기다리지 않고 바로 부른다(iOS 는 동작이 끊기면 복사를 막는다).
  * 클립보드가 없거나(비보안 주소·옛 브라우저) 거절되면 false — 조용히 넘긴다.
  */
-function copyGreeting(text: string): Promise<boolean> {
+export function copyGreeting(text: string): Promise<boolean> {
   try {
     return navigator.clipboard.writeText(text).then(
       () => true,

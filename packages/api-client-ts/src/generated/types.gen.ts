@@ -7767,6 +7767,10 @@ export type SummaryDetail = {
      */
     position: number;
     /**
+     * Published At
+     */
+    published_at?: string | null;
+    /**
      * Reflection Questions
      */
     reflection_questions: Array<string>;
@@ -8203,6 +8207,10 @@ export type SummaryListItem = {
      * Position
      */
     position: number;
+    /**
+     * Published At
+     */
+    published_at?: string | null;
     /**
      * Section Position
      */

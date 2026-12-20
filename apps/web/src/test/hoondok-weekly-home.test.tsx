@@ -9,7 +9,7 @@ vi.mock("@/features/identity/use-current-user", () => ({
   CURRENT_USER_KEY: ["hoondok", "me"],
   useCurrentUser: () => ({ user: session.user, isLoading: false, isError: false, refetch: vi.fn() }),
 }));
-const receipt = vi.hoisted(() => ({ isResolved: true, isReceived: true }));
+const receipt = vi.hoisted(() => ({ isResolved: true, isReceived: true, markReceived: vi.fn() }));
 vi.mock("@/features/hoondok/cards/use-cards", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/hoondok/cards/use-cards")>()),
   useCardReceipt: () => receipt,
@@ -30,7 +30,12 @@ vi.mock("@/features/hoondok/weekly/use-weekly", async (importOriginal) => ({
 import { formatKstDate, weekStartOf } from "@/features/hoondok/today";
 import type { WeeklyBookmarkResponse, WeeklyBookmarkWeek } from "@/features/hoondok/weekly/api";
 import { SundayFold, WeeklyBookmarkHome } from "@/features/hoondok/weekly/components/week-home";
-import { PINNED_TOAST, WeekOpenProvider, weekOpenReason } from "@/features/hoondok/weekly/components/week-open";
+import {
+  PINNED_TOAST,
+  WeekOpen,
+  WeekOpenProvider,
+  weekOpenReason,
+} from "@/features/hoondok/weekly/components/week-open";
 import { WeekWovenLines } from "@/features/hoondok/weekly/components/week-woven";
 import {
   lineDateLabel,
@@ -272,7 +277,13 @@ describe("주일 아침 지난주 접기 카드", () => {
     weekly.get.mockResolvedValue(before);
     weekly.pin.mockResolvedValue({ ...before, last_week: { ...before.last_week, pinned: true } });
     renderHome();
-    expect(await screen.findByRole("heading", { name: "지난주 책갈피" })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /지난주 돌아보기/ }));
+    const review = await screen.findByRole("dialog", { name: "지난주 책갈피" });
+    const sheet = document.createElement("dialog");
+    review.append(sheet);
+    fireEvent(sheet, new Event("close", { bubbles: true }));
+    sheet.remove();
+    expect(screen.getByRole("heading", { name: "지난주 책갈피" })).toBeInTheDocument();
     expect(screen.getByRole("article", { name: "지난주 책갈피 카드" })).toHaveTextContent(LAST_CARD.text);
     expect(screen.getByText("12월 13일 – 19일")).toBeInTheDocument();
     expect(screen.getByText("12.17 목")).toBeInTheDocument();
@@ -298,12 +309,14 @@ describe("주일 아침 지난주 접기 카드", () => {
     );
     weekly.get.mockResolvedValue(first);
     const view = renderHome();
+    fireEvent.click(await screen.findByRole("button", { name: /지난주 돌아보기/ }));
     expect(await screen.findByRole("button", { name: "정원에 꽂아 두기" })).toBeInTheDocument();
     expect(screen.getByText("꽂아 두면 이번 주 말씀 카드가 열려요")).toBeInTheDocument();
     view.unmount();
 
     weekly.get.mockResolvedValue({ ...first, has_pinned_week: true });
     renderHome();
+    fireEvent.click(await screen.findByRole("button", { name: /지난주 돌아보기/ }));
     expect(await screen.findByRole("button", { name: "정원에 꽂아 두기" })).toBeInTheDocument();
     expect(screen.queryByText("꽂아 두면 이번 주 말씀 카드가 열려요")).not.toBeInTheDocument();
   });
@@ -316,6 +329,7 @@ describe("주일 아침 지난주 접기 카드", () => {
     );
     weekly.pin.mockRejectedValue(new Error("offline"));
     renderHome();
+    fireEvent.click(await screen.findByRole("button", { name: /지난주 돌아보기/ }));
     fireEvent.click(await screen.findByRole("button", { name: "정원에 꽂아 두기" }));
     expect(await screen.findByText("꽂아 두지 못했어요. 잠시 뒤 다시 눌러 주세요.")).toBeInTheDocument();
   });
@@ -358,7 +372,7 @@ describe("/bookmark 이번 주 엮인 줄", () => {
     expect(await screen.findByRole("heading", { name: "이번 주 엮인 줄" })).toBeInTheDocument();
     const items = screen.getAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual([
-      "12월 17일 목요일 · 오늘위하여 사는 삶천성경",
+      "오늘 · 12월 17일위하여 사는 삶천성경",
       "12월 15일 화요일어제 줄천성경",
     ]);
   });
@@ -378,14 +392,12 @@ describe("/bookmark 이번 주 엮인 줄", () => {
     guest.aiDaily = { work_title: "천성경" };
     const first = renderWoven();
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "12월 17일 목요일 · 오늘위하여 사는 삶천성경",
+      "오늘 · 12월 17일위하여 사는 삶천성경",
     ]);
     first.unmount();
     guest.aiDaily = { work_title: null };
     renderWoven();
-    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "12월 17일 목요일 · 오늘위하여 사는 삶",
-    ]);
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["오늘 · 12월 17일위하여 사는 삶"]);
     expect(weekly.get).not.toHaveBeenCalled();
   });
 
@@ -395,4 +407,24 @@ describe("/bookmark 이번 주 엮인 줄", () => {
     expect(screen.getByText("훈독을 마친 날마다 그날 마음에 남은 한 줄이 여기에 엮여요.")).toBeInTheDocument();
     expect(weekly.get).not.toHaveBeenCalled();
   });
+});
+
+it("정원에 꽂고 이번 주 장이 열리면 한 번만 수령 처리한다", async () => {
+  session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
+  receipt.isReceived = false;
+  receipt.markReceived.mockClear();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = (ready: boolean) => (
+    <QueryClientProvider client={client}>
+      <WeekOpenProvider>
+        <WeekOpen card={ready ? CARD : undefined} labels={[]} />
+      </WeekOpenProvider>
+    </QueryClientProvider>
+  );
+  const page = render(view(false));
+  expect(receipt.markReceived).not.toHaveBeenCalled();
+  page.rerender(view(true));
+  page.rerender(view(true));
+  expect(receipt.markReceived).toHaveBeenCalledWith(CARD.id);
+  expect(receipt.markReceived).toHaveBeenCalledTimes(1);
 });

@@ -17,7 +17,7 @@ import { freshProgress, type Progress } from "@/features/hoondok/meditate/progre
 import { isDawnFor } from "@/features/hoondok/today";
 import { identityAPI } from "@/features/identity/api";
 
-// 서고 오늘 훈독 칸 — 홈과 같은 오늘 편성·같은 진행으로 네 상태(시작 전·진행·마침·새벽)를 고른다
+// 서고 오늘 훈독 칸 — 홈과 같은 오늘 편성·같은 진행으로 세 상태(시작 전·진행·마침)를 고른다
 const CONTENT = {
   id: "c1",
   open_date: "2026-12-18",
@@ -84,12 +84,11 @@ describe("새벽 판정 (KST, 훈독일이 같을 때만)", () => {
     expect(isDawnFor("2026-12-17", new Date("2026-12-16T15:00:00Z"))).toBe(false);
   });
 
-  it("상태는 새벽이 먼저이고, 그다음 마침·진행·시작 전 순이다", () => {
+  it("마침·진행·시작 전 순으로 표시한다", () => {
     const done = { ...freshProgress(), at: 4 as const, completed: [1, 4] as Progress["completed"], finished: true };
-    expect(libraryTodayState(done, true)).toBe("dawn");
-    expect(libraryTodayState(done, false)).toBe("done");
-    expect(libraryTodayState({ ...freshProgress(), at: 2 }, false)).toBe("doing");
-    expect(libraryTodayState(freshProgress(), false)).toBe("before");
+    expect(libraryTodayState(done)).toBe("done");
+    expect(libraryTodayState({ ...freshProgress(), at: 2 })).toBe("doing");
+    expect(libraryTodayState(freshProgress())).toBe("before");
   });
 });
 
@@ -157,14 +156,14 @@ describe("서고 오늘 훈독 칸", () => {
     expect(screen.queryByRole("link", { name: /책에서/ })).not.toBeInTheDocument();
   });
 
-  it("새벽(KST 0~5시): 진행과 상관없이 어제 말씀 안내만 보인다", async () => {
+  it("새벽(KST 0~5시): 마침 카드와 다음 공개 시각이 함께 보인다", async () => {
     vi.setSystemTime(DAWN);
     seedDraft({ at: 4, completed: [1, 2, 3, 4], finished: true });
     const { container } = show();
     expect(await screen.findByText("새 말씀은 새벽 5시에 열려요")).toBeInTheDocument();
-    expect(screen.getByText("어제 말씀 · 천성경 말씀 11–14")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /책에서 읽기/ })).toHaveAttribute("href", wordsHref(CONTENT.volume));
-    expect(container.querySelector(".lib-td")).toBeNull();
+    expect(container.querySelector(".lib-td")).toHaveAttribute("data-state", "done");
+    expect(screen.getByRole("link", { name: /책에서 앞뒤로 읽기/ })).toHaveAttribute("href", wordsHref(CONTENT.volume));
+    expect(screen.getByRole("link", { name: "오늘 훈독 기록 보기" })).toBeInTheDocument();
   });
 
   it("오늘 공개분이 없거나 불러오지 못하면 칸을 그리지 않는다", async () => {

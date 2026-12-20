@@ -115,6 +115,11 @@ export function openDateLabel(iso: string): string {
   return date ? `${date.m}월 ${date.d}일(${WEEKDAYS[date.weekday]})` : iso;
 }
 
+export function stampLabel(iso: string): string {
+  const date = parseIsoDate(iso);
+  return date ? `${date.y}. ${date.m}. ${date.d}` : iso;
+}
+
 /** 해당 단계(s2 발견 · s3 적용)에 놓인 그림만, 관리자가 정한 순서대로 */
 export function imagesFor(images: AiDailyImage[] | undefined, placement: AiDailyImage["placement"]): AiDailyImage[] {
   return (images ?? []).filter((image) => image.placement === placement).sort((a, b) => a.sort_order - b.sort_order);

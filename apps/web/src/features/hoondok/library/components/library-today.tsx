@@ -1,7 +1,7 @@
 "use client";
 
 // 서고 "오늘 훈독" 칸. 홈과 같은 오늘 편성(GET /hoondok/ai-daily/today)·같은 진행(useTodayProgress)을 본다.
-// 상태는 넷이다: 시작 전(before)·진행 중(doing)·마침(done)·새벽(dawn, KST 0~5시라 아직 어제 말씀).
+// 새벽에도 같은 훈독일의 진행을 보여 주고 다음 공개 시각만 덧붙인다.
 // 위치 띠는 그 절의 전체 말씀 수(paragraph_count)를 눈금으로 깔고 오늘 구간과 바로 앞·뒤 구간(prev_range·next_range) 번호만 보인다.
 // 편성이 없거나(null)·불러오는 중·오류면 칸을 그리지 않는다 [가정].
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check";
@@ -9,9 +9,7 @@ import { MoonIcon } from "@phosphor-icons/react/dist/ssr/Moon";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { useCurrentUser } from "@/features/identity/use-current-user";
 import type { AiDailyToday } from "../../meditate/api";
-import { pastDayHref } from "../../meditate/past";
 import { type Progress, STEP_NUMBERS } from "../../meditate/progress";
 import { imagesFor, rangeLabel, STEP_NAMES } from "../../meditate/text";
 import { useAiDailyToday } from "../../meditate/use-ai-daily";
@@ -24,12 +22,9 @@ const MEDITATE_HREF = "/meditate";
 const DENSE_TICKS = 60;
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-export type LibraryTodayState = "before" | "doing" | "done" | "dawn";
+export type LibraryTodayState = "before" | "doing" | "done";
 
-/** 새벽(isDawnFor 로 정한다)이 먼저다 — 그 시간의 말씀은 어제 것이라 진행과 상관없이 새벽 안내를 보인다 [가정].
- *  나머지는 홈 판(homeHoondokState)과 같은 기준이다. */
-export function libraryTodayState(progress: Progress, isDawn: boolean): LibraryTodayState {
-  if (isDawn) return "dawn";
+export function libraryTodayState(progress: Progress): LibraryTodayState {
   if (progress.finished) return "done";
   return progress.at > 0 ? "doing" : "before";
 }
@@ -114,11 +109,10 @@ function PlaceBand({ data }: { data: AiDailyToday }) {
 export function LibraryToday({ readable }: { readable: (volume: string) => boolean }) {
   const today = useAiDailyToday();
   const data = today.data ?? null;
-  const { user } = useCurrentUser();
   const progress = useTodayProgress(data);
   const isDawn = useIsDawn(data?.open_date ?? "");
   if (today.isError || !data) return null;
-  const state = libraryTodayState(progress, isDawn);
+  const state = libraryTodayState(progress);
   // "책에서 읽기"는 오늘 구간 첫 말씀이 든 원문 구간으로 바로 간다. 서버가 위치를 못 찾으면(null) 그 권의 처음을 연다
   const start = data.start_chunk_index;
   const bookHref = !readable(data.volume)
@@ -126,26 +120,6 @@ export function LibraryToday({ readable }: { readable: (volume: string) => boole
     : start == null
       ? wordsHref(data.volume)
       : wordsAtHref(data.volume, start);
-
-  if (state === "dawn") {
-    return (
-      <article className="lib-dawn" aria-label="오늘 훈독">
-        <span className="lib-dawn__ic">
-          <MoonIcon size={20} weight="fill" aria-hidden="true" />
-        </span>
-        <span className="lib-dawn__t">
-          <b>새 말씀은 새벽 5시에 열려요</b>
-          <span>어제 말씀 · {[data.work_title, rangeLabel(data)].filter(Boolean).join(" ")}</span>
-        </span>
-        {bookHref && (
-          <Link className="lib-dawn__go" href={bookHref}>
-            책에서 읽기
-            <ChevronRight size={16} aria-hidden="true" />
-          </Link>
-        )}
-      </article>
-    );
-  }
 
   const date = openDateParts(data.open_date);
   const image = imagesFor(data.images, "s2")[0] ?? imagesFor(data.images, "s3")[0];
@@ -195,6 +169,11 @@ export function LibraryToday({ readable }: { readable: (volume: string) => boole
         )}
       </div>
       <PlaceBand data={data} />
+      {isDawn && (
+        <p className="lib-dawn">
+          <MoonIcon size={16} weight="fill" aria-hidden="true" />새 말씀은 새벽 5시에 열려요
+        </p>
+      )}
       <div className="lib-td__bot">
         {state === "done" ? (
           <>
@@ -204,11 +183,10 @@ export function LibraryToday({ readable }: { readable: (volume: string) => boole
                 <ChevronRight size={18} aria-hidden="true" />
               </Link>
             )}
-            {/* 로그인이면 오늘 기록(지난 훈독 하루 보기), 비로그인이면 이 탭의 마침 화면 — 홈 판과 같다 */}
             <Link
               className="btn btn-line lib-td__rec"
               data-solo={!bookHref || undefined}
-              href={user ? pastDayHref(data.open_date) : MEDITATE_HREF}
+              href={MEDITATE_HREF}
               aria-label="오늘 훈독 기록 보기"
             >
               기록 보기

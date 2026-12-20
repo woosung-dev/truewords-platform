@@ -121,24 +121,6 @@ const signedIn = (extra: Routes = {}): Routes => ({
   ...extra,
 });
 
-const WEEK_CARD = {
-  id: "card-1",
-  text: "참사랑은 위하여 사는 것이다.",
-  volume: "1",
-  chunk_id: "ch-1",
-  chunk_index: 0,
-  work_title: "천성경",
-  source_label: "천성경 6편",
-  topic: null,
-  can_read_full_text: false,
-};
-/** 비로그인 이번 주 말씀 카드 — 카드 목록에서 고른다(홈과 같은 장) */
-const GUEST_WITH_CARD: Routes = {
-  ...GUEST,
-  "GET /hoondok/cards": { items: [WEEK_CARD] },
-  "GET /hoondok/cards/today": { card: WEEK_CARD },
-};
-
 const recordOf = (progress: Partial<Progress>) => ({
   record: {
     content_id: CONTENT.id,
@@ -273,7 +255,7 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     expect(screen.queryByRole("button", { name: /3분 훈독/ })).not.toBeInTheDocument();
   });
 
-  it("로그인해 마친 날: 막대 대신 ✓ 새김·기도 칩과 오늘 새긴 줄, 채운 버튼 없이 '오늘 기록 보기' 가 그날 기록으로 간다", async () => {
+  it("로그인해 마친 날: 막대 대신 ✓ 새김·기도 칩과 오늘 새긴 줄, 채운 버튼 없이 '오늘 기록 보기' 가 훈독 마침 화면으로 간다", async () => {
     const weekStart = weekStartOf(formatKstDate().iso);
     const weekOf = (start: string, lines: { open_date: string; text: string; work_title: string }[] = []) => ({
       week_start: start,
@@ -302,7 +284,7 @@ describe("홈 오늘의 훈독 판 (SCR-PWA-043)", () => {
     seedDraft({ at: 2, completed: [1] }); // 로그인 상태에서는 탭 임시본을 보지 않는다
     const { container } = render(wrap(<HomeHoondok />));
     const link = await screen.findByRole("link", { name: "오늘 기록 보기" });
-    expect(link).toHaveAttribute("href", `/garden/past/${CONTENT.open_date}`);
+    expect(link).toHaveAttribute("href", "/meditate");
     expect(container.querySelector(".hd-home")).toHaveAttribute("data-state", "done");
     expect(container.querySelector(".hd-home__kind")).toHaveTextContent("오늘 훈독을 마쳤어요");
     const scene = screen.getByRole("img", { name: "발견 그림" });
@@ -678,49 +660,6 @@ describe("/meditate 로그인", () => {
   });
 });
 
-describe("마친 순간 고른 줄이 책갈피로 날아간다 (DEC-PWA-039 D18)", () => {
-  const fly = () => document.querySelector(".md-fly");
-  beforeEach(() => {
-    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("이 기기에서 처음 마치면 고른 줄이 천천히 날아가고, 기기에 본 것으로 적는다", async () => {
-    localStorage.setItem("hoondok:keep-ask-shown", "1");
-    mockApi(GUEST_WITH_CARD);
-    render(wrap(<MeditateFlow serverSlot="day" />));
-    await finishShort();
-    expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
-    // 밑줄이 없으면 카드에 넣는 핵심 문장이 날아간다
-    await waitFor(() => expect(fly()).not.toBeNull());
-    expect(fly()).toHaveTextContent(CONTENT.content.key_sentence);
-    expect(fly()).toHaveAttribute("data-pace", "slow");
-    expect(fly()).toHaveAttribute("aria-hidden", "true");
-    expect(localStorage.getItem("hoondok:pick-fly-seen")).toBe("1");
-  });
-
-  it("한 번 본 기기에서는 짧게 날아간다", async () => {
-    localStorage.setItem("hoondok:pick-fly-seen", "1");
-    localStorage.setItem("hoondok:keep-ask-shown", "1");
-    mockApi(GUEST_WITH_CARD);
-    render(wrap(<MeditateFlow serverSlot="day" />));
-    await finishShort();
-    await waitFor(() => expect(fly()).toHaveAttribute("data-pace", "quick"));
-  });
-
-  it("이미 마친 기록을 다시 열면 날리지 않는다", async () => {
-    mockApi(
-      signedIn({ "GET /hoondok/me/meditate/record": recordOf({ completed: [1, 4], prayed: true, finished: true }) }),
-    );
-    render(wrap(<MeditateFlow serverSlot="day" />));
-    expect(await screen.findByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
-    expect(fly()).toBeNull();
-    expect(localStorage.getItem("hoondok:pick-fly-seen")).toBeNull();
-  });
-});
-
 describe("말씀 카드 머리·위치 줄과 마친 화면 (s02·s03)", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -754,33 +693,19 @@ describe("말씀 카드 머리·위치 줄과 마친 화면 (s02·s03)", () => {
     expect(wordHeadLabel({ work_title: "  ", paragraph_from: 3, paragraph_to: 3 })).toBe("말씀 3");
   });
 
-  it("마친 화면: 건너뛴 단계 상자 없이, 이번 주 말씀 카드(홈과 같은 장) 안에 고른 줄이 엮여 있다", async () => {
+  it("주간 카드와 관계없이 오늘 훈독의 문장과 출처를 미리 보여 준다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
     localStorage.setItem("hoondok:keep-ask-shown", "1");
-    mockApi(GUEST_WITH_CARD);
+    mockApi(GUEST);
     render(wrap(<MeditateFlow serverSlot="day" />));
     await finishShort();
-    const landing = (await screen.findByText("이번 주 말씀 카드", { selector: "figcaption" })).closest("figure");
-    if (!landing) throw new Error("이번 주 말씀 카드 figure 없음");
-    expect(landing).toHaveTextContent(WEEK_CARD.text);
-    expect(landing.querySelector(".md-wbm__woven")).toHaveTextContent(CONTENT.content.key_sentence);
-    expect(landing.querySelector(".md-wbm__cap")).toHaveTextContent("이번 주 말씀 카드");
-    // 날짜 도장·다짐 줄은 카드에 없다
-    expect(landing).not.toHaveTextContent("오늘 훈독");
-    expect(screen.queryByText(/건너뛴 단계/)).toBeNull();
-  });
-
-  it("이번 주 말씀 카드를 못 읽으면 카드 없이 마친 화면과 버튼은 그대로다", async () => {
-    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
-    localStorage.setItem("hoondok:keep-ask-shown", "1");
-    mockApi(GUEST); // GET /hoondok/cards 404
-    render(wrap(<MeditateFlow serverSlot="day" />));
-    await finishShort();
-    expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
+    const card = screen.getByRole("figure", { name: "책갈피 카드 미리보기" });
+    expect(card).toHaveTextContent("오늘 훈독");
+    expect(card.querySelector("blockquote")).toHaveTextContent(CONTENT.content.key_sentence);
+    expect(card).toHaveTextContent(CONTENT.location_label);
+    expect(card).not.toHaveTextContent("오늘의 다짐");
     expect(screen.getByRole("button", { name: "간직하기" })).toBeInTheDocument();
-    await waitFor(() => expect(vi.mocked(hoondokRequest).mock.calls.some(([p]) => p === "/hoondok/cards")).toBe(true));
-    expect(screen.queryByText("이번 주 말씀 카드", { selector: "figcaption" })).toBeNull();
-    expect(document.querySelector(".md-fly")).toBeNull();
+    expect(vi.mocked(hoondokRequest).mock.calls.some(([path]) => path === "/hoondok/cards")).toBe(false);
   });
 
   it.each([
@@ -868,7 +793,23 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     expect(sessionStorage.getItem(KEEP_KEY)).toBeNull();
   });
 
-  it("간직하기를 누르지 않고 그냥 로그인하면 넘기지 않고 임시본도 그대로 둔다", async () => {
+  it("나눔의 로그인은 간직 의사를 표시하고 돌아오면 완료 기록을 한 번 저장한다", async () => {
+    mockApi(GUEST);
+    const view = render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    fireEvent.click(screen.getByRole("button", { name: "이번엔 그냥 마칠게요" }));
+    const login = screen.getByRole("link", { name: "로그인하고 오늘 훈독 간직하기" });
+    login.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(login);
+    expect(sessionStorage.getItem(KEEP_KEY)).toBe("1");
+    view.unmount();
+    mockApi(signedIn());
+    render(wrap(<MeditateFlow serverSlot="day" />, true));
+    expect(await screen.findByRole("heading", { name: "훈독 나눔" })).toBeInTheDocument();
+    expect(puts()).toHaveLength(1);
+  });
+
+  it("일반 로그인은 자동으로 넘기지 않고 직접 간직하면 완료 화면을 복원한다", async () => {
     mockApi(GUEST);
     const view = render(wrap(<MeditateFlow serverSlot="day" />));
     await finishShort();
@@ -876,10 +817,18 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     view.unmount();
     // 헤더·설정 등 다른 길로 로그인하고 /meditate 를 연다
     mockApi(signedIn());
+    const home = render(wrap(<HomeHoondok />, true));
+    expect(await screen.findByRole("link", { name: "간직 여부 확인하기" })).toHaveAttribute("href", "/meditate");
+    expect(puts()).toHaveLength(0);
+    home.unmount();
     render(wrap(<MeditateFlow serverSlot="day" />, true));
     expect(await screen.findByRole("button", { name: /네 단계로 시작/ })).toBeInTheDocument();
     expect(puts()).toHaveLength(0);
     expect(draftProgress()?.finished).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "마친 훈독 간직하기" }));
+    expect(await screen.findByRole("heading", { name: "훈독 나눔" })).toBeInTheDocument();
+    expect(puts()).toHaveLength(1);
+    expect(draftProgress()).toBeFalsy();
   });
 
   it("기존 회원이 주인 표시 없는 기기에서 로그인해도(기기 기록 정리) 임시본이 살아남아 저장된다", async () => {
@@ -1128,8 +1077,8 @@ describe("마치고 남기는 훈독 카드", () => {
     expect(screen.queryByText(/‘간직하기’를 눌러 로그인하면/)).toBeNull();
     expect(cardPuts()).toHaveLength(1);
     expect(JSON.parse(String(cardPuts()[0][1]?.body))).toMatchObject({ content_id: CONTENT.id });
-    fireEvent.click(screen.getByRole("button", { name: "남기지 않기" }));
-    expect(await screen.findByText("내 카드에 남기지 않았어요")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "내 카드에서 빼기" }));
+    expect(await screen.findByText("내 카드에서 뺐어요. 밑줄과 훈독 기록은 남아요.")).toBeInTheDocument();
     expect(hoondokRequest).toHaveBeenCalledWith(
       "/hoondok/me/meditate/record/cards/rec-1",
       expect.objectContaining({ method: "DELETE" }),
@@ -1156,7 +1105,7 @@ describe("마치고 남기는 훈독 카드", () => {
       }),
     );
     render(wrap(<MeditateFlow serverSlot="day" />));
-    expect(await screen.findByText("내 카드에 남기지 않았어요")).toBeInTheDocument();
+    expect(await screen.findByText("내 카드에서 뺐어요. 밑줄과 훈독 기록은 남아요.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다시 남기기" })).toBeInTheDocument();
     await waitFor(() => expect(localStorage.getItem(LEGACY_KEY)).toBeNull());
     expect(cardPuts()).toHaveLength(0);
@@ -1177,7 +1126,7 @@ describe("마치고 남기는 훈독 카드", () => {
     render(wrap(<MeditateFlow serverSlot="day" />));
     await finishShort();
     expect(await screen.findByRole("button", { name: "간직하기" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "남기지 않기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "내 카드에서 빼기" })).toBeNull();
     expect(vi.mocked(hoondokRequest).mock.calls.some(([path]) => String(path).includes("/record/card"))).toBe(false);
   });
 });

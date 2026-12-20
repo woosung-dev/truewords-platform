@@ -87,3 +87,122 @@
     gap: 6px;
   }
 }
+
+[data-app="hoondok"] {
+  .pick-more {
+    width: 100%;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+  }
+  .pick-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pick-heading h2 {
+    margin: 0;
+    font-size: clamp(18px, 4vw, 22px);
+    color: var(--photo-paper);
+  }
+  .pick-view {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid color-mix(in srgb, var(--photo-paper) 50%, transparent);
+    border-radius: 10px;
+    color: var(--photo-paper);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    background: var(--sheen-10);
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .pick-view:hover {
+      border-color: var(--photo-paper);
+      background: color-mix(in srgb, var(--photo-paper) 18%, transparent);
+    }
+  }
+  .pick-view:active {
+    background: var(--photo-paper);
+    color: var(--gold-ink);
+  }
+  .pick-tabs {
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+    margin: 0;
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .pick-tabs button,
+  .pick-rows button {
+    background: var(--sheen-10);
+    color: var(--photo-paper);
+    padding: 8px 10px;
+    border-radius: var(--r-full);
+    font-size: var(--fs-sm);
+    min-height: 44px;
+  }
+  .pick-tabs button[aria-pressed="true"],
+  .pick-rows button[aria-pressed="true"] {
+    color: var(--gold-2);
+    box-shadow: inset 0 0 0 1px var(--gold-2);
+    background: var(--gold-16);
+  }
+  .pick-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 620px;
+    margin: auto;
+    height: 100%;
+    padding: 24px var(--gutter);
+  }
+  .pick-rows {
+    overflow: auto;
+    min-height: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pick-rows button {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    text-align: left;
+    border-radius: var(--r-sm);
+    flex: none;
+    line-height: 1.6;
+  }
+  .pick-rows small {
+    display: block;
+    color: var(--gold-2);
+  }
+  .pick-rows i {
+    flex: none;
+    width: 46px;
+    height: 58px;
+    background-size: cover;
+    background-position: center;
+    border-radius: var(--r-sm);
+  }
+}
+[data-app="hoondok"] .pick-weeks {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow-x: auto;
+  margin: 0;
+  flex: none;
+  .pick-view:focus-visible,
+  .pick-tabs button:focus-visible {
+    outline: 2px solid var(--photo-paper);
+    outline-offset: 2px;
+  }
+}

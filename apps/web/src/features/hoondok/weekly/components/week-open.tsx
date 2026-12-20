@@ -23,6 +23,7 @@ import { Ribbon } from "../../cards/components/ribbon";
 import { ShareToast } from "../../cards/components/share-sheet";
 import { type CardBackground, defaultBackground } from "../../cards/look";
 import { readCardLook } from "../../cards/storage";
+import { useCardReceipt } from "../../cards/use-cards";
 import { themeChipLabel } from "../../jeongseong/theme-state";
 import {
   WEEK_REASON_GENERAL,
@@ -233,6 +234,16 @@ export function WeekOpen({ card, labels }: { card: CardPublic | undefined; label
   const server = useWeeklyBookmark(user?.id ?? null, today);
   const weekStart = weekStartOf(today);
   const thisWeek = server.data?.this_week.week_start === weekStart ? server.data.this_week : undefined;
+  // 꽂은 뒤 화면에 실제로 열린 장도 상세 화면과 같은 기준으로 하루 한 번 받는다.
+  const { isReceived, isResolved, markReceived } = useCardReceipt(card?.id ?? null);
+  const recorded = useRef<string | null>(null);
+  useEffect(() => {
+    if (!card || !user || !isResolved || isReceived) return;
+    const key = JSON.stringify([user.id, today, card.id]);
+    if (recorded.current === key) return;
+    recorded.current = key;
+    markReceived(card.id);
+  }, [card, user, today, isReceived, isResolved, markReceived]);
   const basis = card && thisWeek?.card?.id === card.id ? thisWeek.basis : null;
   return (
     <section className="wk-open" aria-labelledby={titleId}>

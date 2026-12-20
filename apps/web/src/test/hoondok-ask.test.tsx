@@ -60,7 +60,6 @@ import { AskPublic } from "@/features/hoondok/ask/components/ask-public";
 import { clearLiveAsks, readLiveAsks } from "@/features/hoondok/ask/live";
 import { answeredByLabel } from "@/features/hoondok/ask/modes";
 import { publicQuestionsAPI } from "@/features/hoondok/ask/public-api";
-import { passageAskHref } from "@/features/hoondok/library/components/passage-sheet";
 import { PUBLIC_BOOKMARKS_KEY } from "@/features/hoondok/query-keys";
 
 function render(children: ReactNode) {
@@ -396,7 +395,12 @@ describe("AI 질문 홈", () => {
     await waitFor(() =>
       expect(publicQuestionsAPI.list).toHaveBeenCalledWith({ q: "사랑", cursor: null }, expect.anything()),
     );
-    expect(await screen.findByText("'사랑' 검색 결과 0개")).toBeInTheDocument();
+    expect(await screen.findByText(/일치하는 공개 질문이 없어요/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: ASK_EXAMPLES[0] })).toHaveAttribute(
+      "href",
+      `/ask/new?q=${encodeURIComponent(ASK_EXAMPLES[0])}`,
+    );
+    expect(screen.queryByRole("link", { name: ASK_EXAMPLES[1] })).toBeNull();
   });
 });
 
@@ -1184,18 +1188,5 @@ describe("공개 질문 열람", () => {
     render(<AskPublic id="gone" />);
     expect(await screen.findByText("공개된 질문을 찾을 수 없어요")).toBeInTheDocument();
     expect(publicQuestionsAPI.recordView).not.toHaveBeenCalled();
-  });
-});
-
-describe("말씀 단락에서 질문하기", () => {
-  it("단락 인용을 채운 새 질문 화면 주소를 만들고, 긴 단락은 앞부분만 담는다", () => {
-    const href = passageAskHref("가정은 사랑을 배우는 첫 학교입니다.");
-    expect(href.startsWith("/ask/new?q=")).toBe(true);
-    expect(decodeURIComponent(href.split("q=")[1])).toBe(
-      '"가정은 사랑을 배우는 첫 학교입니다."\n\n이 단락은 어떤 뜻인가요?',
-    );
-    const long = decodeURIComponent(passageAskHref("가".repeat(500)).split("q=")[1]);
-    expect(long).toContain("…");
-    expect(long.length).toBeLessThan(260);
   });
 });

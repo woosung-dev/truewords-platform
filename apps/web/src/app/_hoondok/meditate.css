@@ -90,28 +90,30 @@
   .pagesky--md .pagesky__s span {
     white-space: nowrap;
   }
-  /* 훈독 화면(표지·마침 머리, 단계 띠)만 시간대 그림(public/hoondok/photos/sky-*)을 쓴다. 홈·말씀·AI 질문 하늘은 그대로다.
+  /* 훈독과 AI 질문 머리에 시간대 그림을 쓴다.
      켜진 시간대 층에만 걸어 한 장만 받는다. 그림이 오기 전에는 층의 그라데이션이 바탕이다 */
-  :is(.pagesky--md, .md-topsky) .sky__layer::after {
+  :is(.pagesky--md, .md-topsky, .pagesky--ask) .sky__layer::after {
     content: "";
     position: absolute;
     inset: 0;
     background: center 62% / cover no-repeat;
   }
-  :is(.pagesky--md, .md-topsky)[data-sky="night"] .sky__layer--night::after {
+  :is(.pagesky--md, .md-topsky, .pagesky--ask)[data-sky="night"] .sky__layer--night::after {
     background-image: url("/hoondok/photos/sky-night.webp");
   }
-  :is(.pagesky--md, .md-topsky)[data-sky="dawn"] .sky__layer--dawn::after {
+  :is(.pagesky--md, .md-topsky, .pagesky--ask)[data-sky="dawn"] .sky__layer--dawn::after {
     background-image: url("/hoondok/photos/sky-dawn.webp");
   }
-  :is(.pagesky--md, .md-topsky)[data-sky="day"] .sky__layer--day::after {
+  :is(.pagesky--md, .md-topsky, .pagesky--ask)[data-sky="day"] .sky__layer--day::after {
     background-image: url("/hoondok/photos/sky-day.webp");
   }
-  :is(.pagesky--md, .md-topsky)[data-sky="dusk"] .sky__layer--dusk::after {
+  :is(.pagesky--md, .md-topsky, .pagesky--ask)[data-sky="dusk"] .sky__layer--dusk::after {
     background-image: url("/hoondok/photos/sky-dusk.webp");
   }
   /* 그림에 산·해달·구름·별이 들어 있어 코드로 그린 것은 숨긴다. 아래 지평선 곡선은 남긴다 */
-  :is(.pagesky--md, .md-topsky) .sky__bg :is(.sky__band, .sky__stars, .sky__clouds, .sky__orb-pos, .sky__ridge) {
+  :is(.pagesky--md, .md-topsky, .pagesky--ask)
+    .sky__bg
+    :is(.sky__band, .sky__stars, .sky__clouds, .sky__orb-pos, .sky__ridge) {
     display: none;
   }
   .md-skyx {
@@ -990,57 +992,90 @@
     background: repeating-linear-gradient(90deg, var(--ink-3) 0 4px, transparent 4px 8px);
     opacity: 0.55;
   }
-  /* 이번 주 말씀 카드(홈과 같은 장) — 베이지 틀에 담아 오른쪽에 살짝 기울여 둔다 */
-  .md-wbm {
+  .md-bm {
     position: relative;
-    width: 236px;
-    margin: 20px 4px 0 auto;
-    padding: 10px;
-    border-radius: 16px;
+    width: min(460px, 100% - 16px);
+    margin: 24px auto 0;
+    padding: 14px;
+    border-radius: 18px;
     background-color: var(--card-paper);
     background-image: var(--grain);
     box-shadow: var(--shadow-card);
-    transform: rotate(1.8deg);
+    transform: rotate(-1.2deg);
   }
-  .md-wbm .pc {
-    border-radius: 10px;
+  /* 책갈피 카드는 홈의 사진 카드와 같은 말씨(.pc) — 날짜·다짐만 이 화면 것이다 */
+  .md-bm .pc-frame {
+    border-radius: 12px;
   }
-  .md-wbm .pc__text {
-    font-size: 6.4cqw;
+  .md-bm .pc__src {
+    overflow: visible;
+    white-space: normal;
+    text-wrap: balance;
   }
-  /* 착지 카드에서만 출처 줄을 한 줄로 줄인다 */
-  .md-wbm .pc__src {
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+  .md-bm__date {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--photo-text-2);
   }
-  /* 줄이 날아오는 동안만 위 여백을 벌려 출발 자리를 만들고, 내려앉으면 다시 좁힌다(움직임 줄이기·다시 연 화면은 벌리지 않는다) */
-  @media (prefers-reduced-motion: no-preference) {
-    .md-wbm {
-      transition: margin-top 0.35s ease;
-    }
-    .md-wbm:has(.md-fly) {
-      margin-top: 80px;
-    }
-  }
-  /* 오늘 고른 줄 — 카드 안 말씀 아래에 엮인 한 줄 */
-  .md-wbm__woven {
-    margin: 3cqw 0 0;
-    padding: 1.5cqw 3cqw;
-    border-left: 2px solid var(--gold-2);
-    font-family: var(--font-word);
-    font-size: 5.2cqw;
+  .md-bm__vow {
+    margin: 10px 0 0;
+    padding-top: 12px;
+    border-top: 1px dashed var(--plate-line);
+    font-size: 15px;
     line-height: 1.5;
-    color: var(--surface);
-    background: var(--sheen-10);
+    color: var(--photo-text-2);
   }
-  .md-wbm__cap {
-    margin-top: 8px;
-    text-align: center;
-    font-size: var(--fs-xs);
+  .md-bm__tassel {
+    position: absolute;
+    top: -10px;
+    right: 44px;
+    width: 22px;
+    height: 84px;
+    background: var(--tassel);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+  }
+  .md-week {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 24px;
+    padding: 12px 16px;
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background: var(--surface);
     font-weight: 700;
+  }
+  .md-week:hover {
+    border-color: var(--accent);
+  }
+  .md-week small {
+    display: block;
+    margin-top: 3px;
     color: var(--ink-2);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+  }
+  .md-week svg {
+    margin-left: auto;
+    flex: none;
+  }
+  .md-week__cover {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 58px;
+    background: var(--book-2) center / cover;
+    border-radius: 6px;
+  }
+  .md-week__cover::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    right: 6px;
+    width: 10px;
+    height: 20px;
+    background: var(--gold-2);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
   }
   .md-pick {
     margin-top: 28px;
@@ -1562,14 +1597,6 @@
       right: max(34px, calc(50% - var(--measure-read) / 2 + 32px));
     }
   }
-  /* PC 에서는 착지 카드를 칼럼 가운데에 둔다(기울임은 그대로) */
-  @media (min-width: 1024px) {
-    .md-wbm {
-      margin-right: auto;
-      margin-left: auto;
-    }
-  }
-
   /* ---------- 홈 "오늘의 실천" 훈독 항목 (실천 카드 + 읽는 부엉이 + 네 칸 진행 막대) ---------- */
   .mission--hd .mission__meta b {
     color: var(--accent-strong);

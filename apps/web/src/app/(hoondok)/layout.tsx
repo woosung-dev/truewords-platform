@@ -28,7 +28,6 @@ import "@/app/_hoondok/jeongseong-start.css";
 import "@/app/_hoondok/privacy.css";
 import "@/app/_hoondok/guide.css";
 import "@/app/_hoondok/meditate.css";
-import "@/app/_hoondok/meditate-fly.css";
 import "@/app/_hoondok/notices.css";
 import "@/app/_hoondok/weekly.css";
 import "@/app/_hoondok/home-meditate.css";

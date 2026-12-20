@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from datetime import timezone
 from functools import lru_cache
 from pathlib import Path
 from app.core.config import settings
@@ -212,6 +213,7 @@ class SummaryService:
                     id=unit.id,
                     content_right_id=unit.content_right_id,
                     work_title=right.work_title,
+                    published_at=revision.created_at.replace(tzinfo=timezone.utc),
                     slug=unit.slug,
                     group_title=payload["group_title"],
                     position=payload["position"],

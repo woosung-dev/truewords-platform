@@ -1602,13 +1602,14 @@ describe("AI 요약 전체 화면", () => {
       expect(box).toHaveValue("");
     });
   });
-  it("구간 끝에는 '이 말씀에 질문하기'가 없고, 단락 시트에는 '이 단락으로 질문하기'가 남는다", async () => {
+  it("구간 끝과 단락 시트 모두 질문 링크를 노출하지 않는다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
     await showWords();
     await screen.findByRole("button", { name: "오늘 말씀 읽었습니다" });
     expect(screen.queryByRole("link", { name: /이 말씀에 질문하기/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "단락 2 표시하기" }));
-    expect(await screen.findByRole("link", { name: /이 단락으로 질문하기/ })).toBeInTheDocument();
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).queryByRole("link", { name: /질문하기/ })).toBeNull();
   });
 });
 

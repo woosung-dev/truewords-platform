@@ -320,33 +320,7 @@ export function ShareSheet({
           attempt={prepared.attempt}
           alt={`보낼 사진 카드: ${card.text} (${look.src === "book" ? "책 이름" : card.source_label})`}
         />
-        <ChoiceGroup
-          label="크기"
-          value={look.format}
-          options={FORMAT_OPTIONS}
-          onChange={(format) => change({ format })}
-        />
-        <ChoiceGroup
-          label="바탕"
-          variant="swatch"
-          value={look.bg}
-          onChange={(bg) => change({ bg })}
-          options={CARD_BACKGROUNDS.map((bg) => ({
-            value: bg,
-            label: BACKGROUND_LABEL[bg],
-            visual:
-              bg === "book" ? (
-                <i className={`pcs-swatch__i pc--book-${book}`} aria-hidden="true" />
-              ) : (
-                <i className="pcs-swatch__i" aria-hidden="true" style={{ backgroundImage: `url(${photoSrc(bg)})` }} />
-              ),
-          }))}
-        />
-        <ChoiceGroup label="출처" value={look.src} options={SOURCE_OPTIONS} onChange={(src) => change({ src })} />
-        <p className="pcs-lock">
-          <Lock size={18} aria-hidden="true" />
-          출처와 훈독 표시는 카드에 늘 함께 가요
-        </p>
+        <PhotoOptions look={look} change={change} book={book} />
         {fallbackLink && (
           <div className="bmk-share__link" role="status">
             <p>이 브라우저에서는 바로 보낼 수 없어요. 아래 주소를 길게 눌러 복사해 주세요.</p>
@@ -386,5 +360,48 @@ export function ShareSheet({
         </div>
       </div>
     </ReaderSheet>
+  );
+}
+
+export function PhotoOptions({
+  look,
+  change,
+  book,
+}: {
+  look: CardLook;
+  change: (next: Partial<CardLook>) => void;
+  book: number;
+}) {
+  return (
+    <>
+      {" "}
+      <ChoiceGroup
+        label="크기"
+        value={look.format}
+        options={FORMAT_OPTIONS}
+        onChange={(format) => change({ format })}
+      />
+      <ChoiceGroup
+        label="바탕"
+        variant="swatch"
+        value={look.bg}
+        onChange={(bg) => change({ bg })}
+        options={CARD_BACKGROUNDS.map((bg) => ({
+          value: bg,
+          label: BACKGROUND_LABEL[bg],
+          visual:
+            bg === "book" ? (
+              <i className={`pcs-swatch__i pc--book-${book}`} aria-hidden="true" />
+            ) : (
+              <i className="pcs-swatch__i" aria-hidden="true" style={{ backgroundImage: `url(${photoSrc(bg)})` }} />
+            ),
+        }))}
+      />
+      <ChoiceGroup label="출처" value={look.src} options={SOURCE_OPTIONS} onChange={(src) => change({ src })} />
+      <p className="pcs-lock">
+        <Lock size={18} aria-hidden="true" />
+        출처와 훈독 표시는 카드에 늘 함께 가요
+      </p>
+    </>
   );
 }

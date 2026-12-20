@@ -135,20 +135,6 @@
     flex: 1;
     min-width: 0;
   }
-  .lib-search__kbd {
-    display: none;
-  }
-  .lib-search kbd {
-    display: inline-block;
-    padding: 3px 7px;
-    border: 1px solid var(--line-2);
-    border-radius: var(--r-xs);
-    background: var(--surface-2);
-    color: var(--ink-3);
-    font-family: inherit;
-    font-size: var(--fs-2xs);
-    font-weight: 600;
-  }
   @media (hover: hover) {
     .lib-search:hover {
       border-color: var(--line-3);
@@ -311,9 +297,6 @@
       margin-top: 0;
       font-size: var(--fs-lg);
     }
-    .lib-search__kbd {
-      display: inline-flex;
-    }
     .lib-greet__owl .owl {
       width: 72px;
       height: 72px;
@@ -342,38 +325,33 @@
     }
   }
   .lib .sum-entry {
-    padding: 14px 18px 14px 14px;
-    background: linear-gradient(120deg, var(--surface) 50%, var(--accent-soft));
-    box-shadow: 0 10px 22px -18px color-mix(in srgb, var(--book-2) 70%, transparent);
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--surface);
+    box-shadow: none;
   }
-  .sumx-art {
+  .sum-entry > svg {
     flex: none;
-    display: block;
-    width: 72px;
-    height: 64px;
+    color: var(--ink-3);
+    margin-left: auto;
   }
-  .s-card {
-    fill: var(--surface);
-    stroke: var(--line);
-    stroke-width: 1;
+  .sum-preview {
+    display: flex;
+    flex: none;
   }
-  .s-card--b {
-    fill: var(--card-paper);
+  .sum-preview:not(:has(img:not([hidden]))) {
+    display: none;
   }
-  .s-sky {
-    fill: var(--sky-day-2);
+  .sum-preview img {
+    width: clamp(32px, 10vw, 44px);
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 2px solid var(--surface);
+    border-radius: var(--r-sm);
   }
-  .s-sun {
-    fill: var(--gold-2);
-  }
-  .s-hill {
-    fill: var(--book-1);
-  }
-  .s-ln {
-    fill: none;
-    stroke: var(--shelf);
-    stroke-width: 2.4;
-    stroke-linecap: round;
+  .sum-preview img:not([hidden]) ~ img {
+    margin-left: -12px;
   }
   /* 오늘 훈독 칸(LibraryToday) — 이어 읽기 옆(PC)·아래(모바일). 위치 띠는 그 절 전체를 눈금으로 깔고 오늘·앞뒤 구간만 돋운다 */
   .lib-side {
@@ -597,55 +575,10 @@
   .lib-dawn {
     display: flex;
     align-items: center;
-    gap: 14px;
-    min-height: 64px;
-    padding: 12px 16px;
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-    background: var(--surface);
-  }
-  .lib-dawn__ic {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--r-sm);
-    background: var(--surface-2);
+    gap: 6px;
     color: var(--ink-2);
-  }
-  .lib-dawn__t {
-    flex: 1;
-    min-width: 0;
-  }
-  .lib-dawn__t b {
-    display: block;
-    font-size: var(--fs-md);
-    font-weight: 700;
-  }
-  .lib-dawn__t span {
-    display: block;
-    margin-top: 2px;
-    font-size: var(--fs-xs);
-    color: var(--ink-3);
-  }
-  .lib-dawn__go {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    min-height: 44px;
-    margin-right: -8px;
-    padding: 0 6px 0 12px;
-    border-radius: var(--r-xs);
     font-size: var(--fs-sm);
-    font-weight: 700;
-    color: var(--accent-strong);
-  }
-  @media (hover: hover) {
-    .lib-dawn__go:hover {
-      background: var(--accent-soft);
-    }
+    margin: 12px 0 0;
   }
   @media (min-width: 1024px) {
     .lib-td {
@@ -1649,9 +1582,6 @@
   }
   .rd-sheet__listen {
     margin-top: 14px;
-  }
-  .rd-sheet__ask {
-    margin-top: 10px;
   }
   .rd-sheet__gate {
     font-size: var(--fs-sm);

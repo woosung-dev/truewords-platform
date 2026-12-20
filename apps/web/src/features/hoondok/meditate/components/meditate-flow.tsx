@@ -20,6 +20,7 @@ import { ShareIcon } from "@phosphor-icons/react/dist/ssr/Share";
 import { StarIcon } from "@phosphor-icons/react/dist/ssr/Star";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr/WarningCircle";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
+import { ChevronRight, Quote } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -30,13 +31,14 @@ import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { CollectionSheet } from "../../cards/components/collection-sheet";
-import { PhotoCard } from "../../cards/components/photo-card";
+import { HoondokMark } from "../../cards/components/photo-card";
+import { defaultBackground, photoSrc } from "../../cards/look";
 import { SKY_OWL, useSkySlot } from "../../components/home-sky";
 import { PageSky } from "../../components/page-sky";
 import { RecordLoginSheet } from "../../components/record-login-sheet";
-import { useThemeHomeCard } from "../../jeongseong/use-theme";
 import { TodayNote } from "../../note/components/today-note";
-import { cardBackground } from "../../weekly/components/week-open";
+import { useKstDate } from "../../use-kst-date";
+import { useWeeklyBookmark } from "../../weekly/use-weekly";
 import type { AiDailyToday } from "../api";
 import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
@@ -74,6 +76,7 @@ import {
   STEP_MINUTES,
   STEP_NAMES,
   STEP_TITLES,
+  stampLabel,
   type Verse,
   wordHeadLabel,
   wordLocLabel,
@@ -82,7 +85,6 @@ import { useAiDailyToday } from "../use-ai-daily";
 import { useCardKeep } from "../use-card-keep";
 import { type SaveMode, type SaveStatus, useMeditateRecord } from "../use-meditate-record";
 import { MeditateWordSheet, ReWordButton, Verses } from "./meditate-word";
-import { PickFly } from "./pick-fly";
 
 type Screen = "cover" | Step | "done";
 const LINE_MAX = 500;
@@ -182,6 +184,7 @@ function Start({ content, serverSlot, isShort }: { content: AiDailyToday; server
       isShort={isShort}
       notice={start.notice}
       onRetryHandoff={start.retry}
+      onRecover={start.recover}
     />
   );
 }
@@ -297,6 +300,7 @@ function Flow({
   isShort,
   notice,
   onRetryHandoff,
+  onRecover,
 }: {
   content: AiDailyToday;
   serverSlot: SkySlot;
@@ -305,19 +309,18 @@ function Flow({
   isShort: boolean;
   notice: HandoffNotice;
   onRetryHandoff?: () => void;
+  onRecover?: () => void;
 }) {
   const slot = useSkySlot(serverSlot);
   // ?short=1 은 아직 아무것도 하지 않은 날에만 짧게 하기 새김으로 바로 연다. 진행 중이거나 마친 기록은 덮지 않는다.
   // 들어오기만 해서는 저장하지 않는다 — 첫 동작(밑줄·다음)에서 짧게 하기 진행이 저장된다.
-  const isShortEntry = isShort && !hasProgress(initial);
+  const isShortEntry = isShort && !onRecover && !hasProgress(initial);
   const [progress, setProgress] = useState<Progress>(() => (isShortEntry ? start(initial, true) : initial));
   const [screen, setScreen] = useState<Screen>(() => (initial.finished ? "done" : isShortEntry ? 1 : "cover"));
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isBgmOpen, setIsBgmOpen] = useState(false);
   // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
   const [askingFinish, setAskingFinish] = useState<Progress | null>(null);
-  // 이번에 단계에서 마침 화면으로 넘어왔는가 — 이때만 고른 줄을 책갈피로 날린다(다시 연 마침 화면은 그대로)
-  const [hasJustFinished, setHasJustFinished] = useState(false);
   const record = useMeditateRecord(content.id, user);
   // 넘기기 실패 안내는 그 뒤 저장에 한 번 성공하면 거둔다(서버가 원본이 됐다)
   const notes = notice && !(notice === "failed" && record.hasSaved) && (
@@ -352,7 +355,6 @@ function Flow({
     if (next !== progress) save(next);
     hasMoved.current = true;
     if (typeof screen === "number" && typeof target !== "number") bgm.end();
-    if (typeof screen === "number" && target === "done") setHasJustFinished(true);
     setScreen(target);
   }
 
@@ -401,6 +403,18 @@ function Flow({
         }
       >
         {notes}
+        {onRecover && !hasProgress(progress) && (
+          <div className="md-keep">
+            <p className="md-keep__line">
+              이 탭에서 로그인 전에 마친 훈독이 있어요. 내 기록이라면 계정에 저장하고 나눔을 열 수 있어요.
+            </p>
+            <div className="md-keep__acts">
+              <button type="button" className="md-keep__btn" onClick={onRecover}>
+                마친 훈독 간직하기
+              </button>
+            </div>
+          </div>
+        )}
         <Cover
           content={content}
           verses={verses}
@@ -448,7 +462,6 @@ function Flow({
           progress={progress}
           isRecorded={Boolean(user) && progress.finished && record.status === "saved"}
           userId={user?.id ?? null}
-          hasJustFinished={hasJustFinished}
           onOpenWord={openSheet}
           onRestart={() => go(freshProgress(), "cover")}
         />
@@ -1063,24 +1076,32 @@ function StepPray({
 
 type ShareState = "idle" | "copied" | "failed";
 
-/**
- * 마친 화면의 이번 주 말씀 카드 — 홈과 같은 장(useThemeHomeCard)과 같은 배경. 고른 줄은 카드 안 엮인 줄로 들어가고,
- * 막 마쳤으면 그 줄이 카드로 날아가 꽂힌다(PickFly). 장을 고르는 중이거나 없거나 못 읽으면 그리지 않는다.
- */
-function WeekLanding({ sentence, hasJustFinished }: { sentence: string; hasJustFinished: boolean }) {
-  const { card } = useThemeHomeCard(null);
-  if (!card) return null;
+function WeekLink({ userId, sentence, openDate }: { userId: string; sentence: string; openDate: string }) {
+  const today = useKstDate();
+  const { data, isFetching, isError } = useWeeklyBookmark(userId, today);
+  const week = data?.this_week;
+  const line = week?.lines.find((entry) => entry.open_date === openDate);
+  if (today !== openDate) return null;
+  const confirmed = !isFetching && !isError && line?.text === sentence;
   return (
-    <figure className="md-wbm">
-      <PhotoCard
-        card={card}
-        bg={cardBackground(card.id)}
-        label="이번 주 말씀 카드"
-        extra={sentence ? <p className="md-wbm__woven">{sentence}</p> : null}
+    <Link href="/bookmark?from=meditate" className="md-week">
+      <span
+        className="md-week__cover"
+        aria-hidden="true"
+        style={week?.card ? { backgroundImage: `url(${photoSrc(defaultBackground(week.card.id))})` } : undefined}
       />
-      <figcaption className="md-wbm__cap">이번 주 말씀 카드</figcaption>
-      {hasJustFinished && sentence && <PickFly text={sentence} />}
-    </figure>
+      <span>
+        이번 주 말씀 카드 보기
+        <small>
+          {confirmed
+            ? week?.lines.length === 1
+              ? "이번 주 첫 한 줄을 담았어요"
+              : "오늘 고른 한 줄도 함께 모였어요"
+            : "이번 주에 모은 문장을 확인해 보세요"}
+        </small>
+      </span>
+      <ChevronRight size={20} aria-hidden="true" />
+    </Link>
   );
 }
 
@@ -1090,7 +1111,6 @@ function Done({
   progress,
   isRecorded,
   userId,
-  hasJustFinished,
   onOpenWord,
   onRestart,
 }: {
@@ -1099,7 +1119,6 @@ function Done({
   progress: Progress;
   isRecorded: boolean;
   userId: string | null;
-  hasJustFinished: boolean;
   onOpenWord: () => void;
   onRestart: () => void;
 }) {
@@ -1111,6 +1130,15 @@ function Done({
   const [touchedPick, setPick] = useState<number | null>(null);
   const [touchedVow, setIsVowOn] = useState<boolean | null>(null);
   const vowId = useId();
+  const pickHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (window.location.hash !== "#pick-sentence") return;
+    const frame = requestAnimationFrame(() => {
+      pickHeading.current?.focus({ preventScroll: true });
+      pickHeading.current?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const marked = markedTexts(verses, progress.marks);
   const sentences = marked.length > 0 ? marked : [content.content.key_sentence];
   const pick = touchedPick ?? (keep.card ? Math.max(0, sentences.indexOf(keep.card.sentence)) : 0);
@@ -1143,10 +1171,34 @@ function Done({
         })}
       </ol>
 
-      {isHoondokCardsEnabled() && <WeekLanding sentence={sentence} hasJustFinished={hasJustFinished} />}
+      <figure className="md-bm" aria-label="책갈피 카드 미리보기">
+        <span className="md-bm__tassel" aria-hidden="true" />
+        <div className="pc-frame">
+          <div className="pc pc--feed pc--wide">
+            {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산(홈 사진 카드와 같은 사진) */}
+            <img className="pc__img" src="/hoondok/photos/home-morning-field.webp" alt="" />
+            <span className="pc__shade" aria-hidden="true" />
+            <div className="pc__in">
+              <Quote className="pc__quote" aria-hidden="true" fill="currentColor" strokeWidth={0} />
+              <div className="pc__body">
+                <span className="md-bm__date">{stampLabel(content.open_date)} · 오늘 훈독</span>
+                <blockquote className="pc__text">{sentence}</blockquote>
+                {vow && <p className="md-bm__vow">오늘의 다짐 · {vow}</p>}
+                <div className="pc__foot">
+                  <figcaption className="pc__src">{content.location_label}</figcaption>
+                  <HoondokMark />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
 
+      {isHoondokCardsEnabled() && userId && isRecorded && keep.status === "kept" && (
+        <WeekLink userId={userId} sentence={sentence} openDate={content.open_date} />
+      )}
       <div className="md-pick">
-        <h3 className="md-pick__h">
+        <h3 id="pick-sentence" ref={pickHeading} tabIndex={-1} className="md-pick__h">
           카드에 넣을 문장{" "}
           <span>{marked.length > 0 ? "· 내가 그은 밑줄" : "· 밑줄이 없어 오늘 말씀의 핵심 문장을 넣었어요"}</span>
         </h3>
@@ -1214,14 +1266,14 @@ function Done({
             {keep.status === "kept"
               ? "내 카드에 남겼어요"
               : keep.status === "off"
-                ? "내 카드에 남기지 않았어요"
+                ? "내 카드에서 뺐어요. 밑줄과 훈독 기록은 남아요."
                 : "카드를 남기지 못했어요. 다시 눌러 주세요"}
           </p>
           <div className="md-keep__acts">
             {keep.status === "kept" ? (
               <>
                 <button type="button" className="md-keep__btn" disabled={keep.isBusy} onClick={keep.remove}>
-                  남기지 않기
+                  내 카드에서 빼기
                 </button>
                 <button
                   type="button"

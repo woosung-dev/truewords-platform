@@ -8,7 +8,7 @@ import { ApiError } from "@truewords/api-client-ts";
 import { useRef, useState } from "react";
 import { type MeditationCard, meditationCardsAPI } from "../cards/api";
 import { useMeditationCards } from "../cards/use-meditation-cards";
-import { COLLECTIONS_KEY, MEDITATION_CARDS_KEY } from "../query-keys";
+import { COLLECTIONS_KEY, MEDITATION_CARDS_KEY, WEEKLY_BOOKMARK_KEY } from "../query-keys";
 import { readCardOff, shouldAutoKeep, writeCardOff } from "./card-keep";
 
 /** kept 남김 · off 남기지 않음 · failed 남기지 못함(다시 남기기) · hidden 이 글은 남길 수 없음 · idle 아직 */
@@ -59,6 +59,7 @@ export function useCardKeep({
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: MEDITATION_CARDS_KEY });
+    void queryClient.invalidateQueries({ queryKey: WEEKLY_BOOKMARK_KEY });
     void queryClient.invalidateQueries({ queryKey: COLLECTIONS_KEY });
   }
 

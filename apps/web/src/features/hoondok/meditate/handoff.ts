@@ -37,7 +37,7 @@ export type HandoffNotice = "kept" | "stale" | "failed" | null;
 export type MeditateStart =
   | { kind: "loading" }
   | { kind: "error"; retry: () => void }
-  | { kind: "ready"; key: string; progress: Progress; notice: HandoffNotice; retry?: () => void };
+  | { kind: "ready"; key: string; progress: Progress; notice: HandoffNotice; retry?: () => void; recover?: () => void };
 
 type Transfer = { kind: "saved"; saved: MeditationRecordSaved } | { kind: "stale" } | { kind: "failed" };
 type TransferState = { kind: "idle" } | { kind: "running" } | Transfer;
@@ -98,7 +98,7 @@ export function useMeditateStart(
   const record = useMeditateRecordQuery(user);
   // 이 화면이 처음 그려질 때 한 번 읽는다(오늘 글을 받은 뒤 브라우저에서만 그려진다)
   const [draft] = useState(readGuestDraft);
-  const [isKeeping] = useState(hasKeepIntent);
+  const [isKeeping, setIsKeeping] = useState(hasKeepIntent);
   const [legacy] = useState(() => readLegacyProgress(content));
   const [outbox] = useState(readOutbox);
   const [transfer, setTransfer] = useState<TransferState>({ kind: "idle" });
@@ -196,8 +196,18 @@ export function useMeditateStart(
   if (outbox && outbox.user_id === userId && outbox.content_id === content.id) {
     return { kind: "ready", key: "outbox", progress: outbox.progress, notice };
   }
-  if (record.data)
-    return { kind: "ready", key: "record", progress: progressOf(record.data.record, content.id), notice };
+  if (record.data) {
+    // 일반 로그인으로 돌아왔을 때도 빈 계정에 한해 본인이 직접 오늘 임시본을 간직할 수 있다.
+    const canRecover =
+      transfer.kind === "idle" && !record.data.record && canHandOff(draft, content) && draft.progress.finished;
+    return {
+      kind: "ready",
+      key: "record",
+      progress: progressOf(record.data.record, content.id),
+      notice,
+      recover: canRecover ? () => setIsKeeping(true) : undefined,
+    };
+  }
   if (record.isError) return { kind: "error", retry: () => void record.refetch() };
   return { kind: "loading" };
 }

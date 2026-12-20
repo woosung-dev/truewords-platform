@@ -125,7 +125,7 @@ export function BookmarkScreen({
   const isMomentShown = phase === "moment" || phase === "fold";
   const className = ["bmk", `bmk--${phase}`].join(" ");
   return (
-    <section className={`col ${className}`}>
+    <section className={`col ${className}`} data-from={from === "meditate" ? "meditate" : undefined}>
       <div className="bmk-stage" ref={stageRef}>
         <PhotoCard
           card={card}

@@ -107,7 +107,9 @@ async def test_edit_keeps_published_snapshot_and_resets_approval():
     await svc.update(unit.id, update, AsyncMock(), uuid.uuid4())
     assert unit.review_status == "draft"
     assert unit.version == 2
-    assert (await svc.list_public())[0].title == "공개 제목"
+    listed = (await svc.list_public())[0]
+    assert listed.title == "공개 제목"
+    assert listed.published_at is not None
     right.status = "withdrawn"
     assert await svc.list_public() == []
     with pytest.raises(HTTPException):

@@ -64,7 +64,7 @@ function volumeName(workTitle: string, label: string | null): string {
   return label && label !== workTitle ? `${workTitle} ${label}` : workTitle;
 }
 
-/** 서고 머리 — 인사 한 줄, 큰 검색창, 작은 부엉이(결정 11). Ctrl K 는 앱 셸의 검색 단축키를 알리는 표시만이다. */
+/** 서고 머리 — 앱 셸의 보이는 검색 버튼을 통해 같은 모달과 모바일 뒤로 가기를 사용한다. */
 function LibraryGreet() {
   return (
     <div className="lib-greet">
@@ -72,12 +72,22 @@ function LibraryGreet() {
         오늘은 어떤 말씀을
         <br /> 펼칠까요?
       </h2>
-      <Link className="lib-search" href="/search">
+      <Link
+        className="lib-search"
+        href="/search"
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const trigger = Array.from(
+            document.querySelectorAll<HTMLButtonElement>("button.nav__search, button.icon-btn--search"),
+          ).find((button) => button.getClientRects().length > 0);
+          if (!trigger) return;
+          event.preventDefault();
+          trigger.click();
+        }}
+      >
         <Search size={20} aria-hidden="true" />
         <span className="lib-search__ph">단어, 구절, 상황을 입력해 주세요</span>
-        <span className="lib-search__kbd" aria-hidden="true">
-          <kbd>Ctrl K</kbd>
-        </span>
       </Link>
       <span className="lib-greet__owl">
         <HoondokMascot pose="reading" size={72} motion="none" />
@@ -289,6 +299,12 @@ export function LibraryScreen() {
     retry: false,
     staleTime: 0,
   });
+  // 목록은 책 순서이므로 공개된 개정본 시각으로 표지만 따로 정렬한다.
+  const published = summaries.data ?? [];
+  const covers = published
+    .filter((item) => item.cover_url)
+    .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
+    .slice(0, 3);
   const favorites = useFavorites();
   // "all"·"fav" 또는 분류 칩 key("c:{id}"·"etc"). 한 번에 하나만 고른다
   const [filter, setFilter] = useState("all");
@@ -353,26 +369,32 @@ export function LibraryScreen() {
         <div className="lib-side">
           <LibraryToday readable={readable} />
           <Link className="card sum-entry" href="/summaries">
-            <svg className="sumx-art" viewBox="0 0 72 64" aria-hidden="true">
-              <rect
-                className="s-card s-card--b"
-                x="20"
-                y="6"
-                width="44"
-                height="50"
-                rx="6"
-                transform="rotate(7 42 31)"
-              />
-              <rect className="s-card" x="8" y="8" width="44" height="50" rx="6" />
-              <path className="s-sky" d="M12 12h36a2 2 0 0 1 2 2v20H10V14a2 2 0 0 1 2-2Z" />
-              <circle className="s-sun" cx="38" cy="22" r="5" />
-              <path className="s-hill" d="M10 34c8-9 14-9 20-3s12 4 20-3v6H10Z" />
-              <path className="s-ln" d="M15 42h30M15 48h20" />
-            </svg>
+            {covers.length > 0 && (
+              <span className="sum-preview" aria-hidden="true">
+                {covers.map((item) => (
+                  // 공개 요약 목록과 동일한 미디어 경로를 쓴다.
+                  // biome-ignore lint/performance/noImgElement: 같은 출처의 권한 검사 경로를 유지한다
+                  <img
+                    key={item.id}
+                    src={item.cover_url ?? undefined}
+                    alt=""
+                    width={44}
+                    height={44}
+                    loading="lazy"
+                    onError={(event) => {
+                      event.currentTarget.hidden = true;
+                    }}
+                  />
+                ))}
+              </span>
+            )}
             <span className="resume__bd">
-              <b>AI 요약으로 살펴보기</b>
-              <span className="resume__meta">원문을 이미지와 해설로 한 구간씩 읽어요</span>
+              <b>AI 요약</b>
+              <span className="resume__meta">
+                {published.length > 0 && `${published.length}개 · `}그림과 핵심 한 줄로 먼저 읽어요
+              </span>
             </span>
+            <ChevronRight size={18} aria-hidden="true" />
           </Link>
         </div>
       </div>

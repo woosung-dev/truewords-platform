@@ -115,8 +115,9 @@ test("시작 시트(시안 11): 주제 → 한 줄·언제부터·기간, 오늘
   const chip = page.getByRole("link", { name: "정성 1일째 · 가정을 위해" });
   await expect(chip).toBeVisible();
   await expect(chip).toHaveAttribute("href", "/jeongseong");
-  const row = region.getByRole("link", { name: /정성 살펴보기/ });
-  await expect(row).toContainText(`${monthDayWeekday(kstIso())}에 시작 · 그만하기`);
+  const row = region.getByRole("link", { name: /가족을 위해/ });
+  await expect(row).toHaveAttribute("href", "/jeongseong");
+  await expect(row).toContainText(`${monthDay(kstIso())} 시작 · ${monthDay(addDays(kstIso(), 20))}까지`);
   await expect(region.getByRole("progressbar")).toHaveCount(0);
   for (const hint of MISSED_DAY_HINTS) {
     await expect(chip).not.toContainText(hint);
@@ -133,7 +134,9 @@ test("시작 시트(시안 11): 주제 → 한 줄·언제부터·기간, 오늘
   expect(errors).toEqual([]);
 });
 
-test("다음 주일부터 · 직접 정하기 100일로 시작하면 예정 정성이 되고, 시작일만 보인다 → 그만하기", async ({ page }) => {
+test("다음 주일부터 · 직접 정하기 100일로 시작하면 예정 정성이 되고, 시작일과 기간이 보인다 → 그만하기", async ({
+  page,
+}) => {
   const errors = await collectConsoleErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await signUp(page, "예정");
@@ -164,13 +167,11 @@ test("다음 주일부터 · 직접 정하기 100일로 시작하면 예정 정�
   expect(response.status()).toBe(201);
   expect(response.request().postDataJSON()).toEqual({ topic: "감사", duration_days: 100, started_on: sunday });
 
-  // 예정 정성: 칩·한 줄·정원·살펴보기 모두 시작일만 말한다(일째·막대 없음)
+  // 예정 정성: 칩·한 줄·정원·살펴보기 시작일을 표시한다(일째·막대 없음)
   await expect(page).toHaveURL(HOME_URL);
   await expect(page.getByRole("link", { name: `정성 예정 · ${monthDay(sunday)}부터` })).toBeVisible();
   const region = page.getByRole("region", { name: "정성" });
-  await expect(region.getByRole("link", { name: /정성 살펴보기/ })).toContainText(
-    `${monthDayWeekday(sunday)}부터 시작해요`,
-  );
+  await expect(region.getByRole("link", { name: /감사/ })).toContainText(`${monthDayWeekday(sunday)}부터 100일간`);
 
   await page.goto("/garden");
   await expect(page.getByRole("link", { name: /곧 시작할 정성/ })).toContainText(

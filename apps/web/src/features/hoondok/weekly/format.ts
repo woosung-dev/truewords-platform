@@ -17,8 +17,9 @@ export function weekRangeLabel(weekStart: string): string {
 }
 
 /** 엮인 줄 날짜 "12월 17일 목요일" */
-export function lineDateLabel(iso: string): string {
+export function lineDateLabel(iso: string, isToday = false): string {
   const day = parts(iso);
+  if (isToday) return `오늘 · ${day.month}월 ${day.date}일`;
   return `${day.month}월 ${day.date}일 ${WEEKDAYS[day.weekday]}요일`;
 }
 

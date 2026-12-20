@@ -198,15 +198,21 @@ function RecommendedPanel({ query, term, showToast }: { query: string; term: str
 
   if (list.isPending) return <ListLoading label="추천 질문을 불러오고 있어요" />;
   if (list.isError) return <ListError message="추천 질문을 불러오지 못했어요." onRetry={() => void list.refetch()} />;
-  if (items.length === 0 && !query) {
+  const examples = ASK_EXAMPLES.filter((example) => example.includes(query));
+  if (items.length === 0 && examples.length > 0) {
     return (
       <div className="ask-examples">
-        <p className="ask-examples__k">아직 공개된 질문이 없어요. 이렇게 물어볼 수 있어요</p>
-        {ASK_EXAMPLES.map((example) => (
+        <p className="ask-examples__k">
+          {query
+            ? "일치하는 공개 질문이 없어요. 아래 예시로 새 질문을 시작해 보세요."
+            : "아직 공개된 질문이 없어요. 이렇게 물어볼 수 있어요"}
+        </p>
+        {examples.map((example) => (
           <Link key={example} className="chip-btn qs-starter" href={newQuestionHref(example)}>
             {example}
           </Link>
         ))}
+        {query && <NewFromSearch term={term} />}
       </div>
     );
   }
@@ -603,19 +609,13 @@ function AskHomeView({ initialTab }: { initialTab: AskHomeTab }) {
     return () => window.clearTimeout(timer);
   }, [term]);
 
-  // 닫은 뒤 포커스가 body 로 떨어지지 않게 돋보기로 돌려준다 — 돋보기는 닫힌 뒤에야 다시 그려지므로 ref 콜백에서 잡는다
-  const shouldRefocusRef = useRef(false);
-  function focusSearchButton(node: HTMLButtonElement | null) {
-    if (!node || !shouldRefocusRef.current) return;
-    shouldRefocusRef.current = false;
-    node.focus();
-  }
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
 
   function closeSearch() {
     setIsSearching(false);
     setTerm("");
     setQuery("");
-    shouldRefocusRef.current = true;
+    searchButtonRef.current?.focus();
   }
 
   return (
@@ -626,30 +626,6 @@ function AskHomeView({ initialTab }: { initialTab: AskHomeTab }) {
           <ArrowRight size={20} />
         </span>
       </Link>
-
-      {isSearching && (
-        <div className="ask-search">
-          <Search size={20} aria-hidden="true" />
-          <input
-            className="ask-search__in"
-            type="search"
-            enterKeyHint="search"
-            aria-label="질문 검색어"
-            placeholder="질문을 찾아보세요"
-            maxLength={QUERY_MAX}
-            // biome-ignore lint/a11y/noAutofocus: 돋보기를 누른 직후의 입력창이라 바로 적을 수 있어야 한다
-            autoFocus
-            value={term}
-            onChange={(event) => setTerm(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") closeSearch();
-            }}
-          />
-          <button className="icon-btn" type="button" aria-label="검색 닫기" onClick={closeSearch}>
-            <X size={20} aria-hidden="true" />
-          </button>
-        </div>
-      )}
 
       <div className="ask-home__head">
         <div className="pill-seg ask-home__tabs" role="tablist" aria-label="질문 보기" onKeyDown={handleSegmentKeyDown}>
@@ -669,18 +645,37 @@ function AskHomeView({ initialTab }: { initialTab: AskHomeTab }) {
             </button>
           ))}
         </div>
-        {!isSearching && (
-          <button
-            ref={focusSearchButton}
-            className="icon-btn ask-home__search"
-            type="button"
-            aria-label="질문 검색"
-            onClick={() => setIsSearching(true)}
-          >
-            <Search size={22} aria-hidden="true" />
-          </button>
-        )}
+        <button
+          ref={searchButtonRef}
+          className="icon-btn ask-home__search"
+          type="button"
+          aria-label={isSearching ? "검색 닫기" : "질문 검색"}
+          aria-expanded={isSearching}
+          onClick={() => (isSearching ? closeSearch() : setIsSearching(true))}
+        >
+          {isSearching ? <X size={20} aria-hidden="true" /> : <Search size={20} aria-hidden="true" />}
+        </button>
       </div>
+      {isSearching && (
+        <div className="ask-search">
+          <Search size={20} aria-hidden="true" />
+          <input
+            className="ask-search__in"
+            type="search"
+            enterKeyHint="search"
+            aria-label="질문 검색어"
+            placeholder={TABS.find((entry) => entry.id === tab)?.label + "에서 질문 찾기"}
+            maxLength={QUERY_MAX}
+            // biome-ignore lint/a11y/noAutofocus: 돋보기를 누른 직후의 입력창이라 바로 적을 수 있어야 한다
+            autoFocus
+            value={term}
+            onChange={(event) => setTerm(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") closeSearch();
+            }}
+          />
+        </div>
+      )}
 
       <div id="ask-tab-panel" className="ask-home__panel" role="tabpanel" aria-labelledby={`ask-tab-${tab}`}>
         {tab === "recommended" ? (

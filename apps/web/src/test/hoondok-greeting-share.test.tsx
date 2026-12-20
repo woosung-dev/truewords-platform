@@ -239,6 +239,7 @@ describe("주일 접기 (SCR-PWA-039)", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     stubClipboard(writeText);
     render(wrap(<SundayFold sendCard={CARD} />));
+    fireEvent.click(await screen.findByRole("button", { name: /지난주 돌아보기/ }));
     expect(
       await screen.findByText(`이 말씀이 필요한 사람이 떠오르나요? “${SUNDAY_GREETING}” 한 마디와 함께 보내 보세요.`),
     ).toBeInTheDocument();
@@ -257,6 +258,7 @@ describe("주일 접기 (SCR-PWA-039)", () => {
     sundayWith(null);
     stubClipboard(vi.fn().mockResolvedValue(undefined));
     render(wrap(<SundayFold sendCard={CARD} />));
+    fireEvent.click(await screen.findByRole("button", { name: /지난주 돌아보기/ }));
     fireEvent.click(await screen.findByRole("button", { name: "보내기" }));
     expect(screen.getByRole("dialog", { name: "보내기 시트" })).toHaveTextContent(`시트 카드: ${CARD.text}`);
   });

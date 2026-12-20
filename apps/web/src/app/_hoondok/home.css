@@ -215,6 +215,9 @@
     --quiet: color-mix(in srgb, var(--snow-1) 24%, var(--surface));
   }
 
+  .app__main.app__main--home {
+    background: var(--surface);
+  }
   .home {
     width: 100%;
     padding-bottom: 0;
@@ -2289,4 +2292,24 @@
       text-underline-offset: 4px;
     }
   }
+}
+
+[data-app="hoondok"] .hd-recover {
+  display: grid;
+  gap: 4px;
+  margin-block: 16px;
+  padding: 16px 18px 6px;
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  line-height: 1.5;
+}
+[data-app="hoondok"] .hd-recover a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 700;
+  width: fit-content;
 }

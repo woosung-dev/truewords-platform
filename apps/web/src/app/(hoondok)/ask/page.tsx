@@ -9,7 +9,13 @@ import { skySlotAt } from "@/features/hoondok/sky";
 export default function HoondokAskPage() {
   return (
     <div className="snowpage">
-      <PageSky serverSlot={skySlotAt()} title="무엇이 궁금하세요?" sub="궁금한 것을 편하게 물어보세요." pose="search" />
+      <PageSky
+        serverSlot={skySlotAt()}
+        title="무엇이 궁금하세요?"
+        sub="궁금한 것을 편하게 물어보세요."
+        pose="search"
+        className="pagesky--ask"
+      />
       <AskHome />
       <SceneEnd />
     </div>

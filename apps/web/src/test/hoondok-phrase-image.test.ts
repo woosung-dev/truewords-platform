@@ -100,11 +100,18 @@ describe("/words-image 라우트", () => {
     vi.unstubAllGlobals();
   });
 
+  const nativeFetch = globalThis.fetch;
   function stubApi(status: number, body: unknown = DOC) {
     const fetchMock = vi.fn(
-      async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }),
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }),
     );
-    vi.stubGlobal("fetch", fetchMock);
+    // next/og의 인라인 WASM은 실제 데이터로 읽고 원문 API만 모의한다.
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url.startsWith("data:")) return nativeFetch(input, init);
+      return fetchMock(input, init);
+    });
     return fetchMock;
   }
   async function get(ref: Partial<typeof REF> = {}, init?: RequestInit) {
