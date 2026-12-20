@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { ShareToast } from "@/features/hoondok/cards/components/share-sheet";
-import { GreetingSendButton, THANKS_GREETING, useGreetingShare } from "@/features/hoondok/cards/greeting-share";
+import { useGreetingShare } from "@/features/hoondok/cards/greeting-share";
 import { defaultBackground, photoSrc } from "@/features/hoondok/cards/look";
 import { homeHoondokState } from "@/features/hoondok/meditate/components/home-hoondok";
 import { useAiDailyToday } from "@/features/hoondok/meditate/use-ai-daily";
@@ -229,10 +229,10 @@ function ClosedNow({ target, today, userId }: { target: ClosingSource; today: st
           나의 정원 › 정성에 남겨 두었어요
         </Link>
       </div>
-      {card ? (
-        <article className="card jt-thanks">
-          <p className="jt-thanks__k">함께 기도해 준 분이 떠오르나요?</p>
-          <p className="jt-thanks__s">“{THANKS_GREETING}” 한 마디와 함께 보내 보세요.</p>
+      <article className="card jt-thanks">
+        <p className="jt-thanks__k">함께 기도해 준 분이 떠오르나요?</p>
+        <p className="jt-thanks__s">정성 동안 모은 말씀 한 장에 감사 인사를 담아 보내세요.</p>
+        {card && (
           <div className="jt-thanks__row">
             <i
               className="jt-thanks__img"
@@ -244,18 +244,13 @@ function ClosedNow({ target, today, userId }: { target: ClosingSource; today: st
               <b>{card.text}</b>
             </span>
           </div>
-          <GreetingSendButton
-            className="btn btn-line jt-thanks__send"
-            label="감사 인사와 함께 보내기"
-            onClick={() => greeting.send(card, THANKS_GREETING)}
-          />
-        </article>
-      ) : null}
-      <PeriodPicker
-        period={{ start: target.joinedOn ?? target.startedOn, end: target.isEarly ? today : target.endOn }}
-        userId={userId}
-        send={greeting.send}
-      />
+        )}
+        <PeriodPicker
+          period={{ start: target.joinedOn ?? target.startedOn, end: target.isEarly ? today : target.endOn }}
+          userId={userId}
+          send={greeting.send}
+        />
+      </article>
       {greeting.sheet}
       <ShareToast message={greeting.toast} />
       <Link className="btn btn-ghost jt-close__go" href="/">

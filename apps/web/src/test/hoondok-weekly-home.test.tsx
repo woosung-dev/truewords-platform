@@ -298,7 +298,7 @@ describe("주일 아침 지난주 접기 카드", () => {
     expect(screen.getByText(CARD.text)).toBeInTheDocument();
   });
 
-  it("꽂아 둔 주가 하나도 없으면 버튼 위에 한 줄을 보이고, 한 번이라도 꽂았으면 보이지 않는다(QC)", async () => {
+  it("이번 주 카드를 이미 받았으면 재수령 안내 대신 정원 보관을 안내한다", async () => {
     vi.setSystemTime(new Date("2026-12-20T01:00:00Z")); // KST 주일 10:00
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     const first = response(
@@ -307,18 +307,21 @@ describe("주일 아침 지난주 접기 카드", () => {
       "2026-12-20",
       false,
     );
+    receipt.isReceived = false;
     weekly.get.mockResolvedValue(first);
     const view = renderHome();
     fireEvent.click(await screen.findByRole("button", { name: /지난주 돌아보기/ }));
     expect(await screen.findByRole("button", { name: "정원에 꽂아 두기" })).toBeInTheDocument();
-    expect(screen.getByText("꽂아 두면 이번 주 말씀 카드가 열려요")).toBeInTheDocument();
+    expect(screen.getByText("정원에 꽂고 이번 주 말씀을 받아 보세요")).toBeInTheDocument();
     view.unmount();
 
+    receipt.isReceived = true;
     weekly.get.mockResolvedValue({ ...first, has_pinned_week: true });
     renderHome();
     fireEvent.click(await screen.findByRole("button", { name: /지난주 돌아보기/ }));
     expect(await screen.findByRole("button", { name: "정원에 꽂아 두기" })).toBeInTheDocument();
-    expect(screen.queryByText("꽂아 두면 이번 주 말씀 카드가 열려요")).not.toBeInTheDocument();
+    expect(screen.getByText("지난주 추억을 정원에 남겨 보세요")).toBeInTheDocument();
+    expect(screen.queryByText("정원에 꽂고 이번 주 말씀을 받아 보세요")).not.toBeInTheDocument();
   });
 
   it("꽂기에 실패하면 다시 누르라고 알린다", async () => {

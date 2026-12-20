@@ -711,14 +711,14 @@
 
 [data-app="hoondok"] {
   @media (min-width: 1024px) {
-    .col.bmk[data-from="meditate"] {
+    .col.bmk {
       max-width: 940px;
       display: grid;
       grid-template-columns: 380px 1fr;
       gap: 44px;
       align-items: start;
     }
-    .bmk[data-from="meditate"] .bmk-actions {
+    .bmk .bmk-actions {
       max-width: none;
       width: 100%;
       margin-top: 0;

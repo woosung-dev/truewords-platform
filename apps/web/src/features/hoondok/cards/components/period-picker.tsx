@@ -1,5 +1,6 @@
 "use client";
 
+import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";
 import { useQuery } from "@tanstack/react-query";
 import { GalleryHorizontal, List } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -37,7 +38,7 @@ export function PeriodPicker({ period, userId, send }: Props) {
   return (
     <div>
       <button
-        className="btn btn-ghost pick-more"
+        className={week ? "btn btn-ghost pick-more" : "btn btn-line jt-thanks__send"}
         type="button"
         aria-haspopup="dialog"
         onClick={() => {
@@ -45,12 +46,14 @@ export function PeriodPicker({ period, userId, send }: Props) {
           setOpen(true);
         }}
       >
-        {week
-          ? `보낼 말씀 고르기 · ${source.cards.length}장`
-          : source.pending || source.error
-            ? "다른 말씀 고르기 · 정성 기간"
-            : `다른 말씀 고르기 · 정성 동안 ${source.cards.length}장`}{" "}
-        ›
+        {week ? (
+          `보낼 말씀 고르기 · ${source.cards.length}장 ›`
+        ) : (
+          <>
+            <PaperPlaneTiltIcon size={18} aria-hidden="true" />
+            감사 인사 보내기
+          </>
+        )}
       </button>
       {open && <Selection period={period} source={source} choose={choose} close={() => setOpen(false)} />}
       {line && (

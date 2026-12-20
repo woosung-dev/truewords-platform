@@ -71,6 +71,7 @@ function LastWeekFold({
   bg,
   cardRef,
   isFirstPin,
+  received,
   isPending,
   isError,
   onPin,
@@ -81,6 +82,7 @@ function LastWeekFold({
   bg: CardBackground | null;
   cardRef: React.Ref<HTMLElement>;
   isFirstPin: boolean;
+  received: boolean | undefined;
   isPending: boolean;
   isError: boolean;
   onPin: () => void;
@@ -114,9 +116,7 @@ function LastWeekFold({
               ? `한 주 동안 별 ${week.star_dates.length}개를 밝혔어요`
               : "지난주 말씀을 돌아보세요"}
           </strong>
-          {week.lines.length > 0 && (
-            <span>마음에 새긴 {week.lines.length}줄을 돌아보고 이번 주 말씀을 받아 보세요.</span>
-          )}
+          {week.lines.length > 0 && <span>마음에 새긴 {week.lines.length}줄을 돌아보세요.</span>}
           <b>지난주 돌아보기　→</b>
         </span>
       </button>
@@ -177,7 +177,11 @@ function LastWeekFold({
                 </>
               ) : null}
               {/* 꽂아 둔 주가 하나도 없는 사람에게만 버튼 위 한 줄(QC). 접기 카드는 주일에만 보이므로 주일에만 나온다 */}
-              {isFirstPin ? <p className="wk-fold__hint">꽂아 두면 이번 주 말씀 카드가 열려요</p> : null}
+              {received !== undefined && (isFirstPin || received) ? (
+                <p className="wk-fold__hint">
+                  {received ? "지난주 추억을 정원에 남겨 보세요" : "정원에 꽂고 이번 주 말씀을 받아 보세요"}
+                </p>
+              ) : null}
               <button type="button" className="btn btn-primary wk-fold__keep" onClick={onPin} disabled={isPending}>
                 정원에 꽂아 두기
               </button>
@@ -211,6 +215,7 @@ export function SundayFold({ sendCard }: { sendCard: CardPublic | null }) {
   const { user } = useCurrentUser();
   const userId = user?.id ?? null;
   const { week, last, isOpen } = useOpenLastWeek(userId, today);
+  const receipt = useCardReceipt(sendCard?.id ?? null);
   const pin = usePinLastWeek(userId, today);
   const greeting = useGreetingShare(userId);
   const { open } = useWeekOpen();
@@ -237,6 +242,7 @@ export function SundayFold({ sendCard }: { sendCard: CardPublic | null }) {
           week={last}
           bg={bg}
           cardRef={cardRef}
+          received={sendCard && receipt.isResolved ? receipt.isReceived : undefined}
           isFirstPin={week?.has_pinned_week === false}
           isPending={pin.isPending}
           isError={pin.isError}

@@ -10,6 +10,8 @@ const marked = vi.hoisted(() => ({ mutate: vi.fn() }));
 vi.mock("@/features/hoondok/cards/use-cards", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/features/hoondok/cards/use-cards")>()),
   useMarkShared: () => marked,
+  useMyCards: () => ({ data: { items: [] } }),
+  useCardReceipt: () => ({ isResolved: true, isReceived: false }),
 }));
 vi.mock("@/features/hoondok/cards/components/share-sheet", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/hoondok/cards/components/share-sheet")>();
@@ -46,6 +48,9 @@ const session = vi.hoisted(() => ({ user: null as { id: string; email: string; d
 vi.mock("@/features/identity/use-current-user", () => ({
   CURRENT_USER_KEY: ["hoondok", "me"],
   useCurrentUser: () => ({ user: session.user, isLoading: false, isError: false, refetch: vi.fn() }),
+}));
+vi.mock("@/features/hoondok/cards/use-meditation-cards", () => ({
+  useMeditationCards: () => ({ data: { items: [] } }),
 }));
 const weekly = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() }));
 vi.mock("@/features/hoondok/weekly/api", () => ({ weeklyAPI: weekly }));
@@ -115,9 +120,17 @@ function stubClipboard(writeText: unknown) {
 }
 
 beforeEach(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 afterEach(() => {
+  Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
   session.user = null;
   theme.state = null;
   theme.card = undefined;
@@ -302,15 +315,19 @@ describe("정성 마친 날 (시안 13 ②)", () => {
     await screen.findByRole("heading", { name: "21일 정성을 다 채웠어요" });
   }
 
-  it("마친 뒤 감사 카드 — 이번 주 말씀 카드를 보이고, 누르면 감사 인사를 복사하고 그 장으로 시트를 연다", async () => {
+  it("마친 뒤 감사 카드 — 이번 주 말씀 카드를 보이고, 말씀을 고르면 감사 인사를 복사하고 그 장으로 시트를 연다", async () => {
     theme.card = CARD;
     const writeText = vi.fn().mockResolvedValue(undefined);
     stubClipboard(writeText);
     await finish();
     expect(screen.getByText("함께 기도해 준 분이 떠오르나요?")).toBeInTheDocument();
-    expect(screen.getByText(`“${THANKS_GREETING}” 한 마디와 함께 보내 보세요.`)).toBeInTheDocument();
+
     expect(screen.getByText("이번 주 말씀 카드")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "감사 인사와 함께 보내기" }));
+    weekly.get.mockResolvedValue({ this_week: week("2026-12-13"), last_week: week("2026-12-06") });
+    weekly.list.mockResolvedValue({ items: [] });
+    fireEvent.click(screen.getByRole("button", { name: "감사 인사 보내기" }));
+    expect(writeText).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "이 말씀으로 감사 인사 보내기" }));
     expect(writeText).toHaveBeenCalledWith(THANKS_GREETING);
     expect(screen.getByRole("dialog", { name: "보내기 시트" })).toHaveTextContent(`시트 카드: ${CARD.text}`);
   });
@@ -318,7 +335,7 @@ describe("정성 마친 날 (시안 13 ②)", () => {
   it("이번 주 말씀 카드를 모르면 감사 카드만 뺀다", async () => {
     theme.card = null;
     await finish();
-    expect(screen.queryByRole("button", { name: "감사 인사와 함께 보내기" })).toBeNull();
+    expect(screen.getByRole("button", { name: "감사 인사 보내기" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "홈으로" })).toBeInTheDocument();
   });
 });
@@ -390,7 +407,11 @@ describe("공식 정성 마친 날 (시안 13 — 공식 정성도 같은 화면
     expect(init?.method).toBe("PUT");
     expect(JSON.parse(String(init?.body))).toEqual({ note: "", way: "keep" });
 
-    fireEvent.click(screen.getByRole("button", { name: "감사 인사와 함께 보내기" }));
+    weekly.get.mockResolvedValue({ this_week: week("2026-12-13"), last_week: week("2026-12-06") });
+    weekly.list.mockResolvedValue({ items: [] });
+    fireEvent.click(screen.getByRole("button", { name: "감사 인사 보내기" }));
+    expect(writeText).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "이 말씀으로 감사 인사 보내기" }));
     expect(writeText).toHaveBeenCalledWith(THANKS_GREETING);
     expect(screen.getByRole("dialog", { name: "보내기 시트" })).toHaveTextContent(`시트 카드: ${CARD.text}`);
   });
