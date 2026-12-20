@@ -5,7 +5,8 @@ import { verseNumber, wordsAtHref } from "./api";
 import type { LastReading } from "./last-reading";
 
 // 이어 읽기 한 건을 고르고 문구로 바꾸는 순수 함수. 홈 미션 카드와 서고 "이어 읽기" 가 같은 규칙을 쓴다.
-// 저장값은 "읽은 곳" 이 아니라 마지막으로 연 원문 구간의 첫 단락이다 — 그래서 "N단락부터" 로 말한다.
+// 저장값은 "읽은 곳" 이 아니라 마지막으로 연 원문 구간의 첫 단락이거나 원문 머리줄 "읽던 자리"로 남긴 단락이다
+// — 그래서 "N단락부터" 로 말한다.
 
 export type ResumeReading = {
   /** account = API-HD-025 계정 기록(로그인), device = 이 기기의 `hoondok:read:last`(비로그인) */
@@ -90,7 +91,7 @@ export function resumeDayLabel(updatedAt: string | null, today: string): "오늘
 }
 
 /** 이어 읽기 도착 링크. `from` 은 원문 화면의 도착 표시용이고 API 로 보내지 않는다. */
-export function resumeHref(resume: ResumeReading): string {
+export function resumeHref(resume: Pick<ResumeReading, "volume" | "chunkIndex">): string {
   return `${wordsAtHref(resume.volume, resume.chunkIndex)}&from=resume`;
 }
 

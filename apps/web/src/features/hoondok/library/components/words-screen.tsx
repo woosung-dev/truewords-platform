@@ -75,6 +75,7 @@ import { ReaderSheet } from "./reader-sheet";
 import { ReaderToast, useReaderToast } from "./reader-toast";
 import { type ReaderAction, readerTools } from "./reader-tools";
 import { ReadingEnd, type ReadingEndPlace } from "./reading-end";
+import { ResumeMarkButton, visibleChunkIndex } from "./resume-mark-button";
 import { SummaryScreen } from "./summary-screen";
 import { tocLabel, WordsToc } from "./words-toc";
 
@@ -361,17 +362,23 @@ export function WordsScreen({
   const doc = query.isSuccess ? query.data : null;
   useReadingChrome(rootRef, chromeAnchorRef, chromeRef, doc !== null);
   const firstChunkIndex = doc?.chunks[0]?.chunk_index ?? null;
+  // 이어 읽기 도착 단락. 머리줄 "읽던 자리"로 페이지 중간 단락을 남길 수 있어, 저장값(at)이 이 페이지 본문 단락이면
+  // 그 단락이고 아니면 구간 첫 단락이다.
+  const isAtBody = at !== undefined && Boolean(doc?.chunks.some((c) => c.chunk_index === at && c.view_end == null));
+  const resumeIndex = isResume && firstChunkIndex !== null ? (isAtBody ? (at ?? null) : firstChunkIndex) : null;
   // 이어 읽기: 로그인은 계정(API-HD-025)에만, 비로그인은 이 기기에만 남긴다. 페이지를 열 때 한 번이라 스크롤마다 보내지 않는다.
   // 같은 값 반복 PUT 은 훅이 막는다. 비로그인 기기 값과 읽음 표시는 로그인 뒤 계정으로 한 번 올린다(useReadingSync).
-  useSavedReadingPosition(isLoggedIn, volume, firstChunkIndex);
+  // 이어 읽기로 들어오면 도착 단락을 다시 남긴다 — 구간 첫 단락으로 덮으면 남겨 둔 읽던 자리가 사라진다.
+  const openedIndex = resumeIndex ?? firstChunkIndex;
+  useSavedReadingPosition(isLoggedIn, volume, openedIndex);
   useReadingSync(userId);
   const isGuest = !isUserLoading && !user;
   const lastVolume = doc?.volume ?? null;
   const lastPage = doc?.page ?? null;
   useEffect(() => {
-    if (isGuest && lastVolume && firstChunkIndex !== null)
-      writeLastReading({ volume: lastVolume, chunkIndex: firstChunkIndex });
-  }, [isGuest, lastVolume, firstChunkIndex]);
+    if (isGuest && lastVolume && openedIndex !== null)
+      writeLastReading({ volume: lastVolume, chunkIndex: openedIndex });
+  }, [isGuest, lastVolume, openedIndex]);
   const readRanges = useReadRanges(volume, userId);
 
   // 목차·검색 결과·나의 기록으로 들어오면 목표 단락이 페이지 중간일 수 있다 — 그 단락까지 한 번 내려 준다.
@@ -385,17 +392,17 @@ export function WordsScreen({
   const chapterSummaries = chapterMarks.items;
   const marksAtStart =
     tocStart !== null && chapterSummaries.length > 0 && Boolean(doc?.chunks.some((c) => c.chunk_index === tocStart));
-  // 이어 읽기는 구간 첫 단락이 도착 단락이다(저장값이 그 단락). 라벨이 화면 밖일 때만 라벨 자리로 내린다 —
+  // 이어 읽기 도착이 구간 첫 단락이면 그 위 라벨, 페이지 중간 단락이면 그 단락이 도착 자리다. 화면 밖일 때만 내린다 —
   // 이미 보이는데 내리면 위의 장 머리글이 앱바 뒤로 가려진다.
-  const resumeIndex = isResume ? firstChunkIndex : null;
+  const isResumeLabeled = resumeIndex !== null && resumeIndex === firstChunkIndex;
   useEffect(() => {
     if (resumeIndex === null) return;
-    const label = document.getElementById("wd-resume");
+    const label = document.getElementById(isResumeLabeled ? "wd-resume" : `verse-${resumeIndex}`);
     if (!label) return;
     const { top, bottom } = label.getBoundingClientRect();
     if (top >= 0 && bottom <= window.innerHeight) return;
     label.scrollIntoView?.({ block: "start" });
-  }, [resumeIndex]);
+  }, [resumeIndex, isResumeLabeled]);
   useEffect(() => {
     if (scrollTarget === null || lastPage === null) return;
     const target = document.getElementById(marksAtStart ? "wd-sum-marks" : `verse-${scrollTarget}`);
@@ -674,6 +681,14 @@ export function WordsScreen({
 
   return (
     <section className="col col--read words" data-reader="" ref={rootRef}>
+      {/* 구간이 바뀌면 눌림 표시를 처음으로 돌린다 */}
+      <ResumeMarkButton
+        key={doc.page}
+        volume={volume}
+        isLoggedIn={isUserLoading ? null : isLoggedIn}
+        pickIndex={() => visibleChunkIndex(rootRef.current ?? document, firstIndex)}
+        onToast={showToast}
+      />
       <aside className="toc" aria-label={tocLabel(tocSections)}>
         <WordsToc
           volume={volume}
@@ -805,7 +820,7 @@ export function WordsScreen({
                   </button>
                 </p>
               )}
-              {resumeIndex !== null && (
+              {isResumeLabeled && (
                 <p className="wd-resume" id="wd-resume" role="status">
                   <span className="wd-resume__lab">
                     <ArrowDown size={15} aria-hidden="true" />

@@ -15,6 +15,7 @@ export function RecordLoginSheet({
   recordLabel = "로그인하고 기록",
   onRecord,
   onSkip,
+  skipLabel = "이번엔 그냥 마칠게요",
   onClose,
 }: {
   returnTo: string;
@@ -25,6 +26,8 @@ export function RecordLoginSheet({
   onRecord: () => void;
   /** "이번엔 그냥 마칠게요". 없으면 onRecord 를 부른다 */
   onSkip?: () => void;
+  /** 둘째 버튼 문구 */
+  skipLabel?: string;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -47,7 +50,7 @@ export function RecordLoginSheet({
             onClose();
           }}
         >
-          이번엔 그냥 마칠게요
+          {skipLabel}
         </HoondokButton>
       </div>
     </DialogSheet>

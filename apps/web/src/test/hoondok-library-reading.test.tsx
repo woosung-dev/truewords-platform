@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { ApiError } from "@truewords/api-client-ts";
 import type { HighlightInput, HighlightItem } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 let pathname = "/library";
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
@@ -1293,5 +1293,63 @@ describe("이어 읽기", () => {
     await waitFor(() => expect(libraryAPI.readRanges).toHaveBeenCalledWith(VOLUME));
     expect(localStorage.getItem("hoondok:read:last")).toBeNull();
     expect(localStorage.getItem("hoondok:read:ranges")).toBeNull();
+  });
+
+  /** 앱 셸의 앱바 줄을 흉내 내고, 첫 단락은 앱바 뒤로 지나간 것처럼 둔다 — 지금 읽는 단락은 둘째(chunk 1)다 */
+  function scrolledPastFirst() {
+    const appbar = document.createElement("header");
+    appbar.className = "appbar";
+    appbar.innerHTML = '<div class="appbar__in"></div>';
+    document.body.append(appbar);
+    const rect = (bottom: number) => ({ top: bottom - 40, bottom }) as DOMRect;
+    const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      // 앱바·세그먼트 바는 위쪽 56px 까지 덮는다
+      if (!this.classList.contains("verse")) return rect(56);
+      return rect(this.id === "verse-0" ? 40 : 400);
+    });
+    onTestFinished(() => {
+      spy.mockRestore();
+      appbar.remove();
+    });
+  }
+  it("머리줄 읽던 자리를 누르면 지금 읽는 단락을 계정에 남기고 눌린 상태가 된다", async () => {
+    loggedIn();
+    scrolledPastFirst();
+    await showWords();
+    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 0));
+    const mark = await screen.findByRole("button", { name: "읽던 자리" });
+    expect(screen.getByRole("button", { name: "읽기 설정" })).toBeInTheDocument();
+    await waitFor(() => expect(mark).toBeEnabled());
+    expect(mark).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(mark);
+    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenLastCalledWith(VOLUME, 1));
+    await waitFor(() => expect(mark).toHaveAttribute("aria-pressed", "true"));
+    expect(await screen.findByText("읽던 자리를 남겼어요")).toBeInTheDocument();
+  });
+  it("비로그인이 읽던 자리를 누르면 로그인 시트를 띄우고, 이 기기에만 남길 수 있다", async () => {
+    scrolledPastFirst();
+    await showWords();
+    await screen.findByText("첫째 단락의 본문");
+    const mark = await screen.findByRole("button", { name: "읽던 자리" });
+    await waitFor(() => expect(mark).toBeEnabled());
+    fireEvent.click(mark);
+    const sheet = within(await screen.findByRole("dialog", { name: "읽던 자리를 남길까요?" }));
+    expect(sheet.getByRole("button", { name: "로그인하고 남기기" })).toBeInTheDocument();
+    fireEvent.click(sheet.getByRole("button", { name: "이 기기에만 남기기" }));
+    expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toMatchObject({ chunk_index: 1 });
+    expect(mark).toHaveAttribute("aria-pressed", "true");
+  });
+  it("페이지 중간에 남긴 읽던 자리로 이어 읽으면 그 단락에 도착하고 첫 단락으로 덮지 않는다", async () => {
+    loggedIn();
+    const { container } = await showWords({ at: "1", from: "resume" });
+    await screen.findByText("둘째 단락의 본문");
+    expect(container.querySelector("#verse-1")).toHaveClass("verse--arrive");
+    expect(container.querySelector("#verse-0")).not.toHaveClass("verse--arrive");
+    expect(container.querySelector("#wd-resume")).toBeNull();
+    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 1));
+    expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalledWith(VOLUME, 0);
   });
 });
