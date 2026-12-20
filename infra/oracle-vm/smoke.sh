@@ -133,7 +133,7 @@ check_status "api-today" "/api/backend/hoondok/today" 200
 # ── 3. 훈독 라우트 (플래그가 결정한다) ────────────────────────────────────
 # 세 라우트를 모두 본다. 플래그는 각 page.tsx 가 개별적으로 읽으므로(미들웨어가
 # 없다) 하나만 확인하면 나머지가 열려 있어도 모른다.
-HOONDOK_ROUTES=("route-home:/" "route-read:/read" "route-onboard:/onboarding")
+HOONDOK_ROUTES=("route-home:/" "route-meditate:/meditate" "route-onboard:/onboarding")
 if [ "$HOONDOK" = "1" ]; then
   for R in "${HOONDOK_ROUTES[@]}"; do
     check_status "${R%%:*}" "${R#*:}" 200
@@ -149,14 +149,20 @@ if [ "$HOONDOK" = "1" ]; then
     record "noindex" FAIL "/ 의 x-robots-tag 가 noindex 가 아니다 (받은 값: '${ROBOTS:-없음}')"
   fi
 
-  # 예전 주소(설치된 앱 start_url·보낸 알림·퍼진 /hoondok/c/ 링크)가 같은 경로의 루트로 가는지.
-  CODE=$(fetch "/hoondok/read")
-  LOCATION=$(header_value "location")
-  if [ "$CODE" = "308" ] && echo "$LOCATION" | grep -q '^\(https\?://[^/]*\)\?/read\([?]\|$\)'; then
-    record "legacy-redirect" OK "/hoondok/read → 308 ${LOCATION}"
-  else
-    record "legacy-redirect" FAIL "/hoondok/read → ${CODE} ${LOCATION:-} (기대 308 → /read)"
-  fi
+  # 삭제한 훈독하기 주소는 같은 사이트의 홈으로 바로 이동한다.
+  for R in "route-read:/read:307" "legacy-redirect:/hoondok/read:308"; do
+    ROUTE=${R#*:}
+    PATHNAME=${ROUTE%:*}
+    EXPECTED=${ROUTE##*:}
+    CODE=$(fetch "$PATHNAME")
+    LOCATION=$(header_value "location")
+    TARGET=${LOCATION%%\?*}
+    if [ "$CODE" = "$EXPECTED" ] && { [ "$TARGET" = "/" ] || [ "$TARGET" = "$BASE_URL/" ]; }; then
+      record "${R%%:*}" OK "$PATHNAME → $CODE $LOCATION"
+    else
+      record "${R%%:*}" FAIL "$PATHNAME → $CODE ${LOCATION:-} (기대 $EXPECTED → /)"
+    fi
+  done
 else
   for R in "${HOONDOK_ROUTES[@]}"; do
     check_status "${R%%:*}" "${R#*:}" 404
