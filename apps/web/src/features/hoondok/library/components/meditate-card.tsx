@@ -1,0 +1,231 @@
+"use client";
+
+// 원문 읽기 끝 "잠깐 머물러 볼까요" 묵상 카드 (DEC-PWA-044 · 결정 8: 누를 때만 연다 — 끝까지 내려와도 저절로 열지 않는다).
+// 지금 칸의 공개 AI 요약에서 그림 한 장·한 줄·묵상 질문을 가져와 한 장씩 넘긴다.
+// 폰은 아래에서 올라온 전체 높이 시트(그림 → 질문), 1024px 이상은 가운데 대화상자(왼쪽 그림·핵심, 오른쪽 질문)다.
+// 배경막·Esc·포커스 가둠은 <dialog> 가 맡는다. 열림은 지역 상태라 원문 주소를 바꾸지 않는다.
+import { useQuery } from "@tanstack/react-query";
+import type { SummaryDetail, SummaryPublicImage } from "@truewords/api-client-ts/types";
+import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { type SyntheticEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { openDialog } from "@/components/hoondok/dialog-sheet";
+import { aiSummaryKey } from "../../query-keys";
+import { summariesAPI } from "../../summaries/api";
+import { AI_NOTICE } from "../../summaries/screens";
+
+/** 서버가 받는 묵상 질문은 5개까지다(API-HD-146 question_index 0..4) */
+const MAX_QUESTIONS = 5;
+const WIDE = "(min-width: 1024px)";
+
+/** 요약 상세 — AI 요약 화면과 같은 키라 한 번 받은 글을 함께 쓴다. id 가 없으면 부르지 않는다 */
+export function useMeditateSummary(summaryId: string | null) {
+  return useQuery({
+    queryKey: aiSummaryKey(summaryId ?? ""),
+    queryFn: ({ signal }) => summariesAPI.detail(summaryId ?? "", signal),
+    enabled: summaryId !== null,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function meditateQuestions(detail: SummaryDetail | undefined): string[] {
+  return (detail?.reflection_questions ?? []).filter((question) => question.trim()).slice(0, MAX_QUESTIONS);
+}
+
+/** 묵상 카드의 그림 — 장면 그림이 있으면 그것, 없으면 첫 그림 [가정] */
+export function meditatePicture(detail: SummaryDetail | undefined): SummaryPublicImage | null {
+  const images = detail?.images ?? [];
+  return images.find((image) => image.kind === "scene") ?? images[0] ?? null;
+}
+
+function subscribeWide(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+function useWide(): boolean {
+  return useSyncExternalStore(
+    subscribeWide,
+    () => typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches,
+    () => false,
+  );
+}
+
+function Picture({ image }: { image: SummaryPublicImage | null }) {
+  if (!image) return null;
+  return (
+    <figure className="wd-med__pic">
+      {/* 권리 검사를 거치는 같은 origin 이미지라 이미지 프록시 캐시를 쓰지 않는다 */}
+      {/* biome-ignore lint/performance/noImgElement: 위 주석의 이유(같은 origin 권리 검사 이미지) */}
+      <img src={image.url} alt={image.alt} />
+      <figcaption>{image.caption ? `${image.caption} · AI가 만든 그림` : "AI가 만든 그림"}</figcaption>
+    </figure>
+  );
+}
+
+function KeyPoints({ detail, onOpenSummary }: { detail: SummaryDetail; onOpenSummary: () => void }) {
+  return (
+    <>
+      {detail.key_points.length > 0 && (
+        <ol className="wd-med__kp">
+          {detail.key_points.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ol>
+      )}
+      <button type="button" className="wd-med__sumlink" onClick={onOpenSummary}>
+        요약 전체 보기
+        <ChevronRight size={16} aria-hidden="true" />
+      </button>
+    </>
+  );
+}
+
+export function MeditateCard({
+  summaryId,
+  scope,
+  onClose,
+  onOpenSummary,
+}: {
+  /** 지금 칸의 공개 요약(목록 첫째) */
+  summaryId: string;
+  /** 문구용 — "이 장을 마치며"·"이 절을 마치며" */
+  scope: "장" | "절";
+  /** 원문으로 돌아간다(읽던 자리 그대로) */
+  onClose: () => void;
+  /** 이 카드를 닫고 AI 요약 전체 화면을 연다 */
+  onOpenSummary: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<Element | null>(null);
+  const titleId = useId();
+  const descId = useId();
+  const isWide = useWide();
+  const summary = useMeditateSummary(summaryId);
+  const detail = summary.data;
+  const questions = meditateQuestions(detail);
+  const picture = meditatePicture(detail);
+  // 폰은 그림 한 장을 먼저 보이고 질문으로 넘긴다. 넓은 화면은 그림이 왼쪽에 늘 있어 질문만 넘긴다.
+  const steps: ("intro" | number)[] = isWide
+    ? questions.map((_, index) => index)
+    : ["intro", ...questions.map((_, index) => index)];
+  const [rawStep, setStep] = useState(0);
+  const step = Math.min(rawStep, Math.max(steps.length - 1, 0));
+  const current = steps[step] ?? "intro";
+  const isLast = step >= steps.length - 1;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) {
+      openerRef.current = document.activeElement;
+      openDialog(dialog);
+    }
+    return () => {
+      // 연 버튼으로 초점을 돌려주되 화면은 움직이지 않는다. DOM 에서 모달이 빠진 다음 복원한다.
+      queueMicrotask(() => {
+        const opener = openerRef.current;
+        if (!dialog?.isConnected && opener instanceof HTMLElement && opener.isConnected)
+          opener.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+  // 안쪽 시트(로그인 확인)의 close 도 React 트리로 올라온다 — 이 카드 자신이 닫힐 때만 받는다(Esc)
+  function handleClose(event: SyntheticEvent<HTMLDialogElement>) {
+    if (event.target === dialogRef.current) onClose();
+  }
+
+  const kicker = `이 ${scope}을 마치며 · ${current === "intro" ? "그림 한 장" : `묵상 질문 ${current + 1}`}`;
+  return (
+    <dialog
+      className="wd-med"
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+      onClose={handleClose}
+    >
+      <p className="sr-only" id={descId}>
+        그림과 묵상 질문을 한 장씩 넘겨요.
+      </p>
+      <div className="wd-med__grip" aria-hidden="true" />
+      {!detail ? (
+        <div className="wd-med__state">
+          <p role="status">{summary.isError ? "묵상 카드를 불러오지 못했어요." : "묵상 카드를 불러오고 있어요"}</p>
+          <button type="button" className="btn btn-ghost btn--sm" onClick={onClose}>
+            원문으로 돌아가기
+          </button>
+          <h2 className="sr-only" id={titleId}>
+            묵상
+          </h2>
+        </div>
+      ) : (
+        <>
+          <aside className="wd-med__side">
+            <Picture image={picture} />
+            {detail.lead && <p className="wd-med__lead">{detail.lead}</p>}
+            {detail.key_points.length > 0 && <h3>핵심 다시 보기</h3>}
+            <KeyPoints detail={detail} onOpenSummary={onOpenSummary} />
+          </aside>
+          <div className="wd-med__main">
+            <header className="wd-med__top">
+              <div>
+                <h2 id={titleId}>{detail.title}</h2>
+                <p>{kicker}</p>
+              </div>
+              <button type="button" className="icon-btn" aria-label="원문으로 돌아가기" onClick={onClose}>
+                <X size={22} aria-hidden="true" />
+              </button>
+            </header>
+            <p className="wd-med__ai" role="note">
+              {AI_NOTICE}
+            </p>
+            <div className="wd-med__body">
+              {current === "intro" ? (
+                <>
+                  <Picture image={picture} />
+                  {detail.lead && <p className="wd-med__lead">{detail.lead}</p>}
+                </>
+              ) : (
+                <>
+                  <p className="wd-med__q">{questions[current]}</p>
+                  <p className="wd-med__hint">천천히 떠올려 보세요. 적지 않고 넘어가도 괜찮아요.</p>
+                </>
+              )}
+              <details className="wd-med__keys">
+                <summary>
+                  핵심 다시 보기
+                  <ChevronDown size={16} aria-hidden="true" />
+                </summary>
+                <KeyPoints detail={detail} onOpenSummary={onOpenSummary} />
+              </details>
+            </div>
+            <footer className="wd-med__foot">
+              <div className="wd-med__seg" role="img" aria-label={`${steps.length}장 중 ${step + 1}째 장`}>
+                {steps.map((item, index) => (
+                  <i key={item} data-at={index < step ? "done" : index === step ? "now" : undefined} />
+                ))}
+              </div>
+              <div className="wd-med__acts">
+                {step > 0 && (
+                  <button type="button" className="wd-med__prev" aria-label="이전" onClick={() => setStep(step - 1)}>
+                    <ChevronLeft size={20} aria-hidden="true" />
+                  </button>
+                )}
+                {isLast ? (
+                  <button type="button" className="btn btn-primary btn--sm" onClick={onClose}>
+                    닫기
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn-primary btn--sm" onClick={() => setStep(step + 1)}>
+                    {current === "intro" ? "묵상 질문" : "다음 질문"}
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </footer>
+          </div>
+        </>
+      )}
+    </dialog>
+  );
+}

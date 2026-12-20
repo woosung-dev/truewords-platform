@@ -73,6 +73,7 @@ import { isPendingHighlight, useHighlights, useHighlightWriter, useSavedReadingP
 import { useReadingChrome } from "../use-reading-chrome";
 import { type HighlightActions, HighlightLayer } from "./highlight-layer";
 import { HighlightNotes } from "./highlight-notes";
+import { MeditateCard } from "./meditate-card";
 import { HighlightGateSheet, MemoSheet } from "./memo-sheet";
 import { PassageSheet } from "./passage-sheet";
 import { PhraseShareSheet } from "./phrase-share-sheet";
@@ -354,6 +355,8 @@ export function WordsScreen({
   const [sheet, setSheet] = useState<Sheet | null>(null);
   // 전체 화면 AI 요약이 열려 있는가(지역 상태 — 원문 주소는 그대로다)
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  // 읽기 끝 묵상 카드가 열려 있는가(지역 상태 — 누를 때만 연다)
+  const [isMeditateOpen, setIsMeditateOpen] = useState(false);
   const [memoTarget, setMemoTarget] = useState<MemoTarget | null>(null);
   /** 노트가 있는 형광펜을 지우기 전 확인 — 지우는 순간의 값을 들고 있어 되돌리기가 그대로 되살린다 */
   const [eraseItem, setEraseItem] = useState<HighlightItem | null>(null);
@@ -556,6 +559,10 @@ export function WordsScreen({
   // 닫힌 채로 남겨야 요약이 다시 생겨도(요약 있는 칸으로 돌아옴) 저절로 열리지 않는다.
   // 위에 이른 return 이 있어 effect 대신 렌더 중에 고친다(React 가 바로 다시 그린다).
   if (isSummaryOpen && !hasSummary) setIsSummaryOpen(false);
+  // 묵상 카드는 요약 있는 칸의 마지막 구간에서만 — 그 칸의 첫 공개 요약 질문을 쓴다 [가정]
+  const isSectionEnd = currentSection !== null && (doc.section_part ?? 1) === (doc.section_parts ?? 1);
+  const meditateSummaryId = hasSummary && isSectionEnd ? (sectionSummaries[0]?.id ?? null) : null;
+  if (isMeditateOpen && !meditateSummaryId) setIsMeditateOpen(false);
   const openSummary = () => {
     setHint(null);
     setIsSummaryOpen(true);
@@ -968,6 +975,9 @@ export function WordsScreen({
                 place={place}
                 userId={userId}
                 canRecordStudy={hasSummary}
+                meditate={
+                  meditateSummaryId ? { summaryId: meditateSummaryId, onOpen: () => setIsMeditateOpen(true) } : null
+                }
               />
             </>
           )}
@@ -1030,6 +1040,18 @@ export function WordsScreen({
           scope={sectionMarks.scope}
           onClose={() => setIsSummaryOpen(false)}
           onOpenSource={openSource}
+        />
+      )}
+      {isMeditateOpen && meditateSummaryId && (
+        <MeditateCard
+          key={meditateSummaryId}
+          summaryId={meditateSummaryId}
+          scope={sectionMarks.scope}
+          onClose={() => setIsMeditateOpen(false)}
+          onOpenSummary={() => {
+            setIsMeditateOpen(false);
+            openSummary();
+          }}
         />
       )}
       {sheet === null && toastNode}

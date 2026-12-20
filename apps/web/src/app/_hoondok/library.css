@@ -2624,3 +2624,393 @@ body:has([data-app="hoondok"] .hs--mobile) {
     }
   }
 }
+
+/* 읽기 끝 묵상 카드(DEC-PWA-044). 입구는 읽음 칸 아래 종이빛 줄, 카드는 폰에서 아래 시트·1024px 이상에서 가운데 대화상자.
+   AI 글이라 말씀 글꼴(--font-word)은 쓰지 않는다. 토큰만 쓴다. */
+[data-app="hoondok"] {
+  .wd-med-entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 68px;
+    margin-top: 10px;
+    padding: 10px 6px 10px 10px;
+    border: 1px solid var(--pages-line);
+    border-radius: var(--r);
+    background: var(--pages);
+    color: var(--ink);
+    text-align: left;
+    transition: border-color 0.15s ease;
+  }
+  .wd-med-entry:hover {
+    border-color: var(--line);
+  }
+  .wd-med-entry:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .wd-med-entry img {
+    flex: none;
+    width: 64px;
+    height: 48px;
+    border-radius: var(--r-xs);
+    object-fit: cover;
+    background: var(--surface-2);
+  }
+  .wd-med-entry__t {
+    flex: 1;
+    min-width: 0;
+  }
+  .wd-med-entry__t b {
+    display: block;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+  }
+  .wd-med-entry__t span {
+    display: block;
+    margin-top: 1px;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .wd-med-entry__go {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 6px;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--accent-strong);
+  }
+
+  .wd-med {
+    position: fixed;
+    inset: 44px 0 0;
+    z-index: 60;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: var(--shadow-sheet);
+    overflow: hidden;
+  }
+  .wd-med[open] {
+    display: flex;
+    flex-direction: column;
+    animation: hoondok-sheet-up 0.22s var(--sheet-ease);
+  }
+  .wd-med::backdrop {
+    background: var(--scrim);
+  }
+  .wd-med__grip {
+    flex: none;
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: var(--r-full);
+    background: var(--line);
+  }
+  .wd-med__state {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    padding: 24px 20px;
+    font-size: var(--fs-md);
+    color: var(--ink-2);
+  }
+  .wd-med__side {
+    display: none;
+  }
+  .wd-med__main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .wd-med__top {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 4px 8px 0 20px;
+  }
+  .wd-med__top > div {
+    flex: 1;
+    min-width: 0;
+    padding-top: 8px;
+  }
+  .wd-med__top h2 {
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--fs-lg);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .wd-med__top p {
+    margin: 2px 0 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .wd-med__ai {
+    flex: none;
+    margin: 4px 20px 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .wd-med__body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 20px 12px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .wd-med__pic {
+    flex: none;
+    margin: 0;
+  }
+  .wd-med__pic img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--r);
+    object-fit: cover;
+    background: var(--surface-2);
+  }
+  .wd-med__pic figcaption {
+    margin-top: 8px;
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    color: var(--ink-3);
+  }
+  .wd-med__lead {
+    margin: 20px 0 0;
+    font-size: var(--fs-xl);
+    line-height: 1.8;
+    letter-spacing: -0.01em;
+    word-break: keep-all;
+  }
+  .wd-med__q {
+    margin: 6px 0 0;
+    font-size: var(--fs-2xl);
+    font-weight: 600;
+    line-height: 1.65;
+    letter-spacing: -0.015em;
+    word-break: keep-all;
+    text-wrap: pretty;
+  }
+  .wd-med__hint {
+    margin: 12px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .wd-med__keys {
+    margin-top: auto;
+    padding-top: 16px;
+  }
+  .wd-med__keys summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--ink-2);
+    list-style: none;
+    cursor: pointer;
+  }
+  .wd-med__keys summary::-webkit-details-marker {
+    display: none;
+  }
+  .wd-med__keys[open] summary svg {
+    transform: rotate(180deg);
+  }
+  .wd-med__kp {
+    margin: 0;
+    padding: 0 0 8px;
+    font-size: var(--fs-sm);
+    line-height: 1.65;
+    color: var(--ink-2);
+    word-break: keep-all;
+    list-style: none;
+    counter-reset: kp;
+  }
+  .wd-med__kp li {
+    position: relative;
+    padding-left: 20px;
+    counter-increment: kp;
+  }
+  .wd-med__kp li + li {
+    margin-top: 8px;
+  }
+  .wd-med__kp li::before {
+    content: counter(kp) ".";
+    position: absolute;
+    left: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .wd-med__sumlink {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 44px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--accent-strong);
+  }
+  .wd-med__foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 20px calc(16px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .wd-med__seg {
+    flex: none;
+    display: flex;
+    gap: 4px;
+    width: 64px;
+  }
+  .wd-med__seg i {
+    flex: 1;
+    height: 4px;
+    border-radius: var(--r-full);
+    background: var(--line);
+  }
+  .wd-med__seg i[data-at="done"] {
+    background: var(--accent-soft);
+  }
+  .wd-med__seg i[data-at="now"] {
+    background: var(--accent);
+  }
+  .wd-med__acts {
+    flex: 1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .wd-med__acts .btn {
+    min-height: 48px;
+  }
+  .wd-med__prev {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .wd-med__prev:hover {
+    background: var(--surface-2);
+  }
+  .wd-med :is(.wd-med__prev, .wd-med__sumlink, summary):focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  @media (min-width: 1024px) {
+    .wd-med {
+      inset: 50% auto auto 50%;
+      width: min(980px, 100vw - 64px);
+      height: min(720px, 100dvh - 64px);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      box-shadow: var(--shadow-2);
+      transform: translate(-50%, -50%);
+    }
+    .wd-med[open] {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      animation-name: wd-med-pop;
+    }
+    .wd-med__grip,
+    .wd-med__keys {
+      display: none;
+    }
+    .wd-med__state {
+      grid-column: 1 / -1;
+    }
+    .wd-med__side {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 24px;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+    .wd-med__side .wd-med__pic img {
+      aspect-ratio: 2 / 1;
+    }
+    .wd-med__side .wd-med__lead {
+      margin-top: 12px;
+      font-size: var(--fs-lg);
+      line-height: 1.72;
+    }
+    .wd-med__side h3 {
+      margin: 16px 0 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+    .wd-med__main {
+      min-width: 0;
+    }
+    .wd-med__top {
+      padding: 18px 12px 0 32px;
+    }
+    .wd-med__ai {
+      margin: 4px 32px 0;
+    }
+    .wd-med__body {
+      padding: 32px 40px 16px 32px;
+    }
+    .wd-med__q {
+      font-size: var(--fs-3xl);
+    }
+    .wd-med__foot {
+      padding: 14px 24px 18px 32px;
+    }
+    .wd-med__seg {
+      width: 72px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wd-med[open] {
+      animation: none;
+    }
+  }
+}
+
+/* 가운데 대화상자는 translate 로 자리를 잡아 시트 등장(translateY)을 그대로 쓰면 자리가 튄다 — 투명도만 바꾼다 */
+@keyframes wd-med-pop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+body:has([data-app="hoondok"] .wd-med[open]) {
+  overflow: hidden;
+}

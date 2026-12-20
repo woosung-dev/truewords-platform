@@ -1250,6 +1250,50 @@ describe("AI 요약 전체 화면", () => {
     await act(async () => {});
     expectNoSummaryEntry();
   });
+  describe("묵상 카드(결정 8 — 누를 때만 연다)", () => {
+    beforeEach(() => {
+      // 칸의 마지막 구간 — 묵상 입구가 놓이는 자리
+      vi.mocked(libraryAPI.words).mockResolvedValue({ ...WORDS, section_part: 2, section_parts: 2 });
+      vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
+      vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
+    });
+    it("읽기 끝에 입구만 보이고 저절로 열지 않으며, 누르면 그림·질문 카드가 열린다", async () => {
+      loggedIn();
+      vi.mocked(missionsAPI.summary).mockResolvedValue({
+        streak_days: 1,
+        today: { read: false, pray: false, study: true },
+      } as never);
+      await showWords();
+      const entry = await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      expect(entry).toHaveTextContent("그림 한 장 · 묵상 질문 1개");
+      expect(screen.queryByRole("dialog", { name: DETAIL.title })).toBeNull();
+
+      fireEvent.click(entry);
+      const card = within(await screen.findByRole("dialog", { name: DETAIL.title }));
+      expect(card.getAllByRole("img", { name: "듣는 마음 도해" }).length).toBeGreaterThan(0);
+      fireEvent.click(card.getByRole("button", { name: /묵상 질문/ }));
+      expect(card.getByText("오늘 누구의 말을 끝까지 들었나요?")).toBeInTheDocument();
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      expect(screen.queryByRole("dialog", { name: DETAIL.title })).toBeNull();
+    });
+    it("칸 마지막 구간이 아니면 입구가 없다", async () => {
+      vi.mocked(libraryAPI.words).mockResolvedValue(WORDS);
+      await showWords();
+      await screen.findByRole("button", { name: "오늘 말씀 읽었습니다" });
+      await waitFor(() => expect(summariesAPI.list).toHaveBeenCalled());
+      expect(screen.queryByRole("button", { name: /잠깐 머물러 볼까요/ })).toBeNull();
+      expect(summariesAPI.detail).not.toHaveBeenCalled();
+    });
+    it("로그인 사용자가 오늘 말씀 읽었습니다를 누르면 기록하고 묵상 카드를 연다", async () => {
+      loggedIn();
+      vi.mocked(missionsAPI.complete).mockResolvedValue({} as never);
+      await showWords();
+      await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      fireEvent.click(await screen.findByRole("button", { name: "오늘 말씀 읽었습니다" }));
+      expect(await screen.findByRole("dialog", { name: DETAIL.title })).toBeInTheDocument();
+      await waitFor(() => expect(missionsAPI.complete).toHaveBeenCalledWith("study"));
+    });
+  });
   it("구간 끝에는 '이 말씀에 질문하기'가 없고, 단락 시트에는 '이 단락으로 질문하기'가 남는다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
     await showWords();

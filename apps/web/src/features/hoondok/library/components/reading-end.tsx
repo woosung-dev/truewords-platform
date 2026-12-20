@@ -5,6 +5,9 @@
 // 기록한 뒤에는 다음 구간(채움)이 주 동선이고 읽음 줄은 그 아래 "마쳤어요" 가 된다.
 // "오늘 말씀 읽었습니다"는 공개 AI 요약이 있는 칸에서만 보인다(요약이 없는 칸은 원문만 읽는 자리로 둔다).
 // 이전 구간은 글자 링크다. 오늘 훈독으로 가는 링크는 읽음을 남긴 뒤에만 보인다.
+// 요약 있는 칸의 마지막 구간에는 묵상 카드 입구("잠깐 머물러 볼까요")가 읽음 칸 아래에 있다.
+// 카드는 입구를 누르거나 "오늘 말씀 읽었습니다"를 누른 그 순간에만 연다(결정 8 — 내려왔다고 저절로 열지 않는다).
+import type { SummaryPublicImage } from "@truewords/api-client-ts/types";
 import { ArrowRight, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -15,6 +18,7 @@ import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { wordsPageHref } from "../api";
 import { recordRead } from "../use-read-sync";
+import { meditatePicture, meditateQuestions, useMeditateSummary } from "./meditate-card";
 
 /** 구간 끝 문구에 필요한 칸 정보. 목차가 없는 권은 section 이 null 이다 */
 export type ReadingEndPlace = {
@@ -46,7 +50,7 @@ function useStudyCheck() {
 }
 type StudyState = ReturnType<typeof useStudyCheck>;
 
-function StudyCheck({ study }: { study: StudyState }) {
+function StudyCheck({ study, onDone }: { study: StudyState; onDone?: () => void }) {
   const helpId = useId();
   const { user, isLoading, completion, isDone, isFirst } = study;
   const pathname = usePathname();
@@ -76,9 +80,11 @@ function StudyCheck({ study }: { study: StudyState }) {
             aria-describedby={helpId}
             aria-busy={completion.isSaving || undefined}
             disabled={isLoading || completion.isSaving}
-            onClick={() =>
-              user ? completion.markDone() : setReturnTo(window.location.pathname + window.location.search)
-            }
+            onClick={() => {
+              if (!user) return setReturnTo(window.location.pathname + window.location.search);
+              completion.markDone();
+              onDone?.();
+            }}
           >
             <span className="wd-ring" aria-hidden="true">
               {completion.isSaving && <span className="btn__spinner" />}
@@ -101,7 +107,16 @@ function StudyCheck({ study }: { study: StudyState }) {
         <p className="wd-end__note">기록을 아직 저장하지 못했어요. 연결되면 다시 시도해요.</p>
       )}
       {returnTo && (
-        <RecordLoginSheet returnTo={returnTo} onRecord={completion.markDone} onClose={() => setReturnTo(null)} />
+        <RecordLoginSheet
+          returnTo={returnTo}
+          onRecord={completion.markDone}
+          // 로그인하지 않고 마치면 이 기기에 남기고 묵상 카드로 이어 간다. 로그인하러 가는 길은 화면을 떠나므로 열지 않는다
+          onSkip={() => {
+            completion.markDone();
+            onDone?.();
+          }}
+          onClose={() => setReturnTo(null)}
+        />
       )}
     </>
   );
@@ -132,12 +147,40 @@ function endSubtitle(workTitle: string, place: ReadingEndPlace): string {
   return `${workTitle} · ${place.section}${chapter}`;
 }
 
+function MeditateEntry({
+  questions,
+  picture,
+  onOpen,
+}: {
+  questions: number;
+  picture: SummaryPublicImage | null;
+  onOpen: () => void;
+}) {
+  return (
+    <button type="button" className="wd-med-entry" aria-haspopup="dialog" onClick={onOpen}>
+      {/* biome-ignore lint/performance/noImgElement: 같은 origin 권리 검사 이미지라 이미지 프록시를 쓰지 않는다 */}
+      {picture && <img src={picture.url} alt="" />}
+      <span className="wd-med-entry__t">
+        <b>잠깐 머물러 볼까요</b>
+        <span>
+          {picture ? "그림 한 장 · " : ""}묵상 질문 {questions}개
+        </span>
+      </span>
+      <span className="wd-med-entry__go">
+        묵상
+        <ChevronRight size={16} aria-hidden="true" />
+      </span>
+    </button>
+  );
+}
+
 export function ReadingEnd({
   volume,
   workTitle,
   place,
   userId,
   canRecordStudy,
+  meditate = null,
 }: {
   volume: string;
   workTitle: string;
@@ -146,6 +189,8 @@ export function ReadingEnd({
   userId: string | null;
   /** "오늘 말씀 읽었습니다"를 보이는가 — 공개 AI 요약이 있다고 확인된 칸만 */
   canRecordStudy: boolean;
+  /** 묵상 카드 — 요약 있는 칸의 마지막 구간에서만 준다 */
+  meditate?: { summaryId: string; onOpen: () => void } | null;
 }) {
   const study = useStudyCheck();
   const ref = useRef<HTMLElement>(null);
@@ -179,6 +224,14 @@ export function ReadingEnd({
       </span>
     </Link>
   );
+  // 질문이 없는 요약(또는 아직 못 받은 요약)이면 입구를 두지 않고 읽음 뒤에도 열지 않는다
+  const meditateSummary = useMeditateSummary(meditate?.summaryId ?? null);
+  const questions = meditate ? meditateQuestions(meditateSummary.data).length : 0;
+  const openMeditate = questions > 0 ? meditate?.onOpen : undefined;
+  const entry = openMeditate && (
+    <MeditateEntry questions={questions} picture={meditatePicture(meditateSummary.data)} onOpen={openMeditate} />
+  );
+  const studyCheck = <StudyCheck study={study} onDone={openMeditate} />;
   return (
     <section className="wd-end" aria-labelledby="wd-end-title" ref={ref}>
       <h2 className="wd-end__t" id="wd-end-title">
@@ -190,18 +243,23 @@ export function ReadingEnd({
         {endTitle(place)}
       </h2>
       <p className="wd-end__s">{endSubtitle(workTitle, place)}</p>
-      {/* 그날 첫 기록 전에는 기록 칸이 먼저, 기록한 뒤에는 다음 구간이 먼저다 */}
+      {/* 그날 첫 기록 전에는 기록 칸이 먼저, 기록한 뒤에는 다음 구간이 먼저다. 묵상 입구는 읽음 칸 바로 아래 */}
       {!canRecordStudy ? (
-        nextCard
+        <>
+          {nextCard}
+          {entry}
+        </>
       ) : study.isFirst ? (
         <>
-          <StudyCheck study={study} />
+          {studyCheck}
+          {entry}
           {nextCard}
         </>
       ) : (
         <>
           {nextCard}
-          <StudyCheck study={study} />
+          {studyCheck}
+          {entry}
         </>
       )}
       {page > 1 && (
