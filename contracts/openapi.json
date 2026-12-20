@@ -901,6 +901,25 @@
         "title": "AiDailyPromptBatch",
         "type": "object"
       },
+      "AiDailyRange": {
+        "description": "같은 절 안 다른 AI 훈독 글의 말씀 번호 구간. 글은 싣지 않는다.",
+        "properties": {
+          "paragraph_from": {
+            "title": "Paragraph From",
+            "type": "integer"
+          },
+          "paragraph_to": {
+            "title": "Paragraph To",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paragraph_from",
+          "paragraph_to"
+        ],
+        "title": "AiDailyRange",
+        "type": "object"
+      },
       "AiDailyResponse": {
         "properties": {
           "air_count": {
@@ -1316,10 +1335,24 @@
             "title": "Location Label",
             "type": "string"
           },
+          "next_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiDailyRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "open_date": {
             "format": "date",
             "title": "Open Date",
             "type": "string"
+          },
+          "paragraph_count": {
+            "title": "Paragraph Count",
+            "type": "integer"
           },
           "paragraph_from": {
             "title": "Paragraph From",
@@ -1328,6 +1361,16 @@
           "paragraph_to": {
             "title": "Paragraph To",
             "type": "integer"
+          },
+          "prev_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiDailyRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "source_paragraphs": {
             "items": {
@@ -1347,6 +1390,10 @@
             ],
             "title": "Topic"
           },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          },
           "work_title": {
             "anyOf": [
               {
@@ -1365,6 +1412,8 @@
           "location_label",
           "paragraph_from",
           "paragraph_to",
+          "paragraph_count",
+          "volume",
           "source_paragraphs",
           "content"
         ],
@@ -12688,6 +12737,17 @@
             "title": "Body Version",
             "type": "integer"
           },
+          "book_series": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Series"
+          },
           "content_right_id": {
             "format": "uuid",
             "title": "Content Right Id",
@@ -13475,6 +13535,17 @@
       },
       "SummaryListItem": {
         "properties": {
+          "book_series": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Book Series"
+          },
           "content_right_id": {
             "format": "uuid",
             "title": "Content Right Id",

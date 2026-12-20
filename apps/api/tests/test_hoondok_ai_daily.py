@@ -5,19 +5,20 @@
 
 import json
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import httpx
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel
 
-from app.core.common.clock import today_kst
+from app.core.common.clock import KST, today_kst
 from app.main import app
 from app.modules.admin.dependencies import get_admin_service, get_current_admin, require_admin_gate
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
+from app.modules.hoondok.content_admin import ai_daily_service
 from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository
 from app.modules.hoondok.content_admin.ai_daily_router import service
 from app.modules.hoondok.content_admin.ai_daily_service import (
@@ -531,6 +532,67 @@ async def test_today_carries_work_title_and_hides_without_right(api):
     await session.delete(right)
     await session.flush()
     assert (await client.get("/hoondok/ai-daily/today")).json() is None
+
+
+def stored(start: int, end: int, slug: str = SLUG, status: str = "ready") -> AiDailyContent:
+    """관리자 생성 흐름을 거치지 않고 보관함에 넣는 글(편성 판정에 필요한 초안 포함)."""
+    return AiDailyContent(
+        volume="천성경.pdf", toc_slug=slug, location_label=f"말씀 {start}–{end}", paragraph_from=start,
+        paragraph_to=end, source_paragraphs=[P1], status=status, model="test", draft=draft(), quote_ok=True,
+    )
+
+
+async def test_today_carries_paragraph_count_volume_and_neighbor_ranges(api):
+    """앞뒤 대목 = 같은 절에서 겹치지 않는 준비된 글 중 바로 앞·뒤 구간(편성 여부 무관, 번호만)."""
+    client, svc, _, jobs, session = api
+    content_id = await created(client, svc, jobs)  # 말씀 1–3, 절의 첫 구간
+    await created(client, svc, jobs)  # 같은 범위를 다시 만든 글은 이웃이 아니다
+    later = stored(15, 17)
+    session.add_all([
+        stored(4, 6), stored(5, 9), later,
+        stored(4, 4, status="failed"),  # 준비되지 않은 글은 세지 않는다
+        stored(4, 5, slug="cheon-01-01-04"),  # 다른 절은 세지 않는다
+    ])
+    await session.flush()
+    assert (await client.put(SCHEDULE, json={"days": [day_after(0)], "content_id": content_id})).status_code == 200
+
+    today = (await client.get("/hoondok/ai-daily/today")).json()
+    assert today["paragraph_count"] == 17  # 목차의 절 말씀 수
+    assert today["volume"] == "천성경.pdf"
+    assert today["prev_range"] is None
+    assert today["next_range"] == {"paragraph_from": 4, "paragraph_to": 6}
+
+    # 절의 마지막 구간: 뒤는 없고, 앞은 끝이 가장 늦은 구간
+    [slot] = await svc.repo.schedule_days([today_kst()])
+    slot.content_id = later.id
+    await session.flush()
+    today = (await client.get("/hoondok/ai-daily/today")).json()
+    assert today["id"] == str(later.id)
+    assert today["prev_range"] == {"paragraph_from": 5, "paragraph_to": 9}
+    assert today["next_range"] is None
+
+
+async def test_today_switches_at_kst_five_am(api, monkeypatch):
+    """새벽 0~5시는 전날 편성을 그대로 준다 — 서비스 하루는 KST 05:00 에 넘어간다."""
+    client, _, _, _, session = api
+    night, morning = stored(1, 3), stored(4, 6)
+    session.add_all([night, morning])
+    session.add_all([
+        AiDailySchedule(day=date(2030, 1, 1), content_id=night.id),
+        AiDailySchedule(day=date(2030, 1, 2), content_id=morning.id),
+    ])
+    await session.flush()
+
+    def at(hour: int, minute: int):
+        moment = datetime(2030, 1, 2, hour, minute, tzinfo=KST)
+        monkeypatch.setattr(ai_daily_service, "today_kst", lambda: today_kst(moment))
+
+    at(4, 59)
+    before = (await client.get("/hoondok/ai-daily/today")).json()
+    assert (before["open_date"], before["id"]) == ("2030-01-01", str(night.id))
+    at(5, 0)
+    after = (await client.get("/hoondok/ai-daily/today")).json()
+    assert (after["open_date"], after["id"]) == ("2030-01-02", str(morning.id))
 
 
 async def test_list_aggregates_and_delete_keeps_only_past_days(api):

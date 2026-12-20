@@ -41,6 +41,7 @@ from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyImport,
     AiDailyPrompt,
     AiDailyPromptBatch,
+    AiDailyRange,
     AiDailyResponse,
     AiDailyScheduleContent,
     AiDailyScheduleDay,
@@ -113,6 +114,19 @@ GenerateFn = Callable[..., Awaitable[str]]
 
 def toc() -> tuple[dict, ...]:
     return work_toc(WORK)
+
+
+def neighbor_ranges(
+    ranges: list[tuple[int, int]], start: int, end: int
+) -> tuple[AiDailyRange | None, AiDailyRange | None]:
+    """[start, end] 바로 앞·뒤 구간. 겹치는 구간(같은 범위를 다시 만든 글 포함)은 세지 않는다.
+    앞은 끝이 가장 늦은 것, 뒤는 시작이 가장 이른 것이고 그것도 같으면 짧은 쪽이다."""
+    prev = max((r for r in ranges if r[1] < start), key=lambda r: (r[1], r[0]), default=None)
+    nxt = min((r for r in ranges if r[0] > end), key=lambda r: (r[0], r[1]), default=None)
+    return (
+        AiDailyRange(paragraph_from=prev[0], paragraph_to=prev[1]) if prev else None,
+        AiDailyRange(paragraph_from=nxt[0], paragraph_to=nxt[1]) if nxt else None,
+    )
 
 
 def location_label(entry: dict, start: int, end: int) -> str:
@@ -827,12 +841,19 @@ class AiDailyService:
         if row is None:
             return None
         right = await self.repo.right_for(VOLUME)
+        prev_range, next_range = neighbor_ranges(
+            await self.repo.ready_ranges(row.volume, row.toc_slug), row.paragraph_from, row.paragraph_to
+        )
         return AiDailyToday(
             id=row.id,
             open_date=today,
             location_label=row.location_label,
             paragraph_from=row.paragraph_from,
             paragraph_to=row.paragraph_to,
+            paragraph_count=self.entry(row.toc_slug)["paragraph_count"],
+            volume=row.volume,
+            prev_range=prev_range,
+            next_range=next_range,
             source_paragraphs=row.source_paragraphs,
             content=AiDailyDraft.model_validate(row.draft),
             images=[to_image(image, False) for image in await self.repo.images(row.id)],

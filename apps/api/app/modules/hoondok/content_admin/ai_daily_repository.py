@@ -44,6 +44,15 @@ class AiDailyRepository:
         right = await self.right_for(volume)
         return row if right and right.allows_full_text else None
 
+    async def ready_ranges(self, volume: str, toc_slug: str) -> list[tuple[int, int]]:
+        """같은 절의 준비된 글 구간(시작·끝 말씀 번호). 편성 여부는 보지 않는다."""
+        q = sa_select(col(AiDailyContent.paragraph_from), col(AiDailyContent.paragraph_to)).where(
+            col(AiDailyContent.volume) == volume,
+            col(AiDailyContent.toc_slug) == toc_slug,
+            col(AiDailyContent.status) == "ready",
+        )
+        return [(start, end) for start, end in (await self.session.execute(q)).all()]
+
     async def schedule_between(self, start: date, end: date) -> list[tuple[AiDailySchedule, AiDailyContent]]:
         q = (
             select(AiDailySchedule, AiDailyContent)

@@ -260,6 +260,13 @@ class AiDailyBatchCheck(BaseModel):
     items: list[AiDailyBatchCheckItem]
 
 
+class AiDailyRange(BaseModel):
+    """같은 절 안 다른 AI 훈독 글의 말씀 번호 구간. 글은 싣지 않는다."""
+
+    paragraph_from: int
+    paragraph_to: int
+
+
 class AiDailyToday(BaseModel):
     """공개 응답 — 생성 모델·오류·작성자 같은 관리 정보는 내보내지 않는다."""
 
@@ -268,6 +275,11 @@ class AiDailyToday(BaseModel):
     location_label: str
     paragraph_from: int
     paragraph_to: int
+    paragraph_count: int  # 그 절(toc_slug)의 전체 말씀 수
+    volume: str  # 원문 권(content_rights.volume) — 책에서 앞뒤로 읽기·권리 판정에 쓴다
+    # 같은 절에서 이 구간 바로 앞·뒤에 있는 준비된 글의 구간(번호만, 아직 편성 전이어도). 없으면 null
+    prev_range: AiDailyRange | None = None
+    next_range: AiDailyRange | None = None
     source_paragraphs: list[str]
     content: AiDailyDraft
     images: list[AiDailyImage] = Field(default_factory=list)

@@ -439,6 +439,8 @@ class SummaryListItem(BaseModel):
     # 원문 뷰 목차의 장 위치(volume_sections.position). 찾지 못하면 null.
     section_position: int | None = None
     cover_url: str | None = None
+    # 서고와 같은 저작물 묶음 키(content_rights.book_series). 원장에 비어 있으면 null.
+    book_series: str | None = None
 
 
 class SummaryPublicImage(BaseModel):

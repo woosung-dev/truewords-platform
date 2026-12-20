@@ -221,6 +221,7 @@ class SummaryService:
                         right.volume, unit.slug, sections
                     ),
                     cover_url=self.cover_url(unit.id, payload),
+                    book_series=right.book_series or None,
                 )
             )
         return sorted(result, key=lambda x: (x.work_title, x.position))
@@ -265,6 +266,7 @@ class SummaryService:
             source=payload["source"],
             section_position=await self.section_for(right.volume, unit.slug),
             cover_url=self.cover_url(unit.id, payload),
+            book_series=right.book_series or None,
             images=[
                 dict(**i, url=self.media_url(unit.id, i["asset_id"]))
                 for i in payload.get("images", [])

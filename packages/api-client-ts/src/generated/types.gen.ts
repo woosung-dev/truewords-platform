@@ -552,6 +552,22 @@ export type AiDailyPromptBatch = {
 };
 
 /**
+ * AiDailyRange
+ *
+ * 같은 절 안 다른 AI 훈독 글의 말씀 번호 구간. 글은 싣지 않는다.
+ */
+export type AiDailyRange = {
+    /**
+     * Paragraph From
+     */
+    paragraph_from: number;
+    /**
+     * Paragraph To
+     */
+    paragraph_to: number;
+};
+
+/**
  * AiDailyResponse
  */
 export type AiDailyResponse = {
@@ -778,10 +794,15 @@ export type AiDailyToday = {
      * Location Label
      */
     location_label: string;
+    next_range?: AiDailyRange | null;
     /**
      * Open Date
      */
     open_date: string;
+    /**
+     * Paragraph Count
+     */
+    paragraph_count: number;
     /**
      * Paragraph From
      */
@@ -790,6 +811,7 @@ export type AiDailyToday = {
      * Paragraph To
      */
     paragraph_to: number;
+    prev_range?: AiDailyRange | null;
     /**
      * Source Paragraphs
      */
@@ -798,6 +820,10 @@ export type AiDailyToday = {
      * Topic
      */
     topic?: string | null;
+    /**
+     * Volume
+     */
+    volume: string;
     /**
      * Work Title
      */
@@ -7538,6 +7564,10 @@ export type SummaryDetail = {
      */
     body_version?: 1 | 2;
     /**
+     * Book Series
+     */
+    book_series?: string | null;
+    /**
      * Content Right Id
      */
     content_right_id: string;
@@ -7990,6 +8020,10 @@ export type SummaryInput = {
  * SummaryListItem
  */
 export type SummaryListItem = {
+    /**
+     * Book Series
+     */
+    book_series?: string | null;
     /**
      * Content Right Id
      */

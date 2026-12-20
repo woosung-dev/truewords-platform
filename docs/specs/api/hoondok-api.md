@@ -980,7 +980,7 @@ API-HD-045·072 규칙:
 
 콘텐츠는 날짜 없이 보관함에 쌓이고, 편성표(`hoondok_ai_daily_schedule`, 날짜 PK)가 KST 날짜마다 1건을 정한다. 같은 글을 여러 날에 다시 편성할 수 있다. 승인 단계는 없다. 쓰기마다 `log_audit`(`ai_daily.schedule`·`ai_daily.unschedule`).
 
-- 사용자 화면(`/hoondok/ai-daily/today`)은 오늘 편성된 글을 보여 준다. 그림은 그 글의 편성일 중 하루라도 오늘 이전·오늘이면 공개된다. `work_title` 은 원문 책 이름(`content_rights.work_title`)이다.
+- 사용자 화면(`/hoondok/ai-daily/today`)은 오늘 편성된 글을 보여 준다. 그림은 그 글의 편성일 중 하루라도 오늘 이전·오늘이면 공개된다. `work_title` 은 원문 책 이름(`content_rights.work_title`)이다. `paragraph_count` 는 그 절(`toc_slug`)의 전체 말씀 수(목차 값), `volume` 은 원문 권(`content_rights.volume`)이다. `prev_range`·`next_range`(`{paragraph_from, paragraph_to}` | null)는 같은 절의 준비된(`ready`) 글 가운데 오늘 구간과 겹치지 않고 바로 앞·뒤에 있는 구간 번호다 — 편성 여부와 무관하고(아직 편성 전인 구간도 번호만 나간다) 글은 싣지 않는다. 앞은 끝 번호가 가장 늦은 것, 뒤는 시작 번호가 가장 이른 것이며 같으면 짧은 쪽이다 `[가정]`. 오늘은 서비스 하루(KST 05:00 시작)라 00:00~04:59 에는 전날 편성이 나간다.
 - 콘텐츠 목록·상세 응답의 편성 집계: `air_count`(오늘까지 나간 날 수), `last_aired`(오늘 포함 마지막 날), `next_aired`(내일부터 가장 가까운 날).
 - 오늘·앞으로 편성된 글은 다시 만들기·삭제가 409 다. 지난 편성만 있는 글을 지우면 그 편성 행도 함께 지운다 `[가정]`. 편성된 글을 원문과 다른 오늘의 문장으로 저장하면 400.
 - `API-HD-074`
@@ -998,7 +998,7 @@ API-HD-045·072 규칙:
 ## 원문 기반 AI 요약
 
 - 단위는 천성경 절(`slug` = `cheon-PP-CC-SS`)이다. 콘텐츠 계약: `lead`·`key_points`·`body`(Tiptap JSON)·`evidence[{claim, from, to}]`(절 안 말씀 번호 범위)·`reflection_questions[]`·`uncertainty[]`·`images[{kind: concept|scene, asset_id, alt, caption}]`(종류별 한 장)·`source{edition, locator, sha256, paragraph_from, paragraph_to, text?}`·`generation{text_model, text_score, text_rounds, image_scores, image_rounds}`. 원문 전문(`source.text`)은 선택이며, 없으면 `sha256`은 판본 파일 해시로 보존한다.
-- `GET /hoondok/ai-summaries`는 원시 `volume`으로 필터링하며 공개 개정본이 있는 단위만 낸다(초안·내린 단위는 제목도 내보내지 않는다). 권리 원장이 `allowed`이면서 `scope_full_text=true`인 저작물만 포함한다. `section_position`은 절이 속한 장의 원문 뷰 목차 위치(`volume_sections.position`, 천성경 목차는 편·장까지)이며 찾지 못하면 `null`이다.
+- `GET /hoondok/ai-summaries`는 원시 `volume`으로 필터링하며 공개 개정본이 있는 단위만 낸다(초안·내린 단위는 제목도 내보내지 않는다). 권리 원장이 `allowed`이면서 `scope_full_text=true`인 저작물만 포함한다. `section_position`은 절이 속한 장의 원문 뷰 목차 위치(`volume_sections.position`, 천성경 목차는 편·장까지)이며 찾지 못하면 `null`이다. `book_series`(목록·상세)는 서고와 같은 저작물 묶음 키(`content_rights.book_series`)이고 원장에 비어 있으면 `null`이다.
 - 상세·이미지는 공개 개정본만 조회하며 매 요청 권리를 다시 확인한다. 미공개·내림·권리 미허용은 404다. 응답은 `private, no-store`다. 공개 응답에는 `uncertainty`·`generation`·원문 검수 메모·검수 여부가 없다(관리자 응답에만).
 - 상태(`review_status`, 소문자 직렬화): `draft` → `review`(`request_review`) → `published`(`publish`) → `withdrawn`(`withdraw`) → `published`(`publish`로 복귀). `return_to_draft`는 `review` → `draft`. 작업본 저장은 상태를 `draft`로 되돌리되 기존 공개본은 유지한다. 공개 뒤 고친 작업본을 내리면 상태는 `draft`·`review`를 유지해 검수 없이 재공개되지 않는다. 버전 충돌은 409이고 변경은 감사 기록에 남는다. 공개본은 불변 스냅샷이다.
 - 공개 조건: 판본·위치, 원문 범위를 연결했다면 검수 확인과 실제 Qdrant 원문 청크 대조(저작물·연속 범위·스냅샷), 연결하지 않았다면 `paragraph_from`·`to`, 이미지 소유권과 대체 텍스트가 있는 개념·장면 그림 각 한 장. 원문 판본을 임의로 교정하지 않는다. Tiptap JSON의 허용된 문단·서식과 http(s) 링크만 저장한다.

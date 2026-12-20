@@ -432,6 +432,22 @@ async def test_public_detail_hides_uncertainty_generation_and_review_note():
 
 
 @pytest.mark.asyncio
+async def test_public_list_and_detail_carry_book_series_from_rights_ledger():
+    """요약 목록·상세의 책 묶음은 서고와 같은 원장 키(content_rights.book_series)다. 비어 있으면 null."""
+    svc, repo, unit, data, right = published_setup()
+    await svc.action(
+        unit.id,
+        SummaryActionInput(action="publish", version=unit.version),
+        AsyncMock(),
+        uuid.uuid4(),
+    )
+    for stored, expected in [(None, None), ("", None), ("천성경", "천성경")]:
+        right.book_series = stored
+        assert (await svc.list_public())[0].book_series == expected
+        assert (await svc.detail(unit.id)).book_series == expected
+
+
+@pytest.mark.asyncio
 async def test_publish_requires_concept_and_scene_images_with_alt():
     svc, repo, unit, data, right = published_setup()
     unit.draft["images"] = unit.draft["images"][:1]
