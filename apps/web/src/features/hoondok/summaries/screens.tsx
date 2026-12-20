@@ -3,18 +3,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { SummaryDetail } from "@truewords/api-client-ts/types";
-import { ArrowLeft, ArrowRight, BookOpenText, ChevronRight, Info, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpenText, ChevronLeft, ChevronRight, Info, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { wordsHref, wordsSectionHref } from "../library/api";
+import { MeditateWrite, meditateQuestions } from "../library/components/meditate-card";
 import { libraryQueryOptions } from "../library/library-query";
 import { aiSummaryKey, aiSummaryListKey } from "../query-keys";
+import { AI_NOTICE } from "./ai-notice";
 import { summariesAPI } from "./api";
 import { EvidenceViewer, previewableEvidence, rangeLabel, useEvidenceParam, useWide } from "./evidence-viewer";
 import { SummaryFigures } from "./figures";
-import { bodyHeadingId, bodyHeadings, SummaryBody } from "./summary-body";
+import { SummaryBody } from "./summary-body";
 
-export const AI_NOTICE = "AI가 만든 이해 도움 자료예요. 공식 해설이 아니에요.";
+export { AI_NOTICE };
 
 function Status({ pending, missing, retry }: { pending: boolean; missing?: boolean; retry: () => void }) {
   return (
@@ -164,50 +166,15 @@ export function SummaryListScreen({ volume }: { volume?: string }) {
   );
 }
 
-type TocEntry = { id: string; label: string; sub?: boolean };
-
-/** 넓은 화면 오른쪽 목차가 지금 읽는 블록을 따라가게 한다. IntersectionObserver 가 없으면 첫 항목에 머문다. */
-function useActiveSection(ids: string[]) {
-  const [active, setActive] = useState(ids[0] ?? "");
-  const key = ids.join("|");
-  useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-    const targets = key
-      .split("|")
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => Boolean(el));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setActive(visible[0].target.id);
-      },
-      { rootMargin: "-160px 0px -55% 0px" },
-    );
-    for (const target of targets) observer.observe(target);
-    return () => observer.disconnect();
-  }, [key]);
-  return active;
-}
-
-function SummaryToc({ entries }: { entries: TocEntry[] }) {
-  const active = useActiveSection(entries.map((entry) => entry.id));
-  return (
-    <nav className="sum-toc" aria-label="이 요약에서">
-      <p className="sum-toc__lab">이 요약에서</p>
-      <ol>
-        {entries.map((entry) => (
-          <li key={entry.id} className={entry.sub ? "is-sub" : undefined}>
-            <a href={`#${entry.id}`} aria-current={active === entry.id ? "location" : undefined}>
-              {entry.label}
-            </a>
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
+/** 상세 카드 — ①그림·핵심 ②요점 ③차근히 ④근거 ⑤물음+쓰기. 내용이 없는 카드는 건너뛴다 */
+type CardId = "lead" | "points" | "body" | "evidence" | "questions";
+const CARD_NAMES: Record<CardId, string> = {
+  lead: "그림·핵심",
+  points: "요점",
+  body: "차근히 이해하기",
+  evidence: "근거 확인하기",
+  questions: "되새길 물음",
+};
 
 export function SummaryDetailScreen({ id }: { id: string }) {
   const query = useQuery({
@@ -219,22 +186,20 @@ export function SummaryDetailScreen({ id }: { id: string }) {
   const item = query.data;
   // 근거 원문 미리보기 — 단락이 연결된 근거만 연다. 훅이라 이른 return 보다 앞에 둔다.
   const previewable = previewableEvidence(item?.evidence ?? []);
-  // 넓은 화면에서 패널이 열리고 닫히면 본문 폭이 바뀌어 위쪽 글이 다시 흐른다 — 보던 근거를 화면 같은 자리에 붙잡아 둔다
-  const anchor = useRef<{ el: Element; top: number } | null>(null);
-  const keepInView = (el: Element | null) => {
-    if (el) anchor.current = { el, top: el.getBoundingClientRect().top };
-  };
-  const evidenceView = useEvidenceParam(previewable.length, () =>
-    keepInView(document.querySelector(".sum-evidence li.is-open")),
-  );
+  const evidenceView = useEvidenceParam(previewable.length);
   const wide = useWide();
-  const hasPanel = wide && evidenceView.open !== null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 근거 패널이 열리고 닫힐 때(hasPanel) 스크롤 앵커를 보정하는 트리거
-  useLayoutEffect(() => {
-    const a = anchor.current;
-    anchor.current = null;
-    if (a?.el.isConnected) window.scrollBy(0, a.el.getBoundingClientRect().top - a.top);
-  }, [hasPanel]);
+  const [picked, setPicked] = useState<CardId | null>(null);
+  // 적는 중인 묵상 답 — 카드를 넘겨도 남는다
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const cardRef = useRef<HTMLElement>(null);
+  const moved = useRef(false);
+  // 카드를 넘기면 새 카드 머리로 초점·화면을 옮긴다(처음 그릴 때는 그대로)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 고른 카드가 바뀔 때만 옮긴다
+  useEffect(() => {
+    if (!moved.current) return;
+    cardRef.current?.focus({ preventScroll: true });
+    cardRef.current?.scrollIntoView?.({ block: "start" });
+  }, [picked]);
   if (!item || query.isError)
     return (
       <section className="sum-page">
@@ -247,26 +212,43 @@ export function SummaryDetailScreen({ id }: { id: string }) {
     );
   const toSource = sourceHref(item);
   const crumbs = item.group_title.split(" · ").filter(Boolean);
-  const headings = bodyHeadings(item.body);
   // 근거 번호 이름 — 천성경 "말씀", 평화경 "문단"(연설문 안 순번)
   const unit = item.paragraph_label ?? "말씀";
-  const toc: TocEntry[] = [
-    { id: "sum-lead", label: "핵심 한 줄" },
-    ...(item.key_points.length ? [{ id: "sum-points", label: "요점" }] : []),
-    ...(item.images.length ? [{ id: "sum-figures", label: "그림" }] : []),
-    { id: "sum-body", label: "차근히 이해하기" },
-    ...headings.flatMap((label, i) => (label ? [{ id: bodyHeadingId(i), label, sub: true }] : [])),
-    ...(item.evidence.length ? [{ id: "sum-evidence", label: "근거 확인하기" }] : []),
-    ...(item.reflection_questions.length ? [{ id: "sum-questions", label: "되새길 물음" }] : []),
-    { id: "sum-source", label: "원문과 함께 읽기" },
+  const questions = meditateQuestions(item);
+  const cards: CardId[] = [
+    "lead",
+    ...(item.key_points.length ? (["points"] as const) : []),
+    "body",
+    ...(item.evidence.length ? (["evidence"] as const) : []),
+    ...(questions.length ? (["questions"] as const) : []),
   ];
+  // 넓은 화면은 ①을 왼쪽에 늘 두고 오른쪽에서 ②~⑤를 넘긴다
+  const steps = wide ? cards.filter((card) => card !== "lead") : cards;
+  // 근거 주소(?ev=)로 들어오면 근거 카드에서 시작한다
+  const current: CardId =
+    picked && steps.includes(picked)
+      ? picked
+      : evidenceView.open !== null && steps.includes("evidence")
+        ? "evidence"
+        : steps[0];
+  const at = steps.indexOf(current);
+  const go = (card: CardId) => {
+    moved.current = true;
+    setPicked(card);
+  };
   const openEvidence = (event: MouseEvent<HTMLAnchorElement>, index: number) => {
     // 새 탭·새 창(보조키·가운데 버튼)은 지금처럼 원문 뷰로 간다
     if (index < 0 || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    keepInView(event.currentTarget.closest("li"));
     evidenceView.show(index);
   };
+  const onDraft = (key: string, text: string | null) =>
+    setDrafts((prev) => {
+      const next = { ...prev };
+      if (text === null) delete next[key];
+      else next[key] = text;
+      return next;
+    });
   const viewer =
     evidenceView.open === null ? null : (
       <EvidenceViewer
@@ -280,11 +262,104 @@ export function SummaryDetailScreen({ id }: { id: string }) {
         onClose={evidenceView.close}
       />
     );
+
+  const renderCard = (card: CardId, ref?: typeof cardRef) => (
+    <section className="sum-card" aria-label={CARD_NAMES[card]} ref={ref} tabIndex={ref ? -1 : undefined}>
+      <p className="sum-notice" role="note">
+        <Info size={15} aria-hidden="true" />
+        {AI_NOTICE}
+      </p>
+      {card === "lead" && (
+        <>
+          <SummaryFigures images={item.images} id="sum-figures" />
+          <section className="sum-lead-block" aria-labelledby="sum-lead-h">
+            <h3 id="sum-lead-h" className="sum-lead-lab">
+              핵심 한 줄
+            </h3>
+            <p className="sum-lead">{item.lead}</p>
+          </section>
+        </>
+      )}
+      {card === "points" && (
+        <>
+          <h3 className="sum-h">요점</h3>
+          <ol className="sum-points">
+            {item.key_points.map((point, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 내용이 겹칠 수 있어 index 를 쓴다
+              <li key={i}>
+                <span className="sum-points__no" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span>{point}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {card === "body" && (
+        <>
+          <h3 className="sum-h">차근히 이해하기</h3>
+          <SummaryBody body={item.body} assets={item.assets ?? []} />
+        </>
+      )}
+      {card === "evidence" && (
+        <>
+          <h3 className="sum-h">근거 확인하기</h3>
+          <p className="sum-h-note">요약의 주장마다 원문 {unit} 번호를 붙였어요.</p>
+          <ul className="sum-evidence">
+            {item.evidence.map((e, i) => {
+              const pi = previewable.findIndex((p) => p.index === i);
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: 근거 index 가 미리보기 상태와 짝을 이루는 읽기 전용 목록이라 순서가 바뀌지 않는다
+                <li key={i} className={pi >= 0 && pi === evidenceView.open ? "is-open" : undefined}>
+                  <p>{e.claim}</p>
+                  <Link
+                    href={e.chunk_id ? wordsHref(item.volume, e.chunk_id) : toSource}
+                    onClick={(event) => openEvidence(event, pi)}
+                    aria-label={`${unit} ${rangeLabel(e.from, e.to)} 원문에서 확인하기`}
+                  >
+                    {unit} {rangeLabel(e.from, e.to)} 원문 보기 <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      {card === "questions" && (
+        <>
+          <h3 className="sum-h">되새길 물음</h3>
+          <p className="sum-h-note">천천히 떠올려 보세요. 적지 않고 넘어가도 괜찮아요.</p>
+          <ol className="sum-questions">
+            {questions.map((question, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 질문 번호가 저장 열쇠(question_index)라 index 가 곧 정체다
+              <li key={index}>
+                <p className="sum-questions__q" id={`sum-q-${index}`}>
+                  {question}
+                </p>
+                <MeditateWrite
+                  summaryId={item.id}
+                  volume={item.volume}
+                  sectionPosition={item.section_position ?? null}
+                  questionIndex={index}
+                  question={question}
+                  labelId={`sum-q-${index}`}
+                  drafts={drafts}
+                  onDraft={onDraft}
+                />
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
+  );
+
   return (
     <article className="sum-page sum-reading" aria-labelledby="sum-title">
-      <div className={wide && viewer ? "sum-layout has-ev" : "sum-layout"}>
+      <div className="sum-layout">
+        {wide && <aside className="sum-side">{viewer ?? renderCard("lead")}</aside>}
         <div className="sum-main">
-          {/* 1. 머리 — 위치·제목·읽기 시간·고정 안내 */}
           <header className="sum-header">
             <nav aria-label="위치">
               <ol className="sum-crumb">
@@ -304,113 +379,59 @@ export function SummaryDetailScreen({ id }: { id: string }) {
             <h2 id="sum-title">{item.title}</h2>
             <p className="sum-meta">
               <Sparkles size={15} aria-hidden="true" />
-              AI 요약 · 약 {readingMinutes(item)}분
-            </p>
-            <p className="sum-notice" role="note">
-              <Info size={15} aria-hidden="true" />
-              {AI_NOTICE}
+              AI 요약 · 약 {readingMinutes(item)}분 · {CARD_NAMES[current]}
             </p>
           </header>
-          {/* 2. 핵심 한 줄 — 가장 먼저 눈에 들어오게 */}
-          <section className="sum-lead-block" id="sum-lead" aria-labelledby="sum-lead-h">
-            <h3 id="sum-lead-h" className="sum-lead-lab">
-              핵심 한 줄
-            </h3>
-            <p className="sum-lead">{item.lead}</p>
-          </section>
-          {/* 3. 요점 */}
-          {item.key_points.length > 0 && (
-            <section id="sum-points" aria-labelledby="sum-points-h">
-              <h3 id="sum-points-h" className="sum-h">
-                요점
-              </h3>
-              <ol className="sum-points">
-                {item.key_points.map((point, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 내용이 겹칠 수 있어 index 를 쓴다
-                  <li key={i}>
-                    <span className="sum-points__no" aria-hidden="true">
-                      {i + 1}
-                    </span>
-                    <span>{point}</span>
+          {renderCard(current, cardRef)}
+          <nav className="sum-steps" aria-label="요약 카드">
+            {steps.length > 1 && (
+              <ol className="sum-steps__dots">
+                {steps.map((card) => (
+                  <li key={card}>
+                    <button
+                      type="button"
+                      aria-label={CARD_NAMES[card]}
+                      aria-current={card === current ? "step" : undefined}
+                      onClick={() => go(card)}
+                    />
                   </li>
                 ))}
               </ol>
-            </section>
-          )}
-          {/* 4. 그림 — 개념/장면 토글·크게 보기 */}
-          <SummaryFigures images={item.images} id="sum-figures" />
-          {/* 5. 차근히 이해하기 */}
-          <section id="sum-body" aria-labelledby="sum-body-h">
-            <h3 id="sum-body-h" className="sum-h">
-              차근히 이해하기
-            </h3>
-            <SummaryBody body={item.body} assets={item.assets ?? []} />
-          </section>
-          {/* 6. 근거 확인하기 */}
-          {item.evidence.length > 0 && (
-            <section id="sum-evidence" aria-labelledby="sum-evidence-h">
-              <h3 id="sum-evidence-h" className="sum-h">
-                근거 확인하기
-              </h3>
-              <p className="sum-h-note">요약의 주장마다 원문 {unit} 번호를 붙였어요.</p>
-              <ul className="sum-evidence">
-                {item.evidence.map((e, i) => {
-                  const pi = previewable.findIndex((p) => p.index === i);
-                  return (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: 근거 index 가 미리보기 상태와 짝을 이루는 읽기 전용 목록이라 순서가 바뀌지 않는다
-                    <li key={i} className={pi >= 0 && pi === evidenceView.open ? "is-open" : undefined}>
-                      <p>{e.claim}</p>
-                      <Link
-                        href={e.chunk_id ? wordsHref(item.volume, e.chunk_id) : toSource}
-                        onClick={(event) => openEvidence(event, pi)}
-                        aria-label={`${unit} ${rangeLabel(e.from, e.to)} 원문에서 확인하기`}
-                      >
-                        {unit} {rangeLabel(e.from, e.to)} 원문 보기 <ArrowRight size={14} aria-hidden="true" />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-          {/* 7. 되새길 물음 */}
-          {item.reflection_questions.length > 0 && (
-            <section id="sum-questions" className="sum-reflection" aria-labelledby="sum-questions-h">
-              <h3 id="sum-questions-h">되새길 물음</h3>
-              <ul>
-                {item.reflection_questions.map((q, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: 서버가 준 읽기 전용 목록이라 순서가 바뀌지 않고, 같은 내용이 겹칠 수 있어 index 를 쓴다
-                  <li key={i}>{q}</li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {/* 8. 원문과 함께 읽기 */}
-          <section id="sum-source" className="sum-source" aria-labelledby="sum-source-h">
-            <BookOpenText size={22} aria-hidden="true" />
-            <div>
-              <h3 id="sum-source-h">원문과 함께 읽기</h3>
-              <p>{[item.source.edition, item.source.locator].filter(Boolean).join(" · ")}</p>
-            </div>
-            <Link className="btn btn-line" href={toSource}>
-              원문 읽기
-            </Link>
-          </section>
-          <nav className="sum-next" aria-label="요약 이동">
-            <Link href="/summaries">
-              <ArrowLeft size={16} aria-hidden="true" />
-              전체 요약
-            </Link>
-            {item.next_id ? (
-              <Link href={`/summaries/${item.next_id}`}>
-                다음 요약 읽기 <ArrowRight size={16} aria-hidden="true" />
-              </Link>
-            ) : (
-              <span>다음 요약은 준비 중이에요</span>
             )}
+            {at === steps.length - 1 && (
+              <p className="sum-steps__src">{[item.source.edition, item.source.locator].filter(Boolean).join(" · ")}</p>
+            )}
+            <div className="sum-steps__acts">
+              {at > 0 && (
+                <button type="button" className="icon-btn" aria-label="이전 카드" onClick={() => go(steps[at - 1])}>
+                  <ChevronLeft size={20} aria-hidden="true" />
+                </button>
+              )}
+              {at < steps.length - 1 ? (
+                <button type="button" className="btn btn-primary btn--sm" onClick={() => go(steps[at + 1])}>
+                  다음
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              ) : (
+                <>
+                  <Link className="btn btn-line btn--sm" href={toSource}>
+                    원문 읽기
+                  </Link>
+                  {item.next_id ? (
+                    <Link className="btn btn-primary btn--sm" href={`/summaries/${item.next_id}`}>
+                      다음 요약
+                      <ChevronRight size={16} aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <Link className="btn btn-ghost btn--sm" href="/summaries">
+                      전체 요약
+                    </Link>
+                  )}
+                </>
+              )}
+            </div>
           </nav>
         </div>
-        <aside className="sum-aside">{wide && viewer ? viewer : <SummaryToc entries={toc} />}</aside>
       </div>
       {!wide && viewer}
     </article>

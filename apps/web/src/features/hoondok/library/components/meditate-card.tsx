@@ -16,8 +16,8 @@ import { RecordLoginSheet } from "@/features/hoondok/components/record-login-she
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { MEDITATE_MAX, useMeditateNotes } from "../../note/use-meditate-notes";
 import { aiSummaryKey } from "../../query-keys";
+import { AI_NOTICE } from "../../summaries/ai-notice";
 import { summariesAPI } from "../../summaries/api";
-import { AI_NOTICE } from "../../summaries/screens";
 
 /** 서버가 받는 묵상 질문은 5개까지다(API-HD-146 question_index 0..4) */
 const MAX_QUESTIONS = 5;
@@ -269,8 +269,9 @@ export function MeditateCard({
 
 type SaveState = "idle" | "deleted" | "expired" | "failed";
 
-/** 질문 하나의 답 칸. 저장 버튼 하나 — 비로그인은 "로그인하고 저장하기"가 로그인 확인 시트를 연다 */
-function MeditateWrite({
+/** 질문 하나의 답 칸. 저장 버튼 하나 — 비로그인은 "로그인하고 저장하기"가 로그인 확인 시트를 연다.
+ *  AI 요약 상세의 마지막 카드(되새길 물음)도 같은 칸을 써서 묵상 노트로 남긴다 */
+export function MeditateWrite({
   summaryId,
   volume,
   sectionPosition,

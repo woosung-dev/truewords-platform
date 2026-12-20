@@ -1,5 +1,5 @@
 /* 천성경 AI 요약 — 목록·상세·원문 뷰 표지.
-   읽기 위계: 핵심 한 줄 → 요점 → 그림 → 본문. 좁은 화면은 한 줄기, 1024px 부터 본문 + 오른쪽 목차 2열. */
+   상세는 카드 5장(그림·핵심 → 요점 → 차근히 → 근거 → 물음)을 한 장씩 넘긴다. 1024px 부터 왼쪽 ① 고정 + 오른쪽 카드 2열. */
 [data-app="hoondok"] .sum-page {
   width: 100%;
   max-width: 1120px;
@@ -586,131 +586,92 @@
   }
 }
 
-/* ---------- 되새길 물음 · 원문 · 이동 ---------- */
-[data-app="hoondok"] .sum-reflection {
-  margin: 40px 0 0;
-  padding: 20px;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
+/* ---------- 상세 카드 : 한 장씩 넘긴다 ---------- */
+[data-app="hoondok"] .sum-card {
+  display: grid;
+  gap: 16px;
+  outline: none;
+  /* 카드를 넘기면 맨 위 AI 안내가 고정 머리띠에 가리지 않게 */
+  scroll-margin-top: 150px;
 }
-[data-app="hoondok"] .sum-reflection h3 {
-  margin: 0 0 8px;
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-  font-weight: 650;
+[data-app="hoondok"] .sum-card > .sum-h {
+  margin: 8px 0 0;
 }
-[data-app="hoondok"] .sum-reflection ul {
+[data-app="hoondok"] .sum-card > .sum-h-note {
+  margin: -8px 0 0;
+}
+[data-app="hoondok"] .sum-card .sum-figures {
+  margin: 0;
+}
+[data-app="hoondok"] .sum-questions {
+  display: grid;
+  gap: 24px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
-[data-app="hoondok"] .sum-reflection li {
-  padding: 8px 0;
+[data-app="hoondok"] .sum-questions__q {
+  margin: 0;
+  font-family: var(--font-scripture);
   font-size: var(--fs-lg);
-  line-height: 1.75;
+  font-weight: 600;
+  line-height: 1.7;
 }
-[data-app="hoondok"] .sum-reflection li + li {
+[data-app="hoondok"] .sum-questions .wd-med__write {
+  margin-top: 12px;
+}
+[data-app="hoondok"] .sum-steps {
+  display: grid;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-[data-app="hoondok"] .sum-source {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 4px 12px;
-  align-items: start;
-  margin-top: 24px;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-}
-[data-app="hoondok"] .sum-source > svg {
-  margin-top: 2px;
-  color: var(--ink-2);
-}
-[data-app="hoondok"] .sum-source h3 {
+[data-app="hoondok"] .sum-steps__dots {
+  display: flex;
+  justify-content: center;
+  list-style: none;
   margin: 0;
-  font-size: var(--fs-md);
-  font-weight: 650;
+  padding: 0;
 }
-[data-app="hoondok"] .sum-source p {
-  margin: 2px 0 0;
+/* 점은 작게 보이되 누르는 칸은 44px 이다 */
+[data-app="hoondok"] .sum-steps__dots button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+[data-app="hoondok"] .sum-steps__dots button::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background-color 0.2s ease-out;
+}
+[data-app="hoondok"] .sum-steps__dots button[aria-current="step"]::before {
+  width: 22px;
+  background: var(--accent-strong);
+}
+[data-app="hoondok"] .sum-steps__src {
+  margin: 0;
   color: var(--ink-3);
   font-size: var(--fs-xs);
   line-height: 1.6;
+  text-align: center;
 }
-[data-app="hoondok"] .sum-source .btn {
-  grid-column: 1 / -1;
-  margin-top: 10px;
-}
-[data-app="hoondok"] .sum-next {
+[data-app="hoondok"] .sum-steps__acts {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
-  gap: 16px;
-  margin-top: 32px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-  font-size: var(--fs-sm);
+  gap: 8px;
 }
-[data-app="hoondok"] .sum-next a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  color: var(--ink-2);
-  text-decoration: none;
-}
-[data-app="hoondok"] .sum-next a:last-child {
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-[data-app="hoondok"] .sum-next span {
-  color: var(--ink-3);
-}
-
-/* ---------- 오른쪽 요약 목차 (넓은 화면만) ---------- */
-[data-app="hoondok"] .sum-aside {
-  display: none;
-}
-[data-app="hoondok"] .sum-toc__lab {
-  margin: 0 0 6px;
-  color: var(--ink-3);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-[data-app="hoondok"] .sum-toc ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-left: 1px solid var(--line);
-}
-[data-app="hoondok"] .sum-toc a {
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  margin-left: -1px;
-  padding: 6px 0 6px 14px;
-  border-left: 2px solid transparent;
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-  line-height: 1.5;
-  text-decoration: none;
-}
-[data-app="hoondok"] .sum-toc .is-sub a {
-  min-height: 32px;
-  padding-left: 26px;
-  color: var(--ink-3);
-  font-size: var(--fs-xs);
-}
-[data-app="hoondok"] .sum-toc a[aria-current="location"] {
-  border-left-color: var(--accent);
-  color: var(--ink);
-  font-weight: 650;
-}
-@media (hover: hover) {
-  [data-app="hoondok"] .sum-toc a:hover {
-    color: var(--ink);
-  }
+[data-app="hoondok"] .sum-steps__acts .icon-btn {
+  margin-right: auto;
 }
 
 [data-app="hoondok"] [id^="sum-"] {
@@ -723,14 +684,6 @@
   }
   [data-app="hoondok"] .sum-lead {
     font-size: 1.5rem;
-  }
-  [data-app="hoondok"] .sum-source {
-    grid-template-columns: 22px minmax(0, 1fr) auto;
-    align-items: center;
-  }
-  [data-app="hoondok"] .sum-source .btn {
-    grid-column: auto;
-    margin-top: 0;
   }
   [data-app="hoondok"] .sum-list a {
     grid-template-columns: 132px minmax(0, 1fr) 18px;
@@ -745,37 +698,19 @@
   [data-app="hoondok"] .sum-page {
     padding-top: 36px;
   }
-  /* 본문은 앱바와 같은 가운데 줄에 두고, 목차는 오른쪽 여백에 띄운다 */
-  [data-app="hoondok"] .sum-page.sum-reading {
-    max-width: none;
-  }
+  /* 왼쪽은 ①그림·핵심(근거를 열면 근거 원문), 오른쪽은 ②~⑤를 한 장씩 넘긴다 */
   [data-app="hoondok"] .sum-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 680px) minmax(0, 1fr);
-    gap: 56px;
+    grid-template-columns: minmax(0, 420px) minmax(0, 640px);
+    justify-content: center;
+    align-items: start;
+    gap: 48px;
   }
-  [data-app="hoondok"] .sum-main {
-    grid-column: 2;
-  }
-  [data-app="hoondok"] .sum-aside {
-    display: block;
-    grid-column: 3;
-    max-width: 232px;
-  }
-  [data-app="hoondok"] .sum-toc {
+  [data-app="hoondok"] .sum-side {
     position: sticky;
-    top: 150px;
-    max-height: calc(100dvh - 170px);
+    top: 120px;
+    max-height: calc(100dvh - 140px);
     overflow-y: auto;
-    padding-top: 6px;
-  }
-  /* 근거 미리보기가 열리면 목차 자리를 패널로 넓힌다 — 본문은 가운데에서 조금 왼쪽으로 줄어든다 */
-  [data-app="hoondok"] .sum-layout.has-ev {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 680px) minmax(320px, 400px);
-    gap: 40px;
-  }
-  [data-app="hoondok"] .sum-layout.has-ev .sum-aside {
-    max-width: none;
   }
   [data-app="hoondok"] .sum-zoom {
     padding: 56px 24px 20px;

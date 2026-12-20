@@ -133,7 +133,7 @@ function Article({
           원문 이어 읽기
         </button>
         <Link className="btn btn-line" href={`/summaries/${item.id}`}>
-          전체 요약 페이지
+          요약 전체 보기
         </Link>
       </div>
       {open !== null && previewable[open] && (
