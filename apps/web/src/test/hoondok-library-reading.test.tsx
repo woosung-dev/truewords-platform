@@ -40,6 +40,16 @@ vi.mock("@/features/hoondok/summaries/api", () => ({
   summariesAPI: { list: vi.fn(async () => []), detail: vi.fn(), evidence: vi.fn() },
 }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { summary: vi.fn(), complete: vi.fn() } }));
+vi.mock("@/features/hoondok/note/notes-api", async (original) => {
+  const actual = await original<typeof import("@/features/hoondok/note/notes-api")>();
+  return {
+    notesAPI: {
+      ...actual.notesAPI,
+      listMeditate: vi.fn(async () => ({ items: [], next_before: null })),
+      saveMeditate: vi.fn(),
+    },
+  };
+});
 
 import SeriesPage from "@/app/(hoondok)/library/[series]/page";
 import LibraryPage from "@/app/(hoondok)/library/page";
@@ -48,6 +58,7 @@ import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/ap
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import { resumeHref } from "@/features/hoondok/library/resume";
 import { missionsAPI } from "@/features/hoondok/missions-api";
+import { notesAPI } from "@/features/hoondok/note/notes-api";
 import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoondok/prefs/account-prefs";
 import { aiSummaryListKey } from "@/features/hoondok/query-keys";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
@@ -1256,6 +1267,7 @@ describe("AI 요약 전체 화면", () => {
       vi.mocked(libraryAPI.words).mockResolvedValue({ ...WORDS, section_part: 2, section_parts: 2 });
       vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
       vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
+      vi.mocked(notesAPI.listMeditate).mockResolvedValue({ items: [], next_before: null });
     });
     it("읽기 끝에 입구만 보이고 저절로 열지 않으며, 누르면 그림·질문 카드가 열린다", async () => {
       loggedIn();
@@ -1292,6 +1304,104 @@ describe("AI 요약 전체 화면", () => {
       fireEvent.click(await screen.findByRole("button", { name: "오늘 말씀 읽었습니다" }));
       expect(await screen.findByRole("dialog", { name: DETAIL.title })).toBeInTheDocument();
       await waitFor(() => expect(missionsAPI.complete).toHaveBeenCalledWith("study"));
+    });
+
+    const QUESTION = "오늘 누구의 말을 끝까지 들었나요?";
+    /** 입구를 눌러 카드를 열고 첫 질문 장으로 간다 */
+    async function openQuestion() {
+      await showWords();
+      fireEvent.click(await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ }));
+      const card = within(await screen.findByRole("dialog", { name: DETAIL.title }));
+      fireEvent.click(card.getByRole("button", { name: /묵상 질문/ }));
+      return card;
+    }
+    function savedNote(text: string) {
+      return {
+        id: "n1",
+        summary_id: "s1",
+        question_index: 0,
+        question: QUESTION,
+        volume: VOLUME,
+        section_position: 2,
+        text,
+        note_date: "2026-12-20",
+        created_at: "2026-12-20T00:00:00Z",
+        updated_at: "2026-12-20T00:00:00Z",
+      };
+    }
+
+    it("비로그인은 적을 수 있지만 '로그인하고 저장하기'가 로그인 확인 시트만 열고 보내지 않는다", async () => {
+      const card = await openQuestion();
+      const box = card.getByRole("textbox", { name: QUESTION });
+      fireEvent.change(box, { target: { value: "엄마 말" } });
+      expect(card.getByText("로그인하면 내 계정에 저장돼요")).toBeInTheDocument();
+      fireEvent.click(card.getByRole("button", { name: "로그인하고 저장하기" }));
+      expect(await screen.findByRole("dialog", { name: "묵상을 저장할까요?" })).toBeInTheDocument();
+      expect(notesAPI.saveMeditate).not.toHaveBeenCalled();
+      expect(notesAPI.listMeditate).not.toHaveBeenCalled();
+      expect(box).toHaveValue("엄마 말");
+    });
+
+    it("500자에서 자르고, 저장 버튼을 눌러야 보내며, 닫았다 열어도 저장한 답이 보인다", async () => {
+      loggedIn();
+      vi.mocked(notesAPI.saveMeditate).mockImplementation(async (body) => ({ note: savedNote(body.text ?? "") }));
+      let card = await openQuestion();
+      const save = card.getByRole("button", { name: "저장" });
+      expect(save).toBeDisabled();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "가".repeat(600) } });
+      expect(card.getByRole("textbox", { name: QUESTION })).toHaveValue("가".repeat(500));
+      expect(card.getByText("500/500")).toBeInTheDocument();
+      expect(notesAPI.saveMeditate).not.toHaveBeenCalled();
+
+      fireEvent.click(save);
+      expect(await card.findByText("내 계정에 저장했어요")).toBeInTheDocument();
+      expect(notesAPI.saveMeditate).toHaveBeenCalledWith({
+        summary_id: "s1",
+        question_index: 0,
+        question: QUESTION,
+        volume: VOLUME,
+        section_position: 2,
+        text: "가".repeat(500),
+      });
+
+      // 같은 화면에서 입구를 다시 눌러 연다 — 저장한 답이 남아 있다
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      fireEvent.click(screen.getByRole("button", { name: /잠깐 머물러 볼까요/ }));
+      card = within(await screen.findByRole("dialog", { name: DETAIL.title }));
+      fireEvent.click(card.getByRole("button", { name: /묵상 질문/ }));
+      expect(card.getByRole("textbox", { name: QUESTION })).toHaveValue("가".repeat(500));
+      expect(card.getByRole("button", { name: "저장" })).toBeDisabled();
+    });
+
+    it("저장에 실패하면 적은 글을 그대로 두고, 로그인이 끝났으면 로그인 확인 시트를 연다", async () => {
+      loggedIn();
+      vi.mocked(notesAPI.saveMeditate).mockRejectedValueOnce(new ApiError(500, { message: "boom" }));
+      const card = await openQuestion();
+      const box = card.getByRole("textbox", { name: QUESTION });
+      fireEvent.change(box, { target: { value: "동생 말" } });
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      expect(await card.findByRole("alert")).toHaveTextContent("적은 글은 그대로 있어요");
+      expect(box).toHaveValue("동생 말");
+
+      vi.mocked(notesAPI.saveMeditate).mockRejectedValueOnce(new ApiError(401, { message: "unauthorized" }));
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      expect(await screen.findByRole("dialog", { name: "묵상을 저장할까요?" })).toBeInTheDocument();
+      expect(card.getByRole("alert")).toHaveTextContent("다시 로그인하면 저장할 수 있어요");
+      expect(box).toHaveValue("동생 말");
+    });
+
+    it("저장한 답을 비우고 저장하면 빈 글을 보내 지운다", async () => {
+      loggedIn();
+      vi.mocked(notesAPI.listMeditate).mockResolvedValue({ items: [savedNote("있던 답")], next_before: null });
+      vi.mocked(notesAPI.saveMeditate).mockResolvedValue({ note: null });
+      const card = await openQuestion();
+      const box = card.getByRole("textbox", { name: QUESTION });
+      await waitFor(() => expect(box).toHaveValue("있던 답"));
+      fireEvent.change(box, { target: { value: "" } });
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      expect(await card.findByText("내 계정에서 지웠어요")).toBeInTheDocument();
+      expect(notesAPI.saveMeditate).toHaveBeenCalledWith(expect.objectContaining({ question_index: 0, text: "" }));
+      expect(box).toHaveValue("");
     });
   });
   it("구간 끝에는 '이 말씀에 질문하기'가 없고, 단락 시트에는 '이 단락으로 질문하기'가 남는다", async () => {

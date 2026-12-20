@@ -2814,6 +2814,73 @@ body:has([data-app="hoondok"] .hs--mobile) {
     font-size: var(--fs-sm);
     color: var(--ink-2);
   }
+  /* 묵상 답 칸 — 저장 버튼 하나(자동 저장 없음), 500자까지 */
+  .wd-med__write {
+    margin-top: 18px;
+    padding: 12px 14px 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--surface);
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+  .wd-med__write:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .wd-med__write textarea {
+    display: block;
+    width: 100%;
+    min-height: 92px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--fs-lg);
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+  }
+  .wd-med__write textarea::placeholder {
+    color: var(--ink-3);
+  }
+  /* 좁은 폭에서는 버튼이 다음 줄 오른쪽으로 내려간다(안내 글이 세 줄로 접히지 않게) */
+  .wd-med__wmeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 48px;
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+  }
+  .wd-med__where {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+  .wd-med__ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ok-strong);
+    font-weight: 600;
+  }
+  .wd-med__count {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .wd-med__wmeta .btn {
+    flex: none;
+    margin-left: auto;
+  }
+  .wd-med__err {
+    margin: 8px 0 0;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    color: var(--accent-strong);
+  }
   .wd-med__keys {
     margin-top: auto;
     padding-top: 16px;

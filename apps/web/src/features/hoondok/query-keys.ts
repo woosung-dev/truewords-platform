@@ -98,3 +98,6 @@ export const NOTES_KEY = ["hoondok", "notes"] as const;
 export const dailyNoteKey = (userId: string | null, date: string) => [...NOTES_KEY, "day", userId, date] as const;
 export const notesListKey = (userId: string | null, kind: "daily" | "pray") =>
   [...NOTES_KEY, "list", userId, kind] as const;
+/** 묵상 카드 답(API-HD-147) — 요약 하나의 질문별 답 */
+export const meditateNotesKey = (userId: string | null, summaryId: string) =>
+  [...NOTES_KEY, "meditate", userId, summaryId] as const;

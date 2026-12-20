@@ -1,4 +1,12 @@
-import type { DailyNoteSaved, Note, NoteList, PrayNoteInput } from "@truewords/api-client-ts/types";
+import type {
+  DailyNoteSaved,
+  MeditateNoteInput,
+  MeditateNoteList,
+  MeditateNoteSaved,
+  Note,
+  NoteList,
+  PrayNoteInput,
+} from "@truewords/api-client-ts/types";
 import { hoondokRequest as request } from "../api-client";
 
 // 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113~117). 본인만 읽는 글이라 내용을 로그·오류 수집에 싣지 않는다.
@@ -28,6 +36,12 @@ export const notesAPI = {
     request<NoteList>(listPath(kind, before, limit), { cache: "no-store" }),
   /** 마음 한 장 한 줄 — 201. 같은 id 를 다시 보내면 처음 것을 돌려준다(재전송에 겹치지 않는다) */
   addPray: (body: PrayNoteInput) => request<Note>(`${PATH}/pray`, { method: "POST", body: JSON.stringify(body) }),
+  /** 묵상 카드 질문 하나의 답 저장(API-HD-146) — (요약, 질문 번호)마다 한 건을 덮어쓴다. 빈 글이면 지우고 note 가 null 이다 */
+  saveMeditate: (body: MeditateNoteInput) =>
+    request<MeditateNoteSaved>(`${PATH}/meditate`, { method: "PUT", body: JSON.stringify(body) }),
+  /** 한 요약의 묵상 답(API-HD-147). 질문은 5개까지라 기본 쪽(30일) 하나로 다 온다 */
+  listMeditate: (summaryId: string) =>
+    request<MeditateNoteList>(`${PATH}/meditate?summary_id=${encodeURIComponent(summaryId)}`, { cache: "no-store" }),
   /** 한 건 지우기 — 204. 남의 것·없는 것은 404 */
   remove: async (id: string): Promise<void> => {
     await request<Record<string, never>>(`${PATH}/${encodeURIComponent(id)}`, { method: "DELETE" });
