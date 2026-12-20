@@ -81,13 +81,19 @@ export function sectionAt(sections: readonly SectionItem[], chunkIndex: number):
   return found;
 }
 
-/** 마지막 기록이 KST 오늘·어제일 때만 붙인다. 그보다 오래된 기록은 경과를 드러내지 않는다(비처벌). */
-export function resumeDayLabel(updatedAt: string | null, today: string): "오늘" | "어제" | null {
+/**
+ * 마지막 기록의 KST 날짜 — 오늘·어제는 그 말로, 그보다 오래되면 "12월 14일"처럼 날짜만 쓴다.
+ * 비처벌: "N일째 안 읽음"·"N일 전"처럼 지난 기간을 세어 말하지 않는다(8차 결정).
+ * [가정] 해가 바뀐 기록도 연도 없이 "M월 D일"로 쓴다.
+ */
+export function resumeDayLabel(updatedAt: string | null, today: string): string | null {
   const day = updatedAt ? kstDayOf(updatedAt) : null;
   if (day === null) return null;
   if (day === today) return "오늘";
   const yesterday = formatKstDate(new Date(new Date(`${today}T12:00:00+09:00`).getTime() - 86_400_000)).iso;
-  return day === yesterday ? "어제" : null;
+  if (day === yesterday) return "어제";
+  const [, month, date] = day.split("-");
+  return `${Number(month)}월 ${Number(date)}일`;
 }
 
 /** 이어 읽기 도착 링크. `from` 은 원문 화면의 도착 표시용이고 API 로 보내지 않는다. */

@@ -1721,6 +1721,9 @@ describe("이어 읽기", () => {
       "href",
       `${wordsHref(VOLUME)}?at=12&from=resume`,
     );
+    // 오늘·어제 밖의 기록은 날짜만 보이고 지난 기간은 세지 않는다(8차 결정)
+    expect(recent.getByText("13단락부터 · 9월 23일")).toBeInTheDocument();
+    expect(screen.queryByText(/일째|일 전/)).toBeNull();
     expect(screen.queryByText(/처음이라면 여기서 시작해요/)).toBeNull();
     expect(screen.queryByText(/까지 읽었어요/)).toBeNull();
     expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
