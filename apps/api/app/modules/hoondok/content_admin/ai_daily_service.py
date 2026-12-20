@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from datetime import date, timedelta
 from pathlib import Path
-from time import perf_counter
+from time import monotonic, perf_counter
 
 from pydantic import ValidationError
 
@@ -62,9 +62,14 @@ from app.modules.hoondok.media import read_image
 
 logger = logging.getLogger(__name__)
 
-# 글(행)별로 찾은 오늘 구간 시작 청크 번호. 홈이 매번 오늘 글을 부르므로 원문을 한 번만 읽는다.
-# 찾은 값만 담는다(원문 저장소 일시 오류는 다음 요청에서 다시 찾는다). 원문을 다시 넣으면 재시작으로 비워진다 [가정]
-_START_CHUNKS: dict[tuple[uuid.UUID, str, int], int] = {}
+# 글(행)별 오늘 구간 시작 청크 번호. 홈·묵상·서고가 매번 오늘 글을 부르므로 원문은 글마다 한 번만 읽는다.
+# 원문을 읽고도 못 찾은 결과(None)도 담는다 — 매 요청마다 장 전체를 다시 읽지 않게. 원문을 다시 넣으면 재시작으로 비워진다 [가정]
+_START_CHUNKS: dict[tuple[uuid.UUID, str, int], int | None] = {}
+# 원문 저장소가 느리거나 실패한 글은 이 시각(monotonic)까지 다시 묻지 않고 None 을 준다 — 장애 동안 요청마다 기다리지 않게
+_START_RETRY_AT: dict[tuple[uuid.UUID, str, int], float] = {}
+# 오늘 응답이 원문 위치를 기다리는 최대 시간(초)과 실패 뒤 다시 묻기까지의 간격(초) [가정]
+START_CHUNK_TIMEOUT = 1.5
+START_CHUNK_RETRY_AFTER = 60.0
 
 VOLUME = AI_DAILY_VOLUME
 WORK = "cheonseong"
@@ -488,26 +493,32 @@ class AiDailyService:
         return entry, paragraphs
 
     async def start_chunk_index(self, row: AiDailyContent) -> int | None:
-        """오늘 구간 첫 말씀이 든 원문 청크 번호. 원문을 못 읽거나 못 찾으면 None — 오늘 응답은 이것 때문에 실패하지 않는다."""
+        """오늘 구간 첫 말씀이 든 원문 청크 번호. 원문을 못 읽거나 못 찾으면 None — 오늘 응답은 이것 때문에 실패하지 않는다.
+
+        원문 저장소는 START_CHUNK_TIMEOUT 초까지만 기다린다. 시간 초과·저장소 오류·원문이 비거나 끊긴 경우는 일시 상태로 보고
+        캐시하지 않되 START_CHUNK_RETRY_AFTER 초 동안은 다시 묻지 않는다. 원문을 읽고도 못 찾은 결과는 None 으로 캐시한다."""
         key = (row.id, row.toc_slug, row.paragraph_from)
         if key in _START_CHUNKS:
             return _START_CHUNKS[key]
+        if monotonic() < _START_RETRY_AT.get(key, 0.0):
+            return None
         first = next(iter(numbered(row.source_paragraphs)), None)
+        entry = next((item for item in toc() if item["slug"] == row.toc_slug), None)
+        # DB 조회는 시간 제한 밖에서 한다 — 진행 중인 DB 호출을 취소하면 요청 세션이 망가질 수 있다
+        span = chapter_range(await self.repo.sections(VOLUME), entry) if entry else None
+        if first is None or entry is None or span is None:
+            _START_CHUNKS[key] = None
+            return None
+        lo = max(span[0] - 1, 0)
         try:
-            entry = self.entry(row.toc_slug)
-            span = chapter_range(await self.repo.sections(VOLUME), entry)
-            if first is None or span is None:
-                return None
-            lo = max(span[0] - 1, 0)
             # [가정] 장 구간 첫 청크(lo)는 원문에 있다 — read_chunks 는 시작 번호를 돌려주지 않아 lo 를 기준으로 센다
-            texts = await self.chunks(lo, span[1] + TAIL_CHUNKS - 1)
-        except DomainError:
+            texts = await asyncio.wait_for(self.chunks(lo, span[1] + TAIL_CHUNKS - 1), START_CHUNK_TIMEOUT)
+        except (TimeoutError, DomainError):
+            _START_RETRY_AT[key] = monotonic() + START_CHUNK_RETRY_AFTER
             return None
         found = start_chunk(texts, entry["jeol_no"], entry["jeol_title"], first)
-        if found is None:
-            return None
-        _START_CHUNKS[key] = lo + found
-        return lo + found
+        _START_CHUNKS[key] = None if found is None else lo + found
+        return _START_CHUNKS[key]
 
     def toc_items(self) -> list[AiDailyTocItem]:
         return [AiDailyTocItem.model_validate(row) for row in toc()]

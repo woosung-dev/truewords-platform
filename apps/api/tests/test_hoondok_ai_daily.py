@@ -3,6 +3,7 @@
 원문은 합성 문장이다(실제 경전 본문을 저장소에 두지 않는다). 절 제목만 공개 목차(cheonseong-toc.json)를 따른다.
 """
 
+import asyncio
 import json
 import uuid
 from datetime import date, datetime, timedelta
@@ -614,6 +615,47 @@ async def test_today_carries_start_chunk_index_or_null(api):
     assert await today_for(missing) is None
     svc.source_client = None
     assert await today_for(offline) is None
+
+
+class CountingSource(FakeSource):
+    """scroll 횟수를 세고, hang 이면 응답하지 않는 원문 저장소."""
+
+    def __init__(self, chunks):
+        super().__init__(chunks)
+        self.calls = 0
+        self.hang = False
+
+    async def scroll(self, collection_name, **kwargs):
+        self.calls += 1
+        if self.hang:
+            await asyncio.sleep(60)
+        return await super().scroll(collection_name, **kwargs)
+
+
+async def test_start_chunk_index_waits_briefly_and_remembers_not_found(api, monkeypatch):
+    """오늘 응답은 원문 저장소를 짧게만 기다린다. 못 찾은 글은 원문을 다시 읽지 않고, 일시 실패는 잠시 뒤 다시 찾는다."""
+    _, svc, _, _, _ = api
+    source = CountingSource([CHUNK_A, CHUNK_B])
+    svc.source_client = source
+    monkeypatch.setattr(ai_daily_service, "START_CHUNK_TIMEOUT", 0.05)
+
+    missing = stored(4, 4)
+    missing.source_paragraphs = ["4 원문에 없는 말씀입니다. (0-0, 1900.1.1)"]
+    assert await svc.start_chunk_index(missing) is None
+    assert await svc.start_chunk_index(missing) is None
+    assert source.calls == 1
+
+    slow = stored(3, 3)
+    slow.source_paragraphs = [P3]
+    source.hang = True
+    assert await svc.start_chunk_index(slow) is None
+    # 장애 동안은 다시 묻지 않는다
+    assert await svc.start_chunk_index(slow) is None
+    assert source.calls == 2
+    # 다시 물을 시각이 지나면 찾는다
+    source.hang = False
+    ai_daily_service._START_RETRY_AT.pop((slow.id, slow.toc_slug, slow.paragraph_from))
+    assert await svc.start_chunk_index(slow) == 1
 
 
 async def test_today_switches_at_kst_five_am(api, monkeypatch):
