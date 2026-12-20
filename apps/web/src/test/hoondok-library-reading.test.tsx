@@ -1421,6 +1421,19 @@ describe("AI 요약 전체 화면", () => {
       fireEvent.click(card.getByRole("button", { name: "닫기" }));
       expect(screen.queryByRole("dialog", { name: DETAIL.title })).toBeNull();
     });
+    it("그림이 없는 요약은 첫 장 없이 질문부터 열고 한 줄을 질문 위에 둔다", async () => {
+      vi.mocked(summariesAPI.detail).mockResolvedValue({ ...DETAIL, images: [] } as never);
+      await showWords();
+      const entry = await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      expect(entry).toHaveTextContent("묵상 질문 1개");
+      expect(entry).not.toHaveTextContent("그림 한 장");
+      fireEvent.click(entry);
+      const card = within(await screen.findByRole("dialog", { name: DETAIL.title }));
+      expect(card.getByText("오늘 누구의 말을 끝까지 들었나요?")).toBeInTheDocument();
+      expect(card.getByText(/묵상 질문 1$/)).toBeInTheDocument();
+      expect(card.queryByText(/그림 한 장/)).toBeNull();
+      expect(card.getAllByText(DETAIL.lead).length).toBeGreaterThan(0);
+    });
     it("칸 마지막 구간이 아니면 입구가 없다", async () => {
       vi.mocked(libraryAPI.words).mockResolvedValue(WORDS);
       await showWords();

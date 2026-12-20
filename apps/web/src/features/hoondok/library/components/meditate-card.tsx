@@ -131,9 +131,11 @@ export function MeditateCard({
   const questions = meditateQuestions(detail);
   const picture = meditatePicture(detail);
   // 폰은 그림 한 장을 먼저 보이고 질문으로 넘긴다. 넓은 화면은 그림이 왼쪽에 늘 있어 질문만 넘긴다.
-  const steps: ("intro" | number)[] = isWide
-    ? questions.map((_, index) => index)
-    : ["intro", ...questions.map((_, index) => index)];
+  // 그림이 없는 요약은 폰에서도 첫 장 없이 질문부터 시작하고, 한 줄(lead)은 첫 질문 위에 둔다 [가정]
+  const hasIntro = !isWide && picture !== null;
+  const steps: ("intro" | number)[] = hasIntro
+    ? ["intro", ...questions.map((_, index) => index)]
+    : questions.map((_, index) => index);
   const [rawStep, setStep] = useState(0);
   const step = Math.min(rawStep, Math.max(steps.length - 1, 0));
   const current = steps[step] ?? "intro";
@@ -212,6 +214,9 @@ export function MeditateCard({
                 </>
               ) : (
                 <>
+                  {!isWide && !picture && current === 0 && detail.lead && (
+                    <p className="wd-med__lead wd-med__lead--top">{detail.lead}</p>
+                  )}
                   <p className="wd-med__q" id={questionId}>
                     {questions[current]}
                   </p>

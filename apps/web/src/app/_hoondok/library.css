@@ -3470,6 +3470,12 @@ body:has([data-app="hoondok"] .hs--mobile) {
     letter-spacing: -0.01em;
     word-break: keep-all;
   }
+  /* 그림 없는 요약의 첫 질문 위 한 줄 — 질문이 주인공이라 한 단계 작고 옅게 둔다 */
+  .wd-med__lead--top {
+    margin: 0 0 16px;
+    font-size: var(--fs-md);
+    color: var(--ink-2);
+  }
   .wd-med__q {
     margin: 6px 0 0;
     font-size: var(--fs-2xl);
