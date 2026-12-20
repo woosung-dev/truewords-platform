@@ -1645,3 +1645,36 @@
     transform: scale(1.12);
   }
 }
+
+[data-app="hoondok"] {
+  .md-prayer-share {
+    margin: 20px 0;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: var(--r-sm);
+    overflow: hidden;
+  }
+  .md-prayer-share .md-nanum__picks {
+    gap: 0;
+    min-width: 0;
+  }
+  .md-prayer-share .md-nanum__pick {
+    border: 0;
+    border-radius: 0;
+    padding: 15px;
+  }
+  .md-prayer-share .md-nanum__picks label {
+    border-top: 1px solid var(--line);
+  }
+  .md-prayer-share .md-nanum__pick small {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--ink-2);
+  }
+  .md-prayer-share p {
+    text-align: center;
+    color: var(--ok);
+    font-size: 14px;
+    margin: 10px;
+  }
+}

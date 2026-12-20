@@ -68,7 +68,7 @@ import {
   skipStep,
   start,
 } from "../progress";
-import { MeditateShare } from "../share/meditate-share";
+import { MeditateShare, usePrayerShare } from "../share/meditate-share";
 import {
   imagesFor,
   openDateLabel,
@@ -339,6 +339,18 @@ function Flow({
     [content],
   );
 
+  const prayerShare = usePrayerShare(
+    user?.id ?? null,
+    content.id,
+    {
+      marked: markedTexts(verses, progress.marks),
+      find: progress.completed.includes(2) ? choiceText(progress, content, "find") : null,
+      act: progress.completed.includes(3) ? choiceText(progress, content, "act") : null,
+    },
+    screen === 4,
+    screen === "done" && progress.finished && record.status === "saved",
+    record.status === "failed",
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: screen 이 바뀔 때 맨 위로 스크롤하고 제목에 포커스를 옮기는 트리거
   useEffect(() => {
     if (!hasMoved.current) return;
@@ -433,7 +445,10 @@ function Flow({
             bgm.kick();
             go(prayOnly(progress), 4);
           }}
-          onRestart={() => go(freshProgress(), "cover")}
+          onRestart={() => {
+            prayerShare.reset();
+            go(freshProgress(), "cover");
+          }}
           bgmRow={<BgmRow bgm={bgm} onOpen={() => setIsBgmOpen(true)} />}
         />
         {bgmSheet}
@@ -458,14 +473,23 @@ function Flow({
         }
       >
         {notes}
+        {prayerShare.notice && (
+          <p className="md-private" role="status">
+            {prayerShare.notice}
+          </p>
+        )}
         <Done
+          shareBusy={prayerShare.busy}
           content={content}
           verses={verses}
           progress={progress}
           isRecorded={Boolean(user) && progress.finished && record.status === "saved"}
           userId={user?.id ?? null}
           onOpenWord={openSheet}
-          onRestart={() => go(freshProgress(), "cover")}
+          onRestart={() => {
+            prayerShare.reset();
+            go(freshProgress(), "cover");
+          }}
         />
         {user && record.status === "failed" && (
           <p className="md-unsynced" role="status">
@@ -488,7 +512,9 @@ function Flow({
       ? progress.prayed
         ? "새김을 하면 훈독을 마칠 수 있어요. 위에서 새김을 눌러 주세요."
         : "‘기도했어요’를 누르면 훈독을 마칠 수 있어요."
-      : null;
+      : prayerShare.invalid
+        ? "나눌 내용을 고르거나 나눔 선택을 해제해 주세요."
+        : null;
 
   return (
     <Frame
@@ -579,6 +605,7 @@ function Flow({
             onOpenWord={openSheet}
           />
         )}
+        {prayerShare.panel}
         {finishHint && (
           <p className="md-finish-hint" id={finishHintId} role="status">
             {finishHint}
@@ -596,10 +623,11 @@ function Flow({
           disabled={Boolean(finishHint)}
           aria-describedby={finishHint ? finishHintId : undefined}
           onClick={() => {
+            if (step === 4) prayerShare.finish();
             advance(completeStep(progress, step));
           }}
         >
-          {next && step < 4 ? `다음 · ${STEP_NAMES[next]}` : "훈독 마치기"}
+          {next && step < 4 ? `다음 · ${STEP_NAMES[next]}` : prayerShare.enabled ? "훈독 마치고 나누기" : "훈독 마치기"}
         </HoondokButton>
       </div>
       {sheet}
@@ -1106,6 +1134,7 @@ function WeekLink({ userId, sentence, openDate }: { userId: string; sentence: st
 }
 
 function Done({
+  shareBusy,
   content,
   verses,
   progress,
@@ -1117,6 +1146,7 @@ function Done({
   content: AiDailyToday;
   verses: Verse[];
   progress: Progress;
+  shareBusy: boolean;
   isRecorded: boolean;
   userId: string | null;
   onOpenWord: () => void;
@@ -1323,6 +1353,7 @@ function Done({
       )}
 
       <MeditateShare
+        busy={shareBusy}
         contentId={content.id}
         source={{
           marked,

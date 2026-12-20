@@ -7,13 +7,13 @@ import { LockIcon } from "@phosphor-icons/react/dist/ssr/Lock";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { MEDITATE_SHARE_MINE_KEY, MEDITATE_SHARES_KEY } from "../../query-keys";
 import { markKeepIntent } from "../guest-draft";
-import { type MeditationShareItem, type MyMeditationShare, shareAPI } from "./api";
+import { type MeditationShareInput, type MeditationShareItem, type MyMeditationShare, shareAPI } from "./api";
 
 // 서버 한도(API-HD-088)에 맞춘다 — 밑줄은 5개·200자까지
 const MARK_ITEMS = 5;
@@ -23,15 +23,155 @@ export type ShareSource = { marked: string[]; find: string | null; act: string |
 
 const clip = (text: string) => (text.length > MARK_CHARS ? `${text.slice(0, MARK_CHARS - 1)}…` : text);
 
+type Selection = Required<Omit<MeditationShareInput, "content_id">>;
+const emptySelection: Selection = { marked: [], find_text: "", act_text: "", show_name: false };
+
+// 공개 동의는 이 화면에만 둔다. 이전 단계에서 내용을 바꾸면 다시 고르게 한다.
+export function usePrayerShare(
+  userId: string | null,
+  contentId: string,
+  source: ShareSource,
+  atPrayer: boolean,
+  saved: boolean,
+  failed: boolean,
+) {
+  const client = useQueryClient();
+  const mine = useQuery({
+    queryKey: [...MEDITATE_SHARE_MINE_KEY, userId],
+    queryFn: shareAPI.mine,
+    enabled: !!userId && atPrayer,
+    retry: false,
+  });
+  const marks = source.marked.slice(0, MARK_ITEMS).map(clip);
+  const key = JSON.stringify([userId, contentId, marks, source.find, source.act]);
+  const [draft, setDraft] = useState<{ key: string; value: Selection } | null>(null);
+  const pending = useRef<MeditationShareInput | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const [notice, setNotice] = useState("");
+  const put = useMutation({
+    mutationFn: shareAPI.put,
+    retry: false,
+    onSuccess: (data) => {
+      client.setQueryData([...MEDITATE_SHARE_MINE_KEY, userId], data);
+      void client.invalidateQueries({ queryKey: MEDITATE_SHARES_KEY });
+      setNotice("");
+    },
+    onError: () => setNotice("훈독은 마쳤지만 나누지 못했어요. 아래 훈독 나눔에서 다시 시도해 주세요."),
+  });
+  const submit = put.mutate;
+  useEffect(() => {
+    const input = pending.current;
+    if (!input || (!saved && !failed)) return;
+    pending.current = null;
+    setWaiting(false);
+    if (failed) {
+      setNotice("훈독 기록이 저장되지 않아 나누지 않았어요.");
+      return;
+    }
+    submit(input);
+  }, [saved, failed, submit]);
+  const available = userId && atPrayer && (marks.length || source.find || source.act);
+  const value = available && mine.isSuccess && !mine.data.share && draft?.key === key ? draft.value : null;
+  const count = value ? Number(!!value.marked.length) + Number(!!value.find_text) + Number(!!value.act_text) : 0;
+  function update(change: Partial<Selection>) {
+    const next = { ...emptySelection, ...value, ...change };
+    if (!next.marked.length && !next.find_text && !next.act_text) next.show_name = false;
+    setDraft({ key, value: next });
+  }
+  const panel = !available ? null : mine.isPending ? (
+    <p role="status">나눔을 확인하고 있어요.</p>
+  ) : mine.isError ? (
+    <button type="button" className="btn btn-line" onClick={() => void mine.refetch()}>
+      나눔을 불러오지 못했어요. 다시 시도
+    </button>
+  ) : mine.data.share ? (
+    <p className="md-private">이미 나눈 글은 마친 뒤에 고칠 수 있어요.</p>
+  ) : (
+    <div className="md-prayer-share">
+      <Pick
+        label="식구들과 훈독 나누기 (선택)"
+        detail="오늘 훈독을 마친 식구들에게만 보여요."
+        isOn={!!value}
+        onChange={() => (value ? setDraft(null) : update({}))}
+      />
+      {value && (
+        <fieldset className="md-nanum__picks">
+          <legend className="sr-only">나눌 내용</legend>
+          {marks.length > 0 && (
+            <Pick
+              label={`내 밑줄 ${marks.length}개`}
+              detail={marks.join("\n")}
+              isOn={!!value.marked.length}
+              onChange={() => update({ marked: value.marked.length ? [] : marks })}
+            />
+          )}
+          {source.find && (
+            <Pick
+              label="발견"
+              detail={source.find}
+              isOn={!!value.find_text}
+              onChange={() => update({ find_text: value.find_text ? "" : (source.find ?? "") })}
+            />
+          )}
+          {source.act && (
+            <Pick
+              label="실천"
+              detail={source.act}
+              isOn={!!value.act_text}
+              onChange={() => update({ act_text: value.act_text ? "" : (source.act ?? "") })}
+            />
+          )}
+          {count > 0 && (
+            <Pick
+              label="이름 함께 보이기"
+              detail="끄면 ‘익명의 식구’로 보여요."
+              isOn={value.show_name}
+              onChange={() => update({ show_name: !value.show_name })}
+            />
+          )}
+        </fieldset>
+      )}
+      {count > 0 && (
+        <p role="status">
+          {count}개 항목을 {value?.show_name ? "내 이름으로" : "익명으로"} 나눠요.
+        </p>
+      )}
+    </div>
+  );
+  return {
+    panel,
+    enabled: !!value,
+    invalid: !!value && !count,
+    notice,
+    busy: put.isPending || waiting,
+    reset() {
+      setDraft(null);
+      setWaiting(false);
+      setNotice("");
+      pending.current = null;
+    },
+    finish() {
+      if (value && count) {
+        setWaiting(true);
+        pending.current = { content_id: contentId, ...value };
+        setNotice("훈독 기록을 저장하고 나눌 준비를 하고 있어요.");
+      }
+      setDraft(null);
+    },
+  };
+}
+
 export function MeditateShare({
   contentId,
   source,
   isRecorded,
+  busy = false,
 }: {
   contentId: string;
   source: ShareSource;
   /** 오늘 완료가 서버에 남았는지 — 바뀌면 목록을 다시 읽는다(잠금이 풀린다) */
   isRecorded: boolean;
+  busy?: boolean;
 }) {
   const { user, isLoading } = useCurrentUser();
   const headId = useId();
@@ -40,7 +180,7 @@ export function MeditateShare({
       <h3 id={headId} className="md-nanum__h">
         훈독 나눔
       </h3>
-      {isLoading ? null : user ? (
+      {isLoading || busy ? null : user ? (
         <MyShare contentId={contentId} source={source} userId={user.id} />
       ) : (
         <p className="md-nanum__note">
@@ -114,6 +254,12 @@ function MyShare({ contentId, source, userId }: { contentId: string; source: Sha
       </div>
     );
   }
+  if (!current && !isEditing && (source.marked.length || source.find || source.act))
+    return (
+      <HoondokButton variant="line" onClick={() => setIsEditing(true)}>
+        내 나눔 작성하기
+      </HoondokButton>
+    );
   return (
     <Composer
       key={current?.id ?? "new"}
@@ -121,7 +267,7 @@ function MyShare({ contentId, source, userId }: { contentId: string; source: Sha
       source={source}
       isSaving={put.isPending}
       error={error}
-      onCancel={current ? () => setIsEditing(false) : undefined}
+      onCancel={() => setIsEditing(false)}
       onSubmit={(input) => put.mutate({ content_id: contentId, ...input })}
     />
   );
