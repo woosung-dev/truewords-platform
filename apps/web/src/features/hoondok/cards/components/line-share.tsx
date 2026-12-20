@@ -12,10 +12,14 @@ export function LineShare({
   card,
   onClose,
   onShared,
+  copyText,
+  onCopied,
 }: {
   card: Extract<PickCard, { kind: "line" }>;
   onClose: () => void;
   onShared: () => void;
+  copyText?: string;
+  onCopied?: () => void;
 }) {
   const [look, setLook] = useState(() => defaultLook(card.id));
   const [attempt, retry] = useState(0);
@@ -50,7 +54,8 @@ export function LineShare({
   }
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${card.text}\n— ${card.source_label} · 훈독`);
+      await navigator.clipboard.writeText(copyText ?? `${card.text}\n— ${card.source_label} · 훈독`);
+      onCopied?.();
       setNotice("말씀과 출처를 복사했어요");
     } catch {
       setNotice("복사하지 못했어요. 다시 시도해 주세요.");

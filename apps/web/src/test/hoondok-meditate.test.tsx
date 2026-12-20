@@ -482,6 +482,18 @@ describe("/meditate 비로그인", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("마친 화면에서 보내기를 누르면 먼저 사진 카드의 비율과 배경을 고른다", async () => {
+    localStorage.setItem("hoondok:keep-ask-shown", "1");
+    mockApi(GUEST);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await finishShort();
+    fireEvent.click(screen.getByRole("button", { name: "보내기" }));
+    const sheet = await screen.findByRole("dialog", { name: "사진 카드로 보내기" });
+    expect(sheet).toHaveTextContent("4:5");
+    expect(sheet).toHaveTextContent("9:16");
+    expect(sheet).toHaveTextContent("바탕");
+  });
+
   it("기도했어요를 누르기 전에는 마치기를 막고 이유를 알린다(완료 = 새김 + 기도)", async () => {
     mockApi(GUEST);
     render(wrap(<MeditateFlow serverSlot="day" />));

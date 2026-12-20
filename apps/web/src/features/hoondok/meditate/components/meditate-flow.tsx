@@ -31,8 +31,10 @@ import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { CollectionSheet } from "../../cards/components/collection-sheet";
+import { LineShare } from "../../cards/components/line-share";
 import { HoondokMark } from "../../cards/components/photo-card";
 import { defaultBackground, photoSrc } from "../../cards/look";
+import type { PickCard } from "../../cards/picker";
 import { SKY_OWL, useSkySlot } from "../../components/home-sky";
 import { PageSky } from "../../components/page-sky";
 import { RecordLoginSheet } from "../../components/record-login-sheet";
@@ -42,7 +44,7 @@ import { useWeeklyBookmark } from "../../weekly/use-weekly";
 import type { AiDailyToday } from "../api";
 import { BgmButton, BgmRow, BgmSheet } from "../bgm/bgm-sheet";
 import { useBgm } from "../bgm/use-bgm";
-import { meditationShareText, shareText } from "../card-keep";
+import { meditationShareText } from "../card-keep";
 import { hasAskedKeep, markKeepAsked } from "../first-time";
 import { markKeepIntent, writeGuestDraft } from "../guest-draft";
 import { type HandoffNotice, useMeditateStart } from "../handoff";
@@ -1074,8 +1076,6 @@ function StepPray({
   );
 }
 
-type ShareState = "idle" | "copied" | "failed";
-
 function WeekLink({ userId, sentence, openDate }: { userId: string; sentence: string; openDate: string }) {
   const today = useKstDate();
   const { data, isFetching, isError } = useWeeklyBookmark(userId, today);
@@ -1123,7 +1123,7 @@ function Done({
   onRestart: () => void;
 }) {
   const router = useRouter();
-  const [shareState, setShareState] = useState<ShareState>("idle");
+  const [photo, setPhoto] = useState<Extract<PickCard, { kind: "line" }> | null>(null);
   const [isCollectOpen, setIsCollectOpen] = useState(false);
   // 로그인해서 마치면 고른 문장·다짐을 내 카드에 남긴다(API-HD-107). 이미 남긴 카드가 있으면 그 값으로 시작한다
   const keep = useCardKeep({ userId, contentId: content.id, openDate: content.open_date, isSaved: isRecorded });
@@ -1152,10 +1152,16 @@ function Done({
     keep.sync(sentence, Boolean(vow));
   });
 
-  async function share() {
-    const result = await shareText(meditationShareText(sentence, content.location_label, vow));
-    if (result === "copied" || result === "failed") setShareState(result);
-    if (result === "shared" || result === "copied") keep.markShared();
+  function openPhoto() {
+    setPhoto({
+      kind: "line",
+      id: `line-${content.open_date}`,
+      date: content.open_date,
+      text: vow ? `${sentence}\n\n오늘의 다짐 · ${vow}` : sentence,
+      work_title: content.work_title?.trim() || content.location_label,
+      source_label: content.location_label,
+      volume: "",
+    });
   }
 
   return (
@@ -1228,17 +1234,22 @@ function Done({
       </div>
 
       <div className="md-share">
-        <HoondokButton variant="primary" onClick={share}>
+        <HoondokButton variant="primary" onClick={openPhoto}>
           <ShareIcon size={24} aria-hidden="true" />
           보내기
         </HoondokButton>
-        <p className="md-saved" role="status">
-          {shareState === "copied"
-            ? "문장을 복사했어요"
-            : shareState === "failed"
-              ? "복사하지 못했어요. 문장을 길게 눌러 복사해 주세요"
-              : ""}
-        </p>
+        {photo && (
+          <LineShare
+            card={photo}
+            copyText={meditationShareText(sentence, content.location_label, vow)}
+            onCopied={keep.markShared}
+            onClose={() => setPhoto(null)}
+            onShared={() => {
+              keep.markShared();
+              setPhoto(null);
+            }}
+          />
+        )}
       </div>
 
       {!userId && (
