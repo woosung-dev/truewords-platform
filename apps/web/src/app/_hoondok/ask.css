@@ -231,12 +231,10 @@
     outline-color: var(--ink);
   }
   @media (min-width: 1024px) {
-    .ask-fab {
+    .ask-fab,
+    &:has(.notice-slot) .ask-fab {
       bottom: 28px;
       right: max(32px, calc((100% - 1120px) / 2));
-    }
-    &:has(.notice-slot) .ask-fab {
-      bottom: calc(24px + 100px);
     }
   }
 

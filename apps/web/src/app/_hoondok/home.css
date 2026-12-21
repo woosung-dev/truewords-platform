@@ -1716,12 +1716,8 @@
   .home .mission__kind,
   .home .mission__meta,
   .home .hint,
-  .home .js-invite__body,
-  .home .notice {
+  .home .js-invite__body {
     font-size: var(--fs-sm);
-  }
-  .home .notice {
-    padding-top: 28px;
   }
 
   @media (min-width: 768px) {
@@ -1958,9 +1954,6 @@
     .home-board__shelf {
       margin: 18px -28px -24px;
       padding-left: 28px;
-    }
-    .home .notice {
-      padding-top: 40px;
     }
   }
 

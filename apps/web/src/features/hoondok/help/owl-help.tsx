@@ -12,9 +12,11 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { HOONDOK_LOGO } from "../pwa";
 import { Feedback } from "./feedback";
+
+const HELP_ICON = "/hoondok/mascot/owl-help.webp";
 
 const choices = [
   {
@@ -58,6 +60,44 @@ function findButton(choice: Choice) {
 }
 const seenKey = "hoondok.owl.welcome";
 export function OwlHelp() {
+  const path = usePathname();
+  const [pending, setPending] = useState<Choice | null>(null);
+  return <PageHelp key={path} home={path === "/"} pending={pending} setPending={setPending} />;
+}
+
+function PageHelp({
+  home,
+  pending,
+  setPending,
+}: {
+  home: boolean;
+  pending: Choice | null;
+  setPending: (choice: Choice | null) => void;
+}) {
+  const router = useRouter();
+  const [fallback, setFallback] = useState<Choice | null>(null);
+  useEffect(() => {
+    if (!home || !pending) return;
+    let timer: number;
+    let remaining = 50;
+    function start(choice: Choice) {
+      if (findButton(choice)) {
+        setStep(choice);
+        setPending(null);
+        return;
+      }
+      if (--remaining) {
+        timer = window.setTimeout(() => start(choice), 100);
+        return;
+      }
+      setPending(null);
+      setScreen("guide");
+      setError(true);
+    }
+    start(pending);
+    return () => window.clearTimeout(timer);
+  }, [home, pending, setPending]);
+
   const [hint, setHint] = useState(false);
   const [screen, setScreen] = useState<"home" | "guide" | "feedback" | null>(null);
   const [step, setStep] = useState<Choice | null>(null);
@@ -66,7 +106,9 @@ export function OwlHelp() {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstVisit = useRef(false);
+  const arrivedForGuide = useRef(Boolean(pending));
   useEffect(() => {
+    if (!home || arrivedForGuide.current) return;
     try {
       if (!firstVisit.current && localStorage.getItem(seenKey)) return;
       firstVisit.current = true;
@@ -81,7 +123,7 @@ export function OwlHelp() {
     return () => {
       clearTimeout(end);
     };
-  }, []);
+  }, [home]);
   useLayoutEffect(() => {
     if (screen) {
       dialog.current?.showModal();
@@ -91,11 +133,16 @@ export function OwlHelp() {
   function close(restore = true) {
     setStep(null);
     setScreen(null);
+    setFallback(null);
     setError(false);
     if (restore) requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   }
   function guide(choice: Choice) {
     if (!findButton(choice)) {
+      if (!home) {
+        setFallback(choice);
+        return;
+      }
       setError(true);
       return;
     }
@@ -122,11 +169,12 @@ export function OwlHelp() {
           aria-haspopup="dialog"
           aria-label="부엉이 도우미 열기"
           onClick={() => {
+            setPending(null);
             setHint(false);
             setScreen("home");
           }}
         >
-          <img src={HOONDOK_LOGO} alt="" width="44" height="44" />
+          <img src={HELP_ICON} alt="" width="54" height="54" />
           <span>도움</span>
         </button>
       </div>
@@ -140,13 +188,14 @@ export function OwlHelp() {
         >
           <header>
             {screen === "home" ? (
-              <img src={HOONDOK_LOGO} width="30" height="30" alt="" />
+              <img src={HELP_ICON} width="36" height="36" alt="" />
             ) : (
               <button
                 type="button"
                 aria-label="뒤로"
                 onClick={() => {
                   setScreen("home");
+                  setFallback(null);
                   setError(false);
                 }}
               >
@@ -174,7 +223,13 @@ export function OwlHelp() {
                 <img src="/hoondok/mascot/owl-welcome-512.webp" width="94" height="94" alt="" />
               </div>
               <div className="oh-list">
-                <button type="button" onClick={() => setScreen("guide")}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPending(null);
+                    setScreen("guide");
+                  }}
+                >
                   <Compass />
                   <span>
                     처음인데, 뭘 하면 될까요?<small>시작할 곳을 화면에서 짚어 드려요.</small>
@@ -192,18 +247,40 @@ export function OwlHelp() {
             </>
           ) : screen === "guide" ? (
             <div className="oh-list">
-              <p>오늘은 어떻게 시작하고 싶으세요? 처음이라면 짧은 3분 훈독을 추천해요.</p>
-              {choices.map((c) => (
-                <button key={c.title} type="button" onClick={() => guide(c)}>
-                  <c.icon />
-                  <span>
-                    {c.title}
-                    <small>{c.summary}</small>
-                  </span>
-                  <ChevronRight />
-                </button>
-              ))}
-              {error && <p role="alert">지금은 이 버튼이 보이지 않아요. 잠시 후 다시 시도해 주세요.</p>}
+              {fallback ? (
+                <>
+                  <p>{fallback.title} 안내를 홈에서 이어갈 수 있어요. 작성 중인 내용이 있다면 먼저 저장해 주세요.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPending(fallback);
+                      close(false);
+                      router.push("/");
+                    }}
+                  >
+                    홈에서 안내받기
+                    <ArrowRight />
+                  </button>
+                  <button type="button" onClick={() => setFallback(null)}>
+                    현재 화면에 머무르기
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p>오늘은 어떻게 시작하고 싶으세요? 처음이라면 짧은 3분 훈독을 추천해요.</p>
+                  {choices.map((c) => (
+                    <button key={c.title} type="button" onClick={() => guide(c)}>
+                      <c.icon />
+                      <span>
+                        {c.title}
+                        <small>{c.summary}</small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                  ))}
+                  {error && <p role="alert">지금은 이 버튼이 보이지 않아요. 잠시 후 다시 시도해 주세요.</p>}
+                </>
+              )}
             </div>
           ) : (
             <Feedback />
@@ -286,7 +363,7 @@ function Spotlight({ choice, close, back }: { choice: Choice; close: (restore?: 
       <div ref={ring} className="oh-ring" />
       <div role="dialog" aria-label={choice.title} ref={card} className="oh-coach">
         <header>
-          <img width="32" height="32" src={HOONDOK_LOGO} alt="" />
+          <img width="36" height="36" src={HELP_ICON} alt="" />
           <b>{choice.title}</b>
           <button className="oh-close" type="button" onClick={() => close()} aria-label="안내 닫기">
             <X />

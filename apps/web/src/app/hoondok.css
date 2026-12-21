@@ -362,6 +362,32 @@
     min-height: 52px;
     padding: 10px var(--gutter) 8px;
   }
+  /* 운영 안내 전문은 전체 메뉴에서 제공한다. */
+  .nav__brand::after,
+  &:has(.home--jt) .appbar__title::after {
+    content: "BETA" / "";
+    display: inline-block;
+    vertical-align: middle;
+    padding: 3px 5px;
+    border-radius: 5px;
+    color: var(--accent-strong);
+    background: var(--accent-soft);
+    font-size: var(--fs-2xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+  }
+  &:has(.home--jt) .appbar__title::after {
+    margin-left: 7px;
+  }
+  &:has(.home--jt) .appbar__title {
+    container-type: inline-size;
+  }
+  @container (width < 7.5rem) {
+    &:has(.home--jt) .appbar__title::after {
+      display: none;
+    }
+  }
   .appbar__title {
     font-size: var(--fs-xl);
     margin: 0;

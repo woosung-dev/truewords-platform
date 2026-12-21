@@ -11,7 +11,6 @@ import { HomeDawnLine } from "@/features/hoondok/components/home-dawn-line";
 import { HomeMissions } from "@/features/hoondok/components/home-missions";
 import { HeroProvider, HomeGreeting, HomeWeek } from "@/features/hoondok/components/home-sky";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
-import { OwlHelp } from "@/features/hoondok/help/owl-help";
 import { heroClock } from "@/features/hoondok/hero";
 import { OfficialJeongseongLine } from "@/features/hoondok/jeongseong/components/official-home";
 import {
@@ -83,14 +82,11 @@ export default async function HoondokHomePage() {
                 {/* 말씀 서고 표지 3권 */}
                 <HomePcShelf />
               </div>
-
-              <p className="notice">독립 운영 베타</p>
             </div>
           </div>
           <ThemeHomeSheets />
         </WeekOpenProvider>
       </HeroProvider>
-      <OwlHelp />
     </section>
   );
 }
