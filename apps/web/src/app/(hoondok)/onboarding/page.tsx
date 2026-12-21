@@ -57,6 +57,19 @@ function InAppBrowserNotice() {
   );
 }
 
+// 로그인 취소로 보호된 동작을 다시 실행하지 않도록, 바로 둘러볼 수 있는 화면만 복원한다.
+const GUEST_DESTINATIONS = new Set([
+  "/settings",
+  "/garden",
+  "/bookmarks",
+  "/bookmarks?filter=shared",
+  "/bookmarks?filter=collections",
+  "/notifications",
+  "/notifications?tab=notices",
+  "/library",
+  "/ask",
+]);
+
 function OnboardingBody() {
   const params = useSearchParams();
   const returnTo = safeReturnTo(params.get("returnTo"));
@@ -108,13 +121,14 @@ function OnboardingBody() {
         <InAppBrowserNotice />
       ) : (
         <>
+          <p className="onb-why">처음이시면 선택한 Google 계정으로 가입해요.</p>
           <SocialLoginButtons onGoogle={handleGoogle} isGoogleLoading={isStarting} />
           {oauthMessage && <ErrorHint message={oauthMessage} />}
         </>
       )}
       <div className="onb-cta">
-        <Link className="btn btn-ghost" href="/">
-          둘러보기 (로그인 없이)
+        <Link className="btn btn-ghost" href={GUEST_DESTINATIONS.has(returnTo) ? returnTo : "/"}>
+          로그인 없이 돌아가기
         </Link>
       </div>
     </div>

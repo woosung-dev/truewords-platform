@@ -65,7 +65,10 @@ test("로그인 → 오늘 완료 → 정원: 지난 주들(누적일·달력 �
 test("비로그인 정원: 온보딩 안내만 보이고 기록·정성을 그리지 않는다", async ({ page }) => {
   await page.goto("/garden");
   await expect(page.getByRole("heading", { name: /로그인하면 훈독 기록과 정성을/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: "시작하기" })).toHaveAttribute("href", "/onboarding?returnTo=%2Fgarden");
+  await expect(page.getByRole("link", { name: "로그인하고 기록 보기" })).toHaveAttribute(
+    "href",
+    "/onboarding?returnTo=%2Fgarden",
+  );
   await expect(page.locator(".gd-cal__grid")).toHaveCount(0);
   await expect(page.locator(".stats")).toHaveCount(0);
   // 읽기 화면은 열어 두고 행동에서만 온보딩으로 보낸다 — 자동 리다이렉트가 없어야 한다

@@ -1,14 +1,13 @@
 "use client";
 
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
-import { BellSimpleIcon } from "@phosphor-icons/react/dist/ssr/BellSimple";
 import { ListIcon } from "@phosphor-icons/react/dist/ssr/List";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
-import { UserCircleIcon } from "@phosphor-icons/react/dist/ssr/UserCircle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type FocusEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { HeaderSearch, type HeaderSearchVariant } from "@/features/hoondok/library/components/header-search";
+import { HeaderAccount } from "@/features/hoondok/menu/components/header-account";
 import { MenuDrawer } from "@/features/hoondok/menu/components/menu-drawer";
 import { canGoBackInApp } from "@/features/hoondok/nav-history";
 import { HOONDOK_LOGO } from "@/features/hoondok/pwa";
@@ -16,8 +15,6 @@ import { HoondokScreenTitleContext } from "@/features/hoondok/screen-title";
 import { screenFor } from "@/features/hoondok/screens";
 import { HOONDOK_TABS } from "@/features/hoondok/tabs";
 
-const ACCOUNT_HREF = "/settings";
-const INBOX_HREF = "/notifications";
 // PC 헤더 검색 자리는 이 폭부터 보인다(hoondok.css .nav lg 블록). 그 아래는 앱바 돋보기가 연다.
 const PC_QUERY = "(min-width: 1024px)";
 
@@ -41,7 +38,7 @@ function revealFocusedControl(event: FocusEvent<HTMLElement>) {
 // 앱 셸 = 앱바(헤더) + 탭 내비. 탭 정의 한 목록을 <1024px 하단 5탭, ≥1024px 상단 헤더 4 로 렌더한다
 // (DES-PWA-003 §8 2026-09-16 결정). 형태 차이는 hoondok.css .nav 가 담당하고 마크업은 하나다.
 // 제목·뒤로 링크·본문 폭·활성 탭은 화면 레지스트리(features/hoondok/screens.ts) 가 pathname 으로 정한다.
-// 오른쪽 끝은 사람(설정) · 종(알림센터) · 햄버거(전체 메뉴 드로어) 순이다. 햄버거는 탭이 있는 화면에서만 보인다.
+// 오른쪽 끝은 로그인 또는 설정 · 햄버거(전체 메뉴 드로어) 순이다. 햄버거는 탭이 있는 화면에서만 보인다.
 export function HoondokAppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const screen = screenFor(pathname);
@@ -186,26 +183,7 @@ export function HoondokAppShell({ children }: { children: ReactNode }) {
                 <MagnifyingGlassIcon size={22} aria-hidden="true" />
               </button>
             )}
-            {!screen.hideSettingsLink && (
-              <>
-                <Link
-                  className="icon-btn icon-btn--account"
-                  href={ACCOUNT_HREF}
-                  aria-label="설정"
-                  aria-current={screen.match === ACCOUNT_HREF ? "page" : undefined}
-                >
-                  <UserCircleIcon size={24} aria-hidden="true" />
-                </Link>
-                <Link
-                  className="icon-btn icon-btn--bell"
-                  href={INBOX_HREF}
-                  aria-label="알림센터"
-                  aria-current={screen.match === INBOX_HREF ? "page" : undefined}
-                >
-                  <BellSimpleIcon size={22} aria-hidden="true" />
-                </Link>
-              </>
-            )}
+            {!screen.hideSettingsLink && <HeaderAccount className="icon-btn icon-btn--account" />}
             {!screen.hideNav && (
               <button
                 className="icon-btn icon-btn--menu"
@@ -280,28 +258,7 @@ export function HoondokAppShell({ children }: { children: ReactNode }) {
               </button>
             )}
           </div>
-          {!screen.hideSettingsLink && (
-            <>
-              <Link
-                className="nav__user"
-                inert={isSearching}
-                href={ACCOUNT_HREF}
-                aria-label="설정"
-                aria-current={screen.match === ACCOUNT_HREF ? "page" : undefined}
-              >
-                <UserCircleIcon size={22} aria-hidden="true" />
-              </Link>
-              <Link
-                className="nav__user nav__user--bell"
-                inert={isSearching}
-                href={INBOX_HREF}
-                aria-label="알림센터"
-                aria-current={screen.match === INBOX_HREF ? "page" : undefined}
-              >
-                <BellSimpleIcon size={18} aria-hidden="true" />
-              </Link>
-            </>
-          )}
+          {!screen.hideSettingsLink && <HeaderAccount className="nav__user" inert={isSearching} />}
           <button
             className="nav__menu"
             type="button"

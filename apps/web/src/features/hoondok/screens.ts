@@ -21,7 +21,7 @@ export type HoondokScreen = {
    * 프로토타입에서 `col--read` 를 쓰는 화면만 read 다. onb = 질문 흐름 — 앱바를 시각적으로 접고(h1 은 보조기기용) 화면이 자기 머리를 그린다.
    */
   variant: "home" | "read" | "app" | "onb";
-  /** true 면 앱바·헤더의 사람(설정)·종(알림센터) 아이콘을 함께 숨긴다. 탭 밖 흐름(온보딩·검색 등)이다 */
+  /** true 면 앱바·헤더의 로그인·설정 자리를 숨긴다. 탭 밖 흐름(온보딩·검색 등)이다 */
   hideSettingsLink?: true;
   /** true 면 앱바의 검색 아이콘을 숨긴다(검색 화면 자신·AI 질문 계열). 헤더(≥1024px) 검색 자리는 남는다 */
   hideSearchLink?: true;
@@ -33,7 +33,7 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   { match: "/", exact: true, title: "오늘 훈독", tabId: "today", variant: "home" },
   {
     match: "/onboarding",
-    title: "시작하기",
+    title: "로그인",
     backHref: "/",
     tabId: "today",
     variant: "app",
@@ -139,12 +139,14 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
   {
     match: "/records/device",
     title: "이 기기의 기록",
+    // 기기 기록을 열거나 새로고침할 때는 헤더도 계정 조회를 보내지 않는다.
+    hideSettingsLink: true,
     backHref: "/garden",
     tabId: "garden",
     variant: "app",
   },
   { match: "/records/notes", title: "나의 한 줄", backHref: "/garden", tabId: "garden", variant: "app" },
-  // 사람 아이콘(설정)·종(알림센터)이 가리키는 화면. 아이콘은 남기고 현재 위치만 표시한다(앱 셸 aria-current)
+  // 설정에서는 계정 링크가 현재 위치를 표시한다.
   { match: "/settings", title: "설정", backHref: "/", backToHistory: true, tabId: "garden", variant: "app" },
   // 훈독 사용법 한 장 (SCR-PWA-040). 설정 "안내"에서 들어온다
   {

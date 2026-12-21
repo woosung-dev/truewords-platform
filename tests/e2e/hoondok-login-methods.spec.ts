@@ -25,6 +25,34 @@ function seedPasswordUser(email: string, name: string) {
   });
 }
 
+test("비로그인 홈의 전체 메뉴에서 공지·훈독 알림·설정을 오가고 로그인 없이 돌아온다", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "전체 메뉴", exact: true });
+  const open = async (name: string) => {
+    await menu.click();
+    await page.getByRole("navigation", { name: "바로가기" }).getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "전체 메뉴" })).toHaveCount(0);
+  };
+  await open("공지");
+  await expect(page.getByRole("tab", { name: "공지", selected: true })).toBeVisible();
+  await open("훈독 알림");
+  await expect(page.getByRole("tab", { name: "알림", selected: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "로그인하고 알림 설정하기" })).toHaveAttribute(
+    "href",
+    "/onboarding?returnTo=%2Fnotifications",
+  );
+  await open("설정");
+  await expect(page.getByRole("heading", { name: "설정", level: 1 })).toBeVisible();
+  const login = page.getByRole("link", { name: "로그인", exact: true });
+  await expect(login).toHaveAttribute("href", "/onboarding?returnTo=%2Fsettings");
+  await login.click();
+  await expect(page).toHaveURL(/\/onboarding\?returnTo=%2Fsettings$/);
+  await page.getByRole("link", { name: "로그인 없이 돌아가기" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole("link", { name: "훈독 사용법" })).toBeVisible();
+});
+
 test("구글로 가입한 뒤 다시 로그인하면 같은 계정이다", async ({ page }) => {
   const identity = await signInWithGoogle(page, { name: "재로그인" });
   // 신규 가입의 첫 말씀을 건너뛰고 홈으로 들어온다
@@ -37,8 +65,32 @@ test("구글로 가입한 뒤 다시 로그인하면 같은 계정이다", async
   expect((await page.request.get("/api/backend/hoondok/auth/me")).status()).toBe(401);
 
   // 같은 구글 신원 → 새 계정이 아니라 기존 계정(signed_in)이고 returnTo(기본 홈)로 간다
-  await signInWithGoogle(page, identity);
+  await setFakeGoogleIdentity(page, identity);
+  await page.goto("/");
+  const account = page.getByRole("link", { name: "로그인", exact: true });
+  const menu = page.getByRole("button", { name: "전체 메뉴", exact: true });
+  const search = page.getByRole("button", { name: "말씀 검색", exact: true });
+  const widths = [1280, 390];
+  const positions = new Map<number, (number | undefined)[]>();
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(account).toBeVisible();
+    const box = await account.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(68);
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    positions.set(width, [(await search.boundingBox())?.x, (await menu.boundingBox())?.x]);
+  }
+  await account.click();
+  await expect(page.getByRole("heading", { name: "로그인", level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/onboarding\?returnTo=%2F$/);
+  await page.getByRole("button", { name: "Google로 계속하기" }).click();
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.getByRole("link", { name: "설정", exact: true })).toBeVisible();
+    await expect(account).toHaveCount(0);
+    expect([(await search.boundingBox())?.x, (await menu.boundingBox())?.x]).toEqual(positions.get(width));
+  }
   expect((await me(page)).id).toBe(first.id);
 
   // 다른 구글 신원은 다른 계정이다

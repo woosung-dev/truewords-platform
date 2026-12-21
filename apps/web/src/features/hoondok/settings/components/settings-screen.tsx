@@ -12,6 +12,7 @@ import { ReadNotificationCard } from "@/features/hoondok/notifications/component
 import { usePushNotifications } from "@/features/hoondok/notifications/use-push-notifications";
 import { PersonalSettingsRow } from "@/features/hoondok/personal/components/garden-entry";
 import { MoodSettingsCard } from "@/features/hoondok/personal/components/mood-settings";
+import { AccountLoadError } from "@/features/identity/account-load-error";
 import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useLogout } from "@/features/identity/use-logout";
@@ -86,7 +87,7 @@ function InstallSection() {
 // SCR-PWA-015 로그인 수단과 로그아웃은 계정 관리 안에, 알림과 개인화는 첫 화면에 둔다.
 export function SettingsScreen() {
   const push = usePushNotifications();
-  const { user, isLoading: isUserLoading } = useCurrentUser();
+  const { user, isLoading: isUserLoading, isError, refetch } = useCurrentUser();
   const logout = useLogout();
   const guestTitleRef = useRef<HTMLHeadingElement>(null);
   const guestNotice = logout.isSuccess && !user ? "loggedOut" : null;
@@ -102,17 +103,21 @@ export function SettingsScreen() {
         <div className="skeleton ra-profile" role="status" aria-busy="true" aria-label="계정을 불러오는 중" />
       ) : user ? (
         <AccountSummary key={user.id} user={user} logout={logout} />
+      ) : isError ? (
+        <AccountLoadError onRetry={() => void refetch()} />
       ) : (
         <GuestHero notice={guestNotice} titleRef={guestTitleRef} />
       )}
 
       <div className="ra-preferences">
-        <section className="ra-alarm" aria-labelledby="ra-grp-alert">
-          <h2 className="ra-grp__t" id="ra-grp-alert">
-            매일 훈독하기
-          </h2>
-          <ReadNotificationCard push={push} />
-        </section>
+        {(user || !isError) && (
+          <section className="ra-alarm" aria-labelledby="ra-grp-alert">
+            <h2 className="ra-grp__t" id="ra-grp-alert">
+              매일 훈독하기
+            </h2>
+            <ReadNotificationCard push={push} />
+          </section>
+        )}
 
         {isHoondokCardsEnabled() && (
           <section aria-labelledby="ra-grp-personal">

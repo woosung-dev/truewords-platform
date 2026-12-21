@@ -8,7 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // 말씀(책) 핀은 로그인해야 켠다(결정 11차) — 기본은 로그인 상태로 두고, 비로그인은 따로 확인한다.
 
 let pathname = "/garden";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname, useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => pathname,
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn() }),
+}));
 let me: { user: { id: string; email: string; display_name: string } | null; isLoading: boolean } = {
   user: { id: "u1", email: "a@b.c", display_name: "효진" },
   isLoading: false,
@@ -138,6 +142,34 @@ describe("전체 메뉴 드로어", () => {
     pathname = "/ask";
     view.rerender(<QueryClientProvider client={new QueryClient()}>{shell()}</QueryClientProvider>);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("로그인 전에도 전체 메뉴 첫 줄에서 설정·훈독 알림·공지를 각각 바로 열 수 있다", () => {
+    me = { user: null, isLoading: false };
+    const dialog = openMenu();
+    const quick = within(dialog).getByRole("navigation", { name: "바로가기" });
+    expect(
+      within(quick)
+        .getAllByRole("link")
+        .map((link) => [link.textContent, link.getAttribute("href")]),
+    ).toEqual([
+      ["설정", "/settings"],
+      ["훈독 알림", "/notifications"],
+      ["공지", "/notifications?tab=notices"],
+    ]);
+    expect(within(dialog).getByRole("link", { name: /^로그인/ })).toHaveAttribute(
+      "href",
+      "/onboarding?returnTo=%2Fgarden",
+    );
+    fireEvent.click(within(quick).getByRole("link", { name: "공지" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("로그인 후 표시 이름은 메뉴 안에만 두고 이메일은 표시하지 않는다", () => {
+    const dialog = openMenu();
+    expect(within(dialog).getByText(/효진/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/a@b.c/)).toBeNull();
+    expect(within(dialog).queryByRole("link", { name: /^로그인/ })).toBeNull();
   });
 
   it("5분 설교 묶음은 메뉴에 없다", () => {

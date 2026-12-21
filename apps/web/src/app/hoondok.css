@@ -382,6 +382,10 @@
   }
   &:has(.home--jt) .appbar__title {
     container-type: inline-size;
+    /* 글자를 크게 키운 좁은 화면에서도 로그인 옆의 홈 제목은 두 줄로 읽을 수 있다. */
+    white-space: normal;
+    word-break: keep-all;
+    line-height: 1.25;
   }
   @container (width < 7.5rem) {
     &:has(.home--jt) .appbar__title::after {
@@ -395,7 +399,7 @@
     min-width: 0;
     font-weight: 600;
     letter-spacing: -0.01em;
-    /* 오른쪽 아이콘이 4개(검색·관리·알림센터·메뉴)라 360px 에서 긴 제목은 한 줄 말줄임 */
+    /* 좁은 화면에서는 검색·로그인 또는 설정·메뉴를 남기고 긴 제목을 한 줄로 줄인다 */
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -410,7 +414,7 @@
     margin-right: -4px;
     color: var(--ink);
   }
-  /* 지금 보고 있는 화면(관리·알림센터)의 아이콘 */
+  /* 현재 화면의 링크 */
   .icon-btn[aria-current] {
     color: var(--accent-strong);
     background: var(--accent-soft);
@@ -459,6 +463,35 @@
   .nav__search-slot,
   .nav__user {
     display: none;
+  }
+  /* 계정 확인 전후에 검색과 전체 메뉴의 자리가 바뀌지 않는다. */
+  .icon-btn--account,
+  .nav__user {
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: 4px;
+    width: max(68px, 3rem);
+    height: auto;
+    min-height: 44px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 1.35;
+    word-break: keep-all;
+  }
+  .account-pending {
+    visibility: hidden;
+  }
+  :is(.icon-btn--account, .nav__user).account-login {
+    background: transparent;
+    color: var(--accent-strong);
+    font-size: var(--fs-md);
+    font-weight: 700;
+  }
+  @media (hover: hover) {
+    :is(.icon-btn--account, .nav__user):hover {
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
   }
   .nav__item {
     display: flex;
@@ -1075,15 +1108,12 @@
       background: var(--surface-2);
       font-size: var(--fs-md);
     }
-    /* 헤더 우측 원형 버튼 — 사람(관리)·종(알림센터) */
     .nav__user {
       display: grid;
       place-items: center;
-      width: 44px;
-      height: 44px;
       flex: none;
       margin-left: 8px;
-      border-radius: 50%;
+      border-radius: var(--r-sm);
       background: var(--surface-2);
       color: var(--ink-2);
     }
@@ -1109,8 +1139,7 @@
     .icon-btn--search {
       display: none;
     }
-    /* 헤더 4 오른쪽 끝에 관리·알림센터 원형 버튼이 이미 있다 — 탭 헤더가 있는 화면의 앱바에서는 다시 그리지 않는다 */
-    .app__main:not(.app__main--no-nav) .icon-btn--bell,
+    /* PC에서는 탭 헤더의 로그인·설정만 보인다. */
     .app__main:not(.app__main--no-nav) .icon-btn--account {
       display: none;
     }

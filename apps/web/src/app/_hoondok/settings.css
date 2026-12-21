@@ -10,37 +10,6 @@
 }
 
 [data-app="hoondok"] {
-  /* 접근 가능한 원래 링크의 이름과 탭 순서를 유지한다. 좁은 제목 줄에서 글자는 정원에만 보인다. */
-  :is(.icon-btn--account, .nav__user[href="/settings"]) {
-    grid-auto-flow: column;
-    justify-content: center;
-    gap: 5px;
-    font-size: var(--fs-sm);
-    font-weight: 600;
-  }
-  @supports (mask-image: url("/hoondok/icons/settings.svg")) {
-    :is(.icon-btn--account, .nav__user[href="/settings"]) > svg {
-      display: none;
-    }
-    :is(.icon-btn--account, .nav__user[href="/settings"])::before {
-      content: "";
-      width: 21px;
-      height: 21px;
-      background: currentColor;
-      mask: url("/hoondok/icons/settings.svg") center / contain no-repeat;
-    }
-  }
-  &:has(.gd-screen) .icon-btn--account,
-  &:has(.gd-screen, .ra-settings, .bks) .nav__user[href="/settings"] {
-    width: auto;
-    min-width: 64px;
-    padding-inline: 7px;
-    border-radius: var(--r-sm);
-  }
-  &:has(.gd-screen) .icon-btn--account::after,
-  &:has(.gd-screen, .ra-settings, .bks) .nav__user[href="/settings"]::after {
-    content: attr(aria-label);
-  }
   .app__main:has(.ra-settings) .icon-btn--account[aria-current] {
     display: none;
   }
@@ -56,7 +25,7 @@
       padding-block: 7px;
       padding-right: max(8px, calc(var(--gutter) - 9px));
     }
-    .app__main:has(.gd-screen, .ra-settings) .icon-btn {
+    .app__main:has(.gd-screen, .ra-settings) .icon-btn:not(.account-login) {
       color: var(--ink);
     }
   }
@@ -1097,6 +1066,10 @@
     font-weight: 600;
     margin-right: auto;
     flex-shrink: 0;
+  }
+  .ra-alarm .ra-option > b {
+    flex-shrink: 1;
+    word-break: keep-all;
   }
   .ra-option > span,
   .ra-alarm .ra-row__d {

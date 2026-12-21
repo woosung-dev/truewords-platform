@@ -1,10 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const account = { user: null as { id: string } | null, isLoading: false, isError: false, refetch: vi.fn() };
+vi.mock("@/features/identity/use-current-user", () => ({ useCurrentUser: () => account }));
+
 // 화면 레지스트리·탭 단계·앱 셸 (PLAN-HD-002 W0-W).
 afterEach(() => {
   vi.resetModules();
   vi.restoreAllMocks();
+  Object.assign(account, { user: null, isLoading: false, isError: false });
+  account.refetch.mockClear();
 });
 
 describe("훈독 화면 레지스트리", () => {
@@ -17,7 +22,7 @@ describe("훈독 화면 레지스트리", () => {
     expect(pick("/")).toEqual(["오늘 훈독", undefined, "today", "home"]);
     expect(pick("/meditate")).toEqual(["네 단계 훈독", undefined, "today", "onb"]);
     expect(pick("/start")).toEqual(["첫 말씀 고르기", undefined, "today", "onb"]);
-    expect(pick("/onboarding")).toEqual(["시작하기", "/", "today", "app"]);
+    expect(pick("/onboarding")).toEqual(["로그인", "/", "today", "app"]);
     expect(pick("/garden")).toEqual(["나의 정원", undefined, "garden", "app"]);
     expect(pick("/settings")).toEqual(["설정", "/", "garden", "app"]);
     expect(pick("/garden/past")).toEqual(["지난 훈독", "/garden", "garden", "app"]);
@@ -61,7 +66,11 @@ describe("훈독 탭 단계", () => {
 describe("훈독 앱 셸", () => {
   it("답 화면 ← 는 앱 안 앞 기록이 있으면 들어온 곳으로, 바로 연 주소면 AI 질문 홈으로 간다", async () => {
     vi.resetModules();
-    vi.doMock("next/navigation", () => ({ notFound: vi.fn(), usePathname: () => "/ask/q-123" }));
+    vi.doMock("next/navigation", () => ({
+      notFound: vi.fn(),
+      usePathname: () => "/ask/q-123",
+      useSearchParams: () => new URLSearchParams(),
+    }));
     const { HoondokAppShell } = await import("../components/hoondok/app-shell");
     const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
     render(<HoondokAppShell>본문</HoondokAppShell>);
@@ -77,7 +86,11 @@ describe("훈독 앱 셸", () => {
   });
 
   it("고정 내비게이션에 가려진 입력 초점만 가운데로 옮긴다", async () => {
-    vi.doMock("next/navigation", () => ({ notFound: vi.fn(), usePathname: () => "/read" }));
+    vi.doMock("next/navigation", () => ({
+      notFound: vi.fn(),
+      usePathname: () => "/read",
+      useSearchParams: () => new URLSearchParams(),
+    }));
     const { HoondokAppShell } = await import("../components/hoondok/app-shell");
     render(
       <HoondokAppShell>
@@ -102,9 +115,13 @@ describe("훈독 앱 셸", () => {
     }
   });
 
-  it("/settings: 제목 설정 · 뒤로 → / · 정원 탭 활성 · 사람 아이콘이 현재 위치 · 검색은 항상 활성", async () => {
+  it("/settings: 제목 설정 · 뒤로 → / · 정원 탭 활성 · 설정 링크가 현재 위치 · 검색은 항상 활성", async () => {
     vi.resetModules();
-    vi.doMock("next/navigation", () => ({ notFound: vi.fn(), usePathname: () => "/settings" }));
+    vi.doMock("next/navigation", () => ({
+      notFound: vi.fn(),
+      usePathname: () => "/settings",
+      useSearchParams: () => new URLSearchParams(),
+    }));
     const { HoondokAppShell } = await import("../components/hoondok/app-shell");
     const { container } = render(
       <HoondokAppShell>
@@ -122,7 +139,11 @@ describe("훈독 앱 셸", () => {
 
   it("홈: 앱바 아이콘·헤더 검색 자리는 제자리 검색을 여는 버튼이다", async () => {
     vi.resetModules();
-    vi.doMock("next/navigation", () => ({ notFound: vi.fn(), usePathname: () => "/" }));
+    vi.doMock("next/navigation", () => ({
+      notFound: vi.fn(),
+      usePathname: () => "/",
+      useSearchParams: () => new URLSearchParams(),
+    }));
     const { HoondokAppShell } = await import("../components/hoondok/app-shell");
     render(
       <HoondokAppShell>
@@ -141,9 +162,13 @@ describe("훈독 앱 셸", () => {
 });
 
 describe("훈독 설정·알림센터 도달 경로 · 온보딩 탭바", () => {
-  async function shell(pathname: string) {
+  async function shell(pathname: string, query = "") {
     vi.resetModules();
-    vi.doMock("next/navigation", () => ({ notFound: vi.fn(), usePathname: () => pathname }));
+    vi.doMock("next/navigation", () => ({
+      notFound: vi.fn(),
+      usePathname: () => pathname,
+      useSearchParams: () => new URLSearchParams(query),
+    }));
     const { HoondokAppShell } = await import("../components/hoondok/app-shell");
     return render(
       <HoondokAppShell>
@@ -152,23 +177,56 @@ describe("훈독 설정·알림센터 도달 경로 · 온보딩 탭바", () => 
     );
   }
 
-  it("홈: 앱바와 헤더 모두 사람 아이콘은 /settings(설정), 종은 /notifications(알림센터)로 간다", async () => {
-    await shell("/");
-    const accounts = screen.getAllByRole("link", { name: "설정" });
-    expect(accounts).toHaveLength(2);
-    for (const link of accounts) expect(link).toHaveAttribute("href", "/settings");
-    const bells = screen.getAllByRole("link", { name: "알림센터" });
-    expect(bells).toHaveLength(2);
-    for (const link of bells) {
-      expect(link).toHaveAttribute("href", "/notifications");
-      expect(link).not.toHaveAttribute("aria-current");
+  it("홈에서는 앱바와 PC 헤더에 로그인 글자를 두고 로그인 뒤 홈으로 돌아온다", async () => {
+    await shell("/", "q=private&sheet=jeongseong");
+    const logins = screen.getAllByRole("link", { name: "로그인" });
+    expect(logins).toHaveLength(2);
+    for (const link of logins) {
+      expect(link).toHaveTextContent("로그인");
+      expect(link).toHaveAttribute("href", "/onboarding?returnTo=%2F");
     }
+    expect(screen.queryByRole("link", { name: "설정" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "알림센터" })).toBeNull();
   });
 
-  it("알림센터에서는 종이 현재 위치로 표시된다", async () => {
-    await shell("/notifications");
-    for (const link of screen.getAllByRole("link", { name: "알림센터" }))
-      expect(link).toHaveAttribute("aria-current", "page");
+  it("로그인하면 같은 자리가 설정으로 바뀌고 종은 따로 두지 않는다", async () => {
+    account.user = { id: "u1" };
+    await shell("/");
+    const links = screen.getAllByRole("link", { name: "설정" });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link).toHaveTextContent("설정");
+      expect(link).toHaveAttribute("href", "/settings");
+      expect(link).not.toHaveAttribute("aria-current");
+    }
+    expect(screen.queryByRole("link", { name: "로그인" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "알림센터" })).toBeNull();
+  });
+
+  it("계정 확인 중이거나 실패하면 로그인으로 단정하지 않고 다시 확인할 수 있다", async () => {
+    account.isLoading = true;
+    const first = await shell("/");
+    expect(screen.queryByRole("link", { name: "로그인" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "설정" })).toBeNull();
+    first.unmount();
+    account.isLoading = false;
+    account.isError = true;
+    await shell("/");
+    expect(screen.queryByRole("link", { name: "로그인" })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: /계정.*다시/ })[0]);
+    expect(account.refetch).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["/bookmarks", "filter=collections&x=private", "/bookmarks?filter=collections"],
+    ["/bookmarks", "filter=shared", "/bookmarks?filter=shared"],
+    ["/bookmarks", "filter=private", "/bookmarks"],
+    ["/bookmarks/collections/private", "", "/bookmarks?filter=collections"],
+    ["/notifications", "tab=notices&x=private", "/notifications?tab=notices"],
+  ])("로그인 복귀 주소에는 선택한 탭만 남긴다 (%s %s)", async (path, query, target) => {
+    await shell(path, query);
+    for (const link of screen.getAllByRole("link", { name: "로그인" }))
+      expect(link).toHaveAttribute("href", `/onboarding?returnTo=${encodeURIComponent(target)}`);
   });
 
   it("검색 화면 자신에서는 앱바 검색 아이콘을 숨기고 헤더 검색 자리만 남긴다", async () => {
@@ -183,11 +241,11 @@ describe("훈독 설정·알림센터 도달 경로 · 온보딩 탭바", () => 
     expect(screen.getAllByRole("button", { name: "말씀 검색" })).toHaveLength(2);
   });
 
-  it("온보딩·검색·오프라인·새 질문에는 설정·알림센터 아이콘이 없다", async () => {
-    for (const pathname of ["/onboarding", "/search", "/offline", "/ask/new"]) {
+  it("온보딩·검색·오프라인·새 질문·기기 기록에는 로그인·설정이 없다", async () => {
+    for (const pathname of ["/onboarding", "/search", "/offline", "/ask/new", "/records/device"]) {
       const view = await shell(pathname);
       expect(screen.queryByRole("link", { name: "설정" })).toBeNull();
-      expect(screen.queryByRole("link", { name: "알림센터" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "로그인" })).toBeNull();
       view.unmount();
     }
   });
@@ -195,6 +253,6 @@ describe("훈독 설정·알림센터 도달 경로 · 온보딩 탭바", () => 
   it("온보딩은 탭 진입 전이라 탭 내비를 그리지 않는다 (DES-PWA-003 §2)", async () => {
     await shell("/onboarding");
     expect(screen.queryByRole("navigation", { name: "주 메뉴" })).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("시작하기");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("로그인");
   });
 });

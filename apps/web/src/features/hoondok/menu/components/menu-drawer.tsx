@@ -4,7 +4,12 @@
 // 아래에 탭 두 개(메뉴·말씀)와 핀 토글 목록(훈독 별과 겹치지 않게 핀, DEC-PWA-041). 배경막·포커스 가둠·Esc 는
 // <dialog>.showModal() 이 맡는다(정성 시트와 같다).
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ArrowCounterClockwise";
+import { BellSimpleIcon } from "@phosphor-icons/react/dist/ssr/BellSimple";
+import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight";
+import { GearSixIcon } from "@phosphor-icons/react/dist/ssr/GearSix";
+import { MegaphoneSimpleIcon } from "@phosphor-icons/react/dist/ssr/MegaphoneSimple";
 import { PushPinIcon } from "@phosphor-icons/react/dist/ssr/PushPin";
+import { UserCircleIcon } from "@phosphor-icons/react/dist/ssr/UserCircle";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import { useQuery } from "@tanstack/react-query";
 import type { LibraryWork } from "@truewords/api-client-ts/types";
@@ -28,6 +33,14 @@ import {
 } from "../favorites";
 import { availableMenuItem, MENU_GROUPS, type MenuItem } from "../items";
 import { FavoriteLoginSheet } from "./favorite-login-sheet";
+
+import { NavigationLoginLink } from "./header-account";
+
+const SHORTCUTS = [
+  { label: "설정", href: "/settings", icon: GearSixIcon },
+  { label: "훈독 알림", href: "/notifications", icon: BellSimpleIcon },
+  { label: "공지", href: "/notifications?tab=notices", icon: MegaphoneSimpleIcon },
+] as const;
 
 type TabId = "menu" | "works";
 const TABS: readonly { id: TabId; label: string }[] = [
@@ -219,7 +232,7 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ menu: null, works: null });
   const pathname = usePathname();
   const stored = useFavorites();
-  const { user, isLoading: isUserLoading } = useCurrentUser();
+  const { user, isLoading: isUserLoading, isError: isUserError } = useCurrentUser();
   const isLoggedIn = Boolean(user);
   // 책 핀은 로그인해야 켠다 — 비로그인 기기에 남은 옛 책 핀은 보이지 않는다(로그인하면 계정으로 올라간다). 메뉴 핀은 그대로다
   const favorites = isLoggedIn ? stored : { ...stored, works: [] };
@@ -323,6 +336,29 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="mn__body">
+          <nav className="mn-shortcuts" aria-label="바로가기">
+            {SHORTCUTS.map(({ label, href, icon: Icon }) => (
+              <Link key={href} href={href} onClick={onClose}>
+                <Icon size={20} aria-hidden="true" />
+                {label}
+              </Link>
+            ))}
+          </nav>
+          {user ? (
+            <div className="mn-account" data-clarity-mask="true">
+              <UserCircleIcon size={24} aria-hidden="true" />
+              <b>{user.display_name} 님</b>
+            </div>
+          ) : !isUserLoading && !isUserError ? (
+            <NavigationLoginLink className="mn-account" onClick={onClose}>
+              <UserCircleIcon size={24} aria-hidden="true" />
+              <span>
+                <b>로그인</b>
+                <small>훈독 기록을 이어 보세요</small>
+              </span>
+              <CaretRightIcon size={16} aria-hidden="true" />
+            </NavigationLoginLink>
+          ) : null}
           <div className="mn-favs">
             <FavGroup
               kind="menu"
