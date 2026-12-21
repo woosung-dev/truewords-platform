@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockReplace = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -33,11 +33,17 @@ function renderNamePage(params: Record<string, string>) {
 }
 
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
   vi.clearAllMocks();
   // 앞 테스트가 소비하지 않은 mock*Once 가 넘어오지 않게 한다
   vi.mocked(identityAPI.updateProfile).mockReset();
   vi.mocked(identityAPI.me).mockReset();
   vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  localStorage.clear();
 });
 
 describe("가입 직후 이름 확인 (/onboarding/name)", () => {
@@ -47,15 +53,42 @@ describe("가입 직후 이름 확인 (/onboarding/name)", () => {
     expect(await screen.findByLabelText("이름")).toHaveValue("Hyojin Kim");
   });
 
-  it("바꾼 이름을 앞뒤 공백 없이 저장하고 me 캐시를 갱신한 뒤 홈으로 간다", async () => {
+  it("바꾼 이름을 앞뒤 공백 없이 저장하고 me 캐시를 갱신한 뒤 가입 직후 규칙으로 간다", async () => {
     const updated = { ...USER, display_name: "효진" };
     vi.mocked(identityAPI.updateProfile).mockResolvedValueOnce({ user: updated });
     await renderNamePage({});
     fireEvent.change(await screen.findByLabelText("이름"), { target: { value: "  효진 " } });
     fireEvent.click(screen.getByRole("button", { name: "이 이름으로 시작" }));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/start"));
     expect(identityAPI.updateProfile).toHaveBeenCalledWith("효진");
     expect(client.getQueryData(CURRENT_USER_KEY)).toEqual(updated);
+  });
+
+  it("둘러보며 맞춤 답을 이미 했으면 질문(/start)을 건너뛴다", async () => {
+    localStorage.setItem("hoondok:device-owner", USER.id);
+    localStorage.setItem("hoondok:personal:answers", JSON.stringify({ interests: ["family"], moods: [] }));
+    await renderNamePage({});
+    fireEvent.click(await screen.findByRole("button", { name: "이 이름으로 시작" }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
+  });
+
+  it.each([
+    [USER.id, "/"],
+    ["someone-else", "/start"],
+  ])("계정 답이 비었어도 현재 소유자의 미전송 답만 인정한다 (소유자 %s)", async (owner, expected) => {
+    localStorage.setItem("hoondok:device-owner", owner);
+    localStorage.setItem("hoondok:personal:answers", JSON.stringify({ interests: ["family"] }));
+    localStorage.setItem(`hoondok:personal:account:${USER.id}`, JSON.stringify({ interests: [], moods: [] }));
+    await renderNamePage({});
+    fireEvent.click(await screen.findByRole("button", { name: "이 이름으로 시작" }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(expected));
+  });
+
+  it("말씀 카드가 꺼져 있으면 질문 없이 홈으로 간다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "0");
+    await renderNamePage({});
+    fireEvent.click(await screen.findByRole("button", { name: "이 이름으로 시작" }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
   });
 
   it("이름을 그대로 두면 API 없이 returnTo 로 간다(외부 주소는 홈 규칙)", async () => {
@@ -67,7 +100,7 @@ describe("가입 직후 이름 확인 (/onboarding/name)", () => {
     mockReplace.mockClear();
     await renderNamePage({ returnTo: "https://evil.example/x" });
     fireEvent.click(await screen.findByRole("button", { name: "이 이름으로 시작" }));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/start"));
   });
 
   it("저장이 실패하면 입력을 남기고 오류를 보이며 이동하지 않는다", async () => {

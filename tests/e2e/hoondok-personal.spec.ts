@@ -17,7 +17,7 @@ function carriesSelection(url: string, body: string | null, method: string): boo
 
 async function signUp(page: Page, name: string) {
   await signInWithGoogle(page, { name, email: `e2e-personal-${Date.now()}@example.com` });
-  // 가입 직후에는 질문 없이 바로 홈으로 간다
+  // 가입 직후 질문을 건너뛰고 홈으로 간다
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 }
 
@@ -79,5 +79,37 @@ test("관심사와 마음을 고르면 계정에 저장되고, 홈에는 이번 
   await noOverflow(page);
 
   // 선택값을 주소와 계정 저장 밖의 요청에 싣지 않는다
+  expect(leaks).toEqual([]);
+});
+
+test("맞춤 첫 말씀을 받으면 계정에만 답을 저장하고 답 바꾸기에서 선택을 유지한다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const leaks: string[] = [];
+  page.on("request", (request) => {
+    if (carriesSelection(request.url(), request.postData(), request.method())) leaks.push(request.url());
+  });
+  await signInWithGoogle(page, { name: "첫말씀", stopAtStart: true });
+  await expect(page).toHaveURL(/\/start$/);
+  await page.getByRole("button", { name: "시작하기", exact: true }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(22);
+  await page.getByRole("checkbox", { name: "가정과 부부" }).click();
+  await page.getByRole("button", { name: "다음" }).click();
+  await page.getByRole("checkbox", { name: "감사해요" }).click();
+  await page.getByRole("button", { name: "다음" }).click();
+  await page.getByRole("radio", { name: /새벽 기도 뒤/ }).click();
+  await page.getByRole("radio", { name: /3분/ }).click();
+  const saved = page.waitForResponse((r) => isPersonalSave(r.url(), r.request().method()) && r.ok());
+  await page.getByRole("button", { name: "첫 말씀 보기" }).click();
+  await expect(page.locator(".onb-word .scripture")).toBeVisible();
+  expect(await (await saved).json()).toMatchObject({
+    interests: ["family"],
+    moods: ["thankful"],
+    reading_time: "dawn",
+    reading_length: "short",
+  });
+  await noOverflow(page);
+  await page.getByRole("button", { name: "답 바꾸기" }).click();
+  await expect(page.getByRole("checkbox", { name: "가정과 부부" })).toHaveAttribute("aria-checked", "true");
+  expect(await page.evaluate(() => localStorage.getItem("hoondok:personal:answers"))).toBeNull();
   expect(leaks).toEqual([]);
 });

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, useSyncExternalStore } from "react";
 import { HoondokButton } from "@/components/hoondok";
+import { ReadingScene } from "@/features/hoondok/personal/components/reading-scene";
 import { safeReturnTo } from "@/features/identity/gate";
 import { LogoutConfirmation } from "@/features/identity/logout-confirmation";
 import { isInAppBrowser, oauthErrorMessage, oauthStartErrorMessage, startOAuth } from "@/features/identity/oauth";
@@ -122,35 +123,30 @@ function OnboardingBody() {
 
 export default function HoondokOnboardingPage() {
   return (
-    // `col--onb` = 첫 화면만 거터 24px (DES-PWA-003 §5 001 행). 다른 화면의 --gutter 20px 와 의도적으로 다르다.
-    <section className="col col--onb">
-      {/* 첫 화면 사진 히어로 (DES-PWA-003 §5 001 · 2026-09-22 DES-PWA-003-Q2 되돌림).
-          글자를 올리지 않는 장식 사진이라 veil 위 텍스트는 없고 alt 는 장면만 말한다. */}
-      <div className="shot onb-hero">
-        {/* biome-ignore lint/performance/noImgElement: 크기를 맞춘 public 정적 자산. /_next/image 는 SW 오프라인 대체·CSS 크기를 바꾼다 */}
-        <img src="/hoondok/photos/onboarding-sunlit-field.webp" alt="아침 햇살 속 들판" fetchPriority="high" />
+    <section className="col col--onb entry-screen" data-clarity-mask="true">
+      <ReadingScene />
+      <div className="entry-content">
+        <h2 className="onb-title">
+          아침 3분 훈독으로
+          <br />
+          오늘을 시작해요
+        </h2>
+        <p className="onb-lede">매일 말씀 한 편을 읽고, 읽은 날을 나의 정원에 남겨요.</p>
+        <div className="sect">
+          <Suspense fallback={null}>
+            <OnboardingBody />
+          </Suspense>
+        </div>
+        <p className="notice">
+          <strong>독립 운영 베타</strong>
+          <br />
+          구글 계정에서는 이름·이메일·식별번호만 받고 다른 곳에 쓰지 않아요. 자세한 내용은{" "}
+          <Link className="pv-inline-link" href="/privacy">
+            개인정보 처리방침
+          </Link>
+          에 있어요. 이용약관은 정식 안내 전이에요.
+        </p>
       </div>
-      <p className="onb-eyebrow">독립 운영 베타</p>
-      <h2 className="onb-title">
-        아침 3분 훈독으로
-        <br />
-        오늘을 시작해요
-      </h2>
-      <p className="onb-lede">
-        매일 말씀 한 편을 읽고, 읽은 날을 나의 정원에 남겨요. 구글 계정으로 간단히 시작할 수 있어요.
-      </p>
-      <div className="sect">
-        <Suspense fallback={null}>
-          <OnboardingBody />
-        </Suspense>
-      </div>
-      <p className="notice">
-        구글 계정에서는 이름·이메일·식별번호만 받고 다른 곳에 쓰지 않아요. 자세한 내용은{" "}
-        <Link className="pv-inline-link" href="/privacy">
-          개인정보 처리방침
-        </Link>
-        에 있어요. 이용약관은 정식 안내 전이에요.
-      </p>
     </section>
   );
 }

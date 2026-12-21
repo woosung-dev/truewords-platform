@@ -15,9 +15,11 @@ import {
   ANSWERS_KEY,
   clearAnswers,
   EMPTY_ANSWERS,
+  hasAnswers,
   notifyPersonal,
   type PersonalAnswers,
   parseAnswers,
+  readAnswers,
   readRaw,
   writeAnswers,
 } from "./storage";
@@ -110,6 +112,12 @@ export function readPersonalRaw(): string {
   const cached = readRaw(cacheKey(user));
   if (cached) return cached;
   return readDeviceOwner() === user ? readRaw(ANSWERS_KEY) : "";
+}
+
+/** 가입 전 답 업로드가 실패한 뒤 계정에서 빈 답을 받더라도 같은 질문을 반복하지 않는다. */
+export function hasSignupAnswers(userId: string): boolean {
+  if (hasAnswers(parseAnswers(readRaw(cacheKey(userId))))) return true;
+  return readDeviceOwner() === userId && hasAnswers(readAnswers());
 }
 
 let timer: ReturnType<typeof setTimeout> | null = null;
