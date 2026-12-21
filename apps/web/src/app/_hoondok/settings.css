@@ -1,8 +1,4 @@
-/* SCR-PWA-015 설정(계정·알림·설치) (PLAN-HD-002 W1-S).
-   프로토타입 app.html 의 .st-* 마크업에는 CSS 가 없어(DES-PWA-003 §2.12 와 같은 사정) 여기서 처음 정의한다.
-   값은 프로토타입 hoondok.css 의 이웃 규칙에서 가져왔다 — 행 제목 15/600 · 설명 12.5 --ink-2 · 구분선 1px --line ·
-   반지름·색·그림자는 토큰만 쓴다(hex 금지, pnpm hoondok:check). 라이트 단일 테마.
-   `.st-lead`·`.st-row__soon` 은 가족·친구 화면도 쓰게 돼 PLAN-HD-002 W3 CSS 정리에서 hoondok.css 로 올렸다. */
+/* SCR-PWA-015 설정과 안내. */
 /* 하단 안내 등장 — transform·opacity 만. @keyframes 는 중첩할 수 없어 파일 최상위에 둔다.
    기다리는 동안(지연 + both)은 visibility 도 숨겨, 보이지 않는 카드의 버튼이 눌리지 않게 한다. */
 @keyframes hoondok-notice-in {
@@ -14,24 +10,65 @@
 }
 
 [data-app="hoondok"] {
-  /* ---------- 설치 : standalone 이면 카드 대신 한 줄 ---------- */
-  .st-installed {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  /* 접근 가능한 원래 링크의 이름과 탭 순서를 유지한다. 좁은 제목 줄에서 글자는 정원에만 보인다. */
+  :is(.icon-btn--account, .nav__user[href="/settings"]) {
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: 5px;
     font-size: var(--fs-sm);
-    color: var(--ink-2);
-    margin: 0;
+    font-weight: 600;
   }
-  .st-installed__ic {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--r-xs);
-    background: var(--ok-soft);
-    color: var(--ok-strong);
-    flex: none;
+  @supports (mask-image: url("/hoondok/icons/settings.svg")) {
+    :is(.icon-btn--account, .nav__user[href="/settings"]) > svg {
+      display: none;
+    }
+    :is(.icon-btn--account, .nav__user[href="/settings"])::before {
+      content: "";
+      width: 21px;
+      height: 21px;
+      background: currentColor;
+      mask: url("/hoondok/icons/settings.svg") center / contain no-repeat;
+    }
+  }
+  &:has(.gd-screen) .icon-btn--account,
+  &:has(.gd-screen, .ra-settings, .bks) .nav__user[href="/settings"] {
+    width: auto;
+    min-width: 64px;
+    padding-inline: 7px;
+    border-radius: var(--r-sm);
+  }
+  &:has(.gd-screen) .icon-btn--account::after,
+  &:has(.gd-screen, .ra-settings, .bks) .nav__user[href="/settings"]::after {
+    content: attr(aria-label);
+  }
+  .app__main:has(.ra-settings) .icon-btn--account[aria-current] {
+    display: none;
+  }
+  @media (max-width: 1023.98px) {
+    &:has(.gd-screen, .ra-settings) {
+      background: var(--surface);
+    }
+    .app__main:has(.gd-screen, .ra-settings),
+    .app__main:has(.gd-screen, .ra-settings) .appbar {
+      background: var(--surface);
+    }
+    .app__main:has(.gd-screen, .ra-settings) .appbar__in {
+      padding-block: 7px;
+      padding-right: max(8px, calc(var(--gutter) - 9px));
+    }
+    .app__main:has(.gd-screen, .ra-settings) .icon-btn {
+      color: var(--ink);
+    }
+  }
+  @media (min-width: 1024px) {
+    .app__main:has(.gd-screen, .ra-settings, .bks) .appbar__in {
+      max-width: 1080px;
+      padding-block: 24px 20px;
+    }
+    .app__main:has(.gd-screen, .ra-settings, .bks) .appbar__title {
+      font-size: var(--fs-3xl);
+      font-weight: 700;
+    }
   }
   /* 시간 행 — 같은 카드 안에서 구분선으로 갈린다 */
   .st-sub {
@@ -120,6 +157,20 @@
   .tp-row__go {
     flex: none;
     color: var(--ink-3);
+  }
+  .ra-alarm .tp-row__k {
+    flex: none;
+    font-size: var(--fs-xs);
+    font-weight: 550;
+  }
+  .ra-alarm .tp-row__ck {
+    position: absolute;
+    top: 5px;
+    right: 4px;
+    width: 14px;
+    height: 14px;
+    color: currentColor;
+    stroke-width: 2.5;
   }
   .tp-row--own {
     border-style: dashed;
@@ -239,39 +290,6 @@
   .tp-opt:has(input:focus-visible) {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-  }
-  /* 요약 한 줄 : 고른 결과를 문장으로 되읽어 준다 (role=status) */
-  .st-sum {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    margin: 14px 0 0;
-    padding: 12px 14px;
-    border-radius: var(--r-sm);
-    background: var(--surface-2);
-    font-size: var(--fs-sm);
-    line-height: 1.5;
-    color: var(--ink);
-  }
-  .st-sum__ic {
-    flex: none;
-    margin-top: 2px;
-    color: var(--accent-strong);
-  }
-  .st-sum__saved {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-left: 6px;
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    color: var(--ok-strong);
-  }
-  .st-sum__sub {
-    display: block;
-    margin-top: 2px;
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
   }
   /* 왜 못 켜는지·무엇이 잘못됐는지 한 줄. 카드 안 시간 행 아래에 붙는다 */
   .st-note {
@@ -698,28 +716,6 @@
     flex-direction: column;
     gap: 28px;
   }
-  .ra-grp {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .ra-grp__t {
-    margin: 0;
-    padding: 0 4px;
-    font-size: var(--fs-lg);
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .ra-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-    box-shadow: var(--shadow-hairline);
-    overflow: hidden;
-  }
   .ra-row {
     position: relative;
     display: flex;
@@ -833,68 +829,6 @@
     color: var(--accent-strong);
     text-decoration: underline;
     text-underline-offset: 3px;
-  }
-  .ra-foot {
-    margin: -8px 0 0;
-    text-align: center;
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
-  }
-
-  /* ---------- 설정: 본문 · 로그인 전 카드 ---------- */
-  .ra-main {
-    display: flex;
-    flex-direction: column;
-    gap: 28px;
-  }
-  .ra-rec .ac-core {
-    gap: 20px;
-  }
-  /* 로그인 전 기록 카드 */
-  .ra-guest {
-    align-items: center;
-    text-align: center;
-  }
-  .ra-guest__ic {
-    width: 56px;
-    height: 56px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--r-full);
-    background: var(--ok-soft);
-    color: var(--ok-strong);
-  }
-  .ra-guest__t {
-    margin: 0;
-    font-size: var(--fs-xl);
-    font-weight: 800;
-    text-wrap: balance;
-  }
-  .ra-guest__b {
-    margin: -8px 0 0;
-    font-size: 1rem;
-    line-height: 1.6;
-    color: var(--ink-2);
-    text-wrap: balance;
-  }
-  .ra-guest__keep {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: center;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .ra-guest__keep li {
-    padding: 6px 12px;
-    border-radius: var(--r-full);
-    background: var(--surface-2);
-    font-size: var(--fs-sm);
-    color: var(--ink-2);
-  }
-  .ra-guest .ac-chunky {
-    align-self: stretch;
   }
 
   /* ---------- 알림센터 ---------- */
@@ -1050,10 +984,354 @@
     color: var(--ink-2);
   }
 
-  /* ---------- 1024 이상: 설정은 한 열 (로그인 전 카드 안쪽 여백만 조정) ---------- */
+  /* 계정 요약과 설정 항목. 계정 시트 안의 폼이나 알림센터에는 이 행 스타일을 적용하지 않는다. */
+  .ra-settings {
+    padding-top: 10px;
+  }
+  .ra-profile {
+    width: 100%;
+    min-height: 82px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 15px;
+    text-align: left;
+    background: var(--paper);
+    border-radius: var(--r);
+  }
+  .ra-profile__initial {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-size: var(--fs-xl);
+    font-weight: 700;
+  }
+  .ra-profile__user {
+    min-width: 0;
+    flex: 1;
+    line-height: 1.42;
+  }
+  .ra-profile__user b {
+    display: block;
+    font-size: var(--fs-xl);
+    font-weight: 650;
+  }
+  .ra-profile__user span {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ra-profile__action {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+    font-weight: 550;
+    white-space: nowrap;
+  }
+  .ra-guest {
+    position: relative;
+  }
+  .ra-guest h2 {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: 650;
+    text-wrap: balance;
+    word-break: keep-all;
+  }
+  .ra-guest p {
+    margin: 4px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .ra-guest a {
+    color: var(--accent-strong);
+    min-height: 44px;
+  }
+  .ra-guest a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r);
+  }
+  .ra-preferences > section {
+    padding-block: 20px 12px;
+  }
+  .ra-preferences > section + section {
+    border-top: 1px solid var(--line);
+  }
+  .ra-grp__t {
+    margin: 0 0 6px;
+    font-size: var(--fs-lg);
+    font-weight: 700;
+  }
+  .ra-option,
+  .ra-alarm > .ra-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 50px;
+    margin: 0;
+    padding: 7px 0;
+    font-size: var(--fs-md);
+    text-align: left;
+  }
+  .ra-option > svg,
+  .ra-alarm > .ra-row > svg {
+    flex: none;
+    color: var(--ink-2);
+    stroke-width: 1.65;
+  }
+  .ra-option > b {
+    font-weight: 600;
+    margin-right: auto;
+    flex-shrink: 0;
+  }
+  .ra-option > span,
+  .ra-alarm .ra-row__d {
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+    line-height: 1.48;
+  }
+  .ra-option > span {
+    min-width: 0;
+    text-align: right;
+  }
+  .ra-option:disabled {
+    color: var(--ink-3);
+    cursor: default;
+  }
+  .ra-option > svg:last-child {
+    color: var(--ink-3);
+  }
+  .ra-alarm > .ra-row {
+    min-height: 64px;
+    margin-bottom: 6px;
+  }
+  .ra-alarm > .ra-row > svg,
+  .ra-clock {
+    color: var(--accent-strong);
+  }
+  .ra-alarm .ra-row__t {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    font-size: var(--fs-md);
+  }
+  .ra-clock {
+    font-variant-numeric: tabular-nums;
+  }
+  .ra-alarm > .ra-sub {
+    padding: 0;
+  }
+  .ra-alarm .st-sub {
+    margin: 0;
+    padding: 8px 0;
+    min-height: 44px;
+    border: 0;
+  }
+  .ra-alarm .tp-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px 7px;
+  }
+  .ra-alarm .tp-row:not(.tp-row--own) {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 56px;
+    padding: 6px 1px;
+    border: 1px solid transparent;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    line-height: 1.35;
+  }
+  .ra-alarm .tp-row:not(.tp-row--own)[data-on] {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .ra-alarm .tp-row:not(.tp-row--own)[data-on] :is(.tp-row__k, .tp-row__v) {
+    color: inherit;
+  }
+  .ra-alarm .st-time__fs:disabled .tp-row:not(.tp-row--own) {
+    border-color: var(--line-2);
+    border-style: dashed;
+    background: var(--paper);
+    color: var(--ink-2);
+  }
+  .ra-alarm .tp-row--own {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 0;
+    min-height: 44px;
+    border: none;
+    background: none;
+  }
+  .ra-alarm .tp-row--own :is(.tp-row__k, .tp-row__v, .tp-row__go) {
+    color: var(--accent-strong);
+    font-weight: 600;
+    font-size: var(--fs-sm);
+  }
+  .ra-alarm .st-time__fs:disabled .tp-row--own > * {
+    color: var(--ink-3);
+  }
+  .ra-device {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 8px;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+  }
+  .ra-device .ra-hint {
+    color: var(--accent-strong);
+    font-size: inherit;
+    font-weight: 600;
+  }
+  .ra-alarm .st-note {
+    font-size: var(--fs-sm);
+    margin: 0 0 10px;
+  }
+  .ra-confirm,
+  .st-sum {
+    margin: 0;
+    font-size: var(--fs-sm);
+    color: var(--ok-strong);
+  }
+  .st-sum__saved {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .ra-settings .dialog-sheet > .field__help {
+    margin: 16px 0;
+  }
+  .ra-settings .dialog-sheet > .js-cta {
+    margin-top: 16px;
+  }
+  .ra-account .ra-row {
+    padding-inline: 0;
+  }
+  .ra-account .ra-sub {
+    padding-inline: 50px 0;
+  }
+  .ra-account .ra-sub--wide {
+    padding-left: 0;
+  }
+  .ra-account .ra-row + .ra-row::before,
+  .ra-account .ra-sub + .ra-row::before {
+    left: 50px;
+  }
+  .ra-account .ra-row__t {
+    font-size: var(--fs-md);
+  }
+  .ra-account .ra-row__d {
+    overflow-wrap: anywhere;
+    font-size: var(--fs-sm);
+  }
+  .ra-settings .install {
+    box-shadow: none;
+    padding: 0 0 8px;
+    border: none;
+  }
+  @media (max-width: 359px) {
+    .ra-profile {
+      padding-inline: 10px;
+      gap: 8px;
+    }
+    .ra-profile__initial {
+      width: 38px;
+      height: 38px;
+    }
+    .ra-option,
+    .ra-alarm > .ra-row {
+      gap: 8px;
+    }
+    .ra-alarm .tp-row__ck {
+      top: 3px;
+      right: 2px;
+      width: 12px;
+      height: 12px;
+    }
+    .ra-account .ra-sub {
+      padding-left: 0;
+    }
+  }
+  @media (hover: hover) {
+    .ra-profile:hover {
+      background: var(--surface-2);
+    }
+    a.ra-option:hover,
+    button.ra-option:enabled:hover,
+    .ra-alarm .tp-row--own:hover {
+      color: var(--accent-strong);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    .ra-alarm .st-time__fs:enabled .tp-row:not(.tp-row--own):hover {
+      border-color: var(--accent-strong);
+    }
+  }
   @media (min-width: 1024px) {
-    .ra-rec .ac-core {
-      padding: 20px 18px;
+    .ra-settings {
+      max-width: 1080px;
+      padding-top: 0;
+    }
+    .ra-profile,
+    .ra-preferences {
+      background: var(--surface);
+      border-radius: var(--r);
+    }
+    .ra-profile {
+      padding: 22px 28px;
+    }
+    .ra-profile__action {
+      font-size: var(--fs-md);
+    }
+    .ra-preferences {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0 56px;
+      margin-top: 22px;
+      padding: 0 28px;
+    }
+    .ra-preferences > section {
+      padding-block: 26px 20px;
+    }
+    .ra-preferences > section + section:not(.ra-support) {
+      border: 0;
+    }
+    .ra-alarm:only-of-type,
+    .ra-alarm:nth-last-child(2) {
+      grid-column: 1 / -1;
+    }
+    .ra-grp__t {
+      font-size: var(--fs-xl);
+      margin-bottom: 14px;
+    }
+    .ra-support {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0 42px;
+    }
+    .ra-support h2 {
+      grid-column: 1 / -1;
     }
   }
 }

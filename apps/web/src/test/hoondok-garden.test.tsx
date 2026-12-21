@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,7 @@ vi.mock("@/features/hoondok/missions-api", () => ({
   missionsAPI: { complete: vi.fn(), summary: vi.fn() },
 }));
 vi.mock("@/features/hoondok/history-api", () => ({ historyAPI: { month: vi.fn() } }));
+vi.mock("@/features/hoondok/note/notes-api", () => ({ notesAPI: { list: vi.fn() } }));
 vi.mock("@/features/hoondok/weekly/api", () => ({
   weeklyAPI: { get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() },
 }));
@@ -37,6 +38,7 @@ import { historyAPI } from "@/features/hoondok/history-api";
 import type { JeongseongPeriodResponse } from "@/features/hoondok/jeongseong-api";
 import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { missionsAPI } from "@/features/hoondok/missions-api";
+import { notesAPI } from "@/features/hoondok/note/notes-api";
 import { type WeeklyBookmarkWeek, weeklyAPI } from "@/features/hoondok/weekly/api";
 import { identityAPI } from "@/features/identity/api";
 
@@ -125,26 +127,24 @@ describe("GardenScreen 비로그인 아이콘", () => {
 });
 
 describe("GardenScreen 로그인", () => {
-  it("프로필 이니셜 · 지난 주들(주 범위 · 책갈피 · 엮인 줄)을 그리고 누적일·달력은 두지 않는다", async () => {
+  it("최신 구절부터 보고, 한 주를 펼치면 출처와 켜진 별만 나온다", async () => {
     loggedIn();
     const { container } = renderGarden();
-
-    expect(await screen.findByRole("heading", { name: "지난 주들" })).toBeInTheDocument();
-    expect(screen.getByText("효진")).toBeInTheDocument();
-    expect(container.querySelector(".gd-profile__av")).toHaveTextContent("효");
-
+    await screen.findByRole("heading", { name: "지난 주들" });
     expect(weeklyAPI.list).toHaveBeenCalledWith(null);
-    expect(screen.getByText("8월 30일 – 9월 5일")).toBeInTheDocument();
-    expect(screen.getByText("사랑은 주고 잊어버리는 것입니다.")).toBeInTheDocument();
-    expect(container.querySelector(".wk-past__s")).toHaveTextContent("천성경 1권");
-    const lines = screen.getByRole("list", { name: "8월 30일 – 9월 5일 엮인 줄" });
-    // 엮인 줄은 짧은 날짜(시안 s10)
-    expect(lines).toHaveTextContent("9.1 화");
+    expect(screen.getByRole("button", { name: /8월 30일 – 9월 5일$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "9월 1일 화요일" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("먼저 사랑하라")).toBeInTheDocument();
+    expect(screen.queryByText("사랑은 주고 잊어버리는 것입니다.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "한 주 펼치기" }));
+    const sheet = within(screen.getByRole("dialog", { name: /8월 30일 – 9월 5일$/ }));
+    const card = sheet.getByRole("article", { name: "그 주 책갈피 카드" });
+    expect(card).toHaveTextContent("사랑은 주고 잊어버리는 것입니다.");
+    expect(card).toHaveTextContent("천성경 1권");
+    expect(sheet.getByRole("img", { name: "그 주 별자리: 화요일" })).toBeInTheDocument();
+    const lines = sheet.getByRole("list", { name: /8월 30일 – 9월 5일 엮인 줄$/ });
+    expect(lines).toHaveTextContent("9월 1일 화요일");
     expect(lines).toHaveTextContent("먼저 사랑하라");
-    // 꽂힌 날 · 그 주 별자리(켜진 별만, 시안 10)
-    expect(screen.getByText("9월 6일에 꽂아 두었어요")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "그 주 별자리: 화요일" })).toBeInTheDocument();
-
     expect(screen.queryByText("누적일")).toBeNull();
     expect(screen.queryByText(/연속/)).toBeNull();
     expect(container.querySelectorAll(".gd-cal__day")).toHaveLength(0);
@@ -153,44 +153,122 @@ describe("GardenScreen 로그인", () => {
     expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
   });
 
-  it("주마다 그 주 책갈피를 사진 카드 썸네일로 두고, 맨 위(가장 최근) 주만 큰 썸네일 칸이다(시안 s10)", async () => {
+  it("공개 카드가 없는 주는 사진을 두지 않고 구절 없는 별을 골라도 전날 구절을 남기지 않는다", async () => {
     loggedIn();
-    vi.mocked(weeklyAPI.list).mockResolvedValue({ items: [PAST_WEEK, OLDER_WEEK], next_before: null });
+    vi.mocked(weeklyAPI.list).mockResolvedValue({
+      items: [{ ...PAST_WEEK, card: null, star_dates: ["2026-09-01", "2026-09-03"] }, OLDER_WEEK],
+      next_before: null,
+    });
     const { container } = renderGarden();
-
-    await screen.findByText("8월 23일 – 29일");
-    const items = container.querySelectorAll(".wk-past__item");
-    expect(items).toHaveLength(2);
-    // 문장은 큰 본문이 아니라 사진 카드 위에 얹힌다
-    for (const item of items) {
-      const card = item.querySelector('.pc[aria-label="그 주 책갈피 카드"]');
-      expect(card).not.toBeNull();
-      expect(card).toHaveTextContent("사랑은 주고 잊어버리는 것입니다.");
-    }
-    expect(container.querySelector(".wk-past__q")).toBeNull();
-    expect(items[0]).toHaveClass("wk-past__item--top");
-    expect(items[1]).not.toHaveClass("wk-past__item--top");
-    // 켜진 별이 없는 주는 빈 별자리 타일을 두지 않는다
-    expect(items[1].querySelector(".wk-tile")).toBeNull();
+    await screen.findByText("먼저 사랑하라");
+    expect(container.querySelector(".gd-cover")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "9월 3일 목요일" }));
+    expect(screen.queryByText("먼저 사랑하라")).toBeNull();
+    expect(screen.getByText("이날은 훈독을 마친 별이 남아 있어요.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "한 주 펼치기" }));
+    const detail = within(screen.getByRole("dialog"));
+    expect(detail.queryByRole("article")).toBeNull();
+    expect(detail.getByRole("img", { name: "그 주 별자리: 화·목요일" })).toBeInTheDocument();
+    fireEvent.click(detail.getByRole("button", { name: "닫기" }));
+    fireEvent.click(screen.getByRole("button", { name: "더 오래된 주" }));
+    expect(screen.getByText("사랑은 주고 잊어버리는 것입니다.")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "훈독한 날의 별" })).toBeNull();
+    expect(screen.getByRole("button", { name: "더 오래된 주" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "더 최근 주" }));
+    expect(screen.getByText("먼저 사랑하라")).toBeInTheDocument();
   });
 
-  it("꽂힌 주가 없으면 빈 안내만 두고, 다음 쪽이 있으면 '더 보기' 로 이어 읽는다", async () => {
+  it("하늘에서 가로로 밀면 한 주씩 움직이고 세로 스크롤·확대·끝 주는 그대로 둔다", async () => {
+    loggedIn();
+    vi.mocked(weeklyAPI.list).mockResolvedValue({ items: [PAST_WEEK, OLDER_WEEK], next_before: null });
+    renderGarden();
+    const sky = await screen.findByRole("group", { name: "훈독한 날의 별" });
+    const start = { clientX: 100, clientY: 160 };
+    const right = { clientX: 200, clientY: 165 };
+    fireEvent.touchStart(sky, { touches: [start] });
+    fireEvent.touchEnd(sky, { changedTouches: [{ clientX: 190, clientY: 290 }] });
+    fireEvent.touchStart(sky, { touches: [start, right] });
+    fireEvent.touchEnd(sky, { changedTouches: [right] });
+    expect(screen.getByText("먼저 사랑하라")).toBeInTheDocument();
+
+    fireEvent.touchStart(sky, { touches: [start] });
+    fireEvent.touchEnd(sky, { changedTouches: [right] });
+    const older = screen.getByRole("button", { name: /8월 23일 – 29일$/ });
+    fireEvent.touchStart(older, { touches: [start] });
+    fireEvent.touchEnd(older, { changedTouches: [right] });
+    expect(weeklyAPI.list).toHaveBeenCalledTimes(1);
+    fireEvent.touchStart(older, { touches: [right] });
+    fireEvent.touchEnd(older, { changedTouches: [start] });
+    expect(screen.getByText("먼저 사랑하라")).toBeInTheDocument();
+  });
+
+  it("내가 쓴 한 줄을 열 때만 해당 주의 일요일부터 토요일까지 직접 쓴 글을 모은다", async () => {
+    loggedIn();
+    const note = (date: string, text: string) => ({
+      id: date,
+      kind: "daily" as const,
+      note_date: date,
+      text,
+      card_id: null,
+      created_at: "2026-09-01T01:00:00Z",
+      updated_at: "2026-09-01T01:00:00Z",
+    });
+    vi.mocked(notesAPI.list).mockResolvedValue({
+      items: [note("2026-09-05", "토요일 글"), note("2026-08-30", "일요일 글"), note("2026-08-29", "이전 주 글")],
+      next_before: null,
+    });
+    renderGarden();
+    fireEvent.click(await screen.findByRole("button", { name: "한 주 펼치기" }));
+    expect(notesAPI.list).not.toHaveBeenCalled();
+    const open = screen.getByRole("button", { name: /이 주에 내가 쓴 한 줄/ });
+    fireEvent.click(open);
+    const notes = await screen.findByRole("list", { name: "이 주에 적은 오늘의 한 줄" });
+    expect(notesAPI.list).toHaveBeenCalledWith("daily", "2026-09-06", 7);
+    expect(notes).toHaveTextContent(/일요일 글.*토요일 글/);
+    expect(notes).not.toHaveTextContent("이전 주 글");
+    expect(screen.getByRole("link", { name: "나의 한 줄 전체 보기" })).toHaveAttribute("href", "/records/notes");
+    fireEvent.click(open);
+    expect(screen.queryByText("토요일 글")).toBeNull();
+  });
+
+  it("기록이 없어도 공개된 책갈피 탭 셋으로 바로 갈 수 있다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+    try {
+      loggedIn();
+      vi.mocked(weeklyAPI.list).mockResolvedValue({ items: [], next_before: null });
+      renderGarden();
+      const nav = within(await screen.findByRole("navigation", { name: "책갈피 바로가기" }));
+      expect(nav.getByRole("link", { name: "책장" })).toHaveAttribute("href", "/bookmarks");
+      expect(nav.getByRole("link", { name: "모음" })).toHaveAttribute("href", "/bookmarks?filter=collections");
+      expect(nav.getByRole("link", { name: "내 카드" })).toHaveAttribute("href", "/bookmarks?filter=shared");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("꽂힌 주가 없으면 오늘 훈독으로 안내하고, 다음 쪽이 있으면 '더 보기' 로 이어 읽는다", async () => {
     loggedIn();
     vi.mocked(weeklyAPI.list)
       .mockResolvedValueOnce({ items: [], next_before: null })
       .mockResolvedValue({ items: [OLDER_WEEK], next_before: null });
     const { unmount } = renderGarden();
     expect(await screen.findByText("한 주를 마치면 그 주의 책갈피와 엮인 줄이 여기에 꽂혀요.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "오늘 훈독 보기" })).toHaveAttribute("href", "/");
     unmount();
 
     vi.mocked(weeklyAPI.list)
       .mockResolvedValueOnce({ items: [PAST_WEEK], next_before: "2026-08-30" })
       .mockResolvedValue({ items: [OLDER_WEEK], next_before: null });
     renderGarden();
-    fireEvent.click(await screen.findByRole("button", { name: "더 보기" }));
-    expect(await screen.findByText("8월 23일 – 29일")).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /8월 30일 – 9월 5일$/ }));
+    expect(screen.getByText("9월 6일에 꽂아 두었어요")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
+    const older = await screen.findByRole("button", { name: /2026년 8월 23일 – 29일/ });
     expect(weeklyAPI.list).toHaveBeenLastCalledWith("2026-08-30");
     expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
+    fireEvent.click(older);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: /8월 23일 – 29일$/ })).toBeInTheDocument();
   });
 
   it("불러오는 동안 실제 카드 높이의 자리 지킴을 둔다 — 글자 한 줄이 아니다", async () => {
@@ -289,7 +367,7 @@ describe("GardenScreen 로그인", () => {
     expect(screen.getByRole("link", { name: /지금 하는 정성/ })).toHaveAttribute("href", "/jeongseong");
   });
 
-  it("5xx 면 '기록을 불러오지 못했어요' + 다시 시도로 두 질의를 다시 읽는다", async () => {
+  it("주간 기록이 실패해도 모아 보기를 열 수 있고 다시 시도해 복구한다", async () => {
     loggedIn();
     vi.mocked(weeklyAPI.list).mockRejectedValue(new ApiError(500, { message: "boom" }));
     const { container } = renderGarden();
@@ -298,7 +376,8 @@ describe("GardenScreen 로그인", () => {
     expect(
       await screen.findByRole("heading", { name: "기록을 불러오지 못했어요" }, { timeout: 5000 }),
     ).toBeInTheDocument();
-    expect(container.querySelector(".wk-past")).toBeNull();
+    expect(container.querySelector(".gd-week")).toBeNull();
+    expect(screen.getByRole("link", { name: "지난 훈독" })).toHaveAttribute("href", "/garden/past");
 
     vi.mocked(weeklyAPI.list).mockResolvedValue({ items: [PAST_WEEK], next_before: null });
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));

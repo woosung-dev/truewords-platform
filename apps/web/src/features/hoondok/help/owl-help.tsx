@@ -63,15 +63,30 @@ export function OwlHelp() {
   const path = usePathname();
   const [pending, setPending] = useState<Choice | null>(null);
   if (path === "/start" || path === "/onboarding" || path.startsWith("/onboarding/")) return null;
-  return <PageHelp key={path} home={path === "/"} pending={pending} setPending={setPending} />;
+  return (
+    <PageHelp
+      key={path}
+      home={path === "/"}
+      isFooter={
+        path === "/garden" ||
+        path === "/settings" ||
+        path === "/bookmarks" ||
+        path.startsWith("/bookmarks/collections/")
+      }
+      pending={pending}
+      setPending={setPending}
+    />
+  );
 }
 
 function PageHelp({
   home,
+  isFooter,
   pending,
   setPending,
 }: {
   home: boolean;
+  isFooter: boolean;
   pending: Choice | null;
   setPending: (choice: Choice | null) => void;
 }) {
@@ -152,7 +167,12 @@ function PageHelp({
   }
   return (
     <>
-      <div className="oh-launch" hidden={!!screen || !!step} data-html2canvas-ignore="">
+      <div
+        className="oh-launch"
+        data-footer={isFooter || undefined}
+        hidden={!!screen || !!step}
+        data-html2canvas-ignore=""
+      >
         {hint && (
           <div className="oh-hint">
             <button type="button" onClick={() => trigger.current?.click()}>
@@ -178,6 +198,7 @@ function PageHelp({
           <img src={HELP_ICON} alt="" width="54" height="54" />
           <span>도움</span>
         </button>
+        {isFooter && <span className="oh-beta">독립 운영 베타</span>}
       </div>
       {screen && (
         <dialog

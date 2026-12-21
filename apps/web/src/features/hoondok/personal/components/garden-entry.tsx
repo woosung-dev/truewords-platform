@@ -3,20 +3,14 @@
 // 관심사와 마음 진입. 답은 로그인이면 계정, 아니면 이 기기에 두므로 로그인과 상관없이 보인다.
 // 바꾸는 곳은 설정 "나에게 맞추기" 한 줄이고, 아직 고르지 않았으면 나의 정원 맨 아래에 한 줄로 알린다.
 // 책갈피 플래그가 꺼지면 맞춘 카드가 없으므로 그리지 않는다.
-import { ChevronRight, Sprout } from "lucide-react";
+import { Bookmark, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useIsClient } from "@/lib/use-is-client";
 import { isHoondokCardsEnabled } from "../../flag";
-import { interestLabel, moodLabel } from "../options";
+import { interestLabel, moodLabel, READING_LENGTH_OPTIONS, READING_TIME_OPTIONS } from "../options";
 import { usePersonalAnswers } from "../use-personal";
 
 export const INTERESTS_PATH = "/garden/interests";
-
-/** "가정과 부부 외 1개" — 고른 이름 첫 개와 나머지 개수. */
-function answersSummary(names: string[]): string {
-  if (names.length === 0) return "아직 고르지 않았어요";
-  return names.length === 1 ? names[0] : `${names[0]} 외 ${names.length - 1}개`;
-}
 
 function useAnswerNames(): string[] {
   const { answers } = usePersonalAnswers();
@@ -27,19 +21,23 @@ function useAnswerNames(): string[] {
 
 /** 설정 "나에게 맞추기" 묶음의 한 줄. 묶음 제목·플래그 판단은 설정 화면이 한다. */
 export function PersonalSettingsRow() {
-  const names = useAnswerNames();
+  const { answers } = usePersonalAnswers();
+  const isClient = useIsClient();
+  const interests = answers.interests.map(interestLabel).filter(Boolean);
+  const reading = [
+    READING_TIME_OPTIONS.find((item) => item.id === answers.readingTime)?.label,
+    READING_LENGTH_OPTIONS.find((item) => item.id === answers.readingLength)?.label,
+  ].filter(Boolean);
+  const summary =
+    interests.length > 2
+      ? `${interests[0]} 외 ${interests.length - 1}개`
+      : (interests.length ? interests : reading).join(" · ");
   return (
-    <Link className="ra-row" href={INTERESTS_PATH}>
-      <span className="ra-chip" aria-hidden="true">
-        <Sprout size={20} />
-      </span>
-      <span className="ra-row__bd">
-        <b className="ra-row__t">관심사와 마음</b>
-        <span className="ra-row__d">{answersSummary(names)}</span>
-      </span>
-      <span className="ra-go" aria-hidden="true">
-        <ChevronRight size={20} />
-      </span>
+    <Link className="ra-option" href={INTERESTS_PATH}>
+      <Bookmark size={20} aria-hidden="true" />
+      <b>관심사와 읽기</b>
+      <span>{isClient ? summary || "고르기" : ""}</span>
+      <ChevronRight size={18} aria-hidden="true" />
     </Link>
   );
 }

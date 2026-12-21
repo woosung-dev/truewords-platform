@@ -25,7 +25,7 @@ export const PUSH_MESSAGES = {
   permission: "브라우저 설정에서 알림을 허용해 주세요",
   pushDisabled: "알림 준비가 아직 끝나지 않았어요. 잠시 뒤 다시 시도해 주세요",
   failed: "알림을 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요",
-  otherDevice: "이 기기에서 받으려면 다시 켜 주세요",
+  otherDevice: "이 기기는 아직 알림을 받지 않아요",
   browser: "이 브라우저에서는 알림을 켤 수 없어요. Chrome·Safari 의 일반 창(시크릿 창 제외)에서 열어 켜 주세요",
 } as const;
 
@@ -77,6 +77,8 @@ function requestPermissionNow(): Promise<NotificationPermission> {
 }
 
 async function currentSubscription(): Promise<PushSubscription | null> {
+  // 권한을 아직 정하지 않은 기기에서는 받을 수 없다. 이때 구독을 조회하면 일부 WebKit에서 응답이 멈춘다.
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return null;
   if (typeof navigator === "undefined" || !navigator.serviceWorker) return null;
   const registration = await navigator.serviceWorker.ready;
   return registration.pushManager.getSubscription();
@@ -115,6 +117,8 @@ export function usePushNotifications() {
     retry: false,
   });
   const prefs = prefsQuery.data ?? DEFAULT_PREFS;
+  const isDeviceMissing =
+    support === "ready" && prefs.read_enabled && (hasDeviceSubscription === false || prefs.subscription_count === 0);
 
   // 서버는 켜졌다는데 이 기기에 구독이 없으면(다른 기기에서 켰거나 브라우저 데이터 삭제) 보조 문구를 띄운다.
   useEffect(() => {
@@ -165,10 +169,12 @@ export function usePushNotifications() {
         read_time: intent.readTime,
       });
     },
-    onSuccess: (next) => {
+    onSuccess: (next, intent) => {
       setMessage(null);
       applyPrefs(next);
-      setHasDeviceSubscription(next.read_enabled ? true : null);
+      // 시각만 바꾸는 PUT은 이 브라우저에 구독을 만들지 않는다.
+      if (!next.read_enabled) setHasDeviceSubscription(null);
+      else if (intent.permission) setHasDeviceSubscription(true);
     },
     onError: (error) => {
       if (error instanceof PushPermissionError) {
@@ -198,7 +204,7 @@ export function usePushNotifications() {
     mutation.mutate({
       readEnabled,
       readTime: patch.readTime ?? prefs.read_time,
-      permission: readEnabled && !prefs.read_enabled ? requestPermissionNow() : null,
+      permission: patch.readEnabled && (!prefs.read_enabled || isDeviceMissing) ? requestPermissionNow() : null,
     });
   };
 
@@ -209,13 +215,13 @@ export function usePushNotifications() {
     prefs,
     /** 서버 설정을 실제로 읽었다 — 그 전의 prefs 는 DEFAULT_PREFS(꺼짐)라 "켜져 있지 않다" 의 근거가 못 된다 */
     isPrefsReady: prefsQuery.isSuccess,
+    retryPrefs: () => void prefsQuery.refetch(),
     /** 서버 설정 읽기가 끝났다(성공·실패) — 실패면 알림 제안을 못 하므로 다음 안내로 넘긴다 */
     isPrefsSettled: prefsQuery.isSuccess || prefsQuery.isError,
     isSaving: mutation.isPending,
     message,
     /** 서버는 켜졌는데 이 기기 구독이 없거나, 서버 구독 행이 하나도 없을 때(발송기가 지운 경우) true */
-    isDeviceMissing:
-      support === "ready" && prefs.read_enabled && (hasDeviceSubscription === false || prefs.subscription_count === 0),
+    isDeviceMissing,
     toggle: (readEnabled: boolean) => submit({ readEnabled }),
     /** 알림 받기 제안 카드의 주 버튼. 클릭 핸들러에서 바로 불러야 한다(권한 요청이 제스처 안에서 시작된다). readTime 을 주면 같은 PUT 에 싣는다. */
     enable: (readTime?: string) => submit({ readEnabled: true, readTime }),

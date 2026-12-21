@@ -1,7 +1,8 @@
 "use client";
 
 // 제목 하나와 본문을 담는 공용 시트 껍데기 (기록 로그인 확인 · 배경음 설정 · 말씀 보기). ReaderSheet 와 같은 <dialog> 패턴 — 배경막·Esc·포커스 가둠은 dialog 가 맡고,
-// 열리면 제목으로 포커스를 옮기며 닫히면 연 곳으로 돌려준다. 닫기 버튼은 각 시트가 자기 문구로 둔다.
+// 열리면 제목으로 포커스를 옮기며 닫히면 연 곳으로 돌려준다. 긴 본문은 고정 닫기 버튼을 선택할 수 있다.
+import { X } from "lucide-react";
 import { type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
 
 /** dialog 를 모달로 연다. showModal 이 없는 브라우저는 open 속성만 붙인다. 이미 열려 있으면 그대로 둔다. */
@@ -14,10 +15,13 @@ export function openDialog(dialog: HTMLDialogElement): void {
 export function DialogSheet({
   title,
   onClose,
+  showCloseButton = false,
   children,
 }: {
   title: ReactNode;
   onClose: () => void;
+  /** 긴 본문을 스크롤해도 제목과 닫기가 보이는 시트 */
+  showCloseButton?: boolean;
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -44,14 +48,29 @@ export function DialogSheet({
     if (event.target === dialogRef.current) onClose();
   }
 
+  const heading = (
+    <h2 className="js-title" id={titleId} tabIndex={-1} ref={titleRef}>
+      {title}
+    </h2>
+  );
+
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: 네이티브 dialog 의 바깥(backdrop) 클릭 닫기이고, Esc 닫기는 브라우저가 처리한다
     <dialog className="sheet" ref={dialogRef} aria-labelledby={titleId} onClose={onClose} onClick={handleBackdrop}>
       <div className="sheet__panel dialog-sheet">
-        <div className="sheet__grip" aria-hidden="true" />
-        <h2 className="js-title" id={titleId} tabIndex={-1} ref={titleRef}>
-          {title}
-        </h2>
+        {showCloseButton ? (
+          <header className="dialog-sheet__head">
+            {heading}
+            <button type="button" className="icon-btn" aria-label="닫기" onClick={onClose}>
+              <X size={21} aria-hidden="true" />
+            </button>
+          </header>
+        ) : (
+          <>
+            <div className="sheet__grip" aria-hidden="true" />
+            {heading}
+          </>
+        )}
         {children}
       </div>
     </dialog>

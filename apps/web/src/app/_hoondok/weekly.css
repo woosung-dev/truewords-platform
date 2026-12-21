@@ -227,26 +227,20 @@
     grid-template-columns: 108px minmax(0, 1fr);
     gap: 8px;
   }
-  /* 정원 지난 주들 사진 카드(.wk-past__card)도 같은 글자 비율을 쓴다 */
-  .wk-fold__card .pc__text,
-  .wk-past__card .pc__text {
+  .wk-fold__card .pc__text {
     font-size: 8.4cqw;
   }
   /* 긴 말씀은 cards.css 의 단계 비율(7 : 6.3 : 5.6 : 4.9)을 그대로 키워 카드가 늘어나지 않게 한다 */
-  .wk-fold__card.pc--q-m .pc__text,
-  .wk-past__card.pc--q-m .pc__text {
+  .wk-fold__card.pc--q-m .pc__text {
     font-size: 7.56cqw;
   }
-  .wk-fold__card.pc--q-s .pc__text,
-  .wk-past__card.pc--q-s .pc__text {
+  .wk-fold__card.pc--q-s .pc__text {
     font-size: 6.72cqw;
   }
-  .wk-fold__card.pc--q-xs .pc__text,
-  .wk-past__card.pc--q-xs .pc__text {
+  .wk-fold__card.pc--q-xs .pc__text {
     font-size: 5.88cqw;
   }
-  .wk-fold__card .pc__foot,
-  .wk-past__card .pc__foot {
+  .wk-fold__card .pc__foot {
     display: none;
   }
   .wk-fold__h {
@@ -346,7 +340,7 @@
     color: var(--sky-ink-light-2);
   }
 
-  /* ---------- 엮인 줄 목록 (접기 · 정원) ---------- */
+  /* ---------- 엮인 줄 목록 (접기) ---------- */
   .wk-fold__lines {
     display: flex;
     flex-direction: column;
@@ -356,34 +350,21 @@
     border-left: 2px solid var(--accent-soft);
     list-style: none;
   }
-  /* 정원 엮인 줄은 왼쪽 선 없이 짧은 날짜 + 한 줄 문장(시안 s10) */
-  .wk-past__lines {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .wk-fold__lines li,
-  .wk-past__lines li {
+  .wk-fold__lines li {
     display: flex;
     align-items: baseline;
     gap: 8px;
     min-width: 0;
   }
-  .wk-fold__lines span,
-  .wk-past__lines span {
+  .wk-fold__lines span {
     flex: none;
     font-size: var(--fs-2xs);
     color: var(--ink-3);
   }
-  .wk-fold__lines span,
-  .wk-past__lines span {
+  .wk-fold__lines span {
     font-variant-numeric: tabular-nums;
   }
-  .wk-fold__lines p,
-  .wk-past__lines p {
+  .wk-fold__lines p {
     overflow: hidden;
     min-width: 0;
     margin: 0;
@@ -471,107 +452,417 @@
     color: var(--ink-3);
   }
 
-  /* ---------- 정원 지난 주들 ---------- */
-  .wk-past {
+  /* 정원에서 한 주씩 펼쳐 본다. 하늘과 읽는 면이 항상 한 장으로 이어진다. */
+  .gd-week {
+    position: relative;
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  .gd-sky {
+    touch-action: pan-y pinch-zoom;
+    overflow: clip;
+    display: grid;
+    justify-items: center;
+    padding: 5px 0 48px;
+    background:
+      linear-gradient(0deg, var(--photo-shade-38), var(--photo-shade-18) 53%, var(--photo-shade-38)),
+      url("/hoondok/photos/sky-night.webp") center 84% / cover var(--sky-night-2);
+    color: var(--sky-ink-light);
+  }
+  .gd-step {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    justify-content: space-between;
+    width: min(100%, 460px);
+    padding-inline: 10px;
+  }
+  .gd-step button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+    min-width: 44px;
+    font-size: var(--fs-lg);
+    font-weight: 620;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    border-radius: var(--r-sm);
+  }
+  .gd-step button:where(:disabled) {
+    cursor: default;
+    opacity: 0.38;
+  }
+  .gd-sky button:where(:focus-visible) {
+    outline-color: var(--sky-ink-light);
+  }
+  .gd-sky[data-direction="older"] {
+    --gd-shift: -22px;
+  }
+  .gd-sky[data-direction="newer"] {
+    --gd-shift: 22px;
+  }
+  .gd-stars {
+    animation: gd-stars-in 260ms var(--walk);
+    position: relative;
     margin: 0;
     padding: 0;
-    list-style: none;
-  }
-  .wk-past__item {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 12px;
-  }
-  /* 시안 s10: 왼쪽 그 주 책갈피 사진 카드, 오른쪽 그 주 별자리(카드 높이만큼 선다). 맨 위(가장 최근) 주만 112px, 그 전 주는 84px */
-  .wk-past__row {
-    display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    gap: 8px;
-  }
-  .wk-past__item--top .wk-past__row {
-    grid-template-columns: 112px minmax(0, 1fr);
-  }
-  /* 카드가 없는 주는 별자리만 폭 전체로 */
-  .wk-past__row.wk-past__row--stars {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* 카드도 켜진 별도 없는 주는 빈 줄을 두지 않는다 */
-  .wk-past__row:empty {
-    display: none;
-  }
-  .wk-past__card {
-    border-radius: 10px;
-  }
-  /* 정원에서는 별자리 이름표를 보이지 않는다(읽기용 이름은 aria-label 에 남는다) */
-  .wk-past .wk-tile {
-    padding: 8px 0;
-  }
-  .wk-past .wk-tile__cap {
-    display: none;
-  }
-  .wk-past__info {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    border: none;
+    width: min(400px, max(308px, 88%), 100%);
     min-width: 0;
+    height: clamp(112px, 16.5dvh, 158px);
   }
-  .wk-past__meta {
+  .gd-stars > svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--sky-star-warm);
+    stroke-width: 1.45;
+    opacity: 0.72;
+  }
+  .gd-stars button {
+    position: absolute;
+    translate: -50% -50%;
     display: flex;
-    align-items: baseline;
+    align-items: center;
+    justify-content: center;
+    width: min(44px, calc(100% / 7));
+    height: 44px;
+    border: 1px solid transparent;
+    border-radius: var(--r-full);
+    color: var(--sky-star-warm);
+    transition:
+      background 160ms,
+      border-color 160ms,
+      box-shadow 160ms;
+  }
+  .gd-stars button:where([aria-pressed="true"]) {
+    color: var(--sky-moon);
+    background: var(--gold-16);
+    border-color: var(--sky-star-warm);
+    box-shadow: 0 2px 14px var(--sky-star-glow);
+  }
+  .gd-stars :where(button) span {
+    position: absolute;
+    top: 100%;
+    font-size: var(--fs-xs);
+    line-height: 1.25;
+    font-weight: 600;
+    color: var(--sky-ink-light);
+    text-shadow:
+      0 1px 3px var(--photo-shade-90),
+      0 1px 6px var(--sky-night-1);
+  }
+  .gd-stars :where(button[aria-pressed="true"]) span {
+    color: var(--sky-moon);
+    font-weight: 750;
+  }
+  .gd-leaf {
+    position: relative;
+    margin-top: -22px;
+    padding: 7px var(--gutter) 0;
+    border-radius: 22px 22px 0 0;
+    background: var(--surface);
+  }
+  .gd-leaf__top {
+    display: flex;
     justify-content: space-between;
-    gap: 8px;
-  }
-  .wk-past__d {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
     font-size: var(--fs-sm);
-    font-weight: 700;
-    color: var(--ink);
+    color: var(--ink-2);
   }
-  .wk-past__pin {
-    font-size: var(--fs-2xs);
-    font-weight: 500;
-    color: var(--ink-3);
+  .gd-leaf__top button {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 44px;
+    color: var(--accent-strong);
+    font-weight: 650;
   }
-  .wk-past__pin[data-today] {
-    font-weight: 700;
-    color: var(--ok-strong);
+  /* 제목과 사진을 한 번에 누르는 영역으로 두고 키보드 탭 순서는 한 자리만 쓴다. */
+  .gd-leaf__top button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
   }
-  .wk-past__s {
+  .gd-pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 102px;
+    padding: 2px 6px 20px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .gd-pick > div {
+    min-width: 0;
+    animation: gd-line-in 220ms var(--walk);
+  }
+  .gd-quote {
+    margin: 0 0 7px;
+    font-family: var(--font-word);
+    font-weight: 600;
+    font-size: clamp(1.24rem, 5.55vw, var(--fs-3xl));
+    letter-spacing: -0.02em;
+    line-height: 1.52;
+    max-width: 16em;
+    text-wrap: balance;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  .gd-pick small,
+  .gd-lines small {
+    display: block;
+    color: var(--ink-2);
+    font-size: var(--fs-xs);
+  }
+  .gd-pick small {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .gd-no-line {
+    margin: 8px 0;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+  .gd-cover {
+    width: clamp(62px, 18vw, 82px);
+    flex: none;
+    aspect-ratio: 4 / 5;
+    position: relative;
+    background-size: cover;
+    background-position: center;
+    background-color: var(--surface-2);
+    border-radius: 7px;
+  }
+  .gd-pick .gd-cover {
+    rotate: 4deg;
+    border: 4px solid var(--surface);
+    box-shadow: 0 2px 9px var(--photo-shade-18);
+    transition: transform 220ms var(--walk);
+  }
+  .gd-pick .gd-cover::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    right: 8px;
+    width: 11px;
+    height: 23px;
+    background: var(--tassel);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  }
+  .gd-weeks,
+  .gd-lines,
+  .gd-writing ul {
+    list-style: none;
     margin: 0;
+    padding: 0;
+  }
+  .gd-weeks button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 60px;
+    padding: 12px 0;
+    border-radius: var(--r-xs);
+    text-align: left;
+  }
+  .gd-weeks button:where([aria-current]) {
+    color: var(--accent-strong);
+  }
+  .gd-weeks :where(button) > span:where(:not(.gd-cover)) {
+    min-width: 0;
+    flex: 1;
+  }
+  .gd-weeks .gd-cover {
+    width: 46px;
+  }
+  .gd-weeks :where(button span) span {
+    display: block;
+    margin-top: 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+  }
+  .gd-weeks li:where(:not(:first-child)),
+  .gd-lines li:where(:not(:first-child)),
+  .gd-writing li:where(:not(:first-child)) {
+    border-top: 1px solid var(--line);
+  }
+  .gd-card {
+    isolation: isolate;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: clamp(170px, 22dvh, 214px);
+    padding: 18px 20px;
+    background-color: var(--espresso);
+    background-position: center;
+    background-size: cover;
+    border-radius: var(--r);
+    color: var(--surface);
+  }
+  .gd-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(var(--photo-shade-18), var(--photo-shade-66) 52%, var(--photo-shade-90));
+  }
+  .gd-card p {
+    margin: 34px 0 9px;
+    font-size: var(--fs-xl);
+    font-family: var(--font-word);
+    line-height: 1.55;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .gd-card small {
+    font-size: var(--fs-xs);
+  }
+  .gd-card .wk-tile {
+    align-self: flex-start;
+    min-height: 0;
+    width: 76px;
+    margin-bottom: auto;
+    padding: 0;
+    overflow: visible;
+    background: none;
+  }
+  .gd-card .wk-tile__const {
+    width: 100%;
+  }
+  .gd-card .wk-tile__cap {
+    display: none;
+  }
+  .gd-detail .sect__title {
+    margin: 20px 0 0;
+  }
+  .gd-origin,
+  .gd-detail time,
+  .gd-disclose small {
+    display: block;
+    margin: 5px 0 0;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+  }
+  .gd-weeks small {
+    display: block;
+    margin-top: 4px;
     font-size: var(--fs-xs);
     color: var(--ink-3);
   }
-  /* 넓은 화면(시안 s10pc): 주마다 책갈피 | 별자리 | 주 범위·엮인 줄 가로 3칸, 모든 주가 같은 크기 */
-  @media (min-width: 1024px) {
-    .wk-past__item {
-      display: grid;
-      grid-template-columns: 132px 180px minmax(0, 1fr);
-      column-gap: 18px;
-      padding: 14px;
+  .gd-lines time {
+    margin: 0;
+  }
+  .gd-detail .gd-origin {
+    font-size: var(--fs-xs);
+  }
+  .gd-lines li,
+  .gd-writing li {
+    padding: 10px 0;
+  }
+  .gd-lines p,
+  .gd-writing :where(li) p {
+    margin: 5px 0 0;
+    line-height: 1.6;
+    font-size: var(--fs-lg);
+  }
+  .gd-lines p {
+    font-family: var(--font-word);
+  }
+  .gd-disclose {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+    padding-block: 14px;
+    width: 100%;
+    text-align: left;
+    font-weight: 600;
+    border-top: 1px solid var(--line);
+  }
+  .gd-disclose span {
+    flex: 1;
+  }
+  .gd-disclose[aria-expanded="true"] > svg:last-child {
+    rotate: 180deg;
+  }
+  .gd-writing {
+    padding: 4px 16px;
+    background: var(--paper);
+    border-radius: var(--r-sm);
+  }
+  .gd-writing a {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    color: var(--accent-strong);
+    font-weight: 600;
+    font-size: var(--fs-sm);
+  }
+  .gd-writing > p {
+    white-space: pre-wrap;
+    margin: 12px 0;
+  }
+  @media (hover: hover) {
+    .gd-sky button:where(:enabled):hover {
+      background: var(--sheen-16);
     }
-    .wk-past__row,
-    .wk-past__item--top .wk-past__row {
-      display: contents;
+    .gd-weeks button:hover {
+      background: var(--paper);
     }
-    .wk-past__card {
-      grid-column: 1;
-    }
-    .wk-past .wk-tile {
-      grid-column: 2;
-    }
-    .wk-past__row--stars .wk-tile {
-      grid-column: 1 / 3;
-    }
-    .wk-past__info {
-      grid-column: 3;
-    }
-    .wk-past__lines {
-      gap: 6px;
+    .gd-leaf:has(.gd-leaf__top button:hover) .gd-cover {
+      transform: translateY(-3px) rotate(-4deg);
     }
   }
+  @media (min-width: 768px) {
+    .gd-week {
+      border-radius: var(--r);
+      overflow: hidden;
+      margin-inline: 0;
+    }
+    .gd-leaf {
+      padding-inline: 24px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .gd-stars {
+      height: clamp(166px, 23dvh, 218px);
+      width: 84%;
+    }
+    .gd-step {
+      width: 92%;
+    }
+    .gd-leaf {
+      padding: 14px 28px 0;
+    }
+    .gd-pick {
+      padding-block: 8px 28px;
+      border: 0;
+    }
+    .gd-pick .gd-cover {
+      width: 94px;
+    }
+    .gd-quote {
+      -webkit-line-clamp: 4;
+    }
+  }
+
   /* 넓은 화면 주일 접기(시안 s07pc): 머리줄 아래 왼쪽 300px 에 지난주 사진 카드·별자리, 오른쪽에 엮은 줄·꽂아 두기·보내기.
      카드 안 요소가 날마다 있고 없어서(말씀·엮은 줄·첫 안내) 칸 줄을 맞물리지 않게 왼쪽을 띄워 쌓는다 */
   @media (min-width: 1024px) {
@@ -865,5 +1156,23 @@
     .wk-review__in > div + div {
       padding-top: 64px;
     }
+  }
+}
+
+@keyframes gd-stars-in {
+  from {
+    opacity: 0.5;
+    transform: translateX(var(--gd-shift, 0));
+  }
+}
+
+@keyframes gd-line-in {
+  from {
+    opacity: 0.56;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

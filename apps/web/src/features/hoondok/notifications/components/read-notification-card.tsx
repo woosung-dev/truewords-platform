@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, Check } from "lucide-react";
+import { Bell, Check } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { isIos, isStandalone } from "@/features/hoondok/install/platform";
@@ -15,7 +15,7 @@ export type PushState = ReturnType<typeof usePushNotifications>;
 
 const SETTINGS_PATH = "/settings";
 const SOON = "준비 중";
-export const READ_TITLE = "훈독하기";
+export const READ_TITLE = "훈독하기 알림";
 export const READ_DESCRIPTION = "정한 시간에 하루 한 번 알려드려요";
 export const READ_TIME_QUESTION = "언제 알려 드릴까요?";
 export const SAVED_TEXT = "저장했어요";
@@ -41,9 +41,9 @@ export function supportHint(support: keyof typeof SUPPORT_HINTS): string {
 
 export function ReadNotificationCard({ push }: { push: PushState }) {
   const isReady = push.support === "ready";
-  const isActive = isReady && push.isSignedIn;
-  // 서버 설정이 없거나(준비 중) 아직 판정 전이면 지금까지와 똑같은 "준비 중" 행이다.
-  const isPending = push.support === null || push.support === "disabled";
+  const hasPrefsError = isReady && push.isSignedIn && push.isPrefsSettled && !push.isPrefsReady;
+  const isActive = isReady && push.isSignedIn && push.isPrefsReady;
+  const isPending = push.support === "disabled";
   const hint =
     push.support && push.support in SUPPORT_HINTS ? supportHint(push.support as keyof typeof SUPPORT_HINTS) : null;
   const isOn = isActive && push.prefs.read_enabled;
@@ -65,13 +65,14 @@ export function ReadNotificationCard({ push }: { push: PushState }) {
   return (
     <>
       <div className="ra-row">
-        <span className="ra-chip ra-chip--accent" aria-hidden="true">
-          <BellRing size={20} />
-        </span>
-        <span className="ra-row__bd">
-          <b className="ra-row__t">{READ_TITLE}</b>
-          <span className="ra-row__d">{READ_DESCRIPTION}</span>
-        </span>
+        <Bell size={20} aria-hidden="true" />
+        <div className="ra-row__bd">
+          <b className="ra-row__t">
+            {READ_TITLE}
+            {isOn && <span className="ra-clock">{formatKoreanTime(readTime)}</span>}
+          </b>
+          <span className="ra-row__d">{isOn ? "마친 날에는 알리지 않아요" : READ_DESCRIPTION}</span>
+        </div>
         <span className="ra-row__side">
           {isPending && <span className="ra-soon">{SOON}</span>}
           <button
@@ -80,7 +81,7 @@ export function ReadNotificationCard({ push }: { push: PushState }) {
             disabled={!isActive || push.isSaving}
             aria-disabled={!isActive || push.isSaving}
             aria-pressed={isOn}
-            aria-label={`${READ_TITLE} 알림`}
+            aria-label={READ_TITLE}
             onClick={() => {
               setLastAction("toggle");
               push.toggle(!push.prefs.read_enabled);
@@ -95,8 +96,9 @@ export function ReadNotificationCard({ push }: { push: PushState }) {
             {/* 꺼져 있거나 켜고 끄는 중이면 칸 전체가 비활성이다. 시각 저장 중에는 막지 않는다 —
                 막으면 화살표 키로 옮기던 포커스가 사라진다(저장은 훅이 한 줄로 세운다). */}
             <fieldset className="st-time__fs" disabled={!isOn || (push.isSaving && lastAction === "toggle")}>
-              <legend className="ra-sub__lab">{READ_TIME_QUESTION}</legend>
+              <legend className="sr-only">{READ_TIME_QUESTION}</legend>
               <ReadTimeList
+                compact
                 value={readTime}
                 onChange={(time) => {
                   if (time !== readTime) saveTime(time);
@@ -106,20 +108,23 @@ export function ReadNotificationCard({ push }: { push: PushState }) {
 
             {isOn && (
               <p className="st-sum" role="status">
-                <Check className="st-sum__ic" size={18} aria-hidden="true" />
-                <span>
-                  <b>매일 {formatKoreanTime(readTime)}</b>에 알려드려요
-                  {isSaved && (
-                    <span className="st-sum__saved">
-                      <Check size={14} aria-hidden="true" />
-                      {SAVED_TEXT}
-                    </span>
-                  )}
-                  <small className="st-sum__sub">그날 훈독을 마쳤으면 알리지 않아요</small>
-                </span>
+                <span className="sr-only">매일 {formatKoreanTime(readTime)}에 알려드려요</span>
+                {isSaved && (
+                  <span className="st-sum__saved">
+                    <Check size={15} aria-hidden="true" />
+                    {SAVED_TEXT}
+                  </span>
+                )}
               </p>
             )}
           </>
+        ) : hasPrefsError ? (
+          <p className="st-note" role="alert">
+            알림 설정을 불러오지 못했어요.{" "}
+            <button className="ra-hint" type="button" onClick={push.retryPrefs}>
+              다시 시도
+            </button>
+          </p>
         ) : (
           <button className="st-sub" type="button" disabled aria-disabled="true">
             <span className="st-sub__k">시간</span>
@@ -140,9 +145,20 @@ export function ReadNotificationCard({ push }: { push: PushState }) {
           </p>
         )}
         {isActive && push.isDeviceMissing && (
-          <p className="st-note" role="status">
-            {PUSH_MESSAGES.otherDevice}
-          </p>
+          <div className="ra-device">
+            <span role="status">{PUSH_MESSAGES.otherDevice}</span>
+            <button
+              type="button"
+              className="ra-hint"
+              disabled={push.isSaving}
+              onClick={() => {
+                setLastAction("toggle");
+                push.enable();
+              }}
+            >
+              여기서 받기
+            </button>
+          </div>
         )}
         {push.message && (
           <p className="st-note" role="alert">

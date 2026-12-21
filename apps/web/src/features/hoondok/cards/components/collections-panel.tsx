@@ -2,36 +2,93 @@
 
 // 나의 책갈피 · 모음 탭 (D-1·D-3). 기본 모음이 맨 위, 그 뒤 새로 만든 순서(서버 순서 그대로). 모음은 나만 본다.
 // 처음(기본 모음만 있고 비어 있음)에는 이름 예시를 보이고, 누르면 그 이름으로 바로 만든다.
-import { ChevronRight, Plus } from "lucide-react";
+import { Bookmark, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import { DialogSheet, HoondokButton } from "@/components/hoondok";
 import type { CollectionSummary } from "../api";
 import { COLLECTION_NAME_IDEAS } from "../collections";
-import { bookColorIndex } from "../look";
+import { bookColorIndex, defaultBackground, photoSrc } from "../look";
 import { useCollections, useCreateCollection } from "../use-collections";
+import { CollectionDetailScreen } from "./collection-detail-screen";
 import { CollectionNameForm } from "./collection-name-form";
+
+const WIDE = "(min-width: 1024px)";
+function subscribeWide(listener: () => void) {
+  const media = window.matchMedia?.(WIDE);
+  media?.addEventListener("change", listener);
+  return () => media?.removeEventListener("change", listener);
+}
+
+/** 좁은 화면에서는 목록만 열었을 때 본문을 미리 불러오지 않는다. */
+export function useWideCollections() {
+  return useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia?.(WIDE).matches ?? false,
+    () => false,
+  );
+}
 
 export function collectionPath(id: string): string {
   return `/bookmarks/collections/${encodeURIComponent(id)}`;
 }
 
 function Covers({ collection }: { collection: CollectionSummary }) {
-  if (collection.covers.length === 0) return <span className="bkc-covers bkc-covers--empty" aria-hidden="true" />;
+  if (collection.covers.length === 0)
+    return (
+      <span className="bkc-covers bkc-covers--empty" aria-hidden="true">
+        <Bookmark size={15} />
+      </span>
+    );
   return (
     <span className="bkc-covers" aria-hidden="true">
       {collection.covers.map((cover) => (
         <span
           key={`${cover.kind}-${cover.card_id}`}
           className={`bkc-covers__b pc--book-${bookColorIndex(cover.work_title)}`}
+          style={{ backgroundImage: `url("${photoSrc(defaultBackground(cover.card_id))}")` }}
         />
       ))}
     </span>
   );
 }
 
-export function CollectionsPanel({ userId }: { userId: string }) {
+export function CollectionsPanel({
+  userId,
+  collectionId,
+  wide,
+}: {
+  userId: string;
+  collectionId?: string;
+  wide: boolean;
+}) {
   const list = useCollections(userId);
+  const items = list.data?.items ?? [];
+  // 기본 모음은 맨 위에 두고, 따로 고르기 전에는 실제로 읽을 수 있는 첫 모음을 펼친다.
+  const selectedId = collectionId ?? (wide ? (items.find((item) => item.card_count > 0) ?? items[0])?.id : undefined);
+  return (
+    <div className="bkc-browser">
+      <CollectionNavigation list={list} selectedId={selectedId} wide={wide} />
+      {selectedId && (
+        <div className="bkc-reader">
+          <CollectionDetailScreen key={selectedId} userId={userId} collectionId={selectedId} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CollectionNavigation({
+  list,
+  selectedId,
+  wide,
+}: {
+  list: ReturnType<typeof useCollections>;
+  selectedId?: string;
+  wide: boolean;
+}) {
+  const router = useRouter();
   const create = useCreateCollection();
   const [isCreating, setIsCreating] = useState(false);
 
@@ -54,28 +111,41 @@ export function CollectionsPanel({ userId }: { userId: string }) {
   const isFirst = items.length === 1 && items[0]?.is_default === true && items[0].card_count === 0;
 
   function handleCreate(name: string) {
-    create.mutate(name, { onSuccess: () => setIsCreating(false) });
+    create.mutate(name, {
+      onSuccess: (collection) => {
+        setIsCreating(false);
+        if (wide) router.push(collectionPath(collection.id));
+      },
+    });
   }
 
   return (
-    <>
-      <p className="bks-lede">내가 지은 이름으로 모아요.</p>
-      <ul className="bkc-list">
+    <div className="bkc-index">
+      {wide ? (
+        <div className="bks-library__head">
+          <h2 className="bks-list__h">내 모음</h2>
+          <p className="bks-sum">{items.length}개</p>
+        </div>
+      ) : (
+        <p className="bks-lede">내가 지은 이름으로 모아요.</p>
+      )}
+      <nav className="bkc-list" aria-label="모음 목록">
         {items.map((collection) => (
-          <li key={collection.id}>
-            <Link className="bkc-item" href={collectionPath(collection.id)}>
-              <Covers collection={collection} />
-              <span className="bkc-item__bd">
-                <span className="bkc-item__name">{collection.name}</span>
-                <span className="bkc-item__n">
-                  {collection.card_count > 0 ? `${collection.card_count}장` : "아직 담은 책갈피가 없어요"}
-                </span>
-              </span>
-              <ChevronRight className="bkc-item__go" size={20} aria-hidden="true" />
-            </Link>
-          </li>
+          <Link
+            key={collection.id}
+            className="bkc-item"
+            href={collectionPath(collection.id)}
+            aria-current={collection.id === selectedId ? "true" : undefined}
+          >
+            <Covers collection={collection} />
+            <span className="bkc-item__bd">
+              <span className="bkc-item__name">{collection.name}</span>
+              <span className="bkc-item__n">{collection.card_count}장</span>
+            </span>
+            <ChevronRight className="bkc-item__go" size={20} aria-hidden="true" />
+          </Link>
         ))}
-      </ul>
+      </nav>
       {isFirst && (
         <div className="bkc-first">
           <p className="bkc-first__note">
@@ -89,7 +159,7 @@ export function CollectionsPanel({ userId }: { userId: string }) {
                 type="button"
                 className="bkc-idea"
                 disabled={create.isPending}
-                onClick={() => create.mutate(idea)}
+                onClick={() => handleCreate(idea)}
               >
                 {idea}
               </button>
@@ -123,6 +193,6 @@ export function CollectionsPanel({ userId }: { userId: string }) {
           />
         </DialogSheet>
       )}
-    </>
+    </div>
   );
 }

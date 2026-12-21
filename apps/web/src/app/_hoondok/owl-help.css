@@ -297,3 +297,49 @@
     flex: 1;
   }
 }
+
+/* 정원과 설정에서는 고정 도움 버튼이 기록·알림 시각을 가리지 않게 본문 끝에 둔다. */
+[data-app="hoondok"] {
+  .oh-launch[data-footer] {
+    position: static;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0;
+    margin: 0 auto 14px;
+    z-index: auto;
+  }
+  .oh-beta {
+    padding-inline: 12px;
+    border-left: 1px solid var(--line-2);
+    color: var(--ink-2);
+    font-size: var(--fs-xs);
+    line-height: 1.2;
+  }
+  .oh-launch[data-footer] .oh-face {
+    width: auto;
+    height: 44px;
+    padding: 0 12px;
+    border: none;
+    border-radius: var(--r-sm);
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink-2);
+  }
+  .oh-launch[data-footer] .oh-face img {
+    width: 26px;
+    height: 26px;
+    clip-path: circle(50%);
+  }
+  .oh-launch[data-footer] .oh-face span {
+    position: static;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font-size: var(--fs-sm);
+  }
+  @media (max-width: 1023.98px) {
+    &:has(.oh-launch[data-footer]) > .nav {
+      order: 1;
+    }
+  }
+}

@@ -210,7 +210,23 @@ describe("훈독하기 알림 켜기", () => {
 describe("훈독하기 알림 끄기·바꾸기", () => {
   beforeEach(() => {
     serverPrefs = { read_enabled: true, read_time: "06:00", subscription_count: 1 };
+    restoreNavigator = stubReadyBrowser("granted");
     pushManager.getSubscription.mockResolvedValue(subscription);
+  });
+
+  it("알림 권한을 정하지 않은 기기에서는 구독을 조회하지 않고 알림을 끌 수 있다", async () => {
+    restoreNavigator = stubReadyBrowser("default");
+    pushManager.getSubscription.mockResolvedValue(null);
+    render(wrap(<SettingsScreen />));
+
+    expect(await screen.findByRole("button", { name: "여기서 받기" })).toBeEnabled();
+    expect(pushManager.getSubscription).not.toHaveBeenCalled();
+    fireEvent.click(readToggle());
+    await waitFor(() => expect(readToggle()).toHaveAttribute("aria-pressed", "false"));
+    expect(notificationsAPI.savePrefs).toHaveBeenCalledWith({ read_enabled: false, read_time: "06:00" });
+    expect(Notification.requestPermission).not.toHaveBeenCalled();
+    expect(pushManager.getSubscription).not.toHaveBeenCalled();
+    expect(notificationsAPI.unsubscribe).not.toHaveBeenCalled();
   });
 
   it("이 기기 구독을 해제하고 DELETE 한 뒤 read_enabled=false 로 저장한다", async () => {
@@ -244,17 +260,37 @@ describe("훈독하기 알림 끄기·바꾸기", () => {
     expect(notificationsAPI.unsubscribe).not.toHaveBeenCalled();
   });
 
-  it("서버는 켜졌는데 이 기기 구독이 없으면 다시 켜라고 알린다", async () => {
+  it("알림 시각을 바꾸어도 빠진 기기는 표시하고, 직접 받기를 누른 경우에만 권한을 요청한다", async () => {
     pushManager.getSubscription.mockResolvedValue(null);
     render(wrap(<SettingsScreen />));
 
     expect(await screen.findByText(PUSH_MESSAGES.otherDevice)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /아침/ }));
+    await screen.findByText(SAVED_TEXT);
+    expect(Notification.requestPermission).not.toHaveBeenCalled();
+    expect(screen.getByText(PUSH_MESSAGES.otherDevice)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "여기서 받기" }));
+    expect(Notification.requestPermission).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(notificationsAPI.subscribe).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText(PUSH_MESSAGES.otherDevice)).toBeNull());
+    expect(notificationsAPI.savePrefs).toHaveBeenLastCalledWith({ read_enabled: true, read_time: "07:30" });
+  });
+
+  it("설정을 읽지 못한 채 기본값으로 덮지 않고 다시 불러온다", async () => {
+    vi.mocked(notificationsAPI.prefs).mockRejectedValueOnce(new Error("network"));
+    render(wrap(<SettingsScreen />));
+    const retry = await screen.findByRole("button", { name: "다시 시도" });
+    expect(readToggle()).toBeDisabled();
+    fireEvent.click(retry);
+    await waitFor(() => expect(readToggle()).toHaveAttribute("aria-pressed", "true"));
+    expect(notificationsAPI.savePrefs).not.toHaveBeenCalled();
   });
 });
 
 describe("훈독 시간 고르기 (추천 4칸 + 다른 시각 시트)", () => {
   beforeEach(() => {
     serverPrefs = { read_enabled: true, read_time: "06:00", subscription_count: 1 };
+    restoreNavigator = stubReadyBrowser("granted");
     pushManager.getSubscription.mockResolvedValue(subscription);
   });
 

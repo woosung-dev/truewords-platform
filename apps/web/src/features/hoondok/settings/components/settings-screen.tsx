@@ -2,7 +2,8 @@
 
 import { BookOpen, ChevronRight, ShieldCheck, Smartphone } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { DialogSheet } from "@/components/hoondok";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import { InstallCard } from "@/features/hoondok/install/components/install-card";
 import { inAppBrowser } from "@/features/hoondok/install/platform";
@@ -11,6 +12,7 @@ import { ReadNotificationCard } from "@/features/hoondok/notifications/component
 import { usePushNotifications } from "@/features/hoondok/notifications/use-push-notifications";
 import { PersonalSettingsRow } from "@/features/hoondok/personal/components/garden-entry";
 import { MoodSettingsCard } from "@/features/hoondok/personal/components/mood-settings";
+import type { HoondokUser } from "@/features/identity/types";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useLogout } from "@/features/identity/use-logout";
 import { GuestHero } from "./account-hero";
@@ -18,147 +20,126 @@ import { AccountSection } from "./account-section";
 import { DisplayNameCard } from "./display-name-card";
 import { LoginMethodsCard } from "./login-methods-card";
 
-// SCR-PWA-015 설정 — 헤더 사람 아이콘이 여는 계정·설정 화면. 위에서부터 계정 · 알림 · 요즘 마음 · 나에게 맞추기 · 화면 · 안내.
-// 기록 숫자는 나의 정원에만 둔다 — 정원은 기록을 보는 곳, 설정은 계정·기기를 다루는 곳이다. 비로그인이면 맨 위에 로그인 카드를 둔다.
-// 알림은 실제로 켜고 끄는 "훈독하기" 한 종류만 둔다 — 아직 없는 알림·조용한 시간을 "준비 중" 줄로 미리 보이지 않는다.
+function AccountSummary({ user, logout }: { user: HoondokUser; logout: ReturnType<typeof useLogout> }) {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="ra-profile" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <span className="ra-profile__initial" aria-hidden="true">
+          {Array.from(user.display_name.trim())[0]}
+        </span>
+        <span className="ra-profile__user">
+          <b>{user.display_name}</b>
+          <span>{user.email}</span>
+        </span>
+        <span className="ra-profile__action">
+          계정 관리 <ChevronRight size={18} aria-hidden="true" />
+        </span>
+      </button>
+      {isOpen && (
+        <DialogSheet title="계정 관리" showCloseButton onClose={() => setOpen(false)}>
+          <div className="ra-account">
+            <DisplayNameCard />
+            <LoginMethodsCard />
+            <AccountSection user={user} logout={logout} />
+          </div>
+        </DialogSheet>
+      )}
+    </>
+  );
+}
 
 const subscribeNever = () => () => {};
 const isInAppSnapshot = () => inAppBrowser() !== null;
 
 function InstallSection() {
-  // 설정에서는 자격·숨김과 무관하게 안내가 보인다. hidden 은 곧 standalone 이므로 한 줄로 바꾼다.
+  const [isOpen, setOpen] = useState(false);
   const { variant } = useInstallCard({ isAlwaysVisible: true });
-  // 인앱 브라우저(카카오톡 등)는 홈 화면 추가가 안 된다 — iOS 공유 버튼 안내를 그대로 두면 상단 배너
-  // ("앱 설치·알림이 안 돼요")와 모순된다. 서버·hydration 첫 렌더는 false(일반 안내)이고 클라이언트에서 UA 를 읽는다.
+  // 카카오톡 등 인앱 브라우저에서는 설치 단계보다 기본 브라우저로 안내하는 것이 먼저다.
   const isInAppBrowser = useSyncExternalStore(subscribeNever, isInAppSnapshot, () => false);
-  if (isInAppBrowser) {
+  if (isInAppBrowser || variant === "hidden") {
     return (
-      <p className="card st-installed" role="status">
-        <span className="st-installed__ic" aria-hidden="true">
-          <Smartphone size={20} />
+      <p className="ra-option" role="status">
+        <Smartphone size={20} aria-hidden="true" />
+        <span>
+          {isInAppBrowser ? "기본 브라우저에서 열면 홈 화면에 추가할 수 있어요" : "이미 홈 화면에서 열었어요"}
         </span>
-        <span>기본 브라우저에서 열면 홈 화면에 추가할 수 있어요</span>
       </p>
     );
   }
-  if (variant === "hidden") {
-    return (
-      <p className="card st-installed" role="status">
-        <span className="st-installed__ic" aria-hidden="true">
-          <Smartphone size={20} />
-        </span>
-        <span>이미 홈 화면에서 열었어요</span>
-      </p>
-    );
-  }
-  return <InstallCard />;
+  return (
+    <>
+      <button type="button" className="ra-option" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <Smartphone size={20} aria-hidden="true" />
+        <b>홈 화면에 추가</b>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+      {isOpen && (
+        <DialogSheet title="홈 화면에 추가" showCloseButton onClose={() => setOpen(false)}>
+          <InstallCard />
+        </DialogSheet>
+      )}
+    </>
+  );
 }
 
+// SCR-PWA-015 로그인 수단과 로그아웃은 계정 관리 안에, 알림과 개인화는 첫 화면에 둔다.
 export function SettingsScreen() {
   const push = usePushNotifications();
   const { user, isLoading: isUserLoading } = useCurrentUser();
-  // 로그아웃하면 계정 묶음이 사라지므로 상태는 화면이 든다 — 성공이면 맨 위 로그인 카드 제목이 "로그아웃했어요" 가 된다
   const logout = useLogout();
   const guestTitleRef = useRef<HTMLHeadingElement>(null);
-  const hasLoggedOut = logout.isSuccess && !user;
-  const guestNotice = hasLoggedOut ? "loggedOut" : null;
+  const guestNotice = logout.isSuccess && !user ? "loggedOut" : null;
 
-  // 누른 버튼이 사라져 초점이 body 로 떨어진다 — 결과를 알리는 제목으로 옮긴다
+  // 로그아웃하면 계정 관리 시트와 연 버튼이 같이 사라진다. 결과 안내로 초점을 옮긴다.
   useEffect(() => {
     if (guestNotice) guestTitleRef.current?.focus();
   }, [guestNotice]);
 
   return (
-    <section className="col ra-page">
-      {!isUserLoading && !user && <GuestHero notice={guestNotice} titleRef={guestTitleRef} />}
+    <section className="col ra-settings">
+      {isUserLoading ? (
+        <div className="skeleton ra-profile" role="status" aria-busy="true" aria-label="계정을 불러오는 중" />
+      ) : user ? (
+        <AccountSummary key={user.id} user={user} logout={logout} />
+      ) : (
+        <GuestHero notice={guestNotice} titleRef={guestTitleRef} />
+      )}
 
-      <div className="ra-main">
-        {user && (
-          <section className="ra-grp" aria-labelledby="ra-grp-account">
-            <h2 className="ra-grp__t" id="ra-grp-account">
-              계정
-            </h2>
-            <div className="ra-list">
-              <DisplayNameCard />
-              <LoginMethodsCard />
-              <AccountSection user={user} logout={logout} />
-            </div>
-          </section>
-        )}
-
-        <section className="ra-grp" aria-labelledby="ra-grp-alert">
+      <div className="ra-preferences">
+        <section className="ra-alarm" aria-labelledby="ra-grp-alert">
           <h2 className="ra-grp__t" id="ra-grp-alert">
-            알림
+            매일 훈독하기
           </h2>
-          <div className="ra-list">
-            <ReadNotificationCard push={push} />
-          </div>
+          <ReadNotificationCard push={push} />
         </section>
 
-        {/* 요즘 마음은 먼저 묻지 않고 여기서만 고른다(DEC-PWA-035 D11). 책갈피 플래그가 꺼지면 마음을 쓸 곳이 없어 두지 않는다 */}
         {isHoondokCardsEnabled() && (
-          <section className="ra-grp" aria-labelledby="ra-grp-mood">
-            <h2 className="ra-grp__t" id="ra-grp-mood">
-              요즘 마음
-            </h2>
-            <div className="ra-list">
-              <MoodSettingsCard />
-            </div>
-          </section>
-        )}
-
-        {/* 관심사와 마음은 비로그인이면 이 기기에 두므로 로그인과 상관없이 보인다. 맞춘 카드가 없으면(책갈피 플래그 꺼짐) 두지 않는다 */}
-        {isHoondokCardsEnabled() && (
-          <section className="ra-grp" aria-labelledby="ra-grp-personal">
+          <section aria-labelledby="ra-grp-personal">
             <h2 className="ra-grp__t" id="ra-grp-personal">
               나에게 맞추기
             </h2>
-            <div className="ra-list">
-              <PersonalSettingsRow />
-            </div>
+            <MoodSettingsCard key={user?.id ?? "guest"} />
+            <PersonalSettingsRow />
           </section>
         )}
 
-        <section className="ra-grp" aria-labelledby="ra-grp-screen">
-          <h2 className="ra-grp__t" id="ra-grp-screen">
-            화면
+        <section className="ra-support" aria-labelledby="ra-grp-info">
+          <h2 className="ra-grp__t" id="ra-grp-info">
+            설치와 안내
           </h2>
           <InstallSection />
+          <Link className="ra-option" href="/settings/guide">
+            <BookOpen size={20} aria-hidden="true" />
+            <b>훈독 사용법</b>
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
+          <Link className="ra-option" href="/privacy">
+            <ShieldCheck size={20} aria-hidden="true" />
+            <b>개인정보 처리방침</b>
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
         </section>
-
-        <section className="ra-grp" aria-labelledby="ra-grp-info">
-          <h2 className="ra-grp__t" id="ra-grp-info">
-            안내
-          </h2>
-          <div className="ra-list">
-            <Link className="ra-row" href="/settings/guide">
-              <span className="ra-chip" aria-hidden="true">
-                <BookOpen size={20} />
-              </span>
-              <span className="ra-row__bd">
-                <b className="ra-row__t">훈독 사용법</b>
-                <span className="ra-row__d">하루가 바뀌는 새벽 5시, 네 단계, 책갈피를 한 장에 모았어요</span>
-              </span>
-              <span className="ra-go" aria-hidden="true">
-                <ChevronRight size={20} />
-              </span>
-            </Link>
-            <Link className="ra-row" href="/privacy">
-              <span className="ra-chip" aria-hidden="true">
-                <ShieldCheck size={20} />
-              </span>
-              <span className="ra-row__bd">
-                <b className="ra-row__t">개인정보 처리방침</b>
-                <span className="ra-row__d">어떤 정보를 저장하고 어떻게 지우는지 알려드려요</span>
-              </span>
-              <span className="ra-go" aria-hidden="true">
-                <ChevronRight size={20} />
-              </span>
-            </Link>
-          </div>
-        </section>
-
-        <p className="ra-foot">독립 운영 베타</p>
       </div>
     </section>
   );

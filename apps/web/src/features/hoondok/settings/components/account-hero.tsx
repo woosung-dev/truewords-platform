@@ -1,16 +1,15 @@
 "use client";
 
-import { Sprout } from "lucide-react";
+import { ChevronRight, UserRound } from "lucide-react";
 import Link from "next/link";
 import type { RefObject } from "react";
-import { HoondokMascot } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 
 const GUEST_NOTICE = {
   loggedOut: { title: "로그아웃했어요", body: "다시 로그인하면 기록과 정성을 이어서 볼 수 있어요." },
 } as const;
 
-// 로그인 전(또는 방금 로그아웃한) 설정 화면 맨 위 카드. 이 화면의 유일한 주 버튼이다.
+// 로그인 전후에 같은 위치에서 계정으로 들어간다. 로그아웃하면 결과 제목으로 초점을 돌린다.
 export function GuestHero({
   notice,
   titleRef,
@@ -20,31 +19,19 @@ export function GuestHero({
 }) {
   const message = notice ? GUEST_NOTICE[notice] : null;
   return (
-    <div className="ac-shell ra-rec">
-      <section className="ac-core ra-guest">
-        <HoondokMascot
-          pose="welcome"
-          size={88}
-          fallback={
-            <span className="ra-guest__ic" aria-hidden="true">
-              <Sprout size={28} />
-            </span>
-          }
-        />
-        <h2 className="ra-guest__t" ref={titleRef} tabIndex={-1}>
+    <section className="ra-profile ra-guest">
+      <span className="ra-profile__initial" aria-hidden="true">
+        <UserRound size={23} />
+      </span>
+      <div className="ra-profile__user">
+        <h2 ref={titleRef} tabIndex={-1}>
           {message ? message.title : "로그인하면 훈독 기록이 이어져요"}
         </h2>
-        <p className="ra-guest__b">{message ? message.body : "어느 기기에서나 같은 기록을 볼 수 있어요."}</p>
-        {!message && (
-          <ul className="ra-guest__keep">
-            <li>누적일</li>
-            <li>훈독하기 알림</li>
-          </ul>
-        )}
-        <Link className="btn btn-primary ac-chunky" href={onboardingHref("/settings")}>
-          시작하기
-        </Link>
-      </section>
-    </div>
+        {message && <p>{message.body}</p>}
+      </div>
+      <Link className="ra-profile__action" href={onboardingHref("/settings")}>
+        시작하기 <ChevronRight size={18} aria-hidden="true" />
+      </Link>
+    </section>
   );
 }

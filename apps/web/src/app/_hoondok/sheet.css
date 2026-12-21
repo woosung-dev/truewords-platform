@@ -249,6 +249,34 @@ body:has([data-app="hoondok"] .sheet[open]) {
   }
 
   /* ---------- 3-1. 공용 시트 껍데기(DialogSheet) — 기록 로그인 확인 · 배경음 설정 · 말씀 보기 ---------- */
+  .dialog-sheet:has(> .dialog-sheet__head) {
+    padding-top: 0;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+    scroll-padding-block-start: 72px;
+    background: var(--surface);
+    animation-timing-function: var(--sheet-ease);
+  }
+  .dialog-sheet__head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-height: 62px;
+    padding: 8px var(--gutter);
+    margin: 0 calc(-1 * var(--gutter)) 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .dialog-sheet__head .icon-btn {
+    margin-right: -10px;
+  }
+  .dialog-sheet__head .icon-btn:hover {
+    background: var(--surface-2);
+  }
   .dialog-sheet .js-title:focus {
     outline: none;
   }
