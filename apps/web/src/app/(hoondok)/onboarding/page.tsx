@@ -123,7 +123,7 @@ function OnboardingBody() {
 
 export default function HoondokOnboardingPage() {
   return (
-    <section className="col col--onb entry-screen">
+    <section className="col col--onb entry-screen" data-clarity-mask="true">
       <ReadingScene />
       <div className="entry-content">
         <h2 className="onb-title">

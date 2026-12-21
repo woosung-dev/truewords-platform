@@ -293,7 +293,7 @@
       line-height: 1.6;
       text-wrap: pretty;
     }
-    .onb-title:focus {
+    .onb-title:focus:not(:focus-visible) {
       outline: none;
     }
   }
@@ -307,9 +307,9 @@
       margin-top: 24px;
     }
     .notice {
-      text-align: left;
+      text-align: center;
       line-height: 1.65;
-      color: var(--ink-2);
+      color: var(--ink-3);
     }
     .notice strong {
       color: var(--accent-strong);
@@ -362,7 +362,7 @@
     h3 {
       margin: 0;
       font-size: var(--fs-lg);
-      font-weight: 650;
+      font-weight: 600;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -379,7 +379,7 @@
     align-items: center;
     gap: 8px;
     font-size: var(--fs-xl);
-    font-weight: 750;
+    font-weight: 700;
     padding-block: 14px;
   }
   .start-welcome {
@@ -511,9 +511,9 @@
   .start-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
-    gap: 9px;
+    gap: 8px;
     .choice {
-      gap: 7px;
+      gap: 8px;
       min-width: 0;
       padding: 12px;
       grid-template-columns: minmax(0, 1fr) 19px;
@@ -522,9 +522,7 @@
       border-color: var(--line-2);
       scroll-margin-block: 8rem;
     }
-    .choice[role="checkbox"] .choice__mark {
-      border-radius: 5px;
-    }
+
     .choice[aria-checked="true"] {
       border-color: var(--accent);
       background: var(--accent-soft);
@@ -550,7 +548,7 @@
     margin-top: auto;
     color: var(--ink-2);
     font-size: var(--fs-sm);
-    font-weight: 550;
+    font-weight: 500;
     > div {
       margin-bottom: 8px;
     }
@@ -581,8 +579,6 @@
   }
   .start-content .onb-word .scripture {
     font-family: var(--font-word);
-    border: 0;
-    padding: 0;
     margin-block: 24px;
     font-size: var(--fs-xl);
     line-height: 1.85;

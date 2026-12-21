@@ -25,6 +25,12 @@ export function usePersonalAnswers() {
   return { answers, save: savePersonalAnswers, clear: clearPersonalAnswers };
 }
 
+/** 답 전체를 교체하는 화면은 현재 계정의 첫 동기화가 끝나야 수정할 수 있다. */
+export function usePersonalLoaded(userId: string | undefined): boolean {
+  const loadedUser = useSyncExternalStore(subscribePersonal, readPersonalLoadedUser, () => null);
+  return !userId || loadedUser === userId;
+}
+
 /** active 카드 전부. 사용자별 값이 아니라 오래 둔다. */
 export function useCardList() {
   return useQuery({

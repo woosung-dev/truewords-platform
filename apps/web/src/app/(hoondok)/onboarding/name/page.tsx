@@ -6,9 +6,8 @@
 import { useRouter } from "next/navigation";
 import { Suspense, use, useEffect } from "react";
 import { HoondokButton } from "@/components/hoondok";
-import { readPersonalRaw } from "@/features/hoondok/personal/account-personal";
+import { hasSignupAnswers } from "@/features/hoondok/personal/account-personal";
 import { afterSignupHref } from "@/features/hoondok/personal/start";
-import { hasAnswers, parseAnswers } from "@/features/hoondok/personal/storage";
 import { HOONDOK_LOGO } from "@/features/hoondok/pwa";
 import { DisplayNameForm } from "@/features/identity/display-name-form";
 import { onboardingHref, safeReturnTo } from "@/features/identity/gate";
@@ -61,16 +60,16 @@ function NameBody({ searchParams }: { searchParams: Promise<SearchParams> }) {
       submitLabel="이 이름으로 시작"
       formLabel="표시 이름 확인"
       help="설정에서 언제든 바꿀 수 있어요"
-      onDone={() => router.replace(afterSignupHref(returnTo, hasAnswers(parseAnswers(readPersonalRaw()))))}
+      onDone={() => router.replace(afterSignupHref(returnTo, hasSignupAnswers(user.id)))}
     />
   );
 }
 
 export default function OnboardingNamePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
-    <section className="col col--onb entry-screen entry-name">
+    <section className="col col--onb entry-screen entry-name" data-clarity-mask="true">
       {/* biome-ignore lint/performance/noImgElement: 앱 공통 정적 로고 */}
-      <img src={HOONDOK_LOGO} alt="" width={60} height={60} />
+      <img src={HOONDOK_LOGO} alt="" width={64} height={64} />
       <div className="entry-content">
         <h2 className="onb-title">이렇게 불러 드릴까요?</h2>
         <p className="onb-lede">구글 계정의 이름을 가져왔어요. 다르게 불리고 싶으면 고쳐 주세요.</p>

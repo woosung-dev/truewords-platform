@@ -72,6 +72,18 @@ describe("가입 직후 이름 확인 (/onboarding/name)", () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
   });
 
+  it.each([
+    [USER.id, "/"],
+    ["someone-else", "/start"],
+  ])("계정 답이 비었어도 현재 소유자의 미전송 답만 인정한다 (소유자 %s)", async (owner, expected) => {
+    localStorage.setItem("hoondok:device-owner", owner);
+    localStorage.setItem("hoondok:personal:answers", JSON.stringify({ interests: ["family"] }));
+    localStorage.setItem(`hoondok:personal:account:${USER.id}`, JSON.stringify({ interests: [], moods: [] }));
+    await renderNamePage({});
+    fireEvent.click(await screen.findByRole("button", { name: "이 이름으로 시작" }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(expected));
+  });
+
   it("말씀 카드가 꺼져 있으면 질문 없이 홈으로 간다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "0");
     await renderNamePage({});

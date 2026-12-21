@@ -2,10 +2,10 @@
 
 import { ArrowLeft, ArrowRight, BookOpen, Clock3, Heart, House, LockKeyhole, Sprout, Sun, Users } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { HOONDOK_LOGO } from "../../pwa";
-import { flushPersonal, readPersonalLoadedUser } from "../account-personal";
+import { flushPersonal } from "../account-personal";
 import {
   INTEREST_GROUPS,
   interestLabel,
@@ -18,8 +18,8 @@ import {
   toggleMood,
 } from "../options";
 import { firstWordTitle } from "../pick";
-import { type PersonalAnswers, subscribePersonal } from "../storage";
-import { usePersonalAnswers, usePersonalCard } from "../use-personal";
+import type { PersonalAnswers } from "../storage";
+import { usePersonalAnswers, usePersonalCard, usePersonalLoaded } from "../use-personal";
 import { ChoiceRadioGroup, ChoiceRow } from "./choice-row";
 import { FirstWordBody, FirstWordReason } from "./first-word";
 import { ReadingScene } from "./reading-scene";
@@ -38,6 +38,10 @@ const questions = [
     help: "편한 시간대와 길이를 기록해 두세요. 알림이나 훈독 분량은 바뀌지 않아요.",
   },
 ];
+const TOPICS = 1;
+const MOODS = 2;
+const READING = 3;
+const RESULT = questions.length + 1;
 const groupIcons = new Map<string, typeof House>([
   ["family", House],
   ["heaven", Sun],
@@ -49,7 +53,7 @@ function Brand() {
   return (
     <div className="start-brand">
       {/* biome-ignore lint/performance/noImgElement: 앱 공통 정적 로고 */}
-      <img src={HOONDOK_LOGO} alt="" width={34} height={34} />
+      <img src={HOONDOK_LOGO} alt="" width={32} height={32} />
       훈독
     </div>
   );
@@ -75,7 +79,7 @@ function Topics({ selected, onChange }: { selected: string[]; onChange: (next: s
                   aria-pressed={details}
                   onClick={() => setDetails(!details)}
                 >
-                  <BookOpen size={18} aria-hidden="true" />
+                  <BookOpen size={20} aria-hidden="true" />
                   {details ? "설명 접기" : "주제 설명 보기"}
                 </button>
               )}
@@ -184,9 +188,9 @@ function Result({ draft, name, edit }: { draft: PersonalAnswers; name?: string |
 
 export function StartFlow() {
   const { user, isLoading, isError, refetch } = useCurrentUser();
-  const loadedUser = useSyncExternalStore(subscribePersonal, readPersonalLoadedUser, () => null);
+  const isSettled = usePersonalLoaded(user?.id);
   // 계정 답은 전체를 교체하므로 처음 읽기 전에 빈 답으로 덮어쓰지 않는다.
-  const ready = !isLoading && !isError && (!user || loadedUser === user.id);
+  const ready = !isLoading && !isError && isSettled;
   const [attempt, setAttempt] = useState(0);
   const [expiredAttempt, setExpiredAttempt] = useState<number | null>(null);
   useEffect(() => {
@@ -233,7 +237,7 @@ function StartSteps({
   const previous = useRef(step);
   useEffect(() => {
     const original = document.title;
-    document.title = `${step === 0 ? "시작하기" : step === 4 ? "첫 말씀" : `질문 ${step} / 3`} · 훈독`;
+    document.title = `${step === 0 ? "시작하기" : step === RESULT ? "첫 말씀" : `질문 ${step} / ${questions.length}`} · 훈독`;
     if (previous.current !== step) {
       window.scrollTo(0, 0);
       container.current?.querySelector("h2")?.focus({ preventScroll: true });
@@ -246,8 +250,10 @@ function StartSteps({
 
   const store = (
     <p className="onb-why onb-why--store">
-      <LockKeyhole size={16} aria-hidden="true" />
-      {signedIn ? "고른 답은 내 계정에 저장돼요." : "고른 답은 이 기기에 저장되고 로그인하면 계정으로 옮겨져요."}
+      <LockKeyhole size={20} aria-hidden="true" />
+      {signedIn
+        ? "고른 답은 내 계정에 저장돼요."
+        : "답은 이 기기에 남아요. 새로 가입하거나 이 기기에서 쓰던 계정으로 로그인할 때만 옮겨져요."}
     </p>
   );
   const status =
@@ -264,7 +270,7 @@ function StartSteps({
     ));
   if (step === 0)
     return (
-      <div className="start-flow" ref={container}>
+      <div className="start-flow" data-clarity-mask="true" ref={container}>
         <Brand />
         <div className="start-welcome">
           <ReadingScene decorative />
@@ -289,7 +295,7 @@ function StartSteps({
             </ul>
             {store}
             {status}
-            <button className="btn btn-primary" type="button" disabled={!ready} onClick={() => setStep(1)}>
+            <button className="btn btn-primary" type="button" disabled={!ready} onClick={() => setStep(TOPICS)}>
               시작하기
               <ArrowRight aria-hidden="true" size={20} />
             </button>
@@ -303,8 +309,8 @@ function StartSteps({
 
   function advance(skip = false) {
     if (!ready || !draft.interests.length) return;
-    if (step === 2 && skip) update({ moods: [] });
-    if (step === 3) {
+    if (step === MOODS && skip) update({ moods: [] });
+    if (step === READING) {
       const final = skip ? { ...draft, readingTime: null, readingLength: null } : draft;
       setEdited(final);
       save(final);
@@ -312,46 +318,52 @@ function StartSteps({
     setStep(step + 1);
   }
   const full = draft.moods.length >= MAX_MOODS;
-  const count = step === 1 ? draft.interests.length : draft.moods.length;
+  const count = step === TOPICS ? draft.interests.length : draft.moods.length;
   const summary =
-    step === 3
+    step === READING
       ? readingSummary(draft) || "선택하지 않아도 돼요"
-      : step === 2 && full
+      : step === MOODS && full
         ? "두 개를 골랐어요. 바꾸려면 하나를 해제해 주세요."
         : count
           ? `${count}개 골랐어요`
-          : step === 1
+          : step === TOPICS
             ? "하나 이상 골라 주세요"
             : "두 개까지 고를 수 있어요";
   return (
-    <div className="start-flow" ref={container}>
+    <div className="start-flow" data-clarity-mask="true" ref={container}>
       <div className="start-nav">
         <Brand />
         <button
           type="button"
           className="onb-text-btn"
-          aria-label={step === 1 ? "처음 화면으로" : "이전 질문"}
+          aria-label={step === TOPICS ? "처음 화면으로" : "이전 질문"}
           onClick={() => setStep(step - 1)}
         >
           <ArrowLeft size={22} aria-hidden="true" />
         </button>
-        {step < 4 ? (
+        {step < RESULT ? (
           <div className="start-progress">
-            <progress value={step} max={3} aria-label="질문 진행" aria-valuetext={`질문 3개 중 ${step}번째`} />
-            {step} / 3{step > 1 ? " · 선택" : ""}
+            <progress
+              value={step}
+              max={questions.length}
+              aria-label="질문 진행"
+              aria-valuetext={`질문 ${questions.length}개 중 ${step}번째`}
+            />
+            {step} / {questions.length}
+            {step > TOPICS ? " · 선택" : ""}
           </div>
         ) : (
           <span>첫 말씀</span>
         )}
-        {step > 1 && step < 4 && (
+        {step > TOPICS && step < RESULT && (
           <button type="button" className="onb-text-btn" disabled={!ready} onClick={() => advance(true)}>
             건너뛰기
           </button>
         )}
       </div>
       <div className="start-columns">
-        {step === 4 ? (
-          <Result draft={draft} name={name} edit={() => setStep(1)} />
+        {step === RESULT ? (
+          <Result draft={draft} name={name} edit={() => setStep(TOPICS)} />
         ) : (
           <>
             <div className="start-intro">
@@ -363,8 +375,8 @@ function StartSteps({
               {store}
             </div>
             <div className="start-content">
-              {step === 1 && <Topics selected={draft.interests} onChange={(interests) => update({ interests })} />}
-              {step === 2 && (
+              {step === TOPICS && <Topics selected={draft.interests} onChange={(interests) => update({ interests })} />}
+              {step === MOODS && (
                 <div className="start-grid start-moods">
                   {MOOD_OPTIONS.map((option) => {
                     const checked = draft.moods.includes(option.id);
@@ -381,7 +393,7 @@ function StartSteps({
                   })}
                 </div>
               )}
-              {step === 3 && <Reading draft={draft} update={update} />}
+              {step === READING && <Reading draft={draft} update={update} />}
               <div className="start-actions">
                 <div aria-live="polite">{status || summary}</div>
                 <button
@@ -390,7 +402,7 @@ function StartSteps({
                   disabled={!ready || !draft.interests.length}
                   onClick={() => advance()}
                 >
-                  {step === 3 ? "첫 말씀 보기" : "다음"}
+                  {step === READING ? "첫 말씀 보기" : "다음"}
                   <ArrowRight size={20} aria-hidden="true" />
                 </button>
               </div>
