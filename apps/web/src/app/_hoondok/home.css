@@ -1763,6 +1763,8 @@
       --woy: calc(100% - 120px);
     }
     .sky__in {
+      --owl-right: 48px;
+      --owl-size: 120px;
       height: 100%;
       padding-top: 0;
       padding-bottom: 0;
@@ -1819,16 +1821,18 @@
       padding-right: 0;
       max-width: 560px;
     }
-    .sky-week {
-      top: 92px;
-      right: 200px;
+    /* 부엉이 중심축에 오늘 별을 맞추고, 토요일 밤에도 그 자리에서 왼쪽으로 별을 잇는다. */
+    .sky-week,
+    .sky-week[data-week] {
+      top: 48px;
+      right: calc(var(--owl-right) + var(--owl-size) / 2);
+      translate: 50% -50%;
       width: 52px;
       height: 52px;
     }
-    /* 토요일 밤 별자리도 같은 별 자리(오른쪽 끝을 맞춘다). 240px 하늘 안에 들어간다 */
+    /* STAR_POINTS의 토요일 좌표(93%, 26%)를 기준으로 맞춘다. */
     .sky-week[data-week] {
-      top: 72px;
-      right: 200px;
+      translate: 7% -26%;
       width: 225px;
       height: 90px;
     }
@@ -1858,10 +1862,10 @@
     }
     /* 시안의 오른쪽 96px 은 화면(1280) 기준 — 여기는 글자 칸 기준이라 48px 이 같은 자리다 */
     .sky__owl {
-      right: 48px;
+      right: var(--owl-right);
       bottom: 6px;
-      width: 120px;
-      height: 120px;
+      width: var(--owl-size);
+      height: var(--owl-size);
     }
     /* 작은 창은 낮은 하늘 밖으로 내려오므로 하늘을 땅 위로 올린다 */
     .sky--home:has(.oj-pop) {
