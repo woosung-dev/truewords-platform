@@ -3,14 +3,15 @@
 // 이번 달 모은 말씀 (SCR-PWA-026, 시안 p4 콜라주). 이번 달 받은 책갈피 중 4장까지 골라 한 장의 이미지로 건넨다.
 // 미리보기는 서버 이미지(/c/collage/image) 그대로다. 링크 대신 이미지 파일로만 보내고(공유 시트가 파일을 못 받으면 사진 저장 안내),
 // 건넴 기록(050)은 남기지 않는다 — 내 카드 갤러리는 카드 한 장 단위다. 책 이름과 훈독 표시는 늘 인쇄한다.
-import { Check, Download, Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { useId, useState } from "react";
 import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet";
 import type { CardReceiptItem } from "../api";
 import { bookColorIndex, COLLAGE_MAX, type CollageTheme, FORMAT_OPTIONS, type PhotoFormat } from "../look";
 import { collageImagePath, photoFileName, shareImageFile } from "../share";
 import { ChoiceGroup } from "./choice-group";
-import { ImagePreview, PreparedShareButton, usePreparedImage } from "./share-sheet";
+import { ShareActions } from "./share-actions";
+import { ImagePreview, usePreparedImage } from "./share-sheet";
 
 const THEME_OPTIONS: readonly { value: CollageTheme; label: string }[] = [
   { value: "paper", label: "밝은 종이" },
@@ -101,13 +102,15 @@ export function CollageSheet({
         <p className="pcs-notice" role="status" aria-live="polite">
           {notice}
         </p>
-        <a className="btn btn-line pcs-more" href={imageUrl} download={fileName}>
-          <Download size={20} aria-hidden="true" />
-          사진 저장
-        </a>
-        <div className="pcs-dock">
-          <PreparedShareButton prepared={prepared} onShare={() => void handleShare()} />
-        </div>
+        <ShareActions
+          title={`${month}월에 모은 말씀`}
+          format={format}
+          prepared={prepared}
+          href={imageUrl}
+          fileName={fileName}
+          onShare={handleShare}
+          onKakao={() => onDone("file")}
+        />
       </div>
     </ReaderSheet>
   );

@@ -1079,7 +1079,7 @@ describe("구절 형광펜", () => {
     expect(src.pathname).toBe("/words-image");
     expect(Object.fromEntries(src.searchParams)).toMatchObject({ v: VOLUME, p: "1", s: "0:3", e: "0:9", f: "feed" });
     expect(sheet.getByRole("link", { name: "사진 저장" })).toHaveAttribute("download", "말씀-구절.png");
-    expect(await sheet.findByRole("button", { name: /카카오톡·다른 앱으로 보내기/ })).toBeEnabled();
+    expect(await sheet.findByRole("button", { name: /다른 앱으로 보내기/ })).toBeEnabled();
   });
   it("카드 공유가 꺼진 빌드에서는 구절 메뉴에 보내기가 없다", async () => {
     await showWords();

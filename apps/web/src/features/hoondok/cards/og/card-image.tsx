@@ -353,12 +353,14 @@ function FeedImage({ card, look, assets }: { card: PhotoText; look: PhotoLook; a
         height,
         display: "flex",
         position: "relative",
-        background: P.espresso,
+        background: look.overlay ? "transparent" : P.espresso,
         fontFamily: "Pretendard",
         color: "#ffffff",
       }}
     >
-      <Backdrop bg={look.bg} workTitle={card.work_title} assets={assets} width={width} height={height} />
+      {!look.overlay && (
+        <Backdrop bg={look.bg} workTitle={card.work_title} assets={assets} width={width} height={height} />
+      )}
       {!isSolid && (
         <div
           style={{ position: "absolute", left: 0, top: 0, width, height, display: "flex", backgroundImage: SHADE }}
@@ -410,9 +412,18 @@ function StoryImage({ card, look, assets }: { card: PhotoText; look: PhotoLook; 
   const isSolid = look.bg === "book";
   return (
     <div
-      style={{ width, height, display: "flex", position: "relative", background: P.espresso, fontFamily: "Pretendard" }}
+      style={{
+        width,
+        height,
+        display: "flex",
+        position: "relative",
+        background: look.overlay ? "transparent" : P.espresso,
+        fontFamily: "Pretendard",
+      }}
     >
-      <Backdrop bg={look.bg} workTitle={card.work_title} assets={assets} width={width} height={height} />
+      {!look.overlay && (
+        <Backdrop bg={look.bg} workTitle={card.work_title} assets={assets} width={width} height={height} />
+      )}
       {!isSolid && (
         <div style={{ position: "absolute", left: 0, top: 0, width, height, display: "flex", backgroundImage: DIM }} />
       )}
@@ -476,7 +487,7 @@ function StoryImage({ card, look, assets }: { card: PhotoText; look: PhotoLook; 
   );
 }
 
-type PhotoLook = { bg: CardBackground; src: SourceMode };
+type PhotoLook = { overlay?: boolean; bg: CardBackground; src: SourceMode };
 /** 사진 카드가 쓰는 값만 — 말씀 카드와 원문 구절(SCR-PWA-009 보내기)이 같은 틀을 쓴다. */
 export type PhotoText = Pick<CardPublic, "text" | "source_label" | "work_title" | "volume">;
 
@@ -493,7 +504,11 @@ export function photoImageElement(
   );
 }
 
-export function cardImageElement(card: CardPublic, query: ImageQuery, assets: ImageAssets): ReactElement {
+export function cardImageElement(
+  card: CardPublic,
+  query: ImageQuery & { overlay?: boolean },
+  assets: ImageAssets,
+): ReactElement {
   switch (query.format) {
     case "link":
       return <LinkImage card={card} assets={assets} />;

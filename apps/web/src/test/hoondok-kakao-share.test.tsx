@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardPublic } from "@/features/hoondok/cards/api";
 
-// 카카오톡으로 건네기 (DEC-PWA-024 2단계) — 키 없는 빌드에서는 버튼이 없고, 키·SDK 가 있으면 4:5 피드로 보낸다.
+// 카카오톡으로 건네기 (DEC-PWA-024 2단계) — 키 없는 빌드에서는 대안을 안내하고, 키·SDK 가 있으면 4:5 피드로 보낸다.
 const CARD: CardPublic = {
   id: "11111111-1111-4111-8111-111111111111",
   text: "우리가 원수를 대하여 분하고 절통한 마음이 우러날 때마다 하나님은 용서의 눈물을 흘리신다는 것을 알아야 합니다.",
@@ -136,16 +136,17 @@ describe("실제 SDK 모양 (init 뒤에야 Share 가 생김)", () => {
 });
 
 describe("건네기 시트의 카카오 버튼", () => {
-  it("키가 없는 빌드에서는 카카오 버튼도 SDK 스크립트도 없고 기존 버튼 문구 그대로다", async () => {
+  it("키가 없으면 SDK를 부르지 않고 대안을 안내한다", async () => {
     vi.stubEnv("NEXT_PUBLIC_KAKAO_JS_KEY", "");
     const { ShareSheet } = await import("@/features/hoondok/cards/components/share-sheet");
     render(wrap(<ShareSheet card={CARD} onClose={() => {}} onDone={() => {}} />));
-    expect(screen.queryByRole("button", { name: "카카오톡으로 보내기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "카카오톡으로 보내기" }));
+    expect(screen.getByText(/카카오톡을 바로 열 수 없어요/)).toBeVisible();
     expect(document.head.querySelector("script[src*='kakao']")).toBeNull();
-    expect(screen.getByRole("button", { name: /사진 준비 중|카카오톡·다른 앱으로 보내기/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /사진 준비 중|다른 앱으로 보내기/ })).toBeInTheDocument();
   });
 
-  it("SDK 를 못 불러오면 버튼을 숨긴 채 기존 공유만 남는다", async () => {
+  it("SDK 로드 실패 시 다른 앱이나 저장을 안내한다", async () => {
     vi.stubEnv("NEXT_PUBLIC_KAKAO_JS_KEY", "testkey");
     const { ShareSheet } = await import("@/features/hoondok/cards/components/share-sheet");
     render(wrap(<ShareSheet card={CARD} onClose={() => {}} onDone={() => {}} />));
@@ -156,7 +157,8 @@ describe("건네기 시트의 카카오 버튼", () => {
     });
     fireEvent.error(script);
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(screen.queryByRole("button", { name: "카카오톡으로 보내기" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "카카오톡으로 보내기" }));
+    expect(screen.getByText(/카카오톡을 바로 열 수 없어요/)).toBeVisible();
   });
 
   it("키와 SDK 가 있으면 초기화 후 고른 모양으로 보내고, 기존 버튼은 '다른 앱으로' 가 된다", async () => {
@@ -166,10 +168,10 @@ describe("건네기 시트의 카카오 버튼", () => {
     const { readCardLook } = await import("@/features/hoondok/cards/storage");
     const onDone = vi.fn();
     render(wrap(<ShareSheet card={CARD} onClose={() => {}} onDone={onDone} />));
-    const button = await screen.findByRole("button", { name: "카카오톡으로 보내기" });
+    await screen.findByRole("button", { name: "카카오톡으로 보내기" });
     expect(sdk.init).toHaveBeenCalledWith("testkey");
     fireEvent.click(screen.getByRole("radio", { name: "호수" }));
-    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("button", { name: "카카오톡으로 보내기" }));
     expect(sdk.Share.sendDefault).toHaveBeenCalledTimes(1);
     const [template] = sdk.Share.sendDefault.mock.calls[0] as unknown as [{ content: { imageUrl: string } }];
     expect(template.content.imageUrl).toBe(`${window.location.origin}/c/${CARD.id}/image?f=feed&bg=lake&src=full`);
@@ -180,6 +182,48 @@ describe("건네기 시트의 카카오 버튼", () => {
   it("카카오 공유는 건넴으로 센다", async () => {
     const { isGivenOutcome, shareToastMessage } = await import("@/features/hoondok/cards/components/share-sheet");
     expect(isGivenOutcome("kakao")).toBe(true);
-    expect(shareToastMessage("kakao", true)).toBe("보냈어요 · 나의 책갈피에 남았어요");
+    expect(shareToastMessage("kakao", true)).toBe("카카오톡 공유 창을 열었어요 · 나의 책갈피에 남았어요");
   });
+});
+
+it("기기에서 만든 카드는 선택 후에만 업로드하고 사진이 바뀌면 전송 준비를 초기화한다", async () => {
+  vi.stubEnv("NEXT_PUBLIC_KAKAO_JS_KEY", "qa-key");
+  const sdk = stubSdk();
+  const uploadImage = vi.fn().mockResolvedValue({ infos: { original: { url: "https://example.com/card.png" } } });
+  Object.assign(sdk.Share, { uploadImage });
+  vi.stubGlobal(
+    "DataTransfer",
+    class {
+      files: File[] = [];
+      items = { add: (file: File) => this.files.push(file) };
+    },
+  );
+  const { ShareActions } = await import("@/features/hoondok/cards/components/share-actions");
+  const file = new File(["card"], "card.png", { type: "image/png" });
+  const actions = (href: string) => (
+    <ShareActions
+      prepared={{ file, status: "ready", attempt: 0, retry: vi.fn() }}
+      href={href}
+      fileName={file.name}
+      format="story"
+      title="오늘의 훈독"
+      onShare={vi.fn()}
+      onKakao={vi.fn()}
+    />
+  );
+  const { rerender } = render(actions("blob:first"));
+  await screen.findByText(/카카오에 업로드/);
+  expect(uploadImage).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "카카오톡으로 보내기" }));
+  const open = await screen.findByRole("button", { name: "카카오톡 열기" });
+  expect(uploadImage).toHaveBeenCalledWith({ file: [file] });
+  expect(sdk.Share.sendDefault).not.toHaveBeenCalled();
+  fireEvent.click(open);
+  expect(sdk.Share.sendDefault.mock.calls[0]?.[0].content).toMatchObject({
+    imageUrl: "https://example.com/card.png",
+    imageHeight: 1920,
+  });
+  rerender(actions("blob:second"));
+  expect(screen.queryByRole("button", { name: "카카오톡 열기" })).toBeNull();
+  expect(uploadImage).toHaveBeenCalledTimes(1);
 });

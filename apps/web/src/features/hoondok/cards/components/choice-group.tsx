@@ -25,7 +25,7 @@ export function ChoiceGroup<T extends string>({
         {label}
       </p>
       <div className={`pcs-${variant}`} role="radiogroup" aria-labelledby={labelId} onKeyDown={handleSegmentKeyDown}>
-        {options.map((option) => {
+        {options.map((option, index) => {
           const isOn = option.value === value;
           return (
             // biome-ignore lint/a11y/useSemanticElements: 그림·알약 모양 고르기 버튼이다 — 방향키 이동은 handleSegmentKeyDown 이 맡는다
@@ -34,7 +34,7 @@ export function ChoiceGroup<T extends string>({
               type="button"
               role="radio"
               aria-checked={isOn}
-              tabIndex={isOn ? 0 : -1}
+              tabIndex={isOn || (index === 0 && !options.some((item) => item.value === value)) ? 0 : -1}
               onClick={() => onChange(option.value)}
             >
               {option.visual}

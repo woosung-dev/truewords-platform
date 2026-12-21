@@ -5,6 +5,14 @@
 """
 
 import uuid
+from fastapi import HTTPException
+from starlette.concurrency import run_in_threadpool
+from app.modules.hoondok.user_prefs.card_photos import (
+    CardPhoto,
+    CardPhotoInput,
+    clean_photo,
+)
+from app.modules.hoondok.user_prefs_models import CardPhotoRow
 from typing import Any
 
 from pydantic import ValidationError
@@ -40,7 +48,7 @@ def _looks(raw: object) -> dict[uuid.UUID, CardLook]:
     for key, value in raw.items():
         try:
             out[uuid.UUID(str(key))] = CardLook.model_validate(value)
-        except (ValueError, ValidationError):
+        except ValueError, ValidationError:
             continue
     return out
 
@@ -100,7 +108,9 @@ class UserPrefsService:
         color = current.highlight_color
         is_device = data.source == "device"
         if data.favorites is not None:
-            favorites = _union(favorites, data.favorites) if is_device else data.favorites
+            favorites = (
+                _union(favorites, data.favorites) if is_device else data.favorites
+            )
         if data.card_looks is not None:
             for card_id, look in data.card_looks.items():
                 if is_device and card_id in looks:
@@ -123,3 +133,30 @@ class UserPrefsService:
         self.repo.add(row)
         await self.repo.commit()
         return _prefs(row)
+
+    async def photos(self, user_id: uuid.UUID) -> list[CardPhoto]:
+        return [CardPhoto.from_row(row) for row in await self.repo.photos(user_id)]
+
+    async def add_photo(self, user_id: uuid.UUID, data: CardPhotoInput) -> CardPhoto:
+        if data.owner != user_id:
+            raise HTTPException(403, "로그인 계정을 확인해 주세요.")
+        rows = await self.repo.photos(user_id)
+        free = {1, 2} - {row.slot for row in rows}
+        if not free:
+            raise HTTPException(409, "사진은 두 장까지 저장할 수 있습니다.")
+        jpeg = await run_in_threadpool(clean_photo, data.jpeg)
+        if any(row.jpeg == jpeg for row in rows):
+            raise HTTPException(409, "이미 추가한 사진입니다.")
+        row = CardPhotoRow(user_id=user_id, slot=min(free), jpeg=jpeg)
+        result = CardPhoto.from_row(row)
+        self.repo.add_photo(row)
+        try:
+            await self.repo.commit()
+        except IntegrityError:
+            await self.repo.rollback()
+            raise HTTPException(409, "사진 목록이 바뀌었습니다.") from None
+        return result
+
+    async def delete_photo(self, user_id: uuid.UUID, photo_id: uuid.UUID) -> None:
+        await self.repo.delete_photo(user_id, photo_id)
+        await self.repo.commit()

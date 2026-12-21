@@ -1554,6 +1554,34 @@ export type CardLook = {
 };
 
 /**
+ * CardPhoto
+ */
+export type CardPhoto = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Jpeg
+     */
+    jpeg: string;
+};
+
+/**
+ * CardPhotoInput
+ */
+export type CardPhotoInput = {
+    /**
+     * Jpeg
+     */
+    jpeg: string;
+    /**
+     * Owner
+     */
+    owner: string;
+};
+
+/**
  * CardPublic
  *
  * 공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다.
@@ -14873,6 +14901,79 @@ export type UpdateMyAskHoondokMeAsksSessionIdPatchResponses = {
 };
 
 export type UpdateMyAskHoondokMeAsksSessionIdPatchResponse = UpdateMyAskHoondokMeAsksSessionIdPatchResponses[keyof UpdateMyAskHoondokMeAsksSessionIdPatchResponses];
+
+export type MyCardPhotosHoondokMeCardPhotosGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/card-photos';
+};
+
+export type MyCardPhotosHoondokMeCardPhotosGetResponses = {
+    /**
+     * Response My Card Photos Hoondok Me Card Photos Get
+     *
+     * Successful Response
+     */
+    200: Array<CardPhoto>;
+};
+
+export type MyCardPhotosHoondokMeCardPhotosGetResponse = MyCardPhotosHoondokMeCardPhotosGetResponses[keyof MyCardPhotosHoondokMeCardPhotosGetResponses];
+
+export type AddCardPhotoHoondokMeCardPhotosPostData = {
+    body: CardPhotoInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/card-photos';
+};
+
+export type AddCardPhotoHoondokMeCardPhotosPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AddCardPhotoHoondokMeCardPhotosPostError = AddCardPhotoHoondokMeCardPhotosPostErrors[keyof AddCardPhotoHoondokMeCardPhotosPostErrors];
+
+export type AddCardPhotoHoondokMeCardPhotosPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: CardPhoto;
+};
+
+export type AddCardPhotoHoondokMeCardPhotosPostResponse = AddCardPhotoHoondokMeCardPhotosPostResponses[keyof AddCardPhotoHoondokMeCardPhotosPostResponses];
+
+export type DeleteCardPhotoHoondokMeCardPhotosPhotoIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Photo Id
+         */
+        photo_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/card-photos/{photo_id}';
+};
+
+export type DeleteCardPhotoHoondokMeCardPhotosPhotoIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteCardPhotoHoondokMeCardPhotosPhotoIdDeleteError = DeleteCardPhotoHoondokMeCardPhotosPhotoIdDeleteErrors[keyof DeleteCardPhotoHoondokMeCardPhotosPhotoIdDeleteErrors];
+
+export type DeleteCardPhotoHoondokMeCardPhotosPhotoIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteCardPhotoHoondokMeCardPhotosPhotoIdDeleteResponse = DeleteCardPhotoHoondokMeCardPhotosPhotoIdDeleteResponses[keyof DeleteCardPhotoHoondokMeCardPhotosPhotoIdDeleteResponses];
 
 export type GetMyCardsHoondokMeCardsGetData = {
     body?: never;
