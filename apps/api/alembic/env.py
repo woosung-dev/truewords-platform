@@ -29,6 +29,7 @@ from app.modules.hoondok.library_category_models import LibraryCategory, Library
 from app.modules.hoondok.bgm_models import BgmTrack  # noqa: F401
 from app.modules.hoondok.share_models import MeditationShare  # noqa: F401
 from app.modules.hoondok.meditate_record_models import MeditationRecordRow  # noqa: F401
+from app.modules.hoondok.inquiries.repository import Inquiry  # noqa: F401
 from app.modules.hoondok.note_models import HoondokNote  # noqa: F401
 from app.modules.hoondok.read_range_models import ReadRangeRow  # noqa: F401
 from app.modules.hoondok.recent_search_models import RecentSearchRow  # noqa: F401

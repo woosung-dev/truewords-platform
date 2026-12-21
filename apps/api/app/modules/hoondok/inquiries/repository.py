@@ -1,0 +1,55 @@
+import uuid
+from datetime import datetime
+from sqlalchemy import Column, DateTime, LargeBinary, Text, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import Field, SQLModel, col
+from app.core.common.clock import utcnow
+
+
+class Inquiry(SQLModel, table=True):
+    """사용자가 제출한 글과 첨부만 보관한다. 계정·세션·검색어를 자동으로 붙이지 않는다."""
+
+    __tablename__ = "hoondok_inquiries"  # pyright: ignore[reportAssignmentType]
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_at: datetime = Field(
+        default_factory=utcnow,
+        sa_column=Column(DateTime(timezone=True), nullable=False, index=True),
+    )
+    kind: str = Field(max_length=16)
+    message: str = Field(sa_column=Column(Text, nullable=False))
+    image: bytes | None = Field(
+        default=None, sa_column=Column(LargeBinary, nullable=True)
+    )
+    resolved: bool = False
+
+
+class InquiryRepository:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+    async def save(self, row: Inquiry) -> None:
+        self.session.add(row)
+        await self.session.commit()
+
+    async def remove(self, row: Inquiry) -> None:
+        await self.session.delete(row)
+        await self.session.commit()
+
+    async def get(self, key: uuid.UUID) -> Inquiry | None:
+        return await self.session.get(Inquiry, key)
+
+    async def page(self, offset: int):
+        query = (
+            select(
+                col(Inquiry.id),
+                col(Inquiry.kind),
+                col(Inquiry.created_at),
+                col(Inquiry.resolved),
+                col(Inquiry.message),
+                col(Inquiry.image).is_not(None),
+            )
+            .order_by(col(Inquiry.created_at).desc(), col(Inquiry.id).desc())
+            .offset(offset)
+            .limit(21)
+        )
+        return (await self.session.execute(query)).all()

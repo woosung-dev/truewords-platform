@@ -56,6 +56,7 @@ from app.modules.hoondok.user_prefs.user_prefs_router import router as hoondok_u
 from app.modules.hoondok.personal.personal_router import router as hoondok_personal_router
 from app.modules.hoondok.weekly.weekly_router import router as hoondok_weekly_router
 from app.modules.hoondok.notices.notices_admin_router import notices_admin_router
+from app.modules.hoondok.inquiries.router import admin_router as inquiries_admin_router, router as inquiries_router
 from app.modules.hoondok.official.official_admin_router import official_admin_router
 from app.modules.hoondok.library_categories.library_categories_admin_router import library_categories_admin_router
 from app.modules.hoondok.official.official_router import official_router as hoondok_official_router
@@ -171,6 +172,7 @@ app.include_router(chatbot_router)
 app.include_router(journey_router)
 app.include_router(client_errors_router)
 app.include_router(hero_router)
+app.include_router(inquiries_router)
 app.include_router(hoondok_router)  # 훈독 공개 읽기 — 비로그인 (PLAN-HD-001 Phase 1)
 app.include_router(hoondok_notifications_router)  # 훈독 알림 설정·푸시 구독 (PLAN-HD-006)
 app.include_router(hoondok_library_router)  # 훈독 서고 3계층·읽기 기록 (PLAN-HD-007)
@@ -214,6 +216,7 @@ app.include_router(bgm_admin_router, dependencies=_ADMIN_GATE)  # 훈독 배경�
 app.include_router(meditation_share_admin_router, dependencies=_ADMIN_GATE)  # 훈독 나눔 숨김 /admin/hoondok/meditate-shares (API-HD-089·090)
 app.include_router(notices_admin_router, dependencies=_ADMIN_GATE)  # 공지·분류 /admin/hoondok/notices·notice-categories (API-HD-080~082)
 app.include_router(hero_admin_router, dependencies=_ADMIN_GATE)
+app.include_router(inquiries_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(official_admin_router, dependencies=_ADMIN_GATE)  # 공식 정성 /admin/hoondok/official-jeongseongs (API-HD-129~131)
 app.include_router(library_categories_admin_router, dependencies=_ADMIN_GATE)  # 서고 분류 /admin/hoondok/library-categories (API-HD-148~151)
 app.include_router(stats_admin_router, dependencies=_ADMIN_GATE)  # 오늘 운영 요약 /admin/hoondok/stats (API-HD-073)
