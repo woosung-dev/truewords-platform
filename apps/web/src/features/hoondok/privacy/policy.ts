@@ -3,13 +3,18 @@
 // 바뀌면 이 파일과 화면 본문을 함께 고치고 시행일을 올린다. 법적 운영 주체는 아직 정해지지 않았다(docs/TODO.md) — 정해지면 바꾼다.
 
 /** 화면에 보이는 시행일. 내용을 바꾸면 새 날짜로 올리고 PRIVACY_HISTORY 에 이전 날짜를 남긴다. */
-export const PRIVACY_EFFECTIVE_DATE = "2026년 12월 24일";
+export const PRIVACY_EFFECTIVE_DATE = "2026년 12월 28일";
 
 /** 처리방침 버전. 문구·형식만 바꿔도 올린다. */
-export const PRIVACY_VERSION = "1.10";
+export const PRIVACY_VERSION = "1.11";
 
 /** 이전 시행일 (최신이 앞). */
-export const PRIVACY_HISTORY: readonly string[] = ["2026년 12월 15일", "2026년 12월 13일", "2026년 11월 19일"];
+export const PRIVACY_HISTORY: readonly string[] = [
+  "2026년 12월 24일",
+  "2026년 12월 15일",
+  "2026년 12월 13일",
+  "2026년 11월 19일",
+];
 
 /**
  * 개인정보 문의·열람·삭제 요청을 받는 곳. 개인정보 보호법 제30조 제1항 제6호는 "보호책임자의 성명 또는
@@ -65,6 +70,20 @@ export const PRIVACY_PROCESSORS: readonly PrivacyProcessor[] = [
     purpose: "서비스 오류 확인",
     items: "오류 정보 (오류 종류·위치, 화면 주소, 브라우저 정보 — 이름·이메일·질문 내용 제외)",
     period: "최대 90일",
+  },
+  {
+    name: "Google LLC (Google 애널리틱스)",
+    country: "미국",
+    purpose: "방문 통계",
+    items: "접속 정보 (기기·브라우저 정보, 대략적 지역), 본 화면 주소 — 이름·이메일·질문·검색어 제외",
+    period: "최대 2개월",
+  },
+  {
+    name: "Microsoft Corporation (Clarity)",
+    country: "미국",
+    purpose: "화면 이용 분석",
+    items: "접속 정보 (기기·브라우저 정보), 누름·스크롤 기록 (화면 글자는 가림)",
+    period: "최대 13개월",
   },
 ];
 

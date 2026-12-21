@@ -172,9 +172,9 @@ jobs:
             admin) keys="$common" ;;
             web) keys="$common NEXT_PUBLIC_HOONDOK_ENABLED NEXT_PUBLIC_HOONDOK_CARDS NEXT_PUBLIC_HOONDOK_MASCOT" ;;
           esac
-          # 비어 있어도 되는 키. 비우면 그 기능 없이 빌드된다(카카오 키 없음 = 카카오 버튼 숨김).
+          # 비어 있어도 되는 키. 비우면 그 기능 없이 빌드된다(카카오 키 없음 = 카카오 버튼 숨김, GA·Clarity ID 없음 = 태그 없음).
           optional=""
-          [ "$SERVICE" = web ] && optional="NEXT_PUBLIC_KAKAO_JS_KEY"
+          [ "$SERVICE" = web ] && optional="NEXT_PUBLIC_KAKAO_JS_KEY NEXT_PUBLIC_GA_ID NEXT_PUBLIC_CLARITY_ID"
           args=""
           for key in $keys; do
             value=$(sed -n "s/^${key}=//p" "$file" | tail -1)
