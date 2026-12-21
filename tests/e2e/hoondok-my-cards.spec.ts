@@ -103,7 +103,10 @@ test("내 카드: 마치고 남긴 훈독 카드를 시트로 열어 모음에 �
   await page.goto("/bookmarks?filter=collections");
   await page.getByRole("link", { name: /다시 읽고 싶은 말씀/ }).click();
   await expect(page.getByText("모음에서 빼도 책갈피는 책장에, 훈독 카드는 내 카드에 그대로 있어요.")).toBeVisible();
-  await expect(page.getByText(/훈독$/)).toHaveCount(1);
+  const collected = page.getByRole("main").getByRole("listitem");
+  await expect(collected).toHaveCount(1);
+  await expect(collected).toContainText(today.content.key_sentence);
+  await expect(collected.getByText(/훈독$/)).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });

@@ -10,7 +10,7 @@ import type { LibraryItem, LibraryWork, ReadingPositionItem } from "@truewords/a
 import { BookOpenText, ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { AuthorityBadge, HoondokMascot } from "@/components/hoondok";
+import { AuthorityBadge, HoondokMascot, WorkCover } from "@/components/hoondok";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { FavoriteLoginSheet } from "../../menu/components/favorite-login-sheet";
 import { FAVORITE_WORKS_MAX, shelfSeriesOf, toggleWorkFavorite, useFavorites } from "../../menu/favorites";
@@ -36,27 +36,6 @@ function volumeSummary(work: LibraryWork): string {
   return work.allowed_count >= work.volume_count
     ? `${work.volume_count}권`
     : `${work.allowed_count}/${work.volume_count}권 공개`;
-}
-
-/**
- * 저작물 표지 — 관리자가 올린 그림(API-HD-091)이 있으면 그 그림을, 없거나 불러오지 못하면 제목 글자만 놓는
- * 종이색 표지(A안)를 그린다. 글자 표지는 카드 아래에 같은 제목이 다시 나오므로 장식으로 숨긴다.
- */
-function WorkCover({ title, coverUrl }: { title: string; coverUrl?: string | null }) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  if (coverUrl && failedUrl !== coverUrl) {
-    return (
-      <span className="cover cover--image">
-        {/* biome-ignore lint/performance/noImgElement: API 프록시 파일 — next/image 최적화 대상이 아니다 */}
-        <img className="cover__img" src={coverUrl} alt={title} loading="lazy" onError={() => setFailedUrl(coverUrl)} />
-      </span>
-    );
-  }
-  return (
-    <span className="cover" aria-hidden="true">
-      <span className="cover__t">{title}</span>
-    </span>
-  );
 }
 
 /** 권 이름 — 라벨이 저작물 이름과 같으면 두 번 쓰지 않는다(홈 이어 읽기 카드와 같은 규칙). */

@@ -42,6 +42,7 @@ import WordsPage from "@/app/(hoondok)/words/[id]/page";
 import { HoondokAppShell } from "@/components/hoondok";
 import { libraryAPI, wordsHref, wordsSectionHref } from "@/features/hoondok/library/api";
 import { parseLastReading, writeLastReading } from "@/features/hoondok/library/last-reading";
+import { HomePcShelf } from "@/features/hoondok/meditate/components/home-pc-shelf";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { identityAPI } from "@/features/identity/api";
@@ -194,7 +195,7 @@ describe("말씀 서고", () => {
     const shelf = container.querySelector<HTMLElement>(".shelf") as HTMLElement;
     expect(within(shelf).getAllByText("말씀선집 001권")).toHaveLength(1);
   });
-  it("표지 그림이 있는 저작물만 그림을 보이고, 그림을 못 불러오면 글자 표지로 돌아간다", async () => {
+  function mockLibraryWithCovers() {
     const work = (series: string, title: string, cover_url: string | null) => ({
       series,
       title,
@@ -215,6 +216,38 @@ describe("말씀 서고", () => {
         work("wonri_gangron", "원리강론", null),
       ],
     });
+  }
+  it("홈에서도 그림이 없거나 깨지면 서고의 글자 표지를 보이고 책 링크와 읽는 중 표시를 유지한다", async () => {
+    mockLibraryWithCovers();
+    vi.mocked(identityAPI.me).mockResolvedValue({ user: { id: "u1", email: "a@b.c", display_name: "효진" } });
+    vi.mocked(libraryAPI.readingPositions).mockResolvedValue({
+      items: [
+        {
+          volume: "천성경 1",
+          series: "cheonseong_gyeong",
+          work_title: "천성경",
+          label: "1권",
+          chunk_index: 0,
+          updated_at: "2026-12-21T01:00:00Z",
+        },
+      ],
+    });
+    show(<HomePcShelf />);
+    const reading = await screen.findByRole("link", { name: "읽는 중 천성경" });
+    const other = screen.getByRole("link", { name: "원리강론" });
+    expect(other).toHaveAttribute("href", "/library/wonri_gangron");
+    expect(other.querySelector(".cover__t")).toHaveTextContent("원리강론");
+    const img = within(reading).getByRole("img", { name: "천성경" });
+    expect(img).toHaveAttribute("src", "/api/backend/hoondok/library/cheonseong_gyeong/cover?v=a");
+    fireEvent.error(img);
+    expect(within(reading).queryByRole("img")).toBeNull();
+    expect(reading.querySelector(".cover__t")).toHaveTextContent("천성경");
+    expect(within(reading).getByText("읽는 중")).toBeInTheDocument();
+    expect(reading).toHaveAccessibleName("읽는 중 천성경");
+    expect(reading).toHaveAttribute("href", "/library/cheonseong_gyeong");
+  });
+  it("표지 그림이 있는 저작물만 그림을 보이고, 그림을 못 불러오면 글자 표지로 돌아간다", async () => {
+    mockLibraryWithCovers();
     const { container } = show(LibraryPage());
     await screen.findAllByRole("img", { name: "천성경" });
     // 책 선반만 본다 — 위쪽 이어 읽기·처음 방문 카드도 같은 표지를 쓴다

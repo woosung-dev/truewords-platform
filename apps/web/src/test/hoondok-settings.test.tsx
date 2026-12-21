@@ -72,6 +72,7 @@ let restoreNavigator = () => {};
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
   restoreNavigator = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
   loggedOut();
 });
@@ -246,64 +247,80 @@ describe("설정 화면 맨 위 카드·계정 로그아웃", () => {
     return screen.getByRole("group", { name: "로그아웃 확인" });
   }
 
-  it("이메일과 로그아웃 행을 보이고, 누르면 확인 카드가 뜬다 — 기기 기록 지우기가 기본으로 켜져 있다", async () => {
-    await logoutConfirm();
-
-    expect(screen.getByRole("checkbox", { name: /이 기기에 남은 기록도 지우기/ })).toBeChecked();
+  it("기기에 남을 수 있는 항목과 삭제 결과를 먼저 알리고, 지우기는 선택하지 않은 상태로 시작한다", async () => {
+    const card = await logoutConfirm();
+    const option = within(card).getByRole("checkbox", { name: "이 기기에 남은 기록도 지우기" });
+    expect(option).not.toBeChecked();
+    expect(option).toHaveAccessibleDescription(/배경음.*낭독.*훈독.*한 줄.*복구할 수 없어요/);
+    expect(card).toHaveTextContent(/계정에 저장된 기록은 그대로 남아요/);
+    expect(card).toHaveTextContent(/글꼴.*글자 크기/);
     expect(screen.getByRole("button", { name: "취소" })).toHaveFocus();
     expect(identityAPI.logout).not.toHaveBeenCalled();
   });
 
-  it("로그아웃하면 같은 화면에 머물러 '로그아웃했어요' 를 알리고 기기 기록을 지운다", async () => {
-    localStorage.setItem("hoondok:ask:items", "[]");
+  it("지우기를 직접 선택하면 기기 기록은 지우고 원문 읽기 설정은 남긴다", async () => {
+    localStorage.setItem("hoondok:bgm", '{"isOn":false}');
+    localStorage.setItem("hoondok:outbox:notes:u1", "보내지 못한 한 줄");
+    localStorage.setItem("hoondok:reader", '{"size":2}');
     localStorage.setItem("hoondok:device-owner", "u1");
     vi.mocked(identityAPI.logout).mockResolvedValue({});
     await logoutConfirm();
 
+    fireEvent.click(screen.getByRole("checkbox", { name: "이 기기에 남은 기록도 지우기" }));
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
 
     const title = await screen.findByRole("heading", { name: "로그아웃했어요" });
     expect(title).toHaveFocus();
     expect(identityAPI.logout).toHaveBeenCalledOnce();
     expect(screen.queryByText("a@b.c")).not.toBeInTheDocument();
-    expect(localStorage.getItem("hoondok:ask:items")).toBeNull();
+    expect(localStorage.getItem("hoondok:bgm")).toBeNull();
+    expect(localStorage.getItem("hoondok:outbox:notes:u1")).toBeNull();
+    expect(localStorage.getItem("hoondok:reader")).toBe('{"size":2}');
     expect(localStorage.getItem("hoondok:device-owner")).toBeNull();
   });
 
-  it("지우기를 끄면 기기 기록과 주인 표시를 남긴다 — 다른 계정이 로그인할 때 claimDeviceForUser 가 지운다", async () => {
-    localStorage.setItem("hoondok:ask:items", "[]");
+  it("기본 로그아웃은 기기 기록과 주인 표시를 남기고 계정 사본과 탭 임시본은 지운다", async () => {
+    localStorage.setItem("hoondok:bgm", '{"isOn":false}');
+    localStorage.setItem("hoondok:outbox:notes:u1", "보내지 못한 한 줄");
+    localStorage.setItem("hoondok:prefs:u1", "{}");
+    sessionStorage.setItem("hoondok:guest:meditate", "임시본");
     localStorage.setItem("hoondok:device-owner", "u1");
     vi.mocked(identityAPI.logout).mockResolvedValue({});
     await logoutConfirm();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: /이 기기에 남은 기록도 지우기/ }));
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
 
     await screen.findByRole("heading", { name: "로그아웃했어요" });
-    expect(localStorage.getItem("hoondok:ask:items")).toBe("[]");
+    expect(localStorage.getItem("hoondok:bgm")).toBe('{"isOn":false}');
+    expect(localStorage.getItem("hoondok:outbox:notes:u1")).toBe("보내지 못한 한 줄");
+    expect(localStorage.getItem("hoondok:prefs:u1")).toBeNull();
+    expect(sessionStorage.getItem("hoondok:guest:meditate")).toBeNull();
     expect(localStorage.getItem("hoondok:device-owner")).toBe("u1");
   });
 
   it("로그아웃이 실패하면 확인 카드에 오류를 보이고 로그인 상태와 기기 기록을 그대로 둔다", async () => {
-    localStorage.setItem("hoondok:ask:items", "[]");
+    localStorage.setItem("hoondok:outbox:meditate", "보내지 못한 훈독");
     vi.mocked(identityAPI.logout).mockRejectedValue(new Error("offline"));
     await logoutConfirm();
 
+    fireEvent.click(screen.getByRole("checkbox", { name: "이 기기에 남은 기록도 지우기" }));
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("로그아웃하지 못했어요");
     expect(screen.queryByRole("heading", { name: "로그아웃했어요" })).toBeNull();
     expect(screen.getAllByText("효진").length).toBeGreaterThan(0);
-    expect(localStorage.getItem("hoondok:ask:items")).toBe("[]");
+    expect(localStorage.getItem("hoondok:outbox:meditate")).toBe("보내지 못한 훈독");
   });
 
-  it("취소하면 확인 카드를 닫고 로그아웃하지 않는다", async () => {
+  it("지우기를 골랐다가 취소하면 로그아웃하지 않고 다음 확인 때도 기본값으로 돌아온다", async () => {
     await logoutConfirm();
 
+    fireEvent.click(screen.getByRole("checkbox", { name: "이 기기에 남은 기록도 지우기" }));
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
 
     expect(screen.queryByRole("group", { name: "로그아웃 확인" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+    expect(screen.getByRole("checkbox", { name: "이 기기에 남은 기록도 지우기" })).not.toBeChecked();
     expect(identityAPI.logout).not.toHaveBeenCalled();
   });
 });

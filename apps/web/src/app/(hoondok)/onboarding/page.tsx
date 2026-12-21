@@ -9,6 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState, useSyncExternalStore } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { safeReturnTo } from "@/features/identity/gate";
+import { LogoutConfirmation } from "@/features/identity/logout-confirmation";
 import { isInAppBrowser, oauthErrorMessage, oauthStartErrorMessage, startOAuth } from "@/features/identity/oauth";
 import { SocialLoginButtons } from "@/features/identity/social-login-buttons";
 import { useCurrentUser } from "@/features/identity/use-current-user";
@@ -63,7 +64,7 @@ function OnboardingBody() {
   const isInApp = useSyncExternalStore(subscribeNever, inAppSnapshot, () => false);
   const [oauthMessage, setOauthMessage] = useState("");
   const [isStarting, setIsStarting] = useState(false);
-  const [message, setMessage] = useState("");
+  const [isConfirmingLogout, setIsConfirmingLogout] = useState(false);
   const logout = useLogout();
 
   async function handleGoogle() {
@@ -77,27 +78,24 @@ function OnboardingBody() {
     }
   }
 
-  function handleLogout() {
-    // 공용 기기에서 다음 사람이 앞 사람의 질문·읽던 위치를 보지 않게 기기 기록도 함께 지운다.
-    logout.mutate(
-      { clearDevice: true },
-      { onError: () => setMessage("로그아웃하지 못했어요. 연결을 확인하고 다시 시도해 주세요.") },
-    );
-  }
-
   if (!isLoading && user) {
     return (
-      <div className="card" role="status">
-        <p className="greet">{user.display_name}님, 이미 로그인돼 있어요.</p>
-        {message && <p role="status">{message}</p>}
-        <div className="onb-cta">
-          <Link className="btn btn-primary" href={returnTo}>
-            계속하기
-          </Link>
-          <HoondokButton variant="ghost" onClick={handleLogout}>
-            로그아웃
-          </HoondokButton>
-        </div>
+      <div className="card">
+        <p className="greet" role="status">
+          {user.display_name}님, 이미 로그인돼 있어요.
+        </p>
+        {isConfirmingLogout ? (
+          <LogoutConfirmation logout={logout} onCancel={() => setIsConfirmingLogout(false)} />
+        ) : (
+          <div className="onb-cta">
+            <Link className="btn btn-primary" href={returnTo}>
+              계속하기
+            </Link>
+            <HoondokButton variant="ghost" onClick={() => setIsConfirmingLogout(true)}>
+              로그아웃
+            </HoondokButton>
+          </div>
+        )}
       </div>
     );
   }

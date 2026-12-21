@@ -1343,6 +1343,39 @@
    원래 캐스케이드 그대로다. 한 화면만 쓰는 변형(.gd-cal__dot--tiny · .gd-cal__legend ·
    .gd-cal__dot[data-rest] · .notice--lead)은 그 화면 파일에 그대로 둔다. */
 [data-app="hoondok"] {
+  /* 홈과 말씀 서고의 저작물 표지. 크기와 안쪽 여백만 각 책장에 맞춘다. */
+  .cover {
+    display: block;
+    align-self: stretch;
+    background: var(--card-paper);
+    border: 1px solid var(--line);
+    border-radius: var(--r-xs);
+  }
+  .cover__frame,
+  .cover__img {
+    border: 1px solid var(--line-2);
+    border-radius: 2px;
+  }
+  .cover__frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--ink);
+    font-family: var(--font-word);
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .cover__img {
+    display: block;
+    width: 100%;
+    object-fit: cover;
+    background: var(--surface-2);
+  }
+
   /* ---------- 배지 테두리형 (DES §2.3) : ask · worship · family. 원래 _hoondok/ask.css ---------- */
   .badge--line {
     background: transparent;

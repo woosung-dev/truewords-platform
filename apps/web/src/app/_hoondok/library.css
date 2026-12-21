@@ -184,10 +184,8 @@
     flex: none;
     width: 64px;
     padding: 4px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-xs);
   }
-  .lib-cont .cover__t {
+  .lib-cont .cover__frame {
     min-height: 80px;
     padding: 4px 3px;
     font-size: var(--fs-2xs);
@@ -316,7 +314,7 @@
     .lib-cont .cover {
       width: 92px;
     }
-    .lib-cont .cover__t {
+    .lib-cont .cover__frame {
       min-height: 120px;
       font-size: var(--fs-xs);
     }
@@ -674,10 +672,8 @@
     align-self: center;
     width: 52px;
     padding: 3px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-xs);
   }
-  .bk .cover__t {
+  .bk .cover__frame {
     min-height: 66px;
     padding: 3px 2px;
     font-size: var(--fs-2xs);
@@ -769,60 +765,11 @@
       background: var(--surface-2);
     }
   }
-  /* 저작물 표지(A안) — 책 그림·문양 없이 종이색 바탕 + 가는 테두리 + 제목 글자만. 강조는 굵기와 배치로 한다 */
-  .cover {
-    align-self: stretch;
-    display: block;
-    padding: 6px;
-    background: var(--card-paper);
-    border-bottom: 1px solid var(--line);
-  }
-  .cover__t {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 84px;
-    padding: 8px 5px;
-    border: 1px solid var(--line-2);
-    border-radius: 2px;
-    text-align: center;
-    color: var(--ink);
-    font-family: var(--font-word);
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    line-height: 1.35;
-    letter-spacing: 0.01em;
-    /* 긴 제목(평화를 사랑하는 세계인으로)은 어절 단위로 줄을 바꾸고, 그래도 넘치면 글자에서 끊는다 */
-    word-break: keep-all;
-    overflow-wrap: anywhere;
-    transition: border-color 0.2s ease;
-  }
-  /* 관리자가 올린 표지 그림 — 글자 표지와 같은 칸 크기에 가득 채운다(잘리는 부분은 가운데 기준) */
-  .cover__img {
-    display: block;
-    width: 100%;
-    height: 84px;
-    border: 1px solid var(--line-2);
-    border-radius: 2px;
-    object-fit: cover;
-    background: var(--surface-2);
-  }
   @media (min-width: 768px) {
     /* 서고 본문 폭(약 680px)에서는 3열이면 책 이름이 세 줄로 꺾이므로 2열로 둔다 */
     .lib-books {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
-    }
-    .cover {
-      padding: 10px;
-    }
-    .cover__t {
-      min-height: 112px;
-      padding: 14px 12px;
-      font-size: var(--fs-xl);
-    }
-    .cover__img {
-      height: 112px;
     }
   }
   /* PC(시안 a/app.html): 서고 첫 화면을 홈과 같은 1120px 로 넓히고 책 선반을 3열로 둔다.
