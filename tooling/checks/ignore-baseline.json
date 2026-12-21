@@ -133,7 +133,7 @@
   "apps/api/tests/test_hoondok_tts.py": 1,
   "apps/api/tests/test_hoondok_user_personal.py": 2,
   "apps/api/tests/test_hoondok_user_prefs.py": 1,
-  "apps/api/tests/test_hoondok_weekly_bookmark.py": 6,
+  "apps/api/tests/test_hoondok_weekly_bookmark.py": 7,
   "apps/api/tests/test_identity_auth.py": 9,
   "apps/api/tests/test_identity_delete.py": 13,
   "apps/api/tests/test_identity_oidc.py": 2,

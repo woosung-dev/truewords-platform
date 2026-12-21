@@ -20,13 +20,13 @@ PR은 GitHub Actions에서 검증하고, main 의 CI 가 성공하면 `release.y
 
 | 범위 | 명령·원칙 |
 |---|---|
-| API | `cd apps/api` → `uv sync --frozen`(dev 그룹만, `eval` 그룹은 평가 스크립트 전용) → `uv run --frozen ruff check .` → `uv run --frozen basedpyright -p pyproject.toml` → `GEMINI_API_KEY=test-key-for-ci EMBED_BATCH_SLEEP=0.001 uv run pytest` |
+| API | `cd apps/api` → `uv sync --frozen`(dev 그룹만, `eval` 그룹은 평가 스크립트 전용) → `uv run --frozen ruff check .` → `node tooling/checks/python-changed.mjs`(바뀐 파일만 ruff format·import 정렬, 비교 기준은 PR=base sha, main push=직전 커밋이라 checkout `fetch-depth: 0`) → `uv run --frozen basedpyright -p pyproject.toml` → `GEMINI_API_KEY=test-key-for-ci EMBED_BATCH_SLEEP=0.001 uv run pytest` |
 | JS/TS | 루트 `pnpm install --frozen-lockfile`; 앱·패키지별 test/typecheck/build |
 | 계약 | `pnpm contracts:generate` 후 생성 산출물 diff·`pnpm contracts:check`. 전제: 사전 `uv sync`, **Docker 데몬**(oasdiff 컨테이너), 기준 커밋을 포함한 git 이력. 비교 기준은 PR=base 브랜치 tip, main push=직전 커밋, 로컬·수동 실행=`merge-base HEAD origin/main` |
-| 저장소 | `pnpm lint`(`biome ci .`, warning 은 통과), `pnpm docs:check`, `pnpm boundaries:check`, `pnpm tooling:test`, `bash -n infra/oracle-vm/*.sh` |
+| 저장소 | `pnpm lint`(`biome ci .`, warning 은 통과), `pnpm docs:check`, `pnpm boundaries:check`, `pnpm hoondok:check`, `pnpm ignores:check`(검사 끄기 주석 파일별 개수 래칫), `pnpm tooling:test`, `bash -n infra/oracle-vm/*.sh` |
 | 통합 | `pnpm test:e2e`; web/admin/API와 격리된 테스트 데이터, 실제 실행 범위는 테스트 설정 참조. 로컬은 `make e2e`가 격리 compose 기동→migration→시드→실행→정리를 묶는다 |
 
-루트 `make ci`는 ci.yml의 검사 집합(E2E 제외)을 로컬에서 재현하고, `make e2e`가 `ci-e2e.yml`과 같은 격리 compose·시드·env로 E2E를 돌린다. CI를 바꾸면 두 target과 이 문서를 함께 맞춘다. `make backend-test`는 CI와 같은 env·범위로 전체 회귀를 실행한다(과거의 테스트 제외 옵션은 제거했다). Judge LLM/RAGAS 유료 평가는 CI에 추가하지 않는다.
+루트 `make ci`는 ci.yml의 검사 집합(E2E 제외)을 로컬에서 재현하고(`make verify`는 그 앞에 `make fix`로 lint --fix → format 을 돌린다), `make e2e`가 `ci-e2e.yml`과 같은 격리 compose·시드·env로 E2E를 돌린다. CI를 바꾸면 두 target과 이 문서를 함께 맞춘다. `make backend-test`는 CI와 같은 env·범위로 전체 회귀를 실행한다(과거의 테스트 제외 옵션은 제거했다). Judge LLM/RAGAS 유료 평가는 CI에 추가하지 않는다.
 
 실제 실행 횟수·통과/실패·외부 의존으로 실행하지 못한 항목은 PR 본문에 남긴다. 최초 M1~M4 완료 증거와 후속 앱별 UI 분리 검증의 당시 기록은 Git 이력 `318ad53b`의 `docs/plans/completed/`에 있다. 과거 청구 차단 기록을 현재 Actions 장애로 단정하지 않는다.
 

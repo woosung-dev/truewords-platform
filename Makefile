@@ -52,6 +52,7 @@ fix: ## 자동 수정 — lint --fix → format 순서 (FE 전체 · API 는 바
 	@pnpm fix
 
 verify: ## 작업 완료 전 단일 검증 — `make fix` 뒤 `make ci`
+	@pnpm install --frozen-lockfile
 	@$(MAKE) --no-print-directory fix
 	@$(MAKE) --no-print-directory ci
 
