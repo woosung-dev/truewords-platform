@@ -21,6 +21,7 @@
     "@tiptap/pm": "3.35.1",
     "@tiptap/static-renderer": "3.35.1",
     "@truewords/api-client-ts": "workspace:*",
+    "html2canvas-pro": "2.6.8",
     "lucide-react": "^1.83.0",
     "next": "16.4.6",
     "react": "19.3.1",

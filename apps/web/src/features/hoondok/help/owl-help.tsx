@@ -1,0 +1,314 @@
+"use client";
+
+import {
+  ArrowRight,
+  BookHeart,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  MessageCircleQuestion,
+  MessagesSquare,
+  Search,
+  X,
+} from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { HOONDOK_LOGO } from "../pwa";
+import { Feedback } from "./feedback";
+
+const choices = [
+  {
+    icon: BookHeart,
+    title: "오늘 훈독하기",
+    summary: "오늘의 말씀을 3분 또는 7분 동안 새겨요.",
+    selector: ".hd-home__go",
+    action: "훈독 시작하기",
+    hint: "3분은 새김과 기도, 7분은 발견과 적용까지 함께해요. 지금 선택한 시간으로 시작할 수 있어요.",
+  },
+  {
+    icon: BookOpen,
+    title: "말씀 읽기",
+    summary: "책을 고르거나 읽던 곳부터 이어가요.",
+    selector: ".mission__link, .nav__item[href='/library']",
+    action: "말씀 서고 열기",
+    hint: "말씀 서고에서 책과 목차를 골라 보세요. 읽던 곳이 있다면 홈에서 바로 이어 읽을 수 있어요.",
+  },
+  {
+    icon: Search,
+    title: "말씀 검색하기",
+    summary: "단어나 지금 겪는 상황으로 찾아요.",
+    selector: ".appbar .icon-btn--search, .nav__search",
+    action: "말씀 검색 열기",
+    hint: "‘가족과 갈등이 있을 때’처럼 상황을 입력해 보세요. 의미 탭에서 비슷한 뜻의 말씀을 찾을 수 있어요.",
+  },
+  {
+    icon: MessageCircleQuestion,
+    title: "AI에게 질문하기",
+    summary: "궁금한 점을 묻고 근거 말씀을 살펴봐요.",
+    selector: ".nav__item[href='/ask']",
+    action: "AI 질문 열기",
+    hint: "다른 식구들의 공개 질문을 먼저 살펴볼 수 있어요. 직접 질문하려면 로그인해 주세요.",
+  },
+];
+type Choice = (typeof choices)[number];
+function findButton(choice: Choice) {
+  return Array.from(document.querySelectorAll<HTMLElement>(choice.selector)).find(
+    (el) => el.getClientRects().length > 0,
+  );
+}
+const seenKey = "hoondok.owl.welcome";
+export function OwlHelp() {
+  const [hint, setHint] = useState(false);
+  const [screen, setScreen] = useState<"home" | "guide" | "feedback" | null>(null);
+  const [step, setStep] = useState<Choice | null>(null);
+  const [error, setError] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const firstVisit = useRef(false);
+  useEffect(() => {
+    try {
+      if (!firstVisit.current && localStorage.getItem(seenKey)) return;
+      firstVisit.current = true;
+    } catch {
+      return;
+    }
+    setHint(true);
+    try {
+      localStorage.setItem(seenKey, "1");
+    } catch {}
+    const end = setTimeout(() => setHint(false), 14800);
+    return () => {
+      clearTimeout(end);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (screen) {
+      dialog.current?.showModal();
+      heading.current?.focus();
+    }
+  }, [screen]);
+  function close(restore = true) {
+    setStep(null);
+    setScreen(null);
+    setError(false);
+    if (restore) requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+  }
+  function guide(choice: Choice) {
+    if (!findButton(choice)) {
+      setError(true);
+      return;
+    }
+    setScreen(null);
+    setStep(choice);
+  }
+  return (
+    <>
+      <div className="oh-launch" hidden={!!screen || !!step} data-html2canvas-ignore="">
+        {hint && (
+          <div className="oh-hint">
+            <button type="button" onClick={() => trigger.current?.click()}>
+              처음 오셨나요? 길을 안내할게요
+            </button>
+            <button type="button" aria-label="말풍선 닫기" onClick={() => setHint(false)}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          ref={trigger}
+          className="oh-face"
+          aria-haspopup="dialog"
+          aria-label="부엉이 도우미 열기"
+          onClick={() => {
+            setHint(false);
+            setScreen("home");
+          }}
+        >
+          <img src={HOONDOK_LOGO} alt="" width="44" height="44" />
+          <span>도움</span>
+        </button>
+      </div>
+      {screen && (
+        <dialog
+          className="oh-dialog"
+          ref={dialog}
+          aria-labelledby="oh-title"
+          data-html2canvas-ignore=""
+          onCancel={() => close()}
+        >
+          <header>
+            {screen === "home" ? (
+              <img src={HOONDOK_LOGO} width="30" height="30" alt="" />
+            ) : (
+              <button
+                type="button"
+                aria-label="뒤로"
+                onClick={() => {
+                  setScreen("home");
+                  setError(false);
+                }}
+              >
+                <ChevronLeft />
+              </button>
+            )}
+            <h2 id="oh-title" tabIndex={-1} ref={heading}>
+              {screen === "home" ? "훈독 도우미" : screen === "guide" ? "처음 이용하기" : "질문과 의견"}
+            </h2>
+            <button className="oh-close" type="button" aria-label="도우미 닫기" onClick={() => close()}>
+              <X />
+            </button>
+          </header>
+          {screen === "home" ? (
+            <>
+              <div className="oh-intro">
+                <div>
+                  안녕하세요, 훈독 부엉이예요.
+                  <strong>
+                    무엇을
+                    <br />
+                    도와드릴까요?
+                  </strong>
+                </div>
+                <img src="/hoondok/mascot/owl-welcome-512.webp" width="94" height="94" alt="" />
+              </div>
+              <div className="oh-list">
+                <button type="button" onClick={() => setScreen("guide")}>
+                  <Compass />
+                  <span>
+                    처음인데, 뭘 하면 될까요?<small>시작할 곳을 화면에서 짚어 드려요.</small>
+                  </span>
+                  <ChevronRight />
+                </button>
+                <button type="button" onClick={() => setScreen("feedback")}>
+                  <MessagesSquare />
+                  <span>
+                    질문이나 의견이 있어요<small>화면에 표시해 운영팀에 보낼 수 있어요.</small>
+                  </span>
+                  <ChevronRight />
+                </button>
+              </div>
+            </>
+          ) : screen === "guide" ? (
+            <div className="oh-list">
+              <p>오늘은 어떻게 시작하고 싶으세요? 처음이라면 짧은 3분 훈독을 추천해요.</p>
+              {choices.map((c) => (
+                <button key={c.title} type="button" onClick={() => guide(c)}>
+                  <c.icon />
+                  <span>
+                    {c.title}
+                    <small>{c.summary}</small>
+                  </span>
+                  <ChevronRight />
+                </button>
+              ))}
+              {error && <p role="alert">지금은 이 버튼이 보이지 않아요. 잠시 후 다시 시도해 주세요.</p>}
+            </div>
+          ) : (
+            <Feedback />
+          )}
+        </dialog>
+      )}
+      {step && (
+        <Spotlight
+          choice={step}
+          close={close}
+          back={() => {
+            setStep(null);
+            setScreen("guide");
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function Spotlight({ choice, close, back }: { choice: Choice; close: (restore?: boolean) => void; back: () => void }) {
+  const ring = useRef<HTMLDivElement>(null),
+    card = useRef<HTMLDivElement>(null);
+  const target = findButton(choice);
+  const label = target?.textContent?.trim();
+  const daily = choice === choices[0];
+  const action =
+    daily && label
+      ? label
+      : choice === choices[1] && target?.getAttribute("href") !== "/library"
+        ? "이어서 읽기"
+        : choice.action;
+  useLayoutEffect(() => {
+    const frame = ring.current,
+      panel = card.current;
+    if (!target || !frame || !panel) {
+      back();
+      return;
+    }
+    const layout = () => {
+      if (!target.isConnected || !target.getClientRects().length) {
+        back();
+        return;
+      }
+      const r = target.getBoundingClientRect(),
+        h = panel.offsetHeight,
+        w = panel.offsetWidth;
+      const top = r.bottom + 14 + h < innerHeight ? r.bottom + 14 : r.top - h - 14;
+      Object.assign(frame.style, {
+        top: r.top + "px",
+        left: r.left + "px",
+        width: r.width + "px",
+        height: r.height + "px",
+      });
+      Object.assign(panel.style, {
+        left: Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + "px",
+        top: Math.max(8, top) + "px",
+      });
+    };
+    target.scrollIntoView({ block: "center", behavior: "instant" });
+    layout();
+    panel.querySelector<HTMLButtonElement>("footer button:last-of-type")?.focus({ preventScroll: true });
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onEscape);
+    window.addEventListener("resize", layout);
+    window.addEventListener("scroll", layout, true);
+    const leave = () => close(false);
+    target.addEventListener("click", leave);
+    return () => {
+      window.removeEventListener("keydown", onEscape);
+      window.removeEventListener("resize", layout);
+      window.removeEventListener("scroll", layout, true);
+      target.removeEventListener("click", leave);
+    };
+  }, [target, back, close]);
+  return (
+    <div className="oh-spot">
+      <div ref={ring} className="oh-ring" />
+      <div role="dialog" aria-label={choice.title} ref={card} className="oh-coach">
+        <header>
+          <img width="32" height="32" src={HOONDOK_LOGO} alt="" />
+          <b>{choice.title}</b>
+          <button className="oh-close" type="button" onClick={() => close()} aria-label="안내 닫기">
+            <X />
+          </button>
+        </header>
+        <p>
+          {action === "오늘 기록 보기"
+            ? "오늘 훈독을 마쳤어요. 오늘 새긴 말씀과 기록을 다시 볼 수 있어요."
+            : action === "이어 하기"
+              ? "마치지 않은 훈독을 이어갈 수 있어요."
+              : choice.hint}
+        </p>
+        <footer>
+          <button type="button" onClick={back}>
+            다른 안내
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => target?.click()}>
+            {action}
+            <ArrowRight size={18} />
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}

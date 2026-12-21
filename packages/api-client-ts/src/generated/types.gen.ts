@@ -3405,6 +3405,110 @@ export type IngestionStatusSummary = {
 };
 
 /**
+ * InquiryDetail
+ */
+export type InquiryDetail = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Image
+     */
+    image: string | null;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Resolved
+     */
+    resolved: boolean;
+};
+
+/**
+ * InquiryInput
+ */
+export type InquiryInput = {
+    /**
+     * Image
+     */
+    image?: string | null;
+    /**
+     * Kind
+     */
+    kind: 'question' | 'problem' | 'idea';
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
+ * InquiryPage
+ */
+export type InquiryPage = {
+    /**
+     * Items
+     */
+    items: Array<InquirySummary>;
+    /**
+     * More
+     */
+    more: boolean;
+};
+
+/**
+ * InquiryReceipt
+ */
+export type InquiryReceipt = {
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * InquirySummary
+ */
+export type InquirySummary = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Has Image
+     */
+    has_image: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Preview
+     */
+    preview: string;
+    /**
+     * Resolved
+     */
+    resolved: boolean;
+};
+
+/**
+ * InquiryUpdate
+ */
+export type InquiryUpdate = {
+    /**
+     * Resolved
+     */
+    resolved: boolean;
+};
+
+/**
  * JeongseongClosingDetail
  *
  * API-HD-099. card 는 고른 책갈피(없거나 더는 공개되지 않으면 null), received 는 그 기간(started_on~ended_on)에
@@ -12477,6 +12581,126 @@ export type UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses = {
 
 export type UpdateHeroSetAdminHoondokHeroSetsKeyPutResponse = UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses[keyof UpdateHeroSetAdminHoondokHeroSetsKeyPutResponses];
 
+export type ListInquiriesAdminHoondokInquiriesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/admin/hoondok/inquiries';
+};
+
+export type ListInquiriesAdminHoondokInquiriesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListInquiriesAdminHoondokInquiriesGetError = ListInquiriesAdminHoondokInquiriesGetErrors[keyof ListInquiriesAdminHoondokInquiriesGetErrors];
+
+export type ListInquiriesAdminHoondokInquiriesGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: InquiryPage;
+};
+
+export type ListInquiriesAdminHoondokInquiriesGetResponse = ListInquiriesAdminHoondokInquiriesGetResponses[keyof ListInquiriesAdminHoondokInquiriesGetResponses];
+
+export type DeleteInquiryAdminHoondokInquiriesKeyDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/inquiries/{key}';
+};
+
+export type DeleteInquiryAdminHoondokInquiriesKeyDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteInquiryAdminHoondokInquiriesKeyDeleteError = DeleteInquiryAdminHoondokInquiriesKeyDeleteErrors[keyof DeleteInquiryAdminHoondokInquiriesKeyDeleteErrors];
+
+export type DeleteInquiryAdminHoondokInquiriesKeyDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteInquiryAdminHoondokInquiriesKeyDeleteResponse = DeleteInquiryAdminHoondokInquiriesKeyDeleteResponses[keyof DeleteInquiryAdminHoondokInquiriesKeyDeleteResponses];
+
+export type GetInquiryAdminHoondokInquiriesKeyGetData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/inquiries/{key}';
+};
+
+export type GetInquiryAdminHoondokInquiriesKeyGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetInquiryAdminHoondokInquiriesKeyGetError = GetInquiryAdminHoondokInquiriesKeyGetErrors[keyof GetInquiryAdminHoondokInquiriesKeyGetErrors];
+
+export type GetInquiryAdminHoondokInquiriesKeyGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: InquiryDetail;
+};
+
+export type GetInquiryAdminHoondokInquiriesKeyGetResponse = GetInquiryAdminHoondokInquiriesKeyGetResponses[keyof GetInquiryAdminHoondokInquiriesKeyGetResponses];
+
+export type UpdateInquiryAdminHoondokInquiriesKeyPatchData = {
+    body: InquiryUpdate;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/inquiries/{key}';
+};
+
+export type UpdateInquiryAdminHoondokInquiriesKeyPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateInquiryAdminHoondokInquiriesKeyPatchError = UpdateInquiryAdminHoondokInquiriesKeyPatchErrors[keyof UpdateInquiryAdminHoondokInquiriesKeyPatchErrors];
+
+export type UpdateInquiryAdminHoondokInquiriesKeyPatchResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type UpdateInquiryAdminHoondokInquiriesKeyPatchResponse = UpdateInquiryAdminHoondokInquiriesKeyPatchResponses[keyof UpdateInquiryAdminHoondokInquiriesKeyPatchResponses];
+
 export type ListLibraryCategoriesAdminHoondokLibraryCategoriesGetData = {
     body?: never;
     path?: never;
@@ -14414,6 +14638,31 @@ export type TodayHeroHoondokHeroTodayGetResponses = {
 };
 
 export type TodayHeroHoondokHeroTodayGetResponse = TodayHeroHoondokHeroTodayGetResponses[keyof TodayHeroHoondokHeroTodayGetResponses];
+
+export type SubmitInquiryHoondokInquiriesPostData = {
+    body: InquiryInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/inquiries';
+};
+
+export type SubmitInquiryHoondokInquiriesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SubmitInquiryHoondokInquiriesPostError = SubmitInquiryHoondokInquiriesPostErrors[keyof SubmitInquiryHoondokInquiriesPostErrors];
+
+export type SubmitInquiryHoondokInquiriesPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: InquiryReceipt;
+};
+
+export type SubmitInquiryHoondokInquiriesPostResponse = SubmitInquiryHoondokInquiriesPostResponses[keyof SubmitInquiryHoondokInquiriesPostResponses];
 
 export type GetLibraryHoondokLibraryGetData = {
     body?: never;
