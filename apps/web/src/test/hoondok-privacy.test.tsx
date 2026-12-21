@@ -1,25 +1,25 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import HoondokPrivacyPage from "@/app/(hoondok)/privacy/page";
-import { PRIVACY_CONTACT, PRIVACY_PROCESSORS } from "@/features/hoondok/privacy/policy";
+import { PRIVACY_CONTACT, PRIVACY_ITEMS, PRIVACY_PROCESSORS } from "@/features/hoondok/privacy/policy";
 
-// 개인정보 처리방침 (/privacy). 구글 OAuth 동의 화면이 링크하는 공개 화면이다.
+// 개인정보 처리방침 (/privacy). 구글 OAuth 동의 화면이 링크하는 공개 화면이다. 필수 기재사항만 짧게 둔다.
 describe("개인정보 처리방침", () => {
-  it("제1조부터 제13조까지 조문 순서대로 보여주고, 요약 카드·목차 같은 꾸밈은 두지 않는다", () => {
+  it("제1조부터 제8조까지 조문 순서대로 보여주고, 목차·요약 카드·구제 기관 목록은 두지 않는다", () => {
     render(<HoondokPrivacyPage />);
     const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent ?? "");
-    expect(titles).toHaveLength(13);
+    expect(titles).toHaveLength(8);
     titles.forEach((t, i) => {
       expect(t.startsWith(`제${i + 1}조 `)).toBe(true);
     });
     expect(screen.queryByRole("navigation", { name: "목차" })).toBeNull();
-    expect(screen.queryByText("한눈에 보기")).toBeNull();
+    expect(screen.queryByText(/개인정보침해 신고센터/)).toBeNull();
+    expect(screen.queryByText(/이전 방침 시행일/)).toBeNull();
   });
 
-  it("처리 근거·기기에만 두는 정보·문의처를 알리고, 개인 이름은 싣지 않는다", () => {
+  it("처리 근거·문의처를 알리고, 개인 이름은 싣지 않는다", () => {
     render(<HoondokPrivacyPage />);
     expect(screen.getByText(/제15조 제1항 제4호\(계약의 이행\)/)).toBeInTheDocument();
-    expect(screen.getByText(/맞춤 답\(관심 주제·요즘 마음 등\)은 로그인한 동안 계정에 저장하고/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: PRIVACY_CONTACT.email })).toHaveAttribute(
       "href",
       `mailto:${PRIVACY_CONTACT.email}`,
@@ -28,19 +28,15 @@ describe("개인정보 처리방침", () => {
     expect(screen.queryByText(/장우성/)).toBeNull();
   });
 
-  it("계정에 남는 항목에 정성 마치기 한 줄을 적는다", () => {
+  it("목적마다 항목과 보유 기간을 표 한 줄에 적는다", () => {
     render(<HoondokPrivacyPage />);
-    expect(screen.getByText(/정성 마치기 한 줄/)).toBeInTheDocument();
-  });
-
-  it("계정에 남는 항목에 책갈피 모음 이름을 적는다", () => {
-    render(<HoondokPrivacyPage />);
-    expect(screen.getByText(/책갈피 모음 이름/)).toBeInTheDocument();
-  });
-
-  it("계정에 남는 항목에 훈독을 마치고 남긴 카드를 적는다", () => {
-    render(<HoondokPrivacyPage />);
-    expect(screen.getByText(/훈독을 마치고 남긴 카드\(고른 문장\)/)).toBeInTheDocument();
+    const table = screen.getByRole("region", { name: "처리 목적·항목·보유 기간 표" });
+    for (const r of PRIVACY_ITEMS) {
+      const row = within(table).getByRole("rowheader", { name: r.purpose }).closest("tr");
+      expect(row).not.toBeNull();
+      expect(within(row as HTMLElement).getByText(r.items)).toBeInTheDocument();
+      expect(within(row as HTMLElement).getByText(r.period)).toBeInTheDocument();
+    }
   });
 
   it("처리를 맡기는 곳마다 나라·업무·항목·기간을 표 한 줄에 적는다 (국외 이전 고지)", () => {
