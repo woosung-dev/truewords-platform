@@ -449,11 +449,12 @@ describe("켤 수 없는 상태", () => {
     vi.mocked(identityAPI.me).mockRejectedValue(new ApiError(401, { message: "로그인이 필요합니다" }));
     render(wrap(<SettingsScreen />));
 
-    expect(await screen.findByRole("link", { name: "로그인하면 알림을 켤 수 있어요" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "로그인하고 알림 설정하기" })).toHaveAttribute(
       "href",
       "/onboarding?returnTo=%2Fsettings",
     );
-    expect(screen.getByRole("button", { name: READ_TOGGLE })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: READ_TOGGLE })).toBeNull();
+    expect(screen.queryByText("오전 6:00")).toBeNull();
     expect(notificationsAPI.prefs).not.toHaveBeenCalled();
   });
 });

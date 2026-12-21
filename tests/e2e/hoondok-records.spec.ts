@@ -181,7 +181,7 @@ test("이 기기의 기록: 날짜 최신순 · 한 번에 복사 · 서버 요�
 
   // 기록이 없으면 비로그인 정원에 입구가 없다
   await page.goto("/garden");
-  await expect(page.getByRole("link", { name: "시작하기" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "로그인하고 기록 보기" })).toBeVisible();
   await expect(page.getByRole("link", { name: /오늘의 한 줄/ })).toHaveCount(0);
 
   await page.evaluate(() => {

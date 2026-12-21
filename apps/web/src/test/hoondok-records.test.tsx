@@ -279,7 +279,7 @@ describe("정원 '모아 보기' 묶음", () => {
   it("비로그인은 모아 보기를 두지 않는다", async () => {
     loggedOut();
     renderGarden();
-    expect(await screen.findByRole("link", { name: "시작하기" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "로그인하고 기록 보기" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "모아 보기" })).toBeNull();
     expect(libraryAPI.highlights).not.toHaveBeenCalled();
   });
@@ -459,13 +459,13 @@ describe("이 기기의 기록", () => {
   it("정원 입구는 기기 기록이 있을 때만 — 비로그인 정원에만 둔다", async () => {
     loggedOut();
     const { unmount } = render(wrap(<GardenScreen />));
-    await screen.findByRole("link", { name: "시작하기" });
+    await screen.findByRole("link", { name: "로그인하고 기록 보기" });
     expect(screen.queryByRole("link", { name: /오늘의 한 줄/ })).toBeNull();
     unmount();
 
     writeNote("2026-09-28", "먼저 인사하기");
     render(wrap(<GardenScreen />));
-    await screen.findByRole("link", { name: "시작하기" });
+    await screen.findByRole("link", { name: "로그인하고 기록 보기" });
     expect(screen.getByRole("link", { name: /오늘의 한 줄 1개/ })).toHaveAttribute("href", "/records/device");
     expect(libraryAPI.highlights).not.toHaveBeenCalled();
   });

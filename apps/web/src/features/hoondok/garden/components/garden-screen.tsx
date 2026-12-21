@@ -8,6 +8,7 @@ import { PersonalUnsetNote } from "@/features/hoondok/personal/components/garden
 import { DeviceRecordsEntry } from "@/features/hoondok/records/components/device-records";
 import { WeekPastSection } from "@/features/hoondok/weekly/components/week-past";
 import { useWeeklyHistory } from "@/features/hoondok/weekly/use-weekly";
+import { AccountLoadError } from "@/features/identity/account-load-error";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 
@@ -26,12 +27,20 @@ function GardenSkeleton() {
 }
 
 export function GardenScreen() {
-  const { user, isLoading: isUserLoading } = useCurrentUser();
+  const { user, isLoading: isUserLoading, isError, refetch } = useCurrentUser();
   const history = useWeeklyHistory(user?.id ?? null);
   if (isUserLoading)
     return (
       <section className="col gd-screen">
         <GardenSkeleton />
+      </section>
+    );
+
+  if (!user && isError)
+    return (
+      <section className="col gd-screen">
+        <AccountLoadError onRetry={() => void refetch()} />
+        <DeviceRecordsEntry />
       </section>
     );
 
@@ -43,7 +52,7 @@ export function GardenScreen() {
           <h2>로그인하면 훈독 기록과 정성을 볼 수 있어요</h2>
           <p>기기를 바꿔도 책갈피와 밑줄, 직접 쓴 한 줄을 이어서 볼 수 있어요.</p>
           <Link className="btn btn-primary" href={onboardingHref("/garden")}>
-            시작하기
+            로그인하고 기록 보기
           </Link>
         </div>
         <DeviceRecordsEntry />

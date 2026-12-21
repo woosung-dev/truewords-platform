@@ -83,7 +83,15 @@ afterEach(() => {
 });
 
 describe("SCR-PWA-015 알림 (서버 설정 없음 = 준비 중)", () => {
-  it("훈독하기 토글은 disabled + '준비 중' 이고, 시간 선택도 누를 수 없다", async () => {
+  it("비로그인 상태에서 알림을 지원하지 않으면 실제로 설정한 적 없는 시간이나 스위치를 표시하지 않는다", async () => {
+    render(wrap(<SettingsScreen />));
+    await screen.findByText("준비 중");
+    expect(screen.queryByRole("button", { name: "훈독하기 알림" })).toBeNull();
+    expect(screen.queryByText("오전 6:00")).toBeNull();
+  });
+
+  it("로그인 후에는 준비 중인 알림과 시간 선택이 비활성이다", async () => {
+    loggedIn();
     render(wrap(<SettingsScreen />));
     // 알림 줄은 훈독하기 하나뿐 — 그 행은 서버 설정을 받은 뒤에 "준비 중" 으로 확정된다
     await waitFor(() => expect(screen.getAllByText("준비 중")).toHaveLength(1));
@@ -245,10 +253,21 @@ describe("설정 화면 맨 위 카드·계정 로그아웃", () => {
     expect(account.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
   });
 
-  it("로그인 전에는 기록 요약을 부르지 않고 시작하기(→ 온보딩, 돌아올 곳 /settings)를 둔다", async () => {
+  it("계정 확인이 실패하면 로그인 유도 대신 다시 확인할 수 있고 안내는 열려 있다", async () => {
+    vi.mocked(identityAPI.me).mockRejectedValue(new ApiError(503, { message: "일시 오류" }));
+    render(wrap(<SettingsScreen />));
+    const retry = await screen.findByRole("button", { name: "계정 다시 확인" });
+    expect(screen.queryByRole("link", { name: /로그인/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "훈독 사용법" })).toBeInTheDocument();
+    loggedIn();
+    fireEvent.click(retry);
+    expect(await screen.findByRole("button", { name: /계정 관리/ })).toBeInTheDocument();
+  });
+
+  it("로그인 전에는 기록 요약을 부르지 않고 로그인 링크(→ 온보딩, 돌아올 곳 /settings)를 둔다", async () => {
     render(wrap(<SettingsScreen />));
     expect(await screen.findByRole("heading", { name: "로그인하면 훈독 기록이 이어져요" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "시작하기" })).toHaveAttribute("href", "/onboarding?returnTo=%2Fsettings");
+    expect(screen.getByRole("link", { name: "로그인" })).toHaveAttribute("href", "/onboarding?returnTo=%2Fsettings");
     expect(missionsAPI.summary).not.toHaveBeenCalled();
   });
 

@@ -23,6 +23,7 @@ import { HoondokButton } from "@/components/hoondok";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { formatKstMonthDay } from "@/features/hoondok/today";
 import { useKstDate } from "@/features/hoondok/use-kst-date";
+import { AccountLoadError } from "@/features/identity/account-load-error";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import type { CardShelf, MeditationCard, MyCardItem, MyCardsFilter } from "../api";
@@ -546,6 +547,10 @@ function GalleryPanel({ userId }: { userId: string }) {
   );
 }
 
+function bookmarksHref(filter: BookmarksTab) {
+  return filter === "received" ? "/bookmarks" : `/bookmarks?filter=${filter}`;
+}
+
 export function BookmarksScreen({
   initialFilter,
   collectionId,
@@ -555,7 +560,7 @@ export function BookmarksScreen({
 }) {
   const router = useRouter();
   const wide = useWideCollections();
-  const { user, isLoading } = useCurrentUser();
+  const { user, isLoading, isError, refetch } = useCurrentUser();
   // 비로그인으로 오늘 받은 책갈피가 있으면 로그인 뒤 여기서도 소급한다
   useSyncAnonReceipt();
   const [filter, setFilter] = useOptimistic(initialFilter);
@@ -567,11 +572,10 @@ export function BookmarksScreen({
 
   function selectTab(tab: BookmarksTab) {
     if (tab === filter) return;
-    const href = tab === "received" ? "/bookmarks" : `/bookmarks?filter=${tab}`;
     // 탭·주소가 같은 상태로 복원되어야 모음에서 뒤로 갔을 때도 보던 탭이 열린다.
     startTransition(() => {
       setFilter(tab);
-      router.replace(href, { scroll: false });
+      router.replace(bookmarksHref(tab), { scroll: false });
     });
   }
 
@@ -579,6 +583,13 @@ export function BookmarksScreen({
     return (
       <section className="col">
         <span className="skeleton bks-skeleton" role="status" aria-busy="true" aria-label="불러오는 중" />
+      </section>
+    );
+
+  if (!user && isError)
+    return (
+      <section className="col">
+        <AccountLoadError onRetry={() => void refetch()} />
       </section>
     );
 
@@ -595,11 +606,8 @@ export function BookmarksScreen({
             </h2>
             <p className="empty__body">책별로 꽂힌 책장과 나만의 모음, 보낸 카드를 여기에서 볼 수 있어요.</p>
             <p className="gd-cta">
-              <Link
-                className="btn btn-primary"
-                href={onboardingHref(collectionId ? "/bookmarks?filter=collections" : "/bookmarks")}
-              >
-                시작하기
+              <Link className="btn btn-primary" href={onboardingHref(bookmarksHref(initialFilter))}>
+                로그인하고 책갈피 보기
               </Link>
             </p>
           </div>

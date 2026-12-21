@@ -3,10 +3,11 @@
 import { Sprout } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef } from "react";
 import { HoondokMascot, type MascotPose } from "@/components/hoondok";
 import { NoticesPanel } from "@/features/hoondok/notices/components/notices-panel";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
+import { AccountLoadError } from "@/features/identity/account-load-error";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { formatKoreanTime } from "../format";
@@ -37,16 +38,14 @@ function centerHref(tab: NotificationTabId, category: string | null): string {
 }
 
 export function NotificationCenter() {
-  // 처음 그릴 때만 주소를 읽는다. 공지 상세에서 뒤로 오면 다시 마운트되어 바뀐 주소(공지 탭·분류)를 읽는다.
+  // 같은 화면에서 전체 메뉴로 이동해도 주소에 맞는 탭·분류가 열린다.
   const searchParams = useSearchParams();
-  const [tab, setTab] = useState<NotificationTabId>(() => parseNotificationTab(searchParams.get("tab") ?? undefined));
-  const [category, setCategory] = useState<string | null>(() =>
-    tab === "notices" ? searchParams.get("category") || null : null,
-  );
+  const tab = parseNotificationTab(searchParams.get("tab") ?? undefined);
+  const category = tab === "notices" ? searchParams.get("category") || null : null;
+  const lastCategory = useRef<string | null>(null);
 
   function go(nextTab: NotificationTabId, nextCategory: string | null) {
-    setTab(nextTab);
-    setCategory(nextCategory);
+    if (nextTab === "alerts") lastCategory.current = category;
     // Next 가 history.replaceState 를 라우터와 맞춰 준다 — 서버 왕복·스크롤 이동 없이 주소만 바꾼다.
     // 뒤로 오면 이 주소로 돌아오므로 보던 탭·분류가 다시 열린다
     window.history.replaceState(null, "", centerHref(nextTab, nextCategory));
@@ -66,7 +65,7 @@ export function NotificationCenter() {
             aria-controls="nc-panel"
             className={tab === item.id ? "is-on" : undefined}
             onClick={() => {
-              if (item.id !== tab) go(item.id, category);
+              if (item.id !== tab) go(item.id, lastCategory.current);
             }}
           >
             {item.label}
@@ -134,9 +133,10 @@ function StatusLine({ children, action }: { children: ReactNode; action?: ReactN
 }
 
 function AlertsPanel() {
-  const { user, isLoading } = useCurrentUser();
+  const { user, isLoading, isError, refetch } = useCurrentUser();
   if (isLoading)
     return <span className="skeleton ac-skel--hero" role="status" aria-busy="true" aria-label="불러오는 중" />;
+  if (!user && isError) return <AccountLoadError onRetry={() => void refetch()} />;
   if (!user) {
     return (
       <EmptyState
@@ -145,7 +145,7 @@ function AlertsPanel() {
         body="정한 시간에 하루 한 번 알려드려요."
       >
         <Link className="btn btn-primary ac-chunky nc-empty__btn" href={onboardingHref("/notifications")}>
-          시작하기
+          로그인하고 알림 설정하기
         </Link>
       </EmptyState>
     );

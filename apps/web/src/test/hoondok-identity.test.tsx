@@ -104,10 +104,11 @@ describe("온보딩 (구글 로그인)", () => {
     Reflect.deleteProperty(navigator, "userAgent");
   });
 
-  it("가입 화면이 없고 구글 버튼·둘러보기·저장 항목 안내를 보인다", async () => {
+  it("구글 버튼·첫 가입 안내·로그인 없이 돌아가기·저장 항목 안내를 보인다", async () => {
     render(wrap(<OnboardingPage />));
     expect(screen.getByRole("button", { name: "Google로 계속하기" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /둘러보기/ })).toHaveAttribute("href", "/");
+    expect(screen.getByText("처음이시면 선택한 Google 계정으로 가입해요.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "로그인 없이 돌아가기" })).toHaveAttribute("href", "/");
     expect(screen.queryByText("초대 코드가 있어요")).toBeNull();
     expect(screen.queryByRole("button", { name: "예전에 이메일로 가입했어요" })).toBeNull();
     expect(screen.getByRole("img", { name: "아침 햇살이 드는 창가에 펼쳐진 책과 붉은 책갈피" })).toBeInTheDocument();
@@ -116,6 +117,17 @@ describe("온보딩 (구글 로그인)", () => {
     expect(screen.getByText(/구글 계정에서는 이름·이메일·식별번호만/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "개인정보 처리방침" })).toHaveAttribute("href", "/privacy");
     expect(screen.queryByLabelText("비밀번호")).toBeNull();
+  });
+
+  it.each([
+    ["/settings", "/settings"],
+    ["/bookmarks?filter=shared", "/bookmarks?filter=shared"],
+    ["/?sheet=jeongseong", "/"],
+    ["//elsewhere.example", "/"],
+  ])("로그인하지 않고 돌아갈 때 공개 화면만 연다 (%s)", (returnTo, href) => {
+    returnToParam = returnTo;
+    render(wrap(<OnboardingPage />));
+    expect(screen.getByRole("link", { name: "로그인 없이 돌아가기" })).toHaveAttribute("href", href);
   });
 
   it("구글 버튼은 login 의도·returnTo 로 start 를 부르고 인증 주소로 이동한다", async () => {

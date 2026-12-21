@@ -109,7 +109,10 @@ describe("GardenScreen 비로그인", () => {
     expect(
       await screen.findByRole("heading", { name: "로그인하면 훈독 기록과 정성을 볼 수 있어요" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "시작하기" })).toHaveAttribute("href", "/onboarding?returnTo=%2Fgarden");
+    expect(screen.getByRole("link", { name: "로그인하고 기록 보기" })).toHaveAttribute(
+      "href",
+      "/onboarding?returnTo=%2Fgarden",
+    );
     expect(missionsAPI.summary).not.toHaveBeenCalled();
     expect(historyAPI.month).not.toHaveBeenCalled();
     expect(weeklyAPI.list).not.toHaveBeenCalled();

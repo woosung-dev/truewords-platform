@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Check } from "lucide-react";
+import { Bell, Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { isIos, isStandalone } from "@/features/hoondok/install/platform";
@@ -60,6 +60,30 @@ export function ReadNotificationCard({ push }: { push: PushState }) {
     setLastAction("time");
     setPicked(time);
     push.setReadTime(time);
+  }
+
+  if (push.isUserLoading || !push.support)
+    return <div className="skeleton ra-row" role="status" aria-busy="true" aria-label="알림 확인 중" />;
+
+  if (!push.isSignedIn) {
+    if (!isReady) {
+      return (
+        <div className="ra-row">
+          <Bell size={20} aria-hidden="true" />
+          <div className="ra-row__bd">
+            <b className="ra-row__t">{READ_TITLE}</b>
+            <span className="ra-row__d">{hint ?? SOON}</span>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <Link className="ra-option" href={onboardingHref(SETTINGS_PATH)}>
+        <Bell size={20} aria-hidden="true" />
+        <b>로그인하고 알림 설정하기</b>
+        <ChevronRight size={18} aria-hidden="true" />
+      </Link>
+    );
   }
 
   return (
@@ -135,13 +159,6 @@ export function ReadNotificationCard({ push }: { push: PushState }) {
         {hint && (
           <p className="st-note" role="status">
             {hint}
-          </p>
-        )}
-        {isReady && !push.isSignedIn && !push.isUserLoading && (
-          <p className="st-note">
-            <Link className="ra-hint" href={onboardingHref(SETTINGS_PATH)}>
-              로그인하면 알림을 켤 수 있어요
-            </Link>
           </p>
         )}
         {isActive && push.isDeviceMissing && (

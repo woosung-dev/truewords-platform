@@ -30,7 +30,7 @@ export function GuestHero({
         {message && <p>{message.body}</p>}
       </div>
       <Link className="ra-profile__action" href={onboardingHref("/settings")}>
-        시작하기 <ChevronRight size={18} aria-hidden="true" />
+        로그인 <ChevronRight size={18} aria-hidden="true" />
       </Link>
     </section>
   );
