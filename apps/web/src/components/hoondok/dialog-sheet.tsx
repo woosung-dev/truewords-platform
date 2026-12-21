@@ -4,6 +4,7 @@
 // 열리면 제목으로 포커스를 옮기며 닫히면 연 곳으로 돌려준다. 긴 본문은 고정 닫기 버튼을 선택할 수 있다.
 import { X } from "lucide-react";
 import { type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
+import { useSheetDragDismiss } from "./use-sheet-drag-dismiss";
 
 /** dialog 를 모달로 연다. showModal 이 없는 브라우저는 open 속성만 붙인다. 이미 열려 있으면 그대로 둔다. */
 export function openDialog(dialog: HTMLDialogElement): void {
@@ -26,6 +27,8 @@ export function DialogSheet({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useSheetDragDismiss(panelRef, onClose);
   const titleId = useId();
   const openerRef = useRef<Element | null>(null);
 
@@ -57,7 +60,7 @@ export function DialogSheet({
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: 네이티브 dialog 의 바깥(backdrop) 클릭 닫기이고, Esc 닫기는 브라우저가 처리한다
     <dialog className="sheet" ref={dialogRef} aria-labelledby={titleId} onClose={onClose} onClick={handleBackdrop}>
-      <div className="sheet__panel dialog-sheet">
+      <div className="sheet__panel dialog-sheet" ref={panelRef}>
         {showCloseButton ? (
           <header className="dialog-sheet__head">
             {heading}
