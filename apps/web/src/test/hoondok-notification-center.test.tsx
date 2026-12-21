@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // 알림센터 — 알림 | 공지 두 탭. 보낸 알림 기록 API 는 아직 없어 알림 탭은 정직한 빈 상태·켜는 길만 보이고,
@@ -24,6 +26,7 @@ import { notificationsAPI } from "@/features/hoondok/notifications/api";
 import { NotificationCenter } from "@/features/hoondok/notifications/components/notification-center";
 import type { NotificationPrefs } from "@/features/hoondok/notifications/types";
 import { identityAPI } from "@/features/identity/api";
+import { currentUserQueryOptions } from "@/features/identity/use-current-user";
 
 const USER = { id: "u1", email: "a@b.c", display_name: "효진" };
 const VAPID_KEY = "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
@@ -101,6 +104,36 @@ function renderCenter() {
 }
 
 describe("알림센터", () => {
+  it.each([
+    [401, "로그인하고 알림 설정하기"],
+    [503, "계정 다시 확인"],
+  ] as const)("상단에서 계정 조회(%i)가 먼저 끝나도 서버 화면을 다시 만들지 않는다", async (status, label) => {
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(wrap(<NotificationCenter />));
+    // 상단이 계정을 조회한 다음 알림 탭의 Suspense 경계가 뒤늦게 연결되는 순서를 재현한다.
+    const client = new QueryClient();
+    vi.mocked(identityAPI.me).mockRejectedValueOnce(new ApiError(status, { message: "계정 확인" }));
+    await client.prefetchQuery(currentUserQueryOptions);
+    const onRecoverableError = vi.fn();
+    const root = await act(async () =>
+      hydrateRoot(
+        container,
+        <QueryClientProvider client={client}>
+          <NotificationCenter />
+        </QueryClientProvider>,
+        { onRecoverableError },
+      ),
+    );
+    try {
+      expect(container).toHaveTextContent(label);
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(identityAPI.me).toHaveBeenCalledTimes(1);
+    } finally {
+      act(() => root.unmount());
+      client.clear();
+    }
+  });
+
   it("전체 메뉴 바로가기로 같은 화면의 탭 주소만 바뀌어도 선택과 내용이 같이 바뀐다", async () => {
     const refresh = renderCenter();
     window.history.replaceState(null, "", "/notifications?tab=notices");

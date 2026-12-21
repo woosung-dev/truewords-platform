@@ -2,6 +2,7 @@
 
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
+import { useIsClient } from "@/lib/use-is-client";
 import { identityAPI } from "./api";
 import type { HoondokUser } from "./types";
 
@@ -28,6 +29,9 @@ export const currentUserQueryOptions = queryOptions({
 });
 
 export function useCurrentUser() {
+  const isClient = useIsClient();
   const query = useQuery(currentUserQueryOptions);
+  // 상단의 조회가 먼저 끝나도 늦게 연결되는 본문은 서버와 같은 로딩 상태로 시작한다.
+  if (!isClient) return { user: null, isLoading: true, isError: false, refetch: query.refetch };
   return { user: query.data ?? null, isLoading: query.isPending, isError: query.isError, refetch: query.refetch };
 }
