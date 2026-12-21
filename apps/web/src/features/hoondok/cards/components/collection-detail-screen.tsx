@@ -8,8 +8,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DialogSheet, HoondokButton } from "@/components/hoondok";
-import { onboardingHref } from "@/features/identity/gate";
-import { useCurrentUser } from "@/features/identity/use-current-user";
 import type { CollectionDetail } from "../api";
 import { mergeCollectionItems } from "../collections";
 import { bookColorIndex } from "../look";
@@ -62,7 +60,14 @@ function MenuSheet({ collection, onClose }: { collection: CollectionDetail; onCl
         <div className="js-close__cta">
           <HoondokButton
             isLoading={remove.isPending}
-            onClick={() => remove.mutate(collection.id, { onSuccess: () => router.replace(LIST_HREF) })}
+            onClick={() =>
+              remove.mutate(collection.id, {
+                onSuccess: () => {
+                  onClose();
+                  router.replace(LIST_HREF);
+                },
+              })
+            }
           >
             모음 지우기
           </HoondokButton>
@@ -123,10 +128,10 @@ function Detail({ collection }: { collection: CollectionDetail }) {
             <Bookmark size={26} />
           </span>
           <p className="empty__title">아직 담은 책갈피가 없어요</p>
-          <p className="empty__body">책갈피에서 ‘모음에 담기’를 누르면 여기에 모여요.</p>
+          <p className="empty__body">책장에서 ‘모음에 담기’를 누르고 이 모음을 선택해 보세요.</p>
           <p className="gd-cta">
-            <Link className="btn btn-line btn--sm" href="/bookmark">
-              이번 주 말씀 카드
+            <Link className="btn btn-line btn--sm" href="/bookmarks">
+              책장으로 가기
             </Link>
           </p>
         </div>
@@ -198,30 +203,13 @@ function Detail({ collection }: { collection: CollectionDetail }) {
   );
 }
 
-export function CollectionDetailScreen({ collectionId }: { collectionId: string }) {
-  const { user, isLoading } = useCurrentUser();
-  const query = useCollection(user?.id ?? null, collectionId);
+export function CollectionDetailScreen({ userId, collectionId }: { userId: string; collectionId: string }) {
+  const query = useCollection(userId, collectionId);
 
-  if (isLoading || (user && query.isPending))
+  if (query.isPending)
     return (
       <section className="col">
         <span className="skeleton bks-skeleton" role="status" aria-busy="true" aria-label="모음을 불러오는 중" />
-      </section>
-    );
-
-  if (!user)
-    return (
-      <section className="col">
-        <div className="card">
-          <div className="empty">
-            <h2 className="empty__title">로그인하면 내 모음을 볼 수 있어요</h2>
-            <p className="gd-cta">
-              <Link className="btn btn-primary" href={onboardingHref(LIST_HREF)}>
-                시작하기
-              </Link>
-            </p>
-          </div>
-        </div>
       </section>
     );
 

@@ -7,7 +7,7 @@
 // 마친 직후에는 감사 인사(DEC-PWA-042)와 함께 이번 주 말씀 카드를 보내는 카드를 둔다.
 // 마지막 날 마치기는 오늘 훈독을 마친 뒤에만 연다 — 화면에서만 막는 규칙이고 API 는 막지 않는다(시안 13).
 import { FlameIcon } from "@phosphor-icons/react/dist/ssr/Flame";
-import { AlertCircle, Bookmark, Check, ChevronRight, Lock, Pencil } from "lucide-react";
+import { AlertCircle, Bookmark, Check, ChevronRight, Heart, Lock, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -569,10 +569,14 @@ export function ThemeGardenSections() {
             </div>
           ) : (
             <Link className="jt-row jt-row--link" href={OVERVIEW_HREF}>
+              <Heart className="gd-heart" size={21} strokeWidth={1.5} aria-hidden="true" />
               <span className="jt-row__bd">
-                <span className="jt-row__t">{state.kind === "active" ? "지금 하는 정성" : "곧 시작할 정성"}</span>
+                <span className="jt-row__t">
+                  <span className="sr-only">{state.kind === "active" ? "지금 하는 정성" : "곧 시작할 정성"} · </span>
+                  {themeLabels(state.period.topic).join(" · ")}
+                  <span className="sr-only"> · </span>
+                </span>
                 <span className="jt-row__s">
-                  {themeLabels(state.period.topic).join(" · ")} ·{" "}
                   {state.kind === "active"
                     ? `${dayOfText(state.period.duration_days, state.day)} · ${formatMonthDayWeekday(state.period.started_on)}에 시작`
                     : `${formatMonthDayWeekday(state.period.started_on)}부터 시작해요`}

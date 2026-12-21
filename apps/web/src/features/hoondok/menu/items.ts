@@ -5,12 +5,12 @@ import { BookmarksSimpleIcon } from "@phosphor-icons/react/dist/ssr/BookmarksSim
 import { BookOpenTextIcon } from "@phosphor-icons/react/dist/ssr/BookOpenText";
 import { BooksIcon } from "@phosphor-icons/react/dist/ssr/Books";
 import { ChatCircleDotsIcon } from "@phosphor-icons/react/dist/ssr/ChatCircleDots";
+import { GearSixIcon } from "@phosphor-icons/react/dist/ssr/GearSix";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGlass";
 import { PenNibIcon } from "@phosphor-icons/react/dist/ssr/PenNib";
 import { PlantIcon } from "@phosphor-icons/react/dist/ssr/Plant";
 import { ScrollIcon } from "@phosphor-icons/react/dist/ssr/Scroll";
 import { SunHorizonIcon } from "@phosphor-icons/react/dist/ssr/SunHorizon";
-import { UserCircleIcon } from "@phosphor-icons/react/dist/ssr/UserCircle";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 
 // 전체 메뉴(앱바 햄버거)의 "메뉴" 탭 목록. 묶음은 하단 5탭과 같은 이름·순서이고, 항목은 이미 있는 화면만 둔다.
@@ -75,7 +75,7 @@ const GROUP_DEFS: readonly { id: string; title: string; items: readonly MenuItem
         isAvailable: isHoondokCardsEnabled,
       },
       { id: "notifications", label: "알림센터", href: "/notifications", icon: BellSimpleIcon },
-      { id: "settings", label: "설정", href: "/settings", icon: UserCircleIcon },
+      { id: "settings", label: "설정", href: "/settings", icon: GearSixIcon },
     ],
   },
 ];

@@ -1,32 +1,300 @@
-/* SCR-PWA-014 나의 정원 (PLAN-HD-002 W1-G). 값의 원본은 프로토타입 hoondok.css 의
-   .card · .sect 와 DES-PWA-003 §2.6 달력 치수다. 토큰만 쓰고 hex 는 두지 않는다.
-   .stats · .progress 본체는 hoondok.css §7 공용이고, 달력 골격(.gd-cal__head·__grid·__day·__dot)도
-   가정예배 챌린지(W3-W)가 함께 쓰게 돼 PLAN-HD-002 W3 CSS 정리에서 hoondok.css 로 올렸다.
-   여기엔 정원만 쓰는 범례와 이 화면의 여백만 둔다. */
+/* SCR-PWA-014 정원과 지난 훈독. */
 [data-app="hoondok"] {
-  /* ---------- 프로필 : 이니셜 아바타 + 이름. 점수·등급을 두지 않는다 ---------- */
-  .gd-profile {
+  .gd-screen--member {
+    padding-top: 0;
+  }
+  .gd-first {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 28px 20px;
+    gap: 10px;
+    text-wrap: balance;
+    word-break: keep-all;
+    border-radius: var(--r);
+    background: var(--surface);
+  }
+  .gd-first h2 {
+    max-width: 16em;
+    margin: 0;
+    font-size: var(--fs-xl);
+    line-height: 1.45;
+    font-weight: 700;
+  }
+  .gd-first p {
+    max-width: 22em;
+    margin: 0 0 8px;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    line-height: 1.65;
+  }
+  .gd-first .btn {
+    min-width: 132px;
+    width: auto;
+  }
+  .gd-library {
+    padding-top: 17px;
+  }
+  .gd-tools {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+    margin: 7px -5px 0;
+  }
+  .gd-tools a {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 4px 0 4px;
-  }
-  .gd-profile__av {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    min-height: 36px;
-    flex: none;
-    border-radius: var(--r-full);
-    background: var(--accent-soft);
-    color: var(--accent-strong);
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 0 8px;
+    border-radius: var(--r-sm);
     font-size: var(--fs-sm);
     font-weight: 600;
+    text-align: center;
   }
-  .gd-profile__name {
-    font-size: var(--fs-lg);
+  .gd-shelf {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 5px 0 0;
+    border-block: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+  }
+  .gd-shelf > span {
+    margin-right: auto;
+    font-size: var(--fs-xs);
+  }
+  .gd-shelf a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    min-width: 44px;
+    padding-inline: 10px;
     font-weight: 600;
-    letter-spacing: -0.01em;
+  }
+  .gd-shelf a + a::before {
+    content: "";
+    height: 11px;
+    margin: 0 10px 0 -10px;
+    border-left: 1px solid var(--line-2);
+  }
+  .gd-shelf svg {
+    display: none;
+  }
+  .gd-library .sect {
+    margin-top: 17px;
+  }
+  .gd-library .jt-list {
+    background: var(--paper);
+    box-shadow: none;
+    border: 0;
+  }
+  .gd-library .jt-row {
+    min-height: 74px;
+  }
+  .gd-library .jt-row > .gd-heart {
+    color: var(--accent-strong);
+    fill: var(--accent-soft);
+    flex: none;
+  }
+  .gd-library .jt-row__s {
+    font-size: var(--fs-sm);
+  }
+  /* 모아 보기의 작은 물건들. 수나 최근 기록을 불러오지 않는 고정 그림이다. */
+  .gd-object {
+    position: relative;
+    display: block;
+    width: 46px;
+    height: 44px;
+    filter: drop-shadow(0 2px 2px var(--photo-shade-18));
+    transition: transform 220ms var(--walk);
+  }
+  .gd-object > :where(span) {
+    position: absolute;
+    inset: 3px auto auto 3px;
+    width: 28px;
+    height: 36px;
+    background: var(--paper) center / cover;
+    rotate: -10deg;
+    border-radius: 2px;
+  }
+  .gd-object--bookmarks > :where(span) {
+    border: 2px solid var(--surface);
+  }
+  .gd-object--bookmarks > :where(span + span) {
+    left: 14px;
+    top: 7px;
+    rotate: 9deg;
+  }
+  .gd-object--bookmarks > :where(span + span)::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    right: 3px;
+    width: 5px;
+    height: 12px;
+    background: var(--tassel);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  }
+  .gd-object--past > :where(span) {
+    background: var(--book-1);
+    rotate: -5deg;
+    box-shadow: inset 3px 0 var(--photo-shade-18);
+    border-radius: 3px 2px 2px 3px;
+  }
+  .gd-object--past > :where(span)::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    right: 1px;
+    height: 2px;
+    background: var(--photo-paper);
+    border-radius: 2px 0 0 0;
+  }
+  .gd-object--past > :where(span + span) {
+    left: 13px;
+    top: 6px;
+    rotate: 9deg;
+    background: color-mix(in srgb, var(--book-1) 81%, var(--paper));
+  }
+  .gd-object--past > :where(span + span)::after {
+    content: "";
+    position: absolute;
+    inset: 13px 6px auto 8px;
+    height: 3px;
+    border-block: 1px solid var(--gold-2);
+  }
+  .gd-object:where(.gd-object--marks, .gd-object--notes) > :where(span:first-child) {
+    width: 32px;
+    height: 38px;
+    left: 6px;
+    background: var(--photo-paper);
+    box-shadow: inset 2px 0 var(--surface-2);
+  }
+  .gd-object:where(.gd-object--marks, .gd-object--notes) > :where(span:first-child)::before {
+    content: "";
+    position: absolute;
+    top: 11px;
+    left: 6px;
+    width: 20px;
+    height: 1px;
+    background: var(--shelf-2);
+    box-shadow:
+      0 5px var(--shelf-2),
+      0 10px var(--shelf-2),
+      0 15px var(--shelf-2);
+  }
+  .gd-object--marks > :where(span:first-child) {
+    rotate: 9deg;
+  }
+  .gd-object--marks > :where(span:first-child)::after {
+    content: "";
+    position: absolute;
+    inset: 14px 6px auto;
+    height: 5px;
+    background: var(--hl-1);
+    opacity: 0.8;
+  }
+  .gd-object--marks > :where(span + span) {
+    left: 28px;
+    top: 2px;
+    width: 8px;
+    height: 32px;
+    rotate: 27deg;
+    background: linear-gradient(90deg, var(--gold-2) 70%, var(--gold) 70%);
+  }
+  .gd-object--marks > :where(span + span)::after {
+    content: "";
+    position: absolute;
+    inset: auto 1px -4px;
+    height: 5px;
+    background: var(--book-4);
+    clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%);
+  }
+  .gd-object--notes > :where(span + span) {
+    left: 28px;
+    top: 0;
+    width: 5px;
+    height: 34px;
+    rotate: 33deg;
+    background: linear-gradient(var(--book-2) 78%, var(--gold-2) 78%, var(--gold) 93%, var(--ink) 93%);
+    clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%);
+  }
+  @media (hover: hover) {
+    .gd-tools a:hover .gd-object {
+      transform: translateY(-3px);
+    }
+    .gd-tools a:hover,
+    .gd-shelf a:hover {
+      color: var(--accent-strong);
+    }
+    .gd-library a.jt-row:hover {
+      background: var(--surface-2);
+    }
+  }
+  @media (min-width: 1024px) {
+    .gd-screen--member {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 16px 32px;
+      align-items: start;
+      max-width: 1080px;
+    }
+    .gd-first {
+      justify-content: center;
+      min-height: 360px;
+    }
+    .gd-journal,
+    .gd-library {
+      background: var(--surface);
+      border-radius: var(--r);
+      min-width: 0;
+    }
+    .gd-library {
+      padding: 24px;
+    }
+    .gd-tools {
+      margin-block: 14px;
+    }
+    .gd-shelf {
+      padding-block: 13px;
+      gap: 4px;
+    }
+    .gd-shelf > span {
+      width: 100%;
+      padding-top: 5px;
+      color: var(--ink);
+      font-size: var(--fs-lg);
+      font-weight: 700;
+    }
+    .gd-shelf a {
+      flex: 1;
+      gap: 7px;
+      min-width: max-content;
+      border-radius: var(--r-sm);
+      padding-inline: 6px;
+      font-size: var(--fs-md);
+    }
+    .gd-shelf a + a::before {
+      content: none;
+    }
+    .gd-shelf svg {
+      display: block;
+    }
+    .gd-shelf a:hover {
+      background: var(--surface-2);
+    }
+    .gd-library .sect {
+      margin-top: 24px;
+    }
+    .gd-library .sect__title {
+      font-size: var(--fs-xl);
+    }
   }
 
   /* ---------- 월 달력 범례 (DES §2.6) : 골격은 hoondok.css 공용이고 범례는 정원만 쓴다 ---------- */
@@ -76,30 +344,6 @@
   }
   .gd-empty {
     padding: 24px 16px;
-  }
-  /* 정원 안의 빈 카드는 다음 행동을 짧게 안내한다. 기록 전용 화면의 빈 상태는 유지한다. */
-  .gd-screen .gd-empty {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 12px;
-    padding: 8px 0;
-    text-align: left;
-  }
-  .gd-screen .gd-empty .empty__ic {
-    display: none;
-  }
-  .gd-screen .gd-empty .empty__title,
-  .gd-screen .gd-empty .empty__body {
-    margin: 0;
-  }
-  .gd-screen .gd-empty .empty__body {
-    grid-column: 1;
-  }
-  .gd-screen .gd-empty .gd-cta {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    align-self: center;
-    margin: 0;
   }
   .gd-cta {
     display: flex;
@@ -646,18 +890,6 @@
   }
   .fm-entry__bd span {
     font-size: var(--fs-xs);
-    color: var(--ink-2);
-  }
-  /* 모아 보기 줄의 아이콘 — 둥근 회색 네모 칸(시안 s10) */
-  .gd-list-ic {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: var(--surface-2);
     color: var(--ink-2);
   }
   /* 모아 보기 묶음 바로 아래에 오는 안내 한 줄 — 카드끼리 붙지 않게 띄운다 */

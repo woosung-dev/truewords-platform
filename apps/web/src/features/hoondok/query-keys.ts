@@ -95,6 +95,7 @@ export const weeklyHistoryKey = (userId: string | null) => [...WEEKLY_BOOKMARK_K
 
 /** 오늘의 한 줄·마음 한 장 한 줄 (API-HD-113~117). 사용자별 값이라 ["hoondok", …] 아래에 두고, 올리기 뒤 접두로 다시 읽는다. */
 export const NOTES_KEY = ["hoondok", "notes"] as const;
+export const weekDailyNotesKey = (userId: string, start: string) => [...NOTES_KEY, "week", userId, start] as const;
 export const dailyNoteKey = (userId: string | null, date: string) => [...NOTES_KEY, "day", userId, date] as const;
 export const notesListKey = (userId: string | null, kind: "daily" | "pray") =>
   [...NOTES_KEY, "list", userId, kind] as const;

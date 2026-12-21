@@ -3,9 +3,9 @@
 // 설정 "요즘 마음" 한 줄 (DEC-PWA-035 D11). 가입 뒤 고른 마음도 여기서 바꿀 수 있다.
 // 고른 답은 로그인이면 계정(API-HD-126~128), 아니면 이 기기에 둔다 — 관심 주제·읽는 때는 그대로 두고 마음만 바꾼다.
 // 이번 주 말씀 카드는 한 주 동안 그대로이고, 마음은 다음 책갈피를 고를 때 정성 주제·지난주 엮은 줄 다음으로 쓰인다.
-import { Check, Heart } from "lucide-react";
+import { Check, ChevronRight, Heart } from "lucide-react";
 import { useId, useState } from "react";
-import { HoondokButton } from "@/components/hoondok";
+import { DialogSheet, HoondokButton } from "@/components/hoondok";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useIsClient } from "@/lib/use-is-client";
 import { MAX_MOODS, MOOD_OPTIONS, moodLabel, toggleMood } from "../options";
@@ -37,32 +37,25 @@ export function MoodSettingsCard() {
 
   return (
     <>
-      <div className="ra-row">
-        <span className="ra-chip" aria-hidden="true">
-          <Heart size={20} />
-        </span>
-        <span className="ra-row__bd">
-          <b className="ra-row__t">요즘 마음</b>
-          {/* 브라우저 저장소를 읽기 전(서버·hydration 첫 렌더)에는 "아직 고르지 않았어요"가 깜빡이지 않게 비운다 */}
-          <span className="ra-row__d">{isClient ? moodsSummary(answers.moods) : ""}</span>
-        </span>
-        {!isEditing && (
-          <HoondokButton
-            variant="ghost"
-            isSmall
-            disabled={!isSettled}
-            onClick={() => {
-              setSaved(false);
-              setDraft(answers.moods);
-            }}
-            aria-label={answers.moods.length > 0 ? "요즘 마음 바꾸기" : "요즘 마음 고르기"}
-          >
-            {answers.moods.length > 0 ? "바꾸기" : "고르기"}
-          </HoondokButton>
-        )}
-      </div>
+      <button
+        type="button"
+        className="ra-option"
+        aria-label={answers.moods.length > 0 ? "요즘 마음 바꾸기" : "요즘 마음 고르기"}
+        aria-haspopup="dialog"
+        aria-describedby={`${groupId}-summary`}
+        disabled={!isSettled}
+        onClick={() => {
+          setSaved(false);
+          setDraft(answers.moods);
+        }}
+      >
+        <Heart size={20} aria-hidden="true" />
+        <b>요즘 마음</b>
+        <span id={`${groupId}-summary`}>{isClient ? moodsSummary(answers.moods) : ""}</span>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
       {isEditing && (
-        <div className="ra-sub">
+        <DialogSheet title="요즘 마음" showCloseButton onClose={() => setDraft(null)}>
           <p className="ra-sub__lab" id={groupId}>
             두 개까지 골라요. 다음 책갈피를 고를 때 담아 드려요.
           </p>
@@ -93,19 +86,16 @@ export function MoodSettingsCard() {
             {user ? "고른 마음은 내 계정에 남아요." : "고른 마음은 로그인하면 계정에 남아요."}
           </p>
           <div className="js-cta">
-            <HoondokButton onClick={handleSave}>저장</HoondokButton>
-            <HoondokButton variant="ghost" onClick={() => setDraft(null)}>
-              닫기
+            <HoondokButton onClick={handleSave} disabled={!isSettled}>
+              저장
             </HoondokButton>
           </div>
-        </div>
+        </DialogSheet>
       )}
       {saved && (
-        <div className="ra-sub">
-          <p className="hint" role="status">
-            <span>요즘 마음을 저장했어요</span>
-          </p>
-        </div>
+        <p className="ra-confirm" role="status">
+          요즘 마음을 저장했어요
+        </p>
       )}
     </>
   );

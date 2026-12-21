@@ -4,7 +4,7 @@
 // 처음 체크: 아직 어느 모음에도 없으면 기본 모음, 이미 담겼으면 지금 상태(collections.ts initialChecked).
 // 받은 책갈피(서버 목록에 있는 카드)만 담을 수 있다 — 그 전에는 버튼을 잠근다(PUT 422 방지).
 // 훈독을 마치고 남긴 카드도 같은 시트로 담는다(target.kind="meditation" → API-HD-111).
-import { Check, Plus, X } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { useState } from "react";
 import { DialogSheet, HoondokButton } from "@/components/hoondok";
 import { initialChecked, savedLabel } from "../collections";
@@ -56,10 +56,7 @@ export function CollectionSheet({
   }
 
   return (
-    <DialogSheet title="모음에 담기" onClose={onClose}>
-      <button className="bkc-sheet__x" type="button" aria-label="닫기" onClick={onClose}>
-        <X size={22} aria-hidden="true" />
-      </button>
+    <DialogSheet title="모음에 담기" onClose={onClose} showCloseButton>
       {list.isPending ? (
         <span className="skeleton bkc-sheet__skel" role="status" aria-busy="true" aria-label="모음을 불러오는 중" />
       ) : list.isError ? (

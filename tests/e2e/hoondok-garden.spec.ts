@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, signInWithPassword, test } from "./hoondok-test";
 
-// SCR-PWA-014 나의 정원 (PLAN-HD-002 W1-G). 시드 사용자로 오늘 훈독을 기록한 뒤 통계·달력·탭을 본다.
+// SCR-PWA-014 나의 정원 (PLAN-HD-002 W1-G). 시드 사용자로 훈독을 마친 뒤 주간 기록과 이동 경로를 확인한다.
 // 플래그 ON 은 playwright.config webServer env 가 준다.
 const SEED = { email: "hoondok@example.com", password: "test1234" } as const;
 
@@ -70,4 +70,19 @@ test("비로그인 정원: 온보딩 안내만 보이고 기록·정성을 그�
   await expect(page.locator(".stats")).toHaveCount(0);
   // 읽기 화면은 열어 두고 행동에서만 온보딩으로 보낸다 — 자동 리다이렉트가 없어야 한다
   await expect(page).toHaveURL(/\/garden$/);
+});
+
+test("정원에서 책장·모음·내 카드로 직접 들어가고 상단에서 설정을 연다", async ({ page }) => {
+  await login(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const label of ["책장", "모음", "내 카드"]) {
+    await page.goto("/garden");
+    await page.getByRole("navigation", { name: "책갈피 바로가기" }).getByRole("link", { name: label }).click();
+    await expect(page.getByRole("tab", { name: new RegExp(`^${label}`) })).toHaveAttribute("aria-selected", "true");
+  }
+  await page.goto("/garden");
+  await page.getByRole("link", { name: "설정", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "설정" })).toBeVisible();
+  await page.getByRole("button", { name: /계정 관리/ }).click();
+  await expect(page.getByRole("dialog", { name: "계정 관리" }).getByRole("button", { name: "로그아웃" })).toBeVisible();
 });

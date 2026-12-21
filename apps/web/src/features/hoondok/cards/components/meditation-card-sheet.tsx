@@ -2,10 +2,11 @@
 
 // 내 카드의 훈독 카드 한 장 (D-8). 다시 보내기는 마침 화면 "보내기"와 같은 글(문장·출처·켠 다짐)을 기기 공유 창이나 복사로 보낸다.
 // 보낸 뒤에는 보냄을 적는다(API-HD-110, 처음 보낸 시각은 서버가 유지). 모음에 담기는 같은 담기 시트를 쓴다.
-import { FolderPlus, Share2, X } from "lucide-react";
+import { FolderPlus, Share2 } from "lucide-react";
 import { DialogSheet, HoondokButton } from "@/components/hoondok";
 import { meditationShareText, shareText } from "../../meditate/card-keep";
 import type { MeditationCard } from "../api";
+import { defaultBackground } from "../look";
 import { useMarkMeditationShared } from "../use-meditation-cards";
 import { PhotoCard } from "./photo-card";
 
@@ -30,14 +31,11 @@ export function MeditationCardSheet({
   }
 
   return (
-    <DialogSheet title="훈독 카드" onClose={onClose}>
-      <button className="bkc-sheet__x" type="button" aria-label="닫기" onClick={onClose}>
-        <X size={22} aria-hidden="true" />
-      </button>
+    <DialogSheet title="훈독 카드" onClose={onClose} showCloseButton>
       <div className="mcs-card">
         <PhotoCard
           card={{ text: card.sentence, source_label: card.source_label, work_title: card.work_title, volume: "" }}
-          bg="field"
+          bg={defaultBackground(card.record_id)}
           label="훈독 카드"
         />
         {card.vow && <p className="mcs-vow">오늘의 다짐 · {card.vow}</p>}

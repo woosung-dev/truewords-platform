@@ -69,12 +69,14 @@ test("가입 직후 이름 확인: 구글 이름을 고쳐 시작하면 계정�
 
   // 설정의 이름 항목에서 다시 바꾼다
   await page.goto("/settings");
-  // 이름은 계정 묶음의 이름 항목 한 곳에만 보인다(맨 위 기록 카드는 없다)
+  // 계정 요약을 열어 이름을 바꾸면 닫은 뒤에도 요약에 반영된다.
   await expect(page.getByText("새벽이", { exact: true })).toHaveCount(1);
+  await page.getByRole("button", { name: /계정 관리/ }).click();
   await page.getByRole("button", { name: "이름 바꾸기" }).click();
   await page.getByRole("form", { name: "이름 바꾸기" }).getByLabel("이름", { exact: true }).fill("아침이");
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect(page.getByText("이름을 바꿨어요")).toBeVisible();
+  await page.getByRole("dialog", { name: "계정 관리" }).getByRole("button", { name: "닫기" }).click();
   await expect(page.getByText("아침이", { exact: true })).toHaveCount(1);
   expect((await me(page)).display_name).toBe("아침이");
 
@@ -98,8 +100,10 @@ test("구글 로그인을 취소하면 온보딩에 안내가 뜨고 로그인�
 test("설정: 로그인 수단이 구글 하나뿐이면 연결 해제 버튼이 비활성이다", async ({ page }) => {
   const identity = await signInWithGoogle(page, { name: "수단하나", email: `e2e-single-${Date.now()}@example.com` });
   await page.goto("/settings");
-  // 구글이 연결돼 있으면 이메일은 로그인 수단의 구글 줄 한 곳에만 보인다
-  await expect(page.getByText(identity.email)).toHaveCount(1);
+  await page.getByRole("button", { name: /계정 관리/ }).click();
+  const account = page.getByRole("dialog", { name: "계정 관리" });
+  // 구글이 연결돼 있으면 계정 관리에는 구글 줄에만 이메일을 표시한다.
+  await expect(account.getByText(identity.email)).toHaveCount(1);
   const unlink = page.getByRole("button", { name: "구글 연결 해제" });
   await expect(unlink).toBeDisabled();
   await expect(page.getByText("마지막 로그인 수단은 해제할 수 없어요")).toBeVisible();
@@ -127,11 +131,14 @@ test("설정에서 구글 연결: 비밀번호 계정은 비밀번호를 다시 
     name: "설정구글",
   });
   await page.goto("/settings");
+  await page.getByRole("button", { name: /계정 관리/ }).click();
   await page.getByRole("button", { name: "구글 계정 연결", exact: true }).click();
   const form = page.getByRole("form", { name: "구글 연결을 위한 비밀번호 확인" });
   await form.getByLabel("비밀번호 확인", { exact: true }).fill(PASSWORD);
   await form.getByRole("button", { name: "구글 계정 연결 계속하기" }).click();
   await page.waitForURL((url) => url.pathname === "/settings");
+  await expect(form).toBeHidden();
+  await page.getByRole("button", { name: /계정 관리/ }).click();
   await expect(page.getByText("구글", { exact: true })).toBeVisible();
   // 연결 뒤에도 현재 브라우저는 로그인 상태(세션 쿠키 재발급)이고 같은 계정이다
   const after = await me(page);

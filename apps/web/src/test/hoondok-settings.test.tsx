@@ -140,6 +140,8 @@ describe("SCR-PWA-015 설치 안내 (상시 노출)", () => {
     localStorage.setItem("hoondok:install:hidden-until", new Date(Date.now() + 86_400_000).toISOString());
     render(wrap(<SettingsScreen />));
 
+    fireEvent.click(await screen.findByRole("button", { name: "홈 화면에 추가" }));
+    expect(screen.getByRole("dialog", { name: "홈 화면에 추가" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: INSTALL_CARD_TITLE })).toBeInTheDocument();
     // 테스트 환경 UA 는 데스크톱 Chromium 이라 데스크톱 설치 메뉴 안내가 나온다
     expect(screen.getByText(/'페이지를 앱으로 설치'/)).toBeInTheDocument();
@@ -184,10 +186,10 @@ describe("SCR-PWA-015 요즘 마음 (DEC-PWA-035 D11)", () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
     try {
       render(wrap(<SettingsScreen />));
-      const heading = await screen.findByRole("heading", { level: 2, name: "요즘 마음" });
-      const section = within(heading.closest("section") as HTMLElement);
+      const section = within(await screen.findByRole("region", { name: "나에게 맞추기" }));
       expect(section.getByText("아직 고르지 않았어요")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "요즘 마음 고르기" }));
+      expect(screen.getByRole("dialog", { name: "요즘 마음" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "감사해요" }));
       fireEvent.click(screen.getByRole("button", { name: "저장" }));
       expect(await screen.findByText("요즘 마음을 저장했어요")).toBeInTheDocument();
@@ -202,12 +204,13 @@ describe("SCR-PWA-015 요즘 마음 (DEC-PWA-035 D11)", () => {
   it("책갈피 플래그가 꺼지면 요즘 마음 묶음을 두지 않는다", async () => {
     render(wrap(<SettingsScreen />));
     expect(await screen.findByRole("link", { name: /개인정보 처리방침/ })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { level: 2, name: "요즘 마음" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /요즘 마음/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /관심사와 읽기/ })).toBeNull();
   });
 });
 
 describe("설정 화면 맨 위 카드·계정 로그아웃", () => {
-  it("로그인하면 기록 요약 카드 없이 계정 → 알림 → 화면 → 안내 순서로 묶음을 둔다", async () => {
+  it("계정 요약과 알림을 먼저 보이고 로그인 수단과 로그아웃은 계정 관리에서 연다", async () => {
     loggedIn();
     render(wrap(<SettingsScreen />));
     expect(await screen.findByText("a@b.c")).toBeInTheDocument();
@@ -216,9 +219,17 @@ describe("설정 화면 맨 위 카드·계정 로그아웃", () => {
     expect(screen.queryByText(/연속/)).toBeNull();
     expect(missionsAPI.summary).not.toHaveBeenCalled();
     const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    const order = ["계정", "알림", "요즘 마음", "나에게 맞추기", "화면", "안내"].filter((t) => titles.includes(t));
-    expect(order.slice(0, 2)).toEqual(["계정", "알림"]);
-    expect(titles.filter((t) => order.includes(t ?? ""))).toEqual(order);
+    expect(titles[0]).toBe("매일 훈독하기");
+    expect(titles.at(-1)).toBe("설치와 안내");
+    expect(screen.queryByRole("button", { name: "로그아웃" })).toBeNull();
+    const account = screen.getByRole("button", { name: /계정 관리/ });
+    expect(account).toHaveTextContent("효진");
+    fireEvent.click(account);
+    const dialog = within(screen.getByRole("dialog", { name: "계정 관리" }));
+    expect(dialog.getByRole("button", { name: "이름 바꾸기" })).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "닫기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("구글 계정은 구글 줄이 이메일과 '지금 로그인된 계정' 을 함께 보이고 이메일 줄을 따로 두지 않는다", async () => {
@@ -226,10 +237,12 @@ describe("설정 화면 맨 위 카드·계정 로그아웃", () => {
       user: { ...USER, login_methods: [{ provider: "google", identity_id: "g1", email: "a@b.c" }] },
     } as never);
     render(wrap(<SettingsScreen />));
-    expect(await screen.findByText("a@b.c · 지금 로그인된 계정")).toBeInTheDocument();
-    expect(screen.queryByText("지금 로그인된 계정")).toBeNull();
-    expect(screen.getAllByText(/a@b\.c/)).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /계정 관리/ }));
+    const account = within(screen.getByRole("dialog", { name: "계정 관리" }));
+    expect(account.getByText("a@b.c · 지금 로그인된 계정")).toBeInTheDocument();
+    expect(account.queryByText("지금 로그인된 계정")).toBeNull();
+    expect(account.getAllByText(/a@b\.c/)).toHaveLength(1);
+    expect(account.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
   });
 
   it("로그인 전에는 기록 요약을 부르지 않고 시작하기(→ 온보딩, 돌아올 곳 /settings)를 둔다", async () => {
@@ -243,6 +256,7 @@ describe("설정 화면 맨 위 카드·계정 로그아웃", () => {
     loggedIn();
     render(wrap(<SettingsScreen />));
     expect(await screen.findByText("a@b.c")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /계정 관리/ }));
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
     return screen.getByRole("group", { name: "로그아웃 확인" });
   }

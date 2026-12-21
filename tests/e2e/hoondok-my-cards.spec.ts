@@ -46,6 +46,48 @@ test("내 카드: 새 계정은 빈 상태와 오늘의 책갈피 입구, 390/12
   expect(errors).toEqual([]);
 });
 
+test("내 카드에서 긴 구절의 출처가 잘리지 않고 목록과 상세에 원문이 남는다", async ({ page }) => {
+  const errors = await collectConsoleErrors(page);
+  const paragraph = "마음을 기울여 듣는 연습을 해 봅니다. ".repeat(100).slice(0, 2000);
+  const items = [paragraph.slice(0, 127), paragraph].map((sentence, index) => ({
+    record_id: `a12c214b-0f6c-4433-808f-7ed52a30f7e${index}`,
+    sentence,
+    source_label: `예시 말씀 ${index + 1}권`,
+    work_title: "예시 말씀",
+    open_date: "2026-12-18",
+    kept_at: "2026-12-18T10:00:00Z",
+    shared_at: null,
+    include_vow: false,
+    vow: null,
+    collection_ids: [],
+  }));
+  await page.route("**/api/backend/hoondok/me/meditate/record/cards", (route) => route.fulfill({ json: { items } }));
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await signUp(page);
+  const gallery = page.getByRole("tabpanel");
+  const cards = gallery.getByRole("button", { name: /훈독 카드, 아직 보내지 않음/ });
+  await expect(cards).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+  const photo = cards.first().locator(".pc");
+  const foot = await photo.locator(".pc__foot").boundingBox();
+  const frame = await photo.boundingBox();
+  expect(frame && foot && foot.y + foot.height <= frame.y + frame.height).toBe(true);
+  await expect(cards.last()).toContainText("예시 말씀 2권");
+  await gallery.getByRole("button", { name: "목록으로 보기" }).click();
+  await expect(cards.last().locator(".bks-gal__q")).toHaveText(paragraph);
+  await cards.last().click();
+  const dialog = page.getByRole("dialog", { name: "훈독 카드" });
+  await expect(dialog.locator(".pc__text")).toHaveText(paragraph);
+  await dialog.getByText("예시 말씀 2권").scrollIntoViewIfNeeded();
+  await expect(dialog.getByText("예시 말씀 2권")).toBeInViewport();
+  const close = dialog.getByRole("button", { name: "닫기" });
+  await expect(close).toBeInViewport();
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+  expect(await overflow(page)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test("내 카드: 마치고 남긴 훈독 카드를 시트로 열어 모음에 담고, 모음 상세에서 함께 본다", async ({ page }) => {
   const errors = await collectConsoleErrors(page);
   await signUp(page);

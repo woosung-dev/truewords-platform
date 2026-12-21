@@ -47,7 +47,7 @@ test("설정: 알림 준비 중 · 설치 안내 상시 · 내 데이터 삭제 
   await signUp(page, email);
 
   await page.goto("/settings");
-  await expect(page.getByRole("heading", { name: "알림", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "매일 훈독하기", exact: true })).toBeVisible();
 
   // 로컬 backend 에는 VAPID 가 없다 — 훈독하기도 비활성이고, 다른 알림 줄은 없다
   const toggle = page.getByRole("button", { name: "훈독하기 알림" });
@@ -64,8 +64,13 @@ test("설정: 알림 준비 중 · 설치 안내 상시 · 내 데이터 삭제 
   await expect(page.locator("main").getByText("알림함")).toHaveCount(0);
 
   // 설치 안내는 설정에 늘 있다. 헤드리스라 prompt 미캡처 → 일반 안내(manual)
+  const install = page.getByRole("button", { name: "홈 화면에 추가" });
+  await install.click();
+  await expect(page.getByRole("dialog", { name: "홈 화면에 추가" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /홈 화면에 추가하면/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "나중에" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(install).toBeFocused();
 
   // 390 · 1280 두 폭에서 가로 넘침 0
   for (const viewport of VIEWPORTS) {

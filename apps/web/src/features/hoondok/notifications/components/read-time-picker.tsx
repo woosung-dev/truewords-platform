@@ -31,10 +31,13 @@ export function ReadTimeList({
   value,
   onChange,
   disabled = false,
+  compact = false,
 }: {
   value: string;
   onChange: (time: string) => void;
   disabled?: boolean;
+  /** 설정의 네 칸에서는 24시간 표기를 쓰고, 읽어 주는 이름은 그대로 둔다. */
+  compact?: boolean;
 }) {
   const name = useId();
   const [isSheetOpen, setSheetOpen] = useState(false);
@@ -51,12 +54,13 @@ export function ReadTimeList({
                 type="radio"
                 name={name}
                 value={preset.time}
+                aria-label={compact ? `${preset.label} ${formatKoreanTime(preset.time)}` : undefined}
                 checked={isChecked}
                 disabled={disabled}
                 onChange={() => onChange(preset.time)}
               />
               <span className="tp-row__k">{preset.label}</span>
-              <b className="tp-row__v">{formatKoreanTime(preset.time)}</b>
+              <b className="tp-row__v">{compact ? preset.time : formatKoreanTime(preset.time)}</b>
               <Check className="tp-row__ck" size={18} aria-hidden="true" />
             </label>
           );
@@ -77,6 +81,7 @@ export function ReadTimeList({
       {isSheetOpen && (
         <ReadTimeSheet
           initialTime={value}
+          showCloseButton={compact}
           onClose={() => setSheetOpen(false)}
           onConfirm={(time) => {
             setSheetOpen(false);
@@ -91,10 +96,12 @@ export function ReadTimeList({
 /** 오전·오후 / 시 / 15분 칸으로 고르는 시트. "이 시각으로 정하기" 를 눌러야만 onConfirm 이 불린다. */
 export function ReadTimeSheet({
   initialTime,
+  showCloseButton = false,
   onConfirm,
   onClose,
 }: {
   initialTime: string;
+  showCloseButton?: boolean;
   onConfirm: (time: string) => void;
   onClose: () => void;
 }) {
@@ -104,7 +111,7 @@ export function ReadTimeSheet({
   const pick = (next: Partial<ReadTimeParts>) => setParts((prev) => ({ ...prev, ...next }));
 
   return (
-    <DialogSheet title={READ_TIME_SHEET_TITLE} onClose={onClose}>
+    <DialogSheet title={READ_TIME_SHEET_TITLE} onClose={onClose} showCloseButton={showCloseButton}>
       <p className="tp-preview" aria-live="polite">
         매일 <b>{formatKoreanTime(time)}</b>
       </p>

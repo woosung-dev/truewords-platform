@@ -87,3 +87,39 @@ test("모음 탭에 기본 모음이 있고, 새 모음을 만들어 이름을 �
 
   expect(errors).toEqual([]);
 });
+
+test("PC 모음은 목록과 본문을 함께 보여 주고, 뒤로 가기·새로고침 뒤에도 선택한 탭을 연다", async ({ page }) => {
+  const errors = await collectConsoleErrors(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signUp(page, "책장");
+  await page.goto("/bookmarks?filter=shared");
+  const tab = page.getByRole("tab", { name: "모음" });
+  await tab.click();
+  await expect(page).toHaveURL(/\/bookmarks\?filter=collections$/);
+  const collections = page.getByRole("navigation", { name: "모음 목록" });
+  const first = collections.getByRole("link", { name: /다시 읽고 싶은 말씀/ });
+  const heading = page.getByRole("heading", { name: "다시 읽고 싶은 말씀" });
+  await expect(first).toHaveAttribute("aria-current", "true");
+  await expect(heading).toBeVisible();
+  const left = await first.boundingBox();
+  const right = await heading.boundingBox();
+  expect(left && right && left.x + left.width < right.x).toBe(true);
+
+  await first.click();
+  await expect(page).toHaveURL(/\/bookmarks\/collections\/[0-9a-f-]+$/);
+  await expect(collections).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(collections).toHaveCount(0);
+  await expect(heading).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(collections).toBeVisible();
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/bookmarks\?filter=collections$/);
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  await page.reload();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  await expect(heading).toBeVisible();
+  expect(errors).toEqual([]);
+});

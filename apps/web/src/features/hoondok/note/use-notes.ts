@@ -3,7 +3,8 @@
 // 한 줄 읽기 (API-HD-114·116). 로그인한 사람만 부르고(키에 사용자 id), 들어올 때·연결이 돌아올 때 남은 글을 계정으로 보낸다(note-sync.ts).
 import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { dailyNoteKey, NOTES_KEY, notesListKey } from "../query-keys";
+import { dailyNoteKey, NOTES_KEY, notesListKey, weekDailyNotesKey } from "../query-keys";
+import { addDaysIso } from "../today";
 import { dropDailyOutbox, flushNotes } from "./note-sync";
 import { type Note, type NoteKind, type NoteList, notesAPI } from "./notes-api";
 
@@ -39,6 +40,20 @@ export function useDailyNote(userId: string | null, date: string) {
       return items.find((note) => note.note_date === date)?.text ?? "";
     },
     enabled: Boolean(userId),
+    retry: 1,
+  });
+}
+
+/** 주간 상세에서 본인이 펼쳤을 때만 읽는다. before는 미만이고 limit은 기록이 있는 날짜 수라 시작일도 확인한다. */
+export function useWeekDailyNotes(userId: string, weekStart: string) {
+  return useQuery({
+    queryKey: weekDailyNotesKey(userId, weekStart),
+    queryFn: async () => {
+      const end = addDaysIso(weekStart, 7);
+      const { items } = await notesAPI.list("daily", end, 7);
+      return items.filter((note) => note.note_date >= weekStart && note.note_date < end).reverse();
+    },
+    gcTime: 0,
     retry: 1,
   });
 }
