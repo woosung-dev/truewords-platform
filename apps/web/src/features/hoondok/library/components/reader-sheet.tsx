@@ -4,6 +4,7 @@
 // 단락 선택·목차 열기는 뒤로가기로 돌아갈 만한 이동이 아니다. 배경막·Esc·포커스 가둠은 <dialog> 가 맡는다.
 // 모달이 열리면 바깥이 눌리지 않으므로 원문 뷰 알림(되돌리기 등)은 `toast` 로 받아 대화상자 안에 그린다.
 import { type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
+import { useSheetDragDismiss } from "@/components/hoondok";
 import { openDialog } from "@/components/hoondok/dialog-sheet";
 
 export function ReaderSheet({
@@ -27,6 +28,8 @@ export function ReaderSheet({
   closeLabel?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useSheetDragDismiss(panelRef, onClose);
   const titleId = useId();
   const openerRef = useRef<Element | null>(null);
   useEffect(() => {
@@ -55,7 +58,7 @@ export function ReaderSheet({
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: 네이티브 dialog 의 바깥(backdrop) 클릭 닫기이고, Esc 닫기는 브라우저가 처리한다
     <dialog className="sheet" ref={dialogRef} aria-labelledby={titleId} onClose={onClose} onClick={handleBackdrop}>
-      <div className="sheet__panel">
+      <div className="sheet__panel" ref={panelRef}>
         <div className="sheet__grip" aria-hidden="true" />
         <h2 className="js-title" id={titleId}>
           {title}

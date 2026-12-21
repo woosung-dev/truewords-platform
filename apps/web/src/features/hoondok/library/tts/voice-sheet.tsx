@@ -6,6 +6,7 @@
 // 배경막·포커스 가둠은 <dialog> 가 맡고, Esc·바깥 누르기로 닫으면 포커스는 칩으로 돌아간다(호출자가 opener 를 준다).
 import { Check, Volume2 } from "lucide-react";
 import { type KeyboardEvent, type MouseEvent, type RefObject, useEffect, useId, useRef } from "react";
+import { useSheetDragDismiss } from "@/components/hoondok";
 import { openDialog } from "@/components/hoondok/dialog-sheet";
 import type { ReadAloud } from "./use-read-aloud";
 import { SPEECH_RATES } from "./use-speech-reader";
@@ -25,6 +26,7 @@ export function VoiceSheet({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const rows: Row[] = reader.voices.length > 0 ? reader.voices : [DEVICE_ROW];
 
@@ -43,6 +45,7 @@ export function VoiceSheet({
     reader.stopSample();
     onClose();
   }
+  useSheetDragDismiss(panelRef, close);
   // 라디오 그룹 키보드: 방향키로 이웃 줄에 포커스를 옮기며 바로 고른다(끝에서 처음으로 돈다). Tab 은 그룹에 한 번만 선다.
   function handleListKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
@@ -82,7 +85,7 @@ export function VoiceSheet({
       onClick={handleBackdrop}
       onKeyDown={handleKeyDown}
     >
-      <div className="sheet__panel vs__panel">
+      <div className="sheet__panel vs__panel" ref={panelRef}>
         <div className="vs__head">
           <h2 id={titleId}>낭독 목소리</h2>
           <button type="button" className="vs__close" onClick={close}>
