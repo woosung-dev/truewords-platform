@@ -9,11 +9,11 @@
 
 ## 웹 앱 공통 (`apps/web`·`apps/admin`)
 
-- 각 앱의 UI·테마·표시 유틸은 그 앱의 `src/components/ui`·`src/app/globals.css`·`src/lib/utils.ts`가 소유한다. `@/components/ui/*`·`@/lib/utils`를 쓰고 다른 앱의 UI·CSS를 import하지 않는다.
-- 생성 DTO/SDK는 `@truewords/api-client-ts`, 공통 TypeScript 설정은 `@truewords/typescript-config`를 쓴다. 린트·포맷은 루트 `biome.json` 하나가 맡는다. 공유 패키지는 앱을 import하지 않는다.
+- 각 앱의 UI·테마·표시 유틸은 그 앱의 `src/components/ui`·`src/app/globals.css`·`src/lib/utils.ts`가 소유한다(앱 간 import 금지는 `pnpm boundaries:check`가 강제).
+- 생성 DTO/SDK는 `@truewords/api-client-ts`, 공통 TypeScript 설정은 `@truewords/typescript-config`를 쓴다.
 - API는 같은 origin의 `/api/backend` 프록시·쿠키 경로로 호출한다. 앱 간 이동은 `NEXT_PUBLIC_WEB_URL`·`NEXT_PUBLIC_ADMIN_URL`을 쓰고, 계정 쿠키가 다른 hostname과 공유된다고 가정하거나 복사하지 않는다.
 - 인증 실패 후 이동은 각 앱이 소유한다. 공통 SDK가 브라우저 위치를 바꾸지 않는다.
-- TypeScript strict를 유지하고 불명확한 API 값은 `unknown`으로 검증한다. 동적 `params`/`searchParams`는 Promise로 다룬다.
+- 불명확한 API 값은 `unknown`으로 받아 검증한다. 동적 `params`/`searchParams`는 Promise로 다룬다.
 - React Query Provider는 앱별로 두고 서버 상태를 맡긴다. 서버 모듈 전역에 사용자·세션 상태를 두지 않는다.
 
 ## 변경 원칙
@@ -40,6 +40,7 @@
 
 ## 검증 경로
 
-- 루트 의존성: `pnpm install --frozen-lockfile`. 앱별 검증은 각 앱의 `AGENTS.md`를 따른다.
-- 저장소 검증: `make ci`, `node tooling/checks/docs-links.mjs`. E2E가 필요한 변경은 `make e2e`를 추가한다.
-- 로컬 환경과 운영 절차: `docs/runbooks/environment-setup.md`, `infra/oracle-vm/README.md`.
+- 작업 완료 전 `make verify`를 실행하고 통과시킨다(`make fix` → `make ci`: lint --fix → format → typecheck → test → 저장소 검사). E2E가 필요한 변경은 `make e2e`를 추가한다. 스타일은 도구가 정하므로 글로 된 스타일 규칙을 따로 두지 않는다.
+- 검사 끄기 주석(`// biome-ignore`, `# noqa`, `# type: ignore`, `# pyright: ignore`, `@ts-expect-error`)을 임의로 추가하지 않는다. 원인을 고친다. 고칠 수 없으면 사용자 승인을 받은 뒤에만 `node tooling/checks/ignore-ratchet.mjs --update --allow-increase`로 baseline을 올린다(CI가 늘어난 주석을 막는다).
+- API Python 포맷·import 정렬은 바뀐 파일에만 강제한다. 손대지 않은 파일을 일괄 포맷하지 않는다.
+- 루트 의존성: `pnpm install --frozen-lockfile`. 로컬 환경과 운영 절차: `docs/runbooks/environment-setup.md`, `infra/oracle-vm/README.md`.

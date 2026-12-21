@@ -20,13 +20,13 @@ from pydantic import SecretStr
 
 logger = logging.getLogger(__name__)
 
+from app.core.common.gemini_client import build_ingest_client
+from app.core.config import settings
 from app.modules.admin.dependencies import AdminPrincipal, get_current_admin, verify_csrf
 from app.modules.admin.ingest_service import _predict_outcome
 from app.modules.admin.ingest_worker import (
     enqueue_file_ingestion as _process_file,
 )
-from app.core.common.gemini_client import build_ingest_client
-from app.core.config import settings
 from app.modules.datasource.dependencies import get_datasource_service, get_qdrant_service
 from app.modules.datasource.qdrant_service import DataSourceQdrantService
 from app.modules.datasource.schemas import (
@@ -84,6 +84,7 @@ async def _job_and_snapshot(
     if isinstance(snapshot, BaseException):
         raise snapshot
     return job, snapshot
+
 
 async def _external_embed_client(api_key: SecretStr | None) -> genai.Client | None:
     """관리자가 넣은 외부 Gemini 키를 짧은 임베딩으로 확인하고 클라이언트를 돌려준다.
@@ -183,8 +184,7 @@ async def upload_document(
     ext = Path(safe_filename).suffix.lower()
     if ext not in allowed_extensions:
         raise HTTPException(
-            status_code=400,
-            detail=f"지원하지 않는 파일 형식입니다. (지원: {', '.join(allowed_extensions)})"
+            status_code=400, detail=f"지원하지 않는 파일 형식입니다. (지원: {', '.join(allowed_extensions)})"
         )
 
     embed_client = await _external_embed_client(gemini_api_key)
@@ -205,18 +205,16 @@ async def upload_document(
         suffix = Path(safe_filename).suffix
         # 큰 파일 복사가 이벤트 루프를 막지 않도록 스레드에서 실행한다.
         tmp_path = await asyncio.to_thread(_save_upload_to_temp, file.file, suffix)
-    except Exception:
+    except Exception as exc:
         # audit 2차 P-2 (2026-05-15, Agent B P1 6/10): 기존엔 raw exception 메시지를
         # 사용자에 그대로 노출 → 민감 경로/스택 누출 가능. logger.exception 으로 서버
         # 측 추적 보존 + generic 메시지로 응답.
         logger.exception("[upload_document] 파일 저장 실패")
-        raise HTTPException(status_code=500, detail="파일 저장에 실패했습니다.")
+        raise HTTPException(status_code=500, detail="파일 저장에 실패했습니다.") from exc
 
     file.file.close()
 
-    background_tasks.add_task(
-        _process_file, tmp_path, safe_filename, source, on_duplicate, embed_client
-    )
+    background_tasks.add_task(_process_file, tmp_path, safe_filename, source, on_duplicate, embed_client)
     return UploadResponse(
         message="파일 업로드 및 처리 예약 완료",
         filename=safe_filename,
@@ -283,18 +281,14 @@ async def check_duplicate(
     volume_key = unicodedata.normalize("NFC", safe_filename)
 
     # DB 이력과 Qdrant 스냅샷은 서로 독립이라 함께 기다린다(세션을 쓰는 쪽은 DB 하나뿐).
-    job, (sources, chunk_count) = await _job_and_snapshot(
-        service, qdrant_service, safe_filename, volume_key
-    )
+    job, (sources, chunk_count) = await _job_and_snapshot(service, qdrant_service, safe_filename, volume_key)
 
     exists = job is not None or chunk_count > 0
     status_value = job.status.value if job else None
     last_uploaded_at = job.updated_at if job else None
     stored_filename = job.filename if job else safe_filename
     # 8자리 partial — 식별용. start_run 직후 저장 (PR #99) 이라 PARTIAL/RUNNING 도 보존됨.
-    content_hash_partial = (
-        job.content_hash[:8] if job and job.content_hash else None
-    )
+    content_hash_partial = job.content_hash[:8] if job and job.content_hash else None
 
     return DuplicateCheckResponse(
         exists=exists,
@@ -373,9 +367,7 @@ async def update_display_name(
         display_name=request.display_name,
     )
     if job is None:
-        raise HTTPException(
-            status_code=404, detail=f"volume_key '{request.volume_key}' 를 찾을 수 없습니다"
-        )
+        raise HTTPException(status_code=404, detail=f"volume_key '{request.volume_key}' 를 찾을 수 없습니다")
     return IngestionJobInfo(
         volume_key=job.volume_key,
         filename=job.filename,
@@ -410,7 +402,7 @@ async def remove_volume_tag(
     try:
         return await qdrant_service.remove_volume_tag(request.volume, request.source)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.put("/volume-tags/bulk", response_model=VolumeTagsBulkResponse)
@@ -465,9 +457,7 @@ async def _delete_volume_artifacts(
     chunks_deleted = qdrant_result.total_chunks_deleted
 
     async with ingestion_service_session_scope() as ingestion_service:
-        ingestion_deleted = await ingestion_service.delete_by_volume_key(
-            unicodedata.normalize("NFC", volume_key)
-        )
+        ingestion_deleted = await ingestion_service.delete_by_volume_key(unicodedata.normalize("NFC", volume_key))
 
     return {
         "volume": volume_key,
@@ -502,9 +492,7 @@ async def delete_volume(
         raise HTTPException(status_code=400, detail="volume_key가 비어있습니다")
 
     result = await _delete_volume_artifacts(volume_key, qdrant_service)
-    deleted = bool(result["chunks_deleted"]) or result["ingestion_row_deleted"] or bool(
-        result["batch_rows_deleted"]
-    )
+    deleted = bool(result["chunks_deleted"]) or result["ingestion_row_deleted"] or bool(result["batch_rows_deleted"])
     skipped: list[dict] = []
     if not deleted:
         skipped.append({"volume": volume_key, "reason": "Qdrant/DB 어디에도 데이터 없음"})

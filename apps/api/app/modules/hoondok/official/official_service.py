@@ -69,7 +69,9 @@ class OfficialJeongseongService:
         today = self.today_fn()
         rows = await self.repo.list_all()
         counts = await self.repo.participant_counts([r.id for r in rows])
-        return OfficialJeongseongAdminListResponse(items=[self._admin_item(r, today, counts.get(r.id, 0)) for r in rows])
+        return OfficialJeongseongAdminListResponse(
+            items=[self._admin_item(r, today, counts.get(r.id, 0)) for r in rows]
+        )
 
     async def create(
         self, data: OfficialJeongseongCreate, audit: AdminService, actor_id: uuid.UUID
@@ -206,11 +208,11 @@ class OfficialJeongseongService:
         )
         try:
             saved = await self.jeongseong.repo.create(period)
-        except IntegrityError:
+        except IntegrityError as exc:
             # 같은 사람이 동시에 두 번 눌렀다 — 먼저 들어간 행을 돌려준다.
             # 저장소가 롤백해 official 이 만료됐으므로 같은 값인 인자 official_id 와 견준다.
             existing = await self.jeongseong.repo.get_active_official(user_id)
             if existing is None or existing.official_id != official_id:
-                raise ConflictError(detail="이미 함께하는 공식 정성이 있어요")
+                raise ConflictError(detail="이미 함께하는 공식 정성이 있어요") from exc
             saved = existing
         return await self.jeongseong.to_official_response(saved, today)

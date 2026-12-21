@@ -58,12 +58,14 @@ def find_files(data_dir: Path) -> list[Path]:
 
 def run_repo(fn):
     """짧은 트랜잭션으로 IngestionJobRepository 작업 실행."""
+
     async def _exec():
         async with async_session_factory() as session:
             repo = IngestionJobRepository(session)
             result = await fn(repo)
             await repo.commit()
             return result
+
     return asyncio.run(_exec())
 
 
@@ -107,8 +109,7 @@ def main() -> None:
         print(f"\n[{idx}/{total}] {filepath.name}")
 
         try:
-            run_repo(lambda r, v=volume_key, fn=filepath.name:
-                     r.upsert_pending(v, fn, ""))
+            run_repo(lambda r, v=volume_key, fn=filepath.name: r.upsert_pending(v, fn, ""))
 
             text = extract_text(filepath)
             if not text.strip():
@@ -122,20 +123,27 @@ def main() -> None:
             volume = meta["volume"] or volume_key
 
             chunks = chunk_text(
-                text, volume=volume, max_chars=500, source=source,
-                title=meta["title"], date=meta["date"],
+                text,
+                volume=volume,
+                max_chars=500,
+                source=source,
+                title=meta["title"],
+                date=meta["date"],
             )
             print(f"  📝 {len(chunks)}개 청크 생성 (source={source})")
 
             # Qdrant에서 재개 지점 조회 (이전 실행 + 다른 파일의 upsert를 모두 반영)
             start_chunk = client.count(
                 collection_name=settings.collection_name,
-                count_filter=Filter(must=[
-                    FieldCondition(key="volume", match=MatchValue(value=volume)),
-                ]),
+                count_filter=Filter(
+                    must=[
+                        FieldCondition(key="volume", match=MatchValue(value=volume)),
+                    ]
+                ),
             ).count
 
-            run_repo(lambda r, v=volume_key, tc=len(chunks): r.start_run(v, tc))
+            chunk_total = len(chunks)
+            run_repo(lambda r, v=volume_key, tc=chunk_total: r.start_run(v, tc))
             if start_chunk > 0:
                 run_repo(lambda r, v=volume_key, p=start_chunk: r.update_progress(v, p))
 
@@ -143,7 +151,9 @@ def main() -> None:
                 run_repo(lambda r: r.update_progress(v, abs_processed))
 
             stats = ingest_chunks(
-                client, settings.collection_name, chunks,
+                client,
+                settings.collection_name,
+                chunks,
                 start_chunk=start_chunk,
                 title=meta["title"] or volume_key,
                 on_progress=on_progress,
@@ -153,7 +163,7 @@ def main() -> None:
             if stats.get("is_partial"):
                 run_repo(lambda r, v=volume_key, p=final_processed: r.mark_partial(v, p))
             else:
-                run_repo(lambda r, v=volume_key, tc=len(chunks): r.complete_job(v, tc))
+                run_repo(lambda r, v=volume_key, tc=chunk_total: r.complete_job(v, tc))
             reporter.add_volume_stat(volume_key, stats["chunk_count"], stats["elapsed_sec"])
 
         except Exception as e:
@@ -177,8 +187,7 @@ def main() -> None:
     completed_count = sum(1 for j in jobs if j.status == IngestionStatus.COMPLETED)
     failed_count = sum(1 for j in jobs if j.status == IngestionStatus.FAILED)
     total_chunks = sum(j.total_chunks for j in jobs if j.status == IngestionStatus.COMPLETED)
-    print(f"\n✅ 적재 완료: {completed_count}개 성공, {failed_count}개 실패, "
-          f"총 {total_chunks}개 청크")
+    print(f"\n✅ 적재 완료: {completed_count}개 성공, {failed_count}개 실패, 총 {total_chunks}개 청크")
 
 
 if __name__ == "__main__":

@@ -28,9 +28,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col
 
 from app.core.common.clock import DAY_START_HOUR, KST, today_kst, utcnow
-from app.core.config import Settings, settings as default_settings
-from app.modules.hoondok.practice.jeongseong import period_end
-from app.modules.hoondok.practice.stars import star_condition
+from app.core.config import Settings
+from app.core.config import settings as default_settings
 from app.modules.hoondok.models import (
     ContentRight,
     JeongseongPeriod,
@@ -39,6 +38,8 @@ from app.modules.hoondok.models import (
     OfficialJeongseong,
     PushSubscription,
 )
+from app.modules.hoondok.practice.jeongseong import period_end
+from app.modules.hoondok.practice.stars import star_condition
 from app.modules.identity.models import User
 
 logger = logging.getLogger(__name__)
@@ -190,11 +191,7 @@ class PushSenderRepository:
         if user is None:
             return []
         return (
-            (
-                await self.session.execute(
-                    select(PushSubscription).where(PushSubscription.user_id == user.id)
-                )
-            )
+            (await self.session.execute(select(PushSubscription).where(PushSubscription.user_id == user.id)))
             .scalars()
             .all()
         )
@@ -279,9 +276,7 @@ class PushSenderRepository:
         return False
 
     async def remove(self, subscription: PushSubscription) -> None:
-        await self.session.execute(
-            delete(PushSubscription).where(PushSubscription.id == subscription.id)
-        )
+        await self.session.execute(delete(PushSubscription).where(PushSubscription.id == subscription.id))
         await self.session.commit()
 
 
@@ -391,9 +386,7 @@ async def run_push_sender(
             if mode == "dry-run":
                 return summary
             # 증거용 즉시 발송이라 last_sent_on 을 건드리지 않는다 — 정규 발송이 그대로 나간다.
-            await _send_targets(
-                repo, targets, today=today, config=config, summary=summary, mark_sent=False
-            )
+            await _send_targets(repo, targets, today=today, config=config, summary=summary, mark_sent=False)
             return summary
 
         # 함수 안 import — 리포지토리만 쓴다. 서비스 모듈은 생성 스택(genai)을 끌고 와 15분 cron 기동이 느려진다.
@@ -424,7 +417,7 @@ async def run_push_sender(
         # 공식 정성 시작 안내는 그날 하루 1회 알림에 덧붙인다 — 알림이 못 나가는 사람에게는 따로 보내지 않는다.
         official_start = await repo.official_starting(today)
         targets: list[PushTarget] = []
-        for sub, pref in candidates:
+        for sub, _pref in candidates:
             if sub.user_id in done:
                 summary.skipped_done += 1
                 continue
@@ -445,7 +438,5 @@ async def run_push_sender(
         if mode == "dry-run":
             return summary
 
-        await _send_targets(
-            repo, targets, today=today, config=config, summary=summary, mark_sent=True
-        )
+        await _send_targets(repo, targets, today=today, config=config, summary=summary, mark_sent=True)
         return summary

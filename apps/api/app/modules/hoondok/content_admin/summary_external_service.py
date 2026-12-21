@@ -235,7 +235,7 @@ class SummaryExternalService:
         prompt = external_prompt(
             [
                 (u.slug, u.location_label, u.paragraph_label, u.paragraph_count, s.text, s.missing)
-                for u, s in zip(units, sources)
+                for u, s in zip(units, sources, strict=False)
             ]
         )
         return SummaryExternalPrompt(items=units, prompt=prompt)
@@ -286,7 +286,9 @@ class SummaryExternalService:
             items.append(item)
         return SummaryExternalResult(items=items), passed
 
-    def payload(self, summary: ExternalSummary, source: UnitSource, source_label: str, base: dict | None) -> SummaryInput:
+    def payload(
+        self, summary: ExternalSummary, source: UnitSource, source_label: str, base: dict | None
+    ) -> SummaryInput:
         """외부 결과 → 작업본. 이미 올린 그림(images·자산)은 유지하고 대체 텍스트·설명만 새 계획으로 바꾼다."""
         work, entry, right = source.work, source.entry, source.right
         plans = {i.kind: i for i in summary.images}

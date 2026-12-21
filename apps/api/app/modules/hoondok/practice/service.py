@@ -8,13 +8,12 @@ from typing import cast
 
 from sqlalchemy.exc import IntegrityError
 
-
-from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.core.common.clock import today_kst, utcnow
-from app.modules.hoondok.practice.jeongseong import compute_progress, official_day, period_end
+from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.modules.hoondok.cards.cards_schemas import CardReceiptItem
 from app.modules.hoondok.cards.cards_service import CardService
 from app.modules.hoondok.models import JeongseongClosing, JeongseongPeriod, MissionLog
+from app.modules.hoondok.practice.jeongseong import compute_progress, official_day, period_end
 from app.modules.hoondok.practice.repository import (
     DailyReadingRepository,
     JeongseongClosingRepository,
@@ -90,8 +89,8 @@ class MissionService:
         log = MissionLog(user_id=user_id, mission_date=self.today_fn(), kind=kind)
         try:
             saved = await self.repo.create(log)
-        except IntegrityError:
-            raise ConflictError(detail="오늘은 이미 완료했어요")
+        except IntegrityError as exc:
+            raise ConflictError(detail="오늘은 이미 완료했어요") from exc
         return MissionCompleteResponse(mission_date=saved.mission_date, kind=kind, completed_at=saved.completed_at)
 
     async def summary(self, user_id: uuid.UUID) -> SummaryResponse:
@@ -248,9 +247,9 @@ class JeongseongService:
         )
         try:
             saved = await self.repo.create(period)
-        except IntegrityError:
+        except IntegrityError as exc:
             # 동시 생성 경쟁 — 부분 unique 가 잡은 경우도 같은 409.
-            raise ConflictError(detail="이미 진행 중인 정성 기간이 있어요")
+            raise ConflictError(detail="이미 진행 중인 정성 기간이 있어요") from exc
         return await self._to_response(saved, today)
 
     async def abandon(self, user_id: uuid.UUID) -> None:
@@ -337,7 +336,12 @@ class JeongseongClosingService:
 
         if closing is None:
             closing = JeongseongClosing(
-                period_id=period.id, user_id=user_id, note=data.note, card_id=data.card_id, way=data.way, closed_on=closed_on
+                period_id=period.id,
+                user_id=user_id,
+                note=data.note,
+                card_id=data.card_id,
+                way=data.way,
+                closed_on=closed_on,
             )
         else:
             closing.note = data.note
