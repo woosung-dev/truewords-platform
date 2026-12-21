@@ -3,10 +3,12 @@ import { useEffect, useState } from "react";
 import { ReaderSheet } from "../../library/components/reader-sheet";
 import { lineImage } from "../line-image";
 import { bookColorIndex, defaultLook } from "../look";
+import { usePersonalPhotos } from "../personal-photos";
 import type { PickCard } from "../picker";
 import { shareImageFile } from "../share";
 import { useMarkMeditationShared } from "../use-meditation-cards";
-import { ImagePreview, PhotoOptions, PreparedShareButton } from "./share-sheet";
+import { ShareActions } from "./share-actions";
+import { ImagePreview, PhotoOptions } from "./share-sheet";
 
 export function LineShare({
   card,
@@ -21,29 +23,39 @@ export function LineShare({
   copyText?: string;
   onCopied?: () => void;
 }) {
+  const photos = usePersonalPhotos();
   const [look, setLook] = useState(() => defaultLook(card.id));
   const [attempt, retry] = useState(0);
-  const [result, setResult] = useState<{ file: File; url: string } | null>(null);
-  const [error, setError] = useState(false);
+  const [built, setResult] = useState<{
+    file: File;
+    url: string;
+    photo?: string;
+    look: typeof look;
+    card: typeof card;
+  } | null>(null);
+  const result = built && built.photo === photos.selected && built.look === look && built.card === card ? built : null;
+  const [failed, setFailed] = useState<{ look: typeof look; photo?: string }>();
+  const error = failed?.look === look && failed.photo === photos.selected;
   const [notice, setNotice] = useState("");
   const mark = useMarkMeditationShared();
   useEffect(() => {
     let disposed = false,
       url = "";
-    lineImage(card, look)
+
+    lineImage(card, look, photos.selected)
       .then((file) => {
         if (disposed) return;
         url = URL.createObjectURL(file);
-        setResult({ file, url });
+        setResult({ file, url, photo: photos.selected, look, card });
       })
       .catch(() => {
-        if (!disposed) setError(true);
+        if (!disposed) setFailed({ look, photo: photos.selected });
       });
     return () => {
       disposed = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [card, look]);
+  }, [card, look, photos.selected]);
   async function share() {
     if (!result) return;
     const status = await shareImageFile({ file: result.file, title: card.work_title });
@@ -70,12 +82,13 @@ export function LineShare({
           <p role="status">{error ? "사진을 만들지 못했어요. 글로도 복사할 수 있어요." : "사진을 준비하고 있어요."}</p>
         )}
         <PhotoOptions
+          photos={photos}
           book={bookColorIndex(card.work_title)}
           look={look}
           change={(next) => {
             setResult(null);
             setNotice("");
-            setError(false);
+
             setLook({ ...look, ...next });
           }}
         />
@@ -84,32 +97,27 @@ export function LineShare({
             {notice}
           </p>
         )}
-        <div className="bmk-row2 pcs-more">
-          {result ? (
-            <a className="btn btn-line" href={result.url} download={result.file.name}>
-              사진 저장
-            </a>
-          ) : null}
-          <button type="button" className="btn btn-line" onClick={copy}>
-            글로 복사
-          </button>
-        </div>
-        <div className="pcs-dock">
-          <PreparedShareButton
-            prepared={{
-              file: result?.file ?? null,
-              status: error ? "error" : result ? "ready" : "loading",
-              attempt,
-              retry: () => {
-                setError(false);
-                retry(attempt + 1);
-                setLook({ ...look });
-              },
-            }}
-            label="카카오톡·다른 앱으로 보내기"
-            onShare={share}
-          />
-        </div>
+        <ShareActions
+          title={card.work_title}
+          format={look.format}
+          href={result?.url}
+          fileName={result?.file.name ?? "hoondok.png"}
+          onCopy={copy}
+          onKakao={() => {
+            if (card.recordId) mark.mutate(card.recordId);
+            onShared();
+          }}
+          prepared={{
+            file: result?.file ?? null,
+            status: error ? "error" : result ? "ready" : "loading",
+            attempt,
+            retry: () => {
+              retry(attempt + 1);
+              setLook({ ...look });
+            },
+          }}
+          onShare={share}
+        />
       </div>
     </ReaderSheet>
   );

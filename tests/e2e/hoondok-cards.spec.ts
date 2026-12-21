@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { expect, signInWithGoogleApi, test } from "./hoondok-test";
 
@@ -87,10 +88,11 @@ test("홈 이번 주 말씀 카드 한 줄 → 받기 화면 → 보내기 시�
   await grantClipboard(page.context(), baseURL ?? "");
   await page.getByRole("button", { name: "보내기" }).click();
   const sheet = page.getByRole("dialog", { name: "사진 카드로 보내기" });
+  await expect(sheet.getByText("내 사진")).toHaveCount(0);
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("img", { name: /보낼 사진 카드/ })).toBeVisible();
   // 서버 이미지를 받아 둔 뒤에만 보내기 버튼이 열린다
-  await expect(sheet.getByRole("button", { name: /카카오톡·다른 앱으로 보내기/ })).toBeEnabled();
+  await expect(sheet.getByRole("button", { name: /다른 앱으로 보내기/ })).toBeEnabled();
   const save = sheet.getByRole("link", { name: "사진 저장" });
   await expect(save).toHaveAttribute("href", /f=feed&bg=\w+&src=full/);
   await sheet.getByRole("radio", { name: "9:16 스토리" }).click();
@@ -326,4 +328,34 @@ test("부채 돌리기: 버튼·방향키·카드 누르기·드래그로 한 �
     expect(await image.getAttribute("alt")).toContain(book[2].text);
     await sheet.getByRole("button", { name: "닫기" }).click();
   }
+});
+
+test("내 사진 두 장 한도와 삭제, 스토리 미리보기와 저장 파일 일치", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/bookmark");
+  await page.getByRole("button", { name: "보내기", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "사진 카드로 보내기" });
+  const input = sheet.locator("input[type=file]");
+  await input.setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("broken") });
+  await expect(sheet.getByText(/사진을 읽지 못했어요/)).toBeVisible();
+  for (const [index, name] of ["C8-day", "window-night"].entries()) {
+    await input.setInputFiles(path.resolve(__dirname, "../../apps/api/app/modules/hoondok/hero/art", `${name}.webp`));
+    await expect(sheet.getByRole("button", { name: `내 사진 ${index + 1}` })).toHaveAttribute("aria-pressed", "true");
+  }
+  await expect(sheet.getByText(/사진 추가/)).toHaveCount(0);
+  await sheet.getByRole("radio", { name: /스토리/ }).click();
+  await expect(sheet.getByRole("button", { name: "다른 앱으로 보내기" })).toBeEnabled();
+  const preview = sheet.locator(".pcs-pv img");
+  const src = await preview.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    return [img.src, img.naturalWidth, img.naturalHeight];
+  });
+  expect(src).toEqual([await sheet.getByRole("link", { name: "사진 저장" }).getAttribute("href"), 1080, 1920]);
+  await page.reload();
+  await page.getByRole("button", { name: "보내기", exact: true }).click();
+  await sheet.getByRole("button", { name: "내 사진 2" }).click();
+  await sheet.getByRole("button", { name: /관리/ }).click();
+  await sheet.getByRole("button", { name: "선택한 사진 삭제" }).click();
+  await sheet.getByRole("button", { name: "삭제", exact: true }).click();
+  await expect(sheet.getByText(/사진 추가/)).toBeVisible();
 });

@@ -553,7 +553,7 @@ describe("사진 준비 전에는 건네지 않는다 (SCR-PWA-024·026)", () =>
     fireEvent.click(button);
     expect(share).not.toHaveBeenCalled();
     release(pngResponse());
-    const ready = await screen.findByRole("button", { name: /카카오톡·다른 앱으로 보내기/ });
+    const ready = await screen.findByRole("button", { name: /다른 앱으로 보내기/ });
     expect(ready).toBeEnabled();
     fireEvent.click(ready);
     await waitFor(() => expect(onDone).toHaveBeenCalledWith("file"));
@@ -573,9 +573,9 @@ describe("사진 준비 전에는 건네지 않는다 (SCR-PWA-024·026)", () =>
     const { ShareSheet } = await import("@/features/hoondok/cards/components/share-sheet");
     render(wrap(<ShareSheet card={CARD} onClose={() => {}} onDone={() => {}} />));
     expect(await screen.findByText("사진을 준비하지 못했어요")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /카카오톡·다른 앱으로 보내기/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /다른 앱으로 보내기/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "다시 준비하기" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /카카오톡·다른 앱으로 보내기/ })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: /다른 앱으로 보내기/ })).toBeEnabled());
     expect(screen.queryByText("사진을 준비하지 못했어요")).toBeNull();
   });
 });

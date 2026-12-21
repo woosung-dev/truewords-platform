@@ -19,10 +19,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (card === null) return new Response("Not Found", { status: 404 });
   if (card === undefined) return new Response("Upstream Error", { status: 502 });
   const { font, images } = await assets;
-  return new ImageResponse(cardImageElement(card, query, images), {
-    ...IMAGE_SIZE[query.format],
-    fonts: IMAGE_FONTS(font),
-    // 카드 본문은 바뀌지 않는다(admin 도 수정 불가). 중지(retired)는 한 시간 안에 링크 미리보기에서도 사라진다.
-    headers: { "Cache-Control": "public, max-age=3600" },
-  });
+  return new ImageResponse(
+    cardImageElement(card, { ...query, overlay: new URL(request.url).searchParams.get("overlay") === "1" }, images),
+    {
+      ...IMAGE_SIZE[query.format],
+      fonts: IMAGE_FONTS(font),
+      // 카드 본문은 바뀌지 않는다(admin 도 수정 불가). 중지(retired)는 한 시간 안에 링크 미리보기에서도 사라진다.
+      headers: { "Cache-Control": "public, max-age=3600" },
+    },
+  );
 }

@@ -1,9 +1,12 @@
 """화면 설정 (API-HD-120·121) — 즐겨찾기 바꾸기·합집합(device) · 카드 모양 더하기·서버 우선(device)·200개 상한 ·
 형광펜 색 · 검증(모르는 키 포함) · 깨진 저장값 · 인증·CSRF · no-store · 본인 것만 · 계정 삭제."""
 
+import base64
+import io
 import uuid
 
 import pytest
+from PIL import Image
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -13,7 +16,7 @@ from app.main import app
 from app.modules.hoondok.dependencies import get_user_prefs_service
 from app.modules.hoondok.user_prefs.user_prefs_repository import UserPrefsRepository
 from app.modules.hoondok.user_prefs.user_prefs_service import UserPrefsService
-from app.modules.hoondok.user_prefs_models import UserPrefsRow
+from app.modules.hoondok.user_prefs_models import CardPhotoRow, UserPrefsRow
 from app.modules.identity.dependencies import get_optional_user
 from app.modules.identity.models import User, UserIdentity
 from app.modules.identity.repository import UserRepository
@@ -55,7 +58,7 @@ async def ctx():
     engine = create_async_engine(
         "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
-    tables = [User, UserIdentity, UserPrefsRow]
+    tables = [User, UserIdentity, UserPrefsRow, CardPhotoRow]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
@@ -216,3 +219,41 @@ async def test_only_own_prefs(ctx: Ctx):
     assert body == {"favorites": EMPTY, "card_looks": {}, "highlight_color": None, "updated_at": None}
     ctx.patch(me, {"favorites": {"menu": ["library"], "works": []}})
     assert ctx.as_user(other).get(URL).json()["favorites"]["menu"] == ["garden"]
+
+
+@pytest.mark.asyncio
+async def test_card_photos(ctx: Ctx):
+    path = "/hoondok/me/card-photos"
+
+    def photo(color: str):
+        buf = io.BytesIO()
+        Image.new("RGB", (4, 4), color).save(buf, "JPEG", comment=b"location")
+        return {"owner": str(me.id), "jpeg": base64.b64encode(buf.getvalue()).decode()}
+
+    me, other = await ctx.user(), await ctx.user()
+    assert ctx.as_user(None).get(path).status_code == 401
+    client = ctx.as_user(me)
+    assert client.post(path, json=photo("red")).status_code == 403
+    assert (
+        client.post(
+            path, json={"owner": str(me.id), "jpeg": "AAAA"}, headers=XHR
+        ).status_code
+        == 422
+    )
+    first = client.post(path, json=photo("red"), headers=XHR)
+    assert first.status_code == 201
+    assert b"location" not in base64.b64decode(first.json()["jpeg"])
+    assert client.post(path, json=photo("blue"), headers=XHR).status_code == 201
+    assert client.post(path, json=photo("green"), headers=XHR).status_code == 409
+    url = path + "/" + first.json()["id"]
+    assert ctx.as_user(other).get(path).json() == []
+    assert client.post(path, json=photo("green"), headers=XHR).status_code == 403
+    assert client.delete(url, headers=XHR).status_code == 204
+    response = ctx.as_user(me).get(path)
+    assert len(response.json()) == 2 and "no-store" in response.headers["cache-control"]
+    assert client.delete(url, headers=XHR).status_code == 204
+    assert client.post(path, json=photo("green"), headers=XHR).status_code == 201
+    await IdentityService(UserRepository(ctx.session)).delete_account(
+        me, purgers=[UserPrefsRepository(ctx.session)]
+    )
+    assert not (await ctx.session.execute(select(CardPhotoRow))).all()

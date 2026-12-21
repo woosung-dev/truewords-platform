@@ -109,6 +109,9 @@
 | `API-HD-119` | POST | `/hoondok/me/read-ranges` | `hoondok_token` + `X-Requested-With` | 읽음 표시 합쳐 넣기 |
 | `API-HD-120` | GET | `/hoondok/me/prefs` | `hoondok_token` | 내 화면 설정 |
 | `API-HD-121` | PATCH | `/hoondok/me/prefs` | `hoondok_token` + `X-Requested-With` | 화면 설정 바꾸기·기기 값 합치기 |
+| `API-HD-152` | GET | `/hoondok/me/card-photos` | `hoondok_token` | 내 사진 카드 바탕 최대 2장 |
+| `API-HD-153` | POST | `/hoondok/me/card-photos` | `hoondok_token` + `X-Requested-With` | 내 바탕 사진 추가 |
+| `API-HD-154` | DELETE | `/hoondok/me/card-photos/{photo_id}` | `hoondok_token` + `X-Requested-With` | 내 바탕 사진 삭제 |
 | `API-HD-122` | GET | `/hoondok/me/recent-searches` | `hoondok_token` | 내 최근 검색 |
 | `API-HD-123` | POST | `/hoondok/me/recent-searches` | `hoondok_token` + `X-Requested-With` | 최근 검색 더하기 |
 | `API-HD-124` | DELETE | `/hoondok/me/recent-searches/{search_id}` | `hoondok_token` + `X-Requested-With` | 최근 검색 한 개 지우기 |
@@ -911,6 +914,12 @@ API-HD-045·072 규칙:
 - `API-HD-118` `GET /hoondok/me/read-ranges?volume=` → `{ volume, ranges[[start, end]] }`. 기록이 없으면 `ranges: []`.
 - `API-HD-119` `POST /hoondok/me/read-ranges` `{ items[1~40]: { volume ≤512, ranges[1~400]: [start, end] (0 ≤ start ≤ end ≤ 1,000,000) } }` → `{ items[{ volume, ranges }] }`(합친 뒤 값). 기존 범위와 합집합으로 합치고(겹치거나 바로 이어지면 하나로) 처음 번호 순으로 놓아 권마다 마지막 400개만 둔다(웹 `addRange` 와 같은 규칙). 사용자마다 최근에 쓴 40권만 남긴다. 같은 요청의 같은 권은 한 행으로 합친다. 다시 보내도 결과가 같다(멱등).
 - `Note` = `{ id, kind: daily|pray, note_date, card_id(pray 에서 본 말씀 카드, daily 는 null), text, created_at, updated_at }`.
+
+## API-HD-152~154 사진 카드 바탕
+
+- 계정별로 최대 두 장을 저장한다. GET은 본인의 `{id, jpeg}` 목록만 반환한다. 사진 응답은 `private, no-store`다.
+- POST는 `{owner, jpeg}`를 받는다. owner는 세션 전환 확인용이며 로그인 계정과 다르면 403이다. JPEG는 긴 변 1920px 이하, Base64 960000자 이하로 제한한다. 서버가 메타데이터를 제거하고 다시 인코딩한 결과를 201로 반환한다. 중복·한도 초과·자리 충돌은 409다.
+- DELETE는 본인 소유 사진만 삭제하며 존재 여부와 관계없이 204를 반환한다. 로그아웃 시 유지하고 계정 탈퇴 시 삭제한다.
 
 ## API-HD-120~121 화면 설정 `/hoondok/me/prefs` (ENT-HD-035)
 

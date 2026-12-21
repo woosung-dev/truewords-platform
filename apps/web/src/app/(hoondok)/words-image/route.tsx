@@ -65,10 +65,13 @@ export async function GET(request: Request) {
     volume: doc.volume,
   };
   const { font, images } = await assets;
-  return new ImageResponse(photoImageElement(phrase, query, images), {
-    ...IMAGE_SIZE[query.format],
-    fonts: IMAGE_FONTS(font),
-    // [가정] 원문 공개 권리가 바뀌면 오래 남지 않게 짧게, 공용 캐시에 두지 않는다
-    headers: { "Cache-Control": "private, max-age=300" },
-  });
+  return new ImageResponse(
+    photoImageElement(phrase, { ...query, overlay: new URL(request.url).searchParams.get("overlay") === "1" }, images),
+    {
+      ...IMAGE_SIZE[query.format],
+      fonts: IMAGE_FONTS(font),
+      // [가정] 원문 공개 권리가 바뀌면 오래 남지 않게 짧게, 공용 캐시에 두지 않는다
+      headers: { "Cache-Control": "private, max-age=300" },
+    },
+  );
 }

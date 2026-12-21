@@ -2670,6 +2670,44 @@
         "title": "CardLook",
         "type": "object"
       },
+      "CardPhoto": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "jpeg": {
+            "title": "Jpeg",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "jpeg"
+        ],
+        "title": "CardPhoto",
+        "type": "object"
+      },
+      "CardPhotoInput": {
+        "properties": {
+          "jpeg": {
+            "title": "Jpeg",
+            "type": "string"
+          },
+          "owner": {
+            "format": "uuid",
+            "title": "Owner",
+            "type": "string"
+          }
+        },
+        "required": [
+          "owner",
+          "jpeg"
+        ],
+        "title": "CardPhotoInput",
+        "type": "object"
+      },
       "CardPublic": {
         "description": "공개 카드 1장. `volume`·`chunk_id`·`chunk_index` 로 서고 원문(`/hoondok/words/{volume}?chunk_id=`)에 잇는다.\n\n`can_read_full_text` 가 false 면 그 권의 원문이 공개되지 않아 원문 화면이 404 다 — 웹은 원문 연결을 숨긴다.",
         "properties": {
@@ -24527,6 +24565,106 @@
           }
         },
         "summary": "Update My Ask",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/card-photos": {
+      "get": {
+        "operationId": "my_card_photos_hoondok_me_card_photos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CardPhoto"
+                  },
+                  "title": "Response My Card Photos Hoondok Me Card Photos Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Card Photos",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "post": {
+        "operationId": "add_card_photo_hoondok_me_card_photos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardPhotoInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardPhoto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Card Photo",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/card-photos/{photo_id}": {
+      "delete": {
+        "operationId": "delete_card_photo_hoondok_me_card_photos__photo_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Card Photo",
         "tags": [
           "hoondok"
         ]

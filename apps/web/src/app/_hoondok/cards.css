@@ -2112,9 +2112,7 @@
     flex: none;
     color: var(--gold);
   }
-  .pcs-more {
-    margin-top: 16px;
-  }
+
   /* 보내기 시트(시안 s09): 미리보기는 틀 없이 카드 그림자만, 고르기는 작은 라벨과 같은 줄에 둔다(콜라주 시트는 그대로) */
   .pcs--send .pcs-pv {
     padding: 4px 0;
@@ -2123,18 +2121,18 @@
     box-shadow: none;
   }
   .pcs--send .pcs-pv img {
-    width: min(236px, 64%, 36dvh * 4 / 5);
+    width: min(236px, 64%, 27dvh * 4 / 5);
     border-radius: 12px;
     box-shadow: var(--shadow-2);
   }
   .pcs--send .pcs-pv--story img {
-    width: min(176px, 48%, 36dvh * 9 / 16);
+    width: min(176px, 48%, 27dvh * 9 / 16);
   }
   .pcs--send .pcs-ctl {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-top: 14px;
+    margin-top: 8px;
   }
   .pcs--send .pcs-ctl__lbl {
     width: 36px;
@@ -2156,6 +2154,8 @@
   /* 바탕은 36px 동그라미만 보인다. 누르는 자리는 44px, 이름은 읽기 도구용으로만 남긴다 */
   .pcs--send .pcs-swatch {
     display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
     gap: 2px;
   }
   .pcs--send .pcs-swatch button {
@@ -2181,26 +2181,125 @@
       0 0 0 2px var(--paper),
       0 0 0 4px var(--ink);
   }
-  .pcs--send .pc-cta__ic {
-    width: 42px;
-    height: 42px;
-    background: var(--gold-2);
-    color: var(--espresso);
+
+  .pcs-personal .pcs-ctl {
+    margin-top: 4px;
+  }
+  .pcs-custom {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: var(--fs-sm);
+  }
+  .pcs-custom button {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    font-weight: 600;
+  }
+  .pcs-custom i {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--r-xs);
+    background: center / cover;
+  }
+  .pcs-custom [aria-pressed="true"] i {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .pcs-add {
+    border: 1px dashed var(--ink-2);
+    border-radius: var(--r-sm);
+    padding-inline: 12px;
+  }
+  .pcs-manage {
+    margin-left: auto;
+    text-decoration: underline;
+  }
+  .pcs-delete {
+    color: var(--accent-strong);
+    padding-inline: 6px;
+  }
+  .pcs-photo-hint,
+  .pcs-share-hint {
+    margin: 4px 0 0 48px;
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+  .pcs-share-hint {
+    margin: 0;
+    text-align: center;
+  }
+  .pcs-share-hint:empty {
+    display: none;
+  }
+  .pcs--send .pcs-lock {
+    margin-top: 8px;
+    padding: 6px 0;
+    background: transparent;
+    font-size: var(--fs-sm);
+  }
+  .pcs-tools,
+  .pcs-destinations {
+    display: grid;
+
+    gap: 8px;
+  }
+  .pcs-tools {
+    margin-top: 8px;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .pcs-tools .btn,
+  .pcs-destinations .btn {
+    padding: 8px 6px;
+    gap: 6px;
+    min-height: 46px;
+    font-size: var(--fs-sm);
+    border-radius: var(--r-sm);
+    white-space: nowrap;
+  }
+  .pcs-destinations .btn {
+    min-height: 52px;
+    font-weight: 700;
+  }
+  .pcs-destinations .pcs-kakao {
+    color: var(--kakao-ink);
+    background: var(--kakao);
+  }
+  .pcs-destinations .pcs-kakao:enabled:hover {
+    background: color-mix(in srgb, var(--kakao) 94%, var(--ink));
   }
   .pcs-collect {
     width: 100%;
     margin-top: 10px;
   }
   .pcs-dock {
-    position: sticky;
-    bottom: -28px;
-    z-index: 1;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin: 4px calc(-1 * var(--gutter)) 0;
-    padding: 12px var(--gutter) 12px;
-    background: linear-gradient(180deg, transparent, var(--paper) 18%);
+    margin-top: 10px;
+  }
+  .pcs-destinations {
+    container-type: inline-size;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pcs-destinations svg {
+    flex: none;
+  }
+  @container (max-width: 336px) {
+    .pcs-destinations .pcs-verb {
+      display: none;
+    }
+  }
+  .pcs--send .pcs-pv:has(.pcs-placeholder) {
+    height: min(295px, 27dvh);
+    color: var(--ink-2);
   }
 
   @media (min-width: 1024px) {

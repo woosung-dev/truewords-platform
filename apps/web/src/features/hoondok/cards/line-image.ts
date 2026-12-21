@@ -2,7 +2,7 @@ import { bookColorIndex, type CardLook, photoSrc, sourceText } from "./look";
 import type { PickCard } from "./picker";
 
 // 내 훈독 문장은 공개 카드 ID가 없다. URL과 서버에 원문을 싣지 않고 기기에서만 만든다.
-export async function lineImage(card: PickCard, look: CardLook): Promise<File> {
+export async function lineImage(card: PickCard, look: CardLook, photo?: string): Promise<File> {
   const canvas = document.createElement("canvas");
   const w = 1080;
   canvas.width = w;
@@ -12,12 +12,12 @@ export async function lineImage(card: PickCard, look: CardLook): Promise<File> {
   if (!ctx) throw new Error("canvas");
   const theme = document.querySelector('[data-app="hoondok"]');
   const css = getComputedStyle(theme ?? document.body);
-  if (look.bg === "book") {
+  if (!photo && look.bg === "book") {
     ctx.fillStyle = css.getPropertyValue(`--book-${bookColorIndex(card.work_title)}`);
     ctx.fillRect(0, 0, w, h);
   } else {
     const image = new Image();
-    image.src = photoSrc(look.bg);
+    image.src = photo ?? photoSrc(look.bg === "book" ? "field" : look.bg);
     await image.decode();
     const scale = Math.max(w / image.width, h / image.height);
     const iw = image.width * scale,
