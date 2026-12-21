@@ -38,6 +38,7 @@ import type { PickCard } from "../../cards/picker";
 import { SKY_OWL, useSkySlot } from "../../components/home-sky";
 import { PageSky } from "../../components/page-sky";
 import { RecordLoginSheet } from "../../components/record-login-sheet";
+import { readerStyle } from "../../library/reader-prefs";
 import { TodayNote } from "../../note/components/today-note";
 import { useKstDate } from "../../use-kst-date";
 import { useWeeklyBookmark } from "../../weekly/use-weekly";
@@ -68,6 +69,7 @@ import {
   skipStep,
   start,
 } from "../progress";
+import { verifiedQuote } from "../reading";
 import { MeditateShare, usePrayerShare } from "../share/meditate-share";
 import {
   imagesFor,
@@ -86,7 +88,9 @@ import {
 import { useAiDailyToday } from "../use-ai-daily";
 import { useCardKeep } from "../use-card-keep";
 import { type SaveMode, type SaveStatus, useMeditateRecord } from "../use-meditate-record";
-import { MeditateWordSheet, ReWordButton, Verses } from "./meditate-word";
+import { Illustrations, MeditateArticle } from "./meditate-article";
+import { type MeditatePrefs, MeditateTools, useMeditatePrefs } from "./meditate-settings";
+import { MeditateWordSheet, Verses } from "./meditate-word";
 
 type Screen = "cover" | Step | "done";
 const LINE_MAX = 500;
@@ -215,9 +219,24 @@ function Notice({ notice, onRetry }: { notice: Exclude<HandoffNotice, null>; onR
 }
 
 /** 화면 하나의 틀. 표지·마침은 위에 하늘 머리(sky), 맨 끝에 눈 풍경(hasEnd)을 둔다 */
-function Frame({ sky, hasEnd = false, children }: { sky?: ReactNode; hasEnd?: boolean; children: ReactNode }) {
+function Frame({
+  sky,
+  hasEnd = false,
+  children,
+  prefs,
+}: {
+  sky?: ReactNode;
+  hasEnd?: boolean;
+  children: ReactNode;
+  prefs?: MeditatePrefs;
+}) {
   return (
-    <div className="md-screen">
+    <div
+      className="md-screen"
+      data-rd-font={prefs?.font}
+      data-rd-align={prefs?.align}
+      style={prefs && readerStyle(prefs)}
+    >
       {sky}
       <section className="col col--read md">{children}</section>
       {hasEnd && <SceneEnd />}
@@ -319,7 +338,8 @@ function Flow({
   const isShortEntry = isShort && !onRecover && !hasProgress(initial);
   const [progress, setProgress] = useState<Progress>(() => (isShortEntry ? start(initial, true) : initial));
   const [screen, setScreen] = useState<Screen>(() => (initial.finished ? "done" : isShortEntry ? 1 : "cover"));
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [wordSheet, setWordSheet] = useState<"all" | number | null>(null);
+  const settings = useMeditatePrefs();
   const [isBgmOpen, setIsBgmOpen] = useState(false);
   // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
   const [askingFinish, setAskingFinish] = useState<Progress | null>(null);
@@ -384,14 +404,15 @@ function Flow({
     go(next, toStep(next));
   }
   const onMarks = (marks: string[]) => save(setMarks(progress, marks));
-  const openSheet = () => setIsSheetOpen(true);
-  const sheet = isSheetOpen && (
+  const openSheet = () => setWordSheet("all");
+  const sheet = wordSheet !== null && (
     <MeditateWordSheet
       content={content}
       verses={verses}
       marks={progress.marks}
       onChange={onMarks}
-      onClose={() => setIsSheetOpen(false)}
+      citation={typeof wordSheet === "number" ? wordSheet : undefined}
+      onClose={() => setWordSheet(null)}
     />
   );
 
@@ -459,6 +480,7 @@ function Flow({
   if (screen === "done") {
     return (
       <Frame
+        prefs={settings.prefs}
         hasEnd
         sky={
           <SkyHead
@@ -503,6 +525,10 @@ function Flow({
   }
 
   const step = screen;
+  const quote =
+    step === 2 && settings.prefs.rich
+      ? verifiedQuote(verses, content.content.key_paragraph, content.content.key_sentence)
+      : null;
   const saveNote = (hasLine: boolean) => noteFor(user ? record.status : null, hasLine);
   const next = nextFrom(progress, step);
   const prev = prevFrom(progress, step);
@@ -518,6 +544,7 @@ function Flow({
 
   return (
     <Frame
+      prefs={settings.prefs}
       sky={
         <div className="md-stage-top">
           <div className="sky md-topsky" data-sky={slot}>
@@ -571,40 +598,34 @@ function Flow({
         <Title titleRef={titleRef} className="md-stage__h">
           {STEP_TITLES[step]}
         </Title>
-        {step === 1 && <StepWord content={content} verses={verses} marks={progress.marks} onChange={onMarks} />}
-        {step === 2 && (
+        <MeditateTools settings={settings} onOpenWord={step === 1 ? undefined : openSheet} />
+        {step === 1 ? (
+          <>
+            {progress.short && settings.prefs.illustrations && (
+              <Illustrations images={imagesFor(content.images, "s2").slice(0, 1)} />
+            )}
+            <StepWord content={content} verses={verses} marks={progress.marks} onChange={onMarks} />
+          </>
+        ) : (
+          <MeditateArticle
+            content={content}
+            step={step}
+            prefs={settings.prefs}
+            quote={quote}
+            onOpenQuote={() => setWordSheet(content.content.key_paragraph)}
+          />
+        )}
+        {(step === 2 || step === 3) && (
           <StepChoose
-            kind="find"
+            kind={step === 2 ? "find" : "act"}
             content={content}
             progress={progress}
             saveNote={saveNote}
             onChange={save}
-            onOpenWord={openSheet}
           />
         )}
-        {step === 3 && (
-          <>
-            <StepChoose
-              kind="act"
-              content={content}
-              progress={progress}
-              saveNote={saveNote}
-              onChange={save}
-              onOpenWord={openSheet}
-            />
-            {/* 오늘의 한 줄 — 예전 /read 화면의 메모를 저장소 그대로 적용 단계에 둔다 */}
-            <TodayNote readingDate={content.open_date} />
-          </>
-        )}
-        {step === 4 && (
-          <StepPray
-            content={content}
-            progress={progress}
-            isSignedIn={Boolean(user)}
-            onChange={save}
-            onOpenWord={openSheet}
-          />
-        )}
+        {step === 3 && <TodayNote readingDate={content.open_date} />}
+        {step === 4 && <StepPray progress={progress} isSignedIn={Boolean(user)} onChange={save} />}
         {prayerShare.panel}
         {finishHint && (
           <p className="md-finish-hint" id={finishHintId} role="status">
@@ -880,65 +901,13 @@ function StepWord({
   );
 }
 
-function Explain({
-  label,
-  note,
-  pose,
-  images,
-  body,
-  grounds,
-}: {
-  label: string;
-  note?: string;
-  pose: "search";
-  images?: AiDailyToday["images"];
-  body: string;
-  grounds?: number[];
-}) {
-  return (
-    <div className="md-ai">
-      <div className="md-ai__lab">
-        <HoondokMascot pose={pose} size={32} />
-        <span>
-          {label}
-          {note && <small>{note}</small>}
-        </span>
-      </div>
-      {images?.map((image) => (
-        <figure key={image.id} className="md-fig">
-          {/* 관리자가 올린 그림을 원본 크기 그대로 보인다(next/image 최적화 경로를 거치지 않는다) */}
-          {/* biome-ignore lint/performance/noImgElement: 위 주석의 이유(원본 크기 그대로) */}
-          <img
-            src={image.url}
-            width={image.width}
-            height={image.height}
-            alt={image.caption ?? ""}
-            loading="lazy"
-            decoding="async"
-          />
-          {image.caption && <figcaption>{image.caption}</figcaption>}
-        </figure>
-      ))}
-      <p className="md-ai__body">{body}</p>
-      {grounds && grounds.length > 0 && (
-        <div className="md-ai__src">
-          <BookOpenIcon size={20} aria-hidden="true" />
-          <span>근거 {grounds.join("·")}단락</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
 const CHOOSE_TEXT = {
   find: {
-    label: "해설",
     own: "내 말로 적을래요",
     lineLabel: "한 줄 더 적어 볼까요",
     placeholder: "그래서 나는…",
   },
   act: {
-    label: "적용 도움말",
     own: "내 실천을 적을래요",
     lineLabel: "누구에게, 언제?",
     placeholder: "예: 점심에 어머니께 전화",
@@ -1005,7 +974,6 @@ function StepChoose({
   progress,
   saveNote,
   onChange,
-  onOpenWord,
 }: {
   kind: "find" | "act";
   content: AiDailyToday;
@@ -1013,7 +981,6 @@ function StepChoose({
   /** 적은 글 아래 한 줄(저장 상태·안내). 글이 있는지를 받는다 */
   saveNote: (hasLine: boolean) => ReactNode;
   onChange: (next: Progress, mode?: SaveMode) => void;
-  onOpenWord: () => void;
 }) {
   const questionId = useId();
   const lineId = useId();
@@ -1025,68 +992,52 @@ function StepChoose({
   const line = progress.lines[kind];
 
   return (
-    <>
-      <ReWordButton onClick={onOpenWord} />
-      <Explain
-        label={text.label}
-        pose="search"
-        images={imagesFor(content.images, isFind ? "s2" : "s3")}
-        body={isFind ? draft.discover_explanation : draft.apply_explanation}
-        grounds={isFind ? draft.grounds : undefined}
+    <div className="md-q">
+      <h3 className="md-q__h" id={questionId}>
+        {isFind ? draft.discover_question : "오늘 해 볼 작은 실천을 하나 골라요"}
+      </h3>
+      {isFind && <p className="md-q__by">하나만 고르면 돼요</p>}
+      <Options
+        labelledBy={questionId}
+        options={options}
+        ownIndex={OWN_CHOICE}
+        value={choice}
+        onChange={(index) => onChange({ ...progress, choice: { ...progress.choice, [kind]: index } })}
       />
-      <div className="md-q">
-        <h3 className="md-q__h" id={questionId}>
-          {isFind ? draft.discover_question : "오늘 해 볼 작은 실천을 하나 골라요"}
-        </h3>
-        {isFind && <p className="md-q__by">하나만 고르면 돼요</p>}
-        <Options
-          labelledBy={questionId}
-          options={options}
-          ownIndex={OWN_CHOICE}
-          value={choice}
-          onChange={(index) => onChange({ ...progress, choice: { ...progress.choice, [kind]: index } })}
-        />
-        {(choice !== null || line !== "") && (
-          <div className="md-line">
-            <label className="md-line__lab" htmlFor={lineId}>
-              {text.lineLabel} <span>안 적어도 돼요</span>
-            </label>
-            <textarea
-              id={lineId}
-              maxLength={LINE_MAX}
-              placeholder={text.placeholder}
-              value={line}
-              onChange={(event) =>
-                onChange({ ...progress, lines: { ...progress.lines, [kind]: event.target.value } }, "typing")
-              }
-            />
-            <p className="md-saved" role="status">
-              {saveNote(line.trim() !== "")}
-            </p>
-          </div>
-        )}
-      </div>
-    </>
+      {(choice !== null || line !== "") && (
+        <div className="md-line">
+          <label className="md-line__lab" htmlFor={lineId}>
+            {text.lineLabel} <span>안 적어도 돼요</span>
+          </label>
+          <textarea
+            id={lineId}
+            maxLength={LINE_MAX}
+            placeholder={text.placeholder}
+            value={line}
+            onChange={(event) =>
+              onChange({ ...progress, lines: { ...progress.lines, [kind]: event.target.value } }, "typing")
+            }
+          />
+          <p className="md-saved" role="status">
+            {saveNote(line.trim() !== "")}
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
 
 function StepPray({
-  content,
   progress,
   isSignedIn,
   onChange,
-  onOpenWord,
 }: {
-  content: AiDailyToday;
   progress: Progress;
   isSignedIn: boolean;
   onChange: (next: Progress) => void;
-  onOpenWord: () => void;
 }) {
   return (
     <>
-      <ReWordButton onClick={onOpenWord} />
-      <Explain label="기도문" note="내 말로 바꿔 드려도 좋아요" pose="search" body={content.content.prayer} />
       <button
         type="button"
         className="md-prayed"

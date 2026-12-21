@@ -31,9 +31,8 @@ function isStep(value: unknown, step: ReaderStep): value is number {
 }
 
 /** 저장된 값(unknown)을 설정으로. 칸마다 따로 검사해 깨진 칸만 기본값이 된다. */
-export function toReaderPrefs(value: unknown): ReaderPrefs {
+export function toReaderPrefs(value: unknown, base: ReaderPrefs = DEFAULT_READER_PREFS): ReaderPrefs {
   const raw = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
-  const base = DEFAULT_READER_PREFS;
   return {
     font: READER_FONTS.find((font) => font === raw.font) ?? base.font,
     align: READER_ALIGNS.find((align) => align === raw.align) ?? base.align,
