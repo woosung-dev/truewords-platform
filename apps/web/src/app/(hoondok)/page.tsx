@@ -4,13 +4,14 @@
 // 책갈피는 한 주(일요일 시작) 한 장이다. 주일에 지난주가 아직 안 꽂혔으면 한 줄 대신 "정원에 꽂아 두기" 접기 카드가 하늘 바로 아래에 온다.
 // 꽂은 직후에는 하늘 아래에 새 이번 주 말씀 카드만 연다(WeekOpenProvider — 이 화면 메모리에만 있다). 카드가 없으면 서고·검색 안내다.
 // 설치 권유·알림 제안은 layout 의 하단 안내 자리가 그린다 — 홈은 HomeMissions 가 신호만 보낸다.
+import type { Metadata } from "next";
 import { loadHero, loadToday } from "@/features/hoondok/api";
 import { loadTodayCard } from "@/features/hoondok/cards/api";
 import { HomeBoardFallback } from "@/features/hoondok/cards/components/home-board";
 import { HomeDawnLine } from "@/features/hoondok/components/home-dawn-line";
 import { HomeMissions } from "@/features/hoondok/components/home-missions";
 import { HeroProvider, HomeGreeting, HomeWeek } from "@/features/hoondok/components/home-sky";
-import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
+import { isHoondokCardsEnabled, isHoondokEnabled } from "@/features/hoondok/flag";
 import { heroClock } from "@/features/hoondok/hero";
 import { OfficialJeongseongLine } from "@/features/hoondok/jeongseong/components/official-home";
 import {
@@ -24,6 +25,27 @@ import { HomePcShelf } from "@/features/hoondok/meditate/components/home-pc-shel
 import { formatKstDate } from "@/features/hoondok/today";
 import { TogetherLine } from "@/features/hoondok/together/components/together-line";
 import { WeekOpenProvider } from "@/features/hoondok/weekly/components/week-open";
+import { WEB_ORIGIN } from "@/lib/origins";
+
+const preview = {
+  title: "훈독",
+  description: "하루 3분, 오늘의 말씀을 읽고 마음에 남은 한 줄을 새겨 보세요.",
+  images: [
+    {
+      url: new URL("/hoondok/icons/hoondok-share-v2.png", WEB_ORIGIN).href,
+      width: 1200,
+      height: 600,
+      alt: "오늘의 훈독 — 일곱 별 아래 책에 기대어 잠든 부엉이",
+    },
+  ],
+};
+
+export const metadata: Metadata = isHoondokEnabled()
+  ? {
+      openGraph: { ...preview, type: "website", siteName: "훈독", locale: "ko_KR" },
+      twitter: { ...preview, card: "summary_large_image" },
+    }
+  : {};
 
 export default async function HoondokHomePage() {
   // 나의 책갈피(PLAN-HD-012)는 플래그 ON 일 때만 부른다. 풀이 비었거나 못 읽으면 오늘의 카드는 없다.
