@@ -22,6 +22,8 @@ export const currentUserQueryOptions = queryOptions({
   queryKey: CURRENT_USER_KEY,
   queryFn: fetchCurrentUser,
   retry: false,
+  // 오류 화면 아래에 계정 구독이 다시 붙을 때마다 조회와 로딩 화면이 반복되지 않도록 한다.
+  retryOnMount: false,
   staleTime: 5 * 60_000,
 });
 

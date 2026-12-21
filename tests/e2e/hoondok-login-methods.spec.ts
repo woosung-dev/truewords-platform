@@ -53,6 +53,29 @@ test("비로그인 홈의 전체 메뉴에서 공지·훈독 알림·설정을 �
   await expect(page.getByRole("link", { name: "훈독 사용법" })).toBeVisible();
 });
 
+test("계정 조회가 실패하면 홈에서 자동 반복하지 않고 다시 확인으로 복구한다", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/backend/hoondok/auth/me", (route) => {
+    calls += 1;
+    return calls === 1
+      ? route.fulfill({ status: 503, json: { message: "일시적으로 계정을 확인할 수 없습니다" } })
+      : route.fulfill({ status: 401, json: { message: "로그인이 필요합니다" } });
+  });
+  await page.goto("/");
+  const retry = page.getByRole("button", { name: "계정 상태 다시 확인", exact: true });
+  const login = page.getByRole("link", { name: "로그인", exact: true });
+  await expect(retry).toBeVisible();
+  await page.getByRole("button", { name: "전체 메뉴", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "바로가기" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(retry).toBeVisible();
+  await expect(login).toHaveCount(0);
+  expect(calls).toBe(1);
+  await retry.click();
+  await expect(login).toBeVisible();
+  expect(calls).toBe(2);
+});
+
 test("구글로 가입한 뒤 다시 로그인하면 같은 계정이다", async ({ page }) => {
   const identity = await signInWithGoogle(page, { name: "재로그인" });
   // 신규 가입의 첫 말씀을 건너뛰고 홈으로 들어온다
