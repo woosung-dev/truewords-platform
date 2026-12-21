@@ -39,11 +39,6 @@ function GoogleG() {
 export function SocialLoginButtons({ onGoogle, isGoogleLoading }: { onGoogle: () => void; isGoogleLoading: boolean }) {
   return (
     <div className="onb-cta onb-social">
-      <button type="button" className="btn btn-social btn-social--kakao" disabled>
-        <KakaoSymbol />
-        <span>카카오로 계속하기</span>
-        <span className="btn-social__badge">준비 중</span>
-      </button>
       <button
         type="button"
         className="btn btn-social btn-social--google"
@@ -53,6 +48,11 @@ export function SocialLoginButtons({ onGoogle, isGoogleLoading }: { onGoogle: ()
       >
         {isGoogleLoading ? <span className="btn__spinner" aria-hidden="true" /> : <GoogleG />}
         Google로 계속하기
+      </button>
+      <button type="button" className="btn btn-social btn-social--kakao" disabled>
+        <KakaoSymbol />
+        <span>카카오로 계속하기</span>
+        <span className="btn-social__badge">준비 중</span>
       </button>
     </div>
   );

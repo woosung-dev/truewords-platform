@@ -16,6 +16,7 @@ describe("훈독 화면 레지스트리", () => {
     };
     expect(pick("/")).toEqual(["오늘 훈독", undefined, "today", "home"]);
     expect(pick("/meditate")).toEqual(["네 단계 훈독", undefined, "today", "onb"]);
+    expect(pick("/start")).toEqual(["첫 말씀 고르기", undefined, "today", "onb"]);
     expect(pick("/onboarding")).toEqual(["시작하기", "/", "today", "app"]);
     expect(pick("/garden")).toEqual(["나의 정원", undefined, "garden", "app"]);
     expect(pick("/settings")).toEqual(["설정", "/", "garden", "app"]);

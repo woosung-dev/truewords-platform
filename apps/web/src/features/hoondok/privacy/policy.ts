@@ -20,10 +20,10 @@ export const PRIVACY_HISTORY: readonly string[] = [
  * 개인정보 문의·열람·삭제 요청을 받는 곳. 개인정보 보호법 제30조 제1항 제6호는 "보호책임자의 성명 또는
  * 고충 처리 부서의 명칭과 연락처"를 요구하므로 개인 이름 대신 부서 이름과 실제로 답하는 연락처를 쓴다.
  */
-// privacy@woosung.dev 는 Cloudflare Email Routing 으로 운영자 메일함에 전달된다(woosung.dev MX)
+// 협회 공용 구글 계정(신한국협회). 훈독의 구글 로그인·GA·Clarity 소유 계정과 같은 메일함이다(2026-12-21 사용자 확인)
 export const PRIVACY_CONTACT = {
   department: "훈독 운영팀",
-  email: "privacy@woosung.dev",
+  email: "ffwpukorea.apps@gmail.com",
 } as const;
 
 /** 처리 목적·항목·보유 기간 (제1조 표) */

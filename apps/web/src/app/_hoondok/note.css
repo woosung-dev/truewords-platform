@@ -8,18 +8,6 @@
     padding-left: 24px;
     padding-right: 24px;
   }
-  /* 첫 화면 히어로는 홈보다 높다 — 390 에서 300px, 768 이상 340px (DES-PWA-003 §5 001 행).
-     340 이 상한이라 1024 에서 더 키우지 않는다 (§4.6). */
-  .onb-hero {
-    height: 300px;
-    margin-top: 8px;
-  }
-  @media (min-width: 768px) {
-    .onb-hero {
-      height: 340px;
-    }
-  }
-
   /* ---------- 003 훈독하기 : 오늘의 한 줄 (W1-N) ---------- */
   /* 긴 제목·저작물명이 좁은 화면이나 글자 확대에서 출처 영역 밖으로 잘리지 않게 한다. */
   .col--read .malssum .lede {

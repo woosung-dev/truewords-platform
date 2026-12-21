@@ -1,17 +1,15 @@
 "use client";
 
-// 설정 "요즘 마음" 한 줄 (DEC-PWA-035 D11). 요즘 마음은 먼저 묻지 않고 여기서만 고른다.
+// 설정 "요즘 마음" 한 줄 (DEC-PWA-035 D11). 가입 뒤 고른 마음도 여기서 바꿀 수 있다.
 // 고른 답은 로그인이면 계정(API-HD-126~128), 아니면 이 기기에 둔다 — 관심 주제·읽는 때는 그대로 두고 마음만 바꾼다.
 // 이번 주 말씀 카드는 한 주 동안 그대로이고, 마음은 다음 책갈피를 고를 때 정성 주제·지난주 엮은 줄 다음으로 쓰인다.
 import { Check, Heart } from "lucide-react";
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useIsClient } from "@/lib/use-is-client";
-import { readPersonalLoadedUser } from "../account-personal";
 import { MAX_MOODS, MOOD_OPTIONS, moodLabel, toggleMood } from "../options";
-import { subscribePersonal } from "../storage";
-import { usePersonalAnswers } from "../use-personal";
+import { usePersonalAnswers, usePersonalLoaded } from "../use-personal";
 
 function moodsSummary(moods: readonly string[]): string {
   const names = moods.map(moodLabel).filter((name): name is string => Boolean(name));
@@ -23,8 +21,7 @@ export function MoodSettingsCard() {
   const { user } = useCurrentUser();
   const { answers, save } = usePersonalAnswers();
   // 저장은 답 전체를 바꾼다 — 로그인이면 이번 세션에 계정 답을 받은 뒤에만 고르게 한다(빈 답 위에 마음만 저장하면 관심 주제가 지워진다)
-  const loadedUser = useSyncExternalStore(subscribePersonal, readPersonalLoadedUser, () => null);
-  const isSettled = !user || loadedUser === user.id;
+  const isSettled = usePersonalLoaded(user?.id);
   const [draft, setDraft] = useState<string[] | null>(null);
   const [saved, setSaved] = useState(false);
   const groupId = useId();
@@ -85,7 +82,7 @@ export function MoodSettingsCard() {
                     if (!isDisabled) setDraft(toggleMood(moods, o.id));
                   }}
                 >
-                  {isOn && <Check size={18} aria-hidden="true" />}
+                  {isOn && <Check size={20} aria-hidden="true" />}
                   {o.label}
                 </button>
               );
