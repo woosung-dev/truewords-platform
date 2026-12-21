@@ -17,7 +17,7 @@ function carriesSelection(url: string, body: string | null, method: string): boo
 
 async function signUp(page: Page, name: string) {
   await signInWithGoogle(page, { name, email: `e2e-personal-${Date.now()}@example.com` });
-  // 가입 직후에는 질문 없이 바로 홈으로 간다
+  // 가입 직후 질문을 건너뛰고 홈으로 간다
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 }
 

@@ -62,6 +62,7 @@ const seenKey = "hoondok.owl.welcome";
 export function OwlHelp() {
   const path = usePathname();
   const [pending, setPending] = useState<Choice | null>(null);
+  if (path === "/start" || path === "/onboarding" || path.startsWith("/onboarding/")) return null;
   return <PageHelp key={path} home={path === "/"} pending={pending} setPending={setPending} />;
 }
 

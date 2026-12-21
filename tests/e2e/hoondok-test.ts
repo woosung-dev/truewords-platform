@@ -78,12 +78,13 @@ const NAME_CONFIRM_PATH = "/onboarding/name";
 /**
  * 실제 화면의 `Google로 계속하기` 로 가입·로그인한다 — start → (가짜 제공자) → 콜백 → /onboarding/done → 최종 화면.
  * 신규 계정은 이름 확인 화면(/onboarding/name)을 거친다 — 이름을 그대로 두고 `이 이름으로 시작` 을 눌러
- * returnTo(기본 홈)로 간다. 기존 계정이면 바로 returnTo(기본 홈)로 도착한다. 도착한 뒤 돌아온다.
+ * 첫 말씀을 건너뛰고 returnTo(기본 홈)로 간다. 기존 계정이면 바로 returnTo로 도착한다.
+ * stopAtStart 이면 이름 확인 뒤 첫 말씀을 건너뛰지 않는다.
  * stopAtNameConfirm 이면 신규 가입의 이름 확인 화면에서 멈춘다(호출자가 이름을 고치거나 시작을 누른다).
  */
 export async function signInWithGoogle(
   page: Page,
-  identity: GoogleIdentity & { returnTo?: string; stopAtNameConfirm?: boolean } = {},
+  identity: GoogleIdentity & { returnTo?: string; stopAtNameConfirm?: boolean; stopAtStart?: boolean } = {},
 ): Promise<ResolvedGoogleIdentity> {
   const resolved = resolveIdentity(identity);
   await setFakeGoogleIdentity(page, resolved);
@@ -95,6 +96,10 @@ export async function signInWithGoogle(
     if (identity.stopAtNameConfirm) return resolved;
     await page.getByRole("button", { name: "이 이름으로 시작" }).click();
     await page.waitForURL((url) => !url.pathname.startsWith("/onboarding"));
+    if (!identity.stopAtStart && new URL(page.url()).pathname === "/start") {
+      await page.getByRole("link", { name: "질문 없이 시작하기" }).click();
+      await page.waitForURL("/");
+    }
   }
   return resolved;
 }

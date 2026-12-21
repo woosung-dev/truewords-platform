@@ -45,8 +45,12 @@ test("비로그인으로 고른 관심사·최근 검색은 새로 가입하면 
   await guestSearch(page, "감사");
   expect(accountCalls).toEqual([]);
 
-  // 새 가입: 가입 직후 홈으로 간다
-  await signInWithGoogle(page, { name: "옮김식구", email: `e2e-handoff-new-${Date.now()}@example.com` });
+  // 새 가입이어도 기기에서 답을 이미 골랐으면 질문을 건너뛰고 홈으로 간다
+  await signInWithGoogle(page, {
+    name: "옮김식구",
+    email: `e2e-handoff-new-${Date.now()}@example.com`,
+    stopAtStart: true,
+  });
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 
   await expect.poll(() => recentQueries(page)).toEqual(["감사"]);

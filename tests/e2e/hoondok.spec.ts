@@ -156,12 +156,16 @@ test("설치 안내: 첫 방문엔 없음 · 오늘 마친 뒤 하단 노출 · 
   expect(errors.filter((message) => !/status of 401/.test(message))).toEqual([]);
 });
 
-// 맞춤 첫 말씀 질문 흐름(/start)은 없앴다 — 가입 직후에도 홈으로 가고, 예전 주소는 홈으로 보낸다.
-test("가입 직후 홈으로 가고, 없앤 /start 주소는 홈으로 보낸다", async ({ page }) => {
-  await signInWithGoogle(page, { name: "첫말씀" });
+test("가입 직후 맞춤 질문은 건너뛸 수 있고 답은 저장되지 않는다", async ({ page }) => {
+  await signInWithGoogle(page, { name: "첫말씀", stopAtStart: true });
+  await expect(page).toHaveURL(/\/start$/);
+  await expect(page.getByRole("heading", { name: "첫 말씀을 함께 골라볼까요?" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "주 메뉴" })).toHaveCount(0);
+  await page.getByRole("link", { name: "질문 없이 시작하기" }).click();
   await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
-  await page.goto("/start");
-  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+  const response = await page.request.get("/api/backend/hoondok/me/personal");
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toMatchObject({ interests: [], moods: [], updated_at: null });
 });
 
 test("시드 사용자 로그인 → 훈독 완료 → 로그아웃 → 완료 API 401", async ({ page }) => {
