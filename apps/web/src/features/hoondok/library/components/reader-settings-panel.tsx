@@ -57,14 +57,22 @@ function signed(value: number): string {
   return "0";
 }
 
-export function ReaderSettingsBody({ settings }: { settings: ReaderSettings }) {
+type ReaderControls = Pick<ReaderSettings, "prefs" | "update" | "isStepMode" | "setStepMode">;
+
+export function ReaderSettingsBody({
+  settings,
+  lede = READER_SETTINGS_LEDE,
+}: {
+  settings: ReaderControls;
+  lede?: string;
+}) {
   const { prefs, update } = settings;
   const [isFontListOpen, setIsFontListOpen] = useState(false);
   const fontListId = useId();
   const font = FONT_INFO[prefs.font];
   return (
     <div className="rd-set">
-      <p className="rd-set__lede">{READER_SETTINGS_LEDE}</p>
+      <p className="rd-set__lede">{lede}</p>
       <div className="rd-set__sec">
         <div className="rd-set__row">
           <button
@@ -173,7 +181,7 @@ function stepText(step: ReaderStep, value: number): string {
 }
 
 /** 막대: 누르거나 끌어서 고른다. 보이지 않는 range 가 막대 전체를 덮어 키보드 ←→ 도 그대로 된다 */
-function StepBar({ step, settings }: { step: ReaderStep; settings: ReaderSettings }) {
+function StepBar({ step, settings }: { step: ReaderStep; settings: ReaderControls }) {
   const { min, max } = READER_RANGES[step];
   const { label, Icon } = STEP_INFO[step];
   const value = settings.prefs[step];
@@ -202,7 +210,7 @@ function StepBar({ step, settings }: { step: ReaderStep; settings: ReaderSetting
   );
 }
 
-function StepButtons({ step, settings }: { step: ReaderStep; settings: ReaderSettings }) {
+function StepButtons({ step, settings }: { step: ReaderStep; settings: ReaderControls }) {
   const { min, max } = READER_RANGES[step];
   const { label, Icon } = STEP_INFO[step];
   const value = settings.prefs[step];

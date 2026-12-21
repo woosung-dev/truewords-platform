@@ -1,8 +1,9 @@
 "use client";
 
 import type { SummaryPublicImage } from "@truewords/api-client-ts/types";
-import { Maximize2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Maximize2 } from "lucide-react";
+import { useState } from "react";
+import { IllustrationZoom } from "../components/illustration-zoom";
 
 const LABEL = { concept: "개념", scene: "장면" } as const;
 type Kind = keyof typeof LABEL;
@@ -14,22 +15,8 @@ export function SummaryFigures({ images, id }: { images: SummaryPublicImage[]; i
     .filter((image): image is SummaryPublicImage => Boolean(image));
   const [selected, setSelected] = useState<Kind>(ordered[0]?.kind ?? "concept");
   const [zoomed, setZoomed] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!zoomed || !dialog || dialog.open) return;
-    // 배경막·포커스 가둠·Esc 는 showModal 이 맡는다. 없는 환경(jsdom)에서는 open 속성만 세운다.
-    if (typeof dialog.showModal === "function") dialog.showModal();
-    else dialog.setAttribute("open", "");
-  }, [zoomed]);
   const current = ordered.find((image) => image.kind === selected) ?? ordered[0];
   if (!current) return null;
-  const close = () => {
-    const dialog = dialogRef.current;
-    if (dialog && typeof dialog.close === "function") dialog.close();
-    else dialog?.removeAttribute("open");
-    setZoomed(false);
-  };
   return (
     <section className="sum-figures" aria-label="그림" id={id}>
       {ordered.length > 1 && (
@@ -59,28 +46,15 @@ export function SummaryFigures({ images, id }: { images: SummaryPublicImage[]; i
         </div>
         {current.caption && <figcaption>{current.caption}</figcaption>}
       </figure>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: 네이티브 dialog 의 바깥(backdrop) 클릭 닫기이고, Esc 닫기는 브라우저가 처리한다 */}
-      <dialog
-        ref={dialogRef}
-        className="sum-zoom"
-        aria-label={`${LABEL[current.kind]} 그림 크게 보기`}
-        onClose={() => setZoomed(false)}
-        onClick={(event) => {
-          // 배경막을 누르면 닫는다 — 그림·캡션·닫기 버튼 위 클릭은 그대로 둔다
-          if (event.target === event.currentTarget) close();
-        }}
-      >
-        {zoomed && (
-          <>
-            <button type="button" className="sum-zoom__close" onClick={close} aria-label="크게 보기 닫기">
-              <X size={22} aria-hidden="true" />
-            </button>
-            {/* biome-ignore lint/performance/noImgElement: 위 그림과 같은 이유(같은 origin 권리 검사 이미지) */}
-            <img src={current.url} alt={current.alt} />
-            {current.caption && <p className="sum-zoom__caption">{current.caption}</p>}
-          </>
-        )}
-      </dialog>
+      {zoomed && (
+        <IllustrationZoom
+          label={`${LABEL[current.kind]} 그림 크게 보기`}
+          src={current.url}
+          alt={current.alt}
+          caption={current.caption}
+          onClose={() => setZoomed(false)}
+        />
+      )}
     </section>
   );
 }

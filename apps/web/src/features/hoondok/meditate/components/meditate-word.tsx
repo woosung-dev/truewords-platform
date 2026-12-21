@@ -40,13 +40,23 @@ export function selectionParts(root: HTMLElement, range: Range): Part[] {
 export function Verses({
   verses,
   marks,
+  citation,
   onChange,
 }: {
   verses: Verse[];
   marks: string[];
+  citation?: number;
   onChange: (marks: string[]) => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (citation === undefined) return;
+    // 바깥 시트의 showModal과 제목 포커스가 끝난 뒤 해당 항을 보인다.
+    const frame = requestAnimationFrame(() => {
+      rootRef.current?.querySelector("[data-citation]")?.scrollIntoView?.({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [citation]);
   const [selected, setSelected] = useState<Part[]>([]);
   const [tapped, setTapped] = useState<Part | null>(null);
   // 막대를 누르는 동안 선택이 풀려도(휴대폰) 막대가 사라지지 않게 한다
@@ -99,7 +109,7 @@ export function Verses({
       {verses.map((verse, vi) => {
         const text = verseText(verse);
         return (
-          <div key={verse.n ?? `i${vi}`} className="md-verse">
+          <div key={verse.n ?? `i${vi}`} className="md-verse" data-citation={verse.n === citation || undefined}>
             <span className="md-verse__n">{verse.n ?? ""}</span>
             <div className="md-verse__s">
               <p className="md-vtext" data-v={vi}>
@@ -177,12 +187,14 @@ export function MeditateWordSheet({
   content,
   verses,
   marks,
+  citation,
   onChange,
   onClose,
 }: {
   content: AiDailyToday;
   verses: Verse[];
   marks: string[];
+  citation?: number;
   onChange: (marks: string[]) => void;
   onClose: () => void;
 }) {
@@ -204,7 +216,7 @@ export function MeditateWordSheet({
           <PencilSimpleIcon size={20} aria-hidden="true" />
           글자를 끌어 고르면 밑줄을 더 긋고, 밑줄을 누르면 지울 수 있어요.
         </p>
-        <Verses verses={verses} marks={marks} onChange={onChange} />
+        <Verses verses={verses} marks={marks} citation={citation} onChange={onChange} />
         <p className="md-sheet__src">{content.location_label}</p>
       </div>
     </DialogSheet>

@@ -431,6 +431,97 @@ describe("/meditate 비로그인", () => {
     ]);
   });
 
+  it("발견 해설에서 문단·강조·소제목을 읽고 인용한 항으로 돌아가도 선택과 밑줄이 남는다", async () => {
+    const content = {
+      ...CONTENT,
+      work_title: "천성경",
+      location_label: "천성경 제3편 참사랑 · 제2장 참사랑의 유형 · 2절 부모의 사랑 · 말씀 1–2",
+      content: {
+        ...CONTENT.content,
+        discover_explanation: "먼저 멈춰요.\n\n## 사랑을 주는 자리\n\n**먼저** 인사해요.\n\n오늘 만날 사람을 떠올려요.",
+        grounds: [1, 2],
+      },
+    };
+    mockApi({ ...GUEST, "GET /hoondok/ai-daily/today": content });
+    seedDraft({ at: 2, completed: [1], marks: ["0:0-3"] });
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: "발견부터 이어하기" }));
+    const article = screen.getByRole("article", { name: "말씀 해설" });
+    expect(article).toHaveTextContent("천성경 3편 2장 2절 · 1–2항");
+    expect(article.querySelector("h4")).toHaveTextContent("사랑을 주는 자리");
+    expect(article.querySelector("strong")).toHaveTextContent("먼저");
+    expect(article.querySelector("blockquote")).toHaveTextContent(content.content.key_sentence);
+    expect(article.querySelector("figure + p")).toHaveTextContent("오늘 만날 사람을 떠올려요.");
+    fireEvent.click(screen.getByRole("radio", { name: "주는 사랑" }));
+    fireEvent.click(screen.getByRole("button", { name: /천성경 · 1항 원문 보기/ }));
+    const target = screen.getByRole("dialog").querySelector("[data-citation]");
+    expect(target).toHaveTextContent(content.content.key_sentence);
+    expect(target?.querySelector("mark")).toHaveTextContent("하나님");
+    fireEvent.click(screen.getByRole("button", { name: "말씀 보기 닫기" }));
+    expect(screen.getByRole("radio", { name: "주는 사랑" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("서고 설정을 보존하고 정렬·문단·삽화를 각각 바꾼 뒤 다음 훈독에도 적용한다", async () => {
+    const library = JSON.stringify({ align: "left", font: "serif" });
+    localStorage.setItem("hoondok:reader", library);
+    localStorage.setItem("hoondok:meditate-reader", "{");
+    mockApi(GUEST);
+    seedDraft({ at: 2, completed: [1] });
+    const view = render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: "발견부터 이어하기" }));
+    const open = () => fireEvent.click(screen.getByRole("button", { name: "읽기 설정" }));
+    const done = () => fireEvent.click(screen.getByRole("button", { name: "완료" }));
+    open();
+    expect(screen.getByRole("radio", { name: "양쪽 맞춤" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("radio", { name: "왼쪽 맞춤" }));
+    fireEvent.click(screen.getByRole("switch", { name: "삽화 보기" }));
+    done();
+    expect(screen.queryByRole("img", { name: "발견 그림" })).toBeNull();
+    expect(screen.getByRole("blockquote")).toBeInTheDocument();
+    open();
+    fireEvent.click(screen.getByRole("switch", { name: "문단과 큰 인용문" }));
+    done();
+    expect(screen.queryByRole("blockquote")).toBeNull();
+    expect(screen.getByText("해설 본문")).toBeInTheDocument();
+    view.unmount();
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: "발견부터 이어하기" }));
+    open();
+    expect(screen.getByRole("radio", { name: "왼쪽 맞춤" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: "문단과 큰 인용문" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("switch", { name: "삽화 보기" })).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(screen.getByRole("button", { name: "초기화" }));
+    done();
+    expect(screen.getByRole("img", { name: "발견 그림" })).toBeInTheDocument();
+    expect(localStorage.getItem("hoondok:reader")).toBe(library);
+    expect(puts()).toHaveLength(0);
+  });
+
+  it("핵심 문장이 지정한 항에 없으면 큰 인용을 생략하고 해설을 유지한다", async () => {
+    const content = { ...CONTENT, content: { ...CONTENT.content, key_paragraph: 2 } };
+    mockApi({ ...GUEST, "GET /hoondok/ai-daily/today": content });
+    seedDraft({ at: 2, completed: [1] });
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: "발견부터 이어하기" }));
+    expect(screen.queryByRole("blockquote")).toBeNull();
+    expect(screen.getByText("해설 본문")).toBeInTheDocument();
+  });
+
+  it("짧게 하기에서는 발견 그림을 새김에서 확대하고 로딩에 실패해도 원문을 읽을 수 있다", async () => {
+    mockApi(GUEST);
+    render(wrap(<MeditateFlow serverSlot="day" isShort />));
+    const image = await screen.findByRole("img", { name: "발견 그림" });
+    fireEvent.click(screen.getByRole("button", { name: /그림 크게 보기/ }));
+    expect(screen.getByRole("dialog", { name: "그림 크게 보기" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "크게 보기 닫기" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.error(image);
+    expect(screen.queryByRole("img", { name: "발견 그림" })).toBeNull();
+    expect(screen.getByRole("article", { name: "오늘의 말씀 원문" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "다음 · 기도" }));
+    expect(screen.getByText(CONTENT.content.prayer)).toBeInTheDocument();
+  });
+
   it("그림은 자기 단계(s2 발견 · s3 적용)에만 나온다", async () => {
     mockApi(GUEST);
     seedDraft({ at: 2, completed: [1] });
