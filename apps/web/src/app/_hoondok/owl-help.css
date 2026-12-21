@@ -214,12 +214,10 @@
     }
   }
   @media (min-width: 1024px) {
-    .oh-launch {
+    .oh-launch,
+    &:has(.notice-slot) .oh-launch {
       right: 28px;
       bottom: 28px;
-    }
-    &:has(.notice-slot) .oh-launch {
-      bottom: 124px;
     }
   }
   @media (hover: hover) {

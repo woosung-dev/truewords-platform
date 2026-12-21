@@ -25,7 +25,11 @@ describe("훈독 기능 플래그", () => {
   it("ON 이면 [data-app=hoondok] 스코프 래퍼로 감싼다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_ENABLED", "1");
     vi.resetModules();
-    vi.doMock("next/navigation", () => ({ notFound: vi.fn(), usePathname: () => "/" }));
+    vi.doMock("next/navigation", () => ({
+      notFound: vi.fn(),
+      usePathname: () => "/ask",
+      useRouter: () => ({ push: vi.fn() }),
+    }));
     const { default: Layout } = await import("../app/(hoondok)/layout");
     // 계정 설정 동기화가 React Query 를 쓴다 — 실제 앱에서는 루트 layout 의 Provider 가 감싼다
     const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
@@ -34,6 +38,7 @@ describe("훈독 기능 플래그", () => {
     );
     expect(container.querySelector('[data-app="hoondok"]')).not.toBeNull();
     expect(screen.getByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "부엉이 도우미 열기" })).toBeInTheDocument();
   });
 
   it("훈독 경로 헤더: noindex 전체 · 폰트 immutable · sw.js·manifest no-cache · 은퇴 sw.js Service-Worker-Allowed", async () => {

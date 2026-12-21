@@ -421,6 +421,7 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
               <WorksPanel query={worksQuery} favorites={favorites} onGo={onClose} onToggle={toggleWork} />
             )}
           </div>
+          <p className="mn__beta">훈독 · 독립 운영 베타</p>
         </div>
         {toast.toast && <ReaderToast toast={toast.toast} onDismiss={toast.dismiss} />}
       </div>

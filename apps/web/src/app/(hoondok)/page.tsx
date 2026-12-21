@@ -82,8 +82,6 @@ export default async function HoondokHomePage() {
                 {/* 말씀 서고 표지 3권 */}
                 <HomePcShelf />
               </div>
-
-              <p className="notice">독립 운영 베타</p>
             </div>
           </div>
           <ThemeHomeSheets />

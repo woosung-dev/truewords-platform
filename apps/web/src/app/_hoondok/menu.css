@@ -81,6 +81,14 @@ body:has([data-app="hoondok"] .mn[open]) {
   .mn__title:focus {
     outline: none;
   }
+  .mn__beta {
+    margin: 20px var(--gutter) 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    text-align: center;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+  }
   .mn__body {
     flex: 1;
     min-height: 0;
