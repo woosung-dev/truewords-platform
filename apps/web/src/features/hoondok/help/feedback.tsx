@@ -149,6 +149,12 @@ export function Feedback() {
           height: innerHeight,
           scale: Math.min(2, 1800 / Math.max(innerWidth, innerHeight)),
           logging: false,
+          // 문의 화면에 계정 정보와 작성 중인 입력값을 담지 않는다.
+          onclone: (doc) => {
+            for (const field of doc.querySelectorAll("input,textarea,[contenteditable=true]")) {
+              (field as HTMLElement).style.setProperty("visibility", "hidden", "important");
+            }
+          },
           ignoreElements: (el) =>
             el.tagName === "NEXTJS-PORTAL" || el.tagName === "DIALOG" || el.hasAttribute("data-html2canvas-ignore"),
         }),

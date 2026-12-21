@@ -7,6 +7,7 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { OwlHelp } from "@/features/hoondok/help/owl-help";
 import "@/app/hoondok.css";
 import "@/app/hoondok-pretendard.css";
 import "@/app/hoondok-noto-serif.css";
@@ -89,6 +90,7 @@ export default function HoondokLayout({ children }: { children: ReactNode }) {
     <div data-app="hoondok">
       <HoondokInAppBrowserBanner />
       <HoondokAppShell>{children}</HoondokAppShell>
+      <OwlHelp />
       <HoondokNoticeSlot />
       <HoondokInstallGuide />
       <HoondokErrorListener />

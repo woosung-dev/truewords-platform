@@ -9,6 +9,9 @@
     gap: 10px;
     max-width: calc(100% - 32px);
   }
+  &:has(.ask-fab) .oh-launch {
+    margin-bottom: 72px;
+  }
   .oh-launch[hidden],
   &:has(.nav--searching, .icon-btn--search[aria-expanded="true"], .notice-slot[data-expanded]) .oh-launch {
     display: none;
@@ -54,11 +57,11 @@
     height: 58px;
   }
   .oh-face img {
-    transform: translateY(-3px);
+    clip-path: circle(28px);
   }
   .oh-face span {
     position: absolute;
-    bottom: -7px;
+    bottom: -11px;
     border-radius: var(--r-full);
     background: var(--ink);
     color: var(--surface);
