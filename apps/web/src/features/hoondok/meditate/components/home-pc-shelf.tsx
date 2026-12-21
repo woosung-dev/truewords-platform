@@ -3,15 +3,15 @@
 // [확인 필요] 3권 기준(3차 b): 최근 읽은 책 → 핀(즐겨찾기) → 서고 목록 앞 순서, 같은 책은 한 번만. 비로그인은 목록 앞 3권.
 import { useQuery } from "@tanstack/react-query";
 import type { LibraryItem, LibraryWork, ReadingPositionItem } from "@truewords/api-client-ts/types";
-import { BookOpen, Leaf, Sunrise } from "lucide-react";
 import Link from "next/link";
+import { WorkCover } from "@/components/hoondok";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { seriesHref } from "../../library/api";
 import { libraryQueryOptions } from "../../library/library-query";
 import { useReadingPositions } from "../../library/use-reading";
 import { useFavorites } from "../../menu/favorites";
 
-export type ShelfBook = { series: string; title: string; isReading: boolean };
+export type ShelfBook = Pick<LibraryWork, "series" | "title" | "cover_url"> & { isReading: boolean };
 
 const SHELF_SIZE = 3;
 
@@ -49,7 +49,12 @@ export function pickShelfBooks({
     const work = series === null ? undefined : bySeries.get(series);
     if (!work || seen.has(work.series)) continue;
     seen.add(work.series);
-    books.push({ series: work.series, title: work.title, isReading: work.series === reading });
+    books.push({
+      series: work.series,
+      title: work.title,
+      cover_url: work.cover_url,
+      isReading: work.series === reading,
+    });
     if (books.length === SHELF_SIZE) break;
   }
   return books;
@@ -73,7 +78,6 @@ export function HomePcShelf() {
       })
     : [];
 
-  const covers = new Map(library.data?.works?.map((work) => [work.series, work.cover_url]));
   return (
     <section className="home-shelf" aria-labelledby="home-shelf-title">
       <div className="home-shelf__head">
@@ -94,32 +98,18 @@ export function HomePcShelf() {
       ) : (
         books.length > 0 && (
           <ul className="home-shelf__books">
-            {books.map((book, index) => {
-              const cover = covers.get(book.series);
-              const Icon = [Leaf, Sunrise, BookOpen][index] ?? BookOpen;
-              return (
-                <li key={book.series} className="home-shelf__book">
-                  <Link className="home-shelf__cover" href={seriesHref(book.series)}>
-                    {book.isReading && <span className="home-shelf__now">읽는 중</span>}
-                    {cover && (
-                      // biome-ignore lint/performance/noImgElement: 말씀 서고와 같은 표지 경로를 쓴다.
-                      <img
-                        key={cover}
-                        className="home-shelf__image"
-                        src={cover}
-                        alt=""
-                        loading="lazy"
-                        onError={(event) => {
-                          event.currentTarget.hidden = true;
-                        }}
-                      />
-                    )}
-                    <Icon size={23} aria-hidden="true" />
-                    <span className="home-shelf__t">{book.title}</span>
-                  </Link>
-                </li>
-              );
-            })}
+            {books.map((book) => (
+              <li key={book.series} className="home-shelf__book">
+                <Link
+                  className="home-shelf__cover"
+                  href={seriesHref(book.series)}
+                  aria-label={book.isReading ? `읽는 중 ${book.title}` : book.title}
+                >
+                  <WorkCover title={book.title} coverUrl={book.cover_url} />
+                  {book.isReading && <span className="home-shelf__now">읽는 중</span>}
+                </Link>
+              </li>
+            ))}
           </ul>
         )
       )}

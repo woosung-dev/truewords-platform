@@ -34,6 +34,7 @@ function wrap(children: ReactNode) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   returnToParam = "/read";
   errorParam = null;
   vi.mocked(identityAPI.me).mockRejectedValue(new ApiError(401, { message: "로그인이 필요합니다" }));
@@ -206,14 +207,19 @@ describe("온보딩 (구글 로그인)", () => {
       expect(isInAppBrowser(ua), ua).toBe(false);
   });
 
-  it("이미 로그인이면 폼 대신 계속하기·로그아웃을 보인다", async () => {
+  it("이미 로그인한 온보딩에서도 기기 기록을 지울지 먼저 묻고 기본으로 보존한다", async () => {
     vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
     vi.mocked(identityAPI.logout).mockResolvedValue({});
+    localStorage.setItem("hoondok:tts:prefs", '{"rate":1.2}');
     render(wrap(<OnboardingPage />));
     expect(await screen.findByRole("status")).toHaveTextContent("효진님, 이미 로그인돼 있어요");
     expect(screen.getByRole("link", { name: "계속하기" })).toHaveAttribute("href", "/read");
     fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+    expect(identityAPI.logout).not.toHaveBeenCalled();
+    expect(screen.getByRole("checkbox", { name: "이 기기에 남은 기록도 지우기" })).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
     await screen.findByRole("button", { name: "Google로 계속하기" });
     expect(identityAPI.logout).toHaveBeenCalledOnce();
+    expect(localStorage.getItem("hoondok:tts:prefs")).toBe('{"rate":1.2}');
   });
 });

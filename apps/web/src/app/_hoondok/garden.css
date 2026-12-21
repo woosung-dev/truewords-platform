@@ -585,30 +585,45 @@
     font-weight: 600;
     margin-bottom: 2px;
   }
-  /* 체크 칸만이 아니라 줄 전체가 누르는 자리다 (44px) */
-  .gd-logout__opt {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    min-height: 44px;
-    padding: 12px;
+  .greet + .gd-logout {
+    margin-top: 16px;
+  }
+  .gd-logout__device {
+    padding: 14px 16px 12px;
     border-radius: var(--r-sm);
     background: var(--surface-2);
     font-size: var(--fs-sm);
     line-height: 1.5;
+  }
+  .gd-logout__device ul {
+    list-style: disc;
+    margin: 6px 0;
+    padding-left: 1.25em;
+  }
+  .gd-logout__device p {
+    margin: 8px 0 12px;
+    color: var(--ink-2);
+  }
+  .gd-logout__device .gd-logout__hint {
+    margin: -6px 0 0 30px;
+    font-size: var(--fs-xs);
+  }
+  /* 설명을 눌러도 선택이 바뀌지 않도록 체크 행만 누를 수 있게 한다. */
+  .gd-logout__opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line-2);
     cursor: pointer;
   }
   .gd-logout__opt input {
     flex: none;
     width: 20px;
     height: 20px;
-    margin: 1px 0 0;
+    margin: 0;
     accent-color: var(--accent-strong);
-  }
-  .gd-logout__d {
-    display: block;
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
   }
 
   /* ---------- 진입 카드 : 카드 한 장 = 제목·설명 + 오른쪽 화살표 (나의 책갈피·질문 기록·관심사 줄이 함께 쓴다) ---------- */

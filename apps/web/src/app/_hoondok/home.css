@@ -2083,23 +2083,6 @@
       font-size: 19px;
       font-weight: 700;
     }
-    & .home-shelf__cover::before {
-      content: "";
-      position: absolute;
-      inset: 7% 8% 7% 12%;
-      border: 1px solid color-mix(in srgb, var(--book-ink) 48%, transparent);
-      border-radius: 2px;
-    }
-    & .home-shelf__cover:has(.home-shelf__now)::before {
-      top: 23px;
-    }
-    & .home-shelf__cover:has(.home-shelf__now) {
-      padding-top: 30px;
-    }
-    & .home-shelf__cover svg {
-      flex: none;
-    }
-    /* 말씀 서고 — 글자 표지 3권 */
     & .home-shelf__head {
       display: flex;
       align-items: center;
@@ -2127,67 +2110,63 @@
     }
     & .home-shelf__cover,
     & .home-shelf__slot {
-      display: flex;
-      flex-direction: column;
+      display: block;
       aspect-ratio: 3 / 4;
-      border-radius: 4px 10px 10px 4px;
+      border-radius: var(--r-xs);
+    }
+    & .home-shelf__slot {
+      background: var(--surface-2);
     }
     & .home-shelf__cover {
-      padding: 12px 9px;
       position: relative;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      text-align: center;
-      background: var(--book-1);
-      color: var(--book-ink);
-      text-decoration: none;
-      box-shadow:
-        inset 5px 0 0 color-mix(in srgb, var(--ink) 18%, transparent),
-        var(--shadow-2);
+      container-type: inline-size;
       transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
     & .home-shelf__cover:focus-visible {
       outline-offset: 3px;
     }
-    & .home-shelf__image {
+    & .home-shelf__cover .cover {
       position: absolute;
       inset: 0;
-      z-index: 1;
-      width: 100%;
+      padding: 5%;
+    }
+    & .home-shelf__cover .cover__frame {
       height: 100%;
-      object-fit: cover;
+      padding: 0 0.15em;
+      font-size: clamp(13px, 14cqi, var(--fs-xl));
+      text-wrap: balance;
+    }
+    & .home-shelf__cover .cover__t {
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    /* 가장 좁은 표지에서도 읽는 중 표시가 제목을 가리지 않게 한다. */
+    & .home-shelf__cover:has(.home-shelf__now) .cover__t {
+      margin-top: max(0px, 32px - 25cqi);
+      -webkit-line-clamp: 3;
+    }
+    & .home-shelf__cover .cover--image {
+      padding: 0;
+      border: 0;
+    }
+    & .home-shelf__cover .cover__img {
+      height: 100%;
+      border: 0;
       border-radius: inherit;
-    }
-    & .home-shelf__now {
-      z-index: 2;
-    }
-    & .home-shelf__slot {
-      background: var(--surface-2);
     }
     & .home-shelf__now {
       position: absolute;
       top: 0;
-      left: 50%;
-      transform: translateX(-50%);
+      left: clamp(8px, 10%, 16px);
       white-space: nowrap;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--book-ink) 15%, transparent);
+      padding: 2px 8px;
+      border-radius: 0 0 var(--r-xs) var(--r-xs);
+      background: var(--book-1);
+      color: var(--surface);
       font-size: 13px;
       font-weight: 650;
-    }
-    & .home-shelf__t {
-      font-family: var(--font-word);
-      font-size: clamp(14px, 4vw, 19px);
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      font-weight: 750;
-      line-height: 1.3;
-      letter-spacing: -0.01em;
-      overflow-wrap: anywhere;
     }
     @media (hover: hover) and (prefers-reduced-motion: no-preference) {
       & .home-shelf__cover:hover {

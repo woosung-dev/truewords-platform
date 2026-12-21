@@ -185,6 +185,9 @@ test("시드 사용자 로그인 → 훈독 완료 → 로그아웃 → 완료 A
   // 로그아웃 → 완료·요약 API 는 401, 홈은 여전히 비로그인 열람
   await page.goto("/onboarding");
   await page.getByRole("button", { name: "로그아웃" }).click();
+  const confirm = page.getByRole("group", { name: "로그아웃 확인" });
+  await expect(confirm.getByRole("checkbox", { name: "이 기기에 남은 기록도 지우기" })).not.toBeChecked();
+  await confirm.getByRole("button", { name: "로그아웃" }).click();
   await expect(page.getByRole("button", { name: "Google로 계속하기" })).toBeVisible();
   expect((await page.request.get("/api/backend/hoondok/me/summary")).status()).toBe(401);
   expect(
