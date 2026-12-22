@@ -197,12 +197,7 @@ class MeditationRecordService:
 
     async def _readable(self, ids: set[uuid.UUID]) -> dict[uuid.UUID, AiDailyContent]:
         """원문을 보여도 되는 글만 — 오늘 훈독(API ai-daily/today)과 같은 권리 기준. 글이 없어졌으면 빠진다."""
-        contents = await self.repo.contents(ids)
-        rights: dict[str, bool] = {}
-        for volume in {c.volume for c in contents.values()}:
-            right = await self.repo.right_for(volume)
-            rights[volume] = bool(right and right.allows_full_text)
-        return {cid: c for cid, c in contents.items() if rights[c.volume] and c.draft}
+        return {cid: content for cid, (content, _) in (await self._readable_titled(ids)).items()}
 
     async def _reread_href(self, content: AiDailyContent) -> str | None:
         """그 글이 속한 장 첫머리의 원문 보기 주소. 목차가 맞지 않으면 None."""
@@ -266,7 +261,7 @@ class MeditationRecordService:
         return lines
 
     async def _readable_titled(self, ids: set[uuid.UUID]) -> dict[uuid.UUID, tuple[AiDailyContent, str]]:
-        """_readable 과 같은 기준 + 책 이름(content_rights.work_title)."""
+        """_readable 이 쓰는 권리 기준 + 책 이름(content_rights.work_title)."""
         contents = await self.repo.contents(ids)
         titles: dict[str, str | None] = {}
         for volume in {c.volume for c in contents.values()}:
