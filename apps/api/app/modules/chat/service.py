@@ -155,6 +155,23 @@ class ChatService:
         await self.chat_repo.commit()
         return msg
 
+    async def _finish_answer(self, ctx: ChatContext) -> dict | None:
+        """완성된 답변의 공통 마무리 — Safety → 병렬 후처리 → 용어 치환 → DB 기록. 말씀 카드를 돌려준다."""
+        await self.safety_output_stage.execute(ctx)
+        # P0-A + P1-J + 말씀 주제 매칭: 세 작업 모두 본 답변과 독립적이라 병렬 실행.
+        # 말씀 LLM 분류를 여기 끼워 main 경로 추가 지연 0 (followups/closing 과 overlap).
+        # 실패해도 답변 본체에 영향 없도록 return_exceptions=True.
+        gathered = await asyncio.gather(
+            self.suggested_followups_stage.execute(ctx),
+            self.closing_template_stage.execute(ctx),
+            pick_malssum_for_answer(ctx.answer or ""),
+            return_exceptions=True,
+        )
+        featured = gathered[2] if isinstance(gathered[2], dict) else None
+        _apply_terms_to_extras(ctx)
+        await self.persist_stage.execute(ctx)
+        return featured
+
     async def _build_display_name_lookup(self) -> dict[tuple[str, str], str]:
         """(source_category, payload_volume) → display_name 매핑.
 
@@ -256,19 +273,7 @@ class ChatService:
         ctx = await self.search_stage.execute(ctx)
         ctx = await self.rerank_stage.execute(ctx)
         ctx = await self.generation_stage.execute(ctx)
-        ctx = await self.safety_output_stage.execute(ctx)
-        # P0-A + P1-J + 말씀 주제 매칭: 세 작업 모두 본 답변과 독립적이라 병렬 실행.
-        # 말씀 LLM 분류를 여기 끼워 main 경로 추가 지연 0 (followups/closing 과 overlap).
-        # 실패해도 답변 본체에 영향 없도록 return_exceptions=True.
-        gathered = await asyncio.gather(
-            self.suggested_followups_stage.execute(ctx),
-            self.closing_template_stage.execute(ctx),
-            pick_malssum_for_answer(ctx.answer or ""),
-            return_exceptions=True,
-        )
-        featured = gathered[2] if isinstance(gathered[2], dict) else None
-        _apply_terms_to_extras(ctx)
-        ctx = await self.persist_stage.execute(ctx)
+        featured = await self._finish_answer(ctx)
 
         display_name_lookup = await self._build_display_name_lookup()
         return ChatResponse(
@@ -397,17 +402,7 @@ class ChatService:
             if shown := term_sub.flush():
                 yield sse_frame("chunk", {"text": shown})
 
-            ctx = await self.safety_output_stage.execute(ctx)
-            # 말씀 주제 매칭 LLM 분류를 followups/closing 과 병렬 → 추가 지연 0.
-            gathered = await asyncio.gather(
-                self.suggested_followups_stage.execute(ctx),
-                self.closing_template_stage.execute(ctx),
-                pick_malssum_for_answer(ctx.answer or ""),
-                return_exceptions=True,
-            )
-            featured = gathered[2] if isinstance(gathered[2], dict) else None
-            _apply_terms_to_extras(ctx)
-            ctx = await self.persist_stage.execute(ctx)
+            featured = await self._finish_answer(ctx)
 
             # Sources + Done 이벤트 yield (closing / suggested_followups 포함).
             # chunk_id 는 frontend 의 출처 카드 클릭 → 원문보기 모달 trigger 에 필수.
