@@ -9,7 +9,6 @@ export type {
   SkippedVolume,
   UpdateDisplayNameRequest,
   UploadResponse,
-  VolumeDeleteRequest,
   VolumeDeleteResponse,
   VolumeInfo,
   VolumeTagRequest,

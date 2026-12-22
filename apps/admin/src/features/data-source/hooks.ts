@@ -48,6 +48,19 @@ export function useRemoveVolumeTag() {
   });
 }
 
+export function useDeleteVolume() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (volume: string) => dataAPI.deleteVolume(volume),
+    // 서버는 청크와 함께 적재 작업 행도 지우므로 임베딩 항목 목록까지 낡는다.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ingestionJobsQuery.queryKey });
+      queryClient.invalidateQueries({ queryKey: ingestStatusQuery.queryKey });
+      invalidateVolumeQueries(queryClient);
+    },
+  });
+}
+
 export function useAllVolumes() {
   return useQuery<VolumeInfo[]>({
     queryKey: ["all-volumes"],

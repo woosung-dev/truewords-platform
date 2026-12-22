@@ -13,17 +13,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { dataAPI, dataSourceCategoryAPI } from "@/features/data-source/api";
+import { dataSourceCategoryAPI } from "@/features/data-source/api";
 import { getCategoryColors } from "@/features/data-source/category-colors";
 import DeleteConfirmDialog, { type DeleteTarget } from "@/features/data-source/components/delete-confirm-dialog";
 import VolumeTransferSheet from "@/features/data-source/components/volume-transfer-sheet";
 import {
   categoriesQuery as categoriesQueryOptions,
-  ingestStatusQuery,
-  invalidateVolumeQueries,
   useAllVolumes,
   useCategoryStats,
   useDataSourceCategories,
+  useDeleteVolume,
   useRemoveVolumeTag,
 } from "@/features/data-source/hooks";
 import type { CategoryDocumentStats, DataSourceCategory } from "@/features/data-source/types";
@@ -78,66 +77,25 @@ export default function CategoryTab() {
   const { data: allVolumes = [] } = useAllVolumes();
 
   // ADR-30 Phase 3 — volume 영구 삭제 다이얼로그 상태
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    targets: DeleteTarget[];
-    busy: boolean;
-  }>({ open: false, targets: [], busy: false });
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const deleteVolume = useDeleteVolume();
 
-  const volumeChunkLookup = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const v of allVolumes) map.set(v.volume, v.chunk_count);
-    return map;
-  }, [allVolumes]);
-
-  const volumeSourcesLookup = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const v of allVolumes) map.set(v.volume, v.sources ?? []);
-    return map;
-  }, [allVolumes]);
-
-  const openDeleteSingle = (volume: string) => {
-    setDeleteDialog({
-      open: true,
-      targets: [
-        {
-          volume,
-          sources: volumeSourcesLookup.get(volume) ?? [],
-          chunkCount: volumeChunkLookup.get(volume) ?? 0,
-        },
-      ],
-      busy: false,
-    });
+  const openDelete = (volume: string) => {
+    const info = allVolumes.find((v) => v.volume === volume);
+    setDeleteTarget({ volume, sources: info?.sources ?? [], chunkCount: info?.chunk_count ?? 0 });
   };
 
   const handleDeleteConfirm = async () => {
-    const { targets } = deleteDialog;
-    if (targets.length === 0) return;
-    setDeleteDialog((prev) => ({ ...prev, busy: true }));
+    if (!deleteTarget) return;
     try {
-      let totalChunks = 0;
-      let totalSkipped = 0;
-      if (targets.length === 1) {
-        const res = await dataAPI.deleteVolume(targets[0].volume);
-        totalChunks = res.total_chunks_deleted ?? 0;
-        totalSkipped = (res.skipped ?? []).length;
-      } else {
-        const res = await dataAPI.deleteVolumesBulk({
-          volumes: targets.map((t) => t.volume),
-        });
-        totalChunks = res.total_chunks_deleted ?? 0;
-        totalSkipped = (res.skipped ?? []).length;
-      }
-      const skippedSuffix = totalSkipped > 0 ? ` · 스킵 ${totalSkipped}` : "";
+      const res = await deleteVolume.mutateAsync(deleteTarget.volume);
+      const skipped = (res.skipped ?? []).length;
       toast.success(
-        `${targets.length}개 파일 영구 삭제 완료 (총 ${totalChunks.toLocaleString()}개 청크${skippedSuffix})`,
+        `1개 파일 영구 삭제 완료 (총 ${(res.total_chunks_deleted ?? 0).toLocaleString()}개 청크${skipped > 0 ? ` · 스킵 ${skipped}` : ""})`,
       );
-      invalidateVolumeQueries(queryClient);
-      queryClient.invalidateQueries({ queryKey: ingestStatusQuery.queryKey });
-      setDeleteDialog({ open: false, targets: [], busy: false });
+      setDeleteTarget(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "삭제 실패: 다시 시도해주세요");
-      setDeleteDialog((prev) => ({ ...prev, busy: false }));
     }
   };
 
@@ -534,7 +492,7 @@ export default function CategoryTab() {
                                   title="파일 영구 삭제 (Qdrant + DB 모두)"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    openDeleteSingle(vol);
+                                    openDelete(vol);
                                   }}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -691,12 +649,13 @@ export default function CategoryTab() {
 
       {/* ADR-30 Phase 3 — 영구 삭제 확인 다이얼로그 */}
       <DeleteConfirmDialog
-        open={deleteDialog.open}
-        onOpenChange={(open) => setDeleteDialog((prev) => (open ? prev : { open: false, targets: [], busy: false }))}
-        targets={deleteDialog.targets}
-        busy={deleteDialog.busy}
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        targets={deleteTarget ? [deleteTarget] : []}
+        busy={deleteVolume.isPending}
         onConfirm={handleDeleteConfirm}
-        onCancel={() => setDeleteDialog({ open: false, targets: [], busy: false })}
       />
     </div>
   );
