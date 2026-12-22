@@ -12,15 +12,15 @@ SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from seed_content_rights_from_qdrant import (  # noqa: E402
+from seed_content_rights_from_qdrant import (
     classify_volume_series,
     list_volume_counts,
     resolve_allow,
     seed,
 )
 
-from app.modules.hoondok.models import ContentRight  # noqa: E402
-from app.modules.qdrant.raw_client import FacetHit, QdrantPoint  # noqa: E402
+from app.modules.hoondok.models import ContentRight
+from app.modules.qdrant.raw_client import FacetHit, QdrantPoint
 
 # 운영 사본에 실제로 있는 파일명 표본
 SAMPLE = {

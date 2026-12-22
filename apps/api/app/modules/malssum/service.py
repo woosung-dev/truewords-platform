@@ -84,7 +84,7 @@ async def _classify_theme(answer_text: str, themes: list[str]) -> str | None:
 
     try:
         raw = (await generate_text(prompt) or "").strip()
-    except Exception as exc:  # noqa: BLE001 — 분류 실패는 무작위 fallback 으로 흡수
+    except Exception as exc:  # 분류 실패는 무작위 fallback 으로 흡수
         logger.warning("말씀 주제 분류 실패 — 무작위 fallback: %s", exc)
         return None
     for t in themes:

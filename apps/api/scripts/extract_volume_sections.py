@@ -36,20 +36,20 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from seed_content_rights_from_qdrant import (  # noqa: E402
+from seed_content_rights_from_qdrant import (
     classify_volume_series,
     list_volume_counts,
 )
-from sqlmodel import select  # noqa: E402
+from sqlmodel import select
 
-from app.core.common.database import async_session_factory  # noqa: E402
-from app.core.config import settings  # noqa: E402
-from app.modules.hoondok.models import ContentRight, VolumeSection  # noqa: E402
-from app.modules.hoondok.reading.library_repository import LibraryRepository  # noqa: E402
-from app.modules.hoondok.reading.library_series import BOOK_SERIES_TITLES  # noqa: E402
-from app.modules.hoondok.reading.section_rules import extract_sections  # noqa: E402
-from app.modules.qdrant.filters import build_filter, field_match  # noqa: E402
-from app.modules.qdrant.raw_client import RawQdrantClient  # noqa: E402
+from app.core.common.database import async_session_factory
+from app.core.config import settings
+from app.modules.hoondok.models import ContentRight, VolumeSection
+from app.modules.hoondok.reading.library_repository import LibraryRepository
+from app.modules.hoondok.reading.library_series import BOOK_SERIES_TITLES
+from app.modules.hoondok.reading.section_rules import extract_sections
+from app.modules.qdrant.filters import build_filter, field_match
+from app.modules.qdrant.raw_client import RawQdrantClient
 
 _SCROLL_LIMIT = 10000
 

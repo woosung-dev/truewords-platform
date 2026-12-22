@@ -52,7 +52,7 @@ line-length = 120
 extend-exclude = ["alembic/versions"]
 
 [tool.ruff.lint]
-select = ["E9", "F", "B", "I", "UP", "DTZ", "ASYNC"]
+select = ["E9", "F", "B", "I", "UP", "DTZ", "ASYNC", "RUF100"]
 ignore = [
   "UP042", # str, Enum → StrEnum 은 str() 출력을 바꾼다. DB·API 로 나가는 값이라 그대로 둔다.
   "UP046", # 제네릭 Pydantic 스키마(PaginatedResponse) 하나뿐이라 바꿀 이득이 없다.

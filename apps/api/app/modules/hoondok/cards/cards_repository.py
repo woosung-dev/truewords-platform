@@ -72,7 +72,7 @@ class CardRepository:
             select(ContentRight.volume).where(
                 ContentRight.volume.in_(volumes),  # pyright: ignore[reportAttributeAccessIssue]
                 ContentRight.status == "allowed",
-                ContentRight.scope_full_text == True,  # noqa: E712
+                ContentRight.scope_full_text == True,
             )
         )
         return set(result.scalars().all())

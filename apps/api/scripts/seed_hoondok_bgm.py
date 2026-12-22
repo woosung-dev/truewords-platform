@@ -20,11 +20,11 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.core.common.database import async_session_factory  # noqa: E402
-from app.modules.hoondok.bgm.bgm_repository import BgmRepository  # noqa: E402
-from app.modules.hoondok.bgm.bgm_service import BgmService, read_audio  # noqa: E402
-from app.modules.hoondok.bgm_models import BgmTrack  # noqa: E402
-from app.modules.hoondok.media import read_image  # noqa: E402
+from app.core.common.database import async_session_factory
+from app.modules.hoondok.bgm.bgm_repository import BgmRepository
+from app.modules.hoondok.bgm.bgm_service import BgmService, read_audio
+from app.modules.hoondok.bgm_models import BgmTrack
+from app.modules.hoondok.media import read_image
 
 ASSETS = BACKEND_DIR / "scripts" / "assets" / "hoondok-bgm"
 TRACKS = [
@@ -54,9 +54,9 @@ async def run(execute: bool) -> int:
             track = BgmTrack(
                 title=title,
                 description=description,
-                image_filename=service._write(image, image_ext),  # noqa: SLF001 — 같은 저장 규칙을 쓴다
+                image_filename=service._write(image, image_ext),  # 같은 저장 규칙을 쓴다
                 image_mime=image_mime,
-                audio_filename=service._write(audio, audio_ext),  # noqa: SLF001
+                audio_filename=service._write(audio, audio_ext),
                 audio_mime=audio_mime,
                 audio_bytes=len(audio),
                 position=await repo.next_position(),

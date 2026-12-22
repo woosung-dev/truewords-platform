@@ -39,9 +39,9 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.core.common.database import async_session_factory  # noqa: E402
-from app.modules.chatbot.repository import ChatbotRepository  # noqa: E402
-from app.modules.chatbot.suggested_service import SuggestedQuestionsService  # noqa: E402
+from app.core.common.database import async_session_factory
+from app.modules.chatbot.repository import ChatbotRepository
+from app.modules.chatbot.suggested_service import SuggestedQuestionsService
 
 logging.basicConfig(
     level=logging.INFO,

@@ -12,15 +12,15 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.modules.hoondok.content_admin.summary_unit_text import (  # noqa: E402
+from app.modules.hoondok.content_admin.summary_unit_text import (
     DOCX_WORKS,
     paragraph_count,
     unit_chunk_span,
     unit_paragraphs,
 )
-from app.modules.hoondok.reading.section_rules import extract_sections  # noqa: E402
-from app.modules.pipeline.chunker import chunk_recursive  # noqa: E402
-from app.modules.pipeline.extractor import extract_text  # noqa: E402
+from app.modules.hoondok.reading.section_rules import extract_sections
+from app.modules.pipeline.chunker import chunk_recursive
+from app.modules.pipeline.extractor import extract_text
 
 # scripture_toc.TOC_DIR 와 같은 폴더(설정을 읽지 않으려고 여기서 다시 적는다)
 TOC_DIR = Path(__file__).resolve().parents[1] / "content/ai-summaries"

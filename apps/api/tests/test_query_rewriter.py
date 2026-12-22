@@ -75,7 +75,7 @@ async def test_rewrite_query_strips_whitespace():
 
 # ---------- condense_query (멀티턴 문맥 해소) ----------
 
-from app.modules.search.query_rewriter import (  # noqa: E402
+from app.modules.search.query_rewriter import (
     CONDENSE_SYSTEM_PROMPT,
     CONDENSE_WITH_TERMS_SYSTEM_PROMPT,
     condense_query,

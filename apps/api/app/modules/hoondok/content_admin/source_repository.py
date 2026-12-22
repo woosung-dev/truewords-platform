@@ -23,7 +23,7 @@ class SourceRepository:
             )
             .scalars()
             .all()
-        )  # noqa: E712
+        )
 
     async def right(self, right_id):
         return await self.session.get(ContentRight, right_id)
@@ -57,7 +57,7 @@ class SourceRepository:
         ).scalar_one_or_none()
 
     async def ranges(self, right_id=None):
-        query = select(SourceRange).where(SourceRange.archived == False)  # noqa: E712
+        query = select(SourceRange).where(SourceRange.archived == False)
         if right_id:
             query = query.where(SourceRange.content_right_id == right_id)
         return list((await self.session.execute(query.order_by(SourceRange.updated_at))).scalars().all())

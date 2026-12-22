@@ -111,7 +111,7 @@ DOMAINS: dict[str, tuple[str, list[str]]] = {
 }
 
 
-def load_tables():  # noqa: ANN201 - SQLAlchemy Table 목록
+def load_tables():  # SQLAlchemy Table 목록
     # export_openapi.py 와 같은 격리: 빈 cwd(.env 자동 로드 차단)·환경 비움·네트워크 차단.
     sys.path.insert(0, str(API_ROOT))
     with (
@@ -135,15 +135,15 @@ def load_tables():  # noqa: ANN201 - SQLAlchemy Table 목록
         return dict(SQLModel.metadata.tables)
 
 
-def base_type(column) -> str:  # noqa: ANN001
+def base_type(column) -> str:
     try:
         name = str(column.type)
-    except Exception:  # noqa: BLE001 - 방언 없이 문자열화가 안 되는 타입
+    except Exception:  # 방언 없이 문자열화가 안 되는 타입
         name = type(column.type).__name__
     return name.split("(")[0].strip().lower().replace(" ", "_") or "unknown"
 
 
-def entity_block(table) -> list[str]:  # noqa: ANN001
+def entity_block(table) -> list[str]:
     lines = [f"  {table.name} {{"]
     for column in table.columns:
         keys = []
@@ -160,7 +160,7 @@ def entity_block(table) -> list[str]:  # noqa: ANN001
     return lines
 
 
-def relationships(table) -> list[tuple[str, str, str, str]]:  # noqa: ANN001
+def relationships(table) -> list[tuple[str, str, str, str]]:
     """(부모, 자식, mermaid 기호, FK 컬럼) 목록."""
     result = []
     for column in table.columns:
@@ -172,7 +172,7 @@ def relationships(table) -> list[tuple[str, str, str, str]]:  # noqa: ANN001
     return result
 
 
-def render(tables) -> str:  # noqa: ANN001
+def render(tables) -> str:
     assigned = [name for _, names in DOMAINS.values() for name in names]
     missing = sorted(set(tables) - set(assigned))
     unknown = sorted(set(assigned) - set(tables))

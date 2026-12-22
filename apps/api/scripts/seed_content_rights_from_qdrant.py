@@ -41,16 +41,16 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from sqlmodel import select  # noqa: E402
+from sqlmodel import select
 
-from app.core.common.clock import utcnow  # noqa: E402
-from app.core.common.database import async_session_factory  # noqa: E402
-from app.core.config import settings  # noqa: E402
-from app.modules.hoondok.models import ContentRight  # noqa: E402
-from app.modules.hoondok.practice.schemas import AuthorityGrade  # noqa: E402
-from app.modules.hoondok.reading.library_series import BOOK_SERIES_TITLES, series_title  # noqa: E402
-from app.modules.pipeline.metadata import classify_book_series  # noqa: E402
-from app.modules.qdrant.raw_client import RawQdrantClient  # noqa: E402
+from app.core.common.clock import utcnow
+from app.core.common.database import async_session_factory
+from app.core.config import settings
+from app.modules.hoondok.models import ContentRight
+from app.modules.hoondok.practice.schemas import AuthorityGrade
+from app.modules.hoondok.reading.library_series import BOOK_SERIES_TITLES, series_title
+from app.modules.pipeline.metadata import classify_book_series
+from app.modules.qdrant.raw_client import RawQdrantClient
 
 # facet 은 운영 Qdrant 에만 있다(구버전은 404). scroll 로 떨어질 때의 페이지 크기.
 _SCROLL_LIMIT = 10000

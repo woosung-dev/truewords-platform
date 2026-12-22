@@ -159,7 +159,7 @@ async def test_cascading_sorts_by_score_descending():
 
 # ── Task 1.3.2: 티어별 실패 격리 테스트 ──────────────────────────────────────
 
-from app.modules.search.exceptions import SearchFailedError  # noqa: E402
+from app.modules.search.exceptions import SearchFailedError
 
 
 @pytest.mark.asyncio

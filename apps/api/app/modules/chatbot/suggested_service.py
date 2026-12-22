@@ -213,7 +213,7 @@ class SuggestedQuestionsService:
             try:
                 await self.generate_for_bot(bot.chatbot_id, days=days)
                 succeeded.append(bot.chatbot_id)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.exception("추천 질문 갱신 실패 — bot=%s", bot.chatbot_id)
                 failed.append({"chatbot_id": bot.chatbot_id, "error": repr(exc)})
         return {
