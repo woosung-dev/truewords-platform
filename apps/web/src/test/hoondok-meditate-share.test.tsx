@@ -151,6 +151,7 @@ function PrayerTest() {
     <>
       {share.panel}
       <button
+        type="button"
         disabled={share.invalid}
         onClick={() => {
           share.finish();
@@ -159,8 +160,12 @@ function PrayerTest() {
       >
         마침
       </button>
-      <button onClick={() => setStage("saved")}>저장 성공</button>
-      <button onClick={() => setStage("failed")}>저장 실패</button>
+      <button type="button" onClick={() => setStage("saved")}>
+        저장 성공
+      </button>
+      <button type="button" onClick={() => setStage("failed")}>
+        저장 실패
+      </button>
       {share.notice}
     </>
   );

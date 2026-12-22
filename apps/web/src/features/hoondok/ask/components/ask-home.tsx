@@ -664,7 +664,7 @@ function AskHomeView({ initialTab }: { initialTab: AskHomeTab }) {
             type="search"
             enterKeyHint="search"
             aria-label="질문 검색어"
-            placeholder={TABS.find((entry) => entry.id === tab)?.label + "에서 질문 찾기"}
+            placeholder={`${TABS.find((entry) => entry.id === tab)?.label}에서 질문 찾기`}
             maxLength={QUERY_MAX}
             // biome-ignore lint/a11y/noAutofocus: 돋보기를 누른 직후의 입력창이라 바로 적을 수 있어야 한다
             autoFocus

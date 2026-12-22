@@ -60,7 +60,6 @@ import WordsPage from "@/app/(hoondok)/words/[id]/page";
 import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/api";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import { shelfCategories } from "@/features/hoondok/library/library-query";
-import { resumeHref } from "@/features/hoondok/library/resume";
 import { clearGuestStorage } from "@/features/hoondok/meditate/guest-draft";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { notesAPI } from "@/features/hoondok/note/notes-api";
@@ -68,7 +67,6 @@ import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoon
 import { aiSummaryListKey, LIBRARY_KEY } from "@/features/hoondok/query-keys";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { identityAPI } from "@/features/identity/api";
-import { onboardingHref } from "@/features/identity/gate";
 
 const USER = { id: "u1", email: "a@b.c", display_name: "효진" };
 const VOLUME = "말씀선집   001권.pdf";

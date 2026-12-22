@@ -390,7 +390,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
 
   it("오늘 처음이면 받은 기록을 남기고 읽기로 넘어간다 → 봉투에 다시 넣기는 원문(밑줄)으로", async () => {
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
-    const { container } = render(wrap(<BookmarkScreen card={CARD} today={TODAY} />));
+    const { container } = render(wrap(<BookmarkScreen card={CARD} />));
     const reinsert = await screen.findByRole("button", { name: /봉투에 다시 넣기/ });
     await waitFor(() => expect(reinsert).toBeEnabled());
     expect(readLocalReceipt(TODAY)).toEqual({ date: TODAY, cardId: CARD.id });
@@ -414,7 +414,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
       return json({ detail: "not found" }, 404);
     });
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
-    const { container } = render(wrap(<BookmarkScreen card={CARD} today={TODAY} below={<p>엮인 줄 자리</p>} />));
+    const { container } = render(wrap(<BookmarkScreen card={CARD} below={<p>엮인 줄 자리</p>} />));
     await screen.findByRole("button", { name: "모음에 담기" });
     const row = container.querySelector(".bmk-send") as HTMLElement;
     expect(
@@ -436,7 +436,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
       removeEventListener: () => {},
     }));
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
-    const { container } = render(wrap(<BookmarkScreen card={CARD} today={TODAY} />));
+    const { container } = render(wrap(<BookmarkScreen card={CARD} />));
     await waitFor(() => expect(container.querySelector(".bmk--read")).not.toBeNull());
     expect(container.querySelector(".bmk-moment")).toHaveAttribute("hidden");
     expect(readLocalReceipt(TODAY)).toEqual({ date: TODAY, cardId: CARD.id });
@@ -445,7 +445,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
   it("오늘 이미 받았으면 받는 순간 무대를 그리지 않는다", async () => {
     writeLocalReceipt({ date: TODAY, cardId: CARD.id });
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
-    const { container } = render(wrap(<BookmarkScreen card={CARD} today={TODAY} />));
+    const { container } = render(wrap(<BookmarkScreen card={CARD} />));
     await waitFor(() => expect(container.querySelector(".bmk--read")).not.toBeNull());
     expect(container.querySelector(".bmk-moment")).toHaveAttribute("hidden");
   });
@@ -453,7 +453,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
   it("말씀 카드 화면: 원문이 닫힌 책이면 봉투에 다시 넣기 버튼이 없다", async () => {
     const locked = { ...CARD, can_read_full_text: false };
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
-    const { container } = render(wrap(<BookmarkScreen card={locked} today={TODAY} />));
+    const { container } = render(wrap(<BookmarkScreen card={locked} />));
     await waitFor(() => expect(container.querySelector(".bmk--read")).not.toBeNull());
     expect(screen.queryByRole("button", { name: /봉투에 다시 넣기/ })).toBeNull();
     expect(screen.getByRole("button", { name: "보내기" })).toBeInTheDocument();
