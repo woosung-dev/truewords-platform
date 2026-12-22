@@ -14,6 +14,7 @@ import re
 from app.core.errors import DomainError, InvalidError, NotFoundError
 from app.modules.hoondok.content_admin.ai_daily_text import chapter_range, extract_jeol
 from app.modules.hoondok.content_admin.evidence_text import join_chunks
+from app.modules.hoondok.content_admin.scripture_toc import WORKS, toc_index, work_toc
 from app.modules.hoondok.content_admin.source_chunks import TAIL_CHUNKS, read_chunks
 from app.modules.hoondok.content_admin.summary_external_text import (
     MAX_UNITS,
@@ -31,13 +32,7 @@ from app.modules.hoondok.content_admin.summary_schemas import (
     SummaryInput,
     SummarySource,
 )
-from app.modules.hoondok.content_admin.summary_service import (
-    WORKS,
-    chunk_point_id,
-    normalize_status,
-    toc_index,
-    work_toc,
-)
+from app.modules.hoondok.content_admin.summary_service import chunk_point_id, normalize_status
 from app.modules.hoondok.content_admin.summary_unit_text import (
     DOCX_WORKS,
     UnitParagraph,

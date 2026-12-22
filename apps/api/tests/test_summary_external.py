@@ -18,11 +18,12 @@ from app.modules.admin.dependencies import get_admin_service, get_current_admin,
 from app.modules.admin.models import AdminAuditLog
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
+from app.modules.hoondok.content_admin.scripture_toc import WORKS, toc_index, work_toc
 from app.modules.hoondok.content_admin.summary_external_service import SummaryExternalService
 from app.modules.hoondok.content_admin.summary_external_text import check_summary, external_prompt, parse_items
 from app.modules.hoondok.content_admin.summary_repository import SummaryRepository
 from app.modules.hoondok.content_admin.summary_router import external_service, service
-from app.modules.hoondok.content_admin.summary_service import WORKS, SummaryService, toc_index, work_toc
+from app.modules.hoondok.content_admin.summary_service import SummaryService
 from app.modules.hoondok.content_admin.summary_unit_text import (
     join_exact,
     missing_numbers,

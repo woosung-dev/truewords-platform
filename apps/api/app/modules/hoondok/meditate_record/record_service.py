@@ -26,7 +26,7 @@ from app.core.common.clock import today_kst, utcnow
 from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.modules.hoondok.ai_daily_models import AiDailyContent
 from app.modules.hoondok.content_admin.ai_daily_text import chapter_range
-from app.modules.hoondok.content_admin.summary_service import toc_entry
+from app.modules.hoondok.content_admin.scripture_toc import toc_entry
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
 from app.modules.hoondok.meditate_record.record_schemas import (
     OWN_CHOICE,

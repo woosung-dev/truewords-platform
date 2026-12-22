@@ -56,8 +56,8 @@ from app.modules.hoondok.content_admin.ai_daily_text import (
     quote_matches,
     start_chunk,
 )
+from app.modules.hoondok.content_admin.scripture_toc import work_toc
 from app.modules.hoondok.content_admin.source_chunks import TAIL_CHUNKS, read_chunks
-from app.modules.hoondok.content_admin.summary_service import work_toc
 from app.modules.hoondok.media import read_image
 
 logger = logging.getLogger(__name__)
