@@ -458,6 +458,22 @@ describe("머리글 제자리 검색", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     pushState.mockRestore();
   });
+  it("모바일 검색 층은 손잡이를 마우스로 끌어 내리면 닫힌다", async () => {
+    show(<HoondokAppShell>본문</HoondokAppShell>);
+    fireEvent.click(
+      within(document.querySelector(".appbar") as HTMLElement).getByRole("button", { name: "말씀 검색" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "말씀 검색" });
+    vi.spyOn(dialog, "offsetHeight", "get").mockReturnValue(400);
+    const grip = dialog.querySelector(".sheet__grip") as HTMLElement;
+    const mouse = { bubbles: true, cancelable: true, button: 0, clientX: 100 };
+    fireEvent(grip, new MouseEvent("pointerdown", { ...mouse, clientY: 50 }));
+    fireEvent(grip, new MouseEvent("pointermove", { ...mouse, clientY: 70 }));
+    fireEvent(grip, new MouseEvent("pointermove", { ...mouse, clientY: 300 }));
+    expect(dialog.style.transform).toContain("translateY");
+    fireEvent(grip, new MouseEvent("pointerup", { ...mouse, clientY: 300 }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
 });
 describe("원문 읽기", () => {
   async function showWords() {

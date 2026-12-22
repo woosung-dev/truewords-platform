@@ -4,6 +4,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/ssr/MagnifyingGl
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import Link from "next/link";
 import { type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from "react";
+import { useSheetDragDismiss } from "@/components/hoondok/use-sheet-drag-dismiss";
 import { useRecentSearches } from "../use-recent-searches";
 import { SEARCH_LABEL, SEARCH_MAX_LENGTH, SEARCH_PLACEHOLDER, submitSearch, WordSearchBody } from "./word-search";
 
@@ -25,6 +26,8 @@ export function HeaderSearch({
 }) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useSheetDragDismiss(sheetRef, onClose);
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState<string | null>(null);
   const isMobile = variant === "mobile";
@@ -87,6 +90,8 @@ export function HeaderSearch({
   return (
     <div
       id={id}
+      // 하단 시트 모양일 때만 끌어 닫는다. PC 패널에는 ref 를 걸지 않아 훅이 아무 일도 하지 않는다
+      ref={isMobile ? sheetRef : undefined}
       className={`hs hs--${variant}`}
       role="dialog"
       aria-modal="true"
@@ -94,6 +99,7 @@ export function HeaderSearch({
       onKeyDown={onKeyDown}
       onClick={onLinkClick}
     >
+      {isMobile && <div className="sheet__grip" aria-hidden="true" />}
       <div className="hs__title">
         <h2>{SEARCH_LABEL}</h2>
         <button type="button" className="icon-btn" onClick={onClose} aria-label="검색 닫기">
