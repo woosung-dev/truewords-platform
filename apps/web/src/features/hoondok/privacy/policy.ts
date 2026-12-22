@@ -6,7 +6,7 @@
 export const PRIVACY_EFFECTIVE_DATE = "2026년 12월 22일";
 
 /** 처리방침 버전. 문구·형식만 바꿔도 올린다. */
-export const PRIVACY_VERSION = "2.1";
+export const PRIVACY_VERSION = "2.2";
 
 /** 이전 시행일 (최신이 앞). 화면에는 싣지 않고 기록으로만 남긴다. */
 export const PRIVACY_HISTORY: readonly string[] = [

@@ -166,7 +166,10 @@ export default function HoondokPrivacyPage() {
       </Article>
 
       <Article id="changes">
-        <p>이 방침은 {PRIVACY_EFFECTIVE_DATE}부터 시행합니다. 내용을 바꾸면 시행 7일 전에 앱 안에서 알립니다.</p>
+        <p>
+          이 방침은 {PRIVACY_EFFECTIVE_DATE}부터 시행합니다. 이번에 방문 통계의 수집 항목(검색어 등)과 보관 기간을
+          고쳤습니다. 내용을 바꾸면 이 화면에 공개합니다.
+        </p>
       </Article>
     </article>
   );
