@@ -138,7 +138,9 @@ async def delete_identity(
 
 
 def _unavailable() -> IdentityError:
-    return IdentityError(status.HTTP_404_NOT_FOUND, "OAUTH_PROVIDER_UNAVAILABLE", "지금은 이 방법으로 로그인할 수 없어요")
+    return IdentityError(
+        status.HTTP_404_NOT_FOUND, "OAUTH_PROVIDER_UNAVAILABLE", "지금은 이 방법으로 로그인할 수 없어요"
+    )
 
 
 @router.post(
@@ -195,7 +197,8 @@ def _redirect(
 ) -> RedirectResponse:
     """콜백은 항상 302 — 성공·실패 모두 흐름 쿠키를 지우고 캐시·Referer 로 코드가 새지 않게 한다."""
     response = RedirectResponse(
-        oauth_flow.result_url(status=status_, error=error, return_to=return_to, base=base), status_code=status.HTTP_302_FOUND
+        oauth_flow.result_url(status=status_, error=error, return_to=return_to, base=base),
+        status_code=status.HTTP_302_FOUND,
     )
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -258,4 +261,3 @@ async def oauth_callback(
             token = IdentityService.issue_token(outcome.session_user)
         _set_cookie(redirect, token)
     return redirect
-

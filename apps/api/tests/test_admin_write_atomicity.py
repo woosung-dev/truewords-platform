@@ -12,27 +12,27 @@ from sqlmodel import SQLModel, select
 from testcontainers.core.container import DockerContainer
 
 import app.main  # noqa: F401 — 모든 FK 모델 등록
-from app.modules.admin.models import AdminUser, AdminAuditLog
+from app.modules.admin.models import AdminAuditLog, AdminUser
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
+from app.modules.chatbot.models import ChatbotConfig
 from app.modules.chatbot.repository import ChatbotRepository
 from app.modules.chatbot.schemas import ChatbotConfigCreate, ChatbotConfigUpdate
 from app.modules.chatbot.service import ChatbotService
-from app.modules.chatbot.models import ChatbotConfig
 from app.modules.hoondok.cards.cards_repository import CardRepository
-from app.modules.hoondok.cards.cards_service import CardAdminService
 from app.modules.hoondok.cards.cards_schemas import CardAdminCreate, CardAdminUpdate
-from app.modules.hoondok.reading.journey_repository import JourneyRepository
-from app.modules.hoondok.reading.journey_service import JourneyService
-from app.modules.hoondok.reading.journey_schemas import ContentRightInput
-from app.modules.hoondok.reading.library_repository import LibraryRepository
-from app.modules.hoondok.reading.library_service import LibraryService
-from app.modules.hoondok.reading.library_schemas import BulkRightsInput
+from app.modules.hoondok.cards.cards_service import CardAdminService
 from app.modules.hoondok.models import (
     ContentRight,
     WordCard,
 )
 from app.modules.hoondok.practice.repository import JeongseongRepository
+from app.modules.hoondok.reading.journey_repository import JourneyRepository
+from app.modules.hoondok.reading.journey_schemas import ContentRightInput
+from app.modules.hoondok.reading.journey_service import JourneyService
+from app.modules.hoondok.reading.library_repository import LibraryRepository
+from app.modules.hoondok.reading.library_schemas import BulkRightsInput
+from app.modules.hoondok.reading.library_service import LibraryService
 
 
 @pytest.fixture(scope="module")
@@ -65,9 +65,7 @@ async def database(postgres_url):
     bootstrap = create_async_engine(postgres_url)
     async with bootstrap.begin() as conn:
         await conn.execute(text(f'CREATE SCHEMA "{schema}"'))
-    engine = create_async_engine(
-        postgres_url, connect_args={"server_settings": {"search_path": schema}}
-    )
+    engine = create_async_engine(postgres_url, connect_args={"server_settings": {"search_path": schema}})
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all)
     factory = async_sessionmaker(engine, expire_on_commit=False)
@@ -84,9 +82,7 @@ async def database(postgres_url):
 async def prepare(session, case, audit, actor):
     """준비 데이터는 먼저 확정하고, 실제 감사 포함 쓰기 interface를 반환한다."""
     if case.startswith("right"):
-        service = JourneyService(
-            JourneyRepository(session), AsyncMock(), JeongseongRepository(session)
-        )
+        service = JourneyService(JourneyRepository(session), AsyncMock(), JeongseongRepository(session))
         data = ContentRightInput(
             volume="v",
             work_title="원문",
@@ -95,9 +91,7 @@ async def prepare(session, case, audit, actor):
             book_series="father_anthology",
         )
         if case == "right-create":
-            return lambda: service.save_right_with_audit(
-                data, audit, actor
-            ), ContentRight
+            return lambda: service.save_right_with_audit(data, audit, actor), ContentRight
         row = await service.save_right(data)
         if case == "right-bulk":
             library = LibraryService(LibraryRepository(session), AsyncMock())
@@ -108,13 +102,9 @@ async def prepare(session, case, audit, actor):
                 scope_full_text=False,
                 scope_jeongseong=False,
             )
-            return lambda: library.bulk_update_with_audit(
-                patch, audit, actor
-            ), ContentRight
+            return lambda: library.bulk_update_with_audit(patch, audit, actor), ContentRight
         patch = data.model_copy(update={"work_title": "변경"})
-        return lambda: service.save_right_with_audit(
-            patch, audit, actor, row.id
-        ), ContentRight
+        return lambda: service.save_right_with_audit(patch, audit, actor, row.id), ContentRight
     if case.startswith("card"):
         service = CardAdminService(CardRepository(session))
         data = CardAdminCreate(
@@ -128,9 +118,7 @@ async def prepare(session, case, audit, actor):
         if case == "card-create":
             return lambda: service.create_with_audit(data, audit, actor), WordCard
         row = await service.create(data)
-        return lambda: service.update_with_audit(
-            row.id, CardAdminUpdate(status="retired"), audit, actor
-        ), WordCard
+        return lambda: service.update_with_audit(row.id, CardAdminUpdate(status="retired"), audit, actor), WordCard
     if case.startswith("admin-user"):
         from app.modules.admin.schemas import CreateAdminRequest
 
@@ -166,9 +154,7 @@ CASES = [
 
 @pytest.mark.parametrize("case", CASES)
 @pytest.mark.parametrize("failure", [None, "insert", "commit"])
-async def test_admin_write_and_audit_commit_together(
-    database, case, failure, monkeypatch
-):
+async def test_admin_write_and_audit_commit_together(database, case, failure, monkeypatch):
     async with database() as session:
         actor = AdminUser(email="actor@example.com", hashed_password="test")
         session.add(actor)
@@ -176,12 +162,7 @@ async def test_admin_write_and_audit_commit_together(
         repo = AdminRepository(session)
         audit = AdminService(repo)
         operation, model = await prepare(session, case, audit, actor.id)
-        before = [
-            row.model_dump()
-            for row in (
-                await session.execute(select(model).order_by(model.id))
-            ).scalars()
-        ]
+        before = [row.model_dump() for row in (await session.execute(select(model).order_by(model.id))).scalars()]
         if failure:
             monkeypatch.setattr(
                 repo,
@@ -194,10 +175,7 @@ async def test_admin_write_and_audit_commit_together(
             await operation()
     # 같은 identity map을 보지 않고 새 연결에서 확정된 결과를 확인한다.
     async with database() as fresh:
-        after = [
-            row.model_dump()
-            for row in (await fresh.execute(select(model).order_by(model.id))).scalars()
-        ]
+        after = [row.model_dump() for row in (await fresh.execute(select(model).order_by(model.id))).scalars()]
         logs = list((await fresh.execute(select(AdminAuditLog))).scalars())
         if failure:
             assert after == before

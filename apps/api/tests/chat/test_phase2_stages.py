@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
 from unittest.mock import AsyncMock, patch
+
+import pytest
 
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.stages.query_rewrite import QueryRewriteStage
@@ -34,8 +35,12 @@ def _make_runtime(rerank_enabled=True, query_rewrite_enabled=True):
 
 def _make_result(score=0.5, rerank_score=None):
     return SearchResult(
-        text="t", volume="v", chunk_index=0, score=score,
-        source="A", rerank_score=rerank_score,
+        text="t",
+        volume="v",
+        chunk_index=0,
+        score=score,
+        source="A",
+        rerank_score=rerank_score,
     )
 
 
@@ -49,11 +54,13 @@ class TestQueryRewriteStage:
         with (
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.rewrite_query",
-                new_callable=AsyncMock, return_value="재작성된 질문",
+                new_callable=AsyncMock,
+                return_value="재작성된 질문",
             ),
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
-                new_callable=AsyncMock, return_value=[0.2] * 10,
+                new_callable=AsyncMock,
+                return_value=[0.2] * 10,
             ),
         ):
             result = await QueryRewriteStage().execute(ctx)
@@ -97,7 +104,8 @@ class TestQueryRewriteStage:
         with (
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.condense_query",
-                new_callable=AsyncMock, return_value="효자 실천 방법은 무엇인가요?",
+                new_callable=AsyncMock,
+                return_value="효자 실천 방법은 무엇인가요?",
             ) as mock_condense,
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.rewrite_query",
@@ -105,7 +113,8 @@ class TestQueryRewriteStage:
             ) as mock_rewrite,
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
-                new_callable=AsyncMock, return_value=[0.2] * 10,
+                new_callable=AsyncMock,
+                return_value=[0.2] * 10,
             ),
         ):
             result = await QueryRewriteStage().execute(ctx)
@@ -139,11 +148,13 @@ class TestQueryRewriteStage:
         with (
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.condense_query",
-                new_callable=AsyncMock, return_value="효자 실천 방법",
+                new_callable=AsyncMock,
+                return_value="효자 실천 방법",
             ) as mock_condense,
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
-                new_callable=AsyncMock, return_value=[0.2] * 10,
+                new_callable=AsyncMock,
+                return_value=[0.2] * 10,
             ),
         ):
             result = await QueryRewriteStage().execute(ctx)
@@ -171,7 +182,8 @@ class TestQueryRewriteStage:
         with (
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.condense_query",
-                new_callable=AsyncMock, return_value="독립적인 질문입니다",
+                new_callable=AsyncMock,
+                return_value="독립적인 질문입니다",
             ),
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
@@ -196,7 +208,8 @@ class TestRerankStage:
         reranked = [_make_result(0.5, rerank_score=0.9), _make_result(0.3, rerank_score=0.7)]
         with patch(
             "app.modules.chat.pipeline.stages.rerank.rerank",
-            new_callable=AsyncMock, return_value=reranked,
+            new_callable=AsyncMock,
+            return_value=reranked,
         ):
             result = await RerankStage().execute(ctx)
 
@@ -222,7 +235,8 @@ class TestSafetyOutputStage:
 
         with patch(
             "app.modules.chat.pipeline.stages.safety_output.apply_safety_layer",
-            new_callable=AsyncMock, return_value="safe answer",
+            new_callable=AsyncMock,
+            return_value="safe answer",
         ):
             result = await SafetyOutputStage().execute(ctx)
 

@@ -16,9 +16,7 @@ Direction = Annotated[str, StringConstraints(max_length=1000)]
 
 
 class StudioInput(BaseModel):
-    model_config = ConfigDict(
-        str_strip_whitespace=True, extra="forbid", from_attributes=True
-    )
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid", from_attributes=True)
     title: Annotated[str, StringConstraints(min_length=1, max_length=80)]
 
 
@@ -39,9 +37,7 @@ class HeroPromptInput(StudioInput):
             if not self.scene or not all(directions):
                 raise ValueError("장면, 구도와 네 시간대를 입력해 주세요")
         elif any(directions) or bool(self.scene) != (self.method == "free"):
-            raise ValueError(
-                "자유 작성에는 요청문을, 화풍 전용에는 화풍만 입력해 주세요"
-            )
+            raise ValueError("자유 작성에는 요청문을, 화풍 전용에는 화풍만 입력해 주세요")
         return self
 
 
@@ -88,11 +84,7 @@ class HeroStudio(HeroService):
         actor: UUID,
         key: UUID | None = None,
     ) -> HeroPromptView:
-        item = (
-            (await self._prompt(key)).sqlmodel_update(data.model_dump())
-            if key
-            else HeroPrompt.model_validate(data)
-        )
+        item = (await self._prompt(key)).sqlmodel_update(data.model_dump()) if key else HeroPrompt.model_validate(data)
         await self.repo.save(item)
         result = HeroPromptView.model_validate(item)
         # 프롬프트 본문은 감사 로그에 복제하지 않는다.
@@ -116,11 +108,7 @@ class HeroStudio(HeroService):
             await self._prompt(data.prompt_id)
         for slot in SLOTS:
             await self.validate_image(getattr(data, slot))
-        item = (
-            (await self._set(key)).sqlmodel_update(data.model_dump())
-            if key
-            else HeroSet.model_validate(data)
-        )
+        item = (await self._set(key)).sqlmodel_update(data.model_dump()) if key else HeroSet.model_validate(data)
         await self.repo.save(item)
         result = HeroSetView.model_validate(item)
         await audit.log_audit(
@@ -146,6 +134,4 @@ class HeroStudio(HeroService):
     async def delete_set(self, key: UUID, audit: AdminService, actor: UUID) -> None:
         item = await self._set(key)
         await self.repo.delete(item)
-        await audit.log_audit(
-            actor, "hero.set.delete", "hoondok_hero_sets", key, {"title": item.title}
-        )
+        await audit.log_audit(actor, "hero.set.delete", "hoondok_hero_sets", key, {"title": item.title})

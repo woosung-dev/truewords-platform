@@ -31,9 +31,7 @@ class LibraryCategorySeries(SQLModel, table=True):
 
     __tablename__ = "hoondok_library_category_series"  # pyright: ignore[reportAssignmentType]
 
-    series_key: str = Field(
-        max_length=200, primary_key=True
-    )  # content_rights.book_series 키
+    series_key: str = Field(max_length=200, primary_key=True)  # content_rights.book_series 키
     category_id: uuid.UUID = Field(
         sa_column=Column(
             Uuid,

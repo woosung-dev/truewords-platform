@@ -80,7 +80,6 @@ def test_predict_outcome_qdrant_only_no_db():
 # ---------------------------------------------------------------------------
 
 
-
 def test_complete_job_accepts_total_chunks_kwarg():
     """skip 단축 경로 + 정상 완료 모두 total_chunks 키워드 인자로 복구 가능해야 함."""
     import inspect

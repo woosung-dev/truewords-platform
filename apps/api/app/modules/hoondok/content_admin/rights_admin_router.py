@@ -12,8 +12,8 @@ from app.modules.admin.dependencies import (
     verify_csrf,
 )
 from app.modules.admin.service import AdminService
-from app.modules.hoondok.media import MAX_IMAGE_BYTES
 from app.modules.hoondok.dependencies import get_journey_service, get_library_service
+from app.modules.hoondok.media import MAX_IMAGE_BYTES
 from app.modules.hoondok.reading.journey_schemas import ContentRightInput, ContentRightResponse
 from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.reading.library_schemas import (
@@ -36,9 +36,7 @@ async def list_content_rights(
     service: JourneyService = Depends(get_journey_service),
     admin: AdminPrincipal = Depends(get_current_admin),
 ) -> list[ContentRightResponse]:
-    return [
-        ContentRightResponse.model_validate(r) for r in await service.list_rights()
-    ]
+    return [ContentRightResponse.model_validate(r) for r in await service.list_rights()]
 
 
 @router.post("", response_model=ContentRightResponse, status_code=201)

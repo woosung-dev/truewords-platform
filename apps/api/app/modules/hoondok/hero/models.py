@@ -40,9 +40,7 @@ class HeroSet(SQLModel, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     title: str = Field(max_length=80)
     category: str = Field(max_length=32)
-    prompt_id: UUID | None = Field(
-        default=None, foreign_key="hoondok_hero_prompts.id", ondelete="SET NULL"
-    )
+    prompt_id: UUID | None = Field(default=None, foreign_key="hoondok_hero_prompts.id", ondelete="SET NULL")
     dawn: str = Field(max_length=36)
     day: str = Field(max_length=36)
     dusk: str = Field(max_length=36)

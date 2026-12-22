@@ -5,14 +5,13 @@ from datetime import datetime, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 with patch("app.main.init_db", new_callable=AsyncMock):
     from app.main import app
 
 from app.modules.admin.analytics_repository import AnalyticsRepository
-from app.modules.admin.dependencies import get_analytics_repository
-from app.modules.admin.dependencies import get_current_admin
+from app.modules.admin.dependencies import get_analytics_repository, get_current_admin
 
 
 def _mock_admin():
@@ -41,9 +40,7 @@ def _clear_repo_override():
 
 
 @pytest.mark.asyncio
-async def test_query_details_returns_empty_when_no_occurrences(
-    async_client, override_admin_auth
-):
+async def test_query_details_returns_empty_when_no_occurrences(async_client, override_admin_auth):
     repo = AsyncMock(spec=AnalyticsRepository)
     repo.get_query_details.return_value = {
         "query_text": "존재하지 않는 질문",
@@ -70,9 +67,7 @@ async def test_query_details_returns_empty_when_no_occurrences(
 
 
 @pytest.mark.asyncio
-async def test_query_details_returns_full_occurrence_payload(
-    async_client, override_admin_auth
-):
+async def test_query_details_returns_full_occurrence_payload(async_client, override_admin_auth):
     user_msg_id = uuid.uuid4()
     assistant_msg_id = uuid.uuid4()
     session_id = uuid.uuid4()
@@ -145,9 +140,7 @@ async def test_query_details_returns_full_occurrence_payload(
 
 
 @pytest.mark.asyncio
-async def test_query_details_handles_missing_answer_and_deleted_bot(
-    async_client, override_admin_auth
-):
+async def test_query_details_handles_missing_answer_and_deleted_bot(async_client, override_admin_auth):
     repo = AsyncMock(spec=AnalyticsRepository)
     repo.get_query_details.return_value = {
         "query_text": "안녕",

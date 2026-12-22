@@ -101,9 +101,7 @@ def to_candidate(result: SearchResult) -> dict:
     }
 
 
-def filter_results(
-    results: list[SearchResult], *, min_len: int, max_len: int, limit: int
-) -> list[dict]:
+def filter_results(results: list[SearchResult], *, min_len: int, max_len: int, limit: int) -> list[dict]:
     """길이 범위 + 카드 적합성으로 거르고 상위 limit 건을 후보로 변환.
 
     `chunk_id` 가 빈 결과(legacy point)는 제외한다 — 원문 역추적이 불가능한 편성을

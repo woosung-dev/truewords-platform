@@ -27,9 +27,7 @@ def stub_artifacts():
         "batch_rows_deleted": 0,
         "skipped": [],
     }
-    with patch.object(
-        data_router, "_delete_volume_artifacts", AsyncMock(return_value=result)
-    ):
+    with patch.object(data_router, "_delete_volume_artifacts", AsyncMock(return_value=result)):
         yield
 
 
@@ -45,8 +43,6 @@ async def test_delete_volume_audit_log_has_admin_email(stub_artifacts, caplog):
 @pytest.mark.asyncio
 async def test_delete_volumes_bulk_audit_log_has_admin_email(stub_artifacts, caplog):
     with caplog.at_level(logging.WARNING, logger=data_router.logger.name):
-        response = await data_router.delete_volumes_bulk(
-            VolumeDeleteRequest(volumes=["v"]), ADMIN, MagicMock()
-        )
+        response = await data_router.delete_volumes_bulk(VolumeDeleteRequest(volumes=["v"]), ADMIN, MagicMock())
     assert "admin=admin@example.com" in caplog.text
     assert response.deleted_volumes == ["v"]

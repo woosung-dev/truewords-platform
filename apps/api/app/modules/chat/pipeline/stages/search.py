@@ -30,8 +30,7 @@ def _to_search_config(smc: SearchModeConfig, default_tiers: list[TierConfig]) ->
     tiers = smc.tiers or default_tiers
     return CascadingConfig(
         tiers=[
-            SearchTier(sources=t.sources, min_results=t.min_results, score_threshold=t.score_threshold)
-            for t in tiers
+            SearchTier(sources=t.sources, min_results=t.min_results, score_threshold=t.score_threshold) for t in tiers
         ]
     )
 
@@ -59,14 +58,20 @@ class SearchStage:
         start = time.monotonic()
         if isinstance(search_config, WeightedConfig):
             ctx.results = await weighted_search(
-                qdrant, query, search_config, top_k=50,
+                qdrant,
+                query,
+                search_config,
+                top_k=50,
                 dense_embedding=ctx.query_embedding,
                 collection_name=resolved.main,
                 query_metadata=ctx.query_metadata,
             )
         else:
             ctx.results = await cascading_search(
-                qdrant, query, search_config, top_k=50,
+                qdrant,
+                query,
+                search_config,
+                top_k=50,
                 dense_embedding=ctx.query_embedding,
                 collection_name=resolved.main,
                 query_metadata=ctx.query_metadata,

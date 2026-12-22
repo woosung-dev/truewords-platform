@@ -56,9 +56,7 @@ def _answers(body: dict) -> dict:
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     tables = [User, UserIdentity, UserPersonalRow]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
@@ -87,7 +85,12 @@ async def test_empty_then_save_and_replace(ctx: Ctx):
     assert _answers(res.json()) == ANSWERS and res.json()["updated_at"] is not None
     # 답 전체를 바꾼다 — 빠진 칸은 비운다. 같은 키가 두 번 오면 한 번만 둔다
     body = ctx.put(me, {"interests": ["peace", "peace"], "moods": ["joy", "worry"]}).json()
-    assert _answers(body) == {"interests": ["peace"], "moods": ["joy", "worry"], "reading_time": None, "reading_length": None}
+    assert _answers(body) == {
+        "interests": ["peace"],
+        "moods": ["joy", "worry"],
+        "reading_time": None,
+        "reading_length": None,
+    }
     assert _answers(ctx.as_user(me).get(URL).json()) == _answers(body)
 
 

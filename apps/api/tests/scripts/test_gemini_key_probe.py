@@ -8,6 +8,7 @@
 SDK 를 mock 하지 않는다. 검사 대상은 예외 → 코드 → 사람이 읽는 detail 로 가는
 **우리 로직**이고, 예외 객체는 실제 `google.genai.errors` 클래스로 만든다.
 """
+
 from __future__ import annotations
 
 import httpx
@@ -16,9 +17,9 @@ from google.genai import errors
 
 from scripts.gemini_key_probe import (
     EMBED_DIM,
+    BudgetExceeded,
     DimensionMismatch,
     EmptyEmbedding,
-    BudgetExceeded,
     Probe,
     classify,
     compose,
@@ -183,9 +184,7 @@ def test_compose_both_failed_different_codes_reports_both():
 
 def test_compose_generate_only_failure_says_key_is_alive():
     """이 분기가 검사 행을 하나로 합칠 수 있는 근거다 — 원인을 갈라 준다."""
-    verdict, detail = compose(
-        _ok("embed", f"{EMBED_DIM}d"), _fail("generate", "404-NOT_FOUND"), FINGERPRINT, TIER
-    )
+    verdict, detail = compose(_ok("embed", f"{EMBED_DIM}d"), _fail("generate", "404-NOT_FOUND"), FINGERPRINT, TIER)
     assert verdict == "FAIL"
     assert "키는 살아 있다" in detail
     assert "MODEL_* 갱신" in detail
@@ -193,9 +192,7 @@ def test_compose_generate_only_failure_says_key_is_alive():
 
 
 def test_compose_embed_only_failure_says_key_is_alive():
-    verdict, detail = compose(
-        _fail("embed", "dim-3072"), _ok("generate", "tok in=1/out=1/think=0"), FINGERPRINT, TIER
-    )
+    verdict, detail = compose(_fail("embed", "dim-3072"), _ok("generate", "tok in=1/out=1/think=0"), FINGERPRINT, TIER)
     assert verdict == "FAIL"
     assert "키는 살아 있다" in detail
     assert "Qdrant" in detail
@@ -215,9 +212,7 @@ def test_compose_embed_only_failure_says_key_is_alive():
         ("dim-3072", "Qdrant", "요청 인자"),
     ],
 )
-def test_compose_one_sided_failure_hint_matches_the_cause(
-    code: str, must_contain: str, must_not_contain: str
-):
+def test_compose_one_sided_failure_hint_matches_the_cause(code: str, must_contain: str, must_not_contain: str):
     _, detail = compose(_ok("embed", f"{EMBED_DIM}d"), _fail("generate", code), FINGERPRINT, TIER)
     assert "키는 살아 있다" in detail
     assert must_contain in detail
@@ -225,9 +220,7 @@ def test_compose_one_sided_failure_hint_matches_the_cause(
 
 
 def test_compose_not_run_budget_blames_the_preceding_surface():
-    _, detail = compose(
-        _ok("embed", f"{EMBED_DIM}d"), _fail("generate", "not-run-budget"), FINGERPRINT, TIER
-    )
+    _, detail = compose(_ok("embed", f"{EMBED_DIM}d"), _fail("generate", "not-run-budget"), FINGERPRINT, TIER)
     assert "앞 surface 가 느렸다" in detail
 
 

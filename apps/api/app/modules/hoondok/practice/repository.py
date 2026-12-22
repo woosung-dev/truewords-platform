@@ -26,9 +26,7 @@ class DailyReadingRepository:
         self.session = session
 
     async def get_by_date(self, reading_date: date) -> DailyReading | None:
-        result = await self.session.execute(
-            select(DailyReading).where(DailyReading.reading_date == reading_date)
-        )
+        result = await self.session.execute(select(DailyReading).where(DailyReading.reading_date == reading_date))
         return result.scalar_one_or_none()
 
     async def list_scheduled_dates(self, start: date, end: date) -> set[date]:
@@ -134,7 +132,6 @@ class MissionLogRepository:
             .group_by(MissionLog.kind)
         )
         return {str(kind): int(n) for kind, n in result.all()}
-
 
     async def count_star_users_on(self, mission_date: date) -> int:
         """그날 별이 켜진 서로 다른 사용자 수. 소프트 삭제(deleted_at) 사용자는 뺀다.

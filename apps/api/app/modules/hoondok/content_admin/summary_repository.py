@@ -1,15 +1,17 @@
 """요약 영속화와 단위별 행 잠금."""
 
 import uuid
+
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+
 from app.core.errors import ConflictError
 from app.modules.hoondok.models import ContentRight, VolumeSection
 from app.modules.hoondok.summary_models import (
-    SummaryUnit,
-    SummaryRevision,
     SummaryAsset,
+    SummaryRevision,
+    SummaryUnit,
 )
 
 
@@ -21,9 +23,7 @@ class SummaryRepository:
         q = select(SummaryUnit)
         if right_id:
             q = q.where(SummaryUnit.content_right_id == right_id)
-        return list(
-            (await self.session.execute(q.order_by(SummaryUnit.slug))).scalars().all()
-        )
+        return list((await self.session.execute(q.order_by(SummaryUnit.slug))).scalars().all())
 
     async def published_units(self, right_id=None):
         """공개 개정본이 있는 단위와 그 개정본을 한 번에 읽는다."""
@@ -49,33 +49,19 @@ class SummaryRepository:
 
     async def sections(self, volume):
         q = select(VolumeSection).where(VolumeSection.volume == volume)
-        return list(
-            (await self.session.execute(q.order_by(VolumeSection.position)))
-            .scalars()
-            .all()
-        )
+        return list((await self.session.execute(q.order_by(VolumeSection.position))).scalars().all())
 
     async def revision(self, revision_id):
         return await self.session.get(SummaryRevision, revision_id)
 
     async def assets(self, unit_id):
         return list(
-            (
-                await self.session.execute(
-                    select(SummaryAsset).where(SummaryAsset.unit_id == unit_id)
-                )
-            )
-            .scalars()
-            .all()
+            (await self.session.execute(select(SummaryAsset).where(SummaryAsset.unit_id == unit_id))).scalars().all()
         )
 
     async def revisions(self, unit_id):
         return list(
-            (
-                await self.session.execute(
-                    select(SummaryRevision).where(SummaryRevision.unit_id == unit_id)
-                )
-            )
+            (await self.session.execute(select(SummaryRevision).where(SummaryRevision.unit_id == unit_id)))
             .scalars()
             .all()
         )

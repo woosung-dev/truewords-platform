@@ -4,8 +4,8 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlmodel import Field, SQLModel, Column
 from sqlalchemy import JSON
+from sqlmodel import Column, Field, SQLModel
 
 from app.core.common.clock import utcnow
 

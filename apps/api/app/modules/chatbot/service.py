@@ -2,7 +2,6 @@
 
 import uuid
 
-
 from app.core.errors import ConflictError, NotFoundError
 from app.modules.admin.service import AdminService
 from app.modules.chat.prompt import BASE_SYSTEM_PROMPT
@@ -61,9 +60,7 @@ class ChatbotService:
         config = await self.repo.get_by_chatbot_id(chatbot_id)
         return config.id if config else None
 
-    async def build_runtime_config(
-        self, chatbot_id: str | None
-    ) -> ChatbotRuntimeConfig | None:
+    async def build_runtime_config(self, chatbot_id: str | None) -> ChatbotRuntimeConfig | None:
         """ChatbotConfig → ChatbotRuntimeConfig (불변 단일 객체) 조립.
 
         chatbot_id is None  → None 반환 (router 측에서 시스템 기본값 분기)
@@ -153,16 +150,16 @@ class ChatbotService:
             )
         # SearchTiersConfig → dict 변환 (JSONB 저장)
         dump = data.model_dump()
-        dump["search_tiers"] = dump["search_tiers"] if isinstance(dump["search_tiers"], dict) else data.search_tiers.model_dump()
+        dump["search_tiers"] = (
+            dump["search_tiers"] if isinstance(dump["search_tiers"], dict) else data.search_tiers.model_dump()
+        )
         config = ChatbotConfig(**dump)
         saved = await self.repo.create(config)
         if commit:
             await self.repo.commit()
         return saved
 
-    async def update(
-        self, config_id: uuid.UUID, data: ChatbotConfigUpdate, *, commit: bool = True
-    ) -> ChatbotConfig:
+    async def update(self, config_id: uuid.UUID, data: ChatbotConfigUpdate, *, commit: bool = True) -> ChatbotConfig:
         config = await self.repo.get_by_id(config_id)
         if config is None:
             raise NotFoundError(
@@ -181,7 +178,9 @@ class ChatbotService:
             await self.repo.commit()
         return updated
 
-    async def create_with_audit(self, data: ChatbotConfigCreate, audit: AdminService, actor_id: uuid.UUID) -> ChatbotConfig:
+    async def create_with_audit(
+        self, data: ChatbotConfigCreate, audit: AdminService, actor_id: uuid.UUID
+    ) -> ChatbotConfig:
         config = await self.create(data, commit=False)
         await audit.log_audit(
             admin_user_id=actor_id,
@@ -192,7 +191,9 @@ class ChatbotService:
         )
         return config
 
-    async def update_with_audit(self, config_id: uuid.UUID, data: ChatbotConfigUpdate, audit: AdminService, actor_id: uuid.UUID) -> ChatbotConfig:
+    async def update_with_audit(
+        self, config_id: uuid.UUID, data: ChatbotConfigUpdate, audit: AdminService, actor_id: uuid.UUID
+    ) -> ChatbotConfig:
         config = await self.update(config_id, data, commit=False)
         await audit.log_audit(
             admin_user_id=actor_id,

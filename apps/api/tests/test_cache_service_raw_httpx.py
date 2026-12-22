@@ -13,7 +13,6 @@ import pytest
 
 from app.modules.cache.service import SemanticCacheService
 
-
 # ─── check_cache ───────────────────────────────────────────────────────────────
 
 
@@ -68,8 +67,7 @@ async def test_check_cache_hits_returns_cache_hit(monkeypatch):
     assert captured["body"]["score_threshold"] == svc.threshold
     assert captured["body"]["limit"] == 1
     # chatbot_id 필터 포함
-    chatbot_filter = [c for c in captured["body"]["filter"]["must"]
-                      if c.get("key") == "chatbot_id"]
+    chatbot_filter = [c for c in captured["body"]["filter"]["must"] if c.get("key") == "chatbot_id"]
     assert len(chatbot_filter) == 1
 
 
@@ -165,8 +163,11 @@ async def test_store_cache_puts_point(monkeypatch):
 
     svc = SemanticCacheService()
     await svc.store_cache(
-        query="q", query_embedding=[0.1] * 1536,
-        answer="a", sources=[], chatbot_id="cb1",
+        query="q",
+        query_embedding=[0.1] * 1536,
+        answer="a",
+        sources=[],
+        chatbot_id="cb1",
     )
 
     assert captured["url"].endswith(f"/collections/{svc.collection}/points")
@@ -202,7 +203,10 @@ async def test_store_cache_without_chatbot_id(monkeypatch):
     monkeypatch.setattr(httpx.AsyncClient, "put", mock_put)
     svc = SemanticCacheService()
     await svc.store_cache(
-        query="q", query_embedding=[0.1] * 1536, answer="a", sources=[],
+        query="q",
+        query_embedding=[0.1] * 1536,
+        answer="a",
+        sources=[],
     )
     point = captured["body"]["points"][0]
     assert point["payload"]["chatbot_id"] == ""
@@ -219,7 +223,10 @@ async def test_store_cache_swallows_errors(monkeypatch):
     svc = SemanticCacheService()
     # 예외 없이 그냥 종료되어야 함
     await svc.store_cache(
-        query="q", query_embedding=[0.1] * 1536, answer="a", sources=[],
+        query="q",
+        query_embedding=[0.1] * 1536,
+        answer="a",
+        sources=[],
     )
 
 
@@ -282,9 +289,7 @@ async def test_check_cache_includes_corpus_filter_when_provided(monkeypatch):
 
     monkeypatch.setattr(httpx.AsyncClient, "post", mock_post)
     svc = SemanticCacheService()
-    await svc.check_cache(
-        [0.1] * 1536, chatbot_id="cb1", corpus_updated_at=1700000000.0
-    )
+    await svc.check_cache([0.1] * 1536, chatbot_id="cb1", corpus_updated_at=1700000000.0)
 
     must = captured["body"]["filter"]["must"]
     corpus_filter = [c for c in must if c.get("key") == "corpus_updated_at"]

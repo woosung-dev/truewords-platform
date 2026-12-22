@@ -10,17 +10,17 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.core.common.clock import utcnow
+from app.modules.chat.models import MessageRole
+from app.modules.chat.pipeline.context import ChatContext
+from app.modules.chat.pipeline.stages.query_rewrite import QueryRewriteStage
+from app.modules.chat.schemas import ChatRequest
 from app.modules.chatbot.schemas import (
     ChatbotConfigCreate,
     ChatbotConfigResponse,
     ChatbotConfigUpdate,
 )
-from app.modules.chat.models import MessageRole
-from app.modules.chat.pipeline.context import ChatContext
-from app.modules.chat.pipeline.stages.query_rewrite import QueryRewriteStage
-from app.modules.chat.schemas import ChatRequest
 from app.modules.chatbot.service import ChatbotService
-from app.core.common.clock import utcnow
 
 
 def _record(search_tiers: dict) -> SimpleNamespace:
@@ -125,9 +125,7 @@ async def test_update_applies_fields_client_sent():
 
     await service.update(
         record.id,
-        ChatbotConfigUpdate.model_validate(
-            {"search_tiers": {"tiers": [{"sources": ["C"]}], "rerank_enabled": False}}
-        ),
+        ChatbotConfigUpdate.model_validate({"search_tiers": {"tiers": [{"sources": ["C"]}], "rerank_enabled": False}}),
     )
     rc = await service.build_runtime_config("cb-sym")
 
@@ -241,9 +239,7 @@ async def test_key_missing_bot_still_condenses_followup():
     followup.history = [prev]
 
     with (
-        patch(
-            "app.modules.chat.pipeline.stages.query_rewrite.rewrite_query", new_callable=AsyncMock
-        ) as mock_rewrite,
+        patch("app.modules.chat.pipeline.stages.query_rewrite.rewrite_query", new_callable=AsyncMock) as mock_rewrite,
         patch(
             "app.modules.chat.pipeline.stages.query_rewrite.condense_query",
             new_callable=AsyncMock,

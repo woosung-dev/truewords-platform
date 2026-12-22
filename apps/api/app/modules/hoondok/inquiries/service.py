@@ -9,7 +9,9 @@ from fastapi import HTTPException
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
+
 from app.modules.admin.service import AdminService
+
 from .repository import Inquiry, InquiryRepository
 
 
@@ -68,11 +70,7 @@ class InquiryService:
         self.repo = repo
 
     async def submit(self, data: InquiryInput) -> InquiryReceipt:
-        image = (
-            await run_in_threadpool(clean_image, data.image)
-            if data.image is not None
-            else None
-        )
+        image = await run_in_threadpool(clean_image, data.image) if data.image is not None else None
         row = Inquiry(kind=data.kind, message=data.message, image=image)
         receipt = InquiryReceipt(id=row.id)
         await self.repo.save(row)
@@ -82,9 +80,7 @@ class InquiryService:
         rows = await self.repo.page(offset)
         return InquiryPage(
             items=[
-                InquirySummary(
-                    id=k, kind=t, created_at=d, resolved=r, preview=m[:60], has_image=i
-                )
+                InquirySummary(id=k, kind=t, created_at=d, resolved=r, preview=m[:60], has_image=i)
                 for k, t, d, r, m, i in rows[:20]
             ],
             more=len(rows) > 20,

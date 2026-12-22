@@ -78,9 +78,7 @@ def check_precondition(stage_name: str, ctx: ChatContext) -> bool:
     return False
 
 
-def force_transition_to(
-    ctx: ChatContext, new_state: PipelineState, *, reason: str
-) -> None:
+def force_transition_to(ctx: ChatContext, new_state: PipelineState, *, reason: str) -> None:
     """FSM 검증을 우회한 강제 전이. logger.warning 으로 기록.
 
     스트림 client disconnect / cancellation 처럼 정상 흐름 밖 이벤트 전용.

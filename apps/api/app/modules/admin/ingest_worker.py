@@ -119,5 +119,8 @@ def enqueue_file_ingestion(
     _INGEST_QUEUE.put((file_path, filename, source, on_duplicate, embed_client))
     logger.info(
         "[%s] 처리 큐에 투입 (대기열 %d개, on_duplicate=%s, 외부 키=%s)",
-        filename, _INGEST_QUEUE.qsize(), on_duplicate, embed_client is not None,
+        filename,
+        _INGEST_QUEUE.qsize(),
+        on_duplicate,
+        embed_client is not None,
     )

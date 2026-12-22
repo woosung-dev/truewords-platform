@@ -86,18 +86,14 @@ class TestExpectedHead:
         monkeypatch.setenv("ALEMBIC_EXPECTED_HEAD", "env_value")
         f = tmp_path / "ALEMBIC_EXPECTED_HEAD"
         f.write_text("file_value\n")
-        monkeypatch.setattr(
-            advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(f),)
-        )
+        monkeypatch.setattr(advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(f),))
         assert _expected_head() == "env_value"
 
     def test_file_fallback_when_env_unset(self, monkeypatch, tmp_path):
         monkeypatch.delenv("ALEMBIC_EXPECTED_HEAD", raising=False)
         f = tmp_path / "ALEMBIC_EXPECTED_HEAD"
         f.write_text("file_value\n")
-        monkeypatch.setattr(
-            advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(f),)
-        )
+        monkeypatch.setattr(advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(f),))
         assert _expected_head() == "file_value"
 
     def test_file_fallback_when_env_blank(self, monkeypatch, tmp_path):
@@ -105,9 +101,7 @@ class TestExpectedHead:
         monkeypatch.setenv("ALEMBIC_EXPECTED_HEAD", "   ")
         f = tmp_path / "ALEMBIC_EXPECTED_HEAD"
         f.write_text("file_value")
-        monkeypatch.setattr(
-            advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(f),)
-        )
+        monkeypatch.setattr(advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(f),))
         assert _expected_head() == "file_value"
 
     def test_file_extracts_first_token(self, monkeypatch, tmp_path):
@@ -115,26 +109,20 @@ class TestExpectedHead:
         monkeypatch.delenv("ALEMBIC_EXPECTED_HEAD", raising=False)
         f = tmp_path / "ALEMBIC_EXPECTED_HEAD"
         f.write_text("abc123 (head)\n")
-        monkeypatch.setattr(
-            advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(f),)
-        )
+        monkeypatch.setattr(advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(f),))
         assert _expected_head() == "abc123"
 
     def test_empty_when_neither_available(self, monkeypatch, tmp_path):
         monkeypatch.delenv("ALEMBIC_EXPECTED_HEAD", raising=False)
         nonexistent = tmp_path / "ALEMBIC_EXPECTED_HEAD"
-        monkeypatch.setattr(
-            advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(nonexistent),)
-        )
+        monkeypatch.setattr(advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(nonexistent),))
         assert _expected_head() == ""
 
     def test_skips_empty_file_content(self, monkeypatch, tmp_path):
         monkeypatch.delenv("ALEMBIC_EXPECTED_HEAD", raising=False)
         f = tmp_path / "ALEMBIC_EXPECTED_HEAD"
         f.write_text("   \n")
-        monkeypatch.setattr(
-            advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(f),)
-        )
+        monkeypatch.setattr(advisory_lock, "DEFAULT_EXPECTED_HEAD_FILES", (str(f),))
         assert _expected_head() == ""
 
 

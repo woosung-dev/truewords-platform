@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from app.core.common.gemini import embed_dense_query
 from app.modules.chat.history import select_history_window
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.state import PipelineState, check_precondition
-from app.core.common.gemini import embed_dense_query
 from app.modules.search.query_rewriter import condense_query, rewrite_query
 
 # condense 입력 이력은 직전 1~3턴이면 충분 — 생성용(1200)보다 타이트한 예산으로
@@ -17,9 +17,7 @@ class QueryRewriteStage:
     async def execute(self, ctx: ChatContext) -> ChatContext:
         check_precondition(self.__class__.__name__, ctx)
         ctx.search_query = ctx.request.query
-        rewrite_enabled = bool(
-            ctx.runtime_config and ctx.runtime_config.retrieval.query_rewrite_enabled
-        )
+        rewrite_enabled = bool(ctx.runtime_config and ctx.runtime_config.retrieval.query_rewrite_enabled)
 
         if ctx.history:
             # 멀티턴 후속 턴 — 문맥 해소(standalone question) 재작성. 검색 전용이며

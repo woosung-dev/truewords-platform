@@ -27,14 +27,10 @@ class ChatRepository:
         return research_session
 
     async def get_session(self, session_id: uuid.UUID) -> ResearchSession | None:
-        result = await self.session.execute(
-            select(ResearchSession).where(ResearchSession.id == session_id)
-        )
+        result = await self.session.execute(select(ResearchSession).where(ResearchSession.id == session_id))
         return result.scalar_one_or_none()
 
-    async def list_sessions_by_user(
-        self, user_id: uuid.UUID, limit: int, offset: int
-    ) -> tuple[list[dict], int]:
+    async def list_sessions_by_user(self, user_id: uuid.UUID, limit: int, offset: int) -> tuple[list[dict], int]:
         """로그인 사용자의 대화 세션 목록 + 총 개수.
 
         메시지가 1건 이상인 세션만, 마지막 활동 시각 내림차순.
@@ -115,9 +111,7 @@ class ChatRepository:
         N7 (R1 Phase 3): pipeline_version=2 → 신규 파이프라인 메시지만,
         =1 → legacy/backfill 메시지만, None → 모든 버전 (하위 호환).
         """
-        stmt = select(SessionMessage).where(
-            SessionMessage.session_id == session_id
-        )
+        stmt = select(SessionMessage).where(SessionMessage.session_id == session_id)
         if pipeline_version is not None:
             stmt = stmt.where(SessionMessage.pipeline_version == pipeline_version)
         stmt = stmt.order_by(SessionMessage.created_at)
@@ -145,9 +139,7 @@ class ChatRepository:
         return list(reversed(result.scalars().all()))
 
     async def get_message(self, message_id: uuid.UUID) -> SessionMessage | None:
-        result = await self.session.execute(
-            select(SessionMessage).where(SessionMessage.id == message_id)
-        )
+        result = await self.session.execute(select(SessionMessage).where(SessionMessage.id == message_id))
         return result.scalar_one_or_none()
 
     # --- 검색 이벤트 ---
@@ -166,9 +158,7 @@ class ChatRepository:
 
     # --- 피드백 (익명 세션별 메시지당 현재 상태 1행, upsert) ---
 
-    async def get_feedback(
-        self, message_id: uuid.UUID, user_session_id: str
-    ) -> AnswerFeedback | None:
+    async def get_feedback(self, message_id: uuid.UUID, user_session_id: str) -> AnswerFeedback | None:
         """(message_id, user_session_id) 현재 피드백 조회. 없으면 None."""
         result = await self.session.execute(
             select(AnswerFeedback).where(
@@ -183,9 +173,7 @@ class ChatRepository:
         await self.session.flush()
         return feedback
 
-    async def delete_feedback(
-        self, message_id: uuid.UUID, user_session_id: str
-    ) -> bool:
+    async def delete_feedback(self, message_id: uuid.UUID, user_session_id: str) -> bool:
         """(message_id, user_session_id) 피드백 삭제(취소). 삭제 대상 유무 반환."""
         existing = await self.get_feedback(message_id, user_session_id)
         if existing is None:

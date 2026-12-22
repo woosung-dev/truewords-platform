@@ -70,9 +70,7 @@ async def apply_safety_layer(answer: str) -> str:
 # audit 2차 S-1 (2026-05-15): sentence terminator 검출 정규식.
 # 영문 (`.`, `!`, `?`), 한국어 (`다.`, `요.`, `죠.`, `네.`, `습니다.`, `다!`, `다?`),
 # 줄바꿈, 일본어 (`。`) 종지부. PII 가 sentence 안에 완성되기 전엔 release X.
-_SENTENCE_TERMINATOR = re.compile(
-    r"(?:[다요죠네까]\.)|(?:[.!?。]\s)|(?:[.!?。]$)|\n"
-)
+_SENTENCE_TERMINATOR = re.compile(r"(?:[다요죠네까]\.)|(?:[.!?。]\s)|(?:[.!?。]$)|\n")
 
 
 class StreamingSanitizer:

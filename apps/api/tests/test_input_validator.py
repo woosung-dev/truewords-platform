@@ -217,5 +217,3 @@ class TestReDoSResistance:
         result = await validate_input(malicious)
         assert result.passed is False
         assert result.reason == "injection"
-
-

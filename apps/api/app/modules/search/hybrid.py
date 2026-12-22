@@ -23,8 +23,10 @@ from app.modules.qdrant.filters import (
     build_filter,
     field_match_any,
     fusion_rrf,
-    prefetch as build_prefetch,
     sparse_vector,
+)
+from app.modules.qdrant.filters import (
+    prefetch as build_prefetch,
 )
 
 
@@ -122,7 +124,12 @@ async def hybrid_search(
             collection_name=collection_name or settings.collection_name,
             query=fusion_rrf(),
             prefetch=[
-                build_prefetch(dense, using="dense", limit=max(50, top_k) if volume_filter is not None else 50, filter_=query_filter if volume_filter is not None else None),
+                build_prefetch(
+                    dense,
+                    using="dense",
+                    limit=max(50, top_k) if volume_filter is not None else 50,
+                    filter_=query_filter if volume_filter is not None else None,
+                ),
                 build_prefetch(
                     sparse_vector(sparse_indices, sparse_values),
                     using="sparse",

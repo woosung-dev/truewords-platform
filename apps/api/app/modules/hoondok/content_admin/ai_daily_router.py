@@ -255,9 +255,7 @@ async def admin_ai_daily_create(
 
 
 @admin_router.get("/{content_id}", response_model=AiDailyResponse)
-async def admin_ai_daily_detail(
-    content_id: uuid.UUID, response: Response, svc: AiDailyService = Depends(service)
-):
+async def admin_ai_daily_detail(content_id: uuid.UUID, response: Response, svc: AiDailyService = Depends(service)):
     no_cache(response)
     return await svc.detail(content_id)
 

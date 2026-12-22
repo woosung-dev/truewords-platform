@@ -1,27 +1,25 @@
 """관리자 인증 유틸리티 + Cookie/CSRF 테스트."""
 
 import uuid
-
-import pytest
-
-from route_helpers import dependency_callables, iter_api_routes
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
+from route_helpers import dependency_callables, iter_api_routes
+
 from app.modules.admin.auth import (
-    hash_password,
-    verify_password,
     create_access_token,
     decode_access_token,
+    hash_password,
+    verify_password,
 )
 from app.modules.admin.dependencies import (
-    AdminPrincipal,
     COOKIE_NAME,
+    AdminPrincipal,
     demo_admin_email,
     get_current_admin,
     require_admin_gate,
     verify_csrf,
 )
-
 
 # --- 기존 유틸리티 테스트 ---
 
@@ -79,9 +77,7 @@ def _make_request(cookies=None, method="GET", headers=None):
 @pytest.mark.asyncio
 async def test_get_current_admin_from_cookie():
     user_id = str(uuid.uuid4())
-    token = create_access_token(
-        {"sub": user_id, "role": "admin", "email": "admin@test.com"}
-    )
+    token = create_access_token({"sub": user_id, "role": "admin", "email": "admin@test.com"})
     request = _make_request(cookies={COOKIE_NAME: token})
 
     result = await get_current_admin(request)
@@ -284,9 +280,7 @@ async def test_login_token_includes_email_claim():
     repo = MagicMock()
     repo.get_user_by_email = AsyncMock(return_value=user)
 
-    result = await AdminService(repo).login(
-        AdminLoginRequest(email="admin@test.com", password="pw12345")
-    )
+    result = await AdminService(repo).login(AdminLoginRequest(email="admin@test.com", password="pw12345"))
     decoded = decode_access_token(result.access_token)
 
     assert decoded is not None
@@ -329,6 +323,7 @@ def test_demo_admin_email_is_normalized_from_env(monkeypatch):
 async def test_require_admin_gate_denies_everyone_when_unset(monkeypatch):
     """DEMO_ADMIN_EMAIL 미설정이면 아무도 통과하지 못한다 — 빈 게이트와 빈 이메일이 '일치' 로 새지 않는다."""
     from fastapi import HTTPException
+
     from app.core.config import settings
 
     monkeypatch.setattr(settings, "demo_admin_email", "")
@@ -351,7 +346,6 @@ def test_data_router_applies_verify_csrf_at_router_level():
         "data_router APIRouter dependencies 에 verify_csrf 누락 — destructive POST/"
         "PUT/PATCH/DELETE 8 routes 가 CSRF 무방비"
     )
-
 
 
 @pytest.mark.asyncio

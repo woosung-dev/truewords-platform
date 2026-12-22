@@ -12,8 +12,8 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from app.modules.chat.pipeline.context import ChatContext
 from app.core.common.gemini import MODEL_GENERATE, generate_text
+from app.modules.chat.pipeline.context import ChatContext
 
 logger = logging.getLogger(__name__)
 

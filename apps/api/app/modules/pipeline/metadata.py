@@ -5,16 +5,16 @@ from pathlib import Path
 
 # 권번호 패턴: "001권", "제123권", 숫자 3자리 등
 _VOLUME_PATTERNS = [
-    re.compile(r"(\d{1,3})권"),          # 001권, 123권
-    re.compile(r"제(\d{1,3})권"),         # 제1권
-    re.compile(r"^(\d{3})[^\d]"),         # 001_제목.pdf
+    re.compile(r"(\d{1,3})권"),  # 001권, 123권
+    re.compile(r"제(\d{1,3})권"),  # 제1권
+    re.compile(r"^(\d{3})[^\d]"),  # 001_제목.pdf
 ]
 
 # 날짜 패턴
 _DATE_PATTERNS = [
-    re.compile(r"\d{4}년\s*\d{1,2}월\s*\d{1,2}일"),   # 1956년 10월 3일
-    re.compile(r"\d{4}\.\d{1,2}\.\d{1,2}"),             # 1956.10.3
-    re.compile(r"\d{4}-\d{1,2}-\d{1,2}"),               # 1956-10-3
+    re.compile(r"\d{4}년\s*\d{1,2}월\s*\d{1,2}일"),  # 1956년 10월 3일
+    re.compile(r"\d{4}\.\d{1,2}\.\d{1,2}"),  # 1956.10.3
+    re.compile(r"\d{4}-\d{1,2}-\d{1,2}"),  # 1956-10-3
 ]
 
 # source 분류 규칙: 폴더명 키워드 → 카테고리 key (admin DB data_source_categories.key 와 일치)
@@ -32,13 +32,13 @@ _DATE_PATTERNS = [
 #   T: 이벤트·현장 행사 말씀 (현재 데이터 없음)
 _SOURCE_RULES = [
     # 더 구체적인 키워드 먼저 매칭 (참어머님말씀 → B 가 말씀선집 → O 보다 우선)
-    (["참어머님말씀", "참어머님 말씀"], "B"),         # 어머니말씀
-    (["문선명선생 말씀선집"], "O"),                    # 말씀선집 (Father's anthology)
-    (["참부모님 자서전", "자서전"], "N"),              # 자서전
+    (["참어머님말씀", "참어머님 말씀"], "B"),  # 어머니말씀
+    (["문선명선생 말씀선집"], "O"),  # 말씀선집 (Father's anthology)
+    (["참부모님 자서전", "자서전"], "N"),  # 자서전
     (["3대경전", "천성경", "평화경", "참부모경"], "M"),  # 3대 경전
-    (["참부모론"], "P"),                               # 참부모론 총론
-    (["통일사상요강"], "Q"),                            # 통일사상요강
-    (["원리강론"], "L"),                                # 원리강론
+    (["참부모론"], "P"),  # 참부모론 총론
+    (["통일사상요강"], "Q"),  # 통일사상요강
+    (["원리강론"], "L"),  # 원리강론
 ]
 
 
@@ -98,6 +98,7 @@ def classify_source(filepath: Path) -> str:
     배치 스크립트) 가 user-supplied source 우선이고 본 함수는 자동 분류 fallback.
     """
     import unicodedata
+
     path_str = unicodedata.normalize("NFC", str(filepath))
     for keywords, source in _SOURCE_RULES:
         for kw in keywords:
@@ -140,6 +141,7 @@ def classify_book_series(filepath: Path) -> str:
     매칭 실패 시 빈 문자열.
     """
     import unicodedata
+
     # 기념문집 이름 규칙이 가장 구체적이라 먼저 본다(책 제목에 다른 시리즈 키워드가 섞여도 기념문집이다).
     if parse_commemorative_2020(filepath.name) is not None:
         return COMMEMORATIVE_2020

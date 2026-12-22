@@ -3,9 +3,9 @@
 from fastapi import APIRouter, Depends, Request
 
 from app.modules.hoondok.dependencies import get_journey_repository
+from app.modules.hoondok.models import ClientErrorEvent
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_schemas import ClientErrorInput
-from app.modules.hoondok.models import ClientErrorEvent
 from app.modules.identity.dependencies import get_optional_user, verify_csrf
 from app.modules.identity.models import User
 from app.modules.safety.middleware import extract_client_ip

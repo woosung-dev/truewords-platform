@@ -24,6 +24,7 @@ cleanup_semantic_cache.py 와 동일한 인프라 무관 패턴:
 
 상세 ADR: docs/dev-log/2026-05-10-dynamic-suggested-questions.md
 """
+
 from __future__ import annotations
 
 import argparse
@@ -38,9 +39,9 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from app.core.common.database import async_session_factory  # noqa: E402
 from app.modules.chatbot.repository import ChatbotRepository  # noqa: E402
 from app.modules.chatbot.suggested_service import SuggestedQuestionsService  # noqa: E402
-from app.core.common.database import async_session_factory  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,

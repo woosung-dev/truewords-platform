@@ -7,8 +7,8 @@ in-flight 처리 강제 중단, IngestionJob RUNNING/PENDING stuck. fix: ``daemo
 
 from __future__ import annotations
 
-import inspect
 import asyncio
+import inspect
 import queue
 import threading
 import time

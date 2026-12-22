@@ -9,9 +9,9 @@ import logging
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app.core.common.clock import utcnow
 from app.core.common.schemas import ErrorResponse
 from app.modules.chat.exceptions import SessionOwnershipError
-from app.core.common.clock import utcnow
 from app.modules.hoondok.exceptions import AskDailyLimitError, PushDisabledError, TtsError
 from app.modules.identity.exceptions import IdentityError
 from app.modules.safety.exceptions import InputBlockedError, RateLimitExceededError
@@ -25,9 +25,7 @@ def _get_request_id(request: Request) -> str:
     return getattr(request.state, "request_id", "no-request-id")
 
 
-async def input_blocked_handler(
-    request: Request, exc: InputBlockedError
-) -> JSONResponse:
+async def input_blocked_handler(request: Request, exc: InputBlockedError) -> JSONResponse:
     """Prompt Injection 등 악의적 입력 차단 (400)."""
     return JSONResponse(
         status_code=400,
@@ -39,9 +37,7 @@ async def input_blocked_handler(
     )
 
 
-async def rate_limit_handler(
-    request: Request, exc: RateLimitExceededError
-) -> JSONResponse:
+async def rate_limit_handler(request: Request, exc: RateLimitExceededError) -> JSONResponse:
     """요청 빈도 제한 초과 (429). Retry-After 헤더 보존."""
     return JSONResponse(
         status_code=429,
@@ -54,9 +50,7 @@ async def rate_limit_handler(
     )
 
 
-async def session_ownership_handler(
-    request: Request, exc: SessionOwnershipError
-) -> JSONResponse:
+async def session_ownership_handler(request: Request, exc: SessionOwnershipError) -> JSONResponse:
     """타 사용자 세션 이어쓰기 시도 (403, SEC-MONO-001). 세션 id 는 로그에만."""
     rid = _get_request_id(request)
     logger.warning(
@@ -73,9 +67,7 @@ async def session_ownership_handler(
     )
 
 
-async def push_disabled_handler(
-    request: Request, exc: PushDisabledError
-) -> JSONResponse:
+async def push_disabled_handler(request: Request, exc: PushDisabledError) -> JSONResponse:
     """VAPID 미설정 상태의 푸시 구독 시도 (409, PLAN-HD-006). endpoint 원문은 로그에 남기지 않는다."""
     rid = _get_request_id(request)
     logger.warning("PushDisabledError", extra={"request_id": rid})
@@ -101,8 +93,6 @@ async def tts_error_handler(request: Request, exc: TtsError) -> JSONResponse:
             request_id=rid,
         ).model_dump(),
     )
-
-
 
 
 async def identity_error_handler(request: Request, exc: IdentityError) -> JSONResponse:
@@ -141,9 +131,7 @@ async def ask_daily_limit_handler(request: Request, exc: AskDailyLimitError) -> 
     )
 
 
-async def search_failed_handler(
-    request: Request, exc: SearchFailedError
-) -> JSONResponse:
+async def search_failed_handler(request: Request, exc: SearchFailedError) -> JSONResponse:
     """모든 검색 tier 실패 (Qdrant 전체 장애 등) → 503.
 
     사용자 응답에는 upstream 상세 정보 노출 안 함.
@@ -164,9 +152,7 @@ async def search_failed_handler(
     )
 
 
-async def embedding_failed_handler(
-    request: Request, exc: EmbeddingFailedError
-) -> JSONResponse:
+async def embedding_failed_handler(request: Request, exc: EmbeddingFailedError) -> JSONResponse:
     """Gemini 임베딩 생성 실패 → 503.
 
     'SearchFailedError'와 구분된 에러 코드로 반환 (사용자 경험 분리).
@@ -186,9 +172,7 @@ async def embedding_failed_handler(
     )
 
 
-async def unhandled_exception_handler(
-    request: Request, exc: Exception
-) -> JSONResponse:
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """예상치 못한 모든 예외에 대한 catch-all → 500.
 
     상세 정보(예외 타입, 메시지, stacktrace)는 로그에만 기록.

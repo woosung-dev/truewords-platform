@@ -31,6 +31,7 @@ Qdrant 가 native point TTL 을 지원하지 않아 무한 누적되는 문제 (
 
 상세 ADR: docs/dev-log/{date}-semantic-cache-hardening.md
 """
+
 import argparse
 import asyncio
 import os
@@ -134,11 +135,7 @@ async def _run() -> int:
     base = os.environ.get("QDRANT_URL", "http://localhost:6333").rstrip("/")
     api_key = os.environ.get("QDRANT_API_KEY", "")
     name = os.environ.get("CACHE_COLLECTION_NAME", "semantic_cache")
-    ttl_days = (
-        args.ttl_days
-        if args.ttl_days is not None
-        else int(os.environ.get("CACHE_TTL_DAYS", "7"))
-    )
+    ttl_days = args.ttl_days if args.ttl_days is not None else int(os.environ.get("CACHE_TTL_DAYS", "7"))
 
     now = time.time()
     cutoff = now - ttl_days * 86400

@@ -45,18 +45,22 @@ async def init_db() -> None:
         return  # 프로덕션: Alembic으로 관리
 
     # 모든 모델을 import하여 SQLModel.metadata에 등록
-    from app.modules.admin.models import AdminUser, AdminAuditLog  # noqa: F401
-    from app.modules.chat.models import (  # noqa: F401
-        ResearchSession, SessionMessage, SearchEvent, AnswerCitation, AnswerFeedback,
-    )
     from app.modules.admin.answer_term_models import AnswerTermRule  # noqa: F401
+    from app.modules.admin.models import AdminAuditLog, AdminUser  # noqa: F401
+    from app.modules.chat.models import (  # noqa: F401
+        AnswerCitation,
+        AnswerFeedback,
+        ResearchSession,
+        SearchEvent,
+        SessionMessage,
+    )
     from app.modules.chatbot.models import ChatbotConfig  # noqa: F401
     from app.modules.datasource.models import DataSourceCategory  # noqa: F401
-    from app.modules.hoondok.models import DailyReading, JeongseongPeriod, MissionLog  # noqa: F401
-    from app.modules.hoondok.summary_models import SummaryUnit, SummaryRevision, SummaryAsset  # noqa: F401
     from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule  # noqa: F401
-    from app.modules.hoondok.source_models import SourceSnapshot, SourceRange  # noqa: F401
+    from app.modules.hoondok.models import DailyReading, JeongseongPeriod, MissionLog  # noqa: F401
     from app.modules.hoondok.notice_models import Notice, NoticeCategory  # noqa: F401
+    from app.modules.hoondok.source_models import SourceRange, SourceSnapshot  # noqa: F401
+    from app.modules.hoondok.summary_models import SummaryAsset, SummaryRevision, SummaryUnit  # noqa: F401
     from app.modules.identity.models import User, UserIdentity  # noqa: F401
 
     async with engine.begin() as conn:

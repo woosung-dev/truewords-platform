@@ -36,9 +36,7 @@ def test_comment_length_is_bounded() -> None:
 
 @pytest.fixture
 async def client():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[SQLModel.metadata.tables["answer_feedback"]])
     session = AsyncSession(engine, expire_on_commit=False)

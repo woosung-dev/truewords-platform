@@ -144,9 +144,7 @@ class RawQdrantClient:
 
     # ---- 내부 헬퍼 ----------------------------------------------------------
 
-    async def _post(
-        self, path: str, body: dict, *, timeout: httpx.Timeout | None = None
-    ) -> dict:
+    async def _post(self, path: str, body: dict, *, timeout: httpx.Timeout | None = None) -> dict:
         resp = await self._client().post(
             f"{self._base}{path}",
             headers=self._headers,
@@ -156,9 +154,7 @@ class RawQdrantClient:
         resp.raise_for_status()
         return resp.json()
 
-    async def _put(
-        self, path: str, body: dict, *, timeout: httpx.Timeout | None = None
-    ) -> dict:
+    async def _put(self, path: str, body: dict, *, timeout: httpx.Timeout | None = None) -> dict:
         resp = await self._client().put(
             f"{self._base}{path}",
             headers=self._headers,
@@ -223,9 +219,7 @@ class RawQdrantClient:
         if score_threshold is not None:
             body["score_threshold"] = score_threshold
 
-        result = await self._post(
-            f"/collections/{collection_name}/points/query", body, timeout=timeout
-        )
+        result = await self._post(f"/collections/{collection_name}/points/query", body, timeout=timeout)
         points = result.get("result", {}).get("points", [])
         return [QdrantPoint.from_dict(p) for p in points]
 
@@ -252,10 +246,7 @@ class RawQdrantClient:
             timeout=timeout,
         )
         batches = result.get("result", [])
-        return [
-            [QdrantPoint.from_dict(p) for p in batch.get("points", [])]
-            for batch in batches
-        ]
+        return [[QdrantPoint.from_dict(p) for p in batch.get("points", [])] for batch in batches]
 
     # ---- write -----------------------------------------------------------
 
@@ -314,9 +305,7 @@ class RawQdrantClient:
         if offset is not None:
             body["offset"] = offset
 
-        result = await self._post(
-            f"/collections/{collection_name}/points/scroll", body
-        )
+        result = await self._post(f"/collections/{collection_name}/points/scroll", body)
         data = result.get("result", {})
         points = [QdrantPoint.from_dict(p) for p in data.get("points", [])]
         next_offset = data.get("next_page_offset")
@@ -341,9 +330,7 @@ class RawQdrantClient:
             "with_payload": with_payload,
             "with_vector": with_vectors,
         }
-        result = await self._post(
-            f"/collections/{collection_name}/points", body
-        )
+        result = await self._post(f"/collections/{collection_name}/points", body)
         records = result.get("result", [])
         return [QdrantPoint.from_dict(r) for r in records]
 
@@ -365,9 +352,7 @@ class RawQdrantClient:
         if facet_filter is not None:
             body["filter"] = facet_filter
 
-        result = await self._post(
-            f"/collections/{collection_name}/facet", body
-        )
+        result = await self._post(f"/collections/{collection_name}/facet", body)
         hits = result.get("result", {}).get("hits", [])
         return [FacetHit.from_dict(h) for h in hits]
 
@@ -426,26 +411,20 @@ class RawQdrantClient:
         body: dict = {"exact": exact}
         if count_filter is not None:
             body["filter"] = count_filter
-        result = await self._post(
-            f"/collections/{collection_name}/points/count", body
-        )
+        result = await self._post(f"/collections/{collection_name}/points/count", body)
         return int(result.get("result", {}).get("count", 0))
 
     # ---- collection mgmt -------------------------------------------------
 
     async def get_collection(self, collection_name: str) -> dict:
         """컬렉션 정보 (``GET /collections/{name}``) 의 ``result`` dict. 읽기 전용."""
-        resp = await self._client().get(
-            f"{self._base}/collections/{collection_name}", headers=self._headers
-        )
+        resp = await self._client().get(f"{self._base}/collections/{collection_name}", headers=self._headers)
         resp.raise_for_status()
         return resp.json().get("result", {})
 
     async def collection_exists(self, collection_name: str) -> bool:
         """컬렉션 존재 여부 확인 (``GET /collections``)."""
-        resp = await self._client().get(
-            f"{self._base}/collections", headers=self._headers
-        )
+        resp = await self._client().get(f"{self._base}/collections", headers=self._headers)
         resp.raise_for_status()
         existing = resp.json().get("result", {}).get("collections", [])
         return any(c.get("name") == collection_name for c in existing)

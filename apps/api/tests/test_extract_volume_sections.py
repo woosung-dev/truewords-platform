@@ -96,9 +96,7 @@ PYEONGHWA = [
     (1, "제1편 참평화의 근본원리\t19\t차례\n1. 하나님과 인간을 위한 이상세계 (1972.2.4)\t19"),
     (
         2,
-        "제1편 참평화의 근본원리\t19\t차례\n"
-        "1. 하나님과 인간을 위한 이상세계 (1972.2.4)\n"
-        "날 짜 : 1972년 2월 4일\n본문.",
+        "제1편 참평화의 근본원리\t19\t차례\n1. 하나님과 인간을 위한 이상세계 (1972.2.4)\n날 짜 : 1972년 2월 4일\n본문.",
     ),
     (3, "2. 인간에 대한 하나님의 소망\n날 짜 : 1973년 10월 20일\n본문."),
     (4, "제2편 하나님의 조국과 평화왕국\t200\t차례\n1. 통일교회 창립 의의와 배경\t201"),
@@ -144,10 +142,18 @@ def test_pyeonghwa_speech_without_date_and_subtitles():
     sections = extract_sections("pyeonghwa_gyeong", chunks)
     assert _levels(sections, 2) == ["하나님의 절대평화이상 모델", "천국을 여는 문 참가정"]
     subtitles = _levels(sections, 3)
-    for expected in ["이상세계는 어디서부터 추구해야 할 것인가", "가정은 천국의 중심 모형", "가정은 모든 존재의 중심 모델"]:
+    for expected in [
+        "이상세계는 어디서부터 추구해야 할 것인가",
+        "가정은 천국의 중심 모형",
+        "가정은 모든 존재의 중심 모델",
+    ]:
         assert expected in subtitles
     # 시 행(다음 줄도 짧은 줄)·항목 줄·서명·본문 열거는 소제목이 아니다
-    for rejected in ["마음엔 두려움이 없고", "머리는 높이 쳐들려 있는 곳", "내 용 : 미국 뉴욕타임스에 게재된 전면 광고"]:
+    for rejected in [
+        "마음엔 두려움이 없고",
+        "머리는 높이 쳐들려 있는 곳",
+        "내 용 : 미국 뉴욕타임스에 게재된 전면 광고",
+    ]:
         assert rejected not in subtitles
     assert not any("드림" in title or "열거" in title for title in subtitles)
     speech = next(item for item in sections if item["title"] == "천국을 여는 문 참가정")
@@ -318,7 +324,10 @@ COMMEMORATIVE_17 = [
     (1, "일러두기\n4. 한학자 총재 말씀의 경우 ‘TM’으로 표기했습니다."),
     (2, "제1부\n참부모님과 효정천원\n10 참부모님 100선 휘호\n001\n천일국 진성덕황제\n1984년 휘호"),
     (3, "제1부 참부모님과 효정천원 13\n심원지화향 천애지대원\n002\n심원지화향 천애지대원(心園之花香 天涯之大願)"),
-    (4, "제2부\n연두표어\n제2부 연두표어 73\n참하나님을 절대로 자랑하고 사랑하는 것은 \t 028\n3억6천만쌍 축복완성과 사탄세계 혈통단절"),
+    (
+        4,
+        "제2부\n연두표어\n제2부 연두표어 73\n참하나님을 절대로 자랑하고 사랑하는 것은 \t 028\n3억6천만쌍 축복완성과 사탄세계 혈통단절",
+    ),
     (5, "1998년 표어입니다."),
 ]
 
@@ -481,4 +490,3 @@ def test_sections_do_not_overlap_within_a_level(series: str, chunks: list[tuple[
         elif parent is not None:
             assert parent["start_chunk_index"] <= item["start_chunk_index"]
             assert item["end_chunk_index"] <= parent["end_chunk_index"]
-

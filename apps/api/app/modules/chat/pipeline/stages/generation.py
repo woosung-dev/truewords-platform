@@ -154,9 +154,7 @@ def resolve_answer_mode(
     # B5 — 강한 위기 신호 시 사용자 모드 override.
     direct_kw = _find_first_direct_keyword(query)
     if direct_kw is not None or intent == "crisis":  # type: ignore[comparison-overlap]
-        overridden = (
-            requested_mode in valid_modes and requested_mode != "pastoral"
-        )
+        overridden = requested_mode in valid_modes and requested_mode != "pastoral"
         trigger = direct_kw if direct_kw is not None else "intent:crisis"
         return "pastoral", overridden, trigger
 

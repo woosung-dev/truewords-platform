@@ -14,7 +14,7 @@ from app.core.common.trace import TierRecord, current_trace, error_text
 from app.modules.pipeline.embedder import embed_sparse_async
 from app.modules.qdrant import RawQdrantClient
 from app.modules.search.exceptions import SearchFailedError
-from app.modules.search.hybrid import hybrid_search, SearchResult
+from app.modules.search.hybrid import SearchResult, hybrid_search
 from app.modules.search.merge import merge_unique_results
 
 logger = logging.getLogger(__name__)

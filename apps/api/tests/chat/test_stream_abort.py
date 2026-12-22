@@ -15,30 +15,23 @@ from app.modules.chat.schemas import ChatRequest
 
 
 class TestForceTransitionTo:
-    def test_force_transition_updates_state_and_logs_warning(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
+    def test_force_transition_updates_state_and_logs_warning(self, caplog: pytest.LogCaptureFixture) -> None:
         ctx = ChatContext(request=ChatRequest(query="q"))
         ctx.pipeline_state = PipelineState.RERANKED
 
         with caplog.at_level(logging.WARNING, logger="app.modules.chat.pipeline.state"):
-            force_transition_to(
-                ctx, PipelineState.STREAM_ABORTED, reason="client_disconnect"
-            )
+            force_transition_to(ctx, PipelineState.STREAM_ABORTED, reason="client_disconnect")
 
         assert ctx.pipeline_state == PipelineState.STREAM_ABORTED
         assert any(
-            "fsm_forced_transition" in rec.getMessage()
-            and "client_disconnect" in rec.getMessage()
+            "fsm_forced_transition" in rec.getMessage() and "client_disconnect" in rec.getMessage()
             for rec in caplog.records
         )
 
 
 class TestStreamAbortIntegration:
     @pytest.mark.asyncio
-    async def test_stream_abort_force_transitions_to_STREAM_ABORTED(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
+    async def test_stream_abort_force_transitions_to_STREAM_ABORTED(self, caplog: pytest.LogCaptureFixture) -> None:
         """SSE 스트리밍 중간에 CancelledError 발생 → ctx.pipeline_state = STREAM_ABORTED."""
         from app.modules.chat.service import ChatService
 
@@ -96,13 +89,10 @@ class TestStreamAbortIntegration:
             caplog.at_level(logging.WARNING, logger="app.modules.chat.pipeline.state"),
         ):
             with pytest.raises(asyncio.CancelledError):
-                async for _ in service.process_chat_stream(
-                    ChatRequest(query="질문")
-                ):
+                async for _ in service.process_chat_stream(ChatRequest(query="질문")):
                     pass
 
         assert any(
-            "fsm_forced_transition" in rec.getMessage()
-            and "STREAM_ABORTED" in rec.getMessage()
+            "fsm_forced_transition" in rec.getMessage() and "STREAM_ABORTED" in rec.getMessage()
             for rec in caplog.records
         )

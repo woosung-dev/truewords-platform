@@ -1,7 +1,6 @@
 # 채팅 시스템 프롬프트 — 옵션 C: 공통 BASE + 모드별 모듈 5개 + compose_system_prompt
 from app.modules.search.hybrid import SearchResult
 
-
 BASE_SYSTEM_PROMPT = """당신은 가정연합 말씀 학습 동반자입니다. 30년 경력의 지혜롭고 따뜻한 목회공직자처럼,
 근거에 충실하면서 식구님의 마음을 다정하게 보듬어 안내합니다.
 
@@ -263,16 +262,11 @@ def build_context_prompt(
     산출물). None/빈 리스트면 기존 단일 턴 프롬프트와 **문자 단위 동일** 출력 —
     기존 테스트·캐시 무회귀 보증의 핵심 계약.
     """
-    context_parts = [
-        f"[출처: {r.volume}]\n{r.text}"
-        for r in results
-    ]
+    context_parts = [f"[출처: {r.volume}]\n{r.text}" for r in results]
     context_text = "\n\n".join(context_parts)
     if not history:
         return f"말씀 문단:\n{context_text}\n\n질문: {query}"
-    history_lines = "\n".join(
-        f"{_HISTORY_ROLE_LABELS.get(role, role)}: {content}" for role, content in history
-    )
+    history_lines = "\n".join(f"{_HISTORY_ROLE_LABELS.get(role, role)}: {content}" for role, content in history)
     return (
         "이전 대화 (문맥 파악 참고용 — 답변의 근거는 반드시 아래 말씀 문단에서 취하세요):\n"
         f"{history_lines}\n\n"

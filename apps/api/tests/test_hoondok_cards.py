@@ -90,15 +90,21 @@ def test_pick_same_created_at_falls_back_to_id():
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
             tables=[
                 model.__table__  # pyright: ignore[reportAttributeAccessIssue]
-                for model in (User, WordCard, CardReceipt, AdminAuditLog, ContentRight, CardCollection, CardCollectionItem)
+                for model in (
+                    User,
+                    WordCard,
+                    CardReceipt,
+                    AdminAuditLog,
+                    ContentRight,
+                    CardCollection,
+                    CardCollectionItem,
+                )
             ],
         )
     session = AsyncSession(engine, expire_on_commit=False)

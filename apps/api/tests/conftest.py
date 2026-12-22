@@ -1,7 +1,8 @@
 """테스트 공통 픽스처."""
 
-import pytest
 from unittest.mock import AsyncMock
+
+import pytest
 
 
 @pytest.fixture(autouse=True)

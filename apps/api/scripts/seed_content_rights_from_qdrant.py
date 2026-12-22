@@ -46,9 +46,9 @@ from sqlmodel import select  # noqa: E402
 from app.core.common.clock import utcnow  # noqa: E402
 from app.core.common.database import async_session_factory  # noqa: E402
 from app.core.config import settings  # noqa: E402
-from app.modules.hoondok.reading.library_series import BOOK_SERIES_TITLES, series_title  # noqa: E402
 from app.modules.hoondok.models import ContentRight  # noqa: E402
 from app.modules.hoondok.practice.schemas import AuthorityGrade  # noqa: E402
+from app.modules.hoondok.reading.library_series import BOOK_SERIES_TITLES, series_title  # noqa: E402
 from app.modules.pipeline.metadata import classify_book_series  # noqa: E402
 from app.modules.qdrant.raw_client import RawQdrantClient  # noqa: E402
 
@@ -87,9 +87,7 @@ async def list_volume_counts(client: RawQdrantClient, collection: str) -> dict[s
     counts: dict[str, int] = {}
     offset: str | int | None = None
     while True:
-        points, offset = await client.scroll(
-            collection, with_payload=["volume"], limit=_SCROLL_LIMIT, offset=offset
-        )
+        points, offset = await client.scroll(collection, with_payload=["volume"], limit=_SCROLL_LIMIT, offset=offset)
         for point in points:
             volume = str((point.payload or {}).get("volume") or "")
             if volume:
@@ -218,9 +216,7 @@ async def seed(
 
 
 async def _main() -> int:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="계획만 출력 (기본값)")
     mode.add_argument("--execute", action="store_true", help="실제 반영")

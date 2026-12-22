@@ -64,18 +64,14 @@ async def _read(upload: UploadFile, limit: int) -> bytes:
 
 
 @router.get("/tracks", response_model=BgmTrackListResponse)
-async def list_bgm_tracks(
-    response: Response, service: BgmService = Depends(get_bgm_service)
-) -> BgmTrackListResponse:
+async def list_bgm_tracks(response: Response, service: BgmService = Depends(get_bgm_service)) -> BgmTrackListResponse:
     """API-HD-083 켜진 배경음 목록(순서대로). 없으면 빈 목록 — 화면은 배경음 자리를 숨긴다."""
     response.headers["Cache-Control"] = "public, max-age=300"
     return await service.list_public()
 
 
 @router.get("/tracks/{track_id}/{kind}", response_class=FileResponse)
-async def get_bgm_file(
-    track_id: uuid.UUID, kind: FileKind, service: BgmService = Depends(get_bgm_service)
-):
+async def get_bgm_file(track_id: uuid.UUID, kind: FileKind, service: BgmService = Depends(get_bgm_service)):
     """API-HD-084 그림·음원 파일. 음원은 Range 요청(구간 재생)을 받는다. 꺼진 곡은 404."""
     return _file(*await service.file(track_id, kind), public=True)
 
@@ -92,9 +88,7 @@ async def admin_list_bgm_tracks(
     return await service.list_admin()
 
 
-@admin_router.post(
-    "/tracks", response_model=BgmTrackAdmin, status_code=status.HTTP_201_CREATED
-)
+@admin_router.post("/tracks", response_model=BgmTrackAdmin, status_code=status.HTTP_201_CREATED)
 async def admin_create_bgm_track(
     title: str = Form(..., max_length=40),
     description: str = Form("", max_length=120),
@@ -142,9 +136,7 @@ async def admin_replace_bgm_file(
 ) -> BgmTrackAdmin:
     """API-HD-086 그림 또는 음원만 바꾸기."""
     blob = await _read(file, MAX_IMAGE_BYTES if kind == "image" else MAX_AUDIO_BYTES)
-    return await service.replace_file(
-        track_id, kind, blob, admin_service, current_admin["user_id"]
-    )
+    return await service.replace_file(track_id, kind, blob, admin_service, current_admin["user_id"])
 
 
 @admin_router.get("/tracks/{track_id}/{kind}", response_class=FileResponse)

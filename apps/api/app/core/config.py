@@ -18,9 +18,7 @@ class Settings(BaseSettings):
     collection_name: str = "malssum_poc_v5"
 
     # PostgreSQL
-    database_url: SecretStr = SecretStr(
-        "postgresql+asyncpg://truewords:truewords@localhost:5432/truewords"
-    )
+    database_url: SecretStr = SecretStr("postgresql+asyncpg://truewords:truewords@localhost:5432/truewords")
 
     # Admin JWT
     admin_jwt_secret: SecretStr = SecretStr("change-me-in-production")
@@ -77,8 +75,7 @@ class Settings(BaseSettings):
         """구글 client id·secret 이 모두 설정되고 공백이 아닐 때만 True."""
         secret = self.hoondok_google_client_secret
         return bool(
-            (self.hoondok_google_client_id or "").strip()
-            and (secret.get_secret_value().strip() if secret else "")
+            (self.hoondok_google_client_id or "").strip() and (secret.get_secret_value().strip() if secret else "")
         )
 
     def is_hoondok_push_enabled(self) -> bool:
@@ -141,12 +138,12 @@ class Settings(BaseSettings):
         """GEMINI_TIER 프리셋 적용. 개별 환경변수가 설정되면 그 값을 우선 사용."""
         presets = {
             "free": {
-                "embed_max_chars_per_batch": 31000,   # TPM 30K × 70%
-                "embed_batch_sleep": 60.0,            # TPM 윈도우 리셋 대기
+                "embed_max_chars_per_batch": 31000,  # TPM 30K × 70%
+                "embed_batch_sleep": 60.0,  # TPM 윈도우 리셋 대기
             },
             "paid": {
                 "embed_max_chars_per_batch": 900000,  # TPM 1M (사실상 무제한)
-                "embed_batch_sleep": 3.0,             # RPM 3K 여유
+                "embed_batch_sleep": 3.0,  # RPM 3K 여유
             },
         }
         tier = presets.get(self.gemini_tier, presets["free"])

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import uuid
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock
 
 from app.modules.chat.models import MessageRole, ResearchSession, SessionMessage
 from app.modules.chat.pipeline.context import ChatContext

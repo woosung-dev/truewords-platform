@@ -100,21 +100,14 @@ def hidden_starts(display_text: str, *, keep_toc: bool = False) -> list[int]:
     """
     paragraphs = list(_paragraphs(display_text))
     toc = set() if keep_toc else toc_paragraphs([text for _, text in paragraphs])
-    return [
-        start
-        for index, (start, text) in enumerate(paragraphs)
-        if index in toc or (text.strip() and is_junk(text))
-    ]
+    return [start for index, (start, text) in enumerate(paragraphs) if index in toc or (text.strip() and is_junk(text))]
 
 
 def shows_text(display_text: str, view_start: int | None, view_end: int | None, hidden: Iterable[int]) -> bool:
     """보일 범위 안에 감추지 않은 글 문단이 하나라도 있는가."""
     skip = set(hidden)
     low, high = view_start or 0, len(display_text) if view_end is None else view_end
-    return any(
-        text.strip() and low <= start < high and start not in skip
-        for start, text in _paragraphs(display_text)
-    )
+    return any(text.strip() and low <= start < high and start not in skip for start, text in _paragraphs(display_text))
 
 
 def heading_offset(display_text: str, titles: Iterable[str]) -> int | None:

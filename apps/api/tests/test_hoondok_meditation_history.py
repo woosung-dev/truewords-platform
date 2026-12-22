@@ -66,17 +66,25 @@ class Ctx:
             status="ready",
             model="test",
             quote_ok=True,
-            draft={"key_sentence": KEY, "discover_options": ["주는 사랑", "받는 사랑", "기다림"], "apply_missions": ["a", "b", "c"]},
+            draft={
+                "key_sentence": KEY,
+                "discover_options": ["주는 사랑", "받는 사랑", "기다림"],
+                "apply_missions": ["a", "b", "c"],
+            },
         )
         self.session.add(content)
         await self.session.commit()
         return content.id
 
     async def record(self, user: User, day: date, content_id: uuid.UUID, finished_hour: int | None = 9, **over) -> None:
-        finished_at = datetime(day.year, day.month, day.day, finished_hour, tzinfo=UTC) if finished_hour is not None else None
+        finished_at = (
+            datetime(day.year, day.month, day.day, finished_hour, tzinfo=UTC) if finished_hour is not None else None
+        )
         prog = progress(**over) if finished_at else progress(finished=False, at=2, completed=[1], **over)
         self.session.add(
-            MeditationRecordRow(user_id=user.id, content_id=content_id, open_date=day, progress=prog, finished_at=finished_at)
+            MeditationRecordRow(
+                user_id=user.id, content_id=content_id, open_date=day, progress=prog, finished_at=finished_at
+            )
         )
         await self.session.commit()
 
@@ -87,10 +95,17 @@ class Ctx:
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
-    tables = [User, UserIdentity, MissionLog, AiDailySchedule, AiDailyContent, ContentRight, VolumeSection, MeditationRecordRow]
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    tables = [
+        User,
+        UserIdentity,
+        MissionLog,
+        AiDailySchedule,
+        AiDailyContent,
+        ContentRight,
+        VolumeSection,
+        MeditationRecordRow,
+    ]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
@@ -169,7 +184,9 @@ async def test_deleted_content_still_listed_without_headline(ctx: Ctx):
     me = await ctx.user()
     await ctx.record(me, date(2026, 12, 8), uuid.uuid4())  # 글이 지워진 기록
 
-    assert ctx.get(me).json()["items"] == [{"open_date": "2026-12-08", "headline": None, "kinds": ["practice", "prayer"]}]
+    assert ctx.get(me).json()["items"] == [
+        {"open_date": "2026-12-08", "headline": None, "kinds": ["practice", "prayer"]}
+    ]
     day = ctx.get(me, "/2026-12-08").json()
     assert day == {
         "open_date": "2026-12-08",

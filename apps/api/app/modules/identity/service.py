@@ -71,7 +71,9 @@ class IdentityService:
         user = await self.repo.get_by_email(data.email)
         # 없는 계정도 bcrypt 를 돌려 응답 시간으로 가입 여부가 드러나지 않게 한다(API-HD-003).
         # bcrypt 는 CPU 를 오래 쓰므로 스레드에서 돌려 단일 워커 이벤트 루프를 막지 않는다.
-        ok = await asyncio.to_thread(verify_login_password, data.password, user.password_hash if user is not None else None)
+        ok = await asyncio.to_thread(
+            verify_login_password, data.password, user.password_hash if user is not None else None
+        )
         if user is None or user.deleted_at is not None or not ok:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=_INVALID_CREDENTIALS)
         return user
@@ -126,9 +128,7 @@ class IdentityService:
         remaining = await self.identities.count_for_user(locked.id) + (1 if locked.password_hash else 0)
         if remaining <= 1:
             await self.repo.session.rollback()
-            raise IdentityError(
-                status.HTTP_409_CONFLICT, "LAST_LOGIN_METHOD", "마지막 로그인 수단은 해제할 수 없어요"
-            )
+            raise IdentityError(status.HTTP_409_CONFLICT, "LAST_LOGIN_METHOD", "마지막 로그인 수단은 해제할 수 없어요")
         new_version = token_version + 1  # 잠금 시점 값 + 1 (위에서 같음을 확인했다)
         locked.session_version = new_version
         await self.identities.delete_and_commit(identity)

@@ -28,7 +28,6 @@ from app.modules.qdrant.filters import (
 )
 from app.modules.qdrant.raw_client import FacetHit, QdrantPoint, RawQdrantClient
 
-
 # ─── 테스트 헬퍼 ───────────────────────────────────────────────────────────────
 
 
@@ -49,9 +48,7 @@ def _record_handler(captured: dict) -> Any:
         captured["method"] = request.method
         captured["url"] = str(request.url)
         captured["headers"] = dict(request.headers)
-        captured["body"] = (
-            json.loads(request.content.decode()) if request.content else None
-        )
+        captured["body"] = json.loads(request.content.decode()) if request.content else None
         return httpx.Response(200, json={"result": {"points": []}})
 
     return _handler
@@ -305,9 +302,7 @@ async def test_upsert_puts_points_with_wait_query_param():
         captured["method"] = request.method
         captured["url"] = str(request.url)
         captured["body"] = json.loads(request.content.decode())
-        return httpx.Response(
-            200, json={"result": {"operation_id": 42, "status": "completed"}}
-        )
+        return httpx.Response(200, json={"result": {"operation_id": 42, "status": "completed"}})
 
     client = _make_client(handler)
     points = [
@@ -344,9 +339,7 @@ async def test_collection_exists_returns_true_when_present():
         assert request.method == "GET"
         return httpx.Response(
             200,
-            json={
-                "result": {"collections": [{"name": "malssum_poc"}, {"name": "other"}]}
-            },
+            json={"result": {"collections": [{"name": "malssum_poc"}, {"name": "other"}]}},
         )
 
     client = _make_client(handler)
@@ -379,9 +372,7 @@ async def test_scroll_first_page_with_filter_and_pagination():
 
     client = _make_client(handler)
     f = {"must": [{"key": "volume", "match": {"value": "001"}}]}
-    points, next_offset = await client.scroll(
-        "col", scroll_filter=f, with_payload=["volume"], limit=2
-    )
+    points, next_offset = await client.scroll("col", scroll_filter=f, with_payload=["volume"], limit=2)
 
     assert captured["url"].endswith("/collections/col/points/scroll")
     assert captured["body"]["filter"] == f
@@ -402,9 +393,7 @@ async def test_scroll_with_offset_and_terminal_page():
         return httpx.Response(200, json={"result": {"points": []}})
 
     client = _make_client(handler)
-    points, next_offset = await client.scroll(
-        "col", offset="offset-token", limit=100
-    )
+    points, next_offset = await client.scroll("col", offset="offset-token", limit=100)
 
     assert captured["body"]["offset"] == "offset-token"
     assert points == []
@@ -472,14 +461,10 @@ async def test_set_payload_with_wait():
         captured["method"] = request.method
         captured["url"] = str(request.url)
         captured["body"] = json.loads(request.content.decode())
-        return httpx.Response(
-            200, json={"result": {"operation_id": 7, "status": "completed"}}
-        )
+        return httpx.Response(200, json={"result": {"operation_id": 7, "status": "completed"}})
 
     client = _make_client(handler)
-    result = await client.set_payload(
-        "col", payload={"source": ["A", "B"]}, points=["p1", "p2"], wait=True
-    )
+    result = await client.set_payload("col", payload={"source": ["A", "B"]}, points=["p1", "p2"], wait=True)
 
     assert captured["method"] == "POST"
     assert "/collections/col/points/payload" in captured["url"]

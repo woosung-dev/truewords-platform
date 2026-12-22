@@ -12,14 +12,15 @@ SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from app.modules.hoondok.models import ContentRight  # noqa: E402
-from app.modules.qdrant.raw_client import FacetHit, QdrantPoint  # noqa: E402
 from seed_content_rights_from_qdrant import (  # noqa: E402
     classify_volume_series,
     list_volume_counts,
     resolve_allow,
     seed,
 )
+
+from app.modules.hoondok.models import ContentRight  # noqa: E402
+from app.modules.qdrant.raw_client import FacetHit, QdrantPoint  # noqa: E402
 
 # 운영 사본에 실제로 있는 파일명 표본
 SAMPLE = {
@@ -62,9 +63,7 @@ class FakeQdrant:
 
 @pytest.fixture
 async def session():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[ContentRight.__table__])
     async with AsyncSession(engine, expire_on_commit=False) as opened:
@@ -213,9 +212,7 @@ async def test_existing_rows_keep_operator_decisions(session):
 
 
 async def test_allow_reopens_existing_rows(session):
-    session.add(
-        ContentRight(volume="천성경.pdf", work_title="", source_keys=[], status="pending")
-    )
+    session.add(ContentRight(volume="천성경.pdf", work_title="", source_keys=[], status="pending"))
     await session.commit()
 
     await seed(SAMPLE, allow={"cheonseong_gyeong"}, grade="O1", execute=True)
@@ -287,7 +284,11 @@ async def test_series_option_touches_only_that_series(session):
         only="commemorative_2020",
     )
     rights = await _rights(session)
-    assert set(rights) == {"원리강론.txt", "06-미래의 희망 퓨어워터 인쇄용.pdf", "07 신종족메시아와 천보원 비전 인쇄용.pdf"}
+    assert set(rights) == {
+        "원리강론.txt",
+        "06-미래의 희망 퓨어워터 인쇄용.pdf",
+        "07 신종족메시아와 천보원 비전 인쇄용.pdf",
+    }
     untouched = rights["원리강론.txt"]
     assert (untouched.status, untouched.chunk_count) == ("pending", 1)
     opened = rights["06-미래의 희망 퓨어워터 인쇄용.pdf"]

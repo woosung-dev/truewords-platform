@@ -141,7 +141,7 @@ async def _post_once(client: httpx.AsyncClient, api_key: str, payload: dict) -> 
         raise TtsUpstreamError(f"Google TTS {response.status_code}")
     try:
         return base64.b64decode(response.json()["audioContent"])
-    except (ValueError, KeyError, TypeError):
+    except ValueError, KeyError, TypeError:
         raise TtsUpstreamError("Google TTS 응답 형식 오류") from None
 
 

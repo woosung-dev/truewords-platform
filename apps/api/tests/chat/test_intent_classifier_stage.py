@@ -238,9 +238,6 @@ class TestIntentClassifierStage:
             ):
                 result = await IntentClassifierStage().execute(ctx)
 
-        assert any(
-            "IntentClassifierStage" in rec.message and "precondition" in rec.message
-            for rec in caplog.records
-        )
+        assert any("IntentClassifierStage" in rec.message and "precondition" in rec.message for rec in caplog.records)
         # Stage 는 강제 차단하지 않음 — 정상 전이.
         assert result.pipeline_state == PipelineState.INTENT_CLASSIFIED

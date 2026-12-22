@@ -1,4 +1,5 @@
 """Chunk.prefix_text가 있을 때 임베딩 입력 텍스트가 prefix + 청크 원문으로 구성되는지 검증."""
+
 from __future__ import annotations
 
 from app.modules.pipeline.chunker import Chunk

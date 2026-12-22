@@ -1,9 +1,9 @@
 """대화 기록(계정별) — 소유권 검증 · 목록 조회 · 세션 user_id 귀속 단위 테스트."""
 
 import uuid
+from unittest.mock import AsyncMock
 
 import pytest
-from unittest.mock import AsyncMock
 
 from app.modules.chat.exceptions import SessionOwnershipError
 from app.modules.chat.models import MessageRole, ResearchSession, SessionMessage

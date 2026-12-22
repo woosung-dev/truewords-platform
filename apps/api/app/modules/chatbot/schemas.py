@@ -99,9 +99,7 @@ class ChatbotConfigCreate(BaseModel):
     description: str = ""
     system_prompt: str = ""
     persona_name: str = ""
-    search_tiers: SearchTiersConfig = Field(
-        default_factory=lambda: SearchTiersConfig(tiers=[])
-    )
+    search_tiers: SearchTiersConfig = Field(default_factory=lambda: SearchTiersConfig(tiers=[]))
     is_active: bool = True
     streaming_enabled: bool = True
 

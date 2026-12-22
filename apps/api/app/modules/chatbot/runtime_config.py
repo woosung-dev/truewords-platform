@@ -3,6 +3,7 @@
 각 Stage/Strategy/generator 가 이 객체에만 의존한다. DB 조회는
 chatbot/service.build_runtime_config 팩토리가 담당.
 """
+
 from __future__ import annotations
 
 from typing import Literal

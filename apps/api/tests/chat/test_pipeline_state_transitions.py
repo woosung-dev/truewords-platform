@@ -124,9 +124,7 @@ class TestPipelineStateTransitions:
 
 class TestPreconditionWarning:
     @pytest.mark.asyncio
-    async def test_embedding_warns_when_state_is_init(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
+    async def test_embedding_warns_when_state_is_init(self, caplog: pytest.LogCaptureFixture) -> None:
         ctx = ChatContext(request=ChatRequest(query="q"))
         # 사전조건은 SESSION_READY 인데 INIT 상태에서 호출
         with caplog.at_level(logging.WARNING, logger="app.modules.chat.pipeline.state"):
@@ -137,15 +135,10 @@ class TestPreconditionWarning:
             ):
                 await EmbeddingStage().execute(ctx)
 
-        assert any(
-            "EmbeddingStage precondition failed" in rec.getMessage()
-            for rec in caplog.records
-        )
+        assert any("EmbeddingStage precondition failed" in rec.getMessage() for rec in caplog.records)
 
     @pytest.mark.asyncio
-    async def test_cache_hit_terminated_silent_skip_no_warning(
-        self, caplog: pytest.LogCaptureFixture
-    ) -> None:
+    async def test_cache_hit_terminated_silent_skip_no_warning(self, caplog: pytest.LogCaptureFixture) -> None:
         # CACHE_HIT_TERMINATED 상태에서 SafetyOutputStage 호출 → 경고 없어야 함
         ctx = ChatContext(request=ChatRequest(query="q"))
         ctx.pipeline_state = PipelineState.CACHE_HIT_TERMINATED
@@ -158,6 +151,4 @@ class TestPreconditionWarning:
             ):
                 await SafetyOutputStage().execute(ctx)
 
-        assert not any(
-            "precondition failed" in rec.getMessage() for rec in caplog.records
-        )
+        assert not any("precondition failed" in rec.getMessage() for rec in caplog.records)

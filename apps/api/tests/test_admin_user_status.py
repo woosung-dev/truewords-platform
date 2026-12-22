@@ -4,12 +4,11 @@
 """
 
 import uuid
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
-from route_helpers import dependency_callables, iter_api_routes
 from fastapi import HTTPException
-from unittest.mock import AsyncMock, MagicMock, patch
+from route_helpers import dependency_callables, iter_api_routes
 
 from app.modules.admin.dependencies import get_current_admin, require_admin_gate, verify_csrf
 from app.modules.admin.service import AdminService
@@ -45,9 +44,7 @@ async def test_deactivate_flips_is_active_and_commits():
     user = _make_user(is_active=True)
     repo = _make_repo(user)
 
-    result, changed = await AdminService(repo).set_admin_active(
-        user_id=user.id, is_active=False, actor_id=uuid.uuid4()
-    )
+    result, changed = await AdminService(repo).set_admin_active(user_id=user.id, is_active=False, actor_id=uuid.uuid4())
 
     assert result.is_active is False
     assert changed is True
@@ -61,9 +58,7 @@ async def test_reactivate_flips_back():
     user = _make_user(is_active=False)
     repo = _make_repo(user)
 
-    result, changed = await AdminService(repo).set_admin_active(
-        user_id=user.id, is_active=True, actor_id=uuid.uuid4()
-    )
+    result, changed = await AdminService(repo).set_admin_active(user_id=user.id, is_active=True, actor_id=uuid.uuid4())
 
     assert result.is_active is True
     assert changed is True
@@ -76,9 +71,7 @@ async def test_cannot_deactivate_self_400():
     repo = _make_repo(_make_user(is_active=True))
 
     with pytest.raises(HTTPException) as exc_info:
-        await AdminService(repo).set_admin_active(
-            user_id=actor_id, is_active=False, actor_id=actor_id
-        )
+        await AdminService(repo).set_admin_active(user_id=actor_id, is_active=False, actor_id=actor_id)
 
     assert exc_info.value.status_code == 400
     # 계정을 조회하기도 전에 거부 → 부수효과 없음
@@ -94,9 +87,7 @@ async def test_can_reactivate_self():
     user.id = actor_id
     repo = _make_repo(user)
 
-    _, changed = await AdminService(repo).set_admin_active(
-        user_id=actor_id, is_active=True, actor_id=actor_id
-    )
+    _, changed = await AdminService(repo).set_admin_active(user_id=actor_id, is_active=True, actor_id=actor_id)
 
     assert changed is True
 
@@ -106,9 +97,7 @@ async def test_unknown_user_404():
     repo = _make_repo(None)
 
     with pytest.raises(HTTPException) as exc_info:
-        await AdminService(repo).set_admin_active(
-            user_id=uuid.uuid4(), is_active=False, actor_id=uuid.uuid4()
-        )
+        await AdminService(repo).set_admin_active(user_id=uuid.uuid4(), is_active=False, actor_id=uuid.uuid4())
 
     assert exc_info.value.status_code == 404
 
@@ -122,9 +111,7 @@ async def test_same_value_is_idempotent_no_write():
     user = _make_user(is_active=False)
     repo = _make_repo(user)
 
-    result, changed = await AdminService(repo).set_admin_active(
-        user_id=user.id, is_active=False, actor_id=uuid.uuid4()
-    )
+    result, changed = await AdminService(repo).set_admin_active(user_id=user.id, is_active=False, actor_id=uuid.uuid4())
 
     assert changed is False
     assert result.is_active is False
@@ -166,9 +153,7 @@ async def test_status_change_rolls_back_when_audit_fails():
     repo.rollback = AsyncMock()
 
     with pytest.raises(RuntimeError, match="audit failure"):
-        await AdminService(repo).set_admin_active_with_audit(
-            user_id=user.id, is_active=False, actor_id=uuid.uuid4()
-        )
+        await AdminService(repo).set_admin_active_with_audit(user_id=user.id, is_active=False, actor_id=uuid.uuid4())
 
     repo.commit.assert_not_awaited()
     repo.rollback.assert_awaited_once()
@@ -181,9 +166,7 @@ async def test_status_unchanged_writes_no_audit():
     repo = _make_repo(user)
     repo.create_audit_log = AsyncMock()
 
-    await AdminService(repo).set_admin_active_with_audit(
-        user_id=user.id, is_active=False, actor_id=uuid.uuid4()
-    )
+    await AdminService(repo).set_admin_active_with_audit(user_id=user.id, is_active=False, actor_id=uuid.uuid4())
 
     repo.create_audit_log.assert_not_awaited()
     repo.commit.assert_not_awaited()
@@ -231,9 +214,7 @@ async def test_inactive_account_cannot_login_403():
     repo.get_user_by_email = AsyncMock(return_value=user)
 
     with pytest.raises(HTTPException) as exc_info:
-        await AdminService(repo).login(
-            AdminLoginRequest(email=user.email, password="pw12345")
-        )
+        await AdminService(repo).login(AdminLoginRequest(email=user.email, password="pw12345"))
 
     assert exc_info.value.status_code == 403
 

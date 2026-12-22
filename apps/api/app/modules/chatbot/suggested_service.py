@@ -12,15 +12,16 @@
   - apps/api/scripts/refresh_suggested_questions.py (cron entry)
   - 향후 admin "지금 갱신" 버튼 (옵션 E 확장 시)
 """
+
 from __future__ import annotations
 
 import json
 import logging
 from typing import Any
 
-from app.modules.chatbot.repository import ChatbotRepository
 from app.core.common.gemini import generate_text
 from app.core.config import settings
+from app.modules.chatbot.repository import ChatbotRepository
 from app.modules.qdrant import get_raw_client  # audit 2차 B-6 — src.qdrant_client deprecated shim 이관
 
 logger = logging.getLogger(__name__)
@@ -74,9 +75,7 @@ async def _fetch_rag_sample(sources: list[str]) -> list[str]:
     """
     qdrant_filter: dict[str, Any] | None = None
     if sources:
-        qdrant_filter = {
-            "must": [{"key": "source", "match": {"any": sources}}]
-        }
+        qdrant_filter = {"must": [{"key": "source", "match": {"any": sources}}]}
 
     client = get_raw_client()
     try:
@@ -136,10 +135,7 @@ def _build_prompt(
 ) -> str:
     parts = [f"챗봇 이름: {bot_name}", ""]
     if cold_start:
-        parts.append(
-            "최근 30 일 사용자 질문 데이터가 부족합니다. "
-            "아래 자료 샘플만 보고 추천 질문 3 개를 생성하세요.\n"
-        )
+        parts.append("최근 30 일 사용자 질문 데이터가 부족합니다. 아래 자료 샘플만 보고 추천 질문 3 개를 생성하세요.\n")
     else:
         parts.append("최근 30 일 자주 들어온 사용자 질문 (count desc):")
         for q in top_queries:
@@ -185,9 +181,7 @@ class SuggestedQuestionsService:
 
         cold_start = len(top_queries) < COLD_START_THRESHOLD
         if cold_start and not rag_excerpts:
-            raise RuntimeError(
-                f"질문/RAG 샘플 모두 비어있음 — bot={chatbot_id}, sources={sources}"
-            )
+            raise RuntimeError(f"질문/RAG 샘플 모두 비어있음 — bot={chatbot_id}, sources={sources}")
 
         prompt = _build_prompt(
             bot_name=config.display_name,
@@ -198,9 +192,7 @@ class SuggestedQuestionsService:
         raw = await generate_text(prompt, system_instruction=_SYSTEM_INSTRUCTION)
         questions = _parse_questions(raw)
         if len(questions) < TARGET_COUNT:
-            raise RuntimeError(
-                f"Gemini 가 {TARGET_COUNT}개 미만 생성: {questions}"
-            )
+            raise RuntimeError(f"Gemini 가 {TARGET_COUNT}개 미만 생성: {questions}")
 
         await self.repo.update_suggested_questions(config, questions)
         await self.repo.commit()

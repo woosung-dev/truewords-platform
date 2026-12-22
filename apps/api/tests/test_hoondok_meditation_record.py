@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
-from app.modules.hoondok.rule_cutover_models import RuleCutoverRow
 from app.main import app
 from app.modules.hoondok.ai_daily_models import AiDailySchedule
 from app.modules.hoondok.dependencies import get_mission_service
@@ -20,6 +19,7 @@ from app.modules.hoondok.meditate_record_models import MeditationRecordRow
 from app.modules.hoondok.models import DailyReading, MissionLog
 from app.modules.hoondok.practice.repository import DailyReadingRepository, MissionLogRepository
 from app.modules.hoondok.practice.service import MissionService
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow
 from app.modules.identity.dependencies import get_optional_user
 from app.modules.identity.models import User, UserIdentity
 from app.modules.identity.repository import UserRepository
@@ -82,9 +82,7 @@ class Ctx:
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     tables = [User, UserIdentity, MissionLog, DailyReading, AiDailySchedule, MeditationRecordRow, RuleCutoverRow]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
@@ -180,7 +178,12 @@ async def test_validation_422(ctx: Ctx, prog: dict):
 async def test_source_must_be_user_or_guest(ctx: Ctx):
     me = await ctx.user()
     assert ctx.put(me, progress(), source="device").status_code == 422
-    assert ctx.as_user(me).client.put(URL, headers=XHR, json={"content_id": str(CONTENT), "progress": progress()}).status_code == 422
+    assert (
+        ctx.as_user(me)
+        .client.put(URL, headers=XHR, json={"content_id": str(CONTENT), "progress": progress()})
+        .status_code
+        == 422
+    )
 
 
 @pytest.mark.asyncio

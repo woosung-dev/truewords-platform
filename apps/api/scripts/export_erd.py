@@ -7,22 +7,19 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
-from contextlib import chdir
 import html
 import importlib
 import json
 import os
-from pathlib import Path
 import sys
+from collections import Counter
+from contextlib import chdir
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-
 API_ROOT = Path(__file__).resolve().parent.parent
-OUTPUT_PATH = (
-    API_ROOT.parent.parent / "docs" / "architecture" / "diagrams" / "database-erd.html"
-)
+OUTPUT_PATH = API_ROOT.parent.parent / "docs" / "architecture" / "diagrams" / "database-erd.html"
 MERMAID_URL = "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs"
 
 # 탭 순서대로. 테이블은 정확히 한 도메인에 속한다.
@@ -132,9 +129,7 @@ def load_tables():  # noqa: ANN201 - SQLAlchemy Table 목록
     ):
         for path in sorted((API_ROOT / "app" / "modules").rglob("*.py")):
             if path.name == "models.py" or path.name.endswith("_models.py"):
-                importlib.import_module(
-                    ".".join(path.relative_to(API_ROOT).with_suffix("").parts)
-                )
+                importlib.import_module(".".join(path.relative_to(API_ROOT).with_suffix("").parts))
         from sqlmodel import SQLModel
 
         return dict(SQLModel.metadata.tables)
@@ -183,9 +178,7 @@ def render(tables) -> str:  # noqa: ANN001
     unknown = sorted(set(assigned) - set(tables))
     duplicated = sorted(name for name, count in Counter(assigned).items() if count > 1)
     if missing or unknown or duplicated:
-        raise SystemExit(
-            f"DOMAINS 불일치: 없음={missing} 모델에 없음={unknown} 중복={duplicated}"
-        )
+        raise SystemExit(f"DOMAINS 불일치: 없음={missing} 모델에 없음={unknown} 중복={duplicated}")
 
     domain_of = {name: key for key, (_, names) in DOMAINS.items() for name in names}
     all_fks = [rel for table in tables.values() for rel in relationships(table)]
@@ -206,18 +199,14 @@ def render(tables) -> str:  # noqa: ANN001
         # 다른 탭의 테이블은 속성 없는 상자로만 그린다.
         stubs = sorted({end for rel in rels for end in rel[:2]} - own)
         lines.extend(f"  {name} {{\n  }}" for name in stubs)
-        lines.extend(
-            f'  {parent} {sym} {child} : "{col}"' for parent, child, sym, col in rels
-        )
+        lines.extend(f'  {parent} {sym} {child} : "{col}"' for parent, child, sym, col in rels)
         tabs.append(
             {
                 "key": key,
                 "label": label,
                 "count": len(names),
                 "fks": sum(1 for rel in all_fks if rel[1] in own),
-                "external": [
-                    f"{name} ({DOMAINS[domain_of[name]][0]})" for name in stubs
-                ],
+                "external": [f"{name} ({DOMAINS[domain_of[name]][0]})" for name in stubs],
                 "source": "\n".join(lines),
             }
         )

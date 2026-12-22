@@ -9,7 +9,6 @@ from app.modules.search.metadata_extractor import (
     extract_query_metadata,
 )
 
-
 # --- extract_query_metadata: 권번호 ---
 
 
@@ -163,8 +162,6 @@ def test_build_filter_empty_meta():
 
 def test_build_filter_only_volume_used_now():
     """현재는 volume 만 적용. year/month/day/page 는 보류 (date payload 11.5% 한계)."""
-    conditions = build_metadata_filter_conditions(
-        {"volume_num": 56, "year": 1975, "month": 9, "day": 22, "page": 123}
-    )
+    conditions = build_metadata_filter_conditions({"volume_num": 56, "year": 1975, "month": 9, "day": 22, "page": 123})
     # volume 만 1개 condition 생성, _extract_volume 형식
     assert conditions == [{"key": "volume", "match": {"value": "056"}}]

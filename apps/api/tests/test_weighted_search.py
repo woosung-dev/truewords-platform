@@ -1,7 +1,8 @@
 """Weighted Search 단위 테스트."""
 
-import pytest
 from unittest.mock import AsyncMock, patch
+
+import pytest
 
 from app.modules.search.hybrid import SearchResult
 
@@ -27,13 +28,15 @@ def _mock_embeddings():
 @pytest.mark.asyncio
 async def test_basic_3_sources():
     """3개 소스 (A:5, B:3, C:2) — 가중 점수 기준 정렬, raw score 유지."""
-    from app.modules.search.weighted import weighted_search, WeightedConfig, WeightedSource
+    from app.modules.search.weighted import WeightedConfig, WeightedSource, weighted_search
 
-    config = WeightedConfig(sources=[
-        WeightedSource(source="A", weight=5.0, score_threshold=0.0),
-        WeightedSource(source="B", weight=3.0, score_threshold=0.0),
-        WeightedSource(source="C", weight=2.0, score_threshold=0.0),
-    ])
+    config = WeightedConfig(
+        sources=[
+            WeightedSource(source="A", weight=5.0, score_threshold=0.0),
+            WeightedSource(source="B", weight=3.0, score_threshold=0.0),
+            WeightedSource(source="C", weight=2.0, score_threshold=0.0),
+        ]
+    )
 
     # A: score 0.3, B: score 0.4, C: score 0.5
     # weighted: A=0.3*(5/10)=0.15, B=0.4*(3/10)=0.12, C=0.5*(2/10)=0.10
@@ -63,16 +66,18 @@ async def test_basic_3_sources():
 @pytest.mark.asyncio
 async def test_score_threshold_filters_before_weight():
     """threshold=0.15인 소스 A에서 score 0.1인 결과는 필터링."""
-    from app.modules.search.weighted import weighted_search, WeightedConfig, WeightedSource
+    from app.modules.search.weighted import WeightedConfig, WeightedSource, weighted_search
 
-    config = WeightedConfig(sources=[
-        WeightedSource(source="A", weight=5.0, score_threshold=0.15),
-    ])
+    config = WeightedConfig(
+        sources=[
+            WeightedSource(source="A", weight=5.0, score_threshold=0.15),
+        ]
+    )
 
     async def fake_hybrid(client, query, top_k, source_filter, dense_embedding, sparse_embedding, **kwargs):
         return [
-            _make_result("low", 0.1, "A"),   # threshold 미달 → 필터
-            _make_result("high", 0.2, "A"),   # 통과
+            _make_result("low", 0.1, "A"),  # threshold 미달 → 필터
+            _make_result("high", 0.2, "A"),  # 통과
         ]
 
     with patch("app.modules.search.weighted.hybrid_search", side_effect=fake_hybrid):
@@ -85,12 +90,14 @@ async def test_score_threshold_filters_before_weight():
 @pytest.mark.asyncio
 async def test_source_failure_isolation():
     """소스 A 실패 시 B 결과만 반환 (격리)."""
-    from app.modules.search.weighted import weighted_search, WeightedConfig, WeightedSource
+    from app.modules.search.weighted import WeightedConfig, WeightedSource, weighted_search
 
-    config = WeightedConfig(sources=[
-        WeightedSource(source="A", weight=1.0, score_threshold=0.0),
-        WeightedSource(source="B", weight=1.0, score_threshold=0.0),
-    ])
+    config = WeightedConfig(
+        sources=[
+            WeightedSource(source="A", weight=1.0, score_threshold=0.0),
+            WeightedSource(source="B", weight=1.0, score_threshold=0.0),
+        ]
+    )
 
     call_count = 0
 
@@ -111,12 +118,14 @@ async def test_source_failure_isolation():
 @pytest.mark.asyncio
 async def test_all_sources_zero_results():
     """모든 소스가 빈 결과 → 빈 리스트 반환 (예외 없음)."""
-    from app.modules.search.weighted import weighted_search, WeightedConfig, WeightedSource
+    from app.modules.search.weighted import WeightedConfig, WeightedSource, weighted_search
 
-    config = WeightedConfig(sources=[
-        WeightedSource(source="A", weight=1.0),
-        WeightedSource(source="B", weight=1.0),
-    ])
+    config = WeightedConfig(
+        sources=[
+            WeightedSource(source="A", weight=1.0),
+            WeightedSource(source="B", weight=1.0),
+        ]
+    )
 
     async def fake_hybrid(client, query, top_k, source_filter, dense_embedding, sparse_embedding, **kwargs):
         return []
@@ -130,11 +139,13 @@ async def test_all_sources_zero_results():
 @pytest.mark.asyncio
 async def test_single_source():
     """단일 소스 (weight=1)."""
-    from app.modules.search.weighted import weighted_search, WeightedConfig, WeightedSource
+    from app.modules.search.weighted import WeightedConfig, WeightedSource, weighted_search
 
-    config = WeightedConfig(sources=[
-        WeightedSource(source="A", weight=1.0, score_threshold=0.0),
-    ])
+    config = WeightedConfig(
+        sources=[
+            WeightedSource(source="A", weight=1.0, score_threshold=0.0),
+        ]
+    )
 
     async def fake_hybrid(client, query, top_k, source_filter, dense_embedding, sparse_embedding, **kwargs):
         return [
@@ -153,7 +164,7 @@ async def test_single_source():
 @pytest.mark.asyncio
 async def test_empty_config():
     """소스 없음 → 빈 리스트."""
-    from app.modules.search.weighted import weighted_search, WeightedConfig
+    from app.modules.search.weighted import WeightedConfig, weighted_search
 
     config = WeightedConfig(sources=[])
     results = await weighted_search(client=None, query="test", config=config, top_k=10)
@@ -165,11 +176,13 @@ async def test_weighted_logs_score_distribution(caplog):
     """Phase 0 분포 로깅: 결과 있을 때 weighted_score_dist 가 emit 되며 핵심 분포 통계 포함."""
     import logging
 
-    from app.modules.search.weighted import weighted_search, WeightedConfig, WeightedSource
+    from app.modules.search.weighted import WeightedConfig, WeightedSource, weighted_search
 
-    config = WeightedConfig(sources=[
-        WeightedSource(source="A", weight=1.0, score_threshold=0.1),
-    ])
+    config = WeightedConfig(
+        sources=[
+            WeightedSource(source="A", weight=1.0, score_threshold=0.1),
+        ]
+    )
 
     async def fake_hybrid(client, query, top_k, source_filter, dense_embedding, sparse_embedding, **kwargs):
         return [
@@ -199,12 +212,14 @@ async def test_weighted_logs_score_distribution(caplog):
 @pytest.mark.asyncio
 async def test_non_integer_weights():
     """비정수 가중치 (0.7, 0.3) — 동일 점수일 때 가중치 높은 소스 우선."""
-    from app.modules.search.weighted import weighted_search, WeightedConfig, WeightedSource
+    from app.modules.search.weighted import WeightedConfig, WeightedSource, weighted_search
 
-    config = WeightedConfig(sources=[
-        WeightedSource(source="A", weight=0.7, score_threshold=0.0),
-        WeightedSource(source="B", weight=0.3, score_threshold=0.0),
-    ])
+    config = WeightedConfig(
+        sources=[
+            WeightedSource(source="A", weight=0.7, score_threshold=0.0),
+            WeightedSource(source="B", weight=0.3, score_threshold=0.0),
+        ]
+    )
 
     async def fake_hybrid(client, query, top_k, source_filter, dense_embedding, sparse_embedding, **kwargs):
         src = source_filter[0]

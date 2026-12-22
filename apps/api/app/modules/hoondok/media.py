@@ -35,8 +35,6 @@ def read_image(blob: bytes) -> tuple[str, str, int, int]:
         SyntaxError,
         Image.DecompressionBombError,
     ):
-        raise InvalidError(
-            "손상되지 않은 PNG·JPEG·WebP 그림(3,600만 화소 이하)을 올려 주세요"
-        ) from None
+        raise InvalidError("손상되지 않은 PNG·JPEG·WebP 그림(3,600만 화소 이하)을 올려 주세요") from None
     mime, extension = IMAGE_TYPES[image_format]
     return mime, extension, width, height

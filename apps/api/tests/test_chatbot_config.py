@@ -1,18 +1,17 @@
 """ChatbotService 단위 테스트 (DB 없이 mock)."""
 
 import uuid
-
-import pytest
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
 from fastapi import HTTPException
 
-from app.modules.chatbot.service import ChatbotService
 from app.modules.chatbot.models import ChatbotConfig
 from app.modules.chatbot.schemas import (
     SearchTierSchema,
     SearchTiersConfig,
 )
+from app.modules.chatbot.service import ChatbotService
 
 
 @pytest.fixture
@@ -81,9 +80,18 @@ async def test_list_paginated_active_only_filters_before_paging():
     now = utcnow()
     async with AsyncSession(engine, expire_on_commit=False) as session:
         # 가장 오래된 1개만 활성 → created_at DESC 전체 목록에선 21번째(2쪽)
-        session.add(ChatbotConfig(chatbot_id="active", display_name="활성", is_active=True, created_at=now - timedelta(days=30)))
+        session.add(
+            ChatbotConfig(chatbot_id="active", display_name="활성", is_active=True, created_at=now - timedelta(days=30))
+        )
         for i in range(20):
-            session.add(ChatbotConfig(chatbot_id=f"off-{i}", display_name=f"비활성 {i}", is_active=False, created_at=now - timedelta(days=i)))
+            session.add(
+                ChatbotConfig(
+                    chatbot_id=f"off-{i}",
+                    display_name=f"비활성 {i}",
+                    is_active=False,
+                    created_at=now - timedelta(days=i),
+                )
+            )
         await session.commit()
 
         service = ChatbotService(ChatbotRepository(session))

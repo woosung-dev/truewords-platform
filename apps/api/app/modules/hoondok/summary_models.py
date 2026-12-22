@@ -2,8 +2,9 @@
 
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import JSON, Column, UniqueConstraint, ForeignKey, Uuid
-from sqlmodel import SQLModel, Field
+
+from sqlalchemy import JSON, Column, ForeignKey, UniqueConstraint, Uuid
+from sqlmodel import Field, SQLModel
 
 
 def now():

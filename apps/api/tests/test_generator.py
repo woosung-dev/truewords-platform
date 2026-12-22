@@ -1,9 +1,11 @@
 """generate_answer 비동기 테스트."""
 
-import pytest
 from unittest.mock import AsyncMock, patch
-from app.modules.chat.prompt import build_context_prompt, DEFAULT_SYSTEM_PROMPT
+
+import pytest
+
 from app.modules.chat.generator import generate_answer
+from app.modules.chat.prompt import DEFAULT_SYSTEM_PROMPT, build_context_prompt
 from app.modules.chatbot.runtime_config import GenerationConfig
 from app.modules.search.hybrid import SearchResult
 
@@ -42,9 +44,7 @@ async def test_generate_answer_calls_gemini_and_returns_text():
         new_callable=AsyncMock,
         return_value="사랑은 하나님의 본질입니다.",
     ) as mock_gen:
-        answer = await generate_answer(
-            "사랑이란?", _make_results(), generation_config=_gen_cfg()
-        )
+        answer = await generate_answer("사랑이란?", _make_results(), generation_config=_gen_cfg())
 
     assert answer == "사랑은 하나님의 본질입니다."
     mock_gen.assert_called_once()

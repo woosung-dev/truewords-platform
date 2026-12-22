@@ -2,14 +2,14 @@
 
 import json
 import uuid
-
-import pytest
 from unittest.mock import AsyncMock, patch
 
-from app.modules.chat.service import ChatService
+import pytest
+
+from app.modules.chat.models import MessageRole, ResearchSession, SessionMessage
 from app.modules.chat.schemas import ChatRequest
+from app.modules.chat.service import ChatService
 from app.modules.chat.stream_schemas import STREAM_EVENT_MODELS
-from app.modules.chat.models import ResearchSession, SessionMessage, MessageRole
 from app.modules.safety.exceptions import InputBlockedError
 from app.modules.safety.output_filter import DISCLAIMER
 from app.modules.search.hybrid import SearchResult
@@ -55,7 +55,11 @@ class TestProcessChatStream:
     """process_chat_stream SSE 이벤트 테스트."""
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
     async def test_event_sequence(self, mock_stream, mock_search, mock_embed) -> None:
@@ -91,7 +95,11 @@ class TestProcessChatStream:
         assert event_types[-1] == "done"
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
     async def test_chunk_events_contain_text(self, mock_stream, mock_search, mock_embed) -> None:
@@ -119,7 +127,11 @@ class TestProcessChatStream:
         assert "".join(chunk_texts) == "축복이란 참부모님으로부터 받는 것입니다."
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
     async def test_done_event_contains_disclaimer(self, mock_stream, mock_search, mock_embed) -> None:
@@ -142,7 +154,11 @@ class TestProcessChatStream:
         assert done_data["disclaimer"] == DISCLAIMER
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
     async def test_db_recording_after_stream(self, mock_stream, mock_search, mock_embed) -> None:
@@ -175,11 +191,18 @@ class TestProcessChatStream:
                 pass
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
     async def test_sources_event_has_session_and_message_ids(
-        self, mock_stream, mock_search, mock_embed,
+        self,
+        mock_stream,
+        mock_search,
+        mock_embed,
     ) -> None:
         service, _, _ = _make_chat_service()
         mock_search.return_value = _make_search_results(3)
@@ -203,11 +226,18 @@ class TestProcessChatStream:
         assert len(sources_data["sources"]) <= 3
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
     async def test_sources_event_includes_closing_and_followups_keys(
-        self, mock_stream, mock_search, mock_embed,
+        self,
+        mock_stream,
+        mock_search,
+        mock_embed,
     ) -> None:
         """#12 streaming UI: sources 이벤트에 closing/suggested_followups 키 포함 회귀."""
         service, _, _ = _make_chat_service()
@@ -232,11 +262,18 @@ class TestProcessChatStream:
         assert "suggested_followups" in sources_data
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
     async def test_sources_event_includes_chunk_id(
-        self, mock_stream, mock_search, mock_embed,
+        self,
+        mock_stream,
+        mock_search,
+        mock_embed,
     ) -> None:
         """SSE 출처 카드 클릭 → 원문보기 모달 trigger 회귀: chunk_id 가 sources 에 들어가야 한다."""
         service, _, _ = _make_chat_service()
@@ -281,11 +318,21 @@ class TestSourcesAnswerMode:
             ("요즘 자살 생각이 들어요", "kids", "pastoral"),  # 위기 신호는 요청 모드를 덮는다
         ],
     )
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
     async def test_normal_path_reports_resolved_mode(
-        self, mock_stream, mock_search, mock_embed, query, requested, expected,
+        self,
+        mock_stream,
+        mock_search,
+        mock_embed,
+        query,
+        requested,
+        expected,
     ) -> None:
         service, _, _ = _make_chat_service()
         mock_search.return_value = _make_search_results(3)
@@ -303,11 +350,19 @@ class TestSourcesAnswerMode:
         "model_text",
         ["마음이 많이 무거우셨군요.", ""],  # 모델이 꼬리말을 빠뜨린 답 / 빈 답
     )
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
     async def test_pastoral_stream_always_carries_hotline(
-        self, mock_stream, mock_search, mock_embed, model_text,
+        self,
+        mock_stream,
+        mock_search,
+        mock_embed,
+        model_text,
     ) -> None:
         """동기 경로처럼 스트림도 위기 답변에 상담전화를 보내고 저장한다."""
         service, chat_repo, _ = _make_chat_service()
@@ -321,20 +376,25 @@ class TestSourcesAnswerMode:
         request = ChatRequest(query="요즘 자살 생각이 들어요", chatbot_id="test")
         events = [e async for e in service.process_chat_stream(request)]
 
-        streamed = "".join(
-            json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk")
-        )
+        streamed = "".join(json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk"))
         assert streamed.count("1393") == 1
         saved = chat_repo.create_message.await_args_list[-1].args[0]
         assert saved.role == MessageRole.ASSISTANT
         assert saved.content.count("1393") == 1
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
     async def test_pastoral_stream_does_not_repeat_hotline(
-        self, mock_stream, mock_search, mock_embed,
+        self,
+        mock_stream,
+        mock_search,
+        mock_embed,
     ) -> None:
         from app.modules.chat.pipeline.stages.generation import PASTORAL_HOTLINE_FOOTER
 
@@ -347,19 +407,25 @@ class TestSourcesAnswerMode:
         mock_stream.return_value = fake_gen()
         request = ChatRequest(query="요즘 자살 생각이 들어요", chatbot_id="test")
         events = [e async for e in service.process_chat_stream(request)]
-        streamed = "".join(
-            json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk")
-        )
+        streamed = "".join(json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk"))
         assert streamed.count("1393") == 1
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     async def test_cache_hit_reports_mode_without_persisting_it(self, mock_embed) -> None:
         from app.modules.cache.schemas import CacheHit
 
         cache_service = AsyncMock()
         cache_service.check_cache.return_value = CacheHit(
-            question="참사랑?", answer="캐시 답변", sources=[], score=0.95, created_at=1.0,
+            question="참사랑?",
+            answer="캐시 답변",
+            sources=[],
+            score=0.95,
+            created_at=1.0,
         )
         service, chat_repo, _ = _make_chat_service()
         service.cache_check_stage.cache_service = cache_service
@@ -373,8 +439,16 @@ class TestSourcesAnswerMode:
         assert saved.resolved_answer_mode is None
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.intent_classifier.classify_intent", new_callable=AsyncMock, return_value="meta")
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.intent_classifier.classify_intent",
+        new_callable=AsyncMock,
+        return_value="meta",
+    )
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     async def test_meta_reports_standard_without_persisting_mode(self, mock_embed, mock_intent) -> None:
         service, chat_repo, _ = _make_chat_service()
         request = ChatRequest(query="오늘 날씨 어때?", chatbot_id="test", answer_mode="kids")
@@ -409,7 +483,11 @@ class TestAnswerTermRules:
         return results
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
     async def test_stream(self, mock_stream, mock_search, mock_embed) -> None:
@@ -428,9 +506,7 @@ class TestAnswerTermRules:
         events = [e async for e in service.process_chat_stream(request)]
 
         rules.rules_for.assert_awaited_once_with("malssum_priority")
-        streamed = "".join(
-            json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk")
-        )
+        streamed = "".join(json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk"))
         assert streamed == self.SHOWN
         assert _sources_payload(events)["sources"][0]["text"] == "하나님께 아멘으로 답한다"
         assert chat_repo.create_message.await_args_list[-1].args[0].content.startswith(self.SHOWN + "\n")
@@ -442,10 +518,22 @@ class TestAnswerTermRules:
 
         service, chat_repo, cache_service, _ = self._service_with_rules()
         with (
-            patch("app.modules.chat.pipeline.stages.intent_classifier.classify_intent", new_callable=AsyncMock, return_value="conceptual"),
-            patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock, return_value=self._results()),
+            patch(
+                "app.modules.chat.pipeline.stages.intent_classifier.classify_intent",
+                new_callable=AsyncMock,
+                return_value="conceptual",
+            ),
+            patch(
+                "app.modules.chat.pipeline.stages.search.cascading_search",
+                new_callable=AsyncMock,
+                return_value=self._results(),
+            ),
             patch.object(generation, "generate_answer", new_callable=AsyncMock, return_value=self.RAW),
-            patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072),
+            patch(
+                "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+                new_callable=AsyncMock,
+                return_value=[0.1] * 3072,
+            ),
         ):
             response = await service.process_chat(ChatRequest(query="아멘이란?", chatbot_id="malssum_priority"))
 
@@ -455,17 +543,25 @@ class TestAnswerTermRules:
         assert cache_service.store_cache.await_args.kwargs["answer"].startswith(self.RAW + "\n")  # 원문 그대로
 
     @pytest.mark.asyncio
-    @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 3072)
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
     async def test_cache_hit_is_substituted(self, mock_embed) -> None:
         from app.modules.cache.schemas import CacheHit
 
         service, chat_repo, cache_service, _ = self._service_with_rules()
         cache_service.check_cache.return_value = CacheHit(
-            question="아멘?", answer=self.RAW, sources=[], score=0.95, created_at=1.0,
+            question="아멘?",
+            answer=self.RAW,
+            sources=[],
+            score=0.95,
+            created_at=1.0,
         )
-        events = [e async for e in service.process_chat_stream(ChatRequest(query="아멘이란?", chatbot_id="malssum_priority"))]
-        streamed = "".join(
-            json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk")
-        )
+        events = [
+            e async for e in service.process_chat_stream(ChatRequest(query="아멘이란?", chatbot_id="malssum_priority"))
+        ]
+        streamed = "".join(json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk"))
         assert streamed.startswith(self.SHOWN + "\n")  # 캐시엔 원문, 내보낼 때 바꾼다
         assert chat_repo.create_message.await_args_list[-1].args[0].content.startswith(self.SHOWN + "\n")

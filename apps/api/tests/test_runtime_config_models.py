@@ -1,4 +1,5 @@
 """ChatbotRuntimeConfig Pydantic 모델 단위 테스트 (frozen + 기본값)."""
+
 from __future__ import annotations
 
 import pytest

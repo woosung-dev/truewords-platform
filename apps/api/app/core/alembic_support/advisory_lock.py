@@ -133,16 +133,11 @@ def _handle_miss(conn: Connection, timeout_sec: int) -> None:
     4. 그 외 → RuntimeError
     """
     if not _bool_env("ALEMBIC_SKIP_IF_LOCKED"):
-        raise RuntimeError(
-            f"Failed to acquire alembic advisory lock within {timeout_sec}s"
-        )
+        raise RuntimeError(f"Failed to acquire alembic advisory lock within {timeout_sec}s")
 
     expected = _expected_head()
     if not expected:
-        print(
-            "[alembic/lock] WARN: skipping without ALEMBIC_EXPECTED_HEAD "
-            "— cannot verify DB state is up-to-date"
-        )
+        print("[alembic/lock] WARN: skipping without ALEMBIC_EXPECTED_HEAD — cannot verify DB state is up-to-date")
         return
 
     current = _current_db_head(conn)

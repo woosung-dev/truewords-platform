@@ -1,6 +1,8 @@
 import uuid
+
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.common.csrf import verify_csrf
 from app.core.common.database import get_async_session
 from app.modules.admin.dependencies import (
@@ -12,13 +14,14 @@ from app.modules.admin.models import AdminRole
 from app.modules.admin.service import AdminService
 from app.modules.safety.middleware import extract_client_ip
 from app.modules.safety.rate_limiter import RateLimiter
+
 from .repository import InquiryRepository
 from .service import (
-    InquiryService,
+    InquiryDetail,
     InquiryInput,
     InquiryPage,
     InquiryReceipt,
-    InquiryDetail,
+    InquiryService,
     InquiryUpdate,
 )
 
@@ -52,23 +55,17 @@ admin_router = APIRouter(
 
 
 @router.post("", status_code=201)
-async def submit_inquiry(
-    data: InquiryInput, svc: InquiryService = Depends(service)
-) -> InquiryReceipt:
+async def submit_inquiry(data: InquiryInput, svc: InquiryService = Depends(service)) -> InquiryReceipt:
     return await svc.submit(data)
 
 
 @admin_router.get("")
-async def list_inquiries(
-    offset: int = Query(0, ge=0), svc: InquiryService = Depends(service)
-) -> InquiryPage:
+async def list_inquiries(offset: int = Query(0, ge=0), svc: InquiryService = Depends(service)) -> InquiryPage:
     return await svc.page(offset)
 
 
 @admin_router.get("/{key}")
-async def get_inquiry(
-    key: uuid.UUID, svc: InquiryService = Depends(service)
-) -> InquiryDetail:
+async def get_inquiry(key: uuid.UUID, svc: InquiryService = Depends(service)) -> InquiryDetail:
     return await svc.detail(key)
 
 

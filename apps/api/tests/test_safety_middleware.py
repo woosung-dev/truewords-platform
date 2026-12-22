@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from unittest.mock import Mock
 
-
 from app.modules.safety.middleware import extract_client_ip
 
 

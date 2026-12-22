@@ -1,12 +1,14 @@
 import uuid
-from base64 import b64encode, b64decode
+from base64 import b64decode, b64encode
 from io import BytesIO
+
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+
 from app.core.common.database import get_async_session
 from app.core.config import settings
 from app.main import app
@@ -25,10 +27,7 @@ async def session_factory():
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
-            tables=[
-                SQLModel.metadata.tables[name]
-                for name in ["hoondok_inquiries", AdminAuditLog.__tablename__]
-            ],
+            tables=[SQLModel.metadata.tables[name] for name in ["hoondok_inquiries", AdminAuditLog.__tablename__]],
         )
     factory = async_sessionmaker(engine, expire_on_commit=False)
 
@@ -85,9 +84,7 @@ async def test_inquiry_privacy_and_processing(session_factory):
     assert client.get(url).status_code == 404
     async with session_factory() as db:
         events = (await db.execute(select(AdminAuditLog))).scalars().all()
-        assert len(events) == 2 and all(
-            "홈 버튼 위치" not in str(e.changes) for e in events
-        )
+        assert len(events) == 2 and all("홈 버튼 위치" not in str(e.changes) for e in events)
 
 
 async def test_invalid_inquiries(session_factory):

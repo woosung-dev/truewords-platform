@@ -52,6 +52,4 @@ async def refresh_interest(
     except Exception as exc:
         logger.warning("public_question.interest_refresh_failed", extra={"error": repr(exc)})
         return
-    await repo.save_interest(
-        {qid: (emb, n) for (qid, emb), n in zip(embeddings.items(), counts, strict=True)}, today
-    )
+    await repo.save_interest({qid: (emb, n) for (qid, emb), n in zip(embeddings.items(), counts, strict=True)}, today)

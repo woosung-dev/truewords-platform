@@ -171,9 +171,7 @@ class AskService:
             # 클라이언트가 끊으면 채팅 스트림도 닫아 STREAM_ABORTED 관찰 경로를 그대로 탄다.
             await frames.aclose()  # type: ignore[attr-defined]
 
-    async def _record(
-        self, user_id: uuid.UUID, day: date, frame: str, public_question_id: str | None = None
-    ) -> None:
+    async def _record(self, user_id: uuid.UUID, day: date, frame: str, public_question_id: str | None = None) -> None:
         try:
             _, data = parse_sse_frame(frame)
             await self.repo.record_turn(
@@ -260,9 +258,7 @@ class AskService:
         messages = await self.repo.list_messages([session_id])
         answers = {m.id: m for m in messages if m.role == MessageRole.ASSISTANT}
         questions = _questions_before_answers(messages)
-        public = self._public_by_message(
-            await self.repo.list_public_questions(user_id, [t.message_id for t in turns])
-        )
+        public = self._public_by_message(await self.repo.list_public_questions(user_id, [t.message_id for t in turns]))
         items = []
         for turn in turns:
             answer = answers.get(turn.message_id)

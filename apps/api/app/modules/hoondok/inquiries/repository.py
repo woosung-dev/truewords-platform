@@ -1,8 +1,10 @@
 import uuid
 from datetime import datetime
+
 from sqlalchemy import Column, DateTime, LargeBinary, Text, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import Field, SQLModel, col
+
 from app.core.common.clock import utcnow
 
 
@@ -17,9 +19,7 @@ class Inquiry(SQLModel, table=True):
     )
     kind: str = Field(max_length=16)
     message: str = Field(sa_column=Column(Text, nullable=False))
-    image: bytes | None = Field(
-        default=None, sa_column=Column(LargeBinary, nullable=True)
-    )
+    image: bytes | None = Field(default=None, sa_column=Column(LargeBinary, nullable=True))
     resolved: bool = False
 
 

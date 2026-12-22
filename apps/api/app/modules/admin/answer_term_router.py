@@ -4,11 +4,11 @@ import uuid
 
 from fastapi import APIRouter, Depends
 
-from app.modules.admin.dependencies import AdminPrincipal, get_admin_service, get_current_admin, verify_csrf
-from app.modules.admin.service import AdminService
 from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
 from app.modules.admin.answer_term_schemas import AnswerTermRuleResponse, AnswerTermRuleWrite
 from app.modules.admin.answer_term_service import AnswerTermRuleService
+from app.modules.admin.dependencies import AdminPrincipal, get_admin_service, get_current_admin, verify_csrf
+from app.modules.admin.service import AdminService
 
 admin_router = APIRouter(prefix="/admin/answer-term-rules", tags=["admin-answer-terms"])
 

@@ -142,11 +142,13 @@ async def test_cascading_duplicate_does_not_inflate_min_results() -> None:
         calls.append(tuple(source_filter))
         return by_tier[tuple(source_filter)]
 
-    config = CascadingConfig(tiers=[
-        SearchTier(sources=["M"], min_results=2, score_threshold=0.1),
-        SearchTier(sources=["U"], min_results=2, score_threshold=0.1),
-        SearchTier(sources=["B"], min_results=2, score_threshold=0.1),
-    ])
+    config = CascadingConfig(
+        tiers=[
+            SearchTier(sources=["M"], min_results=2, score_threshold=0.1),
+            SearchTier(sources=["U"], min_results=2, score_threshold=0.1),
+            SearchTier(sources=["B"], min_results=2, score_threshold=0.1),
+        ]
+    )
     with patch("app.modules.search.cascading.hybrid_search", side_effect=fake_hybrid):
         results = await cascading_search(AsyncMock(), "질문", config, top_k=10)
 

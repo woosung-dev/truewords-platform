@@ -42,9 +42,7 @@ class IntentClassifierStage:
         # chatbot-level 토글: runtime_config 없거나 enabled=False 시 default 사용.
         enabled = True
         if ctx.runtime_config is not None:
-            enabled = getattr(
-                ctx.runtime_config.retrieval, "intent_classifier_enabled", True
-            )
+            enabled = getattr(ctx.runtime_config.retrieval, "intent_classifier_enabled", True)
         if force_off or not enabled:
             ctx.intent = DEFAULT_INTENT
         else:

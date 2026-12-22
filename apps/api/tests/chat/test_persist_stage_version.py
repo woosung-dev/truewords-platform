@@ -21,9 +21,7 @@ def _make_session() -> ResearchSession:
 
 
 def _make_result() -> SearchResult:
-    return SearchResult(
-        text="t", volume="1", chunk_index=0, score=0.5, source="A"
-    )
+    return SearchResult(text="t", volume="1", chunk_index=0, score=0.5, source="A")
 
 
 class TestPersistStageVersion:
@@ -162,9 +160,7 @@ class TestCacheHitPathVersion:
                 return_value="safe answer",
             ),
         ):
-            response = await service.process_chat(
-                ChatRequest(query="질문", chatbot_id=None)
-            )
+            response = await service.process_chat(ChatRequest(query="질문", chatbot_id=None))
 
         assert response.answer == "safe answer"
         assert len(captured) >= 1

@@ -5,10 +5,9 @@
 """
 
 import uuid
-from urllib.parse import urlsplit
-
 from datetime import datetime, time
 from typing import Any
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -23,7 +22,7 @@ def format_read_time(value: time) -> str:
 
 
 def parse_read_time(value: str) -> time:
-    """"HH:MM" → time. 스키마 pattern 을 통과한 값만 들어온다."""
+    """ "HH:MM" → time. 스키마 pattern 을 통과한 값만 들어온다."""
     hour, minute = value.split(":")
     return time(int(hour), int(minute))
 

@@ -56,9 +56,7 @@ TABLE_NAMES = [
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[SQLModel.metadata.tables[n] for n in TABLE_NAMES])
     session = AsyncSession(engine, expire_on_commit=False)
@@ -196,12 +194,22 @@ async def test_queue_counts(ctx):
         *ai_daily(None, status="generating"),
         *ai_daily(TODAY),  # 오늘만 편성 → 7일 중 빈 날 6
         PublicQuestion(
-            id="q1", user_id=uuid.UUID(int=1), message_id=uuid.uuid4(), question="?", answer_md="!",
-            answer_mode="standard", status="pending",
+            id="q1",
+            user_id=uuid.UUID(int=1),
+            message_id=uuid.uuid4(),
+            question="?",
+            answer_md="!",
+            answer_mode="standard",
+            status="pending",
         ),
         PublicQuestion(
-            id="q2", user_id=uuid.UUID(int=1), message_id=uuid.uuid4(), question="?", answer_md="!",
-            answer_mode="standard", status="published",
+            id="q2",
+            user_id=uuid.UUID(int=1),
+            message_id=uuid.uuid4(),
+            question="?",
+            answer_md="!",
+            answer_mode="standard",
+            status="published",
         ),
         IngestionJob(filename="a.pdf", volume_key="a", status=IngestionStatus.FAILED),
         IngestionJob(filename="a.pdf", volume_key="a2", status=IngestionStatus.FAILED),  # 같은 파일은 1건
@@ -244,7 +252,9 @@ async def test_today_metrics_exclude_deleted_users(ctx):
         NotificationPreference(user_id=uuid.UUID(int=2), read_enabled=False),
         NotificationPreference(user_id=uuid.UUID(int=3), read_enabled=True),
         PushSubscription(user_id=uuid.UUID(int=1), endpoint="e1", p256dh="k", auth="a", last_sent_on=TODAY),
-        PushSubscription(user_id=uuid.UUID(int=1), endpoint="e2", p256dh="k", auth="a", last_sent_on=YESTERDAY, failed_count=2),
+        PushSubscription(
+            user_id=uuid.UUID(int=1), endpoint="e2", p256dh="k", auth="a", last_sent_on=YESTERDAY, failed_count=2
+        ),
     )
     body = ctx.get(URL).json()
     assert body["today"] == {

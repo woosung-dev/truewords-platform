@@ -9,7 +9,6 @@ from fastapi import HTTPException
 from app.modules.hoondok.models import ContentRight
 from app.modules.hoondok.reading.reading_content import ReaderContent
 
-
 OVERLAP = "겹치는 문장이 여기 있습니다. 앞 청크의 끝과 이 청크의 시작이 같은 글입니다."
 
 
@@ -36,9 +35,7 @@ def reader(texts=None, total=22):
     client = AsyncMock()
     client.count.return_value = total
     client.scroll.side_effect = scroll
-    client.retrieve.side_effect = lambda _collection, *, ids: [
-        points[index] for index in ids if index in points
-    ]
+    client.retrieve.side_effect = lambda _collection, *, ids: [points[index] for index in ids if index in points]
     repo = SimpleNamespace(
         list_rights=AsyncMock(
             return_value=[

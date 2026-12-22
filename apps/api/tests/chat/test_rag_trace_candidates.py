@@ -18,8 +18,12 @@ from app.modules.search.hybrid import SearchResult
 
 def _sr(cid: str, score: float, source: str = "A") -> SearchResult:
     return SearchResult(
-        text=f"본문 {cid}", volume=f"vol-{cid}", chunk_index=int(cid[1:]), score=score,
-        source=source, chunk_id=cid,
+        text=f"본문 {cid}",
+        volume=f"vol-{cid}",
+        chunk_index=int(cid[1:]),
+        score=score,
+        source=source,
+        chunk_id=cid,
     )
 
 
@@ -42,13 +46,21 @@ def _cascading_scenario() -> tuple[TraceCollector, DebugLookup, list[SearchResul
     fused = [_sr("k1", 0.5), _sr("k2", 0.45), _sr("k3", 0.4), _sr("k4", 0.3), _sr("k5", 0.2), _sr("k6", 0.05)]
     c.record_hybrid(
         HybridCall(
-            collection="col", source_filter=["A"], query_filter=_FILTER_A, prefetch_limit=50,
-            dense=[0.1], sparse=([1], [1.0]), results=fused,
+            collection="col",
+            source_filter=["A"],
+            query_filter=_FILTER_A,
+            prefetch_limit=50,
+            dense=[0.1],
+            sparse=([1], [1.0]),
+            results=fused,
         ),
         c.t0,
     )
-    c.record_tier(TierRecord(mode="cascading", tier_idx=0, sources=["A"], threshold=0.1,
-                             results=fused, min_results=2, stopped_here=True))
+    c.record_tier(
+        TierRecord(
+            mode="cascading", tier_idx=0, sources=["A"], threshold=0.1, results=fused, min_results=2, stopped_here=True
+        )
+    )
     merged = fused[:5]
     c.record_merge(merged, 4)
     search_output = merged[:4]
@@ -70,9 +82,7 @@ def _cascading_scenario() -> tuple[TraceCollector, DebugLookup, list[SearchResul
 
 def test_drop_stage_cascading_covers_each_stage() -> None:
     c, debug, search_output, rerank_out = _cascading_scenario()
-    rows, warnings = build_candidates(
-        c, debug, search_output=search_output, rerank_output=rerank_out, context_slice=2
-    )
+    rows, warnings = build_candidates(c, debug, search_output=search_output, rerank_output=rerank_out, context_slice=2)
     by_id = {r.chunk_id: r for r in rows}
     assert {cid: r.drop_stage for cid, r in by_id.items()} == {
         "k2": "kept",
@@ -101,8 +111,14 @@ def test_drop_stage_not_retrieved_when_absent_everywhere() -> None:
     # v0 후보 표는 어떤 목록에든 있는 문서만 행으로 만든다. 판정 함수로 마지막 분기를 확인한다.
     assert (
         classify_drop(
-            rerank_ran=True, in_rerank_output=False, in_context=False, in_search_output=False,
-            in_merged=False, in_fused=False, in_filtered=False, in_unreached_tier=False,
+            rerank_ran=True,
+            in_rerank_output=False,
+            in_context=False,
+            in_search_output=False,
+            in_merged=False,
+            in_fused=False,
+            in_filtered=False,
+            in_unreached_tier=False,
             in_unfiltered=False,
         )
         == "not_retrieved"
@@ -123,22 +139,31 @@ def test_drop_stage_fallback_relaxed_when_all_tiers_empty() -> None:
     c.tier_plan = [(["A"], 3)]
     below = [_sr("k1", 0.05)]
     c.record_hybrid(
-        HybridCall(collection="col", source_filter=["A"], query_filter=_FILTER_A, prefetch_limit=50,
-                   dense=[0.1], sparse=([1], [1.0]), results=below),
+        HybridCall(
+            collection="col",
+            source_filter=["A"],
+            query_filter=_FILTER_A,
+            prefetch_limit=50,
+            dense=[0.1],
+            sparse=([1], [1.0]),
+            results=below,
+        ),
         c.t0,
     )
-    c.record_tier(TierRecord(mode="cascading", tier_idx=0, sources=["A"], threshold=0.1,
-                             results=below, min_results=3))
+    c.record_tier(TierRecord(mode="cascading", tier_idx=0, sources=["A"], threshold=0.1, results=below, min_results=3))
     c.record_merge([], 50)
     relaxed = [_sr("f1", 0.3, "B"), _sr("f2", 0.01, "C")]
     c.record_fallback(collection="col", dense=[0.1], sparse=([1], [1.0]), results=relaxed, threshold=0.05)
     search_output = relaxed[:1]
     debug = DebugLookup(
-        unfiltered_dense=["f1", "k1"], unfiltered_sparse=["f2"],
+        unfiltered_dense=["f1", "k1"],
+        unfiltered_sparse=["f2"],
         per_call={0: (["k1"], [])},
     )
 
-    rows, _ = build_candidates(c, debug, search_output=search_output, rerank_output=list(search_output), context_slice=6)
+    rows, _ = build_candidates(
+        c, debug, search_output=search_output, rerank_output=list(search_output), context_slice=6
+    )
     by_id = {r.chunk_id: r for r in rows}
     assert by_id["f1"].origin == "fallback_relaxed" and by_id["f1"].drop_stage == "kept"
     assert by_id["f2"].origin == "fallback_relaxed" and by_id["f2"].drop_stage == "below_threshold"
@@ -152,12 +177,20 @@ def test_duplicate_chunk_across_tiers_gets_duplicate_row() -> None:
     t1 = [_sr("k1", 0.4), _sr("k2", 0.3)]
     for idx, (sources, res) in enumerate(((["A"], t0), (["A", "B"], t1))):
         c.record_hybrid(
-            HybridCall(collection="col", source_filter=sources, query_filter={"must": []},
-                       prefetch_limit=50, dense=[0.1], sparse=([1], [1.0]), results=res),
+            HybridCall(
+                collection="col",
+                source_filter=sources,
+                query_filter={"must": []},
+                prefetch_limit=50,
+                dense=[0.1],
+                sparse=([1], [1.0]),
+                results=res,
+            ),
             c.t0,
         )
-        c.record_tier(TierRecord(mode="cascading", tier_idx=idx, sources=sources, threshold=0.1,
-                                 results=res, min_results=3))
+        c.record_tier(
+            TierRecord(mode="cascading", tier_idx=idx, sources=sources, threshold=0.1, results=res, min_results=3)
+        )
     merged = [t0[0], t1[0], t1[1]]
     c.record_merge(merged, 50)
 
@@ -176,16 +209,23 @@ def test_candidate_row_shows_categories_that_found_the_chunk() -> None:
     c = TraceCollector()
     k1 = replace(_sr("k1", 0.5, "M"), tags=("M", "U"), matched_sources=("M", "U"))
     k2 = replace(_sr("k2", 0.3, "M"), tags=("M",), matched_sources=("M",))
-    c.record_tier(TierRecord(mode="weighted", tier_idx=0, sources=["M"], threshold=0.1,
-                             results=[_sr("k1", 0.5, "M"), _sr("k2", 0.3, "M")], weight=0.5))
-    c.record_tier(TierRecord(mode="weighted", tier_idx=1, sources=["U"], threshold=0.1,
-                             results=[_sr("k1", 0.4, "M")], weight=0.5))
+    c.record_tier(
+        TierRecord(
+            mode="weighted",
+            tier_idx=0,
+            sources=["M"],
+            threshold=0.1,
+            results=[_sr("k1", 0.5, "M"), _sr("k2", 0.3, "M")],
+            weight=0.5,
+        )
+    )
+    c.record_tier(
+        TierRecord(mode="weighted", tier_idx=1, sources=["U"], threshold=0.1, results=[_sr("k1", 0.4, "M")], weight=0.5)
+    )
     c.record_merge([k1, k2], 10)
     rerank_out = [_sr("k2", 0.3, "M"), _sr("k1", 0.5, "M")]
 
-    rows, warnings = build_candidates(
-        c, None, search_output=[k1, k2], rerank_output=rerank_out, context_slice=2
-    )
+    rows, warnings = build_candidates(c, None, search_output=[k1, k2], rerank_output=rerank_out, context_slice=2)
     by_id = {r.chunk_id: r for r in rows}
     assert len(rows) == 2
     assert by_id["k1"].matched_sources == ["M", "U"]
@@ -211,8 +251,15 @@ def test_rrf_self_check_counts_mismatch_between_debug_ranks_and_fused() -> None:
         _sr("k2", rrf_expected(2, None)),
     ]
     c.record_hybrid(
-        HybridCall(collection="col", source_filter=["A"], query_filter=_FILTER_A, prefetch_limit=50,
-                   dense=[0.1], sparse=([1], [1.0]), results=fused),
+        HybridCall(
+            collection="col",
+            source_filter=["A"],
+            query_filter=_FILTER_A,
+            prefetch_limit=50,
+            dense=[0.1],
+            sparse=([1], [1.0]),
+            results=fused,
+        ),
         c.t0,
     )
     c.record_tier(TierRecord(mode="cascading", tier_idx=0, sources=["A"], threshold=0.1, results=fused))

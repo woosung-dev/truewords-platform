@@ -29,7 +29,6 @@ from app.modules.chatbot.runtime_config import (
 )
 from app.modules.search.hybrid import SearchResult
 
-
 _EMBED_PATCH = "app.modules.chat.pipeline.stages.embedding.embed_dense_query"
 
 

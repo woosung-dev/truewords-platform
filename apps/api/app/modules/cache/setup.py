@@ -59,17 +59,13 @@ async def ensure_cache_collection() -> None:
             create_body = {
                 "vectors": {"dense": {"size": 1536, "distance": "Cosine"}},
             }
-            resp = await client.put(
-                f"{base}/collections/{name}", headers=_headers(), json=create_body
-            )
+            resp = await client.put(f"{base}/collections/{name}", headers=_headers(), json=create_body)
             resp.raise_for_status()
             logger.info("ensure_cache_collection: '%s' 컬렉션 생성됨", name)
             existing_indexes: set[str] = set()
         else:
             # 2-b) 기존 컬렉션 — payload schema 조회해서 누락 인덱스 식별
-            resp = await client.get(
-                f"{base}/collections/{name}", headers=_headers()
-            )
+            resp = await client.get(f"{base}/collections/{name}", headers=_headers())
             resp.raise_for_status()
             schema = resp.json().get("result", {}).get("payload_schema", {}) or {}
             existing_indexes = set(schema.keys())
@@ -94,8 +90,6 @@ async def ensure_cache_collection() -> None:
                 len(_PAYLOAD_INDEXES),
             )
         elif added:
-            logger.info(
-                "ensure_cache_collection: '%s' 누락 인덱스 보강: %s", name, added
-            )
+            logger.info("ensure_cache_collection: '%s' 누락 인덱스 보강: %s", name, added)
         else:
             logger.debug("ensure_cache_collection: '%s' 모든 인덱스 존재 → skip", name)

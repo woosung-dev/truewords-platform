@@ -99,6 +99,7 @@ stderr 를 오염시킨다.
 
 상세 ADR: docs/dev-log/2026-07-30-silent-scheduled-job-failure.md
 """
+
 from __future__ import annotations
 
 import argparse
@@ -173,9 +174,7 @@ def sanitize(value: Any, limit: int = 32) -> str:
     .raise_for_response`) "Bad Gateway" 같은 공백 포함 임의 문자열이 올 수 있다.
     """
     text = str(value)[:limit]
-    return "".join(
-        c if (c.isascii() and (c.isalnum() or c in "_-")) else "_" for c in text
-    )
+    return "".join(c if (c.isascii() and (c.isalnum() or c in "_-")) else "_" for c in text)
 
 
 def _emit(verdict: str, detail: str) -> None:
@@ -302,9 +301,7 @@ def probe_generate(client: Any, model: str, deadline: float) -> Probe:
             return client.models.generate_content(
                 model=model,
                 contents="ping",
-                config=types.GenerateContentConfig(
-                    http_options=_http_options(GEN_TIMEOUT_MS)
-                ),
+                config=types.GenerateContentConfig(http_options=_http_options(GEN_TIMEOUT_MS)),
             )
 
         response = _with_retry(call, deadline)
@@ -349,10 +346,7 @@ def _hint_both(code: str) -> str:
 
 def _hint_one(bad: Probe) -> str:
     if bad.code.startswith("dim-"):
-        return (
-            "HTTP 는 200 인데 차원이 다르다 — Qdrant 검색·적재가 전부 깨진다. "
-            "output_dimensionality 지원 변경 확인"
-        )
+        return "HTTP 는 200 인데 차원이 다르다 — Qdrant 검색·적재가 전부 깨진다. output_dimensionality 지원 변경 확인"
     if bad.code.startswith("404"):
         return f"{bad.name} 모델 ID 가 사라졌다 — app/core/common/gemini.py 의 MODEL_* 갱신 필요"
     if bad.code.startswith("429"):
@@ -361,15 +355,9 @@ def _hint_one(bad: Probe) -> str:
         return "예산을 다 써서 호출조차 못 했다 — 앞 surface 가 느렸다"
     if bad.code.startswith("timeout"):
         # 원인이 지연인데 "모델·요청 인자 확인" 을 지시하면 엉뚱한 곳을 뒤진다.
-        return (
-            f"{bad.name} 가 시간 안에 응답하지 않았다 — Gemini 지연 또는 예산이 짧다. "
-            f"챗봇도 같은 이유로 느려진다"
-        )
+        return f"{bad.name} 가 시간 안에 응답하지 않았다 — Gemini 지연 또는 예산이 짧다. 챗봇도 같은 이유로 느려진다"
     if bad.code.startswith("network"):
-        return (
-            f"{bad.name} 호출만 네트워크 실패 — 한쪽만이면 일시적 흔들림일 수 있다. "
-            f"반복되면 VM egress·DNS 확인"
-        )
+        return f"{bad.name} 호출만 네트워크 실패 — 한쪽만이면 일시적 흔들림일 수 있다. 반복되면 VM egress·DNS 확인"
     return f"{bad.name} surface 만 실패 — 해당 모델·요청 인자 확인"
 
 
@@ -382,10 +370,7 @@ def compose(embed: Probe, gen: Probe, fingerprint: str, tier: str) -> tuple[str,
     """
     tail = f"key sha8={fingerprint} · tier={sanitize(tier, 8)}"
     if embed.ok and gen.ok:
-        return "OK", (
-            f"embed {embed.seconds:.2f}s·{embed.note} · "
-            f"generate {gen.seconds:.2f}s·{gen.note} · {tail}"
-        )
+        return "OK", (f"embed {embed.seconds:.2f}s·{embed.note} · generate {gen.seconds:.2f}s·{gen.note} · {tail}")
     if not embed.ok and not gen.ok:
         cause = (
             f"양쪽 동일 실패 {embed.code}"
@@ -446,23 +431,19 @@ def main(argv: list[str] | None = None) -> int:
     except BaseException as exc:  # noqa: BLE001
         _emit(
             "FAIL",
-            f"probe 가 기동하지 못했다 (import/설정 {sanitize(type(exc).__name__)}) "
-            f"— 컨테이너 env / 이미지 확인",
+            f"probe 가 기동하지 못했다 (import/설정 {sanitize(type(exc).__name__)}) — 컨테이너 env / 이미지 확인",
         )
         return 1
 
     # 지문. 리허설에서 -e override 가 먹지 않았다면 이 값이 정상 실행과 같게 나와
     # **리허설이 아무것도 검증하지 못했음**을 볼 수 있다. 없으면 반증 불가능하다.
-    fingerprint = hashlib.sha256(
-        settings.gemini_api_key.get_secret_value().encode()
-    ).hexdigest()[:8]
+    fingerprint = hashlib.sha256(settings.gemini_api_key.get_secret_value().encode()).hexdigest()[:8]
     client = get_client(retry_429=False)
 
     # 이 줄이 판정 줄보다 **먼저** 나온다 — bash 가 "마지막 줄" 이 아니라 접두사로
     # 찾아야 하는 이유다.
     print(
-        f"[probe] generate={MODEL_GENERATE} embedding={MODEL_EMBEDDING} "
-        f"budget={args.budget_seconds}s",
+        f"[probe] generate={MODEL_GENERATE} embedding={MODEL_EMBEDDING} budget={args.budget_seconds}s",
         flush=True,
     )
 

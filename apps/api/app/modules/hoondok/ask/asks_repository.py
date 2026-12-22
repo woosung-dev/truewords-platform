@@ -46,9 +46,7 @@ class AskRepository:
         """
         dialect = self.session.get_bind().dialect.name
         insert = pg_insert if dialect == "postgresql" else sqlite_insert
-        await self.session.execute(
-            insert(AskUsage).values(user_id=user_id, day=day, used=0).on_conflict_do_nothing()
-        )
+        await self.session.execute(insert(AskUsage).values(user_id=user_id, day=day, used=0).on_conflict_do_nothing())
         result = await self.session.execute(
             update(AskUsage)
             .where(AskUsage.user_id == user_id, AskUsage.day == day, AskUsage.used < limit)

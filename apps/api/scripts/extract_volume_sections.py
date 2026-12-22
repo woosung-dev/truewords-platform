@@ -36,27 +36,25 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-from sqlmodel import select  # noqa: E402
-
-from app.core.common.database import async_session_factory  # noqa: E402
-from app.core.config import settings  # noqa: E402
-from app.modules.hoondok.reading.library_repository import LibraryRepository  # noqa: E402
-from app.modules.hoondok.reading.library_series import BOOK_SERIES_TITLES  # noqa: E402
-from app.modules.hoondok.models import ContentRight, VolumeSection  # noqa: E402
-from app.modules.hoondok.reading.section_rules import extract_sections  # noqa: E402
-from app.modules.qdrant.filters import build_filter, field_match  # noqa: E402
-from app.modules.qdrant.raw_client import RawQdrantClient  # noqa: E402
 from seed_content_rights_from_qdrant import (  # noqa: E402
     classify_volume_series,
     list_volume_counts,
 )
+from sqlmodel import select  # noqa: E402
+
+from app.core.common.database import async_session_factory  # noqa: E402
+from app.core.config import settings  # noqa: E402
+from app.modules.hoondok.models import ContentRight, VolumeSection  # noqa: E402
+from app.modules.hoondok.reading.library_repository import LibraryRepository  # noqa: E402
+from app.modules.hoondok.reading.library_series import BOOK_SERIES_TITLES  # noqa: E402
+from app.modules.hoondok.reading.section_rules import extract_sections  # noqa: E402
+from app.modules.qdrant.filters import build_filter, field_match  # noqa: E402
+from app.modules.qdrant.raw_client import RawQdrantClient  # noqa: E402
 
 _SCROLL_LIMIT = 10000
 
 
-async def load_chunks(
-    client: RawQdrantClient, collection: str, volume: str
-) -> list[tuple[int, str]]:
+async def load_chunks(client: RawQdrantClient, collection: str, volume: str) -> list[tuple[int, str]]:
     """한 권의 (chunk_index, text) 전량. chunk_index 오름차순."""
     chunks: list[tuple[int, str]] = []
     offset: str | int | None = None
@@ -81,18 +79,14 @@ async def load_chunks(
     return chunks
 
 
-async def select_targets(
-    client: RawQdrantClient, volume: str | None, series: str | None
-) -> list[tuple[str, str]]:
+async def select_targets(client: RawQdrantClient, volume: str | None, series: str | None) -> list[tuple[str, str]]:
     """(volume, series) 목록. --volume·--series 는 Qdrant 분류만 쓰고 DB 를 읽지 않는다."""
     if volume is not None:
         matched = classify_volume_series(volume)
         return [(volume, matched)] if matched else []
     if series is not None:
         counts = await list_volume_counts(client, settings.collection_name)
-        return sorted(
-            (name, series) for name in counts if classify_volume_series(name) == series
-        )
+        return sorted((name, series) for name in counts if classify_volume_series(name) == series)
     async with async_session_factory() as session:
         result = await session.execute(
             select(ContentRight).where(ContentRight.book_series.in_(list(BOOK_SERIES_TITLES)))
@@ -139,9 +133,7 @@ async def run(targets: list[tuple[str, str]], execute: bool) -> None:
 
         if execute:
             async with async_session_factory() as session:
-                await LibraryRepository(session).replace_auto_sections(
-                    volume, _to_rows(volume, sections)
-                )
+                await LibraryRepository(session).replace_auto_sections(volume, _to_rows(volume, sections))
 
     print(f"\n{'시리즈':24} {'권':>5} {'L1':>6} {'L2':>6} {'L3':>6} {'0건':>5}")
     for series, (volumes, level1, level2, level3, zeros) in totals.items():
@@ -154,9 +146,7 @@ async def run(targets: list[tuple[str, str]], execute: bool) -> None:
 
 
 async def _main() -> int:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="커버리지 보고만 (기본값)")
     mode.add_argument("--execute", action="store_true", help="volume_sections 반영")

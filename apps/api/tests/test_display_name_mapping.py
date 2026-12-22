@@ -23,7 +23,6 @@ from app.modules.pipeline.ingestion_repository import IngestionJobRepository
 from app.modules.pipeline.ingestion_service import IngestionJobService
 from app.modules.pipeline.metadata import derive_volume
 
-
 # --- 스키마 ---
 
 

@@ -89,7 +89,9 @@ def test_keeps_one_paragraph_per_line_for_unwrapped_text():
 
 
 def test_short_line_ends_paragraph():
-    text = f"{FULL}\n명 선생님을 보내셨습니다.\n하나님은 사랑과 진리와 생명의 본체이십니다. 그리고 참부모님께서는 무형으"
+    text = (
+        f"{FULL}\n명 선생님을 보내셨습니다.\n하나님은 사랑과 진리와 생명의 본체이십니다. 그리고 참부모님께서는 무형으"
+    )
     assert to_display_text(None, text).split("\n\n")[0].endswith("보내셨습니다.")
 
 

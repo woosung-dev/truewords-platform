@@ -42,9 +42,7 @@ def _reading(reading_date: date = TODAY, **overrides) -> DailyReading:
 
 @pytest.fixture
 async def repo():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[DailyReading.__table__])
     session = AsyncSession(engine, expire_on_commit=False)
@@ -168,6 +166,15 @@ def test_router_is_public_without_cookie():
     assert body["status"] == "available"
     assert body["reading"]["authority_grade"] == "R"
     assert set(body["reading"]) == {
-        "id", "reading_date", "title", "body", "speaker", "spoken_on",
-        "work_title", "edition", "authority_grade", "review_status", "estimated_minutes",
+        "id",
+        "reading_date",
+        "title",
+        "body",
+        "speaker",
+        "spoken_on",
+        "work_title",
+        "edition",
+        "authority_grade",
+        "review_status",
+        "estimated_minutes",
     }

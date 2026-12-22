@@ -83,9 +83,7 @@ class Ctx:
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     tables = [User, UserIdentity, HoondokNote]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
@@ -334,7 +332,12 @@ async def test_meditate_concurrent_first_answer_ends_as_one(ctx: Ctx, monkeypatc
             await repo.rollback()
             ctx.session.add(
                 HoondokNote(
-                    user_id=user_id, kind="meditate", note_date=TODAY, summary_id=summary, question_index=0, text="먼저 온 답"
+                    user_id=user_id,
+                    kind="meditate",
+                    note_date=TODAY,
+                    summary_id=summary,
+                    question_index=0,
+                    text="먼저 온 답",
                 )
             )
             await real_commit()

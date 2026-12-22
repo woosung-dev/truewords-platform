@@ -58,7 +58,5 @@ async def build_display_name_lookup(
     except Exception:
         return {}
     return {
-        (source, derive_volume(volume_key)): display_name
-        for source, volume_key, display_name in rows
-        if display_name
+        (source, derive_volume(volume_key)): display_name for source, volume_key, display_name in rows if display_name
     }

@@ -12,20 +12,20 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
-from app.main import app
 from app.core.common.middleware import HoondokAccessLogFilter
-from app.modules.hoondok.notify.client_errors import ClientErrorService, normalize_error_path
+from app.main import app
 from app.modules.hoondok.dependencies import get_journey_service
-from app.modules.hoondok.reading.journey_repository import JourneyRepository
-from app.modules.hoondok.reading.journey_schemas import ClientErrorInput, ContentRightInput
-from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.models import (
     ClientErrorEvent,
     ContentRight,
     JeongseongPeriod,
     JeongseongReading,
 )
+from app.modules.hoondok.notify.client_errors import ClientErrorService, normalize_error_path
 from app.modules.hoondok.practice.repository import JeongseongRepository
+from app.modules.hoondok.reading.journey_repository import JourneyRepository
+from app.modules.hoondok.reading.journey_schemas import ClientErrorInput, ContentRightInput
+from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.identity.models import User
 from app.modules.qdrant import QdrantPoint
 from app.modules.search.exceptions import SearchFailedError
@@ -64,17 +64,11 @@ async def setup():
 
 
 async def right(svc, volume="v", **kwargs):
-    return await svc.save_right(
-        ContentRightInput(
-            volume=volume, work_title="표시 제목", status="allowed", **kwargs
-        )
-    )
+    return await svc.save_right(ContentRightInput(volume=volume, work_title="표시 제목", status="allowed", **kwargs))
 
 
 async def period(session, offset=0):
-    user = User(
-        email=f"{uuid.uuid4()}@test.com", display_name="식구", password_hash="test"
-    )
+    user = User(email=f"{uuid.uuid4()}@test.com", display_name="식구", password_hash="test")
     session.add(user)
     p = JeongseongPeriod(
         user_id=user.id,
@@ -135,9 +129,7 @@ async def test_right_volume_unique(setup):
 async def test_words_locates_chunk_page_and_orders_without_parent(setup):
     _, svc, client, _ = setup
     await right(svc, scope_full_text=True)
-    client.retrieve.return_value = [
-        QdrantPoint(25, 0, {"volume": "v", "chunk_index": 24})
-    ]
+    client.retrieve.return_value = [QdrantPoint(25, 0, {"volume": "v", "chunk_index": 24})]
     client.count.return_value = 25
     client.scroll.return_value = (
         [
@@ -186,9 +178,7 @@ async def test_invalid_chunk_is_404(setup, chunk_id):
 async def test_other_volume_chunk_is_404(setup):
     _, svc, client, _ = setup
     await right(svc, scope_full_text=True)
-    client.retrieve.return_value = [
-        QdrantPoint(1, 0, {"volume": "other", "chunk_index": 0})
-    ]
+    client.retrieve.return_value = [QdrantPoint(1, 0, {"volume": "other", "chunk_index": 0})]
     with pytest.raises(HTTPException) as exc:
         await svc.words("v", 1, "1")
     assert exc.value.status_code == 404
@@ -208,10 +198,7 @@ async def test_jeongseong_only_is_private_stable_unverified_and_revocable(setup)
     first = await svc.today(p.user_id)
     second = await svc.today(p.user_id)
     assert first.reading.id == second.reading.id
-    assert (
-        first.reading.review_status == "unverified"
-        and first.reading.speaker == "확인되지 않음"
-    )
+    assert first.reading.review_status == "unverified" and first.reading.speaker == "확인되지 않음"
     search.assert_awaited_once()
     r.scope_jeongseong = False
     await svc.repo.save_right(r)
@@ -292,10 +279,7 @@ async def test_both_prefetch_volume_filter_and_legacy_unchanged():
         dense_embedding=[1.0],
         sparse_embedding=([1], [1.0]),
     )
-    assert all(
-        "filter" not in p and p["limit"] == 50
-        for p in client.query_points.call_args.kwargs["prefetch"]
-    )
+    assert all("filter" not in p and p["limit"] == 50 for p in client.query_points.call_args.kwargs["prefetch"])
 
 
 @pytest.mark.asyncio
@@ -305,11 +289,7 @@ async def test_error_saves_only_safe_fields(setup):
         ClientErrorInput(kind="api_5xx", path="/hoondok/words/private?q=SECRET"), None
     )
     row = (await session.execute(select(ClientErrorEvent))).scalar_one()
-    assert (
-        row.path == "/words/:id"
-        and row.message == "API 서비스 오류"
-        and row.user_id is None
-    )
+    assert row.path == "/words/:id" and row.message == "API 서비스 오류" and row.user_id is None
 
 
 @pytest.mark.parametrize(
@@ -406,15 +386,18 @@ async def test_same_day_race_returns_winner(setup):
 
 @pytest.mark.asyncio
 async def test_admin_gate_csrf_audit_and_withdrawal(setup):
-    from httpx import AsyncClient, ASGITransport
-    from app.modules.admin.dependencies import get_current_admin, get_admin_service
+    from httpx import ASGITransport, AsyncClient
+
     from app.core.config import settings
+    from app.modules.admin.dependencies import get_admin_service, get_current_admin
 
     _, svc, _, _ = setup
     admin = {"user_id": str(uuid.uuid4()), "email": settings.demo_admin_email}
     audit = AsyncMock()
+
     async def commit_audit(**_):
         await svc.repo.session.commit()
+
     audit.log_audit.side_effect = commit_audit
     deps = {
         get_current_admin: lambda: admin,
@@ -430,18 +413,12 @@ async def test_admin_gate_csrf_audit_and_withdrawal(setup):
         "scope_full_text": True,
     }
     try:
-        async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
-        ) as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             assert (await client.post(base, json=data)).status_code == 403
-            created = await client.post(
-                base, json=data, headers={"X-Requested-With": "XMLHttpRequest"}
-            )
+            created = await client.post(base, json=data, headers={"X-Requested-With": "XMLHttpRequest"})
             assert created.status_code == 201, created.text
             assert (
-                await client.post(
-                    base, json=data, headers={"X-Requested-With": "XMLHttpRequest"}
-                )
+                await client.post(base, json=data, headers={"X-Requested-With": "XMLHttpRequest"})
             ).status_code == 409
             assert len((await client.get("/hoondok/library")).json()["items"]) == 1
             updated = await client.put(
@@ -465,7 +442,8 @@ def test_admin_no_cookie_is_401():
 
 @pytest.mark.asyncio
 async def test_client_error_rate_limit_separate_and_optional_identity(setup):
-    from httpx import AsyncClient, ASGITransport
+    from httpx import ASGITransport, AsyncClient
+
     from app.modules.hoondok.notify.client_errors import (
         error_limiter,
         get_client_error_service,
@@ -482,22 +460,12 @@ async def test_client_error_rate_limit_separate_and_optional_identity(setup):
     }
     app.dependency_overrides.update(deps)
     try:
-        async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
-        ) as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             payload = {"kind": "api_5xx", "path": "/hoondok/search?q=SECRET"}
             headers = {"X-Requested-With": "XMLHttpRequest"}
             for _ in range(20):
-                assert (
-                    await client.post(
-                        "/hoondok/client-errors", json=payload, headers=headers
-                    )
-                ).status_code == 204
-            assert (
-                await client.post(
-                    "/hoondok/client-errors", json=payload, headers=headers
-                )
-            ).status_code == 429
+                assert (await client.post("/hoondok/client-errors", json=payload, headers=headers)).status_code == 204
+            assert (await client.post("/hoondok/client-errors", json=payload, headers=headers)).status_code == 429
             assert len(get_rate_limiter()._requests) == 0
             error_limiter.reset()
             assert (
@@ -507,9 +475,7 @@ async def test_client_error_rate_limit_separate_and_optional_identity(setup):
                     headers=headers,
                 )
             ).status_code == 422
-            assert (
-                await client.post("/hoondok/client-errors", json=payload)
-            ).status_code == 403
+            assert (await client.post("/hoondok/client-errors", json=payload)).status_code == 403
     finally:
         for dep in deps:
             app.dependency_overrides.pop(dep, None)

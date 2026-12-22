@@ -1,8 +1,10 @@
 """cascading_search 비동기 테스트."""
 
-import pytest
 from unittest.mock import AsyncMock, patch
-from app.modules.search.cascading import cascading_search, SearchTier, CascadingConfig
+
+import pytest
+
+from app.modules.search.cascading import CascadingConfig, SearchTier, cascading_search
 from app.modules.search.hybrid import SearchResult
 
 # cascading_search가 임베딩을 직접 계산하므로 모든 테스트에서 mock 필요
@@ -25,10 +27,12 @@ def _make_results(source: str, scores: list[float]) -> list[SearchResult]:
 
 @pytest.mark.asyncio
 async def test_cascading_returns_first_tier_when_sufficient():
-    config = CascadingConfig(tiers=[
-        SearchTier(sources=["A"], min_results=2, score_threshold=0.7),
-        SearchTier(sources=["B"], min_results=1, score_threshold=0.5),
-    ])
+    config = CascadingConfig(
+        tiers=[
+            SearchTier(sources=["A"], min_results=2, score_threshold=0.7),
+            SearchTier(sources=["B"], min_results=1, score_threshold=0.5),
+        ]
+    )
     a_results = _make_results("A", [0.95, 0.85, 0.80])
 
     with (
@@ -46,10 +50,12 @@ async def test_cascading_returns_first_tier_when_sufficient():
 
 @pytest.mark.asyncio
 async def test_cascading_falls_back_to_next_tier():
-    config = CascadingConfig(tiers=[
-        SearchTier(sources=["A"], min_results=3, score_threshold=0.75),
-        SearchTier(sources=["B"], min_results=2, score_threshold=0.60),
-    ])
+    config = CascadingConfig(
+        tiers=[
+            SearchTier(sources=["A"], min_results=3, score_threshold=0.75),
+            SearchTier(sources=["B"], min_results=2, score_threshold=0.60),
+        ]
+    )
     a_results = _make_results("A", [0.80])
     b_results = _make_results("B", [0.70, 0.65, 0.62])
 
@@ -69,9 +75,11 @@ async def test_cascading_falls_back_to_next_tier():
 
 @pytest.mark.asyncio
 async def test_cascading_filters_by_score_threshold():
-    config = CascadingConfig(tiers=[
-        SearchTier(sources=["A"], min_results=2, score_threshold=0.80),
-    ])
+    config = CascadingConfig(
+        tiers=[
+            SearchTier(sources=["A"], min_results=2, score_threshold=0.80),
+        ]
+    )
     a_results = _make_results("A", [0.95, 0.85, 0.60, 0.50])
 
     with (
@@ -88,10 +96,12 @@ async def test_cascading_filters_by_score_threshold():
 
 @pytest.mark.asyncio
 async def test_cascading_returns_empty_when_all_tiers_empty():
-    config = CascadingConfig(tiers=[
-        SearchTier(sources=["A"], min_results=1, score_threshold=0.80),
-        SearchTier(sources=["B"], min_results=1, score_threshold=0.60),
-    ])
+    config = CascadingConfig(
+        tiers=[
+            SearchTier(sources=["A"], min_results=1, score_threshold=0.80),
+            SearchTier(sources=["B"], min_results=1, score_threshold=0.60),
+        ]
+    )
 
     with (
         patch("app.modules.search.cascading.hybrid_search", new_callable=AsyncMock) as mock_search,
@@ -106,9 +116,11 @@ async def test_cascading_returns_empty_when_all_tiers_empty():
 
 @pytest.mark.asyncio
 async def test_cascading_respects_top_k():
-    config = CascadingConfig(tiers=[
-        SearchTier(sources=["A"], min_results=1, score_threshold=0.50),
-    ])
+    config = CascadingConfig(
+        tiers=[
+            SearchTier(sources=["A"], min_results=1, score_threshold=0.50),
+        ]
+    )
     a_results = _make_results("A", [0.95, 0.90, 0.85, 0.80, 0.75])
 
     with (
@@ -124,10 +136,12 @@ async def test_cascading_respects_top_k():
 
 @pytest.mark.asyncio
 async def test_cascading_sorts_by_score_descending():
-    config = CascadingConfig(tiers=[
-        SearchTier(sources=["A"], min_results=3, score_threshold=0.60),
-        SearchTier(sources=["B"], min_results=1, score_threshold=0.50),
-    ])
+    config = CascadingConfig(
+        tiers=[
+            SearchTier(sources=["A"], min_results=3, score_threshold=0.60),
+            SearchTier(sources=["B"], min_results=1, score_threshold=0.50),
+        ]
+    )
     a_results = _make_results("A", [0.70])
     b_results = _make_results("B", [0.90, 0.60])
 
@@ -227,9 +241,11 @@ async def test_cascading_logs_score_distribution(caplog):
     """Phase 0 분포 로깅: 결과 있을 때 cascade_score_dist 가 emit 되며 핵심 분포 통계가 포함."""
     import logging
 
-    config = CascadingConfig(tiers=[
-        SearchTier(sources=["A"], min_results=2, score_threshold=0.1),
-    ])
+    config = CascadingConfig(
+        tiers=[
+            SearchTier(sources=["A"], min_results=2, score_threshold=0.1),
+        ]
+    )
     a_results = _make_results("A", [0.45, 0.30, 0.15, 0.05])
 
     with (
@@ -259,9 +275,11 @@ async def test_cascading_skips_logging_when_results_empty(caplog):
     """결과 0건이면 분포 로깅도 emit 하지 않는다 (IndexError 방지)."""
     import logging
 
-    config = CascadingConfig(tiers=[
-        SearchTier(sources=["A"], min_results=1, score_threshold=0.1),
-    ])
+    config = CascadingConfig(
+        tiers=[
+            SearchTier(sources=["A"], min_results=1, score_threshold=0.1),
+        ]
+    )
 
     with (
         patch("app.modules.search.cascading.hybrid_search", new_callable=AsyncMock) as mock_search,

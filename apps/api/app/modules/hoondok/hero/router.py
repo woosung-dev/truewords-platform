@@ -103,22 +103,16 @@ async def upload_hero_image(
     admin: Writer,
     audit: Audit,
 ) -> HeroImage:
-    return await service.upload(
-        title, category, await file.read(MAX_IMAGE_BYTES + 1), audit, admin["user_id"]
-    )
+    return await service.upload(title, category, await file.read(MAX_IMAGE_BYTES + 1), audit, admin["user_id"])
 
 
 @admin_router.put("/calendar", status_code=204)
-async def assign_hero_image(
-    data: HeroAssignment, service: Service, admin: Writer, audit: Audit
-) -> None:
+async def assign_hero_image(data: HeroAssignment, service: Service, admin: Writer, audit: Audit) -> None:
     await service.assign(data, audit, admin["user_id"])
 
 
 @admin_router.patch("/calendar", status_code=204)
-async def assign_hero_images(
-    data: HeroBatch, service: Service, admin: Writer, audit: Audit
-) -> None:
+async def assign_hero_images(data: HeroBatch, service: Service, admin: Writer, audit: Audit) -> None:
     await service.assign(data, audit, admin["user_id"])
 
 
@@ -128,23 +122,17 @@ async def list_hero_sets(studio: Studio) -> list[HeroSetView]:
 
 
 @admin_router.post("/sets", status_code=201)
-async def create_hero_set(
-    data: HeroSetInput, studio: Studio, admin: Writer, audit: Audit
-) -> HeroSetView:
+async def create_hero_set(data: HeroSetInput, studio: Studio, admin: Writer, audit: Audit) -> HeroSetView:
     return await studio.save_set(data, audit, admin["user_id"])
 
 
 @admin_router.put("/sets/{key}")
-async def update_hero_set(
-    key: UUID, data: HeroSetInput, studio: Studio, admin: Writer, audit: Audit
-) -> HeroSetView:
+async def update_hero_set(key: UUID, data: HeroSetInput, studio: Studio, admin: Writer, audit: Audit) -> HeroSetView:
     return await studio.save_set(data, audit, admin["user_id"], key)
 
 
 @admin_router.delete("/sets/{key}", status_code=204)
-async def delete_hero_set(
-    key: UUID, studio: Studio, admin: Writer, audit: Audit
-) -> None:
+async def delete_hero_set(key: UUID, studio: Studio, admin: Writer, audit: Audit) -> None:
     await studio.delete_set(key, audit, admin["user_id"])
 
 
@@ -154,9 +142,7 @@ async def list_hero_prompts(studio: Studio) -> list[HeroPromptView]:
 
 
 @admin_router.post("/prompts", status_code=201)
-async def create_hero_prompt(
-    data: HeroPromptInput, studio: Studio, admin: Writer, audit: Audit
-) -> HeroPromptView:
+async def create_hero_prompt(data: HeroPromptInput, studio: Studio, admin: Writer, audit: Audit) -> HeroPromptView:
     return await studio.save_prompt(data, audit, admin["user_id"])
 
 
@@ -168,7 +154,5 @@ async def update_hero_prompt(
 
 
 @admin_router.delete("/prompts/{key}", status_code=204)
-async def delete_hero_prompt(
-    key: UUID, studio: Studio, admin: Writer, audit: Audit
-) -> None:
+async def delete_hero_prompt(key: UUID, studio: Studio, admin: Writer, audit: Audit) -> None:
     await studio.delete_prompt(key, audit, admin["user_id"])

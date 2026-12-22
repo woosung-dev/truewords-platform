@@ -17,6 +17,7 @@
 카테고리 키: L 원리강론 / M 3대경전 / N 자서전 / O 말씀선집 / B 어머니말씀 /
             P 참부모론 / Q 통일사상요강 (app/modules/pipeline/metadata.py 기준)
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,7 +36,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.core.config import settings  # noqa: E402
 from app.modules.malssum.service import MALSSUM_THEMES  # noqa: E402
-
 
 # source 키 → 읽기 쉬운 출처 이름 (metadata.py 카테고리 매핑 기준)
 _SOURCE_LABELS = {
@@ -59,9 +59,7 @@ def _headers() -> dict[str, str]:
 # 카드용 완결 본문만 — 제목/페이지 인용 조각/파일명 leak 제외, 문장 종결로 끝나야 함.
 _PAGE_REF = re.compile(r"\(\d+-\d+")
 _FILE_LEAK = re.compile(r"\.(txt|pdf|hwp)", re.IGNORECASE)
-_SENT_END = re.compile(
-    r"(다|요|까|라|죠|네|군요|십시오|하라|드립니다|아멘)[\"'’」』\)\s.!?]*$"
-)
+_SENT_END = re.compile(r"(다|요|까|라|죠|네|군요|십시오|하라|드립니다|아멘)[\"'’」』\)\s.!?]*$")
 
 
 def _is_card_worthy(text: str) -> bool:
@@ -218,11 +216,7 @@ async def main() -> None:
                 scan_limit=args.scan_limit,
             )
             # 다양성을 위해 풀에서 무작위 표본 추출 (풀이 작으면 전체).
-            picked = (
-                random.sample(pool, args.per_category)
-                if len(pool) > args.per_category
-                else pool
-            )
+            picked = random.sample(pool, args.per_category) if len(pool) > args.per_category else pool
             out.extend(picked)
             print(f"  [{cat}] 풀 {len(pool)}개 → 후보 {len(picked)}개")
 

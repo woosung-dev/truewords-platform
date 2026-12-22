@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,9 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
-from unittest.mock import MagicMock
 
-from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import today_kst
 from app.main import app
 from app.modules.admin.auth import create_access_token
@@ -23,6 +22,7 @@ from app.modules.hoondok.practice.repository import DailyReadingRepository, Miss
 from app.modules.hoondok.practice.schemas import TodayFlags
 from app.modules.hoondok.practice.service import MissionService
 from app.modules.hoondok.practice.streak import best_streak, compute_summary, current_streak, week_of
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository
 from app.modules.identity.models import User
 from app.modules.identity.service import IdentityService
@@ -118,12 +118,16 @@ def test_compute_summary_shape():
 
 @pytest.fixture
 async def repo():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
-            SQLModel.metadata.create_all, tables=[User.__table__, MissionLog.__table__, DailyReading.__table__, SQLModel.metadata.tables["hoondok_rule_cutovers"]]
+            SQLModel.metadata.create_all,
+            tables=[
+                User.__table__,
+                MissionLog.__table__,
+                DailyReading.__table__,
+                SQLModel.metadata.tables["hoondok_rule_cutovers"],
+            ],
         )
     session = AsyncSession(engine, expire_on_commit=False)
     try:
@@ -304,7 +308,9 @@ class _Logs:
         return log
 
     async def list_star_dates(self, user_id):
-        return sorted({d for u, d, k in self.rows if u == user_id and k in ("read", "study", "meditate")})  # 전환일 행 없음 = 옛 기준
+        return sorted(
+            {d for u, d, k in self.rows if u == user_id and k in ("read", "study", "meditate")}
+        )  # 전환일 행 없음 = 옛 기준
 
     async def kinds_on(self, user_id, mission_date):
         return {k for u, d, k in self.rows if u == user_id and d == mission_date}

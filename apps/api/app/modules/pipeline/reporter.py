@@ -12,11 +12,13 @@ class BatchReporter:
         self.errors: list[dict] = []
 
     def add_volume_stat(self, volume: str, chunk_count: int, elapsed_sec: float) -> None:
-        self.volumes.append({
-            "volume": volume,
-            "chunks": chunk_count,
-            "time_sec": round(elapsed_sec, 2),
-        })
+        self.volumes.append(
+            {
+                "volume": volume,
+                "chunks": chunk_count,
+                "time_sec": round(elapsed_sec, 2),
+            }
+        )
 
     def add_error(self, volume: str, error: str) -> None:
         self.errors.append({"volume": volume, "error": error})

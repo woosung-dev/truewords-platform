@@ -33,8 +33,8 @@ from app.modules.chat.schemas import ChatRequest
 from app.modules.chat.service import ChatService
 from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.ask.asks_service import AskService, next_reset
-from app.modules.hoondok.dependencies import get_ask_chat_service, get_ask_repository, get_public_question_repository
 from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
+from app.modules.hoondok.dependencies import get_ask_chat_service, get_ask_repository, get_public_question_repository
 from app.modules.hoondok.models import (
     AskThread,
     AskTurn,
@@ -98,7 +98,14 @@ class FakeChatService(ChatService):
         await self.chat_repo.commit()
         sources = {
             "sources": [
-                {"volume": "001권", "text": "근거", "score": 0.9, "source": "A", "chunk_id": "chunk-1", "display_name": "말씀선집 1권"}
+                {
+                    "volume": "001권",
+                    "text": "근거",
+                    "score": 0.9,
+                    "source": "A",
+                    "chunk_id": "chunk-1",
+                    "display_name": "말씀선집 1권",
+                }
             ],
             "session_id": str(ctx.session.id),
             "message_id": str(message.id),
@@ -114,9 +121,7 @@ class FakeChatService(ChatService):
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in TABLES])
     session = AsyncSession(engine, expire_on_commit=False)
@@ -137,7 +142,12 @@ async def ctx():
     try:
         yield client
     finally:
-        for provider in (get_ask_chat_service, get_ask_repository, get_public_question_repository, get_identity_repository):
+        for provider in (
+            get_ask_chat_service,
+            get_ask_repository,
+            get_public_question_repository,
+            get_identity_repository,
+        ):
             app.dependency_overrides.pop(provider, None)
         await session.close()
         await engine.dispose()

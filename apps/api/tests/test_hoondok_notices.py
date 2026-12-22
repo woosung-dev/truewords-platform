@@ -54,9 +54,7 @@ def test_excerpt_flattens_whitespace_and_cuts():
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
@@ -156,7 +154,9 @@ async def test_admin_category_create_rename_duplicate(ctx: TestClient):
     assert ctx.post("/admin/hoondok/notice-categories", json={"name": "   "}, headers=XHR).status_code == 422
     dup = ctx.patch(f"/admin/hoondok/notice-categories/{second['id']}", json={"name": "행사"}, headers=XHR)
     assert dup.status_code == 409
-    renamed = ctx.patch(f"/admin/hoondok/notice-categories/{second['id']}", json={"name": "소식", "position": 0}, headers=XHR)
+    renamed = ctx.patch(
+        f"/admin/hoondok/notice-categories/{second['id']}", json={"name": "소식", "position": 0}, headers=XHR
+    )
     assert renamed.status_code == 200 and renamed.json()["name"] == "소식"
     names = [c["name"] for c in ctx.get("/admin/hoondok/notice-categories").json()["items"]]
     assert names == ["소식", "행사"]  # 같은 순서면 이름순

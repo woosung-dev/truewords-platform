@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 
-from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import today_kst
 from app.main import app
 from app.modules.hoondok.dependencies import get_together_service
@@ -19,6 +18,7 @@ from app.modules.hoondok.models import MissionLog
 from app.modules.hoondok.practice.repository import MissionLogRepository
 from app.modules.hoondok.practice.schemas import TogetherTodayResponse
 from app.modules.hoondok.practice.together_service import TogetherService, clear_together_cache
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.modules.identity.models import User
 
 TODAY = date(2026, 9, 23)
@@ -27,11 +27,12 @@ MIN_COUNT = 10
 
 @pytest.fixture
 async def repo():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
-        await conn.run_sync(SQLModel.metadata.create_all, tables=[User.__table__, MissionLog.__table__, SQLModel.metadata.tables["hoondok_rule_cutovers"]])
+        await conn.run_sync(
+            SQLModel.metadata.create_all,
+            tables=[User.__table__, MissionLog.__table__, SQLModel.metadata.tables["hoondok_rule_cutovers"]],
+        )
     session = AsyncSession(engine, expire_on_commit=False)
     clear_together_cache()
     try:
@@ -267,8 +268,30 @@ class _FixedService:
 @pytest.mark.parametrize(
     ("count", "expected"),
     [
-        (1284, {"date": "2026-09-23", "count": 1284, "is_shown": True, "threshold": 10, "missions": [], "any_count": None, "any_is_shown": False}),
-        (3, {"date": "2026-09-23", "count": None, "is_shown": False, "threshold": 10, "missions": [], "any_count": None, "any_is_shown": False}),
+        (
+            1284,
+            {
+                "date": "2026-09-23",
+                "count": 1284,
+                "is_shown": True,
+                "threshold": 10,
+                "missions": [],
+                "any_count": None,
+                "any_is_shown": False,
+            },
+        ),
+        (
+            3,
+            {
+                "date": "2026-09-23",
+                "count": None,
+                "is_shown": False,
+                "threshold": 10,
+                "missions": [],
+                "any_count": None,
+                "any_is_shown": False,
+            },
+        ),
     ],
 )
 def test_router_public_no_auth(count: int, expected: dict):

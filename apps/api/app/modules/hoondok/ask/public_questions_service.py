@@ -22,14 +22,13 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy.exc import IntegrityError
 
-from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.core.common.clock import KST, today_kst, utcnow
+from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.modules.admin.service import AdminService
 from app.modules.chat.models import MessageRole
-from app.modules.hoondok.models import PublicQuestion
 from app.modules.hoondok.ask.public_questions_feed import (
-    HOT_WINDOW_DAYS,
     BLOCK_SIZE,
+    HOT_WINDOW_DAYS,
     FeedCandidate,
     build_feed,
     hot_score,
@@ -60,6 +59,7 @@ from app.modules.hoondok.ask.public_questions_schemas import (
     PublicQuestionSource,
     PublicQuestionSummary,
 )
+from app.modules.hoondok.models import PublicQuestion
 
 PUBLIC_STATUS = "published"
 MAX_PINNED = 10
@@ -186,9 +186,7 @@ async def _cap_feed(repo: PublicQuestionRepository, ordered: list[tuple[str, str
 
 
 class PublicQuestionService:
-    def __init__(
-        self, repo: PublicQuestionRepository, *, today_fn: Callable[[], date] = today_kst
-    ) -> None:
+    def __init__(self, repo: PublicQuestionRepository, *, today_fn: Callable[[], date] = today_kst) -> None:
         self.repo = repo
         self.today_fn = today_fn
 
@@ -231,8 +229,7 @@ class PublicQuestionService:
             question=question.content,
             answer_md=answer.content,
             sources=[
-                {"source": c.source, "volume": c.volume_raw or str(c.volume), "text": c.text_snippet}
-                for c in citations
+                {"source": c.source, "volume": c.volume_raw or str(c.volume), "text": c.text_snippet} for c in citations
             ],
             answer_mode=answer.resolved_answer_mode,
             status="pending",

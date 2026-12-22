@@ -117,6 +117,7 @@ async def test_get_cache_service_skips_retry_before_cooldown():
 async def test_get_cache_service_lazy_init_only_once_under_concurrency():
     """동시 요청 다발에서 ensure_cache_collection은 1회만 호출 (asyncio.Lock)."""
     import asyncio as _asyncio
+
     mock_request = Mock(spec=Request)
     mock_request.app = Mock()
     state = _StateStub()
@@ -132,9 +133,7 @@ async def test_get_cache_service_lazy_init_only_once_under_concurrency():
 
     with patch("app.modules.chat.dependencies.ensure_cache_collection", side_effect=slow_ensure):
         # 동시 5건 요청
-        results = await _asyncio.gather(
-            *[get_cache_service(mock_request) for _ in range(5)]
-        )
+        results = await _asyncio.gather(*[get_cache_service(mock_request) for _ in range(5)])
 
     assert all(r is not None for r in results)
     assert call_count == 1, f"ensure_cache_collection은 1회만 호출되어야 함 (실제 {call_count})"

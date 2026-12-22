@@ -158,9 +158,7 @@ async def condense_query(
     """
     if not history:
         return query
-    history_lines = "\n".join(
-        f"{_CONDENSE_ROLE_LABELS.get(role, role)}: {content}" for role, content in history
-    )
+    history_lines = "\n".join(f"{_CONDENSE_ROLE_LABELS.get(role, role)}: {content}" for role, content in history)
     prompt = f"이전 대화:\n{history_lines}\n\n후속 질문: {query}\n출력:"
     system_prompt = CONDENSE_WITH_TERMS_SYSTEM_PROMPT if term_rewrite else CONDENSE_SYSTEM_PROMPT
     try:

@@ -4,9 +4,10 @@ import uuid
 
 from fastapi import APIRouter, Depends, Request, Response
 
+from app.core.config import settings
 from app.modules.admin.dependencies import (
-    AdminPrincipal,
     COOKIE_NAME,
+    AdminPrincipal,
     get_admin_service,
     get_current_admin,
     require_admin_gate,
@@ -24,7 +25,6 @@ from app.modules.admin.schemas import (
 )
 from app.modules.admin.service import AdminService
 from app.modules.safety.middleware import check_login_rate_limit
-from app.core.config import settings
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 

@@ -11,7 +11,6 @@ from fastapi import APIRouter, Depends, Query
 
 from app.modules.admin.dependencies import AdminPrincipal, get_admin_service, get_current_admin, verify_csrf
 from app.modules.admin.service import AdminService
-from app.modules.hoondok.dependencies import get_public_question_admin_service
 from app.modules.hoondok.ask.public_questions_schemas import (
     PublicQuestionAdminItem,
     PublicQuestionAdminListResponse,
@@ -25,6 +24,7 @@ from app.modules.hoondok.ask.public_questions_schemas import (
     PublicQuestionStatus,
 )
 from app.modules.hoondok.ask.public_questions_service import PublicQuestionAdminService
+from app.modules.hoondok.dependencies import get_public_question_admin_service
 
 public_questions_admin_router = APIRouter(
     prefix="/admin/hoondok/questions",

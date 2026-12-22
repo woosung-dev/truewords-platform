@@ -22,7 +22,6 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.database import get_async_session
-
 from app.modules.chatbot.dependencies import get_chatbot_service
 from app.modules.chatbot.service import ChatbotService
 from app.modules.datasource.dependencies import get_qdrant_service
@@ -47,9 +46,7 @@ def _allowed_sources_for_chatbot(runtime_config) -> set[str]:  # type: ignore[no
                 allowed.add(str(s))
     for ws in getattr(search, "weighted_sources", []) or []:
         # WeightedSourceConfig.source 또는 dict["source"]
-        s = getattr(ws, "source", None) or (
-            ws.get("source") if isinstance(ws, dict) else None
-        )
+        s = getattr(ws, "source", None) or (ws.get("source") if isinstance(ws, dict) else None)
         if s:
             allowed.add(str(s))
     return allowed
@@ -62,9 +59,7 @@ async def get_full_text_volumes(
 
     hoondok 이 datasource 를 import 하므로 순환을 피하려고 content_rights 테이블을 직접 읽는다.
     """
-    rows = await session.execute(
-        text("SELECT volume FROM content_rights WHERE status = 'allowed' AND scope_full_text")
-    )
+    rows = await session.execute(text("SELECT volume FROM content_rights WHERE status = 'allowed' AND scope_full_text"))
     return set(rows.scalars().all())
 
 
