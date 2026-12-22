@@ -17,6 +17,7 @@ colors:
   warning: "#92400E"
   warning-soft: "#FFFBEB"
   destructive: "#C9000A"
+  destructive-soft: "#FFF1F2"
 typography:
   title:
     fontFamily: "Pretendard, sans-serif"
@@ -79,6 +80,18 @@ components:
     backgroundColor: "{colors.card}"
     textColor: "{colors.foreground}"
     padding: "{spacing.row}"
+  supporting-text:
+    textColor: "{colors.muted-foreground}"
+    typography: "{typography.caption}"
+  status-success:
+    backgroundColor: "{colors.success-soft}"
+    textColor: "{colors.success}"
+  status-warning:
+    backgroundColor: "{colors.warning-soft}"
+    textColor: "{colors.warning}"
+  status-danger:
+    backgroundColor: "{colors.destructive-soft}"
+    textColor: "{colors.destructive}"
 ---
 
 ## Overview

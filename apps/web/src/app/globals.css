@@ -1,3 +1,5 @@
+/* Tailwind 는 브라우저 기본 스타일 초기화(preflight)와 layout.tsx 의 바깥 틀에만 쓴다.
+   훈독 화면은 hoondok.css 와 _hoondok 폴더의 CSS 로 만들고 화면 읽기용 sr-only 말고는 Tailwind 유틸리티 클래스를 쓰지 않는다. */
 @import "tailwindcss" source(none);
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -18,8 +20,6 @@
   /* 고정폭은 웹폰트 없이 시스템 mono 스택을 쓴다. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --font-heading: var(--font-sans);
-  --font-reading: var(--font-reading);
-  --font-display: var(--font-display);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -76,7 +76,6 @@
   --radius-4xl: calc(var(--radius) * 2.6);
   /* 모션 토큰 (Plan A.5) */
   --animate-shimmer: shimmer 1.5s linear infinite;
-  --animate-blink: blink 1s step-start infinite;
 }
 
 @keyframes shimmer {
@@ -88,18 +87,7 @@
   }
 }
 
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-
 :root {
-  /* 세리프 패밀리 — 이 앱은 두 글꼴의 @font-face 를 등록하지 않는다(기기에 설치돼 있을 때만 쓰인다).
-     대체 폰트는 이전 Google 폰트 로더의 Fallback(Times New Roman)과 같게 두고 generic(serif)은 넣지 않는다 —
-     serif 를 넣으면 Cormorant 에 없는 한글이 시스템 명조로 바뀌어 font-display 제목 모양이 달라진다. */
-  --font-reading: "Noto Serif KR", "Times New Roman";
-  --font-display: "Cormorant Garamond", "Times New Roman";
   /* TrueWords Light Mode (Plan A.2) — Paper × Scholar × AI */
   /* Background: warm paper #FFFBEB */
   --background: oklch(0.988 0.024 95);
@@ -194,144 +182,6 @@
   }
   html {
     @apply font-sans;
-  }
-  /* 묵상/본문 페이지 — Noto Serif KR 가독성 강화 */
-  .prose-reading {
-    font-family: var(--font-reading), "Iropke Batang", Georgia, serif;
-    line-height: 1.85;
-    letter-spacing: 0;
-  }
-  /* 디스플레이 헤딩 — Cormorant Garamond + Noto Serif KR fallback */
-  .font-display {
-    font-family: var(--font-display), "Noto Serif KR", "Cormorant Garamond", serif;
-    letter-spacing: -0.02em;
-  }
-  /* 스트리밍 커서 */
-  .tw-streaming-cursor::after {
-    content: "▌";
-    margin-left: 2px;
-    animation: var(--animate-blink);
-    color: var(--primary);
-  }
-  /* 안전영역 패딩 */
-  .pb-safe {
-    padding-bottom: max(env(safe-area-inset-bottom), 1rem);
-  }
-  .pt-safe {
-    padding-top: max(env(safe-area-inset-top), 0.5rem);
-  }
-  /* 챗봇 답변 마크다운 — react-markdown 렌더 결과에 적용 */
-  .prose-chat {
-    font-size: 14px;
-    line-height: 1.75;
-    color: var(--foreground);
-    word-break: keep-all;
-    overflow-wrap: break-word;
-  }
-  .prose-chat > :first-child {
-    margin-top: 0;
-  }
-  .prose-chat > :last-child {
-    margin-bottom: 0;
-  }
-  .prose-chat p {
-    margin: 0 0 0.7em;
-  }
-  .prose-chat strong {
-    color: var(--foreground);
-    font-weight: 700;
-  }
-  .prose-chat ul,
-  .prose-chat ol {
-    margin: 0 0 0.7em;
-    padding-left: 1.4em;
-  }
-  .prose-chat li {
-    margin-bottom: 0.35em;
-  }
-  .prose-chat li > p {
-    margin: 0;
-  }
-  .prose-chat h1,
-  .prose-chat h2,
-  .prose-chat h3 {
-    font-weight: 600;
-    line-height: 1.4;
-    margin: 1em 0 0.5em;
-    color: var(--foreground);
-  }
-  .prose-chat h1 {
-    font-size: 1.15em;
-  }
-  .prose-chat h2 {
-    font-size: 1.08em;
-  }
-  .prose-chat h3 {
-    font-size: 1em;
-  }
-  .prose-chat blockquote {
-    margin: 0.7em 0;
-    padding: 0.4em 0.9em;
-    border-left: 3px solid var(--accent);
-    background: color-mix(in oklch, var(--accent) 6%, transparent);
-    color: var(--muted-foreground);
-    font-style: normal;
-  }
-  .prose-chat code {
-    background: var(--muted);
-    padding: 0.1em 0.35em;
-    border-radius: 4px;
-    font-size: 0.92em;
-    font-family: var(--font-mono);
-  }
-  .prose-chat pre {
-    background: var(--muted);
-    padding: 0.8em 1em;
-    border-radius: 8px;
-    overflow-x: auto;
-    margin: 0.8em 0;
-  }
-  .prose-chat pre code {
-    background: transparent;
-    padding: 0;
-    font-size: 0.88em;
-  }
-  /* 마크다운 GFM 테이블 — 핵심 픽스 */
-  .prose-chat table {
-    width: 100%;
-    margin: 0.9em 0;
-    border-collapse: collapse;
-    font-size: 0.93em;
-    overflow-x: auto;
-    display: block;
-  }
-  .prose-chat thead {
-    background: var(--secondary);
-  }
-  .prose-chat th,
-  .prose-chat td {
-    border: 1px solid var(--border);
-    padding: 0.55em 0.85em;
-    text-align: left;
-    vertical-align: top;
-  }
-  .prose-chat th {
-    font-weight: 600;
-    color: var(--foreground);
-  }
-  .prose-chat td:first-child {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .prose-chat hr {
-    border: none;
-    border-top: 1px solid var(--border);
-    margin: 1em 0;
-  }
-  /* 한국어 줄바꿈 */
-  .break-keep-all {
-    word-break: keep-all;
-    overflow-wrap: break-word;
   }
   /* prefers-reduced-motion */
   @media (prefers-reduced-motion: reduce) {
