@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ANDROID_BANNER_BODY,
@@ -10,6 +12,7 @@ import {
   HoondokInstallGuide,
   INSTALL_DONE_TITLE,
   INSTALL_GUIDE_DONE_LABEL,
+  INSTALL_GUIDE_HOME_LABEL,
   INSTALL_GUIDE_LATER_LABEL,
 } from "@/features/hoondok/install/components/install-guide";
 import { chromeIntentUrl, externalNavigation } from "@/features/hoondok/install/platform";
@@ -19,6 +22,11 @@ import {
   SUPPORT_HINTS,
   supportHint,
 } from "@/features/hoondok/notifications/components/read-notification-card";
+
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 // PWA 설치·알림 안내 보강: 안드로이드 인앱 → Chrome, ?install 전체 화면 안내 → 완료, 알림 차단 시 설정 경로.
 const IPHONE_UA =
@@ -136,6 +144,40 @@ describe("?install 전체 화면 안내", () => {
     } finally {
       restoreUa();
     }
+  });
+});
+
+describe("?install 첫 화면(서버 HTML)", () => {
+  it("서버 HTML 부터 안내를 그리고, 같은 부엉이를 남긴 채 단계를 채운다", async () => {
+    const restore = stubNavigator({ userAgent: IPHONE_UA, maxTouchPoints: 5 });
+    window.history.replaceState(null, "", "/?install");
+    const host = document.createElement("div");
+    document.body.append(host);
+    const onRecoverableError = vi.fn();
+    try {
+      host.innerHTML = renderToString(<HoondokInstallGuide />);
+      expect(screen.getByRole("dialog")).toHaveAttribute("data-pending");
+      expect(screen.getByText(INSTALL_GUIDE_HOME_LABEL)).toHaveAttribute("href", "/");
+      expect(screen.queryByText(IOS_INSTALL_STEPS[0])).toBeNull();
+      const owl = host.querySelector(".install-guide__owl");
+
+      const root = await act(async () => hydrateRoot(host, <HoondokInstallGuide />, { onRecoverableError }));
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(screen.getByText(IOS_INSTALL_STEPS[0])).toBeInTheDocument();
+      expect(screen.queryByText(INSTALL_GUIDE_HOME_LABEL)).toBeNull();
+      expect(screen.getByRole("dialog")).not.toHaveAttribute("data-pending");
+      expect(host.querySelector(".install-guide__owl")).toBe(owl);
+      await act(async () => root.unmount());
+    } finally {
+      host.remove();
+      restore();
+    }
+  });
+
+  it("인앱 요청이거나 ?install 이 없으면 서버 HTML 에 안내가 없다", () => {
+    expect(renderToString(<HoondokInstallGuide />)).toBe("");
+    window.history.replaceState(null, "", "/?install");
+    expect(renderToString(<HoondokInstallGuide isInApp />)).toBe("");
   });
 });
 
