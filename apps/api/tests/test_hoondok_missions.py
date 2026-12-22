@@ -240,9 +240,8 @@ async def test_summary_reads_schedule_once_for_streak_span():
     summary = await MissionService(_Logs([]), readings, today_fn=lambda: TODAY).summary(uuid.uuid4())  # type: ignore[arg-type]
     assert summary.streak_days == 0 and readings.calls == []
 
-    summary = await MissionService(
-        _Logs([_day(-30), _day(-2)]), readings, today_fn=lambda: TODAY  # type: ignore[arg-type]
-    ).summary(uuid.uuid4())
+    logs = _Logs([_day(-30), _day(-2)])
+    summary = await MissionService(logs, readings, today_fn=lambda: TODAY).summary(uuid.uuid4())  # type: ignore[arg-type]
     assert readings.calls == [(_day(-30), TODAY)]
     assert (summary.streak_days, summary.best_streak_days) == (2, 2)  # 사이 날이 모두 편성 없음
 

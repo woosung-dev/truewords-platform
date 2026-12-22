@@ -96,7 +96,10 @@ async def ctx():
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
-            tables=[User.__table__, WordCard.__table__, CardReceipt.__table__, AdminAuditLog.__table__, ContentRight.__table__, CardCollection.__table__, CardCollectionItem.__table__],  # pyright: ignore[reportAttributeAccessIssue]
+            tables=[
+                model.__table__  # pyright: ignore[reportAttributeAccessIssue]
+                for model in (User, WordCard, CardReceipt, AdminAuditLog, ContentRight, CardCollection, CardCollectionItem)
+            ],
         )
     session = AsyncSession(engine, expire_on_commit=False)
     repo = CardRepository(session)
