@@ -20,17 +20,16 @@ from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
 from app.modules.hoondok.content_admin import ai_daily_service
-from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository
-from app.modules.hoondok.content_admin.ai_daily_router import service
-from app.modules.hoondok.content_admin.ai_daily_service import (
-    EXTRACT_FAILED,
-    SCHEMA,
+from app.modules.hoondok.content_admin.ai_daily_prompt import (
     EXTERNAL_SYSTEM,
     PRAYER_CLOSING,
+    SCHEMA,
     SYSTEM,
-    AiDailyService,
     build_prompt,
 )
+from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository
+from app.modules.hoondok.content_admin.ai_daily_router import service
+from app.modules.hoondok.content_admin.ai_daily_service import EXTRACT_FAILED, AiDailyService
 from app.modules.hoondok.content_admin.ai_daily_text import (
     chapter_range,
     extract_jeol,
@@ -173,9 +172,16 @@ async def factory(tmp_path):
         session.add(ContentRight(work_title="천성경", volume="천성경.pdf", status="allowed", scope_full_text=True))
         session.add_all(
             [
-                VolumeSection(volume="천성경.pdf", position=1, level=1, title="하나님", start_chunk_index=0, end_chunk_index=9),
                 VolumeSection(
-                    volume="천성경.pdf", position=2, level=2, title="하나님의 존재와 속성", start_chunk_index=0, end_chunk_index=1
+                    volume="천성경.pdf", position=1, level=1, title="하나님", start_chunk_index=0, end_chunk_index=9
+                ),
+                VolumeSection(
+                    volume="천성경.pdf",
+                    position=2,
+                    level=2,
+                    title="하나님의 존재와 속성",
+                    start_chunk_index=0,
+                    end_chunk_index=1,
                 ),
             ]
         )
@@ -236,7 +242,9 @@ async def test_generate_edit_publish_lifecycle(api):
 
     content_id = await created(client, svc, jobs)
     prompt, kwargs = model.calls[0]
-    assert prompt.startswith("천성경 제1편 하나님 · 제1장 하나님의 존재와 속성 · 3절 말씀이신 하나님 · 말씀 1–3\n\n[원문]\n")
+    assert prompt.startswith(
+        "천성경 제1편 하나님 · 제1장 하나님의 존재와 속성 · 3절 말씀이신 하나님 · 말씀 1–3\n\n[원문]\n"
+    )
     assert SUBTITLE not in prompt and kwargs["response_schema"] is SCHEMA
     base = f"/admin/hoondok/ai-daily/{content_id}"
     item = (await client.get(base)).json()
@@ -261,8 +269,17 @@ async def test_generate_edit_publish_lifecycle(api):
     scheduled = await client.put(SCHEDULE, json={"days": [tomorrow], "content_id": content_id})
     assert scheduled.status_code == 200, scheduled.text
     assert scheduled.json() == [
-        {"day": tomorrow, "content": {"id": content_id, "title": "빛이신 하늘", "location_label": item["location_label"],
-                                      "status": "ready", "quote_ok": True}, "topic": None}
+        {
+            "day": tomorrow,
+            "content": {
+                "id": content_id,
+                "title": "빛이신 하늘",
+                "location_label": item["location_label"],
+                "status": "ready",
+                "quote_ok": True,
+            },
+            "topic": None,
+        }
     ]
     # 앞으로 편성된 글은 다시 만들기·지우기·원문과 다른 인용으로 고치기가 막힌다
     assert (await client.post(base + "/regenerate")).status_code == 409
@@ -319,7 +336,9 @@ async def test_generating_guards_and_stale_job(api):
     content_id = await created(client, svc, jobs, run=False)
     base = f"/admin/hoondok/ai-daily/{content_id}"
     assert (await client.patch(base, json={"version": 1, "draft": draft()})).status_code == 409
-    assert (await client.put(SCHEDULE, json={"days": [today_kst().isoformat()], "content_id": content_id})).status_code == 409
+    assert (
+        await client.put(SCHEDULE, json={"days": [today_kst().isoformat()], "content_id": content_id})
+    ).status_code == 409
 
     # 생성 중으로 남은 행을 다시 생성하면 옛 작업은 결과를 쓰지 않는다
     first = jobs[-1]
@@ -447,7 +466,9 @@ async def test_extraction_failure_and_range_validation(api):
     assert failed.status_code == 422 and failed.json()["detail"] == EXTRACT_FAILED
     assert (await client.post("/admin/hoondok/ai-daily", json={"slug": SLUG, "from": 3, "to": 1})).status_code == 422
     assert (await client.post("/admin/hoondok/ai-daily", json={"slug": SLUG, "from": 1, "to": 18})).status_code == 422
-    assert (await client.post("/admin/hoondok/ai-daily", json={"slug": "cheon-99-99-99", "from": 1, "to": 1})).status_code == 404
+    assert (
+        await client.post("/admin/hoondok/ai-daily", json={"slug": "cheon-99-99-99", "from": 1, "to": 1})
+    ).status_code == 404
 
 
 SCHEDULE = "/admin/hoondok/ai-daily/schedule"
@@ -473,13 +494,17 @@ async def test_schedule_past_today_multi_day_replace_and_clear(api):
 
     week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(6)})).json()
     assert [(row["day"], row["content"]["id"]) for row in week] == [
-        (day_after(0), first), (day_after(2), first), (day_after(3), second)
+        (day_after(0), first),
+        (day_after(2), first),
+        (day_after(3), second),
     ]
     assert (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(62)})).status_code == 422
     assert (await client.get(SCHEDULE, params={"start": day_after(1), "end": day_after(0)})).status_code == 422
     many = [day_after(n) for n in range(32)]
     assert (await client.put(SCHEDULE, json={"days": many, "content_id": first})).status_code == 422
-    assert (await client.put(SCHEDULE, json={"days": [day_after(1)], "content_id": str(uuid.uuid4())})).status_code == 404
+    assert (
+        await client.put(SCHEDULE, json={"days": [day_after(1)], "content_id": str(uuid.uuid4())})
+    ).status_code == 404
 
     async def no_right():
         return False
@@ -499,7 +524,9 @@ async def test_schedule_topic_set_keep_and_clear(api):
     first = await created(client, svc, jobs)
     second = await created(client, svc, jobs)
     topic_path = f"{SCHEDULE}/topic"
-    assert (await client.put(SCHEDULE, json={"days": [day_after(0), day_after(1)], "content_id": first})).status_code == 200
+    assert (
+        await client.put(SCHEDULE, json={"days": [day_after(0), day_after(1)], "content_id": first})
+    ).status_code == 200
 
     done = await client.put(topic_path, json={"days": [day_after(0), day_after(1)], "topic": "감사"})
     assert done.status_code == 200, done.text
@@ -517,7 +544,9 @@ async def test_schedule_topic_set_keep_and_clear(api):
     assert (await client.put(topic_path, json={"days": [day_after(0)], "topic": "없는 주제"})).status_code == 422
     assert (await client.put(topic_path, json={"days": [day_after(-1)], "topic": "감사"})).status_code == 409
     # 편성 안 된 날이 섞이면 아무것도 바꾸지 않는다
-    assert (await client.put(topic_path, json={"days": [day_after(0), day_after(2)], "topic": "기쁨"})).status_code == 409
+    assert (
+        await client.put(topic_path, json={"days": [day_after(0), day_after(2)], "topic": "기쁨"})
+    ).status_code == 409
     week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(0)})).json()
     assert week[0]["topic"] is None
 
@@ -539,8 +568,16 @@ async def test_today_carries_work_title_and_hides_without_right(api):
 def stored(start: int, end: int, slug: str = SLUG, status: str = "ready") -> AiDailyContent:
     """관리자 생성 흐름을 거치지 않고 보관함에 넣는 글(편성 판정에 필요한 초안 포함)."""
     return AiDailyContent(
-        volume="천성경.pdf", toc_slug=slug, location_label=f"말씀 {start}–{end}", paragraph_from=start,
-        paragraph_to=end, source_paragraphs=[P1], status=status, model="test", draft=draft(), quote_ok=True,
+        volume="천성경.pdf",
+        toc_slug=slug,
+        location_label=f"말씀 {start}–{end}",
+        paragraph_from=start,
+        paragraph_to=end,
+        source_paragraphs=[P1],
+        status=status,
+        model="test",
+        draft=draft(),
+        quote_ok=True,
     )
 
 
@@ -550,11 +587,15 @@ async def test_today_carries_paragraph_count_volume_and_neighbor_ranges(api):
     content_id = await created(client, svc, jobs)  # 말씀 1–3, 절의 첫 구간
     await created(client, svc, jobs)  # 같은 범위를 다시 만든 글은 이웃이 아니다
     later = stored(15, 17)
-    session.add_all([
-        stored(4, 6), stored(5, 9), later,
-        stored(4, 4, status="failed"),  # 준비되지 않은 글은 세지 않는다
-        stored(4, 5, slug="cheon-01-01-04"),  # 다른 절은 세지 않는다
-    ])
+    session.add_all(
+        [
+            stored(4, 6),
+            stored(5, 9),
+            later,
+            stored(4, 4, status="failed"),  # 준비되지 않은 글은 세지 않는다
+            stored(4, 5, slug="cheon-01-01-04"),  # 다른 절은 세지 않는다
+        ]
+    )
     await session.flush()
     assert (await client.put(SCHEDULE, json={"days": [day_after(0)], "content_id": content_id})).status_code == 200
 
@@ -579,10 +620,7 @@ def test_start_chunk_looks_only_after_jeol_heading():
     chunks = [CHUNK_A, CHUNK_B]
     assert start_chunk(chunks, 3, "말씀이신 하나님", P1) == 0
     assert start_chunk(chunks, 3, "말씀이신 하나님", P3) == 1
-    assert (
-        start_chunk(chunks, 3, "말씀이신 하나님", "1 앞 절 말씀입니다. (9-9, 1959.9.9)")
-        is None
-    )
+    assert start_chunk(chunks, 3, "말씀이신 하나님", "1 앞 절 말씀입니다. (9-9, 1959.9.9)") is None
     assert start_chunk([CHUNK_B], 3, "말씀이신 하나님", P1) is None
 
 
@@ -663,10 +701,12 @@ async def test_today_switches_at_kst_five_am(api, monkeypatch):
     client, _, _, _, session = api
     night, morning = stored(1, 3), stored(4, 6)
     session.add_all([night, morning])
-    session.add_all([
-        AiDailySchedule(day=date(2030, 1, 1), content_id=night.id),
-        AiDailySchedule(day=date(2030, 1, 2), content_id=morning.id),
-    ])
+    session.add_all(
+        [
+            AiDailySchedule(day=date(2030, 1, 1), content_id=night.id),
+            AiDailySchedule(day=date(2030, 1, 2), content_id=morning.id),
+        ]
+    )
     await session.flush()
 
     def at(hour: int, minute: int):
@@ -687,7 +727,9 @@ async def test_list_aggregates_and_delete_keeps_only_past_days(api):
     for n in (-3, -1):
         session.add(AiDailySchedule(day=today_kst() + timedelta(days=n), content_id=uuid.UUID(content_id)))
     await session.commit()
-    assert (await client.put(SCHEDULE, json={"days": [day_after(0), day_after(5)], "content_id": content_id})).status_code == 200
+    assert (
+        await client.put(SCHEDULE, json={"days": [day_after(0), day_after(5)], "content_id": content_id})
+    ).status_code == 200
 
     [item] = (await client.get("/admin/hoondok/ai-daily")).json()
     assert item["air_count"] == 3  # 오늘 편성도 나간 것으로 센다
@@ -716,7 +758,10 @@ async def test_fill_suggestions_prefer_never_aired_then_oldest(api):
     assert result.status_code == 200, result.text
     # 빈 날(내일부터 4일): 한 번도 안 나간 글 → 마지막 편성이 오래된 글 순, 모자라면 처음부터 다시
     assert [(row["day"], row["content"]["id"]) for row in result.json()] == [
-        (day_after(1), fresh), (day_after(2), old), (day_after(3), recent), (day_after(4), fresh)
+        (day_after(1), fresh),
+        (day_after(2), old),
+        (day_after(3), recent),
+        (day_after(4), fresh),
     ]
     # 저장하지 않는다
     week = (await client.get(SCHEDULE, params={"start": day_after(0), "end": day_after(6)})).json()
@@ -754,7 +799,9 @@ async def test_external_batch_prompt_check_and_import(api):
     assert text.startswith(EXTERNAL_SYSTEM) and "### 범위 1\n" in text and "### 범위 2\n" in text
     assert "JSON 배열 하나만" in text and "정확히 2개" in text
     assert [row["paragraph_to"] for row in prompt.json()["items"]] == [3, 2]
-    assert (await client.post("/admin/hoondok/ai-daily/prompt/batch", json={"items": [items[0]] * 6})).status_code == 422
+    assert (
+        await client.post("/admin/hoondok/ai-daily/prompt/batch", json={"items": [items[0]] * 6})
+    ).status_code == 422
 
     check = "/admin/hoondok/ai-daily/import/batch/check"
     raw = "결과입니다.\n" + json.dumps([draft(), draft(discover_options=["하나", "둘"])], ensure_ascii=False)
@@ -799,8 +846,16 @@ def test_migration_copies_published_open_dates(tmp_path):
 
     def row(open_date, published):
         return AiDailyContent(
-            volume="천성경.pdf", toc_slug=SLUG, location_label="위치", paragraph_from=1, paragraph_to=1,
-            source_paragraphs=[P1], model="m", status="ready", open_date=open_date, published=published,
+            volume="천성경.pdf",
+            toc_slug=SLUG,
+            location_label="위치",
+            paragraph_from=1,
+            paragraph_to=1,
+            source_paragraphs=[P1],
+            model="m",
+            status="ready",
+            open_date=open_date,
+            published=published,
         )
 
     shown, hidden, undated = row(date(2026, 12, 1), True), row(date(2026, 12, 2), False), row(None, True)
@@ -935,7 +990,9 @@ async def test_public_image_only_once_scheduled_day_arrives(api):
     tomorrow = (today_kst() + timedelta(days=1)).isoformat()
     assert (await client.put(SCHEDULE, json={"days": [tomorrow], "content_id": content_id})).status_code == 200
     assert (await client.get(public)).status_code == 404  # 편성일 전
-    assert (await client.put(SCHEDULE, json={"days": [today_kst().isoformat()], "content_id": content_id})).status_code == 200
+    assert (
+        await client.put(SCHEDULE, json={"days": [today_kst().isoformat()], "content_id": content_id})
+    ).status_code == 200
     shown = await client.get(public)
     assert shown.status_code == 200 and shown.headers["cache-control"] == "private, no-store"
     today = (await client.get("/hoondok/ai-daily/today")).json()
@@ -951,14 +1008,22 @@ async def test_image_prompt_reflects_options(api):
     default = (await client.get(url)).json()
     assert default["placement"] == "s3" and default["kind"] == "scene"
     prompt = default["prompt"]
-    assert "빛이신 하늘" in prompt and "빛은 어둠을 밝힙니다." in prompt and "'적용' 화면의 AI 해설 상자 안, 해설 글 위" in prompt
+    assert (
+        "빛이신 하늘" in prompt
+        and "빛은 어둠을 밝힙니다." in prompt
+        and "'적용' 화면의 AI 해설 상자 안, 해설 글 위" in prompt
+    )
     assert "부드러운 디지털 일러스트" in prompt and "20~30대 청년" in prompt and "16:9 가로" in prompt
     assert "따뜻한 빛과 햇살로만" in prompt and "글자·숫자·로고를 넣지 마세요" in prompt
     assert "실존 인물이나 종교 지도자의 얼굴" in prompt and "폭력·공포" in prompt and "말씀에 없는 장면" in prompt
 
     params = {
-        "kind": "concept", "style": "watercolor", "people": "family",
-        "heaven_parent": "symbol", "ratio": "4:5", "text_in_image": "short",
+        "kind": "concept",
+        "style": "watercolor",
+        "people": "family",
+        "heaven_parent": "symbol",
+        "ratio": "4:5",
+        "text_in_image": "short",
     }
     concept = (await client.get(url, params=params)).json()
     assert concept["placement"] == "s2" and "'발견' 화면의 AI 해설 상자 안" in concept["prompt"]

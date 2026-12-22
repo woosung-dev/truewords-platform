@@ -482,7 +482,7 @@ async def test_admin_toc_lists_all_199_verses_and_merges_unit_state():
 
 
 def test_toc_file_has_structure_only():
-    from app.modules.hoondok.content_admin.summary_service import work_toc
+    from app.modules.hoondok.content_admin.scripture_toc import work_toc
 
     rows = work_toc("cheonseong")
     assert len(rows) == 199
@@ -500,7 +500,7 @@ def test_toc_file_has_structure_only():
 
 def test_pyeonghwa_toc_is_speech_units_with_chapters_only_in_4_14():
     """평화경은 편 › 연설문, 제4편 14 만 장 단위. slug 는 번호와 맞고 읽기 순서로 정렬된다."""
-    from app.modules.hoondok.content_admin.summary_service import work_toc
+    from app.modules.hoondok.content_admin.scripture_toc import work_toc
 
     rows = work_toc("pyeonghwa")
     assert len(rows) == 182 and len({r["slug"] for r in rows}) == 182
@@ -531,7 +531,8 @@ def test_pyeonghwa_toc_is_speech_units_with_chapters_only_in_4_14():
 async def test_admin_toc_by_work_and_paragraph_label():
     from types import SimpleNamespace
 
-    from app.modules.hoondok.content_admin.summary_service import paragraph_label, section_position
+    from app.modules.hoondok.content_admin.scripture_toc import paragraph_label
+    from app.modules.hoondok.content_admin.summary_service import section_position
 
     svc, repo, unit, data, right = published_setup()
     unit.slug = "peace-01-01"
@@ -577,7 +578,7 @@ def test_bundled_manifest_matches_contract_without_source_text():
     """가져올 경전 요약은 계약을 통과하고, 원문 전문 없이 근거 단락 링크만 싣는다."""
     import json
 
-    from app.modules.hoondok.content_admin.summary_service import TOC_DIR, WORKS, toc_index
+    from app.modules.hoondok.content_admin.scripture_toc import TOC_DIR, WORKS, toc_index
 
     # 권리 원장 volume — 적재본 파일 이름
     volumes = {"천성경": "천성경.pdf", "평화경": "평화경.txt"}

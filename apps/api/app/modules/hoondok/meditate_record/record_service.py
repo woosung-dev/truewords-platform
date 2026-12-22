@@ -26,7 +26,7 @@ from app.core.common.clock import today_kst, utcnow
 from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.modules.hoondok.ai_daily_models import AiDailyContent
 from app.modules.hoondok.content_admin.ai_daily_text import chapter_range
-from app.modules.hoondok.content_admin.summary_service import toc_entry
+from app.modules.hoondok.content_admin.scripture_toc import toc_entry
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
 from app.modules.hoondok.meditate_record.record_schemas import (
     OWN_CHOICE,
@@ -197,12 +197,7 @@ class MeditationRecordService:
 
     async def _readable(self, ids: set[uuid.UUID]) -> dict[uuid.UUID, AiDailyContent]:
         """원문을 보여도 되는 글만 — 오늘 훈독(API ai-daily/today)과 같은 권리 기준. 글이 없어졌으면 빠진다."""
-        contents = await self.repo.contents(ids)
-        rights: dict[str, bool] = {}
-        for volume in {c.volume for c in contents.values()}:
-            right = await self.repo.right_for(volume)
-            rights[volume] = bool(right and right.allows_full_text)
-        return {cid: c for cid, c in contents.items() if rights[c.volume] and c.draft}
+        return {cid: content for cid, (content, _) in (await self._readable_titled(ids)).items()}
 
     async def _reread_href(self, content: AiDailyContent) -> str | None:
         """그 글이 속한 장 첫머리의 원문 보기 주소. 목차가 맞지 않으면 None."""
@@ -211,9 +206,7 @@ class MeditationRecordService:
             return None
         sections = await self.repo.sections(content.volume)
         span = chapter_range(sections, entry)
-        found = next(
-            (s for s in sections if span and (s.start_chunk_index, s.end_chunk_index) == span), None
-        )
+        found = next((s for s in sections if span and (s.start_chunk_index, s.end_chunk_index) == span), None)
         return f"/words/{quote(content.volume, safe='')}?section={found.position}" if found else None
 
     async def history(self, user: User, before: date | None, limit: int) -> MeditationHistory:
@@ -268,7 +261,7 @@ class MeditationRecordService:
         return lines
 
     async def _readable_titled(self, ids: set[uuid.UUID]) -> dict[uuid.UUID, tuple[AiDailyContent, str]]:
-        """_readable 과 같은 기준 + 책 이름(content_rights.work_title)."""
+        """_readable 이 쓰는 권리 기준 + 책 이름(content_rights.work_title)."""
         contents = await self.repo.contents(ids)
         titles: dict[str, str | None] = {}
         for volume in {c.volume for c in contents.values()}:
@@ -353,7 +346,9 @@ class MeditationRecordService:
         return card.model_copy(update={"shared_at": row.card_shared_at})
 
 
-def _card(row: MeditationRecordRow, content: AiDailyContent, work_title: str, collection_ids: list[uuid.UUID]) -> MeditationCard:
+def _card(
+    row: MeditationRecordRow, content: AiDailyContent, work_title: str, collection_ids: list[uuid.UUID]
+) -> MeditationCard:
     sentence, kept_at = row.card_sentence, row.card_kept_at
     assert sentence is not None and kept_at is not None  # 남긴 카드만 부른다
     return MeditationCard(

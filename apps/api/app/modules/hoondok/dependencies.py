@@ -1,7 +1,5 @@
 """훈독 DI 조립."""
 
-from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
-from app.modules.admin.answer_term_service import AnswerTermRuleService
 from collections.abc import Callable
 from datetime import date
 
@@ -11,7 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.common.clock import today_kst
 from app.core.common.database import get_async_session
 from app.core.config import settings
-from app.modules.pipeline.facade import IngestionJobRepository
+from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
+from app.modules.admin.answer_term_service import AnswerTermRuleService
 from app.modules.chat.dependencies import get_chat_repository, get_ingestion_repository
 from app.modules.chat.repository import ChatRepository
 from app.modules.chat.service import ChatService
@@ -19,37 +18,26 @@ from app.modules.chatbot.dependencies import get_chatbot_service
 from app.modules.chatbot.service import ChatbotService
 from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.ask.asks_service import AskService
+from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
+from app.modules.hoondok.ask.public_questions_service import PublicQuestionAdminService, PublicQuestionService
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardAdminService, CardService
 from app.modules.hoondok.collections.collections_repository import CardCollectionRepository
 from app.modules.hoondok.collections.collections_service import CardCollectionService
+from app.modules.hoondok.library_categories.library_categories_repository import LibraryCategoryRepository
+from app.modules.hoondok.library_categories.library_categories_service import LibraryCategoryAdminService
+from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
+from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
 from app.modules.hoondok.notes.notes_repository import NoteRepository
 from app.modules.hoondok.notes.notes_service import NoteService
 from app.modules.hoondok.notices.notices_repository import NoticeRepository
-from app.modules.hoondok.library_categories.library_categories_repository import LibraryCategoryRepository
-from app.modules.hoondok.library_categories.library_categories_service import LibraryCategoryAdminService
-from app.modules.hoondok.read_ranges.read_ranges_repository import ReadRangeRepository
-from app.modules.hoondok.read_ranges.read_ranges_service import ReadRangeService
-from app.modules.hoondok.recent_searches.recent_searches_repository import RecentSearchRepository
-from app.modules.hoondok.recent_searches.recent_searches_service import RecentSearchService
-from app.modules.hoondok.personal.personal_repository import UserPersonalRepository
-from app.modules.hoondok.personal.personal_service import UserPersonalService
-from app.modules.hoondok.user_prefs.user_prefs_repository import UserPrefsRepository
-from app.modules.hoondok.user_prefs.user_prefs_service import UserPrefsService
-from app.modules.hoondok.share.share_repository import MeditationShareRepository
-from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
-from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
 from app.modules.hoondok.notices.notices_service import NoticeAdminService, NoticeService
-from app.modules.hoondok.official.official_repository import OfficialJeongseongRepository
-from app.modules.hoondok.official.official_service import OfficialJeongseongService
-from app.modules.hoondok.reading.journey_repository import JourneyRepository
-from app.modules.hoondok.reading.journey_service import JourneyService
-from app.modules.hoondok.reading.library_repository import LibraryRepository
-from app.modules.hoondok.reading.library_service import LibraryService
 from app.modules.hoondok.notify.notifications_repository import NotificationRepository
 from app.modules.hoondok.notify.notifications_service import NotificationService
-from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
-from app.modules.hoondok.ask.public_questions_service import PublicQuestionAdminService, PublicQuestionService
+from app.modules.hoondok.official.official_repository import OfficialJeongseongRepository
+from app.modules.hoondok.official.official_service import OfficialJeongseongService
+from app.modules.hoondok.personal.personal_repository import UserPersonalRepository
+from app.modules.hoondok.personal.personal_service import UserPersonalService
 from app.modules.hoondok.practice.repository import (
     DailyReadingRepository,
     JeongseongClosingRepository,
@@ -63,12 +51,25 @@ from app.modules.hoondok.practice.service import (
     MissionService,
 )
 from app.modules.hoondok.practice.together_service import TogetherService
-from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
-from app.modules.hoondok.weekly.weekly_service import WeeklyBookmarkService
-from app.modules.hoondok.stats.stats_repository import HoondokStatsRepository
-from app.modules.hoondok.stats.stats_service import HoondokStatsService
+from app.modules.hoondok.read_ranges.read_ranges_repository import ReadRangeRepository
+from app.modules.hoondok.read_ranges.read_ranges_service import ReadRangeService
+from app.modules.hoondok.reading.journey_repository import JourneyRepository
+from app.modules.hoondok.reading.journey_service import JourneyService
+from app.modules.hoondok.reading.library_repository import LibraryRepository
+from app.modules.hoondok.reading.library_service import LibraryService
+from app.modules.hoondok.reading.reading_content import ReaderContent
 from app.modules.hoondok.reading.tts_repository import TtsRepository
 from app.modules.hoondok.reading.tts_service import TtsService
+from app.modules.hoondok.recent_searches.recent_searches_repository import RecentSearchRepository
+from app.modules.hoondok.recent_searches.recent_searches_service import RecentSearchService
+from app.modules.hoondok.share.share_repository import MeditationShareRepository
+from app.modules.hoondok.stats.stats_repository import HoondokStatsRepository
+from app.modules.hoondok.stats.stats_service import HoondokStatsService
+from app.modules.hoondok.user_prefs.user_prefs_repository import UserPrefsRepository
+from app.modules.hoondok.user_prefs.user_prefs_service import UserPrefsService
+from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
+from app.modules.hoondok.weekly.weekly_service import WeeklyBookmarkService
+from app.modules.pipeline.facade import IngestionJobRepository
 from app.modules.qdrant import get_raw_client  # raw httpx — SDK HTTP/2 hang 회피 (docs/dev-log/47)
 
 
@@ -186,12 +187,13 @@ async def get_tts_repository(session: AsyncSession = Depends(get_async_session))
 
 async def get_tts_service(
     repo: TtsRepository = Depends(get_tts_repository),
-    journey: JourneyService = Depends(get_journey_service),
+    journey: JourneyRepository = Depends(get_journey_repository),
+    library: LibraryRepository = Depends(get_library_repository),
 ) -> TtsService:
     key = settings.google_tts_api_key
     return TtsService(
         repo,
-        journey,
+        ReaderContent(journey, get_raw_client(), library),
         api_key=key.get_secret_value() if key else None,
         monthly_limit=settings.hoondok_tts_monthly_char_limit,
         user_daily_limit=settings.hoondok_tts_user_daily_char_limit,
@@ -223,6 +225,20 @@ async def get_card_admin_service(repo: CardRepository = Depends(get_card_reposit
     return CardAdminService(repo)
 
 
+async def get_meditation_record_repository(
+    session: AsyncSession = Depends(get_async_session),
+) -> MeditationRecordRepository:
+    return MeditationRecordRepository(session)
+
+
+async def get_meditation_record_service(
+    repo: MeditationRecordRepository = Depends(get_meditation_record_repository),
+    missions: MissionLogRepository = Depends(get_mission_repository),
+    today_fn: Callable[[], date] = Depends(get_today_fn),
+) -> MeditationRecordService:
+    return MeditationRecordService(repo, missions, today_fn)
+
+
 async def get_weekly_bookmark_repository(
     session: AsyncSession = Depends(get_async_session),
 ) -> WeeklyBookmarkRepository:
@@ -233,11 +249,10 @@ async def get_weekly_bookmark_service(
     repo: WeeklyBookmarkRepository = Depends(get_weekly_bookmark_repository),
     cards: CardRepository = Depends(get_card_repository),
     missions: MissionLogRepository = Depends(get_mission_repository),
-    session: AsyncSession = Depends(get_async_session),
+    records: MeditationRecordService = Depends(get_meditation_record_service),
     today_fn: Callable[[], date] = Depends(get_today_fn),
 ) -> WeeklyBookmarkService:
     # 엮인 줄은 네 단계 훈독 서비스의 권리 판정을 그대로 쓴다. 리포들은 같은 요청 세션을 공유한다.
-    records = MeditationRecordService(MeditationRecordRepository(session), missions, today_fn)
     return WeeklyBookmarkService(repo, CardService(cards, today_fn), records, missions, today_fn)
 
 
@@ -250,10 +265,9 @@ async def get_card_collection_repository(
 async def get_card_collection_service(
     repo: CardCollectionRepository = Depends(get_card_collection_repository),
     cards: CardService = Depends(get_card_service),
-    session: AsyncSession = Depends(get_async_session),
+    meditations: MeditationRecordService = Depends(get_meditation_record_service),
 ) -> CardCollectionService:
     # 남긴 훈독 카드(API-HD-108)의 거름을 그대로 쓰려고 네 단계 훈독 서비스를 함께 넘긴다.
-    meditations = MeditationRecordService(MeditationRecordRepository(session), MissionLogRepository(session))
     return CardCollectionService(repo, cards, meditations)
 
 
@@ -350,12 +364,6 @@ async def get_meditation_share_repository(
     session: AsyncSession = Depends(get_async_session),
 ) -> MeditationShareRepository:
     return MeditationShareRepository(session)
-
-
-async def get_meditation_record_repository(
-    session: AsyncSession = Depends(get_async_session),
-) -> MeditationRecordRepository:
-    return MeditationRecordRepository(session)
 
 
 async def get_note_repository(session: AsyncSession = Depends(get_async_session)) -> NoteRepository:
