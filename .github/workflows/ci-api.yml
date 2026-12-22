@@ -9,9 +9,6 @@ jobs:
         working-directory: apps/api
     steps:
       - uses: actions/checkout@v7
-        with:
-          # 바뀐 파일 포맷 검사가 비교 기준 커밋(PR base · push 직전 main)을 찾아야 한다
-          fetch-depth: 0
       - uses: astral-sh/setup-uv@v7
         with:
           version: "0.10.4"
@@ -19,13 +16,10 @@ jobs:
         with:
           python-version: "3.14"
       - run: uv sync --frozen
-      - name: Ruff lint
+      - name: Ruff lint·import 정렬
         run: uv run --frozen ruff check .
-      - name: Ruff format·import 정렬 (바뀐 파일)
-        env:
-          # PR 은 merge 커밋의 첫 부모(= 그 시점 base tip). 재실행해도 사이에 main 에 들어간 파일을 섞지 않는다.
-          PY_CHANGED_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
-        run: node ../../tooling/checks/python-changed.mjs
+      - name: Ruff format
+        run: uv run --frozen ruff format --check .
       # 레포 루트 pyrightconfig.json 대신 apps/api/pyproject.toml 설정·baseline 을 쓰도록 -p 로 고정한다
       - name: Basedpyright type check
         run: uv run --frozen basedpyright -p pyproject.toml
