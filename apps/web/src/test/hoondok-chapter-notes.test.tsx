@@ -65,6 +65,7 @@ describe("읽기 노트 탭 묵상 답", () => {
     render(
       <HighlightNotes
         volume={VOLUME}
+        bookmarks={[]}
         items={[highlight("late", 11), highlight("early", 2)]}
         meditate={med}
         isLoggedIn
@@ -89,6 +90,7 @@ describe("읽기 노트 탭 묵상 답", () => {
     render(
       <HighlightNotes
         volume={VOLUME}
+        bookmarks={[]}
         items={[]}
         meditate={med}
         scope="절"
@@ -106,6 +108,7 @@ describe("읽기 노트 탭 묵상 답", () => {
     const view = render(
       <HighlightNotes
         volume={VOLUME}
+        bookmarks={[]}
         items={[]}
         onRetryMeditate={retry}
         isLoggedIn
@@ -121,6 +124,7 @@ describe("읽기 노트 탭 묵상 답", () => {
     view.rerender(
       <HighlightNotes
         volume={VOLUME}
+        bookmarks={[]}
         items={[highlight("early", 2)]}
         onRetryMeditate={retry}
         isLoggedIn

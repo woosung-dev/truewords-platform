@@ -140,7 +140,7 @@ test("원문이 막힌 권은 '원문 공개 확인 중' 이고 구절·원문 �
 
 test("기록 0개 · 비로그인 · 시트 색 이름 · 390/1280 넘침 0", async ({ page }) => {
   await page.goto("/records");
-  await expect(page.getByRole("heading", { name: "로그인하면 형광펜·노트가 여기에 모여요" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "로그인하면 형광펜·노트·북마크가 여기에 모여요" })).toBeVisible();
 
   await signUp(page, "records-empty");
   await page.goto("/records");

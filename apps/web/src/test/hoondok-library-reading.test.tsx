@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
-import type { HighlightInput, HighlightItem } from "@truewords/api-client-ts/types";
+import type { BookmarkItem, HighlightInput, HighlightItem } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
@@ -28,6 +28,9 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
     saveReadingPosition: vi.fn(),
     readRanges: vi.fn(),
     addReadRanges: vi.fn(),
+    bookmarks: vi.fn(),
+    addBookmark: vi.fn(),
+    removeBookmark: vi.fn(),
     highlights: vi.fn(),
     createHighlight: vi.fn(),
     updateHighlight: vi.fn(),
@@ -167,6 +170,28 @@ function show(children: ReactNode) {
 function loggedIn() {
   vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
 }
+let serverBookmarks: BookmarkItem[] = [];
+function bookmark(index: number): BookmarkItem {
+  return {
+    id: `bm-c${index}`,
+    volume: VOLUME,
+    chunk_id: `c${index}`,
+    chunk_index: index,
+    excerpt: "북마크한 구간의 앞부분",
+    section_title: null,
+    created_at: "2026-12-22T01:00:00Z",
+    work_title: ITEM.work_title,
+    label: ITEM.work_title,
+    readable: true,
+  };
+}
+/** 읽기 도구의 "노트" 로 시트를 연다 */
+async function openNotes() {
+  await screen.findByText("첫째 단락의 본문");
+  fireEvent.click(screen.getAllByRole("button", { name: "노트" })[0]);
+  return screen.findByRole("dialog", { name: "노트" });
+}
+
 async function showWords(searchParams: Record<string, string> = {}) {
   return show(
     await WordsPage({
@@ -183,6 +208,16 @@ beforeEach(() => {
   clearPrefsCache();
   window.getSelection()?.removeAllRanges();
   serverHighlights = [];
+  serverBookmarks = [];
+  vi.mocked(libraryAPI.bookmarks).mockImplementation(async () => ({ items: [...serverBookmarks] }));
+  vi.mocked(libraryAPI.addBookmark).mockImplementation(async (input) => {
+    const item = { ...bookmark(input.chunk_index), excerpt: input.excerpt };
+    serverBookmarks = [item, ...serverBookmarks];
+    return item;
+  });
+  vi.mocked(libraryAPI.removeBookmark).mockImplementation(async (id) => {
+    serverBookmarks = serverBookmarks.filter((item) => item.id !== id);
+  });
   let created = 0;
   vi.mocked(libraryAPI.highlights).mockImplementation(async () => ({ items: [...serverHighlights] }));
   vi.mocked(libraryAPI.createHighlight).mockImplementation(async (input: HighlightInput) => {
@@ -1107,10 +1142,10 @@ describe("구절 형광펜", () => {
     await screen.findByText("첫째 단락의 본문");
     expect(screen.queryByText(/글자를 길게 누르면 원하는 구절에/)).toBeNull();
   });
-  it("요약이 없는 장의 읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 고르는 법을 알리고 노트는 노트 탭으로 간다", async () => {
+  it("요약이 없는 장의 읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 고르는 법을 알리고 노트는 시트로 연다", async () => {
     await showWords();
     await screen.findByText("첫째 단락의 본문");
-    // 폰·태블릿 하단 독과 ≥1024px 본문 아래 도구줄이 같은 도구를 보인다. 북마크는 단락 시트에서만 한다
+    // 폰·태블릿 하단 독과 ≥1024px 본문 아래 도구줄이 같은 도구를 보인다. 북마크는 앱바 버튼이 맡는다
     const bars = screen.getAllByLabelText("읽기 도구");
     expect(bars).toHaveLength(2);
     for (const bar of bars)
@@ -1125,11 +1160,107 @@ describe("구절 형광펜", () => {
       await screen.findByText("칠할 구절을 길게 눌러 고르세요. PC에서는 끌어서 고를 수 있어요."),
     ).toBeInTheDocument();
     fireEvent.click(within(bar).getByRole("button", { name: "노트" }));
-    expect(screen.getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("dialog", { name: "노트" })).toBeInTheDocument();
   });
 });
 
-describe("노트 탭", () => {
+describe("북마크 (API-HD-155)", () => {
+  /** Aa·북마크가 포털로 붙는 앱 셸의 앱바 줄 */
+  function withAppbar() {
+    const appbar = document.createElement("header");
+    appbar.innerHTML = '<div class="appbar__in"></div>';
+    document.body.append(appbar);
+    onTestFinished(() => appbar.remove());
+  }
+  const findMark = () => screen.findByRole("button", { name: "이 구간 북마크" });
+
+  it("누르면 지금 구간을 남기고, 다시 누르면 빼며, 되돌릴 수 있다", async () => {
+    loggedIn();
+    withAppbar();
+    await showWords();
+    const mark = await findMark();
+    await waitFor(() => expect(mark).toBeEnabled());
+    expect(mark).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(mark);
+    expect(await screen.findByText("북마크했어요")).toBeInTheDocument();
+    expect(vi.mocked(libraryAPI.addBookmark).mock.calls[0][0]).toMatchObject({
+      volume: VOLUME,
+      chunk_id: "c0",
+      chunk_index: 0,
+      excerpt: expect.stringContaining("첫째 단락의 본문"),
+    });
+    expect(mark).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "목록 보기" }));
+    const notes = within(await screen.findByRole("dialog", { name: "노트" }));
+    expect(notes.getByRole("heading", { name: /북마크 1개/ })).toBeInTheDocument();
+    fireEvent.click(notes.getByRole("button", { name: "닫기" }));
+
+    fireEvent.click(mark);
+    expect(await screen.findByText("북마크를 뺐어요")).toBeInTheDocument();
+    expect(libraryAPI.removeBookmark).toHaveBeenCalledWith("bm-c0");
+    expect(mark).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    await waitFor(() => expect(mark).toHaveAttribute("aria-pressed", "true"));
+  });
+  it("구간 안 다른 단락에 남은 북마크도 켜진 것으로 보고, 다른 구간의 것은 보지 않는다", async () => {
+    loggedIn();
+    withAppbar();
+    serverBookmarks = [bookmark(1), bookmark(40)];
+    await showWords();
+    const mark = await findMark();
+    await waitFor(() => expect(mark).toHaveAttribute("aria-pressed", "true"));
+    fireEvent.click(mark);
+    await waitFor(() => expect(mark).toHaveAttribute("aria-pressed", "false"));
+    expect(serverBookmarks.map((item) => item.chunk_index)).toEqual([40]);
+  });
+  it("저장하지 못하면 꺼진 상태로 돌아가고 알린다", async () => {
+    loggedIn();
+    withAppbar();
+    vi.mocked(libraryAPI.addBookmark).mockRejectedValue(new ApiError(500, { message: "x" }));
+    await showWords();
+    const mark = await findMark();
+    await waitFor(() => expect(mark).toBeEnabled());
+    fireEvent.click(mark);
+    expect(
+      await screen.findByText("기록을 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요."),
+    ).toBeInTheDocument();
+    expect(mark).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText("북마크했어요")).toBeNull();
+  });
+  it("비로그인이 누르면 로그인 안내를 띄우고 요청하지 않는다", async () => {
+    withAppbar();
+    await showWords();
+    const mark = await findMark();
+    await waitFor(() => expect(mark).toBeEnabled());
+    fireEvent.click(mark);
+    const sheet = within(await screen.findByRole("dialog", { name: "북마크" }));
+    expect(sheet.getByRole("link", { name: "로그인하고 북마크하기" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/onboarding"),
+    );
+    expect(libraryAPI.bookmarks).not.toHaveBeenCalled();
+    expect(libraryAPI.addBookmark).not.toHaveBeenCalled();
+  });
+  it("노트 시트에서 지금 구간의 북마크를 누르면 시트를 닫고 그 단락으로 내린다", async () => {
+    loggedIn();
+    serverBookmarks = [bookmark(1)];
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      await showWords();
+      const sheet = within(await openNotes());
+      const link = await sheet.findByRole("link", { name: /단락 2/ });
+      scrollIntoView.mockClear();
+      expect(fireEvent.click(link)).toBe(false); // 같은 구간이라 문서 이동을 막는다
+      expect(screen.queryByRole("dialog", { name: "노트" })).toBeNull();
+      await waitFor(() => expect(scrollIntoView.mock.contexts).toContain(document.getElementById("verse-1")));
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+});
+
+describe("노트 시트", () => {
   it("이 권의 형광펜을 본문 순서로 색 이름·단락·메모와 함께 모은다", async () => {
     loggedIn();
     serverHighlights = [
@@ -1146,27 +1277,23 @@ describe("노트 탭", () => {
       highlight({ id: "early", note: "붙들 말씀", color: 1 }),
     ];
     await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
-    const items = await screen.findAllByRole("listitem");
+    const items = await within(await openNotes()).findAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual(["노랑 · 단락 1단락의붙들 말씀", "분홍 · 단락 2둘째"]);
     expect(within(items[0]).getByRole("link")).toHaveAttribute("href", wordsHref(VOLUME, "c0"));
-    // 누르면 본문 탭으로 돌아간다(같은 화면 안 이동이라 탭 상태가 남지 않게). jsdom 의 문서 이동은 막는다
-    const stayHere = (event: MouseEvent) => event.preventDefault();
-    document.addEventListener("click", stayHere);
+    // 누르면 시트를 닫고 본문으로 돌아간다
     fireEvent.click(within(items[1]).getByRole("link"));
-    document.removeEventListener("click", stayHere);
-    expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("dialog", { name: "노트" })).toBeNull();
   });
   it("비어 있으면 길게 눌러 고르는 법을 알린다", async () => {
     loggedIn();
     await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
-    expect(await screen.findByText("이 권에 남긴 형광펜·노트가 아직 없어요")).toBeInTheDocument();
+    await openNotes();
+    expect(await screen.findByText("이 권에 남긴 기록이 아직 없어요")).toBeInTheDocument();
     expect(screen.getByText(/본문 글자를 길게 누르면/)).toBeInTheDocument();
   });
   it("비로그인은 로그인 안내를 보인다", async () => {
     await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
+    await openNotes();
     expect(screen.getByText("로그인하면 기록이 남아요")).toBeInTheDocument();
     expect(libraryAPI.highlights).not.toHaveBeenCalled();
   });
@@ -1193,11 +1320,10 @@ describe("넓은 PC 오른쪽 칸", () => {
       Reflect.deleteProperty(window, "matchMedia");
     });
   }
-  it("가운데 본문/노트 전환 대신 오른쪽 칸 탭을 두고, Aa 와 노트 도구는 그 칸의 탭을 연다", async () => {
+  it("노트 시트 대신 오른쪽 칸 탭을 두고, Aa 와 노트 도구는 그 칸의 탭을 연다", async () => {
     wideScreen();
     await showWords();
     const side = await screen.findByRole("tablist", { name: "오른쪽 칸" });
-    expect(screen.queryByRole("tablist", { name: "원문 보기" })).toBeNull();
     expect(within(side).getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
 
     fireEvent.click(screen.getByRole("button", { name: "읽기 설정" }));
@@ -1207,13 +1333,13 @@ describe("넓은 PC 오른쪽 칸", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "노트" })[0]);
     expect(within(side).getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
-    expect(document.getElementById("wd-seg-panel")?.querySelector(".verse")).not.toBeNull();
+    expect(document.querySelector(".wd-panel")?.querySelector(".verse")).not.toBeNull();
   });
 
-  it("1224~1399px 은 목차 | 본문 두 칸이라 오른쪽 칸 없이 가운데 전환을 쓴다(2026-12-20 7차)", async () => {
+  it("1224~1399px 은 목차 | 본문 두 칸이라 오른쪽 칸 없이 노트를 시트로 연다", async () => {
     wideScreen(1300);
     await showWords();
-    expect(await screen.findByRole("tablist", { name: "원문 보기" })).toBeInTheDocument();
+    await openNotes();
     expect(screen.queryByRole("tablist", { name: "오른쪽 칸" })).toBeNull();
   });
 });
@@ -1263,7 +1389,7 @@ describe("AI 요약 전체 화면", () => {
     expect(screen.queryByRole("button", { name: /오늘 말씀 읽/ })).toBeNull();
   }
 
-  it("요약이 있는 장은 읽기 도구에 AI 요약을 끼우고, 원문 탭은 본문·노트 둘이다", async () => {
+  it("요약이 있는 장은 읽기 도구에 AI 요약을 끼운다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
     await showWords();
     await waitFor(() => expect(screen.getAllByRole("button", { name: "AI 요약" })).toHaveLength(2));
@@ -1273,7 +1399,6 @@ describe("AI 요약 전체 화면", () => {
           .getAllByRole("button")
           .map((button) => button.textContent),
       ).toEqual(["형광펜", "노트", "AI 요약", "목차"]);
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["본문", "노트"]);
     expect(screen.getByRole("button", { name: "오늘 말씀 읽었습니다" })).toBeInTheDocument();
   });
   it("AI 요약을 누르면 원문 위에 전체 화면으로 요약 글을 보이고, 뒤로 가면 원문 그대로다", async () => {
@@ -1288,7 +1413,6 @@ describe("AI 요약 전체 화면", () => {
     expect(screen.getByText("첫째 단락의 본문")).toBeInTheDocument();
     fireEvent.click(layer.getByRole("button", { name: "원문으로 돌아가기" }));
     expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
-    expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true");
   });
   it("근거 원문 시트에서 원문 보기를 누르면 요약을 닫고 그 단락으로 내려 준다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
@@ -1298,8 +1422,6 @@ describe("AI 요약 전체 화면", () => {
     Element.prototype.scrollIntoView = scrollIntoView;
     try {
       await showWords();
-      // 노트 탭을 보다가 요약을 열어도 원문 보기는 본문 탭의 그 단락으로 돌아온다
-      fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
       const layer = within(await openSummaryScreen());
       fireEvent.click(await layer.findByRole("button", { name: "말씀 5–7 근거 원문 보기" }));
       const sheet = await screen.findByRole("dialog", { name: "말씀 5–7" });
@@ -1307,13 +1429,12 @@ describe("AI 요약 전체 화면", () => {
       expect(summariesAPI.evidence).toHaveBeenCalledWith("s1", 0, expect.anything());
       scrollIntoView.mockClear();
       fireEvent.click(within(sheet).getByRole("button", { name: /원문에서 앞뒤 읽기/ }));
-      // 같은 구간의 단락이면 페이지를 옮기지 않는다 — 요약 화면이 닫히고 본문 탭의 그 단락이 화면 가운데로 온다
+      // 같은 구간의 단락이면 페이지를 옮기지 않는다 — 요약 화면이 닫히고 그 단락이 화면 가운데로 온다
       await waitFor(() => expect(scrollIntoView.mock.contexts).toContain(document.getElementById("verse-1")));
       const call = scrollIntoView.mock.contexts.indexOf(document.getElementById("verse-1"));
       expect(scrollIntoView.mock.calls[call][0]).toMatchObject({ block: "center" });
       expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
       expect(screen.queryByRole("dialog", { name: "말씀 5–7" })).toBeNull();
-      expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true");
       expect(push).not.toHaveBeenCalled();
     } finally {
       delete (Element.prototype as Partial<Element>).scrollIntoView;
@@ -1813,66 +1934,6 @@ describe("이어 읽기", () => {
     expect(localStorage.getItem("hoondok:read:ranges")).toBeNull();
   });
 
-  /** 앱 셸의 앱바 줄을 흉내 내고, 첫 단락은 앱바 뒤로 지나간 것처럼 둔다 — 지금 읽는 단락은 둘째(chunk 1)다 */
-  function scrolledPastFirst() {
-    const appbar = document.createElement("header");
-    appbar.className = "appbar";
-    appbar.innerHTML = '<div class="appbar__in"></div>';
-    document.body.append(appbar);
-    const rect = (bottom: number) => ({ top: bottom - 40, bottom }) as DOMRect;
-    const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      // 앱바·세그먼트 바는 위쪽 56px 까지 덮는다
-      if (!this.classList.contains("verse")) return rect(56);
-      return rect(this.id === "verse-0" ? 40 : 400);
-    });
-    onTestFinished(() => {
-      spy.mockRestore();
-      appbar.remove();
-    });
-  }
-  it("머리줄 읽던 자리를 누르면 지금 읽는 단락을 계정에 남기고 눌린 상태가 된다", async () => {
-    loggedIn();
-    scrolledPastFirst();
-    await showWords();
-    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 0));
-    const mark = await screen.findByRole("button", { name: "읽던 자리" });
-    expect(screen.getByRole("button", { name: "읽기 설정" })).toBeInTheDocument();
-    await waitFor(() => expect(mark).toBeEnabled());
-    expect(mark).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(mark);
-    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenLastCalledWith(VOLUME, 1));
-    await waitFor(() => expect(mark).toHaveAttribute("aria-pressed", "true"));
-    expect(await screen.findByText("읽던 자리를 남겼어요")).toBeInTheDocument();
-  });
-  it("비로그인이 읽던 자리를 누르면 로그인 시트를 띄우고, 이 기기에만 남길 수 있다", async () => {
-    scrolledPastFirst();
-    await showWords();
-    await screen.findByText("첫째 단락의 본문");
-    const mark = await screen.findByRole("button", { name: "읽던 자리" });
-    await waitFor(() => expect(mark).toBeEnabled());
-    fireEvent.click(mark);
-    const sheet = within(await screen.findByRole("dialog", { name: "읽던 자리를 남길까요?" }));
-    expect(sheet.getByRole("button", { name: "로그인하고 남기기" })).toBeInTheDocument();
-    fireEvent.click(sheet.getByRole("button", { name: "이 기기에만 남기기" }));
-    expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
-    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toMatchObject({ chunk_index: 1 });
-    expect(mark).toHaveAttribute("aria-pressed", "true");
-  });
-  it("비로그인이 로그인하고 남기기를 고르면 이 기기에 남기고 그 단락으로 돌아올 주소로 로그인하러 간다", async () => {
-    scrolledPastFirst();
-    await showWords();
-    await screen.findByText("첫째 단락의 본문");
-    const mark = await screen.findByRole("button", { name: "읽던 자리" });
-    await waitFor(() => expect(mark).toBeEnabled());
-    fireEvent.click(mark);
-    const sheet = within(await screen.findByRole("dialog", { name: "읽던 자리를 남길까요?" }));
-    fireEvent.click(sheet.getByRole("button", { name: "로그인하고 남기기" }));
-    expect(push).toHaveBeenCalledWith(onboardingHref(resumeHref({ volume: VOLUME, chunkIndex: 1 })));
-    expect(resumeHref({ volume: VOLUME, chunkIndex: 1 })).toContain("at=1");
-    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toMatchObject({ chunk_index: 1 });
-  });
   it("페이지 중간에 남긴 읽던 자리로 이어 읽으면 그 단락에 도착하고 첫 단락으로 덮지 않는다", async () => {
     loggedIn();
     const { container } = await showWords({ at: "1", from: "resume" });
