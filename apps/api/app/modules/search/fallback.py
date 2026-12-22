@@ -21,16 +21,18 @@ from typing import Any, Literal
 
 import httpx
 
-from app.core.common.gemini import generate_text, MODEL_GENERATE
+from app.core.common.gemini import MODEL_GENERATE, generate_text
 from app.core.common.log_helpers import query_fingerprint
-from app.core.config import settings
 from app.core.common.trace import current_trace
+from app.core.config import settings
 from app.modules.pipeline.embedder import embed_sparse_async
 from app.modules.qdrant import RawQdrantClient
 from app.modules.qdrant.filters import (
     fusion_rrf,
-    prefetch as build_prefetch,
     sparse_vector,
+)
+from app.modules.qdrant.filters import (
+    prefetch as build_prefetch,
 )
 from app.modules.search.exceptions import SearchFailedError
 from app.modules.search.hybrid import SearchResult, point_to_search_result
@@ -69,8 +71,7 @@ async def _call_qdrant_with_retry(
             if (t := current_trace.get()) is not None:
                 t.event("fallback_relaxed_retry", attempt=attempt, error=type(exc).__name__)
             logger.warning(
-                "Fallback relaxed search Qdrant call failed "
-                "(attempt %d/%d, %s): %s",
+                "Fallback relaxed search Qdrant call failed (attempt %d/%d, %s): %s",
                 attempt,
                 total_attempts,
                 type(exc).__name__,
@@ -79,9 +80,9 @@ async def _call_qdrant_with_retry(
             if attempt < total_attempts:
                 await asyncio.sleep(_RELAXED_RETRY_BACKOFF_S)
     raise SearchFailedError(
-        f"Fallback relaxed search failed after {total_attempts} attempts: "
-        f"{type(last_exc).__name__}"
+        f"Fallback relaxed search failed after {total_attempts} attempts: {type(last_exc).__name__}"
     ) from last_exc
+
 
 SUGGEST_SYSTEM_PROMPT = """당신은 가정연합 말씀 검색 도우미입니다.
 사용자가 검색했지만 결과를 찾지 못했습니다.
@@ -162,11 +163,7 @@ async def fallback_search(
             t.record_failed_call("qdrant.relaxed_query", "retrieval", started, exc)
         raise
 
-    relaxed_results = [
-        point_to_search_result(point)
-        for point in points
-        if point.score >= score_threshold
-    ]
+    relaxed_results = [point_to_search_result(point) for point in points if point.score >= score_threshold]
     if t is not None:
         t.add_span("qdrant.relaxed_query", "retrieval", started, output={"n_results": len(points)})
         t.record_fallback(

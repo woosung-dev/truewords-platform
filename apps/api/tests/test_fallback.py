@@ -5,10 +5,10 @@ raw httpx 전환 (PR-B) 이후 ``RawQdrantClient.query_points`` 가 ``list[Qdran
 """
 
 import json
-import pytest
 from unittest.mock import AsyncMock, patch
 
 import httpx
+import pytest
 
 from app.modules.qdrant.raw_client import QdrantPoint
 from app.modules.search.exceptions import SearchFailedError
