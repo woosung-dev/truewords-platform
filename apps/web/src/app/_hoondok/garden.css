@@ -1,5 +1,5 @@
 /* SCR-PWA-014 정원과 지난 훈독. */
-[data-app="hoondok"] {
+.hd-app {
   .gd-screen--member {
     padding-top: 0;
   }

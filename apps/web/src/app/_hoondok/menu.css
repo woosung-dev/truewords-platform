@@ -15,11 +15,11 @@
 }
 
 /* 메뉴가 열린 동안 뒤 배경은 스크롤하지 않는다 (정성 시트와 같다) */
-body:has([data-app="hoondok"] .mn[open]) {
+body:has(.hd-app .mn[open]) {
   overflow: hidden;
 }
 
-[data-app="hoondok"] {
+.hd-app {
   /* ---------- 1. 앱바·헤더의 여는 버튼 ---------- */
   .nav__menu {
     display: none;

@@ -18,11 +18,11 @@
 }
 
 /* 시트가 열린 동안 뒤 배경은 스크롤하지 않는다 (DES-PWA-003 §2.7) */
-body:has([data-app="hoondok"] .sheet[open]) {
+body:has(.hd-app .sheet[open]) {
   overflow: hidden;
 }
 
-[data-app="hoondok"] {
+.hd-app {
   /* ---------- 1. 시트 : base 는 하단 시트 ---------- */
   .sheet {
     position: fixed;

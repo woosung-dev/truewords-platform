@@ -9,7 +9,7 @@
 
    `.badge--line`·`.pill-seg`·`.ai-note` 는 hoondok.css 공용 블록에 있다. 이 파일에는 AI 질문 전용 규칙만 둔다. */
 /* `@keyframes hoondok-spin` 은 버튼 스피너(.btn__spinner)도 함께 쓰게 돼 hoondok.css 로 옮겼다. 여기서는 참조만 한다. */
-[data-app="hoondok"] {
+.hd-app {
   /* ---------- AI 질문 홈 : 탭(추천·저장·내 질문) + 돋보기 + "+ 질문하기" ---------- */
   /* 떠 있는 "+ 질문하기" 가 마지막 행을 가리지 않게 본문 끝을 비운다 */
   .ask-home {
@@ -1266,7 +1266,7 @@
    레이어 안 `* { animation-duration: 0.01ms !important }` 는 레이어 밖 !important 를 이기므로,
    같은 레이어로 들어와 특이도로 이겨야 한다. */
 @layer base {
-  [data-app="hoondok"] {
+  .hd-app {
     @media (prefers-reduced-motion: reduce) {
       .ask-spinner {
         animation: hoondok-spin 1.2s linear infinite !important;

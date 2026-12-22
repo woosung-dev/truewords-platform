@@ -1,6 +1,6 @@
 /* 맞춤 첫 말씀 조각 — 답 행(ChoiceRow: 관심사 화면·정성 주제 시트) · 더 보기 · 고른 까닭/저장 안내 줄 · 첫 말씀 카드(/pray).
    값의 원본은 실서비스 시안 hoondok-onboarding-design(DESIGN-PLAN §4~§7)이고 색·글자·모서리는 hoondok.css 토큰만 쓴다. */
-[data-app="hoondok"] {
+.hd-app {
   /* ---------- 1. 틀 ---------- */
   /* onb 화면(screens.ts variant)은 앱바를 보조기기용 h1 으로만 남기고 화면이 자기 머리를 그린다 */
   .app__main--onb .appbar {
@@ -263,7 +263,7 @@
 }
 
 /* 가입과 첫 말씀 전용 배치. 설정·정성에서도 쓰는 선택 행의 공통 규칙은 유지한다. */
-[data-app="hoondok"] {
+.hd-app {
   .reading-scene {
     width: 100%;
     height: auto;
