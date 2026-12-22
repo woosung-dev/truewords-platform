@@ -7,11 +7,10 @@
 - 실행 계획: 단계별 이전·검증 계획(완료 후 삭제, Git 이력 `318ad53b`의 `docs/plans/completed/2026-09-05-monorepo-migration.md`)
 - 후속 결정: `APP-UI-001`(완료 후 삭제, Git 이력 `318ad53b`의 `docs/plans/completed/2026-09-05-app-owned-ui.md`). 최초 `ui-web` 선택을 대체하고 API SDK·ESLint·TypeScript 설정 3개 패키지만 유지한다. 기존 검증 결과는 당시 기록이며 후속 변경의 검증 증거로 재사용하지 않는다.
 - 후속 결정: [Biome 전환 ADR](../adr/2026-09-06-biome-migration-proposal.md). ESLint 설정 패키지를 지우고 린트·포맷은 루트 `biome.json` 하나로 본다. 공유 패키지는 API SDK·TypeScript 설정 2개다.
-- 후속 결정: `DEC-MONO-004`(2026-12-22). 네이티브 앱(Flutter·Dart)을 만들지 않고 Android·iOS 사용자도 PWA로 받는다. 최초 제목 "PWA 우선·Flutter 확장"과 Flutter 단계 서술을 이 결정에 맞춰 지웠다. 이전 서술은 Git 이력에 있다.
 
 ## 1. 결정한 방향과 이번 문서의 범위
 
-사용자 요청의 방향은 **Next.js 사용자 웹/PWA와 admin을 독립 앱으로 분리하고, FastAPI의 제품 API를 함께 사용하는 것**이다. 클라이언트는 이 두 웹 앱뿐이며 Android·iOS 네이티브 앱은 만들지 않는다(`DEC-MONO-004`). 재사용 대상은 업무 규칙·API 계약·계정 및 권한 정책·알림 정책이다. React UI·테마·화면 UX는 web/admin이 각각 소유하며 동일한 디자인을 강제하지 않는다.
+사용자 요청의 방향은 **Next.js 사용자 웹/PWA와 admin을 독립 앱으로 분리하고, FastAPI의 제품 API를 함께 사용하는 것**이다. 재사용 대상은 업무 규칙·API 계약·계정 및 권한 정책·알림 정책이다. React UI·테마·화면 UX는 web/admin이 각각 소유하며 동일한 디자인을 강제하지 않는다.
 
 `apps`는 배포 단위, `packages`는 실제 공유 코드, `contracts`는 언어 간 계약이다. 언어는 TypeScript(web·admin·SDK)와 Python(API) 두 가지다. 기본 도구는 Turborepo + pnpm + uv다. Turbo는 각 언어의 명령을 실행하고 작업 순서·캐시를 관리한다. Python 의존성 해석은 uv가 맡는다. [공식 Turborepo 안내](https://turborepo.dev/docs/guides/multi-language)
 
@@ -29,11 +28,10 @@ S0는 제품 방향 승인과 디자인 시스템 승인을 구분한다. 신규
 
 ### NOT in scope
 
-1. 네이티브 앱·Dart SDK·모바일 CI: 만들지 않는다(`DEC-MONO-004`). 모바일은 PWA 설치로 제공한다.
-2. PWA 전체 화면 재설계와 모든 제품 기능 구현: 승인 PRD의 별도 작업으로 진행한다.
-3. RAG 검색·청킹·프롬프트 변경: 기존 결과를 보존하며 위치와 import만 이전한다.
-4. 인증 제공자 변경·기존 사용자 데이터 자동 이관: 사용자 선택과 별도 이관 설계가 필요하다.
-5. Kafka·알림 마이크로서비스·오프라인 쓰기 동기화: 현재 요구를 넘어서는 기반을 미리 만들지 않는다.
+1. PWA 전체 화면 재설계와 모든 제품 기능 구현: 승인 PRD의 별도 작업으로 진행한다.
+2. RAG 검색·청킹·프롬프트 변경: 기존 결과를 보존하며 위치와 import만 이전한다.
+3. 인증 제공자 변경·기존 사용자 데이터 자동 이관: 사용자 선택과 별도 이관 설계가 필요하다.
+4. Kafka·알림 마이크로서비스·오프라인 쓰기 동기화: 현재 요구를 넘어서는 기반을 미리 만들지 않는다.
 
 ## 2. What already exists — 이전 기준 commit에서 확인한 사실
 
@@ -72,7 +70,6 @@ repo/
 │   │   ├── src/features/
 │   │   ├── src/lib/
 │   │   ├── public/sw.js            # 서비스 워커, public/hoondok/ 에 manifest·아이콘
-│   │   ├── DESIGN.md               # [예정] 사용자 웹 디자인 기준 (google-labs-code/design.md 형식)
 │   │   └── AGENTS.md
 │   ├── admin/                       # 관리자 Next.js
 │   │   ├── src/{app,features,lib}/
@@ -132,10 +129,6 @@ repo/
 ├── pnpm-lock.yaml
 └── turbo.json
 ```
-
-`apps/mobile`·`packages/api-client-dart`·`pubspec.yaml`·`ci-mobile.yml`은 만들지 않는다(`DEC-MONO-004`).
-
-디자인 기준은 앱마다 그 앱 폴더의 `DESIGN.md` 하나다. 두 앱이 디자인을 공유하지 않으므로 루트에는 `DESIGN.md`를 두지 않는다. 형식은 [google-labs-code/design.md](https://github.com/google-labs-code/design.md)를 따른다 — 그 명세는 파일 하나를 디자인 시스템 하나로 보고, 파일이 참조하는 경로를 그 파일의 폴더 안으로 한정한다.
 
 ## 4. 공유와 의존성 경계
 
@@ -213,7 +206,7 @@ TS 생성기는 Hey API를 우선 검증한다. 채택 조건은 실제 스키�
 
 ## 6. 인증: 기존 데모와 제품 계정을 구분한다
 
-일반 사용자는 `identity`의 계정·세션으로 인증하고, 관리자 권한은 FastAPI가 검사한다. 제품 계정의 클라이언트는 웹(PWA) 하나다. 관리자 계정과 소비자 계정의 자동 병합은 이 설계의 전제가 아니다.
+일반 사용자는 `identity`의 계정·세션으로 인증하고, 관리자 권한은 FastAPI가 검사한다. 관리자 계정과 소비자 계정의 자동 병합은 이 설계의 전제가 아니다.
 
 | 단계 | 동작 | 완료 판정 |
 |---|---|---|
@@ -223,7 +216,7 @@ TS 생성기는 Hey API를 우선 검증한다. 채택 조건은 실제 스키�
 
 웹은 앱 origin별 HttpOnly/Secure 쿠키와 상태 변경 요청의 Origin·CSRF 검증을 설계한다. 서브도메인 간 광범위한 Domain 쿠키로 관리자 세션을 공유하지 않는다. CORS는 허용 origin을 명시하며 인증을 대신하지 않는다. 현 코드의 `SameSite=None` 설정은 구조 이전 중 임의로 바꾸지 않고 제품 인증 작업에서 재검토한다.
 
-`[확인 필요]` 일반 사용자 로그인 방식은 이메일/비밀번호·메일 링크·OAuth 등 중 아직 확정하지 않았다. 네이티브 앱이 없으므로 네이티브 로그인 흐름(RFC 8252)은 범위 밖이다.
+`[확인 필요]` 일반 사용자 로그인 방식은 이메일/비밀번호·메일 링크·OAuth 등 중 아직 확정하지 않았다.
 
 ## 7. PWA와 알림 경계
 
@@ -243,7 +236,7 @@ flowchart TD
 
 ### 구독·기록·발송
 
-사용자 한 명은 여러 설치/기기를 가진다. 각 설치의 Web Push endpoint·keys를 별도 구독으로 저장한다. 발송 채널은 Web Push 하나다. 설치 식별자는 인증 수단이 아니며 구독 등록 시 서버가 인증된 사용자와 결합한다.
+사용자 한 명은 여러 설치/기기를 가진다. 각 설치의 Web Push endpoint·keys를 별도 구독으로 저장한다. 설치 식별자는 인증 수단이 아니며 구독 등록 시 서버가 인증된 사용자와 결합한다.
 
 알림함의 읽음 상태와 채널별 전송 시도 상태는 분리한다. 발송 서버의 성공 응답을 기기의 표시·열람 완료로 기록하지 않는다. 잠금 화면에는 중립 문구와 최소 식별자/허용된 같은 origin의 HTTPS 링크를 사용한다. 푸시가 누락돼도 서버 알림함에서 확인할 수 있어야 한다.
 
@@ -256,8 +249,6 @@ flowchart TD
 iOS/iPadOS Web Push는 16.4 이상에서 홈 화면에 추가한 웹 앱과 사용자 동작에 따른 권한 요청이 전제다. 기능 탐지와 설치 안내, 거부·해제 상태를 구분한다. 자동화 브라우저 성공과 실제 iPhone 푸시 성공은 서로 다른 증거다. [WebKit 공식 안내](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
 
 manifest와 SW는 Next.js 웹 앱에 추가한다. 초기 오프라인 범위는 셸/안내이며 개인 기록·질문·답변·토큰·관리자/API 응답을 SW 캐시에 넣지 않는다. 공개 본문 캐시는 PRD의 허용 범위 확정 후 별도 적용한다. 업데이트 중 열린 채팅, 이전 탭, 로그아웃/계정 변경, SW 제거·복구도 검증한다. [Next.js PWA 가이드](https://nextjs.org/docs/app/guides/progressive-web-apps)
-
-네이티브 앱이 없으므로 FCM·APNs 직접 연동은 하지 않는다. Android·iOS 알림은 모두 브라우저 Web Push로 보낸다.
 
 ### 구현 경로 (2026-09-19 · PLAN-HD-001 Phase 3)
 
@@ -327,6 +318,5 @@ Next Docker 빌드는 workspace 루트를 context로 사용하여 필요한 mani
 | `DEC-MONO-001` | 이 문서의 단계별 구조 전환을 실행할지 | 먼저 구조 이전·웹 분리·계약을 진행하고 PWA 기능은 승인 제품 계획에 연결 |
 | `DEC-MONO-002` | web/admin 운영 hostname 및 기존 링크 전환 | **확정(2026-09-06)**: admin `truewords-admin.woosung.dev`, web 은 컷오버 후 `truewords.woosung.dev` 로 canonical 전환(`app.woosung.dev` 폐지). zone 공유라 프로젝트 접두어 통일  **2026-12-13:** web·admin 운영 hostname 을 `hoondok.woosung.dev`·`hoondok-admin.woosung.dev` 로 바꾸고 예전 `truewords.woosung.dev`·`truewords-admin.woosung.dev` 는 지웠다. |
 | `DEC-MONO-003` | 일반 사용자 로그인 방식·기존 데모 계정/기록 처리 | 기존 데이터 자동 이전 없음, identity 구현 전 결정 |
-| `DEC-MONO-004` | 네이티브 앱(Flutter) 도입 여부 | **확정(2026-12-22)**: 도입하지 않는다. Android·iOS 모두 PWA로 제공하고 `apps/mobile`·Dart SDK·FCM 경로를 만들지 않는다 |
 
 최초 설계 단계의 완료 기준은 현재/목표 상태·단계별 작업·검증·롤백·미결 결정을 문서로 제공하는 것이었다. 이후 M1~M4와 후속 2안 UI 분리의 구현·로컬 검증을 완료했다. 새 로컬 변경은 커밋·푸시 승인 및 PR 반영을 기다리며 원격 HEAD `896a7ae`의 CI와 별도로 검증해야 한다. 앱별 UI/UX 명세는 신규 디자인 승인이 아니며 PWA 실기기 검증·운영 배포는 이번 완료 범위에 포함하지 않는다.

@@ -69,7 +69,7 @@
 - F2 AI 질문을 시연 챗 재사용으로 넣기(무기억 모드·근거 게이트·`search_events` 원문 분기·Gemini 한도 선행 필요). F3~F6 동일.
 - SW `/` scope 등록, `/api/backend/*` 캐시, 킬스위치 없는 SW 배포. 알림·SW 는 Phase 3 이후.
 - 푸시 스케줄러의 GHA cron 배치(청구 차단 이력). REQ-PWA-015 이벤트 12종 파이프라인·외부 분석 도구.
-- 쉬어가기·아동 계정·소속 교회 선택·판본 나란히·TTS·용어 칩. 네이티브 앱(`DEC-MONO-004`로 만들지 않음).
+- 쉬어가기·아동 계정·소속 교회 선택·판본 나란히·TTS·용어 칩.
 - `contracts/openapi.json`·생성 SDK 직접 편집. 기존 `/chat/stream` SSE 스키마 변경.
 
 ## 3. additive-only 마이그레이션 규칙

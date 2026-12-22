@@ -24,7 +24,7 @@ apps/api/
 └── uv.lock
 ```
 
-도메인은 Router → Service → Repository 책임을 유지한다. 클라이언트는 web·admin 두 웹 앱이며 네이티브 앱은 만들지 않는다.
+도메인은 Router → Service → Repository 책임을 유지한다.
 
 ## 로컬 실행
 
