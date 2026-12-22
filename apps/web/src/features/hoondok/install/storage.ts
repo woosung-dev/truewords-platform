@@ -1,4 +1,4 @@
-import { safeLocalStorage as storage } from "@/lib/safe-storage";
+import { safeLocalStorage as storage, subscribeStorageEvent } from "@/lib/safe-storage";
 
 // 설치 안내 카드 상태 (PLAN-HD-001 Phase 3 E). pending.ts 와 같은 규칙 — 저장소는 없거나 던질 수 있으므로 전부 try/catch.
 // 키마다 한 의미다: hidden-until("나중에") · dismiss-count("나중에" 횟수, 숨김 기간 단계) · installed(설치 완료).
@@ -69,12 +69,4 @@ export function readInstallState(now: number = Date.now()): InstallState {
 }
 
 /** useSyncExternalStore 용 구독 — 같은 탭의 변경 이벤트와 다른 탭의 storage 이벤트. */
-export function subscribeInstall(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribeInstall = subscribeStorageEvent(CHANGE_EVENT);

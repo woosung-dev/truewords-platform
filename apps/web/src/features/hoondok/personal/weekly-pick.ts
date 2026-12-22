@@ -6,7 +6,7 @@
 // 받은 기록·보낸 표시(mark_shared)는 고정 근거로 쓰지 않는다 — 이 기기에서 홈이 고른 결과만 적는다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다.
 
-import { safeLocalStorage as storage } from "@/lib/safe-storage";
+import { safeLocalStorage as storage, subscribeStorageEvent } from "@/lib/safe-storage";
 
 const PREFIX = "hoondok:card:weekly-pick";
 const CHANGE_EVENT = "hoondok:weekly-pick-change";
@@ -67,12 +67,4 @@ export function writeWeeklyPick(pick: WeeklyPick, userId: string | null): void {
 }
 
 /** useSyncExternalStore 용 구독 — 같은 탭 write 와 다른 탭 storage 이벤트. */
-export function subscribeWeeklyPick(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribeWeeklyPick = subscribeStorageEvent(CHANGE_EVENT);

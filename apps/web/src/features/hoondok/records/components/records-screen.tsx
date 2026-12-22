@@ -10,10 +10,9 @@ import { HoondokButton, HoondokMascot } from "@/components/hoondok";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { libraryAPI } from "../../library/api";
 import { COLOR_NAME, HIGHLIGHT_COLORS } from "../../library/highlight-range";
+import { sectionsQueryOptions } from "../../library/library-query";
 import { useBookmarkWriter } from "../../library/use-bookmarks";
-import { sectionsKey } from "../../query-keys";
 import {
   applyFilter,
   colorCounts,
@@ -178,12 +177,7 @@ function VolumeList({
   items: RecordEntry[];
   onRemove?: (id: string) => void;
 }) {
-  const sections = useQuery({
-    queryKey: sectionsKey(volume),
-    queryFn: ({ signal }) => libraryAPI.sections(volume, signal),
-    retry: false,
-    staleTime: 0,
-  });
+  const sections = useQuery(sectionsQueryOptions(volume));
   if (sections.isPending)
     return (
       <span className="skeleton gd-skeleton--row" role="status" aria-busy="true" aria-label="목차를 불러오는 중" />

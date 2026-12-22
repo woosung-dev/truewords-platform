@@ -1,10 +1,19 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { LibraryCategoryPublic, LibraryWork } from "@truewords/api-client-ts/types";
-import { LIBRARY_KEY } from "../query-keys";
+import { LIBRARY_KEY, sectionsKey } from "../query-keys";
 import { libraryAPI } from "./api";
 
 /** 서고 목록 쿼리의 키·함수. staleTime 은 호출처마다 다르게 두므로 여기서 정하지 않는다. */
 export const libraryQueryOptions = queryOptions({ queryKey: LIBRARY_KEY, queryFn: () => libraryAPI.list() });
+
+/** 권의 장 목차(API-HD-024) 쿼리. 서고·원문·나의 기록·홈 이어 읽기가 캐시 한 칸을 함께 쓰므로 옵션도 하나로 둔다. */
+export const sectionsQueryOptions = (volume: string) =>
+  queryOptions({
+    queryKey: sectionsKey(volume),
+    queryFn: ({ signal }) => libraryAPI.sections(volume, signal),
+    retry: false,
+    staleTime: 0,
+  });
 
 /** 서고 칩 하나. key 는 필터 상태 값이다(분류는 "c:{id}", 기타는 "etc") */
 export type ShelfCategory = { key: string; name: string; works: LibraryWork[] };
