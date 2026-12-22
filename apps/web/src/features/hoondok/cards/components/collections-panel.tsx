@@ -5,8 +5,9 @@
 import { Bookmark, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { DialogSheet, HoondokButton } from "@/components/hoondok";
+import { useMediaQuery } from "@/lib/use-media-query";
 import type { CollectionSummary } from "../api";
 import { COLLECTION_NAME_IDEAS } from "../collections";
 import { bookColorIndex, defaultBackground, photoSrc } from "../look";
@@ -15,19 +16,10 @@ import { CollectionDetailScreen } from "./collection-detail-screen";
 import { CollectionNameForm } from "./collection-name-form";
 
 const WIDE = "(min-width: 1024px)";
-function subscribeWide(listener: () => void) {
-  const media = window.matchMedia?.(WIDE);
-  media?.addEventListener("change", listener);
-  return () => media?.removeEventListener("change", listener);
-}
 
 /** 좁은 화면에서는 목록만 열었을 때 본문을 미리 불러오지 않는다. */
 export function useWideCollections() {
-  return useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia?.(WIDE).matches ?? false,
-    () => false,
-  );
+  return useMediaQuery(WIDE);
 }
 
 export function collectionPath(id: string): string {

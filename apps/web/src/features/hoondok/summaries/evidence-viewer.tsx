@@ -8,7 +8,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { SummaryEvidence } from "@truewords/api-client-ts/types";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Link from "next/link";
-import { type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { wordsHref } from "../library/api";
 import { ReaderSheet } from "../library/components/reader-sheet";
 import { aiSummaryKey } from "../query-keys";
@@ -29,18 +30,8 @@ export function rangeLabel(from: number, to: number) {
 
 const WIDE = "(min-width: 1024px)";
 /** 넓은 화면 여부. matchMedia 가 없는 환경(서버·jsdom)은 좁은 화면(시트)으로 본다. */
-function subscribeWide(onChange: () => void) {
-  if (typeof window.matchMedia !== "function") return () => {};
-  const media = window.matchMedia(WIDE);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
 export function useWide(): boolean {
-  return useSyncExternalStore(
-    subscribeWide,
-    () => typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches,
-    () => false,
-  );
+  return useMediaQuery(WIDE);
 }
 
 /** 열린 근거 번호(0부터)를 주소 `?ev=N`(1부터)과 맞춘다. 뒤로가기는 패널·시트만 닫는다.

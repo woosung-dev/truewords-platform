@@ -13,16 +13,7 @@ import type { HighlightItem, WordChunk } from "@truewords/api-client-ts/types";
 import { ArrowDown, BookOpenText } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Fragment,
-  type MouseEvent,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { Fragment, type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AuthorityBadge } from "@/components/hoondok";
 import { CardPulloutBar, useWordsCard } from "@/features/hoondok/cards/components/words-card";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
@@ -30,6 +21,7 @@ import { sectionsKey, wordsKey } from "@/features/hoondok/query-keys";
 import { useHoondokScreenTitle } from "@/features/hoondok/screen-title";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { useVolumeMeditateNotes } from "../../note/use-meditate-notes";
 import { SummaryMarks, usePublishedSummaries } from "../../summaries/marks";
 import { summariesAt, summaryPositionSet } from "../../summaries/section-link";
@@ -99,28 +91,6 @@ const SIDE_TABS = [
 ] as const;
 type SideTab = (typeof SIDE_TABS)[number]["id"];
 const WIDE_READER = "(min-width: 1400px)";
-// PC(≥1024)는 하단 독 대신 본문 칸 아래 도구줄을 쓴다(library.css 와 같은 값)
-function subscribeMedia(query: string) {
-  return (onChange: () => void) => {
-    if (typeof window.matchMedia !== "function") return () => {};
-    const media = window.matchMedia(query);
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  };
-}
-const subscribeWideReader = subscribeMedia(WIDE_READER);
-/** 미디어 쿼리가 맞는가. 서버·matchMedia 없는 환경(jsdom)은 좁은 화면으로 본다 */
-function useMedia(query: string, subscribe: (onChange: () => void) => () => void): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,
-    () => false,
-  );
-}
-/** 오른쪽 칸을 두는 넓은 화면인가 */
-function useWideReader(): boolean {
-  return useMedia(WIDE_READER, subscribeWideReader);
-}
 /** 노트 시트 대상 — 새로 고른 구절(저장할 때 이 색으로 칠한다) 또는 이미 칠한 형광펜 */
 type MemoTarget = { range: TextRange; color: HighlightColor } | { id: string };
 
@@ -197,7 +167,8 @@ export function WordsScreen({
   const [showSearchMarks, setShowSearchMarks] = useState(true);
   // 읽기 설정(글꼴·정렬·크기·간격). 본문 칸의 CSS 변수로만 걸려 단락 DOM·형광펜 기준(글자 위치)은 그대로다
   const readerSettings = useReaderSettings();
-  const isWide = useWideReader();
+  // 오른쪽 칸을 두는 넓은 화면인가
+  const isWide = useMediaQuery(WIDE_READER);
   const [sideTab, setSideTab] = useState<SideTab>("note");
   const citedNoticeRef = useRef<HTMLParagraphElement>(null);
   const rootRef = useRef<HTMLElement>(null);
