@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -36,7 +36,7 @@ describe("훈독 기능 플래그", () => {
     const { container } = render(
       <QueryClientProvider client={new QueryClient()}>{Layout({ children: <p>본문</p> })}</QueryClientProvider>,
     );
-    expect(container.querySelector('[data-app="hoondok"]')).not.toBeNull();
+    expect(container.querySelector('.hd-app[data-app="hoondok"]')).not.toBeNull();
     expect(screen.getByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "부엉이 도우미 열기" })).toBeInTheDocument();
   });
@@ -85,7 +85,7 @@ describe("404 화면", () => {
     expect(screen.getByRole("link", { name: "홈으로" })).toHaveAttribute("href", "/");
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getByText("독립 운영 베타")).toBeInTheDocument();
-    expect(container.querySelector('[data-app="hoondok"]')).not.toBeNull();
+    expect(container.querySelector('.hd-app[data-app="hoondok"]')).not.toBeNull();
     expect(container).not.toHaveTextContent("could not be found");
   });
 
@@ -249,7 +249,7 @@ describe("reduced-motion 스피너 되살림", () => {
     const nesting = new RegExp(
       [
         "@layer\\s+base\\s*\\{",
-        '\\s*\\[data-app="hoondok"\\]\\s*\\{',
+        "\\s*\\.hd-app\\s*\\{",
         "\\s*@media\\s*\\(prefers-reduced-motion:\\s*reduce\\)\\s*\\{",
         `\\s*${selector.replace(".", "\\.")}\\s*\\{`,
         "\\s*animation:\\s*hoondok-spin\\s+1\\.2s\\s+linear\\s+infinite\\s*!important;",
@@ -261,6 +261,13 @@ describe("reduced-motion 스피너 되살림", () => {
     const revivals = [...css.matchAll(/animation:\s*hoondok-spin[^;]*!important/g)];
     expect(revivals).toHaveLength(1);
     expect(enclosingLayer(css, revivals[0].index)).toBe("base");
+  });
+
+  it("훈독 CSS 는 data-app 값에 기대지 않는다 (Clarity 엄격 가림이 data-* 값을 지워 녹화 화면이 깨진다)", () => {
+    const dir = path.join(WEB_ROOT, "src/app/_hoondok");
+    const files = [path.join(WEB_ROOT, "src/app/hoondok.css"), ...readdirSync(dir).map((name) => path.join(dir, name))];
+    const offenders = files.filter((file) => file.endsWith(".css") && readFileSync(file, "utf8").includes("[data-app"));
+    expect(offenders).toEqual([]);
   });
 
   it("globals.css 의 reduced-motion 포괄 규칙이 @layer base 안에 있다 (되살림을 레이어에 둔 이유)", () => {

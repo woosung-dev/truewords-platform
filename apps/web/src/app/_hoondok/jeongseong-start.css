@@ -1,5 +1,5 @@
 /* 정성 시작 시트 2단계(시안 11)의 "언제부터"·"직접 정하기"와 홈 하늘의 정성 칩. 시트 공용 .js-opts·.js-opt 위에 얹는다 */
-[data-app="hoondok"] {
+.hd-app {
   /* 언제부터 — 글자가 길어 숫자용 큰 글자(.js-opt b) 대신 본문 크기로 둔다 */
   .jt-when .js-opt b {
     font-size: var(--fs-sm);

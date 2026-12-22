@@ -1,4 +1,4 @@
-[data-app="hoondok"] {
+.hd-app {
   .oh-launch {
     position: fixed;
     bottom: calc(94px + env(safe-area-inset-bottom));
@@ -228,7 +228,7 @@
     }
   }
 }
-[data-app="hoondok"] {
+.hd-app {
   .oh-form {
     display: grid;
     gap: 16px;
@@ -360,7 +360,7 @@
 }
 
 /* 정원과 설정에서는 고정 도움 버튼이 기록·알림 시각을 가리지 않게 본문 끝에 둔다. */
-[data-app="hoondok"] {
+.hd-app {
   .oh-launch[data-footer] {
     position: static;
     flex-wrap: wrap;

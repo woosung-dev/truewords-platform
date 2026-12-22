@@ -1,6 +1,6 @@
 /* 보내기 인사(DEC-PWA-042) — 주일 접기 카드의 한 줄(SCR-PWA-039)과 정성 마친 날 감사 카드. 시안 07·13 ②.
    색은 토큰(var())만 쓴다. */
-[data-app="hoondok"] {
+.hd-app {
   /* ---------- 주일 접기 한 줄 ---------- */
   .wk-fold__send {
     display: flex;
@@ -88,7 +88,7 @@
   }
 }
 
-[data-app="hoondok"] {
+.hd-app {
   .pick-more {
     width: 100%;
     color: var(--ink-2);
@@ -194,7 +194,7 @@
     border-radius: var(--r-sm);
   }
 }
-[data-app="hoondok"] .pick-weeks {
+.hd-app .pick-weeks {
   flex-wrap: nowrap;
   white-space: nowrap;
   overflow-x: auto;

@@ -1,6 +1,6 @@
 /* 공지 게시판 (알림센터 공지 탭 · /notices/{id}). 블로그 글 목록처럼 얇은 선과 굵기로만 나눈다 —
    색 배지·숫자 배지·그라데이션 없이, 색은 토큰(var())만 쓴다. 고른 분류 칩은 채우지 않고 진한 테두리 + 굵기로 보인다. */
-[data-app="hoondok"] {
+.hd-app {
   .nt {
     display: flex;
     flex-direction: column;

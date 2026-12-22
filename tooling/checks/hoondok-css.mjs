@@ -11,7 +11,7 @@ export const HOONDOK_CSS = "apps/web/src/app/hoondok.css";
 export const HOONDOK_CSS_DIR = "apps/web/src/app/_hoondok";
 export const ALLOWED_BREAKPOINTS = new Set([768, 1024, 1224, 1400]);
 export const RETIRED_HEX = "#d4562e";
-const TOKEN_SCOPE = '[data-app="hoondok"]';
+const TOKEN_SCOPE = ".hd-app";
 
 /** 검사 대상: 메인 + 화면 그룹 폴더의 *.css (이름순). 레포 상대 posix 경로다. */
 export function listHoondokCssFiles(rootDir) {
@@ -29,7 +29,7 @@ function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
-/** 첫 `[data-app="hoondok"] {` 블록을 토큰 구역으로 보고 (블록 안, 나머지) 로 나눈다. */
+/** 첫 `.hd-app {` 블록을 토큰 구역으로 보고 (블록 안, 나머지) 로 나눈다. */
 export function splitTokenBlock(source) {
   const css = stripComments(source);
   const start = css.indexOf(TOKEN_SCOPE);
