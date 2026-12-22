@@ -10,7 +10,7 @@
   }
 }
 
-[data-app="hoondok"] {
+.hd-app {
   /* ---------- 1. 리본 (정원으로 날아가는 카드, em 단위) ---------- */
   /* 리본 한 줄(ribbon.tsx) — 크기는 부모 font-size(em) */
   .rib__body {

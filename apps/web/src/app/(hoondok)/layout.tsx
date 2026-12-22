@@ -1,6 +1,6 @@
 // 훈독 레이아웃 — 웹 앱 루트(/) 아래 화면 전체(DEC-PWA-026). 비로그인으로도 읽는다 (PLAN-HD-001 §4).
 // React Query Provider 는 루트 layout 을 공유한다. 토큰·컴포넌트 CSS 와 Pretendard self-host(@font-face) 는
-// [data-app="hoondok"] 스코프·/hoondok/fonts 로 격리하고, PWA manifest·아이콘·theme-color(Phase 3 C)와 서비스워커 등록(Phase 3 D)도
+// .hd-app 스코프·/hoondok/fonts 로 격리하고, PWA manifest·아이콘·theme-color(Phase 3 C)와 서비스워커 등록(Phase 3 D)도
 // 이 레이아웃에만 붙인다. beforeinstallprompt 리스너(Phase 3 E)도 같다 — 카드는 홈에만 있지만 이벤트는 어느 경로에서든 발사된다.
 // 인앱 브라우저 안내(카카오톡 등)는 앱 셸 위에, 설치 권유·알림 제안을 그리는 하단 안내 자리는 앱 셸 아래에 하나만 둔다 — 화면은 신호만 보낸다.
 // 화면 그룹 CSS(_hoondok/*.css, W0-W) 는 hoondok.css 뒤에 고정 순서로 import 한다 — 토큰은 hoondok.css 한 곳에만 있다.
@@ -87,7 +87,8 @@ export const dynamic = "force-dynamic";
 export default function HoondokLayout({ children }: { children: ReactNode }) {
   if (!isHoondokEnabled()) notFound();
   return (
-    <div data-app="hoondok">
+    // 디자인 스코프는 class 로 건다. Clarity 엄격 가림이 data-* 값을 점으로 바꿔, data-app 에 걸면 녹화가 맨 HTML 로 보인다.
+    <div className="hd-app" data-app="hoondok">
       <HoondokInAppBrowserBanner />
       <HoondokAppShell>{children}</HoondokAppShell>
       <OwlHelp />

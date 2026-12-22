@@ -1,7 +1,7 @@
 /* =============================================================================
    hoondok.css — 훈독(웹 루트 전체) 전용 토큰·컴포넌트. 값의 원본은
    docs/prd/prototypes/hoondok-ds/hoondok.css (DES-PWA-003) 이며 이 파일은 그 중
-   Phase 1 루프(홈·훈독하기)에 필요한 규칙만 [data-app="hoondok"] 아래로 옮긴 것이다.
+   Phase 1 루프(홈·훈독하기)에 필요한 규칙만 .hd-app 아래로 옮긴 것이다.
 
    규칙 (tooling/checks/hoondok-css.mjs 가 검사):
    - :root 선언 금지. 토큰은 아래 첫 블록에만 두고 시연 챗의 globals.css 와 섞지 않는다.
@@ -41,7 +41,7 @@
 }
 
 /* ---------- 1. 토큰 (첫 블록 = 유일한 hex 허용 구역) ---------- */
-[data-app="hoondok"] {
+.hd-app {
   --paper: #fbfaf8;
   --surface: #ffffff;
   --surface-2: #f1efea;
@@ -301,7 +301,7 @@
 }
 
 /* ---------- 2. 스코프 리셋 · 앱 셸 ---------- */
-[data-app="hoondok"] {
+.hd-app {
   color-scheme: light;
   background: var(--paper);
   color: var(--ink);
@@ -1185,7 +1185,7 @@
    안으로 들여오면 특이도가 결정하므로 (0,2,0) 이 `*`(0,0,0) 을 이긴다.
    `_hoondok/ask.css` 의 `.ask-spinner` 도 같은 이유로 같은 모양을 쓴다. */
 @layer base {
-  [data-app="hoondok"] {
+  .hd-app {
     @media (prefers-reduced-motion: reduce) {
       .btn__spinner {
         animation: hoondok-spin 1.2s linear infinite !important;
@@ -1195,7 +1195,7 @@
 }
 
 /* ---------- Phase 2. 입력 · 온보딩 (SCR-PWA-001 최소형). 값은 프로토타입 .field 규칙 ---------- */
-[data-app="hoondok"] {
+.hd-app {
   .form {
     display: flex;
     flex-direction: column;
@@ -1345,7 +1345,7 @@
 }
 
 /* ---------- Phase 3 E. 설치 안내 카드 (SCR-PWA-015 설치 부분). 아이콘 박스·글자 크기는 미션 카드(§3)를 따른다 ---------- */
-[data-app="hoondok"] {
+.hd-app {
   .install {
     display: flex;
     flex-direction: column;
@@ -1397,7 +1397,7 @@
    library.css · garden.css · settings.css · worship.css)에서 한 글자도 바꾸지 않고 옮겼고, 순서도
    원래 캐스케이드 그대로다. 한 화면만 쓰는 변형(.gd-cal__dot--tiny · .gd-cal__legend ·
    .gd-cal__dot[data-rest] · .notice--lead)은 그 화면 파일에 그대로 둔다. */
-[data-app="hoondok"] {
+.hd-app {
   /* 홈과 말씀 서고의 저작물 표지. 크기와 안쪽 여백만 각 책장에 맞춘다. */
   .cover {
     display: block;
@@ -1653,12 +1653,12 @@
 /* Pretendard Hoondok @font-face 는 hoondok-pretendard.css(동적 서브셋 92조각)에 있다. */
 
 /* 훈독 화면에서만 바깥 문서 배경이 드러나는 세로 오버스크롤을 막는다. */
-html:has([data-app="hoondok"]) {
+html:has(.hd-app) {
   overscroll-behavior-y: none;
 }
 
 /* 가로로 든 태블릿도 상단 탐색을 손가락으로 누를 수 있다. */
-[data-app="hoondok"] {
+.hd-app {
   @media (min-width: 1024px) and (pointer: coarse) {
     .nav__item,
     .nav__search {

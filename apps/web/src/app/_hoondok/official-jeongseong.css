@@ -1,6 +1,6 @@
 /* 공식 정성(시안 12) — 훈독 판 아래 한 줄과 하늘 칩 아래 작은 창. 줄 모양은 정성 한 줄(.jt-row)을 그대로 쓴다
    작은 창은 화면 위에 뜨는 dialog — 자리(top·left·width)는 칩 위치로 정해 인라인으로 준다 */
-[data-app="hoondok"] {
+.hd-app {
   .oj-line {
     margin-top: 12px;
   }

@@ -128,7 +128,7 @@
   }
 }
 
-[data-app="hoondok"] {
+.hd-app {
   /* ---------- 시간대별 풍경 색 ----------
      하늘(.sky[data-sky])이 있는 화면은 그 시간대 색을, 없는 화면은 낮 색을 쓴다.
      --quiet 는 카드 구간의 옅은 단색 바탕이다. --snow-1 을 바꾸는 자리마다 다시 선언해야 그 값으로 계산된다. */
@@ -2029,7 +2029,7 @@
 }
 
 /* 배경 위의 인사와 별은 낮에도 같은 대비를 유지한다. */
-[data-app="hoondok"] {
+.hd-app {
   .sky.sky--home[data-painted] {
     --on-sky: var(--sky-ink-light);
     --on-sky-2: var(--sky-ink-light);
@@ -2069,7 +2069,7 @@
   }
 }
 
-[data-app="hoondok"] {
+.hd-app {
   .home__grid:not(:has(.wk-open, .wk-fold)) {
     & .home-shelf {
       display: block;
@@ -2270,7 +2270,7 @@
   }
 }
 
-[data-app="hoondok"] .hd-recover {
+.hd-app .hd-recover {
   display: grid;
   gap: 4px;
   margin-block: 16px;
@@ -2280,7 +2280,7 @@
   color: var(--ink);
   line-height: 1.5;
 }
-[data-app="hoondok"] .hd-recover a {
+.hd-app .hd-recover a {
   display: inline-flex;
   align-items: center;
   gap: 6px;

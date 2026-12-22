@@ -1,5 +1,5 @@
 /* 홈 새벽 한 줄 — KST 0~5시에만 보인다(HomeDawnLine) */
-[data-app="hoondok"] .home-dawn {
+.hd-app .home-dawn {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -11,7 +11,7 @@
   font-size: var(--fs-sm);
 }
 
-[data-app="hoondok"] .home-dawn svg {
+.hd-app .home-dawn svg {
   flex: none;
   width: 18px;
   height: 18px;

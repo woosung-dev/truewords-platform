@@ -2,7 +2,7 @@
    모양은 확정 시안(hoondok-meditation-final)을 따른다. 시안의 글자·간격 값은 px 그대로 옮겼다.
    시트 껍데기(.sheet)·버튼(.btn)·배지(.badge)는 공용 것을 쓰고, 이 화면에서만 시안 값으로 덮는다(.md 아래).
    색·모서리·그림자는 hoondok.css 토큰만 쓴다. */
-[data-app="hoondok"] {
+.hd-app {
   /* ---------- 불러오는 중 · 불러오기 실패 ---------- */
   .md-skel {
     display: flex;
@@ -1787,7 +1787,7 @@
   }
 }
 
-[data-app="hoondok"] {
+.hd-app {
   .md-prayer-share {
     margin: 20px 0;
     border: 1px solid var(--line);

@@ -1,6 +1,6 @@
 /* 이번 주 말씀 카드 (DEC-PWA-035). 홈 한 줄(SCR-PWA-038)·주일 접기(SCR-PWA-039)·엮인 줄(/bookmark)·정원 지난 주들(SCR-PWA-042).
    색은 토큰(var())만 쓴다. 홈에서는 좁은 화면의 사진을 왼쪽에, 넓은 화면의 사진을 위에 둔다. */
-[data-app="hoondok"] {
+.hd-app {
   @media (max-width: 1023.98px) {
     .home__ground .wk-home .wk-line:not(.wk-line--wait) {
       background: var(--paper);
@@ -1000,7 +1000,7 @@
   }
 }
 
-[data-app="hoondok"] {
+.hd-app {
   @media (min-width: 1024px) {
     .col.bmk {
       max-width: 940px;

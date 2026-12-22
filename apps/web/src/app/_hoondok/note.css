@@ -1,7 +1,7 @@
 /* 훈독 루프 화면(SCR-PWA-001 온보딩 · 002 홈 · 003 훈독하기 · 오프라인 폴백)의 지역 규칙.
    값은 프로토타입 hoondok.css, 토큰만 사용(hex 금지). 공용 컴포넌트(.card·.sect·.hint·.empty·.btn)는
    hoondok.css 가 갖고 여기에는 이 네 화면만 쓰는 배치·간격을 둔다. */
-[data-app="hoondok"] {
+.hd-app {
   /* ---------- 001 온보딩 ---------- */
   /* 첫 화면만 거터 24px (DES-PWA-003 §5 001 행). --gutter 토큰은 건드리지 않는다. */
   .col--onb {
