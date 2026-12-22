@@ -17,7 +17,7 @@ import { Fragment, type MouseEvent, useCallback, useEffect, useMemo, useRef, use
 import { AuthorityBadge } from "@/components/hoondok";
 import { CardPulloutBar, useWordsCard } from "@/features/hoondok/cards/components/words-card";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
-import { sectionsKey, wordsKey } from "@/features/hoondok/query-keys";
+import { wordsKey } from "@/features/hoondok/query-keys";
 import { useHoondokScreenTitle } from "@/features/hoondok/screen-title";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { useCurrentUser } from "@/features/identity/use-current-user";
@@ -41,6 +41,7 @@ import {
   wholeChunkRange,
 } from "../highlight-range";
 import { writeLastReading } from "../last-reading";
+import { sectionsQueryOptions } from "../library-query";
 import { useMeditateDrafts } from "../meditate-drafts";
 import { cutPhrase, PHRASE_MAX } from "../phrase-image";
 import { ancestorsOf, chapterProgress } from "../read-ranges";
@@ -190,12 +191,7 @@ export function WordsScreen({
     staleTime: 0,
     gcTime: 0,
   });
-  const sections = useQuery({
-    queryKey: sectionsKey(volume),
-    queryFn: ({ signal }) => libraryAPI.sections(volume, signal),
-    retry: false,
-    staleTime: 0,
-  });
+  const sections = useQuery(sectionsQueryOptions(volume));
   useHoondokScreenTitle(query.isSuccess ? query.data.work_title : null);
 
   const highlights = useHighlights(volume, isLoggedIn);
