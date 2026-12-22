@@ -269,7 +269,7 @@ async def test_http_persistence_and_summary_binding_require_explicit_unchanged_v
         )
         await session.commit()
         sources = SourceService(SourceRepository(session), client, "test-collection")
-        summaries = SummaryService(SummaryRepository(session), tmp_path / "media", client)
+        summaries = SummaryService(SummaryRepository(session), tmp_path / "media", client, sources)
         providers = {
             source_provider: lambda: sources,
             summary_provider: lambda: summaries,

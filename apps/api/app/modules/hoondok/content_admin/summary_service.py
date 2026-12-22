@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.core.errors import ConflictError, DomainError, InvalidError, NotFoundError
 from app.modules.hoondok.content_admin.evidence_text import evidence_paragraphs
 from app.modules.hoondok.content_admin.scripture_toc import paragraph_label, toc_entry, work_toc
+from app.modules.hoondok.content_admin.source_service import SourceService
 from app.modules.hoondok.content_admin.summary_schemas import (
     SummaryAdminResponse,
     SummaryDetail,
@@ -85,8 +86,10 @@ def body_text(node, in_heading=False):
 
 
 class SummaryService:
-    def __init__(self, repo, media_dir, source_client=None):
+    def __init__(self, repo, media_dir, source_client=None, sources: SourceService | None = None):
         self.source_client = source_client
+        # 원문 구간(source_range_id) 연결에만 쓴다. repo 와 같은 요청 세션을 공유한다.
+        self.sources = sources
         self.repo = repo
         self.media_dir = Path(media_dir)
 
@@ -279,15 +282,9 @@ class SummaryService:
     async def resolve_source(self, data):
         if data.source_range_id is None:
             return data
-        from app.core.config import settings
-        from app.modules.hoondok.content_admin.source_repository import SourceRepository
-        from app.modules.hoondok.content_admin.source_service import SourceService
-
-        source = await SourceService(
-            SourceRepository(self.repo.session),
-            self.source_client,
-            settings.collection_name,
-        ).resolve(data.source_range_id, data.source_range_version, data.content_right_id)
+        if self.sources is None:
+            raise DomainError(status_code=503, detail="원문 저장소에 연결할 수 없어요")
+        source = await self.sources.resolve(data.source_range_id, data.source_range_version, data.content_right_id)
         # 연결 성공과 운영자의 원문 검수는 별개다. 같은 원문을 명시적으로 확인한 경우만 유지한다.
         confirmed = data.source.verified and data.source.text == source.text and data.source.sha256 == source.sha256
         source = source.model_copy(update={"verified": confirmed})

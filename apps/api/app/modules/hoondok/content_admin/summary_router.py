@@ -16,6 +16,8 @@ from app.modules.admin.dependencies import (
     verify_csrf,
 )
 from app.modules.admin.service import AdminService
+from app.modules.hoondok.content_admin.source_repository import SourceRepository
+from app.modules.hoondok.content_admin.source_service import SourceService
 from app.modules.hoondok.content_admin.summary_external_service import (
     SummaryExternalService,
 )
@@ -49,7 +51,9 @@ admin_router = APIRouter(
 
 
 def service(session: AsyncSession = Depends(get_async_session)):
-    return SummaryService(SummaryRepository(session), settings.hoondok_summary_media_dir, get_raw_client())
+    client = get_raw_client()
+    sources = SourceService(SourceRepository(session), client, settings.collection_name)
+    return SummaryService(SummaryRepository(session), settings.hoondok_summary_media_dir, client, sources)
 
 
 def external_service(svc: SummaryService = Depends(service)):
