@@ -274,59 +274,11 @@ class AnalyticsRepository:
                 "asked_at": row.asked_at,
             }
 
-        # 4) 출처 조회 — assistant 메시지 기준
-        citations_map: dict[UUID, list[dict]] = {aid: [] for aid in assistant_ids}
-        cite_result = await self.session.execute(
-            text("""
-                SELECT
-                    message_id,
-                    source,
-                    volume,
-                    chapter,
-                    text_snippet,
-                    relevance_score,
-                    rank_position
-                FROM answer_citations
-                WHERE message_id = ANY(:ids)
-                ORDER BY rank_position ASC
-            """),
-            {"ids": assistant_ids},
-        )
-        for row in cite_result.all():
-            citations_map.setdefault(row.message_id, []).append(
-                {
-                    "source": row.source,
-                    "volume": row.volume,
-                    "chapter": row.chapter,
-                    "text_snippet": row.text_snippet,
-                    "relevance_score": float(row.relevance_score),
-                    "rank_position": row.rank_position,
-                }
-            )
+        # 4) 출처·피드백 조회 — assistant 메시지 기준
+        citations_map = await self._citations_by_message(assistant_ids)
+        feedback_map = await self._latest_feedback_by_message(assistant_ids)
 
-        # 5) 피드백 조회 — assistant 메시지 기준 최신 1건
-        feedback_map: dict[UUID, dict] = {}
-        fb_result = await self.session.execute(
-            text("""
-                SELECT DISTINCT ON (message_id)
-                    message_id,
-                    feedback_type,
-                    comment,
-                    created_at
-                FROM answer_feedback
-                WHERE message_id = ANY(:ids)
-                ORDER BY message_id, created_at DESC
-            """),
-            {"ids": assistant_ids},
-        )
-        for row in fb_result.all():
-            feedback_map[row.message_id] = {
-                "feedback_type": row.feedback_type,
-                "comment": row.comment,
-                "created_at": row.created_at,
-            }
-
-        # 6) 조합
+        # 5) 조합
         occurrences: list[dict] = []
         for row in occ_rows:
             aid = row.assistant_message_id
@@ -431,9 +383,61 @@ class AnalyticsRepository:
             for row in result.all()
         ]
 
-    async def get_negative_feedback(self, limit: int = 20, offset: int = 0) -> list[dict]:
-        """기존 호출자 호환용 wrapper."""
-        return await self.get_feedback_list("negative", limit, offset)
+    async def _citations_by_message(self, message_ids: list[UUID]) -> dict[UUID, list[dict]]:
+        """메시지별 출처 (rank 순). 출처가 없는 메시지는 키가 없다."""
+        result = await self.session.execute(
+            text("""
+                SELECT
+                    message_id,
+                    source,
+                    volume,
+                    chapter,
+                    text_snippet,
+                    relevance_score,
+                    rank_position
+                FROM answer_citations
+                WHERE message_id = ANY(:ids)
+                ORDER BY rank_position ASC
+            """),
+            {"ids": message_ids},
+        )
+        citations: dict[UUID, list[dict]] = {}
+        for row in result.all():
+            citations.setdefault(row.message_id, []).append(
+                {
+                    "source": row.source,
+                    "volume": row.volume,
+                    "chapter": row.chapter,
+                    "text_snippet": row.text_snippet,
+                    "relevance_score": float(row.relevance_score),
+                    "rank_position": row.rank_position,
+                }
+            )
+        return citations
+
+    async def _latest_feedback_by_message(self, message_ids: list[UUID]) -> dict[UUID, dict]:
+        """메시지별 최신 피드백 1건. 피드백이 없는 메시지는 키가 없다."""
+        result = await self.session.execute(
+            text("""
+                SELECT DISTINCT ON (message_id)
+                    message_id,
+                    feedback_type,
+                    comment,
+                    created_at
+                FROM answer_feedback
+                WHERE message_id = ANY(:ids)
+                ORDER BY message_id, created_at DESC
+            """),
+            {"ids": message_ids},
+        )
+        return {
+            row.message_id: {
+                "feedback_type": row.feedback_type,
+                "comment": row.comment,
+                "created_at": row.created_at,
+            }
+            for row in result.all()
+        }
 
     async def get_session_detail(self, session_id: UUID) -> dict | None:
         """세션 전체 메시지 + 반응/피드백/출처 inline (시간순).
@@ -489,51 +493,11 @@ class AnalyticsRepository:
                 "messages": [],
             }
 
-        # 3) 피드백 — 메시지별 최신 1건
-        feedback_map: dict[UUID, dict] = {}
-        fb_result = await self.session.execute(
-            text("""
-                SELECT DISTINCT ON (message_id)
-                    message_id, feedback_type, comment, created_at
-                FROM answer_feedback
-                WHERE message_id = ANY(:ids)
-                ORDER BY message_id, created_at DESC
-            """),
-            {"ids": msg_ids},
-        )
-        for row in fb_result.all():
-            feedback_map[row.message_id] = {
-                "feedback_type": row.feedback_type,
-                "comment": row.comment,
-                "created_at": row.created_at,
-            }
+        # 3) 피드백·출처
+        feedback_map = await self._latest_feedback_by_message(msg_ids)
+        cite_map = await self._citations_by_message(msg_ids)
 
-        # 4) 출처 (assistant 메시지)
-        cite_map: dict[UUID, list[dict]] = {}
-        ce_result = await self.session.execute(
-            text("""
-                SELECT
-                    message_id, source, volume, chapter, text_snippet,
-                    relevance_score, rank_position
-                FROM answer_citations
-                WHERE message_id = ANY(:ids)
-                ORDER BY rank_position ASC
-            """),
-            {"ids": msg_ids},
-        )
-        for row in ce_result.all():
-            cite_map.setdefault(row.message_id, []).append(
-                {
-                    "source": row.source,
-                    "volume": row.volume,
-                    "chapter": row.chapter,
-                    "text_snippet": row.text_snippet,
-                    "relevance_score": float(row.relevance_score),
-                    "rank_position": row.rank_position,
-                }
-            )
-
-        # 5) 조합
+        # 4) 조합
         messages = [
             {
                 "id": row.id,
