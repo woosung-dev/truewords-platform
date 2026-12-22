@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const card = await getCard(id).catch(() => null);
   if (!card) return {};
-  const title = `오늘의 책갈피 · ${card.work_title}`;
+  const title = `오늘의 말씀 카드 · ${card.work_title}`;
   const description = excerpt(card.text);
   const image = { url: cardImagePath(card.id, "link"), width: 800, height: 400, alt: `${card.source_label} · 훈독` };
   return {

@@ -125,7 +125,7 @@ describe("표기", () => {
     expect(lineShortLabel("2026-12-16")).toBe("12.16 수");
   });
 
-  it("꽂은 직후 열린 책갈피 이유 줄 — 정성 주제 이름(칩 글자)을 넣고 '~위해'면 '드리는 정성'", () => {
+  it("꽂은 직후 열린 말씀 카드 이유 줄 — 정성 주제 이름(칩 글자)을 넣고 '~위해'면 '드리는 정성'", () => {
     expect(weekOpenReason("jeongseong", ["가족을 위해"])).toBe("가정을 위해 드리는 정성에 맞춰 골랐어요");
     expect(weekOpenReason("jeongseong", ["건강", "가족을 위해"])).toBe(
       "건강 · 가정을 위해 드리는 정성에 맞춰 골랐어요",
@@ -143,7 +143,7 @@ describe("표기", () => {
     expect(weekLineNote(true, "2026-12-20")).toBe("· 오늘 줄이 엮였어요");
   });
 
-  it("엮인 줄이 없고 오늘 새 책갈피가 열렸으면 '새로 열렸어요', 엮인 줄이 먼저다", () => {
+  it("엮인 줄이 없고 오늘 새 말씀 카드가 열렸으면 '새로 열렸어요', 엮인 줄이 먼저다", () => {
     expect(weekLineNote(false, "2026-12-20", true)).toBe("· 새로 열렸어요");
     expect(weekLineNote(true, "2026-12-20", true)).toBe("· 오늘 줄이 엮였어요");
     expect(weekLineNote(true, "2026-12-19", true)).toBe("· 다 엮였어요");
@@ -195,7 +195,7 @@ describe("홈 한 줄", () => {
     expect(container.querySelector(".wk-line__img")?.getAttribute("src")).toMatch(/^\/hoondok\/photos\/.+\.webp$/);
   });
 
-  it("로그인: 지난주가 오늘 꽂혀 새 책갈피가 열렸으면 '새로 열렸어요'", async () => {
+  it("로그인: 지난주가 오늘 꽂혀 새 말씀 카드가 열렸으면 '새로 열렸어요'", async () => {
     vi.setSystemTime(new Date("2026-12-20T01:00:00Z")); // KST 주일 10:00
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     weekly.get.mockResolvedValue(
@@ -262,7 +262,7 @@ describe("홈 한 줄", () => {
 });
 
 describe("주일 아침 지난주 접기 카드", () => {
-  it("지난주가 안 꽂혔으면 접기 카드를 먼저 보이고, 꽂으면 토스트 뒤 새 책갈피 한 줄로 바뀐다", async () => {
+  it("지난주가 안 꽂혔으면 접기 카드를 먼저 보이고, 꽂으면 토스트 뒤 새 말씀 카드 한 줄로 바뀐다", async () => {
     vi.setSystemTime(new Date("2026-12-20T01:00:00Z")); // KST 주일 10:00
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     const before = response(
@@ -278,23 +278,23 @@ describe("주일 아침 지난주 접기 카드", () => {
     weekly.pin.mockResolvedValue({ ...before, last_week: { ...before.last_week, pinned: true } });
     renderHome();
     fireEvent.click(await screen.findByRole("button", { name: /지난주 돌아보기/ }));
-    const review = await screen.findByRole("dialog", { name: "지난주 책갈피" });
+    const review = await screen.findByRole("dialog", { name: "지난주 말씀 카드" });
     const sheet = document.createElement("dialog");
     review.append(sheet);
     fireEvent(sheet, new Event("close", { bubbles: true }));
     sheet.remove();
-    expect(screen.getByRole("heading", { name: "지난주 책갈피" })).toBeInTheDocument();
-    expect(screen.getByRole("article", { name: "지난주 책갈피 카드" })).toHaveTextContent(LAST_CARD.text);
+    expect(screen.getByRole("heading", { name: "지난주 말씀 카드" })).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "지난주 말씀 카드" })).toHaveTextContent(LAST_CARD.text);
     expect(screen.getByText("12월 13일 – 19일")).toBeInTheDocument();
     expect(screen.getByText("12.17 목")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "지난주 엮인 줄" })).toHaveTextContent("위하여 사는 삶");
     // 시안 07: 켜진 별만 이은 지난주 별자리와 엮은 책갈피 안내
     expect(screen.getByRole("img", { name: "지난주 별자리: 화·목요일" })).toBeInTheDocument();
-    expect(screen.getByText("한 주 동안 엮은 책갈피예요")).toBeInTheDocument();
+    expect(screen.getByText("한 주 동안 엮은 말씀 카드예요")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "정원에 꽂아 두기" }));
     expect(await screen.findByText(PINNED_TOAST)).toBeInTheDocument();
     expect(weekly.pin).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("heading", { name: "지난주 책갈피" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "지난주 말씀 카드" })).not.toBeInTheDocument();
     expect(screen.getByText(CARD.text)).toBeInTheDocument();
   });
 

@@ -131,7 +131,7 @@ export function InterestsScreen() {
   function handleSave() {
     save(draft);
     setEdited(null);
-    setStatus("저장했어요. 내일 책갈피부터 고른 답을 담아 드려요");
+    setStatus("저장했어요. 내일 말씀 카드부터 고른 답을 담아 드려요");
   }
 
   function handleClear() {
@@ -148,7 +148,7 @@ export function InterestsScreen() {
     <section className="col ps-form">
       <p className="onb-why ps-lede">
         <Info size={20} aria-hidden="true" />
-        <span>고른 답은 내일 책갈피부터 담아 드려요. 오늘 책갈피는 그대로예요.</span>
+        <span>고른 답은 내일 말씀 카드부터 담아 드려요. 오늘 말씀 카드는 그대로예요.</span>
       </p>
 
       <Group title="관심 주제" meta={`${draft.interests.length}개 골랐어요`}>

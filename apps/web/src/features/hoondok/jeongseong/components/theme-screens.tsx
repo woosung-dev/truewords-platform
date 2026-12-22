@@ -191,7 +191,7 @@ export function JeongseongOverviewScreen() {
               <p className="jt-rest__ask" role="status">
                 이 정성을 여기서 그만할까요?
               </p>
-              <p className="jt-rest__s">그만하면 책갈피는 다시 요즘 마음에 맞춰 와요.</p>
+              <p className="jt-rest__s">그만하면 말씀 카드는 다시 요즘 마음에 맞춰 와요.</p>
               <div className="jt-pair">
                 <HoondokButton
                   variant="line"

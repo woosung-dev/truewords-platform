@@ -1125,7 +1125,7 @@
       padding-bottom: calc(80px + env(safe-area-inset-bottom));
     }
   }
-  /* 원문 뷰 머리줄 = 뒤로 · 제목 · 검색 · Aa · 읽던 자리(시안 03). Aa·읽던 자리는 원문 화면이 앱바 줄에 포털로 붙인다.
+  /* 원문 뷰 머리줄 = 뒤로 · 제목 · 검색 · Aa · 북마크. Aa·북마크는 원문 화면이 앱바 줄에 포털로 붙인다.
      폰(<768px)에서만 셸의 관리·알림센터·메뉴를 뺀다. 태블릿(768~1023px)은 하단 탭은 숨기지만 셸 아이콘은 둔다
      — 머리줄 폭이 넉넉하고, 탭이 없는 동안 메뉴로 나갈 길이 된다. 1024px 이상은 셸이 이미 앱바에서 그 셋을 숨긴다. 불러오는 중에도 같은 줄이 되게 data-reader 로 건다 */
   @media (max-width: 767.98px) {
@@ -1204,7 +1204,7 @@
     background: var(--hl-3);
   }
 
-  /* 리더 바 : ≥1024px 본문 칸 아래에 붙는 도구줄(결정 59·64, §4.3). 폰·태블릿은 하단 도구 막대(.wd-dock)가 같은 도구(형광펜·노트·AI 요약·목차, AI 요약은 요약이 있는 장만)를 보인다 */
+  /* 리더 바 : ≥1024px 본문 칸 아래에 붙는 도구줄(결정 59·64, §4.3). 폰·태블릿은 하단 도구 막대(.wd-dock)가 같은 도구(노트·AI 요약·목차, AI 요약은 요약이 있는 장만)를 보인다 */
   .reader {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1598,7 +1598,7 @@
     flex: 2 1 0;
   }
 
-  /* 노트 탭 목록 */
+  /* 노트 목록 */
   .rd-notes {
     list-style: none;
     margin: 0;
@@ -2297,7 +2297,24 @@
     line-clamp: 3;
     overflow: hidden;
   }
-  /* 노트 탭 맨 위 묵상 답 — 책 종이 바탕으로 형광펜 노트와 나눈다. 질문(작게) · 답(본문 글꼴) · 날짜와 요약 제목 */
+  .rd-notes-tip {
+    margin: 20px 0 0;
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+    color: var(--ink-2);
+    word-break: keep-all;
+  }
+  .rd-notes__quote--2 {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .sheet .rd-notes-sect:first-of-type {
+    margin-top: 12px;
+  }
+  .rd-notes-sect + .rd-notes-sect {
+    margin-top: 24px;
+  }
+  /* 노트 맨 위 묵상 답 — 책 종이 바탕으로 형광펜 노트와 나눈다. 질문(작게) · 답(본문 글꼴) · 날짜와 요약 제목 */
   .rd-med {
     margin-bottom: 20px;
   }
@@ -2398,7 +2415,7 @@
 }
 
 /* ---------- 원문 뷰 읽기 크롬 · 하단 도구 막대 · 구간 끝 ----------
-   폰·태블릿: 세그먼트+듣기 바(.wd-chrome)는 앱바 아래에 붙고, 내리면 앱바 뒤로 접혔다가 올리면 돌아온다.
+   폰·태블릿: 듣기 바(.wd-chrome)는 앱바 아래에 붙고, 내리면 앱바 뒤로 접혔다가 올리면 돌아온다.
    하단 도구 막대(.wd-dock)는 같은 신호로 화면 아래로 가라앉는다. 듣는 중이면 접히지 않고 미니 플레이어를 함께 둔다.
    상태는 section.words 의 data-chrome · data-stuck (use-reading-chrome) 이다. 접힐 때 180~220ms ease-in,
    나타날 때 260ms ease-out. 동작 줄이기에서는 hoondok.css 포괄 규칙이 모션을 끈다.

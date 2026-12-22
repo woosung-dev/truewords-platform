@@ -141,7 +141,7 @@ export function WeekPastSection({ userId, history }: { userId: string; history: 
       <section className="gd-first">
         <HoondokMascot pose="reading" size={76} />
         <h2>지난 주들</h2>
-        <p>한 주를 마치면 그 주의 책갈피와 엮인 줄이 여기에 꽂혀요.</p>
+        <p>한 주를 마치면 그 주의 말씀 카드와 엮인 줄이 여기에 꽂혀요.</p>
         <Link className="btn btn-primary" href="/">
           오늘 훈독 보기
         </Link>
@@ -238,7 +238,7 @@ export function WeekPastSection({ userId, history }: { userId: string; history: 
 
       <div className="gd-leaf">
         <div className="gd-leaf__top">
-          <b>{date ? lineDateLabel(date) : "이 주의 책갈피"}</b>
+          <b>{date ? lineDateLabel(date) : "이 주의 말씀 카드"}</b>
           <button type="button" aria-haspopup="dialog" onClick={() => setSheet("detail")}>
             한 주 펼치기 <CaretRightIcon size={15} aria-hidden="true" />
           </button>

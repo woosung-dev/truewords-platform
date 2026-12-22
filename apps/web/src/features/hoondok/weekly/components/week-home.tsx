@@ -110,7 +110,7 @@ function LastWeekFold({
       <button type="button" className="wk-invite" aria-haspopup="dialog" onClick={() => setReviewing(true)}>
         <span aria-hidden="true">{stars}</span>
         <span className="wk-invite__body">
-          <small>지난주 책갈피　{weekRangeLabel(week.week_start)}</small>
+          <small>지난주 말씀 카드　{weekRangeLabel(week.week_start)}</small>
           <strong>
             {week.star_dates.length
               ? `한 주 동안 별 ${week.star_dates.length}개를 밝혔어요`
@@ -133,7 +133,7 @@ function LastWeekFold({
             <button type="button" aria-label="회고 닫기" disabled={isPending} onClick={() => dialog.current?.close()}>
               ×
             </button>
-            <h2 id={titleId}>지난주 책갈피</h2>
+            <h2 id={titleId}>지난주 말씀 카드</h2>
             {weekRangeLabel(week.week_start)}
             {stars}
           </header>
@@ -143,7 +143,7 @@ function LastWeekFold({
                 <PhotoCard
                   card={week.card}
                   bg={bg}
-                  label="지난주 책갈피 카드"
+                  label="지난주 말씀 카드"
                   className="wk-review__photo"
                   refs={{ card: cardRef }}
                 />
@@ -165,7 +165,7 @@ function LastWeekFold({
             <div>
               {week.lines.length > 0 ? (
                 <>
-                  <p className="wk-fold__t">한 주 동안 엮은 책갈피예요</p>
+                  <p className="wk-fold__t">한 주 동안 엮은 말씀 카드예요</p>
                   <ul className="wk-fold__lines" aria-label="지난주 엮인 줄">
                     {week.lines.map((line) => (
                       <li key={line.open_date}>

@@ -115,21 +115,29 @@ export function MemoSheet({
 }
 
 /** 비로그인에게 형광펜·노트를 누르면 보이는 안내 (단락 시트의 로그인 안내와 같은 문구). */
-export function HighlightGateSheet({
+/** 비로그인이 형광펜·노트나 북마크를 남기려 할 때의 로그인 안내 */
+export function RecordGateSheet({
+  kind,
   returnTo,
   toast,
   onClose,
 }: {
+  kind: "highlight" | "bookmark";
   returnTo: string;
   toast?: ReactNode;
   onClose: () => void;
 }) {
+  const isBookmark = kind === "bookmark";
   return (
-    <ReaderSheet title="형광펜·노트" onClose={onClose} toast={toast}>
-      <p className="js-lede">형광펜·노트는 계정에 남는 기록이에요. 복사는 로그인 없이 할 수 있어요.</p>
+    <ReaderSheet title={isBookmark ? "북마크" : "형광펜·노트"} onClose={onClose} toast={toast}>
+      <p className="js-lede">
+        {isBookmark
+          ? "북마크는 계정에 남는 기록이에요. 다시 볼 곳을 모아 두고 바로 갈 수 있어요."
+          : "형광펜·노트는 계정에 남는 기록이에요. 복사는 로그인 없이 할 수 있어요."}
+      </p>
       <p className="rd-sheet__gate">로그인하면 기록이 남아요</p>
       <Link className="btn btn-primary" href={onboardingHref(returnTo)}>
-        로그인하고 표시하기
+        {isBookmark ? "로그인하고 북마크하기" : "로그인하고 표시하기"}
       </Link>
     </ReaderSheet>
   );

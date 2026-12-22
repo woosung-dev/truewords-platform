@@ -33,7 +33,7 @@ from app.modules.hoondok.weekly.weekly_schemas import (
 )
 from app.modules.hoondok.weekly_bookmark_models import WeeklyBookmarkRow
 
-NO_LAST_WEEK = "꽂아 둘 지난주 책갈피가 없어요"
+NO_LAST_WEEK = "꽂아 둘 지난주 말씀 카드가 없어요"
 WEEK = timedelta(days=7)
 
 

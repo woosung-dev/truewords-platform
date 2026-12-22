@@ -4,7 +4,7 @@ import { DASHBOARD_ITEM, findActiveNavItem, NAV_GROUPS, NAV_ITEMS, navItemByHref
 
 describe("findActiveNavItem", () => {
   it("하위 경로에서는 가장 긴 메뉴가 활성이다", () => {
-    expect(findActiveNavItem("/hoondok/cards")?.label).toBe("오늘의 책갈피");
+    expect(findActiveNavItem("/hoondok/cards")?.label).toBe("오늘의 말씀 카드");
     expect(findActiveNavItem("/hoondok/notices/new")?.label).toBe("공지사항");
     expect(findActiveNavItem("/hoondok/summaries/abc")?.label).toBe("말씀 AI 요약");
     expect(findActiveNavItem("/hoondok")).toBeUndefined();
@@ -26,7 +26,7 @@ describe("메뉴 이름 검색", () => {
   });
 
   it("초성과 조합 중인 글자로도 찾는다", () => {
-    expect(matchScore("오늘의 책갈피", "ㅊㄱ")).not.toBeNull();
+    expect(matchScore("오늘의 말씀 카드", "ㅁㅆ")).not.toBeNull();
     expect(matchScore("피드백", "피드ㅂ")).not.toBeNull();
     expect(matchScore("설정", "ㄱㄴ")).toBeNull();
   });
@@ -69,7 +69,7 @@ it("오늘 운영은 독립 메뉴이고 모든 목적지가 한 번씩 등록�
         "공식 정성",
         "사용자 문의",
         "홈 배경",
-        "오늘의 책갈피",
+        "오늘의 말씀 카드",
         "공지사항",
         "훈독 배경음",
         "훈독 나눔",

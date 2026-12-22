@@ -95,7 +95,7 @@ export function HighlightLayer({
 
   return (
     <div className="wd-body" ref={wrapRef}>
-      {/* 칠한 구절은 포인터 보조 경로다 — 키보드·스크린리더는 노트 표지 버튼, 노트 탭 목록, 단락 시트로 같은 일을 한다 */}
+      {/* 칠한 구절은 포인터 보조 경로다 — 키보드·스크린리더는 노트 표지 버튼, 노트 목록, 단락 시트로 같은 일을 한다 */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: 위임 클릭 — 키보드 경로는 안쪽 버튼이 따로 있다 */}
       <article aria-label="원문 본문" ref={articleRef} onClick={handleClick}>
         {children}

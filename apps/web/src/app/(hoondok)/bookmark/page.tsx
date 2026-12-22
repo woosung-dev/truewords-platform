@@ -19,7 +19,7 @@ export default async function HoondokBookmarkPage({ searchParams }: { searchPara
           <span className="empty__ic" aria-hidden="true">
             <BookOpenText size={26} />
           </span>
-          <h2 className="empty__title">이번 주 꽂힌 책갈피가 없어요</h2>
+          <h2 className="empty__title">이번 주 꽂힌 말씀 카드가 없어요</h2>
           <p className="empty__body">
             이번 주 말씀 카드가 준비되면 여기에서 받을 수 있어요. 말씀 서고에서 원문은 언제든 읽을 수 있어요.
           </p>

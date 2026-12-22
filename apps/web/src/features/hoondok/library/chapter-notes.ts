@@ -1,4 +1,4 @@
-// 읽기 노트 탭의 묵상 답 — 지금 읽는 장(또는 절)에 걸린 요약에 남긴 답만 고른다(API-HD-147 은 권 단위로 받는다).
+// 읽기 노트의 묵상 답 — 지금 읽는 장(또는 절)에 걸린 요약에 남긴 답만 고른다(API-HD-147 은 권 단위로 받는다).
 import type { MeditateNote } from "@truewords/api-client-ts/types";
 
 export type ChapterMeditateNote = { note: MeditateNote; summaryTitle: string };

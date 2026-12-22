@@ -6,7 +6,7 @@
 // PLAN-HD-011 로 듣기는 AI 목소리(단락 mp3)가 기본이고 브라우저 음성은 대체 경로다.
 // API-HD-053 로 형광펜·메모는 사용자가 고른 구절 단위다. 본문을 눌러 단락 시트를 여는 경로는 없앴다 — 글자 선택과
 // 다툰다. 단락 시트는 번호 버튼으로만 연다.
-// 폰·태블릿에서 세그먼트·듣기 바(.wd-chrome)와 하단 독은 내리면 접히고 올리면 앱바 아래로 돌아온다(use-reading-chrome).
+// 폰·태블릿에서 듣기 바(.wd-chrome)와 하단 독은 내리면 접히고 올리면 앱바 아래로 돌아온다(use-reading-chrome).
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { HighlightItem, WordChunk } from "@truewords/api-client-ts/types";
@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Fragment,
+  type MouseEvent,
   memo,
   type ReactNode,
   type RefObject,
@@ -70,6 +71,7 @@ import { hasSearchHit, markSearchTerms } from "../search-highlight";
 import { TtsBar } from "../tts/tts-bar";
 import { useReadAloud } from "../tts/use-read-aloud";
 import { type AiVoiceId, chunkSentenceAudioUrl } from "../tts/voice-api";
+import { bookmarkExcerpt, useBookmarks, useBookmarkWriter } from "../use-bookmarks";
 import { useReadingSync, useReadRanges } from "../use-read-sync";
 import { useReaderSettings } from "../use-reader-settings";
 import { isPendingHighlight, useHighlights, useHighlightWriter, useSavedReadingPosition } from "../use-reading";
@@ -77,30 +79,24 @@ import { useReadingChrome } from "../use-reading-chrome";
 import { type HighlightActions, HighlightLayer } from "./highlight-layer";
 import { HighlightNotes } from "./highlight-notes";
 import { MeditateCard } from "./meditate-card";
-import { HighlightGateSheet, MemoSheet } from "./memo-sheet";
+import { MemoSheet, RecordGateSheet } from "./memo-sheet";
 import { PassageSheet } from "./passage-sheet";
 import { PhraseShareSheet } from "./phrase-share-sheet";
 import { ReaderDock } from "./reader-dock";
+import { ReaderHeaderActions } from "./reader-header-actions";
 import { ReaderSettingsActions, ReaderSettingsBody, ReaderUnsavedMark } from "./reader-settings-panel";
 import { ReaderSettingsSheet } from "./reader-settings-sheet";
 import { ReaderSheet } from "./reader-sheet";
 import { ReaderToast, useReaderToast } from "./reader-toast";
 import { type ReaderAction, readerTools } from "./reader-tools";
 import { ReadingEnd, type ReadingEndPlace } from "./reading-end";
-import { ResumeMarkButton, visibleChunkIndex } from "./resume-mark-button";
 import { SummaryScreen } from "./summary-screen";
 import { tocLabel, WordsToc } from "./words-toc";
 
-const SEGMENTS = [
-  { id: "text", label: "본문" },
-  { id: "note", label: "노트" },
-] as const;
-type Segment = (typeof SEGMENTS)[number]["id"];
-
-type Sheet = "passage" | "toc" | "memo" | "gate" | "erase" | "share" | "settings";
+type Sheet = "passage" | "toc" | "note" | "memo" | "gate" | "gate-bookmark" | "erase" | "share" | "settings";
 
 // PC(결정 18, 2026-12-20 7차): 1400px 부터 목차 · 본문 · 오른쪽 칸(노트 | 읽기 설정) 세 칸이다(library.css 와 같은 값).
-// 가운데 본문/노트 전환은 오른쪽 칸 탭으로 옮긴다. 그보다 좁으면(1224~1399 는 목차 | 본문 두 칸) 가운데 전환 + 읽기 설정 시트.
+// 그보다 좁으면(1224~1399 는 목차 | 본문 두 칸) 노트와 읽기 설정을 시트로 연다.
 const SIDE_TABS = [
   { id: "note", label: "노트" },
   { id: "settings", label: "읽기 설정" },
@@ -108,7 +104,6 @@ const SIDE_TABS = [
 type SideTab = (typeof SIDE_TABS)[number]["id"];
 const WIDE_READER = "(min-width: 1400px)";
 // PC(≥1024)는 하단 독 대신 본문 칸 아래 도구줄을 쓴다(library.css 와 같은 값)
-const PC_READER = "(min-width: 1024px)";
 function subscribeMedia(query: string) {
   return (onChange: () => void) => {
     if (typeof window.matchMedia !== "function") return () => {};
@@ -118,7 +113,6 @@ function subscribeMedia(query: string) {
   };
 }
 const subscribeWideReader = subscribeMedia(WIDE_READER);
-const subscribePcReader = subscribeMedia(PC_READER);
 /** 미디어 쿼리가 맞는가. 서버·matchMedia 없는 환경(jsdom)은 좁은 화면으로 본다 */
 function useMedia(query: string, subscribe: (onChange: () => void) => () => void): boolean {
   return useSyncExternalStore(
@@ -131,14 +125,9 @@ function useMedia(query: string, subscribe: (onChange: () => void) => () => void
 function useWideReader(): boolean {
   return useMedia(WIDE_READER, subscribeWideReader);
 }
-/** 본문 칸 아래 도구줄을 쓰는 PC 화면인가 */
-function usePcReader(): boolean {
-  return useMedia(PC_READER, subscribePcReader);
-}
 /** 노트 시트 대상 — 새로 고른 구절(저장할 때 이 색으로 칠한다) 또는 이미 칠한 형광펜 */
 type MemoTarget = { range: TextRange; color: HighlightColor } | { id: string };
 
-const HIGHLIGHT_HINT = "칠할 구절을 길게 눌러 고르세요. PC에서는 끌어서 고를 수 있어요.";
 const SAVE_FAILED = "기록을 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.";
 const TOO_LONG = "한 번에 4,000자까지 칠할 수 있어요. 조금 줄여서 골라 주세요.";
 const PHRASE_TOO_LONG = `사진에는 ${PHRASE_MAX}자까지 담을 수 있어요. 조금 줄여서 골라 주세요.`;
@@ -365,7 +354,6 @@ export function WordsScreen({
   /** 오늘의 책갈피에서 "봉투에 다시 넣기" 로 왔을 때의 카드 id (PLAN-HD-012). chunk_id 단락 안 문장에 밑줄을 긋는다 */
   cardId?: string;
 }) {
-  const [segment, setSegment] = useState<Segment>("text");
   const wordsCard = useWordsCard(cardId, chunkId);
   const cardRibbonRef = useRef<HTMLSpanElement>(null);
   const [selectedChunkId, setSelectedChunkId] = useState<string | null>(null);
@@ -381,14 +369,12 @@ export function WordsScreen({
   const [eraseItem, setEraseItem] = useState<HighlightItem | null>(null);
   /** 사진으로 보낼 구절(SCR-PWA-024 모양 시트) */
   const [shareRange, setShareRange] = useState<TextRange | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
   // 첫 사용 안내를 닫았는가(이 기기). 원문은 브라우저에서만 불러오므로 서버 렌더에는 이 안내가 없다.
   const [isHintDismissed, setIsHintDismissed] = useState(readHintDismissed);
   const [showSearchMarks, setShowSearchMarks] = useState(true);
   // 읽기 설정(글꼴·정렬·크기·간격). 본문 칸의 CSS 변수로만 걸려 단락 DOM·형광펜 기준(글자 위치)은 그대로다
   const readerSettings = useReaderSettings();
   const isWide = useWideReader();
-  const isPc = usePcReader();
   const [sideTab, setSideTab] = useState<SideTab>("note");
   const citedNoticeRef = useRef<HTMLParagraphElement>(null);
   const rootRef = useRef<HTMLElement>(null);
@@ -419,10 +405,12 @@ export function WordsScreen({
   useHoondokScreenTitle(query.isSuccess ? query.data.work_title : null);
 
   const highlights = useHighlights(volume, isLoggedIn);
-  // 노트 탭 맨 위의 묵상 답 — 권으로 받고 지금 장의 요약으로 거른다
+  // 노트 맨 위의 묵상 답 — 권으로 받고 지금 장의 요약으로 거른다
   const volumeMeditate = useVolumeMeditateNotes(userId, volume);
   const toast = useReaderToast();
   const showToast = toast.show;
+  const bookmarks = useBookmarks(isLoggedIn, volume);
+  const bookmarkWriter = useBookmarkWriter();
   const highlightWriter = useHighlightWriter(volume, () => showToast(SAVE_FAILED));
   const doc = query.isSuccess ? query.data : null;
   useReadingChrome(rootRef, chromeAnchorRef, chromeRef, doc !== null);
@@ -510,7 +498,6 @@ export function WordsScreen({
   // 단락 번호를 누르면 단락 시트를 연다. memo 된 Verse 가 다시 그려지지 않게 참조를 고정한다
   const openPassage = useCallback((chunkKey: string) => {
     setSelectedChunkId(chunkKey);
-    setHint(null);
     setSheet("passage");
   }, []);
   // AI 목소리는 청크 id 만 보낸다 — 서버가 같은 display_text 를 조회해 합성한다(임의 텍스트 합성 금지).
@@ -597,22 +584,20 @@ export function WordsScreen({
   const meditateSummaryId = hasSummary && isSectionEnd ? (sectionSummaries[0]?.id ?? null) : null;
   if (isMeditateOpen && !meditateSummaryId) setIsMeditateOpen(false);
   const chapterMeditate = chapterMeditateNotes(volumeMeditate.data ?? [], sectionSummaries);
-  // 이 장에 요약이 있을 때만 묵상을 못 불러온 것이 노트 탭에 의미가 있다(요약이 없으면 묵상도 없다)
+  // 이 장에 요약이 있을 때만 묵상을 못 불러온 것이 노트에 의미가 있다(요약이 없으면 묵상도 없다)
   const retryMeditate =
     volumeMeditate.isError && sectionSummaries.length > 0 ? () => void volumeMeditate.refetch() : undefined;
   const openSummary = () => {
-    setHint(null);
     setIsSummaryOpen(true);
   };
-  /** 요약의 근거 단락을 원문에서 읽는다. 지금 구간에 있으면 요약을 닫고 본문 탭의 그 단락으로, 아니면 그 단락이 있는 구간으로 간다. */
+  /** 요약의 근거 단락을 원문에서 읽는다. 지금 구간에 있으면 요약을 닫고 그 단락으로, 아니면 그 단락이 있는 구간으로 간다. */
   const openSource = (evidence: { chunk_index: number; chunk_id: string }) => {
     setIsSummaryOpen(false);
     if (!doc.chunks.some((chunk) => chunk.chunk_index === evidence.chunk_index)) {
       router.push(wordsHref(volume, evidence.chunk_id));
       return;
     }
-    setSegment("text");
-    // 요약 화면이 빠지고 본문 탭이 그려진 다음 프레임에 내린다. jsdom 에는 scrollIntoView 가 없다.
+    // 요약 화면이 빠진 다음 프레임에 내린다. jsdom 에는 scrollIntoView 가 없다.
     requestAnimationFrame(() =>
       document
         .getElementById(`verse-${evidence.chunk_index}`)
@@ -674,23 +659,73 @@ export function WordsScreen({
       setSheet("toc");
       return;
     }
-    if (action === "highlight") {
-      setSegment("text");
-      setHint(HIGHLIGHT_HINT);
-      return;
-    }
     if (action === "summary") {
       openSummary();
       return;
     }
-    setHint(null);
     // 넓은 화면은 노트가 오른쪽 칸에 있다 — 가운데는 본문 그대로 두고 그 탭을 연다
     if (isWide) {
       setSideTab("note");
       requestAnimationFrame(() => document.getElementById("wd-side-note")?.focus());
       return;
     }
-    setSegment("note");
+    setSheet("note");
+  }
+
+  // 북마크는 구간 단위다 — 구간 안 어느 단락에 남았든 켜진 것으로 보고, 끄면 그 구간의 것을 모두 뺀다.
+  // 구간 경계는 목차에 따라 바뀔 수 있어(API-HD-016) 구간 번호가 아니라 단락 번호로 찾는다.
+  const pageBookmarks = bookmarks.items.filter(
+    (item) => item.chunk_index >= firstIndex && item.chunk_index <= lastIndex,
+  );
+  function addBookmark() {
+    const first = bodyChunks[0];
+    if (!first) return;
+    const text = bodyChunks.map(visibleText).find((value) => value.trim()) ?? "";
+    bookmarkWriter.add.mutate(
+      {
+        volume,
+        chunk_id: first.chunk_id,
+        chunk_index: first.chunk_index,
+        excerpt: bookmarkExcerpt(text, workTitle),
+      },
+      {
+        onSuccess: () => showToast("북마크했어요", { label: "목록 보기", run: () => handleReaderAction("note") }),
+        onError: () => showToast(SAVE_FAILED),
+      },
+    );
+  }
+  function toggleBookmark() {
+    if (!isLoggedIn) {
+      setSheet("gate-bookmark");
+      return;
+    }
+    // 이미 남긴 북마크인지 모르는 채로 저장하지 않는다
+    if (bookmarks.isError) {
+      void bookmarks.refetch();
+      showToast("북마크를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+      return;
+    }
+    if (pageBookmarks.length === 0) {
+      addBookmark();
+      return;
+    }
+    bookmarkWriter.remove.mutate(
+      pageBookmarks.map((item) => item.id),
+      {
+        onSuccess: () => showToast("북마크를 뺐어요", { label: "되돌리기", run: addBookmark }),
+        onError: () => showToast(SAVE_FAILED),
+      },
+    );
+  }
+  /** 노트 목록에서 고른 기록. 지금 구간에 있으면 다시 불러오지 않고 그 단락으로 내리고, 아니면 링크대로 이동한다. */
+  function openRecord(event: MouseEvent<HTMLAnchorElement>, chunkIndex: number) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return; // 새 탭·창으로 열기
+    closeSheet();
+    setIsSummaryOpen(false);
+    if (!bodyChunks.some((chunk) => chunk.chunk_index === chunkIndex)) return;
+    event.preventDefault();
+    // 시트가 빠진 다음 프레임에 내린다. jsdom 에는 scrollIntoView 가 없다.
+    requestAnimationFrame(() => document.getElementById(`verse-${chunkIndex}`)?.scrollIntoView?.({ block: "start" }));
   }
 
   /** 지우고 5초 동안 되돌릴 수 있다 — 되돌리기는 노트까지 같은 값으로 다시 만든다. */
@@ -810,8 +845,19 @@ export function WordsScreen({
   };
   // 모달 시트가 열려 있으면 바깥 알림은 누를 수 없다 — 열린 시트 안에 그린다
   const toastNode = toast.toast && <ReaderToast toast={toast.toast} onDismiss={toast.dismiss} />;
-  // 넓은 화면은 노트가 오른쪽 칸에 있어 가운데는 늘 본문이다
-  const shownSegment: Segment = isWide ? "text" : segment;
+  const notes = (
+    <HighlightNotes
+      volume={volume}
+      items={highlights.items}
+      bookmarks={bookmarks.items}
+      isLoggedIn={isLoggedIn}
+      returnTo={currentPath}
+      onOpen={openRecord}
+      meditate={chapterMeditate}
+      onRetryMeditate={retryMeditate}
+      scope={sectionMarks.scope}
+    />
+  );
 
   return (
     <section
@@ -823,13 +869,11 @@ export function WordsScreen({
       style={readerStyle(readerSettings.prefs)}
       ref={rootRef}
     >
-      {/* 구간이 바뀌면 눌림 표시를 처음으로 돌린다 */}
-      <ResumeMarkButton
-        key={`${volume}:${doc.page}`}
-        volume={volume}
-        isLoggedIn={isUserLoading ? null : isLoggedIn}
-        pickIndex={() => visibleChunkIndex(rootRef.current ?? document, firstIndex)}
-        onToast={showToast}
+      <ReaderHeaderActions
+        // 누른 즉시 바뀌어 보이고, 실패하면 저장된 상태로 돌아간다
+        isBookmarked={bookmarkWriter.add.isPending || (pageBookmarks.length > 0 && !bookmarkWriter.remove.isPending)}
+        isBookmarkDisabled={isUserLoading || (isLoggedIn && bookmarks.isPending) || bookmarkWriter.isPending}
+        onToggleBookmark={toggleBookmark}
         onOpenSettings={openSettings}
       />
       <aside className="toc" aria-label={tocLabel(tocSections)}>
@@ -876,25 +920,6 @@ export function WordsScreen({
         <div className="lede-rule" />
         <div ref={chromeAnchorRef} />
         <div className="wd-chrome" ref={chromeRef}>
-          {!isWide && (
-            <div className="pill-seg" role="tablist" onKeyDown={handleSegmentKeyDown} aria-label="원문 보기">
-              {SEGMENTS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  id={`wd-seg-${item.id}`}
-                  aria-selected={segment === item.id}
-                  tabIndex={segment === item.id ? 0 : -1}
-                  aria-controls="wd-seg-panel"
-                  className={segment === item.id ? "is-on" : ""}
-                  onClick={() => setSegment(item.id)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          )}
           <TtsBar
             reader={reader}
             title={
@@ -905,138 +930,105 @@ export function WordsScreen({
             total={bodyChunks.length}
             nextHref={doc.page < doc.total_pages ? wordsPageHref(volume, doc.page + 1) : null}
           />
-          {/* 도구를 누른 순간에는 크롬이 보이는 상태다 — 안내를 크롬 안에 두어야 스크롤 위치와 무관하게 보인다.
-              PC 는 도구줄이 본문 아래에 붙어 있어 안내도 도구줄 위에 둔다 */}
-          {hint && !isPc && (
-            <p className="notice" role="status">
-              {hint}
+        </div>
+        <div className="wd-panel">
+          {tocSections.length === 0 && (
+            <p className="notice">
+              이 권은 장 목차가 아직 없어 원문을 순서대로 보여드려요. 단락 번호는 책의 장·절 번호가 아닙니다.
             </p>
           )}
-        </div>
-        <div
-          id="wd-seg-panel"
-          className="wd-panel"
-          // 넓은 PC 는 가운데 전환 탭이 없어 그냥 본문 칸이다
-          {...(isWide ? {} : { role: "tabpanel", "aria-labelledby": `wd-seg-${segment}` })}
-        >
-          {shownSegment === "text" && (
-            <>
-              {tocSections.length === 0 && (
-                <p className="notice">
-                  이 권은 장 목차가 아직 없어 원문을 순서대로 보여드려요. 단락 번호는 책의 장·절 번호가 아닙니다.
-                </p>
-              )}
-              {chunkId && (
-                // 밑줄을 지우면 버튼이 사라진다 — 같은 안내 줄로 초점을 옮겨 키보드·스크린리더 위치를 지킨다
-                <p
-                  className={`notice${searchQuery && !wordsCard.card ? " notice--search" : ""}`}
-                  role="status"
-                  tabIndex={-1}
-                  ref={citedNoticeRef}
+          {chunkId && (
+            // 밑줄을 지우면 버튼이 사라진다 — 같은 안내 줄로 초점을 옮겨 키보드·스크린리더 위치를 지킨다
+            <p
+              className={`notice${searchQuery && !wordsCard.card ? " notice--search" : ""}`}
+              role="status"
+              tabIndex={-1}
+              ref={citedNoticeRef}
+            >
+              {wordsCard.card
+                ? "이번 주 말씀 카드가 꽂힌 자리예요."
+                : !searchMarksOn
+                  ? "인용한 말씀이 포함된 원문 구간이에요."
+                  : citedHasHit
+                    ? "검색어에 밑줄을 그었어요. 저장되지 않는 표시예요."
+                    : "검색어가 그대로 나오지는 않지만 뜻이 가까운 구간이에요."}
+              {searchMarksOn && citedHasHit && (
+                <button
+                  className="notice__action"
+                  type="button"
+                  onClick={() => {
+                    setShowSearchMarks(false);
+                    citedNoticeRef.current?.focus();
+                  }}
                 >
-                  {wordsCard.card
-                    ? "이번 주 말씀 카드가 꽂힌 자리예요."
-                    : !searchMarksOn
-                      ? "인용한 말씀이 포함된 원문 구간이에요."
-                      : citedHasHit
-                        ? "검색어에 밑줄을 그었어요. 저장되지 않는 표시예요."
-                        : "검색어가 그대로 나오지는 않지만 뜻이 가까운 구간이에요."}
-                  {searchMarksOn && citedHasHit && (
-                    <button
-                      className="notice__action"
-                      type="button"
-                      onClick={() => {
-                        setShowSearchMarks(false);
-                        citedNoticeRef.current?.focus();
-                      }}
-                    >
-                      밑줄 지우기
-                    </button>
+                  밑줄 지우기
+                </button>
+              )}
+            </p>
+          )}
+          {isFirstHintShown && (
+            <p className="notice wd-hl-hint">
+              글자를 길게 누르면 원하는 구절에 형광펜과 노트를 남길 수 있어요.
+              <button
+                className="notice__action"
+                type="button"
+                onClick={() => {
+                  writeHintDismissed();
+                  setIsHintDismissed(true);
+                }}
+              >
+                알겠어요
+              </button>
+            </p>
+          )}
+          {isResumeLabeled && (
+            <p className="wd-resume" id="wd-resume" role="status">
+              <span className="wd-resume__lab">
+                <ArrowDown size={15} aria-hidden="true" />
+                여기서부터 이어 읽어요
+              </span>
+            </p>
+          )}
+          <HighlightLayer chunks={doc.chunks} items={highlights.items} actions={highlightActions}>
+            {doc.chunks.map((chunk) => {
+              const isCardChunk = wordsCard.card?.chunk_id === chunk.chunk_id;
+              return (
+                <Fragment key={chunk.chunk_id}>
+                  {marksAtStart && chunk.chunk_index === tocStart && (
+                    <div id="wd-sum-marks">
+                      <SummaryMarks items={chapterSummaries} scope={chapterMarks.scope} onOpen={openSummary} />
+                    </div>
                   )}
-                </p>
-              )}
-              {isFirstHintShown && (
-                <p className="notice wd-hl-hint">
-                  글자를 길게 누르면 원하는 구절에 형광펜과 노트를 남길 수 있어요.
-                  <button
-                    className="notice__action"
-                    type="button"
-                    onClick={() => {
-                      writeHintDismissed();
-                      setIsHintDismissed(true);
-                    }}
-                  >
-                    알겠어요
-                  </button>
-                </p>
-              )}
-              {isResumeLabeled && (
-                <p className="wd-resume" id="wd-resume" role="status">
-                  <span className="wd-resume__lab">
-                    <ArrowDown size={15} aria-hidden="true" />
-                    여기서부터 이어 읽어요
-                  </span>
-                </p>
-              )}
-              <HighlightLayer chunks={doc.chunks} items={highlights.items} actions={highlightActions}>
-                {doc.chunks.map((chunk) => {
-                  const isCardChunk = wordsCard.card?.chunk_id === chunk.chunk_id;
-                  return (
-                    <Fragment key={chunk.chunk_id}>
-                      {marksAtStart && chunk.chunk_index === tocStart && (
-                        <div id="wd-sum-marks">
-                          <SummaryMarks items={chapterSummaries} scope={chapterMarks.scope} onOpen={openSummary} />
-                        </div>
-                      )}
-                      <Verse
-                        chunk={chunk}
-                        decorations={decorationsByChunk.get(chunk.chunk_index) ?? NO_DECORATIONS}
-                        isSelected={chunk.chunk_id === selectedChunkId}
-                        isSpeaking={chunk.chunk_index === speakingIndex}
-                        onSelect={openPassage}
-                        cardText={isCardChunk ? wordsCard.card?.text : null}
-                        cardRibbonRef={cardRibbonRef}
-                        isArrival={(!cardId && chunk.chunk_id === chunkId) || chunk.chunk_index === resumeIndex}
-                        searchQuery={searchMarksOn && chunk.chunk_id === chunkId ? searchQuery : undefined}
-                      />
-                      {isCardChunk && wordsCard.card && (
-                        <CardPulloutBar card={wordsCard.card} isToday={wordsCard.isToday} ribbonRef={cardRibbonRef} />
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </HighlightLayer>
-              <ReadingEnd
-                volume={volume}
-                workTitle={workTitle}
-                place={place}
-                userId={userId}
-                canRecordStudy={hasSummary}
-                meditate={
-                  meditateSummaryId ? { summaryId: meditateSummaryId, onOpen: () => setIsMeditateOpen(true) } : null
-                }
-              />
-            </>
-          )}
-          {shownSegment === "note" && (
-            <HighlightNotes
-              volume={volume}
-              items={highlights.items}
-              isLoggedIn={isLoggedIn}
-              returnTo={currentPath}
-              onOpen={() => setSegment("text")}
-              meditate={chapterMeditate}
-              onRetryMeditate={retryMeditate}
-              scope={sectionMarks.scope}
-            />
-          )}
+                  <Verse
+                    chunk={chunk}
+                    decorations={decorationsByChunk.get(chunk.chunk_index) ?? NO_DECORATIONS}
+                    isSelected={chunk.chunk_id === selectedChunkId}
+                    isSpeaking={chunk.chunk_index === speakingIndex}
+                    onSelect={openPassage}
+                    cardText={isCardChunk ? wordsCard.card?.text : null}
+                    cardRibbonRef={cardRibbonRef}
+                    isArrival={(!cardId && chunk.chunk_id === chunkId) || chunk.chunk_index === resumeIndex}
+                    searchQuery={searchMarksOn && chunk.chunk_id === chunkId ? searchQuery : undefined}
+                  />
+                  {isCardChunk && wordsCard.card && (
+                    <CardPulloutBar card={wordsCard.card} isToday={wordsCard.isToday} ribbonRef={cardRibbonRef} />
+                  )}
+                </Fragment>
+              );
+            })}
+          </HighlightLayer>
+          <ReadingEnd
+            volume={volume}
+            workTitle={workTitle}
+            place={place}
+            userId={userId}
+            canRecordStudy={hasSummary}
+            meditate={
+              meditateSummaryId ? { summaryId: meditateSummaryId, onOpen: () => setIsMeditateOpen(true) } : null
+            }
+          />
         </div>
         <div className="reader-foot">
-          {hint && isPc && (
-            <p className="notice" role="status">
-              {hint}
-            </p>
-          )}
           <ReaderBar hasSummary={hasSummary} onAction={handleReaderAction} />
         </div>
       </div>
@@ -1061,16 +1053,7 @@ export function WordsScreen({
           </div>
           <div id="wd-side-panel" className="wd-side__panel" role="tabpanel" aria-labelledby={`wd-side-${sideTab}`}>
             {sideTab === "note" ? (
-              <HighlightNotes
-                volume={volume}
-                items={highlights.items}
-                isLoggedIn={isLoggedIn}
-                returnTo={currentPath}
-                onOpen={() => {}}
-                meditate={chapterMeditate}
-                onRetryMeditate={retryMeditate}
-                scope={sectionMarks.scope}
-              />
+              notes
             ) : (
               <>
                 <ReaderSettingsBody settings={readerSettings} />
@@ -1125,6 +1108,11 @@ export function WordsScreen({
               onNavigate={() => setSheet(null)}
             />
           </nav>
+        </ReaderSheet>
+      )}
+      {sheet === "note" && (
+        <ReaderSheet title="노트" onClose={closeSheet} toast={toastNode}>
+          {notes}
         </ReaderSheet>
       )}
       {sheet === "passage" && selectedChunk && (
@@ -1199,7 +1187,14 @@ export function WordsScreen({
           onClose={closeSheet}
         />
       )}
-      {sheet === "gate" && <HighlightGateSheet returnTo={currentPath} toast={toastNode} onClose={closeSheet} />}
+      {(sheet === "gate" || sheet === "gate-bookmark") && (
+        <RecordGateSheet
+          kind={sheet === "gate" ? "highlight" : "bookmark"}
+          returnTo={currentPath}
+          toast={toastNode}
+          onClose={closeSheet}
+        />
+      )}
       {sheet === "settings" && (
         <ReaderSettingsSheet settings={readerSettings} onToast={showToast} toast={toastNode} onClose={closeSheet} />
       )}

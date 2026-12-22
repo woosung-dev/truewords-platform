@@ -125,7 +125,7 @@ function byUpdatedDesc(items: HighlightItem[]): HighlightItem[] {
   return items.toSorted((a, b) => timeOf(b.updated_at) - timeOf(a.updated_at));
 }
 
-/** 노트 탭 목록 순서 — 본문 순서(시작 단락, 시작 글자). */
+/** 노트 목록 순서 — 본문 순서(시작 단락, 시작 글자). */
 export function inReadingOrder(items: HighlightItem[]): HighlightItem[] {
   return items.toSorted((a, b) => a.start_chunk_index - b.start_chunk_index || a.start_offset - b.start_offset);
 }
