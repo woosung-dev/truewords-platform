@@ -46,10 +46,12 @@ function WideTable({
   label,
   head,
   rows,
+  className,
 }: {
   label: string;
   head: readonly string[];
   rows: readonly (readonly string[])[];
+  className?: string;
 }) {
   return (
     <section
@@ -58,7 +60,7 @@ function WideTable({
       // biome-ignore lint/a11y/noNoninteractiveTabindex: 넓은 표를 키보드로 가로 스크롤하려면 포커스가 필요하다
       tabIndex={0}
     >
-      <table className="pv-table pv-table--wide">
+      <table className={className ? `pv-table pv-table--wide ${className}` : "pv-table pv-table--wide"}>
         <thead>
           <tr>
             {head.map((h) => (
@@ -123,6 +125,7 @@ export default function HoondokPrivacyPage() {
         </p>
         <WideTable
           label="위탁 및 국외 이전 표"
+          className="pv-table--proc"
           head={["업체", "국가", "맡기는 일", "항목", "보유 기간"]}
           rows={PRIVACY_PROCESSORS.map((p) => [p.name, p.country, p.purpose, p.items, p.period])}
         />
