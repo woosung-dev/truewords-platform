@@ -319,6 +319,25 @@
     background: var(--paper);
     overflow-y: auto;
   }
+  /* 단계가 채워져도 부엉이·제목이 움직이지 않게 위쪽을 고정한다. 564px = iPhone 4단계 카드 높이(가운데에 놓인다). */
+  .install-guide--steps {
+    align-items: start;
+    padding-top: max(24px, calc((100svh - 564px) / 2));
+  }
+  /* 이미 설치한 앱에서 링크가 열리면 안내할 것이 없다 — 스크립트가 판정하기 전에도 보이지 않게 한다. */
+  @media (display-mode: standalone) {
+    .install-guide[data-pending] {
+      display: none;
+    }
+  }
+  .install-guide__home {
+    margin-top: 8px;
+    padding: 12px;
+    font-size: var(--fs-md);
+    color: var(--ink-2);
+    text-decoration: underline;
+    animation: hoondok-install-home 1ms 4s backwards;
+  }
   .install-guide__card {
     display: flex;
     flex-direction: column;
@@ -1306,5 +1325,11 @@
     .ra-support h2 {
       grid-column: 1 / -1;
     }
+  }
+}
+
+@keyframes hoondok-install-home {
+  from {
+    visibility: hidden;
   }
 }

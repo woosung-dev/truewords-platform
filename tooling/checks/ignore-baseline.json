@@ -162,7 +162,6 @@
   "apps/web/src/features/hoondok/cards/og/card-image.tsx": 3,
   "apps/web/src/features/hoondok/components/home-sky.tsx": 2,
   "apps/web/src/features/hoondok/components/illustration-zoom.tsx": 2,
-  "apps/web/src/features/hoondok/install/components/install-guide.tsx": 1,
   "apps/web/src/features/hoondok/jeongseong/components/official-home.tsx": 1,
   "apps/web/src/features/hoondok/jeongseong/components/theme-parts.tsx": 1,
   "apps/web/src/features/hoondok/jeongseong/components/theme-sheets.tsx": 2,

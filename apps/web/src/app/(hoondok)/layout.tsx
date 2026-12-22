@@ -5,6 +5,7 @@
 // 인앱 브라우저 안내(카카오톡 등)는 앱 셸 위에, 설치 권유·알림 제안을 그리는 하단 안내 자리는 앱 셸 아래에 하나만 둔다 — 화면은 신호만 보낸다.
 // 화면 그룹 CSS(_hoondok/*.css, W0-W) 는 hoondok.css 뒤에 고정 순서로 import 한다 — 토큰은 hoondok.css 한 곳에만 있다.
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { OwlHelp } from "@/features/hoondok/help/owl-help";
@@ -41,6 +42,7 @@ import { isHoondokEnabled } from "@/features/hoondok/flag";
 import { HoondokInAppBrowserBanner } from "@/features/hoondok/install/components/in-app-browser-banner";
 import { HoondokInstallGuide } from "@/features/hoondok/install/components/install-guide";
 import { HoondokInstallPromptListener } from "@/features/hoondok/install/components/install-prompt-listener";
+import { inAppBrowser } from "@/features/hoondok/install/platform";
 import { HoondokNoticeSlot } from "@/features/hoondok/notice/components/notice-slot";
 import { HoondokErrorListener } from "@/features/hoondok/observability/listener";
 import { HoondokPrefsSync } from "@/features/hoondok/prefs/prefs-sync";
@@ -84,8 +86,9 @@ export function generateViewport(): Viewport {
 // 오늘 날짜(KST)를 요청마다 계산하므로 정적 프리렌더를 끈다.
 export const dynamic = "force-dynamic";
 
-export default function HoondokLayout({ children }: { children: ReactNode }) {
+export default async function HoondokLayout({ children }: { children: ReactNode }) {
   if (!isHoondokEnabled()) notFound();
+  const isInApp = inAppBrowser((await headers()).get("user-agent") ?? "") !== null;
   return (
     // 디자인 스코프는 class 로 건다. Clarity 엄격 가림이 data-* 값을 점으로 바꿔, data-app 에 걸면 녹화가 맨 HTML 로 보인다.
     <div className="hd-app" data-app="hoondok">
@@ -93,7 +96,7 @@ export default function HoondokLayout({ children }: { children: ReactNode }) {
       <HoondokAppShell>{children}</HoondokAppShell>
       <OwlHelp />
       <HoondokNoticeSlot />
-      <HoondokInstallGuide />
+      <HoondokInstallGuide isInApp={isInApp} />
       <HoondokErrorListener />
       <HoondokPrefsSync />
       <HoondokServiceWorker />
