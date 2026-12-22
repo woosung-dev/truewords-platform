@@ -1,4 +1,4 @@
-import { safeLocalStorage as storage } from "@/lib/safe-storage";
+import { safeLocalStorage as storage, subscribeStorageEvent } from "@/lib/safe-storage";
 import { formatKstDate } from "../today";
 
 // 홈 화면 앱(standalone)에서 로그인하지 않은 사람에게 보이는 로그인 제안의 "나중에" 기록. push-prompt-storage 와 같은 규칙.
@@ -48,12 +48,4 @@ export function recordLoginPromptDecline(): void {
   }
 }
 
-export function subscribeLoginPrompt(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribeLoginPrompt = subscribeStorageEvent(CHANGE_EVENT);

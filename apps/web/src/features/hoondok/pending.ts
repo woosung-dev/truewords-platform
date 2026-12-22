@@ -1,7 +1,7 @@
 // 비로그인 상태의 "완료" 체크 (AC-016-02). localStorage 에 KST 날짜와 함께 두고 로그인 후 당일분만 소급한다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다.
 
-import { safeLocalStorage as storage } from "@/lib/safe-storage";
+import { safeLocalStorage as storage, subscribeStorageEvent } from "@/lib/safe-storage";
 import type { MissionKind } from "./missions-api";
 import { formatKstDate } from "./today";
 
@@ -55,12 +55,4 @@ export function clearPending(kind: MissionKind, expectedDate?: string, userId?: 
 }
 
 /** useSyncExternalStore 용 구독 — 같은 탭의 write/clear 와 다른 탭의 storage 이벤트. */
-export function subscribePending(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribePending = subscribeStorageEvent(CHANGE_EVENT);

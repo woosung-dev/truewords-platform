@@ -7,7 +7,7 @@
 // 모든 보내기는 한 줄로 세운다(serial).
 import type { UserPrefs, UserPrefsPatch } from "@truewords/api-client-ts/types";
 import { readDeviceOwner } from "@/features/identity/device-owner";
-import { localKeysWithPrefix, safeLocalStorage } from "@/lib/safe-storage";
+import { localKeysWithPrefix, safeLocalStorage, subscribeStorageEvent } from "@/lib/safe-storage";
 import { isUuid } from "@/lib/uuid";
 import { isRetryable } from "../api-errors";
 import { type CardLook, toLook } from "../cards/look";
@@ -214,14 +214,7 @@ export function readAccountPrefs(): AccountPrefs | null {
 }
 
 /** 같은 탭의 바뀜과 다른 탭의 storage 이벤트를 함께 듣는다 */
-export function subscribeAccountPrefs(onChange: () => void): () => void {
-  window.addEventListener(PREFS_CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(PREFS_CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribeAccountPrefs = subscribeStorageEvent(PREFS_CHANGE_EVENT);
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 
