@@ -2657,7 +2657,7 @@ export type EffectiveConfig = {
 /**
  * ErrorResponse
  *
- * 통합 에러 응답 포맷 (Flutter 소비 라우터 기준).
+ * 통합 에러 응답 포맷 (web·admin 공통).
  *
  * Attributes:
  * error_code: 프론트엔드 분기용 에러 코드 (예: INPUT_BLOCKED)
