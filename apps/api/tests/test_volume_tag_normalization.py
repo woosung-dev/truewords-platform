@@ -138,3 +138,133 @@ async def test_delete_volumes_does_not_delete_when_nothing_matches(volumes: list
     assert client.delete_count == 0
     assert result.deleted_volumes == []
     assert [s["volume"] for s in result.skipped] == volumes
+
+
+@pytest.mark.asyncio
+async def test_add_volume_tag_keeps_other_tags_per_chunk() -> None:
+    client = FakeQdrant(
+        (_nfc("천성경"), ["C", "A"]),
+        (_nfd("천성경"), "D"),
+        (_nfc("천성경"), ["A", "C"]),
+        (_nfc("천성경"), ["B"]),
+        (_nfc("천성경"), []),
+        # 빈 태그는 목록 안에 있으면 그대로 남는다.
+        (_nfc("천성경"), ["", "A"]),
+        (_nfc("평화경"), ["A"]),
+    )
+
+    result = await _service(client).add_volume_tag(_nfc("천성경"), "B")
+
+    assert client.sources == {
+        1: ["A", "B", "C"],
+        2: ["B", "D"],
+        3: ["A", "B", "C"],
+        4: ["B"],
+        5: ["B"],
+        6: ["", "A", "B"],
+        7: ["A"],
+    }
+    # 같은 source 조합은 한 번에 쓴다.
+    assert (["A", "B", "C"], [1, 3]) in client.writes
+    assert result.volume == _nfc("천성경")
+    assert result.updated_sources == ["", "A", "B", "C", "D"]
+    assert result.updated_chunks == 5
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("volume", ["vol.txt", "없는책"])
+async def test_add_volume_tag_without_change_returns_requested_source(volume: str) -> None:
+    client = FakeQdrant(("vol.txt", ["A", "B"]))
+
+    result = await _service(client).add_volume_tag(volume, "B")
+
+    assert client.writes == []
+    assert result.updated_sources == ["B"]
+    assert result.updated_chunks == 0
+
+
+@pytest.mark.asyncio
+async def test_remove_volume_tag_covers_both_forms() -> None:
+    client = FakeQdrant(
+        (_nfc("천성경"), ["B", "A"]),
+        (_nfd("천성경"), "B"),
+        (_nfc("천성경"), ["C"]),
+        (_nfd("천성경"), ["", "B"]),
+        (_nfc("평화경"), ["B"]),
+    )
+
+    result = await _service(client).remove_volume_tag(_nfd("천성경"), "B")
+
+    assert client.sources == {1: ["A"], 2: [], 3: ["C"], 4: [""], 5: ["B"]}
+    assert result.volume == _nfd("천성경")
+    # 손대지 않은 청크의 태그(C)는 결과에 넣지 않는다.
+    assert result.updated_sources == ["", "A"]
+    assert result.updated_chunks == 3
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("volume", ["vol.txt", "없는책"])
+async def test_remove_volume_tag_without_change_returns_empty(volume: str) -> None:
+    client = FakeQdrant(("vol.txt", ["A"]))
+
+    result = await _service(client).remove_volume_tag(volume, "B")
+
+    assert client.writes == []
+    assert result.updated_sources == []
+    assert result.updated_chunks == 0
+
+
+@pytest.mark.asyncio
+async def test_add_volume_tags_bulk_reports_updated_and_skipped() -> None:
+    client = FakeQdrant(
+        (_nfc("천성경"), ["A"]),
+        (_nfd("천성경"), ["", "C"]),
+        (_nfd("평화경"), "A"),
+        (_nfc("평화경"), ["B"]),
+        (_nfc("원리강론"), ["B", "A"]),
+        (_nfc("자서전"), ["A"]),
+    )
+    volumes = [_nfc("천성경"), _nfd("평화경"), _nfc("원리강론"), "없는책"]
+
+    result = await _service(client).add_volume_tags_bulk(volumes, "B")
+
+    assert client.scroll_count == 1
+    assert client.sources == {
+        1: ["A", "B"],
+        2: ["", "B", "C"],
+        3: ["A", "B"],
+        4: ["B"],
+        5: ["B", "A"],
+        6: ["A"],
+    }
+    # 응답에는 요청에 온 표기를 그대로 돌려준다.
+    assert result.updated_volumes == sorted([_nfc("천성경"), _nfd("평화경")])
+    assert result.skipped_volumes == [
+        {"volume": _nfc("원리강론"), "reason": "이미 태그가 있음"},
+        {"volume": "없는책", "reason": "Qdrant에 해당 volume 없음"},
+    ]
+    assert result.total_chunks_modified == 3
+
+
+@pytest.mark.asyncio
+async def test_remove_volume_tags_bulk_reports_updated_and_skipped() -> None:
+    client = FakeQdrant(
+        (_nfc("천성경"), ["B", "A"]),
+        (_nfd("천성경"), "B"),
+        (_nfd("평화경"), ["A", "B"]),
+        (_nfc("평화경"), ["", "B"]),
+        (_nfc("원리강론"), ["A"]),
+        (_nfc("자서전"), ["B"]),
+    )
+    volumes = [_nfc("천성경"), _nfd("평화경"), _nfc("원리강론"), "없는책"]
+
+    result = await _service(client).remove_volume_tags_bulk(volumes, "B")
+
+    assert client.scroll_count == 1
+    assert client.sources == {1: ["A"], 2: [], 3: ["A"], 4: [""], 5: ["A"], 6: ["B"]}
+    assert result.updated_volumes == sorted([_nfc("천성경"), _nfd("평화경")])
+    assert result.skipped_volumes == [
+        {"volume": _nfc("원리강론"), "reason": "이미 태그가 없음"},
+        {"volume": "없는책", "reason": "Qdrant에 해당 volume 없음"},
+    ]
+    assert result.total_chunks_modified == 4
