@@ -411,17 +411,7 @@ class AiDailyService:
 
     async def create(self, slug: str, start: int, end: int, audit, actor) -> AiDailyResponse:
         entry, paragraphs = await self.source(slug, start, end)
-        row = AiDailyContent(
-            volume=VOLUME,
-            toc_slug=slug,
-            location_label=location_label(entry, start, end),
-            paragraph_from=start,
-            paragraph_to=end,
-            source_paragraphs=paragraphs,
-            model=settings.hoondok_ai_daily_model,
-            created_by=actor,
-            generation_started_at=utcnow(),
-        )
+        row = self.generating_row(slug, start, end, entry, paragraphs, actor)
         await self.repo.save(row)
         await self.audit(row, audit, actor, "create", slug=slug, paragraph_from=start, paragraph_to=end)
         self.start_job(row.id, row.version)
@@ -442,17 +432,7 @@ class AiDailyService:
         """모두 검사한 뒤에만 만든다(전부 아니면 하나도 안 만든다). 생성은 한 작업이 차례로 돈다."""
         rows = []
         for item, (entry, paragraphs) in zip(items, await self.sources(items), strict=True):
-            row = AiDailyContent(
-                volume=VOLUME,
-                toc_slug=item.slug,
-                location_label=location_label(entry, item.paragraph_from, item.paragraph_to),
-                paragraph_from=item.paragraph_from,
-                paragraph_to=item.paragraph_to,
-                source_paragraphs=paragraphs,
-                model=settings.hoondok_ai_daily_model,
-                created_by=actor,
-                generation_started_at=utcnow(),
-            )
+            row = self.generating_row(item.slug, item.paragraph_from, item.paragraph_to, entry, paragraphs, actor)
             await self.repo.save(row)
             rows.append(row)
         for row in rows:
@@ -497,16 +477,7 @@ class AiDailyService:
                     raise
                 results.append(AiDailyBatchCheckItem(index=index, ok=False, error=str(exc.detail)))
                 continue
-            preview = AiDailyImportPreview(
-                slug=item.slug,
-                location_label=location_label(entry, item.paragraph_from, item.paragraph_to),
-                paragraph_from=item.paragraph_from,
-                paragraph_to=item.paragraph_to,
-                source_paragraphs=paragraphs,
-                draft=draft,
-                quote_ok=quote_matches(draft.key_sentence, paragraphs),
-                warnings=draft_warnings(draft),
-            )
+            preview = self.import_preview(item.slug, item.paragraph_from, item.paragraph_to, entry, paragraphs, draft)
             results.append(AiDailyBatchCheckItem(index=index, ok=True, preview=preview))
         return AiDailyBatchCheck(items=results)
 
@@ -534,6 +505,35 @@ class AiDailyService:
             )
         return [to_response(row) for row in rows]
 
+    def generating_row(
+        self, slug: str, start: int, end: int, entry: dict, paragraphs: list[str], actor
+    ) -> AiDailyContent:
+        return AiDailyContent(
+            volume=VOLUME,
+            toc_slug=slug,
+            location_label=location_label(entry, start, end),
+            paragraph_from=start,
+            paragraph_to=end,
+            source_paragraphs=paragraphs,
+            model=settings.hoondok_ai_daily_model,
+            created_by=actor,
+            generation_started_at=utcnow(),
+        )
+
+    def import_preview(
+        self, slug: str, start: int, end: int, entry: dict, paragraphs: list[str], draft: AiDailyDraft
+    ) -> AiDailyImportPreview:
+        return AiDailyImportPreview(
+            slug=slug,
+            location_label=location_label(entry, start, end),
+            paragraph_from=start,
+            paragraph_to=end,
+            source_paragraphs=paragraphs,
+            draft=draft,
+            quote_ok=quote_matches(draft.key_sentence, paragraphs),
+            warnings=draft_warnings(draft),
+        )
+
     def external_row(self, item: AiDailyImport, entry: dict, paragraphs: list[str], actor) -> AiDailyContent:
         return AiDailyContent(
             volume=VOLUME,
@@ -554,16 +554,7 @@ class AiDailyService:
         """외부 AI 결과를 검증해 검토용으로 돌려준다. 행·감사 기록을 만들지 않는다."""
         draft = parse_external(raw, strict)
         entry, paragraphs = await self.source(slug, start, end)
-        return AiDailyImportPreview(
-            slug=slug,
-            location_label=location_label(entry, start, end),
-            paragraph_from=start,
-            paragraph_to=end,
-            source_paragraphs=paragraphs,
-            draft=draft,
-            quote_ok=quote_matches(draft.key_sentence, paragraphs),
-            warnings=draft_warnings(draft),
-        )
+        return self.import_preview(slug, start, end, entry, paragraphs, draft)
 
     async def import_external(
         self, slug: str, start: int, end: int, draft: AiDailyDraft, source_label: str, audit, actor
