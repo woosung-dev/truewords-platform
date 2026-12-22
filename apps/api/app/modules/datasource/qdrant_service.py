@@ -39,9 +39,7 @@ class DataSourceQdrantService:
         self.client = client
         self.collection_name = collection_name
 
-    async def _scroll_all(
-        self, scroll_filter: dict | None, *, with_payload: list[str]
-    ) -> AsyncIterator[Any]:
+    async def _scroll_all(self, scroll_filter: dict | None, *, with_payload: list[str]) -> AsyncIterator[Any]:
         """필터에 맞는 point 를 1000개씩 끝까지 scroll 하며 하나씩 돌려준다."""
         offset = None
         while True:
@@ -88,9 +86,7 @@ class DataSourceQdrantService:
 
         return sorted(sources), chunk_count
 
-    async def get_category_stats(
-        self, category_keys: set[str]
-    ) -> list[CategoryDocumentStats]:
+    async def get_category_stats(self, category_keys: set[str]) -> list[CategoryDocumentStats]:
         """카테고리별 Qdrant 문서/청크 통계 — Facet API 기반.
 
         Qdrant 서버에서 group-by+count 집계를 수행하므로 전체 포인트 scroll
@@ -106,9 +102,7 @@ class DataSourceQdrantService:
             key="source",
             limit=_FACET_LIMIT,
         )
-        counts: dict[str, int] = {
-            str(hit.value): int(hit.count) for hit in source_facet
-        }
+        counts: dict[str, int] = {str(hit.value): int(hit.count) for hit in source_facet}
 
         # 2) 요청된 카테고리마다 volume 목록을 병렬로 조회
         async def _volumes_for_source(src: str) -> tuple[str, list[str]]:
@@ -155,9 +149,7 @@ class DataSourceQdrantService:
                 limit=_FACET_LIMIT,
             ),
         )
-        volume_chunks: dict[str, int] = {
-            str(h.value): int(h.count) for h in volume_facet if h.value
-        }
+        volume_chunks: dict[str, int] = {str(h.value): int(h.count) for h in volume_facet if h.value}
         sources = [str(h.value) for h in source_facet if h.value]
 
         # 3) source 별 volume 목록을 병렬 조회 → volume → sources 역매핑
@@ -191,9 +183,7 @@ class DataSourceQdrantService:
     async def add_volume_tag(self, volume: str, source: str) -> VolumeTagResponse:
         """문서에 카테고리 태그를 추가. 이미 있으면 무시."""
         # 적재 시기에 따라 volume 이 NFC·NFD 로 섞여 있어 두 형태를 모두 찾는다.
-        volume_forms = sorted(
-            {unicodedata.normalize("NFC", volume), unicodedata.normalize("NFD", volume)}
-        )
+        volume_forms = sorted({unicodedata.normalize("NFC", volume), unicodedata.normalize("NFD", volume)})
 
         # 해당 volume의 모든 청크 조회 → 같은 source 조합끼리 그룹핑
         groups: dict[frozenset[str], list] = {}
@@ -220,9 +210,7 @@ class DataSourceQdrantService:
             )
             updated += len(point_ids)
 
-        final_sources = sorted(
-            {source} | {s for fs in groups for s in fs}
-        ) if groups else [source]
+        final_sources = sorted({source} | {s for fs in groups for s in fs}) if groups else [source]
 
         return VolumeTagResponse(
             volume=volume,
@@ -230,18 +218,14 @@ class DataSourceQdrantService:
             updated_chunks=updated,
         )
 
-    async def add_volume_tags_bulk(
-        self, volumes: list[str], source: str
-    ) -> VolumeTagsBulkResponse:
+    async def add_volume_tags_bulk(self, volumes: list[str], source: str) -> VolumeTagsBulkResponse:
         """여러 volume에 동일 source 태그를 한 번의 scroll로 추가.
 
         Qdrant 내부 volume 페이로드가 NFC/NFD 혼재 가능 (과거 ingest 코드가 NFD,
         최근 코드는 NFC 저장). 검색어는 두 형태 모두 제공, 매칭 비교는 NFC canonical.
         """
         # 입력 NFC → 원본 매핑 (응답용)
-        input_nfc_to_original: dict[str, str] = {
-            unicodedata.normalize("NFC", v): v for v in volumes
-        }
+        input_nfc_to_original: dict[str, str] = {unicodedata.normalize("NFC", v): v for v in volumes}
         input_nfc_set = set(input_nfc_to_original.keys())
 
         # Qdrant 검색 후보: NFC + NFD 둘 다
@@ -298,9 +282,7 @@ class DataSourceQdrantService:
             total_chunks_modified=updated_chunks,
         )
 
-    async def remove_volume_tags_bulk(
-        self, volumes: list[str], source: str
-    ) -> VolumeTagsBulkResponse:
+    async def remove_volume_tags_bulk(self, volumes: list[str], source: str) -> VolumeTagsBulkResponse:
         """여러 volume에서 동일 source 태그를 한 번의 scroll로 제거.
 
         마지막 남은 태그를 제거하면 해당 volume은 source=[] 즉 "미분류"가 된다.
@@ -310,9 +292,7 @@ class DataSourceQdrantService:
 
         NFC/NFD 혼재 대응은 add_volume_tags_bulk와 동일.
         """
-        input_nfc_to_original: dict[str, str] = {
-            unicodedata.normalize("NFC", v): v for v in volumes
-        }
+        input_nfc_to_original: dict[str, str] = {unicodedata.normalize("NFC", v): v for v in volumes}
         input_nfc_set = set(input_nfc_to_original.keys())
 
         search_terms: set[str] = set()
@@ -375,14 +355,10 @@ class DataSourceQdrantService:
         실제 존재하지 않는 volume은 skipped에 사유와 함께 기록한다.
         """
         if not volumes:
-            return VolumeDeleteResponse(
-                deleted_volumes=[], total_chunks_deleted=0, skipped=[]
-            )
+            return VolumeDeleteResponse(deleted_volumes=[], total_chunks_deleted=0, skipped=[])
 
         # NFC 입력으로 정규화 (응답에 사용)
-        input_nfc_to_original: dict[str, str] = {
-            unicodedata.normalize("NFC", v): v for v in volumes
-        }
+        input_nfc_to_original: dict[str, str] = {unicodedata.normalize("NFC", v): v for v in volumes}
         input_nfc_set = set(input_nfc_to_original.keys())
 
         # Qdrant 검색 후보: NFC + NFD 둘 다
@@ -417,9 +393,7 @@ class DataSourceQdrantService:
                     delete_terms.append(nfd)
             await self.client.delete(
                 self.collection_name,
-                points_selector=build_filter(
-                    must=[field_match_any("volume", delete_terms)]
-                ),
+                points_selector=build_filter(must=[field_match_any("volume", delete_terms)]),
             )
 
         # 3) skipped 산출
@@ -450,9 +424,7 @@ class DataSourceQdrantService:
         """
         input_nfc = unicodedata.normalize("NFC", volume)
         input_nfd = unicodedata.normalize("NFD", volume)
-        search_terms = (
-            [input_nfc] if input_nfc == input_nfd else [input_nfc, input_nfd]
-        )
+        search_terms = [input_nfc] if input_nfc == input_nfd else [input_nfc, input_nfd]
 
         groups: dict[frozenset[str], list] = {}
         async for p in self._scroll_all(
@@ -524,9 +496,7 @@ class DataSourceQdrantService:
         main_text = str(payload.get("text", ""))
         volume = str(payload.get("volume", ""))
         main_idx_raw = payload.get("chunk_index")
-        main_chunk_index = (
-            int(main_idx_raw) if isinstance(main_idx_raw, (int, float)) else -1
-        )
+        main_chunk_index = int(main_idx_raw) if isinstance(main_idx_raw, (int, float)) else -1
 
         before_texts, after_texts = await self._fetch_chunk_context_texts(
             volume=volume,
@@ -621,4 +591,3 @@ def _coerce_sources(raw: Any) -> list[str]:
     if isinstance(raw, list):
         return [str(s) for s in raw if s]
     return []
-
