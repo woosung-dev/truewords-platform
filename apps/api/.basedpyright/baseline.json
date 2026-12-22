@@ -2184,24 +2184,6 @@
                 }
             }
         ],
-        "./scripts/ingest.py": [
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 42,
-                    "endColumn": 49,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportCallIssue",
-                "range": {
-                    "startColumn": 16,
-                    "endColumn": 27,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./scripts/seed_hoondok_journey.py": [
             {
                 "code": "reportCallIssue",
