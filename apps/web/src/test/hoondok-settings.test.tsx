@@ -190,7 +190,7 @@ describe("SCR-PWA-015 설치 안내 (상시 노출)", () => {
 });
 
 describe("SCR-PWA-015 요즘 마음 (DEC-PWA-035 D11)", () => {
-  it("책갈피 빌드에서 요즘 마음 묶음을 두고, 고른 마음을 저장하면 줄에 보인다 — 비로그인은 이 기기에 둔다", async () => {
+  it("말씀 카드 빌드에서 요즘 마음 묶음을 두고, 고른 마음을 저장하면 줄에 보인다 — 비로그인은 이 기기에 둔다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
     try {
       render(wrap(<SettingsScreen />));
@@ -209,7 +209,7 @@ describe("SCR-PWA-015 요즘 마음 (DEC-PWA-035 D11)", () => {
     }
   });
 
-  it("책갈피 플래그가 꺼지면 요즘 마음 묶음을 두지 않는다", async () => {
+  it("말씀 카드 플래그가 꺼지면 요즘 마음 묶음을 두지 않는다", async () => {
     render(wrap(<SettingsScreen />));
     expect(await screen.findByRole("link", { name: /개인정보 처리방침/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /요즘 마음/ })).toBeNull();

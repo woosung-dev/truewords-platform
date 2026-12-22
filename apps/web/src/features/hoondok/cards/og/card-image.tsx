@@ -120,7 +120,7 @@ function LinkImage({ card, assets }: { card: CardPublic; assets: ImageAssets }) 
       <div
         style={{ display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 64px", width: 560 }}
       >
-        <div style={{ fontSize: 58, color: C.ink, letterSpacing: -1 }}>오늘의 책갈피</div>
+        <div style={{ fontSize: 58, color: C.ink, letterSpacing: -1 }}>오늘의 말씀 카드</div>
         <div style={{ fontSize: 28, color: C.ink2, marginTop: 14, lineHeight: 1.4 }}>{card.source_label}</div>
         <div style={{ fontSize: 26, color: C.accent, marginTop: 28, letterSpacing: 2 }}>훈독</div>
       </div>
@@ -165,7 +165,7 @@ function CardImage({ card, assets }: { card: CardPublic; assets: ImageAssets }) 
           padding: `${70}px ${pad}px 0`,
         }}
       >
-        <div style={{ fontSize: 32, color: C.ink2, letterSpacing: 1 }}>오늘의 책갈피</div>
+        <div style={{ fontSize: 32, color: C.ink2, letterSpacing: 1 }}>오늘의 말씀 카드</div>
         <div style={{ width: 96, height: 2, background: C.ink3, opacity: 0.6, marginTop: 24 }} />
         <div
           style={{
@@ -654,7 +654,7 @@ export function collageImageElement({
           color: isNight ? "rgba(251,248,242,0.66)" : P.ink3,
         }}
       >
-        <div style={{ display: "flex" }}>나의 책갈피에서</div>
+        <div style={{ display: "flex" }}>나의 말씀 카드에서</div>
         <Mark size={38} color={isNight ? P.paper : P.ink} />
       </div>
     </div>

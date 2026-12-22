@@ -57,7 +57,7 @@ export function MoodSettingsCard() {
       {isEditing && (
         <DialogSheet title="요즘 마음" showCloseButton onClose={() => setDraft(null)}>
           <p className="ra-sub__lab" id={groupId}>
-            두 개까지 골라요. 다음 책갈피를 고를 때 담아 드려요.
+            두 개까지 골라요. 다음 말씀 카드를 고를 때 담아 드려요.
           </p>
           {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백이 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
           <div className="chips" role="group" aria-labelledby={groupId}>

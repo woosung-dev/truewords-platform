@@ -149,7 +149,7 @@ function CollectionNavigation({
       {isFirst && (
         <div className="bkc-first">
           <p className="bkc-first__note">
-            책갈피에서 ‘모음에 담기’를 누르면 이 모음에 먼저 담겨요. 이름은 바꿀 수 있어요.
+            말씀 카드에서 ‘모음에 담기’를 누르면 이 모음에 먼저 담겨요. 이름은 바꿀 수 있어요.
           </p>
           <p className="bkc-first__h">모음을 더 만든다면 이런 이름은 어때요</p>
           <div className="bkc-ideas">

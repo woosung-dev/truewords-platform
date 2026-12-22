@@ -38,7 +38,7 @@ export function kakaoFeedTemplate(card: FeedCard, look: CardLook, origin: string
   return {
     objectType: "feed" as const,
     content: {
-      title: `오늘의 책갈피 · ${card.work_title}`,
+      title: `오늘의 말씀 카드 · ${card.work_title}`,
       description: excerpt(card.text),
       imageUrl: `${origin}${photoCardImagePath(card.id, { ...look, format: "feed" })}`,
       imageWidth: FEED_IMAGE.width,

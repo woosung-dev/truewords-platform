@@ -405,7 +405,7 @@ describe("HoondokNoticeSlot — 설치 안내", () => {
     }
   });
 
-  it("설정·탭 바 없는 화면·받은 책갈피에는 싣지 않는다", () => {
+  it("설정·탭 바 없는 화면·받은 말씀 카드에는 싣지 않는다", () => {
     const restore = stubNavigator({ userAgent: DESKTOP_UA, maxTouchPoints: 0 });
     try {
       for (const path of ["/settings", "/onboarding", "/c/abc123"]) {

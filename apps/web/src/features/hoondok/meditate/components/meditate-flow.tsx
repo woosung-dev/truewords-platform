@@ -1158,7 +1158,7 @@ function Done({
         })}
       </ol>
 
-      <figure className="md-bm" aria-label="책갈피 카드 미리보기">
+      <figure className="md-bm" aria-label="말씀 카드 미리보기">
         <span className="md-bm__tassel" aria-hidden="true" />
         <div className="pc-frame">
           <div className="pc pc--feed pc--wide">

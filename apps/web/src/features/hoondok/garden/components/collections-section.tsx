@@ -5,7 +5,7 @@ import { isHoondokCardsEnabled } from "../../flag";
 import { recordsHref } from "../../records/records";
 
 const records = [
-  { kind: "bookmarks", label: "책갈피", name: "나의 책갈피", href: "/bookmarks" },
+  { kind: "bookmarks", label: "말씀 카드", name: "나의 말씀 카드", href: "/bookmarks" },
   { kind: "past", label: "지난 훈독", name: "지난 훈독", href: "/garden/past" },
   { kind: "marked", label: "북마크", name: "북마크", href: recordsHref({ tab: "bookmark" }) },
   { kind: "marks", label: "밑줄·노트", name: "나의 기록 · 밑줄·노트", href: "/records" },
@@ -49,8 +49,8 @@ export function CollectionsSection() {
         )}
       </div>
       {cards && (
-        <nav className="gd-shelf" aria-label="책갈피 바로가기">
-          <span>나의 책갈피</span>
+        <nav className="gd-shelf" aria-label="말씀 카드 바로가기">
+          <span>나의 말씀 카드</span>
           <Link href="/bookmarks">
             <LibraryBig size={18} aria-hidden="true" />
             책장

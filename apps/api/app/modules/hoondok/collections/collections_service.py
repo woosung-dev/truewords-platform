@@ -22,8 +22,8 @@ from app.modules.hoondok.collections.collections_schemas import (
     CollectionCardItem,
     CollectionCover,
     CollectionDetail,
-    CollectionMeditationItem,
     CollectionListResponse,
+    CollectionMeditationItem,
     CollectionNameInput,
     CollectionSummary,
     MeditationCardCollectionsResponse,
@@ -45,7 +45,9 @@ Entry = CollectionCardItem | CollectionMeditationItem
 
 
 class CardCollectionService:
-    def __init__(self, repo: CardCollectionRepository, cards: CardService, meditations: MeditationRecordService) -> None:
+    def __init__(
+        self, repo: CardCollectionRepository, cards: CardService, meditations: MeditationRecordService
+    ) -> None:
         self.repo = repo
         self.cards = cards
         self.meditations = meditations
@@ -72,7 +74,9 @@ class CardCollectionService:
             raise NotFoundError(NOT_FOUND)
         return collection
 
-    async def _entries(self, user_id: uuid.UUID, collection_id: uuid.UUID | None = None) -> dict[uuid.UUID, list[Entry]]:
+    async def _entries(
+        self, user_id: uuid.UUID, collection_id: uuid.UUID | None = None
+    ) -> dict[uuid.UUID, list[Entry]]:
         """모음마다 지금 보이는 항목(최근 담은 것 먼저). 책갈피는 공개 중인 것, 훈독 카드는 원문을 보여도 되는 것만."""
         bookmarks = {item.card.id: _receipt(item) for item in (await self.cards.my_cards(user_id, False)).items}
         meditations = {c.record_id: c for c in (await self.meditations.cards(user_id)).items}
@@ -95,7 +99,9 @@ class CardCollectionService:
         collection = await self.repo.save(CardCollection(user_id=user_id, name=data.name))
         return _summary(collection, [])
 
-    async def rename(self, user_id: uuid.UUID, collection_id: uuid.UUID, data: CollectionNameInput) -> CollectionSummary:
+    async def rename(
+        self, user_id: uuid.UUID, collection_id: uuid.UUID, data: CollectionNameInput
+    ) -> CollectionSummary:
         """기본 모음도 이름을 바꿀 수 있다."""
         collection = await self._owned(user_id, collection_id)
         collection.name = data.name
@@ -129,7 +135,7 @@ class CardCollectionService:
     ) -> CardCollectionsResponse:
         """이 책갈피가 속할 모음을 한 번에 정한다(멱등). 422 받지 않은 책갈피 → 404 남의·없는 모음 순으로 검사한다."""
         if not await self.repo.has_receipt(user_id, card_id):
-            raise InvalidError("받은 책갈피만 모음에 담을 수 있어요")
+            raise InvalidError("받은 말씀 카드만 모음에 담을 수 있어요")
         wanted = await self._set(user_id, ("bookmark", card_id), collection_ids)
         return CardCollectionsResponse(card_id=card_id, collection_ids=wanted)
 
@@ -186,7 +192,9 @@ def _entry(
     if item.card_id is not None and item.card_id in bookmarks:
         return CollectionCardItem(**bookmarks[item.card_id].model_dump(), kind="bookmark", added_at=added_at)
     if item.meditation_record_id is not None and item.meditation_record_id in meditations:
-        return CollectionMeditationItem(kind="meditation", added_at=added_at, card=meditations[item.meditation_record_id])
+        return CollectionMeditationItem(
+            kind="meditation", added_at=added_at, card=meditations[item.meditation_record_id]
+        )
     return None
 
 
