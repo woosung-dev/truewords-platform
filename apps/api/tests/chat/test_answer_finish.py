@@ -1,0 +1,258 @@
+"""답변 마무리(위기 안내·Safety·후처리·저장)의 겉 동작 고정 — 동기·스트림, 정상·중단·빈 답."""
+
+from __future__ import annotations
+
+import json
+import logging
+import uuid
+from collections.abc import Iterator
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from app.modules.cache.schemas import CacheHit
+from app.modules.chat.models import ResearchSession, SessionMessage
+from app.modules.chat.pipeline.stages.generation import PASTORAL_HOTLINE_FOOTER
+from app.modules.chat.schemas import ChatRequest
+from app.modules.chat.service import ChatService
+from app.modules.safety.output_filter import _PII_GUIDANCE, DISCLAIMER
+from app.modules.safety.term_substitution import TermRule
+from app.modules.search.hybrid import SearchResult
+
+NORMAL = "참사랑이란 무엇인가요?"
+CRISIS = "요즘 자살 생각이 들어요"
+FOOTER = PASTORAL_HOTLINE_FOOTER
+NOTICE = f"\n\n---\n_{DISCLAIMER}_"
+FEATURED = {"text": "아멘 말씀", "category": "위로", "source": "A", "volume": "1"}
+# 전화번호가 조각 경계에서 완성된다
+PII_PARTS = ["첫 문장입니다. ", "연락처는 010-1234", "-5678 입니다.", "표시 금지"]
+
+
+@pytest.fixture
+def env() -> Iterator[SimpleNamespace]:
+    session = ResearchSession(id=uuid.uuid4(), chatbot_config_id=None)
+    log: list[str] = []
+    saved: list[SessionMessage] = []
+
+    async def create_message(message: SessionMessage) -> SessionMessage:
+        message.id = uuid.uuid4()
+        saved.append(message)
+        log.append(f"save:{message.role.value}")
+        return message
+
+    async def pick(answer: str) -> dict[str, str]:
+        log.append("pick")
+        picked.append(answer)
+        return FEATURED
+
+    async def followups(ctx: Any) -> Any:
+        log.append("followups")
+        ctx.suggested_followups = ["아멘은 무엇인가요?"]
+        return ctx
+
+    async def closing(ctx: Any) -> Any:
+        log.append("closing")
+        ctx.closing = "아멘으로 마칩니다"
+        return ctx
+
+    picked: list[str] = []
+    repo = AsyncMock()
+    repo.create_session.return_value = session
+    repo.create_message.side_effect = create_message
+    repo.commit.side_effect = lambda: log.append("commit")
+    bots = AsyncMock()
+    bots.get_config_id.return_value = 1
+    bots.build_runtime_config.return_value = None
+    cache = AsyncMock()
+    cache.check_cache.return_value = None
+    cache.store_cache.side_effect = lambda **_: log.append("cache")
+    rules = AsyncMock()
+    rules.rules_for.return_value = []
+    service = ChatService(repo, bots, cache_service=cache, term_rule_service=rules)
+    results = [
+        SearchResult(text="아멘" * 150, volume="vol", chunk_index=0, score=0.9, source="A", chunk_id="chunk-0"),
+    ]
+    with (
+        patch(
+            "app.modules.chat.pipeline.stages.intent_classifier.classify_intent", AsyncMock(return_value="conceptual")
+        ),
+        patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", AsyncMock(return_value=[0.1])),
+        patch("app.modules.chat.pipeline.stages.search.cascading_search", AsyncMock(return_value=results)),
+        patch("app.modules.chat.service.pick_malssum_for_answer", pick),
+        patch.object(service.suggested_followups_stage, "execute", followups),
+        patch.object(service.closing_template_stage, "execute", closing),
+    ):
+        yield SimpleNamespace(service=service, cache=cache, rules=rules, saved=saved, picked=picked, log=log)
+
+
+async def _stream(env: SimpleNamespace, query: str, parts: list[str]) -> list[tuple[str, dict[str, Any]]]:
+    async def provider(*_args: Any, **_kwargs: Any):
+        for part in parts:
+            yield part
+
+    events: list[tuple[str, dict[str, Any]]] = []
+    with patch("app.modules.chat.service.generate_answer_stream", provider):
+        async for frame in env.service.process_chat_stream(ChatRequest(query=query, chatbot_id="test")):
+            head, data = frame.strip().split("\n", 1)
+            events.append((head.removeprefix("event: "), json.loads(data.removeprefix("data: "))))
+    return events
+
+
+async def _sync(env: SimpleNamespace, query: str, answer: str):
+    with patch("app.modules.chat.pipeline.stages.generation.generate_answer", AsyncMock(return_value=answer)):
+        return await env.service.process_chat(ChatRequest(query=query, chatbot_id="test"))
+
+
+@pytest.mark.parametrize(
+    ("query", "parts", "chunks", "answer"),
+    [
+        pytest.param(NORMAL, ["첫 문장. ", "다음"], ["첫 문장. ", "다음"], "첫 문장. 다음", id="normal"),
+        pytest.param(
+            CRISIS, ["첫 문장. ", "다음"], ["첫 문장. ", "다음", FOOTER], "첫 문장. 다음" + FOOTER, id="crisis"
+        ),
+        pytest.param(CRISIS, ["답." + FOOTER], ["답." + FOOTER], "답." + FOOTER, id="crisis-model-wrote-footer"),
+        pytest.param(NORMAL, PII_PARTS, ["첫 문장입니다.", _PII_GUIDANCE], _PII_GUIDANCE, id="aborted"),
+        pytest.param(
+            CRISIS,
+            PII_PARTS,
+            ["첫 문장입니다.", _PII_GUIDANCE, FOOTER],
+            _PII_GUIDANCE + FOOTER,
+            id="crisis-aborted",
+        ),
+        pytest.param(CRISIS, [], [FOOTER.lstrip("\n")], FOOTER.lstrip("\n"), id="crisis-empty"),
+    ],
+)
+async def test_stream_events_and_storage(
+    env: SimpleNamespace,
+    query: str,
+    parts: list[str],
+    chunks: list[str],
+    answer: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING, logger="app.modules.chat.pipeline.state"):
+        events = await _stream(env, query, parts)
+    assert "precondition failed" not in caplog.text
+
+    assert [name for name, _ in events] == ["chunk"] * len(chunks) + ["sources", "done"]
+    # 문장 단위로 붙잡았다 내보내므로 조각 경계까지 비교한다
+    assert [data["text"] for name, data in events if name == "chunk"] == chunks
+    final = answer + NOTICE
+    assert env.saved[-1].content == final
+    assert env.picked == [final]
+    assert env.cache.store_cache.await_args.kwargs["answer"] == final
+    assert env.log == ["save:user", "followups", "closing", "pick", "save:assistant", "cache", "commit"]
+    sources = events[-2][1]
+    assert sources["message_id"] == str(env.saved[-1].id)
+    assert sources["featured_malssum"] == FEATURED
+    assert sources["answer_mode"] == ("pastoral" if query == CRISIS else "standard")
+    assert len(sources["sources"][0]["text"]) == 200  # SSE 만 200자로 자른다
+    assert events[-1][1] == {"disclaimer": DISCLAIMER}
+
+
+@pytest.mark.parametrize(
+    ("query", "raw", "answer"),
+    [
+        pytest.param(NORMAL, "첫 문장. 다음", "첫 문장. 다음", id="normal"),
+        pytest.param(CRISIS, "첫 문장. 다음", "첫 문장. 다음" + FOOTER, id="crisis"),
+        pytest.param(NORMAL, "".join(PII_PARTS), _PII_GUIDANCE, id="filtered"),
+        # 동기 경로는 꼬리말을 붙인 뒤 전체를 거르므로 안내만 남는다(스트림과 다른 현재 동작)
+        pytest.param(CRISIS, "".join(PII_PARTS), _PII_GUIDANCE, id="crisis-filtered"),
+        pytest.param(CRISIS, "", FOOTER.lstrip("\n"), id="crisis-empty"),
+    ],
+)
+async def test_sync_response_and_storage(env: SimpleNamespace, query: str, raw: str, answer: str) -> None:
+    response = await _sync(env, query, raw)
+
+    final = answer + NOTICE
+    assert response.answer == final
+    assert env.saved[-1].content == final
+    assert env.picked == [final]
+    assert env.cache.store_cache.await_args.kwargs["answer"] == final
+    assert env.log == ["save:user", "followups", "closing", "pick", "save:assistant", "cache", "commit"]
+    assert response.message_id == env.saved[-1].id
+    assert response.featured_malssum is not None
+    assert len(response.sources[0].text) == 300
+
+
+async def test_empty_normal_answer_is_not_saved(env: SimpleNamespace) -> None:
+    """위기가 아닌 빈 답은 저장하지 않으며, 두 경로 모두 응답을 만들지 못하고 오류로 끝난다(현재 동작)."""
+    with pytest.raises(AttributeError):
+        await _stream(env, NORMAL, [])
+    with pytest.raises(AttributeError):
+        await _sync(env, NORMAL, "")
+    assert [m.role.value for m in env.saved] == ["user", "user"]
+    env.cache.store_cache.assert_not_awaited()
+    assert "commit" not in env.log
+
+
+async def test_terms_apply_to_shown_text_but_not_cache(env: SimpleNamespace) -> None:
+    """답 끝에 붙잡힌 낱말은 꼬리말과 이어서 바뀌고, 캐시와 출처는 원문으로 남는다."""
+    env.rules.rules_for.return_value = [TermRule("아멘", "아주")]
+    events = await _stream(env, CRISIS, ["우리는 아멘"])
+    shown = "우리는 아주" + FOOTER
+
+    assert "".join(data["text"] for name, data in events if name == "chunk") == shown
+    assert env.saved[-1].content == shown + NOTICE
+    assert env.cache.store_cache.await_args.kwargs["answer"] == "우리는 아멘" + FOOTER + NOTICE
+    sources = events[-2][1]
+    assert sources["closing"] == "아주로 마칩니다"
+    assert sources["suggested_followups"] == ["아주는 무엇인가요?"]
+    assert sources["sources"][0]["text"].startswith("아멘")
+
+    response = await _sync(env, CRISIS, "우리는 아멘")
+    assert response.answer == shown + NOTICE
+    assert response.closing == "아주로 마칩니다"
+    assert response.suggested_followups == ["아주는 무엇인가요?"]
+
+
+async def test_failed_extras_do_not_block_answer(env: SimpleNamespace) -> None:
+    failing = AsyncMock(side_effect=RuntimeError("synthetic"))
+    with (
+        patch.object(env.service.closing_template_stage, "execute", failing),
+        patch("app.modules.chat.service.pick_malssum_for_answer", failing),
+    ):
+        events = await _stream(env, NORMAL, ["답변"])
+        response = await _sync(env, NORMAL, "답변")
+    assert events[-2][1]["closing"] is None and events[-2][1]["featured_malssum"] is None
+    assert response.closing is None and response.featured_malssum is None
+    assert response.answer == "답변" + NOTICE
+
+
+async def test_cache_hit_keeps_stored_answer(env: SimpleNamespace) -> None:
+    """캐시 답은 면책 고지만 확인해 내보내고 위기 꼬리말·후처리·재저장을 거치지 않는다."""
+    env.cache.check_cache.return_value = CacheHit(
+        question="q", answer="캐시 답변", sources=[], score=0.95, created_at=1.0
+    )
+    events = await _stream(env, CRISIS, ["생성 금지"])
+    response = await _sync(env, CRISIS, "생성 금지")
+
+    assert [name for name, _ in events] == ["chunk", "sources", "done"]
+    assert events[0][1] == {"text": "캐시 답변" + NOTICE}
+    assert response.answer == "캐시 답변" + NOTICE
+    assert env.saved[1].content == env.saved[3].content == "캐시 답변" + NOTICE
+    assert env.log == ["save:user", "save:assistant", "commit", "pick"] * 2
+    env.cache.store_cache.assert_not_awaited()
+
+
+@pytest.mark.parametrize("read", [1, 3], ids=["during-generation", "at-footer"])
+async def test_client_disconnect_saves_nothing(
+    env: SimpleNamespace, read: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    async def provider(*_args: Any, **_kwargs: Any):
+        yield "첫 문장. "
+        yield "다음"
+
+    with (
+        patch("app.modules.chat.service.generate_answer_stream", provider),
+        caplog.at_level(logging.WARNING, logger="app.modules.chat.pipeline.state"),
+    ):
+        stream = env.service.process_chat_stream(ChatRequest(query=CRISIS, chatbot_id="test"))
+        for _ in range(read):
+            await anext(stream)
+        await stream.aclose()
+
+    assert "to=STREAM_ABORTED reason=client_disconnect" in caplog.text
+    assert env.log == ["save:user"]
