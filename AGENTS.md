@@ -42,6 +42,6 @@
 
 - 작업 완료 전 `make verify`를 실행하고 통과시킨다: `make fix`(lint --fix → format) 뒤 `make ci`(ci.yml과 같은 전체 검사). 전제는 uv·pnpm·Docker 데몬·`origin/main`이다. 환경 때문에 돌리지 못한 단계는 생략 사실과 이유를 보고한다. E2E가 필요한 변경은 `make e2e`를 추가한다. 스타일은 도구가 정하므로 글로 된 스타일 규칙을 따로 두지 않는다.
 - 검사 설정(tsconfig `strict`, `biome.json` 규칙, Ruff `select`, basedpyright 모드)을 완화하지 않는다.
-- 검사 끄기 주석(`// biome-ignore`, `@ts-expect-error`, `@ts-nocheck`, `# noqa`, `# ruff: noqa`, `# type: ignore`, `# pyright: ignore`, `# fmt: off`)을 임의로 추가하지 않는다. 원인을 고친다. 고칠 수 없으면 사용자 승인을 받은 뒤에만 `node tooling/checks/ignore-ratchet.mjs --update --allow-increase=<파일>`로 그 파일의 baseline을 올린다. CI는 늘어난 주석과 줄었는데 낮추지 않은 baseline을 모두 막는다. basedpyright baseline(`--writebaseline`)을 늘리는 것도 같은 승인이 필요하다 — 포맷으로 위치만 옮겨진 항목은 `make fix`가 자동으로 맞춘다.
+- 검사 끄기 주석(`// biome-ignore`, `@ts-expect-error`, `@ts-nocheck`, `# noqa`, `# ruff: noqa`, `# type: ignore`, `# pyright: ignore`, `# fmt: off`)을 임의로 추가하지 않는다. 원인을 고친다. 고칠 수 없으면 사용자 승인을 받은 뒤에만 `node tooling/checks/ignore-ratchet.mjs --update --allow-increase=<파일>`로 그 파일의 baseline을 올린다. CI는 늘어난 주석과 줄었는데 낮추지 않은 baseline을 모두 막는다. basedpyright baseline(`--writebaseline`)을 늘리는 것도 같은 승인이 필요하다 — 포맷으로 위치만 옮겨진 항목은 `make fix`가 자동으로 맞춘다(API 변경을 이미 커밋했으면 `node tooling/checks/pyright-baseline.mjs`를 직접 실행한다).
 - API Python 린트·import 정렬·포맷은 전체에 강제한다(`alembic/versions` 제외). 일괄 포맷 커밋은 `.git-blame-ignore-revs`에 적고, SHA가 바뀌지 않게 merge commit으로 머지한다.
 - 루트 의존성: `pnpm install --frozen-lockfile`. 로컬 환경과 운영 절차: `docs/runbooks/environment-setup.md`, `infra/oracle-vm/README.md`.
