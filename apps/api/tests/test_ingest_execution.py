@@ -25,9 +25,7 @@ def execution(tmp_path, monkeypatch):
         Mock(return_value={"volume": "v", "title": "제목", "date": ""}),
     )
     monkeypatch.setattr(service, "classify_book_series", Mock(return_value=""))
-    monkeypatch.setattr(
-        service, "chunk_recursive", Mock(return_value=[object(), object(), object()])
-    )
+    monkeypatch.setattr(service, "chunk_recursive", Mock(return_value=[object(), object(), object()]))
     snapshot = AsyncMock(return_value=(["B"], 0))
     monkeypatch.setattr(service, "_get_existing_snapshot", snapshot)
     ingest = Mock(
@@ -52,9 +50,7 @@ def execution(tmp_path, monkeypatch):
             run_async=asyncio.run,
         )
 
-    return SimpleNamespace(
-        path=path, repo=repo, snapshot=snapshot, ingest=ingest, delete=delete, run=run
-    )
+    return SimpleNamespace(path=path, repo=repo, snapshot=snapshot, ingest=ingest, delete=delete, run=run)
 
 
 def job(status, *, same_hash=True, processed=3, total=3):
@@ -80,16 +76,12 @@ def test_skip_completed_same_content_does_not_delete_or_embed(execution):
 @pytest.mark.parametrize("policy", ["merge", "replace", "skip"])
 def test_completed_changed_content_restarts_from_zero(execution, policy):
     e = execution
-    e.repo.get_by_volume_key.return_value = job(
-        IngestionStatus.COMPLETED, same_hash=False
-    )
+    e.repo.get_by_volume_key.return_value = job(IngestionStatus.COMPLETED, same_hash=False)
     e.snapshot.return_value = (["B"], 3)
     e.run(policy)
     e.delete.assert_called_once()
     assert e.ingest.call_args.kwargs["start_chunk"] == 0
-    assert e.ingest.call_args.kwargs["payload_sources"] == (
-        None if policy == "replace" else ["A", "B"]
-    )
+    assert e.ingest.call_args.kwargs["payload_sources"] == (None if policy == "replace" else ["A", "B"])
     e.repo.complete_job.assert_awaited_once_with("말씀.txt", 3, total_chunks=3)
     assert not e.path.exists()
 

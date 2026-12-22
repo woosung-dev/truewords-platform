@@ -174,12 +174,14 @@ def process_file_standard(
 
     def run_repo(fn):
         """Repository 작업을 메인 loop에 제출하고 결과를 blocking으로 받는다."""
+
         async def _exec():
             async with async_session_factory() as session:
                 repo = IngestionJobRepository(session)
                 result = await fn(repo)
                 await repo.commit()
                 return result
+
         future = asyncio.run_coroutine_threadsafe(_exec(), loop)
         return future.result()
 
@@ -189,14 +191,25 @@ def process_file_standard(
         return future.result()
 
     _run_file_standard(
-        file_path, filename, source, on_duplicate,
-        run_repo=run_repo, run_async=run_async, embed_client=embed_client,
+        file_path,
+        filename,
+        source,
+        on_duplicate,
+        run_repo=run_repo,
+        run_async=run_async,
+        embed_client=embed_client,
     )
 
 
 def _run_file_standard(
-    file_path: Path, filename: str, source: str, on_duplicate: str, *,
-    run_repo, run_async, embed_client: genai.Client | None = None,
+    file_path: Path,
+    filename: str,
+    source: str,
+    on_duplicate: str,
+    *,
+    run_repo,
+    run_async,
+    embed_client: genai.Client | None = None,
 ) -> None:
     """실제 적재 정책과 I/O 실행. DB·비동기 위임 adapter는 진입점이 조립한다."""
     volume_key = unicodedata.normalize("NFC", filename)
@@ -208,7 +221,9 @@ def _run_file_standard(
 
         logger.info(
             "[%s] 처리 시작 (file_path=%s, on_duplicate=%s)",
-            volume_key, file_path, on_duplicate,
+            volume_key,
+            file_path,
+            on_duplicate,
         )
 
         # 1. 텍스트 추출
@@ -244,27 +259,26 @@ def _run_file_standard(
             preserved_total = strategy["preserved_total"]
             logger.info(
                 "[%s] skip + COMPLETED + content_hash 일치(%d/%d청크) → 임베딩 생략 (Gemini 호출 0회)",
-                volume_key, preserved_processed, preserved_total,
+                volume_key,
+                preserved_processed,
+                preserved_total,
             )
-            run_repo(
-                lambda r: r.complete_job(
-                    volume_key, preserved_processed, total_chunks=preserved_total
-                )
-            )
+            run_repo(lambda r: r.complete_job(volume_key, preserved_processed, total_chunks=preserved_total))
             run_repo(lambda r: r.update_content_hash(volume_key, new_hash))
             return
 
         # 5. 문서 청킹 — Phase 2.4 운영 기본 (dev-log 51) Recursive 700/150
         # + Phase 3 dev-log 53 권고 — book_series 자동 분류
         book_series = classify_book_series(file_path)
-        chunks = chunk_recursive(text, volume=volume, source=source,
-                                 title=meta["title"], date=meta["date"])
+        chunks = chunk_recursive(text, volume=volume, source=source, title=meta["title"], date=meta["date"])
         if book_series:
             for c in chunks:
                 c.book_series = book_series
         logger.info(
             "[%s] 청킹 완료 (%d개 청크, recursive, book_series=%r)",
-            volume_key, len(chunks), book_series,
+            volume_key,
+            len(chunks),
+            book_series,
         )
 
         # 6. ADR-30 P1: COMPLETED 재업로드는 reset 후 0부터 적재. start_chunk 자동 재개를
@@ -278,7 +292,9 @@ def _run_file_standard(
             )
             logger.info(
                 "[%s] 재업로드 reset: 기존 %d청크 삭제 + start_chunk=0 (on_duplicate=%s)",
-                volume_key, existing_chunk_count, on_duplicate,
+                volume_key,
+                existing_chunk_count,
+                on_duplicate,
             )
             start_chunk = 0
         else:
@@ -286,7 +302,10 @@ def _run_file_standard(
             if start_chunk > 0:
                 logger.info(
                     "[%s] Qdrant %d청크 확인 → %d번부터 재개 (총 %d청크)",
-                    volume_key, start_chunk, start_chunk, len(chunks),
+                    volume_key,
+                    start_chunk,
+                    start_chunk,
+                    len(chunks),
                 )
 
         # 7. RUNNING 상태 + total_chunks 저장
@@ -303,7 +322,11 @@ def _run_file_standard(
         if payload_sources is not None:
             logger.info(
                 "[%s] %s 정책: 기존 source=%s + 신규 '%s' → 적재 source=%s",
-                volume_key, on_duplicate, existing_sources, source, payload_sources,
+                volume_key,
+                on_duplicate,
+                existing_sources,
+                source,
+                payload_sources,
             )
 
         # 9. 임베딩 + 적재 (upsert마다 on_progress 콜백으로 DB 갱신)
@@ -311,8 +334,10 @@ def _run_file_standard(
             run_repo(lambda r: r.update_progress(volume_key, abs_processed))
 
         stats = ingest_chunks(
-            settings.collection_name, chunks,
-            start_chunk=start_chunk, title=meta["title"],
+            settings.collection_name,
+            chunks,
+            start_chunk=start_chunk,
+            title=meta["title"],
             on_progress=on_progress,
             payload_sources=payload_sources,
             client=embed_client,
@@ -323,17 +348,15 @@ def _run_file_standard(
         if stats.get("is_partial"):
             logger.warning(
                 "[%s] 부분 적재 (%d/%d청크, %.1f초) — 재업로드로 이어서 처리 가능",
-                volume_key, stats["chunk_count"], stats["total_chunks"], stats["elapsed_sec"],
+                volume_key,
+                stats["chunk_count"],
+                stats["total_chunks"],
+                stats["elapsed_sec"],
             )
             run_repo(lambda r: r.mark_partial(volume_key, final_processed))
         else:
-            logger.info("[%s] 적재 완료 (%d청크, %.1f초)",
-                        volume_key, stats["chunk_count"], stats["elapsed_sec"])
-            run_repo(
-                lambda r: r.complete_job(
-                    volume_key, len(chunks), total_chunks=len(chunks)
-                )
-            )
+            logger.info("[%s] 적재 완료 (%d청크, %.1f초)", volume_key, stats["chunk_count"], stats["elapsed_sec"])
+            run_repo(lambda r: r.complete_job(volume_key, len(chunks), total_chunks=len(chunks)))
             run_repo(lambda r: r.update_content_hash(volume_key, new_hash))
 
     except Exception as e:
