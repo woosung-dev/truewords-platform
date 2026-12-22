@@ -39,7 +39,7 @@ import { ImageUploadNode } from "@/components/tiptap-node/image-upload-node/imag
 import { ArrowLeftIcon } from "@/components/tiptap-icons/arrow-left-icon";
 import { HighlighterIcon } from "@/components/tiptap-icons/highlighter-icon";
 import { LinkIcon } from "@/components/tiptap-icons/link-icon";
-import { Images, Library, Settings2, Table2, Trash2, Video, GalleryHorizontalEnd } from "lucide-react";
+import { Images, Library, Settings2, Table2, Trash2, Video } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import "@/styles/tiptap-editor-globals.scss";
 import "@/components/tiptap-node/blockquote-node/blockquote-node.scss";
@@ -98,13 +98,11 @@ export function SummaryEditor({
   onChange,
   assets = [],
   onUpload,
-  onUseForCarousel,
 }: {
   content: JSONContent;
   onChange: (content: JSONContent) => void;
   assets?: SummaryMediaResponse[];
   onUpload?: (file: File) => Promise<SummaryMediaResponse>;
-  onUseForCarousel?: (assetId: string, alt: string, caption: string) => void;
 }) {
   const uploadRef = useRef(onUpload);
   const [assetURLs] = useState(() => new Map(assets.map((asset) => [asset.id, asset.url])));
@@ -455,20 +453,6 @@ export function SummaryEditor({
               >
                 <Settings2 className="tiptap-button-icon" />
               </Button>
-              {onUseForCarousel && (
-                <Button
-                  type="button"
-                  data-style="ghost"
-                  aria-label="요약 카드에도 사용"
-                  tooltip="요약 카드에도 사용"
-                  onClick={() => {
-                    const a = editor.getAttributes("image");
-                    onUseForCarousel(a.asset_id, a.alt, a.caption);
-                  }}
-                >
-                  <GalleryHorizontalEnd className="tiptap-button-icon" />
-                </Button>
-              )}
               <Button
                 type="button"
                 data-style="ghost"
