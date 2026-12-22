@@ -31,12 +31,10 @@ type Phase = "wait" | "moment" | "read" | "fold";
 
 export function BookmarkScreen({
   card,
-  today,
   from,
   below,
 }: {
   card: CardPublic;
-  today: string;
   from?: string;
   /** 보내기 줄 아래에 둘 내용(이번 주 엮인 줄). 같은 칼럼·버튼 묶음 안에 둬서 폭과 나타나는 모션을 맞춘다 */
   below?: ReactNode;
