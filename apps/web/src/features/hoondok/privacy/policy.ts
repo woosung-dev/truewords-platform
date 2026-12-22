@@ -3,13 +3,14 @@
 // 바뀌면 이 파일과 화면 본문을 함께 고치고 시행일을 올린다. 법적 운영 주체는 아직 정해지지 않았다(docs/TODO.md) — 정해지면 바꾼다.
 
 /** 화면에 보이는 시행일. 내용을 바꾸면 새 날짜로 올리고 PRIVACY_HISTORY 에 이전 날짜를 남긴다. */
-export const PRIVACY_EFFECTIVE_DATE = "2026년 12월 21일";
+export const PRIVACY_EFFECTIVE_DATE = "2026년 12월 22일";
 
 /** 처리방침 버전. 문구·형식만 바꿔도 올린다. */
-export const PRIVACY_VERSION = "2.0";
+export const PRIVACY_VERSION = "2.1";
 
 /** 이전 시행일 (최신이 앞). 화면에는 싣지 않고 기록으로만 남긴다. */
 export const PRIVACY_HISTORY: readonly string[] = [
+  "2026년 12월 21일",
   "2026년 12월 24일",
   "2026년 12월 15일",
   "2026년 12월 13일",
@@ -50,7 +51,7 @@ export const PRIVACY_ITEMS: readonly PrivacyItem[] = [
   },
   {
     purpose: "오류 확인·방문 통계",
-    items: "접속 정보(기기·브라우저), 이용 기록, 오류 기록 — 질문·검색어 내용 제외",
+    items: "접속 정보(기기·브라우저, 대략적 지역), 이용 기록, 검색어, 오류 기록 — 이름·이메일 제외",
     period: "제3조 표의 기간",
   },
 ];
@@ -104,14 +105,17 @@ export const PRIVACY_PROCESSORS: readonly PrivacyProcessor[] = [
     name: "Google LLC (Google 애널리틱스)",
     country: "미국",
     purpose: "방문 통계",
-    items: "접속 정보 (기기·브라우저 정보, 대략적 지역), 본 화면 주소 — 이름·이메일·질문·검색어 제외",
-    period: "최대 2개월",
+    // GA "사이트 검색"은 주소의 q 값을 검색어로 남긴다. /search 뿐 아니라 /ask/new?q= 로 넘긴 문장도 해당된다(데이터 수정의 q 가리기는 주소에만 적용).
+    // 보관 기간은 GA 사용자 데이터 14개월 + "새 사용자 활동 발생 시 재설정" 켬 기준이다(이벤트 데이터는 2개월).
+    items:
+      "접속 정보 (기기·브라우저 정보, 대략적 지역), 본 화면 주소, 검색어 (새 질문 화면으로 넘긴 문장 포함) — 이름·이메일 제외",
+    period: "마지막 방문 후 최대 14개월",
   },
   {
     name: "Microsoft Corporation (Clarity)",
     country: "미국",
     purpose: "화면 이용 분석",
-    items: "접속 정보 (기기·브라우저 정보), 누름·스크롤 기록 (화면 글자는 가림)",
-    period: "최대 13개월",
+    items: "접속 정보 (기기·브라우저 정보, 대략적 지역), 본 화면 주소, 누름·스크롤 기록 (화면 글자는 가림)",
+    period: "최대 9개월",
   },
 ];
