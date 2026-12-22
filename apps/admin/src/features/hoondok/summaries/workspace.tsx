@@ -270,6 +270,10 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
     pendingDraft.current = { timer, write };
     return () => clearTimeout(timer);
   }, [values, record, assets, dirty, recoveryKey, recoveryReady, storageUnavailable, openingEdit]);
+  // 미리보기를 누를 때 묶음을 못 받으면 편집 화면 전체가 오류 화면이 된다. 화면이 뜬 뒤 미리 받아 둔다.
+  useEffect(() => {
+    void import("./summary-preview").catch(() => {});
+  }, []);
   useEffect(() => {
     const flush = () => pendingDraft.current?.write();
     window.addEventListener("pagehide", flush);
