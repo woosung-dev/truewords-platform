@@ -115,7 +115,7 @@
   }
 }
 
-/* 위탁 표의 국가 칸(2열)은 짧은 낱말이라 줄을 바꾸지 않는다 */
-.pv-table--wide td:nth-child(2) {
+/* 위탁 표(pv-table--proc)의 국가 칸(2열)은 짧은 낱말이라 줄을 바꾸지 않는다. 제1조 표의 항목 칸은 길어서 걸지 않는다 */
+.pv-table--proc td:nth-child(2) {
   white-space: nowrap;
 }
