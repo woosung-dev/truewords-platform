@@ -1,7 +1,6 @@
 """분석 대시보드 SQL 집계 쿼리."""
 
 from datetime import timedelta
-
 from uuid import UUID
 
 from sqlalchemy import text
@@ -11,9 +10,7 @@ from app.core.common.clock import utcnow
 
 # 긍정 폴러리티 판별 집합 (native enum 은 대문자 name 으로 저장됨).
 # HELPFUL = 그냥 좋아요/기타 버킷, 나머지는 긍정 세분 사유. 긍정값 추가 시 여기만 수정.
-POSITIVE_FEEDBACK_SQL = (
-    "('HELPFUL','ACCURATE','WELL_CITED','EASY_TO_UNDERSTAND','COMFORTING')"
-)
+POSITIVE_FEEDBACK_SQL = "('HELPFUL','ACCURATE','WELL_CITED','EASY_TO_UNDERSTAND','COMFORTING')"
 
 
 class AnalyticsRepository:
@@ -93,9 +90,7 @@ class AnalyticsRepository:
             {
                 "date": str(row.date),
                 "mode": row.mode,
-                "persona_overridden": (
-                    None if row.persona_overridden is None else bool(row.persona_overridden)
-                ),
+                "persona_overridden": (None if row.persona_overridden is None else bool(row.persona_overridden)),
                 "count": row.count,
             }
             for row in result.all()
@@ -279,57 +274,11 @@ class AnalyticsRepository:
                 "asked_at": row.asked_at,
             }
 
-        # 4) 출처 조회 — assistant 메시지 기준
-        citations_map: dict[UUID, list[dict]] = {aid: [] for aid in assistant_ids}
-        cite_result = await self.session.execute(
-            text("""
-                SELECT
-                    message_id,
-                    source,
-                    volume,
-                    chapter,
-                    text_snippet,
-                    relevance_score,
-                    rank_position
-                FROM answer_citations
-                WHERE message_id = ANY(:ids)
-                ORDER BY rank_position ASC
-            """),
-            {"ids": assistant_ids},
-        )
-        for row in cite_result.all():
-            citations_map.setdefault(row.message_id, []).append({
-                "source": row.source,
-                "volume": row.volume,
-                "chapter": row.chapter,
-                "text_snippet": row.text_snippet,
-                "relevance_score": float(row.relevance_score),
-                "rank_position": row.rank_position,
-            })
+        # 4) 출처·피드백 조회 — assistant 메시지 기준
+        citations_map = await self._citations_by_message(assistant_ids)
+        feedback_map = await self._latest_feedback_by_message(assistant_ids)
 
-        # 5) 피드백 조회 — assistant 메시지 기준 최신 1건
-        feedback_map: dict[UUID, dict] = {}
-        fb_result = await self.session.execute(
-            text("""
-                SELECT DISTINCT ON (message_id)
-                    message_id,
-                    feedback_type,
-                    comment,
-                    created_at
-                FROM answer_feedback
-                WHERE message_id = ANY(:ids)
-                ORDER BY message_id, created_at DESC
-            """),
-            {"ids": assistant_ids},
-        )
-        for row in fb_result.all():
-            feedback_map[row.message_id] = {
-                "feedback_type": row.feedback_type,
-                "comment": row.comment,
-                "created_at": row.created_at,
-            }
-
-        # 6) 조합
+        # 5) 조합
         occurrences: list[dict] = []
         for row in occ_rows:
             aid = row.assistant_message_id
@@ -337,25 +286,27 @@ class AnalyticsRepository:
             # user 메시지가 없는 이례적 케이스는 assistant 시점으로 폴백
             asked_at = user_info["asked_at"] if user_info else row.answered_at
             user_message_id = user_info["user_message_id"] if user_info else None
-            occurrences.append({
-                "search_event_id": row.search_event_id,
-                "user_message_id": user_message_id,
-                "assistant_message_id": aid,
-                "session_id": row.session_id,
-                "chatbot_id": row.chatbot_id,
-                "chatbot_name": row.chatbot_name,
-                "participant_name": row.participant_name,
-                "participant_category": row.participant_category,
-                "asked_at": asked_at,
-                "rewritten_query": row.rewritten_query,
-                "search_tier": row.search_tier,
-                "total_results": row.total_results,
-                "latency_ms": row.latency_ms,
-                "applied_filters": row.applied_filters or {},
-                "answer_text": row.answer_text,
-                "citations": citations_map.get(aid, []),
-                "feedback": feedback_map.get(aid),
-            })
+            occurrences.append(
+                {
+                    "search_event_id": row.search_event_id,
+                    "user_message_id": user_message_id,
+                    "assistant_message_id": aid,
+                    "session_id": row.session_id,
+                    "chatbot_id": row.chatbot_id,
+                    "chatbot_name": row.chatbot_name,
+                    "participant_name": row.participant_name,
+                    "participant_category": row.participant_category,
+                    "asked_at": asked_at,
+                    "rewritten_query": row.rewritten_query,
+                    "search_tier": row.search_tier,
+                    "total_results": row.total_results,
+                    "latency_ms": row.latency_ms,
+                    "applied_filters": row.applied_filters or {},
+                    "answer_text": row.answer_text,
+                    "citations": citations_map.get(aid, []),
+                    "feedback": feedback_map.get(aid),
+                }
+            )
 
         return {
             "query_text": query_text,
@@ -378,11 +329,7 @@ class AnalyticsRepository:
         polarity == "negative" → feedback_type NOT IN (긍정 집합)
         days <= 0 → 전체 기간(날짜 필터 없음).
         """
-        polarity_clause = (
-            f"IN {POSITIVE_FEEDBACK_SQL}"
-            if polarity == "positive"
-            else f"NOT IN {POSITIVE_FEEDBACK_SQL}"
-        )
+        polarity_clause = f"IN {POSITIVE_FEEDBACK_SQL}" if polarity == "positive" else f"NOT IN {POSITIVE_FEEDBACK_SQL}"
         date_filter = ""
         params: dict = {"limit": limit, "offset": offset}
         if days > 0:
@@ -436,9 +383,61 @@ class AnalyticsRepository:
             for row in result.all()
         ]
 
-    async def get_negative_feedback(self, limit: int = 20, offset: int = 0) -> list[dict]:
-        """기존 호출자 호환용 wrapper."""
-        return await self.get_feedback_list("negative", limit, offset)
+    async def _citations_by_message(self, message_ids: list[UUID]) -> dict[UUID, list[dict]]:
+        """메시지별 출처 (rank 순). 출처가 없는 메시지는 키가 없다."""
+        result = await self.session.execute(
+            text("""
+                SELECT
+                    message_id,
+                    source,
+                    volume,
+                    chapter,
+                    text_snippet,
+                    relevance_score,
+                    rank_position
+                FROM answer_citations
+                WHERE message_id = ANY(:ids)
+                ORDER BY rank_position ASC
+            """),
+            {"ids": message_ids},
+        )
+        citations: dict[UUID, list[dict]] = {}
+        for row in result.all():
+            citations.setdefault(row.message_id, []).append(
+                {
+                    "source": row.source,
+                    "volume": row.volume,
+                    "chapter": row.chapter,
+                    "text_snippet": row.text_snippet,
+                    "relevance_score": float(row.relevance_score),
+                    "rank_position": row.rank_position,
+                }
+            )
+        return citations
+
+    async def _latest_feedback_by_message(self, message_ids: list[UUID]) -> dict[UUID, dict]:
+        """메시지별 최신 피드백 1건. 피드백이 없는 메시지는 키가 없다."""
+        result = await self.session.execute(
+            text("""
+                SELECT DISTINCT ON (message_id)
+                    message_id,
+                    feedback_type,
+                    comment,
+                    created_at
+                FROM answer_feedback
+                WHERE message_id = ANY(:ids)
+                ORDER BY message_id, created_at DESC
+            """),
+            {"ids": message_ids},
+        )
+        return {
+            row.message_id: {
+                "feedback_type": row.feedback_type,
+                "comment": row.comment,
+                "created_at": row.created_at,
+            }
+            for row in result.all()
+        }
 
     async def get_session_detail(self, session_id: UUID) -> dict | None:
         """세션 전체 메시지 + 반응/피드백/출처 inline (시간순).
@@ -494,49 +493,11 @@ class AnalyticsRepository:
                 "messages": [],
             }
 
-        # 3) 피드백 — 메시지별 최신 1건
-        feedback_map: dict[UUID, dict] = {}
-        fb_result = await self.session.execute(
-            text("""
-                SELECT DISTINCT ON (message_id)
-                    message_id, feedback_type, comment, created_at
-                FROM answer_feedback
-                WHERE message_id = ANY(:ids)
-                ORDER BY message_id, created_at DESC
-            """),
-            {"ids": msg_ids},
-        )
-        for row in fb_result.all():
-            feedback_map[row.message_id] = {
-                "feedback_type": row.feedback_type,
-                "comment": row.comment,
-                "created_at": row.created_at,
-            }
+        # 3) 피드백·출처
+        feedback_map = await self._latest_feedback_by_message(msg_ids)
+        cite_map = await self._citations_by_message(msg_ids)
 
-        # 4) 출처 (assistant 메시지)
-        cite_map: dict[UUID, list[dict]] = {}
-        ce_result = await self.session.execute(
-            text("""
-                SELECT
-                    message_id, source, volume, chapter, text_snippet,
-                    relevance_score, rank_position
-                FROM answer_citations
-                WHERE message_id = ANY(:ids)
-                ORDER BY rank_position ASC
-            """),
-            {"ids": msg_ids},
-        )
-        for row in ce_result.all():
-            cite_map.setdefault(row.message_id, []).append({
-                "source": row.source,
-                "volume": row.volume,
-                "chapter": row.chapter,
-                "text_snippet": row.text_snippet,
-                "relevance_score": float(row.relevance_score),
-                "rank_position": row.rank_position,
-            })
-
-        # 5) 조합
+        # 4) 조합
         messages = [
             {
                 "id": row.id,

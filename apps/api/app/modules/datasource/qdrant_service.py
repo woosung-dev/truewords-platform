@@ -6,7 +6,7 @@ raw httpx (HTTP/1.1) 클라이언트 사용 — qdrant-client SDK HTTP/2 hang �
 
 import asyncio
 import unicodedata
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from typing import Any
 
 from app.modules.datasource.chunk_merge import merge_with_dedup
@@ -39,9 +39,7 @@ class DataSourceQdrantService:
         self.client = client
         self.collection_name = collection_name
 
-    async def _scroll_all(
-        self, scroll_filter: dict | None, *, with_payload: list[str]
-    ) -> AsyncIterator[Any]:
+    async def _scroll_all(self, scroll_filter: dict | None, *, with_payload: list[str]) -> AsyncIterator[Any]:
         """필터에 맞는 point 를 1000개씩 끝까지 scroll 하며 하나씩 돌려준다."""
         offset = None
         while True:
@@ -64,33 +62,24 @@ class DataSourceQdrantService:
         NFC/NFD 두 형태를 모두 조회해 과거 적재 데이터까지 포함해서 집계한다.
         중복 적재 감지용.
         """
-        import unicodedata as _u
-
-        volume_nfc = _u.normalize("NFC", volume)
-        volume_nfd = _u.normalize("NFD", volume)
-        candidates = [volume_nfc] if volume_nfc == volume_nfd else [volume_nfc, volume_nfd]
-
         sources: set[str] = set()
         chunk_count = 0
-        for candidate in candidates:
-            async for p in self._scroll_all(
-                build_filter(must=[field_match("volume", candidate)]),
-                with_payload=["source"],
-            ):
-                chunk_count += 1
-                payload = p.payload or {}
-                raw = payload.get("source", [])
-                if isinstance(raw, str):
-                    if raw:
-                        sources.add(raw)
-                else:
-                    sources.update(raw)
+        async for p in self._scroll_all(
+            build_filter(must=[field_match_any("volume", _volume_forms([volume]))]),
+            with_payload=["source"],
+        ):
+            chunk_count += 1
+            payload = p.payload or {}
+            raw = payload.get("source", [])
+            if isinstance(raw, str):
+                if raw:
+                    sources.add(raw)
+            else:
+                sources.update(raw)
 
         return sorted(sources), chunk_count
 
-    async def get_category_stats(
-        self, category_keys: set[str]
-    ) -> list[CategoryDocumentStats]:
+    async def get_category_stats(self, category_keys: set[str]) -> list[CategoryDocumentStats]:
         """카테고리별 Qdrant 문서/청크 통계 — Facet API 기반.
 
         Qdrant 서버에서 group-by+count 집계를 수행하므로 전체 포인트 scroll
@@ -106,9 +95,7 @@ class DataSourceQdrantService:
             key="source",
             limit=_FACET_LIMIT,
         )
-        counts: dict[str, int] = {
-            str(hit.value): int(hit.count) for hit in source_facet
-        }
+        counts: dict[str, int] = {str(hit.value): int(hit.count) for hit in source_facet}
 
         # 2) 요청된 카테고리마다 volume 목록을 병렬로 조회
         async def _volumes_for_source(src: str) -> tuple[str, list[str]]:
@@ -155,9 +142,7 @@ class DataSourceQdrantService:
                 limit=_FACET_LIMIT,
             ),
         )
-        volume_chunks: dict[str, int] = {
-            str(h.value): int(h.count) for h in volume_facet if h.value
-        }
+        volume_chunks: dict[str, int] = {str(h.value): int(h.count) for h in volume_facet if h.value}
         sources = [str(h.value) for h in source_facet if h.value]
 
         # 3) source 별 volume 목록을 병렬 조회 → volume → sources 역매핑
@@ -188,185 +173,95 @@ class DataSourceQdrantService:
             key=lambda v: v.volume,
         )
 
-    async def add_volume_tag(self, volume: str, source: str) -> VolumeTagResponse:
-        """문서에 카테고리 태그를 추가. 이미 있으면 무시."""
-        # 적재 시기에 따라 volume 이 NFC·NFD 로 섞여 있어 두 형태를 모두 찾는다.
-        volume_forms = sorted(
-            {unicodedata.normalize("NFC", volume), unicodedata.normalize("NFD", volume)}
-        )
+    async def _retag(self, volumes: list[str], source: str, *, add: bool) -> tuple[set[str], set[str], set[str], int]:
+        """volume 들의 모든 청크에 source 태그를 한 번의 scroll 로 추가(add)하거나 제거한다.
 
-        # 해당 volume의 모든 청크 조회 → 같은 source 조합끼리 그룹핑
+        volume 비교는 NFC 기준이다. 이미 원하는 상태인 청크는 쓰지 않는다.
+
+        Returns:
+            (Qdrant 에 있는 volume, 바뀐 volume, 바뀐 청크들의 변경 후 태그 합집합, 바뀐 청크 수).
+            volume 은 모두 NFC 이름.
+        """
+        input_nfc = {unicodedata.normalize("NFC", v) for v in volumes}
+        seen: set[str] = set()
+        changed: set[str] = set()
+        # 같은 source 조합끼리 모아 그룹별로 한 번에 set_payload
         groups: dict[frozenset[str], list] = {}
         async for p in self._scroll_all(
-            build_filter(must=[field_match_any("volume", volume_forms)]),
-            with_payload=["source"],
-        ):
-            payload = p.payload or {}
-            sources = payload.get("source", [])
-            if isinstance(sources, str):
-                sources = [sources]
-            if source not in sources:
-                key = frozenset(sources)
-                groups.setdefault(key, []).append(p.id)
-
-        # 그룹별로 한 번에 set_payload
-        updated = 0
-        for existing_sources_set, point_ids in groups.items():
-            new_sources = sorted(existing_sources_set | {source})
-            await self.client.set_payload(
-                self.collection_name,
-                payload={"source": new_sources},
-                points=point_ids,
-            )
-            updated += len(point_ids)
-
-        final_sources = sorted(
-            {source} | {s for fs in groups for s in fs}
-        ) if groups else [source]
-
-        return VolumeTagResponse(
-            volume=volume,
-            updated_sources=final_sources,
-            updated_chunks=updated,
-        )
-
-    async def add_volume_tags_bulk(
-        self, volumes: list[str], source: str
-    ) -> VolumeTagsBulkResponse:
-        """여러 volume에 동일 source 태그를 한 번의 scroll로 추가.
-
-        Qdrant 내부 volume 페이로드가 NFC/NFD 혼재 가능 (과거 ingest 코드가 NFD,
-        최근 코드는 NFC 저장). 검색어는 두 형태 모두 제공, 매칭 비교는 NFC canonical.
-        """
-        # 입력 NFC → 원본 매핑 (응답용)
-        input_nfc_to_original: dict[str, str] = {
-            unicodedata.normalize("NFC", v): v for v in volumes
-        }
-        input_nfc_set = set(input_nfc_to_original.keys())
-
-        # Qdrant 검색 후보: NFC + NFD 둘 다
-        search_terms: set[str] = set()
-        for v in volumes:
-            search_terms.add(unicodedata.normalize("NFC", v))
-            search_terms.add(unicodedata.normalize("NFD", v))
-
-        groups: dict[tuple[str, frozenset[str]], list] = {}
-        volumes_seen_nfc: set[str] = set()
-
-        async for p in self._scroll_all(
-            build_filter(must=[field_match_any("volume", list(search_terms))]),
+            build_filter(must=[field_match_any("volume", _volume_forms(volumes))]),
             with_payload=["source", "volume"],
         ):
             payload = p.payload or {}
-            vol_raw = payload.get("volume", "")
-            vol_nfc = unicodedata.normalize("NFC", vol_raw)
-            if vol_nfc not in input_nfc_set:
+            vol_nfc = unicodedata.normalize("NFC", payload.get("volume", ""))
+            if vol_nfc not in input_nfc:
                 continue
-            volumes_seen_nfc.add(vol_nfc)
+            seen.add(vol_nfc)
             sources = payload.get("source", [])
             if isinstance(sources, str):
                 sources = [sources]
-            if source in sources:
-                continue  # 이미 태그 존재
-            key = (vol_nfc, frozenset(sources))
-            groups.setdefault(key, []).append(p.id)
+            if (source in sources) == add:
+                continue
+            groups.setdefault(frozenset(sources), []).append(p.id)
+            changed.add(vol_nfc)
 
-        updated_chunks = 0
-        updated_nfc: set[str] = set()
-        for (vol_nfc, existing_sources), point_ids in groups.items():
-            new_sources = sorted(existing_sources | {source})
+        final_sources: set[str] = set()
+        chunk_count = 0
+        for existing_sources, point_ids in groups.items():
+            new_sources = existing_sources | {source} if add else existing_sources - {source}
             await self.client.set_payload(
                 self.collection_name,
-                payload={"source": new_sources},
+                payload={"source": sorted(new_sources)},
                 points=point_ids,
             )
-            updated_chunks += len(point_ids)
-            updated_nfc.add(vol_nfc)
+            final_sources |= new_sources
+            chunk_count += len(point_ids)
 
-        updated_volumes = sorted(input_nfc_to_original[v] for v in updated_nfc)
+        return seen, changed, final_sources, chunk_count
+
+    async def _retag_bulk(
+        self, volumes: list[str], source: str, *, add: bool, unchanged_reason: str
+    ) -> VolumeTagsBulkResponse:
+        """``_retag`` 결과를 요청에 온 volume 표기로 돌려주고, 바뀌지 않은 volume 에는 사유를 붙인다."""
+        seen, changed, _, chunk_count = await self._retag(volumes, source, add=add)
+
+        nfc_to_original = {unicodedata.normalize("NFC", v): v for v in volumes}
         skipped: list[dict] = []
         for v in volumes:
             nfc = unicodedata.normalize("NFC", v)
-            if nfc not in volumes_seen_nfc:
+            if nfc not in seen:
                 skipped.append({"volume": v, "reason": "Qdrant에 해당 volume 없음"})
-            elif nfc not in updated_nfc:
-                skipped.append({"volume": v, "reason": "이미 태그가 있음"})
+            elif nfc not in changed:
+                skipped.append({"volume": v, "reason": unchanged_reason})
 
         return VolumeTagsBulkResponse(
-            updated_volumes=updated_volumes,
+            updated_volumes=sorted(nfc_to_original[nfc] for nfc in changed),
             skipped_volumes=skipped,
-            total_chunks_modified=updated_chunks,
+            total_chunks_modified=chunk_count,
         )
 
-    async def remove_volume_tags_bulk(
-        self, volumes: list[str], source: str
-    ) -> VolumeTagsBulkResponse:
+    async def add_volume_tag(self, volume: str, source: str) -> VolumeTagResponse:
+        """문서에 카테고리 태그를 추가. 이미 있으면 무시."""
+        _, _, final_sources, chunk_count = await self._retag([volume], source, add=True)
+        return VolumeTagResponse(
+            volume=volume,
+            # 바뀐 청크가 없어도 요청한 태그는 돌려준다.
+            updated_sources=sorted(final_sources | {source}),
+            updated_chunks=chunk_count,
+        )
+
+    async def add_volume_tags_bulk(self, volumes: list[str], source: str) -> VolumeTagsBulkResponse:
+        """여러 volume에 동일 source 태그를 한 번의 scroll로 추가."""
+        return await self._retag_bulk(volumes, source, add=True, unchanged_reason="이미 태그가 있음")
+
+    async def remove_volume_tags_bulk(self, volumes: list[str], source: str) -> VolumeTagsBulkResponse:
         """여러 volume에서 동일 source 태그를 한 번의 scroll로 제거.
 
         마지막 남은 태그를 제거하면 해당 volume은 source=[] 즉 "미분류"가 된다.
         이는 업로드 파이프라인이 `source=""` 업로드를 허용하는 것과 일관된
         정상 상태이며, Admin UI도 `sources.length === 0` volume을 "미분류"
         섹션으로 노출하므로 데이터 유실이 아니다.
-
-        NFC/NFD 혼재 대응은 add_volume_tags_bulk와 동일.
         """
-        input_nfc_to_original: dict[str, str] = {
-            unicodedata.normalize("NFC", v): v for v in volumes
-        }
-        input_nfc_set = set(input_nfc_to_original.keys())
-
-        search_terms: set[str] = set()
-        for v in volumes:
-            search_terms.add(unicodedata.normalize("NFC", v))
-            search_terms.add(unicodedata.normalize("NFD", v))
-
-        groups: dict[frozenset[str], list] = {}
-        volumes_seen_nfc: set[str] = set()
-        updated_nfc: set[str] = set()
-
-        async for p in self._scroll_all(
-            build_filter(must=[field_match_any("volume", list(search_terms))]),
-            with_payload=["source", "volume"],
-        ):
-            payload = p.payload or {}
-            vol_raw = payload.get("volume", "")
-            vol_nfc = unicodedata.normalize("NFC", vol_raw)
-            if vol_nfc not in input_nfc_set:
-                continue
-            volumes_seen_nfc.add(vol_nfc)
-            sources = payload.get("source", [])
-            if isinstance(sources, str):
-                sources = [sources]
-            if source not in sources:
-                continue  # 태그 없으면 skip
-            groups.setdefault(frozenset(sources), []).append(p.id)
-            updated_nfc.add(vol_nfc)
-
-        updated_chunks = 0
-        for existing_sources, point_ids in groups.items():
-            new_sources = sorted(existing_sources - {source})
-            await self.client.set_payload(
-                self.collection_name,
-                payload={"source": new_sources},
-                points=point_ids,
-            )
-            updated_chunks += len(point_ids)
-
-        skipped: list[dict] = []
-        for v in volumes:
-            nfc = unicodedata.normalize("NFC", v)
-            if nfc not in volumes_seen_nfc:
-                skipped.append({"volume": v, "reason": "Qdrant에 해당 volume 없음"})
-            elif nfc not in updated_nfc:
-                skipped.append({"volume": v, "reason": "이미 태그가 없음"})
-
-        updated_volumes = sorted(input_nfc_to_original[v] for v in updated_nfc)
-
-        return VolumeTagsBulkResponse(
-            updated_volumes=updated_volumes,
-            skipped_volumes=skipped,
-            total_chunks_modified=updated_chunks,
-        )
+        return await self._retag_bulk(volumes, source, add=False, unchanged_reason="이미 태그가 없음")
 
     async def delete_volumes(self, volumes: list[str]) -> VolumeDeleteResponse:
         """volume(파일) 단위로 Qdrant 청크를 영구 삭제한다.
@@ -375,26 +270,16 @@ class DataSourceQdrantService:
         실제 존재하지 않는 volume은 skipped에 사유와 함께 기록한다.
         """
         if not volumes:
-            return VolumeDeleteResponse(
-                deleted_volumes=[], total_chunks_deleted=0, skipped=[]
-            )
+            return VolumeDeleteResponse(deleted_volumes=[], total_chunks_deleted=0, skipped=[])
 
         # NFC 입력으로 정규화 (응답에 사용)
-        input_nfc_to_original: dict[str, str] = {
-            unicodedata.normalize("NFC", v): v for v in volumes
-        }
+        input_nfc_to_original: dict[str, str] = {unicodedata.normalize("NFC", v): v for v in volumes}
         input_nfc_set = set(input_nfc_to_original.keys())
-
-        # Qdrant 검색 후보: NFC + NFD 둘 다
-        search_terms: set[str] = set()
-        for v in volumes:
-            search_terms.add(unicodedata.normalize("NFC", v))
-            search_terms.add(unicodedata.normalize("NFD", v))
 
         # 1) 삭제 전 청크 카운트 + volume별 매칭 ID 수집 (skipped 판별용)
         volume_chunk_count: dict[str, int] = {}
         async for p in self._scroll_all(
-            build_filter(must=[field_match_any("volume", list(search_terms))]),
+            build_filter(must=[field_match_any("volume", _volume_forms(volumes))]),
             with_payload=["volume"],
         ):
             payload = p.payload or {}
@@ -404,22 +289,13 @@ class DataSourceQdrantService:
                 continue
             volume_chunk_count[vol_nfc] = volume_chunk_count.get(vol_nfc, 0) + 1
 
-        # 2) 매칭된 volume이 있는 입력만 실제 삭제 (NFC/NFD 모두 search_terms로 한 번에 처리)
+        # 2) 매칭된 volume이 있는 입력만 실제 삭제 (NFC/NFD 모두 한 번에 처리)
         deleted_nfc = set(volume_chunk_count.keys())
         if deleted_nfc:
-            # search_terms에는 NFD까지 포함되어 있으나 매칭 안 된 입력은 별도로 skip 처리되므로
-            # 여기서는 매칭된 volume(NFC)에 대응하는 NFC + NFD 두 형태만 다시 추려 삭제 필터로 사용.
-            delete_terms: list[str] = []
-            for nfc in deleted_nfc:
-                delete_terms.append(nfc)
-                nfd = unicodedata.normalize("NFD", nfc)
-                if nfd != nfc:
-                    delete_terms.append(nfd)
+            # 매칭 안 된 입력은 skip 처리하므로 매칭된 volume 의 두 형태만 삭제 필터로 쓴다.
             await self.client.delete(
                 self.collection_name,
-                points_selector=build_filter(
-                    must=[field_match_any("volume", delete_terms)]
-                ),
+                points_selector=build_filter(must=[field_match_any("volume", _volume_forms(deleted_nfc))]),
             )
 
         # 3) skipped 산출
@@ -443,50 +319,12 @@ class DataSourceQdrantService:
 
         마지막 남은 태그를 제거하면 source=[]가 되어 "미분류" 상태로 전이된다.
         이는 정상 상태이며, 다시 분류하려면 미분류 섹션에서 태그를 붙이면 된다.
-
-        NFC/NFD 혼재 대응 (PR #24 bulk 경로와 동일 패턴):
-        - search term 으로 두 정규화 형태 모두 사용.
-        - scroll 결과의 volume 을 NFC 기준으로 입력과 비교해 실제 매칭 확정.
         """
-        input_nfc = unicodedata.normalize("NFC", volume)
-        input_nfd = unicodedata.normalize("NFD", volume)
-        search_terms = (
-            [input_nfc] if input_nfc == input_nfd else [input_nfc, input_nfd]
-        )
-
-        groups: dict[frozenset[str], list] = {}
-        async for p in self._scroll_all(
-            build_filter(must=[field_match_any("volume", search_terms)]),
-            with_payload=["source", "volume"],
-        ):
-            payload = p.payload or {}
-            vol_raw = payload.get("volume", "")
-            # Qdrant 필터가 NFC/NFD 둘 다 매칭했으므로 NFC 기준으로 한 번 더 확인.
-            if unicodedata.normalize("NFC", vol_raw) != input_nfc:
-                continue
-            sources = payload.get("source", [])
-            if isinstance(sources, str):
-                sources = [sources]
-            if source in sources:
-                groups.setdefault(frozenset(sources), []).append(p.id)
-
-        # 그룹별로 한 번에 set_payload
-        updated = 0
-        final_sources_set: set[str] = set()
-        for existing_sources_set, point_ids in groups.items():
-            new_sources = sorted(existing_sources_set - {source})
-            await self.client.set_payload(
-                self.collection_name,
-                payload={"source": new_sources},
-                points=point_ids,
-            )
-            updated += len(point_ids)
-            final_sources_set.update(new_sources)
-
+        _, _, final_sources, chunk_count = await self._retag([volume], source, add=False)
         return VolumeTagResponse(
             volume=volume,
-            updated_sources=sorted(final_sources_set) if final_sources_set else [],
-            updated_chunks=updated,
+            updated_sources=sorted(final_sources),
+            updated_chunks=chunk_count,
         )
 
     async def get_chunk_detail(
@@ -524,9 +362,7 @@ class DataSourceQdrantService:
         main_text = str(payload.get("text", ""))
         volume = str(payload.get("volume", ""))
         main_idx_raw = payload.get("chunk_index")
-        main_chunk_index = (
-            int(main_idx_raw) if isinstance(main_idx_raw, (int, float)) else -1
-        )
+        main_chunk_index = int(main_idx_raw) if isinstance(main_idx_raw, (int, float)) else -1
 
         before_texts, after_texts = await self._fetch_chunk_context_texts(
             volume=volume,
@@ -613,6 +449,11 @@ class DataSourceQdrantService:
         return before, after
 
 
+def _volume_forms(volumes: Iterable[str]) -> list[str]:
+    """volume 이름들의 NFC·NFD 검색어. 적재 시기에 따라 두 형태가 섞여 있어 모두 찾아야 한다."""
+    return sorted({unicodedata.normalize(form, v) for v in volumes for form in ("NFC", "NFD")})
+
+
 def _coerce_sources(raw: Any) -> list[str]:
     if raw is None:
         return []
@@ -621,4 +462,3 @@ def _coerce_sources(raw: Any) -> list[str]:
     if isinstance(raw, list):
         return [str(s) for s in raw if s]
     return []
-
