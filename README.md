@@ -2,7 +2,7 @@
 
 종교 텍스트 기반 RAG AI 챗봇. 사용자 웹과 관리자 웹은 독립 Next.js 앱이며, 같은 FastAPI의 계정·업무 규칙·검색·대화 기록을 사용한다.
 
-UI·테마는 각 앱이 소유하고 API SDK·검사 설정만 공유한다. 사용자 웹의 훈독은 PWA(설치·서비스 워커·Web Push)와 일반 사용자 계정을 쓴다. Flutter 앱은 도입 결정 전까지 만들지 않는다.
+UI·테마는 각 앱이 소유하고 API SDK·검사 설정만 공유한다. 사용자 웹의 훈독은 PWA(설치·서비스 워커·Web Push)와 일반 사용자 계정을 쓴다.
 
 ## 1. 저장소 경계
 
@@ -27,7 +27,7 @@ truewords-platform/
 └── Makefile                 # 개발·검증·수동 운영 진입점
 ```
 
-`apps`는 배포 단위, `packages`는 코드 재사용 단위, `contracts`는 언어 간 계약이다. Flutter 도입 확정 전 `apps/mobile`·Dart SDK·Pub workspace·모바일 CI를 만들지 않는다.
+`apps`는 배포 단위, `packages`는 코드 재사용 단위, `contracts`는 언어 간 계약이다.
 
 | 책임                              | 위치                                                                       |
 | --------------------------------- | -------------------------------------------------------------------------- |
@@ -38,11 +38,11 @@ truewords-platform/
 | React UI·테마·화면 UX             | 각 앱의 `src/components/ui`, `src/app/globals.css`, 앱별 UI/UX 명세        |
 | 공통 개발 설정                    | 루트 `biome.json`, `packages/typescript-config`                            |
 
-`pnpm-lock.yaml`은 JS/TS, `apps/api/uv.lock`은 Python 의존성을 고정한다. Turbo는 작업 실행·캐시를 조율하며 Python/Dart import를 자동 분석하는 도구로 취급하지 않는다.
+`pnpm-lock.yaml`은 JS/TS, `apps/api/uv.lock`은 Python 의존성을 고정한다. Turbo는 작업 실행·캐시를 조율하며 Python import를 자동 분석하는 도구로 취급하지 않는다.
 
 ## 2. 로컬 시작
 
-사전 도구: Node.js 24, pnpm 12.3.4(`corepack enable` 이면 `packageManager` 필드로 자동 선택). API 작업에는 Python 3.14·uv, DB/Qdrant에는 Docker가 추가로 필요하다. 웹 작업만 할 때 uv/Flutter 설치는 필수가 아니다.
+사전 도구: Node.js 24, pnpm 12.3.4(`corepack enable` 이면 `packageManager` 필드로 자동 선택). API 작업에는 Python 3.14·uv, DB/Qdrant에는 Docker가 추가로 필요하다. 웹 작업만 할 때 uv 설치는 필수가 아니다.
 
 1. 루트에서 `pnpm install --frozen-lockfile`을 실행한다.
 2. `apps/web/.env.example`과 `apps/admin/.env.example`을 각각 앱의 `.env.local`로 복사하고 로컬 주소를 확인한다.
@@ -102,7 +102,7 @@ Actions 를 쓸 수 없을 때의 비상 경로는 배포 승인 후 `make deplo
 | 문서                                                                                  | 내용                                                                                                              |
 | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | [문서 색인](docs/README.md)                                                           | 요구사항·spec·ADR·운영 가이드                                                                                     |
-| [모노레포 설계](docs/architecture/2026-09-05-pwa-flutter-monorepo.md)                 | 현재/추후 범위와 공유 경계                                                                                        |
+| [모노레포 설계](docs/architecture/2026-09-05-pwa-monorepo.md)                         | 현재/추후 범위와 공유 경계                                                                                        |
 | [사용자 웹 UI/UX](docs/specs/web/ui-ux.md), [관리자 UI/UX](docs/specs/admin/ui-ux.md) | 앱별 현재 구현·소유권. 신규 디자인 승인 문서가 아님                                                               |
 | [전환·복구 runbook](docs/runbooks/monorepo-migration-and-rollback.md)                 | 볼륨·라우팅·쿠키·이미지 보존과 복구                                                                               |
 | [Oracle 운영](infra/oracle-vm/README.md)                                              | VM·백업·예약 작업·독립 배포                                                                                       |

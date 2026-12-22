@@ -146,7 +146,6 @@
 | **초기 소스** | TTS 생성 (비용 절감) → 이후 전문 녹음 |
 
 **프론트엔드 고려사항**:
-- 네이티브 오디오 모듈 브릿지 (React Native / Flutter)
 - Mini Player (하단 고정) + Full Screen Player
 - 60fps 프로그레스 바 애니메이션
 - 오프라인 다운로드 기능
@@ -222,7 +221,7 @@
 
 | 영역 | 기술 선택 | 근거 |
 |------|---------|------|
-| **모바일 앱** | **Flutter** (확정) | 크로스플랫폼, 네이티브 성능, Riverpod + go_router |
+| **모바일 앱** | **PWA** | 하나의 웹 코드로 Android·iOS 설치 |
 | **관리자 대시보드** | Next.js 16 (React) | 웹 기반 관리자 UI, Oracle VM 컨테이너 배포 (2026-07-30 Vercel 에서 이전) |
 | **AI 엔진** | Gemini 2.5 Pro | Phase 1 결정 유지 |
 | **벡터 DB** | Qdrant | Phase 1 결정 유지 (8.75/10) |
@@ -231,7 +230,7 @@
 | **오디오** | HLS + 네이티브 브릿지 | 배경재생 필수 |
 | **캐싱** | Semantic Cache (doc 08) + React Query | 비용 절감 + UX 개선 |
 | **애니메이션** | Lottie / Rive | 벡터 기반 경량 애니메이션 |
-| **푸시 알림** | FCM (Android) + APNs (iOS) | 표준 |
+| **푸시 알림** | Web Push | 표준 |
 | **이미지 생성** | html2canvas 또는 Skia | 공유 카드 렌더링 |
 
 ---

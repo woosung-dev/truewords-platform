@@ -145,4 +145,4 @@ node tooling/checks/smoke-images.mjs
 
 ## 이번 범위 밖
 
-M5의 identity·manifest·service worker·알림과 Flutter는 미구현이다. 따라서 iPhone Web Push·스토어·서비스워커 업데이트의 성공을 이번 구조 이전 테스트로 주장하지 않는다. 미래 service worker가 설치된 뒤에는 이전 이미지만으로 worker가 제거되지 않으므로 버전 갱신·해제·개인 캐시 정리 복구 절차를 추가한다.
+당시 M5의 identity·manifest·service worker·알림은 미구현이었다. 따라서 iPhone Web Push·서비스워커 업데이트의 성공을 이번 구조 이전 테스트로 주장하지 않는다. 미래 service worker가 설치된 뒤에는 이전 이미지만으로 worker가 제거되지 않으므로 버전 갱신·해제·개인 캐시 정리 복구 절차를 추가한다.
