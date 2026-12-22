@@ -9,7 +9,7 @@ import asyncio
 import base64
 import json
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock
 
 import httpx
@@ -29,10 +29,9 @@ from app.modules.hoondok.models import (
     JeongseongReading,
     TtsUsage,
 )
-from app.modules.hoondok.practice.repository import JeongseongRepository
 from app.modules.hoondok.reading.display_text import to_display_text
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
-from app.modules.hoondok.reading.journey_service import JourneyService
+from app.modules.hoondok.reading.reading_content import ReaderContent
 from app.modules.hoondok.reading.tts_google import (
     MAX_CHARS_PER_REQUEST,
     MAX_CHARS_PER_SENTENCE,
@@ -55,7 +54,6 @@ from app.modules.identity.models import User
 from app.modules.identity.service import IdentityService
 from app.modules.qdrant import QdrantPoint
 
-TODAY = date(2026, 9, 25)
 MONTH = "2026-09"
 CHUNK_ID = "11111111-1111-1111-1111-111111111111"
 CHUNK_TEXT = "하나님은 사랑과 진리와 생명의 본체이십니다.\n\n참부모님께서는 실체로 오셨습니다."
@@ -105,11 +103,11 @@ def _make(
     qdrant = AsyncMock()
     qdrant.retrieve.return_value = [_point(0)]
     qdrant.scroll.return_value = ([], None)
-    journey = JourneyService(JourneyRepository(session), qdrant, JeongseongRepository(session), today_fn=lambda: TODAY)
+    reader = ReaderContent(JourneyRepository(session), qdrant)
     synth = synth or AsyncMock(return_value=MP3)
     service = TtsService(
         TtsRepository(session),
-        journey,
+        reader,
         api_key=api_key,
         monthly_limit=limit,
         user_daily_limit=user_limit,
