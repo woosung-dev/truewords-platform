@@ -22,9 +22,7 @@ from app.modules.safety import output_filter
         ),
     ],
 )
-async def test_stream_output_and_final_answer(
-    patterns, parts, expected, aborted, monkeypatch
-):
+async def test_stream_output_and_final_answer(patterns, parts, expected, aborted, monkeypatch):
     monkeypatch.setattr(output_filter, "SENSITIVE_PATTERNS", patterns)
     closed = []
 

@@ -466,8 +466,8 @@
             {
                 "code": "reportOptionalMemberAccess",
                 "range": {
-                    "startColumn": 28,
-                    "endColumn": 30,
+                    "startColumn": 83,
+                    "endColumn": 85,
                     "lineCount": 1
                 }
             },
@@ -506,8 +506,8 @@
             {
                 "code": "reportOptionalMemberAccess",
                 "range": {
-                    "startColumn": 32,
-                    "endColumn": 34,
+                    "startColumn": 87,
+                    "endColumn": 89,
                     "lineCount": 1
                 }
             },
