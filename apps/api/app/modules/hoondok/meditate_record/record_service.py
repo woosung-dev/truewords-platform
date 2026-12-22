@@ -211,9 +211,7 @@ class MeditationRecordService:
             return None
         sections = await self.repo.sections(content.volume)
         span = chapter_range(sections, entry)
-        found = next(
-            (s for s in sections if span and (s.start_chunk_index, s.end_chunk_index) == span), None
-        )
+        found = next((s for s in sections if span and (s.start_chunk_index, s.end_chunk_index) == span), None)
         return f"/words/{quote(content.volume, safe='')}?section={found.position}" if found else None
 
     async def history(self, user: User, before: date | None, limit: int) -> MeditationHistory:
@@ -353,7 +351,9 @@ class MeditationRecordService:
         return card.model_copy(update={"shared_at": row.card_shared_at})
 
 
-def _card(row: MeditationRecordRow, content: AiDailyContent, work_title: str, collection_ids: list[uuid.UUID]) -> MeditationCard:
+def _card(
+    row: MeditationRecordRow, content: AiDailyContent, work_title: str, collection_ids: list[uuid.UUID]
+) -> MeditationCard:
     sentence, kept_at = row.card_sentence, row.card_kept_at
     assert sentence is not None and kept_at is not None  # 남긴 카드만 부른다
     return MeditationCard(

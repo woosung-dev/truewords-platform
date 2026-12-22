@@ -17,10 +17,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlmodel import select
+
 from app.core.common.database import async_session_factory
 from app.core.config import settings
-from app.modules.hoondok.models import ContentRight
-from app.modules.hoondok.summary_models import SummaryUnit, SummaryAsset
+from app.modules.hoondok.content_admin.summary_repository import SummaryRepository
 from app.modules.hoondok.content_admin.summary_schemas import SummaryInput
 from app.modules.hoondok.content_admin.summary_service import (
     WORKS,
@@ -28,7 +28,8 @@ from app.modules.hoondok.content_admin.summary_service import (
     chunk_point_id,
     toc_index,
 )
-from app.modules.hoondok.content_admin.summary_repository import SummaryRepository
+from app.modules.hoondok.models import ContentRight
+from app.modules.hoondok.summary_models import SummaryAsset, SummaryUnit
 
 
 async def run(args):
@@ -37,9 +38,7 @@ async def run(args):
     entries = raw if isinstance(raw, list) else raw["units"]
     rights = json.loads(Path(args.rights_map).read_text())
     async with async_session_factory() as session:
-        svc = SummaryService(
-            SummaryRepository(session), settings.hoondok_summary_media_dir
-        )
+        svc = SummaryService(SummaryRepository(session), settings.hoondok_summary_media_dir)
         staged = []
         for entry in entries:
             work = entry["work_title"]
@@ -53,30 +52,22 @@ async def run(args):
             if not right or right.work_title != work:
                 raise ValueError(f"{work}: 권리 원장의 저작물 이름이 일치하지 않습니다")
             existing = (
-                await session.execute(
-                    select(SummaryUnit).where(SummaryUnit.slug == entry["slug"])
-                )
+                await session.execute(select(SummaryUnit).where(SummaryUnit.slug == entry["slug"]))
             ).scalar_one_or_none()
             if existing:
                 print(f"SKIP {entry['slug']} (기존 초안·공개본 보존)")
                 continue
-            payload = {
-                k: v for k, v in entry.items() if k not in {"work_title", "images"}
-            }
+            payload = {k: v for k, v in entry.items() if k not in {"work_title", "images"}}
             payload["content_right_id"] = right_id
             payload["images"] = []
-            payload["source"] = dict(
-                payload.get("source", {}), verified=False, chunk_ids=[]
-            )
+            payload["source"] = dict(payload.get("source", {}), verified=False, chunk_ids=[])
             data = SummaryInput.model_validate(payload)
             for evidence in data.evidence:
                 # 근거 링크는 권리 원장 volume 의 적재본을 가리켜야 한다.
                 if evidence.chunk_index is not None and evidence.chunk_id != (
                     chunk_point_id(right.volume, evidence.chunk_index)
                 ):
-                    raise ValueError(
-                        f"{data.slug}: 근거 chunk_id 가 {right.volume} 적재본과 다릅니다"
-                    )
+                    raise ValueError(f"{data.slug}: 근거 chunk_id 가 {right.volume} 적재본과 다릅니다")
             unit = SummaryUnit(
                 id=uuid.uuid5(uuid.NAMESPACE_URL, "truewords:summary:" + data.slug),
                 content_right_id=right_id,
@@ -102,8 +93,7 @@ async def run(args):
                 asset = SummaryAsset(
                     id=asset_id,
                     unit_id=unit.id,
-                    mime_type="image/"
-                    + ("jpeg" if extension in {"jpg", "jpeg"} else extension),
+                    mime_type="image/" + ("jpeg" if extension in {"jpg", "jpeg"} else extension),
                     filename=f"{asset_id}.{extension}",
                 )
                 assets.append((asset, blob))
@@ -118,9 +108,7 @@ async def run(args):
             # 그림 종류·개수 규칙을 저장 전 계약으로 다시 검사한다.
             SummaryInput.model_validate(unit.draft)
             staged.append((unit, assets))
-            print(
-                f"{'CHECK' if args.dry_run else 'IMPORT'} {data.slug}: {work}, 이미지 {len(assets)}장, 비공개 초안"
-            )
+            print(f"{'CHECK' if args.dry_run else 'IMPORT'} {data.slug}: {work}, 이미지 {len(assets)}장, 비공개 초안")
         if args.dry_run:
             return
         created_paths = []

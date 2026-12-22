@@ -22,7 +22,6 @@ from app.modules.hoondok.reading.section_rules import extract_sections  # noqa: 
 from app.modules.pipeline.chunker import chunk_recursive  # noqa: E402
 from app.modules.pipeline.extractor import extract_text  # noqa: E402
 
-
 # summary_service.TOC_DIR 와 같은 폴더(설정을 읽지 않으려고 여기서 다시 적는다)
 TOC_DIR = Path(__file__).resolve().parents[1] / "content/ai-summaries"
 

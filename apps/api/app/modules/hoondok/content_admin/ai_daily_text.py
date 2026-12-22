@@ -82,9 +82,7 @@ def extract_jeol(
     return paragraphs if numbers == list(range(start, end + 1)) else None
 
 
-def start_chunk(
-    chunks: list[str], jeol_no: int, jeol_title: str, paragraph: str
-) -> int | None:
+def start_chunk(chunks: list[str], jeol_no: int, jeol_title: str, paragraph: str) -> int | None:
     """paragraph(번호 말씀 하나)의 앞부분이 처음 나오는 청크 순번. 절 제목 뒤부터만 찾는다 — 말씀 번호가 절마다
     다시 1부터라 앞 절의 같은 번호 말씀을 잡지 않게. 청크는 겹치므로 공백을 뺀 앞 30자로 찾는다. 못 찾으면 None."""
     head = "".join(paragraph.split())[:30]
@@ -95,11 +93,7 @@ def start_chunk(
             continue
         texts = [text[found.end() :], *chunks[begin + 1 :]]
         return next(
-            (
-                begin + i
-                for i, t in enumerate(texts)
-                if head and head in "".join(t.split())
-            ),
+            (begin + i for i, t in enumerate(texts) if head and head in "".join(t.split())),
             None,
         )
     return None
@@ -111,13 +105,7 @@ def numbered(paragraphs: list[str]) -> list[str]:
 
 def normalize_quote(text: str) -> str:
     """공백을 지우고 굽은 따옴표를 곧은 따옴표로 맞춘다."""
-    return (
-        re.sub(r"\s+", "", text)
-        .replace("‘", "'")
-        .replace("’", "'")
-        .replace("“", '"')
-        .replace("”", '"')
-    )
+    return re.sub(r"\s+", "", text).replace("‘", "'").replace("’", "'").replace("“", '"').replace("”", '"')
 
 
 def quote_matches(sentence: str, paragraphs: list[str]) -> bool:

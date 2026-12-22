@@ -36,9 +36,9 @@ from app.modules.hoondok.content_admin.ai_daily_schemas import (
     AiDailyDraft,
     AiDailyImagePrompt,
     AiDailyImageUpdate,
+    AiDailyImport,
     AiDailyImportPreview,
     AiDailyPreview,
-    AiDailyImport,
     AiDailyPrompt,
     AiDailyPromptBatch,
     AiDailyRange,
@@ -104,19 +104,56 @@ SYSTEM = """당신은 가정연합 성도가 하루 7분 '훈독'을 하도록 �
 - 기도문은 '하늘부모님,'으로 시작해 4~5문장, 오늘 말씀의 낱말을 하나 이상 넣습니다.
 - 번호 없이 한 줄로 된 소제목은 말씀이 아니므로 인용하거나 번호를 붙이지 않습니다."""
 
-SCHEMA = {"type": "OBJECT", "properties": {
-    "title": {"type": "STRING", "description": "오늘 훈독 제목, 18자 이내, 말씀의 핵심 낱말을 담아"},
-    "opening": {"type": "STRING", "description": "부엉이가 건네는 여는 말 1~2문장, 70자 이내, 해요체"},
-    "key_sentence": {"type": "STRING", "description": "원문에서 그대로 옮긴 가장 마음에 남을 한 문장(글자 그대로, 60자 이내)"},
-    "key_paragraph": {"type": "INTEGER", "description": "key_sentence 가 나온 말씀 번호"},
-    "discover_explanation": {"type": "STRING", "description": "말씀 번호 순서대로 흐름을 따라가는 해설 4~5문장, 200~250자, 해요체. 주어진 말씀을 빠짐없이 다룸"},
-    "discover_question": {"type": "STRING", "description": "이 말씀에서 만난 하늘부모님에 대한 질문 한 문장"},
-    "discover_options": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "질문의 보기 3개, 각 18자 이내, 서로 다른 관점"},
-    "apply_explanation": {"type": "STRING", "description": "원문 낱말을 실제 하루 장면에 잇는 도움말 3문장, 130~160자, 해요체"},
-    "apply_missions": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "오늘 할 작은 실천 3개, 각 22자 이내"},
-    "prayer": {"type": "STRING", "description": "기도문 4~5문장, 250자 이내"},
-    "grounds": {"type": "ARRAY", "items": {"type": "INTEGER"}, "description": "해설이 다룬 말씀 번호를 모두(빠뜨리지 말 것, 주어진 말씀 번호 안에서만)"},
-}, "required": ["title", "opening", "key_sentence", "key_paragraph", "discover_explanation", "discover_question", "discover_options", "apply_explanation", "apply_missions", "prayer", "grounds"]}
+SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "title": {"type": "STRING", "description": "오늘 훈독 제목, 18자 이내, 말씀의 핵심 낱말을 담아"},
+        "opening": {"type": "STRING", "description": "부엉이가 건네는 여는 말 1~2문장, 70자 이내, 해요체"},
+        "key_sentence": {
+            "type": "STRING",
+            "description": "원문에서 그대로 옮긴 가장 마음에 남을 한 문장(글자 그대로, 60자 이내)",
+        },
+        "key_paragraph": {"type": "INTEGER", "description": "key_sentence 가 나온 말씀 번호"},
+        "discover_explanation": {
+            "type": "STRING",
+            "description": "말씀 번호 순서대로 흐름을 따라가는 해설 4~5문장, 200~250자, 해요체. 주어진 말씀을 빠짐없이 다룸",
+        },
+        "discover_question": {"type": "STRING", "description": "이 말씀에서 만난 하늘부모님에 대한 질문 한 문장"},
+        "discover_options": {
+            "type": "ARRAY",
+            "items": {"type": "STRING"},
+            "description": "질문의 보기 3개, 각 18자 이내, 서로 다른 관점",
+        },
+        "apply_explanation": {
+            "type": "STRING",
+            "description": "원문 낱말을 실제 하루 장면에 잇는 도움말 3문장, 130~160자, 해요체",
+        },
+        "apply_missions": {
+            "type": "ARRAY",
+            "items": {"type": "STRING"},
+            "description": "오늘 할 작은 실천 3개, 각 22자 이내",
+        },
+        "prayer": {"type": "STRING", "description": "기도문 4~5문장, 250자 이내"},
+        "grounds": {
+            "type": "ARRAY",
+            "items": {"type": "INTEGER"},
+            "description": "해설이 다룬 말씀 번호를 모두(빠뜨리지 말 것, 주어진 말씀 번호 안에서만)",
+        },
+    },
+    "required": [
+        "title",
+        "opening",
+        "key_sentence",
+        "key_paragraph",
+        "discover_explanation",
+        "discover_question",
+        "discover_options",
+        "apply_explanation",
+        "apply_missions",
+        "prayer",
+        "grounds",
+    ],
+}
 
 
 GenerateFn = Callable[..., Awaitable[str]]
@@ -258,7 +295,9 @@ def _field_error(error) -> str:
     elif kind in ("too_short", "too_long"):
         bound = ctx.get("min_length") if kind == "too_short" else ctx.get("max_length")
         exact = AiDailyDraft.model_json_schema()["properties"].get(field, {})
-        rule = "정확히" if exact.get("minItems") == exact.get("maxItems") else ("최소" if kind == "too_short" else "최대")
+        rule = (
+            "정확히" if exact.get("minItems") == exact.get("maxItems") else ("최소" if kind == "too_short" else "최대")
+        )
         reason = f"{rule} {bound}개여야 해요(지금 {ctx.get('actual_length', '?')}개)"
     elif kind in ("int_type", "int_parsing", "int_from_float"):
         reason = "정수여야 해요"
@@ -287,7 +326,9 @@ def _load_lenient(raw: str, opener: str, closer: str, not_found: str):
         return json.loads(raw[start : end + 1])
     except json.JSONDecodeError as exc:
         line = raw[:start].count("\n") + exc.lineno
-        raise InvalidError(f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요") from None
+        raise InvalidError(
+            f"JSON 형식이 맞지 않아요({line}번째 줄 근처). AI 답 전체를 다시 복사해 붙여넣어 주세요"
+        ) from None
 
 
 def parse_external(raw: str, strict: bool = False) -> AiDailyDraft:
@@ -297,11 +338,15 @@ def parse_external(raw: str, strict: bool = False) -> AiDailyDraft:
         try:
             data = json.loads(raw)
         except json.JSONDecodeError as exc:
-            raise InvalidError(f"JSON 형식이 아니에요({exc.lineno}번째 줄 근처). 파일 내용 전체가 JSON 객체 하나여야 해요") from None
+            raise InvalidError(
+                f"JSON 형식이 아니에요({exc.lineno}번째 줄 근처). 파일 내용 전체가 JSON 객체 하나여야 해요"
+            ) from None
         if not isinstance(data, dict):
             raise InvalidError("JSON 형식이 아니에요. 파일 내용 전체가 JSON 객체({ … }) 하나여야 해요")
     else:
-        data = _load_lenient(raw, "{", "}", "결과에서 JSON 객체({ … })를 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
+        data = _load_lenient(
+            raw, "{", "}", "결과에서 JSON 객체({ … })를 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요"
+        )
     return validate_draft(data, strict)
 
 
@@ -342,7 +387,9 @@ def parse_external_batch(raw: str, count: int, strict: bool = False) -> list:
                 f"JSON 형식이 아니에요({exc.lineno}번째 줄 근처). 파일 내용 전체가 JSON 배열 하나여야 해요"
             ) from None
     else:
-        data = _load_lenient(raw, "[", "]", "결과에서 JSON 배열([ … ])을 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요")
+        data = _load_lenient(
+            raw, "[", "]", "결과에서 JSON 배열([ … ])을 찾지 못했어요. AI 답 전체를 복사해 붙여넣어 주세요"
+        )
     if not isinstance(data, list):
         raise InvalidError("JSON 배열([ … ])이 아니에요. 범위마다 객체 하나씩 담은 배열이어야 해요")
     if len(data) != count:
@@ -680,8 +727,14 @@ class AiDailyService:
             rows.append(row)
         for row in rows:
             await self.audit(
-                row, audit, actor, "create", slug=row.toc_slug, paragraph_from=row.paragraph_from,
-                paragraph_to=row.paragraph_to, batch=len(rows),
+                row,
+                audit,
+                actor,
+                "create",
+                slug=row.toc_slug,
+                paragraph_from=row.paragraph_from,
+                paragraph_to=row.paragraph_to,
+                batch=len(rows),
             )
         self.start_batch([(row.id, row.version) for row in rows])
         return [to_response(row) for row in rows]
@@ -738,8 +791,16 @@ class AiDailyService:
             await self.repo.save(row)
         for row, item in zip(rows, items, strict=True):
             await self.audit(
-                row, audit, actor, "import", slug=row.toc_slug, paragraph_from=row.paragraph_from,
-                paragraph_to=row.paragraph_to, source=item.source_label, quote_ok=row.quote_ok, batch=len(rows),
+                row,
+                audit,
+                actor,
+                "import",
+                slug=row.toc_slug,
+                paragraph_from=row.paragraph_from,
+                paragraph_to=row.paragraph_to,
+                source=item.source_label,
+                quote_ok=row.quote_ok,
+                batch=len(rows),
             )
         return [to_response(row) for row in rows]
 
@@ -785,8 +846,15 @@ class AiDailyService:
         row = self.external_row(item, entry, paragraphs, actor)
         await self.repo.save(row)
         await self.audit(
-            row, audit, actor, "import", slug=slug, paragraph_from=start, paragraph_to=end,
-            source=source_label, quote_ok=row.quote_ok,
+            row,
+            audit,
+            actor,
+            "import",
+            slug=slug,
+            paragraph_from=start,
+            paragraph_to=end,
+            source=source_label,
+            quote_ok=row.quote_ok,
         )
         return to_response(row)
 
@@ -838,9 +906,7 @@ class AiDailyService:
             raise ConflictError("생성에 실패한 콘텐츠예요. 다시 생성해 주세요")
         return AiDailyDraft.model_validate(row.draft)
 
-    async def update(
-        self, content_id: uuid.UUID, version: int, draft: AiDailyDraft, audit, actor
-    ) -> AiDailyResponse:
+    async def update(self, content_id: uuid.UUID, version: int, draft: AiDailyDraft, audit, actor) -> AiDailyResponse:
         row = await self.get(content_id, lock=True)
         self.check_ready(row)
         if row.version != version:
@@ -923,9 +989,7 @@ class AiDailyService:
             raise ConflictError("지난 날짜의 편성은 바꿀 수 없어요")
         return days
 
-    async def set_schedule(
-        self, days: list[date], content_id: uuid.UUID, audit, actor
-    ) -> list[AiDailyScheduleDay]:
+    async def set_schedule(self, days: list[date], content_id: uuid.UUID, audit, actor) -> list[AiDailyScheduleDay]:
         """같은 콘텐츠를 여러 날에 둔다. 다른 콘텐츠가 있던 날은 바꾼다. 조건은 옛 공개와 같다."""
         days = self.check_days(days)
         row = await self.get(content_id, lock=True)
@@ -952,9 +1016,7 @@ class AiDailyService:
         topics = {d: slot.topic for d, slot in existing.items()}
         return [AiDailyScheduleDay(day=day, content=content, topic=topics.get(day)) for day in days]
 
-    async def set_schedule_topic(
-        self, days: list[date], topic: str | None, audit, actor
-    ) -> list[AiDailyScheduleDay]:
+    async def set_schedule_topic(self, days: list[date], topic: str | None, audit, actor) -> list[AiDailyScheduleDay]:
         """API-HD-139 편성된 날들의 주제를 정하거나 비운다. 지난 날은 409, 편성 안 된 날이 섞이면 409 로 아무것도 바꾸지 않는다."""
         days = self.check_days(days)
         slots = {slot.day: slot for slot in await self.repo.schedule_days(days)}
@@ -1038,11 +1100,19 @@ class AiDailyService:
                 draft, row.location_label, kind, style, people, heaven_parent, ratio, text_in_image
             )
             from_draft = False
-        return AiDailyImagePrompt.model_validate({
-            "kind": kind, "style": style, "people": people, "heaven_parent": heaven_parent,
-            "ratio": ratio, "text_in_image": text_in_image, "placement": placement, "prompt": prompt,
-            "from_draft": from_draft,
-        })
+        return AiDailyImagePrompt.model_validate(
+            {
+                "kind": kind,
+                "style": style,
+                "people": people,
+                "heaven_parent": heaven_parent,
+                "ratio": ratio,
+                "text_in_image": text_in_image,
+                "placement": placement,
+                "prompt": prompt,
+                "from_draft": from_draft,
+            }
+        )
 
     async def find_image(self, row: AiDailyContent, image_id: uuid.UUID) -> tuple[AiDailyImage, list[AiDailyImage]]:
         images = await self.repo.images(row.id)

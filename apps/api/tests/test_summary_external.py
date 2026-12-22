@@ -12,13 +12,13 @@ import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel, select
 
+from app.core.errors import InvalidError
 from app.main import app
 from app.modules.admin.dependencies import get_admin_service, get_current_admin, require_admin_gate
 from app.modules.admin.models import AdminAuditLog
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
 from app.modules.hoondok.content_admin.summary_external_service import SummaryExternalService
-from app.core.errors import InvalidError
 from app.modules.hoondok.content_admin.summary_external_text import check_summary, external_prompt, parse_items
 from app.modules.hoondok.content_admin.summary_repository import SummaryRepository
 from app.modules.hoondok.content_admin.summary_router import external_service, service
@@ -34,9 +34,7 @@ from app.modules.hoondok.reading.section_rules import extract_sections
 from app.modules.hoondok.summary_models import SummaryRevision, SummaryUnit
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC"
-)
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC")
 
 
 # --- 목차 ---
@@ -102,7 +100,9 @@ def test_chambumo_unit_text_splits_glued_numbers_and_stops_at_next_heading():
 
 
 def test_subheading_page_numbers_and_missing_numbers():
-    chunks = ["  1절 가절\nⅠ.피조세계를 창조하신 목적 44\n1920\n1 말씀입니다. (001-001, 1960.01.01)\n3 셋째입니다. (001-002, 1960.01.02)"]
+    chunks = [
+        "  1절 가절\nⅠ.피조세계를 창조하신 목적 44\n1920\n1 말씀입니다. (001-001, 1960.01.01)\n3 셋째입니다. (001-002, 1960.01.02)"
+    ]
     paragraphs = unit_paragraphs(chunks, "가절", True)
     assert paragraphs is not None
     assert [p.text for p in paragraphs if p.number is None] == ["Ⅰ. 피조세계를 창조하신 목적"]
@@ -149,7 +149,9 @@ def test_changjo_unit_text_numbers_plain_paragraphs():
 
 
 def body(label="문단", repeat=6):
-    text = "말씀은 피조세계를 살펴보면 하나님의 성품을 알 수 있다고 해요. 모든 존재가 양성과 음성으로 짝을 이룬다고 봐요."
+    text = (
+        "말씀은 피조세계를 살펴보면 하나님의 성품을 알 수 있다고 해요. 모든 존재가 양성과 음성으로 짝을 이룬다고 봐요."
+    )
     return {
         "type": "doc",
         "content": [
@@ -173,7 +175,11 @@ def result(slug="changjo-01-01", **change):
         "slug": slug,
         "title": "하나님의 이성성상과 피조세계",
         "lead": "피조세계를 살펴 하나님의 성품을 알아보는 절이에요.",
-        "key_points": ["피조세계를 보면 하나님을 알 수 있어요.", "모든 존재는 짝을 이뤄요.", "그 짝은 하나님을 닮았어요."],
+        "key_points": [
+            "피조세계를 보면 하나님을 알 수 있어요.",
+            "모든 존재는 짝을 이뤄요.",
+            "그 짝은 하나님을 닮았어요.",
+        ],
         "body": body(),
         "evidence": [
             {"claim": "피조세계를 보면 하나님을 알 수 있다고 해요.", "from": 1, "to": 1},
@@ -183,8 +189,18 @@ def result(slug="changjo-01-01", **change):
         "reflection_questions": ["오늘 본 자연에서 짝을 이룬 것은 무엇이었나요?"],
         "uncertainty": [],
         "images": [
-            {"kind": "concept", "alt": "양과 음이 맞물린 둥근 도해", "caption": "짝을 이룬 존재 · AI가 만든 설명용 이미지", "prompt": IMAGE_PROMPT},
-            {"kind": "scene", "alt": "들판에서 꽃을 바라보는 가족의 뒷모습", "caption": "자연 속 가족 · AI가 만든 설명용 이미지", "prompt": IMAGE_PROMPT},
+            {
+                "kind": "concept",
+                "alt": "양과 음이 맞물린 둥근 도해",
+                "caption": "짝을 이룬 존재 · AI가 만든 설명용 이미지",
+                "prompt": IMAGE_PROMPT,
+            },
+            {
+                "kind": "scene",
+                "alt": "들판에서 꽃을 바라보는 가족의 뒷모습",
+                "caption": "자연 속 가족 · AI가 만든 설명용 이미지",
+                "prompt": IMAGE_PROMPT,
+            },
         ],
     }
     value.update(change)
@@ -206,16 +222,44 @@ def test_check_summary_rules():
     extra = result(note="여분")
     assert check_summary(extra, False, 3, "문단", source)[0] is not None
     assert "note 정해진 키가 아니에요" in check_summary(extra, True, 3, "문단", source)[1]
-    quoted = result(body=body() | {"content": [*body()["content"], {"type": "paragraph", "content": [{"type": "text", "text": "‘원문에 없는 지어낸 인용 문장입니다’ (문단 1)"}]}]})
+    quoted = result(
+        body=body()
+        | {
+            "content": [
+                *body()["content"],
+                {
+                    "type": "paragraph",
+                    "content": [{"type": "text", "text": "‘원문에 없는 지어낸 인용 문장입니다’ (문단 1)"}],
+                },
+            ]
+        }
+    )
     assert any("인용" in w for w in check_summary(quoted, False, 3, "문단", source)[2])
 
 
 def test_prompt_contains_rules_source_and_format():
     prompt = external_prompt([("changjo-01-01", "창조원리 제1장", "문단", 3, "[문단 1] 무형으로 계시는")])
-    for needle in ("원문에 없는 교리", "축복자녀", "해요체", "공식 해설이 아니라", "근거 번호", "얼굴", "[문단 1] 무형으로", '"slug": "changjo-01-01"', "JSON 객체 하나만"):
+    for needle in (
+        "원문에 없는 교리",
+        "축복자녀",
+        "해요체",
+        "공식 해설이 아니라",
+        "근거 번호",
+        "얼굴",
+        "[문단 1] 무형으로",
+        '"slug": "changjo-01-01"',
+        "JSON 객체 하나만",
+    ):
         assert needle in prompt
     # 개선 규칙: 책별 안내·그림 고정 문장·숫자·말한 사람 규칙
-    for needle in ("[책별 안내]", "- 창조원리:", "말씀 AI 요약 화면에 넣을 설명용 그림. 부드러운 파스텔 수채", "대표 68명", "앞뒤 문맥으로 추정하지 않고", "| images |"):
+    for needle in (
+        "[책별 안내]",
+        "- 창조원리:",
+        "말씀 AI 요약 화면에 넣을 설명용 그림. 부드러운 파스텔 수채",
+        "대표 68명",
+        "앞뒤 문맥으로 추정하지 않고",
+        "| images |",
+    ):
         assert needle in prompt
     assert "생전에…" not in prompt
     many = external_prompt([("a", "가", "말씀", 1, "1 가"), ("b", "나", "말씀", 1, "1 나")])
@@ -309,9 +353,9 @@ async def test_external_flow(client):
     assert checked[0]["image_plans"][0]["prompt"] == IMAGE_PROMPT
     assert (await http.post(BASE + "/external/check", json={"raw": "JSON 없음"})).status_code == 422
 
-    imported = (
-        await http.post(BASE + "/external/import", json={"raw": raw, "source_label": "Claude Opus"})
-    ).json()["items"]
+    imported = (await http.post(BASE + "/external/import", json={"raw": raw, "source_label": "Claude Opus"})).json()[
+        "items"
+    ]
     assert imported[0]["saved"] and imported[0]["action"] == "created"
     assert not imported[1]["saved"]
     unit_id = imported[0]["unit_id"]
@@ -327,7 +371,9 @@ async def test_external_flow(client):
     uploaded = (await http.post(f"{BASE}/{unit_id}/media", files={"file": ("a.png", PNG, "image/png")})).json()
     unit = await session.get(SummaryUnit, uuid.UUID(unit_id))
     assert unit is not None
-    unit.draft = dict(unit.draft, images=[{"kind": "concept", "asset_id": uploaded["id"], "alt": "옛 설명", "caption": ""}])
+    unit.draft = dict(
+        unit.draft, images=[{"kind": "concept", "asset_id": uploaded["id"], "alt": "옛 설명", "caption": ""}]
+    )
     revision = SummaryRevision(unit_id=unit.id, version=unit.version, payload=unit.draft)
     session.add(revision)
     await session.flush()

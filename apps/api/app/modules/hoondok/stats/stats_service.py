@@ -14,18 +14,18 @@ from app.modules.hoondok.content_admin.ai_daily_service import VOLUME
 from app.modules.hoondok.models import JEONGSEONG_DURATIONS, WordCard
 from app.modules.hoondok.stats.stats_repository import HoondokStatsRepository
 from app.modules.hoondok.stats.stats_schemas import (
+    CardCheckStatus,
+    HoondokTodayStats,
     StatsAiDailyCheck,
     StatsCardCheck,
-    CardCheckStatus,
+    StatsChecks,
     StatsDayPair,
-    HoondokTodayStats,
     StatsJeongseong,
+    StatsMetrics,
     StatsPushCheck,
     StatsQueue,
-    StatsChecks,
-    StatsMetrics,
-    WeekAiDaily,
     StatsWeekDay,
+    WeekAiDaily,
 )
 
 WEEK_DAYS = 7
