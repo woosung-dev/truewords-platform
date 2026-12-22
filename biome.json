@@ -27,7 +27,7 @@
     },
     {
       "includes": ["apps/admin/src/components/tiptap-*/**"],
-      "linter": { "rules": { "a11y": "off" } }
+      "linter": { "rules": { "a11y": "off", "complexity": { "useOptionalChain": "off" } } }
     },
     {
       "includes": ["apps/web/public/hoondok/sw.js"],
@@ -80,6 +80,7 @@
         "useExhaustiveDependencies": "warn"
       },
       "style": {
+        "noDescendingSpecificity": "off",
         "useArrayLiterals": "error",
         "useConst": "error"
       },
