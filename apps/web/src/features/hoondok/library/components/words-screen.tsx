@@ -10,15 +10,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { HighlightItem, WordChunk } from "@truewords/api-client-ts/types";
-import { ArrowDown, BookOpenText, NotebookPen } from "lucide-react";
+import { ArrowDown, BookOpenText } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Fragment,
   type MouseEvent,
-  memo,
-  type ReactNode,
-  type RefObject,
   useCallback,
   useEffect,
   useMemo,
@@ -27,12 +24,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { AuthorityBadge } from "@/components/hoondok";
-import {
-  CardMarkOverlay,
-  CardPulloutBar,
-  useMarkedParagraphs,
-  useWordsCard,
-} from "@/features/hoondok/cards/components/words-card";
+import { CardPulloutBar, useWordsCard } from "@/features/hoondok/cards/components/words-card";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import { sectionsKey, wordsKey } from "@/features/hoondok/query-keys";
 import { useHoondokScreenTitle } from "@/features/hoondok/screen-title";
@@ -52,10 +44,6 @@ import {
   highlightInput,
   inputFromItem,
   MAX_QUOTE,
-  partsToRanges,
-  segmentChunk,
-  splitParagraphs,
-  type Segment as TextPiece,
   type TextRange,
   toHighlightColor,
   wholeChunkRange,
@@ -67,7 +55,7 @@ import { ancestorsOf, chapterProgress } from "../read-ranges";
 import { readerStyle } from "../reader-prefs";
 import { charsMinutes, chunksMinutes } from "../reading-time";
 import { sectionAt } from "../resume";
-import { hasSearchHit, markSearchTerms } from "../search-highlight";
+import { hasSearchHit } from "../search-highlight";
 import { TtsBar } from "../tts/tts-bar";
 import { useReadAloud } from "../tts/use-read-aloud";
 import { type AiVoiceId, chunkSentenceAudioUrl } from "../tts/voice-api";
@@ -91,6 +79,7 @@ import { ReaderToast, useReaderToast } from "./reader-toast";
 import { type ReaderAction, readerTools } from "./reader-tools";
 import { ReadingEnd, type ReadingEndPlace } from "./reading-end";
 import { SummaryScreen } from "./summary-screen";
+import { Verse, visibleText } from "./verse";
 import { tocLabel, WordsToc } from "./words-toc";
 
 /** 열린 시트 하나. 대상이 있는 시트는 그 값을 함께 든다 — 종류와 대상이 어긋날 수 없다 */
@@ -160,183 +149,15 @@ function ReaderBar({ hasSummary, onAction }: { hasSummary: boolean; onAction: (a
   );
 }
 
-/** 조각 하나. 형광펜(바깥) → 책갈피 카드 밑줄 → 검색어 밑줄(안쪽) 순서로 감싼다. */
-function PieceText({ piece }: { piece: TextPiece }) {
-  let node: ReactNode = piece.text;
-  if (piece.isSearchHit) node = <mark className="sq-hit">{node}</mark>;
-  if (piece.isCardMark) node = <span className="wd-card-ul">{node}</span>;
-  if (piece.highlight)
-    node = (
-      <mark className={`hl hl-${piece.highlight.color}`} data-hl-id={piece.highlight.id}>
-        {node}
-      </mark>
-    );
-  return node;
+/** 화면 밖에 있을 때만 그 자리로 내린다 — 이미 보이는데 내리면 위의 장 머리글이 앱바 뒤로 가려진다. */
+function scrollIfOffscreen(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const { top, bottom } = target.getBoundingClientRect();
+  if (top >= 0 && bottom <= window.innerHeight) return;
+  // jsdom 에는 scrollIntoView 가 없다
+  target.scrollIntoView?.({ block: "start" });
 }
-
-// 원문 PDF 의 쪽 이동 링크 글자만 남은 문단
-const JUNK_PARAGRAPH = /^\s*(back|top)\s*$/i;
-// 장·절 제목 줄 ("제 1 장창조원리", "제2절 …", "Ⅰ. 하나님의 이성성상") — 짧은 줄만
-const HEADING_PARAGRAPH = /^\s*(제\s*\d{1,3}\s*[편장절]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\s*\.)/;
-
-function isJunkParagraph(text: string) {
-  return JUNK_PARAGRAPH.test(text);
-}
-
-/** 화면에 보이는 글 — view 범위 안에서 차례·찌꺼기 문단을 뺀 것. 듣기와 구간 분량에 쓴다. */
-function visibleText(chunk: WordChunk) {
-  const viewStart = chunk.view_start ?? 0;
-  const viewEnd = chunk.view_end ?? chunk.display_text.length;
-  const hidden = new Set(chunk.hidden_starts ?? []);
-  return splitParagraphs(chunk.display_text)
-    .filter(
-      (paragraph) =>
-        paragraph.start >= viewStart &&
-        paragraph.start < viewEnd &&
-        !hidden.has(paragraph.start) &&
-        !isJunkParagraph(paragraph.text),
-    )
-    .map((paragraph) => paragraph.text)
-    .join("\n\n");
-}
-
-function isHeadingParagraph(text: string) {
-  return text.length <= 60 && HEADING_PARAGRAPH.test(text);
-}
-
-/** 단락 하나. 형광펜은 고른 구절만 감싼다(API-HD-053) — 구간 계산은 ../highlight-range 가 맡는다.
- *  표시는 서버가 정리한 display_text(문단 "\n\n")이고, 인용은 원본 text 를 쓴다.
- *  문단 span 의 글자는 display_text 조각 그대로여야 한다 — 선택 → 오프셋 계산이 data-start 와 글자 수로 위치를 잡는다.
- *  낭독·선택 상태가 바뀔 때 장 전체를 다시 그리지 않게 memo 로 감싼다 — prop 은 모두 값이거나 고정된 참조다. */
-const Verse = memo(function Verse({
-  chunk,
-  decorations,
-  isSelected,
-  isSpeaking,
-  onSelect,
-  cardText,
-  cardRibbonRef,
-  isArrival,
-  searchQuery,
-}: {
-  /** view_start·view_end 가 있으면 그 범위의 문단만 보인다(칸 경계 구간, API-HD-016) */
-  chunk: WordChunk;
-  /** 이 단락에 걸친 형광펜 구간 */
-  decorations: Decoration[];
-  isSelected: boolean;
-  isSpeaking: boolean;
-  onSelect: (chunkId: string) => void;
-  /** 오늘의 책갈피가 꽂힌 단락이면 카드 본문 (PLAN-HD-012) — 그 문장에 밑줄·여백 리본 */
-  cardText?: string | null;
-  cardRibbonRef?: RefObject<HTMLSpanElement | null>;
-  /** 검색·나의 기록·이어 읽기로 들어온 단락 — 도착 순간에만 은은하게 번졌다 사라진다 */
-  isArrival?: boolean;
-  /** 검색으로 들어온 단락이면 검색어. 밑줄은 저장하지 않는 임시 표시다(형광펜 = 배경색과 구분) */
-  searchQuery?: string;
-}) {
-  const number = verseNumber(chunk.chunk_index);
-  const text = chunk.display_text;
-  const marked = useMarkedParagraphs(text, cardText);
-  const pieces = useMemo(() => {
-    // 책갈피 카드 밑줄이 있는 단락에는 검색어 밑줄을 긋지 않는다(원래 규칙 그대로)
-    const extra: Decoration[] = marked
-      ? marked.paragraphs.flatMap((paragraph) =>
-          partsToRanges(paragraph.key, paragraph.parts, (part) => part.isMarked).map((range) => ({
-            kind: "card" as const,
-            ...range,
-          })),
-        )
-      : searchQuery
-        ? splitParagraphs(text).flatMap((paragraph) =>
-            partsToRanges(paragraph.start, markSearchTerms(paragraph.text, searchQuery), (part) => part.hit).map(
-              (range) => ({ kind: "search" as const, ...range }),
-            ),
-          )
-        : [];
-    return segmentChunk(text, extra.length ? [...decorations, ...extra] : decorations);
-  }, [text, decorations, marked, searchQuery]);
-  // 칸 경계 구간은 서버가 정한 범위(문단 경계)만 보인다. 글자는 그대로라 형광펜 오프셋이 맞는다.
-  // 쪽 이동 찌꺼기("back") 문단과 서버가 고른 책 안 차례 문단(hidden_starts)은 어디서나 감춘다.
-  const viewStart = chunk.view_start ?? 0;
-  const viewEnd = chunk.view_end ?? text.length;
-  const hidden = new Set(chunk.hidden_starts ?? []);
-  const visible = pieces.filter(
-    ({ paragraph }) =>
-      paragraph.start >= viewStart &&
-      paragraph.start < viewEnd &&
-      !hidden.has(paragraph.start) &&
-      !isJunkParagraph(paragraph.text),
-  );
-  // 다음 칸 첫 청크에서 가져온 꼬리 — 앞 단락에 이어지는 글이라 번호를 다시 달지 않는다
-  const isTail = chunk.view_end != null;
-  const verseRef = useRef<HTMLParagraphElement>(null);
-  if (visible.length === 0) return null;
-  const className = [
-    "verse",
-    isTail && "verse--tail",
-    isSelected && "verse--on",
-    isSpeaking && "verse--speaking",
-    marked && "verse--card",
-    marked && !marked.isMatched && "verse--card-all",
-    isArrival && "verse--arrive",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return (
-    <p
-      className={className}
-      id={`verse-${chunk.chunk_index}`}
-      data-chunk-index={chunk.chunk_index}
-      data-chunk-id={chunk.chunk_id}
-      ref={verseRef}
-    >
-      {marked && cardRibbonRef && (
-        <CardMarkOverlay verseRef={verseRef} isMatched={marked.isMatched} ribbonRef={cardRibbonRef} />
-      )}
-      {/* 본문 전체를 버튼으로 만들면 긴 인용문이 링크 이름이 된다(DES §2.2) — 번호만 조작 대상이다 */}
-      {isTail ? (
-        <span className="verse__n" aria-hidden="true" />
-      ) : (
-        <button
-          type="button"
-          className="verse__n"
-          aria-label={`단락 ${number} 표시하기`}
-          onClick={() => onSelect(chunk.chunk_id)}
-        >
-          {number}
-        </button>
-      )}
-      <span className="verse__tx">
-        {visible.map(({ paragraph, segments }) => (
-          <span
-            key={paragraph.start}
-            className={isHeadingParagraph(paragraph.text) ? "verse__para verse__para--h" : "verse__para"}
-            data-start={paragraph.start}
-          >
-            {segments.map((piece) => (
-              <Fragment key={piece.start}>
-                <PieceText piece={piece} />
-                {piece.memoAfter.map((id) => (
-                  // 메모 표지는 글자가 아니다 — 선택·오프셋 계산에서 빠지도록 data-hl-ui 로 표시한다
-                  <button
-                    key={id}
-                    type="button"
-                    className="hl-memo"
-                    data-hl-ui=""
-                    data-hl-memo={id}
-                    aria-label="노트 보기"
-                  >
-                    <NotebookPen size={14} aria-hidden="true" />
-                  </button>
-                ))}
-              </Fragment>
-            ))}
-          </span>
-        ))}
-      </span>
-    </p>
-  );
-});
 
 export function WordsScreen({
   volume,
@@ -447,27 +268,18 @@ export function WordsScreen({
   const chapterSummaries = chapterMarks.items;
   const marksAtStart =
     tocStart !== null && chapterSummaries.length > 0 && Boolean(doc?.chunks.some((c) => c.chunk_index === tocStart));
-  // 이어 읽기 도착이 구간 첫 단락이면 그 위 라벨, 페이지 중간 단락이면 그 단락이 도착 자리다. 화면 밖일 때만 내린다 —
-  // 이미 보이는데 내리면 위의 장 머리글이 앱바 뒤로 가려진다.
+  // 이어 읽기 도착이 구간 첫 단락이면 그 위 라벨, 페이지 중간 단락이면 그 단락이 도착 자리다. 화면 밖일 때만 내린다.
   const isResumeLabeled = resumeIndex !== null && resumeIndex === firstChunkIndex;
   useEffect(() => {
     if (resumeIndex === null) return;
-    const label = document.getElementById(isResumeLabeled ? "wd-resume" : `verse-${resumeIndex}`);
-    if (!label) return;
-    const { top, bottom } = label.getBoundingClientRect();
-    if (top >= 0 && bottom <= window.innerHeight) return;
-    label.scrollIntoView?.({ block: "start" });
+    scrollIfOffscreen(isResumeLabeled ? "wd-resume" : `verse-${resumeIndex}`);
   }, [resumeIndex, isResumeLabeled]);
   // 이어 읽기가 아닌 ?at= (오늘 훈독 "책에서 읽기"·목차 단락 묶음)도 그 단락이 구간 중간이고 화면 밖이면 한 번 내린다.
   // 도착 라벨·강조는 이어 읽기에만 둔다. [가정] 시안의 도착 깜박임은 두지 않는다.
   const atIndex = !isResume && isAtBody && at !== firstChunkIndex ? (at ?? null) : null;
   useEffect(() => {
     if (atIndex === null) return;
-    const verse = document.getElementById(`verse-${atIndex}`);
-    if (!verse) return;
-    const { top, bottom } = verse.getBoundingClientRect();
-    if (top >= 0 && bottom <= window.innerHeight) return;
-    verse.scrollIntoView?.({ block: "start" });
+    scrollIfOffscreen(`verse-${atIndex}`);
   }, [atIndex]);
   useEffect(() => {
     if (scrollTarget === null || lastPage === null) return;
