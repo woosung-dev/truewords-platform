@@ -415,3 +415,48 @@ async def test_external_flow(client):
     assert (await session.execute(select(SummaryRevision))).scalars().all() == []
     actions = [a.action for a in (await session.execute(select(AdminAuditLog))).scalars().all()]
     assert "ai_summary.delete" in actions and "ai_summary.import_overwrite" in actions
+
+
+@pytest.mark.asyncio
+async def test_external_prompt_cheonseong_reads_chapter_window(client):
+    """천성경은 장 구간 한 칸 앞부터 꼬리 청크까지 읽고, 다음 절 제목 앞에서 끊는다."""
+    http, session, _ = client
+    rows = work_toc("cheonseong")
+    entry = next(e for e in rows if e["slug"] == "cheon-01-01-03")
+    following = rows[rows.index(entry) + 1]
+    sayings = [f"{n} 합성 말씀 {n}번 문장입니다. (1-{n}, 1960.1.1)" for n in range(1, entry["paragraph_count"] + 1)]
+    lines = [
+        "2절 앞 절 제목",
+        "1 앞 절 말씀입니다. (9-9, 1959.9.9)",
+        f"{entry['jeol_no']}절 {entry['jeol_title']}",
+        *sayings,
+        f"{following['jeol_no']}절 {following['jeol_title']}",
+        "1 다음 절 말씀입니다. (2-1, 1961.1.1)",
+    ]
+    session.add(ContentRight(work_title="천성경", volume="천성경.pdf", status="allowed", scope_full_text=True))
+    session.add_all(
+        VolumeSection(volume="천성경.pdf", position=p, level=lv, title=t, start_chunk_index=s, end_chunk_index=e)
+        for p, lv, t, s, e in [(1, 1, entry["pyeon_title"], 0, 90), (2, 2, entry["jang_title"], 5, 6)]
+    )
+    await session.commit()
+    windows = []
+
+    class FakeCheonseong(SummaryExternalService):
+        async def chunks(self, volume, lo, hi):
+            windows.append((volume, lo, hi))
+            return ["\n".join(lines)]
+
+    svc = app.dependency_overrides[service]()
+    app.dependency_overrides[external_service] = lambda: FakeCheonseong(svc, None)
+    response = await http.post(BASE + "/external/prompt", json={"slugs": [entry["slug"]]})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert windows == [("천성경.pdf", 4, 20)]
+    assert data["items"][0]["paragraph_label"] == "말씀"
+    assert data["items"][0]["paragraph_count"] == entry["paragraph_count"]
+    assert all(saying in data["prompt"] for saying in sayings)
+    assert "앞 절 말씀입니다" not in data["prompt"] and "다음 절 말씀입니다" not in data["prompt"]
+
+    lines[2] = "제목이 없는 절"
+    failed = await http.post(BASE + "/external/prompt", json={"slugs": [entry["slug"]]})
+    assert failed.status_code == 422 and failed.json()["detail"] == "이 단위는 자동으로 원문을 찾지 못했어요"

@@ -50,14 +50,14 @@ from app.modules.hoondok.content_admin.ai_daily_schemas import (
 )
 from app.modules.hoondok.content_admin.ai_daily_schemas import AiDailyImage as AiDailyImageOut
 from app.modules.hoondok.content_admin.ai_daily_text import (
-    chapter_range,
     extract_jeol,
+    jeol_window,
     numbered,
     quote_matches,
     start_chunk,
 )
 from app.modules.hoondok.content_admin.scripture_toc import work_toc
-from app.modules.hoondok.content_admin.source_chunks import TAIL_CHUNKS, read_chunks
+from app.modules.hoondok.content_admin.source_chunks import read_chunks
 from app.modules.hoondok.media import read_image
 
 logger = logging.getLogger(__name__)
@@ -526,14 +526,11 @@ class AiDailyService:
         self.check_range(entry, start, end)
         if sections is None:
             sections = await self.repo.sections(VOLUME)
-        span = chapter_range(sections, entry)
-        if span is None:
+        window = jeol_window(sections, entry, toc())
+        if window is None:
             raise InvalidError(EXTRACT_FAILED)
-        rows = toc()
-        position = rows.index(entry)
-        following = rows[position + 1] if position + 1 < len(rows) else None
-        next_heading = (following["jeol_no"], following["jeol_title"]) if following else None
-        chunks = await self.chunks(max(span[0] - 1, 0), span[1] + TAIL_CHUNKS - 1)
+        lo, hi, next_heading = window
+        chunks = await self.chunks(lo, hi)
         paragraphs = extract_jeol(chunks, entry["jeol_no"], entry["jeol_title"], next_heading, start, end)
         if paragraphs is None:
             raise InvalidError(EXTRACT_FAILED)
@@ -552,14 +549,14 @@ class AiDailyService:
         first = next(iter(numbered(row.source_paragraphs)), None)
         entry = next((item for item in toc() if item["slug"] == row.toc_slug), None)
         # DB 조회는 시간 제한 밖에서 한다 — 진행 중인 DB 호출을 취소하면 요청 세션이 망가질 수 있다
-        span = chapter_range(await self.repo.sections(VOLUME), entry) if entry else None
-        if first is None or entry is None or span is None:
+        window = jeol_window(await self.repo.sections(VOLUME), entry, toc()) if entry else None
+        if first is None or entry is None or window is None:
             _START_CHUNKS[key] = None
             return None
-        lo = max(span[0] - 1, 0)
+        lo, hi, _ = window
         try:
             # [가정] 장 구간 첫 청크(lo)는 원문에 있다 — read_chunks 는 시작 번호를 돌려주지 않아 lo 를 기준으로 센다
-            texts = await asyncio.wait_for(self.chunks(lo, span[1] + TAIL_CHUNKS - 1), START_CHUNK_TIMEOUT)
+            texts = await asyncio.wait_for(self.chunks(lo, hi), START_CHUNK_TIMEOUT)
         except TimeoutError:
             # 원문 저장소 오류는 read_chunks 가 남기지만 시간 초과는 조용하다 — 글마다 다시 묻기 간격에 한 번만 남는다
             logger.warning("ai_daily start chunk lookup timed out (content=%s, %.1fs)", row.id, START_CHUNK_TIMEOUT)

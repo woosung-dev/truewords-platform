@@ -1,7 +1,7 @@
 """말씀 AI 요약 외부 AI 만들기 — 단위 원문 뽑기, 프롬프트 내보내기, 결과 검사·초안 저장.
 
 원문은 Qdrant 적재본에서 서버가 단위 범위로 잘라 넣는다(관리자가 붙여넣은 원문을 믿지 않는다).
-- 천성경: AI 훈독과 같은 절 추출(chapter_range + extract_jeol), 말씀 번호 그대로
+- 천성경: AI 훈독과 같은 절 추출(jeol_window + extract_jeol), 말씀 번호 그대로
 - 참부모경·창조원리: volume_sections 의 단위 구간 + summary_unit_text
 - 평화경: volume_sections 연설문(·장) 구간의 표시 문단에 1부터 순번 [가정 — 운영 원문으로 재확인 필요]
 """
@@ -12,10 +12,10 @@ import logging
 import re
 
 from app.core.errors import DomainError, InvalidError, NotFoundError
-from app.modules.hoondok.content_admin.ai_daily_text import chapter_range, extract_jeol
+from app.modules.hoondok.content_admin.ai_daily_text import extract_jeol, jeol_window
 from app.modules.hoondok.content_admin.evidence_text import join_chunks
 from app.modules.hoondok.content_admin.scripture_toc import WORKS, toc_index, work_toc
-from app.modules.hoondok.content_admin.source_chunks import TAIL_CHUNKS, read_chunks
+from app.modules.hoondok.content_admin.source_chunks import read_chunks
 from app.modules.hoondok.content_admin.summary_external_text import (
     MAX_UNITS,
     ExternalSummary,
@@ -176,15 +176,11 @@ class SummaryExternalService:
         return await self._pyeonghwa(entry, right, sections)
 
     async def _cheonseong(self, entry, right, sections) -> UnitSource:
-        span = chapter_range(sections, entry)
-        if span is None:
+        window = jeol_window(sections, entry, work_toc("cheonseong"))
+        if window is None:
             raise InvalidError(EXTRACT_FAILED)
-        rows = list(work_toc("cheonseong"))
-        position = rows.index(entry)
-        following = rows[position + 1] if position + 1 < len(rows) else None
-        next_heading = (following["jeol_no"], following["jeol_title"]) if following else None
-        lo = max(span[0] - 1, 0)
-        texts = await self.chunks(right.volume, lo, span[1] + TAIL_CHUNKS - 1)
+        lo, hi, next_heading = window
+        texts = await self.chunks(right.volume, lo, hi)
         found = extract_jeol(texts, entry["jeol_no"], entry["jeol_title"], next_heading, 1, entry["paragraph_count"])
         if found is None:
             raise InvalidError(EXTRACT_FAILED)
