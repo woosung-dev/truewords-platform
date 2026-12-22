@@ -9,6 +9,7 @@
   uv run python scripts/verify_migration.py
   uv run python scripts/verify_migration.py --sample 30 --collections malssum_poc_v5
 """
+
 import argparse
 import asyncio
 import math
@@ -40,7 +41,7 @@ def load_env() -> None:
 
 
 def cosine(a: list[float], b: list[float]) -> float:
-    dot = sum(x * y for x, y in zip(a, b))
+    dot = sum(x * y for x, y in zip(a, b, strict=False))
     na = math.sqrt(sum(x * x for x in a))
     nb = math.sqrt(sum(x * x for x in b))
     if na == 0 or nb == 0:
@@ -85,9 +86,7 @@ class QdrantHttp:
             r.raise_for_status()
             return int(r.json()["result"]["count"])
 
-    async def scroll_ids(
-        self, name: str, *, limit: int, offset: Any | None
-    ) -> tuple[list, Any]:
+    async def scroll_ids(self, name: str, *, limit: int, offset: Any | None) -> tuple[list, Any]:
         body: dict[str, Any] = {
             "limit": limit,
             "with_payload": False,
@@ -96,9 +95,7 @@ class QdrantHttp:
         if offset is not None:
             body["offset"] = offset
         async with self._client() as cli:
-            r = await cli.post(
-                f"{self.base_url}/collections/{name}/points/scroll", json=body
-            )
+            r = await cli.post(f"{self.base_url}/collections/{name}/points/scroll", json=body)
             r.raise_for_status()
             d = r.json()["result"]
             return [p["id"] for p in d["points"]], d.get("next_page_offset")
@@ -106,31 +103,21 @@ class QdrantHttp:
     async def retrieve(self, name: str, ids: list) -> list[dict]:
         body = {"ids": ids, "with_payload": True, "with_vector": True}
         async with self._client() as cli:
-            r = await cli.post(
-                f"{self.base_url}/collections/{name}/points", json=body
-            )
+            r = await cli.post(f"{self.base_url}/collections/{name}/points", json=body)
             r.raise_for_status()
             return r.json()["result"]
 
 
-async def verify_collection(
-    src: QdrantHttp, tgt: QdrantHttp, name: str, sample_size: int
-) -> bool:
+async def verify_collection(src: QdrantHttp, tgt: QdrantHttp, name: str, sample_size: int) -> bool:
     s_info = await src.get_collection(name)
     t_info = await tgt.get_collection(name)
     if s_info is None or t_info is None:
-        print(
-            f"  ⚠️  {name}: 컬렉션 부재 "
-            f"(src={s_info is not None}, tgt={t_info is not None})"
-        )
+        print(f"  ⚠️  {name}: 컬렉션 부재 (src={s_info is not None}, tgt={t_info is not None})")
         return False
     s_count = await src.exact_count(name)
     t_count = await tgt.exact_count(name)
     count_ok = s_count == t_count
-    print(
-        f"\n[{name}] count: src={s_count:,}  tgt={t_count:,}  "
-        f"{'✅' if count_ok else '⚠️'}"
-    )
+    print(f"\n[{name}] count: src={s_count:,}  tgt={t_count:,}  {'✅' if count_ok else '⚠️'}")
     if not count_ok:
         print(f"     diff={s_count - t_count}")
 
@@ -173,10 +160,7 @@ async def verify_collection(
         matched += 1
 
     n = len(sample_ids)
-    print(
-        f"  샘플 {n}건: 일치 {matched}, vector불일치 {vec_fail}, "
-        f"payload불일치 {payload_fail}, 누락 {missing}"
-    )
+    print(f"  샘플 {n}건: 일치 {matched}, vector불일치 {vec_fail}, payload불일치 {payload_fail}, 누락 {missing}")
     return count_ok and matched == n
 
 

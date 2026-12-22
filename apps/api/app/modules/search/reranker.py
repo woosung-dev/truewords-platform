@@ -26,7 +26,7 @@ def _build_rerank_prompt(query: str, results: list[SearchResult]) -> str:
     """Re-ranking용 프롬프트 구성."""
     passages = []
     for i, r in enumerate(results):
-        passages.append(f"[문단 {i+1}] (출처: {r.volume})\n{r.text}")
+        passages.append(f"[문단 {i + 1}] (출처: {r.volume})\n{r.text}")
     passages_text = "\n\n".join(passages)
     return f"질문: {query}\n\n검색된 문단들:\n{passages_text}"
 
@@ -65,7 +65,8 @@ def _parse_scores(response_text: str | None, expected_count: int) -> list[float]
         if len(scores) != expected_count:
             logger.warning(
                 "Rerank 점수 개수 불일치: expected=%d, got=%d",
-                expected_count, len(scores),
+                expected_count,
+                len(scores),
             )
             return None
         return [float(s) for s in scores]
@@ -123,7 +124,7 @@ async def rerank(
             parent_chunk_index=r.parent_chunk_index,
             chunk_id=r.chunk_id,
         )
-        for r, s in zip(results, scores)
+        for r, s in zip(results, scores, strict=False)
     ]
     reranked.sort(key=lambda r: r.rerank_score or 0.0, reverse=True)
     return reranked[:top_k]

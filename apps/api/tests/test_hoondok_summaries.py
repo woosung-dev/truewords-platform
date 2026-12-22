@@ -2,23 +2,23 @@
 
 import uuid
 from unittest.mock import AsyncMock
+
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from app.modules.hoondok.models import ContentRight
-from app.modules.hoondok.summary_models import SummaryUnit, SummaryRevision
+
 from app.modules.hoondok.content_admin.summary_schemas import (
+    SummaryActionInput,
     SummaryInput,
     SummaryUpdate,
-    SummaryActionInput,
 )
 from app.modules.hoondok.content_admin.summary_service import SummaryService
+from app.modules.hoondok.models import ContentRight
+from app.modules.hoondok.summary_models import SummaryRevision, SummaryUnit
 
 
 def setup():
-    right = ContentRight(
-        volume="book", work_title="책", status="allowed", scope_full_text=True
-    )
+    right = ContentRight(volume="book", work_title="책", status="allowed", scope_full_text=True)
     data = SummaryInput(
         content_right_id=right.id,
         slug="unit-1",
@@ -28,14 +28,10 @@ def setup():
         key_points=["정리"],
         body={
             "type": "doc",
-            "content": [
-                {"type": "paragraph", "content": [{"type": "text", "text": "해설"}]}
-            ],
+            "content": [{"type": "paragraph", "content": [{"type": "text", "text": "해설"}]}],
         },
     )
-    unit = SummaryUnit(
-        content_right_id=right.id, slug=data.slug, draft=data.model_dump(mode="json")
-    )
+    unit = SummaryUnit(content_right_id=right.id, slug=data.slug, draft=data.model_dump(mode="json"))
     repo = AsyncMock()
     repo.get.return_value = unit
     repo.right.return_value = right
@@ -65,9 +61,7 @@ def test_rejects_unsafe_html_and_links():
                 {
                     "type": "text",
                     "text": "bad",
-                    "marks": [
-                        {"type": "link", "attrs": {"href": "javascript:alert(1)"}}
-                    ],
+                    "marks": [{"type": "link", "attrs": {"href": "javascript:alert(1)"}}],
                 }
             ],
         },
@@ -192,9 +186,7 @@ async def test_source_validation_requires_exact_volume_and_snapshot():
 
     svc, repo, unit, data, right = setup()
     chunk_id = str(uuid.uuid4())
-    data.source = data.source.model_copy(
-        update={"text": "원문", "chunk_ids": [chunk_id]}
-    )
+    data.source = data.source.model_copy(update={"text": "원문", "chunk_ids": [chunk_id]})
     svc.source_client = AsyncMock()
     svc.source_client.retrieve.return_value = [
         QdrantPoint(
@@ -221,6 +213,7 @@ async def test_source_validation_requires_exact_volume_and_snapshot():
 
 def test_admin_endpoints_require_authentication_and_csrf():
     from fastapi.testclient import TestClient
+
     from app.main import app
     from app.modules.admin.dependencies import get_current_admin, require_admin_gate
 
@@ -238,7 +231,8 @@ def test_admin_endpoints_require_authentication_and_csrf():
 @pytest.mark.asyncio
 async def test_complete_review_publish_edit_and_withdraw_cycle():
     from types import SimpleNamespace
-    from app.modules.hoondok.content_admin.summary_schemas import SummarySource, SummaryImage
+
+    from app.modules.hoondok.content_admin.summary_schemas import SummaryImage, SummarySource
 
     svc, repo, unit, data, right = setup()
     data.source = SummarySource(
@@ -255,7 +249,7 @@ async def test_complete_review_publish_edit_and_withdraw_cycle():
     ]
     data.images = [
         SummaryImage(kind=kind, asset_id=a.id, alt="설명 그림", caption="캡션")
-        for kind, a in zip(["concept", "scene"], assets)
+        for kind, a in zip(["concept", "scene"], assets, strict=False)
     ]
     unit.draft = data.model_dump(mode="json")
     repo.assets.return_value = assets
@@ -287,9 +281,7 @@ async def test_complete_review_publish_edit_and_withdraw_cycle():
     assert not hasattr(detail.source, "note")
     assert [i.kind for i in detail.images] == ["concept", "scene"]
     data.title = "새 초안 제목"
-    await svc.update(
-        unit.id, SummaryUpdate(**data.model_dump(), version=unit.version), audit, actor
-    )
+    await svc.update(unit.id, SummaryUpdate(**data.model_dump(), version=unit.version), audit, actor)
     assert (await svc.detail(unit.id)).title != data.title
     await svc.action(
         unit.id,
@@ -318,22 +310,18 @@ async def test_withdrawn_unit_can_return_to_published():
     svc, repo, unit, data, right = published_setup()
     audit, actor = AsyncMock(), uuid.uuid4()
     for action in ["publish", "withdraw"]:
-        await svc.action(
-            unit.id, SummaryActionInput(action=action, version=unit.version), audit, actor
-        )
+        await svc.action(unit.id, SummaryActionInput(action=action, version=unit.version), audit, actor)
     assert unit.review_status == "withdrawn" and unit.published_revision_id is None
     assert await svc.list_public() == []
-    await svc.action(
-        unit.id, SummaryActionInput(action="publish", version=unit.version), audit, actor
-    )
+    await svc.action(unit.id, SummaryActionInput(action="publish", version=unit.version), audit, actor)
     assert unit.review_status == "published"
     assert (await svc.detail(unit.id)).title == data.title
 
 
 @pytest.mark.asyncio
 async def test_reversed_source_ids_cannot_publish_wrong_reader_start():
-    from app.modules.qdrant import QdrantPoint
     from app.modules.hoondok.content_admin.summary_schemas import SummarySource
+    from app.modules.qdrant import QdrantPoint
 
     svc, repo, unit, data, right = setup()
     first, second = str(uuid.uuid4()), str(uuid.uuid4())
@@ -360,6 +348,7 @@ async def test_reversed_source_ids_cannot_publish_wrong_reader_start():
 def published_setup():
     """증거·물음·관리자 전용 필드까지 채운, 원문 전문 없는 새 계약 단위."""
     from types import SimpleNamespace
+
     from app.modules.hoondok.content_admin.summary_schemas import SummaryImage, SummarySource
 
     svc, repo, unit, data, right = setup()
@@ -498,8 +487,14 @@ def test_toc_file_has_structure_only():
     rows = work_toc("cheonseong")
     assert len(rows) == 199
     assert set(rows[0]) == {
-        "slug", "pyeon_no", "pyeon_title", "jang_no", "jang_title",
-        "jeol_no", "jeol_title", "paragraph_count",
+        "slug",
+        "pyeon_no",
+        "pyeon_title",
+        "jang_no",
+        "jang_title",
+        "jeol_no",
+        "jeol_title",
+        "paragraph_count",
     }
 
 
@@ -510,8 +505,15 @@ def test_pyeonghwa_toc_is_speech_units_with_chapters_only_in_4_14():
     rows = work_toc("pyeonghwa")
     assert len(rows) == 182 and len({r["slug"] for r in rows}) == 182
     assert set(rows[0]) == {
-        "slug", "pyeon_no", "pyeon_title", "item_no", "item_title", "toc_date",
-        "chapter_no", "chapter_title", "paragraph_count",
+        "slug",
+        "pyeon_no",
+        "pyeon_title",
+        "item_no",
+        "item_title",
+        "toc_date",
+        "chapter_no",
+        "chapter_title",
+        "paragraph_count",
     }
     order = [(r["pyeon_no"], r["item_no"], r["chapter_no"] or 0) for r in rows]
     assert order == sorted(order)
@@ -527,8 +529,9 @@ def test_pyeonghwa_toc_is_speech_units_with_chapters_only_in_4_14():
 
 @pytest.mark.asyncio
 async def test_admin_toc_by_work_and_paragraph_label():
-    from app.modules.hoondok.content_admin.summary_service import paragraph_label, section_position
     from types import SimpleNamespace
+
+    from app.modules.hoondok.content_admin.summary_service import paragraph_label, section_position
 
     svc, repo, unit, data, right = published_setup()
     unit.slug = "peace-01-01"
@@ -556,6 +559,7 @@ async def test_admin_toc_by_work_and_paragraph_label():
 
 def test_admin_toc_endpoint_rejects_unknown_work():
     from fastapi.testclient import TestClient
+
     from app.main import app
     from app.modules.admin.dependencies import get_current_admin, require_admin_gate
 
@@ -572,6 +576,7 @@ def test_admin_toc_endpoint_rejects_unknown_work():
 def test_bundled_manifest_matches_contract_without_source_text():
     """가져올 경전 요약은 계약을 통과하고, 원문 전문 없이 근거 단락 링크만 싣는다."""
     import json
+
     from app.modules.hoondok.content_admin.summary_service import TOC_DIR, WORKS, toc_index
 
     # 권리 원장 volume — 적재본 파일 이름
@@ -584,24 +589,18 @@ def test_bundled_manifest_matches_contract_without_source_text():
         for image in entry["images"]:
             assert (TOC_DIR / image["file"]).is_file()
         payload = {k: v for k, v in entry.items() if k not in {"work_title", "images"}}
-        data = SummaryInput.model_validate(
-            {**payload, "content_right_id": uuid.uuid4()}
-        )
+        data = SummaryInput.model_validate({**payload, "content_right_id": uuid.uuid4()})
         for evidence in data.evidence:
             # 링크가 있으면 적재 규칙 uuid5("{volume}:{chunk_index}") 와 맞아야 한다.
             if evidence.chunk_index is not None:
                 volume = volumes[entry["work_title"]]
-                assert evidence.chunk_id == str(
-                    uuid.uuid5(uuid.NAMESPACE_URL, f"{volume}:{evidence.chunk_index}")
-                )
+                assert evidence.chunk_id == str(uuid.uuid5(uuid.NAMESPACE_URL, f"{volume}:{evidence.chunk_index}"))
 
 
 @pytest.mark.asyncio
 async def test_evidence_link_follows_right_volume_not_stored_chunk_id():
     svc, repo, unit, data, right = published_setup()
-    unit.draft["evidence"] = [
-        {"claim": "근거", "from": 1, "to": 2, "chunk_index": 7, "chunk_id": "stale"}
-    ]
+    unit.draft["evidence"] = [{"claim": "근거", "from": 1, "to": 2, "chunk_index": 7, "chunk_id": "stale"}]
     await svc.action(
         unit.id,
         SummaryActionInput(action="publish", version=unit.version),
@@ -643,17 +642,13 @@ async def test_update_with_same_source_range_skips_source_lookup():
     svc, repo, unit, data, right = setup()
     data.source_range_id = uuid.uuid4()
     data.source_range_version = 1
-    data.source = SummarySource(
-        edition="판본", locator="1절", text="원문", chunk_ids=["c"]
-    )
+    data.source = SummarySource(edition="판본", locator="1절", text="원문", chunk_ids=["c"])
     unit.draft = data.model_dump(mode="json")
     svc.resolve_source = AsyncMock(side_effect=AssertionError("원문 재조회"))
     update = data.model_dump()
     update["title"] = "제목만 수정"
     update["source"] = dict(update["source"], verified=True)
-    await svc.update(
-        unit.id, SummaryUpdate(**update, version=1), AsyncMock(), uuid.uuid4()
-    )
+    await svc.update(unit.id, SummaryUpdate(**update, version=1), AsyncMock(), uuid.uuid4())
     assert unit.draft["title"] == "제목만 수정"
     assert unit.draft["source"]["chunk_ids"] == ["c"]
     assert unit.draft["source"]["verified"] is True

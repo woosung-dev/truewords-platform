@@ -22,7 +22,15 @@ from time import perf_counter
 from typing import Any
 
 from app.core.common.gemini import MODEL_EMBEDDING, MODEL_GENERATE
-from app.modules.pipeline.facade import IngestionJobRepository, get_corpus_updated_at
+from app.core.common.trace import (
+    HybridCall,
+    SpanRecord,
+    TierRecord,
+    TraceCollector,
+    clip,
+    current_trace,
+    trace_span,
+)
 from app.modules.cache.service import SemanticCacheService
 from app.modules.chat.history import estimate_tokens, select_history_window
 from app.modules.chat.models import MessageRole, SessionMessage
@@ -47,15 +55,6 @@ from app.modules.chat.prompt import build_context_prompt
 from app.modules.chat.schemas import ChatRequest
 from app.modules.chat.service import DEFAULT_RUNTIME_CONFIG
 from app.modules.chat.stream_generator import generate_answer_stream, sanitize_answer_stream
-from app.core.common.trace import (
-    HybridCall,
-    SpanRecord,
-    TierRecord,
-    TraceCollector,
-    clip,
-    current_trace,
-    trace_span,
-)
 from app.modules.chat.trace_schemas import (
     CandidateRow,
     DropStage,
@@ -74,13 +73,14 @@ from app.modules.chatbot.runtime_config import ChatbotRuntimeConfig
 from app.modules.chatbot.schemas import SearchTiersConfig
 from app.modules.chatbot.service import ChatbotService
 from app.modules.malssum.service import pick_malssum_for_answer
+from app.modules.pipeline.facade import IngestionJobRepository, get_corpus_updated_at
 from app.modules.qdrant import get_raw_client
+from app.modules.search.hybrid import SearchResult
 from app.modules.search.intent_classifier import (
     META_FALLBACK_ANSWER,
     generation_context_slice_for,
     rerank_top_k_for,
 )
-from app.modules.search.hybrid import SearchResult
 
 logger = logging.getLogger(__name__)
 
@@ -235,7 +235,7 @@ def count_rrf_mismatches(views: list[_TierView]) -> int:
     for v in views:
         if v.dense is None or v.sparse is None:
             continue
-        for cid, score in zip(v.fused, v.scores):
+        for cid, score in zip(v.fused, v.scores, strict=False):
             expected = rrf_expected(_rank(v.dense, cid), _rank(v.sparse, cid))
             if abs(expected - score) > 1e-4:
                 mismatches += 1
@@ -368,9 +368,7 @@ def build_candidates(
         key = f"{meta['volume']}:{meta['chunk_index']}"
         fused_views = [v for v in views if cid in v.fused]
         # threshold 를 넘긴 tier 를 먼저 고른다(fallback 으로 살아남은 후보는 relaxed 행으로).
-        qualified_views = [
-            v for v in fused_views if v.scores[v.fused.index(cid)] >= v.tier.threshold
-        ]
+        qualified_views = [v for v in fused_views if v.scores[v.fused.index(cid)] >= v.tier.threshold]
         pick_views = qualified_views or fused_views
         for n in range(occurrences):
             tv = (
@@ -398,9 +396,7 @@ def build_candidates(
                 in_pos = _nth_index(rerank_inputs, cid, n)
                 if in_pos is not None and in_pos < len(c.rerank.scores):
                     rerank_score = c.rerank.scores[in_pos]
-            in_context = (
-                rerank_pos is not None and context_slice is not None and rerank_pos < context_slice
-            )
+            in_context = rerank_pos is not None and context_slice is not None and rerank_pos < context_slice
 
             drop = classify_drop(
                 rerank_ran=rerank_ids is not None,
@@ -432,9 +428,7 @@ def build_candidates(
                     rerank_score=rerank_score,
                     rerank_rank=(rerank_pos + 1) if rerank_pos is not None and c.rerank is not None else None,
                     context_rank=(rerank_pos + 1) if in_context and rerank_pos is not None else None,
-                    cited_rank=(rerank_pos + 1)
-                    if rerank_pos is not None and rerank_pos < _CITED_N
-                    else None,
+                    cited_rank=(rerank_pos + 1) if rerank_pos is not None and rerank_pos < _CITED_N else None,
                     duplicate_of=key if n > 0 else None,
                     matched_sources=matched.get(cid, []),
                     drop_stage=drop,
@@ -480,9 +474,7 @@ class RagTraceService:
         self.input_validation_stage = InputValidationStage()
         self.embedding_stage = EmbeddingStage()
         self.cache_check_stage = CacheCheckStage(cache_service)
-        self.runtime_config_stage = RuntimeConfigStage(
-            chatbot_service, default_config=DEFAULT_RUNTIME_CONFIG
-        )
+        self.runtime_config_stage = RuntimeConfigStage(chatbot_service, default_config=DEFAULT_RUNTIME_CONFIG)
         self.intent_classifier_stage = IntentClassifierStage()
         self.query_rewrite_stage = QueryRewriteStage()
         self.search_stage = SearchStage(default_tiers=DEFAULT_RUNTIME_CONFIG.search.tiers)
@@ -498,10 +490,7 @@ class RagTraceService:
         deadline = loop.time() + self.budget_seconds
         grace_deadline = deadline + _DEBUG_GRACE_SECONDS
         # 봇 설정을 먼저 읽는다 — 없는 봇은 404 로 바로 끝낸다(HTTPException 전파).
-        pre_cfg = (
-            await self.chatbot_service.build_runtime_config(req.chatbot_id)
-            or DEFAULT_RUNTIME_CONFIG
-        )
+        pre_cfg = await self.chatbot_service.build_runtime_config(req.chatbot_id) or DEFAULT_RUNTIME_CONFIG
         state.raw_tiers = await self.chatbot_service.get_raw_search_tiers(req.chatbot_id)
 
         collector = TraceCollector()
@@ -534,14 +523,8 @@ class RagTraceService:
 
     # ---- 파이프라인 ----------------------------------------------------------
 
-    async def _execute(
-        self, req: RagTraceRequest, pre_cfg: ChatbotRuntimeConfig, state: _RunState
-    ) -> None:
-        ctx = ChatContext(
-            request=ChatRequest(
-                query=req.query, chatbot_id=req.chatbot_id, answer_mode=req.answer_mode
-            )
-        )
+    async def _execute(self, req: RagTraceRequest, pre_cfg: ChatbotRuntimeConfig, state: _RunState) -> None:
+        ctx = ChatContext(request=ChatRequest(query=req.query, chatbot_id=req.chatbot_id, answer_mode=req.answer_mode))
         state.ctx = ctx
 
         async with trace_span("corpus_lookup", "db") as span:
@@ -626,9 +609,7 @@ class RagTraceService:
             state.warnings.append("meta_terminated")
             async with trace_span("safety_output"):
                 ctx = await self.safety_output_stage.execute(ctx)
-            state.generation = GenerationTrace(
-                system_prompt="", context_prompt="", answer=ctx.answer or ""
-            )
+            state.generation = GenerationTrace(system_prompt="", context_prompt="", answer=ctx.answer or "")
             return
 
         async with trace_span("query_rewrite", input={"query": req.query}) as span:
@@ -697,19 +678,20 @@ class RagTraceService:
             history_window = select_history_window(ctx.history) or None
             state.generation = GenerationTrace(
                 system_prompt=gen_cfg.system_prompt,
-                context_prompt=build_context_prompt(
-                    ctx.request.query, context_results, history=history_window
-                ),
+                context_prompt=build_context_prompt(ctx.request.query, context_results, history=history_window),
                 history_window=[
                     TraceTurn(role=role, content=content)  # type: ignore[arg-type]
                     for role, content in (history_window or [])
                 ],
                 answer="",
             )
+
             async def observed_chunks():
                 from contextlib import aclosing
 
-                chunks = generate_answer_stream(ctx.request.query, context_results, generation_config=gen_cfg, history=history_window)
+                chunks = generate_answer_stream(
+                    ctx.request.query, context_results, generation_config=gen_cfg, history=history_window
+                )
                 async with aclosing(chunks):
                     async for chunk in chunks:
                         if span is not None and span.ttft_ms is None:
@@ -736,9 +718,7 @@ class RagTraceService:
 
     # ---- 디버그 조회 -----------------------------------------------------------
 
-    async def _debug_lookup_within(
-        self, c: TraceCollector, state: _RunState, until: float
-    ) -> DebugLookup | None:
+    async def _debug_lookup_within(self, c: TraceCollector, state: _RunState, until: float) -> DebugLookup | None:
         if state.search_output is None:
             return None
         try:
@@ -761,9 +741,7 @@ class RagTraceService:
                 if call.query_filter is None:
                     continue
                 slots[i] = len(searches)
-                searches += _lookup_bodies(
-                    call.dense, call.sparse, call.query_filter, call.prefetch_limit
-                )
+                searches += _lookup_bodies(call.dense, call.sparse, call.query_filter, call.prefetch_limit)
             batches = await get_raw_client().query_batch_points(collection, searches)
         lookup = DebugLookup()
         for batch in batches:
@@ -787,9 +765,7 @@ class RagTraceService:
         except Exception as exc:
             logger.warning("rag_trace: 컬렉션 정보 조회 실패 %s", type(exc).__name__)
             return None
-        sparse_cfg = (info.get("config", {}).get("params", {}).get("sparse_vectors") or {}).get(
-            "sparse"
-        ) or {}
+        sparse_cfg = (info.get("config", {}).get("params", {}).get("sparse_vectors") or {}).get("sparse") or {}
         modifier = str(sparse_cfg.get("modifier") or "none").lower()
         _sparse_modifier_cache[collection] = modifier
         return modifier
@@ -883,9 +859,7 @@ class RagTraceService:
             rerank_enabled=rc.retrieval.rerank_enabled,
             rerank_enabled_reason=reason("rerank_enabled", req.overrides.rerank_enabled),
             query_rewrite_enabled=rc.retrieval.query_rewrite_enabled,
-            query_rewrite_enabled_reason=reason(
-                "query_rewrite_enabled", req.overrides.query_rewrite_enabled
-            ),
+            query_rewrite_enabled_reason=reason("query_rewrite_enabled", req.overrides.query_rewrite_enabled),
             multiturn_enabled=rc.retrieval.multiturn_enabled,
             intent_classifier_enabled=rc.retrieval.intent_classifier_enabled,
             generation_model=MODEL_GENERATE,
@@ -896,9 +870,7 @@ class RagTraceService:
         )
 
 
-def _apply_overrides(
-    rc: ChatbotRuntimeConfig | None, req: RagTraceRequest
-) -> ChatbotRuntimeConfig | None:
+def _apply_overrides(rc: ChatbotRuntimeConfig | None, req: RagTraceRequest) -> ChatbotRuntimeConfig | None:
     """frozen 설정에 이번 실행의 override 만 덮는다."""
     if rc is None:
         return None
@@ -954,7 +926,7 @@ def _totals(c: TraceCollector, pipeline_end: float) -> TraceTotals:
     for s in c.spans:
         if s.parent is not None or s.kind == "debug":
             continue
-        duration = ((s.end if s.end is not None else pipeline_end) - s.start)
+        duration = (s.end if s.end is not None else pipeline_end) - s.start
         if s.parallel_group:
             groups[s.parallel_group] = max(groups.get(s.parallel_group, 0.0), duration)
         else:

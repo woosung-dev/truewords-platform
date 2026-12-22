@@ -112,13 +112,11 @@ async def weighted_search(
             return []
 
     # 병렬 검색
-    per_source_results = await asyncio.gather(
-        *[_search_source(ws) for ws in config.sources]
-    )
+    per_source_results = await asyncio.gather(*[_search_source(ws) for ws in config.sources])
 
     # score_threshold 필터 + 병합
     groups: list[tuple[list[str], list[SearchResult]]] = []
-    for idx, (ws, results) in enumerate(zip(config.sources, per_source_results)):
+    for idx, (ws, results) in enumerate(zip(config.sources, per_source_results, strict=False)):
         threshold = threshold_map[ws.source]
         qualified = [r for r in results if r.score >= threshold]
         if t is not None:

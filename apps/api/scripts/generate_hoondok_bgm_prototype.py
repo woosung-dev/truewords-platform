@@ -56,9 +56,7 @@ class Ctx:
         return cycles / self.seconds
 
 
-def tone(
-    ctx: Ctx, freq: float, *, harmonics=(1.0, 0.35, 0.12), detune_cents=4.0
-) -> np.ndarray:
+def tone(ctx: Ctx, freq: float, *, harmonics=(1.0, 0.35, 0.12), detune_cents=4.0) -> np.ndarray:
     """부드러운 패드 한 음. 살짝 어긋난 두 겹으로 합창 느낌을 준다."""
     out = np.zeros(ctx.n)
     for side in (-1, 1):
@@ -86,27 +84,16 @@ def shaped_noise(ctx: Ctx, *, low: float, high: float, tilt: float) -> np.ndarra
     """주기적인 잡음. 주파수 영역에서 [low, high] 띠와 기울기(tilt, 클수록 낮은 소리)를 준다."""
     freqs = np.fft.rfftfreq(ctx.n, 1 / SR)
     spectrum = ctx.rng.normal(size=freqs.size) + 1j * ctx.rng.normal(size=freqs.size)
-    shape = (
-        np.where((freqs > low) & (freqs < high), 1.0, 0.0)
-        / np.maximum(freqs, 1.0) ** tilt
-    )
+    shape = np.where((freqs > low) & (freqs < high), 1.0, 0.0) / np.maximum(freqs, 1.0) ** tilt
     noise = np.fft.irfft(spectrum * shape, n=ctx.n)
     return noise / (np.abs(noise).max() + 1e-9)
 
 
 def slow_lfo(ctx: Ctx, cycles: int, depth: float) -> np.ndarray:
-    return (
-        1
-        - depth
-        + depth
-        * 0.5
-        * (1 + np.sin(2 * np.pi * cycles * ctx.t / ctx.seconds + ctx.rng.uniform(0, 6)))
-    )
+    return 1 - depth + depth * 0.5 * (1 + np.sin(2 * np.pi * cycles * ctx.t / ctx.seconds + ctx.rng.uniform(0, 6)))
 
 
-def plucks(
-    ctx: Ctx, notes: Sequence[float], count: int, *, decay: float, bright: float
-) -> np.ndarray:
+def plucks(ctx: Ctx, notes: Sequence[float], count: int, *, decay: float, bright: float) -> np.ndarray:
     """오르골·물방울 같은 떨어지는 음. 꼬리는 처음으로 감아 더한다."""
     out = np.zeros(ctx.n)
     length = int(SR * decay * 5)
@@ -115,9 +102,7 @@ def plucks(
     for _ in range(count):
         start = int(ctx.rng.uniform(0, ctx.n))
         f = midi(float(ctx.rng.choice(notes)))
-        wave_ = np.sin(2 * np.pi * f * tt) + bright * np.sin(
-            2 * np.pi * 2 * f * tt
-        ) * np.exp(-tt / (decay / 3))
+        wave_ = np.sin(2 * np.pi * f * tt) + bright * np.sin(2 * np.pi * 2 * f * tt) * np.exp(-tt / (decay / 3))
         idx = (start + np.arange(length)) % ctx.n
         np.add.at(out, idx, env * wave_ * ctx.rng.uniform(0.5, 1.0))
     return out
@@ -141,9 +126,7 @@ def track_river(ctx: Ctx) -> np.ndarray:
     """고요한 강가 — 낮은 물소리 위에 느린 D 장조 화음."""
     water = shaped_noise(ctx, low=60, high=4000, tilt=0.9) * slow_lfo(ctx, 6, 0.35)
     water_r = shaped_noise(ctx, low=60, high=4000, tilt=0.9) * slow_lfo(ctx, 5, 0.35)
-    pad = chord_cycle(
-        ctx, [[50, 57, 62, 66], [47, 54, 59, 62], [43, 50, 55, 59], [45, 52, 57, 61]]
-    )
+    pad = chord_cycle(ctx, [[50, 57, 62, 66], [47, 54, 59, 62], [43, 50, 55, 59], [45, 52, 57, 61]])
     drops = plucks(ctx, [74, 76, 78, 81, 83, 86], 14, decay=0.35, bright=0.2)
     swell = seam_swell(ctx)
     return stereo(
@@ -155,12 +138,8 @@ def track_river(ctx: Ctx) -> np.ndarray:
 def track_dawn(ctx: Ctx) -> np.ndarray:
     """새벽 기도의 숲 — 바람 소리와 높은 음역의 맑은 화음."""
     wind = shaped_noise(ctx, low=200, high=6000, tilt=1.2) * slow_lfo(ctx, 3, 0.6)
-    pad = chord_cycle(
-        ctx, [[55, 62, 67, 71], [52, 59, 64, 67], [48, 55, 60, 64], [50, 57, 62, 66]]
-    )
-    shimmer = chord_cycle(ctx, [[79, 83], [76, 79], [72, 76], [74, 78]]) * slow_lfo(
-        ctx, 8, 0.5
-    )
+    pad = chord_cycle(ctx, [[55, 62, 67, 71], [52, 59, 64, 67], [48, 55, 60, 64], [50, 57, 62, 66]])
+    shimmer = chord_cycle(ctx, [[79, 83], [76, 79], [72, 76], [74, 78]]) * slow_lfo(ctx, 8, 0.5)
     swell = seam_swell(ctx)
     return stereo(
         swell * (0.6 * pad + 0.22 * wind + 0.12 * shimmer),
@@ -175,19 +154,13 @@ def track_starlight(ctx: Ctx) -> np.ndarray:
     bell_r = plucks(ctx, pentatonic, 36, decay=1.1, bright=0.35)
     pad = chord_cycle(ctx, [[48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 59]])
     swell = seam_swell(ctx, 0.2)
-    return stereo(
-        swell * (0.5 * pad + 0.32 * bell_l), swell * (0.5 * pad + 0.32 * bell_r)
-    )
+    return stereo(swell * (0.5 * pad + 0.32 * bell_l), swell * (0.5 * pad + 0.32 * bell_r))
 
 
 def track_field(ctx: Ctx) -> np.ndarray:
     """평화의 들판 — 넓게 퍼지는 따뜻한 화음만. 가장 조용한 곡."""
-    pad_l = chord_cycle(
-        ctx, [[53, 60, 65, 69], [50, 57, 62, 65], [46, 53, 58, 62], [48, 55, 60, 64]]
-    )
-    pad_r = chord_cycle(
-        ctx, [[53, 60, 65, 69], [50, 57, 62, 65], [46, 53, 58, 62], [48, 55, 60, 64]]
-    )
+    pad_l = chord_cycle(ctx, [[53, 60, 65, 69], [50, 57, 62, 65], [46, 53, 58, 62], [48, 55, 60, 64]])
+    pad_r = chord_cycle(ctx, [[53, 60, 65, 69], [50, 57, 62, 65], [46, 53, 58, 62], [48, 55, 60, 64]])
     air = shaped_noise(ctx, low=400, high=8000, tilt=1.5) * 0.08
     swell = seam_swell(ctx, 0.2) * slow_lfo(ctx, 4, 0.15)
     return stereo(swell * (pad_l + air), swell * (pad_r + air), gain_db=-12.0)
@@ -200,9 +173,7 @@ def lerp(c1, c2, x):
     return tuple(int(a + (b - a) * x) for a, b in zip(c1, c2, strict=True))
 
 
-def painting(
-    seed: int, sky_top, sky_bottom, layers, *, sun=None, water=None, stars=0, size=512
-) -> Image.Image:
+def painting(seed: int, sky_top, sky_bottom, layers, *, sun=None, water=None, stars=0, size=512) -> Image.Image:
     """수채화 느낌의 풍경 — 하늘 그라데이션, 겹치는 언덕, 번짐. 외부 그림 없이 수식으로만 그린다."""
     rng = np.random.default_rng(seed)
     y = np.linspace(0, 1, size)[:, None]
@@ -216,7 +187,7 @@ def painting(
         glow = np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (r**2)))
         for c in range(3):
             img[..., c] = img[..., c] * (1 - glow) + color[c] * glow
-    for i in range(stars):
+    for _ in range(stars):
         sx, sy = rng.integers(0, size, 2)
         if sy < size * 0.55:
             img[max(0, sy - 1) : sy + 2, max(0, sx - 1) : sx + 2] = (250, 246, 230)
@@ -235,9 +206,7 @@ def painting(
         rows = slice(int(size * top), size)
         shimmer = 0.94 + 0.06 * np.sin(np.linspace(0, 90, size))[:, None]
         for c in range(3):
-            img[rows, :, c] = (0.55 * img[rows, :, c] + 0.45 * color[c]) * shimmer[
-                : size - int(size * top)
-            ]
+            img[rows, :, c] = (0.55 * img[rows, :, c] + 0.45 * color[c]) * shimmer[: size - int(size * top)]
     paper = rng.normal(0, 6, (size, size, 1))
     img = np.clip(img + paper, 0, 255).astype(np.uint8)
     return Image.fromarray(img).filter(ImageFilter.GaussianBlur(2.2))
@@ -315,9 +284,7 @@ def write_wav(path: Path, data: np.ndarray) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, default=OUT_DIR)
     parser.add_argument("--seconds", type=float, default=48.0)
     parser.add_argument("--bitrate", default="96k")

@@ -47,10 +47,27 @@ pythonpath = ["."]
 
 [tool.ruff]
 target-version = "py314"
+# FE Biome 과 같은 폭. 포맷·import 정렬은 바뀐 파일에만 강제한다(tooling/checks/python-changed.mjs).
+line-length = 120
 extend-exclude = ["alembic/versions"]
 
 [tool.ruff.lint]
-select = ["E9", "F"]
+select = ["E9", "F", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI 의존성 선언은 기본값 자리 호출이 정상이다(B008 예외).
+extend-immutable-calls = [
+  "fastapi.Body",
+  "fastapi.Cookie",
+  "fastapi.Depends",
+  "fastapi.File",
+  "fastapi.Form",
+  "fastapi.Header",
+  "fastapi.Path",
+  "fastapi.Query",
+  "fastapi.Security",
+  "app.modules.admin.dependencies.require_admin_role",
+]
 
 [tool.basedpyright]
 include = ["app", "tests", "scripts", "alembic"]

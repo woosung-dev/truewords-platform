@@ -31,15 +31,13 @@ class DataSourceCategoryService:
         try:
             category = await self.repo.create(category)
             await self.repo.commit()
-        except IntegrityError:
+        except IntegrityError as exc:
             raise ConflictError(
                 detail=f"이미 존재하는 key입니다: {data.key}",
-            )
+            ) from exc
         return category
 
-    async def update(
-        self, category_id: uuid.UUID, data: DataSourceCategoryUpdate
-    ) -> DataSourceCategory:
+    async def update(self, category_id: uuid.UUID, data: DataSourceCategoryUpdate) -> DataSourceCategory:
         category = await self.repo.get_by_id(category_id)
         if not category:
             raise NotFoundError(

@@ -57,9 +57,7 @@ def join_exact(texts: list[str]) -> str:
         cut = 0
         for size in range(min(len(merged), len(text), 400), 0, -1):
             # 짧은 우연한 걹침("p. 26" 끝의 6 뒤에 "6 타락이…")은 줄 첫머리에서 시작할 때만 받는다
-            if merged.endswith(text[:size]) and (
-                size >= 20 or merged[-size - 1 : -size] in ("\n", "")
-            ):
+            if merged.endswith(text[:size]) and (size >= 20 or merged[-size - 1 : -size] in ("\n", "")):
                 cut = size
                 break
         merged += text[cut:] if cut else "\n" + text
@@ -124,9 +122,7 @@ def _split_glued(line: str) -> list[str]:
     matched = _NUMBER.match(line)
     if not matched:
         return [line]
-    following = re.search(
-        rf"(?<=[.?!)”’]) (?={int(matched.group(1)) + 1} \S)", line
-    )
+    following = re.search(rf"(?<=[.?!)”’]) (?={int(matched.group(1)) + 1} \S)", line)
     if not following:
         return [line]
     return [line[: following.start()], *_split_glued(line[following.end() :])]
@@ -167,7 +163,7 @@ def _collect(lines: list[str], numbered: bool) -> list[UnitParagraph] | None:
             result.append(UnitParagraph(count + 1, line))
     numbers = [p.number for p in result if p.number is not None]
     # 원문 자체에 번호가 빠진 말씀이 있다(참부모경 3개 절 — 원문 조판). 1부터 늘어나기만 하면 받는다.
-    if not numbers or numbers[0] != 1 or any(b <= a for a, b in zip(numbers, numbers[1:])):
+    if not numbers or numbers[0] != 1 or any(b <= a for a, b in zip(numbers, numbers[1:], strict=False)):
         return None
     return result
 
@@ -216,9 +212,7 @@ DOCX_WORKS: dict[str, dict] = {
 def unit_chunk_span(sections, index: int) -> tuple[int, int]:
     """단위 section 의 청크 구간 [lo, hi]. 한 칸 앞(겹침)부터 다음 같은·상위 단계 제목 청크까지 읽는다."""
     section = sections[index]
-    following = next(
-        (s for s in sections[index + 1 :] if s.level <= section.level), None
-    )
+    following = next((s for s in sections[index + 1 :] if s.level <= section.level), None)
     hi = following.start_chunk_index if following else section.end_chunk_index + 1
     return max(section.start_chunk_index - 1, 0), max(hi, section.start_chunk_index)
 

@@ -42,6 +42,7 @@ jobs:
           predicate-quantifier: some-with-excludes
           # 문서·예시 env 는 어느 job 의 입력도 아니다(Repository checks 는 항상 돈다).
           # tooling/checks·Makefile·운영 워크플로는 CI job 이 쓰지 않으므로 shared 에서 뺐다.
+          # 예외: python-changed.mjs 는 API job 이 실행하므로 api 필터에 둔다.
           filters: |
             shared: &shared
               - 'package.json'
@@ -56,6 +57,7 @@ jobs:
               - 'apps/api/**'
               - 'contracts/**'
               - 'infra/**'
+              - 'tooling/checks/python-changed.mjs'
             web:
               - *shared
               - 'apps/web/**'
@@ -122,6 +124,7 @@ jobs:
       - run: node tooling/checks/docs-links.mjs
       - run: node tooling/checks/boundaries.mjs
       - run: node tooling/checks/hoondok-css.mjs
+      - run: node tooling/checks/ignore-ratchet.mjs
       - run: node --test tooling/checks/*.test.mjs
       - run: for script in infra/oracle-vm/*.sh; do bash -n "$script" || exit; done
 
