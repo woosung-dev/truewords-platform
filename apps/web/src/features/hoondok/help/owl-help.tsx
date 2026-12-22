@@ -261,7 +261,7 @@ function PageHelp({
                 <button type="button" onClick={() => setScreen("feedback")}>
                   <MessagesSquare />
                   <span>
-                    질문이나 의견이 있어요<small>화면에 표시해 운영팀에 보낼 수 있어요.</small>
+                    질문이나 의견이 있어요<small>보던 화면에서 어디인지 짚어 보낼 수 있어요.</small>
                   </span>
                   <ChevronRight />
                 </button>

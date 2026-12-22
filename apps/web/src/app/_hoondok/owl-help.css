@@ -253,8 +253,69 @@
   }
   .oh-form img {
     max-width: 100%;
-    max-height: 26dvh;
+    max-height: 24dvh;
     margin: auto;
+  }
+  .oh-pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+  .oh-pick > div {
+    flex: 1 1 170px;
+  }
+  .oh-pick b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-md);
+  }
+  .oh-pick b svg {
+    flex: none;
+    color: var(--ok);
+  }
+  .oh-pick > .btn,
+  .oh-pick > small {
+    width: 100%;
+    margin: 0;
+    text-align: center;
+  }
+  .oh-pick .oh-actions {
+    margin-top: 8px;
+  }
+  .oh-pick .oh-actions button {
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+  /* 누르기 전에는 화면을 담지 않으므로 실제 화면 대신 그림으로 결과를 보여 준다. */
+  .oh-pick-sample {
+    --bar: linear-gradient(var(--line-2), var(--line-2));
+    position: relative;
+    flex: none;
+    width: 58px;
+    height: 78px;
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    background:
+      var(--bar) 8px 9px / 24px 5px no-repeat,
+      var(--bar) 8px 20px / 40px 4px no-repeat,
+      var(--bar) 12px 39px / 32px 4px no-repeat,
+      var(--bar) 12px 47px / 22px 4px no-repeat,
+      var(--bar) 8px 65px / 40px 4px no-repeat,
+      var(--surface);
+  }
+  .oh-pick-sample::after {
+    content: "";
+    position: absolute;
+    inset: 31px 5px 18px;
+    border: 2px solid var(--accent);
+    border-radius: 4px;
   }
   .oh-tools {
     display: flex;

@@ -1,5 +1,5 @@
 import type { InquiryInput, InquiryReceipt } from "@truewords/api-client-ts/types";
-import { Camera, CheckCircle, Undo2 } from "lucide-react";
+import { CheckCircle, Undo2 } from "lucide-react";
 import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
 import { hoondokRequest } from "../api-client";
 
@@ -89,7 +89,7 @@ function Editor({
   }
   return (
     <div className="oh-form oh-editor">
-      <p>궁금한 곳을 표시하고 개인정보는 ‘가리기’로 덮어 주세요.</p>
+      <p>궁금한 곳에 네모를 그려 주세요. 이름 같은 개인정보는 ‘가리기’로 덮어 주세요.</p>
       <div className="oh-tools">
         {tools.map((t) => (
           <button type="button" key={t} aria-pressed={t === tool} onClick={() => setTool(t)}>
@@ -121,7 +121,7 @@ function Editor({
           취소
         </button>
         <button className="btn btn-primary" type="button" onClick={attach}>
-          이 화면 첨부하기
+          표시 마치기
         </button>
       </div>
     </div>
@@ -221,31 +221,51 @@ export function Feedback() {
           </button>
         ))}
       </div>
+      <div className="oh-pick">
+        {image ? (
+          <>
+            <img alt="보낼 화면 미리보기" src={"data:image/jpeg;base64," + image} />
+            <div>
+              <b>
+                <CheckCircle size={18} />
+                표시한 화면을 함께 보내요
+              </b>
+              <div className="oh-actions">
+                <button type="button" disabled={busy} onClick={capture}>
+                  다시 표시
+                </button>
+                <button type="button" disabled={busy} onClick={() => setImage(undefined)}>
+                  화면 빼기
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="oh-pick-sample" aria-hidden="true" />
+            <div>
+              <b>어느 부분인지 짚어 주세요</b>
+              <p>보던 화면이 자동으로 담겨요. 궁금한 곳에 네모만 그리면 돼요.</p>
+            </div>
+            <button className="btn btn-line" disabled={busy} type="button" onClick={capture}>
+              보던 화면에 표시하기
+            </button>
+            <small>글만 보내셔도 돼요</small>
+          </>
+        )}
+      </div>
       <label>
         어떤 점이 궁금하거나 불편하셨나요?
         <textarea
           disabled={busy}
           maxLength={1000}
-          rows={4}
+          rows={3}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="내용을 적어 주세요 (최대 1,000자)"
         />
       </label>
-      {image ? (
-        <>
-          <img alt="보낼 화면 미리보기" src={"data:image/jpeg;base64," + image} />
-          <button type="button" disabled={busy} onClick={() => setImage(undefined)}>
-            첨부 삭제
-          </button>
-        </>
-      ) : (
-        <button className="btn btn-line" disabled={busy} type="button" onClick={capture}>
-          <Camera size={18} />
-          현재 화면에 표시하기 (선택)
-        </button>
-      )}
-      <small>글과 첨부 화면은 운영팀이 확인해요. 개인정보는 가려 주세요. 개별 답변은 드리지 않아요.</small>
+      <small>글과 표시한 화면은 운영팀이 확인해요. 개인정보는 가려 주세요. 개별 답변은 드리지 않아요.</small>
       {error && <p role="alert">{error}</p>}
       <button type="submit" className="btn btn-primary" disabled={busy || !message.trim()}>
         {busy ? "처리 중…" : "운영팀에 보내기"}
