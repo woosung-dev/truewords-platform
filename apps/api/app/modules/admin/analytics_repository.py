@@ -1,7 +1,6 @@
 """분석 대시보드 SQL 집계 쿼리."""
 
 from datetime import timedelta
-
 from uuid import UUID
 
 from sqlalchemy import text
@@ -11,9 +10,7 @@ from app.core.common.clock import utcnow
 
 # 긍정 폴러리티 판별 집합 (native enum 은 대문자 name 으로 저장됨).
 # HELPFUL = 그냥 좋아요/기타 버킷, 나머지는 긍정 세분 사유. 긍정값 추가 시 여기만 수정.
-POSITIVE_FEEDBACK_SQL = (
-    "('HELPFUL','ACCURATE','WELL_CITED','EASY_TO_UNDERSTAND','COMFORTING')"
-)
+POSITIVE_FEEDBACK_SQL = "('HELPFUL','ACCURATE','WELL_CITED','EASY_TO_UNDERSTAND','COMFORTING')"
 
 
 class AnalyticsRepository:
@@ -93,9 +90,7 @@ class AnalyticsRepository:
             {
                 "date": str(row.date),
                 "mode": row.mode,
-                "persona_overridden": (
-                    None if row.persona_overridden is None else bool(row.persona_overridden)
-                ),
+                "persona_overridden": (None if row.persona_overridden is None else bool(row.persona_overridden)),
                 "count": row.count,
             }
             for row in result.all()
@@ -298,14 +293,16 @@ class AnalyticsRepository:
             {"ids": assistant_ids},
         )
         for row in cite_result.all():
-            citations_map.setdefault(row.message_id, []).append({
-                "source": row.source,
-                "volume": row.volume,
-                "chapter": row.chapter,
-                "text_snippet": row.text_snippet,
-                "relevance_score": float(row.relevance_score),
-                "rank_position": row.rank_position,
-            })
+            citations_map.setdefault(row.message_id, []).append(
+                {
+                    "source": row.source,
+                    "volume": row.volume,
+                    "chapter": row.chapter,
+                    "text_snippet": row.text_snippet,
+                    "relevance_score": float(row.relevance_score),
+                    "rank_position": row.rank_position,
+                }
+            )
 
         # 5) 피드백 조회 — assistant 메시지 기준 최신 1건
         feedback_map: dict[UUID, dict] = {}
@@ -337,25 +334,27 @@ class AnalyticsRepository:
             # user 메시지가 없는 이례적 케이스는 assistant 시점으로 폴백
             asked_at = user_info["asked_at"] if user_info else row.answered_at
             user_message_id = user_info["user_message_id"] if user_info else None
-            occurrences.append({
-                "search_event_id": row.search_event_id,
-                "user_message_id": user_message_id,
-                "assistant_message_id": aid,
-                "session_id": row.session_id,
-                "chatbot_id": row.chatbot_id,
-                "chatbot_name": row.chatbot_name,
-                "participant_name": row.participant_name,
-                "participant_category": row.participant_category,
-                "asked_at": asked_at,
-                "rewritten_query": row.rewritten_query,
-                "search_tier": row.search_tier,
-                "total_results": row.total_results,
-                "latency_ms": row.latency_ms,
-                "applied_filters": row.applied_filters or {},
-                "answer_text": row.answer_text,
-                "citations": citations_map.get(aid, []),
-                "feedback": feedback_map.get(aid),
-            })
+            occurrences.append(
+                {
+                    "search_event_id": row.search_event_id,
+                    "user_message_id": user_message_id,
+                    "assistant_message_id": aid,
+                    "session_id": row.session_id,
+                    "chatbot_id": row.chatbot_id,
+                    "chatbot_name": row.chatbot_name,
+                    "participant_name": row.participant_name,
+                    "participant_category": row.participant_category,
+                    "asked_at": asked_at,
+                    "rewritten_query": row.rewritten_query,
+                    "search_tier": row.search_tier,
+                    "total_results": row.total_results,
+                    "latency_ms": row.latency_ms,
+                    "applied_filters": row.applied_filters or {},
+                    "answer_text": row.answer_text,
+                    "citations": citations_map.get(aid, []),
+                    "feedback": feedback_map.get(aid),
+                }
+            )
 
         return {
             "query_text": query_text,
@@ -378,11 +377,7 @@ class AnalyticsRepository:
         polarity == "negative" → feedback_type NOT IN (긍정 집합)
         days <= 0 → 전체 기간(날짜 필터 없음).
         """
-        polarity_clause = (
-            f"IN {POSITIVE_FEEDBACK_SQL}"
-            if polarity == "positive"
-            else f"NOT IN {POSITIVE_FEEDBACK_SQL}"
-        )
+        polarity_clause = f"IN {POSITIVE_FEEDBACK_SQL}" if polarity == "positive" else f"NOT IN {POSITIVE_FEEDBACK_SQL}"
         date_filter = ""
         params: dict = {"limit": limit, "offset": offset}
         if days > 0:
@@ -527,14 +522,16 @@ class AnalyticsRepository:
             {"ids": msg_ids},
         )
         for row in ce_result.all():
-            cite_map.setdefault(row.message_id, []).append({
-                "source": row.source,
-                "volume": row.volume,
-                "chapter": row.chapter,
-                "text_snippet": row.text_snippet,
-                "relevance_score": float(row.relevance_score),
-                "rank_position": row.rank_position,
-            })
+            cite_map.setdefault(row.message_id, []).append(
+                {
+                    "source": row.source,
+                    "volume": row.volume,
+                    "chapter": row.chapter,
+                    "text_snippet": row.text_snippet,
+                    "relevance_score": float(row.relevance_score),
+                    "rank_position": row.rank_position,
+                }
+            )
 
         # 5) 조합
         messages = [
