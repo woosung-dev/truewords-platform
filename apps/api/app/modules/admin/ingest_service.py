@@ -24,11 +24,13 @@ from app.core.common.database import async_session_factory
 from app.core.common.event_loop import get_main_loop  # audit 2차 B-3 — worker 역의존 제거
 from app.core.config import settings
 from app.modules.datasource.dependencies import get_qdrant_service
+from app.modules.datasource.qdrant_service import _volume_forms
 from app.modules.pipeline.chunker import chunk_recursive
 from app.modules.pipeline.extractor import extract_text
 from app.modules.pipeline.ingestion_repository import IngestionJobRepository
 from app.modules.pipeline.ingestor import ingest_chunks
 from app.modules.pipeline.metadata import classify_book_series, extract_metadata
+from app.modules.qdrant.filters import field_match_any
 
 logger = logging.getLogger(__name__)
 
@@ -286,9 +288,10 @@ def _run_file_standard(
         if strategy["needs_reset"]:
             from app.modules.pipeline.ingestor import sync_delete_by_filter
 
+            # 스냅샷과 같은 NFC·NFD 범위로 지운다. NFC 만 지우면 옛 NFD 청크가 남아 검색에 두 번 나온다.
             sync_delete_by_filter(
                 settings.collection_name,
-                {"must": [{"key": "volume", "match": {"value": volume}}]},
+                {"must": [field_match_any("volume", _volume_forms([volume]))]},
             )
             logger.info(
                 "[%s] 재업로드 reset: 기존 %d청크 삭제 + start_chunk=0 (on_duplicate=%s)",
