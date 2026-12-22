@@ -332,7 +332,7 @@ it("새 글의 동시 이미지 업로드는 하나의 초안을 만들고 미�
     );
   const first = fresh();
   fireEvent.click(screen.getByRole("button", { name: "말씀 선택·변경" }));
-  const image = screen.getByRole("button", { name: "본문 이미지 넣기" });
+  const image = await screen.findByRole("button", { name: "본문 이미지 넣기" });
   fireEvent.click(image);
   fireEvent.click(image);
   expect(summariesAPI.create).toHaveBeenCalledTimes(1);

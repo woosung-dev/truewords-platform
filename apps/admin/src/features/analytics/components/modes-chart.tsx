@@ -1,6 +1,7 @@
 // 일별 resolved_answer_mode 분포 차트 (BL-6 — 4주 시범 운영 baseline)
 "use client";
 
+import { useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { DailyModeCount } from "@/features/analytics/types";
@@ -41,7 +42,8 @@ function computeOverrideRate(rows: DailyModeCount[]): {
 }
 
 export function ModesChart({ rows, loading }: { rows?: DailyModeCount[]; loading: boolean }) {
-  const chartData = pivotToDate(rows ?? []);
+  // 렌더마다 새 배열을 넘기면 아래에서 차트를 지우고 다시 만든다.
+  const chartData = useMemo(() => pivotToDate(rows ?? []), [rows]);
   const { pastoralOverride, totalPastoral } = computeOverrideRate(rows ?? []);
   const overrideRate = totalPastoral > 0 ? Math.round((pastoralOverride / totalPastoral) * 100) : 0;
 
