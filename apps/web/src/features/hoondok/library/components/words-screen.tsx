@@ -93,7 +93,14 @@ import { ReadingEnd, type ReadingEndPlace } from "./reading-end";
 import { SummaryScreen } from "./summary-screen";
 import { tocLabel, WordsToc } from "./words-toc";
 
-type Sheet = "passage" | "toc" | "note" | "memo" | "gate" | "gate-bookmark" | "erase" | "share" | "settings";
+/** 열린 시트 하나. 대상이 있는 시트는 그 값을 함께 든다 — 종류와 대상이 어긋날 수 없다 */
+type Sheet =
+  | { kind: "toc" | "note" | "passage" | "settings" | "gate" | "gate-bookmark" }
+  | { kind: "memo"; target: MemoTarget }
+  /** 노트가 있는 형광펜을 지우기 전 확인 — 지우는 순간의 값을 들고 있어 되돌리기가 그대로 되살린다 */
+  | { kind: "erase"; item: HighlightItem }
+  /** 사진으로 보낼 구절(SCR-PWA-024 모양 시트) */
+  | { kind: "share"; range: TextRange };
 
 // PC(결정 18, 2026-12-20 7차): 1400px 부터 목차 · 본문 · 오른쪽 칸(노트 | 읽기 설정) 세 칸이다(library.css 와 같은 값).
 // 그보다 좁으면(1224~1399 는 목차 | 본문 두 칸) 노트와 읽기 설정을 시트로 연다.
@@ -364,11 +371,6 @@ export function WordsScreen({
   const [isMeditateOpen, setIsMeditateOpen] = useState(false);
   // 묵상 답 중 아직 저장하지 않은 글 — 카드를 닫았다 열어도, 로그인하고 돌아와도 남는다(요약·질문 번호마다)
   const meditateDrafts = useMeditateDrafts();
-  const [memoTarget, setMemoTarget] = useState<MemoTarget | null>(null);
-  /** 노트가 있는 형광펜을 지우기 전 확인 — 지우는 순간의 값을 들고 있어 되돌리기가 그대로 되살린다 */
-  const [eraseItem, setEraseItem] = useState<HighlightItem | null>(null);
-  /** 사진으로 보낼 구절(SCR-PWA-024 모양 시트) */
-  const [shareRange, setShareRange] = useState<TextRange | null>(null);
   // 첫 사용 안내를 닫았는가(이 기기). 원문은 브라우저에서만 불러오므로 서버 렌더에는 이 안내가 없다.
   const [isHintDismissed, setIsHintDismissed] = useState(readHintDismissed);
   const [showSearchMarks, setShowSearchMarks] = useState(true);
@@ -498,7 +500,7 @@ export function WordsScreen({
   // 단락 번호를 누르면 단락 시트를 연다. memo 된 Verse 가 다시 그려지지 않게 참조를 고정한다
   const openPassage = useCallback((chunkKey: string) => {
     setSelectedChunkId(chunkKey);
-    setSheet("passage");
+    setSheet({ kind: "passage" });
   }, []);
   // AI 목소리는 청크 id 만 보낸다 — 서버가 같은 display_text 를 조회해 합성한다(임의 텍스트 합성 금지).
   const audioUrl = useCallback(
@@ -637,18 +639,16 @@ export function WordsScreen({
     !isHintDismissed &&
     resumeIndex === null &&
     (isLoggedIn ? highlights.isSuccess && highlights.items.length === 0 : true);
+  const memoTarget = sheet?.kind === "memo" ? sheet.target : null;
   const memoItem = memoTarget && "id" in memoTarget ? highlights.items.find((item) => item.id === memoTarget.id) : null;
 
   function closeSheet() {
     setSheet(null);
-    setMemoTarget(null);
-    setEraseItem(null);
-    setShareRange(null);
   }
   // Aa: 넓은 화면은 오른쪽 칸의 '읽기 설정' 탭으로 옮기고 그 탭에 초점을 둔다. 좁은 화면은 시트를 연다
   function openSettings() {
     if (!isWide) {
-      setSheet("settings");
+      setSheet({ kind: "settings" });
       return;
     }
     setSideTab("settings");
@@ -656,7 +656,7 @@ export function WordsScreen({
   }
   function handleReaderAction(action: ReaderAction) {
     if (action === "toc") {
-      setSheet("toc");
+      setSheet({ kind: "toc" });
       return;
     }
     if (action === "summary") {
@@ -669,7 +669,7 @@ export function WordsScreen({
       requestAnimationFrame(() => document.getElementById("wd-side-note")?.focus());
       return;
     }
-    setSheet("note");
+    setSheet({ kind: "note" });
   }
 
   // 북마크는 구간 단위다 — 구간 안 어느 단락에 남았든 켜진 것으로 보고, 끄면 그 구간의 것을 모두 뺀다.
@@ -696,7 +696,7 @@ export function WordsScreen({
   }
   function toggleBookmark() {
     if (!isLoggedIn) {
-      setSheet("gate-bookmark");
+      setSheet({ kind: "gate-bookmark" });
       return;
     }
     // 이미 남긴 북마크인지 모르는 채로 저장하지 않는다
@@ -793,7 +793,7 @@ export function WordsScreen({
   const highlightActions: HighlightActions = {
     onCreate: (range, color) => {
       if (!isLoggedIn) {
-        setSheet("gate");
+        setSheet({ kind: "gate" });
         return;
       }
       if (range.quote.length > MAX_QUOTE) {
@@ -805,15 +805,17 @@ export function WordsScreen({
     },
     onOpenMemo: (target) => {
       if (!isLoggedIn) {
-        setSheet("gate");
+        setSheet({ kind: "gate" });
         return;
       }
       if ("range" in target && target.range.quote.length > MAX_QUOTE) {
         showToast(TOO_LONG);
         return;
       }
-      setMemoTarget("range" in target ? { range: target.range, color: readLastColor() } : target);
-      setSheet("memo");
+      setSheet({
+        kind: "memo",
+        target: "range" in target ? { range: target.range, color: readLastColor() } : target,
+      });
     },
     onCopy: (quote, chunkIndex) => void copyQuote(quote, chunkIndex),
     // 구절 사진은 외부 공유라 말씀 카드와 같은 카드 플래그를 따른다 — 꺼져 있으면 메뉴에 보내기 칸이 없다
@@ -826,8 +828,7 @@ export function WordsScreen({
             );
             return;
           }
-          setShareRange(range);
-          setSheet("share");
+          setSheet({ kind: "share", range });
         }
       : undefined,
     onRecolor: (item, color) => {
@@ -839,8 +840,7 @@ export function WordsScreen({
         eraseHighlight(item);
         return;
       }
-      setEraseItem(item);
-      setSheet("erase");
+      setSheet({ kind: "erase", item });
     },
   };
   // 모달 시트가 열려 있으면 바깥 알림은 누를 수 없다 — 열린 시트 안에 그린다
@@ -1093,7 +1093,7 @@ export function WordsScreen({
         />
       )}
       {sheet === null && toastNode}
-      {sheet === "toc" && (
+      {sheet?.kind === "toc" && (
         <ReaderSheet title={tocLabel(tocSections)} onClose={closeSheet} toast={toastNode}>
           <nav className="toc toc--sheet" aria-label={tocLabel(tocSections)}>
             <WordsToc
@@ -1110,12 +1110,12 @@ export function WordsScreen({
           </nav>
         </ReaderSheet>
       )}
-      {sheet === "note" && (
+      {sheet?.kind === "note" && (
         <ReaderSheet title="노트" onClose={closeSheet} toast={toastNode}>
           {notes}
         </ReaderSheet>
       )}
-      {sheet === "passage" && selectedChunk && (
+      {sheet?.kind === "passage" && selectedChunk && (
         <PassageSheet
           chunk={selectedChunk}
           wholeHighlight={findWholeChunkHighlight(highlights.items, selectedChunk)}
@@ -1135,7 +1135,7 @@ export function WordsScreen({
           }
         />
       )}
-      {sheet === "memo" && memoTarget && ("range" in memoTarget || memoItem) && (
+      {memoTarget && ("range" in memoTarget || memoItem) && (
         <MemoSheet
           key={"range" in memoTarget ? "new" : memoTarget.id}
           quote={"range" in memoTarget ? memoTarget.range.quote : (memoItem?.quote ?? "")}
@@ -1149,7 +1149,7 @@ export function WordsScreen({
           onClose={closeSheet}
         />
       )}
-      {sheet === "erase" && eraseItem && (
+      {sheet?.kind === "erase" && (
         <ReaderSheet
           title="노트도 함께 지울까요?"
           onClose={closeSheet}
@@ -1161,7 +1161,7 @@ export function WordsScreen({
               className="btn btn-primary"
               type="button"
               onClick={() => {
-                eraseHighlight(eraseItem);
+                eraseHighlight(sheet.item);
                 closeSheet();
               }}
             >
@@ -1172,14 +1172,14 @@ export function WordsScreen({
           <p className="js-lede">이 구절에 적은 노트가 있어요. 형광펜을 지우면 노트도 함께 지워져요.</p>
         </ReaderSheet>
       )}
-      {sheet === "share" && shareRange && (
+      {sheet?.kind === "share" && (
         <PhraseShareSheet
           volume={volume}
           page={doc.page}
           workTitle={doc.work_title}
-          range={shareRange}
+          range={sheet.range}
           toast={toastNode}
-          onCopy={() => void copyQuote(shareRange.quote, shareRange.startChunkIndex)}
+          onCopy={() => void copyQuote(sheet.range.quote, sheet.range.startChunkIndex)}
           onShared={() => {
             closeSheet();
             showToast("보냈어요");
@@ -1187,15 +1187,15 @@ export function WordsScreen({
           onClose={closeSheet}
         />
       )}
-      {(sheet === "gate" || sheet === "gate-bookmark") && (
+      {(sheet?.kind === "gate" || sheet?.kind === "gate-bookmark") && (
         <RecordGateSheet
-          kind={sheet === "gate" ? "highlight" : "bookmark"}
+          kind={sheet?.kind === "gate" ? "highlight" : "bookmark"}
           returnTo={currentPath}
           toast={toastNode}
           onClose={closeSheet}
         />
       )}
-      {sheet === "settings" && (
+      {sheet?.kind === "settings" && (
         <ReaderSettingsSheet settings={readerSettings} onToast={showToast} toast={toastNode} onClose={closeSheet} />
       )}
     </section>
