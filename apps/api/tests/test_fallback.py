@@ -4,7 +4,6 @@ raw httpx 전환 (PR-B) 이후 ``RawQdrantClient.query_points`` 가 ``list[Qdran
 를 직접 반환하므로 mock 반환값도 리스트.
 """
 
-import json
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -17,7 +16,6 @@ from app.modules.search.hybrid import SearchResult
 
 # 패치 경로 상수
 _SPARSE_PATCH = "app.modules.search.fallback.embed_sparse_async"
-_GENERATE_TEXT_PATCH = "app.modules.search.fallback.generate_text"
 
 
 def _make_result(text: str = "말씀", score: float = 0.3, source: str = "A") -> SearchResult:
@@ -87,15 +85,12 @@ async def test_fallback_relaxed_search_removes_source_filter():
 
 @pytest.mark.asyncio
 async def test_fallback_suggestions_when_relaxed_also_empty():
-    """relaxed 검색도 0건이면 LLM 질문 제안을 시도하고 fallback_type='suggestions'를 반환한다."""
+    """relaxed 검색도 0건이면 빈 결과와 fallback_type='suggestions'를 반환한다."""
     client = AsyncMock()
     # relaxed 검색 결과도 빈 포인트 목록
     client.query_points.return_value = []
 
-    with (
-        patch(_SPARSE_PATCH, new_callable=AsyncMock, return_value=([1], [0.5])),
-        patch(_GENERATE_TEXT_PATCH, new_callable=AsyncMock, return_value='["질문1", "질문2", "질문3"]'),
-    ):
+    with patch(_SPARSE_PATCH, new_callable=AsyncMock, return_value=([1], [0.5])):
         results, fallback_type = await fallback_search(
             client=client,
             query="존재하지않는주제",
@@ -105,33 +100,6 @@ async def test_fallback_suggestions_when_relaxed_also_empty():
 
     assert fallback_type == "suggestions"
     assert results == []
-
-
-@pytest.mark.asyncio
-async def test_fallback_suggestions_returns_parsed_list():
-    """_generate_suggestions가 LLM 응답을 JSON 배열로 파싱하여 리스트를 반환한다."""
-    from app.modules.search.fallback import _generate_suggestions
-
-    expected = ["질문1", "질문2", "질문3"]
-    with patch(
-        _GENERATE_TEXT_PATCH,
-        new_callable=AsyncMock,
-        return_value=json.dumps(expected),
-    ):
-        result = await _generate_suggestions("참부모님은 누구인가요?")
-
-    assert result == expected
-
-
-@pytest.mark.asyncio
-async def test_fallback_suggestions_graceful_on_llm_failure():
-    """LLM 호출이 실패하면 예외를 전파하지 않고 빈 리스트를 반환한다."""
-    from app.modules.search.fallback import _generate_suggestions
-
-    with patch(_GENERATE_TEXT_PATCH, new_callable=AsyncMock, side_effect=Exception("API 오류")):
-        result = await _generate_suggestions("아무 질문")
-
-    assert result == []
 
 
 @pytest.mark.asyncio
