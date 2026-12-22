@@ -2871,12 +2871,10 @@ body:has([data-app="hoondok"] .hs) {
     padding: 10px var(--gutter) calc(12px + env(safe-area-inset-bottom));
     box-shadow: 0 0 0 110vmax var(--scrim);
   }
-  .hs--mobile::before {
-    content: "";
+  .hs--mobile .sheet__grip {
     width: 36px;
     height: 4px;
     background: var(--line-2);
-    border-radius: 4px;
     margin: 0 auto;
     flex: none;
   }

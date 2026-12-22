@@ -13,6 +13,8 @@ const CLOSE_RATIO = 0.25;
 /** 손을 뗄 때 이 속도(px/ms)보다 빠르게 내리고 있었으면 짧게 끌어도 닫는다 */
 const FLICK_SPEED = 0.5;
 const SETTLE_MS = 200;
+/** 닫기를 부른 뒤 시트가 사라지기를 기다리는 시간. 말씀 검색은 history.back() 을 거쳐 늦게 닫힌다 */
+const UNMOUNT_WAIT_MS = 400;
 
 function isWide(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia(WIDE_QUERY).matches;
@@ -120,12 +122,12 @@ export function useSheetDragDismiss(panelRef: RefObject<HTMLElement | null>, onC
         settleTimer = setTimeout(() => {
           onCloseRef.current();
           // 호출자가 시트를 내리지 않았다면(닫기를 막은 경우) 제자리로 돌려 둔다
-          requestAnimationFrame(() => {
+          settleTimer = setTimeout(() => {
             closing = false;
             if (!el.isConnected) return;
             el.style.transition = "";
             setOffset(0);
-          });
+          }, UNMOUNT_WAIT_MS);
         }, duration);
       } else {
         setOffset(0);

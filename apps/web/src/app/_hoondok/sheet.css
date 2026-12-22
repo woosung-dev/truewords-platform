@@ -63,6 +63,17 @@ body:has([data-app="hoondok"] .sheet[open]) {
     border-radius: var(--r-full);
     background: var(--line);
     margin: 0 auto 14px;
+    position: relative;
+    cursor: grab;
+  }
+  .sheet__grip:active {
+    cursor: grabbing;
+  }
+  /* 막대는 얇아서 마우스로 잡기 어렵다. 보이지 않는 잡는 영역을 둘레로 넓힌다 */
+  .sheet__grip::before {
+    content: "";
+    position: absolute;
+    inset: -10px -40px -12px;
   }
 
   /* ---------- 2. 시트 본문 ---------- */
