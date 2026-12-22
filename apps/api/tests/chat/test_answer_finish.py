@@ -125,9 +125,16 @@ async def _sync(env: SimpleNamespace, query: str, answer: str):
     ],
 )
 async def test_stream_events_and_storage(
-    env: SimpleNamespace, query: str, parts: list[str], chunks: list[str], answer: str
+    env: SimpleNamespace,
+    query: str,
+    parts: list[str],
+    chunks: list[str],
+    answer: str,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    events = await _stream(env, query, parts)
+    with caplog.at_level(logging.WARNING, logger="app.modules.chat.pipeline.state"):
+        events = await _stream(env, query, parts)
+    assert "precondition failed" not in caplog.text
 
     assert [name for name, _ in events] == ["chunk"] * len(chunks) + ["sources", "done"]
     # 문장 단위로 붙잡았다 내보내므로 조각 경계까지 비교한다

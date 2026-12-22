@@ -21,7 +21,6 @@ from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
 from app.modules.chat.pipeline.stages.generation import (
     GenerationStage,
     configure_generation_for_mode,
-    ensure_hotline_in_answer,
     resolve_answer_mode,
 )
 from app.modules.chat.pipeline.stages.input_validation import InputValidationStage
@@ -395,13 +394,6 @@ class ChatService:
                 if shown := term_sub.feed(released):
                     yield sse_frame("chunk", {"text": shown})
 
-            # 동기 GenerationStage 와 같게 위기 답변엔 상담전화를 항상 붙인다 (모델 누락·빈 답 방어).
-            if ctx.resolved_answer_mode == "pastoral":
-                streamed = ctx.answer or ""
-                ctx.answer = ensure_hotline_in_answer(streamed)
-                hotline_tail = ctx.answer[len(streamed) :]
-                if hotline_tail and (shown := term_sub.feed(hotline_tail)):
-                    yield sse_frame("chunk", {"text": shown})
             if shown := term_sub.flush():
                 yield sse_frame("chunk", {"text": shown})
 
