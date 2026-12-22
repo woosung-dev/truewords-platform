@@ -9,7 +9,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { MyAskDetail, MyAskTurn, Source } from "@truewords/api-client-ts/types";
-import { ArrowUp, ChevronRight, MessageCircleQuestion, PenLine, RotateCcw, Share2, Sparkles } from "lucide-react";
+import { MessageCircleQuestion, RotateCcw, Share2, Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,7 +23,7 @@ import { libraryQueryOptions } from "@/features/hoondok/library/library-query";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { PUBLIC_QUESTIONS_KEY } from "../../query-keys";
-import { type AnswerMode, ASK_ERROR_MESSAGE, ASK_QUESTION_MAX, type AskErrorKind, askLength } from "../ask-stream";
+import { type AnswerMode, ASK_ERROR_MESSAGE, type AskErrorKind } from "../ask-stream";
 import { ASKS_KEY, askDetailKey, asksAPI, isSessionId } from "../asks-api";
 import { useBookmarkToggle } from "../bookmarks";
 import { askFullDate, sourceLabel } from "../format";
@@ -43,7 +43,7 @@ import {
 } from "../live";
 import { type AnswerChoice, answeredByLabel, answerModeInfo } from "../modes";
 import { PUBLIC_STATUS_LABEL, publicQuestionsAPI } from "../public-api";
-import { AskLoginGate, AskQuotaNote, DAILY_LIMIT_DONE, useAskQuota } from "./ask-gate";
+import { AskLoginGate, DAILY_LIMIT_DONE, useAskQuota } from "./ask-gate";
 import { askNewReturnHref, keepDraft } from "./ask-new";
 import { BookmarkButton } from "./bookmark-button";
 import {
@@ -54,6 +54,7 @@ import {
   type RailItem,
   useEvidenceSheet,
 } from "./evidence-rail";
+import { FollowupSection } from "./followup-section";
 import { ModeSheet } from "./mode-sheet";
 
 // react-markdown(unified·micromark) 은 답이 있을 때만 받는다 — 대기·근거 없음 화면의 첫 로드 JS 에서 뺀다.
@@ -358,8 +359,6 @@ export function AskDetail({ id }: { id: string }) {
   const toast = useReaderToast();
   const bookmarks = useBookmarkToggle({ showToast: toast.show, returnTo: `/ask/${id}` });
   const [isModeSheetOpen, setIsModeSheetOpen] = useState(false);
-  const [followup, setFollowup] = useState("");
-  const followupRef = useRef<HTMLInputElement>(null);
   const lastTurnRef = useRef<HTMLElement>(null);
   const turnCountRef = useRef<number | null>(null);
 
@@ -441,9 +440,6 @@ export function AskDetail({ id }: { id: string }) {
   const canFollowUp = isSession && Boolean(first.messageId);
   const saved = detail.data?.saved ?? false;
   const createdAt = detail.data?.created_at ?? first.createdAt;
-  const followText = followup.trim();
-  const followLength = askLength(followup);
-  const isFollowTooLong = followLength > ASK_QUESTION_MAX;
   const liveOfFirst = live.find((entry) => entry.result?.messageId === first.messageId);
 
   function retry(turn: ViewTurn) {
@@ -461,11 +457,11 @@ export function AskDetail({ id }: { id: string }) {
     router.push(`/ask/${key}`);
   }
 
-  function handleFollowup(event: React.FormEvent) {
-    event.preventDefault();
-    if (!user || !followText || !canFollowUp || isBusy || isFollowTooLong || quota.isExhausted) return;
-    startLiveAsk({ ownerId: user.id, question: followText, sessionId: id }, settle);
-    setFollowup("");
+  /** 이어서 질문을 같은 대화로 보낸다. 보냈으면 true. */
+  function sendFollowup(text: string) {
+    if (!user) return false;
+    startLiveAsk({ ownerId: user.id, question: text, sessionId: id }, settle);
+    return true;
   }
 
   async function handleShare() {
@@ -643,70 +639,14 @@ export function AskDetail({ id }: { id: string }) {
         </section>
       ))}
 
-      {hasAnswered && !isBusy && canFollowUp && (
-        <div className="sect">
-          <div className="sect__head">
-            <h3 className="sect__title">관련 질문</h3>
-            <span className="sect__meta">누르면 아래 칸에 담아요</span>
-          </div>
-          <div className="ask-chips">
-            {related.map((text) => (
-              <button
-                className="ask-chip"
-                key={text}
-                type="button"
-                onClick={() => {
-                  setFollowup(text);
-                  followupRef.current?.focus();
-                }}
-              >
-                <span>{text}</span>
-                <ChevronRight size={18} aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <p className="notice">AI 설명은 참고용이며 교회장의 지도를 대체하지 않습니다</p>
-
-      {canFollowUp && (
-        <form className="ask-follow" onSubmit={handleFollowup}>
-          <AskQuotaNote remaining={quota.remaining} className="ask-follow__quota" />
-          {/* 넘친 글자를 몰래 자르지 않는다 — 새 질문 화면과 같은 안내로 알리고 보내기를 잠근다 */}
-          {isFollowTooLong && (
-            <p id="ask-follow-count" className="ask-count ask-count--over">
-              {`${ASK_QUESTION_MAX}자까지 보낼 수 있어요 (${followLength}/${ASK_QUESTION_MAX})`}
-            </p>
-          )}
-          <div className="ask-follow__in">
-            <input
-              ref={followupRef}
-              className="ask-follow__field"
-              type="text"
-              aria-label="이어서 질문하기"
-              aria-describedby={isFollowTooLong ? "ask-follow-count" : undefined}
-              aria-invalid={isFollowTooLong || undefined}
-              placeholder="이어서 질문하기"
-              enterKeyHint="send"
-              value={followup}
-              disabled={isBusy || quota.isExhausted}
-              onChange={(event) => setFollowup(event.target.value)}
-            />
-            <button
-              className="ask-follow__send"
-              type="submit"
-              aria-label="이어서 질문 보내기"
-              disabled={isBusy || !followText || isFollowTooLong || quota.isExhausted}
-            >
-              <ArrowUp size={20} aria-hidden="true" />
-            </button>
-            <Link className="icon-btn ask-follow__new" href="/ask/new" aria-label="새 질문">
-              <PenLine size={20} aria-hidden="true" />
-            </Link>
-          </div>
-        </form>
-      )}
+      <FollowupSection
+        related={related}
+        showRelated={hasAnswered && !isBusy && canFollowUp}
+        canFollowUp={canFollowUp}
+        isBusy={isBusy}
+        quota={quota}
+        onSend={sendFollowup}
+      />
 
       {isModeSheetOpen && first.resolvedMode && (
         <ModeSheet
