@@ -104,7 +104,6 @@ const SIDE_TABS = [
 type SideTab = (typeof SIDE_TABS)[number]["id"];
 const WIDE_READER = "(min-width: 1400px)";
 // PC(≥1024)는 하단 독 대신 본문 칸 아래 도구줄을 쓴다(library.css 와 같은 값)
-const PC_READER = "(min-width: 1024px)";
 function subscribeMedia(query: string) {
   return (onChange: () => void) => {
     if (typeof window.matchMedia !== "function") return () => {};
@@ -114,7 +113,6 @@ function subscribeMedia(query: string) {
   };
 }
 const subscribeWideReader = subscribeMedia(WIDE_READER);
-const subscribePcReader = subscribeMedia(PC_READER);
 /** 미디어 쿼리가 맞는가. 서버·matchMedia 없는 환경(jsdom)은 좁은 화면으로 본다 */
 function useMedia(query: string, subscribe: (onChange: () => void) => () => void): boolean {
   return useSyncExternalStore(
@@ -127,14 +125,9 @@ function useMedia(query: string, subscribe: (onChange: () => void) => () => void
 function useWideReader(): boolean {
   return useMedia(WIDE_READER, subscribeWideReader);
 }
-/** 본문 칸 아래 도구줄을 쓰는 PC 화면인가 */
-function usePcReader(): boolean {
-  return useMedia(PC_READER, subscribePcReader);
-}
 /** 노트 시트 대상 — 새로 고른 구절(저장할 때 이 색으로 칠한다) 또는 이미 칠한 형광펜 */
 type MemoTarget = { range: TextRange; color: HighlightColor } | { id: string };
 
-const HIGHLIGHT_HINT = "칠할 구절을 길게 눌러 고르세요. PC에서는 끌어서 고를 수 있어요.";
 const SAVE_FAILED = "기록을 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.";
 const TOO_LONG = "한 번에 4,000자까지 칠할 수 있어요. 조금 줄여서 골라 주세요.";
 const PHRASE_TOO_LONG = `사진에는 ${PHRASE_MAX}자까지 담을 수 있어요. 조금 줄여서 골라 주세요.`;
@@ -376,14 +369,12 @@ export function WordsScreen({
   const [eraseItem, setEraseItem] = useState<HighlightItem | null>(null);
   /** 사진으로 보낼 구절(SCR-PWA-024 모양 시트) */
   const [shareRange, setShareRange] = useState<TextRange | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
   // 첫 사용 안내를 닫았는가(이 기기). 원문은 브라우저에서만 불러오므로 서버 렌더에는 이 안내가 없다.
   const [isHintDismissed, setIsHintDismissed] = useState(readHintDismissed);
   const [showSearchMarks, setShowSearchMarks] = useState(true);
   // 읽기 설정(글꼴·정렬·크기·간격). 본문 칸의 CSS 변수로만 걸려 단락 DOM·형광펜 기준(글자 위치)은 그대로다
   const readerSettings = useReaderSettings();
   const isWide = useWideReader();
-  const isPc = usePcReader();
   const [sideTab, setSideTab] = useState<SideTab>("note");
   const citedNoticeRef = useRef<HTMLParagraphElement>(null);
   const rootRef = useRef<HTMLElement>(null);
@@ -507,7 +498,6 @@ export function WordsScreen({
   // 단락 번호를 누르면 단락 시트를 연다. memo 된 Verse 가 다시 그려지지 않게 참조를 고정한다
   const openPassage = useCallback((chunkKey: string) => {
     setSelectedChunkId(chunkKey);
-    setHint(null);
     setSheet("passage");
   }, []);
   // AI 목소리는 청크 id 만 보낸다 — 서버가 같은 display_text 를 조회해 합성한다(임의 텍스트 합성 금지).
@@ -598,7 +588,6 @@ export function WordsScreen({
   const retryMeditate =
     volumeMeditate.isError && sectionSummaries.length > 0 ? () => void volumeMeditate.refetch() : undefined;
   const openSummary = () => {
-    setHint(null);
     setIsSummaryOpen(true);
   };
   /** 요약의 근거 단락을 원문에서 읽는다. 지금 구간에 있으면 요약을 닫고 그 단락으로, 아니면 그 단락이 있는 구간으로 간다. */
@@ -670,15 +659,10 @@ export function WordsScreen({
       setSheet("toc");
       return;
     }
-    if (action === "highlight") {
-      setHint(HIGHLIGHT_HINT);
-      return;
-    }
     if (action === "summary") {
       openSummary();
       return;
     }
-    setHint(null);
     // 넓은 화면은 노트가 오른쪽 칸에 있다 — 가운데는 본문 그대로 두고 그 탭을 연다
     if (isWide) {
       setSideTab("note");
@@ -946,13 +930,6 @@ export function WordsScreen({
             total={bodyChunks.length}
             nextHref={doc.page < doc.total_pages ? wordsPageHref(volume, doc.page + 1) : null}
           />
-          {/* 도구를 누른 순간에는 크롬이 보이는 상태다 — 안내를 크롬 안에 두어야 스크롤 위치와 무관하게 보인다.
-              PC 는 도구줄이 본문 아래에 붙어 있어 안내도 도구줄 위에 둔다 */}
-          {hint && !isPc && (
-            <p className="notice" role="status">
-              {hint}
-            </p>
-          )}
         </div>
         <div className="wd-panel">
           {tocSections.length === 0 && (
@@ -1052,11 +1029,6 @@ export function WordsScreen({
           />
         </div>
         <div className="reader-foot">
-          {hint && isPc && (
-            <p className="notice" role="status">
-              {hint}
-            </p>
-          )}
           <ReaderBar hasSummary={hasSummary} onAction={handleReaderAction} />
         </div>
       </div>

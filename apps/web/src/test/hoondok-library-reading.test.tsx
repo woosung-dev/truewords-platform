@@ -1142,7 +1142,7 @@ describe("구절 형광펜", () => {
     await screen.findByText("첫째 단락의 본문");
     expect(screen.queryByText(/글자를 길게 누르면 원하는 구절에/)).toBeNull();
   });
-  it("요약이 없는 장의 읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 고르는 법을 알리고 노트는 시트로 연다", async () => {
+  it("요약이 없는 장의 읽기 도구는 노트·목차 둘이고 노트는 시트로 연다", async () => {
     await showWords();
     await screen.findByText("첫째 단락의 본문");
     // 폰·태블릿 하단 독과 ≥1024px 본문 아래 도구줄이 같은 도구를 보인다. 북마크는 앱바 버튼이 맡는다
@@ -1153,12 +1153,8 @@ describe("구절 형광펜", () => {
         within(bar)
           .getAllByRole("button")
           .map((button) => button.textContent),
-      ).toEqual(["형광펜", "노트", "목차"]);
+      ).toEqual(["노트", "목차"]);
     const bar = bars[1];
-    fireEvent.click(within(bar).getByRole("button", { name: "형광펜" }));
-    expect(
-      await screen.findByText("칠할 구절을 길게 눌러 고르세요. PC에서는 끌어서 고를 수 있어요."),
-    ).toBeInTheDocument();
     fireEvent.click(within(bar).getByRole("button", { name: "노트" }));
     expect(await screen.findByRole("dialog", { name: "노트" })).toBeInTheDocument();
   });
@@ -1280,6 +1276,8 @@ describe("노트 시트", () => {
     const items = await within(await openNotes()).findAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual(["노랑 · 단락 1단락의붙들 말씀", "분홍 · 단락 2둘째"]);
     expect(within(items[0]).getByRole("link")).toHaveAttribute("href", wordsHref(VOLUME, "c0"));
+    // 기록이 있어도 형광펜을 칠하는 법은 늘 보인다
+    expect(screen.getByText(/형광펜을 칠할 수 있어요/)).toBeInTheDocument();
     // 누르면 시트를 닫고 본문으로 돌아간다
     fireEvent.click(within(items[1]).getByRole("link"));
     expect(screen.queryByRole("dialog", { name: "노트" })).toBeNull();
@@ -1385,7 +1383,7 @@ describe("AI 요약 전체 화면", () => {
         within(bar)
           .getAllByRole("button")
           .map((button) => button.textContent),
-      ).toEqual(["형광펜", "노트", "목차"]);
+      ).toEqual(["노트", "목차"]);
     expect(screen.queryByRole("button", { name: /오늘 말씀 읽/ })).toBeNull();
   }
 
@@ -1398,7 +1396,7 @@ describe("AI 요약 전체 화면", () => {
         within(bar)
           .getAllByRole("button")
           .map((button) => button.textContent),
-      ).toEqual(["형광펜", "노트", "AI 요약", "목차"]);
+      ).toEqual(["노트", "AI 요약", "목차"]);
     expect(screen.getByRole("button", { name: "오늘 말씀 읽었습니다" })).toBeInTheDocument();
   });
   it("AI 요약을 누르면 원문 위에 전체 화면으로 요약 글을 보이고, 뒤로 가면 원문 그대로다", async () => {

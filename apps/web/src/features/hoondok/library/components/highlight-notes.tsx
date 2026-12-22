@@ -105,6 +105,8 @@ export function HighlightNotes({
       )}
       {orderedBookmarks.length > 0 && <BookmarkList volume={volume} ordered={orderedBookmarks} onOpen={onOpen} />}
       {ordered.length > 0 && <HighlightList volume={volume} ordered={ordered} onOpen={onOpen} />}
+      {/* 하단 도구에 형광펜이 없어 고르는 법은 늘 여기에 둔다 */}
+      <p className="rd-notes-tip">본문 글자를 길게 누르면(PC에서는 끌어서 고르면) 형광펜을 칠할 수 있어요.</p>
     </>
   );
 }
