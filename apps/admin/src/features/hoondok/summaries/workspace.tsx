@@ -2,10 +2,10 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import type { JSONContent } from "@tiptap/react";
 import type { SummaryMediaResponse } from "@truewords/api-client-ts/types";
 import { ImagePlus, Plus, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -20,11 +20,28 @@ import { bookLabel } from "./book-label";
 import { rightsAPI } from "@/features/hoondok/rights-api";
 import { contentRightsKey } from "@/features/hoondok/rights-keys";
 import { summariesAPI, type SummaryInput, type SummaryAdminResponse } from "./api";
-import { SummaryEditor, summaryExtensions } from "./editor";
 import { Field, message, normalizeStatus, STATUS, STATUS_TONE, STRONG_BADGE, statusClass } from "./shared";
 import { SourcePicker } from "./source-picker";
 import { clearDraft, draftKey, readDraft, writeDraft } from "./draft";
 import "./summaries.css";
+
+// 편집기 라이브러리(tiptap)가 커서 첫 화면 번들에서 뗀다. 한 곳이라도 ./editor 를 정적으로 부르면 도로 묶인다.
+const SummaryEditor = dynamic(() => import("./editor").then((m) => m.SummaryEditor), {
+  ssr: false,
+  loading: () => (
+    <div
+      className="min-h-[420px] rounded-lg border bg-muted animate-pulse"
+      role="status"
+      aria-label="편집기 불러오는 중"
+    />
+  ),
+});
+const SummaryPreviewBody = dynamic(() => import("./summary-preview").then((m) => m.SummaryPreviewBody), {
+  ssr: false,
+  loading: () => (
+    <div className="min-h-40 rounded-lg bg-muted animate-pulse" role="status" aria-label="본문 불러오는 중" />
+  ),
+});
 
 type ImageKind = "concept" | "scene";
 // 작성본 쓰기를 모으는 시간(ms)
@@ -1020,10 +1037,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
                 )}
                 <p className="mt-2 mb-7 text-sm text-muted-foreground">{previewImage?.caption}</p>
                 <div className="summary-prose">
-                  {renderToReactElement({
-                    extensions: summaryExtensions((assetId) => assets.find((a) => a.id === assetId)?.url),
-                    content: body,
-                  })}
+                  <SummaryPreviewBody body={body} assets={assets} />
                 </div>
                 {evidence.length > 0 && (
                   <section className="mt-8 border-t pt-5">
