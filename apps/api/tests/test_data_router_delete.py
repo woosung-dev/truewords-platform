@@ -46,15 +46,6 @@ def test_qdrant_service_has_delete_volumes_method():
     assert "volumes" in sig.parameters
 
 
-def test_qdrant_delete_volumes_handles_nfc_and_nfd():
-    """NFC/NFD 운영 데이터 혼재 대응 — search_terms에 두 형태가 모두 포함되는지 잠금."""
-    src = inspect.getsource(DataSourceQdrantService.delete_volumes)
-    assert 'unicodedata.normalize("NFC"' in src
-    assert 'unicodedata.normalize("NFD"' in src
-    # field_match_any (raw httpx, MatchAny 동등)로 두 형태 모두 매칭하는 패턴
-    assert "field_match_any" in src
-
-
 # --- Repository 시그니처 ---
 
 

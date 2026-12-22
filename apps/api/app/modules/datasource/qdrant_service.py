@@ -6,7 +6,7 @@ raw httpx (HTTP/1.1) 클라이언트 사용 — qdrant-client SDK HTTP/2 hang �
 
 import asyncio
 import unicodedata
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from typing import Any
 
 from app.modules.datasource.chunk_merge import merge_with_dedup
@@ -62,27 +62,20 @@ class DataSourceQdrantService:
         NFC/NFD 두 형태를 모두 조회해 과거 적재 데이터까지 포함해서 집계한다.
         중복 적재 감지용.
         """
-        import unicodedata as _u
-
-        volume_nfc = _u.normalize("NFC", volume)
-        volume_nfd = _u.normalize("NFD", volume)
-        candidates = [volume_nfc] if volume_nfc == volume_nfd else [volume_nfc, volume_nfd]
-
         sources: set[str] = set()
         chunk_count = 0
-        for candidate in candidates:
-            async for p in self._scroll_all(
-                build_filter(must=[field_match("volume", candidate)]),
-                with_payload=["source"],
-            ):
-                chunk_count += 1
-                payload = p.payload or {}
-                raw = payload.get("source", [])
-                if isinstance(raw, str):
-                    if raw:
-                        sources.add(raw)
-                else:
-                    sources.update(raw)
+        async for p in self._scroll_all(
+            build_filter(must=[field_match_any("volume", _volume_forms([volume]))]),
+            with_payload=["source"],
+        ):
+            chunk_count += 1
+            payload = p.payload or {}
+            raw = payload.get("source", [])
+            if isinstance(raw, str):
+                if raw:
+                    sources.add(raw)
+            else:
+                sources.update(raw)
 
         return sorted(sources), chunk_count
 
@@ -182,13 +175,10 @@ class DataSourceQdrantService:
 
     async def add_volume_tag(self, volume: str, source: str) -> VolumeTagResponse:
         """문서에 카테고리 태그를 추가. 이미 있으면 무시."""
-        # 적재 시기에 따라 volume 이 NFC·NFD 로 섞여 있어 두 형태를 모두 찾는다.
-        volume_forms = sorted({unicodedata.normalize("NFC", volume), unicodedata.normalize("NFD", volume)})
-
         # 해당 volume의 모든 청크 조회 → 같은 source 조합끼리 그룹핑
         groups: dict[frozenset[str], list] = {}
         async for p in self._scroll_all(
-            build_filter(must=[field_match_any("volume", volume_forms)]),
+            build_filter(must=[field_match_any("volume", _volume_forms([volume]))]),
             with_payload=["source"],
         ):
             payload = p.payload or {}
@@ -228,17 +218,11 @@ class DataSourceQdrantService:
         input_nfc_to_original: dict[str, str] = {unicodedata.normalize("NFC", v): v for v in volumes}
         input_nfc_set = set(input_nfc_to_original.keys())
 
-        # Qdrant 검색 후보: NFC + NFD 둘 다
-        search_terms: set[str] = set()
-        for v in volumes:
-            search_terms.add(unicodedata.normalize("NFC", v))
-            search_terms.add(unicodedata.normalize("NFD", v))
-
         groups: dict[tuple[str, frozenset[str]], list] = {}
         volumes_seen_nfc: set[str] = set()
 
         async for p in self._scroll_all(
-            build_filter(must=[field_match_any("volume", list(search_terms))]),
+            build_filter(must=[field_match_any("volume", _volume_forms(volumes))]),
             with_payload=["source", "volume"],
         ):
             payload = p.payload or {}
@@ -295,17 +279,12 @@ class DataSourceQdrantService:
         input_nfc_to_original: dict[str, str] = {unicodedata.normalize("NFC", v): v for v in volumes}
         input_nfc_set = set(input_nfc_to_original.keys())
 
-        search_terms: set[str] = set()
-        for v in volumes:
-            search_terms.add(unicodedata.normalize("NFC", v))
-            search_terms.add(unicodedata.normalize("NFD", v))
-
         groups: dict[frozenset[str], list] = {}
         volumes_seen_nfc: set[str] = set()
         updated_nfc: set[str] = set()
 
         async for p in self._scroll_all(
-            build_filter(must=[field_match_any("volume", list(search_terms))]),
+            build_filter(must=[field_match_any("volume", _volume_forms(volumes))]),
             with_payload=["source", "volume"],
         ):
             payload = p.payload or {}
@@ -361,16 +340,10 @@ class DataSourceQdrantService:
         input_nfc_to_original: dict[str, str] = {unicodedata.normalize("NFC", v): v for v in volumes}
         input_nfc_set = set(input_nfc_to_original.keys())
 
-        # Qdrant 검색 후보: NFC + NFD 둘 다
-        search_terms: set[str] = set()
-        for v in volumes:
-            search_terms.add(unicodedata.normalize("NFC", v))
-            search_terms.add(unicodedata.normalize("NFD", v))
-
         # 1) 삭제 전 청크 카운트 + volume별 매칭 ID 수집 (skipped 판별용)
         volume_chunk_count: dict[str, int] = {}
         async for p in self._scroll_all(
-            build_filter(must=[field_match_any("volume", list(search_terms))]),
+            build_filter(must=[field_match_any("volume", _volume_forms(volumes))]),
             with_payload=["volume"],
         ):
             payload = p.payload or {}
@@ -380,20 +353,13 @@ class DataSourceQdrantService:
                 continue
             volume_chunk_count[vol_nfc] = volume_chunk_count.get(vol_nfc, 0) + 1
 
-        # 2) 매칭된 volume이 있는 입력만 실제 삭제 (NFC/NFD 모두 search_terms로 한 번에 처리)
+        # 2) 매칭된 volume이 있는 입력만 실제 삭제 (NFC/NFD 모두 한 번에 처리)
         deleted_nfc = set(volume_chunk_count.keys())
         if deleted_nfc:
-            # search_terms에는 NFD까지 포함되어 있으나 매칭 안 된 입력은 별도로 skip 처리되므로
-            # 여기서는 매칭된 volume(NFC)에 대응하는 NFC + NFD 두 형태만 다시 추려 삭제 필터로 사용.
-            delete_terms: list[str] = []
-            for nfc in deleted_nfc:
-                delete_terms.append(nfc)
-                nfd = unicodedata.normalize("NFD", nfc)
-                if nfd != nfc:
-                    delete_terms.append(nfd)
+            # 매칭 안 된 입력은 skip 처리하므로 매칭된 volume 의 두 형태만 삭제 필터로 쓴다.
             await self.client.delete(
                 self.collection_name,
-                points_selector=build_filter(must=[field_match_any("volume", delete_terms)]),
+                points_selector=build_filter(must=[field_match_any("volume", _volume_forms(deleted_nfc))]),
             )
 
         # 3) skipped 산출
@@ -423,12 +389,10 @@ class DataSourceQdrantService:
         - scroll 결과의 volume 을 NFC 기준으로 입력과 비교해 실제 매칭 확정.
         """
         input_nfc = unicodedata.normalize("NFC", volume)
-        input_nfd = unicodedata.normalize("NFD", volume)
-        search_terms = [input_nfc] if input_nfc == input_nfd else [input_nfc, input_nfd]
 
         groups: dict[frozenset[str], list] = {}
         async for p in self._scroll_all(
-            build_filter(must=[field_match_any("volume", search_terms)]),
+            build_filter(must=[field_match_any("volume", _volume_forms([volume]))]),
             with_payload=["source", "volume"],
         ):
             payload = p.payload or {}
@@ -581,6 +545,11 @@ class DataSourceQdrantService:
             after.append(by_idx[idx])
 
         return before, after
+
+
+def _volume_forms(volumes: Iterable[str]) -> list[str]:
+    """volume 이름들의 NFC·NFD 검색어. 적재 시기에 따라 두 형태가 섞여 있어 모두 찾아야 한다."""
+    return sorted({unicodedata.normalize(form, v) for v in volumes for form in ("NFC", "NFD")})
 
 
 def _coerce_sources(raw: Any) -> list[str]:

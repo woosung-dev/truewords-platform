@@ -587,7 +587,7 @@
                 "code": "reportArgumentType",
                 "range": {
                     "startColumn": 32,
-                    "endColumn": 92,
+                    "endColumn": 106,
                     "lineCount": 1
                 }
             },
