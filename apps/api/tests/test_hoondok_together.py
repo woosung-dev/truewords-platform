@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -48,7 +48,7 @@ async def _user(repo: MissionLogRepository, *, deleted: bool = False) -> uuid.UU
         email=f"{uuid.uuid4().hex}@example.com",
         password_hash="x",
         display_name="식구",
-        deleted_at=datetime(2026, 9, 1, tzinfo=timezone.utc) if deleted else None,
+        deleted_at=datetime(2026, 9, 1, tzinfo=UTC) if deleted else None,
     )
     repo.session.add(user)
     await repo.session.commit()
@@ -208,8 +208,8 @@ async def test_missions_share_cache(repo: MissionLogRepository):
 
 @pytest.mark.asyncio
 async def test_kst_boundary_at_utc_20(repo: MissionLogRepository):
-    before = datetime(2026, 9, 23, 19, 59, 59, tzinfo=timezone.utc)  # KST 9/24 04:59:59 → 9/23 몫
-    after = datetime(2026, 9, 23, 20, 0, 0, tzinfo=timezone.utc)  # KST 9/24 05:00:00
+    before = datetime(2026, 9, 23, 19, 59, 59, tzinfo=UTC)  # KST 9/24 04:59:59 → 9/23 몫
+    after = datetime(2026, 9, 23, 20, 0, 0, tzinfo=UTC)  # KST 9/24 05:00:00
     assert today_kst(before) == date(2026, 9, 23)
     assert today_kst(after) == date(2026, 9, 24)
 

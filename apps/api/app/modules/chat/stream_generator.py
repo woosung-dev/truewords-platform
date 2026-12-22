@@ -19,14 +19,14 @@ async def generate_answer_stream(
     *,
     generation_config: GenerationConfig,
     history: list[tuple[str, str]] | None = None,
-) -> AsyncGenerator[str, None]:
+) -> AsyncGenerator[str]:
     """검색 결과 기반 스트리밍 답변 생성. R2 — GenerationConfig 단일 인자."""
     prompt = build_context_prompt(query, results, history=history)
     async for chunk in generate_text_stream(prompt, system_instruction=generation_config.system_prompt):
         yield chunk
 
 
-async def sanitize_answer_stream(chunks: AsyncGenerator[str, None], ctx: ChatContext) -> AsyncGenerator[str, None]:
+async def sanitize_answer_stream(chunks: AsyncGenerator[str], ctx: ChatContext) -> AsyncGenerator[str]:
     """안전 조각을 내보내고 끝까지 읽었을 때만 위기 안내를 붙여 최종 답을 채운다. 중단 시 원본 생성기도 닫는다."""
     sanitizer = StreamingSanitizer()
     answer: list[str] = []

@@ -20,7 +20,7 @@ import logging
 import uuid
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, time, timezone
+from datetime import UTC, date, datetime, time
 
 from pywebpush import WebPushException, webpush
 from sqlalchemy import delete, or_, select
@@ -66,7 +66,7 @@ def now_kst(now: datetime | None = None) -> datetime:
     """KST 기준 현재 시각. `now` 는 tz-aware 또는 naive UTC 를 받는다(테스트 주입용)."""
     current = now or utcnow()
     if current.tzinfo is None:
-        current = current.replace(tzinfo=timezone.utc)
+        current = current.replace(tzinfo=UTC)
     return current.astimezone(KST)
 
 

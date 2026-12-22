@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Optional
 
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
@@ -113,7 +113,7 @@ def _release(conn: Connection, key: int) -> None:
     conn.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": key})
 
 
-def _current_db_head(conn: Connection) -> Optional[str]:
+def _current_db_head(conn: Connection) -> str | None:
     """alembic_version.version_num 조회. 테이블 미존재 시 None."""
     try:
         result = conn.execute(text("SELECT version_num FROM alembic_version"))

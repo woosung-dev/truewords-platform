@@ -108,8 +108,9 @@ import signal
 import ssl
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, NamedTuple
+from typing import Any, NamedTuple
 
 # scripts/ 에서 app/* import 가능하도록 apps/api/ 를 sys.path 에 추가. **필수다.**
 # pyproject 에 [build-system] 이 없어 uv.lock 이 이 프로젝트를

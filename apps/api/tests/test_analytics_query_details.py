@@ -1,7 +1,7 @@
 """Analytics query-details 엔드포인트 테스트."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -73,8 +73,8 @@ async def test_query_details_returns_full_occurrence_payload(async_client, overr
     session_id = uuid.uuid4()
     chatbot_id = uuid.uuid4()
     event_id = uuid.uuid4()
-    asked_at = datetime(2026, 4, 21, 10, 0, 0, tzinfo=timezone.utc)
-    feedback_at = datetime(2026, 4, 21, 10, 1, 30, tzinfo=timezone.utc)
+    asked_at = datetime(2026, 4, 21, 10, 0, 0, tzinfo=UTC)
+    feedback_at = datetime(2026, 4, 21, 10, 1, 30, tzinfo=UTC)
 
     repo = AsyncMock(spec=AnalyticsRepository)
     repo.get_query_details.return_value = {
@@ -155,7 +155,7 @@ async def test_query_details_handles_missing_answer_and_deleted_bot(async_client
                 "session_id": uuid.uuid4(),
                 "chatbot_id": None,
                 "chatbot_name": None,
-                "asked_at": datetime(2026, 4, 20, 9, 0, 0, tzinfo=timezone.utc),
+                "asked_at": datetime(2026, 4, 20, 9, 0, 0, tzinfo=UTC),
                 "rewritten_query": None,
                 "search_tier": 0,
                 "total_results": 0,

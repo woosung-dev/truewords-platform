@@ -1,6 +1,6 @@
 """오늘의 추천 질문 편성 — 반감기 점수·15칸 묶음(인기 7·관심 4·골고루 4)·빈 자리 대체·같은 날 같은 결과."""
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from app.modules.hoondok.ask.public_questions_feed import BLOCK, FeedCandidate, build_feed, hot_score
 from app.modules.hoondok.ask.public_questions_interest import interest_due, refresh_interest
@@ -12,7 +12,7 @@ def cand(qid: str, *, hot: float = 0, age_days: int = 30, total: int = 0, intere
     on = TODAY - timedelta(days=age_days)
     return FeedCandidate(
         id=qid,
-        published_at=datetime(on.year, on.month, on.day, tzinfo=timezone.utc),
+        published_at=datetime(on.year, on.month, on.day, tzinfo=UTC),
         hot=hot,
         total=total,
         interest=interest,

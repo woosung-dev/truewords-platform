@@ -26,7 +26,7 @@ async_session_factory = async_sessionmaker(
 )
 
 
-async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
+async def get_async_session() -> AsyncGenerator[AsyncSession]:
     """요청 스코프 세션. Depends()로 주입."""
     async with async_session_factory() as session:
         yield session

@@ -57,7 +57,7 @@ class Ctx:
         self.session = session
         self.viewer: User | None = None
 
-    def as_user(self, user: User | None) -> "Ctx":
+    def as_user(self, user: User | None) -> Ctx:
         self.viewer = user
         return self
 

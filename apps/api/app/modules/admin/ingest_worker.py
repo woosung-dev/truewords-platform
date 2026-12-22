@@ -26,10 +26,10 @@ from app.modules.admin.ingest_service import process_file_standard
 logger = logging.getLogger(__name__)
 
 # 즉시 모드 업로드 워커 큐
-_INGEST_QUEUE: "queue.Queue[tuple | None]" = queue.Queue(maxsize=100)
+_INGEST_QUEUE: queue.Queue[tuple | None] = queue.Queue(maxsize=100)
 _WORKER_STARTED = threading.Event()
 _WORKER_LOCK = threading.Lock()
-_worker_thread: "threading.Thread | None" = None
+_worker_thread: threading.Thread | None = None
 
 
 def _ingest_worker() -> None:

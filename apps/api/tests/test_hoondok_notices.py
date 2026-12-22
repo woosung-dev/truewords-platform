@@ -1,7 +1,7 @@
 """훈독 공지 (API-HD-078~082) — 공개 범위·정렬·분류 탭·이전/다음글·admin 분류/글 관리·감사 기록."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,7 +21,7 @@ from app.modules.hoondok.notices.notices_repository import NoticeRepository
 from app.modules.hoondok.notices.notices_service import NoticeAdminService, NoticeService, make_excerpt
 
 XHR = {"X-Requested-With": "XMLHttpRequest"}
-BASE = datetime(2026, 12, 1, tzinfo=timezone.utc)
+BASE = datetime(2026, 12, 1, tzinfo=UTC)
 
 
 def make_notice(

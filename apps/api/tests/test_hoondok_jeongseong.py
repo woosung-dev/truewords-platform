@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -223,7 +223,7 @@ def _service(session: AsyncSession, today_fn=lambda: TODAY) -> JeongseongService
 
 def _at(day_offset: int) -> datetime:
     """TODAY + day_offset 날짜의 정오(UTC) — ended_at 용."""
-    return datetime.combine(TODAY + timedelta(days=day_offset), time(12, 0), tzinfo=timezone.utc)
+    return datetime.combine(TODAY + timedelta(days=day_offset), time(12, 0), tzinfo=UTC)
 
 
 async def _ended(
@@ -379,7 +379,7 @@ async def test_last_ended_window_follows_kst_05(session: AsyncSession):
     await _ended(repo, user_id, -7)  # end_on = 9/12, TODAY = 9/19
 
     def at(hour: int, minute: int):
-        return lambda: today_kst(datetime(2026, 9, 19, hour, minute, tzinfo=timezone.utc))
+        return lambda: today_kst(datetime(2026, 9, 19, hour, minute, tzinfo=UTC))
 
     assert (await _service(session, at(19, 59)).get_current(user_id)).last_ended is not None  # KST 9/20 04:59
     assert (await _service(session, at(20, 0)).get_current(user_id)).last_ended is None  # KST 9/20 05:00

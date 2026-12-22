@@ -1,7 +1,7 @@
 """공식 정성 (ENT-HD-038, API-HD-129~133·138) — 관리자 등록·수정 잠금·겹침, 공개 조회, 함께하기·그만하기, 종류별 active 1건."""
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -407,7 +407,7 @@ async def test_late_joiner_counts_progress_from_join_day(ctx: Ctx):
                 duration_days=10,
                 started_on=TODAY,
                 official_id=uuid.UUID(created["id"]),
-                created_at=datetime(2026, 12, 21, 3, 0, tzinfo=timezone.utc),  # KST 12:00, 5일차
+                created_at=datetime(2026, 12, 21, 3, 0, tzinfo=UTC),  # KST 12:00, 5일차
             )
         )
         await session.commit()

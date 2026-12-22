@@ -187,7 +187,7 @@ def _source_tags(raw: object) -> tuple[str, ...]:
     return ()
 
 
-def point_to_search_result(point: QdrantPoint) -> "SearchResult":
+def point_to_search_result(point: QdrantPoint) -> SearchResult:
     """Qdrant point.payload → SearchResult 변환.
 
     R3 PoC: v1 (QdrantChunkPayload) 우선 파싱, 실패 시 v0 legacy dict 인덱싱

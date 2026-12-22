@@ -16,7 +16,6 @@ retry 정책 선택:
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Optional
 
 from google import genai
 from google.genai import types
@@ -67,7 +66,7 @@ def get_client(*, retry_429: bool = True) -> genai.Client:
     audit 2차 R-1: True 분기도 명시적 ``_build_chat_http_options()`` 사용. 기존엔
     ``None`` → SDK 기본 의존. 본 fix 후엔 retry status code 가 코드 truth 가 됨.
     """
-    http_options: Optional[types.HttpOptions]
+    http_options: types.HttpOptions | None
     if retry_429:
         http_options = _build_chat_http_options()
     else:

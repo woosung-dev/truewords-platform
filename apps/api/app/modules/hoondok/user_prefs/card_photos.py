@@ -21,7 +21,7 @@ class CardPhoto(BaseModel):
     jpeg: str = Field(repr=False)
 
     @classmethod
-    def from_row(cls, row: CardPhotoRow) -> "CardPhoto":
+    def from_row(cls, row: CardPhotoRow) -> CardPhoto:
         return cls(id=row.id, jpeg=base64.b64encode(row.jpeg).decode("ascii"))
 
 

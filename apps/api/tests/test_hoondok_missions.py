@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -279,9 +279,9 @@ async def test_summary_today_follows_kst_boundary(repo: MissionLogRepository):
         return MissionService(repo, readings_repo, today_fn=lambda: today_kst(moment))
 
     # KST 9/29 04:59 — 아직 9/28 몫. 오늘(9/28)은 아직 안 읽었을 뿐이라 어제(9/27)부터 센다
-    assert (await at(datetime(2026, 9, 28, 19, 59, tzinfo=timezone.utc)).summary(user_id)).streak_days == 1
+    assert (await at(datetime(2026, 9, 28, 19, 59, tzinfo=UTC)).summary(user_id)).streak_days == 1
     # KST 9/29 05:00 — 오늘은 편성 없음, 어제(9/28)는 편성 있음·미완료 → 끊긴다
-    assert (await at(datetime(2026, 9, 28, 20, 0, tzinfo=timezone.utc)).summary(user_id)).streak_days == 0
+    assert (await at(datetime(2026, 9, 28, 20, 0, tzinfo=UTC)).summary(user_id)).streak_days == 0
 
 
 # --- router --------------------------------------------------------------

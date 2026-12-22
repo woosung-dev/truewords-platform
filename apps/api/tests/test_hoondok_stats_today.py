@@ -1,7 +1,7 @@
 """관리자 오늘 운영 요약 (API-HD-073) — 송출 판정·7일 띠·처리 대기·오늘 지표가 사용자 화면 규칙과 맞는지."""
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -32,7 +32,7 @@ from app.modules.pipeline.ingestion_models import IngestionJob, IngestionStatus
 
 TODAY = date(2026, 12, 3)
 YESTERDAY = TODAY - timedelta(days=1)
-BASE = datetime(2026, 11, 1, tzinfo=timezone.utc)
+BASE = datetime(2026, 11, 1, tzinfo=UTC)
 URL = "/admin/hoondok/stats/today"
 
 TABLE_NAMES = [

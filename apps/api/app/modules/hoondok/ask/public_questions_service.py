@@ -18,7 +18,7 @@ import secrets
 import uuid
 from collections import defaultdict
 from collections.abc import Callable
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy.exc import IntegrityError
 
@@ -137,7 +137,7 @@ def _published_at(row: PublicQuestion):
 
 def _kst_date(at: datetime) -> date:
     # sqlite 는 tz 없이 돌려준다 — 저장 값은 UTC 다.
-    return (at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(KST).date()
+    return (at if at.tzinfo else at.replace(tzinfo=UTC)).astimezone(KST).date()
 
 
 async def _build_feed_items(repo: PublicQuestionRepository, today: date) -> list[dict[str, str]]:

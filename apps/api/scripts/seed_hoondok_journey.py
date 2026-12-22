@@ -2,7 +2,7 @@
 
 import asyncio
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlparse
 from uuid import NAMESPACE_URL, uuid5
@@ -102,7 +102,7 @@ async def seed() -> None:
             card.source_label = f"{FIXTURE_VOLUME} · E2E 합성 {index + 1}"
             card.topic = "감사"
             card.status = "active"
-            card.created_at = datetime(2026, 1, 1, 0, index, tzinfo=timezone.utc)
+            card.created_at = datetime(2026, 1, 1, 0, index, tzinfo=UTC)
             session.add(card)
         await session.commit()
     async with httpx.AsyncClient(base_url=settings.qdrant_url, timeout=30) as client:

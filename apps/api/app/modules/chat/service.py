@@ -297,9 +297,7 @@ class ChatService:
             featured_malssum=featured,
         )
 
-    async def process_chat_stream(
-        self, request: ChatRequest, user_id: uuid.UUID | None = None
-    ) -> AsyncGenerator[str, None]:
+    async def process_chat_stream(self, request: ChatRequest, user_id: uuid.UUID | None = None) -> AsyncGenerator[str]:
         """SSE 스트리밍 RAG 처리 — chunk/sources/done 이벤트를 순차 yield.
 
         Client disconnect 또는 task cancellation 시 force_transition_to 로
