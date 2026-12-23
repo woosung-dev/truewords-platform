@@ -1,9 +1,9 @@
-"""IntentClassifierStage — 사용자 질문을 4 intent 로 분류해 ctx.intent 에 기록.
+"""IntentClassifierStage — 사용자 질문을 6 intent 로 분류해 ctx.intent 에 기록.
 
 RuntimeConfigStage 다음, QueryRewriteStage 전에 실행한다. 후속 Rerank/
 Generation Stage 는 ctx.intent 를 보고 K 값을 분기한다.
 
-분류 실패/타임아웃/비활성 시 DEFAULT_INTENT (conceptual) 로 fallback.
+분류 실패/타임아웃/비활성 시 DEFAULT_INTENT (mixed) 로 fallback.
 
 Phase E — intent==meta 시 short-circuit:
   - ctx.answer 에 표준 fallback 답변 prefill (META_FALLBACK_ANSWER)

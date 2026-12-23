@@ -21,6 +21,7 @@ from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
 from app.modules.chat.pipeline.stages.generation import (
     GenerationStage,
     configure_generation_for_mode,
+    context_results_for,
     prompt_version,
     resolve_answer_mode,
     unsourced_kind,
@@ -54,7 +55,6 @@ from app.modules.pipeline.facade import build_display_name_lookup, get_corpus_up
 from app.modules.pipeline.ingestion_repository import IngestionJobRepository
 from app.modules.safety.output_filter import DISCLAIMER
 from app.modules.safety.term_substitution import TermSubstituter, apply_term_rules
-from app.modules.search.intent_classifier import generation_context_slice_for
 
 # R2: chatbot_id=None 일 때 사용할 시스템 기본 RuntimeConfig.
 # 기존 DEFAULT_RERANK_ENABLED=False / DEFAULT_QUERY_REWRITE_ENABLED=False 보존.
@@ -208,7 +208,7 @@ class ChatService:
         ctx = await self.embedding_stage.execute(ctx)
         if self.cache_service is not None:
             config = await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
-            ctx.prompt_version = prompt_version(config.generation)
+            ctx.prompt_version = prompt_version(config)
         ctx = await self.cache_check_stage.execute(ctx)
         return ctx
 
@@ -393,7 +393,7 @@ class ChatService:
             # stage 가 이미 ctx.runtime_config 를 참조하므로 None 이면 그 전에 깨짐).
             gen_cfg_for_call = configure_generation_for_mode(ctx)
             assert gen_cfg_for_call is not None, "stream 경로엔 runtime_config 가 필요합니다"
-            context_results = ctx.results[: generation_context_slice_for(ctx.intent)]
+            context_results = context_results_for(ctx)
             chunks = generate_answer_stream(
                 request.query,
                 context_results,

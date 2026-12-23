@@ -40,6 +40,7 @@ from app.modules.chat.pipeline.stages.closing_template import ClosingTemplateSta
 from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
 from app.modules.chat.pipeline.stages.generation import (
     configure_generation_for_mode,
+    context_results_for,
     is_distress_query,
     prompt_version,
 )
@@ -78,6 +79,7 @@ from app.modules.pipeline.facade import IngestionJobRepository, get_corpus_updat
 from app.modules.qdrant import get_raw_client
 from app.modules.search.hybrid import SearchResult
 from app.modules.search.intent_classifier import (
+    DEFAULT_INTENT,
     META_FALLBACK_ANSWER,
     generation_context_slice_for,
     rerank_top_k_for,
@@ -560,7 +562,7 @@ class RagTraceService:
             if span is not None:
                 span.output = {"dim": len(ctx.query_embedding or [])}
 
-        ctx.prompt_version = prompt_version(pre_cfg.generation)
+        ctx.prompt_version = prompt_version(pre_cfg)
         async with trace_span("cache_check") as span:
             ctx = await self.cache_check_stage.execute(ctx)
             if ctx.cache_hit and ctx.cache_response is not None:
@@ -595,7 +597,7 @@ class RagTraceService:
                     ctx.pipeline_state = PipelineState.META_TERMINATED
                 else:
                     if ctx.intent == "meta":
-                        ctx.intent = "conceptual"
+                        ctx.intent = DEFAULT_INTENT
                     ctx.pipeline_state = PipelineState.INTENT_CLASSIFIED
                 if span is not None:
                     span.status = "skipped"
@@ -676,7 +678,7 @@ class RagTraceService:
         async with trace_span("generation", "llm") as span:
             gen_cfg = configure_generation_for_mode(ctx)
             assert gen_cfg is not None, "trace 경로엔 runtime_config 가 필요합니다"
-            context_results = ctx.results[: generation_context_slice_for(ctx.intent)]
+            context_results = context_results_for(ctx)
             history_window = select_history_window(ctx.history) or None
             state.generation = GenerationTrace(
                 system_prompt=gen_cfg.system_prompt,

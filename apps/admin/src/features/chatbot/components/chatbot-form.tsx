@@ -39,6 +39,8 @@ export interface ChatbotFormValues {
     query_rewrite_enabled: boolean;
     // 봇별 멀티턴(대화 이력) 토글. 기본 true.
     multiturn_enabled: boolean;
+    // 고민이 섞이지 않은 질문에 《참부모론 해설》 문단을 근거로 더한다. 기본 false.
+    doctrine_slot_enabled: boolean;
     // 레드팀 시연 — RAG-only 대조군 봇. true 면 시스템 프롬프트 전부 우회.
     raw_rag_only: boolean;
   };
@@ -67,6 +69,7 @@ export const SEARCH_TIERS_DEFAULTS = {
   dictionary_enabled: false,
   query_rewrite_enabled: false,
   multiturn_enabled: true,
+  doctrine_slot_enabled: false,
   raw_rag_only: false,
 } as const;
 
@@ -88,6 +91,8 @@ function buildInitial(initial?: Partial<ChatbotFormValues>): ChatbotFormValues {
       query_rewrite_enabled:
         initial?.search_tiers?.query_rewrite_enabled ?? SEARCH_TIERS_DEFAULTS.query_rewrite_enabled,
       multiturn_enabled: initial?.search_tiers?.multiturn_enabled ?? SEARCH_TIERS_DEFAULTS.multiturn_enabled,
+      doctrine_slot_enabled:
+        initial?.search_tiers?.doctrine_slot_enabled ?? SEARCH_TIERS_DEFAULTS.doctrine_slot_enabled,
       raw_rag_only: initial?.search_tiers?.raw_rag_only ?? SEARCH_TIERS_DEFAULTS.raw_rag_only,
     },
   };
@@ -315,6 +320,22 @@ export function ChatbotForm({
               </Label>
               <span id="multiturn-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
                 이전 대화를 참고해 후속 질문(그것, 그럼 등)을 이해합니다
+              </span>
+            </div>
+
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
+              <Checkbox
+                id="doctrine-slot-enabled"
+                aria-describedby="doctrine-slot-enabled-hint"
+                checked={values.search_tiers.doctrine_slot_enabled}
+                onCheckedChange={(c) => patchSearch("doctrine_slot_enabled", c === true)}
+              />
+              <Label htmlFor="doctrine-slot-enabled" className="cursor-pointer text-sm">
+                《참부모론 해설》 문단 더하기
+              </Label>
+              <span id="doctrine-slot-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
+                고민이 섞이지 않은 질문이면 해설서에서 따로 찾은 문단을 답의 근거에 더합니다. 출처 카드에는 나오지
+                않습니다
               </span>
             </div>
 

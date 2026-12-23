@@ -25,8 +25,15 @@ from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.state import PipelineState, check_precondition
 from app.modules.chat.prompt import MODE_MODULES, compose_system_prompt
 from app.modules.chat.types import UnsourcedKind
-from app.modules.chatbot.runtime_config import GenerationConfig
-from app.modules.search.intent_classifier import Intent, generation_context_slice_for
+from app.modules.chatbot.runtime_config import ChatbotRuntimeConfig, GenerationConfig
+from app.modules.search.hybrid import SearchResult
+from app.modules.search.intent_classifier import (
+    INTENT_CLASSIFIER_SYSTEM_PROMPT,
+    Intent,
+    generation_context_slice_for,
+)
+from app.modules.search.query_rewriter import LIFE_REWRITE_SYSTEM_PROMPT, REWRITE_SYSTEM_PROMPT
+from app.modules.search.reranker import CARE_RERANK_SYSTEM_PROMPT, RERANK_SYSTEM_PROMPT
 
 logger = logging.getLogger(__name__)
 
@@ -157,8 +164,9 @@ def resolve_answer_mode(
         2. 사용자가 명시한 answer_mode → 그대로 사용
         3. 미설정 + intent="crisis" → ``pastoral``
         4. 미설정 + 정서 키워드 매치 → ``pastoral``
-        5. 미설정 + intent="reasoning" → ``theological``
-        6. 그 외 → ``standard``
+        5. 미설정 + intent="life" (삶의 고민) → ``pastoral``. 위기 신호는 아니라 trigger 는 남기지 않는다.
+        6. 미설정 + intent="reasoning" → ``theological``
+        7. 그 외 → ``standard``
     """
     valid_modes = {"standard", "theological", "pastoral", "beginner", "kids"}
 
@@ -175,6 +183,8 @@ def resolve_answer_mode(
     # 미설정: 약한 정서 키워드 → pastoral (override 아님)
     if is_distress_query(query):
         return "pastoral", False, "emotional"
+    if intent == "life":
+        return "pastoral", False, None
     if intent == "reasoning":
         return "theological", False, None
     return "standard", False, None
@@ -238,10 +248,19 @@ def unsourced_kind(ctx: ChatContext) -> UnsourcedKind | None:
     return None if any(mark in answer for mark in _WITHHELD_MARKS) else "doctrine"
 
 
-def prompt_version(generation_config: GenerationConfig) -> str:
-    """답변에 영향을 주는 프롬프트 전체의 지문. 캐시 키에 넣어 프롬프트가 바뀌면 옛 답을 쓰지 않는다."""
-    parts = [select_system_prompt(generation_config=generation_config, answer_mode=mode) for mode in MODE_MODULES]
+def prompt_version(config: ChatbotRuntimeConfig) -> str:
+    """답변에 영향을 주는 프롬프트와 검색 설정의 지문. 캐시 키에 넣어 하나라도 바뀌면 옛 답을 쓰지 않는다."""
+    parts = [select_system_prompt(generation_config=config.generation, answer_mode=mode) for mode in MODE_MODULES]
     parts += [COUNSEL_FOOTER, URGENT_COUNSEL_LINE]
+    # 책 비중·티어와 찾는 법·고르는 법도 답의 근거를 바꾼다.
+    parts += [config.search.model_dump_json(), config.retrieval.model_dump_json()]
+    parts += [
+        INTENT_CLASSIFIER_SYSTEM_PROMPT,
+        REWRITE_SYSTEM_PROMPT,
+        LIFE_REWRITE_SYSTEM_PROMPT,
+        RERANK_SYSTEM_PROMPT,
+        CARE_RERANK_SYSTEM_PROMPT,
+    ]
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:16]
 
 
@@ -285,11 +304,17 @@ def configure_generation_for_mode(ctx: ChatContext) -> GenerationConfig | None:
     return gen_cfg.model_copy(update={"system_prompt": system_prompt})
 
 
+def context_results_for(ctx: ChatContext) -> list[SearchResult]:
+    """답 만들 때 넣을 문단 — 순위 위쪽 문단 뒤에 해설서 문단을 붙인다(동기·스트림·trace 공용)."""
+    top = ctx.results[: generation_context_slice_for(ctx.intent)]
+    ids = {r.chunk_id for r in top}
+    return top + [r for r in ctx.doctrine_results if r.chunk_id not in ids]
+
+
 class GenerationStage:
     async def execute(self, ctx: ChatContext) -> ChatContext:
         check_precondition(self.__class__.__name__, ctx)
-        slice_n = generation_context_slice_for(ctx.intent)
-        context_results = ctx.results[:slice_n]
+        context_results = context_results_for(ctx)
 
         gen_cfg_for_call = configure_generation_for_mode(ctx)
         # 멀티턴 — 후속 턴이면 직전 대화 윈도우를 생성 프롬프트에 주입.

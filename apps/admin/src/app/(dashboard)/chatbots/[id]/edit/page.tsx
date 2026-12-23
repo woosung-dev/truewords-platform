@@ -123,6 +123,8 @@ export default function EditChatbotPage({ params }: { params: Promise<{ id: stri
             query_rewrite_enabled:
               config.search_tiers?.query_rewrite_enabled ?? SEARCH_TIERS_DEFAULTS.query_rewrite_enabled,
             multiturn_enabled: config.search_tiers?.multiturn_enabled ?? SEARCH_TIERS_DEFAULTS.multiturn_enabled,
+            doctrine_slot_enabled:
+              config.search_tiers?.doctrine_slot_enabled ?? SEARCH_TIERS_DEFAULTS.doctrine_slot_enabled,
             raw_rag_only: config.search_tiers?.raw_rag_only ?? SEARCH_TIERS_DEFAULTS.raw_rag_only,
           },
         }}

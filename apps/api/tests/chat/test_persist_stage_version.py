@@ -21,9 +21,7 @@ def _make_session() -> ResearchSession:
 
 
 def _make_result() -> SearchResult:
-    return SearchResult(
-        text="t", volume="1", chunk_index=0, score=0.5, source="A"
-    )
+    return SearchResult(text="t", volume="1", chunk_index=0, score=0.5, source="A")
 
 
 class TestPersistStageVersion:
@@ -77,6 +75,19 @@ class TestPersistCacheStoreMultiTurn:
         cache_service.store_cache = AsyncMock()
         stage, ctx = self._make_stage_ctx(cache_service)
         ctx.history = [MagicMock()]
+
+        await stage.execute(ctx)
+
+        cache_service.store_cache.assert_not_awaited()
+
+    @pytest.mark.parametrize("intent", ["life", "mixed"])
+    @pytest.mark.asyncio
+    async def test_personal_struggle_answer_skips_cache_store(self, intent) -> None:
+        """자기 어려움을 담은 질문의 답은 정서 낱말이 없어도 다른 질문에 다시 나가지 않게 저장하지 않는다."""
+        cache_service = MagicMock()
+        cache_service.store_cache = AsyncMock()
+        stage, ctx = self._make_stage_ctx(cache_service)
+        ctx.intent = intent
 
         await stage.execute(ctx)
 
@@ -162,9 +173,7 @@ class TestCacheHitPathVersion:
                 return_value="safe answer",
             ),
         ):
-            response = await service.process_chat(
-                ChatRequest(query="질문", chatbot_id=None)
-            )
+            response = await service.process_chat(ChatRequest(query="질문", chatbot_id=None))
 
         assert response.answer == "safe answer"
         assert len(captured) >= 1

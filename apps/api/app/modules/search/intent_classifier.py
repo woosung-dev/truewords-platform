@@ -1,13 +1,15 @@
-"""Intent Classifier — 사용자 쿼리를 4가지 의도로 분류한다.
+"""Intent Classifier — 사용자 쿼리를 6가지 의도로 분류한다.
 
 질문 유형별로 검색/리랭킹/생성 단계의 K 값을 분기하기 위해 사용한다.
-LLM 호출이 실패/타임아웃 시 graceful degradation 으로 conceptual 을
-반환한다 — 기존 단일 K 동작과 가장 가까운 안전한 default.
+LLM 호출이 실패/타임아웃 시 mixed(뜻인지 고민인지 모름)를 반환한다 — K 는 conceptual 과
+같고, 문단을 고를 때 질문자를 탓하는 글만 거른다.
 
 분류 기준:
 - factoid    : 단순 사실 조회 / 직접 출처 인용 (정답이 짧고 명확)
 - conceptual : 개념 정의 / 주제 요약 / 단일 개념 설명
 - reasoning  : 추론 / 해석 / 비교 / 적용 / 신학적 의미 도출
+- life       : 자기 형편·마음·관계의 어려움을 이야기하는 질문 (삶의 고민)
+- mixed      : 말씀의 뜻과 자기 어려움을 함께 묻거나 어느 쪽인지 알 수 없는 질문
 - meta       : 가정연합 말씀 범위 밖의 질문 (자기소개, 일반 인사 등)
 
 분류 후속 K 매핑은 RerankStage / GenerationStage / service 가 담당.
@@ -24,11 +26,14 @@ from app.core.common.log_helpers import query_fingerprint
 
 logger = logging.getLogger(__name__)
 
-Intent = Literal["factoid", "conceptual", "reasoning", "meta"]
+Intent = Literal["factoid", "conceptual", "reasoning", "life", "mixed", "meta"]
 
-# 4 라벨 set + default fallback
+# 라벨 set + default fallback
 INTENT_LABELS: tuple[Intent, ...] = get_args(Intent)
-DEFAULT_INTENT: Intent = "conceptual"
+DEFAULT_INTENT: Intent = "mixed"
+
+# 질문자를 탓하거나 겁주는 문단을 걸러야 하는 의도 (reranker 의 care 기준).
+CARE_INTENTS: frozenset[Intent] = frozenset({"life", "mixed"})
 
 # Phase D — intent 별 K 값 분기 매핑.
 # 추론(reasoning)은 컨텍스트 노이즈에 약 2배 민감 (Dhara&Sheth 2026, Cuconasu SIGIR 2024)
@@ -38,12 +43,16 @@ INTENT_RERANK_TOP_K: dict[Intent, int] = {
     "factoid": 15,
     "conceptual": 12,
     "reasoning": 8,
+    "life": 12,
+    "mixed": 12,
     "meta": 12,
 }
 INTENT_GEN_CONTEXT_SLICE: dict[Intent, int] = {
     "factoid": 8,
     "conceptual": 6,
     "reasoning": 4,
+    "life": 6,
+    "mixed": 6,
     "meta": 6,
 }
 
@@ -76,7 +85,7 @@ def generation_context_slice_for(intent: Intent | None) -> int:
 INTENT_TIMEOUT_SECONDS = 2.0
 
 INTENT_CLASSIFIER_SYSTEM_PROMPT = """당신은 가정연합 말씀 RAG 검색 시스템의 질문 분류기입니다.
-사용자 질문을 아래 4가지 의도(intent) 중 정확히 하나로 분류하세요.
+사용자 질문을 아래 6가지 의도(intent) 중 정확히 하나로 분류하세요.
 
 [분류 기준]
 - factoid: 단순 사실 조회 또는 직접 출처 인용. 정답이 짧고 명확.
@@ -94,20 +103,30 @@ INTENT_CLASSIFIER_SYSTEM_PROMPT = """당신은 가정연합 말씀 RAG 검색 �
   예) "탕감복귀 섭리를 현대 사회에 어떻게 적용할 수 있을까요?"
   예) "원리관과 통일사상의 차이는 무엇입니까?"
 
+- life: 묻는 분이 자기 형편·마음·건강·관계·신앙생활의 어려움을 이야기하거나 그 일로 조언을 구하는 질문.
+  예) "너무 지치고 힘들어요."
+  예) "남편과 자꾸 다투는데 어떻게 하면 좋을까요?"
+  예) "기도가 잘 안 돼요."
+
+- mixed: 말씀이나 교리의 뜻을 물으면서 자기 어려움도 함께 이야기하는 질문. 둘 중 어느 쪽인지 알 수 없는 질문.
+  예) "제가 아픈 것도 탕감인가요?"
+  예) "축복을 받았는데 왜 우리 가정은 행복하지 않을까요?"
+
 - meta: 가정연합 말씀 범위 밖의 질문. 자기소개, 일반 인사, 시스템/외부 비교 등 답변 범위 외.
   예) "너는 누구야?"
   예) "오늘 날씨 어때?"
   예) "ChatGPT랑 뭐가 달라?"
 
 [출력 규칙]
-- 다음 4개 단어 중 정확히 하나만 출력합니다: factoid | conceptual | reasoning | meta
+- 다음 6개 단어 중 정확히 하나만 출력합니다: factoid | conceptual | reasoning | life | mixed | meta
 - 다른 텍스트, 설명, 부호 일체 금지
-- 판단이 어려우면 conceptual 을 선택합니다
+- 자기 어려움을 이야기하는 질문은 meta 로 분류하지 않습니다
+- 개인 어려움이 드러나지 않는 말씀 질문에서 판단이 어려우면 conceptual 을 선택합니다
 """
 
 
 def _normalize_response(raw: str) -> Intent:
-    """LLM 응답 문자열을 4 라벨 중 하나로 정규화한다.
+    """LLM 응답 문자열을 라벨 중 하나로 정규화한다.
 
     매칭 실패 시 DEFAULT_INTENT 반환.
     """
@@ -115,14 +134,18 @@ def _normalize_response(raw: str) -> Intent:
         return DEFAULT_INTENT
     cleaned = raw.strip().lower()
     # 한 단어 응답을 기대하지만 LLM 이 부가 텍스트를 붙일 수도 있어 부분 매칭 허용.
+    # 여러 라벨이 섞여 오면 맨 앞에 쓴 라벨을 따른다.
     for label in INTENT_LABELS:
-        if cleaned == label or cleaned.startswith(label) or f" {label}" in f" {cleaned}":
+        if cleaned.startswith(label):
+            return label
+    for label in INTENT_LABELS:
+        if f" {label}" in cleaned:
             return label
     return DEFAULT_INTENT
 
 
 async def classify_intent(query: str, *, enabled: bool = True) -> Intent:
-    """사용자 질문을 4 intent 중 하나로 분류한다.
+    """사용자 질문을 6 intent 중 하나로 분류한다.
 
     enabled=False 면 LLM 호출 없이 DEFAULT_INTENT 반환.
     LLM 호출 실패/타임아웃/빈 응답/매칭 실패 시 모두 DEFAULT_INTENT 반환.
@@ -132,7 +155,7 @@ async def classify_intent(query: str, *, enabled: bool = True) -> Intent:
         enabled: chatbot 의 intent_classifier_enabled 토글. False 시 즉시 default.
 
     Returns:
-        4 라벨 중 하나 ("factoid"|"conceptual"|"reasoning"|"meta").
+        라벨 중 하나 ("factoid"|"conceptual"|"reasoning"|"life"|"mixed"|"meta").
     """
     if not enabled:
         return DEFAULT_INTENT

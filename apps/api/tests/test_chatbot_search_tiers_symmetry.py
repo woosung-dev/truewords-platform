@@ -10,17 +10,17 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.core.common.clock import utcnow
+from app.modules.chat.models import MessageRole
+from app.modules.chat.pipeline.context import ChatContext
+from app.modules.chat.pipeline.stages.query_rewrite import QueryRewriteStage
+from app.modules.chat.schemas import ChatRequest
 from app.modules.chatbot.schemas import (
     ChatbotConfigCreate,
     ChatbotConfigResponse,
     ChatbotConfigUpdate,
 )
-from app.modules.chat.models import MessageRole
-from app.modules.chat.pipeline.context import ChatContext
-from app.modules.chat.pipeline.stages.query_rewrite import QueryRewriteStage
-from app.modules.chat.schemas import ChatRequest
 from app.modules.chatbot.service import ChatbotService
-from app.core.common.clock import utcnow
 
 
 def _record(search_tiers: dict) -> SimpleNamespace:
@@ -125,9 +125,7 @@ async def test_update_applies_fields_client_sent():
 
     await service.update(
         record.id,
-        ChatbotConfigUpdate.model_validate(
-            {"search_tiers": {"tiers": [{"sources": ["C"]}], "rerank_enabled": False}}
-        ),
+        ChatbotConfigUpdate.model_validate({"search_tiers": {"tiers": [{"sources": ["C"]}], "rerank_enabled": False}}),
     )
     rc = await service.build_runtime_config("cb-sym")
 
@@ -171,6 +169,7 @@ async def test_update_does_not_change_effective_values_for_untouched_legacy_bot(
         {"tiers": [{"sources": ["A"]}]},
         {"tiers": [{"sources": ["A"]}], "rerank_enabled": False, "query_rewrite_enabled": True},
         {"tiers": [{"sources": ["A"]}], "rerank_enabled": True, "query_rewrite_enabled": False},
+        {"tiers": [{"sources": ["A"]}], "doctrine_slot_enabled": True},
     ],
 )
 async def test_response_shows_runtime_effective_values(stored):
@@ -181,9 +180,11 @@ async def test_response_shows_runtime_effective_values(stored):
     shown = ChatbotConfigResponse.model_validate(record, from_attributes=True).search_tiers
     rc = await service.build_runtime_config("cb-sym")
 
+    assert rc is not None
     assert shown.rerank_enabled == rc.retrieval.rerank_enabled
     assert shown.query_rewrite_enabled == rc.retrieval.query_rewrite_enabled
     assert shown.multiturn_enabled == rc.retrieval.multiturn_enabled
+    assert shown.doctrine_slot_enabled == rc.retrieval.doctrine_slot_enabled
     assert shown.raw_rag_only == rc.generation.raw_rag_only
     assert shown.search_mode == rc.search.mode
 
@@ -208,9 +209,11 @@ async def test_create_default_matches_runtime_default():
     repo.get_by_chatbot_id.return_value = _record({"tiers": []})
     key_missing = await service.build_runtime_config("cb-sym")
 
+    assert key_missing is not None
     assert stored["rerank_enabled"] == key_missing.retrieval.rerank_enabled
     assert stored["query_rewrite_enabled"] == key_missing.retrieval.query_rewrite_enabled
     assert stored["multiturn_enabled"] == key_missing.retrieval.multiturn_enabled
+    assert stored["doctrine_slot_enabled"] is key_missing.retrieval.doctrine_slot_enabled is False
     assert stored["raw_rag_only"] == key_missing.generation.raw_rag_only
 
 
@@ -241,9 +244,7 @@ async def test_key_missing_bot_still_condenses_followup():
     followup.history = [prev]
 
     with (
-        patch(
-            "app.modules.chat.pipeline.stages.query_rewrite.rewrite_query", new_callable=AsyncMock
-        ) as mock_rewrite,
+        patch("app.modules.chat.pipeline.stages.query_rewrite.rewrite_query", new_callable=AsyncMock) as mock_rewrite,
         patch(
             "app.modules.chat.pipeline.stages.query_rewrite.condense_query",
             new_callable=AsyncMock,

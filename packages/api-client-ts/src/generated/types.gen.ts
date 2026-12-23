@@ -6793,6 +6793,10 @@ export type SearchTiersConfig = {
      */
     dictionary_enabled?: boolean;
     /**
+     * Doctrine Slot Enabled
+     */
+    doctrine_slot_enabled?: boolean;
+    /**
      * Multiturn Enabled
      */
     multiturn_enabled?: boolean;
@@ -8893,7 +8897,7 @@ export type TraceOverrides = {
     /**
      * Intent
      */
-    intent?: 'factoid' | 'conceptual' | 'reasoning' | 'meta' | null;
+    intent?: 'factoid' | 'conceptual' | 'reasoning' | 'life' | 'mixed' | 'meta' | null;
     /**
      * Query Rewrite Enabled
      */

@@ -103,6 +103,7 @@ describe("ChatbotForm", () => {
             dictionary_enabled: false,
             query_rewrite_enabled: false,
             multiturn_enabled: true,
+            doctrine_slot_enabled: false,
             raw_rag_only: false,
           },
         }}

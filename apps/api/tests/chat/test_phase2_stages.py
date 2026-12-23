@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
 from unittest.mock import AsyncMock, patch
+
+import pytest
 
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.stages.query_rewrite import QueryRewriteStage
@@ -17,6 +18,7 @@ from app.modules.chatbot.runtime_config import (
     SearchModeConfig,
 )
 from app.modules.search.hybrid import SearchResult
+from app.modules.search.query_rewriter import LIFE_REWRITE_SYSTEM_PROMPT
 
 
 def _make_runtime(rerank_enabled=True, query_rewrite_enabled=True):
@@ -34,8 +36,12 @@ def _make_runtime(rerank_enabled=True, query_rewrite_enabled=True):
 
 def _make_result(score=0.5, rerank_score=None):
     return SearchResult(
-        text="t", volume="v", chunk_index=0, score=score,
-        source="A", rerank_score=rerank_score,
+        text="t",
+        volume="v",
+        chunk_index=0,
+        score=score,
+        source="A",
+        rerank_score=rerank_score,
     )
 
 
@@ -49,11 +55,13 @@ class TestQueryRewriteStage:
         with (
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.rewrite_query",
-                new_callable=AsyncMock, return_value="재작성된 질문",
+                new_callable=AsyncMock,
+                return_value="재작성된 질문",
             ),
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
-                new_callable=AsyncMock, return_value=[0.2] * 10,
+                new_callable=AsyncMock,
+                return_value=[0.2] * 10,
             ),
         ):
             result = await QueryRewriteStage().execute(ctx)
@@ -78,6 +86,58 @@ class TestQueryRewriteStage:
         assert result.search_query == "질문"
 
     @pytest.mark.asyncio
+    async def test_life_question_rewritten_even_when_toggle_off(self) -> None:
+        """삶의 고민은 용어 변환 토글과 관계없이 상황·마음 문구로 바꿔 찾는다."""
+        ctx = ChatContext(request=ChatRequest(query="시어머니와 자꾸 부딪쳐요"))
+        ctx.runtime_config = _make_runtime(query_rewrite_enabled=False)
+        ctx.intent = "life"
+
+        with (
+            patch(
+                "app.modules.search.query_rewriter.generate_text",
+                new_callable=AsyncMock,
+                return_value="고부 사이의 갈등과 서운한 마음, 화해·사랑",
+            ) as mock_generate,
+            patch(
+                "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
+                new_callable=AsyncMock,
+                return_value=[0.2] * 10,
+            ),
+        ):
+            result = await QueryRewriteStage().execute(ctx)
+
+        assert mock_generate.call_args.kwargs["system_instruction"] == LIFE_REWRITE_SYSTEM_PROMPT
+        assert result.search_query == "고부 사이의 갈등과 서운한 마음, 화해·사랑"
+        # 고르기와 답변은 원래 질문으로 한다.
+        assert result.request.query == "시어머니와 자꾸 부딪쳐요"
+
+    @pytest.mark.asyncio
+    async def test_life_phrase_embedding_failure_searches_original(self) -> None:
+        """고민 문구의 임베딩이 실패해도 답이 끊기지 않고 원래 문장으로 찾는다."""
+        ctx = ChatContext(request=ChatRequest(query="시어머니와 자꾸 부딪쳐요"))
+        ctx.runtime_config = _make_runtime(query_rewrite_enabled=False)
+        ctx.intent = "life"
+        ctx.query_embedding = [0.1] * 10
+
+        with (
+            patch(
+                "app.modules.chat.pipeline.stages.query_rewrite.rewrite_query",
+                new_callable=AsyncMock,
+                return_value="고부 갈등, 화해",
+            ),
+            patch(
+                "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
+                new_callable=AsyncMock,
+                side_effect=RuntimeError("429"),
+            ),
+        ):
+            result = await QueryRewriteStage().execute(ctx)
+
+        assert result.search_query == "시어머니와 자꾸 부딪쳐요"
+        assert result.rewritten_query is None
+        assert result.query_embedding == [0.1] * 10
+
+    @pytest.mark.asyncio
     async def test_followup_turn_uses_condense(self) -> None:
         """멀티턴 — 후속 턴은 rewrite_query 대신 condense_query 로 문맥 해소."""
         from unittest.mock import MagicMock
@@ -97,7 +157,8 @@ class TestQueryRewriteStage:
         with (
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.condense_query",
-                new_callable=AsyncMock, return_value="효자 실천 방법은 무엇인가요?",
+                new_callable=AsyncMock,
+                return_value="효자 실천 방법은 무엇인가요?",
             ) as mock_condense,
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.rewrite_query",
@@ -105,7 +166,8 @@ class TestQueryRewriteStage:
             ) as mock_rewrite,
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
-                new_callable=AsyncMock, return_value=[0.2] * 10,
+                new_callable=AsyncMock,
+                return_value=[0.2] * 10,
             ),
         ):
             result = await QueryRewriteStage().execute(ctx)
@@ -139,11 +201,13 @@ class TestQueryRewriteStage:
         with (
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.condense_query",
-                new_callable=AsyncMock, return_value="효자 실천 방법",
+                new_callable=AsyncMock,
+                return_value="효자 실천 방법",
             ) as mock_condense,
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
-                new_callable=AsyncMock, return_value=[0.2] * 10,
+                new_callable=AsyncMock,
+                return_value=[0.2] * 10,
             ),
         ):
             result = await QueryRewriteStage().execute(ctx)
@@ -171,7 +235,8 @@ class TestQueryRewriteStage:
         with (
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.condense_query",
-                new_callable=AsyncMock, return_value="독립적인 질문입니다",
+                new_callable=AsyncMock,
+                return_value="독립적인 질문입니다",
             ),
             patch(
                 "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
@@ -196,12 +261,38 @@ class TestRerankStage:
         reranked = [_make_result(0.5, rerank_score=0.9), _make_result(0.3, rerank_score=0.7)]
         with patch(
             "app.modules.chat.pipeline.stages.rerank.rerank",
-            new_callable=AsyncMock, return_value=reranked,
+            new_callable=AsyncMock,
+            return_value=reranked,
         ):
             result = await RerankStage().execute(ctx)
 
         assert result.reranked is True
         assert result.rerank_latency_ms >= 0
+
+    @pytest.mark.parametrize(
+        ("intent", "query", "care"),
+        [
+            ("life", "q", True),
+            ("mixed", "q", True),
+            ("conceptual", "q", False),
+            ("reasoning", "q", False),
+            (None, "q", False),
+            ("conceptual", "요즘 너무 우울해요", True),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_care_for_personal_struggles(self, intent, query, care) -> None:
+        ctx = ChatContext(request=ChatRequest(query=query))
+        ctx.runtime_config = _make_runtime(rerank_enabled=True)
+        ctx.results = [_make_result()]
+        ctx.intent = intent
+
+        with patch(
+            "app.modules.chat.pipeline.stages.rerank.rerank", new_callable=AsyncMock, return_value=[]
+        ) as mock_rerank:
+            await RerankStage().execute(ctx)
+
+        assert mock_rerank.call_args.kwargs["care"] is care
 
     @pytest.mark.asyncio
     async def test_truncates_to_10_when_disabled(self) -> None:
@@ -222,7 +313,8 @@ class TestSafetyOutputStage:
 
         with patch(
             "app.modules.chat.pipeline.stages.safety_output.apply_safety_layer",
-            new_callable=AsyncMock, return_value="safe answer",
+            new_callable=AsyncMock,
+            return_value="safe answer",
         ):
             result = await SafetyOutputStage().execute(ctx)
 

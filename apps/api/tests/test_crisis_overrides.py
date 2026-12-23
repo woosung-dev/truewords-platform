@@ -19,7 +19,13 @@ from app.modules.chat.prompt import BASE_SYSTEM_PROMPT, MODE_MODULES
 from app.modules.chat.schemas import ChatRequest
 from app.modules.chat.service import DEFAULT_RUNTIME_CONFIG
 from app.modules.chat.types import AnswerMode
-from app.modules.chatbot.runtime_config import GenerationConfig
+from app.modules.chatbot.runtime_config import (
+    ChatbotRuntimeConfig,
+    GenerationConfig,
+    RetrievalConfig,
+    SearchModeConfig,
+    WeightedSourceConfig,
+)
 
 
 class TestC3KeywordExpansion:
@@ -190,15 +196,56 @@ class TestFixedModules:
 
 
 class TestPromptVersion:
-    def test_changes_with_prompt_and_persona(self) -> None:
-        base = GenerationConfig(system_prompt="당신은 {persona}")
+    @staticmethod
+    def _config(**updates) -> ChatbotRuntimeConfig:
+        base = ChatbotRuntimeConfig(
+            chatbot_id="t",
+            name="t",
+            search=SearchModeConfig(mode="weighted", weighted_sources=[WeightedSourceConfig(source="M")]),
+            generation=GenerationConfig(system_prompt="당신은 {persona}"),
+            retrieval=RetrievalConfig(),
+        )
+        return base.model_copy(update=updates)
+
+    def test_changes_with_prompt_persona_and_search_config(self) -> None:
+        """프롬프트뿐 아니라 책 비중·검색 토글이 바뀌어도 옛 캐시 답을 쓰지 않는다."""
+        base = self._config()
+        heavier = SearchModeConfig(mode="weighted", weighted_sources=[WeightedSourceConfig(source="M", weight=2.0)])
         versions = {
             prompt_version(base),
-            prompt_version(base.model_copy(update={"system_prompt": "바뀐 {persona}"})),
-            prompt_version(base.model_copy(update={"persona_name": "안내자"})),
+            prompt_version(self._config(generation=GenerationConfig(system_prompt="바뀐 {persona}"))),
+            prompt_version(
+                self._config(generation=GenerationConfig(system_prompt="당신은 {persona}", persona_name="안내자"))
+            ),
+            prompt_version(self._config(search=heavier)),
+            prompt_version(self._config(retrieval=RetrievalConfig(rerank_enabled=False))),
+            prompt_version(self._config(retrieval=RetrievalConfig(doctrine_slot_enabled=True))),
         }
-        assert len(versions) == 3
-        assert prompt_version(base) == prompt_version(base.model_copy())
+        assert len(versions) == 6
+        assert prompt_version(base) == prompt_version(self._config())
+
+    def test_changes_with_search_prompts(self, monkeypatch) -> None:
+        before = prompt_version(self._config())
+        monkeypatch.setattr("app.modules.chat.pipeline.stages.generation.CARE_RERANK_SYSTEM_PROMPT", "바뀐 기준")
+        assert prompt_version(self._config()) != before
+
+
+class TestLifeQuestionMode:
+    """삶의 고민은 정서 낱말이 없어도 상담 말투로 답한다."""
+
+    def test_life_intent_uses_pastoral_without_crisis_trigger(self) -> None:
+        mode, overridden, trigger = resolve_answer_mode(
+            requested_mode=None, intent="life", query="시어머니와 자꾸 부딪쳐요"
+        )
+        assert (mode, overridden, trigger) == ("pastoral", False, None)
+
+    def test_requested_mode_wins_over_life(self) -> None:
+        mode, _, _ = resolve_answer_mode(requested_mode="beginner", intent="life", query="시어머니와 자꾸 부딪쳐요")
+        assert mode == "beginner"
+
+    def test_mixed_intent_stays_standard(self) -> None:
+        mode, _, _ = resolve_answer_mode(requested_mode=None, intent="mixed", query="제가 아픈 것도 탕감인가요?")
+        assert mode == "standard"
 
 
 class TestModeRoutingWiring:
