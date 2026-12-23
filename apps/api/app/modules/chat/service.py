@@ -10,6 +10,7 @@ from collections.abc import AsyncGenerator
 
 from sqlalchemy.exc import IntegrityError
 
+from app.modules.admin.answer_term_service import AnswerTermRuleService
 from app.modules.cache.service import SemanticCacheService
 from app.modules.chat.history import estimate_tokens, select_history_window
 from app.modules.chat.models import AnswerFeedback, MessageRole, SessionMessage
@@ -20,8 +21,10 @@ from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
 from app.modules.chat.pipeline.stages.generation import (
     GenerationStage,
     configure_generation_for_mode,
-    ensure_hotline_in_answer,
+    ensure_counsel_in_answer,
+    prompt_version,
     resolve_answer_mode,
+    unsourced_kind,
 )
 from app.modules.chat.pipeline.stages.input_validation import InputValidationStage
 from app.modules.chat.pipeline.stages.intent_classifier import IntentClassifierStage
@@ -34,15 +37,11 @@ from app.modules.chat.pipeline.stages.search import SearchStage
 from app.modules.chat.pipeline.stages.session import SessionStage
 from app.modules.chat.pipeline.stages.suggested_followups import SuggestedFollowupsStage
 from app.modules.chat.pipeline.state import PipelineState, force_transition_to
-from app.modules.search.intent_classifier import generation_context_slice_for
 from app.modules.chat.prompt import BASE_SYSTEM_PROMPT
 from app.modules.chat.repository import ChatRepository
-from app.modules.chat.sse import sse_frame
 from app.modules.chat.schemas import ChatRequest, ChatResponse, FeedbackRequest, Source
+from app.modules.chat.sse import sse_frame
 from app.modules.chat.stream_generator import generate_answer_stream, sanitize_answer_stream
-from app.modules.safety.term_substitution import TermSubstituter, apply_term_rules
-from app.modules.admin.answer_term_service import AnswerTermRuleService
-from app.modules.malssum.service import pick_malssum_for_answer
 from app.modules.chatbot.runtime_config import (
     ChatbotRuntimeConfig,
     GenerationConfig,
@@ -51,10 +50,12 @@ from app.modules.chatbot.runtime_config import (
     TierConfig,
 )
 from app.modules.chatbot.service import ChatbotService
+from app.modules.malssum.service import pick_malssum_for_answer
 from app.modules.pipeline.facade import build_display_name_lookup, get_corpus_updated_at
 from app.modules.pipeline.ingestion_repository import IngestionJobRepository
 from app.modules.safety.output_filter import DISCLAIMER
-
+from app.modules.safety.term_substitution import TermSubstituter, apply_term_rules
+from app.modules.search.intent_classifier import generation_context_slice_for
 
 # R2: chatbot_id=None 일 때 사용할 시스템 기본 RuntimeConfig.
 # 기존 DEFAULT_RERANK_ENABLED=False / DEFAULT_QUERY_REWRITE_ENABLED=False 보존.
@@ -68,11 +69,8 @@ DEFAULT_RUNTIME_CONFIG = ChatbotRuntimeConfig(
         ],
     ),
     generation=GenerationConfig(system_prompt=BASE_SYSTEM_PROMPT),
-    retrieval=RetrievalConfig(
-        rerank_enabled=False, query_rewrite_enabled=False, multiturn_enabled=True
-    ),
+    retrieval=RetrievalConfig(rerank_enabled=False, query_rewrite_enabled=False, multiturn_enabled=True),
 )
-
 
 
 def _shown(ctx: ChatContext, text: str) -> str:
@@ -123,9 +121,7 @@ class ChatService:
         self.session_stage = SessionStage(chat_repo, chatbot_service)
         self.embedding_stage = EmbeddingStage()
         self.cache_check_stage = CacheCheckStage(cache_service)
-        self.runtime_config_stage = RuntimeConfigStage(
-            chatbot_service, default_config=DEFAULT_RUNTIME_CONFIG
-        )
+        self.runtime_config_stage = RuntimeConfigStage(chatbot_service, default_config=DEFAULT_RUNTIME_CONFIG)
         # Phase D — IntentClassifierStage. RuntimeConfig 다음, QueryRewrite 전.
         # 후속 Stage(Rerank/Generation/스트림 inline)는 ctx.intent 로 K 분기.
         self.intent_classifier_stage = IntentClassifierStage()
@@ -173,9 +169,7 @@ class ChatService:
             return {}
         return await build_display_name_lookup(self.ingestion_repo)
 
-    async def _run_pre_pipeline(
-        self, request: ChatRequest, user_id: uuid.UUID | None = None
-    ) -> ChatContext:
+    async def _run_pre_pipeline(self, request: ChatRequest, user_id: uuid.UUID | None = None) -> ChatContext:
         """입력 검증 → 세션 → 임베딩 → 캐시 체크. 양 경로 공통.
 
         cache_hit 분기는 호출자 책임 (동기는 ChatResponse, 스트림은 SSE yield).
@@ -196,12 +190,13 @@ class ChatService:
             ctx.term_rules = await self.term_rule_service.rules_for(request.chatbot_id)
         ctx = await self.session_stage.execute(ctx)
         ctx = await self.embedding_stage.execute(ctx)
+        if self.cache_service is not None:
+            config = await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
+            ctx.prompt_version = prompt_version(config.generation)
         ctx = await self.cache_check_stage.execute(ctx)
         return ctx
 
-    async def process_chat(
-        self, request: ChatRequest, user_id: uuid.UUID | None = None
-    ) -> ChatResponse:
+    async def process_chat(self, request: ChatRequest, user_id: uuid.UUID | None = None) -> ChatResponse:
         """동기 RAG 처리 — 전체 답변을 한 번에 반환.
 
         9단계 파이프라인:
@@ -252,9 +247,7 @@ class ChatService:
         if ctx.pipeline_state == PipelineState.META_TERMINATED and ctx.session:
             ctx = await self.safety_output_stage.execute(ctx)
             shown_answer = _shown(ctx, ctx.answer or "")
-            assistant_msg = await self._persist_assistant_message_only(
-                ctx.session.id, shown_answer
-            )
+            assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
             return ChatResponse(
                 answer=shown_answer,
                 sources=[],
@@ -319,15 +312,13 @@ class ChatService:
         if ctx.cache_hit and ctx.cache_response and ctx.session:
             safe_answer = ctx.cache_response.answer
             # 캐시는 요청 모드별로 격리돼 있고(cache_check), intent 분류는 캐시 조회 뒤라 아직 없다.
-            # 화면 표시용 모드만 intent 없이 같은 규칙으로 해소한다(위기·정서 키워드 → pastoral).
+            # 화면 표시용 모드만 intent 없이 같은 규칙으로 해소한다(위기·정서 질문은 캐시를 쓰지 않아 여기 오지 않는다).
             # 메시지에는 모드를 남기지 않는다 — 캐시 답은 원래 질문의 위기 판정·근거 인용을 물려받지 않아
             # 공개 신청 대상에서 빠져야 한다(모드 없는 답은 공개 신청 409).
-            cache_mode, _, _ = resolve_answer_mode(
-                requested_mode=request.answer_mode, intent=None, query=request.query
-            )
+            cache_mode, _, _ = resolve_answer_mode(requested_mode=request.answer_mode, intent=None, query=request.query)
             shown_answer = _shown(ctx, safe_answer)
             assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
-            yield sse_frame("chunk", {'text': shown_answer})
+            yield sse_frame("chunk", {"text": shown_answer})
             # 표시명 조회(DB)와 말씀 주제 매칭(LLM, DB 미사용)은 서로 독립이라 동시에 기다린다.
             # 레드팀 시연 — 캐시 답변에도 주제 매칭 말씀 (매 응답 fresh).
             display_name_lookup, featured = await asyncio.gather(
@@ -347,9 +338,10 @@ class ChatService:
                 "suggested_followups": None,
                 "featured_malssum": featured,
                 "answer_mode": cache_mode,
+                "unsourced": None,
             }
             yield sse_frame("sources", cache_sources_payload)
-            yield sse_frame("done", {'disclaimer': DISCLAIMER})
+            yield sse_frame("done", {"disclaimer": DISCLAIMER})
             return
 
         try:
@@ -361,10 +353,8 @@ class ChatService:
             if ctx.pipeline_state == PipelineState.META_TERMINATED and ctx.session:
                 ctx = await self.safety_output_stage.execute(ctx)
                 shown_answer = _shown(ctx, ctx.answer or "")
-                assistant_msg = await self._persist_assistant_message_only(
-                    ctx.session.id, shown_answer
-                )
-                yield sse_frame("chunk", {'text': shown_answer})
+                assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
+                yield sse_frame("chunk", {"text": shown_answer})
                 # META 응답은 검색/closing/followups 가 없어 None 으로 키만 유지 —
                 # frontend SSE 컨슈머가 어느 분기에서든 같은 schema 로 dict.get 가능.
                 meta_sources_payload = {
@@ -378,9 +368,10 @@ class ChatService:
                     # 메타 응답은 모드 모듈을 거치지 않는 고정 안내라 기본 모드(standard)로 표시한다.
                     # 메시지에는 모드를 남기지 않는다 — 근거 없는 안내문이라 공개 신청 대상이 아니다.
                     "answer_mode": "standard",
+                    "unsourced": "notice",
                 }
                 yield sse_frame("sources", meta_sources_payload)
-                yield sse_frame("done", {'disclaimer': DISCLAIMER})
+                yield sse_frame("done", {"disclaimer": DISCLAIMER})
                 return
 
             # 본 chain: 쿼리 재작성 → 검색 → 리랭킹
@@ -400,24 +391,26 @@ class ChatService:
             assert gen_cfg_for_call is not None, "stream 경로엔 runtime_config 가 필요합니다"
             context_results = ctx.results[: generation_context_slice_for(ctx.intent)]
             chunks = generate_answer_stream(
-                request.query, context_results, generation_config=gen_cfg_for_call,
+                request.query,
+                context_results,
+                generation_config=gen_cfg_for_call,
                 history=select_history_window(ctx.history) or None,
             )
             # ctx.answer 는 원문으로 쌓이고, 내보내는 조각만 치환한다(낱말이 조각 경계에 걸리면 붙잡아 둔다).
             term_sub = TermSubstituter(ctx.term_rules)
             async for released in sanitize_answer_stream(chunks, ctx):
                 if shown := term_sub.feed(released):
-                    yield sse_frame("chunk", {'text': shown})
+                    yield sse_frame("chunk", {"text": shown})
 
-            # 동기 GenerationStage 와 같게 위기 답변엔 상담전화를 항상 붙인다 (모델 누락·빈 답 방어).
+            # 동기 GenerationStage 와 같게 위기 답변엔 상담 권유를 항상 붙인다 (모델 누락·빈 답 방어).
             if ctx.resolved_answer_mode == "pastoral":
                 streamed = ctx.answer or ""
-                ctx.answer = ensure_hotline_in_answer(streamed)
-                hotline_tail = ctx.answer[len(streamed):]
-                if hotline_tail and (shown := term_sub.feed(hotline_tail)):
-                    yield sse_frame("chunk", {'text': shown})
+                ctx.answer = ensure_counsel_in_answer(streamed, request.query)
+                counsel_tail = ctx.answer[len(streamed) :]
+                if counsel_tail and (shown := term_sub.feed(counsel_tail)):
+                    yield sse_frame("chunk", {"text": shown})
             if shown := term_sub.flush():
-                yield sse_frame("chunk", {'text': shown})
+                yield sse_frame("chunk", {"text": shown})
 
             ctx = await self.safety_output_stage.execute(ctx)
             # 말씀 주제 매칭 LLM 분류를 followups/closing 과 병렬 → 추가 지연 0.
@@ -456,16 +449,15 @@ class ChatService:
                 # configure_generation_for_mode 가 채운 실제 적용 모드. stream 경로는 runtime_config 가
                 # 항상 있어 None 이 될 수 없지만, 계약상 필수 필드라 resolve 기본값(standard)으로 막아 둔다.
                 "answer_mode": ctx.resolved_answer_mode or "standard",
+                "unsourced": unsourced_kind(ctx),
             }
             yield sse_frame("sources", sources_payload)
-            yield sse_frame("done", {'disclaimer': DISCLAIMER})
-        except (asyncio.CancelledError, GeneratorExit):
+            yield sse_frame("done", {"disclaimer": DISCLAIMER})
+        except asyncio.CancelledError, GeneratorExit:
             force_transition_to(ctx, PipelineState.STREAM_ABORTED, reason="client_disconnect")
             raise
 
-    async def get_session_history(
-        self, session_id: uuid.UUID, user_id: uuid.UUID
-    ) -> dict | None:
+    async def get_session_history(self, session_id: uuid.UUID, user_id: uuid.UUID) -> dict | None:
         """세션 대화 이력 조회 (소유권 검증).
 
         Args:
@@ -482,22 +474,15 @@ class ChatService:
         messages = await self.chat_repo.get_messages_by_session(session_id)
         return {
             "session_id": session_id,
-            "messages": [
-                {"role": m.role, "content": m.content, "created_at": str(m.created_at)}
-                for m in messages
-            ],
+            "messages": [{"role": m.role, "content": m.content, "created_at": str(m.created_at)} for m in messages],
         }
 
-    async def list_user_sessions(
-        self, user_id: uuid.UUID, limit: int = 100, offset: int = 0
-    ) -> dict:
+    async def list_user_sessions(self, user_id: uuid.UUID, limit: int = 100, offset: int = 0) -> dict:
         """로그인 사용자의 대화 세션 목록 (최근 활동순) + 총 개수."""
         items, total = await self.chat_repo.list_sessions_by_user(user_id, limit, offset)
         return {"items": items, "total": total}
 
-    async def upsert_feedback(
-        self, request: FeedbackRequest, user_session_id: str
-    ) -> tuple[str, AnswerFeedback]:
+    async def upsert_feedback(self, request: FeedbackRequest, user_session_id: str) -> tuple[str, AnswerFeedback]:
         """답변 피드백 upsert — (message_id, user_session_id) 당 현재 상태 1행.
 
         같은 세션이 같은 메시지에 이미 피드백했으면 feedback_type/comment 를
@@ -509,9 +494,7 @@ class ChatService:
         Returns:
             ("created" | "updated", 저장된 AnswerFeedback).
         """
-        existing = await self.chat_repo.get_feedback(
-            request.message_id, user_session_id
-        )
+        existing = await self.chat_repo.get_feedback(request.message_id, user_session_id)
         if existing is not None:
             existing.feedback_type = request.feedback_type
             existing.comment = request.comment
@@ -530,9 +513,7 @@ class ChatService:
             return "created", saved
         except IntegrityError:
             await self.chat_repo.rollback()
-            current = await self.chat_repo.get_feedback(
-                request.message_id, user_session_id
-            )
+            current = await self.chat_repo.get_feedback(request.message_id, user_session_id)
             if current is None:  # pragma: no cover — race 후 재조회 실패는 이례적
                 raise
             current.feedback_type = request.feedback_type
@@ -540,11 +521,8 @@ class ChatService:
             await self.chat_repo.commit()
             return "updated", current
 
-    async def delete_feedback(
-        self, message_id: uuid.UUID, user_session_id: str
-    ) -> bool:
+    async def delete_feedback(self, message_id: uuid.UUID, user_session_id: str) -> bool:
         """답변 피드백 취소 — (message_id, user_session_id) 행 삭제. 멱등."""
         deleted = await self.chat_repo.delete_feedback(message_id, user_session_id)
         await self.chat_repo.commit()
         return deleted
-

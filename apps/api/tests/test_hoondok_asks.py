@@ -33,8 +33,8 @@ from app.modules.chat.schemas import ChatRequest
 from app.modules.chat.service import ChatService
 from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.ask.asks_service import AskService, next_reset
-from app.modules.hoondok.dependencies import get_ask_chat_service, get_ask_repository, get_public_question_repository
 from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
+from app.modules.hoondok.dependencies import get_ask_chat_service, get_ask_repository, get_public_question_repository
 from app.modules.hoondok.models import (
     AskThread,
     AskTurn,
@@ -73,6 +73,7 @@ class FakeChatService(ChatService):
     """입력 검증·세션 단계는 실제로 돌리고, 그 뒤는 고정 답(인용 1건)을 기록해 SSE 로 흘린다."""
 
     fail_after_session: Exception | None = None
+    unsourced: str | None = None  # 값이 있으면 출처 0건으로 답한다
 
     async def process_chat_stream(self, request: ChatRequest, user_id: uuid.UUID | None = None):
         ctx = await self.input_validation_stage.execute(ChatContext(request=request, user_id=user_id))
@@ -98,7 +99,14 @@ class FakeChatService(ChatService):
         await self.chat_repo.commit()
         sources = {
             "sources": [
-                {"volume": "001권", "text": "근거", "score": 0.9, "source": "A", "chunk_id": "chunk-1", "display_name": "말씀선집 1권"}
+                {
+                    "volume": "001권",
+                    "text": "근거",
+                    "score": 0.9,
+                    "source": "A",
+                    "chunk_id": "chunk-1",
+                    "display_name": "말씀선집 1권",
+                }
             ],
             "session_id": str(ctx.session.id),
             "message_id": str(message.id),
@@ -107,6 +115,8 @@ class FakeChatService(ChatService):
             "featured_malssum": None,
             "answer_mode": mode,
         }
+        if self.unsourced is not None:
+            sources |= {"sources": [], "unsourced": self.unsourced}
         yield f"event: chunk\ndata: {json.dumps({'text': answer}, ensure_ascii=False)}\n\n"
         yield f"event: sources\ndata: {json.dumps(sources, ensure_ascii=False)}\n\n"
         yield f"event: done\ndata: {json.dumps({'disclaimer': '안내'}, ensure_ascii=False)}\n\n"
@@ -114,9 +124,7 @@ class FakeChatService(ChatService):
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in TABLES])
     session = AsyncSession(engine, expire_on_commit=False)
@@ -137,7 +145,12 @@ async def ctx():
     try:
         yield client
     finally:
-        for provider in (get_ask_chat_service, get_ask_repository, get_public_question_repository, get_identity_repository):
+        for provider in (
+            get_ask_chat_service,
+            get_ask_repository,
+            get_public_question_repository,
+            get_identity_repository,
+        ):
             app.dependency_overrides.pop(provider, None)
         await session.close()
         await engine.dispose()
@@ -201,6 +214,17 @@ async def test_ask_streams_same_event_contract_and_records_turn(ctx: TestClient)
     assert chat_session.user_id == user.id  # 세션은 훈독 계정에 묶인다
     turn = await session.get(AskTurn, uuid.UUID(data["message_id"]))
     assert turn.sources[0]["chunk_id"] == "chunk-1" and turn.suggested_followups == ["다음 질문"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("sent", "kept"), [("doctrine", "doctrine"), ("notice", "notice"), ("other", None)])
+async def test_unsourced_kind_is_kept_in_my_ask(ctx: TestClient, monkeypatch, sent, kept):
+    """출처 없이 보여 줄 답의 종류는 계정에서 다시 열어도 같다. 모르는 값은 숨기는 쪽(None)으로 둔다."""
+    await login(ctx)
+    monkeypatch.setattr(FakeChatService, "unsourced", sent)
+    data = sources_of(ask(ctx))
+    turn = ctx.get(f"/hoondok/me/asks/{data['session_id']}").json()["turns"][0]
+    assert turn["sources"] == [] and turn["unsourced"] == kept
 
 
 # --- 하루 횟수 ------------------------------------------------------------------------

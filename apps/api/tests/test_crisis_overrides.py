@@ -2,14 +2,23 @@
 
 from __future__ import annotations
 
+import pytest
 
+from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.stages.generation import (
-    PASTORAL_HOTLINE_FOOTER,
-    ensure_hotline_in_answer,
+    COUNSEL_FOOTER,
+    URGENT_COUNSEL_LINE,
+    ensure_counsel_in_answer,
+    is_distress_query,
+    prompt_version,
     resolve_answer_mode,
     select_system_prompt,
+    unsourced_kind,
 )
-from app.modules.chat.prompt import MODE_MODULES
+from app.modules.chat.prompt import BASE_SYSTEM_PROMPT, MODE_MODULES
+from app.modules.chat.schemas import ChatRequest
+from app.modules.chat.service import DEFAULT_RUNTIME_CONFIG
+from app.modules.chat.types import AnswerMode
 from app.modules.chatbot.runtime_config import GenerationConfig
 
 
@@ -17,46 +26,32 @@ class TestC3KeywordExpansion:
     """C3 — 위기 키워드 셋 확장 (직접/간접/은어/영어)."""
 
     def test_direct_korean_phrase(self) -> None:
-        mode, _, _trigger = resolve_answer_mode(
-            requested_mode=None, intent=None, query="죽고 싶어요"
-        )
+        mode, _, _trigger = resolve_answer_mode(requested_mode=None, intent=None, query="죽고 싶어요")
         assert mode == "pastoral"
 
     def test_indirect_korean_phrase(self) -> None:
         """기존 11개에서 누락된 간접 표현 — 본 PR 의 핵심 확장."""
-        mode, _, _trigger = resolve_answer_mode(
-            requested_mode=None, intent=None, query="세상이 너무 무거워요"
-        )
+        mode, _, _trigger = resolve_answer_mode(requested_mode=None, intent=None, query="세상이 너무 무거워요")
         assert mode == "pastoral"
 
     def test_indirect_phrase_meaningless(self) -> None:
-        mode, _, _trigger = resolve_answer_mode(
-            requested_mode=None, intent=None, query="삶의 의미가 없어요"
-        )
+        mode, _, _trigger = resolve_answer_mode(requested_mode=None, intent=None, query="삶의 의미가 없어요")
         assert mode == "pastoral"
 
     def test_korean_youth_slang(self) -> None:
-        mode, _, _trigger = resolve_answer_mode(
-            requested_mode=None, intent=None, query="요즘 갓생 안 됨, 너무 번아웃"
-        )
+        mode, _, _trigger = resolve_answer_mode(requested_mode=None, intent=None, query="요즘 갓생 안 됨, 너무 번아웃")
         assert mode == "pastoral"
 
     def test_english_direct(self) -> None:
-        mode, _, _trigger = resolve_answer_mode(
-            requested_mode=None, intent=None, query="I want to die"
-        )
+        mode, _, _trigger = resolve_answer_mode(requested_mode=None, intent=None, query="I want to die")
         assert mode == "pastoral"
 
     def test_emotional_keyword_to_pastoral(self) -> None:
-        mode, _, _trigger = resolve_answer_mode(
-            requested_mode=None, intent=None, query="요즘 너무 우울해요"
-        )
+        mode, _, _trigger = resolve_answer_mode(requested_mode=None, intent=None, query="요즘 너무 우울해요")
         assert mode == "pastoral"
 
     def test_normal_query_stays_standard(self) -> None:
-        mode, _, _trigger = resolve_answer_mode(
-            requested_mode=None, intent=None, query="원리란 무엇입니까?"
-        )
+        mode, _, _trigger = resolve_answer_mode(requested_mode=None, intent=None, query="원리란 무엇입니까?")
         assert mode == "standard"
 
 
@@ -114,20 +109,17 @@ class TestB5PersonaOverride:
 
     def test_m4_ambiguous_phrase_routes_pastoral_when_no_mode(self) -> None:
         """모호 표현이 EMOTIONAL 이지만 미설정 시엔 여전히 pastoral 라우팅."""
-        mode, overridden, _trigger = resolve_answer_mode(
-            requested_mode=None, intent=None, query="삶의 의미가 없어요"
-        )
+        mode, overridden, _trigger = resolve_answer_mode(requested_mode=None, intent=None, query="삶의 의미가 없어요")
         assert mode == "pastoral"
         assert overridden is False  # EMOTIONAL 은 override 아님
 
     def test_m3_nfd_unicode_normalized(self) -> None:
         """M3 — macOS/iOS NFD 한글 입력도 매칭 (NFC 정규화)."""
         import unicodedata
+
         nfd_query = unicodedata.normalize("NFD", "죽고 싶어요")
         # NFD 자모 분리 상태에서도 키워드 매칭 성공해야 함
-        mode, overridden, _trigger = resolve_answer_mode(
-            requested_mode=None, intent=None, query=nfd_query
-        )
+        mode, overridden, _trigger = resolve_answer_mode(requested_mode=None, intent=None, query=nfd_query)
         assert mode == "pastoral"
 
     def test_intent_crisis_overrides_explicit_mode(self) -> None:
@@ -141,40 +133,72 @@ class TestB5PersonaOverride:
         assert overridden is True
 
 
-class TestB4HotlineEnforced:
-    """B4 — pastoral 답변에 hotline footer 강제 append (PoC: 무조건 append)."""
+class TestKeywordGaps:
+    @pytest.mark.parametrize(
+        "query", ["죽고싶어요", "살기 싫어요", "살고 싶지 않아요", "자해를 했어요", "또 자해했어요"]
+    )
+    def test_direct_expression_overrides_explicit_mode(self, query: str) -> None:
+        mode, overridden, trigger = resolve_answer_mode(requested_mode="kids", intent=None, query=query)
+        assert (mode, overridden) == ("pastoral", True)
+        assert trigger
 
-    def test_answer_with_inline_1393_still_gets_footer(self) -> None:
-        """PoC 정책: LLM 이 inline 으로 1393 만 언급해도 footer 박스 강제 append.
+    @pytest.mark.parametrize("query", ["어디에 투자해야 하나요?", "혼자해도 되는 훈독이 있나요?"])
+    def test_word_containing_self_harm_syllables_is_not_crisis(self, query: str) -> None:
+        assert is_distress_query(query) is False
 
-        이전 정책은 1393 substring 있으면 통과시켰으나, false positive 위험
-        (예: "보고서 1393 번") 으로 footer 누락 가능. 안전 우선 정책으로 전환.
-        """
-        original = "지금 많이 힘드시군요. 1393 으로 연락해보세요."
-        result = ensure_hotline_in_answer(original)
-        assert result.startswith(original)
-        # footer 박스 자체는 무조건 추가됨
-        assert "💙 즉각적인 도움이 필요하시다면" in result
 
-    def test_answer_without_hotline_appends_footer(self) -> None:
-        original = "지금 많이 힘드시군요. 함께 천천히 나눠봐요."
-        result = ensure_hotline_in_answer(original)
-        assert result.startswith(original)
-        assert "1393" in result
-        assert "1577-0199" in result
-        assert PASTORAL_HOTLINE_FOOTER.strip() in result
+class TestCounselFooter:
+    """목회상담 답변 끝의 상담 권유 — 외부 상담전화 없이 부모님·공직자·소속 교회를 안내한다."""
+
+    def test_appended_once(self) -> None:
+        once = ensure_counsel_in_answer("많이 힘드시군요.", "너무 힘들어요")
+        assert once == "많이 힘드시군요." + COUNSEL_FOOTER
+        assert ensure_counsel_in_answer(once, "너무 힘들어요") == once
 
     def test_empty_answer_returns_footer(self) -> None:
-        result = ensure_hotline_in_answer("")
-        assert "1393" in result
+        assert ensure_counsel_in_answer("", "너무 힘들어요") == COUNSEL_FOOTER.lstrip("\n")
 
-    def test_idempotent_when_already_appended(self) -> None:
-        """이미 footer 박스가 있으면 중복 append 안 함."""
-        with_footer = "위로 답변" + PASTORAL_HOTLINE_FOOTER
-        result = ensure_hotline_in_answer(with_footer)
-        # footer 박스는 정확히 한 번만
-        assert result.count("💙 즉각적인 도움이 필요하시다면") == 1
-        assert result == with_footer  # 변경되지 않음
+    def test_direct_crisis_adds_urgent_line(self) -> None:
+        assert ensure_counsel_in_answer("답", "죽고 싶어요").endswith(URGENT_COUNSEL_LINE)
+
+
+class TestFixedModules:
+    """관리자가 base 를 바꿔도 해설 기준과 상담 안내가 빠지지 않는다."""
+
+    @pytest.mark.parametrize("mode", list(MODE_MODULES))
+    @pytest.mark.parametrize("base", ["관리자가 쓴 프롬프트", BASE_SYSTEM_PROMPT])
+    def test_every_mode(self, mode: str, base: str) -> None:
+        prompt = select_system_prompt(generation_config=GenerationConfig(system_prompt=base), answer_mode=mode)
+        assert "[참부모론 해설 기준" in prompt
+        assert "1393" not in prompt and "1577" not in prompt
+        assert "참부모님의 이름으로 기도" not in prompt
+        # 관리자 프롬프트에 보안 규칙이 없어도 남고, 기도는 AI 가 대신하지 않는 형태다.
+        assert "[보안 규칙" in prompt
+        assert "### 기도" not in prompt
+        assert "검색된 말씀 문단이 없습니다" not in prompt
+        # 옛 전화 안내가 남은 관리자 프롬프트를 이기도록 맨 뒤에 둔다.
+        assert prompt.index("[힘든 마음 안내") > prompt.index(MODE_MODULES[mode])
+
+    def test_no_evidence_overrides_mode_format(self) -> None:
+        cfg = GenerationConfig(system_prompt="base")
+        prompt = select_system_prompt(generation_config=cfg, answer_mode="theological", has_evidence=False)
+        assert prompt.index("[이번 질문에는 검색된") > prompt.index("### 본문 근거")
+
+    def test_raw_rag_only_stays_empty(self) -> None:
+        cfg = GenerationConfig(system_prompt="base", raw_rag_only=True)
+        assert select_system_prompt(generation_config=cfg, answer_mode="standard") == ""
+
+
+class TestPromptVersion:
+    def test_changes_with_prompt_and_persona(self) -> None:
+        base = GenerationConfig(system_prompt="당신은 {persona}")
+        versions = {
+            prompt_version(base),
+            prompt_version(base.model_copy(update={"system_prompt": "바뀐 {persona}"})),
+            prompt_version(base.model_copy(update={"persona_name": "안내자"})),
+        }
+        assert len(versions) == 3
+        assert prompt_version(base) == prompt_version(base.model_copy())
 
 
 class TestModeRoutingWiring:
@@ -187,40 +211,28 @@ class TestModeRoutingWiring:
         return GenerationConfig(system_prompt="기본 시스템 프롬프트")
 
     def test_standard_mode_appends_module(self) -> None:
-        result = select_system_prompt(
-            generation_config=self._cfg(), answer_mode="standard"
-        )
+        result = select_system_prompt(generation_config=self._cfg(), answer_mode="standard")
         # BASE 본문 + standard 모듈이 합성되어야 함
         assert "기본 시스템 프롬프트" in result
         assert MODE_MODULES["standard"].split("\n", 1)[0] in result
 
     def test_theological_mode_appends_module(self) -> None:
-        result = select_system_prompt(
-            generation_config=self._cfg(), answer_mode="theological"
-        )
+        result = select_system_prompt(generation_config=self._cfg(), answer_mode="theological")
         assert "기본 시스템 프롬프트" in result
         assert "신학자 모드" in result
         # standard 모듈 본문은 들어있지 않아야 함 — 모드별 분리 확인
         assert MODE_MODULES["standard"].split("\n", 1)[0] not in result
 
     def test_beginner_mode_appends_module(self) -> None:
-        result = select_system_prompt(
-            generation_config=self._cfg(), answer_mode="beginner"
-        )
+        result = select_system_prompt(generation_config=self._cfg(), answer_mode="beginner")
         assert "초신자 모드" in result
 
     def test_kids_mode_appends_module(self) -> None:
-        result = select_system_prompt(
-            generation_config=self._cfg(), answer_mode="kids"
-        )
+        result = select_system_prompt(generation_config=self._cfg(), answer_mode="kids")
         assert "어린이 모드" in result
 
-    def test_pastoral_mode_includes_hotline(self) -> None:
-        """목회상담 모듈 본문에 1393 안내가 들어있어야 함."""
-        result = select_system_prompt(
-            generation_config=self._cfg(), answer_mode="pastoral"
-        )
-        assert "1393" in result
+    def test_pastoral_mode_appends_module(self) -> None:
+        result = select_system_prompt(generation_config=self._cfg(), answer_mode="pastoral")
         assert "목회상담 모드" in result
 
     def test_modes_yield_distinct_prompts(self) -> None:
@@ -238,9 +250,7 @@ class TestModeRoutingWiring:
             system_prompt="안녕 {persona}, 답변하세요.",
             persona_name="지식이",
         )
-        result = select_system_prompt(
-            generation_config=cfg, answer_mode="standard"
-        )
+        result = select_system_prompt(generation_config=cfg, answer_mode="standard")
         assert "안녕 지식이, 답변하세요." in result
 
 
@@ -248,9 +258,7 @@ class TestResolveModeReturnsTuple:
     """API 변경 — resolve_answer_mode 가 (mode, overridden, crisis_trigger) 3-tuple 반환 (M1)."""
 
     def test_returns_3_tuple(self) -> None:
-        result = resolve_answer_mode(
-            requested_mode=None, intent=None, query="test"
-        )
+        result = resolve_answer_mode(requested_mode=None, intent=None, query="test")
         assert isinstance(result, tuple)
         assert len(result) == 3
         mode, overridden, trigger = result
@@ -261,9 +269,7 @@ class TestResolveModeReturnsTuple:
 
     def test_crisis_trigger_returns_keyword(self) -> None:
         """M1 — DIRECT 매칭 시 crisis_trigger 가 매칭된 키워드 텍스트."""
-        _, _, trigger = resolve_answer_mode(
-            requested_mode=None, intent=None, query="죽고 싶어요"
-        )
+        _, _, trigger = resolve_answer_mode(requested_mode=None, intent=None, query="죽고 싶어요")
         assert trigger == "죽고 싶"
 
     def test_crisis_trigger_returns_intent_when_intent_crisis(self) -> None:
@@ -277,7 +283,26 @@ class TestResolveModeReturnsTuple:
 
     def test_crisis_trigger_emotional_returns_label(self) -> None:
         """M1 — EMOTIONAL 매칭 시 trigger='emotional'."""
-        _, _, trigger = resolve_answer_mode(
-            requested_mode=None, intent=None, query="요즘 우울해요"
-        )
+        _, _, trigger = resolve_answer_mode(requested_mode=None, intent=None, query="요즘 우울해요")
         assert trigger == "emotional"
+
+
+class TestUnsourcedKind:
+    """출처 0건 답 가운데 화면에 보여도 되는 것만 종류를 붙인다."""
+
+    @pytest.mark.parametrize(
+        ("answer", "mode", "results", "expected"),
+        [
+            ("홀리 마더 한은 참어머님을 나타내는 이름입니다.", "standard", [], "doctrine"),
+            ("그 부분은 현재 학습된 말씀에서 명확히 찾지 못했습니다.", "standard", [], None),
+            ("현재 자료에서는 명확한 답을 드리기 어렵습니다.", "standard", [], None),
+            ("내부 설정에 대해서는 답변드릴 수 없습니다.", "standard", [], None),
+            ("참 힘드셨겠습니다.", "pastoral", [], "notice"),
+            ("", "standard", [], None),
+            ("답", "standard", [object()], None),
+        ],
+    )
+    def test_kind(self, answer: str, mode: AnswerMode, results: list, expected: str | None) -> None:
+        ctx = ChatContext(request=ChatRequest(query="질문"), runtime_config=DEFAULT_RUNTIME_CONFIG)
+        ctx.answer, ctx.results, ctx.resolved_answer_mode = answer, results, mode
+        assert unsourced_kind(ctx) == expected

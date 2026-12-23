@@ -10,7 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 
-from app.modules.hoondok.rule_cutover_models import RuleCutoverRow
 from app.main import app
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardService
@@ -29,6 +28,7 @@ from app.modules.hoondok.models import (
 )
 from app.modules.hoondok.practice.repository import JeongseongClosingRepository, JeongseongRepository
 from app.modules.hoondok.practice.service import JeongseongClosingService
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow
 from app.modules.identity.dependencies import get_optional_user, get_user_data_purgers
 from app.modules.identity.models import User, UserIdentity
 
@@ -51,13 +51,20 @@ class Ctx:
 
     async def period(self, user: User, started_on: date, days: int = 7, status: str = "completed") -> JeongseongPeriod:
         period = JeongseongPeriod(
-            user_id=user.id, topic="감사", resolution="날마다 한 줄", duration_days=days, started_on=started_on, status=status
+            user_id=user.id,
+            topic="감사",
+            resolution="날마다 한 줄",
+            duration_days=days,
+            started_on=started_on,
+            status=status,
         )
         self.session.add(period)
         await self.session.commit()
         return period
 
-    async def card(self, n: int, user: User | None = None, received_on: date | None = None, status: str = "active") -> uuid.UUID:
+    async def card(
+        self, n: int, user: User | None = None, received_on: date | None = None, status: str = "active"
+    ) -> uuid.UUID:
         card = WordCard(
             id=uuid.UUID(int=n),
             text=f"말씀 {n}",
@@ -85,10 +92,18 @@ class Ctx:
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
-    tables = [User, UserIdentity, JeongseongPeriod, JeongseongReading, WordCard, CardReceipt, ContentRight, JeongseongClosing, RuleCutoverRow]
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    tables = [
+        User,
+        UserIdentity,
+        JeongseongPeriod,
+        JeongseongReading,
+        WordCard,
+        CardReceipt,
+        ContentRight,
+        JeongseongClosing,
+        RuleCutoverRow,
+    ]
     tables += [CardCollection, CardCollectionItem]  # 내 책갈피 목록(API-HD-051)이 담긴 모음도 읽는다
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
@@ -97,7 +112,9 @@ async def ctx():
     await session.commit()
     c = Ctx(TestClient(app), session)
     app.dependency_overrides[get_jeongseong_closing_service] = lambda: JeongseongClosingService(
-        JeongseongClosingRepository(session), CardService(CardRepository(session), lambda: TODAY), today_fn=lambda: TODAY
+        JeongseongClosingRepository(session),
+        CardService(CardRepository(session), lambda: TODAY),
+        today_fn=lambda: TODAY,
     )
     app.dependency_overrides[get_optional_user] = lambda: c.viewer
     try:
@@ -124,7 +141,9 @@ async def test_save_then_overwrite_is_idempotent(ctx: Ctx):
     period = await ctx.period(me, date(2026, 12, 1))  # 12-01 ~ 12-07 completed
     card = await ctx.card(1, me, date(2026, 12, 3))
 
-    res = ctx.put(me, period.id, {"note": "  고마운 한 주  ", "card_id": str(card), "way": "share", "closed_on": "2026-12-08"})
+    res = ctx.put(
+        me, period.id, {"note": "  고마운 한 주  ", "card_id": str(card), "way": "share", "closed_on": "2026-12-08"}
+    )
     assert res.status_code == 200, res.text
     assert "no-store" in res.headers["cache-control"]
     assert res.json() == {
@@ -142,7 +161,12 @@ async def test_save_then_overwrite_is_idempotent(ctx: Ctx):
     # 다시 맺으면 덮어쓴다 — closed_on 을 빼면 처음 맺은 날 그대로
     res = ctx.put(me, period.id, {"note": "", "card_id": None, "way": "keep"})
     assert res.status_code == 200, res.text
-    assert (res.json()["closed_on"], res.json()["note"], res.json()["card_id"], res.json()["way"]) == ("2026-12-08", "", None, "keep")
+    assert (res.json()["closed_on"], res.json()["note"], res.json()["card_id"], res.json()["way"]) == (
+        "2026-12-08",
+        "",
+        None,
+        "keep",
+    )
     count = (await ctx.session.execute(select(func.count()).select_from(JeongseongClosing))).scalar_one()
     assert count == 1
 
@@ -250,7 +274,12 @@ async def test_detail_has_chosen_card_and_cards_received_in_period(ctx: Ctx):
     assert res.status_code == 200, res.text
     assert "no-store" in res.headers["cache-control"]
     body = res.json()
-    assert (body["resolution"], body["way"], body["note"], body["ended_on"]) == ("날마다 한 줄", "share", "한 줄", "2026-12-07")
+    assert (body["resolution"], body["way"], body["note"], body["ended_on"]) == (
+        "날마다 한 줄",
+        "share",
+        "한 줄",
+        "2026-12-07",
+    )
     assert body["card"]["card"]["id"] == str(later)
     assert body["card"]["received_on"] == "2026-12-06"
     assert body["card"]["card"]["can_read_full_text"] is True
@@ -273,15 +302,21 @@ async def test_detail_card_null_when_none_chosen(ctx: Ctx):
 @pytest.mark.asyncio
 async def test_account_deletion_purges_closings_before_periods():
     """API-HD-011 — 맺기 purger 가 기간 purger 보다 먼저 등록되고, FK 를 켠 DB 에서 그 순서로 지워진다."""
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
 
     @event.listens_for(engine.sync_engine, "connect")
     def _fk_on(dbapi_conn, _record) -> None:  # pyright: ignore[reportUnusedFunction]
         dbapi_conn.execute("PRAGMA foreign_keys=ON")
 
-    tables = [User, OfficialJeongseong, JeongseongPeriod, JeongseongReading, ClientErrorEvent, WordCard, JeongseongClosing]
+    tables = [
+        User,
+        OfficialJeongseong,
+        JeongseongPeriod,
+        JeongseongReading,
+        ClientErrorEvent,
+        WordCard,
+        JeongseongClosing,
+    ]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
@@ -291,10 +326,16 @@ async def test_account_deletion_purges_closings_before_periods():
     session.add_all([me, other])
     await session.commit()
     for user in (me, other):
-        period = JeongseongPeriod(user_id=user.id, topic="감사", duration_days=7, started_on=date(2026, 12, 1), status="completed")
+        period = JeongseongPeriod(
+            user_id=user.id, topic="감사", duration_days=7, started_on=date(2026, 12, 1), status="completed"
+        )
         session.add(period)
         await session.commit()
-        session.add(JeongseongClosing(period_id=period.id, user_id=user.id, note="한 줄", way="keep", closed_on=date(2026, 12, 7)))
+        session.add(
+            JeongseongClosing(
+                period_id=period.id, user_id=user.id, note="한 줄", way="keep", closed_on=date(2026, 12, 7)
+            )
+        )
         await session.commit()
 
     closings, periods = JeongseongClosingRepository(session), JeongseongRepository(session)
@@ -351,4 +392,4 @@ def test_alembic_has_single_head():
     root = Path(__file__).resolve().parents[1]
     config = Config(str(root / "alembic.ini"))
     config.set_main_option("script_location", str(root / "alembic"))
-    assert ScriptDirectory.from_config(config).get_heads() == ["9c317a5bd276"]
+    assert ScriptDirectory.from_config(config).get_heads() == ["a7c4e1f90b23"]

@@ -20,6 +20,7 @@ from app.modules.chat.models import MessageRole, SessionMessage
 from app.modules.chat.schemas import ChatRequest, Source
 from app.modules.chat.service import ChatService
 from app.modules.chat.sse import parse_sse_frame
+from app.modules.chat.types import UnsourcedKind
 from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.ask.asks_schemas import (
     AskQuota,
@@ -39,6 +40,7 @@ logger = logging.getLogger(__name__)
 # 훈독 질문이 쓰는 봇 슬러그. 웹이 /chat/stream 에 보내던 값과 같다(전체 검색 A·B·C — 운영에서 근거가 확인된 봇).
 HOONDOK_ASK_CHATBOT_ID = "all"
 ANSWER_MODES = ("standard", "theological", "pastoral", "beginner", "kids")
+UNSOURCED_KINDS: tuple[UnsourcedKind, ...] = ("doctrine", "notice")
 NOT_FOUND = "대화를 찾을 수 없어요"
 
 
@@ -49,6 +51,10 @@ def next_reset(now: datetime) -> datetime:
 
 def _mode(value: str | None) -> str:
     return value if value in ANSWER_MODES else "standard"
+
+
+def _unsourced(value: str | None) -> UnsourcedKind | None:
+    return next((kind for kind in UNSOURCED_KINDS if kind == value), None)
 
 
 def _sources(raw: list) -> list[Source]:
@@ -171,9 +177,7 @@ class AskService:
             # 클라이언트가 끊으면 채팅 스트림도 닫아 STREAM_ABORTED 관찰 경로를 그대로 탄다.
             await frames.aclose()  # type: ignore[attr-defined]
 
-    async def _record(
-        self, user_id: uuid.UUID, day: date, frame: str, public_question_id: str | None = None
-    ) -> None:
+    async def _record(self, user_id: uuid.UUID, day: date, frame: str, public_question_id: str | None = None) -> None:
         try:
             _, data = parse_sse_frame(frame)
             await self.repo.record_turn(
@@ -184,6 +188,7 @@ class AskService:
                     answer_mode=_mode(data.get("answer_mode")),
                     sources=data.get("sources") or [],
                     suggested_followups=[t for t in data.get("suggested_followups") or [] if isinstance(t, str)],
+                    unsourced=_unsourced(data.get("unsourced")),
                 )
             )
             await self._count_public_ask(user_id, public_question_id)
@@ -260,9 +265,7 @@ class AskService:
         messages = await self.repo.list_messages([session_id])
         answers = {m.id: m for m in messages if m.role == MessageRole.ASSISTANT}
         questions = _questions_before_answers(messages)
-        public = self._public_by_message(
-            await self.repo.list_public_questions(user_id, [t.message_id for t in turns])
-        )
+        public = self._public_by_message(await self.repo.list_public_questions(user_id, [t.message_id for t in turns]))
         items = []
         for turn in turns:
             answer = answers.get(turn.message_id)
@@ -277,6 +280,7 @@ class AskService:
                     answer_mode=_mode(turn.answer_mode),  # type: ignore[arg-type]
                     sources=_sources(turn.sources),
                     suggested_followups=list(turn.suggested_followups or []),
+                    unsourced=_unsourced(turn.unsourced),
                     public_id=row.id if row else None,
                     public_status=row.status if row else None,  # type: ignore[arg-type]
                     created_at=answer.created_at,

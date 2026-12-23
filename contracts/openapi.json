@@ -3097,6 +3097,22 @@
             ],
             "default": null,
             "title": "Suggested Followups"
+          },
+          "unsourced": {
+            "anyOf": [
+              {
+                "enum": [
+                  "doctrine",
+                  "notice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Unsourced"
           }
         },
         "required": [
@@ -8274,6 +8290,21 @@
             },
             "title": "Suggested Followups",
             "type": "array"
+          },
+          "unsourced": {
+            "anyOf": [
+              {
+                "enum": [
+                  "doctrine",
+                  "notice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsourced"
           }
         },
         "required": [

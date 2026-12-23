@@ -40,7 +40,9 @@ from app.modules.chat.pipeline.stages.closing_template import ClosingTemplateSta
 from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
 from app.modules.chat.pipeline.stages.generation import (
     configure_generation_for_mode,
-    ensure_hotline_in_answer,
+    ensure_counsel_in_answer,
+    is_distress_query,
+    prompt_version,
 )
 from app.modules.chat.pipeline.stages.input_validation import InputValidationStage
 from app.modules.chat.pipeline.stages.intent_classifier import IntentClassifierStage
@@ -559,6 +561,7 @@ class RagTraceService:
             if span is not None:
                 span.output = {"dim": len(ctx.query_embedding or [])}
 
+        ctx.prompt_version = prompt_version(pre_cfg.generation)
         async with trace_span("cache_check") as span:
             ctx = await self.cache_check_stage.execute(ctx)
             if ctx.cache_hit and ctx.cache_response is not None:
@@ -587,7 +590,7 @@ class RagTraceService:
             if req.overrides.intent is not None:
                 # 강제 intent — 분류 LLM 을 부르지 않고 IntentClassifierStage 와 같은 규칙으로 적용.
                 ctx.intent = req.overrides.intent
-                if ctx.intent == "meta" and not ctx.history:
+                if ctx.intent == "meta" and not ctx.history and not is_distress_query(ctx.request.query):
                     ctx.answer = META_FALLBACK_ANSWER
                     ctx.results = []
                     ctx.pipeline_state = PipelineState.META_TERMINATED
@@ -702,9 +705,9 @@ class RagTraceService:
 
             async for _ in sanitize_answer_stream(observed_chunks(), ctx):
                 pass
-            # 운영 스트림과 같게 위기 답변엔 상담전화를 붙인다.
+            # 운영 스트림과 같게 위기 답변엔 상담 권유를 붙인다.
             if ctx.resolved_answer_mode == "pastoral":
-                ctx.answer = ensure_hotline_in_answer(ctx.answer or "")
+                ctx.answer = ensure_counsel_in_answer(ctx.answer or "", ctx.request.query)
             state.generation.answer = ctx.answer
             # 스트림 경로는 GENERATED 를 남기지 않는다. trace 는 경고 없이 진행하려고 맞춘다.
             ctx.pipeline_state = PipelineState.GENERATED

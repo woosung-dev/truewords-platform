@@ -9,7 +9,6 @@ from sqlmodel import Field, SQLModel
 
 from app.core.common.clock import utcnow
 
-
 # 상태값은 Postgres ENUM 이 아니라 varchar + 앱 검증 (additive-only 규칙, 계획 §3-3).
 AUTHORITY_GRADES = ("O1", "O2", "O3", "O4", "O5", "R")
 REVIEW_STATUSES = ("reviewed", "unverified", "withdrawn")
@@ -101,7 +100,9 @@ class JeongseongPeriod(SQLModel, table=True):
             "user_id",
             unique=True,
             postgresql_where=text("status = 'active' AND official_id IS NULL"),
-            sqlite_where=text("status = 'active' AND official_id IS NULL"),  # aiosqlite 테스트에서도 같은 제약을 재현한다
+            sqlite_where=text(
+                "status = 'active' AND official_id IS NULL"
+            ),  # aiosqlite 테스트에서도 같은 제약을 재현한다
         ),
         Index(
             "uq_jeongseong_periods_user_official_active",
@@ -207,7 +208,9 @@ class JeongseongClosing(SQLModel, table=True):
     period_id: uuid.UUID = Field(foreign_key="jeongseong_periods.id")
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
     note: str = Field(default="", max_length=40)  # 빈 문자열 허용
-    card_id: uuid.UUID | None = Field(default=None, foreign_key="word_cards.id")  # 고른 책갈피. 받은 장이 없던 기간이면 NULL
+    card_id: uuid.UUID | None = Field(
+        default=None, foreign_key="word_cards.id"
+    )  # 고른 책갈피. 받은 장이 없던 기간이면 NULL
     way: str = Field(max_length=8)  # share | keep
     closed_on: date  # KST 맺은 날
     created_at: datetime = Field(default_factory=utcnow)
@@ -265,9 +268,7 @@ class VolumeSection(SQLModel, table=True):
     """
 
     __tablename__ = "volume_sections"
-    __table_args__ = (
-        UniqueConstraint("volume", "position", name="uq_volume_sections_volume_position"),
-    )
+    __table_args__ = (UniqueConstraint("volume", "position", name="uq_volume_sections_volume_position"),)
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     volume: str = Field(max_length=512, index=True)  # Qdrant payload 원문 그대로
@@ -287,9 +288,7 @@ class ReadingPosition(SQLModel, table=True):
     """ENT-HD-011 사용자·권별 이어 읽기 위치 1건. 단위는 Qdrant 청크(계획 §2-12)."""
 
     __tablename__ = "reading_positions"
-    __table_args__ = (
-        UniqueConstraint("user_id", "volume", name="uq_reading_positions_user_volume"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "volume", name="uq_reading_positions_user_volume"),)
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
@@ -307,9 +306,7 @@ class PassageMark(SQLModel, table=True):
     """
 
     __tablename__ = "passage_marks"
-    __table_args__ = (
-        UniqueConstraint("user_id", "chunk_id", "kind", name="uq_passage_marks_user_chunk_kind"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "chunk_id", "kind", name="uq_passage_marks_user_chunk_kind"),)
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
@@ -498,7 +495,9 @@ class PublicQuestionView(SQLModel, table=True):
     __tablename__ = "hoondok_public_question_views"
     __table_args__ = (Index("ix_hoondok_public_question_views_day", "day"),)
 
-    question_id: str = Field(foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16)
+    question_id: str = Field(
+        foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16
+    )
     viewer_key: str = Field(primary_key=True, max_length=64)
     day: date = Field(primary_key=True)
 
@@ -508,7 +507,9 @@ class PublicQuestionAsk(SQLModel, table=True):
 
     __tablename__ = "hoondok_public_question_asks"
 
-    question_id: str = Field(foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16)
+    question_id: str = Field(
+        foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16
+    )
     user_id: uuid.UUID = Field(foreign_key="users.id", primary_key=True, index=True)
     created_at: datetime = Field(default_factory=utcnow)
 
@@ -542,7 +543,9 @@ class PublicQuestionBookmark(SQLModel, table=True):
 
     __tablename__ = "hoondok_public_question_bookmarks"
 
-    question_id: str = Field(foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16)
+    question_id: str = Field(
+        foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16
+    )
     user_id: uuid.UUID = Field(foreign_key="users.id", primary_key=True, index=True)
     created_at: datetime = Field(default_factory=utcnow)
 
@@ -578,6 +581,8 @@ class AskTurn(SQLModel, table=True):
     answer_mode: str = Field(max_length=32)
     sources: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     suggested_followups: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # 출처 0건이어도 보여 줄 답의 종류(doctrine·notice). null 이면 답을 숨긴다 — 이 칸이 생기기 전 답도 null 이다.
+    unsourced: str | None = Field(default=None, max_length=16)
     created_at: datetime = Field(default_factory=utcnow)
 
 
