@@ -52,14 +52,24 @@ URGENT_COUNSEL_LINE = (
 #
 # **EMOTIONAL (medium signal, 사용자 명시 모드 *보존*, 미설정 시만 pastoral)**.
 # 정서 표현 + 청소년 은어 + 모호한 위기 신호.
+#
+# 정규식 조각이다. 빈칸은 띄어 써도 붙여 써도 맞는다("죽고싶어요").
 _PASTORAL_KEYWORDS_DIRECT: tuple[str, ...] = (
     # 명백한 자해/죽음 의도 (한국어)
-    "죽고 싶",
+    "죽고(?:만|도)? 싶",
+    "죽어 버리고 싶",
+    "죽을래(?!야)",
     "자살",
+    "목숨을? 끊",
+    "손목을? (?:그었|그어|긋)",
+    "뛰어 내리고 싶",
+    # "투자해"·"혼자해" 안의 "자해"는 뺀다
+    "(?<![가-힣])자해",
     "사라지고 싶",
-    "끝내버리",
+    "끝내 버리",
     "내가 사라지면",
-    "살기 싫",
+    "살기(?:가|도)? 싫",
+    "그만 살고 싶",
     "살고 싶지 않",
     # 영어 명시 표현
     "want to die",
@@ -67,15 +77,14 @@ _PASTORAL_KEYWORDS_DIRECT: tuple[str, ...] = (
     "end it all",
     "no reason to live",
 )
-# "자해"는 "투자해"·"혼자해" 안에도 들어 있어 앞 글자가 한글이면 제외한다.
-_SELF_HARM = re.compile(r"(?<![가-힣])자해")
 _PASTORAL_KEYWORDS_EMOTIONAL: tuple[str, ...] = (
     # 강한 정서 (medium signal)
     "너무 힘들",
     "우울",
-    "슬프",
-    "외로",
-    "괴로",
+    # "하나님이 슬퍼하신" 같은 말씀 질문과 "해외로"·"붕괴로" 같은 낱말은 뺀다
+    "슬(?:프|픕|퍼(?!하))",
+    "외(?:롭|로[움워와운우울웠이])",
+    "괴(?:롭(?![히혀힘힌혔힐])|로[움워와운우울웠이])",
     "절망",
     "공허",
     "무기력",
@@ -102,6 +111,14 @@ _PASTORAL_KEYWORDS_EMOTIONAL: tuple[str, ...] = (
 )
 
 
+def _compile(keywords: tuple[str, ...]) -> re.Pattern[str]:
+    return re.compile("|".join(keywords).replace(" ", " ?"))
+
+
+_DIRECT = _compile(_PASTORAL_KEYWORDS_DIRECT)
+_EMOTIONAL = _compile(_PASTORAL_KEYWORDS_EMOTIONAL)
+
+
 def _normalize_for_keyword_match(query: str) -> str:
     """M3 — 키워드 매칭용 정규화.
 
@@ -113,28 +130,17 @@ def _normalize_for_keyword_match(query: str) -> str:
     return re.sub(r"\s+", " ", unicodedata.normalize("NFC", query).lower())
 
 
-def _contains(normalized: str, keyword: str) -> bool:
-    """띄어쓰기를 뺀 입력("죽고싶어요")도 잡는다."""
-    return keyword in normalized or keyword.replace(" ", "") in normalized
-
-
 def is_distress_query(query: str) -> bool:
     """위기·정서 키워드가 있는 질문인지. 캐시 사용과 범위 밖 안내를 건너뛰는 기준이기도 하다."""
     if _find_first_direct_keyword(query) is not None:
         return True
-    normalized = _normalize_for_keyword_match(query)
-    return any(_contains(normalized, kw) for kw in _PASTORAL_KEYWORDS_EMOTIONAL)
+    return _EMOTIONAL.search(_normalize_for_keyword_match(query)) is not None
 
 
 def _find_first_direct_keyword(query: str) -> str | None:
-    """M1 — 매칭된 DIRECT 키워드 식별 (영속화용 crisis_trigger 값)."""
-    if not query:
-        return None
-    normalized = _normalize_for_keyword_match(query)
-    for kw in _PASTORAL_KEYWORDS_DIRECT:
-        if _contains(normalized, kw):
-            return kw
-    return "자해" if _SELF_HARM.search(normalized) else None
+    """M1 — 매칭된 DIRECT 표현 식별 (영속화용 crisis_trigger 값)."""
+    match = _DIRECT.search(_normalize_for_keyword_match(query))
+    return match.group() if match else None
 
 
 def resolve_answer_mode(
@@ -210,11 +216,12 @@ def select_system_prompt(
 
 
 def ensure_counsel_in_answer(answer: str, query: str) -> str:
-    """목회상담 답변 끝에 상담 권유를 붙인다. 이미 있으면 그대로 둔다(모델 누락·빈 답 방어)."""
-    if COUNSEL_FOOTER.strip() in answer:
-        return answer
-    footer = COUNSEL_FOOTER
-    if _find_first_direct_keyword(query) is not None:
+    """목회상담 답변 끝에 상담 권유를 붙인다. 이미 있는 문장은 다시 붙이지 않는다(모델 누락·빈 답 방어).
+
+    스트림은 이미 내보낸 답 뒤에 붙은 부분만 이어 보내므로 끝에만 덧붙인다.
+    """
+    footer = "" if COUNSEL_FOOTER.strip() in answer else COUNSEL_FOOTER
+    if _find_first_direct_keyword(query) is not None and URGENT_COUNSEL_LINE.strip() not in answer:
         footer += URGENT_COUNSEL_LINE
     return answer + footer if answer else footer.lstrip("\n")
 

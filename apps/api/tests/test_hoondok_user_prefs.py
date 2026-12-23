@@ -6,8 +6,8 @@ import io
 import uuid
 
 import pytest
-from PIL import Image
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
@@ -55,9 +55,7 @@ class Ctx:
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     tables = [User, UserIdentity, UserPrefsRow, CardPhotoRow]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
@@ -85,7 +83,10 @@ async def test_empty_then_save_favorites_replaces(ctx: Ctx):
     res = ctx.patch(me, {"favorites": favs})
     assert res.status_code == 200, res.text
     assert res.headers["cache-control"] == "private, no-store"
-    assert res.json()["favorites"] == {"menu": ["library", "garden"], "works": [{"series": "천성경", "title": "천성경"}]}
+    assert res.json()["favorites"] == {
+        "menu": ["library", "garden"],
+        "works": [{"series": "천성경", "title": "천성경"}],
+    }
     # source=user 는 통째로 바꾼다 — 빼면 빠진다
     res = ctx.patch(me, {"favorites": {"menu": ["garden"], "works": []}})
     assert res.json()["favorites"] == {"menu": ["garden"], "works": []}
@@ -110,12 +111,17 @@ async def test_card_looks_merge_and_favorites_untouched(ctx: Ctx):
 @pytest.mark.asyncio
 async def test_device_import_unions_favorites_and_keeps_server_looks(ctx: Ctx):
     me = await ctx.user()
-    ctx.patch(me, {"favorites": {"menu": ["garden"], "works": [{"series": "A", "title": "가"}]}, "card_looks": {CARD_A: LOOK}})
+    ctx.patch(
+        me, {"favorites": {"menu": ["garden"], "works": [{"series": "A", "title": "가"}]}, "card_looks": {CARD_A: LOOK}}
+    )
     res = ctx.patch(
         me,
         {
             "source": "device",
-            "favorites": {"menu": ["library", "garden"], "works": [{"series": "A", "title": "다른 제목"}, {"series": "B", "title": "나"}]},
+            "favorites": {
+                "menu": ["library", "garden"],
+                "works": [{"series": "A", "title": "다른 제목"}, {"series": "B", "title": "나"}],
+            },
             "card_looks": {CARD_A: {"format": "story", "bg": "book", "src": "book"}, CARD_B: LOOK},
         },
     )
@@ -143,7 +149,10 @@ async def test_broken_stored_value_is_dropped_on_read(ctx: Ctx):
     ctx.session.add(
         UserPrefsRow(
             user_id=me.id,
-            prefs={"favorites": {"menu": "x"}, "card_looks": {CARD_A: {"format": "square"}, "nope": LOOK, CARD_B: LOOK}},
+            prefs={
+                "favorites": {"menu": "x"},
+                "card_looks": {CARD_A: {"format": "square"}, "nope": LOOK, CARD_B: LOOK},
+            },
         )
     )
     await ctx.session.commit()
@@ -196,6 +205,7 @@ async def test_account_delete_purges_only_own(ctx: Ctx):
     await IdentityService(UserRepository(ctx.session)).delete_account(me, purgers=[UserPrefsRepository(ctx.session)])
     assert [r.user_id for r in await ctx.rows()] == [other_id]
 
+
 @pytest.mark.asyncio
 async def test_highlight_color_user_sets_device_only_fills_empty(ctx: Ctx):
     me = await ctx.user()
@@ -234,12 +244,7 @@ async def test_card_photos(ctx: Ctx):
     assert ctx.as_user(None).get(path).status_code == 401
     client = ctx.as_user(me)
     assert client.post(path, json=photo("red")).status_code == 403
-    assert (
-        client.post(
-            path, json={"owner": str(me.id), "jpeg": "AAAA"}, headers=XHR
-        ).status_code
-        == 422
-    )
+    assert client.post(path, json={"owner": str(me.id), "jpeg": "AAAA"}, headers=XHR).status_code == 422
     first = client.post(path, json=photo("red"), headers=XHR)
     assert first.status_code == 201
     assert b"location" not in base64.b64decode(first.json()["jpeg"])
@@ -253,7 +258,8 @@ async def test_card_photos(ctx: Ctx):
     assert len(response.json()) == 2 and "no-store" in response.headers["cache-control"]
     assert client.delete(url, headers=XHR).status_code == 204
     assert client.post(path, json=photo("green"), headers=XHR).status_code == 201
-    await IdentityService(UserRepository(ctx.session)).delete_account(
-        me, purgers=[UserPrefsRepository(ctx.session)]
-    )
+    await IdentityService(UserRepository(ctx.session)).delete_account(me, purgers=[UserPrefsRepository(ctx.session)])
+    assert not (await ctx.session.execute(select(CardPhotoRow))).all()
+    # 로그인 확인을 지난 뒤 탈퇴가 끝난 업로드 — 사진이 다시 남지 않는다
+    assert client.post(path, json=photo("red"), headers=XHR).status_code == 401
     assert not (await ctx.session.execute(select(CardPhotoRow))).all()

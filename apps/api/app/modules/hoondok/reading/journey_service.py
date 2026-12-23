@@ -133,7 +133,9 @@ class JourneyService:
     async def search(self, query: str, limit: int) -> WordSearchResponse:
         if not query.strip():
             raise InvalidError("검색어를 입력해 주세요")
-        results = await self._search(query.strip(), list(await self.allowed("scope_search")), limit)
+        volumes = list(await self.allowed("scope_search"))
+        await self.repo.release()  # Gemini·Qdrant 를 기다리는 동안 DB 커넥션을 쥐지 않는다
+        results = await self._search(query.strip(), volumes, limit)
         rights = await self.allowed("scope_search")
         return WordSearchResponse(
             results=[
@@ -173,7 +175,9 @@ class JourneyService:
             return JeongseongTodayResponse(date=today, status="none", reason="upcoming", period_id=period_id)
         reading = await self.repo.get_reading(period_id, today)
         if reading is None:
-            results = await self._search(period.topic, list(await self.allowed("scope_jeongseong")), 300)
+            topic, volumes = period.topic, list(await self.allowed("scope_jeongseong"))
+            await self.repo.release()  # 위 search 와 같은 이유. 이 뒤로 period 는 만료돼 읽을 수 없다
+            results = await self._search(topic, volumes, 300)
             rights = await self.allowed("scope_jeongseong")
             # 외부 검색은 잠금 없이 한 번만 한다. 저장 경쟁 판정은 기간 잠금 안에서 한다.
             if not await self.repo.lock_active_period(period_id):

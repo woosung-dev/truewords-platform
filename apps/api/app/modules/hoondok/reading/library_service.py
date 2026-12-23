@@ -402,6 +402,7 @@ class LibraryService:
         path = self.media_dir / cover.image_filename
         if not path.is_file():
             raise NotFoundError(COVER_NOT_FOUND)
+        await self.repo.release()
         return path, cover.image_mime
 
     async def _series_anchor(self, series: str) -> uuid.UUID:

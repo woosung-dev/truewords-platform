@@ -1,4 +1,8 @@
-"""SessionStage — 세션 생성/재사용 + 멀티턴 이력 로드 + 사용자 메시지 저장."""
+"""SessionStage — 세션 생성/재사용 + 멀티턴 이력 로드 + 사용자 메시지 준비.
+
+`execute` 는 새 세션·질문을 만들기만 하고 저장은 `save` 가 답과 같은 트랜잭션에서 한다. 답을 기다리는 수십 초 동안 트랜잭션을
+열어 두면 질문 하나가 DB 커넥션 하나를 쥐어, 몇 명이 전체 API 를 멈출 수 있다. 답을 못 만들면 아무것도 남지 않는다.
+"""
 
 from __future__ import annotations
 
@@ -26,16 +30,24 @@ class SessionStage:
         # 비고, 후속 단계(condense·이력 주입·캐시 게이트)가 전부 단일턴으로 복귀한다.
         if reused and await self._is_multiturn_enabled(ctx.request.chatbot_id):
             ctx.history = await self.chat_repo.get_recent_messages(session.id)
-        ctx.user_message = await self.chat_repo.create_message(
-            SessionMessage(
-                session_id=session.id,
-                role=MessageRole.USER,
-                content=ctx.request.query,
-                token_count=estimate_tokens(ctx.request.query),
-            )
+        ctx.user_message = SessionMessage(
+            session_id=session.id,
+            role=MessageRole.USER,
+            content=ctx.request.query,
+            token_count=estimate_tokens(ctx.request.query),
         )
+        ctx.is_new_session = not reused
         ctx.pipeline_state = PipelineState.SESSION_READY
         return ctx
+
+    async def save(self, ctx: ChatContext) -> None:
+        """새 세션과 질문을 저장한다. 답 저장 직전에 부르고, 커밋은 답 저장이 한다."""
+        assert ctx.session is not None and ctx.user_message is not None
+        if ctx.user_id is not None and not await self.chat_repo.lock_owner(ctx.user_id):
+            raise SessionOwnershipError(ctx.session.id)  # 답을 만드는 사이 탈퇴했다 — 질문도 답도 남기지 않는다
+        if ctx.is_new_session:
+            await self.chat_repo.create_session(ctx.session)
+        await self.chat_repo.create_message(ctx.user_message)
 
     async def _is_multiturn_enabled(self, chatbot_id: str | None) -> bool:
         """봇별 멀티턴(대화 이력) 토글 조회. 기본 ON.
@@ -62,15 +74,13 @@ class SessionStage:
                     raise SessionOwnershipError(ctx.request.session_id)
                 return existing, True
         config_id = await self.chatbot_service.get_config_id(ctx.request.chatbot_id)
-        created = await self.chat_repo.create_session(
-            ResearchSession(
-                # 로그인 사용자면 귀속 → 대화 기록 목록 조회 대상. 익명이면 None.
-                user_id=ctx.user_id,
-                chatbot_config_id=config_id,
-                client_fingerprint=None,
-                # 레드팀 시연 — 게이트 입력값을 세션에 귀속 (신규 세션 1회만).
-                participant_name=ctx.request.participant_name,
-                participant_category=ctx.request.participant_category,
-            )
+        created = ResearchSession(
+            # 로그인 사용자면 귀속 → 대화 기록 목록 조회 대상. 익명이면 None.
+            user_id=ctx.user_id,
+            chatbot_config_id=config_id,
+            client_fingerprint=None,
+            # 레드팀 시연 — 게이트 입력값을 세션에 귀속 (신규 세션 1회만).
+            participant_name=ctx.request.participant_name,
+            participant_category=ctx.request.participant_category,
         )
         return created, False

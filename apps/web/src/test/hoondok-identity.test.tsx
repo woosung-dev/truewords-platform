@@ -68,6 +68,13 @@ describe("returnTo 검증 (open redirect 방지)", () => {
       "/\r//evil.example",
       "/hoondok/\t/evil.example",
       "/\u007f",
+      // 보안 점검 safeReturnTo-dot-segment-open-redirect — 점 구간을 정리하면 `//evil.example`
+      "/.//evil.example",
+      "/..//evil.example",
+      "/a/..//evil.example",
+      "/%2e//evil.example",
+      "/.\\/evil.example",
+      "/hoondok/.//evil.example",
       "",
       null,
     ]) {

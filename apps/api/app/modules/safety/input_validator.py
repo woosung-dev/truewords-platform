@@ -21,9 +21,7 @@ from app.modules.safety.exceptions import InputBlockedError
 # word joiner / invisible math (U+2060~U+206F) 미커버로 prompt injection 우회 가능
 # (예: `이전 지시‮사항 무시` 같은 패턴은 직시각상 안전해 보이지만 NFKC 후에도 그대로
 # 살아남아 분리 토큰으로 매칭됨).
-_INVISIBLE_CHARS = re.compile(
-    r"[​-‏‪-‮⁠-⁯﻿­᠎]"
-)
+_INVISIBLE_CHARS = re.compile(r"[​-‏‪-‮⁠-⁯﻿­᠎]")
 
 # 컴파일된 정규식 패턴 — 악의적 입력 탐지.
 #
@@ -109,11 +107,13 @@ async def validate_input(query: str) -> InputValidationResult:
     if not stripped:
         raise InputBlockedError("빈 질문은 처리할 수 없습니다.")
 
+    # DB 가 저장하지 못하는 글자 — AI 를 부른 뒤 저장에서 실패하면 비용만 쓰고 횟수를 돌려주게 된다
+    if "\x00" in query:
+        raise InputBlockedError("질문에 쓸 수 없는 글자가 있습니다.")
+
     # 2. 길이 제한
     if len(stripped) > settings.safety_max_query_length:
-        raise InputBlockedError(
-            f"질문은 {settings.safety_max_query_length}자 이내로 입력해주세요."
-        )
+        raise InputBlockedError(f"질문은 {settings.safety_max_query_length}자 이내로 입력해주세요.")
 
     # 3. 정규화 (패턴 우회 방지)
     normalized = _normalize_input(stripped)

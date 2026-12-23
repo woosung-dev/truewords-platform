@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from PIL import Image
 from pydantic import BaseModel, Field
 
+from app.modules.hoondok.media import reject_many_scans
 from app.modules.hoondok.user_prefs_models import CardPhotoRow
 
 
@@ -29,9 +30,9 @@ def clean_photo(data: str) -> bytes:
     if len(data) > 960000:
         raise HTTPException(413, "사진 용량이 너무 큽니다.")
     try:
-        with Image.open(
-            io.BytesIO(base64.b64decode(data, validate=True)), formats=["JPEG"]
-        ) as image:
+        raw = base64.b64decode(data, validate=True)
+        reject_many_scans(raw)
+        with Image.open(io.BytesIO(raw), formats=["JPEG"]) as image:
             if max(image.size) > 1920:
                 raise ValueError
             out = io.BytesIO()

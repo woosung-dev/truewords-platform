@@ -15,27 +15,25 @@ from sqlmodel import SQLModel, select
 
 from app.main import app
 from app.modules.admin.dependencies import (
-    get_current_admin,
     get_admin_service,
+    get_current_admin,
     require_admin_gate,
 )
 from app.modules.admin.models import AdminAuditLog
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
-from app.modules.hoondok.models import ContentRight
-from app.modules.hoondok.summary_models import (
-    SummaryUnit,
-    SummaryRevision,
-    SummaryAsset,
-)
 from app.modules.hoondok.content_admin.summary_repository import SummaryRepository
 from app.modules.hoondok.content_admin.summary_router import service
 from app.modules.hoondok.content_admin.summary_service import SummaryService
+from app.modules.hoondok.models import ContentRight
+from app.modules.hoondok.summary_models import (
+    SummaryAsset,
+    SummaryRevision,
+    SummaryUnit,
+)
 from app.modules.qdrant import QdrantPoint
 
-PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC"
-)
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC")
 
 
 @pytest.fixture
@@ -55,9 +53,7 @@ async def database(tmp_path):
     factory = async_sessionmaker(engine, expire_on_commit=False)
     async with factory() as session:
         rights = [
-            ContentRight(
-                work_title=name, volume=name, status="allowed", scope_full_text=True
-            )
+            ContentRight(work_title=name, volume=name, status="allowed", scope_full_text=True)
             for name in ["원리강론", "천성경"]
         ]
         session.add_all(rights)
@@ -67,7 +63,7 @@ async def database(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_persistent_admin_to_public_lifecycle(database, tmp_path):
+async def test_persistent_admin_to_public_lifecycle(database, tmp_path, admin_cookies):
     factory, rights = database
     async with factory() as session:
         chunk_id = str(uuid.uuid4())
@@ -85,18 +81,15 @@ async def test_persistent_admin_to_public_lifecycle(database, tmp_path):
         ]
         svc = SummaryService(SummaryRepository(session), tmp_path / "media", source)
         app.dependency_overrides[service] = lambda: svc
-        app.dependency_overrides[get_current_admin] = lambda: {
-            "user_id": uuid.UUID(int=1)
-        }
+        app.dependency_overrides[get_current_admin] = lambda: {"user_id": uuid.UUID(int=1)}
         app.dependency_overrides[require_admin_gate] = lambda: {}
-        app.dependency_overrides[get_admin_service] = lambda: AdminService(
-            AdminRepository(session)
-        )
+        app.dependency_overrides[get_admin_service] = lambda: AdminService(AdminRepository(session))
         try:
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=app),
                 base_url="http://test",
                 headers={"X-Requested-With": "XMLHttpRequest"},
+                cookies=admin_cookies,
             ) as client:
                 payload = dict(
                     content_right_id=str(rights[0].id),
@@ -135,9 +128,7 @@ async def test_persistent_admin_to_public_lifecycle(database, tmp_path):
                 assert (await client.get(public)).status_code == 404
                 slides = []
                 for i, kind in enumerate(["concept", "scene"]):
-                    uploaded = await client.post(
-                        base + "/media", files={"file": (f"{i}.png", PNG, "image/png")}
-                    )
+                    uploaded = await client.post(base + "/media", files={"file": (f"{i}.png", PNG, "image/png")})
                     assert uploaded.status_code == 201, uploaded.text
                     asset = uploaded.json()
                     slides.append(
@@ -148,9 +139,7 @@ async def test_persistent_admin_to_public_lifecycle(database, tmp_path):
                             "caption": "원문 이해 그림",
                         }
                     )
-                    assert (
-                        await client.get(public + "/media/" + asset["id"])
-                    ).status_code == 404
+                    assert (await client.get(public + "/media/" + asset["id"])).status_code == 404
                 payload.update(images=slides, version=item["version"])
                 updated = await client.put(base, json=payload)
                 assert updated.status_code == 200, updated.text
@@ -187,13 +176,12 @@ async def test_persistent_admin_to_public_lifecycle(database, tmp_path):
                 admin = (await client.get(base)).json()
                 assert admin["uncertainty"] == ["관리자 전용 확인 사항"]
                 assert admin["generation"]["text_model"] == "비공개-모델"
-                toc = await client.get(
-                    "/admin/hoondok/ai-summaries/toc?status=published"
-                )
+                toc = await client.get("/admin/hoondok/ai-summaries/toc?status=published")
                 assert toc.status_code == 200, toc.text
                 assert toc.json() == []
                 image = await client.get(public + "/media/" + slides[0]["asset_id"])
                 assert image.status_code == 200 and image.content == PNG
+                assert not session.in_transaction()  # 파일을 보내는 동안 커넥션을 쥐지 않는다
                 assert "no-store" in image.headers["cache-control"]
                 stale = await client.put(base, json=payload)
                 assert stale.status_code == 409
@@ -205,18 +193,13 @@ async def test_persistent_admin_to_public_lifecycle(database, tmp_path):
                     stored.status = "withdrawn"
                 await session.commit()
                 assert (await client.get(public)).status_code == 404
-                assert (
-                    await client.get(public + "/media/" + slides[0]["asset_id"])
-                ).status_code == 404
+                assert (await client.get(public + "/media/" + slides[0]["asset_id"])).status_code == 404
                 result = await client.post(
                     base + "/actions",
                     json={"action": "withdraw", "version": saved["version"]},
                 )
                 assert result.status_code == 200, result.text
-                assert (
-                    len((await session.execute(select(AdminAuditLog))).scalars().all())
-                    == 8
-                )
+                assert len((await session.execute(select(AdminAuditLog))).scalars().all()) == 8
         finally:
             for provider in [
                 service,
@@ -302,20 +285,14 @@ def load_importer():
 
 
 @pytest.mark.asyncio
-async def test_content_import_is_private_valid_and_idempotent(
-    database, tmp_path, monkeypatch
-):
+async def test_content_import_is_private_valid_and_idempotent(database, tmp_path, monkeypatch):
     factory, rights = database
     module = load_importer()
     monkeypatch.setattr(module, "async_session_factory", factory)
-    monkeypatch.setattr(
-        module.settings, "hoondok_summary_media_dir", str(tmp_path / "media")
-    )
+    monkeypatch.setattr(module.settings, "hoondok_summary_media_dir", str(tmp_path / "media"))
     mapping = tmp_path / "rights.json"
     mapping.write_text(json.dumps({r.work_title: str(r.id) for r in rights}))
-    args = argparse.Namespace(
-        manifest=str(fixture_manifest(tmp_path)), rights_map=str(mapping), dry_run=True
-    )
+    args = argparse.Namespace(manifest=str(fixture_manifest(tmp_path)), rights_map=str(mapping), dry_run=True)
     await module.run(args)
     assert not (tmp_path / "media").exists()
     args.dry_run = False
@@ -342,9 +319,7 @@ async def test_content_import_is_private_valid_and_idempotent(
 
 
 @pytest.mark.asyncio
-async def test_import_copy_failure_rolls_back_files_and_database(
-    database, tmp_path, monkeypatch
-):
+async def test_import_copy_failure_rolls_back_files_and_database(database, tmp_path, monkeypatch):
     factory, rights = database
     module = load_importer()
     monkeypatch.setattr(module, "async_session_factory", factory)

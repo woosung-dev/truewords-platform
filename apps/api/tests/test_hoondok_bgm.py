@@ -33,7 +33,7 @@ def png() -> bytes:
 
 
 @pytest.fixture
-async def ctx(tmp_path):
+async def ctx(tmp_path, admin_cookies):
     engine = create_async_engine(
         "sqlite+aiosqlite://",
         poolclass=StaticPool,
@@ -45,17 +45,13 @@ async def ctx(tmp_path):
             tables=[BgmTrack.__table__, AdminAuditLog.__table__],  # pyright: ignore[reportAttributeAccessIssue]
         )
     session = AsyncSession(engine, expire_on_commit=False)
-    app.dependency_overrides[get_bgm_service] = lambda: BgmService(
-        BgmRepository(session), tmp_path
-    )
-    app.dependency_overrides[get_admin_service] = lambda: AdminService(
-        AdminRepository(session)
-    )
+    app.dependency_overrides[get_bgm_service] = lambda: BgmService(BgmRepository(session), tmp_path)
+    app.dependency_overrides[get_admin_service] = lambda: AdminService(AdminRepository(session))
     app.dependency_overrides[get_current_admin] = lambda: {
         "user_id": uuid.uuid4(),
         "email": settings.demo_admin_email,
     }
-    client = TestClient(app)
+    client = TestClient(app, cookies=admin_cookies)
     client.session = session  # type: ignore[attr-defined]
     client.media = tmp_path  # type: ignore[attr-defined]
     try:
@@ -92,9 +88,7 @@ async def test_upload_then_public_list_and_files(ctx: TestClient):
     assert created.status_code == 201, created.text
     track = created.json()
     assert track["is_active"] is True and track["position"] == 0
-    assert track["audio_url"].startswith(
-        f"/api/backend/admin/hoondok/bgm/tracks/{track['id']}/audio?v="
-    )
+    assert track["audio_url"].startswith(f"/api/backend/admin/hoondok/bgm/tracks/{track['id']}/audio?v=")
 
     items = ctx.get("/hoondok/bgm/tracks").json()["items"]
     assert [i["title"] for i in items] == ["깊은 예배의 강"]
@@ -102,16 +96,13 @@ async def test_upload_then_public_list_and_files(ctx: TestClient):
 
     audio = ctx.get(f"/hoondok/bgm/tracks/{track['id']}/audio")
     assert audio.status_code == 200 and audio.content == MP3
+    # 파일을 보내는 동안 커넥션을 쥐면 멈춘 수신자 15명이 전체 API 를 막는다
+    assert not app.dependency_overrides[get_bgm_service]().repo.session.in_transaction()
     assert audio.headers["content-type"] == "audio/mpeg"
     assert "max-age" in audio.headers["cache-control"]
-    ranged = ctx.get(
-        f"/hoondok/bgm/tracks/{track['id']}/audio", headers={"Range": "bytes=0-9"}
-    )
+    ranged = ctx.get(f"/hoondok/bgm/tracks/{track['id']}/audio", headers={"Range": "bytes=0-9"})
     assert ranged.status_code == 206 and ranged.content == MP3[:10]
-    assert (
-        ctx.get(f"/hoondok/bgm/tracks/{track['id']}/image").headers["content-type"]
-        == "image/png"
-    )
+    assert ctx.get(f"/hoondok/bgm/tracks/{track['id']}/image").headers["content-type"] == "image/png"
 
 
 @pytest.mark.asyncio
@@ -143,19 +134,12 @@ async def test_order_update_and_audit(ctx: TestClient):
         json={"position": 0, "description": "새 설명"},
     )
     assert res.status_code == 200 and res.json()["description"] == "새 설명"
-    ctx.patch(
-        f"/admin/hoondok/bgm/tracks/{first['id']}", headers=XHR, json={"position": 1}
-    )
+    ctx.patch(f"/admin/hoondok/bgm/tracks/{first['id']}", headers=XHR, json={"position": 1})
     titles = [i["title"] for i in ctx.get("/hoondok/bgm/tracks").json()["items"]]
     assert titles == ["말씀을 따라 한 걸음", "평안이 머무는 자리"]
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
-    actions = [
-        a.action for a in (await session.execute(select(AdminAuditLog))).scalars().all()
-    ]
-    assert (
-        actions.count("bgm_track.create") == 2
-        and actions.count("bgm_track.update") == 2
-    )
+    actions = [a.action for a in (await session.execute(select(AdminAuditLog))).scalars().all()]
+    assert actions.count("bgm_track.create") == 2 and actions.count("bgm_track.update") == 2
 
 
 @pytest.mark.asyncio
@@ -168,10 +152,7 @@ async def test_replace_audio_changes_url_and_removes_old_file(ctx: TestClient):
         files={"file": ("b.ogg", OGG, "audio/ogg")},
     )
     assert res.status_code == 200
-    assert (
-        res.json()["audio_url"] != track["audio_url"]
-        and res.json()["audio_mime"] == "audio/ogg"
-    )
+    assert res.json()["audio_url"] != track["audio_url"] and res.json()["audio_mime"] == "audio/ogg"
     after = {p.name for p in ctx.media.iterdir()}  # type: ignore[attr-defined]
     assert len(after) == 2 and len(before & after) == 1  # 그림은 그대로, 음원만 새 파일
     assert ctx.get(f"/hoondok/bgm/tracks/{track['id']}/audio").content == OGG
@@ -180,15 +161,9 @@ async def test_replace_audio_changes_url_and_removes_old_file(ctx: TestClient):
 @pytest.mark.asyncio
 async def test_delete_removes_files(ctx: TestClient):
     track = upload(ctx).json()
-    assert (
-        ctx.delete(f"/admin/hoondok/bgm/tracks/{track['id']}", headers=XHR).status_code
-        == 204
-    )
+    assert ctx.delete(f"/admin/hoondok/bgm/tracks/{track['id']}", headers=XHR).status_code == 204
     assert list(ctx.media.iterdir()) == []  # type: ignore[attr-defined]
-    assert (
-        ctx.delete(f"/admin/hoondok/bgm/tracks/{track['id']}", headers=XHR).status_code
-        == 404
-    )
+    assert ctx.delete(f"/admin/hoondok/bgm/tracks/{track['id']}", headers=XHR).status_code == 404
 
 
 def test_admin_writes_need_csrf_header(ctx: TestClient):

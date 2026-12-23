@@ -11,6 +11,15 @@ import {
   phraseSourceLabel,
 } from "@/features/hoondok/library/phrase-image";
 
+// 그림은 그리지 않는다. 응답 헤더만 next/og 와 같게 돌려준다
+vi.mock("next/og", () => ({
+  ImageResponse: class extends Response {
+    constructor(_element: unknown, options: { headers: Record<string, string> }) {
+      super("png", { headers: { "content-type": "image/png", ...options.headers } });
+    }
+  },
+}));
+
 const VOLUME = "말씀선집/001권";
 const CHUNKS = [
   { chunk_id: "c4", chunk_index: 4, text: "", display_text: "하나님은 사랑이시다.\n\n참사랑은 위하여 사는 것이다." },
@@ -135,7 +144,6 @@ describe("/words-image 라우트", () => {
   it("허용된 권의 맞는 구간은 200 PNG 이고, 캐시는 브라우저에만 짧게 둔다", async () => {
     stubApi(200);
     const response = await get();
-    // 본문은 그릴 때 흘려보내는 스트림이라 상태·헤더만 본다(jsdom 에서 Satori 를 돌리지 않는다)
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(response.headers.get("cache-control")).toBe("private, max-age=300");

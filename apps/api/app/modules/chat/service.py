@@ -137,17 +137,19 @@ class ChatService:
         self.persist_stage = PersistStage(chat_repo, cache_service)
 
     async def _persist_assistant_message_only(
-        self, session_id: uuid.UUID, content: str, *, pipeline_version: int = 2
+        self, ctx: ChatContext, content: str, *, pipeline_version: int = 2
     ) -> SessionMessage:
         """mini-persist — cache hit / META intent 경로의 SessionMessage 저장 + commit.
 
         full ``PersistStage`` 가 SearchEvent / Citations / SemanticCache 까지 묶어
-        처리하는 데 비해, 답변 메시지 1건 + commit 만 필요한 경로 (cache hit /
+        처리하는 데 비해, 질문·답변 메시지 + commit 만 필요한 경로 (cache hit /
         meta intent × sync/stream) 의 inline 중복 4건을 한 helper 로 통일한다.
         """
+        assert ctx.session is not None
+        await self.session_stage.save(ctx)
         msg = await self.chat_repo.create_message(
             SessionMessage(
-                session_id=session_id,
+                session_id=ctx.session.id,
                 role=MessageRole.ASSISTANT,
                 content=content,
                 token_count=estimate_tokens(content),
@@ -171,6 +173,7 @@ class ChatService:
         )
         featured = gathered[2] if isinstance(gathered[2], dict) else None
         _apply_terms_to_extras(ctx)
+        await self.session_stage.save(ctx)
         await self.persist_stage.execute(ctx)
         return featured
 
@@ -205,10 +208,11 @@ class ChatService:
         if self.term_rule_service is not None:
             ctx.term_rules = await self.term_rule_service.rules_for(request.chatbot_id)
         ctx = await self.session_stage.execute(ctx)
-        ctx = await self.embedding_stage.execute(ctx)
         if self.cache_service is not None:
             config = await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
             ctx.prompt_version = prompt_version(config.generation)
+        await self.chat_repo.release()
+        ctx = await self.embedding_stage.execute(ctx)
         ctx = await self.cache_check_stage.execute(ctx)
         return ctx
 
@@ -235,7 +239,7 @@ class ChatService:
         # Cache hit early return (mini-persist — full PersistStage 미실행)
         if ctx.cache_hit and ctx.cache_response and ctx.session:
             shown_answer = _shown(ctx, ctx.cache_response.answer)
-            assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
+            assistant_msg = await self._persist_assistant_message_only(ctx, shown_answer)
             # 표시명 조회(DB)와 말씀 주제 매칭(LLM, DB 미사용)은 서로 독립이라 동시에 기다린다.
             # 레드팀 시연 — 캐시 답변에도 주제 매칭 말씀 (매 응답 fresh, 캐시 미저장).
             display_name_lookup, featured = await asyncio.gather(
@@ -257,13 +261,14 @@ class ChatService:
 
         # Stage 체인: 런타임 설정 → intent 분류
         ctx = await self.runtime_config_stage.execute(ctx)
+        await self.chat_repo.release()  # 아래는 모두 LLM·검색 대기다. 저장할 때 다시 연결한다
         ctx = await self.intent_classifier_stage.execute(ctx)
 
         # Meta intent early return (Search/Rerank/Generation 스킵, Safety + mini-persist 만)
         if ctx.pipeline_state == PipelineState.META_TERMINATED and ctx.session:
             ctx = await self.safety_output_stage.execute(ctx)
             shown_answer = _shown(ctx, ctx.answer or "")
-            assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
+            assistant_msg = await self._persist_assistant_message_only(ctx, shown_answer)
             return ChatResponse(
                 answer=shown_answer,
                 sources=[],
@@ -321,7 +326,7 @@ class ChatService:
             # 공개 신청 대상에서 빠져야 한다(모드 없는 답은 공개 신청 409).
             cache_mode, _, _ = resolve_answer_mode(requested_mode=request.answer_mode, intent=None, query=request.query)
             shown_answer = _shown(ctx, safe_answer)
-            assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
+            assistant_msg = await self._persist_assistant_message_only(ctx, shown_answer)
             yield sse_frame("chunk", {"text": shown_answer})
             # 표시명 조회(DB)와 말씀 주제 매칭(LLM, DB 미사용)은 서로 독립이라 동시에 기다린다.
             # 레드팀 시연 — 캐시 답변에도 주제 매칭 말씀 (매 응답 fresh).
@@ -351,13 +356,14 @@ class ChatService:
         try:
             # Stage 체인: 런타임 설정 → intent 분류
             ctx = await self.runtime_config_stage.execute(ctx)
+            await self.chat_repo.release()  # 아래는 모두 LLM·검색 대기다. 저장할 때 다시 연결한다
             ctx = await self.intent_classifier_stage.execute(ctx)
 
             # Meta intent early return (SSE chunk + sources + done + mini-persist)
             if ctx.pipeline_state == PipelineState.META_TERMINATED and ctx.session:
                 ctx = await self.safety_output_stage.execute(ctx)
                 shown_answer = _shown(ctx, ctx.answer or "")
-                assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
+                assistant_msg = await self._persist_assistant_message_only(ctx, shown_answer)
                 yield sse_frame("chunk", {"text": shown_answer})
                 # META 응답은 검색/closing/followups 가 없어 None 으로 키만 유지 —
                 # frontend SSE 컨슈머가 어느 분기에서든 같은 schema 로 dict.get 가능.

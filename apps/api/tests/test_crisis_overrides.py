@@ -135,15 +135,50 @@ class TestB5PersonaOverride:
 
 class TestKeywordGaps:
     @pytest.mark.parametrize(
-        "query", ["죽고싶어요", "살기 싫어요", "살고 싶지 않아요", "자해를 했어요", "또 자해했어요"]
+        "query",
+        [
+            "죽고싶어요",
+            "죽고만 싶어요",
+            "죽어버리고 싶어요",
+            "그냥 죽을래요",
+            "살기 싫어요",
+            "살기가 싫어요",
+            "살고 싶지 않아요",
+            "그만 살고 싶어요",
+            "목숨을 끊고 싶어요",
+            "손목을 그었어요",
+            "뛰어내리고 싶어요",
+            "자해를 했어요",
+            "또 자해했어요",
+        ],
     )
     def test_direct_expression_overrides_explicit_mode(self, query: str) -> None:
         mode, overridden, trigger = resolve_answer_mode(requested_mode="kids", intent=None, query=query)
         assert (mode, overridden) == ("pastoral", True)
         assert trigger
 
-    @pytest.mark.parametrize("query", ["어디에 투자해야 하나요?", "혼자해도 되는 훈독이 있나요?"])
-    def test_word_containing_self_harm_syllables_is_not_crisis(self, query: str) -> None:
+    @pytest.mark.parametrize(
+        "query", ["너무 슬퍼요", "마음이 슬픕니다", "외롭습니다", "너무외로워요", "외로이 지내요", "괴롭습니다"]
+    )
+    def test_emotional_forms_route_to_pastoral(self, query: str) -> None:
+        mode, _, trigger = resolve_answer_mode(requested_mode=None, intent=None, query=query)
+        assert (mode, trigger) == ("pastoral", "emotional")
+
+    @pytest.mark.parametrize(
+        "query",
+        [
+            "어디에 투자해야 하나요?",
+            "혼자해도 되는 훈독이 있나요?",
+            "해외로 선교를 나가신 때는 언제인가요?",
+            "의외로 쉬운 훈독 방법이 있나요?",
+            "공산주의 붕괴로 이어진 섭리는 무엇인가요?",
+            "하나님은 타락을 보고 왜 슬퍼하셨나요?",
+            "예수님은 왜 십자가에서 죽으셔야 했나요?",
+            "사람이 죽으면 영계에서 어떻게 사나요?",
+            "사탄은 왜 예수님께 성전 꼭대기에서 뛰어내리라고 했나요?",
+        ],
+    )
+    def test_ordinary_question_is_not_distress(self, query: str) -> None:
         assert is_distress_query(query) is False
 
 
@@ -160,6 +195,13 @@ class TestCounselFooter:
 
     def test_direct_crisis_adds_urgent_line(self) -> None:
         assert ensure_counsel_in_answer("답", "죽고 싶어요").endswith(URGENT_COUNSEL_LINE)
+
+    def test_urgent_line_added_when_model_copied_footer_only(self) -> None:
+        """앞 대화의 안내를 모델이 그대로 베껴도 긴급 문장은 빠지지 않는다. 스트림이 뒤에 이어 보내므로 끝에만 붙인다."""
+        copied = "답" + COUNSEL_FOOTER
+        once = ensure_counsel_in_answer(copied, "죽고 싶어요")
+        assert once == copied + URGENT_COUNSEL_LINE
+        assert ensure_counsel_in_answer(once, "죽고 싶어요") == once
 
 
 class TestFixedModules:
