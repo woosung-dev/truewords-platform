@@ -33,9 +33,6 @@ from app.modules.hoondok.meditate_record.record_service import MeditationRecordS
 from app.modules.hoondok.models import CardCollection, CardCollectionItem
 
 NOT_FOUND = "모음을 찾을 수 없어요"
-# 계정당 모음 수(기본 모음 포함)와 담은 카드 합계. 목록이 담긴 항목을 모두 읽으므로 끝없이 늘지 않게 한다.
-MAX_COLLECTIONS = 100
-MAX_COLLECTED_ITEMS = 3000  # 하루 1장씩 8년 분량
 
 
 def _receipt(item: CardReceiptItem) -> CardReceiptItem:
@@ -99,8 +96,6 @@ class CardCollectionService:
         return CollectionListResponse(items=[_summary(c, entries.get(c.id, [])) for c in collections])
 
     async def create(self, user_id: uuid.UUID, data: CollectionNameInput) -> CollectionSummary:
-        if len(await self.repo.list_for_user(user_id)) >= MAX_COLLECTIONS:
-            raise ConflictError(f"모음은 {MAX_COLLECTIONS}개까지 만들 수 있어요")
         collection = await self.repo.save(CardCollection(user_id=user_id, name=data.name))
         return _summary(collection, [])
 
@@ -169,9 +164,6 @@ class CardCollectionService:
 
     async def _apply(self, user_id: uuid.UUID, target: ItemTarget, wanted: set[uuid.UUID]) -> None:
         current = await self.repo.collection_ids_for(user_id, target)
-        added = len(wanted - current) - len(current - wanted)
-        if added > 0 and await self.repo.count_items(user_id) + added > MAX_COLLECTED_ITEMS:
-            raise ConflictError(f"모음에 담은 카드는 모두 합쳐 {MAX_COLLECTED_ITEMS:,}장까지예요")
         await self.repo.remove_items(user_id, target, current - wanted)
         for collection_id in wanted - current:
             self.repo.add_item(new_item(collection_id, user_id, target))

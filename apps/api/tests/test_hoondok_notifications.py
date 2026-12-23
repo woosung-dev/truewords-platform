@@ -18,7 +18,6 @@ from app.main import app
 from app.modules.hoondok.dependencies import get_notification_repository
 from app.modules.hoondok.models import NotificationPreference, PushSubscription
 from app.modules.hoondok.notify.notifications_repository import NotificationRepository
-from app.modules.hoondok.notify.notifications_service import MAX_DEVICES
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository
 from app.modules.identity.models import User, UserIdentity
 from app.modules.identity.service import IdentityService
@@ -307,17 +306,6 @@ def test_subscribe_rejects_non_public_https_endpoint(client: TestClient, push_on
 def test_subscribe_accepts_browser_push_services(client: TestClient, push_on, endpoint: str):
     _login(client, client.me)  # type: ignore[attr-defined]
     assert client.post(PUSH, json=_subscription(endpoint), headers=XHR).status_code == 201
-
-
-def test_subscriptions_per_account_are_capped_and_newest_stay(client: TestClient, push_on):
-    """등록을 되풀이해 발송 시간을 늘리지 못한다. 넘치면 오래된 기기부터 빠지고 방금 등록한 기기는 남는다."""
-    _login(client, vars(client)["me"])
-    endpoints = [f"https://fcm.googleapis.com/fcm/send/{i}" for i in range(MAX_DEVICES + 3)]
-    saved = [client.post(PUSH, json=_subscription(endpoint), headers=XHR) for endpoint in endpoints]
-    assert {res.status_code for res in saved} == {201}
-    assert client.get(PREFS).json()["subscription_count"] == MAX_DEVICES
-    again = client.post(PUSH, json=_subscription(endpoints[-1]), headers=XHR)
-    assert again.json()["id"] == saved[-1].json()["id"]
 
 
 def test_subscribe_truncates_long_user_agent(client: TestClient, push_on):

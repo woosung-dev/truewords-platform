@@ -51,21 +51,6 @@ class NotificationRepository:
         await self.session.refresh(subscription)
         return subscription
 
-    async def keep_newest(self, user_id: uuid.UUID, limit: int) -> None:
-        """계정의 구독을 최근 등록 순으로 limit 개만 남긴다."""
-        newest = (
-            select(PushSubscription.id)
-            .where(PushSubscription.user_id == user_id)
-            .order_by(col(PushSubscription.created_at).desc(), col(PushSubscription.id))
-            .limit(limit)
-        )
-        await self.session.execute(
-            delete(PushSubscription).where(
-                col(PushSubscription.user_id) == user_id, col(PushSubscription.id).not_in(newest)
-            )
-        )
-        await self.session.commit()
-
     async def delete_subscription(self, user_id: uuid.UUID, endpoint: str) -> None:
         """본인 구독만 지운다 — 남의 endpoint 를 넘겨도 조건이 맞지 않아 아무 행도 지워지지 않는다."""
         await self.session.execute(

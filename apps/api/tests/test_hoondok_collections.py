@@ -206,29 +206,6 @@ async def test_put_creates_default_when_list_never_called(ctx: Ctx):
 
 
 @pytest.mark.asyncio
-async def test_collections_per_account_are_capped(ctx: Ctx, monkeypatch):
-    monkeypatch.setattr("app.modules.hoondok.collections.collections_service.MAX_COLLECTIONS", 3)
-    me, other = await ctx.user(), await ctx.user()
-    ctx.default_id(me)
-    codes = [ctx.as_(me).post(URL, json={"name": f"모음{i}"}, headers=XHR).status_code for i in range(3)]
-    assert codes == [201, 201, 409]
-    assert ctx.as_(other).post(URL, json={"name": "남의 모음"}, headers=XHR).status_code == 201
-
-
-@pytest.mark.asyncio
-async def test_collected_cards_per_account_are_capped(ctx: Ctx, monkeypatch):
-    """모음 수만 막으면 모음 100개 × 받은 카드 수만큼 늘어난다 — 담은 합계도 막고, 빼기는 언제나 된다."""
-    monkeypatch.setattr("app.modules.hoondok.collections.collections_service.MAX_COLLECTED_ITEMS", 2)
-    me = await ctx.user()
-    default_id = ctx.default_id(me)
-    cards = [await ctx.card(n, me) for n in range(3)]
-    assert [ctx.put(me, card, [default_id]).status_code for card in cards] == [200, 200, 409]
-    assert ctx.put(me, cards[0], [default_id]).status_code == 200  # 이미 담은 카드를 다시 보내는 것은 된다
-    assert ctx.put(me, cards[0], []).status_code == 200
-    assert ctx.put(me, cards[2], [default_id]).status_code == 200
-
-
-@pytest.mark.asyncio
 async def test_create_rename_and_name_rules(ctx: Ctx):
     me = await ctx.user()
     default_id = ctx.default_id(me)

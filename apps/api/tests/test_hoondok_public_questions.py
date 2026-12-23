@@ -569,8 +569,8 @@ async def test_cursor_paging_has_no_gaps(ctx: TestClient):
 
 
 def view(ctx: TestClient, qid: str, ip: str | None = None, headers=XHR):
-    # 익명 조회자는 서버가 본 클라이언트 IP 로 구분한다(X-Forwarded-For 의 오른쪽 끝).
-    extra = {"X-Forwarded-For": ip} if ip else {}
+    # 익명 조회자는 서버가 본 클라이언트 IP 로 구분한다(CF-Connecting-IP 우선).
+    extra = {"CF-Connecting-IP": ip} if ip else {}
     return ctx.post(f"/hoondok/questions/{qid}/views", headers={**headers, **extra})
 
 

@@ -21,9 +21,6 @@ from app.modules.hoondok.notify.notifications_schemas import (
     parse_read_time,
 )
 
-# 계정당 기기 수. 발송기는 구독마다 차례로 기다리므로, 한 계정이 수백 개를 등록하면 남의 알림이 밀린다.
-MAX_DEVICES = 10
-
 
 class NotificationService:
     def __init__(self, repo: NotificationRepository, config: Settings = default_settings) -> None:
@@ -80,16 +77,13 @@ class NotificationService:
                 if existing is None:
                     raise
             else:
-                await self.repo.keep_newest(user_id, MAX_DEVICES)
                 return PushSubscriptionResponse.model_validate(saved)
         existing.user_id = user_id
         existing.p256dh = data.keys.p256dh
         existing.auth = data.keys.auth
         existing.user_agent = data.user_agent
         existing.failed_count = 0  # 소유·키가 새로 확인됐으니 과거 실패 누적은 지운다
-        existing.created_at = utcnow()  # 다시 확인한 기기가 가장 최근이다 — 넘칠 때 먼저 빠지지 않게
         saved = await self.repo.save_subscription(existing)
-        await self.repo.keep_newest(user_id, MAX_DEVICES)
         return PushSubscriptionResponse.model_validate(saved)
 
     async def unsubscribe(self, user_id: uuid.UUID, endpoint: str) -> None:

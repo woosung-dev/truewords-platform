@@ -3,7 +3,7 @@
 import uuid
 from typing import Literal
 
-from sqlalchemy import ColumnElement, delete, func
+from sqlalchemy import ColumnElement, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
@@ -92,10 +92,6 @@ class CardCollectionRepository:
             q = q.where(CardCollectionItem.collection_id == collection_id)
         q = q.order_by(col(CardCollectionItem.created_at).desc(), col(CardCollectionItem.id).desc())
         return list((await self.session.execute(q)).scalars().all())
-
-    async def count_items(self, user_id: uuid.UUID) -> int:
-        q = select(func.count()).select_from(CardCollectionItem).where(col(CardCollectionItem.user_id) == user_id)
-        return (await self.session.execute(q)).scalar_one()
 
     async def has_receipt(self, user_id: uuid.UUID, card_id: uuid.UUID) -> bool:
         """본인이 받은 책갈피인지(card_receipts)."""

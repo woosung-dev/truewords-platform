@@ -1,7 +1,5 @@
 """Rate Limiting FastAPI 의존성 + 공용 client IP 추출 helper."""
 
-from ipaddress import ip_address
-
 from fastapi import Request
 
 from app.modules.safety.rate_limiter import RateLimiter, get_rate_limiter
@@ -17,25 +15,34 @@ feedback_limiter = RateLimiter(max_requests=30, window_seconds=60)
 
 
 def extract_client_ip(request: Request) -> str:
-    """횟수 제한에 쓰는 원 클라이언트 IP — `X-Forwarded-For` 를 오른쪽부터 봐서 처음 나오는 공인 IP.
+    """Reverse proxy (Cloudflare Tunnel) 환경의 원 클라이언트 IP.
 
-    진입 경로가 둘이라 클라이언트가 심을 수 없는 자리만 믿는다.
-    - Cloudflare Tunnel: 받은 XFF 뒤에 실제 IP 를 덧붙인다. 앞쪽 값은 위조할 수 있다.
-    - 협회 도메인의 호스트 edge-caddy: XFF 는 실제 IP 로 새로 쓰지만 `CF-Connecting-IP` 같은 다른 헤더는 받은
-      그대로 넘긴다. 그래서 `CF-Connecting-IP` 는 쓰지 않는다.
+    audit 2차 C-3 (2026-05-15): 기존 `request.client.host` 만 사용해서 LB 뒤에서
+    모든 요청이 동일 LB IP 로 집계되어 rate limit 이 사실상 무력화되던 결함 fix.
 
-    공인 IP 가 없으면(로컬 개발·내부 호출) XFF 첫 토큰 → socket peer → "unknown".
+    Oracle 이전 (2026-07-29) 후속: 유일한 ingress 가 Cloudflare Tunnel 이므로
+    `CF-Connecting-IP` 를 XFF 보다 우선한다. XFF 는 클라이언트가 임의로 붙여
+    보낼 수 있고 Cloudflare 는 받은 XFF 뒤에 실제 IP 를 append 하므로, 첫 토큰만
+    믿으면 공격자가 원하는 값을 심어 rate limit (20req/min/IP) 을 우회할 수 있다.
+    반면 CF-Connecting-IP 는 edge 가 항상 덮어쓴다.
+
+    우선순위: `cf-connecting-ip` → `x-forwarded-for` 첫 토큰 →
+    socket peer (`request.client.host`) → "unknown".
+
+    XFF fallback 을 남겨두는 이유는 로컬 개발과 Cloudflare 를 거치지 않는 내부
+    호출 때문이다. 이 경로는 Oracle Security List 가 22 외 인바운드를 막고 있어
+    외부에서 직접 도달할 수 없다.
     """
-    # 헤더가 여러 줄로 올 수 있다 — 첫 줄만 읽으면 클라이언트가 심은 줄을 믿게 된다.
-    hops = [hop.strip() for hop in ",".join(request.headers.getlist("x-forwarded-for")).split(",")]
-    for hop in reversed(hops):
-        try:
-            if ip_address(hop).is_global:
-                return hop
-        except ValueError:
-            continue
-    if hops[0]:
-        return hops[0]
+    cf_ip = request.headers.get("cf-connecting-ip")
+    if cf_ip:
+        cf_ip = cf_ip.strip()
+        if cf_ip:
+            return cf_ip
+    xff = request.headers.get("x-forwarded-for")
+    if xff:
+        first = xff.split(",", 1)[0].strip()
+        if first:
+            return first
     if request.client is not None:
         return request.client.host
     return "unknown"

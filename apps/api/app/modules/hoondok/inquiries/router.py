@@ -34,8 +34,8 @@ def service(session: AsyncSession = Depends(get_async_session)) -> InquiryServic
 
 
 limiter = RateLimiter(max_requests=5, window_seconds=60)
-# 사진 보관 한도는 모두가 나눠 쓴다 — 한 주소가 혼자 다 쓰지 못하게 하루 10장까지만 받는다
-photo_limiter = RateLimiter(max_requests=10, window_seconds=86400)
+# 사진 보관 한도는 모두가 나눠 쓴다 — 한 주소가 혼자 다 쓰지 못하게 하루 30장까지만 받는다(교회 Wi-Fi 는 여럿이 한 주소를 쓴다)
+photo_limiter = RateLimiter(max_requests=30, window_seconds=86400)
 
 
 async def limit(request: Request) -> None:

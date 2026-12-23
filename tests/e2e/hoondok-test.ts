@@ -31,7 +31,7 @@ export const test = base.extend<{ kstDayBoundary: undefined }>({
     const visitorIp = `2001:db8:${randomBytes(12)
       .toString("hex")
       .replace(/.{4}(?=.)/g, "$&:")}`;
-    await use({ ...extraHTTPHeaders, "X-Forwarded-For": visitorIp });
+    await use({ ...extraHTTPHeaders, "CF-Connecting-IP": visitorIp });
   },
   kstDayBoundary: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright fixture 는 첫 인자를 구조 분해로 받아야 한다

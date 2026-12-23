@@ -143,7 +143,7 @@ async def test_one_address_cannot_use_up_the_photo_budget_of_everyone(session_fa
         limiter.reset()  # 분당 5회 제한은 기다리면 풀린다 — 하루 사진 수만 본다
         return client.post(PATH, json={**body, **update}, headers={**XHR, "X-Forwarded-For": ip}).status_code
 
-    assert [send("203.0.113.1") for _ in range(11)] == [201] * 10 + [503]
+    assert [send("203.0.113.1") for _ in range(31)] == [201] * 30 + [503]
     assert send("203.0.113.1", image=None) == 201  # 글은 계속 받는다
     assert send("203.0.113.2") == 201  # 다른 주소는 그대로 쓴다
 

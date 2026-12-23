@@ -147,8 +147,6 @@ app = FastAPI(
     version="0.2.0",
     lifespan=lifespan,
     max_body_size=DEFAULT_BODY_LIMIT,
-    # 운영에서는 API 문서(/docs·/redoc·/openapi.json)를 열지 않는다. 계약 생성은 app.openapi() 를 직접 부른다.
-    openapi_url=None if settings.environment == "production" else "/openapi.json",
 )
 
 # 요청 추적 ID 미들웨어

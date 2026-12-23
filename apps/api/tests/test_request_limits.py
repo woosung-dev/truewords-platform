@@ -1,10 +1,7 @@
-"""공개 API 가 받는 본문의 상한과, 거절 응답·운영 문서 노출·오류 문구에 값이 새지 않는지."""
+"""공개 API 가 받는 본문의 상한과, 거절 응답·오류 문구에 값이 새지 않는지."""
 
 import asyncio
-import os
 import re
-import subprocess
-import sys
 import uuid
 
 import pytest
@@ -52,25 +49,11 @@ def test_validation_error_does_not_echo_input():
     assert set(res.json()["detail"][0]) == {"type", "loc", "msg"}
 
 
-def test_long_collection_list_stops_at_the_limit():
-    """상한이 없으면 잘못된 값 수만 개마다 오류를 만드느라 워커가 몇 초씩 멈춘다."""
+def test_long_collection_list_stops_at_the_first_error():
+    """잘못된 값 수만 개마다 오류를 만들면 워커가 몇 초씩 멈춘다."""
     with pytest.raises(ValidationError) as exc:
         CardCollectionsInput.model_validate({"collection_ids": ["x"] * 50_000})
-    assert exc.value.error_count() <= 102
-
-
-@pytest.mark.parametrize(("environment", "status"), [("production", 404), ("development", 200)])
-def test_api_docs_are_closed_only_in_production(environment: str, status: int):
-    env = {**os.environ, "ENVIRONMENT": environment, "COOKIE_SECURE": "true", "ADMIN_JWT_SECRET": "t" * 40}
-    env |= {"WEB_FRONTEND_URL": "https://web.example", "ADMIN_FRONTEND_URL": "https://admin.example"}
-    code = (
-        "from fastapi.testclient import TestClient; from app.main import app; client = TestClient(app); "
-        "print(*[client.get(path).status_code for path in ('/docs', '/redoc', '/openapi.json')])"
-    )
-    out = subprocess.run(
-        [sys.executable, "-W", "ignore", "-c", code], env=env, capture_output=True, text=True, timeout=60
-    )
-    assert out.stdout.split() == [str(status)] * 3, out.stderr[-500:]
+    assert exc.value.error_count() == 1
 
 
 def test_database_errors_hide_bound_values():
