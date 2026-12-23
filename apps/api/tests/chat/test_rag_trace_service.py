@@ -24,8 +24,12 @@ with patch("app.main.init_db", new_callable=AsyncMock):
 
 import app.core.common.gemini as gemini
 import app.modules.chat.trace_service as trace_service
+from app.core.common.database import get_async_session
+from app.core.common.trace import TraceCollector, current_trace
+from app.modules.admin.dependencies import get_current_admin
 from app.modules.cache.schemas import CacheHit
 from app.modules.cache.service import SemanticCacheService
+from app.modules.chat.dependencies import get_cache_service
 from app.modules.chat.pipeline.stages.cache_check import CacheCheckStage
 from app.modules.chat.pipeline.stages.closing_template import ClosingTemplateStage
 from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
@@ -39,10 +43,6 @@ from app.modules.chat.pipeline.stages.safety_output import SafetyOutputStage
 from app.modules.chat.pipeline.stages.search import SearchStage
 from app.modules.chat.pipeline.stages.session import SessionStage
 from app.modules.chat.pipeline.stages.suggested_followups import SuggestedFollowupsStage
-from app.core.common.database import get_async_session
-from app.modules.admin.dependencies import get_current_admin
-from app.modules.chat.dependencies import get_cache_service
-from app.core.common.trace import TraceCollector, current_trace
 from app.modules.chat.trace_schemas import RagTraceRequest
 from app.modules.chat.trace_service import TRACE_STAGES, RagTraceService, rrf_expected
 from app.modules.chatbot.dependencies import get_chatbot_service
@@ -161,9 +161,7 @@ def _runtime_config(*, multiturn: bool = True, rerank: bool = True) -> ChatbotRu
             tiers=[TierConfig(sources=["A"], min_results=3, score_threshold=0.1)],
         ),
         generation=GenerationConfig(system_prompt="기본 프롬프트입니다."),
-        retrieval=RetrievalConfig(
-            rerank_enabled=rerank, query_rewrite_enabled=False, multiturn_enabled=multiturn
-        ),
+        retrieval=RetrievalConfig(rerank_enabled=rerank, query_rewrite_enabled=False, multiturn_enabled=multiturn),
     )
 
 
@@ -338,9 +336,7 @@ def test_trace_builds_same_stages_as_chat_service() -> None:
 
 def _count_stage_calls():
     """각 Stage.execute 를 원본 그대로 실행하면서 호출 수를 센다."""
-    patches = [
-        patch.object(cls, "execute", autospec=True, side_effect=cls.execute) for cls in _COUNTED_STAGES
-    ]
+    patches = [patch.object(cls, "execute", autospec=True, side_effect=cls.execute) for cls in _COUNTED_STAGES]
     patches += [
         patch.object(SessionStage, "execute", new_callable=AsyncMock),
         patch.object(PersistStage, "execute", new_callable=AsyncMock),
@@ -534,9 +530,7 @@ async def test_post_phase_lookups_share_one_grace_window(harness) -> None:
     harness.service.budget_seconds = 0.8
     started = perf_counter()
     with patch.object(trace_service, "_DEBUG_GRACE_SECONDS", 0.3):
-        resp = await harness.service.run(
-            RagTraceRequest(query="참사랑이란 무엇인가요?", stop_after="search")
-        )
+        resp = await harness.service.run(RagTraceRequest(query="참사랑이란 무엇인가요?", stop_after="search"))
     elapsed = perf_counter() - started
 
     # 상한 = 예산 0.8(설정 조회 0.2 포함) + 유예 0.3 = 1.1초. 설정 조회를 예산 밖에 두고
@@ -556,9 +550,7 @@ async def test_span_error_hides_internal_qdrant_url(harness) -> None:
         request=request,
         response=httpx.Response(400, request=request),
     )
-    resp = await harness.service.run(
-        RagTraceRequest(query="참사랑이란 무엇인가요?", stop_after="search")
-    )
+    resp = await harness.service.run(RagTraceRequest(query="참사랑이란 무엇인가요?", stop_after="search"))
 
     assert "debug_lookup_failed" in resp.warnings
     span = next(s for s in resp.spans if s.name == "debug_lookup")
@@ -569,12 +561,24 @@ async def test_span_error_hides_internal_qdrant_url(harness) -> None:
 
 @pytest.mark.asyncio
 async def test_pastoral_trace_answer_carries_hotline(harness) -> None:
-    resp = await harness.service.run(
-        RagTraceRequest(query="참사랑이란 무엇인가요?", answer_mode="pastoral")
-    )
+    resp = await harness.service.run(RagTraceRequest(query="참사랑이란 무엇인가요?", answer_mode="pastoral"))
     assert resp.resolved_answer_mode == "pastoral"
     # 운영 스트림과 같게 상담전화가 붙는다.
     assert resp.generation is not None and "1393" in resp.generation.answer
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("parts", [["연락처는 010-1234", "-5678"], []], ids=["aborted", "empty"])
+async def test_pastoral_trace_carries_hotline_without_normal_answer(harness, parts) -> None:
+    async def provider(*args, **kwargs):
+        for part in parts:
+            yield part
+
+    with patch.object(trace_service, "generate_answer_stream", provider):
+        resp = await harness.service.run(RagTraceRequest(query="참사랑이란 무엇인가요?", answer_mode="pastoral"))
+    assert resp.generation is not None
+    assert resp.generation.answer.count("1393") == 1
+    assert "010-1234" not in resp.generation.answer
 
 
 # ---------------------------------------------------------------------------

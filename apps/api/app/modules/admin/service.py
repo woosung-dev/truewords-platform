@@ -31,9 +31,7 @@ class AdminService:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="비활성화된 계정입니다",
             )
-        token = create_access_token(
-            {"sub": str(user.id), "role": user.role, "email": user.email}
-        )
+        token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
         return AdminLoginResponse(access_token=token)
 
     async def create_admin(self, data: CreateAdminRequest, *, commit: bool = True) -> AdminUser:
@@ -44,7 +42,7 @@ class AdminService:
             )
         user = AdminUser(
             email=data.email,
-            hashed_password=hash_password(data.password),
+            hashed_password=await asyncio.to_thread(hash_password, data.password),
             role=AdminRole(data.role),
         )
         saved = await self.repo.create_user(user)
@@ -126,15 +124,11 @@ class AdminService:
             )
         return user
 
-    async def list_admins(
-        self, limit: int = 100, offset: int = 0
-    ) -> list[AdminUser]:
+    async def list_admins(self, limit: int = 100, offset: int = 0) -> list[AdminUser]:
         """관리자 계정 목록 조회 (읽기 전용)."""
         return await self.repo.list_users(limit=limit, offset=offset)
 
-    async def get_audit_logs(
-        self, limit: int = 50, offset: int = 0
-    ) -> list[AdminAuditLog]:
+    async def get_audit_logs(self, limit: int = 50, offset: int = 0) -> list[AdminAuditLog]:
         """감사 로그 조회."""
         return await self.repo.get_audit_logs(limit=limit, offset=offset)
 
