@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     # sparse(BM25) 토크나이저. whitespace = 기존 동작(공백 분리), kiwi = 한국어 형태소 분석.
     # kiwi 는 같은 토크나이저로 sparse 를 다시 만든 컬렉션(scripts/build_sparse_collection.py)과 함께 켠다.
     sparse_tokenizer: Literal["whitespace", "kiwi"] = "whitespace"
-    # kiwi 일 때 BM25 평균 문서 길이. 로컬 12개 문서 17,897 청크에서 잰 평균 토큰 수 87.7 에서 온 값.
+    # kiwi 일 때 BM25 평균 문서 길이. 로컬 12개 문서 17,897 청크의 평균 토큰 수(약 90)에 가까운 값이고, 로컬 비교도 88 로 돌렸다.
     sparse_avg_len: float = 88.0
 
     # PostgreSQL

@@ -12,7 +12,7 @@ from typing import cast
 from kiwipiepy import Kiwi, Token
 
 _KEEP_AS_IS = frozenset({"NNG", "NNP", "NR", "XR", "SL", "SH", "SN"})  # 명사·수사·어근·외국어·한자·숫자
-_PREDICATE = frozenset({"VV", "VA"})  # 동사·형용사 → 어간+"다"
+_PREDICATE = frozenset({"VV", "VA"})  # 동사·형용사 → 어간+"다". 불규칙 표시(VV-I, VA-I)도 같은 품사로 본다
 _LIGHT = frozenset({"하", "되", "있", "없", "이", "아니", "않", "같"})  # 뜻이 거의 없는 용언은 버린다
 
 
@@ -48,7 +48,7 @@ def _select(tokens: list[Token]) -> list[str]:
     for t in tokens:
         if t.tag in _KEEP_AS_IS:
             out.append(t.form)
-        elif t.tag in _PREDICATE and t.form not in _LIGHT:
+        elif t.tag.split("-")[0] in _PREDICATE and t.form not in _LIGHT:
             out.append(t.form + "다")
     for t in tokens:
         out += _TERMS.get(t.form, [])
