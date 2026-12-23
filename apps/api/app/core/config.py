@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -16,11 +18,14 @@ class Settings(BaseSettings):
     qdrant_api_key: SecretStr | None = None
     # Phase 2.4 (dev-log 51) — 운영 청킹은 Recursive(v5, langchain RecursiveCharacterTextSplitter 700/150)
     collection_name: str = "malssum_poc_v5"
+    # sparse(BM25) 토크나이저. whitespace = 기존 동작(공백 분리), kiwi = 한국어 형태소 분석.
+    # kiwi 는 같은 토크나이저로 sparse 를 다시 만든 컬렉션(scripts/build_sparse_collection.py)과 함께 켠다.
+    sparse_tokenizer: Literal["whitespace", "kiwi"] = "whitespace"
+    # kiwi 일 때 BM25 평균 문서 길이. 로컬 12개 문서 17,897 청크에서 잰 평균 토큰 수 87.7 에서 온 값.
+    sparse_avg_len: float = 88.0
 
     # PostgreSQL
-    database_url: SecretStr = SecretStr(
-        "postgresql+asyncpg://truewords:truewords@localhost:5432/truewords"
-    )
+    database_url: SecretStr = SecretStr("postgresql+asyncpg://truewords:truewords@localhost:5432/truewords")
 
     # Admin JWT
     admin_jwt_secret: SecretStr = SecretStr("change-me-in-production")
@@ -77,8 +82,7 @@ class Settings(BaseSettings):
         """구글 client id·secret 이 모두 설정되고 공백이 아닐 때만 True."""
         secret = self.hoondok_google_client_secret
         return bool(
-            (self.hoondok_google_client_id or "").strip()
-            and (secret.get_secret_value().strip() if secret else "")
+            (self.hoondok_google_client_id or "").strip() and (secret.get_secret_value().strip() if secret else "")
         )
 
     def is_hoondok_push_enabled(self) -> bool:
@@ -141,12 +145,12 @@ class Settings(BaseSettings):
         """GEMINI_TIER 프리셋 적용. 개별 환경변수가 설정되면 그 값을 우선 사용."""
         presets = {
             "free": {
-                "embed_max_chars_per_batch": 31000,   # TPM 30K × 70%
-                "embed_batch_sleep": 60.0,            # TPM 윈도우 리셋 대기
+                "embed_max_chars_per_batch": 31000,  # TPM 30K × 70%
+                "embed_batch_sleep": 60.0,  # TPM 윈도우 리셋 대기
             },
             "paid": {
                 "embed_max_chars_per_batch": 900000,  # TPM 1M (사실상 무제한)
-                "embed_batch_sleep": 3.0,             # RPM 3K 여유
+                "embed_batch_sleep": 3.0,  # RPM 3K 여유
             },
         }
         tier = presets.get(self.gemini_tier, presets["free"])
