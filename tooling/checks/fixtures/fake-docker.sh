@@ -74,7 +74,7 @@ case "$1" in
         exit 0 ;;
       run)
         echo "migrate BACKEND_TAG=${BACKEND_TAG:-}" >> "$F/calls.log"
-        [ -f "$F/migrate_fail" ] && exit 1
+        [ -f "$F/migrate_fail" ] && { echo "DETAIL:  Failing row contains (dummy@example.com)."; exit 1; }
         field "$(ref_of backend)" 3 > "$F/db_head"
         exit 0 ;;
       up)

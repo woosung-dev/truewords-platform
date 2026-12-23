@@ -13,9 +13,23 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
+async def lock_against_deletion(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    """오래 걸리는 일 뒤에 회원 데이터를 저장하기 직전에 부른다. 그사이 탈퇴했으면 False — 저장하면 안 된다.
+
+    탈퇴(IdentityService.delete_account)는 사용자 행을 잠근 채 기록을 지우고 커밋한다. 같은 행을 공유 잠금으로 읽으면
+    저장이 탈퇴보다 앞서 커밋되어 함께 지워지거나, 탈퇴가 끝난 상태를 보고 저장을 그만둔다. 같은 트랜잭션에서 저장해야 한다.
+    """
+    deleted_at = await session.scalar(select(User.deleted_at).where(User.id == user_id).with_for_update(read=True))
+    return deleted_at is None
+
+
 class UserRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def release(self) -> None:
+        """읽기를 끝내 커넥션을 돌려준다 — 비밀번호 확인·외부 로그인 응답을 기다리는 동안 풀을 비우지 않게."""
+        await self.session.commit()
 
     async def get_by_email(self, email: str) -> User | None:
         result = await self.session.execute(select(User).where(User.email == normalize_email(email)))

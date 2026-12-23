@@ -5,16 +5,16 @@ from collections.abc import Sequence
 
 from fastapi import HTTPException
 
-from app.core.errors import NotFoundError
 from app.core.config import settings
+from app.core.errors import NotFoundError
 from app.modules.datasource.chunk_merge import merge_with_dedup
+from app.modules.hoondok.models import VolumeSection
 from app.modules.hoondok.reading.display_text import to_display_text
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_schemas import WordChunk, WordsResponse
 from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.reading.library_schemas import WordSection
 from app.modules.hoondok.reading.library_series import uses_docx_lines
-from app.modules.hoondok.models import VolumeSection
 from app.modules.hoondok.reading.pagination import PAGE_MAX_CHUNKS, build_pages, page_of
 from app.modules.hoondok.reading.section_view import (
     has_text,
@@ -52,11 +52,7 @@ class ReaderContent:
         self.repo, self.client, self.sections = repo, client, sections
 
     async def allowed(self):
-        return {
-            right.volume: right
-            for right in await self.repo.list_rights()
-            if right.allows_full_text
-        }
+        return {right.volume: right for right in await self.repo.list_rights() if right.allows_full_text}
 
     async def words(
         self,
@@ -69,6 +65,7 @@ class ReaderContent:
         """원문 한 구간. 위치 지정 우선순위는 chunk_id > section > chunk_index > page 다."""
         if volume not in await self.allowed():
             raise NotFoundError("원문을 찾을 수 없습니다")
+        await self.repo.release()  # Qdrant 를 기다리는 동안 커넥션을 쥐지 않는다
         # 목차로 들어온 장은 그대로 현재 장이다 — 장 시작이 구간 경계와 어긋나도 앞 장을 보이지 않는다.
         requested: WordSection | None = None
         # Qdrant ID는 UUID 또는 unsigned integer뿐이다. 잘못된 ID도 조회 없이 404로 통일한다.
@@ -78,9 +75,7 @@ class ReaderContent:
         target: int | None = chunk_index
         try:
             if point_id is not None:
-                records = await self.client.retrieve(
-                    settings.collection_name, ids=[point_id]
-                )
+                records = await self.client.retrieve(settings.collection_name, ids=[point_id])
                 if not records or (records[0].payload or {}).get("volume") != volume:
                     raise NotFoundError("원문을 찾을 수 없습니다")
                 index = (records[0].payload or {}).get("chunk_index")
@@ -88,12 +83,10 @@ class ReaderContent:
                     raise NotFoundError("원문을 찾을 수 없습니다")
                 target = index
             volume_filter = build_filter(must=[field_match("volume", volume)])
-            total = await self.client.count(
-                settings.collection_name, count_filter=volume_filter, exact=True
-            )
-            sections = (
-                await self.sections.list_sections(volume) if self.sections is not None else []
-            )
+            total = await self.client.count(settings.collection_name, count_filter=volume_filter, exact=True)
+            sections = await self.sections.list_sections(volume) if self.sections is not None else []
+            if self.sections is not None:
+                await self.sections.release()
             pages = build_pages(total, sections)
             if not chunk_id and section is not None:
                 # chunk_id 가 우선이다 — 검색 결과 진입이 목차 선택보다 구체적이다.
@@ -101,9 +94,7 @@ class ReaderContent:
                 if found is None:
                     raise NotFoundError("원문 구간을 찾을 수 없습니다")
                 target = found.start_chunk_index
-                requested = WordSection(
-                    position=found.position, level=found.level, title=found.title
-                )
+                requested = WordSection(position=found.position, level=found.level, title=found.title)
             if target is not None:
                 page = page_of(pages, target)
             if page < 1 or page > len(pages):
@@ -131,9 +122,7 @@ class ReaderContent:
         current_right = (await self.allowed()).get(volume)
         if current_right is None:
             raise NotFoundError("원문을 찾을 수 없습니다")
-        fetched = sorted(
-            (point_to_search_result(p) for p in points), key=lambda r: r.chunk_index
-        )
+        fetched = sorted((point_to_search_result(p) for p in points), key=lambda r: r.chunk_index)
         previous = {r.chunk_index: r.text for r in fetched}
         ordered = [r for r in fetched if current.start <= r.chunk_index <= current.end]
         if not ordered:
@@ -153,9 +142,7 @@ class ReaderContent:
             chunk.hidden_starts = hidden_starts(chunk.display_text)
         # 책 안 차례만 있는 구간(편 첫머리 등)은 차례를 그대로 보인다 — 빈 화면보다 낫다
         if not any(
-            shows_text(c.display_text, c.view_start, c.view_end, c.hidden_starts)
-            for c in chunks
-            if c.view_end is None
+            shows_text(c.display_text, c.view_start, c.view_end, c.hidden_starts) for c in chunks if c.view_end is None
         ):
             for chunk in chunks:
                 chunk.hidden_starts = hidden_starts(chunk.display_text, keep_toc=True)
@@ -174,9 +161,7 @@ class ReaderContent:
             total_pages=len(pages),
             chunks=chunks,
             body=body,
-            section=requested
-            if requested is not None
-            else await self._section_at(volume, chunks[0].chunk_index),
+            section=requested if requested is not None else await self._section_at(volume, chunks[0].chunk_index),
             section_part=current.part,
             section_parts=current.parts,
             next_page_size=following.size if following else None,
@@ -226,9 +211,7 @@ class ReaderContent:
         if point_id is None:
             return None
         try:
-            records = await self.client.retrieve(
-                settings.collection_name, ids=[point_id]
-            )
+            records = await self.client.retrieve(settings.collection_name, ids=[point_id])
             if not records:
                 return None
             current = point_to_search_result(records[0])
@@ -263,9 +246,7 @@ class ReaderContent:
                 found = point_to_search_result(point)
                 previous[(found.volume, found.chunk_index)] = found.text
         return {
-            (chunk.volume, chunk.chunk_id): self._display(
-                chunk, previous.get((chunk.volume, chunk.chunk_index - 1))
-            )
+            (chunk.volume, chunk.chunk_id): self._display(chunk, previous.get((chunk.volume, chunk.chunk_index - 1)))
             for chunk in chunks
         }
 
@@ -285,6 +266,4 @@ class ReaderContent:
         found = await self.sections.get_section_at(volume, chunk_index)
         if found is None:
             return None
-        return WordSection(
-            position=found.position, level=found.level, title=found.title
-        )
+        return WordSection(position=found.position, level=found.level, title=found.title)

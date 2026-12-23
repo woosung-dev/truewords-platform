@@ -3,12 +3,11 @@
 import uuid
 from typing import Literal
 
-from sqlalchemy import ColumnElement, delete
+from sqlalchemy import ColumnElement, delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
 from app.modules.hoondok.models import CardCollection, CardCollectionItem, CardReceipt
-
 
 # 담을 대상 — ("bookmark", 책갈피 id) 또는 ("meditation", 네 단계 훈독 기록 id)
 ItemTarget = tuple[Literal["bookmark", "meditation"], uuid.UUID]
@@ -84,13 +83,19 @@ class CardCollectionRepository:
 
     # --- 담은 카드 (ENT-HD-032) — 책갈피(card_id) 또는 남긴 훈독 카드(meditation_record_id) -------------
 
-    async def items_for_user(self, user_id: uuid.UUID, collection_id: uuid.UUID | None = None) -> list[CardCollectionItem]:
+    async def items_for_user(
+        self, user_id: uuid.UUID, collection_id: uuid.UUID | None = None
+    ) -> list[CardCollectionItem]:
         """두 종류 항목 모두, 최근 담은 것 먼저. 카드 공개 여부는 서비스가 거른다."""
         q = select(CardCollectionItem).where(CardCollectionItem.user_id == user_id)
         if collection_id is not None:
             q = q.where(CardCollectionItem.collection_id == collection_id)
         q = q.order_by(col(CardCollectionItem.created_at).desc(), col(CardCollectionItem.id).desc())
         return list((await self.session.execute(q)).scalars().all())
+
+    async def count_items(self, user_id: uuid.UUID) -> int:
+        q = select(func.count()).select_from(CardCollectionItem).where(col(CardCollectionItem.user_id) == user_id)
+        return (await self.session.execute(q)).scalar_one()
 
     async def has_receipt(self, user_id: uuid.UUID, card_id: uuid.UUID) -> bool:
         """본인이 받은 책갈피인지(card_receipts)."""

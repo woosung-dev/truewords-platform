@@ -86,3 +86,6 @@ POST /hoondok/me/jeongseong the `duration_days` request property's min was set t
 # 2026-12-18 초대 코드 가입 게이트 제거 — 선택 필드였고 운영에서 꺼져 있었다. 우리 웹은 이 필드를 보내지 않는다.
 POST /hoondok/auth/oauth/{provider}/start removed the request property `invite_code`
 POST /hoondok/auth/signup removed the request property `invite_code`
+# 2026-12-23 상한 없는 목록이 단일 워커를 몇 초씩 멈추던 것을 막는다. 회원 한 명의 모음은 최대 101개(기본 1 + 만든 100)라 정상 호출은 그대로 통한다.
+PUT /hoondok/me/cards/{card_id}/collections the `collection_ids` request property's maxItems was set to `101`
+PUT /hoondok/me/meditate/record/cards/{record_id}/collections the `collection_ids` request property's maxItems was set to `101`

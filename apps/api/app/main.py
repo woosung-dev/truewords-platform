@@ -4,84 +4,94 @@ from contextlib import asynccontextmanager
 # 앱 로거가 INFO 레벨 출력하도록 기본 설정
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
+import asyncio
+
 from fastapi import Depends, FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from pydantic.json_schema import models_json_schema
 
-import asyncio
-
-from app.modules.admin.ingest_worker import shutdown_worker as shutdown_ingest_worker
-from app.modules.qdrant.factory import get_raw_client
+from app.core.common.body_limits import DEFAULT_BODY_LIMIT
 from app.core.common.database import engine, init_db
-from app.core.common.event_loop import set_main_loop as set_ingest_main_loop  # audit 2차 B-3 — data_router re-export chain 정리
+from app.core.common.event_loop import (
+    set_main_loop as set_ingest_main_loop,  # audit 2차 B-3 — data_router re-export chain 정리
+)
 from app.core.config import settings
 from app.core.sentry import init_sentry
+from app.modules.admin.ingest_worker import shutdown_worker as shutdown_ingest_worker
+from app.modules.qdrant.factory import get_raw_client
 
 logger = logging.getLogger(__name__)
-from app.modules.chat.router import router as chat_router
-from app.modules.chat.stream_schemas import STREAM_EVENT_MODELS
-from app.modules.chatbot.router import router as chatbot_router, admin_router as chatbot_admin_router
-from app.modules.admin.dependencies import require_admin_gate
-from app.modules.admin.router import router as admin_router
-from app.modules.admin.analytics_router import router as analytics_router
-from app.modules.admin.rag_trace_router import router as rag_trace_router
-from app.modules.admin.data_router import router as admin_data_router
-from app.modules.datasource.router import router as datasource_router
-from app.modules.datasource.chunks_router import chunks_router
-from app.modules.hoondok.hero.router import router as hero_router, admin_router as hero_admin_router
-from app.modules.hoondok.practice.router import router as hoondok_router
-from app.modules.hoondok.reading.journey_router import router as journey_router
-from app.modules.hoondok.reading.library_router import router as hoondok_library_router
-from app.modules.hoondok.content_admin.rights_admin_router import router as rights_admin_router
-from app.modules.hoondok.notify.client_errors import router as client_errors_router
-from app.modules.hoondok.notify.notifications_router import router as hoondok_notifications_router
-from app.modules.hoondok.content_admin.source_router import router as source_admin_router
-from app.modules.hoondok.content_admin.summary_router import router as summary_router, admin_router as summary_admin_router
-from app.modules.hoondok.content_admin.ai_daily_router import router as ai_daily_router, admin_router as ai_daily_admin_router
-from app.modules.hoondok.reading.tts_router import router as hoondok_tts_router
-from app.modules.hoondok.cards.cards_router import router as hoondok_cards_router
-from app.modules.hoondok.collections.collections_router import router as hoondok_collections_router
-from app.modules.hoondok.cards.cards_admin_router import cards_admin_router
-from app.modules.hoondok.notices.notices_router import router as hoondok_notices_router
-from app.modules.hoondok.bgm.bgm_router import admin_router as bgm_admin_router
-from app.modules.hoondok.bgm.bgm_router import router as hoondok_bgm_router
-from app.modules.hoondok.share.share_router import admin_router as meditation_share_admin_router
-from app.modules.hoondok.share.share_router import router as hoondok_share_router
-from app.modules.hoondok.meditate_record.record_router import router as hoondok_meditate_record_router
-from app.modules.hoondok.notes.notes_router import router as hoondok_notes_router
-from app.modules.hoondok.read_ranges.read_ranges_router import router as hoondok_read_ranges_router
-from app.modules.hoondok.recent_searches.recent_searches_router import router as hoondok_recent_searches_router
-from app.modules.hoondok.user_prefs.user_prefs_router import router as hoondok_user_prefs_router
-from app.modules.hoondok.personal.personal_router import router as hoondok_personal_router
-from app.modules.hoondok.weekly.weekly_router import router as hoondok_weekly_router
-from app.modules.hoondok.notices.notices_admin_router import notices_admin_router
-from app.modules.hoondok.inquiries.router import admin_router as inquiries_admin_router, router as inquiries_router
-from app.modules.hoondok.official.official_admin_router import official_admin_router
-from app.modules.hoondok.library_categories.library_categories_admin_router import library_categories_admin_router
-from app.modules.hoondok.official.official_router import official_router as hoondok_official_router
-from app.modules.hoondok.stats.stats_admin_router import stats_admin_router
-from app.modules.hoondok.ask.public_questions_router import router as hoondok_public_questions_router
-from app.modules.hoondok.ask.asks_router import router as hoondok_asks_router
-from app.modules.hoondok.ask.public_questions_admin_router import public_questions_admin_router
-from app.modules.admin.answer_term_router import admin_router as answer_terms_admin_router
-from app.modules.identity.router import router as identity_router
 from app.core.common.exception_handlers import (
     ask_daily_limit_handler,
     embedding_failed_handler,
     identity_error_handler,
     input_blocked_handler,
     push_disabled_handler,
-    tts_error_handler,
     rate_limit_handler,
+    request_validation_handler,
     search_failed_handler,
     session_ownership_handler,
+    tts_error_handler,
     unhandled_exception_handler,
 )
 from app.core.common.middleware import HoondokAccessLogFilter, RequestIdMiddleware
+from app.modules.admin.analytics_router import router as analytics_router
+from app.modules.admin.answer_term_router import admin_router as answer_terms_admin_router
+from app.modules.admin.data_router import router as admin_data_router
+from app.modules.admin.dependencies import require_admin_gate
+from app.modules.admin.rag_trace_router import router as rag_trace_router
+from app.modules.admin.router import router as admin_router
 from app.modules.chat.exceptions import SessionOwnershipError
+from app.modules.chat.router import router as chat_router
+from app.modules.chat.stream_schemas import STREAM_EVENT_MODELS
+from app.modules.chatbot.router import admin_router as chatbot_admin_router
+from app.modules.chatbot.router import router as chatbot_router
+from app.modules.datasource.chunks_router import chunks_router
+from app.modules.datasource.router import router as datasource_router
+from app.modules.hoondok.ask.asks_router import router as hoondok_asks_router
+from app.modules.hoondok.ask.public_questions_admin_router import public_questions_admin_router
+from app.modules.hoondok.ask.public_questions_router import router as hoondok_public_questions_router
+from app.modules.hoondok.bgm.bgm_router import admin_router as bgm_admin_router
+from app.modules.hoondok.bgm.bgm_router import router as hoondok_bgm_router
+from app.modules.hoondok.cards.cards_admin_router import cards_admin_router
+from app.modules.hoondok.cards.cards_router import router as hoondok_cards_router
+from app.modules.hoondok.collections.collections_router import router as hoondok_collections_router
+from app.modules.hoondok.content_admin.ai_daily_router import admin_router as ai_daily_admin_router
+from app.modules.hoondok.content_admin.ai_daily_router import router as ai_daily_router
+from app.modules.hoondok.content_admin.rights_admin_router import router as rights_admin_router
+from app.modules.hoondok.content_admin.source_router import router as source_admin_router
+from app.modules.hoondok.content_admin.summary_router import admin_router as summary_admin_router
+from app.modules.hoondok.content_admin.summary_router import router as summary_router
 from app.modules.hoondok.exceptions import AskDailyLimitError, PushDisabledError, TtsError
+from app.modules.hoondok.hero.router import admin_router as hero_admin_router
+from app.modules.hoondok.hero.router import router as hero_router
+from app.modules.hoondok.inquiries.router import admin_router as inquiries_admin_router
+from app.modules.hoondok.inquiries.router import router as inquiries_router
+from app.modules.hoondok.library_categories.library_categories_admin_router import library_categories_admin_router
+from app.modules.hoondok.meditate_record.record_router import router as hoondok_meditate_record_router
+from app.modules.hoondok.notes.notes_router import router as hoondok_notes_router
+from app.modules.hoondok.notices.notices_admin_router import notices_admin_router
+from app.modules.hoondok.notices.notices_router import router as hoondok_notices_router
+from app.modules.hoondok.notify.client_errors import router as client_errors_router
+from app.modules.hoondok.notify.notifications_router import router as hoondok_notifications_router
+from app.modules.hoondok.official.official_admin_router import official_admin_router
+from app.modules.hoondok.official.official_router import official_router as hoondok_official_router
+from app.modules.hoondok.personal.personal_router import router as hoondok_personal_router
+from app.modules.hoondok.practice.router import router as hoondok_router
+from app.modules.hoondok.read_ranges.read_ranges_router import router as hoondok_read_ranges_router
+from app.modules.hoondok.reading.journey_router import router as journey_router
+from app.modules.hoondok.reading.library_router import router as hoondok_library_router
+from app.modules.hoondok.reading.tts_router import router as hoondok_tts_router
+from app.modules.hoondok.recent_searches.recent_searches_router import router as hoondok_recent_searches_router
+from app.modules.hoondok.share.share_router import admin_router as meditation_share_admin_router
+from app.modules.hoondok.share.share_router import router as hoondok_share_router
+from app.modules.hoondok.stats.stats_admin_router import stats_admin_router
+from app.modules.hoondok.user_prefs.user_prefs_router import router as hoondok_user_prefs_router
+from app.modules.hoondok.weekly.weekly_router import router as hoondok_weekly_router
 from app.modules.identity.exceptions import IdentityError
+from app.modules.identity.router import router as identity_router
 from app.modules.safety.exceptions import InputBlockedError, RateLimitExceededError
 from app.modules.search.exceptions import EmbeddingFailedError, SearchFailedError
 
@@ -136,6 +146,9 @@ app = FastAPI(
     title="TrueWords RAG Platform",
     version="0.2.0",
     lifespan=lifespan,
+    max_body_size=DEFAULT_BODY_LIMIT,
+    # 운영에서는 API 문서(/docs·/redoc·/openapi.json)를 열지 않는다. 계약 생성은 app.openapi() 를 직접 부른다.
+    openapi_url=None if settings.environment == "production" else "/openapi.json",
 )
 
 # 요청 추적 ID 미들웨어
@@ -163,6 +176,8 @@ app.add_exception_handler(TtsError, tts_error_handler)  # type: ignore[arg-type]
 app.add_exception_handler(AskDailyLimitError, ask_daily_limit_handler)  # type: ignore[arg-type]
 app.add_exception_handler(IdentityError, identity_error_handler)  # type: ignore[arg-type]
 
+app.add_exception_handler(RequestValidationError, request_validation_handler)
+
 # Catch-all — 반드시 마지막에 등록 (구체 예외 핸들러가 먼저 매칭되도록)
 app.add_exception_handler(Exception, unhandled_exception_handler)  # type: ignore[arg-type]
 
@@ -180,7 +195,9 @@ app.include_router(summary_router)
 app.include_router(ai_daily_router)
 app.include_router(hoondok_tts_router)  # 훈독 AI 낭독 목소리 /hoondok/tts/* (PLAN-HD-011)
 app.include_router(hoondok_cards_router)  # 오늘의 책갈피 /hoondok/cards·me/cards (PLAN-HD-012)
-app.include_router(hoondok_collections_router)  # 나만의 모음 /hoondok/me/collections·me/cards/{id}/collections (API-HD-100~106)
+app.include_router(
+    hoondok_collections_router
+)  # 나만의 모음 /hoondok/me/collections·me/cards/{id}/collections (API-HD-100~106)
 app.include_router(hoondok_notices_router)  # 공지 /hoondok/notices (API-HD-078·079)
 app.include_router(hoondok_bgm_router)  # 훈독 배경음 /hoondok/bgm (API-HD-083·084)
 app.include_router(hoondok_share_router)  # 훈독 나눔 /hoondok/meditate/shares·me/meditate/share (API-HD-087·088)
@@ -191,7 +208,9 @@ app.include_router(hoondok_user_prefs_router)  # 화면 설정 /hoondok/me/prefs
 app.include_router(hoondok_recent_searches_router)  # 최근 검색 /hoondok/me/recent-searches (API-HD-122~125)
 app.include_router(hoondok_personal_router)  # 맞춤 첫 말씀 답 /hoondok/me/personal (API-HD-126~128)
 app.include_router(hoondok_weekly_router)  # 이번 주 책갈피 /hoondok/me/weekly-bookmark(s) (API-HD-134~137)
-app.include_router(hoondok_official_router)  # 공식 정성 /hoondok/official-jeongseong·me/official-jeongseong (API-HD-132·133·138)
+app.include_router(
+    hoondok_official_router
+)  # 공식 정성 /hoondok/official-jeongseong·me/official-jeongseong (API-HD-132·133·138)
 app.include_router(hoondok_public_questions_router)  # 공개 질문 /hoondok/questions·me/questions (DEC-PWA-025)
 app.include_router(hoondok_asks_router)  # 훈독 AI 질문 /hoondok/ask/stream·me/asks — 로그인·하루 횟수 (DEC-PWA-025 2차)
 app.include_router(identity_router)  # 훈독 계정 /hoondok/auth/* — 쿠키 hoondok_token (Phase 2)
@@ -213,14 +232,24 @@ app.include_router(source_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(rights_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(cards_admin_router, dependencies=_ADMIN_GATE)  # 책갈피 풀 /admin/hoondok/cards (PLAN-HD-012)
 app.include_router(bgm_admin_router, dependencies=_ADMIN_GATE)  # 훈독 배경음 /admin/hoondok/bgm (API-HD-085·086)
-app.include_router(meditation_share_admin_router, dependencies=_ADMIN_GATE)  # 훈독 나눔 숨김 /admin/hoondok/meditate-shares (API-HD-089·090)
-app.include_router(notices_admin_router, dependencies=_ADMIN_GATE)  # 공지·분류 /admin/hoondok/notices·notice-categories (API-HD-080~082)
+app.include_router(
+    meditation_share_admin_router, dependencies=_ADMIN_GATE
+)  # 훈독 나눔 숨김 /admin/hoondok/meditate-shares (API-HD-089·090)
+app.include_router(
+    notices_admin_router, dependencies=_ADMIN_GATE
+)  # 공지·분류 /admin/hoondok/notices·notice-categories (API-HD-080~082)
 app.include_router(hero_admin_router, dependencies=_ADMIN_GATE)
 app.include_router(inquiries_admin_router, dependencies=_ADMIN_GATE)
-app.include_router(official_admin_router, dependencies=_ADMIN_GATE)  # 공식 정성 /admin/hoondok/official-jeongseongs (API-HD-129~131)
-app.include_router(library_categories_admin_router, dependencies=_ADMIN_GATE)  # 서고 분류 /admin/hoondok/library-categories (API-HD-148~151)
+app.include_router(
+    official_admin_router, dependencies=_ADMIN_GATE
+)  # 공식 정성 /admin/hoondok/official-jeongseongs (API-HD-129~131)
+app.include_router(
+    library_categories_admin_router, dependencies=_ADMIN_GATE
+)  # 서고 분류 /admin/hoondok/library-categories (API-HD-148~151)
 app.include_router(stats_admin_router, dependencies=_ADMIN_GATE)  # 오늘 운영 요약 /admin/hoondok/stats (API-HD-073)
-app.include_router(public_questions_admin_router, dependencies=_ADMIN_GATE)  # 공개 질문 검수 /admin/hoondok/questions (DEC-PWA-025)
+app.include_router(
+    public_questions_admin_router, dependencies=_ADMIN_GATE
+)  # 공개 질문 검수 /admin/hoondok/questions (DEC-PWA-025)
 app.include_router(answer_terms_admin_router, dependencies=_ADMIN_GATE)  # 답변 용어 치환 /admin/answer-term-rules
 
 
@@ -243,9 +272,7 @@ def custom_openapi():
         # 훈독 AI 질문(/hoondok/ask/stream)은 /chat/stream 과 같은 이벤트 계약을 쓴다.
         for path in ("/chat/stream", "/hoondok/ask/stream"):
             operation = schema["paths"][path]["post"]
-            operation["responses"]["200"]["content"] = {
-                "text/event-stream": {"schema": {"type": "string"}}
-            }
+            operation["responses"]["200"]["content"] = {"text/event-stream": {"schema": {"type": "string"}}}
             operation["x-sse-events"] = {
                 event: {"$ref": f"#/components/schemas/{model.__name__}"}
                 for event, model in STREAM_EVENT_MODELS.items()

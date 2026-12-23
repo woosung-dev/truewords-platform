@@ -1,3 +1,4 @@
+import { ApiError } from "@truewords/api-client-ts";
 import type { InquiryInput, InquiryReceipt } from "@truewords/api-client-ts/types";
 import { CheckCircle, Undo2 } from "lucide-react";
 import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
@@ -176,8 +177,14 @@ export function Feedback() {
       });
       if (!result?.id) throw Error();
       setSent(true);
-    } catch {
-      setError("접수하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } catch (error) {
+      // 사진 보관 한도에 닿으면 서버가 사진만 거절한다 — 글은 보낼 수 있다고 알린다.
+      const photoRefused = image && error instanceof ApiError && error.status === 503;
+      setError(
+        photoRefused
+          ? "지금은 사진을 받을 수 없어요. 사진을 빼고 보내 주세요."
+          : "접수하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      );
     } finally {
       setBusy(false);
     }

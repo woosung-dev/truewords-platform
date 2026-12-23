@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
+from app.core.common.clock import utcnow
 from app.core.config import settings
 from app.main import app
 from app.modules.chat.exceptions import SessionOwnershipError
@@ -33,8 +34,8 @@ from app.modules.chat.schemas import ChatRequest
 from app.modules.chat.service import ChatService
 from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.ask.asks_service import AskService, next_reset
-from app.modules.hoondok.dependencies import get_ask_chat_service, get_ask_repository, get_public_question_repository
 from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
+from app.modules.hoondok.dependencies import get_ask_chat_service, get_ask_repository, get_public_question_repository
 from app.modules.hoondok.models import (
     AskThread,
     AskTurn,
@@ -46,7 +47,7 @@ from app.modules.hoondok.models import (
 )
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository
 from app.modules.identity.models import User
-from app.modules.identity.repository import UserRepository
+from app.modules.identity.repository import UserRepository, lock_against_deletion
 from app.modules.identity.service import IdentityService
 from app.modules.safety.rate_limiter import get_rate_limiter
 
@@ -82,6 +83,7 @@ class FakeChatService(ChatService):
         assert ctx.session is not None
         answer = f"{request.query}에 대한 답"
         mode = request.answer_mode or "standard"
+        await self.session_stage.save(ctx)
         message = await self.chat_repo.create_message(
             SessionMessage(
                 session_id=ctx.session.id,
@@ -98,7 +100,14 @@ class FakeChatService(ChatService):
         await self.chat_repo.commit()
         sources = {
             "sources": [
-                {"volume": "001권", "text": "근거", "score": 0.9, "source": "A", "chunk_id": "chunk-1", "display_name": "말씀선집 1권"}
+                {
+                    "volume": "001권",
+                    "text": "근거",
+                    "score": 0.9,
+                    "source": "A",
+                    "chunk_id": "chunk-1",
+                    "display_name": "말씀선집 1권",
+                }
             ],
             "session_id": str(ctx.session.id),
             "message_id": str(message.id),
@@ -114,16 +123,14 @@ class FakeChatService(ChatService):
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in TABLES])
     session = AsyncSession(engine, expire_on_commit=False)
     chatbots = MagicMock()
     chatbots.get_config_id = AsyncMock(return_value=None)
     chatbots.build_runtime_config = AsyncMock(return_value=None)
-    chat = FakeChatService(chat_repo=ChatRepository(session), chatbot_service=chatbots)
+    chat = FakeChatService(chat_repo=ChatRepository(session, lock_against_deletion), chatbot_service=chatbots)
     users = UserRepository(session)
     app.dependency_overrides[get_ask_chat_service] = lambda: chat
     app.dependency_overrides[get_ask_repository] = lambda: AskRepository(session)
@@ -137,7 +144,12 @@ async def ctx():
     try:
         yield client
     finally:
-        for provider in (get_ask_chat_service, get_ask_repository, get_public_question_repository, get_identity_repository):
+        for provider in (
+            get_ask_chat_service,
+            get_ask_repository,
+            get_public_question_repository,
+            get_identity_repository,
+        ):
             app.dependency_overrides.pop(provider, None)
         await session.close()
         await engine.dispose()
@@ -298,11 +310,13 @@ def test_ask_stream_pipeline_has_no_semantic_cache():
     from app.modules.hoondok.dependencies import get_ask_chat_service
 
     service = asyncio.run(
-        get_ask_chat_service(chat_repo=MagicMock(), chatbot_service=MagicMock(), ingestion_repo=MagicMock())
+        get_ask_chat_service(session=MagicMock(), chatbot_service=MagicMock(), ingestion_repo=MagicMock())
     )
     assert service.cache_service is None
     assert service.cache_check_stage.cache_service is None
     assert service.persist_stage.cache_service is None
+    # 답을 만드는 사이 탈퇴한 회원의 질문은 저장하지 않는다 — 확인 함수가 실제 조립에 들어 있어야 한다
+    assert vars(service.chat_repo)["_owner_guard"] is lock_against_deletion
 
 
 @pytest.mark.asyncio
@@ -491,6 +505,27 @@ async def test_delete_for_user_purges_asks(ctx: TestClient):
     assert all(t.user_id != me.id for t in (await session.execute(select(AskThread))).scalars().all())
 
 
+@pytest.mark.asyncio
+async def test_answer_finished_after_account_deletion_is_not_kept(ctx: TestClient, monkeypatch):
+    """답을 만드는 사이 계정이 삭제되면, 뒤늦게 저장된 질문·답·횟수를 남기지 않는다."""
+    me = await login(ctx)
+    session: AsyncSession = vars(ctx)["session"]
+    chat: FakeChatService = vars(ctx)["chat"]
+    original = chat.session_stage.execute
+
+    async def delete_account_meanwhile(context: ChatContext) -> ChatContext:
+        await AskRepository(session).delete_for_user(me.id)
+        me.deleted_at = utcnow()
+        session.add(me)
+        await session.commit()
+        return await original(context)
+
+    monkeypatch.setattr(chat.session_stage, "execute", delete_account_meanwhile)
+    assert ask(ctx).status_code == 403  # 첫 답 조각 전이라 오류 응답이 된다
+    for model in (ResearchSession, SessionMessage, AnswerCitation, AskThread, AskTurn):
+        assert (await session.execute(select(model))).scalars().all() == [], model.__name__
+
+
 # --- 공개 질문 질문 수(ask_count) -----------------------------------------------------
 
 
@@ -587,3 +622,13 @@ async def test_public_ask_count_failure_keeps_turn_and_quota(ctx: TestClient, mo
     assert await session.get(AskTurn, message_id) is not None  # 턴은 기록됨
     assert quota(ctx)["used"] == 1  # 환불 없음
     assert await ask_count(ctx, qid) == 0
+
+
+@pytest.mark.asyncio
+async def test_padding_around_a_question_is_dropped_before_length_check(ctx: TestClient):
+    """길이는 앞뒤 공백을 뺀 값으로 재므로, 저장·전달도 같은 값이어야 1000자 제한을 공백으로 넘지 못한다."""
+    await login(ctx)
+    res = ask(ctx, "참사랑이란?" + " \x1c\n" * 20_000)
+    assert res.status_code == 200
+    rows = (await vars(ctx)["session"].execute(select(SessionMessage))).scalars().all()
+    assert {m.content for m in rows} == {"참사랑이란?", "참사랑이란?에 대한 답"}

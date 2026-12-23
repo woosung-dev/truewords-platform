@@ -18,6 +18,7 @@ class AdminService:
 
     async def login(self, data: AdminLoginRequest) -> AdminLoginResponse:
         user = await self.repo.get_user_by_email(data.email)
+        await self.repo.commit()  # bcrypt 차례를 기다리는 동안 커넥션을 쥐지 않는다
         # 없는 계정도 bcrypt 를 돌려 응답 시간으로 관리자 이메일이 드러나지 않게 한다.
         # bcrypt 는 CPU 를 오래 쓰므로 스레드에서 돌려 단일 워커 이벤트 루프를 막지 않는다.
         ok = await asyncio.to_thread(verify_login_password, data.password, user.hashed_password if user else None)
@@ -31,9 +32,7 @@ class AdminService:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="비활성화된 계정입니다",
             )
-        token = create_access_token(
-            {"sub": str(user.id), "role": user.role, "email": user.email}
-        )
+        token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
         return AdminLoginResponse(access_token=token)
 
     async def create_admin(self, data: CreateAdminRequest, *, commit: bool = True) -> AdminUser:
@@ -126,15 +125,11 @@ class AdminService:
             )
         return user
 
-    async def list_admins(
-        self, limit: int = 100, offset: int = 0
-    ) -> list[AdminUser]:
+    async def list_admins(self, limit: int = 100, offset: int = 0) -> list[AdminUser]:
         """관리자 계정 목록 조회 (읽기 전용)."""
         return await self.repo.list_users(limit=limit, offset=offset)
 
-    async def get_audit_logs(
-        self, limit: int = 50, offset: int = 0
-    ) -> list[AdminAuditLog]:
+    async def get_audit_logs(self, limit: int = 50, offset: int = 0) -> list[AdminAuditLog]:
         """감사 로그 조회."""
         return await self.repo.get_audit_logs(limit=limit, offset=offset)
 

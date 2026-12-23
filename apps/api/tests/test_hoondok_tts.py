@@ -10,7 +10,7 @@ import base64
 import json
 import uuid
 from datetime import date, datetime, timedelta, timezone
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
@@ -21,10 +21,7 @@ from sqlmodel import SQLModel, select
 
 from app.main import app
 from app.modules.hoondok.dependencies import get_tts_service
-from app.modules.hoondok.reading.display_text import to_display_text
 from app.modules.hoondok.exceptions import TtsError
-from app.modules.hoondok.reading.journey_repository import JourneyRepository
-from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.models import (
     ContentRight,
     DailyReading,
@@ -33,11 +30,15 @@ from app.modules.hoondok.models import (
     TtsUsage,
 )
 from app.modules.hoondok.practice.repository import JeongseongRepository
+from app.modules.hoondok.reading import tts_service
+from app.modules.hoondok.reading.display_text import to_display_text
+from app.modules.hoondok.reading.journey_repository import JourneyRepository
+from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.reading.tts_google import (
-    TTS_ENDPOINT,
-    TtsUpstreamError,
     MAX_CHARS_PER_REQUEST,
     MAX_CHARS_PER_SENTENCE,
+    TTS_ENDPOINT,
+    TtsUpstreamError,
     split_for_synthesis,
     split_sentences,
     synthesize_mp3,
@@ -66,9 +67,7 @@ NOW = datetime(2026, 9, 25, 3, 0, tzinfo=timezone.utc)  # aware UTC (clock.utcno
 
 @pytest.fixture
 async def db():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
@@ -124,6 +123,12 @@ def _make(
     return service, qdrant, synth
 
 
+async def _request(db, tmp_path, voice: str, **options):
+    """동시 요청 1건 — 운영처럼 요청마다 자기 세션을 쓴다."""
+    async with AsyncSession(db.bind, expire_on_commit=False) as session:
+        return await _make(session, tmp_path, **options)[0].chunk_audio(CHUNK_ID, voice, USER)
+
+
 async def _allow(session, volume: str = "v", **scopes) -> None:
     session.add(ContentRight(volume=volume, work_title="표시 제목", status="allowed", **scopes))
     await session.commit()
@@ -173,19 +178,39 @@ async def test_other_voice_is_separate_cache_entry(db, tmp_path):
 @pytest.mark.asyncio
 async def test_concurrent_same_key_synthesizes_once(db, tmp_path):
     await _allow(db, scope_full_text=True)
+
     async def slow(voice_name, text):
         await asyncio.sleep(0.05)
         return MP3
 
     synth = AsyncMock(side_effect=slow)
-    service, _, _ = _make(db, tmp_path, synth=synth)
-    results = await asyncio.gather(*(service.chunk_audio(CHUNK_ID, "aoede", USER) for _ in range(3)))
+    results = await asyncio.gather(*(_request(db, tmp_path, "aoede", synth=synth) for _ in range(3)))
     assert synth.await_count == 1
     assert sorted(r.is_cached for r in results) == [False, True, True]
     assert len(await _usage(db)) == 1
 
 
 # --- 월 상한 · 꺼짐 · 잘못된 요청 ------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_same_key_waiters_do_not_hold_connection(db, tmp_path):
+    """같은 문장의 합성을 기다리는 요청은 DB 커넥션을 쥐지 않는다 — 한 사람이 풀을 다 채울 수 있었다."""
+    await _allow(db, scope_full_text=True)
+    service, _, _ = _make(db, tmp_path)
+    seen: list[bool] = []
+
+    class Lock:
+        def __init__(self, _key: str) -> None: ...
+
+        async def __aenter__(self) -> None:
+            seen.append(db.in_transaction())
+
+        async def __aexit__(self, *_exc: object) -> None: ...
+
+    with patch.object(tts_service, "_KeyLock", Lock):
+        await service.chunk_audio(CHUNK_ID, "sulafat", USER)
+    assert seen == [False]
 
 
 @pytest.mark.asyncio
@@ -208,9 +233,13 @@ async def test_monthly_limit_blocks_new_synthesis_but_serves_cache(db, tmp_path)
 
 @pytest.mark.asyncio
 async def test_voices_reports_limit_reached_from_month_sum(db, tmp_path):
-    db.add_all([TtsUsage(month=MONTH, voice="sulafat", chars=600, cache_key="a"),
-                TtsUsage(month=MONTH, voice="aoede", chars=400, cache_key="b"),
-                TtsUsage(month="2026-08", voice="aoede", chars=99_999, cache_key="c")])
+    db.add_all(
+        [
+            TtsUsage(month=MONTH, voice="sulafat", chars=600, cache_key="a"),
+            TtsUsage(month=MONTH, voice="aoede", chars=400, cache_key="b"),
+            TtsUsage(month="2026-08", voice="aoede", chars=99_999, cache_key="c"),
+        ]
+    )
     await db.commit()
     service, _, _ = _make(db, tmp_path, limit=1000)
     assert (await service.voices()).limit_reached
@@ -307,8 +336,9 @@ def _transport(statuses: list[int], seen: list[httpx.Request]):
 async def test_google_request_shape_and_retry_once_on_5xx():
     seen: list[httpx.Request] = []
     async with httpx.AsyncClient(transport=_transport([503, 200], seen)) as client:
-        audio = await synthesize_mp3("안녕하세요.", voice_name="ko-KR-Chirp3-HD-Aoede", speaking_rate=0.9,
-                                     api_key="secret-key", client=client)
+        audio = await synthesize_mp3(
+            "안녕하세요.", voice_name="ko-KR-Chirp3-HD-Aoede", speaking_rate=0.9, api_key="secret-key", client=client
+        )
     assert audio == b"mp3!"
     assert len(seen) == 2
     request = seen[0]
@@ -371,7 +401,9 @@ def test_split_for_synthesis_keeps_requests_under_limit():
 
 def test_split_for_synthesis_breaks_long_sentence_even_when_paragraph_is_short():
     # 운영 재현: 단락은 1,400자 미만이지만 한 문장이 433자라 Google 이 400 "sentences that are too long" 을 냈다.
-    long_sentence = "그러나 그들이 타락됨으로 인하여 이것이 사탄의 침범을 당하였기 때문에, " * 12 + "세울 수 없게 되었다."
+    long_sentence = (
+        "그러나 그들이 타락됨으로 인하여 이것이 사탄의 침범을 당하였기 때문에, " * 12 + "세울 수 없게 되었다."
+    )
     text = f"짧은 앞 문장이다. {long_sentence} 짧은 뒤 문장이다."
     assert len(text) < MAX_CHARS_PER_REQUEST
     pieces = split_for_synthesis(text)
@@ -385,7 +417,9 @@ def test_split_sentences_returns_each_sentence_and_breaks_long_ones():
     assert split_sentences(text) == ["첫 문장이다.", "정말인가?", "그렇다!", "끝"]
     assert split_sentences("") == []
     assert split_sentences("  짧다.  ") == ["짧다."]
-    long_sentence = "그러나 그들이 타락됨으로 인하여 이것이 사탄의 침범을 당하였기 때문에, " * 12 + "세울 수 없게 되었다."
+    long_sentence = (
+        "그러나 그들이 타락됨으로 인하여 이것이 사탄의 침범을 당하였기 때문에, " * 12 + "세울 수 없게 되었다."
+    )
     text = f"앞 문장이다. {long_sentence} 뒤 문장이다."
     pieces = split_sentences(text)
     assert pieces[0] == "앞 문장이다." and pieces[-1] == "뒤 문장이다."
@@ -397,7 +431,12 @@ def test_split_sentences_returns_each_sentence_and_breaks_long_ones():
 def test_split_sentences_attaches_list_numbers_to_the_next_sentence():
     # 가정맹세처럼 "2." 번호만 따로 떨어지면 0.3초짜리 소리와 요청이 하나 더 생긴다.
     text = "맹세하나이다. 2. 천일국 주인 우리 가정은 맹세하나이다. 3. 끝 문장이다. 4."
-    assert split_sentences(text) == ["맹세하나이다.", "2. 천일국 주인 우리 가정은 맹세하나이다.", "3. 끝 문장이다.", "4."]
+    assert split_sentences(text) == [
+        "맹세하나이다.",
+        "2. 천일국 주인 우리 가정은 맹세하나이다.",
+        "3. 끝 문장이다.",
+        "4.",
+    ]
 
 
 SENTENCES = ["하나님은 사랑과 진리와 생명의 본체이십니다.", "참부모님께서는 실체로 오셨습니다."]
@@ -558,10 +597,9 @@ async def test_concurrent_different_keys_cannot_overshoot_monthly_limit(db, tmp_
         return MP3
 
     synth = AsyncMock(side_effect=slow)
-    service, _, _ = _make(db, tmp_path, limit=len(text) + 5, synth=synth)
     results = await asyncio.gather(
-        service.chunk_audio(CHUNK_ID, "sulafat", USER),
-        service.chunk_audio(CHUNK_ID, "aoede", USER),
+        _request(db, tmp_path, "sulafat", limit=len(text) + 5, synth=synth),
+        _request(db, tmp_path, "aoede", limit=len(text) + 5, synth=synth),
         return_exceptions=True,
     )
     errors = [r for r in results if isinstance(r, TtsError)]
@@ -576,8 +614,16 @@ async def test_user_daily_limit_is_per_user_and_rolling_24h(db, tmp_path):
     text = normalize_for_speech(CHUNK_TEXT)
     other = uuid.uuid4()
     # 25시간 전 사용량은 창 밖이라 세지 않는다.
-    db.add(TtsUsage(month=MONTH, voice="aoede", chars=10_000, cache_key="old", user_id=USER,
-                    created_at=NOW - timedelta(hours=25)))
+    db.add(
+        TtsUsage(
+            month=MONTH,
+            voice="aoede",
+            chars=10_000,
+            cache_key="old",
+            user_id=USER,
+            created_at=NOW - timedelta(hours=25),
+        )
+    )
     await db.commit()
     service, _, synth = _make(db, tmp_path, user_limit=len(text) + 5)
 

@@ -5,10 +5,12 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
+from app.core.common.clock import utcnow
 from app.core.config import settings
 from app.core.errors import NotFoundError
 from app.modules.admin.service import AdminService
-from app.core.common.clock import utcnow
+from app.modules.hoondok.media import read_image
+from app.modules.hoondok.models import ContentRight, PassageHighlight, SeriesCover
 from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.reading.library_schemas import (
     BulkRightsInput,
@@ -28,8 +30,6 @@ from app.modules.hoondok.reading.library_schemas import (
     SeriesVolume,
 )
 from app.modules.hoondok.reading.library_series import series_title, volume_label, volume_sort_key
-from app.modules.hoondok.media import read_image
-from app.modules.hoondok.models import ContentRight, PassageHighlight, SeriesCover
 from app.modules.qdrant import RawQdrantClient
 
 DEFAULT_GRADE = "R"
@@ -62,9 +62,7 @@ def majority_grade(grades: list[str]) -> str:
 
 
 class LibraryService:
-    def __init__(
-        self, repo: LibraryRepository, client: RawQdrantClient, media_dir: str | Path | None = None
-    ) -> None:
+    def __init__(self, repo: LibraryRepository, client: RawQdrantClient, media_dir: str | Path | None = None) -> None:
         self.repo = repo
         # 표시 목록의 발췌(API-HD-026 `excerpt=true`)만 Qdrant 를 읽는다.
         self.client = client
@@ -95,9 +93,7 @@ class LibraryService:
     # --- API-HD-023 시리즈 상세 ---------------------------------------------
 
     async def series_detail(self, series: str) -> SeriesDetailResponse:
-        rights = [
-            r for r in await self._rights() if r.book_series == series and self._is_visible(r)
-        ]
+        rights = [r for r in await self._rights() if r.book_series == series and self._is_visible(r)]
         if not rights:
             raise NotFoundError("저작물을 찾을 수 없습니다")
         counts = await self.repo.section_counts([r.volume for r in rights])
@@ -143,9 +139,7 @@ class LibraryService:
     # --- API-HD-025 이어 읽기 ------------------------------------------------
 
     @staticmethod
-    def _label_of(
-        volume: str, rights: dict[str, ContentRight]
-    ) -> tuple[str, str | None, str]:
+    def _label_of(volume: str, rights: dict[str, ContentRight]) -> tuple[str, str | None, str]:
         """표시용 (work_title, series, label). 권리가 사라진 권도 목록에서는 볼륨 키로 보여 준다.
 
         원장은 목록 진입점에서 1회만 읽어 dict 로 넘긴다 — 행마다 전량 재조회하면 N+1 이다.
@@ -183,9 +177,7 @@ class LibraryService:
             )
         return ReadingPositionsResponse(items=items)
 
-    async def save_position(
-        self, user_id: uuid.UUID, volume: str, chunk_index: int
-    ) -> ReadingPositionItem:
+    async def save_position(self, user_id: uuid.UUID, volume: str, chunk_index: int) -> ReadingPositionItem:
         right = await self._readable(volume)
         row = await self.repo.upsert_position(user_id, volume, chunk_index)
         series = right.book_series or None
@@ -201,9 +193,7 @@ class LibraryService:
     # --- API-HD-053 구절 형광펜 ----------------------------------------------
 
     @staticmethod
-    def _highlight_item(
-        row: PassageHighlight, work_title: str, label: str, readable: bool
-    ) -> HighlightItem:
+    def _highlight_item(row: PassageHighlight, work_title: str, label: str, readable: bool) -> HighlightItem:
         return HighlightItem(
             id=str(row.id),
             volume=row.volume,
@@ -222,9 +212,7 @@ class LibraryService:
             readable=readable,
         )
 
-    async def list_highlights(
-        self, user_id: uuid.UUID, volume: str | None, limit: int
-    ) -> HighlightsResponse:
+    async def list_highlights(self, user_id: uuid.UUID, volume: str | None, limit: int) -> HighlightsResponse:
         """권리가 닫힌 권의 형광펜도 목록에서 빼지 않는다(원문 뷰 동작 유지) — `readable` 만 false 로 알린다."""
         rows = await self.repo.list_highlights(user_id, volume, limit)
         rights = await self._rights_by_volume()
@@ -274,9 +262,7 @@ class LibraryService:
         row = await self.repo.save_highlight(row)
         rights = await self._rights_by_volume()
         work_title, _series, label = self._label_of(row.volume, rights)
-        return self._highlight_item(
-            row, work_title, label, self._is_full_text(rights.get(row.volume))
-        )
+        return self._highlight_item(row, work_title, label, self._is_full_text(rights.get(row.volume)))
 
     async def delete_highlight(self, user_id: uuid.UUID, highlight_id: uuid.UUID) -> None:
         await self.repo.delete_highlight(user_id, highlight_id)
@@ -318,7 +304,9 @@ class LibraryService:
         items.sort(key=lambda i: i.title)
         return SeriesSummaryResponse(items=items)
 
-    async def bulk_update_with_audit(self, data: BulkRightsInput, audit: AdminService, actor_id: uuid.UUID) -> BulkRightsResponse:
+    async def bulk_update_with_audit(
+        self, data: BulkRightsInput, audit: AdminService, actor_id: uuid.UUID
+    ) -> BulkRightsResponse:
         result, target_id = await self.bulk_update(data, commit=False)
         await audit.log_audit(
             admin_user_id=actor_id,
@@ -333,9 +321,7 @@ class LibraryService:
 
     async def cover_file(self, series: str, *, admin: bool = False) -> tuple[Path, str]:
         """공개 요청은 서고에 보이는 시리즈(허용 권 1건 이상)의 표지만 준다."""
-        if not admin and not any(
-            r.book_series == series and self._is_visible(r) for r in await self._rights()
-        ):
+        if not admin and not any(r.book_series == series and self._is_visible(r) for r in await self._rights()):
             raise NotFoundError(COVER_NOT_FOUND)
         cover = await self.repo.get_cover(series)
         if cover is None:
@@ -343,6 +329,7 @@ class LibraryService:
         path = self.media_dir / cover.image_filename
         if not path.is_file():
             raise NotFoundError(COVER_NOT_FOUND)
+        await self.repo.release()
         return path, cover.image_mime
 
     async def _series_anchor(self, series: str) -> uuid.UUID:
@@ -389,9 +376,7 @@ class LibraryService:
         self._unlink(old)
         return SeriesCoverResponse(series=series, cover_url=cover_url(cover, admin=True))
 
-    async def delete_cover(
-        self, series: str, audit: AdminService, actor_id: uuid.UUID
-    ) -> SeriesCoverResponse:
+    async def delete_cover(self, series: str, audit: AdminService, actor_id: uuid.UUID) -> SeriesCoverResponse:
         """표지를 지우면 화면은 글자 표지로 돌아간다. 표지가 없어도 같은 응답(멱등)."""
         target_id = await self._series_anchor(series)
         cover = await self.repo.get_cover(series)

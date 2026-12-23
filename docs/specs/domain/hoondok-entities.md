@@ -290,7 +290,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 ## ENT-HD-026 `hoondok_meditation_shares` — 훈독 나눔 (API-HD-087~090)
 
-`id` · `user_id`(→ users) · `content_id`(AI 훈독 글, FK 없음) · `open_date`(KST) · `marked`(JSON 글귀 목록) · `find_text` · `act_text` · `show_name`(기본 false) · `status`(`visible`/`hidden`, 관리자만 바꾼다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루 한 건을 덮어쓴다. 본인이 내리거나 탈퇴하면 행을 지운다. 진행·밑줄 원본은 로그인 사용자면 ENT-HD-029(API-HD-094)에 있다(웹 전환은 후속 PR). 여기에는 사용자가 나누기로 고른 글만 복사된다.
+`id` · `user_id`(→ users) · `content_id`(AI 훈독 글, FK 없음) · `open_date`(KST) · `marked`(JSON 글귀 목록) · `find_text` · `act_text` · `show_name`(기본 false) · `status`(`visible`/`hidden`, 관리자만 바꾼다) · `created_at` · `updated_at`. `(user_id, open_date, content_id)` 유일 — 하루 한 건을 덮어쓴다. 본인이 내리거나 탈퇴하면 행을 지운다(숨김 상태에서 본인이 내리면 본문만 비운다). 진행·밑줄 원본은 로그인 사용자면 ENT-HD-029(API-HD-094)에 있다(웹 전환은 후속 PR). 여기에는 사용자가 나누기로 고른 글만 복사된다.
 
 ## ENT-HD-027 `hoondok_series_covers` — 저작물 표지 그림 (API-HD-091·092)
 

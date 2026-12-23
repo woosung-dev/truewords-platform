@@ -11,11 +11,11 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, col
 
 from app.main import app
+from app.modules.hoondok.ai_daily_models import AiDailyContent
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_service import CardService
 from app.modules.hoondok.collections.collections_repository import CardCollectionRepository
 from app.modules.hoondok.collections.collections_service import CardCollectionService
-from app.modules.hoondok.ai_daily_models import AiDailyContent
 from app.modules.hoondok.dependencies import get_card_collection_service, get_card_service
 from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
 from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
@@ -75,16 +75,25 @@ class Ctx:
 
     def put(self, user: User | None, card_id: uuid.UUID, ids: list[str], headers: dict | None = None):
         return self.as_(user).put(
-            f"/hoondok/me/cards/{card_id}/collections", json={"collection_ids": ids}, headers=XHR if headers is None else headers
+            f"/hoondok/me/cards/{card_id}/collections",
+            json={"collection_ids": ids},
+            headers=XHR if headers is None else headers,
         )
 
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
-    tables = [User, WordCard, CardReceipt, ContentRight, AiDailyContent, MeditationRecordRow, CardCollection, CardCollectionItem]
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    tables = [
+        User,
+        WordCard,
+        CardReceipt,
+        ContentRight,
+        AiDailyContent,
+        MeditationRecordRow,
+        CardCollection,
+        CardCollectionItem,
+    ]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
@@ -194,6 +203,29 @@ async def test_put_creates_default_when_list_never_called(ctx: Ctx):
     card = await ctx.card(1, me)
     assert ctx.put(me, card, []).status_code == 200
     assert await _count(ctx.session, CardCollection, me) == 1
+
+
+@pytest.mark.asyncio
+async def test_collections_per_account_are_capped(ctx: Ctx, monkeypatch):
+    monkeypatch.setattr("app.modules.hoondok.collections.collections_service.MAX_COLLECTIONS", 3)
+    me, other = await ctx.user(), await ctx.user()
+    ctx.default_id(me)
+    codes = [ctx.as_(me).post(URL, json={"name": f"모음{i}"}, headers=XHR).status_code for i in range(3)]
+    assert codes == [201, 201, 409]
+    assert ctx.as_(other).post(URL, json={"name": "남의 모음"}, headers=XHR).status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_collected_cards_per_account_are_capped(ctx: Ctx, monkeypatch):
+    """모음 수만 막으면 모음 100개 × 받은 카드 수만큼 늘어난다 — 담은 합계도 막고, 빼기는 언제나 된다."""
+    monkeypatch.setattr("app.modules.hoondok.collections.collections_service.MAX_COLLECTED_ITEMS", 2)
+    me = await ctx.user()
+    default_id = ctx.default_id(me)
+    cards = [await ctx.card(n, me) for n in range(3)]
+    assert [ctx.put(me, card, [default_id]).status_code for card in cards] == [200, 200, 409]
+    assert ctx.put(me, cards[0], [default_id]).status_code == 200  # 이미 담은 카드를 다시 보내는 것은 된다
+    assert ctx.put(me, cards[0], []).status_code == 200
+    assert ctx.put(me, cards[2], [default_id]).status_code == 200
 
 
 @pytest.mark.asyncio
@@ -340,9 +372,7 @@ async def test_my_cards_lists_collection_ids(ctx: Ctx):
 @pytest.mark.asyncio
 async def test_account_deletion_empties_both_tables():
     """API-HD-011 — 모음 purger 가 내 모음·항목만 지우고, FK 를 켠 DB 에서도 순서가 맞다."""
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
 
     @event.listens_for(engine.sync_engine, "connect")
     def _fk_on(dbapi_conn, _record) -> None:  # pyright: ignore[reportUnusedFunction]
@@ -355,7 +385,9 @@ async def test_account_deletion_empties_both_tables():
     assert (await session.execute(text("PRAGMA foreign_keys"))).scalar_one() == 1
     me = User(email="me@example.com", password_hash="x", display_name="나")
     other = User(email="other@example.com", password_hash="x", display_name="남")
-    card = WordCard(text="말씀", volume="천성경.pdf", chunk_id="c", chunk_index=0, work_title="천성경", source_label="천성경 p.1")
+    card = WordCard(
+        text="말씀", volume="천성경.pdf", chunk_id="c", chunk_index=0, work_title="천성경", source_label="천성경 p.1"
+    )
     session.add_all([me, other, card])
     await session.commit()
     for user in (me, other):

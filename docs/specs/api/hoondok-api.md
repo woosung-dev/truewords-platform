@@ -522,6 +522,7 @@ AI 질문 화면은 로그인 필수다. 답은 훈독 전용 SSE `POST /hoondok
 `endpoint` 는 브라우저가 발급한 전역 식별자라 unique 다. 같은 endpoint 를 다시 보내면 행이 늘지 않고
 키·`user_agent` 가 갱신되며 `failed_count` 가 0으로 돌아간다. 다른 계정이 같은 기기를 구독하면
 소유(`user_id`)가 옮겨간다 — 한 기기의 알림이 이전 사용자에게 가지 않게 하려는 것이다.
+구독은 계정당 10개까지다. 넘치면 오래전에 등록한 기기부터 빠진다.
 `user_agent` 는 장애 분류용이며 200자로 잘라 저장한다(400자 초과 요청은 422).
 `endpoint` 는 https·443 의 브라우저 푸시 서비스 호스트(FCM·Mozilla·Apple·WNS, `PUSH_SERVICE_HOSTS`)만 받고 그 밖은 422 다 —
 발송기가 VM 안에서 이 주소로 POST 하므로 내부 주소로 쓰이지 않게 허용 목록으로 묶는다.
@@ -829,7 +830,7 @@ API-HD-045·072 규칙:
 네 단계 훈독 마침 화면 아래의 "훈독 나눔"이다(`DEC-PWA-031`). 나눔은 본인이 고를 때만 하고, 밑줄·발견·실천 중 켠 항목만 보낸다. 이름도 켤 때만 보이며 기본은 "익명의 식구"다. 날짜·글은 오늘(KST) 편성된 AI 훈독(`AiDailySchedule`) 하나에만 묶는다. 반응·댓글은 없다.
 
 - `API-HD-087` `GET /hoondok/meditate/shares?before=` — 인증 선택, `no-store`. `{date, content_id, is_unlocked, count, items[{id, author, is_mine, created_at, marked[], find_text, act_text}], next_before}`. **오늘 `meditate` 완료 기록(서버)이 있는 로그인 사용자에게만** `is_unlocked=true` 로 글을 준다. 그 밖에는 `items=[]`·`count` 만 준다(화면이 가리는 것이 아니라 서버가 내주지 않는다). 숨긴 글은 빠진다. 최신순 20개, `before` 는 앞 쪽의 `next_before`.
-- `API-HD-088` `/hoondok/me/meditate/share` — 로그인 필수. `GET` → `{share|null, show_name, is_hidden}`. `PUT {content_id, marked≤5개·각≤200자, find_text≤500, act_text≤500, show_name=false}` → 같은 응답. 셋 다 비면 422. `content_id` 가 오늘 편성이 아니거나 오늘 완료 기록이 없으면 409. 같은 날 다시 보내면 덮어쓴다(관리자가 숨긴 상태는 유지). `DELETE` 204(없어도 204, 행을 지운다). 쓰기는 CSRF.
+- `API-HD-088` `/hoondok/me/meditate/share` — 로그인 필수. `GET` → `{share|null, show_name, is_hidden}`. `PUT {content_id, marked≤5개·각≤200자, find_text≤500, act_text≤500, show_name=false}` → 같은 응답. 셋 다 비면 422. `content_id` 가 오늘 편성이 아니거나 오늘 완료 기록이 없으면 409. 같은 날 다시 보내면 덮어쓴다(관리자가 숨긴 상태는 유지). `DELETE` 204(없어도 204, 행을 지운다. 관리자가 숨긴 글이면 본문만 비우고 숨김은 남긴다 — 다시 나눠도 숨김 유지). 쓰기는 CSRF.
 - `API-HD-089` `GET /admin/hoondok/meditate-shares?date=&status=&page=&page_size=` — 숨긴 글 포함 최신순 `{items[{id, open_date, display_name, show_name, status, created_at, marked, find_text, act_text}], total}`. 익명 글도 운영자에게는 표시 이름이 보인다(숨김 판단용).
 - `API-HD-090` `PATCH /admin/hoondok/meditate-shares/{id}` `{status: visible|hidden}` — 운영자는 고치거나 지우지 않고 숨기기만 한다. 감사 `meditation_share.hide|show`(본문은 싣지 않는다).
 - 탈퇴하면 그 사용자의 나눔을 모두 지운다(`UserDataPurger`).
@@ -869,11 +870,11 @@ API-HD-045·072 규칙:
 받은 책갈피(ENT-HD-020)를 사용자가 이름 붙인 모음에 담는다. 모음은 본인만 본다 — 공유·공개 없음. 로그인 필수(없으면 401), 쓰기는 `X-Requested-With`(없으면 403), 응답은 `Cache-Control: private, no-store`. 남의 모음이나 없는 모음은 404 다. 모음 이름은 본인 응답에만 담고 로그·관리자 API 에 싣지 않는다. 담긴 책갈피는 API-HD-051 처럼 공개 중인 카드만 보이고 `card_count` 도 그것만 센다. 모음 전체 합계·순위는 주지 않는다. 탈퇴하면 모음과 항목을 모두 지운다(`UserDataPurger`).
 
 - `API-HD-100` `GET /hoondok/me/collections` → `{ items[{ id, name, is_default, card_count, covers[{ card_id, work_title, kind }] }] }`. 기본 모음("다시 읽고 싶은 말씀")이 없으면 이때 만든다(동시 요청에도 한 개). 기본 모음이 맨 위, 나머지는 최근 만든 것 먼저. `card_count` 는 보이는 책갈피와 훈독 카드(API-HD-108 에 보이는 것)의 합이다. `covers` 는 두 종류를 섞어 최근 담은 것 최대 3장이고, `kind` 는 `bookmark`(`card_id` = 책갈피 id) 또는 `meditation`(`card_id` = 네 단계 훈독 기록 id)이다.
-- `API-HD-101` `POST /hoondok/me/collections` `{ name }` → 201 + 100 한 줄. `name` 은 앞뒤 공백을 지운 뒤 1~20자, 아니면 422. 같은 이름도 허용한다.
+- `API-HD-101` `POST /hoondok/me/collections` `{ name }` → 201 + 100 한 줄. `name` 은 앞뒤 공백을 지운 뒤 1~20자, 아니면 422. 같은 이름도 허용한다. 모음은 기본 모음을 포함해 계정당 100개까지이고 넘으면 409 다.
 - `API-HD-102` `GET /hoondok/me/collections/{collection_id}` → `{ id, name, is_default, card_count, items[CardReceiptItem + { kind: "bookmark", added_at }], meditation_items[{ kind: "meditation", added_at, card: MeditationCard }] }`. 두 목록 모두 최근 담은 것 먼저(`items` 한 줄은 API-HD-099 `card` 와 같은 모양). 섞어 보이려면 `added_at` 으로 합친다.
 - `API-HD-103` `PATCH /hoondok/me/collections/{collection_id}` `{ name }` → 100 한 줄. 기본 모음도 이름을 바꿀 수 있다. 이름 규칙은 101 과 같다.
 - `API-HD-104` `DELETE /hoondok/me/collections/{collection_id}` → 204. 담긴 항목도 함께 지우고 책갈피는 남는다. 기본 모음은 409.
-- `API-HD-105` `PUT /hoondok/me/cards/{card_id}/collections` `{ collection_ids[] }` → `{ card_id, collection_ids[] }`. 이 책갈피가 속할 모음을 한 번에 정한다 — 빠진 모음에서는 빼고 이미 담긴 항목은 그대로 둔다(멱등, 중복 id 는 한 번). 받지 않은 책갈피면 422, 남의·없는 모음이 하나라도 있으면 404(422 를 먼저 본다). 기본 모음이 없으면 만든다.
+- `API-HD-105` `PUT /hoondok/me/cards/{card_id}/collections` `{ collection_ids[] }` → `{ card_id, collection_ids[] }`. 이 책갈피가 속할 모음을 한 번에 정한다 — 빠진 모음에서는 빼고 이미 담긴 항목은 그대로 둔다(멱등, 중복 id 는 한 번, 101개를 넘으면 422). 받지 않은 책갈피면 422, 남의·없는 모음이 하나라도 있으면 404(422 를 먼저 본다). 모든 모음에 담은 카드는 훈독 카드까지 합쳐 계정당 3,000장까지이고 넘으면 409 다. 기본 모음이 없으면 만든다.
 - `API-HD-106` `DELETE /hoondok/me/collections/{collection_id}/items/{card_id}` → 204. 담겨 있지 않아도 204, 남의·없는 모음은 404.
 - 훈독 카드를 담고 빼는 것은 API-HD-111·112 다.
 

@@ -1,56 +1,59 @@
 """원문 기반 AI 요약 조회 및 관리자 편집."""
 
 import uuid
-from fastapi import APIRouter, Depends, File, UploadFile, Response
+from typing import Literal
+
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.common.body_limits import LARGE_JSON_BODY_LIMIT, UPLOAD_BODY_LIMIT
 from app.core.common.database import get_async_session
 from app.core.config import settings
 from app.modules.admin.dependencies import (
     AdminPrincipal,
-    get_current_admin,
     get_admin_service,
+    get_current_admin,
     verify_csrf,
 )
 from app.modules.admin.service import AdminService
-from app.modules.qdrant import get_raw_client
-from app.modules.hoondok.content_admin.summary_repository import SummaryRepository
-from app.modules.hoondok.content_admin.summary_service import SummaryService
-from app.modules.hoondok.content_admin.summary_schemas import (
-    SummaryInput,
-    SummaryUpdate,
-    SummaryActionInput,
-    SummaryAdminResponse,
-    SummaryMediaResponse,
-    SummaryListItem,
-    SummaryDetail,
-    SummaryEvidenceSource,
-    SummaryTocItem,
-    SummaryWork,
-    SummaryExternalPromptInput,
-    SummaryExternalPrompt,
-    SummaryExternalCheckInput,
-    SummaryExternalImportInput,
-    SummaryExternalResult,
-)
+from app.modules.admin.upload_route import AdminUploadRoute
 from app.modules.hoondok.content_admin.summary_external_service import (
     SummaryExternalService,
 )
-from typing import Literal
-from fastapi import Query
+from app.modules.hoondok.content_admin.summary_repository import SummaryRepository
+from app.modules.hoondok.content_admin.summary_schemas import (
+    SummaryActionInput,
+    SummaryAdminResponse,
+    SummaryDetail,
+    SummaryEvidenceSource,
+    SummaryExternalCheckInput,
+    SummaryExternalImportInput,
+    SummaryExternalPrompt,
+    SummaryExternalPromptInput,
+    SummaryExternalResult,
+    SummaryInput,
+    SummaryListItem,
+    SummaryMediaResponse,
+    SummaryTocItem,
+    SummaryUpdate,
+    SummaryWork,
+)
+from app.modules.hoondok.content_admin.summary_service import SummaryService
+from app.modules.qdrant import get_raw_client
 
 router = APIRouter(prefix="/hoondok/ai-summaries", tags=["hoondok"])
 admin_router = APIRouter(
     prefix="/admin/hoondok/ai-summaries",
     tags=["admin-hoondok"],
+    route_class=AdminUploadRoute,
     dependencies=[Depends(get_current_admin), Depends(verify_csrf)],
+    max_body_size=LARGE_JSON_BODY_LIMIT,
 )
 
 
 def service(session: AsyncSession = Depends(get_async_session)):
-    return SummaryService(
-        SummaryRepository(session), settings.hoondok_summary_media_dir, get_raw_client()
-    )
+    return SummaryService(SummaryRepository(session), settings.hoondok_summary_media_dir, get_raw_client())
 
 
 def external_service(svc: SummaryService = Depends(service)):
@@ -72,9 +75,7 @@ async def list_summaries(
 
 
 @router.get("/{unit_id}", response_model=SummaryDetail)
-async def summary_detail(
-    unit_id: uuid.UUID, response: Response, svc: SummaryService = Depends(service)
-):
+async def summary_detail(unit_id: uuid.UUID, response: Response, svc: SummaryService = Depends(service)):
     no_cache(response)
     return await svc.detail(unit_id)
 
@@ -92,9 +93,7 @@ async def summary_evidence_source(
 
 
 @router.get("/{unit_id}/media/{asset_id}")
-async def summary_media(
-    unit_id: uuid.UUID, asset_id: uuid.UUID, svc: SummaryService = Depends(service)
-):
+async def summary_media(unit_id: uuid.UUID, asset_id: uuid.UUID, svc: SummaryService = Depends(service)):
     path, mime = await svc.media(unit_id, asset_id)
     return FileResponse(
         path,
@@ -110,8 +109,7 @@ async def summary_media(
 async def admin_toc(
     response: Response,
     work: SummaryWork = "cheonseong",
-    status: Literal["none", "draft", "review", "published", "withdrawn"]
-    | None = None,
+    status: Literal["none", "draft", "review", "published", "withdrawn"] | None = None,
     pyeon: int | None = Query(default=None, ge=1, le=13),
     svc: SummaryService = Depends(service),
 ):
@@ -151,15 +149,11 @@ async def admin_external_import(
     admin: AdminPrincipal = Depends(get_current_admin),
 ):
     """다시 검사해 통과한 건만 초안으로 저장한다. 이미 있는 단위는 작업본만 덮어쓴다(공개본 유지, versions 확인)."""
-    return await ext.import_(
-        data.raw, data.strict, data.source_label, data.versions, audit, admin["user_id"]
-    )
+    return await ext.import_(data.raw, data.strict, data.source_label, data.versions, audit, admin["user_id"])
 
 
 @admin_router.get("/{unit_id}", response_model=SummaryAdminResponse)
-async def admin_summary_detail(
-    unit_id: uuid.UUID, response: Response, svc: SummaryService = Depends(service)
-):
+async def admin_summary_detail(unit_id: uuid.UUID, response: Response, svc: SummaryService = Depends(service)):
     no_cache(response)
     return await svc.admin_item(await svc.unit(unit_id))
 
@@ -210,7 +204,7 @@ async def summary_action(
 
 
 @admin_router.post(
-    "/{unit_id}/media", response_model=SummaryMediaResponse, status_code=201
+    "/{unit_id}/media", response_model=SummaryMediaResponse, status_code=201, max_body_size=UPLOAD_BODY_LIMIT
 )
 async def upload_summary_image(
     unit_id: uuid.UUID,
@@ -224,9 +218,7 @@ async def upload_summary_image(
 
 
 @admin_router.get("/{unit_id}/media/{asset_id}")
-async def admin_summary_media(
-    unit_id: uuid.UUID, asset_id: uuid.UUID, svc: SummaryService = Depends(service)
-):
+async def admin_summary_media(unit_id: uuid.UUID, asset_id: uuid.UUID, svc: SummaryService = Depends(service)):
     path, mime = await svc.media(unit_id, asset_id, admin=True)
     return FileResponse(
         path,

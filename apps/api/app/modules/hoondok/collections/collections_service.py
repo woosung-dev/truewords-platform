@@ -22,8 +22,8 @@ from app.modules.hoondok.collections.collections_schemas import (
     CollectionCardItem,
     CollectionCover,
     CollectionDetail,
-    CollectionMeditationItem,
     CollectionListResponse,
+    CollectionMeditationItem,
     CollectionNameInput,
     CollectionSummary,
     MeditationCardCollectionsResponse,
@@ -33,6 +33,9 @@ from app.modules.hoondok.meditate_record.record_service import MeditationRecordS
 from app.modules.hoondok.models import CardCollection, CardCollectionItem
 
 NOT_FOUND = "모음을 찾을 수 없어요"
+# 계정당 모음 수(기본 모음 포함)와 담은 카드 합계. 목록이 담긴 항목을 모두 읽으므로 끝없이 늘지 않게 한다.
+MAX_COLLECTIONS = 100
+MAX_COLLECTED_ITEMS = 3000  # 하루 1장씩 8년 분량
 
 
 def _receipt(item: CardReceiptItem) -> CardReceiptItem:
@@ -45,7 +48,9 @@ Entry = CollectionCardItem | CollectionMeditationItem
 
 
 class CardCollectionService:
-    def __init__(self, repo: CardCollectionRepository, cards: CardService, meditations: MeditationRecordService) -> None:
+    def __init__(
+        self, repo: CardCollectionRepository, cards: CardService, meditations: MeditationRecordService
+    ) -> None:
         self.repo = repo
         self.cards = cards
         self.meditations = meditations
@@ -72,7 +77,9 @@ class CardCollectionService:
             raise NotFoundError(NOT_FOUND)
         return collection
 
-    async def _entries(self, user_id: uuid.UUID, collection_id: uuid.UUID | None = None) -> dict[uuid.UUID, list[Entry]]:
+    async def _entries(
+        self, user_id: uuid.UUID, collection_id: uuid.UUID | None = None
+    ) -> dict[uuid.UUID, list[Entry]]:
         """모음마다 지금 보이는 항목(최근 담은 것 먼저). 책갈피는 공개 중인 것, 훈독 카드는 원문을 보여도 되는 것만."""
         bookmarks = {item.card.id: _receipt(item) for item in (await self.cards.my_cards(user_id, False)).items}
         meditations = {c.record_id: c for c in (await self.meditations.cards(user_id)).items}
@@ -92,10 +99,14 @@ class CardCollectionService:
         return CollectionListResponse(items=[_summary(c, entries.get(c.id, [])) for c in collections])
 
     async def create(self, user_id: uuid.UUID, data: CollectionNameInput) -> CollectionSummary:
+        if len(await self.repo.list_for_user(user_id)) >= MAX_COLLECTIONS:
+            raise ConflictError(f"모음은 {MAX_COLLECTIONS}개까지 만들 수 있어요")
         collection = await self.repo.save(CardCollection(user_id=user_id, name=data.name))
         return _summary(collection, [])
 
-    async def rename(self, user_id: uuid.UUID, collection_id: uuid.UUID, data: CollectionNameInput) -> CollectionSummary:
+    async def rename(
+        self, user_id: uuid.UUID, collection_id: uuid.UUID, data: CollectionNameInput
+    ) -> CollectionSummary:
         """기본 모음도 이름을 바꿀 수 있다."""
         collection = await self._owned(user_id, collection_id)
         collection.name = data.name
@@ -158,6 +169,9 @@ class CardCollectionService:
 
     async def _apply(self, user_id: uuid.UUID, target: ItemTarget, wanted: set[uuid.UUID]) -> None:
         current = await self.repo.collection_ids_for(user_id, target)
+        added = len(wanted - current) - len(current - wanted)
+        if added > 0 and await self.repo.count_items(user_id) + added > MAX_COLLECTED_ITEMS:
+            raise ConflictError(f"모음에 담은 카드는 모두 합쳐 {MAX_COLLECTED_ITEMS:,}장까지예요")
         await self.repo.remove_items(user_id, target, current - wanted)
         for collection_id in wanted - current:
             self.repo.add_item(new_item(collection_id, user_id, target))
@@ -186,7 +200,9 @@ def _entry(
     if item.card_id is not None and item.card_id in bookmarks:
         return CollectionCardItem(**bookmarks[item.card_id].model_dump(), kind="bookmark", added_at=added_at)
     if item.meditation_record_id is not None and item.meditation_record_id in meditations:
-        return CollectionMeditationItem(kind="meditation", added_at=added_at, card=meditations[item.meditation_record_id])
+        return CollectionMeditationItem(
+            kind="meditation", added_at=added_at, card=meditations[item.meditation_record_id]
+        )
     return None
 
 

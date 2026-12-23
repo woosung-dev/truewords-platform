@@ -2580,6 +2580,7 @@
               "format": "uuid",
               "type": "string"
             },
+            "maxItems": 101,
             "title": "Collection Ids",
             "type": "array"
           }

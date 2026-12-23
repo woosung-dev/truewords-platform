@@ -9,7 +9,6 @@ from fastapi import HTTPException
 from app.modules.hoondok.models import ContentRight
 from app.modules.hoondok.reading.reading_content import ReaderContent
 
-
 OVERLAP = "겹치는 문장이 여기 있습니다. 앞 청크의 끝과 이 청크의 시작이 같은 글입니다."
 
 
@@ -36,9 +35,7 @@ def reader(texts=None, total=22):
     client = AsyncMock()
     client.count.return_value = total
     client.scroll.side_effect = scroll
-    client.retrieve.side_effect = lambda _collection, *, ids: [
-        points[index] for index in ids if index in points
-    ]
+    client.retrieve.side_effect = lambda _collection, *, ids: [points[index] for index in ids if index in points]
     repo = SimpleNamespace(
         list_rights=AsyncMock(
             return_value=[
@@ -49,7 +46,8 @@ def reader(texts=None, total=22):
                     scope_full_text=True,
                 )
             ]
-        )
+        ),
+        release=AsyncMock(),
     )
     return ReaderContent(repo, client), repo
 
@@ -91,3 +89,18 @@ async def test_toc_paragraphs_are_hidden_but_a_toc_only_page_keeps_them():
     content, _ = reader({0: TOC}, total=1)
     page = await content.words("v", 1, None)
     assert page.chunks[0].hidden_starts == [0]
+
+
+@pytest.mark.asyncio
+async def test_connection_is_returned_before_waiting_for_qdrant():
+    """Qdrant 가 느릴 때 원문을 여는 사람 십여 명이 커넥션 풀을 비우지 않는다."""
+    content, repo = reader()
+    released: list[bool] = []
+
+    async def count(*_: object, **__: object) -> int:
+        released.append(repo.release.await_count > 0)
+        return 22
+
+    content.client.count = count
+    await content.words("v", 8, None)
+    assert released == [True]

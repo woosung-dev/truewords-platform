@@ -89,7 +89,8 @@ class CollectionDetail(BaseModel):
 class CardCollectionsInput(BaseModel):
     """API-HD-105 본문 — 이 책갈피가 속할 모음 전부. 빠진 모음에서는 빠진다(빈 배열이면 모든 모음에서 뺀다)."""
 
-    collection_ids: list[uuid.UUID]
+    # 기본 모음 1개 + 만든 모음 100개. 상한이 없으면 잘못된 값마다 오류를 만드느라 워커가 멈춘다
+    collection_ids: list[uuid.UUID] = Field(max_length=101)
 
 
 class CardCollectionsResponse(BaseModel):

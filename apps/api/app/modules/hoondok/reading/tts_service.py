@@ -33,8 +33,8 @@ from zoneinfo import ZoneInfo
 
 from app.core.common.clock import utcnow
 from app.modules.hoondok.exceptions import TtsError
-from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.models import TtsUsage
+from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.reading.tts_google import TtsUpstreamError, split_sentences, synthesize_mp3
 from app.modules.hoondok.reading.tts_repository import TtsRepository
 from app.modules.hoondok.reading.tts_schemas import TtsVoice, TtsVoiceId, TtsVoicesResponse
@@ -281,7 +281,9 @@ class TtsService:
             if await self.repo.user_chars_since(user_id, since) + chars > self.user_daily_limit:
                 await self.repo.release()
                 raise TtsError(429, "TTS_USER_LIMIT_EXCEEDED", "오늘 AI 낭독을 많이 들었어요")
-            usage = TtsUsage(month=month, voice=voice, chars=chars, cache_key=key, user_id=user_id, created_at=self.now_fn())
+            usage = TtsUsage(
+                month=month, voice=voice, chars=chars, cache_key=key, user_id=user_id, created_at=self.now_fn()
+            )
             usage_id = usage.id
             # 커밋하면 커넥션이 풀로 돌아간다 — 아래 Google 호출 동안 쥐고 있지 않는다.
             await self.repo.add_usage(usage)
@@ -296,6 +298,8 @@ class TtsService:
         if cached is not None:
             await self.repo.release()
             return TtsAudio(cached, key, True)
+        # 같은 문장의 합성을 기다리는 동안(최대 45초) DB 커넥션을 쥐지 않는다 — 한 사람의 동시 요청이 풀을 다 채운다.
+        await self.repo.release()
         async with _KeyLock(key):
             # 락을 기다리는 동안 앞 요청이 만들었을 수 있다.
             cached = await self._read_cache(key)
