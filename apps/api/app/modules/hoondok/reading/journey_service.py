@@ -165,9 +165,6 @@ class JourneyService:
     ) -> WordsResponse:
         return await ReaderContent(self.repo, self.client, self.sections).words(volume, page, chunk_id, section, at)
 
-    async def chunk_display_text(self, chunk_id: str) -> str | None:
-        return await ReaderContent(self.repo, self.client, self.sections).chunk_display_text(chunk_id)
-
     async def today(self, user_id: uuid.UUID) -> JeongseongTodayResponse:
         today = self.today_fn()
         period = await self.periods.get_active(user_id)

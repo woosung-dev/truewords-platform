@@ -10,18 +10,18 @@ import { HoondokButton, HoondokMascot } from "@/components/hoondok";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { libraryAPI } from "../../library/api";
 import { COLOR_NAME, HIGHLIGHT_COLORS } from "../../library/highlight-range";
-import { sectionsKey } from "../../query-keys";
+import { sectionsQueryOptions } from "../../library/library-query";
+import { useBookmarkWriter } from "../../library/use-bookmarks";
 import {
   applyFilter,
   colorCounts,
   countRecords,
   formatCount,
-  HIGHLIGHTS_LIMIT,
   marksOfTab,
   parseRecordsFilter,
   RECORD_TABS,
+  RECORDS_LIMIT,
   RECORDS_PATH,
   type RecordEntry,
   type RecordSet,
@@ -39,6 +39,7 @@ const PRIVATE_NOTICE = "기록은 내 계정에 남아요.";
 const EMPTY_TITLE: Record<RecordTab, string> = {
   highlight: "아직 남긴 형광펜이 없어요",
   note: "아직 남긴 노트가 없어요",
+  bookmark: "아직 남긴 북마크가 없어요",
 };
 
 /** 빈 상태는 문구와 서고 입구만 둔다 — 예시 말씀을 지어 넣지 않는다. 정원 섹션 안에서는 제목을 h3 로 낮춘다. */
@@ -49,7 +50,9 @@ export function RecordsEmpty({ title }: { title: string }) {
         <HoondokMascot pose="reading" size={72} fallback={<Highlighter size={28} />} />
       </span>
       <h2 className="empty__title">{title}</h2>
-      <p className="empty__body">말씀 원문에서 구절을 고르면 형광펜·노트를 남길 수 있어요.</p>
+      <p className="empty__body">
+        말씀 원문에서 구절을 고르면 형광펜·노트를, 위쪽 북마크 버튼을 누르면 북마크를 남길 수 있어요.
+      </p>
       <p className="gd-cta">
         <Link className="btn btn-line btn--sm" href={LIBRARY_HREF}>
           말씀 서고로 가기
@@ -165,13 +168,16 @@ function VolumeChips({
 }
 
 /** 한 권: 장 머리 아래 원문 순서. 목차가 없거나(0건·404) 못 읽으면 머리 없이 원문 순서만 둔다. */
-function VolumeList({ volume, items }: { volume: string; items: RecordEntry[] }) {
-  const sections = useQuery({
-    queryKey: sectionsKey(volume),
-    queryFn: ({ signal }) => libraryAPI.sections(volume, signal),
-    retry: false,
-    staleTime: 0,
-  });
+function VolumeList({
+  volume,
+  items,
+  onRemove,
+}: {
+  volume: string;
+  items: RecordEntry[];
+  onRemove?: (id: string) => void;
+}) {
+  const sections = useQuery(sectionsQueryOptions(volume));
   if (sections.isPending)
     return (
       <span className="skeleton gd-skeleton--row" role="status" aria-busy="true" aria-label="목차를 불러오는 중" />
@@ -184,7 +190,7 @@ function VolumeList({ volume, items }: { volume: string; items: RecordEntry[] })
           {group.section && <h3 className="rc-chap__t">{group.section.title}</h3>}
           <ul className="rc-list">
             {group.items.map((entry) => (
-              <RecordItem key={entry.key} entry={entry} showVolume={false} />
+              <RecordItem key={entry.key} entry={entry} showVolume={false} onRemove={onRemove} />
             ))}
           </ul>
         </div>
@@ -193,10 +199,21 @@ function VolumeList({ volume, items }: { volume: string; items: RecordEntry[] })
   );
 }
 
-function RecordsBody({ records }: { records: RecordSet }) {
+function RecordsBody({
+  records,
+  isBookmarkError,
+  onRetry,
+}: {
+  records: RecordSet;
+  isBookmarkError: boolean;
+  onRetry: () => void;
+}) {
   const router = useRouter();
   const filter = parseRecordsFilter(useSearchParams());
   const pick = (next: Partial<RecordsFilter>) => router.replace(recordsHref({ ...filter, ...next }), { scroll: false });
+  const { remove } = useBookmarkWriter();
+  const isBookmarkTab = filter.tab === "bookmark";
+  const onRemove = isBookmarkTab ? (id: string) => remove.mutate([id]) : undefined;
   const { items, capped } = records;
   const counts = countRecords(items);
   const tabItems = marksOfTab(items, filter.tab);
@@ -223,13 +240,17 @@ function RecordsBody({ records }: { records: RecordSet }) {
         ))}
       </div>
       <div id="rc-panel" role="tabpanel" aria-labelledby={`rc-tab-${filter.tab}`}>
-        {tabItems.length === 0 ? (
+        {isBookmarkTab && isBookmarkError ? (
+          <div className="card rc-empty">
+            <RecordsError onRetry={onRetry} />
+          </div>
+        ) : tabItems.length === 0 ? (
           <div className="card rc-empty">
             <RecordsEmpty title={EMPTY_TITLE[filter.tab]} />
           </div>
         ) : (
           <>
-            <ColorChips items={items} filter={filter} isCapped={capped[filter.tab]} onPick={pick} />
+            {!isBookmarkTab && <ColorChips items={items} filter={filter} isCapped={capped[filter.tab]} onPick={pick} />}
             <VolumeChips items={items} filter={filter} isCapped={capped[filter.tab]} onPick={pick} />
             <div className="sect">
               <div className="sect__head">
@@ -239,12 +260,12 @@ function RecordsBody({ records }: { records: RecordSet }) {
               {shown.length === 0 ? (
                 <p className="rc-none">고른 조건에 맞는 기록이 없어요.</p>
               ) : filter.volume ? (
-                <VolumeList volume={filter.volume} items={shown} />
+                <VolumeList volume={filter.volume} items={shown} onRemove={onRemove} />
               ) : (
                 <div className="card rc-listcard">
                   <ul className="rc-list">
                     {shown.map((entry) => (
-                      <RecordItem key={entry.key} entry={entry} showVolume />
+                      <RecordItem key={entry.key} entry={entry} showVolume onRemove={onRemove} />
                     ))}
                   </ul>
                 </div>
@@ -253,7 +274,16 @@ function RecordsBody({ records }: { records: RecordSet }) {
           </>
         )}
       </div>
-      {capped[filter.tab] && <p className="notice">최근 형광펜 {HIGHLIGHTS_LIMIT}개까지 모아 보여요.</p>}
+      {isBookmarkTab && remove.isError && (
+        <p className="notice" role="status">
+          북마크를 빼지 못했어요. 잠시 뒤 다시 시도해 주세요.
+        </p>
+      )}
+      {capped[filter.tab] && (
+        <p className="notice">
+          최근 {isBookmarkTab ? "북마크" : "형광펜"} {RECORDS_LIMIT}개까지 모아 보여요.
+        </p>
+      )}
       <p className="notice">{PRIVATE_NOTICE}</p>
     </section>
   );
@@ -273,7 +303,7 @@ export function RecordsScreen() {
             <span className="empty__ic" aria-hidden="true">
               <HoondokMascot pose="reading" size={72} fallback={<Highlighter size={28} />} />
             </span>
-            <h2 className="empty__title">로그인하면 형광펜·노트가 여기에 모여요</h2>
+            <h2 className="empty__title">로그인하면 형광펜·노트·북마크가 여기에 모여요</h2>
             <p className="empty__body">원문에서 남긴 기록을 책별로, 원문 순서대로 다시 볼 수 있어요.</p>
             <p className="gd-cta">
               <Link className="btn btn-primary" href={onboardingHref(RECORDS_PATH)}>
@@ -296,7 +326,7 @@ export function RecordsScreen() {
 
   if (!records.data) return <Loading />;
 
-  if (records.data.items.length === 0)
+  if (records.data.items.length === 0 && !records.isBookmarkError)
     return (
       <section className="col">
         <div className="card">
@@ -306,5 +336,5 @@ export function RecordsScreen() {
       </section>
     );
 
-  return <RecordsBody records={records.data} />;
+  return <RecordsBody records={records.data} isBookmarkError={records.isBookmarkError} onRetry={records.refetch} />;
 }

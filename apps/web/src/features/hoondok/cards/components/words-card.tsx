@@ -165,7 +165,7 @@ export function CardPulloutBar({
     <div className="wd-card-act">
       <button className="btn btn-line" type="button" onClick={() => void handleClick()}>
         <ArrowUp size={20} aria-hidden="true" />
-        {isToday ? "책갈피 다시 꺼내기" : "책갈피로 돌아가기"}
+        {isToday ? "말씀 카드 다시 꺼내기" : "말씀 카드로 돌아가기"}
       </button>
     </div>
   );

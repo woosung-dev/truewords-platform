@@ -5,8 +5,9 @@
 import { Bookmark, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { DialogSheet, HoondokButton } from "@/components/hoondok";
+import { useMediaQuery } from "@/lib/use-media-query";
 import type { CollectionSummary } from "../api";
 import { COLLECTION_NAME_IDEAS } from "../collections";
 import { bookColorIndex, defaultBackground, photoSrc } from "../look";
@@ -15,19 +16,10 @@ import { CollectionDetailScreen } from "./collection-detail-screen";
 import { CollectionNameForm } from "./collection-name-form";
 
 const WIDE = "(min-width: 1024px)";
-function subscribeWide(listener: () => void) {
-  const media = window.matchMedia?.(WIDE);
-  media?.addEventListener("change", listener);
-  return () => media?.removeEventListener("change", listener);
-}
 
 /** 좁은 화면에서는 목록만 열었을 때 본문을 미리 불러오지 않는다. */
 export function useWideCollections() {
-  return useSyncExternalStore(
-    subscribeWide,
-    () => window.matchMedia?.(WIDE).matches ?? false,
-    () => false,
-  );
+  return useMediaQuery(WIDE);
 }
 
 export function collectionPath(id: string): string {
@@ -149,7 +141,7 @@ function CollectionNavigation({
       {isFirst && (
         <div className="bkc-first">
           <p className="bkc-first__note">
-            책갈피에서 ‘모음에 담기’를 누르면 이 모음에 먼저 담겨요. 이름은 바꿀 수 있어요.
+            말씀 카드에서 ‘모음에 담기’를 누르면 이 모음에 먼저 담겨요. 이름은 바꿀 수 있어요.
           </p>
           <p className="bkc-first__h">모음을 더 만든다면 이런 이름은 어때요</p>
           <div className="bkc-ideas">

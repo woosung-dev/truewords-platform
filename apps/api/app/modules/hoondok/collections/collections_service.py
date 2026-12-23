@@ -140,7 +140,7 @@ class CardCollectionService:
     ) -> CardCollectionsResponse:
         """이 책갈피가 속할 모음을 한 번에 정한다(멱등). 422 받지 않은 책갈피 → 404 남의·없는 모음 순으로 검사한다."""
         if not await self.repo.has_receipt(user_id, card_id):
-            raise InvalidError("받은 책갈피만 모음에 담을 수 있어요")
+            raise InvalidError("받은 말씀 카드만 모음에 담을 수 있어요")
         wanted = await self._set(user_id, ("bookmark", card_id), collection_ids)
         return CardCollectionsResponse(card_id=card_id, collection_ids=wanted)
 

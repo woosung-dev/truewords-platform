@@ -1236,6 +1236,84 @@ export type BodyUploadSummaryImageAdminHoondokAiSummariesUnitIdMediaPost = {
 };
 
 /**
+ * BookmarkInput
+ */
+export type BookmarkInput = {
+    /**
+     * Chunk Id
+     */
+    chunk_id: string;
+    /**
+     * Chunk Index
+     */
+    chunk_index: number;
+    /**
+     * Excerpt
+     */
+    excerpt: string;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * BookmarkItem
+ */
+export type BookmarkItem = {
+    /**
+     * Chunk Id
+     */
+    chunk_id: string;
+    /**
+     * Chunk Index
+     */
+    chunk_index: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Excerpt
+     */
+    excerpt: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Readable
+     */
+    readable: boolean;
+    /**
+     * Section Title
+     */
+    section_title: string | null;
+    /**
+     * Volume
+     */
+    volume: string;
+    /**
+     * Work Title
+     */
+    work_title: string;
+};
+
+/**
+ * BookmarksResponse
+ */
+export type BookmarksResponse = {
+    /**
+     * Items
+     */
+    items: Array<BookmarkItem>;
+};
+
+/**
  * BulkRightsInput
  */
 export type BulkRightsInput = {
@@ -14901,6 +14979,95 @@ export type UpdateMyAskHoondokMeAsksSessionIdPatchResponses = {
 };
 
 export type UpdateMyAskHoondokMeAsksSessionIdPatchResponse = UpdateMyAskHoondokMeAsksSessionIdPatchResponses[keyof UpdateMyAskHoondokMeAsksSessionIdPatchResponses];
+
+export type GetBookmarksHoondokMeBookmarksGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Volume
+         */
+        volume?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/hoondok/me/bookmarks';
+};
+
+export type GetBookmarksHoondokMeBookmarksGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetBookmarksHoondokMeBookmarksGetError = GetBookmarksHoondokMeBookmarksGetErrors[keyof GetBookmarksHoondokMeBookmarksGetErrors];
+
+export type GetBookmarksHoondokMeBookmarksGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: BookmarksResponse;
+};
+
+export type GetBookmarksHoondokMeBookmarksGetResponse = GetBookmarksHoondokMeBookmarksGetResponses[keyof GetBookmarksHoondokMeBookmarksGetResponses];
+
+export type PostBookmarkHoondokMeBookmarksPostData = {
+    body: BookmarkInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/bookmarks';
+};
+
+export type PostBookmarkHoondokMeBookmarksPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostBookmarkHoondokMeBookmarksPostError = PostBookmarkHoondokMeBookmarksPostErrors[keyof PostBookmarkHoondokMeBookmarksPostErrors];
+
+export type PostBookmarkHoondokMeBookmarksPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: BookmarkItem;
+};
+
+export type PostBookmarkHoondokMeBookmarksPostResponse = PostBookmarkHoondokMeBookmarksPostResponses[keyof PostBookmarkHoondokMeBookmarksPostResponses];
+
+export type DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Bookmark Id
+         */
+        bookmark_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/bookmarks/{bookmark_id}';
+};
+
+export type DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteError = DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteErrors[keyof DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteErrors];
+
+export type DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteResponse = DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteResponses[keyof DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteResponses];
 
 export type MyCardPhotosHoondokMeCardPhotosGetData = {
     body?: never;

@@ -1,4 +1,4 @@
-"""말씀 서고 3계층·읽기 기록 (API-HD-023~028·053). 권리 게이트는 API-HD-016 과 같은 기준을 쓴다."""
+"""말씀 서고 3계층·읽기 기록 (API-HD-023~028·053·155). 권리 게이트는 API-HD-016 과 같은 기준을 쓴다."""
 
 import uuid
 from collections import Counter
@@ -10,9 +10,18 @@ from app.core.config import settings
 from app.core.errors import NotFoundError
 from app.modules.admin.service import AdminService
 from app.modules.hoondok.media import read_image
-from app.modules.hoondok.models import ContentRight, PassageHighlight, SeriesCover
-from app.modules.hoondok.reading.library_repository import LibraryRepository
+from app.modules.hoondok.models import (
+    ContentRight,
+    PassageHighlight,
+    PassageMark,
+    SeriesCover,
+    VolumeSection,
+)
+from app.modules.hoondok.reading.library_repository import BOOKMARK_KIND, LibraryRepository
 from app.modules.hoondok.reading.library_schemas import (
+    BookmarkInput,
+    BookmarkItem,
+    BookmarksResponse,
     BulkRightsInput,
     BulkRightsResponse,
     HighlightInput,
@@ -266,6 +275,70 @@ class LibraryService:
 
     async def delete_highlight(self, user_id: uuid.UUID, highlight_id: uuid.UUID) -> None:
         await self.repo.delete_highlight(user_id, highlight_id)
+
+    # --- API-HD-155 북마크 ---------------------------------------------------
+
+    @staticmethod
+    def _bookmark_item(
+        row: PassageMark, work_title: str, label: str, readable: bool, section_title: str | None
+    ) -> BookmarkItem:
+        """원문이 닫힌 권은 본문 앞부분과 장 제목을 내보내지 않는다."""
+        return BookmarkItem(
+            id=str(row.id),
+            volume=row.volume,
+            chunk_id=row.chunk_id,
+            chunk_index=row.chunk_index,
+            excerpt=row.excerpt if readable else None,
+            section_title=section_title if readable else None,
+            created_at=row.created_at,
+            work_title=work_title,
+            label=label,
+            readable=readable,
+        )
+
+    async def list_bookmarks(self, user_id: uuid.UUID, volume: str | None, limit: int) -> BookmarksResponse:
+        rows = await self.repo.list_bookmarks(user_id, volume, limit)
+        rights = await self._rights_by_volume()
+        sections: dict[str, list[VolumeSection]] = {}
+        for section in await self.repo.sections_of(sorted({row.volume for row in rows})):
+            sections.setdefault(section.volume, []).append(section)
+        items = []
+        for row in rows:
+            work_title, _series, label = self._label_of(row.volume, rights)
+            # 편·장·절이 겹치면 가장 좁은 칸(get_section_at 과 같은 규칙)
+            holding = [
+                s for s in sections.get(row.volume, []) if s.start_chunk_index <= row.chunk_index <= s.end_chunk_index
+            ]
+            narrowest = max(holding, key=lambda s: (s.level, s.position), default=None)
+            items.append(
+                self._bookmark_item(
+                    row,
+                    work_title,
+                    label,
+                    self._is_full_text(rights.get(row.volume)),
+                    narrowest.title if narrowest else None,
+                )
+            )
+        return BookmarksResponse(items=items)
+
+    async def add_bookmark(self, user_id: uuid.UUID, data: BookmarkInput) -> BookmarkItem:
+        right = await self._readable(data.volume)
+        row = await self.repo.add_bookmark(
+            PassageMark(
+                user_id=user_id,
+                volume=data.volume,
+                chunk_id=data.chunk_id,
+                chunk_index=data.chunk_index,
+                kind=BOOKMARK_KIND,
+                excerpt=data.excerpt.strip() or None,
+            )
+        )
+        section = await self.repo.get_section_at(row.volume, row.chunk_index)
+        label = volume_label(row.volume, right.book_series or "", right.work_title)
+        return self._bookmark_item(row, right.work_title, label, True, section.title if section else None)
+
+    async def delete_bookmark(self, user_id: uuid.UUID, bookmark_id: uuid.UUID) -> None:
+        await self.repo.delete_bookmark(user_id, bookmark_id)
 
     # --- API-HD-027·028 admin ------------------------------------------------
 

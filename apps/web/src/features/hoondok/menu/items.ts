@@ -69,7 +69,7 @@ const GROUP_DEFS: readonly { id: string; title: string; items: readonly MenuItem
       { id: "garden", label: "나의 정원", href: "/garden", icon: PlantIcon },
       {
         id: "bookmarks",
-        label: "나의 책갈피",
+        label: "나의 말씀 카드",
         href: "/bookmarks",
         icon: BookmarksSimpleIcon,
         isAvailable: isHoondokCardsEnabled,

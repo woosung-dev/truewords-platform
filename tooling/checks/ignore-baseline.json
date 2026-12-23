@@ -143,7 +143,6 @@
   "apps/api/tests/test_send_hoondok_push.py": 4,
   "apps/api/tests/test_sentry.py": 1,
   "apps/api/tests/test_suggested_questions_privacy.py": 1,
-  "apps/api/tests/test_volume_tag_normalization.py": 1,
   "apps/web/src/app/(hoondok)/c/[id]/page.tsx": 3,
   "apps/web/src/app/(hoondok)/onboarding/name/page.tsx": 1,
   "apps/web/src/app/(hoondok)/privacy/page.tsx": 2,

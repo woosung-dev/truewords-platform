@@ -141,7 +141,7 @@ describe("GardenScreen 로그인", () => {
     expect(screen.queryByText("사랑은 주고 잊어버리는 것입니다.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "한 주 펼치기" }));
     const sheet = within(screen.getByRole("dialog", { name: /8월 30일 – 9월 5일$/ }));
-    const card = sheet.getByRole("article", { name: "그 주 책갈피 카드" });
+    const card = sheet.getByRole("article", { name: "그 주 말씀 카드" });
     expect(card).toHaveTextContent("사랑은 주고 잊어버리는 것입니다.");
     expect(card).toHaveTextContent("천성경 1권");
     expect(sheet.getByRole("img", { name: "그 주 별자리: 화요일" })).toBeInTheDocument();
@@ -234,13 +234,13 @@ describe("GardenScreen 로그인", () => {
     expect(screen.queryByText("토요일 글")).toBeNull();
   });
 
-  it("기록이 없어도 공개된 책갈피 탭 셋으로 바로 갈 수 있다", async () => {
+  it("기록이 없어도 공개된 말씀 카드 탭 셋으로 바로 갈 수 있다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
     try {
       loggedIn();
       vi.mocked(weeklyAPI.list).mockResolvedValue({ items: [], next_before: null });
       renderGarden();
-      const nav = within(await screen.findByRole("navigation", { name: "책갈피 바로가기" }));
+      const nav = within(await screen.findByRole("navigation", { name: "말씀 카드 바로가기" }));
       expect(nav.getByRole("link", { name: "책장" })).toHaveAttribute("href", "/bookmarks");
       expect(nav.getByRole("link", { name: "모음" })).toHaveAttribute("href", "/bookmarks?filter=collections");
       expect(nav.getByRole("link", { name: "내 카드" })).toHaveAttribute("href", "/bookmarks?filter=shared");
@@ -255,7 +255,7 @@ describe("GardenScreen 로그인", () => {
       .mockResolvedValueOnce({ items: [], next_before: null })
       .mockResolvedValue({ items: [OLDER_WEEK], next_before: null });
     const { unmount } = renderGarden();
-    expect(await screen.findByText("한 주를 마치면 그 주의 책갈피와 엮인 줄이 여기에 꽂혀요.")).toBeInTheDocument();
+    expect(await screen.findByText("한 주를 마치면 그 주의 말씀 카드와 엮인 줄이 여기에 꽂혀요.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "오늘 훈독 보기" })).toHaveAttribute("href", "/");
     unmount();
 
@@ -304,7 +304,7 @@ describe("GardenScreen 로그인", () => {
     expect(row).toHaveAttribute("href", "/jeongseong");
     // 7일차(21 - 14) — 읽은 날(5)이 아니다
     expect(row).toHaveTextContent("가정의 화목 · 21일 중 7일째 · 9월 4일(금)에 시작");
-    for (const banned of ["진행한 날", "%", "받은 책갈피"]) expect(row).not.toHaveTextContent(banned);
+    for (const banned of ["진행한 날", "%", "받은 말씀 카드"]) expect(row).not.toHaveTextContent(banned);
   });
 
   it("시작 전 정성은 '곧 시작할 정성 · M월 D일(요일)부터 시작해요' 만 단다", async () => {

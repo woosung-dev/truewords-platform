@@ -562,17 +562,9 @@
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 28,
-                    "endColumn": 35,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
                     "startColumn": 32,
-                    "endColumn": 17,
-                    "lineCount": 3
+                    "endColumn": 106,
+                    "lineCount": 1
                 }
             },
             {
@@ -4188,72 +4180,72 @@
             {
                 "code": "reportAttributeAccessIssue",
                 "range": {
-                    "startColumn": 78,
-                    "endColumn": 87,
+                    "startColumn": 29,
+                    "endColumn": 38,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportAttributeAccessIssue",
                 "range": {
-                    "startColumn": 102,
-                    "endColumn": 111,
+                    "startColumn": 30,
+                    "endColumn": 39,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportAttributeAccessIssue",
                 "range": {
-                    "startColumn": 125,
-                    "endColumn": 134,
+                    "startColumn": 29,
+                    "endColumn": 38,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportAttributeAccessIssue",
                 "range": {
-                    "startColumn": 150,
-                    "endColumn": 159,
+                    "startColumn": 31,
+                    "endColumn": 40,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportAttributeAccessIssue",
                 "range": {
-                    "startColumn": 172,
-                    "endColumn": 181,
+                    "startColumn": 28,
+                    "endColumn": 37,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportAttributeAccessIssue",
                 "range": {
-                    "startColumn": 194,
-                    "endColumn": 203,
+                    "startColumn": 28,
+                    "endColumn": 37,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportAttributeAccessIssue",
                 "range": {
-                    "startColumn": 220,
-                    "endColumn": 229,
+                    "startColumn": 32,
+                    "endColumn": 41,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportAttributeAccessIssue",
                 "range": {
-                    "startColumn": 243,
-                    "endColumn": 252,
+                    "startColumn": 29,
+                    "endColumn": 38,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportAttributeAccessIssue",
                 "range": {
-                    "startColumn": 267,
-                    "endColumn": 276,
+                    "startColumn": 30,
+                    "endColumn": 39,
                     "lineCount": 1
                 }
             }

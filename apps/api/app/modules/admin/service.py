@@ -43,7 +43,7 @@ class AdminService:
             )
         user = AdminUser(
             email=data.email,
-            hashed_password=hash_password(data.password),
+            hashed_password=await asyncio.to_thread(hash_password, data.password),
             role=AdminRole(data.role),
         )
         saved = await self.repo.create_user(user)

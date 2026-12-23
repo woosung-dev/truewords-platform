@@ -7,7 +7,7 @@
 // 지울 때도 이 임시본과 간직 표시는 남긴다 — 간직하기 버튼으로 시작한 로그인이면 같은 날 이 탭에서 하던 훈독을 로그인한 계정으로 넘긴다(QE).
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싸고, 실패해도 화면은 이어진다.
 
-import { safeLocalStorage, safeSessionStorage } from "@/lib/safe-storage";
+import { safeLocalStorage, safeSessionStorage, subscribeStorageEvent } from "@/lib/safe-storage";
 import { formatKstDate } from "../today";
 import { hasProgress, type Progress, parseProgress, readProgress } from "./progress";
 
@@ -108,15 +108,7 @@ export function clearGuestDraft(): void {
   notify();
 }
 
-export function subscribeGuestDraft(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribeGuestDraft = subscribeStorageEvent(CHANGE_EVENT);
 
 /** 로그아웃 — 이 탭의 비로그인 임시본(hoondok:guest:*)을 모두 지운다 */
 export function clearGuestStorage(options: { keepMeditateDraft?: boolean } = {}): void {

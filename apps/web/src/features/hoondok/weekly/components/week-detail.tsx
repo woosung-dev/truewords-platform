@@ -67,7 +67,7 @@ export function WeekDetail({
         {card ? (
           <article
             className="gd-card"
-            aria-label="그 주 책갈피 카드"
+            aria-label="그 주 말씀 카드"
             style={{ backgroundImage: `url(${photoSrc(defaultBackground(card.id))})` }}
           >
             <WeekStars weekStart={start} starDates={stars} caption="그 주 별자리" />

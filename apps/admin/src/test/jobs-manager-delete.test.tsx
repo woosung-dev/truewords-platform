@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/data-source/api", () => ({
@@ -56,5 +57,23 @@ describe("JobsManager 삭제", () => {
 
     await waitFor(() => expect(dataAPI.deleteVolume).toHaveBeenCalledWith(FAILED_JOB.volume_key));
     await waitFor(() => expect(dataAPI.getJobs).toHaveBeenCalledTimes(2));
+  });
+
+  it("삭제에 실패하면 확인 창을 닫지 않는다", async () => {
+    vi.mocked(dataAPI.deleteVolume).mockRejectedValue(new Error("삭제 실패"));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <JobsManager />
+      </QueryClientProvider>,
+    );
+    fireEvent.click((await screen.findAllByRole("button", { name: `${FAILED_JOB.filename} 영구 삭제` }))[0]);
+    fireEvent.change(await screen.findByRole("textbox", { name: /확인/ }), {
+      target: { value: FAILED_JOB.volume_key },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^영구 삭제/ }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("삭제 실패"));
+    expect(screen.getByRole("button", { name: /^영구 삭제/ })).toBeEnabled();
   });
 });

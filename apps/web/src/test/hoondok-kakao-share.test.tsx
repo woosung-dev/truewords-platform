@@ -81,7 +81,7 @@ describe("카카오 피드 템플릿", () => {
     );
     expect(template.content.imageUrl).toBe(`https://hoondok.woosung.dev/c/${CARD.id}/image?f=feed&bg=orchard&src=book`);
     expect([template.content.imageWidth, template.content.imageHeight]).toEqual([1080, 1350]);
-    expect(template.content.title).toBe("오늘의 책갈피 · 천성경");
+    expect(template.content.title).toBe("오늘의 말씀 카드 · 천성경");
     expect(Array.from(template.content.description)).toHaveLength(61); // 60자 + …
     expect(template.content.link.mobileWebUrl).toBe(`https://hoondok.woosung.dev/c/${CARD.id}`);
     expect(template.buttons.map((button) => button.title)).toEqual(["원문 읽기", "한 장 받기"]);
@@ -182,7 +182,7 @@ describe("건네기 시트의 카카오 버튼", () => {
   it("카카오 공유는 건넴으로 센다", async () => {
     const { isGivenOutcome, shareToastMessage } = await import("@/features/hoondok/cards/components/share-sheet");
     expect(isGivenOutcome("kakao")).toBe(true);
-    expect(shareToastMessage("kakao", true)).toBe("카카오톡 공유 창을 열었어요 · 나의 책갈피에 남았어요");
+    expect(shareToastMessage("kakao", true)).toBe("카카오톡 공유 창을 열었어요 · 나의 말씀 카드에 남았어요");
   });
 });
 

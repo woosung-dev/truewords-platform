@@ -1,4 +1,4 @@
-"""말씀 서고 3계층·읽기 기록 API (API-HD-023~026·053).
+"""말씀 서고 3계층·읽기 기록 API (API-HD-023~025·053·155).
 
 서고·목차는 공개, `/hoondok/me/*` 는 `hoondok_token` 이며 쓰기는 CSRF 헤더를 요구한다.
 목차 경로가 `/hoondok/sections/{volume:path}` 인 이유: `/hoondok/words/{volume:path}` 가 greedy 라
@@ -13,6 +13,9 @@ from fastapi.responses import FileResponse
 from app.modules.hoondok.dependencies import get_library_service
 from app.modules.hoondok.reading.journey_router import check_words_limit
 from app.modules.hoondok.reading.library_schemas import (
+    BookmarkInput,
+    BookmarkItem,
+    BookmarksResponse,
     HighlightInput,
     HighlightItem,
     HighlightPatch,
@@ -148,3 +151,43 @@ async def delete_highlight(
 ) -> None:
     """API-HD-053 구절 형광펜 지우기(메모 포함). 본인 것만 지우고 없어도 204. 403 CSRF, 401 미인증."""
     await service.delete_highlight(user.id, highlight_id)
+
+
+@router.get("/me/bookmarks", response_model=BookmarksResponse)
+async def get_bookmarks(
+    volume: str | None = Query(default=None, max_length=512),
+    limit: int = Query(default=500, ge=1, le=500),
+    user: User = Depends(get_current_user),
+    service: LibraryService = Depends(get_library_service),
+) -> BookmarksResponse:
+    """API-HD-155 내 북마크 목록(최신순). 본인 것만 나온다. 401 미인증."""
+    return await service.list_bookmarks(user.id, volume, limit)
+
+
+@router.post(
+    "/me/bookmarks",
+    response_model=BookmarkItem,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(verify_csrf)],
+)
+async def post_bookmark(
+    data: BookmarkInput,
+    user: User = Depends(get_current_user),
+    service: LibraryService = Depends(get_library_service),
+) -> BookmarkItem:
+    """API-HD-155 북마크하기. 같은 단락이면 있던 것을 돌려준다. 404 원문 미허용, 403 CSRF, 401 미인증."""
+    return await service.add_bookmark(user.id, data)
+
+
+@router.delete(
+    "/me/bookmarks/{bookmark_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(verify_csrf)],
+)
+async def delete_bookmark(
+    bookmark_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    service: LibraryService = Depends(get_library_service),
+) -> None:
+    """API-HD-155 북마크 지우기. 본인 것만 지우고 없어도 204. 403 CSRF, 401 미인증."""
+    await service.delete_bookmark(user.id, bookmark_id)

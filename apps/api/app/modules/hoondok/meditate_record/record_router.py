@@ -8,11 +8,9 @@ import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends, Query, Response, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.csrf import verify_csrf
-from app.core.common.database import get_async_session
-from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
+from app.modules.hoondok.dependencies import get_meditation_record_service
 from app.modules.hoondok.meditate_record.record_schemas import (
     HISTORY_LIMIT,
     HISTORY_LIMIT_MAX,
@@ -26,17 +24,10 @@ from app.modules.hoondok.meditate_record.record_schemas import (
     MyMeditationRecord,
 )
 from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
-from app.modules.hoondok.practice.repository import MissionLogRepository
 from app.modules.identity.dependencies import get_current_user
 from app.modules.identity.models import User
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"])
-
-
-async def get_meditation_record_service(
-    session: AsyncSession = Depends(get_async_session),
-) -> MeditationRecordService:
-    return MeditationRecordService(MeditationRecordRepository(session), MissionLogRepository(session))
 
 
 def _no_store(response: Response) -> None:

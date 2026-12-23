@@ -10,10 +10,11 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { SummaryDetail, SummaryPublicImage } from "@truewords/api-client-ts/types";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { type SyntheticEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
 import { openDialog } from "@/components/hoondok/dialog-sheet";
 import { RecordLoginSheet } from "@/features/hoondok/components/record-login-sheet";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { MEDITATE_MAX, useMeditateNotes } from "../../note/use-meditate-notes";
 import { aiSummaryKey } from "../../query-keys";
 import { AI_NOTICE } from "../../summaries/ai-notice";
@@ -45,20 +46,6 @@ export function meditateQuestions(detail: SummaryDetail | undefined): string[] {
 export function meditatePicture(detail: SummaryDetail | undefined): SummaryPublicImage | null {
   const images = detail?.images ?? [];
   return images.find((image) => image.kind === "scene") ?? images[0] ?? null;
-}
-
-function subscribeWide(onChange: () => void) {
-  if (typeof window.matchMedia !== "function") return () => {};
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-function useWide(): boolean {
-  return useSyncExternalStore(
-    subscribeWide,
-    () => typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches,
-    () => false,
-  );
 }
 
 function Picture({ image }: { image: SummaryPublicImage | null }) {
@@ -125,7 +112,7 @@ export function MeditateCard({
   const openerRef = useRef<Element | null>(null);
   const titleId = useId();
   const descId = useId();
-  const isWide = useWide();
+  const isWide = useMediaQuery(WIDE);
   const summary = useMeditateSummary(summaryId);
   const detail = summary.data;
   const questions = meditateQuestions(detail);

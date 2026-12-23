@@ -80,7 +80,7 @@ test("정원에서 책장·모음·내 카드로 직접 들어가고 상단에�
   await page.setViewportSize({ width: 390, height: 844 });
   for (const label of ["책장", "모음", "내 카드"]) {
     await page.goto("/garden");
-    await page.getByRole("navigation", { name: "책갈피 바로가기" }).getByRole("link", { name: label }).click();
+    await page.getByRole("navigation", { name: "말씀 카드 바로가기" }).getByRole("link", { name: label }).click();
     await expect(page.getByRole("tab", { name: new RegExp(`^${label}`) })).toHaveAttribute("aria-selected", "true");
   }
   await page.goto("/garden");

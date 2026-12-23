@@ -92,6 +92,10 @@ function PageHelp({
 }) {
   const router = useRouter();
   const [fallback, setFallback] = useState<Choice | null>(null);
+  const [hint, setHint] = useState(false);
+  const [screen, setScreen] = useState<"home" | "guide" | "feedback" | null>(null);
+  const [step, setStep] = useState<Choice | null>(null);
+  const [error, setError] = useState(false);
   useEffect(() => {
     if (!home || !pending) return;
     let timer: number;
@@ -114,10 +118,6 @@ function PageHelp({
     return () => window.clearTimeout(timer);
   }, [home, pending, setPending]);
 
-  const [hint, setHint] = useState(false);
-  const [screen, setScreen] = useState<"home" | "guide" | "feedback" | null>(null);
-  const [step, setStep] = useState<Choice | null>(null);
-  const [error, setError] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -352,14 +352,14 @@ function Spotlight({ choice, close, back }: { choice: Choice; close: (restore?: 
         w = panel.offsetWidth;
       const top = r.bottom + 14 + h < innerHeight ? r.bottom + 14 : r.top - h - 14;
       Object.assign(frame.style, {
-        top: r.top + "px",
-        left: r.left + "px",
-        width: r.width + "px",
-        height: r.height + "px",
+        top: `${r.top}px`,
+        left: `${r.left}px`,
+        width: `${r.width}px`,
+        height: `${r.height}px`,
       });
       Object.assign(panel.style, {
-        left: Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + "px",
-        top: Math.max(8, top) + "px",
+        left: `${Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))}px`,
+        top: `${Math.max(8, top)}px`,
       });
     };
     target.scrollIntoView({ block: "center", behavior: "instant" });

@@ -4,7 +4,7 @@
 // 키는 `hoondok:` 접두라 로그아웃 "이 기기 기록 지우기"·기기 주인 변경(clearHoondokStorage)이 함께 지운다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다 — cards/storage.ts 와 같은 관례.
 
-import { safeLocalStorage as storage } from "@/lib/safe-storage";
+import { safeLocalStorage as storage, subscribeStorageEvent } from "@/lib/safe-storage";
 import { isInterestId, isMoodId, MAX_MOODS, READING_LENGTH_OPTIONS, READING_TIME_OPTIONS } from "./options";
 
 export const ANSWERS_KEY = "hoondok:personal:answers";
@@ -137,12 +137,4 @@ export function readNote(): PersonalNote | null {
 }
 
 /** useSyncExternalStore 용 구독 — 같은 탭 write 와 다른 탭 storage 이벤트. */
-export function subscribePersonal(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribePersonal = subscribeStorageEvent(CHANGE_EVENT);

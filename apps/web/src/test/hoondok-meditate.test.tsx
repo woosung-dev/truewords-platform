@@ -802,7 +802,7 @@ describe("말씀 카드 머리·위치 줄과 마친 화면 (s02·s03)", () => {
     mockApi(GUEST);
     render(wrap(<MeditateFlow serverSlot="day" />));
     await finishShort();
-    const card = screen.getByRole("figure", { name: "책갈피 카드 미리보기" });
+    const card = screen.getByRole("figure", { name: "말씀 카드 미리보기" });
     expect(card).toHaveTextContent("오늘 훈독");
     expect(card.querySelector("blockquote")).toHaveTextContent(CONTENT.content.key_sentence);
     expect(card).toHaveTextContent(CONTENT.location_label);

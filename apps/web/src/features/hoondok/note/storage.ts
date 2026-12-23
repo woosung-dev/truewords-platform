@@ -1,4 +1,4 @@
-import { safeLocalStorage as storage } from "@/lib/safe-storage";
+import { safeLocalStorage as storage, subscribeStorageEvent } from "@/lib/safe-storage";
 
 // SCR-PWA-003 "오늘의 한 줄"의 예전 기기 값. 이제 한 줄의 원본은 계정이고(API-HD-113), 이 localStorage 키(hoondok:note:{KST 날짜})는
 // 계정 저장 전에 이 브라우저에 남은 글이다. 로그인하면 note-sync.ts 가 한 번 올리고 성공한 키만 지운다.
@@ -75,12 +75,4 @@ export function readAllNotes(): readonly DeviceNote[] {
 }
 
 /** useSyncExternalStore 용 구독 — 같은 탭의 write 와 다른 탭의 storage 이벤트. */
-export function subscribeNote(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribeNote = subscribeStorageEvent(CHANGE_EVENT);

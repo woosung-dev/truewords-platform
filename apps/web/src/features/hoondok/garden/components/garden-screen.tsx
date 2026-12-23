@@ -50,7 +50,7 @@ export function GardenScreen() {
         <div className="gd-first">
           <HoondokMascot pose="welcome" size={80} fallback={<Bookmark size={28} aria-hidden="true" />} />
           <h2>로그인하면 훈독 기록과 정성을 볼 수 있어요</h2>
-          <p>기기를 바꿔도 책갈피와 밑줄, 직접 쓴 한 줄을 이어서 볼 수 있어요.</p>
+          <p>기기를 바꿔도 말씀 카드와 밑줄, 직접 쓴 한 줄을 이어서 볼 수 있어요.</p>
           <Link className="btn btn-primary" href={onboardingHref("/garden")}>
             로그인하고 기록 보기
           </Link>

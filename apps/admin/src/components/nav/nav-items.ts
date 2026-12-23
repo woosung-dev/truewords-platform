@@ -52,7 +52,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/hoondok/official-jeongseongs", label: "공식 정성", icon: Flame, group: "hoondok" },
   { href: "/hoondok/inquiries", label: "사용자 문의", icon: Inbox, group: "hoondok" },
   { href: "/hoondok/hero", label: "홈 배경", icon: Images, group: "hoondok" },
-  { href: "/hoondok/cards", label: "오늘의 책갈피", icon: Bookmark, group: "hoondok" },
+  { href: "/hoondok/cards", label: "오늘의 말씀 카드", aliases: ["오늘의 책갈피"], icon: Bookmark, group: "hoondok" },
   { href: "/hoondok/notices", label: "공지사항", icon: Megaphone, group: "hoondok" },
   { href: "/hoondok/bgm", label: "훈독 배경음", icon: Music, group: "hoondok" },
   { href: "/hoondok/meditate-shares", label: "훈독 나눔", icon: NotebookPen, group: "hoondok" },

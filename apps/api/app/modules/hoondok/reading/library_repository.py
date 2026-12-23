@@ -4,8 +4,9 @@ import uuid
 from collections.abc import Sequence
 
 from sqlalchemy import case, delete, func, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.core.common.clock import utcnow
 from app.modules.hoondok.models import (
@@ -16,6 +17,8 @@ from app.modules.hoondok.models import (
     SeriesCover,
     VolumeSection,
 )
+
+BOOKMARK_KIND = "bookmark"
 
 
 class LibraryRepository:
@@ -207,6 +210,59 @@ class LibraryRepository:
         )
         await self.session.commit()
 
+    # --- 북마크 (ENT-HD-012) ------------------------------------------------
+
+    async def list_bookmarks(self, user_id: uuid.UUID, volume: str | None, limit: int) -> list[PassageMark]:
+        statement = select(PassageMark).where(
+            col(PassageMark.user_id) == user_id, col(PassageMark.kind) == BOOKMARK_KIND
+        )
+        if volume is not None:
+            statement = statement.where(col(PassageMark.volume) == volume)
+        result = await self.session.execute(statement.order_by(col(PassageMark.created_at).desc()).limit(limit))
+        return list(result.scalars().all())
+
+    async def add_bookmark(self, row: PassageMark) -> PassageMark:
+        """같은 단락을 다시 보내면 있던 행을 돌려준다(두 번 누름·두 기기 동시 저장)."""
+        user_id, chunk_id = row.user_id, row.chunk_id
+        found = await self._get_bookmark(user_id, chunk_id)
+        if found is not None:
+            return found
+        try:
+            return await self._save(row)
+        except IntegrityError:
+            found = await self._get_bookmark(user_id, chunk_id)
+            if found is None:
+                raise
+            return found
+
+    async def _get_bookmark(self, user_id: uuid.UUID, chunk_id: str) -> PassageMark | None:
+        result = await self.session.execute(
+            select(PassageMark).where(
+                col(PassageMark.user_id) == user_id,
+                col(PassageMark.chunk_id) == chunk_id,
+                col(PassageMark.kind) == BOOKMARK_KIND,
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def delete_bookmark(self, user_id: uuid.UUID, bookmark_id: uuid.UUID) -> None:
+        """본인 북마크만 지운다. 없어도 조용히 지나간다(DELETE 는 멱등)."""
+        await self.session.execute(
+            delete(PassageMark).where(
+                col(PassageMark.id) == bookmark_id,
+                col(PassageMark.user_id) == user_id,
+                col(PassageMark.kind) == BOOKMARK_KIND,
+            )
+        )
+        await self.session.commit()
+
+    async def sections_of(self, volumes: Sequence[str]) -> list[VolumeSection]:
+        """여러 권의 목차 — 북마크 목록이 권마다 질의하지 않도록 1 쿼리로 모은다."""
+        if not volumes:
+            return []
+        result = await self.session.execute(select(VolumeSection).where(col(VolumeSection.volume).in_(volumes)))
+        return list(result.scalars().all())
+
     # --- 계정 삭제 (API-HD-011) ---------------------------------------------
 
     async def delete_for_user(self, user_id: uuid.UUID) -> None:
@@ -215,7 +271,7 @@ class LibraryRepository:
         await self.session.execute(delete(PassageMark).where(PassageMark.user_id == user_id))
         await self.session.execute(delete(ReadingPosition).where(ReadingPosition.user_id == user_id))
 
-    async def _save[T: (ReadingPosition, PassageHighlight)](self, row: T) -> T:
+    async def _save[T: (ReadingPosition, PassageHighlight, PassageMark)](self, row: T) -> T:
         self.session.add(row)
         try:
             await self.session.commit()

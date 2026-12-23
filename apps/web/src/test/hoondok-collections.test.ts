@@ -22,7 +22,7 @@ function collection(id: string, isDefault = false): CollectionSummary {
   return { id, name: id, is_default: isDefault, card_count: 0, covers: [] };
 }
 
-describe("받은 책갈피 고르기", () => {
+describe("받은 말씀 카드 고르기", () => {
   const items = [item("a", null, []), item("b", "2026-12-02T00:00:00Z", []), item("c", null, ["m1"])];
 
   it("전체는 그대로, 건넨 것은 shared_at 이 있는 것, 모음에 담은 것은 collection_ids 가 있는 것", () => {

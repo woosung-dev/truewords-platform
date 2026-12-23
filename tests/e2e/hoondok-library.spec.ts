@@ -206,19 +206,43 @@ test("단락 형광펜은 새로고침 뒤에도 남고 이어 읽기는 서고�
   await page.reload();
   await expect(page.locator("mark.hl-2")).toContainText("1번째 합성 문장");
 
-  // 북마크는 없다 — 모아 두기는 형광펜·메모가 맡는다
-  await page.getByRole("button", { name: "단락 2 표시하기" }).click();
-  await expect(page.getByRole("dialog").getByRole("button", { name: /북마크/ })).toHaveCount(0);
-  await page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
-
   await page.goto("/library");
-  await expect(page.getByRole("heading", { name: "북마크", exact: true })).toHaveCount(0);
   // 이어 읽기는 서버 값으로 바뀐다 — 원문을 연 페이지의 첫 단락이 기준이다(홈 카드와 같은 문구)
   await expect(page.getByRole("link", { name: "1단락부터 이어 읽기", exact: true })).toBeVisible();
   // 로그인 계정은 최근 읽은 말씀 목록에도 같은 자리가 모인다(결정 17)
   await expect(
     page.getByRole("region", { name: "최근 읽은 말씀" }).getByRole("link", { name: /355권 1단락부터 이어 읽기/ }),
   ).toBeVisible();
+});
+
+test("북마크는 노트 시트와 나의 기록에 모이고, 누르면 그 구간으로 가며, 다시 누르면 빠진다", async ({ page }) => {
+  await signUp(page, "bookmark");
+  const mark = page.getByRole("button", { name: "이 구간 북마크" });
+  await page.goto(`${wordsPath}?page=2`);
+  await mark.click();
+  await expect(page.getByText("북마크했어요")).toBeVisible();
+  await page.goto(wordsPath);
+  await expect(mark).toHaveAttribute("aria-pressed", "false"); // 다른 구간
+
+  // 노트는 탭이 아니라 시트다
+  await page.getByLabel("읽기 도구").getByRole("button", { name: "노트" }).filter({ visible: true }).click();
+  await page
+    .getByRole("dialog", { name: "노트" })
+    .getByRole("link", { name: /단락 4/ })
+    .click();
+  await expect(page.getByRole("article", { name: "원문 본문" })).toContainText("4번째 합성 문장");
+  await expect(mark).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/garden");
+  await page.getByRole("link", { name: "북마크", exact: true }).click();
+  await expect(page).toHaveURL(/\/records\?tab=bookmark$/);
+  await page.getByRole("tabpanel").getByRole("link").click();
+  await expect(mark).toHaveAttribute("aria-pressed", "true");
+  await mark.click();
+  await expect(page.getByText("북마크를 뺐어요")).toBeVisible();
+  await page.reload();
+  await expect(mark).toBeEnabled();
+  await expect(mark).toHaveAttribute("aria-pressed", "false");
 });
 
 // 형광펜 단위는 사용자가 고른 구절이다. 헤드리스에서 길게 누르기·끌기를 흉내 내지 않고 Range 로 선택을 만든다.
