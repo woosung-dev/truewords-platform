@@ -298,11 +298,10 @@ class ReadingPosition(SQLModel, table=True):
 
 
 class PassageMark(SQLModel, table=True):
-    """ENT-HD-012 단락 표시 — 단위는 청크다. `(user_id, chunk_id, kind)` 가 unique 다.
+    """ENT-HD-012 북마크 (API-HD-155) — 단위는 청크다. `(user_id, chunk_id, kind)` 가 unique 다.
 
     형광펜·메모는 구절 단위(ENT-HD-021 `passage_highlights`)로 옮겨 이제 `bookmark` 만 쓴다.
     예전 `kind="highlight"` 행은 지우지 않고 남겨 두되 API 는 읽지 않는다.
-    API 제거, 운영 테이블·행은 보존(삭제 결정 전까지). 계정 삭제 purger 만 이 모델을 쓴다.
     """
 
     __tablename__ = "passage_marks"
@@ -316,6 +315,8 @@ class PassageMark(SQLModel, table=True):
     kind: str = Field(max_length=16)  # MARK_KINDS
     color: int | None = Field(default=None)  # 1~3, 앱 검증. bookmark 는 항상 None
     note: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    # 북마크한 구간의 본문 앞부분 — 목록 표시용. 2026-09-29 이전 행은 None 이다
+    excerpt: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 

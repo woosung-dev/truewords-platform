@@ -28,7 +28,7 @@ export function useMeditateNotes(userId: string | null, summaryId: string) {
         const others = (prev?.items ?? []).filter((item) => item.question_index !== body.question_index);
         return { items: note ? [...others, note] : others, next_before: prev?.next_before ?? null };
       });
-      // 읽기 노트 탭·나의 한 줄의 묵상 목록도 새 답으로 다시 읽는다
+      // 읽기 노트·나의 한 줄의 묵상 목록도 새 답으로 다시 읽는다
       void client.invalidateQueries({ queryKey: meditateListsKey(userId) });
     },
   });
@@ -42,7 +42,7 @@ const VOLUME_PAGE_DAYS = 60;
 /** 권 하나를 읽을 때 넘기는 쪽 상한 — 60일 × 10쪽이면 한 권에 남긴 답은 다 온다 */
 const VOLUME_MAX_PAGES = 10;
 
-/** 한 권에 남긴 묵상 답 전부. 읽기 노트 탭이 그 장 요약 id 로 거른다(chapterMeditateNotes) */
+/** 한 권에 남긴 묵상 답 전부. 읽기 노트이 그 장 요약 id 로 거른다(chapterMeditateNotes) */
 export function useVolumeMeditateNotes(userId: string | null, volume: string) {
   return useQuery({
     queryKey: meditateVolumeKey(userId, volume),

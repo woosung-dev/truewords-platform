@@ -112,6 +112,7 @@
 | `API-HD-152` | GET | `/hoondok/me/card-photos` | `hoondok_token` | 내 사진 카드 바탕 최대 2장 |
 | `API-HD-153` | POST | `/hoondok/me/card-photos` | `hoondok_token` + `X-Requested-With` | 내 바탕 사진 추가 |
 | `API-HD-154` | DELETE | `/hoondok/me/card-photos/{photo_id}` | `hoondok_token` + `X-Requested-With` | 내 바탕 사진 삭제 |
+| `API-HD-155` | GET·POST·DELETE | `/hoondok/me/bookmarks[/{bookmark_id}]` | `hoondok_token`(쓰기는 + `X-Requested-With`) | 말씀 북마크 목록·남기기·빼기 |
 | `API-HD-122` | GET | `/hoondok/me/recent-searches` | `hoondok_token` | 내 최근 검색 |
 | `API-HD-123` | POST | `/hoondok/me/recent-searches` | `hoondok_token` + `X-Requested-With` | 최근 검색 더하기 |
 | `API-HD-124` | DELETE | `/hoondok/me/recent-searches/{search_id}` | `hoondok_token` + `X-Requested-With` | 최근 검색 한 개 지우기 |
@@ -660,9 +661,22 @@ Qdrant 원본 그대로이고 AI 설명·인용은 계속 `text` 를 쓴다. `di
 ### API-HD-026 단락 표시 — 제거됨
 
 2026-11-02 엔드포인트를 없앴다. 웹은 2026-09-29 북마크 화면을 없앤 뒤 부르지 않았다. `passage_marks`
-테이블과 기존 행은 삭제 결정 전까지 그대로 둔다(ID 재사용 금지).
+테이블과 기존 행은 그대로 두었고, 2026-12-22 `API-HD-155` 가 이어서 쓴다(ID 재사용 금지).
 
 계정 하드 삭제(`API-HD-011`)는 `reading_positions`·`passage_marks`·`passage_highlights` 를 함께 지운다.
+
+### API-HD-155 북마크 (`hoondok_token`)
+
+원문의 한 구간을 표시해 두고 다시 찾아간다. 이어 읽기(API-HD-025, 권마다 한 자리·자동)와 별개로 여러 개를 남긴다.
+구간 경계는 목차에 따라 바뀔 수 있어 구간 번호가 아니라 **구간 첫 단락**(`chunk_id`·`chunk_index`)을 저장한다.
+화면은 지금 구간의 단락 범위에 든 북마크가 하나라도 있으면 켜진 것으로 보고, 끄면 그 범위의 것을 모두 지운다.
+
+- `GET /hoondok/me/bookmarks?volume=&limit=500` — 최신순. 항목은
+  `{ id, volume, chunk_id, chunk_index, excerpt, section_title, created_at, work_title, label, readable }`.
+  `section_title` 은 단락을 품는 가장 좁은 목차 칸이다. 원문이 닫힌 권은 `readable: false` 이고 `excerpt`·`section_title` 이 null 이다.
+- `POST` body `{ volume, chunk_id, chunk_index, excerpt }` — `excerpt` 는 화면에 보인 본문 앞부분(1~300자).
+  같은 단락을 다시 보내면 있던 것을 201로 돌려준다. 원문이 허용되지 않은 권은 404.
+- `DELETE /hoondok/me/bookmarks/{bookmark_id}` — 본인 것만 지우고, 없거나 남의 것이어도 204.
 
 ### API-HD-053 구절 형광펜 (`hoondok_token`)
 

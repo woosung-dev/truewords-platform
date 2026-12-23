@@ -25,9 +25,7 @@ function Waiting() {
 function Screen({ card, today, from, empty }: Omit<Props, "todayCard"> & { card: CardPublic | null }) {
   if (!card) return <>{empty}</>;
   // 날짜나 카드가 바뀌면 화면 상태를 새로 시작한다
-  return (
-    <BookmarkScreen key={`${today}:${card.id}`} card={card} today={today} from={from} below={<WeekWovenLines />} />
-  );
+  return <BookmarkScreen key={`${today}:${card.id}`} card={card} from={from} below={<WeekWovenLines />} />;
 }
 
 /** 정성 홈(ThemeBookmarkHome)과 같은 고르기. 정성 주제·답이 모두 없으면 그 훅이 오늘 편성 카드를 낸다 */

@@ -165,7 +165,7 @@ export function shareToastMessage(outcome: ShareOutcome, isRecorded: boolean): s
   const message = TOAST[outcome];
   if (!message) return null;
   return isRecorded && isGivenOutcome(outcome) && outcome !== "copied"
-    ? `${message} · 나의 책갈피에 남았어요`
+    ? `${message} · 나의 말씀 카드에 남았어요`
     : message;
 }
 
@@ -296,7 +296,12 @@ export function ShareSheet({
         {fallbackLink && (
           <div className="bmk-share__link" role="status">
             <p>이 브라우저에서는 바로 보낼 수 없어요. 아래 주소를 길게 눌러 복사해 주세요.</p>
-            <input readOnly value={fallbackLink} aria-label="책갈피 링크" onFocus={(event) => event.target.select()} />
+            <input
+              readOnly
+              value={fallbackLink}
+              aria-label="말씀 카드 링크"
+              onFocus={(event) => event.target.select()}
+            />
           </div>
         )}
         <ShareActions

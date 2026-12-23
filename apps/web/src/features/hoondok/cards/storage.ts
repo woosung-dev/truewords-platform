@@ -2,7 +2,7 @@
 // (홈 완료 체크 pending.ts 와 같은 규칙). 로그인 사용자도 같은 기기의 재방문 모션을 막으려 계정 키에 같은 값을 둔다.
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다.
 
-import { safeLocalStorage as storage } from "@/lib/safe-storage";
+import { safeLocalStorage as storage, subscribeStorageEvent } from "@/lib/safe-storage";
 import { CARD_LOOK_DEVICE_PREFIX as LOOK_PREFIX, readAccountPrefs, updateAccountPrefs } from "../prefs/account-prefs";
 import type { CardReceiptItem } from "./api";
 import { type CardLook, toLook } from "./look";
@@ -54,15 +54,7 @@ export function clearLocalReceipt(userId?: string): void {
 }
 
 /** useSyncExternalStore 용 구독 — 같은 탭 write 와 다른 탭 storage 이벤트. */
-export function subscribeLocalReceipt(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribeLocalReceipt = subscribeStorageEvent(CHANGE_EVENT);
 
 /**
  * 오늘 카드를 이미 받았는가.

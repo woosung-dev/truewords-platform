@@ -40,7 +40,6 @@ from app.modules.chat.pipeline.stages.closing_template import ClosingTemplateSta
 from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
 from app.modules.chat.pipeline.stages.generation import (
     configure_generation_for_mode,
-    ensure_counsel_in_answer,
     is_distress_query,
     prompt_version,
 )
@@ -705,12 +704,7 @@ class RagTraceService:
 
             async for _ in sanitize_answer_stream(observed_chunks(), ctx):
                 pass
-            # 운영 스트림과 같게 위기 답변엔 상담 권유를 붙인다.
-            if ctx.resolved_answer_mode == "pastoral":
-                ctx.answer = ensure_counsel_in_answer(ctx.answer or "", ctx.request.query)
             state.generation.answer = ctx.answer
-            # 스트림 경로는 GENERATED 를 남기지 않는다. trace 는 경고 없이 진행하려고 맞춘다.
-            ctx.pipeline_state = PipelineState.GENERATED
             if span is not None:
                 span.output = {
                     "answer_chars": len(ctx.answer or ""),

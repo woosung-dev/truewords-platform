@@ -15,6 +15,15 @@ from app.modules.admin.models import AdminAuditLog
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
 from app.modules.hoondok.dependencies import get_journey_service, get_library_service
+from app.modules.hoondok.models import (
+    ContentRight,
+    PassageHighlight,
+    PassageMark,
+    ReadingPosition,
+    SeriesCover,
+    VolumeSection,
+)
+from app.modules.hoondok.practice.repository import JeongseongRepository
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_service import JourneyService
 from app.modules.hoondok.reading.library_repository import LibraryRepository
@@ -25,15 +34,6 @@ from app.modules.hoondok.reading.library_series import (
     volume_sort_key,
 )
 from app.modules.hoondok.reading.library_service import LibraryService, majority_grade
-from app.modules.hoondok.models import (
-    ContentRight,
-    PassageHighlight,
-    PassageMark,
-    ReadingPosition,
-    SeriesCover,
-    VolumeSection,
-)
-from app.modules.hoondok.practice.repository import JeongseongRepository
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository
 from app.modules.identity.models import User, UserIdentity
 from app.modules.identity.repository import UserRepository
@@ -59,9 +59,7 @@ HIGHLIGHT = {
 @pytest.fixture
 async def ctx():
     """aiosqlite 로 실 라우터·실 리포를 그대로 쓴다 (test_hoondok_journey.py 선례)."""
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
@@ -290,7 +288,11 @@ async def test_series_detail_sorts_labels_and_counts_sections(ctx: TestClient):
 @pytest.mark.asyncio
 async def test_series_detail_commemorative_one_card_with_volumes_in_file_order(ctx: TestClient):
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
-    for volume in ("17 참부모님 100선 휘호 인쇄용.pdf", "06-미래의 희망 퓨어워터 인쇄용.pdf", "10 천일국 뜻길 인쇄용.pdf"):
+    for volume in (
+        "17 참부모님 100선 휘호 인쇄용.pdf",
+        "06-미래의 희망 퓨어워터 인쇄용.pdf",
+        "10 천일국 뜻길 인쇄용.pdf",
+    ):
         await add_right(
             session, volume, book_series="commemorative_2020", work_title="2020 기념문집", authority_grade="O2"
         )
@@ -433,9 +435,7 @@ async def test_words_without_sections_returns_null_section(ctx: TestClient):
 async def test_reading_position_upsert_and_newest_first(ctx: TestClient):
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
     await add_right(session, "천성경.docx", book_series="cheonseong_gyeong", work_title="천성경")
-    await add_right(
-        session, "말씀선집   001권.pdf", book_series="father_anthology", work_title="말씀선집 1권"
-    )
+    await add_right(session, "말씀선집   001권.pdf", book_series="father_anthology", work_title="말씀선집 1권")
     await login(ctx)
 
     first = ctx.put("/hoondok/me/reading-position/천성경.docx", json={"chunk_index": 12}, headers=XHR)
@@ -466,14 +466,8 @@ async def test_reading_position_404_on_disallowed_volume(ctx: TestClient):
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
     await add_right(session, "검색만.docx", scope_full_text=False)
     await login(ctx)
-    assert (
-        ctx.put("/hoondok/me/reading-position/검색만.docx", json={"chunk_index": 1}, headers=XHR).status_code
-        == 404
-    )
-    assert (
-        ctx.put("/hoondok/me/reading-position/없음.docx", json={"chunk_index": 1}, headers=XHR).status_code
-        == 404
-    )
+    assert ctx.put("/hoondok/me/reading-position/검색만.docx", json={"chunk_index": 1}, headers=XHR).status_code == 404
+    assert ctx.put("/hoondok/me/reading-position/없음.docx", json={"chunk_index": 1}, headers=XHR).status_code == 404
 
 
 # --- API-HD-026 단락 표시 ----------------------------------------------------
@@ -492,9 +486,7 @@ async def test_me_routes_require_login_and_csrf(ctx: TestClient):
     assert ctx.delete(highlight_url, headers=XHR).status_code == 401
 
     await login(ctx)
-    assert (
-        ctx.put("/hoondok/me/reading-position/천성경.docx", json={"chunk_index": 1}).status_code == 403
-    )
+    assert ctx.put("/hoondok/me/reading-position/천성경.docx", json={"chunk_index": 1}).status_code == 403
     assert ctx.post("/hoondok/me/highlights", json=HIGHLIGHT).status_code == 403
     assert ctx.patch(highlight_url, json={"color": 2}).status_code == 403
     assert ctx.delete(highlight_url).status_code == 403
@@ -507,14 +499,17 @@ def test_csrf_dependency_is_declared_on_every_mutating_route():
     import sys
 
     sys.path.insert(0, "tests")
-    from app.modules.identity.dependencies import verify_csrf
     from route_helpers import dependency_callables, iter_api_routes
+
+    from app.modules.identity.dependencies import verify_csrf
 
     mutating = {
         ("PUT", "/hoondok/me/reading-position/{volume:path}"),
         ("POST", "/hoondok/me/highlights"),
         ("PATCH", "/hoondok/me/highlights/{highlight_id}"),
         ("DELETE", "/hoondok/me/highlights/{highlight_id}"),
+        ("POST", "/hoondok/me/bookmarks"),
+        ("DELETE", "/hoondok/me/bookmarks/{bookmark_id}"),
     }
     found = set()
     for route, inherited in iter_api_routes(app):
@@ -526,6 +521,76 @@ def test_csrf_dependency_is_declared_on_every_mutating_route():
     assert found == mutating
 
 
+# --- API-HD-155 북마크 -------------------------------------------------------
+
+BOOKMARK = {"volume": "천성경.docx", "chunk_id": "c-6", "chunk_index": 6, "excerpt": "감사하는 마음으로"}
+
+
+@pytest.mark.asyncio
+async def test_bookmark_add_twice_list_and_delete(ctx: TestClient):
+    session = ctx.session
+    await add_right(session, "천성경.docx")
+    for position, level, title, end in ((1, 1, "제1편", 19), (2, 2, "1장 참사랑", 9)):
+        session.add(
+            VolumeSection(
+                volume="천성경.docx",
+                position=position,
+                level=level,
+                title=title,
+                start_chunk_index=0,
+                end_chunk_index=end,
+            )
+        )
+    user = await login(ctx)
+    # 예전 형광펜 행은 북마크 목록에 섞이지 않는다
+    session.add(PassageMark(user_id=user.id, chunk_id="c-9", volume="천성경.docx", chunk_index=9, kind="highlight"))
+    await session.commit()
+
+    first = ctx.post("/hoondok/me/bookmarks", json=BOOKMARK, headers=XHR)
+    assert first.status_code == 201
+    assert first.json()["section_title"] == "1장 참사랑"  # 가장 좁은 칸
+    again = ctx.post("/hoondok/me/bookmarks", json=BOOKMARK, headers=XHR)
+    assert again.json()["id"] == first.json()["id"]
+    later = {**BOOKMARK, "chunk_id": "c-12", "chunk_index": 12}
+    second = ctx.post("/hoondok/me/bookmarks", json=later, headers=XHR).json()
+
+    items = ctx.get("/hoondok/me/bookmarks").json()["items"]
+    assert [i["id"] for i in items] == [second["id"], first.json()["id"]]  # 최신순
+    assert [i["section_title"] for i in items] == ["제1편", "1장 참사랑"]
+    assert items[1]["excerpt"] == "감사하는 마음으로" and items[1]["readable"] is True
+    assert ctx.get("/hoondok/me/bookmarks?volume=평화경.docx").json()["items"] == []
+
+    url = f"/hoondok/me/bookmarks/{second['id']}"
+    assert ctx.delete(url).status_code == 403
+    assert ctx.delete(url, headers=XHR).status_code == 204
+    assert ctx.delete(url, headers=XHR).status_code == 204  # 멱등
+    assert len(ctx.get("/hoondok/me/bookmarks").json()["items"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_bookmark_is_private_and_follows_full_text_right(ctx: TestClient):
+    session = ctx.session
+    right = await add_right(session, "천성경.docx")
+    assert ctx.get("/hoondok/me/bookmarks").status_code == 401
+    assert ctx.post("/hoondok/me/bookmarks", json=BOOKMARK, headers=XHR).status_code == 401
+    owner = await login(ctx, "owner@example.com")
+    bookmark_id = ctx.post("/hoondok/me/bookmarks", json=BOOKMARK, headers=XHR).json()["id"]
+
+    await login(ctx, "other@example.com")
+    assert ctx.get("/hoondok/me/bookmarks").json()["items"] == []
+    ctx.delete(f"/hoondok/me/bookmarks/{bookmark_id}", headers=XHR)
+    assert await session.get(PassageMark, uuid.UUID(bookmark_id)) is not None
+
+    ctx.cookies.set(COOKIE_NAME, IdentityService.issue_token(owner))
+    right.scope_full_text = False
+    session.add(right)
+    await session.commit()
+    [item] = ctx.get("/hoondok/me/bookmarks").json()["items"]
+    assert item["readable"] is False and item["excerpt"] is None and item["section_title"] is None
+    denied = ctx.post("/hoondok/me/bookmarks", json={**BOOKMARK, "chunk_id": "c-1"}, headers=XHR)
+    assert denied.status_code == 404
+
+
 # --- API-HD-053 구절 형광펜 --------------------------------------------------
 
 
@@ -535,9 +600,7 @@ async def test_highlight_create_list_patch_and_delete(ctx: TestClient):
     await add_right(session, "천성경.docx", book_series="cheonseong_gyeong", work_title="천성경")
     await login(ctx)
 
-    created = ctx.post(
-        "/hoondok/me/highlights", json={**HIGHLIGHT, "note": "  새길 말씀  "}, headers=XHR
-    )
+    created = ctx.post("/hoondok/me/highlights", json={**HIGHLIGHT, "note": "  새길 말씀  "}, headers=XHR)
     assert created.status_code == 201
     body = created.json()
     highlight_id = body["id"]
@@ -586,9 +649,7 @@ async def test_highlight_create_list_patch_and_delete(ctx: TestClient):
     assert ctx.delete(url, headers=XHR).status_code == 204
     assert ctx.delete(url, headers=XHR).status_code == 204  # 멱등
     assert ctx.patch(url, json={"color": 2}, headers=XHR).status_code == 404
-    assert [i["id"] for i in ctx.get("/hoondok/me/highlights").json()["items"]] == [
-        second.json()["id"]
-    ]
+    assert [i["id"] for i in ctx.get("/hoondok/me/highlights").json()["items"]] == [second.json()["id"]]
 
 
 @pytest.mark.asyncio
@@ -703,9 +764,7 @@ async def test_highlight_readable_follows_full_text_right(ctx: TestClient):
     # 권리를 거두면 PATCH 응답도 false
     right.scope_full_text = False
     await session.commit()
-    patched = ctx.patch(
-        f"/hoondok/me/highlights/{created.json()['id']}", json={"color": 3}, headers=XHR
-    )
+    patched = ctx.patch(f"/hoondok/me/highlights/{created.json()['id']}", json={"color": 3}, headers=XHR)
     assert patched.status_code == 200 and patched.json()["readable"] is False
 
 
@@ -782,9 +841,7 @@ async def test_bulk_without_grade_preserves_grade_and_404_on_unknown_series(ctx:
 @pytest.mark.asyncio
 async def test_series_summary_counts_and_chunk_sum(ctx: TestClient):
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
-    await add_right(
-        session, "말씀선집   001권.pdf", book_series="father_anthology", chunk_count=100
-    )
+    await add_right(session, "말씀선집   001권.pdf", book_series="father_anthology", chunk_count=100)
     await add_right(
         session,
         "말씀선집   002권.pdf",
@@ -792,9 +849,7 @@ async def test_series_summary_counts_and_chunk_sum(ctx: TestClient):
         status="pending",
         chunk_count=200,
     )
-    await add_right(
-        session, "말씀선집   003권.pdf", book_series="father_anthology", status="withdrawn"
-    )
+    await add_right(session, "말씀선집   003권.pdf", book_series="father_anthology", status="withdrawn")
     await add_right(session, "미지의책.docx", book_series="unknown_series")
     await add_right(session, "시리즈없음.docx")  # book_series None → 요약에서 제외
 
@@ -897,10 +952,8 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
     other = await login(ctx, "other@example.com")
     user = await login(ctx)  # 쿠키는 마지막 로그인(본인)
     ctx.put("/hoondok/me/reading-position/천성경.docx", json={"chunk_index": 3}, headers=XHR)
-    # 표시 API 는 없앴지만 남은 `passage_marks` 행도 계정 삭제 때 함께 지운다
-    session.add(
-        PassageMark(user_id=user.id, chunk_id="c-1", volume="천성경.docx", chunk_index=3, kind="bookmark")
-    )
+    # 북마크(`passage_marks`)도 계정 삭제 때 함께 지운다
+    session.add(PassageMark(user_id=user.id, chunk_id="c-1", volume="천성경.docx", chunk_index=3, kind="bookmark"))
     await session.commit()
     assert ctx.post("/hoondok/me/highlights", json=HIGHLIGHT, headers=XHR).status_code == 201
     session.add(PassageHighlight(user_id=other.id, **HIGHLIGHT))  # 다른 사람 것은 남아야 한다
@@ -909,21 +962,21 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
     from app.modules.hoondok.dependencies import (
         get_ask_repository,
         get_card_collection_repository,
+        get_card_repository,
+        get_jeongseong_closing_repository,
+        get_jeongseong_repository,
+        get_library_repository,
+        get_meditation_record_repository,
+        get_meditation_share_repository,
+        get_mission_repository,
         get_note_repository,
+        get_notification_repository,
+        get_public_question_repository,
         get_read_range_repository,
         get_recent_search_repository,
         get_user_personal_repository,
         get_user_prefs_repository,
         get_weekly_bookmark_repository,
-        get_card_repository,
-        get_public_question_repository,
-        get_jeongseong_closing_repository,
-        get_jeongseong_repository,
-        get_library_repository,
-        get_mission_repository,
-        get_meditation_record_repository,
-        get_meditation_share_repository,
-        get_notification_repository,
     )
 
     class _Noop:
@@ -938,7 +991,9 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
     app.dependency_overrides[get_public_question_repository] = lambda: _Noop()
     app.dependency_overrides[get_ask_repository] = lambda: _Noop()
     app.dependency_overrides[get_meditation_share_repository] = lambda: _Noop()  # 훈독 나눔 purger (DEC-PWA-031)
-    app.dependency_overrides[get_meditation_record_repository] = lambda: _Noop()  # 네 단계 훈독 기록 purger (API-HD-094)
+    app.dependency_overrides[get_meditation_record_repository] = lambda: (
+        _Noop()
+    )  # 네 단계 훈독 기록 purger (API-HD-094)
     app.dependency_overrides[get_jeongseong_closing_repository] = lambda: _Noop()  # 정성 맺기 purger (API-HD-097)
     app.dependency_overrides[get_card_collection_repository] = lambda: _Noop()  # 나만의 모음 purger (API-HD-100)
     app.dependency_overrides[get_note_repository] = lambda: _Noop()  # 한 줄 기록 purger (API-HD-113)
@@ -963,7 +1018,7 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
             get_jeongseong_closing_repository,
             get_card_collection_repository,
             get_note_repository,
-        get_note_repository,
+            get_note_repository,
             get_read_range_repository,
             get_user_prefs_repository,
             get_recent_search_repository,

@@ -332,7 +332,7 @@ class JeongseongClosingService:
         if not period.started_on <= closed_on <= today:
             raise InvalidError(detail="맺은 날이 정성 기간과 맞지 않아요")
         if data.card_id is not None and not await self.repo.has_card(user_id, data.card_id):
-            raise InvalidError(detail="받은 책갈피만 고를 수 있어요")
+            raise InvalidError(detail="받은 말씀 카드만 고를 수 있어요")
 
         if closing is None:
             closing = JeongseongClosing(

@@ -51,7 +51,7 @@ function MenuSheet({ collection, onClose }: { collection: CollectionDetail; onCl
   if (mode === "delete")
     return (
       <DialogSheet title="이 모음을 지울까요?" onClose={onClose}>
-        <p className="bkc-sheet__note">‘{collection.name}’ 모음만 지워져요. 담은 책갈피는 책장에 그대로 있어요.</p>
+        <p className="bkc-sheet__note">‘{collection.name}’ 모음만 지워져요. 담은 말씀 카드는 책장에 그대로 있어요.</p>
         {remove.isError && (
           <p className="hint hint--alert" role="alert">
             지우지 못했어요. 다시 눌러 주세요.
@@ -127,7 +127,7 @@ function Detail({ collection }: { collection: CollectionDetail }) {
           <span className="empty__ic" aria-hidden="true">
             <Bookmark size={26} />
           </span>
-          <p className="empty__title">아직 담은 책갈피가 없어요</p>
+          <p className="empty__title">아직 담은 말씀 카드가 없어요</p>
           <p className="empty__body">책장에서 ‘모음에 담기’를 누르고 이 모음을 선택해 보세요.</p>
           <p className="gd-cta">
             <Link className="btn btn-line btn--sm" href="/bookmarks">
@@ -195,8 +195,8 @@ function Detail({ collection }: { collection: CollectionDetail }) {
       )}
       <p className="bkc-detail__note">
         {hasMeditation
-          ? "모음에서 빼도 책갈피는 책장에, 훈독 카드는 내 카드에 그대로 있어요."
-          : "모음에서 빼도 책갈피는 책장에 그대로 있어요."}
+          ? "모음에서 빼도 말씀 카드는 책장에, 훈독 카드는 내 카드에 그대로 있어요."
+          : "모음에서 빼도 말씀 카드는 책장에 그대로 있어요."}
       </p>
       {isMenuOpen && <MenuSheet collection={collection} onClose={() => setIsMenuOpen(false)} />}
     </section>

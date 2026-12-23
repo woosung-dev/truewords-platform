@@ -54,8 +54,8 @@ const TABS: { id: BookmarksTab; label: string }[] = [
 ];
 const PICKS: { id: ReceivedPick; label: string; empty: string }[] = [
   { id: "all", label: "전체", empty: "" },
-  { id: "shared", label: "보낸 것", empty: "아직 보낸 책갈피가 없어요." },
-  { id: "collected", label: "모음에 담은 것", empty: "아직 모음에 담은 책갈피가 없어요." },
+  { id: "shared", label: "보낸 것", empty: "아직 보낸 말씀 카드가 없어요." },
+  { id: "collected", label: "모음에 담은 것", empty: "아직 모음에 담은 말씀 카드가 없어요." },
 ];
 // 책등 높이는 책마다 조금씩 다르게 돌려 쓴다(시안 p4)
 const SPINE_HEIGHTS = [212, 186, 200, 176, 206, 192];
@@ -113,7 +113,7 @@ function Shelf({ shelves, count, onOpen }: { shelves: CardShelf[]; count: number
       <div className="bks-library__head">
         <h2 className="bks-list__h">내 책장</h2>
         <p className="bks-sum">
-          {shelves.length}권 · 책갈피 {count}장
+          {shelves.length}권 · 말씀 카드 {count}장
         </p>
         {(edges.prev || edges.next) && (
           <div className="bks-turn">
@@ -142,7 +142,7 @@ function Shelf({ shelves, count, onOpen }: { shelves: CardShelf[]; count: number
                   style={style}
                   title={shelf.work_title}
                   aria-haspopup="dialog"
-                  aria-label={`${shelf.work_title}, 책갈피 ${shelf.count}장 펼치기`}
+                  aria-label={`${shelf.work_title}, 말씀 카드 ${shelf.count}장 펼치기`}
                   onClick={() => onOpen(shelf.work_title)}
                 >
                   <span className="bks-spine__t">{shelf.work_title}</span>
@@ -154,7 +154,7 @@ function Shelf({ shelves, count, onOpen }: { shelves: CardShelf[]; count: number
         </div>
         <div className="bks-shelf__board" aria-hidden="true" />
       </div>
-      <p className="bks-hint">책을 누르면 받은 책갈피가 펼쳐져요</p>
+      <p className="bks-hint">책을 누르면 받은 말씀 카드가 펼쳐져요</p>
     </div>
   );
 }
@@ -224,10 +224,12 @@ function CollageEntry({ month, count, onOpen }: { month: number; count: number; 
 
 function PanelStatus({ query }: { query: { isPending: boolean; refetch: () => unknown } }) {
   if (query.isPending)
-    return <span className="skeleton bks-skeleton" role="status" aria-busy="true" aria-label="책갈피를 불러오는 중" />;
+    return (
+      <span className="skeleton bks-skeleton" role="status" aria-busy="true" aria-label="말씀 카드를 불러오는 중" />
+    );
   return (
     <div className="empty" role="status">
-      <p className="empty__title">책갈피를 불러오지 못했어요</p>
+      <p className="empty__title">말씀 카드를 불러오지 못했어요</p>
       <p className="gd-cta">
         <HoondokButton variant="line" isSmall onClick={() => void query.refetch()}>
           다시 시도
@@ -255,8 +257,8 @@ function ShelfPanel({ userId }: { userId: string }) {
         <span className="empty__ic" aria-hidden="true">
           <Bookmark size={26} />
         </span>
-        <p className="empty__title">아직 받은 책갈피가 없어요</p>
-        <p className="empty__body">오늘 훈독 화면에서 책갈피를 꺼내 보세요.</p>
+        <p className="empty__title">아직 받은 말씀 카드가 없어요</p>
+        <p className="empty__body">오늘 훈독 화면에서 말씀 카드를 꺼내 보세요.</p>
         <p className="gd-cta">
           <Link className="btn btn-line btn--sm" href="/bookmark">
             이번 주 말씀 카드
@@ -286,10 +288,10 @@ function ShelfPanel({ userId }: { userId: string }) {
         <Shelf shelves={shelves} count={items.length} onOpen={setFanTitle} />
         <div className="bks-list">
           <div className="bks-list__head">
-            <h2 className="bks-list__h">받은 책갈피</h2>
+            <h2 className="bks-list__h">받은 말씀 카드</h2>
             <BookmarkSearch label="책 이름이나 구절 찾기" value={term} onChange={setTerm} />
           </div>
-          <fieldset className="bks-picks" aria-label="받은 책갈피 고르기">
+          <fieldset className="bks-picks" aria-label="받은 말씀 카드 고르기">
             {PICKS.map((one) => (
               <button
                 key={one.id}
@@ -310,7 +312,7 @@ function ShelfPanel({ userId }: { userId: string }) {
             </ul>
           ) : (
             <p className="bks-pick__empty" role="status">
-              {term.trim() ? "일치하는 책갈피가 없어요. 검색어나 필터를 바꿔 보세요." : pickEmpty}
+              {term.trim() ? "일치하는 말씀 카드가 없어요. 검색어나 필터를 바꿔 보세요." : pickEmpty}
             </p>
           )}
         </div>
@@ -392,7 +394,7 @@ function GalleryPanel({ userId }: { userId: string }) {
           <Bookmark size={26} />
         </span>
         <p className="empty__title">아직 남은 카드가 없어요</p>
-        <p className="empty__body">훈독을 마치거나 책갈피를 사진 카드로 보내면 여기에 남아요.</p>
+        <p className="empty__body">훈독을 마치거나 말씀 카드를 사진 카드로 보내면 여기에 남아요.</p>
         <p className="gd-cta">
           <Link className="btn btn-line btn--sm" href="/bookmark">
             이번 주 말씀 카드
@@ -602,12 +604,12 @@ export function BookmarksScreen({
               <Bookmark size={28} />
             </span>
             <h2 className="empty__title">
-              {collectionId ? "로그인하면 내 모음을 볼 수 있어요" : "로그인하면 받은 책갈피가 모여요"}
+              {collectionId ? "로그인하면 내 모음을 볼 수 있어요" : "로그인하면 받은 말씀 카드가 모여요"}
             </h2>
             <p className="empty__body">책별로 꽂힌 책장과 나만의 모음, 보낸 카드를 여기에서 볼 수 있어요.</p>
             <p className="gd-cta">
               <Link className="btn btn-primary" href={onboardingHref(bookmarksHref(initialFilter))}>
-                로그인하고 책갈피 보기
+                로그인하고 말씀 카드 보기
               </Link>
             </p>
           </div>
@@ -621,7 +623,7 @@ export function BookmarksScreen({
   const sharedCount = shared.data ? shared.data.items.length + (meditations.data?.items.length ?? 0) : undefined;
   return (
     <section className="col bks">
-      <div className="bks-seg" role="tablist" onKeyDown={handleSegmentKeyDown} aria-label="책갈피 보기">
+      <div className="bks-seg" role="tablist" onKeyDown={handleSegmentKeyDown} aria-label="말씀 카드 보기">
         {TABS.map((tab) => (
           <button
             key={tab.id}

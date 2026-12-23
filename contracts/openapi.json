@@ -2064,6 +2064,130 @@
         "title": "Body_upload_summary_image_admin_hoondok_ai_summaries__unit_id__media_post",
         "type": "object"
       },
+      "BookmarkInput": {
+        "properties": {
+          "chunk_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "chunk_index": {
+            "minimum": 0.0,
+            "title": "Chunk Index",
+            "type": "integer"
+          },
+          "excerpt": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "volume": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "volume",
+          "chunk_id",
+          "chunk_index",
+          "excerpt"
+        ],
+        "title": "BookmarkInput",
+        "type": "object"
+      },
+      "BookmarkItem": {
+        "properties": {
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "chunk_index": {
+            "title": "Chunk Index",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "readable": {
+            "title": "Readable",
+            "type": "boolean"
+          },
+          "section_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Title"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          },
+          "work_title": {
+            "title": "Work Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "volume",
+          "chunk_id",
+          "chunk_index",
+          "excerpt",
+          "section_title",
+          "created_at",
+          "work_title",
+          "label",
+          "readable"
+        ],
+        "title": "BookmarkItem",
+        "type": "object"
+      },
+      "BookmarksResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BookmarkItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "BookmarksResponse",
+        "type": "object"
+      },
       "BulkRightsInput": {
         "properties": {
           "authority_grade": {
@@ -24596,6 +24720,146 @@
           }
         },
         "summary": "Update My Ask",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/bookmarks": {
+      "get": {
+        "description": "API-HD-155 내 북마크 목록(최신순). 본인 것만 나온다. 401 미인증.",
+        "operationId": "get_bookmarks_hoondok_me_bookmarks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "volume",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Volume"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarksResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Bookmarks",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-155 북마크하기. 같은 단락이면 있던 것을 돌려준다. 404 원문 미허용, 403 CSRF, 401 미인증.",
+        "operationId": "post_bookmark_hoondok_me_bookmarks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookmarkInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarkItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Bookmark",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/bookmarks/{bookmark_id}": {
+      "delete": {
+        "description": "API-HD-155 북마크 지우기. 본인 것만 지우고 없어도 204. 403 CSRF, 401 미인증.",
+        "operationId": "delete_bookmark_hoondok_me_bookmarks__bookmark_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bookmark_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Bookmark Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Bookmark",
         "tags": [
           "hoondok"
         ]

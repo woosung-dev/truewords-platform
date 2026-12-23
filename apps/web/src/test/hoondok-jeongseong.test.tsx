@@ -334,7 +334,7 @@ describe("홈 정성 칩 · 정성 한 줄", () => {
     render(wrap(<ThemeJeongseongRow />));
     expect(await screen.findByText("21일 중 7일째")).toBeInTheDocument();
     expect(screen.getByText("9월 19일 시작 · 10월 9일까지")).toBeInTheDocument();
-    expect(screen.queryByText(/받은 책갈피/)).toBeNull();
+    expect(screen.queryByText(/받은 말씀 카드/)).toBeNull();
   });
 
   it("비로그인은 로그인 뒤 정성 시작 화면으로 돌아온다", async () => {
@@ -361,12 +361,12 @@ describe("정성 살펴보기 · 그만하기", () => {
     const { container } = render(wrap(<JeongseongOverviewScreen />));
 
     expect(await screen.findByText("21일 중 7일째")).toBeInTheDocument();
-    expect(container.textContent).not.toContain("받은 책갈피");
+    expect(container.textContent).not.toContain("받은 말씀 카드");
     expect(container.textContent).not.toMatch(/쉬기|쉬어|맺/);
 
     expect(screen.getByRole("heading", { name: "무엇을 위한 정성" })).toBeInTheDocument();
     expect(screen.getByText("정성 동안 모은 말씀")).toBeInTheDocument();
-    expect(screen.queryByText(/그만하면 책갈피/)).toBeNull();
+    expect(screen.queryByText(/그만하면 말씀 카드/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "정성 그만하기" }));
     fireEvent.click(screen.getByRole("button", { name: "그대로 두기" }));
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
@@ -402,7 +402,7 @@ describe("정성 마치기 (시안 13)", () => {
     expect(screen.getByRole("heading", { name: "오늘이 마지막 날" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "가족을 위해 · 감사" })).toBeInTheDocument();
     expect(screen.getByText("오늘 훈독까지 함께했어요")).toBeInTheDocument();
-    expect(container.textContent).not.toContain("받은 책갈피");
+    expect(container.textContent).not.toContain("받은 말씀 카드");
     expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(screen.queryByRole("button", { name: /보내기/ })).toBeNull();
 

@@ -53,6 +53,8 @@
     font-size: var(--fs-sm);
     font-weight: 600;
     text-align: center;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
   }
   .gd-shelf {
     display: flex;
@@ -169,14 +171,14 @@
     height: 3px;
     border-block: 1px solid var(--gold-2);
   }
-  .gd-object:where(.gd-object--marks, .gd-object--notes) > :where(span:first-child) {
+  .gd-object:where(.gd-object--marks, .gd-object--notes, .gd-object--marked) > :where(span:first-child) {
     width: 32px;
     height: 38px;
     left: 6px;
     background: var(--photo-paper);
     box-shadow: inset 2px 0 var(--surface-2);
   }
-  .gd-object:where(.gd-object--marks, .gd-object--notes) > :where(span:first-child)::before {
+  .gd-object:where(.gd-object--marks, .gd-object--notes, .gd-object--marked) > :where(span:first-child)::before {
     content: "";
     position: absolute;
     top: 11px;
@@ -215,6 +217,15 @@
     height: 5px;
     background: var(--book-4);
     clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%);
+  }
+  /* 북마크 : 책장 위로 늘어뜨린 띠 */
+  .gd-object--marked > :where(span + span) {
+    left: 24px;
+    top: -2px;
+    width: 10px;
+    height: 24px;
+    background: var(--tassel);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
   }
   .gd-object--notes > :where(span + span) {
     left: 28px;
@@ -650,6 +661,21 @@
     gap: 8px;
     padding: 16px 0;
     transition: background-color 0.15s ease-out;
+  }
+  /* 북마크 줄 : 오른쪽에 빼기 버튼 */
+  .rc-item--rm {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .rc-item--rm > .rc-item__main {
+    flex: 1;
+    min-width: 0;
+  }
+  .rc-item--rm > .icon-btn {
+    flex: none;
+    margin: 8px -10px 0 0;
+    color: var(--ink-3);
   }
   .rc-note {
     display: flex;

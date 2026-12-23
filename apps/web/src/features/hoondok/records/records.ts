@@ -1,7 +1,8 @@
-// 나의 기록 (C1). 형광펜·노트(API-HD-053 구절 형광펜)를 한 모양으로 옮겨 세고 거르고 묶는
+// 나의 기록 (C1). 형광펜·노트(API-HD-053 구절 형광펜)와 북마크(API-HD-155)를 한 모양으로 옮겨 세고 거르고 묶는
 // 순수 함수 — 화면과 테스트가 함께 쓴다. 노트는 형광펜의 `note` 라서(ENT-HD-021) 노트 수는 형광펜 수에 포함된다.
 // 수는 내 기록이 몇 개인지만 말한다 — 남과 비교·평균·증감·목표는 두지 않는다 (DEC-PWA-019).
-import type { HighlightItem, SectionItem } from "@truewords/api-client-ts/types";
+import type { BookmarkItem, HighlightItem, SectionItem } from "@truewords/api-client-ts/types";
+import { verseNumber } from "../library/api";
 import { HIGHLIGHT_COLORS, type HighlightColor, toHighlightColor } from "../library/highlight-range";
 import { formatKstMonthDay } from "../today";
 
@@ -9,15 +10,16 @@ export const RECORDS_PATH = "/records";
 /** 이 기기의 기록(로그인 전 오늘의 한 줄). 서버를 부르지 않는다. */
 export const DEVICE_RECORDS_PATH = "/records/device";
 
-/** 한 요청의 상한(서버 기본값, API-HD-053). 이만큼 왔으면 더 있을 수 있어 수 뒤에 "+" 를 붙인다. */
-export const HIGHLIGHTS_LIMIT = 500;
+/** 한 요청의 상한(서버 기본값, API-HD-053·155). 이만큼 왔으면 더 있을 수 있어 수 뒤에 "+" 를 붙인다. */
+export const RECORDS_LIMIT = 500;
 
-export type RecordTab = "highlight" | "note";
+export type RecordTab = "highlight" | "note" | "bookmark";
 
-/** 나의 기록 한 줄. 형광펜이 고른 구절(`quote`)을 `text` 에 담는다. */
+/** 나의 기록 한 줄. 형광펜이 고른 구절(`quote`)이나 북마크한 구간의 앞부분(`excerpt`)을 `text` 에 담는다. */
 export type RecordEntry = {
-  /** 목록 key — 형광펜 id */
+  /** 목록 key — 형광펜·북마크 id */
   key: string;
+  kind: "highlight" | "bookmark";
   volume: string;
   work_title: string;
   label: string;
@@ -39,9 +41,10 @@ export type RecordSet = { items: RecordEntry[]; capped: Record<RecordTab, boolea
  * 형광펜 목록(최신순)을 옮긴다. 서버가 `readable: true` 라고 한 것만 `quote` 를 보인다 —
  * 필드가 없으면(예전 응답) 닫힌 쪽으로 둔다. 노트는 형광펜 목록 안에 있어 상한도 같다.
  */
-export function toRecords(highlights: readonly HighlightItem[]): RecordSet {
+export function toRecords(highlights: readonly HighlightItem[], bookmarks: readonly BookmarkItem[] = []): RecordSet {
   const items: RecordEntry[] = highlights.map((item) => ({
     key: item.id,
+    kind: "highlight",
     volume: item.volume,
     work_title: item.work_title,
     label: item.label,
@@ -53,13 +56,35 @@ export function toRecords(highlights: readonly HighlightItem[]): RecordSet {
     text: item.readable === true ? item.quote : null,
     updated_at: item.updated_at,
   }));
-  const isCapped = highlights.length >= HIGHLIGHTS_LIMIT;
-  return { items, capped: { highlight: isCapped, note: isCapped } };
+  const isCapped = highlights.length >= RECORDS_LIMIT;
+  return {
+    items: [...items, ...bookmarks.map(toBookmarkRecord)],
+    capped: { highlight: isCapped, note: isCapped, bookmark: bookmarks.length >= RECORDS_LIMIT },
+  };
+}
+
+/** 앞부분이 없는 예전 북마크는 장 제목이나 단락 번호로 대신한다. */
+function toBookmarkRecord(item: BookmarkItem): RecordEntry {
+  return {
+    key: item.id,
+    kind: "bookmark",
+    volume: item.volume,
+    work_title: item.work_title,
+    label: item.label,
+    chunk_id: item.chunk_id,
+    chunk_index: item.chunk_index,
+    offset: 0,
+    color: null,
+    note: null,
+    text: item.readable ? (item.excerpt ?? item.section_title ?? `단락 ${verseNumber(item.chunk_index)}`) : null,
+    updated_at: item.created_at,
+  };
 }
 
 export const RECORD_TABS: readonly { id: RecordTab; label: string }[] = [
   { id: "highlight", label: "형광펜" },
   { id: "note", label: "노트" },
+  { id: "bookmark", label: "북마크" },
 ];
 
 export type RecordsFilter = { tab: RecordTab; color: HighlightColor | null; volume: string | null };
@@ -69,7 +94,9 @@ type ParamReader = { get(name: string): string | null };
 /** URL(`?tab=&color=&volume=`)이 화면 상태의 원본이다 — 뒤로 가기로 돌아와도 같은 칩이 골라져 있다. 모르는 값은 기본값. */
 export function parseRecordsFilter(params: ParamReader): RecordsFilter {
   const tab = RECORD_TABS.find((item) => item.id === params.get("tab"))?.id ?? "highlight";
-  const color = HIGHLIGHT_COLORS.find((item) => String(item) === params.get("color")) ?? null;
+  // 북마크에는 색이 없다
+  const color =
+    tab === "bookmark" ? null : (HIGHLIGHT_COLORS.find((item) => String(item) === params.get("color")) ?? null);
   const volume = params.get("volume") || null;
   return { tab, color, volume };
 }
@@ -79,7 +106,7 @@ export function recordsHref(filter: Partial<RecordsFilter> = {}): string {
   const params = new URLSearchParams();
   const tab = filter.tab ?? "highlight";
   if (tab !== "highlight") params.set("tab", tab);
-  if (filter.color) params.set("color", String(filter.color));
+  if (filter.color && tab !== "bookmark") params.set("color", String(filter.color));
   if (filter.volume) params.set("volume", filter.volume);
   return params.size > 0 ? `${RECORDS_PATH}?${params}` : RECORDS_PATH;
 }
@@ -89,13 +116,15 @@ export function hasNote(entry: RecordEntry): boolean {
 }
 
 export function marksOfTab(items: readonly RecordEntry[], tab: RecordTab): RecordEntry[] {
-  return tab === "note" ? items.filter(hasNote) : [...items];
+  if (tab === "note") return items.filter(hasNote);
+  return items.filter((item) => item.kind === tab);
 }
 
 export function countRecords(items: readonly RecordEntry[]): Record<RecordTab, number> {
   return {
     highlight: marksOfTab(items, "highlight").length,
     note: marksOfTab(items, "note").length,
+    bookmark: marksOfTab(items, "bookmark").length,
   };
 }
 
