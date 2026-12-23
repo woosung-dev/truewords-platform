@@ -70,7 +70,7 @@ import {
   start,
 } from "../progress";
 import { verifiedQuote } from "../reading";
-import { MeditateShare, usePrayerShare } from "../share/meditate-share";
+import { MeditateShare, type ShareSource, usePrayerShare } from "../share/meditate-share";
 import {
   imagesFor,
   openDateLabel,
@@ -359,16 +359,20 @@ function Flow({
     [content],
   );
 
+  // 나눌 수 있는 내용 — 기도 단계의 나눔과 마침 화면이 같은 값을 쓴다
+  const shareSource: ShareSource = {
+    marked: markedTexts(verses, progress.marks),
+    find: progress.completed.includes(2) ? choiceText(progress, content, "find") : null,
+    act: progress.completed.includes(3) ? choiceText(progress, content, "act") : null,
+  };
+  // 마친 진행이 계정에 저장됐는가
+  const isRecorded = Boolean(user) && progress.finished && record.status === "saved";
   const prayerShare = usePrayerShare(
     user?.id ?? null,
     content.id,
-    {
-      marked: markedTexts(verses, progress.marks),
-      find: progress.completed.includes(2) ? choiceText(progress, content, "find") : null,
-      act: progress.completed.includes(3) ? choiceText(progress, content, "act") : null,
-    },
+    shareSource,
     screen === 4,
-    screen === "done" && progress.finished && record.status === "saved",
+    screen === "done" && isRecorded,
     record.status === "failed",
   );
   // biome-ignore lint/correctness/useExhaustiveDependencies: screen 이 바뀔 때 맨 위로 스크롤하고 제목에 포커스를 옮기는 트리거
@@ -503,9 +507,9 @@ function Flow({
         <Done
           shareBusy={prayerShare.busy}
           content={content}
-          verses={verses}
+          source={shareSource}
           progress={progress}
-          isRecorded={Boolean(user) && progress.finished && record.status === "saved"}
+          isRecorded={isRecorded}
           userId={user?.id ?? null}
           onOpenWord={openSheet}
           onRestart={() => {
@@ -1087,7 +1091,7 @@ function WeekLink({ userId, sentence, openDate }: { userId: string; sentence: st
 function Done({
   shareBusy,
   content,
-  verses,
+  source,
   progress,
   isRecorded,
   userId,
@@ -1095,7 +1099,7 @@ function Done({
   onRestart,
 }: {
   content: AiDailyToday;
-  verses: Verse[];
+  source: ShareSource;
   progress: Progress;
   shareBusy: boolean;
   isRecorded: boolean;
@@ -1120,12 +1124,11 @@ function Done({
     });
     return () => cancelAnimationFrame(frame);
   }, []);
-  const marked = markedTexts(verses, progress.marks);
+  const { marked, act } = source;
   const sentences = marked.length > 0 ? marked : [content.content.key_sentence];
   const pick = touchedPick ?? (keep.card ? Math.max(0, sentences.indexOf(keep.card.sentence)) : 0);
   const isVowOn = touchedVow ?? keep.card?.include_vow ?? false;
   const sentence = sentences[Math.min(pick, sentences.length - 1)];
-  const act = progress.completed.includes(3) ? choiceText(progress, content, "act") : null;
   const vow = isVowOn && act ? act : null;
 
   // 문장·다짐이 정해질 때마다 맞춘다(없으면 저절로 남기고, 다르면 같은 카드를 고친다). 판정은 훅 안에서 한다
@@ -1303,16 +1306,7 @@ function Done({
         />
       )}
 
-      <MeditateShare
-        busy={shareBusy}
-        contentId={content.id}
-        source={{
-          marked,
-          find: progress.completed.includes(2) ? choiceText(progress, content, "find") : null,
-          act,
-        }}
-        isRecorded={isRecorded}
-      />
+      <MeditateShare busy={shareBusy} contentId={content.id} source={source} isRecorded={isRecorded} />
 
       <nav className="md-links" aria-label="더 보기">
         {userId && (

@@ -1,6 +1,8 @@
 // 비로그인 이어 읽기 — 기기에 마지막 volume·원문 구간 첫 단락·남긴 시각만 둔다. 본문·검색어·계정 정보는 저장하지 않는다.
 // 로그인하면 계정(API-HD-025)이 원본이고 이 값은 쓰지 않는다. 로그인 뒤 한 번 계정으로 올리고 지운다(read-sync.ts).
 // 구간 경계는 목차에 따라 서버가 정하므로 구간 번호가 아니라 청크 번호(chunk_index)를 남긴다.
+import { subscribeStorageEvent } from "@/lib/safe-storage";
+
 const KEY = "hoondok:read:last";
 const CHANGE_EVENT = "hoondok:last-reading-change";
 /** 예전 저장값 `{ page }` 은 청크 20개씩 고정 구간이었다 — 그 구간 첫 단락으로 읽는다. */
@@ -55,11 +57,4 @@ export function clearLastReading(): void {
     /* 차단 */
   }
 }
-export function subscribeLastReading(onChange: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribeLastReading = subscribeStorageEvent(CHANGE_EVENT);

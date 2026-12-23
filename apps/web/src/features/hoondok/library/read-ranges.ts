@@ -6,6 +6,7 @@
 // 비로그인일 때만 쓰고, 로그인하면 계정으로 한 번 올린 뒤 지운다.
 import type { SectionItem } from "@truewords/api-client-ts/types";
 import { useMemo, useSyncExternalStore } from "react";
+import { subscribeStorageEvent } from "@/lib/safe-storage";
 
 export const READ_RANGES_KEY = "hoondok:read:ranges";
 const CHANGE_EVENT = "hoondok:read-ranges-change";
@@ -167,14 +168,7 @@ export function clearDeviceRanges(): void {
   }
 }
 
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+const subscribe = subscribeStorageEvent(CHANGE_EVENT);
 
 /** 이 기기에 남은 이 권의 읽은 범위(비로그인). 서버 렌더에서는 빈 값이다. 로그인 쪽은 use-read-sync.ts 의 useReadRanges */
 export function useDeviceReadRanges(volume: string): readonly ReadRange[] {

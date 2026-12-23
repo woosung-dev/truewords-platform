@@ -8,7 +8,6 @@ import type {
   IngestionStatus,
   UpdateDisplayNameRequest,
   UploadResponse,
-  VolumeDeleteRequest,
   VolumeDeleteResponse,
   VolumeInfo,
   VolumeTagRequest,
@@ -58,11 +57,6 @@ export const dataAPI = {
   // ADR-30 Phase 3 — volume(파일) 영구 삭제 (Qdrant + IngestionJob)
   deleteVolume: (volume: string) =>
     fetchAPI<VolumeDeleteResponse>(`/admin/data-sources/volumes/${encodeURIComponent(volume)}`, { method: "DELETE" }),
-  deleteVolumesBulk: (data: VolumeDeleteRequest) =>
-    fetchAPI<VolumeDeleteResponse>("/admin/data-sources/volumes/delete-bulk", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
 };
 
 export const dataSourceCategoryAPI = {

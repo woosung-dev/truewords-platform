@@ -1,6 +1,7 @@
 // PLAN-HD-011 선택한 목소리·읽기 속도를 기기에 기억한다. 서버에 저장하지 않는다.
 // 서버 렌더와 첫 하이드레이션은 저장값 없이(null) 그리고, 이후 localStorage 값으로 바꾼다(useSyncExternalStore).
 import { useMemo, useSyncExternalStore } from "react";
+import { subscribeStorageEvent } from "@/lib/safe-storage";
 import { SPEECH_RATES, type SpeechRate } from "./use-speech-reader";
 import { DEVICE_VOICE, type VoiceChoice } from "./voice-api";
 
@@ -57,14 +58,7 @@ export function writeVoicePrefs(prefs: VoicePrefs): void {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-function subscribe(onChange: () => void) {
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+const subscribe = subscribeStorageEvent(CHANGE_EVENT);
 
 export function useVoicePrefs(): VoicePrefs {
   const raw = useSyncExternalStore(subscribe, readRaw, () => null);

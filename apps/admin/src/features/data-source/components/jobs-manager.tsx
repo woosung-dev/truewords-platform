@@ -1,7 +1,6 @@
 // 임베딩 항목 전체 목록과 표시명 인라인 편집·영구 삭제를 제공하는 관리 컴포넌트.
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -14,8 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { dataAPI } from "@/features/data-source/api";
-import { ingestStatusQuery, invalidateVolumeQueries, useIngestionJobs } from "@/features/data-source/hooks";
+import { useDeleteVolume, useIngestionJobs } from "@/features/data-source/hooks";
 import type { IngestionJobInfo } from "@/features/data-source/types";
 import DeleteConfirmDialog, { type DeleteTarget } from "./delete-confirm-dialog";
 import { DisplayNameEditor } from "./display-name-editor";
@@ -117,36 +115,27 @@ export function JobsManager() {
   const { data: jobs = [], isLoading } = jobsQuery;
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const queryClient = useQueryClient();
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const deleteVolume = useDeleteVolume();
 
   const openDelete = (job: IngestionJobInfo) => {
     // 미분류·실패 항목도 여기서 지울 수 있다. 분류 태그는 이 목록 응답에 없어 비워 둔다.
     setDeleteTarget({ volume: job.volume_key, sources: [], chunkCount: job.total_chunks ?? 0 });
   };
 
-  const closeDelete = () => {
-    setDeleteTarget(null);
-    setDeleting(false);
-  };
+  const closeDelete = () => setDeleteTarget(null);
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
-    setDeleting(true);
     try {
-      const res = await dataAPI.deleteVolume(deleteTarget.volume);
+      const res = await deleteVolume.mutateAsync(deleteTarget.volume);
       const skipped = (res.skipped ?? []).length;
       toast.success(
         `파일 영구 삭제 완료 (총 ${(res.total_chunks_deleted ?? 0).toLocaleString()}개 청크${skipped > 0 ? ` · 스킵 ${skipped}` : ""})`,
       );
-      queryClient.invalidateQueries({ queryKey: ["ingestion-jobs"] });
-      queryClient.invalidateQueries({ queryKey: ingestStatusQuery.queryKey });
-      invalidateVolumeQueries(queryClient);
       closeDelete();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "삭제 실패: 다시 시도해주세요");
-      setDeleting(false);
     }
   };
 
@@ -293,7 +282,7 @@ export function JobsManager() {
           if (!open) closeDelete();
         }}
         targets={deleteTarget ? [deleteTarget] : []}
-        busy={deleting}
+        busy={deleteVolume.isPending}
         onConfirm={handleDeleteConfirm}
         onCancel={closeDelete}
       />
