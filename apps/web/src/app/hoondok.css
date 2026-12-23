@@ -298,6 +298,11 @@
   /* globals.css 의 동명 기본 토큰을 이 스코프 안에서만 덮는다. globals.css 의 :root 는 그대로다. */
   --background: var(--paper);
   --foreground: var(--ink);
+
+  /* 화면을 끝까지 당기면 드러나는 문서 바탕. html 은 이 블록의 토큰을 못 읽어 --paper 값을 그대로 적는다. */
+  html:has(&) {
+    background-color: #fbfaf8;
+  }
 }
 
 /* ---------- 2. 스코프 리셋 · 앱 셸 ---------- */
@@ -1652,8 +1657,8 @@
 
 /* Pretendard Hoondok @font-face 는 hoondok-pretendard.css(동적 서브셋 92조각)에 있다. */
 
-/* 훈독 화면에서만 바깥 문서 배경이 드러나는 세로 오버스크롤을 막는다. */
-html:has(.hd-app) {
+/* 당겨서 새로고침은 브라우저 기본 동작을 쓴다. 새로고침하면 받던 답·쓰던 글이 사라지는 동안에만 막는다. */
+html:has(.hd-app :is(.ask-new, .ask-detail, textarea:not(:placeholder-shown))) {
   overscroll-behavior-y: none;
 }
 
