@@ -143,7 +143,7 @@ async def test_stream_events_and_storage(
     assert env.saved[-1].content == final
     assert env.picked == [final]
     assert env.cache.store_cache.await_args.kwargs["answer"] == final
-    assert env.log == ["save:user", "followups", "closing", "pick", "save:assistant", "cache", "commit"]
+    assert env.log == ["followups", "closing", "pick", "save:user", "save:assistant", "cache", "commit"]
     sources = events[-2][1]
     assert sources["message_id"] == str(env.saved[-1].id)
     assert sources["featured_malssum"] == FEATURED
@@ -171,7 +171,7 @@ async def test_sync_response_and_storage(env: SimpleNamespace, query: str, raw: 
     assert env.saved[-1].content == final
     assert env.picked == [final]
     assert env.cache.store_cache.await_args.kwargs["answer"] == final
-    assert env.log == ["save:user", "followups", "closing", "pick", "save:assistant", "cache", "commit"]
+    assert env.log == ["followups", "closing", "pick", "save:user", "save:assistant", "cache", "commit"]
     assert response.message_id == env.saved[-1].id
     assert response.featured_malssum is not None
     assert len(response.sources[0].text) == 300
@@ -255,4 +255,4 @@ async def test_client_disconnect_saves_nothing(
         await stream.aclose()
 
     assert "to=STREAM_ABORTED reason=client_disconnect" in caplog.text
-    assert env.log == ["save:user"]
+    assert env.log == []

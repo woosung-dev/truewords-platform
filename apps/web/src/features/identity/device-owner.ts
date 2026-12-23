@@ -7,7 +7,7 @@ import { clearHoondokStorage } from "./clear-hoondok-storage";
 // 계정 정보가 없고, 로그인하면 계정으로 올린다. 주인 표시가 없으면 앞 사람·둘러보던 값이 아무 계정에나 섞여 들어간다.
 // 그래서 새로 가입했거나(주인 표시 없음) 같은 주인일 때만 남겨 올리고, 그 밖에는 로그인 직후 먼저 지운다.
 // 올리는 쪽(note-sync·read-sync·recent-searches·account-*)도 주인이 이 계정일 때만 올린다 — 이 정리보다 먼저 돌 수 있어서다.
-const OWNER_KEY = "hoondok:device-owner";
+export const OWNER_KEY = "hoondok:device-owner";
 
 /** 이 기기에 마지막으로 로그인한 계정 id. 없거나 읽을 수 없으면 null */
 export function readDeviceOwner(): string | null {

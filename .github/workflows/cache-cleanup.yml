@@ -78,18 +78,18 @@ jobs:
           CACHE_TTL_DAYS: ${{ vars.CACHE_TTL_DAYS || '7' }}
           # GEMINI_API_KEY 는 settings 검증 통과용. cleanup 자체는 미사용.
           GEMINI_API_KEY: not-used-by-cleanup-script
-        run: |
           # workflow_dispatch 의 mode 입력 (수동 실행 시) 또는 schedule (자동) 시 execute.
-          MODE="${{ github.event.inputs.mode || 'execute' }}"
-          TTL_OVERRIDE="${{ github.event.inputs.ttl_days }}"
-
-          ARGS="--$MODE"
+          # 입력값은 env 로만 넘긴다 — run 안에 `${{ }}` 로 펼치면 적은 글자가 셸 명령으로 실행된다.
+          MODE: ${{ github.event.inputs.mode || 'execute' }}
+          TTL_OVERRIDE: ${{ github.event.inputs.ttl_days }}
+        run: |
+          ARGS=("--$MODE")
           if [ -n "$TTL_OVERRIDE" ]; then
-            ARGS="$ARGS --ttl-days $TTL_OVERRIDE"
+            ARGS+=(--ttl-days "$TTL_OVERRIDE")
           fi
 
-          echo "Running: scripts/cleanup_semantic_cache.py $ARGS"
-          uv run python scripts/cleanup_semantic_cache.py $ARGS
+          echo "Running: scripts/cleanup_semantic_cache.py ${ARGS[*]}"
+          uv run python scripts/cleanup_semantic_cache.py "${ARGS[@]}"
 
       # 실패를 사람이 알 수 있게 Issue 로 올린다. 예약 작업은 아무도 안 보고
       # 있어서, 조용히 실패하면 며칠이 지나간다 (2026-07-24~29 사고).

@@ -1,8 +1,10 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, DateTime, LargeBinary, Text, select
+
+from sqlalchemy import Column, DateTime, LargeBinary, Text, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import Field, SQLModel, col
+
 from app.core.common.clock import utcnow
 
 
@@ -17,15 +19,19 @@ class Inquiry(SQLModel, table=True):
     )
     kind: str = Field(max_length=16)
     message: str = Field(sa_column=Column(Text, nullable=False))
-    image: bytes | None = Field(
-        default=None, sa_column=Column(LargeBinary, nullable=True)
-    )
+    image: bytes | None = Field(default=None, sa_column=Column(LargeBinary, nullable=True))
     resolved: bool = False
 
 
 class InquiryRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
+
+    async def stored_photo_bytes(self) -> int:
+        """보관 중인 문의 사진의 총 크기. 사진을 푸는 동안 커넥션을 쥐지 않게 읽고 바로 돌려준다."""
+        total = await self.session.scalar(select(func.sum(func.length(col(Inquiry.image)))))
+        await self.session.commit()
+        return total or 0
 
     async def save(self, row: Inquiry) -> None:
         self.session.add(row)

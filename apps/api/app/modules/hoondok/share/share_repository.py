@@ -58,12 +58,16 @@ class MeditationShareRepository:
             q = q.where(col(MeditationShare.created_at) < before)
         return [(share, str(name)) for share, name in (await self.session.execute(q)).all()]
 
-    async def get_mine(self, user_id: uuid.UUID, day: date, content_id: uuid.UUID) -> MeditationShare | None:
+    async def get_mine(
+        self, user_id: uuid.UUID, day: date, content_id: uuid.UUID, *, lock: bool = False
+    ) -> MeditationShare | None:
         q = select(MeditationShare).where(
             MeditationShare.user_id == user_id,
             MeditationShare.open_date == day,
             MeditationShare.content_id == content_id,
         )
+        if lock:
+            q = q.with_for_update()
         return (await self.session.execute(q)).scalar_one_or_none()
 
     async def save(self, share: MeditationShare) -> None:
@@ -92,11 +96,13 @@ class MeditationShareRepository:
         total_q = select(func.count()).select_from(MeditationShare).where(*conds)
         return rows, int((await self.session.execute(total_q)).scalar_one())
 
-    async def get(self, share_id: uuid.UUID) -> Row | None:
+    async def get_locked(self, share_id: uuid.UUID) -> Row | None:
+        """상태를 바꾸려고 읽는다 — 본인의 내리기(get_mine(lock=True))와 순서를 맞춰 숨김이 삭제에 묻히지 않게 한다."""
         q = (
             select(MeditationShare, User.display_name)
             .join(User, col(User.id) == MeditationShare.user_id)
             .where(MeditationShare.id == share_id)
+            .with_for_update(of=MeditationShare)
         )
         row = (await self.session.execute(q)).first()
         return (row[0], str(row[1])) if row else None

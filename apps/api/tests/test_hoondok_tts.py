@@ -10,7 +10,7 @@ import base64
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
@@ -29,6 +29,7 @@ from app.modules.hoondok.models import (
     JeongseongReading,
     TtsUsage,
 )
+from app.modules.hoondok.reading import tts_service
 from app.modules.hoondok.reading.display_text import to_display_text
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.reading_content import ReaderContent
@@ -120,6 +121,12 @@ def _make(
     return service, qdrant, synth
 
 
+async def _request(db, tmp_path, voice: str, **options):
+    """동시 요청 1건 — 운영처럼 요청마다 자기 세션을 쓴다."""
+    async with AsyncSession(db.bind, expire_on_commit=False) as session:
+        return await _make(session, tmp_path, **options)[0].chunk_audio(CHUNK_ID, voice, USER)
+
+
 async def _allow(session, volume: str = "v", **scopes) -> None:
     session.add(ContentRight(volume=volume, work_title="표시 제목", status="allowed", **scopes))
     await session.commit()
@@ -175,14 +182,33 @@ async def test_concurrent_same_key_synthesizes_once(db, tmp_path):
         return MP3
 
     synth = AsyncMock(side_effect=slow)
-    service, _, _ = _make(db, tmp_path, synth=synth)
-    results = await asyncio.gather(*(service.chunk_audio(CHUNK_ID, "aoede", USER) for _ in range(3)))
+    results = await asyncio.gather(*(_request(db, tmp_path, "aoede", synth=synth) for _ in range(3)))
     assert synth.await_count == 1
     assert sorted(r.is_cached for r in results) == [False, True, True]
     assert len(await _usage(db)) == 1
 
 
 # --- 월 상한 · 꺼짐 · 잘못된 요청 ------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_same_key_waiters_do_not_hold_connection(db, tmp_path):
+    """같은 문장의 합성을 기다리는 요청은 DB 커넥션을 쥐지 않는다 — 한 사람이 풀을 다 채울 수 있었다."""
+    await _allow(db, scope_full_text=True)
+    service, _, _ = _make(db, tmp_path)
+    seen: list[bool] = []
+
+    class Lock:
+        def __init__(self, _key: str) -> None: ...
+
+        async def __aenter__(self) -> None:
+            seen.append(db.in_transaction())
+
+        async def __aexit__(self, *_exc: object) -> None: ...
+
+    with patch.object(tts_service, "_KeyLock", Lock):
+        await service.chunk_audio(CHUNK_ID, "sulafat", USER)
+    assert seen == [False]
 
 
 @pytest.mark.asyncio
@@ -569,10 +595,9 @@ async def test_concurrent_different_keys_cannot_overshoot_monthly_limit(db, tmp_
         return MP3
 
     synth = AsyncMock(side_effect=slow)
-    service, _, _ = _make(db, tmp_path, limit=len(text) + 5, synth=synth)
     results = await asyncio.gather(
-        service.chunk_audio(CHUNK_ID, "sulafat", USER),
-        service.chunk_audio(CHUNK_ID, "aoede", USER),
+        _request(db, tmp_path, "sulafat", limit=len(text) + 5, synth=synth),
+        _request(db, tmp_path, "aoede", limit=len(text) + 5, synth=synth),
         return_exceptions=True,
     )
     errors = [r for r in results if isinstance(r, TtsError)]

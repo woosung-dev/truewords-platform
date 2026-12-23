@@ -16,8 +16,8 @@ from app.modules.admin.dependencies import get_admin_service, get_current_admin
 from app.modules.admin.models import AdminAuditLog
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
-from app.modules.hoondok.media import MAX_IMAGE_BYTES
 from app.modules.hoondok.dependencies import get_journey_service, get_library_service
+from app.modules.hoondok.media import MAX_IMAGE_BYTES
 from app.modules.hoondok.models import ContentRight, SeriesCover
 from app.modules.hoondok.practice.repository import JeongseongRepository
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
@@ -36,10 +36,8 @@ def png(color=(120, 140, 160)) -> bytes:
 
 
 @pytest.fixture
-async def ctx(tmp_path):
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+async def ctx(tmp_path, admin_cookies):
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
@@ -65,12 +63,10 @@ async def ctx(tmp_path):
         ("평화경.pdf", "pyeonghwa_gyeong", "pending"),
     ):
         session.add(
-            ContentRight(
-                volume=volume, work_title=volume, book_series=series, status=status, scope_full_text=True
-            )
+            ContentRight(volume=volume, work_title=volume, book_series=series, status=status, scope_full_text=True)
         )
     await session.commit()
-    client = TestClient(app)
+    client = TestClient(app, cookies=admin_cookies)
     client.session = session  # type: ignore[attr-defined]
     client.media = tmp_path  # type: ignore[attr-defined]
     try:
@@ -112,6 +108,9 @@ async def test_upload_shows_in_library_and_serves_file(ctx: TestClient):
 
     public = ctx.get(url.removeprefix("/api/backend"))
     assert public.status_code == 200
+    assert not app.dependency_overrides[
+        get_admin_service
+    ]().repo.session.in_transaction()  # 파일을 보내는 동안 커넥션을 쥐지 않는다
     assert public.headers["content-type"] == "image/png"
     assert "max-age" in public.headers["cache-control"]
     assert public.content == png()

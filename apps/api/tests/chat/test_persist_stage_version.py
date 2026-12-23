@@ -21,9 +21,7 @@ def _make_session() -> ResearchSession:
 
 
 def _make_result() -> SearchResult:
-    return SearchResult(
-        text="t", volume="1", chunk_index=0, score=0.5, source="A"
-    )
+    return SearchResult(text="t", volume="1", chunk_index=0, score=0.5, source="A")
 
 
 class TestPersistStageVersion:
@@ -41,6 +39,7 @@ class TestPersistStageVersion:
         chat_repo.create_search_event = AsyncMock()
         chat_repo.create_citations = AsyncMock()
         chat_repo.commit = AsyncMock()
+        chat_repo.release = AsyncMock()
 
         stage = PersistStage(chat_repo, cache_service=None)
         ctx = ChatContext(request=ChatRequest(query="q"))
@@ -62,6 +61,7 @@ class TestPersistCacheStoreMultiTurn:
         chat_repo.create_search_event = AsyncMock()
         chat_repo.create_citations = AsyncMock()
         chat_repo.commit = AsyncMock()
+        chat_repo.release = AsyncMock()
         stage = PersistStage(chat_repo, cache_service=cache_service)
         ctx = ChatContext(request=ChatRequest(query="q"))
         ctx.session = _make_session()
@@ -122,6 +122,7 @@ class TestCacheHitPathVersion:
         chat_repo = MagicMock()
         chat_repo.create_message = AsyncMock(side_effect=capture_create_message)
         chat_repo.commit = AsyncMock()
+        chat_repo.release = AsyncMock()
         chat_repo.get_session = AsyncMock(return_value=session_obj)
         chat_repo.create_session = AsyncMock(return_value=session_obj)
 
@@ -162,9 +163,7 @@ class TestCacheHitPathVersion:
                 return_value="safe answer",
             ),
         ):
-            response = await service.process_chat(
-                ChatRequest(query="질문", chatbot_id=None)
-            )
+            response = await service.process_chat(ChatRequest(query="질문", chatbot_id=None))
 
         assert response.answer == "safe answer"
         assert len(captured) >= 1

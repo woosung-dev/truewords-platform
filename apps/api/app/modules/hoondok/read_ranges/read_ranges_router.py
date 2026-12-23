@@ -5,6 +5,7 @@
 
 from fastapi import APIRouter, Depends, Query, Response
 
+from app.core.common.body_limits import LARGE_JSON_BODY_LIMIT
 from app.core.common.csrf import verify_csrf
 from app.modules.hoondok.dependencies import get_read_range_service
 from app.modules.hoondok.read_ranges.read_ranges_schemas import (
@@ -36,7 +37,12 @@ async def get_my_read_ranges(
     return await service.mine(user.id, volume)
 
 
-@router.post("/me/read-ranges", response_model=ReadRangesSaved, dependencies=[Depends(verify_csrf)])
+@router.post(
+    "/me/read-ranges",
+    response_model=ReadRangesSaved,
+    dependencies=[Depends(verify_csrf)],
+    max_body_size=LARGE_JSON_BODY_LIMIT,
+)
 async def add_my_read_ranges(
     data: ReadRangesInput,
     response: Response,

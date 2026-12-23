@@ -125,7 +125,9 @@ class PublicQuestionRepository:
     async def list_published_keys(self, q: str | None) -> list[tuple[str, int | None, datetime]]:
         """published 의 (id, pin_order, 공개 시각) — 순서는 서비스가 정한다. 본문은 읽지 않는다."""
         query = select(
-            PublicQuestion.id, PublicQuestion.pin_order, func.coalesce(PublicQuestion.reviewed_at, PublicQuestion.created_at)
+            PublicQuestion.id,
+            PublicQuestion.pin_order,
+            func.coalesce(PublicQuestion.reviewed_at, PublicQuestion.created_at),
         ).where(PublicQuestion.status == "published")
         if q:
             query = query.where(PublicQuestion.question.ilike(f"%{_escape_like(q)}%", escape="\\"))
@@ -144,11 +146,18 @@ class PublicQuestionRepository:
         )
         return [(row[0], row[1], int(row[2]), int(row[3])) for row in result.all()]
 
+    async def release(self) -> None:
+        """읽기만 한 트랜잭션을 끝내 커넥션을 풀에 돌려준다 — 편성 차례·Gemini·Qdrant 를 기다리는 동안 쥐고 있지 않게."""
+        await self.session.commit()
+
     async def list_interest_targets(self) -> list[tuple[str, str, list[float] | None, date | None]]:
         """요즘 관심을 셀 published 의 (id, 질문, 저장된 임베딩, 마지막으로 센 날)."""
         result = await self.session.execute(
             select(
-                PublicQuestion.id, PublicQuestion.question, col(PublicQuestion.embedding), col(PublicQuestion.interest_on)
+                PublicQuestion.id,
+                PublicQuestion.question,
+                col(PublicQuestion.embedding),
+                col(PublicQuestion.interest_on),
             ).where(PublicQuestion.status == "published")
         )
         return [(row[0], row[1], row[2], row[3]) for row in result.all()]
@@ -199,7 +208,9 @@ class PublicQuestionRepository:
     async def asks_since(self, since: datetime) -> list[tuple[str, datetime]]:
         """(질문, 물은 시각) — since 이후."""
         result = await self.session.execute(
-            select(PublicQuestionAsk.question_id, PublicQuestionAsk.created_at).where(PublicQuestionAsk.created_at >= since)
+            select(PublicQuestionAsk.question_id, PublicQuestionAsk.created_at).where(
+                PublicQuestionAsk.created_at >= since
+            )
         )
         return [(row[0], row[1]) for row in result.all()]
 
@@ -439,12 +450,16 @@ class PublicQuestionRepository:
         mine = select(PublicQuestion.id).where(PublicQuestion.user_id == user_id)
         had_pins = (
             await self.session.execute(
-                select(PublicQuestion.id).where(PublicQuestion.user_id == user_id, PublicQuestion.pin_order.is_not(None))  # type: ignore[union-attr]
+                select(PublicQuestion.id).where(
+                    PublicQuestion.user_id == user_id, col(PublicQuestion.pin_order).is_not(None)
+                )
             )
         ).first() is not None
         await self._delete_children(mine)
         await self.session.execute(
-            delete(PublicQuestionAsk).where(PublicQuestionAsk.user_id == user_id).execution_options(synchronize_session=False)
+            delete(PublicQuestionAsk)
+            .where(col(PublicQuestionAsk.user_id) == user_id)
+            .execution_options(synchronize_session=False)
         )
         await self.session.execute(
             delete(PublicQuestionBookmark)

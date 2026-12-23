@@ -843,7 +843,7 @@ API-HD-045·072 규칙:
 네 단계 훈독 마침 화면 아래의 "훈독 나눔"이다(`DEC-PWA-031`). 나눔은 본인이 고를 때만 하고, 밑줄·발견·실천 중 켠 항목만 보낸다. 이름도 켤 때만 보이며 기본은 "익명의 식구"다. 날짜·글은 오늘(KST) 편성된 AI 훈독(`AiDailySchedule`) 하나에만 묶는다. 반응·댓글은 없다.
 
 - `API-HD-087` `GET /hoondok/meditate/shares?before=` — 인증 선택, `no-store`. `{date, content_id, is_unlocked, count, items[{id, author, is_mine, created_at, marked[], find_text, act_text}], next_before}`. **오늘 `meditate` 완료 기록(서버)이 있는 로그인 사용자에게만** `is_unlocked=true` 로 글을 준다. 그 밖에는 `items=[]`·`count` 만 준다(화면이 가리는 것이 아니라 서버가 내주지 않는다). 숨긴 글은 빠진다. 최신순 20개, `before` 는 앞 쪽의 `next_before`.
-- `API-HD-088` `/hoondok/me/meditate/share` — 로그인 필수. `GET` → `{share|null, show_name, is_hidden}`. `PUT {content_id, marked≤5개·각≤200자, find_text≤500, act_text≤500, show_name=false}` → 같은 응답. 셋 다 비면 422. `content_id` 가 오늘 편성이 아니거나 오늘 완료 기록이 없으면 409. 같은 날 다시 보내면 덮어쓴다(관리자가 숨긴 상태는 유지). `DELETE` 204(없어도 204, 행을 지운다). 쓰기는 CSRF.
+- `API-HD-088` `/hoondok/me/meditate/share` — 로그인 필수. `GET` → `{share|null, show_name, is_hidden}`. `PUT {content_id, marked≤5개·각≤200자, find_text≤500, act_text≤500, show_name=false}` → 같은 응답. 셋 다 비면 422. `content_id` 가 오늘 편성이 아니거나 오늘 완료 기록이 없으면 409. 같은 날 다시 보내면 덮어쓴다(관리자가 숨긴 상태는 유지). `DELETE` 204(없어도 204, 행을 지운다. 관리자가 숨긴 글이면 본문만 비우고 숨김은 남긴다 — 다시 나눠도 숨김 유지). 쓰기는 CSRF.
 - `API-HD-089` `GET /admin/hoondok/meditate-shares?date=&status=&page=&page_size=` — 숨긴 글 포함 최신순 `{items[{id, open_date, display_name, show_name, status, created_at, marked, find_text, act_text}], total}`. 익명 글도 운영자에게는 표시 이름이 보인다(숨김 판단용).
 - `API-HD-090` `PATCH /admin/hoondok/meditate-shares/{id}` `{status: visible|hidden}` — 운영자는 고치거나 지우지 않고 숨기기만 한다. 감사 `meditation_share.hide|show`(본문은 싣지 않는다).
 - 탈퇴하면 그 사용자의 나눔을 모두 지운다(`UserDataPurger`).

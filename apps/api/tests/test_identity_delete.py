@@ -18,22 +18,21 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
-from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.main import app
 from app.modules.admin.auth import create_access_token, hash_password
 from app.modules.hoondok.dependencies import (
     get_ask_repository,
     get_card_collection_repository,
     get_card_repository,
-    get_public_question_repository,
     get_jeongseong_closing_repository,
     get_jeongseong_repository,
     get_library_repository,
-    get_mission_repository,
-    get_notification_repository,
     get_meditation_record_repository,
     get_meditation_share_repository,
+    get_mission_repository,
     get_note_repository,
+    get_notification_repository,
+    get_public_question_repository,
     get_read_range_repository,
     get_recent_search_repository,
     get_user_personal_repository,
@@ -42,6 +41,7 @@ from app.modules.hoondok.dependencies import (
 )
 from app.modules.hoondok.models import ClientErrorEvent, JeongseongPeriod, JeongseongReading, MissionLog
 from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository, get_user_identity_repository
 from app.modules.identity.models import User, UserIdentity
 from app.modules.identity.repository import UserRepository
@@ -62,13 +62,19 @@ def _new_user(email: str, password: str = "password1", display_name: str = "효�
 
 @pytest.fixture
 async def session():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
-            tables=[User.__table__, UserIdentity.__table__, MissionLog.__table__, JeongseongPeriod.__table__, JeongseongReading.__table__, ClientErrorEvent.__table__, SQLModel.metadata.tables["hoondok_rule_cutovers"]],
+            tables=[
+                User.__table__,
+                UserIdentity.__table__,
+                MissionLog.__table__,
+                JeongseongPeriod.__table__,
+                JeongseongReading.__table__,
+                ClientErrorEvent.__table__,
+                SQLModel.metadata.tables["hoondok_rule_cutovers"],
+            ],
         )
     session = AsyncSession(engine, expire_on_commit=False)
     try:
@@ -84,7 +90,11 @@ async def test_delete_account_sets_deleted_at_anonymizes_email_and_blocks_login(
     service = IdentityService(users)
     user = await users.create(_new_user("Del@Example.com"))
     # 구글 연결 계정과 같은 상태 — 로그인 수단을 지우고 해시도 비운다
-    session.add(UserIdentity(user_id=user.id, provider="google", issuer="https://accounts.google.com", subject="g-1", client_id="cid"))
+    session.add(
+        UserIdentity(
+            user_id=user.id, provider="google", issuer="https://accounts.google.com", subject="g-1", client_id="cid"
+        )
+    )
     await session.commit()
 
     await service.delete_account(user, purgers=[])
@@ -110,7 +120,17 @@ async def test_delete_account_purges_hoondok_rows_in_same_commit(session: AsyncS
     for u in (me, other):
         await missions.create(MissionLog(user_id=u.id, mission_date=TODAY, kind="read"))
         period = await periods.create(JeongseongPeriod(user_id=u.id, topic="감사", duration_days=7, started_on=TODAY))
-        session.add(JeongseongReading(period_id=period.id, reading_date=TODAY, volume="v", chunk_id="1", body="말씀", title="제목", work_title="저작물"))
+        session.add(
+            JeongseongReading(
+                period_id=period.id,
+                reading_date=TODAY,
+                volume="v",
+                chunk_id="1",
+                body="말씀",
+                title="제목",
+                work_title="저작물",
+            )
+        )
         session.add(ClientErrorEvent(user_id=u.id, kind="api_5xx", message="API 서비스 오류", path="/hoondok/search"))
         await session.commit()
 
@@ -160,6 +180,9 @@ class _MemoryUsers:
     def __init__(self) -> None:
         self.users: dict[uuid.UUID, User] = {}
         self.session = MagicMock()
+
+    async def release(self) -> None:
+        """실제 저장소는 여기서 커넥션을 돌려준다."""
 
     async def get_by_email(self, email: str) -> User | None:
         email = email.strip().lower()
@@ -287,7 +310,9 @@ def client():
     app.dependency_overrides[get_public_question_repository] = lambda: _FakeCards()  # 공개 질문 purger (DEC-PWA-025)
     app.dependency_overrides[get_ask_repository] = lambda: _FakeCards()  # AI 질문 purger (DEC-PWA-025 2차)
     app.dependency_overrides[get_meditation_share_repository] = lambda: _FakeCards()  # 훈독 나눔 purger (DEC-PWA-031)
-    meditation_records = _FakeCards()  # 네 단계 훈독 기록 purger (API-HD-094). 실제 삭제는 test_hoondok_meditation_record.py
+    meditation_records = (
+        _FakeCards()
+    )  # 네 단계 훈독 기록 purger (API-HD-094). 실제 삭제는 test_hoondok_meditation_record.py
     app.dependency_overrides[get_meditation_record_repository] = lambda: meditation_records
     jeongseong_closings = _FakeCards()  # 정성 맺기 purger (API-HD-097). 실제 삭제는 test_hoondok_jeongseong_closings.py
     app.dependency_overrides[get_jeongseong_closing_repository] = lambda: jeongseong_closings
@@ -325,7 +350,7 @@ def client():
             get_jeongseong_repository,
             get_notification_repository,
             get_library_repository,
-                    get_card_repository,
+            get_card_repository,
             get_public_question_repository,
             get_ask_repository,
             get_meditation_share_repository,
@@ -364,9 +389,7 @@ def test_delete_me_204_clears_cookie_then_me_401(client: TestClient):
     # 삭제 전 발급된 토큰을 다시 넣어도 deleted_at 으로 거른다 — 소프트 삭제가 세션 차단을 겸한다
     client.cookies.set(COOKIE_NAME, IdentityService.issue_token(client.users.users[uuid.UUID(user["id"])]))
     assert client.get(ME).status_code == 401
-    login = client.post(
-        "/hoondok/auth/login", json={"email": "new@example.com", "password": "password1"}, headers=XHR
-    )
+    login = client.post("/hoondok/auth/login", json={"email": "new@example.com", "password": "password1"}, headers=XHR)
     assert login.status_code == 401
 
 
@@ -388,11 +411,16 @@ def test_delete_me_removes_mission_logs_and_jeongseong(client: TestClient):
     me_id = uuid.UUID(me["id"])
     assert client.post("/hoondok/missions/read/complete", headers=XHR).status_code == 201
     assert client.post("/hoondok/missions/pray/complete", headers=XHR).status_code == 201
-    assert client.post("/hoondok/me/jeongseong", json={"topic": "감사", "duration_days": 7}, headers=XHR).status_code == 201
+    assert (
+        client.post("/hoondok/me/jeongseong", json={"topic": "감사", "duration_days": 7}, headers=XHR).status_code
+        == 201
+    )
     # 다른 사용자 데이터는 남아야 한다
     other_id = uuid.uuid4()
     client.logs.rows.add((other_id, TODAY, "read"))
-    client.periods.rows[uuid.uuid4()] = JeongseongPeriod(user_id=other_id, topic="다른", duration_days=7, started_on=TODAY)
+    client.periods.rows[uuid.uuid4()] = JeongseongPeriod(
+        user_id=other_id, topic="다른", duration_days=7, started_on=TODAY
+    )
     assert len(client.logs.rows) == 3 and len(client.periods.rows) == 2
 
     assert client.delete(ME, headers=XHR).status_code == 204

@@ -10,7 +10,7 @@
 // 로그인하면 completeSignIn 이 같은 캐시에 사용자를 넣으므로 그때 맞춘다.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
-import { readDeviceOwner } from "@/features/identity/device-owner";
+import { OWNER_KEY, readDeviceOwner } from "@/features/identity/device-owner";
 import { currentUserQueryOptions } from "@/features/identity/use-current-user";
 import { flushReading } from "../library/read-sync";
 import { uploadDeviceRecentSearches } from "../library/recent-searches";
@@ -19,6 +19,7 @@ import { handOffDraft } from "../meditate/handoff";
 import { flushNotes } from "../note/note-sync";
 import { clearPersonalCache, flushPersonal, sendPersonalOutbox, setPersonalUser } from "../personal/account-personal";
 import { NOTES_KEY, READ_RANGES_KEY, READING_POSITIONS_KEY, RECENT_SEARCHES_KEY } from "../query-keys";
+import { pageReload } from "../service-worker";
 import { clearPrefsCache, flushPrefs, sendPrefsOutbox, setPrefsUser } from "./account-prefs";
 
 const noSubscribe = () => () => {};
@@ -63,7 +64,16 @@ export function HoondokPrefsSync() {
         void client.invalidateQueries({ queryKey: READING_POSITIONS_KEY });
       });
     };
+    // 다른 탭에서 다른 계정이 로그인하면 쿠키는 이미 그 계정 것이다. 이 탭에서 적는 글이 그 계정에 저장되지 않게 새로고침하고,
+    // 남은 대기열도 보내지 않는다.
+    let isSwitched = false;
+    const onOwnerChange = (event: StorageEvent) => {
+      if (event.key !== OWNER_KEY || !event.newValue || event.newValue === userId) return;
+      isSwitched = true;
+      pageReload.run();
+    };
     const leave = () => {
+      if (isSwitched) return;
       void sendPrefsOutbox(userId, { keepalive: true });
       void sendPersonalOutbox(userId, { keepalive: true });
     };
@@ -73,11 +83,14 @@ export function HoondokPrefsSync() {
     flush();
     window.addEventListener("online", flush);
     window.addEventListener("pagehide", leave);
+    window.addEventListener("storage", onOwnerChange);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener("online", flush);
       window.removeEventListener("pagehide", leave);
+      window.removeEventListener("storage", onOwnerChange);
       document.removeEventListener("visibilitychange", onVisibility);
+      if (isSwitched) return;
       void sendPrefsOutbox(userId);
       void sendPersonalOutbox(userId);
     };

@@ -545,4 +545,5 @@ class SummaryService:
         asset = next((a for a in await self.repo.assets(unit_id) if a.id == asset_id), None)
         if not asset or not (self.media_dir / asset.filename).is_file():
             raise NotFoundError("이미지를 찾을 수 없습니다")
+        await self.repo.release()
         return self.media_dir / asset.filename, asset.mime_type
