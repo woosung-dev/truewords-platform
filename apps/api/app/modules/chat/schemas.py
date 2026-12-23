@@ -2,9 +2,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from typing_extensions import TypedDict
 
 from app.modules.chat.models import FeedbackType
@@ -16,7 +16,8 @@ class ChatRequest(BaseModel):
     # 있으므로 extra="ignore" 로 호환. 백엔드는 강조점을 더 이상 처리하지 않는다.
     model_config = ConfigDict(extra="ignore")
 
-    query: str
+    # 길이 검사(validate_input)는 앞뒤 공백을 뺀 값을 잰다 — 저장·임베딩·생성에도 같은 값을 넘긴다.
+    query: Annotated[str, AfterValidator(str.strip)]
     chatbot_id: str | None = None
     session_id: uuid.UUID | None = None
     # P0-E 답변 모드 페르소나 5종 — 위급 시 pastoral 자동 라우팅 (별도 파이프라인이 처리)

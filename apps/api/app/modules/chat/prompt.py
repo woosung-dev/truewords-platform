@@ -1,4 +1,6 @@
 # 채팅 시스템 프롬프트 — BASE(관리자가 바꿀 수 있음) + 코드 고정 블록(해설 기준·보안·상담 안내) + 모드별 모듈 5개
+import re
+
 from app.modules.search.hybrid import SearchResult
 
 BASE_SYSTEM_PROMPT = """당신은 가정연합 말씀 학습 동반자입니다. 30년 경력의 지혜롭고 따뜻한 목회공직자처럼,
@@ -300,6 +302,9 @@ DEFAULT_SYSTEM_PROMPT = BASE_SYSTEM_PROMPT
 _HISTORY_ROLE_LABELS = {"user": "사용자", "assistant": "도우미"}
 
 
+_FILE_EXTENSION = re.compile(r"\s*\.(?:docx?|pdf|txt)$", re.IGNORECASE)
+
+
 def build_context_prompt(
     query: str,
     results: list[SearchResult],
@@ -312,7 +317,8 @@ def build_context_prompt(
     산출물). None/빈 리스트면 기존 단일 턴 프롬프트와 **문자 단위 동일** 출력 —
     기존 테스트·캐시 무회귀 보증의 핵심 계약.
     """
-    context_parts = [f"[출처: {r.volume}]\n{r.text}" for r in results]
+    # 모델이 책 이름을 답에 옮겨 쓰므로 파일 확장자는 떼고 보여 준다.
+    context_parts = [f"[출처: {_FILE_EXTENSION.sub('', r.volume)}]\n{r.text}" for r in results]
     context_text = "\n\n".join(context_parts) or "(검색된 말씀 문단 없음)"
     if not history:
         return f"말씀 문단:\n{context_text}\n\n질문: {query}"

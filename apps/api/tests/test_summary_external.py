@@ -285,7 +285,7 @@ class FakeExternal(SummaryExternalService):
 
 
 @pytest.fixture
-async def client(tmp_path):
+async def client(tmp_path, admin_cookies):
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path}/ext.db")
     async with engine.begin() as connection:
         await connection.run_sync(
@@ -321,6 +321,7 @@ async def client(tmp_path):
                 transport=httpx.ASGITransport(app=app),
                 base_url="http://test",
                 headers={"X-Requested-With": "XMLHttpRequest"},
+                cookies=admin_cookies,
             ) as http:
                 yield http, session, tmp_path
         finally:

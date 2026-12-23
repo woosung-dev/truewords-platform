@@ -9,7 +9,6 @@ from sqlmodel import col, select
 
 from app.modules.hoondok.models import CardCollection, CardCollectionItem, CardReceipt
 
-
 # 담을 대상 — ("bookmark", 책갈피 id) 또는 ("meditation", 네 단계 훈독 기록 id)
 ItemTarget = tuple[Literal["bookmark", "meditation"], uuid.UUID]
 
@@ -84,7 +83,9 @@ class CardCollectionRepository:
 
     # --- 담은 카드 (ENT-HD-032) — 책갈피(card_id) 또는 남긴 훈독 카드(meditation_record_id) -------------
 
-    async def items_for_user(self, user_id: uuid.UUID, collection_id: uuid.UUID | None = None) -> list[CardCollectionItem]:
+    async def items_for_user(
+        self, user_id: uuid.UUID, collection_id: uuid.UUID | None = None
+    ) -> list[CardCollectionItem]:
         """두 종류 항목 모두, 최근 담은 것 먼저. 카드 공개 여부는 서비스가 거른다."""
         q = select(CardCollectionItem).where(CardCollectionItem.user_id == user_id)
         if collection_id is not None:

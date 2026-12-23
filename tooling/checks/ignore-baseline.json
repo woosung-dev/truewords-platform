@@ -52,7 +52,7 @@
   "apps/api/app/modules/hoondok/ai_daily_models.py": 3,
   "apps/api/app/modules/hoondok/ask/asks_repository.py": 1,
   "apps/api/app/modules/hoondok/ask/asks_service.py": 6,
-  "apps/api/app/modules/hoondok/ask/public_questions_repository.py": 8,
+  "apps/api/app/modules/hoondok/ask/public_questions_repository.py": 7,
   "apps/api/app/modules/hoondok/ask/public_questions_service.py": 6,
   "apps/api/app/modules/hoondok/bgm_models.py": 1,
   "apps/api/app/modules/hoondok/cards/cards_repository.py": 5,

@@ -5,7 +5,8 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 
 from app.core.common.clock import utcnow
-from app.core.config import Settings, settings as default_settings
+from app.core.config import Settings
+from app.core.config import settings as default_settings
 from app.modules.hoondok.exceptions import PushDisabledError
 from app.modules.hoondok.models import NotificationPreference, PushSubscription
 from app.modules.hoondok.notify.notifications_repository import NotificationRepository

@@ -109,7 +109,7 @@ async def _sync(env: SimpleNamespace, query: str, answer: str):
 def _assert_finished(env: SimpleNamespace, query: str, final: str) -> None:
     """위기 답변은 다른 사람의 비슷한 질문에 다시 쓰이지 않게 공유 캐시에 넣지 않는다."""
     cached = [] if query == CRISIS else ["cache"]
-    assert env.log == ["save:user", "followups", "closing", "pick", "save:assistant", *cached, "commit"]
+    assert env.log == ["followups", "closing", "pick", "save:user", "save:assistant", *cached, "commit"]
     assert [call.kwargs["answer"] for call in env.cache.store_cache.await_args_list] == [final for _ in cached]
 
 
@@ -121,6 +121,13 @@ def _assert_finished(env: SimpleNamespace, query: str, final: str) -> None:
             CRISIS, ["첫 문장. ", "다음"], ["첫 문장. ", "다음", FOOTER], "첫 문장. 다음" + FOOTER, id="crisis"
         ),
         pytest.param(CRISIS, ["답." + FOOTER], ["답." + FOOTER], "답." + FOOTER, id="crisis-model-wrote-footer"),
+        pytest.param(
+            CRISIS,
+            ["답." + COUNSEL_FOOTER],
+            ["답." + COUNSEL_FOOTER, URGENT_COUNSEL_LINE],
+            "답." + FOOTER,
+            id="crisis-model-wrote-footer-without-urgent-line",
+        ),
         pytest.param(NORMAL, PII_PARTS, ["첫 문장입니다.", _PII_GUIDANCE], _PII_GUIDANCE, id="aborted"),
         pytest.param(
             CRISIS,
@@ -248,6 +255,16 @@ async def test_cache_hit_keeps_stored_answer(env: SimpleNamespace) -> None:
     env.cache.store_cache.assert_not_awaited()
 
 
+async def test_db_connection_is_released_before_embedding_and_cache(env: SimpleNamespace) -> None:
+    """봇 설정까지 읽고 연결을 돌려준다. 돌려준 뒤 다시 읽으면 캐시를 찾는 동안 연결을 붙잡는다."""
+    order = AsyncMock()
+    order.attach_mock(env.service.chatbot_service.build_runtime_config, "config")
+    order.attach_mock(env.service.chat_repo.release, "release")
+    order.attach_mock(env.cache.check_cache, "cache")
+    await _sync(env, NORMAL, "답")
+    assert [call[0] for call in order.mock_calls][:3] == ["config", "release", "cache"]
+
+
 async def test_crisis_question_never_reads_cache(env: SimpleNamespace) -> None:
     """비슷한 일반 질문의 캐시 답이 상담 권유 없이 나가지 않는다."""
     env.cache.check_cache.return_value = CacheHit(
@@ -276,4 +293,4 @@ async def test_client_disconnect_saves_nothing(
         await stream.aclose()
 
     assert "to=STREAM_ABORTED reason=client_disconnect" in caplog.text
-    assert env.log == ["save:user"]
+    assert env.log == []

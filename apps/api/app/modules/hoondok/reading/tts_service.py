@@ -298,6 +298,8 @@ class TtsService:
         if cached is not None:
             await self.repo.release()
             return TtsAudio(cached, key, True)
+        # 같은 문장의 합성을 기다리는 동안(최대 45초) DB 커넥션을 쥐지 않는다 — 한 사람의 동시 요청이 풀을 다 채운다.
+        await self.repo.release()
         async with _KeyLock(key):
             # 락을 기다리는 동안 앞 요청이 만들었을 수 있다.
             cached = await self._read_cache(key)

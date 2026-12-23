@@ -191,7 +191,7 @@ async def factory(tmp_path):
 
 
 @pytest.fixture
-async def api(factory, tmp_path):
+async def api(factory, tmp_path, admin_cookies):
     """관리자 인증을 통과시킨 클라이언트와 서비스. 생성 작업은 바로 띄우지 않고 jobs 에 모은다."""
     model = FakeModel(json.dumps(draft(), ensure_ascii=False))
     jobs: list[tuple[uuid.UUID, int]] = []
@@ -215,6 +215,7 @@ async def api(factory, tmp_path):
                 transport=httpx.ASGITransport(app=app),
                 base_url="http://test",
                 headers={"X-Requested-With": "XMLHttpRequest"},
+                cookies=admin_cookies,
             ) as client:
                 yield client, svc, model, jobs, session
         finally:
@@ -873,11 +874,12 @@ def test_migration_copies_published_open_dates(tmp_path):
     engine.dispose()
 
 
-def test_admin_endpoints_require_authentication_and_csrf():
+def test_admin_endpoints_require_authentication_and_csrf(admin_cookies):
     from fastapi.testclient import TestClient
 
     client = TestClient(app, follow_redirects=False)
     assert client.get("/admin/hoondok/ai-daily").status_code == 401
+    client.cookies.update(admin_cookies)
     app.dependency_overrides[get_current_admin] = lambda: {"user_id": uuid.uuid4()}
     app.dependency_overrides[require_admin_gate] = lambda: {}
     try:
@@ -981,7 +983,7 @@ async def test_image_edit_order_and_delete_removes_file(api, tmp_path):
 
 
 async def test_public_image_only_once_scheduled_day_arrives(api):
-    client, svc, _, jobs, _ = api
+    client, svc, _, jobs, session = api
     content_id = await created(client, svc, jobs)
     image = (await upload(client, content_id)).json()["images"][0]
     public = f"/hoondok/ai-daily/{content_id}/images/{image['id']}"
@@ -995,6 +997,7 @@ async def test_public_image_only_once_scheduled_day_arrives(api):
     ).status_code == 200
     shown = await client.get(public)
     assert shown.status_code == 200 and shown.headers["cache-control"] == "private, no-store"
+    assert not session.in_transaction()  # 파일을 보내는 동안 커넥션을 쥐지 않는다
     today = (await client.get("/hoondok/ai-daily/today")).json()
     assert today["images"][0]["url"] == f"/api/backend{public}"
     assert (await client.get(f"/hoondok/ai-daily/{uuid.uuid4()}/images/{image['id']}")).status_code == 404
