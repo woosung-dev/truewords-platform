@@ -30,6 +30,7 @@ from app.modules.admin.dependencies import get_current_admin
 from app.modules.cache.schemas import CacheHit
 from app.modules.cache.service import SemanticCacheService
 from app.modules.chat.dependencies import get_cache_service
+from app.modules.chat.pipeline.answer_gate import WEAK_EVIDENCE_ANSWER
 from app.modules.chat.pipeline.stages.cache_check import CacheCheckStage
 from app.modules.chat.pipeline.stages.closing_template import ClosingTemplateStage
 from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
@@ -382,6 +383,17 @@ async def test_meta_intent_short_circuits_like_production(harness) -> None:
     assert resp.candidates == []
     assert resp.generation is not None and resp.generation.answer.startswith(META_FALLBACK_ANSWER)
     assert harness.models.stream_calls == 0 and harness.qdrant.query_calls == 0
+
+
+@pytest.mark.asyncio
+async def test_weak_evidence_is_withheld_like_production(harness, monkeypatch) -> None:
+    monkeypatch.setattr(trace_service.settings, "answer_gate_min_rerank_score", 0.95)  # 가짜 재순위 최고점은 0.9
+    resp = await harness.service.run(RagTraceRequest(query="참사랑이란?"))
+
+    assert "answer_withheld:0.9<0.95" in resp.warnings
+    assert resp.generation is not None and resp.generation.answer.startswith(WEAK_EVIDENCE_ANSWER)
+    assert _top_level(resp)[-2:] == ["rerank", "safety_output"]
+    assert harness.models.stream_calls == 0
 
 
 @pytest.mark.asyncio
