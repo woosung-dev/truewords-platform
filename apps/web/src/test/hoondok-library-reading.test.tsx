@@ -8,13 +8,18 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 let pathname = "/library";
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+const { push, replace, router } = vi.hoisted(() => {
+  const push = vi.fn();
+  const replace = vi.fn();
+  // 실제 앱처럼 렌더마다 같은 객체를 준다
+  return { push, replace, router: { push, replace } };
+});
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
   usePathname: () => pathname,
-  useRouter: () => ({ push, replace: vi.fn() }),
+  useRouter: () => router,
 }));
 vi.mock("@/features/hoondok/library/api", async (original) => ({
   ...(await original<object>()),
@@ -856,6 +861,18 @@ describe("구절 형광펜", () => {
     // 다음 새 구절의 기본색이 된다 — 로그인이면 계정 설정이고 기기 원본 키에는 쓰지 않는다
     expect(readAccountPrefs()?.highlightColor).toBe(2);
     expect(localStorage.getItem("hoondok:hl-color")).toBeNull();
+  });
+  it("손가락으로 메뉴 밖을 누르는 동안 메뉴를 지웠다 다시 그리지 않고, 브라우저가 선택을 풀면 닫는다", async () => {
+    await showWords();
+    await selectText("첫째 단락의 본문", 3, 6);
+    const menu = screen.getByRole("toolbar", { name: "고른 구절" });
+    // 중간에 다시 그리면 iPhone 이 누르기를 취소해 선택이 풀리지 않는다
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    expect(screen.getByRole("toolbar", { name: "고른 구절" })).toBe(menu);
+    fireEvent.touchEnd(document.body);
+    window.getSelection()?.removeAllRanges();
+    fireEvent(document, new Event("selectionchange"));
+    await waitFor(() => expect(screen.queryByRole("toolbar", { name: "고른 구절" })).toBeNull());
   });
   it("저장에 실패하면 칠을 되돌리고 알린다", async () => {
     loggedIn();
@@ -1736,12 +1753,26 @@ describe("듣기 바", () => {
     expect(await screen.findByText("이 브라우저는 소리 내어 읽기를 지원하지 않아요.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "듣기 시작" })).toBeNull();
   });
-  it("읽는 단락을 표시하고 구간 끝에서 다음 구간 링크만 보인다(자동 이동 없음)", async () => {
-    const spoken: { onend: (() => void) | null }[] = [];
+  it.each([
+    {
+      name: "시트가 열려 있으면",
+      open: async () => {
+        fireEvent.click(screen.getByRole("button", { name: "단락 1 표시하기" }));
+        await screen.findByRole("dialog");
+      },
+      close: () => fireEvent.click(screen.getByRole("dialog")), // 배경막
+    },
+    {
+      name: "구절을 고르는 중이면",
+      open: () => selectText("첫째 단락의 본문", 3, 6),
+      close: () => fireEvent.keyDown(document, { key: "Escape" }),
+    },
+  ])("구간 끝에서 다음 구간으로 이어 읽으며 화면을 옮긴다. $name 끝낸 뒤 옮긴다", async ({ open, close }) => {
+    const spoken: { text: string; onend: (() => void) | null }[] = [];
     Object.defineProperty(window, "speechSynthesis", {
       configurable: true,
       value: {
-        speak: (utterance: { onend: (() => void) | null }) => spoken.push(utterance),
+        speak: (utterance: { text: string; onend: (() => void) | null }) => spoken.push(utterance),
         cancel: vi.fn(),
         pause: vi.fn(),
         resume: vi.fn(),
@@ -1758,6 +1789,12 @@ describe("듣기 바", () => {
       },
     });
     try {
+      const nextWords = {
+        ...WORDS,
+        page: 2,
+        chunks: [{ chunk_id: "c2", chunk_index: 2, text: "다음 구간의 본문", display_text: "다음 구간의 본문" }],
+      };
+      vi.mocked(libraryAPI.words).mockImplementation(async (_volume, page) => (page === 2 ? nextWords : WORDS));
       const view = await showWords();
       // 재생 전에는 총 단락 수만 보인다
       expect(await screen.findByText("2단락")).toBeInTheDocument();
@@ -1768,14 +1805,17 @@ describe("듣기 바", () => {
       expect(screen.getByRole("button", { name: "일시정지 · 단락 1 / 2" })).toBeInTheDocument();
       act(() => spoken[0].onend?.());
       await waitFor(() => expect(document.getElementById("verse-1")).toHaveClass("verse--speaking"));
+      await waitFor(() => expect(libraryAPI.words).toHaveBeenCalledWith(VOLUME, 2));
+
+      await open();
       act(() => spoken[1].onend?.());
-      expect(await screen.findByRole("link", { name: "다음 구간 이어 듣기" })).toHaveAttribute(
-        "href",
-        `${wordsHref(VOLUME)}?page=2`,
-      );
+      expect(spoken[2].text).toBe("다음 구간의 본문");
+      expect(screen.getByRole("button", { name: "일시정지 · 단락 1 / 1" })).toBeInTheDocument();
       expect(view.container.querySelector(".verse--speaking")).toBeNull();
-      expect(screen.getByText("2단락")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /· 단락/ })).toBeNull();
+      expect(replace).not.toHaveBeenCalled();
+      close();
+      await waitFor(() => expect(replace).toHaveBeenCalledWith(`${wordsHref(VOLUME)}?page=2`));
+      expect(replace).toHaveBeenCalledTimes(1);
     } finally {
       Reflect.deleteProperty(window, "speechSynthesis");
       Reflect.deleteProperty(window, "SpeechSynthesisUtterance");

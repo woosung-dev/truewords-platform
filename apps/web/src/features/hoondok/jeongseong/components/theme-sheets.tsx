@@ -1,6 +1,7 @@
 "use client";
 
 // 방향 C 홈 시트 둘. URL(`?sheet=jeongseong`)이 정성 시작 시트의 열림 상태라 뒤로가기로 닫히고 링크로 다시 열린다.
+// 다른 화면에서 열었으면(`&back=1`) 닫을 때 그 화면으로 돌아가고, 정성을 시작하면 홈에 남는다.
 // 돌아온 날 시트는 URL 없이 홈이 한 번만 연다.
 // - 정성 시작(시안 11): 2단계(주제 → 한 줄·언제부터·기간). 정성 전용 주제를 먼저 내고 관심 주제는 "더 보기"로 편다.
 //   주제는 선택지 라벨을 이어 기존 topic 칸에, 한 줄은 기존 각오 칸에 넣는다. 시작일은 오늘 ~ 30일, 기간은 7·21·40 또는 직접 1~365일.
@@ -12,11 +13,12 @@ import { AlertCircle, CalendarDays, ChevronDown, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { HoondokButton } from "@/components/hoondok";
+import { HoondokButton, useLeaveGuard } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useMyCards } from "../../cards/use-cards";
 import { type JeongseongPeriodResponse, jeongseongAPI } from "../../jeongseong-api";
+import { goBackInApp } from "../../nav-history";
 import { MoreButton } from "../../personal/components/more-button";
 import { JEONGSEONG_KEY, SUMMARY_KEY } from "../../query-keys";
 import { createErrorMessage, UNAUTHORIZED, useCreateJeongseong } from "../../use-jeongseong";
@@ -122,7 +124,21 @@ function ThemeGroup({
   );
 }
 
-function StartForm({ onClose, step, onStep }: { onClose: () => void; step: 1 | 2; onStep: (step: 1 | 2) => void }) {
+function StartForm({
+  onClose,
+  onStarted,
+  step,
+  onStep,
+  vow,
+  onVow,
+}: {
+  onClose: () => void;
+  onStarted: () => void;
+  step: 1 | 2;
+  onStep: (step: 1 | 2) => void;
+  vow: string;
+  onVow: (vow: string) => void;
+}) {
   const router = useRouter();
   const create = useCreateJeongseong();
   const today = useKstDate();
@@ -131,7 +147,6 @@ function StartForm({ onClose, step, onStep }: { onClose: () => void; step: 1 | 2
   const [isLimitShown, setIsLimitShown] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
-  const [vow, setVow] = useState("");
   const [when, setWhen] = useState<StartWhen>("today");
   const [pickedDate, setPickedDate] = useState("");
   const dateRef = useRef<HTMLInputElement>(null);
@@ -189,7 +204,7 @@ function StartForm({ onClose, step, onStep }: { onClose: () => void; step: 1 | 2
         ...(resolution ? { resolution } : {}),
       },
       {
-        onSuccess: onClose,
+        onSuccess: onStarted,
         onError: (error) => {
           const text = createErrorMessage(error);
           if (text === UNAUTHORIZED) router.push(onboardingHref(`${HOME}?sheet=jeongseong`));
@@ -264,7 +279,7 @@ function StartForm({ onClose, step, onStep }: { onClose: () => void; step: 1 | 2
           placeholder="예: 어머니의 건강을 위해"
           aria-describedby={`${fieldId}-vow-help ${fieldId}-vow-count`}
           value={vow}
-          onChange={(event) => setVow(event.target.value)}
+          onChange={(event) => onVow(event.target.value)}
         />
         <div className="js-vow-foot">
           <span className="field__help js-vow-help" id={`${fieldId}-vow-help`}>
@@ -407,39 +422,68 @@ function StartForm({ onClose, step, onStep }: { onClose: () => void; step: 1 | 2
   );
 }
 
-function StartSheet({ onClose }: { onClose: () => void }) {
+function StartSheet({ onClose, onStarted }: { onClose: () => void; onStarted: () => void }) {
   const { user, isLoading } = useCurrentUser();
   // 단계는 시트가 가진다 — 설명(lede)은 1단계에만 둔다(2단계는 한 화면에 들어가게)
   const [step, setStep] = useState<1 | 2>(1);
+  const [vow, setVow] = useState("");
+  const guard = useLeaveGuard({
+    isDirty: vow.trim() !== "",
+    body: "아직 저장하지 않은 한 줄이 사라져요. 되돌릴 수 없어요.",
+    onBack: onClose,
+  });
+  const close = () => guard.requestLeave(onClose);
   return (
-    <ThemeSheet
-      title="무엇을 위한 정성인가요?"
-      lede={step === 1 ? "두 개까지 골라요. 정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요." : undefined}
-      onClose={onClose}
-      hasCloseButton
-    >
-      {isLoading || user ? (
-        <StartForm onClose={onClose} step={step} onStep={setStep} />
-      ) : (
-        <div className="js-cta jt-gate">
-          <p className="js-gate">정성은 기간을 기억해야 해서 로그인이 필요해요.</p>
-          <Link className="btn btn-primary" href={onboardingHref(`${HOME}?sheet=jeongseong`)}>
-            로그인하고 시작하기
-          </Link>
-          <HoondokButton variant="ghost" onClick={onClose}>
-            닫기
-          </HoondokButton>
-        </div>
-      )}
-    </ThemeSheet>
+    <>
+      <ThemeSheet
+        title="무엇을 위한 정성인가요?"
+        lede={step === 1 ? "두 개까지 골라요. 정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요." : undefined}
+        onClose={close}
+        hasCloseButton
+      >
+        {isLoading || user ? (
+          <StartForm
+            onClose={close}
+            onStarted={() => guard.leave(onStarted)}
+            step={step}
+            onStep={setStep}
+            vow={vow}
+            onVow={setVow}
+          />
+        ) : (
+          <div className="js-cta jt-gate">
+            <p className="js-gate">정성은 기간을 기억해야 해서 로그인이 필요해요.</p>
+            <Link className="btn btn-primary" href={onboardingHref(`${HOME}?sheet=jeongseong`)}>
+              로그인하고 시작하기
+            </Link>
+            <HoondokButton variant="ghost" onClick={close}>
+              닫기
+            </HoondokButton>
+          </div>
+        )}
+      </ThemeSheet>
+      {guard.confirm}
+    </>
   );
 }
 
 function UrlSheets() {
   const router = useRouter();
-  const sheet = useSearchParams().get("sheet");
-  const close = useCallback(() => router.replace(HOME, { scroll: false }), [router]);
-  if (sheet === "jeongseong") return <StartSheet onClose={close} />;
+  const params = useSearchParams();
+  const isFromScreen = params.get("back") !== null;
+  // 닫기 버튼과 dialog 의 close 이벤트가 잇따라 와도 한 칸만 돌아간다
+  const isLeaving = useRef(false);
+  const goHome = useCallback(() => router.replace(HOME, { scroll: false }), [router]);
+  const close = useCallback(() => {
+    if (isLeaving.current) return;
+    if (isFromScreen && goBackInApp(true)) isLeaving.current = true;
+    else goHome();
+  }, [isFromScreen, goHome]);
+  const isOpen = params.get("sheet") === "jeongseong";
+  useEffect(() => {
+    if (!isOpen) isLeaving.current = false;
+  }, [isOpen]);
+  if (isOpen) return <StartSheet onClose={close} onStarted={goHome} />;
   return null;
 }
 

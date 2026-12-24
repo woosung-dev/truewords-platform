@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { CardPublic } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -82,6 +82,8 @@ function storeAnswers(value: Record<string, unknown>) {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState(null, "");
   vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
   cards.list.mockResolvedValue({ items: [FAMILY_CARD, COMFORT_CARD, TODAY_CARD] });
   cards.today.mockResolvedValue({ date: "2026-10-23", card: TODAY_CARD });
@@ -203,8 +205,13 @@ describe("관심사와 마음 바꾸기", () => {
   it("모두 지우기는 확인 카드를 거쳐 저장값을 지운다", () => {
     storeAnswers({ interests: ["family"], moods: ["tired"] });
     wrap(<InterestsScreen />);
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
     fireEvent.click(screen.getByRole("button", { name: "모두 지우기" }));
     const confirm = screen.getByRole("group", { name: "고른 답 모두 지우기 확인" });
+    // 화면 아래 고정 저장 줄에 가리지 않게 카드를 가운데로 올린다
+    expect(scroll).toHaveBeenCalledWith({ block: "center" });
+    expect(scroll.mock.contexts[0]).toBe(confirm);
+    scroll.mockRestore();
     expect(within(confirm).getByRole("button", { name: "취소" })).toHaveFocus();
     fireEvent.click(within(confirm).getByRole("button", { name: "지우기" }));
     expect(localStorage.getItem(ANSWERS_KEY)).toBeNull();
@@ -227,7 +234,11 @@ describe("마음 한 장", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "한 줄 적기" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "한 줄 적기" }));
     fireEvent.change(screen.getByLabelText("내 메모"), { target: { value: "  먼저 고맙다고 말하기  " } });
-    expect(screen.getByText("적은 한 줄은 로그인하면 계정에 남아요")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "적은 한 줄은 지금 연 창에만 있어요. 새로 가입하거나 이 기기에서 쓰던 계정으로 로그인할 때만 옮겨져요.",
+      ),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
     // 비로그인은 탭 임시본에만 두고 기기 저장소에는 쓰지 않는다 — 로그인하면 계정으로 넘긴다
     const guest = JSON.parse(sessionStorage.getItem("hoondok:guest:pray") ?? "[]");
@@ -240,6 +251,48 @@ describe("마음 한 장", () => {
     expect(screen.getByRole("link", { name: "오늘 훈독으로" })).toHaveAttribute("href", "/");
     // 마음 한 장의 마음은 저장된 답을 바꾸지 않는다
     expect(localStorage.getItem(ANSWERS_KEY)).toBeNull();
+    // 마치면 적던 글의 임시본은 남기지 않는다
+    expect(sessionStorage.getItem("hoondok:guest:flow:pray")).toBeNull();
+  });
+
+  it("뒤로 가기는 앞 단계로 가고, 같은 글을 다시 넘겨도 한 줄은 한 번만 남는다", async () => {
+    wrap(<PrayScreen />);
+    fireEvent.click(screen.getByRole("radio", { name: "지쳤어요" }));
+    fireEvent.click(screen.getByRole("button", { name: "말씀 받기" }));
+    await screen.findByText(COMFORT_CARD.source_label);
+    fireEvent.click(screen.getByRole("button", { name: "한 줄 적기" }));
+    fireEvent.change(screen.getByLabelText("내 메모"), { target: { value: "먼저 듣기" } });
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    expect(screen.getByRole("heading", { level: 2, name: "이 말씀을 보낼까요?" })).toBeInTheDocument();
+
+    act(() => window.history.back());
+    expect(await screen.findByLabelText("내 메모")).toHaveValue("먼저 듣기");
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    expect(JSON.parse(sessionStorage.getItem("hoondok:guest:pray") ?? "[]")).toHaveLength(1);
+
+    // 돌아와 고친 글은 앞 글을 바꾼다
+    act(() => window.history.back());
+    fireEvent.change(await screen.findByLabelText("내 메모"), { target: { value: "먼저 끝까지 듣기" } });
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    expect(JSON.parse(sessionStorage.getItem("hoondok:guest:pray") ?? "[]")).toEqual([
+      expect.objectContaining({ text: "먼저 끝까지 듣기" }),
+    ]);
+  });
+
+  it("새로고침해도 보던 단계와 적던 글이 남는다", async () => {
+    const first = wrap(<PrayScreen />);
+    fireEvent.click(screen.getByRole("radio", { name: "지쳤어요" }));
+    fireEvent.click(screen.getByRole("button", { name: "말씀 받기" }));
+    await screen.findByText(COMFORT_CARD.source_label);
+    fireEvent.click(screen.getByRole("button", { name: "한 줄 적기" }));
+    fireEvent.change(screen.getByLabelText("내 메모"), { target: { value: "먼저 듣기" } });
+    first.unmount();
+
+    wrap(<PrayScreen />);
+    expect(screen.getByLabelText("내 메모")).toHaveValue("먼저 듣기");
+    await waitFor(() => expect(screen.getByRole("button", { name: "다음" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    expect(screen.getByText(COMFORT_CARD.text)).toBeInTheDocument();
   });
 
   it("로그인하면 적은 한 줄을 계정에 보내고 마침 화면에서 알린다", async () => {

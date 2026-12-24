@@ -5,6 +5,7 @@
 import { ArrowUp, ChevronRight, PenLine } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useLeaveGuard } from "@/components/hoondok";
 import { ASK_QUESTION_MAX, askLength } from "../ask-stream";
 import { AskQuotaNote, type useAskQuota } from "./ask-gate";
 
@@ -29,6 +30,11 @@ export function FollowupSection({
   const followText = followup.trim();
   const followLength = askLength(followup);
   const isFollowTooLong = followLength > ASK_QUESTION_MAX;
+  const guard = useLeaveGuard({
+    // 관련 질문을 눌러 담은 문장은 다시 누르면 된다
+    isDirty: followText !== "" && !related.includes(followText),
+    body: "아직 보내지 않은 질문이 사라져요. 되돌릴 수 없어요.",
+  });
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -102,6 +108,7 @@ export function FollowupSection({
           </div>
         </form>
       )}
+      {guard.confirm}
     </>
   );
 }

@@ -4534,6 +4534,10 @@ export type MeditationDay = {
      */
     practice: string | null;
     /**
+     * Practice Note
+     */
+    practice_note: string | null;
+    /**
      * Prayed
      */
     prayed: boolean;

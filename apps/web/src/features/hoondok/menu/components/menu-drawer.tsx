@@ -38,7 +38,7 @@ import { NavigationLoginLink } from "./header-account";
 
 const SHORTCUTS = [
   { label: "설정", href: "/settings", icon: GearSixIcon },
-  { label: "훈독 알림", href: "/notifications", icon: BellSimpleIcon },
+  { label: "알림센터", href: "/notifications", icon: BellSimpleIcon },
   { label: "공지", href: "/notifications?tab=notices", icon: MegaphoneSimpleIcon },
 ] as const;
 

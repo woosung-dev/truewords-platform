@@ -15,7 +15,7 @@ type InlineConfirmProps = {
   openIcon?: ReactNode;
 };
 
-/** 누르면 바로 아래 확인 카드가 열리고 초점은 취소로 간다. 취소하면 원래 버튼으로 돌아간다. */
+/** 누르면 바로 아래 확인 카드가 열리고 초점은 취소로 간다. 화면 아래 고정 줄에 가리지 않게 카드를 가운데로 올린다. 취소하면 원래 버튼으로 돌아간다. */
 export function InlineConfirm({
   openLabel,
   label,
@@ -28,10 +28,13 @@ export function InlineConfirm({
   const [isOpen, setIsOpen] = useState(false);
   const boxId = useId();
   const openerRef = useRef<HTMLButtonElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (isOpen) cancelRef.current?.focus();
+    if (!isOpen) return;
+    cancelRef.current?.focus({ preventScroll: true });
+    boxRef.current?.scrollIntoView({ block: "center" });
   }, [isOpen]);
 
   const close = () => {
@@ -53,7 +56,7 @@ export function InlineConfirm({
         {openLabel}
       </button>
       {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
-      <div className="tg-confirm" id={boxId} role="group" aria-label={label} hidden={!isOpen}>
+      <div className="tg-confirm" ref={boxRef} id={boxId} role="group" aria-label={label} hidden={!isOpen}>
         <p>{message}</p>
         <div className="tg-confirm__cta">
           <button ref={cancelRef} type="button" className="btn btn-ghost btn--sm" onClick={close}>

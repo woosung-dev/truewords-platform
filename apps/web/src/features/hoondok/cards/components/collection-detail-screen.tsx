@@ -7,7 +7,7 @@ import { Bookmark, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { DialogSheet, HoondokButton } from "@/components/hoondok";
+import { DialogSheet, HoondokButton, useLeaveGuard } from "@/components/hoondok";
 import type { CollectionDetail } from "../api";
 import { mergeCollectionItems } from "../collections";
 import { bookColorIndex } from "../look";
@@ -33,19 +33,30 @@ function MenuSheet({ collection, onClose }: { collection: CollectionDetail; onCl
   const rename = useRenameCollection();
   const remove = useDeleteCollection();
   const [mode, setMode] = useState<"menu" | "rename" | "delete">("menu");
+  const [isNameDirty, setIsNameDirty] = useState(false);
+  const guard = useLeaveGuard({
+    isDirty: isNameDirty,
+    body: "아직 저장하지 않은 모음 이름이 사라져요. 되돌릴 수 없어요.",
+    onBack: onClose,
+  });
+  const close = () => guard.requestLeave(onClose);
 
   if (mode === "rename")
     return (
-      <DialogSheet title="모음 이름 바꾸기" onClose={onClose}>
-        <CollectionNameForm
-          initial={collection.name}
-          submitLabel="바꾸기"
-          isPending={rename.isPending}
-          error={rename.isError ? "이름을 바꾸지 못했어요. 다시 눌러 주세요." : null}
-          onSubmit={(name) => rename.mutate({ id: collection.id, name }, { onSuccess: onClose })}
-          onCancel={onClose}
-        />
-      </DialogSheet>
+      <>
+        <DialogSheet title="모음 이름 바꾸기" onClose={close}>
+          <CollectionNameForm
+            initial={collection.name}
+            submitLabel="바꾸기"
+            isPending={rename.isPending}
+            error={rename.isError ? "이름을 바꾸지 못했어요. 다시 눌러 주세요." : null}
+            onSubmit={(name) => rename.mutate({ id: collection.id, name }, { onSuccess: onClose })}
+            onCancel={close}
+            onDirtyChange={setIsNameDirty}
+          />
+        </DialogSheet>
+        {guard.confirm}
+      </>
     );
 
   if (mode === "delete")

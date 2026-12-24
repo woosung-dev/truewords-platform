@@ -9,20 +9,23 @@ import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safe-storage";
 import { isUuid } from "@/lib/uuid";
 import { isRetryable } from "../api-errors";
-import { GUEST_PREFIX } from "../meditate/guest-draft";
+import { GUEST_NOTE_PREFIX, GUEST_PREFIX } from "../meditate/guest-draft";
 import { NOTE_KEY as LEGACY_PRAY_KEY, NOTE_MAX_LENGTH, parseNote } from "../personal/storage";
 import { createSerial } from "../serial";
 import { notesAPI } from "./notes-api";
 import { NOTE_MAX, readAllNotes, writeNote as writeLegacyNote } from "./storage";
 
-export type PrayDraft = { id: string; note_date: string; card_id: string | null; text: string };
+/** replaces 는 같은 자리에서 고치기 전에 이미 남긴 한 줄의 id — 새 글을 남긴 뒤 지운다 */
+export type PrayDraft = { id: string; note_date: string; card_id: string | null; text: string; replaces?: string };
 type Outbox = { daily: Record<string, string>; pray: PrayDraft[] };
 
 /** 한 번 보낸 결과. retry 는 outbox 에 남아 나중에 다시 보낸다 */
 export type SendResult = "saved" | "retry" | "failed";
 
+/** 비로그인 화면의 안내. 다른 계정이 쓰던 기기거나 이미 있던 계정으로 처음 들어오면 섞이지 않게 지운다(identity/device-owner.ts) */
+export const GUEST_MOVE_TEXT = "새로 가입하거나 이 기기에서 쓰던 계정으로 로그인할 때만 옮겨져요.";
+
 const OUTBOX_PREFIX = "hoondok:outbox:notes:";
-const GUEST_DAILY_PREFIX = `${GUEST_PREFIX}note:`;
 const GUEST_PRAY_KEY = `${GUEST_PREFIX}pray`;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -62,7 +65,14 @@ function parsePray(value: unknown): PrayDraft | null {
   const item = value as Record<string, unknown>;
   const id = asUuid(item.id);
   if (!id || typeof item.note_date !== "string" || typeof item.text !== "string") return null;
-  return { id, note_date: item.note_date, card_id: asUuid(item.card_id), text: item.text.slice(0, NOTE_MAX_LENGTH) };
+  const replaces = asUuid(item.replaces);
+  return {
+    id,
+    note_date: item.note_date,
+    card_id: asUuid(item.card_id),
+    text: item.text.slice(0, NOTE_MAX_LENGTH),
+    ...(replaces && { replaces }),
+  };
 }
 
 function parsePrayList(value: unknown): PrayDraft[] {
@@ -115,12 +125,24 @@ async function sendDaily(userId: string, date: string): Promise<SendResult> {
   return result;
 }
 
+/** 새 글을 먼저 남기고 고치기 전 글을 지운다 — 중간에 끊겨도 글이 사라지지 않는다. 다시 보내도 같은 id 라 한 건이다 */
+async function addPray({ replaces, ...note }: PrayDraft): Promise<void> {
+  await notesAPI.addPray(note);
+  if (!replaces) return;
+  try {
+    await notesAPI.remove(replaces);
+  } catch (error) {
+    // 이미 없으면(404) 끝난 것이다. 연결 문제만 다음에 다시 보낸다
+    if (isRetryable(error)) throw error;
+  }
+}
+
 async function sendPray(userId: string, id: string): Promise<SendResult> {
   const item = readNoteOutbox(userId).pray.find((draft) => draft.id === id);
   if (!item) return "saved";
   let result: SendResult;
   try {
-    await notesAPI.addPray(item);
+    await addPray(item);
     result = "saved";
   } catch (error) {
     result = outcome(error);
@@ -151,14 +173,16 @@ export function saveDailyNote(userId: string, date: string, text: string): Promi
 /** 로그인 사용자의 마음 한 장 한 줄. id 는 이 기기에서 정해 재전송이 겹치지 않는다 */
 export function savePrayNote(userId: string, draft: PrayDraft): Promise<SendResult> {
   const box = readNoteOutbox(userId);
-  writeOutbox(userId, { ...box, pray: [...box.pray.filter((item) => item.id !== draft.id), draft] });
+  // 아직 못 보낸 앞 글은 보내지 않는다. 이미 보내는 중일 수 있어 replaces 는 그대로 둔다
+  const others = box.pray.filter((item) => item.id !== draft.id && item.id !== draft.replaces);
+  writeOutbox(userId, { ...box, pray: [...others, draft] });
   return serial(() => sendPray(userId, draft.id));
 }
 
 // --- 비로그인 탭 임시본
 export function readGuestDaily(date: string): string {
   try {
-    return (safeSessionStorage()?.getItem(GUEST_DAILY_PREFIX + date) ?? "").slice(0, NOTE_MAX);
+    return (safeSessionStorage()?.getItem(GUEST_NOTE_PREFIX + date) ?? "").slice(0, NOTE_MAX);
   } catch {
     return "";
   }
@@ -167,16 +191,16 @@ export function readGuestDaily(date: string): string {
 export function writeGuestDaily(date: string, text: string): void {
   const value = text.slice(0, NOTE_MAX);
   try {
-    if (value) safeSessionStorage()?.setItem(GUEST_DAILY_PREFIX + date, value);
-    else safeSessionStorage()?.removeItem(GUEST_DAILY_PREFIX + date);
+    if (value) safeSessionStorage()?.setItem(GUEST_NOTE_PREFIX + date, value);
+    else safeSessionStorage()?.removeItem(GUEST_NOTE_PREFIX + date);
   } catch {
     // 차단 — 화면의 입력값은 그대로 둔다
   }
 }
 
-export function addGuestPray(draft: PrayDraft): void {
+export function addGuestPray({ replaces, ...note }: PrayDraft): void {
   const list = parsePrayList(readJson(safeSessionStorage(), GUEST_PRAY_KEY));
-  writeJson(safeSessionStorage(), GUEST_PRAY_KEY, [...list, draft]);
+  writeJson(safeSessionStorage(), GUEST_PRAY_KEY, [...list.filter((item) => item.id !== replaces), note]);
 }
 
 function guestDailyDates(): string[] {
@@ -185,7 +209,7 @@ function guestDailyDates(): string[] {
   try {
     for (let i = 0; i < (store?.length ?? 0); i += 1) {
       const key = store?.key(i);
-      const date = key?.startsWith(GUEST_DAILY_PREFIX) ? key.slice(GUEST_DAILY_PREFIX.length) : "";
+      const date = key?.startsWith(GUEST_NOTE_PREFIX) ? key.slice(GUEST_NOTE_PREFIX.length) : "";
       if (DATE.test(date)) dates.push(date);
     }
   } catch {

@@ -6,7 +6,7 @@
 import { Check, Lock, X } from "lucide-react";
 import { type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
 import { useSheetDragDismiss } from "@/components/hoondok";
-import { openDialog } from "@/components/hoondok/dialog-sheet";
+import { dismissHandlers, openDialog } from "@/components/hoondok/dialog-sheet";
 
 export function ThemeSheet({
   title,
@@ -44,7 +44,13 @@ export function ThemeSheet({
 
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: 네이티브 dialog 의 바깥(backdrop) 클릭 닫기이고, Esc 닫기는 브라우저가 처리한다
-    <dialog className="sheet" ref={dialogRef} aria-labelledby={titleId} onClose={onClose} onClick={handleBackdrop}>
+    <dialog
+      className="sheet"
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      {...dismissHandlers(onClose)}
+      onClick={handleBackdrop}
+    >
       <div className="sheet__panel jt-sheet" ref={panelRef}>
         <div className="sheet__grip" aria-hidden="true" />
         <div className={hasCloseButton ? "jt-sheet__head" : undefined}>

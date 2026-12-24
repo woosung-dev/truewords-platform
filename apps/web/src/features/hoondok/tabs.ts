@@ -45,7 +45,7 @@ export const HOONDOK_TABS: readonly HoondokTab[] = TAB_DEFS.map((tab) => ({
   isDisabled: !isTabEnabled(tab.id),
 }));
 
-/** pathname 이 어느 탭에 속하는지 — 화면 레지스트리(screens.ts) 의 탭 귀속을 따른다. */
-export function activeTabId(pathname: string): HoondokTab["id"] {
+/** pathname 이 어느 탭에 속하는지 — 화면 레지스트리(screens.ts) 의 탭 귀속을 따른다. 어느 탭도 아니면 undefined */
+export function activeTabId(pathname: string): HoondokTab["id"] | undefined {
   return screenFor(pathname).tabId;
 }

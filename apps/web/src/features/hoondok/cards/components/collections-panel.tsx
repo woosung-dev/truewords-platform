@@ -6,7 +6,7 @@ import { Bookmark, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { DialogSheet, HoondokButton } from "@/components/hoondok";
+import { DialogSheet, HoondokButton, useLeaveGuard } from "@/components/hoondok";
 import { useMediaQuery } from "@/lib/use-media-query";
 import type { CollectionSummary } from "../api";
 import { COLLECTION_NAME_IDEAS } from "../collections";
@@ -83,6 +83,16 @@ function CollectionNavigation({
   const router = useRouter();
   const create = useCreateCollection();
   const [isCreating, setIsCreating] = useState(false);
+  const [isNameDirty, setIsNameDirty] = useState(false);
+  const closeCreate = () => {
+    setIsCreating(false);
+    setIsNameDirty(false);
+  };
+  const guard = useLeaveGuard({
+    isDirty: isNameDirty,
+    body: "아직 저장하지 않은 모음 이름이 사라져요. 되돌릴 수 없어요.",
+    onBack: closeCreate,
+  });
 
   if (list.isPending)
     return <span className="skeleton bks-skeleton" role="status" aria-busy="true" aria-label="모음을 불러오는 중" />;
@@ -105,8 +115,10 @@ function CollectionNavigation({
   function handleCreate(name: string) {
     create.mutate(name, {
       onSuccess: (collection) => {
-        setIsCreating(false);
-        if (wide) router.push(collectionPath(collection.id));
+        guard.leave(() => {
+          closeCreate();
+          if (wide) router.push(collectionPath(collection.id));
+        });
       },
     });
   }
@@ -175,16 +187,18 @@ function CollectionNavigation({
         <Plus size={18} aria-hidden="true" />새 모음 만들기
       </button>
       {isCreating && (
-        <DialogSheet title="새 모음 만들기" onClose={() => setIsCreating(false)}>
+        <DialogSheet title="새 모음 만들기" onClose={() => guard.requestLeave(closeCreate)}>
           <CollectionNameForm
             submitLabel="만들기"
             isPending={create.isPending}
             error={create.isError ? "모음을 만들지 못했어요. 다시 눌러 주세요." : null}
             onSubmit={handleCreate}
-            onCancel={() => setIsCreating(false)}
+            onCancel={() => guard.requestLeave(closeCreate)}
+            onDirtyChange={setIsNameDirty}
           />
         </DialogSheet>
       )}
+      {guard.confirm}
     </div>
   );
 }
