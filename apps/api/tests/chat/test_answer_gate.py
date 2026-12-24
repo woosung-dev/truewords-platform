@@ -101,6 +101,9 @@ async def _ask(env: SimpleNamespace, stream: bool, query: str = NORMAL, **reques
         head, data = frame.strip().split("\n", 1)
         events.append((head.removeprefix("event: "), json.loads(data.removeprefix("data: "))))
     assert [name for name, _ in events][-2:] == ["sources", "done"]
+    # 보류한 답은 웹이 "확인할 수 없음" 으로 끝내도록 unsourced 를 비운다(메타 안내의 "notice" 와 다르다).
+    if not events[-2][1]["sources"]:
+        assert events[-2][1]["unsourced"] is None
     return "".join(data["text"] for name, data in events if name == "chunk"), events[-2][1]["sources"]
 
 

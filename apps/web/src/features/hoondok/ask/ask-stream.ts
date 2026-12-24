@@ -9,8 +9,8 @@ import { hoondokFetch } from "../observability/report";
 // 훈독만의 규칙 둘:
 //  1) 이어 묻기 — 새 질문은 `session_id` 없이 새 대화를 열고, 상세 화면의 "이어서 질문하기"만 sources 이벤트로 받은
 //     `session_id` 를 다시 보내 같은 대화(서버 12메시지 기억)로 잇는다. 답변 모델은 사용자가 고른 경우에만 보낸다.
-//  2) 근거 게이트 — chunk 텍스트를 화면에 바로 흘리지 않고 모아 두었다가 `sources` 가 1건 이상일 때만
-//     답과 근거를 함께 보인다. 0건이면 답을 버리고 "확인할 수 없음" 으로 끝낸다(AC-017-01·04).
+//  2) 근거 게이트 — chunk 텍스트를 화면에 바로 흘리지 않고 모아 두었다가 `sources` 가 1건 이상이면 답과 근거를 함께
+//     보인다. 0건이면 서버가 `unsourced` 를 준 답만 보이고, 아니면 "확인할 수 없음" 으로 끝낸다(AC-017-01·04).
 
 import type { ChatSourcesEvent, Source } from "@truewords/api-client-ts/types";
 import { consumeChatStream } from "@/lib/chat-stream";
@@ -18,10 +18,14 @@ import { consumeChatStream } from "@/lib/chat-stream";
 /** 서버 답변 모드 5종. 보내지 않으면(자동) 서버가 질문을 보고 고른다. */
 export type AnswerMode = ChatSourcesEvent["answer_mode"];
 
-/** 근거 게이트를 통과하기 전의 원자료. sources 가 빈 배열이면 답을 보이지 않는다. */
+/** 출처 0건이어도 보여 줄 답의 종류. doctrine = 해설 기준으로 답함(화면에 표시), notice = AI 소개·마음 돌봄. */
+export type UnsourcedKind = NonNullable<ChatSourcesEvent["unsourced"]>;
+
+/** 근거 게이트를 통과하기 전의 원자료. 보여 줄지는 canShowAnswer 로 정한다. */
 export type AskResult = {
   answer: string;
   sources: Source[];
+  unsourced?: UnsourcedKind;
   disclaimer: string;
   /** 이어 묻기에 다시 보낼 세션. */
   sessionId: string;
@@ -32,6 +36,11 @@ export type AskResult = {
   /** 서버가 제안한 관련 질문. 없으면 빈 배열. */
   followups: string[];
 };
+
+/** 근거가 있거나, 서버가 출처 없이도 보여 줄 답이라고 한 경우만 답을 보인다. */
+export function canShowAnswer(turn: { sources: readonly unknown[]; unsourced?: UnsourcedKind | null }): boolean {
+  return turn.sources.length > 0 || Boolean(turn.unsourced);
+}
 
 export type AskOptions = {
   /** 없으면 자동(서버가 결정). */
@@ -133,6 +142,7 @@ async function streamAsk(path: string, payload: Record<string, unknown>, options
     return {
       answer: chunks.join("").trim(),
       sources: sources.sources,
+      unsourced: sources.unsourced ?? undefined,
       disclaimer: done.disclaimer,
       sessionId: sources.session_id,
       messageId: sources.message_id,

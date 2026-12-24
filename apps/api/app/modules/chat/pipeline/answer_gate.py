@@ -7,7 +7,7 @@ import logging
 from app.core.common.log_helpers import query_fingerprint
 from app.core.config import settings
 from app.modules.chat.pipeline.context import ChatContext
-from app.modules.chat.pipeline.stages.generation import resolve_answer_mode
+from app.modules.chat.pipeline.stages.generation import is_distress_query
 from app.modules.chat.pipeline.state import PipelineState
 
 logger = logging.getLogger(__name__)
@@ -25,9 +25,8 @@ def withhold_weak_evidence(ctx: ChatContext) -> bool:
     # 재순위는 원 질문 한 문장만 본다. 이어 묻기("그게 무슨 뜻이에요?")는 점수가 낮게 나올 수 있어 막지 않는다.
     if threshold is None or not scores or ctx.history:
         return False
-    # 위기·정서 질문은 상담 안내까지 이어져야 한다. 고른 모드와 무관하게 정서 키워드까지 넓게 잡으려고 모드를 비워 판정한다.
-    mode, _, _ = resolve_answer_mode(requested_mode=None, intent=ctx.intent, query=ctx.request.query)
-    if "pastoral" in (mode, ctx.request.answer_mode):
+    # 힘든 마음을 털어놓은 질문은 상담 권유까지 이어져야 한다. 고른 모드와 무관하게 막지 않는다.
+    if is_distress_query(ctx.request.query) or ctx.request.answer_mode == "pastoral":
         return False
     if (top := max(scores)) >= threshold:
         return False

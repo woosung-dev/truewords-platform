@@ -91,6 +91,8 @@ class ChatContext:
     # PersistStage 가 이 값을 SemanticCacheService 에 그대로 전달한다.
     # corpus 가 갱신되면 이 값이 커지면서 기존 cache 가 자동 stale 처리된다.
     corpus_updated_at: float = 0.0
+    # 프롬프트 지문 — 캐시 조회·저장 키. 관리자나 코드가 프롬프트를 바꾸면 달라진다.
+    prompt_version: str = ""
 
     # 메타데이터
     search_latency_ms: int = 0

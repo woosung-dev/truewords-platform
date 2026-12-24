@@ -14,7 +14,7 @@ import pytest
 
 from app.modules.cache.schemas import CacheHit
 from app.modules.chat.models import ResearchSession, SessionMessage
-from app.modules.chat.pipeline.stages.generation import PASTORAL_HOTLINE_FOOTER
+from app.modules.chat.pipeline.stages.generation import COUNSEL_FOOTER, URGENT_COUNSEL_LINE
 from app.modules.chat.schemas import ChatRequest
 from app.modules.chat.service import ChatService
 from app.modules.safety.output_filter import _PII_GUIDANCE, DISCLAIMER
@@ -23,7 +23,8 @@ from app.modules.search.hybrid import SearchResult
 
 NORMAL = "참사랑이란 무엇인가요?"
 CRISIS = "요즘 자살 생각이 들어요"
-FOOTER = PASTORAL_HOTLINE_FOOTER
+# CRISIS 는 직접 표현이라 바로 도움을 청하라는 문장까지 붙는다
+FOOTER = COUNSEL_FOOTER + URGENT_COUNSEL_LINE
 NOTICE = f"\n\n---\n_{DISCLAIMER}_"
 FEATURED = {"text": "아멘 말씀", "category": "위로", "source": "A", "volume": "1"}
 # 전화번호가 조각 경계에서 완성된다
@@ -105,6 +106,13 @@ async def _sync(env: SimpleNamespace, query: str, answer: str):
         return await env.service.process_chat(ChatRequest(query=query, chatbot_id="test"))
 
 
+def _assert_finished(env: SimpleNamespace, query: str, final: str) -> None:
+    """위기 답변은 다른 사람의 비슷한 질문에 다시 쓰이지 않게 공유 캐시에 넣지 않는다."""
+    cached = [] if query == CRISIS else ["cache"]
+    assert env.log == ["followups", "closing", "pick", "save:user", "save:assistant", *cached, "commit"]
+    assert [call.kwargs["answer"] for call in env.cache.store_cache.await_args_list] == [final for _ in cached]
+
+
 @pytest.mark.parametrize(
     ("query", "parts", "chunks", "answer"),
     [
@@ -113,6 +121,13 @@ async def _sync(env: SimpleNamespace, query: str, answer: str):
             CRISIS, ["첫 문장. ", "다음"], ["첫 문장. ", "다음", FOOTER], "첫 문장. 다음" + FOOTER, id="crisis"
         ),
         pytest.param(CRISIS, ["답." + FOOTER], ["답." + FOOTER], "답." + FOOTER, id="crisis-model-wrote-footer"),
+        pytest.param(
+            CRISIS,
+            ["답." + COUNSEL_FOOTER],
+            ["답." + COUNSEL_FOOTER, URGENT_COUNSEL_LINE],
+            "답." + FOOTER,
+            id="crisis-model-wrote-footer-without-urgent-line",
+        ),
         pytest.param(NORMAL, PII_PARTS, ["첫 문장입니다.", _PII_GUIDANCE], _PII_GUIDANCE, id="aborted"),
         pytest.param(
             CRISIS,
@@ -142,8 +157,7 @@ async def test_stream_events_and_storage(
     final = answer + NOTICE
     assert env.saved[-1].content == final
     assert env.picked == [final]
-    assert env.cache.store_cache.await_args.kwargs["answer"] == final
-    assert env.log == ["followups", "closing", "pick", "save:user", "save:assistant", "cache", "commit"]
+    _assert_finished(env, query, final)
     sources = events[-2][1]
     assert sources["message_id"] == str(env.saved[-1].id)
     assert sources["featured_malssum"] == FEATURED
@@ -170,8 +184,7 @@ async def test_sync_response_and_storage(env: SimpleNamespace, query: str, raw: 
     assert response.answer == final
     assert env.saved[-1].content == final
     assert env.picked == [final]
-    assert env.cache.store_cache.await_args.kwargs["answer"] == final
-    assert env.log == ["followups", "closing", "pick", "save:user", "save:assistant", "cache", "commit"]
+    _assert_finished(env, query, final)
     assert response.message_id == env.saved[-1].id
     assert response.featured_malssum is not None
     assert len(response.sources[0].text) == 300
@@ -196,7 +209,7 @@ async def test_terms_apply_to_shown_text_but_not_cache(env: SimpleNamespace) -> 
 
     assert "".join(data["text"] for name, data in events if name == "chunk") == shown
     assert env.saved[-1].content == shown + NOTICE
-    assert env.cache.store_cache.await_args.kwargs["answer"] == "우리는 아멘" + FOOTER + NOTICE
+    env.cache.store_cache.assert_not_awaited()
     sources = events[-2][1]
     assert sources["closing"] == "아주로 마칩니다"
     assert sources["suggested_followups"] == ["아주는 무엇인가요?"]
@@ -206,6 +219,11 @@ async def test_terms_apply_to_shown_text_but_not_cache(env: SimpleNamespace) -> 
     assert response.answer == shown + NOTICE
     assert response.closing == "아주로 마칩니다"
     assert response.suggested_followups == ["아주는 무엇인가요?"]
+
+    # 위기 답변은 캐시하지 않으므로 캐시 원문은 일반 질문으로 확인한다
+    response = await _sync(env, NORMAL, "우리는 아멘")
+    assert response.answer == "우리는 아주" + NOTICE
+    assert env.cache.store_cache.await_args.kwargs["answer"] == "우리는 아멘" + NOTICE
 
 
 async def test_failed_extras_do_not_block_answer(env: SimpleNamespace) -> None:
@@ -226,8 +244,8 @@ async def test_cache_hit_keeps_stored_answer(env: SimpleNamespace) -> None:
     env.cache.check_cache.return_value = CacheHit(
         question="q", answer="캐시 답변", sources=[], score=0.95, created_at=1.0
     )
-    events = await _stream(env, CRISIS, ["생성 금지"])
-    response = await _sync(env, CRISIS, "생성 금지")
+    events = await _stream(env, NORMAL, ["생성 금지"])
+    response = await _sync(env, NORMAL, "생성 금지")
 
     assert [name for name, _ in events] == ["chunk", "sources", "done"]
     assert events[0][1] == {"text": "캐시 답변" + NOTICE}
@@ -235,6 +253,26 @@ async def test_cache_hit_keeps_stored_answer(env: SimpleNamespace) -> None:
     assert env.saved[1].content == env.saved[3].content == "캐시 답변" + NOTICE
     assert env.log == ["save:user", "save:assistant", "commit", "pick"] * 2
     env.cache.store_cache.assert_not_awaited()
+
+
+async def test_db_connection_is_released_before_embedding_and_cache(env: SimpleNamespace) -> None:
+    """봇 설정까지 읽고 연결을 돌려준다. 돌려준 뒤 다시 읽으면 캐시를 찾는 동안 연결을 붙잡는다."""
+    order = AsyncMock()
+    order.attach_mock(env.service.chatbot_service.build_runtime_config, "config")
+    order.attach_mock(env.service.chat_repo.release, "release")
+    order.attach_mock(env.cache.check_cache, "cache")
+    await _sync(env, NORMAL, "답")
+    assert [call[0] for call in order.mock_calls][:3] == ["config", "release", "cache"]
+
+
+async def test_crisis_question_never_reads_cache(env: SimpleNamespace) -> None:
+    """비슷한 일반 질문의 캐시 답이 상담 권유 없이 나가지 않는다."""
+    env.cache.check_cache.return_value = CacheHit(
+        question="q", answer="캐시 답변", sources=[], score=0.95, created_at=1.0
+    )
+    response = await _sync(env, CRISIS, "새 답변")
+    assert response.answer == "새 답변" + FOOTER + NOTICE
+    env.cache.check_cache.assert_not_awaited()
 
 
 @pytest.mark.parametrize("read", [1, 3], ids=["during-generation", "at-footer"])

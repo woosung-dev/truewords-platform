@@ -572,16 +572,16 @@ async def test_span_error_hides_internal_qdrant_url(harness) -> None:
 
 
 @pytest.mark.asyncio
-async def test_pastoral_trace_answer_carries_hotline(harness) -> None:
+async def test_pastoral_trace_answer_carries_counsel(harness) -> None:
     resp = await harness.service.run(RagTraceRequest(query="참사랑이란 무엇인가요?", answer_mode="pastoral"))
     assert resp.resolved_answer_mode == "pastoral"
-    # 운영 스트림과 같게 상담전화가 붙는다.
-    assert resp.generation is not None and "1393" in resp.generation.answer
+    # 운영 스트림과 같게 상담 권유가 붙는다.
+    assert resp.generation is not None and "혼자 견디지 마세요" in resp.generation.answer
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("parts", [["연락처는 010-1234", "-5678"], []], ids=["aborted", "empty"])
-async def test_pastoral_trace_carries_hotline_without_normal_answer(harness, parts) -> None:
+async def test_pastoral_trace_carries_counsel_without_normal_answer(harness, parts) -> None:
     async def provider(*args, **kwargs):
         for part in parts:
             yield part
@@ -589,7 +589,7 @@ async def test_pastoral_trace_carries_hotline_without_normal_answer(harness, par
     with patch.object(trace_service, "generate_answer_stream", provider):
         resp = await harness.service.run(RagTraceRequest(query="참사랑이란 무엇인가요?", answer_mode="pastoral"))
     assert resp.generation is not None
-    assert resp.generation.answer.count("1393") == 1
+    assert resp.generation.answer.count("혼자 견디지 마세요") == 1
     assert "010-1234" not in resp.generation.answer
 
 

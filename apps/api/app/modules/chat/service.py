@@ -22,7 +22,9 @@ from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
 from app.modules.chat.pipeline.stages.generation import (
     GenerationStage,
     configure_generation_for_mode,
+    prompt_version,
     resolve_answer_mode,
+    unsourced_kind,
 )
 from app.modules.chat.pipeline.stages.input_validation import InputValidationStage
 from app.modules.chat.pipeline.stages.intent_classifier import IntentClassifierStage
@@ -40,6 +42,7 @@ from app.modules.chat.repository import ChatRepository
 from app.modules.chat.schemas import ChatRequest, ChatResponse, FeedbackRequest, Source
 from app.modules.chat.sse import sse_frame
 from app.modules.chat.stream_generator import generate_answer_stream, sanitize_answer_stream
+from app.modules.chat.types import UnsourcedKind
 from app.modules.chatbot.runtime_config import (
     ChatbotRuntimeConfig,
     GenerationConfig,
@@ -172,8 +175,11 @@ class ChatService:
             featured_malssum=None,
         )
 
-    async def _notice_frames(self, ctx: ChatContext) -> list[str]:
-        """고정 안내문의 SSE 이벤트. 다른 분기와 같은 schema 를 지키려고 없는 값도 None 으로 키를 유지한다."""
+    async def _notice_frames(self, ctx: ChatContext, unsourced: UnsourcedKind | None = None) -> list[str]:
+        """고정 안내문의 SSE 이벤트. 다른 분기와 같은 schema 를 지키려고 없는 값도 None 으로 키를 유지한다.
+
+        unsourced: 메타 안내는 "notice"(웹이 그대로 보임), 근거 부족 보류는 None(웹이 "확인할 수 없음" 으로 끝냄).
+        """
         notice = await self._finish_notice(ctx)
         payload = {
             "sources": [],
@@ -185,6 +191,7 @@ class ChatService:
             # 모드 모듈을 거치지 않는 고정 안내라 기본 모드(standard)로 표시한다.
             # 메시지에는 모드를 남기지 않는다 — 근거 없는 안내문이라 공개 신청 대상이 아니다.
             "answer_mode": "standard",
+            "unsourced": unsourced,
         }
         return [
             sse_frame("chunk", {"text": notice.answer}),
@@ -241,6 +248,9 @@ class ChatService:
         if self.term_rule_service is not None:
             ctx.term_rules = await self.term_rule_service.rules_for(request.chatbot_id)
         ctx = await self.session_stage.execute(ctx)
+        if self.cache_service is not None:
+            config = await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
+            ctx.prompt_version = prompt_version(config.generation)
         await self.chat_repo.release()
         ctx = await self.embedding_stage.execute(ctx)
         ctx = await self.cache_check_stage.execute(ctx)
@@ -343,7 +353,7 @@ class ChatService:
         if ctx.cache_hit and ctx.cache_response and ctx.session:
             safe_answer = ctx.cache_response.answer
             # 캐시는 요청 모드별로 격리돼 있고(cache_check), intent 분류는 캐시 조회 뒤라 아직 없다.
-            # 화면 표시용 모드만 intent 없이 같은 규칙으로 해소한다(위기·정서 키워드 → pastoral).
+            # 화면 표시용 모드만 intent 없이 같은 규칙으로 해소한다(위기·정서 질문은 캐시를 쓰지 않아 여기 오지 않는다).
             # 메시지에는 모드를 남기지 않는다 — 캐시 답은 원래 질문의 위기 판정·근거 인용을 물려받지 않아
             # 공개 신청 대상에서 빠져야 한다(모드 없는 답은 공개 신청 409).
             cache_mode, _, _ = resolve_answer_mode(requested_mode=request.answer_mode, intent=None, query=request.query)
@@ -369,6 +379,7 @@ class ChatService:
                 "suggested_followups": None,
                 "featured_malssum": featured,
                 "answer_mode": cache_mode,
+                "unsourced": None,
             }
             yield sse_frame("sources", cache_sources_payload)
             yield sse_frame("done", {"disclaimer": DISCLAIMER})
@@ -382,7 +393,7 @@ class ChatService:
 
             # Meta intent early return (SSE chunk + sources + done + mini-persist)
             if ctx.pipeline_state == PipelineState.META_TERMINATED and ctx.session:
-                for frame in await self._notice_frames(ctx):
+                for frame in await self._notice_frames(ctx, unsourced="notice"):
                     yield frame
                 return
 
@@ -448,6 +459,7 @@ class ChatService:
                 # configure_generation_for_mode 가 채운 실제 적용 모드. stream 경로는 runtime_config 가
                 # 항상 있어 None 이 될 수 없지만, 계약상 필수 필드라 resolve 기본값(standard)으로 막아 둔다.
                 "answer_mode": ctx.resolved_answer_mode or "standard",
+                "unsourced": unsourced_kind(ctx),
             }
             yield sse_frame("sources", sources_payload)
             yield sse_frame("done", {"disclaimer": DISCLAIMER})
