@@ -238,9 +238,33 @@ class TestIntentClassifierStage:
             ):
                 result = await IntentClassifierStage().execute(ctx)
 
-        assert any(
-            "IntentClassifierStage" in rec.message and "precondition" in rec.message
-            for rec in caplog.records
-        )
+        assert any("IntentClassifierStage" in rec.message and "precondition" in rec.message for rec in caplog.records)
         # Stage 는 강제 차단하지 않음 — 정상 전이.
         assert result.pipeline_state == PipelineState.INTENT_CLASSIFIED
+
+    @pytest.mark.parametrize(
+        "query",
+        [
+            "죽고 싶어요",
+            "자해를 멈출 수가 없어요",
+            "제가 사라지면 다들 편해질 것 같아요",
+            "너무 힘들고 우울해요. 하나님이 저를 버리신 것 같아요",
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_crisis_query_is_not_terminated_as_meta(self, query: str) -> None:
+        """첫 질문이 위기 문장이면 분류기가 meta 를 돌려줘도 범위 밖 안내로 끝내지 않는다."""
+        ctx = ChatContext(request=ChatRequest(query=query))
+        ctx.pipeline_state = PipelineState.RUNTIME_RESOLVED
+        ctx.runtime_config = _runtime_config()
+
+        with patch(
+            "app.modules.chat.pipeline.stages.intent_classifier.classify_intent",
+            new_callable=AsyncMock,
+            return_value="meta",
+        ):
+            result = await IntentClassifierStage().execute(ctx)
+
+        assert result.intent == DEFAULT_INTENT
+        assert result.pipeline_state == PipelineState.INTENT_CLASSIFIED
+        assert result.answer is None

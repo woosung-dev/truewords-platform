@@ -51,9 +51,11 @@ _PASTORAL_KEYWORDS_DIRECT: tuple[str, ...] = (
     # 명백한 자해/죽음 의도 (한국어)
     "죽고 싶",
     "자살",
+    "자해",
     "사라지고 싶",
     "끝내버리",
     "내가 사라지면",
+    "제가 사라지면",
     # 영어 명시 표현
     "want to die",
     "kill myself",
@@ -154,9 +156,7 @@ def resolve_answer_mode(
     # B5 — 강한 위기 신호 시 사용자 모드 override.
     direct_kw = _find_first_direct_keyword(query)
     if direct_kw is not None or intent == "crisis":  # type: ignore[comparison-overlap]
-        overridden = (
-            requested_mode in valid_modes and requested_mode != "pastoral"
-        )
+        overridden = requested_mode in valid_modes and requested_mode != "pastoral"
         trigger = direct_kw if direct_kw is not None else "intent:crisis"
         return "pastoral", overridden, trigger
 
