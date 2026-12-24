@@ -57,7 +57,7 @@ async def weighted_search(
     top_k: int = 10,
     dense_embedding: list[float] | None = None,
     collection_name: str | None = None,
-    query_metadata: dict[str, int] | None = None,
+    volume_filter: list[str] | None = None,
 ) -> list[SearchResult]:
     """소스별 가중치 기반 병렬 하이브리드 검색.
 
@@ -77,6 +77,7 @@ async def weighted_search(
         config: 소스별 가중치·임계값 설정.
         top_k: 반환할 최대 결과 수.
         dense_embedding: 사전 계산된 dense 벡터 (None이면 내부 계산).
+        volume_filter: 이 volume 안에서만 찾는다. None이면 제한 없음.
 
     Returns:
         가중 점수 기준 정렬된 SearchResult 리스트 (최대 top_k건).
@@ -111,7 +112,7 @@ async def weighted_search(
                 query,
                 top_k=EQUAL_SLOTS if config.equal_slots else top_k,
                 source_filter=[ws.source],
-                query_metadata=query_metadata,
+                volume_filter=volume_filter,
                 dense_embedding=dense,
                 sparse_embedding=sparse,
                 collection_name=collection_name,

@@ -28,7 +28,7 @@ async def generate_answer_stream(
 
 async def sanitize_answer_stream(chunks: AsyncGenerator[str, None], ctx: ChatContext) -> AsyncGenerator[str, None]:
     """안전 조각을 내보내고 끝까지 읽었을 때만 위기 안내를 붙여 최종 답을 채운다. 중단 시 원본 생성기도 닫는다."""
-    sanitizer = StreamingSanitizer()
+    sanitizer = StreamingSanitizer(context_texts=[r.text for r in ctx.context_results])
     answer: list[str] = []
     guidance: str | None = None
     async with aclosing(chunks):

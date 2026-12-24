@@ -46,7 +46,8 @@ class CacheCheckStage:
             ctx.pipeline_state = PipelineState.CACHE_CHECKED
             return ctx
 
-        safe_answer = await apply_safety_layer(hit.answer)
+        # 주소는 저장할 때 근거 문단과 대조해 이미 판정했다(여기엔 문단이 없다).
+        safe_answer = await apply_safety_layer(hit.answer, skip_address=True)
         ctx.cache_hit = True
         ctx.cache_response = CacheHit(
             question=hit.question,

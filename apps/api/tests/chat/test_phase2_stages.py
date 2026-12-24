@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -294,6 +294,44 @@ class TestRerankStage:
 
         assert mock_rerank.call_args.kwargs["care"] is care
 
+    @pytest.mark.parametrize(
+        ("followup", "query", "search_query", "expected"),
+        [
+            (True, "그럼 어떻게 실천하나요?", "효자 실천 방법은 무엇인가요?", "효자 실천 방법은 무엇인가요?"),
+            (False, "참부모님 말씀", "참부모님의 말씀 내용", "참부모님 말씀"),
+            (True, "그럼 어떻게?", None, "그럼 어떻게?"),
+        ],
+        ids=["후속 질문", "첫 질문은 재작성돼도 원 질문", "풀어 쓴 질문 없음"],
+    )
+    @pytest.mark.asyncio
+    async def test_followup_reranks_with_condensed_query(self, followup, query, search_query, expected) -> None:
+        ctx = ChatContext(request=ChatRequest(query=query), search_query=search_query)
+        ctx.runtime_config = _make_runtime(rerank_enabled=True)
+        ctx.history = [MagicMock()] if followup else []
+        ctx.results = [_make_result()]
+
+        with patch(
+            "app.modules.chat.pipeline.stages.rerank.rerank", new_callable=AsyncMock, return_value=[]
+        ) as mock_rerank:
+            await RerankStage().execute(ctx)
+
+        assert mock_rerank.call_args.args[0] == expected
+
+    @pytest.mark.asyncio
+    async def test_followup_care_is_judged_by_original_query(self) -> None:
+        ctx = ChatContext(request=ChatRequest(query="그럼 어떻게?"), search_query="요즘 너무 우울해요")
+        ctx.runtime_config = _make_runtime(rerank_enabled=True)
+        ctx.history = [MagicMock()]
+        ctx.intent = "conceptual"
+        ctx.results = [_make_result()]
+
+        with patch(
+            "app.modules.chat.pipeline.stages.rerank.rerank", new_callable=AsyncMock, return_value=[]
+        ) as mock_rerank:
+            await RerankStage().execute(ctx)
+
+        assert mock_rerank.call_args.kwargs["care"] is False
+
     @pytest.mark.asyncio
     async def test_truncates_to_10_when_disabled(self) -> None:
         ctx = ChatContext(request=ChatRequest(query="q"))
@@ -319,6 +357,20 @@ class TestSafetyOutputStage:
             result = await SafetyOutputStage().execute(ctx)
 
         assert result.answer == "safe answer"
+
+    @pytest.mark.parametrize("in_context", [True, False])
+    @pytest.mark.asyncio
+    async def test_address_passes_only_when_in_generation_context(self, in_context) -> None:
+        answer = "천정궁은 경기 가평군 설악면 송산리에 있습니다."
+        ctx = ChatContext(request=ChatRequest(query="q"), answer=answer, results=[_make_result()])
+        if in_context:
+            ctx.results[0].text = "천정궁 박물관은 경기 가평군 설악면 송산리에 자리한다."
+
+        result = await SafetyOutputStage().execute(ctx)
+
+        assert result.answer is not None
+        assert result.answer.startswith(answer) is in_context
+        assert ("송산리" in result.answer) is in_context
 
     @pytest.mark.asyncio
     async def test_noop_when_no_answer(self) -> None:

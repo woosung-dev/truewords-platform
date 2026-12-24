@@ -92,7 +92,23 @@ class TestCacheCheckStage:
             return_value="raw + DISCLAIMER",
         ) as safety:
             await stage.execute(ctx)
-            safety.assert_awaited_once_with("raw")
+            safety.assert_awaited_once_with("raw", skip_address=True)
+
+    @pytest.mark.parametrize(
+        ("answer", "kept"),
+        [("천정궁은 경기 가평군 설악면 송산리에 있습니다.", True), ("연락처는 010-1234-5678 입니다.", False)],
+    )
+    @pytest.mark.asyncio
+    async def test_cached_address_is_kept_but_phone_is_blocked(self, answer, kept) -> None:
+        """주소는 저장할 때 근거 문단으로 이미 판정했다. 다른 개인정보는 꺼낼 때도 막는다."""
+        cache_service = MagicMock()
+        cache_service.check_cache = AsyncMock(return_value=_make_hit(answer))
+        ctx = ChatContext(request=ChatRequest(query="q"), query_embedding=[0.1])
+
+        result = await CacheCheckStage(cache_service=cache_service).execute(ctx)
+
+        assert result.cache_response is not None
+        assert result.cache_response.answer.startswith(answer) is kept
 
     @pytest.mark.asyncio
     async def test_no_hit_passes_through(self) -> None:
