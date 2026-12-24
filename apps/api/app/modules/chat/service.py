@@ -14,6 +14,7 @@ from app.modules.admin.answer_term_service import AnswerTermRuleService
 from app.modules.cache.service import SemanticCacheService
 from app.modules.chat.history import estimate_tokens, select_history_window
 from app.modules.chat.models import AnswerFeedback, MessageRole, SessionMessage
+from app.modules.chat.pipeline.answer_gate import withhold_weak_evidence
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.stages.cache_check import CacheCheckStage
 from app.modules.chat.pipeline.stages.closing_template import ClosingTemplateStage
@@ -157,6 +158,40 @@ class ChatService:
         await self.chat_repo.commit()
         return msg
 
+    async def _finish_notice(self, ctx: ChatContext) -> ChatResponse:
+        """생성 없이 끝나는 고정 안내문(메타·근거 부족)의 공통 마무리 — Safety → mini-persist. 근거·말씀 카드는 없다."""
+        assert ctx.session is not None
+        await self.safety_output_stage.execute(ctx)
+        shown_answer = _shown(ctx, ctx.answer or "")
+        assistant_msg = await self._persist_assistant_message_only(ctx, shown_answer)
+        return ChatResponse(
+            answer=shown_answer,
+            sources=[],
+            session_id=ctx.session.id,
+            message_id=assistant_msg.id,
+            featured_malssum=None,
+        )
+
+    async def _notice_frames(self, ctx: ChatContext) -> list[str]:
+        """고정 안내문의 SSE 이벤트. 다른 분기와 같은 schema 를 지키려고 없는 값도 None 으로 키를 유지한다."""
+        notice = await self._finish_notice(ctx)
+        payload = {
+            "sources": [],
+            "session_id": str(notice.session_id),
+            "message_id": str(notice.message_id),
+            "closing": None,
+            "suggested_followups": None,
+            "featured_malssum": None,
+            # 모드 모듈을 거치지 않는 고정 안내라 기본 모드(standard)로 표시한다.
+            # 메시지에는 모드를 남기지 않는다 — 근거 없는 안내문이라 공개 신청 대상이 아니다.
+            "answer_mode": "standard",
+        }
+        return [
+            sse_frame("chunk", {"text": notice.answer}),
+            sse_frame("sources", payload),
+            sse_frame("done", {"disclaimer": DISCLAIMER}),
+        ]
+
     async def _finish_answer(self, ctx: ChatContext) -> dict | None:
         """완성된 답변의 공통 마무리 — Safety → 병렬 후처리 → 용어 치환 → DB 기록. 말씀 카드를 돌려준다."""
         await self.safety_output_stage.execute(ctx)
@@ -261,22 +296,14 @@ class ChatService:
 
         # Meta intent early return (Search/Rerank/Generation 스킵, Safety + mini-persist 만)
         if ctx.pipeline_state == PipelineState.META_TERMINATED and ctx.session:
-            ctx = await self.safety_output_stage.execute(ctx)
-            shown_answer = _shown(ctx, ctx.answer or "")
-            assistant_msg = await self._persist_assistant_message_only(ctx, shown_answer)
-            return ChatResponse(
-                answer=shown_answer,
-                sources=[],
-                session_id=ctx.session.id,
-                message_id=assistant_msg.id,
-                # 메타(범위 밖/거부) 응답엔 말씀 카드 미표시.
-                featured_malssum=None,
-            )
+            return await self._finish_notice(ctx)
 
         # 본 chain: 쿼리 재작성 → 검색 → 리랭킹 → 생성 → Safety → DB 기록
         ctx = await self.query_rewrite_stage.execute(ctx)
         ctx = await self.search_stage.execute(ctx)
         ctx = await self.rerank_stage.execute(ctx)
+        if withhold_weak_evidence(ctx):
+            return await self._finish_notice(ctx)
         ctx = await self.generation_stage.execute(ctx)
         featured = await self._finish_answer(ctx)
 
@@ -355,32 +382,18 @@ class ChatService:
 
             # Meta intent early return (SSE chunk + sources + done + mini-persist)
             if ctx.pipeline_state == PipelineState.META_TERMINATED and ctx.session:
-                ctx = await self.safety_output_stage.execute(ctx)
-                shown_answer = _shown(ctx, ctx.answer or "")
-                assistant_msg = await self._persist_assistant_message_only(ctx, shown_answer)
-                yield sse_frame("chunk", {"text": shown_answer})
-                # META 응답은 검색/closing/followups 가 없어 None 으로 키만 유지 —
-                # frontend SSE 컨슈머가 어느 분기에서든 같은 schema 로 dict.get 가능.
-                meta_sources_payload = {
-                    "sources": [],
-                    "session_id": str(ctx.session.id),
-                    "message_id": str(assistant_msg.id),
-                    "closing": None,
-                    "suggested_followups": None,
-                    # 메타(범위 밖/거부) 응답엔 말씀 카드 미표시.
-                    "featured_malssum": None,
-                    # 메타 응답은 모드 모듈을 거치지 않는 고정 안내라 기본 모드(standard)로 표시한다.
-                    # 메시지에는 모드를 남기지 않는다 — 근거 없는 안내문이라 공개 신청 대상이 아니다.
-                    "answer_mode": "standard",
-                }
-                yield sse_frame("sources", meta_sources_payload)
-                yield sse_frame("done", {"disclaimer": DISCLAIMER})
+                for frame in await self._notice_frames(ctx):
+                    yield frame
                 return
 
             # 본 chain: 쿼리 재작성 → 검색 → 리랭킹
             ctx = await self.query_rewrite_stage.execute(ctx)
             ctx = await self.search_stage.execute(ctx)
             ctx = await self.rerank_stage.execute(ctx)
+            if withhold_weak_evidence(ctx):
+                for frame in await self._notice_frames(ctx):
+                    yield frame
+                return
 
             # 스트리밍 생성 (inline — async generator yield 때문에 Stage 분리 불가).
             # 동기 GenerationStage 와 동일 intent 분기 슬라이스 사용.
