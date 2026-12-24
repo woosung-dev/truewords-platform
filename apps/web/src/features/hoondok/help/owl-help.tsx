@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLeaveGuard } from "@/components/hoondok";
+import { dismissHandlers } from "@/components/hoondok/dialog-sheet";
 import { Feedback } from "./feedback";
 
 const HELP_ICON = "/hoondok/mascot/owl-help.webp";
@@ -96,6 +98,12 @@ function PageHelp({
   const [screen, setScreen] = useState<"home" | "guide" | "feedback" | null>(null);
   const [step, setStep] = useState<Choice | null>(null);
   const [error, setError] = useState(false);
+  const [isWriting, setIsWriting] = useState(false);
+  const guard = useLeaveGuard({
+    isDirty: isWriting,
+    body: "아직 보내지 않은 글과 표시한 화면이 사라져요. 되돌릴 수 없어요.",
+    onBack: () => close(),
+  });
   useEffect(() => {
     if (!home || !pending) return;
     let timer: number;
@@ -153,6 +161,8 @@ function PageHelp({
     setError(false);
     if (restore) requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   }
+  /** 닫기 버튼·Esc·폰의 뒤로 가기 — 쓰던 의견이 있으면 묻는다 */
+  const requestClose = () => guard.requestLeave(() => close());
   function guide(choice: Choice) {
     if (!findButton(choice)) {
       if (!home) {
@@ -206,7 +216,8 @@ function PageHelp({
           ref={dialog}
           aria-labelledby="oh-title"
           data-html2canvas-ignore=""
-          onCancel={() => close()}
+          onCancel={(event) => dismissHandlers(requestClose).onCancel(event)}
+          onClose={(event) => dismissHandlers(requestClose).onClose(event)}
         >
           <header>
             {screen === "home" ? (
@@ -215,11 +226,13 @@ function PageHelp({
               <button
                 type="button"
                 aria-label="뒤로"
-                onClick={() => {
-                  setScreen("home");
-                  setFallback(null);
-                  setError(false);
-                }}
+                onClick={() =>
+                  guard.requestLeave(() => {
+                    setScreen("home");
+                    setFallback(null);
+                    setError(false);
+                  })
+                }
               >
                 <ChevronLeft />
               </button>
@@ -227,7 +240,7 @@ function PageHelp({
             <h2 id="oh-title" tabIndex={-1} ref={heading}>
               {screen === "home" ? "훈독 도우미" : screen === "guide" ? "처음 이용하기" : "질문과 의견"}
             </h2>
-            <button className="oh-close" type="button" aria-label="도우미 닫기" onClick={() => close()}>
+            <button className="oh-close" type="button" aria-label="도우미 닫기" onClick={requestClose}>
               <X />
             </button>
           </header>
@@ -305,10 +318,11 @@ function PageHelp({
               )}
             </div>
           ) : (
-            <Feedback />
+            <Feedback onDirtyChange={setIsWriting} />
           )}
         </dialog>
       )}
+      {guard.confirm}
       {step && (
         <Spotlight
           choice={step}

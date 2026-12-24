@@ -713,6 +713,37 @@ describe("/meditate 로그인", () => {
     expect(missionCalls()).toHaveLength(0);
   });
 
+  it("마친 화면의 처음부터 다시는 먼저 묻고, 그만두면 기록을 그대로 둔다", async () => {
+    mockApi(
+      signedIn({
+        "GET /hoondok/me/meditate/record": recordOf({ at: 4, completed: [1, 4], prayed: true, finished: true }),
+      }),
+    );
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    const restart = await screen.findByRole("button", { name: "처음부터 다시" });
+    fireEvent.click(restart);
+    expect(screen.getByRole("dialog", { name: "처음부터 다시 할까요?" })).toBeInTheDocument();
+    expect(puts()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "그만두기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
+    expect(puts()).toHaveLength(0);
+
+    fireEvent.click(restart);
+    fireEvent.click(screen.getByRole("button", { name: "지우고 다시 하기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0].progress).toMatchObject({ finished: false, completed: [], marks: [] });
+  });
+
+  it("하던 중 표지의 처음부터도 먼저 묻는다", async () => {
+    mockApi(signedIn({ "GET /hoondok/me/meditate/record": recordOf({ at: 2, completed: [1] }) }));
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: "처음부터" }));
+    expect(screen.getByRole("dialog", { name: "처음부터 다시 할까요?" })).toBeInTheDocument();
+    expect(puts()).toHaveLength(0);
+  });
+
   it("저장에 실패하면 대기열에 한 건 두고, 다시 연결되면 보내고 지운다", async () => {
     let isOnline = false;
     mockApi(

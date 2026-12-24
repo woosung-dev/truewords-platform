@@ -1,7 +1,7 @@
 import { ApiError } from "@truewords/api-client-ts";
 import type { InquiryInput, InquiryReceipt } from "@truewords/api-client-ts/types";
 import { CheckCircle, Undo2 } from "lucide-react";
-import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { hoondokRequest } from "../api-client";
 
 type Point = [number, number];
@@ -129,7 +129,12 @@ function Editor({
   );
 }
 
-export function Feedback() {
+export function Feedback({
+  onDirtyChange,
+}: {
+  /** 보내지 않은 글이나 표시한 화면이 있는지 — 창이 닫기 전에 묻는다 */
+  onDirtyChange: (isDirty: boolean) => void;
+}) {
   const [source, setSource] = useState<HTMLCanvasElement | null>(null);
   const [image, setImage] = useState<string>();
   const [kind, setKind] = useState<InquiryInput["kind"]>("question");
@@ -137,6 +142,11 @@ export function Feedback() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const isDirty = !sent && (message.trim() !== "" || image !== undefined || source !== null);
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
   async function capture() {
     setBusy(true);
     setError("");

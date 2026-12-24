@@ -13,7 +13,7 @@ import { AlertCircle, CalendarDays, ChevronDown, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { HoondokButton } from "@/components/hoondok";
+import { HoondokButton, useLeaveGuard } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useMyCards } from "../../cards/use-cards";
@@ -129,11 +129,15 @@ function StartForm({
   onStarted,
   step,
   onStep,
+  vow,
+  onVow,
 }: {
   onClose: () => void;
   onStarted: () => void;
   step: 1 | 2;
   onStep: (step: 1 | 2) => void;
+  vow: string;
+  onVow: (vow: string) => void;
 }) {
   const router = useRouter();
   const create = useCreateJeongseong();
@@ -143,7 +147,6 @@ function StartForm({
   const [isLimitShown, setIsLimitShown] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
-  const [vow, setVow] = useState("");
   const [when, setWhen] = useState<StartWhen>("today");
   const [pickedDate, setPickedDate] = useState("");
   const dateRef = useRef<HTMLInputElement>(null);
@@ -276,7 +279,7 @@ function StartForm({
           placeholder="예: 어머니의 건강을 위해"
           aria-describedby={`${fieldId}-vow-help ${fieldId}-vow-count`}
           value={vow}
-          onChange={(event) => setVow(event.target.value)}
+          onChange={(event) => onVow(event.target.value)}
         />
         <div className="js-vow-foot">
           <span className="field__help js-vow-help" id={`${fieldId}-vow-help`}>
@@ -423,27 +426,44 @@ function StartSheet({ onClose, onStarted }: { onClose: () => void; onStarted: ()
   const { user, isLoading } = useCurrentUser();
   // 단계는 시트가 가진다 — 설명(lede)은 1단계에만 둔다(2단계는 한 화면에 들어가게)
   const [step, setStep] = useState<1 | 2>(1);
+  const [vow, setVow] = useState("");
+  const guard = useLeaveGuard({
+    isDirty: vow.trim() !== "",
+    body: "아직 저장하지 않은 한 줄이 사라져요. 되돌릴 수 없어요.",
+    onBack: onClose,
+  });
+  const close = () => guard.requestLeave(onClose);
   return (
-    <ThemeSheet
-      title="무엇을 위한 정성인가요?"
-      lede={step === 1 ? "두 개까지 골라요. 정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요." : undefined}
-      onClose={onClose}
-      hasCloseButton
-    >
-      {isLoading || user ? (
-        <StartForm onClose={onClose} onStarted={onStarted} step={step} onStep={setStep} />
-      ) : (
-        <div className="js-cta jt-gate">
-          <p className="js-gate">정성은 기간을 기억해야 해서 로그인이 필요해요.</p>
-          <Link className="btn btn-primary" href={onboardingHref(`${HOME}?sheet=jeongseong`)}>
-            로그인하고 시작하기
-          </Link>
-          <HoondokButton variant="ghost" onClick={onClose}>
-            닫기
-          </HoondokButton>
-        </div>
-      )}
-    </ThemeSheet>
+    <>
+      <ThemeSheet
+        title="무엇을 위한 정성인가요?"
+        lede={step === 1 ? "두 개까지 골라요. 정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요." : undefined}
+        onClose={close}
+        hasCloseButton
+      >
+        {isLoading || user ? (
+          <StartForm
+            onClose={close}
+            onStarted={() => guard.leave(onStarted)}
+            step={step}
+            onStep={setStep}
+            vow={vow}
+            onVow={setVow}
+          />
+        ) : (
+          <div className="js-cta jt-gate">
+            <p className="js-gate">정성은 기간을 기억해야 해서 로그인이 필요해요.</p>
+            <Link className="btn btn-primary" href={onboardingHref(`${HOME}?sheet=jeongseong`)}>
+              로그인하고 시작하기
+            </Link>
+            <HoondokButton variant="ghost" onClick={close}>
+              닫기
+            </HoondokButton>
+          </div>
+        )}
+      </ThemeSheet>
+      {guard.confirm}
+    </>
   );
 }
 

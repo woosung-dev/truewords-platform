@@ -11,7 +11,7 @@ import { AlertCircle, Bookmark, Check, ChevronRight, Heart, Lock, Pencil } from 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { HoondokButton } from "@/components/hoondok";
+import { HoondokButton, useLeaveGuard } from "@/components/hoondok";
 import { ShareToast } from "@/features/hoondok/cards/components/share-sheet";
 import { useGreetingShare } from "@/features/hoondok/cards/greeting-share";
 import { defaultBackground, photoSrc } from "@/features/hoondok/cards/look";
@@ -340,6 +340,10 @@ export function JeongseongCloseScreen({ official = false }: { official?: boolean
   const [message, setMessage] = useState("");
   const [source, setSource] = useState<ClosingSource | null>(null);
   const hoondok = useTodayHoondok(user);
+  const guard = useLeaveGuard({
+    isDirty: !isDone && note.trim() !== "",
+    body: "아직 저장하지 않은 한 줄이 사라져요. 되돌릴 수 없어요.",
+  });
 
   if (isLoading) return <ScreenSkeleton />;
   if (!user) return <LoginCard returnTo={official ? OFFICIAL_CLOSE_HREF : CLOSE_HREF} />;
@@ -529,6 +533,7 @@ export function JeongseongCloseScreen({ official = false }: { official?: boolean
           <p className="jt-close__sub">마치면 나의 정원에 이 정성이 남아요</p>
         </div>
       )}
+      {guard.confirm}
     </section>
   );
 }

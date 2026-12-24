@@ -24,7 +24,7 @@ import { ChevronRight, Quote } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
-import { HoondokButton, HoondokMascot, type MascotPose, SceneEnd, SkyStars } from "@/components/hoondok";
+import { ConfirmSheet, HoondokButton, HoondokMascot, type MascotPose, SceneEnd, SkyStars } from "@/components/hoondok";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import type { SkySlot } from "@/features/hoondok/sky";
 import { onboardingHref } from "@/features/identity/gate";
@@ -223,11 +223,14 @@ function Frame({
   sky,
   hasEnd = false,
   children,
+  confirm,
   prefs,
 }: {
   sky?: ReactNode;
   hasEnd?: boolean;
   children: ReactNode;
+  /** 확인 창. `.md` 의 큰 버튼 값이 닿지 않게 밖에 그려 다른 화면의 확인 창과 같은 모양으로 둔다 */
+  confirm?: ReactNode;
   prefs?: MeditatePrefs;
 }) {
   return (
@@ -240,6 +243,7 @@ function Frame({
       {sky}
       <section className="col col--read md">{children}</section>
       {hasEnd && <SceneEnd />}
+      {confirm}
     </div>
   );
 }
@@ -341,6 +345,7 @@ function Flow({
   const [wordSheet, setWordSheet] = useState<"all" | number | null>(null);
   const settings = useMeditatePrefs();
   const [isBgmOpen, setIsBgmOpen] = useState(false);
+  const [isAskingRestart, setIsAskingRestart] = useState(false);
   // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
   const [askingFinish, setAskingFinish] = useState<Progress | null>(null);
   const record = useMeditateRecord(content.id, user);
@@ -409,6 +414,21 @@ function Flow({
   }
   const onMarks = (marks: string[]) => save(setMarks(progress, marks));
   const openSheet = () => setWordSheet("all");
+  // 표지의 "처음부터"와 마침 화면의 "처음부터 다시"가 함께 쓴다. 훈독을 마친 기록과 남긴 카드 문장은 서버가 지우지 않아 적지 않는다
+  const restartSheet = isAskingRestart && (
+    <ConfirmSheet
+      title="처음부터 다시 할까요?"
+      body="오늘 그은 밑줄과 고른 답, 적은 글이 지워져요. 되돌릴 수 없어요."
+      confirmLabel="지우고 다시 하기"
+      cancelLabel="그만두기"
+      onConfirm={() => {
+        setIsAskingRestart(false);
+        prayerShare.reset();
+        go(freshProgress(), "cover");
+      }}
+      onCancel={() => setIsAskingRestart(false)}
+    />
+  );
   const sheet = wordSheet !== null && (
     <MeditateWordSheet
       content={content}
@@ -424,6 +444,7 @@ function Flow({
     return (
       <Frame
         hasEnd
+        confirm={restartSheet}
         sky={
           <SkyHead
             serverSlot={serverSlot}
@@ -470,10 +491,7 @@ function Flow({
             bgm.kick();
             go(prayOnly(progress), 4);
           }}
-          onRestart={() => {
-            prayerShare.reset();
-            go(freshProgress(), "cover");
-          }}
+          onRestart={() => setIsAskingRestart(true)}
           bgmRow={<BgmRow bgm={bgm} onOpen={() => setIsBgmOpen(true)} />}
         />
         {bgmSheet}
@@ -486,6 +504,7 @@ function Flow({
       <Frame
         prefs={settings.prefs}
         hasEnd
+        confirm={restartSheet}
         sky={
           <SkyHead
             serverSlot={serverSlot}
@@ -512,10 +531,7 @@ function Flow({
           isRecorded={isRecorded}
           userId={user?.id ?? null}
           onOpenWord={openSheet}
-          onRestart={() => {
-            prayerShare.reset();
-            go(freshProgress(), "cover");
-          }}
+          onRestart={() => setIsAskingRestart(true)}
         />
         {user && record.status === "failed" && (
           <p className="md-unsynced" role="status">
@@ -1321,16 +1337,17 @@ function Done({
           오늘 말씀 다시 보기
           <CaretRightIcon size={20} aria-hidden="true" />
         </button>
-        <button type="button" onClick={onRestart}>
-          <ArrowCounterClockwiseIcon size={24} aria-hidden="true" />
-          처음부터 다시
-          <CaretRightIcon size={20} aria-hidden="true" />
-        </button>
         <Link href="/">
           <HouseIcon size={24} aria-hidden="true" />
           홈으로
           <CaretRightIcon size={20} aria-hidden="true" />
         </Link>
+        {/* "오늘 말씀 다시 보기"를 누르려다 잘못 누르지 않게 맨 아래에 둔다 */}
+        <button type="button" onClick={onRestart}>
+          <ArrowCounterClockwiseIcon size={24} aria-hidden="true" />
+          처음부터 다시
+          <CaretRightIcon size={20} aria-hidden="true" />
+        </button>
       </nav>
     </div>
   );
