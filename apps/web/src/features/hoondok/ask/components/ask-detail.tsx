@@ -26,7 +26,7 @@ import { PUBLIC_QUESTIONS_KEY } from "../../query-keys";
 import { type AnswerMode, ASK_ERROR_MESSAGE, type AskErrorKind } from "../ask-stream";
 import { ASKS_KEY, askDetailKey, asksAPI, isSessionId } from "../asks-api";
 import { useBookmarkToggle } from "../bookmarks";
-import { askFullDate, sourceLabel } from "../format";
+import { askFullDate, renumberCitations, sourceLabel } from "../format";
 import { useClearLegacyAskItems } from "../legacy";
 import {
   clearLivePublicOutcome,
@@ -257,7 +257,6 @@ function AnswerNote({ answer, disclaimer, refs }: { answer: string; disclaimer?:
 function railItems(sources: Source[], original: ReturnType<typeof useOriginalLink>): RailItem[] {
   return sources.map((source, order) => ({
     key: source.chunk_id || `${order}-${source.volume}`,
-    n: source.citation_number ?? order + 1, // 번호 도입 전 기록은 앞 문단부터 순서대로다
     label: sourceLabel(source),
     text: source.text,
     href: original.canOpen(source) ? wordsHref(source.volume, source.chunk_id) : undefined,
@@ -285,7 +284,11 @@ function SourcedAnswer({
   const sheet = useEvidenceSheet();
   const items = railItems(sources, original);
   const note = (
-    <AnswerNote answer={answer} disclaimer={disclaimer} refs={<EvidenceRefs items={items} onOpen={sheet.show} />} />
+    <AnswerNote
+      answer={renumberCitations(answer, sources)}
+      disclaimer={disclaimer}
+      refs={<EvidenceRefs items={items} onOpen={sheet.show} />}
+    />
   );
   return (
     <>
@@ -467,7 +470,7 @@ export function AskDetail({ id }: { id: string }) {
 
   async function handleShare() {
     if (!first) return;
-    const text = `${first.question}\n\n${first.answer}`.trim();
+    const text = `${first.question}\n\n${renumberCitations(first.answer, first.sources)}`.trim();
     try {
       if (typeof navigator.share === "function") {
         await navigator.share({ title: first.question, text });

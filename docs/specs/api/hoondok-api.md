@@ -417,7 +417,7 @@ AI 질문 화면은 로그인 필수다. 답은 훈독 전용 SSE `POST /hoondok
 - **하루 횟수**: KST 05시 기준 하루 5회(`HOONDOK_ASK_DAILY_LIMIT`, 기본 5), 이어 묻기도 1회로 센다. 초과는 429 `ASK_DAILY_LIMIT` — `ErrorResponse.details{limit, used, remaining, resets_at}` + `Retry-After` 헤더. 빈 질문·1000자 초과·차단 패턴(400 `INPUT_BLOCKED`)은 차감 전에 거절하고, 첫 이벤트 전에 실패하면(4xx·5xx) 차감을 되돌린다.
 - `public_question_id`(공개 질문 slug, 16자 이하): 새 대화(`session_id` 없음)의 답이 계정에 기록되면 그 공개 질문의 `ask_count` 를 계정당 1회 올린다. 클라이언트가 보낸 id 는 질문 문장과 대조하지 않는다(다른 질문 문장으로 올려도 세어지므로 하루 질문 한도가 상한이다). 이어 묻기·답 전 실패·기록 실패(차감 취소)·없는/비공개 id 는 세지 않고 질문 흐름도 막지 않는다.
 - **공유 캐시 미사용**: 비공개 질문이라 공유 시맨틱 캐시에 저장·조회하지 않는다. 로그에는 질문 원문 대신 지문만 남긴다.
-- 웹은 `sources` 가 0건이면 답을 보이지 않고 "확인할 수 없음" 으로 끝낸다(AC-017-01·04, 서버는 이 게이트를 알지 못한다). `sources` 항목은 표시명·권·본문만 주고 화자·판본·권위 등급은 주지 않는다(AC-017-02). `sources` 는 답이 인용한 문단만 담고 `citation_number` 가 답 본문의 `[n]` 이다(유효한 인용이 없으면 앞 3개, 번호 도입 전 기록은 null = 배열 순서).
+- 웹은 `sources` 가 0건이면 답을 보이지 않고 "확인할 수 없음" 으로 끝낸다(AC-017-01·04, 서버는 이 게이트를 알지 못한다). `sources` 항목은 표시명·권·본문만 주고 화자·판본·권위 등급은 주지 않는다(AC-017-02). `sources` 는 답이 인용한 문단만 담고 `citation_number` 가 답 본문의 `[n]` 이다(유효한 인용이 없으면 앞 3개, 번호 도입 전 기록은 null = 배열 순서). 웹은 번호가 건너뛰어 보이지 않게 본문의 `[n]` 과 카드 번호를 카드 순서(1부터)로 바꿔 보인다.
 - 오류: 401 미인증 · 400 `INPUT_BLOCKED` · 403 `SESSION_FORBIDDEN` · 429 `ASK_DAILY_LIMIT`·`RATE_LIMIT_EXCEEDED`.
 
 ### API-HD-060 `GET · PATCH · DELETE /hoondok/me/asks*`

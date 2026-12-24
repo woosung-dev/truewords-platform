@@ -5,7 +5,7 @@
 // 카드마다 출처 줄이 말씀보다 먼저 오고 모르는 칸은 생략하지 않는다 (REQ-PWA-012).
 // 색인 칩·근거 번호·카드 어느 것을 눌러도 화면을 떠나지 않고 같은 전문 시트가 열린다. 근거 글은 답과 함께 이미 받았으므로
 // 시트는 따로 불러오지 않는다. 열림 상태는 지역 상태다.
-// 번호는 카드 순서가 아니라 답 본문의 `[n]` 이다 — 인용한 문단만 와서 2·5 처럼 건너뛸 수 있다.
+// 문장마다 근거 번호를 다는 것은 API 가 문장별 인용을 주지 않아 하지 않는다 — 지어낸 연결은 근거 신뢰를 깬다.
 import { BookOpen, ChevronLeft, ChevronRight, Info, Lock, Star } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
@@ -13,8 +13,6 @@ import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet"
 
 export type RailItem = {
   key: string;
-  /** 답 본문 `[n]` 의 n. */
-  n: number;
   /** 저작물 이름(천성경 등). */
   label: string;
   text: string;
@@ -26,7 +24,7 @@ export type RailItem = {
   notice?: string;
 };
 
-/** 열린 근거의 목록 위치(0부터, 화면 번호는 item.n)를 들고 있다. 색인 칩·근거 번호·목록이 같은 시트를 연다. */
+/** 열린 근거 번호(0부터)를 들고 있다. 색인 칩·근거 번호·목록이 같은 시트를 연다. */
 export function useEvidenceSheet() {
   const [open, setOpen] = useState<number | null>(null);
   return { open, show: setOpen, close: () => setOpen(null) };
@@ -41,10 +39,10 @@ function Num({ n, size }: { n: number; size?: "sm" | "lg" }) {
   );
 }
 
-function SourceHead({ item, size }: { item: RailItem; size?: "lg" }) {
+function SourceHead({ item, index, size }: { item: RailItem; index: number; size?: "lg" }) {
   return (
     <div className="ask-src">
-      <Num n={item.n} size={size} />
+      <Num n={index + 1} size={size} />
       <div className="ask-src__t">
         <p className="ask-src__name">{item.label}</p>
         {item.meta && (
@@ -74,9 +72,9 @@ export function EvidenceIndex({ items, onOpen }: { items: RailItem[]; onOpen: (i
             className="ask-idx__chip"
             key={item.key}
             onClick={() => onOpen(index)}
-            aria-label={`근거 ${item.n} ${item.label} 말씀 보기`}
+            aria-label={`근거 ${index + 1} ${item.label} 말씀 보기`}
           >
-            <Num n={item.n} size="sm" />
+            <Num n={index + 1} size="sm" />
             <span className="ask-idx__name">{item.label}</span>
           </button>
         ))}
@@ -97,9 +95,9 @@ export function EvidenceRefs({ items, onOpen }: { items: RailItem[]; onOpen: (in
           className="ask-ref"
           key={item.key}
           onClick={() => onOpen(index)}
-          aria-label={`근거 ${item.n} ${item.label} 말씀 보기`}
+          aria-label={`근거 ${index + 1} ${item.label} 말씀 보기`}
         >
-          <Num n={item.n} size="sm" />
+          <Num n={index + 1} size="sm" />
         </button>
       ))}
     </p>
@@ -116,7 +114,7 @@ export function EvidenceRail({ items, onOpen }: { items: RailItem[]; onOpen: (in
             type="button"
             className={`ask-ev${index === 0 ? " ask-ev--key" : ""}`}
             onClick={() => onOpen(index)}
-            aria-label={`근거 ${item.n} ${item.label} 말씀 전문 보기`}
+            aria-label={`근거 ${index + 1} ${item.label} 말씀 전문 보기`}
           >
             {index === 0 && (
               <span className="ask-ev__band">
@@ -124,7 +122,7 @@ export function EvidenceRail({ items, onOpen }: { items: RailItem[]; onOpen: (in
                 핵심 근거
               </span>
             )}
-            <SourceHead item={item} />
+            <SourceHead item={item} index={index} />
             <span className="scripture ask-ev__t">{item.text}</span>
             <span className="ask-ev__foot">
               {item.href ? (
@@ -163,7 +161,7 @@ export function EvidenceSheet({
   const item = items[index];
   if (!item) return null;
   return (
-    <ReaderSheet title={`근거 ${item.n} · ${item.label}`} onClose={onClose}>
+    <ReaderSheet title={`근거 ${index + 1} · ${item.label}`} onClose={onClose}>
       <div className="ask-evs">
         {items.length > 1 && (
           // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
@@ -175,15 +173,15 @@ export function EvidenceSheet({
                 className="ask-evs__go"
                 onClick={() => onMove(i)}
                 aria-current={i === index ? "true" : undefined}
-                aria-label={`근거 ${other.n} ${other.label}`}
+                aria-label={`근거 ${i + 1} ${other.label}`}
               >
-                <span>{other.n}</span>
+                <span>{i + 1}</span>
               </button>
             ))}
           </div>
         )}
         <div className="ask-evs__card">
-          <SourceHead item={item} size="lg" />
+          <SourceHead item={item} index={index} size="lg" />
           <p className="scripture ask-evs__t">{item.text}</p>
         </div>
         {item.href ? (
