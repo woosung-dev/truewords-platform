@@ -36,7 +36,8 @@ def _to_search_config(smc: SearchModeConfig, default_tiers: list[TierConfig]) ->
             sources=[
                 WeightedSource(source=ws.source, weight=ws.weight, score_threshold=ws.score_threshold)
                 for ws in smc.weighted_sources
-            ]
+            ],
+            equal_slots=smc.equal_slots,
         )
     tiers = smc.tiers or default_tiers
     return CascadingConfig(

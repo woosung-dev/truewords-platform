@@ -47,6 +47,8 @@ class SearchTiersConfig(BaseModel):
     multiturn_enabled: bool = True
     # 고민이 섞이지 않은 질문에 《참부모론 해설》 문단을 근거로 더한다. 기본 OFF — 켜는 일은 봇마다 정한다.
     doctrine_slot_enabled: bool = False
+    # weighted 전용. 소스마다 같은 수를 뽑아 질문과 가까운 순서(× 비중 배율)로 줄 세운다. 기본 OFF.
+    equal_slots_enabled: bool = False
     # 레드팀 시연 — RAG-only 대조군 봇. True 면 시스템 프롬프트(BASE·모드모듈) 전부
     # 우회하고 빈 system_instruction 으로 생성. build_runtime_config 가 읽어 GenerationConfig 로 전달.
     raw_rag_only: bool = False

@@ -112,6 +112,7 @@ class ChatbotService:
                 mode=mode_str,
                 tiers=tiers,
                 weighted_sources=weighted_sources,
+                equal_slots=raw.get("equal_slots_enabled", _TIERS_DEFAULTS.equal_slots_enabled),
             ),
             generation=GenerationConfig(
                 system_prompt=base_prompt,

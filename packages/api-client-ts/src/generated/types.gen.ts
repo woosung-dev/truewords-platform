@@ -6801,6 +6801,10 @@ export type SearchTiersConfig = {
      */
     doctrine_slot_enabled?: boolean;
     /**
+     * Equal Slots Enabled
+     */
+    equal_slots_enabled?: boolean;
+    /**
      * Multiturn Enabled
      */
     multiturn_enabled?: boolean;

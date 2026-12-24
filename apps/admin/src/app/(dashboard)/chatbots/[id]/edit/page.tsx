@@ -125,6 +125,7 @@ export default function EditChatbotPage({ params }: { params: Promise<{ id: stri
             multiturn_enabled: config.search_tiers?.multiturn_enabled ?? SEARCH_TIERS_DEFAULTS.multiturn_enabled,
             doctrine_slot_enabled:
               config.search_tiers?.doctrine_slot_enabled ?? SEARCH_TIERS_DEFAULTS.doctrine_slot_enabled,
+            equal_slots_enabled: config.search_tiers?.equal_slots_enabled ?? SEARCH_TIERS_DEFAULTS.equal_slots_enabled,
             raw_rag_only: config.search_tiers?.raw_rag_only ?? SEARCH_TIERS_DEFAULTS.raw_rag_only,
           },
         }}

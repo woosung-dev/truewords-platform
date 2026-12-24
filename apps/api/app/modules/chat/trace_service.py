@@ -235,7 +235,7 @@ def count_rrf_mismatches(views: list[_TierView]) -> int:
     """fused 점수와 디버그 순위로 다시 계산한 RRF 가 다른 후보 수 (필터 전파 실측)."""
     mismatches = 0
     for v in views:
-        if v.dense is None or v.sparse is None:
+        if v.dense is None or v.sparse is None or v.tier.scored_by_similarity:
             continue
         for cid, score in zip(v.fused, v.scores, strict=False):
             expected = rrf_expected(_rank(v.dense, cid), _rank(v.sparse, cid))
@@ -426,7 +426,7 @@ def build_candidates(
                     dense_rank=dense_rank,
                     sparse_rank=sparse_rank,
                     fused_rank=fused_pos + 1 if fused_pos is not None else None,
-                    rrf_score=rrf,
+                    rrf_score=None if tv is not None and tv.tier.scored_by_similarity else rrf,
                     qualified=(rrf >= tv.tier.threshold) if tv is not None and rrf is not None else None,
                     rerank_score=rerank_score,
                     rerank_rank=(rerank_pos + 1) if rerank_pos is not None and c.rerank is not None else None,

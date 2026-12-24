@@ -63,6 +63,8 @@ class SearchModeConfig(BaseModel):
     mode: Literal["cascading", "weighted"]
     tiers: list[TierConfig] = Field(default_factory=list)
     weighted_sources: list[WeightedSourceConfig] = Field(default_factory=list)
+    # weighted 전용 — 소스마다 같은 수를 뽑아 cosine × 비중 배율로 줄 세운다.
+    equal_slots: bool = False
 
 
 class GenerationConfig(BaseModel):

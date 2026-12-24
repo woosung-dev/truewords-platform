@@ -11542,6 +11542,11 @@
             "title": "Doctrine Slot Enabled",
             "type": "boolean"
           },
+          "equal_slots_enabled": {
+            "default": false,
+            "title": "Equal Slots Enabled",
+            "type": "boolean"
+          },
           "multiturn_enabled": {
             "default": true,
             "title": "Multiturn Enabled",

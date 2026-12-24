@@ -23,8 +23,10 @@ from app.modules.qdrant.filters import (
     build_filter,
     field_match_any,
     fusion_rrf,
-    prefetch as build_prefetch,
     sparse_vector,
+)
+from app.modules.qdrant.filters import (
+    prefetch as build_prefetch,
 )
 
 
@@ -70,6 +72,7 @@ async def hybrid_search(
     sparse_embedding: tuple[list[int], list[float]] | None = None,
     collection_name: str | None = None,
     volume_filter: list[str] | None = None,
+    score_by_similarity: bool = False,
 ) -> list[SearchResult]:
     """Dense + Sparse RRF 하이브리드 검색.
 
@@ -87,6 +90,8 @@ async def hybrid_search(
             경우 source filter 와 AND 결합되어 query_filter 에 추가된다.
         dense_embedding: 사전 계산된 dense 벡터 (None이면 내부 계산).
         sparse_embedding: 사전 계산된 (indices, values) 튜플 (None이면 내부 계산).
+        score_by_similarity: True 면 RRF 로 고른 top_k 건의 점수를 질문과의 cosine 으로 바꾼다.
+            RRF 는 순위 점수라 필터가 다른 검색끼리 비교할 수 없지만 cosine 은 비교할 수 있다.
 
     Returns:
         RRF 점수 기준 정렬된 SearchResult 리스트 (최대 top_k건).
@@ -116,20 +121,31 @@ async def hybrid_search(
         must_conditions.extend(build_metadata_filter_conditions(query_metadata))
     query_filter = build_filter(must=must_conditions) if must_conditions else None
 
+    prefetch_limit = max(50, top_k) if volume_filter is not None else 50
+    prefetch_filter = query_filter if volume_filter is not None or score_by_similarity else None
+    candidates = [
+        build_prefetch(dense, using="dense", limit=prefetch_limit, filter_=prefetch_filter),
+        build_prefetch(
+            sparse_vector(sparse_indices, sparse_values),
+            using="sparse",
+            limit=prefetch_limit,
+            filter_=prefetch_filter,
+        ),
+    ]
+    final_query: list[float] | dict = fusion_rrf()
+    using = None
+    if score_by_similarity:
+        # RRF 앞 top_k 건을 먼저 고르고, 바깥 dense 질의가 그 안에서만 cosine 점수를 매긴다.
+        candidates = [{"prefetch": candidates, "query": final_query, "limit": top_k}]
+        final_query, using = dense, "dense"
+
     started = perf_counter() if t is not None else 0.0
     try:
         points = await client.query_points(
             collection_name=collection_name or settings.collection_name,
-            query=fusion_rrf(),
-            prefetch=[
-                build_prefetch(dense, using="dense", limit=max(50, top_k) if volume_filter is not None else 50, filter_=query_filter if volume_filter is not None else None),
-                build_prefetch(
-                    sparse_vector(sparse_indices, sparse_values),
-                    using="sparse",
-                    limit=max(50, top_k) if volume_filter is not None else 50,
-                    filter_=query_filter if volume_filter is not None else None,
-                ),
-            ],
+            query=final_query,
+            using=using,
+            prefetch=candidates,
             query_filter=query_filter,
             limit=top_k,
         )
@@ -152,7 +168,7 @@ async def hybrid_search(
                 collection=collection_name or settings.collection_name,
                 source_filter=list(source_filter) if source_filter else None,
                 query_filter=query_filter,
-                prefetch_limit=max(50, top_k) if volume_filter is not None else 50,
+                prefetch_limit=prefetch_limit,
                 dense=dense,
                 sparse=(sparse_indices, sparse_values),
                 results=results,

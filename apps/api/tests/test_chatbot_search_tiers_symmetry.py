@@ -170,6 +170,7 @@ async def test_update_does_not_change_effective_values_for_untouched_legacy_bot(
         {"tiers": [{"sources": ["A"]}], "rerank_enabled": False, "query_rewrite_enabled": True},
         {"tiers": [{"sources": ["A"]}], "rerank_enabled": True, "query_rewrite_enabled": False},
         {"tiers": [{"sources": ["A"]}], "doctrine_slot_enabled": True},
+        {"search_mode": "weighted", "equal_slots_enabled": True},
     ],
 )
 async def test_response_shows_runtime_effective_values(stored):
@@ -185,6 +186,7 @@ async def test_response_shows_runtime_effective_values(stored):
     assert shown.query_rewrite_enabled == rc.retrieval.query_rewrite_enabled
     assert shown.multiturn_enabled == rc.retrieval.multiturn_enabled
     assert shown.doctrine_slot_enabled == rc.retrieval.doctrine_slot_enabled
+    assert shown.equal_slots_enabled == rc.search.equal_slots
     assert shown.raw_rag_only == rc.generation.raw_rag_only
     assert shown.search_mode == rc.search.mode
 
@@ -214,6 +216,7 @@ async def test_create_default_matches_runtime_default():
     assert stored["query_rewrite_enabled"] == key_missing.retrieval.query_rewrite_enabled
     assert stored["multiturn_enabled"] == key_missing.retrieval.multiturn_enabled
     assert stored["doctrine_slot_enabled"] is key_missing.retrieval.doctrine_slot_enabled is False
+    assert stored["equal_slots_enabled"] is key_missing.search.equal_slots is False
     assert stored["raw_rag_only"] == key_missing.generation.raw_rag_only
 
 
