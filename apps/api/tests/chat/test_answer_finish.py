@@ -85,7 +85,9 @@ def env() -> Iterator[SimpleNamespace]:
         patch.object(service.suggested_followups_stage, "execute", followups),
         patch.object(service.closing_template_stage, "execute", closing),
     ):
-        yield SimpleNamespace(service=service, cache=cache, rules=rules, saved=saved, picked=picked, log=log)
+        yield SimpleNamespace(
+            service=service, cache=cache, rules=rules, saved=saved, picked=picked, log=log, repo=repo, results=results
+        )
 
 
 async def _stream(env: SimpleNamespace, query: str, parts: list[str]) -> list[tuple[str, dict[str, Any]]]:
@@ -294,3 +296,61 @@ async def test_client_disconnect_saves_nothing(
 
     assert "to=STREAM_ABORTED reason=client_disconnect" in caplog.text
     assert env.log == []
+
+
+async def test_citation_numbers_match_cards_everywhere(env: SimpleNamespace) -> None:
+    """답의 `[5]` 는 프롬프트 5번 문단이고, 스트림·동기·인용 기록·캐시 hit 카드도 같은 번호로 그 문단을 가리킨다."""
+    env.results[:] = [
+        SearchResult(text=f"문단 {n}", volume=f"{n}권", chunk_index=n, score=1 - n / 10, source="A", chunk_id=f"c{n}")
+        for n in range(1, 9)
+    ]
+    env.rules.rules_for.return_value = [TermRule("아멘", "아주")]
+    parts = ["첫째 아멘[", "5]. 둘째 [2]", "[7]."]  # conceptual 은 6문단이라 [7] 은 없는 번호다
+    expected = [(2, "문단 2", "c2"), (5, "문단 5", "c5")]
+    prompts: list[str] = []
+
+    async def fake_stream(prompt: str, **_: Any):
+        prompts.append(prompt)
+        for part in parts:
+            yield part
+
+    async def fake_text(prompt: str, **_: Any) -> str:
+        prompts.append(prompt)
+        return "".join(parts)
+
+    async def run() -> list[list[tuple[int | None, str, str]]]:
+        request = ChatRequest(query=NORMAL, chatbot_id="test")
+        frames = [frame async for frame in env.service.process_chat_stream(request)]
+        data = json.loads(next(f for f in frames if f.startswith("event: sources")).split("data: ", 1)[1])
+        response = await env.service.process_chat(request)
+        assert "아주[5]" in response.answer
+        return [
+            [(s.get("citation_number"), s["text"], s["chunk_id"]) for s in data["sources"]],
+            [(s.citation_number, s.text, s.chunk_id) for s in response.sources],
+        ]
+
+    with (
+        patch("app.modules.chat.stream_generator.generate_text_stream", fake_stream),
+        patch("app.modules.chat.generator.generate_text", fake_text),
+    ):
+        assert await run() == [expected, expected]
+        assert len(prompts) == 2 and prompts[0] == prompts[1]
+        assert "[5] [출처: 5권]\n문단 5" in prompts[0] and "문단 7" not in prompts[0]
+
+        for call in env.repo.create_citations.await_args_list:
+            assert [(c.rank_position + 1, c.text_snippet) for c in call.args[0]] == [
+                (n, f"문단 {n}") for n in range(1, 7)
+            ]
+
+        stored = env.cache.store_cache.await_args.kwargs
+        env.cache.check_cache.return_value = CacheHit(
+            question="q", answer=stored["answer"], sources=stored["sources"], score=0.95, created_at=1.0
+        )
+        assert await run() == [expected, expected]
+        assert len(prompts) == 2  # 캐시 hit 은 다시 생성하지 않는다
+
+        # 번호 도입 전 캐시 항목 — 번호는 비어 있고 카드는 그대로 나간다
+        for source in stored["sources"]:
+            del source["citation_number"]
+        stream, sync = await run()
+        assert [text for _, text, _ in stream] == [text for _, text, _ in sync] == ["문단 2", "문단 5"]

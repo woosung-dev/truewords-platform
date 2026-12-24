@@ -54,7 +54,6 @@ from app.modules.pipeline.facade import build_display_name_lookup, get_corpus_up
 from app.modules.pipeline.ingestion_repository import IngestionJobRepository
 from app.modules.safety.output_filter import DISCLAIMER
 from app.modules.safety.term_substitution import TermSubstituter, apply_term_rules
-from app.modules.search.intent_classifier import generation_context_slice_for
 
 # R2: chatbot_id=None 일 때 사용할 시스템 기본 RuntimeConfig.
 # 기존 DEFAULT_RERANK_ENABLED=False / DEFAULT_QUERY_REWRITE_ENABLED=False 보존.
@@ -227,7 +226,7 @@ class ChatService:
             request: 사용자 질의 (query, chatbot_id, session_id).
 
         Returns:
-            ChatResponse: 답변 텍스트, 출처 3건, session_id, message_id.
+            ChatResponse: 답변 텍스트, 인용한 출처, session_id, message_id.
 
         Raises:
             InputBlockedError: Prompt Injection 탐지 시.
@@ -296,8 +295,9 @@ class ChatService:
                     source=r.source,
                     chunk_id=r.chunk_id,
                     display_name=display_name_lookup.get((r.source, r.volume)),
+                    citation_number=n,
                 )
-                for r in ctx.results[:3]
+                for n, r in ctx.cited_sources
             ],
             session_id=ctx.session.id,
             message_id=ctx.assistant_message.id,
@@ -335,7 +335,7 @@ class ChatService:
                 pick_malssum_for_answer(safe_answer),
             )
             sources_data = []
-            for s in ctx.cache_response.sources[:3]:
+            for s in ctx.cache_response.sources:
                 enriched = {**s, "display_name": display_name_lookup.get((s.get("source", ""), s.get("volume", "")))}
                 sources_data.append(enriched)
             # cache hit 경로는 closing/suggested_followups 가 cache 에 저장되지 않아 None.
@@ -399,10 +399,9 @@ class ChatService:
             # stage 가 이미 ctx.runtime_config 를 참조하므로 None 이면 그 전에 깨짐).
             gen_cfg_for_call = configure_generation_for_mode(ctx)
             assert gen_cfg_for_call is not None, "stream 경로엔 runtime_config 가 필요합니다"
-            context_results = ctx.results[: generation_context_slice_for(ctx.intent)]
             chunks = generate_answer_stream(
                 request.query,
-                context_results,
+                ctx.context_results,
                 generation_config=gen_cfg_for_call,
                 history=select_history_window(ctx.history) or None,
             )
@@ -429,8 +428,9 @@ class ChatService:
                     "source": r.source,
                     "chunk_id": r.chunk_id,
                     "display_name": display_name_lookup.get((r.source, r.volume)),
+                    "citation_number": n,
                 }
-                for r in ctx.results[:3]
+                for n, r in ctx.cited_sources
             ]
             sources_payload = {
                 "sources": sources_data,
