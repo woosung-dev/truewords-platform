@@ -216,12 +216,12 @@ class ChatService:
         await self.persist_stage.execute(ctx)
         return featured
 
-    async def _build_display_name_lookup(self) -> dict[tuple[str, str], str]:
-        """(source_category, payload_volume) → display_name 매핑.
+    async def _build_display_name_lookup(self) -> dict[str, str]:
+        """payload_volume → display_name 매핑.
 
         audit P1-9 (2026-05-15): cross-domain 의존을 `common/ingestion_facade` 로
-        좁힘. chat 도메인은 facade 두 함수만 의존하고 ingestion 의 내부 표현
-        (derive_volume 등) 은 facade 안에 격리.
+        좁힘. chat 도메인은 facade 두 함수만 의존하고 ingestion 의 내부 표현은
+        facade 안에 격리.
         """
         if self.ingestion_repo is None:
             return {}
@@ -288,7 +288,7 @@ class ChatService:
             cache_sources: list[Source] = []
             for s in ctx.cache_response.sources:
                 src = Source(**s)
-                src.display_name = display_name_lookup.get((src.source, src.volume))
+                src.display_name = display_name_lookup.get(src.volume)
                 cache_sources.append(src)
             return ChatResponse(
                 answer=shown_answer,
@@ -326,7 +326,7 @@ class ChatService:
                     score=r.score,
                     source=r.source,
                     chunk_id=r.chunk_id,
-                    display_name=display_name_lookup.get((r.source, r.volume)),
+                    display_name=display_name_lookup.get(r.volume),
                     citation_number=n,
                 )
                 for n, r in ctx.cited_sources
@@ -368,7 +368,7 @@ class ChatService:
             )
             sources_data = []
             for s in ctx.cache_response.sources:
-                enriched = {**s, "display_name": display_name_lookup.get((s.get("source", ""), s.get("volume", "")))}
+                enriched = {**s, "display_name": display_name_lookup.get(s.get("volume", ""))}
                 sources_data.append(enriched)
             # cache hit 경로는 closing/suggested_followups 가 cache 에 저장되지 않아 None.
             cache_sources_payload = {
@@ -444,7 +444,7 @@ class ChatService:
                     "score": r.score,
                     "source": r.source,
                     "chunk_id": r.chunk_id,
-                    "display_name": display_name_lookup.get((r.source, r.volume)),
+                    "display_name": display_name_lookup.get(r.volume),
                     "citation_number": n,
                 }
                 for n, r in ctx.cited_sources
