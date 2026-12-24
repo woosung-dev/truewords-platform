@@ -5,7 +5,7 @@ from contextlib import aclosing
 
 from app.core.common.gemini import generate_text_stream
 from app.modules.chat.pipeline.context import ChatContext
-from app.modules.chat.pipeline.stages.generation import ensure_hotline_in_answer
+from app.modules.chat.pipeline.stages.generation import ensure_counsel_in_answer
 from app.modules.chat.pipeline.state import PipelineState
 from app.modules.chat.prompt import build_context_prompt
 from app.modules.chatbot.runtime_config import GenerationConfig
@@ -48,8 +48,10 @@ async def sanitize_answer_stream(chunks: AsyncGenerator[str, None], ctx: ChatCon
                 yield tail
     ctx.stream_sanitizer_aborted = sanitizer.aborted
     streamed = guidance if guidance is not None else "".join(answer)
-    # 동기 GenerationStage 와 같게 위기 답변엔 상담전화를 항상 붙인다 (모델 누락·빈 답·필터 중단 방어).
-    ctx.answer = ensure_hotline_in_answer(streamed) if ctx.resolved_answer_mode == "pastoral" else streamed
-    if hotline_tail := ctx.answer[len(streamed) :]:
-        yield hotline_tail
+    # 동기 GenerationStage 와 같게 위기 답변엔 상담 권유를 항상 붙인다 (모델 누락·빈 답·필터 중단 방어).
+    ctx.answer = (
+        ensure_counsel_in_answer(streamed, ctx.request.query) if ctx.resolved_answer_mode == "pastoral" else streamed
+    )
+    if counsel_tail := ctx.answer[len(streamed) :]:
+        yield counsel_tail
     ctx.pipeline_state = PipelineState.GENERATED

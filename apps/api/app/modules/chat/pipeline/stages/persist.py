@@ -11,6 +11,7 @@ from app.modules.chat.models import (
     SessionMessage,
 )
 from app.modules.chat.pipeline.context import ChatContext
+from app.modules.chat.pipeline.stages.generation import is_distress_query
 from app.modules.chat.pipeline.state import PipelineState, check_precondition
 from app.modules.chat.repository import ChatRepository
 from app.modules.safety.term_substitution import apply_term_rules
@@ -87,6 +88,7 @@ class PersistStage:
         if (
             self.cache_service
             and not ctx.history
+            and not is_distress_query(ctx.request.query)
             and ctx.results
             and ctx.answer
             and "찾지 못했습니다" not in ctx.answer
@@ -115,6 +117,7 @@ class PersistStage:
                 collection_name=collection_name,
                 # #11: persona 별 격리. AnswerMode 는 Literal[str].
                 answer_mode=ctx.request.answer_mode,
+                prompt_version=ctx.prompt_version,
             )
 
         # 단일 commit

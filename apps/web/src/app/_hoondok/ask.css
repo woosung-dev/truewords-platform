@@ -1258,6 +1258,15 @@
     color: var(--accent-strong);
     font-weight: 600;
   }
+
+  /* 출처 0건 답의 표시 — "해설 기준으로 답했어요" */
+  .ask-basis {
+    margin: 0 0 12px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
 }
 
 /* ---------- reduced-motion 에서 답 대기 스피너만 되살린다 (DES-PWA-003 §1.5) ----------

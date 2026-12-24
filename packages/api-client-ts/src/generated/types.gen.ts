@@ -1876,6 +1876,10 @@ export type ChatSourcesEvent = {
      * Suggested Followups
      */
     suggested_followups?: Array<string> | null;
+    /**
+     * Unsourced
+     */
+    unsourced?: 'doctrine' | 'notice' | null;
 };
 
 /**
@@ -5024,6 +5028,10 @@ export type MyAskTurn = {
      * Suggested Followups
      */
     suggested_followups: Array<string>;
+    /**
+     * Unsourced
+     */
+    unsourced?: 'doctrine' | 'notice' | null;
 };
 
 /**

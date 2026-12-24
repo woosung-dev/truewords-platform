@@ -582,6 +582,8 @@ class AskTurn(SQLModel, table=True):
     answer_mode: str = Field(max_length=32)
     sources: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     suggested_followups: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # 출처 0건이어도 보여 줄 답의 종류(doctrine·notice). null 이면 답을 숨긴다 — 이 칸이 생기기 전 답도 null 이다.
+    unsourced: str | None = Field(default=None, max_length=16)
     created_at: datetime = Field(default_factory=utcnow)
 
 

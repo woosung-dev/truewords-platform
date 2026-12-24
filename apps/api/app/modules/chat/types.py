@@ -21,3 +21,6 @@ AnswerMode = Literal["standard", "theological", "pastoral", "beginner", "kids"]
 __all__ = [
     "AnswerMode",
 ]
+
+# 출처 0건 답의 종류. doctrine = 해설 기준으로 답함, notice = 고정 안내·마음 돌봄 답. 답을 찾지 못한 안내는 None 이다.
+UnsourcedKind = Literal["doctrine", "notice"]

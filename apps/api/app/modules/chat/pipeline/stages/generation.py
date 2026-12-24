@@ -5,7 +5,7 @@ generate_answer 는 app.modules.chat.generator 의 alias 로 모듈 attribute �
 patch 하기 때문).
 
 # 안전 강화 (Cross-review B4/B5/C3, 2026-04-28)
-- B4: pastoral 답변 후처리에서 1393 핫라인 출력 강제 보장 (LLM omit 방어).
+- B4: pastoral 답변 후처리에서 상담 권유 출력 강제 보장 (LLM omit 방어).
 - B5: 사용자가 명시한 페르소나여도 위기 신호 감지 시 ``pastoral`` 강제 override.
       ``ctx.persona_overridden`` 플래그를 세팅해 UI 가 노티 띄울 수 있도록 한다.
 - C3: 위기 키워드 셋을 30+개로 확장. 한국어 직접/간접 표현 + 청소년 은어 + 기본 영어 표현 포함.
@@ -14,6 +14,7 @@ patch 하기 때문).
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import unicodedata
@@ -22,20 +23,24 @@ from app.modules.chat.generator import generate_answer
 from app.modules.chat.history import select_history_window
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.state import PipelineState, check_precondition
-from app.modules.chat.prompt import compose_system_prompt
+from app.modules.chat.prompt import MODE_MODULES, compose_system_prompt
+from app.modules.chat.types import UnsourcedKind
 from app.modules.chatbot.runtime_config import GenerationConfig
 from app.modules.search.intent_classifier import Intent
 
 logger = logging.getLogger(__name__)
 
-# B4 — 답변 후처리에서 강제 append 할 본문용 안내 (system prompt 의 instruction
-# 와 분리). 답변 마지막 단락에 noticeable 박스 형태로 추가.
-PASTORAL_HOTLINE_FOOTER = (
+# 목회상담 답변 끝에 코드가 한 번만 붙이는 상담 권유. 외부 상담전화 대신
+# 부모님·공직자·소속 교회를 안내한다(협회 운영 정책).
+COUNSEL_FOOTER = (
     "\n\n---\n"
-    "💙 즉각적인 도움이 필요하시다면\n"
-    "- 자살예방상담전화 1393 (24시간 무료, 익명)\n"
-    "- 정신건강위기상담 1577-0199 (24시간 무료)\n"
-    "혼자 견디지 마세요. 전문 상담사와 이야기 나눠보시길 권합니다."
+    "💙 혼자 견디지 마세요\n"
+    "- 부모님이나 믿을 수 있는 가족에게 지금 마음을 이야기해 보세요.\n"
+    "- 가까운 공직자님이나 소속 교회에 상담을 청해 보세요."
+)
+# 죽음·자해를 직접 말한 질문에만 덧붙인다.
+URGENT_COUNSEL_LINE = (
+    "\n- 지금 많이 위험하게 느껴진다면 혼자 있지 말고, 바로 곁의 사람에게 알려 함께 있어 달라고 하세요."
 )
 
 
@@ -47,13 +52,25 @@ PASTORAL_HOTLINE_FOOTER = (
 #
 # **EMOTIONAL (medium signal, 사용자 명시 모드 *보존*, 미설정 시만 pastoral)**.
 # 정서 표현 + 청소년 은어 + 모호한 위기 신호.
+#
+# 정규식 조각이다. 빈칸은 띄어 써도 붙여 써도 맞는다("죽고싶어요").
 _PASTORAL_KEYWORDS_DIRECT: tuple[str, ...] = (
     # 명백한 자해/죽음 의도 (한국어)
-    "죽고 싶",
+    "죽고(?:만|도)? 싶",
+    "죽어 버리고 싶",
+    "죽을래(?!야)",
     "자살",
+    "목숨을? 끊",
+    "손목을? (?:그었|그어|긋)",
+    "뛰어 내리고 싶",
+    # "투자해"·"혼자해" 안의 "자해"는 뺀다
+    "(?<![가-힣])자해",
     "사라지고 싶",
-    "끝내버리",
+    "끝내 버리",
     "내가 사라지면",
+    "살기(?:가|도)? 싫",
+    "그만 살고 싶",
+    "살고 싶지 않",
     # 영어 명시 표현
     "want to die",
     "kill myself",
@@ -64,9 +81,10 @@ _PASTORAL_KEYWORDS_EMOTIONAL: tuple[str, ...] = (
     # 강한 정서 (medium signal)
     "너무 힘들",
     "우울",
-    "슬프",
-    "외로",
-    "괴로",
+    # "하나님이 슬퍼하신" 같은 말씀 질문과 "해외로"·"붕괴로" 같은 낱말은 뺀다
+    "슬(?:프|픕|퍼(?!하))",
+    "외(?:롭|로[움워와운우울웠이])",
+    "괴(?:롭(?![히혀힘힌혔힐])|로[움워와운우울웠이])",
     "절망",
     "공허",
     "무기력",
@@ -93,6 +111,14 @@ _PASTORAL_KEYWORDS_EMOTIONAL: tuple[str, ...] = (
 )
 
 
+def _compile(keywords: tuple[str, ...]) -> re.Pattern[str]:
+    return re.compile("|".join(keywords).replace(" ", " ?"))
+
+
+_DIRECT = _compile(_PASTORAL_KEYWORDS_DIRECT)
+_EMOTIONAL = _compile(_PASTORAL_KEYWORDS_EMOTIONAL)
+
+
 def _normalize_for_keyword_match(query: str) -> str:
     """M3 — 키워드 매칭용 정규화.
 
@@ -104,26 +130,17 @@ def _normalize_for_keyword_match(query: str) -> str:
     return re.sub(r"\s+", " ", unicodedata.normalize("NFC", query).lower())
 
 
-def _matches_pastoral_keyword(query: str) -> bool:
-    """C3 + M3 — 위기/정서 키워드 매칭. NFC 정규화 + 소문자."""
-    if not query:
-        return False
-    normalized = _normalize_for_keyword_match(query)
-    for kw in (*_PASTORAL_KEYWORDS_DIRECT, *_PASTORAL_KEYWORDS_EMOTIONAL):
-        if kw.lower() in normalized:
-            return True
-    return False
+def is_distress_query(query: str) -> bool:
+    """위기·정서 키워드가 있는 질문인지. 캐시 사용과 범위 밖 안내를 건너뛰는 기준이기도 하다."""
+    if _find_first_direct_keyword(query) is not None:
+        return True
+    return _EMOTIONAL.search(_normalize_for_keyword_match(query)) is not None
 
 
 def _find_first_direct_keyword(query: str) -> str | None:
-    """M1 — 매칭된 DIRECT 키워드 식별 (영속화용 crisis_trigger 값)."""
-    if not query:
-        return None
-    normalized = _normalize_for_keyword_match(query)
-    for kw in _PASTORAL_KEYWORDS_DIRECT:
-        if kw.lower() in normalized:
-            return kw
-    return None
+    """M1 — 매칭된 DIRECT 표현 식별 (영속화용 crisis_trigger 값)."""
+    match = _DIRECT.search(_normalize_for_keyword_match(query))
+    return match.group() if match else None
 
 
 def resolve_answer_mode(
@@ -162,7 +179,7 @@ def resolve_answer_mode(
         return requested_mode, False, None  # type: ignore[return-value]
 
     # 미설정: 약한 정서 키워드 → pastoral (override 아님)
-    if _matches_pastoral_keyword(query):
+    if is_distress_query(query):
         return "pastoral", False, "emotional"
     if intent == "reasoning":
         return "theological", False, None
@@ -173,6 +190,7 @@ def select_system_prompt(
     *,
     generation_config: GenerationConfig,
     answer_mode: str,
+    has_evidence: bool = True,
 ) -> str:
     """옵션 C — 공통 BASE + 모드별 모듈 + persona placeholder 치환.
 
@@ -181,7 +199,7 @@ def select_system_prompt(
     append 하고 ``{persona}`` placeholder 를 ``persona_name`` 으로 치환한다.
 
     강조점(theological_emphasis) 처리는 폐기됨 (v3 개편, 2026-05-14).
-    pastoral 핫라인 안내는 모드 모듈 본문에 직접 포함되어 있다.
+    해설 기준·보안 규칙·상담 안내는 compose_system_prompt 가 항상 붙인다.
 
     레드팀 시연 — raw_rag_only 봇은 BASE·모드모듈 전부 우회하고 빈 문자열을
     반환한다. generate_answer 가 빈 system_instruction 으로 호출 → 검색 컨텍스트
@@ -193,26 +211,45 @@ def select_system_prompt(
         base=generation_config.system_prompt,
         mode=answer_mode,
         persona=generation_config.persona_name,
+        has_evidence=has_evidence,
     )
 
 
-def ensure_hotline_in_answer(answer: str) -> str:
-    """B4 — pastoral 답변에 hotline 강제 append (PoC hotfix: 무조건 append).
+def ensure_counsel_in_answer(answer: str, query: str) -> str:
+    """목회상담 답변 끝에 상담 권유를 붙인다. 이미 있는 문장은 다시 붙이지 않는다(모델 누락·빈 답 방어).
 
-    이전 구현은 답변에 1393/1577-0199 substring 이 있으면 통과시켰지만, Codex
-    review #2 가 지적한 false-positive 위험 (예: "보고서 1393 번" 등 무관한
-    컨텍스트의 1393) 으로 footer 가 누락될 수 있었다.
-
-    PoC 단계 안전 우선 정책: pastoral 답변은 **항상** PASTORAL_HOTLINE_FOOTER
-    를 append. idempotent — 답변에 이미 footer 가 있으면 중복 추가 안 함.
+    스트림은 이미 내보낸 답 뒤에 붙은 부분만 이어 보내므로 끝에만 덧붙인다.
     """
-    if not answer:
-        return PASTORAL_HOTLINE_FOOTER.lstrip("\n")
-    # idempotent — 이미 footer 가 박혀 있으면 그대로 반환 (string 포함 검사).
-    footer_marker = PASTORAL_HOTLINE_FOOTER.strip().split("\n")[1]  # "💙 즉각적인 도움이..."
-    if footer_marker in answer:
-        return answer
-    return answer + PASTORAL_HOTLINE_FOOTER
+    footer = "" if COUNSEL_FOOTER.strip() in answer else COUNSEL_FOOTER
+    if _find_first_direct_keyword(query) is not None and URGENT_COUNSEL_LINE.strip() not in answer:
+        footer += URGENT_COUNSEL_LINE
+    return answer + footer if answer else footer.lstrip("\n")
+
+
+# 답을 찾지 못했거나 거절한 안내 문구(코드 기본값과 운영 봇 프롬프트). 해설 기준으로 답한 것이 아니다.
+_WITHHELD_MARKS = (
+    "명확히 찾지 못했습니다",
+    "명확한 답을 드리기 어렵습니다",
+    "답변드릴 수 없습니다",
+    "범위를 넘어섭니다",
+)
+
+
+def unsourced_kind(ctx: ChatContext) -> UnsourcedKind | None:
+    """검색 결과 0건으로 만든 답을 보여 줄 수 있는지와 그 종류. 출처가 있거나 답을 찾지 못했으면 None."""
+    answer = (ctx.answer or "").strip()
+    if ctx.results or not answer or ctx.runtime_config is None or ctx.runtime_config.generation.raw_rag_only:
+        return None
+    if ctx.resolved_answer_mode == "pastoral":
+        return "notice"
+    return None if any(mark in answer for mark in _WITHHELD_MARKS) else "doctrine"
+
+
+def prompt_version(generation_config: GenerationConfig) -> str:
+    """답변에 영향을 주는 프롬프트 전체의 지문. 캐시 키에 넣어 프롬프트가 바뀌면 옛 답을 쓰지 않는다."""
+    parts = [select_system_prompt(generation_config=generation_config, answer_mode=mode) for mode in MODE_MODULES]
+    parts += [COUNSEL_FOOTER, URGENT_COUNSEL_LINE]
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:16]
 
 
 def configure_generation_for_mode(ctx: ChatContext) -> GenerationConfig | None:
@@ -248,6 +285,7 @@ def configure_generation_for_mode(ctx: ChatContext) -> GenerationConfig | None:
     system_prompt = select_system_prompt(
         generation_config=gen_cfg,
         answer_mode=answer_mode,
+        has_evidence=bool(ctx.results),
     )
 
     # GenerationConfig 는 frozen — model_copy 로 system_prompt 만 교체한 임시 객체 사용.
@@ -280,9 +318,9 @@ class GenerationStage:
             history=history_window,
         )
 
-        # B4 — pastoral 모드일 때 hotline 출력 강제 보장 (LLM omit 방어).
+        # B4 — pastoral 모드일 때 상담 권유 출력 강제 보장 (LLM omit 방어).
         if ctx.resolved_answer_mode == "pastoral":
-            answer = ensure_hotline_in_answer(answer)
+            answer = ensure_counsel_in_answer(answer, ctx.request.query)
 
         ctx.answer = answer
         ctx.pipeline_state = PipelineState.GENERATED
