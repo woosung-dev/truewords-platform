@@ -246,7 +246,7 @@ _WITHHELD_MARKS = (
 def unsourced_kind(ctx: ChatContext) -> UnsourcedKind | None:
     """검색 결과 0건으로 만든 답을 보여 줄 수 있는지와 그 종류. 출처가 있거나 답을 찾지 못했으면 None."""
     answer = (ctx.answer or "").strip()
-    if ctx.results or not answer or ctx.runtime_config is None or ctx.runtime_config.generation.raw_rag_only:
+    if ctx.context_results or not answer or ctx.runtime_config is None or ctx.runtime_config.generation.raw_rag_only:
         return None
     if ctx.resolved_answer_mode == "pastoral":
         return "notice"
@@ -302,7 +302,7 @@ def configure_generation_for_mode(ctx: ChatContext) -> GenerationConfig | None:
     system_prompt = select_system_prompt(
         generation_config=gen_cfg,
         answer_mode=answer_mode,
-        has_evidence=bool(ctx.results),
+        has_evidence=bool(ctx.context_results),
     )
 
     # GenerationConfig 는 frozen — model_copy 로 system_prompt 만 교체한 임시 객체 사용.

@@ -656,6 +656,8 @@ class RagTraceService:
             state.warnings.append(f"answer_withheld:{top}<{settings.answer_gate_min_rerank_score}")
             await self._finish_notice(ctx, state)
             return
+        if state.rerank_output and not ctx.results:
+            state.warnings.append("weak_evidence_dropped")
 
         await self._generate(ctx, state)
 
@@ -790,7 +792,8 @@ class RagTraceService:
         sparse_modifier: str | None,
     ) -> RagTraceResponse:
         ctx = state.ctx
-        context_slice = generation_context_slice_for(ctx.intent) if ctx else None
+        # 답 만들 때 실제로 넣은 순위 문단 수 — 답변 보류 장치가 약한 말씀을 버리면 0 이다.
+        context_slice = min(generation_context_slice_for(ctx.intent), len(ctx.results)) if ctx else None
         candidates: list[CandidateRow] = []
         if state.search_output is not None:
             # rerank 까지 가야 했는데(stop_after≠search) 출력이 없으면 rerank 도중 끊긴 실행이다.

@@ -26,6 +26,7 @@ from app.modules.chatbot.runtime_config import (
     SearchModeConfig,
     WeightedSourceConfig,
 )
+from app.modules.search.hybrid import SearchResult
 
 
 class TestC3KeywordExpansion:
@@ -388,7 +389,7 @@ class TestUnsourcedKind:
             ("내부 설정에 대해서는 답변드릴 수 없습니다.", "standard", [], None),
             ("참 힘드셨겠습니다.", "pastoral", [], "notice"),
             ("", "standard", [], None),
-            ("답", "standard", [object()], None),
+            ("답", "standard", [SearchResult(text="말씀", volume="1", chunk_index=0, score=0.9)], None),
         ],
     )
     def test_kind(self, answer: str, mode: AnswerMode, results: list, expected: str | None) -> None:
