@@ -67,7 +67,6 @@ async def hybrid_search(
     query: str,
     top_k: int = 10,
     source_filter: list[str] | None = None,
-    query_metadata: dict[str, int] | None = None,
     dense_embedding: list[float] | None = None,
     sparse_embedding: tuple[list[int], list[float]] | None = None,
     collection_name: str | None = None,
@@ -85,9 +84,8 @@ async def hybrid_search(
         query: 사용자 질의 텍스트.
         top_k: 반환할 최대 결과 수.
         source_filter: 데이터 소스 필터 (예: ``["A", "B"]``). None이면 전체 검색.
-        volume_filter: 신규 훈독 권리 허용 volume. None은 기존 검색, 빈 목록은 호출 없이 0건.
-        query_metadata: ``extract_query_metadata`` 결과 dict. 권번호 등이 추출된
-            경우 source filter 와 AND 결합되어 query_filter 에 추가된다.
+        volume_filter: 이 volume 안에서만 찾는다(훈독 권리 허용 목록, 질문이 짚은 권).
+            None은 제한 없음, 빈 목록은 호출 없이 0건.
         dense_embedding: 사전 계산된 dense 벡터 (None이면 내부 계산).
         sparse_embedding: 사전 계산된 (indices, values) 튜플 (None이면 내부 계산).
         score_by_similarity: True 면 RRF 로 고른 top_k 건의 점수를 질문과의 cosine 으로 바꾼다.
@@ -96,8 +94,6 @@ async def hybrid_search(
     Returns:
         RRF 점수 기준 정렬된 SearchResult 리스트 (최대 top_k건).
     """
-    from app.modules.search.metadata_extractor import build_metadata_filter_conditions
-
     if volume_filter == []:
         return []
 
@@ -117,8 +113,6 @@ async def hybrid_search(
         must_conditions.append(field_match_any("volume", volume_filter))
     if source_filter:
         must_conditions.append(field_match_any("source", source_filter))
-    if query_metadata:
-        must_conditions.extend(build_metadata_filter_conditions(query_metadata))
     query_filter = build_filter(must=must_conditions) if must_conditions else None
 
     prefetch_limit = max(50, top_k) if volume_filter is not None else 50

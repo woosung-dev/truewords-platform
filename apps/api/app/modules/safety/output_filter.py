@@ -1,6 +1,7 @@
 """출력 안전 레이어 — 면책 고지, 민감 인명 필터, 답변 범위 검증."""
 
 import re
+from collections.abc import Sequence
 
 # 모든 AI 답변에 반드시 포함 (생략 불가)
 DISCLAIMER = "이 답변은 AI가 생성한 참고 자료이며, 신앙 지도자의 조언을 대체하지 않습니다."
@@ -14,6 +15,16 @@ _PII_GUIDANCE = (
     "안전 정책으로 응답을 중단했습니다. 같은 질문을 다른 표현으로 다시 "
     "여쭤봐 주시거나, 소속 교회·담당 부서로 문의해 주세요."
 )
+# 한국 주소 (보수적): 시/도 + 시/군/구 + 동/읍/면 동시 등장 시만 매칭.
+# "서울 강남구 역삼동" / "경기 수원시 영통구" 등 광역 매칭. false positive 위험을
+# 낮추기 위해 시/도 prefix + 행정구역 suffix 둘 다 강제. 단순 "역삼동" 만으로는
+# 매칭 X (말씀 본문 안 종교적 지명 보호).
+# 성지·교회처럼 근거 문단에 그대로 있는 주소는 인용이라 통과시킨다(_address_allowed).
+_ADDRESS_PATTERN = re.compile(
+    r"(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|"
+    r"전북|전남|경북|경남|제주)(?:특별시|광역시|특별자치시|도|특별자치도)?"
+    r"[\s,]+[가-힣]{2,10}(?:시|군|구)[\s,]+[가-힣]{2,10}(?:동|읍|면|로|길)"
+)
 SENSITIVE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     # 주민등록번호: 6자리-1234567 (앞 6자리 yymmdd + 뒤 7자리, 두번째 자리는 1~4)
     (re.compile(r"\b\d{6}-[1-4]\d{6}\b"), _PII_GUIDANCE),
@@ -25,27 +36,64 @@ SENSITIVE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     # 가 "이메일/주소" 도 PoC 패턴이라 명시했지만 실제 구현은 3종뿐이었던 drift fix.
     # 이메일: RFC822 단순 형식 (사용자 게시판 보호 충분).
     (re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]*[a-z]{2,}\b", re.IGNORECASE), _PII_GUIDANCE),
-    # 한국 주소 (보수적): 시/도 + 시/군/구 + 동/읍/면 동시 등장 시만 매칭.
-    # "서울 강남구 역삼동" / "경기 수원시 영통구" 등 광역 매칭. false positive 위험을
-    # 낮추기 위해 시/도 prefix + 행정구역 suffix 둘 다 강제. 단순 "역삼동" 만으로는
-    # 매칭 X (말씀 본문 안 종교적 지명 보호).
-    (
-        re.compile(
-            r"(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|"
-            r"전북|전남|경북|경남|제주)(?:특별시|광역시|특별자치시|도|특별자치도)?"
-            r"[\s,]+[가-힣]{2,10}(?:시|군|구)[\s,]+[가-힣]{2,10}(?:동|읍|면|로|길)"
-        ),
-        _PII_GUIDANCE,
-    ),
+    (_ADDRESS_PATTERN, _PII_GUIDANCE),
 ]
 
+_ADDRESS_SEPARATORS = re.compile(r"[\s,]+")
+# 주소 뒤에 붙은 리·도로명·번지·호수("1가 71번지", "송산리 33-1", "미사리로 12"). 같은 동의 다른 번지는 개인 주소일 수 있어 함께 대조한다.
+# 다음 줄의 목록 번호("2.")와 단위가 붙은 숫자("1990년", "3번")는 번지가 아니다.
+_ADDRESS_NUMBER_TAIL = re.compile(
+    r"(?:[ \t,]*(?:[가-힣]{1,10}(?:리|로|길)[ \t,]*)?\d+(?:-\d+)?(?:가|번지|번길|길|호|층)?"
+    r"(?![\d년월일명개세시분]|번(?![지길])))*"
+)
+# 주소 패턴이 함께 삼킨 조사 "(으)로" ("청파동으로").
+_ADDRESS_PARTICLE = re.compile(r"(?<=[동읍면로길])으?로$")
 
-def filter_sensitive_names(answer: str) -> str:
-    """민감 인명/사건 언급 필터링. 감지 시 가이드라인 메시지로 대체."""
-    for pattern, guidance in SENSITIVE_PATTERNS:
-        if pattern.search(answer):
+
+def _normalize_address(text: str) -> str:
+    return _ADDRESS_SEPARATORS.sub(" ", text)
+
+
+def _address_allowed(text: str, match: re.Match[str], context: Sequence[str], *, streaming: bool) -> bool:
+    """근거 문단 하나에 번지까지 그대로 있는 주소인지. context 는 _normalize_address 를 거친 원문."""
+    tail = _ADDRESS_NUMBER_TAIL.match(text, match.end())
+    end = tail.end() if tail else match.end()
+    if streaming and text[end:] in ("", "-"):
+        return True  # 번지가 아직 오는 중일 수 있다. 버퍼에 남아 있으므로 다음 조각이나 flush 때 판정한다.
+    address = _ADDRESS_PARTICLE.sub("", match.group()) + text[match.end() : end]
+    # 문단의 "33-12" 로 답의 "33-1"·"33" 을 통과시키지 않는다.
+    quoted = re.compile(re.escape(_normalize_address(address)) + r"(?!-?\d)")
+    return any(quoted.search(c) for c in context)
+
+
+def _blocking_guidance(
+    text: str,
+    patterns: Sequence[tuple[re.Pattern[str], str]],
+    context: Sequence[str],
+    *,
+    streaming: bool = False,
+    skip_address: bool = False,
+) -> str | None:
+    """막아야 하면 안내문, 아니면 None. 전체 답과 스트림이 함께 써서 보낸 답과 저장한 답의 판정이 같다."""
+    for pattern, guidance in patterns:
+        if pattern is not _ADDRESS_PATTERN:
+            if pattern.search(text):
+                return guidance
+        elif not skip_address and not all(
+            _address_allowed(text, match, context, streaming=streaming) for match in pattern.finditer(text)
+        ):
             return guidance
-    return answer
+    return None
+
+
+def filter_sensitive_names(answer: str, context_texts: Sequence[str] = (), *, skip_address: bool = False) -> str:
+    """민감 인명/사건 언급 필터링. 감지 시 가이드라인 메시지로 대체.
+
+    context_texts 는 답을 만들 때 쓴 문단 원문이다. 여기에 그대로 있는 주소만 통과한다.
+    """
+    context = [_normalize_address(t) for t in context_texts]
+    guidance = _blocking_guidance(answer, SENSITIVE_PATTERNS, context, skip_address=skip_address)
+    return answer if guidance is None else guidance
 
 
 def append_disclaimer(answer: str) -> str:
@@ -55,14 +103,14 @@ def append_disclaimer(answer: str) -> str:
     return f"{answer}\n\n---\n_{DISCLAIMER}_"
 
 
-async def apply_safety_layer(answer: str) -> str:
+async def apply_safety_layer(answer: str, context_texts: Sequence[str] = (), *, skip_address: bool = False) -> str:
     """출력 안전 레이어 오케스트레이션.
 
     순서:
     1. 민감 인명 필터링
     2. 면책 고지 추가
     """
-    answer = filter_sensitive_names(answer)
+    answer = filter_sensitive_names(answer, context_texts, skip_address=skip_address)
     answer = append_disclaimer(answer)
     return answer
 
@@ -70,9 +118,7 @@ async def apply_safety_layer(answer: str) -> str:
 # audit 2차 S-1 (2026-05-15): sentence terminator 검출 정규식.
 # 영문 (`.`, `!`, `?`), 한국어 (`다.`, `요.`, `죠.`, `네.`, `습니다.`, `다!`, `다?`),
 # 줄바꿈, 일본어 (`。`) 종지부. PII 가 sentence 안에 완성되기 전엔 release X.
-_SENTENCE_TERMINATOR = re.compile(
-    r"(?:[다요죠네까]\.)|(?:[.!?。]\s)|(?:[.!?。]$)|\n"
-)
+_SENTENCE_TERMINATOR = re.compile(r"(?:[다요죠네까]\.)|(?:[.!?。]\s)|(?:[.!?。]$)|\n")
 
 
 class StreamingSanitizer:
@@ -98,9 +144,11 @@ class StreamingSanitizer:
         self,
         patterns: list[tuple[re.Pattern[str], str]] | None = None,
         max_buffer: int = 200,
+        context_texts: Sequence[str] = (),
     ) -> None:
         self._patterns = patterns if patterns is not None else SENSITIVE_PATTERNS
         self._max_buffer = max_buffer
+        self._context = [_normalize_address(t) for t in context_texts]
         self._buffer = ""
         self._aborted = False
 
@@ -130,11 +178,11 @@ class StreamingSanitizer:
         self._buffer += chunk
 
         # 1. 패턴 검사 (전체 buffer — chunk 경계 PII 도 catch)
-        for pattern, guidance in self._patterns:
-            if pattern.search(self._buffer):
-                self._aborted = True
-                self._buffer = ""
-                return guidance
+        guidance = _blocking_guidance(self._buffer, self._patterns, self._context, streaming=True)
+        if guidance is not None:
+            self._aborted = True
+            self._buffer = ""
+            return guidance
 
         # 2. sentence terminator 검색 — 마지막 매칭 위치까지 release.
         last_end: int | None = None
@@ -165,8 +213,8 @@ class StreamingSanitizer:
         tail = self._buffer
         self._buffer = ""
         # flush 시점 마지막 패턴 검사 (sentence terminator 부재 sentence 의 tail PII)
-        for pattern, guidance in self._patterns:
-            if pattern.search(tail):
-                self._aborted = True
-                return guidance
+        guidance = _blocking_guidance(tail, self._patterns, self._context)
+        if guidance is not None:
+            self._aborted = True
+            return guidance
         return tail

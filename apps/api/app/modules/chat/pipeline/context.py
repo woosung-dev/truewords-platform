@@ -56,9 +56,7 @@ class ChatContext:
     results: list[SearchResult] = field(default_factory=list)
     # 해설서에서 따로 찾은 문단. context_results 뒤에 붙어 번호를 받고, 답이 인용하면 카드로 나간다.
     doctrine_results: list[SearchResult] = field(default_factory=list)
-    # Phase 3 (메타데이터 필터): 검색 전 단계에서 질문에서 추출한 권/날짜/페이지.
-    # SearchStage 가 채우고 cascading/weighted_search 의 hybrid_search 로 전달된다.
-    # 빈 dict 면 metadata filter 적용 안 함 (= v5 baseline).
+    # 질문에서 추출한 권/날짜/페이지. SearchStage 가 채우고 권 번호만 실제 volume 이름으로 풀어 필터에 쓴다.
     query_metadata: dict[str, int] = field(default_factory=dict)
     # 원문 답변(캐시 저장용). 사용자에게 나가는 텍스트는 term_rules 로 바꾼 것.
     answer: str | None = None

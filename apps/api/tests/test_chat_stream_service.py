@@ -11,7 +11,7 @@ from app.modules.chat.schemas import ChatRequest
 from app.modules.chat.service import ChatService
 from app.modules.chat.stream_schemas import STREAM_EVENT_MODELS
 from app.modules.safety.exceptions import InputBlockedError
-from app.modules.safety.output_filter import DISCLAIMER
+from app.modules.safety.output_filter import DISCLAIMER, append_disclaimer
 from app.modules.search.hybrid import SearchResult
 
 
@@ -613,3 +613,50 @@ class TestAnswerTermRules:
         streamed = "".join(json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk"))
         assert streamed.startswith(self.SHOWN + "\n")  # 캐시엔 원문, 내보낼 때 바꾼다
         assert chat_repo.create_message.await_args_list[-1].args[0].content.startswith(self.SHOWN + "\n")
+
+
+class TestAnswerGrounding:
+    """질문에서 근거 문단, 스트림 답, 저장한 답까지 이어지는 길."""
+
+    async def _run(self, query: str, results: list[SearchResult], parts: list[str]):
+        service, chat_repo, _ = _make_chat_service()
+
+        async def fake_gen(*args, **kwargs):
+            for part in parts:
+                yield part
+
+        stages = "app.modules.chat.pipeline.stages"
+        with (
+            patch(f"{stages}.embedding.embed_dense_query", AsyncMock(return_value=[0.1] * 3)),
+            patch(f"{stages}.intent_classifier.classify_intent", AsyncMock(return_value="conceptual")),
+            patch(
+                f"{stages}.search.resolve_series_volumes", AsyncMock(return_value=["말씀선집   056권.pdf"])
+            ) as resolve,
+            patch(f"{stages}.search.cascading_search", AsyncMock(return_value=results)) as search,
+            patch("app.modules.chat.service.generate_answer_stream", return_value=fake_gen()),
+        ):
+            events = [e async for e in service.process_chat_stream(ChatRequest(query=query, chatbot_id="all"))]
+        streamed = "".join(json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk"))
+        stored = chat_repo.create_message.await_args_list[-1].args[0].content
+        return streamed, stored, resolve, search
+
+    @pytest.mark.asyncio
+    async def test_series_volume_is_searched_by_its_real_name(self) -> None:
+        _, _, resolve, search = await self._run("말씀선집 56권에서 축복가정은?", _make_search_results(3), ["답"])
+        assert resolve.call_args.args[2] == {"volume_num": 56}
+        assert search.call_args.kwargs["volume_filter"] == ["말씀선집   056권.pdf"]
+
+    @pytest.mark.parametrize(("position", "passes"), [(0, True), (6, False), (None, False)])
+    @pytest.mark.asyncio
+    async def test_address_judgement_matches_between_stream_and_stored(self, position, passes) -> None:
+        """근거로 쓴 문단에 있는 주소만 통과한다. 7번째 문단은 검색됐어도 답의 근거로 쓰지 않는다."""
+        results = _make_search_results(7)
+        if position is not None:
+            results[position].text = "천정궁 박물관은 경기 가평군 설악면 송산리에 자리한다."
+        parts = ["천정궁은 경기 가평", "군 설악면 송산리에 있습니다."]
+
+        streamed, stored, _, _ = await self._run("천정궁은 어디 있나요?", results, parts)
+
+        assert (streamed == "".join(parts)) is passes
+        assert ("송산리" in streamed) is passes
+        assert stored == append_disclaimer(streamed)

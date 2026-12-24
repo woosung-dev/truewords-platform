@@ -19,7 +19,7 @@ from app.modules.search.collection_resolver import resolve_collections
 from app.modules.search.fallback import fallback_search
 from app.modules.search.hybrid import SearchResult, hybrid_search
 from app.modules.search.intent_classifier import CARE_INTENTS
-from app.modules.search.metadata_extractor import extract_query_metadata
+from app.modules.search.metadata_extractor import extract_query_metadata, resolve_series_volumes
 from app.modules.search.weighted import WeightedConfig, WeightedSource, weighted_search
 
 logger = logging.getLogger(__name__)
@@ -68,6 +68,7 @@ class SearchStage:
         ctx.query_metadata = extract_query_metadata(ctx.request.query)
 
         start = time.monotonic()
+        volume_filter = await resolve_series_volumes(qdrant, resolved.main, ctx.query_metadata)
         if isinstance(search_config, WeightedConfig):
             ctx.results = await weighted_search(
                 qdrant,
@@ -76,7 +77,7 @@ class SearchStage:
                 top_k=50,
                 dense_embedding=ctx.query_embedding,
                 collection_name=resolved.main,
-                query_metadata=ctx.query_metadata,
+                volume_filter=volume_filter,
             )
         else:
             ctx.results = await cascading_search(
@@ -86,7 +87,7 @@ class SearchStage:
                 top_k=50,
                 dense_embedding=ctx.query_embedding,
                 collection_name=resolved.main,
-                query_metadata=ctx.query_metadata,
+                volume_filter=volume_filter,
             )
         ctx.search_latency_ms = int((time.monotonic() - start) * 1000)
 
