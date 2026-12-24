@@ -1876,6 +1876,10 @@ export type ChatSourcesEvent = {
      * Suggested Followups
      */
     suggested_followups?: Array<string> | null;
+    /**
+     * Unsourced
+     */
+    unsourced?: 'doctrine' | 'notice' | null;
 };
 
 /**
@@ -4530,6 +4534,10 @@ export type MeditationDay = {
      */
     practice: string | null;
     /**
+     * Practice Note
+     */
+    practice_note: string | null;
+    /**
      * Prayed
      */
     prayed: boolean;
@@ -5024,6 +5032,10 @@ export type MyAskTurn = {
      * Suggested Followups
      */
     suggested_followups: Array<string>;
+    /**
+     * Unsourced
+     */
+    unsourced?: 'doctrine' | 'notice' | null;
 };
 
 /**
@@ -6228,9 +6240,13 @@ export type PublicQuestionReview = {
 /**
  * PublicQuestionSource
  *
- * 근거 말씀 한 줄 — answer_citations 복사본(상위 3건).
+ * 근거 말씀 한 줄 — answer_citations 복사본(답이 인용한 문단).
  */
 export type PublicQuestionSource = {
+    /**
+     * Citation Number
+     */
+    citation_number?: number | null;
     /**
      * Source
      */
@@ -6785,6 +6801,14 @@ export type SearchTiersConfig = {
      */
     dictionary_enabled?: boolean;
     /**
+     * Doctrine Slot Enabled
+     */
+    doctrine_slot_enabled?: boolean;
+    /**
+     * Equal Slots Enabled
+     */
+    equal_slots_enabled?: boolean;
+    /**
      * Multiturn Enabled
      */
     multiturn_enabled?: boolean;
@@ -7191,6 +7215,10 @@ export type Source = {
      * Chunk Id
      */
     chunk_id?: string;
+    /**
+     * Citation Number
+     */
+    citation_number?: number | null;
     /**
      * Cited Phrase
      */
@@ -8885,7 +8913,7 @@ export type TraceOverrides = {
     /**
      * Intent
      */
-    intent?: 'factoid' | 'conceptual' | 'reasoning' | 'meta' | null;
+    intent?: 'factoid' | 'conceptual' | 'reasoning' | 'life' | 'mixed' | 'meta' | null;
     /**
      * Query Rewrite Enabled
      */

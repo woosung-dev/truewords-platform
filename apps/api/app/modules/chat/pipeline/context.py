@@ -7,9 +7,10 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from app.modules.chat.pipeline.state import PipelineState
+from app.modules.chat.prompt import cited_numbers
 from app.modules.chat.schemas import ChatRequest
 from app.modules.safety.term_substitution import TermRule
-from app.modules.search.intent_classifier import Intent
+from app.modules.search.intent_classifier import Intent, generation_context_slice_for
 
 if TYPE_CHECKING:
     from app.modules.cache.schemas import CacheHit
@@ -34,6 +35,7 @@ class ChatContext:
     # Phase 1 (InputValidation + Session)
     session: ResearchSession | None = None
     user_message: SessionMessage | None = None
+    is_new_session: bool = False
     # 멀티턴 — SessionStage 가 현재 user_message 저장 **전** 시점의 직전 대화
     # 이력을 채운다 (created_at 오름차순). 비어있지 않으면 후속 턴 — CacheCheck /
     # Persist 의 캐시 스킵 판정과 Generation 의 이력 주입 기준이 된다.
@@ -52,9 +54,9 @@ class ChatContext:
     # Rerank/Generation 은 이 값으로 K 분기. None 이면 IntentClassifier 미실행 (legacy 경로).
     intent: Intent | None = None
     results: list[SearchResult] = field(default_factory=list)
-    # Phase 3 (메타데이터 필터): 검색 전 단계에서 질문에서 추출한 권/날짜/페이지.
-    # SearchStage 가 채우고 cascading/weighted_search 의 hybrid_search 로 전달된다.
-    # 빈 dict 면 metadata filter 적용 안 함 (= v5 baseline).
+    # 해설서에서 따로 찾은 문단. context_results 뒤에 붙어 번호를 받고, 답이 인용하면 카드로 나간다.
+    doctrine_results: list[SearchResult] = field(default_factory=list)
+    # 질문에서 추출한 권/날짜/페이지. SearchStage 가 채우고 권 번호만 실제 volume 이름으로 풀어 필터에 쓴다.
     query_metadata: dict[str, int] = field(default_factory=dict)
     # 원문 답변(캐시 저장용). 사용자에게 나가는 텍스트는 term_rules 로 바꾼 것.
     answer: str | None = None
@@ -90,6 +92,8 @@ class ChatContext:
     # PersistStage 가 이 값을 SemanticCacheService 에 그대로 전달한다.
     # corpus 가 갱신되면 이 값이 커지면서 기존 cache 가 자동 stale 처리된다.
     corpus_updated_at: float = 0.0
+    # 프롬프트·검색 설정 지문 — 캐시 조회·저장 키. 관리자나 코드가 하나라도 바꾸면 달라진다.
+    prompt_version: str = ""
 
     # 메타데이터
     search_latency_ms: int = 0
@@ -99,3 +103,16 @@ class ChatContext:
 
     # R1 Phase 3 N3: FSM 상태 (Stage 가 진입/완료 시 갱신, logger.warning 검증)
     pipeline_state: PipelineState = PipelineState.INIT
+
+    @property
+    def context_results(self) -> list[SearchResult]:
+        """생성에 넘기는 문단 — 순위 위쪽 문단 뒤에 해설서 문단. 답의 `[n]` 은 이 목록의 n번째(1부터)다."""
+        top = self.results[: generation_context_slice_for(self.intent)]
+        ids = {r.chunk_id for r in top}
+        return top + [r for r in self.doctrine_results if r.chunk_id not in ids]
+
+    @property
+    def cited_sources(self) -> list[tuple[int, SearchResult]]:
+        """근거 카드로 내보낼 (번호, 문단) — 동기·스트림·캐시 저장이 함께 쓴다."""
+        results = self.context_results
+        return [(n, results[n - 1]) for n in cited_numbers(self.answer or "", len(results))]

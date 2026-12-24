@@ -97,6 +97,9 @@ class PushSubscriptionInput(BaseModel):
         우회돼 blind SSRF 가 된다(보안 점검 push-endpoint-ssrf-dns-redirect). 그래서 허용 목록으로 묶는다.
         """
         parsed = urlsplit(value)
+        # 역슬래시·공백·사용자정보(@)는 파서마다 호스트를 다르게 읽는다 — 여기서는 fcm, 발송 클라이언트는 다른 호스트로 간다.
+        if not value.isprintable() or "\\" in value or " " in value or "@" in parsed.netloc:
+            raise ValueError("endpoint 는 https URL 이어야 합니다")
         host = (parsed.hostname or "").lower()
         if parsed.scheme != "https" or not host or parsed.port not in (None, 443):
             raise ValueError("endpoint 는 https URL 이어야 합니다")

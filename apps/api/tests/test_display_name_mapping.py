@@ -10,18 +10,22 @@
 from __future__ import annotations
 
 import inspect
-from unittest.mock import AsyncMock, MagicMock
+import json
+import unicodedata
+import uuid
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from pydantic import ValidationError
 
-from app.modules.chat.schemas import Source
-from app.modules.chat.service import ChatService
+from app.modules.cache.schemas import CacheHit
+from app.modules.chat.pipeline.context import ChatContext
+from app.modules.chat.schemas import ChatRequest, Source
+from app.modules.chat.service import DEFAULT_RUNTIME_CONFIG, ChatService
 from app.modules.datasource.schemas import IngestionJobInfo, UpdateDisplayNameRequest
-from app.modules.pipeline.ingestion_models import IngestionJob, IngestionStatus
 from app.modules.pipeline.ingestion_repository import IngestionJobRepository
 from app.modules.pipeline.ingestion_service import IngestionJobService
-from app.modules.pipeline.metadata import derive_volume
+from app.modules.search.hybrid import SearchResult
 
 # --- 스키마 ---
 
@@ -107,46 +111,70 @@ async def test_build_display_name_lookup_returns_empty_on_exception():
 
 
 @pytest.mark.asyncio
-async def test_build_display_name_lookup_maps_source_and_derived_volume():
-    """(source, derive_volume(volume_key)) → display_name 매핑.
-
-    chunk payload.volume = derive_volume(volume_key) 라 chat 응답 매칭이 일치한다.
-    """
-    job1 = IngestionJob(
-        volume_key="말씀선집_167권.txt",
-        filename="말씀선집_167권.txt",
-        source="A",
-        status=IngestionStatus.COMPLETED,
-        total_chunks=10,
-        display_name="말씀선집 167권",
-    )
-    job2 = IngestionJob(
-        volume_key="원리강론.pdf",
-        filename="원리강론.pdf",
-        source="B",
-        status=IngestionStatus.COMPLETED,
-        total_chunks=20,
-        display_name=None,  # display_name 미설정 → lookup dict 에서 제외
-    )
-    job3 = IngestionJob(
-        volume_key="천성경.docx",
-        filename="천성경.docx",
-        source="L",
-        status=IngestionStatus.COMPLETED,
-        total_chunks=5,
-        display_name="천성경",
-    )
+async def test_build_display_name_lookup_is_keyed_by_file_name():
+    """문단의 volume(파일 이름 원문)만으로 찾는다. 작업 기록의 source 는 비어 있거나 문단 태그와 다를 수 있다."""
     repo = MagicMock()
     repo.list_display_names = AsyncMock(
-        return_value=[(j.source, j.volume_key, j.display_name) for j in (job1, job2, job3)]
+        return_value=[
+            ("", "말씀선집   056권.pdf", unicodedata.normalize("NFD", "말씀선집 56권")),
+            ("", "참어머님 말씀정선집_5권.pdf", "말씀정선집 5권"),
+            ("", "말씀선집 005권.pdf", "말씀선집 5권"),
+        ]
     )
+
+    lookup = await _make_chat_service_with_repo(repo)._build_display_name_lookup()
+
+    assert lookup == {
+        "말씀선집   056권.pdf": "말씀선집 56권",
+        "참어머님 말씀정선집_5권.pdf": "말씀정선집 5권",
+        "말씀선집 005권.pdf": "말씀선집 5권",
+    }
+
+
+@pytest.mark.parametrize("cached", [True, False])
+@pytest.mark.parametrize("stream", [True, False])
+async def test_answer_sources_carry_display_name(cached: bool, stream: bool) -> None:
+    """말씀선집은 문단 태그가 O 인데 작업 기록의 source 는 비어 있다. 네 응답 경로 모두 표시명을 붙인다."""
+    volume = "말씀선집   056권.pdf"
+    repo = MagicMock()
+    repo.list_display_names = AsyncMock(return_value=[("", volume, "말씀선집 56권")])
     service = _make_chat_service_with_repo(repo)
+    service.chat_repo = AsyncMock()
+    message = MagicMock(id=uuid.uuid4())
+    ctx = ChatContext(request=ChatRequest(query="질문"), session=MagicMock(id=uuid.uuid4()), assistant_message=message)
+    ctx.runtime_config = DEFAULT_RUNTIME_CONFIG
+    ctx.results = [SearchResult(text="본문", volume=volume, chunk_index=0, score=0.5, source="O", chunk_id="c")]
+    if cached:
+        source = {"volume": volume, "text": "본문", "score": 0.5, "source": "O", "chunk_id": "c"}
+        ctx.cache_hit = True
+        ctx.cache_response = CacheHit(question="질문", answer="답", sources=[source], score=1.0, created_at=1.0)
 
-    lookup = await service._build_display_name_lookup()
+    async def answer_chunks(*_args, **_kwargs):
+        yield "답"
 
-    expected_key1 = ("A", derive_volume("말씀선집_167권.txt"))
-    expected_key3 = ("L", derive_volume("천성경.docx"))
-    assert lookup[expected_key1] == "말씀선집 167권"
-    assert lookup[expected_key3] == "천성경"
-    # display_name=None 은 제외
-    assert ("B", derive_volume("원리강론.pdf")) not in lookup
+    async def generate(ctx: ChatContext) -> ChatContext:
+        ctx.answer = "답"
+        return ctx
+
+    passthrough = AsyncMock(side_effect=lambda ctx: ctx)
+    with (
+        patch.object(service, "_run_pre_pipeline", AsyncMock(return_value=ctx)),
+        patch.object(service, "_persist_assistant_message_only", AsyncMock(return_value=message)),
+        patch.object(service, "_finish_answer", AsyncMock(return_value=None)),
+        patch.object(service.runtime_config_stage, "execute", passthrough),
+        patch.object(service.intent_classifier_stage, "execute", passthrough),
+        patch.object(service.query_rewrite_stage, "execute", passthrough),
+        patch.object(service.search_stage, "execute", passthrough),
+        patch.object(service.rerank_stage, "execute", passthrough),
+        patch.object(service.generation_stage, "execute", AsyncMock(side_effect=generate)),
+        patch("app.modules.chat.service.pick_malssum_for_answer", AsyncMock(return_value=None)),
+        patch("app.modules.chat.service.generate_answer_stream", answer_chunks),
+    ):
+        if stream:
+            events = [e async for e in service.process_chat_stream(ctx.request)]
+            [payload] = [e for e in events if e.startswith("event: sources")]
+            names = [s["display_name"] for s in json.loads(payload.split("data: ", 1)[1])["sources"]]
+        else:
+            names = [s.display_name for s in (await service.process_chat(ctx.request)).sources]
+
+    assert names == ["말씀선집 56권"]

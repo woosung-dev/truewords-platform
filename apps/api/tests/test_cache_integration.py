@@ -84,6 +84,11 @@ class TestCacheHitSkipsSearch:
     @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock)
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.pipeline.stages.generation.generate_answer", new_callable=AsyncMock)
+    # 분류가 실패하면 답을 캐시에 저장하지 않는다 — 말씀 질문으로 분류된 경우를 고정한다.
+    @patch(
+        "app.modules.chat.pipeline.stages.intent_classifier.classify_intent",
+        new=AsyncMock(return_value="conceptual"),
+    )
     async def test_cache_miss_runs_full_pipeline(
         self,
         mock_generate,

@@ -5,6 +5,7 @@
 // 로그인하면 계정에 저장하고(API-HD-127) 모두 지우면 계정에서도 지운다(API-HD-128). 비로그인은 이 기기에 두고 로그인하면 계정으로 옮긴다.
 import { Check, Info, Lock, Trash2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
+import { useLeaveGuard } from "@/components/hoondok";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import {
   MAX_MOODS,
@@ -120,6 +121,13 @@ export function InterestsScreen() {
   const { user } = useCurrentUser();
   const draft = edited ?? saved;
   const isChanged = !sameDraft(draft, saved);
+  const guard = useLeaveGuard({
+    isDirty: isChanged,
+    title: "저장하지 않고 나갈까요?",
+    body: "바꾼 답이 저장되지 않아요.",
+    confirmLabel: "저장하지 않고 나가기",
+    cancelLabel: "계속 고르기",
+  });
   const isMoodFull = draft.moods.length >= MAX_MOODS;
   const interestGroups = useInterestGroups(draft.interests);
 
@@ -239,6 +247,7 @@ export function InterestsScreen() {
           저장
         </button>
       </div>
+      {guard.confirm}
     </section>
   );
 }

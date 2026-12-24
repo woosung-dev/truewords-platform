@@ -232,3 +232,76 @@ async def test_non_integer_weights():
     # 동일 score(0.5)지만 A(0.7/1.0)가 B(0.3/1.0)보다 가중 점수 높음
     assert results[0].source == "A"
     assert results[1].source == "B"
+
+
+@pytest.mark.asyncio
+async def test_equal_slots_takes_20_per_source_and_ranks_by_similarity_times_boost():
+    """고르게 찾기: 소스마다 20건만 cosine 점수로 받아 비중^0.04 를 곱한 순서로 세운다."""
+    from app.modules.search.weighted import WeightedConfig, WeightedSource, weighted_search
+
+    config = WeightedConfig(
+        sources=[
+            # 임계값은 RRF 점수용이라 쓰이지 않아야 한다.
+            WeightedSource(source="A", weight=1.0, score_threshold=0.9),
+            WeightedSource(source="B", weight=5.0, score_threshold=0.9),
+        ],
+        equal_slots=True,
+    )
+    calls = []
+
+    async def fake_hybrid(client, query, top_k, source_filter, score_by_similarity, **kwargs):
+        calls.append((source_filter[0], top_k, score_by_similarity))
+        if source_filter[0] == "A":
+            return [_make_result("a_top", 0.80, "A"), _make_result("a_mid", 0.70, "A")]
+        return [_make_result("b_top", 0.72, "B"), _make_result("b_low", 0.60, "B")]
+
+    with patch("app.modules.search.weighted.hybrid_search", side_effect=fake_hybrid):
+        results = await weighted_search(client=AsyncMock(), query="test", config=config, top_k=50)
+
+    assert sorted(calls) == [("A", 20, True), ("B", 20, True)]
+    # 배율 ×1.07 은 비슷한 점수만 뒤집는다: b_top 0.768 > a_mid 0.70, 그래도 a_top 0.80 이 먼저다.
+    assert [r.text for r in results] == ["a_top", "b_top", "a_mid", "b_low"]
+    assert results[1].score == 0.72
+
+
+@pytest.mark.asyncio
+async def test_score_by_similarity_rescores_only_rrf_winners():
+    """RRF 앞 top_k 건을 안쪽에서 고른 뒤 바깥 dense 질의가 cosine 점수를 매긴다."""
+    from app.modules.search.hybrid import hybrid_search
+
+    client = AsyncMock()
+    client.query_points.return_value = []
+    await hybrid_search(
+        client,
+        "질문",
+        top_k=20,
+        source_filter=["A"],
+        dense_embedding=MOCK_DENSE,
+        sparse_embedding=MOCK_SPARSE,
+        collection_name="c",
+        score_by_similarity=True,
+    )
+
+    kwargs = client.query_points.call_args.kwargs
+    assert kwargs["query"] == MOCK_DENSE
+    assert kwargs["using"] == "dense"
+    [fused] = kwargs["prefetch"]
+    assert fused["query"] == {"fusion": "rrf"}
+    assert fused["limit"] == 20
+    assert [p["using"] for p in fused["prefetch"]] == ["dense", "sparse"]
+    assert all(p["filter"] == kwargs["query_filter"] for p in fused["prefetch"])
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_bot_setting_reaches_weighted_config(enabled):
+    """봇 설정의 고르게 찾기가 검색 단계까지 전달된다."""
+    from app.modules.chat.pipeline.stages.search import _to_search_config
+    from app.modules.chatbot.runtime_config import SearchModeConfig, WeightedSourceConfig
+    from app.modules.search.weighted import WeightedConfig
+
+    config = _to_search_config(
+        SearchModeConfig(mode="weighted", weighted_sources=[WeightedSourceConfig(source="A")], equal_slots=enabled), []
+    )
+
+    assert isinstance(config, WeightedConfig)
+    assert config.equal_slots is enabled

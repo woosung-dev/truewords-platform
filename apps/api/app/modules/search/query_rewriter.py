@@ -39,6 +39,21 @@ REWRITE_SYSTEM_PROMPT = """당신은 통일교(통일원리) 종교 문헌 검�
 출력: "천일국의 개념과 하나님 나라의 실현 방법"
 """
 
+# 삶의 고민(intent=life)을 말씀 책에 나올 낱말로 바꾸는 프롬프트. 결론·의무를 넣으면
+# "해야 한다"고 다그치는 문단이 찾아지므로 상황과 마음만 적게 한다.
+LIFE_REWRITE_SYSTEM_PROMPT = """당신은 말씀 책에서 위로가 될 문단을 찾기 위한 검색 문구를 만드는 사람입니다.
+사용자가 털어놓은 고민을 검색 문구 하나로 바꾸세요. 고민에 답하지 않습니다.
+
+1. 겪고 있는 상황과 마음을 말씀 책에 쓰일 법한 낱말로 풀어 씁니다.
+2. 그 상황을 다루는 주제어를 2~3개 덧붙입니다(예: 부부 사랑, 화해, 위로).
+3. "해야 한다"처럼 결론이나 의무를 쓰지 않습니다. 탓, 벌, 탕감 같은 말을 새로 넣지 않습니다.
+4. 40자 안팎의 문구 하나만 출력합니다.
+
+예시:
+입력: "너무 지치고 힘들어요"
+출력: 지치고 힘겨워 주저앉고 싶은 마음, 위로·소망·하나님의 사랑
+"""
+
 # LLM 호출 타임아웃 (초) — 검색 지연 최소화
 REWRITE_TIMEOUT_SECONDS = 1.5
 
@@ -77,7 +92,7 @@ CONDENSE_WITH_TERMS_SYSTEM_PROMPT = (
 )
 
 
-async def rewrite_query(query: str, *, enabled: bool = True) -> str:
+async def rewrite_query(query: str, *, enabled: bool = True, life: bool = False) -> str:
     """사용자 쿼리를 종교 용어 기반으로 재작성한다.
 
     enabled=False 면 LLM 호출 없이 원본 즉시 반환 (chatbot-level 토글 일관성).
@@ -87,6 +102,7 @@ async def rewrite_query(query: str, *, enabled: bool = True) -> str:
     Args:
         query: 사용자 원본 쿼리 문자열
         enabled: chatbot 의 query_rewrite_enabled 플래그. False 시 즉시 원본 반환.
+        life: 삶의 고민이면 True — 종교 용어 변환 대신 상황·마음을 담은 검색 문구로 바꾼다.
 
     Returns:
         재작성된 쿼리 문자열. 비활성/실패 시 원본 쿼리 반환.
@@ -97,7 +113,7 @@ async def rewrite_query(query: str, *, enabled: bool = True) -> str:
         rewritten = await asyncio.wait_for(
             generate_text(
                 prompt=query,
-                system_instruction=REWRITE_SYSTEM_PROMPT,
+                system_instruction=LIFE_REWRITE_SYSTEM_PROMPT if life else REWRITE_SYSTEM_PROMPT,
                 model=MODEL_GENERATE,
             ),
             timeout=REWRITE_TIMEOUT_SECONDS,

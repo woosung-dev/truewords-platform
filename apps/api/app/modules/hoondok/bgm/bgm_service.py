@@ -97,6 +97,7 @@ class BgmService:
         path = self.media_dir / name
         if not path.is_file():
             raise NotFoundError(NOT_FOUND)
+        await self.repo.release()
         return path, mime
 
     # --- 관리자 -------------------------------------------------------------

@@ -93,3 +93,12 @@ def mock_qdrant():
     client = AsyncMock()
     client.query_points = AsyncMock()
     return client
+
+
+@pytest.fixture
+def admin_cookies() -> dict[str, str]:
+    """업로드 라우트는 본문을 받기 전에 쿠키를 직접 본다 — get_current_admin 을 덮어써도 유효한 쿠키가 있어야 한다."""
+    from app.modules.admin.auth import create_access_token
+    from app.modules.admin.dependencies import COOKIE_NAME
+
+    return {COOKIE_NAME: create_access_token({"sub": "00000000-0000-0000-0000-000000000001", "role": "admin"})}

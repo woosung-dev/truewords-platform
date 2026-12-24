@@ -7,10 +7,12 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname
 import asyncio
 
 from fastapi import Depends, FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from pydantic.json_schema import models_json_schema
 
+from app.core.common.body_limits import DEFAULT_BODY_LIMIT
 from app.core.common.database import engine, init_db
 from app.core.common.event_loop import (
     set_main_loop as set_ingest_main_loop,  # audit 2차 B-3 — data_router re-export chain 정리
@@ -28,6 +30,7 @@ from app.core.common.exception_handlers import (
     input_blocked_handler,
     push_disabled_handler,
     rate_limit_handler,
+    request_validation_handler,
     search_failed_handler,
     session_ownership_handler,
     tts_error_handler,
@@ -143,6 +146,7 @@ app = FastAPI(
     title="TrueWords RAG Platform",
     version="0.2.0",
     lifespan=lifespan,
+    max_body_size=DEFAULT_BODY_LIMIT,
 )
 
 # 요청 추적 ID 미들웨어
@@ -169,6 +173,8 @@ app.add_exception_handler(PushDisabledError, push_disabled_handler)  # type: ign
 app.add_exception_handler(TtsError, tts_error_handler)  # type: ignore[arg-type]
 app.add_exception_handler(AskDailyLimitError, ask_daily_limit_handler)  # type: ignore[arg-type]
 app.add_exception_handler(IdentityError, identity_error_handler)  # type: ignore[arg-type]
+
+app.add_exception_handler(RequestValidationError, request_validation_handler)
 
 # Catch-all — 반드시 마지막에 등록 (구체 예외 핸들러가 먼저 매칭되도록)
 app.add_exception_handler(Exception, unhandled_exception_handler)  # type: ignore[arg-type]

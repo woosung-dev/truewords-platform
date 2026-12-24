@@ -279,6 +279,7 @@ async def test_login_token_includes_email_claim():
 
     repo = MagicMock()
     repo.get_user_by_email = AsyncMock(return_value=user)
+    repo.commit = AsyncMock()
 
     result = await AdminService(repo).login(AdminLoginRequest(email="admin@test.com", password="pw12345"))
     decoded = decode_access_token(result.access_token)
@@ -360,8 +361,10 @@ async def test_login_unknown_email_still_runs_bcrypt():
 
     repo = MagicMock()
     repo.get_user_by_email = AsyncMock(return_value=None)
+    repo.commit = AsyncMock()
     with patch.object(auth_module, "verify_password", wraps=auth_module.verify_password) as spy:
         with pytest.raises(HTTPException) as exc:
             await AdminService(repo).login(AdminLoginRequest(email="nobody@test.com", password="pw12345"))
     assert exc.value.status_code == 401
     assert spy.call_count == 1
+    repo.commit.assert_awaited_once()  # bcrypt 를 기다리는 동안 커넥션을 쥐지 않는다

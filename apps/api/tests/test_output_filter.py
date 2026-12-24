@@ -4,6 +4,7 @@ import pytest
 
 from app.modules.safety.output_filter import (
     DISCLAIMER,
+    StreamingSanitizer,
     append_disclaimer,
     apply_safety_layer,
     filter_sensitive_names,
@@ -99,6 +100,68 @@ class TestFilterSensitiveNames:
         # "한남동" + "부산" 등장하지만 시/도+시/구+동 패턴 동시 충족 X — 통과
         assert "한남동" in result
         assert "부산" in result
+
+
+_CONTEXT = [
+    "본부 교회는 서울특별시 용산구 청파동 1가 71번지에 있다.",
+    "천정궁 박물관은 경기, 가평군\n설악면 송산리 33-12 에 자리한다. 연락처 010-1234-5678",
+    "옛 본부는 서울 용산구 청파로 47길 90에 있었다.",
+]
+
+
+class TestAddressInContext:
+    """근거 문단에 그대로 있는 주소만 통과하고, 스트림도 전체 답과 똑같이 판정한다."""
+
+    @pytest.mark.parametrize(
+        ("answer", "blocked"),
+        [
+            ("천정궁은 경기 가평군 설악면 송산리에 있습니다.", False),
+            ("천정궁은 경기,  가평군 설악면 송산리 33-12에 있습니다. 맑은 곳입니다.", False),
+            ("천정궁 위치: 경기 가평군 설악면", False),
+            ("본부는 서울특별시 용산구 청파동 1가 71번지에 있습니다.", False),
+            ("본부는 서울특별시 용산구 청파동 1가 71번지", False),
+            ("본부는 서울특별시 용산구 청파동으로 옮겨졌습니다.", False),
+            ("본부는 서울특별시 용산구 청파동으로부터 시작했습니다.", False),
+            ("본부는 서울특별시 용산구 청파동 1990년 무렵 세워졌습니다.", False),
+            ("1. 경기 가평군 설악면\n2. 서울특별시 용산구 청파동\n3. 그 밖의 성지", False),
+            ("본부는 서울특별시 용산구 청파동으로 3번 옮겨졌습니다.", False),
+            ("옛 본부는 서울 용산구 청파로 47길 90입니다.", False),
+            ("집은 서울 용산구 청파로 47길 12 입니다.", True),
+            ("집은 경기 가평군 설악면 미사리로 12 입니다.", True),
+            ("집은 경기 가평군 설악면 미사리로 267번길 12 입니다.", True),
+            ("집은 서울특별시 용산구 청파동 2가 33-1 입니다.", True),
+            ("집은 경기 가평군 설악면 송산리 33-1 입니다.", True),
+            ("집은 경기 가평군 설악면 송산리 33-123 입니다.", True),
+            ("집은 경기 가평군 설악면 송산리 33 입니다.", True),
+            ("집은 경기 가평군 설악면 송산리 33-1", True),
+            ("집은 서울 강남구 역삼동 입니다.", True),
+            ("천정궁은 경기 가평군 설악면에, 집은 서울 강남구 역삼동에 있습니다.", True),
+            ("연락처는 010-1234-5678 입니다.", True),
+        ],
+    )
+    def test_stream_and_full_answer_agree(self, answer: str, blocked: bool) -> None:
+        full = filter_sensitive_names(answer, _CONTEXT)
+        assert (full != answer) is blocked
+
+        splits = [[answer[:i], answer[i:]] for i in range(len(answer) + 1)] + [list(answer)]
+        for parts in splits:
+            sanitizer = StreamingSanitizer(context_texts=_CONTEXT)
+            out = "".join(sanitizer.feed(part) for part in parts) + sanitizer.flush()
+            assert sanitizer.aborted is blocked, parts
+            if not blocked:
+                assert out == answer, parts
+
+    def test_address_joined_across_two_passages_is_blocked(self) -> None:
+        answer = "천정궁은 경기 가평군 설악면에 있습니다."
+        assert filter_sensitive_names(answer, ["순례 안내: 경기", "가평군 설악면 일대"]) != answer
+
+    def test_pending_address_survives_long_sentence(self) -> None:
+        """200자를 넘겨 강제로 내보낼 때도 근거 밖 주소는 한 글자도 나가지 않는다."""
+        sanitizer = StreamingSanitizer(context_texts=_CONTEXT)
+        text = "가" * 300 + " 집은 경기 가평군 설악면 송산리 33-1 입니다."
+        out = "".join(sanitizer.feed(ch) for ch in text) + sanitizer.flush()
+        assert sanitizer.aborted is True
+        assert "설악면" not in out
 
 
 class TestApplySafetyLayer:

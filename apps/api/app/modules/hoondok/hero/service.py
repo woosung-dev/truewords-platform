@@ -162,6 +162,7 @@ class HeroService:
         data = await self.repo.content(upload_id(key), public=public)
         if data is None:
             raise NotFoundError("이미지를 찾을 수 없습니다")
+        await self.repo.release()
         return data
 
     async def upload(self, title: str, category: str, blob: bytes, audit: AdminService, actor: UUID) -> HeroImage:

@@ -271,6 +271,11 @@ def test_subscribe_rejects_oversized_endpoint(client: TestClient, push_on):
         "https://localhost/x",
         "https://qdrant.internal/x",
         "not-a-url",
+        # 검사는 fcm 으로, 실제 발송 클라이언트는 앞의 호스트로 읽던 주소
+        "https://evil.example\\@fcm.googleapis.com/x",
+        "https://user:pw@fcm.googleapis.com/x",
+        "https://fcm.googleapis.com/a b",
+        "https://fcm.googleapis.com/a\nb",
         # 보안 점검 push-endpoint-ssrf-dns-redirect 회귀 — 호스트 문자열 차단 목록을 비껴가던 주소
         "https://backend:8080/health",
         "https://qdrant:6333/collections",

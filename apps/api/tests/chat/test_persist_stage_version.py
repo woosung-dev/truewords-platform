@@ -39,6 +39,7 @@ class TestPersistStageVersion:
         chat_repo.create_search_event = AsyncMock()
         chat_repo.create_citations = AsyncMock()
         chat_repo.commit = AsyncMock()
+        chat_repo.release = AsyncMock()
 
         stage = PersistStage(chat_repo, cache_service=None)
         ctx = ChatContext(request=ChatRequest(query="q"))
@@ -60,6 +61,7 @@ class TestPersistCacheStoreMultiTurn:
         chat_repo.create_search_event = AsyncMock()
         chat_repo.create_citations = AsyncMock()
         chat_repo.commit = AsyncMock()
+        chat_repo.release = AsyncMock()
         stage = PersistStage(chat_repo, cache_service=cache_service)
         ctx = ChatContext(request=ChatRequest(query="q"))
         ctx.session = _make_session()
@@ -75,6 +77,19 @@ class TestPersistCacheStoreMultiTurn:
         cache_service.store_cache = AsyncMock()
         stage, ctx = self._make_stage_ctx(cache_service)
         ctx.history = [MagicMock()]
+
+        await stage.execute(ctx)
+
+        cache_service.store_cache.assert_not_awaited()
+
+    @pytest.mark.parametrize("intent", ["life", "mixed"])
+    @pytest.mark.asyncio
+    async def test_personal_struggle_answer_skips_cache_store(self, intent) -> None:
+        """자기 어려움을 담은 질문의 답은 정서 낱말이 없어도 다른 질문에 다시 나가지 않게 저장하지 않는다."""
+        cache_service = MagicMock()
+        cache_service.store_cache = AsyncMock()
+        stage, ctx = self._make_stage_ctx(cache_service)
+        ctx.intent = intent
 
         await stage.execute(ctx)
 
@@ -120,6 +135,7 @@ class TestCacheHitPathVersion:
         chat_repo = MagicMock()
         chat_repo.create_message = AsyncMock(side_effect=capture_create_message)
         chat_repo.commit = AsyncMock()
+        chat_repo.release = AsyncMock()
         chat_repo.get_session = AsyncMock(return_value=session_obj)
         chat_repo.create_session = AsyncMock(return_value=session_obj)
 

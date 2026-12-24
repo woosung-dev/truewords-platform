@@ -7,12 +7,17 @@ import { NativeSelect } from "@/components/ui/native-select";
 import type { WeightedSource } from "@/features/chatbot/types";
 import { useSearchableCategories } from "@/features/data-source/hooks";
 
+// API weighted.py 의 WEIGHT_EXPONENT 와 같은 값이어야 한다.
+const WEIGHT_EXPONENT = 0.04;
+
 interface WeightedSourceEditorProps {
   sources: WeightedSource[];
+  // 고르게 찾기를 켠 봇. 점수 임계값은 쓰이지 않으므로 그 자리에 배율을 보여 준다.
+  equalSlots?: boolean;
   onChange: (sources: WeightedSource[]) => void;
 }
 
-export default function WeightedSourceEditor({ sources, onChange }: WeightedSourceEditorProps) {
+export default function WeightedSourceEditor({ sources, equalSlots = false, onChange }: WeightedSourceEditorProps) {
   const { data: categories = [] } = useSearchableCategories();
 
   const totalWeight = sources.reduce((sum, s) => sum + (s.weight ?? 1), 0);
@@ -51,7 +56,7 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
             <div className="grid grid-cols-[1fr_80px_100px_40px_60px] gap-2 px-1 text-xs font-medium text-muted-foreground">
               <span>소스</span>
               <span>비중</span>
-              <span>점수 임계값</span>
+              {equalSlots ? <span className="text-center">배율</span> : <span>점수 임계값</span>}
               <span></span>
               <span className="text-right">비율</span>
             </div>
@@ -97,23 +102,29 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
                     className="h-8 text-sm text-center"
                   />
 
-                  <Input
-                    aria-label={`${catName} 점수 임계값`}
-                    type="number"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={s.score_threshold}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value);
-                      if (!Number.isNaN(val)) {
-                        updateSource(i, {
-                          score_threshold: Math.round(Math.max(0, Math.min(1, val)) * 100) / 100,
-                        });
-                      }
-                    }}
-                    className="h-8 text-sm text-center"
-                  />
+                  {equalSlots ? (
+                    <span className="text-center text-sm tabular-nums">
+                      ×{((s.weight ?? 1) ** WEIGHT_EXPONENT).toFixed(2)}
+                    </span>
+                  ) : (
+                    <Input
+                      aria-label={`${catName} 점수 임계값`}
+                      type="number"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={s.score_threshold}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        if (!Number.isNaN(val)) {
+                          updateSource(i, {
+                            score_threshold: Math.round(Math.max(0, Math.min(1, val)) * 100) / 100,
+                          });
+                        }
+                      }}
+                      className="h-8 text-sm text-center"
+                    />
+                  )}
 
                   <Button
                     variant="ghost"
@@ -145,8 +156,10 @@ export default function WeightedSourceEditor({ sources, onChange }: WeightedSour
       </Button>
 
       <p className="text-xs text-muted-foreground">
-        비중은 비율로 자동 계산됩니다. 예: 5:3:2 → 50%, 30%, 20%. 점수 임계값은 RRF fusion 기준 0.05~0.3 범위를
-        권장합니다.
+        비중은 비율로 자동 계산됩니다. 예: 5:3:2 → 50%, 30%, 20%.{" "}
+        {equalSlots
+          ? "배율은 비중으로 자동 계산되며, 문단 점수에 곱해집니다."
+          : "점수 임계값은 RRF fusion 기준 0.05~0.3 범위를 권장합니다."}
       </p>
     </div>
   );

@@ -843,6 +843,31 @@ describe("질문·답변 상세", () => {
     expect(screen.getByRole("dialog", { name: "근거 1 · 천성경 1편 3장" })).toBeInTheDocument();
   });
 
+  it("답이 [2]·[5] 만 인용하면 본문과 카드 번호를 1·2 로 이어 보인다 — 계정 기록과 공개 질문이 같다", async () => {
+    currentUser = { id: "u1" };
+    const cited = [
+      { ...SOURCE, citation_number: 2 },
+      { volume: "평화경", text: "다섯째 문단입니다.", score: 0.6, source: "B", citation_number: 5 },
+    ];
+    const answer_md = "위하여 사는 사랑입니다 [2]. 가정에서 먼저 실천합니다 [5]. 범위 밖 번호 [9].";
+    const expectNumbers = async () => {
+      expect(
+        await screen.findByText("위하여 사는 사랑입니다 [1]. 가정에서 먼저 실천합니다 [2]. 범위 밖 번호 [9]."),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "근거 2 평화경 말씀 전문 보기" }));
+      const sheet = screen.getByRole("dialog", { name: "근거 2 · 평화경" });
+      expect(within(sheet).getByText("다섯째 문단입니다.")).toBeInTheDocument();
+    };
+    vi.mocked(asksAPI.detail).mockResolvedValue(detail([turn({ sources: cited, answer_md })]));
+    const view = render(<AskDetail id={SID} />);
+    await expectNumbers();
+    view.unmount();
+
+    vi.mocked(publicQuestionsAPI.detail).mockResolvedValue(publicDetail({ sources: cited, answer_md }));
+    render(<AskPublic id="pq1" />);
+    await expectNumbers();
+  });
+
   it("근거가 0건인 기록은 답을 보이지 않고 다시 묻기만 둔다", async () => {
     currentUser = { id: "u1" };
     vi.mocked(asksAPI.detail).mockResolvedValue(detail([turn({ sources: [], answer_md: "근거 없는 답" })]));
@@ -850,6 +875,29 @@ describe("질문·답변 상세", () => {
     expect(await screen.findByText("근거 말씀을 찾지 못했어요. 다른 표현으로 물어봐 주세요")).toBeInTheDocument();
     expect(screen.queryByText("근거 없는 답")).toBeNull();
     expect(screen.queryByRole("button", { name: "공유" })).toBeNull();
+  });
+
+  it("출처가 없어도 해설 기준으로 답한 기록은 표시와 함께 보이고, 공개 신청은 두지 않는다", async () => {
+    currentUser = { id: "u1" };
+    vi.mocked(asksAPI.detail).mockResolvedValue(
+      detail([turn({ sources: [], answer_md: "해설 기준 답", unsourced: "doctrine", suggested_followups: [] })]),
+    );
+    render(<AskDetail id={SID} />);
+    expect(await screen.findByText("해설 기준 답")).toBeInTheDocument();
+    expect(screen.getByText(/해설 기준으로 답했어요/)).toBeInTheDocument();
+    expect(screen.queryByText(/^근거 말씀/)).toBeNull();
+    expect(screen.queryByText("관련 질문")).toBeNull();
+    expect(screen.queryByRole("button", { name: /공개/ })).toBeNull();
+  });
+
+  it("AI 소개·마음 돌봄 답은 출처가 없어도 표시 없이 보인다", async () => {
+    currentUser = { id: "u1" };
+    vi.mocked(asksAPI.detail).mockResolvedValue(
+      detail([turn({ sources: [], answer_md: "저는 말씀을 안내하는 AI입니다.", unsourced: "notice" })]),
+    );
+    render(<AskDetail id={SID} />);
+    expect(await screen.findByText("저는 말씀을 안내하는 AI입니다.")).toBeInTheDocument();
+    expect(screen.queryByText(/해설 기준으로 답했어요/)).toBeNull();
   });
 
   it("모델 변경 시트는 카드의 모델을 미리 고르고, 그대로 확정하면 닫기만 한다. 다른 모델이면 새로 묻는다", async () => {

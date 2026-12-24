@@ -36,7 +36,7 @@ def png(color=(120, 140, 160)) -> bytes:
 
 
 @pytest.fixture
-async def ctx(tmp_path):
+async def ctx(tmp_path, admin_cookies):
     engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
@@ -66,7 +66,7 @@ async def ctx(tmp_path):
             ContentRight(volume=volume, work_title=volume, book_series=series, status=status, scope_full_text=True)
         )
     await session.commit()
-    client = TestClient(app)
+    client = TestClient(app, cookies=admin_cookies)
     client.session = session  # type: ignore[attr-defined]
     client.media = tmp_path  # type: ignore[attr-defined]
     try:
@@ -108,6 +108,9 @@ async def test_upload_shows_in_library_and_serves_file(ctx: TestClient):
 
     public = ctx.get(url.removeprefix("/api/backend"))
     assert public.status_code == 200
+    assert not app.dependency_overrides[
+        get_admin_service
+    ]().repo.session.in_transaction()  # 파일을 보내는 동안 커넥션을 쥐지 않는다
     assert public.headers["content-type"] == "image/png"
     assert "max-age" in public.headers["cache-control"]
     assert public.content == png()

@@ -1,12 +1,13 @@
 "use client";
 
-// 나의 기록 (C1, `/records?tab=&color=&volume=`). 종류 탭 · 색 칩 · 권 칩으로 좁히고, 권을 고르면
+// 형광펜·노트·북마크 모아 보기 (C1, `/records?tab=&color=&volume=`). 종류 탭 · 색 칩 · 권 칩으로 좁히고, 권을 고르면
 // 목차(API-HD-024) 장 머리 아래에 원문 순서로 놓는다. URL 이 상태의 원본이라 원문을 보고 뒤로 오면 같은 칩이 골라져 있다.
 import { useQuery } from "@tanstack/react-query";
 import { Highlighter } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
+import { useHoondokScreenTitle } from "@/features/hoondok/screen-title";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
@@ -292,6 +293,8 @@ function RecordsBody({
 export function RecordsScreen() {
   const { user, isLoading } = useCurrentUser();
   const records = useRecords(Boolean(user));
+  // 불러오는 중·빈 화면·비로그인에서도 정원에서 누른 이름과 같은 제목이 보이게 여기서 정한다
+  useHoondokScreenTitle(parseRecordsFilter(useSearchParams()).tab === "bookmark" ? "북마크" : null);
 
   if (isLoading) return <Loading />;
 

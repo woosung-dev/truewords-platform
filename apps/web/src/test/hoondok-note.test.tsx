@@ -6,7 +6,7 @@ import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TodayNote } from "@/features/hoondok/note/components/today-note";
-import { flushNotes, readNoteOutbox } from "@/features/hoondok/note/note-sync";
+import { flushNotes, readNoteOutbox, savePrayNote } from "@/features/hoondok/note/note-sync";
 import { NOTE_MAX, readNote, subscribeNote, writeNote } from "@/features/hoondok/note/storage";
 import { NOTE_KEY as PRAY_KEY } from "@/features/hoondok/personal/storage";
 
@@ -81,7 +81,7 @@ describe("TodayNote (비로그인 탭 임시본)", () => {
   it("입력 후 300ms 가 지나야 탭에 저장되고, 저장됨 안내는 1.5초 뒤 사라진다 — 서버·기기 저장소에는 쓰지 않는다", () => {
     vi.useFakeTimers();
     render(wrap(<TodayNote readingDate={DATE} />));
-    expect(screen.getByText("로그인하면 계정에 남아요")).toBeInTheDocument();
+    expect(screen.getByText("‘간직하기’로 로그인하면 계정에 남아요")).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "오늘은 감사" } });
     act(() => {
@@ -223,5 +223,19 @@ describe("note-sync — 로그인하면 계정으로 넘기기", () => {
     const [first, second] = api.addPray.mock.calls.map(([body]) => body);
     expect(first).toEqual(second);
     expect(first).toMatchObject({ note_date: DATE, card_id: null, text: "먼저 듣기" });
+  });
+
+  it("마음 한 장 한 줄을 고쳐 다시 남기면 새 글을 보낸 뒤 앞 글을 지우고, 지우다 끊기면 다음에 다시 지운다", async () => {
+    const [before, after] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
+    api.remove.mockReset().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValue(undefined);
+    const note = { note_date: DATE, card_id: null };
+    await savePrayNote(USER.id, { ...note, id: before, text: "먼저 듣기" });
+
+    expect(await savePrayNote(USER.id, { ...note, id: after, text: "끝까지 듣기", replaces: before })).toBe("retry");
+    expect(await flushNotes(USER.id)).toBe(1);
+    expect(api.remove.mock.calls).toEqual([[before], [before]]);
+    // 서버 본문에는 replaces 를 싣지 않는다
+    expect(api.addPray).toHaveBeenLastCalledWith({ ...note, id: after, text: "끝까지 듣기" });
+    expect(await flushNotes(USER.id)).toBe(0);
   });
 });

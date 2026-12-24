@@ -45,6 +45,7 @@ async def refresh_interest(
     targets = await repo.list_interest_targets()
     if not targets or not interest_due(max((t[3] for t in targets if t[3]), default=None), today):
         return
+    await repo.release()
     try:
         embeddings = {qid: emb or await embed(question) for qid, question, emb, _ in targets}
         since_ts = time.time() - INTEREST_WINDOW_DAYS * 86400

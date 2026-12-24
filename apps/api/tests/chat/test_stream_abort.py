@@ -44,6 +44,7 @@ class TestStreamAbortIntegration:
         captured_msg.id = session_obj.id
         chat_repo.create_message = AsyncMock(return_value=captured_msg)
         chat_repo.commit = AsyncMock()
+        chat_repo.release = AsyncMock()
         chat_repo.create_search_event = AsyncMock()
         chat_repo.create_citations = AsyncMock()
 

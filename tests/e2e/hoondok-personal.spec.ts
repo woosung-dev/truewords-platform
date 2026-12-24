@@ -55,7 +55,7 @@ test("관심사와 마음을 고르면 계정에 저장되고, 홈에는 이번 
 
   // 관심사와 마음: 위기 선택지 없음 · 저장은 계정에
   await page.goto("/settings");
-  await page.getByRole("link", { name: /^관심사와 읽기/ }).click();
+  await page.getByRole("link", { name: /^관심사와 마음/ }).click();
   await expect(page).toHaveURL(/\/garden\/interests$/);
   await expect(page.getByRole("button", { name: /많이 힘들어요/ })).toHaveCount(0);
   await page.getByRole("button", { name: "가정과 부부" }).click();

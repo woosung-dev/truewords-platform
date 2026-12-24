@@ -181,6 +181,9 @@ class _MemoryUsers:
         self.users: dict[uuid.UUID, User] = {}
         self.session = MagicMock()
 
+    async def release(self) -> None:
+        """실제 저장소는 여기서 커넥션을 돌려준다."""
+
     async def get_by_email(self, email: str) -> User | None:
         email = email.strip().lower()
         return next((u for u in self.users.values() if u.email == email), None)

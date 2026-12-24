@@ -213,6 +213,14 @@ async def test_keep_and_edit_is_idempotent(ctx: Ctx):
 
 
 @pytest.mark.asyncio
+async def test_vow_is_the_picked_option_not_the_added_line(ctx: Ctx):
+    """보기를 고르고 덧붙인 글은 지난 훈독에만 보인다 — 남에게 보내는 카드의 다짐에는 넣지 않는다."""
+    me = await ctx.user()
+    await ctx.record(me, choice={"find": 1, "act": 0}, lines={"find": "", "act": "혼자 보려고 적은 글"})
+    assert ctx.keep(me, KEY, include_vow=True).json()["vow"] == "a"
+
+
+@pytest.mark.asyncio
 async def test_sentence_must_be_in_that_days_text(ctx: Ctx):
     me = await ctx.user()
     await ctx.record(me)

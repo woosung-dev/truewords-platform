@@ -108,8 +108,9 @@ async def add_answer(
     trigger: str | None = None,
     minutes: int = 0,
     owner: uuid.UUID | None | bool = True,
+    citations: int = 2,
 ) -> uuid.UUID:
-    """세션 하나에 사용자 질문 → 답(+인용 2건)을 넣고 답 message_id 를 돌려준다.
+    """세션 하나에 사용자 질문 → 답(+인용 기록)을 넣고 답 message_id 를 돌려준다.
 
     세션 소유자는 기본으로 마지막에 로그인한 사용자다(owner=True). None 이면 익명 세션.
     """
@@ -138,7 +139,7 @@ async def add_answer(
     )
     session.add(reply)
     await session.flush()
-    for rank in (1, 0):
+    for rank in reversed(range(citations)):
         session.add(
             AnswerCitation(
                 message_id=reply.id,
@@ -253,6 +254,16 @@ async def test_duplicate_message_returns_own_or_409(ctx: TestClient):
 
 
 @pytest.mark.asyncio
+async def test_public_sources_keep_cited_numbers(ctx: TestClient):
+    """답의 [5] 는 공개 화면에서도 5번 근거(rank_position 4)다. 인용하지 않은 문단은 공개하지 않는다."""
+    await login(ctx)
+    qid = submit(ctx, await add_answer(ctx, answer="첫째 [5]. 둘째 [2][9].", citations=6)).json()["id"]
+    publish(ctx, qid)
+    sources = ctx.get(f"/hoondok/questions/{qid}").json()["sources"]
+    assert [(s["citation_number"], s["text"]) for s in sources] == [(2, "근거 1"), (5, "근거 4")]
+
+
+@pytest.mark.asyncio
 async def test_answer_without_citations_is_409(ctx: TestClient):
     """캐시 적중 답처럼 인용 기록이 없는 답은 근거 없이 공개되지 않는다."""
     await login(ctx)
@@ -363,7 +374,12 @@ async def test_admin_publish_makes_it_public_without_author(ctx: TestClient):
 
     detail = ctx.get(f"/hoondok/questions/{qid}").json()
     assert set(detail) == {"id", "question", "answer_md", "sources", "answer_mode", "published_at", "bookmarked"}
-    assert detail["sources"][0] == {"source": "A", "volume": "말씀선집 001권", "text": "근거 0"}
+    assert detail["sources"][0] == {
+        "source": "A",
+        "volume": "말씀선집 001권",
+        "text": "근거 0",
+        "citation_number": 1,
+    }
 
     me = ctx.get("/hoondok/me/questions").json()["items"]
     assert me[0]["status"] == "published"
@@ -593,12 +609,16 @@ async def test_view_counts_once_per_viewer_per_day(ctx: TestClient):
     assert view(ctx, qid).status_code == 204  # IP 헤더가 없어도 소켓 주소로 한 번 센다
     assert view(ctx, qid).status_code == 204
     assert await views_of(ctx, qid) == 3
+    # IPv6 한 회선(/64) 안에서 주소를 바꿔도 한 사람이다
+    assert view(ctx, qid, "2606:4700:1:2::1").status_code == 204
+    assert view(ctx, qid, "2606:4700:1:2::2").status_code == 204
+    assert await views_of(ctx, qid) == 4
 
     user = await login(ctx, "viewer@example.com")
     user_id = str(user.id)
     assert view(ctx, qid, "203.0.113.1").status_code == 204  # 로그인 계정은 IP 와 별개로 1
     assert view(ctx, qid, "203.0.113.9").status_code == 204  # IP 가 달라도 같은 계정
-    assert await views_of(ctx, qid) == 4
+    assert await views_of(ctx, qid) == 5
     rows = (await ctx.session.execute(select(PublicQuestionView))).scalars().all()  # type: ignore[attr-defined]
     keys = {r.viewer_key for r in rows}
     assert all(len(k) == 64 for k in keys) and not any(user_id in k or "203.0.113" in k for k in keys)

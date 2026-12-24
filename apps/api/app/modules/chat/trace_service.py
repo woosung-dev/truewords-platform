@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from time import perf_counter
 from typing import Any
@@ -31,15 +31,19 @@ from app.core.common.trace import (
     current_trace,
     trace_span,
 )
+from app.core.config import settings
 from app.modules.cache.service import SemanticCacheService
 from app.modules.chat.history import estimate_tokens, select_history_window
 from app.modules.chat.models import MessageRole, SessionMessage
+from app.modules.chat.pipeline.answer_gate import withhold_weak_evidence
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.stages.cache_check import CacheCheckStage
 from app.modules.chat.pipeline.stages.closing_template import ClosingTemplateStage
 from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
 from app.modules.chat.pipeline.stages.generation import (
     configure_generation_for_mode,
+    is_distress_query,
+    prompt_version,
 )
 from app.modules.chat.pipeline.stages.input_validation import InputValidationStage
 from app.modules.chat.pipeline.stages.intent_classifier import IntentClassifierStage
@@ -76,6 +80,7 @@ from app.modules.pipeline.facade import IngestionJobRepository, get_corpus_updat
 from app.modules.qdrant import get_raw_client
 from app.modules.search.hybrid import SearchResult
 from app.modules.search.intent_classifier import (
+    DEFAULT_INTENT,
     META_FALLBACK_ANSWER,
     generation_context_slice_for,
     rerank_top_k_for,
@@ -108,8 +113,6 @@ RRF_K = 2
 # 디버그 조회(dense·sparse 각 50) 에서 받는 payload 필드.
 _DEBUG_PAYLOAD_FIELDS = ["volume", "chunk_index", "source", "text"]
 _DEBUG_LIMIT = 50
-# 운영 cited 기준 — sources 이벤트·인용 카드에 나가는 상위 3건.
-_CITED_N = 3
 _PREVIEW_CHARS = 200
 # rerank 비활성 시 RerankStage 가 남기는 개수.
 _NO_RERANK_KEEP = 10
@@ -232,7 +235,7 @@ def count_rrf_mismatches(views: list[_TierView]) -> int:
     """fused 점수와 디버그 순위로 다시 계산한 RRF 가 다른 후보 수 (필터 전파 실측)."""
     mismatches = 0
     for v in views:
-        if v.dense is None or v.sparse is None:
+        if v.dense is None or v.sparse is None or v.tier.scored_by_similarity:
             continue
         for cid, score in zip(v.fused, v.scores, strict=False):
             expected = rrf_expected(_rank(v.dense, cid), _rank(v.sparse, cid))
@@ -287,6 +290,7 @@ def build_candidates(
     rerank_output: list[SearchResult] | None,
     context_slice: int | None,
     rerank_incomplete: bool = False,
+    cited_ranks: Sequence[int] = (1, 2, 3),
 ) -> tuple[list[CandidateRow], list[str]]:
     """수집기 기록으로 후보 표와 경고를 만든다.
 
@@ -422,12 +426,12 @@ def build_candidates(
                     dense_rank=dense_rank,
                     sparse_rank=sparse_rank,
                     fused_rank=fused_pos + 1 if fused_pos is not None else None,
-                    rrf_score=rrf,
+                    rrf_score=None if tv is not None and tv.tier.scored_by_similarity else rrf,
                     qualified=(rrf >= tv.tier.threshold) if tv is not None and rrf is not None else None,
                     rerank_score=rerank_score,
                     rerank_rank=(rerank_pos + 1) if rerank_pos is not None and c.rerank is not None else None,
                     context_rank=(rerank_pos + 1) if in_context and rerank_pos is not None else None,
-                    cited_rank=(rerank_pos + 1) if rerank_pos is not None and rerank_pos < _CITED_N else None,
+                    cited_rank=(rerank_pos + 1) if rerank_pos is not None and rerank_pos + 1 in cited_ranks else None,
                     duplicate_of=key if n > 0 else None,
                     matched_sources=matched.get(cid, []),
                     drop_stage=drop,
@@ -558,6 +562,7 @@ class RagTraceService:
             if span is not None:
                 span.output = {"dim": len(ctx.query_embedding or [])}
 
+        ctx.prompt_version = prompt_version(pre_cfg)
         async with trace_span("cache_check") as span:
             ctx = await self.cache_check_stage.execute(ctx)
             if ctx.cache_hit and ctx.cache_response is not None:
@@ -586,13 +591,13 @@ class RagTraceService:
             if req.overrides.intent is not None:
                 # 강제 intent — 분류 LLM 을 부르지 않고 IntentClassifierStage 와 같은 규칙으로 적용.
                 ctx.intent = req.overrides.intent
-                if ctx.intent == "meta" and not ctx.history:
+                if ctx.intent == "meta" and not ctx.history and not is_distress_query(ctx.request.query):
                     ctx.answer = META_FALLBACK_ANSWER
                     ctx.results = []
                     ctx.pipeline_state = PipelineState.META_TERMINATED
                 else:
                     if ctx.intent == "meta":
-                        ctx.intent = "conceptual"
+                        ctx.intent = DEFAULT_INTENT
                     ctx.pipeline_state = PipelineState.INTENT_CLASSIFIED
                 if span is not None:
                     span.status = "skipped"
@@ -606,9 +611,7 @@ class RagTraceService:
         if ctx.pipeline_state == PipelineState.META_TERMINATED:
             # 운영 service.py 와 같다 — Search/Rerank/Generation 없이 Safety 만.
             state.warnings.append("meta_terminated")
-            async with trace_span("safety_output"):
-                ctx = await self.safety_output_stage.execute(ctx)
-            state.generation = GenerationTrace(system_prompt="", context_prompt="", answer=ctx.answer or "")
+            await self._finish_notice(ctx, state)
             return
 
         async with trace_span("query_rewrite", input={"query": req.query}) as span:
@@ -648,6 +651,13 @@ class RagTraceService:
                     span.status = "skipped"
         if req.stop_after == "rerank":
             return
+        if withhold_weak_evidence(ctx):
+            top = max(r.rerank_score or 0.0 for r in state.rerank_output or [])
+            state.warnings.append(f"answer_withheld:{top}<{settings.answer_gate_min_rerank_score}")
+            await self._finish_notice(ctx, state)
+            return
+        if state.rerank_output and not ctx.results:
+            state.warnings.append("weak_evidence_dropped")
 
         await self._generate(ctx, state)
 
@@ -668,12 +678,17 @@ class RagTraceService:
             return_exceptions=True,
         )
 
+    async def _finish_notice(self, ctx: ChatContext, state: _RunState) -> None:
+        async with trace_span("safety_output"):
+            await self.safety_output_stage.execute(ctx)
+        state.generation = GenerationTrace(system_prompt="", context_prompt="", answer=ctx.answer or "")
+
     async def _generate(self, ctx: ChatContext, state: _RunState) -> None:
         """운영 스트림 생성 경로(service.py process_chat_stream)를 그대로 따른다."""
         async with trace_span("generation", "llm") as span:
             gen_cfg = configure_generation_for_mode(ctx)
             assert gen_cfg is not None, "trace 경로엔 runtime_config 가 필요합니다"
-            context_results = ctx.results[: generation_context_slice_for(ctx.intent)]
+            context_results = ctx.context_results
             history_window = select_history_window(ctx.history) or None
             state.generation = GenerationTrace(
                 system_prompt=gen_cfg.system_prompt,
@@ -777,7 +792,8 @@ class RagTraceService:
         sparse_modifier: str | None,
     ) -> RagTraceResponse:
         ctx = state.ctx
-        context_slice = generation_context_slice_for(ctx.intent) if ctx else None
+        # 답 만들 때 실제로 넣은 순위 문단 수 — 답변 보류 장치가 약한 말씀을 버리면 0 이다.
+        context_slice = min(generation_context_slice_for(ctx.intent), len(ctx.results)) if ctx else None
         candidates: list[CandidateRow] = []
         if state.search_output is not None:
             # rerank 까지 가야 했는데(stop_after≠search) 출력이 없으면 rerank 도중 끊긴 실행이다.
@@ -789,6 +805,8 @@ class RagTraceService:
                 rerank_output=state.rerank_output,
                 context_slice=context_slice if state.rerank_output is not None else None,
                 rerank_incomplete=rerank_incomplete,
+                # 순위 문단 뒤에 붙는 해설서 문단의 번호는 후보 순위가 아니라 뺀다.
+                cited_ranks=[n for n, _ in ctx.cited_sources if n <= (context_slice or 0)] if ctx else [],
             )
             state.warnings.extend(cand_warnings)
             if rerank_incomplete:

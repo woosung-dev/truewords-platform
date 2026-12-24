@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.common.body_limits import UPLOAD_BODY_LIMIT
 from app.core.common.database import get_async_session
 from app.modules.admin.dependencies import (
     AdminPrincipal,
@@ -19,6 +20,7 @@ from app.modules.admin.dependencies import (
     verify_csrf,
 )
 from app.modules.admin.service import AdminService
+from app.modules.admin.upload_route import AdminUploadRoute
 from app.modules.hoondok.bgm.bgm_repository import BgmRepository
 from app.modules.hoondok.bgm.bgm_schemas import (
     BgmTrackAdmin,
@@ -35,6 +37,7 @@ router = APIRouter(prefix="/hoondok/bgm", tags=["hoondok"])
 admin_router = APIRouter(
     prefix="/admin/hoondok/bgm",
     tags=["admin-hoondok"],
+    route_class=AdminUploadRoute,
     dependencies=[Depends(verify_csrf)],
 )
 
@@ -88,7 +91,12 @@ async def admin_list_bgm_tracks(
     return await service.list_admin()
 
 
-@admin_router.post("/tracks", response_model=BgmTrackAdmin, status_code=status.HTTP_201_CREATED)
+@admin_router.post(
+    "/tracks",
+    response_model=BgmTrackAdmin,
+    status_code=status.HTTP_201_CREATED,
+    max_body_size=UPLOAD_BODY_LIMIT,
+)
 async def admin_create_bgm_track(
     title: str = Form(..., max_length=40),
     description: str = Form("", max_length=120),
@@ -125,7 +133,7 @@ async def admin_update_bgm_track(
     return await service.update(track_id, data, admin_service, current_admin["user_id"])
 
 
-@admin_router.put("/tracks/{track_id}/{kind}", response_model=BgmTrackAdmin)
+@admin_router.put("/tracks/{track_id}/{kind}", response_model=BgmTrackAdmin, max_body_size=UPLOAD_BODY_LIMIT)
 async def admin_replace_bgm_file(
     track_id: uuid.UUID,
     kind: FileKind,

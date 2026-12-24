@@ -24,6 +24,7 @@ from app.modules.chat.models import (
 )
 from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
 from app.modules.hoondok.models import AskThread, AskTurn, AskUsage, PublicQuestion
+from app.modules.identity.repository import lock_against_deletion
 
 
 class AskRepository:
@@ -77,7 +78,10 @@ class AskRepository:
         return await self.session.get(AskThread, session_id)
 
     async def record_turn(self, turn: AskTurn) -> None:
-        """답 1개 기록. 첫 답이면 대화(thread)도 만든다. 커밋한다."""
+        """답 1개 기록. 첫 답이면 대화(thread)도 만든다. 커밋한다. 그사이 탈퇴한 계정이면 남기지 않는다."""
+        if not await lock_against_deletion(self.session, turn.user_id):
+            await self.session.rollback()
+            return
         if await self.session.get(AskThread, turn.session_id) is None:
             self.session.add(AskThread(session_id=turn.session_id, user_id=turn.user_id))
             await self.session.flush()

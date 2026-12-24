@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -16,6 +18,11 @@ class Settings(BaseSettings):
     qdrant_api_key: SecretStr | None = None
     # Phase 2.4 (dev-log 51) — 운영 청킹은 Recursive(v5, langchain RecursiveCharacterTextSplitter 700/150)
     collection_name: str = "malssum_poc_v5"
+    # sparse(BM25) 토크나이저. whitespace = 기존 동작(공백 분리), kiwi = 한국어 형태소 분석.
+    # kiwi 는 같은 토크나이저로 sparse 를 다시 만든 컬렉션(scripts/build_sparse_collection.py)과 함께 켠다.
+    sparse_tokenizer: Literal["whitespace", "kiwi"] = "whitespace"
+    # kiwi 일 때 BM25 평균 문서 길이. 로컬 12개 문서 17,897 청크의 평균 토큰 수(약 90)에 가까운 값이고, 로컬 비교도 88 로 돌렸다.
+    sparse_avg_len: float = 88.0
 
     # PostgreSQL
     database_url: SecretStr = SecretStr("postgresql+asyncpg://truewords:truewords@localhost:5432/truewords")
@@ -113,6 +120,9 @@ class Settings(BaseSettings):
     # generate_text_stream: 전체 stream 누적 — 일반 10~30초, 60초 cutoff.
     gemini_generate_timeout_seconds: float = 30.0
     gemini_stream_timeout_seconds: float = 60.0
+
+    # 근거가 약하면 답하지 않기. 재순위 최고점이 이 값 미만이면 생성하지 않고 안내문으로 답한다. None = 꺼짐(기본), 권장 0.5.
+    answer_gate_min_rerank_score: float | None = None
 
     # Semantic Cache 설정
     cache_collection_name: str = "semantic_cache"

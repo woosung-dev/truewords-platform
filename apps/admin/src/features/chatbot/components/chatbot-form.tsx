@@ -39,6 +39,10 @@ export interface ChatbotFormValues {
     query_rewrite_enabled: boolean;
     // 봇별 멀티턴(대화 이력) 토글. 기본 true.
     multiturn_enabled: boolean;
+    // 고민이 섞이지 않은 질문에 《참부모론 해설》 문단을 근거로 더한다. 기본 false.
+    doctrine_slot_enabled: boolean;
+    // 비중 검색 전용. 소스마다 20개씩 뽑아 질문과 가까운 순서(× 비중 배율)로 줄 세운다. 기본 false.
+    equal_slots_enabled: boolean;
     // 레드팀 시연 — RAG-only 대조군 봇. true 면 시스템 프롬프트 전부 우회.
     raw_rag_only: boolean;
   };
@@ -67,6 +71,8 @@ export const SEARCH_TIERS_DEFAULTS = {
   dictionary_enabled: false,
   query_rewrite_enabled: false,
   multiturn_enabled: true,
+  doctrine_slot_enabled: false,
+  equal_slots_enabled: false,
   raw_rag_only: false,
 } as const;
 
@@ -88,6 +94,9 @@ function buildInitial(initial?: Partial<ChatbotFormValues>): ChatbotFormValues {
       query_rewrite_enabled:
         initial?.search_tiers?.query_rewrite_enabled ?? SEARCH_TIERS_DEFAULTS.query_rewrite_enabled,
       multiturn_enabled: initial?.search_tiers?.multiturn_enabled ?? SEARCH_TIERS_DEFAULTS.multiturn_enabled,
+      doctrine_slot_enabled:
+        initial?.search_tiers?.doctrine_slot_enabled ?? SEARCH_TIERS_DEFAULTS.doctrine_slot_enabled,
+      equal_slots_enabled: initial?.search_tiers?.equal_slots_enabled ?? SEARCH_TIERS_DEFAULTS.equal_slots_enabled,
       raw_rag_only: initial?.search_tiers?.raw_rag_only ?? SEARCH_TIERS_DEFAULTS.raw_rag_only,
     },
   };
@@ -260,10 +269,27 @@ export function ChatbotForm({
           {values.search_tiers.search_mode === "cascading" ? (
             <SearchTierEditor tiers={values.search_tiers.tiers} onChange={(t) => patchSearch("tiers", t)} />
           ) : (
-            <WeightedSourceEditor
-              sources={values.search_tiers.weighted_sources}
-              onChange={(s) => patchSearch("weighted_sources", s)}
-            />
+            <div className="space-y-4">
+              <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
+                <Checkbox
+                  id="equal-slots-enabled"
+                  aria-describedby="equal-slots-enabled-hint"
+                  checked={values.search_tiers.equal_slots_enabled}
+                  onCheckedChange={(c) => patchSearch("equal_slots_enabled", c === true)}
+                />
+                <Label htmlFor="equal-slots-enabled" className="cursor-pointer text-sm">
+                  소스마다 20개씩 고르게 찾기
+                </Label>
+                <span id="equal-slots-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
+                  소스마다 문단을 20개까지 뽑고, 질문과 가까운 점수에 배율을 곱해 순서를 정합니다
+                </span>
+              </div>
+              <WeightedSourceEditor
+                sources={values.search_tiers.weighted_sources}
+                equalSlots={values.search_tiers.equal_slots_enabled}
+                onChange={(s) => patchSearch("weighted_sources", s)}
+              />
+            </div>
           )}
         </div>
         <details className="group/options border-t">
@@ -315,6 +341,22 @@ export function ChatbotForm({
               </Label>
               <span id="multiturn-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
                 이전 대화를 참고해 후속 질문(그것, 그럼 등)을 이해합니다
+              </span>
+            </div>
+
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
+              <Checkbox
+                id="doctrine-slot-enabled"
+                aria-describedby="doctrine-slot-enabled-hint"
+                checked={values.search_tiers.doctrine_slot_enabled}
+                onCheckedChange={(c) => patchSearch("doctrine_slot_enabled", c === true)}
+              />
+              <Label htmlFor="doctrine-slot-enabled" className="cursor-pointer text-sm">
+                《참부모론 해설》 문단 더하기
+              </Label>
+              <span id="doctrine-slot-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
+                고민이 섞이지 않은 질문이면 해설서에서 따로 찾은 문단을 답의 근거에 더합니다. 답이 인용하면 출처
+                카드로도 나옵니다
               </span>
             </div>
 

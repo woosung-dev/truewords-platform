@@ -2,9 +2,11 @@
 
 import uuid
 from datetime import UTC, date, datetime
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
@@ -163,6 +165,28 @@ async def test_admin_hide_keeps_hidden_on_reshare_and_audits(ctx: Ctx):
 
 
 @pytest.mark.asyncio
+async def test_unshare_and_reshare_does_not_undo_admin_hide(ctx: Ctx):
+    """숨긴 나눔을 내렸다가 다시 올려도 숨김이 풀리지 않는다. 내린 글의 본문은 남기지 않는다."""
+    a, me = await ctx.user("김식구"), await ctx.user("나")
+    url = f"/admin/hoondok/meditate-shares/{ctx.share(a).json()['share']['id']}"
+    ctx.client.patch(url, headers=XHR, json={"status": "hidden"})
+
+    assert ctx.client.delete("/hoondok/me/meditate/share", headers=XHR).status_code == 204
+    assert ctx.client.get("/hoondok/me/meditate/share").json()["share"] is None
+    row = (await ctx.session.execute(select(MeditationShare))).scalar_one()
+    assert (row.marked, row.find_text, row.act_text) == ([], "", "")
+
+    assert ctx.share(a, find_text="다시").json()["is_hidden"] is True
+    assert ctx.as_user(me).client.get("/hoondok/meditate/shares").json()["items"] == []
+
+    # 본인이 내린 상태에서 관리자가 숨김을 풀면 빈 카드가 목록에 뜨지 않게 행을 지운다.
+    ctx.as_user(a).client.delete("/hoondok/me/meditate/share", headers=XHR)
+    assert ctx.client.patch(url, headers=XHR, json={"status": "visible"}).status_code == 200
+    assert ctx.as_user(me).client.get("/hoondok/meditate/shares").json()["count"] == 0
+    assert (await ctx.session.execute(select(MeditationShare))).scalars().all() == []
+
+
+@pytest.mark.asyncio
 async def test_deleted_user_hidden_and_purged(ctx: Ctx):
     a, me = await ctx.user("김식구"), await ctx.user("나")
     ctx.share(a)
@@ -194,3 +218,15 @@ async def test_pagination_with_before(ctx: Ctx):
     assert len(first["items"]) == 20 and first["items"][0]["find_text"] == "22" and first["count"] == 23
     second = ctx.client.get("/hoondok/meditate/shares", params={"before": first["next_before"]}).json()
     assert [i["find_text"] for i in second["items"]] == ["2", "1", "0"] and second["next_before"] is None
+
+
+@pytest.mark.asyncio
+async def test_unshare_and_hide_lock_the_row_before_reading_status():
+    """동시에 온 숨김과 내리기가 서로를 덮지 않게 둘 다 잠그고 읽는다(SQLite 는 잠금을 무시해 SQL 로 확인한다)."""
+    session = AsyncMock()
+    session.execute.return_value = MagicMock()
+    repo = MeditationShareRepository(session)
+    await repo.get_mine(uuid.uuid4(), date(2026, 12, 22), uuid.uuid4(), lock=True)
+    await repo.get_locked(uuid.uuid4())
+    for call in session.execute.await_args_list:
+        assert "FOR UPDATE" in str(call.args[0].compile(dialect=postgresql.dialect()))

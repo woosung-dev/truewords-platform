@@ -32,11 +32,14 @@ export function HighlightLayer({
   chunks,
   items,
   actions,
+  onOpenChange,
   children,
 }: {
   chunks: ChunkText[];
   items: HighlightItem[];
   actions: HighlightActions;
+  /** 구절 메뉴(고른 구절·칠한 구절)가 열리고 닫힐 때 */
+  onOpenChange: (isOpen: boolean) => void;
   children: ReactNode;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -53,6 +56,11 @@ export function HighlightLayer({
 
   useEffect(() => {
     if (!isOpen) return;
+    onOpenChange(true);
+    return () => onOpenChange(false);
+  }, [isOpen, onOpenChange]);
+  useEffect(() => {
+    if (!isOpen) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       release();
@@ -60,7 +68,9 @@ export function HighlightLayer({
     };
     const onPointerDown = (event: PointerEvent) => {
       if (event.target instanceof Element && event.target.closest(".hl-bar")) return;
-      dismiss();
+      // 손가락이면 고른 구절 메뉴를 여기서 닫지 않는다 — 닫았다가 손을 뗄 때(touchend) 다시 그리면 iPhone 이 그 누르기를
+      // 취소해 빈 곳을 눌러도 선택이 풀리지 않는다. 그대로 두면 브라우저가 선택을 풀고 메뉴도 따라 닫힌다.
+      if (event.pointerType === "mouse") dismiss();
       setPopover(null);
     };
     document.addEventListener("keydown", onKeyDown);

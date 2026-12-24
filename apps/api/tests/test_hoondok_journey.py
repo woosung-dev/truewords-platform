@@ -103,6 +103,25 @@ async def test_search_only_rights_have_no_full_text(setup):
 
 
 @pytest.mark.asyncio
+async def test_upstream_search_does_not_hold_connection(setup):
+    """Gemini·Qdrant 를 기다리는 동안 DB 커넥션을 쥐지 않는다 — 익명 검색이 풀을 다 채울 수 있었다."""
+    session, svc, _, search = setup
+    await right(svc, scope_search=True, scope_jeongseong=True)
+    p = await period(session)
+    held: list[bool] = []
+
+    async def upstream(*_args, **_kwargs):
+        held.append(session.in_transaction())
+        return [SearchResult(BODY, "v", 0, 0.4, chunk_id="1")]
+
+    search.side_effect = upstream
+    user_id = p.user_id
+    assert (await svc.search("감사", 20)).results
+    assert (await svc.today(user_id)).status == "available"
+    assert held == [False, False]
+
+
+@pytest.mark.asyncio
 async def test_search_rechecks_revoked_rights(setup):
     _, svc, _, search = setup
     record = await right(svc, scope_search=True)
@@ -187,7 +206,7 @@ async def test_other_volume_chunk_is_404(setup):
 @pytest.mark.asyncio
 async def test_jeongseong_only_is_private_stable_unverified_and_revocable(setup):
     session, svc, _, search = setup
-    p = await period(session)
+    user_id = (await period(session)).user_id
     r = await right(svc, scope_jeongseong=True)
     assert (await svc.library()).items == []
     assert (await svc.search("감사", 20)).results == []
@@ -195,14 +214,14 @@ async def test_jeongseong_only_is_private_stable_unverified_and_revocable(setup)
         await svc.words("v", 1, None)
     assert exc.value.status_code == 404
     search.return_value = [SearchResult(BODY, "v", 0, 0.4, chunk_id="1")]
-    first = await svc.today(p.user_id)
-    second = await svc.today(p.user_id)
+    first = await svc.today(user_id)
+    second = await svc.today(user_id)
     assert first.reading.id == second.reading.id
     assert first.reading.review_status == "unverified" and first.reading.speaker == "확인되지 않음"
     search.assert_awaited_once()
     r.scope_jeongseong = False
     await svc.repo.save_right(r)
-    withdrawn = await svc.today(p.user_id)
+    withdrawn = await svc.today(user_id)
     assert withdrawn.status == "withdrawn" and withdrawn.reading is None
 
 

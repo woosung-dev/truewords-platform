@@ -34,14 +34,15 @@ async def embed_dense_query(text: str) -> list[float]:
     t = current_trace.get()
     started = perf_counter() if t is not None else 0.0
     try:
-        result = await _client.aio.models.embed_content(
-            model=MODEL_EMBEDDING,
-            contents=text,
-            config=types.EmbedContentConfig(
-                task_type="RETRIEVAL_QUERY",
-                output_dimensionality=1536,
-            ),
-        )
+        async with asyncio.timeout(settings.gemini_generate_timeout_seconds):
+            result = await _client.aio.models.embed_content(
+                model=MODEL_EMBEDDING,
+                contents=text,
+                config=types.EmbedContentConfig(
+                    task_type="RETRIEVAL_QUERY",
+                    output_dimensionality=1536,
+                ),
+            )
     except BaseException as exc:
         if t is not None:
             t.record_llm("gemini.embed_dense_query", MODEL_EMBEDDING, started, error=exc)

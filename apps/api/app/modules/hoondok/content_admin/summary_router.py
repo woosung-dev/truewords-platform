@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.common.body_limits import LARGE_JSON_BODY_LIMIT, UPLOAD_BODY_LIMIT
 from app.core.common.database import get_async_session
 from app.core.config import settings
 from app.modules.admin.dependencies import (
@@ -16,6 +17,7 @@ from app.modules.admin.dependencies import (
     verify_csrf,
 )
 from app.modules.admin.service import AdminService
+from app.modules.admin.upload_route import AdminUploadRoute
 from app.modules.hoondok.content_admin.source_repository import SourceRepository
 from app.modules.hoondok.content_admin.source_service import SourceService
 from app.modules.hoondok.content_admin.summary_external_service import (
@@ -46,7 +48,9 @@ router = APIRouter(prefix="/hoondok/ai-summaries", tags=["hoondok"])
 admin_router = APIRouter(
     prefix="/admin/hoondok/ai-summaries",
     tags=["admin-hoondok"],
+    route_class=AdminUploadRoute,
     dependencies=[Depends(get_current_admin), Depends(verify_csrf)],
+    max_body_size=LARGE_JSON_BODY_LIMIT,
 )
 
 
@@ -203,7 +207,9 @@ async def summary_action(
     return await svc.action(unit_id, data, audit, admin["user_id"])
 
 
-@admin_router.post("/{unit_id}/media", response_model=SummaryMediaResponse, status_code=201)
+@admin_router.post(
+    "/{unit_id}/media", response_model=SummaryMediaResponse, status_code=201, max_body_size=UPLOAD_BODY_LIMIT
+)
 async def upload_summary_image(
     unit_id: uuid.UUID,
     file: UploadFile = File(...),

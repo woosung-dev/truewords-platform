@@ -4,22 +4,24 @@
 // 보내기는 기존 책갈피 공유 시트로 말씀 카드만 보낸다. 한 줄은 로그인하면 계정에 남기고(API-HD-115),
 // 비로그인은 이 탭에만 두었다가 로그인하면 계정으로 넘긴다(note/note-sync.ts).
 // 이 화면에서 고른 마음은 저장된 답(질문 흐름·관심사 바꾸기)을 바꾸지 않는다. 그 순간의 마음이라 카드 고르기에만 쓴다.
+// 단계는 폰의 뒤로 가기·새로고침과 맞추고, 고른 마음과 적던 글은 마칠 때까지 이 탭에 둔다(tab-flow.ts).
 import { Check, Info, Lock } from "lucide-react";
 import Link from "next/link";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import type { CardPublic } from "../../cards/api";
 import { type ShareOutcome, ShareSheet } from "../../cards/components/share-sheet";
-import { addGuestPray, newNoteId, type SendResult, savePrayNote } from "../../note/note-sync";
+import { addGuestPray, GUEST_MOVE_TEXT, newNoteId, type SendResult, savePrayNote } from "../../note/note-sync";
 import { useNoteSync } from "../../note/use-notes";
 import { useKstDate } from "../../use-kst-date";
-import { MOOD_OPTIONS } from "../options";
+import { isMoodId, MOOD_OPTIONS } from "../options";
 import { FALLBACK_REASON } from "../pick";
 import { NOTE_MAX_LENGTH } from "../storage";
-import { usePersonalCard } from "../use-personal";
+import { useFlowDraft, useStepHistory, writeFlowDraft } from "../tab-flow";
+import { type PersonalCardState, usePersonalCard } from "../use-personal";
 import { FirstWordBody, FirstWordReason } from "./first-word";
 
-type Step = "mood" | "card" | "note" | "share" | "done";
+const STEPS = ["mood", "card", "note", "share", "done"] as const;
+type Step = (typeof STEPS)[number];
 
 const STEP_LABEL: Record<Exclude<Step, "done">, string> = {
   mood: "1 / 4 · 마음",
@@ -39,8 +41,30 @@ const NOTE_DONE: Record<SendResult | "guest" | "sending", string> = {
   saved: "적은 한 줄은 내 계정에 남았어요.",
   retry: "적은 한 줄은 아직 보내지 못했어요. 연결되면 다시 보내요.",
   failed: "적은 한 줄을 저장하지 못했어요.",
-  guest: "적은 한 줄은 이 탭에만 있어요. 로그인하면 계정에 남아요.",
+  guest: `적은 한 줄은 지금 연 창에만 있어요. ${GUEST_MOVE_TEXT}`,
 };
+
+/** 마치기 전 탭 임시본. saved·savedId 는 이미 저장한 글 — 앞 단계로 돌아왔다 다시 와도 같은 글을 두 번 남기지 않고, 고쳤으면 앞 글을 바꾼다 */
+type PrayFlow = { date: string; mood: string | null; text: string; saved: string; savedId?: string };
+const FLOW = "pray";
+
+function parseFlow(raw: string): PrayFlow | null {
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (typeof data !== "object" || data === null) return null;
+    const { date, mood, text, saved, savedId } = data as Record<string, unknown>;
+    if (typeof date !== "string" || typeof text !== "string" || typeof saved !== "string") return null;
+    return {
+      date,
+      mood: typeof mood === "string" && isMoodId(mood) ? mood : null,
+      text: text.slice(0, NOTE_MAX_LENGTH),
+      saved,
+      savedId: typeof savedId === "string" ? savedId : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
 
 function StepHead({
   step,
@@ -73,18 +97,12 @@ function Bar({ children, isSplit = true }: { children: React.ReactNode; isSplit?
 const PRAY_FALLBACK_REASON = FALLBACK_REASON.replace("고르신 주제에", "고르신 마음에");
 
 function CardStep({
-  mood,
-  onCard,
+  state,
   titleRef,
 }: {
-  mood: string;
-  onCard: (card: CardPublic | null) => void;
+  state: PersonalCardState;
   titleRef: React.RefObject<HTMLHeadingElement | null>;
 }) {
-  const input = useMemo(() => ({ interests: [], moods: [mood] }), [mood]);
-  const state = usePersonalCard(input);
-  const card = state.status === "ready" ? state.card : null;
-  useEffect(() => onCard(card), [card, onCard]);
   const isFallback = state.status === "ready" && state.isFallback;
   // 겹치는 장이 없어 오늘 편성 카드로 돌아갔으면 "맞춘" 말씀이라고 부르지 않는다(질문 흐름 ResultStep 과 같은 규칙)
   const title = isFallback ? "오늘 말씀부터 드릴게요" : "지금 마음에 맞춘 말씀이에요";
@@ -139,58 +157,127 @@ function MoodRadios({ value, onChange }: { value: string | null; onChange: (id: 
   );
 }
 
-export function PrayScreen() {
-  const today = useKstDate();
-  const [step, setStep] = useState<Step>("mood");
-  const [mood, setMood] = useState<string | null>(null);
-  const [card, setCard] = useState<CardPublic | null>(null);
-  const [text, setText] = useState("");
+/** 보내기 단계. 시트가 열린 채 앞 단계로 돌아가면 시트와 안내도 함께 사라진다 */
+function ShareStep({
+  state,
+  onFinish,
+  titleRef,
+}: {
+  state: PersonalCardState;
+  onFinish: () => void;
+  titleRef: React.RefObject<HTMLHeadingElement | null>;
+}) {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const card = state.status === "ready" ? state.card : null;
+
+  function handleShareDone(outcome: ShareOutcome) {
+    if (outcome === "file" || outcome === "link" || outcome === "kakao") onFinish();
+    else setStatus(SHARE_STATUS[outcome] ?? null);
+  }
+
+  return (
+    <section className="col ps-form">
+      <StepHead
+        step="share"
+        title="이 말씀을 보낼까요?"
+        lede="말씀 카드만 보내요. 적은 한 줄은 함께 보내지 않아요."
+        titleRef={titleRef}
+      />
+      {card ? (
+        <article className="card malssum onb-word" aria-label={`${card.source_label} 단락`}>
+          <div className="src-line">
+            <div className="src">{card.source_label}</div>
+          </div>
+          <p className="scripture">{card.text}</p>
+        </article>
+      ) : (
+        <FirstWordBody state={state} />
+      )}
+      <p className="ps-bar__t ps-status" role="status" aria-live="polite">
+        {status}
+      </p>
+      <Bar>
+        <button type="button" className="btn btn-ghost" onClick={onFinish}>
+          보내지 않고 마치기
+        </button>
+        <button type="button" className="btn btn-primary" disabled={!card} onClick={() => setIsSheetOpen(true)}>
+          보내기
+        </button>
+      </Bar>
+      {isSheetOpen && card && <ShareSheet card={card} onClose={() => setIsSheetOpen(false)} onDone={handleShareDone} />}
+    </section>
+  );
+}
+
+export function PrayScreen() {
+  const today = useKstDate();
+  const [reached, goTo] = useStepHistory();
+  const [edited, setEdited] = useState<PrayFlow | null>(null);
+  const resumed = useFlowDraft(FLOW, parseFlow);
+  const draft = edited ?? (resumed?.date === today ? resumed : { date: today, mood: null, text: "", saved: "" });
+  const { mood, text } = draft;
+  // 마음을 고르지 않고는 다음으로 갈 수 없다 — 임시본이 사라진 채 다시 열렸으면 마음부터 고른다
+  const step: Step = (reached < STEPS.length - 1 && !mood ? STEPS[0] : STEPS[reached]) ?? STEPS[0];
+  // 같은 마음이면 같은 장이 나온다(주 단위 씨앗) — 새로고침해도 읽던 장이 이어진다
+  const input = useMemo(() => ({ interests: [], moods: mood ? [mood] : [] }), [mood]);
+  const state = usePersonalCard(input);
+  const card = state.status === "ready" ? state.card : null;
   const { user } = useCurrentUser();
   const userId = user?.id ?? null;
   useNoteSync(userId);
   // 한 줄을 보낸 결과. 마침 화면 문구에 쓴다(guest 는 이 탭에 둠)
   const [noteResult, setNoteResult] = useState<SendResult | "guest" | "sending" | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const hasMoved = useRef(false);
+  const shownStep = useRef(step);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 단계가 바뀔 때마다 새 제목으로 옮긴다
   useEffect(() => {
-    if (!hasMoved.current) return;
+    if (shownStep.current === step) return;
+    shownStep.current = step;
     // 단계 전환은 애니메이션 없이 바꾸고 새 제목으로 포커스를 옮긴다
     window.scrollTo(0, 0);
     titleRef.current?.focus();
   }, [step]);
 
-  function go(next: Step) {
-    hasMoved.current = true;
-    setStatus(null);
-    setStep(next);
+  function update(patch: Partial<PrayFlow>) {
+    const next = { ...draft, ...patch };
+    setEdited(next);
+    writeFlowDraft(FLOW, next);
   }
 
-  function saveAndGo(next: Step) {
+  const go = (next: Step) => goTo(STEPS.indexOf(next));
+
+  function receive() {
+    // 이미 남긴 한 줄이 있으면 새 장에는 빈칸으로 시작한다
+    if (draft.saved) update({ text: "", saved: "", savedId: undefined });
+    go("card");
+  }
+
+  function saveNote() {
     const value = text.trim().slice(0, NOTE_MAX_LENGTH);
-    if (value) {
-      const draft = { id: newNoteId(), note_date: today, card_id: card?.id ?? null, text: value };
+    if (value && value !== draft.saved) {
+      const note = {
+        id: newNoteId(),
+        note_date: today,
+        card_id: card?.id ?? null,
+        text: value,
+        replaces: draft.savedId,
+      };
       if (userId) {
         setNoteResult("sending");
-        void savePrayNote(userId, draft).then(setNoteResult);
+        void savePrayNote(userId, note).then(setNoteResult);
       } else {
-        addGuestPray(draft);
+        addGuestPray(note);
         setNoteResult("guest");
       }
+      update({ saved: value, savedId: note.id });
     }
-    go(next);
+    go("share");
   }
 
-  function handleShareDone(outcome: ShareOutcome) {
-    if (outcome === "file" || outcome === "link" || outcome === "kakao") {
-      setIsSheetOpen(false);
-      go("done");
-      return;
-    }
-    setStatus(SHARE_STATUS[outcome] ?? null);
+  function finish() {
+    writeFlowDraft(FLOW, null);
+    go("done");
   }
 
   const hasNote = text.trim().length > 0;
@@ -204,20 +291,20 @@ export function PrayScreen() {
           lede="기도 뒤나 하루를 마칠 때 한 장 받아 보세요. 마음 하나를 고르면 그에 맞는 말씀을 드려요."
           titleRef={titleRef}
         />
-        <MoodRadios value={mood} onChange={setMood} />
+        <MoodRadios value={mood} onChange={(id) => update({ mood: id })} />
         <Bar isSplit={false}>
           <p className="ps-bar__t">고른 마음은 말씀을 고르는 데만 써요</p>
-          <button type="button" className="btn btn-primary" disabled={!mood} onClick={() => go("card")}>
+          <button type="button" className="btn btn-primary" disabled={!mood} onClick={receive}>
             말씀 받기
           </button>
         </Bar>
       </section>
     );
 
-  if (step === "card" && mood)
+  if (step === "card")
     return (
       <section className="col ps-form">
-        <CardStep mood={mood} onCard={setCard} titleRef={titleRef} />
+        <CardStep state={state} titleRef={titleRef} />
         <Bar>
           <Link className="btn btn-ghost" href="/">
             여기서 마치기
@@ -236,7 +323,7 @@ export function PrayScreen() {
         <div className="ps-memo">
           <div className="ps-memo__h">
             <label htmlFor="ps-note">내 메모</label>
-            <span className="badge">{userId ? "내 계정에 남아요" : "로그인하면 계정에 남아요"}</span>
+            <span className="badge">{userId ? "내 계정에 남아요" : "지금 연 창에만"}</span>
           </div>
           <textarea
             id="ps-note"
@@ -244,7 +331,7 @@ export function PrayScreen() {
             rows={4}
             maxLength={NOTE_MAX_LENGTH}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => update({ text: event.target.value })}
             aria-describedby="ps-note-count ps-note-store"
           />
           <p className="ps-memo__count" id="ps-note-count">
@@ -253,59 +340,28 @@ export function PrayScreen() {
         </div>
         <p className="onb-why onb-why--store" id="ps-note-store">
           <Lock size={20} aria-hidden="true" />
-          <span>{userId ? "적은 한 줄은 내 계정에 남아요" : "적은 한 줄은 로그인하면 계정에 남아요"}</span>
+          <span>
+            {userId ? "적은 한 줄은 내 계정에 남아요" : `적은 한 줄은 지금 연 창에만 있어요. ${GUEST_MOVE_TEXT}`}
+          </span>
         </p>
         <Bar>
           <button type="button" className="btn btn-ghost" onClick={() => go("share")}>
             적지 않고 넘어가기
           </button>
-          <button type="button" className="btn btn-primary" disabled={!hasNote} onClick={() => saveAndGo("share")}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!hasNote || state.status === "loading"}
+            onClick={saveNote}
+          >
             다음
           </button>
         </Bar>
       </section>
     );
 
-  if (step === "share" && card)
-    return (
-      <section className="col ps-form">
-        <StepHead
-          step="share"
-          title="이 말씀을 보낼까요?"
-          lede="말씀 카드만 보내요. 적은 한 줄은 함께 보내지 않아요."
-          titleRef={titleRef}
-        />
-        <article className="card malssum onb-word" aria-label={`${card.source_label} 단락`}>
-          <div className="src-line">
-            <div className="src">{card.source_label}</div>
-          </div>
-          <p className="scripture">{card.text}</p>
-        </article>
-        <p className="ps-bar__t ps-status" role="status" aria-live="polite">
-          {status}
-        </p>
-        <Bar>
-          <button type="button" className="btn btn-ghost" onClick={() => go("done")}>
-            보내지 않고 마치기
-          </button>
-          <button type="button" className="btn btn-primary" onClick={() => setIsSheetOpen(true)}>
-            보내기
-          </button>
-        </Bar>
-        {isSheetOpen && <ShareSheet card={card} onClose={() => setIsSheetOpen(false)} onDone={handleShareDone} />}
-      </section>
-    );
+  if (step === "share") return <ShareStep state={state} onFinish={finish} titleRef={titleRef} />;
 
-  // 마침 (또는 카드 없이 들어온 단계는 처음으로)
-  if (step !== "done") {
-    return (
-      <section className="col ps-form">
-        <button type="button" className="btn btn-line" onClick={() => go("mood")}>
-          처음부터 다시
-        </button>
-      </section>
-    );
-  }
   return (
     <section className="col ps-form ps-done">
       <h2 className="ps-head__t" ref={titleRef} tabIndex={-1}>

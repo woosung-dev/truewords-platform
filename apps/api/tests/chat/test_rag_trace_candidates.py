@@ -271,3 +271,9 @@ def test_rrf_self_check_counts_mismatch_between_debug_ranks_and_fused() -> None:
     assert count_rrf_mismatches(_tier_views(c, debug)) == 1
     _, warnings = build_candidates(c, debug, search_output=fused, rerank_output=None, context_slice=None)
     assert "rrf_mismatch:1" in warnings
+
+    # 고르게 찾기 점수는 cosine 이라 RRF 와 비교하지도, RRF 점수로 보여 주지도 않는다.
+    c.tiers[0].scored_by_similarity = True
+    assert count_rrf_mismatches(_tier_views(c, debug)) == 0
+    rows, _ = build_candidates(c, debug, search_output=fused, rerank_output=None, context_slice=None)
+    assert {row.rrf_score for row in rows} == {None}

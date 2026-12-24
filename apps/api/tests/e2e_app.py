@@ -67,6 +67,7 @@ class FixtureChatService(ChatService):
         answer = "".join(event["data"]["text"] for event in events if event["event"] == "chunk")
         sources = next(event["data"] for event in events if event["event"] == "sources")
         # 실제 PersistStage 처럼 적용 모드와 인용을 남긴다 — 훈독 공개 신청(위기 답·근거 없음 차단)을 E2E 에서 지나야 한다.
+        await self.session_stage.save(context)
         message = await self.chat_repo.create_message(
             SessionMessage(
                 session_id=context.session.id,

@@ -34,6 +34,11 @@ NOT_DONE = "오늘 네 단계 훈독을 마친 뒤 나눌 수 있어요"
 NOT_FOUND = "나눔을 찾을 수 없어요"
 
 
+def _is_emptied(share: MeditationShare) -> bool:
+    """본인이 내린 숨김 나눔 — 본문은 없고 관리자의 숨김만 남아 있다."""
+    return not (share.marked or share.find_text or share.act_text)
+
+
 def _item(share: MeditationShare, name: str, viewer: uuid.UUID | None) -> MeditationShareItem:
     return MeditationShareItem(
         id=share.id,
@@ -77,7 +82,7 @@ class MeditationShareService:
         today = self.today_fn()
         content_id = await self.repo.scheduled_content(today)
         share = await self.repo.get_mine(user.id, today, content_id) if content_id else None
-        if share is None:
+        if share is None or _is_emptied(share):
             return MyMeditationShare(share=None)
         return MyMeditationShare(
             share=_item(share, user.display_name, user.id),
@@ -105,9 +110,17 @@ class MeditationShareService:
     async def unshare(self, user: User) -> None:
         today = self.today_fn()
         content_id = await self.repo.scheduled_content(today)
-        share = await self.repo.get_mine(user.id, today, content_id) if content_id else None
-        if share is not None:
-            await self.repo.delete(share)
+        # 관리자가 같은 순간 숨기면 상태를 읽은 뒤 지우는 사이에 숨김이 사라진다 — 행을 잠그고 읽는다.
+        share = await self.repo.get_mine(user.id, today, content_id, lock=True) if content_id else None
+        if share is None:
+            return
+        if share.status == "hidden":
+            # 행을 지우면 다시 나눌 때 관리자의 숨김이 풀린다. 본문만 비우고 숨김 상태는 남긴다.
+            share.marked, share.find_text, share.act_text = [], "", ""
+            share.updated_at = utcnow()
+            await self.repo.save(share)
+            return
+        await self.repo.delete(share)
 
     # --- 관리자 -------------------------------------------------------------
 
@@ -135,7 +148,7 @@ class MeditationShareService:
     async def admin_set_status(
         self, share_id: uuid.UUID, status: ShareStatus, audit: AdminService, actor: uuid.UUID
     ) -> MeditationShareAdminItem:
-        row = await self.repo.get(share_id)
+        row = await self.repo.get_locked(share_id)
         if row is None:
             raise NotFoundError(NOT_FOUND)
         share, _ = row
@@ -150,4 +163,7 @@ class MeditationShareService:
             target_id=share.id,
             changes={"status": status},
         )
-        return self._admin(row)
+        item = self._admin(row)
+        if status == "visible" and _is_emptied(share):
+            await self.repo.delete(share)  # 본인이 이미 내렸다 — 숨김을 풀면 남길 것이 없다
+        return item

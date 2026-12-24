@@ -2,16 +2,20 @@
 
 import os
 import time
+import traceback
 import uuid
 from unittest.mock import AsyncMock
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import event, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlmodel import SQLModel, select
+from sqlmodel import SQLModel, col, select
 from testcontainers.core.container import DockerContainer
 
 import app.main  # noqa: F401 — 모든 FK 모델 등록
+from app.core.common.database import drop_values_from_error
+from app.core.common.database import engine as app_engine
 from app.modules.admin.models import AdminAuditLog, AdminUser
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
@@ -162,7 +166,7 @@ async def test_admin_write_and_audit_commit_together(database, case, failure, mo
         repo = AdminRepository(session)
         audit = AdminService(repo)
         operation, model = await prepare(session, case, audit, actor.id)
-        before = [row.model_dump() for row in (await session.execute(select(model).order_by(model.id))).scalars()]
+        before = [row.model_dump() for row in (await session.execute(select(model).order_by(col(model.id)))).scalars()]
         if failure:
             monkeypatch.setattr(
                 repo,
@@ -175,7 +179,7 @@ async def test_admin_write_and_audit_commit_together(database, case, failure, mo
             await operation()
     # 같은 identity map을 보지 않고 새 연결에서 확정된 결과를 확인한다.
     async with database() as fresh:
-        after = [row.model_dump() for row in (await fresh.execute(select(model).order_by(model.id))).scalars()]
+        after = [row.model_dump() for row in (await fresh.execute(select(model).order_by(col(model.id)))).scalars()]
         logs = list((await fresh.execute(select(AdminAuditLog))).scalars())
         if failure:
             assert after == before
@@ -206,3 +210,24 @@ async def test_failed_mutation_does_not_add_audit(database, case, monkeypatch):
     async with database() as fresh:
         assert len(list((await fresh.execute(select(model))).scalars())) == 1
         assert len(list((await fresh.execute(select(AdminAuditLog))).scalars())) == 1
+
+
+async def test_database_errors_do_not_carry_member_text(postgres_url):
+    """실패한 문장의 예외를 로그처럼 원인까지 펼쳐도 회원이 쓴 글은 없고, 어떤 제약에 걸렸는지는 남는다."""
+    engine = create_async_engine(postgres_url, hide_parameters=True)
+    event.listen(engine.sync_engine, "handle_error", drop_values_from_error)
+    logged: list[str] = []
+    try:
+        for value in ("비밀 기도", "비밀 기도 \ud83d"):  # 겹친 값(DETAIL) · 저장할 수 없는 글자(DataError)
+            with pytest.raises(DBAPIError) as caught:
+                async with engine.begin() as conn:
+                    await conn.execute(text("CREATE TEMP TABLE probe (word text CONSTRAINT uq_probe_word UNIQUE)"))
+                    for _ in range(2):
+                        await conn.execute(text("INSERT INTO probe VALUES (:word)"), {"word": value})
+            logged.append("".join(traceback.format_exception(caught.value)))
+    finally:
+        await engine.dispose()
+    assert "uq_probe_word" in logged[0] and "UniqueViolationError" in logged[0]
+    assert "DataError" in logged[1]
+    assert not any("비밀 기도" in entry for entry in logged)
+    assert event.contains(app_engine.sync_engine, "handle_error", drop_values_from_error)

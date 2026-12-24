@@ -940,4 +940,5 @@ class AiDailyService:
         path = self.media_dir / image.filename
         if not path.is_file():
             raise NotFoundError(IMAGE_NOT_FOUND)
+        await self.repo.commit()  # 파일을 보내는 동안 커넥션을 쥐지 않는다
         return path, image.mime_type

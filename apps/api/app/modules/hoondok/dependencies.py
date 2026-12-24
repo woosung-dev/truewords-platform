@@ -11,7 +11,7 @@ from app.core.common.database import get_async_session
 from app.core.config import settings
 from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
 from app.modules.admin.answer_term_service import AnswerTermRuleService
-from app.modules.chat.dependencies import get_chat_repository, get_ingestion_repository
+from app.modules.chat.dependencies import get_ingestion_repository
 from app.modules.chat.repository import ChatRepository
 from app.modules.chat.service import ChatService
 from app.modules.chatbot.dependencies import get_chatbot_service
@@ -69,6 +69,7 @@ from app.modules.hoondok.user_prefs.user_prefs_repository import UserPrefsReposi
 from app.modules.hoondok.user_prefs.user_prefs_service import UserPrefsService
 from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
 from app.modules.hoondok.weekly.weekly_service import WeeklyBookmarkService
+from app.modules.identity.repository import lock_against_deletion
 from app.modules.pipeline.facade import IngestionJobRepository
 from app.modules.qdrant import get_raw_client  # raw httpx — SDK HTTP/2 hang 회피 (docs/dev-log/47)
 
@@ -325,7 +326,7 @@ async def get_ask_service(repo: AskRepository = Depends(get_ask_repository)) -> 
 
 
 async def get_ask_chat_service(
-    chat_repo: ChatRepository = Depends(get_chat_repository),
+    session: AsyncSession = Depends(get_async_session),
     chatbot_service: ChatbotService = Depends(get_chatbot_service),
     ingestion_repo: IngestionJobRepository = Depends(get_ingestion_repository),
     term_rule_service: AnswerTermRuleService = Depends(get_answer_term_rule_service),
@@ -336,7 +337,7 @@ async def get_ask_chat_service(
     보관되고, 비슷한 첫 질문을 한 다른 계정에 그 답이 그대로 나갈 수 있다(비공개 = 내 계정에서만, DEC-PWA-025 2차).
     """
     return ChatService(
-        chat_repo=chat_repo,
+        chat_repo=ChatRepository(session, owner_guard=lock_against_deletion),
         chatbot_service=chatbot_service,
         cache_service=None,
         ingestion_repo=ingestion_repo,

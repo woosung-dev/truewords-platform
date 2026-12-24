@@ -1,12 +1,19 @@
 """Query Metadata Extractor 테스트.
 
 질문에서 권/날짜/페이지를 정규식으로 추출하고,
-Qdrant filter must 조건으로 변환하는 로직을 검증한다.
+말씀선집 권 번호를 실제 payload volume 이름으로 푸는 로직을 검증한다.
 """
 
+from unittest.mock import AsyncMock
+
+import pytest
+
+from app.modules.qdrant import FacetHit
+from app.modules.search import metadata_extractor
 from app.modules.search.metadata_extractor import (
-    build_metadata_filter_conditions,
     extract_query_metadata,
+    index_series_volumes,
+    resolve_series_volumes,
 )
 
 # --- extract_query_metadata: 권번호 ---
@@ -24,16 +31,12 @@ def test_extract_volume_malssum_prefix_with_je():
     assert meta == {"volume_num": 56}
 
 
-def test_extract_volume_je_prefix():
-    """'제56권' 패턴 (말씀선집 단어 없음)."""
-    meta = extract_query_metadata("제56권에서 가정맹세 관련 말씀")
-    assert meta == {"volume_num": 56}
-
-
-def test_extract_volume_standalone():
-    """단독 'N권' 패턴."""
-    meta = extract_query_metadata("56권에서 알려주세요")
-    assert meta == {"volume_num": 56}
+@pytest.mark.parametrize(
+    "question", ["제3권에서 가정맹세 관련 말씀", "56권에서 알려주세요", "책 3권만 추천해 주세요", "말씀정선집 5권 내용"]
+)
+def test_extract_volume_requires_series_word(question):
+    """'말씀선집' 이라는 말이 없으면 권 번호로 보지 않는다 — 다른 책의 권이거나 권 수일 수 있다."""
+    assert extract_query_metadata(question) == {}
 
 
 def test_extract_volume_three_digit():
@@ -43,8 +46,8 @@ def test_extract_volume_three_digit():
 
 
 def test_extract_volume_one_digit():
-    """1자리 권번호 — payload zero-pad 와 매칭되도록 int 보존."""
-    meta = extract_query_metadata("5권에서 알려주세요")
+    """1자리 권번호."""
+    meta = extract_query_metadata("말씀선집 5권에서 알려주세요")
     assert meta == {"volume_num": 5}
 
 
@@ -134,34 +137,58 @@ def test_extract_empty_string():
     assert extract_query_metadata("") == {}
 
 
-# --- build_metadata_filter_conditions ---
+# --- resolve_series_volumes: 권 번호 → payload volume 이름 ---
+
+_NAMES = [
+    "말씀선집 207 권.pdf",
+    "말씀선집   056권.pdf",
+    "말씀선집 493.pdf",
+    "참어머님 말씀정선집 3권.pdf",
+    "천성경.pdf",
+]
 
 
-def test_build_filter_volume_zfill_two_digit():
-    """volume_num 56 → '056' exact match (zfill 적용, _extract_volume 형식)."""
-    conditions = build_metadata_filter_conditions({"volume_num": 56})
-    assert conditions == [{"key": "volume", "match": {"value": "056"}}]
+def _client(names=(), error=None) -> AsyncMock:
+    client = AsyncMock()
+    client.facet = AsyncMock(return_value=[FacetHit(value=n, count=1) for n in names], side_effect=error)
+    return client
 
 
-def test_build_filter_volume_zfill_one_digit():
-    """volume_num 5 → '005' (거짓 양성 방지: '005' 만 매칭, '015/025/...' 제외)."""
-    conditions = build_metadata_filter_conditions({"volume_num": 5})
-    assert conditions == [{"key": "volume", "match": {"value": "005"}}]
+@pytest.fixture(autouse=True)
+def _clear_volume_cache():
+    metadata_extractor._series_volume_cache.clear()
+    yield
+    metadata_extractor._series_volume_cache.clear()
 
 
-def test_build_filter_volume_three_digit():
-    """volume_num 200 → '200' (zfill 효과 없음)."""
-    conditions = build_metadata_filter_conditions({"volume_num": 200})
-    assert conditions == [{"key": "volume", "match": {"value": "200"}}]
+def test_index_series_volumes_normalizes_spacing_and_zero_padding():
+    """공백·0 채움·'권' 유무가 달라도 같은 권 번호로 읽고, 말씀선집이 아닌 책은 뺀다."""
+    assert index_series_volumes(_NAMES) == {
+        207: ["말씀선집 207 권.pdf"],
+        56: ["말씀선집   056권.pdf"],
+        493: ["말씀선집 493.pdf"],
+    }
 
 
-def test_build_filter_empty_meta():
-    """빈 dict → 빈 conditions."""
-    assert build_metadata_filter_conditions({}) == []
+async def test_resolve_series_volumes_maps_number_to_real_name_and_reads_list_once():
+    client = _client(_NAMES)
+    assert await resolve_series_volumes(client, "c", {"volume_num": 56}) == ["말씀선집   056권.pdf"]
+    assert await resolve_series_volumes(client, "c", {"volume_num": 207}) == ["말씀선집 207 권.pdf"]
+    client.facet.assert_awaited_once()
 
 
-def test_build_filter_only_volume_used_now():
-    """현재는 volume 만 적용. year/month/day/page 는 보류 (date payload 11.5% 한계)."""
-    conditions = build_metadata_filter_conditions({"volume_num": 56, "year": 1975, "month": 9, "day": 22, "page": 123})
-    # volume 만 1개 condition 생성, _extract_volume 형식
-    assert conditions == [{"key": "volume", "match": {"value": "056"}}]
+async def test_resolve_series_volumes_without_number_skips_lookup():
+    client = _client(_NAMES)
+    assert await resolve_series_volumes(client, "c", {"year": 1975}) is None
+    client.facet.assert_not_awaited()
+
+
+async def test_resolve_series_volumes_unknown_number_means_no_filter():
+    assert await resolve_series_volumes(_client(_NAMES), "c", {"volume_num": 999}) is None
+
+
+@pytest.mark.parametrize("failing", [_client(error=RuntimeError("qdrant down")), _client()])
+async def test_resolve_series_volumes_does_not_keep_failed_or_empty_list(failing):
+    """목록을 못 읽거나 비어 있으면 필터 없이 가고, 다음 질문에서 다시 읽는다."""
+    assert await resolve_series_volumes(failing, "c", {"volume_num": 56}) is None
+    assert await resolve_series_volumes(_client(_NAMES), "c", {"volume_num": 56}) == ["말씀선집   056권.pdf"]

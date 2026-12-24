@@ -33,6 +33,7 @@ _PAYLOAD_INDEXES: list[tuple[str, str]] = [
     ("created_at", "float"),
     ("corpus_updated_at", "float"),  # ingestion 갱신 시 stale 처리용
     ("embedding_model", "keyword"),  # 모델 변경 시 자동 무효화
+    ("prompt_version", "keyword"),  # 프롬프트 변경 시 자동 무효화
 ]
 
 

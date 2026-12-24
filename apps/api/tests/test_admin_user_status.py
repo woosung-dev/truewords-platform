@@ -212,6 +212,7 @@ async def test_inactive_account_cannot_login_403():
     user.hashed_password = hash_password("pw12345")
     repo = MagicMock()
     repo.get_user_by_email = AsyncMock(return_value=user)
+    repo.commit = AsyncMock()
 
     with pytest.raises(HTTPException) as exc_info:
         await AdminService(repo).login(AdminLoginRequest(email=user.email, password="pw12345"))
@@ -287,3 +288,26 @@ async def test_status_endpoint_returns_updated_state():
     kwargs = service.set_admin_active_with_audit.await_args.kwargs
     assert kwargs["user_id"] == target_id
     assert kwargs["is_active"] is False
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [("POST", "/admin/users"), ("PATCH", "/admin/users/00000000-0000-0000-0000-000000000001/status")],
+)
+def test_viewer_cannot_create_or_reactivate_admins(method: str, path: str):
+    """게이트는 이메일만 본다 — 조회 역할이 더 높은 역할의 계정을 만들거나 켜지 못하게 역할도 확인한다."""
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    app.dependency_overrides[get_current_admin] = lambda: {
+        "user_id": uuid.uuid4(),
+        "role": "viewer",
+        "email": "demo-admin@example.com",
+    }
+    try:
+        body = {"email": "new@example.com", "password": "secret-pw", "role": "super_admin", "is_active": True}
+        res = TestClient(app).request(method, path, json=body, headers={"X-Requested-With": "XMLHttpRequest"})
+    finally:
+        app.dependency_overrides.pop(get_current_admin, None)
+    assert res.status_code == 403

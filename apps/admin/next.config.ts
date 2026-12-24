@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, "../.."),
   transpilePackages: ["@truewords/api-client-ts"],
+  // 이미지 최적화(/_next/image)는 쓰지 않는다. 켜 두면 누구나 변환을 되풀이시켜 CPU·디스크를 쓸 수 있어 닫는다(404).
+  images: { unoptimized: true },
   experimental: { proxyClientMaxBodySize: "200mb" },
   async headers() {
     // 다른 사이트가 로그인 상태(운영 쿠키 SameSite=None)로 관리자 화면을 틀에 넣어 클릭을 유도하지 못하게 한다(보안 점검).

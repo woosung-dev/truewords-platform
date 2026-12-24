@@ -1,6 +1,7 @@
+import { ApiError } from "@truewords/api-client-ts";
 import type { InquiryInput, InquiryReceipt } from "@truewords/api-client-ts/types";
 import { CheckCircle, Undo2 } from "lucide-react";
-import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { hoondokRequest } from "../api-client";
 
 type Point = [number, number];
@@ -128,7 +129,12 @@ function Editor({
   );
 }
 
-export function Feedback() {
+export function Feedback({
+  onDirtyChange,
+}: {
+  /** 보내지 않은 글이나 표시한 화면이 있는지 — 창이 닫기 전에 묻는다 */
+  onDirtyChange: (isDirty: boolean) => void;
+}) {
   const [source, setSource] = useState<HTMLCanvasElement | null>(null);
   const [image, setImage] = useState<string>();
   const [kind, setKind] = useState<InquiryInput["kind"]>("question");
@@ -136,6 +142,11 @@ export function Feedback() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const isDirty = !sent && (message.trim() !== "" || image !== undefined || source !== null);
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
   async function capture() {
     setBusy(true);
     setError("");
@@ -176,8 +187,14 @@ export function Feedback() {
       });
       if (!result?.id) throw Error();
       setSent(true);
-    } catch {
-      setError("접수하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } catch (error) {
+      // 사진 보관 한도에 닿으면 서버가 사진만 거절한다 — 글은 보낼 수 있다고 알린다.
+      const photoRefused = image && error instanceof ApiError && error.status === 503;
+      setError(
+        photoRefused
+          ? "지금은 사진을 받을 수 없어요. 사진을 빼고 보내 주세요."
+          : "접수하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      );
     } finally {
       setBusy(false);
     }

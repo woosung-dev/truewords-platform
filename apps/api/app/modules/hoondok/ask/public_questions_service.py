@@ -13,6 +13,7 @@
   훈독 AI 질문은 POST /hoondok/ask/stream 으로만 계정 세션에 묶인다(DEC-PWA-025 2차).
 """
 
+import asyncio
 import re
 import secrets
 import uuid
@@ -26,6 +27,7 @@ from app.core.common.clock import KST, today_kst, utcnow
 from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.modules.admin.service import AdminService
 from app.modules.chat.models import MessageRole
+from app.modules.chat.prompt import cited_numbers
 from app.modules.hoondok.ask.public_questions_feed import (
     BLOCK_SIZE,
     HOT_WINDOW_DAYS,
@@ -60,6 +62,7 @@ from app.modules.hoondok.ask.public_questions_schemas import (
     PublicQuestionSummary,
 )
 from app.modules.hoondok.models import PublicQuestion
+from app.modules.safety.rate_limiter import RateLimiter
 
 PUBLIC_STATUS = "published"
 MAX_PINNED = 10
@@ -70,7 +73,6 @@ PIN_SET_MISMATCH = "고정된 질문 전체를 한 번씩만 보내야 해요"
 BULK_DUPLICATE = "같은 질문을 두 번 보낼 수 없어요"
 MAX_CURSOR_LENGTH = 9
 MAX_CURSOR_OFFSET = 100_000
-SOURCE_LIMIT = 3
 PREVIEW_LENGTH = 120
 SETTINGS_AUDIT_ID = uuid.UUID(int=1)  # 설정은 한 행(id=1)뿐이라 감사 대상 id 를 고정한다
 NOT_FOUND = "질문을 찾을 수 없어요"
@@ -162,6 +164,10 @@ async def _build_feed_items(repo: PublicQuestionRepository, today: date) -> list
     return [{"id": question_id, "reason": reason} for question_id, reason in build_feed(candidates, today)]
 
 
+# 편성은 한 요청만 만들고 나머지는 기다렸다가 읽는다. API 는 프로세스 하나라 프로세스 안 잠금이면 된다.
+_feed_lock = asyncio.Lock()
+
+
 async def ordered_public_ids(repo: PublicQuestionRepository, today: date, keyword: str | None) -> list[tuple[str, str]]:
     """오늘 공개 목록 전체 순서 (id, 이유). 편성이 없으면 만든다(커밋).
 
@@ -172,7 +178,11 @@ async def ordered_public_ids(repo: PublicQuestionRepository, today: date, keywor
     unpinned = {question_id: published_at for question_id, pin, published_at in keys if pin is None}
     feed = await repo.get_feed(today)
     if feed is None:
-        feed = await repo.insert_feed(today, await _build_feed_items(repo, today))
+        await repo.release()
+        async with _feed_lock:
+            feed = await repo.get_feed(today)
+            if feed is None:
+                feed = await repo.insert_feed(today, await _build_feed_items(repo, today))
     ordered = [(question_id, "pinned") for _, question_id in pinned]
     ordered += [(item["id"], item["reason"]) for item in feed.items if item["id"] in unpinned]
     placed = {question_id for question_id, _ in ordered}
@@ -219,9 +229,10 @@ class PublicQuestionService:
         question = await self.repo.get_question_before(answer)
         if question is None:
             raise NotFoundError("질문을 찾을 수 없어요")
-        citations = await self.repo.list_citations(message_id, SOURCE_LIMIT)
+        citations = await self.repo.list_citations(message_id)
         if not citations:
             raise ConflictError(NO_EVIDENCE)
+        cited = [(n, citations[n - 1]) for n in cited_numbers(answer.content, len(citations))]
         row = PublicQuestion(
             id=new_slug(),
             user_id=user_id,
@@ -229,7 +240,13 @@ class PublicQuestionService:
             question=question.content,
             answer_md=answer.content,
             sources=[
-                {"source": c.source, "volume": c.volume_raw or str(c.volume), "text": c.text_snippet} for c in citations
+                {
+                    "source": c.source,
+                    "volume": c.volume_raw or str(c.volume),
+                    "text": c.text_snippet,
+                    "citation_number": n,
+                }
+                for n, c in cited
             ],
             answer_mode=answer.resolved_answer_mode,
             status="pending",
@@ -302,7 +319,7 @@ class PublicQuestionService:
         조회자 식별은 서버가 정한다 — 클라이언트가 보내는 값으로 조회 수를 부풀릴 수 없다.
         """
         await self._published(question_id)
-        key = viewer_key("u", user_id) if user_id is not None else viewer_key("ip", client_ip)
+        key = viewer_key("u", user_id) if user_id is not None else viewer_key("ip", RateLimiter.bucket(client_ip))
         await self.repo.record_view(question_id, key, self.today_fn())
 
     async def put_bookmark(self, user_id: uuid.UUID, question_id: str) -> None:

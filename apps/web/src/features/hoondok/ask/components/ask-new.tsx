@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Globe, Lock, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { useLeaveGuard } from "@/components/hoondok";
 import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet";
 import { canGoBackInApp } from "@/features/hoondok/nav-history";
 import { useCurrentUser } from "@/features/identity/use-current-user";
@@ -20,7 +21,7 @@ import { AskLoginGate, AskQuotaNote, useAskQuota } from "./ask-gate";
 import { ModeSheet } from "./mode-sheet";
 
 const HELP =
-  "훈독 AI는 협회 말씀 자료 안에서만 근거를 찾아 답합니다. 근거를 찾지 못하면 답하지 않습니다. 교리 판정이나 위기 상황은 전문 상담을 안내합니다.";
+  "훈독 AI는 협회 말씀 자료에서 근거를 찾아 답합니다. 근거를 찾지 못하면 해설 기준으로만 짧게 답하고 그렇게 표시하거나, 찾지 못했다고 알려 드립니다. 교리 판정이 필요하거나 마음이 많이 힘들 때는 부모님이나 가까운 공직자님과의 상담을 권합니다.";
 const PLACEHOLDER = "말씀이나 신앙 생활에 대해 편하게 적어 주세요";
 
 type AskVisibility = "private" | "public";
@@ -115,6 +116,11 @@ function AskNewForm({ initial }: { initial: AskNewInitial }) {
   const shownVisibility: AskVisibility = visibility === "public" && !isPastoral ? "public" : "private";
   const canSend = Boolean(user) && Boolean(text) && !isTooLong && !quota.isExhausted;
   const isGate = !user && !isLoading;
+  // 다른 화면이 채워 준 문장 그대로면 잃는 것이 없다. 로그인 안내에서는 글을 이 탭에 맡겨 두므로(keepDraft) 묻지 않는다
+  const guard = useLeaveGuard({
+    isDirty: !isGate && text !== "" && text !== initial.question.trim(),
+    body: "아직 보내지 않은 질문이 사라져요. 되돌릴 수 없어요.",
+  });
 
   // 로그인에서 돌아왔으면 맡겨 둔 문장을 되찾는다(서버 렌더와 어긋나지 않게 마운트 뒤에 읽는다)
   useEffect(() => {
@@ -131,8 +137,10 @@ function AskNewForm({ initial }: { initial: AskNewInitial }) {
 
   // 말씀 단락·훈독 완료에서 열었으면 그 자리로 돌아간다. 이 탭에서 바로 연 화면이면(앱 안 앞 기록 없음) AI 질문 홈으로.
   function handleClose() {
-    if (canGoBackInApp()) router.back();
-    else router.push("/ask");
+    guard.requestLeave(() => {
+      if (canGoBackInApp()) router.back();
+      else router.push("/ask");
+    });
   }
 
   function handleSubmit(event: React.FormEvent) {
@@ -150,7 +158,7 @@ function AskNewForm({ initial }: { initial: AskNewInitial }) {
       () => void queryClient.invalidateQueries({ queryKey: ASKS_KEY }),
     );
     // 새 질문 화면은 기록에 남기지 않는다 — 답에서 뒤로 가면 이 화면을 연 자리로 돌아간다
-    router.replace(`/ask/${key}`);
+    guard.leave(() => router.replace(`/ask/${key}`));
   }
 
   if (isGate) {
@@ -284,6 +292,7 @@ function AskNewForm({ initial }: { initial: AskNewInitial }) {
           {isPastoral && <p className="ask-opts__gate">마음 돌봄으로 답하는 질문은 공개하지 않아요.</p>}
         </ReaderSheet>
       )}
+      {guard.confirm}
     </form>
   );
 }

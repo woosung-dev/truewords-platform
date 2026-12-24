@@ -6,6 +6,7 @@ from sqlalchemy import delete, select
 from sqlmodel import col
 
 from app.modules.hoondok.user_prefs_models import CardPhotoRow, UserPrefsRow
+from app.modules.identity.repository import lock_against_deletion
 
 
 class UserPrefsRepository:
@@ -38,8 +39,12 @@ class UserPrefsRepository:
         query = select(CardPhotoRow).where(col(CardPhotoRow.user_id) == user_id).order_by(col(CardPhotoRow.slot))
         return list((await self.session.execute(query)).scalars().all())
 
-    def add_photo(self, row: CardPhotoRow) -> None:
+    async def add_photo(self, row: CardPhotoRow) -> bool:
+        """사진을 다시 굽는 사이 탈퇴한 계정이면 False — 저장하지 않는다. 커밋은 부르는 쪽이 한다."""
+        if not await lock_against_deletion(self.session, row.user_id):
+            return False
         self.session.add(row)
+        return True
 
     async def delete_photo(self, user_id: uuid.UUID, photo_id: uuid.UUID) -> None:
         await self.session.execute(

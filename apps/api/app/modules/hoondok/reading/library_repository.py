@@ -25,6 +25,10 @@ class LibraryRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    async def release(self) -> None:
+        """읽기를 끝내 커넥션을 돌려준다 — 파일을 다 보낼 때까지 쥐면 느린 수신자 십여 명이 풀을 비운다."""
+        await self.session.commit()
+
     # --- 권리 원장 집계 (ENT-HD-005) ----------------------------------------
 
     async def list_rights(self) -> list[ContentRight]:

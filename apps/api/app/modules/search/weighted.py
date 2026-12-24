@@ -14,6 +14,12 @@ from app.modules.search.merge import merge_unique_results
 
 logger = logging.getLogger(__name__)
 
+# 고르게 찾기(equal_slots)에서 소스마다 가져오는 최대 문단 수.
+EQUAL_SLOTS = 20
+# 비중 → 배율(비중^0.04). cosine 은 소스끼리 차이가 작아 비중을 그대로 곱하면 비중 큰 소스가 자리를 다 채운다.
+# 관리자 화면의 배율 칸(weighted-source-editor.tsx)과 같은 값이어야 한다.
+WEIGHT_EXPONENT = 0.04
+
 
 @dataclass
 class WeightedSource:
@@ -36,9 +42,12 @@ class WeightedConfig:
 
     Attributes:
         sources: 검색할 소스 목록과 각 소스별 설정.
+        equal_slots: True 면 소스마다 ``EQUAL_SLOTS`` 건을 뽑아 질문과의 cosine × 비중 배율로 줄 세운다.
+            RRF 점수용인 score_threshold 는 쓰지 않는다.
     """
 
     sources: list[WeightedSource]
+    equal_slots: bool = False
 
 
 async def weighted_search(
@@ -48,7 +57,7 @@ async def weighted_search(
     top_k: int = 10,
     dense_embedding: list[float] | None = None,
     collection_name: str | None = None,
-    query_metadata: dict[str, int] | None = None,
+    volume_filter: list[str] | None = None,
 ) -> list[SearchResult]:
     """소스별 가중치 기반 병렬 하이브리드 검색.
 
@@ -60,12 +69,15 @@ async def weighted_search(
     5. top_k개 반환 (0건이면 빈 리스트, 예외 없음)
     6. 개별 소스 실패 시 로그 + 스킵 (격리)
 
+    ``config.equal_slots`` 면 2~4 를 소스마다 RRF 앞 20건 → cosine × 비중 배율 정렬로 바꾼다.
+
     Args:
         client: Qdrant 비동기 클라이언트.
         query: 사용자 질의 텍스트.
         config: 소스별 가중치·임계값 설정.
         top_k: 반환할 최대 결과 수.
         dense_embedding: 사전 계산된 dense 벡터 (None이면 내부 계산).
+        volume_filter: 이 volume 안에서만 찾는다. None이면 제한 없음.
 
     Returns:
         가중 점수 기준 정렬된 SearchResult 리스트 (최대 top_k건).
@@ -88,6 +100,9 @@ async def weighted_search(
         return []
     weight_map = {ws.source: ws.weight / total_weight for ws in config.sources}
     threshold_map = {ws.source: ws.score_threshold for ws in config.sources}
+    if config.equal_slots:
+        weight_map = {ws.source: ws.weight**WEIGHT_EXPONENT for ws in config.sources}
+        threshold_map = {ws.source: -1.0 for ws in config.sources}  # cosine 최솟값 — 거르지 않는다
 
     async def _search_source(ws: WeightedSource) -> list[SearchResult]:
         """단일 소스 검색 — 실패 시 빈 리스트 반환 (격리)."""
@@ -95,12 +110,13 @@ async def weighted_search(
             return await hybrid_search(
                 client,
                 query,
-                top_k=top_k,
+                top_k=EQUAL_SLOTS if config.equal_slots else top_k,
                 source_filter=[ws.source],
-                query_metadata=query_metadata,
+                volume_filter=volume_filter,
                 dense_embedding=dense,
                 sparse_embedding=sparse,
                 collection_name=collection_name,
+                score_by_similarity=config.equal_slots,
             )
         except Exception as e:
             logger.warning(
@@ -128,6 +144,7 @@ async def weighted_search(
                     threshold=threshold,
                     results=list(results),
                     weight=weight_map.get(ws.source, 0),
+                    scored_by_similarity=config.equal_slots,
                 )
             )
 

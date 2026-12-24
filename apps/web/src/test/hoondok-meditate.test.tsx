@@ -713,6 +713,37 @@ describe("/meditate 로그인", () => {
     expect(missionCalls()).toHaveLength(0);
   });
 
+  it("마친 화면의 처음부터 다시는 먼저 묻고, 그만두면 기록을 그대로 둔다", async () => {
+    mockApi(
+      signedIn({
+        "GET /hoondok/me/meditate/record": recordOf({ at: 4, completed: [1, 4], prayed: true, finished: true }),
+      }),
+    );
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    const restart = await screen.findByRole("button", { name: "처음부터 다시" });
+    fireEvent.click(restart);
+    expect(screen.getByRole("dialog", { name: "처음부터 다시 할까요?" })).toBeInTheDocument();
+    expect(puts()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "그만두기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
+    expect(puts()).toHaveLength(0);
+
+    fireEvent.click(restart);
+    fireEvent.click(screen.getByRole("button", { name: "지우고 다시 하기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0].progress).toMatchObject({ finished: false, completed: [], marks: [] });
+  });
+
+  it("하던 중 표지의 처음부터도 먼저 묻는다", async () => {
+    mockApi(signedIn({ "GET /hoondok/me/meditate/record": recordOf({ at: 2, completed: [1] }) }));
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: "처음부터" }));
+    expect(screen.getByRole("dialog", { name: "처음부터 다시 할까요?" })).toBeInTheDocument();
+    expect(puts()).toHaveLength(0);
+  });
+
   it("저장에 실패하면 대기열에 한 건 두고, 다시 연결되면 보내고 지운다", async () => {
     let isOnline = false;
     mockApi(
@@ -894,6 +925,20 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     ]);
     expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(sessionStorage.getItem(KEEP_KEY)).toBeNull();
+  });
+
+  it("간직하기로 로그인하러 갔다가 그냥 돌아오면 표시를 지우고, 로그인 여부를 못 읽었으면 표시를 남긴다", async () => {
+    sessionStorage.setItem(KEEP_KEY, "1");
+    mockApi({ ...GUEST, "GET /hoondok/auth/me": new ApiError(500, "서버 오류") });
+    const failed = render(wrap(<MeditateFlow serverSlot="day" />));
+    await screen.findByRole("button", { name: /짧게 하기/ });
+    expect(sessionStorage.getItem(KEEP_KEY)).toBe("1");
+    failed.unmount();
+
+    mockApi(GUEST);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await screen.findByRole("button", { name: /짧게 하기/ });
+    await waitFor(() => expect(sessionStorage.getItem(KEEP_KEY)).toBeNull());
   });
 
   it("나눔의 로그인은 간직 의사를 표시하고 돌아오면 완료 기록을 한 번 저장한다", async () => {
@@ -1248,5 +1293,23 @@ describe("로그아웃", () => {
     expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(sessionStorage.getItem("hoondok:guest:other")).toBeNull();
     expect(sessionStorage.getItem("keep:me")).toBe("1");
+  });
+
+  it("알림 구독 해지가 끝나지 않아도 로그아웃은 끝난다", async () => {
+    mockApi({ "POST /hoondok/auth/logout": {} });
+    const getRegistrations = vi.fn(() => new Promise<never>(() => {}));
+    vi.stubGlobal("navigator", { ...navigator, serviceWorker: { getRegistrations } });
+    try {
+      const client = new QueryClient();
+      client.setQueryData(["hoondok", "me"], { id: "u1" });
+      const { result } = renderHook(() => useLogout(), {
+        wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+      });
+      await act(() => result.current.mutateAsync({ clearDevice: false }));
+      expect(getRegistrations).toHaveBeenCalledOnce();
+      expect(client.getQueryData(["hoondok", "me"])).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -11,7 +11,7 @@ from app.modules.chat.schemas import ChatRequest
 from app.modules.chat.service import ChatService
 from app.modules.chat.stream_schemas import STREAM_EVENT_MODELS
 from app.modules.safety.exceptions import InputBlockedError
-from app.modules.safety.output_filter import DISCLAIMER
+from app.modules.safety.output_filter import DISCLAIMER, append_disclaimer
 from app.modules.search.hybrid import SearchResult
 
 
@@ -357,14 +357,14 @@ class TestSourcesAnswerMode:
     )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
-    async def test_pastoral_stream_always_carries_hotline(
+    async def test_pastoral_stream_always_carries_counsel(
         self,
         mock_stream,
         mock_search,
         mock_embed,
         model_text,
     ) -> None:
-        """동기 경로처럼 스트림도 위기 답변에 상담전화를 보내고 저장한다."""
+        """동기 경로처럼 스트림도 위기 답변에 상담 권유를 보내고 저장한다."""
         service, chat_repo, _ = _make_chat_service()
         mock_search.return_value = _make_search_results(3)
 
@@ -377,10 +377,10 @@ class TestSourcesAnswerMode:
         events = [e async for e in service.process_chat_stream(request)]
 
         streamed = "".join(json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk"))
-        assert streamed.count("1393") == 1
+        assert streamed.count("혼자 견디지 마세요") == 1
         saved = chat_repo.create_message.await_args_list[-1].args[0]
         assert saved.role == MessageRole.ASSISTANT
-        assert saved.content.count("1393") == 1
+        assert saved.content.count("혼자 견디지 마세요") == 1
 
     @pytest.mark.asyncio
     @patch(
@@ -390,25 +390,25 @@ class TestSourcesAnswerMode:
     )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
-    async def test_pastoral_stream_does_not_repeat_hotline(
+    async def test_pastoral_stream_does_not_repeat_counsel(
         self,
         mock_stream,
         mock_search,
         mock_embed,
     ) -> None:
-        from app.modules.chat.pipeline.stages.generation import PASTORAL_HOTLINE_FOOTER
+        from app.modules.chat.pipeline.stages.generation import COUNSEL_FOOTER
 
         service, _, _ = _make_chat_service()
         mock_search.return_value = _make_search_results(3)
 
         async def fake_gen(*args, **kwargs):
-            yield "마음이 많이 무거우셨군요." + PASTORAL_HOTLINE_FOOTER
+            yield "마음이 많이 무거우셨군요." + COUNSEL_FOOTER
 
         mock_stream.return_value = fake_gen()
         request = ChatRequest(query="요즘 자살 생각이 들어요", chatbot_id="test")
         events = [e async for e in service.process_chat_stream(request)]
         streamed = "".join(json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk"))
-        assert streamed.count("1393") == 1
+        assert streamed.count("혼자 견디지 마세요") == 1
 
     @pytest.mark.asyncio
     @patch(
@@ -454,8 +454,51 @@ class TestSourcesAnswerMode:
         request = ChatRequest(query="오늘 날씨 어때?", chatbot_id="test", answer_mode="kids")
         events = [e async for e in service.process_chat_stream(request)]
         assert _sources_payload(events)["answer_mode"] == "standard"
+        assert _sources_payload(events)["unsourced"] == "notice"  # 출처가 없어도 화면에 보인다
         saved = chat_repo.create_message.await_args_list[-1].args[0]
         assert saved.resolved_answer_mode is None  # 근거 없는 안내문 — 공개 신청 대상 아님
+
+    @pytest.mark.asyncio
+    @patch(
+        "app.modules.chat.pipeline.stages.intent_classifier.classify_intent",
+        new_callable=AsyncMock,
+        return_value="meta",
+    )
+    @patch(
+        "app.modules.chat.pipeline.stages.embedding.embed_dense_query",
+        new_callable=AsyncMock,
+        return_value=[0.1] * 3072,
+    )
+    @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
+    @patch("app.modules.chat.service.generate_answer_stream")
+    async def test_distress_query_skips_cache_and_meta(self, mock_stream, mock_search, mock_embed, mock_intent) -> None:
+        """캐시에 비슷한 답이 있거나 범위 밖으로 분류돼도 힘든 마음에는 상담 권유가 나간다."""
+        from app.modules.cache.schemas import CacheHit
+
+        cache_service = AsyncMock()
+        cache_service.check_cache.return_value = CacheHit(
+            question="?",
+            answer="캐시 답변",
+            sources=[],
+            score=0.95,
+            created_at=1.0,
+        )
+        service, _, _ = _make_chat_service()
+        service.cache_check_stage.cache_service = cache_service
+        service.persist_stage.cache_service = cache_service
+        mock_search.return_value = _make_search_results(3)
+
+        async def fake_gen(*args, **kwargs):
+            yield "마음이 많이 무거우셨군요."
+
+        mock_stream.return_value = fake_gen()
+        request = ChatRequest(query="죽고싶어요", chatbot_id="test", answer_mode="kids")
+        events = [e async for e in service.process_chat_stream(request)]
+        text = "".join(json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk"))
+        assert "혼자 견디지 마세요" in text and "캐시 답변" not in text
+        assert _sources_payload(events)["answer_mode"] == "pastoral"
+        cache_service.check_cache.assert_not_awaited()
+        cache_service.store_cache.assert_not_awaited()
 
 
 class TestAnswerTermRules:
@@ -490,6 +533,11 @@ class TestAnswerTermRules:
     )
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.service.generate_answer_stream")
+    # 분류가 실패하면 답을 캐시에 저장하지 않는다 — 말씀 질문으로 분류된 경우를 고정한다.
+    @patch(
+        "app.modules.chat.pipeline.stages.intent_classifier.classify_intent",
+        new=AsyncMock(return_value="conceptual"),
+    )
     async def test_stream(self, mock_stream, mock_search, mock_embed) -> None:
         service, chat_repo, cache_service, rules = self._service_with_rules()
         mock_search.return_value = self._results()
@@ -565,3 +613,50 @@ class TestAnswerTermRules:
         streamed = "".join(json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk"))
         assert streamed.startswith(self.SHOWN + "\n")  # 캐시엔 원문, 내보낼 때 바꾼다
         assert chat_repo.create_message.await_args_list[-1].args[0].content.startswith(self.SHOWN + "\n")
+
+
+class TestAnswerGrounding:
+    """질문에서 근거 문단, 스트림 답, 저장한 답까지 이어지는 길."""
+
+    async def _run(self, query: str, results: list[SearchResult], parts: list[str]):
+        service, chat_repo, _ = _make_chat_service()
+
+        async def fake_gen(*args, **kwargs):
+            for part in parts:
+                yield part
+
+        stages = "app.modules.chat.pipeline.stages"
+        with (
+            patch(f"{stages}.embedding.embed_dense_query", AsyncMock(return_value=[0.1] * 3)),
+            patch(f"{stages}.intent_classifier.classify_intent", AsyncMock(return_value="conceptual")),
+            patch(
+                f"{stages}.search.resolve_series_volumes", AsyncMock(return_value=["말씀선집   056권.pdf"])
+            ) as resolve,
+            patch(f"{stages}.search.cascading_search", AsyncMock(return_value=results)) as search,
+            patch("app.modules.chat.service.generate_answer_stream", return_value=fake_gen()),
+        ):
+            events = [e async for e in service.process_chat_stream(ChatRequest(query=query, chatbot_id="all"))]
+        streamed = "".join(json.loads(e.split("data: ", 1)[1])["text"] for e in events if e.startswith("event: chunk"))
+        stored = chat_repo.create_message.await_args_list[-1].args[0].content
+        return streamed, stored, resolve, search
+
+    @pytest.mark.asyncio
+    async def test_series_volume_is_searched_by_its_real_name(self) -> None:
+        _, _, resolve, search = await self._run("말씀선집 56권에서 축복가정은?", _make_search_results(3), ["답"])
+        assert resolve.call_args.args[2] == {"volume_num": 56}
+        assert search.call_args.kwargs["volume_filter"] == ["말씀선집   056권.pdf"]
+
+    @pytest.mark.parametrize(("position", "passes"), [(0, True), (6, False), (None, False)])
+    @pytest.mark.asyncio
+    async def test_address_judgement_matches_between_stream_and_stored(self, position, passes) -> None:
+        """근거로 쓴 문단에 있는 주소만 통과한다. 7번째 문단은 검색됐어도 답의 근거로 쓰지 않는다."""
+        results = _make_search_results(7)
+        if position is not None:
+            results[position].text = "천정궁 박물관은 경기 가평군 설악면 송산리에 자리한다."
+        parts = ["천정궁은 경기 가평", "군 설악면 송산리에 있습니다."]
+
+        streamed, stored, _, _ = await self._run("천정궁은 어디 있나요?", results, parts)
+
+        assert (streamed == "".join(parts)) is passes
+        assert ("송산리" in streamed) is passes
+        assert stored == append_disclaimer(streamed)

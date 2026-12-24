@@ -14,6 +14,7 @@ from app.modules.admin.answer_term_service import AnswerTermRuleService
 from app.modules.cache.service import SemanticCacheService
 from app.modules.chat.history import estimate_tokens, select_history_window
 from app.modules.chat.models import AnswerFeedback, MessageRole, SessionMessage
+from app.modules.chat.pipeline.answer_gate import withhold_weak_evidence
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.stages.cache_check import CacheCheckStage
 from app.modules.chat.pipeline.stages.closing_template import ClosingTemplateStage
@@ -21,7 +22,9 @@ from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
 from app.modules.chat.pipeline.stages.generation import (
     GenerationStage,
     configure_generation_for_mode,
+    prompt_version,
     resolve_answer_mode,
+    unsourced_kind,
 )
 from app.modules.chat.pipeline.stages.input_validation import InputValidationStage
 from app.modules.chat.pipeline.stages.intent_classifier import IntentClassifierStage
@@ -39,6 +42,7 @@ from app.modules.chat.repository import ChatRepository
 from app.modules.chat.schemas import ChatRequest, ChatResponse, FeedbackRequest, Source
 from app.modules.chat.sse import sse_frame
 from app.modules.chat.stream_generator import generate_answer_stream, sanitize_answer_stream
+from app.modules.chat.types import UnsourcedKind
 from app.modules.chatbot.runtime_config import (
     ChatbotRuntimeConfig,
     GenerationConfig,
@@ -52,7 +56,6 @@ from app.modules.pipeline.facade import build_display_name_lookup, get_corpus_up
 from app.modules.pipeline.ingestion_repository import IngestionJobRepository
 from app.modules.safety.output_filter import DISCLAIMER
 from app.modules.safety.term_substitution import TermSubstituter, apply_term_rules
-from app.modules.search.intent_classifier import generation_context_slice_for
 
 # R2: chatbot_id=None 일 때 사용할 시스템 기본 RuntimeConfig.
 # 기존 DEFAULT_RERANK_ENABLED=False / DEFAULT_QUERY_REWRITE_ENABLED=False 보존.
@@ -135,17 +138,19 @@ class ChatService:
         self.persist_stage = PersistStage(chat_repo, cache_service)
 
     async def _persist_assistant_message_only(
-        self, session_id: uuid.UUID, content: str, *, pipeline_version: int = 2
+        self, ctx: ChatContext, content: str, *, pipeline_version: int = 2
     ) -> SessionMessage:
         """mini-persist — cache hit / META intent 경로의 SessionMessage 저장 + commit.
 
         full ``PersistStage`` 가 SearchEvent / Citations / SemanticCache 까지 묶어
-        처리하는 데 비해, 답변 메시지 1건 + commit 만 필요한 경로 (cache hit /
+        처리하는 데 비해, 질문·답변 메시지 + commit 만 필요한 경로 (cache hit /
         meta intent × sync/stream) 의 inline 중복 4건을 한 helper 로 통일한다.
         """
+        assert ctx.session is not None
+        await self.session_stage.save(ctx)
         msg = await self.chat_repo.create_message(
             SessionMessage(
-                session_id=session_id,
+                session_id=ctx.session.id,
                 role=MessageRole.ASSISTANT,
                 content=content,
                 token_count=estimate_tokens(content),
@@ -154,6 +159,44 @@ class ChatService:
         )
         await self.chat_repo.commit()
         return msg
+
+    async def _finish_notice(self, ctx: ChatContext) -> ChatResponse:
+        """생성 없이 끝나는 고정 안내문(메타·근거 부족)의 공통 마무리 — Safety → mini-persist. 근거·말씀 카드는 없다."""
+        assert ctx.session is not None
+        await self.safety_output_stage.execute(ctx)
+        shown_answer = _shown(ctx, ctx.answer or "")
+        assistant_msg = await self._persist_assistant_message_only(ctx, shown_answer)
+        return ChatResponse(
+            answer=shown_answer,
+            sources=[],
+            session_id=ctx.session.id,
+            message_id=assistant_msg.id,
+            featured_malssum=None,
+        )
+
+    async def _notice_frames(self, ctx: ChatContext, unsourced: UnsourcedKind | None = None) -> list[str]:
+        """고정 안내문의 SSE 이벤트. 다른 분기와 같은 schema 를 지키려고 없는 값도 None 으로 키를 유지한다.
+
+        unsourced: 메타 안내는 "notice"(웹이 그대로 보임), 근거 부족 보류는 None(웹이 "확인할 수 없음" 으로 끝냄).
+        """
+        notice = await self._finish_notice(ctx)
+        payload = {
+            "sources": [],
+            "session_id": str(notice.session_id),
+            "message_id": str(notice.message_id),
+            "closing": None,
+            "suggested_followups": None,
+            "featured_malssum": None,
+            # 모드 모듈을 거치지 않는 고정 안내라 기본 모드(standard)로 표시한다.
+            # 메시지에는 모드를 남기지 않는다 — 근거 없는 안내문이라 공개 신청 대상이 아니다.
+            "answer_mode": "standard",
+            "unsourced": unsourced,
+        }
+        return [
+            sse_frame("chunk", {"text": notice.answer}),
+            sse_frame("sources", payload),
+            sse_frame("done", {"disclaimer": DISCLAIMER}),
+        ]
 
     async def _finish_answer(self, ctx: ChatContext) -> dict | None:
         """완성된 답변의 공통 마무리 — Safety → 병렬 후처리 → 용어 치환 → DB 기록. 말씀 카드를 돌려준다."""
@@ -169,15 +212,16 @@ class ChatService:
         )
         featured = gathered[2] if isinstance(gathered[2], dict) else None
         _apply_terms_to_extras(ctx)
+        await self.session_stage.save(ctx)
         await self.persist_stage.execute(ctx)
         return featured
 
-    async def _build_display_name_lookup(self) -> dict[tuple[str, str], str]:
-        """(source_category, payload_volume) → display_name 매핑.
+    async def _build_display_name_lookup(self) -> dict[str, str]:
+        """payload_volume → display_name 매핑.
 
         audit P1-9 (2026-05-15): cross-domain 의존을 `common/ingestion_facade` 로
-        좁힘. chat 도메인은 facade 두 함수만 의존하고 ingestion 의 내부 표현
-        (derive_volume 등) 은 facade 안에 격리.
+        좁힘. chat 도메인은 facade 두 함수만 의존하고 ingestion 의 내부 표현은
+        facade 안에 격리.
         """
         if self.ingestion_repo is None:
             return {}
@@ -203,6 +247,10 @@ class ChatService:
         if self.term_rule_service is not None:
             ctx.term_rules = await self.term_rule_service.rules_for(request.chatbot_id)
         ctx = await self.session_stage.execute(ctx)
+        if self.cache_service is not None:
+            config = await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
+            ctx.prompt_version = prompt_version(config)
+        await self.chat_repo.release()
         ctx = await self.embedding_stage.execute(ctx)
         ctx = await self.cache_check_stage.execute(ctx)
         return ctx
@@ -218,7 +266,7 @@ class ChatService:
             request: 사용자 질의 (query, chatbot_id, session_id).
 
         Returns:
-            ChatResponse: 답변 텍스트, 출처 3건, session_id, message_id.
+            ChatResponse: 답변 텍스트, 인용한 출처, session_id, message_id.
 
         Raises:
             InputBlockedError: Prompt Injection 탐지 시.
@@ -230,7 +278,7 @@ class ChatService:
         # Cache hit early return (mini-persist — full PersistStage 미실행)
         if ctx.cache_hit and ctx.cache_response and ctx.session:
             shown_answer = _shown(ctx, ctx.cache_response.answer)
-            assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
+            assistant_msg = await self._persist_assistant_message_only(ctx, shown_answer)
             # 표시명 조회(DB)와 말씀 주제 매칭(LLM, DB 미사용)은 서로 독립이라 동시에 기다린다.
             # 레드팀 시연 — 캐시 답변에도 주제 매칭 말씀 (매 응답 fresh, 캐시 미저장).
             display_name_lookup, featured = await asyncio.gather(
@@ -240,7 +288,7 @@ class ChatService:
             cache_sources: list[Source] = []
             for s in ctx.cache_response.sources:
                 src = Source(**s)
-                src.display_name = display_name_lookup.get((src.source, src.volume))
+                src.display_name = display_name_lookup.get(src.volume)
                 cache_sources.append(src)
             return ChatResponse(
                 answer=shown_answer,
@@ -252,26 +300,19 @@ class ChatService:
 
         # Stage 체인: 런타임 설정 → intent 분류
         ctx = await self.runtime_config_stage.execute(ctx)
+        await self.chat_repo.release()  # 아래는 모두 LLM·검색 대기다. 저장할 때 다시 연결한다
         ctx = await self.intent_classifier_stage.execute(ctx)
 
         # Meta intent early return (Search/Rerank/Generation 스킵, Safety + mini-persist 만)
         if ctx.pipeline_state == PipelineState.META_TERMINATED and ctx.session:
-            ctx = await self.safety_output_stage.execute(ctx)
-            shown_answer = _shown(ctx, ctx.answer or "")
-            assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
-            return ChatResponse(
-                answer=shown_answer,
-                sources=[],
-                session_id=ctx.session.id,
-                message_id=assistant_msg.id,
-                # 메타(범위 밖/거부) 응답엔 말씀 카드 미표시.
-                featured_malssum=None,
-            )
+            return await self._finish_notice(ctx)
 
         # 본 chain: 쿼리 재작성 → 검색 → 리랭킹 → 생성 → Safety → DB 기록
         ctx = await self.query_rewrite_stage.execute(ctx)
         ctx = await self.search_stage.execute(ctx)
         ctx = await self.rerank_stage.execute(ctx)
+        if withhold_weak_evidence(ctx):
+            return await self._finish_notice(ctx)
         ctx = await self.generation_stage.execute(ctx)
         featured = await self._finish_answer(ctx)
 
@@ -285,9 +326,10 @@ class ChatService:
                     score=r.score,
                     source=r.source,
                     chunk_id=r.chunk_id,
-                    display_name=display_name_lookup.get((r.source, r.volume)),
+                    display_name=display_name_lookup.get(r.volume),
+                    citation_number=n,
                 )
-                for r in ctx.results[:3]
+                for n, r in ctx.cited_sources
             ],
             session_id=ctx.session.id,
             message_id=ctx.assistant_message.id,
@@ -309,12 +351,12 @@ class ChatService:
         if ctx.cache_hit and ctx.cache_response and ctx.session:
             safe_answer = ctx.cache_response.answer
             # 캐시는 요청 모드별로 격리돼 있고(cache_check), intent 분류는 캐시 조회 뒤라 아직 없다.
-            # 화면 표시용 모드만 intent 없이 같은 규칙으로 해소한다(위기·정서 키워드 → pastoral).
+            # 화면 표시용 모드만 intent 없이 같은 규칙으로 해소한다(위기·정서 질문은 캐시를 쓰지 않아 여기 오지 않는다).
             # 메시지에는 모드를 남기지 않는다 — 캐시 답은 원래 질문의 위기 판정·근거 인용을 물려받지 않아
             # 공개 신청 대상에서 빠져야 한다(모드 없는 답은 공개 신청 409).
             cache_mode, _, _ = resolve_answer_mode(requested_mode=request.answer_mode, intent=None, query=request.query)
             shown_answer = _shown(ctx, safe_answer)
-            assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
+            assistant_msg = await self._persist_assistant_message_only(ctx, shown_answer)
             yield sse_frame("chunk", {"text": shown_answer})
             # 표시명 조회(DB)와 말씀 주제 매칭(LLM, DB 미사용)은 서로 독립이라 동시에 기다린다.
             # 레드팀 시연 — 캐시 답변에도 주제 매칭 말씀 (매 응답 fresh).
@@ -323,8 +365,8 @@ class ChatService:
                 pick_malssum_for_answer(safe_answer),
             )
             sources_data = []
-            for s in ctx.cache_response.sources[:3]:
-                enriched = {**s, "display_name": display_name_lookup.get((s.get("source", ""), s.get("volume", "")))}
+            for s in ctx.cache_response.sources:
+                enriched = {**s, "display_name": display_name_lookup.get(s.get("volume", ""))}
                 sources_data.append(enriched)
             # cache hit 경로는 closing/suggested_followups 가 cache 에 저장되지 않아 None.
             cache_sources_payload = {
@@ -335,6 +377,7 @@ class ChatService:
                 "suggested_followups": None,
                 "featured_malssum": featured,
                 "answer_mode": cache_mode,
+                "unsourced": None,
             }
             yield sse_frame("sources", cache_sources_payload)
             yield sse_frame("done", {"disclaimer": DISCLAIMER})
@@ -343,36 +386,23 @@ class ChatService:
         try:
             # Stage 체인: 런타임 설정 → intent 분류
             ctx = await self.runtime_config_stage.execute(ctx)
+            await self.chat_repo.release()  # 아래는 모두 LLM·검색 대기다. 저장할 때 다시 연결한다
             ctx = await self.intent_classifier_stage.execute(ctx)
 
             # Meta intent early return (SSE chunk + sources + done + mini-persist)
             if ctx.pipeline_state == PipelineState.META_TERMINATED and ctx.session:
-                ctx = await self.safety_output_stage.execute(ctx)
-                shown_answer = _shown(ctx, ctx.answer or "")
-                assistant_msg = await self._persist_assistant_message_only(ctx.session.id, shown_answer)
-                yield sse_frame("chunk", {"text": shown_answer})
-                # META 응답은 검색/closing/followups 가 없어 None 으로 키만 유지 —
-                # frontend SSE 컨슈머가 어느 분기에서든 같은 schema 로 dict.get 가능.
-                meta_sources_payload = {
-                    "sources": [],
-                    "session_id": str(ctx.session.id),
-                    "message_id": str(assistant_msg.id),
-                    "closing": None,
-                    "suggested_followups": None,
-                    # 메타(범위 밖/거부) 응답엔 말씀 카드 미표시.
-                    "featured_malssum": None,
-                    # 메타 응답은 모드 모듈을 거치지 않는 고정 안내라 기본 모드(standard)로 표시한다.
-                    # 메시지에는 모드를 남기지 않는다 — 근거 없는 안내문이라 공개 신청 대상이 아니다.
-                    "answer_mode": "standard",
-                }
-                yield sse_frame("sources", meta_sources_payload)
-                yield sse_frame("done", {"disclaimer": DISCLAIMER})
+                for frame in await self._notice_frames(ctx, unsourced="notice"):
+                    yield frame
                 return
 
             # 본 chain: 쿼리 재작성 → 검색 → 리랭킹
             ctx = await self.query_rewrite_stage.execute(ctx)
             ctx = await self.search_stage.execute(ctx)
             ctx = await self.rerank_stage.execute(ctx)
+            if withhold_weak_evidence(ctx):
+                for frame in await self._notice_frames(ctx):
+                    yield frame
+                return
 
             # 스트리밍 생성 (inline — async generator yield 때문에 Stage 분리 불가).
             # 동기 GenerationStage 와 동일 intent 분기 슬라이스 사용.
@@ -384,10 +414,9 @@ class ChatService:
             # stage 가 이미 ctx.runtime_config 를 참조하므로 None 이면 그 전에 깨짐).
             gen_cfg_for_call = configure_generation_for_mode(ctx)
             assert gen_cfg_for_call is not None, "stream 경로엔 runtime_config 가 필요합니다"
-            context_results = ctx.results[: generation_context_slice_for(ctx.intent)]
             chunks = generate_answer_stream(
                 request.query,
-                context_results,
+                ctx.context_results,
                 generation_config=gen_cfg_for_call,
                 history=select_history_window(ctx.history) or None,
             )
@@ -413,9 +442,10 @@ class ChatService:
                     "score": r.score,
                     "source": r.source,
                     "chunk_id": r.chunk_id,
-                    "display_name": display_name_lookup.get((r.source, r.volume)),
+                    "display_name": display_name_lookup.get(r.volume),
+                    "citation_number": n,
                 }
-                for r in ctx.results[:3]
+                for n, r in ctx.cited_sources
             ]
             sources_payload = {
                 "sources": sources_data,
@@ -427,6 +457,7 @@ class ChatService:
                 # configure_generation_for_mode 가 채운 실제 적용 모드. stream 경로는 runtime_config 가
                 # 항상 있어 None 이 될 수 없지만, 계약상 필수 필드라 resolve 기본값(standard)으로 막아 둔다.
                 "answer_mode": ctx.resolved_answer_mode or "standard",
+                "unsourced": unsourced_kind(ctx),
             }
             yield sse_frame("sources", sources_payload)
             yield sse_frame("done", {"disclaimer": DISCLAIMER})

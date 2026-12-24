@@ -65,6 +65,7 @@ class ReaderContent:
         """원문 한 구간. 위치 지정 우선순위는 chunk_id > section > chunk_index > page 다."""
         if volume not in await self.allowed():
             raise NotFoundError("원문을 찾을 수 없습니다")
+        await self.repo.release()  # Qdrant 를 기다리는 동안 커넥션을 쥐지 않는다
         # 목차로 들어온 장은 그대로 현재 장이다 — 장 시작이 구간 경계와 어긋나도 앞 장을 보이지 않는다.
         requested: WordSection | None = None
         # Qdrant ID는 UUID 또는 unsigned integer뿐이다. 잘못된 ID도 조회 없이 404로 통일한다.
@@ -84,6 +85,8 @@ class ReaderContent:
             volume_filter = build_filter(must=[field_match("volume", volume)])
             total = await self.client.count(settings.collection_name, count_filter=volume_filter, exact=True)
             sections = await self.sections.list_sections(volume) if self.sections is not None else []
+            if self.sections is not None:
+                await self.sections.release()
             pages = build_pages(total, sections)
             if not chunk_id and section is not None:
                 # chunk_id 가 우선이다 — 검색 결과 진입이 목차 선택보다 구체적이다.

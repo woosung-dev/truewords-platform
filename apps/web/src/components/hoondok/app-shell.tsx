@@ -9,7 +9,7 @@ import { type FocusEvent, type ReactNode, useCallback, useEffect, useId, useRef,
 import { HeaderSearch, type HeaderSearchVariant } from "@/features/hoondok/library/components/header-search";
 import { HeaderAccount } from "@/features/hoondok/menu/components/header-account";
 import { MenuDrawer } from "@/features/hoondok/menu/components/menu-drawer";
-import { canGoBackInApp } from "@/features/hoondok/nav-history";
+import { goBackInApp, markScreenEntry } from "@/features/hoondok/nav-history";
 import { HOONDOK_LOGO } from "@/features/hoondok/pwa";
 import { HoondokScreenTitleContext } from "@/features/hoondok/screen-title";
 import { screenFor } from "@/features/hoondok/screens";
@@ -90,6 +90,8 @@ export function HoondokAppShell({ children }: { children: ReactNode }) {
     setSearchOpen(null);
   }, []);
 
+  useEffect(() => markScreenEntry(pathname), [pathname]);
+
   useEffect(() => {
     if (searchVariant !== "mobile") return;
     const onPopState = () => {
@@ -141,8 +143,7 @@ export function HoondokAppShell({ children }: { children: ReactNode }) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isMenuOpen, isSearching, screen.hideNav, screen.hideSearchLink, openSearch, closeSearch]);
-  const title =
-    screen.titleSource === "work" && resolvedTitle?.pathname === pathname ? resolvedTitle.title : screen.title;
+  const title = screen.titleSource && resolvedTitle?.pathname === pathname ? resolvedTitle.title : screen.title;
 
   return (
     <HoondokScreenTitleContext.Provider value={updateTitle}>
@@ -157,12 +158,12 @@ export function HoondokAppShell({ children }: { children: ReactNode }) {
               <Link
                 className="icon-btn icon-btn--back"
                 href={screen.backHref}
+                // 바로 연 주소에서 backHref 로 갈 때 기록을 쌓으면 그 화면의 ← 가 다시 여기로 돌아온다
+                replace={Boolean(screen.backToHistory)}
                 aria-label="뒤로"
                 onClick={(event) => {
                   // 답 화면처럼 여러 곳에서 들어오는 화면은 들어온 곳(원문·보던 탭)으로 돌아간다
-                  if (!screen.backToHistory || !canGoBackInApp()) return;
-                  event.preventDefault();
-                  window.history.back();
+                  if (screen.backToHistory && goBackInApp(screen.backToHistory)) event.preventDefault();
                 }}
               >
                 <ArrowLeftIcon size={22} aria-hidden="true" />

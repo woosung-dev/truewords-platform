@@ -24,13 +24,13 @@ describe("훈독 화면 레지스트리", () => {
     expect(pick("/start")).toEqual(["첫 말씀 고르기", undefined, "today", "onb"]);
     expect(pick("/onboarding")).toEqual(["로그인", "/", "today", "app"]);
     expect(pick("/garden")).toEqual(["나의 정원", undefined, "garden", "app"]);
-    expect(pick("/settings")).toEqual(["설정", "/", "garden", "app"]);
+    expect(pick("/settings")).toEqual(["설정", "/", undefined, "app"]);
     expect(pick("/garden/past")).toEqual(["지난 훈독", "/garden", "garden", "app"]);
     expect(pick("/garden/past/2026-12-14")).toEqual(["지난 훈독", "/garden/past", "garden", "app"]);
-    expect(pick("/notifications")).toEqual(["알림센터", "/", "today", "app"]);
-    expect(pick("/notices/abc")).toEqual(["공지", "/notifications?tab=notices", "today", "read"]);
-    expect(pick("/privacy")).toEqual(["개인정보 처리방침", "/", "garden", "read"]);
-    expect(pick("/settings/guide")).toEqual(["훈독 사용법", "/settings", "garden", "read"]);
+    expect(pick("/notifications")).toEqual(["알림센터", "/", undefined, "app"]);
+    expect(pick("/notices/abc")).toEqual(["공지", "/notifications?tab=notices", undefined, "read"]);
+    expect(pick("/privacy")).toEqual(["개인정보 처리방침", "/", undefined, "read"]);
+    expect(pick("/settings/guide")).toEqual(["훈독 사용법", "/settings", undefined, "read"]);
     expect(pick("/ask")).toEqual(["AI 질문", undefined, "ask", "read"]);
     expect(pick("/ask/new")).toEqual(["새 질문하기", undefined, "ask", "onb"]);
     expect(pick("/ask/q-123")).toEqual(["질문", "/ask", "ask", "read"]);
@@ -50,7 +50,8 @@ describe("훈독 화면 레지스트리", () => {
   it("activeTabId 는 하위 화면을 상위 탭에 귀속한다", async () => {
     const { activeTabId } = await import("../features/hoondok/tabs");
     expect(activeTabId("/meditate")).toBe("today");
-    expect(activeTabId("/settings")).toBe("garden");
+    // 어느 탭에서나 들어오는 화면은 아무 탭도 켜지 않는다
+    expect(activeTabId("/settings")).toBeUndefined();
     expect(activeTabId("/search")).toBe("library");
   });
 });
@@ -85,6 +86,108 @@ describe("훈독 앱 셸", () => {
     expect(back).toHaveBeenCalledOnce();
   });
 
+  it("원문 ← 는 같은 책에서 넘긴 구간을 건너뛰고 들어온 화면으로, 들어온 곳이 없으면 말씀 탭으로 간다", async () => {
+    vi.doMock("next/navigation", () => ({
+      notFound: vi.fn(),
+      usePathname: () => "/words/a",
+      useSearchParams: () => new URLSearchParams(),
+    }));
+    const { HoondokAppShell } = await import("../components/hoondok/app-shell");
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => {});
+    const before = window.location.href;
+    window.history.replaceState(null, "", "/words/a?page=3");
+    const visit = (paths: string[]) =>
+      vi.stubGlobal("navigation", {
+        canGoBack: paths.length > 1,
+        currentEntry: { index: paths.length - 1 },
+        entries: () => paths.map((path) => ({ url: new URL(path, window.location.origin).href })),
+      });
+    try {
+      render(<HoondokAppShell>본문</HoondokAppShell>);
+      const link = screen.getByRole("link", { name: "뒤로" });
+      visit(["/", "/garden/past/2026-12-14", "/words/a", "/words/a?page=2", "/words/a?page=3"]);
+      expect(fireEvent.click(link)).toBe(false);
+      expect(go).toHaveBeenCalledExactlyOnceWith(-3);
+
+      visit(["/words/a", "/words/a?page=2"]);
+      expect(fireEvent.click(link)).toBe(true);
+      expect(link).toHaveAttribute("href", "/library");
+      expect(go).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+      window.history.replaceState(null, "", before);
+    }
+  });
+
+  it("Navigation API 가 없으면 원문 ← 는 구간을 넘기기 전에만 들어온 화면으로 가고, 넘긴 뒤에는 말씀 탭으로 간다", async () => {
+    vi.doMock("next/navigation", () => ({
+      notFound: vi.fn(),
+      usePathname: () => "/words/a",
+      useSearchParams: () => new URLSearchParams(),
+    }));
+    vi.stubGlobal("navigation", undefined);
+    const length = vi.spyOn(window.history, "length", "get").mockReturnValue(1);
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const before = window.location.href;
+    window.history.replaceState(null, "", "/words/a");
+    try {
+      // 첫 문서는 한 칸, 원문에 들어오며 두 칸이 된다
+      const { HoondokAppShell } = await import("../components/hoondok/app-shell");
+      length.mockReturnValue(2);
+      render(<HoondokAppShell>본문</HoondokAppShell>);
+      const link = screen.getByRole("link", { name: "뒤로" });
+      expect(fireEvent.click(link)).toBe(false);
+      expect(back).toHaveBeenCalledOnce();
+
+      length.mockReturnValue(3);
+      expect(fireEvent.click(link)).toBe(true);
+      expect(back).toHaveBeenCalledOnce();
+    } finally {
+      length.mockRestore();
+      back.mockRestore();
+      window.history.replaceState(null, "", before);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("Navigation API 가 없으면 뒤로 가기나 ← 로 돌아온 화면은 뒤가 없다고 본다", async () => {
+    vi.stubGlobal("navigation", undefined);
+    const length = vi.spyOn(window.history, "length", "get").mockReturnValue(1);
+    const before = window.location.href;
+    try {
+      const { canGoBackInApp, goBackInApp, markScreenEntry } = await import("@/features/hoondok/nav-history");
+      const enter = (path: string, isPop = false) => {
+        window.history.replaceState(null, "", path);
+        if (isPop) window.dispatchEvent(new PopStateEvent("popstate"));
+        markScreenEntry(path);
+      };
+      enter("/garden");
+      length.mockReturnValue(2);
+      enter("/records");
+      expect(canGoBackInApp()).toBe(true);
+
+      // 뒤로 가도 기록 길이는 줄지 않는다
+      enter("/garden", true);
+      expect(canGoBackInApp()).toBe(false);
+
+      // 상위 화면으로 바꿔 간(replace) 뒤에도 뒤가 없다
+      expect(goBackInApp(true)).toBe(false);
+      enter("/");
+      expect(canGoBackInApp()).toBe(false);
+
+      enter("/search");
+      expect(canGoBackInApp()).toBe(true);
+      // 화면 안의 층이 닫힌 것은 돌아온 것이 아니다
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      enter("/words/a");
+      expect(canGoBackInApp()).toBe(true);
+    } finally {
+      length.mockRestore();
+      window.history.replaceState(null, "", before);
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("고정 내비게이션에 가려진 입력 초점만 가운데로 옮긴다", async () => {
     vi.doMock("next/navigation", () => ({
       notFound: vi.fn(),
@@ -115,7 +218,7 @@ describe("훈독 앱 셸", () => {
     }
   });
 
-  it("/settings: 제목 설정 · 뒤로 → / · 정원 탭 활성 · 설정 링크가 현재 위치 · 검색은 항상 활성", async () => {
+  it("/settings: 제목 설정 · 뒤로 → / · 켜진 탭 없음 · 설정 링크가 현재 위치 · 검색은 항상 활성", async () => {
     vi.resetModules();
     vi.doMock("next/navigation", () => ({
       notFound: vi.fn(),
@@ -132,7 +235,8 @@ describe("훈독 앱 셸", () => {
     expect(screen.getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/");
     for (const link of screen.getAllByRole("link", { name: "설정" }))
       expect(link).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: /나의 정원/ })).toHaveAttribute("aria-current", "page");
+    for (const name of [/오늘 훈독/, /AI 질문/, /^말씀$/, /나의 정원/])
+      expect(screen.getByRole("link", { name })).not.toHaveAttribute("aria-current");
     expect(container.querySelector("main")).toHaveClass("app__main--app");
     expect(screen.getAllByRole("button", { name: "말씀 검색" })).toHaveLength(2);
   });

@@ -69,6 +69,7 @@ class IdentityService:
 
     async def login(self, data: LoginRequest) -> User:
         user = await self.repo.get_by_email(data.email)
+        await self.repo.release()
         # 없는 계정도 bcrypt 를 돌려 응답 시간으로 가입 여부가 드러나지 않게 한다(API-HD-003).
         # bcrypt 는 CPU 를 오래 쓰므로 스레드에서 돌려 단일 워커 이벤트 루프를 막지 않는다.
         ok = await asyncio.to_thread(

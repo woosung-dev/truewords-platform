@@ -107,6 +107,10 @@ async def validate_input(query: str) -> InputValidationResult:
     if not stripped:
         raise InputBlockedError("빈 질문은 처리할 수 없습니다.")
 
+    # DB 가 저장하지 못하는 글자 — AI 를 부른 뒤 저장에서 실패하면 비용만 쓰고 횟수를 돌려주게 된다
+    if "\x00" in query:
+        raise InputBlockedError("질문에 쓸 수 없는 글자가 있습니다.")
+
     # 2. 길이 제한
     if len(stripped) > settings.safety_max_query_length:
         raise InputBlockedError(f"질문은 {settings.safety_max_query_length}자 이내로 입력해주세요.")

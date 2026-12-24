@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, useSyncExternalStore } from "react";
 import { HoondokButton } from "@/components/hoondok";
+import { clearKeepIntent } from "@/features/hoondok/meditate/guest-draft";
 import { ReadingScene } from "@/features/hoondok/personal/components/reading-scene";
 import { safeReturnTo } from "@/features/identity/gate";
 import { LogoutConfirmation } from "@/features/identity/logout-confirmation";
@@ -84,6 +85,8 @@ function OnboardingBody() {
   async function handleGoogle() {
     setOauthMessage("");
     setIsStarting(true);
+    // 간직하기는 늘 /meditate 로 돌아온다. 다른 곳에서 시작한 로그인이면 앞서 그만둔 간직 표시를 지운다(다른 사람일 수 있다)
+    if (returnTo !== "/meditate") clearKeepIntent();
     try {
       await startOAuth({ intent: "login", returnTo });
     } catch (error) {

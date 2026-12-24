@@ -58,6 +58,7 @@ export default defineConfig({
         "hoondok-summaries.spec.ts",
         "hoondok-notes.spec.ts",
         "hoondok-guest-handoff.spec.ts",
+        "hoondok-leave-guard.spec.ts",
       ],
       use: { browserName: "chromium", baseURL: webOrigin },
     },

@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 
 from pywebpush import WebPushException, webpush
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col
 
@@ -260,20 +260,27 @@ class PushSenderRepository:
         return result.first() is not None
 
     async def mark_sent(self, subscription: PushSubscription, today: date) -> None:
-        subscription.last_sent_on = today
-        subscription.failed_count = 0
-        self.session.add(subscription)
+        # 배달 중 해지·탈퇴로 사라진 구독은 0행으로 지나간다 — ORM flush 는 예외를 내 나머지 발송까지 끊는다.
+        await self.session.execute(
+            update(PushSubscription)
+            .where(col(PushSubscription.id) == subscription.id)
+            .values(last_sent_on=today, failed_count=0)
+        )
         await self.session.commit()
 
     async def bump_failure(self, subscription: PushSubscription) -> bool:
         """실패 누적. 상한에 닿으면 삭제하고 True 를 돌려준다."""
-        subscription.failed_count += 1
-        if subscription.failed_count >= MAX_FAILURES:
-            await self.remove(subscription)
-            return True
-        self.session.add(subscription)
+        count = await self.session.scalar(
+            update(PushSubscription)
+            .where(col(PushSubscription.id) == subscription.id)
+            .values(failed_count=col(PushSubscription.failed_count) + 1)
+            .returning(col(PushSubscription.failed_count))
+        )
         await self.session.commit()
-        return False
+        if count is None or count < MAX_FAILURES:
+            return False
+        await self.remove(subscription)
+        return True
 
     async def remove(self, subscription: PushSubscription) -> None:
         await self.session.execute(delete(PushSubscription).where(PushSubscription.id == subscription.id))

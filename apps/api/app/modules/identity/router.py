@@ -239,6 +239,7 @@ async def oauth_callback(
     if not code:
         return _redirect(base, error="failed")
     try:
+        await oauth.users.release()  # 제공자 응답을 기다리는 동안 커넥션을 쥐지 않는다
         external = await login_provider.complete(
             code=code,
             redirect_uri=oauth_flow.redirect_uri(provider, base),

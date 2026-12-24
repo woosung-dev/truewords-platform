@@ -19,7 +19,7 @@ XHR = {"X-Requested-With": "XMLHttpRequest"}
 
 
 @pytest.fixture
-async def client():
+async def client(admin_cookies):
     engine = create_async_engine("sqlite+aiosqlite://")
     async with engine.begin() as conn:
         await conn.exec_driver_sql("PRAGMA foreign_keys=ON")
@@ -50,7 +50,7 @@ async def client():
     app.dependency_overrides[get_async_session] = db
     app.dependency_overrides[get_current_admin] = lambda: admin
     try:
-        yield TestClient(app), admin
+        yield TestClient(app, cookies=admin_cookies), admin
     finally:
         app.dependency_overrides.pop(get_current_admin)
         app.dependency_overrides.pop(get_async_session)

@@ -26,6 +26,8 @@ dependencies = [
     "pillow==13.0.0",
     "sentry-sdk[fastapi]>=2.78.0,<3",
     "astral==3.2",
+    # 한국어 sparse 토크나이저(SPARSE_TOKENIZER=kiwi). 버전이 바뀌면 토큰이 달라질 수 있어 고정한다.
+    "kiwipiepy==0.26.0",
 ]
 
 [dependency-groups]

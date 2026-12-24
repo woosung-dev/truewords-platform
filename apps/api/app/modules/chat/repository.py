@@ -1,6 +1,7 @@
 """채팅 Repository. 세션, 메시지, 검색 이벤트, 인용, 피드백 DB 접근."""
 
 import uuid
+from collections.abc import Awaitable, Callable
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,10 +15,14 @@ from app.modules.chat.models import (
     SessionMessage,
 )
 
+# 회원이 그사이 탈퇴하지 않았으면 True. 계정은 identity 소유라 회원 질문을 다루는 쪽(hoondok)이 넣어 준다.
+OwnerGuard = Callable[[AsyncSession, uuid.UUID], Awaitable[bool]]
+
 
 class ChatRepository:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, owner_guard: OwnerGuard | None = None) -> None:
         self.session = session
+        self._owner_guard = owner_guard
 
     # --- 세션 ---
 
@@ -184,6 +189,17 @@ class ChatRepository:
 
     async def rollback(self) -> None:
         await self.session.rollback()
+
+    async def lock_owner(self, user_id: uuid.UUID) -> bool:
+        """저장해도 되면 True — 훈독 회원이 그사이 탈퇴했으면 False. 시연 챗은 확인할 회원이 없다."""
+        return self._owner_guard is None or await self._owner_guard(self.session, user_id)
+
+    async def release(self) -> None:
+        """읽기 트랜잭션을 끝내 커넥션을 풀에 돌려준다 — 임베딩·검색·생성을 기다리기 전에 부른다.
+
+        rollback 은 읽어 둔 객체(세션·이력)를 만료시켜 이후 접근이 실패하므로 commit 을 쓴다(expire_on_commit=False).
+        """
+        await self.session.commit()
 
     async def commit(self) -> None:
         await self.session.commit()

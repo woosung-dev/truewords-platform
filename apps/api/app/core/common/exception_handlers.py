@@ -7,6 +7,7 @@ main.py에서 app.add_exception_handler로 등록.
 import logging
 
 from fastapi import Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.common.clock import utcnow
@@ -23,6 +24,17 @@ logger = logging.getLogger(__name__)
 def _get_request_id(request: Request) -> str:
     """request.state.request_id 안전 접근. 미들웨어 미적용 시 fallback."""
     return getattr(request.state, "request_id", "no-request-id")
+
+
+async def request_validation_handler(request: Request, exc: Exception) -> JSONResponse:
+    """422 — FastAPI 기본 응답에서 받은 값(input·ctx)을 뺀다.
+
+    큰 본문을 다시 직렬화하느라 워커가 멈추고, 비밀번호 같은 입력이 응답에 실린다. 항목마다 오류가 나는 긴 목록이
+    응답을 부풀리지 않게 앞 50건만 돌려준다.
+    """
+    assert isinstance(exc, RequestValidationError)
+    detail = [{key: error[key] for key in ("type", "loc", "msg")} for error in exc.errors()[:50]]
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 async def input_blocked_handler(request: Request, exc: InputBlockedError) -> JSONResponse:

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.common.body_limits import LARGE_JSON_BODY_LIMIT, UPLOAD_BODY_LIMIT
 from app.core.common.database import get_async_session
 from app.modules.admin.dependencies import (
     AdminPrincipal,
@@ -16,6 +17,7 @@ from app.modules.admin.dependencies import (
     verify_csrf,
 )
 from app.modules.admin.service import AdminService
+from app.modules.admin.upload_route import AdminUploadRoute
 from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository
 from app.modules.hoondok.content_admin.ai_daily_schemas import (
     MAX_SCHEDULE_DAYS,
@@ -51,7 +53,9 @@ router = APIRouter(prefix="/hoondok/ai-daily", tags=["hoondok"])
 admin_router = APIRouter(
     prefix="/admin/hoondok/ai-daily",
     tags=["admin-hoondok"],
+    route_class=AdminUploadRoute,
     dependencies=[Depends(get_current_admin), Depends(verify_csrf)],
+    max_body_size=LARGE_JSON_BODY_LIMIT,
 )
 
 
@@ -309,7 +313,9 @@ async def admin_ai_daily_image_prompt(
     return await svc.image_prompt(content_id, kind, style, people, heaven_parent, ratio, text_in_image)
 
 
-@admin_router.post("/{content_id}/images", response_model=AiDailyResponse, status_code=201)
+@admin_router.post(
+    "/{content_id}/images", response_model=AiDailyResponse, status_code=201, max_body_size=UPLOAD_BODY_LIMIT
+)
 async def admin_ai_daily_image_upload(
     content_id: uuid.UUID,
     file: UploadFile = File(...),

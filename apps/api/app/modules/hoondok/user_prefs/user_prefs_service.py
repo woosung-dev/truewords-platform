@@ -146,7 +146,9 @@ class UserPrefsService:
             raise HTTPException(409, "이미 추가한 사진입니다.")
         row = CardPhotoRow(user_id=user_id, slot=min(free), jpeg=jpeg)
         result = CardPhoto.from_row(row)
-        self.repo.add_photo(row)
+        if not await self.repo.add_photo(row):
+            await self.repo.rollback()
+            raise HTTPException(401, "로그인이 필요합니다")
         try:
             await self.repo.commit()
         except IntegrityError:

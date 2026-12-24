@@ -12,7 +12,9 @@
   &:has(.ask-fab) .oh-launch {
     margin-bottom: 72px;
   }
+  /* 되돌릴 수 없는 확인(.tg-confirm)이 열린 동안에는 부엉이가 그 버튼에 걸치지 않게 감춘다 */
   .oh-launch[hidden],
+  &:has(.tg-confirm:not([hidden])) .oh-launch,
   &:has(.nav--searching, .icon-btn--search[aria-expanded="true"], .notice-slot[data-expanded]) .oh-launch {
     display: none;
   }

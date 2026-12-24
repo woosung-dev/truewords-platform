@@ -202,6 +202,29 @@ test("근거가 0건이면 답을 보이지 않고 확인할 수 없음으로 �
   expect(errors).toEqual([]);
 });
 
+test("근거가 0건이어도 해설 기준으로 답했으면 표시와 함께 보인다", async ({ page }) => {
+  await signUp(page, "ask-doctrine");
+  await page.route("**/api/backend/hoondok/ask/stream", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: [
+        `event: chunk\ndata: ${JSON.stringify({ text: "해설 기준으로 만든 답" })}\n\n`,
+        `event: sources\ndata: ${JSON.stringify({ sources: [], session_id: "", message_id: "", answer_mode: "standard", unsourced: "doctrine" })}\n\n`,
+        `event: done\ndata: ${JSON.stringify({ disclaimer: "" })}\n\n`,
+      ].join(""),
+    }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.goto("/ask/new?q=홀리%20마더%20한은%20무슨%20뜻인가요");
+  await page.getByRole("button", { name: "보내기" }).click();
+
+  await expect(page.getByText("해설 기준으로 만든 답")).toBeVisible();
+  await expect(page.getByText(/해설 기준으로 답했어요/)).toBeVisible();
+  expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+});
+
 test("원문 단락에는 표시 기능을 유지하고 질문 링크는 노출하지 않는다", async ({ page }) => {
   await signUp(page, "ask-passage");
   await page.setViewportSize({ width: 390, height: 844 });

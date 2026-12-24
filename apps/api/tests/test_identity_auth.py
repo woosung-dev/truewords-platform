@@ -118,6 +118,25 @@ async def test_login_unknown_email_still_runs_bcrypt(repo: UserRepository):
     assert spy.call_count == 1
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("email", ["hoondok@example.com", "nobody@example.com"])
+async def test_login_holds_no_connection_while_checking_the_password(repo: UserRepository, monkeypatch, email: str):
+    """bcrypt 차례를 기다리는 로그인 수십 개가 커넥션 풀을 비워 다른 요청을 멈추지 않는다."""
+    from app.modules.identity import service as service_module
+
+    await repo.create(_user())
+    held: list[bool] = []
+
+    def check(*_: object) -> bool:
+        held.append(repo.session.in_transaction())
+        return False
+
+    monkeypatch.setattr(service_module, "verify_login_password", check)
+    with pytest.raises(HTTPException):
+        await IdentityService(repo).login(LoginRequest(email=email, password="password1"))
+    assert held == [False]
+
+
 # --- 토큰 aud 분리 -----------------------------------------------------------
 
 
@@ -193,6 +212,9 @@ class _MemoryRepo:
     def __init__(self) -> None:
         self.users: dict[uuid.UUID, User] = {}
         self.session = MagicMock()
+
+    async def release(self) -> None:
+        """실제 저장소는 여기서 커넥션을 돌려준다."""
 
     async def get_by_email(self, email: str) -> User | None:
         email = email.strip().lower()
@@ -307,6 +329,7 @@ def test_login_attempts_are_rate_limited_per_ip(client: TestClient, path: str):
 
     admin_repo = MagicMock()
     admin_repo.get_user_by_email = AsyncMock(return_value=None)
+    admin_repo.commit = AsyncMock()
     app.dependency_overrides[get_admin_service] = lambda: AdminService(admin_repo)
     body = {"email": "nobody@example.com", "password": "password1"}
     try:

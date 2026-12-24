@@ -11,6 +11,7 @@ Invalidation 메타데이터 (R-cache-hardening, 2026-05-02):
   - created_at          : TTL 기반 freshness 필터
   - corpus_updated_at   : ingestion 갱신 시 자동 stale 처리 (Qdrant filter)
   - embedding_model     : 임베딩 모델 변경 시 자동 무효화 (Qdrant filter)
+  - prompt_version      : 시스템 프롬프트(코드·관리자 입력) 변경 시 자동 무효화 (Qdrant filter)
 
 Persona 격리 (#11 fix, 2026-05-09 / theological_emphasis 폐기 2026-05-14):
   - answer_mode         : 답변 모드(표준/신학자/목회상담/초신자/어린이)별 캐시 분리
@@ -65,6 +66,7 @@ class SemanticCacheService:
         corpus_updated_at: float | None = None,
         collection_name: str | None = None,
         answer_mode: str | None = None,
+        prompt_version: str = "",
     ) -> CacheHit | None:
         """캐시 히트 검사. 유사도 >= threshold 이면 CacheHit 반환.
 
@@ -88,6 +90,7 @@ class SemanticCacheService:
             {"key": "embedding_model", "match": {"value": self.embedding_model}},
             # Persona 격리(#11): None 도 ""(빈 문자열)로 정규화해 cache 끼리 매칭.
             {"key": "answer_mode", "match": {"value": answer_mode or ""}},
+            {"key": "prompt_version", "match": {"value": prompt_version}},
         ]
         if chatbot_id:
             must.append({"key": "chatbot_id", "match": {"value": chatbot_id}})
@@ -164,6 +167,7 @@ class SemanticCacheService:
         corpus_updated_at: float | None = None,
         collection_name: str | None = None,
         answer_mode: str | None = None,
+        prompt_version: str = "",
     ) -> None:
         """파이프라인 완료 후 캐시 저장.
 
@@ -186,6 +190,7 @@ class SemanticCacheService:
                 "corpus_updated_at": float(corpus_updated_at or 0.0),
                 "embedding_model": self.embedding_model,
                 "answer_mode": answer_mode or "",
+                "prompt_version": prompt_version,
             },
         }
 

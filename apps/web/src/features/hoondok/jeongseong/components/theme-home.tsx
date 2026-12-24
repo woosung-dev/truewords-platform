@@ -21,6 +21,8 @@ import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
 import { OfficialJeongseongChip, officialChipText } from "./official-home";
 
 export const START_SHEET_HREF = "/?sheet=jeongseong";
+/** 홈이 아닌 화면(정원·정성)에서 여는 시작 시트. 그만두면 연 화면으로 돌아간다(theme-sheets.tsx UrlSheets) */
+export const START_SHEET_FROM_SCREEN_HREF = `${START_SHEET_HREF}&back=1`;
 export const OVERVIEW_HREF = "/jeongseong";
 export const CLOSE_HREF = "/jeongseong/close";
 /** 공식 정성 마치기 — 같은 화면을 공식 정성 대상으로 연다(page 가 ?official=1 을 읽는다) */

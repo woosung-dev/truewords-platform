@@ -5,6 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import FileResponse
 
+from app.core.common.body_limits import UPLOAD_BODY_LIMIT
 from app.modules.admin.dependencies import (
     AdminPrincipal,
     get_admin_service,
@@ -12,6 +13,7 @@ from app.modules.admin.dependencies import (
     verify_csrf,
 )
 from app.modules.admin.service import AdminService
+from app.modules.admin.upload_route import AdminUploadRoute
 from app.modules.hoondok.dependencies import get_journey_service, get_library_service
 from app.modules.hoondok.media import MAX_IMAGE_BYTES
 from app.modules.hoondok.reading.journey_schemas import ContentRightInput, ContentRightResponse
@@ -27,6 +29,7 @@ from app.modules.hoondok.reading.library_service import LibraryService
 router = APIRouter(
     prefix="/admin/hoondok/content-rights",
     tags=["admin-hoondok"],
+    route_class=AdminUploadRoute,
     dependencies=[Depends(verify_csrf)],
 )
 
@@ -86,7 +89,7 @@ async def get_series_cover_admin(
     )
 
 
-@router.put("/series/{series}/cover", response_model=SeriesCoverResponse)
+@router.put("/series/{series}/cover", response_model=SeriesCoverResponse, max_body_size=UPLOAD_BODY_LIMIT)
 async def put_series_cover(
     series: str,
     file: UploadFile = File(...),

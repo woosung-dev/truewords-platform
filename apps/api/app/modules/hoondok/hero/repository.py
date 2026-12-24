@@ -15,6 +15,10 @@ class HeroRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
+    async def release(self) -> None:
+        """읽기를 끝내 커넥션을 돌려준다 — 파일을 다 보낼 때까지 쥐면 느린 수신자 십여 명이 풀을 비운다."""
+        await self.session.commit()
+
     async def library(self) -> list[tuple[UUID, str, str]]:
         rows = await self.session.execute(
             select(HeroUpload.id, HeroUpload.category, HeroUpload.title).order_by(

@@ -70,6 +70,7 @@ async def get_chunk(
     service: DataSourceQdrantService = Depends(get_qdrant_service),
     chatbot_service: ChatbotService = Depends(get_chatbot_service),
     full_text_volumes: set[str] = Depends(get_full_text_volumes),
+    session: AsyncSession = Depends(get_async_session),
 ) -> SourceChunkDetail:
     """단일 청크 원문 조회 (P0-B 인용 원문보기 모달, chatbot ACL 적용).
 
@@ -88,6 +89,7 @@ async def get_chunk(
     if runtime_config is None:
         raise HTTPException(status_code=404, detail="챗봇을 찾을 수 없습니다.")
 
+    await session.commit()  # Qdrant 를 기다리는 동안 커넥션을 쥐지 않는다
     detail = await service.get_chunk_detail(chunk_id)
     if detail is None:
         raise HTTPException(status_code=404, detail="청크를 찾을 수 없습니다.")

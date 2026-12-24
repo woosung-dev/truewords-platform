@@ -3221,6 +3221,22 @@
             ],
             "default": null,
             "title": "Suggested Followups"
+          },
+          "unsourced": {
+            "anyOf": [
+              {
+                "enum": [
+                  "doctrine",
+                  "notice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Unsourced"
           }
         },
         "required": [
@@ -7573,6 +7589,17 @@
             ],
             "title": "Practice"
           },
+          "practice_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practice Note"
+          },
           "prayed": {
             "title": "Prayed",
             "type": "boolean"
@@ -7615,6 +7642,7 @@
           "choice_label",
           "note",
           "practice",
+          "practice_note",
           "prayed",
           "reread_href"
         ],
@@ -8398,6 +8426,21 @@
             },
             "title": "Suggested Followups",
             "type": "array"
+          },
+          "unsourced": {
+            "anyOf": [
+              {
+                "enum": [
+                  "doctrine",
+                  "notice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsourced"
           }
         },
         "required": [
@@ -10578,8 +10621,19 @@
         "type": "object"
       },
       "PublicQuestionSource": {
-        "description": "근거 말씀 한 줄 — answer_citations 복사본(상위 3건).",
+        "description": "근거 말씀 한 줄 — answer_citations 복사본(답이 인용한 문단).",
         "properties": {
+          "citation_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation Number"
+          },
           "source": {
             "title": "Source",
             "type": "string"
@@ -11495,6 +11549,16 @@
             "title": "Dictionary Enabled",
             "type": "boolean"
           },
+          "doctrine_slot_enabled": {
+            "default": false,
+            "title": "Doctrine Slot Enabled",
+            "type": "boolean"
+          },
+          "equal_slots_enabled": {
+            "default": false,
+            "title": "Equal Slots Enabled",
+            "type": "boolean"
+          },
           "multiturn_enabled": {
             "default": true,
             "title": "Multiturn Enabled",
@@ -12151,6 +12215,17 @@
             "default": "",
             "title": "Chunk Id",
             "type": "string"
+          },
+          "citation_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation Number"
           },
           "cited_phrase": {
             "anyOf": [
@@ -15019,6 +15094,8 @@
                   "factoid",
                   "conceptual",
                   "reasoning",
+                  "life",
+                  "mixed",
                   "meta"
                 ],
                 "type": "string"

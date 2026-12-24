@@ -112,6 +112,7 @@ class ChatbotService:
                 mode=mode_str,
                 tiers=tiers,
                 weighted_sources=weighted_sources,
+                equal_slots=raw.get("equal_slots_enabled", _TIERS_DEFAULTS.equal_slots_enabled),
             ),
             generation=GenerationConfig(
                 system_prompt=base_prompt,
@@ -124,6 +125,7 @@ class ChatbotService:
                 query_rewrite_enabled=raw.get("query_rewrite_enabled", _TIERS_DEFAULTS.query_rewrite_enabled),
                 # 봇별 멀티턴 토글 (search_tiers JSONB 안에 저장, 마이그레이션 없이 재사용).
                 multiturn_enabled=raw.get("multiturn_enabled", _TIERS_DEFAULTS.multiturn_enabled),
+                doctrine_slot_enabled=raw.get("doctrine_slot_enabled", _TIERS_DEFAULTS.doctrine_slot_enabled),
             ),
             # P1-F: search_tiers JSONB 안에 함께 저장된 신학 입장 텍스트 (선택).
             theological_stance=raw.get("theological_stance"),

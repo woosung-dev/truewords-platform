@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -18,6 +18,7 @@ from app.modules.chatbot.runtime_config import (
     SearchModeConfig,
 )
 from app.modules.search.hybrid import SearchResult
+from app.modules.search.query_rewriter import LIFE_REWRITE_SYSTEM_PROMPT
 
 
 def _make_runtime(rerank_enabled=True, query_rewrite_enabled=True):
@@ -83,6 +84,58 @@ class TestQueryRewriteStage:
         ctx = ChatContext(request=ChatRequest(query="질문"))
         result = await QueryRewriteStage().execute(ctx)
         assert result.search_query == "질문"
+
+    @pytest.mark.asyncio
+    async def test_life_question_rewritten_even_when_toggle_off(self) -> None:
+        """삶의 고민은 용어 변환 토글과 관계없이 상황·마음 문구로 바꿔 찾는다."""
+        ctx = ChatContext(request=ChatRequest(query="시어머니와 자꾸 부딪쳐요"))
+        ctx.runtime_config = _make_runtime(query_rewrite_enabled=False)
+        ctx.intent = "life"
+
+        with (
+            patch(
+                "app.modules.search.query_rewriter.generate_text",
+                new_callable=AsyncMock,
+                return_value="고부 사이의 갈등과 서운한 마음, 화해·사랑",
+            ) as mock_generate,
+            patch(
+                "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
+                new_callable=AsyncMock,
+                return_value=[0.2] * 10,
+            ),
+        ):
+            result = await QueryRewriteStage().execute(ctx)
+
+        assert mock_generate.call_args.kwargs["system_instruction"] == LIFE_REWRITE_SYSTEM_PROMPT
+        assert result.search_query == "고부 사이의 갈등과 서운한 마음, 화해·사랑"
+        # 고르기와 답변은 원래 질문으로 한다.
+        assert result.request.query == "시어머니와 자꾸 부딪쳐요"
+
+    @pytest.mark.asyncio
+    async def test_life_phrase_embedding_failure_searches_original(self) -> None:
+        """고민 문구의 임베딩이 실패해도 답이 끊기지 않고 원래 문장으로 찾는다."""
+        ctx = ChatContext(request=ChatRequest(query="시어머니와 자꾸 부딪쳐요"))
+        ctx.runtime_config = _make_runtime(query_rewrite_enabled=False)
+        ctx.intent = "life"
+        ctx.query_embedding = [0.1] * 10
+
+        with (
+            patch(
+                "app.modules.chat.pipeline.stages.query_rewrite.rewrite_query",
+                new_callable=AsyncMock,
+                return_value="고부 갈등, 화해",
+            ),
+            patch(
+                "app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query",
+                new_callable=AsyncMock,
+                side_effect=RuntimeError("429"),
+            ),
+        ):
+            result = await QueryRewriteStage().execute(ctx)
+
+        assert result.search_query == "시어머니와 자꾸 부딪쳐요"
+        assert result.rewritten_query is None
+        assert result.query_embedding == [0.1] * 10
 
     @pytest.mark.asyncio
     async def test_followup_turn_uses_condense(self) -> None:
@@ -216,6 +269,69 @@ class TestRerankStage:
         assert result.reranked is True
         assert result.rerank_latency_ms >= 0
 
+    @pytest.mark.parametrize(
+        ("intent", "query", "care"),
+        [
+            ("life", "q", True),
+            ("mixed", "q", True),
+            ("conceptual", "q", False),
+            ("reasoning", "q", False),
+            (None, "q", False),
+            ("conceptual", "요즘 너무 우울해요", True),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_care_for_personal_struggles(self, intent, query, care) -> None:
+        ctx = ChatContext(request=ChatRequest(query=query))
+        ctx.runtime_config = _make_runtime(rerank_enabled=True)
+        ctx.results = [_make_result()]
+        ctx.intent = intent
+
+        with patch(
+            "app.modules.chat.pipeline.stages.rerank.rerank", new_callable=AsyncMock, return_value=[]
+        ) as mock_rerank:
+            await RerankStage().execute(ctx)
+
+        assert mock_rerank.call_args.kwargs["care"] is care
+
+    @pytest.mark.parametrize(
+        ("followup", "query", "search_query", "expected"),
+        [
+            (True, "그럼 어떻게 실천하나요?", "효자 실천 방법은 무엇인가요?", "효자 실천 방법은 무엇인가요?"),
+            (False, "참부모님 말씀", "참부모님의 말씀 내용", "참부모님 말씀"),
+            (True, "그럼 어떻게?", None, "그럼 어떻게?"),
+        ],
+        ids=["후속 질문", "첫 질문은 재작성돼도 원 질문", "풀어 쓴 질문 없음"],
+    )
+    @pytest.mark.asyncio
+    async def test_followup_reranks_with_condensed_query(self, followup, query, search_query, expected) -> None:
+        ctx = ChatContext(request=ChatRequest(query=query), search_query=search_query)
+        ctx.runtime_config = _make_runtime(rerank_enabled=True)
+        ctx.history = [MagicMock()] if followup else []
+        ctx.results = [_make_result()]
+
+        with patch(
+            "app.modules.chat.pipeline.stages.rerank.rerank", new_callable=AsyncMock, return_value=[]
+        ) as mock_rerank:
+            await RerankStage().execute(ctx)
+
+        assert mock_rerank.call_args.args[0] == expected
+
+    @pytest.mark.asyncio
+    async def test_followup_care_is_judged_by_original_query(self) -> None:
+        ctx = ChatContext(request=ChatRequest(query="그럼 어떻게?"), search_query="요즘 너무 우울해요")
+        ctx.runtime_config = _make_runtime(rerank_enabled=True)
+        ctx.history = [MagicMock()]
+        ctx.intent = "conceptual"
+        ctx.results = [_make_result()]
+
+        with patch(
+            "app.modules.chat.pipeline.stages.rerank.rerank", new_callable=AsyncMock, return_value=[]
+        ) as mock_rerank:
+            await RerankStage().execute(ctx)
+
+        assert mock_rerank.call_args.kwargs["care"] is False
+
     @pytest.mark.asyncio
     async def test_truncates_to_10_when_disabled(self) -> None:
         ctx = ChatContext(request=ChatRequest(query="q"))
@@ -241,6 +357,20 @@ class TestSafetyOutputStage:
             result = await SafetyOutputStage().execute(ctx)
 
         assert result.answer == "safe answer"
+
+    @pytest.mark.parametrize("in_context", [True, False])
+    @pytest.mark.asyncio
+    async def test_address_passes_only_when_in_generation_context(self, in_context) -> None:
+        answer = "천정궁은 경기 가평군 설악면 송산리에 있습니다."
+        ctx = ChatContext(request=ChatRequest(query="q"), answer=answer, results=[_make_result()])
+        if in_context:
+            ctx.results[0].text = "천정궁 박물관은 경기 가평군 설악면 송산리에 자리한다."
+
+        result = await SafetyOutputStage().execute(ctx)
+
+        assert result.answer is not None
+        assert result.answer.startswith(answer) is in_context
+        assert ("송산리" in result.answer) is in_context
 
     @pytest.mark.asyncio
     async def test_noop_when_no_answer(self) -> None:

@@ -167,3 +167,16 @@ async def test_valid_scores_are_ok():
 
     assert status == "ok"
     assert reranked[0].volume == "vol_002"
+
+
+@pytest.mark.asyncio
+async def test_care_adds_rule_against_blaming_passages():
+    """고민 질문에는 질문자를 탓하거나 겁주는 문단을 0점으로 매기라는 기준이 들어간다."""
+    mock = AsyncMock(return_value=json.dumps({"scores": [0.1, 0.9, 0.2]}))
+    with patch("app.modules.search.reranker.generate_text", mock):
+        await rerank("질문", _make_results())
+        await rerank("질문", _make_results(), care=True)
+
+    plain, care = (call.kwargs["system_instruction"] for call in mock.call_args_list)
+    assert "탓하거나 겁주는" not in plain
+    assert "탓하거나 겁주는" in care

@@ -12,6 +12,19 @@ IMAGE_TYPES = {
 }
 
 
+MAX_JPEG_SCANS = 30  # 보통 progressive 사진은 10스캔 안팎
+
+
+def reject_many_scans(blob: bytes) -> None:
+    """스캔이 지나치게 많은 JPEG 를 디코드 전에 거른다 — 52KB 파일 하나가 CPU 를 10초 넘게 썼다.
+
+    압축 데이터의 0xFF 뒤에는 0x00·RST 만 오므로 FFDA 는 스캔 시작(SOS)이다. 브라우저 canvas 로 만든 사진을 받는
+    사용자 라우트에서만 쓴다(관리자 원본 파일에는 우연히 같은 바이트가 든 부가 데이터가 있을 수 있다).
+    """
+    if blob.count(b"\xff\xda") > MAX_JPEG_SCANS:
+        raise ValueError("JPEG 스캔 수 초과")
+
+
 def read_image(blob: bytes) -> tuple[str, str, int, int]:
     """(mime, 확장자, 가로, 세로). 요약 이미지와 같은 기준 — PNG·JPEG·WebP, 10MB, 3,600만 화소."""
     if len(blob) > MAX_IMAGE_BYTES:

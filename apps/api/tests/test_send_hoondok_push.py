@@ -30,7 +30,13 @@ from app.modules.hoondok.models import (
     PushSubscription,
 )
 from app.modules.hoondok.notify import push_sender
-from app.modules.hoondok.notify.push_sender import JeongseongDay, build_payload, is_in_window, run_push_sender
+from app.modules.hoondok.notify.push_sender import (
+    JeongseongDay,
+    PushSenderRepository,
+    build_payload,
+    is_in_window,
+    run_push_sender,
+)
 from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.modules.identity.models import User
 
@@ -700,6 +706,22 @@ async def test_failure_does_not_block_next_subscription(factory, push_on, sent_c
     assert by_endpoint["https://push.example.com/a"].failed_count == 0  # 네트워크 예외는 누적 안 함
     assert by_endpoint["https://push.example.com/a"].last_sent_on is None
     assert by_endpoint["https://push.example.com/b"].last_sent_on == TODAY
+
+
+async def test_row_removed_during_delivery_does_not_stop_the_run(factory):
+    """배달을 기다리는 사이 회원이 알림을 끄거나 탈퇴해 행이 사라져도, 결과 기록이 예외로 나머지 발송을 끊지 않는다."""
+    await _seed(factory, endpoints=("https://push.example.com/a", "https://push.example.com/b"))
+    async with factory() as session:
+        repo = PushSenderRepository(session)
+        gone, left = [sub for sub, _ in await repo.list_candidates(TODAY)]
+        async with factory() as other:
+            await other.execute(delete(PushSubscription).where(col(PushSubscription.id) == gone.id))
+            await other.commit()
+        await repo.mark_sent(gone, TODAY)
+        assert await repo.bump_failure(gone) is False
+        await repo.mark_sent(left, TODAY)
+    rows = await _subscriptions(factory)
+    assert [(row.id, row.last_sent_on) for row in rows] == [(left.id, TODAY)]
 
 
 # --- 모드 --------------------------------------------------------------------

@@ -30,6 +30,7 @@ from app.modules.admin.dependencies import get_current_admin
 from app.modules.cache.schemas import CacheHit
 from app.modules.cache.service import SemanticCacheService
 from app.modules.chat.dependencies import get_cache_service
+from app.modules.chat.pipeline.answer_gate import WEAK_EVIDENCE_ANSWER
 from app.modules.chat.pipeline.stages.cache_check import CacheCheckStage
 from app.modules.chat.pipeline.stages.closing_template import ClosingTemplateStage
 from app.modules.chat.pipeline.stages.embedding import EmbeddingStage
@@ -385,6 +386,35 @@ async def test_meta_intent_short_circuits_like_production(harness) -> None:
 
 
 @pytest.mark.asyncio
+async def test_weak_evidence_is_withheld_like_production(harness, monkeypatch) -> None:
+    monkeypatch.setattr(trace_service.settings, "answer_gate_min_rerank_score", 0.95)  # 가짜 재순위 최고점은 0.9
+    monkeypatch.setattr(
+        "app.modules.chat.pipeline.stages.intent_classifier.classify_intent", AsyncMock(return_value="factoid")
+    )
+    resp = await harness.service.run(RagTraceRequest(query="참사랑이란?"))
+
+    assert "answer_withheld:0.9<0.95" in resp.warnings
+    assert resp.generation is not None and resp.generation.answer.startswith(WEAK_EVIDENCE_ANSWER)
+    assert _top_level(resp)[-2:] == ["rerank", "safety_output"]
+    assert harness.models.stream_calls == 0
+
+
+@pytest.mark.asyncio
+async def test_weak_evidence_on_doctrine_question_is_answered_without_it(harness, monkeypatch) -> None:
+    monkeypatch.setattr(trace_service.settings, "answer_gate_min_rerank_score", 0.95)
+    monkeypatch.setattr(
+        "app.modules.chat.pipeline.stages.intent_classifier.classify_intent", AsyncMock(return_value="conceptual")
+    )
+    resp = await harness.service.run(RagTraceRequest(query="참사랑이란?"))
+
+    assert "weak_evidence_dropped" in resp.warnings
+    assert resp.generation is not None and "(검색된 말씀 문단 없음)" in resp.generation.context_prompt
+    assert harness.models.stream_calls == 1
+    # 버린 말씀을 답에 쓴 것처럼 보이지 않는다.
+    assert all(c.context_rank is None and c.cited_rank is None for c in resp.candidates)
+
+
+@pytest.mark.asyncio
 async def test_cache_would_hit_is_reported_and_pipeline_continues(harness) -> None:
     harness.cache_service.check_cache.return_value = CacheHit(
         question="참사랑이란?", answer="캐시 답변", sources=[], score=0.97, created_at=0.0
@@ -560,16 +590,16 @@ async def test_span_error_hides_internal_qdrant_url(harness) -> None:
 
 
 @pytest.mark.asyncio
-async def test_pastoral_trace_answer_carries_hotline(harness) -> None:
+async def test_pastoral_trace_answer_carries_counsel(harness) -> None:
     resp = await harness.service.run(RagTraceRequest(query="참사랑이란 무엇인가요?", answer_mode="pastoral"))
     assert resp.resolved_answer_mode == "pastoral"
-    # 운영 스트림과 같게 상담전화가 붙는다.
-    assert resp.generation is not None and "1393" in resp.generation.answer
+    # 운영 스트림과 같게 상담 권유가 붙는다.
+    assert resp.generation is not None and "혼자 견디지 마세요" in resp.generation.answer
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("parts", [["연락처는 010-1234", "-5678"], []], ids=["aborted", "empty"])
-async def test_pastoral_trace_carries_hotline_without_normal_answer(harness, parts) -> None:
+async def test_pastoral_trace_carries_counsel_without_normal_answer(harness, parts) -> None:
     async def provider(*args, **kwargs):
         for part in parts:
             yield part
@@ -577,7 +607,7 @@ async def test_pastoral_trace_carries_hotline_without_normal_answer(harness, par
     with patch.object(trace_service, "generate_answer_stream", provider):
         resp = await harness.service.run(RagTraceRequest(query="참사랑이란 무엇인가요?", answer_mode="pastoral"))
     assert resp.generation is not None
-    assert resp.generation.answer.count("1393") == 1
+    assert resp.generation.answer.count("혼자 견디지 마세요") == 1
     assert "010-1234" not in resp.generation.answer
 
 

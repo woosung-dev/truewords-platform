@@ -60,6 +60,19 @@ class TestClassifyIntentFunction:
         ):
             assert await classify_intent("질문") == "reasoning"
 
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [("mixed (life + conceptual)", "mixed"), ("life: mixed", "life"), ("답: life", "life")],
+    )
+    @pytest.mark.asyncio
+    async def test_first_written_label_wins(self, raw, expected) -> None:
+        with patch(
+            "app.modules.search.intent_classifier.generate_text",
+            new_callable=AsyncMock,
+            return_value=raw,
+        ):
+            assert await classify_intent("질문") == expected
+
     @pytest.mark.asyncio
     async def test_invalid_response_falls_back_to_default(self) -> None:
         with patch(

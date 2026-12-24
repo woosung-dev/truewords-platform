@@ -63,7 +63,7 @@ async def database(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_persistent_admin_to_public_lifecycle(database, tmp_path):
+async def test_persistent_admin_to_public_lifecycle(database, tmp_path, admin_cookies):
     factory, rights = database
     async with factory() as session:
         chunk_id = str(uuid.uuid4())
@@ -89,6 +89,7 @@ async def test_persistent_admin_to_public_lifecycle(database, tmp_path):
                 transport=httpx.ASGITransport(app=app),
                 base_url="http://test",
                 headers={"X-Requested-With": "XMLHttpRequest"},
+                cookies=admin_cookies,
             ) as client:
                 payload = dict(
                     content_right_id=str(rights[0].id),
@@ -180,6 +181,7 @@ async def test_persistent_admin_to_public_lifecycle(database, tmp_path):
                 assert toc.json() == []
                 image = await client.get(public + "/media/" + slides[0]["asset_id"])
                 assert image.status_code == 200 and image.content == PNG
+                assert not session.in_transaction()  # 파일을 보내는 동안 커넥션을 쥐지 않는다
                 assert "no-store" in image.headers["cache-control"]
                 stale = await client.put(base, json=payload)
                 assert stale.status_code == 409

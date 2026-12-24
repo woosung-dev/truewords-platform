@@ -5,9 +5,9 @@
 // 라우트 핸들러는 hoondok layout 을 거치지 않으므로 플래그를 여기서 다시 본다.
 import { ApiError, createApiClient } from "@truewords/api-client-ts";
 import type { WordsResponse } from "@truewords/api-client-ts/types";
-import { ImageResponse } from "next/og";
 import { IMAGE_FONTS, loadImageAssets } from "@/features/hoondok/cards/og/assets";
 import { IMAGE_SIZE, photoImageElement } from "@/features/hoondok/cards/og/card-image";
+import { renderImage } from "@/features/hoondok/cards/og/render-image";
 import { isHoondokCardsEnabled, isHoondokEnabled } from "@/features/hoondok/flag";
 import {
   cutPhrase,
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
     volume: doc.volume,
   };
   const { font, images } = await assets;
-  return new ImageResponse(
+  return renderImage(
     photoImageElement(phrase, { ...query, overlay: new URL(request.url).searchParams.get("overlay") === "1" }, images),
     {
       ...IMAGE_SIZE[query.format],

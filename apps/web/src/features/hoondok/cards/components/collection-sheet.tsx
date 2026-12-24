@@ -6,7 +6,7 @@
 // 훈독을 마치고 남긴 카드도 같은 시트로 담는다(target.kind="meditation" → API-HD-111).
 import { Check, Plus } from "lucide-react";
 import { useState } from "react";
-import { DialogSheet, HoondokButton } from "@/components/hoondok";
+import { DialogSheet, HoondokButton, useLeaveGuard } from "@/components/hoondok";
 import { initialChecked, savedLabel } from "../collections";
 import { useMyCards } from "../use-cards";
 import {
@@ -39,6 +39,16 @@ export function CollectionSheet({
   // 사용자가 건드리기 전에는 null — 목록이 온 뒤 initialChecked 로 정한다(새로 읽어도 손댄 체크를 덮지 않는다)
   const [touched, setTouched] = useState<string[] | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [isNameDirty, setIsNameDirty] = useState(false);
+  const closeCreate = () => {
+    setIsCreating(false);
+    setIsNameDirty(false);
+  };
+  const guard = useLeaveGuard({
+    isDirty: isNameDirty,
+    body: "아직 저장하지 않은 모음 이름이 사라져요. 되돌릴 수 없어요.",
+    onBack: onClose,
+  });
   const items = list.data?.items ?? [];
   const checked = touched ?? initialChecked(items, currentIds);
 
@@ -50,76 +60,80 @@ export function CollectionSheet({
     create.mutate(name, {
       onSuccess: (created) => {
         setTouched([...checked, created.id]);
-        setIsCreating(false);
+        closeCreate();
       },
     });
   }
 
   return (
-    <DialogSheet title="모음에 담기" onClose={onClose} showCloseButton>
-      {list.isPending ? (
-        <span className="skeleton bkc-sheet__skel" role="status" aria-busy="true" aria-label="모음을 불러오는 중" />
-      ) : list.isError ? (
-        <div className="bkc-sheet__err" role="status">
-          <p>모음을 불러오지 못했어요</p>
-          <HoondokButton variant="line" isSmall onClick={() => void list.refetch()}>
-            다시 시도
+    <>
+      <DialogSheet title="모음에 담기" onClose={() => guard.requestLeave(onClose)} showCloseButton>
+        {list.isPending ? (
+          <span className="skeleton bkc-sheet__skel" role="status" aria-busy="true" aria-label="모음을 불러오는 중" />
+        ) : list.isError ? (
+          <div className="bkc-sheet__err" role="status">
+            <p>모음을 불러오지 못했어요</p>
+            <HoondokButton variant="line" isSmall onClick={() => void list.refetch()}>
+              다시 시도
+            </HoondokButton>
+          </div>
+        ) : (
+          <ul className="bkc-checks">
+            {items.map((collection) => {
+              const isOn = checked.includes(collection.id);
+              return (
+                <li key={collection.id}>
+                  <label className="bkc-check">
+                    <input type="checkbox" checked={isOn} onChange={() => toggle(collection.id)} />
+                    <span className="bkc-check__box" aria-hidden="true">
+                      {isOn && <Check size={16} strokeWidth={3} />}
+                    </span>
+                    <span className="bkc-check__name">{collection.name}</span>
+                    <span className="bkc-check__n">{collection.card_count}장</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {isCreating ? (
+          <CollectionNameForm
+            submitLabel="만들기"
+            isPending={create.isPending}
+            error={create.isError ? "모음을 만들지 못했어요. 다시 눌러 주세요." : null}
+            onSubmit={handleCreate}
+            onCancel={() => guard.requestLeave(closeCreate)}
+            onDirtyChange={setIsNameDirty}
+          />
+        ) : (
+          list.isSuccess && (
+            <button className="bkc-new" type="button" onClick={() => setIsCreating(true)}>
+              <Plus size={18} aria-hidden="true" />새 모음 만들기
+            </button>
+          )
+        )}
+        <p className="bkc-sheet__note">여러 모음에 함께 담을 수 있어요.</p>
+        {save.isError && (
+          <p className="hint hint--alert" role="alert">
+            담지 못했어요. 다시 눌러 주세요.
+          </p>
+        )}
+        <div className="js-close__cta">
+          <HoondokButton
+            disabled={!list.isSuccess || isCreating}
+            isLoading={save.isPending}
+            onClick={() =>
+              target.kind === "meditation"
+                ? saveMeditation.mutate({ recordId: target.id, collectionIds: checked }, { onSuccess: onClose })
+                : saveCard.mutate({ cardId: target.id, collectionIds: checked }, { onSuccess: onClose })
+            }
+          >
+            담기
           </HoondokButton>
         </div>
-      ) : (
-        <ul className="bkc-checks">
-          {items.map((collection) => {
-            const isOn = checked.includes(collection.id);
-            return (
-              <li key={collection.id}>
-                <label className="bkc-check">
-                  <input type="checkbox" checked={isOn} onChange={() => toggle(collection.id)} />
-                  <span className="bkc-check__box" aria-hidden="true">
-                    {isOn && <Check size={16} strokeWidth={3} />}
-                  </span>
-                  <span className="bkc-check__name">{collection.name}</span>
-                  <span className="bkc-check__n">{collection.card_count}장</span>
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {isCreating ? (
-        <CollectionNameForm
-          submitLabel="만들기"
-          isPending={create.isPending}
-          error={create.isError ? "모음을 만들지 못했어요. 다시 눌러 주세요." : null}
-          onSubmit={handleCreate}
-          onCancel={() => setIsCreating(false)}
-        />
-      ) : (
-        list.isSuccess && (
-          <button className="bkc-new" type="button" onClick={() => setIsCreating(true)}>
-            <Plus size={18} aria-hidden="true" />새 모음 만들기
-          </button>
-        )
-      )}
-      <p className="bkc-sheet__note">여러 모음에 함께 담을 수 있어요.</p>
-      {save.isError && (
-        <p className="hint hint--alert" role="alert">
-          담지 못했어요. 다시 눌러 주세요.
-        </p>
-      )}
-      <div className="js-close__cta">
-        <HoondokButton
-          disabled={!list.isSuccess || isCreating}
-          isLoading={save.isPending}
-          onClick={() =>
-            target.kind === "meditation"
-              ? saveMeditation.mutate({ recordId: target.id, collectionIds: checked }, { onSuccess: onClose })
-              : saveCard.mutate({ cardId: target.id, collectionIds: checked }, { onSuccess: onClose })
-          }
-        >
-          담기
-        </HoondokButton>
-      </div>
-    </DialogSheet>
+      </DialogSheet>
+      {guard.confirm}
+    </>
   );
 }
 

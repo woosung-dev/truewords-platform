@@ -33,7 +33,7 @@ def png() -> bytes:
 
 
 @pytest.fixture
-async def ctx(tmp_path):
+async def ctx(tmp_path, admin_cookies):
     engine = create_async_engine(
         "sqlite+aiosqlite://",
         poolclass=StaticPool,
@@ -51,7 +51,7 @@ async def ctx(tmp_path):
         "user_id": uuid.uuid4(),
         "email": settings.demo_admin_email,
     }
-    client = TestClient(app)
+    client = TestClient(app, cookies=admin_cookies)
     client.session = session  # type: ignore[attr-defined]
     client.media = tmp_path  # type: ignore[attr-defined]
     try:
@@ -96,6 +96,8 @@ async def test_upload_then_public_list_and_files(ctx: TestClient):
 
     audio = ctx.get(f"/hoondok/bgm/tracks/{track['id']}/audio")
     assert audio.status_code == 200 and audio.content == MP3
+    # 파일을 보내는 동안 커넥션을 쥐면 멈춘 수신자 15명이 전체 API 를 막는다
+    assert not app.dependency_overrides[get_bgm_service]().repo.session.in_transaction()
     assert audio.headers["content-type"] == "audio/mpeg"
     assert "max-age" in audio.headers["cache-control"]
     ranged = ctx.get(f"/hoondok/bgm/tracks/{track['id']}/audio", headers={"Range": "bytes=0-9"})

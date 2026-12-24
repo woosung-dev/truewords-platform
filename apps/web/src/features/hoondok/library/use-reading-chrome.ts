@@ -37,6 +37,7 @@ export function useReadingChrome(
     const setHidden = (isHidden: boolean) => {
       root.dataset.chrome = isHidden ? "hidden" : "shown";
     };
+    setHidden(false); // 앞 구간에서 접힌 채 넘어왔어도 새 구간은 펴진 채 시작한다
 
     const update = () => {
       frame = 0;
@@ -45,14 +46,17 @@ export function useReadingChrome(
       lastY = y;
       // 앵커가 붙는 자리보다 아래에 있으면 크롬은 아직 제자리다 — 숨길 대상이 아니다
       const stickyTop = Number.parseFloat(getComputedStyle(chrome).top) || 0;
-      const isResting = anchor.getBoundingClientRect().top >= stickyTop - 1;
+      const anchorTop = anchor.getBoundingClientRect().top;
+      const isResting = anchorTop >= stickyTop - 1;
       if (isResting) root.removeAttribute("data-stuck");
       else root.dataset.stuck = "";
       if (delta === 0) return;
       if (delta > 0 !== travel > 0) travel = 0;
       travel += delta;
       const isNearEnd = window.innerHeight + y >= document.documentElement.scrollHeight - END_ZONE;
-      if (isResting || isNearEnd || travel < -TRAVEL) setHidden(false);
+      // 원래 자리가 앱바 뒤로 다 들어간 뒤에만 접는다 — 먼저 접으면 그 자리가 빈칸으로 남는다
+      const isPlaceVisible = anchorTop + chrome.offsetHeight >= stickyTop;
+      if (isPlaceVisible || isNearEnd || travel < -TRAVEL) setHidden(false);
       else if (travel > TRAVEL) setHidden(true);
     };
     const onScroll = () => {

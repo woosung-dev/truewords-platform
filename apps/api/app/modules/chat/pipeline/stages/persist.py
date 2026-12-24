@@ -11,9 +11,11 @@ from app.modules.chat.models import (
     SessionMessage,
 )
 from app.modules.chat.pipeline.context import ChatContext
+from app.modules.chat.pipeline.stages.generation import is_distress_query
 from app.modules.chat.pipeline.state import PipelineState, check_precondition
 from app.modules.chat.repository import ChatRepository
 from app.modules.safety.term_substitution import apply_term_rules
+from app.modules.search.intent_classifier import CARE_INTENTS
 
 
 class PersistStage:
@@ -65,7 +67,7 @@ class PersistStage:
         )
         await self.chat_repo.create_search_event(event)
 
-        # 인용 기록 (상위 5건)
+        # 인용 기록 — 생성에 넘긴 문단 전체. rank_position + 1 이 답의 `[n]` 이다.
         citations = [
             AnswerCitation(
                 message_id=ctx.assistant_message.id,
@@ -76,7 +78,7 @@ class PersistStage:
                 relevance_score=r.score,
                 rank_position=i,
             )
-            for i, r in enumerate(ctx.results[:5])
+            for i, r in enumerate(ctx.context_results)
         ]
         if citations:
             await self.chat_repo.create_citations(citations)
@@ -87,6 +89,9 @@ class PersistStage:
         if (
             self.cache_service
             and not ctx.history
+            and not is_distress_query(ctx.request.query)
+            # 자기 어려움을 담은 질문(분류 실패 포함)의 답이 다른 사람 질문에 다시 나가지 않게 한다.
+            and ctx.intent not in CARE_INTENTS
             and ctx.results
             and ctx.answer
             and "찾지 못했습니다" not in ctx.answer
@@ -98,8 +103,9 @@ class PersistStage:
                     "score": r.score,
                     "source": r.source,
                     "chunk_id": r.chunk_id,  # P0-B 원문보기 cache hit 시에도 fetch 가능
+                    "citation_number": n,
                 }
-                for r in ctx.results[:3]
+                for n, r in ctx.cited_sources
             ]
             collection_name = ctx.resolved_collections.cache if ctx.resolved_collections else None
             await self.cache_service.store_cache(
@@ -114,6 +120,7 @@ class PersistStage:
                 collection_name=collection_name,
                 # #11: persona 별 격리. AnswerMode 는 Literal[str].
                 answer_mode=ctx.request.answer_mode,
+                prompt_version=ctx.prompt_version,
             )
 
         # 단일 commit

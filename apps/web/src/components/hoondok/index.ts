@@ -1,11 +1,13 @@
 export { HoondokAppShell } from "./app-shell";
 export { AuthorityBadge, DoneBadge } from "./authority-badge";
 export { HoondokButton } from "./button";
+export { ConfirmSheet } from "./confirm-sheet";
 export { DialogSheet } from "./dialog-sheet";
 export { MalssumCard, SourceLine } from "./malssum-card";
 export { HoondokMascot, type MascotPose } from "./mascot";
 export { MissionCard } from "./mission-card";
 export { SceneEnd, SkyBackdrop, SkyCabin, SkyStars } from "./scenery";
+export { useLeaveGuard } from "./use-leave-guard";
 export { useSheetDragDismiss } from "./use-sheet-drag-dismiss";
 export { WeekConstellation } from "./week-constellation";
 export { WeekStrip } from "./week-strip";

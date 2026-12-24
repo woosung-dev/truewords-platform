@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardPublic } from "@/features/hoondok/cards/api";
 
@@ -226,4 +226,64 @@ it("기기에서 만든 카드는 선택 후에만 업로드하고 사진이 바
   rerender(actions("blob:second"));
   expect(screen.queryByRole("button", { name: "카카오톡 열기" })).toBeNull();
   expect(uploadImage).toHaveBeenCalledTimes(1);
+});
+
+describe("사진 저장", () => {
+  const file = new File(["card"], "card.png", { type: "image/png" });
+  const props = { href: "/image/card", fileName: file.name, format: "story", title: "오늘의 훈독" } as const;
+  const ready = { file, status: "ready", attempt: 0, retry: vi.fn() } as const;
+
+  /** iPhone UA 로 바꾸고 공유 창을 넣는다. standalone 이면 홈 화면 앱이다 */
+  function stubIphone(standalone: boolean, share = vi.fn(async () => undefined)) {
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)",
+      maxTouchPoints: 5,
+      standalone,
+      share,
+      canShare: () => true,
+    });
+    return share;
+  }
+
+  it("iPhone 홈 화면 앱에서는 내려받기 화면으로 가지 않고 공유 창을 연다", async () => {
+    const share = stubIphone(true);
+    const { ShareActions } = await import("@/features/hoondok/cards/components/share-actions");
+    const onSave = vi.fn();
+    render(<ShareActions {...props} prepared={ready} onSave={onSave} onShare={vi.fn()} onKakao={vi.fn()} />);
+    // fireEvent 는 preventDefault 가 불리면 false 를 돌려준다
+    expect(fireEvent.click(screen.getByRole("link", { name: "사진 저장" }))).toBe(false);
+    expect(share).toHaveBeenCalledWith({ title: "오늘의 훈독", files: [file] });
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+  });
+
+  it("공유 창을 열 수 없으면 길게 눌러 저장하라고, 준비 중이면 기다려 달라고 알린다", async () => {
+    stubIphone(
+      true,
+      vi.fn(async () => Promise.reject(new Error("blocked"))),
+    );
+    const { ShareActions } = await import("@/features/hoondok/cards/components/share-actions");
+    const actions = (prepared: ComponentProps<typeof ShareActions>["prepared"]) => (
+      <ShareActions {...props} prepared={prepared} onShare={vi.fn()} onKakao={vi.fn()} />
+    );
+    const { rerender } = render(actions({ ...ready, file: null, status: "loading" }));
+    expect(fireEvent.click(screen.getByRole("link", { name: "사진 저장" }))).toBe(false);
+    expect(screen.getByText("사진을 준비하고 있어요. 잠시 뒤 다시 눌러 주세요.")).toBeInTheDocument();
+    rerender(actions(ready));
+    fireEvent.click(screen.getByRole("link", { name: "사진 저장" }));
+    expect(
+      await screen.findByText("사진을 바로 저장하지 못했어요. 위 카드를 길게 눌러 저장해 주세요."),
+    ).toBeInTheDocument();
+  });
+
+  it("브라우저 탭에서는 지금처럼 파일로 내려받는다", async () => {
+    const share = stubIphone(false);
+    const { ShareActions } = await import("@/features/hoondok/cards/components/share-actions");
+    const onSave = vi.fn();
+    render(<ShareActions {...props} prepared={ready} onSave={onSave} onShare={vi.fn()} onKakao={vi.fn()} />);
+    const link = screen.getByRole("link", { name: "사진 저장" });
+    expect(link).toHaveAttribute("download", file.name);
+    fireEvent.click(link);
+    expect(onSave).toHaveBeenCalledOnce();
+    expect(share).not.toHaveBeenCalled();
+  });
 });

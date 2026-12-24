@@ -2,6 +2,9 @@
 
 from collections.abc import AsyncGenerator
 
+from asyncpg.exceptions import DataError
+from sqlalchemy import event
+from sqlalchemy.engine import ExceptionContext
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel
 
@@ -10,6 +13,7 @@ from app.core.config import settings
 engine = create_async_engine(
     settings.database_url.get_secret_value(),
     echo=False,
+    hide_parameters=True,  # 실패한 문장의 바인드 값(기도·기록·질문 원문)이 예외 문구로 로그·Sentry 에 남지 않게
     pool_size=5,
     max_overflow=10,
     # Cloud Run idle 후 Cloud SQL/middlebox가 connection을 끊는 케이스 방어.
@@ -18,6 +22,29 @@ engine = create_async_engine(
     pool_pre_ping=True,
     pool_recycle=1800,
 )
+
+
+@event.listens_for(engine.sync_engine, "handle_error")
+def drop_values_from_error(context: ExceptionContext) -> None:
+    """드라이버 문구에 섞인 입력값을 지운다 — hide_parameters 는 SQLAlchemy 가 덧붙이는 값만 가린다.
+
+    값은 DETAIL 줄(`Key (query)=(…)`)과 DataError 첫 줄(`invalid input for query argument $1: '…'`)에 들어온다.
+    제약 이름은 첫 줄에 있어 그대로 남는다. 로그는 원인 예외까지 모두 적으므로 연결된 예외를 다 고친다.
+    """
+    adapted = context.original_exception
+    driver = adapted.__cause__
+    if isinstance(driver, DataError):
+        driver.args = ("입력값을 저장할 수 없다(값은 남기지 않는다)",)
+    if driver is not None and "detail" in vars(driver):
+        vars(driver)["detail"] = None
+    for error in (context.sqlalchemy_exception, adapted):
+        if error is None or not error.args:
+            continue
+        text = str(error.args[0]).partition("\nDETAIL:")[0]
+        if isinstance(driver, DataError):
+            text = f"{type(driver).__name__}: {driver.args[0]}"
+        error.args = (text, *error.args[1:])
+
 
 async_session_factory = async_sessionmaker(
     engine,

@@ -22,6 +22,13 @@ RERANK_SYSTEM_PROMPT = """당신은 검색 결과 관련성 평가기입니다.
 문단 수와 점수 수가 일치해야 합니다."""
 
 
+# 고민을 털어놓은 질문(life·mixed)용. 관련이 있어도 질문자를 다치게 할 글은 뒤로 보낸다.
+CARE_RERANK_SYSTEM_PROMPT = RERANK_SYSTEM_PROMPT.replace(
+    "- 0.0: 전혀 무관\n",
+    "- 0.0: 전혀 무관\n단, 질문자를 탓하거나 겁주는 내용이면 관련이 있어도 0.0입니다.\n",
+)
+
+
 def _build_rerank_prompt(query: str, results: list[SearchResult]) -> str:
     """Re-ranking용 프롬프트 구성."""
     passages = []
@@ -79,8 +86,13 @@ async def rerank(
     query: str,
     results: list[SearchResult],
     top_k: int = 10,
+    *,
+    care: bool = False,
 ) -> list[SearchResult]:
-    """Gemini LLM으로 검색 결과 재순위. 실패 시 원본 결과 반환 (graceful degradation)."""
+    """Gemini LLM으로 검색 결과 재순위. 실패 시 원본 결과 반환 (graceful degradation).
+
+    care=True 면 질문자를 탓하거나 겁주는 문단을 0점으로 매긴다.
+    """
     if not results:
         return []
 
@@ -90,7 +102,7 @@ async def rerank(
         prompt = _build_rerank_prompt(query, results)
         response_text = await generate_text(
             prompt,
-            system_instruction=RERANK_SYSTEM_PROMPT,
+            system_instruction=CARE_RERANK_SYSTEM_PROMPT if care else RERANK_SYSTEM_PROMPT,
             response_schema=_scores_schema(len(results)),
         )
     except Exception:

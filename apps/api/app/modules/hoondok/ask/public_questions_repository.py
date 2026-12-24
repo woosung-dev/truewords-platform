@@ -96,12 +96,9 @@ class PublicQuestionRepository:
         )
         return result.first() is not None
 
-    async def list_citations(self, message_id: uuid.UUID, limit: int) -> list[AnswerCitation]:
+    async def list_citations(self, message_id: uuid.UUID) -> list[AnswerCitation]:
         result = await self.session.execute(
-            select(AnswerCitation)
-            .where(AnswerCitation.message_id == message_id)
-            .order_by(AnswerCitation.rank_position)
-            .limit(limit)
+            select(AnswerCitation).where(AnswerCitation.message_id == message_id).order_by(AnswerCitation.rank_position)
         )
         return list(result.scalars().all())
 
@@ -145,6 +142,10 @@ class PublicQuestionRepository:
             ).where(PublicQuestion.status == "published", PublicQuestion.pin_order.is_(None))  # type: ignore[union-attr]
         )
         return [(row[0], row[1], int(row[2]), int(row[3])) for row in result.all()]
+
+    async def release(self) -> None:
+        """읽기만 한 트랜잭션을 끝내 커넥션을 풀에 돌려준다 — 편성 차례·Gemini·Qdrant 를 기다리는 동안 쥐고 있지 않게."""
+        await self.session.commit()
 
     async def list_interest_targets(self) -> list[tuple[str, str, list[float] | None, date | None]]:
         """요즘 관심을 셀 published 의 (id, 질문, 저장된 임베딩, 마지막으로 센 날)."""
@@ -447,15 +448,14 @@ class PublicQuestionRepository:
         had_pins = (
             await self.session.execute(
                 select(PublicQuestion.id).where(
-                    PublicQuestion.user_id == user_id,
-                    PublicQuestion.pin_order.is_not(None),  # type: ignore[union-attr]
+                    PublicQuestion.user_id == user_id, col(PublicQuestion.pin_order).is_not(None)
                 )
             )
         ).first() is not None
         await self._delete_children(mine)
         await self.session.execute(
             delete(PublicQuestionAsk)
-            .where(PublicQuestionAsk.user_id == user_id)
+            .where(col(PublicQuestionAsk.user_id) == user_id)
             .execution_options(synchronize_session=False)
         )
         await self.session.execute(

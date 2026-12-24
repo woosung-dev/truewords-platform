@@ -4,6 +4,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Response
 
+from app.core.common.body_limits import LARGE_JSON_BODY_LIMIT
 from app.core.common.csrf import verify_csrf
 from app.modules.hoondok.dependencies import get_user_prefs_service
 from app.modules.hoondok.user_prefs.card_photos import CardPhoto, CardPhotoInput
@@ -52,7 +53,12 @@ async def my_card_photos(
     return await service.photos(user.id)
 
 
-@router.post("/me/card-photos", dependencies=[Depends(verify_csrf)], status_code=201)
+@router.post(
+    "/me/card-photos",
+    dependencies=[Depends(verify_csrf)],
+    status_code=201,
+    max_body_size=LARGE_JSON_BODY_LIMIT,
+)
 async def add_card_photo(
     data: CardPhotoInput,
     response: Response,

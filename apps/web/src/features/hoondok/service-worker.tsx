@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { isHoondokEnabled } from "@/features/hoondok/flag";
+import { isStandalone } from "./install/platform";
 import { ReaderToast } from "./library/components/reader-toast";
 import { retireLegacyRegistration } from "./notifications/legacy-push";
 import { reportClientError } from "./observability/report";
@@ -10,6 +11,8 @@ export const HOONDOK_SW_URL = "/sw.js";
 export const HOONDOK_SW_SCOPE = "/";
 // public/sw.js 의 NOTIFICATION_TAG 와 같은 값이다.
 export const HOONDOK_NOTIFICATION_TAG = "hoondok-read";
+// public/sw.js 의 APP_WINDOW_MESSAGE 와 같은 값이다.
+export const HOONDOK_APP_WINDOW_MESSAGE = "hoondok-app-window";
 export const UPDATE_READY_MESSAGE = "새 버전이 있어요";
 export const UPDATE_RELOAD_LABEL = "새로고침";
 
@@ -18,6 +21,11 @@ async function closeShownNotifications(registration: ServiceWorkerRegistration):
   if (typeof registration.getNotifications !== "function") return;
   const shown = await registration.getNotifications({ tag: HOONDOK_NOTIFICATION_TAG });
   for (const notification of shown) notification.close();
+}
+
+/** 설치한 앱 창이면 SW 에 알려 둔다 — 알림을 눌렀을 때 함께 열린 브라우저 탭보다 이 창을 먼저 연다. */
+function announceAppWindow(registration: ServiceWorkerRegistration): void {
+  if (isStandalone()) registration.active?.postMessage({ type: HOONDOK_APP_WINDOW_MESSAGE });
 }
 
 /** 새로고침 한 곳. 테스트가 `vi.spyOn(pageReload, "run")` 으로 가로챈다 — jsdom 은 location.reload 를 바꿀 수 없다. */
@@ -51,6 +59,7 @@ export function HoondokServiceWorker() {
       .register(HOONDOK_SW_URL, { scope: HOONDOK_SW_SCOPE, updateViaCache: "none" })
       .then((registration) => {
         void closeShownNotifications(registration).catch(() => undefined);
+        announceAppWindow(registration);
         return registration;
       })
       .catch(() => {
@@ -63,12 +72,15 @@ export function HoondokServiceWorker() {
 
     function onControllerChange() {
       if (hadController) setUpdateReady(true);
+      // 새 SW 는 캐시를 새로 만들어 앞에 알려 둔 창을 모른다
+      void registered.then((registration) => registration && announceAppWindow(registration));
     }
 
     function onVisibilityChange() {
       if (document.visibilityState !== "visible") return;
       void registered.then((registration) => {
         if (!registration) return;
+        announceAppWindow(registration);
         void registration.update().catch(() => undefined);
         void closeShownNotifications(registration).catch(() => undefined);
       });

@@ -6,7 +6,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.chat.schemas import Source
-from app.modules.chat.types import AnswerMode
+from app.modules.chat.types import AnswerMode, UnsourcedKind
 from app.modules.hoondok.ask.public_questions_schemas import PublicQuestionStatus
 
 
@@ -67,6 +67,8 @@ class MyAskTurn(BaseModel):
     answer_mode: AnswerMode
     sources: list[Source]
     suggested_followups: list[str]
+    # sources 0건이어도 보여 줄 답의 종류. null 이고 sources 가 0건이면 답을 숨긴다.
+    unsourced: UnsourcedKind | None = None
     public_id: str | None
     public_status: PublicQuestionStatus | None
     created_at: datetime

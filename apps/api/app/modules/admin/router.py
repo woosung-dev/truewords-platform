@@ -11,8 +11,10 @@ from app.modules.admin.dependencies import (
     get_admin_service,
     get_current_admin,
     require_admin_gate,
+    require_admin_role,
     verify_csrf,
 )
+from app.modules.admin.models import AdminRole
 from app.modules.admin.schemas import (
     AdminLoginRequest,
     AdminMeResponse,
@@ -51,7 +53,7 @@ async def login(
     return MessageResponse(message="로그인 성공")
 
 
-@router.post("/auth/logout", response_model=MessageResponse)
+@router.post("/auth/logout", response_model=MessageResponse, dependencies=[Depends(verify_csrf)])
 async def logout(
     response: Response,
     current_admin: AdminPrincipal = Depends(get_current_admin),
@@ -83,7 +85,7 @@ async def get_me(
     "/users",
     response_model=AdminUserResponse,
     status_code=201,
-    dependencies=[Depends(verify_csrf), Depends(require_admin_gate)],
+    dependencies=[Depends(verify_csrf), Depends(require_admin_gate), Depends(require_admin_role(AdminRole.ADMIN))],
 )
 async def create_admin_user(
     data: CreateAdminRequest,
@@ -131,7 +133,7 @@ async def list_admin_users(
 @router.patch(
     "/users/{user_id}/status",
     response_model=AdminUserResponse,
-    dependencies=[Depends(verify_csrf), Depends(require_admin_gate)],
+    dependencies=[Depends(verify_csrf), Depends(require_admin_gate), Depends(require_admin_role(AdminRole.ADMIN))],
 )
 async def update_admin_user_status(
     user_id: uuid.UUID,

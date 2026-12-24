@@ -130,7 +130,15 @@ async def test_list_shows_only_my_finished_records_newest_first(ctx: Ctx):
     me, other = await ctx.user(), await ctx.user()
     cid = await ctx.content()
     await ctx.record(me, date(2026, 12, 10), cid)
-    await ctx.record(me, date(2026, 12, 12), cid, choice={"find": None, "act": None}, prayed=False, marks=[])
+    await ctx.record(
+        me,
+        date(2026, 12, 12),
+        cid,
+        choice={"find": None, "act": None},
+        lines={"find": "", "act": ""},
+        prayed=False,
+        marks=[],
+    )
     await ctx.record(me, date(2026, 12, 13), cid, finished_hour=None)  # 마치지 않음
     await ctx.record(other, date(2026, 12, 11), cid)
 
@@ -196,6 +204,7 @@ async def test_deleted_content_still_listed_without_headline(ctx: Ctx):
         "choice_label": None,
         "note": None,
         "practice": "점심에 어머니께 전화",
+        "practice_note": None,
         "prayed": True,
         "reread_href": None,
     }
@@ -220,3 +229,22 @@ async def test_day_view(ctx: Ctx):
     for path in ("/2026-12-11", "/2026-12-12", "/2026-12-01"):  # 마치지 않음 · 남의 기록 · 없음
         assert ctx.get(me, path).status_code == 404
     assert ctx.get(None, "/2026-12-10").status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_day_view_shows_lines_added_under_picked_options(ctx: Ctx):
+    """보기를 고르고 그 아래 덧붙여 적은 글도 지난 훈독에 남는다. 마치지 않은 단계의 글은 보이지 않는다."""
+    me = await ctx.user()
+    cid = await ctx.content()
+    added = {"find": " 나는 아직 받기만 했다 ", "act": "점심에 어머니께 전화"}
+    await ctx.record(me, date(2026, 12, 10), cid, choice={"find": 1, "act": 0}, lines=added)
+    await ctx.record(
+        me, date(2026, 12, 11), cid, choice={"find": 1, "act": 0}, lines=added, completed=[1, 4], skipped=[2, 3]
+    )
+
+    body = ctx.get(me, "/2026-12-10").json()
+    assert (body["choice_label"], body["note"]) == ("받는 사랑", "나는 아직 받기만 했다")
+    assert (body["practice"], body["practice_note"]) == ("a", "점심에 어머니께 전화")
+
+    skipped = ctx.get(me, "/2026-12-11").json()
+    assert (skipped["note"], skipped["practice"], skipped["practice_note"]) == (None, None, None)

@@ -20,6 +20,7 @@ from pydantic import SecretStr
 
 logger = logging.getLogger(__name__)
 
+from app.core.common.body_limits import UPLOAD_BODY_LIMIT
 from app.core.common.gemini_client import build_ingest_client
 from app.core.config import settings
 from app.modules.admin.dependencies import AdminPrincipal, get_current_admin, verify_csrf
@@ -27,6 +28,7 @@ from app.modules.admin.ingest_service import _predict_outcome
 from app.modules.admin.ingest_worker import (
     enqueue_file_ingestion as _process_file,
 )
+from app.modules.admin.upload_route import AdminUploadRoute
 from app.modules.datasource.dependencies import get_datasource_service, get_qdrant_service
 from app.modules.datasource.qdrant_service import DataSourceQdrantService
 from app.modules.datasource.schemas import (
@@ -129,11 +131,15 @@ MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 router = APIRouter(
     prefix="/admin/data-sources",
     tags=["data-sources"],
+    route_class=AdminUploadRoute,
     dependencies=[Depends(verify_csrf)],
 )
 
 
-@router.post("/upload", status_code=202, response_model=UploadResponse)
+# 100MB 초과 안내는 라우트가 우리말로 한다 — 본문 상한은 그보다 넉넉하게 둔다.
+@router.post(
+    "/upload", status_code=202, response_model=UploadResponse, max_body_size=MAX_UPLOAD_BYTES + UPLOAD_BODY_LIMIT
+)
 async def upload_document(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
