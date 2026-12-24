@@ -9,7 +9,7 @@
 // 폰·태블릿에서 듣기 바(.wd-chrome)와 하단 독은 내리면 접히고 올리면 앱바 아래로 돌아온다(use-reading-chrome).
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
-import type { HighlightItem, WordChunk } from "@truewords/api-client-ts/types";
+import type { HighlightItem, WordChunk, WordsResponse } from "@truewords/api-client-ts/types";
 import { ArrowDown, BookOpenText } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,8 +50,8 @@ import { charsMinutes, chunksMinutes } from "../reading-time";
 import { sectionAt } from "../resume";
 import { hasSearchHit } from "../search-highlight";
 import { TtsBar } from "../tts/tts-bar";
+import type { ListenSection } from "../tts/use-listen-queue";
 import { useReadAloud } from "../tts/use-read-aloud";
-import { type AiVoiceId, chunkSentenceAudioUrl } from "../tts/voice-api";
 import { bookmarkExcerpt, useBookmarks, useBookmarkWriter } from "../use-bookmarks";
 import { useReadingSync, useReadRanges } from "../use-read-sync";
 import { useReaderSettings } from "../use-reader-settings";
@@ -77,7 +77,7 @@ import { tocLabel, WordsToc } from "./words-toc";
 
 /** 열린 시트 하나. 대상이 있는 시트는 그 값을 함께 든다 — 종류와 대상이 어긋날 수 없다 */
 type Sheet =
-  | { kind: "toc" | "note" | "passage" | "settings" | "gate" | "gate-bookmark" }
+  | { kind: "toc" | "note" | "passage" | "settings" | "voice" | "gate" | "gate-bookmark" }
   | { kind: "memo"; target: MemoTarget }
   /** 노트가 있는 형광펜을 지우기 전 확인 — 지우는 순간의 값을 들고 있어 되돌리기가 그대로 되살린다 */
   | { kind: "erase"; item: HighlightItem }
@@ -130,6 +130,19 @@ function scrollIfOffscreen(id: string) {
   target.scrollIntoView?.({ block: "start" });
 }
 
+/** 칸 마지막 구간 끝에 붙은 다음 칸 꼬리(view_end)는 앞 단락에 잇는 글이라 단락 수·듣기에서 뺀다 */
+function bodyOf(doc: WordsResponse): WordChunk[] {
+  return doc.chunks.filter((chunk) => chunk.view_end == null);
+}
+/** 듣기는 단락(청크)마다 표시 텍스트를 읽는다. AI 목소리는 청크 id 만 보낸다 — 서버가 같은 글을 찾아 합성한다. */
+function listenSection(doc: WordsResponse): ListenSection {
+  return {
+    page: doc.page,
+    paragraphs: bodyOf(doc).map((chunk) => ({ id: chunk.chunk_id, text: visibleText(chunk) })),
+    hasNext: doc.page < doc.total_pages,
+  };
+}
+
 export function WordsScreen({
   volume,
   page,
@@ -161,6 +174,7 @@ export function WordsScreen({
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   // 읽기 끝 묵상 카드가 열려 있는가(지역 상태 — 누를 때만 연다)
   const [isMeditateOpen, setIsMeditateOpen] = useState(false);
+  const [isPhraseOpen, setIsPhraseOpen] = useState(false);
   // 묵상 답 중 아직 저장하지 않은 글 — 카드를 닫았다 열어도, 로그인하고 돌아와도 남는다(요약·질문 번호마다)
   const meditateDrafts = useMeditateDrafts();
   // 첫 사용 안내를 닫았는가(이 기기). 원문은 브라우저에서만 불러오므로 서버 렌더에는 이 안내가 없다.
@@ -258,19 +272,13 @@ export function WordsScreen({
     else target?.scrollIntoView?.({ block: "start" });
   }, [scrollTarget, lastPage, marksAtStart]);
 
-  // 듣기: 단락(청크)마다 표시 텍스트를 읽는다. 구간이 바뀌면 멈추고 처음 상태로 돌아간다.
   const docChunks = doc?.chunks;
   // 형광펜을 이 페이지 단락별 구간으로 — 다른 페이지 단락에 걸친 부분은 그리지 않는다
   const decorationsByChunk = useMemo(
     () => anchorHighlights(highlights.items, docChunks ?? []),
     [highlights.items, docChunks],
   );
-  // 칸 마지막 구간 끝에 붙은 다음 칸 꼬리(view_end)는 앞 단락에 잇는 글이라 단락 수·듣기에서 뺀다
-  const bodyChunks = useMemo(() => (docChunks ?? []).filter((chunk) => chunk.view_end == null), [docChunks]);
-  const speechParagraphs = useMemo(
-    () => bodyChunks.map((chunk) => ({ id: chunk.chunk_id, text: visibleText(chunk) })),
-    [bodyChunks],
-  );
+  const bodyChunks = useMemo(() => (doc ? bodyOf(doc) : []), [doc]);
   // 구간 분량 — 꼬리(view_end) 청크까지 포함한 보이는 글자 수. 렌더마다 단락을 다시 나누지 않게 기억한다
   const pageChars = useMemo(
     () => (docChunks ?? []).reduce((sum, chunk) => sum + visibleText(chunk).length, 0),
@@ -281,20 +289,41 @@ export function WordsScreen({
     setSelectedChunkId(chunkKey);
     setSheet({ kind: "passage" });
   }, []);
-  // AI 목소리는 청크 id 만 보낸다 — 서버가 같은 display_text 를 조회해 합성한다(임의 텍스트 합성 금지).
-  const audioUrl = useCallback(
-    (index: number, sentence: number, voice: AiVoiceId) =>
-      chunkSentenceAudioUrl(speechParagraphs[index]?.id ?? "", sentence, voice),
-    [speechParagraphs],
+  // 듣기: 구간이 끝나면 다음 구간으로 이어 읽고 화면이 뒤따라간다. 사용자가 다른 구간을 열면 멈춘다.
+  // 원문을 못 여는 화면에는 듣기 버튼이 없으므로 그때도 멈춘다.
+  const shownSection = useMemo(() => (doc ? listenSection(doc) : null), [doc]);
+  const loadSection = useCallback(
+    async (nextPage: number) => listenSection(await libraryAPI.words(volume, nextPage)),
+    [volume],
   );
-  const reader = useReadAloud(speechParagraphs, `${volume}|${lastPage ?? ""}`, audioUrl);
-  const isReading = reader.status === "playing" || reader.status === "paused";
-  const speakingIndex = isReading ? (bodyChunks[reader.currentIndex]?.chunk_index ?? null) : null;
+  const pageKey = (target: number) => `${wordsPageHref(volume, target)}|||`;
+  const screenKey = query.isError
+    ? "error"
+    : `${wordsPageHref(volume, page)}|${chunkId ?? ""}|${section ?? ""}|${at ?? ""}`;
+  const reader = useReadAloud(shownSection, screenKey, loadSection);
+  const { page: readingPage, follow } = reader;
+  const readingKey = readingPage === null ? null : pageKey(readingPage);
+  // 시트·요약·묵상이 열려 있으면 닫을 때까지 화면을 옮기지 않는다 — 쓰던 노트가 사라지지 않게. 소리는 계속 이어진다.
+  // 구절을 고르고 있을 때도 같다 — 화면이 바뀌면 고른 글자가 풀린다.
+  const isLayerOpen = sheet !== null || isSummaryOpen || isMeditateOpen || isPhraseOpen;
   useEffect(() => {
-    if (speakingIndex === null) return;
+    if (readingKey === null || readingPage === null || lastPage === null) return;
+    if (readingPage === lastPage || isLayerOpen) return;
+    follow(readingKey);
+    router.replace(wordsPageHref(volume, readingPage));
+  }, [readingKey, readingPage, lastPage, isLayerOpen, follow, router, volume]);
+  const speakingIndex =
+    readingPage !== null && readingPage === lastPage ? (bodyChunks[reader.currentIndex]?.chunk_index ?? null) : null;
+  // 듣는 시간이 다 돼 멈추면 접힌 듣기 바를 한 번 펴서 멈춘 까닭과 ▶ 를 보여 준다. 그 뒤 내리면 평소처럼 접힌다.
+  const isRested = reader.restedMinutes !== null;
+  useEffect(() => {
+    if (isRested) rootRef.current?.setAttribute("data-chrome", "shown");
+  }, [isRested]);
+  useEffect(() => {
+    if (speakingIndex === null || isRested) return;
     // 읽는 단락을 화면 가운데로 따라간다. jsdom 에는 scrollIntoView 가 없다.
     document.getElementById(`verse-${speakingIndex}`)?.scrollIntoView?.({ block: "center", behavior: "smooth" });
-  }, [speakingIndex]);
+  }, [speakingIndex, isRested]);
 
   if (query.isPending)
     return (
@@ -706,8 +735,9 @@ export function WordsScreen({
                 ? `듣기 · ${place.section}${place.parts > 1 ? ` ${place.part}/${place.parts}` : ""}`
                 : `듣기 · ${doc.page}구간`
             }
-            total={bodyChunks.length}
             nextHref={doc.page < doc.total_pages ? wordsPageHref(volume, doc.page + 1) : null}
+            isSheetOpen={sheet?.kind === "voice"}
+            onSheetOpenChange={(isOpen) => setSheet(isOpen ? { kind: "voice" } : null)}
           />
         </div>
         <div className="wd-panel">
@@ -768,7 +798,12 @@ export function WordsScreen({
               </span>
             </p>
           )}
-          <HighlightLayer chunks={doc.chunks} items={highlights.items} actions={highlightActions}>
+          <HighlightLayer
+            chunks={doc.chunks}
+            items={highlights.items}
+            actions={highlightActions}
+            onOpenChange={setIsPhraseOpen}
+          >
             {doc.chunks.map((chunk) => {
               const isCardChunk = wordsCard.card?.chunk_id === chunk.chunk_id;
               return (
@@ -845,7 +880,7 @@ export function WordsScreen({
           </div>
         </aside>
       )}
-      <ReaderDock reader={reader} total={bodyChunks.length} hasSummary={hasSummary} onAction={handleReaderAction} />
+      <ReaderDock reader={reader} hasSummary={hasSummary} onAction={handleReaderAction} />
       {isSummaryOpen && hasSummary && (
         <SummaryScreen
           key={currentSection?.position ?? doc.page}

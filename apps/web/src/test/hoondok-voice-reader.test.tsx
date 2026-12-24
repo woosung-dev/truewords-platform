@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { TtsVoicesResponse } from "@truewords/api-client-ts/types";
-import { useCallback, useMemo } from "react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/identity/api", () => ({ identityAPI: { me: vi.fn() } }));
@@ -15,15 +15,9 @@ vi.mock("@/features/hoondok/library/tts/voice-api", async (original) => ({
 }));
 
 import { TtsBar } from "@/features/hoondok/library/tts/tts-bar";
+import type { ListenSection } from "@/features/hoondok/library/tts/use-listen-queue";
 import { SAMPLE_MS, useReadAloud } from "@/features/hoondok/library/tts/use-read-aloud";
-import {
-  type AiVoiceId,
-  chunkSentenceAudioUrl,
-  fetchVoiceAudio,
-  type VoiceAudio,
-  VoiceAudioError,
-  voiceAPI,
-} from "@/features/hoondok/library/tts/voice-api";
+import { fetchVoiceAudio, type VoiceAudio, VoiceAudioError, voiceAPI } from "@/features/hoondok/library/tts/voice-api";
 import { resetVoicePrefsMemory, VOICE_PREFS_KEY } from "@/features/hoondok/library/tts/voice-prefs";
 import { identityAPI } from "@/features/identity/api";
 
@@ -44,29 +38,42 @@ const PARAGRAPHS = [
   { id: "c2", text: "셋째 단락" },
 ];
 
-function Harness() {
-  const paragraphs = useMemo(() => PARAGRAPHS, []);
-  const urlFor = useCallback(
-    (index: number, sentence: number, voice: AiVoiceId) => chunkSentenceAudioUrl(paragraphs[index].id, sentence, voice),
-    // biome-ignore lint/nursery/useReactCompiler: 테스트 하네스라 paragraphs 를 그대로 의존성으로 둔다
-    [paragraphs],
-  );
-  const reader = useReadAloud(paragraphs, "page-1", urlFor);
+const FIRST: ListenSection = { page: 1, paragraphs: PARAGRAPHS, hasNext: false };
+const loadSection = vi.fn<(page: number) => Promise<ListenSection>>();
+
+function Harness({ shown = FIRST, screenKey = "p1" }: { shown?: ListenSection | null; screenKey?: string }) {
+  const reader = useReadAloud(shown, screenKey, loadSection);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   return (
     <>
-      <TtsBar reader={reader} title="듣기 · 1구간" total={paragraphs.length} nextHref={null} />
+      <TtsBar
+        reader={reader}
+        title="듣기 · 1구간"
+        nextHref={null}
+        isSheetOpen={isSheetOpen}
+        onSheetOpenChange={setIsSheetOpen}
+      />
       <output data-testid="state">{`${reader.mode}:${reader.status}:${reader.currentIndex}`}</output>
+      <output data-testid="page">{`${reader.page}:${reader.currentIndex}/${reader.total}`}</output>
+      <button type="button" onClick={() => reader.follow("p2")}>
+        화면 따라가기
+      </button>
     </>
   );
 }
 
-function show() {
+function show(shown?: ListenSection) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  const ui = (props: { shown?: ListenSection | null; screenKey?: string }) => (
     <QueryClientProvider client={client}>
-      <Harness />
-    </QueryClientProvider>,
+      <Harness {...props} />
+    </QueryClientProvider>
   );
+  const view = render(ui({ shown }));
+  return {
+    ...view,
+    move: (screenKey: string, next: ListenSection | null) => view.rerender(ui({ shown: next, screenKey })),
+  };
 }
 
 // --- 오디오·음성 합성 대역 ---------------------------------------------------------
@@ -139,18 +146,18 @@ async function clickPlay() {
 async function openSheet() {
   const chip = await screen.findByRole("button", { name: /낭독 목소리 차분한 여성|낭독 목소리 .*바꾸기/ });
   fireEvent.click(chip);
-  return { chip, dialog: await screen.findByRole("dialog", { name: "낭독 목소리" }) };
+  return { chip, dialog: await screen.findByRole("dialog", { name: "듣기 설정" }) };
 }
 
 describe("낭독 목소리 시트", () => {
   it("칩에서 열고 Esc·바깥 누르기·닫기로 닫으며 포커스는 칩으로 돌아간다", async () => {
     show();
-    const chip = await screen.findByRole("button", { name: "낭독 목소리 차분한 여성, 바꾸기" });
+    const chip = await screen.findByRole("button", { name: "낭독 목소리 차분한 여성, 듣는 시간 10분, 바꾸기" });
     expect(chip).toHaveAttribute("aria-haspopup", "dialog");
     expect(chip).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(chip);
-    const dialog = await screen.findByRole("dialog", { name: "낭독 목소리" });
+    const dialog = await screen.findByRole("dialog", { name: "듣기 설정" });
     expect(chip).toHaveAttribute("aria-expanded", "true");
     const radios = within(dialog).getAllByRole("radio");
     expect(radios.map((radio) => radio.textContent)).toEqual([
@@ -188,8 +195,8 @@ describe("낭독 목소리 시트", () => {
 
     expect(within(dialog).getByRole("radio", { name: /맑은 여성/ })).toHaveAttribute("aria-checked", "true");
     expect(within(dialog).getByRole("radio", { name: /차분한 여성/ })).toHaveAttribute("aria-checked", "false");
-    expect(chip).toHaveAccessibleName("낭독 목소리 맑은 여성, 바꾸기");
-    expect(JSON.parse(localStorage.getItem(VOICE_PREFS_KEY) ?? "{}")).toEqual({ voice: "aoede", rate: 1 });
+    expect(chip).toHaveAccessibleName("낭독 목소리 맑은 여성, 듣는 시간 10분, 바꾸기");
+    expect(JSON.parse(localStorage.getItem(VOICE_PREFS_KEY) ?? "{}")).toEqual({ voice: "aoede", rate: 1, minutes: 10 });
     expect(played.at(-1)?.src).toMatch(/\/hoondok\/voices\/aoede\.mp3$/);
     // 재생 중인 줄 오른쪽에 스피커
     expect(dialog.querySelector(".lucide-volume-2")).not.toBeNull();
@@ -200,16 +207,38 @@ describe("낭독 목소리 시트", () => {
     expect(fetchVoiceAudio).not.toHaveBeenCalled();
   });
 
+  // 듣는 시간을 고르기 전에 저장된 값에는 minutes 가 없다
   it("기억한 목소리·속도로 다시 열린다", async () => {
     localStorage.setItem(VOICE_PREFS_KEY, JSON.stringify({ voice: "iapetus", rate: 1.2 }));
     show();
-    const chip = await screen.findByRole("button", { name: "낭독 목소리 또렷한 남성, 1.2배, 바꾸기" });
+    const chip = await screen.findByRole("button", { name: "낭독 목소리 또렷한 남성, 듣는 시간 10분, 1.2배, 바꾸기" });
     fireEvent.click(chip);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("radio", { name: /또렷한 남성/ })).toHaveAttribute("aria-checked", "true");
     expect(within(dialog).getByRole("button", { name: "1.2배" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(within(dialog).getByRole("button", { name: "0.8배" }));
-    expect(JSON.parse(localStorage.getItem(VOICE_PREFS_KEY) ?? "{}")).toEqual({ voice: "iapetus", rate: 0.8 });
+    expect(JSON.parse(localStorage.getItem(VOICE_PREFS_KEY) ?? "{}")).toEqual({
+      voice: "iapetus",
+      rate: 0.8,
+      minutes: 10,
+    });
+  });
+
+  it("듣는 시간은 처음에 10분이고, 고르면 기억한다", async () => {
+    show();
+    const { dialog, chip } = await openSheet();
+    const times = within(dialog).getByRole("group", { name: "듣는 시간" });
+    expect(
+      within(times)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["10분", "20분", "30분", "60분"]);
+    expect(within(times).getByRole("button", { name: "10분" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(dialog).getByText("지나면 멈춰요")).toBeInTheDocument();
+    fireEvent.click(within(times).getByRole("button", { name: "30분" }));
+    expect(within(times).getByRole("button", { name: "30분" })).toHaveAttribute("aria-pressed", "true");
+    expect(chip).toHaveAccessibleName("낭독 목소리 차분한 여성, 듣는 시간 30분, 바꾸기");
+    expect(JSON.parse(localStorage.getItem(VOICE_PREFS_KEY) ?? "{}")).toMatchObject({ minutes: 30 });
   });
 
   it("라디오 그룹은 Tab 을 한 줄에만 두고 방향키로 이웃 줄을 고른다(끝에서 돈다)", async () => {
@@ -247,7 +276,7 @@ describe("낭독 목소리 시트", () => {
     show();
     const { dialog, chip } = await openSheet();
     fireEvent.click(within(dialog).getByRole("radio", { name: /부드러운 남성/ }));
-    expect(chip).toHaveAccessibleName("낭독 목소리 부드러운 남성, 바꾸기");
+    expect(chip).toHaveAccessibleName("낭독 목소리 부드러운 남성, 듣는 시간 10분, 바꾸기");
   });
 });
 
@@ -404,12 +433,144 @@ describe("AI 목소리 재생", () => {
   });
 });
 
+describe("듣는 시간", () => {
+  const MINUTE = 60_000;
+  const finishCurrent = () =>
+    act(() => {
+      mp3Plays().at(-1)?.element.dispatchEvent(new Event("ended"));
+    });
+  /** 시계만 옮긴다 — 가짜 타이머는 조회·재생 약속까지 멈춰 쓰지 않는다. */
+  let now = 0;
+  beforeEach(() => {
+    now = Date.now();
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+  });
+  const pass = (minutes: number) => {
+    now += minutes * MINUTE;
+  };
+
+  it("10분이 지나면 읽던 문장까지 읽고 멈춘다. 이어 듣기를 누르면 다음 문장부터 새로 10분을 센다", async () => {
+    show();
+    await clickPlay();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(1));
+    pass(10);
+    expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:0"); // 문장 중간에 끊지 않는다
+    finishCurrent();
+    await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("ai:paused:1"));
+    expect(screen.getByText("10분 동안 듣고 멈췄어요.")).toHaveAttribute("role", "status");
+    expect(mp3Plays()).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "이어 듣기" }));
+    await waitFor(() => expect(mp3Plays()).toHaveLength(2));
+    expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:1");
+    expect(screen.queryByText("10분 동안 듣고 멈췄어요.")).toBeNull();
+    pass(9);
+    finishCurrent();
+    await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:2"));
+  });
+
+  it("멈춰 둔 동안은 시간을 세지 않는다", async () => {
+    show();
+    await clickPlay();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(1));
+    pass(4);
+    fireEvent.click(screen.getByRole("button", { name: "일시정지" }));
+    pass(30);
+    fireEvent.click(screen.getByRole("button", { name: "이어 듣기" }));
+    const { dialog } = await openSheet();
+    expect(within(dialog).getByText("6분 남았어요")).toBeInTheDocument();
+    finishCurrent();
+    await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:1"));
+  });
+
+  it("듣는 중에 시간을 바꾸면 그때부터 새로 센다", async () => {
+    show();
+    await clickPlay();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(1));
+    pass(9);
+    const { dialog } = await openSheet();
+    fireEvent.click(within(dialog).getByRole("button", { name: "20분" }));
+    expect(await within(dialog).findByText("20분 남았어요")).toBeInTheDocument();
+    pass(19);
+    finishCurrent();
+    await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:1"));
+  });
+});
+
+describe("구간 이어 듣기", () => {
+  const ONE: ListenSection = { page: 1, paragraphs: [{ id: "a0", text: "앞 구간" }], hasNext: true };
+  const TWO: ListenSection = {
+    page: 2,
+    paragraphs: [
+      { id: "b0", text: "다음 구간 첫 단락" },
+      { id: "b1", text: "다음 구간 둘째 단락" },
+    ],
+    hasNext: false,
+  };
+  const finishCurrent = () =>
+    act(() => {
+      mp3Plays().at(-1)?.element.dispatchEvent(new Event("ended"));
+    });
+  beforeEach(() => {
+    loadSection.mockReset();
+    loadSection.mockResolvedValue(TWO);
+  });
+
+  it("구간 끝에서 미리 받아 둔 다음 구간을 같은 오디오로 바로 잇고, 화면이 따라와도 멈추지 않는다", async () => {
+    const view = show(ONE);
+    await clickPlay();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(1));
+    // 앞 구간의 마지막 문장을 듣는 동안 다음 구간 첫 문장까지 받아 둔다
+    await waitFor(() =>
+      expect(fetchVoiceAudio).toHaveBeenCalledWith("/api/backend/hoondok/tts/chunks/b0/sentences/0?voice=sulafat"),
+    );
+    expect(loadSection).toHaveBeenCalledWith(2);
+    finishCurrent();
+    await waitFor(() => expect(screen.getByTestId("page")).toHaveTextContent("2:0/2"));
+    await waitFor(() => expect(mp3Plays()).toHaveLength(2));
+    expect(mp3Plays()[1].element).toBe(mp3Plays()[0].element);
+
+    vi.mocked(HTMLMediaElement.prototype.pause).mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "화면 따라가기" }));
+    view.move("p2", null); // 다음 구간 원문을 받는 동안
+    view.move("p2", TWO);
+    expect(screen.getByTestId("state")).toHaveTextContent("ai:playing:0");
+    expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled();
+    finishCurrent();
+    await waitFor(() => expect(screen.getByTestId("page")).toHaveTextContent("2:1/2"));
+    finishCurrent();
+    await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("ai:ended"));
+  });
+
+  it("사용자가 다른 구간을 열면 멈추고, 다시 누르면 보이는 구간부터 읽는다", async () => {
+    const view = show(ONE);
+    await clickPlay();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(1));
+    const five: ListenSection = { page: 5, paragraphs: [{ id: "e0", text: "다섯째" }], hasNext: false };
+    view.move("p5", five);
+    expect(screen.getByTestId("state")).toHaveTextContent("ai:idle:0");
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+    await clickPlay();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(2));
+    expect(screen.getByTestId("page")).toHaveTextContent("5:0/1");
+  });
+
+  it("다음 구간을 받지 못하면 그 구간 끝에서 끝난다", async () => {
+    loadSection.mockRejectedValue(new TypeError("Failed to fetch"));
+    show(ONE);
+    await clickPlay();
+    await waitFor(() => expect(mp3Plays()).toHaveLength(1));
+    finishCurrent();
+    await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("ai:ended"));
+  });
+});
+
 describe("브라우저 음성 대체", () => {
   it("키가 없으면(enabled=false) 기기 음성만 보이고 안내 한 줄을 둔다", async () => {
     installSpeech();
     vi.mocked(voiceAPI.voices).mockResolvedValue({ ...VOICES, enabled: false });
     show();
-    const chip = await screen.findByRole("button", { name: "낭독 목소리 기기 음성, 바꾸기" });
+    const chip = await screen.findByRole("button", { name: "낭독 목소리 기기 음성, 듣는 시간 10분, 바꾸기" });
     fireEvent.click(chip);
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -430,7 +591,7 @@ describe("브라우저 음성 대체", () => {
     installSpeech();
     vi.mocked(voiceAPI.voices).mockResolvedValue({ ...VOICES, limit_reached: true });
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "낭독 목소리 기기 음성, 바꾸기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "낭독 목소리 기기 음성, 듣는 시간 10분, 바꾸기" }));
     expect(
       within(await screen.findByRole("dialog")).getByText("이번 달 AI 낭독 한도에 도달해 기기 음성으로 읽어요."),
     ).toBeInTheDocument();
@@ -440,7 +601,7 @@ describe("브라우저 음성 대체", () => {
     installSpeech();
     vi.mocked(identityAPI.me).mockRejectedValue(new ApiError(401, { message: "unauthorized" }));
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "낭독 목소리 기기 음성, 바꾸기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "낭독 목소리 기기 음성, 듣는 시간 10분, 바꾸기" }));
     expect(
       within(await screen.findByRole("dialog")).getByText("로그인하면 AI 목소리로 들을 수 있어요."),
     ).toBeInTheDocument();
@@ -464,7 +625,7 @@ describe("브라우저 음성 대체", () => {
     expect(screen.getByText(/이어 듣기를 눌러 주세요/)).toHaveTextContent(
       "이번 달 AI 낭독 한도에 도달해 기기 음성으로 읽어요. 이어 듣기를 눌러 주세요.",
     );
-    expect(screen.getByRole("button", { name: "낭독 목소리 기기 음성, 바꾸기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "낭독 목소리 기기 음성, 듣는 시간 10분, 바꾸기" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "이어 듣기" }));
     expect(screen.getByTestId("state")).toHaveTextContent("device:playing:1");

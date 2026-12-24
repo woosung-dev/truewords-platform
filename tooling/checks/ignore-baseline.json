@@ -204,7 +204,6 @@
   "apps/web/src/features/hoondok/summaries/summary-article.tsx": 4,
   "apps/web/src/features/hoondok/summaries/summary-body.tsx": 2,
   "apps/web/src/features/hoondok/weekly/components/week-home.tsx": 1,
-  "apps/web/src/test/hoondok-voice-reader.test.tsx": 1,
   "tests/e2e/hoondok-empty-day.spec.ts": 1,
   "tests/e2e/hoondok-test.ts": 1,
   "tooling/checks/deploy-sh.test.mjs": 4,

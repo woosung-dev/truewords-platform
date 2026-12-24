@@ -1434,6 +1434,10 @@
     gap: 4px;
     margin-top: 6px;
   }
+  /* 날짜·장소 줄이 진행 막대에 붙지 않게 */
+  .masthead + .src {
+    margin-top: 8px;
+  }
   .wd-parts i {
     flex: 1;
     height: 3px;
@@ -1828,10 +1832,16 @@
   .tts-next {
     margin-top: 8px;
   }
+  /* 듣는 시간이 다 돼 멈춘 까닭 한 줄. 아래는 .wd-chrome 여백 12px 라 위도 같게 둔다 */
+  .tts-rest {
+    margin: 12px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
 
-  /* ---------- PLAN-HD-011 낭독 목소리 시트 (1안 조용한 목록) ----------
+  /* ---------- PLAN-HD-011 듣기 설정 시트 (1안 조용한 목록) ----------
      시트 껍데기는 sheet.css 의 .sheet/.sheet__panel 이다. 여기서는 좌우 여백을 줄 안쪽으로 옮기고
-     (구분선이 패널 끝까지 닿게) 머리글·목록·속도 세그먼트만 그린다. 카드 테두리·확인 버튼은 없다. */
+     (구분선이 패널 끝까지 닿게) 머리글·목록·듣는 시간·속도 줄만 그린다. 설정 줄은 목소리 줄과 높이·여백이 같다. 카드 테두리·확인 버튼은 없다. */
   .vs .sheet__panel {
     padding: 6px 0 16px;
   }
@@ -1894,29 +1904,28 @@
   .vs__st {
     flex: none;
     width: 24px;
+    margin-right: -2px; /* 아이콘 안쪽 여백만큼 — 아래 버튼 줄과 오른쪽 끝을 맞춘다 */
     display: grid;
-    place-items: center;
+    align-items: center;
+    justify-items: end;
     color: var(--accent);
   }
   .vs__note {
-    margin: 4px var(--gutter) 0;
+    margin: 4px var(--gutter) 12px;
     font-size: var(--fs-xs);
     color: var(--ink-2);
   }
-  .vs__rate {
+  .vs__set {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-top: 4px;
-    padding: 12px var(--gutter) 4px;
+    min-height: 64px;
+    padding: 8px var(--gutter);
     border-top: 1px solid var(--line);
-  }
-  .vs__rate > span {
-    flex: 1;
     font-size: var(--fs-sm);
-    color: var(--ink-2);
   }
   .vs__seg {
+    flex: none;
     display: inline-flex;
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
@@ -1936,6 +1945,15 @@
     background: var(--ink);
     color: var(--paper);
     font-weight: 600;
+  }
+  /* 아주 좁은 폰(320px)에서도 시간 네 칸이 이름과 한 줄에 들어간다 */
+  @media (max-width: 359px) {
+    .vs__set {
+      gap: 8px;
+    }
+    .vs__seg button {
+      min-width: 48px;
+    }
   }
 
   /* 트랙 C: 원문 로딩 자리 — 머리글 + 단락 4개 높이. 토큰 색만, 모션 줄이기면 멈춘다 */

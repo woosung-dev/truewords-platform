@@ -8,6 +8,7 @@ import { CloudOff, Info, RotateCcw, Square, Volume2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { cardWordsHref } from "../../cards/share";
+import { singleSource } from "../../library/tts/use-listen-queue";
 import { useSpeechReader } from "../../library/tts/use-speech-reader";
 import { OFFICIAL_NOTICE } from "../pick";
 import type { PersonalCardState } from "../use-personal";
@@ -25,8 +26,8 @@ function ReasonText({ text }: { text: string }) {
 }
 
 function WordCard({ card }: { card: CardPublic }) {
-  const paragraphs = useMemo(() => [{ id: card.id, text: card.text }], [card.id, card.text]);
-  const speech = useSpeechReader(paragraphs, card.id);
+  const source = useMemo(() => singleSource([{ id: card.id, text: card.text }]), [card.id, card.text]);
+  const speech = useSpeechReader(source, card.id);
   // 한국어 음성이 없다고 확인된 기기에서는 버튼을 두지 않는다(null = 아직 모름)
   const canListen = speech.isSupported && speech.hasKoreanVoice !== false;
   const isPlaying = speech.status === "playing";

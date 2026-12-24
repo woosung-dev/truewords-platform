@@ -32,11 +32,14 @@ export function HighlightLayer({
   chunks,
   items,
   actions,
+  onOpenChange,
   children,
 }: {
   chunks: ChunkText[];
   items: HighlightItem[];
   actions: HighlightActions;
+  /** 구절 메뉴(고른 구절·칠한 구절)가 열리고 닫힐 때 */
+  onOpenChange: (isOpen: boolean) => void;
   children: ReactNode;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -51,6 +54,11 @@ export function HighlightLayer({
   // 칠한 구절은 지금 본문에서 구간을 다시 찾는다. 못 찾으면(표시 텍스트가 바뀜) 보내기 칸을 두지 않는다.
   const currentRange = current ? itemRange(current, chunks) : null;
 
+  useEffect(() => {
+    if (!isOpen) return;
+    onOpenChange(true);
+    return () => onOpenChange(false);
+  }, [isOpen, onOpenChange]);
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {

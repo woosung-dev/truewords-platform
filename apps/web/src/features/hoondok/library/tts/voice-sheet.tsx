@@ -1,19 +1,86 @@
 "use client";
 
-// PLAN-HD-011 낭독 목소리 시트 — "1안 조용한 목록" 시안(proposals/voice-picker/refine.html #p1).
+// PLAN-HD-011 듣기 설정 시트 — "1안 조용한 목록" 시안(proposals/voice-picker/refine.html #p1).
 // 제목 + 닫기, 얇은 구분선 목록(이름 16px·설명 13px), 선택 표시는 체크 하나, 견본 재생 중엔 스피커.
-// 아래에 읽기 속도 0.8/1.0/1.2. 카드 테두리·줄마다 미리 듣기·확인 버튼은 두지 않는다.
+// 아래에 듣는 시간 10/20/30/60분과 읽기 속도 0.8/1.0/1.2 가 목소리 줄과 같은 높이의 줄로 이어진다. 카드 테두리·줄마다 미리 듣기·확인 버튼은 두지 않는다.
 // 배경막·포커스 가둠은 <dialog> 가 맡고, Esc·바깥 누르기로 닫으면 포커스는 칩으로 돌아간다(호출자가 opener 를 준다).
 import { Check, Volume2 } from "lucide-react";
-import { type KeyboardEvent, type MouseEvent, type RefObject, useEffect, useId, useRef } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { useSheetDragDismiss } from "@/components/hoondok";
 import { openDialog } from "@/components/hoondok/dialog-sheet";
 import type { ReadAloud } from "./use-read-aloud";
 import { SPEECH_RATES } from "./use-speech-reader";
 import { DEVICE_VOICE, type VoiceChoice } from "./voice-api";
+import { LISTEN_MINUTES } from "./voice-prefs";
 
 type Row = { id: VoiceChoice; label: string; description: string };
 const DEVICE_ROW: Row = { id: DEVICE_VOICE, label: "기기 음성", description: "이 기기에 들어 있는 목소리" };
+
+const LEFT_REFRESH_MS = 5000;
+
+function MinutesHint({ minutesLeft }: { minutesLeft: ReadAloud["minutesLeft"] }) {
+  const [left, setLeft] = useState(minutesLeft);
+  useEffect(() => {
+    const refresh = () => setLeft(minutesLeft());
+    refresh();
+    const timer = setInterval(refresh, LEFT_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [minutesLeft]);
+  return left === null ? "지나면 멈춰요" : `${left}분 남았어요`;
+}
+
+/** 이름 + 붙은 버튼 한 줄. 누르면 바로 바뀐다(확인 버튼 없음). */
+function SettingRow<T extends number>({
+  name,
+  hint,
+  values,
+  selected,
+  onSelect,
+  text,
+  spoken = text,
+}: {
+  name: string;
+  hint?: ReactNode;
+  values: readonly T[];
+  selected: T;
+  onSelect: (value: T) => void;
+  text: (value: T) => string;
+  /** 스크린리더가 읽을 말. 보이는 글자와 다를 때만 준다 */
+  spoken?: (value: T) => string;
+}) {
+  const nameId = useId();
+  return (
+    <div className="vs__set">
+      <span className="vs__bd">
+        <span id={nameId}>{name}</span>
+        {hint && <span className="vs__d">{hint}</span>}
+      </span>
+      {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
+      <div className="vs__seg" role="group" aria-labelledby={nameId}>
+        {values.map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={selected === value}
+            aria-label={spoken(value)}
+            onClick={() => onSelect(value)}
+          >
+            {text(value)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function VoiceSheet({
   reader,
@@ -31,13 +98,15 @@ export function VoiceSheet({
   const rows: Row[] = reader.voices.length > 0 ? reader.voices : [DEVICE_ROW];
 
   useEffect(() => {
+    const chip = opener.current;
+    // iOS 는 손가락으로 열어도 옮긴 포커스에 테두리를 그린다 — 키보드로 연 때만 보이게 한다.
+    const focusVisible = chip?.matches(":focus-visible") ?? false;
     const dialog = dialogRef.current;
     if (dialog) openDialog(dialog);
     // 열리면 지금 고른 줄(없으면 첫 줄 — Tab 을 받는 줄)로 포커스를 옮긴다.
-    listRef.current?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
-    const chip = opener.current;
+    listRef.current?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus({ focusVisible });
     return () => {
-      if (chip?.isConnected) chip.focus();
+      if (chip?.isConnected) chip.focus({ focusVisible });
     };
   }, [opener]);
 
@@ -87,7 +156,7 @@ export function VoiceSheet({
     >
       <div className="sheet__panel vs__panel" ref={panelRef}>
         <div className="vs__head">
-          <h2 id={titleId}>낭독 목소리</h2>
+          <h2 id={titleId}>듣기 설정</h2>
           <button type="button" className="vs__close" onClick={close}>
             닫기
           </button>
@@ -95,7 +164,7 @@ export function VoiceSheet({
         <div
           className="vs__list"
           role="radiogroup"
-          aria-labelledby={titleId}
+          aria-label="낭독 목소리"
           ref={listRef}
           onKeyDown={handleListKeyDown}
         >
@@ -125,23 +194,22 @@ export function VoiceSheet({
           })}
         </div>
         {reader.notice && <p className="vs__note">{reader.notice}</p>}
-        <div className="vs__rate">
-          <span id={`${titleId}-rate`}>읽기 속도</span>
-          {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
-          <div className="vs__seg" role="group" aria-labelledby={`${titleId}-rate`}>
-            {SPEECH_RATES.map((rate) => (
-              <button
-                key={rate}
-                type="button"
-                aria-pressed={reader.rate === rate}
-                aria-label={`${rate.toFixed(1)}배`}
-                onClick={() => reader.setRate(rate)}
-              >
-                {rate.toFixed(1)}
-              </button>
-            ))}
-          </div>
-        </div>
+        <SettingRow
+          name="듣는 시간"
+          hint={<MinutesHint minutesLeft={reader.minutesLeft} />}
+          values={LISTEN_MINUTES}
+          selected={reader.minutes}
+          onSelect={reader.setMinutes}
+          text={(minutes) => `${minutes}분`}
+        />
+        <SettingRow
+          name="읽기 속도"
+          values={SPEECH_RATES}
+          selected={reader.rate}
+          onSelect={reader.setRate}
+          text={(rate) => rate.toFixed(1)}
+          spoken={(rate) => `${rate.toFixed(1)}배`}
+        />
       </div>
     </dialog>
   );
