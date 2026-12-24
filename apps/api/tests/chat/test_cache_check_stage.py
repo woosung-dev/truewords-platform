@@ -75,6 +75,7 @@ class TestCacheCheckStage:
             "cid",
             corpus_updated_at=None,
             answer_mode=None,
+            prompt_version="",
         )
 
     @pytest.mark.asyncio
@@ -123,6 +124,7 @@ class TestCacheCheckStage:
             )
         )
         ctx.query_embedding = [0.1] * 1536
+        ctx.prompt_version = "v1"
 
         await stage.execute(ctx)
 
@@ -131,6 +133,7 @@ class TestCacheCheckStage:
             "cid",
             corpus_updated_at=None,
             answer_mode="beginner",
+            prompt_version="v1",
         )
 
     @pytest.mark.asyncio

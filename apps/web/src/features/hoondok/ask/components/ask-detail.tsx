@@ -5,7 +5,8 @@
 // 저장은 계정 기록의 saved 다(화면 이름도 저장). 앱바에 행동 자리가 없어 본문 메타 줄 오른쪽에 둔다.
 // 원본은 계정에 보관된 대화(`GET /hoondok/me/asks/{session_id}`)다. 지금 답을 받는 중인 질문만 메모리(live.ts)에서 그린다 —
 // 새 질문은 임시 주소(`/ask/live-…`)로 열렸다가 답이 끝나 대화 id 를 받으면 그 주소로 바꿔 낀다.
-// 근거 게이트(AC-017-01·04): sources 가 0건이면 답을 보이지 않고 "확인할 수 없음" 으로 끝낸다. 이어서 한 턴도 같다.
+// 근거 게이트(AC-017-01·04): sources 가 0건이면 서버가 `unsourced` 를 준 답만 보이고, 아니면 "확인할 수 없음" 으로
+// 끝낸다. 이어서 한 턴도 같다.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { MyAskDetail, MyAskTurn, Source } from "@truewords/api-client-ts/types";
@@ -23,7 +24,13 @@ import { libraryQueryOptions } from "@/features/hoondok/library/library-query";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { PUBLIC_QUESTIONS_KEY } from "../../query-keys";
-import { type AnswerMode, ASK_ERROR_MESSAGE, type AskErrorKind } from "../ask-stream";
+import {
+  type AnswerMode,
+  ASK_ERROR_MESSAGE,
+  type AskErrorKind,
+  canShowAnswer,
+  type UnsourcedKind,
+} from "../ask-stream";
 import { ASKS_KEY, askDetailKey, asksAPI, isSessionId } from "../asks-api";
 import { useBookmarkToggle } from "../bookmarks";
 import { askFullDate, sourceLabel } from "../format";
@@ -65,6 +72,7 @@ const FOLLOWUPS = ["이 말씀의 배경이 궁금해요", "오늘 어떻게 실
 
 const GATE_MESSAGE = "근거 말씀을 찾지 못했어요. 다른 표현으로 물어봐 주세요";
 // 사용자가 스스로 멈춘 것은 실패가 아니지만, 다시 물어볼 길은 오류 카드(입력 보존 + 다시 시도)와 같다.
+const DOCTRINE_LABEL = "해설 기준으로 답했어요 · 찾은 말씀이 없어 출처가 없어요";
 const STOPPED_MESSAGE = "질문을 그만뒀어요. 다시 시도하면 처음부터 찾아요";
 const BLOCKED_MESSAGE = "이 답은 공개할 수 없어요. 마음 돌봄·위기 안내로 답했거나 근거를 다시 확인할 수 없는 답이에요.";
 /** 횟수를 다 써서 막힌 버튼이 이유를 가리키는 안내 id. */
@@ -81,6 +89,7 @@ type ViewTurn = {
   status: LiveStatus;
   answer: string;
   sources: Source[];
+  unsourced?: UnsourcedKind;
   resolvedMode?: AnswerMode;
   followups: string[];
   disclaimer?: string;
@@ -96,13 +105,14 @@ type ViewTurn = {
 
 function fromServer(turn: MyAskTurn): ViewTurn {
   // 근거 0건으로 끝난 답도 계정에 남는다 — 게이트를 다시 적용한다
-  const hasSources = turn.sources.length > 0;
+  const canShow = canShowAnswer(turn);
   return {
     key: turn.message_id,
     question: turn.question,
-    status: hasSources ? "answered" : "no-sources",
-    answer: hasSources ? turn.answer_md : "",
+    status: canShow ? "answered" : "no-sources",
+    answer: canShow ? turn.answer_md : "",
     sources: turn.sources,
+    unsourced: turn.unsourced ?? undefined,
     resolvedMode: turn.answer_mode,
     followups: turn.suggested_followups.filter((text) => text.trim().length > 0).slice(0, 3),
     messageId: turn.message_id,
@@ -121,6 +131,7 @@ function fromLive(entry: LiveAsk): ViewTurn {
     status: entry.status,
     answer: isAnswered ? result.answer : "",
     sources: isAnswered ? result.sources : [],
+    unsourced: result?.unsourced,
     resolvedMode: result?.resolvedMode,
     followups: isAnswered ? result.followups : [],
     disclaimer: result?.disclaimer,
@@ -170,7 +181,7 @@ function AskWaiting({ onStop }: { onStop?: () => void }) {
         <span className="ask-spinner" aria-hidden="true" />
         근거 말씀을 찾고 있어요. 잠시만 기다려 주세요.
       </p>
-      {isHoondokMascotEnabled() && <p className="ask-wait__sub">찾은 말씀 안에서만 설명해요.</p>}
+      {isHoondokMascotEnabled() && <p className="ask-wait__sub">찾은 말씀을 바탕으로 설명해요.</p>}
       {onStop && (
         <HoondokButton variant="line" isSmall onClick={onStop}>
           그만두기
@@ -235,13 +246,24 @@ function useOriginalLink(enabled: boolean) {
   };
 }
 
-function AnswerNote({ answer, disclaimer, refs }: { answer: string; disclaimer?: string; refs?: ReactNode }) {
+function AnswerNote({
+  answer,
+  disclaimer,
+  refs,
+  isDoctrine = false,
+}: {
+  answer: string;
+  disclaimer?: string;
+  refs?: ReactNode;
+  isDoctrine?: boolean;
+}) {
   return (
     <div className="ai-note">
       <div className="ai-note__lab">
         <Sparkles size={14} aria-hidden="true" />
         AI 설명 · 공식 해설 아님
       </div>
+      {isDoctrine && <p className="ask-basis">{DOCTRINE_LABEL}</p>}
       <AnswerMarkdown answer={answer} />
       {/* 근거 번호는 답 끝에 한 번만 붙인다 `[가정]` — 문장 단위 인용 위치는 모델이 주지 않는다 */}
       {refs}
@@ -271,17 +293,23 @@ function railItems(sources: Source[], original: ReturnType<typeof useOriginalLin
 function SourcedAnswer({
   answer,
   sources,
+  unsourced,
   disclaimer,
   original,
   layout,
 }: {
   answer: string;
   sources: Source[];
+  unsourced?: UnsourcedKind;
   disclaimer?: string;
   original: ReturnType<typeof useOriginalLink>;
   layout: "section" | "folded";
 }) {
   const sheet = useEvidenceSheet();
+  if (sources.length === 0) {
+    const plain = <AnswerNote answer={answer} disclaimer={disclaimer} isDoctrine={unsourced === "doctrine"} />;
+    return layout === "section" ? <div className="sect">{plain}</div> : plain;
+  }
   const items = railItems(sources, original);
   const note = (
     <AnswerNote answer={answer} disclaimer={disclaimer} refs={<EvidenceRefs items={items} onOpen={sheet.show} />} />
@@ -433,7 +461,8 @@ export function AskDetail({ id }: { id: string }) {
   const returnTo = isSession ? `/ask/${id}` : "/ask?tab=mine";
   const lastAnswered = turns.findLast((turn) => turn.status === "answered");
   const followups = lastAnswered?.followups ?? [];
-  const related = followups.length > 0 ? followups : FOLLOWUPS;
+  // 고정 문장은 "이 말씀의…"처럼 근거 말씀이 있을 때만 맞는다
+  const related = followups.length > 0 ? followups : lastAnswered?.sources.length ? FOLLOWUPS : [];
   const modeInfo = first.resolvedMode ? answerModeInfo(first.resolvedMode) : null;
   const ModeIcon = modeInfo?.icon;
   const isAnswered = first.status === "answered";
@@ -570,6 +599,7 @@ export function AskDetail({ id }: { id: string }) {
           <SourcedAnswer
             answer={first.answer}
             sources={first.sources}
+            unsourced={first.unsourced}
             disclaimer={first.disclaimer}
             original={original}
             layout="section"
@@ -589,7 +619,8 @@ export function AskDetail({ id }: { id: string }) {
               </HoondokButton>
             </div>
             <p className="hint ask-hint-line">내 계정에만 보관돼요</p>
-            {first.messageId && (
+            {/* 출처가 없는 답은 공개 신청 대상이 아니다(서버도 거절한다) */}
+            {first.messageId && first.sources.length > 0 && (
               <PublicSection
                 turn={first}
                 outcome={liveOfFirst?.publicOutcome}
@@ -630,6 +661,7 @@ export function AskDetail({ id }: { id: string }) {
               <SourcedAnswer
                 answer={turn.answer}
                 sources={turn.sources}
+                unsourced={turn.unsourced}
                 disclaimer={turn.disclaimer}
                 original={original}
                 layout="folded"
@@ -641,7 +673,7 @@ export function AskDetail({ id }: { id: string }) {
 
       <FollowupSection
         related={related}
-        showRelated={hasAnswered && !isBusy && canFollowUp}
+        showRelated={hasAnswered && related.length > 0 && !isBusy && canFollowUp}
         canFollowUp={canFollowUp}
         isBusy={isBusy}
         quota={quota}

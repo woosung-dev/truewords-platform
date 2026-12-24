@@ -54,10 +54,7 @@ LEGACY_GEN_CONTEXT_SLICE = 8
 
 # Phase E — meta intent 시 사용할 표준 답변. 보안 가드레일 §4 답변 범위 제한 정신.
 # admin UI 의 system_prompt 와 별개로, 코드 레벨 안전망 (LLM 호출 비용/오답 위험 회피).
-META_FALLBACK_ANSWER = (
-    "해당 질문은 가정연합 말씀 학습 도우미의 답변 범위를 벗어납니다. "
-    "말씀이나 원리에 관한 질문을 해 주시면 도와드리겠습니다."
-)
+META_FALLBACK_ANSWER = "저는 말씀을 안내하는 AI이며 목회자가 아닙니다. 말씀이나 원리에 대해 물어봐 주세요."
 
 
 def rerank_top_k_for(intent: Intent | None) -> int:
@@ -72,6 +69,7 @@ def generation_context_slice_for(intent: Intent | None) -> int:
     if intent is None:
         return LEGACY_GEN_CONTEXT_SLICE
     return INTENT_GEN_CONTEXT_SLICE[intent]
+
 
 # LLM 호출 타임아웃 — 검색 지연 최소화. query_rewriter (1.5s) 와 비슷한 수준.
 # 0.8s 로는 Gemini Flash 한국어 분류 호출이 자주 timeout 발생 → 2.0s 로 상향.

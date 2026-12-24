@@ -852,6 +852,29 @@ describe("질문·답변 상세", () => {
     expect(screen.queryByRole("button", { name: "공유" })).toBeNull();
   });
 
+  it("출처가 없어도 해설 기준으로 답한 기록은 표시와 함께 보이고, 공개 신청은 두지 않는다", async () => {
+    currentUser = { id: "u1" };
+    vi.mocked(asksAPI.detail).mockResolvedValue(
+      detail([turn({ sources: [], answer_md: "해설 기준 답", unsourced: "doctrine", suggested_followups: [] })]),
+    );
+    render(<AskDetail id={SID} />);
+    expect(await screen.findByText("해설 기준 답")).toBeInTheDocument();
+    expect(screen.getByText(/해설 기준으로 답했어요/)).toBeInTheDocument();
+    expect(screen.queryByText(/^근거 말씀/)).toBeNull();
+    expect(screen.queryByText("관련 질문")).toBeNull();
+    expect(screen.queryByRole("button", { name: /공개/ })).toBeNull();
+  });
+
+  it("AI 소개·마음 돌봄 답은 출처가 없어도 표시 없이 보인다", async () => {
+    currentUser = { id: "u1" };
+    vi.mocked(asksAPI.detail).mockResolvedValue(
+      detail([turn({ sources: [], answer_md: "저는 말씀을 안내하는 AI입니다.", unsourced: "notice" })]),
+    );
+    render(<AskDetail id={SID} />);
+    expect(await screen.findByText("저는 말씀을 안내하는 AI입니다.")).toBeInTheDocument();
+    expect(screen.queryByText(/해설 기준으로 답했어요/)).toBeNull();
+  });
+
   it("모델 변경 시트는 카드의 모델을 미리 고르고, 그대로 확정하면 닫기만 한다. 다른 모델이면 새로 묻는다", async () => {
     currentUser = { id: "u1" };
     vi.mocked(asksAPI.detail).mockResolvedValue(detail());

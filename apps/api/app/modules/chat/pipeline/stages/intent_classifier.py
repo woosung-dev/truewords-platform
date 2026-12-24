@@ -19,6 +19,7 @@ import logging
 import os
 
 from app.modules.chat.pipeline.context import ChatContext
+from app.modules.chat.pipeline.stages.generation import is_distress_query
 from app.modules.chat.pipeline.state import PipelineState, check_precondition
 from app.modules.search.intent_classifier import (
     DEFAULT_INTENT,
@@ -42,15 +43,17 @@ class IntentClassifierStage:
         # chatbot-level 토글: runtime_config 없거나 enabled=False 시 default 사용.
         enabled = True
         if ctx.runtime_config is not None:
-            enabled = getattr(
-                ctx.runtime_config.retrieval, "intent_classifier_enabled", True
-            )
+            enabled = getattr(ctx.runtime_config.retrieval, "intent_classifier_enabled", True)
         if force_off or not enabled:
             ctx.intent = DEFAULT_INTENT
         else:
             ctx.intent = await classify_intent(ctx.request.query, enabled=True)
 
-        if ctx.intent == "meta" and ctx.history:
+        if ctx.intent == "meta" and is_distress_query(ctx.request.query):
+            # 힘든 마음을 털어놓은 질문에 고정 안내 문구로 답하지 않는다.
+            ctx.intent = DEFAULT_INTENT
+            ctx.pipeline_state = PipelineState.INTENT_CLASSIFIED
+        elif ctx.intent == "meta" and ctx.history:
             # 멀티턴 완화책 — 분류기는 원 질문 단독 입력이라 "그게 무슨 뜻이에요?"
             # 같은 대명사 후속 질문을 meta(범위 밖)로 오분류할 수 있다. 후속 턴은
             # short-circuit 하지 않고 기본 intent 로 강등해 condense → 검색 경로를

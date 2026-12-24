@@ -20,7 +20,7 @@ import { AskLoginGate, AskQuotaNote, useAskQuota } from "./ask-gate";
 import { ModeSheet } from "./mode-sheet";
 
 const HELP =
-  "훈독 AI는 협회 말씀 자료 안에서만 근거를 찾아 답합니다. 근거를 찾지 못하면 답하지 않습니다. 교리 판정이나 위기 상황은 전문 상담을 안내합니다.";
+  "훈독 AI는 협회 말씀 자료에서 근거를 찾아 답합니다. 근거를 찾지 못하면 해설 기준으로만 짧게 답하고 그렇게 표시하거나, 찾지 못했다고 알려 드립니다. 교리 판정이 필요하거나 마음이 많이 힘들 때는 부모님이나 가까운 공직자님과의 상담을 권합니다.";
 const PLACEHOLDER = "말씀이나 신앙 생활에 대해 편하게 적어 주세요";
 
 type AskVisibility = "private" | "public";
