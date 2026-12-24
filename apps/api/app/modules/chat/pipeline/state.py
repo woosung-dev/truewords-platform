@@ -33,6 +33,7 @@ class PipelineState(str, enum.Enum):
     RERANKED = "RERANKED"
     GENERATED = "GENERATED"
     META_TERMINATED = "META_TERMINATED"
+    EVIDENCE_TERMINATED = "EVIDENCE_TERMINATED"
     SAFETY_APPLIED = "SAFETY_APPLIED"
     PERSISTED = "PERSISTED"
     STREAM_ABORTED = "STREAM_ABORTED"
@@ -53,7 +54,12 @@ EXPECTED_PRIOR: dict[str, set[PipelineState]] = {
     "GenerationStage": {PipelineState.RERANKED},
     # Phase E — meta short-circuit 시 IntentClassifierStage 가 META_TERMINATED 로 전이 후
     # service.py 가 직접 SafetyOutputStage 만 호출 (Search/Rerank/Generation 스킵).
-    "SafetyOutputStage": {PipelineState.GENERATED, PipelineState.META_TERMINATED},
+    # answer_gate 가 근거 부족으로 보류한 답도 같은 길을 탄다.
+    "SafetyOutputStage": {
+        PipelineState.GENERATED,
+        PipelineState.META_TERMINATED,
+        PipelineState.EVIDENCE_TERMINATED,
+    },
     "PersistStage": {PipelineState.SAFETY_APPLIED},
 }
 
@@ -78,9 +84,7 @@ def check_precondition(stage_name: str, ctx: ChatContext) -> bool:
     return False
 
 
-def force_transition_to(
-    ctx: ChatContext, new_state: PipelineState, *, reason: str
-) -> None:
+def force_transition_to(ctx: ChatContext, new_state: PipelineState, *, reason: str) -> None:
     """FSM 검증을 우회한 강제 전이. logger.warning 으로 기록.
 
     스트림 client disconnect / cancellation 처럼 정상 흐름 밖 이벤트 전용.

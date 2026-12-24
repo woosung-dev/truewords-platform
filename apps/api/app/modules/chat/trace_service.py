@@ -31,9 +31,11 @@ from app.core.common.trace import (
     current_trace,
     trace_span,
 )
+from app.core.config import settings
 from app.modules.cache.service import SemanticCacheService
 from app.modules.chat.history import estimate_tokens, select_history_window
 from app.modules.chat.models import MessageRole, SessionMessage
+from app.modules.chat.pipeline.answer_gate import withhold_weak_evidence
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.stages.cache_check import CacheCheckStage
 from app.modules.chat.pipeline.stages.closing_template import ClosingTemplateStage
@@ -608,9 +610,7 @@ class RagTraceService:
         if ctx.pipeline_state == PipelineState.META_TERMINATED:
             # 운영 service.py 와 같다 — Search/Rerank/Generation 없이 Safety 만.
             state.warnings.append("meta_terminated")
-            async with trace_span("safety_output"):
-                ctx = await self.safety_output_stage.execute(ctx)
-            state.generation = GenerationTrace(system_prompt="", context_prompt="", answer=ctx.answer or "")
+            await self._finish_notice(ctx, state)
             return
 
         async with trace_span("query_rewrite", input={"query": req.query}) as span:
@@ -650,6 +650,11 @@ class RagTraceService:
                     span.status = "skipped"
         if req.stop_after == "rerank":
             return
+        if withhold_weak_evidence(ctx):
+            top = max(r.rerank_score or 0.0 for r in state.rerank_output or [])
+            state.warnings.append(f"answer_withheld:{top}<{settings.answer_gate_min_rerank_score}")
+            await self._finish_notice(ctx, state)
+            return
 
         await self._generate(ctx, state)
 
@@ -669,6 +674,11 @@ class RagTraceService:
             _in_group("malssum_pick", lambda: pick_malssum_for_answer(ctx.answer or "")),
             return_exceptions=True,
         )
+
+    async def _finish_notice(self, ctx: ChatContext, state: _RunState) -> None:
+        async with trace_span("safety_output"):
+            await self.safety_output_stage.execute(ctx)
+        state.generation = GenerationTrace(system_prompt="", context_prompt="", answer=ctx.answer or "")
 
     async def _generate(self, ctx: ChatContext, state: _RunState) -> None:
         """운영 스트림 생성 경로(service.py process_chat_stream)를 그대로 따른다."""

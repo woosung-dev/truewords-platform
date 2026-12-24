@@ -121,6 +121,9 @@ class Settings(BaseSettings):
     gemini_generate_timeout_seconds: float = 30.0
     gemini_stream_timeout_seconds: float = 60.0
 
+    # 근거가 약하면 답하지 않기. 재순위 최고점이 이 값 미만이면 생성하지 않고 안내문으로 답한다. None = 꺼짐(기본), 권장 0.5.
+    answer_gate_min_rerank_score: float | None = None
+
     # Semantic Cache 설정
     cache_collection_name: str = "semantic_cache"
     cache_threshold: float = 0.88
