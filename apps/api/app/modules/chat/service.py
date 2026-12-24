@@ -249,7 +249,7 @@ class ChatService:
         ctx = await self.session_stage.execute(ctx)
         if self.cache_service is not None:
             config = await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
-            ctx.prompt_version = prompt_version(config.generation)
+            ctx.prompt_version = prompt_version(config)
         await self.chat_repo.release()
         ctx = await self.embedding_stage.execute(ctx)
         ctx = await self.cache_check_stage.execute(ctx)

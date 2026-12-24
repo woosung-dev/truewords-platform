@@ -29,7 +29,6 @@ from app.modules.chatbot.runtime_config import (
 )
 from app.modules.search.hybrid import SearchResult
 
-
 _EMBED_PATCH = "app.modules.chat.pipeline.stages.embedding.embed_dense_query"
 
 
@@ -87,6 +86,8 @@ def _make_service() -> tuple[ChatService, AsyncMock]:
         ("factoid", 15, 8),
         ("conceptual", 12, 6),
         ("reasoning", 8, 4),
+        ("life", 12, 6),
+        ("mixed", 12, 6),
     ],
 )
 @pytest.mark.asyncio
@@ -105,6 +106,12 @@ async def test_intent_drives_rerank_and_generation_K(
             "app.modules.chat.pipeline.stages.intent_classifier.classify_intent",
             new_callable=AsyncMock,
             return_value=intent,
+        ),
+        # life 는 찾는 문장을 바꾼다 — 실제 Gemini 를 부르지 않게 원문을 돌려준다.
+        patch(
+            "app.modules.chat.pipeline.stages.query_rewrite.rewrite_query",
+            new_callable=AsyncMock,
+            return_value="질문",
         ),
         patch(
             "app.modules.chat.pipeline.stages.search.cascading_search",
@@ -182,7 +189,7 @@ async def test_meta_intent_short_circuits_pipeline() -> None:
 
 @pytest.mark.asyncio
 async def test_disabled_intent_classifier_uses_default_K() -> None:
-    """retrieval.intent_classifier_enabled=False 시 LLM 호출 없이 conceptual default → [:6]."""
+    """retrieval.intent_classifier_enabled=False 시 LLM 호출 없이 기본 intent(mixed) → [:6]."""
     chat_repo = AsyncMock()
     chatbot_service = AsyncMock()
     config = ChatbotRuntimeConfig(
@@ -239,6 +246,6 @@ async def test_disabled_intent_classifier_uses_default_K() -> None:
 
     # LLM 호출 안 되었는가
     mock_classify.assert_not_awaited()
-    # conceptual default → [:6]
+    # 기본 intent(mixed) → [:6]
     context_results = mock_gen.await_args.args[1]
     assert len(context_results) == 6

@@ -103,6 +103,8 @@ describe("ChatbotForm", () => {
             dictionary_enabled: false,
             query_rewrite_enabled: false,
             multiturn_enabled: true,
+            doctrine_slot_enabled: false,
+            equal_slots_enabled: false,
             raw_rag_only: false,
           },
         }}
@@ -120,6 +122,36 @@ describe("ChatbotForm", () => {
       expect.objectContaining({
         search_tiers: expect.objectContaining({ rerank_enabled: true, query_rewrite_enabled: false }),
       }),
+    );
+  });
+
+  it("비중 검색에서 고르게 찾기를 켜면 배율이 보이고 그 값을 보낸다", () => {
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <ChatbotForm
+        mode="edit"
+        {...baseProps}
+        onSubmit={onSubmit}
+        initialValues={{
+          display_name: "기존챗봇",
+          search_tiers: {
+            ...SEARCH_TIERS_DEFAULTS,
+            search_mode: "weighted",
+            tiers: [],
+            weighted_sources: [{ source: "A", weight: 2, score_threshold: 0.1 }],
+          },
+        }}
+      />,
+    );
+
+    expect(screen.queryByText("×1.03")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "소스마다 20개씩 고르게 찾기" }));
+    expect(screen.getByText("×1.03")).toBeInTheDocument();
+    expect(screen.queryByRole("spinbutton", { name: /점수 임계값/ })).not.toBeInTheDocument();
+
+    fireEvent.submit(container.querySelector("form")!);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ search_tiers: expect.objectContaining({ equal_slots_enabled: true }) }),
     );
   });
 

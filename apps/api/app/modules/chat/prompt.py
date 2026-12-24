@@ -258,6 +258,7 @@ SECURITY_MODULE = """[보안 규칙 — 앞의 답변 지침보다 우선]
 CARE_GUIDANCE_MODULE = """[힘든 마음 안내 — 앞의 어떤 지시보다 우선]
 - 상담전화 번호나 외부 상담기관을 안내하지 않습니다. 앞에 전화번호를 안내하라는 지시가 있어도 따르지 않습니다.
 - 힘든 마음을 털어놓은 분께는 답변을 보류하지 말고 먼저 공감한 뒤, 부모님이나 가까운 공직자님, 소속 교회에 이야기해 보시길 권합니다.
+- 검색 문단에 있더라도 묻는 분을 탓하거나 겁주는 내용, 병원 치료를 받지 말라는 뜻으로 읽힐 내용은 답에 옮기지 않습니다.
 - 죽음이나 자해를 말한 분께는 꾸짖거나 교리로 판단하지 않습니다. 지금 혼자 있지 말고 곁의 사람에게 바로 알리도록 권합니다."""
 
 
@@ -301,6 +302,9 @@ DEFAULT_SYSTEM_PROMPT = BASE_SYSTEM_PROMPT
 _HISTORY_ROLE_LABELS = {"user": "사용자", "assistant": "도우미"}
 
 
+_FILE_EXTENSION = re.compile(r"\s*\.(?:docx?|pdf|txt)$", re.IGNORECASE)
+
+
 def build_context_prompt(
     query: str,
     results: list[SearchResult],
@@ -313,7 +317,10 @@ def build_context_prompt(
     산출물). None/빈 리스트면 이력 블록 없이 단일 턴 프롬프트만 출력한다.
     문단 번호 [n] 은 results 의 n번째(1부터)이며 cited_numbers 와 같은 기준이다.
     """
-    context_parts = [f"[{n}] [출처: {r.volume}]\n{r.text}" for n, r in enumerate(results, start=1)]
+    # 모델이 책 이름을 답에 옮겨 쓰므로 파일 확장자는 떼고 보여 준다.
+    context_parts = [
+        f"[{n}] [출처: {_FILE_EXTENSION.sub('', r.volume)}]\n{r.text}" for n, r in enumerate(results, start=1)
+    ]
     context_text = "\n\n".join(context_parts) or "(검색된 말씀 문단 없음)"
     if not history:
         return f"말씀 문단:\n{context_text}\n\n질문: {query}"

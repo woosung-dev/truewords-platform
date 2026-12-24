@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
+import pytest
+
 from app.modules.chat.history import estimate_tokens, select_history_window
 from app.modules.chat.models import MessageRole, SessionMessage
 from app.modules.chat.prompt import build_context_prompt
@@ -100,3 +102,17 @@ class TestBuildContextPromptHistory:
         assert prompt.endswith("질문: 그럼 어떻게 실천하나요?")
         # 근거 제한 지시 포함
         assert "말씀 문단에서" in prompt
+
+
+@pytest.mark.parametrize(
+    ("volume", "shown"),
+    [
+        ("참부모론 해설.docx", "참부모론 해설"),
+        ("말씀선집 549권 .pdf", "말씀선집 549권"),
+        ("제1권. 천성경", "제1권. 천성경"),
+    ],
+)
+def test_context_prompt_hides_file_extension(volume: str, shown: str) -> None:
+    """모델이 책 이름을 답에 옮겨 쓰므로 파일 확장자를 보여 주지 않는다."""
+    result = SearchResult(text="본문", volume=volume, chunk_index=0, score=0.5)
+    assert f"[출처: {shown}]\n" in build_context_prompt("질문", [result])

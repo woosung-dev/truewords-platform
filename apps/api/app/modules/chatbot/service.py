@@ -2,7 +2,6 @@
 
 import uuid
 
-
 from app.core.errors import ConflictError, NotFoundError
 from app.modules.admin.service import AdminService
 from app.modules.chat.prompt import BASE_SYSTEM_PROMPT
@@ -61,9 +60,7 @@ class ChatbotService:
         config = await self.repo.get_by_chatbot_id(chatbot_id)
         return config.id if config else None
 
-    async def build_runtime_config(
-        self, chatbot_id: str | None
-    ) -> ChatbotRuntimeConfig | None:
+    async def build_runtime_config(self, chatbot_id: str | None) -> ChatbotRuntimeConfig | None:
         """ChatbotConfig → ChatbotRuntimeConfig (불변 단일 객체) 조립.
 
         chatbot_id is None  → None 반환 (router 측에서 시스템 기본값 분기)
@@ -115,6 +112,7 @@ class ChatbotService:
                 mode=mode_str,
                 tiers=tiers,
                 weighted_sources=weighted_sources,
+                equal_slots=raw.get("equal_slots_enabled", _TIERS_DEFAULTS.equal_slots_enabled),
             ),
             generation=GenerationConfig(
                 system_prompt=base_prompt,
@@ -127,6 +125,7 @@ class ChatbotService:
                 query_rewrite_enabled=raw.get("query_rewrite_enabled", _TIERS_DEFAULTS.query_rewrite_enabled),
                 # 봇별 멀티턴 토글 (search_tiers JSONB 안에 저장, 마이그레이션 없이 재사용).
                 multiturn_enabled=raw.get("multiturn_enabled", _TIERS_DEFAULTS.multiturn_enabled),
+                doctrine_slot_enabled=raw.get("doctrine_slot_enabled", _TIERS_DEFAULTS.doctrine_slot_enabled),
             ),
             # P1-F: search_tiers JSONB 안에 함께 저장된 신학 입장 텍스트 (선택).
             theological_stance=raw.get("theological_stance"),
@@ -153,16 +152,16 @@ class ChatbotService:
             )
         # SearchTiersConfig → dict 변환 (JSONB 저장)
         dump = data.model_dump()
-        dump["search_tiers"] = dump["search_tiers"] if isinstance(dump["search_tiers"], dict) else data.search_tiers.model_dump()
+        dump["search_tiers"] = (
+            dump["search_tiers"] if isinstance(dump["search_tiers"], dict) else data.search_tiers.model_dump()
+        )
         config = ChatbotConfig(**dump)
         saved = await self.repo.create(config)
         if commit:
             await self.repo.commit()
         return saved
 
-    async def update(
-        self, config_id: uuid.UUID, data: ChatbotConfigUpdate, *, commit: bool = True
-    ) -> ChatbotConfig:
+    async def update(self, config_id: uuid.UUID, data: ChatbotConfigUpdate, *, commit: bool = True) -> ChatbotConfig:
         config = await self.repo.get_by_id(config_id)
         if config is None:
             raise NotFoundError(
@@ -181,7 +180,9 @@ class ChatbotService:
             await self.repo.commit()
         return updated
 
-    async def create_with_audit(self, data: ChatbotConfigCreate, audit: AdminService, actor_id: uuid.UUID) -> ChatbotConfig:
+    async def create_with_audit(
+        self, data: ChatbotConfigCreate, audit: AdminService, actor_id: uuid.UUID
+    ) -> ChatbotConfig:
         config = await self.create(data, commit=False)
         await audit.log_audit(
             admin_user_id=actor_id,
@@ -192,7 +193,9 @@ class ChatbotService:
         )
         return config
 
-    async def update_with_audit(self, config_id: uuid.UUID, data: ChatbotConfigUpdate, audit: AdminService, actor_id: uuid.UUID) -> ChatbotConfig:
+    async def update_with_audit(
+        self, config_id: uuid.UUID, data: ChatbotConfigUpdate, audit: AdminService, actor_id: uuid.UUID
+    ) -> ChatbotConfig:
         config = await self.update(config_id, data, commit=False)
         await audit.log_audit(
             admin_user_id=actor_id,

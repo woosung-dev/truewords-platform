@@ -15,6 +15,7 @@ from app.modules.chat.pipeline.stages.generation import is_distress_query
 from app.modules.chat.pipeline.state import PipelineState, check_precondition
 from app.modules.chat.repository import ChatRepository
 from app.modules.safety.term_substitution import apply_term_rules
+from app.modules.search.intent_classifier import CARE_INTENTS
 
 
 class PersistStage:
@@ -89,6 +90,8 @@ class PersistStage:
             self.cache_service
             and not ctx.history
             and not is_distress_query(ctx.request.query)
+            # 자기 어려움을 담은 질문(분류 실패 포함)의 답이 다른 사람 질문에 다시 나가지 않게 한다.
+            and ctx.intent not in CARE_INTENTS
             and ctx.results
             and ctx.answer
             and "찾지 못했습니다" not in ctx.answer

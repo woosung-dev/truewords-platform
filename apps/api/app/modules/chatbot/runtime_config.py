@@ -3,6 +3,7 @@
 각 Stage/Strategy/generator 가 이 객체에만 의존한다. DB 조회는
 chatbot/service.build_runtime_config 팩토리가 담당.
 """
+
 from __future__ import annotations
 
 from typing import Literal
@@ -62,6 +63,8 @@ class SearchModeConfig(BaseModel):
     mode: Literal["cascading", "weighted"]
     tiers: list[TierConfig] = Field(default_factory=list)
     weighted_sources: list[WeightedSourceConfig] = Field(default_factory=list)
+    # weighted 전용 — 소스마다 같은 수를 뽑아 cosine × 비중 배율로 줄 세운다.
+    equal_slots: bool = False
 
 
 class GenerationConfig(BaseModel):
@@ -94,7 +97,9 @@ class RetrievalConfig(BaseModel):
     # 봇별 멀티턴(대화 이력) 토글. False 면 SessionStage 가 이력을 로드하지 않아
     # condense·이력 주입·후속턴 캐시 게이트가 전부 단일턴 동작으로 복귀한다.
     multiturn_enabled: bool = True
-    # Phase D — IntentClassifierStage 토글. False 시 LLM 호출 없이 conceptual default 사용.
+    # 고민이 섞이지 않은 질문에 《참부모론 해설》 문단을 근거로 더한다(SearchStage).
+    doctrine_slot_enabled: bool = False
+    # Phase D — IntentClassifierStage 토글. False 시 LLM 호출 없이 mixed default 사용.
     intent_classifier_enabled: bool = True
 
 

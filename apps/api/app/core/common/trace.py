@@ -108,6 +108,8 @@ class TierRecord:
     results: list[Any]  # fused 결과(threshold 적용 전) list[SearchResult]
     min_results: int | None = None
     weight: float | None = None
+    # True 면 results 의 점수가 RRF 가 아니라 cosine 이다.
+    scored_by_similarity: bool = False
     stopped_here: bool = False
     error: str | None = None
 

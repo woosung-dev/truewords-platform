@@ -30,15 +30,15 @@ NORMAL = "2026년 환율은 얼마인가요?"
 PATHS = pytest.mark.parametrize("stream", [False, True], ids=["sync", "stream"])
 
 
-def _config(*, rerank: bool = True) -> ChatbotRuntimeConfig:
+def _config(*, rerank: bool = True, doctrine: bool = False, raw: bool = False) -> ChatbotRuntimeConfig:
     return ChatbotRuntimeConfig(
         chatbot_id="t",
         name="t",
         search=SearchModeConfig(
             mode="cascading", tiers=[TierConfig(sources=["A"], min_results=1, score_threshold=0.0)]
         ),
-        generation=GenerationConfig(system_prompt="sp"),
-        retrieval=RetrievalConfig(rerank_enabled=rerank, query_rewrite_enabled=False),
+        generation=GenerationConfig(system_prompt="sp", raw_rag_only=raw),
+        retrieval=RetrievalConfig(rerank_enabled=rerank, query_rewrite_enabled=False, doctrine_slot_enabled=doctrine),
     )
 
 
@@ -63,19 +63,23 @@ def env(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
     results = [SearchResult(text=f"말씀 {i}", volume="1", chunk_index=i, score=0.9, source="A") for i in range(2)]
     rerank_llm = AsyncMock()
     generated: list[str] = []
+    contexts: list[list[str]] = []
+    classify = AsyncMock(return_value="factoid")
 
-    async def generate(query: str, *_args: Any, **_kwargs: Any) -> str:
+    async def generate(query: str, context: list[SearchResult], **_kwargs: Any) -> str:
         generated.append(query)
+        contexts.append([r.volume for r in context])
         return "생성한 답"
 
-    async def generate_stream(query: str, *_args: Any, **_kwargs: Any):
+    async def generate_stream(query: str, context: list[SearchResult], **_kwargs: Any):
         generated.append(query)
+        contexts.append([r.volume for r in context])
         yield "생성한 답"
 
     with (
-        patch(
-            "app.modules.chat.pipeline.stages.intent_classifier.classify_intent", AsyncMock(return_value="conceptual")
-        ),
+        patch("app.modules.chat.pipeline.stages.intent_classifier.classify_intent", classify),
+        patch("app.modules.chat.pipeline.stages.query_rewrite.rewrite_query", AsyncMock(side_effect=lambda q, **_: q)),
+        patch("app.modules.chat.pipeline.stages.query_rewrite.embed_dense_query", AsyncMock(return_value=[0.1])),
         patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", AsyncMock(return_value=[0.1])),
         patch("app.modules.chat.pipeline.stages.search.cascading_search", AsyncMock(return_value=results)),
         patch("app.modules.search.reranker.generate_text", rerank_llm),
@@ -86,7 +90,15 @@ def env(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
         patch.object(service.closing_template_stage, "execute", AsyncMock()),
     ):
         yield SimpleNamespace(
-            service=service, repo=repo, bots=bots, cache=cache, saved=saved, rerank_llm=rerank_llm, generated=generated
+            service=service,
+            repo=repo,
+            bots=bots,
+            cache=cache,
+            saved=saved,
+            rerank_llm=rerank_llm,
+            generated=generated,
+            contexts=contexts,
+            classify=classify,
         )
 
 
@@ -101,8 +113,9 @@ async def _ask(env: SimpleNamespace, stream: bool, query: str = NORMAL, **reques
         head, data = frame.strip().split("\n", 1)
         events.append((head.removeprefix("event: "), json.loads(data.removeprefix("data: "))))
     assert [name for name, _ in events][-2:] == ["sources", "done"]
+    env.unsourced = events[-2][1]["unsourced"]
     # 보류한 답은 웹이 "확인할 수 없음" 으로 끝내도록 unsourced 를 비운다(메타 안내의 "notice" 와 다르다).
-    if not events[-2][1]["sources"]:
+    if not events[-2][1]["sources"] and not env.generated:
         assert events[-2][1]["unsourced"] is None
     return "".join(data["text"] for name, data in events if name == "chunk"), events[-2][1]["sources"]
 
@@ -191,3 +204,56 @@ async def test_followup_turn_passes(env: SimpleNamespace, stream: bool) -> None:
     _scores(env, 0.0)
     answer, _ = await _ask(env, stream, "그게 무슨 뜻이에요?", session_id=session.id)
     assert env.generated == ["그게 무슨 뜻이에요?"] and "생성한 답" in answer
+
+
+@PATHS
+@pytest.mark.parametrize("intent", ["conceptual", "reasoning"])
+async def test_weak_doctrine_question_is_answered_from_the_principles(
+    env: SimpleNamespace, stream: bool, intent: str
+) -> None:
+    """뜻을 묻는 질문은 막지 않는다. 약한 말씀은 버리고 근거 0건과 같은 길로 답한다."""
+    env.classify.return_value = intent
+    _scores(env, 0.4)
+    answer, sources = await _ask(env, stream)
+    assert "생성한 답" in answer and sources == []
+    assert env.contexts == [[]]
+    if stream:
+        assert env.unsourced == "doctrine"
+    env.cache.store_cache.assert_not_awaited()
+
+
+@PATHS
+async def test_weak_doctrine_question_keeps_the_commentary(env: SimpleNamespace, stream: bool) -> None:
+    """해설 자리에서 찾은 문단은 남긴다. 근거가 있으니 카드로 보이고 '해설 기준' 표시는 붙지 않는다."""
+    env.classify.return_value = "conceptual"
+    env.bots.build_runtime_config.return_value = _config(doctrine=True)
+    _scores(env, 0.4)
+    commentary = [SearchResult(text="해설", volume="참부모론 해설.docx", chunk_index=0, score=0.9, source="Y")]
+    with patch("app.modules.chat.pipeline.stages.search.hybrid_search", AsyncMock(return_value=commentary)):
+        _, sources = await _ask(env, stream)
+    assert env.contexts == [["참부모론 해설.docx"]]
+    assert len(sources) == 1
+    if stream:
+        assert env.unsourced is None
+
+
+@PATHS
+async def test_weak_doctrine_question_is_withheld_for_raw_rag_bot(env: SimpleNamespace, stream: bool) -> None:
+    """raw_rag_only 봇은 해설 기준 프롬프트를 쓰지 않으므로 그대로 보류한다."""
+    env.classify.return_value = "conceptual"
+    env.bots.build_runtime_config.return_value = _config(raw=True)
+    _scores(env, 0.4)
+    answer, _ = await _ask(env, stream)
+    assert env.generated == [] and answer.startswith(WEAK_EVIDENCE_ANSWER)
+
+
+@PATHS
+@pytest.mark.parametrize("intent", ["life", "mixed"])
+async def test_personal_struggle_is_never_withheld(env: SimpleNamespace, stream: bool, intent: str) -> None:
+    """탓하는 글을 0점으로 매기므로 점수가 낮기 쉽다. 낱말로 잡지 못한 고민도 막지 않는다."""
+    env.classify.return_value = intent
+    _scores(env, 0.0)
+    query = "남편과 자꾸 다투는데 어떻게 하면 좋을까요?"
+    answer, _ = await _ask(env, stream, query)
+    assert env.generated == [query] and "생성한 답" in answer
+    assert env.contexts == [["1", "1"]]

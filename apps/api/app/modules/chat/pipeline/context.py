@@ -54,6 +54,8 @@ class ChatContext:
     # Rerank/Generation 은 이 값으로 K 분기. None 이면 IntentClassifier 미실행 (legacy 경로).
     intent: Intent | None = None
     results: list[SearchResult] = field(default_factory=list)
+    # 해설서에서 따로 찾은 문단. context_results 뒤에 붙어 번호를 받고, 답이 인용하면 카드로 나간다.
+    doctrine_results: list[SearchResult] = field(default_factory=list)
     # Phase 3 (메타데이터 필터): 검색 전 단계에서 질문에서 추출한 권/날짜/페이지.
     # SearchStage 가 채우고 cascading/weighted_search 의 hybrid_search 로 전달된다.
     # 빈 dict 면 metadata filter 적용 안 함 (= v5 baseline).
@@ -92,7 +94,7 @@ class ChatContext:
     # PersistStage 가 이 값을 SemanticCacheService 에 그대로 전달한다.
     # corpus 가 갱신되면 이 값이 커지면서 기존 cache 가 자동 stale 처리된다.
     corpus_updated_at: float = 0.0
-    # 프롬프트 지문 — 캐시 조회·저장 키. 관리자나 코드가 프롬프트를 바꾸면 달라진다.
+    # 프롬프트·검색 설정 지문 — 캐시 조회·저장 키. 관리자나 코드가 하나라도 바꾸면 달라진다.
     prompt_version: str = ""
 
     # 메타데이터
@@ -106,8 +108,10 @@ class ChatContext:
 
     @property
     def context_results(self) -> list[SearchResult]:
-        """생성에 넘기는 문단. 답의 `[n]` 은 이 목록의 n번째(1부터)다."""
-        return self.results[: generation_context_slice_for(self.intent)]
+        """생성에 넘기는 문단 — 순위 위쪽 문단 뒤에 해설서 문단. 답의 `[n]` 은 이 목록의 n번째(1부터)다."""
+        top = self.results[: generation_context_slice_for(self.intent)]
+        ids = {r.chunk_id for r in top}
+        return top + [r for r in self.doctrine_results if r.chunk_id not in ids]
 
     @property
     def cited_sources(self) -> list[tuple[int, SearchResult]]:

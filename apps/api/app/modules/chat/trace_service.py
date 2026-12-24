@@ -80,6 +80,7 @@ from app.modules.pipeline.facade import IngestionJobRepository, get_corpus_updat
 from app.modules.qdrant import get_raw_client
 from app.modules.search.hybrid import SearchResult
 from app.modules.search.intent_classifier import (
+    DEFAULT_INTENT,
     META_FALLBACK_ANSWER,
     generation_context_slice_for,
     rerank_top_k_for,
@@ -234,7 +235,7 @@ def count_rrf_mismatches(views: list[_TierView]) -> int:
     """fused 점수와 디버그 순위로 다시 계산한 RRF 가 다른 후보 수 (필터 전파 실측)."""
     mismatches = 0
     for v in views:
-        if v.dense is None or v.sparse is None:
+        if v.dense is None or v.sparse is None or v.tier.scored_by_similarity:
             continue
         for cid, score in zip(v.fused, v.scores, strict=False):
             expected = rrf_expected(_rank(v.dense, cid), _rank(v.sparse, cid))
@@ -425,7 +426,7 @@ def build_candidates(
                     dense_rank=dense_rank,
                     sparse_rank=sparse_rank,
                     fused_rank=fused_pos + 1 if fused_pos is not None else None,
-                    rrf_score=rrf,
+                    rrf_score=None if tv is not None and tv.tier.scored_by_similarity else rrf,
                     qualified=(rrf >= tv.tier.threshold) if tv is not None and rrf is not None else None,
                     rerank_score=rerank_score,
                     rerank_rank=(rerank_pos + 1) if rerank_pos is not None and c.rerank is not None else None,
@@ -561,7 +562,7 @@ class RagTraceService:
             if span is not None:
                 span.output = {"dim": len(ctx.query_embedding or [])}
 
-        ctx.prompt_version = prompt_version(pre_cfg.generation)
+        ctx.prompt_version = prompt_version(pre_cfg)
         async with trace_span("cache_check") as span:
             ctx = await self.cache_check_stage.execute(ctx)
             if ctx.cache_hit and ctx.cache_response is not None:
@@ -596,7 +597,7 @@ class RagTraceService:
                     ctx.pipeline_state = PipelineState.META_TERMINATED
                 else:
                     if ctx.intent == "meta":
-                        ctx.intent = "conceptual"
+                        ctx.intent = DEFAULT_INTENT
                     ctx.pipeline_state = PipelineState.INTENT_CLASSIFIED
                 if span is not None:
                     span.status = "skipped"
@@ -655,6 +656,8 @@ class RagTraceService:
             state.warnings.append(f"answer_withheld:{top}<{settings.answer_gate_min_rerank_score}")
             await self._finish_notice(ctx, state)
             return
+        if state.rerank_output and not ctx.results:
+            state.warnings.append("weak_evidence_dropped")
 
         await self._generate(ctx, state)
 
@@ -789,7 +792,8 @@ class RagTraceService:
         sparse_modifier: str | None,
     ) -> RagTraceResponse:
         ctx = state.ctx
-        context_slice = generation_context_slice_for(ctx.intent) if ctx else None
+        # 답 만들 때 실제로 넣은 순위 문단 수 — 답변 보류 장치가 약한 말씀을 버리면 0 이다.
+        context_slice = min(generation_context_slice_for(ctx.intent), len(ctx.results)) if ctx else None
         candidates: list[CandidateRow] = []
         if state.search_output is not None:
             # rerank 까지 가야 했는데(stop_after≠search) 출력이 없으면 rerank 도중 끊긴 실행이다.
@@ -801,7 +805,8 @@ class RagTraceService:
                 rerank_output=state.rerank_output,
                 context_slice=context_slice if state.rerank_output is not None else None,
                 rerank_incomplete=rerank_incomplete,
-                cited_ranks=[n for n, _ in ctx.cited_sources] if ctx else [],
+                # 순위 문단 뒤에 붙는 해설서 문단의 번호는 후보 순위가 아니라 뺀다.
+                cited_ranks=[n for n, _ in ctx.cited_sources if n <= (context_slice or 0)] if ctx else [],
             )
             state.warnings.extend(cand_warnings)
             if rerank_incomplete:

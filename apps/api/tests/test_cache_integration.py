@@ -1,14 +1,14 @@
 """Semantic Cache 통합 테스트 — ChatService 캐시 히트/미스 통합."""
 
 import uuid
-
-import pytest
 from unittest.mock import AsyncMock, patch
 
+import pytest
+
 from app.modules.cache.schemas import CacheHit
-from app.modules.chat.service import ChatService
+from app.modules.chat.models import MessageRole, ResearchSession, SessionMessage
 from app.modules.chat.schemas import ChatRequest
-from app.modules.chat.models import ResearchSession, SessionMessage, MessageRole
+from app.modules.chat.service import ChatService
 from app.modules.safety.output_filter import DISCLAIMER
 from app.modules.search.hybrid import SearchResult
 
@@ -16,8 +16,11 @@ from app.modules.search.hybrid import SearchResult
 def _make_search_results(count: int = 5) -> list[SearchResult]:
     return [
         SearchResult(
-            text=f"말씀 {i}", volume=f"vol_{i:03d}", chunk_index=i,
-            score=0.9 - i * 0.1, source="A",
+            text=f"말씀 {i}",
+            volume=f"vol_{i:03d}",
+            chunk_index=i,
+            score=0.9 - i * 0.1,
+            source="A",
         )
         for i in range(count)
     ]
@@ -81,8 +84,16 @@ class TestCacheHitSkipsSearch:
     @patch("app.modules.chat.pipeline.stages.embedding.embed_dense_query", new_callable=AsyncMock)
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.pipeline.stages.generation.generate_answer", new_callable=AsyncMock)
+    # 분류가 실패하면 답을 캐시에 저장하지 않는다 — 말씀 질문으로 분류된 경우를 고정한다.
+    @patch(
+        "app.modules.chat.pipeline.stages.intent_classifier.classify_intent",
+        new=AsyncMock(return_value="conceptual"),
+    )
     async def test_cache_miss_runs_full_pipeline(
-        self, mock_generate, mock_search, mock_embed,
+        self,
+        mock_generate,
+        mock_search,
+        mock_embed,
     ) -> None:
         mock_embed.return_value = [0.1] * 3072
 
@@ -109,7 +120,10 @@ class TestCacheHitSkipsSearch:
     @patch("app.modules.chat.pipeline.stages.search.cascading_search", new_callable=AsyncMock)
     @patch("app.modules.chat.pipeline.stages.generation.generate_answer", new_callable=AsyncMock)
     async def test_no_cache_service_works(
-        self, mock_generate, mock_search, mock_embed,
+        self,
+        mock_generate,
+        mock_search,
+        mock_embed,
     ) -> None:
         """cache_service=None 이면 캐시 없이 동작."""
         mock_embed.return_value = [0.1] * 3072

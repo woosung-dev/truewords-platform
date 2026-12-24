@@ -388,12 +388,30 @@ async def test_meta_intent_short_circuits_like_production(harness) -> None:
 @pytest.mark.asyncio
 async def test_weak_evidence_is_withheld_like_production(harness, monkeypatch) -> None:
     monkeypatch.setattr(trace_service.settings, "answer_gate_min_rerank_score", 0.95)  # 가짜 재순위 최고점은 0.9
+    monkeypatch.setattr(
+        "app.modules.chat.pipeline.stages.intent_classifier.classify_intent", AsyncMock(return_value="factoid")
+    )
     resp = await harness.service.run(RagTraceRequest(query="참사랑이란?"))
 
     assert "answer_withheld:0.9<0.95" in resp.warnings
     assert resp.generation is not None and resp.generation.answer.startswith(WEAK_EVIDENCE_ANSWER)
     assert _top_level(resp)[-2:] == ["rerank", "safety_output"]
     assert harness.models.stream_calls == 0
+
+
+@pytest.mark.asyncio
+async def test_weak_evidence_on_doctrine_question_is_answered_without_it(harness, monkeypatch) -> None:
+    monkeypatch.setattr(trace_service.settings, "answer_gate_min_rerank_score", 0.95)
+    monkeypatch.setattr(
+        "app.modules.chat.pipeline.stages.intent_classifier.classify_intent", AsyncMock(return_value="conceptual")
+    )
+    resp = await harness.service.run(RagTraceRequest(query="참사랑이란?"))
+
+    assert "weak_evidence_dropped" in resp.warnings
+    assert resp.generation is not None and "(검색된 말씀 문단 없음)" in resp.generation.context_prompt
+    assert harness.models.stream_calls == 1
+    # 버린 말씀을 답에 쓴 것처럼 보이지 않는다.
+    assert all(c.context_rank is None and c.cited_rank is None for c in resp.candidates)
 
 
 @pytest.mark.asyncio

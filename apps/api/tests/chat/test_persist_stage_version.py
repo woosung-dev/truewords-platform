@@ -82,6 +82,19 @@ class TestPersistCacheStoreMultiTurn:
 
         cache_service.store_cache.assert_not_awaited()
 
+    @pytest.mark.parametrize("intent", ["life", "mixed"])
+    @pytest.mark.asyncio
+    async def test_personal_struggle_answer_skips_cache_store(self, intent) -> None:
+        """자기 어려움을 담은 질문의 답은 정서 낱말이 없어도 다른 질문에 다시 나가지 않게 저장하지 않는다."""
+        cache_service = MagicMock()
+        cache_service.store_cache = AsyncMock()
+        stage, ctx = self._make_stage_ctx(cache_service)
+        ctx.intent = intent
+
+        await stage.execute(ctx)
+
+        cache_service.store_cache.assert_not_awaited()
+
     @pytest.mark.asyncio
     async def test_first_turn_still_stores_cache(self) -> None:
         cache_service = MagicMock()
