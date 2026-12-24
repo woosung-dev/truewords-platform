@@ -16,8 +16,8 @@
 
 /* 아래 @layer base 가 쓰는 기본색. 훈독 화면의 토큰은 hoondok.css 의 .hd-app 이 소유한다. */
 :root {
-  /* Background: warm paper #FFFBEB */
-  --background: oklch(0.988 0.024 95);
+  /* 문서 바탕. 훈독 종이색(hoondok.css --paper·manifest)과 같은 값 — 다르면 화면 위아래 끝이 띠처럼 보인다 */
+  --background: #fbfaf8;
   /* Foreground: deep ink #1C1714 */
   --foreground: oklch(0.18 0.012 50);
   /* Border: warm border #E8DFD0 */

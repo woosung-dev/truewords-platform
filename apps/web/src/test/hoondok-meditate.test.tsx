@@ -896,6 +896,20 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     expect(sessionStorage.getItem(KEEP_KEY)).toBeNull();
   });
 
+  it("간직하기로 로그인하러 갔다가 그냥 돌아오면 표시를 지우고, 로그인 여부를 못 읽었으면 표시를 남긴다", async () => {
+    sessionStorage.setItem(KEEP_KEY, "1");
+    mockApi({ ...GUEST, "GET /hoondok/auth/me": new ApiError(500, "서버 오류") });
+    const failed = render(wrap(<MeditateFlow serverSlot="day" />));
+    await screen.findByRole("button", { name: /짧게 하기/ });
+    expect(sessionStorage.getItem(KEEP_KEY)).toBe("1");
+    failed.unmount();
+
+    mockApi(GUEST);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await screen.findByRole("button", { name: /짧게 하기/ });
+    await waitFor(() => expect(sessionStorage.getItem(KEEP_KEY)).toBeNull());
+  });
+
   it("나눔의 로그인은 간직 의사를 표시하고 돌아오면 완료 기록을 한 번 저장한다", async () => {
     mockApi(GUEST);
     const view = render(wrap(<MeditateFlow serverSlot="day" />));
@@ -1248,5 +1262,23 @@ describe("로그아웃", () => {
     expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(sessionStorage.getItem("hoondok:guest:other")).toBeNull();
     expect(sessionStorage.getItem("keep:me")).toBe("1");
+  });
+
+  it("알림 구독 해지가 끝나지 않아도 로그아웃은 끝난다", async () => {
+    mockApi({ "POST /hoondok/auth/logout": {} });
+    const getRegistrations = vi.fn(() => new Promise<never>(() => {}));
+    vi.stubGlobal("navigator", { ...navigator, serviceWorker: { getRegistrations } });
+    try {
+      const client = new QueryClient();
+      client.setQueryData(["hoondok", "me"], { id: "u1" });
+      const { result } = renderHook(() => useLogout(), {
+        wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+      });
+      await act(() => result.current.mutateAsync({ clearDevice: false }));
+      expect(getRegistrations).toHaveBeenCalledOnce();
+      expect(client.getQueryData(["hoondok", "me"])).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

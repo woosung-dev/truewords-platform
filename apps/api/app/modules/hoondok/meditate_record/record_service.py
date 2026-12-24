@@ -7,7 +7,7 @@
   다시 하기로 finished=false 가 돼도 마침 기록·finished_at 은 지우지 않는다.
 - 진행 본문(밑줄·고른 답·적은 글)은 로그·감사 기록에 남기지 않는다.
 - 지난 기록(API-HD-095·096)은 마친 기록(finished_at 있음)만 보인다. 같은 날 기록이 둘이면(편성이 바뀐 날) 마친 시각이 늦은 1건이다.
-  고른 답·적은 글·실천은 웹 마침 화면처럼 그 단계를 마쳤을(completed) 때만 보이고, 원문(대표 문장·밑줄·다시 읽기)은
+  고른 답·적은 글·실천은 그 단계를 마쳤을(completed) 때만 보인다. 보기를 고르고 덧붙여 적은 글도 함께 보인다. 원문(대표 문장·밑줄·다시 읽기)은
   오늘 훈독과 같은 권리 기준(천성경 허용 + 전문 공개)을 넘을 때만 보인다.
 - 남긴 훈독 카드(API-HD-107~111)는 기록 한 건에 한 장이다. 오늘 마친 기록에만 남기고, 문장은 그날 본문의 밑줄 글귀나
   원문 인용 검사를 넘은 대표 문장 중 하나여야 한다(클라이언트 문장을 그대로 믿지 않고 서버 쪽 글을 저장한다).
@@ -102,6 +102,14 @@ def _picked(progress: MeditationProgress, content: AiDailyContent | None, kind: 
     return None, None
 
 
+def _added_line(progress: MeditationProgress, kind: str) -> str | None:
+    """보기를 고른 뒤 그 아래 덧붙여 적은 글. '내 말로 적기'로 적은 글은 _picked 가 돌려준다. 카드 다짐에는 쓰지 않는다."""
+    step = 2 if kind == "find" else 3
+    if step not in progress.completed or getattr(progress.choice, kind) == OWN_CHOICE:
+        return None
+    return getattr(progress.lines, kind).strip() or None
+
+
 def _card_sentences(row: MeditationRecordRow, content: AiDailyContent) -> list[str]:
     """카드에 넣을 수 있는 문장 — 그은 밑줄 글귀 + 원문 인용 검사를 넘은 대표 문장(웹 마침 화면의 후보와 같은 출처)."""
     progress = MeditationProgress.model_validate(row.progress)
@@ -129,16 +137,18 @@ class _Day:
         quoted = content is not None and content.quote_ok
         self.headline = headline if quoted and isinstance(headline, str) and headline.strip() else None
         self.underlines = marked_texts(content.source_paragraphs, progress.marks) if content else []
-        self.choice_label, self.note = _picked(progress, content, "find")
+        self.choice_label, own_note = _picked(progress, content, "find")
+        self.note = own_note or _added_line(progress, "find")
         option, own = _picked(progress, content, "act")
         self.practice = option or own
+        self.practice_note = _added_line(progress, "act")
         self.prayed = progress.prayed
 
     def kinds(self) -> list[RecordKind]:
         found: list[tuple[RecordKind, object]] = [
             ("underline", self.underlines),
             ("note", self.choice_label or self.note),  # 발견 — 고른 보기든 내 말이든
-            ("practice", self.practice),
+            ("practice", self.practice or self.practice_note),
             ("prayer", self.prayed),
         ]
         return [kind for kind, value in found if value]
@@ -235,6 +245,7 @@ class MeditationRecordService:
             choice_label=view.choice_label,
             note=view.note,
             practice=view.practice,
+            practice_note=view.practice_note,
             prayed=view.prayed,
             reread_href=await self._reread_href(content) if content else None,
         )

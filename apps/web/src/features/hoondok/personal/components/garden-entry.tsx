@@ -35,7 +35,7 @@ export function PersonalSettingsRow() {
   return (
     <Link className="ra-option" href={INTERESTS_PATH}>
       <Bookmark size={20} aria-hidden="true" />
-      <b>관심사와 읽기</b>
+      <b>관심사와 마음</b>
       <span>{isClient ? summary || "고르기" : ""}</span>
       <ChevronRight size={18} aria-hidden="true" />
     </Link>

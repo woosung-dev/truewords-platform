@@ -293,7 +293,7 @@ describe("GardenScreen 로그인", () => {
 
     expect(await screen.findByText("지금 하는 정성이 없어요")).toBeInTheDocument();
     expect(screen.getByText("정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "정성 시작하기" })).toHaveAttribute("href", "/?sheet=jeongseong");
+    expect(screen.getByRole("link", { name: "정성 시작하기" })).toHaveAttribute("href", "/?sheet=jeongseong&back=1");
   });
 
   it("진행 중인 정성은 주제 · N일 중 M일째(날짜 기준) · 시작일을 적고 정성 살펴보기로 간다", async () => {

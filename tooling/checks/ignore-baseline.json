@@ -193,7 +193,7 @@
   "apps/web/src/features/hoondok/personal/components/first-word.tsx": 1,
   "apps/web/src/features/hoondok/personal/components/inline-confirm.tsx": 1,
   "apps/web/src/features/hoondok/personal/components/mood-settings.tsx": 1,
-  "apps/web/src/features/hoondok/personal/components/pray-screen.tsx": 2,
+  "apps/web/src/features/hoondok/personal/components/pray-screen.tsx": 1,
   "apps/web/src/features/hoondok/personal/components/reading-scene.tsx": 1,
   "apps/web/src/features/hoondok/personal/components/start-flow.tsx": 1,
   "apps/web/src/features/hoondok/personal/use-interest-groups.ts": 1,

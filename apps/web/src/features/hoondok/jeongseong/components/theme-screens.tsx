@@ -10,7 +10,7 @@ import { FlameIcon } from "@phosphor-icons/react/dist/ssr/Flame";
 import { AlertCircle, Bookmark, Check, ChevronRight, Heart, Lock, Pencil } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { ShareToast } from "@/features/hoondok/cards/components/share-sheet";
 import { useGreetingShare } from "@/features/hoondok/cards/greeting-share";
@@ -30,7 +30,7 @@ import { dayOfText, formatMonthDay, formatMonthDayWeekday, themeLabels } from ".
 import { useJeongseongClosings, useSaveJeongseongClosing } from "../use-closings";
 import { useThemeHomeCard, useThemeJeongseong } from "../use-theme";
 import { ClosingRow } from "./closed-screens";
-import { CLOSE_HREF, OFFICIAL_CLOSE_HREF, OVERVIEW_HREF, START_SHEET_HREF } from "./theme-home";
+import { CLOSE_HREF, OFFICIAL_CLOSE_HREF, OVERVIEW_HREF, START_SHEET_FROM_SCREEN_HREF } from "./theme-home";
 import { ThemeLabels, ThemeVow } from "./theme-parts";
 
 function ScreenSkeleton() {
@@ -121,6 +121,12 @@ export function JeongseongOverviewScreen() {
   const { state, isError } = useThemeJeongseong();
   const abandon = useAbandonJeongseong();
   const [isConfirming, setIsConfirming] = useState(false);
+  const confirmRef = useRef<HTMLDivElement>(null);
+
+  // 화면 맨 아래에서 열리는 확인 카드가 아래 탭에 가리지 않게 올린다
+  useEffect(() => {
+    if (isConfirming) confirmRef.current?.scrollIntoView({ block: "center" });
+  }, [isConfirming]);
 
   if (isLoading) return <ScreenSkeleton />;
   if (!user) return <LoginCard returnTo={OVERVIEW_HREF} />;
@@ -143,7 +149,7 @@ export function JeongseongOverviewScreen() {
                     지난 정성 마치기
                   </Link>
                 ) : (
-                  <Link className="btn btn-line btn--sm" href={START_SHEET_HREF}>
+                  <Link className="btn btn-line btn--sm" href={START_SHEET_FROM_SCREEN_HREF}>
                     정성 시작하기
                   </Link>
                 )}
@@ -187,7 +193,7 @@ export function JeongseongOverviewScreen() {
       {!isClosed && (
         <div className="jt-rest">
           {isConfirming ? (
-            <div className="card jt-rest__confirm">
+            <div className="card jt-rest__confirm" ref={confirmRef}>
               <p className="jt-rest__ask" role="status">
                 이 정성을 여기서 그만할까요?
               </p>
@@ -556,7 +562,7 @@ export function ThemeGardenSections() {
                 <p className="jt-row__t">지금 하는 정성이 없어요</p>
                 <p className="jt-row__s">정성 동안 이번 주 말씀 카드가 이 마음에 맞춰 와요</p>
               </div>
-              <Link className="btn btn-line btn--sm" href={START_SHEET_HREF} aria-label="정성 시작하기">
+              <Link className="btn btn-line btn--sm" href={START_SHEET_FROM_SCREEN_HREF} aria-label="정성 시작하기">
                 시작
               </Link>
             </div>

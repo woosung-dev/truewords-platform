@@ -44,6 +44,8 @@ function next() {
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState(null, "");
   currentUser.value = { user: null };
   cards.list.mockResolvedValue({ items: [FAMILY_CARD, TODAY_CARD] });
   cards.today.mockResolvedValue({ date: "2026-10-23", card: TODAY_CARD });
@@ -191,7 +193,38 @@ describe("맞춤 첫 말씀 질문 흐름", () => {
     fireEvent.click(screen.getByRole("button", { name: "첫 말씀 보기" }));
     await screen.findByText(TODAY_CARD.text);
     fireEvent.click(screen.getAllByRole("button", { name: "답 바꾸기" })[0]);
-    expect(screen.getByRole("checkbox", { name: /자녀와 부모/ })).toHaveAttribute("aria-checked", "true");
+    expect(await screen.findByRole("checkbox", { name: /자녀와 부모/ })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("폰의 뒤로 가기는 흐름을 나가지 않고 앞 질문으로 가며, 고른 답이 남아 있다", async () => {
+    renderFlow();
+    fireEvent.click(screen.getByRole("button", { name: "시작하기" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /자녀와 부모/ }));
+    next();
+    expect(screen.getByRole("heading", { level: 2, name: "요즘 마음은 어떠세요?" })).toBeInTheDocument();
+    act(() => window.history.back());
+    expect(await screen.findByRole("checkbox", { name: /자녀와 부모/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("heading", { level: 2, name: "어떤 말씀을 자주 펼치고 싶으세요?" })).toHaveFocus();
+  });
+
+  it("새로고침해도 보던 질문과 고른 답이 남고, 저장하고 나면 탭 임시본을 지운다", async () => {
+    const first = renderFlow();
+    fireEvent.click(screen.getByRole("button", { name: "시작하기" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /자녀와 부모/ }));
+    next();
+    fireEvent.click(screen.getByRole("checkbox", { name: "지쳤어요" }));
+    first.unmount();
+
+    renderFlow();
+    expect(screen.getByRole("checkbox", { name: "지쳤어요" })).toHaveAttribute("aria-checked", "true");
+    next();
+    fireEvent.click(screen.getByRole("button", { name: "첫 말씀 보기" }));
+    await screen.findByText(TODAY_CARD.text);
+    expect(JSON.parse(localStorage.getItem(ANSWERS_KEY) ?? "{}")).toMatchObject({
+      interests: ["children"],
+      moods: ["tired"],
+    });
+    expect(sessionStorage.length).toBe(0);
   });
 });
 

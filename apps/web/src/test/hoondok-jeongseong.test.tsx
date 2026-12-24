@@ -6,10 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
 let sheetParam: string | null = null;
+let backParam: string | null = null;
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, prefetch: vi.fn() }),
   usePathname: () => "/",
-  useSearchParams: () => ({ get: (key: string) => (key === "sheet" ? sheetParam : null) }),
+  useSearchParams: () => ({ get: (key: string) => (key === "sheet" ? sheetParam : key === "back" ? backParam : null) }),
 }));
 
 import { CLOSINGS_KEY, parseClosings } from "@/features/hoondok/jeongseong/closings";
@@ -156,6 +157,33 @@ describe("정성 시작 시트 (시안 11)", () => {
       resolution: "어머니의 건강을 위해",
     });
     expect(post.headers.get("X-Requested-With")).toBe("XMLHttpRequest");
+  });
+
+  it("다른 화면에서 연 시트는 닫으면 그 화면으로 한 번만 돌아가고, 시작하면 홈에 남는다", async () => {
+    on("POST", "/hoondok/me/jeongseong", () => json(PERIOD, 201));
+    backParam = "1";
+    vi.stubGlobal("navigation", { canGoBack: true });
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    try {
+      const { container, unmount } = render(wrap(<ThemeHomeSheets />));
+      const [close] = await screen.findAllByRole("button", { name: "닫기" });
+      fireEvent.click(close as HTMLElement);
+      // 폰의 뒤로 가기·Esc 는 dialog 의 close 이벤트로 온다
+      fireEvent(container.ownerDocument.querySelector("dialog") as HTMLDialogElement, new Event("close"));
+      expect(back).toHaveBeenCalledOnce();
+      expect(mockReplace).not.toHaveBeenCalled();
+      unmount();
+
+      render(wrap(<ThemeHomeSheets />));
+      await toStep2();
+      fireEvent.click(screen.getByRole("button", { name: "오늘부터 시작" }));
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/", { scroll: false }));
+      expect(back).toHaveBeenCalledOnce();
+    } finally {
+      backParam = null;
+      back.mockRestore();
+      vi.stubGlobal("navigation", undefined);
+    }
   });
 
   it("다음 주일부터 — 버튼 문구와 started_on 이 다음 주일을 따른다", async () => {
@@ -367,7 +395,11 @@ describe("정성 살펴보기 · 그만하기", () => {
     expect(screen.getByRole("heading", { name: "무엇을 위한 정성" })).toBeInTheDocument();
     expect(screen.getByText("정성 동안 모은 말씀")).toBeInTheDocument();
     expect(screen.queryByText(/그만하면 말씀 카드/)).toBeNull();
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
     fireEvent.click(screen.getByRole("button", { name: "정성 그만하기" }));
+    // 화면 맨 아래에서 열려 아래 탭에 가리므로 가운데로 올린다
+    expect(scroll).toHaveBeenCalledWith({ block: "center" });
+    scroll.mockRestore();
     fireEvent.click(screen.getByRole("button", { name: "그대로 두기" }));
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "정성 그만하기" }));

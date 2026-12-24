@@ -60,6 +60,26 @@ function monthDayWeekday(iso: string) {
 // 빠진 날을 셀 수 있는 표시 — 읽은 날 수·분수·퍼센트·D-day·고정 "새벽" (DEC-PWA-023)
 const MISSED_DAY_HINTS = ["진행한 날", "/ 21일", "/21일", "%", "D-", "새벽", "밀린 날"];
 
+test("정원에서 연 시작 시트는 닫을 때마다 정원으로 돌아가고, 시작하면 홈에 남는다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signUp(page, "정원정성");
+  await page.goto("/garden");
+  const start = page.getByRole("main").getByRole("link", { name: "정성 시작하기" });
+  const dialog = page.getByRole("dialog");
+  for (let times = 0; times < 2; times += 1) {
+    await start.click();
+    await dialog.getByLabel("닫기").click();
+    await expect(page).toHaveURL(/\/garden$/);
+    await expect(dialog).toHaveCount(0);
+  }
+  await start.click();
+  await dialog.getByRole("button", { name: "가족을 위해" }).click();
+  await dialog.getByRole("button", { name: "다음" }).click();
+  await dialog.getByRole("button", { name: "오늘부터 시작" }).click();
+  await expect(page).toHaveURL(HOME_URL);
+  await expect(dialog).toHaveCount(0);
+});
+
 test("시작 시트(시안 11): 주제 → 한 줄·언제부터·기간, 오늘부터 시작하면 하늘 칩이 1일째가 된다", async ({ page }) => {
   const errors = await collectConsoleErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });

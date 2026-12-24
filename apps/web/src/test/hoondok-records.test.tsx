@@ -58,6 +58,7 @@ import {
   volumeGroups,
   volumeTitle,
 } from "@/features/hoondok/records/records";
+import { HoondokScreenTitleContext } from "@/features/hoondok/screen-title";
 import { screenFor } from "@/features/hoondok/screens";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { weeklyAPI } from "@/features/hoondok/weekly/api";
@@ -183,10 +184,10 @@ beforeEach(() => {
   searchParams = new URLSearchParams();
 });
 
-describe("나의 기록 순수 함수", () => {
+describe("형광펜·노트·북마크 순수 함수", () => {
   it("화면 레지스트리: 두 화면 모두 정원 탭이고 뒤로는 정원이다", () => {
     for (const [path, title] of [
-      ["/records", "나의 기록"],
+      ["/records", "형광펜·노트"],
       ["/records/device", "이 기기의 기록"],
       ["/records/notes", "나의 한 줄"],
     ]) {
@@ -299,11 +300,11 @@ describe("정원 '모아 보기' 묶음", () => {
     return render(wrap(<GardenScreen />));
   }
 
-  it("나의 기록·지난 훈독은 수 없이 입구 줄만 두고, 형광펜 목록을 부르지 않는다", async () => {
+  it("형광펜·노트·지난 훈독은 수 없이 입구 줄만 두고, 형광펜 목록을 부르지 않는다", async () => {
     loggedIn();
     renderGarden();
     expect(await screen.findByRole("heading", { name: "모아 보기" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /나의 기록/ })).toHaveAttribute("href", "/records");
+    expect(screen.getByRole("link", { name: "형광펜·노트" })).toHaveAttribute("href", "/records");
     expect(screen.getByRole("link", { name: /지난 훈독/ })).toHaveAttribute("href", "/garden/past");
     expect(screen.queryByRole("navigation", { name: "나의 기록 종류" })).toBeNull();
     expect(libraryAPI.highlights).not.toHaveBeenCalled();
@@ -318,7 +319,7 @@ describe("정원 '모아 보기' 묶음", () => {
   });
 });
 
-describe("나의 기록 화면", () => {
+describe("형광펜·노트·북마크 화면", () => {
   function renderRecords() {
     return render(wrap(<RecordsScreen />));
   }
@@ -441,6 +442,27 @@ describe("나의 기록 화면", () => {
     expect(screen.getByText("최근 형광펜 500개까지 모아 보여요.")).toBeInTheDocument();
     // 칩 수도 상한 안의 수라 "+" 를 붙인다 — 탭만 500+ 이고 칩이 500 이면 전부인 것처럼 읽힌다
     expect(screen.getByRole("button", { name: "노랑 500+" })).toBeInTheDocument();
+  });
+
+  it("북마크로 들어오면 기록이 없거나 비로그인이어도 제목이 북마크다", async () => {
+    searchParams = new URLSearchParams("tab=bookmark");
+    const setTitle = vi.fn();
+    const records = (
+      <HoondokScreenTitleContext value={setTitle}>
+        <RecordsScreen />
+      </HoondokScreenTitleContext>
+    );
+    loggedIn([]);
+    const { unmount } = render(wrap(records));
+    expect(setTitle).toHaveBeenLastCalledWith("북마크");
+    expect(await screen.findByRole("heading", { name: "아직 남긴 기록이 없어요" })).toBeInTheDocument();
+    expect(setTitle).toHaveBeenLastCalledWith("북마크");
+    unmount();
+
+    loggedOut();
+    render(wrap(records));
+    await screen.findByRole("link", { name: "시작하기" });
+    expect(setTitle).toHaveBeenLastCalledWith("북마크");
   });
 
   it("빈 기록 · 빈 탭 · 오류 · 비로그인", async () => {

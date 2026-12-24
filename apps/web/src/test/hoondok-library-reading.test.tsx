@@ -857,6 +857,18 @@ describe("구절 형광펜", () => {
     expect(readAccountPrefs()?.highlightColor).toBe(2);
     expect(localStorage.getItem("hoondok:hl-color")).toBeNull();
   });
+  it("손가락으로 메뉴 밖을 누르는 동안 메뉴를 지웠다 다시 그리지 않고, 브라우저가 선택을 풀면 닫는다", async () => {
+    await showWords();
+    await selectText("첫째 단락의 본문", 3, 6);
+    const menu = screen.getByRole("toolbar", { name: "고른 구절" });
+    // 중간에 다시 그리면 iPhone 이 누르기를 취소해 선택이 풀리지 않는다
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    expect(screen.getByRole("toolbar", { name: "고른 구절" })).toBe(menu);
+    fireEvent.touchEnd(document.body);
+    window.getSelection()?.removeAllRanges();
+    fireEvent(document, new Event("selectionchange"));
+    await waitFor(() => expect(screen.queryByRole("toolbar", { name: "고른 구절" })).toBeNull());
+  });
   it("저장에 실패하면 칠을 되돌리고 알린다", async () => {
     loggedIn();
     vi.mocked(libraryAPI.createHighlight).mockRejectedValue(new ApiError(422, { message: "invalid" }));

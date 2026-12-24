@@ -7573,6 +7573,17 @@
             ],
             "title": "Practice"
           },
+          "practice_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practice Note"
+          },
           "prayed": {
             "title": "Prayed",
             "type": "boolean"
@@ -7615,6 +7626,7 @@
           "choice_label",
           "note",
           "practice",
+          "practice_note",
           "prayed",
           "reread_href"
         ],

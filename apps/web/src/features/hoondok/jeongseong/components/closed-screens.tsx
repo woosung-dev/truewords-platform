@@ -15,7 +15,7 @@ import { useKstDate } from "../../use-kst-date";
 import { CLOSINGS_PATH, closingDetailHref, closingRangeText, groupClosingsByYear, isPeriodId } from "../closed";
 import { formatMonthDayWeekday, themeLabels } from "../theme-state";
 import { useJeongseongClosing, useJeongseongClosings } from "../use-closings";
-import { START_SHEET_HREF } from "./theme-home";
+import { START_SHEET_FROM_SCREEN_HREF } from "./theme-home";
 import { ThemeLabels, ThemeVow } from "./theme-parts";
 
 function Loading() {
@@ -95,7 +95,7 @@ export function ClosedListScreen() {
         <div className="empty gd-empty">
           <p className="empty__body">정성을 마치면 여기에 한 줄씩 남아요.</p>
           <p className="gd-cta">
-            <Link className="btn btn-line btn--sm" href={START_SHEET_HREF}>
+            <Link className="btn btn-line btn--sm" href={START_SHEET_FROM_SCREEN_HREF}>
               정성 시작하기
             </Link>
           </p>

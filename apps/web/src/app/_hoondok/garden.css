@@ -38,10 +38,18 @@
   }
   .gd-tools {
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
+    /* 좁은 폰에서 긴 이름(형광펜·노트)이 옆 이름에 붙지 않게 글자 폭까지는 줄이지 않는다 */
+    grid-auto-columns: minmax(max-content, 1fr);
     grid-auto-flow: column;
     gap: 4px;
     margin: 7px -5px 0;
+  }
+  /* 가장 좁은 폰(320px)에서는 이름 사이가 낱말 사이만큼 좁아져 두 줄로 나눈다 */
+  @media (max-width: 359px) {
+    .gd-tools {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, 1fr);
+    }
   }
   .gd-tools a {
     display: flex;
@@ -794,6 +802,19 @@
     color: var(--ink-2);
   }
   /* 나의 한 줄 — 줄마다 지우기 */
+  .rc-lines__past {
+    margin: 12px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .rc-lines__past a {
+    /* 글 속 링크라 줄 높이는 그대로 두고 누르는 자리만 위아래로 넓힌다 */
+    padding-block: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
   .rc-lines__rm {
     display: block;
     min-height: 44px;

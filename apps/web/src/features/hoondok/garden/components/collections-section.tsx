@@ -8,7 +8,7 @@ const records = [
   { kind: "bookmarks", label: "말씀 카드", name: "나의 말씀 카드", href: "/bookmarks" },
   { kind: "past", label: "지난 훈독", name: "지난 훈독", href: "/garden/past" },
   { kind: "marked", label: "북마크", name: "북마크", href: recordsHref({ tab: "bookmark" }) },
-  { kind: "marks", label: "밑줄·노트", name: "나의 기록 · 밑줄·노트", href: "/records" },
+  { kind: "marks", label: "형광펜·노트", name: "형광펜·노트", href: "/records" },
   { kind: "notes", label: "나의 한 줄", name: "나의 한 줄", href: "/records/notes" },
 ] as const;
 

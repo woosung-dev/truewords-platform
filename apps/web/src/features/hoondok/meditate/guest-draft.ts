@@ -5,6 +5,7 @@
 // 넘길 수 있는 기간은 같은 훈독 날짜(open_date, 05시 경계)뿐이다 — 날짜가 바뀐 임시본은 서버도 409 로 거절한다.
 // 키가 "hoondok:guest:" 로 시작해 로그아웃이 함께 지운다(clearGuestStorage). 기기 주인 정리(claimDeviceForUser)가 다른 탭 임시본을
 // 지울 때도 이 임시본과 간직 표시는 남긴다 — 간직하기 버튼으로 시작한 로그인이면 같은 날 이 탭에서 하던 훈독을 로그인한 계정으로 넘긴다(QE).
+// 그때는 같은 화면에서 적은 그날의 "오늘의 한 줄"도 함께 남겨 넘긴다(note/note-sync.ts 가 올린다).
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싸고, 실패해도 화면은 이어진다.
 
 import { safeLocalStorage, safeSessionStorage, subscribeStorageEvent } from "@/lib/safe-storage";
@@ -97,6 +98,15 @@ export function hasKeepIntent(): boolean {
   }
 }
 
+/** 간직하기로 시작한 로그인을 그만두었거나 다른 길로 로그인한다 — 임시본은 두고 표시만 지운다 */
+export function clearKeepIntent(): void {
+  try {
+    safeSessionStorage()?.removeItem(KEEP_KEY);
+  } catch {
+    // 차단 — 표시도 남아 있지 않다
+  }
+}
+
 /** 임시본을 지운다. 간직 표시도 함께 지운다 — 넘기고 나면 다음 로그인에서는 다시 넘기지 않는다 */
 export function clearGuestDraft(): void {
   try {
@@ -110,17 +120,28 @@ export function clearGuestDraft(): void {
 
 export const subscribeGuestDraft = subscribeStorageEvent(CHANGE_EVENT);
 
-/** 로그아웃 — 이 탭의 비로그인 임시본(hoondok:guest:*)을 모두 지운다 */
+/** 비로그인 "오늘의 한 줄" 임시본 접두(뒤에 훈독 날짜) — note/note-sync.ts 가 쓰고 읽는다 */
+export const GUEST_NOTE_PREFIX = `${GUEST_PREFIX}note:`;
+
+/** 간직하기 버튼으로 시작한 로그인이고 오늘 훈독이면 그 화면에서 함께 적은 "오늘의 한 줄" 키. 아니면 null */
+function keptNoteKey(): string | null {
+  const draft = hasKeepIntent() ? readGuestDraft() : null;
+  return canHandOffToday(draft) ? GUEST_NOTE_PREFIX + draft.open_date : null;
+}
+
+/**
+ * 로그아웃 — 이 탭의 비로그인 임시본(hoondok:guest:*)을 모두 지운다.
+ * keepMeditateDraft(기기 주인 정리)면 네 단계 임시본·간직 표시·맡긴 묵상 답을 남기고, 간직하기로 시작한 로그인이면 같은 날 한 줄도 남긴다.
+ */
 export function clearGuestStorage(options: { keepMeditateDraft?: boolean } = {}): void {
   const store = safeSessionStorage();
   if (!store) return;
   try {
+    const kept = options.keepMeditateDraft ? [DRAFT_KEY, KEEP_KEY, ANSWER_DRAFTS_KEY, keptNoteKey()] : [];
     const names: string[] = [];
     for (let i = 0; i < store.length; i += 1) {
       const name = store.key(i);
-      if (options.keepMeditateDraft && (name === DRAFT_KEY || name === KEEP_KEY || name === ANSWER_DRAFTS_KEY))
-        continue;
-      if (name?.startsWith(GUEST_PREFIX)) names.push(name);
+      if (name?.startsWith(GUEST_PREFIX) && !kept.includes(name)) names.push(name);
     }
     for (const name of names) store.removeItem(name);
   } catch {

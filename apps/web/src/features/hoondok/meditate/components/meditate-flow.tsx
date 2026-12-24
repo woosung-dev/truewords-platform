@@ -176,8 +176,8 @@ export function MeditateFlow({ serverSlot, isShort = false }: { serverSlot: SkyS
 
 /** 첫 진행을 정한다 — 로그인이면 서버 기록(또는 넘긴 임시본), 비로그인이면 탭 임시본. 정하는 동안은 불러오는 중으로 그린다 */
 function Start({ content, serverSlot, isShort }: { content: AiDailyToday; serverSlot: SkySlot; isShort: boolean }) {
-  const { user, isLoading } = useCurrentUser();
-  const start = useMeditateStart(content, user, isLoading);
+  const { user, isLoading, isError } = useCurrentUser();
+  const start = useMeditateStart(content, user, isLoading, isError);
   if (start.kind === "loading") return <Loading />;
   if (start.kind === "error") return <LoadError text="오늘 훈독 기록을 불러오지 못했어요." onRetry={start.retry} />;
   return (
