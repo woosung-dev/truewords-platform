@@ -24,7 +24,7 @@ from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.state import PipelineState, check_precondition
 from app.modules.chat.prompt import compose_system_prompt
 from app.modules.chatbot.runtime_config import GenerationConfig
-from app.modules.search.intent_classifier import Intent, generation_context_slice_for
+from app.modules.search.intent_classifier import Intent
 
 logger = logging.getLogger(__name__)
 
@@ -154,9 +154,7 @@ def resolve_answer_mode(
     # B5 — 강한 위기 신호 시 사용자 모드 override.
     direct_kw = _find_first_direct_keyword(query)
     if direct_kw is not None or intent == "crisis":  # type: ignore[comparison-overlap]
-        overridden = (
-            requested_mode in valid_modes and requested_mode != "pastoral"
-        )
+        overridden = requested_mode in valid_modes and requested_mode != "pastoral"
         trigger = direct_kw if direct_kw is not None else "intent:crisis"
         return "pastoral", overridden, trigger
 
@@ -259,9 +257,6 @@ def configure_generation_for_mode(ctx: ChatContext) -> GenerationConfig | None:
 class GenerationStage:
     async def execute(self, ctx: ChatContext) -> ChatContext:
         check_precondition(self.__class__.__name__, ctx)
-        slice_n = generation_context_slice_for(ctx.intent)
-        context_results = ctx.results[:slice_n]
-
         gen_cfg_for_call = configure_generation_for_mode(ctx)
         # 멀티턴 — 후속 턴이면 직전 대화 윈도우를 생성 프롬프트에 주입.
         history_window = select_history_window(ctx.history) or None
@@ -271,7 +266,7 @@ class GenerationStage:
             # 직접 호출 — 테스트 patch("...generation.generate_answer") 가 그대로 적용됨.
             ctx.answer = await generate_answer(
                 ctx.request.query,
-                context_results,
+                ctx.context_results,
                 generation_config=None,
                 history=history_window,
             )
@@ -280,7 +275,7 @@ class GenerationStage:
 
         answer = await generate_answer(
             ctx.request.query,
-            context_results,
+            ctx.context_results,
             generation_config=gen_cfg_for_call,
             history=history_window,
         )

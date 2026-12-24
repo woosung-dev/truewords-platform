@@ -98,6 +98,7 @@ export function AskPublic({ id }: { id: string }) {
   // 공개 근거는 원문 위치가 없어 원문 링크를 달지 않는다(파일 머리말). 같은 권이 겹칠 수 있어 순번을 키에 넣는다.
   const items: RailItem[] = question.sources.map((source, order) => ({
     key: `${order}-${source.volume}`,
+    n: source.citation_number ?? order + 1, // 번호 도입 전 기록은 앞 문단부터 순서대로다
     label: sourceLabel({ volume: source.volume, display_name: null }),
     text: source.text,
   }));

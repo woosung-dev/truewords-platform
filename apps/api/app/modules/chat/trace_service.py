@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from time import perf_counter
 from typing import Any
@@ -108,8 +108,6 @@ RRF_K = 2
 # 디버그 조회(dense·sparse 각 50) 에서 받는 payload 필드.
 _DEBUG_PAYLOAD_FIELDS = ["volume", "chunk_index", "source", "text"]
 _DEBUG_LIMIT = 50
-# 운영 cited 기준 — sources 이벤트·인용 카드에 나가는 상위 3건.
-_CITED_N = 3
 _PREVIEW_CHARS = 200
 # rerank 비활성 시 RerankStage 가 남기는 개수.
 _NO_RERANK_KEEP = 10
@@ -287,6 +285,7 @@ def build_candidates(
     rerank_output: list[SearchResult] | None,
     context_slice: int | None,
     rerank_incomplete: bool = False,
+    cited_ranks: Sequence[int] = (1, 2, 3),
 ) -> tuple[list[CandidateRow], list[str]]:
     """수집기 기록으로 후보 표와 경고를 만든다.
 
@@ -427,7 +426,7 @@ def build_candidates(
                     rerank_score=rerank_score,
                     rerank_rank=(rerank_pos + 1) if rerank_pos is not None and c.rerank is not None else None,
                     context_rank=(rerank_pos + 1) if in_context and rerank_pos is not None else None,
-                    cited_rank=(rerank_pos + 1) if rerank_pos is not None and rerank_pos < _CITED_N else None,
+                    cited_rank=(rerank_pos + 1) if rerank_pos is not None and rerank_pos + 1 in cited_ranks else None,
                     duplicate_of=key if n > 0 else None,
                     matched_sources=matched.get(cid, []),
                     drop_stage=drop,
@@ -673,7 +672,7 @@ class RagTraceService:
         async with trace_span("generation", "llm") as span:
             gen_cfg = configure_generation_for_mode(ctx)
             assert gen_cfg is not None, "trace 경로엔 runtime_config 가 필요합니다"
-            context_results = ctx.results[: generation_context_slice_for(ctx.intent)]
+            context_results = ctx.context_results
             history_window = select_history_window(ctx.history) or None
             state.generation = GenerationTrace(
                 system_prompt=gen_cfg.system_prompt,
@@ -789,6 +788,7 @@ class RagTraceService:
                 rerank_output=state.rerank_output,
                 context_slice=context_slice if state.rerank_output is not None else None,
                 rerank_incomplete=rerank_incomplete,
+                cited_ranks=[n for n, _ in ctx.cited_sources] if ctx else [],
             )
             state.warnings.extend(cand_warnings)
             if rerank_incomplete:

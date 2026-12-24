@@ -257,6 +257,7 @@ function AnswerNote({ answer, disclaimer, refs }: { answer: string; disclaimer?:
 function railItems(sources: Source[], original: ReturnType<typeof useOriginalLink>): RailItem[] {
   return sources.map((source, order) => ({
     key: source.chunk_id || `${order}-${source.volume}`,
+    n: source.citation_number ?? order + 1, // 번호 도입 전 기록은 앞 문단부터 순서대로다
     label: sourceLabel(source),
     text: source.text,
     href: original.canOpen(source) ? wordsHref(source.volume, source.chunk_id) : undefined,

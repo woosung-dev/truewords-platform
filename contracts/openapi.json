@@ -10578,8 +10578,19 @@
         "type": "object"
       },
       "PublicQuestionSource": {
-        "description": "근거 말씀 한 줄 — answer_citations 복사본(상위 3건).",
+        "description": "근거 말씀 한 줄 — answer_citations 복사본(답이 인용한 문단).",
         "properties": {
+          "citation_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation Number"
+          },
           "source": {
             "title": "Source",
             "type": "string"
@@ -12151,6 +12162,17 @@
             "default": "",
             "title": "Chunk Id",
             "type": "string"
+          },
+          "citation_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation Number"
           },
           "cited_phrase": {
             "anyOf": [

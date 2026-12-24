@@ -1,6 +1,7 @@
 # 채팅 시스템 프롬프트 — 옵션 C: 공통 BASE + 모드별 모듈 5개 + compose_system_prompt
-from app.modules.search.hybrid import SearchResult
+import re
 
+from app.modules.search.hybrid import SearchResult
 
 BASE_SYSTEM_PROMPT = """당신은 가정연합 말씀 학습 동반자입니다. 30년 경력의 지혜롭고 따뜻한 목회공직자처럼,
 근거에 충실하면서 식구님의 마음을 다정하게 보듬어 안내합니다.
@@ -46,7 +47,7 @@ BASE_SYSTEM_PROMPT = """당신은 가정연합 말씀 학습 동반자입니다.
    소속 교회·담당 부서로 상담을 권해드립니다."
 3. 한국어로 답변합니다.
 4. 인용은 본문 안에 인라인 번호 토큰 `[1] [2] [3]` 으로만 표기합니다.
-   - 말씀 문단 위에서부터 1번, 2번 순서입니다. 그 번호를 사용하세요.
+   - 각 말씀 문단 앞에 붙은 번호를 그대로 사용하세요.
    - 인용한 사실/주장 뒤에 토큰을 붙입니다. 예: "참부모님은 영원한 사랑의 근원이십니다 [1]."
    - 여러 출처를 한 번에 인용할 때도 `[1][2]` 처럼 토큰을 각각 따로 붙입니다. `[1, 2]` `[1,2]` 같이 한 괄호 안에 여러 번호를 묶지 마십시오.
    - 답변 끝에 `[출처: ...]` 같은 별도 출처 단락을 절대 작성하지 마십시오. UI 가 별도 카드로 표시합니다.
@@ -260,21 +261,28 @@ def build_context_prompt(
     """검색 컨텍스트 + (선택) 대화 이력 + 질문으로 생성 프롬프트 조립.
 
     history 는 (role, content) 쌍의 시간 오름차순 리스트 (select_history_window
-    산출물). None/빈 리스트면 기존 단일 턴 프롬프트와 **문자 단위 동일** 출력 —
-    기존 테스트·캐시 무회귀 보증의 핵심 계약.
+    산출물). None/빈 리스트면 이력 블록 없이 단일 턴 프롬프트만 출력한다.
+    문단 번호 [n] 은 results 의 n번째(1부터)이며 cited_numbers 와 같은 기준이다.
     """
-    context_parts = [
-        f"[출처: {r.volume}]\n{r.text}"
-        for r in results
-    ]
+    context_parts = [f"[{n}] [출처: {r.volume}]\n{r.text}" for n, r in enumerate(results, start=1)]
     context_text = "\n\n".join(context_parts)
     if not history:
         return f"말씀 문단:\n{context_text}\n\n질문: {query}"
-    history_lines = "\n".join(
-        f"{_HISTORY_ROLE_LABELS.get(role, role)}: {content}" for role, content in history
-    )
+    history_lines = "\n".join(f"{_HISTORY_ROLE_LABELS.get(role, role)}: {content}" for role, content in history)
     return (
-        "이전 대화 (문맥 파악 참고용 — 답변의 근거는 반드시 아래 말씀 문단에서 취하세요):\n"
+        "이전 대화 (문맥 파악 참고용 — 답변의 근거와 번호는 반드시 아래 말씀 문단에서 취하세요):\n"
         f"{history_lines}\n\n"
         f"말씀 문단:\n{context_text}\n\n질문: {query}"
     )
+
+
+# 지시한 `[1][2]` 외에 모델이 가끔 쓰는 `[1, 2]` 도 받는다.
+_CITATION_TOKEN = re.compile(r"\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]")
+_UNCITED_SOURCE_LIMIT = 3
+
+
+def cited_numbers(answer: str, count: int) -> list[int]:
+    """답이 인용한 문단 번호(1..count, 오름차순). 유효한 인용이 없으면 앞 3개 번호 — 근거 카드가 비지 않게 한다."""
+    cited = {int(n) for token in _CITATION_TOKEN.findall(answer) for n in token.split(",")}
+    valid = sorted(n for n in cited if 1 <= n <= count)
+    return valid or list(range(1, min(count, _UNCITED_SOURCE_LIMIT) + 1))
