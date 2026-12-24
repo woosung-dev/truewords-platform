@@ -26,11 +26,9 @@ from app.modules.chat.pipeline.state import PipelineState, check_precondition
 from app.modules.chat.prompt import MODE_MODULES, compose_system_prompt
 from app.modules.chat.types import UnsourcedKind
 from app.modules.chatbot.runtime_config import ChatbotRuntimeConfig, GenerationConfig
-from app.modules.search.hybrid import SearchResult
 from app.modules.search.intent_classifier import (
     INTENT_CLASSIFIER_SYSTEM_PROMPT,
     Intent,
-    generation_context_slice_for,
 )
 from app.modules.search.query_rewriter import LIFE_REWRITE_SYSTEM_PROMPT, REWRITE_SYSTEM_PROMPT
 from app.modules.search.reranker import CARE_RERANK_SYSTEM_PROMPT, RERANK_SYSTEM_PROMPT
@@ -311,18 +309,9 @@ def configure_generation_for_mode(ctx: ChatContext) -> GenerationConfig | None:
     return gen_cfg.model_copy(update={"system_prompt": system_prompt})
 
 
-def context_results_for(ctx: ChatContext) -> list[SearchResult]:
-    """답 만들 때 넣을 문단 — 순위 위쪽 문단 뒤에 해설서 문단을 붙인다(동기·스트림·trace 공용)."""
-    top = ctx.results[: generation_context_slice_for(ctx.intent)]
-    ids = {r.chunk_id for r in top}
-    return top + [r for r in ctx.doctrine_results if r.chunk_id not in ids]
-
-
 class GenerationStage:
     async def execute(self, ctx: ChatContext) -> ChatContext:
         check_precondition(self.__class__.__name__, ctx)
-        context_results = context_results_for(ctx)
-
         gen_cfg_for_call = configure_generation_for_mode(ctx)
         # 멀티턴 — 후속 턴이면 직전 대화 윈도우를 생성 프롬프트에 주입.
         history_window = select_history_window(ctx.history) or None
@@ -332,7 +321,7 @@ class GenerationStage:
             # 직접 호출 — 테스트 patch("...generation.generate_answer") 가 그대로 적용됨.
             ctx.answer = await generate_answer(
                 ctx.request.query,
-                context_results,
+                ctx.context_results,
                 generation_config=None,
                 history=history_window,
             )
@@ -341,7 +330,7 @@ class GenerationStage:
 
         answer = await generate_answer(
             ctx.request.query,
-            context_results,
+            ctx.context_results,
             generation_config=gen_cfg_for_call,
             history=history_window,
         )

@@ -108,6 +108,7 @@ class FakeChatService(ChatService):
                     "source": "A",
                     "chunk_id": "chunk-1",
                     "display_name": "말씀선집 1권",
+                    "citation_number": 5,
                 }
             ],
             "session_id": str(ctx.session.id),
@@ -458,6 +459,7 @@ async def test_list_detail_save_and_delete_mine(ctx: TestClient):
     assert detail["turns"][0]["answer_md"] == "첫 질문에 대한 답"
     src = detail["turns"][0]["sources"][0]
     assert src["chunk_id"] == "chunk-1" and src["display_name"] == "말씀선집 1권" and src["volume"] == "001권"
+    assert src["citation_number"] == 5  # 다시 열어도 답의 [5] 와 같은 번호
     assert detail["turns"][0]["message_id"] == first["message_id"]
     assert detail["turns"][0]["suggested_followups"] == ["다음 질문"]
 

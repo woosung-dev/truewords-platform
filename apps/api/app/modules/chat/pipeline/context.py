@@ -7,9 +7,10 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from app.modules.chat.pipeline.state import PipelineState
+from app.modules.chat.prompt import cited_numbers
 from app.modules.chat.schemas import ChatRequest
 from app.modules.safety.term_substitution import TermRule
-from app.modules.search.intent_classifier import Intent
+from app.modules.search.intent_classifier import Intent, generation_context_slice_for
 
 if TYPE_CHECKING:
     from app.modules.cache.schemas import CacheHit
@@ -53,7 +54,7 @@ class ChatContext:
     # Rerank/Generation 은 이 값으로 K 분기. None 이면 IntentClassifier 미실행 (legacy 경로).
     intent: Intent | None = None
     results: list[SearchResult] = field(default_factory=list)
-    # 해설서에서 따로 찾은 문단. 답 만들 때만 쓰고 출처 카드·인용·캐시 출처(results)에는 넣지 않는다.
+    # 해설서에서 따로 찾은 문단. context_results 뒤에 붙어 번호를 받고, 답이 인용하면 카드로 나간다.
     doctrine_results: list[SearchResult] = field(default_factory=list)
     # Phase 3 (메타데이터 필터): 검색 전 단계에서 질문에서 추출한 권/날짜/페이지.
     # SearchStage 가 채우고 cascading/weighted_search 의 hybrid_search 로 전달된다.
@@ -104,3 +105,16 @@ class ChatContext:
 
     # R1 Phase 3 N3: FSM 상태 (Stage 가 진입/완료 시 갱신, logger.warning 검증)
     pipeline_state: PipelineState = PipelineState.INIT
+
+    @property
+    def context_results(self) -> list[SearchResult]:
+        """생성에 넘기는 문단 — 순위 위쪽 문단 뒤에 해설서 문단. 답의 `[n]` 은 이 목록의 n번째(1부터)다."""
+        top = self.results[: generation_context_slice_for(self.intent)]
+        ids = {r.chunk_id for r in top}
+        return top + [r for r in self.doctrine_results if r.chunk_id not in ids]
+
+    @property
+    def cited_sources(self) -> list[tuple[int, SearchResult]]:
+        """근거 카드로 내보낼 (번호, 문단) — 동기·스트림·캐시 저장이 함께 쓴다."""
+        results = self.context_results
+        return [(n, results[n - 1]) for n in cited_numbers(self.answer or "", len(results))]

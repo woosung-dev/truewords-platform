@@ -6236,9 +6236,13 @@ export type PublicQuestionReview = {
 /**
  * PublicQuestionSource
  *
- * 근거 말씀 한 줄 — answer_citations 복사본(상위 3건).
+ * 근거 말씀 한 줄 — answer_citations 복사본(답이 인용한 문단).
  */
 export type PublicQuestionSource = {
+    /**
+     * Citation Number
+     */
+    citation_number?: number | null;
     /**
      * Source
      */
@@ -7203,6 +7207,10 @@ export type Source = {
      * Chunk Id
      */
     chunk_id?: string;
+    /**
+     * Citation Number
+     */
+    citation_number?: number | null;
     /**
      * Cited Phrase
      */

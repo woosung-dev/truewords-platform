@@ -33,7 +33,7 @@ import {
 } from "../ask-stream";
 import { ASKS_KEY, askDetailKey, asksAPI, isSessionId } from "../asks-api";
 import { useBookmarkToggle } from "../bookmarks";
-import { askFullDate, sourceLabel } from "../format";
+import { askFullDate, renumberCitations, sourceLabel } from "../format";
 import { useClearLegacyAskItems } from "../legacy";
 import {
   clearLivePublicOutcome,
@@ -312,7 +312,11 @@ function SourcedAnswer({
   }
   const items = railItems(sources, original);
   const note = (
-    <AnswerNote answer={answer} disclaimer={disclaimer} refs={<EvidenceRefs items={items} onOpen={sheet.show} />} />
+    <AnswerNote
+      answer={renumberCitations(answer, sources)}
+      disclaimer={disclaimer}
+      refs={<EvidenceRefs items={items} onOpen={sheet.show} />}
+    />
   );
   return (
     <>
@@ -495,7 +499,7 @@ export function AskDetail({ id }: { id: string }) {
 
   async function handleShare() {
     if (!first) return;
-    const text = `${first.question}\n\n${first.answer}`.trim();
+    const text = `${first.question}\n\n${renumberCitations(first.answer, first.sources)}`.trim();
     try {
       if (typeof navigator.share === "function") {
         await navigator.share({ title: first.question, text });

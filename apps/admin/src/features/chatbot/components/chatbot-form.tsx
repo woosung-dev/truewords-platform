@@ -334,8 +334,8 @@ export function ChatbotForm({
                 《참부모론 해설》 문단 더하기
               </Label>
               <span id="doctrine-slot-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
-                고민이 섞이지 않은 질문이면 해설서에서 따로 찾은 문단을 답의 근거에 더합니다. 출처 카드에는 나오지
-                않습니다
+                고민이 섞이지 않은 질문이면 해설서에서 따로 찾은 문단을 답의 근거에 더합니다. 답이 인용하면 출처
+                카드로도 나옵니다
               </span>
             </div>
 

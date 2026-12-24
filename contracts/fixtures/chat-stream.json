@@ -5,7 +5,7 @@
     {
       "event": "sources",
       "data": {
-        "sources": [{ "volume": "말씀선집 001권", "text": "출처 예시", "score": 0.9, "source": "A", "chunk_id": "fixture-chunk", "display_name": null }],
+        "sources": [{ "volume": "말씀선집 001권", "text": "출처 예시", "score": 0.9, "source": "A", "chunk_id": "fixture-chunk", "display_name": null, "citation_number": 1 }],
         "session_id": "00000000-0000-4000-8000-000000000001",
         "message_id": "00000000-0000-4000-8000-000000000002",
         "closing": null,

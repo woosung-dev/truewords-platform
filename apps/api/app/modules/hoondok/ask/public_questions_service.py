@@ -27,6 +27,7 @@ from app.core.common.clock import KST, today_kst, utcnow
 from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.modules.admin.service import AdminService
 from app.modules.chat.models import MessageRole
+from app.modules.chat.prompt import cited_numbers
 from app.modules.hoondok.ask.public_questions_feed import (
     BLOCK_SIZE,
     HOT_WINDOW_DAYS,
@@ -72,7 +73,6 @@ PIN_SET_MISMATCH = "고정된 질문 전체를 한 번씩만 보내야 해요"
 BULK_DUPLICATE = "같은 질문을 두 번 보낼 수 없어요"
 MAX_CURSOR_LENGTH = 9
 MAX_CURSOR_OFFSET = 100_000
-SOURCE_LIMIT = 3
 PREVIEW_LENGTH = 120
 SETTINGS_AUDIT_ID = uuid.UUID(int=1)  # 설정은 한 행(id=1)뿐이라 감사 대상 id 를 고정한다
 NOT_FOUND = "질문을 찾을 수 없어요"
@@ -229,9 +229,10 @@ class PublicQuestionService:
         question = await self.repo.get_question_before(answer)
         if question is None:
             raise NotFoundError("질문을 찾을 수 없어요")
-        citations = await self.repo.list_citations(message_id, SOURCE_LIMIT)
+        citations = await self.repo.list_citations(message_id)
         if not citations:
             raise ConflictError(NO_EVIDENCE)
+        cited = [(n, citations[n - 1]) for n in cited_numbers(answer.content, len(citations))]
         row = PublicQuestion(
             id=new_slug(),
             user_id=user_id,
@@ -239,7 +240,13 @@ class PublicQuestionService:
             question=question.content,
             answer_md=answer.content,
             sources=[
-                {"source": c.source, "volume": c.volume_raw or str(c.volume), "text": c.text_snippet} for c in citations
+                {
+                    "source": c.source,
+                    "volume": c.volume_raw or str(c.volume),
+                    "text": c.text_snippet,
+                    "citation_number": n,
+                }
+                for n, c in cited
             ],
             answer_mode=answer.resolved_answer_mode,
             status="pending",
