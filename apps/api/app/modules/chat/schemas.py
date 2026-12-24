@@ -39,6 +39,8 @@ class Source(BaseModel):
     # admin 인라인 편집으로 지정된 사람 친화적 표시명. 미설정/매칭 실패 시 None →
     # chat UI 가 기존 volume/source 로 fallback.
     display_name: str | None = None
+    # 답 본문 `[n]` 의 n. 번호 도입 전 캐시·기록은 None — 그때는 앞 문단부터 순서대로라 배열 순서(1부터)가 번호다.
+    citation_number: int | None = None
     # [deprecated] INLINE_CITATIONS 블록 기반 phrase 하이라이트는 LLM 변형 문제로 폐기.
     # 필드 자체는 옛 semantic cache payload 후방호환 위해 유지 (캐시 TTL 만료 시 자연 정리).
     # 신규 응답에서는 항상 None.

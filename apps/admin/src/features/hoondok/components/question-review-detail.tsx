@@ -65,7 +65,9 @@ export function QuestionReviewDetail({
                 {item.sources.map((source, i) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: 순서가 고정된 읽기 전용 근거다.
                   <li key={i} className="space-y-1 border-l-2 border-border pl-3 text-sm">
-                    <p className="font-medium">{source.volume || source.source}</p>
+                    <p className="font-medium">
+                      <span>[{source.citation_number ?? i + 1}]</span> {source.volume || source.source}
+                    </p>
                     <p className="whitespace-pre-wrap break-words leading-relaxed text-muted-foreground">
                       {source.text}
                     </p>

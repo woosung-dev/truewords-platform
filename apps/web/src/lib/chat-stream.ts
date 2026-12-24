@@ -24,7 +24,8 @@ function source(value: unknown): value is Source {
     optionalString(value.source) &&
     optionalString(value.chunk_id) &&
     nullableString(value.display_name) &&
-    nullableString(value.cited_phrase)
+    nullableString(value.cited_phrase) &&
+    (value.citation_number == null || typeof value.citation_number === "number")
   );
 }
 

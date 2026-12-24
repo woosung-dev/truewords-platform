@@ -42,3 +42,19 @@ export function askMetaLabel(
 export function sourceLabel(source: Pick<Source, "display_name" | "volume">): string {
   return stripFileExt(source.display_name?.trim() || source.volume);
 }
+
+/**
+ * 답 본문의 `[n]` 을 근거 카드 순서(1부터)로 바꾼다. 서버는 인용한 문단만 원래 번호(citation_number)로 주므로
+ * 그대로 보이면 2·5 처럼 건너뛴다. 카드에 없는 번호와 번호 도입 전 기록(null)은 그대로 둔다.
+ */
+export function renumberCitations(answer: string, sources: readonly { citation_number?: number | null }[]): string {
+  const shown = new Map<number, number>();
+  sources.forEach((source, order) => {
+    if (source.citation_number != null) shown.set(source.citation_number, order + 1);
+  });
+  if (shown.size === 0) return answer;
+  return answer.replace(/\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g, (_, list: string) => {
+    const numbers = list.split(",").map((n) => shown.get(Number(n)) ?? Number(n));
+    return `[${numbers.join(", ")}]`;
+  });
+}

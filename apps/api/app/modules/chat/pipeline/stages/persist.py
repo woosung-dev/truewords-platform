@@ -66,7 +66,7 @@ class PersistStage:
         )
         await self.chat_repo.create_search_event(event)
 
-        # 인용 기록 (상위 5건)
+        # 인용 기록 — 생성에 넘긴 문단 전체. rank_position + 1 이 답의 `[n]` 이다.
         citations = [
             AnswerCitation(
                 message_id=ctx.assistant_message.id,
@@ -77,7 +77,7 @@ class PersistStage:
                 relevance_score=r.score,
                 rank_position=i,
             )
-            for i, r in enumerate(ctx.results[:5])
+            for i, r in enumerate(ctx.context_results)
         ]
         if citations:
             await self.chat_repo.create_citations(citations)
@@ -100,8 +100,9 @@ class PersistStage:
                     "score": r.score,
                     "source": r.source,
                     "chunk_id": r.chunk_id,  # P0-B 원문보기 cache hit 시에도 fetch 가능
+                    "citation_number": n,
                 }
-                for r in ctx.results[:3]
+                for n, r in ctx.cited_sources
             ]
             collection_name = ctx.resolved_collections.cache if ctx.resolved_collections else None
             await self.cache_service.store_cache(

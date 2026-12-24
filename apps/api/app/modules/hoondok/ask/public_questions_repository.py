@@ -96,12 +96,9 @@ class PublicQuestionRepository:
         )
         return result.first() is not None
 
-    async def list_citations(self, message_id: uuid.UUID, limit: int) -> list[AnswerCitation]:
+    async def list_citations(self, message_id: uuid.UUID) -> list[AnswerCitation]:
         result = await self.session.execute(
-            select(AnswerCitation)
-            .where(AnswerCitation.message_id == message_id)
-            .order_by(AnswerCitation.rank_position)
-            .limit(limit)
+            select(AnswerCitation).where(AnswerCitation.message_id == message_id).order_by(AnswerCitation.rank_position)
         )
         return list(result.scalars().all())
 

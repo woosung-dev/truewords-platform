@@ -7,9 +7,10 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from app.modules.chat.pipeline.state import PipelineState
+from app.modules.chat.prompt import cited_numbers
 from app.modules.chat.schemas import ChatRequest
 from app.modules.safety.term_substitution import TermRule
-from app.modules.search.intent_classifier import Intent
+from app.modules.search.intent_classifier import Intent, generation_context_slice_for
 
 if TYPE_CHECKING:
     from app.modules.cache.schemas import CacheHit
@@ -102,3 +103,14 @@ class ChatContext:
 
     # R1 Phase 3 N3: FSM 상태 (Stage 가 진입/완료 시 갱신, logger.warning 검증)
     pipeline_state: PipelineState = PipelineState.INIT
+
+    @property
+    def context_results(self) -> list[SearchResult]:
+        """생성에 넘기는 문단. 답의 `[n]` 은 이 목록의 n번째(1부터)다."""
+        return self.results[: generation_context_slice_for(self.intent)]
+
+    @property
+    def cited_sources(self) -> list[tuple[int, SearchResult]]:
+        """근거 카드로 내보낼 (번호, 문단) — 동기·스트림·캐시 저장이 함께 쓴다."""
+        results = self.context_results
+        return [(n, results[n - 1]) for n in cited_numbers(self.answer or "", len(results))]
