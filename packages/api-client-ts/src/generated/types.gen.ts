@@ -9425,7 +9425,7 @@ export type WeeklyBookmarkPick = {
 /**
  * WeeklyBookmarkResponse
  *
- * API-HD-134·135·136 응답.
+ * API-HD-134·135·136·156 응답.
  */
 export type WeeklyBookmarkResponse = {
     /**
@@ -9459,6 +9459,10 @@ export type WeeklyBookmarkWeek = {
      * Lines
      */
     lines: Array<WovenLine>;
+    /**
+     * Opened
+     */
+    opened: boolean;
     /**
      * Pinned
      */
@@ -16902,6 +16906,22 @@ export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses = {
 };
 
 export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponse = PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses[keyof PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses];
+
+export type OpenWeeklyBookmarkHoondokMeWeeklyBookmarkOpenPostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/weekly-bookmark/open';
+};
+
+export type OpenWeeklyBookmarkHoondokMeWeeklyBookmarkOpenPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyBookmarkResponse;
+};
+
+export type OpenWeeklyBookmarkHoondokMeWeeklyBookmarkOpenPostResponse = OpenWeeklyBookmarkHoondokMeWeeklyBookmarkOpenPostResponses[keyof OpenWeeklyBookmarkHoondokMeWeeklyBookmarkOpenPostResponses];
 
 export type PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostData = {
     body?: never;

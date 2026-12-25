@@ -34,6 +34,7 @@ from app.modules.hoondok.weekly.weekly_schemas import (
 from app.modules.hoondok.weekly_bookmark_models import WeeklyBookmarkRow
 
 NO_LAST_WEEK = "꽂아 둘 지난주 말씀 카드가 없어요"
+NO_THIS_WEEK = "아직 이번 주 말씀 카드가 없어요"
 WEEK = timedelta(days=7)
 
 
@@ -106,6 +107,7 @@ class WeeklyBookmarkService:
                     week_start=start,
                     card=cards.get(row.card_id) if row else None,
                     basis=row.basis if row else None,  # pyright: ignore[reportArgumentType]
+                    opened=row is not None and row.opened_at is not None,
                     pinned=pinned_day is not None,
                     pinned_on=pinned_day,
                     lines=[
@@ -173,6 +175,17 @@ class WeeklyBookmarkService:
             raise NotFoundError(NO_LAST_WEEK)
         if row.pinned_at is None and not auto_pinned(last, today):
             row.pinned_at = utcnow()
+            await self.repo.save(row)
+        return await self.get(user_id)
+
+    async def open(self, user_id: uuid.UUID) -> WeeklyBookmarkResponse:
+        """API-HD-156 이번 주 봉투를 열었다고 남기기(멱등). 처음 연 시각을 유지한다."""
+        this = week_start(self.today_fn())
+        row = (await self.repo.weeks(user_id, [this])).get(this)
+        if row is None:
+            raise NotFoundError(NO_THIS_WEEK)
+        if row.opened_at is None:
+            row.opened_at = utcnow()
             await self.repo.save(row)
         return await self.get(user_id)
 

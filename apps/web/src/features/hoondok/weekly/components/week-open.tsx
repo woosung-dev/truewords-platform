@@ -234,7 +234,7 @@ export function WeekOpen({ card, labels }: { card: CardPublic | undefined; label
   const server = useWeeklyBookmark(user?.id ?? null, today);
   const weekStart = weekStartOf(today);
   const thisWeek = server.data?.this_week.week_start === weekStart ? server.data.this_week : undefined;
-  // 꽂은 뒤 화면에 실제로 열린 장도 상세 화면과 같은 기준으로 하루 한 번 받는다.
+  // 꽂은 뒤 화면에 실제로 열린 장도 상세 화면과 같은 기준으로 한 주에 한 번 받는다.
   const { isReceived, isResolved, markReceived } = useCardReceipt(card?.id ?? null);
   const recorded = useRef<string | null>(null);
   useEffect(() => {

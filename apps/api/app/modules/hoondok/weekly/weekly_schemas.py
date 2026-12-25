@@ -27,6 +27,7 @@ class WeeklyBookmarkWeek(BaseModel):
     week_start: date
     card: CardPublic | None
     basis: WeeklyBasis | None  # null = 아직 넣지 않음
+    opened: bool  # 그 주 봉투를 열었다(API-HD-156)
     pinned: bool  # 꽂아 두기를 눌렀거나 다음 주 월요일 05시가 지났다
     # 꽂힌 날(서비스 하루). 누른 날, 누르지 않았으면 다음 주 월요일. 꽂히지 않았으면 null
     pinned_on: date | None
@@ -35,7 +36,7 @@ class WeeklyBookmarkWeek(BaseModel):
 
 
 class WeeklyBookmarkResponse(BaseModel):
-    """API-HD-134·135·136 응답."""
+    """API-HD-134·135·136·156 응답."""
 
     today: date
     this_week: WeeklyBookmarkWeek
