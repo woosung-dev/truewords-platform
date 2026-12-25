@@ -6,7 +6,7 @@
 import asyncio
 import json
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -311,7 +311,7 @@ async def test_start_charges_kst_day(ctx: TestClient):
 
     user = await login(ctx)
     repo = AskRepository(ctx.session)  # type: ignore[attr-defined]
-    at = datetime(2026, 11, 4, 20, 0, tzinfo=timezone.utc)
+    at = datetime(2026, 11, 4, 20, 0, tzinfo=UTC)
     service = AskService(repo, ctx.chat, daily_limit=5, now=lambda: at)  # type: ignore[attr-defined]
     frames = await service.start(user.id, AskRequest(query="참사랑이란?"))
     async for _ in frames:
@@ -353,8 +353,8 @@ async def test_quota_resets_at_kst_05(ctx: TestClient):
     user = await login(ctx)
     repo = AskRepository(ctx.session)  # type: ignore[attr-defined]
     # 2026-11-05 04:59 KST = 11/4 19:59 UTC 는 아직 11/4 몫, 05:00 KST = 20:00 UTC 부터 11/5
-    before = datetime(2026, 11, 4, 19, 59, tzinfo=timezone.utc)
-    after = datetime(2026, 11, 4, 20, 0, tzinfo=timezone.utc)
+    before = datetime(2026, 11, 4, 19, 59, tzinfo=UTC)
+    after = datetime(2026, 11, 4, 20, 0, tzinfo=UTC)
     service = AskService(repo, None, daily_limit=1, now=lambda: before)
     assert await repo.try_consume(user.id, date(2026, 11, 4), 1)
     assert (await service.quota(user.id)).remaining == 0

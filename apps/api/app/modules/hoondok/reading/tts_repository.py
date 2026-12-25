@@ -15,7 +15,9 @@ class TtsRepository:
         self.session = session
 
     async def month_chars(self, month: str) -> int:
-        result = await self.session.execute(select(func.coalesce(func.sum(TtsUsage.chars), 0)).where(TtsUsage.month == month))
+        result = await self.session.execute(
+            select(func.coalesce(func.sum(TtsUsage.chars), 0)).where(TtsUsage.month == month)
+        )
         return int(result.scalar_one())
 
     async def user_chars_since(self, user_id: uuid.UUID, since: datetime) -> int:

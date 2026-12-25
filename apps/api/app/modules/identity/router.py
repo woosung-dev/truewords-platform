@@ -247,7 +247,7 @@ async def oauth_callback(
             nonce=flow.nonce,
         )
         outcome = await oauth.resolve(external, flow, session)
-    except Exception as exc:  # noqa: BLE001 — 콜백은 항상 302 로 끝낸다. 로그에는 예외 타입만 남긴다
+    except Exception as exc:  # 콜백은 항상 302 로 끝낸다. 로그에는 예외 타입만 남긴다
         logger.warning("OAuthCallbackFailed", extra={"error_type": type(exc).__name__})
         return _redirect(base, error="failed")
     if outcome.error is not None:

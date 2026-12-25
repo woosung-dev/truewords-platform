@@ -132,7 +132,7 @@ def decode_flow(token: str | None) -> OAuthFlow | None:
             return None
         raw_user = payload.get("u")
         link_user_id = uuid.UUID(str(raw_user)) if raw_user is not None else None
-    except (KeyError, ValueError):
+    except KeyError, ValueError:
         return None
     return OAuthFlow(
         state=state,

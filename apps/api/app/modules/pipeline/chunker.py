@@ -34,14 +34,14 @@ class Chunk:
 
 # 한국어 문장 종결 패턴: 다/요/까/죠/세요 + 마침표, 또는 ?!
 _SENTENCE_END_RE = re.compile(
-    r'(?<=[다요까죠니라])\.'
-    r'|(?<=세요)\.'
-    r'|(?<=습니다)\.'
-    r'|(?<=합니다)\.'
-    r'|(?<=됩니다)\.'
-    r'|(?<=입니다)\.'
-    r'|[?!]'
-    r'|(?<=\.)(?:\s)'
+    r"(?<=[다요까죠니라])\."
+    r"|(?<=세요)\."
+    r"|(?<=습니다)\."
+    r"|(?<=합니다)\."
+    r"|(?<=됩니다)\."
+    r"|(?<=입니다)\."
+    r"|[?!]"
+    r"|(?<=\.)(?:\s)"
 )
 
 
@@ -87,11 +87,9 @@ def _split_with_kss(text: str) -> list[str]:
                     all_sentences.extend(item)
                 else:
                     all_sentences.append(item)
-        except (RuntimeWarning, Exception):
+        except RuntimeWarning, Exception:
             # kss 실패 시 줄바꿈 기반 fallback
-            all_sentences.extend(
-                line.strip() for line in para.split("\n") if line.strip()
-            )
+            all_sentences.extend(line.strip() for line in para.split("\n") if line.strip())
     return all_sentences
 
 
@@ -146,14 +144,16 @@ def chunk_text(
 
         if new_len > max_chars and buffer:
             # 현재 버퍼를 청크로 저장
-            chunks.append(Chunk(
-                text=" ".join(buffer),
-                volume=volume,
-                chunk_index=chunk_index,
-                source=source,
-                title=title,
-                date=date,
-            ))
+            chunks.append(
+                Chunk(
+                    text=" ".join(buffer),
+                    volume=volume,
+                    chunk_index=chunk_index,
+                    source=source,
+                    title=title,
+                    date=date,
+                )
+            )
             chunk_index += 1
 
             # 오버랩: 마지막 N개 문장을 다음 청크에 포함
@@ -169,14 +169,16 @@ def chunk_text(
 
     # 남은 버퍼 처리
     if buffer:
-        chunks.append(Chunk(
-            text=" ".join(buffer),
-            volume=volume,
-            chunk_index=chunk_index,
-            source=source,
-            title=title,
-            date=date,
-        ))
+        chunks.append(
+            Chunk(
+                text=" ".join(buffer),
+                volume=volume,
+                chunk_index=chunk_index,
+                source=source,
+                title=title,
+                date=date,
+            )
+        )
 
     return chunks
 
@@ -187,21 +189,21 @@ def chunk_text(
 # =====================================================================
 
 # Recursive 파라미터 — 사용자 자료 ★★★★★ "안전한 default"
-_RECURSIVE_CHUNK_SIZE = 700      # 한글 글자 수 기준
-_RECURSIVE_CHUNK_OVERLAP = 150   # ~21% overlap
+_RECURSIVE_CHUNK_SIZE = 700  # 한글 글자 수 기준
+_RECURSIVE_CHUNK_OVERLAP = 150  # ~21% overlap
 
 # 한국어 종결어미 우선순위 (단락 → 종결어미 → 일반 문장 → 공백 → 글자)
 _RECURSIVE_SEPARATORS = [
-    "\n\n",        # 단락 경계
-    "\n",          # 줄바꿈
-    "다. ",        # 한국어 평서문 종결
-    "니다. ",      # 한국어 격식체 종결
-    "까? ",        # 한국어 의문문 종결
-    "요. ",        # 한국어 비격식·구어체 종결
-    "라. ",        # 한국어 명령·간접 인용 종결
-    ". ",          # 일반 마침표
-    " ",           # 공백
-    "",            # 글자 단위 fallback
+    "\n\n",  # 단락 경계
+    "\n",  # 줄바꿈
+    "다. ",  # 한국어 평서문 종결
+    "니다. ",  # 한국어 격식체 종결
+    "까? ",  # 한국어 의문문 종결
+    "요. ",  # 한국어 비격식·구어체 종결
+    "라. ",  # 한국어 명령·간접 인용 종결
+    ". ",  # 일반 마침표
+    " ",  # 공백
+    "",  # 글자 단위 fallback
 ]
 
 
@@ -233,10 +235,13 @@ def chunk_recursive(
     pieces = splitter.split_text(text)
     return [
         Chunk(
-            text=p, volume=volume, chunk_index=i,
-            source=source, title=title, date=date,
+            text=p,
+            volume=volume,
+            chunk_index=i,
+            source=source,
+            title=title,
+            date=date,
         )
-        for i, p in enumerate(pieces) if p.strip()
+        for i, p in enumerate(pieces)
+        if p.strip()
     ]
-
-

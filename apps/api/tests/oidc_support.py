@@ -80,7 +80,6 @@ def make_claims(nonce: Any = "nonce-abc", **overrides: Any) -> dict[str, Any]:
     return {k: v for k, v in claims.items() if v is not DROP}
 
 
-
 def sign_rs256(claims: dict[str, Any], key: SigningKey = KEY, *, kid: str | None = None) -> str:
     return jwt.encode(claims, key.private_pem, algorithm="RS256", headers={"kid": kid or key.kid})
 

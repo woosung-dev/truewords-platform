@@ -134,7 +134,7 @@ class OidcProvider:
             id_token = response.json().get("id_token")
         except httpx.HTTPError:
             raise OidcError("token endpoint unreachable") from None
-        except (ValueError, AttributeError):
+        except ValueError, AttributeError:
             raise OidcError("token response malformed") from None
         if not isinstance(id_token, str) or not id_token:
             raise OidcError("id_token missing")
@@ -149,7 +149,7 @@ class OidcProvider:
             keys = response.json().get("keys")
         except httpx.HTTPError:
             raise OidcError("jwks unreachable") from None
-        except (ValueError, AttributeError):
+        except ValueError, AttributeError:
             raise OidcError("jwks malformed") from None
         if not isinstance(keys, list):
             raise OidcError("jwks malformed")
@@ -238,7 +238,11 @@ def map_google_claims(claims: Mapping[str, Any], config: OidcConfig) -> External
     hosted = isinstance(hosted_domain, str) and bool(hosted_domain) and domain == hosted_domain.strip().lower()
     authoritative = bool(email_verified and domain is not None and (domain == "gmail.com" or hosted))
     name = next(
-        (str(claims[k]).strip() for k in ("given_name", "name") if isinstance(claims.get(k), str) and claims[k].strip()),
+        (
+            str(claims[k]).strip()
+            for k in ("given_name", "name")
+            if isinstance(claims.get(k), str) and claims[k].strip()
+        ),
         None,
     )
     return ExternalIdentity(

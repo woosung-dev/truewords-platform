@@ -1,4 +1,5 @@
 """R2 — generator/stream_generator 가 동적 GenerationConfig 의 system_prompt 를 Gemini 호출에 반영."""
+
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, patch

@@ -12,9 +12,7 @@ logger = logging.getLogger(__name__)
 TAIL_CHUNKS = 15
 
 
-async def read_chunks(
-    source_client, volume: str, lo: int, hi: int, *, label: str, extract_failed: str
-) -> list[str]:
+async def read_chunks(source_client, volume: str, lo: int, hi: int, *, label: str, extract_failed: str) -> list[str]:
     """청크 [lo, hi] 원본을 읽기 순서로. 중간이 비면 이어 붙일 수 없어 실패로 본다.
 
     label 은 로그에 남길 호출 쪽 이름, extract_failed 는 범위를 잇지 못했을 때 보여 줄 문구다."""
@@ -22,9 +20,7 @@ async def read_chunks(
         raise DomainError(status_code=503, detail="원문 저장소에 연결할 수 없어요")
     texts: dict[int, str] = {}
     offset = None
-    flt = build_filter(
-        must=[field_match("volume", volume), field_range("chunk_index", gte=lo, lte=hi)]
-    )
+    flt = build_filter(must=[field_match("volume", volume), field_range("chunk_index", gte=lo, lte=hi)])
     try:
         while True:
             points, offset = await source_client.scroll(
@@ -41,9 +37,7 @@ async def read_chunks(
                 break
     except Exception:
         logger.exception("%s source scroll failed", label)
-        raise DomainError(
-            status_code=503, detail="원문을 불러오지 못했어요. 다시 시도해 주세요"
-        ) from None
+        raise DomainError(status_code=503, detail="원문을 불러오지 못했어요. 다시 시도해 주세요") from None
     indices = sorted(texts)
     if not indices or indices != list(range(indices[0], indices[0] + len(indices))):
         raise InvalidError(extract_failed)

@@ -9,17 +9,10 @@ from app.core.common.csrf import verify_csrf  # noqa: F401 — 기존 import 경
 from app.core.common.database import get_async_session
 from app.core.config import settings
 from app.modules.admin.auth import decode_access_token
+from app.modules.hoondok.ask.asks_repository import AskRepository
+from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.collections.collections_repository import CardCollectionRepository
-from app.modules.hoondok.share.share_repository import MeditationShareRepository
-from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
-from app.modules.hoondok.notes.notes_repository import NoteRepository
-from app.modules.hoondok.read_ranges.read_ranges_repository import ReadRangeRepository
-from app.modules.hoondok.recent_searches.recent_searches_repository import RecentSearchRepository
-from app.modules.hoondok.user_prefs.user_prefs_repository import UserPrefsRepository
-from app.modules.hoondok.personal.personal_repository import UserPersonalRepository
-from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
-from app.modules.hoondok.ask.asks_repository import AskRepository
 from app.modules.hoondok.dependencies import (
     get_ask_repository,
     get_card_collection_repository,
@@ -31,22 +24,29 @@ from app.modules.hoondok.dependencies import (
     get_meditation_share_repository,
     get_mission_repository,
     get_note_repository,
-    get_read_range_repository,
-    get_recent_search_repository,
-    get_user_prefs_repository,
-    get_user_personal_repository,
     get_notification_repository,
     get_public_question_repository,
+    get_read_range_repository,
+    get_recent_search_repository,
+    get_user_personal_repository,
+    get_user_prefs_repository,
     get_weekly_bookmark_repository,
 )
-from app.modules.hoondok.reading.library_repository import LibraryRepository
+from app.modules.hoondok.meditate_record.record_repository import MeditationRecordRepository
+from app.modules.hoondok.notes.notes_repository import NoteRepository
 from app.modules.hoondok.notify.notifications_repository import NotificationRepository
-from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
+from app.modules.hoondok.personal.personal_repository import UserPersonalRepository
 from app.modules.hoondok.practice.repository import (
     JeongseongClosingRepository,
     JeongseongRepository,
     MissionLogRepository,
 )
+from app.modules.hoondok.read_ranges.read_ranges_repository import ReadRangeRepository
+from app.modules.hoondok.reading.library_repository import LibraryRepository
+from app.modules.hoondok.recent_searches.recent_searches_repository import RecentSearchRepository
+from app.modules.hoondok.share.share_repository import MeditationShareRepository
+from app.modules.hoondok.user_prefs.user_prefs_repository import UserPrefsRepository
+from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
 from app.modules.identity.models import User
 from app.modules.identity.oauth_service import OAuthService
 from app.modules.identity.oidc import LoginProvider, build_login_providers
@@ -134,7 +134,8 @@ async def get_user_data_purgers(
         missions,
         jeongseong_closings,
         jeongseong,
-        notifications,         library,
+        notifications,
+        library,
         cards,
         card_collections,
         public_questions,

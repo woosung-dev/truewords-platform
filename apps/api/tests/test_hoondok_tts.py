@@ -9,7 +9,7 @@ import asyncio
 import base64
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -60,7 +60,7 @@ CHUNK_ID = "11111111-1111-1111-1111-111111111111"
 CHUNK_TEXT = "하나님은 사랑과 진리와 생명의 본체이십니다.\n\n참부모님께서는 실체로 오셨습니다."
 MP3 = b"ID3-fake-mp3"
 USER = uuid.UUID("22222222-2222-2222-2222-222222222222")
-NOW = datetime(2026, 9, 25, 3, 0, tzinfo=timezone.utc)  # aware UTC (clock.utcnow 와 같은 형식)
+NOW = datetime(2026, 9, 25, 3, 0, tzinfo=UTC)  # aware UTC (clock.utcnow 와 같은 형식)
 
 
 @pytest.fixture
@@ -728,11 +728,11 @@ async def test_unwritable_cache_dir_turns_feature_off(db, tmp_path):
 
 def test_billing_month_follows_pacific_time():
     # 2026-10-01 00:00 PDT = 07:00 UTC. 그 전의 UTC 10월은 Google 청구상 아직 9월이다.
-    assert billing_month(datetime(2026, 10, 1, 6, 59, tzinfo=timezone.utc)) == "2026-09"
-    assert billing_month(datetime(2026, 10, 1, 7, 0, tzinfo=timezone.utc)) == "2026-10"
+    assert billing_month(datetime(2026, 10, 1, 6, 59, tzinfo=UTC)) == "2026-09"
+    assert billing_month(datetime(2026, 10, 1, 7, 0, tzinfo=UTC)) == "2026-10"
     # 겨울(PST, UTC-8)
-    assert billing_month(datetime(2027, 1, 1, 7, 59, tzinfo=timezone.utc)) == "2026-12"
-    assert billing_month(datetime(2027, 1, 1, 8, 0, tzinfo=timezone.utc)) == "2027-01"
+    assert billing_month(datetime(2027, 1, 1, 7, 59, tzinfo=UTC)) == "2026-12"
+    assert billing_month(datetime(2027, 1, 1, 8, 0, tzinfo=UTC)) == "2027-01"
 
 
 def test_sentence_audio_route_returns_mp3_with_sentence_count(client):

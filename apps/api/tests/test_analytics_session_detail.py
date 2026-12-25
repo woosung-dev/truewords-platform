@@ -1,18 +1,17 @@
 """Analytics sessions/{id} 엔드포인트 + negative feedback 의 session_id 추적성 테스트."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 with patch("app.main.init_db", new_callable=AsyncMock):
     from app.main import app
 
 from app.modules.admin.analytics_repository import AnalyticsRepository
-from app.modules.admin.dependencies import get_analytics_repository
-from app.modules.admin.dependencies import get_current_admin
+from app.modules.admin.dependencies import get_analytics_repository, get_current_admin
 
 
 def _mock_admin():
@@ -41,17 +40,13 @@ def _clear_repo_override():
 
 
 @pytest.mark.asyncio
-async def test_session_detail_returns_404_when_missing(
-    async_client, override_admin_auth
-):
+async def test_session_detail_returns_404_when_missing(async_client, override_admin_auth):
     repo = AsyncMock(spec=AnalyticsRepository)
     repo.get_session_detail.return_value = None
     _override_repo(repo)
     try:
         async with async_client as client:
-            resp = await client.get(
-                f"/admin/analytics/sessions/{uuid.uuid4()}"
-            )
+            resp = await client.get(f"/admin/analytics/sessions/{uuid.uuid4()}")
         assert resp.status_code == 404
         assert resp.json()["detail"] == "session not found"
     finally:
@@ -59,9 +54,7 @@ async def test_session_detail_returns_404_when_missing(
 
 
 @pytest.mark.asyncio
-async def test_session_detail_returns_messages_with_feedback(
-    async_client, override_admin_auth
-):
+async def test_session_detail_returns_messages_with_feedback(async_client, override_admin_auth):
     session_id = uuid.uuid4()
     user_msg_id = uuid.uuid4()
     asst_msg_id = uuid.uuid4()
@@ -72,14 +65,14 @@ async def test_session_detail_returns_messages_with_feedback(
         "session_id": session_id,
         "chatbot_id": chatbot_id,
         "chatbot_name": "축복AI",
-        "started_at": datetime(2026, 5, 3, 9, 0, 0, tzinfo=timezone.utc),
+        "started_at": datetime(2026, 5, 3, 9, 0, 0, tzinfo=UTC),
         "ended_at": None,
         "messages": [
             {
                 "id": user_msg_id,
                 "role": "user",
                 "content": "축복 절차에 대해서 알려줘",
-                "created_at": datetime(2026, 5, 3, 9, 6, 0, tzinfo=timezone.utc),
+                "created_at": datetime(2026, 5, 3, 9, 6, 0, tzinfo=UTC),
                 "resolved_answer_mode": None,
                 "persona_overridden": None,
                 "feedback": None,
@@ -89,13 +82,13 @@ async def test_session_detail_returns_messages_with_feedback(
                 "id": asst_msg_id,
                 "role": "assistant",
                 "content": "축복 절차는 다음과 같습니다...",
-                "created_at": datetime(2026, 5, 3, 9, 6, 5, tzinfo=timezone.utc),
+                "created_at": datetime(2026, 5, 3, 9, 6, 5, tzinfo=UTC),
                 "resolved_answer_mode": "default",
                 "persona_overridden": False,
                 "feedback": {
                     "feedback_type": "inaccurate",
                     "comment": "정확하지 않음",
-                    "created_at": datetime(2026, 5, 3, 9, 7, 0, tzinfo=timezone.utc),
+                    "created_at": datetime(2026, 5, 3, 9, 7, 0, tzinfo=UTC),
                 },
                 "citations": [
                     {
@@ -128,9 +121,7 @@ async def test_session_detail_returns_messages_with_feedback(
 
 
 @pytest.mark.asyncio
-async def test_negative_feedback_includes_session_id_for_drilldown(
-    async_client, override_admin_auth
-):
+async def test_negative_feedback_includes_session_id_for_drilldown(async_client, override_admin_auth):
     """피드백 row 에서 모달 진입에 필요한 session_id + chatbot_name 노출 확인."""
     feedback_id = uuid.uuid4()
     session_id = uuid.uuid4()
@@ -145,15 +136,13 @@ async def test_negative_feedback_includes_session_id_for_drilldown(
             "answer_snippet": "축복 절차는...",
             "feedback_type": "inaccurate",
             "comment": None,
-            "created_at": datetime(2026, 5, 3, 9, 7, 0, tzinfo=timezone.utc),
+            "created_at": datetime(2026, 5, 3, 9, 7, 0, tzinfo=UTC),
         }
     ]
     _override_repo(repo)
     try:
         async with async_client as client:
-            resp = await client.get(
-                "/admin/analytics/feedback/negative", params={"limit": 20}
-            )
+            resp = await client.get("/admin/analytics/feedback/negative", params={"limit": 20})
         assert resp.status_code == 200
         items = resp.json()
         assert len(items) == 1
@@ -166,9 +155,7 @@ async def test_negative_feedback_includes_session_id_for_drilldown(
 
 
 @pytest.mark.asyncio
-async def test_feedback_list_supports_positive_polarity(
-    async_client, override_admin_auth
-):
+async def test_feedback_list_supports_positive_polarity(async_client, override_admin_auth):
     """긍정 피드백 (polarity=positive) 도 동일 schema 로 반환."""
     feedback_id = uuid.uuid4()
     session_id = uuid.uuid4()
@@ -183,7 +170,7 @@ async def test_feedback_list_supports_positive_polarity(
             "answer_snippet": "도움이 되어 기쁩니다",
             "feedback_type": "helpful",
             "comment": "정확했어요",
-            "created_at": datetime(2026, 5, 3, 9, 8, 0, tzinfo=timezone.utc),
+            "created_at": datetime(2026, 5, 3, 9, 8, 0, tzinfo=UTC),
         }
     ]
     _override_repo(repo)
@@ -203,9 +190,7 @@ async def test_feedback_list_supports_positive_polarity(
 
 
 @pytest.mark.asyncio
-async def test_feedback_list_forwards_days_and_participant(
-    async_client, override_admin_auth
-):
+async def test_feedback_list_forwards_days_and_participant(async_client, override_admin_auth):
     """days 파라미터가 repo 로 전달되고, 참여자 필드가 응답에 노출되는지."""
     repo = AsyncMock(spec=AnalyticsRepository)
     repo.get_feedback_list.return_value = [
@@ -219,7 +204,7 @@ async def test_feedback_list_forwards_days_and_participant(
             "answer_snippet": "축복 절차는...",
             "feedback_type": "other",
             "comment": None,
-            "created_at": datetime(2026, 5, 3, 9, 7, 0, tzinfo=timezone.utc),
+            "created_at": datetime(2026, 5, 3, 9, 7, 0, tzinfo=UTC),
         }
     ]
     _override_repo(repo)
@@ -239,9 +224,7 @@ async def test_feedback_list_forwards_days_and_participant(
 
 
 @pytest.mark.asyncio
-async def test_feedback_list_rejects_invalid_polarity(
-    async_client, override_admin_auth
-):
+async def test_feedback_list_rejects_invalid_polarity(async_client, override_admin_auth):
     """폴라리티 값이 positive/negative 외엔 422."""
     repo = AsyncMock(spec=AnalyticsRepository)
     _override_repo(repo)

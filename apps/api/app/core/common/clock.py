@@ -7,7 +7,7 @@ KST 로 바꾸며, 날짜(date) 컬럼은 서비스 하루(KST 05시 시작) 날
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 KST = ZoneInfo("Asia/Seoul")
@@ -17,14 +17,14 @@ DAY_START_HOUR = 5
 
 def utcnow() -> datetime:
     """현재 시각(aware UTC). naive 값은 sqlmodel UTCDateTime 이 DB 바인딩에서 거부한다."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def today_kst(now: datetime | None = None) -> date:
     """서비스 하루 기준 오늘 — KST 05:00 에 넘어간다. `now` 는 tz-aware 또는 naive UTC 를 받는다 (테스트 주입용)."""
     current = now or utcnow()
     if current.tzinfo is None:
-        current = current.replace(tzinfo=timezone.utc)
+        current = current.replace(tzinfo=UTC)
     return (current.astimezone(KST) - timedelta(hours=DAY_START_HOUR)).date()
 
 

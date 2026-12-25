@@ -197,7 +197,7 @@ async def ctx():
     c = Ctx(TestClient(app), session)
 
     def service() -> WeeklyBookmarkService:
-        today_fn = lambda: c.today  # noqa: E731
+        today_fn = lambda: c.today
         missions = MissionLogRepository(session)
         records = MeditationRecordService(MeditationRecordRepository(session), missions, today_fn)
         return WeeklyBookmarkService(
@@ -315,7 +315,7 @@ async def test_put_card_already_received_in_earlier_week(ctx: Ctx):
 async def test_put_concurrent_insert_returns_existing_row(ctx: Ctx):
     """조회와 저장 사이에 같은 사용자의 다른 요청이 먼저 넣었으면(unique 충돌) 그 행을 돌려주고 받은 기록은 늘리지 않는다."""
     user = await ctx.login()
-    today_fn = lambda: ctx.today  # noqa: E731
+    today_fn = lambda: ctx.today
     missions = MissionLogRepository(ctx.session)
     repo = WeeklyBookmarkRepository(ctx.session)
     service = WeeklyBookmarkService(

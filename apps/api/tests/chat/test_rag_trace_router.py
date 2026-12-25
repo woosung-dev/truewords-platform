@@ -12,10 +12,11 @@ from httpx import ASGITransport, AsyncClient
 with patch("app.main.init_db", new_callable=AsyncMock):
     from app.main import app
 
+from route_helpers import dependency_callables, iter_api_routes
+
 from app.modules.admin.dependencies import get_current_admin, require_admin_gate, verify_csrf
 from app.modules.chat.dependencies import get_rag_trace_service
 from app.modules.chat.trace_schemas import RagTraceResponse, TraceTotals
-from route_helpers import dependency_callables, iter_api_routes
 
 _CSRF = {"X-Requested-With": "XMLHttpRequest"}
 _BODY = {"query": "참사랑이란?"}

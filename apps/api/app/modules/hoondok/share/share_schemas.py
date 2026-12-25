@@ -45,7 +45,7 @@ class MeditationShareInput(BaseModel):
         return _clean(value)
 
     @model_validator(mode="after")
-    def not_empty(self) -> "MeditationShareInput":
+    def not_empty(self) -> MeditationShareInput:
         if not (self.marked or self.find_text or self.act_text):
             raise ValueError("나눌 내용을 하나 이상 골라 주세요")
         return self

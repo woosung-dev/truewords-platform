@@ -1,6 +1,9 @@
 """관리자는 목차·문단 토큰만 선택하며 내부 청크 주소는 입력하지 않는다."""
+
 import uuid
+
 from pydantic import BaseModel, ConfigDict, Field
+
 from app.modules.hoondok.content_admin.summary_schemas import SummarySource
 
 
@@ -44,14 +47,14 @@ class SourcePassages(BaseModel):
 
 
 class SourceRangeInput(BaseModel):
-    model_config = ConfigDict(extra='forbid')
+    model_config = ConfigDict(extra="forbid")
     snapshot_id: uuid.UUID
     start_block_id: str = Field(min_length=1, max_length=36)
     end_block_id: str = Field(min_length=1, max_length=36)
     start_offset: int = Field(default=0, ge=0, strict=True)
     end_offset: int | None = Field(default=None, ge=0, strict=True)
     title: str = Field(min_length=1, max_length=200)
-    group_title: str = Field(default='', max_length=300)
+    group_title: str = Field(default="", max_length=300)
 
 
 class SourceRangeUpdate(SourceRangeInput):

@@ -17,6 +17,7 @@
 카테고리 키: L 원리강론 / M 3대경전 / N 자서전 / O 말씀선집 / B 어머니말씀 /
             P 참부모론 / Q 통일사상요강 (app/modules/pipeline/metadata.py 기준)
 """
+
 from __future__ import annotations
 
 import argparse
@@ -33,9 +34,8 @@ import httpx
 # 프로젝트 루트(apps/api/)를 sys.path 에 추가 — `python scripts/...` 직접 실행 호환.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.core.config import settings  # noqa: E402
-from app.modules.malssum.service import MALSSUM_THEMES  # noqa: E402
-
+from app.core.config import settings
+from app.modules.malssum.service import MALSSUM_THEMES
 
 # source 키 → 읽기 쉬운 출처 이름 (metadata.py 카테고리 매핑 기준)
 _SOURCE_LABELS = {
@@ -59,9 +59,7 @@ def _headers() -> dict[str, str]:
 # 카드용 완결 본문만 — 제목/페이지 인용 조각/파일명 leak 제외, 문장 종결로 끝나야 함.
 _PAGE_REF = re.compile(r"\(\d+-\d+")
 _FILE_LEAK = re.compile(r"\.(txt|pdf|hwp)", re.IGNORECASE)
-_SENT_END = re.compile(
-    r"(다|요|까|라|죠|네|군요|십시오|하라|드립니다|아멘)[\"'’」』\)\s.!?]*$"
-)
+_SENT_END = re.compile(r"(다|요|까|라|죠|네|군요|십시오|하라|드립니다|아멘)[\"'’」』\)\s.!?]*$")
 
 
 def _is_card_worthy(text: str) -> bool:
@@ -137,7 +135,7 @@ async def _batch_tag_themes(items: list[dict], themes: list[str], batch: int = 2
     개별 호출(1말씀=1요청) 은 free-tier 15 RPM 에 막히므로 묶어서 호출한다.
     파싱 실패/미분류 항목은 '기타'. batch 사이에 잠깐 sleep 으로 RPM 추가 보호.
     """
-    from app.core.common.gemini import generate_text  # noqa: PLC0415
+    from app.core.common.gemini import generate_text
 
     for start in range(0, len(items), batch):
         chunk = items[start : start + batch]
@@ -150,7 +148,7 @@ async def _batch_tag_themes(items: list[dict], themes: list[str], batch: int = 2
         )
         try:
             raw = await generate_text(prompt) or ""
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             print(f"  주제 분류 실패 (batch {start}~) — 기타 처리: {exc}")
             for it in chunk:
                 it["category"] = "기타"
@@ -218,11 +216,7 @@ async def main() -> None:
                 scan_limit=args.scan_limit,
             )
             # 다양성을 위해 풀에서 무작위 표본 추출 (풀이 작으면 전체).
-            picked = (
-                random.sample(pool, args.per_category)
-                if len(pool) > args.per_category
-                else pool
-            )
+            picked = random.sample(pool, args.per_category) if len(pool) > args.per_category else pool
             out.extend(picked)
             print(f"  [{cat}] 풀 {len(pool)}개 → 후보 {len(picked)}개")
 

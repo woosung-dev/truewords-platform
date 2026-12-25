@@ -197,6 +197,7 @@ async def test_unhandled_exception_handler_generic_message():
 async def test_unhandled_exception_handler_logs_details(caplog):
     """예외 stacktrace가 로그에 남는다."""
     import logging
+
     req = _make_mock_request("rid-log-test")
     exc = ValueError("internal debug info that must be logged")
 

@@ -58,9 +58,7 @@ class TestExtraIgnore:
 
     def test_unknown_field_is_ignored(self) -> None:
         # ChatRequest 는 model_config extra="ignore" 라 알 수 없는 필드를 무시.
-        req = ChatRequest.model_validate(
-            {"query": "q", "theological_emphasis": "family"}
-        )
+        req = ChatRequest.model_validate({"query": "q", "theological_emphasis": "family"})
         assert req.query == "q"
         # 필드 자체는 모델에 없으므로 model_dump 결과에도 포함되지 않는다.
         assert "theological_emphasis" not in req.model_dump()

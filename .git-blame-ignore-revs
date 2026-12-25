@@ -1,0 +1,5 @@
+# git blame 에서 건너뛸 형식 전용 커밋. GitHub 은 이 파일을 자동으로 읽는다.
+# 로컬은 클론마다 한 번: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# API Python 전체 import 정렬·ruff format
+9788e773ccb3814c5abb7ad418d94014236fb54b

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
 import pytest
@@ -96,7 +96,7 @@ async def test_login_wrong_password_unknown_email_and_deleted_share_401(repo: Us
         assert exc.value.status_code == 401
         assert exc.value.detail == "이메일 또는 비밀번호가 올바르지 않습니다"
 
-    user.deleted_at = datetime.now(timezone.utc)
+    user.deleted_at = datetime.now(UTC)
     await repo.session.commit()
     with pytest.raises(HTTPException) as exc:
         await service.login(LoginRequest(email="hoondok@example.com", password="password1"))
@@ -198,7 +198,7 @@ async def test_repository_update_display_name_changes_only_that_user(repo: UserR
     assert updated.session_version == version  # 이름 변경은 세션을 끊지 않는다
     assert (await repo.get_by_id(other.id)).display_name == "다른 사람"  # type: ignore[union-attr]
 
-    other.deleted_at = datetime.now(timezone.utc)
+    other.deleted_at = datetime.now(UTC)
     await repo.save(other)
     assert await repo.update_display_name(other.id, "되살림") is None
 
@@ -251,7 +251,7 @@ async def test_get_optional_user_ignores_admin_token_and_deleted_users():
     req.cookies = {COOKIE_NAME: hoondok}
     assert (await get_optional_user(req, repo)) is user
 
-    user.deleted_at = datetime.now(timezone.utc)
+    user.deleted_at = datetime.now(UTC)
     assert await get_optional_user(req, repo) is None
     with pytest.raises(HTTPException) as exc:
         await get_current_user(None)

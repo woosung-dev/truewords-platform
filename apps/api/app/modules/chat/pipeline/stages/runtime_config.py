@@ -26,8 +26,7 @@ class RuntimeConfigStage:
     async def execute(self, ctx: ChatContext) -> ChatContext:
         check_precondition(self.__class__.__name__, ctx)
         ctx.runtime_config = (
-            await self.chatbot_service.build_runtime_config(ctx.request.chatbot_id)
-            or self.default_config
+            await self.chatbot_service.build_runtime_config(ctx.request.chatbot_id) or self.default_config
         )
         ctx.pipeline_state = PipelineState.RUNTIME_RESOLVED
         return ctx

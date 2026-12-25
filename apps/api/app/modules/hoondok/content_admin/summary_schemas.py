@@ -64,10 +64,7 @@ def validate_document(value: dict[str, Any]) -> dict[str, Any]:
     def color(value):
         return (
             isinstance(value, str)
-            and re.fullmatch(
-                r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", value
-            )
-            is not None
+            and re.fullmatch(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", value) is not None
         )
 
     def walk(node, depth=0):
@@ -110,29 +107,25 @@ def validate_document(value: dict[str, Any]) -> dict[str, Any]:
         ):
             raise ValueError("문단 정렬을 확인하세요")
         if kind == "orderedList" and (
-            not integer(attrs.get("start", 1), 1, 1000000)
-            or attrs.get("type") not in (None, "1", "a", "A", "i", "I")
+            not integer(attrs.get("start", 1), 1, 1000000) or attrs.get("type") not in (None, "1", "a", "A", "i", "I")
         ):
             raise ValueError("목록 번호 형식을 확인하세요")
         if kind == "image":
             try:
                 uuid.UUID(attrs.get("asset_id", ""))
-            except (ValueError, TypeError, AttributeError):
+            except ValueError, TypeError, AttributeError:
                 raise ValueError("업로드한 이미지의 자산 ID가 필요합니다") from None
-            if not integer(attrs.get("width_percent", 100), 25, 100) or attrs.get(
-                "align", "center"
-            ) not in ("left", "center", "right"):
+            if not integer(attrs.get("width_percent", 100), 25, 100) or attrs.get("align", "center") not in (
+                "left",
+                "center",
+                "right",
+            ):
                 raise ValueError("이미지 크기와 정렬을 확인하세요")
             for key, limit in [("alt", 500), ("caption", 1000)]:
-                if (
-                    not isinstance(attrs.get(key, ""), str)
-                    or len(attrs.get(key, "")) > limit
-                ):
+                if not isinstance(attrs.get(key, ""), str) or len(attrs.get(key, "")) > limit:
                     raise ValueError("이미지 설명을 확인하세요")
         if kind in ("tableCell", "tableHeader"):
-            if not integer(attrs.get("colspan", 1), 1, 20) or not integer(
-                attrs.get("rowspan", 1), 1, 100
-            ):
+            if not integer(attrs.get("colspan", 1), 1, 20) or not integer(attrs.get("rowspan", 1), 1, 100):
                 raise ValueError("표 병합 범위를 확인하세요")
             widths = attrs.get("colwidth")
             if widths is not None and (
@@ -152,11 +145,7 @@ def validate_document(value: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(children, list) or not isinstance(mark_list, list):
             raise ValueError("본문 내용과 서식은 배열이어야 합니다")
         if kind == "text":
-            if (
-                not isinstance(node.get("text"), str)
-                or not node["text"]
-                or len(node["text"]) > 50000
-            ):
+            if not isinstance(node.get("text"), str) or not node["text"] or len(node["text"]) > 50000:
                 raise ValueError("본문 텍스트를 확인하세요")
         elif "text" in node or mark_list:
             raise ValueError("텍스트에만 서식을 적용할 수 있습니다")
@@ -171,9 +160,7 @@ def validate_document(value: dict[str, Any]) -> dict[str, Any]:
             "imageRow": {"image"},
         }.get(
             kind,
-            blocks
-            if kind in ("doc", "blockquote", "listItem", "tableCell", "tableHeader")
-            else set(),
+            blocks if kind in ("doc", "blockquote", "listItem", "tableCell", "tableHeader") else set(),
         )
         if any(not isinstance(t, str) or t not in permitted for t in child_types):
             raise ValueError("본문 문단의 중첩 구조를 확인하세요")
@@ -213,25 +200,18 @@ def validate_document(value: dict[str, Any]) -> dict[str, Any]:
                     not isinstance(href, str)
                     or urlsplit(href).scheme not in ("http", "https")
                     or set(ma) - {"href", "target", "rel", "class"}
-                    or any(
-                        v is not None and not isinstance(v, str) for v in ma.values()
-                    )
+                    or any(v is not None and not isinstance(v, str) for v in ma.values())
                 ):
                     raise ValueError("http(s) 링크만 사용할 수 있습니다")
             elif mark["type"] == "highlight":
-                if set(ma) - {"color"} or (
-                    ma.get("color") is not None and not color(ma["color"])
-                ):
+                if set(ma) - {"color"} or (ma.get("color") is not None and not color(ma["color"])):
                     raise ValueError("강조 색상은 HEX 색상만 사용할 수 있습니다")
             elif mark["type"] == "textStyle":
-                if set(ma) - {"color", "fontSize"} or (
-                    ma.get("color") is not None and not color(ma["color"])
-                ):
+                if set(ma) - {"color", "fontSize"} or (ma.get("color") is not None and not color(ma["color"])):
                     raise ValueError("글자 색상은 HEX 색상만 사용할 수 있습니다")
                 size = ma.get("fontSize")
                 if size is not None and (
-                    not isinstance(size, str)
-                    or not re.fullmatch(r"(?:1[2-9]|[2-5][0-9]|6[0-4])px", size)
+                    not isinstance(size, str) or not re.fullmatch(r"(?:1[2-9]|[2-5][0-9]|6[0-4])px", size)
                 ):
                     raise ValueError("글자 크기는 12~64px만 사용할 수 있습니다")
             elif ma:
@@ -290,9 +270,7 @@ class SummaryPublicSource(BaseModel):
 class SummaryEvidence(BaseModel):
     """요약 문장의 근거 — 절 안 말씀 번호 범위."""
 
-    model_config = ConfigDict(
-        extra="forbid", populate_by_name=True, serialize_by_alias=True
-    )
+    model_config = ConfigDict(extra="forbid", populate_by_name=True, serialize_by_alias=True)
     claim: str = Field(min_length=1, max_length=500)
     from_: int = Field(alias="from", ge=1)
     to: int = Field(ge=1)

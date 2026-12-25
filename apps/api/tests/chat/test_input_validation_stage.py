@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
 from unittest.mock import AsyncMock, patch
+
+import pytest
 
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.stages.input_validation import InputValidationStage

@@ -15,9 +15,7 @@ class IngestionJobService:
         volume_key = unicodedata.normalize("NFC", filename)
         return await self.repo.get_by_volume_key(volume_key)
 
-    async def update_display_name(
-        self, volume_key: str, display_name: str | None
-    ) -> IngestionJob | None:
+    async def update_display_name(self, volume_key: str, display_name: str | None) -> IngestionJob | None:
         """파일별 사용자 친화적 표시명 업데이트 + commit."""
         job = await self.repo.update_display_name(volume_key, display_name)
         if job is not None:

@@ -94,7 +94,7 @@ async def generate_text_stream(
     prompt: str,
     system_instruction: str = "",
     model: str = MODEL_GENERATE,
-) -> AsyncGenerator[str, None]:
+) -> AsyncGenerator[str]:
     """텍스트 스트리밍 생성 (비동기 제너레이터).
 
     audit 2차 S-4: ``settings.gemini_stream_timeout_seconds`` 가 stream 누적 시간

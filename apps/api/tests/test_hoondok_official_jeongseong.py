@@ -1,7 +1,7 @@
 """공식 정성 (ENT-HD-038, API-HD-129~133·138) — 관리자 등록·수정 잠금·겹침, 공개 조회, 함께하기·그만하기, 종류별 active 1건."""
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -38,9 +38,7 @@ class Ctx:
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
@@ -69,7 +67,7 @@ async def ctx():
             yield session
 
     app.dependency_overrides[get_async_session] = _session
-    app.dependency_overrides[get_today_fn] = lambda: (lambda: c.today)
+    app.dependency_overrides[get_today_fn] = lambda: lambda: c.today
     app.dependency_overrides[get_current_user] = lambda: c.user
     app.dependency_overrides[get_current_admin] = lambda: {
         "user_id": uuid.uuid4(),
@@ -86,7 +84,12 @@ async def ctx():
 
 
 def _create(c: Ctx, **overrides) -> dict:
-    body = {"name": "협회 40일 특별정성", "intro": "함께 40일 훈독해요", "started_on": TODAY.isoformat(), "duration_days": 40}
+    body = {
+        "name": "협회 40일 특별정성",
+        "intro": "함께 40일 훈독해요",
+        "started_on": TODAY.isoformat(),
+        "duration_days": 40,
+    }
     body.update(overrides)
     res = c.client.post(ADMIN_PATH, json=body, headers=XHR)
     assert res.status_code == 201, res.text
@@ -126,7 +129,12 @@ async def test_admin_overlap_is_409_and_adjacent_is_allowed(ctx: Ctx):
     _create(ctx, duration_days=10)
     res = ctx.client.post(
         ADMIN_PATH,
-        json={"name": "겹침", "intro": "소개", "started_on": (TODAY + timedelta(days=9)).isoformat(), "duration_days": 5},
+        json={
+            "name": "겹침",
+            "intro": "소개",
+            "started_on": (TODAY + timedelta(days=9)).isoformat(),
+            "duration_days": 5,
+        },
         headers=XHR,
     )
     assert res.status_code == 409
@@ -154,7 +162,10 @@ async def test_admin_after_start_locks_dates_but_allows_rename(ctx: Ctx):
     path = f"{ADMIN_PATH}/{created['id']}"
 
     assert ctx.client.patch(path, json={"duration_days": 30}, headers=XHR).status_code == 409
-    assert ctx.client.patch(path, json={"started_on": (TODAY + timedelta(days=1)).isoformat()}, headers=XHR).status_code == 409
+    assert (
+        ctx.client.patch(path, json={"started_on": (TODAY + timedelta(days=1)).isoformat()}, headers=XHR).status_code
+        == 409
+    )
     # 같은 값을 다시 보내는 폼은 막지 않는다.
     assert ctx.client.patch(path, json={"duration_days": 40}, headers=XHR).status_code == 200
 
@@ -396,7 +407,7 @@ async def test_late_joiner_counts_progress_from_join_day(ctx: Ctx):
                 duration_days=10,
                 started_on=TODAY,
                 official_id=uuid.UUID(created["id"]),
-                created_at=datetime(2026, 12, 21, 3, 0, tzinfo=timezone.utc),  # KST 12:00, 5일차
+                created_at=datetime(2026, 12, 21, 3, 0, tzinfo=UTC),  # KST 12:00, 5일차
             )
         )
         await session.commit()
@@ -415,7 +426,9 @@ async def test_partial_uniques_are_per_kind(ctx: Ctx):
     official_id = uuid.UUID(created["id"])
 
     def period(official: uuid.UUID | None) -> JeongseongPeriod:
-        return JeongseongPeriod(user_id=ctx.user.id, topic="t", duration_days=21, started_on=TODAY, official_id=official)
+        return JeongseongPeriod(
+            user_id=ctx.user.id, topic="t", duration_days=21, started_on=TODAY, official_id=official
+        )
 
     async with ctx.factory() as session:
         session.add_all([period(None), period(official_id)])

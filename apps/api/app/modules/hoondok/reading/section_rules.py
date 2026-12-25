@@ -49,7 +49,7 @@ def clean_title(raw: str) -> str:
 
 
 def normalize_spoken_on(text: str) -> str | None:
-    """"1956년 4월 8일" → "1956-04-08". 못 읽으면 None."""
+    """ "1956년 4월 8일" → "1956-04-08". 못 읽으면 None."""
     matched = _KOREAN_DATE.search(text)
     if matched is None:
         return None
@@ -104,7 +104,7 @@ _ROMAN = {"Ⅰ": 1, "Ⅱ": 2, "Ⅲ": 3, "Ⅳ": 4, "Ⅴ": 5, "Ⅵ": 6, "Ⅶ": 7, 
 
 
 def _number(raw: str) -> int:
-    """"12" · "Ⅳ" → 12 · 4."""
+    """ "12" · "Ⅳ" → 12 · 4."""
     return int(raw) if raw.isdigit() else _ROMAN.get(raw, 0)
 
 
@@ -244,9 +244,7 @@ def _lines(text: str) -> list[str]:
     return [normalize_line(line) for line in text.split("\n")]
 
 
-def _match_rule(
-    heading: HeadingRule, line: str, following: list[str]
-) -> tuple[int | None, str, str | None] | None:
+def _match_rule(heading: HeadingRule, line: str, following: list[str]) -> tuple[int | None, str, str | None] | None:
     """(번호, 제목, spoken_on) 또는 None. 목차 줄·확인 실패는 None."""
     matched = heading.pattern.match(line)
     if matched is None:
@@ -335,9 +333,7 @@ def _extract_by_headings(chunks: list[Chunk], rule: SeriesRule) -> list[Section]
     return _to_sections(found, chunks[-1][0])
 
 
-def _to_sections(
-    found: list[tuple[int, int, str, str | None]], last_chunk: int
-) -> list[Section]:
+def _to_sections(found: list[tuple[int, int, str, str | None]], last_chunk: int) -> list[Section]:
     """헤딩 목록 → 구간. 끝은 같은 레벨 이상의 다음 헤딩 직전까지."""
     sections: list[Section] = []
     for index, (chunk_index, level, title, spoken_on) in enumerate(found):
@@ -484,9 +480,7 @@ def _speech_title(
     return f"설교 {index + 1}"
 
 
-def _signature_of(
-    start: int, end: int, signatures: list[tuple[int, str]]
-) -> tuple[str | None, str | None]:
+def _signature_of(start: int, end: int, signatures: list[tuple[int, str]]) -> tuple[str | None, str | None]:
     """구간 안 마지막 서명에서 (spoken_on, place)."""
     chosen: str | None = None
     for chunk_index, line in signatures:
@@ -726,7 +720,7 @@ def _ordered_matches(candidates: list[list[int]]) -> list[int | None]:
 
 
 def _display_title(title: str) -> str:
-    """"심 정" 처럼 두 글자 이상을 낱글자로 띄운 제목도 붙인다(``clean_title`` 은 세 글자부터)."""
+    """ "심 정" 처럼 두 글자 이상을 낱글자로 띄운 제목도 붙인다(``clean_title`` 은 세 글자부터)."""
     cleaned = clean_title(_CONTROL.sub(" ", title))
     if re.fullmatch(r"(?:[가-힣] )+[가-힣]", cleaned):
         cleaned = cleaned.replace(" ", "")
@@ -806,9 +800,7 @@ def extract_toc_listed(chunks: list[Chunk]) -> list[Section]:
     lines = [line for _, line in stream]
     page_line = [bool(_LISTED_PAGE_LINE.match(line)) for line in lines]
     marker = [bool(_LISTED_TOC_MARKER.match(line)) for line in lines]
-    heading = [
-        None if page_line[i] or marker[i] else _listed_heading(line) for i, line in enumerate(lines)
-    ]
+    heading = [None if page_line[i] or marker[i] else _listed_heading(line) for i, line in enumerate(lines)]
 
     # 헤딩 줄 → 차례 묶음 안인가. 뒤에서부터 "다음 헤딩 아닌 줄이 차례 줄인가" 를 끌어온다.
     in_toc = [False] * len(lines)
@@ -822,9 +814,7 @@ def extract_toc_listed(chunks: list[Chunk]) -> list[Section]:
     # 차례 항목 목록 — 편·장·절은 (레벨, 비교용 글) → 차례 제목, 그 밖의 항목은 비교용 글 → 제목
     listed: dict[tuple[int, str], str] = {}
     extras: dict[str, str] = {}
-    first_body = next(
-        (i for i in range(len(lines)) if heading[i] is not None and not in_toc[i]), len(lines)
-    )
+    first_body = next((i for i in range(len(lines)) if heading[i] is not None and not in_toc[i]), len(lines))
     for i, line in enumerate(lines):
         parsed = heading[i]
         if page_line[i]:
@@ -840,9 +830,7 @@ def extract_toc_listed(chunks: list[Chunk]) -> list[Section]:
         return []
 
     def toc_like(position: int) -> bool:
-        return 0 <= position < len(lines) and (
-            page_line[position] or marker[position] or heading[position] is not None
-        )
+        return 0 <= position < len(lines) and (page_line[position] or marker[position] or heading[position] is not None)
 
     # 본문 속 외톨이 쪽 번호 헤딩 — 원문 조판 실수로 본문 절 제목에 쪽 번호가 붙은 줄("3절 천일국 국민의 생활 1570").
     # 앞뒤가 모두 말씀 본문이면 차례가 아니라 본문 헤딩으로 본다.

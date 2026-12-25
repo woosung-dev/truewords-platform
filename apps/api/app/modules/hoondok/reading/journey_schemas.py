@@ -6,8 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.modules.hoondok.reading.library_schemas import LibraryCategoryPublic, LibraryWork, WordSection
 from app.modules.hoondok.practice.schemas import AuthorityGrade, DailyReadingPublic, TodayStatus
+from app.modules.hoondok.reading.library_schemas import LibraryCategoryPublic, LibraryWork, WordSection
 
 
 class ContentRightInput(BaseModel):
@@ -115,9 +115,7 @@ class WordsResponse(BaseModel):
 class JeongseongTodayResponse(BaseModel):
     date: date
     status: TodayStatus
-    reason: (
-        Literal["no_period", "upcoming", "no_candidates", "rights_withdrawn"] | None
-    ) = None
+    reason: Literal["no_period", "upcoming", "no_candidates", "rights_withdrawn"] | None = None
     period_id: uuid.UUID | None = None
     reading: DailyReadingPublic | None = None
 

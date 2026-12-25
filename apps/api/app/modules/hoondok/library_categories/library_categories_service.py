@@ -42,19 +42,14 @@ def _check_series(keys: list[str]) -> None:
 def _is_name_conflict(error: IntegrityError) -> bool:
     """이름 unique 위반인지. PostgreSQL 은 제약 이름, SQLite 는 "표.칼럼" 을 메시지에 싣는다."""
     message = str(error.orig)
-    return (
-        "uq_hoondok_library_categories_name" in message
-        or "hoondok_library_categories.name" in message
-    )
+    return "uq_hoondok_library_categories_name" in message or "hoondok_library_categories.name" in message
 
 
 class LibraryCategoryAdminService:
     def __init__(self, repo: LibraryCategoryRepository) -> None:
         self.repo = repo
 
-    def _item(
-        self, cat: LibraryCategory, series_keys: list[str]
-    ) -> LibraryCategoryAdminItem:
+    def _item(self, cat: LibraryCategory, series_keys: list[str]) -> LibraryCategoryAdminItem:
         return LibraryCategoryAdminItem(
             id=cat.id,
             name=cat.name,
@@ -71,14 +66,8 @@ class LibraryCategoryAdminService:
         for row in await self.repo.list_series():
             by_category.setdefault(row.category_id, []).append(row.series_key)
         return LibraryCategoryAdminListResponse(
-            items=[
-                self._item(c, by_category.get(c.id, []))
-                for c in await self.repo.list_categories()
-            ],
-            series_options=[
-                LibrarySeriesOption(series_key=k, title=t)
-                for k, t in BOOK_SERIES_TITLES.items()
-            ],
+            items=[self._item(c, by_category.get(c.id, [])) for c in await self.repo.list_categories()],
+            series_options=[LibrarySeriesOption(series_key=k, title=t) for k, t in BOOK_SERIES_TITLES.items()],
         )
 
     async def _check_name(self, name: str, own_id: uuid.UUID | None) -> None:
@@ -91,9 +80,7 @@ class LibraryCategoryAdminService:
             await self.repo.save(cat, series_keys)
         except IntegrityError as error:
             # 동시에 같은 이름을 만들었거나, 같은 시리즈를 서로 다른 분류에 넣었다(series_key PK)
-            raise ConflictError(
-                DUPLICATE if _is_name_conflict(error) else SAVE_RACE
-            ) from None
+            raise ConflictError(DUPLICATE if _is_name_conflict(error) else SAVE_RACE) from None
 
     async def create(
         self, data: LibraryCategoryCreate, audit: AdminService, actor_id: uuid.UUID
@@ -151,9 +138,7 @@ class LibraryCategoryAdminService:
         )
         return self._item(cat, await self.repo.series_of(cat.id))
 
-    async def delete(
-        self, category_id: uuid.UUID, audit: AdminService, actor_id: uuid.UUID
-    ) -> None:
+    async def delete(self, category_id: uuid.UUID, audit: AdminService, actor_id: uuid.UUID) -> None:
         """API-HD-151 → 204. 넣어 둔 시리즈는 분류 없음("기타")으로 돌아간다."""
         cat = await self.repo.get(category_id)
         if cat is None:

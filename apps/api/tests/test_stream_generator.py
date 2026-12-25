@@ -1,7 +1,8 @@
 """스트리밍 생성기 테스트."""
 
-import pytest
 from unittest.mock import AsyncMock, patch
+
+import pytest
 
 from app.modules.chat.prompt import DEFAULT_SYSTEM_PROMPT
 from app.modules.chat.stream_generator import generate_answer_stream
@@ -41,9 +42,7 @@ class TestGenerateAnswerStream:
 
         results = _make_results()
         collected = []
-        async for chunk in generate_answer_stream(
-            "참사랑이란?", results, generation_config=_gen_cfg()
-        ):
+        async for chunk in generate_answer_stream("참사랑이란?", results, generation_config=_gen_cfg()):
             collected.append(chunk)
 
         assert collected == ["참사랑은 ", "자기희생적 ", "사랑입니다."]
@@ -57,9 +56,7 @@ class TestGenerateAnswerStream:
         mock_stream.return_value = fake_gen()
 
         collected = []
-        async for chunk in generate_answer_stream(
-            "알 수 없는 질문", [], generation_config=_gen_cfg()
-        ):
+        async for chunk in generate_answer_stream("알 수 없는 질문", [], generation_config=_gen_cfg()):
             collected.append(chunk)
 
         assert len(collected) == 1
@@ -73,9 +70,7 @@ class TestGenerateAnswerStream:
         mock_stream.return_value = fake_gen()
 
         results = _make_results(1)
-        async for _ in generate_answer_stream(
-            "질문", results, generation_config=_gen_cfg()
-        ):
+        async for _ in generate_answer_stream("질문", results, generation_config=_gen_cfg()):
             pass
 
         call_kwargs = mock_stream.call_args

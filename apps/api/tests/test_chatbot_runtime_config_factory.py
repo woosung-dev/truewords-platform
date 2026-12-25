@@ -1,4 +1,5 @@
 """build_runtime_config — DB ChatbotConfig → ChatbotRuntimeConfig 단위 테스트."""
+
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
@@ -95,6 +96,7 @@ async def test_build_runtime_config_returns_none_when_id_none():
 @pytest.mark.asyncio
 async def test_build_runtime_config_raises_when_id_unknown():
     from fastapi import HTTPException
+
     from app.modules.chatbot.service import ChatbotService
 
     repo = AsyncMock()

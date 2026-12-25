@@ -26,9 +26,7 @@ def test_lifespan_calls_engine_dispose() -> None:
 def test_lifespan_calls_shutdown_ingest_worker() -> None:
     """audit 2차 R-3 + R-4: lifespan finalize 에서 worker shutdown 호출."""
     src = inspect.getsource(main.lifespan)
-    assert "shutdown_ingest_worker" in src, (
-        "audit 2차 R-3 — lifespan 이 shutdown_ingest_worker 호출해야 함"
-    )
+    assert "shutdown_ingest_worker" in src, "audit 2차 R-3 — lifespan 이 shutdown_ingest_worker 호출해야 함"
 
 
 def test_get_background_session_removed() -> None:

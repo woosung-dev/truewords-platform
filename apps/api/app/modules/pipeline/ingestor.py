@@ -15,7 +15,7 @@ import logging
 import math
 import time
 import uuid
-from typing import Callable
+from collections.abc import Callable
 
 import httpx
 from google import genai
@@ -78,12 +78,17 @@ def _ensure_payload_indexes(collection_name: str) -> None:
                 if resp.status_code != 200:
                     logger.warning(
                         "Qdrant payload index '%s' on '%s' 생성 실패 (status=%d): %s",
-                        field, collection_name, resp.status_code, resp.text[:200],
+                        field,
+                        collection_name,
+                        resp.status_code,
+                        resp.text[:200],
                     )
             except Exception as exc:
                 logger.warning(
                     "Qdrant payload index '%s' on '%s' 생성 예외: %s — 적재 진행",
-                    field, collection_name, exc,
+                    field,
+                    collection_name,
+                    exc,
                 )
 
 
@@ -105,9 +110,7 @@ def _build_text_for_embedding(chunk: Chunk) -> str:
     return chunk.text
 
 
-def _embed_batch_with_retry(
-    texts: list[str], title: str = "", client: genai.Client | None = None
-) -> list[list[float]]:
+def _embed_batch_with_retry(texts: list[str], title: str = "", client: genai.Client | None = None) -> list[list[float]]:
     """배치 dense 임베딩 + 429 지수 백오프 (90→180→360초, 최대 3회).
 
     SDK 내부 retry에서 429를 제외했으므로 여기서 직접 제어한다.
@@ -140,11 +143,12 @@ def _embed_batch_with_retry(
             api_message = str(e)
 
             if attempt < max_retries - 1:
-                wait = base_wait * (2 ** attempt)
+                wait = base_wait * (2**attempt)
                 logger.warning(
-                    "Rate limit 429 — %.0f초 대기 (시도 %d/%d)\n"
-                    "  API 원본 에러: %s",
-                    wait, attempt + 1, max_retries,
+                    "Rate limit 429 — %.0f초 대기 (시도 %d/%d)\n  API 원본 에러: %s",
+                    wait,
+                    attempt + 1,
+                    max_retries,
                     api_message,
                 )
                 time.sleep(wait)
@@ -216,9 +220,12 @@ def ingest_chunks(
     points: list[dict] = []
 
     logger.info(
-        "임베딩 시작 — 배치 간 %.0f초 대기, 동적 배치(상한 %d자), "
-        "예상 배치: %d개, 잔여 텍스트: %d개 (start_chunk=%d)",
-        batch_sleep, max_chars, estimated_batches, effective_total, start_chunk,
+        "임베딩 시작 — 배치 간 %.0f초 대기, 동적 배치(상한 %d자), 예상 배치: %d개, 잔여 텍스트: %d개 (start_chunk=%d)",
+        batch_sleep,
+        max_chars,
+        estimated_batches,
+        effective_total,
+        start_chunk,
     )
 
     idx = 0
@@ -230,10 +237,7 @@ def ingest_chunks(
         batch_chars = 0
         while idx < effective_total:
             chunk_len = len(effective_chunks[idx].text)
-            if batch_chunks and (
-                batch_chars + chunk_len > max_chars
-                or len(batch_chunks) >= MAX_TEXTS_PER_BATCH
-            ):
+            if batch_chunks and (batch_chars + chunk_len > max_chars or len(batch_chunks) >= MAX_TEXTS_PER_BATCH):
                 break
             batch_chunks.append(effective_chunks[idx])
             batch_chars += chunk_len
@@ -246,7 +250,7 @@ def ingest_chunks(
         # Dense 임베딩 (429 시 3회 재시도, 소진 시 부분 완료)
         try:
             dense_vectors = _embed_batch_with_retry(batch_texts, title=title, client=client)
-        except (genai_errors.ClientError, RuntimeError):
+        except genai_errors.ClientError, RuntimeError:
             logger.warning("임베딩 실패로 중단 — 여기까지 처리 후 부분 완료 처리")
             idx -= len(batch_chunks)  # 실패한 배치 롤백
             break
@@ -299,8 +303,11 @@ def ingest_chunks(
             _sync_upsert(collection_name, points)
             logger.info(
                 "  [%d/%d] 청크 적재 중... (배치 %d: %d청크/%d자)",
-                abs_batch_end, total, batch_num,
-                len(batch_chunks), batch_chars,
+                abs_batch_end,
+                total,
+                batch_num,
+                len(batch_chunks),
+                batch_chars,
             )
             points = []
 
@@ -325,7 +332,9 @@ def ingest_chunks(
     logger.info(
         "인제스트 %s: %d/%d청크, %.1f초",
         "부분 완료 (API 한도)" if is_partial else "완료",
-        processed_count, effective_total, elapsed,
+        processed_count,
+        effective_total,
+        elapsed,
     )
     return {
         "chunk_count": processed_count,

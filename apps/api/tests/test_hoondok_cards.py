@@ -1,7 +1,7 @@
 """오늘의 책갈피 (PLAN-HD-012, API-HD-047~052) — 회전 규칙·공개 범위·멱등 받기/건넴·책장·admin."""
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -26,7 +26,7 @@ from app.modules.identity.service import IdentityService
 
 XHR = {"X-Requested-With": "XMLHttpRequest"}
 TODAY = date(2026, 9, 28)
-BASE = datetime(2026, 9, 1, tzinfo=timezone.utc)
+BASE = datetime(2026, 9, 1, tzinfo=UTC)
 
 
 def make_card(n: int, *, status: str = "active", pinned_on: date | None = None, work_title: str = "천성경") -> WordCard:
@@ -90,13 +90,22 @@ def test_pick_same_created_at_falls_back_to_id():
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
-            tables=[User.__table__, WordCard.__table__, CardReceipt.__table__, AdminAuditLog.__table__, ContentRight.__table__, CardCollection.__table__, CardCollectionItem.__table__],  # pyright: ignore[reportAttributeAccessIssue]
+            tables=[
+                model.__table__  # pyright: ignore[reportAttributeAccessIssue]
+                for model in (
+                    User,
+                    WordCard,
+                    CardReceipt,
+                    AdminAuditLog,
+                    ContentRight,
+                    CardCollection,
+                    CardCollectionItem,
+                )
+            ],
         )
     session = AsyncSession(engine, expire_on_commit=False)
     repo = CardRepository(session)

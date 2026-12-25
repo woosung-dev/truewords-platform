@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -17,12 +17,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
-from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import today_kst
 from app.main import app
 from app.modules.admin.auth import create_access_token
-from app.modules.hoondok.dependencies import get_jeongseong_repository, get_meditation_share_repository, get_mission_repository
-from app.modules.hoondok.practice.jeongseong import compute_progress
+from app.modules.hoondok.dependencies import (
+    get_jeongseong_repository,
+    get_meditation_share_repository,
+    get_mission_repository,
+)
 from app.modules.hoondok.models import (
     ClientErrorEvent,
     JeongseongPeriod,
@@ -30,9 +32,11 @@ from app.modules.hoondok.models import (
     MissionLog,
     OfficialJeongseong,
 )
+from app.modules.hoondok.practice.jeongseong import compute_progress
 from app.modules.hoondok.practice.repository import JeongseongRepository, MissionLogRepository
 from app.modules.hoondok.practice.schemas import JeongseongCreate
 from app.modules.hoondok.practice.service import JeongseongService
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository
 from app.modules.identity.models import User, UserIdentity
 from app.modules.identity.repository import UserRepository
@@ -98,9 +102,7 @@ def test_progress_one_day_period():
 
 @pytest.fixture
 async def session():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
@@ -124,7 +126,9 @@ async def session():
         await engine.dispose()
 
 
-def _period(user_id: uuid.UUID, topic: str = "감사", duration_days: int = 7, started_on: date = TODAY) -> JeongseongPeriod:
+def _period(
+    user_id: uuid.UUID, topic: str = "감사", duration_days: int = 7, started_on: date = TODAY
+) -> JeongseongPeriod:
     return JeongseongPeriod(user_id=user_id, topic=topic, duration_days=duration_days, started_on=started_on)
 
 
@@ -219,7 +223,7 @@ def _service(session: AsyncSession, today_fn=lambda: TODAY) -> JeongseongService
 
 def _at(day_offset: int) -> datetime:
     """TODAY + day_offset 날짜의 정오(UTC) — ended_at 용."""
-    return datetime.combine(TODAY + timedelta(days=day_offset), time(12, 0), tzinfo=timezone.utc)
+    return datetime.combine(TODAY + timedelta(days=day_offset), time(12, 0), tzinfo=UTC)
 
 
 async def _ended(
@@ -375,7 +379,7 @@ async def test_last_ended_window_follows_kst_05(session: AsyncSession):
     await _ended(repo, user_id, -7)  # end_on = 9/12, TODAY = 9/19
 
     def at(hour: int, minute: int):
-        return lambda: today_kst(datetime(2026, 9, 19, hour, minute, tzinfo=timezone.utc))
+        return lambda: today_kst(datetime(2026, 9, 19, hour, minute, tzinfo=UTC))
 
     assert (await _service(session, at(19, 59)).get_current(user_id)).last_ended is not None  # KST 9/20 04:59
     assert (await _service(session, at(20, 0)).get_current(user_id)).last_ended is None  # KST 9/20 05:00
@@ -406,17 +410,16 @@ def test_resolution_only_in_own_jeongseong_schemas():
     """각오는 본인 정성(API-HD-009)·본인 맺기 하나(API-HD-099) 스키마에만 있다 — 모임·가족·관리자 응답 어디에도 없다."""
     schema = app.openapi()
     with_resolution = {
-        name
-        for name, body in schema["components"]["schemas"].items()
-        if "resolution" in body.get("properties", {})
+        name for name, body in schema["components"]["schemas"].items() if "resolution" in body.get("properties", {})
     }
-    assert with_resolution == {"JeongseongCreate", "JeongseongPeriodResponse", "JeongseongLastEnded", "JeongseongClosingDetail"}
+    assert with_resolution == {
+        "JeongseongCreate",
+        "JeongseongPeriodResponse",
+        "JeongseongLastEnded",
+        "JeongseongClosingDetail",
+    }
     refs = {f"#/components/schemas/{name}" for name in with_resolution | {"JeongseongCurrentResponse"}}
-    paths = {
-        path
-        for path, ops in schema["paths"].items()
-        if any(ref in json.dumps(ops) for ref in refs)
-    }
+    paths = {path for path, ops in schema["paths"].items() if any(ref in json.dumps(ops) for ref in refs)}
     assert paths == {PATH, "/hoondok/me/jeongseong/closings/{period_id}"}
 
 
@@ -500,7 +503,12 @@ def client():
         c.periods = periods  # type: ignore[attr-defined]
         yield c
     finally:
-        for dep in (get_identity_repository, get_mission_repository, get_jeongseong_repository, get_meditation_share_repository):
+        for dep in (
+            get_identity_repository,
+            get_mission_repository,
+            get_jeongseong_repository,
+            get_meditation_share_repository,
+        ):
             app.dependency_overrides.pop(dep, None)
 
 
@@ -529,7 +537,14 @@ def test_router_401_403_422_201_409_and_get_null(client: TestClient):
     assert created.status_code == 201, created.text
     period = created.json()
     assert set(period) == {
-        "id", "topic", "resolution", "duration_days", "started_on", "reminder_time", "status", "progress"
+        "id",
+        "topic",
+        "resolution",
+        "duration_days",
+        "started_on",
+        "reminder_time",
+        "status",
+        "progress",
     }
     assert period["resolution"] is None  # 안 보내면 각오 없음
     assert period["status"] == "active" and period["reminder_time"] == "06:30:00" and period["duration_days"] == 7
@@ -585,7 +600,10 @@ def test_router_duration_bounds_and_start_window(client: TestClient):
         assert client.delete(PATH, headers=XHR).status_code == 204
 
     late = (today + timedelta(days=31)).isoformat()
-    assert client.post(PATH, json={"topic": "감사", "duration_days": 7, "started_on": late}, headers=XHR).status_code == 422
+    assert (
+        client.post(PATH, json={"topic": "감사", "duration_days": 7, "started_on": late}, headers=XHR).status_code
+        == 422
+    )
 
     edge = (today + timedelta(days=30)).isoformat()
     created = client.post(PATH, json={"topic": "감사", "duration_days": 7, "started_on": edge}, headers=XHR)

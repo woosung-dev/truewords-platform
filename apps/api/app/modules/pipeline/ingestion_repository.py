@@ -24,9 +24,7 @@ class IngestionJobRepository:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def upsert_pending(
-        self, volume_key: str, filename: str, source: str
-    ) -> IngestionJob:
+    async def upsert_pending(self, volume_key: str, filename: str, source: str) -> IngestionJob:
         """신규 생성 또는 기존 row 상태 초기화 (재업로드 지원)."""
         job = await self.get_by_volume_key(volume_key)
         now = utcnow()
@@ -137,9 +135,7 @@ class IngestionJobRepository:
         self.session.add(job)
         await self.session.flush()
 
-    async def update_display_name(
-        self, volume_key: str, display_name: str | None
-    ) -> IngestionJob | None:
+    async def update_display_name(self, volume_key: str, display_name: str | None) -> IngestionJob | None:
         """admin 인라인 편집으로 사용자 친화적 표시명 갱신.
 
         빈 문자열은 None 으로 정규화 — chat 응답에서 fallback 동작이 일관되게 유지된다.
@@ -196,9 +192,7 @@ class IngestionJobRepository:
           - COMPLETED 상태 row 가 1건 이상이면 가장 최근 completed_at 의 unix ts
           - 0건이면 0.0 (cache filter 가 모든 cache 를 valid 로 처리)
         """
-        stmt = select(func.max(IngestionJob.completed_at)).where(
-            IngestionJob.status == IngestionStatus.COMPLETED
-        )
+        stmt = select(func.max(IngestionJob.completed_at)).where(IngestionJob.status == IngestionStatus.COMPLETED)
         result = await self.session.execute(stmt)
         latest = result.scalar_one_or_none()
         return latest.timestamp() if latest is not None else 0.0

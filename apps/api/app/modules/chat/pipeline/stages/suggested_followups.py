@@ -13,9 +13,9 @@ import asyncio
 import logging
 import re
 
-from app.modules.chat.pipeline.context import ChatContext
 from app.core.common.gemini import MODEL_GENERATE, generate_text
 from app.core.common.log_helpers import query_fingerprint
+from app.modules.chat.pipeline.context import ChatContext
 
 logger = logging.getLogger(__name__)
 

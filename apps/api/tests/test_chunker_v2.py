@@ -1,6 +1,6 @@
 """문장 경계 청킹 테스트 (kss 기반)."""
 
-from app.modules.pipeline.chunker import chunk_text, Chunk
+from app.modules.pipeline.chunker import Chunk, chunk_text
 
 
 def test_sentence_boundary_preserves_sentences():

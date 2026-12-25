@@ -5,6 +5,7 @@ SDK PointStruct/SparseVector 의존성 제거됨.
 """
 
 from unittest.mock import patch
+
 from app.modules.pipeline.chunker import Chunk
 from app.modules.pipeline.ingestor import ingest_chunks
 
@@ -150,9 +151,7 @@ def test_ingest_passes_title_to_embed_dense_batch():
         ingest_chunks("test_collection", chunks, title="창조원리")
 
     call_args = mock_embed.call_args
-    assert call_args.kwargs.get("title") == "창조원리" or (
-        len(call_args.args) > 1 and call_args.args[1] == "창조원리"
-    )
+    assert call_args.kwargs.get("title") == "창조원리" or (len(call_args.args) > 1 and call_args.args[1] == "창조원리")
 
 
 # ---------------------------------------------------------------------------

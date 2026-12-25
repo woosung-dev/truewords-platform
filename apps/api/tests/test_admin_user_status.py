@@ -243,7 +243,7 @@ def test_status_route_requires_csrf_and_admin_gate():
 @pytest.mark.asyncio
 async def test_status_endpoint_returns_updated_state():
     """endpoint 응답이 변경된 상태를 그대로 반영 — 프론트 낙관적 갱신의 계약."""
-    from datetime import datetime, timezone
+    from datetime import UTC, datetime
 
     from httpx import ASGITransport, AsyncClient
 
@@ -255,7 +255,7 @@ async def test_status_endpoint_returns_updated_state():
     updated.email = "trial@example.com"
     updated.role = "admin"
     updated.is_active = False
-    updated.created_at = datetime(2026, 7, 7, 9, 0, 0, tzinfo=timezone.utc)
+    updated.created_at = datetime(2026, 7, 7, 9, 0, 0, tzinfo=UTC)
 
     service = MagicMock()
     service.set_admin_active_with_audit = AsyncMock(return_value=updated)

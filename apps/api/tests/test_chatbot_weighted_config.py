@@ -4,6 +4,7 @@ R2 cleanup: 이전엔 ChatbotService._parse_search_config 를 직접 호출했�
 구 경로 제거 이후 DB JSONB → ChatbotRuntimeConfig.search 매핑은 build_runtime_config
 가 단독 책임. weighted_sources 의 score_threshold 보존이 핵심 회귀 차단 포인트.
 """
+
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -30,13 +31,15 @@ def _make_service(db_config) -> ChatbotService:
 @pytest.mark.asyncio
 async def test_weighted_mode_maps_score_threshold():
     """search_mode=weighted → SearchModeConfig.weighted_sources 에 score_threshold 까지 보존."""
-    cfg = _stub_db_config({
-        "search_mode": "weighted",
-        "weighted_sources": [
-            {"source": "A", "weight": 5, "score_threshold": 0.1},
-            {"source": "B", "weight": 3, "score_threshold": 0.08},
-        ],
-    })
+    cfg = _stub_db_config(
+        {
+            "search_mode": "weighted",
+            "weighted_sources": [
+                {"source": "A", "weight": 5, "score_threshold": 0.1},
+                {"source": "B", "weight": 3, "score_threshold": 0.08},
+            ],
+        }
+    )
     svc = _make_service(cfg)
     rc = await svc.build_runtime_config("cb-test")
     assert rc is not None
@@ -50,9 +53,11 @@ async def test_weighted_mode_maps_score_threshold():
 @pytest.mark.asyncio
 async def test_cascading_mode_default():
     """search_mode 미지정 → cascading."""
-    cfg = _stub_db_config({
-        "tiers": [{"sources": ["A"], "min_results": 3, "score_threshold": 0.1}],
-    })
+    cfg = _stub_db_config(
+        {
+            "tiers": [{"sources": ["A"], "min_results": 3, "score_threshold": 0.1}],
+        }
+    )
     svc = _make_service(cfg)
     rc = await svc.build_runtime_config("cb-test")
     assert rc is not None
@@ -63,10 +68,12 @@ async def test_cascading_mode_default():
 @pytest.mark.asyncio
 async def test_explicit_cascading_mode():
     """search_mode=cascading 명시."""
-    cfg = _stub_db_config({
-        "search_mode": "cascading",
-        "tiers": [{"sources": ["A", "B"], "min_results": 5, "score_threshold": 0.15}],
-    })
+    cfg = _stub_db_config(
+        {
+            "search_mode": "cascading",
+            "tiers": [{"sources": ["A", "B"], "min_results": 5, "score_threshold": 0.15}],
+        }
+    )
     svc = _make_service(cfg)
     rc = await svc.build_runtime_config("cb-test")
     assert rc is not None
@@ -90,12 +97,14 @@ async def test_to_search_config_preserves_weighted_score_threshold():
     from app.modules.chat.pipeline.stages.search import _to_search_config
     from app.modules.search.weighted import WeightedConfig
 
-    cfg = _stub_db_config({
-        "search_mode": "weighted",
-        "weighted_sources": [
-            {"source": "A", "weight": 5, "score_threshold": 0.12},
-        ],
-    })
+    cfg = _stub_db_config(
+        {
+            "search_mode": "weighted",
+            "weighted_sources": [
+                {"source": "A", "weight": 5, "score_threshold": 0.12},
+            ],
+        }
+    )
     svc = _make_service(cfg)
     rc = await svc.build_runtime_config("cb-test")
     assert rc is not None

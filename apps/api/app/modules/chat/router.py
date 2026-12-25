@@ -74,9 +74,7 @@ async def list_my_sessions(
     service: ChatService = Depends(get_chat_service),
 ) -> SessionListResponse:
     """내 대화 세션 목록 (최근 활동순). 로그인 필수 — 본인 세션만."""
-    result = await service.list_user_sessions(
-        current_admin["user_id"], min(limit, 200), max(offset, 0)
-    )
+    result = await service.list_user_sessions(current_admin["user_id"], min(limit, 200), max(offset, 0))
     return SessionListResponse(**result)
 
 

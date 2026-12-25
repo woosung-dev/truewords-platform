@@ -11,9 +11,9 @@ from datetime import date
 
 from sqlalchemy.exc import IntegrityError
 
+from app.core.common.clock import today_kst, utcnow
 from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.modules.admin.service import AdminService
-from app.core.common.clock import today_kst, utcnow
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_schemas import (
     CardAdminCreate,
@@ -58,9 +58,7 @@ def _public(card: WordCard, readable: set[str]) -> CardPublic:
 
 
 def _receipt_item(receipt: CardReceipt, card: WordCard, readable: set[str]) -> CardReceiptItem:
-    return CardReceiptItem(
-        card=_public(card, readable), received_on=receipt.received_on, shared_at=receipt.shared_at
-    )
+    return CardReceiptItem(card=_public(card, readable), received_on=receipt.received_on, shared_at=receipt.shared_at)
 
 
 class CardService:
@@ -206,7 +204,9 @@ class CardAdminService:
         )
         return created
 
-    async def update_with_audit(self, card_id: uuid.UUID, data: CardAdminUpdate, audit: AdminService, actor_id: uuid.UUID) -> CardAdminItem:
+    async def update_with_audit(
+        self, card_id: uuid.UUID, data: CardAdminUpdate, audit: AdminService, actor_id: uuid.UUID
+    ) -> CardAdminItem:
         updated = await self.update(card_id, data, commit=False)
         await audit.log_audit(
             admin_user_id=actor_id,

@@ -71,11 +71,7 @@ def test_merge_with_dedup_typical_overlap():
     after_overlap = "참된 구원의 길을 걸어갈 수 있음을 우리는 기억해야 합니다."  # 30자
 
     before = "기준은 하늘부모님 섭리의 중심축이자 인류 구원의 길입니다. " + before_overlap
-    main = (
-        before_overlap
-        + " 그 말씀을 가슴에 새길 때 비로소 "
-        + after_overlap
-    )
+    main = before_overlap + " 그 말씀을 가슴에 새길 때 비로소 " + after_overlap
     after = (
         after_overlap
         + " 식구님의 삶에 하늘부모님과 참부모님의 축복이 가득하시길 빕니다 그리고 평안과 행복이 항상 함께하시기를 진심으로 기원합니다 모든 가정에."
@@ -89,7 +85,7 @@ def test_merge_with_dedup_typical_overlap():
     # 메인 핵심 본문 (overlap 사이 텍스트) 가 정확히 1회
     assert result.merged_text.count("그 말씀을 가슴에 새길 때") == 1
     # main_offset 범위가 메인 청크 핵심 본문을 포함
-    main_segment = result.merged_text[result.main_offset_start:result.main_offset_end]
+    main_segment = result.merged_text[result.main_offset_start : result.main_offset_end]
     assert "그 말씀을 가슴에 새길 때" in main_segment
 
 
@@ -105,10 +101,7 @@ def test_merge_with_dedup_no_overlap_concatenates_with_space():
     assert main in result.merged_text
     assert after in result.merged_text
     # 메인 위치 정확
-    assert (
-        result.merged_text[result.main_offset_start:result.main_offset_end].strip()
-        == main
-    )
+    assert result.merged_text[result.main_offset_start : result.main_offset_end].strip() == main
 
 
 def test_merge_with_dedup_main_only():
@@ -149,5 +142,5 @@ def test_merge_with_dedup_preserves_main_after_left_dedup():
     # 메인 핵심 본문 전체가 살아있음
     assert "메인 핵심 본문은 보존되어야 합니다" in result.merged_text
     # main_offset 가 메인 영역을 가리킴
-    main_seg = result.merged_text[result.main_offset_start:result.main_offset_end]
+    main_seg = result.merged_text[result.main_offset_start : result.main_offset_end]
     assert "메인 핵심 본문은 보존되어야 합니다" in main_seg

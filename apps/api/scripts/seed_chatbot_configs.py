@@ -14,8 +14,8 @@ from pathlib import Path
 # 프로젝트 루트(apps/api/)를 sys.path에 추가하여 app 모듈 import 가능하게 함
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.modules.chatbot.models import ChatbotConfig
 from app.core.common.database import async_session_factory, init_db
+from app.modules.chatbot.models import ChatbotConfig
 
 SEED_DATA = [
     ChatbotConfig(
@@ -69,11 +69,8 @@ async def seed():
         for config in SEED_DATA:
             # 중복 방지: chatbot_id로 기존 데이터 확인
             from sqlmodel import select
-            result = await session.execute(
-                select(ChatbotConfig).where(
-                    ChatbotConfig.chatbot_id == config.chatbot_id
-                )
-            )
+
+            result = await session.execute(select(ChatbotConfig).where(ChatbotConfig.chatbot_id == config.chatbot_id))
             existing = result.scalar_one_or_none()
             if existing:
                 print(f"  이미 존재: {config.chatbot_id}")

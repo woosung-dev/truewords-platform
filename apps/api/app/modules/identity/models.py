@@ -43,7 +43,9 @@ class UserIdentity(SQLModel, table=True):
     user_id: uuid.UUID = Field(foreign_key="users.id", ondelete="CASCADE", nullable=False)
     provider: str = Field(max_length=32)  # ENUM 이 아니라 varchar + 앱 검증
     issuer: str = Field(max_length=255)
-    subject_scope: str = Field(default="", max_length=255, sa_column_kwargs={"server_default": ""})  # sub 가 앱 단위인 제공자만 채운다
+    subject_scope: str = Field(
+        default="", max_length=255, sa_column_kwargs={"server_default": ""}
+    )  # sub 가 앱 단위인 제공자만 채운다
     subject: str = Field(max_length=255)
     client_id: str = Field(max_length=255)
     email: str | None = Field(default=None, max_length=255)  # 소문자 정규화 힌트

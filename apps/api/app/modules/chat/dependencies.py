@@ -5,11 +5,12 @@ import logging
 import time
 import uuid
 
-from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
-from app.modules.admin.answer_term_service import AnswerTermRuleService
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.common.database import get_async_session
+from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
+from app.modules.admin.answer_term_service import AnswerTermRuleService
 from app.modules.admin.auth import decode_access_token
 from app.modules.cache.service import SemanticCacheService
 from app.modules.cache.setup import ensure_cache_collection
@@ -18,8 +19,11 @@ from app.modules.chat.service import ChatService
 from app.modules.chat.trace_service import RagTraceService
 from app.modules.chatbot.dependencies import get_chatbot_service
 from app.modules.chatbot.service import ChatbotService
-from app.core.common.database import get_async_session
-from app.modules.pipeline.facade import IngestionJobRepository, make_ingestion_repo  # audit 2차 B-1 — pipeline.ingestion_repository 직접 import 제거
+from app.modules.pipeline.facade import (  # audit 2차 B-1 — pipeline.ingestion_repository 직접 import 제거
+    IngestionJobRepository,
+    make_ingestion_repo,
+)
+
 logger = logging.getLogger(__name__)
 
 # Lazy init 동시성 가드: 첫 요청 다발 시 ensure를 1회만 실행.

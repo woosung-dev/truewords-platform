@@ -1,4 +1,5 @@
 """ChatbotRuntimeConfig Pydantic 모델 단위 테스트 (frozen + 기본값)."""
+
 from __future__ import annotations
 
 import pytest
@@ -90,7 +91,7 @@ def test_runtime_config_theological_stance_accepts_text():
 
 # --- compose_system_prompt helper (chat/prompt.py, v3 옵션 C) ---
 
-from app.modules.chat.prompt import (  # noqa: E402
+from app.modules.chat.prompt import (
     MODE_MODULES,
     compose_system_prompt,
 )

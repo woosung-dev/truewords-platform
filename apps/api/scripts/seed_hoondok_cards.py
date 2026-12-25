@@ -30,11 +30,11 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from sqlmodel import select  # noqa: E402
+from sqlmodel import select
 
-from app.core.config import settings  # noqa: E402
-from app.modules.hoondok.models import WordCard  # noqa: E402
-from app.modules.qdrant.raw_client import RawQdrantClient  # noqa: E402
+from app.core.config import settings
+from app.modules.hoondok.models import WordCard
+from app.modules.qdrant.raw_client import RawQdrantClient
 
 DEFAULT_XLSX = Path.home() / "Downloads/말씀카드/말씀카드_후보문구.xlsx"
 DEFAULT_QDRANT_URL = "http://localhost:6333"

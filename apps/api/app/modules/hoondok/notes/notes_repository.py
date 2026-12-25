@@ -18,7 +18,9 @@ class NoteRepository:
 
     async def daily_on(self, user_id: uuid.UUID, note_date: date) -> HoondokNote | None:
         q = select(HoondokNote).where(
-            col(HoondokNote.user_id) == user_id, col(HoondokNote.kind) == "daily", col(HoondokNote.note_date) == note_date
+            col(HoondokNote.user_id) == user_id,
+            col(HoondokNote.kind) == "daily",
+            col(HoondokNote.note_date) == note_date,
         )
         return (await self.session.execute(q)).scalars().first()
 

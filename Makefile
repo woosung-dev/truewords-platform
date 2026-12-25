@@ -48,7 +48,7 @@ infra-down: ## postgres + qdrant 컨테이너 정지 (볼륨은 보존)
 # 08-07~31)처럼 PR 게이트가 사라졌을 때 임시 게이트가 된다. 명령이 갈라지면 로컬
 # 통과가 무의미해지므로 ci.yml 을 바꿀 때 이 두 target 도 같이 바꾼다.
 # 전제: uv · pnpm · Docker 데몬(contracts:check 의 oasdiff 컨테이너, e2e compose) · origin/main.
-fix: ## 자동 수정 — lint --fix → format 순서 (FE 전체 · API 는 바뀐 파일만) + 검사 끄기 주석 baseline 낮추기
+fix: ## 자동 수정 — lint --fix → format 순서 (FE·API 전체) + 검사 끄기 주석 baseline 낮추기
 	@pnpm fix
 
 verify: ## 작업 완료 전 단일 검증 — `make fix` 뒤 `make ci`
@@ -60,7 +60,7 @@ ci: ## ci.yml 과 같은 검증 (API·웹·관리자·계약·저장소 검사).
 	@cd apps/api && uv sync --frozen
 	@cd apps/api && GEMINI_API_KEY=test-key-for-ci EMBED_BATCH_SLEEP=0.001 uv run pytest -q
 	@cd apps/api && uv run --frozen ruff check .
-	@pnpm py:changed
+	@cd apps/api && uv run --frozen ruff format --check .
 	@cd apps/api && uv run --frozen basedpyright -p pyproject.toml
 	@pnpm install --frozen-lockfile
 	@pnpm ignores:check

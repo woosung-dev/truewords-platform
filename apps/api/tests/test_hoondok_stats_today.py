@@ -1,7 +1,7 @@
 """관리자 오늘 운영 요약 (API-HD-073) — 송출 판정·7일 띠·처리 대기·오늘 지표가 사용자 화면 규칙과 맞는지."""
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -32,7 +32,7 @@ from app.modules.pipeline.ingestion_models import IngestionJob, IngestionStatus
 
 TODAY = date(2026, 12, 3)
 YESTERDAY = TODAY - timedelta(days=1)
-BASE = datetime(2026, 11, 1, tzinfo=timezone.utc)
+BASE = datetime(2026, 11, 1, tzinfo=UTC)
 URL = "/admin/hoondok/stats/today"
 
 TABLE_NAMES = [
@@ -56,9 +56,7 @@ TABLE_NAMES = [
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[SQLModel.metadata.tables[n] for n in TABLE_NAMES])
     session = AsyncSession(engine, expire_on_commit=False)
@@ -196,12 +194,22 @@ async def test_queue_counts(ctx):
         *ai_daily(None, status="generating"),
         *ai_daily(TODAY),  # 오늘만 편성 → 7일 중 빈 날 6
         PublicQuestion(
-            id="q1", user_id=uuid.UUID(int=1), message_id=uuid.uuid4(), question="?", answer_md="!",
-            answer_mode="standard", status="pending",
+            id="q1",
+            user_id=uuid.UUID(int=1),
+            message_id=uuid.uuid4(),
+            question="?",
+            answer_md="!",
+            answer_mode="standard",
+            status="pending",
         ),
         PublicQuestion(
-            id="q2", user_id=uuid.UUID(int=1), message_id=uuid.uuid4(), question="?", answer_md="!",
-            answer_mode="standard", status="published",
+            id="q2",
+            user_id=uuid.UUID(int=1),
+            message_id=uuid.uuid4(),
+            question="?",
+            answer_md="!",
+            answer_mode="standard",
+            status="published",
         ),
         IngestionJob(filename="a.pdf", volume_key="a", status=IngestionStatus.FAILED),
         IngestionJob(filename="a.pdf", volume_key="a2", status=IngestionStatus.FAILED),  # 같은 파일은 1건
@@ -244,7 +252,9 @@ async def test_today_metrics_exclude_deleted_users(ctx):
         NotificationPreference(user_id=uuid.UUID(int=2), read_enabled=False),
         NotificationPreference(user_id=uuid.UUID(int=3), read_enabled=True),
         PushSubscription(user_id=uuid.UUID(int=1), endpoint="e1", p256dh="k", auth="a", last_sent_on=TODAY),
-        PushSubscription(user_id=uuid.UUID(int=1), endpoint="e2", p256dh="k", auth="a", last_sent_on=YESTERDAY, failed_count=2),
+        PushSubscription(
+            user_id=uuid.UUID(int=1), endpoint="e2", p256dh="k", auth="a", last_sent_on=YESTERDAY, failed_count=2
+        ),
     )
     body = ctx.get(URL).json()
     assert body["today"] == {

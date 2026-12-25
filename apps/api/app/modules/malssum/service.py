@@ -9,6 +9,7 @@
 `apps/api/scripts/extract_malssum_candidates.py` 가 후보 추출 + AI 주제 태깅으로
 만들고 사람이 선별해 채운다. 비어 있으면 None → UI 가 카드 미표시.
 """
+
 from __future__ import annotations
 
 import json
@@ -64,9 +65,7 @@ MALSSUM_THEMES: list[str] = ["위로", "교리", "실천", "가정", "참사랑"
 
 def _available_themes() -> list[str]:
     """현재 큐레이션 풀에 실재하는 주제(category 값) 목록."""
-    return sorted(
-        {str(i.get("category", "")).strip() for i in _get_items() if str(i.get("category", "")).strip()}
-    )
+    return sorted({str(i.get("category", "")).strip() for i in _get_items() if str(i.get("category", "")).strip()})
 
 
 async def _classify_theme(answer_text: str, themes: list[str]) -> str | None:
@@ -85,7 +84,7 @@ async def _classify_theme(answer_text: str, themes: list[str]) -> str | None:
 
     try:
         raw = (await generate_text(prompt) or "").strip()
-    except Exception as exc:  # noqa: BLE001 — 분류 실패는 무작위 fallback 으로 흡수
+    except Exception as exc:  # 분류 실패는 무작위 fallback 으로 흡수
         logger.warning("말씀 주제 분류 실패 — 무작위 fallback: %s", exc)
         return None
     for t in themes:

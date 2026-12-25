@@ -1,18 +1,17 @@
 """Analytics /search/queries 엔드포인트 테스트."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 with patch("app.main.init_db", new_callable=AsyncMock):
     from app.main import app
 
 from app.modules.admin.analytics_repository import AnalyticsRepository
-from app.modules.admin.dependencies import get_analytics_repository
-from app.modules.admin.dependencies import get_current_admin
+from app.modules.admin.dependencies import get_analytics_repository, get_current_admin
 
 
 def _mock_admin():
@@ -64,22 +63,20 @@ async def test_queries_returns_empty_when_no_match(async_client, override_admin_
 
 
 @pytest.mark.asyncio
-async def test_queries_returns_items_sorted_by_count_desc(
-    async_client, override_admin_auth
-):
+async def test_queries_returns_items_sorted_by_count_desc(async_client, override_admin_auth):
     repo = AsyncMock(spec=AnalyticsRepository)
     repo.get_queries.return_value = {
         "items": [
             {
                 "query_text": "36가정 축복",
                 "count": 3,
-                "latest_at": datetime(2026, 4, 17, 12, 34, tzinfo=timezone.utc),
+                "latest_at": datetime(2026, 4, 17, 12, 34, tzinfo=UTC),
                 "negative_feedback_count": 1,
             },
             {
                 "query_text": "노조와 사조직",
                 "count": 2,
-                "latest_at": datetime(2026, 4, 17, 1, 3, tzinfo=timezone.utc),
+                "latest_at": datetime(2026, 4, 17, 1, 3, tzinfo=UTC),
                 "negative_feedback_count": 0,
             },
         ],
@@ -123,9 +120,7 @@ async def test_queries_respects_sort_recent_desc(async_client, override_admin_au
     finally:
         _clear_repo_override()
     assert resp.status_code == 200
-    repo.get_queries.assert_awaited_once_with(
-        q="", days=30, sort="recent_desc", page=1, size=50
-    )
+    repo.get_queries.assert_awaited_once_with(q="", days=30, sort="recent_desc", page=1, size=50)
 
 
 @pytest.mark.asyncio
@@ -148,15 +143,11 @@ async def test_queries_applies_ilike_search(async_client, override_admin_auth):
     finally:
         _clear_repo_override()
     assert resp.status_code == 200
-    repo.get_queries.assert_awaited_once_with(
-        q="천일국", days=30, sort="count_desc", page=1, size=50
-    )
+    repo.get_queries.assert_awaited_once_with(q="천일국", days=30, sort="count_desc", page=1, size=50)
 
 
 @pytest.mark.asyncio
-async def test_queries_paginates_with_size_and_page(
-    async_client, override_admin_auth
-):
+async def test_queries_paginates_with_size_and_page(async_client, override_admin_auth):
     repo = AsyncMock(spec=AnalyticsRepository)
     repo.get_queries.return_value = {
         "items": [],
