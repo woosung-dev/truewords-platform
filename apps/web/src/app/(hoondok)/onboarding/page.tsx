@@ -8,6 +8,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, useSyncExternalStore } from "react";
 import { HoondokButton } from "@/components/hoondok";
+import { KAKAO_OPEN_LABEL } from "@/features/hoondok/install/components/in-app-browser-banner";
+import { externalNavigation, inAppBrowser, kakaoOpenExternalUrl } from "@/features/hoondok/install/platform";
 import { clearKeepIntent } from "@/features/hoondok/meditate/guest-draft";
 import { ReadingScene } from "@/features/hoondok/personal/components/reading-scene";
 import { safeReturnTo } from "@/features/identity/gate";
@@ -41,18 +43,29 @@ function InAppBrowserNotice() {
       setCopyState("failed");
     }
   }
+  // 카카오톡만 기본 브라우저로 넘기는 스킴이 있다. 위쪽 띠는 화면을 내리면 안 보이고 닫을 수도 있어, 같은 이동을 카드 안에도 둔다.
+  const isKakao = inAppBrowser() === "kakaotalk";
   return (
     <div className="card" role="status">
-      <p className="greet">다른 브라우저(Chrome·Safari)로 열어 주세요</p>
+      <p className="greet">
+        {isKakao ? "기본 브라우저에서 로그인할 수 있어요" : "다른 브라우저(Chrome·Safari)로 열어 주세요"}
+      </p>
       <p className="field__help">
-        이 앱 안의 브라우저에서는 구글 로그인을 쓸 수 없어요. 주소를 복사해 기본 브라우저에서 열어 주세요.
+        {isKakao
+          ? "카카오톡 안에서는 구글 로그인을 쓸 수 없어요."
+          : "이 앱 안의 브라우저에서는 구글 로그인을 쓸 수 없어요. 주소를 복사해 기본 브라우저에서 열어 주세요."}
       </p>
       <div className="onb-cta">
+        {isKakao && (
+          <HoondokButton onClick={() => externalNavigation.go(kakaoOpenExternalUrl(window.location.href))}>
+            {KAKAO_OPEN_LABEL}
+          </HoondokButton>
+        )}
         <HoondokButton variant="ghost" onClick={handleCopy}>
           주소 복사
         </HoondokButton>
       </div>
-      {copyState === "done" && <p className="field__help">주소를 복사했어요</p>}
+      {copyState === "done" && <p className="field__help">주소를 복사했어요. 브라우저 주소창에 붙여 넣어 주세요</p>}
       {copyState === "failed" && <p className="field__help">복사하지 못했어요. 주소창의 주소를 직접 복사해 주세요</p>}
     </div>
   );
