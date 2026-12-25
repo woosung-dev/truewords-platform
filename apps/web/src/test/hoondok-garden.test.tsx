@@ -58,6 +58,7 @@ const PAST_WEEK: WeeklyBookmarkWeek = {
     can_read_full_text: false,
   },
   basis: "general",
+  opened: true,
   pinned: true,
   pinned_on: "2026-09-06",
   lines: [{ open_date: "2026-09-01", text: "먼저 사랑하라", work_title: "천성경" }],

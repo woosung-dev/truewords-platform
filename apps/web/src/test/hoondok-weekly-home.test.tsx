@@ -63,6 +63,7 @@ function week(start: string, patch: Partial<WeeklyBookmarkWeek> = {}): WeeklyBoo
     week_start: start,
     card: CARD,
     basis: "general",
+    opened: true,
     pinned: false,
     pinned_on: null,
     lines: [],

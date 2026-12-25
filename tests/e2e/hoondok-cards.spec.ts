@@ -121,6 +121,36 @@ test("홈 이번 주 말씀 카드 한 줄 → 받기 화면 → 보내기 시�
   await expect(page.locator(".bmk-moment")).toBeHidden();
 });
 
+test("로그인: 봉투는 열기 전에는 새로고침해도 닫혀 있고, 한 번 열면 다른 브라우저에서도 열려 있다", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signUp(page);
+  const line = page.locator(".wk-line");
+  const put = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/me/weekly-bookmark"));
+  await page.goto("/");
+  await expect(line).toContainText("봉투 열기");
+  await put; // 카드가 계정에 정해졌다 — 아직 열지는 않았다
+  await page.reload();
+  await expect(line).toContainText("봉투 열기");
+
+  const opened = page.waitForResponse((r) => r.url().endsWith("/me/weekly-bookmark/open"));
+  await line.click();
+  await expect(page.locator(".bmk--read")).toBeVisible();
+  expect((await opened).status()).toBe(200);
+
+  // 다른 브라우저: 같은 계정 쿠키만 있고 기기 기록은 없다
+  const cookies = await page.context().cookies();
+  const other = await browser.newContext({ baseURL });
+  await other.addCookies(cookies);
+  const second = await other.newPage();
+  await second.goto("/");
+  await expect(second.locator("img.wk-line__img")).toBeVisible();
+  await expect(second.locator(".wk-line")).not.toContainText("봉투 열기");
+  await other.close();
+});
+
 test("받은 사람 화면은 로그인 없이 열리고 OG 는 2:1 이미지를 가리킨다", async ({ page, request }) => {
   const card = await todayCard(page);
   await page.goto(`/c/${card.id}`);

@@ -15841,7 +15841,7 @@
         "type": "object"
       },
       "WeeklyBookmarkResponse": {
-        "description": "API-HD-134·135·136 응답.",
+        "description": "API-HD-134·135·136·156 응답.",
         "properties": {
           "has_pinned_week": {
             "title": "Has Pinned Week",
@@ -15913,6 +15913,10 @@
             "title": "Lines",
             "type": "array"
           },
+          "opened": {
+            "title": "Opened",
+            "type": "boolean"
+          },
           "pinned": {
             "title": "Pinned",
             "type": "boolean"
@@ -15947,6 +15951,7 @@
           "week_start",
           "card",
           "basis",
+          "opened",
           "pinned",
           "pinned_on",
           "lines",
@@ -27658,6 +27663,28 @@
           }
         },
         "summary": "Put Weekly Bookmark",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/weekly-bookmark/open": {
+      "post": {
+        "description": "API-HD-156 이번 주 봉투를 열었다고 남기기(멱등). 404 이번 주 책갈피 없음, 403 CSRF, 401 미인증.",
+        "operationId": "open_weekly_bookmark_hoondok_me_weekly_bookmark_open_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyBookmarkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Open Weekly Bookmark",
         "tags": [
           "hoondok"
         ]

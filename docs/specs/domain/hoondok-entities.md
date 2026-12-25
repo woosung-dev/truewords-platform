@@ -343,7 +343,7 @@ additive-only migration `v7a8b9c0d1e2`(down `u6f7a8b9c0d1`).
 
 ## ENT-HD-039 `hoondok_weekly_bookmarks` — 이번 주 책갈피 (API-HD-134~137)
 
-`DEC-PWA-035`. `id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `week_start`(그 주 일요일, KST 05시 서비스 하루) · `card_id`(→ word_cards) · `basis`(varchar + check: `jeongseong`·`woven`·`general`·`legacy`) · `pinned_at`(nullable, "정원에 꽂아 두기"를 처음 누른 시각) · `created_at`. unique `(user_id, week_start)`(`uq_hoondok_weekly_bookmarks_user_week`) — 사용자·주마다 1장이고 넣은 뒤 카드는 바꾸지 않는다. 고른 이유는 종류만 두고 관심 주제·요즘 마음 값은 저장하지 않는다. `pinned_at` 이 NULL 이어도 다음 주 월요일 05시부터는 꽂힌 것으로 본다(조회할 때 날짜로 계산, QB). 엮인 줄·별은 저장하지 않고 ENT-HD-029·미션 기록에서 계산한다. additive-only migration `zv2e3f4a5b6c`(down `zu1d2e3f4a5b`) — ENT-HD-020 기존 기록을 사용자·주별 첫 카드(같은 날 여러 장이면 id 가 작은 쪽)로 `legacy` 행에 옮기고, 이번 주보다 앞선 주는 `pinned_at` 을 그 주 다음 월요일 05시(KST)로 둔다.
+`DEC-PWA-035`. `id` · `user_id`(→ users, ondelete 없음 — 탈퇴 시 `UserDataPurger` 가 하드 삭제) · `week_start`(그 주 일요일, KST 05시 서비스 하루) · `card_id`(→ word_cards) · `basis`(varchar + check: `jeongseong`·`woven`·`general`·`legacy`) · `pinned_at`(nullable, "정원에 꽂아 두기"를 처음 누른 시각) · `opened_at`(nullable, 그 주 봉투를 처음 연 시각, migration `c5e8a1d37f42`) · `created_at`. unique `(user_id, week_start)`(`uq_hoondok_weekly_bookmarks_user_week`) — 사용자·주마다 1장이고 넣은 뒤 카드는 바꾸지 않는다. 고른 이유는 종류만 두고 관심 주제·요즘 마음 값은 저장하지 않는다. `pinned_at` 이 NULL 이어도 다음 주 월요일 05시부터는 꽂힌 것으로 본다(조회할 때 날짜로 계산, QB). 엮인 줄·별은 저장하지 않고 ENT-HD-029·미션 기록에서 계산한다. additive-only migration `zv2e3f4a5b6c`(down `zu1d2e3f4a5b`) — ENT-HD-020 기존 기록을 사용자·주별 첫 카드(같은 날 여러 장이면 id 가 작은 쪽)로 `legacy` 행에 옮기고, 이번 주보다 앞선 주는 `pinned_at` 을 그 주 다음 월요일 05시(KST)로 둔다.
 
 ## ENT-HD-040 `hoondok_rule_cutovers` — 규칙 전환일
 

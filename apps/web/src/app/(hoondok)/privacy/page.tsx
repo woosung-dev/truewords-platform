@@ -7,7 +7,7 @@ import {
   PRIVACY_CONTACT,
   PRIVACY_EFFECTIVE_DATE,
   PRIVACY_ITEMS,
-  PRIVACY_PROCESSORS,
+  PRIVACY_PROCESSOR_GROUPS,
   PRIVACY_VERSION,
 } from "@/features/hoondok/privacy/policy";
 
@@ -46,12 +46,10 @@ function WideTable({
   label,
   head,
   rows,
-  className,
 }: {
   label: string;
   head: readonly string[];
   rows: readonly (readonly string[])[];
-  className?: string;
 }) {
   return (
     <section
@@ -60,7 +58,7 @@ function WideTable({
       // biome-ignore lint/a11y/noNoninteractiveTabindex: 넓은 표를 키보드로 가로 스크롤하려면 포커스가 필요하다
       tabIndex={0}
     >
-      <table className={className ? `pv-table pv-table--wide ${className}` : "pv-table pv-table--wide"}>
+      <table className="pv-table pv-table--wide">
         <thead>
           <tr>
             {head.map((h) => (
@@ -118,17 +116,33 @@ export default function HoondokPrivacyPage() {
       </Article>
 
       <Article id="processors">
+        <p>운영팀은 개인정보를 제3자에게 제공하지 않습니다. 법령에 따른 요구는 예외입니다.</p>
         <p>
-          운영팀은 개인정보를 제3자에게 제공하지 않으며(법령에 따른 요구는 예외), 서비스 운영을 위해 아래 업체에 처리를
-          맡깁니다. 국외 업체에는 서비스를 이용할 때 인터넷(HTTPS 암호화)으로 전송됩니다. 국외 이전을 원하지 않으면
-          제7조의 이메일로 계정 삭제를 요청할 수 있습니다.
+          서비스를 운영하는 데 필요한 일만 업체에 맡기며, 이 과정에서 일부 정보가 국외로 이전됩니다. 작은 글씨는 업체
+          이름, 나라, 개인정보 문의처입니다.
         </p>
-        <WideTable
-          label="위탁 및 국외 이전 표"
-          className="pv-table--proc"
-          head={["업체", "국가", "맡기는 일", "항목", "보유 기간"]}
-          rows={PRIVACY_PROCESSORS.map((p) => [p.name, p.country, p.purpose, p.items, p.period])}
-        />
+        {PRIVACY_PROCESSOR_GROUPS.map((group) => (
+          <div className="pv-task" key={group.task}>
+            <h3 className="pv-task__title">{group.task}</h3>
+            <p className="pv-task__desc">{group.description}</p>
+            <ul className="pv-task__list">
+              {group.processors.map((p) => (
+                <li key={p.name}>
+                  {p.detail && <p className="pv-task__desc">{p.detail}</p>}
+                  {p.name} · {p.country} · <span className="pv-task__contact">{p.contact}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <p className="pv-task__basis">
+          근거: 「개인정보 보호법」 제28조의8 제1항 제3호(계약 이행을 위한 위탁·보관). 서비스를 이용할 때 인터넷(HTTPS
+          암호화)으로 전송됩니다.
+        </p>
+        <p>
+          국외 이전을 원하지 않으면 제7조의 이메일로 계정 삭제를 요청할 수 있습니다. 삭제하면 로그인이 필요한 기능은 쓸
+          수 없습니다.
+        </p>
       </Article>
 
       <Article id="cookies">
@@ -167,8 +181,8 @@ export default function HoondokPrivacyPage() {
 
       <Article id="changes">
         <p>
-          이 방침은 {PRIVACY_EFFECTIVE_DATE}부터 시행합니다. 이번에 방문 통계의 수집 항목(검색어 등)과 보관 기간을
-          고쳤습니다. 내용을 바꾸면 이 화면에 공개합니다.
+          이 방침은 {PRIVACY_EFFECTIVE_DATE}부터 시행합니다. 이번에 제3조를 맡기는 일별로 다시 정리하고, 업체 연락처와
+          국외 이전 근거, 알림을 전달하는 Microsoft를 더했습니다. 내용을 바꾸면 이 화면에 공개합니다.
         </p>
       </Article>
     </article>
