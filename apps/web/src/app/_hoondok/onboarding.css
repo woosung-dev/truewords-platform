@@ -338,6 +338,10 @@
       background: var(--hl-1);
     }
   }
+  /* 안내 카드에서 색을 채운 버튼이 본문 바로 아래 오면 4px 로는 붙어 보인다(밑줄 글자 버튼은 안쪽 빈자리가 간격 노릇을 한다) */
+  .entry-screen .card > .field__help + .onb-cta:has(> .btn-primary) {
+    margin-top: 12px;
+  }
   .entry-screen .onb-cta .btn-ghost {
     background: none;
     text-decoration: underline;
