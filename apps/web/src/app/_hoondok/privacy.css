@@ -1,5 +1,5 @@
 /* 개인정보 처리방침 (/privacy). 조문형 안내문이라 장식 없이 굵기·간격·가는 선으로만 구분한다.
-   색은 토큰(var())만 쓴다. 2열 표는 좁은 화면에 맞추고, 5열 위탁 표만 감싼 상자 안에서 가로로 밀어 본다. */
+   색은 토큰(var())만 쓴다. 2열 표는 좁은 화면에 맞추고, 넓은 표만 감싼 상자 안에서 가로로 밀어 본다. */
 .hd-app {
   .pv {
     line-height: 1.65;
@@ -97,6 +97,47 @@
     min-width: 560px;
   }
 
+  /* 제3조 — 맡기는 일로 묶고 업체는 작은 글씨로 단다 */
+  .pv-task {
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+  }
+  .pv-task__title {
+    margin: 0 0 4px;
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+  .pv-task .pv-task__desc {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+  }
+  .pv-task__list {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    color: var(--ink-3);
+    font-size: var(--fs-xs);
+    overflow-wrap: anywhere;
+  }
+  .pv-task__list li + li {
+    margin-top: 6px;
+  }
+  .pv-task__list li:has(.pv-task__desc) + li {
+    margin-top: 12px;
+  }
+  /* 이메일은 중간에서 끊지 않고 통째로 다음 줄로 보낸다 */
+  .pv-task__contact {
+    display: inline-block;
+    max-width: 100%;
+  }
+  .pv-sect .pv-task__basis {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+  }
+
   .pv-link {
     color: var(--ink);
     text-decoration: underline;
@@ -113,9 +154,4 @@
     text-decoration: underline;
     text-underline-offset: 2px;
   }
-}
-
-/* 위탁 표(pv-table--proc)의 국가 칸(2열)은 짧은 낱말이라 줄을 바꾸지 않는다. 제1조 표의 항목 칸은 길어서 걸지 않는다 */
-.pv-table--proc td:nth-child(2) {
-  white-space: nowrap;
 }
