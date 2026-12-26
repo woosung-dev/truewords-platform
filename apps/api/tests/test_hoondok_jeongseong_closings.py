@@ -392,4 +392,4 @@ def test_alembic_has_single_head():
     root = Path(__file__).resolve().parents[1]
     config = Config(str(root / "alembic.ini"))
     config.set_main_option("script_location", str(root / "alembic"))
-    assert ScriptDirectory.from_config(config).get_heads() == ["c5e8a1d37f42"]
+    assert ScriptDirectory.from_config(config).get_heads() == ["d8f3b61c2a95"]

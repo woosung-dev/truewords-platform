@@ -862,6 +862,38 @@ describe("구절 형광펜", () => {
     expect(readAccountPrefs()?.highlightColor).toBe(2);
     expect(localStorage.getItem("hoondok:hl-color")).toBeNull();
   });
+  it("낭독이 읽지 않는 흐린 글자를 걸쳐 골라도 위치와 인용이 그대로다", async () => {
+    loggedIn();
+    const text = "참사랑의 근원입니다.(12-34, 1959.1.2) 다음 말씀";
+    const start = text.indexOf("(");
+    const end = text.indexOf(")") + 1;
+    vi.mocked(libraryAPI.words).mockResolvedValue({
+      ...WORDS,
+      chunks: [
+        { chunk_id: "c0", chunk_index: 0, text: "", display_text: text, skip_ranges: [{ start, end }] },
+        ...WORDS.chunks.slice(1),
+      ],
+    });
+    const view = await showWords();
+    await waitFor(() => expect(libraryAPI.highlights).toHaveBeenCalled());
+    const paragraph = await screen.findByText(
+      (_, element) => element?.className === "verse__para" && element.textContent === text,
+    );
+    const range = document.createRange();
+    range.setStart(paragraph.firstChild as Text, 5);
+    range.setEnd(paragraph.lastChild as Text, 3);
+    window.getSelection()?.addRange(range);
+    fireEvent.mouseUp(document);
+    const toolbar = within(await screen.findByRole("toolbar", { name: "고른 구절" }));
+    fireEvent.click(toolbar.getByRole("button", { name: "초록 형광펜" }));
+    await waitFor(() =>
+      expect(libraryAPI.createHighlight).toHaveBeenCalledWith(
+        expect.objectContaining({ start_offset: 5, end_offset: end + 3, quote: text.slice(5, end + 3) }),
+      ),
+    );
+    await waitFor(() => expect(view.container.querySelector("mark.hl-2 .verse__skip")).toHaveTextContent("(12-34"));
+    expect(paragraph.textContent).toBe(text);
+  });
   it("손가락으로 메뉴 밖을 누르는 동안 메뉴를 지웠다 다시 그리지 않고, 브라우저가 선택을 풀면 닫는다", async () => {
     await showWords();
     await selectText("첫째 단락의 본문", 3, 6);
@@ -1861,6 +1893,70 @@ describe("이 단락부터 듣기", () => {
       fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "이 단락부터 듣기" }));
       expect(spoken.at(-1)?.text).toBe("첫째 단락의 본문");
       await waitFor(() => expect(document.getElementById("verse-0")).toHaveClass("verse--speaking"));
+    } finally {
+      Reflect.deleteProperty(window, "speechSynthesis");
+      Reflect.deleteProperty(window, "SpeechSynthesisUtterance");
+    }
+  });
+  it("낭독이 읽지 않는 글자는 흐리게 보이고 소리에서 빠지며, 남는 말이 없는 단락은 건너뛴다", async () => {
+    const spoken: { text: string; onend: (() => void) | null }[] = [];
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        speak: (utterance: { text: string; onend: (() => void) | null }) => spoken.push(utterance),
+        cancel: vi.fn(),
+        pause: vi.fn(),
+        resume: vi.fn(),
+        getVoices: () => [{ lang: "ko-KR", name: "유나" }],
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+    });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", {
+      configurable: true,
+      value: class {
+        onend: (() => void) | null = null;
+        constructor(readonly text: string) {}
+      },
+    });
+    const source = "(12-34, 1959.1.2)";
+    const first = `참사랑의 근원입니다.${source}`;
+    vi.mocked(libraryAPI.words).mockResolvedValue({
+      ...WORDS,
+      total_pages: 1,
+      chunks: [
+        {
+          chunk_id: "c0",
+          chunk_index: 0,
+          text: "",
+          display_text: first,
+          skip_ranges: [{ start: first.length - source.length, end: first.length }],
+        },
+        {
+          chunk_id: "c1",
+          chunk_index: 1,
+          text: "",
+          display_text: source,
+          skip_ranges: [{ start: 0, end: source.length }],
+        },
+        { chunk_id: "c2", chunk_index: 2, text: "", display_text: "셋째 단락의 본문" },
+      ],
+    });
+    try {
+      await showWords();
+      const [dimmed] = await screen.findAllByText(source);
+      expect(dimmed).toHaveClass("verse__skip");
+      expect(document.getElementById("verse-0")).toHaveTextContent(first); // 화면의 글은 그대로다
+      fireEvent.click(await screen.findByRole("button", { name: "듣기 시작" }));
+      await waitFor(() => expect(document.getElementById("verse-0")).toHaveClass("verse--speaking"));
+      expect(spoken[0].text.trim()).toBe("참사랑의 근원입니다.");
+      act(() => spoken[0].onend?.());
+      await waitFor(() => expect(document.getElementById("verse-2")).toHaveClass("verse--speaking"));
+      expect(spoken[1].text).toBe("셋째 단락의 본문");
+      // 출처뿐인 단락을 고르면 그다음 단락부터 읽는다
+      fireEvent.click(screen.getByRole("button", { name: "단락 2 표시하기" }));
+      fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "이 단락부터 듣기" }));
+      expect(spoken.at(-1)?.text).toBe("셋째 단락의 본문");
     } finally {
       Reflect.deleteProperty(window, "speechSynthesis");
       Reflect.deleteProperty(window, "SpeechSynthesisUtterance");

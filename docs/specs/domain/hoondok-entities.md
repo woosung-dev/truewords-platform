@@ -171,6 +171,7 @@
 | 2026-12-17 | 공식 정성 — `official_jeongseongs`(ENT-HD-038) 신설, ENT-HD-004 `official_id` 추가와 부분 unique 를 개인·공식 둘로 나눔, `hoondok_ai_daily_schedule.topic`(varchar 20, null, 책갈피 주제 태그 하나 — QD) 추가(alembic `zx4a5b6c7d8e`, down `zw3f4a5b6c7d`). downgrade 는 진행 중 공식 참여 행을 `abandoned` 로 돌린 뒤 지운다 | 확정 · 구현(미머지) |
 | 2026-12-20 | ENT-HD-033 `hoondok_notes` 에 `kind = 'meditate'`(AI 요약 묵상 질문의 답)와 nullable `summary_id`·`question_index`·`question`·`volume`·`section_position`, 부분 unique `(user_id, summary_id, question_index) WHERE kind = 'meditate'` 추가(alembic `a8eea67ed7d3`, down `94e1c87d53b2`). downgrade 는 meditate 행을 지운다 | 확정 · 구현(미머지) |
 | 2026-12-20 | 서고 분류 — `hoondok_library_categories`(ENT-HD-041)·`hoondok_library_category_series`(ENT-HD-042) 신설(alembic `24bbf2a954e9`). 분류는 관리자가 만들고 처음에는 비어 있다(시드 없음) | 확정 · 구현(미머지) · API-HD-148~151 |
+| 2026-12-26 | 낭독 제외 항목 — `hoondok_voice_skip_items`(ENT-HD-043)·`hoondok_voice_skip_volumes`(ENT-HD-044) 신설(alembic `d8f3b61c2a95`, down `c5e8a1d37f42`). 항목 8개를 시드하고 책별 설정은 비어 있다(모두 읽음) | 확정 · 구현(미머지) · API-HD-157~164 |
 
 ---
 
@@ -356,3 +357,11 @@ API-HD-148~151. `id`(uuid, PK) · `name`(varchar(20), unique) · `sort_order`(in
 ## ENT-HD-042 `hoondok_library_category_series` — 분류에 넣은 시리즈
 
 API-HD-148~151. `series_key`(varchar(200), PK — `content_rights.book_series` 키, 코드 상수 `BOOK_SERIES_TITLES` 에 있는 값만 받는다) · `category_id`(uuid, FK → ENT-HD-041, `ON DELETE CASCADE`, index) · `sort_order`(int, 분류 안 순서). PK 라서 시리즈는 분류 하나에만 든다. 분류를 지우면 행도 지워져 시리즈는 분류 없음으로 돌아간다. 두 테이블 모두 additive-only 마이그레이션 `24bbf2a954e9`.
+
+## ENT-HD-043 `hoondok_voice_skip_items` — 낭독 제외 항목
+
+API-HD-157~164. `id`(uuid, PK) · `name`(varchar(20), unique) · `patterns`(json, 정규식 문자열 목록) · `is_builtin`(bool, 마이그레이션이 넣은 8개는 true — 고칠 수 있고 지울 수 없다 `[가정]`) · `sort_order`(int). 정규식은 모든 책이 함께 쓴다. 고치기 전 정규식은 감사 로그에만 남는다. 사용자 데이터가 아니라 탈퇴 삭제 대상이 아니다.
+
+## ENT-HD-044 `hoondok_voice_skip_volumes` — 책이 읽지 않는 항목
+
+API-HD-157·160. `volume`(varchar(512)) · `item_id`(uuid, FK → ENT-HD-043, `ON DELETE CASCADE`). 둘을 합쳐 PK. **행이 있으면 안 읽고 없으면 읽는다** — 새 책과 새 항목은 읽는 상태로 시작한다. `volume` 은 `content_rights.volume` 값이지만 FK 는 없다: 권리를 철회했다 다시 허용해도 설정이 남는다. 두 테이블 모두 additive-only 마이그레이션 `d8f3b61c2a95`.

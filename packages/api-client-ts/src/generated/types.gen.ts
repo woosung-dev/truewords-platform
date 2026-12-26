@@ -5827,6 +5827,21 @@ export type PaginatedResponseChatbotConfigResponse = {
 };
 
 /**
+ * PatternPreview
+ */
+export type PatternPreview = {
+    /**
+     * Count
+     */
+    count?: number;
+    /**
+     * Error
+     */
+    error?: 'invalid' | 'too_broad' | null;
+    example?: SkipSnippet | null;
+};
+
+/**
  * PersonalAnswers
  *
  * API-HD-126·127 응답. 저장한 답이 없으면 빈 목록·null·updated_at=null.
@@ -5907,6 +5922,46 @@ export type PrayNoteInput = {
      * Text
      */
     text: string;
+};
+
+/**
+ * PreviewBook
+ *
+ * 이 책에서 새로 찾은 곳과 더는 찾지 않는 곳. 이 항목을 안 읽는 책이면 저장하는 순간 소리가 달라진다.
+ */
+export type PreviewBook = {
+    /**
+     * Added
+     */
+    added: number;
+    /**
+     * Added Examples
+     */
+    added_examples: Array<SkipSnippet>;
+    /**
+     * Added Percent
+     */
+    added_percent: number;
+    /**
+     * Is Skipping
+     */
+    is_skipping: boolean;
+    /**
+     * Removed
+     */
+    removed: number;
+    /**
+     * Removed Examples
+     */
+    removed_examples: Array<SkipSnippet>;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Volume
+     */
+    volume: string;
 };
 
 /**
@@ -7191,6 +7246,42 @@ export type SignupRequest = {
      * Password
      */
     password: string;
+};
+
+/**
+ * SkipRange
+ *
+ * 낭독이 건너뛰는 글자 — display_text 위치, 끝 배타.
+ */
+export type SkipRange = {
+    /**
+     * End
+     */
+    end: number;
+    /**
+     * Start
+     */
+    start: number;
+};
+
+/**
+ * SkipSnippet
+ *
+ * 찾은 곳 하나와 앞뒤 글. 문단이 바뀌면 줄바꿈이 들어 있다.
+ */
+export type SkipSnippet = {
+    /**
+     * After
+     */
+    after: string;
+    /**
+     * Before
+     */
+    before: string;
+    /**
+     * Skipped
+     */
+    skipped: string;
 };
 
 /**
@@ -9229,6 +9320,183 @@ export type ValidationError = {
 };
 
 /**
+ * VoiceSkipBook
+ *
+ * 원문을 공개한 책 한 권과 그 책이 읽지 않는 항목.
+ */
+export type VoiceSkipBook = {
+    /**
+     * Series
+     */
+    series: string | null;
+    /**
+     * Skip Item Ids
+     */
+    skip_item_ids: Array<string>;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * VoiceSkipBookItem
+ */
+export type VoiceSkipBookItem = {
+    /**
+     * Count
+     */
+    count: number;
+    example: SkipSnippet | null;
+    /**
+     * Item Id
+     */
+    item_id: string;
+};
+
+/**
+ * VoiceSkipBookItems
+ *
+ * API-HD-159. 책 한 권에서 항목마다 찾은 곳과 예문 하나.
+ */
+export type VoiceSkipBookItems = {
+    /**
+     * Items
+     */
+    items: Array<VoiceSkipBookItem>;
+};
+
+/**
+ * VoiceSkipBookWrite
+ *
+ * API-HD-160. 보낸 목록으로 통째로 바꾼다. 빈 목록이면 모두 읽는다.
+ */
+export type VoiceSkipBookWrite = {
+    /**
+     * Skip Item Ids
+     */
+    skip_item_ids: Array<string>;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * VoiceSkipCount
+ */
+export type VoiceSkipCount = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Item Id
+     */
+    item_id: string;
+};
+
+/**
+ * VoiceSkipCounts
+ *
+ * API-HD-158. 공개한 책 전체에서 항목마다 찾은 곳.
+ */
+export type VoiceSkipCounts = {
+    /**
+     * Items
+     */
+    items: Array<VoiceSkipCount>;
+};
+
+/**
+ * VoiceSkipItemResponse
+ */
+export type VoiceSkipItemResponse = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Builtin
+     */
+    is_builtin: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Patterns
+     */
+    patterns: Array<string>;
+};
+
+/**
+ * VoiceSkipItemWrite
+ *
+ * API-HD-161·162.
+ */
+export type VoiceSkipItemWrite = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Patterns
+     */
+    patterns: Array<string>;
+};
+
+/**
+ * VoiceSkipOverview
+ *
+ * API-HD-157. 정규식을 돌리지 않아 바로 온다 — 개수는 158·159 가 따로 센다.
+ */
+export type VoiceSkipOverview = {
+    /**
+     * Books
+     */
+    books: Array<VoiceSkipBook>;
+    /**
+     * Items
+     */
+    items: Array<VoiceSkipItemResponse>;
+};
+
+/**
+ * VoiceSkipPreview
+ */
+export type VoiceSkipPreview = {
+    /**
+     * Books
+     */
+    books: Array<PreviewBook>;
+    /**
+     * Patterns
+     */
+    patterns: Array<PatternPreview>;
+};
+
+/**
+ * VoiceSkipPreviewInput
+ *
+ * API-HD-164. `item_id` 를 보내면 지금 저장된 식과 견준다. 없으면 새 항목이다.
+ */
+export type VoiceSkipPreviewInput = {
+    /**
+     * Item Id
+     */
+    item_id?: string | null;
+    /**
+     * Patterns
+     */
+    patterns: Array<string>;
+};
+
+/**
  * VolumeDeleteRequest
  *
  * 다중 volume 영구 삭제 요청.
@@ -9522,6 +9790,10 @@ export type WordChunk = {
      */
     hidden_starts?: Array<number>;
     /**
+     * Skip Ranges
+     */
+    skip_ranges?: Array<SkipRange>;
+    /**
      * Text
      */
     text: string;
@@ -9577,6 +9849,10 @@ export type WordSearchResult = {
      * Score
      */
     score: number;
+    /**
+     * Skip Ranges
+     */
+    skip_ranges?: Array<SkipRange>;
     /**
      * Text
      */
@@ -13811,6 +14087,203 @@ export type GetTodayStatsAdminHoondokStatsTodayGetResponses = {
 };
 
 export type GetTodayStatsAdminHoondokStatsTodayGetResponse = GetTodayStatsAdminHoondokStatsTodayGetResponses[keyof GetTodayStatsAdminHoondokStatsTodayGetResponses];
+
+export type GetVoiceSkipAdminHoondokVoiceSkipGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/voice-skip';
+};
+
+export type GetVoiceSkipAdminHoondokVoiceSkipGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipOverview;
+};
+
+export type GetVoiceSkipAdminHoondokVoiceSkipGetResponse = GetVoiceSkipAdminHoondokVoiceSkipGetResponses[keyof GetVoiceSkipAdminHoondokVoiceSkipGetResponses];
+
+export type GetVoiceSkipBookAdminHoondokVoiceSkipBookGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Volume
+         */
+        volume: string;
+    };
+    url: '/admin/hoondok/voice-skip/book';
+};
+
+export type GetVoiceSkipBookAdminHoondokVoiceSkipBookGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetVoiceSkipBookAdminHoondokVoiceSkipBookGetError = GetVoiceSkipBookAdminHoondokVoiceSkipBookGetErrors[keyof GetVoiceSkipBookAdminHoondokVoiceSkipBookGetErrors];
+
+export type GetVoiceSkipBookAdminHoondokVoiceSkipBookGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipBookItems;
+};
+
+export type GetVoiceSkipBookAdminHoondokVoiceSkipBookGetResponse = GetVoiceSkipBookAdminHoondokVoiceSkipBookGetResponses[keyof GetVoiceSkipBookAdminHoondokVoiceSkipBookGetResponses];
+
+export type SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutData = {
+    body: VoiceSkipBookWrite;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/voice-skip/book';
+};
+
+export type SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutError = SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutErrors[keyof SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutErrors];
+
+export type SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipBook;
+};
+
+export type SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutResponse = SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutResponses[keyof SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutResponses];
+
+export type CountVoiceSkipAdminHoondokVoiceSkipCountsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/voice-skip/counts';
+};
+
+export type CountVoiceSkipAdminHoondokVoiceSkipCountsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipCounts;
+};
+
+export type CountVoiceSkipAdminHoondokVoiceSkipCountsGetResponse = CountVoiceSkipAdminHoondokVoiceSkipCountsGetResponses[keyof CountVoiceSkipAdminHoondokVoiceSkipCountsGetResponses];
+
+export type CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostData = {
+    body: VoiceSkipItemWrite;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/voice-skip/items';
+};
+
+export type CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostError = CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostErrors[keyof CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostErrors];
+
+export type CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: VoiceSkipItemResponse;
+};
+
+export type CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostResponse = CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostResponses[keyof CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostResponses];
+
+export type DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/voice-skip/items/{item_id}';
+};
+
+export type DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteError = DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteErrors[keyof DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteErrors];
+
+export type DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteResponse = DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteResponses[keyof DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteResponses];
+
+export type UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutData = {
+    body: VoiceSkipItemWrite;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/voice-skip/items/{item_id}';
+};
+
+export type UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutError = UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutErrors[keyof UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutErrors];
+
+export type UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipItemResponse;
+};
+
+export type UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutResponse = UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutResponses[keyof UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutResponses];
+
+export type PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostData = {
+    body: VoiceSkipPreviewInput;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/voice-skip/preview';
+};
+
+export type PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostError = PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostErrors[keyof PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostErrors];
+
+export type PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipPreview;
+};
+
+export type PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostResponse = PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostResponses[keyof PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostResponses];
 
 export type RunRagTraceAdminRagTracePostData = {
     body: RagTraceRequest;

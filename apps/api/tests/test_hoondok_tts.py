@@ -435,6 +435,8 @@ def test_split_sentences_attaches_list_numbers_to_the_next_sentence():
         "3. 끝 문장이다.",
         "4.",
     ]
+    # 쪽 번호를 뺀 단락 끝에 기호만 남아도 읽을 말이 없는 문장을 따로 만들지 않는다.
+    assert split_sentences("말씀입니다. ●") == ["말씀입니다. ●"]
 
 
 SENTENCES = ["하나님은 사랑과 진리와 생명의 본체이십니다.", "참부모님께서는 실체로 오셨습니다."]

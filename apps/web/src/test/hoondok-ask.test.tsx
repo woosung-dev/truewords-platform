@@ -828,8 +828,13 @@ describe("질문·답변 상세", () => {
     expect(within(sheet).getByText("두 번째 근거 말씀입니다.")).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: "근거 2 평화경" })).toHaveAttribute("aria-current", "true");
     expect(within(sheet).getByRole("button", { name: "다음 근거" })).toBeDisabled();
+    // 긴 근거를 끝까지 내려 읽고 넘기면 새 근거는 첫 줄부터 보인다
+    const panel = sheet.querySelector(".sheet__panel") as HTMLElement;
+    panel.scrollTop = 500;
     fireEvent.click(within(sheet).getByRole("button", { name: "이전 근거" }));
     expect(screen.getByRole("dialog", { name: "근거 1 · 천성경 1편 3장" })).toBeInTheDocument();
+    expect(panel.scrollTop).toBe(0);
+    expect(within(sheet).getByRole("button", { name: "근거 1 천성경 1편 3장" })).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "근거 2 평화경" }));
     expect(screen.getByRole("dialog", { name: "근거 2 · 평화경" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));

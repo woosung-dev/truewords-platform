@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ContentRightInput, ContentRightResponse } from "@truewords/api-client-ts/types";
+import type { ContentRightInput, ContentRightResponse, VoiceSkipItemResponse } from "@truewords/api-client-ts/types";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -21,6 +21,9 @@ import { GRADE_LABEL, GRADES, SCOPES, SERIES_TITLE, STATUS_LABEL } from "@/featu
 import { rightsAPI } from "@/features/hoondok/rights-api";
 import { contentRightsKey, contentRightsSeriesKey } from "@/features/hoondok/rights-keys";
 import type { SeriesSummaryItem } from "@/features/hoondok/types";
+import ItemDialog from "@/features/hoondok/voice-skip/item-dialog";
+import ItemList from "@/features/hoondok/voice-skip/item-list";
+import { cn } from "@/lib/utils";
 
 const EMPTY: ContentRightInput = {
   volume: "",
@@ -34,6 +37,7 @@ const EMPTY: ContentRightInput = {
   scope_jeongseong: false,
   note: "",
 };
+const TABS = { rights: "저작물별 현황", skip: "낭독 제외 항목" } as const;
 
 // 등급 선택지는 "코드 + 한국어 라벨"로 보인다. R 의 라벨("권리 확인 중")에는 코드가 없어 앞에 붙인다.
 function gradeOptionLabel(grade: (typeof GRADES)[number]): string {
@@ -43,6 +47,9 @@ function gradeOptionLabel(grade: (typeof GRADES)[number]): string {
 
 export default function ContentRightsPage() {
   const queryClient = useQueryClient();
+  const [tab, setTab] = useState<keyof typeof TABS>("rights");
+  // 고치는 중인 낭독 제외 항목. "new" 는 새 항목이다.
+  const [editingItem, setEditingItem] = useState<VoiceSkipItemResponse | "new" | null>(null);
   const query = useQuery({ queryKey: contentRightsKey, queryFn: rightsAPI.list });
   const summaryQuery = useQuery({
     queryKey: contentRightsSeriesKey,
@@ -98,15 +105,55 @@ export default function ContentRightsPage() {
       <AdminPageHeader
         title="훈독 권리 원장"
         actions={
-          <Button type="button" onClick={(event) => openForm(event.currentTarget)}>
-            <Plus aria-hidden="true" /> 권리 등록
-          </Button>
+          tab === "rights" ? (
+            <Button type="button" onClick={(event) => openForm(event.currentTarget)}>
+              <Plus aria-hidden="true" /> 권리 등록
+            </Button>
+          ) : (
+            <Button type="button" onClick={() => setEditingItem("new")}>
+              <Plus aria-hidden="true" /> 항목 추가
+            </Button>
+          )
         }
       />
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">저작물별 현황</h2>
-        <SeriesSummary query={summaryQuery} onBulk={setBulkTarget} />
-      </section>
+      <nav aria-label="훈독 권리 관리" className="flex gap-6 border-b">
+        {(Object.keys(TABS) as (keyof typeof TABS)[]).map((key) => (
+          <button
+            type="button"
+            key={key}
+            aria-current={tab === key ? "page" : undefined}
+            onClick={() => {
+              setTab(key);
+              setMessage("");
+            }}
+            className={cn(
+              "min-h-11 whitespace-nowrap border-b-2 border-transparent px-1 text-sm font-medium text-muted-foreground hover:text-foreground",
+              tab === key && "border-primary font-semibold text-foreground",
+            )}
+          >
+            {TABS[key]}
+          </button>
+        ))}
+      </nav>
+      {tab === "skip" ? (
+        <section className="space-y-3">
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold">낭독 제외 항목</h2>
+            <p className="text-sm text-muted-foreground">
+              이름과 정규식은 모든 책이 함께 씁니다. 읽을지 말지는 ‘저작물별 현황’의 ‘설정’에서 책마다 정합니다.
+            </p>
+          </div>
+          <ItemList onEdit={setEditingItem} />
+        </section>
+      ) : (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">저작물별 현황</h2>
+          <SeriesSummary query={summaryQuery} onBulk={setBulkTarget} />
+        </section>
+      )}
+      {editingItem ? (
+        <ItemDialog item={editingItem === "new" ? null : editingItem} onClose={() => setEditingItem(null)} />
+      ) : null}
       {bulkTarget ? (
         <BulkRightsDialog
           key={bulkTarget.series}
@@ -266,7 +313,11 @@ export default function ContentRightsPage() {
           {message}
         </p>
       ) : null}
-      <section aria-labelledby="rights-list-heading" className="min-w-0 overflow-hidden rounded-lg border bg-card">
+      <section
+        aria-labelledby="rights-list-heading"
+        hidden={tab !== "rights"}
+        className="min-w-0 overflow-hidden rounded-lg border bg-card"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
           <h2 id="rights-list-heading" className="font-semibold">
             권리 기록{" "}

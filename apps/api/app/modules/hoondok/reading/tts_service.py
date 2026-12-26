@@ -218,8 +218,8 @@ class TtsService:
     async def chunk_audio(self, chunk_id: str, voice: str, user_id: uuid.UUID) -> TtsAudio:
         """원문 뷰 단락 1개. full_text 허용 저작물만."""
         spec = await self._check(voice)
-        text = await self.reader.chunk_display_text(chunk_id)
-        if not text:
+        text = await self.reader.chunk_spoken_text(chunk_id)
+        if not text or not text.strip():
             raise self._not_found()
         return await self._audio(voice, spec, text, user_id)
 
@@ -232,7 +232,7 @@ class TtsService:
         권리·본문·번호 확인은 그 전에 똑같이 한다.
         """
         spec = await self._check(voice)
-        text = await self.reader.chunk_display_text(chunk_id)
+        text = await self.reader.chunk_spoken_text(chunk_id)
         sentences = split_sentences(normalize_for_speech(text or ""))
         if not 0 <= index < len(sentences):
             raise self._not_found()

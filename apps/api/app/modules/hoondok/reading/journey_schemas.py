@@ -6,8 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.modules.hoondok.reading.library_schemas import LibraryCategoryPublic, LibraryWork, WordSection
 from app.modules.hoondok.practice.schemas import AuthorityGrade, DailyReadingPublic, TodayStatus
+from app.modules.hoondok.reading.library_schemas import LibraryCategoryPublic, LibraryWork, WordSection
 
 
 class ContentRightInput(BaseModel):
@@ -64,6 +64,13 @@ class LibraryResponse(BaseModel):
     categories: list[LibraryCategoryPublic] = Field(default_factory=list)
 
 
+class SkipRange(BaseModel):
+    """낭독이 건너뛰는 글자 — display_text 위치, 끝 배타."""
+
+    start: int
+    end: int
+
+
 class WordChunk(BaseModel):
     chunk_id: str
     chunk_index: int
@@ -79,6 +86,8 @@ class WordChunk(BaseModel):
     # 화면에서 감출 문단의 시작 오프셋(display_text 기준) — 책 안 차례 쪽, 쪽 이동 찌꺼기("back"), 구분선.
     # 글자는 그대로 두고 보이지만 않게 한다 (API-HD-016).
     hidden_starts: list[int] = Field(default_factory=list)
+    # 이 책이 소리로 읽지 않는 글자. 화면은 흐리게 보이고 낭독은 뺀다(관리자 낭독 제외 항목, API-HD-157).
+    skip_ranges: list[SkipRange] = Field(default_factory=list)
 
 
 class WordSearchResult(WordChunk):
@@ -115,9 +124,7 @@ class WordsResponse(BaseModel):
 class JeongseongTodayResponse(BaseModel):
     date: date
     status: TodayStatus
-    reason: (
-        Literal["no_period", "upcoming", "no_candidates", "rights_withdrawn"] | None
-    ) = None
+    reason: Literal["no_period", "upcoming", "no_candidates", "rights_withdrawn"] | None = None
     period_id: uuid.UUID | None = None
     reading: DailyReadingPublic | None = None
 

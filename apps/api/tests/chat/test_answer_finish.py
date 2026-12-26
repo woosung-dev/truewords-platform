@@ -164,7 +164,7 @@ async def test_stream_events_and_storage(
     assert sources["message_id"] == str(env.saved[-1].id)
     assert sources["featured_malssum"] == FEATURED
     assert sources["answer_mode"] == ("pastoral" if query == CRISIS else "standard")
-    assert len(sources["sources"][0]["text"]) == 200  # SSE 만 200자로 자른다
+    assert sources["sources"][0]["text"] == env.results[0].text  # 근거 카드에 문단 전체를 보낸다
     assert events[-1][1] == {"disclaimer": DISCLAIMER}
 
 

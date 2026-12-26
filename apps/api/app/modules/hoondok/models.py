@@ -4,7 +4,21 @@ ENT-HD-019·020 오늘의 책갈피 (docs/specs/domain/hoondok-entities.md)."""
 import uuid
 from datetime import date, datetime, time
 
-from sqlalchemy import JSON, CheckConstraint, Column, Index, Text, UniqueConstraint, text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    Column,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Table,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
 from sqlmodel import Field, SQLModel
 
 from app.core.common.clock import utcnow
@@ -171,6 +185,26 @@ class SeriesCover(SQLModel, table=True):
     image_filename: str = Field(max_length=100)
     image_mime: str = Field(max_length=40)
     updated_at: datetime = Field(default_factory=utcnow)
+
+
+# ENT-HD-043 낭독 제외 항목 — 이름과 정규식 목록. 모든 책이 함께 쓴다. `is_builtin` 은 마이그레이션이 넣은 항목이라
+# 고칠 수는 있어도 지울 수 없다.
+voice_skip_items = Table(
+    "hoondok_voice_skip_items",
+    SQLModel.metadata,
+    Column("id", Uuid, primary_key=True, default=uuid.uuid4),
+    Column("name", String(20), nullable=False, unique=True),
+    Column("patterns", JSON, nullable=False),
+    Column("is_builtin", Boolean, nullable=False, default=False),
+    Column("sort_order", Integer, nullable=False),
+)
+# ENT-HD-044 책(volume)마다 읽지 않는 항목. 행이 있으면 안 읽고 없으면 읽는다 — 새 책·새 항목은 읽는 상태로 시작한다.
+voice_skip_volumes = Table(
+    "hoondok_voice_skip_volumes",
+    SQLModel.metadata,
+    Column("volume", String(512), primary_key=True),
+    Column("item_id", Uuid, ForeignKey("hoondok_voice_skip_items.id", ondelete="CASCADE"), primary_key=True),
+)
 
 
 class JeongseongReading(SQLModel, table=True):
