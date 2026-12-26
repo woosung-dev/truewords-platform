@@ -29,7 +29,7 @@ from app.modules.pipeline.chunker import chunk_recursive
 from app.modules.pipeline.extractor import extract_text
 from app.modules.pipeline.ingestion_repository import IngestionJobRepository
 from app.modules.pipeline.ingestor import ingest_chunks
-from app.modules.pipeline.metadata import classify_book_series, extract_metadata
+from app.modules.pipeline.metadata import extract_metadata
 from app.modules.qdrant.filters import field_match_any
 
 logger = logging.getLogger(__name__)
@@ -272,17 +272,11 @@ def _run_file_standard(
             return
 
         # 5. 문서 청킹 — Phase 2.4 운영 기본 (dev-log 51) Recursive 700/150
-        # + Phase 3 dev-log 53 권고 — book_series 자동 분류
-        book_series = classify_book_series(file_path)
         chunks = chunk_recursive(text, volume=volume, source=source, title=meta["title"], date=meta["date"])
-        if book_series:
-            for c in chunks:
-                c.book_series = book_series
         logger.info(
-            "[%s] 청킹 완료 (%d개 청크, recursive, book_series=%r)",
+            "[%s] 청킹 완료 (%d개 청크, recursive)",
             volume_key,
             len(chunks),
-            book_series,
         )
 
         # 6. ADR-30 P1: COMPLETED 재업로드와 내용이 바뀐 재업로드는 reset 후 0부터 적재. start_chunk 자동 재개를

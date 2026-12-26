@@ -18,7 +18,7 @@ _DATE_PATTERNS = [
 ]
 
 # 책 시리즈 분류 — 같은 권번호("001")라도 다른 책일 수 있어
-# Phase 3 dev-log 53 권고로 별도 필드 분리. payload 확장 필드 (extra="ignore" 활용).
+# Phase 3 dev-log 53 권고로 별도 값으로 분리. 적재 payload 에는 넣지 않고 권리 원장 시드 스크립트가 쓴다.
 _BOOK_SERIES_RULES = [
     (["참어머님말씀", "참어머님 말씀정선집", "참어머님 말씀"], "mother_anthology"),
     (["문선명선생 말씀선집", "말씀선집"], "father_anthology"),
@@ -73,7 +73,7 @@ def classify_book_series(filepath: Path) -> str:
     """폴더/파일명 기반 책 시리즈 분류 — Phase 3 dev-log 53 권고.
 
     같은 권번호("001")라도 다른 책일 수 있어 (참어머님 말씀정선집 1권 vs
-    문선명선생 말씀선집 001권) 별도 필드로 분리. payload 확장 필드.
+    문선명선생 말씀선집 001권) 별도 값으로 분리. 적재 payload 에는 넣지 않는다.
 
     매칭 실패 시 빈 문자열.
     """

@@ -52,8 +52,6 @@ export type JeongseongDayProgress = {
   day: number;
   /** 오늘 뒤로 남은 날 수 (0 이면 오늘이 마지막 날) */
   remainingDays: number;
-  /** 막대 길이 % = 일차 / 기간 */
-  percent: number;
 };
 
 /**
@@ -67,7 +65,7 @@ export function jeongseongDayProgress(
   if (period.progress.state === "upcoming") return null;
   const duration = period.duration_days;
   const day = Math.min(Math.max(duration - period.progress.remaining_days, 1), duration);
-  return { day, remainingDays: duration - day, percent: Math.round((day * 100) / duration) };
+  return { day, remainingDays: duration - day };
 }
 
 export type ThemeJeongseongState =

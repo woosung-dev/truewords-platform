@@ -184,14 +184,14 @@ export function MeditateShare({
         훈독 나눔
       </h3>
       {canManage && (
-        <div className="md-nanum__views" role="group" aria-label="훈독 나눔 보기">
+        <fieldset className="md-nanum__views" aria-label="훈독 나눔 보기">
           <button type="button" aria-pressed={!showMine} onClick={() => setMineOnly(false)}>
             전체
           </button>
           <button type="button" aria-pressed={showMine} onClick={() => setMineOnly(true)}>
             내 나눔
           </button>
-        </div>
+        </fieldset>
       )}
       {!isLoading && !user && (
         <p className="md-nanum__note">

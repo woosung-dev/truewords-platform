@@ -32,7 +32,6 @@ vi.mock("@/features/hoondok/ask/public-api", async (original) => ({
     list: vi.fn(),
     detail: vi.fn(),
     submit: vi.fn(),
-    mine: vi.fn(),
     remove: vi.fn(),
     recordView: vi.fn(),
     bookmark: vi.fn(),

@@ -30,7 +30,6 @@ def execution(tmp_path, monkeypatch):
         "extract_metadata",
         Mock(return_value={"volume": "v", "title": "제목", "date": ""}),
     )
-    monkeypatch.setattr(service, "classify_book_series", Mock(return_value=""))
     monkeypatch.setattr(service, "chunk_recursive", Mock(return_value=[object(), object(), object()]))
     snapshot = AsyncMock(return_value=(["B"], 0))
     monkeypatch.setattr(service, "_get_existing_snapshot", snapshot)

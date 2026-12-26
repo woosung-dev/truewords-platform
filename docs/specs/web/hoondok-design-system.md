@@ -63,13 +63,13 @@
 - 액센트는 **한 화면에 목적 하나**. 활성 탭·주 버튼·진행 바가 동시에 액센트일 수 있으나, 새로운 의미에 액센트를 더 배정하지 않는다(연속일 숫자는 쓰지 않는다, 2026-12-16 `DEC-PWA-034`).
 - 초록(`--ok*`)은 **완료**와 **정본 등급(O1·O2)** 두 곳에만 쓴다 (2026-09-16 `DES-PWA-003-Q1` 확정). 성공 토스트·유효성 통과·오류 없음 표시에는 쓰지 않는다.
 - 상태를 색으로만 알리지 않는다(§3.3). 모든 색 상태에는 아이콘·텍스트·형태 중 하나가 동반된다.
-- 그라데이션은 사진 위 veil(`.shot::after`)과 아래 예외 표의 것뿐이다. 버튼·카드 표면·화면 배경에 그라데이션을 쓰지 않는다.
+- 그라데이션은 사진 위 veil과 아래 예외 표의 것뿐이다. 버튼·카드 표면·화면 배경에 그라데이션을 쓰지 않는다.
 
 **정해 둔 예외 (2026-11-02, 운영 CSS 와 맞춤).** 아래는 이미 구현에 있고 이 문서가 허용하는 것이다. 새 예외는 구현 전에 이 표에 먼저 적는다.
 
 | 예외 | 어디 | 이유 |
 |---|---|---|
-| 책갈피·서가 일러스트 팔레트 | `hoondok.css` 첫 토큰 블록의 `--card-paper`·`--pages`·`--pages-line`·`--plate-line`·`--env-*`(받는 순간 봉투)·`--table`·`--table-2`·`--shelf`·`--shelf-2`·`--tassel`·`--rib-heart`, 사진 카드·책장 `--espresso`·`--gold`·`--gold-2`·`--gold-ink`·`--photo-*`·`--book-1~6`·`--book-ink`·`--shelf-wall*`, 알파 단계 `--paper-tint`·`--umber-7`·`--sheen-*`·`--photo-shade-*` | 책·책갈피·봉투·탁자·서가·사진 카드를 그리는 그림 색이다. UI 상태 색이 아니므로 액센트 규칙과 글자 대비 판정의 대상이 아니다 |
+| 책갈피·서가 일러스트 팔레트 | `hoondok.css` 첫 토큰 블록의 `--card-paper`·`--pages`·`--pages-line`·`--plate-line`·`--env-*`(받는 순간 봉투)·`--shelf-2`·`--tassel`·`--rib-heart`, 사진 카드·책장 `--espresso`·`--gold`·`--gold-2`·`--gold-ink`·`--photo-*`·`--book-1~6`·`--book-ink`·`--shelf-wall*`, 알파 단계 `--umber-7`·`--sheen-*`·`--photo-shade-*` | 책·책갈피·봉투·탁자·서가·사진 카드를 그리는 그림 색이다. UI 상태 색이 아니므로 액센트 규칙과 글자 대비 판정의 대상이 아니다 |
 | 일러스트 그라데이션 | `_hoondok/cards.css` 의 리본 술 장식(`.rib__tas`), 받는 순간 봉투의 종이 음영(`.bmk-env__*`), 카드 종이 질감과 가장자리 마스크(`.bm::before`·`.bm__leaves`·`.bm__cup`), 탁자·서가 판(`.bm__table`·`.bks-shelf__board`) | 질감과 입체를 그리는 장식이다. 버튼·카드 표면에는 쓰지 않는다 |
 | 강조 밑줄 | `.wd-card-ul` 의 `linear-gradient(transparent 62%, var(--accent-soft) 62%)` | 글자 아래쪽만 칠하는 형광 밑줄. 색은 `--accent-soft` 한 가지다 |
 | 진행 링 | 미니 플레이어 `.wd-mini__pp::before` 의 `conic-gradient` + 링 모양 `mask` | 듣기 진행률을 원 둘레로 보인다 |
@@ -238,8 +238,8 @@ font-family: "Pretendard Hoondok", "Pretendard Variable", Pretendard, -apple-sys
 |---|---|
 | `sky-dawn.webp`·`sky-day.webp`·`sky-dusk.webp`·`sky-night.webp` | 네 단계 훈독 표지·마침 머리(`.pagesky--md`)와 단계 띠(`.md-topsky`)의 시간대 하늘 |
 
-히어로는 1440×900, 썸네일은 720×450 WebP 다. 그림은 `photos/` 에만 둔다 — `next.config.ts` 의 옛 `/hoondok/*` 주소 리다이렉트가 예외 폴더(photos·icons 등) 밖의 파일을 다른 주소로 보낸다. 파일명을 바꿀 때만 캐시가 갱신되도록 `next.config.ts` 가 `/hoondok/photos/:path*` 에 `immutable` 을 준다. 용량 때문에 서비스워커 precache 에는 넣지 않는다 — 오프라인이면 `.shot` 의 `--ink` 바탕이 남고 흰 글자는 그대로 읽힌다.
-- **모션**: 전환은 시트 등장 220ms, 체크 전환 150ms, 버튼 누름 120ms, 토글 150ms 를 기준으로 한다. `@keyframes` 목록(2026-11-09 기준): 공용 `hoondok-spin`(스피너)·`hoondok-sheet-up`(시트)·`hoondok-menu-in`(메뉴 패널), 책갈피 `hoondok-bm-sway`(홈 대기 중 금색 리본 2회 흔들림)·`hoondok-pc-pulse`(사진 카드 미리보기 불러오는 중), 서고·리더 `wd-arrive`(이어 읽기로 도착한 단락 표시)·`wd-skel-pulse`(스켈레톤)·`hl-bar-in`(형광펜 막대)·`rd-toast-in`(리더 토스트)·`wd-dock-pop`(미니 플레이어 등장)·`wd-ring-pop`·`wd-check-draw`(다 읽음 체크), 부엉이 마스코트 `hoondok-owl-settle`(놓일 때 1회)·`hoondok-owl-breathe`(AI 대기 중 2회, 플래그 `NEXT_PUBLIC_HOONDOK_MASCOT`), 홈 하늘 `hoondok-sky-twinkle`(잔별)·`hoondok-sky-drift`(은하수 띠·구름 260초)·`hoondok-sky-fade`(별자리 선)·`hoondok-sky-pop`(훈독한 날 별 1회)·`hoondok-sky-cloud`(구름)·`hoondok-sky-halo`(해무리)·`hoondok-sky-snow`(눈)·`hoondok-sky-starglow`(금색 별)·`hoondok-sky-ring`(오늘 고리)·`hoondok-scene-smoke`(굴뚝 연기)·`hoondok-owl-rest`(판 위 부엉이 느린 숨)·`hoondok-candle-flame`(촛불). 새 키프레임은 이 목록에 먼저 더한다. `prefers-reduced-motion: reduce`에서 스피너를 뺀 애니메이션과 전환을 모두 끈다(시안이 이미 구현).
+히어로는 1440×900, 썸네일은 720×450 WebP 다. 그림은 `photos/` 에만 둔다 — `next.config.ts` 의 옛 `/hoondok/*` 주소 리다이렉트가 예외 폴더(photos·icons 등) 밖의 파일을 다른 주소로 보낸다. 파일명을 바꿀 때만 캐시가 갱신되도록 `next.config.ts` 가 `/hoondok/photos/:path*` 에 `immutable` 을 준다. 용량 때문에 서비스워커 precache 에는 넣지 않는다 — 오프라인이면 그림 없이 하늘 바탕색만 남고 글자는 그대로 읽힌다.
+- **모션**: 전환은 시트 등장 220ms, 체크 전환 150ms, 버튼 누름 120ms, 토글 150ms 를 기준으로 한다. `@keyframes` 목록(2026-11-09 기준): 공용 `hoondok-spin`(스피너)·`hoondok-sheet-up`(시트)·`hoondok-menu-in`(메뉴 패널), 책갈피 `hoondok-bm-sway`(홈 대기 중 금색 리본 2회 흔들림)·`hoondok-pc-pulse`(사진 카드 미리보기 불러오는 중), 서고·리더 `wd-arrive`(이어 읽기로 도착한 단락 표시)·`wd-skel-pulse`(스켈레톤)·`hl-bar-in`(형광펜 막대)·`rd-toast-in`(리더 토스트)·`wd-dock-pop`(미니 플레이어 등장)·`wd-ring-pop`·`wd-check-draw`(다 읽음 체크), 부엉이 마스코트 `hoondok-owl-settle`(놓일 때 1회)·`hoondok-owl-breathe`(AI 대기 중 2회, 플래그 `NEXT_PUBLIC_HOONDOK_MASCOT`), 홈 하늘 `hoondok-sky-twinkle`(잔별)·`hoondok-sky-drift`(은하수 띠·구름 260초)·`hoondok-sky-fade`(별자리 선)·`hoondok-sky-pop`(훈독한 날 별 1회)·`hoondok-sky-cloud`(구름)·`hoondok-sky-halo`(해무리)·`hoondok-sky-snow`(눈)·`hoondok-sky-starglow`(금색 별)·`hoondok-sky-ring`(오늘 고리)·`hoondok-scene-smoke`(굴뚝 연기)·`hoondok-owl-rest`(판 위 부엉이 느린 숨). 새 키프레임은 이 목록에 먼저 더한다. `prefers-reduced-motion: reduce`에서 스피너를 뺀 애니메이션과 전환을 모두 끈다(시안이 이미 구현).
 
 ### 1.7 앱 아이콘·설치 메타 (2026-09-19, PLAN-HD-001 Phase 3 C)
 

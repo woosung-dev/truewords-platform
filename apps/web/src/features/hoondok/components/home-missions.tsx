@@ -14,7 +14,7 @@ import { useKstDate } from "@/features/hoondok/use-kst-date";
 import { useMissionCompletion, useSummary } from "@/features/hoondok/use-missions";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 
-// 실천 카드 아이콘 — Phosphor duotone. 칸 색은 home.css 의 .mission__ic--glyph
+// 실천 카드 아이콘 — Phosphor duotone. 칸 색은 hoondok.css·home.css 의 .mission__ic
 const READ_ICON = <BookOpenTextIcon size={23} weight="duotone" aria-hidden="true" />;
 
 /** 오늘 편성이 정해지기 전 실천 카드 자리. 불러오는 중 카드 높이만 지킨다 */

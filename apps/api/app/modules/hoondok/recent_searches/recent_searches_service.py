@@ -11,6 +11,7 @@ from datetime import timedelta
 from sqlalchemy.exc import IntegrityError
 
 from app.core.common.clock import utcnow
+from app.core.errors import NotFoundError
 from app.modules.hoondok.recent_search_models import RecentSearchRow
 from app.modules.hoondok.recent_searches.recent_searches_repository import RecentSearchRepository
 from app.modules.hoondok.recent_searches.recent_searches_schemas import (
@@ -19,10 +20,6 @@ from app.modules.hoondok.recent_searches.recent_searches_schemas import (
     RecentSearches,
     RecentSearchesInput,
 )
-
-
-class RecentSearchNotFound(Exception):
-    """없거나 남의 것 — 라우터가 404 로 바꾼다."""
 
 
 class RecentSearchService:
@@ -56,7 +53,7 @@ class RecentSearchService:
 
     async def delete_one(self, user_id: uuid.UUID, search_id: uuid.UUID) -> None:
         if not await self.repo.delete_one(user_id, search_id):
-            raise RecentSearchNotFound
+            raise NotFoundError("최근 검색을 찾을 수 없습니다")
         await self.repo.commit()
 
     async def clear(self, user_id: uuid.UUID) -> None:

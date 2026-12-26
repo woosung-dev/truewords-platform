@@ -310,17 +310,17 @@ describe("정성 날짜 기준 진행 jeongseongDayProgress", () => {
   });
 
   it("일차 = 기간 − 남은 날 (읽은 날 수와 무관)", () => {
-    expect(jeongseongDayProgress(period(20))).toEqual({ day: 1, remainingDays: 20, percent: 5 });
-    expect(jeongseongDayProgress(period(13))).toEqual({ day: 8, remainingDays: 13, percent: 38 });
+    expect(jeongseongDayProgress(period(20))).toEqual({ day: 1, remainingDays: 20 });
+    expect(jeongseongDayProgress(period(13))).toEqual({ day: 8, remainingDays: 13 });
     expect(
       jeongseongDayProgress({ duration_days: 21, progress: { ...PERIOD.progress, done_days: 0, percent: 0 } }),
-    ).toEqual({ day: 7, remainingDays: 14, percent: 33 });
+    ).toEqual({ day: 7, remainingDays: 14 });
   });
 
   it("마지막 날은 기간일차, 끝난 뒤에도 마지막 날에 멈추고, 1일 정성도 1일째다", () => {
-    expect(jeongseongDayProgress(period(0))).toEqual({ day: 21, remainingDays: 0, percent: 100 });
-    expect(jeongseongDayProgress(period(0, "completed", 7))).toEqual({ day: 7, remainingDays: 0, percent: 100 });
-    expect(jeongseongDayProgress(period(0, "active", 1))).toEqual({ day: 1, remainingDays: 0, percent: 100 });
+    expect(jeongseongDayProgress(period(0))).toEqual({ day: 21, remainingDays: 0 });
+    expect(jeongseongDayProgress(period(0, "completed", 7))).toEqual({ day: 7, remainingDays: 0 });
+    expect(jeongseongDayProgress(period(0, "active", 1))).toEqual({ day: 1, remainingDays: 0 });
   });
 
   it("시작 전이면 null", () => {

@@ -1330,7 +1330,10 @@
   .md-nanum__views {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    margin-bottom: 16px;
+    min-width: 0;
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
     border-bottom: 1px solid var(--line);
   }
   .md-nanum__views button {
@@ -1738,18 +1741,7 @@
       right: max(34px, calc(50% - var(--measure-read) / 2 + 32px));
     }
   }
-  /* ---------- 홈 "오늘의 실천" 훈독 항목 (실천 카드 + 읽는 부엉이 + 네 칸 진행 막대) ---------- */
-  .mission--hd .mission__meta b {
-    color: var(--accent-strong);
-    font-weight: 600;
-  }
-  .mission--hd[data-done] .mission__meta b {
-    color: var(--ok-strong);
-  }
-  .mission--hd .mission__ic img {
-    width: 44px;
-    height: 44px;
-  }
+  /* ---------- 홈 훈독 판의 네 칸 진행 막대 ---------- */
   .mission__dots {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
