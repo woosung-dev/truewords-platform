@@ -72,7 +72,7 @@ import { ReaderToast, useReaderToast } from "./reader-toast";
 import { type ReaderAction, readerTools } from "./reader-tools";
 import { ReadingEnd, type ReadingEndPlace } from "./reading-end";
 import { SummaryScreen } from "./summary-screen";
-import { Verse, visibleText } from "./verse";
+import { spokenText, Verse, visibleText } from "./verse";
 import { tocLabel, WordsToc } from "./words-toc";
 
 /** 열린 시트 하나. 대상이 있는 시트는 그 값을 함께 든다 — 종류와 대상이 어긋날 수 없다 */
@@ -134,11 +134,15 @@ function scrollIfOffscreen(id: string) {
 function bodyOf(doc: WordsResponse): WordChunk[] {
   return doc.chunks.filter((chunk) => chunk.view_end == null);
 }
-/** 듣기는 단락(청크)마다 표시 텍스트를 읽는다. AI 목소리는 청크 id 만 보낸다 — 서버가 같은 글을 찾아 합성한다. */
+/** 듣는 단락. 모든 글자가 낭독 제외(skip_ranges)라 읽을 말이 남지 않은 단락은 건너뛴다. */
+function listenedOf(doc: WordsResponse): WordChunk[] {
+  return bodyOf(doc).filter((chunk) => !chunk.skip_ranges?.length || /[\p{L}\p{N}]/u.test(spokenText(chunk)));
+}
+/** 듣기는 단락(청크)마다 낭독할 글을 읽는다. AI 목소리는 청크 id 만 보낸다 — 서버가 같은 글을 찾아 합성한다. */
 function listenSection(doc: WordsResponse): ListenSection {
   return {
     page: doc.page,
-    paragraphs: bodyOf(doc).map((chunk) => ({ id: chunk.chunk_id, text: visibleText(chunk) })),
+    paragraphs: listenedOf(doc).map((chunk) => ({ id: chunk.chunk_id, text: spokenText(chunk) })),
     hasNext: doc.page < doc.total_pages,
   };
 }
@@ -279,6 +283,7 @@ export function WordsScreen({
     [highlights.items, docChunks],
   );
   const bodyChunks = useMemo(() => (doc ? bodyOf(doc) : []), [doc]);
+  const listenedChunks = useMemo(() => (doc ? listenedOf(doc) : []), [doc]);
   // 구간 분량 — 꼬리(view_end) 청크까지 포함한 보이는 글자 수. 렌더마다 단락을 다시 나누지 않게 기억한다
   const pageChars = useMemo(
     () => (docChunks ?? []).reduce((sum, chunk) => sum + visibleText(chunk).length, 0),
@@ -313,7 +318,9 @@ export function WordsScreen({
     router.replace(wordsPageHref(volume, readingPage));
   }, [readingKey, readingPage, lastPage, isLayerOpen, follow, router, volume]);
   const speakingIndex =
-    readingPage !== null && readingPage === lastPage ? (bodyChunks[reader.currentIndex]?.chunk_index ?? null) : null;
+    readingPage !== null && readingPage === lastPage
+      ? (listenedChunks[reader.currentIndex]?.chunk_index ?? null)
+      : null;
   // 듣는 시간이 다 돼 멈추면 접힌 듣기 바를 한 번 펴서 멈춘 까닭과 ▶ 를 보여 준다. 그 뒤 내리면 평소처럼 접힌다.
   const isRested = reader.restedMinutes !== null;
   useEffect(() => {
@@ -380,6 +387,10 @@ export function WordsScreen({
         .join(" › ")
     : "";
   const selectedChunk = doc.chunks.find((chunk) => chunk.chunk_id === selectedChunkId) ?? null;
+  // 모든 글자가 낭독 제외인 단락을 고르면 그다음 단락부터 읽는다
+  const listenFrom = selectedChunk
+    ? listenedChunks.findIndex((chunk) => chunk.chunk_index >= selectedChunk.chunk_index)
+    : -1;
   // 지금 칸의 공개 요약 — 머리 표지와 같은 기준. 장은 그 아래 절 요약까지, 절은 그 절 요약만. 전체 화면 요약이 글로 보인다.
   const sectionMarks = summariesAt(summaries.data ?? [], tocSections, currentSection?.position);
   const sectionSummaries = sectionMarks.items;
@@ -939,10 +950,10 @@ export function WordsScreen({
           onPaintWhole={(color) => paintWholeChunk(selectedChunk, color)}
           onClose={closeSheet}
           onListenFrom={
-            reader.isSupported && !reader.isResolving
+            reader.isSupported && !reader.isResolving && listenFrom >= 0
               ? () => {
                   // iOS 는 제스처 안에서 시작한 재생만 허용한다 — 누른 핸들러에서 바로 부른다.
-                  reader.play(bodyChunks.indexOf(selectedChunk));
+                  reader.play(listenFrom);
                   setSheet(null);
                 }
               : undefined

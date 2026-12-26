@@ -32,6 +32,7 @@ from app.modules.hoondok.reading.library_schemas import LibraryCategoryPublic, L
 from app.modules.hoondok.reading.library_series import series_title
 from app.modules.hoondok.reading.library_service import cover_url, majority_grade
 from app.modules.hoondok.reading.reading_content import ReaderContent
+from app.modules.hoondok.voice_skip.voice_skip_repository import VoiceSkipRepository
 from app.modules.qdrant import RawQdrantClient
 from app.modules.search.exceptions import SearchFailedError
 from app.modules.search.hybrid import (
@@ -50,6 +51,7 @@ class JourneyService:
         search_fn: Callable[..., Awaitable[list[SearchResult]]] = hybrid_search,
         library: LibraryRepository | None = None,
         categories: LibraryCategoryRepository | None = None,
+        skips: VoiceSkipRepository | None = None,
     ) -> None:
         self.repo, self.client, self.periods = repo, client, periods
         self.today_fn, self.search_fn = today_fn, search_fn
@@ -57,6 +59,8 @@ class JourneyService:
         self.sections = library
         # 서고 분류(ENT-HD-041·042). 없으면 분류 없이 내려 화면은 분류 줄을 숨긴다.
         self.categories = categories
+        # 낭독 제외 설정(ENT-HD-043·044). 없으면 API-HD-016 의 skip_ranges 는 늘 비어 있다.
+        self.skips = skips
 
     async def allowed(
         self, scope: Literal["scope_search", "scope_full_text", "scope_jeongseong"]
@@ -163,7 +167,8 @@ class JourneyService:
         section: int | None = None,
         at: int | None = None,
     ) -> WordsResponse:
-        return await ReaderContent(self.repo, self.client, self.sections).words(volume, page, chunk_id, section, at)
+        reader = ReaderContent(self.repo, self.client, self.sections, self.skips)
+        return await reader.words(volume, page, chunk_id, section, at)
 
     async def today(self, user_id: uuid.UUID) -> JeongseongTodayResponse:
         today = self.today_fn()

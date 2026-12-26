@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SERIES_TITLE } from "../labels";
 import type { SeriesSummaryItem } from "../types";
+import SeriesSkipCell from "../voice-skip/series-skip-cell";
 import SeriesCoverCell from "./series-cover-cell";
 
 const COUNTS = [
@@ -21,7 +22,7 @@ interface Props {
   onBulk: (item: SeriesSummaryItem) => void;
 }
 
-/** API-HD-028 시리즈 요약표. 청크 수는 시드가 채우기 전까지 null 이라 "—" 로 둔다. 표지 칸은 API-HD-092. */
+/** API-HD-028 시리즈 요약표. 청크 수는 시드가 채우기 전까지 null 이라 "—" 로 둔다. 표지 칸은 API-HD-092, 낭독 제외 항목 칸은 API-HD-157. */
 export default function SeriesSummary({ query, onBulk }: Props) {
   if (query.isPending) return <p role="status">시리즈 요약을 불러오는 중입니다.</p>;
   if (query.isError) {
@@ -43,11 +44,12 @@ export default function SeriesSummary({ query, onBulk }: Props) {
   }
   return (
     <Card className="@container p-0">
-      <Table className="@max-[36rem]:block">
-        <TableHeader className="@max-[36rem]:sr-only">
+      <Table className="@max-[45rem]:block">
+        <TableHeader className="@max-[45rem]:sr-only">
           <TableRow>
             <TableHead>저작물</TableHead>
             <TableHead>표지</TableHead>
+            <TableHead>낭독 제외 항목</TableHead>
             {COUNTS.map(([key, label]) => (
               <TableHead key={key} className="text-right">
                 {label}
@@ -56,25 +58,29 @@ export default function SeriesSummary({ query, onBulk }: Props) {
             <TableHead />
           </TableRow>
         </TableHeader>
-        <TableBody className="@max-[36rem]:block">
+        <TableBody className="@max-[45rem]:block">
           {query.data.items.map((item) => (
             <TableRow
               key={item.series}
-              className="@max-[36rem]:grid @max-[36rem]:grid-cols-3 @max-[36rem]:items-center @max-[36rem]:gap-2 @max-[36rem]:p-4 @max-[36rem]:[&>td]:p-0"
+              className="@max-[45rem]:grid @max-[45rem]:grid-cols-3 @max-[45rem]:items-center @max-[45rem]:gap-2 @max-[45rem]:p-4 @max-[45rem]:[&>td]:p-0"
             >
-              <TableCell className="font-medium @max-[36rem]:col-span-2 @max-[36rem]:whitespace-normal">
+              <TableCell className="min-w-32 whitespace-normal font-medium @max-[45rem]:col-span-2">
                 {item.title || SERIES_TITLE[item.series] || item.series}
               </TableCell>
-              <TableCell className="@max-[36rem]:col-span-3">
+              <TableCell className="@max-[45rem]:col-span-3">
                 <SeriesCoverCell item={item} title={item.title || SERIES_TITLE[item.series] || item.series} />
               </TableCell>
+              <TableCell className="@max-[45rem]:col-span-3">
+                <span className="hidden text-xs text-muted-foreground @max-[45rem]:block">낭독 제외 항목</span>
+                <SeriesSkipCell series={item.series} title={item.title || SERIES_TITLE[item.series] || item.series} />
+              </TableCell>
               {COUNTS.map(([key, label]) => (
-                <TableCell key={key} className="text-right tabular-nums @max-[36rem]:text-left">
-                  <span className="hidden text-xs text-muted-foreground @max-[36rem]:block">{label}</span>
+                <TableCell key={key} className="text-right tabular-nums @max-[45rem]:text-left">
+                  <span className="hidden text-xs text-muted-foreground @max-[45rem]:block">{label}</span>
                   {item[key] ?? "—"}
                 </TableCell>
               ))}
-              <TableCell className="text-right @max-[36rem]:col-start-3 @max-[36rem]:row-start-1">
+              <TableCell className="text-right @max-[45rem]:col-start-3 @max-[45rem]:row-start-1">
                 <Button
                   type="button"
                   variant="outline"

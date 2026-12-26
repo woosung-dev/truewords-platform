@@ -8,11 +8,12 @@ from fastapi import HTTPException
 
 from app.modules.hoondok.models import ContentRight
 from app.modules.hoondok.reading.reading_content import ReaderContent
+from app.modules.hoondok.voice_skip import ranges
 
 OVERLAP = "겹치는 문장이 여기 있습니다. 앞 청크의 끝과 이 청크의 시작이 같은 글입니다."
 
 
-def reader(texts=None, total=22):
+def reader(texts=None, total=22, patterns=None):
     texts = texts or {
         20: "페이지 첫 문장입니다. " + OVERLAP,
         21: OVERLAP + " 새로운 문장입니다." * 10,
@@ -49,7 +50,9 @@ def reader(texts=None, total=22):
         ),
         release=AsyncMock(),
     )
-    return ReaderContent(repo, client), repo
+    skips = AsyncMock()
+    skips.patterns_of.return_value = patterns or []
+    return ReaderContent(repo, client, skips=skips), repo
 
 
 @pytest.mark.asyncio
@@ -59,9 +62,34 @@ async def test_page_and_audio_share_text():
     page = await content.words("v", 8, None)
     assert [chunk.chunk_index for chunk in page.chunks] == [21]
     for chunk in page.chunks:
-        assert chunk.display_text == await content.chunk_display_text(chunk.chunk_id)
+        assert chunk.display_text == await content.chunk_spoken_text(chunk.chunk_id)
     assert page.chunks[0].display_text.startswith("새로운 문장입니다.")
     assert "겹치는" not in page.chunks[0].display_text
+
+
+@pytest.mark.asyncio
+async def test_dimmed_letters_are_exactly_the_ones_not_spoken():
+    """흐리게 보이는 글자와 소리에서 빠지는 글자가 같다 — 출처가 두 청크에 걸쳐 잘려도."""
+    texts = {
+        0: "하나님은 부모이십니다. (12-34, 1959.1.2) 참사랑의 근원입니다. (140-316, 86.2.14, p.",
+        1: "89) 다음 말씀입니다.",
+    }
+    content, _ = reader(texts, total=2, patterns=[r"\([^()]*\d-\s*\d[^()]*\)"])
+    page = await content.words("v", 1, None)
+    skipped = [[c.display_text[r.start : r.end] for r in c.skip_ranges] for c in page.chunks]
+    assert skipped == [["(12-34, 1959.1.2)", "(140-316, 86.2.14, p."], ["89)"]]
+    for chunk in page.chunks:
+        dimmed = [(r.start, r.end) for r in chunk.skip_ranges]
+        assert await content.chunk_spoken_text(chunk.chunk_id) == ranges.remove(chunk.display_text, dimmed)
+    assert (await content.chunk_spoken_text("1") or "").strip() == "다음 말씀입니다."
+
+
+@pytest.mark.asyncio
+async def test_a_slow_pattern_reads_everything_instead_of_failing():
+    content, _ = reader({0: "a" * 60 + "b"}, total=1, patterns=[r"(a|aa)+$"])
+    page = await content.words("v", 1, None)
+    assert page.chunks[0].skip_ranges == []
+    assert await content.chunk_spoken_text("0") == page.chunks[0].display_text
 
 
 @pytest.mark.asyncio
