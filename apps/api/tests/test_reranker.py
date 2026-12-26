@@ -38,6 +38,23 @@ async def test_rerank_returns_reordered_results():
 
 
 @pytest.mark.asyncio
+async def test_rerank_keeps_tags_and_matched_sources():
+    """점수만 붙이고 나머지 필드는 원본 그대로 둔다."""
+    results = [
+        SearchResult(
+            text="말씀", volume="v", chunk_index=0, score=0.8, source="M", tags=("M", "U"), matched_sources=("U",)
+        )
+    ]
+    gemini_response = json.dumps({"scores": [0.9]})
+
+    with patch("app.modules.search.reranker.generate_text", new_callable=AsyncMock, return_value=gemini_response):
+        [reranked] = await rerank("질문", results)
+
+    assert reranked.rerank_score == 0.9
+    assert (reranked.tags, reranked.matched_sources) == (("M", "U"), ("U",))
+
+
+@pytest.mark.asyncio
 async def test_rerank_respects_top_k():
     results = _make_results()
     gemini_response = json.dumps({"scores": [0.1, 0.9, 0.5]})

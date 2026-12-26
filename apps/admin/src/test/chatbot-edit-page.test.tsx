@@ -92,6 +92,18 @@ describe("챗봇 수정 화면", () => {
     const body = await renderAndSave();
 
     expect(screen.getByRole("checkbox", { name: /Rerank/ })).not.toBeChecked();
-    expect(body.search_tiers).toMatchObject({ rerank_enabled: false, query_rewrite_enabled: true });
+    // 응답에 없던 키는 서버 기본값으로 채워 보낸다.
+    expect(body.search_tiers).toEqual({
+      search_mode: "cascading",
+      tiers: [],
+      weighted_sources: [],
+      rerank_enabled: false,
+      dictionary_enabled: false,
+      query_rewrite_enabled: true,
+      multiturn_enabled: true,
+      doctrine_slot_enabled: false,
+      equal_slots_enabled: false,
+      raw_rag_only: false,
+    });
   });
 });

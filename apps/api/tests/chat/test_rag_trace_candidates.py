@@ -203,7 +203,7 @@ def test_duplicate_chunk_across_tiers_gets_duplicate_row() -> None:
 
 
 def test_candidate_row_shows_categories_that_found_the_chunk() -> None:
-    """병합 단계가 남긴 matched_sources 가 후보 행에 나온다(rerank 출력은 필드를 다시 만든다)."""
+    """병합 단계가 남긴 matched_sources 가 후보 행에 나온다."""
     from dataclasses import replace
 
     c = TraceCollector()

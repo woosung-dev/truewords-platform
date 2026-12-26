@@ -21,6 +21,7 @@ import { type JeongseongPeriodResponse, jeongseongAPI } from "../../jeongseong-a
 import { goBackInApp } from "../../nav-history";
 import { MoreButton } from "../../personal/components/more-button";
 import { JEONGSEONG_KEY, SUMMARY_KEY } from "../../query-keys";
+import { addDaysIso } from "../../today";
 import { createErrorMessage, UNAUTHORIZED, useCreateJeongseong } from "../../use-jeongseong";
 import { useKstDate } from "../../use-kst-date";
 import { readLastSeen, shouldOfferReturnDay, writeLastSeen } from "../return-day";
@@ -35,7 +36,6 @@ import {
   toggleTheme,
 } from "../theme";
 import {
-  addDaysIso,
   DEFAULT_DURATION,
   DURATION_OPTIONS,
   dayOfText,

@@ -264,7 +264,9 @@ async def test_db_connection_is_released_before_embedding_and_cache(env: SimpleN
     order.attach_mock(env.service.chat_repo.release, "release")
     order.attach_mock(env.cache.check_cache, "cache")
     await _sync(env, NORMAL, "답")
-    assert [call[0] for call in order.mock_calls][:3] == ["config", "release", "cache"]
+    calls = [call[0] for call in order.mock_calls]
+    assert calls[:3] == ["config", "release", "cache"]
+    assert calls.count("config") == 1  # 캐시 키와 답이 같은 설정을 쓴다
 
 
 async def test_crisis_question_never_reads_cache(env: SimpleNamespace) -> None:

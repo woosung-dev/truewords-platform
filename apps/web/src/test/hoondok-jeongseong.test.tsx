@@ -21,14 +21,13 @@ import {
 } from "@/features/hoondok/jeongseong/components/theme-screens";
 import { ThemeHomeSheets } from "@/features/hoondok/jeongseong/components/theme-sheets";
 import {
-  addDaysIso,
   formatMonthDay,
   jeongseongDayProgress,
   nextSundayIso,
   startRange,
 } from "@/features/hoondok/jeongseong/theme-state";
 import type { JeongseongPeriodResponse } from "@/features/hoondok/jeongseong-api";
-import { formatKstDate } from "@/features/hoondok/today";
+import { addDaysIso, formatKstDate } from "@/features/hoondok/today";
 import { onboardingHref } from "@/features/identity/gate";
 import type { HoondokUser } from "@/features/identity/types";
 

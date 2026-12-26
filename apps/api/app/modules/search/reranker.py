@@ -2,6 +2,7 @@
 
 import json
 import logging
+from dataclasses import replace
 
 from app.core.common.gemini import generate_text
 from app.core.common.trace import RerankRecord, current_trace
@@ -123,20 +124,7 @@ async def rerank(
     if t is not None:
         t.record_rerank(RerankRecord(query, list(results), list(scores), "ok", top_k))
 
-    # rerank_score 부여 + 정렬. parent_*/chunk_id 등 메타데이터는 원본에서 그대로 carry.
-    reranked = [
-        SearchResult(
-            text=r.text,
-            volume=r.volume,
-            chunk_index=r.chunk_index,
-            score=r.score,  # 원본 retrieval score 유지
-            source=r.source,
-            rerank_score=s,
-            parent_text=r.parent_text,
-            parent_chunk_index=r.parent_chunk_index,
-            chunk_id=r.chunk_id,
-        )
-        for r, s in zip(results, scores, strict=False)
-    ]
+    # rerank_score 부여 + 정렬. 원본 retrieval score 와 나머지 메타데이터는 그대로 carry.
+    reranked = [replace(r, rerank_score=s) for r, s in zip(results, scores, strict=False)]
     reranked.sort(key=lambda r: r.rerank_score or 0.0, reverse=True)
     return reranked[:top_k]

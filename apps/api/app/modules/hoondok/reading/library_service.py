@@ -5,6 +5,8 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
+from fastapi.concurrency import run_in_threadpool
+
 from app.core.common.clock import utcnow
 from app.core.config import settings
 from app.core.errors import NotFoundError
@@ -94,10 +96,10 @@ class LibraryService:
 
     async def _readable(self, volume: str) -> ContentRight:
         """원문(full_text)이 열린 권만 통과. 아니면 존재 자체를 알리지 않는 404."""
-        for right in await self._rights():
-            if right.volume == volume and right.allows_full_text:
-                return right
-        raise NotFoundError("원문을 찾을 수 없습니다")
+        right = await self.repo.right_for(volume)
+        if right is None or not right.allows_full_text:
+            raise NotFoundError("원문을 찾을 수 없습니다")
+        return right
 
     # --- API-HD-023 시리즈 상세 ---------------------------------------------
 
@@ -424,7 +426,7 @@ class LibraryService:
         새 파일을 먼저 쓰고 레코드 flush 뒤 감사 기록이 커밋한다. 실패하면 새 파일을 지우고, 성공하면 옛 파일을 지운다.
         """
         target_id = await self._series_anchor(series)
-        mime, ext, width, height = read_image(blob)
+        mime, ext, width, height = await run_in_threadpool(read_image, blob)
         self.media_dir.mkdir(parents=True, exist_ok=True)
         name = f"{uuid.uuid4()}.{ext}"
         (self.media_dir / name).write_bytes(blob)

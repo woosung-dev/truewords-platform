@@ -11,6 +11,14 @@ export const GRADE_LABEL: Record<AuthorityGrade, string> = {
   R: "권리 확인 중",
 };
 
+// 권리 화면과 일괄 다이얼로그가 함께 쓰는 등급·허용 범위 선택지(화면에 보이는 순서).
+export const GRADES = ["R", "O1", "O2", "O3", "O4", "O5"] as const;
+export const SCOPES = [
+  ["scope_search", "검색 스니펫"],
+  ["scope_full_text", "원문 전재"],
+  ["scope_jeongseong", "정성 말씀"],
+] as const;
+
 // 권리 원장 승인 상태. 개별 폼·시리즈 요약·일괄 다이얼로그가 같은 문구를 쓴다.
 export const STATUS_LABEL: Record<NonNullable<ContentRight["status"]>, string> = {
   pending: "확인 대기",

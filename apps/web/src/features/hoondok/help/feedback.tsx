@@ -241,7 +241,7 @@ export function Feedback({
       <div className="oh-pick">
         {image ? (
           <>
-            <img alt="보낼 화면 미리보기" src={"data:image/jpeg;base64," + image} />
+            <img alt="보낼 화면 미리보기" src={`data:image/jpeg;base64,${image}`} />
             <div>
               <b>
                 <CheckCircle size={18} />

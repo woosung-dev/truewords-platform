@@ -17,7 +17,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { saveErrorMessage } from "@/features/hoondok/api";
 import BulkRightsDialog from "@/features/hoondok/components/bulk-rights-dialog";
 import SeriesSummary from "@/features/hoondok/components/series-summary";
-import { GRADE_LABEL, SERIES_TITLE, STATUS_LABEL } from "@/features/hoondok/labels";
+import { GRADE_LABEL, GRADES, SCOPES, SERIES_TITLE, STATUS_LABEL } from "@/features/hoondok/labels";
 import { rightsAPI } from "@/features/hoondok/rights-api";
 import { contentRightsKey, contentRightsSeriesKey } from "@/features/hoondok/rights-keys";
 import type { SeriesSummaryItem } from "@/features/hoondok/types";
@@ -34,12 +34,6 @@ const EMPTY: ContentRightInput = {
   scope_jeongseong: false,
   note: "",
 };
-const SCOPES = [
-  ["scope_search", "검색 스니펫"],
-  ["scope_full_text", "원문 전재"],
-  ["scope_jeongseong", "정성 말씀"],
-] as const;
-const GRADES = ["R", "O1", "O2", "O3", "O4", "O5"] as const;
 
 // 등급 선택지는 "코드 + 한국어 라벨"로 보인다. R 의 라벨("권리 확인 중")에는 코드가 없어 앞에 붙인다.
 function gradeOptionLabel(grade: (typeof GRADES)[number]): string {

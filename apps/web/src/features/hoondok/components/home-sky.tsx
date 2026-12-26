@@ -191,7 +191,7 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
   );
 }
 
-/** 토요일 밤에만 이번 주 별자리를 그린다. "토요일 밤" 은 서비스 하루가 토요일인 날의 해 진 뒤 밤 시간대다(sky.ts isClosingNightAt — 일요일 05시 전까지) */
+/** 토요일 밤에만 이번 주 별자리를 그린다. "토요일 밤" 은 서비스 하루가 토요일인 날의 해 진 뒤 밤 시간대다(일요일 05시 전까지) */
 export const SATURDAY = 6;
 
 /** 오늘 별이 켜지는 연출을 이미 본 서비스 날짜(기기 저장소). `hoondok:` 접두라 로그아웃 때 함께 지워진다 */

@@ -1,8 +1,6 @@
 import type { DailyReadingPublic, TodayReadingResponse } from "@truewords/api-client-ts/types";
 
 // 오늘 말씀 화면 모델 = 생성 SDK 타입 (API-HD-001 `GET /hoondok/today`). 직접 정의하지 않는다.
-export type TodayReading = DailyReadingPublic;
-export type TodayStatus = TodayReadingResponse["status"];
 export type AuthorityGrade = DailyReadingPublic["authority_grade"];
 
 /** 화면용 응답. `error` 는 API 를 못 읽었을 때만 있으며 status 는 "none" 으로 둔다. */
