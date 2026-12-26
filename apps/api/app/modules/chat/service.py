@@ -440,7 +440,7 @@ class ChatService:
             sources_data = [
                 {
                     "volume": r.volume,
-                    "text": r.text[:200],
+                    "text": r.text,
                     "score": r.score,
                     "source": r.source,
                     "chunk_id": r.chunk_id,
