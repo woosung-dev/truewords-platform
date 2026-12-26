@@ -384,16 +384,18 @@ export default function DataSourcesPage() {
         onDecision={handleDuplicateDecision}
       />
 
-      {/* ADR-30 follow-up — 일괄 업로드 사전 검사 다이얼로그 */}
-      <BulkPrecheckDialog
-        open={bulkPrecheckDialog.open}
-        onOpenChange={(open) => setBulkPrecheckDialog((prev) => ({ ...prev, open }))}
-        newCount={bulkPrecheckDialog.newCount}
-        duplicates={bulkPrecheckDialog.duplicates}
-        defaultPolicy={bulkSkipMode ? "skip" : "merge"}
-        onConfirm={handleBulkPrecheckConfirm}
-        onCancel={handleBulkPrecheckCancel}
-      />
+      {/* ADR-30 follow-up — 일괄 업로드 사전 검사 다이얼로그. 열 때마다 새로 마운트해 기본 정책부터 고르게 한다. */}
+      {bulkPrecheckDialog.open && (
+        <BulkPrecheckDialog
+          open
+          onOpenChange={(open) => setBulkPrecheckDialog((prev) => ({ ...prev, open }))}
+          newCount={bulkPrecheckDialog.newCount}
+          duplicates={bulkPrecheckDialog.duplicates}
+          defaultPolicy={bulkSkipMode ? "skip" : "merge"}
+          onConfirm={handleBulkPrecheckConfirm}
+          onCancel={handleBulkPrecheckCancel}
+        />
+      )}
 
       {/* 헤더 + 적재 대상 컬렉션 indicator (PR #97) */}
       <AdminPageHeader title="데이터 소스" description="검색에 사용할 문서를 올리고 분류와 임베딩 상태를 확인합니다.">

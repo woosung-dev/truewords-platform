@@ -28,6 +28,7 @@ import {
 import { excerptOf, rangeLabel, wordHeadLabel, wordLocLabel } from "@/features/hoondok/meditate/text";
 import { TYPING_DELAY_MS } from "@/features/hoondok/meditate/use-meditate-record";
 import { HoondokPrefsSync } from "@/features/hoondok/prefs/prefs-sync";
+import { meditationCardsKey } from "@/features/hoondok/query-keys";
 import { formatKstDate, weekStartOf } from "@/features/hoondok/today";
 import { claimDeviceForUser } from "@/features/identity/device-owner";
 import { useLogout } from "@/features/identity/use-logout";
@@ -1267,6 +1268,36 @@ describe("마치고 남기는 훈독 카드", () => {
     await waitFor(() => expect(cardPuts()).toHaveLength(1));
     expect(screen.queryByText("내 카드에 남겼어요")).toBeNull();
     expect(screen.queryByText(/카드를 남기지 못했어요/)).toBeNull();
+  });
+
+  it("내 카드 목록을 못 읽은 동안은 저절로 남기지 않고(이미 고른 문장·다짐을 덮어쓰지 않게), 다시 읽히면 남긴다", async () => {
+    const routes = withCards({
+      "GET /hoondok/me/meditate/record/cards": new ApiError(503, "잠시 뒤"),
+      "GET /hoondok/me/meditate/record": recordOf({
+        at: 4,
+        short: true,
+        completed: [1, 4],
+        prayed: true,
+        finished: true,
+      }),
+    });
+    mockApi(routes);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MeditateFlow serverSlot="day" />
+      </QueryClientProvider>,
+    );
+    // 훅의 retry: 1 까지 모두 실패해 오류로 끝난 뒤에 본다
+    const listKey = meditationCardsKey(USER_ID);
+    await waitFor(() => expect(client.getQueryState(listKey)?.status).toBe("error"), { timeout: 4000 });
+    await act(async () => {});
+    expect(cardPuts()).toHaveLength(0);
+
+    routes["GET /hoondok/me/meditate/record/cards"] = { items: [] };
+    await act(() => client.refetchQueries({ queryKey: listKey }));
+    expect(await screen.findByText("내 카드에 남겼어요")).toBeInTheDocument();
+    expect(cardPuts()).toHaveLength(1);
   });
 
   it("비로그인 마침 화면에는 카드 줄이 없고 카드 API 를 부르지 않는다", async () => {

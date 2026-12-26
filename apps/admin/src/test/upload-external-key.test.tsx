@@ -3,13 +3,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
 
-const { uploadFile } = vi.hoisted(() => ({ uploadFile: vi.fn() }));
+const { uploadFile, checkDuplicate } = vi.hoisted(() => ({ uploadFile: vi.fn(), checkDuplicate: vi.fn() }));
 
 vi.mock("@/features/data-source/api", async () => ({
   ...(await vi.importActual<typeof import("@/features/data-source/api")>("@/features/data-source/api")),
   dataAPI: {
     uploadFile,
-    checkDuplicate: vi.fn().mockResolvedValue({ exists: false }),
+    checkDuplicate,
   },
 }));
 
@@ -35,11 +35,12 @@ function setup() {
   fireEvent.change(input, { target: { files: ["a.txt", "b.txt", "c.txt"].map((n) => new File(["x"], n)) } });
 }
 
-describe("업로드 화면 외부 Gemini 키", () => {
-  beforeEach(() => {
-    uploadFile.mockReset();
-  });
+beforeEach(() => {
+  uploadFile.mockReset();
+  checkDuplicate.mockReset().mockResolvedValue({ exists: false });
+});
 
+describe("업로드 화면 외부 Gemini 키", () => {
   it("키 형식이 맞아야 업로드할 수 있고, 키를 각 업로드 요청에 싣는다", async () => {
     uploadFile.mockResolvedValue({ predicted_outcome: "new" });
     setup();
@@ -79,5 +80,35 @@ describe("업로드 화면 외부 Gemini 키", () => {
     fireEvent.click(screen.getByRole("button", { name: /전체 업로드/ }));
     await waitFor(() => expect(uploadFile).toHaveBeenCalledTimes(3));
     expect(uploadFile).toHaveBeenCalledWith(expect.any(File), "", "merge", undefined);
+  });
+});
+
+describe("일괄 업로드 사전 검사", () => {
+  beforeEach(() => {
+    uploadFile.mockResolvedValue({ predicted_outcome: "skipped" });
+    checkDuplicate.mockResolvedValue({ exists: true, status: "completed", sources: ["A"], chunk_count: 3 });
+  });
+
+  it("'건너뛰기 기본'을 켜면 창에 건너뛰기가 골라져 있고 그대로 올린다", async () => {
+    setup();
+    fireEvent.click(screen.getByText("업로드 옵션"));
+    fireEvent.click(screen.getByLabelText(/중복 파일은 기본으로/));
+    fireEvent.click(screen.getByRole("button", { name: /전체 업로드/ }));
+
+    expect(await screen.findByRole("radio", { name: /\(skip\)/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "3개 모두 업로드" }));
+    await waitFor(() => expect(uploadFile).toHaveBeenCalledTimes(3));
+    expect(uploadFile).toHaveBeenCalledWith(expect.any(File), "", "skip", undefined);
+  });
+
+  it("지난번에 고른 정책을 다음 업로드까지 끌고 가지 않는다", async () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: /전체 업로드/ }));
+    fireEvent.click(await screen.findByRole("radio", { name: /덮어쓰기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: /전체 업로드/ }));
+    expect(await screen.findByRole("radio", { name: /\(merge\)/ })).toBeChecked();
   });
 });

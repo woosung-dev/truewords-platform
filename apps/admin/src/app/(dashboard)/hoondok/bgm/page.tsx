@@ -191,7 +191,8 @@ function TrackRow({ track, prev, next }: { track: BgmTrackAdmin; prev?: BgmTrack
       await bgmAPI.update(track.id, { position: isUp ? Math.min(a, b) : Math.max(a, b) });
       await bgmAPI.update(other.id, { position: isUp ? Math.max(a, b) : Math.min(a, b) });
     },
-    onSuccess: () => void refresh(),
+    // 절반만 저장됐을 때도 서버 순서로 다시 맞춘다.
+    onSettled: () => void refresh(),
     onError,
   });
   const replace = useMutation({

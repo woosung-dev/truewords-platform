@@ -46,6 +46,7 @@ export function AiDailyEditor({ id }: { id: string }) {
   function applied(next: AiDailyResponse, message: string) {
     queryClient.setQueryData(["ai-daily", "detail", id], next);
     void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
+    void queryClient.invalidateQueries({ queryKey: ["ai-daily", "schedule"] });
     setError("");
     setConfirm(null);
     toast.success(message);
