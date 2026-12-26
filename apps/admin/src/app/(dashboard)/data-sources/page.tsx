@@ -665,6 +665,7 @@ export default function DataSourcesPage() {
                           disabled={keyBlocked}
                           onClick={() => uploadOne(pf)}
                           title={keyBlocked ? "Gemini 키를 먼저 입력하세요" : "업로드"}
+                          aria-label={`${pf.file.name} 업로드`}
                         >
                           <Upload className="w-3 h-3" />
                         </Button>
@@ -675,6 +676,7 @@ export default function DataSourcesPage() {
                           onClick={() => removePending(pf.id)}
                           className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
                           title="제거"
+                          aria-label={`${pf.file.name} 목록에서 제거`}
                         >
                           <X className="w-4 h-4" />
                         </button>

@@ -89,6 +89,7 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
                 onClick={() => moveTier(index, -1)}
                 disabled={index === 0}
                 title="위로 이동"
+                aria-label={`티어 ${index + 1} 위로 이동`}
               >
                 <ChevronUp className="w-3.5 h-3.5" />
               </Button>
@@ -99,6 +100,7 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
                 onClick={() => moveTier(index, 1)}
                 disabled={index === tiers.length - 1}
                 title="아래로 이동"
+                aria-label={`티어 ${index + 1} 아래로 이동`}
               >
                 <ChevronDown className="w-3.5 h-3.5" />
               </Button>
@@ -108,6 +110,7 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
                 className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                 onClick={() => removeTier(index)}
                 title="삭제"
+                aria-label={`티어 ${index + 1} 삭제`}
               >
                 <X className="w-3.5 h-3.5" />
               </Button>
@@ -125,6 +128,7 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
                     <button
                       key={cat.key}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => toggleSource(index, cat.key)}
                       className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
                         isSelected
