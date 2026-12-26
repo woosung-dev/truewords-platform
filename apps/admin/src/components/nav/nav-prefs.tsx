@@ -2,9 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { findActiveNavItem, NAV_ITEMS } from "./nav-items";
+import { findActiveNavItem, NAV_ITEMS, NAV_SUBGROUPS } from "./nav-items";
 
-// 즐겨찾기·접힌 그룹·최근 연 메뉴는 이 브라우저에만 저장한다. 저장소를 못 쓰면 기본값으로 동작한다.
+// 즐겨찾기·접힌 그룹·펼친 하위 묶음·최근 연 메뉴는 이 브라우저에만 저장한다. 저장소를 못 쓰면 기본값으로 동작한다.
 const STORAGE_KEY = "admin-nav:v1";
 const RECENT_LIMIT = 5;
 const KNOWN_HREFS = new Set(NAV_ITEMS.map((item) => item.href));
@@ -12,14 +12,19 @@ const KNOWN_HREFS = new Set(NAV_ITEMS.map((item) => item.href));
 interface NavPrefsState {
   favorites: string[];
   collapsed: string[];
+  openSubgroups: string[];
   recent: string[];
 }
 
-const EMPTY: NavPrefsState = { favorites: [], collapsed: [], recent: [] };
+const EMPTY: NavPrefsState = { favorites: [], collapsed: [], openSubgroups: [], recent: [] };
 
 function hrefList(value: unknown): string[] {
   // 메뉴가 바뀌어 사라진 href 는 버린다
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && KNOWN_HREFS.has(v)) : [];
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
 
 function readPrefs(): NavPrefsState {
@@ -29,7 +34,8 @@ function readPrefs(): NavPrefsState {
     const r = raw as Record<string, unknown>;
     return {
       favorites: hrefList(r.favorites),
-      collapsed: Array.isArray(r.collapsed) ? r.collapsed.filter((v): v is string => typeof v === "string") : [],
+      collapsed: stringList(r.collapsed),
+      openSubgroups: stringList(r.openSubgroups),
       recent: hrefList(r.recent),
     };
   } catch {
@@ -46,8 +52,10 @@ function writePrefs(state: NavPrefsState) {
 }
 
 interface NavPrefs extends NavPrefsState {
+  loaded: boolean;
   toggleFavorite: (href: string) => void;
   toggleCollapsed: (groupId: string) => void;
+  toggleSubgroup: (subgroupId: string) => void;
   setAllCollapsed: (groupIds: string[], collapsed: boolean) => void;
 }
 
@@ -96,13 +104,27 @@ export function NavPrefsProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  // 묶음을 펼치면 다른 묶음은 접는다(지금 화면이 든 묶음은 저장값과 무관하게 메뉴가 펼친다)
+  const toggleSubgroup = useCallback((subgroupId: string) => {
+    setState((s) => ({
+      ...s,
+      openSubgroups: s.openSubgroups.includes(subgroupId)
+        ? s.openSubgroups.filter((id) => id !== subgroupId)
+        : [subgroupId],
+    }));
+  }, []);
+
   const setAllCollapsed = useCallback((groupIds: string[], collapsed: boolean) => {
-    setState((s) => ({ ...s, collapsed: collapsed ? groupIds : [] }));
+    setState((s) => ({
+      ...s,
+      collapsed: collapsed ? groupIds : [],
+      openSubgroups: collapsed ? [] : NAV_SUBGROUPS.map((sub) => sub.id),
+    }));
   }, []);
 
   const value = useMemo(
-    () => ({ ...state, toggleFavorite, toggleCollapsed, setAllCollapsed }),
-    [state, toggleFavorite, toggleCollapsed, setAllCollapsed],
+    () => ({ ...state, loaded, toggleFavorite, toggleCollapsed, toggleSubgroup, setAllCollapsed }),
+    [state, loaded, toggleFavorite, toggleCollapsed, toggleSubgroup, setAllCollapsed],
   );
 
   return <NavPrefsContext.Provider value={value}>{children}</NavPrefsContext.Provider>;

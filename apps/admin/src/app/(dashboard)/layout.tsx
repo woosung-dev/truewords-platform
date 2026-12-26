@@ -9,7 +9,7 @@ import { useState } from "react";
 import { AdminDocumentTitle } from "@/components/admin-document-title";
 import { AdminWordmark } from "@/components/admin-wordmark";
 import { MenuSearch } from "@/components/nav/menu-search";
-import { findActiveNavItem, groupLabel, type NavItem } from "@/components/nav/nav-items";
+import { findActiveNavItem, groupLabel, type NavItem, subgroupLabel } from "@/components/nav/nav-items";
 import { NavPrefsProvider } from "@/components/nav/nav-prefs";
 import { SIDEBAR_FOCUS, SidebarNav } from "@/components/nav/sidebar-nav";
 import { buttonVariants } from "@/components/ui/button";
@@ -66,6 +66,12 @@ function WorkspacePath({ item, detail }: { item: NavItem; detail?: string }) {
             <>
               {groupLabel(item.group)}
               <ChevronRight className="size-3" aria-hidden="true" />
+              {item.subgroup && (
+                <span className="hidden items-center gap-1.5 xl:inline-flex">
+                  {subgroupLabel(item.subgroup)}
+                  <ChevronRight className="size-3" aria-hidden="true" />
+                </span>
+              )}
             </>
           )}
         </li>
