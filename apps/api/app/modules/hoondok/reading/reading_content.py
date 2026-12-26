@@ -233,6 +233,7 @@ class ReaderContent:
         if point_id is None:
             return None
         try:
+            await self.repo.release()  # Qdrant 를 기다리는 동안 커넥션을 쥐지 않는다(아래 앞뒤 청크 조회도 같다)
             records = await self.client.retrieve(settings.collection_name, ids=[point_id])
             if not records:
                 return None
@@ -243,6 +244,7 @@ class ReaderContent:
             if await self.allowed(volume) is None:
                 return None
             patterns = await self._skip_patterns(volume)
+            await self.repo.release()
             # 앞 청크는 겹침을 자르는 데, 뒤 청크는 두 청크에 걸친 출처를 찾는 데 쓴다.
             around = await self._chunks_at(volume, [index - 1] * (index > 0) + [index + 1] * bool(patterns))
             previous = around[index - 1].text if index - 1 in around else None

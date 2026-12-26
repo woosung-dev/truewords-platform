@@ -9,7 +9,7 @@ import { Check, Info, Lock } from "lucide-react";
 import Link from "next/link";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useCurrentUser } from "@/features/identity/use-current-user";
-import { type ShareOutcome, ShareSheet } from "../../cards/components/share-sheet";
+import { type ShareOutcome, ShareSheet, ShareToast } from "../../cards/components/share-sheet";
 import { addGuestPray, GUEST_MOVE_TEXT, newNoteId, type SendResult, savePrayNote } from "../../note/note-sync";
 import { useNoteSync } from "../../note/use-notes";
 import { useKstDate } from "../../use-kst-date";
@@ -170,6 +170,12 @@ function ShareStep({
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const card = state.status === "ready" ? state.card : null;
+  // 토스트가 시트 아래쪽 버튼을 계속 가리지 않게 잠시 뒤 지운다(useShareFlow 와 같은 시간)
+  useEffect(() => {
+    if (!status) return;
+    const timer = setTimeout(() => setStatus(null), 2400);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   function handleShareDone(outcome: ShareOutcome) {
     if (outcome === "file" || outcome === "link" || outcome === "kakao") onFinish();
@@ -205,7 +211,14 @@ function ShareStep({
           보내기
         </button>
       </Bar>
-      {isSheetOpen && card && <ShareSheet card={card} onClose={() => setIsSheetOpen(false)} onDone={handleShareDone} />}
+      {isSheetOpen && card && (
+        <ShareSheet
+          card={card}
+          onClose={() => setIsSheetOpen(false)}
+          onDone={handleShareDone}
+          toast={<ShareToast message={status} />}
+        />
+      )}
     </section>
   );
 }

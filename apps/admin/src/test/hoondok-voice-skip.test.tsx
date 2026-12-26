@@ -211,6 +211,28 @@ describe("항목과 정규식 고치기", () => {
     expect(within(dialog).getByRole("button", { name: "저장" })).toBeDisabled();
   });
 
+  it("항목을 추가하면 다시 세기를 기다리지 않고 창을 닫는다", async () => {
+    const added = { id: "new", name: "쪽 번호", patterns: ["\\d+쪽"], is_builtin: false };
+    vi.mocked(voiceSkipAPI.createItem).mockImplementation(async () => {
+      vi.mocked(voiceSkipAPI.overview).mockResolvedValue({ ...overview, items: [...overview.items, added] });
+      vi.mocked(voiceSkipAPI.counts).mockReturnValue(new Promise(() => {}));
+      return added;
+    });
+    await openItems();
+    fireEvent.click(screen.getByRole("button", { name: "항목 추가" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("이름"), { target: { value: added.name } });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "정규식 1" }), {
+      target: { value: added.patterns[0] },
+    });
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "저장" })).toBeEnabled());
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    // 새 목록이 와도 방금 추가한 항목을 겹치는 이름으로 알리지 않는다.
+    expect(await screen.findByRole("button", { name: "쪽 번호 고치기", hidden: true })).toBeInTheDocument();
+    expect(screen.queryByText("같은 이름의 항목이 있습니다.")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("추가한 항목만 지울 수 있고 두 번 눌러야 지워진다", async () => {
     vi.mocked(voiceSkipAPI.removeItem).mockResolvedValue(undefined);
     await openItems();

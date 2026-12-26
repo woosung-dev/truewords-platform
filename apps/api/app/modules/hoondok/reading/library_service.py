@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi.concurrency import run_in_threadpool
+from sqlalchemy.exc import IntegrityError
 
 from app.core.common.clock import utcnow
 from app.core.config import settings
@@ -190,15 +191,20 @@ class LibraryService:
 
     async def save_position(self, user_id: uuid.UUID, volume: str, chunk_index: int) -> ReadingPositionItem:
         right = await self._readable(volume)
-        row = await self.repo.upsert_position(user_id, volume, chunk_index)
-        series = right.book_series or None
+        # 저장이 롤백되면 right 가 만료된다 — 쓸 값을 먼저 꺼내 둔다
+        work_title, series = right.work_title, right.book_series or None
+        try:
+            row = await self.repo.upsert_position(user_id, volume, chunk_index)
+        except IntegrityError:
+            # 같은 권의 첫 위치를 동시에 저장한 경우, 다시 하면 있는 행을 고친다
+            row = await self.repo.upsert_position(user_id, volume, chunk_index)
         return ReadingPositionItem(
             volume=row.volume,
             chunk_index=row.chunk_index,
             updated_at=row.updated_at,
-            work_title=right.work_title,
+            work_title=work_title,
             series=series,
-            label=volume_label(volume, series or "", right.work_title),
+            label=volume_label(volume, series or "", work_title),
         )
 
     # --- API-HD-053 구절 형광펜 ----------------------------------------------
@@ -325,6 +331,8 @@ class LibraryService:
 
     async def add_bookmark(self, user_id: uuid.UUID, data: BookmarkInput) -> BookmarkItem:
         right = await self._readable(data.volume)
+        # 저장이 롤백되면 right 가 만료된다 — 쓸 값을 먼저 꺼내 둔다
+        work_title, book_series = right.work_title, right.book_series or ""
         row = await self.repo.add_bookmark(
             PassageMark(
                 user_id=user_id,
@@ -336,8 +344,8 @@ class LibraryService:
             )
         )
         section = await self.repo.get_section_at(row.volume, row.chunk_index)
-        label = volume_label(row.volume, right.book_series or "", right.work_title)
-        return self._bookmark_item(row, right.work_title, label, True, section.title if section else None)
+        label = volume_label(row.volume, book_series, work_title)
+        return self._bookmark_item(row, work_title, label, True, section.title if section else None)
 
     async def delete_bookmark(self, user_id: uuid.UUID, bookmark_id: uuid.UUID) -> None:
         await self.repo.delete_bookmark(user_id, bookmark_id)

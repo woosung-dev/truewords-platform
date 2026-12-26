@@ -60,6 +60,10 @@ export function PeriodPicker({ period, userId, send }: Props) {
         <LineShare
           card={line}
           onClose={() => setLine(null)}
+          // 글 복사로 인사가 덮이면 이어서 보내도 인사 토스트를 띄우지 않는다
+          onCopied={() => {
+            copied.current = Promise.resolve(false);
+          }}
           onShared={() => {
             setLine(null);
             void copied.current.then((ok) => setNotice(ok ? GREETING_TOAST : "사진 카드를 공유했어요"));
