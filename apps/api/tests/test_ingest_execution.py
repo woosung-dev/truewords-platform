@@ -110,6 +110,17 @@ def test_partial_continues_and_keeps_progress(execution):
     assert not e.path.exists()
 
 
+def test_changed_content_after_failed_reupload_replaces_old_chunks(execution):
+    """완료된 책을 다시 올리다 실패하면 옛 문단이 남는다. 고친 파일을 이어 붙이지 않고 처음부터 적재한다."""
+    e = execution
+    e.repo.get_by_volume_key.return_value = job(IngestionStatus.FAILED, same_hash=False, processed=0, total=0)
+    e.snapshot.return_value = (["B"], 3)
+    e.run()
+    e.delete.assert_called_once()
+    assert e.ingest.call_args.kwargs["start_chunk"] == 0
+    assert e.ingest.call_args.kwargs["payload_sources"] == ["A", "B"]
+
+
 def test_provider_failure_marks_failed_and_removes_file(execution):
     e = execution
     e.ingest.side_effect = RuntimeError("fixture failure")

@@ -6,7 +6,7 @@ audit P0-8 (2026-05-15): 기존 `data_router.py` 안의 비즈니스 로직 (텍
 worker 는 queue/thread 만, service 는 처리 본체.
 
 ADR-30 follow-up 정책 (merge / replace / skip) + content_hash 기반 skip 단축 +
-COMPLETED 재업로드 reset 모두 본 모듈의 `_resolve_upload_strategy` + `_process_
+COMPLETED·내용 변경 재업로드 reset 모두 본 모듈의 `_resolve_upload_strategy` + `_process_
 file_standard` 가 결정/실행한다.
 """
 
@@ -94,8 +94,10 @@ def _resolve_upload_strategy(
         }
 
     # COMPLETED + Qdrant chunks > 0 → reset (기존 청크 삭제 후 0부터 적재).
-    # PARTIAL/RUNNING은 재개 의도라 reset하지 않는다.
-    needs_reset = is_completed and existing_chunk_count > 0
+    # 끝나지 않은 적재는 내용이 같을 때만 재개한다. 완료된 파일을 다시 올리다 실패하면 옛 청크가 남아 있어,
+    # 바뀐 내용을 이어 붙이면 옛 청크와 섞인다. hash 가 없는 옛 행은 비교할 수 없어 재개한다.
+    content_changed = existing_content_hash is not None and existing_content_hash != new_hash
+    needs_reset = existing_chunk_count > 0 and (is_completed or content_changed)
 
     # payload_sources 정책:
     # - merge: 기존 ∪ 신규 (existing_sources는 reset 직전 스냅샷)
@@ -283,7 +285,7 @@ def _run_file_standard(
             book_series,
         )
 
-        # 6. ADR-30 P1: COMPLETED 재업로드는 reset 후 0부터 적재. start_chunk 자동 재개를
+        # 6. ADR-30 P1: COMPLETED 재업로드와 내용이 바뀐 재업로드는 reset 후 0부터 적재. start_chunk 자동 재개를
         #    그대로 두면 같은 길이 재업로드 시 effective_chunks=[]로 빠져 silent no-op 발생.
         if strategy["needs_reset"]:
             from app.modules.pipeline.ingestor import sync_delete_by_filter
