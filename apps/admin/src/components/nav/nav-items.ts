@@ -3,6 +3,7 @@ import {
   Bookmark,
   Bot,
   CalendarCheck,
+  CalendarDays,
   Database,
   Flame,
   Images,
@@ -30,11 +31,22 @@ export const NAV_GROUPS = [
 
 export type NavGroupId = (typeof NAV_GROUPS)[number]["id"];
 
+/** 메뉴가 많은 그룹만 하위 묶음을 둔다. */
+export const NAV_SUBGROUPS = [
+  { id: "schedule", group: "hoondok", label: "훈독 편성", icon: CalendarDays },
+  { id: "news", group: "hoondok", label: "소식·정성", icon: Megaphone },
+  { id: "user-posts", group: "hoondok", label: "사용자 글", icon: Inbox },
+  { id: "library", group: "hoondok", label: "책·서고", icon: LibraryBig },
+] as const satisfies readonly { id: string; group: NavGroupId; label: string; icon: LucideIcon }[];
+
+export type NavSubgroupId = (typeof NAV_SUBGROUPS)[number]["id"];
+
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
   group?: NavGroupId;
+  subgroup?: NavSubgroupId;
   aliases?: string[];
 }
 
@@ -48,30 +60,88 @@ export const NAV_ITEMS: NavItem[] = [
     aliases: ["AI 훈독 콘텐츠"],
     icon: Sparkles,
     group: "hoondok",
+    subgroup: "schedule",
   },
-  { href: "/hoondok/official-jeongseongs", label: "공식 정성", icon: Flame, group: "hoondok" },
-  { href: "/hoondok/inquiries", label: "사용자 문의", icon: Inbox, group: "hoondok" },
-  { href: "/hoondok/hero", label: "홈 배경", icon: Images, group: "hoondok" },
-  { href: "/hoondok/cards", label: "오늘의 말씀 카드", aliases: ["오늘의 책갈피"], icon: Bookmark, group: "hoondok" },
-  { href: "/hoondok/notices", label: "공지사항", icon: Megaphone, group: "hoondok" },
-  { href: "/hoondok/bgm", label: "훈독 배경음", icon: Music, group: "hoondok" },
-  { href: "/hoondok/meditate-shares", label: "훈독 나눔", icon: NotebookPen, group: "hoondok" },
+  {
+    href: "/hoondok/cards",
+    label: "오늘의 말씀 카드",
+    aliases: ["오늘의 책갈피"],
+    icon: Bookmark,
+    group: "hoondok",
+    subgroup: "schedule",
+  },
+  {
+    href: "/hoondok/hero",
+    label: "홈 배경",
+    icon: Images,
+    group: "hoondok",
+    subgroup: "schedule",
+  },
+  {
+    href: "/hoondok/bgm",
+    label: "훈독 배경음",
+    icon: Music,
+    group: "hoondok",
+    subgroup: "schedule",
+  },
+  {
+    href: "/hoondok/notices",
+    label: "공지사항",
+    icon: Megaphone,
+    group: "hoondok",
+    subgroup: "news",
+  },
+  {
+    href: "/hoondok/official-jeongseongs",
+    label: "공식 정성",
+    icon: Flame,
+    group: "hoondok",
+    subgroup: "news",
+  },
   {
     href: "/hoondok/questions",
     label: "추천 질문 검수",
     aliases: ["추천 질문 고르기"],
     icon: MessageCircleQuestionMark,
     group: "hoondok",
+    subgroup: "user-posts",
   },
-  { href: "/hoondok/summaries", label: "말씀 AI 요약", icon: ScrollText, group: "hoondok" },
+  {
+    href: "/hoondok/meditate-shares",
+    label: "훈독 나눔",
+    icon: NotebookPen,
+    group: "hoondok",
+    subgroup: "user-posts",
+  },
+  {
+    href: "/hoondok/inquiries",
+    label: "사용자 문의",
+    icon: Inbox,
+    group: "hoondok",
+    subgroup: "user-posts",
+  },
   {
     href: "/hoondok/library-categories",
     label: "서고 분류",
     aliases: ["말씀 카테고리"],
     icon: LibraryBig,
     group: "hoondok",
+    subgroup: "library",
   },
-  { href: "/hoondok/rights", label: "훈독 권리", icon: ShieldCheck, group: "hoondok" },
+  {
+    href: "/hoondok/summaries",
+    label: "말씀 AI 요약",
+    icon: ScrollText,
+    group: "hoondok",
+    subgroup: "library",
+  },
+  {
+    href: "/hoondok/rights",
+    label: "훈독 권리",
+    icon: ShieldCheck,
+    group: "hoondok",
+    subgroup: "library",
+  },
   { href: "/analytics", label: "검색 분석", icon: BarChart3, group: "quality" },
   { href: "/feedback", label: "피드백", icon: MessageSquare, group: "quality" },
   { href: "/answer-terms", label: "답변 용어 관리", aliases: ["답변 용어 바꾸기"], icon: Replace, group: "quality" },
@@ -83,6 +153,10 @@ export const NAV_ITEMS: NavItem[] = [
 
 export function groupLabel(id: NavGroupId): string {
   return NAV_GROUPS.find((g) => g.id === id)?.label ?? "";
+}
+
+export function subgroupLabel(id: NavSubgroupId): string {
+  return NAV_SUBGROUPS.find((sub) => sub.id === id)?.label ?? "";
 }
 
 export function navItemByHref(href: string): NavItem | undefined {
