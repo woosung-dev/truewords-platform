@@ -1342,7 +1342,7 @@
       flex-grow: 1.6;
     }
 
-    /* 두 칸 — 주일 접기 동안만 쓴다. 실천 · 정성 줄은 접기 카드 칸에 이어 쌓인다 */
+    /* 넓은 화면 묶음의 바탕값. 칸 나누기는 아래 12칸 규칙이, 새 장 열기 동안은 display: block 이 덮는다 */
     .home__grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 380px;
