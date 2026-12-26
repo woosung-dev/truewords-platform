@@ -16,9 +16,10 @@ import {
 } from "../highlight-range";
 import { markSearchTerms } from "../search-highlight";
 
-/** 조각 하나. 형광펜(바깥) → 책갈피 카드 밑줄 → 검색어 밑줄(안쪽) 순서로 감싼다. */
+/** 조각 하나. 형광펜(바깥) → 책갈피 카드 밑줄 → 검색어 밑줄 → 낭독이 건너뛰는 글자(안쪽) 순서로 감싼다. */
 function PieceText({ piece }: { piece: TextPiece }) {
   let node: ReactNode = piece.text;
+  if (piece.isSkipped) node = <span className="verse__skip">{node}</span>;
   if (piece.isSearchHit) node = <mark className="sq-hit">{node}</mark>;
   if (piece.isCardMark) node = <span className="wd-card-ul">{node}</span>;
   if (piece.highlight)
@@ -61,6 +62,28 @@ export function visibleText(chunk: WordChunk) {
     .join("\n\n");
 }
 
+/** 낭독할 글 — 보이는 글에서 이 책이 읽지 않는 글자(skip_ranges)를 뺀 것. AI 목소리는 서버가 같은 규칙으로 뺀다. */
+export function spokenText(chunk: WordChunk) {
+  const skips = chunk.skip_ranges ?? [];
+  if (skips.length === 0) return visibleText(chunk);
+  return splitParagraphs(chunk.display_text)
+    .filter(isVisibleParagraph(chunk))
+    .map((paragraph) => {
+      let text = "";
+      let at = paragraph.start;
+      for (const { start, end } of skips) {
+        if (end <= at || start >= paragraph.end) continue;
+        text += chunk.display_text.slice(at, Math.max(start, at));
+        // 문장 끝 바로 뒤 출처를 빼면 다음 문장이 붙는다 — 문장이 나뉘도록 한 칸 띄운다
+        if (/[.?!]$/.test(text)) text += " ";
+        at = Math.min(end, paragraph.end);
+      }
+      return text + chunk.display_text.slice(at, paragraph.end);
+    })
+    .filter((text) => text.trim())
+    .join("\n\n");
+}
+
 function isHeadingParagraph(text: string) {
   return text.length <= 60 && HEADING_PARAGRAPH.test(text);
 }
@@ -97,6 +120,7 @@ export const Verse = memo(function Verse({
 }) {
   const number = verseNumber(chunk.chunk_index);
   const text = chunk.display_text;
+  const skipRanges = chunk.skip_ranges;
   const marked = useMarkedParagraphs(text, cardText);
   const pieces = useMemo(() => {
     // 책갈피 카드 밑줄이 있는 단락에는 검색어 밑줄을 긋지 않는다(원래 규칙 그대로)
@@ -114,8 +138,9 @@ export const Verse = memo(function Verse({
             ),
           )
         : [];
-    return segmentChunk(text, extra.length ? [...decorations, ...extra] : decorations);
-  }, [text, decorations, marked, searchQuery]);
+    const skipped = (skipRanges ?? []).map((range) => ({ kind: "skip" as const, ...range }));
+    return segmentChunk(text, extra.length || skipped.length ? [...decorations, ...extra, ...skipped] : decorations);
+  }, [text, decorations, marked, searchQuery, skipRanges]);
   // 문단만 골라내고 글자는 그대로라 형광펜 오프셋이 맞는다
   const isVisible = isVisibleParagraph(chunk);
   const visible = pieces.filter(({ paragraph }) => isVisible(paragraph));

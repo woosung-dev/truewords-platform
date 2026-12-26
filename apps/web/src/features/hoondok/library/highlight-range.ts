@@ -130,7 +130,7 @@ export function inReadingOrder(items: HighlightItem[]): HighlightItem[] {
   return items.toSorted((a, b) => a.start_chunk_index - b.start_chunk_index || a.start_offset - b.start_offset);
 }
 
-/** 원문에 그릴 꾸밈 한 조각. 형광펜 외에 검색어 밑줄·책갈피 카드 밑줄도 같은 구간으로 합친다. */
+/** 원문에 그릴 꾸밈 한 조각. 형광펜 외에 검색어 밑줄·책갈피 카드 밑줄·낭독이 건너뛰는 글자(skip)도 같은 구간으로 합친다. */
 export type Decoration =
   | {
       kind: "highlight";
@@ -143,7 +143,7 @@ export type Decoration =
       /** 이 청크에서 끝나는 메모 있는 형광펜이면 끝 위치(메모 표지를 그 뒤에 둔다) */
       memoAt?: number;
     }
-  | { kind: "search" | "card"; start: number; end: number };
+  | { kind: "search" | "card" | "skip"; start: number; end: number };
 
 /**
  * 형광펜을 이 페이지 청크별 구간으로 옮긴다. 한 청크 안 형광펜은 오프셋 글자가 `quote` 와 다르면
@@ -268,6 +268,8 @@ export type Segment = {
   highlight: { id: string; color: HighlightColor } | null;
   isSearchHit: boolean;
   isCardMark: boolean;
+  /** 낭독이 읽지 않는 글자 — 흐리게 보인다 */
+  isSkipped: boolean;
   /** 이 조각 바로 뒤에 둘 메모 표지(형광펜 id) */
   memoAfter: string[];
 };
@@ -327,6 +329,7 @@ function segmentParagraph(
       highlight: top ? { id: top.id, color: top.color } : null,
       isSearchHit: covering.some((decoration) => decoration.kind === "search"),
       isCardMark: covering.some((decoration) => decoration.kind === "card"),
+      isSkipped: covering.some((decoration) => decoration.kind === "skip"),
       memoAfter: [],
     };
     const previous = segments.at(-1);
@@ -335,7 +338,8 @@ function segmentParagraph(
       previous.memoAfter.length === 0 &&
       previous.highlight?.id === segment.highlight?.id &&
       previous.isSearchHit === segment.isSearchHit &&
-      previous.isCardMark === segment.isCardMark;
+      previous.isCardMark === segment.isCardMark &&
+      previous.isSkipped === segment.isSkipped;
     if (previous && isSameLook) {
       previous.end = end;
       previous.text += segment.text;

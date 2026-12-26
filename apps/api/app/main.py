@@ -89,6 +89,7 @@ from app.modules.hoondok.share.share_router import admin_router as meditation_sh
 from app.modules.hoondok.share.share_router import router as hoondok_share_router
 from app.modules.hoondok.stats.stats_admin_router import stats_admin_router
 from app.modules.hoondok.user_prefs.user_prefs_router import router as hoondok_user_prefs_router
+from app.modules.hoondok.voice_skip.voice_skip_router import voice_skip_admin_router
 from app.modules.hoondok.weekly.weekly_router import router as hoondok_weekly_router
 from app.modules.identity.exceptions import IdentityError
 from app.modules.identity.router import router as identity_router
@@ -244,6 +245,9 @@ app.include_router(
 app.include_router(
     library_categories_admin_router, dependencies=_ADMIN_GATE
 )  # 서고 분류 /admin/hoondok/library-categories (API-HD-148~151)
+app.include_router(
+    voice_skip_admin_router, dependencies=_ADMIN_GATE
+)  # 낭독 제외 항목 /admin/hoondok/voice-skip (API-HD-157~164)
 app.include_router(stats_admin_router, dependencies=_ADMIN_GATE)  # 오늘 운영 요약 /admin/hoondok/stats (API-HD-073)
 app.include_router(
     public_questions_admin_router, dependencies=_ADMIN_GATE
