@@ -31,7 +31,6 @@ vi.mock("@/features/hoondok/questions-api", async (importOriginal) => {
       pins: vi.fn(),
       reorderPins: vi.fn(),
       update: vi.fn(),
-      review: vi.fn(),
     },
   };
 });

@@ -47,12 +47,12 @@ describe("훈독 화면 레지스트리", () => {
     expect(pick("/hoondok/unknown")).toEqual(["오늘 훈독", undefined, "today", "home"]);
   });
 
-  it("activeTabId 는 하위 화면을 상위 탭에 귀속한다", async () => {
-    const { activeTabId } = await import("../features/hoondok/tabs");
-    expect(activeTabId("/meditate")).toBe("today");
+  it("하위 화면을 상위 탭에 귀속한다", async () => {
+    const { screenFor } = await import("../features/hoondok/screens");
+    expect(screenFor("/meditate").tabId).toBe("today");
     // 어느 탭에서나 들어오는 화면은 아무 탭도 켜지 않는다
-    expect(activeTabId("/settings")).toBeUndefined();
-    expect(activeTabId("/search")).toBe("library");
+    expect(screenFor("/settings").tabId).toBeUndefined();
+    expect(screenFor("/search").tabId).toBe("library");
   });
 });
 

@@ -3,7 +3,6 @@ export type {
   CitationItem,
   DailyCount,
   DailyModeCount,
-  DashboardSummary,
   FeedbackDistribution,
   FeedbackItem,
   FeedbackSummary,
