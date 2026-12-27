@@ -57,19 +57,23 @@ export function SetEditor({
       busy={busy}
       dirty={JSON.stringify(initial.data) !== JSON.stringify(data)}
       onClose={() => close()}
-      footer={
+      save={{
+        label: "세트 저장",
+        ready,
+        pending: save.isPending,
+        run: () => save.mutate({ id: initial.id, data }),
+      }}
+      status={
         <>
-          <span className="order-first mr-auto text-sm tabular-nums" role="status">
+          <span className="mr-auto text-sm tabular-nums" role="status">
             {count} / 4장
+            {!data.title.trim() ? " · 세트 이름을 적어 주세요." : !data.category.trim() && " · 분류를 적어 주세요."}
           </span>
           {save.isError && (
-            <p role="alert" className="order-first w-full text-sm">
+            <p role="alert" className="w-full text-sm">
               {mutationErrorMessage(save.error, "세트를 저장하지 못했습니다. 다시 시도해 주세요.")}
             </p>
           )}
-          <Button disabled={busy || !ready} onClick={() => save.mutate({ id: initial.id, data })}>
-            {save.isPending ? "저장 중…" : "세트 저장"}
-          </Button>
         </>
       }
     >

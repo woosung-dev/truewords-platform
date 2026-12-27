@@ -6,6 +6,7 @@ import type { SummaryDetail } from "@truewords/api-client-ts/types";
 import { ArrowRight, BookOpenText, ChevronDown, ChevronLeft, ChevronRight, Info, List, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { type MouseEvent, type TouchEvent, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useLeaveGuard } from "@/components/hoondok";
 import { wordsHref, wordsSectionHref } from "../library/api";
 import { MeditateWrite, meditateQuestions } from "../library/components/meditate-card";
 import { libraryQueryOptions } from "../library/library-query";
@@ -209,7 +210,17 @@ export function SummaryDetailScreen({ id }: { id: string }) {
   const wide = useWide();
   const [picked, setPicked] = useState<CardId | null>(null);
   // 적는 중인 묵상 답 — 카드를 넘겨도, 로그인하고 돌아와도 남는다
-  const { drafts, onDraft } = useMeditateDrafts();
+  const { drafts, onDraft, isDirty, clear } = useMeditateDrafts();
+  const guard = useLeaveGuard({
+    isDirty,
+    title: "쓰던 묵상을 지우고 나갈까요?",
+    body: "아직 저장하지 않은 묵상이 사라져요. 되돌릴 수 없어요.",
+    // 근거(?ev=)를 닫은 자리처럼 앞 기록이 같은 요약이면 이 화면이 남는다 — 글을 비워야 정말 지워지고, 다시 적을 때 다시 지킨다
+    onBack: () => {
+      clear();
+      window.history.back();
+    },
+  });
   const cardRef = useRef<HTMLElement>(null);
   const moved = useRef(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -236,6 +247,8 @@ export function SummaryDetailScreen({ id }: { id: string }) {
   const go = (card: CardId) => {
     moved.current = true;
     setPicked(card);
+    // 넓은 화면은 근거를 연 채 넘길 수 있다. 답을 적은 뒤 근거를 닫으면(뒤로 가기) 떠나는 줄 알고 묻게 되므로 먼저 닫는다
+    if (card === "questions" && evidenceView.open !== null) evidenceView.close();
   };
   /** 앞뒤 카드로 넘긴다 — 끝에서는 멈춘다 */
   const step = (delta: 1 | -1) => {
@@ -283,13 +296,16 @@ export function SummaryDetailScreen({ id }: { id: string }) {
   }, [picked]);
   if (!item || query.isError)
     return (
-      <section className="sum-page">
-        <Status
-          pending={query.isPending}
-          missing={query.error instanceof ApiError && query.error.status === 404}
-          retry={() => void query.refetch()}
-        />
-      </section>
+      <>
+        <section className="sum-page">
+          <Status
+            pending={query.isPending}
+            missing={query.error instanceof ApiError && query.error.status === 404}
+            retry={() => void query.refetch()}
+          />
+        </section>
+        {guard.confirm}
+      </>
     );
   const toSource = sourceHref(item);
   const crumbs = item.group_title.split(" · ").filter(Boolean);
@@ -376,6 +392,8 @@ export function SummaryDetailScreen({ id }: { id: string }) {
                   <p>{e.claim}</p>
                   <Link
                     href={e.chunk_id ? wordsHref(item.volume, e.chunk_id) : toSource}
+                    // 미리보기가 되는 근거는 이 화면에서 열린다 — 나가는지 묻지 않는다
+                    data-stay={pi >= 0 ? "" : undefined}
                     onClick={(event) => openEvidence(event, pi)}
                     aria-label={`${unit} ${rangeLabel(e.from, e.to)} 원문에서 확인하기`}
                   >
@@ -407,6 +425,7 @@ export function SummaryDetailScreen({ id }: { id: string }) {
                   labelId={`sum-q-${index}`}
                   drafts={drafts}
                   onDraft={onDraft}
+                  leave={guard.leave}
                 />
               </li>
             ))}
@@ -515,6 +534,7 @@ export function SummaryDetailScreen({ id }: { id: string }) {
         </div>
       </div>
       {!wide && viewer}
+      {guard.confirm}
     </article>
   );
 }

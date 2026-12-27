@@ -342,11 +342,24 @@ export function JeongseongCloseScreen({ official = false }: { official?: boolean
   const hoondok = useTodayHoondok(user);
   const guard = useLeaveGuard({
     isDirty: !isDone && note.trim() !== "",
+    title: "쓰던 한 줄을 지우고 나갈까요?",
     body: "아직 저장하지 않은 한 줄이 사라져요. 되돌릴 수 없어요.",
   });
 
-  if (isLoading) return <ScreenSkeleton />;
-  if (!user) return <LoginCard returnTo={official ? OFFICIAL_CLOSE_HREF : CLOSE_HREF} />;
+  if (isLoading)
+    return (
+      <>
+        <ScreenSkeleton />
+        {guard.confirm}
+      </>
+    );
+  if (!user)
+    return (
+      <>
+        <LoginCard returnTo={official ? OFFICIAL_CLOSE_HREF : CLOSE_HREF} />
+        {guard.confirm}
+      </>
+    );
 
   // 마친 뒤에는 서버 상태가 바뀌어도(그만하기) 이 화면은 마친 결과를 그대로 보인다
   const live: ClosingSource | null = official
@@ -392,7 +405,13 @@ export function JeongseongCloseScreen({ official = false }: { official?: boolean
   const target = source ?? live;
 
   if (isDone && source) return <ClosedNow target={source} today={today} userId={user.id} />;
-  if (state === null) return <ScreenSkeleton />;
+  if (state === null)
+    return (
+      <>
+        <ScreenSkeleton />
+        {guard.confirm}
+      </>
+    );
   if (!target)
     return (
       <section className="col jt-screen">
@@ -407,6 +426,7 @@ export function JeongseongCloseScreen({ official = false }: { official?: boolean
             </p>
           </div>
         </div>
+        {guard.confirm}
       </section>
     );
 

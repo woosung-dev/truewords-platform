@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +26,8 @@ function uniqueBy<T>(rows: AiDailyTocItem[], key: (row: AiDailyTocItem) => numbe
 
 export function AiDailyNew() {
   const router = useRouter();
+  // 붙여넣은 글은 AiDailyExternal 이 알린다. 범위를 바꾸거나 닫으면 그 글이 사라지므로 먼저 묻는다
+  const { requestLeave, leave } = useLeaveGuard();
   const toc = useQuery(tocQuery);
   const rows = toc.data ?? [];
   const [pyeon, setPyeon] = useState<number | null>(null);
@@ -57,7 +60,7 @@ export function AiDailyNew() {
   });
   const create = useMutation({
     mutationFn: () => aiDailyAPI.create({ slug, from, to }),
-    onSuccess: (item) => router.push(`/hoondok/ai-daily/${item.id}`),
+    onSuccess: (item) => leave(() => router.push(`/hoondok/ai-daily/${item.id}`)),
   });
 
   function chooseJeol(next: string) {
@@ -96,9 +99,12 @@ export function AiDailyNew() {
               id="ai-daily-pyeon"
               value={pyeon ?? ""}
               onChange={(e) => {
-                setPyeon(e.target.value ? Number(e.target.value) : null);
-                setJang(null);
-                setSlug("");
+                const next = e.target.value ? Number(e.target.value) : null;
+                requestLeave(() => {
+                  setPyeon(next);
+                  setJang(null);
+                  setSlug("");
+                });
               }}
             >
               <option value="">편 고르기</option>
@@ -120,8 +126,11 @@ export function AiDailyNew() {
               value={jang ?? ""}
               disabled={pyeon === null}
               onChange={(e) => {
-                setJang(e.target.value ? Number(e.target.value) : null);
-                setSlug("");
+                const next = e.target.value ? Number(e.target.value) : null;
+                requestLeave(() => {
+                  setJang(next);
+                  setSlug("");
+                });
               }}
             >
               <option value="">장 고르기</option>
@@ -142,7 +151,10 @@ export function AiDailyNew() {
               id="ai-daily-jeol"
               value={slug}
               disabled={jang === null}
-              onChange={(e) => chooseJeol(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                requestLeave(() => chooseJeol(next));
+              }}
             >
               <option value="">절 고르기</option>
               {jeols.map((row) => (
@@ -164,7 +176,10 @@ export function AiDailyNew() {
               className="w-24"
               value={from}
               disabled={!entry}
-              onChange={(e) => setFrom(Number(e.target.value))}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                if (next !== from) requestLeave(() => setFrom(next));
+              }}
             />
           </div>
           <div className="space-y-1.5">
@@ -177,7 +192,10 @@ export function AiDailyNew() {
               className="w-24"
               value={to}
               disabled={!entry}
-              onChange={(e) => setTo(Number(e.target.value))}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                if (next !== to) requestLeave(() => setTo(next));
+              }}
             />
           </div>
         </div>
@@ -236,7 +254,7 @@ export function AiDailyNew() {
             variant={serverGeneration ? (external ? "secondary" : "outline") : "default"}
             aria-pressed={external}
             disabled={!ready || !preview.isSuccess}
-            onClick={() => setExternal((open) => !open)}
+            onClick={() => requestLeave(() => setExternal((open) => !open))}
           >
             내 AI로 만들기
           </Button>
@@ -244,7 +262,7 @@ export function AiDailyNew() {
             <Button
               variant="outline"
               disabled={!ready || !preview.isSuccess || create.isPending}
-              onClick={() => create.mutate()}
+              onClick={() => requestLeave(() => create.mutate())}
             >
               {create.isPending ? "요청하는 중…" : "Gemini로 만들기"}
             </Button>
@@ -253,7 +271,13 @@ export function AiDailyNew() {
       </section>
       {/* 범위가 바뀌면 새로 그려 옛 범위의 붙여넣은 결과가 새 범위로 들어가지 않게 한다 */}
       {external && ready && preview.isSuccess && (
-        <AiDailyExternal key={`${slug}:${from}:${to}`} slug={slug} from={from} to={to} />
+        <AiDailyExternal
+          key={`${slug}:${from}:${to}`}
+          slug={slug}
+          from={from}
+          to={to}
+          creating={create.isPending || create.isSuccess}
+        />
       )}
     </div>
   );

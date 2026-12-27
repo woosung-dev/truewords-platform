@@ -2,19 +2,27 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LeaveGuardProvider } from "@/components/leave-guard";
 import { AiDailyEditor } from "@/features/hoondok/ai-daily/ai-daily-editor";
 import { AiDailyExternal } from "@/features/hoondok/ai-daily/ai-daily-external";
+import { AiDailyNew } from "@/features/hoondok/ai-daily/ai-daily-new";
 import { type AiDailyResponse, aiDailyAPI, isSubtitle, statusBadge } from "@/features/hoondok/ai-daily/api";
 import { ApiError } from "@/lib/api";
 import { pickOption } from "./select-helpers";
 
 const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => {
+  const router = { push };
+  return { usePathname: () => window.location.pathname, useRouter: () => router };
+});
 vi.mock("@/features/hoondok/ai-daily/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/hoondok/ai-daily/api")>();
   return {
     ...actual,
     aiDailyAPI: {
+      toc: vi.fn(),
+      preview: vi.fn(),
+      create: vi.fn(),
       get: vi.fn(),
       update: vi.fn(),
       regenerate: vi.fn(),
@@ -70,6 +78,15 @@ function renderWith(ui: ReactNode) {
 }
 
 const renderEditor = () => renderWith(<AiDailyEditor id="c1" />);
+
+// 떠나기 전 묻기
+const renderGuarded = (ui: ReactNode) => renderWith(<LeaveGuardProvider>{ui}</LeaveGuardProvider>);
+const QUESTION = { name: "저장하지 않은 내용이 있습니다." };
+async function answer(name: "저장하지 않기" | "계속 고치기") {
+  expect(await screen.findByRole("alertdialog", QUESTION)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog", QUESTION)).not.toBeInTheDocument());
+}
 
 describe("AI 훈독 콘텐츠 상태 배지", () => {
   it("생성·실패·준비·편성·오늘·지난 송출을 KST 날짜로 구분한다", () => {
@@ -163,6 +180,55 @@ describe("AI 훈독 콘텐츠 편집", () => {
     await waitFor(() => expect(client.getQueryState(scheduleKey)?.isInvalidated).toBe(true));
   });
 
+  it("끝 공백을 넣고 저장하면 저장 버튼이 꺼지고, 저장하는 동안 더 쓴 글은 남는다", async () => {
+    vi.mocked(aiDailyAPI.get).mockResolvedValue(item);
+    renderEditor();
+    const prayer = await screen.findByLabelText("기도문");
+    // 서버는 글 칸의 앞뒤 공백을 지운다
+    const saved = (text: string, version: number): AiDailyResponse => ({
+      ...item,
+      version,
+      draft: { ...(item.draft as NonNullable<AiDailyResponse["draft"]>), prayer: text },
+    });
+    vi.mocked(aiDailyAPI.update).mockResolvedValueOnce(saved("고친 기도", 3));
+    fireEvent.change(prayer, { target: { value: "고친 기도\n" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(prayer).toHaveValue("고친 기도"));
+    expect(await screen.findByRole("button", { name: "저장" })).toBeDisabled();
+
+    let finish: (next: AiDailyResponse) => void = () => {};
+    vi.mocked(aiDailyAPI.update).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    fireEvent.change(prayer, { target: { value: "둘째 기도" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await screen.findByRole("button", { name: "저장하는 중…" });
+    fireEvent.change(prayer, { target: { value: "둘째 기도에 더 씀" } });
+    finish(saved("둘째 기도", 4));
+    await waitFor(() => expect(screen.getByRole("button", { name: "저장" })).toBeEnabled());
+    expect(prayer).toHaveValue("둘째 기도에 더 씀");
+  });
+
+  it("고친 글이 있으면 떠나기 전에 묻고, 삭제한 뒤에는 묻지 않고 달력으로 간다", async () => {
+    window.history.pushState(null, "", "/hoondok/ai-daily/c1");
+    vi.mocked(aiDailyAPI.get).mockResolvedValue(item);
+    vi.mocked(aiDailyAPI.remove).mockResolvedValue(undefined);
+    renderGuarded(<AiDailyEditor id="c1" />);
+    fireEvent.change(await screen.findByLabelText("제목"), { target: { value: "고친 제목" } });
+    fireEvent.click(screen.getByRole("link", { name: "편성 달력" }));
+    await answer("계속 고치기");
+    expect(screen.getByLabelText("제목")).toHaveValue("고친 제목");
+
+    fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+    fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/hoondok/ai-daily"));
+    // 묻기 위해 넣어 둔 기록 칸을 되돌리고 나간다
+    expect(window.history.state).toBeNull();
+    expect(screen.queryByRole("alertdialog", QUESTION)).not.toBeInTheDocument();
+  });
+
   it("서버 생성 플래그가 꺼져 있으면 다시 만들기를 숨긴다", async () => {
     vi.mocked(aiDailyAPI.get).mockResolvedValue(item);
     renderEditor();
@@ -214,7 +280,7 @@ describe("내 AI로 만들기", () => {
   });
 
   const promptText = "지시문\n\n[원문]\n1 첫째 말씀입니다.";
-  function renderExternal() {
+  function renderExternal(renderUi = renderWith) {
     vi.mocked(aiDailyAPI.prompt).mockResolvedValue({
       slug: "cheon-01-01-03",
       location_label: "천성경 제1편 · 말씀 1–3",
@@ -222,7 +288,7 @@ describe("내 AI로 만들기", () => {
       paragraph_to: 3,
       prompt: promptText,
     });
-    renderWith(<AiDailyExternal slug="cheon-01-01-03" from={1} to={3} />);
+    renderUi(<AiDailyExternal slug="cheon-01-01-03" from={1} to={3} />);
   }
   const checked = {
     slug: "cheon-01-01-03",
@@ -304,7 +370,8 @@ describe("내 AI로 만들기", () => {
   });
 
   it("JSON 파일 모드는 .json 이 아닌 파일을 바로 거절하고, 고른 파일은 엄격 검사로 보낸다", async () => {
-    renderExternal();
+    window.history.pushState(null, "", "/hoondok/ai-daily/new");
+    renderExternal(renderGuarded);
     await screen.findByLabelText("프롬프트");
     fireEvent.click(screen.getByRole("button", { name: "JSON 파일" }));
     const input = screen.getByLabelText(/JSON 파일 \(\.json/);
@@ -330,5 +397,124 @@ describe("내 AI로 만들기", () => {
       raw: body,
       strict: true,
     });
+
+    // 파일은 다시 고르면 되므로 고친 글이 있을 때만 지킨다. 처음 글로 되돌리면 묻지 않는다
+    const canLeave = () => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    expect(canLeave()).toBe(true);
+    fireEvent.change(screen.getByLabelText("제목"), { target: { value: "고친 제목" } });
+    expect(canLeave()).toBe(false);
+    fireEvent.change(screen.getByLabelText("제목"), { target: { value: "빛이신 하늘" } });
+    expect(canLeave()).toBe(true);
+  });
+
+  it("다른 결과 검사는 고친 글이 있을 때만 묻고, 버린 뒤에도 남은 붙여넣은 글을 지킨다", async () => {
+    window.history.pushState(null, "", "/hoondok/ai-daily/new");
+    vi.mocked(aiDailyAPI.checkExternal).mockResolvedValue(checked);
+    renderExternal(renderGuarded);
+    fireEvent.change(await screen.findByLabelText("AI 결과 붙여넣기"), { target: { value: "{}" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "결과 검사" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "결과 검사" }));
+    fireEvent.click(await screen.findByRole("button", { name: "다른 결과 검사" }));
+    expect(screen.getByLabelText("AI 결과 붙여넣기")).toHaveValue("{}");
+
+    fireEvent.click(screen.getByRole("button", { name: "결과 검사" }));
+    fireEvent.change(await screen.findByLabelText("제목"), { target: { value: "고친 제목" } });
+    fireEvent.click(screen.getByRole("button", { name: "다른 결과 검사" }));
+    await answer("계속 고치기");
+    expect(screen.getByLabelText("제목")).toHaveValue("고친 제목");
+    fireEvent.click(screen.getByRole("button", { name: "다른 결과 검사" }));
+    await answer("저장하지 않기");
+    expect(await screen.findByLabelText("AI 결과 붙여넣기")).toHaveValue("{}");
+    expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(false);
+  });
+});
+
+describe("새 AI 훈독 콘텐츠에서 붙여넣은 글", () => {
+  const jeol = (no: number) => ({
+    slug: `cheon-01-01-0${no}`,
+    pyeon_no: 1,
+    pyeon_title: "하나님",
+    jang_no: 1,
+    jang_title: "첫 장",
+    jeol_no: no,
+    jeol_title: `${no}번 절`,
+    paragraph_count: 9,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.history.pushState(null, "", "/hoondok/ai-daily/new");
+    vi.mocked(aiDailyAPI.toc).mockResolvedValue([jeol(1), jeol(2)]);
+    vi.mocked(aiDailyAPI.preview).mockImplementation(async (slug, from, to) => ({
+      slug,
+      location_label: `${slug} ${from}–${to}`,
+      paragraph_from: from,
+      paragraph_to: to,
+      paragraphs: [],
+    }));
+    vi.mocked(aiDailyAPI.prompt).mockImplementation(async (slug, from, to) => ({
+      slug,
+      location_label: "",
+      paragraph_from: from,
+      paragraph_to: to,
+      prompt: "지시문",
+    }));
+  });
+
+  /** 범위를 고르고 [내 AI로 만들기]를 펼쳐 글을 붙여넣는다. 여기까지는 묻지 않는다 */
+  async function pasteResult() {
+    renderGuarded(<AiDailyNew />);
+    await screen.findByLabelText("편");
+    await pickOption(screen.getByLabelText("편"), "1");
+    await pickOption(screen.getByLabelText("장"), "1");
+    await pickOption(screen.getByLabelText("절"), "cheon-01-01-01");
+    await waitFor(() => expect(screen.getByRole("button", { name: "내 AI로 만들기" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "내 AI로 만들기" }));
+    fireEvent.change(await screen.findByLabelText("AI 결과 붙여넣기"), { target: { value: "{}" } });
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  }
+
+  it("범위를 바꾸거나 [내 AI로 만들기]를 닫으면 묻고, 버리면 고른 대로 바뀐다", async () => {
+    await pasteResult();
+    await pickOption(screen.getByLabelText("절"), "cheon-01-01-02");
+    await answer("계속 고치기");
+    expect(screen.getByLabelText("절")).toHaveAttribute("data-value", "cheon-01-01-01");
+    expect(screen.getByLabelText("AI 결과 붙여넣기")).toHaveValue("{}");
+
+    fireEvent.change(screen.getByLabelText("시작 말씀"), { target: { value: "2" } });
+    await answer("저장하지 않기");
+    await waitFor(() => expect(screen.getByLabelText("시작 말씀")).toHaveValue(2));
+    const raw = await screen.findByLabelText("AI 결과 붙여넣기");
+    expect(raw).toHaveValue("");
+
+    fireEvent.change(raw, { target: { value: "[]" } });
+    fireEvent.click(screen.getByRole("button", { name: "내 AI로 만들기" }));
+    await answer("저장하지 않기");
+    await waitFor(() => expect(screen.queryByLabelText("AI 결과 붙여넣기")).not.toBeInTheDocument());
+  });
+
+  it("Gemini로 만들기 전에 묻고, 만들지 못하면 글이 남아 다시 묻는다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_AI_DAILY_SERVER_GENERATION", "true");
+    await pasteResult();
+    let fail: (error: ApiError) => void = () => {};
+    vi.mocked(aiDailyAPI.create).mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Gemini로 만들기" }));
+    expect(aiDailyAPI.create).not.toHaveBeenCalled();
+    await answer("저장하지 않기");
+    await screen.findByRole("button", { name: "요청하는 중…" });
+    fail(new ApiError(503, "지금은 만들 수 없어요"));
+    expect(await screen.findByText("지금은 만들 수 없어요")).toBeInTheDocument();
+    expect(screen.getByLabelText("AI 결과 붙여넣기")).toHaveValue("{}");
+
+    vi.mocked(aiDailyAPI.create).mockResolvedValueOnce({ ...item, id: "c9" });
+    fireEvent.click(screen.getByRole("button", { name: "Gemini로 만들기" }));
+    await answer("저장하지 않기");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/hoondok/ai-daily/c9"));
+    expect(aiDailyAPI.create).toHaveBeenCalledTimes(2);
+    vi.unstubAllEnvs();
   });
 });

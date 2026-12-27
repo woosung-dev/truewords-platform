@@ -14,6 +14,7 @@ export function RecordLoginSheet({
   lede = "로그인하면 오늘 기록이 계정에 남아요.",
   recordLabel = "로그인하고 기록",
   onRecord,
+  leave = (go) => go(),
   onSkip,
   skipLabel = "이번엔 그냥 마칠게요",
   onClose,
@@ -24,6 +25,8 @@ export function RecordLoginSheet({
   recordLabel?: string;
   /** 로그인하러 떠나기 직전에 부른다 */
   onRecord: () => void;
+  /** 쓰던 글을 지키는 화면이면 그 가드의 leave(useLeaveGuard). 뒤로 가기를 받으려고 넣은 기록 한 칸을 되돌리고 떠난다 */
+  leave?: (go: () => void) => void;
   /** "이번엔 그냥 마칠게요". 없으면 onRecord 를 부른다 */
   onSkip?: () => void;
   /** 둘째 버튼 문구 */
@@ -38,7 +41,7 @@ export function RecordLoginSheet({
         <HoondokButton
           onClick={() => {
             onRecord();
-            router.push(onboardingHref(returnTo));
+            leave(() => router.push(onboardingHref(returnTo)));
           }}
         >
           {recordLabel}

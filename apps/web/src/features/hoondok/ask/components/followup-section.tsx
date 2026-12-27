@@ -4,10 +4,13 @@
 // 쓰는 중인 글은 이 컴포넌트만 갖는다. 상세(AskDetail)에 두면 글자마다 위의 답(마크다운)을 전부 다시 그린다.
 import { ArrowUp, ChevronRight, PenLine } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { type Ref, useImperativeHandle, useRef, useState } from "react";
 import { useLeaveGuard } from "@/components/hoondok";
 import { ASK_QUESTION_MAX, askLength } from "../ask-stream";
 import { AskQuotaNote, type useAskQuota } from "./ask-gate";
+
+/** 쓰던 글이 있으면 묻고 나간다(useLeaveGuard 의 requestLeave) */
+export type RequestLeave = (action: () => void) => void;
 
 export function FollowupSection({
   related,
@@ -16,6 +19,7 @@ export function FollowupSection({
   isBusy,
   quota,
   onSend,
+  leaveRef,
 }: {
   related: readonly string[];
   showRelated: boolean;
@@ -24,6 +28,8 @@ export function FollowupSection({
   quota: ReturnType<typeof useAskQuota>;
   /** 실제로 보냈으면 true — 그때만 칸을 비운다. */
   onSend: (text: string) => boolean;
+  /** 상세의 "다시 묻기"가 떠나기 전에 부른다. 쓰는 중인지를 위로 올리면 답을 다시 그리게 되어 묻는 함수만 건넨다. */
+  leaveRef: Ref<RequestLeave>;
 }) {
   const [followup, setFollowup] = useState("");
   const followupRef = useRef<HTMLInputElement>(null);
@@ -33,8 +39,10 @@ export function FollowupSection({
   const guard = useLeaveGuard({
     // 관련 질문을 눌러 담은 문장은 다시 누르면 된다
     isDirty: followText !== "" && !related.includes(followText),
+    title: "쓰던 질문을 지우고 나갈까요?",
     body: "아직 보내지 않은 질문이 사라져요. 되돌릴 수 없어요.",
   });
+  useImperativeHandle(leaveRef, () => guard.requestLeave, [guard.requestLeave]);
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();

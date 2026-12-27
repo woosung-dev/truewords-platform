@@ -3,14 +3,16 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import HoondokNoticesPage from "@/app/(dashboard)/hoondok/notices/page";
-import { NoticeForm } from "@/features/hoondok/notices/notice-form";
+import { LeaveGuardProvider } from "@/components/leave-guard";
+import { NoticeEditPage, NoticeForm } from "@/features/hoondok/notices/notice-form";
 import { type NoticeAdminItem, noticesAPI } from "@/features/hoondok/notices-api";
 import { ApiError } from "@/lib/api";
 import { pickOption } from "./select-helpers";
 
 const push = vi.fn();
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
+const router = { push, replace };
+vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname, useRouter: () => router }));
 vi.mock("@/features/hoondok/notices-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/hoondok/notices-api")>();
   return {
@@ -83,7 +85,10 @@ beforeEach(() => {
       page_size: 50,
     });
   vi.mocked(noticesAPI.createCategory).mockReset();
+  vi.mocked(noticesAPI.get).mockReset();
   vi.mocked(noticesAPI.create).mockReset();
+  vi.mocked(noticesAPI.update).mockReset();
+  vi.mocked(noticesAPI.remove).mockReset();
   push.mockReset();
   replace.mockReset();
   toastSuccess.mockReset();
@@ -137,5 +142,69 @@ describe("공지 쓰기", () => {
     );
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/hoondok/notices/n9"));
     expect(toastSuccess).toHaveBeenCalledWith("게시했습니다");
+  });
+});
+
+describe("저장하지 않고 떠나기", () => {
+  const question = () => screen.queryByRole("alertdialog", { name: "저장하지 않은 내용이 있습니다." });
+  /** 목록에서 들어온 기록을 만들고, 제목을 바꾼 뒤 목록 링크를 눌러 묻는 창에서 머문다 */
+  async function editThenStay(path: string, item?: NoticeAdminItem) {
+    window.history.pushState(null, "", "/hoondok/notices");
+    window.history.pushState(null, "", path);
+    wrap(
+      <LeaveGuardProvider>
+        <NoticeForm notice={item} />
+      </LeaveGuardProvider>,
+    );
+    fireEvent.change(screen.getByLabelText("제목"), { target: { value: "바꾼 제목" } });
+    fireEvent.change(screen.getByLabelText("본문"), { target: { value: "바꾼 본문" } });
+    fireEvent.click(screen.getByRole("link", { name: "공지 목록" }));
+    expect(question()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "계속 고치기" }));
+    await waitFor(() => expect(question()).toBeNull());
+    expect(screen.getByLabelText("제목")).toHaveValue("바꾼 제목");
+  }
+  /** 옮긴 뒤 묻지 않고, 뒤로 가기를 받으려 넣은 기록 칸도 남지 않는다 */
+  async function expectLeft(to: string) {
+    await waitFor(() => expect(replace.mock.calls).toEqual([[to]]));
+    expect(question()).toBeNull();
+    expect(window.history.state).toBeNull();
+  }
+
+  it("새 공지는 링크로 나갈 때 묻고, 게시한 뒤에는 묻지 않고 편집 주소로 옮긴다", async () => {
+    vi.mocked(noticesAPI.create).mockResolvedValue(notice({ id: "n9" }));
+    await editThenStay("/hoondok/notices/new");
+    fireEvent.click(screen.getByRole("button", { name: "게시하기" }));
+    await expectLeft("/hoondok/notices/n9");
+  });
+
+  it("고친 공지를 저장한 뒤에는 다시 받기 전이라도 묻지 않는다", async () => {
+    window.history.pushState(null, "", "/hoondok/notices/n1");
+    vi.mocked(noticesAPI.get)
+      .mockResolvedValueOnce(notice({}))
+      .mockReturnValue(new Promise(() => {}));
+    vi.mocked(noticesAPI.update).mockResolvedValue(notice({ title: "바꾼 제목", updated_at: "2026-12-28T01:00:00Z" }));
+    wrap(
+      <LeaveGuardProvider>
+        <NoticeEditPage id="n1" />
+      </LeaveGuardProvider>,
+    );
+    const asks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    fireEvent.change(await screen.findByLabelText("제목"), { target: { value: "바꾼 제목" } });
+    expect(asks()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(noticesAPI.get).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(asks()).toBe(false));
+    expect(screen.getByLabelText("제목")).toHaveValue("바꾼 제목");
+  });
+
+  it("고치던 공지를 지우면 묻지 않고 목록으로 간다", async () => {
+    vi.mocked(noticesAPI.remove).mockResolvedValue(undefined);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await editThenStay("/hoondok/notices/n1", notice({}));
+    fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+    await expectLeft("/hoondok/notices");
+    expect(confirm.mock.calls).toEqual([["이 공지를 지울까요? 되돌릴 수 없어요."]]);
+    confirm.mockRestore();
   });
 });

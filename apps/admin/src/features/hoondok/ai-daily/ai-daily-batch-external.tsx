@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -24,6 +25,7 @@ export function AiDailyBatchExternal({ items }: { items: AiDailyCreate[] }) {
   const [raw, setRaw] = useState("");
   const [source, setSource] = useState(SOURCES[0]);
   const [result, setResult] = useState<AiDailyBatchCheck | null>(null);
+  const { leave } = useLeaveGuard({ dirty: raw.trim() !== "" });
   const prompt = useMutation({ mutationFn: () => aiDailyAPI.promptBatch(items) });
   const check = useMutation({
     mutationFn: () => aiDailyAPI.checkExternalBatch(items, raw),
@@ -44,7 +46,7 @@ export function AiDailyBatchExternal({ items }: { items: AiDailyCreate[] }) {
     onSuccess: (saved) => {
       toast.success(`${saved.length}건을 보관함에 넣었어요`);
       void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
-      router.push("/hoondok/ai-daily");
+      leave(() => router.push("/hoondok/ai-daily"));
     },
   });
 

@@ -9,6 +9,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -119,6 +120,10 @@ export function ChatbotForm({
   cancelLabel,
 }: ChatbotFormProps) {
   const [values, setValues] = useState<ChatbotFormValues>(() => buildInitial(initialValues));
+  // 키 순서가 응답 모델과 같아 글자로 비교한다. 저장하면 initialValues 가 저장된 값이 되어 같아진다
+  const { requestLeave } = useLeaveGuard({
+    dirty: JSON.stringify(values) !== JSON.stringify(buildInitial(initialValues)),
+  });
   const idField = useRef<HTMLInputElement>(null);
   const idTaken = duplicateId !== undefined && values.chatbot_id === duplicateId;
   useEffect(() => {
@@ -394,7 +399,7 @@ export function ChatbotForm({
       {/* 하단 액션 바 */}
       {/* 폼(page-form) 폭에 맞춘 하단 고정 버튼 바 — 좌우로 삐져나오지 않는다. */}
       <div className="sticky bottom-0 z-10 flex justify-end gap-2 rounded-b-lg border-t bg-card px-4 py-3 sm:px-5">
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => requestLeave(onCancel)}>
           {cancelLabel}
         </Button>
         <Button type="submit" disabled={isSubmitting}>

@@ -3,7 +3,7 @@
 import { BookOpen, ChevronRight, ShieldCheck, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { DialogSheet } from "@/components/hoondok";
+import { DialogSheet, useLeaveGuard } from "@/components/hoondok";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import { InstallCard } from "@/features/hoondok/install/components/install-card";
 import { inAppBrowser } from "@/features/hoondok/install/platform";
@@ -23,6 +23,16 @@ import { LoginMethodsCard } from "./login-methods-card";
 
 function AccountSummary({ user, logout }: { user: HoondokUser; logout: ReturnType<typeof useLogout> }) {
   const [isOpen, setOpen] = useState(false);
+  const [isNameDirty, setIsNameDirty] = useState(false);
+  const [isNameSaving, setIsNameSaving] = useState(false);
+  const guard = useLeaveGuard({
+    isDirty: isNameDirty,
+    isBusy: isNameSaving,
+    title: "쓰던 이름을 지우고 나갈까요?",
+    body: "아직 저장하지 않은 이름이 사라져요. 지금 이름은 그대로예요.",
+    onBack: () => setOpen(false),
+  });
+  const close = () => guard.requestLeave(() => setOpen(false));
   return (
     <>
       <button type="button" className="ra-profile" aria-haspopup="dialog" onClick={() => setOpen(true)}>
@@ -38,14 +48,19 @@ function AccountSummary({ user, logout }: { user: HoondokUser; logout: ReturnTyp
         </span>
       </button>
       {isOpen && (
-        <DialogSheet title="계정 관리" showCloseButton onClose={() => setOpen(false)}>
+        <DialogSheet title="계정 관리" showCloseButton onClose={close}>
           <div className="ra-account">
-            <DisplayNameCard />
+            <DisplayNameCard
+              onDirtyChange={setIsNameDirty}
+              onSavingChange={setIsNameSaving}
+              requestLeave={guard.requestLeave}
+            />
             <LoginMethodsCard />
             <AccountSection user={user} logout={logout} />
           </div>
         </DialogSheet>
       )}
+      {guard.confirm}
     </>
   );
 }

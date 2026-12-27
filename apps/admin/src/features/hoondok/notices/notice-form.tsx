@@ -4,9 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -85,26 +86,8 @@ export function NoticeForm({ notice }: { notice?: NoticeAdminItem }) {
   const saved = notice ? valuesOf(notice) : EMPTY;
   const [values, setValues] = useState<Values>(saved);
   const dirty = !same(values, saved);
+  const { leave } = useLeaveGuard({ dirty });
   const categories = useQuery({ queryKey: CATEGORIES_KEY, queryFn: () => noticesAPI.categories() });
-
-  // 저장하지 않은 변경이 있으면 떠나기 전에 묻는다 (말씀 AI 요약 편집과 같은 방식)
-  useEffect(() => {
-    if (!dirty) return;
-    const unload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    const navigate = (event: MouseEvent) => {
-      const target = event.target instanceof Element ? event.target.closest("a[href]") : null;
-      if (!target || target.getAttribute("target") === "_blank" || target.getAttribute("href")?.startsWith("#")) return;
-      if (!window.confirm("저장하지 않은 변경 내용이 있어요. 이 페이지에서 나갈까요?")) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", unload);
-    document.addEventListener("click", navigate, true);
-    return () => {
-      window.removeEventListener("beforeunload", unload);
-      document.removeEventListener("click", navigate, true);
-    };
-  }, [dirty]);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: NOTICES_KEY });
@@ -131,11 +114,10 @@ export function NoticeForm({ notice }: { notice?: NoticeAdminItem }) {
             ? "게시를 내렸습니다"
             : "저장되었습니다",
       );
+      // 다시 받기 전에도 저장된 값이 처음 값이어야 떠날 때 묻지 않는다
+      if (notice) queryClient.setQueryData([...NOTICES_KEY, "detail", notice.id], result);
       refresh();
-      if (!notice) {
-        setValues(valuesOf(result)); // 이동 전 확인 창이 뜨지 않게 저장값으로 맞춘다
-        router.replace(`/hoondok/notices/${result.id}`);
-      }
+      if (!notice) leave(() => router.replace(`/hoondok/notices/${result.id}`));
     },
     onError: (err: Error) => toast.error(mutationErrorMessage(err, "저장에 실패했습니다")),
   });
@@ -144,9 +126,8 @@ export function NoticeForm({ notice }: { notice?: NoticeAdminItem }) {
     mutationFn: () => noticesAPI.remove(notice?.id ?? ""),
     onSuccess: () => {
       toast.success("공지를 지웠습니다");
-      setValues(saved);
       refresh();
-      router.replace("/hoondok/notices");
+      leave(() => router.replace("/hoondok/notices"));
     },
     onError: (err: Error) => toast.error(mutationErrorMessage(err, "삭제에 실패했습니다")),
   });

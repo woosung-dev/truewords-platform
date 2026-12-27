@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ImageUp, Music, Trash2, Upload } from "lucide-react
 import { type FormEvent, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -179,7 +180,13 @@ function TrackRow({ track, prev, next }: { track: BgmTrackAdmin; prev?: BgmTrack
 
   const update = useMutation({
     mutationFn: (data: Parameters<typeof bgmAPI.update>[1]) => bgmAPI.update(track.id, data),
-    onSuccess: () => void refresh(),
+    onSuccess: (saved) => {
+      // 다시 받기 전에도 저장된 값이 처음 값이어야 떠날 때 묻지 않는다
+      queryClient.setQueryData<BgmTrackAdmin[]>(BGM_KEY, (list) =>
+        list?.map((item) => (item.id === saved.id ? saved : item)),
+      );
+      void refresh();
+    },
     onError,
   });
   // 순서 바꾸기 — 이웃 곡과 position 을 맞바꾼다. 같은 값이면 목록 순서(앞=작은 값)로 벌린다.
@@ -213,6 +220,7 @@ function TrackRow({ track, prev, next }: { track: BgmTrackAdmin; prev?: BgmTrack
   });
 
   const isDirty = title.trim() !== track.title || description.trim() !== track.description;
+  useLeaveGuard({ dirty: isDirty });
   return (
     <li className="flex flex-wrap items-start gap-4 p-4" data-id={track.id}>
       <div className="flex flex-col items-center gap-1.5">

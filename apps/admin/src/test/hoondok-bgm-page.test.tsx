@@ -1,11 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import HoondokBgmPage from "@/app/(dashboard)/hoondok/bgm/page";
+import { LeaveGuardProvider } from "@/components/leave-guard";
 import { type BgmTrackAdmin, bgmAPI } from "@/features/hoondok/bgm-api";
 
+const router = { push: vi.fn() };
+vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname, useRouter: () => router }));
 vi.mock("@/features/hoondok/bgm-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/hoondok/bgm-api")>();
   return {
@@ -91,5 +94,35 @@ describe("훈독 배경음 관리", () => {
     fireEvent.click(await screen.findByRole("button", { name: "고요한 강가 아래로" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     await waitFor(() => expect(bgmAPI.list).toHaveBeenCalledTimes(2));
+  });
+
+  it("올린 곡의 제목·설명을 고치는 동안만 떠나기 전에 묻고, 새로 올리기에 적은 것은 묻지 않는다", async () => {
+    window.history.pushState(null, "", "/hoondok/bgm");
+    vi.mocked(bgmAPI.list).mockResolvedValue([track({})]);
+    render(
+      wrap(
+        <LeaveGuardProvider>
+          <HoondokBgmPage />
+        </LeaveGuardProvider>,
+      ),
+    );
+    const asks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    const row = within((await screen.findByRole("img", { name: "고요한 강가 그림" })).closest("li") as HTMLElement);
+    fireEvent.change(screen.getAllByLabelText("제목")[0], { target: { value: "새 곡" } });
+    expect(asks()).toBe(false);
+
+    fireEvent.change(row.getByLabelText("설명"), { target: { value: "바람 소리" } });
+    expect(asks()).toBe(true);
+    fireEvent.change(row.getByLabelText("설명"), { target: { value: "물소리" } });
+    expect(asks()).toBe(false);
+
+    // 저장한 뒤에는 목록을 다시 받기 전이라도 묻지 않는다
+    vi.mocked(bgmAPI.list).mockReturnValue(new Promise(() => {}));
+    vi.mocked(bgmAPI.update).mockResolvedValue(track({ description: "바람 소리" }));
+    fireEvent.change(row.getByLabelText("설명"), { target: { value: "바람 소리" } });
+    expect(asks()).toBe(true);
+    fireEvent.click(row.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(bgmAPI.list).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(asks()).toBe(false));
   });
 });

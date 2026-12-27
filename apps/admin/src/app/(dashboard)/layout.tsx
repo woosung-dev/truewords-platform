@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { AdminDocumentTitle } from "@/components/admin-document-title";
 import { AdminWordmark } from "@/components/admin-wordmark";
+import { LeaveGuardProvider, useLeaveGuard } from "@/components/leave-guard";
 import { MenuSearch } from "@/components/nav/menu-search";
 import { findActiveNavItem, groupLabel, type NavItem, subgroupLabel } from "@/components/nav/nav-items";
 import { NavPrefsProvider } from "@/components/nav/nav-prefs";
@@ -100,6 +101,7 @@ const accountItem =
 
 function AccountControl({ onLogout }: { onLogout: () => void }) {
   const { data: me } = useMe();
+  const { requestLeave } = useLeaveGuard();
   return (
     <AccountMenu.Root>
       <AccountMenu.Trigger
@@ -130,7 +132,7 @@ function AccountControl({ onLogout }: { onLogout: () => void }) {
               <ExternalLink aria-hidden="true" className="size-4" />
               사용자 웹
             </AccountMenu.LinkItem>
-            <AccountMenu.Item onClick={onLogout} className={accountItem}>
+            <AccountMenu.Item onClick={() => requestLeave(onLogout)} className={accountItem}>
               <LogOut aria-hidden="true" className="size-4" />
               로그아웃
             </AccountMenu.Item>
@@ -160,49 +162,51 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const content = (
     <AuthGuard requireAdmin>
-      <NavPrefsProvider>
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
-        >
-          본문으로 건너뛰기
-        </a>
-        <div className="flex min-h-screen bg-admin-bg">
-          <aside className="sticky top-0 hidden h-dvh w-[228px] shrink-0 border-r border-sidebar-border md:block">
-            <SidebarContent />
-          </aside>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <header className="relative z-30 flex h-14 shrink-0 items-center gap-1.5 border-b bg-card px-3 sm:gap-3 md:h-[60px] md:px-6 xl:px-8">
-              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                <SheetTrigger
-                  aria-label="관리자 메뉴 열기"
-                  className={buttonVariants({ variant: "ghost", size: "icon", className: "md:hidden" })}
-                >
-                  <Menu aria-hidden="true" className="size-5" />
-                </SheetTrigger>
-                <SheetContent
-                  side="left"
-                  className="w-[min(84vw,280px)] gap-0 border-r border-sidebar-border p-0 data-[side=left]:w-[min(84vw,280px)] [&_[data-slot=sheet-close]]:top-2 [&_[data-slot=sheet-close]]:right-2"
-                >
-                  <SheetTitle className="sr-only">관리자 메뉴</SheetTitle>
-                  <SheetDescription className="sr-only">관리할 화면을 선택하세요.</SheetDescription>
-                  <SidebarContent onNavigate={() => setMobileOpen(false)} />
-                </SheetContent>
-              </Sheet>
-              {item && <WorkspacePath item={item} detail={detail} />}
-              <MenuSearch />
-              <AccountControl onLogout={handleLogout} />
-            </header>
-            <main
-              id="main-content"
-              tabIndex={-1}
-              className="w-full min-w-0 max-w-[92rem] flex-1 px-4 py-5 outline-none sm:px-6 md:py-6 xl:px-8 xl:py-7"
-            >
-              {children}
-            </main>
+      <LeaveGuardProvider>
+        <NavPrefsProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+          >
+            본문으로 건너뛰기
+          </a>
+          <div className="flex min-h-screen bg-admin-bg">
+            <aside className="sticky top-0 hidden h-dvh w-[228px] shrink-0 border-r border-sidebar-border md:block">
+              <SidebarContent />
+            </aside>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <header className="relative z-30 flex h-14 shrink-0 items-center gap-1.5 border-b bg-card px-3 sm:gap-3 md:h-[60px] md:px-6 xl:px-8">
+                <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                  <SheetTrigger
+                    aria-label="관리자 메뉴 열기"
+                    className={buttonVariants({ variant: "ghost", size: "icon", className: "md:hidden" })}
+                  >
+                    <Menu aria-hidden="true" className="size-5" />
+                  </SheetTrigger>
+                  <SheetContent
+                    side="left"
+                    className="w-[min(84vw,280px)] gap-0 border-r border-sidebar-border p-0 data-[side=left]:w-[min(84vw,280px)] [&_[data-slot=sheet-close]]:top-2 [&_[data-slot=sheet-close]]:right-2"
+                  >
+                    <SheetTitle className="sr-only">관리자 메뉴</SheetTitle>
+                    <SheetDescription className="sr-only">관리할 화면을 선택하세요.</SheetDescription>
+                    <SidebarContent onNavigate={() => setMobileOpen(false)} />
+                  </SheetContent>
+                </Sheet>
+                {item && <WorkspacePath item={item} detail={detail} />}
+                <MenuSearch />
+                <AccountControl onLogout={handleLogout} />
+              </header>
+              <main
+                id="main-content"
+                tabIndex={-1}
+                className="w-full min-w-0 max-w-[92rem] flex-1 px-4 py-5 outline-none sm:px-6 md:py-6 xl:px-8 xl:py-7"
+              >
+                {children}
+              </main>
+            </div>
           </div>
-        </div>
-      </NavPrefsProvider>
+        </NavPrefsProvider>
+      </LeaveGuardProvider>
     </AuthGuard>
   );
 
