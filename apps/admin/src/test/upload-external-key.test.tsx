@@ -19,7 +19,11 @@ vi.mock("@/lib/api", async () => ({
   fetchAPI: vi.fn(() => new Promise(() => {})),
 }));
 
+const router = { push: vi.fn() };
+vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname, useRouter: () => router }));
+
 import DataSourcesPage from "@/app/(dashboard)/data-sources/page";
+import { LeaveGuardProvider } from "@/components/leave-guard";
 
 const VALID_KEY = `AIza${"a".repeat(35)}`;
 
@@ -110,5 +114,72 @@ describe("일괄 업로드 사전 검사", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /전체 업로드/ }));
     expect(await screen.findByRole("radio", { name: /\(merge\)/ })).toBeChecked();
+  });
+});
+
+describe("대기 목록을 두고 떠나기", () => {
+  /** 떠나기 전에 묻는가 */
+  const asks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  const addFiles = (...names: string[]) =>
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: names.map((name) => new File(["x"], name)) },
+    });
+
+  beforeEach(() => {
+    window.history.pushState(null, "", "/data-sources");
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <LeaveGuardProvider>
+          <DataSourcesPage />
+        </LeaveGuardProvider>
+      </QueryClientProvider>,
+    );
+  });
+
+  it("대기 파일이 2개 이상일 때만 묻는다", () => {
+    addFiles("a.txt");
+    expect(asks()).toBe(false);
+    addFiles("b.txt");
+    expect(asks()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "a.txt 목록에서 제거" }));
+    expect(asks()).toBe(false);
+  });
+
+  it("한 파일만 올리는 중에도 묻지 않고, 끝나면 남은 대기 파일을 두고 다시 묻는다", async () => {
+    let done = (_: unknown) => {};
+    uploadFile.mockReturnValue(new Promise((resolve) => (done = resolve)));
+    addFiles("a.txt", "b.txt", "c.txt");
+    fireEvent.click(screen.getByRole("button", { name: "a.txt 업로드" }));
+    await waitFor(() => expect(uploadFile).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(asks()).toBe(false));
+    done({ predicted_outcome: "new" });
+    await waitFor(() => expect(asks()).toBe(true));
+  });
+
+  it("일괄 업로드는 사전 검사부터 끝까지 묻지 않고, 실패해 대기로 돌아오면 다시 묻는다", async () => {
+    let checked = (_: { exists: boolean }) => {};
+    let fail = (_: Error) => {};
+    checkDuplicate.mockReturnValue(new Promise((resolve) => (checked = resolve)));
+    uploadFile.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+    addFiles("a.txt", "b.txt", "c.txt");
+    fireEvent.click(screen.getByRole("button", { name: /전체 업로드/ }));
+    expect(asks()).toBe(false);
+
+    checked({ exists: false });
+    for (let count = 1; count <= 3; count += 1) {
+      await waitFor(() => expect(uploadFile).toHaveBeenCalledTimes(count));
+      await waitFor(() => expect(asks()).toBe(false));
+      fail(new Error("업로드 실패"));
+    }
+    await waitFor(() => expect(asks()).toBe(true));
+    expect(screen.getByText("대기 3")).toBeInTheDocument();
+  });
+
+  it("사전 검사 창에서 취소하면 대기 목록이 남아 다시 묻는다", async () => {
+    checkDuplicate.mockResolvedValue({ exists: true, status: "completed", sources: ["A"], chunk_count: 3 });
+    addFiles("a.txt", "b.txt");
+    fireEvent.click(screen.getByRole("button", { name: /전체 업로드/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "취소" }));
+    expect(asks()).toBe(true);
   });
 });

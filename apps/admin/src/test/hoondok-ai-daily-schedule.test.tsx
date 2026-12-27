@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Page from "@/app/(dashboard)/hoondok/ai-daily/page";
+import { LeaveGuardProvider } from "@/components/leave-guard";
 import { AiDailyBatch } from "@/features/hoondok/ai-daily/ai-daily-batch";
 import { AiDailyBatchExternal } from "@/features/hoondok/ai-daily/ai-daily-batch-external";
 import { AiDailyCalendar } from "@/features/hoondok/ai-daily/ai-daily-calendar";
@@ -20,7 +21,10 @@ import { todayStatsKey } from "@/features/hoondok/stats-api";
 import { pickOption } from "./select-helpers";
 
 const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => {
+  const router = { push };
+  return { usePathname: () => window.location.pathname, useRouter: () => router };
+});
 vi.mock("@/features/hoondok/ai-daily/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/hoondok/ai-daily/api")>();
   return {
@@ -276,7 +280,7 @@ describe("보관함", () => {
 });
 
 describe("내 AI로 여러 개 만들기", () => {
-  it("한 글당 말씀 수를 고치는 도중에는 고른 범위가 남고, 값이 바뀌면 풀린다", async () => {
+  async function pickFirstRange(ui: ReactNode) {
     vi.mocked(aiDailyAPI.toc).mockResolvedValue([
       {
         slug: "s-1-1-1",
@@ -289,10 +293,46 @@ describe("내 AI로 여러 개 만들기", () => {
         paragraph_count: 10,
       },
     ]);
-    renderWith(<AiDailyBatch />);
+    renderWith(ui);
     await screen.findByRole("combobox", { name: "편" });
     await pickOption(screen.getByLabelText("편"), "1");
     fireEvent.click(screen.getByRole("checkbox", { name: "첫 절 1–3" }));
+  }
+
+  it("붙여넣은 뒤 체크나 말씀 수를 바꾸면 묻고, 버리면 고른 대로 바뀐다", async () => {
+    window.history.pushState(null, "", "/hoondok/ai-daily/batch");
+    await pickFirstRange(
+      <LeaveGuardProvider>
+        <AiDailyBatch />
+      </LeaveGuardProvider>,
+    );
+    const raw = () => screen.getByLabelText("AI 결과(JSON 배열)");
+    const answer = async (name: string) => {
+      expect(await screen.findByRole("alertdialog", { name: "저장하지 않은 내용이 있습니다." })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    };
+    const second = screen.getByRole("checkbox", { name: "첫 절 4–6" });
+
+    fireEvent.change(raw(), { target: { value: "[{}]" } });
+    fireEvent.click(second);
+    await answer("계속 고치기");
+    expect(second).not.toBeChecked();
+    expect(raw()).toHaveValue("[{}]");
+    fireEvent.click(second);
+    await answer("저장하지 않기");
+    await waitFor(() => expect(second).toBeChecked());
+    expect(raw()).toHaveValue("");
+
+    fireEvent.change(raw(), { target: { value: "[{}]" } });
+    await userEvent.type(screen.getByLabelText("한 글당 말씀 수"), "{Backspace}5");
+    await answer("저장하지 않기");
+    expect(await screen.findByRole("checkbox", { name: "첫 절 1–5" })).not.toBeChecked();
+    expect(screen.getByLabelText("한 글당 말씀 수")).toHaveValue(5);
+  });
+
+  it("한 글당 말씀 수를 고치는 도중에는 고른 범위가 남고, 값이 바뀌면 풀린다", async () => {
+    await pickFirstRange(<AiDailyBatch />);
 
     const size = screen.getByLabelText("한 글당 말씀 수");
     await userEvent.type(size, "{Backspace}3");

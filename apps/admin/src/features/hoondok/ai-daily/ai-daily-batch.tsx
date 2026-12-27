@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -33,6 +34,8 @@ function chunks(entry: AiDailyTocItem, size: number): AiDailyCreate[] {
 /** 여러 범위를 한꺼번에 만든다 — Gemini(최대 7건) 또는 내 AI(최대 5건). */
 export function AiDailyBatch() {
   const queryClient = useQueryClient();
+  // 붙여넣은 글은 AiDailyBatchExternal 이 알린다. 고른 범위나 만드는 방법이 바뀌면 그 글이 사라지므로 먼저 묻는다
+  const { requestLeave } = useLeaveGuard();
   const today = kstTodayIso();
   const [pyeon, setPyeon] = useState<number | null>(null);
   const [size, setSize] = useState(3);
@@ -69,15 +72,17 @@ export function AiDailyBatch() {
   });
 
   function toggle(ranges: AiDailyCreate[], on: boolean) {
-    setPicked((prev) => {
-      const next = new Map(prev);
-      for (const r of ranges) {
-        if (made.has(keyOf(r))) continue;
-        if (on) next.set(keyOf(r), r);
-        else next.delete(keyOf(r));
-      }
-      return next;
-    });
+    requestLeave(() =>
+      setPicked((prev) => {
+        const next = new Map(prev);
+        for (const r of ranges) {
+          if (made.has(keyOf(r))) continue;
+          if (on) next.set(keyOf(r), r);
+          else next.delete(keyOf(r));
+        }
+        return next;
+      }),
+    );
   }
 
   const progress = createdIds.map((id) => list.data?.find((row) => row.id === id)).filter((row) => row !== undefined);
@@ -130,10 +135,12 @@ export function AiDailyBatch() {
               max={MAX_PARAGRAPHS}
               className="w-24"
               value={size}
-              onCommit={(n) => {
-                setSize(n);
-                setPicked(new Map());
-              }}
+              onCommit={(n) =>
+                requestLeave(() => {
+                  setSize(n);
+                  setPicked(new Map());
+                })
+              }
             />
           </div>
         </div>
@@ -200,7 +207,10 @@ export function AiDailyBatch() {
               aria-label="만드는 방법"
               className="w-48"
               value={mode}
-              onChange={(e) => setMode(e.target.value as "api" | "external")}
+              onChange={(e) => {
+                const next = e.target.value as "api" | "external";
+                requestLeave(() => setMode(next));
+              }}
             >
               <option value="api">Gemini로 만들기</option>
               <option value="external">내 AI로 만들기</option>

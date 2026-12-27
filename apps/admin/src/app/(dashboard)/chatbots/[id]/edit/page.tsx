@@ -40,8 +40,10 @@ export default function EditChatbotPage({ params }: { params: Promise<{ id: stri
         is_active: values.is_active,
         streaming_enabled: values.streaming_enabled,
       }),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       toast.success("저장되었습니다");
+      // 다시 받기 전에도 저장된 값이 처음 값이어야 떠날 때 묻지 않는다
+      queryClient.setQueryData(["chatbot", id], saved);
       queryClient.invalidateQueries({ queryKey: ["chatbot", id] });
       queryClient.invalidateQueries({ queryKey: ["chatbots"] });
     },

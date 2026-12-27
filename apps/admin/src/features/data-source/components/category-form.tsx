@@ -2,12 +2,13 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { UnsavedFooter, type useUnsavedClose } from "@/components/unsaved-footer";
 import { dataSourceCategoryAPI } from "@/features/data-source/api";
 import { getCategoryColors } from "@/features/data-source/category-colors";
 import { categoriesQuery } from "@/features/data-source/hooks";
@@ -23,6 +24,9 @@ const COLOR_OPTIONS = [
   { key: "slate", label: "슬레이트" },
 ] as const;
 
+/** 저장은 이 폼이, 닫기는 옆 창을 가진 부모가 맡는다. 부모가 저장 중인지 이 키로 센다. */
+export const categorySaveKey = ["data-source-category-save"];
+
 export interface CategoryFormValues {
   key: string;
   name: string;
@@ -35,17 +39,26 @@ export function CategoryForm({
   editing,
   initial,
   sortOrder,
+  close,
+  onDirtyChange,
   onClose,
 }: {
   editing: DataSourceCategory | null;
   initial: CategoryFormValues;
   sortOrder: number;
+  close: ReturnType<typeof useUnsavedClose>;
+  onDirtyChange: (dirty: boolean) => void;
+  /** 묻지 않고 닫는다 */
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(initial);
+  const formRef = useRef<HTMLFormElement>(null);
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
   const createMutation = useMutation({
+    mutationKey: categorySaveKey,
     mutationFn: (data: CategoryFormValues) =>
       dataSourceCategoryAPI.create({
         key: data.key,
@@ -65,6 +78,7 @@ export function CategoryForm({
   });
 
   const updateMutation = useMutation({
+    mutationKey: categorySaveKey,
     mutationFn: ({ id, data }: { id: string; data: Partial<CategoryFormValues> }) =>
       dataSourceCategoryAPI.update(id, data),
     onSuccess: () => {
@@ -93,9 +107,10 @@ export function CategoryForm({
   }
 
   const isPending = createMutation.isPending || updateMutation.isPending;
+  const saveLabel = editing ? "수정" : "생성";
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-y-auto">
+    <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-y-auto">
       <div className="flex-1 px-6 py-6 space-y-6">
         {/* 이름 */}
         <div className="space-y-2">
@@ -163,12 +178,29 @@ export function CategoryForm({
 
       {/* 하단 버튼 — 고정 */}
       <div className="px-6 py-4 border-t bg-background flex gap-2">
-        <Button type="submit" disabled={isPending} className="flex-1">
-          {isPending ? "저장 중..." : editing ? "수정" : "생성"}
-        </Button>
-        <Button type="button" variant="outline" onClick={onClose} className="flex-1">
-          취소
-        </Button>
+        {close.asking ? (
+          <UnsavedFooter
+            onKeep={close.keep}
+            onDiscard={onClose}
+            onSave={() => formRef.current?.requestSubmit()}
+            saveLabel={saveLabel}
+          />
+        ) : (
+          <>
+            <Button type="submit" disabled={isPending} className="flex-1">
+              {isPending ? "저장 중..." : saveLabel}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending}
+              onClick={close.requestClose}
+              className="flex-1"
+            >
+              취소
+            </Button>
+          </>
+        )}
       </div>
     </form>
   );

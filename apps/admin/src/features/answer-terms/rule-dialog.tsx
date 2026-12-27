@@ -3,12 +3,13 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useMutation } from "@tanstack/react-query";
 import type { AnswerTermRuleResponse, AnswerTermRuleWrite } from "@truewords/api-client-ts/types";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { UnsavedFooter, useUnsavedClose } from "@/components/unsaved-footer";
 import { saveErrorMessage } from "@/features/hoondok/api";
 import { answerTermAPI } from "./api";
 
@@ -25,6 +26,10 @@ interface Props {
   onSaved: (message: string) => void;
 }
 
+/** 바꾼 것이 있는지 견줄 값. 챗봇을 고른 순서는 보지 않는다. */
+const snapshot = (source: string, target: string, chatbotIds: string[] | null) =>
+  JSON.stringify([source.trim(), target.trim(), chatbotIds && [...chatbotIds].sort()]);
+
 export default function RuleDialog({ rule, bots, onClose, onSaved }: Props) {
   const [source, setSource] = useState(rule?.source_term ?? "");
   const [target, setTarget] = useState(rule?.target_term ?? "");
@@ -32,6 +37,7 @@ export default function RuleDialog({ rule, bots, onClose, onSaved }: Props) {
   const [picked, setPicked] = useState<string[]>(rule?.chatbot_ids ?? []);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [localError, setLocalError] = useState("");
+  const form = useRef<HTMLFormElement>(null);
 
   // 목록에 없는 챗봇(이름이 바뀌었거나 지워진 것)도 지우지 않고 보여 준다 — 저장할 때 그대로 남는다.
   const options: BotOption[] = [
@@ -49,21 +55,21 @@ export default function RuleDialog({ rule, bots, onClose, onSaved }: Props) {
     onSuccess: () => onSaved("규칙을 지웠습니다."),
   });
   const pending = save.isPending || remove.isPending;
+  const dirty =
+    snapshot(source, target, allBots ? null : picked) !==
+    snapshot(rule?.source_term ?? "", rule?.target_term ?? "", rule?.chatbot_ids ?? null);
+  const { asking, requestClose, keep } = useUnsavedClose({ dirty, busy: pending, onClose });
   const error =
     localError ||
     (save.isError ? saveErrorMessage(save.error, "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.") : "") ||
     (remove.isError ? "지우지 못했습니다. 잠시 후 다시 시도해 주세요." : "");
 
   return (
-    <Dialog.Root
-      open
-      onOpenChange={(open) => {
-        if (!open && !pending) onClose();
-      }}
-    >
+    <Dialog.Root open onOpenChange={(open) => !open && requestClose()}>
       <DialogContent className="max-h-[85vh] max-w-md overflow-y-auto p-6">
         <Dialog.Title className="text-base font-semibold">{rule ? "규칙 수정" : "규칙 추가"}</Dialog.Title>
         <form
+          ref={form}
           className="mt-4 space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
@@ -140,23 +146,29 @@ export default function RuleDialog({ rule, bots, onClose, onSaved }: Props) {
             </p>
           ) : null}
           <div className="flex items-center gap-2 pt-2">
-            {rule ? (
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-destructive"
-                disabled={pending}
-                onClick={() => (confirmDelete ? remove.mutate() : setConfirmDelete(true))}
-              >
-                {confirmDelete ? "한 번 더 눌러 삭제" : "삭제"}
-              </Button>
-            ) : null}
-            <Button type="button" variant="outline" className="ml-auto" disabled={pending} onClick={onClose}>
-              취소
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {save.isPending ? "저장 중…" : "저장"}
-            </Button>
+            {asking ? (
+              <UnsavedFooter onKeep={keep} onDiscard={onClose} onSave={() => form.current?.requestSubmit()} />
+            ) : (
+              <>
+                {rule ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="text-destructive"
+                    disabled={pending}
+                    onClick={() => (confirmDelete ? remove.mutate() : setConfirmDelete(true))}
+                  >
+                    {confirmDelete ? "한 번 더 눌러 삭제" : "삭제"}
+                  </Button>
+                ) : null}
+                <Button type="button" variant="outline" className="ml-auto" disabled={pending} onClick={requestClose}>
+                  취소
+                </Button>
+                <Button type="submit" disabled={pending}>
+                  {save.isPending ? "저장 중…" : "저장"}
+                </Button>
+              </>
+            )}
           </div>
         </form>
       </DialogContent>

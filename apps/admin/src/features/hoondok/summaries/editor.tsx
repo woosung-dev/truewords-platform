@@ -12,6 +12,7 @@ import { TableKit } from "@tiptap/extension-table";
 import { Dialog } from "@base-ui/react/dialog";
 import type { SummaryMediaResponse } from "@truewords/api-client-ts/types";
 import { Button as AppButton } from "@/components/ui/button";
+import { UnsavedFooter, useUnsavedClose } from "@/components/unsaved-footer";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { canonicalDocument, youtubeVideo } from "./rich-document";
@@ -127,6 +128,19 @@ export function SummaryEditor({
   const [alt, setAlt] = useState("");
   const [width, setWidth] = useState(100);
   const [align, setAlign] = useState("center");
+  // 이미지 창을 열 때 본문에 있던 값
+  const [savedImage, setSavedImage] = useState({ alt, caption, width, align });
+  const close = useUnsavedClose({
+    dirty:
+      dialog === "video"
+        ? url.trim() !== ""
+        : dialog === "image" &&
+          (alt !== savedImage.alt ||
+            caption !== savedImage.caption ||
+            width !== savedImage.width ||
+            align !== savedImage.align),
+    onClose: () => setDialog(null),
+  });
   const editor = useEditor({
     extensions: [
       ...summaryExtensions((id) => assetURLs.get(id)),
@@ -253,10 +267,17 @@ export function SummaryEditor({
     setURL("");
     if (kind === "image") {
       const a = editor.getAttributes("image");
-      setAlt(a.alt ?? "");
-      setCaption(a.caption ?? "");
-      setWidth(a.width_percent ?? 100);
-      setAlign(a.align ?? "center");
+      const current = {
+        alt: a.alt ?? "",
+        caption: a.caption ?? "",
+        width: a.width_percent ?? 100,
+        align: a.align ?? "center",
+      };
+      setSavedImage(current);
+      setAlt(current.alt);
+      setCaption(current.caption);
+      setWidth(current.width);
+      setAlign(current.align);
     }
     setDialog(kind);
   }
@@ -488,7 +509,7 @@ export function SummaryEditor({
         <Dialog.Root
           open={dialog !== null}
           onOpenChange={(value) => {
-            if (!value) setDialog(null);
+            if (!value) close.requestClose();
           }}
         >
           {dialog && (
@@ -570,11 +591,22 @@ export function SummaryEditor({
                 </p>
               )}
               <div className="mt-6 flex justify-end gap-2">
-                <Dialog.Close render={<AppButton variant="outline" type="button" />}>닫기</Dialog.Close>
-                {dialog !== "library" && (
-                  <AppButton type="button" onClick={applyDialog}>
-                    적용
-                  </AppButton>
+                {close.asking ? (
+                  <UnsavedFooter
+                    onKeep={close.keep}
+                    onDiscard={() => setDialog(null)}
+                    onSave={applyDialog}
+                    saveLabel="적용"
+                  />
+                ) : (
+                  <>
+                    <Dialog.Close render={<AppButton variant="outline" type="button" />}>닫기</Dialog.Close>
+                    {dialog !== "library" && (
+                      <AppButton type="button" onClick={applyDialog}>
+                        적용
+                      </AppButton>
+                    )}
+                  </>
                 )}
               </div>
             </DialogContent>

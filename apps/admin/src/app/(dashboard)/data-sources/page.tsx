@@ -7,6 +7,7 @@ import { ChevronDown, Clock, FileText, Loader2, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Metric, MetricStrip } from "@/components/metric-strip";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Badge } from "@/components/ui/badge";
@@ -69,6 +70,8 @@ export default function DataSourcesPage() {
       timers.clear();
     };
   }, []);
+  // 일괄 업로드가 도는 중인가(사전 검사 포함). 한 파일씩 올려서 나머지는 그동안에도 대기 상태다.
+  const [bulkRunning, setBulkRunning] = useState(false);
   const [resumeTarget, setResumeTarget] = useState<ResumeTarget | null>(null);
   const optionsRef = useRef<HTMLDetailsElement>(null);
   // ADR-30 follow-up: 일괄 업로드 시 이미 적재된 파일은 건너뛰는 skip 모드 토글.
@@ -294,6 +297,7 @@ export default function DataSourcesPage() {
     let failed = 0;
     let other = 0;
     let stopped = 0;
+    setBulkRunning(true);
     for (const [i, pf] of files.entries()) {
       const res = await performUpload(pf, policy, { silent: true });
       if (res === KEY_STOP) {
@@ -309,6 +313,7 @@ export default function DataSourcesPage() {
         failed += 1;
       }
     }
+    setBulkRunning(false);
     const failedSuffix = failed > 0 ? ` · 실패 ${failed}` : "";
     const otherSuffix = other > 0 ? ` · 기타 ${other}` : "";
     if (stopped > 0) {
@@ -324,6 +329,7 @@ export default function DataSourcesPage() {
     const toUpload = pendingFiles.filter((f) => f.status === "pending");
     if (toUpload.length === 0) return;
 
+    setBulkRunning(true);
     // ADR-30 follow-up: 모든 파일을 병렬 사전 검사. BUG-A(단건 dialog 충돌) 해결의 핵심.
     const checks = await Promise.all(
       toUpload.map(async (pf) => {
@@ -344,6 +350,7 @@ export default function DataSourcesPage() {
     }
 
     // 중복 있으면 사전 검사 모달로 정책 결정 (단일 모달, 단건 dialog 우회).
+    setBulkRunning(false);
     setBulkPrecheckDialog({
       open: true,
       files: toUpload,
@@ -364,6 +371,8 @@ export default function DataSourcesPage() {
 
   const pendingCount = pendingFiles.filter((f) => f.status === "pending").length;
   const hasAnyUploading = pendingFiles.some((f) => f.status === "uploading");
+  // 파일 하나는 금방 다시 고르므로 묻지 않는다. 한 파일이든 일괄이든 올리는 중에도 묻지 않는다.
+  useLeaveGuard({ dirty: pendingCount >= 2 && !hasAnyUploading && !bulkRunning });
 
   return (
     <div className="page-wide space-y-6">

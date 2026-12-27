@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LibraryCategoriesPage from "@/app/(dashboard)/hoondok/library-categories/page";
+import { LeaveGuardProvider } from "@/components/leave-guard";
 import {
   type LibraryCategoryAdminItem,
   type LibraryCategoryAdminListResponse,
@@ -9,6 +11,8 @@ import {
 } from "@/features/hoondok/library-categories-api";
 import { ApiError } from "@/lib/api";
 
+const router = { push: vi.fn() };
+vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname, useRouter: () => router }));
 let viewer = false;
 vi.mock("@/features/auth/hooks", () => ({ useIsViewer: () => viewer }));
 vi.mock("@/features/hoondok/library-categories-api", async (importOriginal) => {
@@ -50,12 +54,12 @@ const listResponse: LibraryCategoryAdminListResponse = {
   series_options: [{ series_key: "cheonseong", title: "천성경" }],
 };
 
-function renderPage() {
+function renderPage(page: ReactNode = <LibraryCategoriesPage />) {
   return render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}
     >
-      <LibraryCategoriesPage />
+      {page}
     </QueryClientProvider>,
   );
 }
@@ -136,7 +140,7 @@ describe("서고 분류 만들기·고치기", () => {
     expect(toastSuccess).toHaveBeenCalledWith("분류를 저장했습니다");
   });
 
-  it("저장 중 이름 칸에서 Enter 를 두 번 눌러도 한 번만 보낸다", async () => {
+  it("저장 중 이름 칸에서 Enter 를 두 번 눌러도 한 번만 보내고, 끝날 때까지 다른 분류로 넘어갈 수 없다", async () => {
     let resolve: (value: LibraryCategoryAdminItem) => void = () => {};
     vi.mocked(libraryCategoriesAPI.create).mockReturnValue(
       new Promise((r) => {
@@ -150,11 +154,35 @@ describe("서고 분류 만들기·고치기", () => {
     fireEvent.change(input, { target: { value: "자료" } });
     fireEvent.submit(form);
     await waitFor(() => expect(input).toHaveAttribute("readonly"));
+    expect(within(form).getByRole("button", { name: "취소" })).toBeDisabled();
+    for (const button of screen.getAllByRole("button", { name: "고치기" })) expect(button).toBeDisabled();
     fireEvent.submit(form);
 
     resolve(category({ id: "d", name: "자료" }));
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("분류를 만들었습니다"));
     expect(libraryCategoriesAPI.create).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByRole("button", { name: "새 분류" })).toHaveFocus());
+  });
+
+  it("고친 분류를 저장하는 동안 새 분류를 누를 수 없고, 끝나면 연 버튼으로 포커스가 간다", async () => {
+    let resolve: (value: LibraryCategoryAdminItem) => void = () => {};
+    vi.mocked(libraryCategoriesAPI.update).mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    renderPage();
+    const editButton = () =>
+      within(screen.getByText("자서전").closest("li") as HTMLElement).getByRole("button", { name: "고치기" });
+    await screen.findByText("자서전");
+    fireEvent.click(editButton());
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "회고록" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "새 분류" })).toBeDisabled());
+
+    resolve(category({ id: "c", name: "회고록" }));
+    await waitFor(() => expect(editButton()).toHaveFocus());
+    expect(screen.getByRole("button", { name: "새 분류" })).toBeEnabled();
   });
 
   it("고치던 분류가 이미 지워졌으면(404) 토스트로 알리고 폼을 닫은 뒤 목록 제목으로 포커스를 옮긴다", async () => {
@@ -186,6 +214,43 @@ describe("서고 분류 만들기·고치기", () => {
     fireEvent.click(within(form).getByRole("button", { name: "취소" }));
     const rowAgain = screen.getByText("자서전").closest("li") as HTMLElement;
     expect(within(rowAgain).getByRole("button", { name: "고치기" })).toHaveFocus();
+  });
+
+  it("책을 고른 뒤 새 분류·다른 분류 고치기·취소를 누르면 묻고, 저장하지 않기를 골라야 넘어간다", async () => {
+    window.history.pushState(null, "", "/hoondok/library-categories");
+    renderPage(
+      <LeaveGuardProvider>
+        <LibraryCategoriesPage />
+      </LeaveGuardProvider>,
+    );
+    await screen.findByText("자서전");
+    const editButton = (name: string) =>
+      within(screen.getByText(name).closest("li") as HTMLElement).getByRole("button", { name: "고치기" });
+    fireEvent.click(editButton("말씀선집"));
+    const book = screen.getByRole("checkbox", { name: /천성경/ });
+    fireEvent.click(book);
+
+    fireEvent.click(screen.getByRole("button", { name: "새 분류" }));
+    fireEvent.click(await screen.findByRole("button", { name: "계속 고치기" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(book).toBeChecked();
+
+    fireEvent.click(editButton("자서전"));
+    fireEvent.click(await screen.findByRole("button", { name: "저장하지 않기" }));
+    const form = await screen.findByRole("form", { name: "자서전 분류 바꾸기" });
+    const name = within(form).getByLabelText("이름");
+    expect(name).toHaveFocus();
+
+    fireEvent.change(name, { target: { value: "회고록" } });
+    fireEvent.click(within(form).getByRole("button", { name: "취소" }));
+    fireEvent.click(await screen.findByRole("button", { name: "저장하지 않기" }));
+    await waitFor(() => expect(screen.queryByRole("form")).toBeNull());
+    expect(editButton("자서전")).toHaveFocus();
+    expect(libraryCategoriesAPI.update).not.toHaveBeenCalled();
+
+    // 버리고 다시 열면 저장된 값이다
+    fireEvent.click(editButton("말씀선집"));
+    expect(screen.getByRole("checkbox", { name: /천성경/ })).not.toBeChecked();
   });
 });
 

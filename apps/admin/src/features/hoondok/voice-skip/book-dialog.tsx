@@ -10,10 +10,10 @@ import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UnsavedFooter } from "@/components/unsaved-footer";
 import { saveErrorMessage } from "../api";
 import { voiceSkipAPI, voiceSkipKey, voiceSkipOverviewKey } from "./api";
 import { places, SkipText } from "./skip-text";
-import { UnsavedFooter } from "./unsaved-footer";
 
 interface Props {
   /** 한 저작물의 공개한 책. 두 권부터는 창 안에서 권을 고른다. */
@@ -34,6 +34,8 @@ export default function BookDialog({ books, items, onClose }: Props) {
 
   const off = draft ?? book.skip_item_ids;
   const dirty = draft !== null && [...draft].sort().join() !== [...book.skip_item_ids].sort().join();
+  // 스위치를 처음대로 되돌리면 묻던 것도 걷는다.
+  if (leaving && !dirty) setLeaving(null);
   const query = useQuery({ queryKey: [...voiceSkipKey, "book", volume], queryFn: () => voiceSkipAPI.book(volume) });
   const save = useMutation({
     mutationFn: () => voiceSkipAPI.saveBook({ volume, skip_item_ids: off }),
@@ -65,8 +67,13 @@ export default function BookDialog({ books, items, onClose }: Props) {
   }
   function requestClose() {
     if (save.isPending) return;
-    if (dirty) setLeaving("close");
-    else onClose();
+    if (!dirty) onClose();
+    // 이미 묻는 중이면 가려던 곳을 바꾸지 않는다.
+    else if (!leaving) setLeaving("close");
+  }
+  function leave() {
+    if (leaving === "close") onClose();
+    else if (leaving) goTo(leaving.to);
   }
 
   return (
@@ -172,7 +179,9 @@ export default function BookDialog({ books, items, onClose }: Props) {
           {leaving ? (
             <UnsavedFooter
               onKeep={() => setLeaving(null)}
-              onDiscard={() => (leaving === "close" ? onClose() : goTo(leaving.to))}
+              onDiscard={leave}
+              // 여러 권이면 저장해도 창이 남으므로 가려던 곳으로 이어 간다.
+              onSave={() => save.mutate(undefined, { onSuccess: leave })}
             />
           ) : (
             <div className="flex justify-end gap-2">

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { StatusBadge } from "@/components/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { loadErrorMessage } from "@/features/hoondok/api-errors";
@@ -32,7 +33,7 @@ export function AiDailyEditor({ id }: { id: string }) {
     refetchInterval: (q) => (q.state.data?.status === "generating" ? 5000 : false),
   });
   const item = query.data;
-  // 폴링·저장 응답으로 편집 중인 글을 덮지 않는다. 새 생성 결과(generated_at 변경)가 올 때만 다시 채운다.
+  // 폴링으로 편집 중인 글을 덮지 않는다. 새 생성 결과(generated_at 변경)가 오거나, 보낸 글 그대로 저장됐을 때만 다시 채운다.
   const [form, setForm] = useState<AiDailyDraft | null>(null);
   const [formKey, setFormKey] = useState("");
   const key = item ? `${item.id}:${item.generated_at ?? ""}` : "";
@@ -42,6 +43,8 @@ export function AiDailyEditor({ id }: { id: string }) {
   }
   const [confirm, setConfirm] = useState<"regenerate" | "delete" | null>(null);
   const [error, setError] = useState("");
+  const dirty = !!item && form !== null && JSON.stringify(form) !== JSON.stringify(item.draft);
+  const { leave } = useLeaveGuard({ dirty });
 
   function applied(next: AiDailyResponse, message: string) {
     queryClient.setQueryData(["ai-daily", "detail", id], next);
@@ -55,8 +58,12 @@ export function AiDailyEditor({ id }: { id: string }) {
   const failed = (fallback: string) => (err: unknown) => setError(mutationErrorText(err, fallback, [400, 409, 422]));
 
   const save = useMutation({
-    mutationFn: () => aiDailyAPI.update(id, item?.version ?? 0, form as AiDailyDraft),
-    onSuccess: (next) => applied(next, next.quote_ok ? "저장했어요" : "저장했어요. 오늘의 문장이 원문과 달라요"),
+    mutationFn: (draft: AiDailyDraft) => aiDailyAPI.update(id, item?.version ?? 0, draft),
+    onSuccess: (next, sent) => {
+      applied(next, next.quote_ok ? "저장했어요" : "저장했어요. 오늘의 문장이 원문과 달라요");
+      // 서버가 앞뒤 공백을 지워, 저장된 글로 바꾸지 않으면 저장한 뒤에도 바꾼 것으로 남는다
+      setForm((cur) => (cur === sent ? (next.draft ?? null) : cur));
+    },
     onError: failed("저장하지 못했어요. 입력 내용은 그대로 있어요"),
   });
   const serverGeneration = serverGenerationEnabled();
@@ -71,7 +78,7 @@ export function AiDailyEditor({ id }: { id: string }) {
       void queryClient.invalidateQueries({ queryKey: listQuery.queryKey });
       void queryClient.invalidateQueries({ queryKey: ["ai-daily", "schedule"] });
       toast.success("삭제했어요");
-      router.push("/hoondok/ai-daily");
+      leave(() => router.push("/hoondok/ai-daily"));
     },
     onError: failed("삭제하지 못했어요"),
   });
@@ -89,7 +96,6 @@ export function AiDailyEditor({ id }: { id: string }) {
     );
 
   const badge = statusBadge(item, kstTodayIso());
-  const dirty = form !== null && JSON.stringify(form) !== JSON.stringify(item.draft);
   const locked = item.status !== "ready";
 
   return (
@@ -153,7 +159,7 @@ export function AiDailyEditor({ id }: { id: string }) {
                   내용 편집
                 </h2>
                 {dirty && <span className="text-xs text-muted-foreground">저장하지 않은 변경이 있어요</span>}
-                <Button disabled={locked || !dirty || busy} onClick={() => save.mutate()}>
+                <Button disabled={locked || !dirty || busy} onClick={() => save.mutate(form)}>
                   {save.isPending ? "저장하는 중…" : "저장"}
                 </Button>
               </div>

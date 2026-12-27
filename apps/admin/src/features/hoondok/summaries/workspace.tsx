@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -203,7 +204,8 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
   const [mobile, setMobile] = useState(true);
   const [previewKind, setPreviewKind] = useState<ImageKind>("concept");
   const [recoveryReady, setRecoveryReady] = useState(false);
-  const [recovered, setRecovered] = useState(false);
+  // 편집기는 처음 받은 본문만 그린다. 복구하거나 버려 본문이 바뀌면 다시 그린다
+  const [editorKey, setEditorKey] = useState(0);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const recoveryKey = initial && record ? draftKey(record.id, record.version) : draftKey();
   const dirty = JSON.stringify(values) !== saved;
@@ -233,7 +235,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
       ) {
         setValues(payload(candidate));
 
-        setRecovered(true);
+        setEditorKey((key) => key + 1);
         setNotice("이 탭에서 작성하던 내용을 복구했습니다. 아직 서버에 저장하지 않은 내용입니다.");
       }
     } catch {
@@ -282,23 +284,29 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
       flush();
     };
   }, []);
-  useEffect(() => {
-    if (!dirty) return;
-    const unload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    const navigate = (event: MouseEvent) => {
-      const target = event.target instanceof Element ? event.target.closest("a[href]") : null;
-      if (!target || target.getAttribute("href")?.startsWith("#")) return;
-      if (!window.confirm("저장하지 않은 변경 내용이 있어요. 이 페이지에서 나갈까요?")) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", unload);
-    document.addEventListener("click", navigate, true);
-    return () => {
-      window.removeEventListener("beforeunload", unload);
-      document.removeEventListener("click", navigate, true);
-    };
-  }, [dirty]);
+  function dropDraft() {
+    // 쓰기 예약을 먼저 버린다. 남기면 폼이 사라질 때 작성본이 되살아난다.
+    if (pendingDraft.current) clearTimeout(pendingDraft.current.timer);
+    pendingDraft.current = null;
+    try {
+      clearDraft(recoveryKey);
+    } catch {
+      /* 저장 차단 환경에서도 서버 저장과 이동은 막지 않는다. */
+    }
+  }
+  /** 요청을 보낸 뒤 글을 버렸는가. 늦게 온 응답이 버린 글을 되살리거나 편집 화면으로 끌고 가지 않게 한다 */
+  const discarded = useRef(false);
+  const { leave } = useLeaveGuard({
+    dirty,
+    onDiscard: () => {
+      discarded.current = true;
+      dropDraft();
+      setValues(JSON.parse(saved) as SummaryInput);
+      setEditorKey((key) => key + 1);
+      setNotice("");
+      setError("");
+    },
+  });
   function patch<K extends keyof SummaryInput>(key: K, value: SummaryInput[K]) {
     setValues((current) => ({ ...current, [key]: value }));
     setNotice("");
@@ -323,16 +331,8 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
         .filter((key) => current[key] !== values[key])
         .map((key) => [key, current[key]]),
     );
-    const merged: SummaryInput = { ...next, ...changes };
-    // 저장 전 값의 쓰기 예약이 저장 뒤에 작성본을 되살리지 않게 함께 버린다.
-    if (pendingDraft.current) clearTimeout(pendingDraft.current.timer);
-    pendingDraft.current = null;
-    try {
-      clearDraft(recoveryKey);
-    } catch {
-      /* 저장 차단 환경에서도 서버 저장은 유지한다. */
-    }
-
+    const merged: SummaryInput = discarded.current ? next : { ...next, ...changes };
+    dropDraft();
     recordRef.current = result;
     setRecord(result);
     setValues(merged);
@@ -353,6 +353,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
       return;
     }
     setWorking(true);
+    discarded.current = false;
     setError("");
     try {
       const data = payload(values);
@@ -366,7 +367,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
       setNotice(
         unsaved ? "초안을 저장했습니다. 저장 중에 수정한 내용은 다음 저장에 반영됩니다." : "초안을 저장했습니다.",
       );
-      if (!initial) {
+      if (!initial && !discarded.current) {
         if (unsaved) {
           try {
             // 새 글 폼이 편집 주소에서 다시 마운트될 때 이 개정의 후속 입력을 복구한다.
@@ -377,7 +378,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
           }
         }
         setOpeningEdit(true);
-        router.replace(`/hoondok/summaries/${result.id}/edit`);
+        leave(() => router.replace(`/hoondok/summaries/${result.id}/edit`));
       }
     } catch (cause) {
       setError(message(cause));
@@ -394,6 +395,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
       return;
     setFeedbackArea("settings");
     setWorking(true);
+    discarded.current = false;
     setError("");
     setNotice("");
     try {
@@ -426,7 +428,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
     try {
       await summariesAPI.remove(record.id, record.version);
       void queryClient.invalidateQueries({ queryKey: ["summary-admin"] });
-      router.replace("/hoondok/summaries");
+      leave(() => router.replace("/hoondok/summaries"));
     } catch (cause) {
       setError(message(cause));
       setWorking(false);
@@ -651,7 +653,7 @@ export function SummaryForm({ initial }: { initial?: SummaryAdminResponse }) {
           </section>
           <h2 className="mb-2 text-sm font-medium">상세 해설</h2>
           <SummaryEditor
-            key={`${initialId ?? "new"}-${recovered}`}
+            key={`${initialId ?? "new"}-${editorKey}`}
             content={body}
             assets={assets}
             onUpload={uploadAsset}
