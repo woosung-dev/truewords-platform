@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, GripVertical, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NumberInput } from "@/components/ui/number-input";
 import { Slider } from "@/components/ui/slider";
 import type { SearchTier } from "@/features/chatbot/types";
 import { useSearchableCategories } from "@/features/data-source/hooks";
@@ -157,17 +158,13 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
                   (이 티어에서 최소 몇 개가 나와야 통과)
                 </span>
               </Label>
-              <Input
+              <NumberInput
                 id={`min-results-${index}`}
-                type="number"
                 min={1}
                 max={20}
+                required
                 value={tier.min_results}
-                onChange={(e) =>
-                  updateTier(index, {
-                    min_results: Math.max(1, Math.min(20, Number(e.target.value) || 1)),
-                  })
-                }
+                onCommit={(n) => updateTier(index, { min_results: n })}
                 className="w-24 h-8 text-sm"
               />
             </div>

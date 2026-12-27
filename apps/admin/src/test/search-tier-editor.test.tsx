@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import SearchTierEditor from "@/features/chatbot/components/search-tier-editor";
 import WeightedSourceEditor from "@/features/chatbot/components/weighted-source-editor";
-import type { SearchTier } from "@/features/chatbot/types";
+import type { SearchTier, WeightedSource } from "@/features/chatbot/types";
 
 // useSearchableCategories 훅 mock
 vi.mock("@/features/data-source/hooks", () => ({
@@ -165,8 +167,61 @@ describe("SearchTierEditor", () => {
 
     const input = screen.getByLabelText(/최소 결과 수/);
     fireEvent.change(input, { target: { value: "0" } });
+    fireEvent.blur(input);
 
     expect(onChange).toHaveBeenCalledWith([{ sources: ["A"], min_results: 1, score_threshold: 0.75 }]);
+  });
+
+  it("min_results 는 빈칸을 거쳐 5 를 치면 5 가 된다", async () => {
+    const onChange = vi.fn();
+    function Harness() {
+      const [tiers, setTiers] = useState<SearchTier[]>([{ sources: ["A"], min_results: 3, score_threshold: 0.75 }]);
+      return (
+        <SearchTierEditor
+          tiers={tiers}
+          onChange={(next) => {
+            onChange(next);
+            setTiers(next);
+          }}
+        />
+      );
+    }
+    render(<Harness />);
+
+    const input = screen.getByLabelText(/최소 결과 수/);
+    await userEvent.type(input, "{Backspace}");
+    expect(input).toHaveValue(null);
+    expect(input).toBeInvalid(); // 빈칸인 채 Enter 로 옛 값을 저장하지 못한다
+    expect(onChange).not.toHaveBeenCalled();
+
+    await userEvent.type(input, "5");
+    await userEvent.tab();
+    expect(input).toHaveValue(5);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith([{ sources: ["A"], min_results: 5, score_threshold: 0.75 }]);
+  });
+
+  it("min_results 는 칸을 벗어날 때 범위를 맞추고, 그 뒤에는 바깥 값을 그대로 보여 준다", () => {
+    const tier: SearchTier = { sources: ["A"], min_results: 3, score_threshold: 0.75 };
+    const onChange = vi.fn();
+    const { rerender } = render(<SearchTierEditor tiers={[tier]} onChange={onChange} />);
+    const input = screen.getByLabelText(/최소 결과 수/);
+
+    fireEvent.change(input, { target: { value: "50" } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledWith([{ ...tier, min_results: 20 }]);
+
+    // 빈칸으로 벗어나면 원래 값으로 돌아간다
+    onChange.mockClear();
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue(3);
+
+    // 티어 이동·삭제로 같은 자리에 다른 티어가 와도 친 글자가 남지 않는다
+    rerender(<SearchTierEditor tiers={[{ ...tier, min_results: 7 }]} onChange={onChange} />);
+    expect(input).toHaveValue(7);
   });
 });
 
@@ -179,5 +234,29 @@ describe("WeightedSourceEditor 접근성", () => {
     expect(onChange).toHaveBeenCalledWith([{ source: "A", weight: 2, score_threshold: 0.1 }]);
     expect(screen.getByRole("spinbutton", { name: "말씀선집 점수 임계값" })).toHaveValue(0.1);
     expect(screen.getByRole("button", { name: "말씀선집 소스 삭제" })).toBeDisabled();
+  });
+
+  it("비중은 빈칸을 거쳐 0.5 를 치면 0.5 가 된다", async () => {
+    const onChange = vi.fn();
+    function Harness() {
+      const [sources, setSources] = useState<WeightedSource[]>([{ source: "A", weight: 1, score_threshold: 0.1 }]);
+      return (
+        <WeightedSourceEditor
+          sources={sources}
+          onChange={(next) => {
+            onChange(next);
+            setSources(next);
+          }}
+        />
+      );
+    }
+    render(<Harness />);
+
+    const input = screen.getByRole("spinbutton", { name: "말씀선집 비중" });
+    await userEvent.type(input, "{Backspace}0.5");
+    await userEvent.tab();
+    expect(input).toHaveValue(0.5);
+    expect(input).toBeRequired();
+    expect(onChange).toHaveBeenLastCalledWith([{ source: "A", weight: 0.5, score_threshold: 0.1 }]);
   });
 });
